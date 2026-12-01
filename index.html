@@ -387,6 +387,16 @@
       .th-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
       .th-mate[hidden] { display: none; }
       .th-squad .th-st { display: none; }
+      /* Side by side: the pair shares the original strip, so each bar is about half as long; moves sit under the bar. */
+      .th-squad .th-col { flex-direction: row; gap: 8px; align-items: flex-start; }
+      .th-squad .th-col .th-side { flex: 1 1 0; min-width: 0; gap: 6px; }
+      .th-squad .th-col:last-child { flex-direction: row-reverse; }
+      .th-squad .th-portrait { width: 30px; height: 30px; }
+      .th-squad .th-name { padding: 0 4px; font-size: 12px; }
+      .th-squad .th-hpnum { font-size: 10px; right: 4px; }
+      .th-squad .th-right .th-hpnum { right: auto; left: 4px; }
+      .th-squad .th-bar { margin: 0 3px; }
+      .th-squad .th-move { margin: 2px 3px 0; font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
       .th-status { display: flex; gap: 4px; min-height: 16px; padding: 0 8px; }
       .th-right .th-status { justify-content: flex-end; }
       .th-chip {

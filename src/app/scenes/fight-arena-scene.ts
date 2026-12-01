@@ -5000,7 +5000,8 @@ export class FightArenaScene implements ArenaScene {
       at.y - heightM - headTop(f) * Math.cos(f.tilt),
       c.hp / c.stats.maxHp,
       c.stamina / c.stats.maxStamina,
-      !c.isKo && f.vanishAlpha > 0.5,
+      // 2 vs 2 keeps health in the top HUD only: no small bars over the fighters' heads.
+      !c.isKo && f.vanishAlpha > 0.5 && this.squad.length === 0,
     );
     return { x, y };
   }
