@@ -484,7 +484,8 @@ export class FightArenaScene implements ArenaScene {
       cast.loadouts?.opponent,
     );
     this.characters = { player, opponent };
-    this.playerFighter = new FighterEntity('player', player.def, arena.playerStart, true);
+    // 2 vs 2 shows health only (no stamina strip over the player's head, none in the top HUD).
+    this.playerFighter = new FighterEntity('player', player.def, arena.playerStart, !(cast.squad && this.match));
     this.dummyFighter = new FighterEntity('dummy', opponent.def, arena.dummyStart, false);
     this.dummyFighter.team = 'opponent';
     if (cast.teams && this.match) {
@@ -797,10 +798,10 @@ export class FightArenaScene implements ArenaScene {
         })(),
       };
     };
-    // 2 vs 2: each side's second fighter as a compact strip.
+    // 2 vs 2: each side's second fighter, shown like the first.
     const mate = (team: 'player' | 'opponent') => {
       const m = this.squad.find((o) => o.team === team);
-      return m ? { name: m.def.displayName, hp: m.combatant.hp, maxHp: m.combatant.stats.maxHp, ko: m.combatant.isKo } : null;
+      return m ? side(m) : null;
     };
     return {
       left: side(this.playerFighter),

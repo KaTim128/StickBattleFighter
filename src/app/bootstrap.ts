@@ -1261,7 +1261,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     try {
       const fighters = adminFighters(); // every card in the Admin Panel needs its portrait
       const defs = fighters.map((f) => resolveCharacter(f.id, tunedLibrary()));
-      if (scene instanceof FightArenaScene) defs.push(scene.playerFighter.def, scene.dummyFighter.def);
+      if (scene instanceof FightArenaScene) defs.push(scene.playerFighter.def, scene.dummyFighter.def, ...scene.squad.map((m) => m.def));
       performance.mark('portraits-start');
       const urls = await renderPortraits(app, defs);
       performance.mark('portraits-end');
@@ -1273,7 +1273,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       });
       onPortraits?.(portraitById);
       tournamentScreen?.setPortraits(new Map(fighters.map((f, i) => [f.id, urls[i]!])));
-      if (scene instanceof FightArenaScene) topHud.setPortraits(urls[fighters.length]!, urls[fighters.length + 1]!);
+      if (scene instanceof FightArenaScene) {
+        topHud.setPortraits(urls[fighters.length]!, urls[fighters.length + 1]!);
+        // 2 vs 2: the team-mates' faces follow the two main ones (your partner first, then the second opponent).
+        if (scene.squad.length === 2) topHud.setMatePortraits(urls[fighters.length + 2]!, urls[fighters.length + 3]!);
+      }
       if (front.isOpen && front.current === 'select') await drawStances();
     } catch (error) {
       console.warn('[portraits] could not render fighter portraits', error);

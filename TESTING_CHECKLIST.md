@@ -832,4 +832,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [x] 2 vs 2 team rings (01/12/2026): squad-battle.test.ts (blue under you and partner, red under both foes, none in a one-on-one). Colosseum screenshot checked. Not checked: other arenas, phone play.
 
-- [x] 2 vs 2 team-mate strips (01/12/2026): squad-battle.test.ts (strip data on both sides, none in a one-on-one). Colosseum screenshot at 1100x650 checked. Not checked: phone-size screens.
+- [x] 2 vs 2 HUD (01/12/2026): squad-battle.test.ts (full health entry for each second fighter, none in a one-on-one, no stamina strip on the player). Colosseum screenshot at 1100x650 checked. Not checked: phone-size screens.

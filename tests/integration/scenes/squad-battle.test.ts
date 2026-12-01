@@ -115,6 +115,8 @@ describe('2 vs 2 team-mate health strips', () => {
     const hud = scene.topHud;
     expect(hud.leftMate?.name).toBe(scene.squad[0]!.def.displayName);
     expect(hud.rightMate?.name).toBe(scene.squad[1]!.def.displayName);
+    expect(hud.leftMate?.maxHp).toBeGreaterThan(0); // a full health entry, like the main bars
+    expect(scene.playerFighter.showStamina).toBe(false); // health only in 2 vs 2
     scene.squad[0]!.combatant.hp = 10;
     expect(scene.topHud.leftMate?.hp).toBe(10);
     scenes.clear();

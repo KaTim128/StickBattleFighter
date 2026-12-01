@@ -45,17 +45,9 @@ export interface TopHudState {
   readonly right: HudFighter;
   readonly timerS: number;
   readonly lastAction: string | null;
-  /** 2 vs 2: each side's second fighter, as a small strip under the main bar (null/absent in every other fight). */
-  readonly leftMate?: HudMate | null;
-  readonly rightMate?: HudMate | null;
-}
-
-/** A team-mate's compact health strip (2 vs 2). */
-export interface HudMate {
-  readonly name: string;
-  readonly hp: number;
-  readonly maxHp: number;
-  readonly ko: boolean;
+  /** 2 vs 2: each side's second fighter, drawn like the first (portrait, name, health) under it; absent in every other fight. */
+  readonly leftMate?: HudFighter | null;
+  readonly rightMate?: HudFighter | null;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -90,9 +82,6 @@ class Side {
   private readonly electricFill: HTMLElement;
   private readonly move: HTMLDivElement;
   private shownMove = '';
-  private readonly mate: HTMLDivElement;
-  private readonly mateName: HTMLElement;
-  private readonly mateFill: HTMLElement;
   private shown = '';
   private lag = 1;
 
@@ -109,7 +98,6 @@ class Side {
         <div class="th-armour" hidden><span class="th-armour-label">ARMOUR</span><span class="th-armour-pips"></span></div>
         <div class="th-electric" hidden><span class="th-electric-label"></span><span class="th-electric-bar"><i></i></span></div>
         <div class="th-status"></div>
-        <div class="th-mate" hidden><span class="th-mate-name"></span><span class="th-mate-bar"><i></i></span></div>
         <div class="th-move"></div>
       </div>`;
     this.portrait = this.root.querySelector('.th-portrait')!;
@@ -125,18 +113,6 @@ class Side {
     this.electricFill = this.root.querySelector('.th-electric-bar i')!;
     this.armourPips = this.root.querySelector('.th-armour-pips')!;
     this.move = this.root.querySelector('.th-move')!;
-    this.mate = this.root.querySelector('.th-mate')!;
-    this.mateName = this.root.querySelector('.th-mate-name')!;
-    this.mateFill = this.root.querySelector('.th-mate-bar i')!;
-  }
-
-  /** The 2 vs 2 team-mate strip: name and a small health bar (hidden when there is no team-mate). */
-  setMate(m: HudMate | null | undefined): void {
-    this.mate.hidden = !m;
-    if (!m) return;
-    this.mateName.textContent = m.name;
-    this.mateFill.style.width = `${Math.max(0, Math.min(1, m.hp / m.maxHp)) * 100}%`;
-    this.mate.classList.toggle('ko', m.ko);
   }
 
   private hasImage = false;
@@ -219,6 +195,9 @@ export class TopHud {
   readonly root: HTMLDivElement;
   private readonly left = new Side('th-left');
   private readonly right = new Side('th-right');
+  /** 2 vs 2: the second fighter of each side, the same look as the first, stacked under it. */
+  private readonly leftMate = new Side('th-left th-mate');
+  private readonly rightMate = new Side('th-right th-mate');
   private readonly timer: HTMLDivElement;
 
   constructor(parent: HTMLElement) {
@@ -230,7 +209,15 @@ export class TopHud {
     this.timer.className = 'th-timer';
     // Only one ability notification remains: the per-fighter move pill beside each portrait (owner, spec 10.1: the top-centre name is gone).
     centre.append(this.timer);
-    this.root.append(this.left.root, centre, this.right.root);
+    const column = (...sides: Side[]): HTMLDivElement => {
+      const c = document.createElement('div');
+      c.className = 'th-col';
+      c.append(...sides.map((x) => x.root));
+      return c;
+    };
+    this.leftMate.root.hidden = true;
+    this.rightMate.root.hidden = true;
+    this.root.append(column(this.left, this.leftMate), centre, column(this.right, this.rightMate));
     parent.appendChild(this.root);
   }
 
@@ -240,11 +227,22 @@ export class TopHud {
     this.right.setPortrait(right);
   }
 
+  /** Rendered faces for the 2 vs 2 team-mates. */
+  setMatePortraits(left: string, right: string): void {
+    this.leftMate.setPortrait(left);
+    this.rightMate.setPortrait(right);
+  }
+
   update(s: TopHudState): void {
     this.left.update(s.left);
     this.right.update(s.right);
-    this.left.setMate(s.leftMate);
-    this.right.setMate(s.rightMate);
+    // 2 vs 2: four health bars and no stamina bars (the abilities' costs are on their buttons).
+    const squad = !!(s.leftMate || s.rightMate);
+    this.root.classList.toggle('th-squad', squad);
+    for (const [side, f] of [[this.leftMate, s.leftMate], [this.rightMate, s.rightMate]] as const) {
+      side.root.hidden = !f;
+      if (f) side.update(f);
+    }
     this.timer.textContent = formatTimer(s.timerS);
   }
 }
