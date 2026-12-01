@@ -16,7 +16,7 @@
     "footRadiusM": 0.38,
     "massKg": 145
   },
-  "power": 1.0,
+  "power": 1.05,
   "defence": 1.0,
   "critChance": 0.04,
   "critMultiplier": 1.6,

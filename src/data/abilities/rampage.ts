@@ -233,6 +233,7 @@ export const RAMPAGE_KIT: AbilityKit = {
       damageTakenFactor: 1 / 1.25, // owner 18/11/2026: defence 25% stronger (the master plan said 40%, B9; it was 0.85 before), so 1/1.25 of the damage
       cooldownFactor: 0.75,
       sizeFactor: 1.1,
+      outgoingDamageFactor: 1.1, // +10 % attack damage while the buff is active (spec 5.5)
       shockwave: {
         radiusM: 2.2,
         payload: { damage: 10, knockbackMps: 7, heavy: false, strength: 300, impact: 'knuckle-heavy', stunS: 0.25 },

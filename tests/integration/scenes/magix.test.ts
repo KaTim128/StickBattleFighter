@@ -89,14 +89,40 @@ describe('Magix', () => {
     scenes.clear();
   }, 30_000);
 
-  it('A Rabbit goes off by itself after 2 seconds wherever it is', async () => {
+  it('A Rabbit goes off by itself after 3 seconds wherever it is', async () => {
     const { scene, scenes, run, runUntil, cast } = await setup('training-dummy', 24);
     cast('a2');
     runUntil(() => scene.summonStates.length > 0, 2);
     const rabbit = (scene as unknown as { summons: { list: { combatant: { isKo: boolean } }[] } }).summons.list[0]!;
-    expect(MAGIX_KIT.a2.delivery.type === 'summon' && MAGIX_KIT.a2.delivery.lifeS).toBe(2);
-    run(2.3);
-    expect(rabbit.combatant.isKo).toBe(true); // gone off by 2 s at the latest, wherever it is
+    expect(MAGIX_KIT.a2.delivery.type === 'summon' && MAGIX_KIT.a2.delivery.lifeS).toBe(3);
+    run(3.3);
+    expect(rabbit.combatant.isKo).toBe(true); // gone off by 3 s at the latest, wherever it is
+    scenes.clear();
+  }, 30_000);
+
+  it('A Rabbit defeats whoever it connects with in one go, through guard, barrier and armour (spec 5.5)', async () => {
+    const { scene, scenes, run, runUntil, cast, foe } = await setup('rampage', 3);
+    foe().combatant.raiseBarrier(5000, 10); // a huge shield does not help
+    const hp0 = foe().combatant.hp;
+    expect(hp0).toBeGreaterThan(900);
+    cast('a2');
+    runUntil(() => foe().combatant.isKo, 6);
+    expect(foe().combatant.isKo).toBe(true);
+    expect(scene.matchResult === null || scene.matchResult).toBeDefined();
+    scenes.clear();
+  }, 30_000);
+
+  it('A Rabbit burst is avoided entirely by a dodge or other invulnerability', async () => {
+    const { scene, scenes, run, runUntil, cast, foe } = await setup('rampage', 3);
+    cast('a2');
+    runUntil(() => scene.summonStates.length > 0, 2);
+    // Keep the target invulnerable (as in the dodge's protection) until the burst has gone off.
+    for (let i = 0; i < 6 / STEP && scene.summonStates.length > 0; i++) {
+      foe().combatant.grantInvulnerability(0.2);
+      run(STEP);
+    }
+    expect(foe().combatant.isKo).toBe(false);
+    expect(foe().combatant.hp).toBe(foe().combatant.stats.maxHp);
     scenes.clear();
   }, 30_000);
 

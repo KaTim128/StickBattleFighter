@@ -372,6 +372,8 @@ export interface SummonSpec {
     readonly damage: number;
     readonly knockbackMps: number;
     readonly hopSpeedMps: number;
+    /** A valid connection defeats the target outright (owner spec 5.5): only a dodge / invulnerability avoids it, never a guard, barrier or armour. */
+    readonly oneHitDefeat?: boolean;
   };
   /** Seconds the summoner spends drawing them before they appear (Ink Clone: a stick figure is brushed on the floor, then it rises). */
   readonly drawS?: number;
@@ -836,6 +838,11 @@ export interface BuffDelivery {
   readonly speedFactor: number;
   /** Multiplies damage taken (0.85 = 15% more durable). */
   readonly damageTakenFactor: number;
+  /**
+   * Multiplies ALL outgoing damage (melee, heavy, abilities) while the buff is active, applied once per hit in `applyStrike` (Titan's Rampage Mode
+   * +10 %, owner spec 5.5). It ends with the buff and never changes its timer.
+   */
+  readonly outgoingDamageFactor?: number;
   /** Multiplies the damage of the caster's abilities while it lasts (Death's Dominion). */
   readonly abilityDamageFactor?: number;
   /** Raises minions as it begins (Death's Dominion's extra undead). */

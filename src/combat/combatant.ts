@@ -511,6 +511,8 @@ export class Combatant {
   private shieldBreakPending = false;
   /** Crystal armour: blows it will still absorb, and seconds since it last took one. */
   crystalArmourHits = 0;
+  /** How many blows the armour was raised with (the HUD shows hits left of this). */
+  crystalArmourMaxHits = 0;
   crystalArmourHitS = 9;
   private armourBreakPending = false;
 
@@ -541,6 +543,7 @@ export class Combatant {
   raiseCrystalArmour(hits: number): void {
     if (this.koAgeS >= 0) return;
     this.crystalArmourHits = hits;
+    this.crystalArmourMaxHits = hits;
     this.crystalArmourHitS = 9;
   }
 

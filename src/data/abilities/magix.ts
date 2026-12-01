@@ -71,9 +71,9 @@ export const MAGIX_KIT: AbilityKit = {
       type: 'summon',
       character: 'rabbit',
       count: 1,
-      lifeS: 2, // it goes off after 2 seconds wherever it is (owner, 26/11/2026)
+      lifeS: 3, // it goes off after 3 seconds wherever it is (owner, 26/11/2026; the data had been left at 2)
       maxAlive: 1,
-      rabbit: { fuseS: 1, armRangeM: 1.3, radiusM: 2.4, damage: 62, knockbackMps: 9, hopSpeedMps: 6.5 },
+      rabbit: { oneHitDefeat: true, fuseS: 1, armRangeM: 1.3, radiusM: 2.4, damage: 62, knockbackMps: 9, hopSpeedMps: 6.5 },
     },
     vfx: 'magix-rabbit',
     sfx: { cast: 'magic-poof', release: 'rabbit-hop', impact: 'confetti-pop' },

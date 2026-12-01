@@ -372,6 +372,12 @@
           linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 45%);
       }
       .th-st .th-fill { background: linear-gradient(#fff2b8, #ffcf3f 45%, #d99a12); }
+      .th-armour { display: flex; align-items: center; gap: 4px; margin: 0 10px; font: 800 9px system-ui, sans-serif; letter-spacing: 0.1em; color: #bfe9ff; }
+      .th-armour[hidden] { display: none; }
+      .th-armour-pips { display: flex; gap: 2px; }
+      .th-armour-pips i { width: 9px; height: 6px; border: 1px solid #7fd0f0; background: transparent; transform: skewX(-18deg); }
+      .th-armour-pips i.on { background: linear-gradient(#e6fbff, #6fcfee); }
+      .th-right .th-armour { justify-content: flex-end; }
       .th-status { display: flex; gap: 4px; min-height: 16px; padding: 0 8px; }
       .th-right .th-status { justify-content: flex-end; }
       .th-chip {

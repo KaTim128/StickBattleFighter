@@ -79,8 +79,8 @@ describe('Blue Inferno', () => {
     intents.pressAbility('ult');
     run(ULT.castS + ULT.recoveryS + 0.2); // cast and recovery done: free to act
     const b = f.buff!;
-    expect(b.abilityDamageFactor).toBe(1.7);
-    expect(b.meleeDamageFactor).toBe(1.7);
+    expect(b.abilityDamageFactor).toBe(1.87);
+    expect(b.meleeDamageFactor).toBe(1.87);
     expect(b.cooldownFactor).toBe(0.7);
     expect(b.damageTakenFactor).toBe(1); // glass cannon: he takes normal damage
     expect(finalMaxSpeedMps(f.def, false, b, f.combatant.status)).toBeCloseTo(f.def.movement.maxSpeedMps * 1.15, 5);
@@ -103,7 +103,7 @@ describe('Blue Inferno', () => {
     intents.pressAbility('a1');
     for (let i = 0; i < 90 && scene.dummy.hp === hp; i++) run(STEP);
     const dealt = hp - scene.dummy.hp;
-    expect(dealt).toBeGreaterThanOrEqual(Math.round(INFERNO_KIT.a1.payload.damage * 1.7) - 2);
+    expect(dealt).toBeGreaterThanOrEqual(Math.round(INFERNO_KIT.a1.payload.damage * 1.87) - 2);
     scenes.clear();
   });
 });

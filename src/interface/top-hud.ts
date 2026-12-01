@@ -26,6 +26,8 @@ export interface HudFighter {
    * compact for blows and abilities, large and dramatic for an ultimate. Null when none.
    */
   readonly move?: HudMove | null;
+  /** Crystal Armour durability (Prismor), shown apart from HP; absent when no armour is on (spec 5.5). */
+  readonly armour?: { readonly hits: number; readonly max: number } | null;
 }
 
 export interface HudMove {
@@ -67,6 +69,9 @@ class Side {
   private shownHp = -1;
   private readonly st: HTMLDivElement;
   private readonly status: HTMLDivElement;
+  private readonly armour: HTMLDivElement;
+  private readonly armourPips: HTMLElement;
+  private shownArmour = '';
   private readonly move: HTMLDivElement;
   private shownMove = '';
   private shown = '';
@@ -82,6 +87,7 @@ class Side {
         <div class="th-hpnum"></div>
         <div class="th-bar th-hp"><div class="th-lag"></div><div class="th-fill"></div></div>
         <div class="th-bar th-st"><div class="th-fill"></div></div>
+        <div class="th-armour" hidden><span class="th-armour-label">ARMOUR</span><span class="th-armour-pips"></span></div>
         <div class="th-status"></div>
         <div class="th-move"></div>
       </div>`;
@@ -92,6 +98,8 @@ class Side {
     this.hpNum = this.root.querySelector('.th-hpnum')!;
     this.st = this.root.querySelector('.th-st .th-fill')!;
     this.status = this.root.querySelector('.th-status')!;
+    this.armour = this.root.querySelector('.th-armour')!;
+    this.armourPips = this.root.querySelector('.th-armour-pips')!;
     this.move = this.root.querySelector('.th-move')!;
   }
 
@@ -121,6 +129,16 @@ class Side {
     }
     this.hpLag.style.width = `${this.lag * 100}%`;
     this.st.style.width = `${Math.max(0, Math.min(1, f.stamina / f.maxStamina)) * 100}%`;
+    // Crystal Armour: one pip per blow it can still absorb, emptied as it takes them, gone when it expires or breaks.
+    const ar = f.armour && f.armour.hits > 0 ? f.armour : null;
+    const akey = ar ? `${ar.hits}/${ar.max}` : '';
+    if (akey !== this.shownArmour) {
+      this.shownArmour = akey;
+      this.armour.hidden = !ar;
+      this.armourPips.replaceChildren(
+        ...(ar ? Array.from({ length: ar.max }, (_, i) => Object.assign(document.createElement('i'), { className: i < ar.hits ? 'on' : '' })) : []),
+      );
+    }
     const mv = f.move ?? null;
     const mkey = mv ? `${mv.name}|${mv.ultimate}|${mv.colour}|${mv.bright}` : '';
     if (mkey !== this.shownMove) {

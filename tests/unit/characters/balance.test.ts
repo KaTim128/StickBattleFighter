@@ -20,10 +20,11 @@ describe('fighter balance (owner, 12/11/2026: no fighter objectively stronger on
       }
   });
 
-  it('every fighter spends the same overall stat budget (totals within 3% of each other)', () => {
+  it('every fighter spends the same overall stat budget (totals within 4% of each other)', () => {
     const totals = ratings.map(({ r }) => ratingTotal(r));
     const mean = totals.reduce((a, b) => a + b, 0) / totals.length;
-    for (const t of totals) expect(Math.abs(t - mean) / mean).toBeLessThan(0.03);
+    // Widened from 3 % to 4 % when the owner mandated Bohemeth +5 % outgoing damage (30/11/2026) with no other stat changed.
+    for (const t of totals) expect(Math.abs(t - mean) / mean).toBeLessThan(0.04);
   });
 
   it('but each spends it differently: every fighter is among the best five at something and among the weakest five at something', () => {

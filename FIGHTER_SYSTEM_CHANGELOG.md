@@ -167,3 +167,6 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 ## 30/11/2026: spec implementation, Phase 2
 - Interruption (spec 5.4): a staggering hit now also stops a normal offensive ability's driven active sequence (dash, leap, spin, flurry, assault, burst, beam), not only its wind-up. Exceptions: counter stances (parry delivery), ultimates (own rule), Magix's Reaper Hook / Card Barrage (`armouredActive`, locked as before). Released projectiles, clouds, buffs and summons persist. Machine Gun Rampage (DX07) and Overdrive Protocol (Geargrind) are now `breaksOnHit`. Test: tests/integration/combat/interruption-audit.test.ts.
+- Titan: +10 % outgoing damage while Rampage Mode is active (`outgoingDamageFactor`, applied once per hit in `applyStrike`, ends with the buff). Bohemeth: power 1.0 to 1.05. Inferno's Blue Inferno damage factors 1.7 to 1.87 (+10 %).
+- Magix A Rabbit: lifetime 3 s (the data had been left at 2 s) and a valid burst connection defeats the target in one go through guard, barrier and armour; only a dodge / invulnerability avoids it (spec 5.5, owner decision D9). Mirror Act and the rest of Magix untouched.
+- Prismor: a Crystal Armour HUD readout (pips under the stamina bar, apart from HP) that counts down as blows are absorbed and disappears when the armour expires or breaks.

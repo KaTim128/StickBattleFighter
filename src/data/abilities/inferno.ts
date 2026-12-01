@@ -252,8 +252,8 @@ export const INFERNO_KIT: AbilityKit = {
       durationS: 10,
       speedFactor: 1.15,
       damageTakenFactor: 1,
-      abilityDamageFactor: 1.7,
-      meleeDamageFactor: 1.7,
+      abilityDamageFactor: 1.87, // 1.7 +10 % (spec 5.5: Inferno's ultimate deals 10 % more damage)
+      meleeDamageFactor: 1.87,
       cooldownFactor: 0.7,
       blueFlames: true,
     },

@@ -738,6 +738,7 @@ export class FightArenaScene implements ArenaScene {
               ? 'flame'
               : 'round',
         colour: `#${f.def.look.limb.toString(16).padStart(6, '0')}`,
+        armour: c.crystalArmourHits > 0 ? { hits: c.crystalArmourHits, max: c.crystalArmourMaxHits } : null,
         move: (() => {
           const mc = this.moveCalls.get(f);
           return mc && mc.untilS > this.simTimeS && mc.move.name ? mc.move : null;
@@ -2554,6 +2555,8 @@ export class FightArenaScene implements ArenaScene {
       const gap = Math.hypot(o.x - f.x, o.y - f.y);
       if (gap > spec.radiusM + o.def.body.footRadiusM) continue;
       const away = gap > 1e-6 ? { x: (o.x - f.x) / gap, y: (o.y - f.y) / gap } : { x: 1, y: 0 };
+      // A dodge (or any invulnerability) avoids the burst entirely, defeat included.
+      if (o.combatant.invulnerable) continue;
       this.abilities?.hitFighter(
         owner.name,
         o.name,
@@ -2561,6 +2564,13 @@ export class FightArenaScene implements ArenaScene {
         away,
         0xffd1ec,
       );
+      // One valid connection defeats the target, whatever HP, guard, barrier or armour it has (spec 5.5). Once: the burst happens once.
+      if (spec.oneHitDefeat && !o.combatant.isKo) {
+        o.combatant.takeUnguardedDamage(o.combatant.hp);
+        this.events.push({ kind: 'ko', target: o.name, x: o.x, y: o.y - headTop(o), amount: 0 });
+        this.characterSound(o, 'defeat');
+        this.shake.addTrauma(0.7);
+      }
     }
     this.abilities?.emit({
       kind: 'impact',
@@ -3049,7 +3059,7 @@ export class FightArenaScene implements ArenaScene {
     const wasDown = target.combatant.state === 'knockdown';
     const result = target.combatant.receive(
       {
-        baseDamage: s.damage * markFactor * (this.match && !this.teams ? this.overtimeFactor() : 1),
+        baseDamage: s.damage * markFactor * (this.match && !this.teams ? this.overtimeFactor() : 1) * (attacker.buff?.outgoingDamageFactor ?? 1),
         // Curse of Decay weakens everything the cursed fighter deals (owner, 12/11/2026).
         attackerPower: finalPower(attacker.def, attacker.combatant.status),
         heavy: s.heavy,
