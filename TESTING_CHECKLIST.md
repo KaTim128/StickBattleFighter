@@ -825,3 +825,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Magix Reaper Hook and Lucky Hat (26/11/2026): tests/integration/scenes/magix.test.ts (slingshot speed, backwards kick, tether released, misfortune outcome seals exactly one ability for 12 s, the hat's eight outcomes); Kamaw absent from the roster (tests/unit/characters/roster.test.ts). Checked by screenshot: the scarf line leaving the sleeve, taut, the kick and the scarves gathering back. Not verified: sounds by ear, against dodging AI opponents.
 
 - [x] Tournament stage Skip (26/11/2026): a battle that cannot be simulated is settled from its match seed so the stage never sticks; the Skip shows "Simulating battles… 0/N" at once, simulates in longer slices, and always re-enables. Unit test added; browser run of a 16-fighter bracket (player out, Skip) moved Top 16 to Top 8 with no page errors.
+
+- [x] Lore store (30/11/2026): tests/unit/lore/lore-store.test.ts (layer order, reset, presets, versions, key validation, publish payload). Admin Console panel itself checked by typecheck and build only; no browser check yet.

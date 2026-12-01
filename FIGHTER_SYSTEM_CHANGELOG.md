@@ -185,3 +185,4 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 - Tournament: an "Auto-play all fights" toggle starts each following battle by itself after a 3 s count (stored in this browser).
 - Colosseum: the tall tiers now end in solid stepped caps instead of a bare cut.
 - Open Zone: a Fight Back ON/OFF switch (AI opponents never start an attack on the player when OFF). Start gap between fighters 3 m to 4.5 m.
+- Admin Console (30/11/2026): tabbed panel (Fighter Configuration, Lore Management, Preset Management, Permanent Configuration, Version History) for fighter biographies, ability descriptions and mode descriptions; temporary edits stay in this browser until published (downloaded as JSON until a publish service exists).

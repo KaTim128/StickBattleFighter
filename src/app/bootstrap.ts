@@ -15,6 +15,9 @@ import { BUILT_IN_LIBRARY, DEFAULT_CAST, withEntries } from '../characters/libra
 import { loadCharacter } from '../characters/load';
 import { withOverrides } from '../characters/overrides';
 import { resolveCharacter } from '../characters/resolve';
+import { AdminConsole, type LoreCatalogueEntry } from '../admin/admin-console';
+import publishedLore from '../data/lore/published.json';
+import { LoreStore } from '../lore/lore-store';
 import { clashEntry, rankClash } from '../combat/clash-ranking';
 import { adminCharacters, playableFighters } from '../characters/roster';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
@@ -47,7 +50,7 @@ import { CombatText } from '../interface/combat-text';
 import { FightIntro } from '../interface/fight-intro';
 import { FighterControlsPanel } from '../interface/fighter-controls';
 import { fighterSheet } from '../interface/fighter-sheet';
-import { FrontEnd } from '../interface/front-end';
+import { FrontEnd, MODE_TEXT } from '../interface/front-end';
 import { keepLandscape, showHomeScreenHint } from '../interface/landscape';
 import { enterFullscreen, keepFullscreen, MainMenu, type MenuFighter, type MenuOpponent } from '../interface/main-menu';
 import { SettingsPanel } from '../interface/settings-panel';
@@ -207,12 +210,15 @@ const MENU_ARENAS = [
 ] as const;
 
 /** Playable fighters for the main menu: every built-in fighter made from a template. */
+/** Lore lookup used by the menu text (set by `bootstrap` once the lore store exists; the built-in text until then). */
+let loreText: (key: string, fallback: string) => string = (_k, f) => f;
+
 function toMenuFighter(c: CharacterDefinition): MenuFighter {
   const head = tunedLibrary().effects[c.profiles.effects]?.head;
   return {
     id: c.id,
     name: c.displayName,
-    blurb: c.description,
+    blurb: loreText(`fighter:${c.id}:bio`, c.description),
     portrait: head === 'flame' || head === 'brute' ? head : 'round',
     colour: c.rig.colour,
   };
@@ -276,6 +282,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // Settings (owner, 11/11/2026): saved in this browser; bindings apply the moment they change.
   const controlsStore = new FighterControlsStore(browserStorage());
   const loadoutStore = new LoadoutStore(browserStorage());
+  // Admin-editable lore: temporary edits over published text over the built-in text (owner, 30/11/2026).
+  const lore = new LoreStore(publishedLore.entries as Record<string, string>, browserStorage());
+  loreText = (key, fallback) => lore.text(key, fallback);
   const settings = new SettingsState(browserStorage(), controlsStore);
   // Overlays that pause the fight (Settings, the main menu): the game ignores input while any is open.
   const pausedBy = new Set<string>();
@@ -755,6 +764,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const mine = roster.findIndex((e) => e.id === id);
       return {
         ...sheet,
+        abilities: sheet.abilities.map((a) => ({ ...a, description: lore.text(`ability:${a.id}:desc`, a.description) })),
         ...(mine >= 0
           ? { clash: { weightKg: roster[mine]!.weightKg, style: roster[mine]!.style, factor: roster[mine]!.factor, rank: mine + 1, of: roster.length, top: roster.slice(0, 5) } }
           : {}),
@@ -871,6 +881,34 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // The front end (owner, 13/11/2026): title screen, name, Game Modes, fighter select. The old
   // set-up screen (practice opponent, both modes, fighter settings and Move Config) is now the
   // Admin Panel, shown only to the admin name (TD-065: a screen choice, not security).
+  const loreCatalogue = (): LoreCatalogueEntry[] => {
+    const out: LoreCatalogueEntry[] = [];
+    for (const f of playableFighters(tunedLibrary())) {
+      out.push({ key: `fighter:${f.id}:bio`, label: 'Biography', category: 'Fighters', group: f.displayName, fallback: f.description });
+      const kit = loadCharacter(f.id, tunedLibrary()).def.abilities;
+      if (!kit) continue;
+      for (const def of [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5, kit.ult]) {
+        if (def)
+          out.push({ key: `ability:${def.id}:desc`, label: def.name, category: 'Abilities', group: f.displayName, fallback: def.description ?? '' });
+      }
+    }
+    for (const [id, m] of Object.entries(MODE_TEXT))
+      out.push({ key: `mode:${id}:desc`, label: m.name, category: 'Game modes', group: 'Modes', fallback: m.text });
+    return out;
+  };
+  const adminConsole = new AdminConsole(document.body, {
+    lore,
+    catalogue: loreCatalogue,
+    openFighterConfig: () => {
+      adminConsole.close();
+      menu.setOpen(true);
+    },
+    onChange: () => {
+      tuned = null;
+      front.refresh();
+    },
+    publishUrl: (import.meta.env.VITE_PUBLISH_URL as string | undefined) || undefined,
+  });
   const front = new FrontEnd(document.body, {
     fighters: menuFighters(),
     arenas: MENU_ARENAS,
@@ -903,6 +941,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       musicDirector.setDuck('menu', screen === 'select' ? 0.4 : 1);
       // The stances are only on fighter select: drawn the first time it opens.
       if (screen === 'select') void drawStances();
+    },
+    loreText: (key, fallback) => lore.text(key, fallback),
+    openAdminConsole: () => {
+      if (!isAdminName(playerName)) return;
+      front.setOpen(false);
+      adminConsole.open();
     },
     onOpenChange: (open) => setPaused('front', open),
     openSettings: () => settingsPanel.setOpen(true),

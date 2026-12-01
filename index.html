@@ -880,6 +880,32 @@
       .fe-ab-icon { flex: none; width: 30px; height: 30px; }
       .fe-ab-icon svg { width: 100%; height: 100%; }
       html.touch-device .fe-keys, html.touch-device .settings-fighter-keys { display: none !important; }
+      .admin-console { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, calc(100vw - 20px)); max-height: calc(100vh - 20px); display: flex; flex-direction: column; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: rgba(14, 17, 24, 0.97); border: 1px solid rgba(255, 255, 255, 0.25); color: #eef; font: 13px system-ui, sans-serif; }
+      .admin-console[hidden] { display: none; }
+      .ac-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; letter-spacing: 0.1em; }
+      .ac-close { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; cursor: pointer; }
+      .ac-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+      .ac-tab, .ac-chip, .ac-btn { padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.06); color: #fff; font: 700 12px system-ui, sans-serif; cursor: pointer; }
+      .ac-tab.on, .ac-chip.on { background: #ff8a3d; color: #1b120a; border-color: #ff8a3d; }
+      .ac-primary { background: #ff8a3d; color: #1b120a; border-color: #ff8a3d; }
+      .ac-danger { border-color: #e07a7a; color: #ffb3b3; }
+      .ac-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+      .ac-body { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1 1 auto; }
+      .ac-bar, .ac-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .ac-scroll { overflow-y: auto; min-height: 0; max-height: min(52vh, 420px); display: flex; flex-direction: column; gap: 4px; }
+      .ac-group { border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; padding: 3px 8px; }
+      .ac-group > summary { cursor: pointer; font-weight: 700; padding: 2px 0; }
+      .ac-entry { display: flex; flex-direction: column; gap: 3px; padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+      .ac-label { font-size: 11px; opacity: 0.75; }
+      .ac-text { width: 100%; box-sizing: border-box; resize: vertical; background: rgba(0, 0, 0, 0.35); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px; padding: 4px 6px; font: 12px/1.35 system-ui, sans-serif; }
+      .ac-input { flex: 1; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.35); color: #fff; }
+      .ac-preview { padding: 6px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); font-size: 12px; white-space: pre-wrap; }
+      .ac-grow { flex: 1 1 auto; min-width: 0; }
+      .ac-item { padding: 3px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+      .ac-change { padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 11.5px; }
+      .ac-from { opacity: 0.6; } .ac-to { color: #b9f0b9; }
+      .ac-line { margin: 2px 0; } .ac-small { font-size: 11px; opacity: 0.7; }
+      .ac-note { min-height: 16px; margin-top: 6px; font-size: 12px; color: #ffd8b0; }
       .fe-clash { margin: 4px 0 2px; font-size: 11.5px; opacity: 0.85; }
       .fe-clash-top { margin: 0 0 6px; font-size: 11px; opacity: 0.85; }
       .fe-clash-top summary { cursor: pointer; }

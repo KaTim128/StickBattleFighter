@@ -54,6 +54,15 @@ export interface TeamSetup {
 }
 
 /** Open Zone (owner, 13/11/2026): try any fighter against the dummy or an AI fighter. */
+/** The built-in description of each mode card (editable as lore: `mode:<id>:desc`). */
+export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>> = {
+  tournament: { name: 'Tournament', text: 'A knockout bracket of 4 to 16 fighters. Win every round to be champion.' },
+  '3v3': { name: 'Tag Team', text: 'Pick three from a pool of five and tag-team against an AI team.' },
+  'hide-seek': { name: 'Hide and Seek Nightmare', text: 'Hide in a dark two-storey house for two minutes while Shroud hunts you. No fighting: stay quiet.' },
+  tutorial: { name: 'Tutorial', text: 'Learn to move, punch, combo, block, dodge and use your abilities, step by step.' },
+  'open-zone': { name: 'Open Zone', text: 'Try any fighter against the training dummy or an AI fighter, in any arena.' },
+};
+
 export interface PracticeSetup {
   readonly fighter: string;
   readonly arena: string;
@@ -86,6 +95,10 @@ export interface FrontEndOptions {
   playerName(): string | null;
   saveName(raw: string): NameCheck;
   isAdmin(): boolean;
+  /** Lore text from the admin lore store (temporary edits over published over built-in); absent = the built-in text. */
+  loreText?(key: string, fallback: string): string;
+  /** Open the Admin Console (lore, presets, publishing, history). */
+  openAdminConsole?(): void;
   onOpenChange(open: boolean): void;
   /** The screen shown now (the music is lowered on fighter select). */
   onScreen?(screen: FrontScreen): void;
@@ -333,6 +346,7 @@ export class FrontEnd {
     item('settings', 'Settings', () => this.o.openSettings());
     item('quit', 'Quit Game', () => this.quit());
     if (this.o.isAdmin()) item('admin', 'Admin Panel', () => this.o.openAdmin());
+    if (this.o.isAdmin() && this.o.openAdminConsole) item('admin-console', 'Admin Console', () => this.o.openAdminConsole?.());
     highlight(modes);
     // Up and down move between the plates; Enter picks one.
     nav.addEventListener('keydown', (e) => {
@@ -418,7 +432,7 @@ export class FrontEnd {
     card(
       'tournament',
       'Tournament',
-      'A knockout bracket of 4 to 16 fighters. Win every round to be champion.',
+      this.lore('mode:tournament:desc', MODE_TEXT['tournament']!.text),
       false,
       () => this.openSelect('tournament'),
       tournamentCard,
@@ -426,7 +440,7 @@ export class FrontEnd {
     card(
       '3v3',
       'Tag Team',
-      'Pick three from a pool of five and tag-team against an AI team.',
+      this.lore('mode:3v3:desc', MODE_TEXT['3v3']!.text),
       false,
       () => {
         this.pool = draftPool(
@@ -443,7 +457,7 @@ export class FrontEnd {
       card(
         'hide-seek',
         'Hide and Seek Nightmare (admin)',
-        'Hide in a dark two-storey house for two minutes while Shroud hunts you. No fighting: stay quiet.',
+        this.lore('mode:hide-seek:desc', MODE_TEXT['hide-seek']!.text),
         false,
         () => this.o.startHideSeek(),
         hideSeekCard,
@@ -567,14 +581,14 @@ export class FrontEnd {
     card(
       'tutorial',
       'Tutorial',
-      'Learn to move, punch, combo, block, dodge and use your abilities, step by step.',
+      this.lore('mode:tutorial:desc', MODE_TEXT['tutorial']!.text),
       () => this.o.startTutorial(this.choice.fighter),
       tutorialCard,
     );
     card(
       'open-zone',
       'Open Zone',
-      'Try any fighter against the training dummy or an AI fighter, in any arena.',
+      this.lore('mode:open-zone:desc', MODE_TEXT['open-zone']!.text),
       () => this.openSelect('practice'),
       openZoneCard,
     );
@@ -894,6 +908,10 @@ export class FrontEnd {
     });
     label.append(box, el('span', 'fe-chips-label', 'Spectate (the AI plays your fighter)'));
     return label;
+  }
+
+  private lore(key: string, fallback: string): string {
+    return this.o.loreText ? this.o.loreText(key, fallback) : fallback;
   }
 
   private quit(): void {

@@ -11,6 +11,8 @@ import { type Bindings, codeLabel, SLOT_ACTION } from '../input/bindings';
  * keys come from the player's own bindings). Pure: built from the fighter's data.
  */
 export interface SheetAbility {
+  /** The ability's id (lore key `ability:<id>:desc`). */
+  readonly id: string;
   readonly slot: AbilitySlot | 'combo' | 'heavy' | 'alt';
   /** The key or button that uses it: "Q", "Left click", "ULT". */
   readonly key: string;
@@ -168,6 +170,7 @@ function comboEntry(def: FighterDef, device: Device, keys: Bindings): SheetAbili
   });
   const attack = codeLabel(keys.attack);
   return {
+    id: `${def.id}-combo`,
     slot: 'combo',
     key: device === 'touch' ? 'MELEE' : attack,
     name: 'Basic combo',
@@ -196,6 +199,7 @@ function heavyEntry(def: FighterDef, device: Device, keys: Bindings): SheetAbili
   stats.push({ label: 'Stamina', value: 'none' });
   const key = device === 'touch' ? 'HEAVY' : codeLabel(keys.heavyAttack);
   return {
+    id: `${def.id}-heavy`,
     slot: 'heavy',
     key,
     name: m.label,
@@ -228,6 +232,7 @@ export function fighterSheet(
               ? 'ULT'
               : `Button ${slot.slice(1)}`
             : codeLabel(keys[SLOT_ACTION[slot]]),
+      id: a.id,
       name: a.name,
       icon: a.icon ?? null,
       description: a.description ?? '',
