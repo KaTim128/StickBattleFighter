@@ -202,6 +202,8 @@
         pointer-events: none; font: 600 11px system-ui, sans-serif; color: #e8edf5;
       }
       .ability-bar[hidden], body.touch-mode .ability-bar { display: none; }
+      /* Desktop: the slots answer a mouse click (the bar itself stays click-through between them). */
+      .ability-slot { pointer-events: auto; cursor: pointer; touch-action: none; }
       .ability-info-button { position: fixed; left: 10px; top: 10px; z-index: 7; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 190, 120, 0.8); background: rgba(12, 14, 19, 0.82); color: #ffd8b0; font: italic 800 15px Georgia, serif; cursor: pointer; }
       .ability-info-button[hidden], body:not(.fighting) .ability-info-button { display: none; }
       .ability-info-panel { position: fixed; left: 10px; top: 46px; z-index: 8; width: min(340px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow-y: auto; padding: 10px; border-radius: 12px; background: rgba(10, 12, 17, 0.96); border: 1px solid rgba(255, 190, 120, 0.6); color: #e8edf5; font: 12px system-ui, sans-serif; }
@@ -393,8 +395,9 @@
       .th-squad .th-col:last-child { flex-direction: row-reverse; }
       .th-squad .th-portrait { width: 30px; height: 30px; }
       .th-squad .th-name { padding: 0 4px; font-size: 12px; }
-      .th-squad .th-hpnum { font-size: 10px; right: 4px; }
-      .th-squad .th-right .th-hpnum { right: auto; left: 4px; }
+      /* The number sits on the bar, under the name, so a long name never runs into it. */
+      .th-squad .th-hpnum { font-size: 10px; top: 19px; right: 8px; line-height: 14px; }
+      .th-squad .th-right .th-hpnum { right: auto; left: 8px; }
       .th-squad .th-bar { margin: 0 3px; }
       .th-squad .th-move { margin: 2px 3px 0; font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
       .th-status { display: flex; gap: 4px; min-height: 16px; padding: 0 8px; }
@@ -638,24 +641,48 @@
       .mm-d-config { margin-left: auto; align-self: flex-start; flex: none; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(232, 237, 245, 0.35); background: rgba(255, 255, 255, 0.04); color: inherit; font: 700 12px system-ui, sans-serif; cursor: pointer; }
       .mm-d-ab-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
       .mm-d-moveconfig { padding: 5px 12px; border-radius: 8px; border: 0; background: #ff8a3d; color: #1b120a; font: 800 12px system-ui, sans-serif; letter-spacing: 0.04em; cursor: pointer; box-shadow: 0 0 0 2px rgba(255, 138, 61, 0.3); }
-      .fc-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+      /* Fighter settings (owner, 01/12/2026): the card takes the screen, the tabs and the Close / Reset / Save row stay put, and only the
+         settings body scrolls. Ability cards and the stat grid pack as many columns as fit, so nothing is hidden behind a fold. */
+      .mm-d-card.settings-open { width: min(1100px, 100%); height: 100%; }
+      .mm-d-card.settings-open .mm-d-actions { display: none; }
+      .mm-d-card.settings-open .mm-d-head { gap: 10px; }
+      .mm-d-card.settings-open .mm-d-head .mm-portrait { width: 40px; height: 40px; }
+      .mm-d-card.settings-open .mm-d-head h2 { font-size: 20px; }
+      .fc-panel { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1; }
       .fc-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-      .fc-tabs button { padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(232, 237, 245, 0.25); background: transparent; color: inherit; font: 700 12px system-ui, sans-serif; cursor: pointer; }
+      .fc-tabs button { padding: 5px 12px; border-radius: 8px; border: 1px solid rgba(232, 237, 245, 0.25); background: transparent; color: inherit; font: 700 12px system-ui, sans-serif; cursor: pointer; }
       .fc-tabs button.active { background: var(--fighter, #ff8a3d); border-color: transparent; color: #12151b; }
-      .fc-body { max-height: min(calc(52 * var(--vh, 1vh)), 420px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
-      .fc-group { border: 1px solid rgba(232, 237, 245, 0.14); border-radius: 8px; padding: 4px 8px; background: rgba(255, 255, 255, 0.02); }
-      .fc-group summary { cursor: pointer; font: 800 12px system-ui, sans-serif; letter-spacing: 0.04em; padding: 4px 0; }
-      .fc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 14px; padding: 4px 0 6px; }
-      .fc-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
-      .fc-field.changed span { color: #ffcf9e; font-weight: 700; }
-      .fc-field input[type='number'], .fc-field input[type='text'] { width: 96px; padding: 3px 6px; border-radius: 6px; border: 1px solid rgba(232, 237, 245, 0.25); background: #0f131a; color: inherit; font: 12px system-ui, sans-serif; }
-      .fc-field input[type='text'] { width: 130px; }
+      .fc-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; align-content: start; padding-right: 4px; -webkit-overflow-scrolling: touch; }
+      .fc-body.fc-stats { grid-template-columns: 1fr; }
+      .fc-group { border: 1px solid rgba(232, 237, 245, 0.16); border-radius: 8px; padding: 6px 8px 8px; background: rgba(255, 255, 255, 0.03); min-width: 0; }
+      .fc-group-head { display: flex; align-items: center; gap: 6px; }
+      .fc-group h4 { margin: 0; font: 800 12px system-ui, sans-serif; letter-spacing: 0.03em; }
+      .fc-tag { flex: none; padding: 1px 6px; border-radius: 5px; background: var(--fighter, #ff8a3d); color: #12151b; font: 800 10px system-ui, sans-serif; letter-spacing: 0.06em; }
+      .fc-note { margin: 3px 0 5px; font-size: 11px; line-height: 1.35; opacity: 0.78; }
+      .fc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 4px 8px; }
+      .fc-stats .fc-fields { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+      .fc-field { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 11px; }
+      .fc-field span { line-height: 1.2; overflow-wrap: anywhere; opacity: 0.85; }
+      .fc-field.changed span { color: #ffcf9e; font-weight: 700; opacity: 1; }
+      .fc-field input[type='number'], .fc-field input[type='text'] { width: 100%; box-sizing: border-box; padding: 3px 5px; border-radius: 6px; border: 1px solid rgba(232, 237, 245, 0.25); background: #0f131a; color: inherit; font: 12px system-ui, sans-serif; }
       .fc-field input[type='color'] { width: 44px; height: 24px; padding: 0; border: 0; background: none; }
-      .fc-message { min-height: 0; font-size: 12px; }
+      .fc-field input[type='checkbox'] { align-self: flex-start; width: 18px; height: 18px; margin: 0; }
+      .fc-message { font-size: 12px; }
+      .fc-message:empty { display: none; }
       .fc-message.error { color: #ff8a8a; }
-      .fc-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-      .fc-actions button { padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(232, 237, 245, 0.35); background: transparent; color: inherit; font: 700 13px system-ui, sans-serif; cursor: pointer; }
+      .fc-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid rgba(232, 237, 245, 0.12); }
+      .fc-actions button { padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(232, 237, 245, 0.35); background: transparent; color: inherit; font: 700 13px system-ui, sans-serif; cursor: pointer; }
       .fc-actions .fc-save { background: #ff8a3d; border-color: transparent; color: #1b120a; }
+      @media (max-width: 900px) {
+        /* The page's own gear button floats over the top-right corner: keep the header clear of it. */
+        .mm-d-card.settings-open .mm-d-head { padding-right: 46px; }
+      }
+      @media (max-width: 640px) {
+        .mm-details { padding: 6px; }
+        .mm-d-card.settings-open { padding: 10px; }
+        .fc-body { grid-template-columns: 1fr; }
+        .fc-fields { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+      }
       /* Tournament (owner, 13/11/2026). */
       .tournament {
         position: fixed; inset: 0; z-index: 55; overflow: hidden; padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); box-sizing: border-box;

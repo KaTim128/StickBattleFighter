@@ -20,12 +20,14 @@ describe('fight length (B17)', () => {
   it('watched Hard AI fights last at least 15% longer than the baseline, and no fighter dominates', async () => {
     // Four seeds (48 fights), not two: any rule change reshuffles which 24 fights are drawn, and the median of 24 swings
     // by about 5 s on its own; the 48-fight sample is stable and holds the same floors (20/11/2026).
-    const summary = summarise(await roundRobin(4));
+    // Eight seeds since 01/12/2026: with four, a fighter's share rests on about eight fights, so a harmless furniture move flipped Necro
+    // to 83 to 88 % and Shroud to 13 % in turn; at eight seeds the same shares read 77 % and 29 % (thresholds unchanged).
+    const summary = summarise(await roundRobin(8));
     expect(summary.medianS).toBeGreaterThan(BASELINE_MEDIAN_S * 1.15);
     expect(summary.meanS).toBeGreaterThan(BASELINE_MEAN_S * 1.1);
     for (const [fighter, share] of Object.entries(summary.winShare)) {
       expect(share, `${fighter} wins ${Math.round(share * 100)}%`).toBeLessThan(0.8);
       expect(share, `${fighter} wins ${Math.round(share * 100)}%`).toBeGreaterThan(0.15);
     }
-  }, 900_000);
+  }, 1_800_000);
 });

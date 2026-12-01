@@ -24,6 +24,8 @@ export class AbilityHud {
   constructor(
     root: HTMLElement,
     private readonly keys: () => Bindings = () => DEFAULT_BINDINGS,
+    /** A click on a desktop bar slot casts that ability, like its key (owner, 01/12/2026: every gameplay button answers the mouse). */
+    private readonly press: ((slot: 'a1' | 'a2' | 'a3' | 'a4' | 'ult') => void) | null = null,
   ) {
     this.bar = document.createElement('div');
     this.bar.className = 'ability-bar';
@@ -33,6 +35,14 @@ export class AbilityHud {
       el.className = `ability-slot${slot === 'ult' ? ' ult' : ''}`;
       el.dataset.slot = slot;
       el.innerHTML = `<span class="ab-key">${codeLabel(this.keys()[SLOT_ACTION[slot]])}</span><span class="ab-icon"></span><span class="ab-name"></span><span class="ab-cost"></span>`;
+      if (this.press) {
+        el.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'touch') return; // touch has its own buttons
+          e.preventDefault();
+          e.stopPropagation();
+          this.press?.(slot);
+        });
+      }
       this.bar.appendChild(el);
       this.keyLabels.set(slot, el.querySelector<HTMLElement>('.ab-key')!);
       const button = root.querySelector<HTMLElement>(`.ability-button[data-slot="${slot}"]`);

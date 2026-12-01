@@ -20,3 +20,8 @@ export function toLayout(clientX: number, clientY: number): { x: number; y: numb
 export function layoutWidth(): number {
   return rotatedLayout() ? window.innerHeight : window.innerWidth;
 }
+
+/** The layout's height in CSS pixels (the short side when turned). */
+export function layoutHeight(): number {
+  return rotatedLayout() ? window.innerWidth : window.innerHeight;
+}

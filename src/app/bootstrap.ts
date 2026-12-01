@@ -365,7 +365,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   if (params.has('debug')) overlay.setVisible(true);
   onDebugToggle(window, () => overlay.toggle());
   const combatText = new CombatText(document.body);
-  const abilityHud = new AbilityHud(document.body, () => settings.bindings); // after the touch controls: it paints their ability buttons
+  const abilityHud = new AbilityHud(document.body, () => settings.bindings, (slot) => intents.pressAbility(slot)); // after the touch controls: it paints their ability buttons
   const clashHud = new ClashHud(document.body);
   const topHud = new TopHud(document.body);
   const showcase = new UltimateShowcase(document.body);

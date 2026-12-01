@@ -195,9 +195,14 @@ export class TopHud {
   readonly root: HTMLDivElement;
   private readonly left = new Side('th-left');
   private readonly right = new Side('th-right');
-  /** 2 vs 2: the second fighter of each side, the same look as the first, stacked under it. */
-  private readonly leftMate = new Side('th-left th-mate');
-  private readonly rightMate = new Side('th-right th-mate');
+  /**
+   * 2 vs 2: the second fighter of each side, the same look as the first, beside it. Made only when a 2 vs 2 fight needs them, so every other
+   * fight has exactly one `.th-left` and one `.th-right` in the page.
+   */
+  private leftMate: Side | null = null;
+  private rightMate: Side | null = null;
+  private readonly columns: { left: HTMLDivElement; right: HTMLDivElement };
+  private matePortraits: [string, string] | null = null;
   private readonly timer: HTMLDivElement;
 
   constructor(parent: HTMLElement) {
@@ -215,9 +220,8 @@ export class TopHud {
       c.append(...sides.map((x) => x.root));
       return c;
     };
-    this.leftMate.root.hidden = true;
-    this.rightMate.root.hidden = true;
-    this.root.append(column(this.left, this.leftMate), centre, column(this.right, this.rightMate));
+    this.columns = { left: column(this.left), right: column(this.right) };
+    this.root.append(this.columns.left, centre, this.columns.right);
     parent.appendChild(this.root);
   }
 
@@ -229,8 +233,9 @@ export class TopHud {
 
   /** Rendered faces for the 2 vs 2 team-mates. */
   setMatePortraits(left: string, right: string): void {
-    this.leftMate.setPortrait(left);
-    this.rightMate.setPortrait(right);
+    this.matePortraits = [left, right];
+    this.leftMate?.setPortrait(left);
+    this.rightMate?.setPortrait(right);
   }
 
   update(s: TopHudState): void {
@@ -239,7 +244,15 @@ export class TopHud {
     // 2 vs 2: four health bars and no stamina bars (the abilities' costs are on their buttons).
     const squad = !!(s.leftMate || s.rightMate);
     this.root.classList.toggle('th-squad', squad);
+    if (squad && !this.leftMate) {
+      this.leftMate = new Side('th-left th-mate');
+      this.rightMate = new Side('th-right th-mate');
+      this.columns.left.append(this.leftMate.root);
+      this.columns.right.append(this.rightMate.root);
+      if (this.matePortraits) this.setMatePortraits(...this.matePortraits);
+    }
     for (const [side, f] of [[this.leftMate, s.leftMate], [this.rightMate, s.rightMate]] as const) {
+      if (!side) continue;
       side.root.hidden = !f;
       if (f) side.update(f);
     }

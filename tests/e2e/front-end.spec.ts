@@ -72,7 +72,8 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   // Game Modes: Tournament and 3 vs 3 (coming soon), nothing else.
   const modes = front.locator('[data-screen="modes"]');
   await expect(modes).toBeVisible();
-  await expect(modes.locator('.fe-mode')).toHaveCount(2); // Tournament and Tag Team; Hide and Seek is admin-only (spec 7.1)
+  await expect(modes.locator('.fe-mode')).toHaveCount(3); // Tournament, 2 vs 2 and Tag Team; Hide and Seek is admin-only (spec 7.1)
+  await expect(modes.locator('[data-gm="2v2"]')).toContainText('2 vs 2'); // four fighters at once, apart from Tag Team (owner, 30/11/2026)
   await expect(modes.locator('[data-gm="hide-seek"]')).toHaveCount(0);
   await expect(modes.locator('[data-gm="3v3"]')).not.toHaveClass(/locked/); // Tag Team is playable (owner, 13/11/2026)
   await expect(modes.locator('[data-gm="3v3"]')).toContainText('Tag Team'); // renamed from 3 vs 3 (owner)

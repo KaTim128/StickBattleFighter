@@ -34,9 +34,12 @@ async function overflowing(page: import('@playwright/test').Page): Promise<strin
 
 async function check(page: import('@playwright/test').Page, character: string, touch: boolean) {
   await page.goto(`/?scene=training-yard&character=${character}`);
-  await expect(page.locator('.ability-slot').first()).toBeVisible();
+  if (!touch) await expect(page.locator('.ability-slot').first()).toBeVisible();
   if (touch) {
-    await page.touchscreen.tap(30, 30); // first touch reveals the touch controls
+    // A touch device has its buttons from the start (owner, 01/12/2026: they used to appear only after a first touch, and a tap on the
+    // ability-info button never revealed them); the desktop bar is not shown. A tap in the corner changes nothing.
+    await expect(page.locator('.dodge-button')).toBeVisible();
+    await page.touchscreen.tap(30, 30);
     await expect(page.locator('.dodge-button')).toBeVisible();
     // The utility button's longest label.
     await page.evaluate(() => {

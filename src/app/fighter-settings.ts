@@ -1,4 +1,4 @@
-import { ABILITY_SLOTS, type AbilityDef, type AbilitySlot } from '../abilities/ability-def';
+import type { AbilityDef } from '../abilities/ability-def';
 import { ABILITY_KITS } from '../abilities/kits';
 import { BUILT_IN_LIBRARY } from '../characters/library';
 import {
@@ -7,8 +7,12 @@ import {
   getPath,
   kitWithOverrides,
   loadOverrides,
+  type OverrideSlot,
   saveOverride,
+  withOverrides,
 } from '../characters/overrides';
+import { loadCharacter } from '../characters/load';
+import { fighterRatings, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { CAPABILITY_KEYS, type CharacterLibrary } from '../characters/schema';
 import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../interface/fighter-config';
 
@@ -18,6 +22,17 @@ import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../
  * override (`src/characters/overrides.ts`). Field keys say where a value goes:
  * `def:<path>`, `stats:<path>`, `ai:<path>`, `move:<moveId>:<path>`, `ab:<slot>:<path>`.
  */
+
+/** Every ability the settings can edit, in screen order: the four equipped abilities, the alternate fifth, then the ultimate. */
+const ABILITY_SLOTS: readonly OverrideSlot[] = ['a1', 'a2', 'a3', 'a4', 'a5', 'ult'];
+const SLOT_TITLE: Readonly<Record<OverrideSlot, string>> = {
+  a1: 'Ability 1',
+  a2: 'Ability 2',
+  a3: 'Ability 3',
+  a4: 'Ability 4',
+  a5: 'Ability 5',
+  ult: 'Ultimate',
+};
 
 /** Stats shown in the Stats tab: path, label, limits. */
 const STAT_FIELDS: readonly [string, string, number, number, number][] = [
@@ -129,8 +144,17 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
           field('def:rig.scale', 'Size (1 = normal)', 'number', char.rig.scale ?? 1, def['rig.scale'], [0.5, 2, 0.05]),
         ],
       };
+      // The six ratings the menu shows (Avoidance has no single stored number: it comes from the dodge cooldown and hit-stun resistance).
+      let ratingsNote = '';
+      try {
+        const r = fighterRatings(loadCharacter(id, withOverrides(base).library).def);
+        ratingsNote = `Ratings now: ${RATING_KEYS.map((k) => `${RATING_LABELS[k]} ${Math.round(r[k])}`).join(' · ')}. Avoidance is worked out from the dodge cooldown and hit-stun resistance, so it follows the stats below.`;
+      } catch {
+        ratingsNote = '';
+      }
       const statsTab: ConfigGroup = {
         title: 'Stats',
+        note: ratingsNote || undefined,
         fields: STAT_FIELDS.map(([p, label, lo, hi, step]) =>
           field(`stats:${p}`, label, 'number', getPath(stats, p), override.stats?.[p], [lo, hi, step]),
         ),
@@ -143,12 +167,14 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       }));
       const kit = char.abilityKit ? ABILITY_KITS[char.abilityKit] : undefined;
       const abilities: ConfigGroup[] = kit
-        ? ABILITY_SLOTS.map((slot) => {
-            const a = kit[slot];
+        ? ABILITY_SLOTS.filter((slot) => kit[slot] !== undefined).map((slot) => {
+            const a = kit[slot] as AbilityDef;
             const changes = override.abilities?.[slot] ?? {};
-            const key = slot === 'ult' ? 'Ultimate' : `Ability ${slot.slice(1)}`;
+            const key = SLOT_TITLE[slot];
             return {
               title: `${key}: ${a.name}`,
+              tag: slot === 'a5' ? 'ALTERNATE' : slot === 'ult' ? 'ULTIMATE' : slot.toUpperCase(),
+              note: a.description,
               fields: [
                 ...ABILITY_FIELDS.map(([p, label, lo, hi, step]) =>
                   field(`ab:${slot}:${p}`, label, 'number', getPath(a, p), changes[p], [lo, hi, step]),
@@ -207,7 +233,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       const statOut: Record<string, number> = {};
       const aiOut: Record<string, number> = {};
       const moves: Record<string, Record<string, number | boolean>> = {};
-      const abilities: Partial<Record<AbilitySlot, Record<string, number | boolean>>> = {};
+      const abilities: Partial<Record<OverrideSlot, Record<string, number | boolean>>> = {};
       for (const [key, v] of Object.entries(values)) {
         const [scope, a, b] = key.split(':') as [string, string, string | undefined];
         if (scope === 'def') {
@@ -225,7 +251,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
             moves[a] = { ...(moves[a] ?? {}), [b]: v as number | boolean };
           }
         } else if (scope === 'ab' && b && kit) {
-          const slot = a as AbilitySlot;
+          const slot = a as OverrideSlot;
           const builtIn = getPath(kit[slot], b);
           // An effect the ability does not have stays off unless given a value.
           if (v === builtIn || (builtIn === undefined && (v === 0 || v === false))) continue;
@@ -246,9 +272,10 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
         const tried = kitWithOverrides(id, kit, { [id]: override });
         for (const slot of ABILITY_SLOTS) {
           for (const eff of ['burn'] as const) {
-            const e = tried[slot].payload[eff];
-            if (e && (!(e.dps > 0) || !(e.durationS > 0)) && (e.dps > 0 || e.durationS > 0))
-              return [`${tried[slot].name}: ${eff} needs both damage per second and a duration.`];
+            const t = tried[slot];
+            const e = t?.payload[eff];
+            if (t && e && (!(e.dps > 0) || !(e.durationS > 0)) && (e.dps > 0 || e.durationS > 0))
+              return [`${t.name}: ${eff} needs both damage per second and a duration.`];
           }
         }
       }

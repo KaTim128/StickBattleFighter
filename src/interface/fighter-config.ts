@@ -18,6 +18,10 @@ export interface ConfigField {
 
 export interface ConfigGroup {
   readonly title: string;
+  /** A short badge on the card (A1 to A4, ALTERNATE, ULTIMATE). */
+  readonly tag?: string;
+  /** What this group is: an ability's description, or a line about the stats. */
+  readonly note?: string;
   readonly fields: readonly ConfigField[];
 }
 
@@ -57,23 +61,39 @@ export function renderConfigPanel(
   message.setAttribute('role', 'status');
 
   const show = (id: ConfigTab['id']): void => {
+    panel.dataset.tab = id;
     for (const b of bar.querySelectorAll<HTMLElement>('button')) b.classList.toggle('active', b.dataset.tab === id);
     body.replaceChildren();
     const tab = tabs.find((t) => t.id === id) ?? tabs[0];
     if (!tab) return;
-    tab.groups.forEach((g, gi) => {
-      const box = document.createElement('details');
+    body.classList.toggle('fc-stats', tab.id === 'stats' || tab.id === 'appearance' || tab.id === 'other');
+    for (const g of tab.groups) {
+      const box = document.createElement('section');
       box.className = 'fc-group';
-      box.open = tab.groups.length <= 3 || gi === 0;
-      const sum = document.createElement('summary');
-      sum.textContent = g.title;
-      box.append(sum);
+      const head = document.createElement('header');
+      head.className = 'fc-group-head';
+      if (g.tag) {
+        const tag = document.createElement('span');
+        tag.className = 'fc-tag';
+        tag.textContent = g.tag;
+        head.append(tag);
+      }
+      const title = document.createElement('h4');
+      title.textContent = g.title;
+      head.append(title);
+      box.append(head);
+      if (g.note) {
+        const note = document.createElement('p');
+        note.className = 'fc-note';
+        note.textContent = g.note;
+        box.append(note);
+      }
       const grid = document.createElement('div');
       grid.className = 'fc-fields';
       for (const f of g.fields) grid.append(fieldRow(f, values));
       box.append(grid);
       body.append(box);
-    });
+    }
   };
   for (const t of tabs) {
     const b = document.createElement('button');
@@ -103,6 +123,7 @@ export function renderConfigPanel(
   });
   actions.append(close, reset, save);
   panel.append(bar, body, message, actions);
+  panel.dataset.tab = startTab;
   show(startTab);
   return panel;
 }

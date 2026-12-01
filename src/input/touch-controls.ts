@@ -1,5 +1,5 @@
 import type { PlayerIntents, Vec2 } from './intents';
-import { layoutWidth, toLayout } from './screen-space';
+import { layoutHeight, layoutWidth, toLayout } from './screen-space';
 
 /** Stick deflection from a finger offset (px): dead zone in the middle, length ≤ 1 at the rim. */
 export function joystickVector(dx: number, dy: number, radiusPx: number, deadZone = 0.15): Vec2 {
@@ -12,6 +12,18 @@ export function joystickVector(dx: number, dy: number, radiusPx: number, deadZon
 }
 
 const RADIUS_PX = 56;
+/** The left share of the screen where a finger starts the joystick (owner, 01/12/2026: anywhere on the left side); the rest swipes. */
+export const STICK_ZONE = 0.5;
+
+/**
+ * Where the floating joystick is drawn for a touch at (x, y): under the finger, but kept inside the screen so the whole ring (and its full
+ * travel) is visible and reachable even for a touch at the very edge. The finger's offset is still measured from this centre.
+ */
+export function joystickOrigin(x: number, y: number, width: number, height: number, radiusPx = RADIUS_PX, marginPx = 6): Vec2 {
+  const m = radiusPx + marginPx;
+  const clamp = (v: number, size: number): number => (size <= 2 * m ? size / 2 : Math.min(size - m, Math.max(m, v)));
+  return { x: clamp(x, width), y: clamp(y, height) };
+}
 
 /**
  * A swipe on the empty part of the screen (owner, 12/11/2026: steer the Fire Beam by swiping).
@@ -130,19 +142,27 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
   const flick = new FlickDetector();
   let origin = { x: 0, y: 0 };
 
-  const showForTouch = (e: PointerEvent): void => {
-    if (e.pointerType !== 'touch') return;
+  const reveal = (): void => {
     layer.hidden = false;
     document.body.classList.add('touch-mode'); // the HUD shows cooldowns on the buttons instead of the desktop bar
   };
+  const showForTouch = (e: PointerEvent): void => {
+    if (e.pointerType === 'touch') reveal();
+  };
+  // A phone or tablet has its controls from the start. They used to appear only once a touch reached the page, and a touch on a button that
+  // stops the event (the ability-info "i", for one) never did: the controls stayed hidden and the game could not be played.
+  if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) reveal();
+  // Any touch reveals them too, even one a button keeps from bubbling (capture phase, before anything can stop it).
+  window.addEventListener('pointerdown', showForTouch, true);
   // A finger on the empty right part of the screen swipes (steers a beam).
   let swipePointer: number | null = null;
   const swipe = new SwipeTracker();
   const onDown = (e: PointerEvent): void => {
     showForTouch(e);
-    if (e.pointerType !== 'touch' || e.target instanceof HTMLButtonElement) return;
+    // A finger that lands on any button (or something inside one) belongs to that button, never to the stick or the swipe.
+    if (e.pointerType !== 'touch' || (e.target as Element | null)?.closest?.('button')) return;
     const at = toLayout(e.clientX, e.clientY);
-    if (at.x > layoutWidth() * 0.4) {
+    if (at.x > layoutWidth() * STICK_ZONE) {
       if (swipePointer === null && !(e.target as Element | null)?.closest?.('.settings-panel, .main-menu')) {
         swipePointer = e.pointerId;
         swipe.start(at.x, at.y);
@@ -151,7 +171,7 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     }
     if (stickPointer !== null) return;
     stickPointer = e.pointerId;
-    origin = at;
+    origin = joystickOrigin(at.x, at.y, layoutWidth(), layoutHeight());
     stick.style.left = `${origin.x}px`;
     stick.style.top = `${origin.y}px`;
     stick.hidden = false;
@@ -187,6 +207,28 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     stick.hidden = true;
     intents.setMove('touch', { x: 0, y: 0 });
   };
+  // A lifted finger must never leave the stick or swipe stuck on (a missed pointerup, a notification, the app losing focus): once no finger
+  // is down, or the page is hidden, both are released and the fighter stops.
+  const releaseAll = (): void => {
+    if (stickPointer !== null) {
+      stickPointer = null;
+      stick.hidden = true;
+      intents.setMove('touch', { x: 0, y: 0 });
+    }
+    if (swipePointer !== null) {
+      swipePointer = null;
+      swipe.end();
+      intents.setSwipeFromScreen(null);
+    }
+  };
+  const onTouchEnd = (e: TouchEvent): void => {
+    if (e.touches.length === 0) releaseAll();
+  };
+  const onHidden = (): void => releaseAll();
+  window.addEventListener('touchend', onTouchEnd);
+  window.addEventListener('touchcancel', onTouchEnd);
+  window.addEventListener('blur', onHidden);
+  document.addEventListener('visibilitychange', onHidden);
   // The contextual utility button: jump, or pick up / throw when there is something to grab or carry.
   const onUtil = (e: PointerEvent): void => {
     e.preventDefault();
@@ -255,6 +297,11 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     melee.removeEventListener('pointerup', onMeleeUp);
     melee.removeEventListener('pointercancel', onMeleeUp);
     melee.removeEventListener('pointerleave', onMeleeUp);
+    window.removeEventListener('pointerdown', showForTouch, true);
+    window.removeEventListener('touchend', onTouchEnd);
+    window.removeEventListener('touchcancel', onTouchEnd);
+    window.removeEventListener('blur', onHidden);
+    document.removeEventListener('visibilitychange', onHidden);
     window.removeEventListener('pointerdown', onDown);
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);

@@ -210,10 +210,9 @@ const MAIN_EXTRAS: PropPlacement[] = [
   besideWall('bin', 1.6, -1),
   besideWall('plant', 2.6, -1),
   // Copy corner, tucked into the angle by the bottom wall.
-  { ...besideWall('printer', HEIGHT - 0.4, -1), facing: 'n' },
+  { ...besideWall('printer', HEIGHT - 0.7, -1), facing: 'n' },
   besideWall('plant', HEIGHT - 1.9, -1),
   { kind: 'plant', x: 0.6, y: 0.7 },
-  { kind: 'plant', x: 0.6, y: HEIGHT - 0.7 },
   // ---- Filling the walls (owner, 11/11/2026), leaving both combat aisles clear. ----
   // North wall: file cabinets, a bookshelf, a print station, the kitchenette, then shelves.
   { kind: 'cabinet', x: 2.6, y: 0.35 },
@@ -273,18 +272,14 @@ const SOUTH_BAY: PropPlacement[] = [
   { kind: 'plant', x: 0.6, y: DEPTH - 0.7 },
   { kind: 'plant', x: 7.5, y: DEPTH - 0.7 },
   { kind: 'plant', x: 12.5, y: DEPTH - 0.7 },
-  { kind: 'plant', x: 17.2, y: DEPTH - 0.7 },
   { kind: 'plant', x: WIDTH - 0.6, y: DEPTH - 0.7 },
-  { kind: 'plant', x: 18.0, y: BAY_Y + 1.4 },
-  { kind: 'plant', x: 22.0, y: BAY_Y + 1.4 },
 ];
 
 /** The partition between the two bays (the old south wall): one wide opening at x 12.2-22.4 (the old south bookshelf and the copy-corner cabinet that stood in it were removed). */
-/** The partition stands this far south of the old south wall's line, so the furniture along its north face never touches it in the 2.5D view (owner, 01/12/2026). */
-const PARTITION_GAP_M = 0.3;
 const DIVIDER: WallRect[] = [
-  { x0: 0, y0: HEIGHT + PARTITION_GAP_M, x1: 12.2, y1: HEIGHT + PARTITION_GAP_M + 0.5 },
-  { x0: 22.4, y0: HEIGHT + PARTITION_GAP_M, x1: WIDTH, y1: HEIGHT + PARTITION_GAP_M + 0.5 },
+  { x0: 0, y0: HEIGHT, x1: 12.2, y1: HEIGHT + 0.5, colour: OFFICE_WALL_FACE },
+  // Runs into the curved boss-room wall's last piece, with its north face 0.2 m into the curve's last piece (which stops 0.1 m short of the old wall line), so the face and top run on into each other with no seam.
+  { x0: 22.4, y0: HEIGHT - 0.2, x1: WIDTH, y1: HEIGHT + 0.5, colour: OFFICE_WALL_FACE },
 ];
 
 /**

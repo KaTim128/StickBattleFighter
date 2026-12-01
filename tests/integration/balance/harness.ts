@@ -3,7 +3,8 @@ import type { Loadout } from '../../../src/abilities/loadout';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { seededRandom } from '../../../src/combat/combatant';
 import { SceneManager } from '../../../src/core/scene';
-import { OFFICE } from '../../../src/data/arenas/office';
+import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
+import { OFFICE, OFFICE_MAIN_HEIGHT_M } from '../../../src/data/arenas/office';
 import { PlayerIntents } from '../../../src/input/intents';
 
 export const STEP = 1 / 60;
@@ -29,6 +30,38 @@ export interface FightStats {
   readonly longestCombo: number;
 }
 
+/**
+ * The arena every balance measurement is played in: the Office's original 33 m x 12 m room (its cubicles, boss room and curved wall),
+ * without the south bay added on 01/12/2026. Fixed on purpose: a cosmetic edit to the real Office (furniture, a partition) changes which
+ * fights the seeded AI draws and would reshuffle small-sample win shares, which says nothing about the fighters.
+ */
+export const BALANCE_ARENA: ArenaLayout = {
+  ...OFFICE,
+  heightM: OFFICE_MAIN_HEIGHT_M,
+  props: [
+    // The room as it stood before the expansion: the furniture along its south wall (since moved into the south bay) and the corner printer.
+    ...OFFICE.props
+      .filter((p) => p.y < OFFICE_MAIN_HEIGHT_M)
+      .map((p) => (p.kind === 'printer' && p.x > 20 ? { ...p, y: OFFICE_MAIN_HEIGHT_M - 0.4 } : p)),
+    { kind: 'plant', x: 0.6, y: OFFICE_MAIN_HEIGHT_M - 0.7 },
+    { kind: 'phone-booth', x: 2.1, y: OFFICE_MAIN_HEIGHT_M - 0.52, facing: 'n' },
+    { kind: 'phone-booth', x: 3.3, y: OFFICE_MAIN_HEIGHT_M - 0.52, facing: 'n' },
+    { kind: 'cabinet', x: 5.1, y: OFFICE_MAIN_HEIGHT_M - 0.35, facing: 'n' },
+    { kind: 'cabinet', x: 6.05, y: OFFICE_MAIN_HEIGHT_M - 0.35, facing: 'n' },
+    { kind: 'fire-extinguisher', x: 7.0, y: OFFICE_MAIN_HEIGHT_M - 0.25 },
+    { kind: 'bookshelf', x: 8.2, y: OFFICE_MAIN_HEIGHT_M - 0.25, facing: 'n' },
+    { kind: 'printer', x: 10.4, y: OFFICE_MAIN_HEIGHT_M - 0.35, facing: 'n' },
+    { kind: 'bin', x: 11.15, y: OFFICE_MAIN_HEIGHT_M - 0.3 },
+    { kind: 'plant', x: 13.1, y: OFFICE_MAIN_HEIGHT_M - 0.6 },
+    { kind: 'sofa', x: 14.8, y: OFFICE_MAIN_HEIGHT_M - 0.48, facing: 'n' },
+    { kind: 'plant', x: 16.5, y: OFFICE_MAIN_HEIGHT_M - 0.6 },
+    { kind: 'bookshelf', x: 18.6, y: OFFICE_MAIN_HEIGHT_M - 0.25, w: 1.6, facing: 'n' },
+    { kind: 'cabinet', x: 21.75, y: OFFICE_MAIN_HEIGHT_M - 0.35, facing: 'n' },
+  ],
+  interiorWalls: (OFFICE.interiorWalls ?? []).filter((w) => w.angleRad !== undefined),
+  squadStarts: undefined,
+};
+
 /** Plays one fight between two AI fighters to its end and measures it. Deterministic for a seed. */
 export async function measureFight(
   a: string,
@@ -38,7 +71,7 @@ export async function measureFight(
   loadouts?: { player?: Loadout; opponent?: Loadout },
 ): Promise<FightStats> {
   const scene = new FightArenaScene(
-    OFFICE,
+    BALANCE_ARENA,
     new Container(),
     new PlayerIntents(),
     () => ({ width: 1280, height: 720 }),

@@ -16,6 +16,11 @@ export interface ClashHudInput {
   readonly banner: { readonly text: string; readonly kind: 'win' | 'lose' | 'tie'; readonly ageS: number } | null;
 }
 
+/** A side's Clash power as a whole number: the running total is a sum of fractional press weights (it showed 15.965025708726968). */
+export function clashScore(power: number): string {
+  return String(Math.round(Math.max(0, power)));
+}
+
 export class ClashHud {
   private readonly root: HTMLElement;
   private readonly fill: HTMLElement;
@@ -57,8 +62,8 @@ export class ClashHud {
       const total = s.powerA + s.powerB;
       const share = total > 0 ? s.powerA / total : 0.5;
       this.fill.style.width = `${(share * 100).toFixed(1)}%`;
-      this.setText(this.a, String(s.powerA));
-      this.setText(this.b, String(s.powerB));
+      this.setText(this.a, clashScore(s.powerA));
+      this.setText(this.b, clashScore(s.powerB));
       this.setText(this.timer, s.phase === 'intro' ? 'READY…' : String(Math.max(1, Math.ceil(s.remainingS))));
       const touch = document.body.classList.contains('touch-mode');
       this.setText(this.prompt, s.phase === 'intro' ? 'GET READY' : touch ? 'TAP MELEE FAST!' : 'MASH J / CLICK!');

@@ -282,14 +282,31 @@ export class MainMenu {
     // Admin fighter settings: edit this fighter here, without leaving its page (owner, 13/11/2026).
     const host = this.configHost;
     const content: HTMLElement[] = [];
+    // One settings panel at a time, with no lore text and the card given the whole screen (owner, 01/12/2026): the panel's own tab row
+    // switches between its tabs, and opening it again replaces it instead of stacking a second one.
+    let openPanel: HTMLElement | null = null;
+    const closeConfig = (): void => {
+      openPanel?.remove();
+      openPanel = null;
+      card.classList.remove('settings-open');
+      blurb.hidden = false;
+      for (const el of content) el.hidden = false;
+    };
     const openConfig = (tab: 'appearance' | 'moves'): void => {
       if (!host) return;
+      if (openPanel) {
+        // Already open: just show the tab that was asked for.
+        openPanel.querySelector<HTMLButtonElement>(`.fc-tabs button[data-tab="${tab === 'moves' ? 'moves' : 'appearance'}"]`)?.click();
+        return;
+      }
       for (const el of content) el.hidden = true;
+      blurb.hidden = true;
+      card.classList.add('settings-open');
       const panel = renderConfigPanel(host, f.id, tab, (saved) => {
-        panel.remove();
+        closeConfig();
         if (saved) this.openDetails({ ...f, name: this.cardName(f.id) ?? f.name });
-        else for (const el of content) el.hidden = false;
       });
+      openPanel = panel;
       head.after(panel);
     };
     if (host) {

@@ -1,4 +1,7 @@
 import type { AbilityDef, AbilityKit, AbilitySlot } from '../abilities/ability-def';
+
+/** The slots a fighter's settings can change: the four equipped abilities, the ultimate and the alternate fifth ability (a5). */
+export type OverrideSlot = AbilitySlot | 'a5';
 import type { CharacterLibrary } from './schema';
 import { validateCharacter } from './validate';
 
@@ -19,7 +22,7 @@ export interface FighterOverride {
   /** Melee moves by id, fields by path (`damage`, `startupS`, `knockbackMps` ...). */
   readonly moves?: Readonly<Record<string, Readonly<Record<string, number | boolean>>>>;
   /** Abilities by slot, fields by path (`cooldownS`, `payload.damage`, `payload.burn.dps`, `delivery.speedMps` ...). */
-  readonly abilities?: Readonly<Partial<Record<AbilitySlot, Readonly<Record<string, number | boolean>>>>>;
+  readonly abilities?: Readonly<Partial<Record<OverrideSlot, Readonly<Record<string, number | boolean>>>>>;
 }
 
 export type FighterOverrides = Readonly<Record<string, FighterOverride>>;
@@ -146,8 +149,8 @@ export function kitWithOverrides(
 ): AbilityKit {
   const changes = overrides[characterId]?.abilities;
   if (!changes) return kit;
-  const out = { ...kit } as Record<AbilitySlot, AbilityDef>;
-  for (const [slot, fields] of Object.entries(changes) as [AbilitySlot, Record<string, number | boolean>][]) {
+  const out = { ...kit } as Record<OverrideSlot, AbilityDef>;
+  for (const [slot, fields] of Object.entries(changes) as [OverrideSlot, Record<string, number | boolean>][]) {
     if (!out[slot] || !fields) continue;
     const def = clone(out[slot]) as unknown as Record<string, unknown>;
     for (const [path, v] of Object.entries(fields)) {
