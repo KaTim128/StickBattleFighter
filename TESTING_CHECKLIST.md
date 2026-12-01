@@ -833,3 +833,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] 2 vs 2 team rings (01/12/2026): squad-battle.test.ts (blue under you and partner, red under both foes, none in a one-on-one). Colosseum screenshot checked. Not checked: other arenas, phone play.
 
 - [x] 2 vs 2 HUD (01/12/2026): squad-battle.test.ts (full health entry for each second fighter, none in a one-on-one, no stamina strip on the player). Side-by-side layout and no head bars checked in a Colosseum screenshot at 1100x650. Not checked: the move pills under the bars during a fight, phone-size screens.
+
+- [x] Office expansion (01/12/2026): tests/unit/arenas/office.test.ts (20 desks, eight in the bay and reachable, four clear 2 vs 2 starts, one connected floor, no furniture touching a partition wall, the bays join through the opening); the office tests that assumed 12 m now use the original room's height (OFFICE_MAIN_HEIGHT_M) and the 12 m cap became 20 m (owner spec 7.3). Screenshots of the whole office and a 2 vs 2 start checked. Not checked: AI pathing through the opening over a long fight, phone play.

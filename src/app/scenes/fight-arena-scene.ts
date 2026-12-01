@@ -485,8 +485,11 @@ export class FightArenaScene implements ArenaScene {
     );
     this.characters = { player, opponent };
     // 2 vs 2 shows health only (no stamina strip over the player's head, none in the top HUD).
-    this.playerFighter = new FighterEntity('player', player.def, arena.playerStart, !(cast.squad && this.match));
-    this.dummyFighter = new FighterEntity('dummy', opponent.def, arena.dummyStart, false);
+    // An arena may give four fixed starts for 2 vs 2 (the expanded Office); otherwise the pair stand beside the usual two.
+    const squadStarts = cast.squad && this.match ? arena.squadStarts : undefined;
+    this.squadStarts = squadStarts !== undefined;
+    this.playerFighter = new FighterEntity('player', player.def, squadStarts?.player ?? arena.playerStart, !(cast.squad && this.match));
+    this.dummyFighter = new FighterEntity('dummy', opponent.def, squadStarts?.foe ?? arena.dummyStart, false);
     this.dummyFighter.team = 'opponent';
     if (cast.teams && this.match) {
       // The rest of each team waits on the bench (out of the arena) until tagged in.
@@ -509,8 +512,8 @@ export class FightArenaScene implements ArenaScene {
         return e;
       };
       this.squad.push(
-        mk(cast.squad.ally, 'ally', { x: arena.playerStart.x, y: arena.playerStart.y + SQUAD_SPREAD_M }, 'player'),
-        mk(cast.squad.foe, 'foe2', { x: arena.dummyStart.x, y: arena.dummyStart.y - SQUAD_SPREAD_M }, 'opponent'),
+        mk(cast.squad.ally, 'ally', squadStarts?.ally ?? { x: arena.playerStart.x, y: arena.playerStart.y + SQUAD_SPREAD_M }, 'player'),
+        mk(cast.squad.foe, 'foe2', squadStarts?.foe2 ?? { x: arena.dummyStart.x, y: arena.dummyStart.y - SQUAD_SPREAD_M }, 'opponent'),
       );
     }
     const scene = this;
@@ -576,13 +579,16 @@ export class FightArenaScene implements ArenaScene {
     });
   }
 
+  /** 2 vs 2 on an arena with its own four starts: the fighters are already where they should be. */
+  private readonly squadStarts: boolean;
+
   /** The fight intro running (seconds since it began), or null once combat is on. */
   private intro: { t: number } | null = null;
 
   /** Start the 3, 2, 1, FIGHT countdown: combat is locked until FIGHT (every fight but the tutorial). */
   startIntro(): void {
     this.intro = { t: 0 };
-    this.squareUp();
+    if (!this.squadStarts) this.squareUp();
   }
 
   /**
@@ -1011,10 +1017,18 @@ export class FightArenaScene implements ArenaScene {
     // 2 vs 2: stand each partner on free ground beside the first fighter of their side.
     for (const m of this.squad) {
       const base = m.team === 'player' ? arena.playerStart : arena.dummyStart;
+      if (this.squadStarts && physics.isFree({ x: m.x, y: m.y }, m.def.body.footRadiusM)) {
+        m.faceToward(m.team === 'player' ? 1 : -1, 0);
+        continue;
+      }
       const spots = [-1, 1].flatMap((sg) => [SQUAD_SPREAD_M, SQUAD_SPREAD_M * 0.6, SQUAD_SPREAD_M * 1.5].map((d) => ({ x: base.x, y: base.y + sg * d })));
       const free = spots.find((at) => physics.isFree(at, m.def.body.footRadiusM) && Math.hypot(at.x - this.playerFighter.x, at.y - this.playerFighter.y) > 1);
       if (free) m.placeAt(free);
       m.faceToward(m.team === 'player' ? 1 : -1, 0);
+    }
+    if (this.squadStarts) {
+      this.playerFighter.faceToward(1, 0);
+      this.dummyFighter.faceToward(-1, 0);
     }
     // 2 vs 2 (owner, 30/11/2026): blue rings under your side (yours a little stronger), red under the opponents.
     if (this.squad.length > 0)
@@ -1024,7 +1038,7 @@ export class FightArenaScene implements ArenaScene {
     this.view.world.addChild(this.overlay);
     this.parent.addChild(this.view.world);
 
-    this.camera = new FollowCamera(iso(arena.playerStart.x, arena.playerStart.y), this.viewBounds());
+    this.camera = new FollowCamera(iso(this.playerFighter.x, this.playerFighter.y), this.viewBounds());
   }
 
   /** Put the dummy back on its feet at a spot, at rest and healthy (Practice Zone respawn, REQ-MOD-5; tests). */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildNavGrid, isWalkable, walkableRegions } from '../../../src/arenas/navigation';
 import { fromBoxFrame } from '../../../src/core/oriented-rect';
 import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
-import { OFFICE } from '../../../src/data/arenas/office';
+import { OFFICE, OFFICE_MAIN_HEIGHT_M } from '../../../src/data/arenas/office';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { GREYBOX_STICKMAN } from '../../../src/data/fighters/greybox-stickman';
 import { footprint, PROP_KINDS, type PropKindId } from '../../../src/data/objects/props';
@@ -11,10 +11,12 @@ const R = GREYBOX_STICKMAN.body.footRadiusM;
 const ARENAS: ArenaLayout[] = [OFFICE, TRAINING_YARD];
 
 describe('office arena content (owner layout, 11/11/2026)', () => {
-  const desks = OFFICE.props.filter((p) => p.kind === 'desk');
+  // The original room's cubicles (the south bay has its own block, tested below).
+  const desks = OFFICE.props.filter((p) => p.kind === 'desk' && p.y < OFFICE_MAIN_HEIGHT_M);
 
   it('has 12 cubicles in the centre as six back-to-back pairs, one opening north and one south (owner)', () => {
-    const mid = OFFICE.heightM / 2;
+    // The cubicles stand in the centre of the original 12 m room (the office has since gained a south bay, 01/12/2026).
+    const mid = OFFICE_MAIN_HEIGHT_M / 2;
     expect(desks).toHaveLength(12);
     const north = desks.filter((d) => d.y < mid);
     const south = desks.filter((d) => d.y > mid);
@@ -29,7 +31,7 @@ describe('office arena content (owner layout, 11/11/2026)', () => {
     for (const d of desks) {
       expect(Math.abs(d.y - mid)).toBeLessThan(1);
       expect(d.y).toBeGreaterThan(3);
-      expect(d.y).toBeLessThan(OFFICE.heightM - 3);
+      expect(d.y).toBeLessThan(OFFICE_MAIN_HEIGHT_M - 3);
     }
     // Every cubicle has a chair, a computer, a keyboard, a mouse and a steel drawer pedestal.
     const door = OFFICE.doors![0]!;
@@ -139,7 +141,7 @@ describe('office zones', () => {
     const c = regionOf(closed);
     const o = regionOf(open);
     const main = OFFICE.playerStart;
-    const boss = { x: OFFICE.doors![0]!.x1 + 3, y: OFFICE.heightM / 2 }; // the open floor kept clear in front of the door
+    const boss = { x: OFFICE.doors![0]!.x1 + 3, y: OFFICE_MAIN_HEIGHT_M / 2 }; // the open floor kept clear in front of the door
     expect(isWalkable(closed, boss.x, boss.y)).toBe(true);
     expect(c(boss.x, boss.y)).not.toBe(c(main.x, main.y));
     expect(o(boss.x, boss.y)).toBe(o(main.x, main.y));
@@ -150,10 +152,10 @@ describe('office zones', () => {
   it('every cubicle can be walked into from the aisle', () => {
     const c = regionOf(closed);
     const start = c(OFFICE.playerStart.x, OFFICE.playerStart.y);
-    for (const desk of OFFICE.props.filter((p) => p.kind === 'desk')) {
+    for (const desk of OFFICE.props.filter((p) => p.kind === 'desk' && p.y < OFFICE_MAIN_HEIGHT_M)) {
       // a spot beside the chair, inside the cubicle
       // beside the chair, inside the cubicle (cubicles open away from the shared back panel)
-      const y = desk.y < OFFICE.heightM / 2 ? desk.y - 1.05 : desk.y + 1.05;
+      const y = desk.y < OFFICE_MAIN_HEIGHT_M / 2 ? desk.y - 1.05 : desk.y + 1.05;
       const x = desk.x + 0.55;
       expect(isWalkable(closed, x, y), `cubicle at ${desk.x},${desk.y}`).toBe(true);
       expect(c(x, y), `cubicle at ${desk.x},${desk.y}`).toBe(start);
@@ -164,28 +166,83 @@ describe('office zones', () => {
     const c = regionOf(closed);
     const start = c(OFFICE.playerStart.x, OFFICE.playerStart.y);
     for (let x = 2; x <= 21; x += 0.25) {
-      for (const y of [1.6, 2.4, OFFICE.heightM - 1.6, OFFICE.heightM - 2.4]) {
+      for (const y of [1.6, 2.4, OFFICE_MAIN_HEIGHT_M - 1.6, OFFICE_MAIN_HEIGHT_M - 2.4]) {
         expect(isWalkable(closed, x, y), `${x},${y}`).toBe(true);
         expect(c(x, y), `${x},${y}`).toBe(start);
       }
     }
     // Walkways between the pairs cross from the north aisle to the south aisle.
-    const mid = OFFICE.heightM / 2;
+    const mid = OFFICE_MAIN_HEIGHT_M / 2;
     const backs = OFFICE.props
       .filter((p) => p.kind === 'cubicle-panel' && !p.rotated && Math.abs(p.y - mid) < 1e-6)
       .sort((a, b) => a.x - b.x);
     for (let i = 0; i < backs.length - 1; i++) {
       const gapX = (backs[i]!.x + backs[i + 1]!.x) / 2;
-      for (let y = 3; y <= OFFICE.heightM - 3; y += 0.25) {
+      for (let y = 3; y <= OFFICE_MAIN_HEIGHT_M - 3; y += 0.25) {
         expect(isWalkable(closed, gapX, y), `walkway ${i} at ${gapX},${y}`).toBe(true);
         expect(c(gapX, y)).toBe(start);
       }
     }
   });
 
-  it('stays compact: the cubicles take the centre and the office is at most 33 m long', () => {
+  it('is 33 m x 20 m: the original 12 m room plus an 8 m south bay (owner spec 7.3, 01/12/2026; it was 33 x 12 and capped at 12 m)', () => {
     expect(OFFICE.widthM).toBeLessThanOrEqual(33);
-    expect(OFFICE.heightM).toBeLessThanOrEqual(12);
+    expect(OFFICE_MAIN_HEIGHT_M).toBe(12);
+    expect(OFFICE.heightM).toBe(20);
+  });
+
+  it('the south bay has its own block of eight cubicles (four back-to-back pairs), 20 in the whole office (owner, 01/12/2026)', () => {
+    const all = OFFICE.props.filter((p) => p.kind === 'desk');
+    expect(all).toHaveLength(20);
+    const bay = all.filter((d) => d.y > OFFICE_MAIN_HEIGHT_M);
+    expect(bay).toHaveLength(8);
+    const c = regionOf(closed);
+    const start = c(OFFICE.playerStart.x, OFFICE.playerStart.y);
+    for (const desk of bay) {
+      const y = desk.y < 15.9 ? desk.y - 1.05 : desk.y + 1.05; // beside the chair, inside the cubicle
+      expect(isWalkable(closed, desk.x + 0.55, y), `bay cubicle at ${desk.x},${desk.y}`).toBe(true);
+      expect(c(desk.x + 0.55, y)).toBe(start);
+    }
+  });
+
+  it('no furniture touches a partition wall: every piece stands at least 0.1 m clear of it (nothing overlaps the walls)', () => {
+    const flat = (OFFICE.interiorWalls ?? []).filter((w) => w.angleRad === undefined);
+    expect(flat.length).toBeGreaterThan(0);
+    for (const p of OFFICE.props) {
+      if ((p.elevationM ?? 0) > 0) continue; // desk items sit on furniture
+      const f = footprint(p);
+      for (const w of flat) {
+        const overlapX = p.x + f.w / 2 > w.x0 - 0.1 && p.x - f.w / 2 < w.x1 + 0.1;
+        const overlapY = p.y + f.d / 2 > w.y0 - 0.1 && p.y - f.d / 2 < w.y1 + 0.1;
+        // Nothing touches the wall in the 2.5D view: at least 0.1 m clear on every side.
+        expect(overlapX && overlapY, `${p.kind}@${p.x},${p.y} touches a wall`).toBe(false);
+        const inside = p.x + f.w / 2 > w.x0 + 1e-6 && p.x - f.w / 2 < w.x1 - 1e-6 && p.y + f.d / 2 > w.y0 + 1e-6 && p.y - f.d / 2 < w.y1 - 1e-6;
+        expect(inside, `${p.kind}@${p.x},${p.y} inside a wall`).toBe(false);
+      }
+    }
+  });
+
+  it('has four 2 vs 2 starts on open floor in the south bay, two a side, none on top of another', () => {
+    const grid = buildNavGrid(OFFICE, R);
+    const s = OFFICE.squadStarts!;
+    const all = [s.player, s.ally, s.foe, s.foe2];
+    for (const p of all) {
+      expect(isWalkable(grid, p.x, p.y), `${p.x},${p.y}`).toBe(true);
+      expect(p.y).toBeGreaterThan(OFFICE_MAIN_HEIGHT_M);
+    }
+    for (let i = 0; i < all.length; i++)
+      for (let j = i + 1; j < all.length; j++) expect(Math.hypot(all[i]!.x - all[j]!.x, all[i]!.y - all[j]!.y)).toBeGreaterThan(2);
+    // The two sides are clear of melee reach of each other (about 1.5 m).
+    expect(Math.hypot(s.player.x - s.foe.x, s.player.y - s.foe.y)).toBeGreaterThan(4);
+    expect(Math.hypot(s.ally.x - s.foe2.x, s.ally.y - s.foe2.y)).toBeGreaterThan(4);
+  });
+
+  it('the two bays join through one wide opening (x 12.2 to 22.4), so a 2 vs 2 fight can spill into the old office', () => {
+    const c = regionOf(closed);
+    expect(c(OFFICE.squadStarts!.player.x, OFFICE.squadStarts!.player.y)).toBe(c(OFFICE.playerStart.x, OFFICE.playerStart.y));
+    for (const x of [14.9, 18.6, 21]) {
+      for (let y = OFFICE_MAIN_HEIGHT_M - 0.3; y <= OFFICE_MAIN_HEIGHT_M + 0.8; y += 0.25) expect(isWalkable(closed, x, y), `${x},${y}`).toBe(true);
+    }
   });
 });
 

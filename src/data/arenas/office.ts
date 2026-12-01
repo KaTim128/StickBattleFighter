@@ -38,8 +38,16 @@ const WALL_THICK_M = 0.4;
 const OFFICE_WALL_FACE = 0xd9d1c4;
 const DOOR_LEN_M = 1.3;
 const WIDTH = 33;
+/** The original office (cubicles, boss room): 33 m × 12 m. Everything above is laid out against this height. */
 const HEIGHT = 12;
+/**
+ * Expansion for four fighters (owner spec 7.3, 01/12/2026): a second open-plan bay of 8 m runs along the whole south side, behind a
+ * partition wall with two wide openings. The whole office is 33 m × 20 m.
+ */
+const DEPTH = 20;
 const MID_Y = HEIGHT / 2;
+/** Height of the original office room (the cubicles stand in its centre, not the whole arena's). */
+export const OFFICE_MAIN_HEIGHT_M = HEIGHT;
 
 /**
  * CURVED BOSS-ROOM WALL (owner sketch, 11/11/2026): an arc that meets the top and
@@ -155,23 +163,23 @@ function onDesk(
  * One cubicle of a pair. `s` = -1 opens north (desk on the north side of the
  * shared back panel), +1 opens south.
  */
-function cubicle(cx: number, x0: number, s: 1 | -1, index: number): PropPlacement[] {
-  const deskY = MID_Y + s * 0.46;
+function cubicle(cx: number, x0: number, s: 1 | -1, index: number, midY = MID_Y): PropPlacement[] {
+  const deskY = midY + s * 0.46;
   const deskX = cx - 0.3;
   const deskFront = deskY + 0.4; // its lower (screen-front) edge
   const parts: PropPlacement[] = [
     { kind: 'desk', x: deskX, y: deskY },
-    { kind: 'drawer-unit', x: cx + 0.72, y: MID_Y + s * 0.335 },
+    { kind: 'drawer-unit', x: cx + 0.72, y: midY + s * 0.335 },
     // Leaves room to step in beside it; faces its desk (owner, 11/11/2026).
-    { kind: 'office-chair', x: deskX - 0.25, y: MID_Y + s * 1.35, facing: s > 0 ? 'n' : 's' },
+    { kind: 'office-chair', x: deskX - 0.25, y: midY + s * 1.35, facing: s > 0 ? 'n' : 's' },
     // The screen faces whoever sits at the desk: toward the camera for south-opening cubicles, away
     // from it (we see the monitor's back) for north-opening ones (owner, 13/11/2026).
     { ...onDesk('computer', deskX, deskY - s * 0.15, deskFront, 1), facing: s > 0 ? 's' : 'n' },
     onDesk('keyboard', deskX, deskY + s * 0.18, deskFront, 2),
     onDesk('mouse', deskX + 0.38, deskY + s * 0.18, deskFront, 3),
     // Side walls run from the back panel to the open side.
-    { kind: 'cubicle-panel', x: x0, y: MID_Y + s * (CUBE_D / 2), rotated: true, w: CUBE_D - 0.1 },
-    { kind: 'cubicle-panel', x: x0 + PAIR_W, y: MID_Y + s * (CUBE_D / 2), rotated: true, w: CUBE_D - 0.1 },
+    { kind: 'cubicle-panel', x: x0, y: midY + s * (CUBE_D / 2), rotated: true, w: CUBE_D - 0.1 },
+    { kind: 'cubicle-panel', x: x0 + PAIR_W, y: midY + s * (CUBE_D / 2), rotated: true, w: CUBE_D - 0.1 },
   ];
   if (index % 3 === 1) parts.push(onDesk('coffee-cup', deskX - 0.65, deskY + s * 0.1, deskFront, 4));
   // Something else to grab and throw on every desk (Phase 7, REQ-PHY-9), varied along the row.
@@ -181,17 +189,20 @@ function cubicle(cx: number, x0: number, s: 1 | -1, index: number): PropPlacemen
 }
 
 /** A back-to-back pair: one shared back panel and a cubicle on each side of it. */
-function cubiclePair(i: number): PropPlacement[] {
-  const x0 = PAIRS_X0 + i * (PAIR_W + PAIR_GAP);
+function cubiclePair(i: number, midY = MID_Y, startX = PAIRS_X0): PropPlacement[] {
+  const x0 = startX + i * (PAIR_W + PAIR_GAP);
   const cx = x0 + PAIR_W / 2;
   return [
-    { kind: 'cubicle-panel', x: cx, y: MID_Y, w: PAIR_W },
-    ...cubicle(cx, x0, -1, i * 2),
-    ...cubicle(cx, x0, 1, i * 2 + 1),
+    { kind: 'cubicle-panel', x: cx, y: midY, w: PAIR_W },
+    ...cubicle(cx, x0, -1, i * 2, midY),
+    ...cubicle(cx, x0, 1, i * 2 + 1, midY),
   ];
 }
 
-const CUBICLES: PropPlacement[] = [0, 1, 2, 3, 4, 5].flatMap(cubiclePair);
+const CUBICLES: PropPlacement[] = [0, 1, 2, 3, 4, 5].flatMap((i) => cubiclePair(i));
+/** The south bay's own cubicle block (owner, 01/12/2026: more cubicles): four back-to-back pairs, eight cubicles, in the east half. */
+const BAY_MID_Y = 15.9;
+const BAY_CUBICLES: PropPlacement[] = [0, 1, 2, 3].flatMap((i) => cubiclePair(i, BAY_MID_Y, 18.5));
 
 const MAIN_EXTRAS: PropPlacement[] = [
   // Pantry corner: the water dispenser, bin and a plant step down along the diagonal wall.
@@ -200,7 +211,6 @@ const MAIN_EXTRAS: PropPlacement[] = [
   besideWall('plant', 2.6, -1),
   // Copy corner, tucked into the angle by the bottom wall.
   { ...besideWall('printer', HEIGHT - 0.4, -1), facing: 'n' },
-  { kind: 'cabinet', x: wallX(HEIGHT) - 1.9, y: HEIGHT - 0.35, facing: 'n' },
   besideWall('plant', HEIGHT - 1.9, -1),
   { kind: 'plant', x: 0.6, y: 0.7 },
   { kind: 'plant', x: 0.6, y: HEIGHT - 0.7 },
@@ -232,10 +242,56 @@ const MAIN_EXTRAS: PropPlacement[] = [
   { kind: 'bookshelf', x: 8.2, y: HEIGHT - 0.25, facing: 'n' },
   { kind: 'printer', x: 10.4, y: HEIGHT - 0.35, facing: 'n' },
   { kind: 'bin', x: 11.15, y: HEIGHT - 0.3 },
-  { kind: 'plant', x: 13.1, y: HEIGHT - 0.6 },
-  { kind: 'sofa', x: 14.8, y: HEIGHT - 0.48, facing: 'n' },
-  { kind: 'plant', x: 16.5, y: HEIGHT - 0.6 },
-  { kind: 'bookshelf', x: 18.6, y: HEIGHT - 0.25, w: 1.6, facing: 'n' },
+];
+
+/**
+ * The south bay (owner spec 7.3, 01/12/2026): open floor for four fighters, with a meeting corner in the west, a lounge in the centre
+ * and a cafe under the boss room. The middle of the bay (x 7-17, y 13.5-19) is kept clear for the 2 vs 2 start.
+ */
+const BAY_Y = 12.5;
+const SOUTH_BAY: PropPlacement[] = [
+  // West: a meeting corner, kept a clear metre from the partition wall.
+  { kind: 'meeting-table', x: 3.6, y: 16.2, w: 3 },
+  { kind: 'office-chair', x: 2.8, y: 14.95 },
+  { kind: 'office-chair', x: 4.4, y: 14.95 },
+  { kind: 'office-chair', x: 2.8, y: 17.45, facing: 'n' },
+  { kind: 'office-chair', x: 4.4, y: 17.45, facing: 'n' },
+  { kind: 'plant', x: 0.6, y: BAY_Y + 1.1 },
+  { kind: 'plant', x: 0.6, y: DEPTH - 0.7 },
+  { kind: 'bookshelf', x: 2.4, y: DEPTH - 0.25, facing: 'n' },
+  { kind: 'bookshelf', x: 4.4, y: DEPTH - 0.25, facing: 'n' },
+  { kind: 'cabinet', x: 6.2, y: DEPTH - 0.35, facing: 'n' },
+  { kind: 'cabinet', x: 7.15, y: DEPTH - 0.35, facing: 'n' },
+  { kind: 'printer', x: 8.8, y: DEPTH - 0.35, facing: 'n' },
+  { kind: 'bin', x: 9.6, y: DEPTH - 0.3 },
+  // Centre: a lounge against the south wall; the middle of the bay (x 7-17, y 13.5-18.5) stays open for the 2 vs 2 start.
+  { kind: 'sofa', x: 12.6, y: DEPTH - 0.55, facing: 'n' },
+  { kind: 'sofa', x: 15.2, y: DEPTH - 0.55, facing: 'n' },
+  { kind: 'plant', x: 11.2, y: DEPTH - 0.6 },
+  { kind: 'plant', x: 16.7, y: DEPTH - 0.6 },
+  // East: the cafe along the south wall, under the boss room.
+  { kind: 'water-dispenser', x: 18.1, y: DEPTH - 0.4, facing: 'n' },
+  { kind: 'fire-extinguisher', x: 19.1, y: DEPTH - 0.25 },
+  { kind: 'snack-shelf', x: 20.4, y: DEPTH - 0.25, facing: 'n' },
+  { kind: 'kitchen-counter', x: 23.4, y: DEPTH - 0.32, facing: 'n' },
+  onDesk('coffee-machine', 22.8, DEPTH - 0.34, DEPTH - 0.02, 1, COUNTER_TOP_M),
+  onDesk('microwave', 24.0, DEPTH - 0.34, DEPTH - 0.02, 2, COUNTER_TOP_M),
+  { kind: 'vending-machine', x: 25.7, y: DEPTH - 0.4, facing: 'n' },
+  { kind: 'vending-machine', x: 26.7, y: DEPTH - 0.4, facing: 'n' },
+  { kind: 'bookshelf', x: 28.4, y: DEPTH - 0.25, facing: 'n' },
+  { kind: 'cabinet', x: 30.1, y: DEPTH - 0.35, facing: 'n' },
+  { kind: 'cabinet', x: 31.05, y: DEPTH - 0.35, facing: 'n' },
+  { kind: 'plant', x: WIDTH - 0.6, y: DEPTH - 0.7 },
+  { kind: 'plant', x: WIDTH - 0.6, y: BAY_Y + 1.1 },
+  { kind: 'plant', x: 18.0, y: BAY_Y + 1.1 },
+];
+
+/** The partition between the two bays (the old south wall): one wide opening at x 12.2-22.4 (the old south bookshelf and the copy-corner cabinet that stood in it were removed). */
+/** The partition stands this far south of the old south wall's line, so the furniture along its north face never touches it in the 2.5D view (owner, 01/12/2026). */
+const PARTITION_GAP_M = 0.3;
+const DIVIDER: WallRect[] = [
+  { x0: 0, y0: HEIGHT + PARTITION_GAP_M, x1: 12.2, y1: HEIGHT + PARTITION_GAP_M + 0.5 },
+  { x0: 22.4, y0: HEIGHT + PARTITION_GAP_M, x1: WIDTH, y1: HEIGHT + PARTITION_GAP_M + 0.5 },
 ];
 
 /**
@@ -288,12 +344,14 @@ export const OFFICE: ArenaLayout = {
   music: 'japanese-boss',
   name: 'Office',
   widthM: WIDTH,
-  heightM: HEIGHT,
+  heightM: DEPTH,
   wallThicknessM: 0.5,
-  props: [...CUBICLES, ...MAIN_EXTRAS, ...BOSS_ROOM],
+  props: [...CUBICLES, ...MAIN_EXTRAS, ...BOSS_ROOM, ...SOUTH_BAY, ...BAY_CUBICLES],
   // Both start in the north aisle, facing each other.
   playerStart: { x: 7, y: 1.9 },
   dummyStart: { x: 12, y: 1.9 },
+  // 2 vs 2: four starts in the open south bay, a pair on each side facing the other.
+  squadStarts: { player: { x: 8.5, y: 14.8 }, ally: { x: 8.5, y: 17.6 }, foe: { x: 14.5, y: 14.8 }, foe2: { x: 14.5, y: 17.6 } },
   windows: [
     { x0: 0.6, x1: ARC_END_X - 0.6 },
     { x0: ARC_END_X + 0.6, x1: WIDTH - 0.5 },
@@ -319,6 +377,8 @@ export const OFFICE: ArenaLayout = {
       lineSpacingM: 0.25,
       planks: true,
     },
+    // South bay: a cooler grey tile so the two bays read apart.
+    { x0: 0, y0: HEIGHT, x1: WIDTH, y1: DEPTH, floor: 0xcfc7b8, lines: 0xb4ab9a, lineSpacingM: 1, planks: false },
     // Boss room: warm wood planks and darker panelled walls.
     {
       x0: ARC_END_X,
@@ -333,9 +393,11 @@ export const OFFICE: ArenaLayout = {
       polygon: [WIDTH, 0, WIDTH, HEIGHT, ...ARC_OUTLINE],
     },
   ],
+  // The curved wall's pieces come first (the breakable-wall tests and the wall registry count them from 0); the partition follows.
   interiorWalls: [
     ...arcPieces(-ARC_HALF_ANGLE, -DOOR_GAP_HALF_ANGLE, 'a1'),
     ...arcPieces(DOOR_GAP_HALF_ANGLE, ARC_HALF_ANGLE, 'a0'),
+    ...DIVIDER,
   ],
   doors: [
     {

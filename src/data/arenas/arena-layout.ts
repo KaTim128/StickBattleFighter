@@ -13,6 +13,13 @@ export interface ArenaLayout {
   readonly props: readonly PropPlacement[];
   readonly playerStart: { readonly x: number; readonly y: number };
   readonly dummyStart: { readonly x: number; readonly y: number };
+  /** 2 vs 2 starts (owner spec 7.3): you and your partner against the two opponents. Absent = beside the normal two. */
+  readonly squadStarts?: {
+    readonly player: { readonly x: number; readonly y: number };
+    readonly ally: { readonly x: number; readonly y: number };
+    readonly foe: { readonly x: number; readonly y: number };
+    readonly foe2: { readonly x: number; readonly y: number };
+  };
   /** Window strips along the top wall: start and end x in metres. */
   readonly windows?: readonly { readonly x0: number; readonly x1: number }[];
   readonly look: {
