@@ -30,6 +30,16 @@ export interface SheetAbility {
 export interface FighterSheet {
   readonly ratings: FighterRatings;
   readonly abilities: readonly SheetAbility[];
+  /** Weight and Clash standing, derived from the real Clash formula (spec 7.7, 10.4). Absent when the roster is not known. */
+  readonly clash?: {
+    readonly weightKg: number;
+    readonly style: string;
+    readonly factor: number;
+    readonly rank: number;
+    readonly of: number;
+    /** The strongest few by Clash factor: id, weight, style, factor. */
+    readonly top: readonly { readonly id: string; readonly weightKg: number; readonly style: string; readonly factor: number }[];
+  };
 }
 
 export type Device = 'desktop' | 'touch';

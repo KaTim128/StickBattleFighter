@@ -1,5 +1,5 @@
 /**
- * Punch Clash HUD (owner request 11/11/2026): both fighters' Clash Power in
+ * Clash HUD (owner request 11/11/2026): both fighters' Clash Power in
  * real time as a tug-of-war bar with numbers, the countdown, a "mash" prompt
  * for the player's device, a red-hot final stretch, and the result banner.
  * Read-only: it never changes gameplay.
@@ -30,13 +30,13 @@ export class ClashHud {
     this.root.className = 'clash-hud';
     this.root.hidden = true;
     this.root.innerHTML = `
-      <div class="clash-title">PUNCH CLASH</div>
+      <div class="clash-title">CLASH</div>
       <div class="clash-row">
         <span class="clash-power clash-a">0</span>
         <div class="clash-bar"><div class="clash-fill"></div></div>
         <span class="clash-power clash-b">0</span>
       </div>
-      <div class="clash-timer">4.0</div>
+      <div class="clash-timer">4</div>
       <div class="clash-prompt"></div>`;
     parent.appendChild(this.root);
     this.banner = document.createElement('div');
@@ -59,7 +59,7 @@ export class ClashHud {
       this.fill.style.width = `${(share * 100).toFixed(1)}%`;
       this.setText(this.a, String(s.powerA));
       this.setText(this.b, String(s.powerB));
-      this.setText(this.timer, s.phase === 'intro' ? 'READY…' : s.remainingS.toFixed(1));
+      this.setText(this.timer, s.phase === 'intro' ? 'READY…' : String(Math.max(1, Math.ceil(s.remainingS))));
       const touch = document.body.classList.contains('touch-mode');
       this.setText(this.prompt, s.phase === 'intro' ? 'GET READY' : touch ? 'TAP MELEE FAST!' : 'MASH J / CLICK!');
       this.root.classList.toggle('final', s.final);

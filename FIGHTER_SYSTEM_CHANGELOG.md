@@ -177,3 +177,11 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 - Shroud power 1.0 to 1.04: the spec 5.4 interruption rule (a hit now stops Stalker Lunge mid-assault) pushed him just under the fight-length guard's 15 % win-share floor; a small offset until the full matrix retune. Physics: `depenetrate` runs up to ten passes (was six) so a body thrown into a corner by a heavy blow is always freed within one step.
 - Gore removed (spec 11.1): knife stabs throw a short fan of dark-crimson sparks (no drops), bleeding drips fewer dark sparks, Hide and Seek execution shows a few dark sparks and no spots or pool. Bleed stays a status.
 - Blinded AI (spec 5.3.1): its estimate of the target is the last seen position moved on by the last seen velocity (scaled, capped), never the true position.
+
+## 30/11/2026: interface, modes and Clash (spec 7, 9, 10)
+- HUD: the top-centre ability name is gone (one notification remains: the per-fighter move pill). Clash is named "CLASH" and its countdown shows whole seconds (ceil) while the internal timer keeps its precision.
+- Fighter select: the Alternative ability row no longer overlaps its hint; weight, martial art and Clash advantage rank (derived from the real Clash formula, `src/combat/clash-ranking.ts`) are shown with a "Top Clash advantage" list labelled as a baseline. Martial-art skill already counts through `clashParry` in the formula, so no new skill table was added.
+- Hide and Seek is admin-only in the mode list. Keybind buttons are hidden on touch devices (`html.touch-device`).
+- Tournament: an "Auto-play all fights" toggle starts each following battle by itself after a 3 s count (stored in this browser).
+- Colosseum: the tall tiers now end in solid stepped caps instead of a bare cut.
+- Open Zone: a Fight Back ON/OFF switch (AI opponents never start an attack on the player when OFF). Start gap between fighters 3 m to 4.5 m.

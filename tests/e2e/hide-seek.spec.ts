@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { asAdmin } from './front';
 import { HOUSE_SCALE as K } from '../../src/data/arenas/house';
 
 /** Hide and Seek Nightmare (Phase 2, TD-095): the page loads, shows the countdown, and the dummy walks the house. */
@@ -68,11 +69,12 @@ test('WASD walks, Space crouches (slower), and the countdown runs in game time',
   expect(errors).toEqual([]);
 });
 
-test('the front end offers Hide and Seek Nightmare as a game mode', async ({ page }) => {
+test('the front end offers Hide and Seek Nightmare to the administrator only', async ({ page }) => {
+  await asAdmin(page);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
-    localStorage.setItem('stickman-arena.player-name.v1', 'Katim');
+    localStorage.setItem('stickman-arena.player-name.v1', 'addmen1280');
   });
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });

@@ -15,6 +15,7 @@ import { BUILT_IN_LIBRARY, DEFAULT_CAST, withEntries } from '../characters/libra
 import { loadCharacter } from '../characters/load';
 import { withOverrides } from '../characters/overrides';
 import { resolveCharacter } from '../characters/resolve';
+import { clashEntry, rankClash } from '../combat/clash-ranking';
 import { adminCharacters, playableFighters } from '../characters/roster';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
 import { FpsMeter } from '../core/fps-meter';
@@ -250,6 +251,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   status.textContent = 'Loading…';
   // Phones and tablets always play in landscape (owner, 13/11/2026), laid out before anything draws.
   const touchDevice = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  // Mobile never shows keyboard-binding settings or desktop key hints (owner spec 9.4): CSS hides them under this class.
+  document.documentElement.classList.toggle('touch-device', touchDevice);
   keepLandscape(touchDevice);
   if (touchDevice) preventPageZoom();
 
@@ -329,6 +332,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             // The four abilities the player equipped on fighter select (master plan B14).
             loadouts: { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
             difficulty: params.get('difficulty') ?? undefined,
+            fightBack: params.get('fightback') !== '0',
             // A tournament match ends; `watch` is an AI battle the player watches (owner, 13/11/2026).
             match:
               (params.get('mode') === 'tournament' && params.has('match')) || teamFight
@@ -745,7 +749,16 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     (id) => {
       // The details screen: ratings and abilities for this device, with the player's own keys.
       const def = loadCharacter(id, tunedLibrary()).def;
-      return fighterSheet(def, touchDevice ? 'touch' : 'desktop', settings.bindings, loadoutStore.get(playerName, id));
+      const sheet = fighterSheet(def, touchDevice ? 'touch' : 'desktop', settings.bindings, loadoutStore.get(playerName, id));
+      // Weight and Clash advantage (spec 10.4): ranked from the real Clash formula over the playable roster, never typed in.
+      const roster = rankClash(playableFighters(tunedLibrary()).map((c) => clashEntry(loadCharacter(c.id, tunedLibrary()).def)));
+      const mine = roster.findIndex((e) => e.id === id);
+      return {
+        ...sheet,
+        ...(mine >= 0
+          ? { clash: { weightKg: roster[mine]!.weightKg, style: roster[mine]!.style, factor: roster[mine]!.factor, rank: mine + 1, of: roster.length, top: roster.slice(0, 5) } }
+          : {}),
+      };
     },
   );
   // Admin fighter settings on each fighter's page (owner, 13/11/2026): edits apply at once to the
@@ -907,6 +920,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (setup.arena !== 'office') next.set('scene', setup.arena);
       next.set('opponent', setup.opponent);
       next.set('difficulty', setup.difficulty);
+      if (setup.fightBack === false) next.set('fightback', '0');
       next.set('practice', '');
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');

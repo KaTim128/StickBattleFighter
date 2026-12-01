@@ -193,8 +193,6 @@ export class TopHud {
   private readonly left = new Side('th-left');
   private readonly right = new Side('th-right');
   private readonly timer: HTMLDivElement;
-  private readonly action: HTMLDivElement;
-  private shownAction: string | null = null;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -203,9 +201,8 @@ export class TopHud {
     centre.className = 'th-centre';
     this.timer = document.createElement('div');
     this.timer.className = 'th-timer';
-    this.action = document.createElement('div');
-    this.action.className = 'th-action';
-    centre.append(this.timer, this.action);
+    // Only one ability notification remains: the per-fighter move pill beside each portrait (owner, spec 10.1: the top-centre name is gone).
+    centre.append(this.timer);
     this.root.append(this.left.root, centre, this.right.root);
     parent.appendChild(this.root);
   }
@@ -220,14 +217,6 @@ export class TopHud {
     this.left.update(s.left);
     this.right.update(s.right);
     this.timer.textContent = formatTimer(s.timerS);
-    if (s.lastAction !== this.shownAction) {
-      this.shownAction = s.lastAction;
-      this.action.textContent = s.lastAction ?? '';
-      // Restart the pop animation for each new action.
-      this.action.classList.remove('pop');
-      void this.action.offsetWidth;
-      if (s.lastAction) this.action.classList.add('pop');
-    }
   }
 }
 

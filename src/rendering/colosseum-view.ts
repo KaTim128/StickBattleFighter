@@ -281,6 +281,31 @@ function drawWalls(back: Graphics, front: Graphics, round: { cx: number; cy: num
   runLine(back, backSegs, seg, P, R, GROUND_TIER_M, { width: 0.06, color: SAND_LIGHT, alpha: 0.9 });
   weather(back, backSegs, seg, P, R, 0, GROUND_TIER_M, rand, 46);
 
+  // ----- End caps (owner image 2, 30/11/2026): where the tall back arc meets the low near wall, the tiers used to stop on a bare cut with the
+  // dark ground showing behind. Each end is closed with a solid stepped face (the tiers' own profile), so the walkway runs into masonry.
+  const inBack = new Set(backSegs);
+  const capAt = (a: number, tint: number): void => {
+    const profile: [number, number][] = [
+      [R, 0],
+      [R, GROUND_TIER_M],
+      [upperFace + 0.9, GROUND_TIER_M],
+      [upperFace + 0.9, UPPER_TIER_M + 0.3],
+      [rIn, UPPER_TIER_M + 0.3],
+      [rIn, seatBase + SEAT_RISE_M],
+      [rTop, zTop],
+      [rTop, zTop + 2.1],
+      [rTop + 0.8, zTop + 2.1],
+      [rTop + 0.8, 0],
+    ];
+    const pts = profile.map(([r, z]) => P(a, r, z));
+    back.poly(pts.flatMap((q) => [q.x, q.y])).fill({ color: shade(SAND_STONE, tint) });
+    back.poly(pts.slice(0, 4).flatMap((q) => [q.x, q.y])).fill({ color: shade(GOLD, tint) });
+  };
+  for (const i of backSegs) {
+    if (!inBack.has((i + SEGMENTS - 1) % SEGMENTS)) capAt(seg(i)[0], 0.8);
+    if (!inBack.has((i + 1) % SEGMENTS)) capAt(seg(i)[1], 0.75);
+  }
+
   // ----- The near wall: low, drawn over the fighters, with its outer face to the camera.
   for (const i of frontSegs) {
     const [a0, a1, mid] = seg(i);

@@ -23,6 +23,8 @@ export interface TournamentActions {
   watch(matchId: string): void;
   skipAll(): void;
   leave(): void;
+  /** The auto-play toggle was switched (owner 30/11/2026): all following fights play one after another without clicking Watch. */
+  autoplay?(on: boolean): void;
 }
 
 export class TournamentScreen {
@@ -59,6 +61,10 @@ export class TournamentScreen {
   setLatest(text: string | null): void {
     this.latest = text;
   }
+
+  /** Auto-play all fights one after another (a switch under the draw), and the note counting down to the next battle. */
+  autoplayOn = false;
+  autoplayNote: string | null = null;
 
   show(state: TournamentState, history: readonly TournamentRecord[]): void {
     this.last = { state, history };
@@ -102,6 +108,20 @@ export class TournamentScreen {
           actions.appendChild(button('tn-skip-all', 'Skip', () => this.actions.skipAll()));
         }
       }
+    }
+    if (!state.champion && this.actions.autoplay) {
+      const label = el('label', 'tn-autoplay');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.className = 'tn-autoplay-box';
+      box.checked = this.autoplayOn;
+      box.addEventListener('change', () => {
+        this.autoplayOn = box.checked;
+        this.actions.autoplay?.(box.checked);
+      });
+      label.append(box, el('span', '', 'Auto-play all fights'));
+      if (this.autoplayNote) label.append(el('em', 'tn-autoplay-note', this.autoplayNote));
+      actions.appendChild(label);
     }
     actions.appendChild(
       button('tn-leave', state.champion ? 'Back to menu' : 'Leave tournament', () => this.actions.leave()),

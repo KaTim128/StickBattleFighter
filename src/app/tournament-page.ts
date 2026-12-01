@@ -4,6 +4,7 @@ import {
   entrant,
   fightersInRound,
   findMatch,
+  openAiMatches,
   playerMatch,
   recordResult,
   stageName,
@@ -196,6 +197,49 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
   }
   // The bracket page: the game waits behind the screen.
   let skipping = false;
+  let autoTimer: number | null = null;
+  const AUTOPLAY_KEY = 'stickman-arena.tournament-autoplay.v1';
+  const autoplayOn = (): boolean => {
+    try {
+      return localStorage.getItem(AUTOPLAY_KEY) === '1';
+    } catch {
+      return false;
+    }
+  };
+  /** The next battle auto-play would watch: the first open AI battle, or the player's own when they are only spectating. */
+  const nextWatchable = (): string | null => {
+    if (saved.state.champion) return null;
+    const open = openAiMatches(saved.state).find((m) => !m.winner);
+    if (open) return open.id;
+    const pm = playerMatch(saved.state);
+    return pm && !isPlayersOwn(saved, pm) ? pm.id : null;
+  };
+  const stopAutoplay = (): void => {
+    if (autoTimer !== null) window.clearTimeout(autoTimer);
+    autoTimer = null;
+  };
+  const scheduleAutoplay = (screen: TournamentScreen): void => {
+    stopAutoplay();
+    screen.autoplayOn = autoplayOn();
+    const id = screen.autoplayOn ? nextWatchable() : null;
+    if (!id) {
+      screen.autoplayNote = null;
+      return;
+    }
+    let left = 3;
+    const tick = (): void => {
+      if (!autoplayOn()) return;
+      if (left <= 0) {
+        goToMatch(saved, id, true, ctx.muted);
+        return;
+      }
+      screen.autoplayNote = `next battle in ${left}…`;
+      screen.show(saved.state, tournamentHistory());
+      left--;
+      autoTimer = window.setTimeout(tick, 1000);
+    };
+    tick();
+  };
   ctx.setPaused('tournament', true);
   const screen = new TournamentScreen(document.body, {
     fight: () => {
@@ -215,7 +259,21 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
         screen.show(saved.state, tournamentHistory());
       });
     },
+    autoplay: (on) => {
+      try {
+        localStorage.setItem(AUTOPLAY_KEY, on ? '1' : '0');
+      } catch {
+        /* storage unavailable: the toggle simply does not persist */
+      }
+      screen.autoplayNote = null;
+      if (on) scheduleAutoplay(screen);
+      else {
+        stopAutoplay();
+        screen.show(saved.state, tournamentHistory());
+      }
+    },
     leave: () => {
+      stopAutoplay();
       if (saved.state.champion) clearTournament();
       screen.hide();
       ctx.setPaused('tournament', false);
@@ -223,7 +281,9 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
     },
   });
   screen.setLatest(latestResult(saved, ctx.params));
+  screen.autoplayOn = autoplayOn();
   screen.show(saved.state, tournamentHistory());
+  scheduleAutoplay(screen); // with auto-play on, the next battle starts by itself after a short count
   return screen;
 }
 

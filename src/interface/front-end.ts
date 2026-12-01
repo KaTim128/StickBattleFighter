@@ -59,6 +59,8 @@ export interface PracticeSetup {
   readonly arena: string;
   readonly opponent: string;
   readonly difficulty: string;
+  /** AI fighters fight back (default) or never start an attack on the player. */
+  readonly fightBack?: boolean;
 }
 
 export interface TournamentSetup {
@@ -136,6 +138,8 @@ export class FrontEnd {
     size: number;
     opponent: string;
     spectate: boolean;
+    /** Open Zone: whether AI fighters fight back (owner spec 7.6). */
+    fightBack: boolean;
   };
   /** What fighter select leads to: a tournament or the Open Zone. */
   private selectFor: 'tournament' | 'practice' = 'tournament';
@@ -158,6 +162,7 @@ export class FrontEnd {
       difficulty: o.difficulties.find((d) => d.id === 'easy')?.id ?? o.initial.difficulty,
       opponent: o.opponents[0]?.id ?? '',
       spectate: false,
+      fightBack: true,
     };
     for (const f of o.fighters) this.names.set(f.id, f.name);
     this.root = el('div', 'front-end');
@@ -433,14 +438,16 @@ export class FrontEnd {
       },
       tagTeamCard,
     );
-    card(
-      'hide-seek',
-      'Hide and Seek Nightmare',
-      'Hide in a dark two-storey house for two minutes while Shroud hunts you. No fighting: stay quiet.',
-      false,
-      () => this.o.startHideSeek(),
-      hideSeekCard,
-    );
+    // Hide and Seek is out of the normal mode list (owner spec 7.1); the administrator keeps it.
+    if (this.o.isAdmin())
+      card(
+        'hide-seek',
+        'Hide and Seek Nightmare (admin)',
+        'Hide in a dark two-storey house for two minutes while Shroud hunts you. No fighting: stay quiet.',
+        false,
+        () => this.o.startHideSeek(),
+        hideSeekCard,
+      );
     sec.append(list);
     const row = el('div', 'fe-row');
     row.append(button('fe-back', 'Back', () => this.show('title')));
@@ -734,6 +741,17 @@ export class FrontEnd {
         stats.append(row);
       }
       info.append(stats);
+      if (sheet.clash) {
+        // Weight and Clash advantage: from the real Clash formula (a baseline, never a guaranteed win).
+        const c = sheet.clash;
+        const line = el('p', 'fe-clash', `Weight ${c.weightKg} kg · ${c.style} · Clash advantage #${c.rank} of ${c.of} (x${c.factor.toFixed(2)})`);
+        const top = el('details', 'fe-clash-top');
+        top.append(el('summary', '', 'Top Clash advantage (baseline, not a guarantee)'));
+        const ol = el('ol', '');
+        for (const t of c.top) ol.append(el('li', '', `${this.names.get(t.id) ?? t.id}: ${t.weightKg} kg, ${t.style}, x${t.factor.toFixed(2)}`));
+        top.append(ol);
+        info.append(line, top);
+      }
       info.append(this.buildAbilityList(f.id, sheet));
     }
 
@@ -819,6 +837,7 @@ export class FrontEnd {
         },
       );
     if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
+    if (this.selectFor === 'practice') bar.append(this.fightBackToggle());
     bar.append(
       dropdownField(
         'Difficulty',
@@ -841,11 +860,26 @@ export class FrontEnd {
               arena: this.choice.arena,
               opponent: this.choice.opponent,
               difficulty: this.choice.difficulty,
+              fightBack: this.choice.fightBack,
             }),
           ),
     );
     bar.append(actions);
     sec.append(head, info, stage, roster, bar);
+  }
+
+  /** Open Zone "Fight Back" ON / OFF: ON, AI fighters fight the player; OFF, they never start an attack on the player. */
+  private fightBackToggle(): HTMLElement {
+    const label = el('label', 'fe-chips fe-fightback');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.fightback = '';
+    box.checked = this.choice.fightBack;
+    box.addEventListener('change', () => {
+      this.choice.fightBack = box.checked;
+    });
+    label.append(box, el('span', 'fe-chips-label', 'Fight Back'));
+    return label;
   }
 
   /** "Spectate" (T4): back this fighter and watch the AI play it through the tournament. */

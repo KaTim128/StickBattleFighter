@@ -245,3 +245,40 @@ test('tournament: spectate a 4-fighter tournament to the champion with Skip Batt
   await expect(page.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION', { timeout: 180_000 });
   expect(errors).toEqual([]);
 });
+
+test('tournament: the Auto-play toggle starts the next watched battle by itself (no Watch click)', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+    if (localStorage.getItem('seeded-auto')) return;
+    localStorage.setItem('seeded-auto', '1');
+    const m = (id: string, round: number, slot: number, a: string | null, b: string | null) => ({ id, round, slot, a, b, winner: null, how: null });
+    const e = (id: string, fighter: string, name: string, extra: object = {}) => ({ id, fighter, name, isPlayer: id === 'p', ...extra });
+    localStorage.setItem(
+      'stickman-arena.tournament.v1',
+      JSON.stringify({
+        arena: 'office',
+        difficulty: 'normal',
+        state: {
+          version: 1,
+          stage: 0,
+          champion: null,
+          entrants: [
+            e('p', 'inferno', 'You (Inferno)', { ai: true }),
+            e('ai1', 'rampage', 'Rampage'),
+            e('ai2', 'necro', 'Necro'),
+            e('ai3', 'shroud', 'Shroud'),
+          ],
+          rounds: [[m('r0m0', 0, 0, 'p', 'ai1'), m('r0m1', 0, 1, 'ai2', 'ai3')], [m('r1m0', 1, 0, null, null)]],
+        },
+      }),
+    );
+  });
+  await page.goto('/?mode=tournament&mute&play');
+  const screen = page.locator('.tournament');
+  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await expect(screen.locator('.tn-autoplay-box')).not.toBeChecked();
+  await Promise.all([page.waitForURL(/match=.*watch/, { timeout: 30_000 }), screen.locator('.tn-autoplay-box').check()]);
+});

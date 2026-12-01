@@ -255,7 +255,7 @@ const NAV_REFRESH_S = 2;
 /** How often an AI re-plans its route to the target. */
 const AI_ROUTE_EVERY_S = 0.4;
 /** How far apart the fighters stand, facing each other, when READY... FIGHT! begins (metres). */
-const FIGHT_START_GAP_M = 3;
+const FIGHT_START_GAP_M = 4.5;
 /** Seconds between the deciding KO and the result (the fall and dust play out). */
 const MATCH_END_PAUSE_S = 2.5;
 
@@ -379,6 +379,8 @@ export class FightArenaScene implements ArenaScene {
   private readonly grounded = new Set<number>();
   /** Practice option: the dummy jabs back when you are close (REQ-MOD-5). */
   dummyAttacks = false;
+  /** Open Zone Fight Back: when false an AI fighter never starts an attack on the player (spec 7.6). */
+  fightBack = true;
   /** The fighter each side has in the arena (in 3 vs 3 it changes with every tag). */
   playerFighter: FighterEntity;
   dummyFighter: FighterEntity;
@@ -446,6 +448,8 @@ export class FightArenaScene implements ArenaScene {
       opponent?: string;
       library?: CharacterLibrary;
       difficulty?: string;
+      /** Open Zone: false = AI fighters never start an attack on the player (they still move). Default true. */
+      fightBack?: boolean;
       /** Which four of the five abilities each side equips (master plan B13); absent = the standard four. */
       loadouts?: { player?: Loadout; opponent?: Loadout };
       /** A match that ends (Tournament): no respawns, a time limit; `spectate` has the AI play both sides. */
@@ -460,6 +464,7 @@ export class FightArenaScene implements ArenaScene {
     this.name = arena.id;
     this.match = cast.match ?? null;
     this.difficulty = difficultyFor(cast.difficulty);
+    this.fightBack = cast.fightBack !== false;
     this.library = cast.library;
     const player = withLoadout(loadCharacter(cast.player ?? DEFAULT_CAST.player, cast.library), cast.loadouts?.player);
     const opponent = withLoadout(
@@ -2501,6 +2506,12 @@ export class FightArenaScene implements ArenaScene {
     }
     // Stalking (Death Mark), the AI creeps in and holds every attack until the mark is charged.
     if (this.abilities?.world.markOf(f.name)?.phase === 'stalk') {
+      out.ability = null;
+      out.heavy = false;
+      out.melee = false;
+    }
+    // Fight Back OFF (Open Zone): an AI opponent of the player holds every attack; it keeps moving.
+    if (!this.fightBack && !this.match && f.team !== this.playerFighter.team) {
       out.ability = null;
       out.heavy = false;
       out.melee = false;
