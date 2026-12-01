@@ -107,14 +107,15 @@ describe('Plague Bloom fog', () => {
     expect(a.hits).toHaveLength(0);
   });
 
-  it('chokes an enemy inside: short sight, slowed, chip damage every step, and one stack after 3 seconds, once', () => {
+  it('chokes an enemy inside: short sight, slowed, chip damage every step, and one stack after 1 second, once', () => {
     const d = fogSpec();
     const a = arena({ x: 2, y: 0 });
     a.world.release('me', VEXORIS_KIT.ult, { x: 0, y: 0 }, a.host);
-    run(a, 2.5);
-    expect(a.fog.length).toBeGreaterThan(60);
+    for (let i = 0; i < 600 && a.fog.length === 0; i++) a.world.update(1 / 60, a.host); // until the fog reaches him
+    run(a, 0.5);
+    expect(a.fog.length).toBeGreaterThan(10);
     expect(a.fog.every((f) => f.target === 'foe' && f.sightM === d.fog?.sightM && f.speedFactor < 1)).toBe(true);
-    expect(a.fog.some((f) => f.stack)).toBe(false); // not yet
+    expect(a.fog.some((f) => f.stack)).toBe(false); // not yet (a stack comes after 1 s inside, owner balance 30/11/2026)
     run(a, 1.5);
     expect(a.fog.filter((f) => f.stack)).toHaveLength(1);
     run(a, 5);
@@ -125,14 +126,15 @@ describe('Plague Bloom fog', () => {
     expect(d.fog?.speedFactor).toBe(0.6);
   });
 
-  it('never affects its caster, and leaving the fog resets the three-second count', () => {
+  it('never affects its caster, and leaving the fog resets the one-second count', () => {
     const a = arena({ x: 2, y: 0 });
     a.world.release('me', VEXORIS_KIT.ult, { x: 0, y: 0 }, a.host);
-    run(a, 2.5);
+    for (let i = 0; i < 600 && a.fog.length === 0; i++) a.world.update(1 / 60, a.host);
+    run(a, 0.5);
     a.them.x = 20; // out of the fog for longer than the ramp's 1 s reset
     run(a, 1.2);
     a.them.x = 2; // back in
-    run(a, 2.5);
+    run(a, 0.7); // under the 1 s needed for a stack: the earlier time inside no longer counts
     expect(a.fog.some((f) => f.stack)).toBe(false);
     expect(a.fog.every((f) => f.target !== 'me')).toBe(true);
   });

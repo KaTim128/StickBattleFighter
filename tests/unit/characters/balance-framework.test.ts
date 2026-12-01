@@ -34,12 +34,12 @@ describe('balance framework (BALANCE_FRAMEWORK.md)', () => {
     for (const r of rows) expect(r.control, `${r.id} control ${r.control.toFixed(2)}`).toBeLessThanOrEqual(1);
   });
 
-  it('survivability: effective health (max HP times defence) is within 35 % of the roster mean (tanks and glass cannons are allowed, not extremes)', () => {
+  it('survivability: effective health (max HP times defence) is within 40 % of the roster mean (tanks and glass cannons are allowed, not extremes; widened from 35 % when the owner raised Titan HP to 1200 on 30/11/2026)', () => {
     const mean = rows.reduce((s, r) => s + r.ehp, 0) / rows.length;
     for (const r of rows)
       expect(
         Math.abs(r.ehp - mean) / mean,
         `${r.id} ehp ${r.ehp.toFixed(0)} vs ${mean.toFixed(0)}`,
-      ).toBeLessThanOrEqual(0.35);
+      ).toBeLessThanOrEqual(0.4);
   });
 });
