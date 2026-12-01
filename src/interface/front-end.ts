@@ -57,6 +57,7 @@ export interface TeamSetup {
 /** The built-in description of each mode card (editable as lore: `mode:<id>:desc`). */
 export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>> = {
   tournament: { name: 'Tournament', text: 'A knockout bracket of 4 to 16 fighters. Win every round to be champion.' },
+  '2v2': { name: '2 vs 2', text: 'Fight beside an AI partner against two AI fighters, all four in the arena at once.' },
   '3v3': { name: 'Tag Team', text: 'Pick three from a pool of five and tag-team against an AI team.' },
   'hide-seek': { name: 'Hide and Seek Nightmare', text: 'Hide in a dark two-storey house for two minutes while Shroud hunts you. No fighting: stay quiet.' },
   tutorial: { name: 'Tutorial', text: 'Learn to move, punch, combo, block, dodge and use your abilities, step by step.' },
@@ -109,6 +110,8 @@ export interface FrontEndOptions {
   startTournament(setup: TournamentSetup): void;
   startPractice(setup: PracticeSetup): void;
   startTeam(setup: TeamSetup): void;
+  /** 2 vs 2: the chosen fighter with an AI partner against two AI fighters. */
+  startSquad(setup: { fighter: string; arena: string; difficulty: string }): void;
   startTutorial(fighter: string): void;
   /** Hide and Seek Nightmare (Phase 2): its own page. */
   startHideSeek(): void;
@@ -155,7 +158,7 @@ export class FrontEnd {
     fightBack: boolean;
   };
   /** What fighter select leads to: a tournament or the Open Zone. */
-  private selectFor: 'tournament' | 'practice' = 'tournament';
+  private selectFor: 'tournament' | 'practice' | 'squad' = 'tournament';
   private afterName: FrontScreen = 'modes';
   private resume: (() => void) | null = null;
   private readonly portraits = new Map<string, string>();
@@ -279,7 +282,7 @@ export class FrontEnd {
   }
 
   /** Fighter select for a tournament or for the Open Zone. */
-  openSelect(forWhat: 'tournament' | 'practice'): void {
+  openSelect(forWhat: 'tournament' | 'practice' | 'squad'): void {
     this.selectFor = forWhat;
     this.show('select');
   }
@@ -436,6 +439,14 @@ export class FrontEnd {
       false,
       () => this.openSelect('tournament'),
       tournamentCard,
+    );
+    card(
+      '2v2',
+      '2 vs 2',
+      this.lore('mode:2v2:desc', MODE_TEXT['2v2']!.text),
+      false,
+      () => this.openSelect('squad'),
+      tagTeamCard, // placeholder art until a 2 vs 2 card is drawn
     );
     card(
       '3v3',
@@ -840,7 +851,7 @@ export class FrontEnd {
           },
         ),
       );
-    } else
+    } else if (this.selectFor === 'tournament')
       chips(
         'Fighters',
         'size',
@@ -868,7 +879,11 @@ export class FrontEnd {
       button('fe-back', 'Back', () => this.back()),
       this.selectFor === 'tournament'
         ? button('fe-go fe-fight', 'FIGHT', () => this.o.startTournament({ ...this.choice }))
-        : button('fe-go fe-fight fe-enter', 'ENTER', () =>
+        : this.selectFor === 'squad'
+          ? button('fe-go fe-fight', 'FIGHT', () =>
+              this.o.startSquad({ fighter: this.choice.fighter, arena: this.choice.arena, difficulty: this.choice.difficulty }),
+            )
+          : button('fe-go fe-fight fe-enter', 'ENTER', () =>
             this.o.startPractice({
               fighter: this.choice.fighter,
               arena: this.choice.arena,

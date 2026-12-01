@@ -265,6 +265,8 @@ function newTally(): { damage: number; hits: number; knockdowns: number; firstHi
 }
 /** A 3 vs 3 fight has three fighters a side: a longer clock. */
 const TEAM_TIME_LIMIT_S = 300;
+/** 2 vs 2: how far each side's second fighter starts from the first (m). */
+const SQUAD_SPREAD_M = 2.4;
 /** Ability slots the fighter AI may use, in order. */
 const AI_SLOTS = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
 const GROUND = { airborne: false, falling: false, forward: false } as const;
@@ -386,6 +388,11 @@ export class FightArenaScene implements ArenaScene {
   dummyFighter: FighterEntity;
   /** 3 vs 3: both teams, their benches and tags (null in a one-on-one fight). */
   readonly teams: SceneTeams | null = null;
+  /**
+   * 2 vs 2 (owner, 30/11/2026): all four fighters in the arena at once. The player and `dummyFighter` are the first of each side; the partner
+   * and the second foe are AI fighters on the same engine. Empty in every other fight (Tag Team 3v3 is a separate mode).
+   */
+  readonly squad: FighterEntity[] = [];
   private readonly events: CombatEvent[] = [];
   /** Kamaw's chained sickle: where its blade is while it is out (thrown, embedded or hooked), and blades being reeled back in. */
   private sickleOut = new Map<string, { x: number; y: number }>();
@@ -459,6 +466,8 @@ export class FightArenaScene implements ArenaScene {
        * `match` (the fight ends when one team is down).
        */
       teams?: { player: readonly string[]; opponent: readonly string[] };
+      /** 2 vs 2: the player's AI partner and the opponents' second fighter (needs `match`). */
+      squad?: { ally: string; foe: string };
     } = {},
   ) {
     this.name = arena.id;
@@ -487,6 +496,17 @@ export class FightArenaScene implements ArenaScene {
         [this.playerFighter, ...bench(cast.teams.player, 'player', arena.playerStart, true)],
         [this.dummyFighter, ...bench(cast.teams.opponent, 'dummy', arena.dummyStart, false)],
         (side, incoming) => this.swapIn(side, incoming),
+      );
+    }
+    if (cast.squad && this.match) {
+      const mk = (id: string, name: string, start: { x: number; y: number }, team: 'player' | 'opponent') => {
+        const e = new FighterEntity(name, withLoadout(loadCharacter(id, cast.library), undefined).def, start, false);
+        e.team = team;
+        return e;
+      };
+      this.squad.push(
+        mk(cast.squad.ally, 'ally', { x: arena.playerStart.x, y: arena.playerStart.y + SQUAD_SPREAD_M }, 'player'),
+        mk(cast.squad.foe, 'foe2', { x: arena.dummyStart.x, y: arena.dummyStart.y - SQUAD_SPREAD_M }, 'opponent'),
       );
     }
     const scene = this;
@@ -637,13 +657,35 @@ export class FightArenaScene implements ArenaScene {
     this.playerFighter.sprinting = false;
   }
 
+  /** The nearest standing fighter on the other side (the pair's other member in a one-on-one: just the single opponent). */
+  private nearestFoe(f: FighterEntity): FighterEntity {
+    const fallback = f.team === this.playerFighter.team ? this.dummyFighter : this.playerFighter;
+    if (this.squad.length === 0) return fallback;
+    let best = fallback;
+    let bestD = fallback.combatant.isKo ? Number.POSITIVE_INFINITY : Math.hypot(fallback.x - f.x, fallback.y - f.y);
+    for (const o of this.squad) {
+      if (o.team === f.team || o.combatant.isKo) continue;
+      const d = Math.hypot(o.x - f.x, o.y - f.y);
+      if (d < bestD) {
+        best = o;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /** 2 vs 2: a side's members (the first fighter and the partner). */
+  private squadSide(side: 'player' | 'opponent'): FighterEntity[] {
+    return [side === 'player' ? this.playerFighter : this.dummyFighter, ...this.squad.filter((m) => m.team === side)];
+  }
+
   private fighterByName(name: string): FighterEntity | undefined {
     return this.fighters.find((f) => f.name === name);
   }
 
   private get fighters(): FighterEntity[] {
-    return this.summons.list.length > 0
-      ? [this.playerFighter, this.dummyFighter, ...this.summons.list]
+    return this.summons.list.length > 0 || this.squad.length > 0
+      ? [this.playerFighter, this.dummyFighter, ...this.squad, ...this.summons.list]
       : [this.playerFighter, this.dummyFighter];
   }
 
@@ -955,6 +997,14 @@ export class FightArenaScene implements ArenaScene {
     this.overlay = new Container();
     this.overlay.label = 'fighter-overlay';
     for (const f of this.fighters) f.attach(physics, this.view.actors, this.overlay);
+    // 2 vs 2: stand each partner on free ground beside the first fighter of their side.
+    for (const m of this.squad) {
+      const base = m.team === 'player' ? arena.playerStart : arena.dummyStart;
+      const spots = [-1, 1].flatMap((sg) => [SQUAD_SPREAD_M, SQUAD_SPREAD_M * 0.6, SQUAD_SPREAD_M * 1.5].map((d) => ({ x: base.x, y: base.y + sg * d })));
+      const free = spots.find((at) => physics.isFree(at, m.def.body.footRadiusM) && Math.hypot(at.x - this.playerFighter.x, at.y - this.playerFighter.y) > 1);
+      if (free) m.placeAt(free);
+      m.faceToward(m.team === 'player' ? 1 : -1, 0);
+    }
     this.view.world.addChild(this.overlay);
     this.parent.addChild(this.view.world);
 
@@ -1056,16 +1106,17 @@ export class FightArenaScene implements ArenaScene {
       const stopped = this.stopOwner !== null;
       // Watching an AI battle (Tournament spectator mode): the AI plays both sides.
       if (this.match?.spectate) {
-        if (!this.isFrozen(this.playerFighter)) this.controlAi(this.playerFighter, stepS, this.dummyFighter);
+        if (!this.isFrozen(this.playerFighter)) this.controlAi(this.playerFighter, stepS, this.nearestFoe(this.playerFighter));
       } else if (!this.isFrozen(this.playerFighter)) this.controlPlayer(this.playerFighter, stepS);
       else this.dropPlayerInputs();
       this.trackLastAction();
       // A fighter opponent (one with an ability kit) is played by the fighter AI; the training
       // dummy keeps its own behaviour (owner, 13/11/2026).
       if (!this.isFrozen(this.dummyFighter)) {
-        if (this.dummyFighter.caster) this.controlAi(this.dummyFighter, stepS);
+        if (this.dummyFighter.caster) this.controlAi(this.dummyFighter, stepS, this.nearestFoe(this.dummyFighter));
         else this.controlDummy(this.dummyFighter, stepS);
       }
+      for (const m of this.squad) if (!this.isFrozen(m)) this.controlAi(m, stepS, this.nearestFoe(m));
       if (!stopped) {
         this.summons.update(stepS);
         this.clashes.maybeStart(this.simTimeS);
@@ -2721,6 +2772,16 @@ export class FightArenaScene implements ArenaScene {
       } else if (!this.intro && this.simTimeS >= TEAM_TIME_LIMIT_S) {
         const lead = t.health('player') >= t.health('opponent');
         this.matchResult = { winner: lead ? 'player' : 'opponent', atS: this.simTimeS, by: 'time' };
+      }
+    } else if (!this.matchResult && this.squad.length > 0) {
+      // 2 vs 2: the fight ends when both fighters of a side are down; on time, the healthier side wins.
+      const down = (side: 'player' | 'opponent') => this.squadSide(side).every((m) => m.combatant.isKo);
+      const share = (side: 'player' | 'opponent') =>
+        this.squadSide(side).reduce((a, m) => a + m.combatant.hp / m.combatant.stats.maxHp, 0);
+      if (down('player') || down('opponent')) {
+        this.matchResult = { winner: down('opponent') && !down('player') ? 'player' : 'opponent', atS: this.simTimeS, by: 'ko' };
+      } else if (!this.intro && this.simTimeS >= TEAM_TIME_LIMIT_S) {
+        this.matchResult = { winner: share('player') >= share('opponent') ? 'player' : 'opponent', atS: this.simTimeS, by: 'time' };
       }
     } else if (!this.matchResult) {
       if (p.isKo || o.isKo) {

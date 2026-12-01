@@ -186,3 +186,4 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 - Colosseum: the tall tiers now end in solid stepped caps instead of a bare cut.
 - Open Zone: a Fight Back ON/OFF switch (AI opponents never start an attack on the player when OFF). Start gap between fighters 3 m to 4.5 m.
 - Admin Console (30/11/2026): tabbed panel (Fighter Configuration, Lore Management, Preset Management, Permanent Configuration, Version History) for fighter biographies, ability descriptions and mode descriptions; temporary edits stay in this browser until published (downloaded as JSON until a publish service exists).
+- 2 vs 2 (30/11/2026): a new mode with four fighters in the arena at once (you and an AI partner against two AI fighters), separate from Tag Team 3v3. Ends when both fighters of a side are down; at 5 minutes the healthier side wins. Its mode card reuses the Tag Team art for now.

@@ -268,6 +268,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     params.get('mode') === '3v3' && teamIds('team').length === 3 && teamIds('foes').length === 3
       ? { player: teamIds('team'), opponent: teamIds('foes') }
       : null;
+  // 2 vs 2 (owner, 30/11/2026): `?mode=2v2&ally=a&foe=b` plays four fighters at once (the opponent is the first foe).
+  const squadFight =
+    params.get('mode') === '2v2' && params.get('ally') && params.get('foe')
+      ? { ally: params.get('ally')!, foe: params.get('foe')! }
+      : null;
   // Renderer and physics download in parallel; physics is a separate .wasm (TD-023).
   const [app] = await Promise.all([createRenderSurface(container, GREYBOX_COLOURS.background), initPhysics()]);
   const viewport = () => ({ width: app.screen.width, height: app.screen.height });
@@ -344,11 +349,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             fightBack: params.get('fightback') !== '0',
             // A tournament match ends; `watch` is an AI battle the player watches (owner, 13/11/2026).
             match:
-              (params.get('mode') === 'tournament' && params.has('match')) || teamFight
+              (params.get('mode') === 'tournament' && params.has('match')) || teamFight || squadFight
                 ? { spectate: params.has('watch') }
                 : undefined,
             // 3 vs 3 (owner, 13/11/2026): both teams of three, tag team.
             teams: teamFight ?? undefined,
+            squad: squadFight ?? undefined,
           },
         );
   if (!(await scenes.switchTo(() => scene))) throw new Error(`${scene.name} scene failed to load`);
@@ -804,6 +810,23 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     next.set('play', '');
     window.location.search = next.toString();
   };
+  /** 2 vs 2: a new fight with this fighter, a random AI partner and two random AI foes. */
+  const goToSquadFight = (fighter: string, arena: string, difficulty: string): void => {
+    goFullscreen();
+    const pool = menuFighters().map((f) => f.id);
+    const pick = (): string => pool[Math.floor(Math.random() * pool.length)]!;
+    const next = new URLSearchParams();
+    next.set('mode', '2v2');
+    next.set('character', fighter);
+    next.set('ally', pick());
+    next.set('opponent', pick());
+    next.set('foe', pick());
+    if (arena !== 'office') next.set('scene', arena);
+    next.set('difficulty', difficulty);
+    if (params.has('mute')) next.set('mute', '');
+    next.set('play', '');
+    window.location.search = next.toString();
+  };
   // Leave (owner, 13/11/2026): every mode goes straight back to the main menu (the title).
   let leave = (): void => {
     menu.setOpen(false);
@@ -990,6 +1013,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       window.location.search = next.toString();
     },
     startTeam: (setup) => goToTeamFight(setup.team, setup.arena, setup.difficulty),
+    startSquad: (setup) => goToSquadFight(setup.fighter, setup.arena, setup.difficulty),
     startTournament: (setup) => {
       goFullscreen();
       const pool = menuFighters().map((f) => ({ fighter: f.id, name: f.name }));
@@ -1066,6 +1090,39 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       again.textContent = 'Rematch';
       again.addEventListener('click', () =>
         goToTeamFight(teamFight.player, sceneName, params.get('difficulty') ?? DEFAULT_DIFFICULTY),
+      );
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'fe-back team-menu';
+      back.textContent = 'Game Modes';
+      back.addEventListener('click', () => {
+        card.remove();
+        front.setOpen(true, 'modes');
+      });
+      row.append(again, back);
+      card.append(h, p, row);
+      document.body.appendChild(card);
+      setPaused('result', true);
+    };
+  }
+  // 2 vs 2: the result card with a rematch.
+  if (squadFight && scene instanceof FightArenaScene) {
+    scene.onMatchEnd = (winner) => {
+      const card = document.createElement('div');
+      card.className = `team-result ${winner === 'player' ? 'victory' : 'defeat'}`;
+      const h = document.createElement('h1');
+      h.className = 'team-title';
+      h.textContent = winner === 'player' ? 'VICTORY' : 'DEFEAT';
+      const p = document.createElement('p');
+      p.textContent = winner === 'player' ? 'You and your partner won!' : 'Your pair was beaten. Try again.';
+      const row = document.createElement('div');
+      row.className = 'fe-row';
+      const again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'fe-go team-rematch';
+      again.textContent = 'Rematch';
+      again.addEventListener('click', () =>
+        goToSquadFight(params.get('character') ?? DEFAULT_CAST.player, sceneName, params.get('difficulty') ?? DEFAULT_DIFFICULTY),
       );
       const back = document.createElement('button');
       back.type = 'button';
