@@ -1297,6 +1297,11 @@ export interface AbilityDef {
   readonly aimRangeM: number;
   /** Movement allowed while casting (0 = rooted, 1 = full speed). */
   readonly moveFactor: number;
+  /**
+   * Spec 5.4 (owner 30/11/2026): a staggering hit cancels a normal offensive ability through its driven active sequence (a dash, leap, spin,
+   * flurry, burst...) as well as its wind-up. This opts one ability out: its active sequence runs on through hits (Magix's kit is locked as it was).
+   */
+  readonly armouredActive?: boolean;
   /** A hit during the wind-up cancels it (true for normal abilities; the ultimate is uninterruptible). */
   readonly interruptible: boolean;
   /**

@@ -163,6 +163,7 @@ export const GUNSMITH_KIT: AbilityKit = {
     recoveryS: 0.5,
     aimRangeM: 11,
     moveFactor: 0.3,
+    breaksOnHit: true, // a staggering hit stops it (spec 5.4)
     interruptible: false,
     payload: { damage: 3, knockbackMps: 0.3, heavy: false, strength: 160, impact: 'knuckle-light', noFlinch: true },
     delivery: {

@@ -94,6 +94,7 @@ export const MAGIX_KIT: AbilityKit = {
     recoveryS: 0.4,
     aimRangeM: 12,
     moveFactor: 0.25,
+    armouredActive: true, // Magix's kit is locked: it behaves as before the interruption rule (owner 30/11/2026)
     interruptible: true,
     payload: { damage: 6, knockbackMps: 0.8, heavy: false, strength: 40, impact: 'knuckle-light', noFlinch: true },
     delivery: {
@@ -127,6 +128,7 @@ export const MAGIX_KIT: AbilityKit = {
     recoveryS: 0.5,
     aimRangeM: 10,
     moveFactor: 0,
+    armouredActive: true, // Magix's kit is locked: it behaves as before the interruption rule (owner 30/11/2026)
     interruptible: true,
     payload: { damage: 44, knockbackMps: 8.5, heavy: true, strength: 600, impact: 'knuckle-heavy', falloff: { fullWithinM: 1.2, minFactor: 0.6 }, bleed: true, bleedDps: 3, bleedS: 3 },
     delivery: { type: 'leap', maxRangeM: 10, airS: 0.3, peakM: 0.45, radiusM: 1.5, aimSpeedMps: 5, anchor: { throwRangeM: 11, embedS: 0.16, pastM: 1.6 } },

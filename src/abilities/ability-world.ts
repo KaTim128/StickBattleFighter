@@ -843,18 +843,24 @@ export class AbilityWorld {
     });
   }
 
+  /** The ability whose driven sequence (beam, burst, dash, leap, spin...) this caster is running, or null. */
+  drivingDef(casterId: string): AbilityDef | null {
+    // A beam holds its caster's cast open while it pours, so a hit can still end it (B4).
+    const beam = this.beams.find((b) => b.casterId === casterId);
+    if (beam) return beam.def;
+    const burst = this.bursts.find((b) => b.casterId === casterId);
+    if (burst) return burst.def;
+    const act = this.actions.find(
+      (a) =>
+        (a.kind === 'dash' || a.kind === 'leap' || a.kind === 'assault' || a.kind === 'spin' || a.kind === 'barrage' || a.kind === 'flurry' || (a.kind === 'whirl' && a.def.delivery.type === 'whirl' && a.def.delivery.steered !== undefined)) &&
+        a.casterId === casterId,
+    );
+    return act ? (act as { def: AbilityDef }).def : null;
+  }
+
   /** Is this caster mid-dash or mid-leap (its body is driven by the world)? */
   driving(casterId: string): boolean {
-    // A beam holds its caster's cast open while it pours, so a hit can still end it (B4).
-    return (
-      this.beams.some((b) => b.casterId === casterId) ||
-      this.bursts.some((b) => b.casterId === casterId) ||
-      this.actions.some(
-        (a) =>
-          (a.kind === 'dash' || a.kind === 'leap' || a.kind === 'assault' || a.kind === 'spin' || a.kind === 'barrage' || a.kind === 'flurry' || (a.kind === 'whirl' && a.def.delivery.type === 'whirl' && a.def.delivery.steered !== undefined)) &&
-          a.casterId === casterId,
-      )
-    );
+    return this.drivingDef(casterId) !== null;
   }
 
   /**

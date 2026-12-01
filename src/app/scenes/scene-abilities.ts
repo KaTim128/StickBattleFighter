@@ -199,6 +199,20 @@ export class SceneAbilities implements AbilityHost {
   interrupt(f: FighterEntity, ko: boolean): void {
     if (f.caster?.interrupt(ko)) this.world.cancel(f.name, this);
     else if (ko) this.world.cancel(f.name, this);
+    else if (this.breaksActiveSequence(f)) {
+      f.caster?.interrupt(true);
+      this.world.cancel(f.name, this);
+    }
+  }
+
+  /**
+   * Spec 5.4: a normal offensive ability that is still running its driven active sequence (dash, leap, spin, flurry, burst...) is stopped by a
+   * staggering hit; the ultimate keeps its own rule (`breaksOnHit`), counter stances are triggered by hits rather than broken, and an ability
+   * can opt out with `armouredActive`. Released projectiles, clouds, buffs and summons persist (`world.cancel` leaves them).
+   */
+  private breaksActiveSequence(f: FighterEntity): boolean {
+    const def = this.world.drivingDef(f.name);
+    return def !== null && def.slot !== 'ult' && !def.armouredActive && def.delivery.type !== 'parry';
   }
 
   /** FX events since the last call (VFX layer). */

@@ -216,6 +216,7 @@ export const GEARGRIND_KIT: AbilityKit = {
     recoveryS: 0.9,
     aimRangeM: 7,
     moveFactor: 0,
+    breaksOnHit: true, // a staggering hit stops it (spec 5.4)
     interruptible: false,
     payload: { damage: 24, knockbackMps: 2.5, heavy: true, strength: 600, impact: 'knuckle-heavy', gadget: true },
     delivery: {
