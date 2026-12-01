@@ -829,3 +829,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Lore store (30/11/2026): tests/unit/lore/lore-store.test.ts (layer order, reset, presets, versions, key validation, publish payload). Admin Console panel itself checked by typecheck and build only; no browser check yet.
 
 - [x] 2 vs 2 (30/11/2026): tests/integration/scenes/squad-battle.test.ts (four fighters on two teams and not in Tag Team, AI partner and second foe fight, ends only when both of a side are down). One browser screenshot in the Colosseum, no console errors. Not checked: the menu card flow, phone play, a team HUD for the partner (only the over-head bars), the camera keeping the partner in view.
+
+- [x] 2 vs 2 team rings (01/12/2026): squad-battle.test.ts (blue under you and partner, red under both foes, none in a one-on-one). Colosseum screenshot checked. Not checked: other arenas, phone play.

@@ -48,6 +48,31 @@ describe('2 vs 2', () => {
     scenes.clear();
   }, 30_000);
 
+  it('marks sides with floor rings: blue under you and your partner, red under both opponents', async () => {
+    const { scene, scenes, run } = await setup();
+    run(0.2);
+    const ring = (f: { view: { teamRing: { colour: number; strong: boolean } | null } | null }) => f.view?.teamRing;
+    const [ally, foe2] = scene.squad;
+    expect(ring(scene.playerFighter)).toEqual({ colour: 0x3b82f6, strong: true });
+    expect(ring(ally!)).toEqual({ colour: 0x3b82f6, strong: false });
+    expect(ring(scene.dummyFighter)?.colour).toBe(0xef4444);
+    expect(ring(foe2!)?.colour).toBe(0xef4444);
+    scenes.clear();
+  }, 30_000);
+
+  it('draws no rings in an ordinary one-on-one fight', async () => {
+    const intents = new PlayerIntents();
+    const scene = new FightArenaScene(TRAINING_YARD, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
+      player: 'inferno',
+      opponent: 'rampage',
+    });
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    expect(scene.playerFighter.view?.teamRing).toBeNull();
+    expect(scene.dummyFighter.view?.teamRing).toBeNull();
+    scenes.clear();
+  }, 30_000);
+
   it('the partner and the second foe fight on their own: nobody hits a team-mate, and the foes take damage', async () => {
     const { scene, scenes, run } = await setup(true);
     run(25);

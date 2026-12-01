@@ -56,6 +56,8 @@ export class StickmanView {
   private last: { s: ReturnType<typeof solveSkeleton>; facing: 1 | -1; heightM: number; rot: number } | null = null;
   readonly root = new Container();
   private readonly shadow = new Graphics();
+  /** A coloured ring under the feet that tells sides apart (2 vs 2 only); null = none. */
+  teamRing: { colour: number; strong: boolean } | null = null;
   private readonly body = new Graphics();
   private readonly figure = new Container();
   /** The flame head (head style 'flame'): drawn additively so overlapping tongues glow. */
@@ -286,6 +288,14 @@ export class StickmanView {
       this.shadow
         .ellipse(0.06, 0.03, 0.42 * shrink * k, 0.17 * shrink * k)
         .fill({ color: 0x1a120a, alpha: a * shrink });
+    }
+    // 2 vs 2 (owner, 30/11/2026): a small team ring on the floor, blue for your side and red for the opponents.
+    if (this.teamRing) {
+      const { colour, strong } = this.teamRing;
+      this.shadow
+        .ellipse(0, 0.02, 0.44 * shrink, 0.18 * shrink)
+        .fill({ color: colour, alpha: 0.28 * shrink })
+        .stroke({ color: colour, width: strong ? 0.07 : 0.055, alpha: (strong ? 0.95 : 0.8) * shrink });
     }
 
     // A spin shows as the body turning edge-on and round again (the figure's width follows the cosine of the turn).

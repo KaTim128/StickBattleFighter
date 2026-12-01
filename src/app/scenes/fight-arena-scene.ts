@@ -265,6 +265,9 @@ function newTally(): { damage: number; hits: number; knockdowns: number; firstHi
 }
 /** A 3 vs 3 fight has three fighters a side: a longer clock. */
 const TEAM_TIME_LIMIT_S = 300;
+/** 2 vs 2: the floor ring colours that tell the sides apart. */
+const TEAM_RING_BLUE = 0x3b82f6;
+const TEAM_RING_RED = 0xef4444;
 /** 2 vs 2: how far each side's second fighter starts from the first (m). */
 const SQUAD_SPREAD_M = 2.4;
 /** Ability slots the fighter AI may use, in order. */
@@ -1005,6 +1008,11 @@ export class FightArenaScene implements ArenaScene {
       if (free) m.placeAt(free);
       m.faceToward(m.team === 'player' ? 1 : -1, 0);
     }
+    // 2 vs 2 (owner, 30/11/2026): blue rings under your side (yours a little stronger), red under the opponents.
+    if (this.squad.length > 0)
+      for (const f of this.fighters) {
+        if (f.view) f.view.teamRing = { colour: f.team === this.playerFighter.team ? TEAM_RING_BLUE : TEAM_RING_RED, strong: f === this.playerFighter };
+      }
     this.view.world.addChild(this.overlay);
     this.parent.addChild(this.view.world);
 
