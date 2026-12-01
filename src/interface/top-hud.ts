@@ -45,6 +45,17 @@ export interface TopHudState {
   readonly right: HudFighter;
   readonly timerS: number;
   readonly lastAction: string | null;
+  /** 2 vs 2: each side's second fighter, as a small strip under the main bar (null/absent in every other fight). */
+  readonly leftMate?: HudMate | null;
+  readonly rightMate?: HudMate | null;
+}
+
+/** A team-mate's compact health strip (2 vs 2). */
+export interface HudMate {
+  readonly name: string;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly ko: boolean;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -79,6 +90,9 @@ class Side {
   private readonly electricFill: HTMLElement;
   private readonly move: HTMLDivElement;
   private shownMove = '';
+  private readonly mate: HTMLDivElement;
+  private readonly mateName: HTMLElement;
+  private readonly mateFill: HTMLElement;
   private shown = '';
   private lag = 1;
 
@@ -95,6 +109,7 @@ class Side {
         <div class="th-armour" hidden><span class="th-armour-label">ARMOUR</span><span class="th-armour-pips"></span></div>
         <div class="th-electric" hidden><span class="th-electric-label"></span><span class="th-electric-bar"><i></i></span></div>
         <div class="th-status"></div>
+        <div class="th-mate" hidden><span class="th-mate-name"></span><span class="th-mate-bar"><i></i></span></div>
         <div class="th-move"></div>
       </div>`;
     this.portrait = this.root.querySelector('.th-portrait')!;
@@ -110,6 +125,18 @@ class Side {
     this.electricFill = this.root.querySelector('.th-electric-bar i')!;
     this.armourPips = this.root.querySelector('.th-armour-pips')!;
     this.move = this.root.querySelector('.th-move')!;
+    this.mate = this.root.querySelector('.th-mate')!;
+    this.mateName = this.root.querySelector('.th-mate-name')!;
+    this.mateFill = this.root.querySelector('.th-mate-bar i')!;
+  }
+
+  /** The 2 vs 2 team-mate strip: name and a small health bar (hidden when there is no team-mate). */
+  setMate(m: HudMate | null | undefined): void {
+    this.mate.hidden = !m;
+    if (!m) return;
+    this.mateName.textContent = m.name;
+    this.mateFill.style.width = `${Math.max(0, Math.min(1, m.hp / m.maxHp)) * 100}%`;
+    this.mate.classList.toggle('ko', m.ko);
   }
 
   private hasImage = false;
@@ -216,6 +243,8 @@ export class TopHud {
   update(s: TopHudState): void {
     this.left.update(s.left);
     this.right.update(s.right);
+    this.left.setMate(s.leftMate);
+    this.right.setMate(s.rightMate);
     this.timer.textContent = formatTimer(s.timerS);
   }
 }

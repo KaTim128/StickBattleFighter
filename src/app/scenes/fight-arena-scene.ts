@@ -797,11 +797,18 @@ export class FightArenaScene implements ArenaScene {
         })(),
       };
     };
+    // 2 vs 2: each side's second fighter as a compact strip.
+    const mate = (team: 'player' | 'opponent') => {
+      const m = this.squad.find((o) => o.team === team);
+      return m ? { name: m.def.displayName, hp: m.combatant.hp, maxHp: m.combatant.stats.maxHp, ko: m.combatant.isKo } : null;
+    };
     return {
       left: side(this.playerFighter),
       right: side(this.dummyFighter),
       timerS: this.simTimeS,
       lastAction: this.lastActionName,
+      leftMate: mate('player'),
+      rightMate: mate('opponent'),
     };
   }
 

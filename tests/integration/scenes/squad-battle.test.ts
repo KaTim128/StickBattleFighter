@@ -103,3 +103,27 @@ describe('2 vs 2', () => {
     scenes.clear();
   }, 60_000);
 });
+
+describe('2 vs 2 team-mate health strips', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('the top HUD carries a compact strip for each side\'s second fighter, and none in a one-on-one', async () => {
+    const { scene, scenes, run } = await setup();
+    run(0.2);
+    const hud = scene.topHud;
+    expect(hud.leftMate?.name).toBe(scene.squad[0]!.def.displayName);
+    expect(hud.rightMate?.name).toBe(scene.squad[1]!.def.displayName);
+    scene.squad[0]!.combatant.hp = 10;
+    expect(scene.topHud.leftMate?.hp).toBe(10);
+    scenes.clear();
+    const intents = new PlayerIntents();
+    const solo = new FightArenaScene(TRAINING_YARD, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
+      player: 'inferno',
+      opponent: 'rampage',
+    });
+    expect(solo.topHud.leftMate).toBeNull();
+    expect(solo.topHud.rightMate).toBeNull();
+  }, 30_000);
+});

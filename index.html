@@ -383,6 +383,16 @@
       .th-electric-bar { width: 46px; height: 5px; border: 1px solid #c9a83a; transform: skewX(-18deg); overflow: hidden; }
       .th-electric-bar i { display: block; height: 100%; background: linear-gradient(#fff3b0, #f2c230); }
       .th-right .th-electric { justify-content: flex-end; }
+      /* 2 vs 2: the team-mate's small health strip under the main bar (compact, never a second full HUD). */
+      .th-mate { display: flex; align-items: center; gap: 6px; margin: 0 10px; max-width: 58%; font: 800 10px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
+      .th-mate[hidden] { display: none; }
+      .th-right .th-mate { flex-direction: row-reverse; margin-left: auto; }
+      .th-mate-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 90px; opacity: 0.9; }
+      .th-mate-bar { position: relative; flex: 1; min-width: 56px; height: 8px; border: 1px solid #0b0d12; background: rgba(11, 13, 18, 0.7); transform: skewX(var(--slant)); overflow: hidden; }
+      .th-mate-bar i { display: block; height: 100%; background: linear-gradient(#d9ffd9, #34c653 55%, #146b28); transition: width 0.08s linear; }
+      .th-right .th-mate-bar i { margin-left: auto; }
+      .th-mate.ko { opacity: 0.5; }
+      html.narrow .th-mate-name, html.short .th-mate-name { max-width: 56px; }
       .th-status { display: flex; gap: 4px; min-height: 16px; padding: 0 8px; }
       .th-right .th-status { justify-content: flex-end; }
       .th-chip {
