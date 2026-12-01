@@ -1135,5 +1135,6 @@ export function drawInk(
       layers.front.zIndex = prey.depth + 0.02;
     }
   }
-  for (const b of ink.bulls) bull(f, g, P, b, t);
+  // Kurojin's bull is gone the moment its horns land or its charge runs out (owner, 26/11/2026): no stationary bull is left standing, slowing or fading.
+  for (const b of ink.bulls) if (b.phase === 'form' || b.phase === 'paw' || b.phase === 'charge') bull(f, g, P, b, t);
 }
