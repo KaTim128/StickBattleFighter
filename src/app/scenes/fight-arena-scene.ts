@@ -1,3 +1,4 @@
+import { ELECTRIC_STUN, electricStage } from '../../data/combat/electric-stun';
 import { Container, Graphics } from 'pixi.js';
 import type { AbilityHudState, CastBlock } from '../../abilities/ability-caster';
 import type { MirrorDelivery, SummonSpec } from '../../abilities/ability-def';
@@ -739,6 +740,7 @@ export class FightArenaScene implements ArenaScene {
               : 'round',
         colour: `#${f.def.look.limb.toString(16).padStart(6, '0')}`,
         armour: c.crystalArmourHits > 0 ? { hits: c.crystalArmourHits, max: c.crystalArmourMaxHits } : null,
+        electric: f.caster?.kit.ult.id === 'voltOverdrive' ? electricStage(c.electricDamage) : null,
         move: (() => {
           const mc = this.moveCalls.get(f);
           return mc && mc.untilS > this.simTimeS && mc.move.name ? mc.move : null;
@@ -1334,6 +1336,13 @@ export class FightArenaScene implements ArenaScene {
     const props = this.props;
     if (f.spinHold && !this.abilities?.world.spinOf(f.name)) f.spinHold = false; // the swing ended without a throw (interrupted)
     if (f.spinHold) return false; // swinging it: no throwing or putting down till the swing is done
+    // Kurojin's Serpent (spec 5.5, owner D7): the wrapped fighter cannot pick up or throw (nor queue a throw) until the wrap ends or breaks.
+    if (f.combatant.bound) {
+      if (f.carrying) this.dropCarried(f, 0);
+      f.interactTracking = false;
+      f.interactHoldS = 0;
+      return false;
+    }
     if (f.carrying && (f.carrying.broken || !f.combatant.canAct)) this.dropCarried(f, 0); // hit while carrying: it falls
     if (edge?.down) {
       if (f.carrying) {
@@ -1529,12 +1538,12 @@ export class FightArenaScene implements ArenaScene {
     const c = f.combatant;
     f.aiPropCooldownS = Math.max(0, f.aiPropCooldownS - stepS);
     f.aiPropApproachS = Math.max(0, f.aiPropApproachS - stepS);
-    if (f.carrying && (f.carrying.broken || !c.canAct)) this.dropCarried(f, 0); // hit while carrying: it falls
+    if (f.carrying && (f.carrying.broken || !c.canAct || c.bound)) this.dropCarried(f, 0); // hit (or wrapped) while carrying: it falls
     if (f.carrying) {
       f.aiHeldS += stepS;
       if (!f.spinHold) props.carry(f.carrying, this.holdPoint(f));
     } else f.aiHeldS = 0;
-    const free = c.canAct && !f.combo.attack && !f.caster?.cast && !f.airborne;
+    const free = c.canAct && !c.bound && !f.combo.attack && !f.caster?.cast && !f.airborne;
     const lift = f.def.objects;
     const cand = f.carrying
       ? null
@@ -1572,7 +1581,7 @@ export class FightArenaScene implements ArenaScene {
       throwRangeM: THROWING.aimRangeM,
     });
     if (action === 'throw') {
-      if (sees) this.throwCarried(f);
+      if (sees && !f.combatant.bound) this.throwCarried(f);
       else this.dropCarried(f, 0.8);
       f.aiPropCooldownS = 6;
     } else if (action === 'pickup' && cand) {
@@ -3028,6 +3037,7 @@ export class FightArenaScene implements ArenaScene {
       /** Stun the target this long if the blow lands unguarded (Crushing Strike). */
       stunS?: number;
       noFlinch?: boolean;
+      electric?: boolean;
     },
   ): boolean {
     if (!target.body || target.combatant.isKo) return false;
@@ -3143,6 +3153,9 @@ export class FightArenaScene implements ArenaScene {
       return true;
     }
 
+    // Voltar's electric stun progression (spec 5.6): only actual electrical damage dealt counts, one roll per valid hit.
+    if (s.electric && (result.outcome === 'hit' || result.outcome === 'crit' || result.outcome === 'ko') && result.damage > 0)
+      this.electricProgress(attacker, target, result.damage);
     // Damage dealt and taken fills the ultimate meters (OQ-04: charge meter).
     attacker.caster?.onDamage(result.damage, 0);
     target.caster?.onDamage(0, result.damage);
@@ -3167,6 +3180,20 @@ export class FightArenaScene implements ArenaScene {
       this.shake.punch(0.08);
     }
     return true;
+  }
+
+  /**
+   * Spec 5.6: electrical damage dealt raises the attacker's stage (1..5, every `damagePerStage`); each valid hit makes ONE check against the
+   * stage's chance to stun the target, which then cannot be stunned this way again for `chainImmunityS`.
+   */
+  private electricProgress(attacker: FighterEntity, target: FighterEntity, dealt: number): void {
+    const ac = attacker.combatant;
+    ac.electricDamage += dealt;
+    if (target.combatant.isKo || target.combatant.electricImmuneS > 0) return;
+    if (this.rng() < electricStage(ac.electricDamage).chance) {
+      target.combatant.stun(ELECTRIC_STUN.stunS);
+      target.combatant.electricImmuneS = ELECTRIC_STUN.chainImmunityS;
+    }
   }
 
   /** Record a landed blow for the fallback score (T1). */
@@ -3472,6 +3499,29 @@ export class FightArenaScene implements ArenaScene {
       }
     }
 
+    // Kurojin's serpent and bull have finite health: a blow that reaches one hurts it, and a defeated creature's attack ends with it (spec 5.5).
+    if (this.abilities) {
+      for (const cr of this.abilities.world.ink.creatures()) {
+        const owner = this.fighters.find((o) => o.name === cr.casterId);
+        if (!owner || owner.team === attacker.team) continue;
+        if (!blowTouches(capsule, a, cr.x, cr.y, cr.radiusM)) continue;
+        connected = true;
+        this.abilities.world.ink.hurtCreature(cr.id, a.damage * attacker.def.stats.power, this.abilities);
+        this.queueSound('impact-light', 0.6);
+      }
+    }
+
+    // Kurojin's serpent and bull have finite health: a blow that reaches one hurts it, and a defeated creature's attack ends with it (spec 5.5).
+    if (this.abilities) {
+      for (const cr of this.abilities.world.ink.creatures()) {
+        const owner = this.fighters.find((o) => o.name === cr.casterId);
+        if (!owner || owner.team === attacker.team) continue;
+        if (!blowTouches(capsule, a, cr.x, cr.y, cr.radiusM)) continue;
+        connected = true;
+        this.abilities.world.ink.hurtCreature(cr.id, a.damage * attacker.def.stats.power, this.abilities);
+      }
+    }
+
     for (const door of this.doors) {
       if (door.broken || !capsuleTouchesRect(box, door.spec)) continue;
       connected = true;
@@ -3593,6 +3643,7 @@ export class FightArenaScene implements ArenaScene {
       melee: false,
       impact: p.impact ?? 'knuckle-heavy',
       flashColour: parry.def.look?.hitFlash,
+      ...(p.electric ? { electric: true } : {}),
     });
   }
 
@@ -4488,7 +4539,13 @@ export class FightArenaScene implements ArenaScene {
       tiltTarget = frame.tiltRad;
       lift = frame.liftM;
     }
-    f.tilt += (tiltTarget - f.tilt) * smoothing(frame ? 40 : 12, frameDtS);
+    // Spin Cycle (spec 5.5): the swung fighter hangs from the leg the swinger has taken, body flung out level with the floor, feet to the hand.
+    const spun = !c.isKo && this.abilities ? this.abilities.world.spunBy(f.name, this.abilities) : null;
+    if (spun) {
+      const out = iso(spun.outX, spun.outY);
+      tiltTarget = (out.x >= 0 ? -1 : 1) * f.facing * (Math.PI / 2) * 0.92 * spun.hold;
+    }
+    f.tilt += (tiltTarget - f.tilt) * smoothing(frame || spun ? 40 : 12, frameDtS);
 
     // Hit flash: white for a few frames, fading out at the end.
     let flash = f.flashS > 0 ? Math.min(1, f.flashS / 0.04) : 0;

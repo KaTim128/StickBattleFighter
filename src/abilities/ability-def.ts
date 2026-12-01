@@ -41,6 +41,8 @@ export interface AbilityPayload {
    * or knock down, so repeated stabbing cannot lock a target (master plan B6).
    */
   readonly noFlinch?: boolean;
+  /** Electrical damage (Voltar's lightning): qualifying hits build his stun-chance stage (spec 5.6). Physical blows never do. */
+  readonly electric?: boolean;
   /** A sword ability (Kenshiro): eligible for Sword Mastery's enhancement. */
   readonly sword?: boolean;
   /** A psychic ability (Psion): eligible for Mental Focus's enhancement. */
@@ -1020,6 +1022,8 @@ export interface SerpentDelivery {
   readonly radiusM: number;
   readonly restrainS: number;
   readonly immuneS: number;
+  /** It has finite health: opponents can strike it down before it bites (spec 5.5). */
+  readonly hp: number;
 }
 
 /**
@@ -1044,6 +1048,8 @@ export interface BullDelivery {
   readonly spawnM: number;
   /** How wide the horns' ram is (the body's reach), metres. */
   readonly radiusM: number;
+  /** It has finite health: opponents can strike it down before its horns land (spec 5.5). */
+  readonly hp: number;
 }
 
 /**

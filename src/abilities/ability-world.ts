@@ -1941,6 +1941,18 @@ export class AbilityWorld {
         done = true;
         break;
       }
+      // Kurojin's serpent and bull can be shot down too (spec 5.5).
+      if (!done) {
+        for (const cr of this.ink.creatures()) {
+          const owner = host.fighters().find((o) => o.id === cr.casterId);
+          if (!owner || this.friendly(owner, p.casterId, host)) continue;
+          if (segmentDistance(from, to, cr) > d.radiusM + cr.radiusM) continue;
+          this.ink.hurtCreature(cr.id, p.def.payload.damage * (p.damageFactor ?? 1), host);
+          this.impact(p, cr, host);
+          done = true;
+          break;
+        }
+      }
       if (!done) {
         const block = host.blocked(from, to);
         if (block !== null) {
@@ -2859,6 +2871,23 @@ export class AbilityWorld {
       progress: a.phase === 'spin' ? Math.min(1, a.t / a.spinS) : 0,
       turns: a.turns,
     };
+  }
+
+  /**
+   * The fighter being swung by someone's Spin Cycle (held by the leg), for its own drawing: who holds it, how far into the grab it is (0..1, 1 once
+   * spinning) and the direction from the swinger out to it. Null when nobody is swinging it.
+   */
+  spunBy(targetId: string, host: AbilityHost): { casterId: string; hold: number; outX: number; outY: number } | null {
+    const a = this.actions.find((x) => x.kind === 'spin' && x.variant === 'opponent' && x.targetId === targetId && x.phase !== 'clap') as SpinAction | undefined;
+    const d = a?.def.delivery;
+    if (!a || d?.type !== 'spin') return null;
+    const caster = host.fighters().find((f) => f.id === a.casterId);
+    const target = host.fighters().find((f) => f.id === targetId);
+    if (!caster || !target) return null;
+    const dx = target.x - caster.x;
+    const dy = target.y - caster.y;
+    const len = Math.hypot(dx, dy) || 1;
+    return { casterId: a.casterId, hold: a.phase === 'grab' ? Math.min(1, a.t / d.grabS) : 1, outX: dx / len, outY: dy / len };
   }
 
   /** A swung body's height this step (render lift) while Spin Cycle flings it, or 0. */

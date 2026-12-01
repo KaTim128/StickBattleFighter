@@ -28,6 +28,8 @@ export interface HudFighter {
   readonly move?: HudMove | null;
   /** Crystal Armour durability (Prismor), shown apart from HP; absent when no armour is on (spec 5.5). */
   readonly armour?: { readonly hits: number; readonly max: number } | null;
+  /** Voltar's electric stun stage, its chance and the progress to the next stage (spec 5.6). */
+  readonly electric?: { readonly stage: number; readonly chance: number; readonly progress: number } | null;
 }
 
 export interface HudMove {
@@ -72,6 +74,9 @@ class Side {
   private readonly armour: HTMLDivElement;
   private readonly armourPips: HTMLElement;
   private shownArmour = '';
+  private readonly electric: HTMLDivElement;
+  private readonly electricLabel: HTMLElement;
+  private readonly electricFill: HTMLElement;
   private readonly move: HTMLDivElement;
   private shownMove = '';
   private shown = '';
@@ -88,6 +93,7 @@ class Side {
         <div class="th-bar th-hp"><div class="th-lag"></div><div class="th-fill"></div></div>
         <div class="th-bar th-st"><div class="th-fill"></div></div>
         <div class="th-armour" hidden><span class="th-armour-label">ARMOUR</span><span class="th-armour-pips"></span></div>
+        <div class="th-electric" hidden><span class="th-electric-label"></span><span class="th-electric-bar"><i></i></span></div>
         <div class="th-status"></div>
         <div class="th-move"></div>
       </div>`;
@@ -99,6 +105,9 @@ class Side {
     this.st = this.root.querySelector('.th-st .th-fill')!;
     this.status = this.root.querySelector('.th-status')!;
     this.armour = this.root.querySelector('.th-armour')!;
+    this.electric = this.root.querySelector('.th-electric')!;
+    this.electricLabel = this.root.querySelector('.th-electric-label')!;
+    this.electricFill = this.root.querySelector('.th-electric-bar i')!;
     this.armourPips = this.root.querySelector('.th-armour-pips')!;
     this.move = this.root.querySelector('.th-move')!;
   }
@@ -138,6 +147,13 @@ class Side {
       this.armourPips.replaceChildren(
         ...(ar ? Array.from({ length: ar.max }, (_, i) => Object.assign(document.createElement('i'), { className: i < ar.hits ? 'on' : '' })) : []),
       );
+    }
+    // Voltar's electric stun stage: STAGE n (chance), with the progress to the next stage.
+    const el = f.electric ?? null;
+    this.electric.hidden = !el;
+    if (el) {
+      this.electricLabel.textContent = `STATIC ${el.stage}/5 · ${Math.round(el.chance * 100)}%`;
+      this.electricFill.style.width = `${Math.round(el.progress * 100)}%`;
     }
     const mv = f.move ?? null;
     const mkey = mv ? `${mv.name}|${mv.ultimate}|${mv.colour}|${mv.bright}` : '';

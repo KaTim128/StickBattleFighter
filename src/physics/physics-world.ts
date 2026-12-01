@@ -247,7 +247,7 @@ export class PhysicsWorld {
    * Push a grounded fighter back out of walls and planted furniture it has sunk into (master plan
    * Phase 1 B3: fighters must never stand inside solid objects). The solver is soft: a fast dash or
    * knock, or a heavy fighter shoving another against a wall, can leave a body 0.1-0.3 m deep.
-   * Moves it along the contact normal by the overlap (at most `MAX_DEPENETRATE_M` a pass, six passes, so it can
+   * Moves it along the contact normal by the overlap (at most `MAX_DEPENETRATE_M` a pass, ten passes, so it can
    * never be thrown through a thin wall) and drops the velocity that drives it into the surface.
    * Returns the metres moved. `overFurniture` fighters ignore furniture, as in `setOverFurniture`.
    */
@@ -256,9 +256,9 @@ export class PhysicsWorld {
     // Up to three passes: in a corner two solids push in different directions and one pass can leave
     // part of the overlap (found by the long soak).
     // A squeeze (a fixed prop on one side, several bodies shoving on the other) can leave a few cm after
-    // those three: up to three more passes run only while more than SETTLED_M is left, so ordinary
+    // those three: up to seven more passes run only while more than SETTLED_M is left, so ordinary
     // fights keep their exact behaviour.
-    for (let pass = 0; pass < 6; pass++) {
+    for (let pass = 0; pass < 10; pass++) {
       const at = body.translation();
       const depth = this.pushOut(at, radiusM, overFurniture);
       if (depth <= 0 || (pass >= 3 && depth <= SETTLED_M)) break;

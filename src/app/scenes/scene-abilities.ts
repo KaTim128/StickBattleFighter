@@ -46,6 +46,8 @@ export type StrikeFn = (
     stunS?: number;
     /** No flinch or knockdown from this blow (Shroud's stabs). */
     noFlinch?: boolean;
+    /** Electrical damage: builds the attacker's electric stun stage (spec 5.6). */
+    electric?: boolean;
   },
 ) => boolean;
 
@@ -319,6 +321,7 @@ export class SceneAbilities implements AbilityHost {
       flashColour: hitFlash,
       stunS: payload.stunS,
       noFlinch: payload.noFlinch,
+      ...(payload.electric ? { electric: true } : {}),
     });
     // Shroud's knife: deep cuts bleed.
     if (landed && payload.bleed) target.combatant.bleed(payload.bleedDps ?? 0, payload.bleedS);

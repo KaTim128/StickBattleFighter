@@ -273,3 +273,40 @@ describe('The Masterpiece', () => {
     expect(a.world.ink.masterpieces).toHaveLength(0);
   });
 });
+
+describe('Kurojin creatures have finite HP and can be defeated before they attack (spec 5.5)', () => {
+  it('a serpent struck down while hunting never bites, and one coiled round someone lets go', () => {
+    const a = arena([{ x: 4, y: 0 }]);
+    a.world.release('me', INKMASTER_KIT.a2, { x: 4, y: 0 }, a.host);
+    run(a, 0.8); // it has finished forming and is hunting
+    const cr = a.world.ink.creatures().find((c) => c.kind === 'serpent');
+    expect(cr, 'a serpent that can be struck').toBeDefined();
+    expect(cr!.hp).toBeGreaterThan(0);
+    expect(a.world.ink.hurtCreature(cr!.id, cr!.hp - 1, a.host)).toBe(false); // wounded
+    expect(a.world.ink.hurtCreature(cr!.id, 5, a.host)).toBe(true); // defeated
+    run(a, 4);
+    expect(a.hits).toHaveLength(0); // it never bit
+    expect(a.binds).toEqual([]);
+    expect(a.world.ink.creatures().length).toBe(0);
+
+    const b = arena([{ x: 1, y: 0 }]);
+    b.world.release('me', INKMASTER_KIT.a2, { x: 1, y: 0 }, b.host);
+    run(b, 1.6);
+    expect(b.world.ink.serpents[0]?.phase).toBe('wrap');
+    const wrapped = b.world.ink.creatures().find((c) => c.kind === 'serpent')!;
+    b.world.ink.hurtCreature(wrapped.id, 9999, b.host);
+    expect(b.binds.at(-1)).toEqual({ id: 'foe0', s: 0 }); // released at once
+  });
+
+  it('a bull struck down while pawing or charging never rams', () => {
+    const a = arena([{ x: 6, y: 0 }]);
+    a.world.release('me', INKMASTER_KIT.a3, { x: 6, y: 0 }, a.host);
+    run(a, 2.2); // formed and pawing
+    const cr = a.world.ink.creatures().find((c) => c.kind === 'bull');
+    expect(cr, 'a bull that can be struck').toBeDefined();
+    expect(a.world.ink.hurtCreature(cr!.id, 9999, a.host)).toBe(true);
+    run(a, 4);
+    expect(a.hits).toHaveLength(0);
+    expect(a.world.ink.creatures().length).toBe(0);
+  });
+});

@@ -32,6 +32,8 @@ export const INK_FADE_S = 0.6;
 export const COLLAPSE_S = 0.7;
 
 export interface Serpent {
+  readonly id: string;
+  hp: number;
   readonly casterId: string;
   readonly def: AbilityDef;
   readonly spec: SerpentDelivery;
@@ -50,6 +52,8 @@ export interface Serpent {
 }
 
 export interface Bull {
+  readonly id: string;
+  hp: number;
   readonly casterId: string;
   readonly def: AbilityDef;
   readonly spec: BullDelivery;
@@ -179,6 +183,8 @@ export class InkWorld {
       case 'serpent': {
         const home = { x: at.x + dir.x * 1.1, y: at.y + dir.y * 1.1 };
         this.serpents.push({
+          id: `ink-serpent-${++this.creatureSeq}`,
+          hp: d.hp,
           casterId,
           def,
           spec: d,
@@ -205,6 +211,8 @@ export class InkWorld {
         const home = { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
         const foe = this.nearestEnemy(casterId, home, 30, host);
         this.bulls.push({
+          id: `ink-bull-${++this.creatureSeq}`,
+          hp: d.hp,
           casterId,
           def,
           spec: d,
@@ -272,6 +280,44 @@ export class InkWorld {
   /** A brush slash for the ink look (the hit itself is the ability's strike): shown briefly in front of the caster. */
   slash(at: Vec2, dir: Vec2, reachM: number, index = 0): void {
     this.slashes.push({ x: at.x, y: at.y, dirX: dir.x, dirY: dir.y, reachM, index, ageS: 0 });
+  }
+
+  private creatureSeq = 0;
+
+  /**
+   * Kurojin's attack-capable creatures that can be struck right now (the serpent hunting or coiled, the bull pawing or charging): where they are and
+   * how big, so melee, projectiles and the like can hurt them (spec 5.5). Creatures still forming or already dissolving are not targets.
+   */
+  creatures(): { id: string; kind: 'serpent' | 'bull'; casterId: string; x: number; y: number; radiusM: number; hp: number }[] {
+    const out: { id: string; kind: 'serpent' | 'bull'; casterId: string; x: number; y: number; radiusM: number; hp: number }[] = [];
+    for (const s of this.serpents)
+      if ((s.phase === 'hunt' || s.phase === 'wrap') && s.hp > 0) out.push({ id: s.id, kind: 'serpent', casterId: s.casterId, x: s.x, y: s.y, radiusM: Math.max(0.5, s.spec.radiusM), hp: s.hp });
+    for (const b of this.bulls)
+      if ((b.phase === 'paw' || b.phase === 'charge') && b.hp > 0) out.push({ id: b.id, kind: 'bull', casterId: b.casterId, x: b.x, y: b.y, radiusM: Math.max(0.7, b.spec.radiusM), hp: b.hp });
+    return out;
+  }
+
+  /**
+   * Damage one creature. At zero it is defeated: its pending attack ends with it (a serpent coiled round someone lets go; the bull's charge is
+   * cancelled), it bursts into ink, and nothing it had queued can land later. Returns true when this blow defeated it.
+   */
+  hurtCreature(id: string, damage: number, host: AbilityHost): boolean {
+    const s = this.serpents.find((x) => x.id === id);
+    const b = s ? undefined : this.bulls.find((x) => x.id === id);
+    const creature = s ?? b;
+    if (!creature || creature.hp <= 0 || damage <= 0) return false;
+    creature.hp -= damage;
+    if (creature.hp > 0) return false;
+    creature.hp = 0;
+    if (s) {
+      this.fade(s, host); // lets go of anyone it had wrapped
+      s.biteReadyS = 1e9;
+    } else if (b) {
+      b.speed = 0;
+      this.bullFade(b, host);
+    }
+    host.emit({ kind: 'impact', ability: creature.def.id, look: creature.def.look, vfx: 'ink-splash', sfx: 'ink-splash', x: creature.x, y: creature.y, radiusM: 1.3 });
+    return true;
   }
 
   clearOf(casterId: string): void {

@@ -511,6 +511,9 @@ export class Combatant {
   private shieldBreakPending = false;
   /** Crystal armour: blows it will still absorb, and seconds since it last took one. */
   crystalArmourHits = 0;
+  /** Electrical damage this fighter has dealt this match (Voltar's stun-chance stages, spec 5.6) and the target-side chain protection. */
+  electricDamage = 0;
+  electricImmuneS = 0;
   /** How many blows the armour was raised with (the HUD shows hits left of this). */
   crystalArmourMaxHits = 0;
   crystalArmourHitS = 9;
@@ -802,6 +805,7 @@ export class Combatant {
       if (this.getUpS === 0) this.downS = 0;
     }
     this.invulnS = Math.max(0, this.invulnS - dtS);
+    this.electricImmuneS = Math.max(0, this.electricImmuneS - dtS);
     this.dodgeS = Math.max(0, this.dodgeS - dtS);
     if (this.dodgeCooldownS <= 0) this.sinceDodgeReadyS += dtS;
     this.dodgeCooldownS = Math.max(0, this.dodgeCooldownS - dtS);

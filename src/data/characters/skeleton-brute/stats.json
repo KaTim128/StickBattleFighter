@@ -1,6 +1,6 @@
 {
   "id": "brute-stats",
-  "maxHp": 170,
+  "maxHp": 140,
   "maxStamina": 100,
   "staminaRegenPerS": 30,
   "staminaRegenDelayS": 0.7,
