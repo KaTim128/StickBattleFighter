@@ -201,7 +201,7 @@ function cubiclePair(i: number, midY = MID_Y, startX = PAIRS_X0): PropPlacement[
 
 const CUBICLES: PropPlacement[] = [0, 1, 2, 3, 4, 5].flatMap((i) => cubiclePair(i));
 /** The south bay's own cubicle block (owner, 01/12/2026: more cubicles): four back-to-back pairs, eight cubicles, in the east half. */
-const BAY_MID_Y = 15.9;
+const BAY_MID_Y = 16.9;
 const BAY_CUBICLES: PropPlacement[] = [0, 1, 2, 3].flatMap((i) => cubiclePair(i, BAY_MID_Y, 18.5));
 
 const MAIN_EXTRAS: PropPlacement[] = [
@@ -232,16 +232,6 @@ const MAIN_EXTRAS: PropPlacement[] = [
   { kind: 'vending-machine', x: 15.6, y: 0.4 },
   { kind: 'plant', x: 16.7, y: 0.6 },
   { kind: 'bookshelf', x: 18.6, y: 0.25, w: 1.6 },
-  // South wall: the calling room (two phone booths), file cabinets, a second print station,
-  // a small lounge, and shelves.
-  { kind: 'phone-booth', x: 2.1, y: HEIGHT - 0.52, facing: 'n' },
-  { kind: 'phone-booth', x: 3.3, y: HEIGHT - 0.52, facing: 'n' },
-  { kind: 'cabinet', x: 5.1, y: HEIGHT - 0.35, facing: 'n' },
-  { kind: 'cabinet', x: 6.05, y: HEIGHT - 0.35, facing: 'n' },
-  { kind: 'fire-extinguisher', x: 7.0, y: HEIGHT - 0.25 },
-  { kind: 'bookshelf', x: 8.2, y: HEIGHT - 0.25, facing: 'n' },
-  { kind: 'printer', x: 10.4, y: HEIGHT - 0.35, facing: 'n' },
-  { kind: 'bin', x: 11.15, y: HEIGHT - 0.3 },
 ];
 
 /**
@@ -249,41 +239,44 @@ const MAIN_EXTRAS: PropPlacement[] = [
  * and a cafe under the boss room. The middle of the bay (x 7-17, y 13.5-19) is kept clear for the 2 vs 2 start.
  */
 const BAY_Y = 12.5;
+/** Furniture on the partition's south face: just clear of the wall (which ends at y = 12.8), facing the camera and the room. */
+const FACE_Y = 13.45;
 const SOUTH_BAY: PropPlacement[] = [
-  // West: a meeting corner, kept a clear metre from the partition wall.
-  { kind: 'meeting-table', x: 3.6, y: 16.2, w: 3 },
-  { kind: 'office-chair', x: 2.8, y: 14.95 },
-  { kind: 'office-chair', x: 4.4, y: 14.95 },
-  { kind: 'office-chair', x: 2.8, y: 17.45, facing: 'n' },
-  { kind: 'office-chair', x: 4.4, y: 17.45, facing: 'n' },
-  { kind: 'plant', x: 0.6, y: BAY_Y + 1.1 },
+  // West, along the partition's south face (moved here from the old south wall, so nothing stands behind the wall any more):
+  // the calling room, storage, a print station and a bin.
+  { kind: 'phone-booth', x: 1.5, y: FACE_Y + 0.07 },
+  { kind: 'phone-booth', x: 2.7, y: FACE_Y + 0.07 },
+  { kind: 'cabinet', x: 4.3, y: FACE_Y },
+  { kind: 'cabinet', x: 5.25, y: FACE_Y },
+  { kind: 'fire-extinguisher', x: 6.2, y: FACE_Y - 0.2 },
+  { kind: 'bookshelf', x: 7.6, y: FACE_Y - 0.1 },
+  { kind: 'printer', x: 9.5, y: FACE_Y },
+  { kind: 'bin', x: 10.3, y: FACE_Y },
+  { kind: 'plant', x: 11.5, y: FACE_Y + 0.1 },
+  // West: a meeting corner.
+  { kind: 'meeting-table', x: 3.6, y: 16.9, w: 3 },
+  { kind: 'office-chair', x: 2.8, y: 15.65 },
+  { kind: 'office-chair', x: 4.4, y: 15.65 },
+  { kind: 'office-chair', x: 2.8, y: 18.15, facing: 'n' },
+  { kind: 'office-chair', x: 4.4, y: 18.15, facing: 'n' },
+  // East, along the partition's south face under the boss room: the cafe and storage.
+  { kind: 'kitchen-counter', x: 24.0, y: FACE_Y - 0.1 },
+  onDesk('coffee-machine', 23.4, FACE_Y - 0.12, FACE_Y + 0.2, 1, COUNTER_TOP_M),
+  onDesk('microwave', 24.6, FACE_Y - 0.12, FACE_Y + 0.2, 2, COUNTER_TOP_M),
+  { kind: 'vending-machine', x: 26.0, y: FACE_Y + 0.05 },
+  { kind: 'vending-machine', x: 27.0, y: FACE_Y + 0.05 },
+  { kind: 'snack-shelf', x: 28.3, y: FACE_Y - 0.1 },
+  { kind: 'water-dispenser', x: 29.4, y: FACE_Y },
+  { kind: 'bookshelf', x: 30.9, y: FACE_Y - 0.1, w: 1.5 },
+  { kind: 'cabinet', x: 32.45, y: FACE_Y },
+  // Corners and the south wall: low things only (their backs would face the camera).
   { kind: 'plant', x: 0.6, y: DEPTH - 0.7 },
-  { kind: 'bookshelf', x: 2.4, y: DEPTH - 0.25, facing: 'n' },
-  { kind: 'bookshelf', x: 4.4, y: DEPTH - 0.25, facing: 'n' },
-  { kind: 'cabinet', x: 6.2, y: DEPTH - 0.35, facing: 'n' },
-  { kind: 'cabinet', x: 7.15, y: DEPTH - 0.35, facing: 'n' },
-  { kind: 'printer', x: 8.8, y: DEPTH - 0.35, facing: 'n' },
-  { kind: 'bin', x: 9.6, y: DEPTH - 0.3 },
-  // Centre: a lounge against the south wall; the middle of the bay (x 7-17, y 13.5-18.5) stays open for the 2 vs 2 start.
-  { kind: 'sofa', x: 12.6, y: DEPTH - 0.55, facing: 'n' },
-  { kind: 'sofa', x: 15.2, y: DEPTH - 0.55, facing: 'n' },
-  { kind: 'plant', x: 11.2, y: DEPTH - 0.6 },
-  { kind: 'plant', x: 16.7, y: DEPTH - 0.6 },
-  // East: the cafe along the south wall, under the boss room.
-  { kind: 'water-dispenser', x: 18.1, y: DEPTH - 0.4, facing: 'n' },
-  { kind: 'fire-extinguisher', x: 19.1, y: DEPTH - 0.25 },
-  { kind: 'snack-shelf', x: 20.4, y: DEPTH - 0.25, facing: 'n' },
-  { kind: 'kitchen-counter', x: 23.4, y: DEPTH - 0.32, facing: 'n' },
-  onDesk('coffee-machine', 22.8, DEPTH - 0.34, DEPTH - 0.02, 1, COUNTER_TOP_M),
-  onDesk('microwave', 24.0, DEPTH - 0.34, DEPTH - 0.02, 2, COUNTER_TOP_M),
-  { kind: 'vending-machine', x: 25.7, y: DEPTH - 0.4, facing: 'n' },
-  { kind: 'vending-machine', x: 26.7, y: DEPTH - 0.4, facing: 'n' },
-  { kind: 'bookshelf', x: 28.4, y: DEPTH - 0.25, facing: 'n' },
-  { kind: 'cabinet', x: 30.1, y: DEPTH - 0.35, facing: 'n' },
-  { kind: 'cabinet', x: 31.05, y: DEPTH - 0.35, facing: 'n' },
+  { kind: 'plant', x: 7.5, y: DEPTH - 0.7 },
+  { kind: 'plant', x: 12.5, y: DEPTH - 0.7 },
+  { kind: 'plant', x: 17.2, y: DEPTH - 0.7 },
   { kind: 'plant', x: WIDTH - 0.6, y: DEPTH - 0.7 },
-  { kind: 'plant', x: WIDTH - 0.6, y: BAY_Y + 1.1 },
-  { kind: 'plant', x: 18.0, y: BAY_Y + 1.1 },
+  { kind: 'plant', x: 18.0, y: BAY_Y + 1.4 },
+  { kind: 'plant', x: 22.0, y: BAY_Y + 1.4 },
 ];
 
 /** The partition between the two bays (the old south wall): one wide opening at x 12.2-22.4 (the old south bookshelf and the copy-corner cabinet that stood in it were removed). */
@@ -351,7 +344,7 @@ export const OFFICE: ArenaLayout = {
   playerStart: { x: 7, y: 1.9 },
   dummyStart: { x: 12, y: 1.9 },
   // 2 vs 2: four starts in the open south bay, a pair on each side facing the other.
-  squadStarts: { player: { x: 8.5, y: 14.8 }, ally: { x: 8.5, y: 17.6 }, foe: { x: 14.5, y: 14.8 }, foe2: { x: 14.5, y: 17.6 } },
+  squadStarts: { player: { x: 8.5, y: 15.6 }, ally: { x: 8.5, y: 18.4 }, foe: { x: 14.5, y: 15.6 }, foe2: { x: 14.5, y: 18.4 } },
   windows: [
     { x0: 0.6, x1: ARC_END_X - 0.6 },
     { x0: ARC_END_X + 0.6, x1: WIDTH - 0.5 },

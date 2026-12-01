@@ -199,7 +199,7 @@ describe('office zones', () => {
     const c = regionOf(closed);
     const start = c(OFFICE.playerStart.x, OFFICE.playerStart.y);
     for (const desk of bay) {
-      const y = desk.y < 15.9 ? desk.y - 1.05 : desk.y + 1.05; // beside the chair, inside the cubicle
+      const y = desk.y < 16.9 ? desk.y - 1.05 : desk.y + 1.05; // beside the chair, inside the cubicle
       expect(isWalkable(closed, desk.x + 0.55, y), `bay cubicle at ${desk.x},${desk.y}`).toBe(true);
       expect(c(desk.x + 0.55, y)).toBe(start);
     }
