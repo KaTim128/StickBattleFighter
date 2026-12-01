@@ -41,7 +41,7 @@ export class KillEffects {
 
   /** A spray of droplets from a point (screen metres), harder for a bigger `power`. */
   burst(x: number, y: number, power: number): void {
-    const n = Math.round(14 * power);
+    const n = Math.round(7 * power); // a few dark-crimson sparks, no gore (owner spec 11.1, 30/11/2026)
     for (let i = 0; i < n && this.live.length < MAX_DROPS; i++) {
       const a = this.rand() * Math.PI * 2;
       const speed = (1.2 + this.rand() * 3.2) * (0.7 + power * 0.4);
@@ -50,9 +50,9 @@ export class KillEffects {
         y,
         vx: Math.cos(a) * speed,
         vy: Math.sin(a) * speed * 0.6 - 1.6 * power,
-        r: 0.025 + this.rand() * 0.04 * power,
+        r: 0.02 + this.rand() * 0.02 * power,
         ageS: 0,
-        lifeS: 0.45 + this.rand() * 0.5,
+        lifeS: 0.25 + this.rand() * 0.2,
       });
     }
   }
@@ -73,7 +73,6 @@ export class KillEffects {
     for (let i = this.live.length - 1; i >= 0; i--) {
       const d = this.live[i]!;
       if (d.ageS < d.lifeS) continue;
-      if (this.spots.length < MAX_SPOTS) this.spots.push({ x: d.x, y: d.y, r: d.r * 1.4 });
       this.live.splice(i, 1);
     }
     if (this.poolAt) this.poolS += dtS;
@@ -84,17 +83,10 @@ export class KillEffects {
     const g = this.drops;
     g.clear();
     for (const s of this.spots) g.ellipse(s.x, s.y, s.r * 1.6, s.r * 0.8).fill({ color: 0x5a0a0a, alpha: 0.7 });
-    for (const d of this.live) g.circle(d.x, d.y, d.r).fill({ color: 0xa01414, alpha: 0.95 });
+    for (const d of this.live) g.circle(d.x, d.y, d.r).fill({ color: 0x8a3a4a, alpha: Math.max(0, 1 - d.ageS / d.lifeS) });
     const p = this.pool;
     p.clear();
-    if (this.poolAt) {
-      const k = 1 - Math.exp(-this.poolS * 0.9);
-      p.ellipse(this.poolAt.x, this.poolAt.y, 0.15 + 0.75 * k, 0.07 + 0.38 * k).fill({ color: 0x3a0606, alpha: 0.85 });
-      p.ellipse(this.poolAt.x - 0.05, this.poolAt.y, 0.1 + 0.5 * k, 0.05 + 0.25 * k).fill({
-        color: 0x5c0a0a,
-        alpha: 0.6,
-      });
-    }
+    // No pool: no blood or gore is drawn anywhere (spec 11.1).
   }
 
   clear(): void {

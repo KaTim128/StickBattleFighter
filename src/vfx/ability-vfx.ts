@@ -1199,14 +1199,13 @@ export class AbilityVfx {
   }
 
   /**
-   * A knife going in (owner, 13/11/2026: visible blood on every stab): a fan of blood drops thrown
-   * out the far side along the stab, falling and spattering. Each stab of a combo sprays at its own
+   * A knife going in: a short fan of dark-crimson sparks thrown out the far side along the stab (no blood drops: owner spec 11.1, 30/11/2026). Each stab of a combo sprays at its own
    * angle so the three read as separate wounds.
    */
   private bloodSpray(fx: AbilityFx, pal: Palette): void {
     const dir = Math.atan2(fx.dirY ?? 0, fx.dirX ?? 1);
     const skew = [0, 0.45, -0.45][((fx.stab ?? 1) - 1) % 3]!;
-    for (let n = 0; n < 16; n++) {
+    for (let n = 0; n < 8; n++) {
       const p = this.free();
       if (!p) return;
       const a = dir + skew + (this.rand() - 0.5) * 0.9;
@@ -1214,16 +1213,16 @@ export class AbilityVfx {
       Object.assign(p, {
         live: true,
         kind: 'spark',
-        colour: this.rand() < 0.6 ? pal.hot : pal.deep,
+        colour: this.rand() < 0.6 ? 0x9a3a4a : 0x6a2432, // dark-crimson slash sparks, not blood (spec 11.1)
         x: fx.x,
         y: fx.y,
         z: 1.0 + this.rand() * 0.3,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
-        vz: 0.5 + this.rand() * 2.5,
+        vz: 0.2 + this.rand() * 1.0,
         ageS: 0,
-        lifeS: 0.3 + this.rand() * 0.35,
-        size: 0.05 + this.rand() * 0.05,
+        lifeS: 0.18 + this.rand() * 0.15,
+        size: 0.03 + this.rand() * 0.03,
         pal,
       });
     }

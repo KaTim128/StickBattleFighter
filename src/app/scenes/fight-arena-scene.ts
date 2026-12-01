@@ -4028,13 +4028,13 @@ export class FightArenaScene implements ArenaScene {
             smoke.push({ x: f.x, y: f.y, z: 1 + this.fxRng() * 0.5, count: 1 });
         }
       }
-      // Bleeding (Shroud's cuts): drops of blood fall from the wound now and then.
-      if (c.bleeding && !c.isKo && this.fxRng() < 0.35)
+      // Bleeding (Shroud's cuts): a few dark-crimson sparks now and then, never blood drops (spec 11.1).
+      if (c.bleeding && !c.isKo && this.fxRng() < 0.15)
         this.frameDust.push({
           points: [{ x: f.x, y: f.y, z: 0.9 + this.fxRng() * 0.5 }],
-          colour: 0x8a0a12,
-          colours: [0xa3121b, 0x6e060c, 0xc81e28],
-          count: 2,
+          colour: 0x6a2432,
+          colours: [0x9a3a4a, 0x6a2432, 0x7a2e3c],
+          count: 1,
         });
       // Casts charging (Magic Attack VFX Standard): the element gathers to the hand, and around
       // the body for beams and leaps.

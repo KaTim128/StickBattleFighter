@@ -156,7 +156,7 @@ export class FighterBrain {
   private nextPhaseS = 0;
   private threatSeenS = -1;
   /** Where the target was last seen, and when (game seconds); null before it was ever seen. */
-  private lastSeen: { x: number; y: number; atS: number } | null = null;
+  private lastSeen: { x: number; y: number; atS: number; vx: number; vy: number } | null = null;
   /** Unsighted: the way it is searching, until when. */
   private searchDir = { x: 1, y: 0 };
   private nextSearchTurnS = 0;
@@ -234,8 +234,13 @@ export class FighterBrain {
     const s = v.self;
     const mem = this.lastSeen;
     if (mem && now - mem.atS < UNSIGHTED_MEMORY_S) {
-      const dx = mem.x - s.x;
-      const dy = mem.y - s.y;
+      // A fair estimate from what it last saw (spec 5.3.1): the last position moved on by the last seen velocity for the time since, with
+      // growing uncertainty; never the target's true position.
+      const since = Math.min(1.2, now - mem.atS);
+      const ex = mem.x + mem.vx * since * 0.6;
+      const ey = mem.y + mem.vy * since * 0.6;
+      const dx = ex - s.x;
+      const dy = ey - s.y;
       const d = Math.hypot(dx, dy);
       if (d > v.meleeReachM * 0.8) {
         out.move = { x: dx / d, y: dy / d };
@@ -393,7 +398,7 @@ export class FighterBrain {
     // freezes and never knows where the target is. It goes for where it last saw it and strikes
     // there, or searches unpredictably, guarding now and then.
     if (!t) return this.unsighted(v, out);
-    this.lastSeen = { x: t.x, y: t.y, atS: now };
+    this.lastSeen = { x: t.x, y: t.y, atS: now, vx: t.vx, vy: t.vy };
     const diff = v.difficulty;
     const d = v.design;
     this.readPosture(v);
