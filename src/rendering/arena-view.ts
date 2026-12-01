@@ -128,6 +128,22 @@ function wallBlocks(
         .lineTo(q.x, q.y - hM)
         .stroke({ width: 0.025, color: 0x14181f, alpha: 0.7 });
     }
+    // The wall's two free ends get an outline too (owner, 01/12/2026: the end of a wall had none and read as a flat patch). Only a straight wall's
+    // very first and last block: the joins between blocks stay seamless, and a curved wall (turned pieces) keeps its own seams hidden.
+    if (!r.angleRad) {
+      const ends: [number, number][] = [];
+      if (i === 0) ends.push(alongY ? [0, 1] : [0, 3]);
+      if (i === n - 1) ends.push(alongY ? [2, 3] : [1, 2]);
+      for (const [i0, i1] of ends) {
+        const p = rel[i0]!;
+        const q = rel[i1]!;
+        const edge = { width: 0.025, color: 0x14181f, alpha: 0.7 };
+        g.moveTo(p.x, p.y - hM).lineTo(q.x, q.y - hM).stroke(edge); // along the top
+        g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke(edge); // along the floor
+        g.moveTo(p.x, p.y).lineTo(p.x, p.y - hM).stroke(edge); // up each corner
+        g.moveTo(q.x, q.y).lineTo(q.x, q.y - hM).stroke(edge);
+      }
+    }
     c.addChild(g);
     const at = iso(centre.x, centre.y);
     c.position.set(at.x, at.y);
