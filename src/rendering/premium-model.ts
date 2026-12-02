@@ -87,6 +87,11 @@ export interface PremiumSkin {
   readonly pelvisBall?: boolean;
   /** One glowing eye on the round head (Titan's reference: a white slanted eye). */
   readonly eye?: number;
+  /**
+   * A long cape from the shoulders, black outside with a red lining that shows along its trailing edge and hem, and a high stand-up collar behind the
+   * head (Vesper, owner 02/12/2026: a formal vampire, not Aerion's wings).
+   */
+  readonly cape?: { readonly cloth: number; readonly shade: number; readonly lining: number; readonly collar: boolean };
   /** Layered feathered wings from the shoulder blades (Aerion). */
   readonly wings?: {
     readonly feather: number;
@@ -471,6 +476,39 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'own',
     garment: { hem: 'tattered', trim: 0x2ee6ff, cloth: [0x0d0d14, 0x23232e, 0x050508] },
     storm: { bolt: 0x8ff8ff, fork: 0xfff07a },
+  },
+  // Vesper (02/12/2026): an all-black formal vampire (owner reference): a black tailcoat and waistcoat with a white lace cravat and red gem, white cuffs, a long black cape lined in red with a jagged hem, and a tall pointed red-lined collar; boots trimmed in red.
+  vampire: {
+    palette: {
+      outline: 0x050306,
+      skin: 0x0d0c11,
+      skinLit: 0x2c2a36,
+      skinShade: 0x050407,
+      skinBack: 0x08070b,
+      rim: 0xff6070,
+      armour: 0x0c0a10,
+      armourLit: 0x2a2230,
+      armourEdge: 0xb3121c,
+      seam: 0xd1263a,
+      lava: 0xff9aa5,
+      glow: 0xd1263a,
+      hand: 0x0d0c11,
+    },
+    bulk: 0.95,
+    muscle: 0.25,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'boots',
+      belt: true,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'own',
+    garment: { hem: 'coat', trim: 0xd1263a, cloth: [0x1a1018, 0x3a2632, 0x0a0508] },
+    cape: { cloth: 0x0b0709, shade: 0x040203, lining: 0xa8101c, collar: true },
   },
   // Gunsmith (owner, 26/11/2026): a stylish gunslinger: tan skin, a long dark brown coat with a gold hem, leather holsters on both hips, boots, and
   // clearly visible round glasses.
@@ -1034,6 +1072,7 @@ export class PremiumModel {
     if (this.skin.backpack) this.backpack(g, fire, s);
     if (this.skin.clockDisc) this.clockDisc(g, fire, s);
     if (this.skin.fragments) this.fragments(g, fire, s, false);
+    if (this.skin.cape) this.cape(g, s);
     if (this.skin.wings) this.wings(g, fire, s);
     const creature = this.skin.ink === 'beast' || this.skin.ink === 'clone';
     if (creature) {
@@ -1085,6 +1124,7 @@ export class PremiumModel {
     }
     if (s.armFront2) this.arm(g, fire, s.armFront2, false);
     this.arm(g, fire, s.armFront, false);
+    if (this.skin.cape) this.formalDress(g, s);
     if (this.skin.gauntlets) this.gauntlet(g, fire, s.armFront, false);
     if (this.skin.ink === 'beast') {
       drawBeastClaws(g, s.armFront[1], s.armFront[2], 1.1);
@@ -2288,6 +2328,102 @@ export class PremiumModel {
           .stroke({ width: w * 0.22, color: wing.glow, alpha: (far ? 0.2 : 0.35) + flap * 0.25, cap: 'round' });
       }
     }
+  }
+
+  /**
+   * Vesper's cape (owner reference, 02/12/2026): a long black cape from the shoulders that streams back with speed, its red lining showing along the
+   * lower and trailing part and through a jagged, torn hem, and the back half of a tall pointed collar rising behind the head.
+   */
+  private cape(g: Graphics, s: Skel): void {
+    const cape = this.skin.cape;
+    if (!cape) return;
+    const { w, hemY, trail, sway } = this.coatFrame(s);
+    const H = Math.max(0.3, Math.hypot(s.neck.x - s.pelvis.x, s.neck.y - s.pelvis.y));
+    const ax = s.neck.x - 0.02 * H;
+    const ay = s.neck.y + 0.03 * H;
+    const hem = hemY + 0.05 * H;
+    const stream = 0.7 * H + trail * 2.4;
+    /** A jagged edge from (x0,y0) to (x1,y1): `n` spikes of depth `d`. */
+    const jag = (x0: number, y0: number, x1: number, y1: number, n: number, d: number, seed: number): number[] => {
+      const out: number[] = [];
+      for (let k = 0; k <= n * 2; k++) {
+        const f = k / (n * 2);
+        const spike = k % 2 === 1 ? d * (0.7 + 0.5 * Math.sin(seed + k * 2.1)) : 0;
+        out.push(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + spike);
+      }
+      return out;
+    };
+    // The whole cape in red (the lining), swept back and ending in a jagged hem.
+    const lining = [ax + 0.1 * H, ay, ax - 0.12 * H, ay - 0.02 * H, ax - 0.3 * H - stream * 0.3, ay + 0.35 * H, ax - 0.1 * H - stream, hem - 0.1 * H];
+    lining.push(...jag(ax - 0.1 * H - stream, hem - 0.1 * H, ax + 0.14 * H, hem, 5, 0.11 * H, 1.3 + sway(1) * 6));
+    g.poly(lining).fill({ color: this.c(cape.lining), alpha: 1 });
+    g.poly(lining).stroke({ width: w * 0.3, color: this.c(cape.shade), alpha: 1, join: 'round' });
+    // The black outside: the upper, shoulder-side part, ending in its own torn edge so the red shows beneath and behind it.
+    const black = [ax + 0.08 * H, ay, ax - 0.12 * H, ay - 0.02 * H, ax - 0.26 * H - stream * 0.3, ay + 0.3 * H, ax - 0.1 * H - stream * 0.6, hem - 0.46 * H];
+    black.push(...jag(ax - 0.1 * H - stream * 0.6, hem - 0.46 * H, ax + 0.1 * H, hem - 0.6 * H, 4, 0.14 * H, 0.4));
+    g.poly(black).fill({ color: this.c(cape.cloth), alpha: 1 });
+    g.poly(black).stroke({ width: w * 0.22, color: this.c(cape.shade), alpha: 1, join: 'round' });
+    if (cape.collar) this.collar(g, s, H, false);
+  }
+
+  /**
+   * The tall pointed collar (Vesper): black outside, red inside, flaring up and out beside the head; the back half is drawn behind the head, the
+   * front point over the chest.
+   */
+  private collar(g: Graphics, s: Skel, H: number, front: boolean): void {
+    const cape = this.skin.cape;
+    if (!cape) return;
+    const nx = s.neck.x;
+    const ny = s.neck.y;
+    const outer = front
+      ? [nx + 0.04 * H, ny + 0.1 * H, nx + 0.3 * H, ny - 0.3 * H, nx + 0.16 * H, ny + 0.0 * H, nx + 0.17 * H, ny + 0.08 * H]
+      : [nx - 0.02 * H, ny + 0.12 * H, nx - 0.34 * H, ny - 0.36 * H, nx - 0.02 * H, ny - 0.02 * H, nx + 0.1 * H, ny + 0.06 * H];
+    const inner = front
+      ? [nx + 0.08 * H, ny + 0.08 * H, nx + 0.27 * H, ny - 0.24 * H, nx + 0.15 * H, ny + 0.02 * H]
+      : [nx - 0.04 * H, ny + 0.09 * H, nx - 0.28 * H, ny - 0.28 * H, nx - 0.04 * H, ny + 0.0 * H];
+    g.poly(outer).fill({ color: this.c(cape.cloth), alpha: 1 });
+    g.poly(inner).fill({ color: this.c(cape.lining), alpha: 1 });
+    g.poly(outer).stroke({ width: this.st.w * 0.2, color: this.c(cape.shade), alpha: 1, join: 'round' });
+  }
+
+  /**
+   * Vesper's formal dress over the torso (owner reference): a white lace cravat with a red gem at the throat, the black waistcoat's silver buttons,
+   * the front point of the collar, and white cuffs at both wrists.
+   */
+  private formalDress(g: Graphics, s: Skel): void {
+    const cape = this.skin.cape;
+    if (!cape) return;
+    const H = Math.max(0.3, Math.hypot(s.neck.x - s.pelvis.x, s.neck.y - s.pelvis.y));
+    const nx = s.neck.x;
+    const ny = s.neck.y;
+    const spine = (k: number): Point => lerp(s.neck, s.chest, k);
+    // The cravat: a white frill with scalloped edges, and a red gem.
+    const c0 = { x: nx + 0.07 * H, y: ny + 0.02 * H };
+    g.poly([
+      c0.x - 0.05 * H, c0.y,
+      c0.x + 0.08 * H, c0.y + 0.01 * H,
+      c0.x + 0.1 * H, c0.y + 0.14 * H,
+      c0.x + 0.07 * H, c0.y + 0.2 * H,
+      c0.x + 0.02 * H, c0.y + 0.15 * H,
+      c0.x - 0.02 * H, c0.y + 0.24 * H,
+      c0.x - 0.07 * H, c0.y + 0.1 * H,
+    ]).fill({ color: this.c(0xf4f0ea), alpha: 1 });
+    g.poly([c0.x - 0.02 * H, c0.y + 0.03 * H, c0.x + 0.02 * H, c0.y + 0.1 * H, c0.x - 0.01 * H, c0.y + 0.17 * H]).fill({ color: this.c(0xcfc8c2), alpha: 0.8 });
+    const gem = { x: c0.x + 0.02 * H, y: c0.y + 0.02 * H };
+    g.poly([gem.x, gem.y - 0.035 * H, gem.x + 0.03 * H, gem.y, gem.x, gem.y + 0.035 * H, gem.x - 0.03 * H, gem.y]).fill({ color: this.c(0xe5242e), alpha: 1 });
+    // Silver waistcoat buttons down the front of the torso.
+    for (const k of [0.45, 0.65, 0.85]) {
+      const b = spine(k);
+      g.circle(b.x + 0.06 * H, b.y + 0.1 * H, this.st.w * 0.28).fill({ color: this.c(0xd7dae0), alpha: 1 });
+    }
+    // White cuffs at the wrists.
+    for (const arm of [s.armBack, s.armFront]) {
+      const a = lerp(arm[1]!, arm[2]!, 0.72);
+      const b = lerp(arm[1]!, arm[2]!, 0.9);
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: this.st.w * 1.9, color: this.c(0xf4f0ea), alpha: 1, cap: 'butt' });
+    }
+    // The collar's front point.
+    this.collar(g, s, H, true);
   }
 
   // ---------------------------------------------------------------- colour helpers

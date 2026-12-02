@@ -1,0 +1,15 @@
+{
+  "id": "vesper-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Jab": "vesper.claw-swipe",
+    "Hook": "vesper.back-claw",
+    "Uppercut": "vesper.rising-claw",
+    "StraightPunch": "vesper.cross-claw",
+    "HeavyPunch": "vesper.lunging-claw",
+    "DownwardAerialKick": "vesper.night-dive",
+    "ClashFinisher": "vesper.lunging-claw",
+    "ClashWin": "vesper.lunging-claw",
+    "HeavyAttack": "vesper.fang-rend"
+  }
+}

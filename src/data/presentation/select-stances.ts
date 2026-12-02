@@ -249,6 +249,21 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     breath: { lean: 1.6, pelvis: 0.012, hands: 0.0 },
     idle: { weight: 0.03, head: 3, shoulder: 1.5, sway: { x: -0.04, y: 0.02 } },
   },
+  // Vesper: an upright, unhurried vampire: weight back, the lead hand raised with the claws open, the cape hand low and trailing.
+  vesper: {
+    title: 'The Last Tram',
+    style: 'Vampire skirmisher: bat volleys, a healing bite, a fast bat flight, a vortex cage and a blood-moon swarm',
+    pelvis: 0.92,
+    leadFoot: 0.2,
+    rearFoot: -0.18,
+    lean: -4,
+    head: 6,
+    front: { x: 0.72, y: -0.3 },
+    back: { x: 0.2, y: 0.5 },
+    turn: 0.55,
+    scale: 1,
+    breath: { lean: 1.2, pelvis: 0.012, hands: 0.02 },
+  },
   // Voltar: a Wing Chun guard, narrow stance, lead hand up on the centreline, rear hand tucked behind it, elbows in.
   voltar: {
     title: 'The Living Storm',

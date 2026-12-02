@@ -157,6 +157,13 @@ import sickleWielderCharacter from '../data/characters/sickle-wielder/character.
 import sickleWielderEffects from '../data/characters/sickle-wielder/effects.json';
 import sickleWielderMoveset from '../data/characters/sickle-wielder/moveset.json';
 import sickleWielderStats from '../data/characters/sickle-wielder/stats.json';
+import vesperAi from '../data/characters/vesper/ai.json';
+import vesperAnimation from '../data/characters/vesper/animation-profile.json';
+import vesperAudio from '../data/characters/vesper/audio.json';
+import vesperCharacter from '../data/characters/vesper/character.json';
+import vesperEffects from '../data/characters/vesper/effects.json';
+import vesperMoveset from '../data/characters/vesper/moveset.json';
+import vesperStats from '../data/characters/vesper/stats.json';
 import voltarAi from '../data/characters/voltar/ai.json';
 import voltarAnimation from '../data/characters/voltar/animation-profile.json';
 import voltarAudio from '../data/characters/voltar/audio.json';
@@ -200,6 +207,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     shroudCharacter,
     vexorisCharacter,
     voltarCharacter,
+    vesperCharacter,
     sickleWielderCharacter,
     gunsmithCharacter,
     aerionCharacter,
@@ -231,6 +239,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     shroudAnimation,
     vexorisAnimation,
     voltarAnimation,
+    vesperAnimation,
     sickleWielderAnimation,
     gunsmithAnimation,
     aerionAnimation,
@@ -256,6 +265,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     shroudMoveset,
     vexorisMoveset,
     voltarMoveset,
+    vesperMoveset,
     sickleWielderMoveset,
     gunsmithMoveset,
     aerionMoveset,
@@ -283,6 +293,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     shroudStats,
     vexorisStats,
     voltarStats,
+    vesperStats,
     sickleWielderStats,
     gunsmithStats,
     aerionStats,
@@ -311,6 +322,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     shroudEffects,
     vexorisEffects,
     voltarEffects,
+    vesperEffects,
     sickleWielderEffects,
     gunsmithEffects,
     aerionEffects,
@@ -338,6 +350,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     shroudAudio,
     vexorisAudio,
     voltarAudio,
+    vesperAudio,
     sickleWielderAudio,
     gunsmithAudio,
     aerionAudio,
@@ -362,6 +375,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     shroudAi,
     vexorisAi,
     voltarAi,
+    vesperAi,
     sickleWielderAi,
     gunsmithAi,
     aerionAi,

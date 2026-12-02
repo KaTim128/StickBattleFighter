@@ -312,6 +312,7 @@ export const BODY_STYLES = [
   'mechanic',
   'sonic',
   'storm',
+  'vampire',
   'gunslinger',
   'swamp',
   'temporal',

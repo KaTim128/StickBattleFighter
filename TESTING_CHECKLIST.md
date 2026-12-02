@@ -858,3 +858,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Mobile hold-and-drag aiming (02/12/2026): tests/unit/input/joystick-origin.test.ts (`dragAim`); checked in an emulated 844x390 touch browser with Aerion's Celestial Tempest (press → targeting, drag → target moves, lift → fires, meter spent). Not checked: a real phone, and the cancel-by-returning-to-centre path in a browser.
 
 - [x] 2 vs 2 partner screen (02/12/2026): checked in an emulated 844x390 touch browser (fighter screen → FIGHT → partner screen → pick → the fight URL carries the chosen partner and opponents). Not covered by an automated test.
+
+- [x] Vesper (02/12/2026): tests/integration/scenes/vesper-flight.test.ts (5 s bat form with a speed factor over 1.5, absorb equals the damage really dealt and is capped at 20 % of max HP per flight, abilities blocked in bat form, one blow ends it); the roster, balance, unique-animation, unique-sound, loadout and icon unit tests include him. Checked in screenshots (select screen, in the Colosseum, bat form running). Not checked: Vesper against the full roster in the balance matrix, a real phone, bat form in a long AI fight.

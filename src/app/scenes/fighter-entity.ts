@@ -60,6 +60,8 @@ export class FighterEntity {
   calmS = 0;
   /** Soul Drain's absorption (Necro): seconds left and the share of damage dealt that returns as healing. */
   absorbS = 0;
+  /** Bat form: health absorbed so far this flight (capped, TD-184). */
+  batAbsorbedHp = 0;
   absorbFraction = 0;
   /** Health last frame, to notice being hit. */
   calmHp = Number.NaN;

@@ -174,6 +174,8 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   swamp: { deep: '#06100a', mid: '#1f3a14', glow: '#8fd04a', spark: '#e0ffb0', frame: '#8fd04a' },
   // Voltar (owner, 26/11/2026): a bright yellow backdrop, like the lightning it throws.
   storm: { deep: '#2a1d02', mid: '#9a6f08', glow: '#ffd21f', spark: '#fffbd0', frame: '#ffe066' },
+  // Vesper (02/12/2026): a deep wine backdrop with crimson light.
+  vampire: { deep: '#0a0306', mid: '#3a0a18', glow: '#d1263a', spark: '#ffc0c8', frame: '#e5566a' },
   samurai: { deep: '#080204', mid: '#3a0a12', glow: '#d02438', spark: '#ffb0b8', frame: '#e5434f' },
 };
 

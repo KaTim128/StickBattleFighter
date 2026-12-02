@@ -25,6 +25,7 @@ describe('roster', () => {
       'rampage',
       'reson',
       'shroud',
+      'vesper',
       'vexoris',
       'voltar',
     ]);
@@ -37,6 +38,7 @@ describe('roster', () => {
       'necro',
       'rampage',
       'shroud',
+      'vesper',
       'vexoris',
       'aerion',
       'bohemeth',
@@ -53,12 +55,13 @@ describe('roster', () => {
       'rampage',
       'reson',
       'shroud',
+      'vesper',
       'vexoris',
       'voltar',
     ])
       expect(ids).toContain(id);
     expect(ids).not.toContain('base-stickman'); // the shared template is not a fighter
-    expect(ids.slice(0, 17).sort()).toEqual([
+    expect(ids.slice(0, 18).sort()).toEqual([
       'aerion',
       'bohemeth',
       'chronos',
@@ -74,6 +77,7 @@ describe('roster', () => {
       'rampage',
       'reson',
       'shroud',
+      'vesper',
       'vexoris',
       'voltar',
     ]); // the main roster first

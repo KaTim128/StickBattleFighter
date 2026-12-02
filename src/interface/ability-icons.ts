@@ -101,6 +101,10 @@ const KNIFE = `<path d="M10 -3.4 H26 L36 0 L26 3.4 H10 Z" fill="url(#st)" stroke
 const MASKED = (x: number, y: number, s: number) =>
   `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ds)"><path d="M-11 12 C-12 -2 -8 -12 0 -14 C8 -12 12 -2 11 12 Z" fill="#0b0b10" stroke="#000" stroke-width="1"/><ellipse cx="0" cy="0" rx="5.8" ry="8.2" fill="#f1eee7" stroke="#8f8a80" stroke-width=".8"/><ellipse cx="-1.2" cy="-3.6" rx="2.6" ry="1.4" fill="#fff"/><path d="M-3 -1 L2.8 -2.3 L2.4 -0.9 Z" fill="#101014"/><rect x="0.4" y="4.2" width="2.4" height="1" rx=".5" fill="#101014"/></g>`;
 
+/** A small bat silhouette (Vesper's icons): body, two scalloped wings, ears. */
+const bat = (x: number, y: number, k: number, rot = 0, fill = '#1a0610'): string =>
+  `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="M0 -3 L-2 -8 L0 -6 L2 -8 Z M0 -4 C-4 -8 -11 -6 -15 -1 C-11 -2 -9 -1 -8 2 C-6 0 -3 0 -2 3 L0 6 L2 3 C3 0 6 0 8 2 C9 -1 11 -2 15 -1 C11 -6 4 -8 0 -4 Z" fill="${fill}" stroke="#ff8a9a" stroke-width="0.9" stroke-linejoin="round"/></g>`;
+
 export const ABILITY_ICONS: Readonly<Record<string, string>> = {
   // ---------------- Inferno (fire) ----------------
   // Fireball: a molten sphere with a white-hot heart, its comet tail curling behind it.
@@ -867,6 +871,15 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(28, 16, 16, '#ffd0c8', 0.26),
     `<circle cx="30" cy="15" r="8" fill="url(#bd)" filter="url(#gl)"/><g transform="translate(9 41) rotate(-58)" filter="url(#ds)">${KNIFE}</g>`,
   ),
+  // ---- Vesper (02/12/2026): bats, fangs and a red moon.
+  'nightwing-volley': icon('blood', rays(24, 24, 15, '#ffc0c8', 0.18), `${bat(14, 30, 0.9, -25)}${bat(26, 18, 1.1, 0)}${bat(36, 32, 0.9, 25)}<path d="M8 42 L22 32 M24 40 V28 M40 42 L30 32" stroke="#ff6a7a" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>`),
+  'sanguine-grasp': icon('blood', rays(24, 22, 14, '#ffc0c8', 0.2), `<path d="M12 12 C12 24 18 32 24 40 C30 32 36 24 36 12 C32 17 16 17 12 12 Z" fill="#f4eee4" stroke="#1a0610" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 17 L20 30 L23 17 Z M25 17 L28 30 L31 17 Z" fill="#fffaf0" stroke="#1a0610" stroke-width="1.2" stroke-linejoin="round"/><path d="M24 40 C21 44 27 44 24 40 Z" fill="#b3121c"/><circle cx="24" cy="44" r="2.6" fill="#e5242e" filter="url(#gl)"/>`),
+  'umbral-flight': icon('blood', rays(24, 24, 16, '#ffc0c8', 0.22), `${bat(24, 24, 1.9, 0, '#14040a')}<circle cx="21" cy="21" r="1.4" fill="#ff6a7a"/><circle cx="27" cy="21" r="1.4" fill="#ff6a7a"/>`),
+  'nocturne-cage': icon('blood', rays(24, 24, 15, '#ffc0c8', 0.16), `<ellipse cx="24" cy="24" rx="17" ry="7" fill="none" stroke="#e5242e" stroke-width="2" opacity=".8" transform="rotate(-20 24 24)"/><ellipse cx="24" cy="24" rx="12" ry="5" fill="none" stroke="#ff8a9a" stroke-width="1.8" opacity=".8" transform="rotate(20 24 24)"/>${bat(12, 22, 0.8, -30)}${bat(36, 20, 0.8, 30)}${bat(24, 38, 0.8, 0)}${bat(24, 10, 0.8, 180)}`),
+  'bloodfang-rend': icon('blood', rays(26, 22, 13, '#ffd0c8', 0.18), `<path d="M8 36 C12 22 22 12 40 8 M14 40 C18 28 28 18 44 16 M4 30 C8 18 16 10 30 4" stroke="#ec2a34" stroke-width="3.4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M8 36 C12 22 22 12 40 8 M14 40 C18 28 28 18 44 16 M4 30 C8 18 16 10 30 4" stroke="#ffd0d4" stroke-width="1.2" fill="none" stroke-linecap="round"/>`),
+  'blood-moon-requiem': icon('blood', rays(24, 24, 18, '#ffc0c8', 0.3), `<circle cx="24" cy="22" r="13" fill="#b3121c" stroke="#2a0408" stroke-width="1.6" filter="url(#gl)"/><circle cx="20" cy="18" r="3" fill="#8a0e16" opacity=".7"/><circle cx="29" cy="26" r="2.4" fill="#8a0e16" opacity=".7"/>${bat(10, 38, 0.8, -20)}${bat(24, 40, 0.8, 0)}${bat(38, 38, 0.8, 20)}`),
+  'claw-swipe': icon('blood', rays(26, 22, 12, '#ffd0c8', 0.12), `<path d="M10 40 C14 24 24 12 40 10 M16 42 C20 30 30 20 44 18 M6 34 C10 22 18 14 32 8" stroke="#ec2a34" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".9"/>`),
+  'fang-rend': icon('blood', rays(28, 16, 16, '#ffd0c8', 0.26), `<circle cx="30" cy="16" r="8" fill="url(#bd)" filter="url(#gl)"/><path d="M10 40 L26 18 L22 40 Z" fill="#f4eee4" stroke="#1a0610" stroke-width="1.6" stroke-linejoin="round"/>`),
 };
 
 let instance = 0;

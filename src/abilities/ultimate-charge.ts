@@ -18,6 +18,7 @@ import type { UltimateCharge } from './ability-def';
  * - Fiery Fists 1.2: 12 s of 20% faster attacks (no extra damage, no defence), and his slow body and short moves stay as they were.
  * - Mirror Act 1.3: 12 s as a copy of the opponent at 90% damage, with a 20% shield, but only its normal abilities and a 0.9 s cloud of exposure.
  * - Rampage Mode 1.3: 8 s of 40% more defence, cooldowns 25% sooner, 15% faster and a shockwave.
+ * - Blood Moon Requiem 1.3: a telegraphed swarm over a wide area that converges on everyone in range; it can be dodged, outrun or walked out of.
  * - Blue Inferno 1.4: 10 s of +70% damage, cooldowns 30% sooner and 15% faster.
  */
 export const ULTIMATE_POWER = {
@@ -35,6 +36,7 @@ export const ULTIMATE_POWER = {
   mirrorAct: 1.3,
   fieryFists: 1.2,
   voltOverdrive: 1.1,
+  bloodMoonRequiem: 1.3,
   machineGunRampage: 1.3,
   humanSickleBeyblade: 1.3,
   rampageMode: 1.3,

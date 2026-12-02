@@ -16,6 +16,7 @@ import { SHROUD_KIT } from '../data/abilities/shroud';
 import { VEXORIS_KIT } from '../data/abilities/vexoris';
 import { GUNSMITH_KIT } from '../data/abilities/gunsmith';
 import { SICKLE_WIELDER_KIT } from '../data/abilities/sickle-wielder';
+import { VESPER_KIT } from '../data/abilities/vesper';
 import { VOLTAR_KIT } from '../data/abilities/voltar';
 import type { AbilityKit } from './ability-def';
 
@@ -27,6 +28,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'shroud-kit': SHROUD_KIT,
   'vexoris-kit': VEXORIS_KIT,
   'voltar-kit': VOLTAR_KIT,
+  'vesper-kit': VESPER_KIT,
   'gunsmith-kit': GUNSMITH_KIT,
   'sickle-kit': SICKLE_WIELDER_KIT,
   'aerion-kit': AERION_KIT,

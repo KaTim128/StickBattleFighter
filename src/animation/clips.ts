@@ -2342,6 +2342,36 @@ const STRIKES = {
     { lean: deg(-40), armFront: limb(40, 6), armBack: limb(30, 60), legFront: limb(50, -80) },
   ),
 
+  // ---- Vesper's own (02/12/2026): an upright, elegant vampire. Wide, raking claw sweeps with the lead hand, the cape arm trailing, light on his feet.
+  'vesper.claw-swipe': strike(
+    { lean: deg(4), armFront: limb(-50, 40), armBack: limb(30, 70), legFront: limb(22, -30) },
+    { lean: deg(-16), armFront: limb(100, 6), armBack: limb(-20, 60), legFront: limb(36, -40), legBack: limb(-26, -14) },
+  ),
+  'vesper.back-claw': strike(
+    { lean: deg(-6), armFront: limb(120, 30), armBack: limb(40, 80), legFront: limb(28, -36) },
+    { lean: deg(-18), armFront: limb(-10, 14), armBack: limb(60, 70), legBack: limb(-30, -26) },
+  ),
+  'vesper.rising-claw': strike(
+    { lean: deg(-22), armFront: limb(-34, 70), armBack: limb(24, 80), legFront: limb(30, -50), legBack: limb(-16, -40) },
+    { lean: deg(-6), armFront: limb(150, 10), armBack: limb(-30, 60), legFront: limb(44, -40) },
+  ),
+  'vesper.cross-claw': strike(
+    { lean: deg(-2), armFront: limb(110, 100), armBack: limb(40, 70), legFront: limb(28, -44) },
+    { lean: deg(-22), armFront: limb(-30, 8), armBack: limb(70, 60), legFront: limb(52, -46), legBack: limb(-34, -20) },
+  ),
+  'vesper.lunging-claw': strike(
+    { lean: deg(6), armFront: limb(-30, 130), armBack: limb(46, 80), legFront: limb(26, -66), legBack: limb(-8, -56) },
+    { lean: deg(-36), armFront: limb(96, 2), armBack: limb(-46, 40), legFront: limb(66, -56), legBack: limb(-40, -10) },
+  ),
+  'vesper.night-dive': strike(
+    { lean: deg(0), armFront: limb(160, 30), armBack: limb(130, 40), legFront: limb(56, -96), legBack: limb(18, -86) },
+    { lean: deg(-44), armFront: limb(46, 4), armBack: limb(34, 56), legFront: limb(52, -76) },
+  ),
+  'vesper.fang-rend': strike(
+    { lean: deg(-30), armFront: limb(-44, 110), armBack: limb(22, 64), legFront: limb(54, -90), legBack: limb(-18, -76) },
+    { lean: deg(-12), armFront: limb(112, 16), armBack: limb(-34, 52), legFront: limb(38, -46), legBack: limb(-38, -18) },
+  ),
+
   // ---- Necro's own (owner, 12/11/2026): a staff fighter. Both hands on the staff, the lead hand
   // leading the swing; magic in the thrust, the whole body behind the finishing slam.
   // The staff is in his rear (left) hand (owner, 12/11/2026): that arm swings it.

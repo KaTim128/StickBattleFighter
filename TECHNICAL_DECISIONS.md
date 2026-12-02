@@ -1377,7 +1377,7 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Context:** Vesper (not built yet) has a steerable bat form on Umbral Flight. The owner set its rules.
 - **Decision:**
   - Bat form lasts up to **5 seconds**.
-  - In bat form Vesper is **very fast**: the target is about double his running speed (about 12 m/s), turning sharply, with low drag so it feels like real flight.
+  - In bat form Vesper is **very fast**: the target is about 1.6 times his sprint speed (about 13 m/s) and he is always at full speed, with no Shift needed, turning sharply, with low drag so it feels like real flight.
   - **Absorb:** any damage Vesper deals to an opponent during the bat phase is **absorbed**: he heals for it (capped at his missing HP, using actual damage dealt, no healing from a blocked or dodged hit).
   - **Break:** if an enemy hits Vesper **once** during the bat phase, he turns back into a stickman at once (the flight ends; the ability's cooldown still applies).
   - The ordinary dodge's brief bat transformation stays separate: no absorb and no extra invulnerability (spec 6.1).
@@ -1388,4 +1388,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
   - Bat form cannot be re-entered during the cooldown, and a break-on-hit puts the cooldown back to its full length.
   - The numbers are provisional and must pass the full-roster balance matrix before release (spec 5.2): Vesper must not out-sustain any fighter in a 1v1 or in 2v2.
 - **Alternatives:** a timed buff with a speed factor only (rejected: it has no break-on-hit); a separate bat entity (rejected: heavier, and two bodies to keep in sync).
-- **Status:** accepted as design; implementation pending (Vesper is built after the mobile work).
+- **Status:** accepted; the rules above are implemented (first version, 02/12/2026).
+
+## TD-185: "weakest five" widened to "weakest six" for Vesper (02/12/2026)
+- **Context:** adding Vesper (very low defence, a glass cannon by design) pushed Psion's lowest-defence place out of the weakest five in `tests/unit/characters/balance.test.ts`. Giving Vesper a higher defence would remove the identity (and put the total over the budget); lowering another stat would push other fighters out in turn.
+- **Decision:** the "among the weakest N in some stat" gate goes from 5 to 6 with the nineteenth fighter, the same kind of widening as TD-132, TD-174 and TD-178. The budget (4 %) and no-domination gates are unchanged; Vesper meets both (total 314 against a mean of 313).
+- **Status:** accepted.

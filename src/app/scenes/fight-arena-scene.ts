@@ -1381,7 +1381,8 @@ export class FightArenaScene implements ArenaScene {
       c.state !== 'guarding' &&
       !(f.combo.attack && !air) &&
       !f.caster?.cast;
-    f.sprinting = this.intents.sprint;
+    // Bat form (TD-184) is always at full speed: no Shift needed.
+    f.sprinting = this.intents.sprint || !!f.buff?.batForm;
     // While the player's Fire Beam pours, the touch stick aims it; keys and other devices still walk him.
     const beaming = this.abilities?.world.beams.some((b) => b.casterId === f.name) ?? false;
     this.stepFighter(f, stepS, beaming ? this.intents.moveExcluding('touch') : this.intents.move, jump);
@@ -1531,7 +1532,12 @@ export class FightArenaScene implements ArenaScene {
     const owner = attacker.summon?.owner ?? attacker;
     if (owner.absorbS <= 0 || dealt <= 0 || owner.combatant.isKo || owner.team === target.team) return;
     const before = owner.combatant.hp;
-    owner.combatant.heal(dealt * owner.absorbFraction);
+    // Bat form (TD-184): all of it comes back, but never more than the flight's cap, so one flight cannot fully heal him.
+    const bat = owner.buff?.batForm;
+    const room = bat ? Math.max(0, bat.absorbCapFrac * owner.combatant.stats.maxHp - owner.batAbsorbedHp) : Infinity;
+    const gain = Math.min(dealt * owner.absorbFraction, room);
+    if (bat) owner.batAbsorbedHp += gain;
+    owner.combatant.heal(gain);
     const healed = owner.combatant.hp - before;
     if (healed > 0) this.drainFx.push({ by: owner, target, ageS: 0, count: Math.min(10, 3 + Math.round(healed / 2)) });
   }
@@ -2661,7 +2667,7 @@ export class FightArenaScene implements ArenaScene {
         f.aiBeam.start(Math.atan2(out.ability.at.y - f.y, out.ability.at.x - f.x));
     } else if (out.heavy) f.combo.pressHeavy(GROUND);
     else if (out.melee) f.combo.press(GROUND);
-    f.sprinting = out.sprint;
+    f.sprinting = out.sprint || !!f.buff?.batForm;
     this.stepFighter(f, stepS, move, out.jump);
   }
 
@@ -3271,6 +3277,11 @@ export class FightArenaScene implements ArenaScene {
     if (!guarded && this.abilities) {
       // Being hit breaks a stalk; a landed blow spends a charged mark.
       this.abilities.world.cancelStalk(target.name, this.abilities);
+      // One blow that gets through ends Vesper's bat form (TD-184).
+      if (target.buff?.batForm) {
+        this.abilities.buff(target.name, null);
+        target.absorbS = 0;
+      }
       if (markFactor > 1) this.abilities.world.consumeMark(attacker.name, this.abilities);
     }
     if (guarded)

@@ -1,0 +1,8 @@
+{
+  "id": "vesper-ai",
+  "attackEveryS": 0.85,
+  "aggression": 0.6,
+  "clashMashRate": 6.5,
+  "settleDecelMps2": 13,
+  "reactionS": 0.22
+}

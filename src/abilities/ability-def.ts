@@ -867,6 +867,11 @@ export interface BuffDelivery {
    * `visibleM` round itself for the buff's whole duration (everything further is almost black).
    */
   readonly darkensFoes?: { readonly visibleM: number };
+  /**
+   * Bat form (Vesper's Umbral Flight, owner 02/12/2026, TD-184): while it lasts, the damage he really deals is absorbed as healing (all of it),
+   * up to `absorbCapFrac` of his maximum health per flight; he can only bite (melee) and cannot cast; and one blow that gets through ends it.
+   */
+  readonly batForm?: { readonly absorbCapFrac: number };
   /** The caster is drawn with dark skin and blue flames while it lasts (Inferno's Blue Inferno). */
   readonly blueFlames?: boolean;
   /**

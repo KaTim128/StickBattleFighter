@@ -316,6 +316,29 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a2', 'a1'],
     ],
   },
+  // Vesper: an elegant vampire skirmisher. Pokes with bat volleys, bites in close to heal, takes to the air when hurt, cages a target in a bat vortex, and
+  // calls the Requiem once the fight is on.
+  'vesper-ai': {
+    style: 'Vampire skirmisher: bat volleys from range, a close bite that heals, a fast bat flight to escape or heal, a vortex to cage, a dash into claws.',
+    preferredRangeM: [2, 5],
+    movement: 'kite',
+    meleeBias: 0.5,
+    heavyBias: 0.2,
+    defence: 'dodge',
+    retreatBelowHp: 0.25,
+    hitAndRunS: 1.0,
+    tactics: {
+      a1: { role: 'poke', minM: 2.5, maxM: 10, weight: 1.1 },
+      a2: { role: 'burst', minM: 0, maxM: 1.7, weight: 1.3 },
+      a3: { role: 'escape', minM: 0, maxM: 5, weight: 0.8, when: { selfHpBelow: 0.65 } },
+      a4: { role: 'control', minM: 1.5, maxM: 6, weight: 1 },
+      ult: { role: 'burst', minM: 0, maxM: 6, weight: 1.2 },
+    },
+    combos: [
+      ['a4', 'a2'],
+      ['a1', 'a2'],
+    ],
+  },
   // Voltar: a lightning skirmisher. Flashes in and out, zaps from range, rushes close, dodges reactively, and opens Overdrive once the fight is on.
   'voltar-ai': {
     style: 'Lightning skirmisher: flashes through the target, zaps to stun, rushes close, bursts away from blows.',
@@ -501,6 +524,8 @@ export const GENERIC_DESIGN: BrainDesign = {
  */
 export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Quickdraw Execution: finish a hurt target in range. Gravehook Launch: leap over distance onto a target in the open.
+  // Bloodfang Rend: a short dash into four claws, only worth it when the target is close but not already in reach.
+  bloodfangRend: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },
   quickdrawExecution: { role: 'burst', minM: 1.5, maxM: 6.5, weight: 1.2 }, // mid to close range only
   crescentExecution: { role: 'burst', minM: 0, maxM: 2.6, weight: 1.3 },
   // Thunder Circuit: a three-second charge is only worth it against a target that is stunned, bound or far enough to be out of reach of a punish.
