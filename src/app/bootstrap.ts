@@ -208,8 +208,12 @@ function readOnlineInfo(): OnlineFightInfo | null {
 }
 
 /** Online arenas have no loose furniture yet (it would have to be synchronised between the server and both players). */
-function withOnlineArena(layout: ArenaLayout, online: boolean): ArenaLayout {
-  return online ? { ...layout, props: [] } : layout;
+function withOnlineArena(layout: ArenaLayout, seat: 0 | 1 | null): ArenaLayout {
+  if (seat === null) return layout;
+  // The server puts seat 1 on the player's start and seat 2 on the opponent's. Each screen plays its own fighter as "the player", so seat 2's screen
+  // swaps the starts: otherwise both fighters began on the wrong sides there and jumped across the arena at the first snapshot (TD-190).
+  const starts = seat === 1 ? { playerStart: layout.dummyStart, dummyStart: layout.playerStart } : {};
+  return { ...layout, props: [], ...starts };
 }
 
 function castFromParams(params: URLSearchParams): { player?: string; opponent?: string; library?: CharacterLibrary } {
@@ -365,7 +369,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               params.get('playerAt'),
               params.get('dummyAt'),
             ),
-            onlineInfo !== null,
+            onlineInfo?.seat ?? null,
           ),
           app.stage,
           intents,
@@ -419,13 +423,15 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       closed: () => {
         if (!note.classList.contains('final')) finish('Disconnected from the room.');
       },
-      snap: (s) => online?.onSnapshot(s),
+      snap: (s, relay) => online?.onSnapshot(s, relay),
       result: (m) =>
         finish(
           `${m.winner === (onlineInfo.seat === 0 ? 'p1' : 'p2') ? 'YOU WIN' : 'YOU LOSE'}${m.by === 'forfeit' ? ' (opponent left)' : ''}`,
         ),
     });
-    online = new OnlineSession(scene, intents, onlineInfo.seat, (frame) => client.send({ t: 'input', frame }));
+    online = new OnlineSession(scene, intents, onlineOpponent ?? new PlayerIntents(), onlineInfo.seat, (frame) =>
+      client.send({ t: 'input', frame }),
+    );
     client.resume(onlineInfo.token);
     client.join(onlineInfo.code, onlineInfo.name);
   }

@@ -1,7 +1,7 @@
 /**
  * Fight snapshots and the client-side smoothing that keeps online play from feeling laggy (TD-188). Pure and unit-tested; no DOM, no game engine.
- *  - The server sends ONE small snapshot per tick (20 Hz) with both fighters.
- *  - The opponent is drawn `INTERP_DELAY_S` in the past, interpolated between two snapshots, so network jitter never shows as stutter.
+ *  - The server sends ONE small snapshot per tick (20 Hz) with both fighters, and the other player's new control frames.
+ *  - The opponent moves on those frames through the shared engine and is corrected smoothly toward each snapshot (TD-190).
  *  - Your own fighter is predicted locally the same frame you press a key; `easeToward` only nudges it to the server's position, never snaps (unless a
  *    knock, teleport or lag spike put it far away).
  */
@@ -45,65 +45,21 @@ export function roundSnap(f: FighterSnap): FighterSnap {
   };
 }
 
-/** Seconds the opponent is drawn behind the newest snapshot: two ticks at 20 Hz, enough to ride out one late packet. */
-export const INTERP_DELAY_S = 0.1;
-/** Snapshots older than this are dropped; the buffer never grows. */
-const KEEP = 12;
-/** If the newest snapshot is older than this the opponent is held where it is (a stalled link never stretches a pose). */
-const MAX_EXTRAPOLATE_S = 0.25;
-
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-
-/** The interpolation buffer for one opponent. */
+/**
+ * The newest snapshot (TD-190: the opponent now moves on its relayed controls through the shared engine, so the client needs only the newest server state
+ * to correct against, not a history to interpolate).
+ */
 export class SnapshotBuffer {
-  private readonly items: FightSnapshot[] = [];
+  private newest: FightSnapshot | null = null;
 
+  /** Keep `s` if it is newer than what we have; a late or duplicate snapshot is ignored. */
   push(s: FightSnapshot): void {
-    const last = this.items[this.items.length - 1];
-    if (last && s.tick <= last.tick) return; // late or duplicate: ignored
-    this.items.push(s);
-    if (this.items.length > KEEP) this.items.shift();
+    if (this.newest && s.tick <= this.newest.tick) return;
+    this.newest = s;
   }
 
   get latest(): FightSnapshot | null {
-    return this.items[this.items.length - 1] ?? null;
-  }
-
-  /**
-   * The fighter at server time `serverTimeS - INTERP_DELAY_S`, blended between the two snapshots around that moment. Before the first snapshot it is
-   * null; after the newest it holds the newest (for at most `MAX_EXTRAPOLATE_S`, then still holds: a pose is never invented).
-   */
-  sample(seat: 0 | 1, serverTimeS: number): FighterSnap | null {
-    if (this.items.length === 0) return null;
-    const t = serverTimeS - INTERP_DELAY_S;
-    const first = this.items[0]!;
-    if (t <= first.timeS) return first.fighters[seat];
-    for (let i = this.items.length - 1; i > 0; i--) {
-      const b = this.items[i]!;
-      const a = this.items[i - 1]!;
-      if (t >= a.timeS) {
-        if (t >= b.timeS) return b.fighters[seat];
-        const k = (t - a.timeS) / Math.max(1e-6, b.timeS - a.timeS);
-        const fa = a.fighters[seat];
-        const fb = b.fighters[seat];
-        return {
-          x: lerp(fa.x, fb.x, k),
-          y: lerp(fa.y, fb.y, k),
-          h: lerp(fa.h, fb.h, k),
-          facing: k < 0.5 ? fa.facing : fb.facing,
-          hp: fb.hp,
-          stamina: fb.stamina,
-          state: fb.state,
-        };
-      }
-    }
-    return this.items[this.items.length - 1]!.fighters[seat];
-  }
-
-  /** The server time estimate to draw at: the newest snapshot's time plus how long ago it arrived (never beyond the extrapolation limit). */
-  serverTimeAt(nowS: number, arrivedAtS: number): number {
-    const last = this.latest;
-    return last ? last.timeS + Math.min(MAX_EXTRAPOLATE_S, Math.max(0, nowS - arrivedAtS)) : 0;
+    return this.newest;
   }
 }
 

@@ -10,6 +10,7 @@ declare module 'game-sim' {
   export class FightSim {
     static create(setup: FightSetup): Promise<FightSim>;
     input(seat: 0 | 1, frame: import('../../../src/online/protocol').InputFrame): boolean;
+    takeRelay(seat: 0 | 1): import('../../../src/online/protocol').InputFrame[];
     release(seat: 0 | 1): void;
     advance(dtS: number): import('../../../src/online/snapshot').FightSnapshot[];
     readonly result: { readonly winner: 'p1' | 'p2'; readonly by: 'ko' | 'time' } | null;

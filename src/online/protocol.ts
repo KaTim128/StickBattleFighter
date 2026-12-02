@@ -48,7 +48,8 @@ export type ClientMessage =
   | { readonly t: 'input'; readonly frame: InputFrame };
 
 /** One-shot button presses in an input frame. */
-export const PRESS_KINDS = ['heavy', 'dodge', 'jump', 'a1', 'a2', 'a3', 'a4', 'ult', 'interact'] as const;
+/** `melee` is a whole tap (press and release) that began and ended between two frames; a longer hold travels as the `melee` held flag. */
+export const PRESS_KINDS = ['melee', 'heavy', 'dodge', 'jump', 'a1', 'a2', 'a3', 'a4', 'ult', 'interact'] as const;
 export type PressKind = (typeof PRESS_KINDS)[number];
 
 /**
@@ -63,6 +64,8 @@ export interface InputFrame {
   readonly melee: boolean;
   readonly sprint: boolean;
   readonly press: readonly PressKind[];
+  /** While the player's beam pours: the direction it points, radians (2 decimals). Absent otherwise. */
+  readonly aim?: number;
 }
 
 export type ServerMessage =
@@ -76,8 +79,12 @@ export type ServerMessage =
         { readonly fighter: string; readonly name: string },
       ];
     }
-  /** One tick of the running fight. */
-  | { readonly t: 'snap'; readonly s: FightSnapshot }
+  /**
+   * One tick of the running fight. `relay` is the OTHER player's control frames the server applied since the last snapshot it sent you (frames with no
+   * change and no press are left out): your game plays them through the opponent's own controls, so every move, attack and ability animates as it did on
+   * the server. Absent when there is nothing new.
+   */
+  | { readonly t: 'snap'; readonly s: FightSnapshot; readonly relay?: readonly InputFrame[] }
   | { readonly t: 'result'; readonly winner: 'p1' | 'p2'; readonly by: 'ko' | 'time' | 'forfeit' }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
   | { readonly t: 'closed'; readonly reason: 'expired' | 'host-left' | 'kicked' };
@@ -185,5 +192,11 @@ function parseInputFrame(raw: unknown): InputFrame | null {
     if (!(PRESS_KINDS as readonly unknown[]).includes(k)) return null;
     press.push(k as PressKind);
   }
-  return { seq: f.seq, mx, my, melee: f.melee, sprint: f.sprint, press };
+  let aim: number | undefined;
+  if (f.aim !== undefined) {
+    if (!(typeof f.aim === 'number' && Number.isFinite(f.aim) && Math.abs(f.aim) <= 7)) return null;
+    aim = Math.round(f.aim * 100) / 100;
+  }
+  const frame = { seq: f.seq, mx, my, melee: f.melee, sprint: f.sprint, press };
+  return aim === undefined ? frame : { ...frame, aim };
 }

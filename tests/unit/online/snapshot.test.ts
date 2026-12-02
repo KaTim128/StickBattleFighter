@@ -3,7 +3,6 @@ import {
   easeToward,
   type FighterSnap,
   type FightSnapshot,
-  INTERP_DELAY_S,
   LAG_DEADZONE_M,
   roundSnap,
   SNAP_DISTANCE_M,
@@ -20,35 +19,17 @@ const snap = (tick: number, x0: number, x1: number): FightSnapshot => ({
 
 describe('SnapshotBuffer', () => {
   it('has nothing before the first snapshot', () => {
-    expect(new SnapshotBuffer().sample(1, 1)).toBeNull();
+    expect(new SnapshotBuffer().latest).toBeNull();
   });
-  it('blends between the two snapshots around the delayed time', () => {
-    const b = new SnapshotBuffer();
-    b.push(snap(2, 0, 0));
-    b.push(snap(4, 2, 10)); // times 0.1 and 0.2
-    // Draw time 0.15 = server 0.25 minus the delay.
-    const o = b.sample(1, 0.15 + INTERP_DELAY_S)!;
-    expect(o.x).toBeCloseTo(5, 5);
-  });
-  it('ignores late and duplicate snapshots', () => {
+  it('keeps the newest and ignores late and duplicate snapshots', () => {
     const b = new SnapshotBuffer();
     b.push(snap(5, 1, 1));
     b.push(snap(4, 9, 9));
     b.push(snap(5, 9, 9));
     expect(b.latest!.tick).toBe(5);
     expect(b.latest!.fighters[0].x).toBe(1);
-  });
-  it('a stalled link holds the last pose; it never extrapolates past it', () => {
-    const b = new SnapshotBuffer();
-    b.push(snap(2, 0, 0));
-    b.push(snap(4, 2, 10));
-    expect(b.sample(1, 99)!.x).toBe(10);
-    expect(b.serverTimeAt(10, 0)).toBeLessThanOrEqual(0.2 + 0.25 + 1e-9);
-  });
-  it('stays bounded however many snapshots arrive', () => {
-    const b = new SnapshotBuffer();
-    for (let i = 1; i < 500; i++) b.push(snap(i, i, i));
-    expect(b.sample(0, 0)!.x).toBeGreaterThan(400);
+    b.push(snap(6, 2, 2));
+    expect(b.latest!.tick).toBe(6);
   });
 });
 

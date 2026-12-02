@@ -8,19 +8,24 @@ import type { InputFrame } from './protocol';
 export class NetInput {
   /** The newest frame number applied (acknowledged back to the player). */
   acked = 0;
+  /** The held controls of the newest applied frame (null before the first). */
+  held: Pick<InputFrame, 'mx' | 'my' | 'melee' | 'sprint' | 'aim'> | null = null;
 
   constructor(private readonly intents: PlayerIntents) {}
 
   apply(f: InputFrame): boolean {
     if (f.seq <= this.acked) return false;
     this.acked = f.seq;
+    this.held = { mx: f.mx, my: f.my, melee: f.melee, sprint: f.sprint, aim: f.aim };
     const i = this.intents;
+    i.netAim = f.aim ?? null;
     i.setMove('net', { x: f.mx, y: f.my });
     if (f.melee) i.meleePress();
     else i.meleeRelease();
     i.sprint = f.sprint;
     for (const k of f.press) {
-      if (k === 'heavy') i.pressHeavy();
+      if (k === 'melee') i.pressMelee();
+      else if (k === 'heavy') i.pressHeavy();
       else if (k === 'dodge') i.pressDodge();
       else if (k === 'jump') i.pressJump();
       else if (k === 'interact') {

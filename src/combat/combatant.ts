@@ -117,9 +117,34 @@ export class Combatant {
   stamina: number;
 
   /** Online client (TD-188): take health and stamina from the server, which alone decides damage. The one place a client sets them outright. */
-  syncFromServer(hp: number, stamina: number): void {
+  syncFromServer(hp: number, stamina: number | null): void {
+    const was = this.hp;
     this.hp = Math.max(0, Math.min(this.stats.maxHp, hp));
-    this.stamina = Math.max(0, Math.min(this.stats.maxStamina, stamina));
+    if (stamina !== null) this.stamina = Math.max(0, Math.min(this.stats.maxStamina, stamina));
+    // A KO is the server's call: it starts here, never from a local hit (see `serverHealth`).
+    if (this.hp === 0 && was > 0 && !this.isKo) this.enterKo();
+  }
+
+  /**
+   * Online client (TD-190): health belongs to the server. Local hits still flinch, stagger, knock back and show their effects at once, but they change no
+   * health and never KO; `syncFromServer` alone moves the bar. Without this a local hit the server judged differently (another crit roll, a hair's
+   * difference in position) showed a drop, a jump back and a second drop, or a KO fall the server never had.
+   */
+  serverHealth = false;
+
+  /** Lose health (a hit, chip, burn), unless the server owns it. */
+  private loseHp(amount: number, floor = 0): void {
+    if (this.serverHealth) return;
+    this.hp = Math.max(floor, this.hp - amount);
+  }
+
+  private enterKo(): void {
+    if (this.knockdownS === 0) this.downS = 0;
+    this.koAgeS = 0;
+    this.stunS = 0;
+    this.knockdownS = 0;
+    this.getUpS = 0;
+    this.guardUp = false;
   }
 
   private guardUp = false;
@@ -386,7 +411,7 @@ export class Combatant {
         return { outcome: 'parried', damage: 0, knockbackScale: 0, attackerStunS: DEFENCE.parryStunS };
       }
       const chip = Math.round(raw * DEFENCE.chipFraction);
-      this.hp = Math.max(1, this.hp - chip); // chip damage never KOs
+      this.loseHp(chip, 1); // chip damage never KOs
       this.stamina -= raw * DEFENCE.blockStaminaPerDamage;
       this.sinceStaminaUseS = 0;
       if (this.stamina <= 0) {
@@ -405,7 +430,7 @@ export class Combatant {
 
     const crit = hit.critRoll < critChance;
     const damage = Math.round(crit ? raw * critMultiplier : raw);
-    this.hp = Math.max(0, this.hp - damage);
+    this.loseHp(damage);
     this.guardUp = false;
     if (this.hp === 0) {
       if (this.knockdownS === 0) this.downS = 0; // the KO fall starts now (or continues one already under way)
@@ -432,7 +457,7 @@ export class Combatant {
    */
   takeUnguardedDamage(damage: number): void {
     if (this.isKo || damage <= 0) return;
-    this.hp = Math.max(0, this.hp - damage);
+    this.loseHp(damage);
     this.guardUp = false;
     if (this.hp === 0) {
       this.downS = 0;
@@ -829,7 +854,7 @@ export class Combatant {
   private takeDot(id: string, amount: number): number {
     if (this.isKo) return 0;
     const damage = Math.min(this.hp, amount * this.status.damageTakenFactor);
-    this.hp -= damage;
+    this.loseHp(damage);
     if (this.hp <= 0) {
       this.hp = 0;
       if (this.knockdownS === 0) this.downS = 0;
@@ -850,7 +875,7 @@ export class Combatant {
    * or from tagging out. Callers are abilities that are defined as healing, and never revive a KO.
    */
   heal(amount: number): void {
-    if (this.hp <= 0 || amount <= 0 || this.healingLocked) return;
+    if (this.hp <= 0 || amount <= 0 || this.healingLocked || this.serverHealth) return;
     this.hp = Math.min(this.stats.maxHp, this.hp + amount);
   }
 

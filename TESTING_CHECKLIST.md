@@ -893,3 +893,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Fighter settings menu open: the arena is not drawn (`arenaFramesDrawn` still); PLAY with the same choices draws it again (e2e, menu.spec.ts).
 - [x] Game Modes carousel: arrow, then an immediate mouse drag, moves one card on (e2e, front-end.spec.ts).
 - [ ] Real phone: fighter settings menu scrolls smoothly over a running fight.
+
+## Online sync (02/12/2026, TD-190)
+- [x] The opponent's attacks and abilities play on the other screen (integration test, two-phone script).
+- [x] Health bars equal the server's on both screens; no local KO (integration test, two-phone script).
+- [x] A steered beam points the same way on server and the other screen (integration test).
+- [x] Seat 2 starts on the right side: no snap at the first snapshot (two-phone script).
+- [ ] Two real phones on different networks: smooth movement, attacks, abilities, hits, KO and result.

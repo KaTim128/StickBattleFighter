@@ -1,4 +1,4 @@
-import type { ClientMessage, RoomView, ServerMessage } from './protocol';
+import type { ClientMessage, InputFrame, RoomView, ServerMessage } from './protocol';
 import type { FightSnapshot } from './snapshot';
 
 /**
@@ -13,7 +13,7 @@ export interface OnlineEvents {
   closed(reason: string): void;
   /** The fight begins (also re-sent to a player who reconnects while it runs). */
   start?(m: Extract<ServerMessage, { t: 'start' }>): void;
-  snap?(s: FightSnapshot): void;
+  snap?(s: FightSnapshot, relay: readonly InputFrame[]): void;
   result?(m: Extract<ServerMessage, { t: 'result' }>): void;
 }
 
@@ -128,7 +128,7 @@ export class OnlineClient {
       } else if (m.t === 'error') this.ev.error(m.message);
       else if (m.t === 'closed') this.ev.closed(m.reason);
       else if (m.t === 'start') this.ev.start?.(m);
-      else if (m.t === 'snap') this.ev.snap?.(m.s);
+      else if (m.t === 'snap') this.ev.snap?.(m.s, m.relay ?? []);
       else if (m.t === 'result') this.ev.result?.(m);
     };
     ws.onclose = () => {

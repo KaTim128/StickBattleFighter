@@ -95,8 +95,14 @@ export class PlayerIntents {
   private meleeDown = false;
   private meleeEdges: ('down' | 'up')[] = [];
 
+  /** Melee presses so far (online play sends a tap that began and ended between two frames, TD-190). */
+  meleeDowns = 0;
+
   meleePress(): void {
-    if (!this.meleeDown) this.queueEdge('down');
+    if (!this.meleeDown) {
+      this.queueEdge('down');
+      this.meleeDowns++;
+    }
     this.meleeDown = true;
   }
 
@@ -211,6 +217,9 @@ export class PlayerIntents {
     return this.pointerMoveCount;
   }
 
+  /** Online (TD-190): a networked player's beam direction in radians, from their input frames; null when their beam is not pouring. */
+  netAim: number | null = null;
+
   // ---- Sprint (hold Shift by default): faster running while held.
   sprint = false;
 
@@ -303,6 +312,7 @@ export class PlayerIntents {
     this.heavyQueued = false;
     this.beamTurnLeft = false;
     this.beamTurnRight = false;
+    this.netAim = null;
     this.sprint = false;
     this.peek = false;
     this.abilityQueue.length = 0;

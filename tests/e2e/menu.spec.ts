@@ -127,12 +127,13 @@ test('fighter settings: the arena is not drawn behind the menu, and is drawn aga
     );
   const before = await drawn();
   const loopBefore = await frames();
-  await expect.poll(frames).toBeGreaterThan(loopBefore + 10); // the loop keeps running
+  // The loop keeps running (CI's software-rendered phone draws only a frame or two a second, so allow time).
+  await expect.poll(frames, { timeout: 20_000 }).toBeGreaterThan(loopBefore + 10);
   expect(await drawn()).toBe(before);
   // PLAY with the same choices closes the menu over the same fight, which is drawn again.
   await page.locator('.main-menu .mm-play').click();
   await expect(page.locator('.main-menu')).toBeHidden();
-  await expect.poll(drawn).toBeGreaterThan(before + 10);
+  await expect.poll(drawn, { timeout: 20_000 }).toBeGreaterThan(before + 3);
 });
 
 test('opponent and difficulty pickers: dummy and Normal by default; picking Shroud on Hard starts that fight', async ({

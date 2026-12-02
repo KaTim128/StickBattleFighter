@@ -8,6 +8,7 @@ import {
   type ServerMessage,
 } from '../../../src/online/protocol';
 import { Room } from '../../../src/online/room';
+import type { FightSnapshot } from '../../../src/online/snapshot';
 import { SERVER_TICK_S } from '../../../src/online/tick';
 
 /**
@@ -184,7 +185,7 @@ export class RoomObject {
     const snaps = sim.advance((now - this.lastTickMs) / 1000);
     this.lastTickMs = now;
     const last = snaps[snaps.length - 1];
-    if (last) this.broadcastAll({ t: 'snap', s: last }); // a late tick sends only the newest state, never a burst
+    if (last) this.sendSnapshot(room, sim, last); // a late tick sends only the newest state, never a burst
     const r = sim.result;
     if (r) {
       this.broadcastAll({ t: 'result', winner: r.winner, by: r.by });
@@ -278,6 +279,23 @@ export class RoomObject {
 
   private error(ws: WebSocket, code: ErrorCode, message: string): void {
     ws.send(JSON.stringify({ t: 'error', code, message } satisfies ServerMessage));
+  }
+
+  /** Each player gets the tick's snapshot plus the OTHER player's new control frames (so their game plays the opponent's real moves). */
+  private sendSnapshot(room: Room, sim: FightSim, s: FightSnapshot): void {
+    const relays = [sim.takeRelay(0), sim.takeRelay(1)] as const;
+    const text = (seat: 0 | 1): string => {
+      const relay = relays[(1 - seat) as 0 | 1];
+      return JSON.stringify((relay.length > 0 ? { t: 'snap', s, relay } : { t: 'snap', s }) satisfies ServerMessage);
+    };
+    const bySeat: [string | null, string | null] = [null, null];
+    for (const ws of this.ctx.getWebSockets()) {
+      const id = this.attachment(ws)?.id;
+      const seat = id ? room.seatOf(id) : null;
+      if (seat === null) continue;
+      bySeat[seat] ??= text(seat);
+      ws.send(bySeat[seat]);
+    }
   }
 
   private broadcastAll(m: ServerMessage): void {

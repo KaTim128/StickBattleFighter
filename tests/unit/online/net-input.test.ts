@@ -64,5 +64,25 @@ describe('input frame validation', () => {
     expect(send({ ...frame(1), seq: -1 }).ok).toBe(false);
     expect(send({ ...frame(1), mx: Number.NaN }).ok).toBe(false);
     expect(send({ ...frame(1), melee: 'yes' }).ok).toBe(false);
+    expect(send({ ...frame(1), aim: 99 }).ok).toBe(false);
+    expect(send({ ...frame(1), aim: 'left' }).ok).toBe(false);
+  });
+  it('accepts a melee tap press and a beam direction (TD-190)', () => {
+    const r = send({ ...frame(1), press: ['melee'], aim: 1.23456 });
+    expect(r.ok).toBe(true);
+    expect(r.ok && r.value.t === 'input' && r.value.frame.aim).toBe(1.23);
+  });
+});
+
+describe('relayed extras (TD-190)', () => {
+  it('a melee press is a whole tap; a beam direction is held until a frame without one', () => {
+    const i = new PlayerIntents();
+    const n = new NetInput(i);
+    n.apply(frame(1, { press: ['melee'] }));
+    expect(i.consumeMeleeEdges()).toEqual({ pressed: true, released: true });
+    n.apply({ ...frame(2), aim: 0.5 });
+    expect(i.netAim).toBe(0.5);
+    n.apply(frame(3));
+    expect(i.netAim).toBeNull();
   });
 });

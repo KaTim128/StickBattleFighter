@@ -84,14 +84,8 @@ import { BreakableWalls } from '../../environment/breakable-wall';
 import type { PlayerIntents } from '../../input/intents';
 import type { HudFighter, HudMove, TopHudState } from '../../interface/top-hud';
 import { decideByScore, type SideRecord } from '../../modes/tournament/match-score';
-import {
-  easeToward,
-  type FighterSnap,
-  type FightSnapshot,
-  LAG_DEADZONE_M,
-  roundSnap,
-  SNAP_DISTANCE_M,
-} from '../../online/snapshot';
+import type { OnlineView } from '../../online/online-session';
+import { easeToward, type FightSnapshot, LAG_DEADZONE_M, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
 import { firmHoldS } from '../../physics/climbing';
 import { canStartJump, stepHop, stepVelocity } from '../../physics/movement';
 import { PhysicsWorld } from '../../physics/physics-world';
@@ -204,6 +198,8 @@ export interface DoorState {
 }
 
 const KNOCK_FLIGHT_S = 0.8;
+/** Online: how fast the opponent works off a gap to the server's copy (per second; about half of it goes in 50 ms, one server tick). */
+const OPPONENT_CORRECT_RATE = 14;
 /** Starting an attack turns toward an opponent within this distance (soft lock, TD-016). */
 const SOFT_LOCK_M = 2.8;
 /** A fighter knocked into a breakable wall chips it by this much per unit of slam (mass × speed). */
@@ -738,29 +734,61 @@ export class FightArenaScene implements ArenaScene {
     return { tick, timeS: this.simTimeS, fighters: [of(this.playerFighter), of(this.dummyFighter)], acked };
   }
 
+  /** Online client: the direction your fighter's beam points while it pours (radians), sent to the server so everyone sees it steer alike. */
+  ownBeamAngle(): number | null {
+    const beam = this.abilities?.world.beams.find((b) => b.casterId === this.playerFighter.name);
+    return beam ? Math.atan2(beam.dir.y, beam.dir.x) : null;
+  }
+
+  /** Online client: what is left of the opponent's last correction toward the server (metres), worked off over the next steps. */
+  private readonly onlineCorrection = { x: 0, y: 0 };
+
   /**
-   * Online client (TD-188): after each local step, make both fighters agree with the server. The opponent is drawn exactly where the interpolated snapshot says
-   * (moving at the speed that gets it there, so it walks); your own fighter keeps its locally predicted position and is only eased toward the server's, and both
-   * take health and stamina from the server (it alone decides damage). A big gap (knockback, teleport) is followed at once.
+   * Online client (TD-188, TD-190): after each local step, keep both fighters agreeing with the server.
+   *  - The opponent plays its relayed controls through the shared engine (every walk, attack, dodge, jump and ability animates as on the server). When a
+   *    snapshot arrives, the gap to the server's copy is noted and worked off smoothly over the next steps (never a teleport, unless knockback or a long
+   *    stall left it far away).
+   *  - Your fighter keeps its locally predicted position and is eased toward the server's only beyond the lag dead zone.
+   *  - Health is the server's alone (`serverHealth`): local hits flinch at once but the bars and KOs follow the server, so both screens agree.
    */
-  applyOnlineState(me: FighterSnap, them: FighterSnap | null, stepS: number): void {
+  applyOnlineState(view: OnlineView, stepS: number): void {
     const mine = this.playerFighter;
-    const eased = easeToward({ x: mine.x, y: mine.y }, me, stepS, LAG_DEADZONE_M);
-    mine.body?.setTranslation(eased, true);
-    Object.assign(mine.curr, eased);
-    mine.combatant.syncFromServer(me.hp, me.stamina);
-    if (!them) return;
     const foe = this.dummyFighter;
-    const dx = them.x - foe.x;
-    const dy = them.y - foe.y;
-    if (Math.hypot(dx, dy) > SNAP_DISTANCE_M) foe.placeAt(them);
-    else {
-      foe.body?.setTranslation(them, true);
-      foe.body?.setLinvel({ x: dx / stepS, y: dy / stepS }, true);
-      Object.assign(foe.curr, them);
+    mine.combatant.serverHealth = true;
+    foe.combatant.serverHealth = true;
+    // While your newest inputs are still on their way the server's copy trails you, so a small gap is left alone; once it has them, none is.
+    const eased = easeToward({ x: mine.x, y: mine.y }, view.me, stepS, view.caughtUp ? 0 : LAG_DEADZONE_M);
+    if (eased.x !== mine.x || eased.y !== mine.y) {
+      mine.body?.setTranslation(eased, true);
+      Object.assign(mine.curr, eased);
     }
-    foe.combatant.syncFromServer(them.hp, them.stamina);
-    if (Math.hypot(mine.x - foe.x, mine.y - foe.y) > 1e-3) foe.faceToward(mine.x - foe.x, mine.y - foe.y);
+    mine.combatant.syncFromServer(view.me.hp, view.meStamina);
+    const c = this.onlineCorrection;
+    if (view.fresh) {
+      const dx = view.them.x - foe.x;
+      const dy = view.them.y - foe.y;
+      if (Math.hypot(dx, dy) > SNAP_DISTANCE_M) {
+        foe.placeAt(view.them);
+        c.x = 0;
+        c.y = 0;
+      } else {
+        c.x = dx;
+        c.y = dy;
+      }
+      foe.combatant.syncFromServer(view.them.hp, view.them.stamina);
+    }
+    if (c.x !== 0 || c.y !== 0) {
+      const k = 1 - Math.exp(-OPPONENT_CORRECT_RATE * stepS);
+      const at = { x: foe.x + c.x * k, y: foe.y + c.y * k };
+      foe.body?.setTranslation(at, true);
+      Object.assign(foe.curr, at);
+      c.x -= c.x * k;
+      c.y -= c.y * k;
+      if (Math.hypot(c.x, c.y) < 1e-3) {
+        c.x = 0;
+        c.y = 0;
+      }
+    }
   }
 
   /** Run `fn` with the player controls reading another human's intents (the controls are written for one `this.intents`). */
@@ -2120,6 +2148,9 @@ export class FightArenaScene implements ArenaScene {
    * Opponents track the nearest standing fighter.
    */
   private beamSteer(f: FighterEntity, fresh: boolean): { x: number; y: number } | null {
+    // Online (TD-190): a networked player's beam points where their own screen steered it (sent in their input frames).
+    const net = (f === this.playerFighter ? this.intents : f === this.dummyFighter ? this.humanOpponent : null)?.netAim;
+    if (net !== null && net !== undefined) return { x: Math.cos(net), y: Math.sin(net) };
     if (f === this.playerFighter && !this.match?.spectate) {
       const beam = this.abilities?.world.beams.find((b) => b.casterId === f.name);
       const angle = beam ? Math.atan2(beam.dir.y, beam.dir.x) : Math.atan2(f.aim.y, f.aim.x);

@@ -31,6 +31,8 @@ const STEP_S = 1 / 60;
 const STEPS_PER_TICK = Math.round(60 / SERVER_TICK_HZ);
 /** A stalled host never replays more than this much at once (the fight just resumes). */
 const MAX_ADVANCE_S = 0.25;
+/** At most this many frames wait to be relayed per seat (about 1.5 s at the busiest input rate). */
+const MAX_RELAY = 30;
 
 const LAYOUTS: Readonly<Record<OnlineArena, ArenaLayout>> = {
   colosseum: COLOSSEUM,
@@ -43,6 +45,8 @@ export class FightSim {
   private steps = 0;
   private carryS = 0;
   private done: FightResult | null = null;
+  /** Each seat's applied frames not yet relayed to the other player (bounded: a stalled reader never grows it). */
+  private readonly relay: [InputFrame[], InputFrame[]] = [[], []];
 
   private constructor(
     private readonly scene: FightArenaScene,
@@ -71,9 +75,31 @@ export class FightSim {
     return sim;
   }
 
-  /** A player's controls; returns whether the frame was new. */
+  /** A player's controls; returns whether the frame was new. A new frame that changes something is kept to relay to the other player. */
   input(seat: 0 | 1, frame: InputFrame): boolean {
-    return this.inputs[seat].apply(frame);
+    const held = this.inputs[seat].held;
+    if (!this.inputs[seat].apply(frame)) return false;
+    const same =
+      frame.press.length === 0 &&
+      held !== null &&
+      held.mx === frame.mx &&
+      held.my === frame.my &&
+      held.melee === frame.melee &&
+      held.sprint === frame.sprint &&
+      held.aim === frame.aim;
+    const q = this.relay[seat];
+    if (!same) {
+      q.push(frame);
+      if (q.length > MAX_RELAY) q.splice(0, q.length - MAX_RELAY);
+    }
+    return true;
+  }
+
+  /** The frames `seat` applied since the last call (to send to the OTHER player with the next snapshot), oldest first. */
+  takeRelay(seat: 0 | 1): InputFrame[] {
+    const q = this.relay[seat];
+    this.relay[seat] = [];
+    return q;
   }
 
   /** A player left the fight: hands off their controls. */

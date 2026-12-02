@@ -1,80 +1,138 @@
 import type { PlayerIntents } from '../input/intents';
+import { NetInput } from './net-input';
 import type { InputFrame, PressKind } from './protocol';
 import { type FighterSnap, type FightSnapshot, SnapshotBuffer } from './snapshot';
 
 /**
- * The client half of an online fight, with no DOM and no engine (TD-188): it samples your controls into numbered input frames (about 20 a second, and a press
- * goes out at once), keeps the snapshot buffer, and each step hands the scene the server's view of both fighters. Your own controls are applied locally the same
+ * The client half of an online fight, with no DOM and no engine (TD-188, TD-190). It samples your controls into numbered input frames, keeps the newest
+ * snapshot, plays the opponent's relayed control frames through the opponent's own controls (so the shared engine animates every walk, attack, dodge and
+ * ability exactly as on the server), and each step hands the scene the server's view to correct against. Your own controls are applied locally the same
  * frame, so the game never waits on the network.
  */
-export interface OnlineScene {
-  applyOnlineState(me: FighterSnap, them: FighterSnap | null, stepS: number): void;
+export interface OnlineView {
+  /** The server's copy of your fighter (always one network trip behind your local one). */
+  readonly me: FighterSnap;
+  /** Your stamina from the server, only once it has applied every frame you sent; until then your local prediction stands (null). */
+  readonly meStamina: number | null;
+  /** The server's copy of the opponent. */
+  readonly them: FighterSnap;
+  /** The server has applied every frame you sent: your fighter has no network delay to excuse a gap to the server's copy. */
+  readonly caughtUp: boolean;
+  /** A snapshot arrived since the last step: correct the opponent toward it (between snapshots the opponent moves on its own controls). */
+  readonly fresh: boolean;
 }
 
-/** One frame every this many 60 Hz steps (20 Hz). */
-const SEND_EVERY_STEPS = 3;
-/** Never send more often than this many steps apart, whatever is pressed. */
-const MIN_GAP_STEPS = 1;
+export interface OnlineScene {
+  applyOnlineState(view: OnlineView, stepS: number): void;
+  /** Your beam's direction while it pours (radians), or null. */
+  ownBeamAngle?(): number | null;
+}
+
+/** A changed stick or held button goes out at most this many 60 Hz steps apart (20 Hz); a press goes out at once. */
+const CHANGE_EVERY_STEPS = 3;
+/** With nothing changing, one frame this often keeps the server's acknowledgement moving (4 Hz instead of a steady 20). */
+const HEARTBEAT_STEPS = 15;
+/** Stick values are sent in steps of 0.05: finer wobble of a thumb would send frames that change nothing you can see. */
+const STICK_STEP = 0.05;
+
+/** Beam direction step, radians (about 2 degrees). */
+const AIM_STEP = 0.035;
+
+const quantise = (v: number): number => Math.round(Math.round(v / STICK_STEP) * STICK_STEP * 100) / 100;
 
 export class OnlineSession {
   private readonly buffer = new SnapshotBuffer();
+  private readonly opponent: NetInput;
   private seq = 0;
-  private sinceSend = SEND_EVERY_STEPS;
+  /** The newest frame that changed something or pressed a button (a heartbeat repeats the last state and changes nothing). */
+  private changedSeq = 0;
+  private sinceSend = HEARTBEAT_STEPS;
   private pending: PressKind[] = [];
-  private lastSent = { mx: 0, my: 0, melee: false, sprint: false };
-  private arrivedAtS = 0;
-  private clockS = 0;
+  private lastSent: { mx: number; my: number; melee: boolean; sprint: boolean; aim?: number } = {
+    mx: 0,
+    my: 0,
+    melee: false,
+    sprint: false,
+  };
+  private fresh = false;
+  private meleeDowns = 0;
 
   constructor(
     private readonly scene: OnlineScene,
     private readonly intents: PlayerIntents,
+    opponentIntents: PlayerIntents,
     private readonly seat: 0 | 1,
     private readonly send: (frame: InputFrame) => void,
   ) {
+    this.opponent = new NetInput(opponentIntents);
     intents.onPress = (k) => {
       if (this.pending.length < 6) this.pending.push(k);
     };
   }
 
-  /** A snapshot arrived. */
-  onSnapshot(s: FightSnapshot): void {
+  /** A snapshot arrived, with the opponent's new control frames (oldest first; each is played once, a repeat or late one never). */
+  onSnapshot(s: FightSnapshot, relay: readonly InputFrame[] = []): void {
+    const before = this.buffer.latest;
     this.buffer.push(s);
-    this.arrivedAtS = this.clockS;
+    if (this.buffer.latest === before) return; // late or duplicate snapshot
+    for (const f of relay) this.opponent.apply(f);
+    this.fresh = true;
   }
 
   /** Call once per fixed step AFTER the local scene has stepped. */
   step(stepS: number): void {
-    this.clockS += stepS;
     this.sinceSend++;
     const m = this.intents.move;
-    const now = {
-      mx: Math.round(m.x * 100) / 100,
-      my: Math.round(m.y * 100) / 100,
+    const beam = this.scene.ownBeamAngle?.() ?? null;
+    const now: { mx: number; my: number; melee: boolean; sprint: boolean; aim?: number } = {
+      mx: quantise(m.x),
+      my: quantise(m.y),
       melee: this.intents.meleeHeld,
       sprint: this.intents.sprint,
     };
+    // A beam's direction goes out in steps of about 2 degrees, and only while it pours.
+    if (beam !== null) now.aim = Math.round(Math.round(beam / AIM_STEP) * AIM_STEP * 100) / 100;
+    // A melee press since the last frame whose held state looks unchanged was a whole tap between frames: send it as a press so it is not lost.
+    const downs = this.intents.meleeDowns;
+    if (downs > this.meleeDowns && now.melee === this.lastSent.melee && this.pending.length < 6)
+      this.pending.push('melee');
+    this.meleeDowns = downs;
     const changed =
       now.mx !== this.lastSent.mx ||
       now.my !== this.lastSent.my ||
       now.melee !== this.lastSent.melee ||
-      now.sprint !== this.lastSent.sprint;
-    // Send on the regular beat, or at once when something changed (a press, a stick flick, a release), but never faster than the allowance.
+      now.sprint !== this.lastSent.sprint ||
+      now.aim !== this.lastSent.aim;
     if (
-      this.sinceSend >= SEND_EVERY_STEPS ||
-      ((this.pending.length > 0 || changed) && this.sinceSend >= MIN_GAP_STEPS)
+      this.pending.length > 0 ||
+      now.melee !== this.lastSent.melee ||
+      (changed && this.sinceSend >= CHANGE_EVERY_STEPS) ||
+      this.sinceSend >= HEARTBEAT_STEPS
     ) {
       this.send({ seq: ++this.seq, ...now, press: this.pending });
+      if (changed || this.pending.length > 0) this.changedSeq = this.seq;
       this.pending = [];
       this.lastSent = now;
       this.sinceSend = 0;
     }
     const last = this.buffer.latest;
     if (!last) return;
-    const serverT = this.buffer.serverTimeAt(this.clockS, this.arrivedAtS);
-    this.scene.applyOnlineState(last.fighters[this.seat], this.buffer.sample((1 - this.seat) as 0 | 1, serverT), stepS);
+    const other = (1 - this.seat) as 0 | 1;
+    this.scene.applyOnlineState(
+      {
+        me: last.fighters[this.seat],
+        meStamina: last.acked[this.seat] >= this.changedSeq ? last.fighters[this.seat].stamina : null,
+        caughtUp: last.acked[this.seat] >= this.changedSeq,
+        them: last.fighters[other],
+        fresh: this.fresh,
+      },
+      stepS,
+    );
+    this.fresh = false;
   }
 
   dispose(): void {
     this.intents.onPress = null;
+    this.opponent.release();
   }
 }

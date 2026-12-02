@@ -13,6 +13,14 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Multiplayer Phase 1: synchronisation (02/12/2026, TD-190)
+- The opponent now walks, attacks, casts, dodges and jumps on the other screen: the server relays each player's control frames, and the shared engine plays them. Health and KOs come only from the server; stamina once the server has your inputs; beams steer alike; seat 2 starts on the right side; resting positions agree.
+- Traffic: heartbeat 4/s instead of 20/s when idle; stick changes at most 20/s; quick melee taps no longer lost.
+- Files: `src/online/{fight-sim,net-input,online-session,online-client,protocol,snapshot}.ts`, `src/combat/combatant.ts`, `src/input/intents.ts`, `src/app/scenes/fight-arena-scene.ts`, `src/app/bootstrap.ts`, `backend/worker/src/{room-object.ts,game-sim.d.ts}`, `backend/worker/scripts/two-browser-check.mjs`; tests `tests/integration/online/online-sync.test.ts`, `tests/unit/online/{online-session,net-input,snapshot}.test.ts`.
+- Checked: unit and integration suites (1655 passed), lint, typecheck, two emulated phones against the local Worker (same moves, health and position on both; no snaps).
+- Not checked: real phones (owner to test). Emulated phones ran at about 11 fps here.
+- Next: owner tests on two real phones; then Phase 2 (online 2 vs 2) only after that.
+
 ## CI repairs (02/12/2026, TD-189)
 - Fighter settings menu no longer draws the fight behind it (5 fps → 60 fps without a GPU); new e2e `fighter settings: the arena is not drawn behind the menu` fails without the fix (27 vs 42 frames) and passes with it.
 - Game Modes carousel: a drag right after an arrow click moves on instead of snapping back.
