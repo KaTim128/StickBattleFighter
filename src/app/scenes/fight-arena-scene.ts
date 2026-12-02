@@ -3486,8 +3486,18 @@ export class FightArenaScene implements ArenaScene {
     ac.electricDamage += dealt;
     if (target.combatant.isKo || target.combatant.electricImmuneS > 0) return;
     if (this.rng() < electricStage(ac.electricDamage).chance) {
-      target.combatant.stun(ELECTRIC_STUN.stunS);
-      target.combatant.electricImmuneS = ELECTRIC_STUN.chainImmunityS;
+      // Paralysis (owner, 02/12/2026): it cuts the target's attack short midway, it does not merely stop a new one. A normal attack or ability that is under
+      // way (wind-up, strike, dash, burst...) is cancelled; an ultimate that has begun is not (it keeps its own rules).
+      const t = target;
+      const casting = t.caster?.cast?.def.slot === 'ult' || this.abilities?.world.drivingDef(t.name)?.slot === 'ult';
+      t.combo.interrupt();
+      t.scriptedAttack = null;
+      if (!casting && this.abilities) {
+        t.caster?.interrupt(true);
+        this.abilities.world.cancel(t.name, this.abilities);
+      }
+      t.combatant.stun(ELECTRIC_STUN.stunS);
+      t.combatant.electricImmuneS = ELECTRIC_STUN.chainImmunityS;
     }
   }
 
