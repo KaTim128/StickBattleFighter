@@ -3142,8 +3142,8 @@ export class FightArenaScene implements ArenaScene {
         },
         stepS,
       );
-      if (f === this.playerFighter) {
-        // Target lock (owner, 12/11/2026): while an opponent is in sight the player always faces it,
+      if (f === this.playerFighter || (this.humanOpponent !== null && f === this.dummyFighter)) {
+        // Target lock (owner, 12/11/2026; the online second human gets it too): while an opponent is in sight the player always faces it,
         // whichever way they move (strafing, backing off). With nobody in sight, blinded, or the
         // opponent out of view, the fighter faces the way it moves.
         const lock = !cast && !this.targeting ? this.lockTarget(f) : null;

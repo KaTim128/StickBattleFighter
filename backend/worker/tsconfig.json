@@ -11,5 +11,5 @@
     "lib": ["ES2022"],
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["src", "../../src/online/protocol.ts", "../../src/online/room.ts", "../../src/online/tick.ts"]
+  "include": ["src", "src/game-sim.d.ts", "../../src/online/protocol.ts", "../../src/online/room.ts", "../../src/online/tick.ts", "../../src/online/snapshot.ts"]
 }

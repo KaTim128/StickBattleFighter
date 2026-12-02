@@ -139,3 +139,13 @@ describe('Room views never leak a player secret', () => {
     expect(forA).not.toContain('secret-b');
   });
 });
+
+describe('Room seats', () => {
+  it('seats are in joining order and map back to players', () => {
+    const r = new Room('ABCDE', new Set(['inferno']), 0);
+    r.join('a', 'Alice', 0);
+    r.join('b', 'Bob', 0);
+    expect([r.seatOf('a'), r.seatOf('b'), r.seatOf('zzz')]).toEqual([0, 1, null]);
+    expect([r.idAt(0), r.idAt(1)]).toEqual(['a', 'b']);
+  });
+});

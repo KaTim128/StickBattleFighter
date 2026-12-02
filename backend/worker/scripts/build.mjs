@@ -47,7 +47,7 @@ await build({
   outfile: join(out, 'worker.mjs'),
   external: ['*.wasm', 'cloudflare:*'],
   plugins: [stubAssets],
-  alias: { '@dimforge/rapier2d': join(vendor, 'rapier.js') },
+  alias: { '@dimforge/rapier2d': join(vendor, 'rapier.js'), 'game-sim': resolve(here, '../../../src/online/fight-sim.ts') },
   define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.env.VITE_ONLINE_URL': 'undefined', 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' },
   logLevel: 'warning',
 });

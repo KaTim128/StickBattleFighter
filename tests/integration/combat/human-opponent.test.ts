@@ -21,7 +21,7 @@ describe('second human opponent', () => {
       one,
       () => ({ width: 1280, height: 720 }),
       false,
-      { player: 'inferno', opponent: 'shroud', difficulty: 'hard', humanOpponent: two },
+      { player: 'inferno', opponent: 'shroud', difficulty: 'hard', humanOpponent: two, match: { spectate: false } },
     );
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
@@ -61,6 +61,38 @@ describe('second human opponent', () => {
       if (len < 1.6 && i % 20 === 0) two.pressMelee();
       scenes.update(1 / 60);
     }
+    expect(p.combatant.hp).toBeLessThan(hp0);
+    scenes.clear();
+  }, 60_000);
+});
+
+describe('second human faces its foe', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+  // Regression (02/12/2026): the target lock only applied to the first player, so a second human never turned toward a standing foe and every punch missed.
+  it('turns toward a target that stands still and hurts it', async () => {
+    const two = new PlayerIntents();
+    const scene = new FightArenaScene({ ...TRAINING_YARD, props: [], interiorWalls: [] }, new Container(), new PlayerIntents(), () => ({ width: 1280, height: 720 }), false, {
+      player: 'inferno',
+      opponent: 'shroud',
+      humanOpponent: two,
+    });
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    for (let i = 0; i < 360; i++) scenes.update(1 / 60);
+    const p = scene.playerFighter;
+    const o = scene.dummyFighter;
+    const hp0 = p.combatant.hp;
+    for (let i = 0; i < 600; i++) {
+      const dx = p.x - o.x;
+      const dy = p.y - o.y;
+      const len = Math.hypot(dx, dy) || 1;
+      two.setMove('net', len > 1.2 ? { x: dx / len, y: dy / len } : { x: 0, y: 0 });
+      if (len < 1.6 && i % 20 === 0) two.pressMelee();
+      scenes.update(1 / 60);
+    }
+    expect(o.aim.x * (p.x - o.x) + o.aim.y * (p.y - o.y)).toBeGreaterThan(0);
     expect(p.combatant.hp).toBeLessThan(hp0);
     scenes.clear();
   }, 60_000);

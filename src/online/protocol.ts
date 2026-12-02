@@ -1,3 +1,4 @@
+import type { FightSnapshot } from './snapshot';
 /**
  * Online play, shared protocol (owner, 02/12/2026: private 1v1 rooms, server-authoritative, Cloudflare Workers; see ONLINE_ARCHITECTURE.md and TD-188).
  * Pure types and validation, imported by the client and by the Cloudflare Worker alike: it touches no DOM and no game engine.
@@ -42,10 +43,35 @@ export type ClientMessage =
   | { readonly t: 'arena'; readonly arena: OnlineArena }
   | { readonly t: 'ready'; readonly ready: boolean }
   | { readonly t: 'start' }
-  | { readonly t: 'leave' };
+  | { readonly t: 'leave' }
+  /** One frame of a player's controls during a fight (sent about 20 times a second, and at once on a button press). */
+  | { readonly t: 'input'; readonly frame: InputFrame };
+
+/** One-shot button presses in an input frame. */
+export const PRESS_KINDS = ['heavy', 'dodge', 'jump', 'a1', 'a2', 'a3', 'a4', 'ult', 'interact'] as const;
+export type PressKind = (typeof PRESS_KINDS)[number];
+
+/**
+ * A player's controls at one moment. `seq` counts up so the server can say which frame it has applied (the client replays the rest).
+ * Held state (`mx`, `my`, `melee`, `sprint`) is sent every frame; `press` lists button presses since the last frame.
+ */
+export interface InputFrame {
+  readonly seq: number;
+  /** World-space movement, each -1 to 1. */
+  readonly mx: number;
+  readonly my: number;
+  readonly melee: boolean;
+  readonly sprint: boolean;
+  readonly press: readonly PressKind[];
+}
 
 export type ServerMessage =
   | { readonly t: 'room'; readonly room: RoomView }
+  /** The fight begins: who plays which seat, and where. Sent once, right after the host presses start. */
+  | { readonly t: 'start'; readonly arena: OnlineArena; readonly seats: readonly [{ readonly fighter: string; readonly name: string }, { readonly fighter: string; readonly name: string }] }
+  /** One tick of the running fight. */
+  | { readonly t: 'snap'; readonly s: FightSnapshot }
+  | { readonly t: 'result'; readonly winner: 'p1' | 'p2'; readonly by: 'ko' | 'time' | 'forfeit' }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
   | { readonly t: 'closed'; readonly reason: 'expired' | 'host-left' | 'kicked' };
 
@@ -101,7 +127,30 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
       return { ok: true, value: { t: 'start' } };
     case 'leave':
       return { ok: true, value: { t: 'leave' } };
+    case 'input': {
+      const f = parseInputFrame(m.frame);
+      return f ? { ok: true, value: { t: 'input', frame: f } } : bad('bad-message', 'Bad input frame.');
+    }
     default:
       return bad('bad-message', 'Unknown message.');
   }
+}
+
+const axis = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= -1 && v <= 1 ? Math.round(v * 100) / 100 : null);
+
+function parseInputFrame(raw: unknown): InputFrame | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const f = raw as Record<string, unknown>;
+  const mx = axis(f.mx);
+  const my = axis(f.my);
+  if (mx === null || my === null) return null;
+  if (!(typeof f.seq === 'number' && Number.isInteger(f.seq) && f.seq >= 0 && f.seq < 2 ** 31)) return null;
+  if (typeof f.melee !== 'boolean' || typeof f.sprint !== 'boolean') return null;
+  if (!Array.isArray(f.press) || f.press.length > 6) return null;
+  const press: PressKind[] = [];
+  for (const k of f.press) {
+    if (!(PRESS_KINDS as readonly unknown[]).includes(k)) return null;
+    press.push(k as PressKind);
+  }
+  return { seq: f.seq, mx, my, melee: f.melee, sprint: f.sprint, press };
 }

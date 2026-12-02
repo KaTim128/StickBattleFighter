@@ -2,6 +2,8 @@ import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { playableFighters } from '../../../src/characters/roster';
 import { parseClientMessage, type ClientMessage, type ErrorCode, type ServerMessage } from '../../../src/online/protocol';
 import { Room } from '../../../src/online/room';
+import { SERVER_TICK_S } from '../../../src/online/tick';
+import { FightSim } from 'game-sim';
 
 /**
  * One Durable Object per room, built for the Cloudflare FREE plan (owner, 02/12/2026; TD-188):
@@ -14,6 +16,8 @@ import { Room } from '../../../src/online/room';
  */
 const FIGHTERS: ReadonlySet<string> = new Set(playableFighters(BUILT_IN_LIBRARY).map((c) => c.id));
 const MAX_MESSAGES_PER_S = 20;
+/** Input frames come at about 20 a second plus button presses; they get their own, higher allowance. */
+const MAX_INPUTS_PER_S = 60;
 const ROOM_KEY = 'room';
 
 /** Survives hibernation on the socket itself. */
@@ -28,12 +32,20 @@ const token = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map(
 
 export class RoomObject {
   private room: Room | null = null;
+  /** The running fight (memory only: a fight does not survive the object being replaced, it ends instead). */
+  private sim: FightSim | null = null;
+  private loop: ReturnType<typeof setInterval> | null = null;
+  private lastTickMs = 0;
 
   constructor(private readonly ctx: DurableObjectState) {
     // Wake-up: rebuild the room from storage before any message is handled.
     void ctx.blockConcurrencyWhile(async () => {
       const snap = await ctx.storage.get<ReturnType<Room['snapshot']>>(ROOM_KEY);
-      if (snap) this.room = Room.restore(snap, FIGHTERS);
+      if (snap) {
+        this.room = Room.restore(snap, FIGHTERS);
+        // A fight cannot be resumed after the object was replaced (an update): it ends, and the players are sent back to the lobby view.
+        if (this.room.phase === 'fight') this.room.finish();
+      }
     });
   }
 
@@ -66,11 +78,21 @@ export class RoomObject {
     }
     att.count++;
     this.setAttachment(ws, att);
-    if (att.count > MAX_MESSAGES_PER_S) return this.error(ws, 'rate-limited', 'Slow down.');
     const parsed = parseClientMessage(typeof data === 'string' ? data : '');
     if (!parsed.ok) return this.error(ws, parsed.code, parsed.message);
+    const isInput = parsed.value.t === 'input';
+    if (att.count > (isInput ? MAX_INPUTS_PER_S : MAX_MESSAGES_PER_S)) return isInput ? undefined : this.error(ws, 'rate-limited', 'Slow down.');
     room.touch(t);
+    if (isInput) {
+      // The hot path during a fight: no storage write, no broadcast.
+      if (parsed.value.t === 'input' && att.id && this.sim) {
+        const seat = room.seatOf(att.id);
+        if (seat !== null) this.sim.input(seat, parsed.value.frame);
+      }
+      return;
+    }
     this.handle(ws, att, room, parsed.value, t);
+    if (room.phase === 'fight' && !this.sim && !this.starting) await this.beginFight(room);
     await this.save();
   }
 
@@ -85,8 +107,16 @@ export class RoomObject {
   /** Housekeeping at the room's next deadline: drop players whose reconnect window ran out, close an empty or inactive room. */
   async alarm(): Promise<void> {
     if (!this.room) return;
-    const { expired } = this.room.tick(nowS());
+    const fighting = this.room.phase === 'fight';
+    const { expired, droppedSeats } = this.room.tick(nowS());
+    if (fighting && droppedSeats.length > 0 && this.sim) {
+      // A player who never came back forfeits: the other seat wins.
+      this.broadcastAll({ t: 'result', winner: droppedSeats[0] === 0 ? 'p2' : 'p1', by: 'forfeit' });
+      this.room.finish();
+      this.endFight();
+    }
     if (expired) {
+      this.endFight();
       this.broadcastAll({ t: 'closed', reason: 'expired' });
       for (const ws of this.ctx.getWebSockets()) ws.close(1000, 'expired');
       this.room = null;
@@ -95,6 +125,51 @@ export class RoomObject {
     }
     this.broadcast();
     await this.save();
+  }
+
+  private starting = false;
+
+  /** The host pressed start: build the real fight, tell both players, and run it at the server tick rate. */
+  private async beginFight(room: Room): Promise<void> {
+    this.starting = true;
+    try {
+      const setup = room.setup();
+      const [a, b] = setup.players;
+      if (!a || !b) return;
+      this.sim = await FightSim.create({ arena: setup.arena, seats: [{ fighter: a.fighter }, { fighter: b.fighter }] });
+      this.broadcastAll({ t: 'start', arena: setup.arena, seats: [{ fighter: a.fighter, name: a.name }, { fighter: b.fighter, name: b.name }] });
+      this.lastTickMs = Date.now();
+      this.loop = setInterval(() => this.runTick(), Math.round(SERVER_TICK_S * 1000));
+    } finally {
+      this.starting = false;
+    }
+  }
+
+  /** One server tick: advance the real fight by the time that passed and send each player ONE snapshot frame. */
+  private runTick(): void {
+    const sim = this.sim;
+    const room = this.room;
+    if (!sim || !room) return this.endFight();
+    const now = Date.now();
+    const snaps = sim.advance((now - this.lastTickMs) / 1000);
+    this.lastTickMs = now;
+    const last = snaps[snaps.length - 1];
+    if (last) this.broadcastAll({ t: 'snap', s: last }); // a late tick sends only the newest state, never a burst
+    const r = sim.result;
+    if (r) {
+      this.broadcastAll({ t: 'result', winner: r.winner, by: r.by });
+      room.finish();
+      room.touch(now / 1000);
+      this.endFight();
+      void this.save();
+    }
+  }
+
+  private endFight(): void {
+    if (this.loop !== null) clearInterval(this.loop);
+    this.loop = null;
+    this.sim?.dispose();
+    this.sim = null;
   }
 
   private handle(ws: WebSocket, att: Attachment, room: Room, m: ClientMessage, t: number): void {
@@ -108,6 +183,7 @@ export class RoomObject {
       return this.broadcast();
     }
     if (!att.id) return this.error(ws, 'bad-message', 'Say hello first.');
+    if (m.t === 'input') return;
     const id = att.id;
     const r =
       m.t === 'pick'
@@ -131,6 +207,8 @@ export class RoomObject {
   private async dropped(ws: WebSocket): Promise<void> {
     const att = this.attachment(ws);
     if (att?.id && this.room) {
+      const seat = this.room.seatOf(att.id);
+      if (seat !== null) this.sim?.release(seat);
       this.room.disconnect(att.id, nowS());
       this.broadcast();
       await this.save();

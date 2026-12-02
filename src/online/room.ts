@@ -168,16 +168,30 @@ export class Room {
   }
 
   /** Housekeeping: drop players whose reconnect window ran out. Returns whether the room itself has expired (nobody left, or no activity for `ROOM_IDLE_EXPIRY_S`). */
-  tick(nowS: number): { expired: boolean; dropped: string[] } {
+  tick(nowS: number): { expired: boolean; dropped: string[]; droppedSeats: (0 | 1)[] } {
     const dropped: string[] = [];
+    const droppedSeats: (0 | 1)[] = [];
     for (const m of [...this.members.values()]) {
       if (m.droppedAt !== null && nowS - m.droppedAt > RECONNECT_GRACE_S) {
         dropped.push(m.id);
+        const seat = this.seatOf(m.id);
+        if (seat !== null) droppedSeats.push(seat);
         this.leave(m.id, nowS);
       }
     }
     const expired = this.members.size === 0 || nowS - this.lastActivityS > ROOM_IDLE_EXPIRY_S;
-    return { expired, dropped };
+    return { expired, dropped, droppedSeats };
+  }
+
+  /** Which seat (0 = p1, the first to join; 1 = p2) a player holds, or null. */
+  seatOf(id: string): 0 | 1 | null {
+    const i = [...this.members.keys()].indexOf(id);
+    return i === 0 || i === 1 ? i : null;
+  }
+
+  /** The player who holds a seat, if any (used to hand the win to the other when someone never comes back). */
+  idAt(seat: 0 | 1): string | null {
+    return [...this.members.keys()][seat] ?? null;
   }
 
   has(id: string): boolean {
