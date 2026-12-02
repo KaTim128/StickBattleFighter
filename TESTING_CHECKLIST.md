@@ -856,3 +856,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Compact panels (02/12/2026): checked in screenshots (Settings at 1280x720 and 844x390; Fighter Controls at 1280x720, no scrolling). Not checked: the other small panels (quit dialog, tutorial), a real phone.
 
 - [x] Mobile hold-and-drag aiming (02/12/2026): tests/unit/input/joystick-origin.test.ts (`dragAim`); checked in an emulated 844x390 touch browser with Aerion's Celestial Tempest (press → targeting, drag → target moves, lift → fires, meter spent). Not checked: a real phone, and the cancel-by-returning-to-centre path in a browser.
+
+- [x] 2 vs 2 partner screen (02/12/2026): checked in an emulated 844x390 touch browser (fighter screen → FIGHT → partner screen → pick → the fight URL carries the chosen partner and opponents). Not covered by an automated test.
