@@ -2732,13 +2732,6 @@ export class FightArenaScene implements ArenaScene {
         away,
         0xffd1ec,
       );
-      // One valid connection defeats the target, whatever HP, guard, barrier or armour it has (spec 5.5). Once: the burst happens once.
-      if (spec.oneHitDefeat && !o.combatant.isKo) {
-        o.combatant.takeUnguardedDamage(o.combatant.hp);
-        this.events.push({ kind: 'ko', target: o.name, x: o.x, y: o.y - headTop(o), amount: 0 });
-        this.characterSound(o, 'defeat');
-        this.shake.addTrauma(0.7);
-      }
     }
     this.abilities?.emit({
       kind: 'impact',

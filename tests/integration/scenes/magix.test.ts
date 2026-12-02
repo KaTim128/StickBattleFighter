@@ -100,15 +100,17 @@ describe('Magix', () => {
     scenes.clear();
   }, 30_000);
 
-  it('A Rabbit defeats whoever it connects with in one go, through guard, barrier and armour (spec 5.5)', async () => {
-    const { scene, scenes, run, runUntil, cast, foe } = await setup('rampage', 3);
-    foe().combatant.raiseBarrier(5000, 10); // a huge shield does not help
+  it('A Rabbit is no one-hit kill (owner, 02/12/2026): its burst deals its ordinary 62 damage, and the rabbit itself has 1 health', async () => {
+    const { scene, scenes, runUntil, cast, foe } = await setup('rampage', 3);
     const hp0 = foe().combatant.hp;
-    expect(hp0).toBeGreaterThan(900);
     cast('a2');
-    runUntil(() => foe().combatant.isKo, 6);
-    expect(foe().combatant.isKo).toBe(true);
-    expect(scene.matchResult === null || scene.matchResult).toBeDefined();
+    runUntil(() => foe().combatant.hp < hp0, 6);
+    expect(foe().combatant.isKo).toBe(false);
+    const lost = hp0 - foe().combatant.hp;
+    expect(lost).toBeGreaterThan(30);
+    expect(lost).toBeLessThan(120);
+    const rabbit = (scene as unknown as { summons: { list: { combatant: { stats: { maxHp: number } } }[] } }).summons.list[0];
+    if (rabbit) expect(rabbit.combatant.stats.maxHp).toBe(1);
     scenes.clear();
   }, 30_000);
 

@@ -56,7 +56,7 @@ export const MAGIX_KIT: AbilityKit = {
     name: 'A Rabbit',
     label: 'RABBIT',
     description:
-      'Opens his hands and a white rabbit hops out and runs at the nearest opponent. It bursts into confetti a second after it reaches them, or after 2 seconds wherever it is, hurting and knocking back everyone close. Hitting the rabbit sets it off early, so keep your distance from it and keep your guard up.',
+      'Opens his hands and a white rabbit hops out and runs at the nearest opponent. It bursts into confetti a second after it reaches them, or after 3 seconds wherever it is, hurting and knocking back everyone close. The rabbit has only 1 health, so any hit sets it off early, so keep your distance from it and keep your guard up.',
     icon: 'rabbit',
     slot: 'a2',
     staminaCost: 24,
@@ -73,7 +73,7 @@ export const MAGIX_KIT: AbilityKit = {
       count: 1,
       lifeS: 3, // it goes off after 3 seconds wherever it is (owner, 26/11/2026; the data had been left at 2)
       maxAlive: 1,
-      rabbit: { oneHitDefeat: true, fuseS: 1, armRangeM: 1.3, radiusM: 2.4, damage: 62, knockbackMps: 9, hopSpeedMps: 6.5 },
+      rabbit: { fuseS: 1, armRangeM: 1.3, radiusM: 2.4, damage: 62, knockbackMps: 9, hopSpeedMps: 6.5 },
     },
     vfx: 'magix-rabbit',
     sfx: { cast: 'magic-poof', release: 'rabbit-hop', impact: 'confetti-pop' },

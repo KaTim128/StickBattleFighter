@@ -1401,3 +1401,8 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** a new "chain" delivery type (more code, a second leap implementation); making roots a new status (the fog status already slows, expires by itself and shows).
 - **Trade-offs:** the roots are a heavy slow (12 % speed), not a hard lock, so a dodge-roll button press is still possible; Belati Rantai's recovery is long (1 s) because the leap runs inside its cast.
 - **Status:** accepted.
+
+## TD-187: the rabbit is no longer a one-hit kill; it has 1 health (02/12/2026)
+- **Context:** the consolidated specification (5.5) had Magix's rabbit defeat whoever its burst connected with. The owner reversed it: the rabbit deals its previous damage and is fragile instead.
+- **Decision:** the burst deals its ordinary 62 damage (knockback and the dodge-avoids-it rule unchanged); the `oneHitDefeat` rabbit option and its scene code are removed; the rabbit's own health is 1, so any hit sets it off early. The description now says 3 seconds (the data's life), which had been left at 2.
+- **Status:** accepted (supersedes the one-hit defeat of 5.5).

@@ -1,6 +1,6 @@
 {
   "id": "rabbit-stats",
-  "maxHp": 24,
+  "maxHp": 1,
   "maxStamina": 100,
   "staminaRegenPerS": 30,
   "staminaRegenDelayS": 0.7,

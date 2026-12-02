@@ -389,9 +389,7 @@ export interface SummonSpec {
     readonly damage: number;
     readonly knockbackMps: number;
     readonly hopSpeedMps: number;
-    /** A valid connection defeats the target outright (owner spec 5.5): only a dodge / invulnerability avoids it, never a guard, barrier or armour. */
-    readonly oneHitDefeat?: boolean;
-  };
+    };
   /** Seconds the summoner spends drawing them before they appear (Ink Clone: a stick figure is brushed on the floor, then it rises). */
   readonly drawS?: number;
 }
