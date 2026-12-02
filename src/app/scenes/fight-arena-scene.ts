@@ -532,7 +532,7 @@ export class FightArenaScene implements ArenaScene {
       },
       get opponentMashRate() {
         const d = scene.dummyFighter.def;
-        return d.ai.clashMashRate * clashFactor(d);
+        return d.ai.clashMashRate * clashFactor(d) * scene.difficulty.clashMash;
       },
       playerClashFactor: () => clashFactor(this.playerFighter.def),
       playerAiMashRate: () => {

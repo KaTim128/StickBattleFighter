@@ -45,6 +45,7 @@ describe('AI brain designs', () => {
       expect(b.ultPatience, `${b.id} ultPatience`).toBeGreaterThan(a.ultPatience);
       expect(b.moveSkill, `${b.id} moveSkill`).toBeGreaterThan(a.moveSkill);
       expect(b.propThrowPerS, `${b.id} propThrowPerS`).toBeGreaterThan(a.propThrowPerS);
+      expect(b.clashMash, `${b.id} clashMash`).toBeGreaterThan(a.clashMash); // Clash mashing scales with difficulty (spec 7.7)
     }
     expect(DIFFICULTIES.easy.hazardSense).toBe(0); // Easy walks into danger
     expect(DIFFICULTIES.easy.ultNeedsMoment).toBe(false);

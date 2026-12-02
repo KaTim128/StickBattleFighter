@@ -59,6 +59,8 @@ export interface Difficulty {
    * direction, and how readily it uses its movement abilities (dashes, teleports) to escape or close in.
    */
   readonly moveSkill: number;
+  /** How hard the AI mashes in a Clash, as a multiple of its data's mash rate (owner spec 7.7: Easy..Expert scale it; no stat cheats elsewhere). */
+  readonly clashMash: number;
 }
 
 export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
@@ -84,6 +86,7 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     ultPatience: 0.0,
     ultNeedsMoment: false,
     moveSkill: 0.1,
+    clashMash: 0.7,
   },
   normal: {
     id: 'normal',
@@ -107,6 +110,7 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     ultPatience: 0.3,
     ultNeedsMoment: false,
     moveSkill: 0.4,
+    clashMash: 0.9,
   },
   hard: {
     id: 'hard',
@@ -130,6 +134,7 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     ultPatience: 0.5,
     ultNeedsMoment: true,
     moveSkill: 0.7,
+    clashMash: 1.05,
   },
   expert: {
     id: 'expert',
@@ -153,6 +158,7 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     ultPatience: 0.7,
     ultNeedsMoment: true,
     moveSkill: 1,
+    clashMash: 1.2,
   },
 };
 
