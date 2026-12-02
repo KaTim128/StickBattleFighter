@@ -347,7 +347,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             loadouts: { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
             difficulty: params.get('difficulty') ?? undefined,
             fightBack: params.get('fightback') !== '0',
-            dummyActive: params.get('dummy') === 'active',
+            // One Open Zone toggle: the opponent moves and fights (dummy included) or stands still and passive (`?fightback=0`); `?dummy=active` still forces it on.
+            dummyActive: params.has('practice') ? params.get('fightback') !== '0' : params.get('dummy') === 'active',
             // A tournament match ends; `watch` is an AI battle the player watches (owner, 13/11/2026).
             match:
               (params.get('mode') === 'tournament' && params.has('match')) || teamFight || squadFight
@@ -872,6 +873,15 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           : undefined,
       // ...and only in a real Open Zone fight, never in the Settings opened from a menu or title screen (owner, 02/12/2026).
       canChangeCharacter: () => params.has('practice') && !front.isOpen,
+      // The opponent can be made passive or active at any moment of an Open Zone fight; it takes effect at once.
+      opponent:
+        scene instanceof FightArenaScene
+          ? {
+              available: () => params.has('practice') && !front.isOpen && !scene.match,
+              get: () => scene.fightBack,
+              set: (on) => scene.setOpponentActive(on),
+            }
+          : undefined,
     },
     () => {
       // Escape while aiming cancels the aim (owner, 12/11/2026) rather than opening the settings.
@@ -986,7 +996,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       next.set('opponent', setup.opponent);
       next.set('difficulty', setup.difficulty);
       if (setup.fightBack === false) next.set('fightback', '0');
-      if (setup.dummyActive) next.set('dummy', 'active');
       next.set('practice', '');
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');

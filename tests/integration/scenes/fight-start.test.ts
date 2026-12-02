@@ -39,8 +39,9 @@ describe('squaring up before the fight', () => {
         const o = scene.dummyFighter;
         const d = Math.hypot(o.x - p.x, o.y - p.y);
         // Spec 7.5 (30/11/2026): further apart than any basic melee reach, so nobody is hit the instant FIGHT starts.
-        expect(d).toBeGreaterThan(4);
-        expect(d).toBeLessThan(5);
+        // 7.5 m apart since 02/12/2026 (owner: neither can attack at once; it was 4.5 m).
+        expect(d).toBeGreaterThan(7);
+        expect(d).toBeLessThan(8);
         // Each faces the other.
         expect((p.aim.x * (o.x - p.x) + p.aim.y * (o.y - p.y)) / d).toBeGreaterThan(0.9);
         expect((o.aim.x * (p.x - o.x) + o.aim.y * (p.y - o.y)) / d).toBeGreaterThan(0.9);

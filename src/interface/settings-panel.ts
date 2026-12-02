@@ -20,7 +20,7 @@ export class SettingsPanel {
     private readonly settings: SettingsState,
     private readonly onOpenChange: (open: boolean) => void,
     /** Game actions shown at the bottom: leave the fight; open the controls of the fighter being played. */
-    actions: { leave?: () => void; fighterControls?: () => void; changeCharacter?: () => void; /** Change Character shows only while this is true (Open Zone, owner 02/12/2026). */ canChangeCharacter?: () => boolean } = {},
+    actions: { leave?: () => void; fighterControls?: () => void; changeCharacter?: () => void; /** Change Character shows only while this is true (Open Zone, owner 02/12/2026). */ canChangeCharacter?: () => boolean; /** The Open Zone opponent toggle, live in the fight (owner, 02/12/2026). */ opponent?: { available(): boolean; get(): boolean; set(on: boolean): void } } = {},
     /** Escape cancels an ability being aimed instead (owner, 12/11/2026); true when it did. */
     private readonly escapeTaken: () => boolean = () => false,
   ) {
@@ -66,6 +66,7 @@ export class SettingsPanel {
         </section>
         <div class="settings-actions">
           <button type="button" class="settings-name-save">Change name</button>
+          <button type="button" class="settings-opponent" hidden>Opponent: ON</button>
           <button type="button" class="settings-change-character" hidden>Change Character</button>
           <button type="button" class="settings-fighter-keys">Change Fighter Keybinds</button>
           <button type="button" class="settings-leave">Leave</button>
@@ -76,7 +77,18 @@ export class SettingsPanel {
     const keys = this.root.querySelector<HTMLButtonElement>('.settings-fighter-keys')!;
     const change = this.root.querySelector<HTMLButtonElement>('.settings-change-character')!;
     change.hidden = true;
+    const opp = this.root.querySelector<HTMLButtonElement>('.settings-opponent')!;
+    const oppText = (): void => {
+      opp.textContent = `Opponent: ${actions.opponent?.get() ? 'ON' : 'OFF'}`;
+      opp.setAttribute('aria-pressed', String(actions.opponent?.get() === true));
+    };
+    opp.addEventListener('click', () => {
+      actions.opponent?.set(!actions.opponent.get());
+      oppText();
+    });
     this.refreshChange = (): void => {
+      opp.hidden = !actions.opponent?.available();
+      if (!opp.hidden) oppText();
       change.hidden = !actions.changeCharacter || !(actions.canChangeCharacter?.() ?? true);
     };
     change.addEventListener('click', () => {

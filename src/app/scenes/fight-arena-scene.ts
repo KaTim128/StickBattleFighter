@@ -254,7 +254,7 @@ const NAV_REFRESH_S = 2;
 /** How often an AI re-plans its route to the target. */
 const AI_ROUTE_EVERY_S = 0.4;
 /** How far apart the fighters stand, facing each other, when READY... FIGHT! begins (metres). */
-const FIGHT_START_GAP_M = 4.5;
+const FIGHT_START_GAP_M = 7.5;
 /** Seconds between the deciding KO and the result (the fall and dust play out). */
 const MATCH_END_PAUSE_S = 2.5;
 
@@ -2445,6 +2445,12 @@ export class FightArenaScene implements ArenaScene {
     return { from, to, radiusM: d.radiusM, maxRangeM: leapForm(d, f.buff?.empowersLeap === true).maxRangeM, straight: d.anchor !== undefined };
   }
 
+  /** The Open Zone opponent toggle, flipped at any moment (Settings): the dummy and AI opponents start or stop moving and fighting at once. */
+  setOpponentActive(on: boolean): void {
+    this.fightBack = on;
+    this.dummyActive = on;
+  }
+
   /** The dummy holds its ground and faces you; with "dummy attacks" on it jabs back when you are close. */
   private controlDummy(f: FighterEntity, stepS: number): void {
     const p = this.playerFighter;
@@ -2602,7 +2608,9 @@ export class FightArenaScene implements ArenaScene {
     else if (!sees && c.canAct && !f.combo.attack && !caster?.cast && Math.hypot(out.move.x, out.move.y) > 0.1)
       f.faceToward(out.move.x, out.move.y);
     // Defending as its personality does: a dodge back, or the guard up for a moment.
-    if (out.dodge && !f.airborne && !caster?.cast && c.tryDodge()) {
+    // (Open Zone opponent toggle OFF: no dodging either, it stands still and passive.)
+    const passive = !this.fightBack && !this.match && f.team !== this.playerFighter.team;
+    if (!passive && out.dodge && !f.airborne && !caster?.cast && c.tryDodge()) {
       f.combo.interrupt();
       this.startBackDodge(f);
     }
@@ -2610,7 +2618,7 @@ export class FightArenaScene implements ArenaScene {
     // Never stuck (owner, 13/11/2026): pushing against furniture, a wall or a body without moving,
     // it slides aside for a moment (alternating sides), hops if it can, and plans a fresh route.
     let move = out.move;
-    const pushing = Math.hypot(move.x, move.y) > 0.3 && c.canAct && !f.combo.attack && !caster?.cast;
+    const pushing = !passive && Math.hypot(move.x, move.y) > 0.3 && c.canAct && !f.combo.attack && !caster?.cast;
     // Real movement since the last step (a body pressed into furniture keeps its velocity but not its place).
     const movedMps = f.aiLastPos ? Math.hypot(f.x - f.aiLastPos.x, f.y - f.aiLastPos.y) / stepS : 1;
     f.aiLastPos = { x: f.x, y: f.y };
@@ -2682,6 +2690,10 @@ export class FightArenaScene implements ArenaScene {
       out.ability = null;
       out.heavy = false;
       out.melee = false;
+      // Opponent toggle OFF (owner, 02/12/2026): stationary as well as passive, for practice.
+      move = { x: 0, y: 0 };
+      out.jump = false;
+      out.sprint = false;
     }
     if (out.ability && this.abilities) {
       const started = this.abilities.tryCast(f, out.ability.slot, out.ability.at) === null;

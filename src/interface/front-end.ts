@@ -1054,7 +1054,7 @@ export class FrontEnd {
         },
       );
     if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
-    if (this.selectFor === 'practice') bar.append(this.fightBackToggle(), this.movingDummyToggle());
+    if (this.selectFor === 'practice') bar.append(this.opponentToggle());
     bar.append(
       dropdownField(
         'Difficulty',
@@ -1150,31 +1150,21 @@ export class FrontEnd {
     sec.append(head, info, stage, roster, bar);
   }
 
-  /** Open Zone "Fight Back" ON / OFF: ON, AI fighters fight the player; OFF, they never start an attack on the player. */
-  private fightBackToggle(): HTMLElement {
-    const label = el('label', 'fe-chips fe-fightback');
+  /**
+   * Open Zone "Opponent fights" (owner, 02/12/2026, one toggle for the old Fight Back and Moving dummy): ON, the dummy or any chosen opponent moves, attacks and
+   * fights back with its own AI; OFF, it stands still and passive for practice. It can also be flipped during the fight, from Settings.
+   */
+  private opponentToggle(): HTMLElement {
+    const label = el('label', 'fe-chips fe-opponent-ai');
     const box = document.createElement('input');
     box.type = 'checkbox';
-    box.dataset.fightback = '';
+    box.dataset.opponentAi = '';
     box.checked = this.choice.fightBack;
     box.addEventListener('change', () => {
       this.choice.fightBack = box.checked;
-    });
-    label.append(box, el('span', 'fe-chips-label', 'Fight Back'));
-    return label;
-  }
-
-  /** Open Zone "Moving dummy": the training dummy walks around the arena and fights like a sparring partner (owner, 02/12/2026). */
-  private movingDummyToggle(): HTMLElement {
-    const label = el('label', 'fe-chips fe-movingdummy');
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.dataset.movingDummy = '';
-    box.checked = this.choice.dummyActive;
-    box.addEventListener('change', () => {
       this.choice.dummyActive = box.checked;
     });
-    label.append(box, el('span', 'fe-chips-label', 'Moving dummy (walks and fights)'));
+    label.append(box, el('span', 'fe-chips-label', 'Opponent fights (moves and attacks)'));
     return label;
   }
 
