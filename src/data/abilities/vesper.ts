@@ -45,7 +45,7 @@ export const VESPER_KIT: AbilityKit = {
     delivery: { type: 'projectile', speedMps: 15, radiusM: 0.3, maxRangeM: 11, fan: { count: 5, spreadRad: 0.34 } },
     vfx: 'nightwing-volley',
     sfx: { cast: 'bat-flutter', release: 'bat-swarm', impact: 'bat-hit' },
-    look: { palette: BAT, flight: { trailPerS: 90, sparksPerS: 0, shimmer: false }, impact: bite(0.8, 0.15), hitFlash: 0xff8a9a },
+    look: { palette: BAT, flight: { trailPerS: 90, sparksPerS: 0, shimmer: false, bat: true }, impact: bite(0.8, 0.15), hitFlash: 0xff8a9a },
   },
   // A2 (E): Sanguine Grasp. A close bite that heals him for part of what it really takes.
   a2: {

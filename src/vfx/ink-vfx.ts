@@ -10,6 +10,7 @@ import {
   type Serpent,
   type Vortex,
 } from '../abilities/ink-world';
+import { drawBatVortex } from './creature-vfx';
 import { smoothPath } from '../rendering/ink-parts';
 import { ISO_T } from '../rendering/projection';
 
@@ -713,6 +714,12 @@ function vortex(f: Graphics, g: Graphics, P: Project, v: Vortex, t: number): voi
   const psy = v.def.vfx === 'gravity-vortex';
   const dark = psy ? 0x1a0b30 : BLACK;
   const rim = psy ? 0xc7a1ff : PALE;
+  if (v.def.vfx === 'nocturne-cage' && v.def.look) {
+    // Vesper's cage is a flock of bats circling, not ink.
+    const bats = v.collapsed ? null : 1;
+    drawBatVortex(f, g, v.x, v.y, spec.radiusM, spec.collapseRadiusM, ease(clamp01(v.ageS / 0.35)), clamp01((spec.durationS - v.ageS) / 0.5), bats === null ? clamp01(v.collapseS / COLLAPSE_S) : null, v.def.look.palette, t);
+    return;
+  }
   if (v.collapsed) {
     const k = clamp01(v.collapseS / COLLAPSE_S);
     const r = spec.collapseRadiusM * ease(k);

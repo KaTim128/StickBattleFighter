@@ -1233,6 +1233,12 @@ export interface MagicLook {
     readonly crescent?: boolean;
     /** Drawn as a small spinning crystal shard with a glinting trail (Prismor's Shard Volley). */
     readonly shard?: boolean;
+    /** Drawn as a flapping bat weaving along the real flight line (Vesper's Nightwing Volley). */
+    readonly bat?: boolean;
+    /** Drawn as a living strand: a whipping kelp lash with leaves, or a thorned root (Rawa's Kelp Snare, Belit Akar). */
+    readonly vine?: 'kelp' | 'root';
+    /** Drawn as a drifting cluster of glowing spores (Rawa's Wither Spores). */
+    readonly spore?: boolean;
   };
   /** On contact: a bright flash, then a burst of sparks and element particles, a ring, a scorch, smoke. */
   readonly impact?: {
@@ -1269,7 +1275,7 @@ export interface MagicLook {
    */
   readonly field?: 'clock' | 'vibration';
   /** A beam drawn as expanding rings of sound from the caster's mouth (Reson's Sonic Boom). */
-  readonly beamStyle?: 'scream' | 'lightning';
+  readonly beamStyle?: 'scream' | 'lightning' | 'vine';
   /** The caster's mouth opens while the ability runs: a wide roar or a thin high screech (Reson). */
   readonly shout?: 'scream' | 'screech';
   /** Afterimages trail the caster while this ability runs (Chronos). */

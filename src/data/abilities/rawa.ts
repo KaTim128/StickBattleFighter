@@ -43,7 +43,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'projectile', speedMps: 13, radiusM: 0.4, maxRangeM: 8 },
     vfx: 'kelp-snare',
     sfx: { cast: 'kelp-rustle', release: 'kelp-lash', impact: 'kelp-snare' },
-    look: { palette: SWAMP, flight: { trailPerS: 80, sparksPerS: 0, shimmer: false }, impact: puff(1.0, 0.15), hitFlash: 0xb6e06a },
+    look: { palette: SWAMP, flight: { trailPerS: 80, sparksPerS: 0, shimmer: false, vine: 'kelp' }, impact: puff(1.0, 0.15), hitFlash: 0xb6e06a },
   },
   // A2 (E): Bog Mist. A patch of swamp mist that slows everyone who stays in it.
   a2: {
@@ -87,7 +87,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'projectile', speedMps: 10, radiusM: 0.5, maxRangeM: 7 },
     vfx: 'wither-spores',
     sfx: { cast: 'spore-puff', release: 'spore-drift', impact: 'spore-burst' },
-    look: { palette: SWAMP, flight: { trailPerS: 60, sparksPerS: 0, shimmer: true }, impact: puff(1.4, 0.1), hitFlash: 0xd6f08a },
+    look: { palette: SWAMP, flight: { trailPerS: 60, sparksPerS: 0, shimmer: true, spore: true }, impact: puff(1.4, 0.1), hitFlash: 0xd6f08a },
   },
   // A4 (R): Sabit Flow. A five-strike Silat combination.
   a4: {
@@ -139,7 +139,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'projectile', speedMps: 16, radiusM: 0.35, maxRangeM: 6 },
     vfx: 'belit-akar',
     sfx: { cast: 'root-creak', release: 'root-hook', impact: 'root-yank' },
-    look: { palette: SWAMP, flight: { trailPerS: 100, sparksPerS: 0, shimmer: false }, impact: puff(0.9, 0.2), hitFlash: 0xb6e06a },
+    look: { palette: SWAMP, flight: { trailPerS: 100, sparksPerS: 0, shimmer: false, vine: 'root' }, impact: puff(0.9, 0.2), hitFlash: 0xb6e06a },
   },
   // Ultimate: Akar Bisa. A poisonous root the player steers.
   ult: {
@@ -162,7 +162,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'beam', scream: true, rangeM: 7, widthM: 0.7, durationS: 3.2, tickS: 0.4, turnRadPerS: 1.6 },
     vfx: 'akar-bisa',
     sfx: { cast: 'akar-rise', release: 'akar-roar', impact: 'akar-sting' },
-    look: { palette: SWAMP, impact: puff(1.2, 0.2), hitFlash: 0xb6e06a },
+    look: { palette: SWAMP, beamStyle: 'vine', impact: puff(1.2, 0.2), hitFlash: 0xb6e06a },
   },
   charge: chargeFor('akarBisa'),
 };

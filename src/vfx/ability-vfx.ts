@@ -6,6 +6,7 @@ import type { InkWorld } from '../abilities/ink-world';
 import type { MagixWorld } from '../abilities/magix-world';
 import { arcPath } from '../rendering/arc-path';
 import { ISO_T, iso } from '../rendering/projection';
+import { CreatureFx, drawBatBolt, drawBloodMoonWarning, drawBogMist, drawSporeBolt, drawVineBeam, drawVineBolt } from './creature-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 
@@ -422,6 +423,7 @@ export class AbilityVfx {
   private readonly flameRings: FlameRing[] = [];
   /** Fractional particle counts carried between frames (rate-based emitters). */
   private carry = 0;
+  private readonly creatures = new CreatureFx();
   private timeS = 0;
   private seed = 1;
 
@@ -466,7 +468,11 @@ export class AbilityVfx {
     this.timeS += dtS;
     this.inkBack.clear();
     this.inkFront.clear();
-    for (const fx of input.fx) this.onFx(fx);
+    for (const fx of input.fx) {
+      this.creatures.onFx(fx);
+      this.onFx(fx);
+    }
+    this.creatures.update(dtS);
     for (const hit of input.impacts) this.burst(hit);
     for (const d of input.dust) this.dustFrom(d);
     for (const lf of input.limbFlames ?? []) {
@@ -1447,6 +1453,10 @@ export class AbilityVfx {
       const pulse = 0.75 + 0.25 * Math.sin(t * 22);
       // The ring takes its element's colour for wind dives; everything else keeps the warning orange.
       const tp = tg.def.look?.airBody === 'wind' || tg.def.look?.telegraph ? tg.def.look.palette : FIRE;
+      if (tg.def.vfx === 'blood-moon-requiem') {
+        drawBloodMoonWarning(f, g, tg, tg.def.look?.palette ?? FIRE, t);
+        continue;
+      }
       if (tg.def.look?.telegraph === 'crystal') {
         // Prismor's ground warning: a pale crystal ring on the floor, shard marks growing from the middle as the moment nears.
         f.circle(tg.x, tg.y, tg.radiusM).fill({ color: tp.deep, alpha: 0.18 + 0.12 * k });
@@ -1541,6 +1551,10 @@ export class AbilityVfx {
       const pal = c.def.look?.palette ?? FIRE;
       if (c.mine) {
         this.landmine(f, g, c, t);
+        continue;
+      }
+      if (c.def.vfx === 'bog-mist') {
+        drawBogMist(f, g, c, pal, t);
         continue;
       }
       const life = Math.min(1, (1 - c.ageS / c.lifeS) * 3);
@@ -2196,6 +2210,10 @@ export class AbilityVfx {
       const d = b.def.delivery;
       if (d.type !== 'beam') continue;
       const pal = b.def.look?.palette ?? FIRE;
+      if (b.def.look?.beamStyle === 'vine') {
+        drawVineBeam(g, b, Math.min(1, (d.durationS - b.ageS) / 0.25), pal, t);
+        continue;
+      }
       if (b.def.look?.beamStyle === 'scream') {
         // A scream: rings of sound pouring out of his mouth, each wider and fainter than the last as it travels, with a shimmering
         // cone on the floor showing what the sound reaches.
@@ -2371,6 +2389,8 @@ export class AbilityVfx {
         .lineTo(a1.x + uy * 0.08, a1.y - ux * 0.08)
         .stroke({ width: 0.035, color: ch.palette.core, alpha: 1, cap: 'round', join: 'round' });
     }
+
+    this.creatures.draw(f, g, t);
 
     // Fireballs: glow, body, white-hot core and a fading trail; a shadow on the floor.
     for (const p of input.projectiles) {
@@ -2836,6 +2856,11 @@ export class AbilityVfx {
       this.flyingJar(g, c, p, pal, t);
       return;
     }
+    // Vesper's bats, Rawa's kelp lash and root, and her drifting spores are drawn as living things (creature-vfx.ts); the hit
+    // circle is still the projectile's own.
+    if (look.flight?.bat) return drawBatBolt(g, p, pal, bz, t);
+    if (look.flight?.vine) return drawVineBolt(g, p, look.flight.vine === 'root', pal, bz, t);
+    if (look.flight?.spore) return drawSporeBolt(g, p, pal, bz, t);
     // Kamaw's thrown sickle is drawn on the end of its chain (see `steelChain`).
     if (look.flight?.sickle) return;
     // A tornado shot is drawn as its funnel (see `funnels`), not as a bolt.
