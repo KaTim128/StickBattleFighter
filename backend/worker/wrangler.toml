@@ -1,5 +1,9 @@
 name = "stickman-arena-online"
-main = "src/index.ts"
+main = "dist/worker.mjs"
+
+[build]
+command = "node scripts/build.mjs"
+watch_dir = ["src", "../../src/online"]
 compatibility_date = "2025-01-01"
 
 [[durable_objects.bindings]]
