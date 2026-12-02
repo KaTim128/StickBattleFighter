@@ -17,6 +17,7 @@ description: Create a new Stickman Arena 2D top-down arena using the shared load
 8. **Verify** in the browser: walk every route, camera through tight routes, throw objects, break destructibles. Take screenshots and measure frame time on desktop and mobile emulation.
 
 ## Acceptance checks
+- [ ] Background music and room ambience set (`music`, `ambience` in the layout, owner 02/12/2026: every fighting arena has them like the Office and the Colosseum; only the training yard is silent). `tests/unit/arenas/arena-audio.test.ts` enforces it: add the new arena to its list
 - [ ] Fully explorable; nothing blocks incorrectly
 - [ ] Camera does not clip in tight routes
 - [ ] Interactables behave per material

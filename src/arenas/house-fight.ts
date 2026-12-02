@@ -247,6 +247,9 @@ const ZONES: FloorZone[] = [
 export const HOUSE_FIGHT: ArenaLayout = {
   id: 'house',
   name: 'The House',
+  // Every fighting arena has the shared background music and room ambience (owner, 02/12/2026), like the Office and the Colosseum.
+  ambience: 'office-empty',
+  music: 'japanese-boss',
   widthM: W,
   heightM: H,
   wallThicknessM: 0.5,

@@ -58,11 +58,11 @@ export interface ArenaLayout {
   readonly floorZones?: readonly FloorZone[];
   /** Solid walls inside the arena (rect, metres). Drawn as wall blocks and given colliders. */
   readonly interiorWalls?: readonly WallRect[];
-  /** Background ambience: a soundscape id from src/data/audio/ambiences.ts (each map its own; no music). */
+  /** Background ambience: a soundscape id from src/data/audio/ambiences.ts (each map its own; no music). Every fighting arena sets one (owner, 02/12/2026), like the Office and the Colosseum; the training yard is the one exception. */
   readonly ambience?: string;
   /**
    * Battle music (owner, 12/11/2026): a track id from src/data/audio/music.ts, looping from FIGHT!
-   * for the whole fight. The training yard (Testing Area) has none (SUP-22).
+   * for the whole fight. Every fighting arena sets one (owner, 02/12/2026); the training yard (Testing Area) has none (SUP-22).
    */
   readonly music?: string;
   /**

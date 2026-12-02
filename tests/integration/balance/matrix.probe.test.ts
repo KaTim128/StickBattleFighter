@@ -11,6 +11,8 @@ import { ALL_PLAYABLE, type FightStats, measureFight } from './harness';
 const on = process.env.BALANCE_MATRIX === '1';
 const seeds = Number(process.env.BALANCE_SEEDS ?? 2);
 const difficulty = process.env.BALANCE_DIFFICULTY ?? 'hard';
+/** `BALANCE_FOCUS=vesper,rawa` plays only the pairings that include one of these (a quick check of new fighters); their rows are then the only complete ones. */
+const focus = process.env.BALANCE_FOCUS?.split(',').filter(Boolean);
 
 beforeAll(async () => {
   await initPhysics();
@@ -23,12 +25,13 @@ it.skipIf(!on)(
     for (const a of ALL_PLAYABLE)
       for (const b of ALL_PLAYABLE) {
         if (a >= b) continue;
+        if (focus && !focus.includes(a) && !focus.includes(b)) continue;
         for (let s = 1; s <= seeds; s++) {
           fights.push(await measureFight(a, b, s, difficulty));
           fights.push(await measureFight(b, a, s + 100, difficulty));
         }
       }
-    const rows = ALL_PLAYABLE.map((id) => {
+    const rows = ALL_PLAYABLE.filter((id) => !focus || focus.includes(id)).map((id) => {
       let games = 0;
       let wins = 0;
       let dealt = 0;

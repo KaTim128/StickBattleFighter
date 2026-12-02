@@ -192,4 +192,10 @@ export const ALL_PLAYABLE = [
   'prismor',
   'inkmaster',
   'magix',
+  // Added 02/12/2026: the list had missed these (and the two newest fighters).
+  'bohemeth',
+  'voltar',
+  'gunsmith',
+  'vesper',
+  'rawa',
 ] as const;
