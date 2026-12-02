@@ -980,7 +980,7 @@ export class FrontEnd {
       box1.type = 'checkbox';
       box1.checked = true;
       box1.dataset.squadRandom = '';
-      toggle.append(box1, el('span', 'fe-chips-label', 'Random partner and opponents'));
+      toggle.append(box1, el('span', 'fe-chips-label', 'Random picks'));
       box.append(toggle);
       const choose = el('div', 'fe-squad-choose');
       const partner = el('div', 'fe-chips');

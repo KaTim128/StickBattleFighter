@@ -897,6 +897,8 @@
       .fe-squad-choose { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
       .fe-squad-choose[hidden] { display: none; }
       .fe-squad-toggle { cursor: pointer; }
+      html.short .fe-squad, html.short .fe-squad-choose { display: contents; }
+      html.short .fe-squad-choose[hidden] { display: none; }
       html.short .fe-squad .fe-dropdown, html.short .fe-squad .fe-chip { padding-top: 2px; padding-bottom: 2px; font-size: 11px; }
       .fe-car-arrow { position: absolute; z-index: 3; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(201, 162, 74, 0.7); background: rgba(11, 13, 18, 0.85); color: #fff; font: 900 28px/1 system-ui, sans-serif; cursor: pointer; }
       .fe-car-arrow:disabled { opacity: 0.25; cursor: default; }
