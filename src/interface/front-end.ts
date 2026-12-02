@@ -72,6 +72,8 @@ export interface PracticeSetup {
   readonly difficulty: string;
   /** AI fighters fight back (default) or never start an attack on the player. */
   readonly fightBack?: boolean;
+  /** The training dummy walks around and fights (owner, 02/12/2026). */
+  readonly dummyActive?: boolean;
 }
 
 export interface TournamentSetup {
@@ -157,6 +159,7 @@ export class FrontEnd {
     spectate: boolean;
     /** Open Zone: whether AI fighters fight back (owner spec 7.6). */
     fightBack: boolean;
+    dummyActive: boolean;
   };
   /** What fighter select leads to: a tournament or the Open Zone. */
   private selectFor: 'tournament' | 'practice' | 'squad' = 'tournament';
@@ -180,6 +183,7 @@ export class FrontEnd {
       opponent: o.opponents[0]?.id ?? '',
       spectate: false,
       fightBack: true,
+      dummyActive: false,
     };
     for (const f of o.fighters) this.names.set(f.id, f.name);
     this.root = el('div', 'front-end');
@@ -950,7 +954,7 @@ export class FrontEnd {
         },
       );
     if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
-    if (this.selectFor === 'practice') bar.append(this.fightBackToggle());
+    if (this.selectFor === 'practice') bar.append(this.fightBackToggle(), this.movingDummyToggle());
     bar.append(
       dropdownField(
         'Difficulty',
@@ -1024,6 +1028,7 @@ export class FrontEnd {
               opponent: this.choice.opponent,
               difficulty: this.choice.difficulty,
               fightBack: this.choice.fightBack,
+              dummyActive: this.choice.dummyActive,
             }),
           ),
     );
@@ -1042,6 +1047,20 @@ export class FrontEnd {
       this.choice.fightBack = box.checked;
     });
     label.append(box, el('span', 'fe-chips-label', 'Fight Back'));
+    return label;
+  }
+
+  /** Open Zone "Moving dummy": the training dummy walks around the arena and fights like a sparring partner (owner, 02/12/2026). */
+  private movingDummyToggle(): HTMLElement {
+    const label = el('label', 'fe-chips fe-movingdummy');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.movingDummy = '';
+    box.checked = this.choice.dummyActive;
+    box.addEventListener('change', () => {
+      this.choice.dummyActive = box.checked;
+    });
+    label.append(box, el('span', 'fe-chips-label', 'Moving dummy (walks and fights)'));
     return label;
   }
 

@@ -24,29 +24,6 @@ export interface ClimbSurface {
 }
 
 export const CLIMBING = {
-  /** A top this little above the jump's peak can still be landed on (the feet hook the edge). */
-  stepUpM: 0.15,
-  /** How far above the fighter's own height (feet) the hands reach, per metre of fighter scale. */
-  reachM: 1.85,
-  /** Where the head is, above the feet, per metre of fighter scale (a grab happens when it meets the edge)... */
-  headM: 1.6,
-  /** ...but a giant's head is counted no higher than this above his feet (a 2 m shelf is waist-high to him). */
-  headMaxM: 2,
-  /** The head must be at least this far below the edge... */
-  headBelowEdgeM: 0.45,
-  /** ...and no further above it than this (about halfway up the platform's side, the edge at the head). */
-  headAboveEdgeM: 0.3,
-  /** The feet must still be this far below the top: with them level or above it, the fighter lands instead. */
-  feetBelowTopM: 0.25,
-  /** A grab needs a real jump: the body must have risen this far above where it took off (or half the jump's peak, if less). */
-  minRiseM: 0.35,
-  /** How close to the edge (beyond the body radius) a fighter must be to grab it. */
-  grabGapM: 0.15,
-  /** Each Jump press pulls this much of the way up; idle hands slip back slowly. */
-  pullPerPress: 0.2,
-  slipPerS: 0.08,
-  /** Hanging: the feet sit this far below the top (per metre of fighter scale). */
-  hangDepthM: 1.8,
   /** Below this a landing is only a knee bend; from here, a firm squat that holds briefly. */
   firmDropM: 1.4,
   /** The firm squat holds the fighter this long at the firm height, up to `firmHoldMaxS` for a long drop. */
@@ -59,11 +36,6 @@ export const CLIMBING = {
   /** Above the floor this high, a fighter no longer bumps into furniture lower than its feet. */
   overFurnitureM: 0.3,
 } as const;
-
-/** The highest jump of a hop (v² / 2g). */
-export function jumpPeakM(jumpSpeedMps: number, gravityMps2: number): number {
-  return (jumpSpeedMps * jumpSpeedMps) / (2 * gravityMps2);
-}
 
 /** The highest surface whose footprint holds the point (the floor, 0, when none does). */
 export function floorUnder(
@@ -85,35 +57,6 @@ export function distanceTo(s: ClimbSurface, x: number, y: number): number {
   const dx = Math.max(s.x0 - x, 0, x - s.x1);
   const dy = Math.max(s.y0 - y, 0, y - s.y1);
   return Math.hypot(dx, dy);
-}
-
-/**
- * Can a fighter in the air, `heightM` up and pushing in direction `move`, grab this surface's edge?
- * Only after a real jump, with the feet below the top and the head at its edge (see `CLIMBING`).
- */
-export function canGrab(
-  s: ClimbSurface,
-  at: { x: number; y: number },
-  move: { x: number; y: number },
-  body: { radiusM: number; heightM: number; floorM: number; peakM: number; scale: number; takeoffM: number },
-): boolean {
-  if (s.topM <= body.floorM + body.peakM + CLIMBING.stepUpM) return false; // just jump onto it
-  // Only a real, long jump grabs: a short hop beside a platform just bumps it.
-  if (body.heightM - body.takeoffM < Math.min(CLIMBING.minRiseM, body.peakM * 0.5)) return false;
-  // The feet are still below the top (level with it or above, the fighter lands on it, never hangs)...
-  if (body.heightM > s.topM - CLIMBING.feetBelowTopM) return false;
-  // ...and the head has reached the edge: about halfway against the side of the platform.
-  const head = body.heightM + Math.min(CLIMBING.headM * body.scale, CLIMBING.headMaxM);
-  if (head < s.topM - CLIMBING.headBelowEdgeM) return false;
-  if (head > s.topM + CLIMBING.headAboveEdgeM) return false;
-  if (distanceTo(s, at.x, at.y) > body.radiusM + CLIMBING.grabGapM) return false;
-  // Pushing towards it.
-  const cx = Math.min(s.x1, Math.max(s.x0, at.x));
-  const cy = Math.min(s.y1, Math.max(s.y0, at.y));
-  const tx = cx - at.x;
-  const ty = cy - at.y;
-  const len = Math.hypot(tx, ty) || 1;
-  return (move.x * tx + move.y * ty) / len > 0.5;
 }
 
 /**

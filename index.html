@@ -397,9 +397,11 @@
       .th-squad .th-col:last-child { flex-direction: row-reverse; }
       .th-squad .th-portrait { width: 30px; height: 30px; }
       .th-squad .th-name { padding: 0 4px; font-size: 12px; }
-      /* The number sits on the bar, under the name, so a long name never runs into it. */
-      .th-squad .th-hpnum { font-size: 10px; top: 19px; right: 8px; line-height: 14px; }
-      .th-squad .th-right .th-hpnum { right: auto; left: 8px; }
+      /* The number sits in the name row, at the bar's outer end, and the name leaves room for it (owner, 02/12/2026: it overlapped the bar). */
+      .th-squad .th-hpnum { font-size: 10px; top: 1px; right: 4px; line-height: 14px; }
+      .th-squad .th-right .th-hpnum { right: auto; left: 4px; }
+      .th-squad .th-name { padding-right: 34px; }
+      .th-squad .th-right .th-name { padding-right: 4px; padding-left: 34px; }
       .th-squad .th-bar { margin: 0 3px; }
       .th-squad .th-move { margin: 2px 3px 0; font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
       .th-status { display: flex; gap: 4px; min-height: 16px; padding: 0 8px; }
@@ -1228,7 +1230,31 @@
       }
       .settings-actions button:hover, .settings-reset:hover { filter: brightness(1.18); }
       .settings-actions button:active, .settings-reset:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55); }
-      .settings-actions .settings-leave { grid-column: 1 / -1; background: linear-gradient(#7a2a24, #4a1612); border-color: var(--ui-danger); }
+      .settings-actions .settings-leave { background: linear-gradient(#7a2a24, #4a1612); border-color: var(--ui-danger); }
+      /* Compact use of the width (owner, 02/12/2026): the sliders sit side by side, the buttons share one row and the card widens, so the panel
+         fits the screen without scrolling; it only scrolls when its content really is taller than the screen. */
+      .settings-card { width: min(calc(94 * var(--vw, 1vw)), 760px); }
+      .settings-pane-audio, .settings-card section[data-pane='audio'] { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 14px; }
+      .settings-card section[data-pane='audio'] .settings-slider { margin-bottom: 0; }
+      .settings-card section[data-pane='profile'] { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: end; }
+      .settings-card section[data-pane='profile'][hidden] { display: none; }
+      .settings-card section[data-pane='profile'] .settings-name-message { grid-column: 1 / -1; }
+      .settings-actions { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-top: 14px; padding-top: 14px; }
+      /* The key list uses the width too: bindings in columns, group headings across them. */
+      .fighter-controls .settings-card { width: min(calc(94 * var(--vw, 1vw)), 940px); }
+      .fighter-controls .fc-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2px 22px; align-content: start; }
+      .fighter-controls .fc-list h3 { grid-column: 1 / -1; }
+      .fighter-controls .fc-list h3:first-child { margin-top: 4px; }
+      .fighter-controls .fc-list h3 { margin-top: 10px; }
+      .fighter-controls .settings-bind { padding: 3px 8px; }
+      .fighter-controls .settings-message:empty { display: none; }
+      html.short .settings-card { padding-bottom: 12px; }
+      html.short .settings-head { padding: 8px 14px 8px 18px; }
+      html.short .settings-tabs { margin-top: 10px; margin-bottom: 10px; }
+      html.short .settings-tabs button { padding: 6px 10px; }
+      html.short .settings-slider { padding: 8px 12px; }
+      html.short .settings-actions { margin-top: 10px; padding-top: 10px; }
+      html.short .settings-actions button { min-height: 34px; padding: 6px 10px; }
       .settings-actions button[hidden] { display: none; }
       /* ===== Tournament draw (owner, 25/11/2026, after the tournament-draw reference): a premium symmetrical bracket. ===== */
       .tournament {

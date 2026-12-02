@@ -850,3 +850,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] 2 vs 2 picks (02/12/2026): checked in screenshots (desktop). Not checked: the picker at phone size, and a fight started with chosen partner/opponents end to end.
 
 - [x] Colosseum walkway shading (02/12/2026): checked in screenshots (overview camera). Not checked: phone size, and a unit test (pure drawing, covered by the existing Colosseum view/arena tests running without errors).
+
+- [x] No climbing (02/12/2026): tests/integration/scenes/climbing.test.ts rewritten (a 2 m bookshelf cannot be reached from the floor by Inferno, Rampage or Titan; desk jumps, firm landings and walking along neighbouring shelves still work); the ledge-grab and climb-pose unit tests are removed with the code.
+- [x] Open Zone moving dummy (02/12/2026): tests/integration/scenes/moving-dummy.test.ts (still and harmless by default; walks more than 3 m and hits the player when on).
+- [x] Compact panels (02/12/2026): checked in screenshots (Settings at 1280x720 and 844x390; Fighter Controls at 1280x720, no scrolling). Not checked: the other small panels (quit dialog, tutorial), a real phone.

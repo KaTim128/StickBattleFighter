@@ -41,7 +41,6 @@ function view(over: {
       airborne: false,
       canAct: true,
       busy: false,
-      hanging: false,
       hpFrac: 1,
       ...over.self,
     },

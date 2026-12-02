@@ -38,21 +38,6 @@ export class FighterEntity {
   current: { x: number; y: number } | null = null;
   /** Height off the floor during a leap, metres. */
   abilityLift = 0;
-  /**
-   * Hanging from a ledge and pulling up (owner, 12/11/2026): the surface, the 0..1 progress, the
-   * height it hangs from, and the way it faces the edge.
-   */
-  climb: {
-    surface: import('../../physics/climbing').ClimbSurface;
-    /** How far the presses have earned (0..1). */
-    progress: number;
-    /** What the body shows: it chases `progress` with weight and momentum, never snapping. */
-    shown: number;
-    hangM: number;
-    dir: { x: number; y: number };
-    /** Stepping up onto the top once over the edge: 0..1, with where it starts and ends. */
-    stepUp: { t: number; from: { x: number; y: number }; to: { x: number; y: number } } | null;
-  } | null = null;
   /** Highest point of the current fall (for fall damage on landing). */
   fallPeakM = 0;
   /** The height the current jump took off from (a ledge grab needs a real jump above it). */
@@ -321,7 +306,6 @@ export class FighterEntity {
     this.abilityLift = 0;
     this.hop = { heightM: 0, verticalSpeedMps: 0 };
     this.prevHop = 0;
-    this.climb = null;
     this.fallPeakM = 0;
     this.takeoffM = 0;
     this.landDip = null;

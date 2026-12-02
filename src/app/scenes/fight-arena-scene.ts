@@ -23,7 +23,6 @@ import { chooseTarget } from '../../ai/target-choice';
 import { abilityPose, assaultPose, barragePose, beybladePose, gunSwapPose, kamawFlurryPose, judgementPose, spinPose, stalkPose, swoopPose } from '../../animation/ability-poses';
 import { smoothing } from '../../animation/animator';
 import { strikePose } from '../../animation/clips';
-import { climbPose } from '../../animation/greybox-motion';
 import {
   blockPose,
   carryPose,
@@ -384,6 +383,10 @@ export class FightArenaScene implements ArenaScene {
   private readonly grounded = new Set<number>();
   /** Practice option: the dummy jabs back when you are close (REQ-MOD-5). */
   dummyAttacks = false;
+  /** Open Zone moving dummy (owner, 02/12/2026): the training dummy walks around the arena and fights back like a sparring partner. */
+  dummyActive = false;
+  /** The moving dummy's wander: where it drifts and for how long. */
+  private dummyWander = { leftS: 0, x: 0, y: 0, strafe: 1 };
   /** Open Zone Fight Back: when false an AI fighter never starts an attack on the player (spec 7.6). */
   fightBack = true;
   /** The fighter each side has in the arena (in 3 vs 3 it changes with every tag). */
@@ -460,6 +463,7 @@ export class FightArenaScene implements ArenaScene {
       difficulty?: string;
       /** Open Zone: false = AI fighters never start an attack on the player (they still move). Default true. */
       fightBack?: boolean;
+      dummyActive?: boolean;
       /** Which four of the five abilities each side equips (master plan B13); absent = the standard four. */
       loadouts?: { player?: Loadout; opponent?: Loadout };
       /** A match that ends (Tournament): no respawns, a time limit; `spectate` has the AI play both sides. */
@@ -477,6 +481,7 @@ export class FightArenaScene implements ArenaScene {
     this.match = cast.match ?? null;
     this.difficulty = difficultyFor(cast.difficulty);
     this.fightBack = cast.fightBack !== false;
+    this.dummyActive = cast.dummyActive === true;
     this.library = cast.library;
     const player = withLoadout(loadCharacter(cast.player ?? DEFAULT_CAST.player, cast.library), cast.loadouts?.player);
     const opponent = withLoadout(
@@ -940,11 +945,6 @@ export class FightArenaScene implements ArenaScene {
           this.shake.addTrauma(Math.min(0.5, (dropM - 1) * 0.15));
         }
       },
-      onClimb: (f, event) => {
-        if (event === 'grab') this.queueSound('block', 0.5);
-        else if (event === 'pull') this.characterSound(f, 'jump', 0.35);
-        else if (event === 'top') this.characterSound(f, 'land', 0.5);
-      },
     });
     this.doors = (arena.doors ?? []).map((spec) => new BreakableDoor(spec, physics));
     this.walls = new BreakableWalls(arena.interiorWalls ?? [], physics);
@@ -1222,7 +1222,7 @@ export class FightArenaScene implements ArenaScene {
     for (const f of this.fighters) {
       // Never stand inside a wall or planted furniture (B3); climbing fighters are placed on purpose.
       if (this.isFrozen(f)) continue;
-      if (f.body && !f.climb) this.physics.depenetrate(f.body, f.def.body.footRadiusM, f.overFurniture);
+      if (f.body) this.physics.depenetrate(f.body, f.def.body.footRadiusM, f.overFurniture);
       const p = f.body?.translation();
       if (p) Object.assign(f.curr, { x: p.x, y: p.y });
       this.keepInsideMap(f);
@@ -2423,23 +2423,42 @@ export class FightArenaScene implements ArenaScene {
     // Blinded, or in the dark with the player outside its small circle of sight: it cannot find them.
     const sees = !c.blinded && Math.hypot(p.x - f.x, p.y - f.y) <= c.sightM;
     if (c.canAct && !f.combo.attack && sees) f.faceToward(p.x - f.x, p.y - f.y);
+    // The moving dummy (Open Zone toggle): it walks up to you, circles and backs off, wanders when it cannot see you, and jabs in range.
+    let move = { x: 0, y: 0 };
+    if (this.dummyActive && c.canAct && c.state === 'free' && !f.combo.attack && !p.combatant.isKo) {
+      const w = this.dummyWander;
+      w.leftS -= stepS;
+      if (w.leftS <= 0) {
+        w.leftS = 1.2 + this.rng() * 1.8;
+        const a = this.rng() * Math.PI * 2;
+        w.x = Math.cos(a);
+        w.y = Math.sin(a);
+        w.strafe = this.rng() < 0.5 ? 1 : -1;
+      }
+      const dx = p.x - f.x;
+      const dy = p.y - f.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (!sees) move = { x: w.x * 0.5, y: w.y * 0.5 };
+      else if (d > 1.5) move = { x: (dx / d) * 0.75, y: (dy / d) * 0.75 };
+      else if (d < 0.85) move = { x: (-dx / d) * 0.6, y: (-dy / d) * 0.6 };
+      else move = { x: (-dy / d) * 0.45 * w.strafe, y: (dx / d) * 0.45 * w.strafe };
+    }
     if (
       sees &&
-      this.dummyAttacks &&
+      (this.dummyAttacks || this.dummyActive) &&
       c.state === 'free' &&
       f.landHoldS === 0 &&
       !f.combo.attack &&
       f.attackCooldownS === 0 &&
       !p.combatant.isKo &&
       // Within its jab's reach (reach + hit radius + body radius ≈ 1.4 m ahead, ±0.6 m to the side).
-      Math.abs(p.x - f.x) < 1.35 &&
-      Math.abs(p.y - f.y) < 0.6
+      (this.dummyActive ? Math.hypot(p.x - f.x, p.y - f.y) < 1.5 : Math.abs(p.x - f.x) < 1.35 && Math.abs(p.y - f.y) < 0.6)
     ) {
       f.combo.press(GROUND);
       if (this.rng() < f.def.ai.aggression) f.combo.press(GROUND); // sometimes a follow-up (AI profile)
       f.attackCooldownS = f.def.ai.attackEveryS;
     }
-    this.stepFighter(f, stepS, { x: 0, y: 0 }, false, f.def.ai.settleDecelMps2);
+    this.stepFighter(f, stepS, move, false, f.def.ai.settleDecelMps2);
   }
 
   /**
@@ -2508,7 +2527,6 @@ export class FightArenaScene implements ArenaScene {
         airborne: f.airborne,
         canAct: c.canAct && f.landHoldS === 0,
         busy: f.combo.attack !== null || (caster?.cast ?? null) !== null,
-        hanging: f.climb !== null,
         hpFrac: c.hp / c.stats.maxHp,
         maxHp: c.stats.maxHp,
       },
@@ -2961,11 +2979,6 @@ export class FightArenaScene implements ArenaScene {
     const body = f.body;
     if (!body) return;
     const c = f.combatant;
-    // Hanging from a ledge (owner, 12/11/2026): Jump presses pull up; nothing else moves the body.
-    if (this.climbing?.step(f, stepS, moveIn, jump)) {
-      body.setLinvel({ x: 0, y: 0 }, true);
-      return;
-    }
     // A firm landing squat (owner, 13/11/2026): held in place briefly; an attack under way plays out.
     if (f.landHoldS > 0) {
       f.landHoldS = Math.max(0, f.landHoldS - stepS);
@@ -4097,7 +4110,7 @@ export class FightArenaScene implements ArenaScene {
    */
   private fallAndLandPose(f: FighterEntity, pose: Pose, frameDtS: number): Pose {
     let out = pose;
-    const plain = !f.combo.attack && !f.caster?.cast && !f.climb && f.combatant.canAct;
+    const plain = !f.combo.attack && !f.caster?.cast && f.combatant.canAct;
     const fallen = f.fallPeakM - f.hop.heightM;
     const falling = f.airborne && f.hop.verticalSpeedMps < 0 && plain;
     const target = falling ? Math.min(1, Math.max(0, (fallen - 0.9) / 0.9)) : 0;
@@ -4551,18 +4564,16 @@ export class FightArenaScene implements ArenaScene {
     f.calmHp = c.hp;
     const charging = f.driveVelocity !== null && f.caster?.cast?.def.delivery.type === 'dash';
     let pose = f.animator.update(this.isFrozen(f) ? 0 : frameDtS, {
-      speedMps: down || c.state === 'stunned' || c.state === 'gettingUp' || f.climb ? 0 : Math.hypot(v.x, v.y),
+      speedMps: down || c.state === 'stunned' || c.state === 'gettingUp' ? 0 : Math.hypot(v.x, v.y),
       maxSpeedMps: f.def.movement.maxSpeedMps,
       // Jump height over what the feet stand on: standing on a desk is not being in the air.
-      heightM: f.climb ? 0 : Math.max(0, heightM - (f.hop.floorM ?? 0)),
+      heightM: Math.max(0, heightM - (f.hop.floorM ?? 0)),
       peakHeightM: this.peakHop(f),
       verticalSpeedMps: f.hop.verticalSpeedMps,
       // Walk unless sprinting (Shift) or driven by a charge (owner, 12/11/2026).
       sprinting: f.sprinting || charging,
       relaxed: f.calmS >= RELAX_AFTER_S,
     });
-    // Hanging and pulling up a ledge (owner, 12/11/2026).
-    if (f.climb) pose = climbPose(f.climb.shown + (f.climb.stepUp?.t ?? 0), this.simTimeS);
     const attack = f.combo.attack;
     if (attack) pose = strikePose(pose, f.strikeClip(attack.animationState, f.combo.variant), f.combo.progress, attack);
     // The poison jar comes out of the coat pocket part-way through the heavy's wind-up and is gone at the smash.
@@ -4821,7 +4832,7 @@ export class FightArenaScene implements ArenaScene {
       const air = heightM + lift + f.abilityLift;
       // A fighter held by Crystal Prison is dragged down to the floor and kept there.
       const standing =
-        air < 0.05 && !c.isKo && !c.trapped && c.state !== 'knockdown' && c.state !== 'dodging' && !f.climb;
+        air < 0.05 && !c.isKo && !c.trapped && c.state !== 'knockdown' && c.state !== 'dodging';
       f.hoverNow += ((standing ? 1 : 0) - f.hoverNow) * smoothing(8, frameDtS);
       hoverLift =
         hoverM *

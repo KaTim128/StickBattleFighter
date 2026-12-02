@@ -52,7 +52,6 @@ export interface BrainView {
     readonly canAct: boolean;
     /** An attack or cast is under way (nothing new starts). */
     readonly busy: boolean;
-    readonly hanging: boolean;
     /** Health as a share of its maximum. */
     readonly hpFrac: number;
     /** Its own maximum health (A1: a fragile fighter plays more carefully). */
@@ -115,7 +114,6 @@ export interface BrainOutput {
   ability: { slot: AbilitySlot; at: Vec2 } | null;
 }
 
-const PULL_EVERY_S = 0.18;
 const CLIMB_AFTER_M = 0.5;
 /** How long a combo chain stays open after its first ability, seconds. */
 const COMBO_WINDOW_S = 2.5;
@@ -142,7 +140,6 @@ export class FighterBrain {
   private nextHeavyS = 2;
   private nextMeleeS = 0;
   private burstLeft = 0;
-  private nextPullS = 0;
   private nextJumpS = 0;
   private strafe = 1;
   private nextWeaveS = 0;
@@ -289,7 +286,7 @@ export class FighterBrain {
   private avoidHazards(v: BrainView, out: BrainOutput): BrainOutput {
     const hs = v.hazards;
     const sense = v.difficulty.hazardSense;
-    if (!hs || hs.length === 0 || sense <= 0 || v.self.hanging) {
+    if (!hs || hs.length === 0 || sense <= 0) {
       this.hazardSeenS = -1;
       return out;
     }
@@ -385,13 +382,6 @@ export class FighterBrain {
     const dtS = Math.max(0, now - this.lastS);
     this.lastS = now;
     const s = v.self;
-    if (s.hanging) {
-      if (now >= this.nextPullS) {
-        out.jump = true;
-        this.nextPullS = now + PULL_EVERY_S;
-      }
-      return out;
-    }
     const t = v.target;
     if (!s.canAct) return out;
     // Unsighted (blinded, or the target outside its sight in the dark; owner, 13/11/2026): it never

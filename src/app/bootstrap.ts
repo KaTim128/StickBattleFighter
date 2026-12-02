@@ -347,6 +347,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             loadouts: { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
             difficulty: params.get('difficulty') ?? undefined,
             fightBack: params.get('fightback') !== '0',
+            dummyActive: params.get('dummy') === 'active',
             // A tournament match ends; `watch` is an AI battle the player watches (owner, 13/11/2026).
             match:
               (params.get('mode') === 'tournament' && params.has('match')) || teamFight || squadFight
@@ -988,6 +989,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       next.set('opponent', setup.opponent);
       next.set('difficulty', setup.difficulty);
       if (setup.fightBack === false) next.set('fightback', '0');
+      if (setup.dummyActive) next.set('dummy', 'active');
       next.set('practice', '');
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');

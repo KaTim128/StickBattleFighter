@@ -42,7 +42,7 @@ describe('fighters stay out of walls and furniture', () => {
       for (let i = 0; i < 60 / STEP && !scene.matchResult; i++) {
         scenes.update(STEP);
         for (const f of [scene.playerFighter, scene.dummyFighter]) {
-          if (f.combatant.isKo || f.climb || f.hop.heightM > 0.05) continue; // on top of furniture is allowed
+          if (f.combatant.isKo || f.hop.heightM > 0.05) continue; // on top of furniture is allowed
           worst = Math.max(
             worst,
             scene.physics!.solidOverlapM({ x: f.x, y: f.y }, f.def.body.footRadiusM, f.overFurniture),

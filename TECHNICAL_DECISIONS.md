@@ -1364,3 +1364,11 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** scaling the old converted layout (kept its dark Hide and Seek rooms and glass doors); a second storey with stairs (the reference is single-storey and stairs were removed on 25/11/2026).
 - **Trade-off:** the two houses no longer share one data source; a change to the Hide and Seek house no longer reaches the fight arena (which is what the owner asked for).
 - **Status:** accepted.
+
+## TD-183: Climbing is removed; fighters only jump onto things (02/12/2026)
+- **Context:** the owner asked that stickmen only jump onto furniture and never climb.
+- **Decision:** the ledge-grab and pull-up system (hang state, climb pose, AI pull presses, `canGrab` and its constants) is deleted. Standing on furniture, landings and walking across neighbouring tops stay in `SceneClimbing` (now only support, bump and landing logic).
+- **Alternatives:** a flag that disables grabbing (leaves dead code); keeping climbing for the AI only (two rule sets).
+- **Trade-off:** tall furniture (2 m shelves) is out of reach from the floor; the climbing integration tests were rewritten around jumps and teleported starts.
+- **Status:** accepted.
+
