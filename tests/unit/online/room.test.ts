@@ -7,7 +7,7 @@ import {
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
 } from '../../../src/online/protocol';
-import { RECONNECT_GRACE_S, ROOM_IDLE_EXPIRY_S, Room } from '../../../src/online/room';
+import { RECONNECT_GRACE_S, ROOM_CONNECTED_IDLE_EXPIRY_S, ROOM_IDLE_EXPIRY_S, Room } from '../../../src/online/room';
 
 const FIGHTERS = new Set(['inferno', 'vesper', 'rawa']);
 const room = () => new Room('ABCDE', FIGHTERS, 0);
@@ -120,14 +120,30 @@ describe('Room (two seats, host, lobby)', () => {
   });
 
   // Changed 02/12/2026 (owner): rooms now close after 60 s of inactivity (was 10 minutes) to stay inside the Cloudflare free plan.
-  it('an empty room expires at once; a room with no activity for 60 s expires; any message restarts the clock', () => {
+  // Changed 02/12/2026 (owner bug report): the 60 s limit now applies only once nobody is connected. It used to close a connected host's room while they
+  // waited in the lobby (waiting sends no messages), so a friend who dropped and rejoined a minute later found no room and saw "Disconnected.".
+  it('an empty room expires at once; a room nobody is connected to closes within 60 s', () => {
     const r = room();
     r.join('a', 'Alice', 0);
-    expect(r.tick(ROOM_IDLE_EXPIRY_S - 1).expired).toBe(false);
-    r.touch(50);
-    expect(r.tick(50 + ROOM_IDLE_EXPIRY_S - 1).expired).toBe(false);
-    expect(r.tick(50 + ROOM_IDLE_EXPIRY_S + 1).expired).toBe(true);
+    r.disconnect('a', 0);
+    expect(r.nextDeadlineS()).toBeLessThanOrEqual(ROOM_IDLE_EXPIRY_S);
+    expect(r.tick(RECONNECT_GRACE_S - 1).expired).toBe(false);
+    expect(r.tick(ROOM_IDLE_EXPIRY_S + 1).expired).toBe(true);
     expect(room().tick(1).expired).toBe(true);
+  });
+
+  it('a host waiting in the lobby keeps the room open past 60 s, so a friend who dropped can join again (up to the long idle limit)', () => {
+    const r = room();
+    r.join('a', 'Host', 0);
+    r.join('b', 'Friend', 0);
+    r.disconnect('b', 5); // the friend's phone drops
+    expect(r.tick(5 + RECONNECT_GRACE_S + 1).dropped).toEqual(['b']);
+    expect(r.tick(120).expired).toBe(false); // two minutes on, the host is still waiting
+    expect(r.join('c', 'Friend', 120).ok).toBe(true); // the friend joins again
+    expect(r.view('c').members).toHaveLength(2);
+    r.touch(200); // any message restarts the clock
+    expect(r.tick(200 + ROOM_CONNECTED_IDLE_EXPIRY_S - 1).expired).toBe(false);
+    expect(r.tick(200 + ROOM_CONNECTED_IDLE_EXPIRY_S + 1).expired).toBe(true);
   });
 
   it('a player who dropped and never came back is removed and the room closes', () => {
@@ -140,7 +156,7 @@ describe('Room (two seats, host, lobby)', () => {
   it('nextDeadlineS is the earliest of the idle limit and a reconnect window', () => {
     const r = room();
     r.join('a', 'Alice', 0);
-    expect(r.nextDeadlineS()).toBe(ROOM_IDLE_EXPIRY_S);
+    expect(r.nextDeadlineS()).toBe(ROOM_CONNECTED_IDLE_EXPIRY_S);
     r.disconnect('a', 10);
     expect(r.nextDeadlineS()).toBe(10 + RECONNECT_GRACE_S);
   });

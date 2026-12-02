@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Online rejoin fix (02/12/2026, TD-191)
+- Owner report: after a disconnect, joining the host again showed "Disconnected.". The server closed a room after 60 s without messages even with the host connected and waiting; now that limit applies only once nobody is connected (15 min while someone waits). The lobby says when a room cannot be joined instead of "Disconnected.", and a stale seat secret is never sent to another room.
+- Files: `src/online/room.ts`, `src/online/online-client.ts`, `src/interface/online-lobby.ts`; tests `tests/unit/online/{room,online-client}.test.ts`.
+- Checked: full unit suite (1658 passed), typecheck, lint, build; local Worker rerun of the reported case (rejoin after 75 s works). Live Worker needs a redeploy (owner approval).
+
 ## Multiplayer Phase 1: synchronisation (02/12/2026, TD-190)
 - The opponent now walks, attacks, casts, dodges and jumps on the other screen: the server relays each player's control frames, and the shared engine plays them. Health and KOs come only from the server; stamina once the server has your inputs; beams steer alike; seat 2 starts on the right side; resting positions agree.
 - Traffic: heartbeat 4/s instead of 20/s when idle; stick changes at most 20/s; quick melee taps no longer lost.

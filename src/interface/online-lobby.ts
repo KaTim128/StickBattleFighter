@@ -70,7 +70,13 @@ export class OnlineLobby {
       closed: (reason) => {
         this.view = null;
         this.message =
-          reason === 'expired' ? 'The room closed.' : reason === 'host-left' ? 'The host left.' : 'Disconnected.';
+          reason === 'expired'
+            ? 'The room closed.'
+            : reason === 'host-left'
+              ? 'The host left.'
+              : reason === 'unreachable'
+                ? 'Could not join that room: check the code, or ask the host to make a new room.'
+                : 'Disconnected: join the room again with its code.';
         this.render();
       },
     });

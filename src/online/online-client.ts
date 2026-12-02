@@ -89,6 +89,8 @@ export class OnlineClient {
       this.fail(ONLINE_UNAVAILABLE);
       return;
     }
+    // A seat secret belongs to one room: never present it to another.
+    if (code !== this.code) this.token = undefined;
     this.code = code;
     this.name = name;
     this.open();
@@ -108,9 +110,14 @@ export class OnlineClient {
   private open(): void {
     const base = this.deps.baseUrl!.replace(/^http/, 'ws');
     this.state = 'connecting';
+    // A socket still open from an earlier try is let go first (its close is ignored below: it is no longer this.ws).
+    const previous = this.ws;
     const ws = this.deps.socket(`${base}/api/rooms/${this.code}/ws`);
     this.ws = ws;
+    previous?.close(1000, 'replaced');
+    let opened = false;
     ws.onopen = () => {
+      opened = true;
       this.state = 'open';
       this.send(this.token ? { t: 'hello', name: this.name, token: this.token } : { t: 'hello', name: this.name });
     };
@@ -134,7 +141,8 @@ export class OnlineClient {
     ws.onclose = () => {
       if (this.ws !== ws) return;
       this.state = 'closed';
-      this.ev.closed('connection');
+      // Refused before it opened: the room is gone (closed, or a wrong code) or the server could not be reached.
+      this.ev.closed(opened ? 'connection' : 'unreachable');
     };
     ws.onerror = () => ws.close();
   }

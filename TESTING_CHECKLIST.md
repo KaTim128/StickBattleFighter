@@ -900,3 +900,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] A steered beam points the same way on server and the other screen (integration test).
 - [x] Seat 2 starts on the right side: no snap at the first snapshot (two-phone script).
 - [ ] Two real phones on different networks: smooth movement, attacks, abilities, hits, KO and result.
+- [x] A friend who dropped can join the host's room again after more than 60 s (TD-191: unit test, local Worker run).
+- [ ] Real phones: drop one phone's connection in the lobby, then rejoin with the same code.

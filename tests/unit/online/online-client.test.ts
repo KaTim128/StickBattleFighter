@@ -72,6 +72,31 @@ describe('OnlineClient', () => {
     expect(JSON.parse(sockets[1]!.sent[0]!).token).toBe('a'.repeat(32));
   });
 
+  it('a room that refuses the connection (closed or wrong code) is reported as unreachable, not as a dropped connection', () => {
+    const { c, sockets, events } = setup();
+    c.join('ABCDE', 'ANA');
+    sockets[0]!.onclose!(); // never opened
+    expect(events.closed).toEqual(['unreachable']);
+    c.join('ABCDE', 'ANA');
+    sockets[1]!.onopen!();
+    sockets[1]!.onclose!();
+    expect(events.closed).toEqual(['unreachable', 'connection']);
+  });
+
+  it('joining again after a drop opens a fresh socket and lets go of the old one quietly; a seat secret is never sent to another room', async () => {
+    const { c, sockets, events } = setup();
+    await c.create('ANA');
+    sockets[0]!.onopen!();
+    sockets[0]!.onmessage!({ data: JSON.stringify({ t: 'room', room: view('a'.repeat(32)) }) });
+    c.join('ABCDE', 'ANA'); // pressed Join while the old socket still looked open
+    expect(events.closed).toEqual([]); // the old socket closing is not reported
+    sockets[1]!.onopen!();
+    expect(JSON.parse(sockets[1]!.sent[0]!).token).toBe('a'.repeat(32));
+    c.join('FGHJK', 'ANA');
+    sockets[2]!.onopen!();
+    expect(JSON.parse(sockets[2]!.sent[0]!)).toEqual({ t: 'hello', name: 'ANA' });
+  });
+
   it('ignores malformed frames and passes server errors on', async () => {
     const { c, sockets, events } = setup();
     await c.create('ANA');

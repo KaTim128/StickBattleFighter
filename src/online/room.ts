@@ -21,6 +21,12 @@ export const RECONNECT_GRACE_S = 30;
  * Cloudflare free plan by letting nothing idle linger). Connection keep-alive pings are answered by the platform and do not count as activity.
  */
 export const ROOM_IDLE_EXPIRY_S = 60;
+/**
+ * While someone is still connected (a host waiting in the lobby sends nothing), the room stays open this long without a message, seconds. A waiting
+ * socket hibernates and costs no duration on the free plan; the 60 s limit closed a waiting host's room under them, so a friend who dropped and came
+ * back found no room ("Disconnected.", owner report 02/12/2026).
+ */
+export const ROOM_CONNECTED_IDLE_EXPIRY_S = 15 * 60;
 
 interface Member {
   id: string;
@@ -160,7 +166,7 @@ export class Room {
 
   /** The earliest moment `tick` could change anything, so the host can sleep until then (one alarm instead of polling). */
   nextDeadlineS(): number {
-    let t = this.lastActivityS + ROOM_IDLE_EXPIRY_S;
+    let t = this.lastActivityS + this.idleLimitS();
     for (const m of this.members.values()) if (m.droppedAt !== null) t = Math.min(t, m.droppedAt + RECONNECT_GRACE_S);
     return t;
   }
@@ -185,7 +191,7 @@ export class Room {
     return r;
   }
 
-  /** Housekeeping: drop players whose reconnect window ran out. Returns whether the room itself has expired (nobody left, or no activity for `ROOM_IDLE_EXPIRY_S`). */
+  /** Housekeeping: drop players whose reconnect window ran out. Returns whether the room itself has expired (nobody left, or no activity for the idle limit). */
   tick(nowS: number): { expired: boolean; dropped: string[]; droppedSeats: (0 | 1)[] } {
     const dropped: string[] = [];
     const droppedSeats: (0 | 1)[] = [];
@@ -197,8 +203,14 @@ export class Room {
         this.leave(m.id, nowS);
       }
     }
-    const expired = this.members.size === 0 || nowS - this.lastActivityS > ROOM_IDLE_EXPIRY_S;
+    const expired = this.members.size === 0 || nowS - this.lastActivityS > this.idleLimitS();
     return { expired, dropped, droppedSeats };
+  }
+
+  /** How long the room may go without a message: short once nobody is connected, long while someone still waits in it. */
+  private idleLimitS(): number {
+    for (const m of this.members.values()) if (m.connectedAt !== null) return ROOM_CONNECTED_IDLE_EXPIRY_S;
+    return ROOM_IDLE_EXPIRY_S;
   }
 
   /** Which seat (0 = p1, the first to join; 1 = p2) a player holds, or null. */
