@@ -1027,6 +1027,9 @@ const smooth = (u: number): number => {
  * knee drives forward high, and the foot reaches out ahead to land. Returns the foot's
  * position ahead of the hips and its height off the ground.
  */
+const RUN_SWING_FACTOR = 0.72;
+const RUN_HIP_LIFT_M = 0.008;
+
 function runFoot(q: number, r: RunStyle): { x: number; lift: number } {
   if (q < r.stance) {
     const u = q / r.stance;
@@ -1036,7 +1039,8 @@ function runFoot(q: number, r: RunStyle): { x: number; lift: number } {
   // The foot lingers behind as the heel folds up, then whips through and forward.
   const x = -r.pushM + (r.reachM + r.pushM) * smooth((u - 0.12) / 0.78);
   // Lifts straight off the ground after toe-off (heel kicked up behind), then drops to land.
-  const lift = r.swingLiftM * Math.sin(Math.PI * u ** 0.7);
+  // Owner, 02/12/2026: runs were overly bent at the knee. The swinging heel rises less (a natural stride, not a high kick) and the hips ride higher (see RUN_HIP_LIFT_M), so the planted knee stays only slightly bent.
+  const lift = r.swingLiftM * RUN_SWING_FACTOR * Math.sin(Math.PI * u ** 0.7);
   return { x, lift };
 }
 
@@ -1052,7 +1056,7 @@ function runningPose(phase: number, bones: BoneLengths, r: RunStyle): Pose {
   const lead = runFoot(q, r);
   const rear = runFoot((q + 0.5) % 1, r);
   // Hips lowest mid-stance, highest mid-flight (twice per cycle).
-  const pelvisM = r.pelvisM + r.bob * (1 - Math.cos(TAU * 2 * (q - r.stance / 2))) * 0.5;
+  const pelvisM = r.pelvisM + RUN_HIP_LIFT_M + r.bob * (1 - Math.cos(TAU * 2 * (q - r.stance / 2))) * 0.5;
   // Push-off (late stance) leans the chest into the stride.
   const pushing = (k: number) => (k < r.stance ? smooth(k / r.stance) * (1 - smooth((k - r.stance * 0.85) / 0.1)) : 0);
   const drive = Math.max(pushing(q), pushing((q + 0.5) % 1));

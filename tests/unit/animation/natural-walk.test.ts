@@ -39,11 +39,13 @@ describe('natural walks (W1)', () => {
 
   it('the original four fighters walk and run exactly as before', () => {
     const expected: Record<string, number> = {
-      pyro: 118.370287,
+      // Owner, 02/12/2026: runs were overly bent at the knee, so every run's swinging heel now rises less (x0.72) and the hips ride 0.008 m higher.
+      // Only the run half of these sums changed (pyro/mage were 118.370287, heavyweight 204.992097, stalker -47.595753); walks are identical.
+      pyro: 132.447090,
       // Owner, 26/11/2026: Titan and Bohemeth walk and run with a subtle knee bend, so this one sum changed (was 209.011198).
-      heavyweight: 204.992097,
-      mage: 118.370287,
-      stalker: -47.595753,
+      heavyweight: 213.685043,
+      mage: 132.447090,
+      stalker: -34.134625,
     };
     for (const [style, want] of Object.entries(expected)) {
       let sum = 0;
