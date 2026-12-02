@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Online Worker deployed (02/12/2026, TD-188)
+- Cloudflare Worker `stickman-arena-online` live at `https://stickman-arena-online.stickman-arena-online.workers.dev` (Free plan); allowed origin `https://katim128.github.io`. Pages build gets `VITE_ONLINE_URL`.
+- Files: `backend/worker/wrangler.toml` (compatibility_date fix, origin), `backend/worker/README.md`, `.github/workflows/deploy-pages.yml`, `TECHNICAL_DECISIONS.md`.
+- Verified live: room creation 200 (foreign origin 403); two-seat fight 198 snapshots per side at 20/s.
+- Known: the Pages workflow deploys from `ccr-6b7ad8fe-whr1i5`, so online play reaches the live site after the next deploy from that branch; no two-browser check on the live site yet.
+- Next: deploy the page from that branch, then a two-browser match on the live site.
+
 ## Owner feedback 25/11/2026 (TD-161)
 - Hide and Seek and House Fight: no staircase, no upper floor, no curtains; two wardrobes and two boxes added to the hall and rooms. Hide and Seek unit tests rewritten for one floor, e2e visibility test replaced.
 - Inkmaster: drawing animations for the serpent, dragon, clone (stick figure drawn fast) and ultimate; the dragon charges once and is faster.

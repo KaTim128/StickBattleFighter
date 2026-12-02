@@ -38,6 +38,8 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          # Online rooms server (TD-188), deployed 02/12/2026; its ALLOWED_ORIGIN is this Pages origin.
+          VITE_ONLINE_URL: https://stickman-arena-online.stickman-arena-online.workers.dev
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -3,6 +3,6 @@
 
 Local test: `npm i --legacy-peer-deps`, then `npx wrangler dev --local --port 8798` (set `ALLOWED_ORIGIN` in `wrangler.toml` to `*` for local use only). Typecheck: `npx tsc --noEmit`.
 
-**Never deployed without the owner's approval.** Deploying needs the owner's Cloudflare account/token (secure credential form, never in files); `ALLOWED_ORIGIN` must be the page's own origin. The fight simulation is not here yet (slice B).
+**Deployed 02/12/2026 (owner request)** at `https://stickman-arena-online.stickman-arena-online.workers.dev`, `ALLOWED_ORIGIN = https://katim128.github.io`. Redeploy only at the owner's request: `npx wrangler deploy` from this folder with `CLOUDFLARE_API_TOKEN` set in the environment (never in files). The Pages build points at it through `VITE_ONLINE_URL` in `.github/workflows/deploy-pages.yml`.
 
 Free plan only: SQLite-backed Durable Object (`new_sqlite_classes`), hibernating WebSockets, one alarm per room, rooms close after 60 s idle. Test locally with `npx wrangler dev --local --port 8798 --var ALLOWED_ORIGIN:'*'`.

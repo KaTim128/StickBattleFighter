@@ -1,10 +1,10 @@
 name = "stickman-arena-online"
 main = "dist/worker.mjs"
+compatibility_date = "2025-01-01"
 
 [build]
 command = "node scripts/build.mjs"
 watch_dir = ["src", "../../src/online"]
-compatibility_date = "2025-01-01"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
@@ -16,5 +16,5 @@ new_sqlite_classes = ["RoomObject"]
 
 [vars]
 # Free plan: SQLite-backed Durable Objects (new_sqlite_classes above), hibernating WebSockets, one alarm per room. No paid features.
-# The page allowed to open sockets (the GitHub Pages preview). Set per environment; "*" only for local development.
-ALLOWED_ORIGIN = "http://localhost:4174"
+# The page allowed to open sockets: the GitHub Pages origin (exact match). Local development overrides it with --var ALLOWED_ORIGIN:"*".
+ALLOWED_ORIGIN = "https://katim128.github.io"
