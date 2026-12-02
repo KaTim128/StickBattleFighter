@@ -1219,6 +1219,34 @@
       .settings-slider input[type='range']:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 4px; }
       .settings-name-input { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 9px 12px; border-radius: 8px; border: 2px solid var(--ui-border); background: #0b0e14; color: #fff; font: 700 15px var(--ui-font); }
       .settings-name-input:focus { outline: none; border-color: var(--ui-accent-orange); }
+
+      /* The name keypad (owner, 02/12/2026): a compact panel at the bottom; the game stays visible above it. The only way to type a name, so no phone keyboard. */
+      .nk-root { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 8, 12, 0.25); -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+      .nk-root[hidden] { display: none; }
+      .nk-panel { width: min(640px, calc(100vw - 16px)); max-height: calc(100vh - 8px); box-sizing: border-box; margin-bottom: calc(4px + env(safe-area-inset-bottom)); padding: 8px 10px 10px; border-radius: 12px 12px 8px 8px; background: linear-gradient(#1b2130, #11151e); border: 2px solid var(--ui-border-gold, #c9a24a); box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55); font-family: var(--ui-font, system-ui, sans-serif); color: #f2f5fa; }
+      .nk-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; letter-spacing: 0.1em; color: var(--ui-gold, #ffcf9e); }
+      .nk-count { opacity: 0.75; font-size: 11px; }
+      .nk-field { display: flex; align-items: center; justify-content: center; min-height: 34px; margin: 4px 0 2px; padding: 4px 10px; border-radius: 8px; border: 2px solid rgba(255, 179, 71, 0.6); background: #0b0d12; font: 800 22px/1.1 var(--ui-font, system-ui, sans-serif); letter-spacing: 0.08em; overflow: hidden; white-space: pre; }
+      .nk-caret { width: 2px; height: 1.1em; margin-left: 2px; background: #ff8a3d; animation: nk-blink 1s steps(1) infinite; }
+      @keyframes nk-blink { 50% { opacity: 0; } }
+      .nk-message { min-height: 1.2em; font-size: 12px; font-weight: 700; color: #ff8a8a; text-align: center; }
+      .nk-keys { display: grid; gap: 4px; }
+      .nk-row { display: flex; justify-content: center; gap: 4px; }
+      .nk-key { flex: 1 1 0; min-width: 0; max-width: 56px; height: 36px; padding: 0; border-radius: 7px; border: 1px solid rgba(232, 237, 245, 0.3); background: linear-gradient(#2c3446, #1d2331); color: #f2f5fa; font: 800 16px/1 var(--ui-font, system-ui, sans-serif); cursor: pointer; touch-action: manipulation; }
+      .nk-key:active { filter: brightness(1.4); transform: translateY(1px); }
+      .nk-wide { flex-grow: 1.5; max-width: 72px; }
+      .nk-shift.on { background: linear-gradient(#ffa866, #e86f1f); color: #1b120a; }
+      .nk-bottom .nk-space { max-width: none; flex: 4 1 0; }
+      .nk-bottom .nk-action { max-width: none; flex: 1.4 1 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+      .nk-confirm { background: linear-gradient(#ffa866, #e86f1f); color: #1b120a; border-color: #ffd9a8; }
+      .nk-cancel { background: linear-gradient(#3a2430, #26151e); border-color: rgba(255, 138, 138, 0.5); }
+      html.short .nk-key { height: 30px; font-size: 14px; }
+      html.short .nk-field { min-height: 28px; font-size: 18px; }
+      .fe-name-input.empty { opacity: 0.55; }
+      .fe-player.editable, .fe-who.editable { cursor: pointer; }
+      .fe-player.editable:hover, .fe-who.editable:hover { filter: brightness(1.2); }
+      button.settings-name-input, button.fe-name-input { text-align: left; cursor: pointer; }
+      button.fe-name-input { text-align: center; }
       .settings-binds h3 { margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--ui-border); color: var(--ui-gold); opacity: 1; font-size: 11px; letter-spacing: 0.14em; }
       .settings-bind { padding: 5px 8px; border-radius: 8px; }
       .settings-bind:hover { background: rgba(255, 255, 255, 0.05); }

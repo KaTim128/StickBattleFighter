@@ -897,10 +897,12 @@ export function drawHouseRug(
   r: Rect & { readonly colour: number },
   P: (x: number, y: number) => { x: number; y: number },
   squash = 0.5,
+  /** False: a clean rug in its own colour, with a neat border and no stain or bald patch. */
+  worn = true,
 ): void {
   const quad = (a: Rect): number[] =>
     [P(a.x0, a.y0), P(a.x1, a.y0), P(a.x1, a.y1), P(a.x0, a.y1)].flatMap((p) => [p.x, p.y]);
-  g.poly(quad(r)).fill(aged(r.colour));
+  g.poly(quad(r)).fill(worn ? aged(r.colour) : r.colour);
   g.poly(quad({ x0: r.x0 + 0.25, y0: r.y0 + 0.25, x1: r.x1 - 0.25, y1: r.y1 - 0.25 })).stroke({
     width: 0.05,
     color: aged(0xc9a96a, 0.7),
@@ -911,6 +913,7 @@ export function drawHouseRug(
     color: 0x000000,
     alpha: 0.3,
   });
+  if (!worn) return;
   const c = P((r.x0 + r.x1) / 2 + 0.8, (r.y0 + r.y1) / 2 - 0.3);
   g.ellipse(c.x, c.y, 0.55, 0.55 * squash).fill({ color: 0x120a08, alpha: 0.35 });
   const bald = P((r.x0 + r.x1) / 2 - 0.9, (r.y0 + r.y1) / 2 + 0.4);

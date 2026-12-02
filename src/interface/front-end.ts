@@ -1,3 +1,4 @@
+import { nameKeypad } from './name-keypad';
 import squadCard from '../../assets/ui/mode-2v2.webp?url';
 import hideSeekCard from '../../assets/ui/mode-hide-seek.webp?url';
 import openZoneCard from '../../assets/ui/mode-open-zone.webp?url';
@@ -390,44 +391,85 @@ export class FrontEnd {
     if (name) {
       const who = el('div', 'fe-player');
       who.append(el('span', 'fe-player-label', 'PLAYER'), el('strong', '', name));
+      this.makeNameEditable(who);
       sec.append(who);
     }
     sec.prepend(art, embers);
+  }
+
+  private get keypad() {
+    return nameKeypad();
+  }
+
+  /** Tapping the player's name chip opens the keypad to change it (owner, 02/12/2026); it shows everywhere at once on Confirm. */
+  private makeNameEditable(chip: HTMLElement): void {
+    chip.classList.add('editable');
+    chip.setAttribute('role', 'button');
+    chip.tabIndex = 0;
+    chip.title = 'Change your name';
+    const open = (): void =>
+      this.keypad.open({
+        title: 'PLAYER NAME',
+        initial: this.o.playerName() ?? '',
+        onConfirm: (raw) => {
+          const r = this.o.saveName(raw);
+          if (r.ok) this.refresh();
+          return r;
+        },
+      });
+    chip.addEventListener('click', open);
+    chip.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open();
+      }
+    });
   }
 
   private buildName(sec: HTMLElement): void {
     const card = el('div', 'fe-panel fe-name-card');
     const h = el('h2', 'fe-h', 'NAME YOUR FIGHTER');
     const p = el('p', 'fe-sub', `Your name is shown in fights and tournaments. Up to ${PLAYER_NAME_MAX} characters.`);
-    const input = document.createElement('input');
-    input.className = 'fe-name-input';
-    input.type = 'text';
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.setAttribute('aria-label', 'Player name');
-    input.value = this.o.playerName() ?? '';
+    // The name is typed on the in-game keypad only (owner, 02/12/2026): a button shows it, never an input, so no phone keyboard can open.
+    const input = el('button', 'fe-name-input');
+    input.type = 'button';
+    input.setAttribute('aria-label', 'Player name: tap to type');
+    let typed = this.o.playerName() ?? '';
     const count = el('div', 'fe-name-count');
     const error = el('div', 'fe-name-error');
     error.setAttribute('role', 'alert');
     const update = () => {
-      count.textContent = `${nameLength(input.value)}/${PLAYER_NAME_MAX}`;
+      input.textContent = typed || 'TAP TO TYPE';
+      input.classList.toggle('empty', typed === '');
+      count.textContent = `${nameLength(typed)}/${PLAYER_NAME_MAX}`;
     };
-    input.addEventListener('input', () => {
-      update();
-      error.textContent = '';
-    });
     update();
+    // Confirm on the keypad registers the name and carries on; the keypad's own checks (not empty, at most ten) run first.
+    const type = (): void =>
+      this.keypad.open({
+        title: 'NAME YOUR FIGHTER',
+        initial: typed,
+        onConfirm: (raw) => {
+          const r = this.o.saveName(raw);
+          if (r.ok) {
+            typed = r.name;
+            error.textContent = '';
+            update();
+            this.show(this.afterName);
+          }
+          return r;
+        },
+      });
+    input.addEventListener('click', type);
     const submit = () => {
-      const r = this.o.saveName(input.value);
+      const r = this.o.saveName(typed);
       if (!r.ok) {
         error.textContent = r.error;
+        type();
         return;
       }
       this.show(this.afterName);
     };
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') submit();
-    });
     const row = el('div', 'fe-row');
     row.append(
       button('fe-back', 'Back', () => this.show('title')),
@@ -435,7 +477,6 @@ export class FrontEnd {
     );
     card.append(h, p, input, count, error, row);
     sec.append(card);
-    requestAnimationFrame(() => input.focus());
   }
 
   /** The arenas on offer: the admin-only ones (House of Nightmare Fight) only for the admin. */
@@ -880,6 +921,7 @@ export class FrontEnd {
     head.append(el('h2', 'fe-h', this.selectFor === 'practice' ? 'OPEN ZONE' : 'SELECT YOUR FIGHTER'));
     const who = el('div', 'fe-who');
     who.append(el('span', 'fe-player-label', 'PLAYER'), el('strong', '', this.o.playerName() ?? 'Player'));
+    this.makeNameEditable(who);
     // Keybinds for the fighter being looked at: in the header, tinted with that fighter's colour.
     const keys = button('fe-keys fe-keys-head', '', () => this.o.openFighterControls(this.choice.fighter));
     keys.append(el('span', 'fe-keys-icon', '⌨'), el('span', 'fe-keys-text', 'Fighter Keybinds'));

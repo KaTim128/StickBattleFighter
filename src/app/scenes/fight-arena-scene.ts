@@ -82,7 +82,7 @@ import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../
 import { tallestPropM } from '../../rendering/prop-view';
 import type { DodgeLook } from '../../rendering/stickman-view';
 import { drawWallDamage } from '../../rendering/wall-damage';
-import { BackWallDepth, type WallRect } from '../../rendering/wall-occlusion';
+import { BackWallDepth, type PropPiece, type WallRect } from '../../rendering/wall-occlusion';
 import {
   AbilityVfx,
   type AbilityVfxInput,
@@ -1039,6 +1039,25 @@ export class FightArenaScene implements ArenaScene {
     this.parent.addChild(this.view.world);
 
     this.camera = new FollowCamera(iso(this.playerFighter.x, this.playerFighter.y), this.viewBounds());
+  }
+
+  private standingPropCache: PropPiece[] | null = null;
+
+  /** Fixed furniture and its footprint, for the rule that keeps it behind the walls that hide it (cut-away arenas only: no other arena has walls tall enough to matter). */
+  private standingProps(): readonly PropPiece[] {
+    const view = this.view;
+    if (!view || this.arena.look.cutawayM === undefined) return [];
+    if (!this.standingPropCache) {
+      this.standingPropCache = [];
+      this.arena.props.forEach((p, i) => {
+        const k = PROP_KINDS[p.kind];
+        const node = view.props.get(i);
+        if (!node || (k as { decal?: boolean }).decal || k.movable || (p.elevationM ?? 0) > 0) return;
+        const f = footprint(p);
+        this.standingPropCache!.push({ node, rect: { x0: p.x - f.w / 2, y0: p.y - f.d / 2, x1: p.x + f.w / 2, y1: p.y + f.d / 2 } });
+      });
+    }
+    return this.standingPropCache.filter((q) => !q.node.destroyed && q.node.visible);
   }
 
   /** The big fixed pieces (counters, desks, shelves, sofas) whose single depth key cannot order them against a fighter beside one end. */
@@ -3865,6 +3884,8 @@ export class FightArenaScene implements ArenaScene {
       this.view.actors,
       this.wallPieces.filter((w) => !w.node.destroyed && w.node.visible),
       this.fighters.flatMap((f) => (f.view ? [{ x: f.x, y: f.y, z: f.view.root.zIndex }] : [])),
+      undefined,
+      this.standingProps(),
     );
     this.depthAgainstWideProps();
     this.view.actors.update();

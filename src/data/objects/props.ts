@@ -744,7 +744,7 @@ export interface PropPlacement {
   readonly d?: number;
   readonly h?: number;
   /** A piece of the Hide and Seek house's furniture: drawn with the house's own art (House of Nightmare Fight mode). */
-  readonly house?: { readonly kind: string; readonly colour: number; readonly id: string };
+  readonly house?: { readonly kind: string; readonly colour: number; readonly id: string; /** A rug without wear, stains or bald patches. */ readonly clean?: boolean };
 }
 
 /** Footprint size of a placed prop, after rotation and overrides. */

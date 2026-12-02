@@ -4,6 +4,8 @@ import type { Point } from '../core/oriented-rect';
 export interface PrismLook {
   /** Faces turned towards the camera (south). */
   readonly front: number;
+  /** Faces turned towards the right of the screen (the +x side, away from the light); default: the same as `front`. */
+  readonly side?: number;
   readonly top: number;
   readonly edge: number;
   /** Outline width; 0 = no outline (the caller draws its own, e.g. a seamless wall). */
@@ -33,8 +35,9 @@ export function drawPrism(g: Graphics, corners: readonly Point[], heightM: numbe
     // Outward normal of edge p→q.
     const ny = -(q.x - p.x) * outward;
     if (ny <= 1e-6) continue;
+    const nx = (q.y - p.y) * outward;
     g.poly([p.x, p.y, q.x, q.y, q.x, q.y - heightM, p.x, p.y - heightM]).fill({
-      color: look.front,
+      color: nx > 1e-6 ? (look.side ?? look.front) : look.front,
       alpha: look.alpha ?? 1,
     });
     if (look.edgeWidth !== 0) g.stroke({ width: look.edgeWidth ?? 0.02, color: look.edge, alpha: 0.7 });

@@ -105,18 +105,49 @@ const G_MASTER: Gap = [7.0, 8.2];
 
 // Fewer rooms, fewer doors (owner, 02/12/2026): the bathroom and dressing room are one en-suite, the balcony, the south middle (the old second bathroom and
 // foyer) and the laundry are open to the living room and kitchen, so only four rooms keep a door: two bedrooms, the master bedroom and the en-suite.
-const WALLS: WallRect[] = [
+/** The master bedroom's east wall: its plants stand outside it, on the living room's wooden floor. */
+const MASTER_E = 9.6;
+
+const WALL_PIECES: WallRect[] = [
   // The north row: the west bedroom, the bedroom and the en-suite (bathroom and dressing room together).
   ...wallV(9, 0, 8),
   ...wallV(18, 0, 6.5),
   ...wallH(6.5, 9, W, [G_BED_A, G_BATH_A]),
   ...wallH(8, 0, 9, [G_BED_W]),
-  // The balcony on the west side: open to the living room, closed only along its south edge.
-  ...wallH(14.5, 0, 4.5),
   // The master bedroom, south-west: the only room in the south.
-  ...wallH(15.5, 0, 11, [G_MASTER]),
-  ...wallV(11, 15.5, H),
+  ...wallH(15.5, 0, MASTER_E, [G_MASTER]),
+  ...wallV(MASTER_E, 15.5, H),
 ];
+
+/**
+ * Walls that meet another wall's centre line are carried half a wall thickness through it, so every corner and T-junction is one solid block (no notch, no
+ * free end showing beside the wall it meets). Ends at the outer rim and ends at doorways are left alone.
+ */
+function joinCorners(walls: readonly WallRect[]): WallRect[] {
+  const horizontal = (w: WallRect) => w.x1 - w.x0 >= w.y1 - w.y0;
+  const cx = (w: WallRect) => (w.x0 + w.x1) / 2;
+  const cy = (w: WallRect) => (w.y0 + w.y1) / 2;
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+  return walls.map((w) => {
+    let { x0, y0, x1, y1 } = w;
+    for (const o of walls) {
+      if (o === w || horizontal(o) === horizontal(w)) continue;
+      if (horizontal(w)) {
+        // o is a vertical wall: does w end on its centre line, with o's span covering w's centre line?
+        if (cy(w) < o.y0 - 1e-6 || cy(w) > o.y1 + 1e-6) continue;
+        if (near(w.x0, cx(o))) x0 = cx(o) - T / 2;
+        if (near(w.x1, cx(o))) x1 = cx(o) + T / 2;
+      } else {
+        if (cx(w) < o.x0 - 1e-6 || cx(w) > o.x1 + 1e-6) continue;
+        if (near(w.y0, cy(o))) y0 = cy(o) - T / 2;
+        if (near(w.y1, cy(o))) y1 = cy(o) + T / 2;
+      }
+    }
+    return { ...w, x0, y0, x1, y1 };
+  });
+}
+
+const WALLS: WallRect[] = joinCorners(WALL_PIECES);
 
 const DOORS: DoorSpec[] = [
   doorH('door-bedroom', 6.5, G_BED_A),
@@ -124,6 +155,10 @@ const DOORS: DoorSpec[] = [
   doorH('door-west-bedroom', 8, G_BED_W),
   doorH('door-master', 15.5, G_MASTER),
 ];
+
+/** The rugs of this bright home are clean (no stains or bald patches, which belong to the Hide and Seek house). */
+const cleanRugs = (props: PropPlacement[]): PropPlacement[] =>
+  props.map((p) => (p.house?.kind === 'rug' ? { ...p, house: { ...p.house, clean: true } } : p));
 
 const PROPS: PropPlacement[] = [
   // ---- The bedroom (north, middle): bed, nightstands, a chest at its foot, a wardrobe, a reading chair. ----
@@ -214,20 +249,16 @@ const PROPS: PropPlacement[] = [
   piece('house-chest', 'chest', 0xb03030, 27.0, 18.6, { w: 1.0, d: 0.6 }),
 ];
 
+// One floor per room (owner, 02/12/2026: no mismatched patterns or seams): the living room, the old balcony corner and the south middle are ONE honey-wood
+// floor (a single L-shaped zone, so the planks run unbroken), the kitchen, dining area and laundry are one tile floor, the en-suite is one tile floor, and
+// each bedroom has its own carpet. Zones never overlap.
 const ZONES: FloorZone[] = [
-  // The living room and hall: honey-wood boards.
-  { x0: 4.5, y0: 8, x1: 20, y1: 15.5, floor: WOOD, lines: 0xa87b49, lineSpacingM: 0.5, planks: true },
-  // Bedrooms and the dressing room: a slightly darker carpet.
+  { x0: 0, y0: 8, x1: 20, y1: H, polygon: [0, 8, 20, 8, 20, H, MASTER_E, H, MASTER_E, 15.5, 0, 15.5], floor: WOOD, lines: 0xa87b49, lineSpacingM: 0.5, planks: true },
   { x0: 0, y0: 0, x1: 9, y1: 8, floor: BEDROOM, lines: null, lineSpacingM: 1 },
   { x0: 9, y0: 0, x1: 18, y1: 6.5, floor: BEDROOM, lines: null, lineSpacingM: 1 },
-  { x0: 23.5, y0: 0, x1: 28, y1: 6.5, floor: BEDROOM, lines: null, lineSpacingM: 1 },
-  { x0: 0, y0: 15.5, x1: 11, y1: H, floor: BEDROOM, lines: null, lineSpacingM: 1 },
-  // The south middle continues the living room's boards; tiled: the en-suite bathroom, and the kitchen, dining area and laundry.
-  { x0: 18, y0: 0, x1: 23.5, y1: 6.5, floor: TILE, lines: 0xc9bda5, lineSpacingM: 0.9 },
-  { x0: 20, y0: 6.5, x1: W, y1: H, floor: TILE, lines: 0xc9bda5, lineSpacingM: 1.0 },
-  { x0: 11, y0: 15.5, x1: 20, y1: H, floor: WOOD, lines: 0xa87b49, lineSpacingM: 0.5, planks: true },
-  // The balcony is stone.
-  { x0: 0, y0: 8, x1: 4.5, y1: 14.5, floor: 0xb5a58c, lines: 0x988b76, lineSpacingM: 0.8 },
+  { x0: 0, y0: 15.5, x1: MASTER_E, y1: H, floor: BEDROOM, lines: null, lineSpacingM: 1 },
+  { x0: 18, y0: 0, x1: W, y1: 6.5, floor: TILE, lines: 0xc9bda5, lineSpacingM: 0.9 },
+  { x0: 20, y0: 6.5, x1: W, y1: H, floor: TILE, lines: 0xc9bda5, lineSpacingM: 0.9 },
 ];
 
 export const HOUSE_FIGHT: ArenaLayout = {
@@ -240,7 +271,7 @@ export const HOUSE_FIGHT: ArenaLayout = {
   heightM: H,
   wallThicknessM: 0.5,
   // Furniture is turned by rule, never by hand: back to the wall, front into the room (src/arenas/furniture-rules.ts).
-  props: orientAgainstWalls(PROPS, wallRects({ widthM: W, heightM: H, interiorWalls: WALLS })),
+  props: orientAgainstWalls(cleanRugs(PROPS), wallRects({ widthM: W, heightM: H, interiorWalls: WALLS })),
   // The open floor in the south half of the living room.
   playerStart: { x: 12.0, y: 13.5 },
   dummyStart: { x: 16.6, y: 13.5 },

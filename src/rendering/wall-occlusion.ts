@@ -45,6 +45,26 @@ export interface WallPiece {
  * drawn over them (the sort keys of a long wall's far pieces can exceed a person's standing beside it). Pieces the
  * caller manages itself (the house's lifted front walls) are skipped.
  */
+/** A standing prop's footprint and view, for the rule that keeps furniture behind the walls that hide it. */
+export interface PropPiece {
+  readonly node: Container;
+  readonly rect: WallRect;
+}
+
+/**
+ * Is this prop behind the wall piece, so that the wall can stand between it and the camera? True when the prop lies wholly on the far side of the wall
+ * (north of an east-west wall, west of a north-south one), the two overlap along the camera's diagonal (the same x - y) and the wall is near enough in front
+ * that its height can cover the prop (a wall of 2.5 m hides what stands up to about 7 m of x + y behind it).
+ */
+export function isBehindWall(prop: WallRect, wall: WallRect): boolean {
+  const alongX = wall.x1 - wall.x0 >= wall.y1 - wall.y0;
+  if (alongX ? prop.y1 > wall.y0 + 0.05 : prop.x1 > wall.x0 + 0.05) return false;
+  const overlap = Math.min(prop.x1 - prop.y0, wall.x1 - wall.y0) - Math.max(prop.x0 - prop.y1, wall.x0 - wall.y1);
+  if (overlap <= 0.05) return false;
+  const gap = (wall.x0 + wall.x1 + wall.y0 + wall.y1) / 2 - (prop.x0 + prop.x1 + prop.y0 + prop.y1) / 2;
+  return gap > 0 && gap < 7;
+}
+
 export class BackWallDepth {
   private readonly held = new Map<Container, YSortLayer>();
 
@@ -54,9 +74,15 @@ export class BackWallDepth {
     pieces: readonly WallPiece[],
     viewers: readonly DepthViewer[],
     skip?: ReadonlySet<Container>,
+    /**
+     * Standing furniture (owner, 02/12/2026): a wall pushed behind the people must not drop behind the furniture that stands behind IT, so every prop
+     * that this wall hides is pushed just behind the wall in turn (the keys alone cannot order a long wall against both people and furniture).
+     */
+    props: readonly PropPiece[] = [],
   ): void {
     for (const [node, l] of this.held) l.setBias(node, 0);
     this.held.clear();
+    const lowest = new Map<Container, number>();
     for (const piece of pieces) {
       if (skip?.has(piece.node)) continue;
       const key = layer.keyOf(piece.node);
@@ -67,6 +93,16 @@ export class BackWallDepth {
       if (key <= ceiling) continue;
       layer.setBias(piece.node, ceiling - key);
       this.held.set(piece.node, layer);
+      for (const prop of props) {
+        if (!isBehindWall(prop.rect, piece.rect)) continue;
+        const pk = layer.keyOf(prop.node);
+        if (pk <= ceiling - 0.01) continue;
+        lowest.set(prop.node, Math.min(lowest.get(prop.node) ?? 0, ceiling - 0.01 - pk));
+      }
+    }
+    for (const [node, by] of lowest) {
+      layer.setBias(node, by);
+      this.held.set(node, layer);
     }
   }
 

@@ -1,6 +1,7 @@
 import type { SettingsState } from '../input/settings-store';
 import { isTypingTarget } from '../input/typing';
 import type { NameCheck } from '../progression/player-name';
+import { nameKeypad } from './name-keypad';
 
 /**
  * The General Settings screen (owner, 11/11/2026; master plan 16/11/2026): opened with the gear
@@ -58,11 +59,11 @@ export class SettingsPanel {
           </label>
         </section>
         <section data-pane="profile" hidden>
-          <label class="settings-name">Player name
-            <input type="text" class="settings-name-input" autocomplete="off" spellcheck="false" />
-          </label>
+          <div class="settings-name">Player name
+            <button type="button" class="settings-name-input" aria-label="Player name: tap to change"></button>
+          </div>
           <div class="settings-name-message" role="status" aria-live="polite"></div>
-          <button type="button" class="settings-name-save">Save name</button>
+          <button type="button" class="settings-name-save">Change name</button>
         </section>
         <div class="settings-actions">
           <button type="button" class="settings-change-character" hidden>Change Character</button>
@@ -119,6 +120,9 @@ export class SettingsPanel {
   }
 
   private profile: { name(): string | null; save(raw: string): NameCheck } | null = null;
+  private get keypad() {
+    return nameKeypad();
+  }
 
   /**
    * The Profile tab (owner, 13/11/2026): change the registered player name, validated like the
@@ -128,18 +132,24 @@ export class SettingsPanel {
     this.profile = profile;
     const tab = this.root.querySelector<HTMLButtonElement>('[data-tab="profile"]')!;
     tab.hidden = false;
-    const input = this.root.querySelector<HTMLInputElement>('.settings-name-input')!;
+    const field = this.root.querySelector<HTMLButtonElement>('.settings-name-input')!;
     const msg = this.root.querySelector<HTMLElement>('.settings-name-message')!;
-    const save = (): void => {
-      const r = profile.save(input.value);
-      msg.textContent = r.ok ? `Saved: ${r.name}` : r.error;
-      msg.dataset.kind = r.ok ? 'ok' : 'error';
-      if (r.ok) input.value = r.name;
-    };
-    this.root.querySelector('.settings-name-save')!.addEventListener('click', save);
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') save();
-    });
+    field.textContent = profile.name() ?? '';
+    // The name is typed on the in-game keypad only (owner, 02/12/2026): the field is a button, never an input, so no phone keyboard can open.
+    const edit = (): void =>
+      this.keypad.open({
+        title: 'PLAYER NAME',
+        initial: profile.name() ?? '',
+        onConfirm: (raw) => {
+          const r = profile.save(raw);
+          msg.textContent = r.ok ? `Saved: ${r.name}` : r.error;
+          msg.dataset.kind = r.ok ? 'ok' : 'error';
+          if (r.ok) field.textContent = r.name;
+          return r;
+        },
+      });
+    field.addEventListener('click', edit);
+    this.root.querySelector('.settings-name-save')!.addEventListener('click', edit);
   }
 
   setOpen(open: boolean): void {
@@ -149,8 +159,8 @@ export class SettingsPanel {
     this.button.classList.toggle('active', open);
     if (open) {
       this.refreshVolumes();
-      const input = this.root.querySelector<HTMLInputElement>('.settings-name-input');
-      if (input && this.profile) input.value = this.profile.name() ?? '';
+      const field = this.root.querySelector<HTMLElement>('.settings-name-input');
+      if (field && this.profile) field.textContent = this.profile.name() ?? '';
       const msg = this.root.querySelector<HTMLElement>('.settings-name-message');
       if (msg) msg.textContent = '';
     }

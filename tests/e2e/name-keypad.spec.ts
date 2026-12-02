@@ -1,0 +1,66 @@
+import { expect, type Page, test } from '@playwright/test';
+import { typeOnKeypad } from './front';
+
+/**
+ * The in-game name keypad (owner, 02/12/2026): clicking the profile name opens it, it is the only way to type (no input, so no phone keyboard), letters and
+ * numbers work, Backspace works, ten characters at most, Cancel changes nothing, Confirm saves everywhere and the name survives a reload. Runs on desktop and phone.
+ */
+async function launch(page: Page, name: string): Promise<void> {
+  await page.addInitScript((n) => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+    if (!localStorage.getItem('stickman-arena.player-name.v1')) localStorage.setItem('stickman-arena.player-name.v1', n);
+  }, name);
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+}
+
+test('the profile name chip opens the keypad; edit, limit, cancel, confirm and persist', async ({ page }) => {
+  test.setTimeout(120_000);
+  await launch(page, 'Katim');
+  const chip = page.locator('.front-end [data-screen="title"] .fe-player');
+  await expect(chip).toContainText('Katim');
+  await chip.click();
+  const pad = page.locator('.nk-root');
+  await expect(pad).toBeVisible();
+  // No text input anywhere that could raise a phone keyboard, and nothing is focused for typing.
+  expect(await page.locator('input[type="text"]:visible, textarea:visible').count()).toBe(0);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('INPUT');
+  await expect(page.locator('.nk-field')).toHaveText('Katim');
+  // The panel is small: the game stays visible above it.
+  const box = (await pad.locator('.nk-panel').boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.height).toBeLessThan(vp.height * 0.75);
+  expect(box.y + box.height).toBeLessThanOrEqual(vp.height);
+  // Backspace, letters, numbers, Shift, Space.
+  await pad.locator('.nk-back').click();
+  await pad.locator('.nk-back').click();
+  await expect(page.locator('.nk-field')).toHaveText('Kat');
+  await typeOnKeypad(page, 'Rawa 7', false);
+  await expect(page.locator('.nk-field')).toHaveText('KatRawa 7');
+  // Ten characters at most.
+  await typeOnKeypad(page, 'abcdef', false);
+  await expect(page.locator('.nk-field')).toHaveText('KatRawa 7a');
+  await expect(page.locator('.nk-count')).toHaveText('10/10');
+  // Cancel changes nothing.
+  await pad.locator('.nk-cancel').click();
+  await expect(pad).toBeHidden();
+  await expect(chip).toContainText('Katim');
+  // Confirm saves, shows at once and survives a reload.
+  await chip.click();
+  await typeOnKeypad(page, 'Vesper 12');
+  await pad.locator('.nk-confirm').click();
+  await expect(pad).toBeHidden();
+  await expect(page.locator('.front-end [data-screen="title"] .fe-player')).toContainText('Vesper 12');
+  expect(await page.evaluate(() => localStorage.getItem('stickman-arena.player-name.v1'))).toBe('Vesper 12');
+  await page.waitForTimeout(500);
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('.front-end [data-screen="title"] .fe-player')).toContainText('Vesper 12');
+  // An empty name is refused and the keypad stays open with the reason.
+  await page.locator('.front-end [data-screen="title"] .fe-player').click();
+  await typeOnKeypad(page, '');
+  await pad.locator('.nk-confirm').click();
+  await expect(pad).toBeVisible();
+  await expect(page.locator('.nk-message')).toHaveText('Enter a name.');
+});

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { typeOnKeypad } from './front';
 
 /**
  * The player's journey (owner, 13/11/2026: "Main Menu, Player Identification and Interface
@@ -54,20 +55,23 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   await title.locator('[data-nav="modes"]').click();
   const name = front.locator('[data-screen="name"]');
   await expect(name).toBeVisible();
+  // Continue with nothing typed refuses and opens the keypad (the only way to type a name: no input, no phone keyboard).
   await name.locator('.fe-name-ok').click();
   await expect(name.locator('.fe-name-error')).toHaveText('Enter a name.');
-  // Any characters (owner, 13/11/2026); only length is limited (an emoji counts as one).
-  await name.locator('.fe-name-input').fill('Katim12345XYZ');
-  await name.locator('.fe-name-ok').click();
-  await expect(name.locator('.fe-name-error')).toHaveText(/At most 10/);
-  // Game keys type as text in the box (W A S D, Q E R F, Space): none is swallowed by the game.
-  await name.locator('.fe-name-input').fill('');
-  await name.locator('.fe-name-input').click();
-  await page.keyboard.type('wasd qerf');
-  await expect(name.locator('.fe-name-input')).toHaveValue('wasd qerf');
-  await name.locator('.fe-name-input').fill('<K@tim🔥>');
-  await expect(name.locator('.fe-name-count')).toHaveText('8/10'); // the emoji counts as one
-  await name.locator('.fe-name-ok').click();
+  await expect(page.locator('.nk-root')).toBeVisible();
+  expect(await page.locator('input[type="text"]:visible').count()).toBe(0);
+  // Letters and numbers only, at most ten: the eleventh is refused; game keys typed on a hardware keyboard go to the keypad, not the game.
+  await typeOnKeypad(page, 'Katim12345XY');
+  await expect(page.locator('.nk-field')).toHaveText('Katim12345');
+  await expect(page.locator('.nk-message')).toHaveText(/At most 10/);
+  await page.locator('.nk-back').dispatchEvent('click');
+  await page.locator('.nk-back').dispatchEvent('click');
+  await page.keyboard.type('wasd');
+  await expect(page.locator('.nk-field')).toHaveText('Katim123wasd'.slice(0, 10));
+  await typeOnKeypad(page, 'Katim', true);
+  await page.locator('.nk-confirm').click();
+  await expect(page.locator('.nk-root')).toBeHidden();
+  await expect(front.locator('[data-screen="modes"]')).toBeVisible();
 
   // Game Modes: Tournament and 3 vs 3 (coming soon), nothing else.
   const modes = front.locator('[data-screen="modes"]');
@@ -83,7 +87,7 @@ test('title → name → Game Modes → fighter select → tournament, with the 
 
   // Fighter select: the information beside the fighter updates the moment another is picked.
   const select = front.locator('[data-screen="select"]');
-  await expect(select.locator('.fe-who')).toContainText('<K@tim🔥>');
+  await expect(select.locator('.fe-who')).toContainText('Katim');
   for (const [id, shown, titleText] of [
     ['necro', 'Necro', 'Keeper of the Grave'],
     ['shroud', 'Shroud', 'The Unseen Blade'],
@@ -109,7 +113,7 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   await Promise.all([page.waitForURL(/mode=tournament/), select.locator('.fe-fight').click()]);
   const screen = page.locator('.tournament');
   await expect(screen).toBeVisible({ timeout: 60_000 });
-  await expect(screen.locator('.tn-entry.player')).toContainText('<K@tim🔥> (Titan)');
+  await expect(screen.locator('.tn-entry.player')).toContainText('Katim (Titan)');
   // One landscape screen: the draw never scrolls, and the page cannot be zoomed (owner, 13/11/2026).
   const fits = await screen.evaluate(
     (el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1,
@@ -136,18 +140,20 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   const panel = page.locator('.settings-panel:not(.fighter-controls)');
   await expect(panel).toBeVisible();
   await panel.locator('[data-tab="profile"]').click();
-  await expect(panel.locator('.settings-name-input')).toHaveValue('Katim');
-  // Typing game keys in the Settings name box writes them (owner, 13/11/2026); too long is refused.
-  await panel.locator('.settings-name-input').fill('');
+  await expect(panel.locator('.settings-name-input')).toHaveText('Katim');
+  // The field is a button that opens the keypad (never an input); Cancel leaves the name alone, too long is refused, Confirm saves.
   await panel.locator('.settings-name-input').click();
-  await page.keyboard.type('W A S D!');
-  await expect(panel.locator('.settings-name-input')).toHaveValue('W A S D!');
-  await panel.locator('.settings-name-input').fill('toolongname1');
+  await typeOnKeypad(page, 'Nope');
+  await page.locator('.nk-cancel').click();
+  await expect(page.locator('.nk-root')).toBeHidden();
+  await expect(panel.locator('.settings-name-input')).toHaveText('Katim');
   await panel.locator('.settings-name-save').click();
-  await expect(panel.locator('.settings-name-message')).toHaveText(/At most 10/);
-  await panel.locator('.settings-name-input').fill('addmen1280');
-  await panel.locator('.settings-name-save').click();
+  await typeOnKeypad(page, 'toolongname1');
+  await expect(page.locator('.nk-field')).toHaveText('toolongnam');
+  await typeOnKeypad(page, 'addmen1280');
+  await page.locator('.nk-confirm').click();
   await expect(panel.locator('.settings-name-message')).toHaveText('Saved: addmen1280');
+  await expect(panel.locator('.settings-name-input')).toHaveText('addmen1280');
   await panel.locator('.settings-close').click();
   // The admin name shows the Admin Console (the Admin Panel is gone from the title); its Fighter Configuration tab opens the fighter tools.
   await expect(title.locator('[data-nav="admin"]')).toHaveCount(0);
@@ -163,8 +169,10 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   // Any other name: no Admin Console.
   await title.locator('[data-nav="settings"]').click();
   await panel.locator('[data-tab="profile"]').click();
-  await panel.locator('.settings-name-input').fill('Addmen1280');
   await panel.locator('.settings-name-save').click();
+  await typeOnKeypad(page, 'Addmen1280');
+  await page.locator('.nk-confirm').dispatchEvent('click');
+  await expect(panel.locator('.settings-name-message')).toHaveText('Saved: Addmen1280');
   await panel.locator('.settings-close').click();
   await expect(title.locator('[data-nav="admin-console"]')).toHaveCount(0);
   expect(errors).toEqual([]);

@@ -1027,6 +1027,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const r = savePlayerName(raw);
       if (r.ok) {
         playerName = r.name;
+        settings.activate(playerName, settings.activeFighter ?? params.get('character') ?? DEFAULT_CAST.player); // per-name key layouts follow the new name
         // A name that is no longer the admin's closes the Admin Panel at once.
         if (!isAdminName(playerName) && menu.isOpen) {
           menu.setOpen(false);

@@ -210,7 +210,7 @@ export function buildPropView(p: PropPlacement): Container {
   const kind = kindOf(p.kind);
   if (p.house && kind.decal) {
     // The house's own rug, in plain floor metres.
-    drawHouseRug(g, { x0, y0, x1, y1, colour: p.house.colour }, (x, y) => ({ x, y }), 1);
+    drawHouseRug(g, { x0, y0, x1, y1, colour: p.house.colour }, (x, y) => ({ x, y }), 1, p.house.clean !== true);
     root.position.set(p.x, p.y);
     return root;
   }

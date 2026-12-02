@@ -60,14 +60,26 @@ const FRONT_RAIL_ALPHA = 0.3;
 const SKIRTING = 0xd8d2c2;
 const SKIRTING_M = 0.07;
 
-function floorLines(g: Graphics, r: Rect, spacing: number, planks: boolean): void {
-  if (!planks) for (let x = r.x0 + spacing; x < r.x1; x += spacing) g.moveTo(x, r.y0).lineTo(x, r.y1);
-  for (let y = r.y0 + spacing; y < r.y1; y += spacing) g.moveTo(r.x0, y).lineTo(r.x1, y);
+/** A colour mixed toward white by `k` (0..1). */
+function mixWhite(colour: number, k: number): number {
+  const ch = (shift: number): number => {
+    const c = (colour >> shift) & 255;
+    return Math.round(c + (255 - c) * k);
+  };
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+function floorLines(g: Graphics, r: Rect, spacing: number, planks: boolean, anchored = false): void {
+  // Anchored (a cut-away house): the lines sit on a grid of the whole map, so two floors of the same tile size line up across a doorway and never show a seam.
+  const first = (from: number): number => (anchored ? Math.ceil((from + 1e-6) / spacing) * spacing : from + spacing);
+  if (!planks) for (let x = first(r.x0); x < r.x1 - 1e-6; x += spacing) g.moveTo(x, r.y0).lineTo(x, r.y1);
+  for (let y = first(r.y0); y < r.y1 - 1e-6; y += spacing) g.moveTo(r.x0, y).lineTo(r.x1, y);
   if (planks) {
     // staggered plank ends
-    for (let y = r.y0, row = 0; y < r.y1; y += spacing, row++) {
-      for (let x = r.x0 + (row % 2 ? 1.1 : 2.2); x < r.x1; x += 2.2)
-        g.moveTo(x, y).lineTo(x, Math.min(r.y1, y + spacing));
+    const row0 = anchored ? Math.ceil((r.y0 - 1e-6) / spacing) : 0;
+    for (let y = anchored ? row0 * spacing : r.y0, row = row0; y < r.y1; y += spacing, row++) {
+      for (let x = (anchored ? Math.floor(r.x0 / 2.2) * 2.2 : r.x0) + (row % 2 ? 1.1 : 2.2); x < r.x1; x += 2.2)
+        if (x > r.x0) g.moveTo(x, Math.max(y, r.y0)).lineTo(x, Math.min(r.y1, y + spacing));
     }
   }
 }
@@ -95,6 +107,10 @@ function wallBlocks(
   joins: { readonly walls: readonly Rect[]; readonly bounds: { w: number; h: number } } = { walls: [], bounds: { w: Infinity, h: Infinity } },
   /** False for the wall over a door, which is always joined to wall on both sides. */
   endOutlines = true,
+  /** A cut-away house (owner, 02/12/2026): faces away from the light are shaded and the wall top is a lighter cap, so walls read with depth and clean edges. */
+  lit = false,
+  /** False for the wall over a door: its ends are buried in the wall either side, so they must not show a shaded patch. */
+  shadeSides = true,
 ): { node: Container; footOffset: number; rect: WallRect }[] {
   const alongY = r.y1 - r.y0 >= r.x1 - r.x0;
   const length = alongY ? r.y1 - r.y0 : r.x1 - r.x0;
@@ -115,7 +131,7 @@ function wallBlocks(
     const rel = corners.map((p) => iso(p.x - centre.x, p.y - centre.y));
     const c = new Container();
     c.label = 'interior-wall';
-    const g = drawPrism(new Graphics(), rel, heightM, { front, top, edge: 0x14181f, edgeWidth: 0 });
+    const g = drawPrism(new Graphics(), rel, heightM, lit ? { front, side: shadeSides ? shade(front, 0.88) : front, top: shade(mixWhite(front, 0.6), 1), edge: 0x14181f, edgeWidth: 0 } : { front, top, edge: 0x14181f, edgeWidth: 0 });
     // Seamless: outline and trim only the wall's long sides, never the joins between blocks.
     const hM = heightM;
     const long: [number, number][] = alongY
@@ -211,7 +227,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     zone.addChild(shape().fill(z.floor));
     if (z.lines !== null) {
       const lines = new Graphics();
-      floorLines(lines, z, z.lineSpacingM, z.planks ?? false);
+      floorLines(lines, z, z.lineSpacingM, z.planks ?? false, look.cutawayM !== undefined);
       zone.addChild(lines.stroke({ width: 0.025, color: z.lines }));
       if (z.polygon) {
         // Lines are drawn over the bounds; the zone's outline trims them.
@@ -221,6 +237,20 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       }
     }
     floorLayer.addChild(zone);
+  }
+  // Contact shadows (a cut-away house): a soft dark band on the floor along the foot of every wall, falling to the side away from the light (north-west),
+  // so walls sit on the floor instead of floating over it.
+  if (look.cutawayM !== undefined) {
+    const shadows = new Graphics();
+    for (const r of arena.interiorWalls ?? []) {
+      if (r.hidden || r.angleRad) continue;
+      const x0 = Math.min(r.x0, r.x1);
+      const x1 = Math.max(r.x0, r.x1);
+      const y0 = Math.min(r.y0, r.y1);
+      const y1 = Math.max(r.y0, r.y1);
+      for (const [d, a] of [[0.4, 0.05], [0.22, 0.06], [0.1, 0.07]] as const) shadows.rect(x0, y0, x1 - x0 + d, y1 - y0 + d).fill({ color: 0x2a1c10, alpha: a });
+    }
+    floorLayer.addChild(shadows);
   }
   // Ambient occlusion where the floor meets the back walls: two thin bands (cheap: no full-floor overdraw).
   const ao = new Graphics()
@@ -317,6 +347,29 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   world.addChildAt(backRise, world.getChildIndex(walls) + 1);
   const frontRise = new Graphics();
   const wallLook = { colour: look.wall, top: look.wallEdge, edge: 0.4 };
+  if (!arena.round && cutaway && arena.glass) {
+    // Glass over the low front rim (owner, 02/12/2026): the south and east outer walls rise to the height of the back walls in clear glass, so the house
+    // reads as one enclosed building; faint enough that nothing behind it is hidden, with slim white frames like the back walls' glass.
+    const top = arena.glass.heightM;
+    const bottom = look.cutawayM ?? FRONT_LEDGE_M;
+    const rail = 0xf3efe8;
+    const drawGlass = (at: (u: number, v: number) => { x: number; y: number }, length: number): void => {
+      faceQuad(frontRise, at, 0, bottom, length, top).fill({ color: 0xcfe6f2, alpha: 0.13 });
+      faceQuad(frontRise, at, 0, bottom, length, bottom + (top - bottom) * 0.4).fill({ color: 0xffc98a, alpha: 0.05 });
+      for (let x = 0.8; x < length - 1; x += 3.4) {
+        frontRise.poly([...[at(x, bottom + 0.2), at(x + 0.7, bottom + 0.2), at(x + 1.3, top - 0.3), at(x + 0.6, top - 0.3)].flatMap((p) => [p.x, p.y])]).fill({ color: 0xffffff, alpha: 0.1 });
+      }
+      const n = Math.max(1, Math.round(length / 1.6));
+      for (let i = 0; i <= n; i++) {
+        const m = (length * i) / n;
+        faceQuad(frontRise, at, m - 0.04, bottom, m + 0.04, top).fill({ color: rail, alpha: 0.7 });
+      }
+      faceQuad(frontRise, at, 0, top - 0.09, length, top).fill({ color: rail, alpha: 0.8 });
+      faceQuad(frontRise, at, 0, bottom, length, bottom + 0.06).fill({ color: rail, alpha: 0.8 });
+    };
+    drawGlass(face.left(h + t / 2), w);
+    drawGlass(face.right(w + t / 2), h);
+  }
   if (!arena.round && !cutaway) {
     isoBlock(backRise, -t, -t, w + t, 0, BACK_WALL_M, TALL_WALL_M, wallLook);
     isoBlock(backRise, -t, 0, 0, h + t, BACK_WALL_M, TALL_WALL_M, wallLook);
@@ -353,7 +406,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       wallNodes.push(nodes);
       continue;
     }
-    for (const b of wallBlocks(r, arena.round ? 0xe3cf9f : 0xf4f0ea, r.colour ?? wallColour(arena, r), r.heightM, arena.doors, true, { walls: arena.interiorWalls ?? [], bounds: { w, h } })) {
+    for (const b of wallBlocks(r, arena.round ? 0xe3cf9f : 0xf4f0ea, r.colour ?? wallColour(arena, r), r.heightM, arena.doors, true, { walls: arena.interiorWalls ?? [], bounds: { w, h } }, true, cutaway)) {
       // In the cut-away house a wall draws a touch nearer than its footprint says, so a plant or a wardrobe standing just behind it is
       // always covered by it and never pokes through (owner, 02/12/2026).
       actors.add(b.node, b.footOffset + (look.cutawayM !== undefined ? WALL_DEPTH_BIAS : 0));
@@ -384,7 +437,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       const lap = 0.05;
       // (A hair longer than the doorway at each end, so its faces and top lines overlap the wall pieces either side: no notch in the outline.)
       const grown = { ...spec, y0: spec.y0 - 0.07, y1: spec.y1 + 0.07 };
-      for (const b of wallBlocks(grown, 0xf4f0ea, colour, wallTop - doorTop + lap, [], false, undefined, false)) {
+      for (const b of wallBlocks(grown, 0xf4f0ea, colour, wallTop - doorTop + lap, [], false, undefined, false, look.cutawayM !== undefined, false)) {
         b.node.position.y -= doorTop - lap;
         actors.add(b.node, b.footOffset + doorTop + 0.12 + (look.cutawayM !== undefined ? WALL_DEPTH_BIAS : 0)); // just after the door leaf, so the wall is drawn over the leaf's top
         occluders.push(b.node);
