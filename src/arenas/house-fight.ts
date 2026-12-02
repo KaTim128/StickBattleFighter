@@ -100,41 +100,29 @@ const doorV = (id: string, x: number, [a, b]: Gap): DoorSpec => ({
 // Door gaps (1.2 m wide).
 const G_BED_A: Gap = [12.6, 13.8];
 const G_BATH_A: Gap = [20.4, 21.6];
-const G_DRESS: Gap = [25.0, 26.2];
 const G_BED_W: Gap = [6.0, 7.2];
-const G_BALCONY: Gap = [11.4, 12.6];
 const G_MASTER: Gap = [7.0, 8.2];
-const G_BATH_B: Gap = [13.4, 14.6];
-const G_LAUNDRY: Gap = [24.0, 25.2];
 
+// Fewer rooms, fewer doors (owner, 02/12/2026): the bathroom and dressing room are one en-suite, the balcony, the south middle (the old second bathroom and
+// foyer) and the laundry are open to the living room and kitchen, so only four rooms keep a door: two bedrooms, the master bedroom and the en-suite.
 const WALLS: WallRect[] = [
-  // The north row of rooms: the west bedroom, the bedroom, the bathroom and the dressing room.
+  // The north row: the west bedroom, the bedroom and the en-suite (bathroom and dressing room together).
   ...wallV(9, 0, 8),
   ...wallV(18, 0, 6.5),
-  ...wallV(23.5, 0, 6.5),
-  ...wallH(6.5, 9, W, [G_BED_A, G_BATH_A, G_DRESS]),
+  ...wallH(6.5, 9, W, [G_BED_A, G_BATH_A]),
   ...wallH(8, 0, 9, [G_BED_W]),
-  // The balcony on the west side (the west bedroom's south wall is its north wall).
+  // The balcony on the west side: open to the living room, closed only along its south edge.
   ...wallH(14.5, 0, 4.5),
-  ...wallV(4.5, 8, 14.5, [G_BALCONY]),
-  // The south row: the master bedroom, the second bathroom and the foyer.
-  ...wallH(15.5, 0, 17, [G_MASTER, G_BATH_B]),
+  // The master bedroom, south-west: the only room in the south.
+  ...wallH(15.5, 0, 11, [G_MASTER]),
   ...wallV(11, 15.5, H),
-  ...wallV(17, 15.5, H),
-  // The laundry, south-east.
-  ...wallH(17.5, 20, W, [G_LAUNDRY]),
-  ...wallV(20, 17.5, H),
 ];
 
 const DOORS: DoorSpec[] = [
   doorH('door-bedroom', 6.5, G_BED_A),
   doorH('door-bath', 6.5, G_BATH_A),
-  doorH('door-dressing', 6.5, G_DRESS),
   doorH('door-west-bedroom', 8, G_BED_W),
-  doorV('door-balcony', 4.5, G_BALCONY),
   doorH('door-master', 15.5, G_MASTER),
-  doorH('door-bath-south', 15.5, G_BATH_B),
-  doorH('door-laundry', 17.5, G_LAUNDRY),
 ];
 
 const PROPS: PropPlacement[] = [
@@ -211,11 +199,10 @@ const PROPS: PropPlacement[] = [
   piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 19.6, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
   plant(10.2, 21.3),
   plant(10.2, 16.3),
-  // ---- The second bathroom (south, middle). ----
-  piece('house-storage', 'bathtub', 0xe8ecef, 14.0, 21.3, { w: 2.2, d: 1.0, h: 0.55, facing: 'n' }),
-  piece('house-chair', 'toilet', 0xf0f2f3, 12.2, 16.0, { facing: 's' }),
-  piece('house-counter', 'basin', 0xefe6d6, 15.8, 16.0, { w: 1.2, d: 0.6, facing: 's' }),
-  // ---- The foyer (south, between the bathroom and the laundry). ----
+  // ---- The south middle (the old second bathroom, now open to the living room): a rug and a console. ----
+  piece('house-rug', 'rug', 0x8a7a66, 14.0, 19.4, { w: 4.2, d: 2.8 }),
+  piece('house-counter', 'counter', 0xefe6d6, 14.0, 21.5, { w: 1.6, d: 0.7, facing: 'n' }),
+  // ---- The foyer (south, open to the living room). ----
   piece('house-chest', 'bench', 0x8a6a4a, 18.5, 21.3, { w: 1.3, d: 0.6 }),
   plant(19.3, 19.6),
   plant(17.7, 16.4),
@@ -235,11 +222,10 @@ const ZONES: FloorZone[] = [
   { x0: 9, y0: 0, x1: 18, y1: 6.5, floor: BEDROOM, lines: null, lineSpacingM: 1 },
   { x0: 23.5, y0: 0, x1: 28, y1: 6.5, floor: BEDROOM, lines: null, lineSpacingM: 1 },
   { x0: 0, y0: 15.5, x1: 11, y1: H, floor: BEDROOM, lines: null, lineSpacingM: 1 },
-  // Tiled rooms: both bathrooms, the kitchen and dining area, and the laundry.
+  // The south middle continues the living room's boards; tiled: the en-suite bathroom, and the kitchen, dining area and laundry.
   { x0: 18, y0: 0, x1: 23.5, y1: 6.5, floor: TILE, lines: 0xc9bda5, lineSpacingM: 0.9 },
-  { x0: 11, y0: 15.5, x1: 17, y1: H, floor: TILE, lines: 0xc9bda5, lineSpacingM: 0.9 },
-  { x0: 20, y0: 6.5, x1: W, y1: 17.5, floor: TILE, lines: 0xc9bda5, lineSpacingM: 1.0 },
-  { x0: 20, y0: 17.5, x1: W, y1: H, floor: TILE, lines: 0xc9bda5, lineSpacingM: 0.9 },
+  { x0: 20, y0: 6.5, x1: W, y1: H, floor: TILE, lines: 0xc9bda5, lineSpacingM: 1.0 },
+  { x0: 11, y0: 15.5, x1: 20, y1: H, floor: WOOD, lines: 0xa87b49, lineSpacingM: 0.5, planks: true },
   // The balcony is stone.
   { x0: 0, y0: 8, x1: 4.5, y1: 14.5, floor: 0xb5a58c, lines: 0x988b76, lineSpacingM: 0.8 },
 ];

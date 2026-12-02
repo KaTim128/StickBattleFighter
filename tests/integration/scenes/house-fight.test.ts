@@ -15,10 +15,12 @@ describe('The House Fight', () => {
 
   it('is a bright cut-away flat (owner image, 01/12/2026): furniture as props, low partitions, a door, no curtains, no staircase', async () => {
     expect(HOUSE_FIGHT.props.length).toBeGreaterThan(40);
-    expect(HOUSE_FIGHT.doors!.length).toBeGreaterThanOrEqual(7);
+    // Four doors since the owner merged rooms into the living area (02/12/2026): two bedrooms, the master bedroom and the en-suite.
+    expect(HOUSE_FIGHT.doors!.length).toBe(4);
     // It was the converted ground floor of the Hide and Seek house (15+ props, 5+ walls, 2+ doors); it is now its own open-plan layout with
     // low partitions (the bedroom's walls) and a glass study built from panes, so the wall and door counts are smaller.
-    expect(HOUSE_FIGHT.interiorWalls!.length).toBeGreaterThanOrEqual(20);
+    // Fewer rooms since 02/12/2026 (owner): eleven wall pieces now (was 20 or more with eight doors).
+    expect(HOUSE_FIGHT.interiorWalls!.length).toBeGreaterThanOrEqual(10);
     for (const w of HOUSE_FIGHT.interiorWalls!) expect(w.heightM!).toBeGreaterThanOrEqual(2.4); // full-height walls, taller than every door
     expect(HOUSE_FIGHT.look.cutawayM).toBeLessThanOrEqual(1);
     expect(HOUSE_FIGHT.props.filter((p) => p.kind === 'plant').length).toBeGreaterThanOrEqual(10);

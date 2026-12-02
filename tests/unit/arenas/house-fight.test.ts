@@ -49,7 +49,8 @@ describe('The House fight layout', () => {
   });
 
   it('has solid wooden doors only, and every wall is taller than every door (owner, 02/12/2026)', () => {
-    expect(HOUSE_FIGHT.doors!.length).toBeGreaterThanOrEqual(7);
+    // Four doors since the owner merged rooms into the living area (02/12/2026): two bedrooms, the master bedroom and the en-suite.
+    expect(HOUSE_FIGHT.doors!.length).toBe(4);
     for (const d of HOUSE_FIGHT.doors!) {
       expect(d.wooden, `${d.id} is wooden`).toBe(true);
       expect(d.doorHeightM!, d.id).toBeGreaterThanOrEqual(1.9);
