@@ -1372,3 +1372,15 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Trade-off:** tall furniture (2 m shelves) is out of reach from the floor; the climbing integration tests were rewritten around jumps and teleported starts.
 - **Status:** accepted.
 
+
+## TD-184: Vesper's Umbral Flight rules (02/12/2026, owner)
+- **Context:** Vesper (not built yet) has a steerable bat form on Umbral Flight. The owner set its rules.
+- **Decision:**
+  - Bat form lasts up to **5 seconds**.
+  - In bat form Vesper is **very fast**: the target is about double his running speed (about 12 m/s), turning sharply, with low drag so it feels like real flight.
+  - **Absorb:** any damage Vesper deals to an opponent during the bat phase is **absorbed**: he heals for it (capped at his missing HP, using actual damage dealt, no healing from a blocked or dodged hit).
+  - **Break:** if an enemy hits Vesper **once** during the bat phase, he turns back into a stickman at once (the flight ends; the ability's cooldown still applies).
+  - The ordinary dodge's brief bat transformation stays separate: no absorb and no extra invulnerability (spec 6.1).
+- **Open points for the owner:** whether absorbing heals 100 % of the damage dealt (assumed) or a share; whether he can attack with melee in bat form (assumed: yes, bites only, no abilities); the cooldown (assumed about 14 s).
+- **Alternatives:** a timed buff with a speed factor only (rejected: it has no break-on-hit); a separate bat entity (rejected: heavier, and two bodies to keep in sync).
+- **Status:** accepted as design; implementation pending (Vesper is built after the mobile work).
