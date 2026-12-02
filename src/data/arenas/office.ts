@@ -352,6 +352,7 @@ export const OFFICE: ArenaLayout = {
     floorLineSpacingM: 2,
     wall: 0xe9e2d6,
     wallEdge: 0xfbf8f3,
+    ground: 'sky',
   },
   floorZones: [
     // Main office: light-wood planks.

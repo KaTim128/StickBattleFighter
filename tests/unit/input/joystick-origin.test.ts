@@ -22,3 +22,14 @@ describe('floating joystick placement (owner, 01/12/2026)', () => {
     expect(STICK_ZONE).toBe(0.5);
   });
 });
+
+describe('touch stick running (owner, 02/12/2026)', () => {
+  it('runs only once the finger is dragged past the ring, with a little hysteresis', async () => {
+    const { stickRuns } = await import('../../../src/input/touch-controls');
+    expect(stickRuns(50, 56, false)).toBe(false); // inside the ring: walking
+    expect(stickRuns(60, 56, false)).toBe(false); // just past the rim: still walking
+    expect(stickRuns(80, 56, false)).toBe(true); // well past the ring: running
+    expect(stickRuns(60, 56, true)).toBe(true); // stays running near the rim
+    expect(stickRuns(50, 56, true)).toBe(false); // back inside: walking again
+  });
+});

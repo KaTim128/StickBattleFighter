@@ -12,6 +12,13 @@ export function joystickVector(dx: number, dy: number, radiusPx: number, deadZon
 }
 
 const RADIUS_PX = 56;
+/** Dragging the finger this far past the ring (a share of its radius) starts a run; coming back inside this share stops it (owner, 02/12/2026). */
+export const RUN_ON = 1.2;
+export const RUN_OFF = 1.0;
+/** Whether the stick means "run": past the ring, with a little hysteresis so a finger on the rim does not flicker between walking and running. */
+export function stickRuns(distPx: number, radiusPx: number, wasRunning: boolean): boolean {
+  return distPx > radiusPx * (wasRunning ? RUN_OFF : RUN_ON);
+}
 /** The left share of the screen where a finger starts the joystick (owner, 01/12/2026: anywhere on the left side); the rest swipes. */
 export const STICK_ZONE = 0.5;
 
@@ -139,6 +146,7 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
   const abilityButtons = [...layer.querySelectorAll<HTMLButtonElement>('.ability-button')];
 
   let stickPointer: number | null = null;
+  let running = false;
   const flick = new FlickDetector();
   let origin = { x: 0, y: 0 };
 
@@ -193,6 +201,9 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     const k = Math.min(1, Math.hypot(dx, dy) / RADIUS_PX) / (Math.hypot(dx, dy) || 1);
     knob.style.transform = `translate(calc(-50% + ${dx * k * RADIUS_PX}px), calc(-50% + ${dy * k * RADIUS_PX}px))`;
     intents.setMoveFromScreen('touch', v);
+    running = stickRuns(Math.hypot(dx, dy), RADIUS_PX, running);
+    intents.sprint = running;
+    stick.classList.toggle('running', running);
     if (flick.sample(Math.hypot(v.x, v.y), e.timeStamp)) intents.pressDodge();
   };
   const onUp = (e: PointerEvent): void => {
@@ -205,6 +216,9 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     if (e.pointerId !== stickPointer) return;
     stickPointer = null;
     stick.hidden = true;
+    running = false;
+    intents.sprint = false;
+    stick.classList.remove('running');
     intents.setMove('touch', { x: 0, y: 0 });
   };
   // A lifted finger must never leave the stick or swipe stuck on (a missed pointerup, a notification, the app losing focus): once no finger
@@ -213,6 +227,9 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     if (stickPointer !== null) {
       stickPointer = null;
       stick.hidden = true;
+      running = false;
+      intents.sprint = false;
+      stick.classList.remove('running');
       intents.setMove('touch', { x: 0, y: 0 });
     }
     if (swipePointer !== null) {

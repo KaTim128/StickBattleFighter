@@ -85,7 +85,11 @@ function floorDressing(round: { cx: number; cy: number; radiusM: number }): Grap
   // Where the worn stone meets the wall: a soft dark rim.
   for (let i = 0; i < 4; i++)
     g.circle(cx, cy, R - 0.25 - i * 0.35).stroke({ width: 0.6, color: 0x000000, alpha: 0.07 });
-  // Thin, uneven drifts of pale sand and dust, thicker toward the edge, with a few out on the floor, never a full cover.
+  // A soft band of fine sand blown up against the foot of the wall, so the sand along the rim runs into the stone and never starts on a hard edge.
+  for (let i = 0; i < 6; i++) g.circle(cx, cy, R - 0.3 - i * 0.45).stroke({ width: 0.5, color: 0xdccda6, alpha: 0.05 });
+  // Uneven drifts of pale sand and dust, thicker toward the edge, with a few out on the floor, never a full cover (owner, 02/12/2026: no bare,
+  // flat patches). Each drift is built from feathered layers (a wide faint skirt, then tighter and denser ones) so its edge fades into the stone,
+  // and is dressed with grit, ripples, pebbles and a footprint trail, so it reads as sand lying on the floor.
   for (let i = 0; i < 26; i++) {
     const edge = rand() < 0.7;
     const a = rand() * Math.PI * 2;
@@ -93,18 +97,64 @@ function floorDressing(round: { cx: number; cy: number; radiusM: number }): Grap
     const bx = cx + Math.cos(a) * rad;
     const by = cy + Math.sin(a) * rad;
     const size = edge ? 1.6 + rand() * 2.6 : 0.9 + rand() * 1.5;
-    const pts: number[] = [];
-    const n = 11;
+    const n = 13;
     const wob = Array.from({ length: n }, () => 0.55 + rand() * 0.75);
-    for (let k = 0; k < n; k++) {
-      const t = (k / n) * Math.PI * 2;
-      pts.push(bx + Math.cos(t) * size * wob[k]! * 1.25, by + Math.sin(t) * size * wob[k]! * 0.9);
+    const layer = (scale: number, colour: number, alpha: number): void => {
+      const pts: number[] = [];
+      for (let k = 0; k < n; k++) {
+        const t = (k / n) * Math.PI * 2;
+        const w = wob[k]! * scale * (1 + 0.06 * Math.sin(k * 2.3 + scale * 5));
+        pts.push(bx + Math.cos(t) * size * w * 1.25, by + Math.sin(t) * size * w * 0.9);
+      }
+      g.poly(pts).fill({ color: colour, alpha });
+    };
+    layer(1.3, 0xcdbd95, 0.08);
+    layer(1.15, 0xd3c39b, 0.11);
+    layer(1.0, 0xd9c8a0, 0.14);
+    layer(0.82, 0xdfd0a8, 0.16);
+    layer(0.64, 0xe5d8b4, 0.17);
+    layer(0.42, 0xece0c0, 0.15);
+    // A darker, thin lee side along the lower edge, as if the drift had height.
+    g.ellipse(bx + size * 0.12, by + size * 0.5, size * 0.95, size * 0.2).fill({ color: 0x8a7a58, alpha: 0.07 });
+    // Grit: fine light and dark specks, dense in the middle and thinning out past the edge.
+    for (let k = 0; k < 26; k++) {
+      const t = rand() * Math.PI * 2;
+      const d = Math.sqrt(rand()) * size * 1.35;
+      g.circle(bx + Math.cos(t) * d * 1.25, by + Math.sin(t) * d * 0.9, 0.025 + rand() * 0.05).fill({
+        color: rand() < 0.55 ? 0xf0e6c8 : 0x7b6f58,
+        alpha: 0.3 + rand() * 0.3,
+      });
     }
-    g.poly(pts).fill({ color: 0xd9c8a0, alpha: 0.3 + rand() * 0.2 });
-    g.poly(pts.map((v, k) => (k % 2 === 0 ? bx + (v - bx) * 0.6 : by + (v - by) * 0.6))).fill({
-      color: 0xe8dbb8,
-      alpha: 0.28,
-    });
+    // Wind ripples lying across the drift.
+    for (let k = 0; k < 3; k++) {
+      const ry = by + (k - 1) * size * 0.28;
+      const rx = bx + (rand() - 0.5) * size * 0.4;
+      const len = size * (0.5 + rand() * 0.4);
+      g.moveTo(rx - len, ry)
+        .quadraticCurveTo(rx, ry - 0.14 - rand() * 0.1, rx + len, ry + (rand() - 0.5) * 0.1)
+        .stroke({ width: 0.035, color: rand() < 0.5 ? 0xfff6dc : 0x9a8a68, alpha: 0.3 });
+    }
+    // A few pebbles on and around it, each with a small shadow.
+    for (let k = 0; k < 3; k++) {
+      const t = rand() * Math.PI * 2;
+      const d = size * (0.3 + rand() * 1.0);
+      const px = bx + Math.cos(t) * d * 1.2;
+      const py = by + Math.sin(t) * d * 0.85;
+      const ps = 0.04 + rand() * 0.07;
+      g.ellipse(px + 0.03, py + 0.03, ps * 1.3, ps * 0.8).fill({ color: 0x000000, alpha: 0.18 });
+      g.ellipse(px, py, ps, ps * 0.75).fill(rand() < 0.5 ? 0x8d8678 : 0xa59d8c);
+    }
+    // Footprints crossing the larger drifts.
+    if (size > 2.2) {
+      const dir = rand() * Math.PI * 2;
+      for (let k = -3; k <= 3; k++) {
+        const side = k % 2 === 0 ? 1 : -1;
+        const fx = bx + Math.cos(dir) * k * 0.5 - Math.sin(dir) * 0.12 * side;
+        const fy = by + Math.sin(dir) * k * 0.5 + Math.cos(dir) * 0.12 * side;
+        g.ellipse(fx, fy, 0.09, 0.15).fill({ color: 0x7a6944, alpha: 0.3 });
+        g.ellipse(fx - 0.015, fy - 0.015, 0.06, 0.1).fill({ color: 0xf0e4c4, alpha: 0.16 });
+      }
+    }
   }
   // Dust and grit scattered across the stone.
   for (let i = 0; i < 380; i++) {
@@ -281,6 +331,33 @@ function drawWalls(back: Graphics, front: Graphics, round: { cx: number; cy: num
   runLine(back, backSegs, seg, P, R, GROUND_TIER_M, { width: 0.06, color: SAND_LIGHT, alpha: 0.9 });
   weather(back, backSegs, seg, P, R, 0, GROUND_TIER_M, rand, 46);
 
+  // ----- The walkway (owner, 02/12/2026: it must read as a walkable surface, not a wall): the ledge on top of the ground tier gets slab
+  // joints, a lit inner lip, a soft shadow where the upper wall rises from it (ambient occlusion) and a shadow it casts on the arches below.
+  const wOuter = upperFace + 0.9;
+  const strip = (a0: number, a1: number, r0: number, r1: number, c: number, alpha: number): void => quad(back, a0, a1, r0, r1, GROUND_TIER_M, GROUND_TIER_M, c, alpha);
+  for (const i of backSegs) {
+    const [a0, a1] = seg(i);
+    // Contact shadow at the foot of the upper wall: darkest at the wall, fading out across the walkway.
+    for (const [w, al] of [[0.22, 0.2], [0.5, 0.13], [0.85, 0.07]] as const) strip(a0, a1 + 0.004, wOuter - w, wOuter, 0x3a2a12, al);
+    // The inner lip catches the light; a narrow dark line just inside it marks the edge you could step off.
+    strip(a0, a1 + 0.004, R, R + 0.14, 0xfaf1d6, 0.55);
+    strip(a0, a1 + 0.004, R + 0.14, R + 0.2, 0x5a4220, 0.22);
+    // A gentle lift in the middle of the walkway so the surface reads lighter than the walls either side of it.
+    strip(a0, a1 + 0.004, R + 0.4, wOuter - 0.9, 0xffffff, 0.1);
+    // Shadow the ledge casts on the arches just under its lip.
+    quad(back, a0, a1 + 0.004, R, R, GROUND_TIER_M - 0.55, GROUND_TIER_M, 0x2a1c0a, 0.2);
+    quad(back, a0, a1 + 0.004, R, R, GROUND_TIER_M - 0.2, GROUND_TIER_M, 0x2a1c0a, 0.14);
+  }
+  // Slab joints across the walkway, and a long joint down its middle.
+  for (const i of backSegs) {
+    if (i % 2 !== 0) continue;
+    const a = seg(i)[0];
+    const b0 = P(a, R + 0.2, GROUND_TIER_M);
+    const b1 = P(a, wOuter - 0.2, GROUND_TIER_M);
+    back.moveTo(b0.x, b0.y).lineTo(b1.x, b1.y).stroke({ width: 0.035, color: 0x6b5128, alpha: 0.2 });
+  }
+  runLine(back, backSegs, seg, P, (R + wOuter) / 2, GROUND_TIER_M, { width: 0.03, color: 0x6b5128, alpha: 0.18 });
+
   // ----- End caps (owner image 2, 30/11/2026): where the tall back arc meets the low near wall, the tiers used to stop on a bare cut with the
   // dark ground showing behind. Each end is closed with a solid stepped face (the tiers' own profile), so the walkway runs into masonry.
   const inBack = new Set(backSegs);
@@ -300,6 +377,19 @@ function drawWalls(back: Graphics, front: Graphics, round: { cx: number; cy: num
     const pts = profile.map(([r, z]) => P(a, r, z));
     back.poly(pts.flatMap((q) => [q.x, q.y])).fill({ color: shade(SAND_STONE, tint) });
     back.poly(pts.slice(0, 4).flatMap((q) => [q.x, q.y])).fill({ color: shade(GOLD, tint) });
+    // Stone courses across the cap, a darkening towards its foot (ambient occlusion) and a lit top edge, so it reads as masonry and not a flat tan slab.
+    const reach = (z: number): number => (z < GROUND_TIER_M ? R : z < UPPER_TIER_M + 0.3 ? upperFace + 0.9 : z < seatBase + SEAT_RISE_M ? rIn : rIn + ((z - seatBase) / (zTop - seatBase)) * (rTop - rIn));
+    for (let z = 0.6; z < zTop + 2; z += 0.6) {
+      const m0 = P(a, reach(z), z);
+      const m1 = P(a, rTop + 0.8, z);
+      back.moveTo(m0.x, m0.y).lineTo(m1.x, m1.y).stroke({ width: 0.045, color: 0x6b5128, alpha: 0.32 });
+    }
+    for (const [zh, al] of [[0.5, 0.2], [1.3, 0.14], [2.4, 0.09]] as const) {
+      const q = [P(a, R, 0), P(a, rTop + 0.8, 0), P(a, rTop + 0.8, zh), P(a, R, zh)];
+      back.poly(q.flatMap((v) => [v.x, v.y])).fill({ color: 0x2a1c0a, alpha: al });
+    }
+    const lip = [P(a, R, GROUND_TIER_M - 0.12), P(a, upperFace + 0.9, GROUND_TIER_M - 0.12), P(a, upperFace + 0.9, GROUND_TIER_M), P(a, R, GROUND_TIER_M)];
+    back.poly(lip.flatMap((v) => [v.x, v.y])).fill({ color: 0xfaf1d6, alpha: 0.4 });
   };
   for (const i of backSegs) {
     if (!inBack.has((i + SEGMENTS - 1) % SEGMENTS)) capAt(seg(i)[0], 0.8);

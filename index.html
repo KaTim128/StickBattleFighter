@@ -42,6 +42,8 @@
         position: fixed; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
         border: 3px solid rgba(232, 237, 245, 0.45); background: rgba(0, 0, 0, 0.18);
       }
+      .joystick.running { border-color: rgba(255, 138, 61, 0.9); }
+      .joystick.running .joystick-knob { background: rgba(255, 168, 96, 0.9); }
       .joystick-knob {
         position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; border-radius: 50%;
         background: rgba(232, 237, 245, 0.75); transform: translate(-50%, -50%);
@@ -201,7 +203,7 @@
         position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 8px; z-index: 7;
         pointer-events: none; font: 600 11px system-ui, sans-serif; color: #e8edf5;
       }
-      .ability-bar[hidden], body.touch-mode .ability-bar { display: none; }
+      .ability-bar[hidden], body.touch-mode .ability-bar, html.touch-device .ability-bar { display: none; }
       /* Desktop: the slots answer a mouse click (the bar itself stays click-through between them). */
       .ability-slot { pointer-events: auto; cursor: pointer; touch-action: none; }
       .ability-info-button { position: fixed; left: 10px; top: 10px; z-index: 7; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 190, 120, 0.8); background: rgba(12, 14, 19, 0.82); color: #ffd8b0; font: italic 800 15px Georgia, serif; cursor: pointer; }
@@ -878,6 +880,27 @@
       .fe-screen.fe-modes .fe-row, .fe-screen.fe-practice .fe-row { margin-top: 30px; gap: 14px; }
       .fe-mode-list.fe-mode-grid { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; width: min(94%, 880px); height: min(56vh, 420px); }
       .fe-mode-grid .fe-mode { width: auto; height: 100%; aspect-ratio: auto; }
+      /* Game Modes carousel (owner, 02/12/2026): one main card, neighbours peeking in, scroll-snap sliding, arrows and mouse drag on desktop. */
+      .fe-car { position: relative; width: 100%; display: flex; align-items: center; }
+      .fe-mode-list.fe-carousel { display: flex; flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 16px; width: 100%; height: auto; padding: 16px 25%; box-sizing: border-box; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x; cursor: grab; outline: none; }
+      .fe-mode-list.fe-carousel::-webkit-scrollbar { display: none; }
+      .fe-mode-list.fe-carousel.dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+      .fe-carousel .fe-mode { flex: 0 0 100%; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 52vh; scroll-snap-align: center; transform: scale(0.88); opacity: 0.6; transition: transform 0.3s ease, opacity 0.3s ease, border-color 0.12s linear, box-shadow 0.12s linear; }
+      .fe-carousel .fe-mode.current { transform: scale(1); opacity: 1; }
+      .fe-carousel .fe-mode:first-child { grid-row: auto; }
+      .fe-carousel .fe-mode-name { font-size: clamp(20px, 3.4vw, 34px); }
+      .fe-carousel .fe-mode-text { position: absolute; left: 16px; bottom: 12px; z-index: 1; width: 42%; height: auto; margin: 0; overflow: hidden; clip: auto; white-space: normal; font: 600 clamp(11px, 1.4vw, 14px)/1.3 var(--ui-font, system-ui, sans-serif); color: #e9e4d8; text-shadow: 0 1px 3px #000; }
+      .fe-carousel .fe-mode::after { background: linear-gradient(0deg, rgba(5, 6, 9, 0.85), rgba(5, 6, 9, 0) 55%); }
+      .fe-squad { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; max-width: 520px; }
+      .fe-squad-choose { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
+      .fe-squad-choose[hidden] { display: none; }
+      .fe-squad-toggle { cursor: pointer; }
+      html.short .fe-squad .fe-dropdown, html.short .fe-squad .fe-chip { padding-top: 2px; padding-bottom: 2px; font-size: 11px; }
+      .fe-car-arrow { position: absolute; z-index: 3; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(201, 162, 74, 0.7); background: rgba(11, 13, 18, 0.85); color: #fff; font: 900 28px/1 system-ui, sans-serif; cursor: pointer; }
+      .fe-car-arrow:disabled { opacity: 0.25; cursor: default; }
+      .fe-car-prev { left: 12px; }
+      .fe-car-next { right: 12px; }
+      @media (pointer: coarse) { .fe-car-arrow { display: none; } }
       .fe-mode-grid .fe-mode:first-child { grid-row: 1 / span 2; }
       .fe-mode-grid .fe-mode:first-child .fe-mode-name { font-size: clamp(22px, 3.6vw, 36px); }
       .fe-mode-grid .fe-mode-fight { grid-column: 1 / -1; grid-row: auto; height: 120px; }
@@ -1008,9 +1031,12 @@
       html.short .fe-chip { padding: 3px 8px; font-size: 11px; }
       html.short .fe-back, html.short .fe-go { padding: 6px 18px; font-size: 12px; }
       html.short .fe-fight { padding: 6px 28px; }
-      html.short .fe-mode-list:not(.fe-mode-grid) { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-      html.short .fe-mode-list:not(.fe-mode-grid) .fe-mode { width: min(31%, 300px); aspect-ratio: 16 / 9; }
+      html.short .fe-mode-list:not(.fe-mode-grid):not(.fe-carousel) { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+      html.short .fe-mode-list:not(.fe-mode-grid):not(.fe-carousel) .fe-mode { width: min(31%, 300px); aspect-ratio: 16 / 9; }
       html.short .fe-mode-list.fe-mode-grid { height: 62vh; width: min(94%, 760px); }
+      html.short .fe-carousel .fe-mode { max-height: 56vh; }
+      html.short .fe-carousel .fe-mode-text { width: 48%; font-size: 10px; }
+      html.narrow .fe-mode-list.fe-carousel { padding-left: 17%; padding-right: 17%; }
       html.short .fe-screen.fe-modes .fe-screen-title, html.short .fe-screen.fe-practice .fe-screen-title { margin-bottom: 12px; }
       html.short .fe-screen.fe-modes .fe-row, html.short .fe-screen.fe-practice .fe-row { margin-top: 14px; }
       html.short .fe-mode-name { font-size: 16px; right: 12px; bottom: 8px; }

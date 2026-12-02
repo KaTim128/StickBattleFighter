@@ -1,3 +1,4 @@
+import { orientAgainstWalls, wallRects } from './furniture-rules';
 import { segmentBox } from '../core/oriented-rect';
 import type { ArenaLayout, DoorSpec, FloorZone, WallRect } from '../data/arenas/arena-layout';
 import type { PropKindId, PropPlacement } from '../data/objects/props';
@@ -205,7 +206,7 @@ const PROPS: PropPlacement[] = [
   piece('house-storage', 'bed', 0xd8d4cc, 5.5, 20.7, { w: 2.4, d: 2.5, h: 0.6, facing: 'n' }),
   piece('house-small-table', 'nightstand', 0x7c5a3c, 3.7, 21.5, { w: 0.55, d: 0.5 }),
   piece('house-small-table', 'nightstand', 0x7c5a3c, 7.3, 21.5, { w: 0.55, d: 0.5 }),
-  piece('house-chest', 'chest', 0x8a6a4a, 5.5, 18.2, { w: 1.3, d: 0.6 }),
+  piece('house-chest', 'chest', 0x8a6a4a, 5.5, 18.2, { w: 1.3, d: 0.6, facing: 'n' }),
   piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 17.8, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
   piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 19.6, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
   plant(10.2, 21.3),
@@ -249,7 +250,8 @@ export const HOUSE_FIGHT: ArenaLayout = {
   widthM: W,
   heightM: H,
   wallThicknessM: 0.5,
-  props: PROPS,
+  // Furniture is turned by rule, never by hand: back to the wall, front into the room (src/arenas/furniture-rules.ts).
+  props: orientAgainstWalls(PROPS, wallRects({ widthM: W, heightM: H, interiorWalls: WALLS })),
   // The open floor in the south half of the living room.
   playerStart: { x: 12.0, y: 13.5 },
   dummyStart: { x: 16.6, y: 13.5 },

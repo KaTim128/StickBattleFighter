@@ -811,16 +811,16 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     window.location.search = next.toString();
   };
   /** 2 vs 2: a new fight with this fighter, a random AI partner and two random AI foes. */
-  const goToSquadFight = (fighter: string, arena: string, difficulty: string): void => {
+  const goToSquadFight = (fighter: string, arena: string, difficulty: string, picks?: { ally?: string; foes?: readonly [string, string] }): void => {
     goFullscreen();
     const pool = menuFighters().map((f) => f.id);
     const pick = (): string => pool[Math.floor(Math.random() * pool.length)]!;
     const next = new URLSearchParams();
     next.set('mode', '2v2');
     next.set('character', fighter);
-    next.set('ally', pick());
-    next.set('opponent', pick());
-    next.set('foe', pick());
+    next.set('ally', picks?.ally ?? pick());
+    next.set('opponent', picks?.foes?.[0] ?? pick());
+    next.set('foe', picks?.foes?.[1] ?? pick());
     if (arena !== 'office') next.set('scene', arena);
     next.set('difficulty', difficulty);
     if (params.has('mute')) next.set('mute', '');
@@ -1013,7 +1013,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       window.location.search = next.toString();
     },
     startTeam: (setup) => goToTeamFight(setup.team, setup.arena, setup.difficulty),
-    startSquad: (setup) => goToSquadFight(setup.fighter, setup.arena, setup.difficulty),
+    startSquad: (setup) => goToSquadFight(setup.fighter, setup.arena, setup.difficulty, setup),
     startTournament: (setup) => {
       goFullscreen();
       const pool = menuFighters().map((f) => ({ fighter: f.id, name: f.name }));

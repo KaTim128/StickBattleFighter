@@ -189,7 +189,7 @@ export class MainMenu {
     this.opponentBlock.push(opponentLabel, opponentRow);
     this.sizeBlock.push(sizeLabel, sizeRow);
     const difficultyLabel = document.createElement('h2');
-    difficultyLabel.textContent = 'AI difficulty';
+    difficultyLabel.textContent = 'Opponent difficulty';
     const difficultyRow = document.createElement('div');
     difficultyRow.className = 'mm-arenas mm-opponents';
     for (const d of difficulties) {

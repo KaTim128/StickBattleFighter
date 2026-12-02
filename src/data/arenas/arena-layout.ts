@@ -38,6 +38,8 @@ export interface ArenaLayout {
     readonly cutawayM?: number;
     /** An early-evening setting (owner, 02/12/2026): a dusk sky and a landscaped garden round the arena, drawn behind it. */
     readonly dusk?: boolean;
+    /** The floor that carries on beyond the arena over the whole view (owner, 02/12/2026): sky round the Office tower, or sand round the Colosseum. */
+    readonly ground?: 'sky' | 'sand';
   };
   /**
    * Full-height glass on the back (north and west) outer walls: floor-to-ceiling panes in slim frames over the low rim, with solid cream

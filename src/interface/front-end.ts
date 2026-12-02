@@ -1,6 +1,7 @@
 import hideSeekCard from '../../assets/ui/mode-hide-seek.webp?url';
 import openZoneCard from '../../assets/ui/mode-open-zone.webp?url';
 import tagTeamCard from '../../assets/ui/mode-tag-team.webp?url';
+import squadCard from '../../assets/ui/mode-2v2.webp?url';
 import tournamentCard from '../../assets/ui/mode-tournament.webp?url';
 import tutorialCard from '../../assets/ui/mode-tutorial.webp?url';
 import titleArt from '../../assets/ui/title-menu.webp?url';
@@ -57,11 +58,11 @@ export interface TeamSetup {
 /** The built-in description of each mode card (editable as lore: `mode:<id>:desc`). */
 export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>> = {
   tournament: { name: 'Tournament', text: 'A knockout bracket of 4 to 16 fighters. Win every round to be champion.' },
-  '2v2': { name: '2 vs 2', text: 'Fight beside an AI partner against two AI fighters, all four in the arena at once.' },
-  '3v3': { name: 'Tag Team', text: 'Pick three from a pool of five and tag-team against an AI team.' },
+  '2v2': { name: '2 vs 2', text: 'Fight beside a partner against two opponents, all four in the arena at once. Pick your fighter; the partner and opponents are random or chosen.' },
+  '3v3': { name: 'Tag Team', text: 'Pick three from a pool of five and tag-team against an opposing team.' },
   'hide-seek': { name: 'Hide and Seek Nightmare', text: 'Hide in a dark two-storey house for two minutes while Shroud hunts you. No fighting: stay quiet.' },
   tutorial: { name: 'Tutorial', text: 'Learn to move, punch, combo, block, dodge and use your abilities, step by step.' },
-  'open-zone': { name: 'Open Zone', text: 'Try any fighter against the training dummy or an AI fighter, in any arena.' },
+  'open-zone': { name: 'Open Zone', text: 'Try any fighter against the training dummy or an opponent, in any arena.' },
 };
 
 export interface PracticeSetup {
@@ -110,8 +111,8 @@ export interface FrontEndOptions {
   startTournament(setup: TournamentSetup): void;
   startPractice(setup: PracticeSetup): void;
   startTeam(setup: TeamSetup): void;
-  /** 2 vs 2: the chosen fighter with an AI partner against two AI fighters. */
-  startSquad(setup: { fighter: string; arena: string; difficulty: string }): void;
+  /** 2 vs 2: the chosen fighter with a partner against two opponents; the partner and opponents are random unless picked. */
+  startSquad(setup: { fighter: string; arena: string; difficulty: string; ally?: string; foes?: readonly [string, string] }): void;
   startTutorial(fighter: string): void;
   /** Hide and Seek Nightmare (Phase 2): its own page. */
   startHideSeek(): void;
@@ -417,8 +418,8 @@ export class FrontEnd {
 
   private buildModes(sec: HTMLElement): void {
     sec.append(el('h2', 'fe-h fe-screen-title', 'GAME MODES'));
-    // Tournament is the large card on the left, Tag Team and Hide and Seek stack on its right (owner's sketch, 25/11/2026).
-    const list = el('div', 'fe-mode-list fe-mode-grid');
+    // One horizontal carousel (owner, 02/12/2026): the centred card is the main one and its neighbours peek in from the sides.
+    const list = el('div', 'fe-mode-list fe-carousel');
     /** A game mode is one large still image: the whole card is the button, the name sits bottom right (static art only, no motion). */
     const card = (id: string, name: string, text: string, locked: boolean, onClick: () => void, image?: string) => {
       const b = button(`fe-mode${locked ? ' locked' : ''}`, '', onClick);
@@ -446,7 +447,7 @@ export class FrontEnd {
       this.lore('mode:2v2:desc', MODE_TEXT['2v2']!.text),
       false,
       () => this.openSelect('squad'),
-      tagTeamCard, // placeholder art until a 2 vs 2 card is drawn
+      squadCard,
     );
     card(
       '3v3',
@@ -473,7 +474,7 @@ export class FrontEnd {
         () => this.o.startHideSeek(),
         hideSeekCard,
       );
-    sec.append(list);
+    sec.append(this.carousel(list));
     const row = el('div', 'fe-row');
     row.append(button('fe-back', 'Back', () => this.show('title')));
     if (this.resume) {
@@ -481,6 +482,93 @@ export class FrontEnd {
       row.append(button('fe-go fe-resume', 'Resume tournament', go));
     }
     sec.append(row);
+  }
+
+  /**
+   * Wraps the mode cards in a swipeable carousel: touch scrolls natively (scroll snap), a mouse drags, and the arrows (and the
+   * left and right keys) step one card. A drag never presses a card: the click that ends a drag is swallowed.
+   */
+  private carousel(list: HTMLElement): HTMLElement {
+    const wrap = el('div', 'fe-car');
+    const prev = button('fe-car-arrow fe-car-prev', '‹', () => step(-1));
+    const next = button('fe-car-arrow fe-car-next', '›', () => step(1));
+    prev.setAttribute('aria-label', 'Previous game mode');
+    next.setAttribute('aria-label', 'Next game mode');
+    const cards = (): HTMLElement[] => Array.from(list.querySelectorAll<HTMLElement>('.fe-mode'));
+    /** The card nearest the middle of the strip. */
+    const centred = (): number => {
+      const mid = list.scrollLeft + list.clientWidth / 2;
+      let best = 0;
+      let gap = Infinity;
+      cards().forEach((c, i) => {
+        const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
+        if (d < gap) {
+          gap = d;
+          best = i;
+        }
+      });
+      return best;
+    };
+    const goTo = (i: number): void => {
+      const all = cards();
+      const c = all[Math.max(0, Math.min(all.length - 1, i))];
+      if (c) list.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - list.clientWidth / 2, behavior: 'smooth' });
+    };
+    const step = (d: number): void => goTo(centred() + d);
+    const sync = (): void => {
+      const at = centred();
+      cards().forEach((c, i) => c.classList.toggle('current', i === at));
+      prev.disabled = at <= 0;
+      next.disabled = at >= cards().length - 1;
+    };
+    list.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+    window.addEventListener('resize', sync);
+    requestAnimationFrame(sync);
+    list.tabIndex = 0;
+    list.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') step(1);
+      else if (e.key === 'ArrowLeft') step(-1);
+      else return;
+      e.preventDefault();
+    });
+    // Mouse dragging (touch already scrolls the strip itself).
+    let down: { x: number; left: number; id: number } | null = null;
+    let dragged = false;
+    list.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      down = { x: e.clientX, left: list.scrollLeft, id: e.pointerId };
+      dragged = false;
+    });
+    list.addEventListener('pointermove', (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const dx = e.clientX - down.x;
+      if (!dragged && Math.abs(dx) > 6) {
+        dragged = true;
+        list.classList.add('dragging');
+        list.setPointerCapture(e.pointerId);
+      }
+      if (dragged) list.scrollLeft = down.left - dx;
+    });
+    const release = (): void => {
+      if (!down) return;
+      down = null;
+      list.classList.remove('dragging');
+      if (dragged) goTo(centred());
+    };
+    list.addEventListener('pointerup', release);
+    list.addEventListener('pointercancel', release);
+    list.addEventListener(
+      'click',
+      (e) => {
+        if (!dragged) return;
+        dragged = false;
+        e.stopPropagation();
+        e.preventDefault();
+      },
+      true,
+    );
+    wrap.append(prev, list, next);
+    return wrap;
   }
 
   /** 3 vs 3: the pool of five on offer, and the player's picks (pool indices, in order). */
@@ -538,7 +626,7 @@ export class FrontEnd {
       }
       row.append(slot);
     }
-    row.append(el('span', '', 'vs a random AI team'));
+    row.append(el('span', '', 'vs a random opposing team'));
     const bar = el('div', 'fe-sel-bar');
     bar.append(
       dropdownField(
@@ -874,6 +962,47 @@ export class FrontEnd {
         },
       ),
     );
+    let squadPicks: { ally: string; foes: [string, string] } | null = null;
+    if (this.selectFor === 'squad') {
+      const box = el('div', 'fe-squad');
+      bar.append(box);
+      const ids = this.o.fighters.map((f) => f.id);
+      const nameOf = (id: string): string => this.names.get(id) ?? this.o.fighters.find((f) => f.id === id)?.name ?? id;
+      const shuffled = [...ids.filter((id) => id !== this.choice.fighter)].sort(() => Math.random() - 0.5);
+      const offered = shuffled.slice(0, 3);
+      const picks = { ally: offered[0] ?? ids[0]!, foes: [shuffled[3] ?? ids[0]!, shuffled[4] ?? ids[0]!] as [string, string] };
+      const toggle = el('label', 'fe-chips fe-squad-toggle');
+      const box1 = document.createElement('input');
+      box1.type = 'checkbox';
+      box1.checked = true;
+      box1.dataset.squadRandom = '';
+      toggle.append(box1, el('span', 'fe-chips-label', 'Random partner and opponents'));
+      box.append(toggle);
+      const choose = el('div', 'fe-squad-choose');
+      const partner = el('div', 'fe-chips');
+      partner.append(el('span', 'fe-chips-label', 'Partner (pick 1 of 3)'));
+      for (const id of offered) {
+        const b = button('fe-chip fe-partner', nameOf(id), () => {
+          picks.ally = id;
+          for (const c of partner.querySelectorAll('.fe-partner')) c.classList.toggle('selected', c === b);
+        });
+        b.dataset.partner = id;
+        if (id === picks.ally) b.classList.add('selected');
+        partner.append(b);
+      }
+      choose.append(partner);
+      const everyone = ids.map((id) => ({ id, name: nameOf(id) }));
+      choose.append(
+        dropdownField('Opponent 1', 'foe1', everyone, () => picks.foes[0], (v) => (picks.foes[0] = v)),
+        dropdownField('Opponent 2', 'foe2', everyone, () => picks.foes[1], (v) => (picks.foes[1] = v)),
+      );
+      choose.hidden = true;
+      box.append(choose);
+      box1.addEventListener('change', () => {
+        choose.hidden = box1.checked;
+        squadPicks = box1.checked ? null : picks;
+      });
+    }
     const actions = el('div', 'fe-sel-actions');
     actions.append(
       button('fe-back', 'Back', () => this.back()),
@@ -881,7 +1010,12 @@ export class FrontEnd {
         ? button('fe-go fe-fight', 'FIGHT', () => this.o.startTournament({ ...this.choice }))
         : this.selectFor === 'squad'
           ? button('fe-go fe-fight', 'FIGHT', () =>
-              this.o.startSquad({ fighter: this.choice.fighter, arena: this.choice.arena, difficulty: this.choice.difficulty }),
+              this.o.startSquad({
+                fighter: this.choice.fighter,
+                arena: this.choice.arena,
+                difficulty: this.choice.difficulty,
+                ...(squadPicks ? { ally: squadPicks.ally, foes: squadPicks.foes } : {}),
+              }),
             )
           : button('fe-go fe-fight fe-enter', 'ENTER', () =>
             this.o.startPractice({
@@ -921,7 +1055,7 @@ export class FrontEnd {
     box.addEventListener('change', () => {
       this.choice.spectate = box.checked;
     });
-    label.append(box, el('span', 'fe-chips-label', 'Spectate (the AI plays your fighter)'));
+    label.append(box, el('span', 'fe-chips-label', 'Spectate (your fighter plays itself)'));
     return label;
   }
 

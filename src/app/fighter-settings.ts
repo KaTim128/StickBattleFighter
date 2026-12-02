@@ -202,7 +202,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
         : [];
       const other: ConfigGroup[] = [
         {
-          title: 'AI (this fighter only)',
+          title: 'Opponent behaviour (this fighter only)',
           fields: AI_FIELDS.map(([p, label, lo, hi, step]) =>
             field(`ai:${p}`, label, 'number', getPath(ai, p), override.ai?.[p], [lo, hi, step]),
           ),

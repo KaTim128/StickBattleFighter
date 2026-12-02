@@ -841,3 +841,12 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Clash numbers (01/12/2026): tests/unit/interface/clash-hud.test.ts (whole numbers).
 
 - [x] The House (02/12/2026): tests/unit/arenas/house-fight.test.ts (props inside, no overlaps, nothing touching a wall, starts and 2 vs 2 starts walkable, every door wooden with the wall at least 30 cm above it, each doorway sits in a wall gap, one connected flat with doors open) and tests/integration/scenes/house-fight.test.ts (a 40 s AI fight stays inside). Checked in screenshots from the overview and from the kitchen, living room, master bedroom and dressing room at 1300x760 and zoomed 2x and 3x on doorways. Not checked: a real phone, and AI pathing through every door over a long match.
+
+- [x] Furniture orientation (02/12/2026): tests/unit/arenas/furniture-rules.test.ts (no fronted piece faces a wall in The House or the Office; an incorrectly faced nightstand is turned back to the wall). Not yet done: wall decorations and extra pieces (TV console, lamps), and the Office is only checked by the rule, not room by room.
+- [x] Game Modes carousel (02/12/2026): tests/e2e/front-end.spec.ts (arrows step, a mouse drag browses and does not open a mode, Tag Team and 2 vs 2 have different images). Checked in screenshots at 1280x720 and 844x390 with a touch scroll. Not checked: a real phone swipe.
+
+- [x] Ground beyond the arena (02/12/2026): tests/unit/rendering/ground-view.test.ts (only the Office and Colosseum ask for it; the layer reaches the margin on every side; deterministic). Checked in screenshots of both arenas (normal and overview camera). Not checked: a real phone, and frame-time evidence on a low-end phone (the layer is static, drawn once).
+- [x] Touch running (02/12/2026): tests/unit/input/joystick-origin.test.ts (`stickRuns` thresholds). Not checked by hand on a real phone.
+- [x] 2 vs 2 picks (02/12/2026): checked in screenshots (desktop). Not checked: the picker at phone size, and a fight started with chosen partner/opponents end to end.
+
+- [x] Colosseum walkway shading (02/12/2026): checked in screenshots (overview camera). Not checked: phone size, and a unit test (pure drawing, covered by the existing Colosseum view/arena tests running without errors).

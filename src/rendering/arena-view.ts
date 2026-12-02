@@ -5,6 +5,7 @@ import { kindOf } from '../data/objects/props';
 import { buildColosseum } from './colosseum-view';
 import { DoorView } from './door-view';
 import { buildGarden } from './garden-view';
+import { buildGround } from './ground-view';
 import { face, faceQuad, isoBlock, shade } from './iso-draw';
 import { drawPrism } from './prism';
 import { FLOOR_MATRIX, iso } from './projection';
@@ -189,12 +190,15 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   floorLayer.setFromMatrix(FLOOR_MATRIX);
   world.addChild(floorLayer);
 
+  // The ground carrying on beyond the arena (cosmetic only, behind everything).
+  if (look.ground) world.addChildAt(buildGround(arena, look.ground), 0);
   // An evening garden and sky behind everything (cosmetic only).
   if (look.dusk) world.addChildAt(buildGarden(arena), 0);
 
   // The base floor (skipped when a floor zone already covers the whole room: no double overdraw).
   const covered = (arena.floorZones ?? []).some((z) => !z.polygon && z.x0 <= 0 && z.y0 <= 0 && z.x1 >= w && z.y1 >= h);
-  if (!covered) floorLayer.addChild(new Graphics().rect(0, 0, w, h).fill(look.floor));
+  // (The Colosseum's sandy ground reaches right under its wall, so the dark square box floor would only show as dark corners.)
+  if (!covered && look.ground !== 'sand') floorLayer.addChild(new Graphics().rect(0, 0, w, h).fill(look.floor));
   if (look.floorLines !== null) {
     const lines = new Graphics();
     floorLines(lines, { x0: 0, y0: 0, x1: w, y1: h }, look.floorLineSpacingM, false);

@@ -384,3 +384,34 @@ test('every fighter has a real portrait on the select screen and in the fight to
   expect(firstRow).toBe(4);
   expect(errors).toEqual([]);
 });
+
+/** Game Modes carousel (owner, 02/12/2026): every mode is a card, the arrows and a mouse drag browse them, and a drag never starts a mode. */
+test('Game Modes is a swipeable carousel: arrows step, a drag browses and never opens a mode', async ({ page }) => {
+  test.setTimeout(120_000);
+  await launch(page);
+  await page.evaluate(() => localStorage.setItem('stickman-arena.player-name.v1', 'Katim'));
+  await page.reload();
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  const front = page.locator('.front-end');
+  await front.locator('[data-nav="modes"]').click();
+  const modes = front.locator('[data-screen="modes"]');
+  const strip = modes.locator('.fe-carousel');
+  await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', 'tournament');
+  // Tag Team and 2 vs 2 each have their own image.
+  const art = async (id: string) => modes.locator(`[data-gm="${id}"]`).evaluate((e) => (e as HTMLElement).style.backgroundImage);
+  expect(await art('2v2')).not.toBe(await art('3v3'));
+  const fine = await page.evaluate(() => matchMedia('(pointer: fine)').matches);
+  if (fine) {
+    await modes.locator('.fe-car-next').click();
+    await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', '2v2');
+    // Drag the strip with the mouse: it moves on and no mode opens.
+    const box = (await strip.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5, { steps: 8 });
+    await page.mouse.up();
+    await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', '3v3');
+    await expect(modes).toBeVisible();
+    await expect(front.locator('[data-screen="select"]')).toBeHidden();
+  }
+});

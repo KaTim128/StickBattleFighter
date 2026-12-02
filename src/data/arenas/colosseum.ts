@@ -198,6 +198,7 @@ export const COLOSSEUM: ArenaLayout = {
     floorLineSpacingM: 1,
     wall: 0xd9ac5c,
     wallEdge: 0xe9c680,
+    ground: 'sand',
   },
   greybox: false,
   floorZones: [floor()],
