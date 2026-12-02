@@ -1,0 +1,128 @@
+import { type ClientMessage, type RoomView, type ServerMessage } from './protocol';
+
+/**
+ * The browser side of an online room (TD-188): create or join a room by code and exchange the lobby messages. It knows nothing about the DOM or the game,
+ * so it is unit-tested with a fake socket. The server address comes from `VITE_ONLINE_URL`; when it is not set, online play says so instead of failing.
+ */
+export type OnlineState = 'idle' | 'connecting' | 'open' | 'closed';
+
+export interface OnlineEvents {
+  room(view: RoomView): void;
+  error(message: string): void;
+  closed(reason: string): void;
+}
+
+/** The slice of `WebSocket` the client uses, so tests can supply a fake. */
+export interface SocketLike {
+  send(data: string): void;
+  close(code?: number, reason?: string): void;
+  onopen: (() => void) | null;
+  onmessage: ((e: { data: unknown }) => void) | null;
+  onclose: (() => void) | null;
+  onerror: (() => void) | null;
+}
+
+export interface OnlineDeps {
+  readonly baseUrl: string | undefined;
+  fetch(url: string, init: { method: string }): Promise<{ ok: boolean; json(): Promise<unknown> }>;
+  socket(url: string): SocketLike;
+}
+
+export function defaultDeps(): OnlineDeps {
+  return {
+    baseUrl: (import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined,
+    fetch: (url, init) => fetch(url, init),
+    socket: (url) => new WebSocket(url) as unknown as SocketLike,
+  };
+}
+
+export const ONLINE_UNAVAILABLE = 'Online play is not set up on this build yet.';
+
+export class OnlineClient {
+  state: OnlineState = 'idle';
+  private ws: SocketLike | null = null;
+  /** Kept for the page's life only (never saved) so a dropped connection can take the seat back. */
+  private token: string | undefined;
+  private code = '';
+  private name = '';
+
+  constructor(
+    private readonly ev: OnlineEvents,
+    private readonly deps: OnlineDeps = defaultDeps(),
+  ) {}
+
+  get available(): boolean {
+    return !!this.deps.baseUrl;
+  }
+
+  /** Make a private room and join it. Resolves to the room code, or null (the error was reported). */
+  async create(name: string): Promise<string | null> {
+    if (!this.deps.baseUrl) return this.fail(ONLINE_UNAVAILABLE);
+    try {
+      const r = await this.deps.fetch(`${this.deps.baseUrl}/api/rooms`, { method: 'POST' });
+      const body = (await r.json()) as { code?: unknown };
+      if (!r.ok || typeof body.code !== 'string') return this.fail('Could not create a room. Try again.');
+      this.join(body.code, name);
+      return body.code;
+    } catch {
+      return this.fail('Could not reach the online server.');
+    }
+  }
+
+  join(code: string, name: string): void {
+    if (!this.deps.baseUrl) {
+      this.fail(ONLINE_UNAVAILABLE);
+      return;
+    }
+    this.code = code;
+    this.name = name;
+    this.open();
+  }
+
+  send(m: ClientMessage): void {
+    if (this.state === 'open') this.ws?.send(JSON.stringify(m));
+  }
+
+  leave(): void {
+    this.send({ t: 'leave' });
+    this.ws?.close(1000, 'left');
+    this.ws = null;
+    this.state = 'closed';
+  }
+
+  private open(): void {
+    const base = this.deps.baseUrl!.replace(/^http/, 'ws');
+    this.state = 'connecting';
+    const ws = this.deps.socket(`${base}/api/rooms/${this.code}/ws`);
+    this.ws = ws;
+    ws.onopen = () => {
+      this.state = 'open';
+      this.send(this.token ? { t: 'hello', name: this.name, token: this.token } : { t: 'hello', name: this.name });
+    };
+    ws.onmessage = (e) => {
+      if (typeof e.data !== 'string') return;
+      let m: ServerMessage;
+      try {
+        m = JSON.parse(e.data) as ServerMessage;
+      } catch {
+        return;
+      }
+      if (m.t === 'room') {
+        this.token = m.room.token;
+        this.ev.room(m.room);
+      } else if (m.t === 'error') this.ev.error(m.message);
+      else if (m.t === 'closed') this.ev.closed(m.reason);
+    };
+    ws.onclose = () => {
+      if (this.ws !== ws) return;
+      this.state = 'closed';
+      this.ev.closed('connection');
+    };
+    ws.onerror = () => ws.close();
+  }
+
+  private fail(message: string): null {
+    this.ev.error(message);
+    return null;
+  }
+}

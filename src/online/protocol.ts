@@ -1,0 +1,107 @@
+/**
+ * Online play, shared protocol (owner, 02/12/2026: private 1v1 rooms, server-authoritative, Cloudflare Workers; see ONLINE_ARCHITECTURE.md and TD-188).
+ * Pure types and validation, imported by the client and by the Cloudflare Worker alike: it touches no DOM and no game engine.
+ * Nothing here is trusted from a client: every incoming message goes through `parseClientMessage`, which rejects anything malformed.
+ */
+export const ROOM_CODE_LENGTH = 5;
+/** No 0, O, 1, I or L: codes are read aloud and typed on a small keypad. */
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const MAX_NAME_LENGTH = 10;
+/** Arenas an online match can use (never the training yard or the Hide and Seek house). */
+export const ONLINE_ARENAS = ['colosseum', 'office', 'house'] as const;
+export type OnlineArena = (typeof ONLINE_ARENAS)[number];
+
+export type RoomPhase = 'lobby' | 'fight' | 'over';
+
+export interface MemberView {
+  readonly id: string;
+  readonly name: string;
+  /** null until chosen. */
+  readonly fighter: string | null;
+  readonly ready: boolean;
+  readonly connected: boolean;
+  readonly host: boolean;
+}
+
+/** What every client is shown of a room. */
+export interface RoomView {
+  readonly code: string;
+  readonly phase: RoomPhase;
+  readonly arena: OnlineArena;
+  readonly members: readonly MemberView[];
+  /** The seat label ("p1"/"p2") of the client receiving this view. */
+  readonly you: string;
+  /** The receiver's own secret: send it in `hello` after a dropped connection to take the seat back. Never shown to the other player. */
+  readonly token: string;
+}
+
+export type ClientMessage =
+  /** `token` is the secret this player was given on joining (`RoomView.you`); sending it again takes their seat back after a dropped connection. */
+  | { readonly t: 'hello'; readonly name: string; readonly token?: string }
+  | { readonly t: 'pick'; readonly fighter: string }
+  | { readonly t: 'arena'; readonly arena: OnlineArena }
+  | { readonly t: 'ready'; readonly ready: boolean }
+  | { readonly t: 'start' }
+  | { readonly t: 'leave' };
+
+export type ServerMessage =
+  | { readonly t: 'room'; readonly room: RoomView }
+  | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
+  | { readonly t: 'closed'; readonly reason: 'expired' | 'host-left' | 'kicked' };
+
+export type ErrorCode = 'bad-message' | 'bad-name' | 'bad-fighter' | 'bad-arena' | 'room-full' | 'not-host' | 'not-ready' | 'wrong-phase' | 'no-such-room' | 'rate-limited';
+
+export type Parsed<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
+
+/** Letters, digits and single spaces, 1 to 10 characters (the name keypad cannot type anything else). */
+export function cleanName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const name = raw.replace(/\s+/g, ' ').trim();
+  return /^[A-Za-z0-9 ]{1,10}$/.test(name) ? name : null;
+}
+
+export function isRoomCode(raw: unknown): raw is string {
+  return typeof raw === 'string' && raw.length === ROOM_CODE_LENGTH && [...raw].every((c) => ROOM_CODE_ALPHABET.includes(c));
+}
+
+/** A fresh room code from any source of randomness (`random()` in [0, 1)); never ambiguous characters. */
+export function makeRoomCode(random: () => number): string {
+  let code = '';
+  for (let i = 0; i < ROOM_CODE_LENGTH; i++) code += ROOM_CODE_ALPHABET[Math.floor(random() * ROOM_CODE_ALPHABET.length)]!;
+  return code;
+}
+
+const bad = (code: ErrorCode, message: string): Parsed<never> => ({ ok: false, code, message });
+
+/** Parse and validate one text frame from a client. Unknown or malformed input is refused, never guessed at. */
+export function parseClientMessage(text: string): Parsed<ClientMessage> {
+  if (text.length > 512) return bad('bad-message', 'Message too long.');
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return bad('bad-message', 'Not JSON.');
+  }
+  if (typeof raw !== 'object' || raw === null) return bad('bad-message', 'Not an object.');
+  const m = raw as Record<string, unknown>;
+  switch (m.t) {
+    case 'hello': {
+      const name = cleanName(m.name);
+      if (!name) return bad('bad-name', 'A name is 1 to 10 letters or numbers.');
+      if (m.token !== undefined && !(typeof m.token === 'string' && /^[0-9a-f]{32}$/.test(m.token))) return bad('bad-message', 'Bad token.');
+      return { ok: true, value: m.token === undefined ? { t: 'hello', name } : { t: 'hello', name, token: m.token as string } };
+    }
+    case 'pick':
+      return typeof m.fighter === 'string' && /^[a-z0-9-]{1,32}$/.test(m.fighter) ? { ok: true, value: { t: 'pick', fighter: m.fighter } } : bad('bad-fighter', 'Unknown fighter.');
+    case 'arena':
+      return (ONLINE_ARENAS as readonly unknown[]).includes(m.arena) ? { ok: true, value: { t: 'arena', arena: m.arena as OnlineArena } } : bad('bad-arena', 'Unknown arena.');
+    case 'ready':
+      return typeof m.ready === 'boolean' ? { ok: true, value: { t: 'ready', ready: m.ready } } : bad('bad-message', 'ready must be true or false.');
+    case 'start':
+      return { ok: true, value: { t: 'start' } };
+    case 'leave':
+      return { ok: true, value: { t: 'leave' } };
+    default:
+      return bad('bad-message', 'Unknown message.');
+  }
+}

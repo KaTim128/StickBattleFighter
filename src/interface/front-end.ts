@@ -1,4 +1,5 @@
 import { nameKeypad } from './name-keypad';
+import { OnlineLobby } from './online-lobby';
 import squadCard from '../../assets/ui/mode-2v2.webp?url';
 import hideSeekCard from '../../assets/ui/mode-hide-seek.webp?url';
 import openZoneCard from '../../assets/ui/mode-open-zone.webp?url';
@@ -69,6 +70,10 @@ export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>>
   '3v3': {
     name: 'Tag Team',
     text: 'Pick three from a pool of five and tag-team against an opposing team.',
+  },
+  online: {
+    name: 'Online',
+    text: 'Play a friend in a private 1 vs 1 room: share a room code, both pick a fighter and an arena.',
   },
   'hide-seek': {
     name: 'Hide and Seek Nightmare',
@@ -397,6 +402,20 @@ export class FrontEnd {
     sec.prepend(art, embers);
   }
 
+  /** The Online page (TD-188): a full-screen overlay over the front end; Back or Leave room removes it. */
+  private openOnline(): void {
+    const lobby = new OnlineLobby({
+      fighters: this.o.fighters,
+      playerName: () => this.o.playerName(),
+      onBack: () => {
+        lobby.dispose();
+        lobby.root.remove();
+      },
+    });
+    lobby.root.classList.add('ol-overlay');
+    this.root.append(lobby.root);
+  }
+
   private get keypad() {
     return nameKeypad();
   }
@@ -533,6 +552,7 @@ export class FrontEnd {
       },
       tagTeamCard,
     );
+    card('online', 'Online', this.lore('mode:online:desc', MODE_TEXT['online']!.text), false, () => this.openOnline());
     // Hide and Seek is out of the normal mode list (owner spec 7.1); the administrator keeps it.
     if (this.o.isAdmin())
       card(

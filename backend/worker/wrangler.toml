@@ -1,0 +1,15 @@
+name = "stickman-arena-online"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomObject"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["RoomObject"]
+
+[vars]
+# The page allowed to open sockets (the GitHub Pages preview). Set per environment; "*" only for local development.
+ALLOWED_ORIGIN = "http://localhost:4174"

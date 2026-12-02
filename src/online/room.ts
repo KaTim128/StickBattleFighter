@@ -1,0 +1,169 @@
+import { type ErrorCode, MAX_NAME_LENGTH, type MemberView, ONLINE_ARENAS, type OnlineArena, type RoomPhase, type RoomView } from './protocol';
+
+/**
+ * One private room (owner, 02/12/2026): two seats, a host, a lobby where each player picks a fighter and says ready, and a start that only the host can
+ * press once both are ready. Pure state with an injected clock, so every rule is unit-tested; the Cloudflare Durable Object only moves messages in and
+ * out. Everything a client says is validated here again: fighters against the allowed list, arenas against the online list, names by the protocol.
+ */
+export const ROOM_SEATS = 2;
+/** A disconnected player keeps their seat this long (reconnect window), seconds. */
+export const RECONNECT_GRACE_S = 30;
+/** An unused lobby expires after this long without anyone connected, seconds. */
+export const LOBBY_IDLE_EXPIRY_S = 600;
+
+interface Member {
+  id: string;
+  name: string;
+  fighter: string | null;
+  ready: boolean;
+  connectedAt: number | null;
+  /** When the connection dropped (null while connected). */
+  droppedAt: number | null;
+}
+
+export type RoomResult<T = void> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
+const fail = (code: ErrorCode, message: string): RoomResult<never> => ({ ok: false, code, message });
+const ok = <T>(value: T): RoomResult<T> => ({ ok: true, value });
+
+export class Room {
+  readonly code: string;
+  phase: RoomPhase = 'lobby';
+  arena: OnlineArena = 'colosseum';
+  private readonly members = new Map<string, Member>();
+  private hostId: string | null = null;
+  private lastActivityS: number;
+
+  constructor(
+    code: string,
+    private readonly fighters: ReadonlySet<string>,
+    nowS: number,
+  ) {
+    this.code = code;
+    this.lastActivityS = nowS;
+  }
+
+  /** A player takes a seat (or comes back to theirs: same id). The first one in is the host. */
+  join(id: string, name: string, nowS: number): RoomResult {
+    const existing = this.members.get(id);
+    if (existing) {
+      existing.connectedAt = nowS;
+      existing.droppedAt = null;
+      existing.name = name;
+      this.lastActivityS = nowS;
+      return ok(undefined);
+    }
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
+    if (this.members.size >= ROOM_SEATS) return fail('room-full', 'This room is full.');
+    this.members.set(id, { id, name: name.slice(0, MAX_NAME_LENGTH), fighter: null, ready: false, connectedAt: nowS, droppedAt: null });
+    this.hostId ??= id;
+    this.unready();
+    this.lastActivityS = nowS;
+    return ok(undefined);
+  }
+
+  /** The connection dropped: the seat is kept for the reconnect window. */
+  disconnect(id: string, nowS: number): void {
+    const m = this.members.get(id);
+    if (!m) return;
+    m.connectedAt = null;
+    m.droppedAt = nowS;
+    m.ready = false;
+    this.lastActivityS = nowS;
+  }
+
+  /** The player leaves for good: the seat is freed and the host passes on. */
+  leave(id: string, nowS: number): void {
+    if (!this.members.delete(id)) return;
+    if (this.hostId === id) this.hostId = [...this.members.keys()][0] ?? null;
+    this.unready();
+    this.lastActivityS = nowS;
+  }
+
+  pick(id: string, fighter: string): RoomResult {
+    const m = this.members.get(id);
+    if (!m) return fail('no-such-room', 'You are not in this room.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    if (!this.fighters.has(fighter)) return fail('bad-fighter', 'That fighter is not available online.');
+    m.fighter = fighter;
+    this.unready();
+    return ok(undefined);
+  }
+
+  setArena(id: string, arena: OnlineArena): RoomResult {
+    if (id !== this.hostId) return fail('not-host', 'Only the host chooses the arena.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    if (!ONLINE_ARENAS.includes(arena)) return fail('bad-arena', 'Unknown arena.');
+    this.arena = arena;
+    this.unready();
+    return ok(undefined);
+  }
+
+  /** Ready only counts with a fighter picked; any change to the room clears it, so nobody is started into a fight they did not agree to. */
+  setReady(id: string, ready: boolean): RoomResult {
+    const m = this.members.get(id);
+    if (!m) return fail('no-such-room', 'You are not in this room.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    if (ready && !m.fighter) return fail('not-ready', 'Pick a fighter first.');
+    m.ready = ready;
+    return ok(undefined);
+  }
+
+  /** The host starts once both seats are taken, connected, with a fighter, and ready. */
+  start(id: string): RoomResult {
+    if (id !== this.hostId) return fail('not-host', 'Only the host can start.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
+    const all = [...this.members.values()];
+    if (all.length < ROOM_SEATS || !all.every((m) => m.ready && m.fighter && m.connectedAt !== null)) return fail('not-ready', 'Both players must be connected and ready.');
+    this.phase = 'fight';
+    return ok(undefined);
+  }
+
+  finish(): void {
+    this.phase = 'over';
+  }
+
+  /** Housekeeping: drop players whose reconnect window ran out. Returns whether the room itself has expired (nobody left, or idle too long). */
+  tick(nowS: number): { expired: boolean; dropped: string[] } {
+    const dropped: string[] = [];
+    for (const m of [...this.members.values()]) {
+      if (m.droppedAt !== null && nowS - m.droppedAt > RECONNECT_GRACE_S) {
+        dropped.push(m.id);
+        this.leave(m.id, nowS);
+      }
+    }
+    const anyone = [...this.members.values()].some((m) => m.connectedAt !== null);
+    const expired = this.members.size === 0 || (!anyone && nowS - this.lastActivityS > (this.phase === 'lobby' ? LOBBY_IDLE_EXPIRY_S : RECONNECT_GRACE_S));
+    return { expired, dropped };
+  }
+
+  has(id: string): boolean {
+    return this.members.has(id);
+  }
+
+  get size(): number {
+    return this.members.size;
+  }
+
+  /** The fighters and the arena, once started: what the fight is built from. */
+  setup(): { arena: OnlineArena; players: { id: string; name: string; fighter: string }[] } {
+    return { arena: this.arena, players: [...this.members.values()].map((m) => ({ id: m.id, name: m.name, fighter: m.fighter ?? '' })) };
+  }
+
+  view(forId: string): RoomView {
+    // The internal id doubles as the player's reconnect secret, so a view only ever carries a public seat label ("p1", "p2") and the receiver's own secret.
+    const seat = (id: string): string => `p${[...this.members.keys()].indexOf(id) + 1}`;
+    const members: MemberView[] = [...this.members.values()].map((m) => ({
+      id: seat(m.id),
+      name: m.name,
+      fighter: m.fighter,
+      ready: m.ready,
+      connected: m.connectedAt !== null,
+      host: m.id === this.hostId,
+    }));
+    return { code: this.code, phase: this.phase, arena: this.arena, members, you: seat(forId), token: forId };
+  }
+
+  private unready(): void {
+    for (const m of this.members.values()) m.ready = false;
+  }
+}
