@@ -883,6 +883,11 @@
       .ol-overlay { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 16px 16px; overflow-y: auto; background: rgba(8, 10, 14, 0.96); color: #fff; }
       .ol-entry, .ol-room { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(92%, 420px); }
       .ol-code { font: 900 28px/1 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.2em; }
+      .ol-code-field { min-width: 160px; text-align: center; padding: 6px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); }
+      .ol-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+      .ol-modes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .ol-mode { opacity: 0.55; }
+      .ol-mode.selected { opacity: 1; outline: 2px solid #ff8a3d; }
       .ol-members { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
       .ol-members li { padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); font: 600 14px system-ui, sans-serif; }
       .ol-members .ol-wait { opacity: 0.6; }

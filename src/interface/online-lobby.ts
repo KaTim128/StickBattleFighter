@@ -38,6 +38,9 @@ export class OnlineLobby {
   private readonly client: OnlineClient;
   private view: RoomView | null = null;
   private message = '';
+  /** Before a room: the Host / Join choice, or the Join page where the code is typed or pasted. */
+  private page: 'choose' | 'join' = 'choose';
+  private typed = '';
 
   constructor(private readonly o: LobbyOptions) {
     this.client = new OnlineClient({
@@ -62,6 +65,19 @@ export class OnlineLobby {
         this.render();
       },
     });
+    // Ctrl+V / a long-press paste on the Join page fills the code (there is no text box, so no phone keyboard opens).
+    this.root.addEventListener('paste', (e) => {
+      if (this.page !== 'join' || this.view) return;
+      this.takeCode((e as ClipboardEvent).clipboardData?.getData('text') ?? '');
+    });
+    this.render();
+  }
+
+  /** A code typed or pasted on the Join page: tidy it and show it; the Join button then uses it. */
+  private takeCode(raw: string): void {
+    const code = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 5);
+    this.typed = code;
+    this.message = code && !isRoomCode(code) ? 'A room code is five letters or numbers (no 0, 1, I, L or O).' : '';
     this.render();
   }
 
@@ -75,10 +91,10 @@ export class OnlineLobby {
 
   private render(): void {
     this.root.replaceChildren();
-    const h = el('h2', 'fe-h', 'ONLINE');
+    const h = el('h2', 'fe-h', 'MULTIPLAYER');
     this.root.append(h);
     if (!this.client.available) {
-      this.root.append(el('p', 'fe-sub', 'Online play is not set up on this build yet.'), btn('Back', 'fe-back', () => this.o.onBack()));
+      this.root.append(el('p', 'fe-sub', 'Multiplayer is not set up on this build yet.'), btn('Back', 'fe-back', () => this.o.onBack()));
       return;
     }
     this.root.append(this.view ? this.room(this.view) : this.entry());
@@ -90,32 +106,100 @@ export class OnlineLobby {
   }
 
   private entry(): HTMLElement {
+    return this.page === 'join' ? this.joinPage() : this.choosePage();
+  }
+
+  /** Host game or Join game. */
+  private choosePage(): HTMLElement {
     const box = el('div', 'ol-entry');
     box.append(
-      el('p', 'fe-sub', 'Play a friend in a private 1 vs 1 room. One of you makes a room and shares the five-character code.'),
-      btn('Create room', 'fe-go', () => void this.client.create(this.name())),
-      btn('Join with code', 'fe-back', () =>
-        nameKeypad().open({
-          title: 'ROOM CODE',
-          initial: '',
-          onConfirm: (raw) => {
-            const code = raw.trim().toUpperCase();
-            if (!isRoomCode(code)) return { ok: false, error: 'A room code is five letters or numbers.' };
-            this.client.join(code, this.name());
-            return { ok: true, name: code };
-          },
-        }),
-      ),
+      el('p', 'fe-sub', 'Play a friend over the internet. One of you hosts and shares the room code; the other joins with it.'),
+      btn('Host game', 'fe-go', () => void this.client.create(this.name())),
+      btn('Join game', 'fe-go', () => {
+        this.page = 'join';
+        this.typed = '';
+        this.message = '';
+        this.render();
+      }),
       btn('Back', 'fe-back', () => this.o.onBack()),
     );
     return box;
+  }
+
+  /** Join game: type the host's code on the in-game keypad, or paste it, then Join. */
+  private joinPage(): HTMLElement {
+    const box = el('div', 'ol-entry');
+    const field = el('div', 'ol-code ol-code-field', this.typed || '-----');
+    field.setAttribute('aria-label', 'Room code');
+    const type = btn('Type code', 'fe-back', () =>
+      nameKeypad().open({
+        title: 'ROOM CODE',
+        initial: this.typed,
+        onConfirm: (raw) => {
+          const code = raw.trim().toUpperCase();
+          if (!isRoomCode(code)) return { ok: false, error: 'A room code is five letters or numbers.' };
+          this.typed = code;
+          this.message = '';
+          this.render();
+          return { ok: true, name: code };
+        },
+      }),
+    );
+    const paste = btn('Paste code', 'fe-back', () => {
+      if (!navigator.clipboard?.readText) {
+        this.message = 'Paste is not available here: type the code instead.';
+        this.render();
+        return;
+      }
+      navigator.clipboard.readText().then(
+        (t) => this.takeCode(t),
+        () => {
+          this.message = 'Could not read the clipboard: type the code instead.';
+          this.render();
+        },
+      );
+    });
+    const join = btn('Join', 'fe-go', () => {
+      if (!isRoomCode(this.typed)) {
+        this.message = 'Enter the five-character code from the host first.';
+        this.render();
+        return;
+      }
+      this.client.join(this.typed, this.name());
+    });
+    join.disabled = !isRoomCode(this.typed);
+    box.append(
+      el('p', 'fe-sub', "Enter the host's room code."),
+      field,
+      el('div', 'ol-row'),
+      btn('Back', 'fe-back', () => {
+        this.page = 'choose';
+        this.message = '';
+        this.render();
+      }),
+    );
+    box.querySelector('.ol-row')!.append(type, paste);
+    box.insertBefore(join, box.lastElementChild);
+    return box;
+  }
+
+  /** Put the room code on the clipboard so the host can paste it to a friend. */
+  private copyCode(code: string, button: HTMLButtonElement): void {
+    const done = (ok: boolean): void => {
+      button.textContent = ok ? 'Copied!' : 'Copy failed';
+      setTimeout(() => (button.textContent = 'Copy code'), 1500);
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(() => done(true), () => done(false));
+    else done(false);
   }
 
   private room(v: RoomView): HTMLElement {
     const box = el('div', 'ol-room');
     const me = v.members.find((m) => m.id === v.you);
     const host = !!me?.host;
-    box.append(el('div', 'ol-code', `ROOM ${v.code}`));
+    box.append(el('div', 'fe-sub', host ? 'Share this code with your friend:' : 'Room code:'), el('div', 'ol-code', v.code));
+    const copy = btn('Copy code', 'fe-back', () => this.copyCode(v.code, copy));
+    box.append(copy);
     const list = el('ul', 'ol-members');
     for (const m of v.members) {
       const f = this.o.fighters.find((x) => x.id === m.fighter);
@@ -133,6 +217,19 @@ export class OnlineLobby {
       for (const f of this.o.fighters) pick.append(new Option(f.name, f.id));
       pick.value = me?.fighter ?? '';
       pick.addEventListener('change', () => pick.value && this.client.send({ t: 'pick', fighter: pick.value }));
+      // Multiplayer game modes: the 1 vs 1 Duel is playable now; the others are listed so the choice is visible.
+      const modes = el('div', 'ol-modes');
+      modes.setAttribute('role', 'radiogroup');
+      modes.setAttribute('aria-label', 'Multiplayer game mode');
+      for (const [id, name, ready] of [['duel', '1 vs 1 Duel', true], ['2v2', '2 vs 2 (coming soon)', false], ['tag', 'Tag Team (coming soon)', false]] as const) {
+        const m = btn(name, `ol-mode${ready ? ' selected' : ''}`, () => undefined);
+        m.dataset.mode = id;
+        m.disabled = !ready;
+        m.setAttribute('role', 'radio');
+        m.setAttribute('aria-checked', String(ready));
+        modes.append(m);
+      }
+      box.append(modes);
       const arena = el('select', 'ol-select');
       arena.setAttribute('aria-label', 'Arena');
       for (const a of ONLINE_ARENAS) arena.append(new Option(ARENA_NAMES[a] ?? a, a));

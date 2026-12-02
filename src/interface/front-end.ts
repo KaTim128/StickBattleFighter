@@ -72,10 +72,6 @@ export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>>
     name: 'Tag Team',
     text: 'Pick three from a pool of five and tag-team against an opposing team.',
   },
-  online: {
-    name: 'Online',
-    text: 'Play a friend in a private 1 vs 1 room: share a room code, both pick a fighter and an arena.',
-  },
   'hide-seek': {
     name: 'Hide and Seek Nightmare',
     text: 'Hide in a dark two-storey house for two minutes while Shroud hunts you. No fighting: stay quiet.',
@@ -386,6 +382,10 @@ export class FrontEnd {
     item('practice', 'Practice', () => {
       if (!this.needName('practice')) this.show('practice');
     });
+    // Multiplayer (owner, 02/12/2026): Host game or Join game, then a room for the two players; it has its own entry here, not a Game Modes card.
+    item('multiplayer', 'Multiplayer', () => {
+      if (!this.needName('title')) this.openOnline();
+    });
     item('settings', 'Settings', () => this.o.openSettings());
     item('quit', 'Quit Game', () => this.quit());
     if (this.o.isAdmin() && this.o.openAdminConsole)
@@ -559,7 +559,6 @@ export class FrontEnd {
       },
       tagTeamCard,
     );
-    card('online', 'Online', this.lore('mode:online:desc', MODE_TEXT['online']!.text), false, () => this.openOnline());
     // Hide and Seek is out of the normal mode list (owner spec 7.1); the administrator keeps it.
     if (this.o.isAdmin())
       card(
