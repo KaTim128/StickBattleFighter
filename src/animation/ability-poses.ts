@@ -1427,8 +1427,9 @@ const SHAPES: Record<string, CastShape> = {
   // Belati Rantai: the sabit arm drawn far back and over the head to wind the chain, flung out in a wide circle; the body then flies stretched out
   // behind the blade (air) and lands in a heavy low finishing cut (settle).
   belatiRantai: {
-    windup: { lean: deg(-14), head: deg(2), armFront: limb(-150, 40), armBack: limb(40, 90), legFront: limb(34, -70), legBack: limb(-22, -60) },
-    release: { lean: deg(-36), head: deg(4), armFront: limb(104, 6), armBack: limb(-30, 70), legFront: limb(54, -84), legBack: limb(-36, -66) },
+    // The swing is the arm's work, not the body's (owner, 02/12/2026): the feet stay planted and the torso barely moves; the sabit hand lifts overhead and whips round.
+    windup: { lean: deg(-4), head: deg(0), armFront: limb(-165, 30), armBack: limb(20, 70) },
+    release: { lean: deg(-8), head: deg(2), armFront: limb(112, 4), armBack: limb(10, 60) },
     air: { lean: deg(-52), head: deg(-4), armFront: limb(150, 12), armBack: limb(-50, 40), legFront: limb(70, -30), legBack: limb(-36, -76) },
     settle: 0.7,
   },

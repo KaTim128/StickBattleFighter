@@ -32,7 +32,7 @@ export const RAWA_KIT: AbilityKit = {
     name: 'Belati Rantai',
     label: 'BELATI',
     description:
-      'Lets the sharp end of the sabit fly and swings it out on its chain in a wide circle. If it bites into an opponent, the chain hauls him over in a leap that lands on them with a heavy finishing slash that makes them bleed for 3 seconds. If the swing misses, he only reels the weapon back in.',
+      'Lifts the sharp end of the sabit overhead with one hand and swings it out on its chain in a long, wide circle. If it bites into an opponent, the chain hauls him over in a leap that lands on them with a heavy finishing slash that makes them bleed for 3 seconds. If the swing misses, he only reels the weapon back in.',
     icon: 'belati-rantai',
     slot: 'a1',
     staminaCost: 30,
@@ -56,7 +56,7 @@ export const RAWA_KIT: AbilityKit = {
         landing: { damage: 86, knockbackMps: 4, heavy: true, strength: 600, impact: 'knuckle-heavy', bleed: true, bleedS: 3, bleedDps: BLEED_DPS },
       },
     },
-    delivery: { type: 'projectile', speedMps: 20, radiusM: 0.45, maxRangeM: 8, arcRad: 1.9 },
+    delivery: { type: 'projectile', speedMps: 15, radiusM: 0.45, maxRangeM: 12, arcRad: 2.6 },
     vfx: 'belati-rantai',
     sfx: { cast: 'sabit-draw', release: 'belati-whirl', impact: 'belati-slash' },
     look: { palette: SWAMP, steelChain: true, flight: { trailPerS: 0, sparksPerS: 0, shimmer: false, sickle: true }, impact: puff(1.4, 0.3), hitFlash: 0xc4cdb0 },

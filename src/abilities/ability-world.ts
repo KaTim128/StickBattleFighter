@@ -1897,7 +1897,10 @@ export class AbilityWorld {
           if (along > 0.3 && along < dist && Math.abs(dx * p.dir.y - dy * p.dir.x) < 1.5) dist = Math.hypot(dx, dy);
         }
         p.dir = rotate(p.dir, -d.arcRad / 2);
-        p.arcPerM = d.arcRad / Math.max(1, dist);
+        // A wide arc's path is longer than the straight distance to the target (the chord of a long arc is shorter than the arc), so a big swing still arrives.
+        const half = d.arcRad / 2;
+        const pathM = half > 0.01 && half < Math.PI / 2 ? (dist * half) / Math.sin(half) : dist;
+        p.arcPerM = d.arcRad / Math.max(1, pathM);
       }
       const from = { x: p.x, y: p.y };
       const to = { x: p.x + p.dir.x * step, y: p.y + p.dir.y * step };

@@ -54,7 +54,7 @@ describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
     const { me, hits, h } = setup(4);
     const w = new AbilityWorld();
     w.release('me', kit.a1, aim, h);
-    run(w, h, 1.4);
+    run(w, h, 2.4);
     const swing = hits[0]!;
     expect(swing.target).toBe('foe');
     expect(swing.payload.hookLeap).toBeDefined();
