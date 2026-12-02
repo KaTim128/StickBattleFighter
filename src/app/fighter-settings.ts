@@ -1,6 +1,7 @@
 import type { AbilityDef } from '../abilities/ability-def';
 import { ABILITY_KITS } from '../abilities/kits';
 import { BUILT_IN_LIBRARY } from '../characters/library';
+import { loadCharacter } from '../characters/load';
 import {
   checkOverride,
   type FighterOverride,
@@ -11,7 +12,6 @@ import {
   saveOverride,
   withOverrides,
 } from '../characters/overrides';
-import { loadCharacter } from '../characters/load';
 import { fighterRatings, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { CAPABILITY_KEYS, type CharacterLibrary } from '../characters/schema';
 import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../interface/fighter-config';

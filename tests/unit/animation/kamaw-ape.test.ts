@@ -3,8 +3,8 @@ import { idlePose, runPose, walkPose } from '../../../src/animation/greybox-moti
 import { solveSkeleton } from '../../../src/animation/skeleton';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { loadCharacter } from '../../../src/characters/load';
-import { SELECT_STANCES } from '../../../src/data/presentation/select-stances';
 import { SICKLE_WIELDER_KIT } from '../../../src/data/abilities/sickle-wielder';
+import { SELECT_STANCES } from '../../../src/data/presentation/select-stances';
 
 /** Kamaw in battle (owner, 26/11/2026): Shroud's predator crouch, lower and wider; the select-screen pose is a separate stance. */
 describe('Kamaw: predator posture', () => {
@@ -43,7 +43,8 @@ describe('Kamaw: predator posture', () => {
   });
 
   it('the chain abilities draw a steel chain; the plain ones never do', () => {
-    for (const a of [SICKLE_WIELDER_KIT.a1, SICKLE_WIELDER_KIT.a2, SICKLE_WIELDER_KIT.a4, SICKLE_WIELDER_KIT.ult]) expect(a.look?.steelChain, a.id).toBe(true);
+    for (const a of [SICKLE_WIELDER_KIT.a1, SICKLE_WIELDER_KIT.a2, SICKLE_WIELDER_KIT.a4, SICKLE_WIELDER_KIT.ult])
+      expect(a.look?.steelChain, a.id).toBe(true);
     for (const a of [SICKLE_WIELDER_KIT.a3, SICKLE_WIELDER_KIT.a5!]) expect(a.look?.steelChain, a.id).toBeUndefined();
     const d = SICKLE_WIELDER_KIT.a4.delivery;
     expect(d.type === 'projectile' && d.arcRad).toBeGreaterThan(0.3); // the snare curves in round the legs

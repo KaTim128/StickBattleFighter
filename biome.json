@@ -18,7 +18,7 @@
     "rules": {
       "preset": "recommended",
       "suspicious": { "noExplicitAny": "error" },
-      "style": { "noNonNullAssertion": "off" }
+      "style": { "noNonNullAssertion": "off", "noDescendingSpecificity": "off" }
     }
   },
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }

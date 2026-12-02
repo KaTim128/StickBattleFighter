@@ -649,7 +649,7 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 15, '#8ff8ff', 0.2),
     `<path d="M6 24 H40" fill="none" stroke="#19c4e0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".7" filter="url(#gl)"/><path d="M6 24 L16 18 L22 30 L30 18 L42 24" fill="none" stroke="#fffbd0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="24" r="5" fill="#dfeeff" stroke="#0a1a2e" stroke-width="1.6"/>`,
   ),
-  'flashstep': icon(
+  flashstep: icon(
     'sonic',
     rays(24, 24, 15, '#8ff8ff', 0.2),
     `<path d="M6 34 L42 14" fill="none" stroke="#19c4e0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".7" filter="url(#gl)"/><path d="M6 34 L22 26 L18 22 L42 14" fill="none" stroke="#fffbd0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="34" r="4" fill="#dfeeff" opacity=".5"/><circle cx="40" cy="15" r="5" fill="#dfeeff" stroke="#0a1a2e" stroke-width="1.4"/>`,
@@ -729,12 +729,12 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 15, '#d6f08a', 0.2),
     `<path d="M10 40 C10 20 24 8 40 10 C28 14 22 26 22 40" fill="#9aa58a" stroke="#14160e" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="36" width="8" height="8" rx="2" fill="#2a1c10"/>`,
   ),
-  'gravedigger': icon(
+  gravedigger: icon(
     'decay',
     rays(24, 24, 15, '#d6f08a', 0.2),
     `<path d="M10 40 C10 20 24 8 40 10 C28 14 22 26 22 40" fill="#9aa58a" stroke="#14160e" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="36" width="8" height="8" rx="2" fill="#2a1c10"/><path d="M8 44 H42" stroke="#6f8a3c" stroke-width="3" stroke-linecap="round"/>`,
   ),
-  'understrike': icon(
+  understrike: icon(
     'decay',
     rays(24, 24, 15, '#d6f08a', 0.2),
     `<path d="M6 40 H20" fill="none" stroke="#b6e06a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)"/><path d="M20 38 C24 20 34 12 42 8" fill="none" stroke="#e6ff9a" stroke-width="4" stroke-linecap="round" filter="url(#gl)"/>`,
@@ -872,24 +872,88 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     `<circle cx="30" cy="15" r="8" fill="url(#bd)" filter="url(#gl)"/><g transform="translate(9 41) rotate(-58)" filter="url(#ds)">${KNIFE}</g>`,
   ),
   // ---- Vesper (02/12/2026): bats, fangs and a red moon.
-  'nightwing-volley': icon('blood', rays(24, 24, 15, '#ffc0c8', 0.18), `${bat(14, 30, 0.9, -25)}${bat(26, 18, 1.1, 0)}${bat(36, 32, 0.9, 25)}<path d="M8 42 L22 32 M24 40 V28 M40 42 L30 32" stroke="#ff6a7a" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>`),
-  'vampiric-devour': icon('blood', rays(24, 22, 14, '#ffc0c8', 0.2), `<path d="M12 12 C12 24 18 32 24 40 C30 32 36 24 36 12 C32 17 16 17 12 12 Z" fill="#f4eee4" stroke="#1a0610" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 17 L20 30 L23 17 Z M25 17 L28 30 L31 17 Z" fill="#fffaf0" stroke="#1a0610" stroke-width="1.2" stroke-linejoin="round"/><path d="M24 40 C21 44 27 44 24 40 Z" fill="#b3121c"/><circle cx="24" cy="44" r="2.6" fill="#e5242e" filter="url(#gl)"/>`),
-  'umbral-flight': icon('blood', rays(24, 24, 16, '#ffc0c8', 0.22), `${bat(24, 24, 1.9, 0, '#14040a')}<circle cx="21" cy="21" r="1.4" fill="#ff6a7a"/><circle cx="27" cy="21" r="1.4" fill="#ff6a7a"/>`),
-  'nocturne-cage': icon('blood', rays(24, 24, 15, '#ffc0c8', 0.16), `<ellipse cx="24" cy="24" rx="17" ry="7" fill="none" stroke="#e5242e" stroke-width="2" opacity=".8" transform="rotate(-20 24 24)"/><ellipse cx="24" cy="24" rx="12" ry="5" fill="none" stroke="#ff8a9a" stroke-width="1.8" opacity=".8" transform="rotate(20 24 24)"/>${bat(12, 22, 0.8, -30)}${bat(36, 20, 0.8, 30)}${bat(24, 38, 0.8, 0)}${bat(24, 10, 0.8, 180)}`),
-  'bloodfang-rend': icon('blood', rays(26, 22, 13, '#ffd0c8', 0.18), `<path d="M8 36 C12 22 22 12 40 8 M14 40 C18 28 28 18 44 16 M4 30 C8 18 16 10 30 4" stroke="#ec2a34" stroke-width="3.4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M8 36 C12 22 22 12 40 8 M14 40 C18 28 28 18 44 16 M4 30 C8 18 16 10 30 4" stroke="#ffd0d4" stroke-width="1.2" fill="none" stroke-linecap="round"/>`),
-  'blood-moon-requiem': icon('blood', rays(24, 24, 18, '#ffc0c8', 0.3), `<circle cx="24" cy="22" r="13" fill="#b3121c" stroke="#2a0408" stroke-width="1.6" filter="url(#gl)"/><circle cx="20" cy="18" r="3" fill="#8a0e16" opacity=".7"/><circle cx="29" cy="26" r="2.4" fill="#8a0e16" opacity=".7"/>${bat(10, 38, 0.8, -20)}${bat(24, 40, 0.8, 0)}${bat(38, 38, 0.8, 20)}`),
-  'claw-swipe': icon('blood', rays(26, 22, 12, '#ffd0c8', 0.12), `<path d="M10 40 C14 24 24 12 40 10 M16 42 C20 30 30 20 44 18 M6 34 C10 22 18 14 32 8" stroke="#ec2a34" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".9"/>`),
-  'fang-rend': icon('blood', rays(28, 16, 16, '#ffd0c8', 0.26), `<circle cx="30" cy="16" r="8" fill="url(#bd)" filter="url(#gl)"/><path d="M10 40 L26 18 L22 40 Z" fill="#f4eee4" stroke="#1a0610" stroke-width="1.6" stroke-linejoin="round"/>`),
+  'nightwing-volley': icon(
+    'blood',
+    rays(24, 24, 15, '#ffc0c8', 0.18),
+    `${bat(14, 30, 0.9, -25)}${bat(26, 18, 1.1, 0)}${bat(36, 32, 0.9, 25)}<path d="M8 42 L22 32 M24 40 V28 M40 42 L30 32" stroke="#ff6a7a" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>`,
+  ),
+  'vampiric-devour': icon(
+    'blood',
+    rays(24, 22, 14, '#ffc0c8', 0.2),
+    `<path d="M12 12 C12 24 18 32 24 40 C30 32 36 24 36 12 C32 17 16 17 12 12 Z" fill="#f4eee4" stroke="#1a0610" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 17 L20 30 L23 17 Z M25 17 L28 30 L31 17 Z" fill="#fffaf0" stroke="#1a0610" stroke-width="1.2" stroke-linejoin="round"/><path d="M24 40 C21 44 27 44 24 40 Z" fill="#b3121c"/><circle cx="24" cy="44" r="2.6" fill="#e5242e" filter="url(#gl)"/>`,
+  ),
+  'umbral-flight': icon(
+    'blood',
+    rays(24, 24, 16, '#ffc0c8', 0.22),
+    `${bat(24, 24, 1.9, 0, '#14040a')}<circle cx="21" cy="21" r="1.4" fill="#ff6a7a"/><circle cx="27" cy="21" r="1.4" fill="#ff6a7a"/>`,
+  ),
+  'nocturne-cage': icon(
+    'blood',
+    rays(24, 24, 15, '#ffc0c8', 0.16),
+    `<ellipse cx="24" cy="24" rx="17" ry="7" fill="none" stroke="#e5242e" stroke-width="2" opacity=".8" transform="rotate(-20 24 24)"/><ellipse cx="24" cy="24" rx="12" ry="5" fill="none" stroke="#ff8a9a" stroke-width="1.8" opacity=".8" transform="rotate(20 24 24)"/>${bat(12, 22, 0.8, -30)}${bat(36, 20, 0.8, 30)}${bat(24, 38, 0.8, 0)}${bat(24, 10, 0.8, 180)}`,
+  ),
+  'bloodfang-rend': icon(
+    'blood',
+    rays(26, 22, 13, '#ffd0c8', 0.18),
+    `<path d="M8 36 C12 22 22 12 40 8 M14 40 C18 28 28 18 44 16 M4 30 C8 18 16 10 30 4" stroke="#ec2a34" stroke-width="3.4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M8 36 C12 22 22 12 40 8 M14 40 C18 28 28 18 44 16 M4 30 C8 18 16 10 30 4" stroke="#ffd0d4" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
+  ),
+  'blood-moon-requiem': icon(
+    'blood',
+    rays(24, 24, 18, '#ffc0c8', 0.3),
+    `<circle cx="24" cy="22" r="13" fill="#b3121c" stroke="#2a0408" stroke-width="1.6" filter="url(#gl)"/><circle cx="20" cy="18" r="3" fill="#8a0e16" opacity=".7"/><circle cx="29" cy="26" r="2.4" fill="#8a0e16" opacity=".7"/>${bat(10, 38, 0.8, -20)}${bat(24, 40, 0.8, 0)}${bat(38, 38, 0.8, 20)}`,
+  ),
+  'claw-swipe': icon(
+    'blood',
+    rays(26, 22, 12, '#ffd0c8', 0.12),
+    `<path d="M10 40 C14 24 24 12 40 10 M16 42 C20 30 30 20 44 18 M6 34 C10 22 18 14 32 8" stroke="#ec2a34" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".9"/>`,
+  ),
+  'fang-rend': icon(
+    'blood',
+    rays(28, 16, 16, '#ffd0c8', 0.26),
+    `<circle cx="30" cy="16" r="8" fill="url(#bd)" filter="url(#gl)"/><path d="M10 40 L26 18 L22 40 Z" fill="#f4eee4" stroke="#1a0610" stroke-width="1.6" stroke-linejoin="round"/>`,
+  ),
   // ---- Rawa (02/12/2026): kelp, mist, spores, the sabit and roots.
   // Rawa's kit (02/12/2026 redesign): chain, spin, snare, poison pool, low step, roots.
-  'belati-rantai': icon('toxin', rays(24, 24, 15, '#e8ffc8', 0.16), `<path d="M10 38 C6 20 20 8 34 14" stroke="#c8ccd8" stroke-width="2.6" stroke-dasharray="3 2.4" fill="none" stroke-linecap="round"/><path d="M34 14 C40 10 44 14 42 20 C40 16 36 16 34 18 Z" fill="#f4f7ee" stroke="#1d3a10" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="38" r="3.4" fill="#8fd04a"/><path d="M26 40 L38 34" stroke="#8fd04a" stroke-width="3" stroke-linecap="round" filter="url(#gl)"/>`),
-  'pusaran-sabit': icon('toxin', rays(24, 24, 18, '#e8ffc8', 0.22), `<circle cx="24" cy="24" r="12" fill="none" stroke="#c8ccd8" stroke-width="2" stroke-dasharray="3 2.4"/><path d="M24 6 C34 6 42 14 42 24" stroke="#8fd04a" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M24 42 C14 42 6 34 6 24" stroke="#8fd04a" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M40 20 L44 24 L38 26" fill="#f4f7ee"/><circle cx="24" cy="24" r="4" fill="#3a5a28"/>`),
-  'jerat-rawa': icon('toxin', rays(24, 24, 14, '#e8ffc8', 0.14), `<ellipse cx="24" cy="30" rx="9" ry="4" fill="none" stroke="#c8ccd8" stroke-width="3" stroke-dasharray="3 2"/><ellipse cx="24" cy="24" rx="8" ry="3.4" fill="none" stroke="#c8ccd8" stroke-width="3" stroke-dasharray="3 2"/><path d="M6 40 C14 36 20 38 24 34" stroke="#8fd04a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M30 12 L36 20 L28 18 Z" fill="#f4f7ee" stroke="#1d3a10" stroke-width="1.2"/>`),
-  'bisa-bertakung': icon('toxin', rays(24, 24, 15, '#e8ffc8', 0.18), `<ellipse cx="24" cy="32" rx="18" ry="8" fill="#4f7f30" opacity=".85"/><ellipse cx="24" cy="31" rx="13" ry="5" fill="#9bd04e" opacity=".8"/><circle cx="18" cy="14" r="3" fill="#9bd04e"/><circle cx="29" cy="9" r="2.2" fill="#e6f7b0"/><circle cx="31" cy="20" r="2.8" fill="#9bd04e"/><circle cx="22" cy="30" r="2" fill="#e6f7b0"/><circle cx="30" cy="33" r="2.4" fill="#e6f7b0"/>`),
-  'langkah-payau': icon('toxin', rays(24, 24, 15, '#e8ffc8', 0.16), `<path d="M6 36 H28 M10 42 H32 M8 30 H22" stroke="#6a8a5a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><path d="M20 36 C26 22 36 14 44 12" stroke="#f4f7ee" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M20 36 C28 28 36 24 44 24" stroke="#8fd04a" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#gl)"/>`),
-  'raja-paya': icon('toxin', rays(24, 24, 18, '#e8ffc8', 0.3), `<path d="M24 8 L24 28" stroke="#f4f7ee" stroke-width="4" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#2f5a14" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#9bd04e" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="10" r="4" fill="#e6f7b0" filter="url(#gl)"/>`),
-  'sabit-slash': icon('toxin', rays(26, 22, 12, '#e8ffc8', 0.12), `<path d="M8 40 C12 24 24 12 42 10" stroke="#8fd04a" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".9"/><path d="M10 38 C16 30 26 24 36 22" stroke="#f4f7ee" stroke-width="2.4" fill="none" stroke-linecap="round"/>`),
-  'root-rend': icon('toxin', rays(28, 16, 16, '#e8ffc8', 0.26), `<circle cx="30" cy="16" r="8" fill="#8fd04a" opacity=".8" filter="url(#gl)"/><path d="M8 42 C16 32 20 26 26 14" stroke="#4a6e2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M8 42 C16 32 20 26 26 14" stroke="#b6e06a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`),
+  'belati-rantai': icon(
+    'toxin',
+    rays(24, 24, 15, '#e8ffc8', 0.16),
+    `<path d="M10 38 C6 20 20 8 34 14" stroke="#c8ccd8" stroke-width="2.6" stroke-dasharray="3 2.4" fill="none" stroke-linecap="round"/><path d="M34 14 C40 10 44 14 42 20 C40 16 36 16 34 18 Z" fill="#f4f7ee" stroke="#1d3a10" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="38" r="3.4" fill="#8fd04a"/><path d="M26 40 L38 34" stroke="#8fd04a" stroke-width="3" stroke-linecap="round" filter="url(#gl)"/>`,
+  ),
+  'pusaran-sabit': icon(
+    'toxin',
+    rays(24, 24, 18, '#e8ffc8', 0.22),
+    `<circle cx="24" cy="24" r="12" fill="none" stroke="#c8ccd8" stroke-width="2" stroke-dasharray="3 2.4"/><path d="M24 6 C34 6 42 14 42 24" stroke="#8fd04a" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M24 42 C14 42 6 34 6 24" stroke="#8fd04a" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M40 20 L44 24 L38 26" fill="#f4f7ee"/><circle cx="24" cy="24" r="4" fill="#3a5a28"/>`,
+  ),
+  'jerat-rawa': icon(
+    'toxin',
+    rays(24, 24, 14, '#e8ffc8', 0.14),
+    `<ellipse cx="24" cy="30" rx="9" ry="4" fill="none" stroke="#c8ccd8" stroke-width="3" stroke-dasharray="3 2"/><ellipse cx="24" cy="24" rx="8" ry="3.4" fill="none" stroke="#c8ccd8" stroke-width="3" stroke-dasharray="3 2"/><path d="M6 40 C14 36 20 38 24 34" stroke="#8fd04a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M30 12 L36 20 L28 18 Z" fill="#f4f7ee" stroke="#1d3a10" stroke-width="1.2"/>`,
+  ),
+  'bisa-bertakung': icon(
+    'toxin',
+    rays(24, 24, 15, '#e8ffc8', 0.18),
+    `<ellipse cx="24" cy="32" rx="18" ry="8" fill="#4f7f30" opacity=".85"/><ellipse cx="24" cy="31" rx="13" ry="5" fill="#9bd04e" opacity=".8"/><circle cx="18" cy="14" r="3" fill="#9bd04e"/><circle cx="29" cy="9" r="2.2" fill="#e6f7b0"/><circle cx="31" cy="20" r="2.8" fill="#9bd04e"/><circle cx="22" cy="30" r="2" fill="#e6f7b0"/><circle cx="30" cy="33" r="2.4" fill="#e6f7b0"/>`,
+  ),
+  'langkah-payau': icon(
+    'toxin',
+    rays(24, 24, 15, '#e8ffc8', 0.16),
+    `<path d="M6 36 H28 M10 42 H32 M8 30 H22" stroke="#6a8a5a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><path d="M20 36 C26 22 36 14 44 12" stroke="#f4f7ee" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M20 36 C28 28 36 24 44 24" stroke="#8fd04a" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#gl)"/>`,
+  ),
+  'raja-paya': icon(
+    'toxin',
+    rays(24, 24, 18, '#e8ffc8', 0.3),
+    `<path d="M24 8 L24 28" stroke="#f4f7ee" stroke-width="4" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#2f5a14" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#9bd04e" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="10" r="4" fill="#e6f7b0" filter="url(#gl)"/>`,
+  ),
+  'sabit-slash': icon(
+    'toxin',
+    rays(26, 22, 12, '#e8ffc8', 0.12),
+    `<path d="M8 40 C12 24 24 12 42 10" stroke="#8fd04a" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".9"/><path d="M10 38 C16 30 26 24 36 22" stroke="#f4f7ee" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  ),
+  'root-rend': icon(
+    'toxin',
+    rays(28, 16, 16, '#e8ffc8', 0.26),
+    `<circle cx="30" cy="16" r="8" fill="#8fd04a" opacity=".8" filter="url(#gl)"/><path d="M8 42 C16 32 20 26 26 14" stroke="#4a6e2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M8 42 C16 32 20 26 26 14" stroke="#b6e06a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
+  ),
 };
 
 let instance = 0;

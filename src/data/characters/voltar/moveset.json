@@ -31,9 +31,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canPunch"
-      ],
+      "requires": ["canPunch"],
       "next": {
         "tap": "arc-cross"
       },
@@ -62,10 +60,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "next": {
         "tap": "spark-elbow"
       },
@@ -94,9 +89,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canUseCombos"
-      ],
+      "requires": ["canUseCombos"],
       "next": {
         "tap": "thunder-spin-kick"
       },
@@ -125,10 +118,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "effect": "volt-wave"
     },
     {
@@ -154,10 +144,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "effect": "volt-hit"
     },
     {
@@ -183,9 +170,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canUseAerialPunches"
-      ],
+      "requires": ["canUseAerialPunches"],
       "effect": "volt-wave"
     },
     {
@@ -211,9 +196,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canUseAerialPunches"
-      ],
+      "requires": ["canUseAerialPunches"],
       "effect": "volt-wave"
     },
     {
@@ -239,10 +222,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "effect": "volt-wave",
       "sfx": "hit-voltar-surge-blast"
     }

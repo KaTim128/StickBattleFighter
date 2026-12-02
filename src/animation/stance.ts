@@ -21,8 +21,14 @@ export function stancePose(s: SelectStance, bones: BoneLengths, breath: number, 
   const f = phase > 0.6 && phase < 0.8 ? Math.sin(((phase - 0.6) / 0.2) * Math.PI) ** 2 : 0;
   // Hands are aimed in world space; the rig hangs arms from the torso, so take the lean back out.
   const hand = (h: { x: number; y: number; elbowOut?: boolean }) => {
-    const hx = (h.x + (idle?.sway ? idle.sway.x * sway : 0) + (h === s.back && idle?.fidget ? idle.fidget.x * f : 0)) * arm;
-    const hy = (h.y - s.breath.hands * breath + (idle?.sway ? idle.sway.y * sway : 0) + (h === s.back && idle?.fidget ? idle.fidget.y * f : 0)) * arm;
+    const hx =
+      (h.x + (idle?.sway ? idle.sway.x * sway : 0) + (h === s.back && idle?.fidget ? idle.fidget.x * f : 0)) * arm;
+    const hy =
+      (h.y -
+        s.breath.hands * breath +
+        (idle?.sway ? idle.sway.y * sway : 0) +
+        (h === s.back && idle?.fidget ? idle.fidget.y * f : 0)) *
+      arm;
     const ik = armIk(hx, hy, bones.upperArm, bones.foreArm);
     if (!h.elbowOut) return { root: ik.root - lean, bend: ik.bend };
     // The other elbow solution: mirror the upper arm about the shoulder-to-hand line.

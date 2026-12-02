@@ -16,7 +16,9 @@ describe('lore store (admin lore management)', () => {
     expect(lore.text('fighter:inferno:bio', 'built-in')).toBe('my edit');
     expect(lore.isEdited('fighter:inferno:bio')).toBe(true);
     // A new session (same storage) still has the temporary edit: it is temporary, not lost, until reset.
-    expect(new LoreStore({ 'fighter:inferno:bio': 'published bio' }, s).text('fighter:inferno:bio', 'x')).toBe('my edit');
+    expect(new LoreStore({ 'fighter:inferno:bio': 'published bio' }, s).text('fighter:inferno:bio', 'x')).toBe(
+      'my edit',
+    );
     lore.resetTemp();
     expect(lore.text('fighter:inferno:bio', 'built-in')).toBe('published bio');
   });
@@ -35,7 +37,10 @@ describe('lore store (admin lore management)', () => {
     const lore = new LoreStore({ 'arena:office:desc': 'old office', 'mode:tag:desc': 'old tag' }, storage());
     lore.setTemp('arena:office:desc', 'new office', 'builtin');
     expect(lore.changes({})).toEqual([{ key: 'arena:office:desc', from: 'old office', to: 'new office' }]);
-    expect(lore.publishPayload()).toEqual({ version: 1, entries: { 'arena:office:desc': 'new office', 'mode:tag:desc': 'old tag' } });
+    expect(lore.publishPayload()).toEqual({
+      version: 1,
+      entries: { 'arena:office:desc': 'new office', 'mode:tag:desc': 'old tag' },
+    });
   });
 
   it('presets save and load statistics, abilities and lore together, and can be deleted', () => {

@@ -176,9 +176,6 @@ export class FighterBrain {
   private fragile = false;
   private sturdy = false;
   private nextPostureS = 0;
-  /** Backed against something: a retreat that gets nowhere turns into a fight (never stands idle). */
-  private cornerSince: { x: number; y: number; atS: number } | null = null;
-  private corneredUntilS = 0;
 
   /** The current reading of the fight (for tests and tuning). */
   get fightPhase(): FightPhase {
@@ -304,7 +301,6 @@ export class FighterBrain {
       for (const h of hs) {
         let cx = h.x;
         let cy = h.y;
-        let d: number;
         if ((h.kind === 'beam' || h.kind === 'shot') && h.toX !== undefined && h.toY !== undefined) {
           const sx = h.toX - h.x;
           const sy = h.toY - h.y;
@@ -313,7 +309,7 @@ export class FighterBrain {
           cx = h.x + sx * k;
           cy = h.y + sy * k;
         }
-        d = Math.hypot(x - cx, y - cy);
+        const d = Math.hypot(x - cx, y - cy);
         const margin = h.radiusM + (h.kind === 'mine' ? 0.7 : 0.5);
         if (d >= margin) continue;
         // A ring that is not about to burst is only worth leaving once it nears; what lingers or flies is always worth it.
@@ -721,7 +717,16 @@ export class FighterBrain {
       }
       // A channelled ability stops when its caster is hit: a planner does not start one with a free foe at its shoulder, and a foe that
       // is itself channelling cannot answer, so a channel is safer then.
-      if (a.channel && diff.cooldownPlanning && dist < v.meleeReachM * 2 && !t.helpless && !t.down && !t.frozen && !t.attacking) w *= 0.2;
+      if (
+        a.channel &&
+        diff.cooldownPlanning &&
+        dist < v.meleeReachM * 2 &&
+        !t.helpless &&
+        !t.down &&
+        !t.frozen &&
+        !t.attacking
+      )
+        w *= 0.2;
       if (a.channel && v.foeChannel) w *= 0.5; // two channels trading in the open: hitting it matters more
       if (v.foeChannel && diff.castAwareness >= 0.3 && (tac.role === 'burst' || tac.role === 'gapClose')) w *= 2;
       // Interrupting an ultimate that is winding up (a smart tier closes in on it).

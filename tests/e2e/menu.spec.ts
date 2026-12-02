@@ -105,6 +105,36 @@ test('fighter details: stat bars fill, abilities explain themselves, Back keeps 
 });
 
 /** Opponent picker (owner, 13/11/2026): the training dummy by default, or any fighter played by the AI. */
+/** The fighter settings menu is opaque and full-screen: the arena behind it is not drawn (a fight drawn there made the page crawl without a GPU). */
+test('fighter settings: the arena is not drawn behind the menu, and is drawn again once it closes', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+  });
+  await asAdmin(page);
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await openAdminPanel(page);
+  const drawn = () =>
+    page.evaluate(
+      () => (window as unknown as { __stickmanDebug: { arenaFramesDrawn: number } }).__stickmanDebug.arenaFramesDrawn,
+    );
+  const frames = () =>
+    page.evaluate(
+      () => (window as unknown as { __stickmanDebug: { framesRendered: number } }).__stickmanDebug.framesRendered,
+    );
+  const before = await drawn();
+  const loopBefore = await frames();
+  await expect.poll(frames).toBeGreaterThan(loopBefore + 10); // the loop keeps running
+  expect(await drawn()).toBe(before);
+  // PLAY with the same choices closes the menu over the same fight, which is drawn again.
+  await page.locator('.main-menu .mm-play').click();
+  await expect(page.locator('.main-menu')).toBeHidden();
+  await expect.poll(drawn).toBeGreaterThan(before + 10);
+});
+
 test('opponent and difficulty pickers: dummy and Normal by default; picking Shroud on Hard starts that fight', async ({
   page,
 }) => {

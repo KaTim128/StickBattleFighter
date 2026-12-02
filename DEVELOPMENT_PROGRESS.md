@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## CI repairs (02/12/2026, TD-189)
+- Fighter settings menu no longer draws the fight behind it (5 fps → 60 fps without a GPU); new e2e `fighter settings: the arena is not drawn behind the menu` fails without the fix (27 vs 42 frames) and passes with it.
+- Game Modes carousel: a drag right after an arrow click moves on instead of snapping back.
+- Tests: title list includes Multiplayer; touch reveal taps moved off the ability-info button.
+- Lint: `npm run lint` clean (was 179 errors); formatting applied across about 150 files, dead code removed.
+- Files: `src/app/bootstrap.ts`, `src/interface/front-end.ts`, `index.html`, `biome.json`, `backend/worker/src/room-object.ts`, plus formatting-only changes; tests in `tests/e2e/{menu,front-end,phase4,phase6,phase7}.spec.ts`.
+
 ## Online Worker deployed (02/12/2026, TD-188)
 - Cloudflare Worker `stickman-arena-online` live at `https://stickman-arena-online.stickman-arena-online.workers.dev` (Free plan); allowed origin `https://katim128.github.io`. Pages build gets `VITE_ONLINE_URL`.
 - Files: `backend/worker/wrangler.toml` (compatibility_date fix, origin), `backend/worker/README.md`, `.github/workflows/deploy-pages.yml`, `TECHNICAL_DECISIONS.md`.

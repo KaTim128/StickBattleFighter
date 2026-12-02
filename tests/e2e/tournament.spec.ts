@@ -76,8 +76,13 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   const card = (await screen.locator('.tn-champ-slot').boundingBox())!;
   const inner = (await screen.locator('.tn-champ-slot .tn-champion').boundingBox())!;
   expect(inner.y + inner.height).toBeLessThanOrEqual(card.y + card.height + 1);
-  const below = [await screen.locator('.tn-final').boundingBox(), ...(await Promise.all((await screen.locator('.tn-round-name').all()).map((h) => h.boundingBox())))];
-  for (const b of below) if (b && b.x < card.x + card.width && b.x + b.width > card.x) expect(b.y, 'nothing under the champion card overlaps it').toBeGreaterThanOrEqual(card.y + card.height - 1);
+  const below = [
+    await screen.locator('.tn-final').boundingBox(),
+    ...(await Promise.all((await screen.locator('.tn-round-name').all()).map((h) => h.boundingBox()))),
+  ];
+  for (const b of below)
+    if (b && b.x < card.x + card.width && b.x + b.width > card.x)
+      expect(b.y, 'nothing under the champion card overlaps it').toBeGreaterThanOrEqual(card.y + card.height - 1);
   await screen.locator('.tn-leave').click();
   await expect(page.locator('.front-end [data-screen="modes"]')).toBeVisible(); // back to Game Modes
   expect(errors).toEqual([]);
@@ -252,7 +257,9 @@ test('tournament: spectate a 4-fighter tournament to the champion with Skip Batt
   expect(errors).toEqual([]);
 });
 
-test('tournament: the Auto-play toggle starts the next watched battle by itself (no Watch click)', async ({ page }, testInfo) => {
+test('tournament: the Auto-play toggle starts the next watched battle by itself (no Watch click)', async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
   test.setTimeout(120_000);
   await page.addInitScript(() => {
@@ -260,8 +267,22 @@ test('tournament: the Auto-play toggle starts the next watched battle by itself 
     sessionStorage.setItem('stickman-arena.no-shell', '1');
     if (localStorage.getItem('seeded-auto')) return;
     localStorage.setItem('seeded-auto', '1');
-    const m = (id: string, round: number, slot: number, a: string | null, b: string | null) => ({ id, round, slot, a, b, winner: null, how: null });
-    const e = (id: string, fighter: string, name: string, extra: object = {}) => ({ id, fighter, name, isPlayer: id === 'p', ...extra });
+    const m = (id: string, round: number, slot: number, a: string | null, b: string | null) => ({
+      id,
+      round,
+      slot,
+      a,
+      b,
+      winner: null,
+      how: null,
+    });
+    const e = (id: string, fighter: string, name: string, extra: object = {}) => ({
+      id,
+      fighter,
+      name,
+      isPlayer: id === 'p',
+      ...extra,
+    });
     localStorage.setItem(
       'stickman-arena.tournament.v1',
       JSON.stringify({
@@ -286,5 +307,9 @@ test('tournament: the Auto-play toggle starts the next watched battle by itself 
   const screen = page.locator('.tournament');
   await expect(screen).toBeVisible({ timeout: 60_000 });
   await expect(screen.locator('.tn-autoplay-box')).not.toBeChecked();
-  await Promise.all([page.waitForURL(/match=.*watch/, { timeout: 30_000 }), screen.locator('.tn-autoplay-box').check()]);
+  // One click: ticking it re-renders the screen with a new, ticked box, and check() could click that new box too and untick it.
+  await Promise.all([
+    page.waitForURL(/match=.*watch/, { timeout: 30_000 }),
+    screen.locator('.tn-autoplay-box').click(),
+  ]);
 });

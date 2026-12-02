@@ -137,7 +137,7 @@ describe('Ink Bull', () => {
     const spec = INKMASTER_KIT.a3.delivery as { turnRadPerS: number };
     phasesOf(a, 8, () => {
       const b = a.world.ink.bulls[0];
-      if (!b || b.phase !== 'charge') return;
+      if (b?.phase !== 'charge') return;
       if (!sideways && b.phaseS > 0.4) {
         sideways = true;
         a.them[0]!.y = 5; // the opponent runs off to the side
@@ -157,7 +157,7 @@ describe('Ink Bull', () => {
     let stepped = false;
     const phases = phasesOf(a, 14, () => {
       const b = a.world.ink.bulls[0];
-      if (!b || b.phase !== 'charge') return;
+      if (b?.phase !== 'charge') return;
       if (!stepped && Math.hypot(a.them[0]!.x - b.x, a.them[0]!.y - b.y) < 3.2) {
         stepped = true;
         a.them[0]!.y += 3; // a hard sidestep once it has committed
@@ -189,7 +189,7 @@ describe('Ink Bull', () => {
   });
   it('splashes against a wall instead of passing through it', () => {
     const a = arena([{ x: 12, y: 0 }]);
-    a.host.blocked = (from, to) => (to.x > 9 ? 0.5 : null);
+    a.host.blocked = (_from, to) => (to.x > 9 ? 0.5 : null);
     a.world.release('me', INKMASTER_KIT.a3, { x: 12, y: 0 }, a.host);
     phasesOf(a, 8);
     for (const b of a.world.ink.bulls) expect(b.x).toBeLessThan(9.2);

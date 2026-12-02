@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../../../src/combat/combatant';
-import {
-  aiTeam,
-  aiWantsTag,
-  draftPool,
-  nextStanding,
-  TEAM,
-  teamHealth,
-  wiped,
-} from '../../../src/modes/team/team-battle';
+import { aiTeam, aiWantsTag, draftPool, nextStanding, teamHealth, wiped } from '../../../src/modes/team/team-battle';
 
 const ROSTER = ['inferno', 'rampage', 'necro', 'shroud'];
 const m = (hpFrac: number, ko = false) => ({ hpFrac, ko });

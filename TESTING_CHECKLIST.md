@@ -888,3 +888,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [x] Multiplayer menu (02/12/2026): tests/e2e/multiplayer-menu.spec.ts (title entry, no Online card in Game Modes, page opens and closes; desktop and mobile). Checked with two browsers against a local Worker: Host game shows the code, Copy code puts it on the clipboard, Join game takes it by Paste code, both appear in the room, the modes are listed. Not checked: a deployed server, typing the code on the keypad in a browser, a real phone.
 - [x] Voltar Static (02/12/2026): tests/unit/combat/electric-stun.test.ts (stage thresholds, chance rising with the bar, 25+ hits to stage 5), tests/integration/combat/voltar-electric.test.ts (one check per hit, no chaining, a melee string and an ability under way are cut off by paralysis). Note: a stun already cancelled an attack under way; the new code also cancels an active ability sequence explicitly (dash, burst) and spares ultimates.
+
+## CI repairs (02/12/2026, TD-189)
+- [x] Fighter settings menu open: the arena is not drawn (`arenaFramesDrawn` still); PLAY with the same choices draws it again (e2e, menu.spec.ts).
+- [x] Game Modes carousel: arrow, then an immediate mouse drag, moves one card on (e2e, front-end.spec.ts).
+- [ ] Real phone: fighter settings menu scrolls smoothly over a running fight.

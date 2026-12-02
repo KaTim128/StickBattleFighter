@@ -46,7 +46,7 @@ test('Phase 7 (touch): the utility button reads GRAB near an object, THROW while
   test.skip(testInfo.project.name !== 'mobile-chromium', 'touch test');
   const errors: string[] = [];
   await open(page, errors, SPOT);
-  await page.touchscreen.tap(30, 30); // shows the touch controls
+  await page.touchscreen.tap(431, 108); // open floor, not the ability-info "i" button at (30, 30): shows the touch controls
   const util = page.locator('.util-button');
   await expect(util).toHaveText('GRAB', { timeout: 5000 });
   await util.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 3, isPrimary: true, bubbles: true });
@@ -60,7 +60,7 @@ test('touch: the DODGE button dodges and refills as its weight-based cooldown ru
   test.skip(testInfo.project.name !== 'mobile-chromium', 'touch test');
   const errors: string[] = [];
   await open(page, errors, '?scene=training-yard&playerAt=15,10');
-  await page.touchscreen.tap(30, 30); // shows the touch controls
+  await page.touchscreen.tap(431, 108); // open floor, not the ability-info "i" button at (30, 30): shows the touch controls
   const dodge = page.locator('.dodge-button');
   await expect(dodge).toBeVisible();
   await dodge.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 5, isPrimary: true, bubbles: true });

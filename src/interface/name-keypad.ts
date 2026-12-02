@@ -25,8 +25,14 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
 
 /** The characters of a name as the player sees them. */
 function chars(text: string): string[] {
-  const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment(t: string): Iterable<{ segment: string }> } })
-    .Segmenter;
+  const Seg = (
+    Intl as unknown as {
+      Segmenter?: new (
+        l?: string,
+        o?: { granularity: string },
+      ) => { segment(t: string): Iterable<{ segment: string }> };
+    }
+  ).Segmenter;
   return Seg ? [...new Seg(undefined, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment) : [...text];
 }
 

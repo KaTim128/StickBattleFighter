@@ -39,7 +39,14 @@ export const STICK_ZONE = 0.5;
  * Where the floating joystick is drawn for a touch at (x, y): under the finger, but kept inside the screen so the whole ring (and its full
  * travel) is visible and reachable even for a touch at the very edge. The finger's offset is still measured from this centre.
  */
-export function joystickOrigin(x: number, y: number, width: number, height: number, radiusPx = RADIUS_PX, marginPx = 6): Vec2 {
+export function joystickOrigin(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radiusPx = RADIUS_PX,
+  marginPx = 6,
+): Vec2 {
   const m = radiusPx + marginPx;
   const clamp = (v: number, size: number): number => (size <= 2 * m ? size / 2 : Math.min(size - m, Math.max(m, v)));
   return { x: clamp(x, width), y: clamp(y, height) };
@@ -297,7 +304,13 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
   };
   const onMeleeUp = (): void => intents.meleeRelease();
   /** The finger holding an ability button, for hold-and-drag aiming. */
-  let abilityDrag: { id: number; slot: 'a1' | 'a2' | 'a3' | 'a4' | 'ult'; x: number; y: number; dragged: boolean } | null = null;
+  let abilityDrag: {
+    id: number;
+    slot: 'a1' | 'a2' | 'a3' | 'a4' | 'ult';
+    x: number;
+    y: number;
+    dragged: boolean;
+  } | null = null;
   const onAbility = (e: PointerEvent): void => {
     e.preventDefault();
     const slot = (e.currentTarget as HTMLElement).dataset.slot;

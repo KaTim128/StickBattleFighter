@@ -102,14 +102,13 @@ export async function renderPortraits(app: Application, defs: readonly FighterDe
   const cell = Math.round(FRAME_M * PX_PER_M);
   const pitch = cell * 3; // gaps between windows keep a neighbour's staff or arm out of a portrait
   const sheet = new Container();
-  const slots = defs.map((def, i) => {
+  defs.forEach((def, i) => {
     const slot = placeFighter(def);
     const px = (PX_PER_M * FRAME_M) / slot.frameM; // pixels per metre for this window
     slot.view.root.scale.set(px);
     // Put this fighter's window at (i * cell, 0) in the sheet.
     slot.view.root.position.set(i * pitch - (slot.cx - slot.frameM / 2) * px, -(slot.cy - slot.frameM / 2) * px);
     sheet.addChild(slot.view.root);
-    return slot;
   });
   try {
     // Read the sheet back a few fighters at a time: the whole sheet grows with the roster, and one read wider than the GPU's

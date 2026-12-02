@@ -50,7 +50,6 @@ export class AbilityHud {
     }
     root.appendChild(this.bar);
 
-
     // An info control that never casts: it lists the equipped abilities, their keys, cooldowns and what they do.
     this.infoButton = document.createElement('button');
     this.infoButton.type = 'button';

@@ -114,7 +114,11 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     expect(removed).toBeGreaterThan(0);
     expect(necro.combatant.hp - hp0).toBeCloseTo(removed * 0.05, 5);
     // A skeleton's blow counts too.
-    const summons = (scene as unknown as { summons: { spawn: (o: unknown, s: unknown) => number; list: { summon: { owner: unknown } | null }[] } }).summons;
+    const summons = (
+      scene as unknown as {
+        summons: { spawn: (o: unknown, s: unknown) => number; list: { summon: { owner: unknown } | null }[] };
+      }
+    ).summons;
     summons.spawn(necro, K.a4.delivery);
     const skeleton = summons.list.find((m) => m.summon?.owner === necro)!;
     const hp1 = necro.combatant.hp;
@@ -144,9 +148,17 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     const necro = scene.playerFighter;
     necro.combatant.stamina = 100;
     const list = () =>
-      (scene as unknown as { summons: { list: { summon: { owner: unknown } | null; combatant: { isKo: boolean; hp: number }; def: { id: string; effects: { held?: string } } }[] } }).summons.list.filter(
-        (m) => m.summon?.owner === necro && !m.combatant.isKo,
-      );
+      (
+        scene as unknown as {
+          summons: {
+            list: {
+              summon: { owner: unknown } | null;
+              combatant: { isKo: boolean; hp: number };
+              def: { id: string; effects: { held?: string } };
+            }[];
+          };
+        }
+      ).summons.list.filter((m) => m.summon?.owner === necro && !m.combatant.isKo);
     cast('a4');
     runUntil(() => list().length > 0, 2);
     expect(list()).toHaveLength(2);

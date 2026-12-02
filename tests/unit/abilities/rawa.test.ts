@@ -42,8 +42,22 @@ const aim: Vec2 = { x: 6, y: 0 };
 describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
   it('has five new normal abilities and an ultimate, each with its own id, delivery, sounds and no leftover old ability', () => {
     const all = [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5!, kit.ult];
-    expect(all.map((a) => a.id)).toEqual(['belatiRantai', 'pusaranSabit', 'jeratRawa', 'bisaBertakung', 'langkahPayau', 'rajaPaya']);
-    expect(all.map((a) => a.delivery.type)).toEqual(['projectile', 'flurry', 'projectile', 'projectile', 'flurry', 'nova']);
+    expect(all.map((a) => a.id)).toEqual([
+      'belatiRantai',
+      'pusaranSabit',
+      'jeratRawa',
+      'bisaBertakung',
+      'langkahPayau',
+      'rajaPaya',
+    ]);
+    expect(all.map((a) => a.delivery.type)).toEqual([
+      'projectile',
+      'flurry',
+      'projectile',
+      'projectile',
+      'flurry',
+      'nova',
+    ]);
     const sounds = all.flatMap((a) => [a.sfx.cast, a.sfx.release, a.sfx.impact]);
     expect(new Set(sounds).size).toBe(sounds.length);
     for (const s of sounds) expect(hasSound(s), s).toBe(true);

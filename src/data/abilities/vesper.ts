@@ -45,7 +45,12 @@ export const VESPER_KIT: AbilityKit = {
     delivery: { type: 'projectile', speedMps: 15, radiusM: 0.3, maxRangeM: 11, fan: { count: 5, spreadRad: 0.34 } },
     vfx: 'nightwing-volley',
     sfx: { cast: 'bat-flutter', release: 'bat-swarm', impact: 'bat-hit' },
-    look: { palette: BAT, flight: { trailPerS: 90, sparksPerS: 0, shimmer: false, bat: true }, impact: bite(0.8, 0.15), hitFlash: 0xff8a9a },
+    look: {
+      palette: BAT,
+      flight: { trailPerS: 90, sparksPerS: 0, shimmer: false, bat: true },
+      impact: bite(0.8, 0.15),
+      hitFlash: 0xff8a9a,
+    },
   },
   // A2 (E): Vampiric Devour. He seizes the opponent, hauls them in and bites the neck, taking back everything the bite really removes.
   a2: {
@@ -65,7 +70,15 @@ export const VESPER_KIT: AbilityKit = {
     interruptible: true,
     breaksOnHit: true, // a staggering hit before the bite ends it: nothing lands, nothing heals
     payload: { damage: 72, knockbackMps: 0, heavy: false, strength: 420, impact: 'knuckle-heavy', lifesteal: 1 },
-    delivery: { type: 'grab', reachM: 1.7, radiusM: 0.6, liftS: 0.4, liftM: 0.3, slamRadiusM: 0, devour: { pullS: 0.4, drainS: 0.75, drainEveryS: 0.15 } },
+    delivery: {
+      type: 'grab',
+      reachM: 1.7,
+      radiusM: 0.6,
+      liftS: 0.4,
+      liftM: 0.3,
+      slamRadiusM: 0,
+      devour: { pullS: 0.4, drainS: 0.75, drainEveryS: 0.15 },
+    },
     vfx: 'vampiric-devour',
     sfx: { cast: 'fang-draw', release: 'fang-bite', impact: 'fang-sip' },
     look: { palette: BAT, impact: bite(1.0, 0.25), hitFlash: 0xff6a7a },
@@ -149,10 +162,24 @@ export const VESPER_KIT: AbilityKit = {
     moveFactor: 0,
     interruptible: true,
     payload: { damage: 23, knockbackMps: 1.2, heavy: false, strength: 380, impact: 'knuckle-light', noFlinch: false },
-    delivery: { type: 'assault', approachSpeedMps: 14, maxApproachS: 0.4, reachM: 1.1, radiusM: 0.6, stabs: 4, stabIntervalS: 0.12, finalFactor: 1.8 },
+    delivery: {
+      type: 'assault',
+      approachSpeedMps: 14,
+      maxApproachS: 0.4,
+      reachM: 1.1,
+      radiusM: 0.6,
+      stabs: 4,
+      stabIntervalS: 0.12,
+      finalFactor: 1.8,
+    },
     vfx: 'bloodfang-rend',
     sfx: { cast: 'fang-draw', release: 'claw-rush', impact: 'claw-rake' },
-    look: { palette: BAT, flight: { trailPerS: 100, sparksPerS: 0, shimmer: false }, impact: bite(0.7, 0.2), hitFlash: 0xff6a7a },
+    look: {
+      palette: BAT,
+      flight: { trailPerS: 100, sparksPerS: 0, shimmer: false },
+      impact: bite(0.7, 0.2),
+      hitFlash: 0xff6a7a,
+    },
   },
   // Ultimate: Blood Moon Requiem. A wide telegraphed swarm that converges on everyone in range.
   ult: {

@@ -1,6 +1,3 @@
-import { nameKeypad } from './name-keypad';
-import type { OnlineFightInfo } from '../online/online-client';
-import { OnlineLobby } from './online-lobby';
 import squadCard from '../../assets/ui/mode-2v2.webp?url';
 import hideSeekCard from '../../assets/ui/mode-hide-seek.webp?url';
 import openZoneCard from '../../assets/ui/mode-open-zone.webp?url';
@@ -11,6 +8,7 @@ import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
 import { RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { draftPool } from '../modes/team/team-battle';
+import type { OnlineFightInfo } from '../online/online-client';
 import type { NameCheck } from '../progression/player-name';
 import { nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
 import { abilityIcon } from './ability-icons';
@@ -18,6 +16,8 @@ import { accentColour } from './accent-colour';
 import type { FighterSheet, SheetAbility } from './fighter-sheet';
 import type { MenuArena, MenuFighter, MenuOpponent } from './main-menu';
 import { TOURNAMENT_SIZES } from './main-menu';
+import { nameKeypad } from './name-keypad';
+import { OnlineLobby } from './online-lobby';
 import { quitGame } from './quit-game';
 
 /**
@@ -197,7 +197,6 @@ export class FrontEnd {
   private readonly strips = new Map<string, StanceStrip>();
   private readonly names = new Map<string, string>();
   private readonly screens = new Map<FrontScreen, HTMLElement>();
-  private toastTimer = 0;
 
   constructor(
     parent: HTMLElement,
@@ -225,9 +224,6 @@ export class FrontEnd {
       this.screens.set(s, sec);
       this.root.appendChild(sec);
     }
-    this.toast = el('div', 'fe-toast');
-    this.toast.setAttribute('role', 'status');
-    this.root.appendChild(this.toast);
     parent.appendChild(this.root);
     window.addEventListener('keydown', (e) => {
       if (!this.open || e.code !== 'Escape' || this.screen === 'title') return;
@@ -237,8 +233,6 @@ export class FrontEnd {
     });
     this.render();
   }
-
-  private readonly toast: HTMLDivElement;
 
   get isOpen(): boolean {
     return this.open;
@@ -327,13 +321,6 @@ export class FrontEnd {
     if (this.screen === 'select') this.show(this.selectFor === 'practice' ? 'practice' : 'modes');
     else if (this.screen === 'team') this.show(this.teamFor === 'partner' ? 'select' : 'modes');
     else this.show('title');
-  }
-
-  private say(text: string): void {
-    this.toast.textContent = text;
-    this.toast.classList.add('show');
-    clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => this.toast.classList.remove('show'), 2600);
   }
 
   /** Game Modes and Practice need a registered name first. */
@@ -530,7 +517,7 @@ export class FrontEnd {
     card(
       'tournament',
       'Tournament',
-      this.lore('mode:tournament:desc', MODE_TEXT['tournament']!.text),
+      this.lore('mode:tournament:desc', MODE_TEXT.tournament!.text),
       false,
       () => this.openSelect('tournament'),
       tournamentCard,
@@ -604,19 +591,26 @@ export class FrontEnd {
       });
       return best;
     };
+    /** The card the strip is moving to (or resting on); a step or drag counts from it, not from a half-finished scroll. */
+    let aim = 0;
+    let aimedAt = -Infinity;
     const goTo = (i: number): void => {
       const all = cards();
-      const c = all[Math.max(0, Math.min(all.length - 1, i))];
+      aim = Math.max(0, Math.min(all.length - 1, i));
+      aimedAt = performance.now();
+      const c = all[aim];
       if (c)
         list.scrollTo({
           left: c.offsetLeft + c.offsetWidth / 2 - list.clientWidth / 2,
           behavior: 'smooth',
         });
     };
-    const step = (d: number): void => goTo(centred() + d);
+    const step = (d: number): void => goTo(aim + d);
     const sync = (): void => {
       const at = centred();
-      cards().forEach((c, i) => c.classList.toggle('current', i === at));
+      // Touch, wheel and keyboard scrolling move the strip without goTo: follow it once no smooth step is in flight.
+      if (!down && performance.now() - aimedAt > 700) aim = at;
+      for (const [i, c] of cards().entries()) c.classList.toggle('current', i === at);
       prev.disabled = at <= 0;
       next.disabled = at >= cards().length - 1;
     };
@@ -633,16 +627,17 @@ export class FrontEnd {
       e.preventDefault();
     });
     // Mouse dragging (touch already scrolls the strip itself).
-    let down: { x: number; left: number; id: number } | null = null;
+    let down: { x: number; left: number; id: number; from: number; dx: number } | null = null;
     let dragged = false;
     list.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      down = { x: e.clientX, left: list.scrollLeft, id: e.pointerId };
+      down = { x: e.clientX, left: list.scrollLeft, id: e.pointerId, from: aim, dx: 0 };
       dragged = false;
     });
     list.addEventListener('pointermove', (e) => {
       if (!down || e.pointerId !== down.id) return;
       const dx = e.clientX - down.x;
+      down.dx = dx;
       if (!dragged && Math.abs(dx) > 6) {
         dragged = true;
         list.classList.add('dragging');
@@ -652,9 +647,14 @@ export class FrontEnd {
     });
     const release = (): void => {
       if (!down) return;
+      const { from, dx } = down;
       down = null;
       list.classList.remove('dragging');
-      if (dragged) goTo(centred());
+      if (!dragged) return;
+      // A clear drag always moves at least one card, even when it began during an arrow's smooth scroll.
+      let to = centred();
+      if (to === from && Math.abs(dx) > 40) to = from + (dx < 0 ? 1 : -1);
+      goTo(to);
     };
     list.addEventListener('pointerup', release);
     list.addEventListener('pointercancel', release);
@@ -802,7 +802,7 @@ export class FrontEnd {
     card(
       'tutorial',
       'Tutorial',
-      this.lore('mode:tutorial:desc', MODE_TEXT['tutorial']!.text),
+      this.lore('mode:tutorial:desc', MODE_TEXT.tutorial!.text),
       () => this.o.startTutorial(this.choice.fighter),
       tutorialCard,
     );

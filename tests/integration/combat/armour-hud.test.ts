@@ -28,9 +28,18 @@ describe('Crystal Armour HUD (spec 5.5)', () => {
     me.combatant.raiseCrystalArmour(6);
     expect(scene.topHud.left.armour).toEqual({ hits: 6, max: 6 });
     const hp = me.combatant.hp;
-    (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(scene.dummyFighter, me, {
-      damage: 50, heavy: false, knockbackMps: 0, dir: { x: -1, y: 0 }, melee: true, impact: 'knuckle-light',
-    });
+    (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(
+      scene.dummyFighter,
+      me,
+      {
+        damage: 50,
+        heavy: false,
+        knockbackMps: 0,
+        dir: { x: -1, y: 0 },
+        melee: true,
+        impact: 'knuckle-light',
+      },
+    );
     expect(scene.topHud.left.armour).toEqual({ hits: 5, max: 6 }); // absorbed a blow
     expect(me.combatant.hp).toBe(hp); // HP untouched: the armour took it
     me.combatant.dropCrystalArmour();

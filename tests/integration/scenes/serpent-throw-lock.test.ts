@@ -9,9 +9,17 @@ import { initPhysics } from '../../../src/physics/physics-world';
 
 const STEP = 1 / 60;
 const ROOM: ArenaLayout = {
-  ...OFFICE, id: 'lock-room', widthM: 14, heightM: 8, windows: [], floorZones: [], interiorWalls: [], doors: [],
+  ...OFFICE,
+  id: 'lock-room',
+  widthM: 14,
+  heightM: 8,
+  windows: [],
+  floorZones: [],
+  interiorWalls: [],
+  doors: [],
   props: [{ kind: 'office-chair', x: 4.2, y: 4 }],
-  playerStart: { x: 3.4, y: 4 }, dummyStart: { x: 8.5, y: 4 },
+  playerStart: { x: 3.4, y: 4 },
+  dummyStart: { x: 8.5, y: 4 },
 };
 
 describe('Kurojin Serpent item-throw lock (spec 5.5, D7: the wrapped fighter only)', () => {
@@ -21,7 +29,9 @@ describe('Kurojin Serpent item-throw lock (spec 5.5, D7: the wrapped fighter onl
 
   it('a wrapped fighter cannot pick up or throw; it can again as soon as the wrap ends', async () => {
     const intents = new PlayerIntents();
-    const scene = new FightArenaScene(ROOM, new Container(), intents, () => ({ width: 1280, height: 720 }), false, { player: 'base-stickman' });
+    const scene = new FightArenaScene(ROOM, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
+      player: 'base-stickman',
+    });
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
     const run = (s: number) => {

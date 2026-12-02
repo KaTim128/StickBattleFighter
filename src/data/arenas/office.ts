@@ -233,11 +233,11 @@ const MAIN_EXTRAS: PropPlacement[] = [
   { kind: 'bookshelf', x: 18.6, y: 0.25, w: 1.6 },
 ];
 
-/**
+/*
  * The south bay (owner spec 7.3, 01/12/2026): open floor for four fighters, with a meeting corner in the west, a lounge in the centre
  * and a cafe under the boss room. The middle of the bay (x 7-17, y 13.5-19) is kept clear for the 2 vs 2 start.
  */
-const BAY_Y = 12.5;
+
 /** Furniture on the partition's south face: just clear of the wall (which ends at y = 12.8), facing the camera and the room. */
 const FACE_Y = 13.45;
 const SOUTH_BAY: PropPlacement[] = [
@@ -339,7 +339,12 @@ export const OFFICE: ArenaLayout = {
   playerStart: { x: 7, y: 1.9 },
   dummyStart: { x: 12, y: 1.9 },
   // 2 vs 2: four starts in the open south bay, a pair on each side facing the other.
-  squadStarts: { player: { x: 8.5, y: 15.6 }, ally: { x: 8.5, y: 18.4 }, foe: { x: 14.5, y: 15.6 }, foe2: { x: 14.5, y: 18.4 } },
+  squadStarts: {
+    player: { x: 8.5, y: 15.6 },
+    ally: { x: 8.5, y: 18.4 },
+    foe: { x: 14.5, y: 15.6 },
+    foe2: { x: 14.5, y: 18.4 },
+  },
   windows: [
     { x0: 0.6, x1: ARC_END_X - 0.6 },
     { x0: ARC_END_X + 0.6, x1: WIDTH - 0.5 },

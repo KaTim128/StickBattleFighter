@@ -96,7 +96,7 @@ test('touch: the MELEE button appears, throws the jab, and never highlights its 
   test.skip(testInfo.project.name !== 'mobile-chromium', 'touch test');
   const errors: string[] = [];
   await open(page, errors);
-  await page.touchscreen.tap(30, 30); // first touch reveals the touch controls
+  await page.touchscreen.tap(431, 108); // open floor, not the ability-info "i" button at (30, 30): first touch reveals the touch controls
   await expect(page.locator('.melee-button')).toBeVisible();
   await page.locator('.melee-button').tap();
   await expect.poll(async () => (await hook(page)).player.attack, { timeout: 3000 }).toBe('jab');

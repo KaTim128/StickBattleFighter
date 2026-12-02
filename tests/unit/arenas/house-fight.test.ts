@@ -26,14 +26,19 @@ describe('The House fight layout', () => {
         const b = solids[j]!;
         const fa = footprint(a);
         const fb = footprint(b);
-        const overlap = Math.abs(a.x - b.x) < (fa.w + fb.w) / 2 - 1e-6 && Math.abs(a.y - b.y) < (fa.d + fb.d) / 2 - 1e-6;
+        const overlap =
+          Math.abs(a.x - b.x) < (fa.w + fb.w) / 2 - 1e-6 && Math.abs(a.y - b.y) < (fa.d + fb.d) / 2 - 1e-6;
         expect(overlap, `${a.kind}@${a.x},${a.y} vs ${b.kind}@${b.x},${b.y}`).toBe(false);
       }
     }
     for (const p of solids) {
       const f = footprint(p);
       for (const w of HOUSE_FIGHT.interiorWalls ?? []) {
-        const touches = p.x + f.w / 2 > w.x0 - 0.1 && p.x - f.w / 2 < w.x1 + 0.1 && p.y + f.d / 2 > w.y0 - 0.1 && p.y - f.d / 2 < w.y1 + 0.1;
+        const touches =
+          p.x + f.w / 2 > w.x0 - 0.1 &&
+          p.x - f.w / 2 < w.x1 + 0.1 &&
+          p.y + f.d / 2 > w.y0 - 0.1 &&
+          p.y - f.d / 2 < w.y1 + 0.1;
         expect(touches, `${p.kind}@${p.x},${p.y} touches a wall`).toBe(false);
       }
     }
@@ -66,12 +71,16 @@ describe('The House fight layout', () => {
       const cx = (d.x0 + d.x1) / 2;
       const cy = (d.y0 + d.y1) / 2;
       // The door's box (turned by its angle) covers the gap; a wall piece must not cross its middle.
-      const across = (HOUSE_FIGHT.interiorWalls ?? []).filter((w) => cx > w.x0 + 0.05 && cx < w.x1 - 0.05 && cy > w.y0 + 0.05 && cy < w.y1 - 0.05);
+      const across = (HOUSE_FIGHT.interiorWalls ?? []).filter(
+        (w) => cx > w.x0 + 0.05 && cx < w.x1 - 0.05 && cy > w.y0 + 0.05 && cy < w.y1 - 0.05,
+      );
       expect(across, `${d.id}`).toHaveLength(0);
       // Wall ends on both sides within 5 cm of the doorway's edge.
       const alongX = Math.abs(d.angleRad ?? 0) > 0.1 && Math.abs(Math.abs(d.angleRad ?? 0) - Math.PI) > 0.1;
       void alongX;
-      const near = (HOUSE_FIGHT.interiorWalls ?? []).filter((w) => Math.hypot(Math.max(w.x0 - cx, 0, cx - w.x1), Math.max(w.y0 - cy, 0, cy - w.y1)) < 0.8);
+      const near = (HOUSE_FIGHT.interiorWalls ?? []).filter(
+        (w) => Math.hypot(Math.max(w.x0 - cx, 0, cx - w.x1), Math.max(w.y0 - cy, 0, cy - w.y1)) < 0.8,
+      );
       expect(near.length, `${d.id} has walls on both sides`).toBeGreaterThanOrEqual(2);
     }
   });
@@ -86,6 +95,13 @@ describe('The House fight layout', () => {
   it('the living room is walkable wide: every walkway is at least 1.6 m (a fighter and a door swing fit through)', () => {
     const grid = buildNavGrid(HOUSE_FIGHT, R);
     // The open floor in front of the starts, and the strip between the living room and the doors on its north side.
-    for (const [x, y] of [[12, 13.5], [16.6, 13.5], [14.2, 7.5], [20, 12], [8, 12]] as const) expect(isWalkable(grid, x, y), `${x},${y}`).toBe(true);
+    for (const [x, y] of [
+      [12, 13.5],
+      [16.6, 13.5],
+      [14.2, 7.5],
+      [20, 12],
+      [8, 12],
+    ] as const)
+      expect(isWalkable(grid, x, y), `${x},${y}`).toBe(true);
   });
 });

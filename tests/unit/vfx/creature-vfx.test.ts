@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AbilityFx } from '../../../src/abilities/ability-world';
-import { VESPER_KIT } from '../../../src/data/abilities/vesper';
 import { RAWA_KIT } from '../../../src/data/abilities/rawa';
+import { VESPER_KIT } from '../../../src/data/abilities/vesper';
 import { CreatureFx, drawBat } from '../../../src/vfx/creature-vfx';
 
 /** A Graphics stand-in that records how much was drawn (the module only issues drawing calls). */
@@ -19,7 +19,17 @@ function recorder(): { g: never; calls: () => number } {
   return { g: g as never, calls: () => n };
 }
 
-const fx = (vfx: string, kind: AbilityFx['kind'], extra: Partial<AbilityFx> = {}): AbilityFx => ({ kind, ability: vfx, vfx, sfx: null, x: 3, y: 4, dirX: 1, dirY: 0, ...extra });
+const fx = (vfx: string, kind: AbilityFx['kind'], extra: Partial<AbilityFx> = {}): AbilityFx => ({
+  kind,
+  ability: vfx,
+  vfx,
+  sfx: null,
+  x: 3,
+  y: 4,
+  dirX: 1,
+  dirY: 0,
+  ...extra,
+});
 
 describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has its own picture', () => {
   it('a bat is drawn as wings, body, ears and an eye, and the wings change shape as it flaps', () => {
@@ -29,7 +39,9 @@ describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has i
   });
 
   it('every Vesper and Rawa ability uses a vfx id of its own and the bat/spore/chain looks are set only on their abilities', () => {
-    const ids = [...Object.values(VESPER_KIT), ...Object.values(RAWA_KIT)].filter((v) => typeof v === 'object' && v !== null && 'vfx' in v).map((v) => (v as { vfx: string }).vfx);
+    const ids = [...Object.values(VESPER_KIT), ...Object.values(RAWA_KIT)]
+      .filter((v) => typeof v === 'object' && v !== null && 'vfx' in v)
+      .map((v) => (v as { vfx: string }).vfx);
     expect(new Set(ids).size).toBe(ids.length);
     expect(VESPER_KIT.a1.look?.flight?.bat).toBe(true);
     expect(RAWA_KIT.a4.look?.flight?.spore).toBe(true);

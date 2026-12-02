@@ -31,9 +31,7 @@
       "impact": "knuckle-light",
       "shake": 0.1,
       "zoomPunch": 0.01,
-      "requires": [
-        "canPunch"
-      ],
+      "requires": ["canPunch"],
       "next": {
         "tap": "stab-2"
       },
@@ -62,10 +60,7 @@
       "impact": "knuckle-light",
       "shake": 0.1,
       "zoomPunch": 0.01,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "next": {
         "tap": "stab-3"
       },
@@ -94,10 +89,7 @@
       "impact": "knuckle-light",
       "shake": 0.1,
       "zoomPunch": 0.01,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "next": {
         "tap": "stab-4"
       },
@@ -126,10 +118,7 @@
       "impact": "knuckle-light",
       "shake": 0.1,
       "zoomPunch": 0.01,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "next": {
         "tap": "stab-5"
       },
@@ -158,10 +147,7 @@
       "impact": "knuckle-heavy",
       "shake": 0.25,
       "zoomPunch": 0.02,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "next": {},
       "effect": "sickle-hit",
       "status": {
@@ -193,10 +179,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "effect": "sickle-hit"
     },
     {
@@ -222,9 +205,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canUseAerialPunches"
-      ],
+      "requires": ["canUseAerialPunches"],
       "effect": "sickle-hit"
     },
     {
@@ -250,9 +231,7 @@
       "impact": "knuckle-light",
       "shake": 0.15,
       "zoomPunch": 0.013,
-      "requires": [
-        "canUseAerialPunches"
-      ],
+      "requires": ["canUseAerialPunches"],
       "effect": "sickle-hit"
     },
     {
@@ -278,10 +257,7 @@
       "impact": "knuckle-heavy",
       "shake": 0.5,
       "zoomPunch": 0.05,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "effect": "sickle-wave",
       "sfx": "hit-sickle-gravedigger"
     }

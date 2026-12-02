@@ -1,6 +1,6 @@
 import type { PlayerIntents } from '../input/intents';
 import type { InputFrame, PressKind } from './protocol';
-import { type FightSnapshot, type FighterSnap, SnapshotBuffer } from './snapshot';
+import { type FighterSnap, type FightSnapshot, SnapshotBuffer } from './snapshot';
 
 /**
  * The client half of an online fight, with no DOM and no engine (TD-188): it samples your controls into numbered input frames (about 20 a second, and a press
@@ -19,7 +19,6 @@ const MIN_GAP_STEPS = 1;
 export class OnlineSession {
   private readonly buffer = new SnapshotBuffer();
   private seq = 0;
-  private steps = 0;
   private sinceSend = SEND_EVERY_STEPS;
   private pending: PressKind[] = [];
   private lastSent = { mx: 0, my: 0, melee: false, sprint: false };
@@ -46,13 +45,24 @@ export class OnlineSession {
   /** Call once per fixed step AFTER the local scene has stepped. */
   step(stepS: number): void {
     this.clockS += stepS;
-    this.steps++;
     this.sinceSend++;
     const m = this.intents.move;
-    const now = { mx: Math.round(m.x * 100) / 100, my: Math.round(m.y * 100) / 100, melee: this.intents.meleeHeld, sprint: this.intents.sprint };
-    const changed = now.mx !== this.lastSent.mx || now.my !== this.lastSent.my || now.melee !== this.lastSent.melee || now.sprint !== this.lastSent.sprint;
+    const now = {
+      mx: Math.round(m.x * 100) / 100,
+      my: Math.round(m.y * 100) / 100,
+      melee: this.intents.meleeHeld,
+      sprint: this.intents.sprint,
+    };
+    const changed =
+      now.mx !== this.lastSent.mx ||
+      now.my !== this.lastSent.my ||
+      now.melee !== this.lastSent.melee ||
+      now.sprint !== this.lastSent.sprint;
     // Send on the regular beat, or at once when something changed (a press, a stick flick, a release), but never faster than the allowance.
-    if (this.sinceSend >= SEND_EVERY_STEPS || ((this.pending.length > 0 || changed) && this.sinceSend >= MIN_GAP_STEPS)) {
+    if (
+      this.sinceSend >= SEND_EVERY_STEPS ||
+      ((this.pending.length > 0 || changed) && this.sinceSend >= MIN_GAP_STEPS)
+    ) {
       this.send({ seq: ++this.seq, ...now, press: this.pending });
       this.pending = [];
       this.lastSent = now;

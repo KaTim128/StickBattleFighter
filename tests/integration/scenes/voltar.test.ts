@@ -15,7 +15,14 @@ const INFERNO_BEAM = { rangeM: 6.5, damage: 18 }; // Fire Beam, from src/data/ab
 async function setup(opponent = 'training-dummy', gap = 3, extra: Partial<ArenaLayout> = {}, equipped: string[] = []) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
-    { ...TRAINING_YARD, props: [], interiorWalls: [], ...extra, playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gap, y: 13 } },
+    {
+      ...TRAINING_YARD,
+      props: [],
+      interiorWalls: [],
+      ...extra,
+      playerStart: { x: 13, y: 13 },
+      dummyStart: { x: 13 + gap, y: 13 },
+    },
     new Container(),
     intents,
     () => ({ width: 1280, height: 720 }),
@@ -149,7 +156,12 @@ describe('Voltar', () => {
     expect(d.rangeM).toBeGreaterThan(INFERNO_BEAM.rangeM);
     expect(d.rangeM).toBeLessThan(INFERNO_BEAM.rangeM + 3); // a modest advantage
     expect(VOLTAR_KIT.a5!.payload.damage).toBe(INFERNO_BEAM.damage);
-    const { scene, scenes, run, runUntil, cast, me, foe, lost } = await setup('training-dummy', 2, {}, ['flashstep', 'arcLash', 'thunderCircuit', 'staticBreak']);
+    const { scene, scenes, run, runUntil, cast, me, foe, lost } = await setup('training-dummy', 2, {}, [
+      'flashstep',
+      'arcLash',
+      'thunderCircuit',
+      'staticBreak',
+    ]);
     me().combatant.stamina = 100;
     cast('a3');
     run(1.8);

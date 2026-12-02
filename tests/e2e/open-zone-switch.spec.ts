@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 /** Open Zone opponent switch (owner, 02/12/2026): an on/off switch in the middle of the top bar, none on the fighter select screen. */
-test('Open Zone: the opponent switch sits in the top bar and flips the opponent live; fighter select has no such toggle', async ({ page }, testInfo) => {
+test('Open Zone: the opponent switch sits in the top bar and flips the opponent live; fighter select has no such toggle', async ({
+  page,
+}, testInfo) => {
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -27,7 +29,12 @@ test('Open Zone: the opponent switch sits in the top bar and flips the opponent 
   const sw = page.locator('.top-hud .th-centre .th-switch');
   await expect(sw).toBeVisible();
   await expect(sw).toHaveAttribute('aria-checked', 'true');
-  const fightBack = (): Promise<boolean> => page.evaluate(() => (window as unknown as { __stickmanDebug: { sceneRef: { fightBack: boolean } } }).__stickmanDebug.sceneRef.fightBack);
+  const fightBack = (): Promise<boolean> =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __stickmanDebug: { sceneRef: { fightBack: boolean } } }).__stickmanDebug.sceneRef
+          .fightBack,
+    );
   expect(await fightBack()).toBe(true);
   // Touch-sized, and not overlapping either health bar.
   const box = (await sw.boundingBox())!;

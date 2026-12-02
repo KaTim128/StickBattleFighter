@@ -29,10 +29,20 @@ function setup(baseUrl: string | null = 'https://srv.example') {
       return s;
     },
   };
-  const c = new OnlineClient({ room: (v) => events.rooms.push(v), error: (m) => events.errors.push(m), closed: (r) => events.closed.push(r) }, deps);
+  const c = new OnlineClient(
+    { room: (v) => events.rooms.push(v), error: (m) => events.errors.push(m), closed: (r) => events.closed.push(r) },
+    deps,
+  );
   return { c, sockets, events };
 }
-const view = (token: string): RoomView => ({ code: 'ABCDE', phase: 'lobby', arena: 'colosseum', members: [], you: 'p1', token });
+const view = (token: string): RoomView => ({
+  code: 'ABCDE',
+  phase: 'lobby',
+  arena: 'colosseum',
+  members: [],
+  you: 'p1',
+  token,
+});
 
 describe('OnlineClient', () => {
   it('says so when no server is configured and opens no socket', async () => {

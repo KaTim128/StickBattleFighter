@@ -35,7 +35,14 @@ const round = (v: number, places: number): number => {
 };
 
 export function roundSnap(f: FighterSnap): FighterSnap {
-  return { ...f, x: round(f.x, 3), y: round(f.y, 3), h: round(f.h, 3), hp: round(f.hp, 1), stamina: round(f.stamina, 1) };
+  return {
+    ...f,
+    x: round(f.x, 3),
+    y: round(f.y, 3),
+    h: round(f.h, 3),
+    hp: round(f.hp, 1),
+    stamina: round(f.stamina, 1),
+  };
 }
 
 /** Seconds the opponent is drawn behind the newest snapshot: two ticks at 20 Hz, enough to ride out one late packet. */
@@ -79,7 +86,15 @@ export class SnapshotBuffer {
         const k = (t - a.timeS) / Math.max(1e-6, b.timeS - a.timeS);
         const fa = a.fighters[seat];
         const fb = b.fighters[seat];
-        return { x: lerp(fa.x, fb.x, k), y: lerp(fa.y, fb.y, k), h: lerp(fa.h, fb.h, k), facing: k < 0.5 ? fa.facing : fb.facing, hp: fb.hp, stamina: fb.stamina, state: fb.state };
+        return {
+          x: lerp(fa.x, fb.x, k),
+          y: lerp(fa.y, fb.y, k),
+          h: lerp(fa.h, fb.h, k),
+          facing: k < 0.5 ? fa.facing : fb.facing,
+          hp: fb.hp,
+          stamina: fb.stamina,
+          state: fb.state,
+        };
       }
     }
     return this.items[this.items.length - 1]!.fighters[seat];

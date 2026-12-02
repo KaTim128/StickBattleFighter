@@ -41,10 +41,22 @@ export const GUNSMITH_KIT: AbilityKit = {
     moveFactor: 0.4,
     interruptible: true,
     payload: { damage: 9, knockbackMps: 0.4, heavy: false, strength: 160, impact: 'knuckle-light', noFlinch: true },
-    delivery: { type: 'projectile', speedMps: 34, radiusM: 0.18, maxRangeM: 11, burst: { count: 8, gapS: 0.07, jitterRad: 0.05 }, muzzle: PISTOL_MUZZLE },
+    delivery: {
+      type: 'projectile',
+      speedMps: 34,
+      radiusM: 0.18,
+      maxRangeM: 11,
+      burst: { count: 8, gapS: 0.07, jitterRad: 0.05 },
+      muzzle: PISTOL_MUZZLE,
+    },
     vfx: 'dual-barrage',
     sfx: { cast: 'gun-draw', release: 'gun-shot', impact: 'bullet-hit' },
-    look: { palette: BRASS, flight: { trailPerS: 60, sparksPerS: 10, bullet: 0.3, shimmer: false }, impact: muzzle(0.5, 0.1), hitFlash: 0xffe9b0 },
+    look: {
+      palette: BRASS,
+      flight: { trailPerS: 60, sparksPerS: 10, bullet: 0.3, shimmer: false },
+      impact: muzzle(0.5, 0.1),
+      hitFlash: 0xffe9b0,
+    },
   },
   a2: {
     id: 'explosiveRounds',
@@ -62,8 +74,23 @@ export const GUNSMITH_KIT: AbilityKit = {
     moveFactor: 0.2,
     interruptible: true,
     // Per pellet: full damage inside 2 m, falling to a fifth at the end of its range (owner, 26/11/2026).
-    payload: { damage: 15, knockbackMps: 1.2, heavy: false, strength: 160, impact: 'knuckle-light', noFlinch: true, falloff: { fullWithinM: 2, minFactor: 0.2 } },
-    delivery: { type: 'projectile', speedMps: 40, radiusM: 0.16, maxRangeM: 9, fan: { count: 8, spreadRad: 0.36 }, muzzle: SHOTGUN_MUZZLE },
+    payload: {
+      damage: 15,
+      knockbackMps: 1.2,
+      heavy: false,
+      strength: 160,
+      impact: 'knuckle-light',
+      noFlinch: true,
+      falloff: { fullWithinM: 2, minFactor: 0.2 },
+    },
+    delivery: {
+      type: 'projectile',
+      speedMps: 40,
+      radiusM: 0.16,
+      maxRangeM: 9,
+      fan: { count: 8, spreadRad: 0.36 },
+      muzzle: SHOTGUN_MUZZLE,
+    },
     vfx: 'explosive-rounds',
     sfx: { cast: 'gun-load-heavy', release: 'gun-boom', impact: 'bullet-explode' },
     look: {
@@ -92,7 +119,12 @@ export const GUNSMITH_KIT: AbilityKit = {
     delivery: { type: 'projectile', speedMps: 30, radiusM: 0.2, maxRangeM: 60, bounces: 12, muzzle: PISTOL_MUZZLE },
     vfx: 'ricochet-shot',
     sfx: { cast: 'gun-draw', release: 'gun-ricochet', impact: 'bullet-ping' },
-    look: { palette: BRASS, flight: { trailPerS: 120, sparksPerS: 24, bullet: 0.3, shimmer: true }, impact: muzzle(0.6, 0.15), hitFlash: 0xffe9b0 },
+    look: {
+      palette: BRASS,
+      flight: { trailPerS: 120, sparksPerS: 24, bullet: 0.3, shimmer: true },
+      impact: muzzle(0.6, 0.15),
+      hitFlash: 0xffe9b0,
+    },
   },
   a4: {
     id: 'tacticalRoll',
@@ -118,7 +150,12 @@ export const GUNSMITH_KIT: AbilityKit = {
     },
     vfx: 'tactical-roll',
     sfx: { cast: 'roll-whoosh', release: 'gun-shot-light', impact: 'bullet-hit-light' },
-    look: { palette: BRASS, flight: { trailPerS: 60, sparksPerS: 10, bullet: 0.28, shimmer: false }, impact: muzzle(0.5, 0.1), hitFlash: 0xffe9b0 },
+    look: {
+      palette: BRASS,
+      flight: { trailPerS: 60, sparksPerS: 10, bullet: 0.28, shimmer: false },
+      impact: muzzle(0.5, 0.1),
+      hitFlash: 0xffe9b0,
+    },
   },
   a5: {
     id: 'quickdrawExecution',
@@ -147,7 +184,12 @@ export const GUNSMITH_KIT: AbilityKit = {
     },
     vfx: 'quickdraw-execution',
     sfx: { cast: 'gun-quickdraw', release: 'gun-shot-fast', impact: 'bullet-execute' },
-    look: { palette: BRASS, flight: { trailPerS: 100, sparksPerS: 20, bullet: 0.28, shimmer: true }, impact: muzzle(0.8, 0.3), hitFlash: 0xfff0c0 },
+    look: {
+      palette: BRASS,
+      flight: { trailPerS: 100, sparksPerS: 20, bullet: 0.28, shimmer: true },
+      impact: muzzle(0.8, 0.3),
+      hitFlash: 0xfff0c0,
+    },
   },
   ult: {
     id: 'machineGunRampage',

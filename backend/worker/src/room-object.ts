@@ -1,9 +1,14 @@
+import { FightSim } from 'game-sim';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { playableFighters } from '../../../src/characters/roster';
-import { parseClientMessage, type ClientMessage, type ErrorCode, type ServerMessage } from '../../../src/online/protocol';
+import {
+  type ClientMessage,
+  type ErrorCode,
+  parseClientMessage,
+  type ServerMessage,
+} from '../../../src/online/protocol';
 import { Room } from '../../../src/online/room';
 import { SERVER_TICK_S } from '../../../src/online/tick';
-import { FightSim } from 'game-sim';
 
 /**
  * One Durable Object per room, built for the Cloudflare FREE plan (owner, 02/12/2026; TD-188):
@@ -28,7 +33,8 @@ interface Attachment {
 }
 
 const nowS = (): number => Date.now() / 1000;
-const token = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const token = (): string =>
+  [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 export class RoomObject {
   private room: Room | null = null;
@@ -79,9 +85,13 @@ export class RoomObject {
     att.count++;
     this.setAttachment(ws, att);
     const parsed = parseClientMessage(typeof data === 'string' ? data : '');
-    if (!parsed.ok) return this.error(ws, parsed.code, parsed.message);
+    if (!parsed.ok) {
+      this.error(ws, parsed.code, parsed.message);
+      return;
+    }
     const isInput = parsed.value.t === 'input';
-    if (att.count > (isInput ? MAX_INPUTS_PER_S : MAX_MESSAGES_PER_S)) return isInput ? undefined : this.error(ws, 'rate-limited', 'Slow down.');
+    if (att.count > (isInput ? MAX_INPUTS_PER_S : MAX_MESSAGES_PER_S))
+      return isInput ? undefined : this.error(ws, 'rate-limited', 'Slow down.');
     room.touch(t);
     if (isInput) {
       // The hot path during a fight: no storage write, no broadcast.
@@ -148,7 +158,14 @@ export class RoomObject {
   private startMessage(room: Room): ServerMessage {
     const setup = room.setup();
     const [a, b] = setup.players;
-    return { t: 'start', arena: setup.arena, seats: [{ fighter: a?.fighter ?? '', name: a?.name ?? '' }, { fighter: b?.fighter ?? '', name: b?.name ?? '' }] };
+    return {
+      t: 'start',
+      arena: setup.arena,
+      seats: [
+        { fighter: a?.fighter ?? '', name: a?.name ?? '' },
+        { fighter: b?.fighter ?? '', name: b?.name ?? '' },
+      ],
+    };
   }
 
   private sendStart(ws: WebSocket, room: Room): void {
@@ -159,7 +176,10 @@ export class RoomObject {
   private runTick(): void {
     const sim = this.sim;
     const room = this.room;
-    if (!sim || !room) return this.endFight();
+    if (!sim || !room) {
+      this.endFight();
+      return;
+    }
     const now = Date.now();
     const snaps = sim.advance((now - this.lastTickMs) / 1000);
     this.lastTickMs = now;
@@ -187,7 +207,10 @@ export class RoomObject {
       if (att.id) return;
       const id = m.token && room.has(m.token) ? m.token : token();
       const r = room.join(id, m.name, t);
-      if (!r.ok) return this.error(ws, r.code, r.message);
+      if (!r.ok) {
+        this.error(ws, r.code, r.message);
+        return;
+      }
       att.id = id;
       this.setAttachment(ws, att);
       this.broadcast();
@@ -195,9 +218,16 @@ export class RoomObject {
       if (this.sim && room.phase === 'fight') this.sendStart(ws, room);
       return;
     }
-    if (!att.id) return this.error(ws, 'bad-message', 'Say hello first.');
+    if (!att.id) {
+      this.error(ws, 'bad-message', 'Say hello first.');
+      return;
+    }
     if (m.t === 'input') return;
     const id = att.id;
+    const leave = () => {
+      room.leave(id, t);
+      return { ok: true as const, value: undefined };
+    };
     const r =
       m.t === 'pick'
         ? room.pick(id, m.fighter)
@@ -207,8 +237,11 @@ export class RoomObject {
             ? room.setReady(id, m.ready)
             : m.t === 'start'
               ? room.start(id)
-              : (room.leave(id, t), { ok: true as const, value: undefined });
-    if (!r.ok) return this.error(ws, r.code, r.message);
+              : leave();
+    if (!r.ok) {
+      this.error(ws, r.code, r.message);
+      return;
+    }
     if (m.t === 'leave') {
       att.id = null;
       this.setAttachment(ws, att);

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
-import { asAdmin } from './front';
 import { HOUSE_SCALE as K } from '../../src/data/arenas/house';
+import { asAdmin } from './front';
 
 /** Hide and Seek Nightmare (Phase 2, TD-095): the page loads, shows the countdown, and the dummy walks the house. */
 type Debug = { phase: string; floor: number; x: number; y: number; prepLeftS: number; survivalLeftS: number };

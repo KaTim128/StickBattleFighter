@@ -32,7 +32,11 @@ const STEPS_PER_TICK = Math.round(60 / SERVER_TICK_HZ);
 /** A stalled host never replays more than this much at once (the fight just resumes). */
 const MAX_ADVANCE_S = 0.25;
 
-const LAYOUTS: Readonly<Record<OnlineArena, ArenaLayout>> = { colosseum: COLOSSEUM, office: OFFICE, house: HOUSE_FIGHT };
+const LAYOUTS: Readonly<Record<OnlineArena, ArenaLayout>> = {
+  colosseum: COLOSSEUM,
+  office: OFFICE,
+  house: HOUSE_FIGHT,
+};
 
 export class FightSim {
   private tick = 0;

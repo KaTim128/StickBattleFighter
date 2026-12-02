@@ -43,7 +43,18 @@ export const FRONTED_ART = new Set([
   'artwork',
 ]);
 /** The office's physical kinds that have a front. */
-export const FRONTED_KINDS = new Set(['cabinet', 'bookshelf', 'sofa', 'printer', 'phone-booth', 'snack-shelf', 'vending-machine', 'kitchen-counter', 'water-dispenser', 'drawer-unit']);
+export const FRONTED_KINDS = new Set([
+  'cabinet',
+  'bookshelf',
+  'sofa',
+  'printer',
+  'phone-booth',
+  'snack-shelf',
+  'vending-machine',
+  'kitchen-counter',
+  'water-dispenser',
+  'drawer-unit',
+]);
 
 /** True for a piece whose front matters. */
 export function hasFront(p: PropPlacement): boolean {

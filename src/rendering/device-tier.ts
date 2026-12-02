@@ -13,7 +13,12 @@ export interface TierSignals {
 
 export function isLiteTier(s: TierSignals): boolean {
   if (s.forced !== undefined) return s.forced;
-  return s.coarsePointer || s.shortSidePx <= 820 || (s.cores !== undefined && s.cores <= 4) || (s.memoryGb !== undefined && s.memoryGb <= 4);
+  return (
+    s.coarsePointer ||
+    s.shortSidePx <= 820 ||
+    (s.cores !== undefined && s.cores <= 4) ||
+    (s.memoryGb !== undefined && s.memoryGb <= 4)
+  );
 }
 
 /** The signals of this browser. */

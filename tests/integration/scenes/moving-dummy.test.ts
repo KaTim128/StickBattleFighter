@@ -9,10 +9,17 @@ import { initPhysics } from '../../../src/physics/physics-world';
 const STEP = 1 / 60;
 
 async function play(dummyActive: boolean, seconds: number) {
-  const scene = new FightArenaScene(TRAINING_YARD, new Container(), new PlayerIntents(), () => ({ width: 1280, height: 720 }), false, {
-    player: 'inferno',
-    dummyActive,
-  });
+  const scene = new FightArenaScene(
+    TRAINING_YARD,
+    new Container(),
+    new PlayerIntents(),
+    () => ({ width: 1280, height: 720 }),
+    false,
+    {
+      player: 'inferno',
+      dummyActive,
+    },
+  );
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);
   const d = scene.dummyFighter;
@@ -25,7 +32,12 @@ async function play(dummyActive: boolean, seconds: number) {
     travelled += Math.hypot(d.x - last.x, d.y - last.y);
     last = { x: d.x, y: d.y };
   }
-  const out = { travelled, playerHp: scene.playerFighter.combatant.hp, maxHp: scene.playerFighter.combatant.stats.maxHp, noCaster: !d.caster };
+  const out = {
+    travelled,
+    playerHp: scene.playerFighter.combatant.hp,
+    maxHp: scene.playerFighter.combatant.stats.maxHp,
+    noCaster: !d.caster,
+  };
   scenes.clear();
   return out;
 }

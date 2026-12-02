@@ -2,8 +2,8 @@ import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
-import { ELECTRIC_STUN } from '../../../src/data/combat/electric-stun';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
+import { ELECTRIC_STUN } from '../../../src/data/combat/electric-stun';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
@@ -21,9 +21,20 @@ async function setup() {
   for (let i = 0; i < 12; i++) scenes.update(1 / 60);
   const hit = (electric: boolean, roll: number) => {
     (scene as unknown as { rng: () => number }).rng = () => roll;
-    return (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(scene.playerFighter, scene.dummyFighter, {
-      damage: 20, heavy: false, knockbackMps: 0, dir: { x: 1, y: 0 }, melee: !electric, impact: 'knuckle-light', noFlinch: true, ...(electric ? { electric: true } : {}),
-    });
+    return (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(
+      scene.playerFighter,
+      scene.dummyFighter,
+      {
+        damage: 20,
+        heavy: false,
+        knockbackMps: 0,
+        dir: { x: 1, y: 0 },
+        melee: !electric,
+        impact: 'knuckle-light',
+        noFlinch: true,
+        ...(electric ? { electric: true } : {}),
+      },
+    );
   };
   return { scene, scenes, hit };
 }
@@ -80,9 +91,20 @@ describe('Voltar paralysis interrupts an attack midway (owner, 02/12/2026)', () 
   }
   const paralyse = (scene: FightArenaScene) => {
     (scene as unknown as { rng: () => number }).rng = () => 0; // the roll that always succeeds
-    (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(scene.playerFighter, scene.dummyFighter, {
-      damage: 5, heavy: false, knockbackMps: 0, dir: { x: 1, y: 0 }, melee: false, impact: 'knuckle-light', noFlinch: true, electric: true,
-    });
+    (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(
+      scene.playerFighter,
+      scene.dummyFighter,
+      {
+        damage: 5,
+        heavy: false,
+        knockbackMps: 0,
+        dir: { x: 1, y: 0 },
+        melee: false,
+        impact: 'knuckle-light',
+        noFlinch: true,
+        electric: true,
+      },
+    );
   };
 
   it('a normal ability under way is cut off, not just prevented from starting', async () => {

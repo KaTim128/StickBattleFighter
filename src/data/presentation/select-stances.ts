@@ -313,7 +313,8 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
   // Prismor: planted wide like a monument, the oversized crystal arm raised across his chest, the other hand loose and open.
   prismor: {
     title: 'The Grown Armoury',
-    style: 'Street fighter: quick, dirty brawling with a greatsword, shield, dual blades, lance and warhammer grown from his arms',
+    style:
+      'Street fighter: quick, dirty brawling with a greatsword, shield, dual blades, lance and warhammer grown from his arms',
     pelvis: 0.93,
     leadFoot: 0.3,
     rearFoot: -0.32,

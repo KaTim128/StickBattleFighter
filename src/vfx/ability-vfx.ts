@@ -1,12 +1,19 @@
-import { drawKama } from '../rendering/kama-blade';
 import { type Container, Graphics } from 'pixi.js';
 import type { MagicLook } from '../abilities/ability-def';
 import type { AbilityFx, Beam, Cloud, FireZone, Grenade, Projectile, Telegraph } from '../abilities/ability-world';
 import type { InkWorld } from '../abilities/ink-world';
 import type { MagixWorld } from '../abilities/magix-world';
 import { arcPath } from '../rendering/arc-path';
+import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
-import { CreatureFx, drawBatBolt, drawBloodMoonWarning, drawRootsWarning, drawSporeBolt, drawToxicPool } from './creature-vfx';
+import {
+  CreatureFx,
+  drawBatBolt,
+  drawBloodMoonWarning,
+  drawRootsWarning,
+  drawSporeBolt,
+  drawToxicPool,
+} from './creature-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 
@@ -301,7 +308,14 @@ export interface AbilityVfxInput {
   /** Continuous beams (Fire Beam). */
   readonly beams?: readonly Beam[];
   /** Kamaw's spinning sickles (Human Sickle Beyblade): where he is, how far round the blade has turned, and how far the spin has wound down (0..1). */
-  readonly beyblades?: readonly { readonly x: number; readonly y: number; readonly lift: number; readonly angle: number; readonly radiusM: number; readonly ending: number }[];
+  readonly beyblades?: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly lift: number;
+    readonly angle: number;
+    readonly radiusM: number;
+    readonly ending: number;
+  }[];
   /** Magix's cards, hat items and mirror dust. */
   readonly magix?: MagixWorld;
   /** Inkmaster's living ink (serpent, dragon, cyclone, the Masterpiece) and where a fighter stands by name. */
@@ -318,7 +332,13 @@ export interface AbilityVfxInput {
     readonly to: { readonly x: number; readonly y: number };
     readonly palette: Palette;
     /** A real steel chain (Kamaw): from his hand, sagging, with the sickle blade on the end, spinning in flight, bitten into the floor or hooked. */
-    readonly steel?: { readonly blade: 'spin' | 'hooked' | 'embedded'; readonly toZ: number; readonly fromZ?: number; readonly scarf?: boolean; readonly reel?: number };
+    readonly steel?: {
+      readonly blade: 'spin' | 'hooked' | 'embedded';
+      readonly toZ: number;
+      readonly fromZ?: number;
+      readonly scarf?: boolean;
+      readonly reel?: number;
+    };
   }[];
   /** Smoke rising this frame (a burn going out, a body burning away), world points. */
   readonly smoke?: readonly { readonly x: number; readonly y: number; readonly z: number; readonly count: number }[];
@@ -2197,12 +2217,30 @@ export class AbilityVfx {
         hs.forEach((hand, n) => {
           const h = P(hand.x, hand.y, hand.z);
           const seed = Math.floor(t * 22) * 7 + n * 131;
-          this.bolt(g, { x: h.x + (n === 0 ? 0.1 : -0.1) * (1 - k), y: h.y - 1.9 }, h, 0.2 + 0.16 * k, seed, pal, 0.35 + 0.5 * k, 0.7);
+          this.bolt(
+            g,
+            { x: h.x + (n === 0 ? 0.1 : -0.1) * (1 - k), y: h.y - 1.9 },
+            h,
+            0.2 + 0.16 * k,
+            seed,
+            pal,
+            0.35 + 0.5 * k,
+            0.7,
+          );
           const arcs = 2 + Math.round(4 * k);
           for (let i = 0; i < arcs; i++) {
             const a = hash01(seed * 3 + i * 17) * Math.PI * 2;
             const len = (0.14 + 0.3 * k) * (0.6 + hash01(seed + i * 5));
-            this.bolt(g, h, { x: h.x + Math.cos(a) * len, y: h.y + Math.sin(a) * len }, 0.07, seed + i * 31, pal, 0.5 + 0.4 * k, 0.4);
+            this.bolt(
+              g,
+              h,
+              { x: h.x + Math.cos(a) * len, y: h.y + Math.sin(a) * len },
+              0.07,
+              seed + i * 31,
+              pal,
+              0.5 + 0.4 * k,
+              0.4,
+            );
           }
         });
       }
@@ -2341,11 +2379,20 @@ export class AbilityVfx {
         const a = 0.55 * (1 - k / (GHOSTS + 1)) * power;
         const c = P(bb.x + Math.cos(th) * R, bb.y + Math.sin(th) * R, bb.lift + 0.55);
         const t0 = P(bb.x + Math.cos(th - 0.1) * (R + 0.15), bb.y + Math.sin(th - 0.1) * (R + 0.15), bb.lift + 0.55);
-        g.moveTo(t0.x, t0.y).lineTo(c.x, c.y).stroke({ width: 0.09 * (1 - k / (GHOSTS + 2)), color: k === 0 ? 0xffffff : 0xcfe8a0, alpha: a, cap: 'round' });
+        g.moveTo(t0.x, t0.y)
+          .lineTo(c.x, c.y)
+          .stroke({
+            width: 0.09 * (1 - k / (GHOSTS + 2)),
+            color: k === 0 ? 0xffffff : 0xcfe8a0,
+            alpha: a,
+            cap: 'round',
+          });
       }
       const tipP = P(bb.x + Math.cos(bb.angle) * R, bb.y + Math.sin(bb.angle) * R, bb.lift + 0.55);
       const inP = P(bb.x + Math.cos(bb.angle) * 0.35, bb.y + Math.sin(bb.angle) * 0.35, bb.lift + 0.55);
-      g.moveTo(inP.x, inP.y).lineTo(tipP.x, tipP.y).stroke({ width: 0.035, color: 0x14161c, alpha: 0.9 * power, cap: 'round' });
+      g.moveTo(inP.x, inP.y)
+        .lineTo(tipP.x, tipP.y)
+        .stroke({ width: 0.035, color: 0x14161c, alpha: 0.9 * power, cap: 'round' });
       g.circle(tipP.x, tipP.y, 0.05).fill({ color: 0xf4f6fa, alpha: power });
     }
 
@@ -2711,18 +2758,39 @@ export class AbilityVfx {
       if (fork.length > 3 && hash01(flick + i * 11) > 0.6) {
         const q = fork[fork.length - 2]!;
         const d2 = dir + (hash01(flick * 9 + i) - 0.5) * 1.4;
-        this.bolt(g, q, { x: q.x + Math.cos(d2) * bl * 0.5, y: q.y + Math.sin(d2) * bl * 0.5 }, bl * 0.2, flick * 41 + i, pal, 0.6 * amount, 0.4);
+        this.bolt(
+          g,
+          q,
+          { x: q.x + Math.cos(d2) * bl * 0.5, y: q.y + Math.sin(d2) * bl * 0.5 },
+          bl * 0.2,
+          flick * 41 + i,
+          pal,
+          0.6 * amount,
+          0.4,
+        );
       }
     }
     // The ends: a flash at the hands and crackling arcs where it strikes.
-    for (const [p, r] of [[a0, 0.34], [a1, 0.46]] as const) {
+    for (const [p, r] of [
+      [a0, 0.34],
+      [a1, 0.46],
+    ] as const) {
       g.circle(p.x, p.y, r * (0.7 + 0.5 * flash) * amount).fill({ color: pal.hot, alpha: 0.35 * amount });
       g.circle(p.x, p.y, r * 0.38 * (0.7 + 0.5 * flash) * amount).fill({ color: 0xffffff, alpha: 0.9 * amount });
     }
     for (let i = 0; i < 4; i++) {
       const ang = hash01(flick * 13 + i * 23) * Math.PI * 2;
       const al = 0.3 + 0.5 * hash01(flick + i);
-      this.bolt(g, a1, { x: a1.x + Math.cos(ang) * 0.5, y: a1.y + Math.sin(ang) * 0.4 }, 0.12, flick * 53 + i * 7, pal, al * amount, 0.5);
+      this.bolt(
+        g,
+        a1,
+        { x: a1.x + Math.cos(ang) * 0.5, y: a1.y + Math.sin(ang) * 0.4 },
+        0.12,
+        flick * 53 + i * 7,
+        pal,
+        al * amount,
+        0.5,
+      );
     }
   }
 
@@ -2731,7 +2799,14 @@ export class AbilityVfx {
    * Taut it is a straight line; slack it flutters. While it is being gathered back (`reel` 0..1) the pieces bunch up and ruffle as the line
    * shortens, and fade into the sleeve over the last of it. The knife keeps its place at the end, its trail behind it.
    */
-  private scarfLine(g: Graphics, a0: { x: number; y: number }, a1: { x: number; y: number }, len: number, st: { blade: 'spin' | 'hooked' | 'embedded'; reel?: number }, t: number): void {
+  private scarfLine(
+    g: Graphics,
+    a0: { x: number; y: number },
+    a1: { x: number; y: number },
+    len: number,
+    st: { blade: 'spin' | 'hooked' | 'embedded'; reel?: number },
+    t: number,
+  ): void {
     const COLOURS = [0xb3263a, 0xf6f3ee, 0x6a2fb0, 0xe3b94a] as const;
     const INK = 0x1b1224;
     const ux = (a1.x - a0.x) / len;
@@ -2760,8 +2835,12 @@ export class AbilityVfx {
       const flutter = 1 + 0.4 * Math.sin(t * 9 + i * 1.7) * (reel > 0 ? 1.5 : 1);
       const bx = mid.x + nx * W * flutter * Math.sin(t * 8 + i);
       const by = mid.y + ny * W * flutter * Math.sin(t * 8 + i);
-      g.moveTo(p0.x, p0.y).quadraticCurveTo(bx, by, p1.x, p1.y).stroke({ width: W * 2 + 0.012, color: INK, alpha: 0.8 * fade, cap: 'butt' });
-      g.moveTo(p0.x, p0.y).quadraticCurveTo(bx, by, p1.x, p1.y).stroke({ width: W * 2, color: col, alpha: fade, cap: 'butt' });
+      g.moveTo(p0.x, p0.y)
+        .quadraticCurveTo(bx, by, p1.x, p1.y)
+        .stroke({ width: W * 2 + 0.012, color: INK, alpha: 0.8 * fade, cap: 'butt' });
+      g.moveTo(p0.x, p0.y)
+        .quadraticCurveTo(bx, by, p1.x, p1.y)
+        .stroke({ width: W * 2, color: col, alpha: fade, cap: 'butt' });
     }
     // The knots that tie one scarf to the next: a clear pale knot with a dark outline and two little tails, so every join can be seen.
     for (let i = 1; i < n; i++) {
@@ -2770,8 +2849,12 @@ export class AbilityVfx {
       const cx = Math.cos(ang);
       const cy = Math.sin(ang);
       for (const sd of [-1, 1]) {
-        g.moveTo(p.x, p.y).lineTo(p.x + (cx * 0.5 - cy * sd * 0.7) * 0.07, p.y + (cy * 0.5 + cx * sd * 0.7) * 0.07).stroke({ width: 0.02, color: INK, alpha: fade, cap: 'round' });
-        g.moveTo(p.x, p.y).lineTo(p.x + (cx * 0.5 - cy * sd * 0.7) * 0.07, p.y + (cy * 0.5 + cx * sd * 0.7) * 0.07).stroke({ width: 0.011, color: COLOURS[i % COLOURS.length]!, alpha: fade, cap: 'round' });
+        g.moveTo(p.x, p.y)
+          .lineTo(p.x + (cx * 0.5 - cy * sd * 0.7) * 0.07, p.y + (cy * 0.5 + cx * sd * 0.7) * 0.07)
+          .stroke({ width: 0.02, color: INK, alpha: fade, cap: 'round' });
+        g.moveTo(p.x, p.y)
+          .lineTo(p.x + (cx * 0.5 - cy * sd * 0.7) * 0.07, p.y + (cy * 0.5 + cx * sd * 0.7) * 0.07)
+          .stroke({ width: 0.011, color: COLOURS[i % COLOURS.length]!, alpha: fade, cap: 'round' });
       }
       g.circle(p.x, p.y, 0.05).fill({ color: 0xfff4c2, alpha: fade }).stroke({ width: 0.018, color: INK, alpha: fade });
     }
@@ -2783,8 +2866,12 @@ export class AbilityVfx {
         const L = (0.12 + 0.1 * Math.min(1, reel)) * (0.7 + 0.3 * Math.sin(t * 9 + k * 2));
         const ex = a0.x + Math.cos(ang) * L;
         const ey = a0.y + Math.sin(ang) * L;
-        g.moveTo(a0.x, a0.y).lineTo(ex, ey).stroke({ width: W * 2 + 0.012, color: INK, alpha: 0.8 * fade, cap: 'round' });
-        g.moveTo(a0.x, a0.y).lineTo(ex, ey).stroke({ width: W * 2, color: COLOURS[k % COLOURS.length]!, alpha: fade, cap: 'round' });
+        g.moveTo(a0.x, a0.y)
+          .lineTo(ex, ey)
+          .stroke({ width: W * 2 + 0.012, color: INK, alpha: 0.8 * fade, cap: 'round' });
+        g.moveTo(a0.x, a0.y)
+          .lineTo(ex, ey)
+          .stroke({ width: W * 2, color: COLOURS[k % COLOURS.length]!, alpha: fade, cap: 'round' });
       }
     }
     // The knife on the end: a short, bright blade with a dark grip, pointing the way the line runs (stuck in the floor when it has bitten).
@@ -2799,8 +2886,19 @@ export class AbilityVfx {
         g.circle(tp.x, tp.y, 0.045 * (1 - k / 5)).fill({ color: 0xfff4c2, alpha: 0.6 * (1 - k / 5) });
       }
     }
-    g.moveTo(tip.x - kx * 0.1, tip.y - ky * 0.1).lineTo(tip.x, tip.y).stroke({ width: 0.05, color: 0x15151c, alpha: fade, cap: 'round' });
-    g.poly([tip.x, tip.y, tip.x + kx * 0.3 - ky * 0.05, tip.y + ky * 0.3 + kx * 0.05, tip.x + kx * 0.42, tip.y + ky * 0.42, tip.x + kx * 0.3 + ky * 0.05, tip.y + ky * 0.3 - kx * 0.05])
+    g.moveTo(tip.x - kx * 0.1, tip.y - ky * 0.1)
+      .lineTo(tip.x, tip.y)
+      .stroke({ width: 0.05, color: 0x15151c, alpha: fade, cap: 'round' });
+    g.poly([
+      tip.x,
+      tip.y,
+      tip.x + kx * 0.3 - ky * 0.05,
+      tip.y + ky * 0.3 + kx * 0.05,
+      tip.x + kx * 0.42,
+      tip.y + ky * 0.42,
+      tip.x + kx * 0.3 + ky * 0.05,
+      tip.y + ky * 0.3 - kx * 0.05,
+    ])
       .fill({ color: 0xe8ecf4, alpha: fade })
       .stroke({ width: 0.012, color: 0x15151c, alpha: fade, join: 'round' });
   }
@@ -2824,7 +2922,10 @@ export class AbilityVfx {
     const ux = (a1.x - a0.x) / len;
     const uy = (a1.y - a0.y) / len;
     const sag = Math.min(0.35, len * 0.08);
-    const Q = (k: number) => ({ x: a0.x + (a1.x - a0.x) * k, y: a0.y + (a1.y - a0.y) * k + Math.sin(k * Math.PI) * sag });
+    const Q = (k: number) => ({
+      x: a0.x + (a1.x - a0.x) * k,
+      y: a0.y + (a1.y - a0.y) * k + Math.sin(k * Math.PI) * sag,
+    });
     const links = Math.max(3, Math.floor(len / 0.07));
     for (let i = 0; i < links; i++) {
       const p = Q((i + 0.5) / links);
@@ -2836,7 +2937,9 @@ export class AbilityVfx {
         const ly = Math.sin(a) * (face ? 0.024 : 0.009);
         pts.push(p.x + ux * lx - uy * ly, p.y + uy * lx + ux * ly);
       }
-      g.poly(pts).stroke({ width: 0.02, color: 0x14161c }).stroke({ width: 0.011, color: face ? 0xb8bcc8 : 0x7a808e });
+      g.poly(pts)
+        .stroke({ width: 0.02, color: 0x14161c })
+        .stroke({ width: 0.011, color: face ? 0xb8bcc8 : 0x7a808e });
     }
     // The blade: spinning end over end while it flies, otherwise pointing on along the chain (hooked) or down into the floor (embedded).
     const ang = st.blade === 'spin' ? t * 16 : st.blade === 'embedded' ? Math.PI / 2 + 0.3 : Math.atan2(uy, ux);
@@ -2858,8 +2961,14 @@ export class AbilityVfx {
     }
     // Vesper's bats and Rawa's poison glob are drawn as living things (creature-vfx.ts); the hit
     // circle is still the projectile's own.
-    if (look.flight?.bat) return drawBatBolt(g, p, pal, bz, t);
-    if (look.flight?.spore) return drawSporeBolt(g, p, pal, bz, t);
+    if (look.flight?.bat) {
+      drawBatBolt(g, p, pal, bz, t);
+      return;
+    }
+    if (look.flight?.spore) {
+      drawSporeBolt(g, p, pal, bz, t);
+      return;
+    }
     // Kamaw's thrown sickle is drawn on the end of its chain (see `steelChain`).
     if (look.flight?.sickle) return;
     // A tornado shot is drawn as its funnel (see `funnels`), not as a bolt.
@@ -2879,8 +2988,12 @@ export class AbilityVfx {
         const tc = P(q.x, q.y, bz);
         g.circle(tc.x, tc.y, 0.012 * k).fill({ color: pal.bright, alpha: 0.5 * k });
       });
-      g.moveTo(c.x - ux * L, c.y - uy * L).lineTo(c.x, c.y).stroke({ width: 0.03, color: pal.hot, alpha: 0.55, cap: 'round' });
-      g.moveTo(c.x - ux * L * 0.55, c.y - uy * L * 0.55).lineTo(c.x, c.y).stroke({ width: 0.016, color: pal.core, alpha: 1, cap: 'round' });
+      g.moveTo(c.x - ux * L, c.y - uy * L)
+        .lineTo(c.x, c.y)
+        .stroke({ width: 0.03, color: pal.hot, alpha: 0.55, cap: 'round' });
+      g.moveTo(c.x - ux * L * 0.55, c.y - uy * L * 0.55)
+        .lineTo(c.x, c.y)
+        .stroke({ width: 0.016, color: pal.core, alpha: 1, cap: 'round' });
       g.circle(c.x, c.y, 0.02).fill({ color: 0xffffff, alpha: 1 });
       return;
     }

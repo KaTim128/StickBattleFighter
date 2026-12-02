@@ -56,7 +56,7 @@ test('touch: six combat buttons (MELEE, A1–A4, ULT; owner 12/11/2026); A1 cast
   test.skip(testInfo.project.name !== 'mobile-chromium', 'touch test');
   const errors: string[] = [];
   await open(page, errors);
-  await page.touchscreen.tap(30, 30); // first touch reveals the touch controls
+  await page.touchscreen.tap(431, 108); // open floor, not the ability-info "i" button at (30, 30): first touch reveals the touch controls
   await expect(page.locator('.melee-button')).toBeVisible();
   await expect(page.locator('.ability-button')).toHaveCount(5);
   for (const slot of ['a1', 'a2', 'a3', 'a4', 'ult']) {
@@ -107,7 +107,7 @@ test('aimed leap (touch, owner 12/11/2026; Eruption on A4): tap it, the joystick
   const errors: string[] = [];
   // A spot with clear floor straight up the screen (the 2.5D view, TD-045): no pillar in the leap's way.
   await open(page, errors, '17,10', true);
-  await page.touchscreen.tap(30, 30);
+  await page.touchscreen.tap(431, 108); // open floor, not the ability-info "i" button at (30, 30)
   const ult = page.locator('.ability-button[data-slot="a4"]');
   const cancel = page.locator('.aim-cancel-button');
   const hint = page.locator('.aim-hint');

@@ -1,13 +1,13 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { solveSkeleton } from '../../../src/animation/skeleton';
 import { spinTurns } from '../../../src/abilities/ability-world';
+import { ABILITY_KITS } from '../../../src/abilities/kits';
+import { solveSkeleton } from '../../../src/animation/skeleton';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
+import { BOHEMETH_KIT } from '../../../src/data/abilities/bohemeth';
 import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
-import { ABILITY_KITS } from '../../../src/abilities/kits';
-import { BOHEMETH_KIT } from '../../../src/data/abilities/bohemeth';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
@@ -282,7 +282,10 @@ describe('Bohemeth', () => {
     expect(d.empowered.maxRangeM).toBeGreaterThan(d.maxRangeM * 2.5);
     expect(d.empowered.damageFactor).toBeCloseTo(1.15, 5);
     const smash = async (gap: number, ult: boolean) => {
-      const { scene, scenes, run, runUntil, cast, me, foe } = await setup('training-dummy', gap, 3, { props: [], interiorWalls: [] });
+      const { scene, scenes, run, runUntil, cast, me, foe } = await setup('training-dummy', gap, 3, {
+        props: [],
+        interiorWalls: [],
+      });
       me().combatant.stamina = 100;
       if (ult) {
         scene.playerFighter.caster!.fillMeter();
@@ -294,7 +297,11 @@ describe('Bohemeth', () => {
       scene.abilities!.tryCast(me(), 'a4', { x: foe().x, y: foe().y }); // aimed at the dummy, as the mouse would
       runUntil(() => scene.dummy.hp < scene.dummyFighter.combatant.stats.maxHp, 4);
       run(0.4);
-      const out = { travelled: me().x - x0, dmg: scene.dummyFighter.combatant.stats.maxHp - scene.dummy.hp, foeX: foe().x };
+      const out = {
+        travelled: me().x - x0,
+        dmg: scene.dummyFighter.combatant.stats.maxHp - scene.dummy.hp,
+        foeX: foe().x,
+      };
       scenes.clear();
       return out;
     };
@@ -358,7 +365,12 @@ describe('Bohemeth', () => {
   describe('Quake Barrage', () => {
     const quake = async (gap = 1.2) => {
       // The fifth ability is on the bench: the loadout puts it on the third slot.
-      const t = await setup('training-dummy', gap, 13, {}, 'bohemeth', ['spinCycle', 'uppercutCombo', 'quakeBarrage', 'bohemethGroundSmash']);
+      const t = await setup('training-dummy', gap, 13, {}, 'bohemeth', [
+        'spinCycle',
+        'uppercutCombo',
+        'quakeBarrage',
+        'bohemethGroundSmash',
+      ]);
       t.me().combatant.stamina = 100;
       t.cast('a3');
       return t;

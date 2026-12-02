@@ -70,7 +70,9 @@ test('phone: the joystick appears under a finger on the left half, kept on scree
   expect(errors).toEqual([]);
 });
 
-test('phone: every gameplay button is the topmost element at its centre (nothing covers it)', async ({ page }, testInfo) => {
+test('phone: every gameplay button is the topmost element at its centre (nothing covers it)', async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-chromium', 'touch');
   const errors: string[] = [];
   await open(page, errors);
@@ -82,7 +84,9 @@ test('phone: every gameplay button is the topmost element at its centre (nothing
       .map((b) => {
         const r = b.getBoundingClientRect();
         const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        return top === b || b.contains(top) ? null : `${b.getAttribute('aria-label')} is covered by ${(top as HTMLElement | null)?.className ?? 'nothing'}`;
+        return top === b || b.contains(top)
+          ? null
+          : `${b.getAttribute('aria-label')} is covered by ${(top as HTMLElement | null)?.className ?? 'nothing'}`;
       })
       .filter(Boolean),
   );
@@ -90,7 +94,9 @@ test('phone: every gameplay button is the topmost element at its centre (nothing
   expect(errors).toEqual([]);
 });
 
-test('phone: the controls are there from the start, and a tap on the ability-info button never hides or blocks them', async ({ page }, testInfo) => {
+test('phone: the controls are there from the start, and a tap on the ability-info button never hides or blocks them', async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-chromium', 'touch');
   const errors: string[] = [];
   await open(page, errors);

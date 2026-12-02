@@ -1,9 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
 import type { BoneLengths, Point, Pose } from '../animation/skeleton';
-import { drawKama } from './kama-blade';
 import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
+import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
 import { PREMIUM_SKINS, PremiumModel } from './premium-model';
@@ -53,7 +53,13 @@ const KATANA_LENGTH_M = 0.95;
 const BRUSH_TILT_RAD = (-52 * Math.PI) / 180;
 
 export class StickmanView {
-  private last: { s: ReturnType<typeof solveSkeleton>; facing: 1 | -1; heightM: number; rot: number; spinX: number } | null = null;
+  private last: {
+    s: ReturnType<typeof solveSkeleton>;
+    facing: 1 | -1;
+    heightM: number;
+    rot: number;
+    spinX: number;
+  } | null = null;
   readonly root = new Container();
   private readonly shadow = new Graphics();
   /** A coloured ring under the feet that tells sides apart (2 vs 2 only); null = none. */
@@ -275,7 +281,13 @@ export class StickmanView {
           : solved;
     // While the figure spins its width follows the cosine of the turn (see `figure.scale.x` below); every point read back off it must shrink the same way, or a chain
     // or a hand effect hangs where the hand would be if it were not turning (Rawa's Pusaran Sabit chain came loose from his hand).
-    this.last = { s, facing, heightM, rot: -facing * tiltRad, spinX: this.spinAngle === 0 ? 1 : Math.cos(this.spinAngle) || 0.05 };
+    this.last = {
+      s,
+      facing,
+      heightM,
+      rot: -facing * tiltRad,
+      spinX: this.spinAngle === 0 ? 1 : Math.cos(this.spinAngle) || 0.05,
+    };
     const { limbWidthM: w, outlineWidthM: o } = this.look;
     const limb = toward(this.look.limb, flashColour, flash);
     const limbBack = toward(this.look.limbBack, flashColour, flash);
@@ -1582,7 +1594,10 @@ export class StickmanView {
       y: hd.y + (uy2 * (along + 0.025) + ny * (side - 0.105)) * scale,
     });
     const poly = (pts: Point[], fill: number, edge = 0x0a0a0e) =>
-      g.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color: fill, alpha }).stroke({ width: 0.012 + o, color: edge, alpha, join: 'round' });
+      g
+        .poly(pts.flatMap((p) => [p.x, p.y]))
+        .fill({ color: fill, alpha })
+        .stroke({ width: 0.012 + o, color: edge, alpha, join: 'round' });
     const line = (a: Point, b: Point, width: number, color: number, cap: 'round' | 'butt' = 'round') =>
       g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width, color, alpha, cap });
     // Grip: walnut with chequering (the fist covers most of it).
@@ -1597,18 +1612,23 @@ export class StickmanView {
     poly([at(-0.08, -0.02), at(0.18, -0.02), at(0.18, 0.03), at(-0.08, 0.04)], 0x4a4e5a);
     poly([at(-0.1, -0.1), at(0.36, -0.1), at(0.36, -0.02), at(-0.1, -0.02)], 0x9aa0ae);
     line(at(-0.1, -0.1), at(0.36, -0.1), 0.012, 0xf2f4fa);
-    for (let k = 0; k < 4; k++) line(at(-0.085 + k * 0.022, -0.095), at(-0.097 + k * 0.022, -0.03), 0.007, 0x2e323c, 'butt');
+    for (let k = 0; k < 4; k++)
+      line(at(-0.085 + k * 0.022, -0.095), at(-0.097 + k * 0.022, -0.03), 0.007, 0x2e323c, 'butt');
     poly([at(0.1, -0.09), at(0.2, -0.09), at(0.2, -0.05), at(0.1, -0.05)], 0x1a1c22);
     // Barrel, muzzle ring, sights and hammer.
     poly([at(0.36, -0.085), at(0.46, -0.085), at(0.46, -0.04), at(0.36, -0.04)], 0x2a2d36);
-    g.circle(at(0.46, -0.0625).x, at(0.46, -0.0625).y, 0.02 * scale).fill({ color: 0x08080a, alpha }).stroke({ width: 0.008, color: 0xc8ccd8, alpha });
+    g.circle(at(0.46, -0.0625).x, at(0.46, -0.0625).y, 0.02 * scale)
+      .fill({ color: 0x08080a, alpha })
+      .stroke({ width: 0.008, color: 0xc8ccd8, alpha });
     poly([at(0.33, -0.12), at(0.36, -0.12), at(0.36, -0.1), at(0.33, -0.1)], 0x0a0a0e);
     poly([at(-0.1, -0.13), at(-0.07, -0.13), at(-0.07, -0.1), at(-0.1, -0.1)], 0x0a0a0e);
     line(at(-0.1, -0.08), at(-0.14, -0.12), 0.014, 0x5a5f6c);
     // The hand: three fingers wrapped round the grip and the thumb along the frame.
     // One solid fist over the grip (no dark gaps or outlines across the back of the hand), soft lighter knuckle creases and the thumb.
     const fist = [at(-0.115, 0.03), at(0.045, 0.02), at(0.055, 0.1), at(0.03, 0.19), at(-0.1, 0.195), at(-0.125, 0.11)];
-    g.poly(fist.flatMap((p) => [p.x, p.y])).fill({ color: 0xe8c9a0, alpha }).stroke({ width: 0.008, color: 0xb08a5c, alpha, join: 'round' });
+    g.poly(fist.flatMap((p) => [p.x, p.y]))
+      .fill({ color: 0xe8c9a0, alpha })
+      .stroke({ width: 0.008, color: 0xb08a5c, alpha, join: 'round' });
     for (let k = 1; k < 3; k++) line(at(-0.11 + k * 0.05, 0.04), at(-0.1 + k * 0.05, 0.08), 0.008, 0xffe4c0);
     line(at(-0.075, 0.025), at(0.05, 0.0), 0.028 * scale + 0.01, 0xe8c9a0);
   }
@@ -1681,18 +1701,27 @@ export class StickmanView {
       y: grip.y + (uy * (a - 0.55) + ny * (sd - 0.1)) * S,
     });
     const poly = (pts: Point[], fill: number, edge = 0x08080c): void => {
-      g.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color: fill, alpha }).stroke({ width: 0.012 + o, color: edge, alpha, join: 'round' });
+      g.poly(pts.flatMap((p) => [p.x, p.y]))
+        .fill({ color: fill, alpha })
+        .stroke({ width: 0.012 + o, color: edge, alpha, join: 'round' });
     };
     const WOOD = 0x6a4224;
     const WOOD_LIT = 0x9a6a3c;
     const MET = 0x3a3e49;
     // The wooden stock, with a butt pad, and the wrist behind the receiver.
-    poly([at(-0.2, -0.04), at(0.3, -0.07), at(0.5, -0.05), at(0.5, 0.08), at(0.3, 0.1), at(-0.22, 0.2), at(-0.26, 0.04)], WOOD);
-    g.moveTo(at(-0.18, -0.01).x, at(-0.18, -0.01).y).lineTo(at(0.4, -0.04).x, at(0.4, -0.04).y).stroke({ width: 0.01, color: WOOD_LIT, alpha, cap: 'round' });
+    poly(
+      [at(-0.2, -0.04), at(0.3, -0.07), at(0.5, -0.05), at(0.5, 0.08), at(0.3, 0.1), at(-0.22, 0.2), at(-0.26, 0.04)],
+      WOOD,
+    );
+    g.moveTo(at(-0.18, -0.01).x, at(-0.18, -0.01).y)
+      .lineTo(at(0.4, -0.04).x, at(0.4, -0.04).y)
+      .stroke({ width: 0.01, color: WOOD_LIT, alpha, cap: 'round' });
     poly([at(-0.27, 0.02), at(-0.22, 0.01), at(-0.24, 0.2), at(-0.29, 0.18)], 0x0c0c10);
     // The receiver, the loading port and the trigger guard.
     poly([at(0.5, -0.09), at(0.95, -0.09), at(0.95, 0.06), at(0.5, 0.06)], MET);
-    g.moveTo(at(0.5, -0.09).x, at(0.5, -0.09).y).lineTo(at(0.95, -0.09).x, at(0.95, -0.09).y).stroke({ width: 0.012, color: 0x8a90a0, alpha, cap: 'round' });
+    g.moveTo(at(0.5, -0.09).x, at(0.5, -0.09).y)
+      .lineTo(at(0.95, -0.09).x, at(0.95, -0.09).y)
+      .stroke({ width: 0.012, color: 0x8a90a0, alpha, cap: 'round' });
     poly([at(0.62, -0.05), at(0.84, -0.05), at(0.84, 0.0), at(0.62, 0.0)], 0x16161c);
     g.moveTo(at(0.56, 0.06).x, at(0.56, 0.06).y)
       .quadraticCurveTo(at(0.6, 0.18).x, at(0.6, 0.18).y, at(0.7, 0.06).x, at(0.7, 0.06).y)
@@ -1701,7 +1730,9 @@ export class StickmanView {
     poly([at(0.95, -0.075), at(1.78, -0.075), at(1.78, -0.01), at(0.95, -0.01)], 0x2e313b);
     poly([at(0.95, -0.005), at(1.7, -0.005), at(1.7, 0.04), at(0.95, 0.04)], 0x23252d);
     poly([at(1.02, 0.04), at(1.38, 0.04), at(1.38, 0.15), at(1.02, 0.15)], WOOD);
-    g.moveTo(at(1.04, 0.07).x, at(1.04, 0.07).y).lineTo(at(1.36, 0.07).x, at(1.36, 0.07).y).stroke({ width: 0.008, color: WOOD_LIT, alpha, cap: 'round' });
+    g.moveTo(at(1.04, 0.07).x, at(1.04, 0.07).y)
+      .lineTo(at(1.36, 0.07).x, at(1.36, 0.07).y)
+      .stroke({ width: 0.008, color: WOOD_LIT, alpha, cap: 'round' });
     poly([at(1.74, -0.1), at(1.84, -0.1), at(1.84, 0.03), at(1.74, 0.03)], 0x50545f);
     g.circle(at(1.68, -0.1).x, at(1.68, -0.1).y, 0.014).fill({ color: 0xe0a830, alpha });
     // The one hand round the pistol grip behind the receiver (the other arm hangs at his side, out of this).
@@ -1712,7 +1743,13 @@ export class StickmanView {
   }
 
   /** The machine gun, small and heavy: a stock, ribbed receiver, vented shroud, brake, curved magazine with brass tips, grips and a top rail. */
-  private drawMachineGun(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number, alpha: number, held: number): void {
+  private drawMachineGun(
+    g: Graphics,
+    s: ReturnType<typeof solveSkeleton>,
+    o: number,
+    alpha: number,
+    held: number,
+  ): void {
     const hb = s.armBack[2];
     const hf = s.armFront[2];
     // Held: along the line from the rear hand to the front hand. Stowed: slung diagonally behind the back.
@@ -1733,7 +1770,9 @@ export class StickmanView {
       y: grip.y + (uy * (a - 0.2) + ny * (sd - 0.12)) * S,
     });
     const poly = (pts: Point[], fill: number, edge = 0x08080c): void => {
-      g.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color: fill, alpha }).stroke({ width: 0.012 + o, color: edge, alpha, join: 'round' });
+      g.poly(pts.flatMap((p) => [p.x, p.y]))
+        .fill({ color: fill, alpha })
+        .stroke({ width: 0.012 + o, color: edge, alpha, join: 'round' });
     };
     const line = (a: Point, b: Point, width: number, color: number): void => {
       g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width, color, alpha, cap: 'round' });
@@ -1747,7 +1786,8 @@ export class StickmanView {
     poly([at(0.1, 0.04), at(0.22, 0.04), at(0.18, 0.26), at(0.05, 0.25)], 0x16161c);
     // Magazine: a curved box under the receiver with the brass bullet tips showing.
     poly([at(0.27, 0.04), at(0.4, 0.04), at(0.44, 0.3), at(0.3, 0.32)], 0x23252d);
-    for (let i = 0; i < 3; i++) g.circle(at(0.33 + i * 0.03, 0.05).x, at(0.33 + i * 0.03, 0.05).y, 0.012).fill({ color: 0xe0a830, alpha });
+    for (let i = 0; i < 3; i++)
+      g.circle(at(0.33 + i * 0.03, 0.05).x, at(0.33 + i * 0.03, 0.05).y, 0.012).fill({ color: 0xe0a830, alpha });
     // Receiver, with a lit top edge, ejection port and rear sight.
     poly([at(0.0, -0.1), at(0.6, -0.1), at(0.6, 0.05), at(0.0, 0.05)], MET);
     line(at(0.0, -0.1), at(0.6, -0.1), 0.012, LIT);
@@ -1760,7 +1800,8 @@ export class StickmanView {
       .stroke({ width: 0.014, color: DARK, alpha, cap: 'round' });
     // Vented barrel shroud, the barrel, the front sight and a slotted muzzle brake.
     poly([at(0.6, -0.085), at(0.98, -0.085), at(0.98, 0.0), at(0.6, 0.0)], 0x2e313b);
-    for (let i = 0; i < 5; i++) g.circle(at(0.65 + i * 0.07, -0.042).x, at(0.65 + i * 0.07, -0.042).y, 0.013).fill({ color: 0x07070a, alpha });
+    for (let i = 0; i < 5; i++)
+      g.circle(at(0.65 + i * 0.07, -0.042).x, at(0.65 + i * 0.07, -0.042).y, 0.013).fill({ color: 0x07070a, alpha });
     poly([at(0.98, -0.05), at(1.1, -0.05), at(1.1, -0.01), at(0.98, -0.01)], 0x1b1d24);
     poly([at(1.1, -0.075), at(1.18, -0.075), at(1.18, 0.015), at(1.1, 0.015)], 0x50545f);
     line(at(1.12, -0.06), at(1.12, 0.0), 0.007, 0x07070a);
@@ -1768,7 +1809,8 @@ export class StickmanView {
     // The front grip, a short stub down from the shroud, and the hands: fingers on the pistol grip, the front hand round the foregrip.
     poly([at(0.7, 0.0), at(0.78, 0.0), at(0.77, 0.16), at(0.71, 0.16)], 0x16161c);
     if (held > 0.5) {
-      for (let k = 0; k < 3; k++) line(at(0.11 + k * 0.035, 0.07), at(0.115 + k * 0.035, 0.22), 0.03 * S + 0.014, 0xe8c9a0);
+      for (let k = 0; k < 3; k++)
+        line(at(0.11 + k * 0.035, 0.07), at(0.115 + k * 0.035, 0.22), 0.03 * S + 0.014, 0xe8c9a0);
       line({ x: hf.x, y: hf.y }, at(0.74, 0.1), 0.05 * S + 0.02, 0xe8c9a0);
     }
   }
@@ -1783,9 +1825,13 @@ export class StickmanView {
     // The handle: dark wood with a steel cap and the ring the chain hangs from.
     const h0 = { x: hand.x - ux * 0.09, y: hand.y - uy * 0.09 };
     const h1 = { x: hand.x + ux * 0.2, y: hand.y + uy * 0.2 };
-    g.moveTo(h0.x, h0.y).lineTo(h1.x, h1.y).stroke({ width: 0.056 + o * 0.5, color: OUT, cap: 'round' });
+    g.moveTo(h0.x, h0.y)
+      .lineTo(h1.x, h1.y)
+      .stroke({ width: 0.056 + o * 0.5, color: OUT, cap: 'round' });
     g.moveTo(h0.x, h0.y).lineTo(h1.x, h1.y).stroke({ width: 0.04, color: 0x4a3420, cap: 'round' });
-    g.moveTo(h0.x + ux * 0.04, h0.y + uy * 0.04).lineTo(h1.x - ux * 0.04, h1.y - uy * 0.04).stroke({ width: 0.012, color: 0x7a5a38, cap: 'round' });
+    g.moveTo(h0.x + ux * 0.04, h0.y + uy * 0.04)
+      .lineTo(h1.x - ux * 0.04, h1.y - uy * 0.04)
+      .stroke({ width: 0.012, color: 0x7a5a38, cap: 'round' });
     // A small, neat steel ring on the end of the handle; the chain's first link hangs from it.
     if (!this.chainShown) {
       // In battle the chain stays concealed and retracted: just the handle, and the medium crescent blade on its end, in his hand. While
@@ -1796,7 +1842,15 @@ export class StickmanView {
         g.circle(c.x, c.y, 0.016).stroke({ width: 0.016, color: OUT }).stroke({ width: 0.008, color: 0xc8ccd8 });
         return;
       }
-      const tipPt = drawKama(g, { x: h1.x - ux * 0.17 * 1.15, y: h1.y - uy * 0.17 * 1.15 }, { x: ux, y: uy }, 1, 1.15, 0.01 + o * 0.25, false);
+      const tipPt = drawKama(
+        g,
+        { x: h1.x - ux * 0.17 * 1.15, y: h1.y - uy * 0.17 * 1.15 },
+        { x: ux, y: uy },
+        1,
+        1.15,
+        0.01 + o * 0.25,
+        false,
+      );
       this.bladeTip = { tip: tipPt, inner: h1 };
       return;
     }
@@ -1813,7 +1867,8 @@ export class StickmanView {
     let end: Point;
     if (c0.y > -0.45) {
       const foot = { x: c0.x - 0.05, y: FLOOR };
-      for (let k = 1; k <= 4; k++) path.push({ x: c0.x + (foot.x - c0.x) * (k / 4), y: c0.y + (foot.y - c0.y) * (k / 4) });
+      for (let k = 1; k <= 4; k++)
+        path.push({ x: c0.x + (foot.x - c0.x) * (k / 4), y: c0.y + (foot.y - c0.y) * (k / 4) });
       // Two turns of a coil seen at a slant: wider than tall, shrinking a little each turn.
       const cx = foot.x - 0.17;
       const turns = 1;
@@ -1826,7 +1881,8 @@ export class StickmanView {
       }
       end = { x: cx - 0.3 + sway * 0.2, y: FLOOR };
       const last = path[path.length - 1]!;
-      for (let k = 1; k <= 6; k++) path.push({ x: last.x + (end.x - last.x) * (k / 6), y: last.y + (end.y - last.y) * (k / 6) });
+      for (let k = 1; k <= 6; k++)
+        path.push({ x: last.x + (end.x - last.x) * (k / 6), y: last.y + (end.y - last.y) * (k / 6) });
     } else {
       end = { x: c0.x + sway, y: Math.min(FLOOR, c0.y + L * 0.9) };
       const mid = { x: (c0.x + end.x) / 2 + 0.06, y: (c0.y + end.y) / 2 };
@@ -1857,7 +1913,9 @@ export class StickmanView {
           const ly = Math.sin(a) * (face ? 0.018 : 0.007);
           pts.push(p.x + lx * Math.cos(ang) - ly * Math.sin(ang), p.y + lx * Math.sin(ang) + ly * Math.cos(ang));
         }
-        g.poly(pts).stroke({ width: 0.012, color: OUT }).stroke({ width: 0.007, color: face ? 0xc8ccd8 : 0x8a909e });
+        g.poly(pts)
+          .stroke({ width: 0.012, color: OUT })
+          .stroke({ width: 0.007, color: face ? 0xc8ccd8 : 0x8a909e });
         face = !face;
         carry = seg - d;
       }
@@ -1895,7 +1953,9 @@ export class StickmanView {
         const ly = Math.sin(a) * (face ? 0.018 : 0.008) * scale;
         pts.push(x + lx * Math.cos(ang) - ly * Math.sin(ang), y + lx * Math.sin(ang) + ly * Math.cos(ang));
       }
-      g.poly(pts).stroke({ width: 0.012 + o * 0.2, color: OUT }).stroke({ width: 0.007, color: face ? 0xc8ccd8 : 0x8a909e });
+      g.poly(pts)
+        .stroke({ width: 0.012 + o * 0.2, color: OUT })
+        .stroke({ width: 0.007, color: face ? 0xc8ccd8 : 0x8a909e });
     };
     // A spiral along a limb: from `a` to `b`, `turns` turns, `layers` of them offset round it, the free end at `reach` (0..1).
     let tip: Point = hand;
@@ -1935,7 +1995,13 @@ export class StickmanView {
       const n = Math.max(3, Math.round(Math.hypot(tip.x - ring.x, tip.y - ring.y) / 0.05));
       for (let i = 1; i < n; i++) {
         const u = i / n;
-        link(ring.x + (tip.x - ring.x) * u, ring.y + (tip.y - ring.y) * u + Math.sin(u * Math.PI) * 0.06, Math.atan2(tip.y - ring.y, tip.x - ring.x), i % 2 === 0, 1);
+        link(
+          ring.x + (tip.x - ring.x) * u,
+          ring.y + (tip.y - ring.y) * u + Math.sin(u * Math.PI) * 0.06,
+          Math.atan2(tip.y - ring.y, tip.x - ring.x),
+          i % 2 === 0,
+          1,
+        );
       }
     }
   }

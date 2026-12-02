@@ -75,7 +75,16 @@ export interface Dust {
 }
 
 export type LuckyKind = 'speed' | 'damage' | 'defence' | 'range' | 'hp' | 'sword' | 'bomb' | 'misfortune';
-export const LUCKY_KINDS: readonly LuckyKind[] = ['speed', 'damage', 'defence', 'range', 'hp', 'sword', 'bomb', 'misfortune'];
+export const LUCKY_KINDS: readonly LuckyKind[] = [
+  'speed',
+  'damage',
+  'defence',
+  'range',
+  'hp',
+  'sword',
+  'bomb',
+  'misfortune',
+];
 
 /** The buff a Lucky Hat stat boost gives: exactly +`bonus` to one stat, and nothing else. */
 export function luckyBuff(kind: LuckyKind, spec: LuckyHatDelivery): BuffEffect | null {

@@ -1,7 +1,7 @@
+import { describe, expect, it } from 'vitest';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { resolveCharacter } from '../../../src/characters/resolve';
-import { describe, expect, it } from 'vitest';
-import { clashFactor, ClashTrigger, decideClash, PunchClash } from '../../../src/combat/clash';
+import { ClashTrigger, clashFactor, decideClash, PunchClash } from '../../../src/combat/clash';
 import { seededRandom } from '../../../src/combat/combatant';
 import { CLASH, scaleBy } from '../../../src/data/combat/clash';
 

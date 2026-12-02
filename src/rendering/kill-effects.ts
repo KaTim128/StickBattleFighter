@@ -23,7 +23,6 @@ interface Spot {
 
 const GRAVITY = 9;
 const MAX_DROPS = 140;
-const MAX_SPOTS = 160;
 
 export class KillEffects {
   readonly drops = new Graphics();
@@ -83,7 +82,8 @@ export class KillEffects {
     const g = this.drops;
     g.clear();
     for (const s of this.spots) g.ellipse(s.x, s.y, s.r * 1.6, s.r * 0.8).fill({ color: 0x5a0a0a, alpha: 0.7 });
-    for (const d of this.live) g.circle(d.x, d.y, d.r).fill({ color: 0x8a3a4a, alpha: Math.max(0, 1 - d.ageS / d.lifeS) });
+    for (const d of this.live)
+      g.circle(d.x, d.y, d.r).fill({ color: 0x8a3a4a, alpha: Math.max(0, 1 - d.ageS / d.lifeS) });
     const p = this.pool;
     p.clear();
     // No pool: no blood or gore is drawn anywhere (spec 11.1).

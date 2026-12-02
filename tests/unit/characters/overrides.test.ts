@@ -71,7 +71,9 @@ describe('fighter overrides', () => {
   it('the alternate fifth ability (a5) can be edited like the others, and only the one that was edited changes', () => {
     const kit = ABILITY_KITS['chronos-kit']!;
     expect(kit.a5).toBeDefined();
-    const out = kitWithOverrides('chronos', kit, { chronos: { abilities: { a5: { cooldownS: 3.5, 'payload.damage': 41 } } } });
+    const out = kitWithOverrides('chronos', kit, {
+      chronos: { abilities: { a5: { cooldownS: 3.5, 'payload.damage': 41 } } },
+    });
     expect(out.a5!.cooldownS).toBe(3.5);
     expect(out.a5!.payload.damage).toBe(41);
     expect(out.a1).toBe(kit.a1); // the others are untouched

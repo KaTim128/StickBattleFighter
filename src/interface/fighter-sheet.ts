@@ -40,7 +40,12 @@ export interface FighterSheet {
     readonly rank: number;
     readonly of: number;
     /** The strongest few by Clash factor: id, weight, style, factor. */
-    readonly top: readonly { readonly id: string; readonly weightKg: number; readonly style: string; readonly factor: number }[];
+    readonly top: readonly {
+      readonly id: string;
+      readonly weightKg: number;
+      readonly style: string;
+      readonly factor: number;
+    }[];
   };
 }
 

@@ -1,4 +1,4 @@
-import { type ClientMessage, type RoomView, type ServerMessage } from './protocol';
+import type { ClientMessage, RoomView, ServerMessage } from './protocol';
 import type { FightSnapshot } from './snapshot';
 
 /**

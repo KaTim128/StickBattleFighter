@@ -7,9 +7,6 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  */
 const TIME = { deep: 0x0b2a5a, hot: 0x2f7bff, bright: 0xffd36a, core: 0xfff4cf } as const;
 
-/** A slow field: enemies inside move slower and nothing else (an unlimited sight and no damage over time). */
-const SLOW = { sightM: Number.POSITIVE_INFINITY, speedFactor: 0.4, chipDps: 0, stackAfterS: 1e9 } as const;
-
 export const CHRONOS_KIT: AbilityKit = {
   comboIcon: 'time-combo',
   heavyIcon: 'temporal-fist',

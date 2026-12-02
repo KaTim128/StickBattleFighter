@@ -2,16 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { PlayerIntents } from '../../../src/input/intents';
 import { OnlineSession } from '../../../src/online/online-session';
 import type { InputFrame } from '../../../src/online/protocol';
-import type { FightSnapshot, FighterSnap } from '../../../src/online/snapshot';
+import type { FighterSnap, FightSnapshot } from '../../../src/online/snapshot';
 
 const f = (x: number): FighterSnap => ({ x, y: 0, h: 0, facing: 1, hp: 100, stamina: 50, state: 'idle' });
-const snap = (tick: number, a: number, b: number): FightSnapshot => ({ tick, timeS: tick * 0.05, fighters: [f(a), f(b)], acked: [0, 0] });
+const snap = (tick: number, a: number, b: number): FightSnapshot => ({
+  tick,
+  timeS: tick * 0.05,
+  fighters: [f(a), f(b)],
+  acked: [0, 0],
+});
 
 function setup(seat: 0 | 1 = 0) {
   const intents = new PlayerIntents();
   const sent: InputFrame[] = [];
   const applied: { me: FighterSnap; them: FighterSnap | null }[] = [];
-  const s = new OnlineSession({ applyOnlineState: (me, them) => applied.push({ me, them }) }, intents, seat, (fr) => sent.push(fr));
+  const s = new OnlineSession({ applyOnlineState: (me, them) => applied.push({ me, them }) }, intents, seat, (fr) =>
+    sent.push(fr),
+  );
   return { s, intents, sent, applied };
 }
 const run = (s: OnlineSession, n: number) => {

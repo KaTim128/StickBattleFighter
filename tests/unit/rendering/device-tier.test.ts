@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STRIP_FULL, STRIP_LITE, isLiteTier } from '../../../src/rendering/device-tier';
+import { isLiteTier, STRIP_FULL, STRIP_LITE } from '../../../src/rendering/device-tier';
 
 describe('device tier (select-screen strips)', () => {
   it('phones and tablets get the lite strips', () => {

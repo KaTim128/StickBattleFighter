@@ -68,16 +68,35 @@ export interface InputFrame {
 export type ServerMessage =
   | { readonly t: 'room'; readonly room: RoomView }
   /** The fight begins: who plays which seat, and where. Sent once, right after the host presses start. */
-  | { readonly t: 'start'; readonly arena: OnlineArena; readonly seats: readonly [{ readonly fighter: string; readonly name: string }, { readonly fighter: string; readonly name: string }] }
+  | {
+      readonly t: 'start';
+      readonly arena: OnlineArena;
+      readonly seats: readonly [
+        { readonly fighter: string; readonly name: string },
+        { readonly fighter: string; readonly name: string },
+      ];
+    }
   /** One tick of the running fight. */
   | { readonly t: 'snap'; readonly s: FightSnapshot }
   | { readonly t: 'result'; readonly winner: 'p1' | 'p2'; readonly by: 'ko' | 'time' | 'forfeit' }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
   | { readonly t: 'closed'; readonly reason: 'expired' | 'host-left' | 'kicked' };
 
-export type ErrorCode = 'bad-message' | 'bad-name' | 'bad-fighter' | 'bad-arena' | 'room-full' | 'not-host' | 'not-ready' | 'wrong-phase' | 'no-such-room' | 'rate-limited';
+export type ErrorCode =
+  | 'bad-message'
+  | 'bad-name'
+  | 'bad-fighter'
+  | 'bad-arena'
+  | 'room-full'
+  | 'not-host'
+  | 'not-ready'
+  | 'wrong-phase'
+  | 'no-such-room'
+  | 'rate-limited';
 
-export type Parsed<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
+export type Parsed<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
 
 /** Letters, digits and single spaces, 1 to 10 characters (the name keypad cannot type anything else). */
 export function cleanName(raw: unknown): string | null {
@@ -87,13 +106,16 @@ export function cleanName(raw: unknown): string | null {
 }
 
 export function isRoomCode(raw: unknown): raw is string {
-  return typeof raw === 'string' && raw.length === ROOM_CODE_LENGTH && [...raw].every((c) => ROOM_CODE_ALPHABET.includes(c));
+  return (
+    typeof raw === 'string' && raw.length === ROOM_CODE_LENGTH && [...raw].every((c) => ROOM_CODE_ALPHABET.includes(c))
+  );
 }
 
 /** A fresh room code from any source of randomness (`random()` in [0, 1)); never ambiguous characters. */
 export function makeRoomCode(random: () => number): string {
   let code = '';
-  for (let i = 0; i < ROOM_CODE_LENGTH; i++) code += ROOM_CODE_ALPHABET[Math.floor(random() * ROOM_CODE_ALPHABET.length)]!;
+  for (let i = 0; i < ROOM_CODE_LENGTH; i++)
+    code += ROOM_CODE_ALPHABET[Math.floor(random() * ROOM_CODE_ALPHABET.length)]!;
   return code;
 }
 
@@ -114,15 +136,25 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
     case 'hello': {
       const name = cleanName(m.name);
       if (!name) return bad('bad-name', 'A name is 1 to 10 letters or numbers.');
-      if (m.token !== undefined && !(typeof m.token === 'string' && /^[0-9a-f]{32}$/.test(m.token))) return bad('bad-message', 'Bad token.');
-      return { ok: true, value: m.token === undefined ? { t: 'hello', name } : { t: 'hello', name, token: m.token as string } };
+      if (m.token !== undefined && !(typeof m.token === 'string' && /^[0-9a-f]{32}$/.test(m.token)))
+        return bad('bad-message', 'Bad token.');
+      return {
+        ok: true,
+        value: m.token === undefined ? { t: 'hello', name } : { t: 'hello', name, token: m.token as string },
+      };
     }
     case 'pick':
-      return typeof m.fighter === 'string' && /^[a-z0-9-]{1,32}$/.test(m.fighter) ? { ok: true, value: { t: 'pick', fighter: m.fighter } } : bad('bad-fighter', 'Unknown fighter.');
+      return typeof m.fighter === 'string' && /^[a-z0-9-]{1,32}$/.test(m.fighter)
+        ? { ok: true, value: { t: 'pick', fighter: m.fighter } }
+        : bad('bad-fighter', 'Unknown fighter.');
     case 'arena':
-      return (ONLINE_ARENAS as readonly unknown[]).includes(m.arena) ? { ok: true, value: { t: 'arena', arena: m.arena as OnlineArena } } : bad('bad-arena', 'Unknown arena.');
+      return (ONLINE_ARENAS as readonly unknown[]).includes(m.arena)
+        ? { ok: true, value: { t: 'arena', arena: m.arena as OnlineArena } }
+        : bad('bad-arena', 'Unknown arena.');
     case 'ready':
-      return typeof m.ready === 'boolean' ? { ok: true, value: { t: 'ready', ready: m.ready } } : bad('bad-message', 'ready must be true or false.');
+      return typeof m.ready === 'boolean'
+        ? { ok: true, value: { t: 'ready', ready: m.ready } }
+        : bad('bad-message', 'ready must be true or false.');
     case 'start':
       return { ok: true, value: { t: 'start' } };
     case 'leave':
@@ -136,7 +168,8 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
   }
 }
 
-const axis = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= -1 && v <= 1 ? Math.round(v * 100) / 100 : null);
+const axis = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v >= -1 && v <= 1 ? Math.round(v * 100) / 100 : null;
 
 function parseInputFrame(raw: unknown): InputFrame | null {
   if (typeof raw !== 'object' || raw === null) return null;

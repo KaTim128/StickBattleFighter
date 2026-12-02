@@ -223,9 +223,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a4: { role: 'gapClose', minM: 3, maxM: 10, weight: 1.3 },
       ult: { role: 'summon', minM: 0, maxM: 10, weight: 1.2, when: { selfHpBelow: 0.95 } },
     },
-    combos: [
-      ['a2', 'a3'],
-    ],
+    combos: [['a2', 'a3']],
   },
   // Bohemeth: a four-armed brawler. Walks straight in, claps to stop a charger, grabs for the spin or the uppercut up close, leaps in with
   // the smash, barrages anyone up close, and lights his fists once the fight is on.
@@ -274,7 +272,8 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   },
   // Gunsmith: a gunslinger. Keeps his distance, fires volleys, bounces a round off the walls, rolls out of trouble and finishes with a quickdraw.
   'gunsmith-ai': {
-    style: 'Gunslinger: keeps range, fires volleys and ricochets, rolls away from close fights, executes a wounded target.',
+    style:
+      'Gunslinger: keeps range, fires volleys and ricochets, rolls away from close fights, executes a wounded target.',
     preferredRangeM: [4, 7],
     movement: 'kite',
     meleeBias: 0.25,
@@ -319,7 +318,8 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   // Vesper: an elegant vampire skirmisher. Pokes with bat volleys, bites in close to heal, takes to the air when hurt, cages a target in a bat vortex, and
   // calls the Requiem once the fight is on.
   'vesper-ai': {
-    style: 'Vampire skirmisher: bat volleys from range, a close bite that heals, a fast bat flight to escape or heal, a vortex to cage, a dash into claws.',
+    style:
+      'Vampire skirmisher: bat volleys from range, a close bite that heals, a fast bat flight to escape or heal, a vortex to cage, a dash into claws.',
     preferredRangeM: [2, 5],
     movement: 'kite',
     meleeBias: 0.5,
@@ -341,7 +341,8 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   },
   // Rawa: a patient swamp Silat fighter. Hauls himself onto the target on his chain, spins close, snares the legs and drags in for a knee, pools poison, steps in low, and roots the whole ring with his ultimate.
   'rawa-ai': {
-    style: 'Swamp Silat fighter: swings the chained sabit and leaps onto the target, whirls close, snares and knees, pools poison, and roots the ring.',
+    style:
+      'Swamp Silat fighter: swings the chained sabit and leaps onto the target, whirls close, snares and knees, pools poison, and roots the ring.',
     preferredRangeM: [1.6, 4],
     movement: 'kite',
     meleeBias: 0.55,
@@ -445,7 +446,8 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   // Titan: an aggressive brute. Walks straight in, blocks rather than dodges, charges anyone who
   // keeps away, smashes, grabs and slams; Rampage Mode early in the fight or when hurt.
   'rampage-ai': {
-    style: 'Judo fighter: straight in to take a grip, charges at range, throws and slams, breaks balance, shrugs off hits.',
+    style:
+      'Judo fighter: straight in to take a grip, charges at range, throws and slams, breaks balance, shrugs off hits.',
     preferredRangeM: [0, 1.3],
     movement: 'direct',
     meleeBias: 0.95,

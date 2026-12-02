@@ -1217,89 +1217,299 @@ const SHAPES: Record<string, CastShape> = {
   // Thunder Circuit (owner, 26/11/2026): both hands slowly rise above his head with the elbows slightly bent, drawing the lightning down from
   // the sky, a faint tremble building; the release brings both arms forward and level, aimed at the target.
   thunderCircuit: {
-    windup: { lean: deg(-4), head: deg(-14), armFront: limb(158, 28), armBack: limb(-150, 30), legFront: limb(22, -24), legBack: limb(-22, -22) },
+    windup: {
+      lean: deg(-4),
+      head: deg(-14),
+      armFront: limb(158, 28),
+      armBack: limb(-150, 30),
+      legFront: limb(22, -24),
+      legBack: limb(-22, -22),
+    },
     tremble: deg(0.9),
-    release: { lean: deg(-12), head: deg(2), armFront: limb(96, 10), armBack: limb(86, 14), legFront: limb(30, -30), legBack: limb(-26, -26) },
+    release: {
+      lean: deg(-12),
+      head: deg(2),
+      armFront: limb(96, 10),
+      armBack: limb(86, 14),
+      legFront: limb(30, -30),
+      legBack: limb(-26, -26),
+    },
     settle: 0.4,
   },
   // ---- Gunsmith: two pistols. Windups bring the guns up; releases hold them level and recoiling.
   dualBarrage: {
-    windup: { lean: deg(-4), head: deg(0), armFront: limb(50, 70), armBack: limb(46, 74), legFront: limb(30, -34), legBack: limb(-28, -30) },
-    release: { lean: deg(-8), head: deg(-2), armFront: limb(98, 4), armBack: limb(94, 8), legFront: limb(34, -34), legBack: limb(-30, -30) },
+    windup: {
+      lean: deg(-4),
+      head: deg(0),
+      armFront: limb(50, 70),
+      armBack: limb(46, 74),
+      legFront: limb(30, -34),
+      legBack: limb(-28, -30),
+    },
+    release: {
+      lean: deg(-8),
+      head: deg(-2),
+      armFront: limb(98, 4),
+      armBack: limb(94, 8),
+      legFront: limb(34, -34),
+      legBack: limb(-30, -30),
+    },
     settle: 0.4,
   },
   // Shotgun Blast: the pistols drop, the shotgun comes out into the front hand; the other arm hangs at his side, a braced stance for the kick.
   explosiveRounds: {
-    windup: { lean: deg(6), head: deg(0), armFront: limb(60, 40), armBack: limb(4, 6), legFront: limb(36, -42), legBack: limb(-36, -38) },
-    release: { lean: deg(-12), head: deg(-4), armFront: limb(100, 4), armBack: limb(4, 6), legFront: limb(44, -44), legBack: limb(-40, -40) },
+    windup: {
+      lean: deg(6),
+      head: deg(0),
+      armFront: limb(60, 40),
+      armBack: limb(4, 6),
+      legFront: limb(36, -42),
+      legBack: limb(-36, -38),
+    },
+    release: {
+      lean: deg(-12),
+      head: deg(-4),
+      armFront: limb(100, 4),
+      armBack: limb(4, 6),
+      legFront: limb(44, -44),
+      legBack: limb(-40, -40),
+    },
     settle: 0.5,
   },
   // Ricochet Shot: side-on, the shooting arm straight out along the gun and the other arm hanging straight down at his side, hand by the thigh.
   ricochetShot: {
-    windup: { lean: deg(6), head: deg(-4), armFront: limb(60, 30), armBack: limb(4, 6), legFront: limb(20, -22), legBack: limb(-18, -18) },
-    release: { lean: deg(-4), head: deg(0), armFront: limb(98, 4), armBack: limb(4, 6), legFront: limb(22, -24), legBack: limb(-20, -20) },
+    windup: {
+      lean: deg(6),
+      head: deg(-4),
+      armFront: limb(60, 30),
+      armBack: limb(4, 6),
+      legFront: limb(20, -22),
+      legBack: limb(-18, -18),
+    },
+    release: {
+      lean: deg(-4),
+      head: deg(0),
+      armFront: limb(98, 4),
+      armBack: limb(4, 6),
+      legFront: limb(22, -24),
+      legBack: limb(-20, -20),
+    },
     settle: 0.4,
   },
   // Tactical Counter: side-on to the opponent in a wide, planted stance, one pistol arm out front and the other tucked, ready to answer.
   tacticalRoll: {
-    windup: { lean: deg(6), head: deg(-4), armFront: limb(70, 40), armBack: limb(10, 70), legFront: limb(42, -44), legBack: limb(-42, -40) },
-    release: { lean: deg(-6), head: deg(0), armFront: limb(98, 6), armBack: limb(94, 8), legFront: limb(46, -46), legBack: limb(-44, -42) },
+    windup: {
+      lean: deg(6),
+      head: deg(-4),
+      armFront: limb(70, 40),
+      armBack: limb(10, 70),
+      legFront: limb(42, -44),
+      legBack: limb(-42, -40),
+    },
+    release: {
+      lean: deg(-6),
+      head: deg(0),
+      armFront: limb(98, 6),
+      armBack: limb(94, 8),
+      legFront: limb(46, -46),
+      legBack: limb(-44, -42),
+    },
     settle: 0.6,
   },
   // Quick Draw: side-on to the target, the back arm hanging empty straight down at his side, one arm straight out with the pistol.
   quickdrawExecution: {
-    windup: { lean: deg(10), head: deg(-4), armFront: limb(-24, 60), armBack: limb(6, 8), legFront: limb(20, -22), legBack: limb(-18, -18) },
+    windup: {
+      lean: deg(10),
+      head: deg(-4),
+      armFront: limb(-24, 60),
+      armBack: limb(6, 8),
+      legFront: limb(20, -22),
+      legBack: limb(-18, -18),
+    },
     tremble: deg(1.2),
-    release: { lean: deg(-8), head: deg(0), armFront: limb(100, 2), armBack: limb(4, 6), legFront: limb(22, -24), legBack: limb(-20, -20) },
+    release: {
+      lean: deg(-8),
+      head: deg(0),
+      armFront: limb(100, 2),
+      armBack: limb(4, 6),
+      legFront: limb(22, -24),
+      legBack: limb(-20, -20),
+    },
     settle: 0.5,
   },
   machineGunRampage: {
     // Shouldered two-handed: the rear hand at the pistol grip by the chest, the front hand reaching out to the foregrip.
-    windup: { lean: deg(6), head: deg(-4), armFront: limb(78, 20), armBack: limb(52, 92), legFront: limb(34, -40), legBack: limb(-32, -36) },
-    release: { lean: deg(6), head: deg(-4), armFront: limb(86, 16), armBack: limb(54, 90), legFront: limb(36, -44), legBack: limb(-34, -38) },
+    windup: {
+      lean: deg(6),
+      head: deg(-4),
+      armFront: limb(78, 20),
+      armBack: limb(52, 92),
+      legFront: limb(34, -40),
+      legBack: limb(-32, -36),
+    },
+    release: {
+      lean: deg(6),
+      head: deg(-4),
+      armFront: limb(86, 16),
+      armBack: limb(54, 90),
+      legFront: limb(36, -44),
+      legBack: limb(-34, -38),
+    },
     tremble: deg(1.2),
     settle: 0.5,
   },
   // ---- Magix's Reaper Hook (owner, 26/11/2026): the sleeve arm lifts a little and whips out sideways to throw the line; slung in, he is stretched out
   // flat with the front leg driven at the opponent's chest; he lands in an upright flourish. The rest of him keeps the magician's poise.
   magixReaperHook: {
-    windup: { lean: deg(-2), head: deg(2), armFront: limb(118, 50), armBack: limb(22, 80), legFront: limb(26, -30), legBack: limb(-24, -26) },
-    release: { lean: deg(-14), head: deg(0), armFront: limb(104, 6), armBack: limb(-30, 70), legFront: limb(34, -34), legBack: limb(-28, -30) },
-    air: { lean: deg(14), head: deg(-4), armFront: limb(-64, 30), armBack: limb(-40, 40), legFront: limb(100, -4), legBack: limb(24, -86) },
+    windup: {
+      lean: deg(-2),
+      head: deg(2),
+      armFront: limb(118, 50),
+      armBack: limb(22, 80),
+      legFront: limb(26, -30),
+      legBack: limb(-24, -26),
+    },
+    release: {
+      lean: deg(-14),
+      head: deg(0),
+      armFront: limb(104, 6),
+      armBack: limb(-30, 70),
+      legFront: limb(34, -34),
+      legBack: limb(-28, -30),
+    },
+    air: {
+      lean: deg(14),
+      head: deg(-4),
+      armFront: limb(-64, 30),
+      armBack: limb(-40, 40),
+      legFront: limb(100, -4),
+      legBack: limb(24, -86),
+    },
     settle: 0.5,
   },
   // ---- Kamaw (owner, 26/11/2026): everything starts and ends low, from his wide predator crouch.
   reaperHook: {
-    windup: { lean: deg(-30), head: deg(0), armFront: limb(-64, 50), armBack: limb(32, 50), legFront: limb(40, -84), legBack: limb(-34, -80) },
-    release: { lean: deg(-48), head: deg(0), armFront: limb(112, 10), armBack: limb(-10, 70), legFront: limb(46, -78), legBack: limb(-34, -84) },
+    windup: {
+      lean: deg(-30),
+      head: deg(0),
+      armFront: limb(-64, 50),
+      armBack: limb(32, 50),
+      legFront: limb(40, -84),
+      legBack: limb(-34, -80),
+    },
+    release: {
+      lean: deg(-48),
+      head: deg(0),
+      armFront: limb(112, 10),
+      armBack: limb(-10, 70),
+      legFront: limb(46, -78),
+      legBack: limb(-34, -84),
+    },
     // The slingshot: stretched out flat behind the kick, arms trailing, the front leg driven straight out at the enemy's chest.
-    air: { lean: deg(16), head: deg(-4), armFront: limb(-70, 30), armBack: limb(-46, 40), legFront: limb(100, -4), legBack: limb(26, -92) },
+    air: {
+      lean: deg(16),
+      head: deg(-4),
+      armFront: limb(-70, 30),
+      armBack: limb(-46, 40),
+      legFront: limb(100, -4),
+      legBack: limb(26, -92),
+    },
     settle: 0.5,
   },
   doublePounce: {
-    windup: { lean: deg(-52), head: deg(0), armFront: limb(-50, 60), armBack: limb(40, 50), legFront: limb(50, -110), legBack: limb(-26, -100) },
-    release: { lean: deg(-58), head: deg(0), armFront: limb(96, 8), armBack: limb(20, 70), legFront: limb(54, -104), legBack: limb(-30, -96) },
+    windup: {
+      lean: deg(-52),
+      head: deg(0),
+      armFront: limb(-50, 60),
+      armBack: limb(40, 50),
+      legFront: limb(50, -110),
+      legBack: limb(-26, -100),
+    },
+    release: {
+      lean: deg(-58),
+      head: deg(0),
+      armFront: limb(96, 8),
+      armBack: limb(20, 70),
+      legFront: limb(54, -104),
+      legBack: limb(-30, -96),
+    },
     settle: 0.5,
   },
   predatorRush: {
-    windup: { lean: deg(-48), head: deg(0), armFront: limb(24, 80), armBack: limb(30, 60), legFront: limb(46, -90), legBack: limb(-34, -86) },
-    release: { lean: deg(-50), head: deg(0), armFront: limb(60, 8), armBack: limb(10, 60), legFront: limb(50, -84), legBack: limb(-36, -86) },
+    windup: {
+      lean: deg(-48),
+      head: deg(0),
+      armFront: limb(24, 80),
+      armBack: limb(30, 60),
+      legFront: limb(46, -90),
+      legBack: limb(-34, -86),
+    },
+    release: {
+      lean: deg(-50),
+      head: deg(0),
+      armFront: limb(60, 8),
+      armBack: limb(10, 60),
+      legFront: limb(50, -84),
+      legBack: limb(-36, -86),
+    },
     settle: 0.45,
   },
   groundSnare: {
-    windup: { lean: deg(-54), head: deg(0), armFront: limb(24, 70), armBack: limb(40, 50), legFront: limb(52, -108), legBack: limb(-28, -100) },
-    release: { lean: deg(-62), head: deg(0), armFront: limb(84, 8), armBack: limb(10, 60), legFront: limb(58, -104), legBack: limb(-30, -98) },
+    windup: {
+      lean: deg(-54),
+      head: deg(0),
+      armFront: limb(24, 70),
+      armBack: limb(40, 50),
+      legFront: limb(52, -108),
+      legBack: limb(-28, -100),
+    },
+    release: {
+      lean: deg(-62),
+      head: deg(0),
+      armFront: limb(84, 8),
+      armBack: limb(10, 60),
+      legFront: limb(58, -104),
+      legBack: limb(-30, -98),
+    },
     settle: 0.5,
   },
   crescentExecution: {
-    windup: { lean: deg(-38), head: deg(0), armFront: limb(-86, 40), armBack: limb(-62, 40), legFront: limb(42, -90), legBack: limb(-34, -84) },
-    release: { lean: deg(-60), head: deg(0), armFront: limb(60, 6), armBack: limb(40, 40), legFront: limb(62, -52), legBack: limb(-44, -62) },
+    windup: {
+      lean: deg(-38),
+      head: deg(0),
+      armFront: limb(-86, 40),
+      armBack: limb(-62, 40),
+      legFront: limb(42, -90),
+      legBack: limb(-34, -84),
+    },
+    release: {
+      lean: deg(-60),
+      head: deg(0),
+      armFront: limb(60, 6),
+      armBack: limb(40, 40),
+      legFront: limb(62, -52),
+      legBack: limb(-44, -62),
+    },
     settle: 0.5,
   },
   // Human Sickle Beyblade: the sickle swung up and round, the body folding into a tight crouch as the chain wraps it.
   humanSickleBeyblade: {
-    windup: { lean: deg(-46), head: deg(0), armFront: limb(120, 60), armBack: limb(36, 100), legFront: limb(48, -116), legBack: limb(-30, -110) },
-    release: { lean: deg(-30), head: deg(0), armFront: limb(98, 4), armBack: limb(24, 118), legFront: limb(46, -116), legBack: limb(-30, -112) },
+    windup: {
+      lean: deg(-46),
+      head: deg(0),
+      armFront: limb(120, 60),
+      armBack: limb(36, 100),
+      legFront: limb(48, -116),
+      legBack: limb(-30, -110),
+    },
+    release: {
+      lean: deg(-30),
+      head: deg(0),
+      armFront: limb(98, 4),
+      armBack: limb(24, 118),
+      legFront: limb(46, -116),
+      legBack: limb(-30, -112),
+    },
     settle: 0.5,
   },
   // Fiery Fists: all four arms raised and the fists clenched, trembling, then driven down and out in a roar as the flames take.
@@ -1405,20 +1615,48 @@ const SHAPES: Record<string, CastShape> = {
   },
   // Nocturne Cage: one hand lifted high, the other low; he turns his wrists in a slow circle as the vortex gathers, then brings both palms down.
   nocturneCage: {
-    windup: { lean: deg(8), head: deg(10), armFront: limb(170, 30), armBack: limb(-30, 90), legFront: limb(18, -30), legBack: limb(-12, -30) },
+    windup: {
+      lean: deg(8),
+      head: deg(10),
+      armFront: limb(170, 30),
+      armBack: limb(-30, 90),
+      legFront: limb(18, -30),
+      legBack: limb(-12, -30),
+    },
     release: { lean: deg(-22), head: deg(-4), armFront: limb(70, 10), armBack: limb(64, 14), legFront: limb(30, -50) },
     settle: 0.5,
   },
   // Bloodfang Rend: a coil like a striking bat: lean back with both claws raised, then a flat lunge with the claws raking forward (assaultPose drives the strikes).
   bloodfangRend: {
-    windup: { lean: deg(10), head: deg(8), armFront: limb(140, 80), armBack: limb(130, 90), legFront: limb(30, -40), legBack: limb(-14, -40) },
-    release: { lean: deg(-38), head: deg(-6), armFront: limb(100, 6), armBack: limb(84, 14), legFront: limb(60, -50), legBack: limb(-40, -14) },
+    windup: {
+      lean: deg(10),
+      head: deg(8),
+      armFront: limb(140, 80),
+      armBack: limb(130, 90),
+      legFront: limb(30, -40),
+      legBack: limb(-14, -40),
+    },
+    release: {
+      lean: deg(-38),
+      head: deg(-6),
+      armFront: limb(100, 6),
+      armBack: limb(84, 14),
+      legFront: limb(60, -50),
+      legBack: limb(-40, -14),
+    },
     run: { lean: deg(-44), armFront: limb(60, 70), armBack: limb(40, 80) },
     settle: 0.4,
   },
   // Blood Moon Requiem: arms lifted slowly to the sky, the head tipped back to the moon, trembling as the swarm gathers; then both arms sweep down and out.
   bloodMoonRequiem: {
-    windup: { lean: deg(14), head: deg(24), armFront: limb(176, 8), armBack: limb(170, 10), legFront: limb(14, -10), legBack: limb(-14, -10) },
+    windup: {
+      lean: deg(14),
+      head: deg(24),
+      armFront: limb(176, 8),
+      armBack: limb(170, 10),
+      legFront: limb(14, -10),
+      legBack: limb(-14, -10),
+    },
     release: { lean: deg(-24), head: deg(-10), armFront: limb(60, 8), armBack: limb(-60, 10), legFront: limb(32, -40) },
     tremble: 0.05,
     settle: 0.5,
@@ -1430,38 +1668,115 @@ const SHAPES: Record<string, CastShape> = {
     // The swing is the arm's work, not the body's (owner, 02/12/2026): the feet stay planted and the torso barely moves; the sabit hand lifts overhead and whips round.
     windup: { lean: deg(-4), head: deg(0), armFront: limb(-165, 30), armBack: limb(20, 70) },
     release: { lean: deg(-8), head: deg(2), armFront: limb(112, 4), armBack: limb(10, 60) },
-    air: { lean: deg(-52), head: deg(-4), armFront: limb(150, 12), armBack: limb(-50, 40), legFront: limb(70, -30), legBack: limb(-36, -76) },
+    air: {
+      lean: deg(-52),
+      head: deg(-4),
+      armFront: limb(150, 12),
+      armBack: limb(-50, 40),
+      legFront: limb(70, -30),
+      legBack: limb(-36, -76),
+    },
     settle: 0.7,
   },
   // Jerat Rawa: sunk very low, the sabit hand whips the chain flat along the floor; the haul brings the rear hand to the hip; the knee strike is the settle.
   jeratRawa: {
-    windup: { lean: deg(-38), head: deg(2), armFront: limb(20, 80), armBack: limb(40, 60), legFront: limb(54, -104), legBack: limb(-30, -96) },
-    release: { lean: deg(-52), head: deg(4), armFront: limb(86, 6), armBack: limb(10, 130), legFront: limb(60, -100), legBack: limb(-30, -90) },
+    windup: {
+      lean: deg(-38),
+      head: deg(2),
+      armFront: limb(20, 80),
+      armBack: limb(40, 60),
+      legFront: limb(54, -104),
+      legBack: limb(-30, -96),
+    },
+    release: {
+      lean: deg(-52),
+      head: deg(4),
+      armFront: limb(86, 6),
+      armBack: limb(10, 130),
+      legFront: limb(60, -100),
+      legBack: limb(-30, -90),
+    },
     settle: 0.5,
   },
   // Bisa Bertakung: the free hand cups the poison low, then flings it underhand onto the ground with a scooping, crouching throw.
   bisaBertakung: {
-    windup: { lean: deg(-26), head: deg(-2), armFront: limb(24, 110), armBack: limb(40, 70), legFront: limb(48, -88), legBack: limb(-26, -78) },
-    release: { lean: deg(-44), head: deg(8), armFront: limb(100, 6), armBack: limb(-20, 60), legFront: limb(56, -92), legBack: limb(-32, -70) },
+    windup: {
+      lean: deg(-26),
+      head: deg(-2),
+      armFront: limb(24, 110),
+      armBack: limb(40, 70),
+      legFront: limb(48, -88),
+      legBack: limb(-26, -78),
+    },
+    release: {
+      lean: deg(-44),
+      head: deg(8),
+      armFront: limb(100, 6),
+      armBack: limb(-20, 60),
+      legFront: limb(56, -92),
+      legBack: limb(-32, -70),
+    },
     settle: 0.4,
   },
   // Raja Paya: the sabit raised straight overhead in both hands and driven point-first into the ground (release); he holds the plant while the roots spread
   // (a held crouch with a tremble), then the chain is hauled and the sweep is the settle.
   rajaPaya: {
-    windup: { lean: deg(6), head: deg(-8), armFront: limb(176, 20), armBack: limb(170, 24), legFront: limb(30, -50), legBack: limb(-22, -44) },
-    release: { lean: deg(-46), head: deg(10), armFront: limb(40, 10), armBack: limb(30, 14), legFront: limb(60, -112), legBack: limb(-30, -96) },
+    windup: {
+      lean: deg(6),
+      head: deg(-8),
+      armFront: limb(176, 20),
+      armBack: limb(170, 24),
+      legFront: limb(30, -50),
+      legBack: limb(-22, -44),
+    },
+    release: {
+      lean: deg(-46),
+      head: deg(10),
+      armFront: limb(40, 10),
+      armBack: limb(30, 14),
+      legFront: limb(60, -112),
+      legBack: limb(-30, -96),
+    },
     tremble: 0.04,
     settle: 0.6,
   },
   // Pusaran Sabit and Langkah Payau are flurries: their poses follow each blow (see `kamawFlurryPose`); these are their wind-ups and releases.
   pusaranSabit: {
-    windup: { lean: deg(-30), head: deg(0), armFront: limb(-70, 60), armBack: limb(-50, 50), legFront: limb(40, -90), legBack: limb(-30, -84) },
-    release: { lean: deg(-40), head: deg(0), armFront: limb(96, 6), armBack: limb(-80, 10), legFront: limb(44, -88), legBack: limb(-34, -80) },
+    windup: {
+      lean: deg(-30),
+      head: deg(0),
+      armFront: limb(-70, 60),
+      armBack: limb(-50, 50),
+      legFront: limb(40, -90),
+      legBack: limb(-30, -84),
+    },
+    release: {
+      lean: deg(-40),
+      head: deg(0),
+      armFront: limb(96, 6),
+      armBack: limb(-80, 10),
+      legFront: limb(44, -88),
+      legBack: limb(-34, -80),
+    },
     settle: 0.5,
   },
   langkahPayau: {
-    windup: { lean: deg(-56), head: deg(-4), armFront: limb(30, 80), armBack: limb(20, 70), legFront: limb(56, -112), legBack: limb(-30, -104) },
-    release: { lean: deg(-60), head: deg(0), armFront: limb(60, 8), armBack: limb(20, 60), legFront: limb(60, -108), legBack: limb(-34, -100) },
+    windup: {
+      lean: deg(-56),
+      head: deg(-4),
+      armFront: limb(30, 80),
+      armBack: limb(20, 70),
+      legFront: limb(56, -112),
+      legBack: limb(-30, -104),
+    },
+    release: {
+      lean: deg(-60),
+      head: deg(0),
+      armFront: limb(60, 8),
+      armBack: limb(20, 60),
+      legFront: limb(60, -108),
+      legBack: limb(-34, -100),
+    },
     settle: 0.4,
   },
 };
@@ -1583,7 +1898,6 @@ function grabPose(base: Pose, shape: CastShape, windup: Pose, progress: number, 
   return progress < 0.12 ? blendPose(windup, hoist, ease(progress / 0.12)) : hoist;
 }
 
-
 /** Spin Cycle's state for its animation (AbilityWorld.spinOf). */
 export interface SpinPoseState {
   readonly variant: 'object' | 'opponent';
@@ -1662,7 +1976,6 @@ export function spinPose(base: Pose, st: SpinPoseState): Pose {
   const into = Math.min(1, (e - c - st.grabS) / 0.15);
   return blendPose(at(SPIN_LEG), swing(), ease(into));
 }
-
 
 /** Quake Barrage's state for its animation (AbilityWorld.barrageOf). */
 export interface BarragePoseState {
@@ -1787,9 +2100,11 @@ export function barragePose(base: Pose, st: BarragePoseState): Pose {
     root: rest.root + (hit.root - rest.root) * out * vary,
     bend: rest.bend + (hit.bend - rest.bend) * out,
   });
-  if (st.arm === 0) pose.armFront = swing(ready.armFront, limb(120, 70)); // a heavy hook across, elbow high
+  if (st.arm === 0)
+    pose.armFront = swing(ready.armFront, limb(120, 70)); // a heavy hook across, elbow high
   else if (st.arm === 2) pose.armBack = swing(ready.armBack, limb(110, 60));
-  else if (st.arm === 3 && ready.armFront2) pose.armFront2 = swing(ready.armFront2, limb(94, 4)); // a straight
+  else if (st.arm === 3 && ready.armFront2)
+    pose.armFront2 = swing(ready.armFront2, limb(94, 4)); // a straight
   else if (ready.armBack2) pose.armBack2 = swing(ready.armBack2, limb(90, 4));
   return pose;
 }
@@ -1854,14 +2169,30 @@ const RETREAT: Partial<Pose> = {
 
 /** Vesper's Bloodfang Rend: four rapid claw rakes, left and right, high and low, the last a downward double rake. */
 const CLAW_RAKES: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[] = [
-  { cock: { lean: deg(-6), armFront: limb(-40, 60), armBack: limb(30, 80) }, strike: { lean: deg(-26), head: deg(-6), armFront: limb(102, 6), armBack: limb(-20, 70), legFront: limb(44, -40) } },
-  { cock: { lean: deg(-10), armFront: limb(120, 40), armBack: limb(40, 80) }, strike: { lean: deg(-22), head: deg(0), armFront: limb(10, 8), armBack: limb(70, 50), legBack: limb(-34, -20) } },
-  { cock: { lean: deg(-24), armFront: limb(-20, 80), armBack: limb(-10, 80) }, strike: { lean: deg(-12), head: deg(8), armFront: limb(140, 8), armBack: limb(120, 12), legFront: limb(38, -36) } },
-  { cock: { lean: deg(4), armFront: limb(170, 30), armBack: limb(160, 36) }, strike: { lean: deg(-44), head: deg(-12), armFront: limb(50, 4), armBack: limb(44, 6), legFront: limb(60, -50) } },
+  {
+    cock: { lean: deg(-6), armFront: limb(-40, 60), armBack: limb(30, 80) },
+    strike: { lean: deg(-26), head: deg(-6), armFront: limb(102, 6), armBack: limb(-20, 70), legFront: limb(44, -40) },
+  },
+  {
+    cock: { lean: deg(-10), armFront: limb(120, 40), armBack: limb(40, 80) },
+    strike: { lean: deg(-22), head: deg(0), armFront: limb(10, 8), armBack: limb(70, 50), legBack: limb(-34, -20) },
+  },
+  {
+    cock: { lean: deg(-24), armFront: limb(-20, 80), armBack: limb(-10, 80) },
+    strike: { lean: deg(-12), head: deg(8), armFront: limb(140, 8), armBack: limb(120, 12), legFront: limb(38, -36) },
+  },
+  {
+    cock: { lean: deg(4), armFront: limb(170, 30), armBack: limb(160, 36) },
+    strike: { lean: deg(-44), head: deg(-12), armFront: limb(50, 4), armBack: limb(44, 6), legFront: limb(60, -50) },
+  },
 ];
 
 /** One cut of a fighter's own sequence: snap in, hold, ease to the next cock. */
-function sequenceCut(base: Pose, a: AssaultState, seq: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[]): Pose {
+function sequenceCut(
+  base: Pose,
+  a: AssaultState,
+  seq: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[],
+): Pose {
   const c = seq[a.stab % seq.length]!;
   const cock = { ...base, ...c.cock };
   const strike = { ...base, ...c.strike };
@@ -2022,9 +2353,9 @@ export function hasAbilityPose(abilityId: string): boolean {
   return abilityId in SHAPES;
 }
 
-
 /** 0 to 1 and back to 0 over [a, b]. */
-const bump = (t: number, a: number, b: number): number => (t <= a || t >= b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI) ** 1.2);
+const bump = (t: number, a: number, b: number): number =>
+  t <= a || t >= b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI) ** 1.2;
 
 /**
  * Gunsmith swapping weapons (owner, 26/11/2026). `t` 0..1 is how far the machine gun is out and `dir` 1 while drawing it, -1 while putting it
@@ -2043,15 +2374,21 @@ export function gunSwapPose(base: Pose, t: number, dir: 1 | -1): Pose {
   return p;
 }
 
-
 /**
  * Kamaw's flurries (Predator Rush and Crescent Execution): the pose follows the blow that has just landed, easing back to the base (his run, or
  * his crouch) as it fades, with the wind-up before the first one. `fl` comes from the world: which blow came last (-1 = none yet), how long ago, and
  * how long the flurry has run.
  */
-export function kamawFlurryPose(base: Pose, fl: { blow: number; sinceS: number; ageS: number }, abilityId: string): Pose {
+export function kamawFlurryPose(
+  base: Pose,
+  fl: { blow: number; sinceS: number; ageS: number },
+  abilityId: string,
+): Pose {
   // Each flurry: the pose of each blow as it lands, the wind-up before the first, and how long a blow's pose holds.
-  const SETS: Record<string, { blows: Partial<Pose>[]; wind: Partial<Pose>; windS: number; hold: (blow: number) => number }> = {
+  const SETS: Record<
+    string,
+    { blows: Partial<Pose>[]; wind: Partial<Pose>; windS: number; hold: (blow: number) => number }
+  > = {
     predatorRush: {
       blows: [
         { lean: deg(-52), armFront: limb(62, 6), armBack: limb(10, 60) }, // a low diagonal slash
@@ -2066,7 +2403,13 @@ export function kamawFlurryPose(base: Pose, fl: { blow: number; sinceS: number; 
       blows: [
         { lean: deg(-34), armFront: limb(96, 4), armBack: limb(-84, 10) }, // a flat spinning slash, arms out
         { lean: deg(-30), armFront: limb(100, 2), armBack: limb(-104, 6) }, // reversed and wider
-        { lean: deg(-66), armFront: limb(56, 6), armBack: limb(46, 30), legFront: limb(64, -48), legBack: limb(-46, -60) }, // the leaping diagonal cut
+        {
+          lean: deg(-66),
+          armFront: limb(56, 6),
+          armBack: limb(46, 30),
+          legFront: limb(64, -48),
+          legBack: limb(-46, -60),
+        }, // the leaping diagonal cut
       ],
       wind: { lean: deg(-40), armFront: limb(-86, 40), armBack: limb(-62, 40) },
       windS: 0.36,
@@ -2078,7 +2421,14 @@ export function kamawFlurryPose(base: Pose, fl: { blow: number; sinceS: number; 
         { lean: deg(-32), armFront: limb(98, 4), armBack: limb(-70, 10) },
         { lean: deg(-32), armFront: limb(98, 4), armBack: limb(-70, 10) },
         { lean: deg(-30), armFront: limb(102, 2), armBack: limb(-92, 6) },
-        { lean: deg(-52), head: deg(4), armFront: limb(96, 2), armBack: limb(-120, 4), legFront: limb(66, -62), legBack: limb(-50, -70) },
+        {
+          lean: deg(-52),
+          head: deg(4),
+          armFront: limb(96, 2),
+          armBack: limb(-120, 4),
+          legFront: limb(66, -62),
+          legBack: limb(-50, -70),
+        },
       ],
       wind: { lean: deg(-34), armFront: limb(-70, 60), armBack: limb(-50, 50) },
       windS: 0.3,
@@ -2089,7 +2439,14 @@ export function kamawFlurryPose(base: Pose, fl: { blow: number; sinceS: number; 
       blows: [
         { lean: deg(-56), armFront: limb(66, 6), armBack: limb(20, 60) },
         { lean: deg(-50), armFront: limb(30, 10), armBack: limb(70, 50) },
-        { lean: deg(-76), head: deg(-6), armFront: limb(104, 4), armBack: limb(-40, 40), legFront: limb(84, -20), legBack: limb(-40, -100) },
+        {
+          lean: deg(-76),
+          head: deg(-6),
+          armFront: limb(104, 4),
+          armBack: limb(-40, 40),
+          legFront: limb(84, -20),
+          legBack: limb(-40, -100),
+        },
       ],
       wind: { lean: deg(-62), armFront: limb(30, 80), armBack: limb(20, 70) },
       windS: 0.3,
@@ -2102,11 +2459,30 @@ export function kamawFlurryPose(base: Pose, fl: { blow: number; sinceS: number; 
   const target = { ...base, ...set.blows[Math.min(fl.blow, set.blows.length - 1)]! };
   // Between the spins of Crescent Execution he coils for the next: the sickle drawn back and the knees bent for the leap.
   if (abilityId === 'crescentExecution' && fl.blow === 1 && fl.sinceS > 0.2)
-    return blendPose(target, { ...base, lean: deg(-46), armFront: limb(-30, 70), armBack: limb(30, 60), legFront: limb(34, -96), legBack: limb(-26, -92) }, Math.min(1, (fl.sinceS - 0.2) / 0.3));
+    return blendPose(
+      target,
+      {
+        ...base,
+        lean: deg(-46),
+        armFront: limb(-30, 70),
+        armBack: limb(30, 60),
+        legFront: limb(34, -96),
+        legBack: limb(-26, -92),
+      },
+      Math.min(1, (fl.sinceS - 0.2) / 0.3),
+    );
   return blendPose(base, target, ease(k));
 }
 
 /** Kamaw spinning as the Human Sickle Beyblade: a tight crouch, the sickle arm straight out as the cutting edge, the other arm tucked in. */
 export function beybladePose(base: Pose): Pose {
-  return { ...base, lean: deg(-30), head: deg(0), armFront: limb(98, 4), armBack: limb(24, 118), legFront: limb(46, -116), legBack: limb(-30, -112) };
+  return {
+    ...base,
+    lean: deg(-30),
+    head: deg(0),
+    armFront: limb(98, 4),
+    armBack: limb(24, 118),
+    legFront: limb(46, -116),
+    legBack: limb(-30, -112),
+  };
 }

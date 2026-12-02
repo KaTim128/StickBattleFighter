@@ -2,10 +2,10 @@ import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
+import { RAMPAGE_KIT } from '../../../src/data/abilities/rampage';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
-import { RAMPAGE_KIT } from '../../../src/data/abilities/rampage';
 
 /** Spec 5.5: Titan +10 % outgoing damage only while Rampage Mode is active (once per hit); Bohemeth +5 % outgoing damage. */
 async function setup(player: string) {
@@ -25,15 +25,19 @@ async function setup(player: string) {
     const hp = foe.combatant.hp;
     foe.combatant.setHpForDebug(foe.combatant.stats.maxHp);
     (scene as unknown as { rng: () => number }).rng = () => 0.99; // never a critical hit
-    (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(scene.playerFighter, foe, {
-      damage: 100,
-      heavy: false,
-      knockbackMps: 0,
-      dir: { x: 1, y: 0 },
-      melee: false,
-      impact: 'knuckle-light',
-      noFlinch: true,
-    });
+    (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(
+      scene.playerFighter,
+      foe,
+      {
+        damage: 100,
+        heavy: false,
+        knockbackMps: 0,
+        dir: { x: 1, y: 0 },
+        melee: false,
+        impact: 'knuckle-light',
+        noFlinch: true,
+      },
+    );
     void hp;
     return foe.combatant.stats.maxHp - foe.combatant.hp;
   };

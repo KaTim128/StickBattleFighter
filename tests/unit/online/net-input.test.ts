@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { PlayerIntents } from '../../../src/input/intents';
 import { NetInput } from '../../../src/online/net-input';
-import { parseClientMessage, type InputFrame } from '../../../src/online/protocol';
+import { type InputFrame, parseClientMessage } from '../../../src/online/protocol';
 
-const frame = (seq: number, over: Partial<InputFrame> = {}): InputFrame => ({ seq, mx: 0, my: 0, melee: false, sprint: false, press: [], ...over });
+const frame = (seq: number, over: Partial<InputFrame> = {}): InputFrame => ({
+  seq,
+  mx: 0,
+  my: 0,
+  melee: false,
+  sprint: false,
+  press: [],
+  ...over,
+});
 
 describe('NetInput', () => {
   it('sets held state and fires each press once', () => {

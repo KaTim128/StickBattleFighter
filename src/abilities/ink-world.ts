@@ -291,12 +291,46 @@ export class InkWorld {
    * Kurojin's attack-capable creatures that can be struck right now (the serpent hunting or coiled, the bull pawing or charging): where they are and
    * how big, so melee, projectiles and the like can hurt them (spec 5.5). Creatures still forming or already dissolving are not targets.
    */
-  creatures(): { id: string; kind: 'serpent' | 'bull'; casterId: string; x: number; y: number; radiusM: number; hp: number }[] {
-    const out: { id: string; kind: 'serpent' | 'bull'; casterId: string; x: number; y: number; radiusM: number; hp: number }[] = [];
+  creatures(): {
+    id: string;
+    kind: 'serpent' | 'bull';
+    casterId: string;
+    x: number;
+    y: number;
+    radiusM: number;
+    hp: number;
+  }[] {
+    const out: {
+      id: string;
+      kind: 'serpent' | 'bull';
+      casterId: string;
+      x: number;
+      y: number;
+      radiusM: number;
+      hp: number;
+    }[] = [];
     for (const s of this.serpents)
-      if ((s.phase === 'hunt' || s.phase === 'wrap') && s.hp > 0) out.push({ id: s.id, kind: 'serpent', casterId: s.casterId, x: s.x, y: s.y, radiusM: Math.max(0.5, s.spec.radiusM), hp: s.hp });
+      if ((s.phase === 'hunt' || s.phase === 'wrap') && s.hp > 0)
+        out.push({
+          id: s.id,
+          kind: 'serpent',
+          casterId: s.casterId,
+          x: s.x,
+          y: s.y,
+          radiusM: Math.max(0.5, s.spec.radiusM),
+          hp: s.hp,
+        });
     for (const b of this.bulls)
-      if ((b.phase === 'paw' || b.phase === 'charge') && b.hp > 0) out.push({ id: b.id, kind: 'bull', casterId: b.casterId, x: b.x, y: b.y, radiusM: Math.max(0.7, b.spec.radiusM), hp: b.hp });
+      if ((b.phase === 'paw' || b.phase === 'charge') && b.hp > 0)
+        out.push({
+          id: b.id,
+          kind: 'bull',
+          casterId: b.casterId,
+          x: b.x,
+          y: b.y,
+          radiusM: Math.max(0.7, b.spec.radiusM),
+          hp: b.hp,
+        });
     return out;
   }
 
@@ -319,7 +353,16 @@ export class InkWorld {
       b.speed = 0;
       this.bullFade(b, host);
     }
-    host.emit({ kind: 'impact', ability: creature.def.id, look: creature.def.look, vfx: 'ink-splash', sfx: 'ink-splash', x: creature.x, y: creature.y, radiusM: 1.3 });
+    host.emit({
+      kind: 'impact',
+      ability: creature.def.id,
+      look: creature.def.look,
+      vfx: 'ink-splash',
+      sfx: 'ink-splash',
+      x: creature.x,
+      y: creature.y,
+      radiusM: 1.3,
+    });
     return true;
   }
 

@@ -73,11 +73,18 @@ describe('second human faces its foe', () => {
   // Regression (02/12/2026): the target lock only applied to the first player, so a second human never turned toward a standing foe and every punch missed.
   it('turns toward a target that stands still and hurts it', async () => {
     const two = new PlayerIntents();
-    const scene = new FightArenaScene({ ...TRAINING_YARD, props: [], interiorWalls: [] }, new Container(), new PlayerIntents(), () => ({ width: 1280, height: 720 }), false, {
-      player: 'inferno',
-      opponent: 'shroud',
-      humanOpponent: two,
-    });
+    const scene = new FightArenaScene(
+      { ...TRAINING_YARD, props: [], interiorWalls: [] },
+      new Container(),
+      new PlayerIntents(),
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'inferno',
+        opponent: 'shroud',
+        humanOpponent: two,
+      },
+    );
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
     for (let i = 0; i < 360; i++) scenes.update(1 / 60);
@@ -103,11 +110,18 @@ describe('online snapshot', () => {
     await initPhysics();
   });
   it('reports both fighters and changes nothing', async () => {
-    const scene = new FightArenaScene({ ...TRAINING_YARD, props: [], interiorWalls: [] }, new Container(), new PlayerIntents(), () => ({ width: 1280, height: 720 }), false, {
-      player: 'inferno',
-      opponent: 'shroud',
-      humanOpponent: new PlayerIntents(),
-    });
+    const scene = new FightArenaScene(
+      { ...TRAINING_YARD, props: [], interiorWalls: [] },
+      new Container(),
+      new PlayerIntents(),
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'inferno',
+        opponent: 'shroud',
+        humanOpponent: new PlayerIntents(),
+      },
+    );
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
     for (let i = 0; i < 30; i++) scenes.update(1 / 60);

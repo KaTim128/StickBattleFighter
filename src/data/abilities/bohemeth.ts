@@ -32,7 +32,7 @@ export const BOHEMETH_KIT: AbilityKit = {
     name: 'Spin Cycle',
     label: 'SPIN',
     description:
-      'Holding an object, he spins round with it at arm\'s length and hurls it level across the arena. With empty hands he claps an opponent\'s head between his upper hands, dazing them and dealing slight damage, then takes a leg in his lower hands and swings them round in circles: lighter fighters are spun more times than heavy ones. He lets go along his aim, and the further they fly the more it hurts; hitting furniture or a wall hurts more.',
+      "Holding an object, he spins round with it at arm's length and hurls it level across the arena. With empty hands he claps an opponent's head between his upper hands, dazing them and dealing slight damage, then takes a leg in his lower hands and swings them round in circles: lighter fighters are spun more times than heavy ones. He lets go along his aim, and the further they fly the more it hurts; hitting furniture or a wall hurts more.",
     icon: 'spin-cycle',
     slot: 'a1',
     staminaCost: 30,

@@ -8,11 +8,32 @@ import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
 const STEP = 1 / 60;
-type Strike = { damage: number; heavy: boolean; knockbackMps: number; dir: { x: number; y: number }; melee: boolean; impact: string };
-const strike = (damage: number): Strike => ({ damage, heavy: false, knockbackMps: 0, dir: { x: 1, y: 0 }, melee: true, impact: 'knuckle-light' });
+type Strike = {
+  damage: number;
+  heavy: boolean;
+  knockbackMps: number;
+  dir: { x: number; y: number };
+  melee: boolean;
+  impact: string;
+};
+const strike = (damage: number): Strike => ({
+  damage,
+  heavy: false,
+  knockbackMps: 0,
+  dir: { x: 1, y: 0 },
+  melee: true,
+  impact: 'knuckle-light',
+});
 
 async function setup() {
-  const scene = new FightArenaScene(TRAINING_YARD, new Container(), new PlayerIntents(), () => ({ width: 1280, height: 720 }), false, { player: 'vesper' });
+  const scene = new FightArenaScene(
+    TRAINING_YARD,
+    new Container(),
+    new PlayerIntents(),
+    () => ({ width: 1280, height: 720 }),
+    false,
+    { player: 'vesper' },
+  );
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);
   const run = (s: number) => {
@@ -23,7 +44,11 @@ async function setup() {
   };
   run(0.3);
   const hit = (a: FighterEntity, t: FighterEntity, dmg: number) =>
-    (scene as unknown as { applyStrike(a: FighterEntity, t: FighterEntity, s: Strike): boolean }).applyStrike(a, t, strike(dmg));
+    (scene as unknown as { applyStrike(a: FighterEntity, t: FighterEntity, s: Strike): boolean }).applyStrike(
+      a,
+      t,
+      strike(dmg),
+    );
   return { scene, scenes, run, hit, p: scene.playerFighter, d: scene.dummyFighter };
 }
 

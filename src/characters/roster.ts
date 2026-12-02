@@ -16,12 +16,18 @@ export const RETIRED_FIGHTERS: ReadonlySet<string> = new Set(['sickle-wielder'])
 
 export function playableFighters(lib: CharacterLibrary): CharacterDefinition[] {
   return Object.values(lib.characters).filter(
-    (c) => c.template !== undefined && c.capabilities.isPlayable && c.characterType === 'fighter' && !RETIRED_FIGHTERS.has(c.id),
+    (c) =>
+      c.template !== undefined &&
+      c.capabilities.isPlayable &&
+      c.characterType === 'fighter' &&
+      !RETIRED_FIGHTERS.has(c.id),
   );
 }
 
 export function adminCharacters(lib: CharacterLibrary): CharacterDefinition[] {
   const main = playableFighters(lib);
-  const others = Object.values(lib.characters).filter((c) => c.template !== undefined && !main.includes(c) && !RETIRED_FIGHTERS.has(c.id));
+  const others = Object.values(lib.characters).filter(
+    (c) => c.template !== undefined && !main.includes(c) && !RETIRED_FIGHTERS.has(c.id),
+  );
   return [...main, ...others];
 }

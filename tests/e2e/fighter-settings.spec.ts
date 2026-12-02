@@ -91,7 +91,9 @@ for (const [w, h, label] of [
   [1024, 600, 'small laptop'],
   [844, 390, 'phone landscape'],
 ] as const) {
-  test(`fighter settings layout fits ${label} (${w}x${h}): no lore, one panel, all abilities, no overlaps`, async ({ page }, testInfo) => {
+  test(`fighter settings layout fits ${label} (${w}x${h}): no lore, one panel, all abilities, no overlaps`, async ({
+    page,
+  }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
     test.setTimeout(120_000);
     const errors: string[] = [];
@@ -139,7 +141,13 @@ for (const [w, h, label] of [
         const b = e.getBoundingClientRect();
         return { x: b.x, w: b.width, y: b.y, h: b.height };
       });
-      return { tabs: r('.mm-details .fc-tabs'), body, actions: r('.mm-details .fc-actions'), card: r('.mm-details .mm-d-card'), cards };
+      return {
+        tabs: r('.mm-details .fc-tabs'),
+        body,
+        actions: r('.mm-details .fc-actions'),
+        card: r('.mm-details .mm-d-card'),
+        cards,
+      };
     });
     expect(boxes.tabs!.y + boxes.tabs!.h).toBeLessThanOrEqual(boxes.body.y + 1);
     expect(boxes.body.y + boxes.body.h).toBeLessThanOrEqual(boxes.actions!.y + 1);

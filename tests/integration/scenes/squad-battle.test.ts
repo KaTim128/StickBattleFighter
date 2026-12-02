@@ -10,13 +10,20 @@ const STEP = 1 / 60;
 
 async function setup(spectate = false) {
   const intents = new PlayerIntents();
-  const scene = new FightArenaScene(TRAINING_YARD, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
-    player: 'inferno',
-    opponent: 'rampage',
-    match: { spectate },
-    squad: { ally: 'necro', foe: 'shroud' },
-    difficulty: 'normal',
-  });
+  const scene = new FightArenaScene(
+    TRAINING_YARD,
+    new Container(),
+    intents,
+    () => ({ width: 1280, height: 720 }),
+    false,
+    {
+      player: 'inferno',
+      opponent: 'rampage',
+      match: { spectate },
+      squad: { ally: 'necro', foe: 'shroud' },
+      difficulty: 'normal',
+    },
+  );
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);
   const results: string[] = [];
@@ -62,10 +69,17 @@ describe('2 vs 2', () => {
 
   it('draws no rings in an ordinary one-on-one fight', async () => {
     const intents = new PlayerIntents();
-    const scene = new FightArenaScene(TRAINING_YARD, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
-      player: 'inferno',
-      opponent: 'rampage',
-    });
+    const scene = new FightArenaScene(
+      TRAINING_YARD,
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'inferno',
+        opponent: 'rampage',
+      },
+    );
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
     expect(scene.playerFighter.view?.teamRing).toBeNull();
@@ -109,7 +123,7 @@ describe('2 vs 2 team-mate health strips', () => {
     await initPhysics();
   });
 
-  it('the top HUD carries a compact strip for each side\'s second fighter, and none in a one-on-one', async () => {
+  it("the top HUD carries a compact strip for each side's second fighter, and none in a one-on-one", async () => {
     const { scene, scenes, run } = await setup();
     run(0.2);
     const hud = scene.topHud;
@@ -121,10 +135,17 @@ describe('2 vs 2 team-mate health strips', () => {
     expect(scene.topHud.leftMate?.hp).toBe(10);
     scenes.clear();
     const intents = new PlayerIntents();
-    const solo = new FightArenaScene(TRAINING_YARD, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
-      player: 'inferno',
-      opponent: 'rampage',
-    });
+    const solo = new FightArenaScene(
+      TRAINING_YARD,
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'inferno',
+        opponent: 'rampage',
+      },
+    );
     expect(solo.topHud.leftMate).toBeNull();
     expect(solo.topHud.rightMate).toBeNull();
   }, 30_000);

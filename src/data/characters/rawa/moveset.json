@@ -29,9 +29,7 @@
       "impact": "knuckle-light",
       "shake": 0.14,
       "zoomPunch": 0.012,
-      "requires": [
-        "canPunch"
-      ],
+      "requires": ["canPunch"],
       "next": {
         "tap": "cross-sabit"
       },
@@ -60,10 +58,7 @@
       "impact": "knuckle-light",
       "shake": 0.18,
       "zoomPunch": 0.015,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "next": {
         "tap": "rising-sabit"
       },
@@ -92,10 +87,7 @@
       "impact": "knuckle-light",
       "shake": 0.18,
       "zoomPunch": 0.015,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "next": {
         "tap": "hamstring-sweep"
       },
@@ -124,10 +116,7 @@
       "impact": "knuckle-light",
       "shake": 0.2,
       "zoomPunch": 0.016,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "next": {
         "tap": "lunging-hook"
       },
@@ -156,10 +145,7 @@
       "impact": "knuckle-heavy",
       "shake": 0.38,
       "zoomPunch": 0.035,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "sfx": "hit-shroud-lunging-stab"
     },
     {
@@ -185,9 +171,7 @@
       "impact": "knuckle-heavy",
       "shake": 0.3,
       "zoomPunch": 0.03,
-      "requires": [
-        "canUseAerialPunches"
-      ],
+      "requires": ["canUseAerialPunches"],
       "sfx": "hit-shroud-knife-plunge"
     },
     {
@@ -213,9 +197,7 @@
       "impact": "knuckle-heavy",
       "shake": 0.42,
       "zoomPunch": 0.04,
-      "requires": [
-        "canPunch"
-      ],
+      "requires": ["canPunch"],
       "status": {
         "bleed": true
       },

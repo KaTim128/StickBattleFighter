@@ -2,6 +2,7 @@ import type { AbilityDef, AbilityKit, AbilitySlot } from '../abilities/ability-d
 
 /** The slots a fighter's settings can change: the four equipped abilities, the ultimate and the alternate fifth ability (a5). */
 export type OverrideSlot = AbilitySlot | 'a5';
+
 import type { CharacterLibrary } from './schema';
 import { validateCharacter } from './validate';
 

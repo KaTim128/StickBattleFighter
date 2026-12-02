@@ -157,7 +157,10 @@ export const WALL_REACH_M = 4.5;
  * Can this wall piece stand between the camera and a person at `at`? The camera looks along (+1, +1) in world metres, so the piece must cross the line from the
  * person toward the south-east, near enough that its height covers them. Anything else never fades for them.
  */
-export function wallHides(rect: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }, at: { readonly x: number; readonly y: number }): boolean {
+export function wallHides(
+  rect: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number },
+  at: { readonly x: number; readonly y: number },
+): boolean {
   const R = 0.45; // about a body's half width
   const lo = Math.max(rect.x0 - R - at.x, rect.y0 - R - at.y);
   const hi = Math.min(rect.x1 + R - at.x, rect.y1 + R - at.y);

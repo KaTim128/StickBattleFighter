@@ -1,18 +1,24 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { AbilitySlot } from '../../../src/abilities/ability-def';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
-import type { AbilitySlot } from '../../../src/abilities/ability-def';
 
 const STEP = 1 / 60;
 
 /** Spec 5.4 interruption audit: a staggering hit stops a normal offensive ability's driven active sequence, and the two named ultimates. */
 async function setup(player: string, gap = 6) {
   const scene = new FightArenaScene(
-    { ...TRAINING_YARD, props: [], interiorWalls: [], playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gap, y: 13 } },
+    {
+      ...TRAINING_YARD,
+      props: [],
+      interiorWalls: [],
+      playerStart: { x: 13, y: 13 },
+      dummyStart: { x: 13 + gap, y: 13 },
+    },
     new Container(),
     new PlayerIntents(),
     () => ({ width: 1280, height: 720 }),
@@ -33,14 +39,18 @@ async function setup(player: string, gap = 6) {
   me.caster!.fillMeter();
   const driving = () => scene.abilities!.world.driving(me.name);
   const hitMe = () =>
-    (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(scene.dummyFighter, me, {
-      damage: 5,
-      heavy: false,
-      knockbackMps: 1,
-      dir: { x: -1, y: 0 },
-      melee: true,
-      impact: 'knuckle-light',
-    });
+    (scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean }).applyStrike(
+      scene.dummyFighter,
+      me,
+      {
+        damage: 5,
+        heavy: false,
+        knockbackMps: 1,
+        dir: { x: -1, y: 0 },
+        melee: true,
+        impact: 'knuckle-light',
+      },
+    );
   return { scene, scenes, run, me, driving, hitMe };
 }
 
@@ -75,7 +85,10 @@ describe('interruption audit (spec 5.4)', () => {
   }
 
   it('Machine Gun Rampage and Overdrive Protocol are broken by a staggering hit', async () => {
-    for (const [id, ult] of [['gunsmith', 'machineGunRampage'], ['geargrind', 'overdrive']] as const) {
+    for (const [id, ult] of [
+      ['gunsmith', 'machineGunRampage'],
+      ['geargrind', 'overdrive'],
+    ] as const) {
       const { scene, scenes, run, me, driving, hitMe } = await setup(id, 3);
       expect(scene.abilities!.tryCast(me, 'ult', { x: scene.dummyFighter.x, y: scene.dummyFighter.y })).toBeNull();
       expect(me.caster!.cast?.def.id).toBe(ult);

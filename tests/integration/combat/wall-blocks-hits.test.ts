@@ -34,13 +34,23 @@ describe('a wall between two fighters stops close-range hits', () => {
   it('an ability blow lands with open floor between them and does nothing with a wall between them', async () => {
     const open = await setup(false);
     const hp0 = open.scene.dummyFighter.combatant.hp;
-    expect(open.scene.abilities!.hitFighter(open.scene.playerFighter.name, open.scene.dummyFighter.name, blow, { x: 1, y: 0 })).toBe(true);
+    expect(
+      open.scene.abilities!.hitFighter(open.scene.playerFighter.name, open.scene.dummyFighter.name, blow, {
+        x: 1,
+        y: 0,
+      }),
+    ).toBe(true);
     expect(open.scene.dummyFighter.combatant.hp).toBeLessThan(hp0);
     open.scenes.clear();
 
     const walled = await setup(true);
     const hp1 = walled.scene.dummyFighter.combatant.hp;
-    expect(walled.scene.abilities!.hitFighter(walled.scene.playerFighter.name, walled.scene.dummyFighter.name, blow, { x: 1, y: 0 })).toBe(false);
+    expect(
+      walled.scene.abilities!.hitFighter(walled.scene.playerFighter.name, walled.scene.dummyFighter.name, blow, {
+        x: 1,
+        y: 0,
+      }),
+    ).toBe(false);
     expect(walled.scene.dummyFighter.combatant.hp).toBe(hp1);
     walled.scenes.clear();
   }, 60_000);

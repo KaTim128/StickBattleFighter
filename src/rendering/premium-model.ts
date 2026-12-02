@@ -1831,19 +1831,26 @@ export class PremiumModel {
       const x = s.pelvis.x + k * w * 0.9 * 0.45;
       const y = s.pelvis.y + 0.04;
       const tilt = -0.18;
-      const P = (dx: number, dy: number) => [x + dx * Math.cos(tilt) - dy * Math.sin(tilt), y + dx * Math.sin(tilt) + dy * Math.cos(tilt)];
+      const P = (dx: number, dy: number) => [
+        x + dx * Math.cos(tilt) - dy * Math.sin(tilt),
+        y + dx * Math.sin(tilt) + dy * Math.cos(tilt),
+      ];
       g.poly([...P(-0.045, 0), ...P(0.045, 0), ...P(0.032, 0.16), ...P(0.0, 0.18), ...P(-0.032, 0.16)])
         .fill(this.c(h.leather))
         .stroke({ width: w * 0.06, color: ink, join: 'round' });
       g.moveTo(...(P(-0.026, 0.02) as [number, number]))
         .lineTo(...(P(-0.018, 0.15) as [number, number]))
         .stroke({ width: 0.006, color: 0xc89a5a, alpha: 0.8 });
-      g.poly([...P(-0.05, -0.02), ...P(0.05, -0.02), ...P(0.05, 0.012), ...P(-0.05, 0.012)]).fill(0x2a1a0c).stroke({ width: w * 0.04, color: ink });
+      g.poly([...P(-0.05, -0.02), ...P(0.05, -0.02), ...P(0.05, 0.012), ...P(-0.05, 0.012)])
+        .fill(0x2a1a0c)
+        .stroke({ width: w * 0.04, color: ink });
       // The pistol inside: just the walnut grip and the steel hammer above the pouch's lip.
       g.poly([...P(-0.03, -0.075), ...P(0.008, -0.08), ...P(0.018, -0.015), ...P(-0.02, -0.012)])
         .fill(0x6b3f1c)
         .stroke({ width: w * 0.04, color: ink, join: 'round' });
-      g.poly([...P(0.008, -0.08), ...P(0.03, -0.07), ...P(0.03, -0.02), ...P(0.018, -0.015)]).fill(this.c(h.metal)).stroke({ width: w * 0.035, color: ink });
+      g.poly([...P(0.008, -0.08), ...P(0.03, -0.07), ...P(0.03, -0.02), ...P(0.018, -0.015)])
+        .fill(this.c(h.metal))
+        .stroke({ width: w * 0.035, color: ink });
     }
   }
 
@@ -1853,13 +1860,24 @@ export class PremiumModel {
     if (!gl) return;
     const r = this.st.headRadius;
     const h = s.head;
-    const lens = [{ x: h.x + r * 0.66, y: h.y - r * 0.02 }, { x: h.x + r * 0.08, y: h.y - r * 0.02 }];
-    g.moveTo(lens[1]!.x - r * 0.2, lens[1]!.y).lineTo(h.x - r * 0.8, h.y - r * 0.06).stroke({ width: r * 0.12, color: this.c(gl.frame) });
-    g.moveTo(lens[0]!.x - r * 0.2, lens[0]!.y).lineTo(lens[1]!.x + r * 0.2, lens[1]!.y).stroke({ width: r * 0.1, color: this.c(gl.frame) });
+    const lens = [
+      { x: h.x + r * 0.66, y: h.y - r * 0.02 },
+      { x: h.x + r * 0.08, y: h.y - r * 0.02 },
+    ];
+    g.moveTo(lens[1]!.x - r * 0.2, lens[1]!.y)
+      .lineTo(h.x - r * 0.8, h.y - r * 0.06)
+      .stroke({ width: r * 0.12, color: this.c(gl.frame) });
+    g.moveTo(lens[0]!.x - r * 0.2, lens[0]!.y)
+      .lineTo(lens[1]!.x + r * 0.2, lens[1]!.y)
+      .stroke({ width: r * 0.1, color: this.c(gl.frame) });
     for (const l of lens) {
       // Dark, cool shades: near-black lenses with a thick black frame and a thin cold glint across each.
-      g.roundRect(l.x - r * 0.2, l.y - r * 0.15, r * 0.4, r * 0.3, r * 0.04).fill({ color: this.c(gl.lens), alpha: 1 }).stroke({ width: r * 0.12, color: this.c(gl.frame), join: 'miter' });
-      g.moveTo(l.x - r * 0.14, l.y - r * 0.08).lineTo(l.x + r * 0.02, l.y - r * 0.12).stroke({ width: r * 0.05, color: 0x7fb8ff, alpha: 0.75, cap: 'round' });
+      g.roundRect(l.x - r * 0.2, l.y - r * 0.15, r * 0.4, r * 0.3, r * 0.04)
+        .fill({ color: this.c(gl.lens), alpha: 1 })
+        .stroke({ width: r * 0.12, color: this.c(gl.frame), join: 'miter' });
+      g.moveTo(l.x - r * 0.14, l.y - r * 0.08)
+        .lineTo(l.x + r * 0.02, l.y - r * 0.12)
+        .stroke({ width: r * 0.05, color: 0x7fb8ff, alpha: 0.75, cap: 'round' });
     }
   }
 
@@ -1894,7 +1912,13 @@ export class PremiumModel {
           pts.push(x, y);
         }
         const yellow = rnd(9) > 0.82;
-        fire.poly(pts, false).stroke({ width: w * 0.16, color: yellow ? st.fork : st.bolt, alpha: 0.55 * k + 0.2, cap: 'round', join: 'round' });
+        fire.poly(pts, false).stroke({
+          width: w * 0.16,
+          color: yellow ? st.fork : st.bolt,
+          alpha: 0.55 * k + 0.2,
+          cap: 'round',
+          join: 'round',
+        });
         fire.poly(pts, false).stroke({ width: w * 0.06, color: 0xffffff, alpha: 0.9, cap: 'round', join: 'round' });
       }
     });
@@ -2397,12 +2421,30 @@ export class PremiumModel {
       return out;
     };
     // The whole cape in red (the lining), swept back and ending in a jagged hem.
-    const lining = [ax + 0.1 * H, ay, ax - 0.12 * H, ay - 0.02 * H, ax - 0.3 * H - stream * 0.3, ay + 0.35 * H, ax - 0.1 * H - stream, hem - 0.1 * H];
+    const lining = [
+      ax + 0.1 * H,
+      ay,
+      ax - 0.12 * H,
+      ay - 0.02 * H,
+      ax - 0.3 * H - stream * 0.3,
+      ay + 0.35 * H,
+      ax - 0.1 * H - stream,
+      hem - 0.1 * H,
+    ];
     lining.push(...jag(ax - 0.1 * H - stream, hem - 0.1 * H, ax + 0.14 * H, hem, 5, 0.11 * H, 1.3 + sway(1) * 6));
     g.poly(lining).fill({ color: this.c(cape.lining), alpha: 1 });
     g.poly(lining).stroke({ width: w * 0.3, color: this.c(cape.shade), alpha: 1, join: 'round' });
     // The black outside: the upper, shoulder-side part, ending in its own torn edge so the red shows beneath and behind it.
-    const black = [ax + 0.08 * H, ay, ax - 0.12 * H, ay - 0.02 * H, ax - 0.26 * H - stream * 0.3, ay + 0.3 * H, ax - 0.1 * H - stream * 0.6, hem - 0.46 * H];
+    const black = [
+      ax + 0.08 * H,
+      ay,
+      ax - 0.12 * H,
+      ay - 0.02 * H,
+      ax - 0.26 * H - stream * 0.3,
+      ay + 0.3 * H,
+      ax - 0.1 * H - stream * 0.6,
+      hem - 0.46 * H,
+    ];
     black.push(...jag(ax - 0.1 * H - stream * 0.6, hem - 0.46 * H, ax + 0.1 * H, hem - 0.6 * H, 4, 0.14 * H, 0.4));
     g.poly(black).fill({ color: this.c(cape.cloth), alpha: 1 });
     g.poly(black).stroke({ width: w * 0.22, color: this.c(cape.shade), alpha: 1, join: 'round' });
@@ -2419,8 +2461,26 @@ export class PremiumModel {
     const nx = s.neck.x;
     const ny = s.neck.y;
     const outer = front
-      ? [nx + 0.04 * H, ny + 0.1 * H, nx + 0.3 * H, ny - 0.3 * H, nx + 0.16 * H, ny + 0.0 * H, nx + 0.17 * H, ny + 0.08 * H]
-      : [nx - 0.02 * H, ny + 0.12 * H, nx - 0.34 * H, ny - 0.36 * H, nx - 0.02 * H, ny - 0.02 * H, nx + 0.1 * H, ny + 0.06 * H];
+      ? [
+          nx + 0.04 * H,
+          ny + 0.1 * H,
+          nx + 0.3 * H,
+          ny - 0.3 * H,
+          nx + 0.16 * H,
+          ny + 0.0 * H,
+          nx + 0.17 * H,
+          ny + 0.08 * H,
+        ]
+      : [
+          nx - 0.02 * H,
+          ny + 0.12 * H,
+          nx - 0.34 * H,
+          ny - 0.36 * H,
+          nx - 0.02 * H,
+          ny - 0.02 * H,
+          nx + 0.1 * H,
+          ny + 0.06 * H,
+        ];
     const inner = front
       ? [nx + 0.08 * H, ny + 0.08 * H, nx + 0.27 * H, ny - 0.24 * H, nx + 0.15 * H, ny + 0.02 * H]
       : [nx - 0.04 * H, ny + 0.09 * H, nx - 0.28 * H, ny - 0.28 * H, nx - 0.04 * H, ny + 0.0 * H];
@@ -2443,17 +2503,29 @@ export class PremiumModel {
     // The cravat: a white frill with scalloped edges, and a red gem.
     const c0 = { x: nx + 0.07 * H, y: ny + 0.02 * H };
     g.poly([
-      c0.x - 0.05 * H, c0.y,
-      c0.x + 0.08 * H, c0.y + 0.01 * H,
-      c0.x + 0.1 * H, c0.y + 0.14 * H,
-      c0.x + 0.07 * H, c0.y + 0.2 * H,
-      c0.x + 0.02 * H, c0.y + 0.15 * H,
-      c0.x - 0.02 * H, c0.y + 0.24 * H,
-      c0.x - 0.07 * H, c0.y + 0.1 * H,
+      c0.x - 0.05 * H,
+      c0.y,
+      c0.x + 0.08 * H,
+      c0.y + 0.01 * H,
+      c0.x + 0.1 * H,
+      c0.y + 0.14 * H,
+      c0.x + 0.07 * H,
+      c0.y + 0.2 * H,
+      c0.x + 0.02 * H,
+      c0.y + 0.15 * H,
+      c0.x - 0.02 * H,
+      c0.y + 0.24 * H,
+      c0.x - 0.07 * H,
+      c0.y + 0.1 * H,
     ]).fill({ color: this.c(0xf4f0ea), alpha: 1 });
-    g.poly([c0.x - 0.02 * H, c0.y + 0.03 * H, c0.x + 0.02 * H, c0.y + 0.1 * H, c0.x - 0.01 * H, c0.y + 0.17 * H]).fill({ color: this.c(0xcfc8c2), alpha: 0.8 });
+    g.poly([c0.x - 0.02 * H, c0.y + 0.03 * H, c0.x + 0.02 * H, c0.y + 0.1 * H, c0.x - 0.01 * H, c0.y + 0.17 * H]).fill({
+      color: this.c(0xcfc8c2),
+      alpha: 0.8,
+    });
     const gem = { x: c0.x + 0.02 * H, y: c0.y + 0.02 * H };
-    g.poly([gem.x, gem.y - 0.035 * H, gem.x + 0.03 * H, gem.y, gem.x, gem.y + 0.035 * H, gem.x - 0.03 * H, gem.y]).fill({ color: this.c(0xe5242e), alpha: 1 });
+    g.poly([gem.x, gem.y - 0.035 * H, gem.x + 0.03 * H, gem.y, gem.x, gem.y + 0.035 * H, gem.x - 0.03 * H, gem.y]).fill(
+      { color: this.c(0xe5242e), alpha: 1 },
+    );
     // Silver waistcoat buttons down the front of the torso.
     for (const k of [0.45, 0.65, 0.85]) {
       const b = spine(k);
@@ -2463,7 +2535,9 @@ export class PremiumModel {
     for (const arm of [s.armBack, s.armFront]) {
       const a = lerp(arm[1]!, arm[2]!, 0.72);
       const b = lerp(arm[1]!, arm[2]!, 0.9);
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: this.st.w * 1.9, color: this.c(0xf4f0ea), alpha: 1, cap: 'butt' });
+      g.moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({ width: this.st.w * 1.9, color: this.c(0xf4f0ea), alpha: 1, cap: 'butt' });
     }
     // The collar's front point.
     this.collar(g, s, H, true);
@@ -2493,8 +2567,12 @@ export class PremiumModel {
       const mid = { x: rootX + out + trail * 0.35 + sway * 0.6, y: rootY + len * 0.45 };
       const tip = { x: rootX + out * 0.8 + trail + sway * 1.5, y: rootY + len };
       const col = this.c(i % 2 === 0 ? hair.colour : hair.shade);
-      g.moveTo(rootX, rootY).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: r * 0.3, color: this.c(this.P.outline), cap: 'round' });
-      g.moveTo(rootX, rootY).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: r * 0.19, color: col, cap: 'round' });
+      g.moveTo(rootX, rootY)
+        .quadraticCurveTo(mid.x, mid.y, tip.x, tip.y)
+        .stroke({ width: r * 0.3, color: this.c(this.P.outline), cap: 'round' });
+      g.moveTo(rootX, rootY)
+        .quadraticCurveTo(mid.x, mid.y, tip.x, tip.y)
+        .stroke({ width: r * 0.19, color: col, cap: 'round' });
     }
   }
 
@@ -2515,23 +2593,43 @@ export class PremiumModel {
       const tip = { x: root.x - (far ? 0.75 : 0.9) * H, y: root.y - (0.2 + 1.1 * lift) * H * (far ? 0.85 : 1) };
       const lowRoot = { x: root.x + 0.04 * H, y: root.y + 0.14 * H };
       const pts = [
-        root.x, root.y,
-        root.x - 0.3 * H, root.y - (0.15 + 0.7 * lift) * H,
-        tip.x, tip.y,
-        tip.x + 0.24 * H, tip.y + 0.3 * H * (1.2 - lift),
-        tip.x + 0.44 * H, tip.y + 0.3 * H + 0.3 * H,
-        tip.x + 0.68 * H, tip.y + 0.5 * H + 0.3 * H,
-        lowRoot.x, lowRoot.y,
+        root.x,
+        root.y,
+        root.x - 0.3 * H,
+        root.y - (0.15 + 0.7 * lift) * H,
+        tip.x,
+        tip.y,
+        tip.x + 0.24 * H,
+        tip.y + 0.3 * H * (1.2 - lift),
+        tip.x + 0.44 * H,
+        tip.y + 0.3 * H + 0.3 * H,
+        tip.x + 0.68 * H,
+        tip.y + 0.5 * H + 0.3 * H,
+        lowRoot.x,
+        lowRoot.y,
       ];
       g.poly(pts).fill({ color: this.c(far ? cape.shade : cape.lining), alpha: 1 });
-      g.poly(pts.map((v, i) => (i % 2 === 0 ? root.x + (v - root.x) * 0.82 : root.y + (v - root.y) * 0.82))).fill({ color: this.c(cape.cloth), alpha: 1 });
+      g.poly(pts.map((v, i) => (i % 2 === 0 ? root.x + (v - root.x) * 0.82 : root.y + (v - root.y) * 0.82))).fill({
+        color: this.c(cape.cloth),
+        alpha: 1,
+      });
       g.poly(pts).stroke({ width: w * 0.22, color: this.c(cape.shade), alpha: 1, join: 'round' });
     }
-    g.ellipse(c.x, c.y, 0.22 * H, 0.3 * H).fill({ color: this.c(cape.cloth), alpha: 1 }).stroke({ width: w * 0.22, color: this.c(cape.shade), alpha: 1 });
+    g.ellipse(c.x, c.y, 0.22 * H, 0.3 * H)
+      .fill({ color: this.c(cape.cloth), alpha: 1 })
+      .stroke({ width: w * 0.22, color: this.c(cape.shade), alpha: 1 });
     const hd = { x: c.x + 0.22 * H, y: c.y - 0.14 * H };
-    g.circle(hd.x, hd.y, 0.11 * H).fill({ color: this.c(cape.cloth), alpha: 1 }).stroke({ width: w * 0.2, color: this.c(cape.shade), alpha: 1 });
-    g.poly([hd.x - 0.06 * H, hd.y - 0.08 * H, hd.x - 0.02 * H, hd.y - 0.2 * H, hd.x + 0.02 * H, hd.y - 0.09 * H]).fill({ color: this.c(cape.cloth), alpha: 1 });
-    g.poly([hd.x + 0.03 * H, hd.y - 0.09 * H, hd.x + 0.09 * H, hd.y - 0.2 * H, hd.x + 0.1 * H, hd.y - 0.06 * H]).fill({ color: this.c(cape.cloth), alpha: 1 });
+    g.circle(hd.x, hd.y, 0.11 * H)
+      .fill({ color: this.c(cape.cloth), alpha: 1 })
+      .stroke({ width: w * 0.2, color: this.c(cape.shade), alpha: 1 });
+    g.poly([hd.x - 0.06 * H, hd.y - 0.08 * H, hd.x - 0.02 * H, hd.y - 0.2 * H, hd.x + 0.02 * H, hd.y - 0.09 * H]).fill({
+      color: this.c(cape.cloth),
+      alpha: 1,
+    });
+    g.poly([hd.x + 0.03 * H, hd.y - 0.09 * H, hd.x + 0.09 * H, hd.y - 0.2 * H, hd.x + 0.1 * H, hd.y - 0.06 * H]).fill({
+      color: this.c(cape.cloth),
+      alpha: 1,
+    });
     g.circle(hd.x + 0.06 * H, hd.y - 0.01 * H, 0.025 * H).fill({ color: this.c(0xe5242e), alpha: 1 });
   }
 

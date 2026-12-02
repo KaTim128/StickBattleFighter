@@ -216,7 +216,11 @@ describe('office zones', () => {
         const overlapY = p.y + f.d / 2 > w.y0 - 0.1 && p.y - f.d / 2 < w.y1 + 0.1;
         // Nothing touches the wall in the 2.5D view: at least 0.1 m clear on every side.
         expect(overlapX && overlapY, `${p.kind}@${p.x},${p.y} touches a wall`).toBe(false);
-        const inside = p.x + f.w / 2 > w.x0 + 1e-6 && p.x - f.w / 2 < w.x1 - 1e-6 && p.y + f.d / 2 > w.y0 + 1e-6 && p.y - f.d / 2 < w.y1 - 1e-6;
+        const inside =
+          p.x + f.w / 2 > w.x0 + 1e-6 &&
+          p.x - f.w / 2 < w.x1 - 1e-6 &&
+          p.y + f.d / 2 > w.y0 + 1e-6 &&
+          p.y - f.d / 2 < w.y1 - 1e-6;
         expect(inside, `${p.kind}@${p.x},${p.y} inside a wall`).toBe(false);
       }
     }
@@ -231,7 +235,8 @@ describe('office zones', () => {
       expect(p.y).toBeGreaterThan(OFFICE_MAIN_HEIGHT_M);
     }
     for (let i = 0; i < all.length; i++)
-      for (let j = i + 1; j < all.length; j++) expect(Math.hypot(all[i]!.x - all[j]!.x, all[i]!.y - all[j]!.y)).toBeGreaterThan(2);
+      for (let j = i + 1; j < all.length; j++)
+        expect(Math.hypot(all[i]!.x - all[j]!.x, all[i]!.y - all[j]!.y)).toBeGreaterThan(2);
     // The two sides are clear of melee reach of each other (about 1.5 m).
     expect(Math.hypot(s.player.x - s.foe.x, s.player.y - s.foe.y)).toBeGreaterThan(4);
     expect(Math.hypot(s.ally.x - s.foe2.x, s.ally.y - s.foe2.y)).toBeGreaterThan(4);
@@ -239,9 +244,12 @@ describe('office zones', () => {
 
   it('the two bays join through one wide opening (x 12.2 to 22.4), so a 2 vs 2 fight can spill into the old office', () => {
     const c = regionOf(closed);
-    expect(c(OFFICE.squadStarts!.player.x, OFFICE.squadStarts!.player.y)).toBe(c(OFFICE.playerStart.x, OFFICE.playerStart.y));
+    expect(c(OFFICE.squadStarts!.player.x, OFFICE.squadStarts!.player.y)).toBe(
+      c(OFFICE.playerStart.x, OFFICE.playerStart.y),
+    );
     for (const x of [14.9, 18.6, 21]) {
-      for (let y = OFFICE_MAIN_HEIGHT_M - 0.3; y <= OFFICE_MAIN_HEIGHT_M + 0.8; y += 0.25) expect(isWalkable(closed, x, y), `${x},${y}`).toBe(true);
+      for (let y = OFFICE_MAIN_HEIGHT_M - 0.3; y <= OFFICE_MAIN_HEIGHT_M + 0.8; y += 0.25)
+        expect(isWalkable(closed, x, y), `${x},${y}`).toBe(true);
     }
   });
 });

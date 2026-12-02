@@ -14,12 +14,19 @@ describe('Vampiric Devour', () => {
 
   async function setup(opponent = 'training-dummy') {
     const intents = new PlayerIntents();
-    const scene = new FightArenaScene({ ...TRAINING_YARD, props: [], interiorWalls: [] }, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
-      player: 'vesper',
-      opponent,
-      difficulty: 'normal',
-      fightBack: false,
-    });
+    const scene = new FightArenaScene(
+      { ...TRAINING_YARD, props: [], interiorWalls: [] },
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'vesper',
+        opponent,
+        difficulty: 'normal',
+        fightBack: false,
+      },
+    );
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
     for (let i = 0; i < 60 * 6; i++) scenes.update(1 / 60); // past the intro
@@ -90,7 +97,12 @@ describe('Vampiric Devour', () => {
     intents.pressAbility('a2');
     run(scenes, 0.45); // wound up and seizing, bite not yet landed
     // A real staggering blow from the opponent (it goes through the ability host like any ability hit).
-    scene.abilities!.hitFighter(scene.dummyFighter.name, v.name, { damage: 60, knockbackMps: 6, heavy: true, strength: 600, impact: 'knuckle-heavy' }, { x: -1, y: 0 });
+    scene.abilities!.hitFighter(
+      scene.dummyFighter.name,
+      v.name,
+      { damage: 60, knockbackMps: 6, heavy: true, strength: 600, impact: 'knuckle-heavy' },
+      { x: -1, y: 0 },
+    );
     expect(v.combatant.canAct).toBe(false);
     run(scenes, 2.5);
     expect(scene.dummyFighter.combatant.hp).toBe(foeBefore);
@@ -124,12 +136,19 @@ describe('Vampiric Devour', () => {
 
   it('works the same for an AI-controlled Vesper', async () => {
     const intents = new PlayerIntents();
-    const scene = new FightArenaScene({ ...TRAINING_YARD, props: [], interiorWalls: [] }, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
-      player: 'inferno',
-      opponent: 'vesper',
-      difficulty: 'hard',
-      fightBack: true,
-    });
+    const scene = new FightArenaScene(
+      { ...TRAINING_YARD, props: [], interiorWalls: [] },
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'inferno',
+        opponent: 'vesper',
+        difficulty: 'hard',
+        fightBack: true,
+      },
+    );
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
     run(scenes, 6);

@@ -1,4 +1,4 @@
-import { type LoreChange, type LoreStore, LORE_MAX_CHARS } from '../lore/lore-store';
+import { LORE_MAX_CHARS, type LoreChange, type LoreStore } from '../lore/lore-store';
 
 /**
  * The Admin Console (owner request 30/11/2026): a compact tabbed panel over the admin tools. Fighter Configuration opens the existing
@@ -68,7 +68,10 @@ export class AdminConsole {
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Admin Console');
     const head = el('div', 'ac-head');
-    head.append(el('strong', '', 'ADMIN CONSOLE'), btn('✕', () => this.close(), 'ac-close'));
+    head.append(
+      el('strong', '', 'ADMIN CONSOLE'),
+      btn('✕', () => this.close(), 'ac-close'),
+    );
     this.tabs = el('div', 'ac-tabs');
     this.body = el('div', 'ac-body');
     this.note = el('div', 'ac-note');
@@ -99,11 +102,15 @@ export class AdminConsole {
   private render(): void {
     this.tabs.replaceChildren(
       ...TABS.map(([id, label]) => {
-        const b = btn(label, () => {
-          this.tab = id;
-          this.say('');
-          this.render();
-        }, `ac-tab${id === this.tab ? ' on' : ''}`);
+        const b = btn(
+          label,
+          () => {
+            this.tab = id;
+            this.say('');
+            this.render();
+          },
+          `ac-tab${id === this.tab ? ' on' : ''}`,
+        );
         return b;
       }),
     );
@@ -117,7 +124,11 @@ export class AdminConsole {
 
   private fighters(): void {
     this.body.append(
-      el('p', 'ac-line', 'Statistics, abilities, damage, cooldowns, effects and gameplay parameters are edited per fighter.'),
+      el(
+        'p',
+        'ac-line',
+        'Statistics, abilities, damage, cooldowns, effects and gameplay parameters are edited per fighter.',
+      ),
       btn('Open fighter settings', () => {
         this.close();
         this.o.openFighterConfig();
@@ -131,18 +142,26 @@ export class AdminConsole {
     const bar = el('div', 'ac-bar');
     for (const c of ['Fighters', 'Abilities', 'Game modes'] as const)
       bar.append(
-        btn(c, () => {
-          this.category = c;
-          this.render();
-        }, `ac-chip${c === this.category ? ' on' : ''}`),
+        btn(
+          c,
+          () => {
+            this.category = c;
+            this.render();
+          },
+          `ac-chip${c === this.category ? ' on' : ''}`,
+        ),
       );
     bar.append(
-      btn('Reset all temporary lore', () => {
-        this.o.lore.resetTemp();
-        this.o.onChange();
-        this.say('All temporary lore edits were reset.');
-        this.render();
-      }, 'ac-btn ac-danger'),
+      btn(
+        'Reset all temporary lore',
+        () => {
+          this.o.lore.resetTemp();
+          this.o.onChange();
+          this.say('All temporary lore edits were reset.');
+          this.render();
+        },
+        'ac-btn ac-danger',
+      ),
     );
     this.body.append(bar);
     const groups = new Map<string, LoreCatalogueEntry[]>();
@@ -217,21 +236,32 @@ export class AdminConsole {
         this.render();
       }),
     );
-    this.body.append(el('p', 'ac-line', 'A preset keeps the current temporary statistics, abilities and lore together.'), row);
+    this.body.append(
+      el('p', 'ac-line', 'A preset keeps the current temporary statistics, abilities and lore together.'),
+      row,
+    );
     const list = el('div', 'ac-scroll');
     for (const p of lore.presets()) {
       const r = el('div', 'ac-row ac-item');
       r.append(
-        el('span', 'ac-grow', `${p.name} · ${new Date(p.savedAt).toLocaleDateString('en-GB')} · ${Object.keys(p.lore).length} lore edits`),
+        el(
+          'span',
+          'ac-grow',
+          `${p.name} · ${new Date(p.savedAt).toLocaleDateString('en-GB')} · ${Object.keys(p.lore).length} lore edits`,
+        ),
         btn('Load', () => {
           lore.loadPreset(p.id);
           this.o.onChange();
           this.say(`Loaded "${p.name}" as temporary edits.`);
         }),
-        btn('Delete', () => {
-          lore.deletePreset(p.id);
-          this.render();
-        }, 'ac-btn ac-danger'),
+        btn(
+          'Delete',
+          () => {
+            lore.deletePreset(p.id);
+            this.render();
+          },
+          'ac-btn ac-danger',
+        ),
       );
       list.append(r);
     }
@@ -261,11 +291,19 @@ export class AdminConsole {
     const list = el('div', 'ac-scroll');
     for (const c of changes) {
       const r = el('div', 'ac-change');
-      r.append(el('strong', '', c.key), el('div', 'ac-from', `was: ${c.from.slice(0, 160)}`), el('div', 'ac-to', `now: ${c.to.slice(0, 160)}`));
+      r.append(
+        el('strong', '', c.key),
+        el('div', 'ac-from', `was: ${c.from.slice(0, 160)}`),
+        el('div', 'ac-to', `now: ${c.to.slice(0, 160)}`),
+      );
       list.append(r);
     }
     this.body.append(list);
-    const publish = btn(this.o.publishUrl ? 'Publish to GitHub' : 'Publish (download lore file)', () => void this.publish(), 'ac-btn ac-primary');
+    const publish = btn(
+      this.o.publishUrl ? 'Publish to GitHub' : 'Publish (download lore file)',
+      () => void this.publish(),
+      'ac-btn ac-primary',
+    );
     publish.disabled = changes.length === 0;
     this.body.append(
       publish,
@@ -306,7 +344,9 @@ export class AdminConsole {
       a.click();
       URL.revokeObjectURL(a.href);
       lore.recordVersion('Downloaded for commit');
-      this.say('Downloaded published.json. Commit it as src/data/lore/published.json to make the lore permanent; the temporary edits stay until then.');
+      this.say(
+        'Downloaded published.json. Commit it as src/data/lore/published.json to make the lore permanent; the temporary edits stay until then.',
+      );
     }
     this.render();
   }
@@ -316,12 +356,22 @@ export class AdminConsole {
   private historyPane(): void {
     const lore = this.o.lore;
     const versions = [...lore.versions()].reverse();
-    this.body.append(el('p', 'ac-line', 'Earlier published lore (kept in this browser). Restoring loads it as temporary edits, so it can be reviewed and published again.'));
+    this.body.append(
+      el(
+        'p',
+        'ac-line',
+        'Earlier published lore (kept in this browser). Restoring loads it as temporary edits, so it can be reviewed and published again.',
+      ),
+    );
     const list = el('div', 'ac-scroll');
     for (const v of versions) {
       const r = el('div', 'ac-row ac-item');
       r.append(
-        el('span', 'ac-grow', `${v.label} · ${new Date(v.publishedAt).toLocaleString('en-GB')} · ${Object.keys(v.entries).length} entries`),
+        el(
+          'span',
+          'ac-grow',
+          `${v.label} · ${new Date(v.publishedAt).toLocaleString('en-GB')} · ${Object.keys(v.entries).length} entries`,
+        ),
         btn('Restore', () => {
           lore.restoreVersion(v.id);
           this.o.onChange();

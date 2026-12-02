@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gunSwapPose } from '../../../src/animation/ability-poses';
-import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import type { Pose } from '../../../src/animation/skeleton';
+import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 
 const base: Pose = {
   lean: 0,

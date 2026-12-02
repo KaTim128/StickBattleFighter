@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { INTERP_DELAY_S, LAG_DEADZONE_M, SNAP_DISTANCE_M, SnapshotBuffer, easeToward, roundSnap, type FightSnapshot, type FighterSnap } from '../../../src/online/snapshot';
+import {
+  easeToward,
+  type FighterSnap,
+  type FightSnapshot,
+  INTERP_DELAY_S,
+  LAG_DEADZONE_M,
+  roundSnap,
+  SNAP_DISTANCE_M,
+  SnapshotBuffer,
+} from '../../../src/online/snapshot';
 
 const f = (x: number, y = 0): FighterSnap => ({ x, y, h: 0, facing: 1, hp: 100, stamina: 50, state: 'idle' });
-const snap = (tick: number, x0: number, x1: number): FightSnapshot => ({ tick, timeS: tick * 0.05, fighters: [f(x0), f(x1)], acked: [tick, tick] });
+const snap = (tick: number, x0: number, x1: number): FightSnapshot => ({
+  tick,
+  timeS: tick * 0.05,
+  fighters: [f(x0), f(x1)],
+  acked: [tick, tick],
+});
 
 describe('SnapshotBuffer', () => {
   it('has nothing before the first snapshot', () => {
@@ -57,13 +71,21 @@ describe('easeToward (reconciliation)', () => {
     expect(p.x).toBeLessThan(0.81); // settles with the deadzone left over, never past the server
   });
   it('takes a large displacement (knockback, teleport) at once', () => {
-    expect(easeToward({ x: 0, y: 0 }, { x: SNAP_DISTANCE_M + 1, y: 0 }, 1 / 60)).toEqual({ x: SNAP_DISTANCE_M + 1, y: 0 });
+    expect(easeToward({ x: 0, y: 0 }, { x: SNAP_DISTANCE_M + 1, y: 0 }, 1 / 60)).toEqual({
+      x: SNAP_DISTANCE_M + 1,
+      y: 0,
+    });
   });
 });
 
 describe('snapshot size', () => {
   it('one tick is small enough to send 20 times a second on a phone link', () => {
-    const s: FightSnapshot = { tick: 123456, timeS: 6172.8, fighters: [roundSnap(f(12.3456789, -3.14159)), roundSnap(f(-7.1, 4.2))], acked: [999, 998] };
+    const s: FightSnapshot = {
+      tick: 123456,
+      timeS: 6172.8,
+      fighters: [roundSnap(f(12.3456789, -3.1234567)), roundSnap(f(-7.1, 4.2))],
+      acked: [999, 998],
+    };
     expect(JSON.stringify(s).length).toBeLessThan(420);
   });
 });

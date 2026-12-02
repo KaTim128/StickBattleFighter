@@ -208,29 +208,3 @@ export function landSquatPose(base: Pose): Pose {
     legBack: limb(-6, -104),
   };
 }
-
-/** Flat on the front: chest down, arms bent with the hands by the shoulders, legs straight back. */
-function pronePose(base: Pose): Pose {
-  return {
-    ...base,
-    lean: deg(-4),
-    head: deg(-20),
-    armFront: limb(150, -120),
-    armBack: limb(160, -110),
-    legFront: limb(6, -10),
-    legBack: limb(-8, -6),
-  };
-}
-
-/** Pushing up off the floor: arms straight under the chest, knees drawing in. */
-function pushUpPose(base: Pose): Pose {
-  return {
-    ...base,
-    lean: deg(-8),
-    head: deg(-10),
-    armFront: limb(92, 4),
-    armBack: limb(84, 8),
-    legFront: limb(70, -120),
-    legBack: limb(10, -60),
-  };
-}

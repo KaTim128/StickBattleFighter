@@ -23,7 +23,16 @@ export const screenAngle = (dx: number, dy: number): number => Math.atan2((dx + 
  * One bat seen from above and in front, flapping: the wings sweep up and down (foreshortened span plus lifted tips), with a
  * scalloped trailing edge, a small body, pricked ears and a red eye. `ang` is the way it flies on screen, `phase` the wing beat.
  */
-export function drawBat(g: Graphics, x: number, y: number, size: number, ang: number, phase: number, pal: Pal, alpha = 1): void {
+export function drawBat(
+  g: Graphics,
+  x: number,
+  y: number,
+  size: number,
+  ang: number,
+  phase: number,
+  pal: Pal,
+  alpha = 1,
+): void {
   const ux = Math.cos(ang);
   const uy = Math.sin(ang);
   const flap = Math.sin(phase);
@@ -63,7 +72,14 @@ export function drawBat(g: Graphics, x: number, y: number, size: number, ang: nu
 }
 
 /** A strand: connected segments that thin from `w0` to `w1`. */
-function strand(g: Graphics, pts: readonly { x: number; y: number }[], w0: number, w1: number, colour: number, alpha: number): void {
+function strand(
+  g: Graphics,
+  pts: readonly { x: number; y: number }[],
+  w0: number,
+  w1: number,
+  colour: number,
+  alpha: number,
+): void {
   for (let i = 1; i < pts.length; i++) {
     const k = i / (pts.length - 1);
     g.moveTo(pts[i - 1]!.x, pts[i - 1]!.y)
@@ -77,7 +93,16 @@ function leaf(g: Graphics, x: number, y: number, len: number, ang: number, colou
   const ux = Math.cos(ang);
   const uy = Math.sin(ang);
   const w = len * 0.32;
-  g.poly([x, y, x + ux * len * 0.5 - uy * w, y + uy * len * 0.5 + ux * w, x + ux * len, y + uy * len, x + ux * len * 0.5 + uy * w, y + uy * len * 0.5 - ux * w]).fill({
+  g.poly([
+    x,
+    y,
+    x + ux * len * 0.5 - uy * w,
+    y + uy * len * 0.5 + ux * w,
+    x + ux * len,
+    y + uy * len,
+    x + ux * len * 0.5 + uy * w,
+    y + uy * len * 0.5 - ux * w,
+  ]).fill({
     color: colour,
     alpha,
   });
@@ -85,11 +110,12 @@ function leaf(g: Graphics, x: number, y: number, len: number, ang: number, colou
 
 /** A flapping, weaving bat for each bolt of Nightwing Volley: it zig-zags across the real flight line and leaves a few fading bats. */
 export function drawBatBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, t: number): void {
-  const seed = ((Math.sin(p.dir.x * 12.9898 + p.dir.y * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const seed = (((Math.sin(p.dir.x * 12.9898 + p.dir.y * 78.233) * 43758.5453) % 1) + 1) % 1;
   const ph = seed * TAU;
   const px = -p.dir.y;
   const py = p.dir.x;
-  const weave = (along: number): number => Math.sin(t * 8 + ph - along * 5) * 0.28 + Math.sin(t * 13 + ph * 2 - along * 7) * 0.09;
+  const weave = (along: number): number =>
+    Math.sin(t * 8 + ph - along * 5) * 0.28 + Math.sin(t * 13 + ph * 2 - along * 7) * 0.09;
   p.trail.forEach((q, i) => {
     const k = (i + 1) / (p.trail.length + 1);
     const w = weave(1 - k);
@@ -135,7 +161,10 @@ export function drawToxicPool(f: Graphics, g: Graphics, c: Cloud, pal: Pal, t: n
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * TAU + t * 0.45 * (i % 2 ? 1 : -1);
     const r = rad * (0.4 + 0.15 * Math.sin(t * 0.8 + i));
-    f.circle(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, rad * (0.36 + 0.05 * Math.sin(t + i * 2))).fill({ color: i % 2 ? pal.hot : pal.deep, alpha: 0.15 * life });
+    f.circle(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, rad * (0.36 + 0.05 * Math.sin(t + i * 2))).fill({
+      color: i % 2 ? pal.hot : pal.deep,
+      alpha: 0.15 * life,
+    });
   }
   for (let arm = 0; arm < 2; arm++) {
     const pts: { x: number; y: number }[] = [];
@@ -144,7 +173,10 @@ export function drawToxicPool(f: Graphics, g: Graphics, c: Cloud, pal: Pal, t: n
       const a = arm * Math.PI + t * 0.9 + u * 3.4;
       pts.push({ x: c.x + Math.cos(a) * rad * (0.15 + 0.8 * u), y: c.y + Math.sin(a) * rad * (0.15 + 0.8 * u) });
     }
-    for (let i = 1; i < pts.length; i++) f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y).lineTo(pts[i]!.x, pts[i]!.y).stroke({ width: 0.14 * (1 - i / 18), color: pal.bright, alpha: 0.22 * life, cap: 'round' });
+    for (let i = 1; i < pts.length; i++)
+      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y)
+        .lineTo(pts[i]!.x, pts[i]!.y)
+        .stroke({ width: 0.14 * (1 - i / 18), color: pal.bright, alpha: 0.22 * life, cap: 'round' });
   }
   for (let i = 0; i < 9; i++) {
     const cyc = (t * 0.45 + i * 0.37) % 1;
@@ -168,7 +200,10 @@ export function drawRootsWarning(f: Graphics, g: Graphics, tg: Telegraph, pal: P
   f.circle(tg.x, tg.y, R).stroke({ width: 0.08, color: pal.bright, alpha: 0.5 + 0.3 * Math.sin(t * 14) });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU + t * 0.25;
-    f.circle(tg.x + Math.cos(a) * R * 0.5, tg.y + Math.sin(a) * R * 0.5, R * 0.4).fill({ color: pal.hot, alpha: 0.07 + 0.05 * Math.sin(t * 1.2 + i) });
+    f.circle(tg.x + Math.cos(a) * R * 0.5, tg.y + Math.sin(a) * R * 0.5, R * 0.4).fill({
+      color: pal.hot,
+      alpha: 0.07 + 0.05 * Math.sin(t * 1.2 + i),
+    });
   }
   const roots = 11;
   for (let r = 0; r < roots; r++) {
@@ -182,14 +217,22 @@ export function drawRootsWarning(f: Graphics, g: Graphics, tg: Telegraph, pal: P
     }
     for (let i = 1; i < pts.length; i++) {
       const w = 0.2 * (1 - i / 16);
-      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y).lineTo(pts[i]!.x, pts[i]!.y).stroke({ width: w, color: pal.deep, alpha: 0.95, cap: 'round' });
-      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y).lineTo(pts[i]!.x, pts[i]!.y).stroke({ width: w * 0.3, color: pal.bright, alpha: 0.75, cap: 'round' });
+      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y)
+        .lineTo(pts[i]!.x, pts[i]!.y)
+        .stroke({ width: w, color: pal.deep, alpha: 0.95, cap: 'round' });
+      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y)
+        .lineTo(pts[i]!.x, pts[i]!.y)
+        .stroke({ width: w * 0.3, color: pal.bright, alpha: 0.75, cap: 'round' });
     }
     const tip = pts[pts.length - 1]!;
     // The root's tip rears up out of the ground and sheds a spore or two.
     const up = iso(tip.x, tip.y, 0.25 + 0.2 * Math.sin(t * 6 + r));
     g.circle(up.x, up.y, 0.06).fill({ color: pal.core, alpha: 0.9 * clamp01(k * 3) });
-    const sp = iso(tip.x + Math.sin(t + r) * 0.2, tip.y + Math.cos(t + r) * 0.2, 0.4 + ((t * 0.5 + r * 0.31) % 1) * 1.0);
+    const sp = iso(
+      tip.x + Math.sin(t + r) * 0.2,
+      tip.y + Math.cos(t + r) * 0.2,
+      0.4 + ((t * 0.5 + r * 0.31) % 1) * 1.0,
+    );
     g.circle(sp.x, sp.y, 0.035).fill({ color: pal.bright, alpha: 0.7 });
   }
 }
@@ -208,7 +251,11 @@ export function drawBloodMoonWarning(f: Graphics, g: Graphics, tg: Telegraph, pa
       const kk = clamp01(tg.ageS / tg.durationS + tt * 0.02);
       const a = (i / n) * TAU + t * 2.4 + kk * 5 + (i % 3);
       const r = R * (1.05 - 0.8 * kk * kk) * (0.75 + 0.25 * ((i * 0.37) % 1));
-      return iso(tg.x + Math.cos(a) * r, tg.y + Math.sin(a) * r, 0.5 + 0.9 * ((i * 0.53) % 1) + 0.1 * Math.sin(t * 5 + i));
+      return iso(
+        tg.x + Math.cos(a) * r,
+        tg.y + Math.sin(a) * r,
+        0.5 + 0.9 * ((i * 0.53) % 1) + 0.1 * Math.sin(t * 5 + i),
+      );
     };
     const c = at(0);
     const nx = at(1);
@@ -217,7 +264,19 @@ export function drawBloodMoonWarning(f: Graphics, g: Graphics, tg: Telegraph, pa
 }
 
 /** Nocturne Cage: three tiers of bats circling the vortex, tighter and faster toward the middle; on collapse they burst outward. */
-export function drawBatVortex(f: Graphics, g: Graphics, x: number, y: number, radiusM: number, collapseR: number, open: number, closing: number, collapseK: number | null, pal: Pal, t: number): void {
+export function drawBatVortex(
+  f: Graphics,
+  g: Graphics,
+  x: number,
+  y: number,
+  radiusM: number,
+  collapseR: number,
+  open: number,
+  closing: number,
+  collapseK: number | null,
+  pal: Pal,
+  t: number,
+): void {
   if (collapseK !== null) {
     const r = collapseR * (1 - (1 - collapseK) * (1 - collapseK));
     const fade = 1 - collapseK;
@@ -324,12 +383,37 @@ export class CreatureFx {
   }
 
   /** A burst of bats from a point: each flies out along its own curving path. */
-  private scatter(x: number, y: number, z: number, count: number, speed: number, lifeS: number, size: number, pal: Pal, dirX = 0, dirY = 0, arc = TAU): void {
+  private scatter(
+    x: number,
+    y: number,
+    z: number,
+    count: number,
+    speed: number,
+    lifeS: number,
+    size: number,
+    pal: Pal,
+    dirX = 0,
+    dirY = 0,
+    arc = TAU,
+  ): void {
     const base = dirX === 0 && dirY === 0 ? 0 : Math.atan2(dirY, dirX);
     for (let i = 0; i < count; i++) {
       const a = base + (arc >= TAU ? this.rand() * TAU : (this.rand() - 0.5) * arc);
       const s = speed * (0.6 + this.rand() * 0.8);
-      this.flier({ x, y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 0.4 + this.rand() * 0.8, curl: (this.rand() - 0.5) * 5, ageS: 0, lifeS: lifeS * (0.7 + this.rand() * 0.5), size, phase: this.rand() * TAU, pal });
+      this.flier({
+        x,
+        y,
+        z,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s,
+        vz: 0.4 + this.rand() * 0.8,
+        curl: (this.rand() - 0.5) * 5,
+        ageS: 0,
+        lifeS: lifeS * (0.7 + this.rand() * 0.5),
+        size,
+        phase: this.rand() * TAU,
+        pal,
+      });
     }
   }
 
@@ -348,16 +432,63 @@ export class CreatureFx {
         // The transformation: a ring of bats spirals into the body, which becomes a bat.
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * TAU;
-          this.flier({ x: fx.x, y: fx.y, z: 0.9, vx: 0, vy: 0, vz: 0, curl: 0, ageS: 0, lifeS: 0.55, size: 0.3, phase: this.rand() * TAU, pal: pal ?? BAT_PAL, orbit: { cx: fx.x, cy: fx.y, ang: a, rad: 1.9 + this.rand() * 0.5, angV: 7, radV: -3.2 } });
+          this.flier({
+            x: fx.x,
+            y: fx.y,
+            z: 0.9,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            curl: 0,
+            ageS: 0,
+            lifeS: 0.55,
+            size: 0.3,
+            phase: this.rand() * TAU,
+            pal: pal ?? BAT_PAL,
+            orbit: { cx: fx.x, cy: fx.y, ang: a, rad: 1.9 + this.rand() * 0.5, angV: 7, radV: -3.2 },
+          });
         }
-        this.mark({ kind: 'ring', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 0.5, size: 1.8, stab: 0, pal: pal ?? BAT_PAL });
+        this.mark({
+          kind: 'ring',
+          x: fx.x,
+          y: fx.y,
+          z: 0,
+          dx: 0,
+          dy: 0,
+          lifeS: 0.5,
+          size: 1.8,
+          stab: 0,
+          pal: pal ?? BAT_PAL,
+        });
         break;
       }
       case 'vampiric-devour':
         if (fx.kind === 'impact') {
           // The bite: two fangs and a burst of blood at the neck, a sharp spray along the pull.
-          this.mark({ kind: 'fang', x: fx.x, y: fx.y, z: 1.4, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: 0.6, size: 0.6, stab: 0, pal: pal ?? BAT_PAL });
-          this.mark({ kind: 'ring', x: fx.x, y: fx.y, z: 1.2, dx: 0, dy: 0, lifeS: 0.35, size: 0.9, stab: 0, pal: pal ?? BAT_PAL });
+          this.mark({
+            kind: 'fang',
+            x: fx.x,
+            y: fx.y,
+            z: 1.4,
+            dx: Math.cos(ang),
+            dy: Math.sin(ang),
+            lifeS: 0.6,
+            size: 0.6,
+            stab: 0,
+            pal: pal ?? BAT_PAL,
+          });
+          this.mark({
+            kind: 'ring',
+            x: fx.x,
+            y: fx.y,
+            z: 1.2,
+            dx: 0,
+            dy: 0,
+            lifeS: 0.35,
+            size: 0.9,
+            stab: 0,
+            pal: pal ?? BAT_PAL,
+          });
           this.scatter(fx.x, fx.y, 1.4, 12, 6, 0.6, 0.22, pal ?? BAT_PAL, dx, dy, 3);
         } else if (fx.kind === 'drain') {
           // Blood drawn from the neck, streaming toward the one drinking it (the direction given is victim to biter).
@@ -367,23 +498,79 @@ export class CreatureFx {
       case 'bloodfang-rend':
         if (fx.kind === 'impact') {
           const last = (fx.stab ?? 1) >= 4;
-          this.mark({ kind: 'rake', x: fx.x, y: fx.y, z: 1.0, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: last ? 0.45 : 0.3, size: last ? 1.4 : 1, stab: fx.stab ?? 1, pal: pal ?? BAT_PAL });
+          this.mark({
+            kind: 'rake',
+            x: fx.x,
+            y: fx.y,
+            z: 1.0,
+            dx: Math.cos(ang),
+            dy: Math.sin(ang),
+            lifeS: last ? 0.45 : 0.3,
+            size: last ? 1.4 : 1,
+            stab: fx.stab ?? 1,
+            pal: pal ?? BAT_PAL,
+          });
           if (last) this.scatter(fx.x, fx.y, 1, 6, 6, 0.6, 0.24, pal ?? BAT_PAL, dx, dy, 2.2);
         } else if (fx.kind === 'release') this.scatter(fx.x, fx.y, 0.9, 5, 3, 0.5, 0.22, pal ?? BAT_PAL, -dx, -dy, 1.2);
         break;
       case 'blood-moon-requiem':
         if (fx.kind === 'impact') {
           this.scatter(fx.x, fx.y, 0.8, 26, 8, 0.9, 0.3, pal ?? BAT_PAL);
-          this.mark({ kind: 'ring', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 0.7, size: fx.radiusM ?? 6, stab: 0, pal: pal ?? BAT_PAL });
+          this.mark({
+            kind: 'ring',
+            x: fx.x,
+            y: fx.y,
+            z: 0,
+            dx: 0,
+            dy: 0,
+            lifeS: 0.7,
+            size: fx.radiusM ?? 6,
+            stab: 0,
+            pal: pal ?? BAT_PAL,
+          });
         }
         break;
       case 'belati-rantai':
         if (fx.kind === 'impact') {
           if ((fx.radiusM ?? 0) >= 1.3) {
             // The landing: the finishing slash across the target, a ring on the floor and drops of blood-dark spray.
-            this.mark({ kind: 'sabit', x: fx.x, y: fx.y, z: 1.0, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: 0.5, size: 1.7, stab: 0, pal: pal ?? SWAMP_PAL });
-            this.mark({ kind: 'ring', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 0.45, size: 1.5, stab: 0, pal: pal ?? SWAMP_PAL });
-          } else this.mark({ kind: 'stab', x: fx.x, y: fx.y, z: 0.9, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: 0.35, size: 1, stab: 0, pal: pal ?? SWAMP_PAL });
+            this.mark({
+              kind: 'sabit',
+              x: fx.x,
+              y: fx.y,
+              z: 1.0,
+              dx: Math.cos(ang),
+              dy: Math.sin(ang),
+              lifeS: 0.5,
+              size: 1.7,
+              stab: 0,
+              pal: pal ?? SWAMP_PAL,
+            });
+            this.mark({
+              kind: 'ring',
+              x: fx.x,
+              y: fx.y,
+              z: 0,
+              dx: 0,
+              dy: 0,
+              lifeS: 0.45,
+              size: 1.5,
+              stab: 0,
+              pal: pal ?? SWAMP_PAL,
+            });
+          } else
+            this.mark({
+              kind: 'stab',
+              x: fx.x,
+              y: fx.y,
+              z: 0.9,
+              dx: Math.cos(ang),
+              dy: Math.sin(ang),
+              lifeS: 0.35,
+              size: 1,
+              stab: 0,
+              pal: pal ?? SWAMP_PAL,
+            });
         }
         break;
       case 'pusaran-sabit':
@@ -393,26 +580,94 @@ export class CreatureFx {
           const n = this.cutAt(fx.vfx);
           const last = fx.vfx === 'pusaran-sabit' ? (fx.radiusM ?? 0) > 0 && n >= 4 : n >= 3;
           const low = fx.vfx === 'langkah-payau' && last;
-          this.mark({ kind: 'sabit', x: fx.x, y: fx.y, z: low ? 0.25 : 1.0, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: last ? 0.5 : 0.3, size: last ? 1.6 : 0.9, stab: n, pal: pal ?? SWAMP_PAL });
+          this.mark({
+            kind: 'sabit',
+            x: fx.x,
+            y: fx.y,
+            z: low ? 0.25 : 1.0,
+            dx: Math.cos(ang),
+            dy: Math.sin(ang),
+            lifeS: last ? 0.5 : 0.3,
+            size: last ? 1.6 : 0.9,
+            stab: n,
+            pal: pal ?? SWAMP_PAL,
+          });
         }
         break;
       case 'jerat-rawa':
-        if (fx.kind === 'impact') this.mark({ kind: 'chainwrap', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 1.0, size: 1, stab: 0, pal: pal ?? SWAMP_PAL });
+        if (fx.kind === 'impact')
+          this.mark({
+            kind: 'chainwrap',
+            x: fx.x,
+            y: fx.y,
+            z: 0,
+            dx: 0,
+            dy: 0,
+            lifeS: 1.0,
+            size: 1,
+            stab: 0,
+            pal: pal ?? SWAMP_PAL,
+          });
         break;
       case 'bisa-bertakung':
-        if (fx.kind === 'impact') this.mark({ kind: 'sporebloom', x: fx.x, y: fx.y, z: 0.3, dx: 0, dy: 0, lifeS: 1.2, size: 1.3, stab: 0, pal: pal ?? TOXIC_PAL });
+        if (fx.kind === 'impact')
+          this.mark({
+            kind: 'sporebloom',
+            x: fx.x,
+            y: fx.y,
+            z: 0.3,
+            dx: 0,
+            dy: 0,
+            lifeS: 1.2,
+            size: 1.3,
+            stab: 0,
+            pal: pal ?? TOXIC_PAL,
+          });
         break;
       case 'raja-paya':
         if (fx.kind === 'impact') {
           // The sweep: a ring of cut right round him, roots jabbing up all over the area and a cloud of spores.
           const R = fx.radiusM ?? 5;
-          this.mark({ kind: 'sweep', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 0.55, size: R, stab: 0, pal: pal ?? TOXIC_PAL });
+          this.mark({
+            kind: 'sweep',
+            x: fx.x,
+            y: fx.y,
+            z: 0,
+            dx: 0,
+            dy: 0,
+            lifeS: 0.55,
+            size: R,
+            stab: 0,
+            pal: pal ?? TOXIC_PAL,
+          });
           for (let i = 0; i < 6; i++) {
             const a2 = (i / 6) * TAU + this.rand();
             const d = R * (0.35 + this.rand() * 0.55);
-            this.mark({ kind: 'rootburst', x: fx.x + Math.cos(a2) * d, y: fx.y + Math.sin(a2) * d, z: 0, dx: 0, dy: 0, lifeS: 0.8, size: 1, stab: 0, pal: pal ?? TOXIC_PAL });
+            this.mark({
+              kind: 'rootburst',
+              x: fx.x + Math.cos(a2) * d,
+              y: fx.y + Math.sin(a2) * d,
+              z: 0,
+              dx: 0,
+              dy: 0,
+              lifeS: 0.8,
+              size: 1,
+              stab: 0,
+              pal: pal ?? TOXIC_PAL,
+            });
           }
-          this.mark({ kind: 'sporebloom', x: fx.x, y: fx.y, z: 0.5, dx: 0, dy: 0, lifeS: 1.4, size: 2.4, stab: 0, pal: pal ?? TOXIC_PAL });
+          this.mark({
+            kind: 'sporebloom',
+            x: fx.x,
+            y: fx.y,
+            z: 0.5,
+            dx: 0,
+            dy: 0,
+            lifeS: 1.4,
+            size: 2.4,
+            stab: 0,
+            pal: pal ?? TOXIC_PAL,
+          });
         }
         break;
       default:
@@ -462,7 +717,10 @@ export class CreatureFx {
       let heading: number;
       if (b.orbit) {
         const o = b.orbit;
-        heading = screenAngle(-Math.sin(o.ang) * Math.sign(o.angV) - Math.cos(o.ang) * 0.6, Math.cos(o.ang) * Math.sign(o.angV) - Math.sin(o.ang) * 0.6);
+        heading = screenAngle(
+          -Math.sin(o.ang) * Math.sign(o.angV) - Math.cos(o.ang) * 0.6,
+          Math.cos(o.ang) * Math.sign(o.angV) - Math.sin(o.ang) * 0.6,
+        );
       } else heading = screenAngle(b.vx, b.vy);
       drawBat(g, c.x, c.y, b.size, heading, t * 22 + b.phase, b.pal, k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1);
     }
@@ -475,7 +733,11 @@ export class CreatureFx {
     const c = iso(m.x, m.y, m.z);
     switch (m.kind) {
       case 'ring':
-        f.circle(m.x, m.y, m.size * (0.2 + 0.8 * k)).stroke({ width: 0.12 * fade + 0.02, color: pal.bright, alpha: 0.8 * fade });
+        f.circle(m.x, m.y, m.size * (0.2 + 0.8 * k)).stroke({
+          width: 0.12 * fade + 0.02,
+          color: pal.bright,
+          alpha: 0.8 * fade,
+        });
         f.circle(m.x, m.y, m.size * (0.1 + 0.6 * k)).fill({ color: pal.hot, alpha: 0.18 * fade });
         break;
       case 'fang': {
@@ -484,8 +746,15 @@ export class CreatureFx {
         const gap = 0.28 * (1 - close) + 0.03;
         for (const s of [-1, 1]) {
           const x = c.x + s * gap;
-          g.poly([x - 0.05, c.y - 0.3 * m.size, x + 0.05, c.y - 0.3 * m.size, x, c.y + 0.02]).fill({ color: 0xfff4f4, alpha: fade });
-          g.poly([x - 0.05, c.y - 0.3 * m.size, x + 0.05, c.y - 0.3 * m.size, x, c.y + 0.02]).stroke({ width: 0.012, color: pal.hot, alpha: fade });
+          g.poly([x - 0.05, c.y - 0.3 * m.size, x + 0.05, c.y - 0.3 * m.size, x, c.y + 0.02]).fill({
+            color: 0xfff4f4,
+            alpha: fade,
+          });
+          g.poly([x - 0.05, c.y - 0.3 * m.size, x + 0.05, c.y - 0.3 * m.size, x, c.y + 0.02]).stroke({
+            width: 0.012,
+            color: pal.hot,
+            alpha: fade,
+          });
         }
         for (let i = 0; i < 6; i++) {
           const rise = k * (0.5 + i * 0.08);
@@ -537,7 +806,9 @@ export class CreatureFx {
             const u = (i / 14) * grow;
             const a = s2 * Math.PI + u * 9;
             const p = iso(m.x + Math.cos(a) * (0.28 - 0.05 * u), m.y + Math.sin(a) * (0.28 - 0.05 * u), u * 0.9);
-            g.ellipse(p.x, p.y, 0.035, i % 2 ? 0.015 : 0.03).stroke({ width: 0.012, color: 0x14161c, alpha: hold }).stroke({ width: 0.007, color: i % 2 ? 0x8a909e : 0xc8ccd8, alpha: hold });
+            g.ellipse(p.x, p.y, 0.035, i % 2 ? 0.015 : 0.03)
+              .stroke({ width: 0.012, color: 0x14161c, alpha: hold })
+              .stroke({ width: 0.007, color: i % 2 ? 0x8a909e : 0xc8ccd8, alpha: hold });
           }
         }
         break;
@@ -546,11 +817,18 @@ export class CreatureFx {
         // The blade bites in: a bright slit with sparks flung from it.
         const a = screenAngle(m.dx, m.dy);
         const len = 0.35 * (1 - k * 0.3);
-        g.moveTo(c.x - Math.cos(a) * len, c.y - Math.sin(a) * len).lineTo(c.x + Math.cos(a) * len, c.y + Math.sin(a) * len).stroke({ width: 0.06 * fade + 0.01, color: pal.bright, alpha: fade, cap: 'round' });
-        g.moveTo(c.x - Math.cos(a) * len, c.y - Math.sin(a) * len).lineTo(c.x + Math.cos(a) * len, c.y + Math.sin(a) * len).stroke({ width: 0.02, color: 0xffffff, alpha: fade, cap: 'round' });
+        g.moveTo(c.x - Math.cos(a) * len, c.y - Math.sin(a) * len)
+          .lineTo(c.x + Math.cos(a) * len, c.y + Math.sin(a) * len)
+          .stroke({ width: 0.06 * fade + 0.01, color: pal.bright, alpha: fade, cap: 'round' });
+        g.moveTo(c.x - Math.cos(a) * len, c.y - Math.sin(a) * len)
+          .lineTo(c.x + Math.cos(a) * len, c.y + Math.sin(a) * len)
+          .stroke({ width: 0.02, color: 0xffffff, alpha: fade, cap: 'round' });
         for (let i = 0; i < 6; i++) {
           const aa = m.seed + i * 1.05;
-          g.circle(c.x + Math.cos(aa) * k * 0.5, c.y + Math.sin(aa) * k * 0.4 - k * 0.2, 0.02).fill({ color: pal.core, alpha: fade });
+          g.circle(c.x + Math.cos(aa) * k * 0.5, c.y + Math.sin(aa) * k * 0.4 - k * 0.2, 0.02).fill({
+            color: pal.core,
+            alpha: fade,
+          });
         }
         break;
       }
@@ -558,8 +836,16 @@ export class CreatureFx {
         // A ring of cut sweeping right round the area: a bright bladed edge chasing a fading tail.
         const R = m.size;
         const head = Math.min(1, k * 2.2) * TAU;
-        f.arc(m.x, m.y, R * 0.92, m.seed, m.seed + head).stroke({ width: 0.3 * fade + 0.04, color: pal.hot, alpha: 0.6 * fade });
-        f.arc(m.x, m.y, R * 0.92, m.seed + Math.max(0, head - 1.2), m.seed + head).stroke({ width: 0.12 * fade + 0.02, color: pal.core, alpha: fade });
+        f.arc(m.x, m.y, R * 0.92, m.seed, m.seed + head).stroke({
+          width: 0.3 * fade + 0.04,
+          color: pal.hot,
+          alpha: 0.6 * fade,
+        });
+        f.arc(m.x, m.y, R * 0.92, m.seed + Math.max(0, head - 1.2), m.seed + head).stroke({
+          width: 0.12 * fade + 0.02,
+          color: pal.core,
+          alpha: fade,
+        });
         f.circle(m.x, m.y, R * 0.92).fill({ color: pal.deep, alpha: 0.18 * fade });
         break;
       }
@@ -568,8 +854,15 @@ export class CreatureFx {
         for (let i = 0; i < 14; i++) {
           const a = i * 2.39996 + m.seed;
           const r = 0.15 + k * 0.7 * ((i * 0.37) % 1) * m.size;
-          const p = iso(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, m.z + k * (0.6 + (i % 4) * 0.2) + 0.05 * Math.sin(t * 6 + i));
-          g.circle(p.x, p.y, 0.04 * (1 + 0.3 * Math.sin(t * 8 + i)) * m.size).fill({ color: i % 2 ? pal.core : pal.bright, alpha: 0.85 * fade });
+          const p = iso(
+            m.x + Math.cos(a) * r,
+            m.y + Math.sin(a) * r,
+            m.z + k * (0.6 + (i % 4) * 0.2) + 0.05 * Math.sin(t * 6 + i),
+          );
+          g.circle(p.x, p.y, 0.04 * (1 + 0.3 * Math.sin(t * 8 + i)) * m.size).fill({
+            color: i % 2 ? pal.core : pal.bright,
+            alpha: 0.85 * fade,
+          });
           g.circle(p.x, p.y, 0.09 * m.size).fill({ color: pal.bright, alpha: 0.14 * fade });
         }
         for (let i = 0; i < 5; i++) {

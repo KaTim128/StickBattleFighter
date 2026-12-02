@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cleanName, isRoomCode, makeRoomCode, parseClientMessage, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '../../../src/online/protocol';
+import {
+  cleanName,
+  isRoomCode,
+  makeRoomCode,
+  parseClientMessage,
+  ROOM_CODE_ALPHABET,
+  ROOM_CODE_LENGTH,
+} from '../../../src/online/protocol';
 import { RECONNECT_GRACE_S, ROOM_IDLE_EXPIRY_S, Room } from '../../../src/online/room';
 
 const FIGHTERS = new Set(['inferno', 'vesper', 'rawa']);
@@ -15,12 +22,16 @@ describe('online protocol (owner, 02/12/2026)', () => {
   it('names are 1 to 10 letters or numbers, spaces collapsed', () => {
     expect(cleanName('Katim 12')).toBe('Katim 12');
     expect(cleanName('  a   b ')).toBe('a b');
-    for (const bad of ['', '          ', 'toolongname1', '<script>', 'Åke', 42, null]) expect(cleanName(bad)).toBeNull();
+    for (const bad of ['', '          ', 'toolongname1', '<script>', 'Åke', 42, null])
+      expect(cleanName(bad)).toBeNull();
   });
 
   it('room codes use only unambiguous characters and are validated', () => {
     let i = 0;
-    const code = makeRoomCode(() => ((i += 0.137) % 1));
+    const code = makeRoomCode(() => {
+      i += 0.137;
+      return i % 1;
+    });
     expect(code).toHaveLength(ROOM_CODE_LENGTH);
     expect(isRoomCode(code)).toBe(true);
     for (const c of ['0', 'O', '1', 'I', 'L']) expect(ROOM_CODE_ALPHABET).not.toContain(c);
@@ -28,11 +39,23 @@ describe('online protocol (owner, 02/12/2026)', () => {
   });
 
   it('parses good messages and refuses everything else', () => {
-    expect(parseClientMessage('{"t":"hello","name":"Katim"}')).toEqual({ ok: true, value: { t: 'hello', name: 'Katim' } });
+    expect(parseClientMessage('{"t":"hello","name":"Katim"}')).toEqual({
+      ok: true,
+      value: { t: 'hello', name: 'Katim' },
+    });
     expect(parseClientMessage('{"t":"pick","fighter":"vesper"}').ok).toBe(true);
     expect(parseClientMessage('{"t":"arena","arena":"house"}').ok).toBe(true);
     expect(parseClientMessage('{"t":"ready","ready":true}').ok).toBe(true);
-    for (const bad of ['nope', '[]', '{"t":"hello","name":"<b>"}', '{"t":"pick","fighter":"../x"}', '{"t":"arena","arena":"training-yard"}', '{"t":"ready","ready":"yes"}', '{"t":"fly"}', 'x'.repeat(600)])
+    for (const bad of [
+      'nope',
+      '[]',
+      '{"t":"hello","name":"<b>"}',
+      '{"t":"pick","fighter":"../x"}',
+      '{"t":"arena","arena":"training-yard"}',
+      '{"t":"ready","ready":"yes"}',
+      '{"t":"fly"}',
+      'x'.repeat(600),
+    ])
       expect(parseClientMessage(bad).ok, bad.slice(0, 30)).toBe(false);
   });
 });
@@ -72,7 +95,13 @@ describe('Room (two seats, host, lobby)', () => {
     expect(r.start('b')).toMatchObject({ ok: false, code: 'not-host' });
     expect(r.start('a').ok).toBe(true);
     expect(r.phase).toBe('fight');
-    expect(r.setup()).toEqual({ arena: 'house', players: [{ id: 'a', name: 'Alice', fighter: 'inferno' }, { id: 'b', name: 'Bob', fighter: 'vesper' }] });
+    expect(r.setup()).toEqual({
+      arena: 'house',
+      players: [
+        { id: 'a', name: 'Alice', fighter: 'inferno' },
+        { id: 'b', name: 'Bob', fighter: 'vesper' },
+      ],
+    });
     // Once the fight is on nothing in the lobby changes, and no one new can sit down.
     expect(r.pick('a', 'rawa')).toMatchObject({ ok: false, code: 'wrong-phase' });
     expect(r.join('c', 'Cy', 5)).toMatchObject({ ok: false, code: 'wrong-phase' });

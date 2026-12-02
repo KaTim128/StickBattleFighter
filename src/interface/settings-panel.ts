@@ -20,7 +20,12 @@ export class SettingsPanel {
     private readonly settings: SettingsState,
     private readonly onOpenChange: (open: boolean) => void,
     /** Game actions shown at the bottom: leave the fight; open the controls of the fighter being played. */
-    actions: { leave?: () => void; fighterControls?: () => void; changeCharacter?: () => void; /** Change Character shows only while this is true (Open Zone, owner 02/12/2026). */ canChangeCharacter?: () => boolean; } = {},
+    actions: {
+      leave?: () => void;
+      fighterControls?: () => void;
+      changeCharacter?: () => void /** Change Character shows only while this is true (Open Zone, owner 02/12/2026). */;
+      canChangeCharacter?: () => boolean;
+    } = {},
     /** Escape cancels an ability being aimed instead (owner, 12/11/2026); true when it did. */
     private readonly escapeTaken: () => boolean = () => false,
   ) {

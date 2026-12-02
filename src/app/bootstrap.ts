@@ -3,10 +3,9 @@ import type { AbilityHudState } from '../abilities/ability-caster';
 import { ABILITY_KITS } from '../abilities/kits';
 import { applyLoadout, loadoutAfterSwap } from '../abilities/loadout';
 import { LoadoutStore } from '../abilities/loadout-store';
+import { AdminConsole, type LoreCatalogueEntry } from '../admin/admin-console';
 import { isAdminName } from '../admin/local-access';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
-import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo } from '../online/online-client';
-import { OnlineSession } from '../online/online-session';
 import { AmbiencePlayer } from '../audio/ambience';
 import { AudioClip, MusicLoop, musicFor } from '../audio/music';
 import { MusicDirector } from '../audio/music-director';
@@ -17,12 +16,9 @@ import { BUILT_IN_LIBRARY, DEFAULT_CAST, withEntries } from '../characters/libra
 import { loadCharacter } from '../characters/load';
 import { withOverrides } from '../characters/overrides';
 import { resolveCharacter } from '../characters/resolve';
-import { AdminConsole, type LoreCatalogueEntry } from '../admin/admin-console';
-import publishedLore from '../data/lore/published.json';
-import { LoreStore } from '../lore/lore-store';
-import { clashEntry, rankClash } from '../combat/clash-ranking';
 import { adminCharacters, playableFighters } from '../characters/roster';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
+import { clashEntry, rankClash } from '../combat/clash-ranking';
 import { FpsMeter } from '../core/fps-meter';
 import { GameLoop } from '../core/game-loop';
 import { SceneManager } from '../core/scene';
@@ -34,6 +30,7 @@ import { OFFICE } from '../data/arenas/office';
 import { TRAINING_YARD } from '../data/arenas/training-yard';
 import { AMBIENCES } from '../data/audio/ambiences';
 import { BATTLE_MUSIC, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CLICK } from '../data/audio/music';
+import publishedLore from '../data/lore/published.json';
 import { SELECT_STANCES } from '../data/presentation/select-stances';
 import { codeLabel } from '../input/bindings';
 import { onDebugImpact, onDebugToggle, onFirstInput, onToggleDummyAttacks, onToggleMute } from '../input/debug-keys';
@@ -61,15 +58,18 @@ import { TimeStopVeil } from '../interface/time-stop-veil';
 import { TopHud, UltimateShowcase } from '../interface/top-hud';
 import { TutorialOverlay } from '../interface/tutorial-overlay';
 import { inTheDark, VisionVeil, viewAfflictions } from '../interface/vision-veil';
+import { LoreStore } from '../lore/lore-store';
 import { aiTeam } from '../modes/team/team-battle';
+import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo } from '../online/online-client';
+import { OnlineSession } from '../online/online-session';
 import { initPhysics } from '../physics/physics-world';
 import { loadPlayerName, savePlayerName } from '../progression/player-name';
 import { DebugOverlay } from '../rendering/debug-overlay';
+import { isLiteTier, readTierSignals, STRIP_FULL, STRIP_LITE } from '../rendering/device-tier';
 import { createTextureLoader } from '../rendering/pixi-assets';
 import { renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
 import { createRenderSurface } from '../rendering/renderer';
-import { STRIP_FULL, STRIP_LITE, isLiteTier, readTierSignals } from '../rendering/device-tier';
 import { getStrips, putStrip, stripKey } from '../rendering/strip-cache';
 import { TutorialRun } from '../tutorial/tutorial';
 import { fighterSettingsHost } from './fighter-settings';
@@ -95,6 +95,8 @@ export interface EngineDebugInfo {
   scene: string | null;
   physicsSteps: number;
   framesRendered: number;
+  /** Frames in which the arena itself was drawn (not drawn under an opaque full-screen page). */
+  arenaFramesDrawn: number;
   crate: { x: number; y: number; speed: number } | null;
   player: PlayerState | null;
   camera: CameraState | null;
@@ -197,7 +199,9 @@ function readOnlineInfo(): OnlineFightInfo | null {
   try {
     const raw = sessionStorage.getItem(ONLINE_STORAGE_KEY);
     const v = raw ? (JSON.parse(raw) as Partial<OnlineFightInfo>) : null;
-    return v && typeof v.code === 'string' && typeof v.token === 'string' && (v.seat === 0 || v.seat === 1) ? (v as OnlineFightInfo) : null;
+    return v && typeof v.code === 'string' && typeof v.token === 'string' && (v.seat === 0 || v.seat === 1)
+      ? (v as OnlineFightInfo)
+      : null;
   } catch {
     return null;
   }
@@ -350,18 +354,18 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       ? new EngineCheckScene(app.stage, textures, viewport, optionalTextures)
       : new FightArenaScene(
           withOnlineArena(
-          withStarts(
-            sceneName === 'training-yard'
-              ? TRAINING_YARD
-              : sceneName === 'house'
-                ? HOUSE_FIGHT
-                : sceneName === 'colosseum'
-                  ? COLOSSEUM
-                  : OFFICE,
-            params.get('playerAt'),
-            params.get('dummyAt'),
-          ),
-          onlineInfo !== null,
+            withStarts(
+              sceneName === 'training-yard'
+                ? TRAINING_YARD
+                : sceneName === 'house'
+                  ? HOUSE_FIGHT
+                  : sceneName === 'colosseum'
+                    ? COLOSSEUM
+                    : OFFICE,
+              params.get('playerAt'),
+              params.get('dummyAt'),
+            ),
+            onlineInfo !== null,
           ),
           app.stage,
           intents,
@@ -416,7 +420,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         if (!note.classList.contains('final')) finish('Disconnected from the room.');
       },
       snap: (s) => online?.onSnapshot(s),
-      result: (m) => finish(`${m.winner === (onlineInfo.seat === 0 ? 'p1' : 'p2') ? 'YOU WIN' : 'YOU LOSE'}${m.by === 'forfeit' ? ' (opponent left)' : ''}`),
+      result: (m) =>
+        finish(
+          `${m.winner === (onlineInfo.seat === 0 ? 'p1' : 'p2') ? 'YOU WIN' : 'YOU LOSE'}${m.by === 'forfeit' ? ' (opponent left)' : ''}`,
+        ),
     });
     online = new OnlineSession(scene, intents, onlineInfo.seat, (frame) => client.send({ t: 'input', frame }));
     client.resume(onlineInfo.token);
@@ -426,7 +433,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   if (params.has('debug')) overlay.setVisible(true);
   onDebugToggle(window, () => overlay.toggle());
   const combatText = new CombatText(document.body);
-  const abilityHud = new AbilityHud(document.body, () => settings.bindings, (slot) => intents.pressAbility(slot)); // after the touch controls: it paints their ability buttons
+  const abilityHud = new AbilityHud(
+    document.body,
+    () => settings.bindings,
+    (slot) => intents.pressAbility(slot),
+  ); // after the touch controls: it paints their ability buttons
   const clashHud = new ClashHud(document.body);
   const topHud = new TopHud(document.body);
   // Open Zone: the opponent on/off switch in the middle of the top bar (owner, 02/12/2026); it takes effect at once.
@@ -547,6 +558,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     scene: scenes.active?.name ?? null,
     physicsSteps: 0,
     framesRendered: 0,
+    arenaFramesDrawn: 0,
     crate: null,
     player: null,
     camera: null,
@@ -614,8 +626,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
 
       // The front end (title, Game Modes, fighter select) is a full-screen opaque page over a frozen arena: drawing that arena every frame cost a phone or
       // tablet its whole frame budget and made fighter select lag (owner, 02/12/2026). While it is up the arena is not rendered; the first frame after
-      // it closes draws it again.
-      const arenaHidden = pausedBy.has('front');
+      // it closes draws it again. The fighter settings menu ('menu') is just as opaque and full-screen; drawing a fight behind it made the page crawl at
+      // about 5 frames per second without a GPU (02/12/2026).
+      const arenaHidden = pausedBy.has('front') || pausedBy.has('menu');
       if (!arenaHidden) scenes.render(alpha, frameDtS);
       if (!arenaHidden && overlay.enabled && scene.physics) {
         overlay.draw(scene.physics.debugLines(), {
@@ -625,7 +638,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           'asset failures': assetFailures.length,
         });
       }
-      if (!arenaHidden) app.render();
+      if (!arenaHidden) {
+        app.render();
+        debug.arenaFramesDrawn++;
+      }
 
       debug.framesRendered++;
       debug.physicsSteps = physicsSteps;
@@ -835,15 +851,34 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     (id) => {
       // The details screen: ratings and abilities for this device, with the player's own keys.
       const def = loadCharacter(id, tunedLibrary()).def;
-      const sheet = fighterSheet(def, touchDevice ? 'touch' : 'desktop', settings.bindings, loadoutStore.get(playerName, id));
+      const sheet = fighterSheet(
+        def,
+        touchDevice ? 'touch' : 'desktop',
+        settings.bindings,
+        loadoutStore.get(playerName, id),
+      );
       // Weight and Clash advantage (spec 10.4): ranked from the real Clash formula over the playable roster, never typed in.
-      const roster = rankClash(playableFighters(tunedLibrary()).map((c) => clashEntry(loadCharacter(c.id, tunedLibrary()).def)));
+      const roster = rankClash(
+        playableFighters(tunedLibrary()).map((c) => clashEntry(loadCharacter(c.id, tunedLibrary()).def)),
+      );
       const mine = roster.findIndex((e) => e.id === id);
       return {
         ...sheet,
-        abilities: sheet.abilities.map((a) => ({ ...a, description: lore.text(`ability:${a.id}:desc`, a.description) })),
+        abilities: sheet.abilities.map((a) => ({
+          ...a,
+          description: lore.text(`ability:${a.id}:desc`, a.description),
+        })),
         ...(mine >= 0
-          ? { clash: { weightKg: roster[mine]!.weightKg, style: roster[mine]!.style, factor: roster[mine]!.factor, rank: mine + 1, of: roster.length, top: roster.slice(0, 5) } }
+          ? {
+              clash: {
+                weightKg: roster[mine]!.weightKg,
+                style: roster[mine]!.style,
+                factor: roster[mine]!.factor,
+                rank: mine + 1,
+                of: roster.length,
+                top: roster.slice(0, 5),
+              },
+            }
           : {}),
       };
     },
@@ -882,7 +917,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     window.location.search = next.toString();
   };
   /** 2 vs 2: a new fight with this fighter, a random AI partner and two random AI foes. */
-  const goToSquadFight = (fighter: string, arena: string, difficulty: string, picks?: { ally?: string; foes?: readonly [string, string] }): void => {
+  const goToSquadFight = (
+    fighter: string,
+    arena: string,
+    difficulty: string,
+    picks?: { ally?: string; foes?: readonly [string, string] },
+  ): void => {
     goFullscreen();
     const pool = menuFighters().map((f) => f.id);
     const pick = (): string => pool[Math.floor(Math.random() * pool.length)]!;
@@ -980,12 +1020,24 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const loreCatalogue = (): LoreCatalogueEntry[] => {
     const out: LoreCatalogueEntry[] = [];
     for (const f of playableFighters(tunedLibrary())) {
-      out.push({ key: `fighter:${f.id}:bio`, label: 'Biography', category: 'Fighters', group: f.displayName, fallback: f.description });
+      out.push({
+        key: `fighter:${f.id}:bio`,
+        label: 'Biography',
+        category: 'Fighters',
+        group: f.displayName,
+        fallback: f.description,
+      });
       const kit = loadCharacter(f.id, tunedLibrary()).def.abilities;
       if (!kit) continue;
       for (const def of [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5, kit.ult]) {
         if (def)
-          out.push({ key: `ability:${def.id}:desc`, label: def.name, category: 'Abilities', group: f.displayName, fallback: def.description ?? '' });
+          out.push({
+            key: `ability:${def.id}:desc`,
+            label: def.name,
+            category: 'Abilities',
+            group: f.displayName,
+            fallback: def.description ?? '',
+          });
       }
     }
     for (const [id, m] of Object.entries(MODE_TEXT))
@@ -1203,7 +1255,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       again.className = 'fe-go team-rematch';
       again.textContent = 'Rematch';
       again.addEventListener('click', () =>
-        goToSquadFight(params.get('character') ?? DEFAULT_CAST.player, sceneName, params.get('difficulty') ?? DEFAULT_DIFFICULTY),
+        goToSquadFight(
+          params.get('character') ?? DEFAULT_CAST.player,
+          sceneName,
+          params.get('difficulty') ?? DEFAULT_DIFFICULTY,
+        ),
       );
       const back = document.createElement('button');
       back.type = 'button';
@@ -1342,7 +1398,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     try {
       const fighters = adminFighters(); // every card in the Admin Panel needs its portrait
       const defs = fighters.map((f) => resolveCharacter(f.id, tunedLibrary()));
-      if (scene instanceof FightArenaScene) defs.push(scene.playerFighter.def, scene.dummyFighter.def, ...scene.squad.map((m) => m.def));
+      if (scene instanceof FightArenaScene)
+        defs.push(scene.playerFighter.def, scene.dummyFighter.def, ...scene.squad.map((m) => m.def));
       performance.mark('portraits-start');
       const urls = await renderPortraits(app, defs);
       performance.mark('portraits-end');
@@ -1380,7 +1437,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     // One drawing job at a time, so choosing quickly never piles up work on the page.
     stripQueue = stripQueue.then(async () => {
       const defs = todo.map((id) => resolveCharacter(id, tunedLibrary()));
-      const keys = defs.map((d, i) => stripKey(`${todo[i]!}@${stripSize.cellH}x${stripSize.frames}`, { def: d, stance: SELECT_STANCES[d.id] }));
+      const keys = defs.map((d, i) =>
+        stripKey(`${todo[i]!}@${stripSize.cellH}x${stripSize.frames}`, { def: d, stance: SELECT_STANCES[d.id] }),
+      );
       const cached = await getStrips(keys);
       const missing: number[] = [];
       cached.forEach((strip, i) => {
@@ -1416,7 +1475,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const order = [chosen, ...fighters.map((f) => f.id).filter((id) => id !== chosen)];
       await drawStripsFor(lite ? [chosen] : order);
       performance.mark('select-strips-end');
-      debug.timings.selectStripsMs = performance.measure('select-strips', 'select-strips-start', 'select-strips-end').duration;
+      debug.timings.selectStripsMs = performance.measure(
+        'select-strips',
+        'select-strips-start',
+        'select-strips-end',
+      ).duration;
     } catch (error) {
       console.warn('[select stances] could not draw the fighters', error);
     }

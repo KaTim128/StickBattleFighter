@@ -193,8 +193,10 @@ export class SceneAbilities implements AbilityHost {
     const ev = caster.update(stepS * f.combatant.abilityPace, this.world.driving(f.name), ongoing);
     if (ev.released) {
       const def = ev.released;
-      if (def.delivery.type === 'projectile' && def.delivery.roll) f.combatant.grantInvulnerability(def.delivery.roll.invulnerableS); // Tactical Roll
-      if (def.delivery.type === 'flurry' && def.delivery.invulnerableS) f.combatant.grantInvulnerability(def.delivery.invulnerableS); // Langkah Payau
+      if (def.delivery.type === 'projectile' && def.delivery.roll)
+        f.combatant.grantInvulnerability(def.delivery.roll.invulnerableS); // Tactical Roll
+      if (def.delivery.type === 'flurry' && def.delivery.invulnerableS)
+        f.combatant.grantInvulnerability(def.delivery.invulnerableS); // Langkah Payau
       if (def.delivery.type === 'leap')
         f.combatant.grantInvulnerability(leapForm(def.delivery, f.buff?.empowersLeap === true).airS + 0.1); // airborne: untouchable
       if (def.delivery.type === 'judgement')
@@ -273,7 +275,8 @@ export class SceneAbilities implements AbilityHost {
       }
     }
     if (best) return { x: best.x, y: best.y };
-    const ahead = def.delivery.type === 'leap' ? leapForm(def.delivery, f.buff?.empowersLeap === true).maxRangeM * 0.6 : 5;
+    const ahead =
+      def.delivery.type === 'leap' ? leapForm(def.delivery, f.buff?.empowersLeap === true).maxRangeM * 0.6 : 5;
     return { x: f.x + f.aim.x * ahead, y: f.y + f.aim.y * ahead };
   }
 
@@ -360,7 +363,10 @@ export class SceneAbilities implements AbilityHost {
     // Wither Spores: it refreshes to the longer time and the stronger (lower) rate, never stacking.
     if (landed && payload.witherCooldown) {
       target.witherS = Math.max(target.witherS, payload.witherCooldown.durationS);
-      target.witherFactor = target.witherS > 0 ? Math.min(target.witherFactor, payload.witherCooldown.factor) : payload.witherCooldown.factor;
+      target.witherFactor =
+        target.witherS > 0
+          ? Math.min(target.witherFactor, payload.witherCooldown.factor)
+          : payload.witherCooldown.factor;
     }
     if (landed && payload.aging)
       target.combatant.age(payload.aging.durationS, payload.aging.dps, payload.aging.defenceFactor);
@@ -460,7 +466,11 @@ export class SceneAbilities implements AbilityHost {
     const speed = spec.speedMps * (1 - Math.min(0.4, prop.kind.massKg / 200));
     const power = f.def.objects.throwPower * (f.buff?.objects?.throwPowerFactor ?? 1) * spec.powerFactor;
     f.faceToward(dir.x, dir.y);
-    this.props.release(prop, { x: dir.x * speed, y: dir.y * speed }, spec.heightM, 0, true, { power, fire: false, flat: true });
+    this.props.release(prop, { x: dir.x * speed, y: dir.y * speed }, spec.heightM, 0, true, {
+      power,
+      fire: false,
+      flat: true,
+    });
     f.carrying = null;
     f.liftS = 0;
     f.spinHold = false;

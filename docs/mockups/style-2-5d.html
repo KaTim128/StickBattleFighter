@@ -35,7 +35,7 @@ function iso(o, x, y, z = 0) { return [o.x + (x - y) * TW / 2, o.y + (x + y) * T
 const LIGHT = { top: 1.0, left: 0.86, right: 0.68 }; // light from the top-left: the +y face is lit, the +x face in shade
 
 function shade(hex, k) {
-  if (hex.startsWith('rgb')) { const [r, g, b] = hex.match(/\d+/g).map(Number); hex = '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0'); }
+  if (hex.startsWith('rgb')) { const [r, g, b] = hex.match(/\d+/g).map(Number); hex = `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`; }
   const n = parseInt(hex.slice(1), 16);
   const r = Math.min(255, Math.round(((n >> 16) & 255) * k));
   const g = Math.min(255, Math.round(((n >> 8) & 255) * k));

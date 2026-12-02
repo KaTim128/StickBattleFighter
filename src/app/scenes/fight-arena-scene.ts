@@ -1,11 +1,9 @@
-import { ELECTRIC_STUN, electricStage } from '../../data/combat/electric-stun';
 import { Container, Graphics } from 'pixi.js';
 import type { AbilityHudState, CastBlock } from '../../abilities/ability-caster';
 import type { MirrorDelivery, SummonSpec } from '../../abilities/ability-def';
 import {
   ABILITY_SLOTS,
   type AbilityDef,
-  type AbilityPayload,
   type AbilitySlot,
   type Burn,
   leapForm,
@@ -13,16 +11,25 @@ import {
   type TossDelivery,
 } from '../../abilities/ability-def';
 import type { Parry } from '../../abilities/ability-world';
-import { clashFactor } from '../../combat/clash';
 import { applyLoadout, type Loadout } from '../../abilities/loadout';
-import { type FightSnapshot, type FighterSnap, LAG_DEADZONE_M, SNAP_DISTANCE_M, easeToward, roundSnap } from '../../online/snapshot';
-import { toBoxFrame } from '../../core/oriented-rect';
 import { FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { NavGrid } from '../../ai/nav-grid';
 import { decideProp, PROP_SEEK_M } from '../../ai/prop-plan';
 import { showmanship } from '../../ai/showmanship';
 import { chooseTarget } from '../../ai/target-choice';
-import { abilityPose, assaultPose, barragePose, beybladePose, devourPose, gunSwapPose, kamawFlurryPose, judgementPose, spinPose, stalkPose, swoopPose } from '../../animation/ability-poses';
+import {
+  abilityPose,
+  assaultPose,
+  barragePose,
+  beybladePose,
+  devourPose,
+  gunSwapPose,
+  judgementPose,
+  kamawFlurryPose,
+  spinPose,
+  stalkPose,
+  swoopPose,
+} from '../../animation/ability-poses';
 import { smoothing } from '../../animation/animator';
 import { strikePose } from '../../animation/clips';
 import {
@@ -56,13 +63,16 @@ import {
   hitCapsule,
   touchReachM,
 } from '../../combat/attacks';
+import { clashFactor } from '../../combat/clash';
 import { type Combatant, type CombatState, DEFENCE, type HitOutcome, seededRandom } from '../../combat/combatant';
 import { dodgeDirection, type IncomingShot } from '../../combat/dodge-direction';
 import type { CombatEvent } from '../../combat/events';
+import { toBoxFrame } from '../../core/oriented-rect';
 import { brainDesignFor } from '../../data/ai/brains';
 import { type Difficulty, difficultyFor } from '../../data/ai/difficulty';
 import type { ArenaLayout } from '../../data/arenas/arena-layout';
 import { COUNTDOWN_WORDS_S } from '../../data/audio/music';
+import { ELECTRIC_STUN, electricStage } from '../../data/combat/electric-stun';
 import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/impacts';
 import { THROWING } from '../../data/combat/throwing';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
@@ -74,6 +84,14 @@ import { BreakableWalls } from '../../environment/breakable-wall';
 import type { PlayerIntents } from '../../input/intents';
 import type { HudFighter, HudMove, TopHudState } from '../../interface/top-hud';
 import { decideByScore, type SideRecord } from '../../modes/tournament/match-score';
+import {
+  easeToward,
+  type FighterSnap,
+  type FightSnapshot,
+  LAG_DEADZONE_M,
+  roundSnap,
+  SNAP_DISTANCE_M,
+} from '../../online/snapshot';
 import { firmHoldS } from '../../physics/climbing';
 import { canStartJump, stepHop, stepVelocity } from '../../physics/movement';
 import { PhysicsWorld } from '../../physics/physics-world';
@@ -410,7 +428,10 @@ export class FightArenaScene implements ArenaScene {
   private sickleOut = new Map<string, { x: number; y: number }>();
   /** How long each tether was when it began (the scarves shorten as he is slung along it). */
   private readonly tetherStart = new Map<string, number>();
-  private readonly sickleReturn = new Map<string, { x: number; y: number; t: number; palette: MagicLook['palette']; scarf: boolean }>();
+  private readonly sickleReturn = new Map<
+    string,
+    { x: number; y: number; t: number; palette: MagicLook['palette']; scarf: boolean }
+  >();
   /** Contacts this frame, for sparks and bursts (presentation). */
   private readonly impacts: ImpactBurst[] = [];
   /** Limb flames and aura embers this frame (filled while drawing fighters). */
@@ -505,7 +526,12 @@ export class FightArenaScene implements ArenaScene {
     // An arena may give four fixed starts for 2 vs 2 (the expanded Office); otherwise the pair stand beside the usual two.
     const squadStarts = cast.squad && this.match ? arena.squadStarts : undefined;
     this.squadStarts = squadStarts !== undefined;
-    this.playerFighter = new FighterEntity('player', player.def, squadStarts?.player ?? arena.playerStart, !(cast.squad && this.match));
+    this.playerFighter = new FighterEntity(
+      'player',
+      player.def,
+      squadStarts?.player ?? arena.playerStart,
+      !(cast.squad && this.match),
+    );
     this.dummyFighter = new FighterEntity('dummy', opponent.def, squadStarts?.foe ?? arena.dummyStart, false);
     this.dummyFighter.team = 'opponent';
     if (cast.teams && this.match) {
@@ -529,8 +555,18 @@ export class FightArenaScene implements ArenaScene {
         return e;
       };
       this.squad.push(
-        mk(cast.squad.ally, 'ally', squadStarts?.ally ?? { x: arena.playerStart.x, y: arena.playerStart.y + SQUAD_SPREAD_M }, 'player'),
-        mk(cast.squad.foe, 'foe2', squadStarts?.foe2 ?? { x: arena.dummyStart.x, y: arena.dummyStart.y - SQUAD_SPREAD_M }, 'opponent'),
+        mk(
+          cast.squad.ally,
+          'ally',
+          squadStarts?.ally ?? { x: arena.playerStart.x, y: arena.playerStart.y + SQUAD_SPREAD_M },
+          'player',
+        ),
+        mk(
+          cast.squad.foe,
+          'foe2',
+          squadStarts?.foe2 ?? { x: arena.dummyStart.x, y: arena.dummyStart.y - SQUAD_SPREAD_M },
+          'opponent',
+        ),
       );
     }
     const scene = this;
@@ -683,13 +719,22 @@ export class FightArenaScene implements ArenaScene {
     who.meleeTracking = false;
     who.sprinting = false;
     // The second human's presses are thrown away with the first's (only the first call recurses).
-    if (this.humanOpponent && who === this.playerFighter) this.asHuman(this.humanOpponent, () => this.dropPlayerInputs(this.dummyFighter));
+    if (this.humanOpponent && who === this.playerFighter)
+      this.asHuman(this.humanOpponent, () => this.dropPlayerInputs(this.dummyFighter));
   }
 
   /** One snapshot of both fighters for the online server to send (TD-188); read only, never changes the fight. */
   onlineSnapshot(tick: number, acked: readonly [number, number]): FightSnapshot {
     const of = (f: FighterEntity) =>
-      roundSnap({ x: f.x, y: f.y, h: f.hop.heightM, facing: f.facing, hp: f.combatant.hp, stamina: f.combatant.stamina, state: f.combatant.state });
+      roundSnap({
+        x: f.x,
+        y: f.y,
+        h: f.hop.heightM,
+        facing: f.facing,
+        hp: f.combatant.hp,
+        stamina: f.combatant.stamina,
+        state: f.combatant.state,
+      });
     return { tick, timeS: this.simTimeS, fighters: [of(this.playerFighter), of(this.dummyFighter)], acked };
   }
 
@@ -1028,7 +1073,7 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.onDrain = (by, target, healed) => {
       this.drainFx.push({ by, target, ageS: 0, count: Math.min(16, 5 + Math.round(healed / 2)) });
     };
-    this.abilities.onBlocked = (f, block) =>
+    this.abilities.onBlocked = (f) =>
       this.events.push({
         kind: 'noObject',
         target: f.name,
@@ -1078,8 +1123,14 @@ export class FightArenaScene implements ArenaScene {
         m.faceToward(m.team === 'player' ? 1 : -1, 0);
         continue;
       }
-      const spots = [-1, 1].flatMap((sg) => [SQUAD_SPREAD_M, SQUAD_SPREAD_M * 0.6, SQUAD_SPREAD_M * 1.5].map((d) => ({ x: base.x, y: base.y + sg * d })));
-      const free = spots.find((at) => physics.isFree(at, m.def.body.footRadiusM) && Math.hypot(at.x - this.playerFighter.x, at.y - this.playerFighter.y) > 1);
+      const spots = [-1, 1].flatMap((sg) =>
+        [SQUAD_SPREAD_M, SQUAD_SPREAD_M * 0.6, SQUAD_SPREAD_M * 1.5].map((d) => ({ x: base.x, y: base.y + sg * d })),
+      );
+      const free = spots.find(
+        (at) =>
+          physics.isFree(at, m.def.body.footRadiusM) &&
+          Math.hypot(at.x - this.playerFighter.x, at.y - this.playerFighter.y) > 1,
+      );
       if (free) m.placeAt(free);
       m.faceToward(m.team === 'player' ? 1 : -1, 0);
     }
@@ -1090,7 +1141,11 @@ export class FightArenaScene implements ArenaScene {
     // 2 vs 2 (owner, 30/11/2026): blue rings under your side (yours a little stronger), red under the opponents.
     if (this.squad.length > 0)
       for (const f of this.fighters) {
-        if (f.view) f.view.teamRing = { colour: f.team === this.playerFighter.team ? TEAM_RING_BLUE : TEAM_RING_RED, strong: f === this.playerFighter };
+        if (f.view)
+          f.view.teamRing = {
+            colour: f.team === this.playerFighter.team ? TEAM_RING_BLUE : TEAM_RING_RED,
+            strong: f === this.playerFighter,
+          };
       }
     this.view.world.addChild(this.overlay);
     this.parent.addChild(this.view.world);
@@ -1111,7 +1166,10 @@ export class FightArenaScene implements ArenaScene {
         const node = view.props.get(i);
         if (!node || (k as { decal?: boolean }).decal || k.movable || (p.elevationM ?? 0) > 0) return;
         const f = footprint(p);
-        this.standingPropCache!.push({ node, rect: { x0: p.x - f.w / 2, y0: p.y - f.d / 2, x1: p.x + f.w / 2, y1: p.y + f.d / 2 } });
+        this.standingPropCache!.push({
+          node,
+          rect: { x0: p.x - f.w / 2, y0: p.y - f.d / 2, x1: p.x + f.w / 2, y1: p.y + f.d / 2 },
+        });
       });
     }
     return this.standingPropCache.filter((q) => !q.node.destroyed && q.node.visible);
@@ -1134,7 +1192,15 @@ export class FightArenaScene implements ArenaScene {
         const k = PROP_KINDS[p.kind];
         const f = footprint(p);
         const node = view.props.get(i);
-        if (!node || !k.solid || k.movable || (k as { decal?: boolean }).decal || (p.elevationM ?? 0) > 0 || (f.w < 1.2 && f.d < 1.2)) return;
+        if (
+          !node ||
+          !k.solid ||
+          k.movable ||
+          (k as { decal?: boolean }).decal ||
+          (p.elevationM ?? 0) > 0 ||
+          (f.w < 1.2 && f.d < 1.2)
+        )
+          return;
         this.widePropCache!.push({ node, x0: p.x - f.w / 2, y0: p.y - f.d / 2, x1: p.x + f.w / 2, y1: p.y + f.d / 2 });
       });
     }
@@ -1255,7 +1321,8 @@ export class FightArenaScene implements ArenaScene {
       const stopped = this.stopOwner !== null;
       // Watching an AI battle (Tournament spectator mode): the AI plays both sides.
       if (this.match?.spectate) {
-        if (!this.isFrozen(this.playerFighter)) this.controlAi(this.playerFighter, stepS, this.nearestFoe(this.playerFighter));
+        if (!this.isFrozen(this.playerFighter))
+          this.controlAi(this.playerFighter, stepS, this.nearestFoe(this.playerFighter));
       } else if (!this.isFrozen(this.playerFighter)) this.controlPlayer(this.playerFighter, stepS);
       else this.dropPlayerInputs();
       this.trackLastAction();
@@ -1360,7 +1427,10 @@ export class FightArenaScene implements ArenaScene {
         this.stepFighter(f, stepS, { x: 0, y: 0 }, false);
         return;
       }
-      const slow = Math.min(1, THROWING.carrySpeedFactor(f.carrying.kind.massKg) + (f.buff?.objects?.carrySpeedBonus ?? 0));
+      const slow = Math.min(
+        1,
+        THROWING.carrySpeedFactor(f.carrying.kind.massKg) + (f.buff?.objects?.carrySpeedBonus ?? 0),
+      );
       const m = this.intents.move;
       const jump = (this.intents.consumeJump() || jumpFromUtility) && f.def.capabilities.canJump && c.canAct;
       f.sprinting = false; // no sprinting with your hands full
@@ -1731,7 +1801,9 @@ export class FightArenaScene implements ArenaScene {
     this.props?.pickUp(grab, this.fighters.indexOf(f), this.holdPoint(f));
     f.carrying = grab;
     f.liftTotalS =
-      THROWING.liftTimeFor(grab.kind.massKg) * (f.def.objects.liftTimeFactor ?? 1) * (f.buff?.objects?.liftTimeFactor ?? 1);
+      THROWING.liftTimeFor(grab.kind.massKg) *
+      (f.def.objects.liftTimeFactor ?? 1) *
+      (f.buff?.objects?.liftTimeFactor ?? 1);
     f.liftS = f.liftTotalS;
     this.characterSound(f, 'jump', 0.5);
   }
@@ -1816,7 +1888,9 @@ export class FightArenaScene implements ArenaScene {
 
   /** The animation an ability plays: its own id, or its empowered form's while the caster's buff empowers it (Bohemeth's Ground Smash). */
   private poseId(f: FighterEntity, def: AbilityDef): string {
-    return def.delivery.type === 'leap' && def.delivery.empowered && f.buff?.empowersLeap ? `${def.id}Empowered` : def.id;
+    return def.delivery.type === 'leap' && def.delivery.empowered && f.buff?.empowersLeap
+      ? `${def.id}Empowered`
+      : def.id;
   }
 
   /** How hard this fighter throws: its own power, raised while a buff (Bohemeth's ultimate) strengthens its arms. */
@@ -2113,7 +2187,8 @@ export class FightArenaScene implements ArenaScene {
 
   /** Where an AI's beam points as it is released: its delayed, slew-limited aim, not the target's true position. */
   private aiBeamAim(f: FighterEntity, def: AbilityDef): { x: number; y: number } | null {
-    if (def.delivery.type !== 'beam' || (f === this.playerFighter && !this.match?.spectate) || !f.aiBeam.active) return null;
+    if (def.delivery.type !== 'beam' || (f === this.playerFighter && !this.match?.spectate) || !f.aiBeam.active)
+      return null;
     return { x: f.x + Math.cos(f.aiBeam.angle) * 5, y: f.y + Math.sin(f.aiBeam.angle) * 5 };
   }
 
@@ -2503,7 +2578,13 @@ export class FightArenaScene implements ArenaScene {
         to = { x: from.x + ((aim.x - from.x) / want) * reach, y: from.y + ((aim.y - from.y) / want) * reach };
       }
     }
-    return { from, to, radiusM: d.radiusM, maxRangeM: leapForm(d, f.buff?.empowersLeap === true).maxRangeM, straight: d.anchor !== undefined };
+    return {
+      from,
+      to,
+      radiusM: d.radiusM,
+      maxRangeM: leapForm(d, f.buff?.empowersLeap === true).maxRangeM,
+      straight: d.anchor !== undefined,
+    };
   }
 
   /** The Open Zone opponent toggle, flipped at any moment (Settings): the dummy and AI opponents start or stop moving and fighting at once. */
@@ -2548,7 +2629,9 @@ export class FightArenaScene implements ArenaScene {
       f.attackCooldownS === 0 &&
       !p.combatant.isKo &&
       // Within its jab's reach (reach + hit radius + body radius ≈ 1.4 m ahead, ±0.6 m to the side).
-      (this.dummyActive ? Math.hypot(p.x - f.x, p.y - f.y) < 1.5 : Math.abs(p.x - f.x) < 1.35 && Math.abs(p.y - f.y) < 0.6)
+      (this.dummyActive
+        ? Math.hypot(p.x - f.x, p.y - f.y) < 1.5
+        : Math.abs(p.x - f.x) < 1.35 && Math.abs(p.y - f.y) < 0.6)
     ) {
       f.combo.press(GROUND);
       if (this.rng() < f.def.ai.aggression) f.combo.press(GROUND); // sometimes a follow-up (AI profile)
@@ -2578,7 +2661,6 @@ export class FightArenaScene implements ArenaScene {
     this.navAgeS += stepS;
     if (this.nav && this.physics && this.navAgeS >= NAV_REFRESH_S) {
       this.navAgeS = 0;
-      const physics = this.physics;
       this.nav.rebuild((at) => this.navBlocked(at));
     }
     f.aiRouteAgeS += stepS;
@@ -2748,7 +2830,10 @@ export class FightArenaScene implements ArenaScene {
         this.stepFighter(f, stepS, { x: 0, y: 0 }, false);
         return;
       }
-      const slow = Math.min(1, THROWING.carrySpeedFactor(f.carrying.kind.massKg) + (f.buff?.objects?.carrySpeedBonus ?? 0));
+      const slow = Math.min(
+        1,
+        THROWING.carrySpeedFactor(f.carrying.kind.massKg) + (f.buff?.objects?.carrySpeedBonus ?? 0),
+      );
       this.stepFighter(f, stepS, { x: move.x * slow, y: move.y * slow }, false);
       return;
     }
@@ -2973,9 +3058,17 @@ export class FightArenaScene implements ArenaScene {
       const share = (side: 'player' | 'opponent') =>
         this.squadSide(side).reduce((a, m) => a + m.combatant.hp / m.combatant.stats.maxHp, 0);
       if (down('player') || down('opponent')) {
-        this.matchResult = { winner: down('opponent') && !down('player') ? 'player' : 'opponent', atS: this.simTimeS, by: 'ko' };
+        this.matchResult = {
+          winner: down('opponent') && !down('player') ? 'player' : 'opponent',
+          atS: this.simTimeS,
+          by: 'ko',
+        };
       } else if (!this.intro && this.simTimeS >= TEAM_TIME_LIMIT_S) {
-        this.matchResult = { winner: share('player') >= share('opponent') ? 'player' : 'opponent', atS: this.simTimeS, by: 'time' };
+        this.matchResult = {
+          winner: share('player') >= share('opponent') ? 'player' : 'opponent',
+          atS: this.simTimeS,
+          by: 'time',
+        };
       }
     } else if (!this.matchResult) {
       if (p.isKo || o.isKo) {
@@ -3348,7 +3441,10 @@ export class FightArenaScene implements ArenaScene {
     // Perfect Parry (Kenshiro): an attack from the front that connects while the stance is up is deflected and answered.
     const parryNow = this.abilities?.world.parryOf(target.name);
     const parry =
-      fromFront || (parryNow?.def.delivery.type === 'parry' && (parryNow.def.delivery.evade || parryNow.def.delivery.answer)) ? parryNow : undefined;
+      fromFront ||
+      (parryNow?.def.delivery.type === 'parry' && (parryNow.def.delivery.evade || parryNow.def.delivery.answer))
+        ? parryNow
+        : undefined;
     if (parry) {
       this.perfectParry(target, attacker, parry);
       return true;
@@ -3359,7 +3455,11 @@ export class FightArenaScene implements ArenaScene {
     const wasDown = target.combatant.state === 'knockdown';
     const result = target.combatant.receive(
       {
-        baseDamage: s.damage * markFactor * (this.match && !this.teams ? this.overtimeFactor() : 1) * (attacker.buff?.outgoingDamageFactor ?? 1),
+        baseDamage:
+          s.damage *
+          markFactor *
+          (this.match && !this.teams ? this.overtimeFactor() : 1) *
+          (attacker.buff?.outgoingDamageFactor ?? 1),
         // Curse of Decay weakens everything the cursed fighter deals (owner, 12/11/2026).
         attackerPower: finalPower(attacker.def, attacker.combatant.status),
         heavy: s.heavy,
@@ -3449,7 +3549,11 @@ export class FightArenaScene implements ArenaScene {
     }
 
     // Voltar's electric stun progression (spec 5.6): only actual electrical damage dealt counts, one roll per valid hit.
-    if (s.electric && (result.outcome === 'hit' || result.outcome === 'crit' || result.outcome === 'ko') && result.damage > 0)
+    if (
+      s.electric &&
+      (result.outcome === 'hit' || result.outcome === 'crit' || result.outcome === 'ko') &&
+      result.damage > 0
+    )
       this.electricProgress(attacker, target, result.damage);
     // Damage dealt and taken fills the ultimate meters (OQ-04: charge meter).
     attacker.caster?.onDamage(result.damage, 0);
@@ -3933,7 +4037,15 @@ export class FightArenaScene implements ArenaScene {
         x: attacker.x - attacker.aim.x * (attacker.def.body.footRadiusM + 0.75),
         y: attacker.y - attacker.aim.y * (attacker.def.body.footRadiusM + 0.75),
       };
-      this.abilities.emit({ kind: 'release', ability: parry.def.id, look: parry.def.look, vfx: parry.def.vfx, sfx: parry.def.sfx.release, x: target.x, y: target.y });
+      this.abilities.emit({
+        kind: 'release',
+        ability: parry.def.id,
+        look: parry.def.look,
+        vfx: parry.def.vfx,
+        sfx: parry.def.sfx.release,
+        x: target.x,
+        y: target.y,
+      });
       const landed = this.abilities.teleport(target.name, spot);
       if (landed) target.faceToward(attacker.x - landed.x, attacker.y - landed.y);
     }
@@ -4350,7 +4462,9 @@ export class FightArenaScene implements ArenaScene {
       if (cast?.phase === 'windup' && cast.def.look?.charge && f.view && !c.isKo) {
         const tip = f.view.limbTips().fists[0];
         const hand = tip ? besideOnScreen(f.x, f.y, tip.x, tip.z) : { x: f.x, y: f.y, z: 1 };
-        const hands = cast.def.look.charge.crackle ? f.view.limbTips().fists.map((t) => besideOnScreen(f.x, f.y, t.x, t.z + f.abilityLift)) : undefined;
+        const hands = cast.def.look.charge.crackle
+          ? f.view.limbTips().fists.map((t) => besideOnScreen(f.x, f.y, t.x, t.z + f.abilityLift))
+          : undefined;
         charges.push({
           x: f.x,
           y: f.y,
@@ -4448,17 +4562,30 @@ export class FightArenaScene implements ArenaScene {
     };
     const out = new Map<string, { x: number; y: number }>();
     for (const p of world.projectiles) {
-      const caster = (p.def.payload.pull || p.def.look?.steelChain || p.def.look?.scarfChain) && p.def.look ? this.fighterByName(p.casterId) : null;
+      const caster =
+        (p.def.payload.pull || p.def.look?.steelChain || p.def.look?.scarfChain) && p.def.look
+          ? this.fighterByName(p.casterId)
+          : null;
       if (!caster || !p.def.look) continue;
       const ring = p.def.look.steelChain || p.def.look.scarfChain ? ringOf(caster) : null;
-      const steel = ring ? { blade: 'spin' as const, toZ: 0.55, fromZ: ring.fromZ, ...(p.def.look.scarfChain ? { scarf: true } : {}) } : undefined;
-      chains.push({ from: ring?.from ?? { x: caster.x, y: caster.y }, to: { x: p.x, y: p.y }, palette: p.def.look.palette, ...(steel ? { steel } : {}) });
+      const steel = ring
+        ? { blade: 'spin' as const, toZ: 0.55, fromZ: ring.fromZ, ...(p.def.look.scarfChain ? { scarf: true } : {}) }
+        : undefined;
+      chains.push({
+        from: ring?.from ?? { x: caster.x, y: caster.y },
+        to: { x: p.x, y: p.y },
+        palette: p.def.look.palette,
+        ...(steel ? { steel } : {}),
+      });
       if (steel) out.set(p.casterId, { x: p.x, y: p.y });
     }
     // Gravehook Launch: the tether from the thrower to the sickle embedded in the ground.
     for (const t of world.tethers()) {
       const caster = this.fighterByName(t.casterId);
-      const look = caster?.caster ? ABILITY_SLOTS.map((sl) => caster.caster!.def(sl)).find((d) => d.delivery.type === 'leap' && d.delivery.anchor)?.look : undefined;
+      const look = caster?.caster
+        ? ABILITY_SLOTS.map((sl) => caster.caster!.def(sl)).find((d) => d.delivery.type === 'leap' && d.delivery.anchor)
+            ?.look
+        : undefined;
       if (!caster || !look) continue;
       const ring = look.steelChain || look.scarfChain ? ringOf(caster) : null;
       // Scarves: the nearer he is slung to the hook, the more of the line has been drawn back into his sleeve.
@@ -4466,8 +4593,20 @@ export class FightArenaScene implements ArenaScene {
       const d0 = this.tetherStart.get(t.casterId) ?? dNow;
       if (!this.tetherStart.has(t.casterId)) this.tetherStart.set(t.casterId, dNow);
       const pulled = Math.min(0.65, Math.max(0, 1 - dNow / Math.max(0.5, d0)));
-      const steel = ring ? { blade: 'embedded' as const, toZ: 0.05, fromZ: ring.fromZ + caster.abilityLift, ...(look.scarfChain ? { scarf: true, reel: pulled } : {}) } : undefined;
-      chains.push({ from: ring?.from ?? { x: caster.x, y: caster.y }, to: { x: t.x, y: t.y }, palette: look.palette, ...(steel ? { steel } : {}) });
+      const steel = ring
+        ? {
+            blade: 'embedded' as const,
+            toZ: 0.05,
+            fromZ: ring.fromZ + caster.abilityLift,
+            ...(look.scarfChain ? { scarf: true, reel: pulled } : {}),
+          }
+        : undefined;
+      chains.push({
+        from: ring?.from ?? { x: caster.x, y: caster.y },
+        to: { x: t.x, y: t.y },
+        palette: look.palette,
+        ...(steel ? { steel } : {}),
+      });
       if (steel) out.set(t.casterId, { x: t.x, y: t.y });
     }
     world.forEachPull((casterId, targetId) => {
@@ -4477,8 +4616,15 @@ export class FightArenaScene implements ArenaScene {
       const look = kit ? ABILITY_SLOTS.map((s) => kit.def(s)).find((d) => d.payload.pull)?.look : undefined;
       if (!caster || !target || !look) return;
       const ring = look.steelChain || look.scarfChain ? ringOf(caster) : null;
-      const steel = ring ? { blade: 'hooked' as const, toZ: 0.3, fromZ: ring.fromZ, ...(look.scarfChain ? { scarf: true } : {}) } : undefined;
-      chains.push({ from: ring?.from ?? { x: caster.x, y: caster.y }, to: { x: target.x, y: target.y }, palette: look.palette, ...(steel ? { steel } : {}) });
+      const steel = ring
+        ? { blade: 'hooked' as const, toZ: 0.3, fromZ: ring.fromZ, ...(look.scarfChain ? { scarf: true } : {}) }
+        : undefined;
+      chains.push({
+        from: ring?.from ?? { x: caster.x, y: caster.y },
+        to: { x: target.x, y: target.y },
+        palette: look.palette,
+        ...(steel ? { steel } : {}),
+      });
       if (steel) out.set(casterId, { x: target.x, y: target.y });
     });
     // Pusaran Sabit: the sabit whirls round him on its chain, the blade a little behind the turning body so the chain trails with the momentum.
@@ -4489,16 +4635,31 @@ export class FightArenaScene implements ArenaScene {
       const turn = Math.max(0, Math.min(1, (fl.ageS - 0.1) / 1.15)) * 3 * Math.PI * 2 - 0.9;
       const reach = fl.blow >= 3 ? 2.3 : 1.7;
       const to = { x: f.x + Math.cos(turn) * reach, y: f.y + Math.sin(turn) * reach };
-      chains.push({ from: ring.from, to, palette: f.caster!.cast!.def.look?.palette ?? { deep: 0, hot: 0, bright: 0, core: 0 }, steel: { blade: 'spin', toZ: 0.7 + 0.1 * Math.sin(turn * 2), fromZ: ring.fromZ } });
+      chains.push({
+        from: ring.from,
+        to,
+        palette: f.caster!.cast!.def.look?.palette ?? { deep: 0, hot: 0, bright: 0, core: 0 },
+        steel: { blade: 'spin', toZ: 0.7 + 0.1 * Math.sin(turn * 2), fromZ: ring.fromZ },
+      });
       out.set(f.name, to);
     }
     // When the sickle comes free (it missed, or the drag is over) the chain reels it back into the hand instead of it vanishing.
-    for (const id of [...this.tetherStart.keys()]) if (!world.tethers().some((t) => t.casterId === id)) this.tetherStart.delete(id);
+    for (const id of [...this.tetherStart.keys()])
+      if (!world.tethers().some((t) => t.casterId === id)) this.tetherStart.delete(id);
     for (const [id, last] of this.sickleOut) {
       if (out.has(id)) continue;
       const caster = this.fighterByName(id);
-      const look = caster?.caster ? ABILITY_SLOTS.map((sl) => caster.caster!.def(sl)).find((d) => d.look?.steelChain || d.look?.scarfChain)?.look : undefined;
-      if (caster && look) this.sickleReturn.set(id, { x: last.x, y: last.y, t: 0, palette: look.palette, scarf: look.scarfChain === true });
+      const look = caster?.caster
+        ? ABILITY_SLOTS.map((sl) => caster.caster!.def(sl)).find((d) => d.look?.steelChain || d.look?.scarfChain)?.look
+        : undefined;
+      if (caster && look)
+        this.sickleReturn.set(id, {
+          x: last.x,
+          y: last.y,
+          t: 0,
+          palette: look.palette,
+          scarf: look.scarfChain === true,
+        });
     }
     this.sickleOut = out;
     for (const [id, r] of this.sickleReturn) {
@@ -4515,10 +4676,17 @@ export class FightArenaScene implements ArenaScene {
         from: ring.from,
         to: { x: r.x + (ring.from.x - r.x) * k, y: r.y + (ring.from.y - r.y) * k },
         palette: r.palette,
-        steel: { blade: 'spin', toZ: 0.55 + (ring.fromZ - 0.55) * k, fromZ: ring.fromZ, ...(r.scarf ? { scarf: true, reel: r.t } : {}) },
+        steel: {
+          blade: 'spin',
+          toZ: 0.55 + (ring.fromZ - 0.55) * k,
+          fromZ: ring.fromZ,
+          ...(r.scarf ? { scarf: true, reel: r.t } : {}),
+        },
       });
     }
-    for (const f of this.fighters) if (f.view && f.def.effects.held === 'sickle') f.view.sickleOut = out.has(f.name) || this.sickleReturn.has(f.name);
+    for (const f of this.fighters)
+      if (f.view && f.def.effects.held === 'sickle')
+        f.view.sickleOut = out.has(f.name) || this.sickleReturn.has(f.name);
     const impacts = this.impacts.splice(0, this.impacts.length);
     const dust = this.frameDust.splice(0, this.frameDust.length);
     const limbFlames = this.frameFlames.splice(0, this.frameFlames.length);
@@ -4688,7 +4856,18 @@ export class FightArenaScene implements ArenaScene {
       beams: world.beams,
       beyblades: this.fighters.flatMap((f) => {
         const w = f.caster?.cast?.def.id === 'humanSickleBeyblade' ? world.whirlOf(f.name) : null;
-        return w && f.view ? [{ x: f.x, y: f.y, lift: f.abilityLift, angle: f.view.spinAngle, radiusM: w.radiusM, ending: w.ending ?? 0 }] : [];
+        return w && f.view
+          ? [
+              {
+                x: f.x,
+                y: f.y,
+                lift: f.abilityLift,
+                angle: f.view.spinAngle,
+                radiusM: w.radiusM,
+                ending: w.ending ?? 0,
+              },
+            ]
+          : [];
       }),
       chains,
       smoke,
@@ -4801,7 +4980,10 @@ export class FightArenaScene implements ArenaScene {
       const kamawFlurry = this.abilities?.world.flurryOf(f.name);
       if (kamawFlurry) pose = kamawFlurryPose(pose, kamawFlurry, cast.def.id);
       if (cast.def.id === 'humanSickleBeyblade' && (this.abilities?.world.whirlOf(f.name) || cast.phase === 'windup'))
-        pose = cast.phase === 'windup' ? blendPose(pose, beybladePose(pose), f.caster.phaseProgress ** 2) : beybladePose(pose);
+        pose =
+          cast.phase === 'windup'
+            ? blendPose(pose, beybladePose(pose), f.caster.phaseProgress ** 2)
+            : beybladePose(pose);
       const swoop = this.abilities?.world.swoopOf(f.name);
       if (swoop !== null && swoop !== undefined) pose = swoopPose(pose, swoop);
       const judgement = this.abilities?.world.judgementOf(f.name);
@@ -4979,9 +5161,19 @@ export class FightArenaScene implements ArenaScene {
     const kamawSpin = this.abilities?.world.flurryOf(f.name);
     if (beyCast) {
       // Human Sickle Beyblade: the body speeds up into the spin over the wrap, spins steadily while it runs, and slows as it ends.
-      const rate = beyCast.phase === 'windup' ? Math.max(0, f.caster!.phaseProgress - 0.35) * 1.5 : whirl ? 1 - (whirl.ending ?? 0) : 0.3;
+      const rate =
+        beyCast.phase === 'windup'
+          ? Math.max(0, f.caster!.phaseProgress - 0.35) * 1.5
+          : whirl
+            ? 1 - (whirl.ending ?? 0)
+            : 0.3;
       f.view.spinAngle = (f.view.spinAngle + frameDtS * Math.PI * 2 * 4 * rate) % (Math.PI * 2 * 64);
-      const wrapIn = beyCast.phase === 'windup' ? Math.min(1, Math.max(0, (f.caster!.phaseProgress - 0.15) / 0.75)) : whirl ? 1 - (whirl.ending ?? 0) * 0.9 : Math.max(0, 1 - f.caster!.phaseProgress * 1.6);
+      const wrapIn =
+        beyCast.phase === 'windup'
+          ? Math.min(1, Math.max(0, (f.caster!.phaseProgress - 0.15) / 0.75))
+          : whirl
+            ? 1 - (whirl.ending ?? 0) * 0.9
+            : Math.max(0, 1 - f.caster!.phaseProgress * 1.6);
       f.view.chainWrap = wrapIn;
     } else {
       f.view.chainWrap = 0;
@@ -4992,7 +5184,12 @@ export class FightArenaScene implements ArenaScene {
       } else if (kamawSpin && f.caster?.cast?.def.id === 'crescentExecution') {
         // Crescent Execution: a full turn one way, then a full turn back.
         const a = kamawSpin.ageS;
-        f.view.spinAngle = a > 0.04 && a < 0.36 ? ((a - 0.04) / 0.32) * Math.PI * 2 : a > 0.4 && a < 0.78 ? -((a - 0.4) / 0.38) * Math.PI * 2 : 0;
+        f.view.spinAngle =
+          a > 0.04 && a < 0.36
+            ? ((a - 0.04) / 0.32) * Math.PI * 2
+            : a > 0.4 && a < 0.78
+              ? -((a - 0.4) / 0.38) * Math.PI * 2
+              : 0;
       } else f.view.spinAngle = whirl ? whirl.ageS * Math.PI * 2 * 3.2 : 0;
     }
     // Winged fighters (Aerion) hover a little off the floor while standing, bobbing gently, and their wings follow what
@@ -5002,8 +5199,7 @@ export class FightArenaScene implements ArenaScene {
     if (hoverM > 0) {
       const air = heightM + lift + f.abilityLift;
       // A fighter held by Crystal Prison is dragged down to the floor and kept there.
-      const standing =
-        air < 0.05 && !c.isKo && !c.trapped && c.state !== 'knockdown' && c.state !== 'dodging';
+      const standing = air < 0.05 && !c.isKo && !c.trapped && c.state !== 'knockdown' && c.state !== 'dodging';
       f.hoverNow += ((standing ? 1 : 0) - f.hoverNow) * smoothing(8, frameDtS);
       hoverLift =
         hoverM *
@@ -5130,12 +5326,15 @@ export class FightArenaScene implements ArenaScene {
     // Gunsmith's machine gun (Machine Gun Rampage): drawn over the wind-up, held while it fires and put away after, the pistols dropped and
     // retrieved either side of it. `gunMg` runs 0..1 in about 0.6 s each way.
     if (f.def.effects.held === 'pistols') {
-      const mgOn = f.caster?.cast?.def.id === 'machineGunRampage' || this.abilities?.world.burstOf(f.name) === 'machineGunRampage';
+      const mgOn =
+        f.caster?.cast?.def.id === 'machineGunRampage' || this.abilities?.world.burstOf(f.name) === 'machineGunRampage';
       const v = f.view;
       const castId = f.caster?.cast?.def.id;
       // One shooting arm out, the other straight down at his side (Ricochet Shot, Quick Draw).
       v.gunOne =
-        castId === 'quickdrawExecution' || castId === 'ricochetShot' || this.abilities?.world.burstOf(f.name) === 'quickdrawExecution';
+        castId === 'quickdrawExecution' ||
+        castId === 'ricochetShot' ||
+        this.abilities?.world.burstOf(f.name) === 'quickdrawExecution';
       // Shotgun Blast: both pistols drop and a shotgun comes out into one hand (the machine gun swap, quicker).
       const sgOn = castId === 'explosiveRounds';
       if (sgOn) v.gunKind = 'sg';
@@ -5159,7 +5358,16 @@ export class FightArenaScene implements ArenaScene {
             : { ...pose, armFront: { root, bend: 0.06 }, armBack: { root: root - 0.06, bend: 0.1 } };
       } else v.gunAim = null;
       // Idle (owner, 26/11/2026): both pistols aimed at the opponent, one arm straight out, the other bent close to the waist, its gun forward.
-      if (!aim && !c.isKo && v.gunMg <= 0 && !f.caster?.cast && !f.combo.attack && c.canAct && !f.airborne && v.motion < 0.08) {
+      if (
+        !aim &&
+        !c.isKo &&
+        v.gunMg <= 0 &&
+        !f.caster?.cast &&
+        !f.combo.attack &&
+        c.canAct &&
+        !f.airborne &&
+        v.motion < 0.08
+      ) {
         let foe: FighterEntity | null = null;
         let best = Infinity;
         for (const o of this.fighters) {

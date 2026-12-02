@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 /** Multiplayer menu (owner, 02/12/2026): its own entry on the title screen, not a Game Modes card. */
-test('Multiplayer is on the title screen, Game Modes has no Online card, and the page opens and closes', async ({ page }) => {
+test('Multiplayer is on the title screen, Game Modes has no Online card, and the page opens and closes', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

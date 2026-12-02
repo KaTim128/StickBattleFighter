@@ -1,3 +1,4 @@
+import type { FlurryHit } from './ability-def';
 import {
   type AbilityDef,
   type AbilityPayload,
@@ -11,12 +12,10 @@ import {
   payloadAt,
   type SpinDelivery,
   type StrikeDelivery,
-  type TeleportDelivery,
   type SummonSpec,
+  type TeleportDelivery,
   type TossDelivery,
 } from './ability-def';
-
-import type { FlurryHit } from './ability-def';
 import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
 /**
@@ -618,7 +617,12 @@ const TRAIL_POINTS = 8;
  * Where a gun's muzzle is in the world: out along the aim by its on-screen reach (the isometric view shortens a world metre by `shown`), at
  * the gun's height. The reach is capped so a shot never starts beyond a target standing close.
  */
-function muzzleSpot(at: Vec2, dir: Vec2, mz: { heightM: number; reachM: number } | undefined, fallbackM: number): Vec2 & { z?: number } {
+function muzzleSpot(
+  at: Vec2,
+  dir: Vec2,
+  mz: { heightM: number; reachM: number } | undefined,
+  fallbackM: number,
+): Vec2 & { z?: number } {
   if (!mz) return { x: at.x + dir.x * fallbackM, y: at.y + dir.y * fallbackM };
   const shown = Math.hypot((dir.x - dir.y) * Math.SQRT1_2, (dir.x + dir.y) * Math.SQRT1_2 * 0.5) || 1;
   const out = Math.min(1.4, mz.reachM / shown);
@@ -734,7 +738,15 @@ export class AbilityWorld {
   }
 
   /** Repeating strikes still to swing (Ink Slash's 2nd and 3rd slash). */
-  readonly strikes: { casterId: string; def: AbilityDef; d: StrikeDelivery; nextS: number; done: number; total: number; dir: Vec2 }[] = [];
+  readonly strikes: {
+    casterId: string;
+    def: AbilityDef;
+    d: StrikeDelivery;
+    nextS: number;
+    done: number;
+    total: number;
+    dir: Vec2;
+  }[] = [];
   /** Extra Flashsteps still to come while an Overdrive lasts. */
   readonly flashChains: { casterId: string; def: AbilityDef; left: number; nextS: number }[] = [];
   /** Gunsmith's volleys still being fired. */
@@ -856,7 +868,13 @@ export class AbilityWorld {
     if (burst) return burst.def;
     const act = this.actions.find(
       (a) =>
-        (a.kind === 'dash' || a.kind === 'leap' || a.kind === 'assault' || a.kind === 'spin' || a.kind === 'barrage' || a.kind === 'flurry' || (a.kind === 'whirl' && a.def.delivery.type === 'whirl' && a.def.delivery.steered !== undefined)) &&
+        (a.kind === 'dash' ||
+          a.kind === 'leap' ||
+          a.kind === 'assault' ||
+          a.kind === 'spin' ||
+          a.kind === 'barrage' ||
+          a.kind === 'flurry' ||
+          (a.kind === 'whirl' && a.def.delivery.type === 'whirl' && a.def.delivery.steered !== undefined)) &&
         a.casterId === casterId,
     );
     return act ? (act as { def: AbilityDef }).def : null;
@@ -906,7 +924,14 @@ export class AbilityWorld {
     const a = d.answer;
     const shotDef: AbilityDef = {
       ...def,
-      delivery: { type: 'projectile', speedMps: a.speedMps, radiusM: a.radiusM, maxRangeM: a.maxRangeM, burst: { count: a.shots, gapS: a.gapS, jitterRad: 0.02 }, ...(a.muzzle ? { muzzle: a.muzzle } : {}) },
+      delivery: {
+        type: 'projectile',
+        speedMps: a.speedMps,
+        radiusM: a.radiusM,
+        maxRangeM: a.maxRangeM,
+        burst: { count: a.shots, gapS: a.gapS, jitterRad: 0.02 },
+        ...(a.muzzle ? { muzzle: a.muzzle } : {}),
+      },
     };
     this.bursts.push({ casterId, def: shotDef, dir, fired: 0, nextS: this.nowS });
   }
@@ -961,11 +986,19 @@ export class AbilityWorld {
   }
 
   /** A spin under way (Wind Blade), for the wing blades and the turning body. */
-  whirlOf(casterId: string): { ageS: number; durationS: number; radiusM: number; speedMps: number; ending: number | null } | null {
+  whirlOf(
+    casterId: string,
+  ): { ageS: number; durationS: number; radiusM: number; speedMps: number; ending: number | null } | null {
     const a = this.actions.find((x) => x.kind === 'whirl' && x.casterId === casterId) as WhirlAction | undefined;
     const d = a?.def.delivery;
     return a && d?.type === 'whirl'
-      ? { ageS: a.ageS, durationS: d.durationS, radiusM: d.radiusM, speedMps: Math.hypot(a.vel.x, a.vel.y), ending: a.endLeftS === null || !d.steered ? null : 1 - a.endLeftS / d.steered.endS }
+      ? {
+          ageS: a.ageS,
+          durationS: d.durationS,
+          radiusM: d.radiusM,
+          speedMps: Math.hypot(a.vel.x, a.vel.y),
+          ending: a.endLeftS === null || !d.steered ? null : 1 - a.endLeftS / d.steered.endS,
+        }
       : null;
   }
 
@@ -996,8 +1029,17 @@ export class AbilityWorld {
    * Vampiric Devour as it looks right now, for the drawing of both fighters: whether this fighter is the biter or the one bitten, which phase (the pull-in
    * or the drain after the bite), how far into that phase (0 to 1), and the direction from the biter to the victim. Null when no devour involves it.
    */
-  devourOf(id: string, host: AbilityHost): { role: 'biter' | 'victim'; phase: 'pull' | 'drain'; k: number; outX: number; outY: number } | null {
-    const a = this.actions.find((x) => x.kind === 'grab' && (x.casterId === id || x.targetId === id) && x.def.delivery.type === 'grab' && x.def.delivery.devour) as GrabAction | undefined;
+  devourOf(
+    id: string,
+    host: AbilityHost,
+  ): { role: 'biter' | 'victim'; phase: 'pull' | 'drain'; k: number; outX: number; outY: number } | null {
+    const a = this.actions.find(
+      (x) =>
+        x.kind === 'grab' &&
+        (x.casterId === id || x.targetId === id) &&
+        x.def.delivery.type === 'grab' &&
+        x.def.delivery.devour,
+    ) as GrabAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'grab' || !d.devour) return null;
     const caster = host.fighters().find((f) => f.id === a.casterId);
@@ -1039,14 +1081,34 @@ export class AbilityWorld {
         if (d.muzzle) {
           // The puff of the shot leaves the barrel, not the body.
           const m = muzzleSpot(at, dir, d.muzzle, MUZZLE_M);
-          host.emit({ kind: 'release', ability: def.id, look: def.look, vfx: def.vfx, sfx: null, x: m.x, y: m.y, dirX: dir.x, dirY: dir.y, z: d.muzzle.heightM });
+          host.emit({
+            kind: 'release',
+            ability: def.id,
+            look: def.look,
+            vfx: def.vfx,
+            sfx: null,
+            x: m.x,
+            y: m.y,
+            dirX: dir.x,
+            dirY: dir.y,
+            z: d.muzzle.heightM,
+          });
         }
         if (d.roll) {
           // Tactical Roll: a quick roll along the aim, no hit of its own, while the volley below is fired.
           this.actions.push({
             kind: 'dash',
             casterId,
-            def: { ...def, delivery: { type: 'dash', distanceM: d.roll.distanceM, speedMps: d.roll.speedMps, hitRadiusM: 0, afterimages: { spacingM: 0.8, lifeS: 0.25 } } },
+            def: {
+              ...def,
+              delivery: {
+                type: 'dash',
+                distanceM: d.roll.distanceM,
+                speedMps: d.roll.speedMps,
+                hitRadiusM: 0,
+                afterimages: { spacingM: 0.8, lifeS: 0.25 },
+              },
+            },
             dir,
             remainingS: d.roll.distanceM / d.roll.speedMps,
             ageS: 0,
@@ -1294,10 +1356,28 @@ export class AbilityWorld {
         this.spawnEruptions(casterId, def, d, host, dir);
         break;
       case 'whirl':
-        this.actions.push({ kind: 'whirl', casterId, def, ageS: 0, sinceTickS: d.tickS, vel: { x: 0, y: 0 }, endLeftS: null });
+        this.actions.push({
+          kind: 'whirl',
+          casterId,
+          def,
+          ageS: 0,
+          sinceTickS: d.tickS,
+          vel: { x: 0, y: 0 },
+          endLeftS: null,
+        });
         break;
       case 'flurry':
-        this.actions.push({ kind: 'flurry', casterId, def, ageS: 0, dir, next: 0, leapLeftM: 0, lastHit: -1, sinceHitS: 99 });
+        this.actions.push({
+          kind: 'flurry',
+          casterId,
+          def,
+          ageS: 0,
+          dir,
+          next: 0,
+          leapLeftM: 0,
+          lastHit: -1,
+          sinceHitS: 99,
+        });
         break;
       case 'parry': {
         // One stance per caster; its window is longer under Focus Stance.
@@ -1512,13 +1592,41 @@ export class AbilityWorld {
           const m = d.misfortune;
           const bolt: AbilityDef = {
             ...def,
-            payload: { damage: m.damage, knockbackMps: 2, heavy: false, strength: 120, impact: 'knuckle-light', lockAbility: { durationS: m.lockS } },
+            payload: {
+              damage: m.damage,
+              knockbackMps: 2,
+              heavy: false,
+              strength: 120,
+              impact: 'knuckle-light',
+              lockAbility: { durationS: m.lockS },
+            },
             delivery: { type: 'projectile', speedMps: m.speedMps, radiusM: 0.35, maxRangeM: m.rangeM },
             sfx: { cast: 'wand-flick', release: 'wand-bolt', impact: 'wand-curse' },
-            look: { ...(def.look ?? { palette: { deep: 0x1a0f2e, hot: 0x6a2fb0, bright: 0xd9a6ff, core: 0xfff4c2 } }), flight: { trailPerS: 60, sparksPerS: 40, shimmer: true, wand: true } },
+            look: {
+              ...(def.look ?? { palette: { deep: 0x1a0f2e, hot: 0x6a2fb0, bright: 0xd9a6ff, core: 0xfff4c2 } }),
+              flight: { trailPerS: 60, sparksPerS: 40, shimmer: true, wand: true },
+            },
           };
-          this.projectiles.push({ casterId, def: bolt, x: at.x + dir.x * 0.6, y: at.y + dir.y * 0.6, dir, travelledM: 0, trail: [] });
-          host.emit({ kind: 'release', ability: def.id, look: bolt.look, vfx: 'magix-wand', sfx: 'wand-bolt', x: at.x, y: at.y, dirX: dir.x, dirY: dir.y });
+          this.projectiles.push({
+            casterId,
+            def: bolt,
+            x: at.x + dir.x * 0.6,
+            y: at.y + dir.y * 0.6,
+            dir,
+            travelledM: 0,
+            trail: [],
+          });
+          host.emit({
+            kind: 'release',
+            ability: def.id,
+            look: bolt.look,
+            vfx: 'magix-wand',
+            sfx: 'wand-bolt',
+            x: at.x,
+            y: at.y,
+            dirX: dir.x,
+            dirY: dir.y,
+          });
         }
         break;
       }
@@ -1571,7 +1679,16 @@ export class AbilityWorld {
       }
       case 'strike': {
         this.strikeBlow(casterId, def, d, dir, host, 0);
-        if (d.repeat) this.strikes.push({ casterId, def, d, nextS: this.nowS + d.repeat.gapS, done: 1, total: 1 + d.repeat.extra, dir });
+        if (d.repeat)
+          this.strikes.push({
+            casterId,
+            def,
+            d,
+            nextS: this.nowS + d.repeat.gapS,
+            done: 1,
+            total: 1 + d.repeat.extra,
+            dir,
+          });
         break;
       }
       case 'grab': {
@@ -1607,7 +1724,17 @@ export class AbilityWorld {
         break;
       }
       case 'barrage':
-        this.actions.push({ kind: 'barrage', casterId, def, ageS: 0, sinceS: d.hitIntervalS, lostS: 0, thrown: 0, landed: 0, finisherS: null });
+        this.actions.push({
+          kind: 'barrage',
+          casterId,
+          def,
+          ageS: 0,
+          sinceS: d.hitIntervalS,
+          lostS: 0,
+          thrown: 0,
+          landed: 0,
+          finisherS: null,
+        });
         break;
       case 'spin': {
         const angle0 = Math.atan2(dir.y, dir.x);
@@ -1647,7 +1774,15 @@ export class AbilityWorld {
         }
         if (!best) {
           this.grabOutcomes.set(casterId, { state: 'miss' });
-          host.emit({ kind: 'fizzle', ability: def.id, look: def.look, vfx: def.vfx, sfx: null, x: reach.x, y: reach.y });
+          host.emit({
+            kind: 'fizzle',
+            ability: def.id,
+            look: def.look,
+            vfx: def.vfx,
+            sfx: null,
+            x: reach.x,
+            y: reach.y,
+          });
           break;
         }
         // Lighter fighters are swung more times, heavier ones fewer.
@@ -1711,7 +1846,16 @@ export class AbilityWorld {
             break;
           }
           anchorAt = A;
-          host.emit({ kind: 'impact', ability: def.id, look: def.look, vfx: `${def.vfx}-embed`, sfx: def.sfx.release, x: A.x, y: A.y, radiusM: 0.5 });
+          host.emit({
+            kind: 'impact',
+            ability: def.id,
+            look: def.look,
+            vfx: `${def.vfx}-embed`,
+            sfx: def.sfx.release,
+            x: A.x,
+            y: A.y,
+            radiusM: 0.5,
+          });
         }
         const empowered = d.empowered !== undefined && host.empowersLeap?.(casterId) === true;
         const form = leapForm(d, empowered);
@@ -1775,9 +1919,12 @@ export class AbilityWorld {
     // Being hit or knocked out breaks a stalk (a mark already charged survives a flinch).
     this.cancelStalk(casterId, host);
     this.magix.cancel(casterId);
-    for (let i = this.strikes.length - 1; i >= 0; i--) if (this.strikes[i]!.casterId === casterId) this.strikes.splice(i, 1);
-    for (let i = this.flashChains.length - 1; i >= 0; i--) if (this.flashChains[i]!.casterId === casterId) this.flashChains.splice(i, 1);
-    for (let i = this.bursts.length - 1; i >= 0; i--) if (this.bursts[i]!.casterId === casterId) this.bursts.splice(i, 1);
+    for (let i = this.strikes.length - 1; i >= 0; i--)
+      if (this.strikes[i]!.casterId === casterId) this.strikes.splice(i, 1);
+    for (let i = this.flashChains.length - 1; i >= 0; i--)
+      if (this.flashChains[i]!.casterId === casterId) this.flashChains.splice(i, 1);
+    for (let i = this.bursts.length - 1; i >= 0; i--)
+      if (this.bursts[i]!.casterId === casterId) this.bursts.splice(i, 1);
     for (let i = this.beams.length - 1; i >= 0; i--) if (this.beams[i]!.casterId === casterId) this.beams.splice(i, 1);
     for (let i = this.actions.length - 1; i >= 0; i--) {
       if (this.actions[i]!.casterId !== casterId) continue;
@@ -1798,7 +1945,14 @@ export class AbilityWorld {
   }
 
   /** One blow of a strike ability: everyone in reach in front, then the furniture or door it meets. `index` varies the ink slash's look. */
-  private strikeBlow(casterId: string, def: AbilityDef, d: StrikeDelivery, dir: Vec2, host: AbilityHost, index: number): void {
+  private strikeBlow(
+    casterId: string,
+    def: AbilityDef,
+    d: StrikeDelivery,
+    dir: Vec2,
+    host: AbilityHost,
+    index: number,
+  ): void {
     const at = host.position(casterId);
     if (def.vfx === 'ink-slash') this.ink.slash(at, dir, d.reachM, index);
     const reach = { x: at.x + dir.x * d.reachM, y: at.y + dir.y * d.reachM };
@@ -1822,7 +1976,16 @@ export class AbilityWorld {
     }
     host.hitEnvironment(casterId, reach, d.radiusM, def.payload, dir, false);
     if (!landed) {
-      host.emit({ kind: 'impact', ability: def.id, look: def.look, vfx: def.vfx, sfx: def.sfx.impact, x: reach.x, y: reach.y, radiusM: 0.8 });
+      host.emit({
+        kind: 'impact',
+        ability: def.id,
+        look: def.look,
+        vfx: def.vfx,
+        sfx: def.sfx.impact,
+        x: reach.x,
+        y: reach.y,
+        radiusM: 0.8,
+      });
     }
   }
 
@@ -1836,7 +1999,15 @@ export class AbilityWorld {
       const dir = foe ? norm({ x: foe.x - at.x, y: foe.y - at.y }) : q.dir;
       host.face?.(q.casterId, dir);
       this.strikeBlow(q.casterId, q.def, q.d, dir, host, q.done);
-      host.emit({ kind: 'release', ability: q.def.id, look: q.def.look, vfx: q.def.vfx, sfx: q.def.sfx.release, x: at.x, y: at.y });
+      host.emit({
+        kind: 'release',
+        ability: q.def.id,
+        look: q.def.look,
+        vfx: q.def.vfx,
+        sfx: q.def.sfx.release,
+        x: at.x,
+        y: at.y,
+      });
       q.done++;
       q.dir = dir;
       if (q.done >= q.total) this.strikes.splice(i, 1);
@@ -1963,7 +2134,11 @@ export class AbilityWorld {
         if (this.friendly(f, p.casterId, host) || !f.hittable) continue;
         if (segmentDistance(from, to, f) > d.radiusM + f.radiusM) continue;
         const payload = p.damageFactor
-          ? { ...p.def.payload, damage: p.def.payload.damage * p.damageFactor, knockbackMps: p.def.payload.knockbackMps * p.damageFactor }
+          ? {
+              ...p.def.payload,
+              damage: p.def.payload.damage * p.damageFactor,
+              knockbackMps: p.def.payload.knockbackMps * p.damageFactor,
+            }
           : p.def.payload;
         // A shotgun pellet loses its punch with the distance it has flown (damage falloff over the shot's range).
         const landed = payload.falloff ? payloadAt(payload, p.travelledM, d.maxRangeM) : payload;
@@ -2000,7 +2175,16 @@ export class AbilityWorld {
             p.bouncesLeft--;
             p.x = at.x + p.dir.x * 0.3; // out of the wall, heading away from it
             p.y = at.y + p.dir.y * 0.3;
-            host.emit({ kind: 'impact', ability: p.def.id, look: p.def.look, vfx: p.def.vfx, sfx: p.def.sfx.impact, x: at.x, y: at.y, radiusM: 0.3 });
+            host.emit({
+              kind: 'impact',
+              ability: p.def.id,
+              look: p.def.look,
+              vfx: p.def.vfx,
+              sfx: p.def.sfx.impact,
+              x: at.x,
+              y: at.y,
+              radiusM: 0.3,
+            });
             continue;
           }
           host.hitEnvironment(p.casterId, at, d.radiusM + 0.15, p.def.payload, p.dir, false);
@@ -2032,7 +2216,15 @@ export class AbilityWorld {
     if (d.type === 'projectile' && d.cloud) this.spawnCloud(p.casterId, p.def, at, d.cloud, host, hitId);
     if (d.type === 'projectile' && d.explode) {
       const e = d.explode;
-      const def = { ...p.def, payload: { ...p.def.payload, damage: p.def.payload.damage * e.damageFactor, knockbackMps: e.knockbackMps, heavy: true } };
+      const def = {
+        ...p.def,
+        payload: {
+          ...p.def.payload,
+          damage: p.def.payload.damage * e.damageFactor,
+          knockbackMps: e.knockbackMps,
+          heavy: true,
+        },
+      };
       this.blast(p.casterId, def, at, e.radiusM, host);
       return;
     }
@@ -2232,7 +2424,13 @@ export class AbilityWorld {
   }
 
   /** Belati Rantai: the sabit is in the target; the chain hauls the caster over in a leap that lands on it (never through a wall, never from nothing). */
-  private startHookLeap(host: AbilityHost, casterId: string, targetId: string, def: AbilityDef, h: NonNullable<AbilityPayload['hookLeap']>): void {
+  private startHookLeap(
+    host: AbilityHost,
+    casterId: string,
+    targetId: string,
+    def: AbilityDef,
+    h: NonNullable<AbilityPayload['hookLeap']>,
+  ): void {
     const target = host.fighters().find((f) => f.id === targetId);
     if (!target) return;
     const from = host.position(casterId);
@@ -2242,8 +2440,21 @@ export class AbilityWorld {
     if (host.blocked(from, to) !== null) return;
     const airS = Math.min(0.6, Math.max(0.3, gap / 16));
     const dir = norm({ x: target.x - from.x, y: target.y - from.y });
-    const leapDef: AbilityDef = { ...def, payload: h.landing, delivery: { type: 'leap', maxRangeM: gap + 1, airS, peakM: h.peakM, radiusM: h.radiusM } };
-    const telegraph: Telegraph = { casterId, def: leapDef, x: to.x, y: to.y, radiusM: h.radiusM, durationS: airS, ageS: 0, onCaster: false };
+    const leapDef: AbilityDef = {
+      ...def,
+      payload: h.landing,
+      delivery: { type: 'leap', maxRangeM: gap + 1, airS, peakM: h.peakM, radiusM: h.radiusM },
+    };
+    const telegraph: Telegraph = {
+      casterId,
+      def: leapDef,
+      x: to.x,
+      y: to.y,
+      radiusM: h.radiusM,
+      durationS: airS,
+      ageS: 0,
+      onCaster: false,
+    };
     this.actions.push({
       kind: 'leap',
       casterId,
@@ -2280,18 +2491,18 @@ export class AbilityWorld {
                   : a.kind === 'barrage'
                     ? this.stepBarrage(a, dtS, host)
                     : a.kind === 'spin'
-                    ? this.stepSpin(a, dtS, host)
-                    : a.kind === 'fling'
-                      ? this.stepFling(a, dtS, host)
-                      : a.kind === 'lift'
-                        ? this.stepLift(a, dtS, host)
-                    : a.kind === 'fist'
-                      ? this.stepFist(a, dtS, host)
-                      : a.kind === 'flurry'
-                        ? this.stepFlurry(a, dtS, host)
-                        : a.kind === 'whirl'
-                          ? this.stepWhirl(a, dtS, host)
-                        : this.stepGrab(a, dtS, host);
+                      ? this.stepSpin(a, dtS, host)
+                      : a.kind === 'fling'
+                        ? this.stepFling(a, dtS, host)
+                        : a.kind === 'lift'
+                          ? this.stepLift(a, dtS, host)
+                          : a.kind === 'fist'
+                            ? this.stepFist(a, dtS, host)
+                            : a.kind === 'flurry'
+                              ? this.stepFlurry(a, dtS, host)
+                              : a.kind === 'whirl'
+                                ? this.stepWhirl(a, dtS, host)
+                                : this.stepGrab(a, dtS, host);
       if (finished) {
         // The action may have been removed meanwhile (a new pull on the same target).
         const at = this.actions.indexOf(a);
@@ -2483,7 +2694,10 @@ export class AbilityWorld {
       // The player's own steering, never a lock-on: nothing held means he coasts to a stop.
       const m = a.endLeftS === null ? host.moveInput?.(a.casterId) : null;
       const len = m ? Math.hypot(m.x, m.y) : 0;
-      const want = m && len > 0.15 ? { x: (m.x / Math.max(1, len)) * st.speedMps, y: (m.y / Math.max(1, len)) * st.speedMps } : { x: 0, y: 0 };
+      const want =
+        m && len > 0.15
+          ? { x: (m.x / Math.max(1, len)) * st.speedMps, y: (m.y / Math.max(1, len)) * st.speedMps }
+          : { x: 0, y: 0 };
       const dx = want.x - a.vel.x;
       const dy = want.y - a.vel.y;
       const dl = Math.hypot(dx, dy);
@@ -2494,7 +2708,17 @@ export class AbilityWorld {
       if (Math.hypot(a.vel.x, a.vel.y) > 0.5) host.face?.(a.casterId, a.vel);
       // The whirr of the spin, every little while it runs.
       if (a.endLeftS === null && Math.floor((a.ageS + dtS) / 0.45) > Math.floor(a.ageS / 0.45))
-        host.emit({ kind: 'release', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.release, x: host.position(a.casterId).x, y: host.position(a.casterId).y, dirX: 1, dirY: 0 });
+        host.emit({
+          kind: 'release',
+          ability: a.def.id,
+          look: a.def.look,
+          vfx: a.def.vfx,
+          sfx: a.def.sfx.release,
+          x: host.position(a.casterId).x,
+          y: host.position(a.casterId).y,
+          dirX: 1,
+          dirY: 0,
+        });
     }
     const me = host.position(a.casterId);
     const cutting = !st || a.endLeftS === null || a.endLeftS > st.endS * 0.4;
@@ -2555,7 +2779,8 @@ export class AbilityWorld {
         let diff = want - cur;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        const turn = Math.max(-1, Math.min(1, diff / Math.max(1e-6, FLURRY_TURN_RAD_PER_S * dtS))) * FLURRY_TURN_RAD_PER_S * dtS;
+        const turn =
+          Math.max(-1, Math.min(1, diff / Math.max(1e-6, FLURRY_TURN_RAD_PER_S * dtS))) * FLURRY_TURN_RAD_PER_S * dtS;
         const ang = Math.abs(diff) < Math.abs(turn) ? want : cur + turn;
         a.dir = { x: Math.cos(ang), y: Math.sin(ang) };
       }
@@ -2612,9 +2837,26 @@ export class AbilityWorld {
       });
     }
     // Furniture and doors in the way take the blow too; a miss still swishes.
-    host.hitEnvironment(a.casterId, { x: me.x + a.dir.x * h.reachM * 0.6, y: me.y + a.dir.y * h.reachM * 0.6 }, Math.max(0.6, h.reachM * 0.5), payload, a.dir, false);
+    host.hitEnvironment(
+      a.casterId,
+      { x: me.x + a.dir.x * h.reachM * 0.6, y: me.y + a.dir.y * h.reachM * 0.6 },
+      Math.max(0.6, h.reachM * 0.5),
+      payload,
+      a.dir,
+      false,
+    );
     if (!any)
-      host.emit({ kind: 'release', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: h.sfx ?? a.def.sfx.release, x: me.x, y: me.y, dirX: a.dir.x, dirY: a.dir.y });
+      host.emit({
+        kind: 'release',
+        ability: a.def.id,
+        look: a.def.look,
+        vfx: a.def.vfx,
+        sfx: h.sfx ?? a.def.sfx.release,
+        x: me.x,
+        y: me.y,
+        dirX: a.dir.x,
+        dirY: a.dir.y,
+      });
   }
 
   /** A flurry's state for the caster's animation: which blow came last, how long ago, and whether it is running. */
@@ -2622,7 +2864,12 @@ export class AbilityWorld {
     const a = this.actions.find((x) => x.kind === 'flurry' && x.casterId === casterId) as FlurryAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'flurry') return null;
-    return { blow: a.lastHit, sinceS: a.sinceHitS, ageS: a.ageS, shape: a.lastHit >= 0 ? d.hits[a.lastHit]!.shape : null };
+    return {
+      blow: a.lastHit,
+      sinceS: a.sinceHitS,
+      ageS: a.ageS,
+      shape: a.lastHit >= 0 ? d.hits[a.lastHit]!.shape : null,
+    };
   }
 
   /** Hoist the seized target overhead in front of the caster, then slam it down. */
@@ -2664,8 +2911,13 @@ export class AbilityWorld {
       const fixX = hold.x - target.x;
       const fixY = hold.y - target.y;
       const dist = Math.hypot(fixX, fixY);
-      const speed = dist < GRAB_SETTLE_M ? 0 : Math.min(GRAB_MAX_SPEED_MPS, dist / Math.max(dtS, 1e-3), dist * GRAB_GAIN_PER_S);
-      host.drive(a.targetId, dist > 1e-6 ? { x: (fixX / dist) * speed, y: (fixY / dist) * speed } : { x: 0, y: 0 }, lift);
+      const speed =
+        dist < GRAB_SETTLE_M ? 0 : Math.min(GRAB_MAX_SPEED_MPS, dist / Math.max(dtS, 1e-3), dist * GRAB_GAIN_PER_S);
+      host.drive(
+        a.targetId,
+        dist > 1e-6 ? { x: (fixX / dist) * speed, y: (fixY / dist) * speed } : { x: 0, y: 0 },
+        lift,
+      );
       if (!a.bitten) {
         if (a.ageS < d.devour.pullS) return false;
         a.bitten = true;
@@ -2673,12 +2925,34 @@ export class AbilityWorld {
         this.grabOutcomes.set(a.casterId, { state: 'slam', sinceS: 0 });
         // The bite: the payload carries `lifesteal`, so the caster takes back the health this blow really removes, and none if it removes none.
         host.hitFighter(a.casterId, a.targetId, a.def.payload, a.dir, a.def.look?.hitFlash);
-        host.emit({ kind: 'impact', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.impact, x: target.x, y: target.y, dirX: -a.dir.x, dirY: -a.dir.y, z: 1.35 });
+        host.emit({
+          kind: 'impact',
+          ability: a.def.id,
+          look: a.def.look,
+          vfx: a.def.vfx,
+          sfx: a.def.sfx.impact,
+          x: target.x,
+          y: target.y,
+          dirX: -a.dir.x,
+          dirY: -a.dir.y,
+          z: 1.35,
+        });
         return false;
       }
       if ((a.drainedAtS ?? 0) + d.devour.drainEveryS <= a.ageS) {
         a.drainedAtS = a.ageS;
-        host.emit({ kind: 'drain', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: null, x: target.x, y: target.y, dirX: -a.dir.x, dirY: -a.dir.y, z: 1.35 });
+        host.emit({
+          kind: 'drain',
+          ability: a.def.id,
+          look: a.def.look,
+          vfx: a.def.vfx,
+          sfx: null,
+          x: target.x,
+          y: target.y,
+          dirX: -a.dir.x,
+          dirY: -a.dir.y,
+          z: 1.35,
+        });
       }
       if (a.ageS < d.devour.pullS + d.devour.drainS) return false;
       host.drive(a.targetId, null, 0);
@@ -2763,7 +3037,10 @@ export class AbilityWorld {
   /** The id of the burst a caster is firing, if any (Gunsmith's machine gun shows its weapon while it lasts). */
   /** Whether this caster is firing a long volley (a machine gun), so targets know to keep moving. */
   streamFiring(casterId: string): boolean {
-    return this.bursts.some((b) => b.casterId === casterId && b.def.delivery.type === 'projectile' && (b.def.delivery.burst?.count ?? 0) >= 20);
+    return this.bursts.some(
+      (b) =>
+        b.casterId === casterId && b.def.delivery.type === 'projectile' && (b.def.delivery.burst?.count ?? 0) >= 20,
+    );
   }
 
   burstOf(casterId: string): string | null {
@@ -2785,8 +3062,11 @@ export class AbilityWorld {
         let dir = b.dir;
         if (d.burst.aimable) dir = host.steer?.(b.casterId, b.fired === 0) ?? dir;
         else if (foe) dir = norm({ x: foe.x - at.x, y: foe.y - at.y });
-        const jit = ((this.rng() - 0.5) * (d.burst.jitterRad ?? 0));
-        const shot = { x: dir.x * Math.cos(jit) - dir.y * Math.sin(jit), y: dir.x * Math.sin(jit) + dir.y * Math.cos(jit) };
+        const jit = (this.rng() - 0.5) * (d.burst.jitterRad ?? 0);
+        const shot = {
+          x: dir.x * Math.cos(jit) - dir.y * Math.sin(jit),
+          y: dir.x * Math.sin(jit) + dir.y * Math.cos(jit),
+        };
         const side = d.burst.aimable ? 0 : b.fired % 2 === 0 ? 1 : -1; // left hand, right hand (a machine gun has one muzzle)
         const last = b.fired === d.burst.count - 1 && d.burst.finalFactor !== undefined;
         // The barrel's tip: out along the aim by the muzzle's on-screen reach (the isometric view shortens a world metre by `shown`), at gun height.
@@ -2810,7 +3090,18 @@ export class AbilityWorld {
           ...(b.fired > 0 && d.burst.laterSpeedFactor ? { speedFactor: d.burst.laterSpeedFactor } : {}),
         });
         // The flash at the muzzle, where the bullet leaves, not at the chest.
-        host.emit({ kind: 'release', ability: b.def.id, look: b.def.look, vfx: b.def.vfx, sfx: b.def.sfx.release, x: mx, y: my, dirX: shot.x, dirY: shot.y, ...(mz ? { z: mz.heightM } : {}) });
+        host.emit({
+          kind: 'release',
+          ability: b.def.id,
+          look: b.def.look,
+          vfx: b.def.vfx,
+          sfx: b.def.sfx.release,
+          x: mx,
+          y: my,
+          dirX: shot.x,
+          dirY: shot.y,
+          ...(mz ? { z: mz.heightM } : {}),
+        });
         b.fired++;
         b.nextS += d.burst.gapS;
       }
@@ -2834,14 +3125,42 @@ export class AbilityWorld {
       lost = true; // stopped short of the wall: no punch
     }
     if (d.flash) this.decoys.push({ casterId, def, x: at.x, y: at.y, dir: along, ageS: 0, lifeS: d.flash.lifeS });
-    host.emit({ kind: 'release', ability: def.id, look: def.look, vfx: def.vfx, sfx: def.sfx.release, x: at.x, y: at.y, dirX: along.x, dirY: along.y });
+    host.emit({
+      kind: 'release',
+      ability: def.id,
+      look: def.look,
+      vfx: def.vfx,
+      sfx: def.sfx.release,
+      x: at.x,
+      y: at.y,
+      dirX: along.x,
+      dirY: along.y,
+    });
     const landed = host.teleport?.(casterId, to) ?? null;
     if (!landed) return false;
     host.face?.(casterId, along);
-    host.emit({ kind: 'impact', ability: def.id, look: def.look, vfx: def.vfx, sfx: def.sfx.impact, x: landed.x, y: landed.y, radiusM: 0.9 });
+    host.emit({
+      kind: 'impact',
+      ability: def.id,
+      look: def.look,
+      vfx: def.vfx,
+      sfx: def.sfx.impact,
+      x: landed.x,
+      y: landed.y,
+      radiusM: 0.9,
+    });
     if (lost || !foe.hittable) return true;
     if (this.hit(host, casterId, foe.id, def.payload, along, def.look?.hitFlash))
-      host.emit({ kind: 'impact', ability: def.id, look: def.look, vfx: def.vfx, sfx: def.sfx.impact, x: foe.x, y: foe.y, radiusM: 1 });
+      host.emit({
+        kind: 'impact',
+        ability: def.id,
+        look: def.look,
+        vfx: def.vfx,
+        sfx: def.sfx.impact,
+        x: foe.x,
+        y: foe.y,
+        radiusM: 1,
+      });
     return true;
   }
 
@@ -2851,13 +3170,21 @@ export class AbilityWorld {
       const c = this.flashChains[i]!;
       if (this.nowS < c.nextS) continue;
       const d = c.def.delivery;
-      if (d.type !== 'teleport' || !this.flashStep(c.casterId, c.def, d, host) || --c.left <= 0) this.flashChains.splice(i, 1);
+      if (d.type !== 'teleport' || !this.flashStep(c.casterId, c.def, d, host) || --c.left <= 0)
+        this.flashChains.splice(i, 1);
       else c.nextS = this.nowS + FLASH_CHAIN_GAP_S;
     }
   }
 
   /** Arc Lash: the caster turns to lightning and streaks through the struck fighter, leaving an afterimage where he began. */
-  private streakThrough(casterId: string, def: AbilityDef, foe: AbilityTarget, dir: Vec2, exitM: number, host: AbilityHost): void {
+  private streakThrough(
+    casterId: string,
+    def: AbilityDef,
+    foe: AbilityTarget,
+    dir: Vec2,
+    exitM: number,
+    host: AbilityHost,
+  ): void {
     const at = host.position(casterId);
     let to = { x: foe.x + dir.x * (foe.radiusM + exitM), y: foe.y + dir.y * (foe.radiusM + exitM) };
     const wall = host.blocked(at, to);
@@ -2869,7 +3196,17 @@ export class AbilityWorld {
     const landed = host.teleport?.(casterId, to) ?? null;
     if (!landed) return;
     host.face?.(casterId, dir);
-    host.emit({ kind: 'release', ability: def.id, look: def.look, vfx: `${def.vfx}-streak`, sfx: def.sfx.release, x: at.x, y: at.y, dirX: dir.x, dirY: dir.y });
+    host.emit({
+      kind: 'release',
+      ability: def.id,
+      look: def.look,
+      vfx: `${def.vfx}-streak`,
+      sfx: def.sfx.release,
+      x: at.x,
+      y: at.y,
+      dirX: dir.x,
+      dirY: dir.y,
+    });
   }
 
   /** Quake Barrage's state for the caster's animation: which arm pair and punch is out, and whether the four-fist finisher is winding up. */
@@ -2885,7 +3222,8 @@ export class AbilityWorld {
     const a = this.actions.find((x) => x.kind === 'barrage' && x.casterId === casterId) as BarrageAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'barrage') return null;
-    if (a.finisherS !== null) return { k: 0, arm: 0, thrown: a.thrown, finisher: Math.min(1, a.finisherS / d.finisher.windupS) };
+    if (a.finisherS !== null)
+      return { k: 0, arm: 0, thrown: a.thrown, finisher: Math.min(1, a.finisherS / d.finisher.windupS) };
     return { k: Math.min(1, a.sinceS / d.hitIntervalS), arm: barrageArm(a.thrown), thrown: a.thrown, finisher: null };
   }
 
@@ -2908,8 +3246,32 @@ export class AbilityWorld {
       if (a.finisherS < d.finisher.windupS) return false;
       if (foe?.hittable && inReach) {
         const dir = norm({ x: foe.x - at.x, y: foe.y - at.y });
-        if (this.hit(host, a.casterId, foe.id, { ...a.def.payload, damage: d.finisher.damage, knockbackMps: d.finisher.knockbackMps, heavy: true, noFlinch: false }, dir, a.def.look?.hitFlash))
-          host.emit({ kind: 'impact', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.impact, x: foe.x, y: foe.y, radiusM: 1.8 });
+        if (
+          this.hit(
+            host,
+            a.casterId,
+            foe.id,
+            {
+              ...a.def.payload,
+              damage: d.finisher.damage,
+              knockbackMps: d.finisher.knockbackMps,
+              heavy: true,
+              noFlinch: false,
+            },
+            dir,
+            a.def.look?.hitFlash,
+          )
+        )
+          host.emit({
+            kind: 'impact',
+            ability: a.def.id,
+            look: a.def.look,
+            vfx: a.def.vfx,
+            sfx: a.def.sfx.impact,
+            x: foe.x,
+            y: foe.y,
+            radiusM: 1.8,
+          });
       }
       return true;
     }
@@ -2925,16 +3287,38 @@ export class AbilityWorld {
     const punch = arm === 0 || arm === 2 ? d.hook : d.straight;
     a.thrown++;
     const dir = norm({ x: foe.x - at.x, y: foe.y - at.y });
-    if (this.hit(host, a.casterId, foe.id, { ...a.def.payload, damage: punch.damage, knockbackMps: punch.knockbackMps, noFlinch: true }, dir, a.def.look?.hitFlash)) {
+    if (
+      this.hit(
+        host,
+        a.casterId,
+        foe.id,
+        { ...a.def.payload, damage: punch.damage, knockbackMps: punch.knockbackMps, noFlinch: true },
+        dir,
+        a.def.look?.hitFlash,
+      )
+    ) {
       a.landed++;
-      host.emit({ kind: 'impact', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.release, x: foe.x, y: foe.y, radiusM: 0.55 });
+      host.emit({
+        kind: 'impact',
+        ability: a.def.id,
+        look: a.def.look,
+        vfx: a.def.vfx,
+        sfx: a.def.sfx.release,
+        x: foe.x,
+        y: foe.y,
+        radiusM: 0.55,
+      });
     }
     return false;
   }
 
   /** Gravehook Launch tethers in flight: who, where the sickle is anchored, and whether the pull has begun. */
   tethers(): { casterId: string; x: number; y: number; pulling: boolean }[] {
-    return this.actions.flatMap((a) => (a.kind === 'leap' && a.anchor ? [{ casterId: a.casterId, x: a.anchor.x, y: a.anchor.y, pulling: a.delayS <= 0 }] : []));
+    return this.actions.flatMap((a) =>
+      a.kind === 'leap' && a.anchor
+        ? [{ casterId: a.casterId, x: a.anchor.x, y: a.anchor.y, pulling: a.delayS <= 0 }]
+        : [],
+    );
   }
 
   /** Spin Cycle's state for the caster's animation, or null when none is under way. */
@@ -2968,7 +3352,9 @@ export class AbilityWorld {
    * spinning) and the direction from the swinger out to it. Null when nobody is swinging it.
    */
   spunBy(targetId: string, host: AbilityHost): { casterId: string; hold: number; outX: number; outY: number } | null {
-    const a = this.actions.find((x) => x.kind === 'spin' && x.variant === 'opponent' && x.targetId === targetId && x.phase !== 'clap') as SpinAction | undefined;
+    const a = this.actions.find(
+      (x) => x.kind === 'spin' && x.variant === 'opponent' && x.targetId === targetId && x.phase !== 'clap',
+    ) as SpinAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'spin') return null;
     const caster = host.fighters().find((f) => f.id === a.casterId);
@@ -2977,7 +3363,12 @@ export class AbilityWorld {
     const dx = target.x - caster.x;
     const dy = target.y - caster.y;
     const len = Math.hypot(dx, dy) || 1;
-    return { casterId: a.casterId, hold: a.phase === 'grab' ? Math.min(1, a.t / d.grabS) : 1, outX: dx / len, outY: dy / len };
+    return {
+      casterId: a.casterId,
+      hold: a.phase === 'grab' ? Math.min(1, a.t / d.grabS) : 1,
+      outX: dx / len,
+      outY: dy / len,
+    };
   }
 
   /** A swung body's height this step (render lift) while Spin Cycle flings it, or 0. */
@@ -2994,7 +3385,10 @@ export class AbilityWorld {
     a.t += dtS;
     a.elapsedS += dtS;
     const me = { x: caster.x, y: caster.y };
-    const around = (angle: number, r: number): Vec2 => ({ x: me.x + Math.cos(angle) * r, y: me.y + Math.sin(angle) * r });
+    const around = (angle: number, r: number): Vec2 => ({
+      x: me.x + Math.cos(angle) * r,
+      y: me.y + Math.sin(angle) * r,
+    });
     const swingAngle = (): number => {
       const u = Math.min(1, a.t / a.spinS);
       return a.angle0 + Math.PI * 2 * a.turns * u ** SPIN_EASE;
@@ -3011,7 +3405,16 @@ export class AbilityWorld {
         a.struck.add(f.id);
         const away = norm({ x: f.x - me.x, y: f.y - me.y });
         if (this.hit(host, a.casterId, f.id, a.def.payload, away, a.def.look?.hitFlash))
-          host.emit({ kind: 'impact', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.impact, x: f.x, y: f.y, radiusM: 1 });
+          host.emit({
+            kind: 'impact',
+            ability: a.def.id,
+            look: a.def.look,
+            vfx: a.def.vfx,
+            sfx: a.def.sfx.impact,
+            x: f.x,
+            y: f.y,
+            radiusM: 1,
+          });
       }
       if (a.t < a.spinS) return false;
       host.face?.(a.casterId, a.dir);
@@ -3020,7 +3423,15 @@ export class AbilityWorld {
         powerFactor: d.object.powerFactor,
         heightM: d.object.heightM,
       });
-      host.emit({ kind: 'release', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.release, x: me.x, y: me.y });
+      host.emit({
+        kind: 'release',
+        ability: a.def.id,
+        look: a.def.look,
+        vfx: a.def.vfx,
+        sfx: a.def.sfx.release,
+        x: me.x,
+        y: me.y,
+      });
       return true;
     }
     const target = host.fighters().find((f) => f.id === a.targetId);
@@ -3039,8 +3450,26 @@ export class AbilityWorld {
       if (!a.clapped && a.t >= d.clap.dazeS * 0.5) {
         a.clapped = true;
         const flash = a.def.look?.hitFlash;
-        if (this.hit(host, a.casterId, a.targetId, { ...a.def.payload, damage: d.clap.damage, heavy: false, knockbackMps: 0, stunS: d.clap.dazeS }, a.dir, flash))
-          host.emit({ kind: 'impact', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.impact, x: target.x, y: target.y, radiusM: 0.9 });
+        if (
+          this.hit(
+            host,
+            a.casterId,
+            a.targetId,
+            { ...a.def.payload, damage: d.clap.damage, heavy: false, knockbackMps: 0, stunS: d.clap.dazeS },
+            a.dir,
+            flash,
+          )
+        )
+          host.emit({
+            kind: 'impact',
+            ability: a.def.id,
+            look: a.def.look,
+            vfx: a.def.vfx,
+            sfx: a.def.sfx.impact,
+            x: target.x,
+            y: target.y,
+            radiusM: 0.9,
+          });
       }
       if (a.t >= d.clap.dazeS) {
         a.phase = 'grab';
@@ -3066,7 +3495,15 @@ export class AbilityWorld {
     // Let go: the body flies off along the aim.
     host.face?.(a.casterId, a.dir);
     host.hold?.(a.targetId, d.launch.maxDistM / d.launch.speedMps + 0.5);
-    host.emit({ kind: 'release', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.release, x: target.x, y: target.y });
+    host.emit({
+      kind: 'release',
+      ability: a.def.id,
+      look: a.def.look,
+      vfx: a.def.vfx,
+      sfx: a.def.sfx.release,
+      x: target.x,
+      y: target.y,
+    });
     this.actions.push({
       kind: 'fling',
       casterId: a.casterId,
@@ -3106,10 +3543,35 @@ export class AbilityWorld {
       return false;
     }
     host.drive(a.targetId, null, 0);
-    const damage = d.launch.baseDamage + d.launch.damagePerM * a.travelledM + (a.blocked ? d.launch.collisionDamage : 0);
-    this.hit(host, a.casterId, a.targetId, { ...a.def.payload, damage, heavy: true, knockbackMps: a.blocked ? 1 : 2.5 }, a.dir, a.def.look?.hitFlash);
-    if (a.blocked) host.hitEnvironment(a.casterId, { x: target.x, y: target.y }, 1.3, { ...a.def.payload, damage: d.launch.collisionDamage }, { x: 0, y: 0 }, false);
-    host.emit({ kind: 'impact', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.impact, x: target.x, y: target.y, radiusM: a.blocked ? 2 : 1.4 });
+    const damage =
+      d.launch.baseDamage + d.launch.damagePerM * a.travelledM + (a.blocked ? d.launch.collisionDamage : 0);
+    this.hit(
+      host,
+      a.casterId,
+      a.targetId,
+      { ...a.def.payload, damage, heavy: true, knockbackMps: a.blocked ? 1 : 2.5 },
+      a.dir,
+      a.def.look?.hitFlash,
+    );
+    if (a.blocked)
+      host.hitEnvironment(
+        a.casterId,
+        { x: target.x, y: target.y },
+        1.3,
+        { ...a.def.payload, damage: d.launch.collisionDamage },
+        { x: 0, y: 0 },
+        false,
+      );
+    host.emit({
+      kind: 'impact',
+      ability: a.def.id,
+      look: a.def.look,
+      vfx: a.def.vfx,
+      sfx: a.def.sfx.impact,
+      x: target.x,
+      y: target.y,
+      radiusM: a.blocked ? 2 : 1.4,
+    });
     return true;
   }
 
@@ -3337,8 +3799,17 @@ export class AbilityWorld {
           const r = d.zigzag.radiusM + foe.radiusM;
           let spot = { x: foe.x + Math.cos(ang) * r, y: foe.y + Math.sin(ang) * r };
           const wall = host.blocked({ x: foe.x, y: foe.y }, spot);
-          if (wall !== null) spot = { x: foe.x + (spot.x - foe.x) * wall * 0.8, y: foe.y + (spot.y - foe.y) * wall * 0.8 };
-          this.decoys.push({ casterId: a.casterId, def: a.def, x: at.x, y: at.y, dir: a.dir, ageS: 0, lifeS: d.zigzag.lifeS });
+          if (wall !== null)
+            spot = { x: foe.x + (spot.x - foe.x) * wall * 0.8, y: foe.y + (spot.y - foe.y) * wall * 0.8 };
+          this.decoys.push({
+            casterId: a.casterId,
+            def: a.def,
+            x: at.x,
+            y: at.y,
+            dir: a.dir,
+            ageS: 0,
+            lifeS: d.zigzag.lifeS,
+          });
           const landed = host.teleport?.(a.casterId, spot) ?? null;
           if (landed) {
             from = landed;
@@ -3453,7 +3924,12 @@ export class AbilityWorld {
       const e = a.empowered ? d.empowered : undefined;
       // The empowered smash hits harder and lands with its own look, on the same small radius.
       const def = e
-        ? { ...a.def, vfx: e.vfx, look: e.look, payload: { ...a.def.payload, damage: a.def.payload.damage * e.damageFactor } }
+        ? {
+            ...a.def,
+            vfx: e.vfx,
+            look: e.look,
+            payload: { ...a.def.payload, damage: a.def.payload.damage * e.damageFactor },
+          }
         : a.def;
       this.blast(a.casterId, def, at, d.radiusM, host);
       const ti = this.telegraphs.indexOf(a.telegraph);
@@ -3534,7 +4010,12 @@ export class AbilityWorld {
         for (const f of host.fighters()) {
           if (this.friendly(f, t.casterId, host) || !f.hittable) continue;
           if (Math.hypot(f.x - t.x, f.y - t.y) > t.radiusM + f.radiusM * 0.5) continue;
-          host.fogFighter?.(f.id, { sightM: 99, speedFactor: nd.roots.speedFactor, chipDps: nd.roots.chipDps, stack: false });
+          host.fogFighter?.(f.id, {
+            sightM: 99,
+            speedFactor: nd.roots.speedFactor,
+            chipDps: nd.roots.chipDps,
+            stack: false,
+          });
         }
       }
       // Leap telegraphs are resolved by the leap itself; rings erupt when their warning ends.

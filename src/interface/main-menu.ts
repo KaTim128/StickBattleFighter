@@ -296,7 +296,9 @@ export class MainMenu {
       if (!host) return;
       if (openPanel) {
         // Already open: just show the tab that was asked for.
-        openPanel.querySelector<HTMLButtonElement>(`.fc-tabs button[data-tab="${tab === 'moves' ? 'moves' : 'appearance'}"]`)?.click();
+        openPanel
+          .querySelector<HTMLButtonElement>(`.fc-tabs button[data-tab="${tab === 'moves' ? 'moves' : 'appearance'}"]`)
+          ?.click();
         return;
       }
       for (const el of content) el.hidden = true;

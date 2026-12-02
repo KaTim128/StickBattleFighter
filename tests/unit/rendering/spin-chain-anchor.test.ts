@@ -10,7 +10,14 @@ import { StickmanView } from '../../../src/rendering/stickman-view';
 describe('a spinning figure and its chain anchor', () => {
   const def = loadCharacter('rawa').def;
   const make = (): StickmanView => {
-    const v = new StickmanView(def.bones, def.look, def.effects.head ?? 'round', def.effects.body ?? 'solid', 1, def.effects.held ?? null);
+    const v = new StickmanView(
+      def.bones,
+      def.look,
+      def.effects.head ?? 'round',
+      def.effects.body ?? 'solid',
+      1,
+      def.effects.held ?? null,
+    );
     return v;
   };
   const pose = idlePose(0, def.bones, idleStyleFor(undefined));

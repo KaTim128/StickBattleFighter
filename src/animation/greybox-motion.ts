@@ -1,4 +1,4 @@
-import { armIk, type BoneLengths, blendPose, legIk, type Pose } from './skeleton';
+import { armIk, type BoneLengths, legIk, type Pose } from './skeleton';
 
 /**
  * GREYBOX idle, walk and airborne motion for the Phase 2 test stickman.
@@ -1287,26 +1287,26 @@ const runStyleFor = (style: IdleStyle, sprint: boolean): RunStyle =>
       ? STORM_SPRINT
       : STORM_RUN
     : style === 'crystal'
-    ? CRYSTAL_RUN
-    : style === 'temporal'
-      ? TEMPORAL_RUN
-      : style === 'sonic'
-        ? SONIC_RUN
-        : style === 'mechanic'
-          ? MECHANIC_RUN
-          : style === 'psychic'
-            ? PSYCHIC_RUN
-            : style === 'samurai'
-              ? SAMURAI_RUN
-              : style === 'heavyweight'
-                ? sprint
-                  ? HEAVY_SPRINT
-                  : HEAVY_RUN
-                : style === 'stalker'
-                  ? STALKER_RUN
-                  : sprint
-                    ? SPRINT_STYLE
-                    : RUN;
+      ? CRYSTAL_RUN
+      : style === 'temporal'
+        ? TEMPORAL_RUN
+        : style === 'sonic'
+          ? SONIC_RUN
+          : style === 'mechanic'
+            ? MECHANIC_RUN
+            : style === 'psychic'
+              ? PSYCHIC_RUN
+              : style === 'samurai'
+                ? SAMURAI_RUN
+                : style === 'heavyweight'
+                  ? sprint
+                    ? HEAVY_SPRINT
+                    : HEAVY_RUN
+                  : style === 'stalker'
+                    ? STALKER_RUN
+                    : sprint
+                      ? SPRINT_STYLE
+                      : RUN;
 
 /** POWER RUN: the running cycle at a run. */
 export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {

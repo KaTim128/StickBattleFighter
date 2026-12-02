@@ -30,7 +30,13 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   const title = front.locator('[data-screen="title"]');
   await expect(title).toBeVisible();
   // Game Modes first, above Practice; no Story Mode (owner, 16/11/2026); no Admin Panel for players.
-  await expect(title.locator('.fe-item')).toHaveText(['Game Modes', 'Practice', 'Settings', 'Quit Game']);
+  await expect(title.locator('.fe-item')).toHaveText([
+    'Game Modes',
+    'Practice',
+    'Multiplayer',
+    'Settings',
+    'Quit Game',
+  ]);
   await expect(title.locator('[data-nav="story"]')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText(/story mode/i);
   await expect(page.locator('.ability-bar')).toBeHidden();
@@ -409,7 +415,8 @@ test('Game Modes is a swipeable carousel: arrows step, a drag browses and never 
   const strip = modes.locator('.fe-carousel');
   await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', 'tournament');
   // Tag Team and 2 vs 2 each have their own image.
-  const art = async (id: string) => modes.locator(`[data-gm="${id}"]`).evaluate((e) => (e as HTMLElement).style.backgroundImage);
+  const art = async (id: string) =>
+    modes.locator(`[data-gm="${id}"]`).evaluate((e) => (e as HTMLElement).style.backgroundImage);
   expect(await art('2v2')).not.toBe(await art('3v3'));
   const fine = await page.evaluate(() => matchMedia('(pointer: fine)').matches);
   if (fine) {

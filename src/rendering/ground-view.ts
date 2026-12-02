@@ -29,7 +29,6 @@ function rng(seed: number): () => number {
   };
 }
 
-
 /** How far down the tower is drawn (metres): well past the bottom of any view, fading into the haze. */
 export const TOWER_DEPTH_M = 70;
 const FLOOR_HEIGHT_M = 3.6;
@@ -75,7 +74,13 @@ function officeTower(root: Container, arena: ArenaLayout): void {
       // Mullions.
       for (let bay = 1; bay < bays; bay++) {
         const u = (bay / bays) * len;
-        quad(at(u - 0.04, zSlab), at(u + 0.04, zSlab), at(u + 0.04, zGlass), at(u - 0.04, zGlass), shade(0xdfe4e8, k * 0.85));
+        quad(
+          at(u - 0.04, zSlab),
+          at(u + 0.04, zSlab),
+          at(u + 0.04, zGlass),
+          at(u - 0.04, zGlass),
+          shade(0xdfe4e8, k * 0.85),
+        );
       }
       // The slab and a darker line under it (its shadow).
       quad(at(0, zTop), at(len, zTop), at(len, zSlab), at(0, zSlab), shade(colBase, k));
@@ -93,14 +98,23 @@ function officeTower(root: Container, arena: ArenaLayout): void {
   face(yo, (u, z) => iso(xo, u, z), 0.82, 0xa6abb0);
   face(xo, (u, z) => iso(u, yo, z), 1.0, 0xc3c7cb);
   // The corner column where the two faces meet, and the roof edge ledge just under the platform.
-  quad(iso(xo - 0.4, yo, -0.35), iso(xo, yo, -0.35), iso(xo, yo, -TOWER_DEPTH_M), iso(xo - 0.4, yo, -TOWER_DEPTH_M), 0xd4d8db);
+  quad(
+    iso(xo - 0.4, yo, -0.35),
+    iso(xo, yo, -0.35),
+    iso(xo, yo, -TOWER_DEPTH_M),
+    iso(xo - 0.4, yo, -TOWER_DEPTH_M),
+    0xd4d8db,
+  );
   // Haze: the far depths dissolve into the sky, thicker the lower they are.
   const bands = 14;
   for (let i = 0; i < bands; i++) {
     const z0 = -0.35 - (i * TOWER_DEPTH_M) / bands;
     const z1 = -0.35 - ((i + 1) * TOWER_DEPTH_M) / bands;
-    const al = Math.pow((i + 1) / bands, 1.8) * 0.9;
-    for (const [len, at] of [[yo, (u: number, z: number) => iso(xo, u, z)], [xo, (u: number, z: number) => iso(u, yo, z)]] as const)
+    const al = ((i + 1) / bands) ** 1.8 * 0.9;
+    for (const [len, at] of [
+      [yo, (u: number, z: number) => iso(xo, u, z)],
+      [xo, (u: number, z: number) => iso(u, yo, z)],
+    ] as const)
       quad(at(0, z0), at(len, z0), at(len, z1), at(0, z1), 0xdcebf7, al);
   }
   root.addChild(g);
@@ -127,7 +141,13 @@ function officeSky(root: Container, arena: ArenaLayout): void {
   // A pale sun glow high on the right.
   const sx = b.maxX - (b.maxX - b.minX) * 0.2;
   const sy = b.minY + (b.maxY - b.minY) * 0.18;
-  for (const [rad, al] of [[22, 0.05], [15, 0.07], [9, 0.1], [4.5, 0.2]] as const) g.circle(sx, sy, rad).fill({ color: 0xffffff, alpha: al });
+  for (const [rad, al] of [
+    [22, 0.05],
+    [15, 0.07],
+    [9, 0.1],
+    [4.5, 0.2],
+  ] as const)
+    g.circle(sx, sy, rad).fill({ color: 0xffffff, alpha: al });
   // Hazy towers far away, in two layers: the lower half of the view is a city seen from high up.
   for (const [layer, colour, alpha, top, hMax] of [
     [0, 0x9db6cf, 0.55, 0.52, 22],
@@ -139,9 +159,10 @@ function officeSky(root: Container, arena: ArenaLayout): void {
       const w = 4 + r() * 8;
       const hgt = 6 + r() * hMax;
       const y0 = b.minY + (b.maxY - b.minY) * top;
-      g.rect(x, y0 - hgt * 0.4, w, (b.maxY - y0) + hgt * 0.4).fill({ color: colour, alpha });
+      g.rect(x, y0 - hgt * 0.4, w, b.maxY - y0 + hgt * 0.4).fill({ color: colour, alpha });
       for (let wy = y0 - hgt * 0.4 + 1.2; wy < y0 + 12; wy += 1.6)
-        for (let wx = x + 0.8; wx < x + w - 0.6; wx += 1.3) if (r() < 0.35) g.rect(wx, wy, 0.5, 0.7).fill({ color: 0xffffff, alpha: 0.35 });
+        for (let wx = x + 0.8; wx < x + w - 0.6; wx += 1.3)
+          if (r() < 0.35) g.rect(wx, wy, 0.5, 0.7).fill({ color: 0xffffff, alpha: 0.35 });
       x += w + r() * 1.5;
     }
   }
@@ -151,7 +172,10 @@ function officeSky(root: Container, arena: ArenaLayout): void {
     const cy = b.minY + r() * (b.maxY - b.minY);
     const sz = 5 + r() * 10;
     for (let k = 0; k < 5; k++)
-      g.ellipse(cx + (k - 2) * sz * 0.5, cy + (r() - 0.5) * sz * 0.2, sz * (0.6 + r() * 0.4), sz * 0.3).fill({ color: 0xffffff, alpha: 0.5 + r() * 0.2 });
+      g.ellipse(cx + (k - 2) * sz * 0.5, cy + (r() - 0.5) * sz * 0.2, sz * (0.6 + r() * 0.4), sz * 0.3).fill({
+        color: 0xffffff,
+        alpha: 0.5 + r() * 0.2,
+      });
   }
   root.addChild(g);
 }
@@ -192,7 +216,12 @@ function sandGround(g: Graphics, arena: ArenaLayout): void {
     const len = 1.2 + r() * 3;
     const ang = a + Math.PI / 2 + (r() - 0.5) * 0.7;
     g.moveTo(x - Math.cos(ang) * len, y - Math.sin(ang) * len)
-      .quadraticCurveTo(x + Math.sin(ang) * 0.35, y - Math.cos(ang) * 0.35, x + Math.cos(ang) * len, y + Math.sin(ang) * len)
+      .quadraticCurveTo(
+        x + Math.sin(ang) * 0.35,
+        y - Math.cos(ang) * 0.35,
+        x + Math.cos(ang) * len,
+        y + Math.sin(ang) * len,
+      )
       .stroke({ width: 0.07, color: r() < 0.5 ? 0x9c7f55 : 0xf0e0b8, alpha: 0.4 });
   }
   // Small stones and tufts scattered in the sand.

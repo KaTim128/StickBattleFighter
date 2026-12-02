@@ -1,8 +1,8 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { LUCKY_KINDS } from '../../../src/abilities/magix-world';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
-import { LUCKY_KINDS } from '../../../src/abilities/magix-world';
 import { MAGIX_KIT } from '../../../src/data/abilities/magix';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
@@ -77,7 +77,7 @@ describe('Magix', () => {
   });
 
   it('A Rabbit: hops at the opponent, a 1 s fuse, then a confetti burst that hurts and knocks back', async () => {
-    const { scene, scenes, run, runUntil, cast } = await setup('rampage', 7);
+    const { scene, scenes, runUntil, cast } = await setup('rampage', 7);
     cast('a2');
     runUntil(() => scene.summonStates.length > 0, 2);
     expect(scene.summonStates[0]?.character).toBe('rabbit');
@@ -109,7 +109,8 @@ describe('Magix', () => {
     const lost = hp0 - foe().combatant.hp;
     expect(lost).toBeGreaterThan(30);
     expect(lost).toBeLessThan(120);
-    const rabbit = (scene as unknown as { summons: { list: { combatant: { stats: { maxHp: number } } }[] } }).summons.list[0];
+    const rabbit = (scene as unknown as { summons: { list: { combatant: { stats: { maxHp: number } } }[] } }).summons
+      .list[0];
     if (rabbit) expect(rabbit.combatant.stats.maxHp).toBe(1);
     scenes.clear();
   }, 30_000);

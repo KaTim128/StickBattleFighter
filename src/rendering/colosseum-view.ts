@@ -12,12 +12,10 @@ import { iso } from './projection';
  * The ring's collision is `interiorWalls` (see src/data/arenas/colosseum.ts); the pieces are `hidden` and drawn here.
  */
 const GOLD = 0xd9ac5c;
-const GOLD_LIGHT = 0xe9c680;
 const GOLD_DARK = 0xb98b40;
 const MORTAR = 0x93702f;
 const SAND_STONE = 0xd9c7a1;
 const SAND_LIGHT = 0xe6d8b6;
-const TERRACOTTA = 0xb7794d;
 const OPENING = 0x2b1d14;
 const OPENING_DEEP = 0x1a110b;
 
@@ -334,11 +332,17 @@ function drawWalls(back: Graphics, front: Graphics, round: { cx: number; cy: num
   // ----- The walkway (owner, 02/12/2026: it must read as a walkable surface, not a wall): the ledge on top of the ground tier gets slab
   // joints, a lit inner lip, a soft shadow where the upper wall rises from it (ambient occlusion) and a shadow it casts on the arches below.
   const wOuter = upperFace + 0.9;
-  const strip = (a0: number, a1: number, r0: number, r1: number, c: number, alpha: number): void => quad(back, a0, a1, r0, r1, GROUND_TIER_M, GROUND_TIER_M, c, alpha);
+  const strip = (a0: number, a1: number, r0: number, r1: number, c: number, alpha: number): void =>
+    quad(back, a0, a1, r0, r1, GROUND_TIER_M, GROUND_TIER_M, c, alpha);
   for (const i of backSegs) {
     const [a0, a1] = seg(i);
     // Contact shadow at the foot of the upper wall: darkest at the wall, fading out across the walkway.
-    for (const [w, al] of [[0.22, 0.2], [0.5, 0.13], [0.85, 0.07]] as const) strip(a0, a1 + 0.004, wOuter - w, wOuter, 0x3a2a12, al);
+    for (const [w, al] of [
+      [0.22, 0.2],
+      [0.5, 0.13],
+      [0.85, 0.07],
+    ] as const)
+      strip(a0, a1 + 0.004, wOuter - w, wOuter, 0x3a2a12, al);
     // The inner lip catches the light; a narrow dark line just inside it marks the edge you could step off.
     strip(a0, a1 + 0.004, R, R + 0.14, 0xfaf1d6, 0.55);
     strip(a0, a1 + 0.004, R + 0.14, R + 0.2, 0x5a4220, 0.22);
@@ -378,17 +382,33 @@ function drawWalls(back: Graphics, front: Graphics, round: { cx: number; cy: num
     back.poly(pts.flatMap((q) => [q.x, q.y])).fill({ color: shade(SAND_STONE, tint) });
     back.poly(pts.slice(0, 4).flatMap((q) => [q.x, q.y])).fill({ color: shade(GOLD, tint) });
     // Stone courses across the cap, a darkening towards its foot (ambient occlusion) and a lit top edge, so it reads as masonry and not a flat tan slab.
-    const reach = (z: number): number => (z < GROUND_TIER_M ? R : z < UPPER_TIER_M + 0.3 ? upperFace + 0.9 : z < seatBase + SEAT_RISE_M ? rIn : rIn + ((z - seatBase) / (zTop - seatBase)) * (rTop - rIn));
+    const reach = (z: number): number =>
+      z < GROUND_TIER_M
+        ? R
+        : z < UPPER_TIER_M + 0.3
+          ? upperFace + 0.9
+          : z < seatBase + SEAT_RISE_M
+            ? rIn
+            : rIn + ((z - seatBase) / (zTop - seatBase)) * (rTop - rIn);
     for (let z = 0.6; z < zTop + 2; z += 0.6) {
       const m0 = P(a, reach(z), z);
       const m1 = P(a, rTop + 0.8, z);
       back.moveTo(m0.x, m0.y).lineTo(m1.x, m1.y).stroke({ width: 0.045, color: 0x6b5128, alpha: 0.32 });
     }
-    for (const [zh, al] of [[0.5, 0.2], [1.3, 0.14], [2.4, 0.09]] as const) {
+    for (const [zh, al] of [
+      [0.5, 0.2],
+      [1.3, 0.14],
+      [2.4, 0.09],
+    ] as const) {
       const q = [P(a, R, 0), P(a, rTop + 0.8, 0), P(a, rTop + 0.8, zh), P(a, R, zh)];
       back.poly(q.flatMap((v) => [v.x, v.y])).fill({ color: 0x2a1c0a, alpha: al });
     }
-    const lip = [P(a, R, GROUND_TIER_M - 0.12), P(a, upperFace + 0.9, GROUND_TIER_M - 0.12), P(a, upperFace + 0.9, GROUND_TIER_M), P(a, R, GROUND_TIER_M)];
+    const lip = [
+      P(a, R, GROUND_TIER_M - 0.12),
+      P(a, upperFace + 0.9, GROUND_TIER_M - 0.12),
+      P(a, upperFace + 0.9, GROUND_TIER_M),
+      P(a, R, GROUND_TIER_M),
+    ];
     back.poly(lip.flatMap((v) => [v.x, v.y])).fill({ color: 0xfaf1d6, alpha: 0.4 });
   };
   for (const i of backSegs) {
@@ -417,8 +437,14 @@ function drawWalls(back: Graphics, front: Graphics, round: { cx: number; cy: num
     bricks(front, [i], seg, P, rad, 0, top, 0.3, rand);
     const lit = [P(a0, rad, 0), P(a0, rad, top)];
     const dark = [P(a1 + 0.012, rad, 0), P(a1 + 0.012, rad, top)];
-    front.moveTo(lit[0]!.x, lit[0]!.y).lineTo(lit[1]!.x, lit[1]!.y).stroke({ width: 0.03, color: SAND_LIGHT, alpha: 0.7 });
-    front.moveTo(dark[0]!.x, dark[0]!.y).lineTo(dark[1]!.x, dark[1]!.y).stroke({ width: 0.04, color: 0x3a2a12, alpha: 0.45 });
+    front
+      .moveTo(lit[0]!.x, lit[0]!.y)
+      .lineTo(lit[1]!.x, lit[1]!.y)
+      .stroke({ width: 0.03, color: SAND_LIGHT, alpha: 0.7 });
+    front
+      .moveTo(dark[0]!.x, dark[0]!.y)
+      .lineTo(dark[1]!.x, dark[1]!.y)
+      .stroke({ width: 0.04, color: 0x3a2a12, alpha: 0.45 });
   }
 }
 

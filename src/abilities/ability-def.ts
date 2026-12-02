@@ -125,7 +125,12 @@ export interface AbilityPayload {
    * Belati Rantai (Rawa): when this blow lands, the caster uses the chain to leap onto the target and lands on it with `landing` (a finishing
    * slash). Never fires when the blow misses (the weapon is simply retrieved).
    */
-  readonly hookLeap?: { readonly airS: number; readonly peakM: number; readonly radiusM: number; readonly landing: AbilityPayload };
+  readonly hookLeap?: {
+    readonly airS: number;
+    readonly peakM: number;
+    readonly radiusM: number;
+    readonly landing: AbilityPayload;
+  };
   readonly pull?: {
     readonly speedMps: number;
     readonly stopM: number;
@@ -389,7 +394,7 @@ export interface SummonSpec {
     readonly damage: number;
     readonly knockbackMps: number;
     readonly hopSpeedMps: number;
-    };
+  };
   /** Seconds the summoner spends drawing them before they appear (Ink Clone: a stick figure is brushed on the floor, then it rises). */
   readonly drawS?: number;
 }
@@ -749,7 +754,12 @@ export interface WhirlDelivery {
    * direction the movement keys or stick hold (never locked on to anyone), eases to a stop when nothing is held, and cannot pass walls. The
    * ultimate button again ends it early.
    */
-  readonly steered?: { readonly speedMps: number; readonly accelMps2: number; readonly spinTurnsPerS: number; readonly endS: number };
+  readonly steered?: {
+    readonly speedMps: number;
+    readonly accelMps2: number;
+    readonly spinTurnsPerS: number;
+    readonly endS: number;
+  };
 }
 
 /**
@@ -1030,7 +1040,12 @@ export interface SpinDelivery {
     readonly damagePerM: number;
     readonly collisionDamage: number;
   };
-  readonly object: { readonly turns: number; readonly speedMps: number; readonly powerFactor: number; readonly heightM: number };
+  readonly object: {
+    readonly turns: number;
+    readonly speedMps: number;
+    readonly powerFactor: number;
+    readonly heightM: number;
+  };
 }
 
 /**
@@ -1136,7 +1151,12 @@ export interface LuckyHatDelivery {
   readonly bonus: number;
   readonly sword: { readonly damage: number; readonly knockbackMps: number; readonly speedMps: number };
   /** The former Wand of Misfortune (owner, 26/11/2026), now one of the hat's outcomes: a glittering bolt that seals one random ability of whatever it hits. */
-  readonly misfortune: { readonly damage: number; readonly lockS: number; readonly speedMps: number; readonly rangeM: number };
+  readonly misfortune: {
+    readonly damage: number;
+    readonly lockS: number;
+    readonly speedMps: number;
+    readonly rangeM: number;
+  };
   readonly bomb: {
     readonly damage: number;
     readonly knockbackMps: number;

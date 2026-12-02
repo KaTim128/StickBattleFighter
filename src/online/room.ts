@@ -1,4 +1,12 @@
-import { type ErrorCode, MAX_NAME_LENGTH, type MemberView, ONLINE_ARENAS, type OnlineArena, type RoomPhase, type RoomView } from './protocol';
+import {
+  type ErrorCode,
+  MAX_NAME_LENGTH,
+  type MemberView,
+  ONLINE_ARENAS,
+  type OnlineArena,
+  type RoomPhase,
+  type RoomView,
+} from './protocol';
 
 /**
  * One private room (owner, 02/12/2026): two seats, a host, a lobby where each player picks a fighter and says ready, and a start that only the host can
@@ -24,7 +32,9 @@ interface Member {
   droppedAt: number | null;
 }
 
-export type RoomResult<T = void> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
+export type RoomResult<T = void> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
 const fail = (code: ErrorCode, message: string): RoomResult<never> => ({ ok: false, code, message });
 const ok = <T>(value: T): RoomResult<T> => ({ ok: true, value });
 
@@ -67,7 +77,14 @@ export class Room {
     }
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
     if (this.members.size >= ROOM_SEATS) return fail('room-full', 'This room is full.');
-    this.members.set(id, { id, name: name.slice(0, MAX_NAME_LENGTH), fighter: null, ready: false, connectedAt: nowS, droppedAt: null });
+    this.members.set(id, {
+      id,
+      name: name.slice(0, MAX_NAME_LENGTH),
+      fighter: null,
+      ready: false,
+      connectedAt: nowS,
+      droppedAt: null,
+    });
     this.hostId ??= id;
     this.unready();
     this.lastActivityS = nowS;
@@ -126,7 +143,8 @@ export class Room {
     if (id !== this.hostId) return fail('not-host', 'Only the host can start.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
     const all = [...this.members.values()];
-    if (all.length < ROOM_SEATS || !all.every((m) => m.ready && m.fighter && m.connectedAt !== null)) return fail('not-ready', 'Both players must be connected and ready.');
+    if (all.length < ROOM_SEATS || !all.every((m) => m.ready && m.fighter && m.connectedAt !== null))
+      return fail('not-ready', 'Both players must be connected and ready.');
     this.phase = 'fight';
     return ok(undefined);
   }
@@ -204,7 +222,10 @@ export class Room {
 
   /** The fighters and the arena, once started: what the fight is built from. */
   setup(): { arena: OnlineArena; players: { id: string; name: string; fighter: string }[] } {
-    return { arena: this.arena, players: [...this.members.values()].map((m) => ({ id: m.id, name: m.name, fighter: m.fighter ?? '' })) };
+    return {
+      arena: this.arena,
+      players: [...this.members.values()].map((m) => ({ id: m.id, name: m.name, fighter: m.fighter ?? '' })),
+    };
   }
 
   view(forId: string): RoomView {

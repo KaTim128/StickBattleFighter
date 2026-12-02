@@ -165,7 +165,11 @@ describe('fourth abilities (R)', () => {
     const { intents, scene, scenes, run } = await setup('necro', { x: 10, y: 13 }, { x: 16.5, y: 13 });
     intents.pressAbility('a4');
     run(1.2);
-    const list = (scene as unknown as { summons: { list: { summon: unknown; def: { id: string }; combatant: { isKo: boolean } }[] } }).summons.list;
+    const list = (
+      scene as unknown as {
+        summons: { list: { summon: unknown; def: { id: string }; combatant: { isKo: boolean } }[] };
+      }
+    ).summons.list;
     const raised = list.filter((m) => m.summon && !m.combatant.isKo && m.def.id === 'skeleton-brute');
     expect(raised).toHaveLength(2);
     scenes.clear();

@@ -236,7 +236,8 @@ export class AbilityCaster {
       this.pending.delete(slot);
       this.cooldowns.set(slot, full);
     }
-    for (const s of ABILITY_SLOTS) this.cooldowns.set(s, Math.max(0, (this.cooldowns.get(s) ?? 0) - dtS * this.recoveryScale));
+    for (const s of ABILITY_SLOTS)
+      this.cooldowns.set(s, Math.max(0, (this.cooldowns.get(s) ?? 0) - dtS * this.recoveryScale));
     // A lock runs out by itself, exactly on time, and leaves every cooldown as it was.
     if (this.lockedSlot) {
       this.lockedSlot.leftS -= dtS;

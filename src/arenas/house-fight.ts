@@ -1,7 +1,7 @@
-import { orientAgainstWalls, wallRects } from './furniture-rules';
 import { segmentBox } from '../core/oriented-rect';
 import type { ArenaLayout, DoorSpec, FloorZone, WallRect } from '../data/arenas/arena-layout';
 import type { PropKindId, PropPlacement } from '../data/objects/props';
+import { orientAgainstWalls, wallRects } from './furniture-rules';
 
 /**
  * The House, Fight mode (master spec 6 and 7.4; rebuilt 02/12/2026 after the owner's floor-plan picture of a single-storey flat, and renamed
@@ -82,16 +82,6 @@ const doorH = (id: string, y: number, [a, b]: Gap): DoorSpec => ({
   breakStrength: 700,
   wooden: true,
   plain: true, // no mats or arrows on the floor: a clean doorway
-  wallHeightM: WALL_H,
-  doorHeightM: DOOR_H,
-  wallColour: WHITE,
-});
-const doorV = (id: string, x: number, [a, b]: Gap): DoorSpec => ({
-  id,
-  ...segmentBox(x, a, x, b, T),
-  breakStrength: 700,
-  wooden: true,
-  plain: true,
   wallHeightM: WALL_H,
   doorHeightM: DOOR_H,
   wallColour: WHITE,
@@ -253,7 +243,17 @@ const PROPS: PropPlacement[] = [
 // floor (a single L-shaped zone, so the planks run unbroken), the kitchen, dining area and laundry are one tile floor, the en-suite is one tile floor, and
 // each bedroom has its own carpet. Zones never overlap.
 const ZONES: FloorZone[] = [
-  { x0: 0, y0: 8, x1: 20, y1: H, polygon: [0, 8, 20, 8, 20, H, MASTER_E, H, MASTER_E, 15.5, 0, 15.5], floor: WOOD, lines: 0xa87b49, lineSpacingM: 0.5, planks: true },
+  {
+    x0: 0,
+    y0: 8,
+    x1: 20,
+    y1: H,
+    polygon: [0, 8, 20, 8, 20, H, MASTER_E, H, MASTER_E, 15.5, 0, 15.5],
+    floor: WOOD,
+    lines: 0xa87b49,
+    lineSpacingM: 0.5,
+    planks: true,
+  },
   { x0: 0, y0: 0, x1: 9, y1: 8, floor: BEDROOM, lines: null, lineSpacingM: 1 },
   { x0: 9, y0: 0, x1: 18, y1: 6.5, floor: BEDROOM, lines: null, lineSpacingM: 1 },
   { x0: 0, y0: 15.5, x1: MASTER_E, y1: H, floor: BEDROOM, lines: null, lineSpacingM: 1 },
@@ -275,7 +275,12 @@ export const HOUSE_FIGHT: ArenaLayout = {
   // The open floor in the south half of the living room.
   playerStart: { x: 12.0, y: 13.5 },
   dummyStart: { x: 16.6, y: 13.5 },
-  squadStarts: { player: { x: 11.8, y: 12.8 }, ally: { x: 11.8, y: 14.4 }, foe: { x: 16.8, y: 12.8 }, foe2: { x: 16.8, y: 14.4 } },
+  squadStarts: {
+    player: { x: 11.8, y: 12.8 },
+    ally: { x: 11.8, y: 14.4 },
+    foe: { x: 16.8, y: 12.8 },
+    foe2: { x: 16.8, y: 14.4 },
+  },
   look: {
     background: 0xdde2e8,
     floor: CARPET,
@@ -289,14 +294,31 @@ export const HOUSE_FIGHT: ArenaLayout = {
   // Floor-to-ceiling glass on the garden side (the north and west walls): the bedrooms, the dressing room and the balcony.
   glass: {
     heightM: WALL_H,
-    north: [[0.8, 8.2], [9.8, 17.2], [24.2, 27.2]],
-    west: [[0.8, 7.2], [8.4, 14.0], [16.2, 21.2]],
+    north: [
+      [0.8, 8.2],
+      [9.8, 17.2],
+      [24.2, 27.2],
+    ],
+    west: [
+      [0.8, 7.2],
+      [8.4, 14.0],
+      [16.2, 21.2],
+    ],
   },
   // Cosy evening lamplight in every room.
   warmLights: [
-    { x: 14.2, y: 10.6, radiusM: 5 }, { x: 11, y: 9, radiusM: 2.6 }, { x: 13.5, y: 3, radiusM: 3.6 }, { x: 4.6, y: 3, radiusM: 3.3 },
-    { x: 5.5, y: 19.5, radiusM: 3.6 }, { x: 23.5, y: 10, radiusM: 3.8 }, { x: 25, y: 14.8, radiusM: 3 }, { x: 21, y: 3, radiusM: 2.6 },
-    { x: 14, y: 19.5, radiusM: 2.6 }, { x: 25.8, y: 3, radiusM: 2.6 }, { x: 18.6, y: 19.5, radiusM: 2.2 }, { x: 2.2, y: 11.2, radiusM: 2.4 },
+    { x: 14.2, y: 10.6, radiusM: 5 },
+    { x: 11, y: 9, radiusM: 2.6 },
+    { x: 13.5, y: 3, radiusM: 3.6 },
+    { x: 4.6, y: 3, radiusM: 3.3 },
+    { x: 5.5, y: 19.5, radiusM: 3.6 },
+    { x: 23.5, y: 10, radiusM: 3.8 },
+    { x: 25, y: 14.8, radiusM: 3 },
+    { x: 21, y: 3, radiusM: 2.6 },
+    { x: 14, y: 19.5, radiusM: 2.6 },
+    { x: 25.8, y: 3, radiusM: 2.6 },
+    { x: 18.6, y: 19.5, radiusM: 2.2 },
+    { x: 2.2, y: 11.2, radiusM: 2.4 },
   ],
   greybox: true,
   floorZones: ZONES,

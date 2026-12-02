@@ -1,6 +1,6 @@
-import { nameKeypad } from './name-keypad';
 import { OnlineClient, type OnlineFightInfo } from '../online/online-client';
-import { ONLINE_ARENAS, type RoomView, isRoomCode } from '../online/protocol';
+import { isRoomCode, ONLINE_ARENAS, type RoomView } from '../online/protocol';
+import { nameKeypad } from './name-keypad';
 
 /**
  * The Online page (TD-188): make a private room or join one by code, then pick a fighter, choose the arena (host), ready up and start (host). Codes are typed
@@ -57,11 +57,20 @@ export class OnlineLobby {
         const seat = this.view?.you === 'p2' ? 1 : 0;
         const token = this.client.seatToken;
         if (!token) return;
-        this.o.onFightStart({ code: this.view?.code ?? '', token, seat, name: this.name(), arena: m.arena, mine: m.seats[seat]?.fighter ?? '', theirs: m.seats[1 - seat]?.fighter ?? '' });
+        this.o.onFightStart({
+          code: this.view?.code ?? '',
+          token,
+          seat,
+          name: this.name(),
+          arena: m.arena,
+          mine: m.seats[seat]?.fighter ?? '',
+          theirs: m.seats[1 - seat]?.fighter ?? '',
+        });
       },
       closed: (reason) => {
         this.view = null;
-        this.message = reason === 'expired' ? 'The room closed.' : reason === 'host-left' ? 'The host left.' : 'Disconnected.';
+        this.message =
+          reason === 'expired' ? 'The room closed.' : reason === 'host-left' ? 'The host left.' : 'Disconnected.';
         this.render();
       },
     });
@@ -75,7 +84,10 @@ export class OnlineLobby {
 
   /** A code typed or pasted on the Join page: tidy it and show it; the Join button then uses it. */
   private takeCode(raw: string): void {
-    const code = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 5);
+    const code = raw
+      .replace(/[^A-Za-z0-9]/g, '')
+      .toUpperCase()
+      .slice(0, 5);
     this.typed = code;
     this.message = code && !isRoomCode(code) ? 'A room code is five letters or numbers (no 0, 1, I, L or O).' : '';
     this.render();
@@ -94,7 +106,10 @@ export class OnlineLobby {
     const h = el('h2', 'fe-h', 'MULTIPLAYER');
     this.root.append(h);
     if (!this.client.available) {
-      this.root.append(el('p', 'fe-sub', 'Multiplayer is not set up on this build yet.'), btn('Back', 'fe-back', () => this.o.onBack()));
+      this.root.append(
+        el('p', 'fe-sub', 'Multiplayer is not set up on this build yet.'),
+        btn('Back', 'fe-back', () => this.o.onBack()),
+      );
       return;
     }
     this.root.append(this.view ? this.room(this.view) : this.entry());
@@ -113,7 +128,11 @@ export class OnlineLobby {
   private choosePage(): HTMLElement {
     const box = el('div', 'ol-entry');
     box.append(
-      el('p', 'fe-sub', 'Play a friend over the internet. One of you hosts and shares the room code; the other joins with it.'),
+      el(
+        'p',
+        'fe-sub',
+        'Play a friend over the internet. One of you hosts and shares the room code; the other joins with it.',
+      ),
       btn('Host game', 'fe-go', () => void this.client.create(this.name())),
       btn('Join game', 'fe-go', () => {
         this.page = 'join';
@@ -189,7 +208,11 @@ export class OnlineLobby {
       button.textContent = ok ? 'Copied!' : 'Copy failed';
       setTimeout(() => (button.textContent = 'Copy code'), 1500);
     };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(() => done(true), () => done(false));
+    if (navigator.clipboard?.writeText)
+      navigator.clipboard.writeText(code).then(
+        () => done(true),
+        () => done(false),
+      );
     else done(false);
   }
 
@@ -197,13 +220,22 @@ export class OnlineLobby {
     const box = el('div', 'ol-room');
     const me = v.members.find((m) => m.id === v.you);
     const host = !!me?.host;
-    box.append(el('div', 'fe-sub', host ? 'Share this code with your friend:' : 'Room code:'), el('div', 'ol-code', v.code));
+    box.append(
+      el('div', 'fe-sub', host ? 'Share this code with your friend:' : 'Room code:'),
+      el('div', 'ol-code', v.code),
+    );
     const copy = btn('Copy code', 'fe-back', () => this.copyCode(v.code, copy));
     box.append(copy);
     const list = el('ul', 'ol-members');
     for (const m of v.members) {
       const f = this.o.fighters.find((x) => x.id === m.fighter);
-      list.append(el('li', '', `${m.name}${m.host ? ' (host)' : ''} - ${f?.name ?? 'no fighter'} - ${m.connected ? (m.ready ? 'READY' : 'not ready') : 'reconnecting'}`));
+      list.append(
+        el(
+          'li',
+          '',
+          `${m.name}${m.host ? ' (host)' : ''} - ${f?.name ?? 'no fighter'} - ${m.connected ? (m.ready ? 'READY' : 'not ready') : 'reconnecting'}`,
+        ),
+      );
     }
     if (v.members.length < 2) list.append(el('li', 'ol-wait', 'Waiting for a friend to join...'));
     box.append(list);
@@ -221,7 +253,11 @@ export class OnlineLobby {
       const modes = el('div', 'ol-modes');
       modes.setAttribute('role', 'radiogroup');
       modes.setAttribute('aria-label', 'Multiplayer game mode');
-      for (const [id, name, ready] of [['duel', '1 vs 1 Duel', true], ['2v2', '2 vs 2 (coming soon)', false], ['tag', 'Tag Team (coming soon)', false]] as const) {
+      for (const [id, name, ready] of [
+        ['duel', '1 vs 1 Duel', true],
+        ['2v2', '2 vs 2 (coming soon)', false],
+        ['tag', 'Tag Team (coming soon)', false],
+      ] as const) {
         const m = btn(name, `ol-mode${ready ? ' selected' : ''}`, () => undefined);
         m.dataset.mode = id;
         m.disabled = !ready;
@@ -235,8 +271,12 @@ export class OnlineLobby {
       for (const a of ONLINE_ARENAS) arena.append(new Option(ARENA_NAMES[a] ?? a, a));
       arena.value = v.arena;
       arena.disabled = !host;
-      arena.addEventListener('change', () => this.client.send({ t: 'arena', arena: arena.value as (typeof ONLINE_ARENAS)[number] }));
-      const ready = btn(me?.ready ? 'Not ready' : 'Ready', 'fe-go', () => this.client.send({ t: 'ready', ready: !me?.ready }));
+      arena.addEventListener('change', () =>
+        this.client.send({ t: 'arena', arena: arena.value as (typeof ONLINE_ARENAS)[number] }),
+      );
+      const ready = btn(me?.ready ? 'Not ready' : 'Ready', 'fe-go', () =>
+        this.client.send({ t: 'ready', ready: !me?.ready }),
+      );
       ready.disabled = !me?.fighter;
       box.append(pick, arena, ready);
       if (host) {

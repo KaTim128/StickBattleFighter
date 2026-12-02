@@ -1,3 +1,4 @@
+import { seededRandom } from '../combat/combatant';
 import { TournamentScreen } from '../interface/tournament-screen';
 import {
   createTournament,
@@ -18,7 +19,6 @@ import {
   saveTournament,
   tournamentHistory,
 } from '../modes/tournament/tournament-store';
-import { seededRandom } from '../combat/combatant';
 import type { FightArenaScene } from './scenes/fight-arena-scene';
 
 /**

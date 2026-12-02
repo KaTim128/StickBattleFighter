@@ -15,7 +15,14 @@ const KIT = ['reaperHook', 'doublePounce', 'predatorRush', 'groundSnare'];
 async function setup(gap = 5, from = 13, extra: Partial<ArenaLayout> = {}, equipped: string[] = KIT) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
-    { ...TRAINING_YARD, props: [], interiorWalls: [], ...extra, playerStart: { x: from, y: 13 }, dummyStart: { x: from + gap, y: 13 } },
+    {
+      ...TRAINING_YARD,
+      props: [],
+      interiorWalls: [],
+      ...extra,
+      playerStart: { x: from, y: 13 },
+      dummyStart: { x: from + gap, y: 13 },
+    },
     new Container(),
     intents,
     () => ({ width: 1280, height: 720 }),
@@ -187,7 +194,12 @@ describe('Kamaw: abilities', () => {
   }, 60_000);
 
   it('Crescent Execution: two spins, the second wider and harder, then a leap and a heavy diagonal cut', async () => {
-    const { scenes, fire, hitsOver, foe } = await setup(1.8, 13, {}, ['reaperHook', 'doublePounce', 'predatorRush', 'crescentExecution']);
+    const { scenes, fire, hitsOver, foe } = await setup(1.8, 13, {}, [
+      'reaperHook',
+      'doublePounce',
+      'predatorRush',
+      'crescentExecution',
+    ]);
     expect(fire('a4')).toBeNull();
     const hits = hitsOver(2.4);
     expect(hits.length).toBeGreaterThanOrEqual(3);

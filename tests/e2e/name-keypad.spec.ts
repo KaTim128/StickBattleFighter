@@ -9,7 +9,8 @@ async function launch(page: Page, name: string): Promise<void> {
   await page.addInitScript((n) => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
-    if (!localStorage.getItem('stickman-arena.player-name.v1')) localStorage.setItem('stickman-arena.player-name.v1', n);
+    if (!localStorage.getItem('stickman-arena.player-name.v1'))
+      localStorage.setItem('stickman-arena.player-name.v1', n);
   }, name);
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });

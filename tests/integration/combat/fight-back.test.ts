@@ -100,7 +100,9 @@ describe('Open Zone opponent toggle', () => {
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
     // The training yard's floor is 30 x 20 m; a big arena like the Colosseum has room for the full 7.5 m (see FIGHT_START_GAP_M).
-    expect(Math.hypot(scene.dummyFighter.x - scene.playerFighter.x, scene.dummyFighter.y - scene.playerFighter.y)).toBeGreaterThan(4.9);
+    expect(
+      Math.hypot(scene.dummyFighter.x - scene.playerFighter.x, scene.dummyFighter.y - scene.playerFighter.y),
+    ).toBeGreaterThan(4.9);
     scenes.clear();
   });
 });

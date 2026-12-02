@@ -14,7 +14,14 @@ const STEP = 1 / 60;
 async function setup(player: string, gap = 5, from = 13, extra: Partial<ArenaLayout> = {}, equipped: string[] = []) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
-    { ...TRAINING_YARD, props: [], interiorWalls: [], ...extra, playerStart: { x: from, y: 13 }, dummyStart: { x: from + gap, y: 13 } },
+    {
+      ...TRAINING_YARD,
+      props: [],
+      interiorWalls: [],
+      ...extra,
+      playerStart: { x: from, y: 13 },
+      dummyStart: { x: from + gap, y: 13 },
+    },
     new Container(),
     intents,
     () => ({ width: 1280, height: 720 }),
@@ -116,7 +123,10 @@ describe('Gunsmith', () => {
     expect(t.fire('a3', aim)).toBeNull();
     t.run(1.6);
     expect(t.foe().combatant.stats.maxHp - t.foe().combatant.hp).toBeGreaterThan(30);
-    void fire; void run; void me; void foe;
+    void fire;
+    void run;
+    void me;
+    void foe;
     t.scenes.clear();
   }, 30_000);
 
@@ -153,7 +163,12 @@ describe('Gunsmith', () => {
   }, 60_000);
 
   it('Quick Draw: one precise shot with one pistol, harder than a single Dual Barrage shot, and the view shows one gun out', async () => {
-    const { scene, scenes, fire, run, hitsOver } = await setup('gunsmith', 5, 13, {}, ['dualBarrage', 'explosiveRounds', 'ricochetShot', 'quickdrawExecution']);
+    const { scene, scenes, fire, run, hitsOver } = await setup('gunsmith', 5, 13, {}, [
+      'dualBarrage',
+      'explosiveRounds',
+      'ricochetShot',
+      'quickdrawExecution',
+    ]);
     expect(fire('a4')).toBeNull();
     run(0.05);
     expect(scene.playerFighter.view?.gunOne).toBe(true);
@@ -206,7 +221,11 @@ describe('Gunsmith', () => {
     run(1.2);
     const shots = scene.abilities!.world.projectiles.filter((p) => p.casterId === scene.playerFighter.name);
     expect(shots.length).toBeGreaterThan(0);
-    for (const p of shots) expect(p.z).toBeCloseTo(GUNSMITH_KIT.ult.delivery.type === 'projectile' ? GUNSMITH_KIT.ult.delivery.muzzle!.heightM : 0, 5);
+    for (const p of shots)
+      expect(p.z).toBeCloseTo(
+        GUNSMITH_KIT.ult.delivery.type === 'projectile' ? GUNSMITH_KIT.ult.delivery.muzzle!.heightM : 0,
+        5,
+      );
     scenes.clear();
   }, 60_000);
 

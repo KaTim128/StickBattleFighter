@@ -27,9 +27,7 @@
       "impact": "knuckle-light",
       "shake": 0.1,
       "zoomPunch": 0.01,
-      "requires": [
-        "canPunch"
-      ],
+      "requires": ["canPunch"],
       "next": {
         "tap": "bone-chop"
       },
@@ -58,10 +56,7 @@
       "impact": "knuckle-light",
       "shake": 0.14,
       "zoomPunch": 0.012,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "sfx": "hit-skeleton-bone-chop"
     }
   ]

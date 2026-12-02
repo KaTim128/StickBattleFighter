@@ -148,7 +148,11 @@ class Side {
       this.shownArmour = akey;
       this.armour.hidden = !ar;
       this.armourPips.replaceChildren(
-        ...(ar ? Array.from({ length: ar.max }, (_, i) => Object.assign(document.createElement('i'), { className: i < ar.hits ? 'on' : '' })) : []),
+        ...(ar
+          ? Array.from({ length: ar.max }, (_, i) =>
+              Object.assign(document.createElement('i'), { className: i < ar.hits ? 'on' : '' }),
+            )
+          : []),
       );
     }
     // Voltar's electric stun stage: STAGE n (chance), with the progress to the next stage.
@@ -293,7 +297,10 @@ export class TopHud {
       this.columns.right.append(this.rightMate.root);
       if (this.matePortraits) this.setMatePortraits(...this.matePortraits);
     }
-    for (const [side, f] of [[this.leftMate, s.leftMate], [this.rightMate, s.rightMate]] as const) {
+    for (const [side, f] of [
+      [this.leftMate, s.leftMate],
+      [this.rightMate, s.rightMate],
+    ] as const) {
       if (!side) continue;
       side.root.hidden = !f;
       if (f) side.update(f);

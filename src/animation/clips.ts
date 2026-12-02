@@ -887,28 +887,112 @@ const STRIKES = {
   // ---- Kamaw (owner, 26/11/2026): the default sickle, chain stowed. A five-stab combo (each stab a fast thrust, then pulled straight back) from his
   // low, wide predator crouch, and an overhead axe chop. The body drives each blow: lean and the opposite arm counter-rotate, the front foot steps in.
   'kamaw.stab1': strike(
-    { lean: deg(-30), head: deg(0), armFront: limb(52, 118), armBack: limb(24, 60), legFront: limb(34, -82), legBack: limb(-30, -76) },
-    { lean: deg(-48), head: deg(2), armFront: limb(98, 8), armBack: limb(-8, 72), legFront: limb(46, -72), legBack: limb(-34, -86) },
+    {
+      lean: deg(-30),
+      head: deg(0),
+      armFront: limb(52, 118),
+      armBack: limb(24, 60),
+      legFront: limb(34, -82),
+      legBack: limb(-30, -76),
+    },
+    {
+      lean: deg(-48),
+      head: deg(2),
+      armFront: limb(98, 8),
+      armBack: limb(-8, 72),
+      legFront: limb(46, -72),
+      legBack: limb(-34, -86),
+    },
   ),
   'kamaw.stab2': strike(
-    { lean: deg(-38), head: deg(0), armFront: limb(60, 104), armBack: limb(42, 50), legFront: limb(36, -78), legBack: limb(-32, -80) },
-    { lean: deg(-44), head: deg(2), armFront: limb(106, 12), armBack: limb(18, 44), legFront: limb(50, -66), legBack: limb(-30, -84) },
+    {
+      lean: deg(-38),
+      head: deg(0),
+      armFront: limb(60, 104),
+      armBack: limb(42, 50),
+      legFront: limb(36, -78),
+      legBack: limb(-32, -80),
+    },
+    {
+      lean: deg(-44),
+      head: deg(2),
+      armFront: limb(106, 12),
+      armBack: limb(18, 44),
+      legFront: limb(50, -66),
+      legBack: limb(-30, -84),
+    },
   ),
   'kamaw.stab3': strike(
-    { lean: deg(-30), head: deg(0), armFront: limb(-4, 92), armBack: limb(30, 56), legFront: limb(30, -86), legBack: limb(-34, -72) },
-    { lean: deg(-54), head: deg(4), armFront: limb(90, 10), armBack: limb(-14, 80), legFront: limb(48, -74), legBack: limb(-36, -90) },
+    {
+      lean: deg(-30),
+      head: deg(0),
+      armFront: limb(-4, 92),
+      armBack: limb(30, 56),
+      legFront: limb(30, -86),
+      legBack: limb(-34, -72),
+    },
+    {
+      lean: deg(-54),
+      head: deg(4),
+      armFront: limb(90, 10),
+      armBack: limb(-14, 80),
+      legFront: limb(48, -74),
+      legBack: limb(-36, -90),
+    },
   ),
   'kamaw.stab4': strike(
-    { lean: deg(-44), head: deg(0), armFront: limb(14, 58), armBack: limb(36, 54), legFront: limb(40, -96), legBack: limb(-28, -88) },
-    { lean: deg(-36), head: deg(-2), armFront: limb(128, 8), armBack: limb(24, 70), legFront: limb(44, -70), legBack: limb(-34, -80) },
+    {
+      lean: deg(-44),
+      head: deg(0),
+      armFront: limb(14, 58),
+      armBack: limb(36, 54),
+      legFront: limb(40, -96),
+      legBack: limb(-28, -88),
+    },
+    {
+      lean: deg(-36),
+      head: deg(-2),
+      armFront: limb(128, 8),
+      armBack: limb(24, 70),
+      legFront: limb(44, -70),
+      legBack: limb(-34, -80),
+    },
   ),
   'kamaw.stab5': strike(
-    { lean: deg(-24), head: deg(0), armFront: limb(8, 124), armBack: limb(40, 50), legFront: limb(30, -88), legBack: limb(-32, -70) },
-    { lean: deg(-62), head: deg(6), armFront: limb(96, 4), armBack: limb(-20, 86), legFront: limb(64, -52), legBack: limb(-46, -62) },
+    {
+      lean: deg(-24),
+      head: deg(0),
+      armFront: limb(8, 124),
+      armBack: limb(40, 50),
+      legFront: limb(30, -88),
+      legBack: limb(-32, -70),
+    },
+    {
+      lean: deg(-62),
+      head: deg(6),
+      armFront: limb(96, 4),
+      armBack: limb(-20, 86),
+      legFront: limb(64, -52),
+      legBack: limb(-46, -62),
+    },
   ),
   'kamaw.axe': strike(
-    { lean: deg(-6), head: deg(-4), armFront: limb(176, 18), armBack: limb(152, 26), legFront: limb(30, -64), legBack: limb(-34, -60) },
-    { lean: deg(-66), head: deg(8), armFront: limb(54, 4), armBack: limb(64, 10), legFront: limb(52, -84), legBack: limb(-38, -86) },
+    {
+      lean: deg(-6),
+      head: deg(-4),
+      armFront: limb(176, 18),
+      armBack: limb(152, 26),
+      legFront: limb(30, -64),
+      legBack: limb(-34, -60),
+    },
+    {
+      lean: deg(-66),
+      head: deg(8),
+      armFront: limb(54, 4),
+      armBack: limb(64, 10),
+      legFront: limb(52, -84),
+      legBack: limb(-38, -86),
+    },
     { lean: deg(-44), head: deg(0), armFront: limb(120, 40), armBack: limb(120, 40) },
   ),
   'sickle.low': strike(
@@ -1911,15 +1995,50 @@ const STRIKES = {
   // Kung fu (owner, 26/11/2026): the taps borrow the forms of a martial art. The sweep is a crane-stance palm strike (knee lifted, open palm
   // driven out while the brush arcs), the flick a tiger-claw rake from a turned horse stance, the heavy stroke a dragon-form lunge in a deep bow stance.
   'inkmaster.brush-sweep': strike(
-    { lean: deg(6), head: deg(4), armBack: limb(-20, 108), armFront: limb(8, 64), legFront: limb(58, -104), legBack: limb(-8, -14) },
-    { lean: deg(-14), head: deg(10), armBack: limb(92, 12), armFront: limb(70, 14), legFront: limb(34, -22), legBack: limb(-30, -26) },
+    {
+      lean: deg(6),
+      head: deg(4),
+      armBack: limb(-20, 108),
+      armFront: limb(8, 64),
+      legFront: limb(58, -104),
+      legBack: limb(-8, -14),
+    },
+    {
+      lean: deg(-14),
+      head: deg(10),
+      armBack: limb(92, 12),
+      armFront: limb(70, 14),
+      legFront: limb(34, -22),
+      legBack: limb(-30, -26),
+    },
   ),
   'inkmaster.brush-flick': strike(
-    { lean: deg(14), head: deg(0), armBack: limb(30, 84), armFront: limb(112, 72), legFront: limb(30, -44), legBack: limb(-36, -44) },
-    { lean: deg(-24), head: deg(12), armBack: limb(88, 90), armFront: limb(24, 8), legFront: limb(42, -36), legBack: limb(-44, -30) },
+    {
+      lean: deg(14),
+      head: deg(0),
+      armBack: limb(30, 84),
+      armFront: limb(112, 72),
+      legFront: limb(30, -44),
+      legBack: limb(-36, -44),
+    },
+    {
+      lean: deg(-24),
+      head: deg(12),
+      armBack: limb(88, 90),
+      armFront: limb(24, 8),
+      legFront: limb(42, -36),
+      legBack: limb(-44, -30),
+    },
   ),
   'inkmaster.heavy-stroke': strike(
-    { lean: deg(14), head: deg(-4), armBack: limb(-60, 96), armFront: limb(150, 50), legFront: limb(24, -60), legBack: limb(-34, -56) },
+    {
+      lean: deg(14),
+      head: deg(-4),
+      armBack: limb(-60, 96),
+      armFront: limb(150, 50),
+      legFront: limb(24, -60),
+      legBack: limb(-34, -56),
+    },
     {
       lean: deg(-34),
       head: deg(16),
@@ -2347,14 +2466,26 @@ const STRIKES = {
   // ---- Vesper's own (02/12/2026): an upright, elegant vampire. Wide, raking claw sweeps with the lead hand, the cape arm trailing, light on his feet.
   'vesper.claw-swipe': strike(
     { lean: deg(4), armFront: limb(-50, 40), armBack: limb(30, 70), legFront: limb(22, -30) },
-    { lean: deg(-16), armFront: limb(100, 6), armBack: limb(-20, 60), legFront: limb(36, -40), legBack: limb(-26, -14) },
+    {
+      lean: deg(-16),
+      armFront: limb(100, 6),
+      armBack: limb(-20, 60),
+      legFront: limb(36, -40),
+      legBack: limb(-26, -14),
+    },
   ),
   'vesper.back-claw': strike(
     { lean: deg(-6), armFront: limb(120, 30), armBack: limb(40, 80), legFront: limb(28, -36) },
     { lean: deg(-18), armFront: limb(-10, 14), armBack: limb(60, 70), legBack: limb(-30, -26) },
   ),
   'vesper.rising-claw': strike(
-    { lean: deg(-22), armFront: limb(-34, 70), armBack: limb(24, 80), legFront: limb(30, -50), legBack: limb(-16, -40) },
+    {
+      lean: deg(-22),
+      armFront: limb(-34, 70),
+      armBack: limb(24, 80),
+      legFront: limb(30, -50),
+      legBack: limb(-16, -40),
+    },
     { lean: deg(-6), armFront: limb(150, 10), armBack: limb(-30, 60), legFront: limb(44, -40) },
   ),
   'vesper.cross-claw': strike(
@@ -2370,39 +2501,111 @@ const STRIKES = {
     { lean: deg(-44), armFront: limb(46, 4), armBack: limb(34, 56), legFront: limb(52, -76) },
   ),
   'vesper.fang-rend': strike(
-    { lean: deg(-30), armFront: limb(-44, 110), armBack: limb(22, 64), legFront: limb(54, -90), legBack: limb(-18, -76) },
-    { lean: deg(-12), armFront: limb(112, 16), armBack: limb(-34, 52), legFront: limb(38, -46), legBack: limb(-38, -18) },
+    {
+      lean: deg(-30),
+      armFront: limb(-44, 110),
+      armBack: limb(22, 64),
+      legFront: limb(54, -90),
+      legBack: limb(-18, -76),
+    },
+    {
+      lean: deg(-12),
+      armFront: limb(112, 16),
+      armBack: limb(-34, 52),
+      legFront: limb(38, -46),
+      legBack: limb(-38, -18),
+    },
   ),
 
   // ---- Rawa's own (02/12/2026): Silat. Low, wide, balanced stances; circular, flowing curved-blade cuts with the lead hand, the rear hand guarding; weight shifts
   // from leg to leg with each strike.
   'rawa.sabit-slash': strike(
-    { lean: deg(-10), armFront: limb(-20, 100), armBack: limb(50, 90), legFront: limb(28, -60), legBack: limb(-22, -50) },
-    { lean: deg(-26), armFront: limb(104, 12), armBack: limb(20, 80), legFront: limb(42, -52), legBack: limb(-30, -40) },
+    {
+      lean: deg(-10),
+      armFront: limb(-20, 100),
+      armBack: limb(50, 90),
+      legFront: limb(28, -60),
+      legBack: limb(-22, -50),
+    },
+    {
+      lean: deg(-26),
+      armFront: limb(104, 12),
+      armBack: limb(20, 80),
+      legFront: limb(42, -52),
+      legBack: limb(-30, -40),
+    },
   ),
   'rawa.cross-sabit': strike(
-    { lean: deg(-16), armFront: limb(120, 90), armBack: limb(40, 90), legFront: limb(34, -66), legBack: limb(-18, -56) },
+    {
+      lean: deg(-16),
+      armFront: limb(120, 90),
+      armBack: limb(40, 90),
+      legFront: limb(34, -66),
+      legBack: limb(-18, -56),
+    },
     { lean: deg(-20), armFront: limb(10, 16), armBack: limb(60, 70), legFront: limb(30, -46), legBack: limb(-40, -34) },
   ),
   'rawa.rising-sabit': strike(
-    { lean: deg(-30), armFront: limb(-40, 80), armBack: limb(36, 90), legFront: limb(40, -80), legBack: limb(-16, -70) },
-    { lean: deg(-4), armFront: limb(150, 14), armBack: limb(-20, 70), legFront: limb(46, -44), legBack: limb(-36, -30) },
+    {
+      lean: deg(-30),
+      armFront: limb(-40, 80),
+      armBack: limb(36, 90),
+      legFront: limb(40, -80),
+      legBack: limb(-16, -70),
+    },
+    {
+      lean: deg(-4),
+      armFront: limb(150, 14),
+      armBack: limb(-20, 70),
+      legFront: limb(46, -44),
+      legBack: limb(-36, -30),
+    },
   ),
   'rawa.low-sweep': strike(
-    { lean: deg(-44), armFront: limb(30, 100), armBack: limb(60, 80), legFront: limb(56, -110), legBack: limb(-30, -90) },
+    {
+      lean: deg(-44),
+      armFront: limb(30, 100),
+      armBack: limb(60, 80),
+      legFront: limb(56, -110),
+      legBack: limb(-30, -90),
+    },
     { lean: deg(-34), armFront: limb(80, 8), armBack: limb(30, 60), legFront: limb(60, -96), legBack: limb(-50, -50) },
   ),
   'rawa.lunging-hook': strike(
-    { lean: deg(-6), armFront: limb(-30, 120), armBack: limb(50, 90), legFront: limb(30, -76), legBack: limb(-12, -64) },
-    { lean: deg(-38), armFront: limb(100, 4), armBack: limb(-30, 50), legFront: limb(68, -62), legBack: limb(-42, -14) },
+    {
+      lean: deg(-6),
+      armFront: limb(-30, 120),
+      armBack: limb(50, 90),
+      legFront: limb(30, -76),
+      legBack: limb(-12, -64),
+    },
+    {
+      lean: deg(-38),
+      armFront: limb(100, 4),
+      armBack: limb(-30, 50),
+      legFront: limb(68, -62),
+      legBack: limb(-42, -14),
+    },
   ),
   'rawa.downward-slash': strike(
     { lean: deg(0), armFront: limb(170, 40), armBack: limb(100, 60), legFront: limb(58, -100), legBack: limb(22, -88) },
     { lean: deg(-42), armFront: limb(30, 6), armBack: limb(40, 60), legFront: limb(50, -80), legBack: limb(-20, -60) },
   ),
   'rawa.root-rend': strike(
-    { lean: deg(-36), armFront: limb(-50, 100), armBack: limb(30, 70), legFront: limb(58, -100), legBack: limb(-20, -84) },
-    { lean: deg(-14), armFront: limb(110, 14), armBack: limb(-28, 56), legFront: limb(40, -50), legBack: limb(-40, -22) },
+    {
+      lean: deg(-36),
+      armFront: limb(-50, 100),
+      armBack: limb(30, 70),
+      legFront: limb(58, -100),
+      legBack: limb(-20, -84),
+    },
+    {
+      lean: deg(-14),
+      armFront: limb(110, 14),
+      armBack: limb(-28, 56),
+      legFront: limb(40, -50),
+      legBack: limb(-40, -22),
+    },
   ),
 
   // ---- Necro's own (owner, 12/11/2026): a staff fighter. Both hands on the staff, the lead hand

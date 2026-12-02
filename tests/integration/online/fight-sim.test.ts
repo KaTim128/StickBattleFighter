@@ -4,7 +4,15 @@ import type { InputFrame } from '../../../src/online/protocol';
 import { SERVER_TICK_HZ } from '../../../src/online/tick';
 import { initPhysics } from '../../../src/physics/physics-world';
 
-const frame = (seq: number, over: Partial<InputFrame> = {}): InputFrame => ({ seq, mx: 0, my: 0, melee: false, sprint: false, press: [], ...over });
+const frame = (seq: number, over: Partial<InputFrame> = {}): InputFrame => ({
+  seq,
+  mx: 0,
+  my: 0,
+  melee: false,
+  sprint: false,
+  press: [],
+  ...over,
+});
 
 describe('FightSim (the server fight)', () => {
   beforeAll(async () => {
@@ -38,7 +46,10 @@ describe('FightSim (the server fight)', () => {
         const dx = a.x - b.x;
         const dy = a.y - b.y;
         const d = Math.hypot(dx, dy) || 1;
-        sim.input(1, frame(++seq, { mx: d > 1.2 ? dx / d : 0, my: d > 1.2 ? dy / d : 0, melee: d < 1.6 && (t / 3) % 6 === 0 }));
+        sim.input(
+          1,
+          frame(++seq, { mx: d > 1.2 ? dx / d : 0, my: d > 1.2 ? dy / d : 0, melee: d < 1.6 && (t / 3) % 6 === 0 }),
+        );
       }
       for (const s of sim.advance(1 / 60)) {
         first ??= s;
@@ -47,7 +58,9 @@ describe('FightSim (the server fight)', () => {
     }
     expect(first).not.toBeNull();
     // Seat two (shroud) moved from where it began, and seat one was hurt by it (it never acts: no input).
-    expect(Math.hypot(last!.fighters[1].x - first!.fighters[1].x, last!.fighters[1].y - first!.fighters[1].y)).toBeGreaterThan(1);
+    expect(
+      Math.hypot(last!.fighters[1].x - first!.fighters[1].x, last!.fighters[1].y - first!.fighters[1].y),
+    ).toBeGreaterThan(1);
     expect(last!.fighters[0].hp).toBeLessThan(first!.fighters[0].hp);
     expect(sim.result?.winner).toBe('p2');
     sim.dispose();

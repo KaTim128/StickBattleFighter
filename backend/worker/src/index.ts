@@ -1,4 +1,5 @@
 import { isRoomCode, makeRoomCode } from '../../../src/online/protocol';
+
 export { RoomObject } from './room-object';
 
 /**
@@ -17,7 +18,14 @@ const creates = new Map<string, number[]>();
 
 function cors(env: Env, origin: string | null): Record<string, string> {
   const allowed = env.ALLOWED_ORIGIN === '*' || origin === env.ALLOWED_ORIGIN;
-  return allowed && origin ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' } : {};
+  return allowed && origin
+    ? {
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        Vary: 'Origin',
+      }
+    : {};
 }
 
 export default {
@@ -48,7 +56,8 @@ export default {
     if (ws && request.headers.get('Upgrade') === 'websocket') {
       const code = ws[1]!;
       if (!isRoomCode(code)) return new Response('Bad code', { status: 400 });
-      if (env.ALLOWED_ORIGIN !== '*' && origin !== env.ALLOWED_ORIGIN) return new Response('Forbidden', { status: 403 });
+      if (env.ALLOWED_ORIGIN !== '*' && origin !== env.ALLOWED_ORIGIN)
+        return new Response('Forbidden', { status: 403 });
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
     }
     return new Response('Stickman Arena online', { status: 404, headers });
