@@ -220,10 +220,13 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   // Outer walls: the two at the back (north, west) stand tall with windows; the two in front are
   // cut down to a low ledge so they never hide the fight.
   const walls = new Graphics();
+  // A cut-away arena has one low height all round and no windows; every other arena keeps the tall back walls.
+  const backM = look.cutawayM ?? BACK_WALL_M;
+  const cutaway = look.cutawayM !== undefined;
   if (!arena.round) {
-    isoBlock(walls, -t, -t, w + t, 0, 0, BACK_WALL_M, { colour: look.wall, top: look.wallEdge, edge: 0.4 });
-    isoBlock(walls, -t, 0, 0, h + t, 0, BACK_WALL_M, { colour: look.wall, top: look.wallEdge, edge: 0.4 });
-    for (const win of arena.windows ?? []) {
+    isoBlock(walls, -t, -t, w + t, 0, 0, backM, { colour: look.wall, top: look.wallEdge, edge: 0.4 });
+    isoBlock(walls, -t, 0, 0, h + t, 0, backM, { colour: look.wall, top: look.wallEdge, edge: 0.4 });
+    for (const win of cutaway ? [] : (arena.windows ?? [])) {
       const at = face.left(0);
       faceQuad(walls, at, win.x0, 0.9, win.x1, 2.0)
         .fill({ color: 0xbfe6ff, alpha: 0.9 })
@@ -233,8 +236,10 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       faceQuad(walls, at, win.x0 + 0.15, 1.75, win.x0 + 0.6, 1.95).fill({ color: 0xffffff, alpha: 0.45 }); // glint
     }
     // Skirting along the back walls' room faces.
-    faceQuad(walls, face.left(0), 0, 0, w, SKIRTING_M).fill(SKIRTING);
-    faceQuad(walls, face.right(0), 0, 0, h, SKIRTING_M).fill(shade(SKIRTING, 0.85));
+    if (!cutaway) {
+      faceQuad(walls, face.left(0), 0, 0, w, SKIRTING_M).fill(SKIRTING);
+      faceQuad(walls, face.right(0), 0, 0, h, SKIRTING_M).fill(shade(SKIRTING, 0.85));
+    }
   }
   world.addChild(walls);
   const front = new Graphics();
@@ -248,7 +253,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   world.addChildAt(backRise, world.getChildIndex(walls) + 1);
   const frontRise = new Graphics();
   const wallLook = { colour: look.wall, top: look.wallEdge, edge: 0.4 };
-  if (!arena.round) {
+  if (!arena.round && !cutaway) {
     isoBlock(backRise, -t, -t, w + t, 0, BACK_WALL_M, TALL_WALL_M, wallLook);
     isoBlock(backRise, -t, 0, 0, h + t, BACK_WALL_M, TALL_WALL_M, wallLook);
     const glass = { colour: look.wall, top: look.wallEdge, edge: 0.6, alpha: FRONT_RISE_ALPHA };

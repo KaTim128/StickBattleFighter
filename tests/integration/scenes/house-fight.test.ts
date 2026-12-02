@@ -13,15 +13,22 @@ describe('House of Nightmare Fight', () => {
     await initPhysics();
   });
 
-  it('is the ground floor: furniture as props, inner walls and doors, the stairs closed, nobody in a wall', async () => {
-    expect(HOUSE_FIGHT.props.length).toBeGreaterThan(15);
-    expect(HOUSE_FIGHT.doors!.length).toBeGreaterThanOrEqual(2);
-    expect(HOUSE_FIGHT.interiorWalls!.length).toBeGreaterThan(5);
+  it('is a bright cut-away flat (owner image, 01/12/2026): furniture as props, low partitions, a door, no curtains, no staircase', async () => {
+    expect(HOUSE_FIGHT.props.length).toBeGreaterThan(40);
+    expect(HOUSE_FIGHT.doors!.length).toBeGreaterThanOrEqual(1);
+    // It was the converted ground floor of the Hide and Seek house (15+ props, 5+ walls, 2+ doors); it is now its own open-plan layout with
+    // low partitions (the bedroom's walls) and a glass study built from panes, so the wall and door counts are smaller.
+    expect(HOUSE_FIGHT.interiorWalls!.length).toBeGreaterThanOrEqual(4);
+    for (const w of HOUSE_FIGHT.interiorWalls!) expect(w.heightM!).toBeLessThanOrEqual(1.3); // cut at chest height: the whole flat shows
+    expect(HOUSE_FIGHT.look.cutawayM).toBeLessThanOrEqual(1);
+    expect(HOUSE_FIGHT.props.filter((p) => p.kind === 'glass-partition').length).toBeGreaterThanOrEqual(4); // the glass study
+    expect(HOUSE_FIGHT.props.filter((p) => p.kind === 'plant').length).toBeGreaterThanOrEqual(8);
     // No staircase and no curtains (owner, 25/11/2026).
     expect(HOUSE_FIGHT.props.some((p) => p.house?.kind === 'curtain' || p.house?.kind === 'stairs')).toBe(false);
-    // The furniture is the house's own, drawn with the house's art.
-    expect(HOUSE_FIGHT.props.filter((p) => p.house).length).toBe(HOUSE_FIGHT.props.length);
-    // Chairs, lamps and small tables can be thrown in a fight; the cupboards and the staircase stay put.
+    // The furniture is drawn with the house's own art; only the plants and the glass panes are the office's pieces.
+    const plain = new Set(['plant', 'glass-partition']);
+    expect(HOUSE_FIGHT.props.filter((p) => !p.house).every((p) => plain.has(p.kind))).toBe(true);
+    // Chairs, lamps and small tables can be thrown in a fight; the cupboards stay put.
     const kinds = new Set(HOUSE_FIGHT.props.map((p) => p.kind));
     for (const k of ['house-chair', 'house-lamp', 'house-small-table'] as const) {
       expect(kinds.has(k)).toBe(true);

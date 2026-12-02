@@ -31,6 +31,11 @@ export interface ArenaLayout {
     readonly floorLineSpacingM: number;
     readonly wall: number;
     readonly wallEdge: number;
+    /**
+     * A cut-away dolls'-house view (the House of Nightmare, owner image 01/12/2026): all four outer walls are cut down to this height (metres)
+     * so the whole room shows, with no tall back walls and no windows.
+     */
+    readonly cutawayM?: number;
   };
   /** Greybox until final art (REQ-ENV-6). */
   readonly greybox: boolean;
