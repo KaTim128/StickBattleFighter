@@ -1,35 +1,42 @@
+import { segmentBox } from '../core/oriented-rect';
 import type { ArenaLayout, DoorSpec, FloorZone, WallRect } from '../data/arenas/arena-layout';
 import type { PropKindId, PropPlacement } from '../data/objects/props';
 
 /**
- * House of Nightmare, Fight mode (master spec 6 and 7.4; redesigned 01/12/2026 after the owner's cut-away apartment image): a bright
- * open-plan flat seen as a dolls' house. The outer walls are cut down to one low white rim, the inner walls are low white partitions, the
- * floors are warm wood, and the rooms are the ones in the picture: a living area with an L-shaped sofa, a dining table and a kitchen bar with
- * stools, a glass-walled study, a bedroom, and a second living area with plants along the edge. The furniture is drawn with the house's own
- * art (and the office's plants and glass partitions) and is real, breakable props. Hide and Seek keeps its own dark house and its own data.
+ * The House, Fight mode (master spec 6 and 7.4; rebuilt 02/12/2026 after the owner's floor-plan picture of a single-storey flat, and renamed
+ * from "House of Nightmare" by the owner): a roomy flat seen as a dolls' house. The outer walls are one low white rim; the inner walls are
+ * full-height plaster (2.5 m) that always stand above their solid wooden doors (2.05 m, with a header trim and plaster over each frame).
+ * The plan follows the picture: two bedrooms and a dressing room along the north, an en-suite bathroom, a big open living room in the
+ * middle, a kitchen and dining area down the east side, a second bathroom, a master bedroom, a laundry, a foyer and a balcony.
+ * Walkways are at least 1.6 m wide and every piece of furniture stands clear of walls and of other furniture. The furniture is drawn with
+ * the house's own art (and the office's plants); it is real, breakable props. Hide and Seek keeps its own house and its own data.
  *
- *   ┌──────── living (oak) ────────┬────────── bedroom (red wood) ───┐
- *   │ sofa  rug  armchair          │ bed, nightstands, wardrobe      │
- *   │                              ├──door──        ──arch──────────┤
- *   │              ┌ glass study ┐ │                                  │
- *   ├──────────────┤ desk, lamp  │ │   living 2: sofa, rug, plants    │
- *   │ dining table └─────────────┘ │                                  │
- *   │ kitchen bar, stools          │                                  │
- *   └──────────────────────────────┴──────────────────────────────────┘
+ *   ┌──── west bed ────┬──── bedroom ────┬─── bath ───┬─ dressing ─┐
+ *   │ bed, closets     │ bed, chest      │ tub, wc    │ closets    │
+ *   ├──────door────────┴──────door───────┴────door────┴───door─────┤
+ *   │ balcony ┊       living room         ┊    dining / kitchen     │
+ *   │ chairs  ┊ sofa, rug, armchairs      ┊ table, counters, island │
+ *   ├──door───┴───────┬──door──┬──door────┤                         │
+ *   │ master bedroom  │ bath   │  foyer   ├──door── laundry ────────┤
+ *   └─────────────────┴────────┴──────────┴─────────────────────────┘
  */
-const W = 20;
-const H = 14;
-/** Inner partitions are cut at chest height so the whole flat shows. */
-const WALL_H = 1.15;
-const WHITE = 0xf6f4f0;
-const OAK = 0xd4a870;
-const RED_WOOD = 0x9c4f30;
+const W = 28;
+const H = 22;
+/** Inner walls: full plaster height, always above the doors. */
+const WALL_H = 2.5;
+/** Door leaves: 2.05 m, so there are 45 cm of wall (a header trim and plaster) over every doorway. */
+const DOOR_H = 2.05;
+const T = 0.2;
+const WHITE = 0xf3efe8;
+const CARPET = 0xd8c4a3;
+const BEDROOM = 0xd0b890;
+const TILE = 0xe0e3e5;
 const CREAM = 0xddd5c6;
 const GREY = 0x98a1ab;
 const TEAL = 0x2f6f73;
 
 let n = 0;
-/** One piece of furniture: its physical kind, where it stands, what it looks like (the house's art kind and colour), and which way it faces. */
+/** One piece of furniture: its physical kind, the house art it is drawn with, its colour, where it stands and which way it faces. */
 function piece(
   kind: PropKindId,
   art: string,
@@ -41,101 +48,209 @@ function piece(
   return { kind, x, y, house: { kind: art, colour, id: `${art}-${++n}` }, ...extra };
 }
 const plant = (x: number, y: number): PropPlacement => ({ kind: 'plant', x, y });
-/** A pane of the glass study wall (`rotated`: it runs north to south). */
-const glass = (x: number, y: number, rotated = false): PropPlacement => ({ kind: 'glass-partition', x, y, w: 1.7, ...(rotated ? { rotated: true } : {}) });
+
+type Gap = readonly [number, number];
+/** A wall along x at height y from x0 to x1, with door gaps left open. */
+function wallH(y: number, x0: number, x1: number, gaps: readonly Gap[] = []): WallRect[] {
+  const out: WallRect[] = [];
+  let x = x0;
+  for (const [a, b] of [...gaps].sort((p, q) => p[0] - q[0])) {
+    if (a > x) out.push({ x0: x, y0: y - T / 2, x1: a, y1: y + T / 2, heightM: WALL_H, colour: WHITE });
+    x = b;
+  }
+  if (x1 > x) out.push({ x0: x, y0: y - T / 2, x1, y1: y + T / 2, heightM: WALL_H, colour: WHITE });
+  return out;
+}
+/** A wall along y at x from y0 to y1, with door gaps left open. */
+function wallV(x: number, y0: number, y1: number, gaps: readonly Gap[] = []): WallRect[] {
+  const out: WallRect[] = [];
+  let y = y0;
+  for (const [a, b] of [...gaps].sort((p, q) => p[0] - q[0])) {
+    if (a > y) out.push({ x0: x - T / 2, y0: y, x1: x + T / 2, y1: a, heightM: WALL_H, colour: WHITE });
+    y = b;
+  }
+  if (y1 > y) out.push({ x0: x - T / 2, y0: y, x1: x + T / 2, y1, heightM: WALL_H, colour: WHITE });
+  return out;
+}
+/** A solid wooden door filling one of those gaps. */
+const doorH = (id: string, y: number, [a, b]: Gap): DoorSpec => ({
+  id,
+  ...segmentBox(a, y, b, y, T),
+  breakStrength: 700,
+  wooden: true,
+  wallHeightM: WALL_H,
+  doorHeightM: DOOR_H,
+  wallColour: WHITE,
+});
+const doorV = (id: string, x: number, [a, b]: Gap): DoorSpec => ({
+  id,
+  ...segmentBox(x, a, x, b, T),
+  breakStrength: 700,
+  wooden: true,
+  wallHeightM: WALL_H,
+  doorHeightM: DOOR_H,
+  wallColour: WHITE,
+});
+
+// Door gaps (1.2 m wide).
+const G_BED_A: Gap = [12.6, 13.8];
+const G_BATH_A: Gap = [20.4, 21.6];
+const G_DRESS: Gap = [25.0, 26.2];
+const G_BED_W: Gap = [6.0, 7.2];
+const G_BALCONY: Gap = [11.4, 12.6];
+const G_MASTER: Gap = [7.0, 8.2];
+const G_BATH_B: Gap = [13.4, 14.6];
+const G_LAUNDRY: Gap = [24.0, 25.2];
+
+const WALLS: WallRect[] = [
+  // The north row of rooms: the west bedroom, the bedroom, the bathroom and the dressing room.
+  ...wallV(9, 0, 8),
+  ...wallV(18, 0, 6.5),
+  ...wallV(23.5, 0, 6.5),
+  ...wallH(6.5, 9, W, [G_BED_A, G_BATH_A, G_DRESS]),
+  ...wallH(8, 0, 9, [G_BED_W]),
+  // The balcony on the west side (the west bedroom's south wall is its north wall).
+  ...wallH(14.5, 0, 4.5),
+  ...wallV(4.5, 8, 14.5, [G_BALCONY]),
+  // The south row: the master bedroom, the second bathroom and the foyer.
+  ...wallH(15.5, 0, 17, [G_MASTER, G_BATH_B]),
+  ...wallV(11, 15.5, H),
+  ...wallV(17, 15.5, H),
+  // The laundry, south-east.
+  ...wallH(17.5, 20, W, [G_LAUNDRY]),
+  ...wallV(20, 17.5, H),
+];
+
+const DOORS: DoorSpec[] = [
+  doorH('door-bedroom', 6.5, G_BED_A),
+  doorH('door-bath', 6.5, G_BATH_A),
+  doorH('door-dressing', 6.5, G_DRESS),
+  doorH('door-west-bedroom', 8, G_BED_W),
+  doorV('door-balcony', 4.5, G_BALCONY),
+  doorH('door-master', 15.5, G_MASTER),
+  doorH('door-bath-south', 15.5, G_BATH_B),
+  doorH('door-laundry', 17.5, G_LAUNDRY),
+];
 
 const PROPS: PropPlacement[] = [
-  // ---- Living area, west: an L of two sofas round a rug and a low table, two armchairs, a lamp. ----
-  piece('house-rug', 'rug', 0x8a6a52, 3.7, 4.3, { w: 4.6, d: 3.3 }),
-  piece('house-sofa', 'sofa', CREAM, 3.7, 1.55, { facing: 's' }),
-  piece('house-sofa', 'sofa', CREAM, 1.4, 4.4, { facing: 'e', rotated: true }),
-  piece('house-small-table', 'coffee-table', 0x5a4636, 3.9, 4.3, { w: 1.3, d: 0.8 }),
-  piece('house-armchair', 'armchair', TEAL, 6.4, 4.3, { facing: 'w' }),
-  piece('house-armchair', 'armchair', TEAL, 3.9, 6.9, { facing: 'n' }),
-  piece('house-lamp', 'floor-lamp', 0xe2cf9a, 6.9, 1.0),
-  plant(0.7, 0.7),
-  plant(0.7, 7.6),
-  // ---- Dining and the kitchen bar, south-west. ----
-  piece('house-table', 'dining-table', 0x6a4a35, 3.8, 11.2, { w: 2.3, d: 1.2 }),
-  piece('house-chair', 'chair', GREY, 3.0, 10.3, { facing: 's' }),
-  piece('house-chair', 'chair', GREY, 4.6, 10.3, { facing: 's' }),
-  piece('house-chair', 'chair', GREY, 3.0, 12.1, { facing: 'n' }),
-  piece('house-chair', 'chair', GREY, 4.6, 12.1, { facing: 'n' }),
-  piece('house-counter', 'counter', 0xe9e6e0, 7.1, 13.35, { facing: 'n' }),
-  piece('house-counter', 'counter', 0xe9e6e0, 8.3, 13.35, { facing: 'n' }),
-  piece('house-counter', 'counter', 0xe9e6e0, 9.5, 13.35, { facing: 'n' }),
-  piece('house-counter', 'counter', 0x3b4048, 7.8, 11.6, { w: 1.3, d: 0.8, facing: 's' }),
-  piece('house-counter', 'counter', 0x3b4048, 9.1, 11.6, { w: 1.3, d: 0.8, facing: 's' }),
-  piece('house-chair', 'chair', 0x2a2d33, 7.7, 10.7, { facing: 's' }),
-  piece('house-chair', 'chair', 0x2a2d33, 8.5, 10.7, { facing: 's' }),
-  piece('house-chair', 'chair', 0x2a2d33, 9.3, 10.7, { facing: 's' }),
-  plant(0.7, 13.2),
-  // ---- The glass study, centre: panes on three sides, open to the south. ----
-  glass(8.85, 6.6),
-  glass(10.55, 6.6),
-  glass(8.0, 7.55, true),
-  glass(8.0, 9.25, true),
-  glass(11.4, 7.55, true),
-  glass(11.4, 9.25, true),
-  piece('house-table', 'desk', 0x9a7550, 10.0, 7.5, { w: 1.5, d: 0.8 }),
-  piece('house-chair', 'chair', 0x8d4b3a, 10.0, 8.4, { facing: 'n' }),
-  piece('house-lamp', 'floor-lamp', 0xe2cf9a, 8.6, 7.1),
-  plant(7.3, 9.4),
-  // ---- The bedroom, north-east. ----
-  piece('house-rug', 'rug', 0xb9b2a4, 16.5, 2.8, { w: 4.2, d: 3.2 }),
-  piece('house-storage', 'bed', 0xd8d4cc, 16.5, 1.3, { w: 2.2, d: 2.3, h: 0.6, facing: 's' }),
-  piece('house-small-table', 'nightstand', 0x7c5a3c, 15.05, 1.0, { w: 0.55, d: 0.5 }),
-  piece('house-small-table', 'nightstand', 0x7c5a3c, 18.1, 1.0, { w: 0.55, d: 0.5 }),
-  // Against the north wall, well clear of the partitions (a tall wardrobe beside a low wall looked like it passed through it).
-  piece('house-storage', 'wardrobe', 0xc9c3b8, 13.6, 0.75, { w: 1.8, d: 0.7, facing: 's' }),
-  plant(19.4, 0.8),
-  // ---- Living area 2, east: a second L-shaped sofa round a rug, an armchair, and a planter strip along the edge. ----
-  piece('house-rug', 'rug', 0x7a8a8c, 16.2, 10.4, { w: 4.4, d: 3.2 }),
-  piece('house-sofa', 'sofa', CREAM, 16.0, 13.0, { facing: 'n' }),
-  piece('house-sofa', 'sofa', CREAM, 19.3, 10.4, { facing: 'w', rotated: true }),
-  piece('house-small-table', 'coffee-table', 0x4a3a2e, 16.2, 10.6, { w: 1.2, d: 0.8 }),
-  piece('house-armchair', 'armchair', GREY, 13.3, 10.6, { facing: 'e' }),
-  plant(19.4, 6.7),
-  plant(19.4, 7.7),
-  plant(19.4, 13.3),
-  plant(12.7, 13.3),
+  // ---- The bedroom (north, middle): bed, nightstands, a chest at its foot, a wardrobe, a reading chair. ----
+  piece('house-rug', 'rug', 0xb9b2a4, 13.5, 3.3, { w: 4.4, d: 3.4 }),
+  piece('house-storage', 'bed', 0xd8d4cc, 13.5, 1.4, { w: 2.2, d: 2.3, h: 0.6, facing: 's' }),
+  piece('house-small-table', 'nightstand', 0x7c5a3c, 11.9, 0.7, { w: 0.55, d: 0.5 }),
+  piece('house-small-table', 'nightstand', 0x7c5a3c, 15.1, 0.7, { w: 0.55, d: 0.5 }),
+  piece('house-chest', 'chest', 0xb03030, 13.5, 3.5, { w: 1.3, d: 0.6 }),
+  piece('house-storage', 'wardrobe', 0xc9c3b8, 16.8, 0.65, { w: 1.4, d: 0.7, facing: 's' }),
+  piece('house-armchair', 'armchair', TEAL, 10.9, 4.3, { facing: 'e' }),
+  plant(9.7, 5.8),
+  // ---- The west bedroom: bed, nightstands, a closet along the west wall, a dresser. ----
+  piece('house-rug', 'rug', 0xaaa391, 4.6, 3.3, { w: 4.0, d: 3.0 }),
+  piece('house-storage', 'bed', 0xd8d4cc, 4.6, 1.4, { w: 2.2, d: 2.3, h: 0.6, facing: 's' }),
+  piece('house-small-table', 'nightstand', 0x7c5a3c, 2.9, 0.7, { w: 0.55, d: 0.5 }),
+  piece('house-small-table', 'nightstand', 0x7c5a3c, 6.3, 0.7, { w: 0.55, d: 0.5 }),
+  piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 3.5, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
+  piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 5.2, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
+  piece('house-storage', 'cupboard', 0xb9ad98, 8.0, 3.4, { w: 1.2, d: 0.6, rotated: true, facing: 'w' }),
+  plant(8.3, 7.2),
+  // ---- The en-suite bathroom (north-east): tub, toilet, vanity. ----
+  piece('house-storage', 'bathtub', 0xe8ecef, 21.0, 1.2, { w: 2.2, d: 1.0, h: 0.55, facing: 's' }),
+  // The basin's mirror hangs on the wall behind it (the house art draws it on the north side), so basins and toilets stand against north walls.
+  piece('house-chair', 'toilet', 0xf0f2f3, 22.8, 0.4, { facing: 's' }),
+  piece('house-counter', 'basin', 0xe9e6e0, 19.2, 0.4, { w: 1.2, d: 0.6, facing: 's' }),
+  plant(22.8, 5.7),
+  // ---- The dressing room (north-east corner): wardrobes and a bench. ----
+  piece('house-storage', 'wardrobe', 0xc9c3b8, 24.6, 0.65, { w: 1.4, d: 0.7, facing: 's' }),
+  piece('house-storage', 'wardrobe', 0xc9c3b8, 26.4, 0.65, { w: 1.4, d: 0.7, facing: 's' }),
+  piece('house-storage', 'wardrobe', 0xc9c3b8, 27.3, 3.3, { w: 1.4, d: 0.7, rotated: true, facing: 'w' }),
+  piece('house-chest', 'chest', 0x8a6a4a, 25.4, 3.6, { w: 1.2, d: 0.6 }),
+  // ---- The living room (middle): a sofa and low table on a rug, two armchairs, a lamp and plants, with the floor in front left open. ----
+  piece('house-rug', 'rug', 0x8a7a66, 14.2, 10.9, { w: 5.0, d: 3.2 }),
+  piece('house-sofa', 'sofa', CREAM, 14.2, 9.4, { facing: 's' }),
+  piece('house-small-table', 'coffee-table', 0x5a4636, 14.2, 11.3, { w: 1.3, d: 0.8 }),
+  piece('house-armchair', 'armchair', TEAL, 10.9, 11.0, { facing: 'e' }),
+  piece('house-armchair', 'armchair', GREY, 17.5, 11.0, { facing: 'w' }),
+  piece('house-lamp', 'floor-lamp', 0xe2cf9a, 11.0, 8.9),
+  plant(5.2, 14.7),
+  plant(19.4, 8.0),
+  // ---- The kitchen and dining area (east): a table with four chairs, a counter run along the east wall, an island with stools. ----
+  piece('house-table', 'dining-table', 0x6a4a35, 23.2, 9.6, { w: 1.6, d: 1.6 }),
+  piece('house-chair', 'chair', 0xe9e6e0, 21.9, 9.6, { facing: 'e' }),
+  piece('house-chair', 'chair', 0xe9e6e0, 24.5, 9.6, { facing: 'w' }),
+  piece('house-chair', 'chair', 0xe9e6e0, 23.2, 8.1, { facing: 's' }),
+  piece('house-chair', 'chair', 0xe9e6e0, 23.2, 11.1, { facing: 'n' }),
+  piece('house-storage', 'fridge', 0xd6d9dc, 27.4, 9.4, { w: 0.9, d: 0.8, rotated: true, facing: 'w' }),
+  piece('house-counter', 'counter', 0xe9e6e0, 27.4, 11.0, { rotated: true, facing: 'w' }),
+  piece('house-counter', 'sink', 0xe9e6e0, 27.4, 12.2, { rotated: true, facing: 'w' }),
+  piece('house-counter', 'stove', 0x3b4048, 27.4, 13.4, { rotated: true, facing: 'w' }),
+  piece('house-counter', 'counter', 0xe9e6e0, 27.4, 14.6, { rotated: true, facing: 'w' }),
+  piece('house-counter', 'counter', 0xe9e6e0, 27.4, 15.8, { rotated: true, facing: 'w' }),
+  piece('house-counter', 'counter', 0x3b4048, 24.5, 14.2, { w: 1.2, d: 0.8, facing: 's' }),
+  piece('house-counter', 'counter', 0x3b4048, 25.7, 14.2, { w: 1.2, d: 0.8, facing: 's' }),
+  piece('house-chair', 'chair', 0x2a2d33, 24.2, 15.3, { facing: 'n' }),
+  piece('house-chair', 'chair', 0x2a2d33, 25.0, 15.3, { facing: 'n' }),
+  piece('house-chair', 'chair', 0x2a2d33, 25.8, 15.3, { facing: 'n' }),
+  plant(20.6, 16.8),
+  // ---- The balcony (west): two loungers, a small table and plants. ----
+  piece('house-chest', 'bench', 0xd9d6cf, 1.4, 10.4, { w: 1.5, d: 0.6 }),
+  piece('house-chest', 'bench', 0xd9d6cf, 1.4, 13.5, { w: 1.5, d: 0.6 }),
+  piece('house-small-table', 'garden-table', 0x6b6f73, 2.2, 12.0, { w: 0.7, d: 0.7 }),
+  plant(0.6, 12.0),
+  plant(3.9, 10.2),
+  plant(3.9, 13.8),
+  // ---- The master bedroom (south-west): a big bed, nightstands, a chest, closets, a rug. ----
+  piece('house-rug', 'rug', 0xb9b2a4, 5.5, 19.6, { w: 4.6, d: 3.4 }),
+  piece('house-storage', 'bed', 0xd8d4cc, 5.5, 20.7, { w: 2.4, d: 2.5, h: 0.6, facing: 'n' }),
+  piece('house-small-table', 'nightstand', 0x7c5a3c, 3.7, 21.5, { w: 0.55, d: 0.5 }),
+  piece('house-small-table', 'nightstand', 0x7c5a3c, 7.3, 21.5, { w: 0.55, d: 0.5 }),
+  piece('house-chest', 'chest', 0x8a6a4a, 5.5, 18.2, { w: 1.3, d: 0.6 }),
+  piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 17.8, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
+  piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 19.6, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
+  plant(10.2, 21.3),
+  plant(10.2, 16.3),
+  // ---- The second bathroom (south, middle). ----
+  piece('house-storage', 'bathtub', 0xe8ecef, 14.0, 21.3, { w: 2.2, d: 1.0, h: 0.55, facing: 'n' }),
+  piece('house-chair', 'toilet', 0xf0f2f3, 12.2, 16.0, { facing: 's' }),
+  piece('house-counter', 'basin', 0xe9e6e0, 15.8, 16.0, { w: 1.2, d: 0.6, facing: 's' }),
+  // ---- The foyer (south, between the bathroom and the laundry). ----
+  piece('house-chest', 'bench', 0x8a6a4a, 18.5, 21.3, { w: 1.3, d: 0.6 }),
+  plant(19.3, 19.6),
+  plant(17.7, 16.4),
+  // ---- The laundry (south-east): a washer and dryer, a counter and a shelf. ----
+  piece('house-storage', 'cupboard', 0xd6d9dc, 21.3, 21.4, { w: 0.9, d: 0.8, facing: 'n' }),
+  piece('house-storage', 'cupboard', 0xd6d9dc, 22.4, 21.4, { w: 0.9, d: 0.8, facing: 'n' }),
+  piece('house-counter', 'counter', 0xe9e6e0, 27.0, 21.4, { facing: 'n' }),
+  piece('house-storage', 'shelf', 0xb9ad98, 25.0, 21.6, { w: 1.4, d: 0.5, facing: 'n' }),
+  piece('house-chest', 'chest', 0xb03030, 27.0, 18.6, { w: 1.0, d: 0.6 }),
 ];
-
-/** The inner partitions: the bedroom's two walls, in the same low white. */
-const WALLS: WallRect[] = [
-  // Bedroom west wall, with the door gap at y 2.1 to 3.3.
-  { x0: 11.9, y0: 0, x1: 12.1, y1: 2.1, heightM: WALL_H, colour: WHITE },
-  { x0: 11.9, y0: 3.3, x1: 12.1, y1: 5.7, heightM: WALL_H, colour: WHITE },
-  // Bedroom south wall, with an open archway at x 15.6 to 17.0.
-  { x0: 12.1, y0: 5.5, x1: 15.6, y1: 5.7, heightM: WALL_H, colour: WHITE },
-  { x0: 17.0, y0: 5.5, x1: 20, y1: 5.7, heightM: WALL_H, colour: WHITE },
-];
-
-const DOORS: DoorSpec[] = [{ id: 'bedroom-door', x0: 11.9, y0: 2.1, x1: 12.1, y1: 3.3, breakStrength: 600 }];
 
 const ZONES: FloorZone[] = [
-  { x0: 0, y0: 0, x1: 11.9, y1: H, floor: OAK, lines: 0xb98e57, lineSpacingM: 0.5, planks: true },
-  { x0: 11.9, y0: 0, x1: W, y1: H, floor: RED_WOOD, lines: 0x82402a, lineSpacingM: 0.5, planks: true },
-  // The study floor is the pale wood of the picture's glass room.
-  { x0: 8.0, y0: 6.6, x1: 11.4, y1: 10.2, floor: 0xe6c796, lines: 0xc9a672, lineSpacingM: 0.4, planks: true },
-  // The kitchen is tiled.
-  { x0: 6.3, y0: 10.2, x1: 11.9, y1: H, floor: 0xd9dcde, lines: 0xbfc3c6, lineSpacingM: 0.9 },
+  // Bedrooms and the dressing room: a slightly darker carpet.
+  { x0: 0, y0: 0, x1: 9, y1: 8, floor: BEDROOM, lines: null, lineSpacingM: 1 },
+  { x0: 9, y0: 0, x1: 18, y1: 6.5, floor: BEDROOM, lines: null, lineSpacingM: 1 },
+  { x0: 23.5, y0: 0, x1: 28, y1: 6.5, floor: BEDROOM, lines: null, lineSpacingM: 1 },
+  { x0: 0, y0: 15.5, x1: 11, y1: H, floor: BEDROOM, lines: null, lineSpacingM: 1 },
+  // Tiled rooms: both bathrooms, the kitchen and dining area, and the laundry.
+  { x0: 18, y0: 0, x1: 23.5, y1: 6.5, floor: TILE, lines: 0xc4c9cc, lineSpacingM: 0.9 },
+  { x0: 11, y0: 15.5, x1: 17, y1: H, floor: TILE, lines: 0xc4c9cc, lineSpacingM: 0.9 },
+  { x0: 20, y0: 6.5, x1: W, y1: 17.5, floor: TILE, lines: 0xc4c9cc, lineSpacingM: 1.0 },
+  { x0: 20, y0: 17.5, x1: W, y1: H, floor: TILE, lines: 0xc4c9cc, lineSpacingM: 0.9 },
+  // The balcony is stone.
+  { x0: 0, y0: 8, x1: 4.5, y1: 14.5, floor: 0xa9afb4, lines: 0x8f969b, lineSpacingM: 0.8 },
 ];
 
 export const HOUSE_FIGHT: ArenaLayout = {
   id: 'house',
-  name: 'House of Nightmare',
+  name: 'The House',
   widthM: W,
   heightM: H,
   wallThicknessM: 0.5,
   props: PROPS,
-  playerStart: { x: 13.8, y: 8.0 },
-  dummyStart: { x: 17.6, y: 8.0 },
-  // 2 vs 2: the open middle of the east living area, a pair a side.
-  squadStarts: { player: { x: 13.4, y: 7.4 }, ally: { x: 13.4, y: 8.9 }, foe: { x: 17.6, y: 7.4 }, foe2: { x: 17.6, y: 8.9 } },
+  // The open floor in the south half of the living room.
+  playerStart: { x: 12.0, y: 13.5 },
+  dummyStart: { x: 16.6, y: 13.5 },
+  squadStarts: { player: { x: 11.8, y: 12.8 }, ally: { x: 11.8, y: 14.4 }, foe: { x: 16.8, y: 12.8 }, foe2: { x: 16.8, y: 14.4 } },
   look: {
     background: 0xdde2e8,
-    floor: OAK,
+    floor: CARPET,
     floorLines: null,
     floorLineSpacingM: 0.5,
     wall: WHITE,

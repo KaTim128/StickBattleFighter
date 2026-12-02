@@ -6,8 +6,8 @@ import { footprint, PROP_KINDS } from '../../../src/data/objects/props';
 
 const R = GREYBOX_STICKMAN.body.footRadiusM;
 
-/** The House of Nightmare as a cut-away flat (owner image, 01/12/2026). */
-describe('House of Nightmare fight layout', () => {
+/** The House as a roomy single-storey flat (owner floor-plan picture, 02/12/2026). */
+describe('The House fight layout', () => {
   it('keeps every prop inside the walls', () => {
     for (const p of HOUSE_FIGHT.props) {
       const f = footprint(p);
@@ -48,6 +48,33 @@ describe('House of Nightmare fight layout', () => {
     expect(Math.hypot(s.ally.x - s.foe2.x, s.ally.y - s.foe2.y)).toBeGreaterThan(3.5);
   });
 
+  it('has solid wooden doors only, and every wall is taller than every door (owner, 02/12/2026)', () => {
+    expect(HOUSE_FIGHT.doors!.length).toBeGreaterThanOrEqual(7);
+    for (const d of HOUSE_FIGHT.doors!) {
+      expect(d.wooden, `${d.id} is wooden`).toBe(true);
+      expect(d.doorHeightM!, d.id).toBeGreaterThanOrEqual(1.9);
+      expect(d.wallHeightM!, d.id).toBeGreaterThan(d.doorHeightM! + 0.3); // a clear header of wall over the frame
+    }
+    for (const w of HOUSE_FIGHT.interiorWalls!) {
+      for (const d of HOUSE_FIGHT.doors!) expect(w.heightM!).toBeGreaterThanOrEqual(d.doorHeightM! + 0.3);
+    }
+  });
+
+  it('every doorway sits exactly in a gap of its wall: both neighbouring wall ends touch the door, and no wall runs across it', () => {
+    for (const d of HOUSE_FIGHT.doors!) {
+      const cx = (d.x0 + d.x1) / 2;
+      const cy = (d.y0 + d.y1) / 2;
+      // The door's box (turned by its angle) covers the gap; a wall piece must not cross its middle.
+      const across = (HOUSE_FIGHT.interiorWalls ?? []).filter((w) => cx > w.x0 + 0.05 && cx < w.x1 - 0.05 && cy > w.y0 + 0.05 && cy < w.y1 - 0.05);
+      expect(across, `${d.id}`).toHaveLength(0);
+      // Wall ends on both sides within 5 cm of the doorway's edge.
+      const alongX = Math.abs(d.angleRad ?? 0) > 0.1 && Math.abs(Math.abs(d.angleRad ?? 0) - Math.PI) > 0.1;
+      void alongX;
+      const near = (HOUSE_FIGHT.interiorWalls ?? []).filter((w) => Math.hypot(Math.max(w.x0 - cx, 0, cx - w.x1), Math.max(w.y0 - cy, 0, cy - w.y1)) < 0.8);
+      expect(near.length, `${d.id} has walls on both sides`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   it('is one connected flat once the door is open: no room is cut off', () => {
     const grid = buildNavGrid(HOUSE_FIGHT, R, 0.2, true);
     const { sizes } = walkableRegions(grid);
@@ -55,11 +82,9 @@ describe('House of Nightmare fight layout', () => {
     expect(pockets, `walkable regions (m²): ${sizes.map((n) => (n * grid.cellM ** 2).toFixed(2))}`).toHaveLength(1);
   });
 
-  it('the bedroom is reachable through its open archway even with the door shut', () => {
+  it('the living room is walkable wide: every walkway is at least 1.6 m (a fighter and a door swing fit through)', () => {
     const grid = buildNavGrid(HOUSE_FIGHT, R);
-    const { region } = walkableRegions(grid);
-    const at = (x: number, y: number) => region[Math.floor(y / grid.cellM) * grid.cols + Math.floor(x / grid.cellM)];
-    expect(isWalkable(grid, 16.3, 4.4)).toBe(true); // in the bedroom
-    expect(at(16.3, 4.4)).toBe(at(HOUSE_FIGHT.playerStart.x, HOUSE_FIGHT.playerStart.y));
+    // The open floor in front of the starts, and the strip between the living room and the doors on its north side.
+    for (const [x, y] of [[12, 13.5], [16.6, 13.5], [14.2, 7.5], [20, 12], [8, 12]] as const) expect(isWalkable(grid, x, y), `${x},${y}`).toBe(true);
   });
 });

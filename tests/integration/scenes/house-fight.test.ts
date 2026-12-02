@@ -7,26 +7,25 @@ import { PROP_KINDS } from '../../../src/data/objects/props';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
-/** House of Nightmare, Fight mode (H1 to H5): the ground floor as a fighting arena. */
-describe('House of Nightmare Fight', () => {
+/** The House, Fight mode (H1 to H5, renamed and rebuilt 02/12/2026): a single-storey flat as a fighting arena. */
+describe('The House Fight', () => {
   beforeAll(async () => {
     await initPhysics();
   });
 
   it('is a bright cut-away flat (owner image, 01/12/2026): furniture as props, low partitions, a door, no curtains, no staircase', async () => {
     expect(HOUSE_FIGHT.props.length).toBeGreaterThan(40);
-    expect(HOUSE_FIGHT.doors!.length).toBeGreaterThanOrEqual(1);
+    expect(HOUSE_FIGHT.doors!.length).toBeGreaterThanOrEqual(7);
     // It was the converted ground floor of the Hide and Seek house (15+ props, 5+ walls, 2+ doors); it is now its own open-plan layout with
     // low partitions (the bedroom's walls) and a glass study built from panes, so the wall and door counts are smaller.
-    expect(HOUSE_FIGHT.interiorWalls!.length).toBeGreaterThanOrEqual(4);
-    for (const w of HOUSE_FIGHT.interiorWalls!) expect(w.heightM!).toBeLessThanOrEqual(1.3); // cut at chest height: the whole flat shows
+    expect(HOUSE_FIGHT.interiorWalls!.length).toBeGreaterThanOrEqual(20);
+    for (const w of HOUSE_FIGHT.interiorWalls!) expect(w.heightM!).toBeGreaterThanOrEqual(2.4); // full-height walls, taller than every door
     expect(HOUSE_FIGHT.look.cutawayM).toBeLessThanOrEqual(1);
-    expect(HOUSE_FIGHT.props.filter((p) => p.kind === 'glass-partition').length).toBeGreaterThanOrEqual(4); // the glass study
-    expect(HOUSE_FIGHT.props.filter((p) => p.kind === 'plant').length).toBeGreaterThanOrEqual(8);
+    expect(HOUSE_FIGHT.props.filter((p) => p.kind === 'plant').length).toBeGreaterThanOrEqual(10);
     // No staircase and no curtains (owner, 25/11/2026).
     expect(HOUSE_FIGHT.props.some((p) => p.house?.kind === 'curtain' || p.house?.kind === 'stairs')).toBe(false);
-    // The furniture is drawn with the house's own art; only the plants and the glass panes are the office's pieces.
-    const plain = new Set(['plant', 'glass-partition']);
+    // The furniture is drawn with the house's own art; only the plants are the office's pieces.
+    const plain = new Set(['plant']);
     expect(HOUSE_FIGHT.props.filter((p) => !p.house).every((p) => plain.has(p.kind))).toBe(true);
     // Chairs, lamps and small tables can be thrown in a fight; the cupboards stay put.
     const kinds = new Set(HOUSE_FIGHT.props.map((p) => p.kind));

@@ -99,6 +99,15 @@ export interface FloorZone extends Rect {
 export interface DoorSpec extends Rect {
   /** A solid wooden door with a dark wooden frame (the House of Nightmare), instead of the default glass one. */
   readonly wooden?: boolean;
+  /**
+   * How tall the walls on either side stand, metres (default: the standard interior wall). The door's frame and the wall piece over the door
+   * (the lintel) rise to this, so a wall is never shorter than its door and the doorway has no open gap above it.
+   */
+  readonly wallHeightM?: number;
+  /** How tall the door leaf is, metres (default 92 % of the wall). Always below `wallHeightM`. */
+  readonly doorHeightM?: number;
+  /** The wall's colour, for the lintel over the door (default: the standard interior wall colour). */
+  readonly wallColour?: number;
   readonly id: string;
   /** Impact strength needed to break it (kick ≈ 600, a knocked-back dummy ≈ mass × speed). */
   readonly breakStrength: number;

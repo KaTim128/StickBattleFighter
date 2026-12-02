@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { fromBoxFrame } from '../core/oriented-rect';
-import type { ArenaLayout, Rect } from '../data/arenas/arena-layout';
+import type { ArenaLayout, DoorSpec, Rect } from '../data/arenas/arena-layout';
 import { kindOf } from '../data/objects/props';
 import { buildColosseum } from './colosseum-view';
 import { DoorView } from './door-view';
@@ -84,6 +84,9 @@ function wallBlocks(
   top: number,
   front: number,
   heightM = INTERIOR_WALL_HEIGHT_M,
+  doors: readonly DoorSpec[] = [],
+  /** False for the wall over a door: it starts above the floor, so it has no skirting board or floor line. */
+  onFloor = true,
 ): { node: Container; footOffset: number; rect: WallRect }[] {
   const alongY = r.y1 - r.y0 >= r.x1 - r.x0;
   const length = alongY ? r.y1 - r.y0 : r.x1 - r.x0;
@@ -120,7 +123,7 @@ function wallBlocks(
       const p = rel[i]!;
       const q = rel[j]!;
       // The side nearer the camera shows its face: give it a skirting board and a floor line.
-      if ((p.y + q.y) / 2 > 0) {
+      if (onFloor && (p.y + q.y) / 2 > 0) {
         g.poly([p.x, p.y, q.x, q.y, q.x, q.y - SKIRTING_M, p.x, p.y - SKIRTING_M]).fill(SKIRTING);
         g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 0.02, color: 0x14181f, alpha: 0.6 });
       }
@@ -135,6 +138,9 @@ function wallBlocks(
       if (i === 0) ends.push(alongY ? [0, 1] : [0, 3]);
       if (i === n - 1) ends.push(alongY ? [2, 3] : [1, 2]);
       for (const [i0, i1] of ends) {
+        // An end that meets a doorway is the doorway's side: the wall carries on over the door, so no end outline up its whole height.
+        const mid = { x: (corners[i0]!.x + corners[i1]!.x) / 2, y: (corners[i0]!.y + corners[i1]!.y) / 2 };
+        if (doors.some((d) => Math.hypot(mid.x - (d.x0 + d.x1) / 2, mid.y - (d.y0 + d.y1) / 2) < Math.max(d.x1 - d.x0, d.y1 - d.y0) / 2 + 0.3)) continue;
         const p = rel[i0]!;
         const q = rel[i1]!;
         const edge = { width: 0.025, color: 0x14181f, alpha: 0.7 };
@@ -289,7 +295,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       wallNodes.push(nodes);
       continue;
     }
-    for (const b of wallBlocks(r, arena.round ? 0xe3cf9f : 0xf4f0ea, r.colour ?? wallColour(arena, r), r.heightM)) {
+    for (const b of wallBlocks(r, arena.round ? 0xe3cf9f : 0xf4f0ea, r.colour ?? wallColour(arena, r), r.heightM, arena.doors)) {
       actors.add(b.node, b.footOffset);
       occluders.push(b.node);
       occluderRects.push(b.rect);
@@ -300,13 +306,28 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
 
   const doors = new Map<string, DoorView>();
   for (const spec of arena.doors ?? []) {
-    const view = new DoorView(spec, INTERIOR_WALL_HEIGHT_M);
+    const view = new DoorView(spec, spec.wallHeightM ?? INTERIOR_WALL_HEIGHT_M);
     doors.set(spec.id, view);
     floorLayer.addChild(view.floor); // mats lie on the floor
     for (const part of view.parts) {
       actors.add(part.node, part.footOffset);
       occluders.push(part.node);
       occluderRects.push(null);
+    }
+    // The wall over the door (owner, 02/12/2026): plain wall blocks, drawn by the same routine as every wall, lifted to the door's top and
+    // rising to the wall's top, so the wall visibly carries on over the doorway (same faces, colour and top edge line as the wall beside it).
+    const wallTop = spec.wallHeightM ?? INTERIOR_WALL_HEIGHT_M;
+    const doorTop = Math.min(spec.doorHeightM ?? wallTop * 0.92, wallTop - 0.05);
+    if (wallTop - doorTop > 0.04) {
+      const colour = spec.wallColour ?? 0xf4f0ea;
+      // It starts 5 cm below the door's top, so it sits over the leaf's top face (no sliver of door shows over the wall).
+      const lap = 0.05;
+      for (const b of wallBlocks(spec, 0xf4f0ea, colour, wallTop - doorTop + lap, [], false)) {
+        b.node.position.y -= doorTop - lap;
+        actors.add(b.node, b.footOffset + doorTop + 0.12); // just after the door leaf, so the wall is drawn over the leaf's top
+        occluders.push(b.node);
+        occluderRects.push(b.rect);
+      }
     }
   }
 

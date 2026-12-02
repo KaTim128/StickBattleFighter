@@ -72,6 +72,8 @@ export class DoorView {
   private drawnSwing = -1;
   private drawnSide = 0;
   private readonly mat: DoorMaterial;
+  /** The door leaf's own height (the wall around it is `heightM`). */
+  private readonly leafH: number;
 
   constructor(
     private readonly spec: DoorSpec,
@@ -80,7 +82,8 @@ export class DoorView {
     this.mat = spec.wooden ? WOOD_DOOR : GLASS_DOOR;
     const along = spec.y1 - spec.y0;
     const cx = (spec.x0 + spec.x1) / 2;
-    const h = heightM * 0.92;
+    const h = Math.min(spec.doorHeightM ?? heightM * 0.92, heightM - 0.05);
+    this.leafH = h;
     this.buildFloor();
 
     // The shut leaf: one seamless glass pane (owner, 11/11/2026: "a singular door, not 3
@@ -104,6 +107,8 @@ export class DoorView {
       this.intact.push(block.node);
       this.parts.push(block);
     }
+
+    // (The wall over the door is drawn by the arena as ordinary wall blocks lifted to the door's top; see `buildArenaView`.)
 
     // The swinging leaf: hidden while shut (the blocks above draw it then).
     this.leaf.label = `door-leaf-${spec.id}`;
@@ -269,7 +274,7 @@ export class DoorView {
     const length = sp.y1 - sp.y0;
     const cx = (sp.x0 + sp.x1) / 2;
     const angle = (swing * Math.PI) / 2;
-    const h = this.heightM * 0.92;
+    const h = this.leafH;
     const t = 0.07; // leaf thickness
     // The leaf in the door's own frame: from the hinge (cx, y0), turned towards the side it opens to.
     const dir = { x: side * Math.sin(angle), y: Math.cos(angle) };
