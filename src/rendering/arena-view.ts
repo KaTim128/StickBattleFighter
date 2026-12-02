@@ -351,7 +351,8 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     // Glass over the low front rim (owner, 02/12/2026): the south and east outer walls rise to the height of the back walls in clear glass, so the house
     // reads as one enclosed building; faint enough that nothing behind it is hidden, with slim white frames like the back walls' glass.
     const top = arena.glass.heightM;
-    const bottom = look.cutawayM ?? FRONT_LEDGE_M;
+    // The glass stands directly on the low rim (no gap between them) and carries a solid wall band along its head, like the back walls' head rail.
+    const bottom = FRONT_LEDGE_M;
     const rail = 0xf3efe8;
     const drawGlass = (at: (u: number, v: number) => { x: number; y: number }, length: number): void => {
       faceQuad(frontRise, at, 0, bottom, length, top).fill({ color: 0xcfe6f2, alpha: 0.13 });
@@ -369,6 +370,12 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     };
     drawGlass(face.left(h + t / 2), w);
     drawGlass(face.right(w + t / 2), h);
+    // The head band: a short solid wall along the top of the glass, one continuous block round the corner (south wall to the east wall's far end).
+    const BAND_M = 0.32;
+    // (A little see-through, so a fighter walking along the front is never cut by it.)
+    const band = { ...wallLook, alpha: 0.72 };
+    isoBlock(frontRise, -t, h, w + t, h + t, top - BAND_M, top + 0.06, band);
+    isoBlock(frontRise, w, -t, w + t, h, top - BAND_M, top + 0.06, band);
   }
   if (!arena.round && !cutaway) {
     isoBlock(backRise, -t, -t, w + t, 0, BACK_WALL_M, TALL_WALL_M, wallLook);
