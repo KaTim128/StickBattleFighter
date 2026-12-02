@@ -935,7 +935,9 @@ export class FrontEnd {
     info.append(el('h3', 'fe-sel-name', this.names.get(f.id) ?? f.name));
     if (pres) info.append(el('div', 'fe-sel-title', pres.title));
     if (pres) info.append(el('p', 'fe-sel-style', pres.style));
-    info.append(el('p', 'fe-sel-story', f.blurb));
+    // The lore has its own screen (owner, 02/12/2026): a button here opens it with the fighter's portrait, so the ability list keeps its room.
+    const loreBtn = button('fe-lore-btn', '📖 Lore', () => this.openLore(f.id, pres?.title ?? ''));
+    info.append(loreBtn);
     const sheet = this.o.sheetFor(f.id);
     if (sheet) {
       const stats = el('div', 'fe-stats');
@@ -1180,6 +1182,36 @@ export class FrontEnd {
     });
     label.append(box, el('span', 'fe-chips-label', 'Spectate (your fighter plays itself)'));
     return label;
+  }
+
+  /** The lore screen: the fighter's portrait beside the whole story, over the fighter screen (Close returns to it). */
+  private openLore(id: string, title: string): void {
+    const f = this.o.fighters.find((x) => x.id === id);
+    if (!f) return;
+    this.root.querySelector('.fe-lore')?.remove();
+    const box = el('div', 'fe-lore');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', `${this.names.get(id) ?? f.name} lore`);
+    const card = el('div', 'fe-lore-card');
+    card.style.setProperty('--fighter', accentColour(f.colour));
+    const img = document.createElement('img');
+    img.className = 'fe-lore-portrait';
+    img.alt = '';
+    img.dataset.face = id;
+    const url = this.portraits.get(id);
+    if (url) img.src = url;
+    const text = el('div', 'fe-lore-text');
+    text.append(el('h3', 'fe-lore-name', this.names.get(id) ?? f.name));
+    if (title) text.append(el('div', 'fe-lore-title', title));
+    text.append(el('p', 'fe-lore-story', f.blurb));
+    const close = button('fe-go fe-lore-close', 'Close', () => box.remove());
+    text.append(close);
+    card.append(img, text);
+    box.append(card);
+    box.addEventListener('click', (e) => {
+      if (e.target === box) box.remove();
+    });
+    this.root.append(box);
   }
 
   private lore(key: string, fallback: string): string {

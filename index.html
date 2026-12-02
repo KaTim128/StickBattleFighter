@@ -921,6 +921,19 @@
       .fe-sel-title { font: 800 12px system-ui, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fighter, #ff8a3d); }
       .fe-sel-style { margin: 6px 0 4px; font-weight: 700; font-size: 13px; }
       .fe-sel-story { margin: 0 0 8px; font-size: 12px; opacity: 0.78; }
+      .fe-lore-btn { margin: 0 0 8px; padding: 5px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--fighter, #ff8a3d) 70%, transparent); background: rgba(255, 255, 255, 0.06); color: #fff; font: 800 11px var(--ui-font, system-ui, sans-serif); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+      .fe-lore-btn:hover, .fe-lore-btn:focus-visible { background: color-mix(in srgb, var(--fighter, #ff8a3d) 35%, transparent); outline: none; }
+      /* The lore screen: portrait left, the whole story right; compact for a phone in landscape. */
+      .fe-lore { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(5, 8, 12, 0.72); }
+      .fe-lore-card { display: flex; gap: 18px; align-items: center; box-sizing: border-box; width: min(760px, calc(100% - 24px)); max-height: calc(100% - 20px); padding: 16px 20px; border-radius: 14px; background: linear-gradient(160deg, color-mix(in srgb, var(--fighter, #ff8a3d) 18%, #151a24), #0e1119 60%); border: 2px solid color-mix(in srgb, var(--fighter, #ff8a3d) 60%, transparent); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+      .fe-lore-portrait { flex: none; width: min(34%, 240px); max-height: 100%; object-fit: contain; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--fighter, #ff8a3d) 55%, transparent); background: #0b0d12; }
+      .fe-lore-text { min-width: 0; max-height: calc(100vh - 60px); overflow-y: auto; }
+      .fe-lore-name { margin: 0; font: italic 900 26px/1 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.04em; text-transform: uppercase; }
+      .fe-lore-title { margin: 2px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fighter, #ff8a3d); }
+      .fe-lore-story { margin: 0 0 12px; font-size: 14px; line-height: 1.5; opacity: 0.92; }
+      html.short .fe-lore-card { padding: 10px 14px; gap: 12px; }
+      html.short .fe-lore-name { font-size: 20px; }
+      html.short .fe-lore-story { font-size: 12px; line-height: 1.4; margin-bottom: 8px; }
       .fe-stats { display: grid; gap: 4px; margin-bottom: 10px; }
       .fe-stat { display: grid; grid-template-columns: 74px 1fr 28px; align-items: center; gap: 8px; font-size: 12px; }
       .fe-stat b { text-align: right; font-variant-numeric: tabular-nums; }
