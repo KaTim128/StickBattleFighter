@@ -137,12 +137,22 @@ export class RoomObject {
       const [a, b] = setup.players;
       if (!a || !b) return;
       this.sim = await FightSim.create({ arena: setup.arena, seats: [{ fighter: a.fighter }, { fighter: b.fighter }] });
-      this.broadcastAll({ t: 'start', arena: setup.arena, seats: [{ fighter: a.fighter, name: a.name }, { fighter: b.fighter, name: b.name }] });
+      this.broadcastAll(this.startMessage(room));
       this.lastTickMs = Date.now();
       this.loop = setInterval(() => this.runTick(), Math.round(SERVER_TICK_S * 1000));
     } finally {
       this.starting = false;
     }
+  }
+
+  private startMessage(room: Room): ServerMessage {
+    const setup = room.setup();
+    const [a, b] = setup.players;
+    return { t: 'start', arena: setup.arena, seats: [{ fighter: a?.fighter ?? '', name: a?.name ?? '' }, { fighter: b?.fighter ?? '', name: b?.name ?? '' }] };
+  }
+
+  private sendStart(ws: WebSocket, room: Room): void {
+    ws.send(JSON.stringify(this.startMessage(room)));
   }
 
   /** One server tick: advance the real fight by the time that passed and send each player ONE snapshot frame. */
@@ -180,7 +190,10 @@ export class RoomObject {
       if (!r.ok) return this.error(ws, r.code, r.message);
       att.id = id;
       this.setAttachment(ws, att);
-      return this.broadcast();
+      this.broadcast();
+      // A player who reloaded into a running fight is told how it is set up again.
+      if (this.sim && room.phase === 'fight') this.sendStart(ws, room);
+      return;
     }
     if (!att.id) return this.error(ws, 'bad-message', 'Say hello first.');
     if (m.t === 'input') return;

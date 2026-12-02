@@ -72,6 +72,12 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await expect(screen.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION');
   await expect(screen.locator('.tn-champion-name')).toHaveText('addmen1280 (Inferno)'); // the player's name
   await expect(screen.locator('.tn-placement')).toHaveText(/Champion/);
+  // The winner's card stays inside its own place: it never covers the Grand Final box or any round heading (owner, 02/12/2026).
+  const card = (await screen.locator('.tn-champ-slot').boundingBox())!;
+  const inner = (await screen.locator('.tn-champ-slot .tn-champion').boundingBox())!;
+  expect(inner.y + inner.height).toBeLessThanOrEqual(card.y + card.height + 1);
+  const below = [await screen.locator('.tn-final').boundingBox(), ...(await Promise.all((await screen.locator('.tn-round-name').all()).map((h) => h.boundingBox())))];
+  for (const b of below) if (b && b.x < card.x + card.width && b.x + b.width > card.x) expect(b.y, 'nothing under the champion card overlaps it').toBeGreaterThanOrEqual(card.y + card.height - 1);
   await screen.locator('.tn-leave').click();
   await expect(page.locator('.front-end [data-screen="modes"]')).toBeVisible(); // back to Game Modes
   expect(errors).toEqual([]);

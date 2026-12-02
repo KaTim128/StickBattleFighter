@@ -867,6 +867,8 @@
       .fe-name-error { min-height: 1.3em; color: #ff8a8a; font-weight: 700; }
       /* Game Modes. */
       .fe-screen.fe-modes, .fe-screen.fe-practice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+      .online-note { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; background: rgba(8, 10, 14, 0.78); color: #fff; font: 900 clamp(28px, 6vw, 56px)/1.1 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.08em; }
+      .online-note.show { display: flex; }
       .ol-overlay { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 16px 16px; overflow-y: auto; background: rgba(8, 10, 14, 0.96); color: #fff; }
       .ol-entry, .ol-room { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(92%, 420px); }
       .ol-code { font: 900 28px/1 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.2em; }
@@ -1358,15 +1360,17 @@
       .tn-sym .tn-match.watchable { cursor: pointer; border-color: var(--ui-accent-orange); }
       .tn-sym .tn-match.watchable:hover, .tn-sym .tn-match.watchable:focus-visible { outline: none; box-shadow: 0 0 0 2px #ff8a3d, 0 0 20px rgba(255, 138, 61, 0.55); }
       .tn-sym .tn-watch-tag { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
-      .tn-sym .tn-champ-slot { height: auto; min-height: 96px; border-color: #e0b341; background: radial-gradient(ellipse at 50% 0%, rgba(255, 200, 90, 0.28), rgba(18, 22, 30, 0.95) 70%); box-shadow: 0 0 34px rgba(255, 200, 90, 0.45), 0 8px 22px rgba(0, 0, 0, 0.6); }
-      .tn-sym .tn-champ-slot .tn-entry { height: 96px; justify-content: center; }
+      /* The champion's place is 112 px tall and ends above the Grand Final heading (the slot sits 150 px over the final, the heading 26 px): the card lays out sideways inside it, so the winner never covers the Grand Final or the Top 4 headings (owner, 02/12/2026). */
+      .tn-sym .tn-champ-slot { box-sizing: border-box; height: 112px; overflow: hidden; border-color: #e0b341; background: radial-gradient(ellipse at 50% 0%, rgba(255, 200, 90, 0.28), rgba(18, 22, 30, 0.95) 70%); box-shadow: 0 0 34px rgba(255, 200, 90, 0.45), 0 8px 22px rgba(0, 0, 0, 0.6); }
+      .tn-sym .tn-champ-slot .tn-entry { height: 100%; justify-content: center; }
       .tn-sym .tn-champ-slot.has-champion { animation: tn-champ 2.4s ease-in-out infinite; }
       @keyframes tn-champ { 0%, 100% { box-shadow: 0 0 30px rgba(255, 200, 90, 0.4), 0 8px 22px rgba(0, 0, 0, 0.6); } 50% { box-shadow: 0 0 56px rgba(255, 220, 130, 0.85), 0 8px 22px rgba(0, 0, 0, 0.6); } }
-      .tn-sym .tn-champ-slot .tn-champion { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border: 0; background: none; text-align: center; }
-      .tn-sym .tn-champ-slot .tn-champion .tn-face { width: 84px; height: 84px; border-radius: 12px; border-color: #ffd36b; }
-      .tn-sym .tn-champion-title { font-size: 11px; }
-      .tn-sym .tn-champion-name { font-size: 16px; }
-      .tn-sym .tn-placement, .tn-sym .tn-record { font-size: 10px; }
+      .tn-sym .tn-champ-slot .tn-champion { box-sizing: border-box; height: 100%; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding: 6px 8px; border: 0; background: none; text-align: left; box-shadow: none; }
+      .tn-sym .tn-champ-slot .tn-champion .tn-face { flex: none; width: 72px; height: 72px; border-radius: 12px; border-color: #ffd36b; }
+      .tn-sym .tn-champion-words { min-width: 0; }
+      .tn-sym .tn-champion-title { font-size: 10px; }
+      .tn-sym .tn-champion-name { font-size: 15px; line-height: 1.1; overflow-wrap: anywhere; }
+      .tn-sym .tn-placement, .tn-sym .tn-record { font-size: 9px; line-height: 1.2; }
       .tn-token { position: absolute; z-index: 5; width: 44px; height: 44px; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 220, 140, 0.9)); }
       .tn-token .tn-face { width: 44px; height: 44px; border-radius: 8px; border: 2px solid #ffd36b; }
       @media (prefers-reduced-motion: reduce) { .tournament::before, .tournament::after, .tn-line.flow, .tn-champ-slot.has-champion { animation: none; } }

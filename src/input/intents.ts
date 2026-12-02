@@ -27,6 +27,9 @@ export class PlayerIntents {
   private readonly sources = new Map<string, Vec2>();
   private jumpQueued = false;
 
+  /** Online play (TD-188): told of every one-shot button press as it happens, so it can be sent to the server. */
+  onPress: ((kind: 'heavy' | 'dodge' | 'jump' | 'interact' | AbilityPress) => void) | null = null;
+
   /**
    * How a direction on screen maps to the world. Movement intents are WORLD directions (what the
    * simulation uses); devices report SCREEN directions through `setMoveFromScreen`, which this
@@ -76,6 +79,7 @@ export class PlayerIntents {
   /** A press is remembered until one simulation step consumes it, so short taps are never lost. */
   pressJump(): void {
     this.jumpQueued = true;
+    this.onPress?.('jump');
   }
 
   consumeJump(): boolean {
@@ -130,6 +134,7 @@ export class PlayerIntents {
   private readonly abilityQueue: AbilityPress[] = [];
 
   pressAbility(slot: AbilityPress): void {
+    this.onPress?.(slot);
     if (this.abilityQueue.length < 2) this.abilityQueue.push(slot);
   }
 
@@ -142,6 +147,7 @@ export class PlayerIntents {
 
   pressHeavy(): void {
     this.heavyQueued = true;
+    this.onPress?.('heavy');
   }
 
   consumeHeavy(): boolean {
@@ -217,6 +223,7 @@ export class PlayerIntents {
 
   pressDodge(): void {
     this.dodgeQueued = true;
+    this.onPress?.('dodge');
   }
 
   consumeDodge(): boolean {
@@ -264,6 +271,7 @@ export class PlayerIntents {
   private readonly interactEdges: { down: boolean; orJump: boolean }[] = [];
 
   interactPress(orJump = false): void {
+    if (!this.interactDown) this.onPress?.('interact');
     if (!this.interactDown && this.interactEdges.length < 4) this.interactEdges.push({ down: true, orJump });
     this.interactDown = true;
   }

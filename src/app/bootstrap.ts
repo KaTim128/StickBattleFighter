@@ -5,6 +5,8 @@ import { applyLoadout, loadoutAfterSwap } from '../abilities/loadout';
 import { LoadoutStore } from '../abilities/loadout-store';
 import { isAdminName } from '../admin/local-access';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
+import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo } from '../online/online-client';
+import { OnlineSession } from '../online/online-session';
 import { AmbiencePlayer } from '../audio/ambience';
 import { AudioClip, MusicLoop, musicFor } from '../audio/music';
 import { MusicDirector } from '../audio/music-director';
@@ -189,6 +191,22 @@ function tunedLibrary(): CharacterLibrary {
  * opponent. `?character=draft` plays the admin editor's unsaved draft from this
  * browser's local storage (local testing only: nothing is published).
  */
+/** The seat this tab saved for the online fight it was loaded for (or null: it was opened by hand). */
+function readOnlineInfo(): OnlineFightInfo | null {
+  try {
+    const raw = sessionStorage.getItem(ONLINE_STORAGE_KEY);
+    const v = raw ? (JSON.parse(raw) as Partial<OnlineFightInfo>) : null;
+    return v && typeof v.code === 'string' && typeof v.token === 'string' && (v.seat === 0 || v.seat === 1) ? (v as OnlineFightInfo) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Online arenas have no loose furniture yet (it would have to be synchronised between the server and both players). */
+function withOnlineArena(layout: ArenaLayout, online: boolean): ArenaLayout {
+  return online ? { ...layout, props: [] } : layout;
+}
+
 function castFromParams(params: URLSearchParams): { player?: string; opponent?: string; library?: CharacterLibrary } {
   const player = params.get('character') ?? undefined;
   const opponent = params.get('opponent') ?? undefined;
@@ -321,11 +339,16 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // `?scene=engine-check` opens the Phase 0/1 engine check. `?overview` shows a whole arena at once.
   // `?missingAssetTest` (engine check) requests a texture that does not exist, to prove it cannot crash the game.
   const sceneName = params.get('scene') ?? 'office';
+  // Online fight (TD-188): this page was loaded by the lobby; the saved seat says which room to rejoin. A second set of controls stands in for the opponent,
+  // whom the server moves.
+  const onlineInfo = params.has('online') ? readOnlineInfo() : null;
+  const onlineOpponent = onlineInfo ? new PlayerIntents() : null;
   const optionalTextures = params.has('missingAssetTest') ? ['assets/does-not-exist.png'] : [];
   const scene: ArenaScene =
     sceneName === 'engine-check'
       ? new EngineCheckScene(app.stage, textures, viewport, optionalTextures)
       : new FightArenaScene(
+          withOnlineArena(
           withStarts(
             sceneName === 'training-yard'
               ? TRAINING_YARD
@@ -336,6 +359,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
                   : OFFICE,
             params.get('playerAt'),
             params.get('dummyAt'),
+          ),
+          onlineInfo !== null,
           ),
           app.stage,
           intents,
@@ -351,9 +376,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             dummyActive: params.has('practice') ? params.get('fightback') !== '0' : params.get('dummy') === 'active',
             // A tournament match ends; `watch` is an AI battle the player watches (owner, 13/11/2026).
             match:
-              (params.get('mode') === 'tournament' && params.has('match')) || teamFight || squadFight
+              (params.get('mode') === 'tournament' && params.has('match')) || teamFight || squadFight || onlineInfo
                 ? { spectate: params.has('watch') }
                 : undefined,
+            humanOpponent: onlineOpponent ?? undefined,
             // 3 vs 3 (owner, 13/11/2026): both teams of three, tag team.
             teams: teamFight ?? undefined,
             squad: squadFight ?? undefined,
@@ -363,6 +389,38 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // Fight arenas are drawn in the 2.5D view: keys and the joystick move along the screen (TD-045).
   if (scene instanceof FightArenaScene) intents.screenToWorld = (v) => screenDirToWorld(v.x, v.y);
   (scene instanceof FightArenaScene ? scene.floorLayer : scene.world)?.addChild(overlay.colliderLayer);
+
+  // Online: connect, rejoin the seat, and start sending controls; the server's snapshots drive the opponent and correct this fighter.
+  let online: OnlineSession | null = null;
+  if (onlineInfo && scene instanceof FightArenaScene) {
+    const note = document.createElement('div');
+    note.className = 'online-note';
+    document.body.append(note);
+    const finish = (text: string): void => {
+      note.textContent = text;
+      note.classList.add('show', 'final');
+      const back = document.createElement('button');
+      back.className = 'ui-btn fe-go';
+      back.textContent = 'Back to menu';
+      back.addEventListener('click', () => {
+        sessionStorage.removeItem(ONLINE_STORAGE_KEY);
+        window.location.search = '';
+      });
+      note.append(document.createElement('br'), back);
+    };
+    const client = new OnlineClient({
+      room: () => undefined,
+      error: (m) => finish(m),
+      closed: () => {
+        if (!note.classList.contains('final')) finish('Disconnected from the room.');
+      },
+      snap: (s) => online?.onSnapshot(s),
+      result: (m) => finish(`${m.winner === (onlineInfo.seat === 0 ? 'p1' : 'p2') ? 'YOU WIN' : 'YOU LOSE'}${m.by === 'forfeit' ? ' (opponent left)' : ''}`),
+    });
+    online = new OnlineSession(scene, intents, onlineInfo.seat, (frame) => client.send({ t: 'input', frame }));
+    client.resume(onlineInfo.token);
+    client.join(onlineInfo.code, onlineInfo.name);
+  }
 
   if (params.has('debug')) overlay.setVisible(true);
   onDebugToggle(window, () => overlay.toggle());
@@ -538,6 +596,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const loop = new GameLoop({
     update(stepS) {
       scenes.update(stepS);
+      online?.step(stepS);
       physicsSteps++;
     },
     render(alpha) {
@@ -1008,6 +1067,18 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       next.set('scene', 'training-yard');
       next.set('tutorial', '');
       next.set('practice', '');
+      if (params.has('mute')) next.set('mute', '');
+      next.set('play', '');
+      window.location.search = next.toString();
+    },
+    startOnline: (info) => {
+      goFullscreen();
+      sessionStorage.setItem(ONLINE_STORAGE_KEY, JSON.stringify(info));
+      const next = new URLSearchParams();
+      next.set('character', info.mine);
+      next.set('opponent', info.theirs);
+      next.set('scene', info.arena);
+      next.set('online', '');
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');
       window.location.search = next.toString();

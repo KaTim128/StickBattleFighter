@@ -1,4 +1,5 @@
 import { nameKeypad } from './name-keypad';
+import type { OnlineFightInfo } from '../online/online-client';
 import { OnlineLobby } from './online-lobby';
 import squadCard from '../../assets/ui/mode-2v2.webp?url';
 import hideSeekCard from '../../assets/ui/mode-hide-seek.webp?url';
@@ -147,6 +148,8 @@ export interface FrontEndOptions {
   startTutorial(fighter: string): void;
   /** Hide and Seek Nightmare (Phase 2): its own page. */
   startHideSeek(): void;
+  /** An online fight begins: save the seat and load the fight page (TD-188). */
+  startOnline(info: OnlineFightInfo): void;
 }
 
 /** A labelled dropdown (owner, 21/11/2026: arena, opponent and difficulty are dropdowns, not a row of buttons). */
@@ -407,6 +410,7 @@ export class FrontEnd {
     const lobby = new OnlineLobby({
       fighters: this.o.fighters,
       playerName: () => this.o.playerName(),
+      onFightStart: (info) => this.o.startOnline(info),
       onBack: () => {
         lobby.dispose();
         lobby.root.remove();

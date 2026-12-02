@@ -1,5 +1,5 @@
 import { nameKeypad } from './name-keypad';
-import { OnlineClient } from '../online/online-client';
+import { OnlineClient, type OnlineFightInfo } from '../online/online-client';
 import { ONLINE_ARENAS, type RoomView, isRoomCode } from '../online/protocol';
 
 /**
@@ -14,6 +14,8 @@ export interface LobbyOptions {
   readonly fighters: readonly LobbyFighter[];
   playerName(): string | null;
   onBack(): void;
+  /** Both players are in and the fight has begun: leave this page for the fight. */
+  onFightStart(info: OnlineFightInfo): void;
 }
 
 const ARENA_NAMES: Readonly<Record<string, string>> = { colosseum: 'Colosseum', office: 'Office', house: 'The House' };
@@ -47,6 +49,12 @@ export class OnlineLobby {
       error: (m) => {
         this.message = m;
         this.render();
+      },
+      start: (m) => {
+        const seat = this.view?.you === 'p2' ? 1 : 0;
+        const token = this.client.seatToken;
+        if (!token) return;
+        this.o.onFightStart({ code: this.view?.code ?? '', token, seat, name: this.name(), arena: m.arena, mine: m.seats[seat]?.fighter ?? '', theirs: m.seats[1 - seat]?.fighter ?? '' });
       },
       closed: (reason) => {
         this.view = null;
@@ -117,7 +125,7 @@ export class OnlineLobby {
     box.append(list);
 
     if (v.phase === 'fight') {
-      box.append(el('p', 'fe-sub', 'The room has started. Syncing the fight between browsers comes in the next update.'));
+      box.append(el('p', 'fe-sub', 'The fight is starting...'));
     } else {
       const pick = el('select', 'ol-select');
       pick.setAttribute('aria-label', 'Your fighter');

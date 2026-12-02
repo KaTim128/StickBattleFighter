@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INTERP_DELAY_S, SNAP_DISTANCE_M, SnapshotBuffer, easeToward, roundSnap, type FightSnapshot, type FighterSnap } from '../../../src/online/snapshot';
+import { INTERP_DELAY_S, LAG_DEADZONE_M, SNAP_DISTANCE_M, SnapshotBuffer, easeToward, roundSnap, type FightSnapshot, type FighterSnap } from '../../../src/online/snapshot';
 
 const f = (x: number, y = 0): FighterSnap => ({ x, y, h: 0, facing: 1, hp: 100, stamina: 50, state: 'idle' });
 const snap = (tick: number, x0: number, x1: number): FightSnapshot => ({ tick, timeS: tick * 0.05, fighters: [f(x0), f(x1)], acked: [tick, tick] });
@@ -48,6 +48,13 @@ describe('easeToward (reconciliation)', () => {
     for (let i = 0; i < 60; i++) p = easeToward(p, server, 1 / 60);
     expect(p.x).toBeCloseTo(0.5, 2);
     expect(p.x).toBeLessThanOrEqual(0.5);
+  });
+  it('leaves a lag-sized gap alone and eases only what is beyond it', () => {
+    expect(easeToward({ x: 0, y: 0 }, { x: 0.5, y: 0 }, 1 / 60, LAG_DEADZONE_M)).toEqual({ x: 0, y: 0 });
+    let p = { x: 0, y: 0 };
+    for (let i = 0; i < 120; i++) p = easeToward(p, { x: 1.5, y: 0 }, 1 / 60, LAG_DEADZONE_M);
+    expect(p.x).toBeGreaterThan(0.7);
+    expect(p.x).toBeLessThan(0.81); // settles with the deadzone left over, never past the server
   });
   it('takes a large displacement (knockback, teleport) at once', () => {
     expect(easeToward({ x: 0, y: 0 }, { x: SNAP_DISTANCE_M + 1, y: 0 }, 1 / 60)).toEqual({ x: SNAP_DISTANCE_M + 1, y: 0 });

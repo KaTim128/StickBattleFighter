@@ -1,4 +1,5 @@
 import { type ClientMessage, type RoomView, type ServerMessage } from './protocol';
+import type { FightSnapshot } from './snapshot';
 
 /**
  * The browser side of an online room (TD-188): create or join a room by code and exchange the lobby messages. It knows nothing about the DOM or the game,
@@ -10,6 +11,10 @@ export interface OnlineEvents {
   room(view: RoomView): void;
   error(message: string): void;
   closed(reason: string): void;
+  /** The fight begins (also re-sent to a player who reconnects while it runs). */
+  start?(m: Extract<ServerMessage, { t: 'start' }>): void;
+  snap?(s: FightSnapshot): void;
+  result?(m: Extract<ServerMessage, { t: 'result' }>): void;
 }
 
 /** The slice of `WebSocket` the client uses, so tests can supply a fake. */
@@ -43,6 +48,16 @@ export class OnlineClient {
   private ws: SocketLike | null = null;
   /** Kept for the page's life only (never saved) so a dropped connection can take the seat back. */
   private token: string | undefined;
+
+  /** The seat secret, for a page that reloads into the fight (kept in session storage by the caller, never anywhere longer). */
+  get seatToken(): string | undefined {
+    return this.token;
+  }
+
+  /** Take back a seat after a page reload. */
+  resume(token: string): void {
+    this.token = token;
+  }
   private code = '';
   private name = '';
 
@@ -112,6 +127,9 @@ export class OnlineClient {
         this.ev.room(m.room);
       } else if (m.t === 'error') this.ev.error(m.message);
       else if (m.t === 'closed') this.ev.closed(m.reason);
+      else if (m.t === 'start') this.ev.start?.(m);
+      else if (m.t === 'snap') this.ev.snap?.(m.s);
+      else if (m.t === 'result') this.ev.result?.(m);
     };
     ws.onclose = () => {
       if (this.ws !== ws) return;
@@ -126,3 +144,16 @@ export class OnlineClient {
     return null;
   }
 }
+
+/** What a page needs to rejoin its fight after the reload that starts it (kept in this tab's session storage only; the token is the seat's secret). */
+export interface OnlineFightInfo {
+  readonly code: string;
+  readonly token: string;
+  readonly seat: 0 | 1;
+  readonly name: string;
+  readonly arena: string;
+  readonly mine: string;
+  readonly theirs: string;
+}
+
+export const ONLINE_STORAGE_KEY = 'sa.online';

@@ -96,19 +96,27 @@ export class SnapshotBuffer {
 export const SNAP_DISTANCE_M = 2.5;
 /** How fast the local fighter eases toward the server's (per second); about 90 % of an error is gone in 0.25 s. */
 const EASE_RATE = 9;
+/**
+ * The server's copy of you is always one network trip behind where you are (you predict, it confirms), so a gap this small is NOT an error and is left alone:
+ * pulling you back to it would feel like rubber. Only the part of a gap beyond this is eased away.
+ */
+export const LAG_DEADZONE_M = 0.7;
 
 /**
- * Where to draw your own fighter: the locally predicted position, nudged toward the server's. Small errors are removed smoothly, so corrections are never
- * seen as a jolt; a big one is taken at once.
+ * Where to draw your own fighter: the locally predicted position, nudged toward the server's. Small gaps are ignored, larger ones are removed smoothly (never a
+ * jolt); a big one (knockback, teleport) is taken at once.
  */
 export function easeToward(
   predicted: { readonly x: number; readonly y: number },
   server: { readonly x: number; readonly y: number },
   dtS: number,
+  deadzoneM = 0,
 ): { x: number; y: number } {
   const dx = server.x - predicted.x;
   const dy = server.y - predicted.y;
-  if (Math.hypot(dx, dy) > SNAP_DISTANCE_M) return { x: server.x, y: server.y };
-  const k = 1 - Math.exp(-EASE_RATE * Math.max(0, dtS));
+  const dist = Math.hypot(dx, dy);
+  if (dist > SNAP_DISTANCE_M) return { x: server.x, y: server.y };
+  if (dist <= deadzoneM) return { x: predicted.x, y: predicted.y };
+  const k = (1 - Math.exp(-EASE_RATE * Math.max(0, dtS))) * ((dist - deadzoneM) / dist);
   return { x: predicted.x + dx * k, y: predicted.y + dy * k };
 }

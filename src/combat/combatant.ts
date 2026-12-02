@@ -115,6 +115,13 @@ export type CombatState = 'free' | 'guarding' | 'dodging' | 'stunned' | 'knockdo
 export class Combatant {
   hp: number;
   stamina: number;
+
+  /** Online client (TD-188): take health and stamina from the server, which alone decides damage. The one place a client sets them outright. */
+  syncFromServer(hp: number, stamina: number): void {
+    this.hp = Math.max(0, Math.min(this.stats.maxHp, hp));
+    this.stamina = Math.max(0, Math.min(this.stats.maxStamina, stamina));
+  }
+
   private guardUp = false;
   private guardAgeS = 0;
   private stunS = 0;

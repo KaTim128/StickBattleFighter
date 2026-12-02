@@ -15,7 +15,7 @@ import {
 import type { Parry } from '../../abilities/ability-world';
 import { clashFactor } from '../../combat/clash';
 import { applyLoadout, type Loadout } from '../../abilities/loadout';
-import { type FightSnapshot, roundSnap } from '../../online/snapshot';
+import { type FightSnapshot, type FighterSnap, LAG_DEADZONE_M, SNAP_DISTANCE_M, easeToward, roundSnap } from '../../online/snapshot';
 import { FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { NavGrid } from '../../ai/nav-grid';
 import { decideProp, PROP_SEEK_M } from '../../ai/prop-plan';
@@ -688,6 +688,31 @@ export class FightArenaScene implements ArenaScene {
     const of = (f: FighterEntity) =>
       roundSnap({ x: f.x, y: f.y, h: f.hop.heightM, facing: f.facing, hp: f.combatant.hp, stamina: f.combatant.stamina, state: f.combatant.state });
     return { tick, timeS: this.simTimeS, fighters: [of(this.playerFighter), of(this.dummyFighter)], acked };
+  }
+
+  /**
+   * Online client (TD-188): after each local step, make both fighters agree with the server. The opponent is drawn exactly where the interpolated snapshot says
+   * (moving at the speed that gets it there, so it walks); your own fighter keeps its locally predicted position and is only eased toward the server's, and both
+   * take health and stamina from the server (it alone decides damage). A big gap (knockback, teleport) is followed at once.
+   */
+  applyOnlineState(me: FighterSnap, them: FighterSnap | null, stepS: number): void {
+    const mine = this.playerFighter;
+    const eased = easeToward({ x: mine.x, y: mine.y }, me, stepS, LAG_DEADZONE_M);
+    mine.body?.setTranslation(eased, true);
+    Object.assign(mine.curr, eased);
+    mine.combatant.syncFromServer(me.hp, me.stamina);
+    if (!them) return;
+    const foe = this.dummyFighter;
+    const dx = them.x - foe.x;
+    const dy = them.y - foe.y;
+    if (Math.hypot(dx, dy) > SNAP_DISTANCE_M) foe.placeAt(them);
+    else {
+      foe.body?.setTranslation(them, true);
+      foe.body?.setLinvel({ x: dx / stepS, y: dy / stepS }, true);
+      Object.assign(foe.curr, them);
+    }
+    foe.combatant.syncFromServer(them.hp, them.stamina);
+    if (Math.hypot(mine.x - foe.x, mine.y - foe.y) > 1e-3) foe.faceToward(mine.x - foe.x, mine.y - foe.y);
   }
 
   /** Run `fn` with the player controls reading another human's intents (the controls are written for one `this.intents`). */
