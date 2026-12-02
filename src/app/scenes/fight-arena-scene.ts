@@ -15,6 +15,7 @@ import {
 import type { Parry } from '../../abilities/ability-world';
 import { clashFactor } from '../../combat/clash';
 import { applyLoadout, type Loadout } from '../../abilities/loadout';
+import { type FightSnapshot, roundSnap } from '../../online/snapshot';
 import { FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { NavGrid } from '../../ai/nav-grid';
 import { decideProp, PROP_SEEK_M } from '../../ai/prop-plan';
@@ -389,6 +390,8 @@ export class FightArenaScene implements ArenaScene {
   private dummyWander = { leftS: 0, x: 0, y: 0, strafe: 1 };
   /** Open Zone Fight Back: when false an AI fighter never starts an attack on the player (spec 7.6). */
   fightBack = true;
+  /** The second human of an online fight (TD-188), or null. */
+  private readonly humanOpponent: PlayerIntents | null;
   /** The fighter each side has in the arena (in 3 vs 3 it changes with every tag). */
   playerFighter: FighterEntity;
   dummyFighter: FighterEntity;
@@ -451,7 +454,7 @@ export class FightArenaScene implements ArenaScene {
   constructor(
     readonly arena: ArenaLayout,
     private readonly parent: Container,
-    private readonly intents: PlayerIntents,
+    private intents: PlayerIntents,
     private readonly viewport: Viewport,
     /** Show the whole arena at once (layout review, `?overview`), instead of the follow camera. */
     private readonly overview = false,
@@ -475,9 +478,15 @@ export class FightArenaScene implements ArenaScene {
       teams?: { player: readonly string[]; opponent: readonly string[] };
       /** 2 vs 2: the player's AI partner and the opponents' second fighter (needs `match`). */
       squad?: { ally: string; foe: string };
+      /**
+       * Online (TD-188): a second human plays the opponent, through the same player controls on these intents (the server feeds them from the
+       * network). Without it the opponent is the AI or the training dummy, as before.
+       */
+      humanOpponent?: PlayerIntents;
     } = {},
   ) {
     this.name = arena.id;
+    this.humanOpponent = cast.humanOpponent ?? null;
     this.match = cast.match ?? null;
     this.difficulty = difficultyFor(cast.difficulty);
     this.fightBack = cast.fightBack !== false;
@@ -654,7 +663,7 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** Throw away anything the player pressed (the intro locks the controls). */
-  private dropPlayerInputs(): void {
+  private dropPlayerInputs(who: FighterEntity = this.playerFighter): void {
     const i = this.intents;
     i.consumeMeleeEdges();
     while (i.consumeAbility()) {
@@ -668,8 +677,28 @@ export class FightArenaScene implements ArenaScene {
     i.consumeAimCancel();
     i.consumeHeavy();
     i.consumeTag();
-    this.playerFighter.meleeTracking = false;
-    this.playerFighter.sprinting = false;
+    who.meleeTracking = false;
+    who.sprinting = false;
+    // The second human's presses are thrown away with the first's (only the first call recurses).
+    if (this.humanOpponent && who === this.playerFighter) this.asHuman(this.humanOpponent, () => this.dropPlayerInputs(this.dummyFighter));
+  }
+
+  /** One snapshot of both fighters for the online server to send (TD-188); read only, never changes the fight. */
+  onlineSnapshot(tick: number, acked: readonly [number, number]): FightSnapshot {
+    const of = (f: FighterEntity) =>
+      roundSnap({ x: f.x, y: f.y, h: f.hop.heightM, facing: f.facing, hp: f.combatant.hp, stamina: f.combatant.stamina, state: f.combatant.state });
+    return { tick, timeS: this.simTimeS, fighters: [of(this.playerFighter), of(this.dummyFighter)], acked };
+  }
+
+  /** Run `fn` with the player controls reading another human's intents (the controls are written for one `this.intents`). */
+  private asHuman<T>(intents: PlayerIntents, fn: () => T): T {
+    const mine = this.intents;
+    this.intents = intents;
+    try {
+      return fn();
+    } finally {
+      this.intents = mine;
+    }
   }
 
   /** The nearest standing fighter on the other side (the pair's other member in a one-on-one: just the single opponent). */
@@ -1204,7 +1233,11 @@ export class FightArenaScene implements ArenaScene {
       this.trackLastAction();
       // A fighter opponent (one with an ability kit) is played by the fighter AI; the training
       // dummy keeps its own behaviour (owner, 13/11/2026).
-      if (!this.isFrozen(this.dummyFighter)) {
+      if (this.humanOpponent) {
+        const them = this.humanOpponent;
+        if (!this.isFrozen(this.dummyFighter)) this.asHuman(them, () => this.controlPlayer(this.dummyFighter, stepS));
+        else this.asHuman(them, () => this.dropPlayerInputs(this.dummyFighter));
+      } else if (!this.isFrozen(this.dummyFighter)) {
         if (this.dummyFighter.caster) this.controlAi(this.dummyFighter, stepS, this.nearestFoe(this.dummyFighter));
         else this.controlDummy(this.dummyFighter, stepS);
       }
