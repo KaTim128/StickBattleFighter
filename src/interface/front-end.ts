@@ -22,7 +22,7 @@ import { quitGame } from './quit-game';
  * Redesign"; "Stickman Selection Screen and Unique 2.5D Fighter Stances"). Original design.
  *
  * - Title: the logo top left, the menu down the left (Game Modes; Practice; Settings;
- *   Quit Game; Admin Panel only for the admin name), the fighters striking their stances on the right.
+ *   Quit Game; Admin Console only for the admin name), the fighters striking their stances on the right.
  * - Name: before Game Modes or Practice the player registers a name (10 characters at most).
  * - Game Modes: Tournament, and 3 vs 3 (shown, coming soon).
  * - Fighter select: the selected fighter large in its select stance, its name, title, story and
@@ -127,7 +127,6 @@ export interface FrontEndOptions {
   openSettings(): void;
   /** Open one fighter's own key layout (Phase 1 A3): from Practice and Fighter Selection. */
   openFighterControls(fighterId: string): void;
-  openAdmin(): void;
   startTournament(setup: TournamentSetup): void;
   startPractice(setup: PracticeSetup): void;
   startTeam(setup: TeamSetup): void;
@@ -377,7 +376,6 @@ export class FrontEnd {
     });
     item('settings', 'Settings', () => this.o.openSettings());
     item('quit', 'Quit Game', () => this.quit());
-    if (this.o.isAdmin()) item('admin', 'Admin Panel', () => this.o.openAdmin());
     if (this.o.isAdmin() && this.o.openAdminConsole)
       item('admin-console', 'Admin Console', () => this.o.openAdminConsole?.());
     highlight(modes);

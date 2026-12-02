@@ -149,21 +149,24 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   await panel.locator('.settings-name-save').click();
   await expect(panel.locator('.settings-name-message')).toHaveText('Saved: addmen1280');
   await panel.locator('.settings-close').click();
-  // The admin name shows the Admin Panel, with the fighter tools.
-  await title.locator('[data-nav="admin"]').click();
+  // The admin name shows the Admin Console (the Admin Panel is gone from the title); its Fighter Configuration tab opens the fighter tools.
+  await expect(title.locator('[data-nav="admin"]')).toHaveCount(0);
+  await title.locator('[data-nav="admin-console"]').click();
+  await page.locator('.ac-tab', { hasText: 'Fighter Configuration' }).click();
+  await page.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();
   const admin = page.locator('.main-menu');
   await expect(admin).toBeVisible();
   await admin.locator('[data-fighter="necro"]').click();
   await expect(page.locator('.mm-d-config')).toBeVisible();
   await page.locator('.mm-d-back').click();
   await admin.locator('.mm-back').click();
-  // Any other name: no Admin Panel.
+  // Any other name: no Admin Console.
   await title.locator('[data-nav="settings"]').click();
   await panel.locator('[data-tab="profile"]').click();
   await panel.locator('.settings-name-input').fill('Addmen1280');
   await panel.locator('.settings-name-save').click();
   await panel.locator('.settings-close').click();
-  await expect(title.locator('[data-nav="admin"]')).toHaveCount(0);
+  await expect(title.locator('[data-nav="admin-console"]')).toHaveCount(0);
   expect(errors).toEqual([]);
   // Quit (owner, 13/11/2026): no goodbye screen. A tab the game did not open cannot be closed, so
   // the game leaves itself: an empty page (nothing claims the tab closed).

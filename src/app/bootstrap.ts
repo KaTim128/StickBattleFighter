@@ -975,11 +975,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     onOpenChange: (open) => setPaused('front', open),
     openSettings: () => settingsPanel.setOpen(true),
     openFighterControls: (id) => openFighterControls(id),
-    openAdmin: () => {
-      if (!isAdminName(playerName)) return;
-      front.setOpen(false);
-      menu.setOpen(true);
-    },
     opponents: menuOpponents(),
     startPractice: (setup) => {
       goFullscreen();

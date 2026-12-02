@@ -91,10 +91,10 @@ export class MainMenu {
     this.root.className = 'main-menu';
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
-    this.root.setAttribute('aria-label', 'Admin panel');
+    this.root.setAttribute('aria-label', 'Fighter settings');
     const title = document.createElement('h1');
-    // The Admin Panel (owner, 13/11/2026): every set-up and test tool, for the admin name only.
-    title.textContent = 'ADMIN PANEL';
+    // Fighter Settings (the former Admin Panel, removed from the title menu 02/12/2026): every set-up and test tool, reached only through the Admin Console's Fighter Configuration tab, for the admin name only.
+    title.textContent = 'FIGHTER SETTINGS';
     const fighterLabel = document.createElement('h2');
     fighterLabel.textContent = 'Choose your fighter';
     const fighterRow = document.createElement('div');
