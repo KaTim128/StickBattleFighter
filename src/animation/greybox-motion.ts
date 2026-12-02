@@ -135,6 +135,8 @@ export type IdleStyle =
   | 'fourarm'
   | 'magician'
   | 'storm'
+  | 'vampire'
+  | 'silat'
   | 'gunslinger'
   | 'crawler';
 
@@ -157,6 +159,8 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.magician') return 'magician';
   if (clipId === 'proc.idle.fourarm') return 'fourarm';
   if (clipId === 'proc.idle.storm') return 'storm';
+  if (clipId === 'proc.idle.vampire') return 'vampire';
+  if (clipId === 'proc.idle.silat') return 'silat';
   if (clipId === 'proc.idle.gunslinger') return 'gunslinger';
   if (clipId === 'proc.idle.crawler') return 'crawler';
   return 'boxer';
@@ -403,6 +407,42 @@ function stormIdle(timeS: number, bones: BoneLengths): Pose {
 }
 
 /**
+ * VAMPIRE (Vesper): upright, elegant and unhurried. The weight rests back on the rear leg, the chest lifted and the head level and slightly raised, the lead hand
+ * held up at the shoulder with the claws open, the cape hand low and trailing; he sways slowly like a man at ease.
+ */
+function vampireIdle(timeS: number, bones: BoneLengths): Pose {
+  const sway = Math.sin(timeS * TAU * 0.35);
+  const breath = Math.sin(timeS * TAU * 0.9);
+  const legs = bones.thigh + bones.shin;
+  return {
+    lean: deg(-3 + sway * 1.4 + breath * 0.5),
+    head: deg(5 + sway * 1.2),
+    armFront: { root: deg(78 + breath * 2), bend: deg(70) },
+    armBack: { root: deg(14 - sway * 3), bend: deg(30) },
+    legFront: legIk(0.18 + sway * 0.02, legs * 0.95, bones.thigh, bones.shin),
+    legBack: legIk(-0.16 - sway * 0.02, legs * 0.97, bones.thigh, bones.shin),
+  };
+}
+
+/**
+ * SILAT (Rawa): a low, wide, balanced Silat stance. The knees are deeply bent and the weight sunk, rocking slowly from leg to leg; the sabit hand held low and forward,
+ * the rear hand open at the chest as a guard; the head level and watchful.
+ */
+function silatIdle(timeS: number, bones: BoneLengths): Pose {
+  const rock = Math.sin(timeS * TAU * 0.55);
+  const breath = Math.sin(timeS * TAU * 1.1);
+  const legs = bones.thigh + bones.shin;
+  return {
+    lean: deg(-9 + rock * 1.5 + breath * 0.6),
+    head: deg(4 + rock * 1.0),
+    armFront: { root: deg(54 + breath * 2), bend: deg(96) },
+    armBack: { root: deg(60 - rock * 4), bend: deg(120) },
+    legFront: legIk(0.3 + rock * 0.03, legs * 0.8 - Math.abs(rock) * 0.012, bones.thigh, bones.shin),
+    legBack: legIk(-0.26 + rock * 0.03, legs * 0.82, bones.thigh, bones.shin),
+  };
+}
+
+/**
  * TEMPORAL (Chronos): measured and exact, like a pendulum. The weight swings slowly from one foot to the other and back
  * (one beat every 2 s), the temporal device arm held up and out in front, the other arm folded behind, the head level
  * and still.
@@ -540,6 +580,8 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'temporal') return temporalIdle(timeS, bones);
   if (style === 'sonic') return sonicIdle(timeS, bones);
   if (style === 'storm') return stormIdle(timeS, bones);
+  if (style === 'vampire') return vampireIdle(timeS, bones);
+  if (style === 'silat') return silatIdle(timeS, bones);
   if (style === 'gunslinger') return gunslingerIdle(timeS, bones);
   if (style === 'crawler') return crawlerIdle(timeS, bones);
   if (style === 'mechanic') return mechanicIdle(timeS, bones);

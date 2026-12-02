@@ -1128,6 +1128,10 @@ export class FightArenaScene implements ArenaScene {
       f.flashS = Math.max(0, f.flashS - stepS);
       f.shieldS = Math.max(0, f.shieldS - stepS);
       f.absorbS = f.combatant.isKo ? 0 : Math.max(0, f.absorbS - stepS);
+      // Wither Spores: cooldowns recover slowly while it lasts.
+      f.witherS = f.combatant.isKo ? 0 : Math.max(0, f.witherS - stepS);
+      if (f.witherS <= 0) f.witherFactor = 1;
+      if (f.caster) f.caster.recoveryScale = f.witherS > 0 ? f.witherFactor : 1;
       // A timed self-buff runs out (or ends at a KO).
       if (f.buff) {
         f.buff.leftS -= stepS;

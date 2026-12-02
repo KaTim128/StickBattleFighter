@@ -50,6 +50,8 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.magician',
   'proc.idle.fourarm',
   'proc.idle.storm',
+  'proc.idle.vampire',
+  'proc.idle.silat',
   'proc.idle.gunslinger',
   'proc.idle.crawler',
   'proc.walk',
@@ -2370,6 +2372,37 @@ const STRIKES = {
   'vesper.fang-rend': strike(
     { lean: deg(-30), armFront: limb(-44, 110), armBack: limb(22, 64), legFront: limb(54, -90), legBack: limb(-18, -76) },
     { lean: deg(-12), armFront: limb(112, 16), armBack: limb(-34, 52), legFront: limb(38, -46), legBack: limb(-38, -18) },
+  ),
+
+  // ---- Rawa's own (02/12/2026): Silat. Low, wide, balanced stances; circular, flowing curved-blade cuts with the lead hand, the rear hand guarding; weight shifts
+  // from leg to leg with each strike.
+  'rawa.sabit-slash': strike(
+    { lean: deg(-10), armFront: limb(-20, 100), armBack: limb(50, 90), legFront: limb(28, -60), legBack: limb(-22, -50) },
+    { lean: deg(-26), armFront: limb(104, 12), armBack: limb(20, 80), legFront: limb(42, -52), legBack: limb(-30, -40) },
+  ),
+  'rawa.cross-sabit': strike(
+    { lean: deg(-16), armFront: limb(120, 90), armBack: limb(40, 90), legFront: limb(34, -66), legBack: limb(-18, -56) },
+    { lean: deg(-20), armFront: limb(10, 16), armBack: limb(60, 70), legFront: limb(30, -46), legBack: limb(-40, -34) },
+  ),
+  'rawa.rising-sabit': strike(
+    { lean: deg(-30), armFront: limb(-40, 80), armBack: limb(36, 90), legFront: limb(40, -80), legBack: limb(-16, -70) },
+    { lean: deg(-4), armFront: limb(150, 14), armBack: limb(-20, 70), legFront: limb(46, -44), legBack: limb(-36, -30) },
+  ),
+  'rawa.low-sweep': strike(
+    { lean: deg(-44), armFront: limb(30, 100), armBack: limb(60, 80), legFront: limb(56, -110), legBack: limb(-30, -90) },
+    { lean: deg(-34), armFront: limb(80, 8), armBack: limb(30, 60), legFront: limb(60, -96), legBack: limb(-50, -50) },
+  ),
+  'rawa.lunging-hook': strike(
+    { lean: deg(-6), armFront: limb(-30, 120), armBack: limb(50, 90), legFront: limb(30, -76), legBack: limb(-12, -64) },
+    { lean: deg(-38), armFront: limb(100, 4), armBack: limb(-30, 50), legFront: limb(68, -62), legBack: limb(-42, -14) },
+  ),
+  'rawa.downward-slash': strike(
+    { lean: deg(0), armFront: limb(170, 40), armBack: limb(100, 60), legFront: limb(58, -100), legBack: limb(22, -88) },
+    { lean: deg(-42), armFront: limb(30, 6), armBack: limb(40, 60), legFront: limb(50, -80), legBack: limb(-20, -60) },
+  ),
+  'rawa.root-rend': strike(
+    { lean: deg(-36), armFront: limb(-50, 100), armBack: limb(30, 70), legFront: limb(58, -100), legBack: limb(-20, -84) },
+    { lean: deg(-14), armFront: limb(110, 14), armBack: limb(-28, 56), legFront: limb(40, -50), legBack: limb(-40, -22) },
   ),
 
   // ---- Necro's own (owner, 12/11/2026): a staff fighter. Both hands on the staff, the lead hand

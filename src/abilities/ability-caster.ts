@@ -80,6 +80,8 @@ export class AbilityCaster {
   private readonly pending = new Map<AbilitySlot, number>();
   /** New cooldowns of the non-ultimate abilities are multiplied by this (a buff; 1 normally). */
   cooldownScale = 1;
+  /** How fast cooldowns recover (1 = normal; Wither Spores slows it). */
+  recoveryScale = 1;
   private meterValue = 0;
   private active: ActiveCast | null = null;
   /** The one ability a Wand of Misfortune has locked, and for how long more. Never more than one; it never touches a cooldown. */
@@ -234,7 +236,7 @@ export class AbilityCaster {
       this.pending.delete(slot);
       this.cooldowns.set(slot, full);
     }
-    for (const s of ABILITY_SLOTS) this.cooldowns.set(s, Math.max(0, (this.cooldowns.get(s) ?? 0) - dtS));
+    for (const s of ABILITY_SLOTS) this.cooldowns.set(s, Math.max(0, (this.cooldowns.get(s) ?? 0) - dtS * this.recoveryScale));
     // A lock runs out by itself, exactly on time, and leaves every cooldown as it was.
     if (this.lockedSlot) {
       this.lockedSlot.leftS -= dtS;

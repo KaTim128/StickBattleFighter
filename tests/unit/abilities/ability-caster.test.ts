@@ -191,3 +191,20 @@ describe('cooldowns and recharge wait for the ability to finish', () => {
     expect(c.cooldown('a2')).toBeGreaterThan(INFERNO_KIT.a2.cooldownS - 1); // its own only starts when it ends
   });
 });
+
+describe('Wither Spores (Rawa, owner spec 6.2)', () => {
+  it('slows cooldown recovery without touching what is already ready, and recovers fully when it ends', () => {
+    const c = new AbilityCaster(INFERNO_KIT);
+    expect(c.cooldown('a2')).toBe(0); // an ability that is ready stays ready
+    c.start('a1');
+    run(c, INFERNO_KIT.a1.castS + INFERNO_KIT.a1.recoveryS + 0.05); // the cooldown starts running once the cast ends
+    const full = c.cooldown('a1');
+    expect(full).toBeGreaterThan(5);
+    c.recoveryScale = 0.5;
+    run(c, 4);
+    expect(c.cooldown('a1')).toBeCloseTo(full - 2, 6); // only half as fast
+    c.recoveryScale = 1;
+    run(c, 2);
+    expect(c.cooldown('a1')).toBeCloseTo(full - 4, 6); // back to normal
+  });
+});

@@ -60,6 +60,9 @@ export class FighterEntity {
   calmS = 0;
   /** Soul Drain's absorption (Necro): seconds left and the share of damage dealt that returns as healing. */
   absorbS = 0;
+  /** Wither Spores: seconds left and the cooldown recovery rate while it lasts (owner spec 6.2). */
+  witherS = 0;
+  witherFactor = 1;
   /** Bat form: health absorbed so far this flight (capped, TD-184). */
   batAbsorbedHp = 0;
   absorbFraction = 0;

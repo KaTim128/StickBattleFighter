@@ -249,6 +249,21 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     breath: { lean: 1.6, pelvis: 0.012, hands: 0.0 },
     idle: { weight: 0.03, head: 3, shoulder: 1.5, sway: { x: -0.04, y: 0.02 } },
   },
+  // Rawa: a low, wide Silat stance: knees bent, weight sunk, the sabit hand forward and low, the rear hand open as a guard.
+  rawa: {
+    title: 'The Marsh Teacher',
+    style: 'Swamp Silat fighter: roots, mist and spores to slow, a hooking pull and a flowing blade combination',
+    pelvis: 0.76,
+    leadFoot: 0.34,
+    rearFoot: -0.3,
+    lean: -10,
+    head: 4,
+    front: { x: 0.78, y: 0.2 },
+    back: { x: 0.18, y: -0.2 },
+    turn: 0.55,
+    scale: 1,
+    breath: { lean: 1.6, pelvis: 0.018, hands: 0.02 },
+  },
   // Vesper: an upright, unhurried vampire: weight back, the lead hand raised with the claws open, the cape hand low and trailing.
   vesper: {
     title: 'The Last Tram',

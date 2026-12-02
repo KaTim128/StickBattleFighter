@@ -69,6 +69,11 @@ export interface AbilityPayload {
   readonly disrupt?: { readonly durationS: number };
   /** Slows the target's movement by `speedFactor` and its ability use (wind-ups and cooldowns) for `durationS` (Chronos's Afterimage). */
   readonly slow?: { readonly durationS: number; readonly speedFactor: number };
+  /**
+   * Wither Spores (Rawa, owner spec 6.2): for `durationS` the target's ability cooldowns recover at `factor` of their normal rate (0.5 = half as fast).
+   * Abilities already off cooldown stay usable; it refreshes, never stacks.
+   */
+  readonly witherCooldown?: { readonly durationS: number; readonly factor: number };
   /** Aging (Chronos's Age Acceleration): damage over time and a defence cut for `durationS`. */
   readonly aging?: { readonly durationS: number; readonly dps: number; readonly defenceFactor: number };
   /**

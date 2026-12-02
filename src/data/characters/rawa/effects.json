@@ -1,0 +1,18 @@
+{
+  "id": "rawa-effects",
+  "punchImpact": "impact-light",
+  "kickImpact": "impact-kick",
+  "heavyImpact": "impact-heavy",
+  "blockImpact": "block-guard",
+  "limbTrail": null,
+  "aura": null,
+  "clash": "clash-white",
+  "finisher": "finisher-white",
+  "disintegration": "dust-grey",
+  "flashColour": "#8fd04a",
+  "shakeScale": 1,
+  "hitstopScale": 1,
+  "head": "round",
+  "body": "kelp",
+  "held": "sickle"
+}

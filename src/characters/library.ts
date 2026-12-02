@@ -157,6 +157,13 @@ import sickleWielderCharacter from '../data/characters/sickle-wielder/character.
 import sickleWielderEffects from '../data/characters/sickle-wielder/effects.json';
 import sickleWielderMoveset from '../data/characters/sickle-wielder/moveset.json';
 import sickleWielderStats from '../data/characters/sickle-wielder/stats.json';
+import rawaAi from '../data/characters/rawa/ai.json';
+import rawaAnimation from '../data/characters/rawa/animation-profile.json';
+import rawaAudio from '../data/characters/rawa/audio.json';
+import rawaCharacter from '../data/characters/rawa/character.json';
+import rawaEffects from '../data/characters/rawa/effects.json';
+import rawaMoveset from '../data/characters/rawa/moveset.json';
+import rawaStats from '../data/characters/rawa/stats.json';
 import vesperAi from '../data/characters/vesper/ai.json';
 import vesperAnimation from '../data/characters/vesper/animation-profile.json';
 import vesperAudio from '../data/characters/vesper/audio.json';
@@ -208,6 +215,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisCharacter,
     voltarCharacter,
     vesperCharacter,
+    rawaCharacter,
     sickleWielderCharacter,
     gunsmithCharacter,
     aerionCharacter,
@@ -240,6 +248,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisAnimation,
     voltarAnimation,
     vesperAnimation,
+    rawaAnimation,
     sickleWielderAnimation,
     gunsmithAnimation,
     aerionAnimation,
@@ -266,6 +275,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisMoveset,
     voltarMoveset,
     vesperMoveset,
+    rawaMoveset,
     sickleWielderMoveset,
     gunsmithMoveset,
     aerionMoveset,
@@ -294,6 +304,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisStats,
     voltarStats,
     vesperStats,
+    rawaStats,
     sickleWielderStats,
     gunsmithStats,
     aerionStats,
@@ -323,6 +334,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisEffects,
     voltarEffects,
     vesperEffects,
+    rawaEffects,
     sickleWielderEffects,
     gunsmithEffects,
     aerionEffects,
@@ -351,6 +363,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisAudio,
     voltarAudio,
     vesperAudio,
+    rawaAudio,
     sickleWielderAudio,
     gunsmithAudio,
     aerionAudio,
@@ -376,6 +389,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisAi,
     voltarAi,
     vesperAi,
+    rawaAi,
     sickleWielderAi,
     gunsmithAi,
     aerionAi,

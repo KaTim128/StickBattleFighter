@@ -10,6 +10,9 @@
     "DownwardAerialKick": "vesper.night-dive",
     "ClashFinisher": "vesper.lunging-claw",
     "ClashWin": "vesper.lunging-claw",
-    "HeavyAttack": "vesper.fang-rend"
+    "HeavyAttack": "vesper.fang-rend",
+    "Idle": "proc.idle.vampire",
+    "FightingStance": "proc.idle.vampire",
+    "Turn": "proc.idle.vampire"
   }
 }

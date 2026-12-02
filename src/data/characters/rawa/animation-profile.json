@@ -1,0 +1,18 @@
+{
+  "id": "rawa-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Jab": "rawa.sabit-slash",
+    "Hook": "rawa.cross-sabit",
+    "Uppercut": "rawa.rising-sabit",
+    "StraightPunch": "rawa.low-sweep",
+    "HeavyPunch": "rawa.lunging-hook",
+    "DownwardAerialKick": "rawa.downward-slash",
+    "ClashFinisher": "rawa.lunging-hook",
+    "ClashWin": "rawa.lunging-hook",
+    "HeavyAttack": "rawa.root-rend",
+    "Idle": "proc.idle.silat",
+    "FightingStance": "proc.idle.silat",
+    "Turn": "proc.idle.silat"
+  }
+}

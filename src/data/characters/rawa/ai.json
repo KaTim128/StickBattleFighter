@@ -1,0 +1,8 @@
+{
+  "id": "rawa-ai",
+  "attackEveryS": 0.95,
+  "aggression": 0.58,
+  "clashMashRate": 6.5,
+  "settleDecelMps2": 13,
+  "reactionS": 0.24
+}

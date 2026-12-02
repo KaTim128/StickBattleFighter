@@ -356,6 +356,11 @@ export class SceneAbilities implements AbilityHost {
       target.caster.lock(slots[Math.floor(this.random() * slots.length)] ?? 'a1', payload.lockAbility.durationS);
     }
     if (landed && payload.slow) target.combatant.slow(payload.slow.durationS, payload.slow.speedFactor);
+    // Wither Spores: it refreshes to the longer time and the stronger (lower) rate, never stacking.
+    if (landed && payload.witherCooldown) {
+      target.witherS = Math.max(target.witherS, payload.witherCooldown.durationS);
+      target.witherFactor = target.witherS > 0 ? Math.min(target.witherFactor, payload.witherCooldown.factor) : payload.witherCooldown.factor;
+    }
     if (landed && payload.aging)
       target.combatant.age(payload.aging.durationS, payload.aging.dps, payload.aging.defenceFactor);
     if (landed && payload.mute) target.combatant.mute(payload.mute.durationS);
