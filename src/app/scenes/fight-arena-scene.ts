@@ -65,7 +65,7 @@ import { COUNTDOWN_WORDS_S } from '../../data/audio/music';
 import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/impacts';
 import { THROWING } from '../../data/combat/throwing';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
-import { footprint, type Material } from '../../data/objects/props';
+import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
 import type { ArenaProp } from '../../environment/arena-props';
 import { ArenaProps, type PropState } from '../../environment/arena-props';
 import { BreakableDoor, circleTouchesRect } from '../../environment/breakable-door';
@@ -1039,6 +1039,45 @@ export class FightArenaScene implements ArenaScene {
     this.parent.addChild(this.view.world);
 
     this.camera = new FollowCamera(iso(this.playerFighter.x, this.playerFighter.y), this.viewBounds());
+  }
+
+  /** The big fixed pieces (counters, desks, shelves, sofas) whose single depth key cannot order them against a fighter beside one end. */
+  private widePropCache: { node: Container; x0: number; y0: number; x1: number; y1: number }[] | null = null;
+
+  /**
+   * Depth against wide furniture (owner, 02/12/2026: a stickman standing in front of the kitchen counter was drawn behind it). A wide piece
+   * has one depth key for its whole length, so a fighter in front of its near end can sort behind its far end. A fighter clearly south
+   * (or east) of such a piece is drawn over it, and one clearly north (or west) of it behind it, whatever the keys say.
+   */
+  private depthAgainstWideProps(): void {
+    const view = this.view;
+    if (!view) return;
+    if (!this.widePropCache) {
+      this.widePropCache = [];
+      this.arena.props.forEach((p, i) => {
+        const k = PROP_KINDS[p.kind];
+        const f = footprint(p);
+        const node = view.props.get(i);
+        if (!node || !k.solid || k.movable || (k as { decal?: boolean }).decal || (p.elevationM ?? 0) > 0 || (f.w < 1.2 && f.d < 1.2)) return;
+        this.widePropCache!.push({ node, x0: p.x - f.w / 2, y0: p.y - f.d / 2, x1: p.x + f.w / 2, y1: p.y + f.d / 2 });
+      });
+    }
+    const near = 0.35;
+    for (const f of this.fighters) {
+      const node = f.view?.root;
+      if (!node) continue;
+      const key = view.actors.keyOf(node);
+      let need = 0;
+      for (const w of this.widePropCache) {
+        if (w.node.destroyed || !w.node.visible) continue;
+        const pk = view.actors.keyOf(w.node);
+        const inFront = (f.y > w.y1 && f.x > w.x0 - near) || (f.x > w.x1 && f.y > w.y0 - near);
+        const behind = (f.y < w.y0 && f.x < w.x1 + near) || (f.x < w.x0 && f.y < w.y1 + near);
+        if (inFront && key <= pk + 0.002) need = Math.max(need, pk - key + 0.01);
+        else if (behind && key >= pk - 0.002) need = Math.min(need, pk - key - 0.01);
+      }
+      view.actors.setBias(node, need);
+    }
   }
 
   /** Put the dummy back on its feet at a spot, at rest and healthy (Practice Zone respawn, REQ-MOD-5; tests). */
@@ -3806,6 +3845,7 @@ export class FightArenaScene implements ArenaScene {
       this.wallPieces.filter((w) => !w.node.destroyed && w.node.visible),
       this.fighters.flatMap((f) => (f.view ? [{ x: f.x, y: f.y, z: f.view.root.zIndex }] : [])),
     );
+    this.depthAgainstWideProps();
     this.view.actors.update();
     // Keep both fighters visible: fade whatever stands in front of them.
     const viewers = this.fighters.flatMap((f) =>

@@ -36,7 +36,20 @@ export interface ArenaLayout {
      * so the whole room shows, with no tall back walls and no windows.
      */
     readonly cutawayM?: number;
+    /** An early-evening setting (owner, 02/12/2026): a dusk sky and a landscaped garden round the arena, drawn behind it. */
+    readonly dusk?: boolean;
   };
+  /**
+   * Full-height glass on the back (north and west) outer walls: floor-to-ceiling panes in slim frames over the low rim, with solid cream
+   * wall between them. Spans are in metres along the wall. Purely visual: the outer boundary stays the collider.
+   */
+  readonly glass?: {
+    readonly heightM: number;
+    readonly north: readonly (readonly [number, number])[];
+    readonly west: readonly (readonly [number, number])[];
+  };
+  /** Soft warm pools of lamplight on the floor (cosy evening lighting): centre and radius in metres. Purely visual. */
+  readonly warmLights?: readonly { readonly x: number; readonly y: number; readonly radiusM: number }[];
   /** Greybox until final art (REQ-ENV-6). */
   readonly greybox: boolean;
   /** Areas with their own floor (e.g. a room with wood instead of carpet), drawn over the base floor. */
@@ -99,6 +112,8 @@ export interface FloorZone extends Rect {
 export interface DoorSpec extends Rect {
   /** A solid wooden door with a dark wooden frame (the House of Nightmare), instead of the default glass one. */
   readonly wooden?: boolean;
+  /** Draw no mats, threshold or arrow on the floor at the doorway (a clean, natural doorway). Default: the marked doorway. */
+  readonly plain?: boolean;
   /**
    * How tall the walls on either side stand, metres (default: the standard interior wall). The door's frame and the wall piece over the door
    * (the lintel) rise to this, so a wall is never shorter than its door and the doorway has no open gap above it.

@@ -84,7 +84,7 @@ export class DoorView {
     const cx = (spec.x0 + spec.x1) / 2;
     const h = Math.min(spec.doorHeightM ?? heightM * 0.92, heightM - 0.05);
     this.leafH = h;
-    this.buildFloor();
+    if (!spec.plain) this.buildFloor();
 
     // The shut leaf: one seamless glass pane (owner, 11/11/2026: "a singular door, not 3
     // rectangles"). It is still cut into short pieces along the doorway so it depth-sorts with

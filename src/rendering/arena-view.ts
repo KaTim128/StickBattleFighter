@@ -4,6 +4,7 @@ import type { ArenaLayout, DoorSpec, Rect } from '../data/arenas/arena-layout';
 import { kindOf } from '../data/objects/props';
 import { buildColosseum } from './colosseum-view';
 import { DoorView } from './door-view';
+import { buildGarden } from './garden-view';
 import { face, faceQuad, isoBlock, shade } from './iso-draw';
 import { drawPrism } from './prism';
 import { FLOOR_MATRIX, iso } from './projection';
@@ -37,6 +38,8 @@ export interface ArenaView {
  * easy to find (earlier the same day the walls were cut down to 0.8 m when the old view hid the door).
  */
 export const INTERIOR_WALL_HEIGHT_M = 2.2;
+/** Extra depth given to a cut-away house's walls when sorting (screen units, about a third of a metre of floor). */
+const WALL_DEPTH_BIAS = 0.1;
 /** Long walls are drawn in short blocks so fighters beside them still depth-sort correctly. */
 const WALL_CHUNK_M = 0.5;
 /** Back walls stand tall (they never hide the fight); front walls are cut to a low ledge. */
@@ -87,6 +90,10 @@ function wallBlocks(
   doors: readonly DoorSpec[] = [],
   /** False for the wall over a door: it starts above the floor, so it has no skirting board or floor line. */
   onFloor = true,
+  /** The other walls and the arena's own bounds: a wall end that runs into one of them is a join, not a free end, so it gets no outline. */
+  joins: { readonly walls: readonly Rect[]; readonly bounds: { w: number; h: number } } = { walls: [], bounds: { w: Infinity, h: Infinity } },
+  /** False for the wall over a door, which is always joined to wall on both sides. */
+  endOutlines = true,
 ): { node: Container; footOffset: number; rect: WallRect }[] {
   const alongY = r.y1 - r.y0 >= r.x1 - r.x0;
   const length = alongY ? r.y1 - r.y0 : r.x1 - r.x0;
@@ -133,13 +140,17 @@ function wallBlocks(
     }
     // The wall's two free ends get an outline too (owner, 01/12/2026: the end of a wall had none and read as a flat patch). Only a straight wall's
     // very first and last block: the joins between blocks stay seamless, and a curved wall (turned pieces) keeps its own seams hidden.
-    if (!r.angleRad) {
+    if (!r.angleRad && endOutlines) {
       const ends: [number, number][] = [];
       if (i === 0) ends.push(alongY ? [0, 1] : [0, 3]);
       if (i === n - 1) ends.push(alongY ? [2, 3] : [1, 2]);
       for (const [i0, i1] of ends) {
         // An end that meets a doorway is the doorway's side: the wall carries on over the door, so no end outline up its whole height.
         const mid = { x: (corners[i0]!.x + corners[i1]!.x) / 2, y: (corners[i0]!.y + corners[i1]!.y) / 2 };
+        const joined =
+          mid.x <= 0.2 || mid.y <= 0.2 || mid.x >= joins.bounds.w - 0.2 || mid.y >= joins.bounds.h - 0.2 ||
+          joins.walls.some((o) => o !== r && mid.x > Math.min(o.x0, o.x1) - 0.12 && mid.x < Math.max(o.x0, o.x1) + 0.12 && mid.y > Math.min(o.y0, o.y1) - 0.12 && mid.y < Math.max(o.y0, o.y1) + 0.12 && !(Math.abs(o.x0 - r.x0) < 1e-9 && Math.abs(o.y0 - r.y0) < 1e-9 && Math.abs(o.x1 - r.x1) < 1e-9 && Math.abs(o.y1 - r.y1) < 1e-9));
+        if (joined) continue;
         if (doors.some((d) => Math.hypot(mid.x - (d.x0 + d.x1) / 2, mid.y - (d.y0 + d.y1) / 2) < Math.max(d.x1 - d.x0, d.y1 - d.y0) / 2 + 0.3)) continue;
         const p = rel[i0]!;
         const q = rel[i1]!;
@@ -178,6 +189,9 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   floorLayer.setFromMatrix(FLOOR_MATRIX);
   world.addChild(floorLayer);
 
+  // An evening garden and sky behind everything (cosmetic only).
+  if (look.dusk) world.addChildAt(buildGarden(arena), 0);
+
   // The base floor (skipped when a floor zone already covers the whole room: no double overdraw).
   const covered = (arena.floorZones ?? []).some((z) => !z.polygon && z.x0 <= 0 && z.y0 <= 0 && z.x1 >= w && z.y1 >= h);
   if (!covered) floorLayer.addChild(new Graphics().rect(0, 0, w, h).fill(look.floor));
@@ -215,6 +229,14 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     .rect(0, 0, 0.18, h)
     .fill({ color: 0x000000, alpha: 0.07 });
   if (!arena.round) floorLayer.addChild(ao);
+  // Cosy evening lighting: soft warm pools of lamplight on the floor.
+  if (arena.warmLights?.length) {
+    const glow = new Graphics();
+    for (const l of arena.warmLights) {
+      for (const [k, a] of [[1, 0.035], [0.75, 0.045], [0.5, 0.06], [0.28, 0.07]] as const) glow.circle(l.x, l.y, l.radiusM * k).fill({ color: 0xffc77a, alpha: a });
+    }
+    floorLayer.addChild(glow);
+  }
 
   // The Colosseum's own dressing: sand, dust and cracks on the stone (its walls follow below).
   const colosseum = arena.round ? buildColosseum(arena.round) : null;
@@ -246,6 +268,38 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       faceQuad(walls, face.left(0), 0, 0, w, SKIRTING_M).fill(SKIRTING);
       faceQuad(walls, face.right(0), 0, 0, h, SKIRTING_M).fill(shade(SKIRTING, 0.85));
     }
+  }
+  // Floor-to-ceiling glass on the back walls: slim white frames, a faint sunset tint and a reflection, over solid cream wall between panes.
+  if (arena.glass && !arena.round) {
+    const top = arena.glass.heightM;
+    const rail = 0xf3efe8;
+    const drawWall = (at: (u: number, v: number) => { x: number; y: number }, length: number, spans: readonly (readonly [number, number])[]): void => {
+      // Solid wall above the rim wherever there is no glass.
+      let u = 0;
+      for (const [a, b] of [...spans].sort((p, q) => p[0] - q[0])) {
+        if (a > u) faceQuad(walls, at, u, 0, a, top).fill(look.wall);
+        u = b;
+      }
+      if (length > u) faceQuad(walls, at, u, 0, length, top).fill(look.wall);
+      for (const [a, b] of spans) {
+        faceQuad(walls, at, a, 0.05, b, top - 0.05).fill({ color: 0xcfe6f2, alpha: 0.2 }); // the glass
+        faceQuad(walls, at, a, 0.05, b, top * 0.45).fill({ color: 0xffc98a, alpha: 0.08 }); // the sunset warming the lower half
+        const streak = Math.min(1.2, (b - a) * 0.3);
+        walls.poly([...[at(a + 0.3, 0.3), at(a + 0.3 + streak, 0.3), at(a + 0.3 + streak + 0.5, top - 0.4), at(a + 0.3 + 0.5, top - 0.4)].flatMap((p) => [p.x, p.y])]).fill({ color: 0xffffff, alpha: 0.12 });
+        // Frames: sill, head rail, and a mullion every 1.6 m, with posts at both ends.
+        faceQuad(walls, at, a, 0, b, 0.08).fill(rail);
+        faceQuad(walls, at, a, top - 0.1, b, top).fill(rail);
+        const n = Math.max(1, Math.round((b - a) / 1.6));
+        for (let i = 0; i <= n; i++) {
+          const m = a + ((b - a) * i) / n;
+          faceQuad(walls, at, m - 0.045, 0, m + 0.045, top).fill(rail);
+        }
+      }
+      // The head rail runs the whole wall, so glass and wall read as one frame.
+      faceQuad(walls, at, 0, top, length, top + 0.06).fill(shade(look.wall, 0.92));
+    };
+    drawWall(face.left(0), w, arena.glass.north);
+    drawWall(face.right(0), h, arena.glass.west);
   }
   world.addChild(walls);
   const front = new Graphics();
@@ -295,8 +349,10 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       wallNodes.push(nodes);
       continue;
     }
-    for (const b of wallBlocks(r, arena.round ? 0xe3cf9f : 0xf4f0ea, r.colour ?? wallColour(arena, r), r.heightM, arena.doors)) {
-      actors.add(b.node, b.footOffset);
+    for (const b of wallBlocks(r, arena.round ? 0xe3cf9f : 0xf4f0ea, r.colour ?? wallColour(arena, r), r.heightM, arena.doors, true, { walls: arena.interiorWalls ?? [], bounds: { w, h } })) {
+      // In the cut-away house a wall draws a touch nearer than its footprint says, so a plant or a wardrobe standing just behind it is
+      // always covered by it and never pokes through (owner, 02/12/2026).
+      actors.add(b.node, b.footOffset + (look.cutawayM !== undefined ? WALL_DEPTH_BIAS : 0));
       occluders.push(b.node);
       occluderRects.push(b.rect);
       nodes.push(b.node);
@@ -322,9 +378,11 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       const colour = spec.wallColour ?? 0xf4f0ea;
       // It starts 5 cm below the door's top, so it sits over the leaf's top face (no sliver of door shows over the wall).
       const lap = 0.05;
-      for (const b of wallBlocks(spec, 0xf4f0ea, colour, wallTop - doorTop + lap, [], false)) {
+      // (A hair longer than the doorway at each end, so its faces and top lines overlap the wall pieces either side: no notch in the outline.)
+      const grown = { ...spec, y0: spec.y0 - 0.07, y1: spec.y1 + 0.07 };
+      for (const b of wallBlocks(grown, 0xf4f0ea, colour, wallTop - doorTop + lap, [], false, undefined, false)) {
         b.node.position.y -= doorTop - lap;
-        actors.add(b.node, b.footOffset + doorTop + 0.12); // just after the door leaf, so the wall is drawn over the leaf's top
+        actors.add(b.node, b.footOffset + doorTop + 0.12 + (look.cutawayM !== undefined ? WALL_DEPTH_BIAS : 0)); // just after the door leaf, so the wall is drawn over the leaf's top
         occluders.push(b.node);
         occluderRects.push(b.rect);
       }
