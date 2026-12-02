@@ -1381,6 +1381,11 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
   - **Absorb:** any damage Vesper deals to an opponent during the bat phase is **absorbed**: he heals for it (capped at his missing HP, using actual damage dealt, no healing from a blocked or dodged hit).
   - **Break:** if an enemy hits Vesper **once** during the bat phase, he turns back into a stickman at once (the flight ends; the ability's cooldown still applies).
   - The ordinary dodge's brief bat transformation stays separate: no absorb and no extra invulnerability (spec 6.1).
-- **Open points for the owner:** whether absorbing heals 100 % of the damage dealt (assumed) or a share; whether he can attack with melee in bat form (assumed: yes, bites only, no abilities); the cooldown (assumed about 14 s).
+- **Confirmed by the owner (02/12/2026):** absorb is 100 % of the damage dealt; in bat form he can bite with melee but not cast abilities; the cooldown is about 14 s. **The owner added: the attack must be balanced, not overpowered.** So:
+  - The bat bite is light: about 55 % of a normal melee hit, no knockback, with a 0.5 s gap between bites (no per-frame damage).
+  - Absorb is capped per bat phase (about 20 % of his maximum HP), so one flight can never fully heal him.
+  - A blocked, dodged or invulnerable-target hit heals nothing; the heal is of actual damage dealt.
+  - Bat form cannot be re-entered during the cooldown, and a break-on-hit puts the cooldown back to its full length.
+  - The numbers are provisional and must pass the full-roster balance matrix before release (spec 5.2): Vesper must not out-sustain any fighter in a 1v1 or in 2v2.
 - **Alternatives:** a timed buff with a speed factor only (rejected: it has no break-on-hit); a separate bat entity (rejected: heavier, and two bodies to keep in sync).
 - **Status:** accepted as design; implementation pending (Vesper is built after the mobile work).
