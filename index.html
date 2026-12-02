@@ -1266,6 +1266,7 @@
          fits the screen without scrolling; it only scrolls when its content really is taller than the screen. */
       .settings-card { width: min(calc(94 * var(--vw, 1vw)), 760px); }
       .settings-pane-audio, .settings-card section[data-pane='audio'] { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 14px; }
+      .settings-card section[data-pane='audio'][hidden] { display: none; }
       .settings-card section[data-pane='audio'] .settings-slider { margin-bottom: 0; }
       .settings-card section[data-pane='profile'] { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: end; }
       .settings-card section[data-pane='profile'][hidden] { display: none; }
@@ -1285,6 +1286,8 @@
       html.short .settings-tabs button { padding: 6px 10px; }
       html.short .settings-slider { padding: 8px 12px; }
       html.short .settings-actions { margin-top: 10px; padding-top: 10px; }
+      /* Change name shares the action row with Leave (owner, 02/12/2026): it shows only on the Profile tab, so nothing needs to scroll. */
+      .settings-card:not([data-tab='profile']) .settings-name-save { display: none; }
       html.short .settings-actions button { min-height: 34px; padding: 6px 10px; }
       .settings-actions button[hidden] { display: none; }
       /* ===== Tournament draw (owner, 25/11/2026, after the tournament-draw reference): a premium symmetrical bracket. ===== */

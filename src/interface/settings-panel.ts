@@ -20,7 +20,7 @@ export class SettingsPanel {
     private readonly settings: SettingsState,
     private readonly onOpenChange: (open: boolean) => void,
     /** Game actions shown at the bottom: leave the fight; open the controls of the fighter being played. */
-    actions: { leave?: () => void; fighterControls?: () => void; changeCharacter?: () => void } = {},
+    actions: { leave?: () => void; fighterControls?: () => void; changeCharacter?: () => void; /** Change Character shows only while this is true (Open Zone, owner 02/12/2026). */ canChangeCharacter?: () => boolean } = {},
     /** Escape cancels an ability being aimed instead (owner, 12/11/2026); true when it did. */
     private readonly escapeTaken: () => boolean = () => false,
   ) {
@@ -63,9 +63,9 @@ export class SettingsPanel {
             <button type="button" class="settings-name-input" aria-label="Player name: tap to change"></button>
           </div>
           <div class="settings-name-message" role="status" aria-live="polite"></div>
-          <button type="button" class="settings-name-save">Change name</button>
         </section>
         <div class="settings-actions">
+          <button type="button" class="settings-name-save">Change name</button>
           <button type="button" class="settings-change-character" hidden>Change Character</button>
           <button type="button" class="settings-fighter-keys">Change Fighter Keybinds</button>
           <button type="button" class="settings-leave">Leave</button>
@@ -75,7 +75,10 @@ export class SettingsPanel {
     const leave = this.root.querySelector<HTMLButtonElement>('.settings-leave')!;
     const keys = this.root.querySelector<HTMLButtonElement>('.settings-fighter-keys')!;
     const change = this.root.querySelector<HTMLButtonElement>('.settings-change-character')!;
-    change.hidden = !actions.changeCharacter;
+    change.hidden = true;
+    this.refreshChange = (): void => {
+      change.hidden = !actions.changeCharacter || !(actions.canChangeCharacter?.() ?? true);
+    };
     change.addEventListener('click', () => {
       this.setOpen(false);
       actions.changeCharacter?.();
@@ -119,6 +122,7 @@ export class SettingsPanel {
     return this.openState;
   }
 
+  private refreshChange: () => void = () => {};
   private profile: { name(): string | null; save(raw: string): NameCheck } | null = null;
   private get keypad() {
     return nameKeypad();
@@ -158,6 +162,7 @@ export class SettingsPanel {
     this.root.hidden = !open;
     this.button.classList.toggle('active', open);
     if (open) {
+      this.refreshChange();
       this.refreshVolumes();
       const field = this.root.querySelector<HTMLElement>('.settings-name-input');
       if (field && this.profile) field.textContent = this.profile.name() ?? '';
@@ -168,6 +173,7 @@ export class SettingsPanel {
   }
 
   private showTab(tab: string): void {
+    this.root.querySelector<HTMLElement>('.settings-card')?.setAttribute('data-tab', tab);
     for (const t of this.root.querySelectorAll<HTMLButtonElement>('[data-tab]'))
       t.classList.toggle('active', t.dataset.tab === tab);
     for (const p of this.root.querySelectorAll<HTMLElement>('[data-pane]')) p.hidden = p.dataset.pane !== tab;

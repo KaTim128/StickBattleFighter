@@ -870,6 +870,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         scene instanceof FightArenaScene && !params.has('mode') && !params.has('tutorial') && !scene.match
           ? () => openCharacterPicker()
           : undefined,
+      // ...and only in a real Open Zone fight, never in the Settings opened from a menu or title screen (owner, 02/12/2026).
+      canChangeCharacter: () => params.has('practice') && !front.isOpen,
     },
     () => {
       // Escape while aiming cancels the aim (owner, 12/11/2026) rather than opening the settings.

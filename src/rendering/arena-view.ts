@@ -370,12 +370,16 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     };
     drawGlass(face.left(h + t / 2), w);
     drawGlass(face.right(w + t / 2), h);
-    // The head band: a short solid wall along the top of the glass, one continuous block round the corner (south wall to the east wall's far end).
-    const BAND_M = 0.32;
+    // The head band: a short, thin solid wall along the top of the glass (as thick as the house's inner walls, 0.2 m, not the 0.5 m rim), centred on the glass
+    // plane and carried round the corner as one continuous block.
+    const BAND_M = 0.2;
+    const half = 0.1;
+    const south = h + t / 2;
+    const east = w + t / 2;
     // (A little see-through, so a fighter walking along the front is never cut by it.)
     const band = { ...wallLook, alpha: 0.72 };
-    isoBlock(frontRise, -t, h, w + t, h + t, top - BAND_M, top + 0.06, band);
-    isoBlock(frontRise, w, -t, w + t, h, top - BAND_M, top + 0.06, band);
+    isoBlock(frontRise, -t, south - half, east + half, south + half, top - BAND_M, top + 0.04, band);
+    isoBlock(frontRise, east - half, -t, east + half, south - half, top - BAND_M, top + 0.04, band);
   }
   if (!arena.round && !cutaway) {
     isoBlock(backRise, -t, -t, w + t, 0, BACK_WALL_M, TALL_WALL_M, wallLook);
