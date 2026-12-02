@@ -39,7 +39,7 @@ export class AimHint {
 export function aimHintText(targeting: { slot: AbilitySlot; name: string }, touch: boolean, keys: Bindings): string {
   const verb = targeting.slot === 'ult' ? 'launch' : 'confirm';
   if (touch)
-    return `${targeting.name}: move the target with the joystick · tap the button again to ${verb} · ✕ to cancel`;
+    return `${targeting.name}: drag from the button or use the joystick to aim · lift (or tap the button again) to ${verb} · ✕ to cancel`;
   const k = codeLabel;
   const move = `${k(keys.moveUp)} ${k(keys.moveLeft)} ${k(keys.moveDown)} ${k(keys.moveRight)}`;
   return `${targeting.name}: ${move} to move the target · ${k(keys[SLOT_ACTION[targeting.slot]])} to ${verb} · Esc to cancel`;

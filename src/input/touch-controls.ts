@@ -12,6 +12,19 @@ export function joystickVector(dx: number, dy: number, radiusPx: number, deadZon
 }
 
 const RADIUS_PX = 56;
+
+/**
+ * Hold-and-drag aiming on an ability button (owner plan D4, 02/12/2026): while an aimed ability is being targeted, dragging the finger off its
+ * button moves the target (the offset from where the finger went down, as a stick of `radiusPx`); lifting fires it; dragging back to the
+ * middle of the button and lifting cancels. A plain tap still enters targeting the old way (tap again to confirm).
+ */
+export const DRAG_START_PX = 14;
+export function dragAim(dx: number, dy: number, radiusPx: number): { move: Vec2; active: boolean } {
+  const dist = Math.hypot(dx, dy);
+  if (dist < DRAG_START_PX) return { move: { x: 0, y: 0 }, active: false };
+  const k = Math.min(1, dist / radiusPx);
+  return { move: { x: (dx / dist) * k, y: (dy / dist) * k }, active: true };
+}
 /** Dragging the finger this far past the ring (a share of its radius) starts a run; coming back inside this share stops it (owner, 02/12/2026). */
 export const RUN_ON = 1.2;
 export const RUN_OFF = 1.0;
@@ -188,6 +201,15 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     flick.sample(0, e.timeStamp);
   };
   const onMove = (e: PointerEvent): void => {
+    if (abilityDrag && e.pointerId === abilityDrag.id) {
+      // Dragging off the button while an aimed ability is being targeted moves the target.
+      if (document.body.classList.contains('aiming') || abilityDrag.dragged) {
+        const a = dragAim(e.clientX - abilityDrag.x, e.clientY - abilityDrag.y, RADIUS_PX);
+        if (a.active) abilityDrag.dragged = true;
+        if (abilityDrag.dragged) intents.setMoveFromScreen('touch', a.move);
+      }
+      return;
+    }
     const at = toLayout(e.clientX, e.clientY);
     if (e.pointerId === swipePointer) {
       const v = swipe.move(at.x, at.y);
@@ -207,6 +229,18 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     if (flick.sample(Math.hypot(v.x, v.y), e.timeStamp)) intents.pressDodge();
   };
   const onUp = (e: PointerEvent): void => {
+    if (abilityDrag && e.pointerId === abilityDrag.id) {
+      const d = abilityDrag;
+      abilityDrag = null;
+      if (d.dragged) {
+        intents.setMove('touch', { x: 0, y: 0 });
+        // Lifting over the button's own middle cancels; anywhere else fires the aimed ability.
+        const back = dragAim(e.clientX - d.x, e.clientY - d.y, RADIUS_PX).active === false;
+        if (back) intents.pressAimCancel();
+        else intents.pressAbility(d.slot);
+      }
+      return;
+    }
     if (e.pointerId === swipePointer) {
       swipePointer = null;
       swipe.end();
@@ -262,10 +296,15 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     intents.meleePress(); // tap = attack, hold = block
   };
   const onMeleeUp = (): void => intents.meleeRelease();
+  /** The finger holding an ability button, for hold-and-drag aiming. */
+  let abilityDrag: { id: number; slot: 'a1' | 'a2' | 'a3' | 'a4' | 'ult'; x: number; y: number; dragged: boolean } | null = null;
   const onAbility = (e: PointerEvent): void => {
     e.preventDefault();
     const slot = (e.currentTarget as HTMLElement).dataset.slot;
-    if (slot === 'a1' || slot === 'a2' || slot === 'a3' || slot === 'a4' || slot === 'ult') intents.pressAbility(slot);
+    if (slot === 'a1' || slot === 'a2' || slot === 'a3' || slot === 'a4' || slot === 'ult') {
+      intents.pressAbility(slot);
+      abilityDrag = { id: e.pointerId, slot, x: e.clientX, y: e.clientY, dragged: false };
+    }
   };
   for (const b of abilityButtons) b.addEventListener('pointerdown', onAbility);
 

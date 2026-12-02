@@ -854,3 +854,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] No climbing (02/12/2026): tests/integration/scenes/climbing.test.ts rewritten (a 2 m bookshelf cannot be reached from the floor by Inferno, Rampage or Titan; desk jumps, firm landings and walking along neighbouring shelves still work); the ledge-grab and climb-pose unit tests are removed with the code.
 - [x] Open Zone moving dummy (02/12/2026): tests/integration/scenes/moving-dummy.test.ts (still and harmless by default; walks more than 3 m and hits the player when on).
 - [x] Compact panels (02/12/2026): checked in screenshots (Settings at 1280x720 and 844x390; Fighter Controls at 1280x720, no scrolling). Not checked: the other small panels (quit dialog, tutorial), a real phone.
+
+- [x] Mobile hold-and-drag aiming (02/12/2026): tests/unit/input/joystick-origin.test.ts (`dragAim`); checked in an emulated 844x390 touch browser with Aerion's Celestial Tempest (press → targeting, drag → target moves, lift → fires, meter spent). Not checked: a real phone, and the cancel-by-returning-to-centre path in a browser.

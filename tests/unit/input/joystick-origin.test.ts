@@ -33,3 +33,16 @@ describe('touch stick running (owner, 02/12/2026)', () => {
     expect(stickRuns(50, 56, true)).toBe(false); // back inside: walking again
   });
 });
+
+describe('hold-and-drag aiming on an ability button (owner plan D4, 02/12/2026)', () => {
+  it('a small wobble is not a drag; a real drag aims in its own direction, full strength at the ring', async () => {
+    const { dragAim, DRAG_START_PX } = await import('../../../src/input/touch-controls');
+    expect(dragAim(DRAG_START_PX - 1, 0, 56).active).toBe(false);
+    const a = dragAim(28, 0, 56);
+    expect(a.active).toBe(true);
+    expect(a.move.x).toBeCloseTo(0.5, 2);
+    expect(a.move.y).toBeCloseTo(0, 5);
+    const b = dragAim(0, -200, 56);
+    expect(b.move.y).toBeCloseTo(-1, 5); // clamped to the ring
+  });
+});
