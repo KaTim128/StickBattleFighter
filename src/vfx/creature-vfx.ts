@@ -11,7 +11,7 @@ import { ISO_T, iso } from '../rendering/projection';
 type Pal = { readonly deep: number; readonly hot: number; readonly bright: number; readonly core: number };
 
 const BAT_PAL: Pal = { deep: 0x1a0610, hot: 0x8a1426, bright: 0xd1263a, core: 0xffa9b2 };
-const KELP_PAL: Pal = { deep: 0x0c2a1a, hot: 0x2f8a4a, bright: 0x7be08c, core: 0xe6ffb0 };
+const KELP_PAL: Pal = { deep: 0x1c241a, hot: 0x56684a, bright: 0x93a584, core: 0xdde4c8 };
 const TAU = Math.PI * 2;
 const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
 

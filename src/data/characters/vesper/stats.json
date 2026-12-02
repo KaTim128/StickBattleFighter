@@ -1,11 +1,11 @@
 {
   "id": "vesper-stats",
-  "maxHp": 1000,
+  "maxHp": 1080,
   "maxStamina": 100,
   "staminaRegenPerS": 33,
   "staminaRegenDelayS": 0.7,
   "movement": {
-    "maxSpeedMps": 5.65,
+    "maxSpeedMps": 4.8,
     "accelMps2": 80,
     "decelMps2": 74,
     "jumpSpeedMps": 7.2,
@@ -15,8 +15,8 @@
     "footRadiusM": 0.3,
     "massKg": 66
   },
-  "power": 1.07,
-  "defence": 0.9,
+  "power": 1.12,
+  "defence": 1.0,
   "critChance": 0.08,
   "critMultiplier": 1.55,
   "knockbackResistance": 0,

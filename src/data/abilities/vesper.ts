@@ -89,7 +89,7 @@ export const VESPER_KIT: AbilityKit = {
     delivery: {
       type: 'buff',
       durationS: 5,
-      speedFactor: 1.6,
+      speedFactor: 1.9,
       damageTakenFactor: 1,
       meleeDamageFactor: 0.55,
       attackSpeedFactor: 1.2,

@@ -8,7 +8,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * strike; the ultimate, Akar Bisa, is a poisonous root the player steers across the arena: it poisons and weakens whoever it catches. Every status refreshes and
  * never stacks without a cap, and nothing covers the arena: the roots and the mist can be dodged, outrun or walked out of. Values are PROVISIONAL (OQ-05).
  */
-const SWAMP = { deep: 0x0e2a0a, hot: 0x3f8a22, bright: 0x8fd04a, core: 0xe6ffb0 } as const;
+const SWAMP = { deep: 0x1c241a, hot: 0x56684a, bright: 0x93a584, core: 0xdde4c8 } as const;
 const puff = (ringM: number, shake: number) => ({
   flashM: ringM * 0.5,
   sparks: 8,
@@ -16,7 +16,7 @@ const puff = (ringM: number, shake: number) => ({
   ringM,
   smoke: 3,
   groundFire: false,
-  smokeColour: 0x24401a,
+  smokeColour: 0x4a5444,
   shake,
 });
 
@@ -43,7 +43,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'projectile', speedMps: 13, radiusM: 0.4, maxRangeM: 8 },
     vfx: 'kelp-snare',
     sfx: { cast: 'kelp-rustle', release: 'kelp-lash', impact: 'kelp-snare' },
-    look: { palette: SWAMP, flight: { trailPerS: 80, sparksPerS: 0, shimmer: false, vine: 'kelp' }, impact: puff(1.0, 0.15), hitFlash: 0xb6e06a },
+    look: { palette: SWAMP, flight: { trailPerS: 80, sparksPerS: 0, shimmer: false, vine: 'kelp' }, impact: puff(1.0, 0.15), hitFlash: 0xa9b898 },
   },
   // A2 (E): Bog Mist. A patch of swamp mist that slows everyone who stays in it.
   a2: {
@@ -65,7 +65,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'cloud', radiusM: 2.6, lifeS: 5, armS: 0.4, fog: { sightM: 8, speedFactor: 0.6, chipDps: 0, stackAfterS: 999 } },
     vfx: 'bog-mist',
     sfx: { cast: 'bog-gurgle', release: 'bog-hiss', impact: 'bog-seep' },
-    look: { palette: SWAMP, impact: puff(2.6, 0.1), hitFlash: 0xb6e06a },
+    look: { palette: SWAMP, impact: puff(2.6, 0.1), hitFlash: 0xa9b898 },
   },
   // A3 (F): Wither Spores. A puff of spores that slows the target's cooldown recovery.
   a3: {
@@ -87,7 +87,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'projectile', speedMps: 10, radiusM: 0.5, maxRangeM: 7 },
     vfx: 'wither-spores',
     sfx: { cast: 'spore-puff', release: 'spore-drift', impact: 'spore-burst' },
-    look: { palette: SWAMP, flight: { trailPerS: 60, sparksPerS: 0, shimmer: true, spore: true }, impact: puff(1.4, 0.1), hitFlash: 0xd6f08a },
+    look: { palette: SWAMP, flight: { trailPerS: 60, sparksPerS: 0, shimmer: true, spore: true }, impact: puff(1.4, 0.1), hitFlash: 0xc4cdb0 },
   },
   // A4 (R): Sabit Flow. A five-strike Silat combination.
   a4: {
@@ -109,7 +109,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'assault', approachSpeedMps: 12, maxApproachS: 0.42, reachM: 1.2, radiusM: 0.65, stabs: 5, stabIntervalS: 0.14, finalFactor: 1.9 },
     vfx: 'sabit-flow',
     sfx: { cast: 'sabit-draw', release: 'sabit-rush', impact: 'sabit-cut' },
-    look: { palette: SWAMP, flight: { trailPerS: 90, sparksPerS: 0, shimmer: false }, impact: puff(0.7, 0.2), hitFlash: 0xb6e06a },
+    look: { palette: SWAMP, flight: { trailPerS: 90, sparksPerS: 0, shimmer: false }, impact: puff(0.7, 0.2), hitFlash: 0xa9b898 },
   },
   // A5 (alternate): Belit Akar. A sabit hook and root pull.
   a5: {
@@ -139,7 +139,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'projectile', speedMps: 16, radiusM: 0.35, maxRangeM: 6 },
     vfx: 'belit-akar',
     sfx: { cast: 'root-creak', release: 'root-hook', impact: 'root-yank' },
-    look: { palette: SWAMP, flight: { trailPerS: 100, sparksPerS: 0, shimmer: false, vine: 'root' }, impact: puff(0.9, 0.2), hitFlash: 0xb6e06a },
+    look: { palette: SWAMP, flight: { trailPerS: 100, sparksPerS: 0, shimmer: false, vine: 'root' }, impact: puff(0.9, 0.2), hitFlash: 0xa9b898 },
   },
   // Ultimate: Akar Bisa. A poisonous root the player steers.
   ult: {
@@ -162,7 +162,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'beam', scream: true, rangeM: 7, widthM: 0.7, durationS: 3.2, tickS: 0.4, turnRadPerS: 1.6 },
     vfx: 'akar-bisa',
     sfx: { cast: 'akar-rise', release: 'akar-roar', impact: 'akar-sting' },
-    look: { palette: SWAMP, beamStyle: 'vine', impact: puff(1.2, 0.2), hitFlash: 0xb6e06a },
+    look: { palette: SWAMP, beamStyle: 'vine', impact: puff(1.2, 0.2), hitFlash: 0xa9b898 },
   },
   charge: chargeFor('akarBisa'),
 };
