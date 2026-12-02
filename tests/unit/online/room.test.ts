@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanName, isRoomCode, makeRoomCode, parseClientMessage, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '../../../src/online/protocol';
-import { LOBBY_IDLE_EXPIRY_S, RECONNECT_GRACE_S, Room } from '../../../src/online/room';
+import { RECONNECT_GRACE_S, ROOM_IDLE_EXPIRY_S, Room } from '../../../src/online/room';
 
 const FIGHTERS = new Set(['inferno', 'vesper', 'rawa']);
 const room = () => new Room('ABCDE', FIGHTERS, 0);
@@ -90,14 +90,42 @@ describe('Room (two seats, host, lobby)', () => {
     expect(r.view('b').members.find((m) => m.id === r.view('b').you)!.host).toBe(true);
   });
 
-  it('an empty or long-abandoned lobby expires', () => {
+  // Changed 02/12/2026 (owner): rooms now close after 60 s of inactivity (was 10 minutes) to stay inside the Cloudflare free plan.
+  it('an empty room expires at once; a room with no activity for 60 s expires; any message restarts the clock', () => {
     const r = room();
     r.join('a', 'Alice', 0);
-    expect(r.tick(100).expired).toBe(false);
-    r.disconnect('a', 100);
-    expect(r.tick(100 + LOBBY_IDLE_EXPIRY_S + RECONNECT_GRACE_S + 5).expired).toBe(true);
-    const e = room();
-    expect(e.tick(1).expired).toBe(true);
+    expect(r.tick(ROOM_IDLE_EXPIRY_S - 1).expired).toBe(false);
+    r.touch(50);
+    expect(r.tick(50 + ROOM_IDLE_EXPIRY_S - 1).expired).toBe(false);
+    expect(r.tick(50 + ROOM_IDLE_EXPIRY_S + 1).expired).toBe(true);
+    expect(room().tick(1).expired).toBe(true);
+  });
+
+  it('a player who dropped and never came back is removed and the room closes', () => {
+    const r = room();
+    r.join('a', 'Alice', 0);
+    r.disconnect('a', 10);
+    expect(r.tick(10 + RECONNECT_GRACE_S + 1).expired).toBe(true);
+  });
+
+  it('nextDeadlineS is the earliest of the idle limit and a reconnect window', () => {
+    const r = room();
+    r.join('a', 'Alice', 0);
+    expect(r.nextDeadlineS()).toBe(ROOM_IDLE_EXPIRY_S);
+    r.disconnect('a', 10);
+    expect(r.nextDeadlineS()).toBe(10 + RECONNECT_GRACE_S);
+  });
+
+  it('a snapshot rebuilds an identical room (a hibernating Durable Object wakes from it)', () => {
+    const r = room();
+    r.join('a', 'Alice', 0);
+    r.join('b', 'Bob', 0);
+    r.pick('a', 'inferno');
+    r.setArena('a', 'office');
+    const copy = Room.restore(JSON.parse(JSON.stringify(r.snapshot())), new Set(['inferno', 'shroud']));
+    expect(copy.view('a')).toEqual(r.view('a'));
+    expect(copy.view('b')).toEqual(r.view('b'));
+    expect(copy.nextDeadlineS()).toBe(r.nextDeadlineS());
   });
 });
 

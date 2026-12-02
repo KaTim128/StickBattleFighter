@@ -8,8 +8,11 @@ import { type ErrorCode, MAX_NAME_LENGTH, type MemberView, ONLINE_ARENAS, type O
 export const ROOM_SEATS = 2;
 /** A disconnected player keeps their seat this long (reconnect window), seconds. */
 export const RECONNECT_GRACE_S = 30;
-/** An unused lobby expires after this long without anyone connected, seconds. */
-export const LOBBY_IDLE_EXPIRY_S = 600;
+/**
+ * A room with no activity (no message from anyone) for this long is closed, and an empty room at once, seconds (owner, 02/12/2026: stay inside the
+ * Cloudflare free plan by letting nothing idle linger). Connection keep-alive pings are answered by the platform and do not count as activity.
+ */
+export const ROOM_IDLE_EXPIRY_S = 60;
 
 interface Member {
   id: string;
@@ -24,6 +27,16 @@ interface Member {
 export type RoomResult<T = void> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
 const fail = (code: ErrorCode, message: string): RoomResult<never> => ({ ok: false, code, message });
 const ok = <T>(value: T): RoomResult<T> => ({ ok: true, value });
+
+/** The whole room as plain data: a hibernating Durable Object keeps it in storage and rebuilds the room when it wakes. */
+export interface RoomSnapshot {
+  readonly code: string;
+  readonly phase: RoomPhase;
+  readonly arena: OnlineArena;
+  readonly hostId: string | null;
+  readonly lastActivityS: number;
+  readonly members: readonly Member[];
+}
 
 export class Room {
   readonly code: string;
@@ -122,7 +135,39 @@ export class Room {
     this.phase = 'over';
   }
 
-  /** Housekeeping: drop players whose reconnect window ran out. Returns whether the room itself has expired (nobody left, or idle too long). */
+  /** Any message from a player counts as activity and restarts the idle clock. */
+  touch(nowS: number): void {
+    this.lastActivityS = nowS;
+  }
+
+  /** The earliest moment `tick` could change anything, so the host can sleep until then (one alarm instead of polling). */
+  nextDeadlineS(): number {
+    let t = this.lastActivityS + ROOM_IDLE_EXPIRY_S;
+    for (const m of this.members.values()) if (m.droppedAt !== null) t = Math.min(t, m.droppedAt + RECONNECT_GRACE_S);
+    return t;
+  }
+
+  snapshot(): RoomSnapshot {
+    return {
+      code: this.code,
+      phase: this.phase,
+      arena: this.arena,
+      hostId: this.hostId,
+      lastActivityS: this.lastActivityS,
+      members: [...this.members.values()].map((m) => ({ ...m })),
+    };
+  }
+
+  static restore(snap: RoomSnapshot, fighters: ReadonlySet<string>): Room {
+    const r = new Room(snap.code, fighters, snap.lastActivityS);
+    r.phase = snap.phase;
+    r.arena = snap.arena;
+    r.hostId = snap.hostId;
+    for (const m of snap.members) r.members.set(m.id, { ...m });
+    return r;
+  }
+
+  /** Housekeeping: drop players whose reconnect window ran out. Returns whether the room itself has expired (nobody left, or no activity for `ROOM_IDLE_EXPIRY_S`). */
   tick(nowS: number): { expired: boolean; dropped: string[] } {
     const dropped: string[] = [];
     for (const m of [...this.members.values()]) {
@@ -131,8 +176,7 @@ export class Room {
         this.leave(m.id, nowS);
       }
     }
-    const anyone = [...this.members.values()].some((m) => m.connectedAt !== null);
-    const expired = this.members.size === 0 || (!anyone && nowS - this.lastActivityS > (this.phase === 'lobby' ? LOBBY_IDLE_EXPIRY_S : RECONNECT_GRACE_S));
+    const expired = this.members.size === 0 || nowS - this.lastActivityS > ROOM_IDLE_EXPIRY_S;
     return { expired, dropped };
   }
 
