@@ -965,6 +965,8 @@ export interface PremiumDrawState {
   readonly wingSpread?: number;
   /** 0..1 how hard the wings beat (momentum, flight). */
   readonly wingFlap?: number;
+  /** 1 while Vesper is a bat (Umbral Flight, or the bat dodge): the whole figure is drawn as a bat instead. */
+  readonly batForm?: number;
   /** 0..1 how far the armour plates have extended and locked (Reinforced Plating); 0 = folded away. */
   readonly plating?: number;
   /** A crystal weapon grown from his arms (Prismor): which one, and how fully formed (0..1). */
@@ -1104,6 +1106,10 @@ export class PremiumModel {
     this.st = { ...st, w: st.w * this.skin.bulk };
     this.lx = -0.55 * st.facing;
     this.ly = -0.83;
+    if ((st.batForm ?? 0) > 0.5 && this.skin.cape) {
+      this.batShape(g, s);
+      return;
+    }
     if (this.skin.halo) this.halo(g, fire, s);
     if (this.skin.backpack) this.backpack(g, fire, s);
     if (this.skin.clockDisc) this.clockDisc(g, fire, s);
@@ -2485,6 +2491,43 @@ export class PremiumModel {
       g.moveTo(rootX, rootY).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: r * 0.34, color: this.c(this.P.outline), cap: 'round' });
       g.moveTo(rootX, rootY).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: r * 0.22, color: col, cap: 'round' });
     }
+  }
+
+  /** Vesper as a bat: a small dark body with ears and a red eye, and two scalloped wings, red-lined, beating fast. */
+  private batShape(g: Graphics, s: Skel): void {
+    const cape = this.skin.cape;
+    if (!cape) return;
+    const H = Math.max(0.3, Math.hypot(s.neck.x - s.pelvis.x, s.neck.y - s.pelvis.y));
+    const c = lerp(s.pelvis, s.neck, 0.55);
+    const t = this.st.t;
+    const w = this.st.w;
+    for (const far of [true, false]) {
+      const beat = Math.sin(t * 17 + (far ? 0.8 : 0));
+      const lift = 0.25 + 0.75 * (0.5 + 0.5 * beat); // 0.25 wings low .. 1 wings high
+      const ox = far ? 0.06 * H : 0;
+      const oy = far ? -0.05 * H : 0;
+      const root = { x: c.x - 0.02 * H + ox, y: c.y - 0.06 * H + oy };
+      const tip = { x: root.x - (far ? 0.75 : 0.9) * H, y: root.y - (0.2 + 1.1 * lift) * H * (far ? 0.85 : 1) };
+      const lowRoot = { x: root.x + 0.04 * H, y: root.y + 0.14 * H };
+      const pts = [
+        root.x, root.y,
+        root.x - 0.3 * H, root.y - (0.15 + 0.7 * lift) * H,
+        tip.x, tip.y,
+        tip.x + 0.24 * H, tip.y + 0.3 * H * (1.2 - lift),
+        tip.x + 0.44 * H, tip.y + 0.3 * H + 0.3 * H,
+        tip.x + 0.68 * H, tip.y + 0.5 * H + 0.3 * H,
+        lowRoot.x, lowRoot.y,
+      ];
+      g.poly(pts).fill({ color: this.c(far ? cape.shade : cape.lining), alpha: 1 });
+      g.poly(pts.map((v, i) => (i % 2 === 0 ? root.x + (v - root.x) * 0.82 : root.y + (v - root.y) * 0.82))).fill({ color: this.c(cape.cloth), alpha: 1 });
+      g.poly(pts).stroke({ width: w * 0.22, color: this.c(cape.shade), alpha: 1, join: 'round' });
+    }
+    g.ellipse(c.x, c.y, 0.22 * H, 0.3 * H).fill({ color: this.c(cape.cloth), alpha: 1 }).stroke({ width: w * 0.22, color: this.c(cape.shade), alpha: 1 });
+    const hd = { x: c.x + 0.22 * H, y: c.y - 0.14 * H };
+    g.circle(hd.x, hd.y, 0.11 * H).fill({ color: this.c(cape.cloth), alpha: 1 }).stroke({ width: w * 0.2, color: this.c(cape.shade), alpha: 1 });
+    g.poly([hd.x - 0.06 * H, hd.y - 0.08 * H, hd.x - 0.02 * H, hd.y - 0.2 * H, hd.x + 0.02 * H, hd.y - 0.09 * H]).fill({ color: this.c(cape.cloth), alpha: 1 });
+    g.poly([hd.x + 0.03 * H, hd.y - 0.09 * H, hd.x + 0.09 * H, hd.y - 0.2 * H, hd.x + 0.1 * H, hd.y - 0.06 * H]).fill({ color: this.c(cape.cloth), alpha: 1 });
+    g.circle(hd.x + 0.06 * H, hd.y - 0.01 * H, 0.025 * H).fill({ color: this.c(0xe5242e), alpha: 1 });
   }
 
   // ---------------------------------------------------------------- colour helpers

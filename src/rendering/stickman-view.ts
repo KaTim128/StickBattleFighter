@@ -147,6 +147,8 @@ export class StickmanView {
   jar = 0;
   /** 0..1 how much of a grenade is in the rear hand (Vexoris's Grenade wind-up). */
   grenade = 0;
+  /** 1 while Vesper is a bat (Umbral Flight, or the bat dodge). */
+  batForm = 0;
   /** How far the wings are spread (0 folded, 1 wide) and how hard they beat (winged skins). */
   wingSpread = 0.3;
   /** 0..1 how far the armour plates have extended (Reinforced Plating). */
@@ -496,6 +498,7 @@ export class StickmanView {
         volt: this.volt,
         shout: this.shout,
         wingFlap: this.wingFlap,
+        batForm: this.batForm,
       });
     } else {
       for (const i of muscled ? [0, 1, 3, 2] : [0, 1, 2, 3]) drawPart(limbs[i]!, i);

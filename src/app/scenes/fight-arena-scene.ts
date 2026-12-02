@@ -4873,6 +4873,8 @@ export class FightArenaScene implements ArenaScene {
       f.view.wingSpread = f.wingSpreadNow;
       f.view.wingFlap = f.wingFlapNow;
     }
+    // Vesper is drawn as a bat in Umbral Flight, and for a moment in his ordinary dodge (no extra invulnerability, TD-184).
+    f.view.batForm = f.buff?.batForm || (c.state === 'dodging' && f.def.effects?.dodgeForm === 'bat') ? 1 : 0;
     const drawnHeight = heightM + lift + f.abilityLift + bounce + hoverLift;
     // Dodge (owner, 11/11/2026): each character's own Dodge clip from its Animation Profile.
     const dodge: DodgeLook = {};

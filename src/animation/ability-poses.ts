@@ -1384,6 +1384,84 @@ const SHAPES: Record<string, CastShape> = {
       legBack: limb(30, -110),
     },
   },
+  // ---- Vesper (02/12/2026): upright and elegant; every cast is a graceful, theatrical gesture, never a crouch.
+  // Nightwing Volley: the lead arm sweeps back and up as if drawing a cloak aside, then flings forward with the fingers spread; the cape hand trails.
+  nightwingVolley: {
+    windup: { lean: deg(6), head: deg(8), armFront: limb(150, 50), armBack: limb(20, 40), legFront: limb(20, -20) },
+    release: { lean: deg(-18), head: deg(10), armFront: limb(96, 4), armBack: limb(-30, 30), legFront: limb(34, -30) },
+    settle: 0.5,
+  },
+  // Sanguine Grasp: a hand reaches out and seizes, the head dips toward the prey, the cape arm sweeps wide behind.
+  sanguineGrasp: {
+    windup: { lean: deg(-4), head: deg(-4), armFront: limb(40, 100), armBack: limb(-50, 40), legFront: limb(24, -30) },
+    release: { lean: deg(-30), head: deg(-22), armFront: limb(98, 2), armBack: limb(-70, 20), legFront: limb(44, -46) },
+    settle: 0.4,
+  },
+  // Umbral Flight: arms thrown wide like wings, then drawn in and crossed over the chest as he turns into a bat.
+  umbralFlight: {
+    windup: { lean: deg(2), head: deg(12), armFront: limb(130, 10), armBack: limb(-120, 10), legFront: limb(14, -10) },
+    release: { lean: deg(-6), head: deg(2), armFront: limb(20, 150), armBack: limb(30, 150) },
+    settle: 0.3,
+  },
+  // Nocturne Cage: one hand lifted high, the other low; he turns his wrists in a slow circle as the vortex gathers, then brings both palms down.
+  nocturneCage: {
+    windup: { lean: deg(8), head: deg(10), armFront: limb(170, 30), armBack: limb(-30, 90), legFront: limb(18, -30), legBack: limb(-12, -30) },
+    release: { lean: deg(-22), head: deg(-4), armFront: limb(70, 10), armBack: limb(64, 14), legFront: limb(30, -50) },
+    settle: 0.5,
+  },
+  // Bloodfang Rend: a coil like a striking bat: lean back with both claws raised, then a flat lunge with the claws raking forward (assaultPose drives the strikes).
+  bloodfangRend: {
+    windup: { lean: deg(10), head: deg(8), armFront: limb(140, 80), armBack: limb(130, 90), legFront: limb(30, -40), legBack: limb(-14, -40) },
+    release: { lean: deg(-38), head: deg(-6), armFront: limb(100, 6), armBack: limb(84, 14), legFront: limb(60, -50), legBack: limb(-40, -14) },
+    run: { lean: deg(-44), armFront: limb(60, 70), armBack: limb(40, 80) },
+    settle: 0.4,
+  },
+  // Blood Moon Requiem: arms lifted slowly to the sky, the head tipped back to the moon, trembling as the swarm gathers; then both arms sweep down and out.
+  bloodMoonRequiem: {
+    windup: { lean: deg(14), head: deg(24), armFront: limb(176, 8), armBack: limb(170, 10), legFront: limb(14, -10), legBack: limb(-14, -10) },
+    release: { lean: deg(-24), head: deg(-10), armFront: limb(60, 8), armBack: limb(-60, 10), legFront: limb(32, -40) },
+    tremble: 0.05,
+    settle: 0.5,
+  },
+  // ---- Rawa (02/12/2026): Silat. Low, wide, balanced stances with flowing circular arm movements; the sabit hand leads, the rear hand guards.
+  // Kelp Snare: sunk low, the free hand scoops the ground and flicks the tendril out along it.
+  kelpSnare: {
+    windup: { lean: deg(-22), head: deg(4), armFront: limb(30, 100), armBack: limb(-20, 100), legFront: limb(52, -96), legBack: limb(-28, -80) },
+    release: { lean: deg(-34), head: deg(8), armFront: limb(60, 10), armBack: limb(94, 20), legFront: limb(58, -90), legBack: limb(-34, -60) },
+    settle: 0.45,
+  },
+  // Bog Mist: a low bow, both palms pressed to the ground and then swept apart as the mist rises.
+  bogMist: {
+    windup: { lean: deg(-18), head: deg(-4), armFront: limb(40, 90), armBack: limb(30, 90), legFront: limb(46, -90), legBack: limb(-24, -76) },
+    release: { lean: deg(-44), head: deg(0), armFront: limb(70, 6), armBack: limb(-40, 8), legFront: limb(54, -100), legBack: limb(-30, -84) },
+    settle: 0.5,
+  },
+  // Wither Spores: the open palm raised to the mouth, then a long breath blown forward over the fingertips.
+  witherSpores: {
+    windup: { lean: deg(0), head: deg(-6), armFront: limb(80, 130), armBack: limb(30, 100), legFront: limb(26, -50), legBack: limb(-20, -46) },
+    release: { lean: deg(-20), head: deg(6), armFront: limb(90, 6), armBack: limb(40, 80), legFront: limb(36, -50), legBack: limb(-26, -40) },
+    settle: 0.4,
+  },
+  // Sabit Flow: a sunk Silat set with the blade drawn across the body; then the whole body flows through (assaultPose drives the five cuts).
+  sabitFlow: {
+    windup: { lean: deg(-18), head: deg(2), armFront: limb(110, 100), armBack: limb(46, 90), legFront: limb(36, -76), legBack: limb(-20, -64) },
+    release: { lean: deg(-30), head: deg(4), armFront: limb(20, 14), armBack: limb(60, 70), legFront: limb(58, -56), legBack: limb(-40, -30) },
+    run: { lean: deg(-34), armFront: limb(40, 60), armBack: limb(50, 80) },
+    settle: 0.35,
+  },
+  // Belit Akar: the sabit hand throws the hook out low, the rear hand then hauls back to the hip as if pulling a rope.
+  belitAkar: {
+    windup: { lean: deg(-14), head: deg(2), armFront: limb(30, 120), armBack: limb(50, 90), legFront: limb(40, -70), legBack: limb(-22, -60) },
+    release: { lean: deg(-26), head: deg(6), armFront: limb(94, 6), armBack: limb(20, 130), legFront: limb(56, -80), legBack: limb(-34, -50) },
+    settle: 0.45,
+  },
+  // Akar Bisa: planted very low, both hands pressed to the ground; the earth stirs; then both arms rise and sweep forward, steering the root.
+  akarBisa: {
+    windup: { lean: deg(-30), head: deg(2), armFront: limb(20, 100), armBack: limb(10, 100), legFront: limb(60, -110), legBack: limb(-30, -90) },
+    release: { lean: deg(-16), head: deg(6), armFront: limb(84, 10), armBack: limb(76, 20), legFront: limb(56, -96), legBack: limb(-30, -70) },
+    tremble: 0.03,
+    settle: 0.3,
+  },
 };
 
 /**
@@ -1706,12 +1784,40 @@ const RETREAT: Partial<Pose> = {
   legBack: limb(-40, -50),
 };
 
+/** Vesper's Bloodfang Rend: four rapid claw rakes, left and right, high and low, the last a downward double rake. */
+const CLAW_RAKES: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[] = [
+  { cock: { lean: deg(-6), armFront: limb(-40, 60), armBack: limb(30, 80) }, strike: { lean: deg(-26), head: deg(-6), armFront: limb(102, 6), armBack: limb(-20, 70), legFront: limb(44, -40) } },
+  { cock: { lean: deg(-10), armFront: limb(120, 40), armBack: limb(40, 80) }, strike: { lean: deg(-22), head: deg(0), armFront: limb(10, 8), armBack: limb(70, 50), legBack: limb(-34, -20) } },
+  { cock: { lean: deg(-24), armFront: limb(-20, 80), armBack: limb(-10, 80) }, strike: { lean: deg(-12), head: deg(8), armFront: limb(140, 8), armBack: limb(120, 12), legFront: limb(38, -36) } },
+  { cock: { lean: deg(4), armFront: limb(170, 30), armBack: limb(160, 36) }, strike: { lean: deg(-44), head: deg(-12), armFront: limb(50, 4), armBack: limb(44, 6), legFront: limb(60, -50) } },
+];
+
+/** Rawa's Sabit Flow: a Silat combination: a diagonal cut each way, a sweeping cut, a low rotation and a rising finisher. */
+const SABIT_FLOW: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[] = [
+  { cock: { lean: deg(-16), armFront: limb(120, 90), armBack: limb(46, 90), legFront: limb(34, -66) }, strike: { lean: deg(-28), armFront: limb(30, 10), armBack: limb(60, 70), legFront: limb(52, -56) } },
+  { cock: { lean: deg(-18), armFront: limb(20, 40), armBack: limb(50, 80), legFront: limb(36, -64) }, strike: { lean: deg(-22), armFront: limb(124, 10), armBack: limb(30, 80), legBack: limb(-36, -30) } },
+  { cock: { lean: deg(-26), armFront: limb(-20, 100), armBack: limb(40, 90), legFront: limb(44, -80) }, strike: { lean: deg(-36), armFront: limb(86, 8), armBack: limb(-40, 40), legFront: limb(60, -70), legBack: limb(-46, -20) } },
+  { cock: { lean: deg(-42), armFront: limb(40, 100), armBack: limb(60, 80), legFront: limb(56, -110), legBack: limb(-30, -90) }, strike: { lean: deg(-30), armFront: limb(70, 6), armBack: limb(20, 60), legFront: limb(64, -100), legBack: limb(-52, -50) } },
+  { cock: { lean: deg(-34), armFront: limb(-50, 90), armBack: limb(30, 80), legFront: limb(50, -90) }, strike: { lean: deg(-8), head: deg(8), armFront: limb(154, 8), armBack: limb(-30, 60), legFront: limb(48, -50), legBack: limb(-40, -24) } },
+];
+
+/** One cut of a fighter's own sequence: snap in, hold, ease to the next cock. */
+function sequenceCut(base: Pose, a: AssaultState, seq: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[]): Pose {
+  const c = seq[a.stab % seq.length]!;
+  const cock = { ...base, ...c.cock };
+  const strike = { ...base, ...c.strike };
+  if (a.t < 0.4) return blendPose(cock, strike, ease(a.t / 0.4));
+  return strike;
+}
+
 /** Overlays a knife assault on the cast pose: each stab its own motion, then the backward spring. */
 export function assaultPose(base: Pose, a: AssaultState, abilityId?: string): Pose {
   if (a.phase === 'retreat') return blendPose(base, { ...base, ...RETREAT }, ease(a.t / 0.08));
   if (a.phase !== 'stab') return base;
   if (abilityId === 'rendingFlurry') return flurryPose(base, a);
   if (abilityId === 'bladeTempest') return swordCut(base, a, 0);
+  if (abilityId === 'bloodfangRend') return sequenceCut(base, a, CLAW_RAKES);
+  if (abilityId === 'sabitFlow') return sequenceCut(base, a, SABIT_FLOW);
   const s = STABS[a.stab % STABS.length]!;
   const cock = { ...base, ...s.cock };
   const strike = { ...base, ...s.strike };

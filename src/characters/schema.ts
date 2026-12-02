@@ -284,6 +284,8 @@ export interface EffectsProfile {
   readonly hitstopScale: number;
   /** How the head is drawn: a plain round head (default) or a living flame that lights the room (TD-045). */
   readonly head?: HeadStyle;
+  /** The ordinary dodge briefly turns the fighter into this (Vesper: a bat); no extra invulnerability (owner spec 6.1). */
+  readonly dodgeForm?: 'bat';
   /**
    * How the body is drawn: plain outlined limbs (default) or a living flame (owner, 11/11/2026:
    * Inferno's "entire body should look genuinely fiery"): glowing layered limbs with ember-dark

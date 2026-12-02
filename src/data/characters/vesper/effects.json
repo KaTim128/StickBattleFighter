@@ -13,5 +13,6 @@
   "shakeScale": 1,
   "hitstopScale": 1,
   "head": "round",
-  "body": "vampire"
+  "body": "vampire",
+  "dodgeForm": "bat"
 }
