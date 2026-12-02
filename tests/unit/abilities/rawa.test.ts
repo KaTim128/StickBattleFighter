@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import type { AbilityPayload } from '../../../src/abilities/ability-def';
+import { type AbilityHost, AbilityWorld, type Vec2 } from '../../../src/abilities/ability-world';
+import { ABILITY_KITS } from '../../../src/abilities/kits';
+import { hasSound } from '../../../src/audio/sound-board';
+
+const kit = ABILITY_KITS['rawa-kit']!;
+
+/** Rawa at the origin facing +x and one foe; records every hit, drive and fog call. */
+function setup(foeX: number | null) {
+  const me = { x: 0, y: 0 };
+  const hits: { target: string; payload: AbilityPayload }[] = [];
+  const fog: { id: string; speedFactor: number }[] = [];
+  const h: AbilityHost = {
+    fighters: () => [
+      { id: 'me', x: me.x, y: me.y, radiusM: 0.3, hittable: true },
+      ...(foeX === null ? [] : [{ id: 'foe', x: foeX, y: 0, radiusM: 0.3, hittable: true }]),
+    ],
+    hitFighter: (_c, t, payload) => {
+      hits.push({ target: t, payload });
+      return true;
+    },
+    hitEnvironment: () => {},
+    blocked: () => null,
+    position: () => ({ x: me.x, y: me.y }),
+    drive: (_id, v) => {
+      me.x += (v?.x ?? 0) / 60;
+      me.y += (v?.y ?? 0) / 60;
+    },
+    burnFighter: () => {},
+    buff: () => {},
+    emit: () => {},
+    fogFighter: (id, f) => fog.push({ id, speedFactor: f.speedFactor }),
+  };
+  return { me, hits, fog, h };
+}
+const run = (w: AbilityWorld, h: AbilityHost, seconds: number) => {
+  for (let i = 0; i < seconds * 60; i++) w.update(1 / 60, h);
+};
+const aim: Vec2 = { x: 6, y: 0 };
+
+describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
+  it('has five new normal abilities and an ultimate, each with its own id, delivery, sounds and no leftover old ability', () => {
+    const all = [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5!, kit.ult];
+    expect(all.map((a) => a.id)).toEqual(['belatiRantai', 'pusaranSabit', 'jeratRawa', 'bisaBertakung', 'langkahPayau', 'rajaPaya']);
+    expect(all.map((a) => a.delivery.type)).toEqual(['projectile', 'flurry', 'projectile', 'projectile', 'flurry', 'nova']);
+    const sounds = all.flatMap((a) => [a.sfx.cast, a.sfx.release, a.sfx.impact]);
+    expect(new Set(sounds).size).toBe(sounds.length);
+    for (const s of sounds) expect(hasSound(s), s).toBe(true);
+    expect(kit.a5!.slot).toBe('a4');
+  });
+
+  it('Belati Rantai: a hit hauls him onto the target and lands a finishing slash that bleeds for 3 s', () => {
+    const { me, hits, h } = setup(4);
+    const w = new AbilityWorld();
+    w.release('me', kit.a1, aim, h);
+    run(w, h, 1.4);
+    const swing = hits[0]!;
+    expect(swing.target).toBe('foe');
+    expect(swing.payload.hookLeap).toBeDefined();
+    const slash = hits.find((x) => x.payload.bleed);
+    expect(slash, 'the landing slash').toBeDefined();
+    expect(slash!.payload.bleedS).toBe(3);
+    expect(slash!.payload.damage).toBeGreaterThan(swing.payload.damage);
+    expect(me.x).toBeGreaterThan(2.5); // he really travelled to the target (a leap, not a teleport: it took frames)
+  });
+
+  it('Belati Rantai: a miss only retrieves the weapon: no leap, no finishing slash', () => {
+    const { me, hits, h } = setup(null);
+    const w = new AbilityWorld();
+    w.release('me', kit.a1, aim, h);
+    run(w, h, 1.4);
+    expect(hits).toHaveLength(0);
+    expect(me.x).toBe(0);
+    expect(w.projectiles).toHaveLength(0);
+  });
+
+  it('Pusaran Sabit: three close turns, then a hard horizontal slash that throws them back', () => {
+    const { hits, h } = setup(1.2);
+    const w = new AbilityWorld();
+    w.release('me', kit.a2, { x: 1, y: 0 }, h);
+    run(w, h, 1.6);
+    expect(hits).toHaveLength(4);
+    const knock = hits.map((x) => x.payload.knockbackMps);
+    expect(knock[3]!).toBeGreaterThan(knock[0]! * 5);
+    expect(hits[3]!.payload.damage).toBeGreaterThan(hits[0]!.payload.damage * 2);
+  });
+
+  it('Jerat Rawa: a low flat throw whose hit stops the target, then drags it in and ends with a heavy knee', () => {
+    const { hits, h } = setup(4);
+    const w = new AbilityWorld();
+    w.release('me', kit.a3, aim, h);
+    run(w, h, 0.8);
+    expect(hits[0]!.payload.stunS).toBeGreaterThan(0);
+    const pull = hits[0]!.payload.pull;
+    expect(pull).toBeDefined();
+    expect(pull!.stopM).toBeLessThan(1.2); // dragged right up to him
+    expect(pull!.followUp!.heavy).toBe(true);
+    expect(pull!.followUp!.damage).toBeGreaterThan(hits[0]!.payload.damage);
+    const d = kit.a3.delivery;
+    expect(d.type === 'projectile' && d.arcRad).toBeFalsy(); // flat along the floor, unlike Belati Rantai's wide circle
+  });
+
+  it('Bisa Bertakung: leaves a pool that slows to 60 % and poisons whoever stands in it, for 6 s', () => {
+    const d = kit.a4.delivery;
+    if (d.type !== 'projectile') throw new Error('projectile');
+    expect(d.cloud?.lifeS).toBe(6);
+    expect(d.cloud?.fog?.speedFactor).toBe(0.6);
+    expect(d.cloud?.fog?.chipDps).toBeGreaterThan(0);
+    expect(d.cloud?.fog?.stackAfterS).toBeLessThan(2);
+    const { fog, h } = setup(7);
+    const w = new AbilityWorld();
+    w.release('me', kit.a4, aim, h);
+    run(w, h, 2.5);
+    expect(fog.some((f) => f.id === 'foe' && f.speedFactor === 0.6)).toBe(true);
+  });
+
+  it('Langkah Payau: untouchable at the start, steered, two strikes then a low sweep that knocks down', () => {
+    const d = kit.a5!.delivery;
+    if (d.type !== 'flurry') throw new Error('flurry');
+    expect(d.invulnerableS).toBeGreaterThan(0.2);
+    expect(d.steered).toBe(true);
+    expect(d.hits).toHaveLength(3);
+    expect(d.hits[2]!.heavy).toBe(true);
+    expect(d.hits[2]!.damageFactor).toBeGreaterThan(d.hits[0]!.damageFactor);
+  });
+
+  it('Raja Paya: roots hold every leg in the ring while the warning builds, then one sweep deals heavy damage and poison', () => {
+    const { hits, fog, h } = setup(3);
+    const w = new AbilityWorld();
+    w.release('me', kit.ult, { x: 0, y: 0 }, h);
+    run(w, h, 1.0);
+    expect(hits).toHaveLength(0); // nothing lands until the sweep
+    expect(fog.filter((f) => f.id === 'foe' && f.speedFactor < 0.2).length).toBeGreaterThan(30);
+    run(w, h, 1.0);
+    expect(hits).toHaveLength(1);
+    expect(hits[0]!.payload.poison).toBeGreaterThanOrEqual(2);
+    expect(hits[0]!.payload.damage).toBeGreaterThanOrEqual(60);
+  });
+
+  it('Raja Paya: someone outside the ring is neither rooted nor hit', () => {
+    const { hits, fog, h } = setup(9);
+    const w = new AbilityWorld();
+    w.release('me', kit.ult, { x: 0, y: 0 }, h);
+    run(w, h, 2.2);
+    expect(fog).toHaveLength(0);
+    expect(hits).toHaveLength(0);
+  });
+});

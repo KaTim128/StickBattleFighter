@@ -38,7 +38,7 @@ export const ULTIMATE_POWER = {
   fieryFists: 1.2,
   voltOverdrive: 1.1,
   bloodMoonRequiem: 1.3,
-  akarBisa: 1.25,
+  rajaPaya: 1.25,
   machineGunRampage: 1.3,
   humanSickleBeyblade: 1.3,
   rampageMode: 1.3,

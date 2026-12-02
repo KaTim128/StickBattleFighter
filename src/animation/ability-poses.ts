@@ -1423,44 +1423,45 @@ const SHAPES: Record<string, CastShape> = {
     tremble: 0.05,
     settle: 0.5,
   },
-  // ---- Rawa (02/12/2026): Silat. Low, wide, balanced stances with flowing circular arm movements; the sabit hand leads, the rear hand guards.
-  // Kelp Snare: sunk low, the free hand scoops the ground and flicks the tendril out along it.
-  kelpSnare: {
-    windup: { lean: deg(-22), head: deg(4), armFront: limb(30, 100), armBack: limb(-20, 100), legFront: limb(52, -96), legBack: limb(-28, -80) },
-    release: { lean: deg(-34), head: deg(8), armFront: limb(60, 10), armBack: limb(94, 20), legFront: limb(58, -90), legBack: limb(-34, -60) },
-    settle: 0.45,
+  // ---- Rawa (02/12/2026 redesign): Silat. Low, wide, balanced stances with flowing circular arm movements; the sabit hand leads, the rear hand guards.
+  // Belati Rantai: the sabit arm drawn far back and over the head to wind the chain, flung out in a wide circle; the body then flies stretched out
+  // behind the blade (air) and lands in a heavy low finishing cut (settle).
+  belatiRantai: {
+    windup: { lean: deg(-14), head: deg(2), armFront: limb(-150, 40), armBack: limb(40, 90), legFront: limb(34, -70), legBack: limb(-22, -60) },
+    release: { lean: deg(-36), head: deg(4), armFront: limb(104, 6), armBack: limb(-30, 70), legFront: limb(54, -84), legBack: limb(-36, -66) },
+    air: { lean: deg(-52), head: deg(-4), armFront: limb(150, 12), armBack: limb(-50, 40), legFront: limb(70, -30), legBack: limb(-36, -76) },
+    settle: 0.7,
   },
-  // Bog Mist: a low bow, both palms pressed to the ground and then swept apart as the mist rises.
-  bogMist: {
-    windup: { lean: deg(-18), head: deg(-4), armFront: limb(40, 90), armBack: limb(30, 90), legFront: limb(46, -90), legBack: limb(-24, -76) },
-    release: { lean: deg(-44), head: deg(0), armFront: limb(70, 6), armBack: limb(-40, 8), legFront: limb(54, -100), legBack: limb(-30, -84) },
+  // Jerat Rawa: sunk very low, the sabit hand whips the chain flat along the floor; the haul brings the rear hand to the hip; the knee strike is the settle.
+  jeratRawa: {
+    windup: { lean: deg(-38), head: deg(2), armFront: limb(20, 80), armBack: limb(40, 60), legFront: limb(54, -104), legBack: limb(-30, -96) },
+    release: { lean: deg(-52), head: deg(4), armFront: limb(86, 6), armBack: limb(10, 130), legFront: limb(60, -100), legBack: limb(-30, -90) },
     settle: 0.5,
   },
-  // Wither Spores: the open palm raised to the mouth, then a long breath blown forward over the fingertips.
-  witherSpores: {
-    windup: { lean: deg(0), head: deg(-6), armFront: limb(80, 130), armBack: limb(30, 100), legFront: limb(26, -50), legBack: limb(-20, -46) },
-    release: { lean: deg(-20), head: deg(6), armFront: limb(90, 6), armBack: limb(40, 80), legFront: limb(36, -50), legBack: limb(-26, -40) },
+  // Bisa Bertakung: the free hand cups the poison low, then flings it underhand onto the ground with a scooping, crouching throw.
+  bisaBertakung: {
+    windup: { lean: deg(-26), head: deg(-2), armFront: limb(24, 110), armBack: limb(40, 70), legFront: limb(48, -88), legBack: limb(-26, -78) },
+    release: { lean: deg(-44), head: deg(8), armFront: limb(100, 6), armBack: limb(-20, 60), legFront: limb(56, -92), legBack: limb(-32, -70) },
     settle: 0.4,
   },
-  // Sabit Flow: a sunk Silat set with the blade drawn across the body; then the whole body flows through (assaultPose drives the five cuts).
-  sabitFlow: {
-    windup: { lean: deg(-18), head: deg(2), armFront: limb(110, 100), armBack: limb(46, 90), legFront: limb(36, -76), legBack: limb(-20, -64) },
-    release: { lean: deg(-30), head: deg(4), armFront: limb(20, 14), armBack: limb(60, 70), legFront: limb(58, -56), legBack: limb(-40, -30) },
-    run: { lean: deg(-34), armFront: limb(40, 60), armBack: limb(50, 80) },
-    settle: 0.35,
+  // Raja Paya: the sabit raised straight overhead in both hands and driven point-first into the ground (release); he holds the plant while the roots spread
+  // (a held crouch with a tremble), then the chain is hauled and the sweep is the settle.
+  rajaPaya: {
+    windup: { lean: deg(6), head: deg(-8), armFront: limb(176, 20), armBack: limb(170, 24), legFront: limb(30, -50), legBack: limb(-22, -44) },
+    release: { lean: deg(-46), head: deg(10), armFront: limb(40, 10), armBack: limb(30, 14), legFront: limb(60, -112), legBack: limb(-30, -96) },
+    tremble: 0.04,
+    settle: 0.6,
   },
-  // Belit Akar: the sabit hand throws the hook out low, the rear hand then hauls back to the hip as if pulling a rope.
-  belitAkar: {
-    windup: { lean: deg(-14), head: deg(2), armFront: limb(30, 120), armBack: limb(50, 90), legFront: limb(40, -70), legBack: limb(-22, -60) },
-    release: { lean: deg(-26), head: deg(6), armFront: limb(94, 6), armBack: limb(20, 130), legFront: limb(56, -80), legBack: limb(-34, -50) },
-    settle: 0.45,
+  // Pusaran Sabit and Langkah Payau are flurries: their poses follow each blow (see `kamawFlurryPose`); these are their wind-ups and releases.
+  pusaranSabit: {
+    windup: { lean: deg(-30), head: deg(0), armFront: limb(-70, 60), armBack: limb(-50, 50), legFront: limb(40, -90), legBack: limb(-30, -84) },
+    release: { lean: deg(-40), head: deg(0), armFront: limb(96, 6), armBack: limb(-80, 10), legFront: limb(44, -88), legBack: limb(-34, -80) },
+    settle: 0.5,
   },
-  // Akar Bisa: planted very low, both hands pressed to the ground; the earth stirs; then both arms rise and sweep forward, steering the root.
-  akarBisa: {
-    windup: { lean: deg(-30), head: deg(2), armFront: limb(20, 100), armBack: limb(10, 100), legFront: limb(60, -110), legBack: limb(-30, -90) },
-    release: { lean: deg(-16), head: deg(6), armFront: limb(84, 10), armBack: limb(76, 20), legFront: limb(56, -96), legBack: limb(-30, -70) },
-    tremble: 0.03,
-    settle: 0.3,
+  langkahPayau: {
+    windup: { lean: deg(-56), head: deg(-4), armFront: limb(30, 80), armBack: limb(20, 70), legFront: limb(56, -112), legBack: limb(-30, -104) },
+    release: { lean: deg(-60), head: deg(0), armFront: limb(60, 8), armBack: limb(20, 60), legFront: limb(60, -108), legBack: limb(-34, -100) },
+    settle: 0.4,
   },
 };
 
@@ -1792,15 +1793,6 @@ const CLAW_RAKES: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[] = [
   { cock: { lean: deg(4), armFront: limb(170, 30), armBack: limb(160, 36) }, strike: { lean: deg(-44), head: deg(-12), armFront: limb(50, 4), armBack: limb(44, 6), legFront: limb(60, -50) } },
 ];
 
-/** Rawa's Sabit Flow: a Silat combination: a diagonal cut each way, a sweeping cut, a low rotation and a rising finisher. */
-const SABIT_FLOW: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[] = [
-  { cock: { lean: deg(-16), armFront: limb(120, 90), armBack: limb(46, 90), legFront: limb(34, -66) }, strike: { lean: deg(-28), armFront: limb(30, 10), armBack: limb(60, 70), legFront: limb(52, -56) } },
-  { cock: { lean: deg(-18), armFront: limb(20, 40), armBack: limb(50, 80), legFront: limb(36, -64) }, strike: { lean: deg(-22), armFront: limb(124, 10), armBack: limb(30, 80), legBack: limb(-36, -30) } },
-  { cock: { lean: deg(-26), armFront: limb(-20, 100), armBack: limb(40, 90), legFront: limb(44, -80) }, strike: { lean: deg(-36), armFront: limb(86, 8), armBack: limb(-40, 40), legFront: limb(60, -70), legBack: limb(-46, -20) } },
-  { cock: { lean: deg(-42), armFront: limb(40, 100), armBack: limb(60, 80), legFront: limb(56, -110), legBack: limb(-30, -90) }, strike: { lean: deg(-30), armFront: limb(70, 6), armBack: limb(20, 60), legFront: limb(64, -100), legBack: limb(-52, -50) } },
-  { cock: { lean: deg(-34), armFront: limb(-50, 90), armBack: limb(30, 80), legFront: limb(50, -90) }, strike: { lean: deg(-8), head: deg(8), armFront: limb(154, 8), armBack: limb(-30, 60), legFront: limb(48, -50), legBack: limb(-40, -24) } },
-];
-
 /** One cut of a fighter's own sequence: snap in, hold, ease to the next cock. */
 function sequenceCut(base: Pose, a: AssaultState, seq: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[]): Pose {
   const c = seq[a.stab % seq.length]!;
@@ -1817,7 +1809,6 @@ export function assaultPose(base: Pose, a: AssaultState, abilityId?: string): Po
   if (abilityId === 'rendingFlurry') return flurryPose(base, a);
   if (abilityId === 'bladeTempest') return swordCut(base, a, 0);
   if (abilityId === 'bloodfangRend') return sequenceCut(base, a, CLAW_RAKES);
-  if (abilityId === 'sabitFlow') return sequenceCut(base, a, SABIT_FLOW);
   const s = STABS[a.stab % STABS.length]!;
   const cock = { ...base, ...s.cock };
   const strike = { ...base, ...s.strike };
@@ -1992,25 +1983,56 @@ export function gunSwapPose(base: Pose, t: number, dir: 1 | -1): Pose {
  * how long the flurry has run.
  */
 export function kamawFlurryPose(base: Pose, fl: { blow: number; sinceS: number; ageS: number }, abilityId: string): Pose {
-  const rush: Partial<Pose>[] = [
-    { lean: deg(-52), armFront: limb(62, 6), armBack: limb(10, 60) }, // a low diagonal slash
-    { lean: deg(-30), armFront: limb(122, 6), armBack: limb(84, 30) }, // a reverse horizontal slash
-    { lean: deg(-18), armFront: limb(152, 10), armBack: limb(40, 70), legFront: limb(44, -60) }, // the rising hook
-  ];
-  const crescent: Partial<Pose>[] = [
-    { lean: deg(-34), armFront: limb(96, 4), armBack: limb(-84, 10) }, // a flat spinning slash, arms out
-    { lean: deg(-30), armFront: limb(100, 2), armBack: limb(-104, 6) }, // reversed and wider
-    { lean: deg(-66), armFront: limb(56, 6), armBack: limb(46, 30), legFront: limb(64, -48), legBack: limb(-46, -60) }, // the leaping diagonal cut
-  ];
-  const set = abilityId === 'crescentExecution' ? crescent : rush;
-  if (fl.blow < 0) {
-    // Winding up: the sickle drawn back, the body gathering.
-    const wind: Partial<Pose> = abilityId === 'crescentExecution' ? { lean: deg(-40), armFront: limb(-86, 40), armBack: limb(-62, 40) } : { lean: deg(-50), armFront: limb(20, 80) };
-    return blendPose(base, { ...base, ...wind }, ease(Math.min(1, fl.ageS / (abilityId === 'crescentExecution' ? 0.36 : 0.42)) * 0.9));
-  }
-  const hold = abilityId === 'crescentExecution' ? (fl.blow === 2 ? 0.45 : 0.4) : 0.3;
-  const k = 1 - Math.min(1, Math.max(0, fl.sinceS / hold));
-  const target = { ...base, ...set[Math.min(fl.blow, set.length - 1)] };
+  // Each flurry: the pose of each blow as it lands, the wind-up before the first, and how long a blow's pose holds.
+  const SETS: Record<string, { blows: Partial<Pose>[]; wind: Partial<Pose>; windS: number; hold: (blow: number) => number }> = {
+    predatorRush: {
+      blows: [
+        { lean: deg(-52), armFront: limb(62, 6), armBack: limb(10, 60) }, // a low diagonal slash
+        { lean: deg(-30), armFront: limb(122, 6), armBack: limb(84, 30) }, // a reverse horizontal slash
+        { lean: deg(-18), armFront: limb(152, 10), armBack: limb(40, 70), legFront: limb(44, -60) }, // the rising hook
+      ],
+      wind: { lean: deg(-50), armFront: limb(20, 80) },
+      windS: 0.42,
+      hold: () => 0.3,
+    },
+    crescentExecution: {
+      blows: [
+        { lean: deg(-34), armFront: limb(96, 4), armBack: limb(-84, 10) }, // a flat spinning slash, arms out
+        { lean: deg(-30), armFront: limb(100, 2), armBack: limb(-104, 6) }, // reversed and wider
+        { lean: deg(-66), armFront: limb(56, 6), armBack: limb(46, 30), legFront: limb(64, -48), legBack: limb(-46, -60) }, // the leaping diagonal cut
+      ],
+      wind: { lean: deg(-40), armFront: limb(-86, 40), armBack: limb(-62, 40) },
+      windS: 0.36,
+      hold: (b) => (b === 2 ? 0.45 : 0.4),
+    },
+    // Pusaran Sabit: three turns with the sabit swung wide on its chain (arms out, body folded), then a hard horizontal slash planted wide.
+    pusaranSabit: {
+      blows: [
+        { lean: deg(-32), armFront: limb(98, 4), armBack: limb(-70, 10) },
+        { lean: deg(-32), armFront: limb(98, 4), armBack: limb(-70, 10) },
+        { lean: deg(-30), armFront: limb(102, 2), armBack: limb(-92, 6) },
+        { lean: deg(-52), head: deg(4), armFront: limb(96, 2), armBack: limb(-120, 4), legFront: limb(66, -62), legBack: limb(-50, -70) },
+      ],
+      wind: { lean: deg(-34), armFront: limb(-70, 60), armBack: limb(-50, 50) },
+      windS: 0.3,
+      hold: (b) => (b === 3 ? 0.5 : 0.18),
+    },
+    // Langkah Payau: low and fast: a short stab, a stab from the other side, then a very low sweeping cut with the leg driven out.
+    langkahPayau: {
+      blows: [
+        { lean: deg(-56), armFront: limb(66, 6), armBack: limb(20, 60) },
+        { lean: deg(-50), armFront: limb(30, 10), armBack: limb(70, 50) },
+        { lean: deg(-76), head: deg(-6), armFront: limb(104, 4), armBack: limb(-40, 40), legFront: limb(84, -20), legBack: limb(-40, -100) },
+      ],
+      wind: { lean: deg(-62), armFront: limb(30, 80), armBack: limb(20, 70) },
+      windS: 0.3,
+      hold: (b) => (b === 2 ? 0.45 : 0.25),
+    },
+  };
+  const set = SETS[abilityId] ?? SETS.predatorRush!;
+  if (fl.blow < 0) return blendPose(base, { ...base, ...set.wind }, ease(Math.min(1, fl.ageS / set.windS) * 0.9));
+  const k = 1 - Math.min(1, Math.max(0, fl.sinceS / set.hold(fl.blow)));
+  const target = { ...base, ...set.blows[Math.min(fl.blow, set.blows.length - 1)]! };
   // Between the spins of Crescent Execution he coils for the next: the sickle drawn back and the knees bent for the leap.
   if (abilityId === 'crescentExecution' && fl.blow === 1 && fl.sinceS > 0.2)
     return blendPose(target, { ...base, lean: deg(-46), armFront: limb(-30, 70), armBack: limb(30, 60), legFront: limb(34, -96), legBack: limb(-26, -92) }, Math.min(1, (fl.sinceS - 0.2) / 0.3));

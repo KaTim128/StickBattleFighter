@@ -194,6 +194,7 @@ export class SceneAbilities implements AbilityHost {
     if (ev.released) {
       const def = ev.released;
       if (def.delivery.type === 'projectile' && def.delivery.roll) f.combatant.grantInvulnerability(def.delivery.roll.invulnerableS); // Tactical Roll
+      if (def.delivery.type === 'flurry' && def.delivery.invulnerableS) f.combatant.grantInvulnerability(def.delivery.invulnerableS); // Langkah Payau
       if (def.delivery.type === 'leap')
         f.combatant.grantInvulnerability(leapForm(def.delivery, f.buff?.empowersLeap === true).airS + 0.1); // airborne: untouchable
       if (def.delivery.type === 'judgement')

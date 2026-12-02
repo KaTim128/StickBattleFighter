@@ -339,9 +339,9 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a1', 'a2'],
     ],
   },
-  // Rawa: a patient swamp Silat fighter. Snares and mists to slow, spores to choke cooldowns, a hook to pull in, a flowing combination up close, and a steered root once the fight is on.
+  // Rawa: a patient swamp Silat fighter. Hauls himself onto the target on his chain, spins close, snares the legs and drags in for a knee, pools poison, steps in low, and roots the whole ring with his ultimate.
   'rawa-ai': {
-    style: 'Swamp Silat fighter: slows with roots and mist, saps cooldowns, hooks the target in, and finishes with a flowing blade combination.',
+    style: 'Swamp Silat fighter: swings the chained sabit and leaps onto the target, whirls close, snares and knees, pools poison, and roots the ring.',
     preferredRangeM: [1.6, 4],
     movement: 'kite',
     meleeBias: 0.55,
@@ -350,15 +350,15 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     retreatBelowHp: 0.2,
     hitAndRunS: 0.8,
     tactics: {
-      a1: { role: 'control', minM: 2.5, maxM: 8, weight: 1.1 },
-      a2: { role: 'zone', minM: 2, maxM: 6, weight: 0.9 },
-      a3: { role: 'control', minM: 2.5, maxM: 7, weight: 0.9 },
-      a4: { role: 'burst', minM: 0, maxM: 4, weight: 1.3 },
-      ult: { role: 'burst', minM: 1.5, maxM: 7, weight: 1.1 },
+      a1: { role: 'gapClose', minM: 2.5, maxM: 7, weight: 1.1 },
+      a2: { role: 'burst', minM: 0, maxM: 2.4, weight: 1.2 },
+      a3: { role: 'control', minM: 2, maxM: 6.5, weight: 1 },
+      a4: { role: 'zone', minM: 2, maxM: 6.5, weight: 0.9 },
+      ult: { role: 'burst', minM: 0, maxM: 4.5, weight: 1.1 },
     },
     combos: [
-      ['a1', 'a4'],
       ['a3', 'a2'],
+      ['a4', 'a1'],
     ],
   },
   // Voltar: a lightning skirmisher. Flashes in and out, zaps from range, rushes close, dodges reactively, and opens Overdrive once the fight is on.
@@ -546,8 +546,8 @@ export const GENERIC_DESIGN: BrainDesign = {
  */
 export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Quickdraw Execution: finish a hurt target in range. Gravehook Launch: leap over distance onto a target in the open.
-  // Belit Akar: a hook and pull, best when the target is at middle range and not already in reach.
-  belitAkar: { role: 'gapClose', minM: 2.5, maxM: 6, weight: 1.1 },
+  // Langkah Payau: a low evasive step into two strikes and a sweep, best from middle range.
+  langkahPayau: { role: 'gapClose', minM: 2.5, maxM: 6, weight: 1.1 },
   // Bloodfang Rend: a short dash into four claws, only worth it when the target is close but not already in reach.
   bloodfangRend: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },
   quickdrawExecution: { role: 'burst', minM: 1.5, maxM: 6.5, weight: 1.2 }, // mid to close range only

@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import type { AbilityFx, Beam, Cloud, Projectile, Telegraph } from '../abilities/ability-world';
+import type { AbilityFx, Cloud, Projectile, Telegraph } from '../abilities/ability-world';
 import { ISO_T, iso } from '../rendering/projection';
 
 /**
@@ -11,7 +11,8 @@ import { ISO_T, iso } from '../rendering/projection';
 type Pal = { readonly deep: number; readonly hot: number; readonly bright: number; readonly core: number };
 
 const BAT_PAL: Pal = { deep: 0x1a0610, hot: 0x8a1426, bright: 0xd1263a, core: 0xffa9b2 };
-const KELP_PAL: Pal = { deep: 0x1c241a, hot: 0x56684a, bright: 0x93a584, core: 0xdde4c8 };
+const SWAMP_PAL: Pal = { deep: 0x1c241a, hot: 0x56684a, bright: 0x93a584, core: 0xdde4c8 };
+const TOXIC_PAL: Pal = { deep: 0x142414, hot: 0x4f7f30, bright: 0x9bd04e, core: 0xe6f7b0 };
 const TAU = Math.PI * 2;
 const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
 
@@ -105,48 +106,7 @@ export function drawBatBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, t:
   drawBat(g, c.x, c.y, 0.45, ang, t * 24 + ph, pal);
 }
 
-/** A kelp lash (Kelp Snare) or a thorned root (Belit Akar): a living strand whipping behind the head, tipped with a curl or a barb. */
-export function drawVineBolt(g: Graphics, p: Projectile, root: boolean, pal: Pal, bz: number, t: number): void {
-  const px = -p.dir.y;
-  const py = p.dir.x;
-  const pts: { x: number; y: number }[] = [];
-  const n = p.trail.length;
-  p.trail.forEach((q, i) => {
-    const u = (i + 1) / (n + 1);
-    const w = Math.sin(t * 12 - i * 1.1) * (root ? 0.06 : 0.1) * u;
-    pts.push(iso(q.x + px * w, q.y + py * w, bz - (1 - u) * 0.1));
-  });
-  const head = iso(p.x, p.y, bz);
-  pts.push(head);
-  strand(g, pts, root ? 0.03 : 0.04, root ? 0.15 : 0.14, pal.deep, 0.95);
-  strand(g, pts, 0.012, root ? 0.05 : 0.05, pal.bright, 0.9);
-  const ang = screenAngle(p.dir.x, p.dir.y);
-  if (root) {
-    // Thorns along the root and a barbed tip.
-    pts.forEach((c, i) => {
-      if (i % 2 === 0 || i === pts.length - 1) return;
-      const s = i % 4 === 1 ? 1 : -1;
-      g.poly([c.x - 0.02, c.y, c.x + 0.02, c.y, c.x + Math.cos(ang + s * 1.3) * 0.12, c.y + Math.sin(ang + s * 1.3) * 0.12]).fill({ color: pal.core, alpha: 0.9 });
-    });
-    g.poly([head.x + Math.cos(ang) * 0.22, head.y + Math.sin(ang) * 0.22, head.x + Math.cos(ang + 2.5) * 0.1, head.y + Math.sin(ang + 2.5) * 0.1, head.x + Math.cos(ang - 2.5) * 0.1, head.y + Math.sin(ang - 2.5) * 0.1]).fill({
-      color: pal.bright,
-      alpha: 1,
-    });
-  } else {
-    // A curling tendril tip and two leaves that flutter.
-    const cur: { x: number; y: number }[] = [];
-    for (let i = 0; i < 8; i++) {
-      const a = ang + i * 0.5 * Math.sin(t * 9);
-      const r = 0.2 * (1 - i / 9);
-      cur.push({ x: head.x + Math.cos(ang) * 0.05 * i + Math.cos(a + 1.2) * r * 0.4, y: head.y + Math.sin(ang) * 0.05 * i + Math.sin(a + 1.2) * r * 0.4 });
-    }
-    strand(g, cur, 0.04, 0.012, pal.bright, 0.95);
-    leaf(g, head.x, head.y, 0.22, ang + 0.7 + Math.sin(t * 14) * 0.25, pal.hot, 0.95);
-    leaf(g, head.x, head.y, 0.2, ang - 0.7 - Math.sin(t * 14 + 1) * 0.25, pal.hot, 0.95);
-  }
-}
-
-/** Wither Spores: a drifting cluster of pale spores that swirl round a soft toxic core and shed grey flecks that sink. */
+/** Bisa Bertakung's glob: a drifting cluster of glowing spores that swirl round a soft toxic core and shed flecks that sink. */
 export function drawSporeBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, t: number): void {
   const c = iso(p.x, p.y, bz);
   g.circle(c.x, c.y, 0.3).fill({ color: pal.deep, alpha: 0.2 });
@@ -166,43 +126,8 @@ export function drawSporeBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, 
   });
 }
 
-/** Akar Bisa: a vine growing out of the caster's hand along the beam, thorned, with leaves and a pulsing bloom at the growing tip. */
-export function drawVineBeam(g: Graphics, b: Beam, amount: number, pal: Pal, t: number): void {
-  const grow = clamp01(b.ageS / 0.3);
-  const dx = b.to.x - b.from.x;
-  const dy = b.to.y - b.from.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  const n = 18;
-  const pts: { x: number; y: number }[] = [];
-  for (let i = 0; i <= n; i++) {
-    const u = (i / n) * grow;
-    const w = Math.sin(t * 7 - u * 14) * 0.12 * (0.3 + u);
-    pts.push(iso(b.from.x + dx * u + nx * w, b.from.y + dy * u + ny * w, 1.0 - u * 0.15));
-  }
-  strand(g, pts, 0.16 * amount, 0.1 * amount, pal.deep, 0.9);
-  strand(g, pts, 0.07 * amount, 0.04 * amount, pal.hot, 0.95);
-  strand(g, pts, 0.02, 0.012, pal.core, 0.8);
-  const ang = screenAngle(dx, dy);
-  for (let i = 2; i < n; i += 2) {
-    const c = pts[i]!;
-    const s = i % 4 === 0 ? 1 : -1;
-    g.poly([c.x - 0.03, c.y, c.x + 0.03, c.y, c.x + Math.cos(ang + s * 1.5) * 0.18, c.y + Math.sin(ang + s * 1.5) * 0.18]).fill({ color: pal.deep, alpha: 0.95 });
-    if (i % 4 === 2) leaf(g, c.x, c.y, 0.2, ang + s * (0.9 + 0.2 * Math.sin(t * 6 + i)), pal.bright, 0.85);
-  }
-  const tip = pts[pts.length - 1]!;
-  const pulse = 1 + 0.2 * Math.sin(t * 14);
-  g.circle(tip.x, tip.y, 0.3 * pulse).fill({ color: pal.hot, alpha: 0.2 });
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + t * 3;
-    leaf(g, tip.x, tip.y, 0.2 * pulse, a, i % 2 ? pal.bright : pal.core, 0.9);
-  }
-  g.circle(tip.x, tip.y, 0.06).fill({ color: 0xffffff, alpha: 0.95 });
-}
-
-/** Bog Mist: slow lobes of green-brown fog turning on the floor, a swirling arm, and bubbles that rise from the bog and pop. */
-export function drawBogMist(f: Graphics, g: Graphics, c: Cloud, pal: Pal, t: number): void {
+/** Bisa Bertakung's pool: slow lobes of toxic liquid turning on the floor, a swirling arm, and bubbles that rise and pop. */
+export function drawToxicPool(f: Graphics, g: Graphics, c: Cloud, pal: Pal, t: number): void {
   const life = Math.min(1, (1 - c.ageS / c.lifeS) * 3);
   const rad = c.radiusM * Math.min(1, c.ageS / 0.6);
   f.circle(c.x, c.y, rad).fill({ color: pal.deep, alpha: 0.2 * life });
@@ -229,6 +154,43 @@ export function drawBogMist(f: Graphics, g: Graphics, c: Cloud, pal: Pal, t: num
     const pop = cyc > 0.92 ? 1 + (cyc - 0.92) * 20 : 1;
     g.circle(p.x, p.y, 0.05 * pop).stroke({ width: 0.012, color: pal.core, alpha: (cyc > 0.92 ? 0.3 : 0.7) * life });
     g.circle(p.x - 0.015, p.y - 0.015, 0.012).fill({ color: 0xffffff, alpha: 0.6 * life });
+  }
+}
+
+/**
+ * Raja Paya's warning: dark green mist hanging over the area while poisonous roots grow out of the middle across the floor, reaching further as the
+ * blast nears, with spores drifting up from them. The roots hold the legs of whoever is inside (the game rule is in the nova, this is the picture).
+ */
+export function drawRootsWarning(f: Graphics, g: Graphics, tg: Telegraph, pal: Pal, t: number): void {
+  const k = clamp01(tg.ageS / tg.durationS);
+  const R = tg.radiusM;
+  f.circle(tg.x, tg.y, R).fill({ color: pal.deep, alpha: 0.16 + 0.14 * k });
+  f.circle(tg.x, tg.y, R).stroke({ width: 0.08, color: pal.bright, alpha: 0.5 + 0.3 * Math.sin(t * 14) });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU + t * 0.25;
+    f.circle(tg.x + Math.cos(a) * R * 0.5, tg.y + Math.sin(a) * R * 0.5, R * 0.4).fill({ color: pal.hot, alpha: 0.07 + 0.05 * Math.sin(t * 1.2 + i) });
+  }
+  const roots = 11;
+  for (let r = 0; r < roots; r++) {
+    const base = (r / roots) * TAU + (r % 2) * 0.2;
+    const reach = R * clamp01(k * 1.25 - (r % 3) * 0.08) * (0.7 + 0.3 * ((r * 0.37) % 1));
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i <= 14; i++) {
+      const u = (i / 14) * reach;
+      const wob = Math.sin(u * 2.4 + r * 1.7 + t * 2) * 0.35 * (u / R + 0.1);
+      pts.push({ x: tg.x + Math.cos(base + wob) * u, y: tg.y + Math.sin(base + wob) * u });
+    }
+    for (let i = 1; i < pts.length; i++) {
+      const w = 0.2 * (1 - i / 16);
+      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y).lineTo(pts[i]!.x, pts[i]!.y).stroke({ width: w, color: pal.deep, alpha: 0.95, cap: 'round' });
+      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y).lineTo(pts[i]!.x, pts[i]!.y).stroke({ width: w * 0.3, color: pal.bright, alpha: 0.75, cap: 'round' });
+    }
+    const tip = pts[pts.length - 1]!;
+    // The root's tip rears up out of the ground and sheds a spore or two.
+    const up = iso(tip.x, tip.y, 0.25 + 0.2 * Math.sin(t * 6 + r));
+    g.circle(up.x, up.y, 0.06).fill({ color: pal.core, alpha: 0.9 * clamp01(k * 3) });
+    const sp = iso(tip.x + Math.sin(t + r) * 0.2, tip.y + Math.cos(t + r) * 0.2, 0.4 + ((t * 0.5 + r * 0.31) % 1) * 1.0);
+    g.circle(sp.x, sp.y, 0.035).fill({ color: pal.bright, alpha: 0.7 });
   }
 }
 
@@ -289,7 +251,7 @@ export function drawBatVortex(f: Graphics, g: Graphics, x: number, y: number, ra
   }
 }
 
-type MarkKind = 'fang' | 'rake' | 'sabit' | 'vinewrap' | 'sporebloom' | 'rootburst' | 'ring';
+type MarkKind = 'fang' | 'rake' | 'sabit' | 'stab' | 'chainwrap' | 'sweep' | 'sporebloom' | 'rootburst' | 'ring';
 
 interface Mark {
   kind: MarkKind;
@@ -335,6 +297,16 @@ export class CreatureFx {
   private readonly fliers: Flier[] = [];
   private readonly marks: Mark[] = [];
   private seed = 7;
+  private timeS = 0;
+  private readonly lastCut = new Map<string, { n: number; atS: number }>();
+
+  /** Which cut of a run of strikes this is (1, 2, 3...): a pause of nearly a second starts a new run. */
+  private cutAt(vfx: string): number {
+    const prev = this.lastCut.get(vfx);
+    const n = prev && this.timeS - prev.atS < 0.9 ? prev.n + 1 : 1;
+    this.lastCut.set(vfx, { n, atS: this.timeS });
+    return n;
+  }
 
   private rand(): number {
     this.seed = (this.seed * 1664525 + 1013904223) % 4294967296;
@@ -400,23 +372,43 @@ export class CreatureFx {
           this.mark({ kind: 'ring', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 0.7, size: fx.radiusM ?? 6, stab: 0, pal: pal ?? BAT_PAL });
         }
         break;
-      case 'kelp-snare':
-        if (fx.kind === 'impact') this.mark({ kind: 'vinewrap', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 1.0, size: 1, stab: 0, pal: pal ?? KELP_PAL });
-        break;
-      case 'wither-spores':
-        if (fx.kind === 'impact') this.mark({ kind: 'sporebloom', x: fx.x, y: fx.y, z: 0.4, dx: 0, dy: 0, lifeS: 1.6, size: 1, stab: 0, pal: pal ?? KELP_PAL });
-        break;
-      case 'sabit-flow':
+      case 'belati-rantai':
         if (fx.kind === 'impact') {
-          const last = (fx.stab ?? 1) >= 5;
-          this.mark({ kind: 'sabit', x: fx.x, y: fx.y, z: 1.0, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: last ? 0.45 : 0.3, size: last ? 1.5 : 1, stab: fx.stab ?? 1, pal: pal ?? KELP_PAL });
+          if ((fx.radiusM ?? 0) >= 1.3) {
+            // The landing: the finishing slash across the target, a ring on the floor and drops of blood-dark spray.
+            this.mark({ kind: 'sabit', x: fx.x, y: fx.y, z: 1.0, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: 0.5, size: 1.7, stab: 0, pal: pal ?? SWAMP_PAL });
+            this.mark({ kind: 'ring', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 0.45, size: 1.5, stab: 0, pal: pal ?? SWAMP_PAL });
+          } else this.mark({ kind: 'stab', x: fx.x, y: fx.y, z: 0.9, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: 0.35, size: 1, stab: 0, pal: pal ?? SWAMP_PAL });
         }
         break;
-      case 'belit-akar':
-        if (fx.kind === 'impact') this.mark({ kind: 'rootburst', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 0.8, size: 1, stab: 0, pal: pal ?? KELP_PAL });
+      case 'pusaran-sabit':
+      case 'langkah-payau':
+        if (fx.kind === 'impact') {
+          // Each cut of a run of strikes: counted so the strokes alternate and the last one is the biggest.
+          const n = this.cutAt(fx.vfx);
+          const last = fx.vfx === 'pusaran-sabit' ? (fx.radiusM ?? 0) > 0 && n >= 4 : n >= 3;
+          const low = fx.vfx === 'langkah-payau' && last;
+          this.mark({ kind: 'sabit', x: fx.x, y: fx.y, z: low ? 0.25 : 1.0, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: last ? 0.5 : 0.3, size: last ? 1.6 : 0.9, stab: n, pal: pal ?? SWAMP_PAL });
+        }
         break;
-      case 'akar-bisa':
-        if (fx.kind === 'impact') this.mark({ kind: 'sporebloom', x: fx.x, y: fx.y, z: 0.8, dx: 0, dy: 0, lifeS: 1.0, size: 0.7, stab: 0, pal: pal ?? KELP_PAL });
+      case 'jerat-rawa':
+        if (fx.kind === 'impact') this.mark({ kind: 'chainwrap', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 1.0, size: 1, stab: 0, pal: pal ?? SWAMP_PAL });
+        break;
+      case 'bisa-bertakung':
+        if (fx.kind === 'impact') this.mark({ kind: 'sporebloom', x: fx.x, y: fx.y, z: 0.3, dx: 0, dy: 0, lifeS: 1.2, size: 1.3, stab: 0, pal: pal ?? TOXIC_PAL });
+        break;
+      case 'raja-paya':
+        if (fx.kind === 'impact') {
+          // The sweep: a ring of cut right round him, roots jabbing up all over the area and a cloud of spores.
+          const R = fx.radiusM ?? 5;
+          this.mark({ kind: 'sweep', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 0.55, size: R, stab: 0, pal: pal ?? TOXIC_PAL });
+          for (let i = 0; i < 6; i++) {
+            const a2 = (i / 6) * TAU + this.rand();
+            const d = R * (0.35 + this.rand() * 0.55);
+            this.mark({ kind: 'rootburst', x: fx.x + Math.cos(a2) * d, y: fx.y + Math.sin(a2) * d, z: 0, dx: 0, dy: 0, lifeS: 0.8, size: 1, stab: 0, pal: pal ?? TOXIC_PAL });
+          }
+          this.mark({ kind: 'sporebloom', x: fx.x, y: fx.y, z: 0.5, dx: 0, dy: 0, lifeS: 1.4, size: 2.4, stab: 0, pal: pal ?? TOXIC_PAL });
+        }
         break;
       default:
         break;
@@ -424,6 +416,7 @@ export class CreatureFx {
   }
 
   update(dtS: number): void {
+    this.timeS += dtS;
     for (let i = this.fliers.length - 1; i >= 0; i--) {
       const b = this.fliers[i]!;
       b.ageS += dtS;
@@ -530,20 +523,39 @@ export class CreatureFx {
         strand(g, pts, 0.005, 0.04 * fade, pal.core, fade);
         break;
       }
-      case 'vinewrap': {
-        // Kelp strands wind up the target's legs and tighten, then hang on while the slow lasts.
-        for (let s = 0; s < 3; s++) {
-          const pts: { x: number; y: number }[] = [];
-          for (let i = 0; i <= 12; i++) {
-            const u = (i / 12) * Math.min(1, k * 3);
-            const a = s * 2.1 + u * 7;
-            const r = 0.3 - 0.06 * u;
-            const p = iso(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, u * 1.1);
-            pts.push(p);
+      case 'chainwrap': {
+        // The chain winds up the target's legs in tight turns, link by link, and holds.
+        const grow = Math.min(1, k * 3);
+        const hold = Math.min(1, fade * 3);
+        for (let s2 = 0; s2 < 2; s2++) {
+          for (let i = 0; i <= 14; i++) {
+            const u = (i / 14) * grow;
+            const a = s2 * Math.PI + u * 9;
+            const p = iso(m.x + Math.cos(a) * (0.28 - 0.05 * u), m.y + Math.sin(a) * (0.28 - 0.05 * u), u * 0.9);
+            g.ellipse(p.x, p.y, 0.035, i % 2 ? 0.015 : 0.03).stroke({ width: 0.012, color: 0x14161c, alpha: hold }).stroke({ width: 0.007, color: i % 2 ? 0x8a909e : 0xc8ccd8, alpha: hold });
           }
-          strand(g, pts, 0.08, 0.04, pal.deep, 0.95 * Math.min(1, fade * 3));
-          strand(g, pts, 0.03, 0.015, pal.bright, 0.9 * Math.min(1, fade * 3));
         }
+        break;
+      }
+      case 'stab': {
+        // The blade bites in: a bright slit with sparks flung from it.
+        const a = screenAngle(m.dx, m.dy);
+        const len = 0.35 * (1 - k * 0.3);
+        g.moveTo(c.x - Math.cos(a) * len, c.y - Math.sin(a) * len).lineTo(c.x + Math.cos(a) * len, c.y + Math.sin(a) * len).stroke({ width: 0.06 * fade + 0.01, color: pal.bright, alpha: fade, cap: 'round' });
+        g.moveTo(c.x - Math.cos(a) * len, c.y - Math.sin(a) * len).lineTo(c.x + Math.cos(a) * len, c.y + Math.sin(a) * len).stroke({ width: 0.02, color: 0xffffff, alpha: fade, cap: 'round' });
+        for (let i = 0; i < 6; i++) {
+          const aa = m.seed + i * 1.05;
+          g.circle(c.x + Math.cos(aa) * k * 0.5, c.y + Math.sin(aa) * k * 0.4 - k * 0.2, 0.02).fill({ color: pal.core, alpha: fade });
+        }
+        break;
+      }
+      case 'sweep': {
+        // A ring of cut sweeping right round the area: a bright bladed edge chasing a fading tail.
+        const R = m.size;
+        const head = Math.min(1, k * 2.2) * TAU;
+        f.arc(m.x, m.y, R * 0.92, m.seed, m.seed + head).stroke({ width: 0.3 * fade + 0.04, color: pal.hot, alpha: 0.6 * fade });
+        f.arc(m.x, m.y, R * 0.92, m.seed + Math.max(0, head - 1.2), m.seed + head).stroke({ width: 0.12 * fade + 0.02, color: pal.core, alpha: fade });
+        f.circle(m.x, m.y, R * 0.92).fill({ color: pal.deep, alpha: 0.18 * fade });
         break;
       }
       case 'sporebloom': {

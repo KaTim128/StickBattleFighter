@@ -28,17 +28,16 @@ describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has i
     expect(a.calls()).toBeGreaterThan(8);
   });
 
-  it('every Vesper and Rawa ability uses a vfx id of its own and the bat/vine/spore looks are set only on their abilities', () => {
+  it('every Vesper and Rawa ability uses a vfx id of its own and the bat/spore/chain looks are set only on their abilities', () => {
     const ids = [...Object.values(VESPER_KIT), ...Object.values(RAWA_KIT)].filter((v) => typeof v === 'object' && v !== null && 'vfx' in v).map((v) => (v as { vfx: string }).vfx);
     expect(new Set(ids).size).toBe(ids.length);
     expect(VESPER_KIT.a1.look?.flight?.bat).toBe(true);
-    expect(RAWA_KIT.a1.look?.flight?.vine).toBe('kelp');
-    expect(RAWA_KIT.a3.look?.flight?.spore).toBe(true);
-    expect(RAWA_KIT.a5?.look?.flight?.vine).toBe('root');
-    expect(RAWA_KIT.ult.look?.beamStyle).toBe('vine');
+    expect(RAWA_KIT.a4.look?.flight?.spore).toBe(true);
+    expect(RAWA_KIT.a1.look?.steelChain).toBe(true);
+    expect(RAWA_KIT.a3.look?.steelChain).toBe(true);
   });
 
-  it('events spawn their own effects: bats for the swarm abilities, marks for bites, claws, sabit cuts, vines, spores and roots', () => {
+  it('events spawn their own effects: bats for the swarm abilities, marks for bites, claws, stabs, sabit cuts, chain wraps, spores, roots and the ultimate sweep', () => {
     const c = new CreatureFx();
     const draw = (): number => {
       const r = recorder();
@@ -52,11 +51,13 @@ describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has i
       fx('sanguine-grasp', 'impact'),
       fx('bloodfang-rend', 'impact', { stab: 4 }),
       fx('blood-moon-requiem', 'impact', { radiusM: 6.5 }),
-      fx('kelp-snare', 'impact'),
-      fx('wither-spores', 'impact'),
-      fx('sabit-flow', 'impact', { stab: 5 }),
-      fx('belit-akar', 'impact'),
-      fx('akar-bisa', 'impact'),
+      fx('belati-rantai', 'impact', { radiusM: 1.5 }),
+      fx('belati-rantai', 'impact', { radiusM: 0.8 }),
+      fx('pusaran-sabit', 'impact', { radiusM: 0.7 }),
+      fx('jerat-rawa', 'impact'),
+      fx('bisa-bertakung', 'impact'),
+      fx('langkah-payau', 'impact'),
+      fx('raja-paya', 'impact', { radiusM: 5.5 }),
     ]) {
       const before = new CreatureFx();
       before.onFx(e);

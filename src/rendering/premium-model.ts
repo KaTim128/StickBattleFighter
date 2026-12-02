@@ -512,15 +512,15 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     garment: { hem: 'coat', trim: 0xd1263a, cloth: [0x1a1018, 0x3a2632, 0x0a0508] },
     cape: { cloth: 0x0b0709, shade: 0x040203, lining: 0xa8101c, collar: true },
   },
-  // Rawa (02/12/2026, owner spec 6.2): a swamp Silat fighter with messy kelp-like green hair, moss and grass clothing: a tattered grass-and-moss wrap over
-  // a short jerkin, bare wrapped forearms and feet; earth-tanned skin. His curved sabit is held by the view.
+  // Rawa (02/12/2026, owner spec 6.2): a swamp Silat fighter with long drooping kelp-like green hair, moss and grass clothing: a tattered grass-and-moss wrap over
+  // a short jerkin, bare wrapped forearms and feet; muted greyish-green swamp skin (owner redesign, 02/12/2026: not bright green, not plain grey). His curved sabit is held by the view.
   kelp: {
     palette: {
       outline: 0x16200c,
-      skin: 0xb88d5c,
-      skinLit: 0xe0b887,
-      skinShade: 0x7e5a36,
-      skinBack: 0x9b7447,
+      skin: 0x7a8a68,
+      skinLit: 0xa3b08e,
+      skinShade: 0x535f47,
+      skinBack: 0x68775a,
       rim: 0xc9ec7a,
       armour: 0x3a5a22,
       armourLit: 0x5f8a36,
@@ -528,7 +528,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       seam: 0x8fd04a,
       lava: 0xe0ff9a,
       glow: 0x8fd04a,
-      hand: 0xb88d5c,
+      hand: 0x7a8a68,
     },
     bulk: 0.98,
     muscle: 0.45,
@@ -544,7 +544,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     fire: { core: false, veins: false, fists: false },
     head: 'own',
     garment: { hem: 'tattered', trim: 0x8fd04a, cloth: [0x4a6e2a, 0x6f9a3e, 0x24361a] },
-    hair: { colour: 0x4fa83a, shade: 0x2c6b24, strands: 9 },
+    hair: { colour: 0x56803c, shade: 0x2e4a2a, strands: 11 },
   },
   // Gunsmith (owner, 26/11/2026): a stylish gunslinger: tan skin, a long dark brown coat with a gold hem, leather holsters on both hips, boots, and
   // clearly visible round glasses.
@@ -2469,7 +2469,11 @@ export class PremiumModel {
     this.collar(g, s, H, true);
   }
 
-  /** Rawa's messy kelp hair: wavy green strands rising from the crown and trailing back, swaying with the stride. */
+  /**
+   * Rawa's hair (owner redesign, 02/12/2026): long swamp-kelp strands that hang DOWN from the crown, back and sides of the head past the neck, in
+   * drooping, slightly wavy curtains that sway with the body and trail a little behind him when he moves. Nothing stands upright and nothing crosses
+   * the face.
+   */
   private kelpHair(g: Graphics, s: Skel): void {
     const hair = this.skin.hair;
     if (!hair) return;
@@ -2479,17 +2483,18 @@ export class PremiumModel {
     const h = s.head;
     for (let i = 0; i < hair.strands; i++) {
       const k = i / (hair.strands - 1);
-      const a = -Math.PI * 0.95 + k * Math.PI * 0.95; // from the back of the head over the crown to the front
-      const rootX = h.x + Math.cos(a) * r * 0.85;
-      const rootY = h.y + Math.sin(a) * r * 0.85;
-      const len = r * (1.5 + 0.7 * ((i * 7) % 5) / 4);
-      const lean = -0.7 - 0.6 * motion; // trails backward (toward -x), more with speed
-      const sway = Math.sin(t * 4 + i * 1.3) * r * (0.18 + 0.3 * motion);
-      const mid = { x: rootX + Math.cos(a) * len * 0.45 + lean * len * 0.35 + sway, y: rootY + Math.sin(a) * len * 0.45 };
-      const tip = { x: rootX + Math.cos(a) * len * 0.5 + lean * len + sway * 1.6, y: rootY + Math.sin(a) * len * 0.5 + len * 0.28 };
+      const a = -Math.PI * 0.97 + k * Math.PI * 0.72; // from the back of the head over the crown to just short of the brow
+      const rootX = h.x + Math.cos(a) * r * 0.9;
+      const rootY = h.y + Math.sin(a) * r * 0.9;
+      const len = r * (2.3 + 1.2 * (((i * 7) % 5) / 4));
+      const sway = Math.sin(t * 2.6 + i * 1.3) * r * (0.12 + 0.22 * motion);
+      const trail = -r * (0.25 + 1.0 * motion); // hangs behind him a little, more when he runs
+      const out = Math.cos(a) * r * 0.35; // the strand first leaves the head outward, then gravity takes it
+      const mid = { x: rootX + out + trail * 0.35 + sway * 0.6, y: rootY + len * 0.45 };
+      const tip = { x: rootX + out * 0.8 + trail + sway * 1.5, y: rootY + len };
       const col = this.c(i % 2 === 0 ? hair.colour : hair.shade);
-      g.moveTo(rootX, rootY).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: r * 0.34, color: this.c(this.P.outline), cap: 'round' });
-      g.moveTo(rootX, rootY).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: r * 0.22, color: col, cap: 'round' });
+      g.moveTo(rootX, rootY).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: r * 0.3, color: this.c(this.P.outline), cap: 'round' });
+      g.moveTo(rootX, rootY).quadraticCurveTo(mid.x, mid.y, tip.x, tip.y).stroke({ width: r * 0.19, color: col, cap: 'round' });
     }
   }
 

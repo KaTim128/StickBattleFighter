@@ -14,6 +14,11 @@ function castDamage(a: AbilityDef): number {
   const d = a.delivery;
   // Telekinetic Toss deals the damage of the prop it throws (thrown-body rules); count a typical 8 kg prop.
   if (d.type === 'toss') return THROWING.damageFor(8, THROWING.speedFor(8) * d.speedFactor) * d.powerFactor;
+  // Rawa (02/12/2026): a run of timed blows counts each blow; a chain that hauls the caster onto the target counts its landing slash; a drag-in counts its
+  // finishing knee; a poison pool counts half its life of chip damage on a target who stands in it about half the time.
+  if (d.type === 'flurry') return d.hits.reduce((sum, h) => sum + a.payload.damage * h.damageFactor, 0);
+  if (a.payload.hookLeap) return a.payload.damage + a.payload.hookLeap.landing.damage;
+  if (d.type === 'projectile' && d.cloud?.fog) return a.payload.damage + (d.cloud.fog.chipDps * d.cloud.lifeS) / 2;
   if (d.type === 'assault') return a.payload.damage * (d.stabs + (d.finalFactor ? d.finalFactor - 1 : 0));
   if (d.type === 'beam') return (a.payload.damage * Math.round(d.durationS / d.tickS)) / 2; // half the ticks connect
   if (d.type === 'whirl') return a.payload.damage * Math.round(d.durationS / d.tickS);

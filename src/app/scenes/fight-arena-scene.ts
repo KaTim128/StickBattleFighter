@@ -4343,6 +4343,17 @@ export class FightArenaScene implements ArenaScene {
       chains.push({ from: ring?.from ?? { x: caster.x, y: caster.y }, to: { x: target.x, y: target.y }, palette: look.palette, ...(steel ? { steel } : {}) });
       if (steel) out.set(casterId, { x: target.x, y: target.y });
     });
+    // Pusaran Sabit: the sabit whirls round him on its chain, the blade a little behind the turning body so the chain trails with the momentum.
+    for (const f of this.fighters) {
+      const fl = f.caster?.cast?.def.id === 'pusaranSabit' ? world.flurryOf(f.name) : null;
+      if (!fl || !f.view) continue;
+      const ring = ringOf(f);
+      const turn = Math.max(0, Math.min(1, (fl.ageS - 0.1) / 1.15)) * 3 * Math.PI * 2 - 0.9;
+      const reach = fl.blow >= 3 ? 2.3 : 1.7;
+      const to = { x: f.x + Math.cos(turn) * reach, y: f.y + Math.sin(turn) * reach };
+      chains.push({ from: ring.from, to, palette: f.caster!.cast!.def.look?.palette ?? { deep: 0, hot: 0, bright: 0, core: 0 }, steel: { blade: 'spin', toZ: 0.7 + 0.1 * Math.sin(turn * 2), fromZ: ring.fromZ } });
+      out.set(f.name, to);
+    }
     // When the sickle comes free (it missed, or the drag is over) the chain reels it back into the hand instead of it vanishing.
     for (const id of [...this.tetherStart.keys()]) if (!world.tethers().some((t) => t.casterId === id)) this.tetherStart.delete(id);
     for (const [id, last] of this.sickleOut) {
@@ -4833,7 +4844,11 @@ export class FightArenaScene implements ArenaScene {
       f.view.chainWrap = wrapIn;
     } else {
       f.view.chainWrap = 0;
-      if (kamawSpin && f.caster?.cast?.def.id === 'crescentExecution') {
+      if (kamawSpin && f.caster?.cast?.def.id === 'pusaranSabit') {
+        // Pusaran Sabit: three quick turns, then he plants for the slash.
+        const a = kamawSpin.ageS;
+        f.view.spinAngle = a > 0.1 && a < 1.25 ? ((a - 0.1) / 1.15) * 3 * Math.PI * 2 : 0;
+      } else if (kamawSpin && f.caster?.cast?.def.id === 'crescentExecution') {
         // Crescent Execution: a full turn one way, then a full turn back.
         const a = kamawSpin.ageS;
         f.view.spinAngle = a > 0.04 && a < 0.36 ? ((a - 0.04) / 0.32) * Math.PI * 2 : a > 0.4 && a < 0.78 ? -((a - 0.4) / 0.38) * Math.PI * 2 : 0;

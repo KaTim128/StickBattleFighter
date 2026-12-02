@@ -1934,7 +1934,7 @@ export class AbilityWorld {
           : p.def.payload;
         // A shotgun pellet loses its punch with the distance it has flown (damage falloff over the shot's range).
         const landed = payload.falloff ? payloadAt(payload, p.travelledM, d.maxRangeM) : payload;
-        if (!this.hit(host, p.casterId, f.id, landed, p.dir, p.def.look?.hitFlash, p.def.id)) continue; // dodged: flies on
+        if (!this.hit(host, p.casterId, f.id, landed, p.dir, p.def.look?.hitFlash, p.def.id, p.def)) continue; // dodged: flies on
         this.impact(p, f, host, f.id);
         if (d.passThrough) this.streakThrough(p.casterId, p.def, f, p.dir, d.passThrough.exitM, host);
         if (d.lift) this.startLift(p, f, host);
@@ -2164,8 +2164,10 @@ export class AbilityWorld {
     dir: Vec2,
     hitFlash?: number,
     abilityId?: string,
+    def?: AbilityDef,
   ): boolean {
     const landed = host.hitFighter(casterId, targetId, payload, dir, hitFlash);
+    if (landed && payload.hookLeap && def) this.startHookLeap(host, casterId, targetId, def, payload.hookLeap);
     if (landed && payload.pull) {
       for (let i = this.actions.length - 1; i >= 0; i--) {
         const a = this.actions[i]!;
@@ -2194,6 +2196,35 @@ export class AbilityWorld {
       });
     }
     return landed;
+  }
+
+  /** Belati Rantai: the sabit is in the target; the chain hauls the caster over in a leap that lands on it (never through a wall, never from nothing). */
+  private startHookLeap(host: AbilityHost, casterId: string, targetId: string, def: AbilityDef, h: NonNullable<AbilityPayload['hookLeap']>): void {
+    const target = host.fighters().find((f) => f.id === targetId);
+    if (!target) return;
+    const from = host.position(casterId);
+    const gap = Math.hypot(target.x - from.x, target.y - from.y);
+    const back = norm({ x: from.x - target.x, y: from.y - target.y });
+    const to = gap > 0.8 ? { x: target.x + back.x * 0.45, y: target.y + back.y * 0.45 } : { x: from.x, y: from.y };
+    if (host.blocked(from, to) !== null) return;
+    const airS = Math.min(0.6, Math.max(0.3, gap / 16));
+    const dir = norm({ x: target.x - from.x, y: target.y - from.y });
+    const leapDef: AbilityDef = { ...def, payload: h.landing, delivery: { type: 'leap', maxRangeM: gap + 1, airS, peakM: h.peakM, radiusM: h.radiusM } };
+    const telegraph: Telegraph = { casterId, def: leapDef, x: to.x, y: to.y, radiusM: h.radiusM, durationS: airS, ageS: 0, onCaster: false };
+    this.actions.push({
+      kind: 'leap',
+      casterId,
+      def: leapDef,
+      from,
+      to,
+      t: 0,
+      telegraph,
+      volleysFired: 0,
+      empowered: false,
+      form: { maxRangeM: gap + 1, airS, peakM: h.peakM },
+      delayS: 0,
+      baseDir: dir,
+    });
   }
 
   private updateActions(dtS: number, host: AbilityHost): void {
@@ -3438,6 +3469,15 @@ export class AbilityWorld {
         t.y = at.y;
       }
       this.stepVolley(t, host);
+      const nd = t.def.delivery;
+      if (nd.type === 'nova' && nd.roots) {
+        // Raja Paya: roots grip the legs of everyone inside the ring until the blast lands.
+        for (const f of host.fighters()) {
+          if (this.friendly(f, t.casterId, host) || !f.hittable) continue;
+          if (Math.hypot(f.x - t.x, f.y - t.y) > t.radiusM + f.radiusM * 0.5) continue;
+          host.fogFighter?.(f.id, { sightM: 99, speedFactor: nd.roots.speedFactor, chipDps: nd.roots.chipDps, stack: false });
+        }
+      }
       // Leap telegraphs are resolved by the leap itself; rings erupt when their warning ends.
       if ((!t.onCaster && !t.erupts) || t.ageS < t.durationS) continue;
       this.telegraphs.splice(i, 1);

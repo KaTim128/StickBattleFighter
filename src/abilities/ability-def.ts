@@ -121,6 +121,11 @@ export interface AbilityPayload {
    * Drags the target toward the caster when it lands (Grave Chains, owner 12/11/2026), at
    * `speedMps`, stopping `stopM` in front of the caster or at anything solid in the way.
    */
+  /**
+   * Belati Rantai (Rawa): when this blow lands, the caster uses the chain to leap onto the target and lands on it with `landing` (a finishing
+   * slash). Never fires when the blow misses (the weapon is simply retrieved).
+   */
+  readonly hookLeap?: { readonly airS: number; readonly peakM: number; readonly radiusM: number; readonly landing: AbilityPayload };
   readonly pull?: {
     readonly speedMps: number;
     readonly stopM: number;
@@ -322,6 +327,11 @@ export interface NovaDelivery {
   readonly type: 'nova';
   readonly radiusM: number;
   readonly telegraphS: number;
+  /**
+   * Roots (Rawa's Raja Paya): every enemy inside the ring while its warning builds has its legs held: it moves at only `speedFactor` of its speed
+   * (and takes `chipDps` damage per second) until the blast lands.
+   */
+  readonly roots?: { readonly speedFactor: number; readonly chipDps: number };
   /**
    * Erupts where the caster aims (the soft-locked target, within `aimRangeM`, short of walls)
    * instead of around the caster (Death Eruption, owner 12/11/2026).
@@ -773,6 +783,8 @@ export interface FlurryDelivery {
   /** Follows the movement input while it runs. */
   readonly steered?: boolean;
   readonly leapSpeedMps?: number;
+  /** Untouchable for this long from the start (Rawa's Langkah Payau: a low, evasive step). */
+  readonly invulnerableS?: number;
   readonly hits: readonly FlurryHit[];
 }
 
@@ -1235,9 +1247,7 @@ export interface MagicLook {
     readonly shard?: boolean;
     /** Drawn as a flapping bat weaving along the real flight line (Vesper's Nightwing Volley). */
     readonly bat?: boolean;
-    /** Drawn as a living strand: a whipping kelp lash with leaves, or a thorned root (Rawa's Kelp Snare, Belit Akar). */
-    readonly vine?: 'kelp' | 'root';
-    /** Drawn as a drifting cluster of glowing spores (Rawa's Wither Spores). */
+    /** Drawn as a drifting cluster of glowing spores (Rawa's Bisa Bertakung glob). */
     readonly spore?: boolean;
   };
   /** On contact: a bright flash, then a burst of sparks and element particles, a ring, a scorch, smoke. */
@@ -1275,7 +1285,7 @@ export interface MagicLook {
    */
   readonly field?: 'clock' | 'vibration';
   /** A beam drawn as expanding rings of sound from the caster's mouth (Reson's Sonic Boom). */
-  readonly beamStyle?: 'scream' | 'lightning' | 'vine';
+  readonly beamStyle?: 'scream' | 'lightning';
   /** The caster's mouth opens while the ability runs: a wide roar or a thin high screech (Reson). */
   readonly shout?: 'scream' | 'screech';
   /** Afterimages trail the caster while this ability runs (Chronos). */
