@@ -53,7 +53,7 @@ const KATANA_LENGTH_M = 0.95;
 const BRUSH_TILT_RAD = (-52 * Math.PI) / 180;
 
 export class StickmanView {
-  private last: { s: ReturnType<typeof solveSkeleton>; facing: 1 | -1; heightM: number; rot: number } | null = null;
+  private last: { s: ReturnType<typeof solveSkeleton>; facing: 1 | -1; heightM: number; rot: number; spinX: number } | null = null;
   readonly root = new Container();
   private readonly shadow = new Graphics();
   /** A coloured ring under the feet that tells sides apart (2 vs 2 only); null = none. */
@@ -273,7 +273,9 @@ export class StickmanView {
         : this.held === 'brush'
           ? this.gripHilt(solved, BRUSH_TILT_RAD, 0.3)
           : solved;
-    this.last = { s, facing, heightM, rot: -facing * tiltRad };
+    // While the figure spins its width follows the cosine of the turn (see `figure.scale.x` below); every point read back off it must shrink the same way, or a chain
+    // or a hand effect hangs where the hand would be if it were not turning (Rawa's Pusaran Sabit chain came loose from his hand).
+    this.last = { s, facing, heightM, rot: -facing * tiltRad, spinX: this.spinAngle === 0 ? 1 : Math.cos(this.spinAngle) || 0.05 };
     const { limbWidthM: w, outlineWidthM: o } = this.look;
     const limb = toward(this.look.limb, flashColour, flash);
     const limbBack = toward(this.look.limbBack, flashColour, flash);
@@ -2500,7 +2502,7 @@ export class StickmanView {
       const h = l.s.armFront[2];
       const c = Math.cos(l.rot);
       const sn = Math.sin(l.rot);
-      const lx = h.x * l.facing * this.size;
+      const lx = h.x * l.facing * l.spinX * this.size;
       const ly = h.y * this.size - l.heightM;
       return { x: lx * c - ly * sn, y: 0, z: -(lx * sn + ly * c) };
     }
@@ -2508,7 +2510,7 @@ export class StickmanView {
     if (!l || !r || this.held !== 'sickle') return null;
     const c = Math.cos(l.rot);
     const sn = Math.sin(l.rot);
-    const lx = r.x * l.facing * this.size;
+    const lx = r.x * l.facing * l.spinX * this.size;
     const ly = r.y * this.size - l.heightM;
     return { x: lx * c - ly * sn, y: 0, z: -(lx * sn + ly * c) };
   }
@@ -2520,7 +2522,7 @@ export class StickmanView {
     const sn = Math.sin(l.rot);
     const at = (p: Point) => {
       const k = this.size;
-      const lx = p.x * l.facing * k;
+      const lx = p.x * l.facing * l.spinX * k;
       const ly = p.y * k - l.heightM;
       const x = lx * c - ly * sn;
       const y = lx * sn + ly * c;

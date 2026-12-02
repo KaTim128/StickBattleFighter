@@ -49,6 +49,8 @@ export interface Serpent {
   /** Where it was drawn (the brush point), and its recent path, newest first. */
   readonly home: Vec2;
   readonly trail: Vec2[];
+  /** It has coiled round someone: when it lets go it dissolves where it stands (never slides back to where it was drawn). */
+  wrapped: boolean;
 }
 
 export interface Bull {
@@ -198,6 +200,7 @@ export class InkWorld {
           biteReadyS: 0,
           home,
           trail: [{ ...home }],
+          wrapped: false,
         });
         return true;
       }
@@ -387,6 +390,9 @@ export class InkWorld {
           // It coils round its prey for the whole hold, then lets go.
           s.x = t.x;
           s.y = t.y;
+          // The body that chased is gathered onto the prey, so unwinding never swings it back along the old path.
+          s.trail.length = 0;
+          s.trail.push({ x: t.x, y: t.y });
         }
         // It holds for exactly `restrainS` (the binding runs on its own clock to the same length), then unwinds and bursts into ink.
         if (s.phaseS >= s.spec.restrainS || !t?.hittable) this.fade(s, host);
@@ -486,6 +492,7 @@ export class InkWorld {
         host.bind?.(f.id, spec.restrainS);
         s.targetId = f.id;
         s.phase = 'wrap';
+        s.wrapped = true;
         s.phaseS = 0;
       } else this.fade(s, host);
       return;

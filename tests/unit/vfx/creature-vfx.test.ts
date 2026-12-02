@@ -48,7 +48,8 @@ describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has i
     for (const e of [
       fx('nightwing-volley', 'release'),
       fx('umbral-flight', 'release'),
-      fx('sanguine-grasp', 'impact'),
+      fx('vampiric-devour', 'impact'),
+      fx('vampiric-devour', 'drain'),
       fx('bloodfang-rend', 'impact', { stab: 4 }),
       fx('blood-moon-requiem', 'impact', { radiusM: 6.5 }),
       fx('belati-rantai', 'impact', { radiusM: 1.5 }),

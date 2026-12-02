@@ -353,10 +353,15 @@ export class CreatureFx {
         this.mark({ kind: 'ring', x: fx.x, y: fx.y, z: 0, dx: 0, dy: 0, lifeS: 0.5, size: 1.8, stab: 0, pal: pal ?? BAT_PAL });
         break;
       }
-      case 'sanguine-grasp':
+      case 'vampiric-devour':
         if (fx.kind === 'impact') {
-          this.mark({ kind: 'fang', x: fx.x, y: fx.y, z: 1.15, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: 0.45, size: 0.5, stab: 0, pal: pal ?? BAT_PAL });
-          this.scatter(fx.x, fx.y, 1.1, 3, 3, 0.5, 0.2, pal ?? BAT_PAL);
+          // The bite: two fangs and a burst of blood at the neck, a sharp spray along the pull.
+          this.mark({ kind: 'fang', x: fx.x, y: fx.y, z: 1.4, dx: Math.cos(ang), dy: Math.sin(ang), lifeS: 0.6, size: 0.6, stab: 0, pal: pal ?? BAT_PAL });
+          this.mark({ kind: 'ring', x: fx.x, y: fx.y, z: 1.2, dx: 0, dy: 0, lifeS: 0.35, size: 0.9, stab: 0, pal: pal ?? BAT_PAL });
+          this.scatter(fx.x, fx.y, 1.4, 12, 6, 0.6, 0.22, pal ?? BAT_PAL, dx, dy, 3);
+        } else if (fx.kind === 'drain') {
+          // Blood drawn from the neck, streaming toward the one drinking it (the direction given is victim to biter).
+          this.scatter(fx.x, fx.y, 1.4, 5, 3, 0.55, 0.2, pal ?? BAT_PAL, dx, dy, 3.4);
         }
         break;
       case 'bloodfang-rend':

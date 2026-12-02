@@ -204,6 +204,8 @@ export class TopHud {
   private readonly columns: { left: HTMLDivElement; right: HTMLDivElement };
   private matePortraits: [string, string] | null = null;
   private readonly timer: HTMLDivElement;
+  private readonly centre: HTMLDivElement;
+  private oppSwitch: HTMLButtonElement | null = null;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -214,6 +216,7 @@ export class TopHud {
     this.timer.className = 'th-timer';
     // Only one ability notification remains: the per-fighter move pill beside each portrait (owner, spec 10.1: the top-centre name is gone).
     centre.append(this.timer);
+    this.centre = centre;
     const column = (...sides: Side[]): HTMLDivElement => {
       const c = document.createElement('div');
       c.className = 'th-col';
@@ -223,6 +226,45 @@ export class TopHud {
     this.columns = { left: column(this.left), right: column(this.right) };
     this.root.append(this.columns.left, centre, this.columns.right);
     parent.appendChild(this.root);
+  }
+
+  /**
+   * The Open Zone opponent switch (owner, 02/12/2026): an on/off switch in the middle of the top bar, between the two health bars. ON, the opponent moves and
+   * fights back; OFF, it stands still and passive. Pass null to remove it (every other fight has none).
+   */
+  setOpponentSwitch(cfg: { get(): boolean; set(on: boolean): void } | null): void {
+    this.oppSwitch?.remove();
+    this.oppSwitch = null;
+    if (!cfg) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'th-switch';
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-label', 'Opponent fights back');
+    const label = document.createElement('span');
+    label.className = 'th-switch-label';
+    label.textContent = 'OPPONENT';
+    const track = document.createElement('span');
+    track.className = 'th-switch-track';
+    const knob = document.createElement('span');
+    knob.className = 'th-switch-knob';
+    track.append(knob);
+    const state = document.createElement('span');
+    state.className = 'th-switch-state';
+    b.append(label, track, state);
+    const paint = (): void => {
+      const on = cfg.get();
+      b.setAttribute('aria-checked', String(on));
+      b.classList.toggle('on', on);
+      state.textContent = on ? 'ON' : 'OFF';
+    };
+    b.addEventListener('click', () => {
+      cfg.set(!cfg.get());
+      paint();
+    });
+    paint();
+    this.centre.append(b);
+    this.oppSwitch = b;
   }
 
   /** Rendered faces for the two fighters. */

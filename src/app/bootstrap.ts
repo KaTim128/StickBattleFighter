@@ -69,6 +69,7 @@ import { createTextureLoader } from '../rendering/pixi-assets';
 import { renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
 import { createRenderSurface } from '../rendering/renderer';
+import { STRIP_FULL, STRIP_LITE, isLiteTier, readTierSignals } from '../rendering/device-tier';
 import { getStrips, putStrip, stripKey } from '../rendering/strip-cache';
 import { TutorialRun } from '../tutorial/tutorial';
 import { fighterSettingsHost } from './fighter-settings';
@@ -428,6 +429,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const abilityHud = new AbilityHud(document.body, () => settings.bindings, (slot) => intents.pressAbility(slot)); // after the touch controls: it paints their ability buttons
   const clashHud = new ClashHud(document.body);
   const topHud = new TopHud(document.body);
+  // Open Zone: the opponent on/off switch in the middle of the top bar (owner, 02/12/2026); it takes effect at once.
+  if (scene instanceof FightArenaScene && params.has('practice') && !scene.match) {
+    const fight = scene;
+    topHud.setOpponentSwitch({ get: () => fight.fightBack, set: (on) => fight.setOpponentActive(on) });
+  }
   const showcase = new UltimateShowcase(document.body);
   const sound = new SoundBoard();
   sound.muted = params.has('mute');
@@ -606,8 +612,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (lastFrameMs !== null) fps.addFrame((now - lastFrameMs) / 1000);
       lastFrameMs = now;
 
-      scenes.render(alpha, frameDtS);
-      if (overlay.enabled && scene.physics) {
+      // The front end (title, Game Modes, fighter select) is a full-screen opaque page over a frozen arena: drawing that arena every frame cost a phone or
+      // tablet its whole frame budget and made fighter select lag (owner, 02/12/2026). While it is up the arena is not rendered; the first frame after
+      // it closes draws it again.
+      const arenaHidden = pausedBy.has('front');
+      if (!arenaHidden) scenes.render(alpha, frameDtS);
+      if (!arenaHidden && overlay.enabled && scene.physics) {
         overlay.draw(scene.physics.debugLines(), {
           FPS: fps.fps.toFixed(0),
           ...scene.debugStats(),
@@ -615,7 +625,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           'asset failures': assetFailures.length,
         });
       }
-      app.render();
+      if (!arenaHidden) app.render();
 
       debug.framesRendered++;
       debug.physicsSteps = physicsSteps;
@@ -932,15 +942,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           : undefined,
       // ...and only in a real Open Zone fight, never in the Settings opened from a menu or title screen (owner, 02/12/2026).
       canChangeCharacter: () => params.has('practice') && !front.isOpen,
-      // The opponent can be made passive or active at any moment of an Open Zone fight; it takes effect at once.
-      opponent:
-        scene instanceof FightArenaScene
-          ? {
-              available: () => params.has('practice') && !front.isOpen && !scene.match,
-              get: () => scene.fightBack,
-              set: (on) => scene.setOpponentActive(on),
-            }
-          : undefined,
     },
     () => {
       // Escape while aiming cancels the aim (owner, 12/11/2026) rather than opening the settings.
@@ -1366,54 +1367,61 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // The fighters in their select stances (owner, 13/11/2026) for fighter select: drawn the first
   // time it opens, never during a fight or on the title screen.
   let stancesDrawn = false;
+  // Phones and tablets get lighter strips and draw them one fighter at a time, as each is shown (owner, 02/12/2026: no lag on fighter select).
+  const stripSize = isLiteTier(readTierSignals(params)) ? STRIP_LITE : STRIP_FULL;
+  const lite = stripSize === STRIP_LITE;
+  document.documentElement.classList.toggle('lite', lite);
+  const stripping = new Set<string>(); // ids drawn or being drawn
+  let stripQueue: Promise<void> = Promise.resolve();
+  const drawStripsFor = (ids: readonly string[]): Promise<void> => {
+    const todo = ids.filter((id) => !stripping.has(id));
+    for (const id of todo) stripping.add(id);
+    if (todo.length === 0) return stripQueue;
+    // One drawing job at a time, so choosing quickly never piles up work on the page.
+    stripQueue = stripQueue.then(async () => {
+      const defs = todo.map((id) => resolveCharacter(id, tunedLibrary()));
+      const keys = defs.map((d, i) => stripKey(`${todo[i]!}@${stripSize.cellH}x${stripSize.frames}`, { def: d, stance: SELECT_STANCES[d.id] }));
+      const cached = await getStrips(keys);
+      const missing: number[] = [];
+      cached.forEach((strip, i) => {
+        if (strip) front.setStrip(todo[i]!, strip);
+        else missing.push(i);
+      });
+      if (missing.length > 0)
+        await renderIdleStrips(
+          app,
+          missing.map((i) => defs[i]!),
+          (d) => SELECT_STANCES[d.id],
+          stripSize.frames,
+          stripSize.cellH,
+          (k, strip) => {
+            const i = missing[k]!;
+            front.setStrip(todo[i]!, strip);
+            void putStrip(keys[i]!, strip);
+          },
+        );
+    });
+    return stripQueue;
+  };
+  // The fighters in their select stances (owner, 13/11/2026) for fighter select: drawn the first time it opens, never during a fight or on the title screen.
   drawStances = async (): Promise<void> => {
     if (stancesDrawn) return;
     stancesDrawn = true;
     performance.mark('select-strips-start');
     try {
       const fighters = menuFighters();
-      const defs = fighters.map((f) => resolveCharacter(f.id, tunedLibrary()));
-      // Strips drawn on an earlier visit come straight from the browser's cache (S1); only the rest are drawn.
-      const keys = defs.map((d, i) => stripKey(fighters[i]!.id, { def: d, stance: SELECT_STANCES[d.id] }));
-      const cached = await getStrips(keys);
-      const shown = (): void => {
-        debug.timings.firstStripMs ??= performance.measure('first-strip', 'select-strips-start').duration;
-      };
-      const missing: number[] = [];
-      cached.forEach((strip, i) => {
-        if (strip) {
-          front.setStrip(fighters[i]!.id, strip);
-          shown();
-        } else missing.push(i);
-      });
-      // The fighter on show is drawn first and the others follow one at a time, so the screen is usable at once.
       const chosen = front.selectedFighter;
-      missing.sort((x, y) => Number(fighters[y]!.id === chosen) - Number(fighters[x]!.id === chosen));
-      if (missing.length > 0)
-        await renderIdleStrips(
-          app,
-          missing.map((i) => defs[i]!),
-          (d) => SELECT_STANCES[d.id],
-          30,
-          440,
-          (k, strip) => {
-            const i = missing[k]!;
-            front.setStrip(fighters[i]!.id, strip);
-            void putStrip(keys[i]!, strip);
-            shown();
-          },
-        );
+      // The fighter on show is drawn first and the others follow one at a time, so the screen is usable at once. On a phone or tablet only the one on show is
+      // drawn now; the rest are drawn as they are picked (`front.showStance`).
+      const order = [chosen, ...fighters.map((f) => f.id).filter((id) => id !== chosen)];
+      await drawStripsFor(lite ? [chosen] : order);
       performance.mark('select-strips-end');
-      debug.timings.selectStripsMs = performance.measure(
-        'select-strips',
-        'select-strips-start',
-        'select-strips-end',
-      ).duration;
-      debug.timings.stripsFromCache = cached.filter((c) => c !== null).length;
+      debug.timings.selectStripsMs = performance.measure('select-strips', 'select-strips-start', 'select-strips-end').duration;
     } catch (error) {
       console.warn('[select stances] could not draw the fighters', error);
     }
   };
+  front.showStance = (id) => void drawStripsFor([id]);
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => void drawPortraits(), { timeout: 1500 });
   else setTimeout(() => void drawPortraits(), 300);
   // Fullscreen from the very first tap, click or key, on the title screen and everywhere after

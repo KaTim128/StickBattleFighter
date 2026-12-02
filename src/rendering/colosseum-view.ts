@@ -406,11 +406,19 @@ function drawWalls(back: Graphics, front: Graphics, round: { cx: number; cy: num
   // A worn coping line along the top.
   runLine(front, frontSegs, seg, P, R + T, FRONT_WALL_M, { width: 0.05, color: SAND_LIGHT, alpha: 0.9 });
   weather(front, frontSegs, seg, P, R + T, 0, FRONT_WALL_M, rand, 24);
-  // Pilasters on the near wall, every few segments.
+  // Pilasters on the near wall, every few segments: a raised column in the same golden brick as the wall (owner, 02/12/2026: a flat pale slab read as a
+  // square patch). It is drawn in the wall's own colour with its own brick courses, a lit edge on the left and a shadow on the right.
   for (const i of frontSegs) {
     if (i % 8 !== 0) continue;
-    const [a0, a1] = seg(i);
-    quad(front, a0, a1 + 0.012, R + T + 0.04, R + T + 0.04, 0, FRONT_WALL_M + 0.12, SAND_STONE);
+    const [a0, a1, mid] = seg(i);
+    const rad = R + T + 0.04;
+    const top = FRONT_WALL_M + 0.12;
+    quad(front, a0, a1 + 0.012, rad, rad, 0, top, shade(GOLD, 0.95 + 0.12 * Math.sin(mid) * -1 + 0.1));
+    bricks(front, [i], seg, P, rad, 0, top, 0.3, rand);
+    const lit = [P(a0, rad, 0), P(a0, rad, top)];
+    const dark = [P(a1 + 0.012, rad, 0), P(a1 + 0.012, rad, top)];
+    front.moveTo(lit[0]!.x, lit[0]!.y).lineTo(lit[1]!.x, lit[1]!.y).stroke({ width: 0.03, color: SAND_LIGHT, alpha: 0.7 });
+    front.moveTo(dark[0]!.x, dark[0]!.y).lineTo(dark[1]!.x, dark[1]!.y).stroke({ width: 0.04, color: 0x3a2a12, alpha: 0.45 });
   }
 }
 

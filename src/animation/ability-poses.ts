@@ -1391,11 +1391,11 @@ const SHAPES: Record<string, CastShape> = {
     release: { lean: deg(-18), head: deg(10), armFront: limb(96, 4), armBack: limb(-30, 30), legFront: limb(34, -30) },
     settle: 0.5,
   },
-  // Sanguine Grasp: a hand reaches out and seizes, the head dips toward the prey, the cape arm sweeps wide behind.
-  sanguineGrasp: {
-    windup: { lean: deg(-4), head: deg(-4), armFront: limb(40, 100), armBack: limb(-50, 40), legFront: limb(24, -30) },
-    release: { lean: deg(-30), head: deg(-22), armFront: limb(98, 2), armBack: limb(-70, 20), legFront: limb(44, -46) },
-    settle: 0.4,
+  // Vampiric Devour: both arms drawn back like a cloak opening, then thrown out to seize; devourPose takes over for the pull and the bite.
+  vampiricDevour: {
+    windup: { lean: deg(6), head: deg(6), armFront: limb(120, 40), armBack: limb(110, 50), legFront: limb(24, -30) },
+    release: { lean: deg(-22), head: deg(-12), armFront: limb(100, 6), armBack: limb(94, 10), legFront: limb(44, -46) },
+    settle: 0.2,
   },
   // Umbral Flight: arms thrown wide like wings, then drawn in and crossed over the chest as he turns into a bat.
   umbralFlight: {
@@ -1678,6 +1678,72 @@ export interface BarragePoseState {
  * punch eases out and back so the next flows from it, and a little variety in reach keeps it from repeating exactly. The finisher pulls all four
  * arms back, then drives all four forward together.
  */
+/** Vampiric Devour as drawn for one of its two fighters (see `AbilityWorld.devourOf`). */
+export interface DevourPoseState {
+  readonly role: 'biter' | 'victim';
+  readonly phase: 'pull' | 'drain';
+  /** 0 to 1 through the phase. */
+  readonly k: number;
+}
+
+/**
+ * Vampiric Devour. The biter reaches out with both hands and hauls the prey in, then folds over the neck: head dipped deep, arms clamped round the
+ * shoulders, a slow gulp as the blood is drawn. The one bitten is dragged on stiff legs, flails at first, then goes slack: head thrown back to bare
+ * the neck, body bowed away, arms hanging and swaying.
+ */
+export function devourPose(base: Pose, st: DevourPoseState): Pose {
+  if (st.role === 'biter') {
+    if (st.phase === 'pull') {
+      const k = ease(st.k);
+      // Both hands reach out, then hook and drag toward the chest as the prey arrives.
+      return {
+        ...base,
+        lean: deg(-6 - 18 * k),
+        head: deg(-4 - 6 * k),
+        armFront: limb(102 - 22 * k, 6 + 70 * k),
+        armBack: limb(92 - 30 * k, 12 + 78 * k),
+        legFront: limb(38, -40),
+        legBack: limb(-26, -30),
+      };
+    }
+    const gulp = Math.sin(st.k * Math.PI * 6) * 0.5 + 0.5;
+    return {
+      ...base,
+      lean: deg(-30 - 2 * gulp),
+      head: deg(-48 - 5 * gulp),
+      armFront: limb(70, 100),
+      armBack: limb(58, 104),
+      legFront: limb(40, -48),
+      legBack: limb(-28, -34),
+    };
+  }
+  if (st.phase === 'pull') {
+    const k = ease(st.k);
+    // Dragged in: legs stiff and trailing, arms thrashing against the grip.
+    const thrash = Math.sin(st.k * Math.PI * 9);
+    return {
+      ...base,
+      lean: deg(14 + 10 * k),
+      head: deg(24 + 14 * k),
+      armFront: limb(-20 + 30 * thrash, 50),
+      armBack: limb(-40 - 30 * thrash, 60),
+      legFront: limb(-14, -8),
+      legBack: limb(-22, -6),
+    };
+  }
+  const sway = Math.sin(st.k * Math.PI * 3) * 8;
+  const slack = ease(Math.min(1, st.k * 2));
+  return {
+    ...base,
+    lean: deg(26 + 4 * slack),
+    head: deg(46 + 6 * slack),
+    armFront: limb(-10 - 30 * slack + sway, 30 - 20 * slack),
+    armBack: limb(-20 - 24 * slack - sway, 40 - 24 * slack),
+    legFront: limb(-8, -4),
+    legBack: limb(-16, -4),
+  };
+}
+
 export function barragePose(base: Pose, st: BarragePoseState): Pose {
   const ready: Pose = {
     ...base,

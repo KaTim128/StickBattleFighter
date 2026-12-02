@@ -955,6 +955,13 @@ export interface GrabDelivery {
    */
   readonly telekinetic?: boolean;
   /**
+   * Vampiric Devour (Vesper): the target is dragged in close over `pullS` (its feet barely off the ground, held at the caster's chest), then bitten
+   * at the neck: the payload lands once, at the end of the pull, and every `drainEveryS` of the `drainS` that follows the blood drains toward the
+   * caster (presentation only; the healing is the payload's `lifesteal`, a share of the health the bite really removed). Nothing is slammed. If the
+   * caster is interrupted before the bite, nothing lands and nothing heals.
+   */
+  readonly devour?: { readonly pullS: number; readonly drainS: number; readonly drainEveryS: number };
+  /**
    * Four Arm Uppercut (Bohemeth): the target is held at the upper hands for `holdS`, then the lower hands uppercut it: the payload hits
    * (its `knockbackByWeight` scales the push) and the target is launched up `liftM` metres over `liftS`, scaled by its weight
    * (`refKg / mass`, kept between `minK` and `maxK`), and falls for `fallDamage`.

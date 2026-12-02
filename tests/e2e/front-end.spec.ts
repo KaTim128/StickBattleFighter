@@ -76,7 +76,7 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   // Game Modes: Tournament and 3 vs 3 (coming soon), nothing else.
   const modes = front.locator('[data-screen="modes"]');
   await expect(modes).toBeVisible();
-  await expect(modes.locator('.fe-mode')).toHaveCount(3); // Tournament, 2 vs 2 and Tag Team; Hide and Seek is admin-only (spec 7.1)
+  await expect(modes.locator('.fe-mode')).toHaveCount(4); // Tournament, 2 vs 2, Tag Team and Online; Hide and Seek is admin-only (spec 7.1)
   await expect(modes.locator('[data-gm="2v2"]')).toContainText('2 vs 2'); // four fighters at once, apart from Tag Team (owner, 30/11/2026)
   await expect(modes.locator('[data-gm="hide-seek"]')).toHaveCount(0);
   await expect(modes.locator('[data-gm="3v3"]')).not.toHaveClass(/locked/); // Tag Team is playable (owner, 13/11/2026)
@@ -139,7 +139,7 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   await title.locator('[data-nav="settings"]').click();
   const panel = page.locator('.settings-panel:not(.fighter-controls)');
   await expect(panel).toBeVisible();
-  await panel.locator('[data-tab="profile"]').click();
+  await panel.locator('button[data-tab="profile"]').click();
   await expect(panel.locator('.settings-name-input')).toHaveText('Katim');
   // The field is a button that opens the keypad (never an input); Cancel leaves the name alone, too long is refused, Confirm saves.
   await panel.locator('.settings-name-input').click();
@@ -168,7 +168,7 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   await admin.locator('.mm-back').click();
   // Any other name: no Admin Console.
   await title.locator('[data-nav="settings"]').click();
-  await panel.locator('[data-tab="profile"]').click();
+  await panel.locator('button[data-tab="profile"]').click();
   await panel.locator('.settings-name-save').click();
   await typeOnKeypad(page, 'Addmen1280');
   await page.locator('.nk-confirm').dispatchEvent('click');

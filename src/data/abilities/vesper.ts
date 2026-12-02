@@ -3,7 +3,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Vesper's kit (owner plan 02/12/2026; ability names from the earlier draft, mechanics from the later one; Umbral Flight rules in TD-184): a
- * vampire stickman of bats and speed. Nightwing Volley sends a fan of bats along the aim; Sanguine Grasp is a close bite that heals him for part
+ * vampire stickman of bats and speed. Nightwing Volley sends a fan of bats along the aim; Vampiric Devour seizes the prey, drags it in and bites the neck, healing him for all
  * of the damage actually dealt; Umbral Flight turns him into a very fast bat for up to 5 seconds in which he can only bite, every point he really
  * deals comes back to him (capped at 20 % of his health per flight) and one blow that gets through ends it; Nocturne Cage is a bat vortex that
  * drags and hurts anyone in it and collapses in a burst; Bloodfang Rend is a dash into rapid claws (the fifth ability); the ultimate, Blood
@@ -47,25 +47,26 @@ export const VESPER_KIT: AbilityKit = {
     sfx: { cast: 'bat-flutter', release: 'bat-swarm', impact: 'bat-hit' },
     look: { palette: BAT, flight: { trailPerS: 90, sparksPerS: 0, shimmer: false, bat: true }, impact: bite(0.8, 0.15), hitFlash: 0xff8a9a },
   },
-  // A2 (E): Sanguine Grasp. A close bite that heals him for part of what it really takes.
+  // A2 (E): Vampiric Devour. He seizes the opponent, hauls them in and bites the neck, taking back everything the bite really removes.
   a2: {
-    id: 'sanguineGrasp',
-    name: 'Sanguine Grasp',
-    label: 'GRASP',
+    id: 'vampiricDevour',
+    name: 'Vampiric Devour',
+    label: 'DEVOUR',
     description:
-      'Seizes the opponent in front of him and bites. It deals 72 damage, and he recovers half of the damage it actually does (never above his maximum health). A blocked or dodged bite heals nothing.',
-    icon: 'sanguine-grasp',
+      'Seizes the opponent in front of him, drags them in close and sinks his fangs into their neck for 72 damage, draining their blood. He recovers 100% of the damage the bite actually does (never above his maximum health). A bite that misses, is dodged or is interrupted heals nothing.',
+    icon: 'vampiric-devour',
     slot: 'a2',
     staminaCost: 30,
     cooldownS: 9,
-    castS: 0.22,
-    recoveryS: 0.5,
-    aimRangeM: 1.6,
-    moveFactor: 0.15,
+    castS: 0.28,
+    recoveryS: 1.15,
+    aimRangeM: 2.2,
+    moveFactor: 0,
     interruptible: true,
-    payload: { damage: 72, knockbackMps: 1.5, heavy: false, strength: 420, impact: 'knuckle-heavy', lifesteal: 0.5 },
-    delivery: { type: 'strike', reachM: 1.2, radiusM: 0.6 },
-    vfx: 'sanguine-grasp',
+    breaksOnHit: true, // a staggering hit before the bite ends it: nothing lands, nothing heals
+    payload: { damage: 72, knockbackMps: 0, heavy: false, strength: 420, impact: 'knuckle-heavy', lifesteal: 1 },
+    delivery: { type: 'grab', reachM: 1.7, radiusM: 0.6, liftS: 0.4, liftM: 0.3, slamRadiusM: 0, devour: { pullS: 0.4, drainS: 0.75, drainEveryS: 0.15 } },
+    vfx: 'vampiric-devour',
     sfx: { cast: 'fang-draw', release: 'fang-bite', impact: 'fang-sip' },
     look: { palette: BAT, impact: bite(1.0, 0.25), hitFlash: 0xff6a7a },
   },

@@ -99,3 +99,21 @@ describe('furniture occlusion (master spec 7.1)', () => {
     expect(furnitureHides(shelf, { x: 10.5, y: 9.6 }, 0)).toBe(true);
   });
 });
+
+import { WALL_REACH_M, wallHides } from '../../../src/rendering/occlusion-fader';
+
+describe('wallHides (a wall only fades for someone it really stands in front of)', () => {
+  const at = { x: 10, y: 10 };
+  it('a wall on the camera line south-east of the person can hide them', () => {
+    expect(wallHides({ x0: 11, y0: 11, x1: 14, y1: 11.2 }, at)).toBe(true); // an east-west wall crossing the diagonal
+    expect(wallHides({ x0: 12, y0: 9, x1: 12.2, y1: 13 }, at)).toBe(true); // a north-south wall crossing it
+  });
+  it('a long wall whose box covers them but whose line does not cross theirs never fades', () => {
+    // A long east-west wall far to the south-west of the person's diagonal, and one far to the north-east.
+    expect(wallHides({ x0: -20, y0: 12, x1: 9, y1: 12.2 }, at)).toBe(false);
+    expect(wallHides({ x0: 14, y0: 9, x1: 40, y1: 9.2 }, at)).toBe(false);
+  });
+  it('a wall too far back along the diagonal is too low to hide them', () => {
+    expect(wallHides({ x0: 10 + WALL_REACH_M + 3, y0: 10 + WALL_REACH_M + 3, x1: 20, y1: 20.2 }, at)).toBe(false);
+  });
+});

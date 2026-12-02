@@ -461,6 +461,14 @@
         color: #ffe39a; text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -1px 0 #000, 0 0 12px rgba(255, 170, 60, 0.6);
         background: linear-gradient(#232836, #0b0d12); clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
       }
+      /* The Open Zone opponent on/off switch under the timer (owner, 02/12/2026): touch-sized, clearly ON (green) or OFF (grey). */
+      .th-switch { pointer-events: auto; display: flex; align-items: center; gap: 7px; margin-top: 3px; padding: 4px 10px; min-height: 28px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(10, 12, 18, 0.82); color: #cfd6e6; font: 800 10px system-ui, sans-serif; letter-spacing: 0.12em; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+      .th-switch-track { position: relative; flex: none; width: 34px; height: 18px; border-radius: 9px; background: #4a4f5c; transition: background 0.12s linear; }
+      .th-switch-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #f2f5fa; transition: transform 0.12s linear; }
+      .th-switch.on .th-switch-track { background: #3fbf63; }
+      .th-switch.on .th-switch-knob { transform: translateX(16px); }
+      .th-switch-state { min-width: 22px; text-align: left; color: #8d93a0; }
+      .th-switch.on .th-switch-state { color: #7ee08c; }
       @keyframes th-pop { from { transform: scale(1.35); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
       /* Touch screens: the controls hint is for keyboards; only an error message is shown there. */
       @media (pointer: coarse) {
@@ -856,6 +864,9 @@
         position: relative; flex: none; aspect-ratio: 0.62; background-repeat: no-repeat; background-position: 0 0;
         filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--fighter, #ff8a3d) 70%, #fff)) drop-shadow(0 0 16px color-mix(in srgb, var(--fighter, #ff8a3d) 55%, transparent)) drop-shadow(10px 6px 6px rgba(0, 0, 0, 0.55));
       }
+      /* Phones and tablets (html.lite, set by the page): the three chained drop-shadows re-drew the whole animated fighter every step and made fighter select lag (owner, 02/12/2026), so the fighter gets no filter; the glow behind it (.fe-sel-glow) and the floor shadow below stay. */
+      html.lite .fe-model { filter: none; }
+      html.lite .fe-model::after { background: radial-gradient(ellipse, rgba(0, 0, 0, 0.9), transparent 72%); }
       .fe-model::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -3%; height: 9%; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.75), transparent 70%); z-index: -1; }
       @keyframes fe-frames { from { background-position: 0 0; } to { background-position: 100% 0; } }
       /* Name. */

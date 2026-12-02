@@ -94,6 +94,8 @@ function serpent(
   preyAt: Prey | null,
   layers: InkLayers | null,
 ): void {
+  // Once it has let go of its prey it is gone with the burst of ink (the splash is drawn by its own effect): the body never reappears elsewhere.
+  if (s.phase === 'fade' && s.wrapped) return;
   const fade = s.phase === 'fade' ? clamp01(1 - s.phaseS / 0.6) : 1;
   const z = 0.45;
   // Shadow on the floor.

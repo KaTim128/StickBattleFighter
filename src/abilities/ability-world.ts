@@ -45,7 +45,7 @@ export interface AbilityTarget {
   readonly massKg?: number;
 }
 
-export type FxKind = 'cast' | 'release' | 'impact' | 'telegraph' | 'fizzle';
+export type FxKind = 'cast' | 'release' | 'impact' | 'telegraph' | 'fizzle' | 'drain';
 
 /** A presentation hook: VFX profile and sound id at a place (REQ-ABL-1, REQ-ANI-4). */
 export interface AbilityFx {
@@ -517,6 +517,10 @@ interface GrabAction {
   readonly def: AbilityDef;
   readonly dir: Vec2;
   ageS: number;
+  /** Vampiric Devour: the bite has landed. */
+  bitten?: boolean;
+  /** Vampiric Devour: the age of the last drain effect. */
+  drainedAtS?: number;
 }
 
 /** Spin Cycle under way (see `SpinDelivery`): the clap, the leg grab and the swing, or the swing of a held object. */
@@ -984,7 +988,32 @@ export class AbilityWorld {
     const d = a?.def.delivery;
     if (!a || d?.type !== 'grab') return 0;
     if (d.uppercut) return 0.15 * Math.min(1, a.ageS / 0.25);
+    if (d.devour) return d.liftM * Math.min(1, a.ageS / d.devour.pullS);
     return d.liftM * Math.min(1, a.ageS / d.liftS);
+  }
+
+  /**
+   * Vampiric Devour as it looks right now, for the drawing of both fighters: whether this fighter is the biter or the one bitten, which phase (the pull-in
+   * or the drain after the bite), how far into that phase (0 to 1), and the direction from the biter to the victim. Null when no devour involves it.
+   */
+  devourOf(id: string, host: AbilityHost): { role: 'biter' | 'victim'; phase: 'pull' | 'drain'; k: number; outX: number; outY: number } | null {
+    const a = this.actions.find((x) => x.kind === 'grab' && (x.casterId === id || x.targetId === id) && x.def.delivery.type === 'grab' && x.def.delivery.devour) as GrabAction | undefined;
+    const d = a?.def.delivery;
+    if (!a || d?.type !== 'grab' || !d.devour) return null;
+    const caster = host.fighters().find((f) => f.id === a.casterId);
+    const target = host.fighters().find((f) => f.id === a.targetId);
+    if (!caster || !target) return null;
+    const dx = target.x - caster.x;
+    const dy = target.y - caster.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const pull = a.ageS < d.devour.pullS;
+    return {
+      role: a.casterId === id ? 'biter' : 'victim',
+      phase: pull ? 'pull' : 'drain',
+      k: pull ? a.ageS / d.devour.pullS : Math.min(1, (a.ageS - d.devour.pullS) / d.devour.drainS),
+      outX: dx / len,
+      outY: dy / len,
+    };
   }
 
   /**
@@ -1573,7 +1602,7 @@ export class AbilityWorld {
           break;
         }
         this.grabOutcomes.set(casterId, { state: 'hold' });
-        host.hold?.(best.id, d.liftS + 0.5);
+        host.hold?.(best.id, d.devour ? d.devour.pullS + d.devour.drainS + 0.3 : d.liftS + 0.5);
         this.actions.push({ kind: 'grab', casterId, targetId: best.id, def, dir, ageS: 0 });
         break;
       }
@@ -1755,6 +1784,7 @@ export class AbilityWorld {
       if (this.actions[i]!.kind === 'lift' || this.actions[i]!.kind === 'fling') continue; // a tornado, or a body already in flight, carries on without him
       const gone = this.actions[i]!;
       if (gone.kind === 'spin' && gone.targetId) host.drive(gone.targetId, null, 0); // the swung fighter is dropped
+      if (gone.kind === 'grab') host.drive(gone.targetId, null, 0); // the seized fighter is let go where it stands
       if (gone.kind === 'spin' && gone.variant === 'object') host.swingHeld?.(casterId, null, 0);
       this.actions.splice(i, 1);
       host.drive(casterId, null, 0);
@@ -2626,6 +2656,32 @@ export class AbilityWorld {
         y: target.y,
         radiusM: d.slamRadiusM,
       });
+      return true;
+    }
+    if (d.devour) {
+      // Vampiric Devour: dragged in close, held at the biter's chest with the head tipped back, bitten once, then drained for a moment.
+      const lift = d.liftM * Math.min(1, a.ageS / d.devour.pullS);
+      const fixX = hold.x - target.x;
+      const fixY = hold.y - target.y;
+      const dist = Math.hypot(fixX, fixY);
+      const speed = dist < GRAB_SETTLE_M ? 0 : Math.min(GRAB_MAX_SPEED_MPS, dist / Math.max(dtS, 1e-3), dist * GRAB_GAIN_PER_S);
+      host.drive(a.targetId, dist > 1e-6 ? { x: (fixX / dist) * speed, y: (fixY / dist) * speed } : { x: 0, y: 0 }, lift);
+      if (!a.bitten) {
+        if (a.ageS < d.devour.pullS) return false;
+        a.bitten = true;
+        a.drainedAtS = a.ageS;
+        this.grabOutcomes.set(a.casterId, { state: 'slam', sinceS: 0 });
+        // The bite: the payload carries `lifesteal`, so the caster takes back the health this blow really removes, and none if it removes none.
+        host.hitFighter(a.casterId, a.targetId, a.def.payload, a.dir, a.def.look?.hitFlash);
+        host.emit({ kind: 'impact', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: a.def.sfx.impact, x: target.x, y: target.y, dirX: -a.dir.x, dirY: -a.dir.y, z: 1.35 });
+        return false;
+      }
+      if ((a.drainedAtS ?? 0) + d.devour.drainEveryS <= a.ageS) {
+        a.drainedAtS = a.ageS;
+        host.emit({ kind: 'drain', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: null, x: target.x, y: target.y, dirX: -a.dir.x, dirY: -a.dir.y, z: 1.35 });
+      }
+      if (a.ageS < d.devour.pullS + d.devour.drainS) return false;
+      host.drive(a.targetId, null, 0);
       return true;
     }
     if (d.uppercut) {

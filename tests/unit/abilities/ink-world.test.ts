@@ -37,6 +37,22 @@ const run = (a: ReturnType<typeof arena>, seconds: number) => {
   for (let i = 0; i < Math.round(seconds * 60); i++) a.world.update(1 / 60, a.host);
 };
 
+describe('Ink Serpent after the wrap (owner, 02/12/2026)', () => {
+  it('coils on its prey for the hold, then is finished at once: it never returns to where it was drawn', () => {
+    const a = arena([{ x: 4, y: 0 }]);
+    a.world.release('me', INKMASTER_KIT.a2, { x: 4, y: 0 }, a.host);
+    run(a, 4);
+    const s = a.world.ink.serpents[0]!;
+    expect(s.phase).toBe('wrap');
+    expect(s.wrapped).toBe(true);
+    // The prey stands where it was bitten: the body has been gathered onto it, not left along the old path.
+    expect(s.trail).toHaveLength(1);
+    expect(Math.hypot(s.trail[0]!.x - a.them[0]!.x, s.trail[0]!.y - a.them[0]!.y)).toBeLessThan(0.01);
+    run(a, 5); // the hold ends and the fade runs out
+    expect(a.world.ink.serpents).toHaveLength(0);
+  });
+});
+
 describe('Ink Serpent', () => {
   it('does nothing while it is drawn, then bites once and binds the target for exactly 4 seconds', () => {
     const a = arena([{ x: 4, y: 0 }]);

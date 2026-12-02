@@ -16,12 +16,13 @@ import type { Parry } from '../../abilities/ability-world';
 import { clashFactor } from '../../combat/clash';
 import { applyLoadout, type Loadout } from '../../abilities/loadout';
 import { type FightSnapshot, type FighterSnap, LAG_DEADZONE_M, SNAP_DISTANCE_M, easeToward, roundSnap } from '../../online/snapshot';
+import { toBoxFrame } from '../../core/oriented-rect';
 import { FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { NavGrid } from '../../ai/nav-grid';
 import { decideProp, PROP_SEEK_M } from '../../ai/prop-plan';
 import { showmanship } from '../../ai/showmanship';
 import { chooseTarget } from '../../ai/target-choice';
-import { abilityPose, assaultPose, barragePose, beybladePose, gunSwapPose, kamawFlurryPose, judgementPose, spinPose, stalkPose, swoopPose } from '../../animation/ability-poses';
+import { abilityPose, assaultPose, barragePose, beybladePose, devourPose, gunSwapPose, kamawFlurryPose, judgementPose, spinPose, stalkPose, swoopPose } from '../../animation/ability-poses';
 import { smoothing } from '../../animation/animator';
 import { strikePose } from '../../animation/clips';
 import {
@@ -251,6 +252,8 @@ function burstFromProfile(x: number, y: number, dir: { x: number; y: number }, p
 /** The AI's walking map: cell size, clearance round walls and furniture, refresh period (REQ-AI-5). */
 const NAV_CELL_M = 0.5;
 const NAV_CLEARANCE_M = 0.3;
+/** Close-combat hits are refused when a wall stands between the two fighters within this distance, metres. */
+const WALL_BLOCKS_HITS_WITHIN_M = 4.5;
 const NAV_REFRESH_S = 2;
 /** How often an AI re-plans its route to the target. */
 const AI_ROUTE_EVERY_S = 0.4;
@@ -986,7 +989,7 @@ export class FightArenaScene implements ArenaScene {
     this.props = new ArenaProps(arena, physics);
     // The AI's walking map round walls and furniture (REQ-AI-5), refreshed as furniture moves.
     this.nav = new NavGrid(arena.widthM, arena.heightM, NAV_CELL_M);
-    this.nav.rebuild((at) => !physics.isFree(at, NAV_CLEARANCE_M));
+    this.nav.rebuild((at) => this.navBlocked(at));
     this.climbing = new SceneClimbing(this.props, physics, {
       onLand: (f, { dropM, kind }) => {
         // Landing reactions by the real drop (owner, 13/11/2026; no damage and no knock-down since 20/11/2026): a knee
@@ -2576,7 +2579,7 @@ export class FightArenaScene implements ArenaScene {
     if (this.nav && this.physics && this.navAgeS >= NAV_REFRESH_S) {
       this.navAgeS = 0;
       const physics = this.physics;
-      this.nav.rebuild((at) => !physics.isFree(at, NAV_CLEARANCE_M));
+      this.nav.rebuild((at) => this.navBlocked(at));
     }
     f.aiRouteAgeS += stepS;
     if (f.aiRouteAgeS >= AI_ROUTE_EVERY_S) {
@@ -2661,6 +2664,18 @@ export class FightArenaScene implements ArenaScene {
       route: f.aiRoute,
       random: () => this.rng(),
     });
+    // A wall between it and its foe (the next room): nothing it throws can land, so it stops attacking the wall and walks the route to the door instead.
+    const walled = sees && this.wallBetween(f, p);
+    if (walled && f.aiRoute) {
+      out.melee = false;
+      out.heavy = false;
+      out.ability = null;
+      const rx = f.aiRoute.x - f.x;
+      const ry = f.aiRoute.y - f.y;
+      const rl = Math.hypot(rx, ry) || 1;
+      out.move = { x: rx / rl, y: ry / rl };
+      out.sprint = true;
+    }
     if (sees && c.canAct && !f.combo.attack && !caster?.cast) f.faceToward(p.x - f.x, p.y - f.y);
     // Unsighted (blinded or in the dark): no turning to the target; it faces the way it moves.
     else if (!sees && c.canAct && !f.combo.attack && !caster?.cast && Math.hypot(out.move.x, out.move.y) > 0.1)
@@ -3248,6 +3263,32 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /**
+   * Can the AI not walk here? Walls and furniture block it; a closed door does not: walking into one swings it open, so its doorway is a way through (it used to
+   * seal every room of the House, and an AI whose foe stood in the next room just pounded the wall).
+   */
+  private navBlocked(at: { x: number; y: number }): boolean {
+    const physics = this.physics;
+    if (!physics || physics.isFree(at, NAV_CLEARANCE_M)) return false;
+    for (const d of this.arena.doors ?? []) {
+      // The door's own frame (a door can be turned): across its span, and a little either side of its leaf.
+      const p = toBoxFrame(d, at.x, at.y);
+      const alongY = d.y1 - d.y0 >= d.x1 - d.x0;
+      const cx = (d.x0 + d.x1) / 2;
+      const cy = (d.y0 + d.y1) / 2;
+      const inSpan = alongY ? p.y >= d.y0 && p.y <= d.y1 : p.x >= d.x0 && p.x <= d.x1;
+      const nearLine = alongY ? Math.abs(p.x - cx) <= 0.55 : Math.abs(p.y - cy) <= 0.55;
+      if (inSpan && nearLine) return false;
+    }
+    return true;
+  }
+
+  /** Is a wall or door in the straight line between two fighters standing within close-combat range? */
+  private wallBetween(a: FighterEntity, b: FighterEntity): boolean {
+    if (!this.physics || Math.hypot(a.x - b.x, a.y - b.y) > WALL_BLOCKS_HITS_WITHIN_M) return false;
+    return this.physics.castWorldRay({ x: a.x, y: a.y }, { x: b.x, y: b.y }, false) !== null;
+  }
+
+  /**
    * The one hit path for melee and abilities (INV-5): combat rules, floating text,
    * parry, interruption, ultimate charge, burn, knockback, and the impact feel
    * (owner, 11/11/2026): white flash, contact sound, sparks along the blow,
@@ -3287,6 +3328,9 @@ export class FightArenaScene implements ArenaScene {
     },
   ): boolean {
     if (!target.body || target.combatant.isKo) return false;
+    // Nothing reaches through a wall (owner, 02/12/2026): a blow, bite, slash or blast between two fighters with a wall or door between them does not land,
+    // whatever the wall looks like on screen (it fades to show who is behind it). Far shots are stopped by the walls themselves as they fly.
+    if (attacker !== target && this.wallBetween(attacker, target)) return false;
     // The ultimate's heavier blows (Bohemeth): everything he lands knocks back harder while it lasts.
     if (attacker.buff?.knockbackFactor) s = { ...s, knockbackMps: s.knockbackMps * attacker.buff.knockbackFactor };
     // Time Stop: a blow on anything the stop holds is not applied; it is recorded and lands when time resumes.
@@ -4802,6 +4846,9 @@ export class FightArenaScene implements ArenaScene {
       tiltTarget = frame.tiltRad;
       lift = frame.liftM;
     }
+    // Vampiric Devour: the biter folds over the neck, the one bitten is dragged in and goes slack (both drawn here so it works the same in every battle).
+    const devour = !c.isKo && this.abilities ? this.abilities.world.devourOf(f.name, this.abilities) : null;
+    if (devour) pose = devourPose(pose, devour);
     // Spin Cycle (spec 5.5): the swung fighter hangs from the leg the swinger has taken, body flung out level with the floor, feet to the hand.
     const spun = !c.isKo && this.abilities ? this.abilities.world.spunBy(f.name, this.abilities) : null;
     if (spun) {

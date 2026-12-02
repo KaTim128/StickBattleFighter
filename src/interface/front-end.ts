@@ -271,6 +271,9 @@ export class FrontEnd {
     for (const img of this.root.querySelectorAll<HTMLImageElement>(`[data-face="${id}"]`)) img.src = url;
   }
 
+  /** Set by the page: fighter select now shows this fighter (its stance is drawn if it has not been yet). */
+  showStance: ((id: string) => void) | null = null;
+
   /** The fighter now picked on the select screen (the one drawn first). */
   get selectedFighter(): string {
     return this.choice.fighter;
@@ -1000,6 +1003,7 @@ export class FrontEnd {
 
     const stage = el('div', 'fe-sel-stage');
     stage.append(el('div', 'fe-sel-glow'), this.model(f.id));
+    this.showStance?.(f.id);
 
     const roster = el('div', 'fe-roster');
     for (const r of this.o.fighters) {
@@ -1080,7 +1084,6 @@ export class FrontEnd {
         },
       );
     if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
-    if (this.selectFor === 'practice') bar.append(this.opponentToggle());
     bar.append(
       dropdownField(
         'Difficulty',
@@ -1174,24 +1177,6 @@ export class FrontEnd {
     );
     bar.append(actions);
     sec.append(head, info, stage, roster, bar);
-  }
-
-  /**
-   * Open Zone "Opponent fights" (owner, 02/12/2026, one toggle for the old Fight Back and Moving dummy): ON, the dummy or any chosen opponent moves, attacks and
-   * fights back with its own AI; OFF, it stands still and passive for practice. It can also be flipped during the fight, from Settings.
-   */
-  private opponentToggle(): HTMLElement {
-    const label = el('label', 'fe-chips fe-opponent-ai');
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.dataset.opponentAi = '';
-    box.checked = this.choice.fightBack;
-    box.addEventListener('change', () => {
-      this.choice.fightBack = box.checked;
-      this.choice.dummyActive = box.checked;
-    });
-    label.append(box, el('span', 'fe-chips-label', 'Opponent fights (moves and attacks)'));
-    return label;
   }
 
   /** "Spectate" (T4): back this fighter and watch the AI play it through the tournament. */
