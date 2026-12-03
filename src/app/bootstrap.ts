@@ -420,7 +420,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             humanSquad:
               onlineRemotes && onlineSeats === 4 ? { ally: onlineRemotes[0]!, foe: onlineRemotes[2]! } : undefined,
             // 3 vs 3 (owner, 13/11/2026): both teams of three, tag team.
-            teams: teamFight ?? undefined,
+            teams:
+              teamFight ??
+              (onlineInfo?.mode === 'tag' && onlineInfo.crew && onlineInfo.foeCrew
+                ? { player: onlineInfo.crew, opponent: onlineInfo.foeCrew }
+                : undefined),
             squad: squadFight ?? undefined,
           },
         );
@@ -1324,7 +1328,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     true,
   );
   // 3 vs 3 (owner, 13/11/2026): team strips, portraits that follow the tags, the result.
-  if (teamFight && scene instanceof FightArenaScene) {
+  if ((teamFight || onlineInfo?.mode === 'tag') && scene instanceof FightArenaScene) {
     document.body.classList.add('team-mode');
     const teamHud = new TeamHud(document.body, () => codeLabel(settings.bindings.tag));
     let activeIds = '';
@@ -1343,39 +1347,41 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       debug.team = t;
     };
     onPortraits = (urls) => teamHud.setPortraits(urls);
-    scene.onMatchEnd = (winner) => {
-      const card = document.createElement('div');
-      card.className = `team-result ${winner === 'player' ? 'victory' : 'defeat'}`;
-      const h = document.createElement('h1');
-      h.className = 'team-title';
-      h.textContent = winner === 'player' ? 'VICTORY' : 'DEFEAT';
-      const p = document.createElement('p');
-      p.textContent =
-        winner === 'player'
-          ? 'Your team knocked out all three!'
-          : 'Your team was beaten. Pick a new team and try again.';
-      const row = document.createElement('div');
-      row.className = 'fe-row';
-      const again = document.createElement('button');
-      again.type = 'button';
-      again.className = 'fe-go team-rematch';
-      again.textContent = 'Rematch';
-      again.addEventListener('click', () =>
-        goToTeamFight(teamFight.player, sceneName, params.get('difficulty') ?? DEFAULT_DIFFICULTY),
-      );
-      const back = document.createElement('button');
-      back.type = 'button';
-      back.className = 'fe-back team-menu';
-      back.textContent = 'Game Modes';
-      back.addEventListener('click', () => {
-        card.remove();
-        front.setOpen(true, 'modes');
-      });
-      row.append(again, back);
-      card.append(h, p, row);
-      document.body.appendChild(card);
-      setPaused('result', true);
-    };
+    // Online the server ends the match and the room's own result note is shown instead of this card.
+    if (teamFight && !onlineInfo)
+      scene.onMatchEnd = (winner) => {
+        const card = document.createElement('div');
+        card.className = `team-result ${winner === 'player' ? 'victory' : 'defeat'}`;
+        const h = document.createElement('h1');
+        h.className = 'team-title';
+        h.textContent = winner === 'player' ? 'VICTORY' : 'DEFEAT';
+        const p = document.createElement('p');
+        p.textContent =
+          winner === 'player'
+            ? 'Your team knocked out all three!'
+            : 'Your team was beaten. Pick a new team and try again.';
+        const row = document.createElement('div');
+        row.className = 'fe-row';
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'fe-go team-rematch';
+        again.textContent = 'Rematch';
+        again.addEventListener('click', () =>
+          goToTeamFight(teamFight.player, sceneName, params.get('difficulty') ?? DEFAULT_DIFFICULTY),
+        );
+        const back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'fe-back team-menu';
+        back.textContent = 'Game Modes';
+        back.addEventListener('click', () => {
+          card.remove();
+          front.setOpen(true, 'modes');
+        });
+        row.append(again, back);
+        card.append(h, p, row);
+        document.body.appendChild(card);
+        setPaused('result', true);
+      };
   }
   // 2 vs 2: the result card with a rematch.
   if (squadFight && !onlineInfo && scene instanceof FightArenaScene) {

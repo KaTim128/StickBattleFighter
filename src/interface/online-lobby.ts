@@ -56,6 +56,8 @@ export class OnlineLobby {
 
   /** The in-room chat: its button shows (top left) once this player is in a room. */
   private readonly chat: ChatPanel;
+  /** Tag Team: the three fighters being chosen (sent to the room once all three are different). */
+  private crewDraft: string[] = ['', '', ''];
 
   constructor(private readonly o: LobbyOptions) {
     this.chat = new ChatPanel(document.body, {
@@ -98,6 +100,9 @@ export class OnlineLobby {
           // A Duel's opponent; in a 2 vs 2 the first foe, with the partner and the second foe alongside.
           theirs: m.seats[count === 2 ? mate! : foeA!]?.fighter ?? '',
           ...(m.mode === 'open' ? { mode: 'open' as const } : {}),
+          ...(m.mode === 'tag' && m.seats[seat]?.crew && m.seats[mate!]?.crew
+            ? { mode: 'tag' as const, crew: m.seats[seat]!.crew, foeCrew: m.seats[mate!]!.crew }
+            : {}),
           ...(count === 4
             ? { mode: '2v2' as const, ally: m.seats[mate!]?.fighter ?? '', foe2: m.seats[foeB!]?.fighter ?? '' }
             : {}),
@@ -372,12 +377,13 @@ export class OnlineLobby {
     const list = el('ul', 'ol-members');
     for (const m of v.members) {
       const f = this.o.fighters.find((x) => x.id === m.fighter);
+      const crewNames = m.crew?.map((id) => this.o.fighters.find((x) => x.id === id)?.name ?? id).join(', ');
       const side = v.mode === '2v2' ? `${m.team === 0 ? 'Team A' : 'Team B'} - ` : '';
       list.append(
         el(
           'li',
           '',
-          `${side}${m.name}${m.host ? ' (host)' : ''} - ${f?.name ?? 'no fighter'} - ${m.connected ? (m.ready ? 'READY' : 'not ready') : 'reconnecting'}`,
+          `${side}${m.name}${m.host ? ' (host)' : ''} - ${v.mode === 'tag' ? (crewNames ?? 'no team yet') : (f?.name ?? 'no fighter')} - ${m.connected ? (m.ready ? 'READY' : 'not ready') : 'reconnecting'}`,
         ),
       );
     }
@@ -400,7 +406,33 @@ export class OnlineLobby {
       for (const f of this.o.fighters) pick.append(new Option(f.name, f.id));
       pick.value = me?.fighter ?? '';
       pick.addEventListener('change', () => pick.value && this.client.send({ t: 'pick', fighter: pick.value }));
-      // Multiplayer game modes: the host picks 1 vs 1, 2 vs 2 or the Open Zone (free respawn and fighter change, no winner); Tag Team is listed so the choice is visible.
+      // Tag Team: three different fighters instead of one; the first starts in the arena and Tag brings in the next.
+      const crewBox = el('div', 'ol-crew');
+      if (v.mode === 'tag') {
+        if (this.crewDraft.every((x) => !x) && me?.crew) this.crewDraft = [...me.crew];
+        const note = el('p', 'fe-sub', 'Pick your team of three. The first one starts; Tag swaps in the next.');
+        crewBox.append(note);
+        ['Fighter 1 (starts)', 'Fighter 2', 'Fighter 3'].forEach((label, i) => {
+          const s = el('select', 'ol-select ol-crew-pick');
+          s.setAttribute('aria-label', label);
+          s.append(new Option(label, ''));
+          for (const f of this.o.fighters) s.append(new Option(f.name, f.id));
+          s.value = this.crewDraft[i] ?? '';
+          s.addEventListener('change', () => {
+            this.crewDraft[i] = s.value;
+            const chosen = this.crewDraft.filter(Boolean);
+            if (chosen.length === 3 && new Set(chosen).size === 3) {
+              this.message = '';
+              this.client.send({ t: 'crew', fighters: [...this.crewDraft] });
+            } else {
+              this.message = chosen.length === 3 ? 'Pick three different fighters.' : '';
+              this.render();
+            }
+          });
+          crewBox.append(s);
+        });
+      }
+      // Multiplayer game modes: the host picks 1 vs 1, 2 vs 2, Tag Team (teams of three) or the Open Zone (free respawn and fighter change, no winner).
       const modes = el('div', 'ol-modes');
       modes.setAttribute('role', 'radiogroup');
       modes.setAttribute('aria-label', 'Multiplayer game mode');
@@ -408,11 +440,11 @@ export class OnlineLobby {
         ['duel', '1 vs 1 Duel', true],
         ['2v2', '2 vs 2', true],
         ['open', 'Open Zone', true],
-        ['tag', 'Tag Team (coming soon)', false],
+        ['tag', 'Tag Team', true],
       ] as const) {
         const on = ready && id === v.mode;
         const m = btn(name, `ol-mode${on ? ' selected' : ''}`, () => {
-          if (id === 'duel' || id === '2v2' || id === 'open') this.client.send({ t: 'mode', mode: id });
+          this.client.send({ t: 'mode', mode: id });
         });
         m.dataset.mode = id;
         m.disabled = !ready || !host;
@@ -445,8 +477,8 @@ export class OnlineLobby {
       const ready = btn(me?.ready ? 'Not ready' : 'Ready', 'fe-go', () =>
         this.client.send({ t: 'ready', ready: !me?.ready }),
       );
-      ready.disabled = !me?.fighter;
-      box.append(pick, arena, ready);
+      ready.disabled = v.mode === 'tag' ? !me?.crew : !me?.fighter;
+      box.append(...(v.mode === 'tag' ? [crewBox] : [pick]), arena, ready);
       if (host) {
         const start = btn('Start', 'fe-go', () => this.client.send({ t: 'start' }));
         const sides = [0, 1].map((t) => v.members.filter((m) => m.team === t).length);

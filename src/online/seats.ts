@@ -7,8 +7,11 @@ import { type ArenaLayout, SQUAD_SPREAD_M } from '../data/arenas/arena-layout';
  * "the player" of its own copy of the fight, so each phone sees the fight from its own side; `remoteSeats` says which other seats are which of the scene's
  * other fighters, and `layoutForSeat` puts everyone where the server put them.
  */
-/** `open` is the multiplayer Open Zone: two players, no match to win, free respawn and character change. */
-export type OnlineMode = 'duel' | '2v2' | 'open';
+/**
+ * `open` is the multiplayer Open Zone: two players, no match to win, free respawn and character change. `tag` is Tag Team (Phase 3): two players, each with a
+ * team of three fighters, one in the arena at a time, swapped with the Tag button (the offline 3 vs 3 rules, src/modes/team).
+ */
+export type OnlineMode = 'duel' | '2v2' | 'open' | 'tag';
 export type Seat = 0 | 1 | 2 | 3;
 
 export const seatCount = (mode: OnlineMode): 2 | 4 => (mode === '2v2' ? 4 : 2);

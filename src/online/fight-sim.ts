@@ -25,7 +25,7 @@ export interface FightSetup {
   /** Defaults to a Duel. */
   readonly mode?: OnlineMode;
   /** In fight-seat order: 2 for a Duel; 4 for a 2 vs 2 (seats 0 and 1 are one team, 2 and 3 the other). */
-  readonly seats: readonly { readonly fighter: string }[];
+  readonly seats: readonly { readonly fighter: string; readonly crew?: readonly string[] }[];
 }
 
 export interface FightResult {
@@ -90,6 +90,10 @@ export class FightSim {
       // The Open Zone has no match to win: nobody is out for good, a KO gets back up, and the session runs until a player ends it.
       ...(setup.mode === 'open' ? {} : { match: { spectate: false } }),
       humanOpponent: count === 2 ? two : three,
+      // Tag Team: each seat brings a team of three; the scene's team rules do the tagging, the KO replacement and the end of the match.
+      ...(setup.mode === 'tag' && setup.seats[0]?.crew && setup.seats[1]?.crew
+        ? { teams: { player: setup.seats[0].crew, opponent: setup.seats[1].crew } }
+        : {}),
       ...(count === 4 ? { squad: { ally: fighter(1), foe: fighter(3) }, humanSquad: { ally: two, foe: four } } : {}),
     });
     const scenes = new SceneManager();

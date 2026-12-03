@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Online Tag Team (03/12/2026, TD-201)
+- Added: room mode `tag` (a team of three per player), the `crew` message, the `tag` press, server-driven teams with `team` in each snapshot, the lobby's three pickers and the team strips/TAG button online.
+- Tests: room unit tests; online-tag-team integration test (4); tag-team-browser-check.mjs 7/7 and tag-team-lobby-check.mjs 7/7 (real browsers, local Worker); full vitest 1745 passed; tsc clean (game and Worker); vite build OK. Biome: the same 5 errors as before, none new.
+- Not verified: real phones, a deployed Worker (NOT redeployed yet: the Worker and the preview need the owner's approval for this change), a match played to its end, the 300 s time-up.
+- Next: owner approval to redeploy; Phase 4 compact non-scrollable host/join UI.
+
 ## Multiplayer chat (03/12/2026, TD-200)
 - Added: in-room chat (protocol, Room rules, Worker relay, `ChatPanel`, CSS, lobby and fight-page wiring).
 - Tests: room unit tests; chat-browser-check.mjs 15/15 (two browsers, local Worker); full vitest 1736 passed; tsc clean (game and Worker); vite build OK. Biome: 5 errors remain from before this work (noVoidTypeReturn in room-object.ts and bootstrap.ts), none new.

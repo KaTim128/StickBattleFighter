@@ -235,6 +235,9 @@ export interface OnlineFightInfo {
   readonly mode?: OnlineMode;
   readonly ally?: string;
   readonly foe2?: string;
+  /** Tag Team only: your team of three and the opponent's, in the order they come into the arena. */
+  readonly crew?: readonly string[];
+  readonly foeCrew?: readonly string[];
 }
 
 export const ONLINE_STORAGE_KEY = 'sa.online';

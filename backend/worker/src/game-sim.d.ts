@@ -6,7 +6,7 @@ declare module 'game-sim' {
   export interface FightSetup {
     readonly arena: import('../../../src/online/protocol').OnlineArena;
     readonly mode?: import('../../../src/online/seats').OnlineMode;
-    readonly seats: readonly { readonly fighter: string }[];
+    readonly seats: readonly { readonly fighter: string; readonly crew?: readonly string[] }[];
   }
   export class FightSim {
     static create(setup: FightSetup): Promise<FightSim>;

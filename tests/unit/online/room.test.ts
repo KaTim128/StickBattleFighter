@@ -327,7 +327,8 @@ describe('2 vs 2 rooms (owner, 03/12/2026)', () => {
 
   it('mode and team messages are validated', () => {
     expect(parseClientMessage('{"t":"mode","mode":"2v2"}')).toMatchObject({ ok: true });
-    expect(parseClientMessage('{"t":"mode","mode":"tag"}').ok).toBe(false);
+    expect(parseClientMessage('{"t":"mode","mode":"tag"}').ok).toBe(true);
+    expect(parseClientMessage('{"t":"mode","mode":"3v3"}').ok).toBe(false);
     expect(parseClientMessage('{"t":"team","team":1}')).toMatchObject({ ok: true });
     expect(parseClientMessage('{"t":"team","team":2}').ok).toBe(false);
   });
@@ -389,5 +390,71 @@ describe('2 vs 2 rooms (owner, 03/12/2026)', () => {
     expect(parseClientMessage('{"t":"chat","text":"gg"}')).toEqual({ ok: true, value: { t: 'chat', text: 'gg' } });
     expect(parseClientMessage('{"t":"chat","text":"  "}')).toMatchObject({ ok: false, code: 'bad-chat' });
     expect(parseClientMessage('{"t":"chat"}').ok).toBe(false);
+  });
+});
+
+describe('Tag Team rooms (Phase 3, owner 03/12/2026)', () => {
+  const crew = ['inferno', 'vesper', 'rawa'];
+  const tag = () => {
+    const r = lobby();
+    expect(r.setMode('a', 'tag').ok).toBe(true);
+    return r;
+  };
+
+  it('the host can pick Tag Team; it is a two-player mode', () => {
+    const r = tag();
+    expect(r.mode).toBe('tag');
+    expect(r.setMode('b', 'duel').ok).toBe(false);
+    expect(room().join('x', 'X', 0).ok).toBe(true);
+  });
+
+  it('a team is three different available fighters, only in Tag Team, and the first one is the lead', () => {
+    const r = tag();
+    expect(r.setCrew('a', ['inferno', 'inferno', 'rawa']).ok).toBe(false);
+    expect(r.setCrew('a', ['inferno', 'vesper']).ok).toBe(false);
+    expect(r.setCrew('a', ['inferno', 'vesper', 'nobody']).ok).toBe(false);
+    expect(r.setCrew('a', crew).ok).toBe(true);
+    const mine = r.view('a').members.find((m) => m.id === r.view('a').you)!;
+    expect(mine.crew).toEqual(crew);
+    expect(mine.fighter).toBe('inferno');
+    const duel = lobby();
+    expect(duel.setCrew('a', crew).ok).toBe(false);
+    expect(r.pick('a', 'rawa').ok).toBe(false); // a single pick makes no team
+  });
+
+  it('ready and start need a team of three from both players, and the setup carries both teams in seat order', () => {
+    const r = tag();
+    expect(r.setReady('a', true).ok).toBe(false);
+    expect(r.setCrew('a', crew).ok).toBe(true);
+    expect(r.setCrew('b', ['rawa', 'inferno', 'vesper']).ok).toBe(true);
+    expect(r.setReady('a', true).ok).toBe(true);
+    expect(r.setReady('b', true).ok).toBe(true);
+    expect(r.start('a').ok).toBe(true);
+    const s = r.setup();
+    expect(s.mode).toBe('tag');
+    expect(s.players.map((p) => p.crew)).toEqual([crew, ['rawa', 'inferno', 'vesper']]);
+  });
+
+  it('changing a team unreadies everyone, and a restored room keeps the teams', () => {
+    const r = tag();
+    r.setCrew('a', crew);
+    r.setCrew('b', crew);
+    r.setReady('a', true);
+    r.setReady('b', true);
+    r.setCrew('b', ['rawa', 'vesper', 'inferno']);
+    expect(r.view('a').members.every((m) => !m.ready)).toBe(true);
+    const back = Room.restore(JSON.parse(JSON.stringify(r.snapshot())), FIGHTERS);
+    expect(back.view('a').members.map((m) => m.crew)).toEqual([crew, ['rawa', 'vesper', 'inferno']]);
+  });
+
+  it('the team message is validated: exactly three different well-formed ids', () => {
+    const ok = parseClientMessage(JSON.stringify({ t: 'crew', fighters: crew }));
+    expect(ok.ok).toBe(true);
+    for (const fighters of [[], ['a', 'b'], ['a', 'a', 'b'], ['a', 'b', 'C!'], 'abc', ['a', 'b', 'c', 'd']])
+      expect(parseClientMessage(JSON.stringify({ t: 'crew', fighters })).ok).toBe(false);
+    expect(
+      parseClientMessage('{"t":"input","frame":{"seq":1,"mx":0,"my":0,"melee":false,"sprint":false,"press":["tag"]}}')
+        .ok,
+    ).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import {
   CHAT_HISTORY,
   type ChatLine,
+  CREW_SIZE,
   type ErrorCode,
   MAX_NAME_LENGTH,
   type MemberView,
@@ -34,6 +35,8 @@ interface Member {
   id: string;
   name: string;
   fighter: string | null;
+  /** Tag Team: the team of three (`fighter` is its first). */
+  crew?: string[] | null;
   ready: boolean;
   team: 0 | 1;
   connectedAt: number | null;
@@ -170,7 +173,22 @@ export class Room {
     if (!m) return fail('no-such-room', 'You are not in this room.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
     if (!this.fighters.has(fighter)) return fail('bad-fighter', 'That fighter is not available online.');
+    if (this.mode === 'tag') return fail('bad-fighter', 'Tag Team needs a team of three.');
     m.fighter = fighter;
+    this.unready();
+    return ok(undefined);
+  }
+
+  /** Tag Team: a player picks their team of three different fighters; the first one starts in the arena. */
+  setCrew(id: string, crew: readonly string[]): RoomResult {
+    const m = this.members.get(id);
+    if (!m) return fail('no-such-room', 'You are not in this room.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    if (this.mode !== 'tag') return fail('wrong-phase', 'This room is not playing Tag Team.');
+    if (crew.length !== CREW_SIZE || new Set(crew).size !== CREW_SIZE || !crew.every((f) => this.fighters.has(f)))
+      return fail('bad-fighter', 'A team is three different fighters that are available online.');
+    m.crew = [...crew];
+    m.fighter = crew[0]!;
     this.unready();
     return ok(undefined);
   }
@@ -200,6 +218,7 @@ export class Room {
     if (!m) return fail('no-such-room', 'You are not in this room.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
     if (ready && !m.fighter) return fail('not-ready', 'Pick a fighter first.');
+    if (ready && this.mode === 'tag' && !m.crew) return fail('not-ready', 'Pick your team of three first.');
     m.ready = ready;
     return ok(undefined);
   }
@@ -245,6 +264,8 @@ export class Room {
         'not-ready',
         need === 2 ? 'Both players must be connected and ready.' : 'All four players must be connected and ready.',
       );
+    if (this.mode === 'tag' && !all.every((m) => m.crew))
+      return fail('not-ready', 'Both players need a team of three.');
     if (this.mode === '2v2' && all.filter((m) => m.team === 0).length !== 2)
       return fail('not-ready', 'Each team needs two players.');
     this.seatOrder =
@@ -355,14 +376,27 @@ export class Room {
   }
 
   /** The fighters and the arena, once started: what the fight is built from. Players are in fight-seat order. */
-  setup(): { arena: OnlineArena; mode: OnlineMode; players: { id: string; name: string; fighter: string }[] } {
+  setup(): {
+    arena: OnlineArena;
+    mode: OnlineMode;
+    players: { id: string; name: string; fighter: string; crew?: string[] }[];
+  } {
     const order = this.seatOrder ?? [...this.members.keys()];
     return {
       arena: this.arena,
       mode: this.mode,
       players: order.flatMap((id) => {
         const m = this.members.get(id);
-        return m ? [{ id: m.id, name: m.name, fighter: m.fighter ?? '' }] : [];
+        return m
+          ? [
+              {
+                id: m.id,
+                name: m.name,
+                fighter: m.fighter ?? '',
+                ...(this.mode === 'tag' && m.crew ? { crew: [...m.crew] } : {}),
+              },
+            ]
+          : [];
       }),
     };
   }
@@ -383,6 +417,7 @@ export class Room {
       connected: m.connectedAt !== null,
       host: m.id === this.hostId,
       team: m.team,
+      crew: m.crew ?? null,
     }));
     return {
       code: this.code,

@@ -743,6 +743,11 @@ export class FightArenaScene implements ArenaScene {
     return f === this.squad[0] ? this.humanSquad.ally : f === this.squad[1] ? this.humanSquad.foe : null;
   }
 
+  /** Every member of both Tag Team teams (the ones on the bench too). */
+  private teamMembers(): FighterEntity[] {
+    return this.teams ? [...this.teams.membersOf('player'), ...this.teams.membersOf('opponent')] : [];
+  }
+
   /** One snapshot of every fighter for the online server to send (TD-188); read only, never changes the fight. */
   onlineSnapshot(tick: number, acked: readonly number[]): FightSnapshot {
     const of = (f: FighterEntity) =>
@@ -761,7 +766,23 @@ export class FightArenaScene implements ArenaScene {
       this.squad.length > 0
         ? [this.playerFighter, this.squad[0]!, this.dummyFighter, this.squad[1]!]
         : [this.playerFighter, this.dummyFighter];
-    return { tick, timeS: this.simTimeS, fighters: all.map(of), acked };
+    const t = this.teams;
+    return {
+      tick,
+      timeS: this.simTimeS,
+      fighters: all.map(of),
+      acked,
+      ...(t
+        ? {
+            team: {
+              active: [t.activeIndex('player'), t.activeIndex('opponent')],
+              hp: [t.healthFractions('player'), t.healthFractions('opponent')].map((a) =>
+                a.map((v) => Math.round(v * 1000) / 1000),
+              ),
+            },
+          }
+        : {}),
+    };
   }
 
   /** Online client: the direction your fighter's beam points while it pours (radians), sent to the server so everyone sees it steer alike. */
@@ -787,6 +808,17 @@ export class FightArenaScene implements ArenaScene {
    *  - Health is the server's alone (`serverHealth`): local hits flinch at once but the bars and KOs follow the server, so both screens agree.
    */
   applyOnlineState(view: OnlineView, stepS: number): void {
+    // Tag Team: bring in the teammates the server has in the arena and take every member's health before anything else (a tag changes who "mine" is).
+    if (this.teams) {
+      this.teams.serverDriven = true;
+      for (const m of this.teamMembers()) m.combatant.serverHealth = true;
+      if (view.team) {
+        this.teams.setActive('player', view.team.me.active);
+        this.teams.setActive('opponent', view.team.foe.active);
+        this.teams.syncHealth('player', view.team.me.hp);
+        this.teams.syncHealth('opponent', view.team.foe.hp);
+      }
+    }
     const mine = this.playerFighter;
     const remotes = this.remoteFighters();
     mine.combatant.serverHealth = true;
@@ -1483,7 +1515,15 @@ export class FightArenaScene implements ArenaScene {
   /** Movement, jump, Button 1 (tap = attack, hold = block) and dodge for the player. */
   private controlPlayer(f: FighterEntity, stepS: number): void {
     // 3 vs 3: Tag swaps in the next teammate (the incoming fighter takes over from here).
-    if (this.intents.consumeTag() && this.teams?.tryTag('player', this.canTag(f))) return;
+    if (this.intents.consumeTag()) {
+      // Online the server decides every tag (a press is only sent to it); a client waits for the snapshot that brings the teammate in.
+      if (
+        this.teams &&
+        !this.teams.serverDriven &&
+        this.teams.tryTag(f === this.dummyFighter ? 'opponent' : 'player', this.canTag(f))
+      )
+        return;
+    }
     const c = f.combatant;
     const air = f.airborne;
     const jumpFromUtility = this.stepInteract(f, stepS);

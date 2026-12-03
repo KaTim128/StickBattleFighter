@@ -29,6 +29,11 @@ export interface FightSnapshot {
   readonly fighters: readonly FighterSnap[];
   /** The last input number the server applied for each seat (the client drops its older pending inputs). */
   readonly acked: readonly number[];
+  /**
+   * Tag Team only, in fight-seat order: which member of each side's team is in the arena, and each member's health (the bench rests and a KO is replaced by
+   * the server alone, so every phone shows the same team strips).
+   */
+  readonly team?: { readonly active: readonly number[]; readonly hp: readonly (readonly number[])[] };
 }
 
 const round = (v: number, places: number): number => {

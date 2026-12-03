@@ -28,6 +28,7 @@ export class NetInput {
       else if (k === 'heavy') i.pressHeavy();
       else if (k === 'dodge') i.pressDodge();
       else if (k === 'jump') i.pressJump();
+      else if (k === 'tag') i.pressTag();
       else if (k === 'interact' || k === 'interactJump') {
         i.interactPress(k === 'interactJump');
         i.interactRelease();

@@ -40,6 +40,10 @@ export class SceneTeams {
     this.members = { player, opponent };
   }
 
+  membersOf(side: TeamSide): readonly FighterEntity[] {
+    return this.members[side];
+  }
+
   activeFighter(side: TeamSide): FighterEntity {
     return this.members[side][this.active[side]]!;
   }
@@ -48,10 +52,17 @@ export class SceneTeams {
     return this.members[side].map((f) => ({ hpFrac: f.combatant.hp / f.combatant.stats.maxHp, ko: f.combatant.isKo }));
   }
 
+  /**
+   * Online client (Tag Team): the server alone decides every tag, the KO replacement and the bench's recovery; this copy only follows it (`setActive`,
+   * `syncHealth`), so two phones can never disagree about who is in the arena.
+   */
+  serverDriven = false;
+
   /** Every fixed step: cooldowns, a KO'd fighter replaced after a beat. */
   step(dtS: number): void {
     for (const side of ['player', 'opponent'] as const) {
       this.cooldownS[side] = Math.max(0, this.cooldownS[side] - dtS);
+      if (this.serverDriven) continue;
       const active = this.activeFighter(side);
       if (active.combatant.isKo && this.koSwapS[side] === null) {
         if (nextStanding(this.view(side), this.active[side]) !== null) this.koSwapS[side] = TEAM.koSwapDelayS;
@@ -75,6 +86,31 @@ export class SceneTeams {
     this.bringIn(side, next);
     this.cooldownS[side] = TEAM.tagCooldownS;
     return true;
+  }
+
+  /** Which member each side has in the arena (the index in its team). */
+  activeIndex(side: TeamSide): number {
+    return this.active[side];
+  }
+
+  /** Online client: bring in the member the server says is in the arena (starts the tag cooldown on the HUD, like a real tag). */
+  setActive(side: TeamSide, index: number): void {
+    if (index === this.active[side] || !this.members[side][index]) return;
+    this.bringIn(side, index);
+    this.cooldownS[side] = TEAM.tagCooldownS;
+  }
+
+  /** Online client: every member's health as the server has it (fractions of maximum health, in team order). */
+  syncHealth(side: TeamSide, fractions: readonly number[]): void {
+    this.members[side].forEach((f, i) => {
+      const frac = fractions[i];
+      if (frac !== undefined) f.combatant.syncFromServer(frac * f.combatant.stats.maxHp, null);
+    });
+  }
+
+  /** The members' health fractions in team order (for the server's snapshot). */
+  healthFractions(side: TeamSide): number[] {
+    return this.members[side].map((f) => Math.max(0, f.combatant.hp / f.combatant.stats.maxHp));
   }
 
   /** The AI's wish to tag (hurt, with a fresher teammate), or null. */

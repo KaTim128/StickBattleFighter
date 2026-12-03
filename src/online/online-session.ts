@@ -23,6 +23,11 @@ export interface OnlineView {
   readonly deadzoneM: number;
   /** A snapshot arrived since the last step: correct the opponent toward it (between snapshots the opponent moves on its own controls). */
   readonly fresh: boolean;
+  /** Tag Team: who is in the arena on each side and every member's health, from this phone's side (null in every other mode). */
+  readonly team: {
+    readonly me: { readonly active: number; readonly hp: readonly number[] };
+    readonly foe: { readonly active: number; readonly hp: readonly number[] };
+  } | null;
 }
 
 export interface OnlineScene {
@@ -42,6 +47,14 @@ const STICK_STEP = 0.05;
 const AIM_STEP = 0.035;
 
 const quantise = (v: number): number => Math.round(Math.round(v / STICK_STEP) * STICK_STEP * 100) / 100;
+
+/** The snapshot's Tag Team data read from one seat's side (a Duel: seat 0 and 1 are the two sides). */
+function teamView(team: FightSnapshot['team'], seat: number): OnlineView['team'] {
+  if (!team) return null;
+  const mine = Math.min(1, seat);
+  const side = (i: number) => ({ active: team.active[i] ?? 0, hp: team.hp[i] ?? [] });
+  return { me: side(mine), foe: side(1 - mine) };
+}
 
 export class OnlineSession {
   private readonly buffer = new SnapshotBuffer();
@@ -162,6 +175,7 @@ export class OnlineSession {
         deadzoneM: this.rttS > 0 ? lagDeadzoneM(this.rttS) : LAG_DEADZONE_M,
         others: this.remoteSeatList.flatMap((o) => last.fighters[o] ?? []),
         fresh: this.fresh,
+        team: teamView(last.team, this.seat),
       },
       stepS,
     );

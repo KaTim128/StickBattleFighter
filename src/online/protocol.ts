@@ -14,7 +14,10 @@ export const ONLINE_ARENAS = ['colosseum', 'office', 'house'] as const;
 export type OnlineArena = (typeof ONLINE_ARENAS)[number];
 
 /** The modes a room can host (owner, 03/12/2026: Phase 2 adds 2 vs 2; Tag Team comes later). */
-export const ONLINE_MODES = ['duel', '2v2', 'open'] as const;
+export const ONLINE_MODES = ['duel', '2v2', 'open', 'tag'] as const;
+
+/** Tag Team: each player brings this many different fighters. */
+export const CREW_SIZE = 3;
 
 /** In-room text chat (owner, 03/12/2026): short messages between the players of a room, in the lobby and during a fight. */
 export const CHAT_MAX_LENGTH = 120;
@@ -56,6 +59,8 @@ export interface MemberView {
   readonly host: boolean;
   /** 0 or 1: the side this player fights on in 2 vs 2 (a Duel ignores it). */
   readonly team: 0 | 1;
+  /** Tag Team: the player's team of three, the one that starts first (null until chosen). */
+  readonly crew: readonly string[] | null;
 }
 
 /** What every client is shown of a room. */
@@ -75,6 +80,8 @@ export type ClientMessage =
   /** `token` is the secret this player was given on joining (`RoomView.you`); sending it again takes their seat back after a dropped connection. */
   | { readonly t: 'hello'; readonly name: string; readonly token?: string }
   | { readonly t: 'pick'; readonly fighter: string }
+  /** Tag Team: choose the team of three, in the order they come into the arena (the first starts). */
+  | { readonly t: 'crew'; readonly fighters: readonly string[] }
   | { readonly t: 'arena'; readonly arena: OnlineArena }
   | { readonly t: 'mode'; readonly mode: OnlineMode }
   /** Choose a side in 2 vs 2 (each side holds two players). */
@@ -105,6 +112,8 @@ export const PRESS_KINDS = [
   'ult',
   'interact',
   'interactJump',
+  /** Tag Team: swap in the next teammate. */
+  'tag',
 ] as const;
 export type PressKind = (typeof PRESS_KINDS)[number];
 
@@ -135,7 +144,7 @@ export type ServerMessage =
       readonly arena: OnlineArena;
       readonly mode: OnlineMode;
       /** In seat order: a Duel has 2, a 2 vs 2 has 4 (seats 0 and 1 are one team, 2 and 3 the other). A client finds its own seat from `RoomView.you`. */
-      readonly seats: readonly { readonly fighter: string; readonly name: string }[];
+      readonly seats: readonly { readonly fighter: string; readonly name: string; readonly crew?: readonly string[] }[];
     }
   /**
    * One tick of the running fight. `relay` is the OTHER player's control frames the server applied since the last snapshot it sent you (frames with no
@@ -220,6 +229,15 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
       return typeof m.fighter === 'string' && /^[a-z0-9-]{1,32}$/.test(m.fighter)
         ? { ok: true, value: { t: 'pick', fighter: m.fighter } }
         : bad('bad-fighter', 'Unknown fighter.');
+    case 'crew': {
+      const f = m.fighters;
+      return Array.isArray(f) &&
+        f.length === CREW_SIZE &&
+        f.every((x) => typeof x === 'string' && /^[a-z0-9-]{1,32}$/.test(x)) &&
+        new Set(f).size === CREW_SIZE
+        ? { ok: true, value: { t: 'crew', fighters: f as string[] } }
+        : bad('bad-fighter', 'A team is three different fighters.');
+    }
     case 'arena':
       return (ONLINE_ARENAS as readonly unknown[]).includes(m.arena)
         ? { ok: true, value: { t: 'arena', arena: m.arena as OnlineArena } }
