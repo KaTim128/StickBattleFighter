@@ -1,5 +1,11 @@
 {
-  "fighters": {},
+  "fighters": {
+    "shroud": {
+      "stats": {
+        "power": 1.07
+      }
+    }
+  },
   "settings": {},
   "version": 1
 }
