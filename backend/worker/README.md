@@ -6,3 +6,13 @@ Local test: `npm i --legacy-peer-deps`, then `npx wrangler dev --local --port 87
 **Deployed 02/12/2026 (owner request)** at `https://stickman-arena-online.stickman-arena-online.workers.dev`, `ALLOWED_ORIGIN = https://katim128.github.io`. Redeploy only at the owner's request: `npx wrangler deploy` from this folder with `CLOUDFLARE_API_TOKEN` set in the environment (never in files). The Pages build points at it through `VITE_ONLINE_URL` in `.github/workflows/deploy-pages.yml`.
 
 Free plan only: SQLite-backed Durable Object (`new_sqlite_classes`), hibernating WebSockets, one alarm per room, rooms close after 60 s idle. Test locally with `npx wrangler dev --local --port 8798 --var ALLOWED_ORIGIN:'*'`.
+
+## Config publishing (TD-194)
+Routes `/api/admin/config/{status,current,history,version,publish}`. Set the secrets yourself, never in files:
+```bash
+npx wrangler secret put ADMIN_TOKEN
+```
+```bash
+npx wrangler secret put GITHUB_TOKEN
+```
+`ADMIN_TOKEN` is 24 or more random characters. `GITHUB_TOKEN` is a fine-grained token for the one repository with Contents read and write. `GITHUB_REPO` and `CONFIG_BRANCH` are in `wrangler.toml`. Local check: `node backend/worker/scripts/config-publish-check.mjs`.

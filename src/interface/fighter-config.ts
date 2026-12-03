@@ -108,11 +108,11 @@ export function renderConfigPanel(
   const actions = document.createElement('div');
   actions.className = 'fc-actions';
   const close = button('fc-close', 'Close', () => onClose(false));
-  const reset = button('fc-reset', 'Reset to default', () => {
+  const reset = button('fc-reset', 'Reset to public', () => {
     host.reset(fighterId);
     onClose(true);
   });
-  const save = button('fc-save', 'Save changes', () => {
+  const save = button('fc-save', 'Local Save', () => {
     const errors = host.save(fighterId, values);
     if (errors.length === 0) {
       onClose(true);

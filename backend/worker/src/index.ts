@@ -1,3 +1,4 @@
+import { handleConfigRequest, type PublishEnv } from 'config-service';
 import { isRoomCode, makeRoomCode } from '../../../src/online/protocol';
 
 export { RoomObject } from './room-object';
@@ -6,9 +7,10 @@ export { RoomObject } from './room-object';
  * The online front door (owner, 02/12/2026; TD-188). Routes:
  *   POST /api/rooms            creates a private room and returns { code }
  *   GET  /api/rooms/:code/ws   opens the WebSocket to that room's Durable Object (the page must be on the allowed origin)
+ *   /api/admin/config/*        Public Save: the admin's configuration publishing (TD-194), protected by the ADMIN_TOKEN secret; see `src/config/publish-service.ts`
  * Nothing is stored beyond the room's lifetime and no personal data is kept: a player is a display name and a random token.
  */
-export interface Env {
+export interface Env extends PublishEnv {
   ROOMS: DurableObjectNamespace;
   ALLOWED_ORIGIN: string;
 }
@@ -21,8 +23,8 @@ function cors(env: Env, origin: string | null): Record<string, string> {
   return allowed && origin
     ? {
         'Access-Control-Allow-Origin': origin,
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         Vary: 'Origin',
       }
     : {};
@@ -34,6 +36,15 @@ export default {
     const origin = request.headers.get('Origin');
     const headers = cors(env, origin);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+
+    if (url.pathname.startsWith('/api/admin/config/')) {
+      if (origin !== null && !headers['Access-Control-Allow-Origin']) return new Response('Forbidden', { status: 403 });
+      const res = await handleConfigRequest(request, env, fetch, {
+        client: request.headers.get('CF-Connecting-IP') ?? 'local',
+      });
+      for (const [k, v] of Object.entries(headers)) res.headers.set(k, v);
+      return res;
+    }
 
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       if (origin !== null && !headers['Access-Control-Allow-Origin']) return new Response('Forbidden', { status: 403 });

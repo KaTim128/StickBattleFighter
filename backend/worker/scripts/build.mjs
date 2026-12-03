@@ -55,6 +55,7 @@ await build({
   alias: {
     '@dimforge/rapier2d': join(vendor, 'rapier.js'),
     'game-sim': resolve(here, '../../../src/online/fight-sim.ts'),
+    'config-service': resolve(here, '../../../src/config/publish-service.ts'),
   },
   define: {
     'import.meta.env.BASE_URL': '"/"',

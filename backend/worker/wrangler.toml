@@ -18,3 +18,10 @@ new_sqlite_classes = ["RoomObject"]
 # Free plan: SQLite-backed Durable Objects (new_sqlite_classes above), hibernating WebSockets, one alarm per room. No paid features.
 # The page allowed to open sockets: the GitHub Pages origin (exact match). Local development overrides it with --var ALLOWED_ORIGIN:"*".
 ALLOWED_ORIGIN = "https://katim128.github.io"
+
+# Public Save (TD-194): the one repository and branch the config service may write to, and nothing else. Its two SECRETS are never kept here; set them with
+#   npx wrangler secret put ADMIN_TOKEN     (at least 24 random characters: the admin types it to publish)
+#   npx wrangler secret put GITHUB_TOKEN    (a fine-grained token limited to this repository, Contents: read and write)
+# Without both secrets the service answers "not set up" and publishes nothing.
+GITHUB_REPO = "KaTim128/StickBattleFighter"
+CONFIG_BRANCH = "ccr-6b7ad8fe-whr1i5"

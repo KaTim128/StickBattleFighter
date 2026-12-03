@@ -3,6 +3,8 @@ import type { AbilityDef, AbilityKit, AbilitySlot } from '../abilities/ability-d
 /** The slots a fighter's settings can change: the four equipped abilities, the ultimate and the alternate fifth ability (a5). */
 export type OverrideSlot = AbilitySlot | 'a5';
 
+import { mergeOverrides } from '../config/game-config';
+import { PUBLISHED_CONFIG } from '../config/published';
 import type { CharacterLibrary } from './schema';
 import { validateCharacter } from './validate';
 
@@ -28,7 +30,9 @@ export interface FighterOverride {
 
 export type FighterOverrides = Readonly<Record<string, FighterOverride>>;
 
-const KEY = 'stickman-arena.fighter-overrides.v1';
+/** The LOCAL layer: this browser's own changes, kept until published or discarded (Admin Configuration Manager, TD-194). */
+export const LOCAL_OVERRIDES_KEY = 'stickman-arena.fighter-overrides.v1';
+const KEY = LOCAL_OVERRIDES_KEY;
 
 function store(): Storage | null {
   try {
@@ -46,6 +50,23 @@ export function loadOverrides(): FighterOverrides {
   } catch {
     return {}; // unreadable: no overrides
   }
+}
+
+/** Online fights use the public config only: a local change must never make one player's game differ from the server's (TD-194). */
+let localEnabled = true;
+export function useLocalConfig(on: boolean): void {
+  localEnabled = on;
+}
+export const localConfigEnabled = (): boolean => localEnabled;
+
+/** The public layer alone (what every player has). */
+export function publishedOverrides(): FighterOverrides {
+  return PUBLISHED_CONFIG.fighters;
+}
+
+/** What the game uses: the public config with this browser's local changes laid over it (the local layer is left out for online fights). */
+export function effectiveOverrides(): FighterOverrides {
+  return localEnabled ? mergeOverrides(PUBLISHED_CONFIG.fighters, loadOverrides()) : PUBLISHED_CONFIG.fighters;
 }
 
 export function saveOverride(characterId: string, override: FighterOverride | null): void {
@@ -118,7 +139,7 @@ export function applyOverride(lib: CharacterLibrary, characterId: string, o: Fig
  */
 export function withOverrides(
   lib: CharacterLibrary,
-  overrides: FighterOverrides = loadOverrides(),
+  overrides: FighterOverrides = effectiveOverrides(),
 ): { library: CharacterLibrary; rejected: Record<string, string[]> } {
   let out = lib;
   const rejected: Record<string, string[]> = {};
@@ -146,7 +167,7 @@ const ABILITY_LIMIT = 10_000;
 export function kitWithOverrides(
   characterId: string,
   kit: AbilityKit,
-  overrides: FighterOverrides = loadOverrides(),
+  overrides: FighterOverrides = effectiveOverrides(),
 ): AbilityKit {
   const changes = overrides[characterId]?.abilities;
   if (!changes) return kit;

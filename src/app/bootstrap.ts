@@ -14,11 +14,15 @@ import { SoundBoard } from '../audio/sound-board';
 import { readDraft } from '../characters/draft';
 import { BUILT_IN_LIBRARY, DEFAULT_CAST, withEntries } from '../characters/library';
 import { loadCharacter } from '../characters/load';
-import { withOverrides } from '../characters/overrides';
+import { useLocalConfig, withOverrides } from '../characters/overrides';
 import { resolveCharacter } from '../characters/resolve';
 import { adminCharacters, playableFighters } from '../characters/roster';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
 import { clashEntry, rankClash } from '../combat/clash-ranking';
+import { ConfigStore } from '../config/config-store';
+import { ConfigPublisher } from '../config/publish-client';
+import { PUBLISHED_CONFIG } from '../config/published';
+import { applyPublishedSettings } from '../config/published-library';
 import { FpsMeter } from '../core/fps-meter';
 import { GameLoop } from '../core/game-loop';
 import { SceneManager } from '../core/scene';
@@ -288,6 +292,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   document.documentElement.classList.toggle('touch-device', touchDevice);
   keepLandscape(touchDevice);
   if (touchDevice) preventPageZoom();
+
+  // Game configuration (owner, 03/12/2026; TD-194): the public config (committed to GitHub) with this browser's private Local Save laid over it. An online fight
+  // plays the public config only, like the server, so no player's local test changes can make two phones play different games.
+  const configStore = new ConfigStore(PUBLISHED_CONFIG, browserStorage());
+  if (params.has('online')) {
+    useLocalConfig(false);
+    applyPublishedSettings();
+  } else {
+    configStore.pruneLocal(); // local values the public config now has (a Public Save that has deployed) are redundant
+    configStore.applyToGame();
+  }
 
   // 3 vs 3 (owner, 13/11/2026): `?mode=3v3&team=a,b,c&foes=x,y,z` plays a tag-team fight.
   const teamIds = (key: string) => (params.get(key) ?? '').split(',').filter(Boolean).slice(0, 3);
@@ -894,6 +909,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   menu.setConfigHost(
     fighterSettingsHost((id) => {
       tuned = null;
+      configStore.checkpoint(`Local Save: ${BUILT_IN_LIBRARY.characters[id]?.displayName ?? id}`);
       const name = tunedLibrary().characters[id]?.displayName;
       if (name) menu.setFighterName(id, name);
       void drawPortraits();
@@ -1060,6 +1076,19 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     onChange: () => {
       tuned = null;
       front.refresh();
+    },
+    config: {
+      store: configStore,
+      publisher: new ConfigPublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
+      openFighterConfig: () => {
+        adminConsole.close();
+        menu.setOpen(true);
+      },
+      onChange: () => {
+        tuned = null;
+        front.refresh();
+        void drawPortraits();
+      },
     },
     publishUrl: (import.meta.env.VITE_PUBLISH_URL as string | undefined) || undefined,
   });

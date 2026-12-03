@@ -9,11 +9,22 @@ import {
   kitWithOverrides,
   loadOverrides,
   type OverrideSlot,
+  publishedOverrides,
   saveOverride,
   withOverrides,
 } from '../characters/overrides';
 import { fighterRatings, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { CAPABILITY_KEYS, type CharacterLibrary } from '../characters/schema';
+import {
+  ABILITY_FIELDS,
+  ABILITY_SLOTS,
+  AI_FIELDS,
+  MOVE_FIELDS,
+  SLOT_TITLE,
+  STAT_FIELDS,
+  words,
+} from '../config/field-tables';
+import { publishedLibrary } from '../config/published-library';
 import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../interface/fighter-config';
 
 /**
@@ -22,70 +33,6 @@ import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../
  * override (`src/characters/overrides.ts`). Field keys say where a value goes:
  * `def:<path>`, `stats:<path>`, `ai:<path>`, `move:<moveId>:<path>`, `ab:<slot>:<path>`.
  */
-
-/** Every ability the settings can edit, in screen order: the four equipped abilities, the alternate fifth, then the ultimate. */
-const ABILITY_SLOTS: readonly OverrideSlot[] = ['a1', 'a2', 'a3', 'a4', 'a5', 'ult'];
-const SLOT_TITLE: Readonly<Record<OverrideSlot, string>> = {
-  a1: 'Ability 1',
-  a2: 'Ability 2',
-  a3: 'Ability 3',
-  a4: 'Ability 4',
-  a5: 'Ability 5',
-  ult: 'Ultimate',
-};
-
-/** Stats shown in the Stats tab: path, label, limits. */
-const STAT_FIELDS: readonly [string, string, number, number, number][] = [
-  ['maxHp', 'Health (HP)', 1, 100000, 10],
-  ['maxStamina', 'Stamina', 1, 10000, 1],
-  ['staminaRegenPerS', 'Stamina regen per second', 0, 1000, 1],
-  ['power', 'Power (damage multiplier)', 0, 100, 0.05],
-  ['defence', 'Defence (damage taken divider)', 0.01, 100, 0.05],
-  ['critChance', 'Critical hit chance (0 to 1)', 0, 1, 0.01],
-  ['critMultiplier', 'Critical hit multiplier', 1, 10, 0.1],
-  ['knockbackResistance', 'Knockback resistance (0 to 1)', 0, 1, 0.05],
-  ['movement.maxSpeedMps', 'Top speed (m/s)', 0.1, 50, 0.1],
-  ['movement.accelMps2', 'Acceleration (m/s²)', 0.1, 500, 1],
-  ['movement.jumpSpeedMps', 'Jump speed (m/s)', 0, 50, 0.1],
-  ['body.massKg', 'Body mass (kg)', 1, 1000, 1],
-  ['objects.maxLiftKg', 'Heaviest object it can lift (kg)', 0, 1000, 1],
-  ['objects.throwPower', 'Throw power', 0, 10, 0.05],
-];
-
-/** Melee move fields in Move Config. */
-const MOVE_FIELDS: readonly [string, string, number, number, number][] = [
-  ['damage', 'Damage', 0, 10000, 1],
-  ['startupS', 'Wind-up (s)', 0, 5, 0.01],
-  ['activeS', 'Active (s)', 0, 5, 0.01],
-  ['recoveryS', 'Recovery (s)', 0, 5, 0.01],
-  ['knockbackMps', 'Knockback (m/s)', 0, 100, 0.1],
-  ['lungeMps', 'Lunge (m/s)', 0, 50, 0.1],
-  ['moveFactor', 'Movement while attacking (0 to 1)', 0, 1, 0.05],
-];
-
-/** Ability fields every ability shows (its effects and timing), whether it uses them yet or not. */
-const ABILITY_FIELDS: readonly [string, string, number, number, number][] = [
-  ['staminaCost', 'Stamina cost', 0, 10000, 1],
-  ['cooldownS', 'Cooldown (s)', 0, 600, 0.1],
-  ['castS', 'Wind-up (s)', 0, 10, 0.05],
-  ['recoveryS', 'Recovery (s)', 0, 10, 0.05],
-  ['aimRangeM', 'Aim range (m)', 0, 100, 0.5],
-  ['moveFactor', 'Movement while casting (0 to 1)', 0, 1, 0.05],
-  ['payload.damage', 'Damage', 0, 10000, 1],
-  ['payload.knockbackMps', 'Knockback (m/s)', 0, 100, 0.1],
-  ['payload.stunS', 'Effect: stun (s)', 0, 30, 0.1],
-  ['payload.blindS', 'Effect: blind (s)', 0, 30, 0.1],
-  ['payload.burn.dps', 'Effect: burn damage per second', 0, 1000, 1],
-  ['payload.burn.durationS', 'Effect: burn duration (s)', 0, 60, 0.1],
-  ['payload.lifesteal', 'Effect: life steal (share of damage)', 0, 5, 0.05],
-];
-
-const AI_FIELDS: readonly [string, string, number, number, number][] = [
-  ['aggression', 'AI aggression (0 to 1)', 0, 1, 0.05],
-  ['attackEveryS', 'AI pause between attack strings (s)', 0.1, 20, 0.1],
-];
-
-const words = (s: string): string => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 
 /** Numeric and on/off settings of an ability's delivery (its mechanics), by path. */
 function deliveryFields(def: AbilityDef): [string, number | boolean][] {
@@ -103,8 +50,14 @@ function deliveryFields(def: AbilityDef): [string, number | boolean][] {
   return out;
 }
 
+/** The ability kit as the PUBLIC config has it (the local changes are laid over this). */
+const publicKit = (id: string, kitId: string | null | undefined) =>
+  kitId && ABILITY_KITS[kitId] ? kitWithOverrides(id, ABILITY_KITS[kitId]!, publishedOverrides()) : undefined;
+
 export function fighterSettingsHost(onSaved: (fighterId: string) => void): FighterConfigHost {
-  const base: CharacterLibrary = BUILT_IN_LIBRARY;
+  // Everything here is measured against the PUBLIC game (built-in data with the published config applied): a local change is a difference from public,
+  // so setting a value back to the built-in one still overrides a public change (Admin Configuration Manager, TD-194).
+  const base: CharacterLibrary = publishedLibrary();
   return {
     tabs(id) {
       const override = loadOverrides()[id] ?? {};
@@ -147,7 +100,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       // The six ratings the menu shows (Avoidance has no single stored number: it comes from the dodge cooldown and hit-stun resistance).
       let ratingsNote = '';
       try {
-        const r = fighterRatings(loadCharacter(id, withOverrides(base).library).def);
+        const r = fighterRatings(loadCharacter(id, withOverrides(BUILT_IN_LIBRARY).library).def);
         ratingsNote = `Ratings now: ${RATING_KEYS.map((k) => `${RATING_LABELS[k]} ${Math.round(r[k])}`).join(' · ')}. Avoidance is worked out from the dodge cooldown and hit-stun resistance, so it follows the stats below.`;
       } catch {
         ratingsNote = '';
@@ -165,7 +118,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
           field(`move:${m.id}:${p}`, label, 'number', getPath(m, p), override.moves?.[m.id]?.[p], [lo, hi, step]),
         ),
       }));
-      const kit = char.abilityKit ? ABILITY_KITS[char.abilityKit] : undefined;
+      const kit = publicKit(id, char.abilityKit);
       const abilities: ConfigGroup[] = kit
         ? ABILITY_SLOTS.filter((slot) => kit[slot] !== undefined).map((slot) => {
             const a = kit[slot] as AbilityDef;
@@ -225,7 +178,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
     save(id, values) {
       const char = base.characters[id];
       if (!char) return [`Unknown fighter ${id}.`];
-      const kit = char.abilityKit ? ABILITY_KITS[char.abilityKit] : undefined;
+      const kit = publicKit(id, char.abilityKit);
       const stats = base.stats[char.profiles.stats];
       const moveset = base.moveset[char.profiles.moveset];
       const ai = base.ai[char.profiles.ai];

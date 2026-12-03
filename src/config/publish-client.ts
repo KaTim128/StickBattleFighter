@@ -1,0 +1,107 @@
+import { type GameConfig, parseConfig } from './game-config';
+
+/**
+ * PUBLIC SAVE, the browser half: talks to the config service on the multiplayer Worker (`publish-service.ts`). The admin token is typed by the admin each
+ * time, held in memory for the one request and never stored (REQ-BE-8). Nothing here runs unless the admin presses a Public Save button; a Local Save
+ * (`config-store.ts`) has no way to reach this class.
+ */
+export type Reply<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: string; readonly problems?: string[] };
+
+export interface PublicVersion {
+  readonly ref: string;
+  readonly date: string;
+  readonly label: string;
+}
+
+export interface PublishDone {
+  readonly commit: string;
+  readonly url: string;
+  readonly hash: string;
+}
+
+type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
+export class ConfigPublisher {
+  constructor(
+    private readonly baseUrl: string | undefined,
+    private readonly fetchImpl: FetchLike = (u, i) => fetch(u, i),
+  ) {}
+
+  /** A server address is configured for this build. */
+  get available(): boolean {
+    return !!this.baseUrl;
+  }
+
+  private async call(path: string, token: string | null, init?: RequestInit): Promise<Reply<Record<string, unknown>>> {
+    if (!this.baseUrl) return { ok: false, error: 'Public Save is not set up on this build.' };
+    try {
+      const res = await this.fetchImpl(`${this.baseUrl}/api/admin/config/${path}`, {
+        ...init,
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(init?.body ? { 'content-type': 'application/json' } : {}),
+        },
+      });
+      const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok || body.ok === false)
+        return {
+          ok: false,
+          error: typeof body.error === 'string' ? body.error : `The server answered ${res.status}.`,
+          ...(Array.isArray(body.problems)
+            ? { problems: body.problems.filter((p): p is string => typeof p === 'string') }
+            : {}),
+        };
+      return { ok: true, value: body };
+    } catch {
+      return { ok: false, error: 'Could not reach the server.' };
+    }
+  }
+
+  /** Is the server set up to publish (both secrets present)? */
+  async configured(): Promise<boolean> {
+    const r = await this.call('status', null);
+    return r.ok && r.value.configured === true;
+  }
+
+  /** The public config as it is on GitHub right now, with the hash a publish must quote. */
+  async current(token: string): Promise<Reply<{ config: GameConfig; hash: string }>> {
+    const r = await this.call('current', token);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { config: parseConfig(JSON.stringify(r.value.config)), hash: String(r.value.hash ?? '') },
+    };
+  }
+
+  async history(token: string): Promise<Reply<PublicVersion[]>> {
+    const r = await this.call('history', token);
+    if (!r.ok) return r;
+    const list = Array.isArray(r.value.versions) ? (r.value.versions as PublicVersion[]) : [];
+    return {
+      ok: true,
+      value: list
+        .filter((v) => typeof v.ref === 'string')
+        .map((v) => ({ ref: v.ref, date: String(v.date ?? ''), label: String(v.label ?? '') })),
+    };
+  }
+
+  async version(token: string, ref: string): Promise<Reply<GameConfig>> {
+    const r = await this.call(`version?ref=${encodeURIComponent(ref)}`, token);
+    if (!r.ok) return r;
+    return { ok: true, value: parseConfig(JSON.stringify(r.value.config)) };
+  }
+
+  async publish(token: string, config: GameConfig, expectedHash: string, label: string): Promise<Reply<PublishDone>> {
+    const r = await this.call('publish', token, {
+      method: 'POST',
+      body: JSON.stringify({ config, expectedHash, label }),
+    });
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { commit: String(r.value.commit ?? ''), url: String(r.value.url ?? ''), hash: String(r.value.hash ?? '') },
+    };
+  }
+}
