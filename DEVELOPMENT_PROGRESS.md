@@ -1227,3 +1227,6 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - 03/12/2026: select-screen stage no longer overlaps or blocks the button bar (stage pointer-events none, bar above it, spacing); seen at 844x390 and 1610x720; online picker shares the same bar but was not opened in a browser.
 - 03/12/2026: online lobby: choosing a fighter or team clears only your own ready (not the other player's); host changes (mode, arena, bots, seats) still clear everyone. Needs a Worker deploy to take effect online.
 - 03/12/2026: Goliath select-view scale 1.06 to 1.4 so he reads a tad taller than Titan (1.28) on the select screen; checked in screenshots at 1610x720.
+
+## Fighter select bar made compact (03/12/2026)
+- The settings bar (Arena, Fighters or Opponent, Difficulty, Spectate, Back, Fight) is one slim row (about 56 px tall instead of about 170 px) with smaller buttons, so the ability card and the portrait grid get the room and keep a clear gap above the bar. Checked in Chromium at 1610x720 and 844x390 (tournament screen). The Open Zone and squad screens share the same CSS and were not re-screenshotted. Visual only; no logic changed.
