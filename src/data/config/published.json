@@ -11,6 +11,11 @@
       }
     }
   },
-  "settings": {},
+  "settings": {
+    "electric.chainImmunityS": 3,
+    "electric.stunS": 0.5,
+    "tournament.overtimeDamageRampPerS": 0.05,
+    "tournament.overtimeS": 120
+  },
   "version": 1
 }
