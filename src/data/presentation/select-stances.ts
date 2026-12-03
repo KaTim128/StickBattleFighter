@@ -14,6 +14,8 @@ export interface SelectStance {
   readonly title: string;
   /** How it fights, in one line. */
   readonly style: string;
+  /** Shown in the fighter's own idle pose (the Training Dummy's guard for Goliath) instead of the pose described by the numbers below. */
+  readonly ownIdle?: boolean;
   readonly pelvis: number;
   readonly leadFoot: number;
   readonly rearFoot: number;
@@ -96,22 +98,22 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.28,
     breath: { lean: 1.5, pelvis: 0.01, hands: 0.02 },
   },
-  // Goliath (owner, 03/12/2026): the same wide, planted base as Titan, but a swagger: chest out, chin up, the fists hanging low and wide,
-  // as if he were daring someone to try.
+  // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
   goliath: {
     title: 'The Dummy That Hits Back',
     style: 'Counter fighter: catches punches, soaks blows, sweeps the floor and refuses to fall',
-    pelvis: 0.86,
-    leadFoot: 0.4,
-    rearFoot: -0.42,
-    lean: -2,
-    head: 8,
-    front: { x: 0.04, y: 0.5 },
-    back: { x: -0.02, y: 0.5, elbowOut: true },
-    turn: 0.6,
-    shoulderSpread: 0.1,
+    ownIdle: true,
+    pelvis: 0.9,
+    leadFoot: 0.3,
+    rearFoot: -0.3,
+    lean: 0,
+    head: 0,
+    front: { x: 0.3, y: 0.4 },
+    back: { x: 0.3, y: 0.4 },
+    turn: 0,
+    shoulderSpread: 1,
     scale: 1.06,
-    breath: { lean: 1.5, pelvis: 0.01, hands: 0.02 },
+    breath: { lean: 1, pelvis: 0.006, hands: 0.015 },
   },
   // Tall and dominant: nearly straight legs, chest up and chin raised, the skull staff planted in
   // his far hand, the near hand lifted with the fingers spread as if a curse is already forming.

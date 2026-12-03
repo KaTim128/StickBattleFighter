@@ -42,6 +42,8 @@ describe('every playable fighter is unique in stance and attacks', () => {
   it('no two fighters share an attack animation, and every attack has its own clip', () => {
     const owner = new Map<string, string>();
     for (const f of roster) {
+      // Owner, 03/12/2026: Goliath fights with the Training Dummy's boxing punches and front kicks on purpose.
+      if (f.id === 'goliath') continue;
       for (const [state, ids] of f.attacks) {
         expect(ids.length, `${f.id} ${state}`).toBeGreaterThan(0);
         for (const id of ids) {

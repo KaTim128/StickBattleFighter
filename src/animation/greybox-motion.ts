@@ -574,26 +574,8 @@ function fourArmIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
-/**
- * BRUISER RELAXED STAND (Goliath, owner 03/12/2026: "idle stance should be straight down for the arms, and the legs straight, a little bent"): standing
- * tall, the arms hanging straight down, the legs nearly straight with a slight soft bend, only a slow breath moving him. His fighting stance is the
- * default boxer guard (the same as the Training Dummy's), see `idlePose`.
- */
-export function bruiserIdle(timeS: number, bones: BoneLengths): Pose {
-  const legs = bones.thigh + bones.shin;
-  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.4);
-  return {
-    lean: deg(breath * 1.2),
-    head: 0,
-    armFront: { root: deg(5 + breath * 1.5), bend: deg(6) },
-    armBack: { root: deg(-5 - breath * 1.5), bend: deg(6) },
-    legFront: legIk(0.07, legs * 0.97 - breath * 0.006, bones.thigh, bones.shin),
-    legBack: legIk(-0.07, legs * 0.97 - (1 - breath) * 0.006, bones.thigh, bones.shin),
-  };
-}
-
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
-  // Goliath fights from the same guard as the Training Dummy (the boxer default); `relaxedPose` gives his straight stand.
+  // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
   if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');
   if (style === 'fourarm') return fourArmIdle(timeS, bones);
   if (style === 'magician') return magicianIdle(timeS, bones);
@@ -973,7 +955,6 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
     style === 'crystal'
   )
     return idlePose(timeS, bones, style);
-  if (style === 'bruiser') return bruiserIdle(timeS, bones);
   if (style === 'samurai') return samuraiIdle(timeS, bones, 1);
   const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.3);
   const shift = Math.sin(timeS * TAU * 0.11);

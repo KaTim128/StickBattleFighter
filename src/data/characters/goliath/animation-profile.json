@@ -2,15 +2,9 @@
   "id": "goliath-animation",
   "extends": "style-boxing",
   "states": {
-    "Jab": "goliath.jab",
-    "Hook": "goliath.hook",
-    "HeavyPunch": "goliath.scrap-hammer",
-    "DownwardAerialKick": "goliath.dead-weight",
-    "ClashFinisher": "goliath.scrap-hammer",
-    "ClashWin": "goliath.scrap-hammer",
     "Idle": "proc.idle.bruiser",
     "FightingStance": "proc.idle.bruiser",
     "Turn": "proc.idle.bruiser",
-    "HeavyAttack": "goliath.iron-maul"
+    "HeavyAttack": "std.front-kick"
   }
 }

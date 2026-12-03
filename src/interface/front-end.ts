@@ -163,7 +163,8 @@ function dropdownField(
 ): HTMLElement {
   const g = el('div', 'fe-chips');
   g.append(el('span', 'fe-chips-label', label));
-  if (!forcePicker && items.length <= 6) g.append(choiceRow({ label, items, get, set, dataKey: key, className: 'fe-choice' }));
+  if (!forcePicker && items.length <= 6)
+    g.append(choiceRow({ label, items, get, set, dataKey: key, className: 'fe-choice' }));
   else g.append(pickerButton({ label, title: label, items, get, set, dataKey: key }));
   return g;
 }
@@ -1087,26 +1088,6 @@ export class FrontEnd {
     });
 
     const bar = el('div', 'fe-sel-bar');
-    const chips = <T extends string | number>(
-      label: string,
-      key: string,
-      items: readonly { id: T; name: string }[],
-      get: () => T,
-      set: (v: T) => void,
-    ) => {
-      const g = el('div', 'fe-chips');
-      g.append(el('span', 'fe-chips-label', label));
-      for (const it of items) {
-        const b = button('fe-chip', it.name, () => {
-          set(it.id);
-          for (const c of g.querySelectorAll('.fe-chip')) c.classList.toggle('selected', c === b);
-        });
-        b.dataset[key] = String(it.id);
-        if (it.id === get()) b.classList.add('selected');
-        g.append(b);
-      }
-      bar.append(g);
-    };
     if (this.selectFor !== 'online')
       bar.append(
         dropdownField(
@@ -1146,7 +1127,6 @@ export class FrontEnd {
           true,
         ),
       );
-    if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
     if (this.selectFor !== 'online')
       bar.append(
         dropdownField(
@@ -1160,6 +1140,8 @@ export class FrontEnd {
           true,
         ),
       );
+    // Difficulty first, then the Spectate switch (owner, 03/12/2026).
+    if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
     let squadPicks: { foes: [string, string] } | null = null;
     if (this.selectFor === 'squad') {
       const box = el('div', 'fe-squad');

@@ -1,5 +1,5 @@
 import { type Application, Container, Rectangle } from 'pixi.js';
-import { idlePose, idleStyleFor } from '../animation/greybox-motion';
+import { idlePose, idleStyleFor, relaxedPose } from '../animation/greybox-motion';
 import type { Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
 import { stancePose } from '../animation/stance';
@@ -300,14 +300,16 @@ export async function renderIdleStrips(
     const stance = stanceFor(def);
     let poseAt: (k: number, phase: number) => Pose;
     let spanS: number;
-    if (stance) {
+    if (stance && !stance.ownIdle) {
       // One full breath, in and out (played forward on a loop).
       poseAt = (k, phase) => stancePose(stance, def.bones, k, phase);
       spanS = 3.4;
     } else {
       const clip = def.animation.clips.Idle[0];
       const style = idleStyleFor(clip?.kind === 'procedural' ? clip.id : undefined);
-      const headY = (t: number) => solveSkeleton(idlePose(t, def.bones, style), def.bones).head.y;
+      // `ownIdle` (Goliath): shown in the relaxed idle stand, exactly the Training Dummy's, not a posed stance.
+      const standPose = stance?.ownIdle ? relaxedPose : idlePose;
+      const headY = (t: number) => solveSkeleton(standPose(t, def.bones, style), def.bones).head.y;
       // The half-cycle: the head's lowest point in the first 3 s, then its next highest point.
       const step = 1 / 60;
       let t0 = 0;
@@ -316,7 +318,7 @@ export async function renderIdleStrips(
       while (t1 < t0 + 3 && headY(t1 + step) <= headY(t1)) t1 += step;
       const half = Math.max(0.4, t1 - t0);
       spanS = half * 2;
-      poseAt = (k) => idlePose(t0 + half * k, def.bones, style);
+      poseAt = (k) => standPose(t0 + half * k, def.bones, style);
     }
     // Every fighter in the same window at the same scale (so sizes compare), the giant larger by
     // its stance's `scale`, all facing the same diagonal: towards the screen's left, turned towards

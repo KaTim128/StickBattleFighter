@@ -1210,3 +1210,8 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 ## 03/12/2026 — fighter select bottom bar: one row, dropdowns (owner)
 - Done: Arena, Opponent, Difficulty and the tournament Fighters count are dropdown buttons (a sheet of cards), with Spectate, Back and Fight in the same single row, so the roster keeps square portraits. Files: `src/interface/front-end.ts`, `index.html`, `tests/e2e/custom-controls.spec.ts`, `tests/e2e/front-end.spec.ts`.
 - Checks: tsc, unit tests, e2e custom-controls and front-end (desktop and mobile projects). Screenshot taken at 1610x720 only; not checked on a real phone.
+
+## 03/12/2026 — Goliath copies the Training Dummy; select bar in its own panel (owner)
+- Done: Goliath's idle (game and select portrait, shown side-on in the relaxed stand via `ownIdle`) is the Training Dummy's; tap punches use the boxing clips, heavy the front kick; height scale 1.2. The select bar (Arena, Fighters, Difficulty, Spectate, Back, Fight) sits in its own panel, spaced from the ability list.
+- Tests changed on purpose: unique-animation skips Goliath, select-stances turn check skips `ownIdle`.
+- Checks: tsc, vitest (1795 passed), select-screen screenshots at 1610x720. Not watched: the in-game attack animations; not on a real phone.

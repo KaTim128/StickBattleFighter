@@ -55,6 +55,7 @@ describe('select stances', () => {
 
   it('every fighter turns 30-45 degrees towards the camera; Titan is larger with his hands on his hips', () => {
     for (const c of playable) {
+      if (SELECT_STANCES[c.id]!.ownIdle) continue; // Goliath is shown in the Training Dummy's own idle pose, side-on (owner, 03/12/2026)
       const t = SELECT_STANCES[c.id]!.turn;
       expect(Math.asin(t) * (180 / Math.PI), c.id).toBeGreaterThanOrEqual(29.9);
       expect(Math.asin(t) * (180 / Math.PI), c.id).toBeLessThanOrEqual(45.1);
