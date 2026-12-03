@@ -576,7 +576,7 @@ function fourArmIdle(timeS: number, bones: BoneLengths): Pose {
 
 /**
  * BRUISER IDLE (Goliath, owner 03/12/2026: "confidence and physical dominance ... occasionally flex his arms, crack his knuckles or roll his
- * shoulders"): a wide planted stance, chest out and chin up, the fists hanging low and wide as if nothing can touch him. Over a 9 s loop he
+ * shoulders"): standing straight, arms hanging down and legs straight (owner, 03/12/2026), chest out as if nothing can touch him. Over a 9 s loop he
  * cracks his knuckles (the lead fist into the other palm), then flexes both arms up, then rolls his shoulders; between them he only breathes.
  */
 export function bruiserIdle(timeS: number, bones: BoneLengths): Pose {
@@ -595,19 +595,19 @@ export function bruiserIdle(timeS: number, bones: BoneLengths): Pose {
   const rollSwing = roll * Math.sin(timeS * TAU * 1.4);
   const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
   return {
-    lean: deg(-4 + breath * 1.4 - flex * 4 + rollSwing * 3),
-    head: deg(8 + crack * 4 - flex * 6),
+    lean: deg(breath * 1.2 - flex * 4 + rollSwing * 3),
+    head: deg(crack * 4 - flex * 6),
     // Low, wide fists; the lead fist comes across to the rear palm to crack; both arms curl up to flex.
     armFront: {
-      root: deg(lerp(lerp(34 + breath * 2, 70, crack), 110, flex) + rollSwing * 8),
-      bend: deg(lerp(lerp(40, 125, crack), 135, flex)),
+      root: deg(lerp(lerp(5 + breath * 1.5, 70, crack), 110, flex) + rollSwing * 8),
+      bend: deg(lerp(lerp(6, 125, crack), 135, flex)),
     },
     armBack: {
-      root: deg(lerp(lerp(-26 - breath * 2, 55, crack), -105, flex) - rollSwing * 8),
-      bend: deg(lerp(lerp(34, 110, crack), 135, flex)),
+      root: deg(lerp(lerp(-5 - breath * 1.5, 55, crack), -105, flex) - rollSwing * 8),
+      bend: deg(lerp(lerp(6, 110, crack), 135, flex)),
     },
-    legFront: legIk(0.36, legs * 0.92 - breath * 0.012, bones.thigh, bones.shin),
-    legBack: legIk(-0.4, legs * 0.92 - (1 - breath) * 0.012, bones.thigh, bones.shin),
+    legFront: legIk(0.07, legs * 0.995 - breath * 0.006, bones.thigh, bones.shin),
+    legBack: legIk(-0.07, legs * 0.995 - (1 - breath) * 0.006, bones.thigh, bones.shin),
   };
 }
 
