@@ -169,6 +169,16 @@ export class Room {
     return ok(undefined);
   }
 
+  /** Open Zone: a player changes fighter in the middle of the session (no lobby, nobody is unreadied). Returns the new fighter id on success. */
+  swapInFight(id: string, fighter: string): RoomResult {
+    const m = this.members.get(id);
+    if (!m) return fail('no-such-room', 'You are not in this room.');
+    if (this.phase !== 'fight' || this.mode !== 'open') return fail('wrong-phase', 'Not in an Open Zone.');
+    if (!this.fighters.has(fighter)) return fail('bad-fighter', 'That fighter is not available online.');
+    m.fighter = fighter;
+    return ok(undefined);
+  }
+
   setArena(id: string, arena: OnlineArena): RoomResult {
     if (id !== this.hostId) return fail('not-host', 'Only the host chooses the arena.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');

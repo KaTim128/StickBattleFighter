@@ -3086,8 +3086,17 @@ export class FightArenaScene implements ArenaScene {
    * going are disposed first; the new one takes its place and facing. Practice only (a match or a team fight keeps its fighters).
    */
   replacePlayerFighter(id: string, loadout?: Loadout): boolean {
-    if (this.match || this.teams || !this.physics || !this.view || this.playerFighter.def.id === id) return false;
-    const out = this.playerFighter;
+    return this.replaceFighter('player', id, loadout);
+  }
+
+  /**
+   * The same swap for either side's fighter in a one-on-one (online Open Zone: either player may change character, and every screen follows). Not in a match,
+   * a team fight or a 2 vs 2.
+   */
+  replaceFighter(role: 'player' | 'opponent', id: string, loadout?: Loadout): boolean {
+    if (this.match || this.teams || this.squad.length > 0 || !this.physics || !this.view) return false;
+    const out = role === 'player' ? this.playerFighter : this.dummyFighter;
+    if (out.def.id === id) return false;
     const loaded = withLoadout(loadCharacter(id, this.library), loadout);
     // What the old fighter had going: summons, shots, clouds, drawn ink, a prop held by his mind.
     this.summons.clearOwnedBy(out);
@@ -3098,13 +3107,16 @@ export class FightArenaScene implements ArenaScene {
       this.props?.release(l.prop, { x: 0, y: 0 }, l.spec.heightM, 0, false);
       this.levitations.splice(i, 1);
     }
-    this.pointAim = null;
-    this.ultAimPoint = null;
+    if (role === 'player') {
+      this.pointAim = null;
+      this.ultAimPoint = null;
+    }
     this.moveCalls.delete(out);
-    const incoming = new FighterEntity('player', loaded.def, out, true);
-    this.swapIn('player', incoming);
+    const incoming = new FighterEntity(role === 'player' ? 'player' : 'dummy', loaded.def, out, role === 'player');
+    if (role === 'opponent') incoming.team = 'opponent';
+    this.swapIn(role, incoming);
     this.tags--; // a swap here is not a 3 vs 3 tag
-    (this.characters as { player: LoadedCharacter }).player = loaded;
+    (this.characters as { player: LoadedCharacter; opponent: LoadedCharacter })[role] = loaded;
     return true;
   }
 

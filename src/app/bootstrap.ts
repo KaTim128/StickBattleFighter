@@ -67,6 +67,7 @@ import { LoreStore } from '../lore/lore-store';
 import { aiTeam } from '../modes/team/team-battle';
 import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo } from '../online/online-client';
 import { OnlineSession } from '../online/online-session';
+import type { ClientMessage } from '../online/protocol';
 import { layoutForSeat, seatCount, teamOfSeat } from '../online/seats';
 import { initPhysics } from '../physics/physics-world';
 import { loadPlayerName, savePlayerName } from '../progression/player-name';
@@ -408,7 +409,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             dummyActive: params.has('practice') ? params.get('fightback') !== '0' : params.get('dummy') === 'active',
             // A tournament match ends; `watch` is an AI battle the player watches (owner, 13/11/2026).
             match:
-              (params.get('mode') === 'tournament' && params.has('match')) || teamFight || squadFight || onlineInfo
+              (params.get('mode') === 'tournament' && params.has('match')) ||
+              teamFight ||
+              squadFight ||
+              (onlineInfo && onlineInfo.mode !== 'open')
                 ? { spectate: params.has('watch') }
                 : undefined,
             humanOpponent: onlineRemotes ? onlineRemotes[onlineSeats === 4 ? 1 : 0] : undefined,
@@ -424,6 +428,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   if (scene instanceof FightArenaScene) intents.screenToWorld = (v) => screenDirToWorld(v.x, v.y);
   (scene instanceof FightArenaScene ? scene.floorLayer : scene.world)?.addChild(overlay.colliderLayer);
 
+  // Online Open Zone: changing fighter goes through the server (it tells every screen the same thing).
+  let openZoneSend: ((m: ClientMessage) => void) | null = null;
+  let onlineLeave: (() => void) | null = null;
   // Online: connect, rejoin the seat, and start sending controls; the server's snapshots drive the opponent and correct this fighter.
   let online: OnlineSession | null = null;
   if (onlineInfo && scene instanceof FightArenaScene) {
@@ -482,11 +489,21 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         lastSnapMs = performance.now();
         online?.onSnapshot(s, relay, relays);
       },
+      swap: (seat, fighter) => {
+        if (seat === onlineInfo.seat) applyOwnSwap(fighter);
+        else if (scene instanceof FightArenaScene && scene.replaceFighter('opponent', fighter)) {
+          const left = portraitById.get(scene.playerFighter.def.id);
+          const right = portraitById.get(fighter);
+          if (left && right) topHud.setPortraits(left, right);
+        }
+      },
       result: (m) =>
-        finish(
-          `${m.winner === (teamOfSeat(onlineInfo.seat, onlineSeats) === 0 ? 'p1' : 'p2') ? 'YOU WIN' : 'YOU LOSE'}${m.by === 'forfeit' ? ' (opponent left)' : ''}`,
-          8,
-        ),
+        m.by === 'ended'
+          ? finish('Open Zone ended.', 1.5)
+          : finish(
+              `${m.winner === (teamOfSeat(onlineInfo.seat, onlineSeats) === 0 ? 'p1' : 'p2') ? 'YOU WIN' : 'YOU LOSE'}${m.by === 'forfeit' ? ' (opponent left)' : ''}`,
+              8,
+            ),
     });
     // No snapshot for a few seconds while the socket looks open is a frozen link (a network switch, a sleeping phone): open a fresh one.
     setInterval(() => {
@@ -499,6 +516,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !note.classList.contains('final')) client.reconnect();
     });
+    if (onlineInfo.mode === 'open') openZoneSend = (m) => client.send(m);
+    // Leave (in Settings) goes back to the multiplayer lobby, in the same room: the Open Zone ends for both, a Duel is forfeited by the one who leaves.
+    onlineLeave = () => {
+      client.send({ t: 'stop' });
+      setTimeout(toLobby, 400);
+    };
     online = new OnlineSession(
       scene,
       intents,
@@ -1022,6 +1045,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   };
   // Leave (owner, 13/11/2026): every mode goes straight back to the main menu (the title).
   let leave = (): void => {
+    if (onlineLeave) return onlineLeave();
     menu.setOpen(false);
     front.setOpen(true, 'title');
   };
@@ -1063,7 +1087,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           ? () => openCharacterPicker()
           : undefined,
       // ...and only in a real Open Zone fight, never in the Settings opened from a menu or title screen (owner, 02/12/2026).
-      canChangeCharacter: () => params.has('practice') && !front.isOpen,
+      canChangeCharacter: () => (params.has('practice') || onlineInfo?.mode === 'open') && !front.isOpen,
     },
     () => {
       // Escape while aiming cancels the aim (owner, 12/11/2026) rather than opening the settings.
@@ -1087,6 +1111,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   }
   /** Swap the player's fighter in place (O1): the scene disposes the old one; the HUD, keys and abilities follow it. */
   function switchPlayerCharacter(id: string): void {
+    // Online Open Zone: the server decides and tells every screen (including this one) to swap.
+    if (openZoneSend) {
+      openZoneSend({ t: 'swap', fighter: id });
+      return;
+    }
+    applyOwnSwap(id);
+  }
+  function applyOwnSwap(id: string): void {
     if (!(scene instanceof FightArenaScene)) return;
     desktop.releaseAll();
     if (!scene.replacePlayerFighter(id, loadoutStore.get(playerName, id))) return;

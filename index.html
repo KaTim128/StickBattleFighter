@@ -1324,7 +1324,9 @@
       .nk-message { min-height: 1.2em; font-size: 12px; font-weight: 700; color: #ff8a8a; text-align: center; }
       .nk-keys { display: grid; gap: 4px; }
       .nk-row { display: flex; justify-content: center; gap: 4px; }
-      .nk-key { flex: 1 1 0; min-width: 0; max-width: 56px; height: 36px; padding: 0; border-radius: 7px; border: 1px solid rgba(232, 237, 245, 0.3); background: linear-gradient(#2c3446, #1d2331); color: #f2f5fa; font: 800 16px/1 var(--ui-font, system-ui, sans-serif); cursor: pointer; touch-action: manipulation; }
+      .nk-key { position: relative; -webkit-tap-highlight-color: transparent; flex: 1 1 0; min-width: 0; max-width: 56px; height: 36px; padding: 0; border-radius: 7px; border: 1px solid rgba(232, 237, 245, 0.3); background: linear-gradient(#2c3446, #1d2331); color: #f2f5fa; font: 800 16px/1 var(--ui-font, system-ui, sans-serif); cursor: pointer; touch-action: manipulation; }
+      /* The touch area reaches into the gaps between keys, so a tap that lands between two still counts. */
+      .nk-key::after { content: ''; position: absolute; inset: -3px; }
       .nk-key:active { filter: brightness(1.4); transform: translateY(1px); }
       .nk-wide { flex-grow: 1.5; max-width: 72px; }
       .nk-shift.on { background: linear-gradient(#ffa866, #e86f1f); color: #1b120a; }

@@ -1,4 +1,5 @@
 import { multiLine, readClipboard, singleLine, writeClipboard } from './clipboard';
+import { onKeyTap } from './key-tap';
 
 /**
  * The in-game keypad for every typed field (owner, 03/12/2026: "give the custom ingame keypad for everything that requires a keypad, do not use the default
@@ -207,12 +208,7 @@ export class FieldKeypad {
   private key(label: string, cls: string, onTap: () => void): HTMLButtonElement {
     const b = el('button', cls, label);
     b.type = 'button';
-    // The pointer events keep focus off the keys and make a tap act at once on touch.
-    b.addEventListener('pointerdown', (e) => e.preventDefault());
-    b.addEventListener('click', (e) => {
-      e.preventDefault();
-      onTap();
-    });
+    onKeyTap(b, onTap, cls.includes('nk-back'));
     return b;
   }
 

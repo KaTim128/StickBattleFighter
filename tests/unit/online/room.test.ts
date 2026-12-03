@@ -328,4 +328,28 @@ describe('2 vs 2 rooms (owner, 03/12/2026)', () => {
     expect(parseClientMessage('{"t":"team","team":1}')).toMatchObject({ ok: true });
     expect(parseClientMessage('{"t":"team","team":2}').ok).toBe(false);
   });
+
+  it('the Open Zone: two players, a fighter may change in the middle of it, and nothing else may', () => {
+    const r = lobby();
+    expect(r.setMode('a', 'open').ok).toBe(true);
+    expect(r.swapInFight('a', 'vesper')).toMatchObject({ ok: false, code: 'wrong-phase' }); // not started yet
+    r.pick('a', 'inferno');
+    r.pick('b', 'vesper');
+    r.setReady('a', true);
+    r.setReady('b', true);
+    expect(r.start('a').ok).toBe(true);
+    expect(r.swapInFight('a', 'rawa').ok).toBe(true);
+    expect(r.view('a').members[0]!.fighter).toBe('rawa');
+    expect(r.swapInFight('a', 'nobody')).toMatchObject({ ok: false, code: 'bad-fighter' });
+    const duel = lobby();
+    duel.pick('a', 'inferno');
+    duel.pick('b', 'vesper');
+    duel.setReady('a', true);
+    duel.setReady('b', true);
+    duel.start('a');
+    expect(duel.swapInFight('a', 'rawa').ok).toBe(false); // only in the Open Zone
+    expect(parseClientMessage('{"t":"stop"}').ok).toBe(true);
+    expect(parseClientMessage('{"t":"swap","fighter":"inferno"}').ok).toBe(true);
+    expect(parseClientMessage('{"t":"swap","fighter":"../x"}').ok).toBe(false);
+  });
 });

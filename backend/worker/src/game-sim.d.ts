@@ -14,6 +14,7 @@ declare module 'game-sim' {
     takeRelay(seat: number): import('../../../src/online/protocol').InputFrame[];
     release(seat: number): void;
     eliminate(seat: number): void;
+    swap(seat: number, fighter: string): boolean;
     advance(dtS: number): import('../../../src/online/snapshot').FightSnapshot[];
     readonly result: { readonly winner: 'p1' | 'p2'; readonly by: 'ko' | 'time' } | null;
     dispose(): void;

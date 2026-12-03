@@ -16,6 +16,8 @@ export interface OnlineEvents {
   start?(m: Extract<ServerMessage, { t: 'start' }>): void;
   snap?(s: FightSnapshot, relay: readonly InputFrame[], relays?: readonly (readonly InputFrame[])[]): void;
   result?(m: Extract<ServerMessage, { t: 'result' }>): void;
+  /** Open Zone: a player changed fighter (fight seat number). */
+  swap?(seat: number, fighter: string): void;
 }
 
 /** The slice of `WebSocket` the client uses, so tests can supply a fake. */
@@ -196,6 +198,7 @@ export class OnlineClient {
       else if (m.t === 'start') this.ev.start?.(m);
       else if (m.t === 'snap') this.ev.snap?.(m.s, m.relay ?? [], m.relays);
       else if (m.t === 'result') this.ev.result?.(m);
+      else if (m.t === 'swap') this.ev.swap?.(m.seat, m.fighter);
     };
     ws.onclose = () => {
       if (this.ws !== ws) return;

@@ -260,6 +260,10 @@ export class RoomObject {
     }
     if (m.t === 'input') return;
     const id = att.id;
+    if (m.t === 'swap' || m.t === 'stop') {
+      this.fightControl(ws, room, id, m, t);
+      return;
+    }
     const leave = () => {
       const seat = room.seatOf(id);
       if (seat !== null) this.forfeit(room, seat);
@@ -291,6 +295,31 @@ export class RoomObject {
       ws.close(1000, 'left');
     }
     this.broadcast();
+  }
+
+  /**
+   * Open Zone: a player changes fighter and everyone's screen is told the same. Stop (any mode): the sender leaves the running fight for the lobby. The Open
+   * Zone ends for everyone (it has no winner); a Duel is forfeited by the sender; in a 2 vs 2 their fighter is out and the rest play on.
+   */
+  private fightControl(ws: WebSocket, room: Room, id: string, m: ClientMessage, t: number): void {
+    const seat = room.seatOf(id);
+    if (!this.sim || room.phase !== 'fight' || seat === null) {
+      this.error(ws, 'wrong-phase', 'There is no fight running.');
+      return;
+    }
+    if (m.t === 'swap') {
+      if (room.mode !== 'open') return this.error(ws, 'wrong-phase', 'Not in an Open Zone.');
+      const r = room.swapInFight(id, m.fighter);
+      if (!r.ok) return this.error(ws, r.code, r.message);
+      if (this.sim.swap(seat, m.fighter)) this.broadcastAll({ t: 'swap', seat, fighter: m.fighter });
+    } else if (m.t === 'stop') {
+      if (room.mode !== 'open') return this.forfeit(room, seat);
+      this.broadcastAll({ t: 'result', winner: 'p1', by: 'ended' });
+      room.finish();
+      room.touch(t);
+      this.endFight();
+      this.broadcast();
+    }
   }
 
   private async dropped(ws: WebSocket): Promise<void> {

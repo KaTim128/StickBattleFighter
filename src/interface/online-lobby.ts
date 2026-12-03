@@ -86,6 +86,7 @@ export class OnlineLobby {
           mine: m.seats[seat]?.fighter ?? '',
           // A Duel's opponent; in a 2 vs 2 the first foe, with the partner and the second foe alongside.
           theirs: m.seats[count === 2 ? mate! : foeA!]?.fighter ?? '',
+          ...(m.mode === 'open' ? { mode: 'open' as const } : {}),
           ...(count === 4
             ? { mode: '2v2' as const, ally: m.seats[mate!]?.fighter ?? '', foe2: m.seats[foeB!]?.fighter ?? '' }
             : {}),
@@ -386,18 +387,19 @@ export class OnlineLobby {
       for (const f of this.o.fighters) pick.append(new Option(f.name, f.id));
       pick.value = me?.fighter ?? '';
       pick.addEventListener('change', () => pick.value && this.client.send({ t: 'pick', fighter: pick.value }));
-      // Multiplayer game modes: the host picks 1 vs 1 or 2 vs 2; Tag Team is listed so the choice is visible.
+      // Multiplayer game modes: the host picks 1 vs 1, 2 vs 2 or the Open Zone (free respawn and fighter change, no winner); Tag Team is listed so the choice is visible.
       const modes = el('div', 'ol-modes');
       modes.setAttribute('role', 'radiogroup');
       modes.setAttribute('aria-label', 'Multiplayer game mode');
       for (const [id, name, ready] of [
         ['duel', '1 vs 1 Duel', true],
         ['2v2', '2 vs 2', true],
+        ['open', 'Open Zone', true],
         ['tag', 'Tag Team (coming soon)', false],
       ] as const) {
         const on = ready && id === v.mode;
         const m = btn(name, `ol-mode${on ? ' selected' : ''}`, () => {
-          if (id === 'duel' || id === '2v2') this.client.send({ t: 'mode', mode: id });
+          if (id === 'duel' || id === '2v2' || id === 'open') this.client.send({ t: 'mode', mode: id });
         });
         m.dataset.mode = id;
         m.disabled = !ready || !host;
@@ -438,7 +440,7 @@ export class OnlineLobby {
         start.disabled = !(
           v.members.length === need &&
           v.members.every((m) => m.ready) &&
-          (v.mode === 'duel' || (sides[0] === 2 && sides[1] === 2))
+          (v.mode !== '2v2' || (sides[0] === 2 && sides[1] === 2))
         );
         box.append(start);
       }

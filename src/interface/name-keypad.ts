@@ -1,5 +1,6 @@
 import { type NameCheck, nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
 import { readClipboard, singleLine, writeClipboard } from './clipboard';
+import { onKeyTap } from './key-tap';
 
 /**
  * The in-game name keypad (owner, 02/12/2026): the ONLY way to type a profile name. A small panel at the bottom of the screen with the current name in a
@@ -124,12 +125,7 @@ export class NameKeypad {
   private key(label: string, cls: string, onTap: () => void): HTMLButtonElement {
     const b = el('button', cls, label);
     b.type = 'button';
-    // The pointer events keep focus off the keys (nothing to scroll or select) and make a tap act at once on touch.
-    b.addEventListener('pointerdown', (e) => e.preventDefault());
-    b.addEventListener('click', (e) => {
-      e.preventDefault();
-      onTap();
-    });
+    onKeyTap(b, onTap, cls.includes('nk-back'));
     return b;
   }
 

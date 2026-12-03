@@ -14,7 +14,7 @@ export const ONLINE_ARENAS = ['colosseum', 'office', 'house'] as const;
 export type OnlineArena = (typeof ONLINE_ARENAS)[number];
 
 /** The modes a room can host (owner, 03/12/2026: Phase 2 adds 2 vs 2; Tag Team comes later). */
-export const ONLINE_MODES = ['duel', '2v2'] as const;
+export const ONLINE_MODES = ['duel', '2v2', 'open'] as const;
 
 export type RoomPhase = 'lobby' | 'fight' | 'over';
 
@@ -53,6 +53,10 @@ export type ClientMessage =
   | { readonly t: 'team'; readonly team: 0 | 1 }
   | { readonly t: 'ready'; readonly ready: boolean }
   | { readonly t: 'start' }
+  /** Open Zone only: change to another fighter on the spot. */
+  | { readonly t: 'swap'; readonly fighter: string }
+  /** Leave the running fight for the room's lobby: in the Open Zone it ends for everyone, in a Duel the sender forfeits, in a 2 vs 2 their fighter is out. */
+  | { readonly t: 'stop' }
   | { readonly t: 'leave' }
   /** One frame of a player's controls during a fight (sent about 20 times a second, and at once on a button press). */
   | { readonly t: 'input'; readonly frame: InputFrame };
@@ -112,7 +116,9 @@ export type ServerMessage =
       readonly relay?: readonly InputFrame[];
       readonly relays?: readonly (readonly InputFrame[])[];
     }
-  | { readonly t: 'result'; readonly winner: 'p1' | 'p2'; readonly by: 'ko' | 'time' | 'forfeit' }
+  | { readonly t: 'result'; readonly winner: 'p1' | 'p2'; readonly by: 'ko' | 'time' | 'forfeit' | 'ended' }
+  /** Open Zone: a player changed fighter; every screen does the same. `seat` is the fight seat. */
+  | { readonly t: 'swap'; readonly seat: number; readonly fighter: string }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
   | { readonly t: 'closed'; readonly reason: 'expired' | 'host-left' | 'kicked' };
 
@@ -199,6 +205,12 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
         : bad('bad-message', 'ready must be true or false.');
     case 'start':
       return { ok: true, value: { t: 'start' } };
+    case 'stop':
+      return { ok: true, value: { t: 'stop' } };
+    case 'swap':
+      return typeof m.fighter === 'string' && /^[a-z0-9-]{1,32}$/.test(m.fighter)
+        ? { ok: true, value: { t: 'swap', fighter: m.fighter } }
+        : bad('bad-fighter', 'Unknown fighter.');
     case 'leave':
       return { ok: true, value: { t: 'leave' } };
     case 'input': {

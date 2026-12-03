@@ -87,7 +87,8 @@ export class FightSim {
       opponent: fighter(count === 2 ? 1 : 2),
       difficulty: 'hard',
       library: publishedLibrary(),
-      match: { spectate: false },
+      // The Open Zone has no match to win: nobody is out for good, a KO gets back up, and the session runs until a player ends it.
+      ...(setup.mode === 'open' ? {} : { match: { spectate: false } }),
       humanOpponent: count === 2 ? two : three,
       ...(count === 4 ? { squad: { ally: fighter(1), foe: fighter(3) }, humanSquad: { ally: two, foe: four } } : {}),
     });
@@ -137,6 +138,11 @@ export class FightSim {
   /** A player left the fight: hands off their controls. */
   release(seat: number): void {
     this.inputs[seat]?.release();
+  }
+
+  /** Open Zone: the player in `seat` changes fighter on the spot. Returns whether it changed. */
+  swap(seat: number, fighter: string): boolean {
+    return this.scene.replaceFighter(seat === 0 ? 'player' : 'opponent', fighter);
   }
 
   /** The player in `seat` left for good in a 2 vs 2: their fighter is out and their controls are released (a Duel is forfeited instead). */

@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Multiplayer Open Zone and instant keypad (03/12/2026, TD-199)
+- **Done:** Open Zone mode in multiplayer (no winner, automatic respawn, Change Character in Settings, Leave goes to the lobby); keypad keys fire on touch-down with a larger touch area.
+- **Files:** `src/online/{protocol,room,seats,fight-sim,online-client}.ts`, `src/interface/{key-tap,field-keypad,name-keypad,online-lobby}.ts`, `src/app/{bootstrap.ts,scenes/fight-arena-scene.ts}`, `backend/worker/src/{room-object,game-sim.d}.ts`, `backend/worker/scripts/open-zone-*.mjs`, `index.html`.
+- **Checks:** tsc, biome, vitest, keypad and multiplayer-menu e2e, Worker script, two-browser script.
+- **Known issues:** not tried on real phones; Worker redeploy and push need approval.
+
 ## Online rooms persist, lobby after a match, stall fixes (03/12/2026, TD-198)
 - **Done:** after a match everyone returns to the room's lobby (replay, change fighter, change mode); the host can leave the page or switch apps and return to the same code (room closes only on Close room, or after 2 h silent / 12 h nobody connected); a failed rejoin offers Try again or Create a new room (closes the old one); the fight page reconnects by itself and recovers from frozen links; a silent player's fighter stops instead of running on; the own-fighter lag zone follows the measured round trip.
 - **Files:** `src/online/{room,saved-room,online-client,online-session,fight-sim,snapshot}.ts`, `src/interface/{online-lobby,front-end}.ts`, `src/app/bootstrap.ts`, `src/app/scenes/fight-arena-scene.ts`, `backend/worker/src/room-object.ts`, `backend/worker/scripts/room-persistence-check.mjs`, tests as in TD-198.
