@@ -208,6 +208,11 @@ export class AbilityCaster {
     this.meterValue = Math.min(ch.max, this.meterValue + dealt * ch.perDamageDealt + taken * ch.perDamageTaken);
   }
 
+  /** Online client (TD-192): take the server's meter, so the ultimate is ready on this screen exactly when it is on the server. */
+  syncMeter(value: number): void {
+    this.meterValue = Math.max(0, Math.min(this.kit.charge.max, value));
+  }
+
   /** Fill the meter (Practice Zone, tests). */
   fillMeter(): void {
     this.meterValue = this.kit.charge.max;

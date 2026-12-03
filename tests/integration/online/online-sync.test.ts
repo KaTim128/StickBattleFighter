@@ -136,6 +136,41 @@ describe('online sync: what seat 2 sees of seat 1', () => {
     scenes.clear();
   }, 120_000);
 
+  // TD-192 (owner report: ultimates did not show): each screen filled the meter from its own hits, so a meter the server had full could be empty on a
+  // phone, which then refused the ultimate the server played. The meter now comes from the server.
+  it("an ultimate the server allows plays on the other screen, and each phone's own meter follows the server", async () => {
+    const sim = await FightSim.create({ arena: 'colosseum', seats: [{ fighter: 'inferno' }, { fighter: 'shroud' }] });
+    const server = (sim as unknown as { scene: FightArenaScene }).scene;
+    const foeIntents = new PlayerIntents();
+    const { scene: client, scenes } = await clientScene('shroud', 'inferno', foeIntents, new PlayerIntents());
+    const session = new OnlineSession(client, new PlayerIntents(), foeIntents, 1, () => {});
+    const ult = server.playerFighter.caster!.def('ult').id;
+    let seq = 0;
+    let clientCast = false;
+    let ownMeterReady = false;
+    for (let now = 0; now < 60 * 6; now++) {
+      if (now === 100) {
+        server.playerFighter.caster!.fillMeter(); // only the server's copies are full
+        server.dummyFighter.caster!.fillMeter();
+      }
+      if (now >= 160 && now < 220 && now % 10 === 0) sim.input(0, frame(++seq, { press: ['ult'] }));
+      else if (now % 15 === 0) sim.input(0, frame(++seq));
+      const last = sim.advance(STEP).at(-1);
+      if (last) {
+        session.onSnapshot(last, sim.takeRelay(0));
+        sim.takeRelay(1);
+      }
+      scenes.update(STEP);
+      session.step(STEP);
+      if (client.dummyFighter.caster?.cast?.def.id === ult) clientCast = true;
+      if (now === 150) ownMeterReady = client.playerFighter.caster!.meterFull;
+    }
+    expect(clientCast).toBe(true);
+    expect(ownMeterReady).toBe(true);
+    sim.dispose();
+    scenes.clear();
+  }, 120_000);
+
   it("a steered beam points the same way on the server and on the other player's screen", async () => {
     const sim = await FightSim.create({ arena: 'colosseum', seats: [{ fighter: 'inferno' }, { fighter: 'shroud' }] });
     const server = (sim as unknown as { scene: FightArenaScene }).scene;

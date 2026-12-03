@@ -729,6 +729,7 @@ export class FightArenaScene implements ArenaScene {
         facing: f.facing,
         hp: f.combatant.hp,
         stamina: f.combatant.stamina,
+        meter: f.caster?.meter ?? 0,
         state: f.combatant.state,
       });
     return { tick, timeS: this.simTimeS, fighters: [of(this.playerFighter), of(this.dummyFighter)], acked };
@@ -763,6 +764,8 @@ export class FightArenaScene implements ArenaScene {
       Object.assign(mine.curr, eased);
     }
     mine.combatant.syncFromServer(view.me.hp, view.meStamina);
+    // The ultimate meter, like stamina, is taken only once the server has your inputs (else an ultimate you just cast would refill from a stale copy).
+    if (view.meStamina !== null && view.me.meter !== undefined) mine.caster?.syncMeter(view.me.meter);
     const c = this.onlineCorrection;
     if (view.fresh) {
       const dx = view.them.x - foe.x;
@@ -776,6 +779,7 @@ export class FightArenaScene implements ArenaScene {
         c.y = dy;
       }
       foe.combatant.syncFromServer(view.them.hp, view.them.stamina);
+      if (view.them.meter !== undefined) foe.caster?.syncMeter(view.them.meter);
     }
     if (c.x !== 0 || c.y !== 0) {
       const k = 1 - Math.exp(-OPPONENT_CORRECT_RATE * stepS);

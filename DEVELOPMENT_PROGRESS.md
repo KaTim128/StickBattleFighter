@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Online ultimates and host leaving (03/12/2026, TD-192)
+- Ultimate meter now comes from the server, so an ultimate plays on both screens. The host leaving (or dropping in the lobby) closes the room and the friend sees "The host left."; leaving a fight forfeits it. Fixed a TD-191 slip that dropped the seat secret of a page reloading into its fight.
+- Files: `src/online/{snapshot,room,online-client}.ts`, `src/abilities/ability-caster.ts`, `src/app/scenes/fight-arena-scene.ts`, `src/app/bootstrap.ts`, `backend/worker/src/room-object.ts`; tests `tests/integration/online/online-sync.test.ts`, `tests/unit/online/{room,online-client}.test.ts`.
+- Checked: 1662 unit tests, 109 e2e, lint, typecheck, build; local Worker host-leave runs; two-phone script PASS. The phones still run the old build until the owner approves the Worker redeploy and the deploy-branch push.
+
 ## Online rejoin fix (02/12/2026, TD-191)
 - Owner report: after a disconnect, joining the host again showed "Disconnected.". The server closed a room after 60 s without messages even with the host connected and waiting; now that limit applies only once nobody is connected (15 min while someone waits). The lobby says when a room cannot be joined instead of "Disconnected.", and a stale seat secret is never sent to another room.
 - Files: `src/online/room.ts`, `src/online/online-client.ts`, `src/interface/online-lobby.ts`; tests `tests/unit/online/{room,online-client}.test.ts`.

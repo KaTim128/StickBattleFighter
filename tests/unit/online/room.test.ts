@@ -107,16 +107,41 @@ describe('Room (two seats, host, lobby)', () => {
     expect(r.join('c', 'Cy', 5)).toMatchObject({ ok: false, code: 'wrong-phase' });
   });
 
-  it('a dropped player keeps the seat for the grace window, then loses it; the host passes on', () => {
+  // Changed 03/12/2026 (owner): the host no longer passes on. The host leaving closes the room, since the host cannot get back into it.
+  it('a dropped friend keeps the seat for the grace window, then loses it; the host stays', () => {
     const r = lobby();
-    r.disconnect('a', 10);
+    r.disconnect('b', 10);
     expect(r.tick(10 + RECONNECT_GRACE_S - 1).dropped).toEqual([]);
-    expect(r.view('b').members.find((m) => m.id === 'p1')!.connected).toBe(false);
-    r.join('a', 'Alice', 20); // back in time
-    expect(r.view('a').members.find((m) => m.id === 'p1')!.connected).toBe(true);
-    r.disconnect('a', 30);
-    expect(r.tick(30 + RECONNECT_GRACE_S + 1).dropped).toEqual(['a']);
-    expect(r.view('b').members.find((m) => m.id === r.view('b').you)!.host).toBe(true);
+    expect(r.view('a').members.find((m) => m.id === 'p2')!.connected).toBe(false);
+    r.join('b', 'Bob', 20); // back in time
+    expect(r.view('b').members.find((m) => m.id === 'p2')!.connected).toBe(true);
+    r.disconnect('b', 30);
+    const t = r.tick(30 + RECONNECT_GRACE_S + 1);
+    expect(t.dropped).toEqual(['b']);
+    expect(t.expired).toBe(false);
+    expect(r.view('a').members.find((m) => m.id === r.view('a').you)!.host).toBe(true);
+  });
+
+  it('the host leaving, or dropping in the lobby, closes the room (owner, 03/12/2026); a friend leaving does not', () => {
+    const r = lobby();
+    expect(r.leave('b', 5)).toBe(false);
+    expect(r.leave('a', 6)).toBe(true);
+    const dropped = lobby();
+    expect(dropped.disconnect('b', 5)).toBe(false);
+    expect(dropped.disconnect('a', 6)).toBe(true);
+  });
+
+  it('in a fight the host keeps the reconnect window (the fight page rejoins after a reload); if it runs out the room closes as host-left', () => {
+    const r = lobby();
+    r.pick('a', 'inferno');
+    r.pick('b', 'vesper');
+    r.setReady('a', true);
+    r.setReady('b', true);
+    expect(r.start('a').ok).toBe(true);
+    expect(r.disconnect('a', 10)).toBe(false);
+    expect(r.tick(10 + RECONNECT_GRACE_S - 1).expired).toBe(false);
+    const t = r.tick(10 + RECONNECT_GRACE_S + 1);
+    expect(t).toMatchObject({ expired: true, hostLeft: true, droppedSeats: [0] });
   });
 
   // Changed 02/12/2026 (owner): rooms now close after 60 s of inactivity (was 10 minutes) to stay inside the Cloudflare free plan.

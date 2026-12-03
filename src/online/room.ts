@@ -97,22 +97,29 @@ export class Room {
     return ok(undefined);
   }
 
-  /** The connection dropped: the seat is kept for the reconnect window. */
-  disconnect(id: string, nowS: number): void {
+  /**
+   * The connection dropped: the seat is kept for the reconnect window. Returns true when the room must close instead: the host dropped outside a fight
+   * (owner, 03/12/2026: the host cannot get back into the room from the lobby, so the friend is told at once rather than left waiting). In a fight the
+   * host keeps the window too, since the fight page rejoins its seat by itself after a reload.
+   */
+  disconnect(id: string, nowS: number): boolean {
     const m = this.members.get(id);
-    if (!m) return;
+    if (!m) return false;
     m.connectedAt = null;
     m.droppedAt = nowS;
     m.ready = false;
     this.lastActivityS = nowS;
+    return id === this.hostId && this.phase !== 'fight';
   }
 
-  /** The player leaves for good: the seat is freed and the host passes on. */
-  leave(id: string, nowS: number): void {
-    if (!this.members.delete(id)) return;
-    if (this.hostId === id) this.hostId = [...this.members.keys()][0] ?? null;
+  /** The player leaves for good: the seat is freed. Returns true when it was the host, which closes the room (owner, 03/12/2026). */
+  leave(id: string, nowS: number): boolean {
+    if (!this.members.delete(id)) return false;
     this.unready();
     this.lastActivityS = nowS;
+    if (this.hostId !== id) return false;
+    this.hostId = null;
+    return true;
   }
 
   pick(id: string, fighter: string): RoomResult {
@@ -191,20 +198,24 @@ export class Room {
     return r;
   }
 
-  /** Housekeeping: drop players whose reconnect window ran out. Returns whether the room itself has expired (nobody left, or no activity for the idle limit). */
-  tick(nowS: number): { expired: boolean; dropped: string[]; droppedSeats: (0 | 1)[] } {
+  /**
+   * Housekeeping: drop players whose reconnect window ran out. Returns whether the room itself has expired (nobody left, no activity for the idle limit,
+   * or the host gone: `hostLeft`).
+   */
+  tick(nowS: number): { expired: boolean; hostLeft: boolean; dropped: string[]; droppedSeats: (0 | 1)[] } {
     const dropped: string[] = [];
     const droppedSeats: (0 | 1)[] = [];
+    let hostLeft = false;
     for (const m of [...this.members.values()]) {
       if (m.droppedAt !== null && nowS - m.droppedAt > RECONNECT_GRACE_S) {
         dropped.push(m.id);
         const seat = this.seatOf(m.id);
         if (seat !== null) droppedSeats.push(seat);
-        this.leave(m.id, nowS);
+        if (this.leave(m.id, nowS)) hostLeft = true;
       }
     }
-    const expired = this.members.size === 0 || nowS - this.lastActivityS > this.idleLimitS();
-    return { expired, dropped, droppedSeats };
+    const expired = hostLeft || this.members.size === 0 || nowS - this.lastActivityS > this.idleLimitS();
+    return { expired, hostLeft, dropped, droppedSeats };
   }
 
   /** How long the room may go without a message: short once nobody is connected, long while someone still waits in it. */

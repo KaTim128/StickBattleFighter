@@ -103,6 +103,11 @@ export class RoomObject {
       return;
     }
     this.handle(ws, att, room, parsed.value, t);
+    if (this.hostLeft) {
+      this.hostLeft = false;
+      await this.closeRoom('host-left');
+      return;
+    }
     if (room.phase === 'fight' && !this.sim && !this.starting) await this.beginFight(room);
     await this.save();
   }
@@ -119,7 +124,7 @@ export class RoomObject {
   async alarm(): Promise<void> {
     if (!this.room) return;
     const fighting = this.room.phase === 'fight';
-    const { expired, droppedSeats } = this.room.tick(nowS());
+    const { expired, hostLeft, droppedSeats } = this.room.tick(nowS());
     if (fighting && droppedSeats.length > 0 && this.sim) {
       // A player who never came back forfeits: the other seat wins.
       this.broadcastAll({ t: 'result', winner: droppedSeats[0] === 0 ? 'p2' : 'p1', by: 'forfeit' });
@@ -127,16 +132,38 @@ export class RoomObject {
       this.endFight();
     }
     if (expired) {
-      this.endFight();
-      this.broadcastAll({ t: 'closed', reason: 'expired' });
-      for (const ws of this.ctx.getWebSockets()) ws.close(1000, 'expired');
-      this.room = null;
-      await this.ctx.storage.deleteAll(); // nothing lingers once the room is gone
+      await this.closeRoom(hostLeft ? 'host-left' : 'expired');
       return;
     }
     this.broadcast();
     await this.save();
   }
+
+  /** Close the room for everyone: they are told why, their sockets are closed, and nothing is kept (a later join finds no room). */
+  private async closeRoom(reason: 'expired' | 'host-left'): Promise<void> {
+    this.endFight();
+    this.broadcastAll({ t: 'closed', reason });
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.close(1000, reason);
+      } catch {
+        // Already closed (the leaving host's own socket): nothing to do.
+      }
+    }
+    this.room = null;
+    await this.ctx.storage.deleteAll(); // nothing lingers once the room is gone
+  }
+
+  /** A player left a running fight for good: the other seat wins by forfeit. */
+  private forfeit(room: Room, leaverSeat: 0 | 1): void {
+    if (!this.sim || room.phase !== 'fight') return;
+    this.broadcastAll({ t: 'result', winner: leaverSeat === 0 ? 'p2' : 'p1', by: 'forfeit' });
+    room.finish();
+    this.endFight();
+  }
+
+  /** Set when the host leaves during a message: the room is closed once the message is handled. */
+  private hostLeft = false;
 
   private starting = false;
 
@@ -226,7 +253,10 @@ export class RoomObject {
     if (m.t === 'input') return;
     const id = att.id;
     const leave = () => {
-      room.leave(id, t);
+      const seat = room.seatOf(id);
+      if (seat !== null) this.forfeit(room, seat);
+      // The host leaving closes the room for everyone (owner, 03/12/2026: the host cannot come back to it).
+      if (room.leave(id, t)) this.hostLeft = true;
       return { ok: true as const, value: undefined };
     };
     const r =
@@ -256,7 +286,10 @@ export class RoomObject {
     if (att?.id && this.room) {
       const seat = this.room.seatOf(att.id);
       if (seat !== null) this.sim?.release(seat);
-      this.room.disconnect(att.id, nowS());
+      if (this.room.disconnect(att.id, nowS())) {
+        await this.closeRoom('host-left');
+        return;
+      }
       this.broadcast();
       await this.save();
     }
@@ -300,7 +333,13 @@ export class RoomObject {
 
   private broadcastAll(m: ServerMessage): void {
     const text = JSON.stringify(m);
-    for (const ws of this.ctx.getWebSockets()) ws.send(text);
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.send(text);
+      } catch {
+        // A socket closed during this message (the player who just left) cannot be sent to; the others still are.
+      }
+    }
   }
 
   /** One room frame per connected player (a joined player only: they alone get their own token). */

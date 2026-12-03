@@ -432,7 +432,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     online = new OnlineSession(scene, intents, onlineOpponent ?? new PlayerIntents(), onlineInfo.seat, (frame) =>
       client.send({ t: 'input', frame }),
     );
-    client.resume(onlineInfo.token);
+    client.resume(onlineInfo.code, onlineInfo.token);
     client.join(onlineInfo.code, onlineInfo.name);
   }
 

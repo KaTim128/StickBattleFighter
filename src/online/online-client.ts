@@ -54,8 +54,9 @@ export class OnlineClient {
     return this.token;
   }
 
-  /** Take back a seat after a page reload. */
-  resume(token: string): void {
+  /** Take back a seat after a page reload: the secret is presented when this room is joined. */
+  resume(code: string, token: string): void {
+    this.code = code;
     this.token = token;
   }
   private code = '';

@@ -72,6 +72,14 @@ describe('OnlineClient', () => {
     expect(JSON.parse(sockets[1]!.sent[0]!).token).toBe('a'.repeat(32));
   });
 
+  it('a page that reloads into its fight presents its kept seat secret when it joins that room', () => {
+    const { c, sockets } = setup();
+    c.resume('ABCDE', 'b'.repeat(32));
+    c.join('ABCDE', 'ANA');
+    sockets[0]!.onopen!();
+    expect(JSON.parse(sockets[0]!.sent[0]!).token).toBe('b'.repeat(32));
+  });
+
   it('a room that refuses the connection (closed or wrong code) is reported as unreachable, not as a dropped connection', () => {
     const { c, sockets, events } = setup();
     c.join('ABCDE', 'ANA');

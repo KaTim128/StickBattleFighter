@@ -902,3 +902,6 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Two real phones on different networks: smooth movement, attacks, abilities, hits, KO and result.
 - [x] A friend who dropped can join the host's room again after more than 60 s (TD-191: unit test, local Worker run).
 - [ ] Real phones: drop one phone's connection in the lobby, then rejoin with the same code.
+- [x] An ultimate the server allows plays on the other screen; your meter follows the server (TD-192, integration test).
+- [x] The host leaving or dropping in the lobby disconnects the friend with "The host left." (TD-192, unit tests and local Worker run).
+- [ ] Real phones: both players use abilities and ultimates; the host presses Leave room and the friend is disconnected.

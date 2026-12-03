@@ -14,6 +14,8 @@ export interface FighterSnap {
   readonly facing: 1 | -1;
   readonly hp: number;
   readonly stamina: number;
+  /** Ultimate meter (TD-192): both screens must agree whether the ultimate is ready, or one plays it and the other refuses. Absent from an older server. */
+  readonly meter?: number;
   /** Combat state name (idle, guarding, stunned, knockdown...), for drawing the right pose. */
   readonly state: string;
 }
@@ -42,6 +44,7 @@ export function roundSnap(f: FighterSnap): FighterSnap {
     h: round(f.h, 3),
     hp: round(f.hp, 1),
     stamina: round(f.stamina, 1),
+    ...(f.meter === undefined ? {} : { meter: round(f.meter, 1) }),
   };
 }
 
