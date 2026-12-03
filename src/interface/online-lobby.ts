@@ -17,6 +17,11 @@ export interface LobbyOptions {
   readonly fighters: readonly LobbyFighter[];
   playerName(): string | null;
   onBack(): void;
+  /** Open the game's fighter selection screen for one seat; `done` gets the chosen fighter id (or null when the player backs out). */
+  pickFighter(
+    req: { title: string; current: string; taken: readonly string[] },
+    done: (id: string | null) => void,
+  ): void;
   /** Both players are in and the fight has begun: leave this page for the fight. */
   onFightStart(info: OnlineFightInfo): void;
 }
@@ -396,9 +401,13 @@ export class OnlineLobby {
     group.setAttribute('aria-label', label);
     for (const [value, text] of options) {
       const on = value === current;
-      const b = btn(text, `ol-mode${on ? ' selected' : ''}`, () => pick(value));
+      const b = btn(text, `ol-mode${on ? ' selected' : ''}`, () => enabled && pick(value));
       b.dataset.value = value;
-      b.disabled = !enabled;
+      // A guest sees the host's choice live: the buttons stay normal-looking (not greyed) but do nothing.
+      if (!enabled) {
+        b.classList.add('locked');
+        b.setAttribute('aria-disabled', 'true');
+      }
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(on));
       group.append(b);
@@ -406,10 +415,30 @@ export class OnlineLobby {
     return group;
   }
 
+  /** The fighter-select screen covers the page: the chat button steps aside while it is open. */
+  setCovered(covered: boolean): void {
+    this.chat.setVisible(!covered && !!this.view);
+  }
+
+  /** A fighter slot: the chosen fighter's name (or a prompt); tapping it opens the full fighter selection screen. */
+  private slot(prompt: string, fighterId: string, cls: string, open: () => void): HTMLElement {
+    const name = this.o.fighters.find((x) => x.id === fighterId)?.name;
+    const b = btn('', `ol-slot ${cls}${name ? ' chosen' : ''}`, open);
+    b.dataset.fighter = fighterId;
+    b.append(el('span', 'ol-slot-k', prompt), el('span', 'ol-slot-v', name ?? 'Tap to choose'));
+    return b;
+  }
+
   /** The players card: who is in the room, by side in a 2 vs 2, with the AI's seats shown as bots. */
   private playersCard(v: RoomView): HTMLElement {
     const card = el('div', 'ol-card ol-players');
     card.append(el('div', 'ol-card-h', 'PLAYERS'));
+    // The host's current choice, live for everyone (a guest sees it change without opening the Match tab).
+    const modeName = { duel: '1 vs 1', '2v2': '2 vs 2', open: 'Open Zone', tag: 'Tag Team' }[v.mode];
+    const bots = v.mode === '2v2' && v.bots !== 'none' ? ` · ${v.bots === 'foes' ? 'vs 2 bots' : 'bot partners'}` : '';
+    const sum = el('div', 'ol-sum', `${modeName}${bots} · ${ARENA_NAMES[v.arena] ?? v.arena}`);
+    sum.dataset.mode = v.mode;
+    card.append(sum);
     const list = el('ul', 'ol-members');
     const row = (name: string, detail: string, state: string, cls = ''): HTMLElement => {
       const li = el('li', cls);
@@ -564,15 +593,18 @@ export class OnlineLobby {
             ),
           );
       }
-      const arena = el('select', 'ol-select');
-      arena.setAttribute('aria-label', 'Arena');
-      for (const a of ONLINE_ARENAS) arena.append(new Option(ARENA_NAMES[a] ?? a, a));
-      arena.value = v.arena;
-      arena.disabled = !host;
-      arena.addEventListener('change', () =>
-        send({ t: 'arena', arena: arena.value as (typeof ONLINE_ARENAS)[number] }),
+      pane.append(
+        this.field(
+          'ARENA',
+          this.segmented(
+            'Arena',
+            ONLINE_ARENAS.map((a) => [a, ARENA_NAMES[a] ?? a] as const),
+            v.arena,
+            host,
+            (arena) => send({ t: 'arena', arena }),
+          ),
+        ),
       );
-      pane.append(this.field('ARENA', arena));
       if (!host) pane.append(el('p', 'ol-note', 'The host chooses the match.'));
     } else {
       if (v.mode === 'tag') {
@@ -580,33 +612,34 @@ export class OnlineLobby {
         if (this.crewDraft.every((x) => !x) && me?.crew) this.crewDraft = [...me.crew];
         const crewBox = el('div', 'ol-crew');
         ['1st (starts)', '2nd', '3rd'].forEach((label, i) => {
-          const s = el('select', 'ol-select ol-crew-pick');
-          s.setAttribute('aria-label', label);
-          s.append(new Option(label, ''));
-          for (const f of this.o.fighters) s.append(new Option(f.name, f.id));
-          s.value = this.crewDraft[i] ?? '';
-          s.addEventListener('change', () => {
-            this.crewDraft[i] = s.value;
-            const chosen = this.crewDraft.filter(Boolean);
-            if (chosen.length === 3 && new Set(chosen).size === 3) {
-              this.message = '';
-              send({ t: 'crew', fighters: [...this.crewDraft] });
-            } else {
-              this.message = chosen.length === 3 ? 'Pick three different fighters.' : '';
-              this.render();
-            }
-          });
+          const taken = this.crewDraft.filter((x, j) => x && j !== i);
+          const s = this.slot(label, this.crewDraft[i] ?? '', 'ol-crew-pick', () =>
+            this.o.pickFighter(
+              { title: `TAG TEAM: ${label.toUpperCase()}`, current: this.crewDraft[i] ?? '', taken },
+              (id) => {
+                if (!id) return;
+                this.crewDraft[i] = id;
+                const chosen = this.crewDraft.filter(Boolean);
+                if (chosen.length === 3 && new Set(chosen).size === 3) {
+                  this.message = '';
+                  send({ t: 'crew', fighters: [...this.crewDraft] });
+                } else {
+                  this.message = chosen.length === 3 ? 'Pick three different fighters.' : '';
+                  this.render();
+                }
+              },
+            ),
+          );
           crewBox.append(s);
         });
         pane.append(this.field('YOUR TEAM', crewBox));
       } else {
-        const pick = el('select', 'ol-select');
-        pick.setAttribute('aria-label', 'Your fighter');
-        pick.append(new Option('Choose your fighter', ''));
-        for (const f of this.o.fighters) pick.append(new Option(f.name, f.id));
-        pick.value = me?.fighter ?? '';
-        pick.addEventListener('change', () => pick.value && send({ t: 'pick', fighter: pick.value }));
-        pane.append(this.field('FIGHTER', pick));
+        const slot = this.slot('Choose', me?.fighter ?? '', 'ol-fighter-pick', () =>
+          this.o.pickFighter({ title: 'CHOOSE YOUR FIGHTER', current: me?.fighter ?? '', taken: [] }, (id) => {
+            if (id) send({ t: 'pick', fighter: id });
+          }),
+        );
+        pane.append(this.field('FIGHTER', slot));
       }
       // 2 vs 2 with four players: pick a side. With bots the sides are set for you.
       if (v.mode === '2v2' && me && v.bots !== 'foes') {

@@ -9,6 +9,7 @@ import {
   type TournamentState,
 } from '../modes/tournament/tournament';
 import type { TournamentRecord } from '../modes/tournament/tournament-flow';
+import { switchButton } from './ui-controls';
 
 /**
  * The tournament screen (owner, 13/11/2026): the whole bracket with every fighter's portrait, the
@@ -110,16 +111,18 @@ export class TournamentScreen {
       }
     }
     if (!state.champion && this.actions.autoplay) {
-      const label = el('label', 'tn-autoplay');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.className = 'tn-autoplay-box';
-      box.checked = this.autoplayOn;
-      box.addEventListener('change', () => {
-        this.autoplayOn = box.checked;
-        this.actions.autoplay?.(box.checked);
-      });
-      label.append(box, el('span', '', 'Auto-play all fights'));
+      const label = el('div', 'tn-autoplay');
+      label.append(
+        switchButton({
+          label: 'Auto-play all fights',
+          className: 'tn-autoplay-box',
+          get: () => this.autoplayOn,
+          set: (on) => {
+            this.autoplayOn = on;
+            this.actions.autoplay?.(on);
+          },
+        }),
+      );
       if (this.autoplayNote) label.append(el('em', 'tn-autoplay-note', this.autoplayNote));
       actions.appendChild(label);
     }

@@ -19,6 +19,7 @@ import { TOURNAMENT_SIZES } from './main-menu';
 import { nameKeypad } from './name-keypad';
 import { OnlineLobby } from './online-lobby';
 import { quitGame } from './quit-game';
+import { choiceRow, pickerButton, switchButton } from './ui-controls';
 
 /**
  * The game's front end (owner, 13/11/2026: "Main Menu, Player Identification and Interface
@@ -148,7 +149,10 @@ export interface FrontEndOptions {
   startOnline(info: OnlineFightInfo): void;
 }
 
-/** A labelled dropdown (owner, 21/11/2026: arena, opponent and difficulty are dropdowns, not a row of buttons). */
+/**
+ * A labelled choice (owner, 21/11/2026: arena, opponent and difficulty are not a row of plain buttons; 03/12/2026: and no browser dropdown either).
+ * A few options show as selectable buttons; a long list (fighters) is a button that opens a sheet of cards.
+ */
 function dropdownField(
   label: string,
   key: string,
@@ -158,19 +162,8 @@ function dropdownField(
 ): HTMLElement {
   const g = el('div', 'fe-chips');
   g.append(el('span', 'fe-chips-label', label));
-  const dropdown = document.createElement('select');
-  dropdown.className = 'fe-dropdown';
-  dropdown.dataset[key] = '';
-  dropdown.setAttribute('aria-label', label);
-  for (const it of items) {
-    const opt = document.createElement('option');
-    opt.value = it.id;
-    opt.textContent = it.name;
-    dropdown.append(opt);
-  }
-  dropdown.value = get();
-  dropdown.addEventListener('change', () => set(dropdown.value));
-  g.append(dropdown);
+  if (items.length <= 6) g.append(choiceRow({ label, items, get, set, dataKey: key, className: 'fe-choice' }));
+  else g.append(pickerButton({ label, title: label, items, get, set, dataKey: key }));
   return g;
 }
 
@@ -190,7 +183,14 @@ export class FrontEnd {
     dummyActive: boolean;
   };
   /** What fighter select leads to: a tournament or the Open Zone. */
-  private selectFor: 'tournament' | 'practice' | 'squad' = 'tournament';
+  private selectFor: 'tournament' | 'practice' | 'squad' | 'online' = 'tournament';
+  /** Multiplayer: the lobby asked for a fighter; the select screen answers (a fighter id, or null on Back) and returns to where it was. */
+  private onlinePick: {
+    title: string;
+    taken: ReadonlySet<string>;
+    from: FrontScreen;
+    done: (id: string | null) => void;
+  } | null = null;
   private afterName: FrontScreen = 'modes';
   private resume: (() => void) | null = null;
   private readonly portraits = new Map<string, string>();
@@ -320,12 +320,35 @@ export class FrontEnd {
 
   /** Fighter select for a tournament or for the Open Zone. */
   openSelect(forWhat: 'tournament' | 'practice' | 'squad'): void {
+    this.onlinePick = null;
     this.selectFor = forWhat;
     this.show('select');
   }
 
+  /** The lobby's fighter picker: the same select screen, with Select instead of Fight and no arena or difficulty. */
+  private pickOnline(
+    req: { title: string; current: string; taken: readonly string[] },
+    done: (id: string | null) => void,
+  ): void {
+    this.onlinePick = { title: req.title, taken: new Set(req.taken), from: this.screen, done };
+    this.selectFor = 'online';
+    if (req.current) this.choice.fighter = req.current;
+    else if (this.onlinePick.taken.has(this.choice.fighter))
+      this.choice.fighter = this.o.fighters.find((f) => !this.onlinePick?.taken.has(f.id))?.id ?? this.choice.fighter;
+    this.show('select');
+  }
+
+  private finishOnlinePick(id: string | null): void {
+    const p = this.onlinePick;
+    if (!p) return;
+    this.onlinePick = null;
+    this.show(p.from);
+    p.done(id);
+  }
+
   private back(): void {
-    if (this.screen === 'select') this.show(this.selectFor === 'practice' ? 'practice' : 'modes');
+    if (this.onlinePick) this.finishOnlinePick(null);
+    else if (this.screen === 'select') this.show(this.selectFor === 'practice' ? 'practice' : 'modes');
     else if (this.screen === 'team') this.show(this.teamFor === 'partner' ? 'select' : 'modes');
     else this.show('title');
   }
@@ -413,6 +436,15 @@ export class FrontEnd {
       fighters: this.o.fighters,
       playerName: () => this.o.playerName(),
       onFightStart: (info) => this.o.startOnline(info),
+      pickFighter: (req, done) => {
+        lobby.root.style.display = 'none';
+        lobby.setCovered(true);
+        this.pickOnline(req, (id) => {
+          lobby.root.style.display = '';
+          lobby.setCovered(false);
+          done(id);
+        });
+      },
       onBack: () => {
         lobby.dispose();
         lobby.root.remove();
@@ -953,7 +985,17 @@ export class FrontEnd {
     if (!f) return;
     sec.style.setProperty('--fighter', accentColour(f.colour));
     const head = el('header', 'fe-sel-head');
-    head.append(el('h2', 'fe-h', this.selectFor === 'practice' ? 'OPEN ZONE' : 'SELECT YOUR FIGHTER'));
+    head.append(
+      el(
+        'h2',
+        'fe-h',
+        this.selectFor === 'online'
+          ? (this.onlinePick?.title ?? 'CHOOSE YOUR FIGHTER')
+          : this.selectFor === 'practice'
+            ? 'OPEN ZONE'
+            : 'SELECT YOUR FIGHTER',
+      ),
+    );
     const who = el('div', 'fe-who');
     who.append(el('span', 'fe-player-label', 'PLAYER'), el('strong', '', this.o.playerName() ?? 'Player'));
     this.makeNameEditable(who);
@@ -1015,13 +1057,19 @@ export class FrontEnd {
 
     const roster = el('div', 'fe-roster');
     for (const r of this.o.fighters) {
+      const taken = this.onlinePick?.taken.has(r.id) ?? false;
       const tile = button('fe-tile', '', () => {
+        if (taken) return;
         this.choice.fighter = r.id;
         this.show('select');
       });
       tile.dataset.fighter = r.id;
       tile.style.setProperty('--tile', accentColour(r.colour));
       if (r.id === f.id) tile.classList.add('selected');
+      if (taken) {
+        tile.classList.add('taken');
+        tile.setAttribute('aria-disabled', 'true');
+      }
       const img = document.createElement('img');
       img.className = 'fe-tile-face';
       img.alt = '';
@@ -1058,17 +1106,18 @@ export class FrontEnd {
       }
       bar.append(g);
     };
-    bar.append(
-      dropdownField(
-        'Arena',
-        'arena',
-        this.arenaList().map((a) => ({ id: a.id, name: a.name })),
-        () => this.choice.arena,
-        (v) => {
-          this.choice.arena = v;
-        },
-      ),
-    );
+    if (this.selectFor !== 'online')
+      bar.append(
+        dropdownField(
+          'Arena',
+          'arena',
+          this.arenaList().map((a) => ({ id: a.id, name: a.name })),
+          () => this.choice.arena,
+          (v) => {
+            this.choice.arena = v;
+          },
+        ),
+      );
     if (this.selectFor === 'practice') {
       bar.append(
         dropdownField(
@@ -1092,17 +1141,18 @@ export class FrontEnd {
         },
       );
     if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
-    bar.append(
-      dropdownField(
-        'Difficulty',
-        'difficulty',
-        this.o.difficulties.map((d) => ({ id: d.id, name: d.name })),
-        () => this.choice.difficulty,
-        (v) => {
-          this.choice.difficulty = v;
-        },
-      ),
-    );
+    if (this.selectFor !== 'online')
+      bar.append(
+        dropdownField(
+          'Difficulty',
+          'difficulty',
+          this.o.difficulties.map((d) => ({ id: d.id, name: d.name })),
+          () => this.choice.difficulty,
+          (v) => {
+            this.choice.difficulty = v;
+          },
+        ),
+      );
     let squadPicks: { foes: [string, string] } | null = null;
     if (this.selectFor === 'squad') {
       const box = el('div', 'fe-squad');
@@ -1113,14 +1163,21 @@ export class FrontEnd {
       const picks = {
         foes: [shuffled[0] ?? ids[0]!, shuffled[1] ?? ids[0]!] as [string, string],
       };
-      const toggle = el('label', 'fe-chips fe-squad-toggle');
-      const box1 = document.createElement('input');
-      box1.type = 'checkbox';
-      box1.checked = true;
-      box1.dataset.squadRandom = '';
-      toggle.append(box1, el('span', 'fe-chips-label', 'Random picks'));
-      box.append(toggle);
       const choose = el('div', 'fe-squad-choose');
+      let randomPicks = true;
+      const toggle = el('div', 'fe-chips fe-squad-toggle');
+      const box1 = switchButton({
+        label: 'Random picks',
+        get: () => randomPicks,
+        set: (on) => {
+          randomPicks = on;
+          choose.hidden = on;
+          squadPicks = on ? null : picks;
+        },
+      });
+      box1.dataset.squadRandom = '';
+      toggle.append(box1);
+      box.append(toggle);
       const everyone = ids.map((id) => ({ id, name: nameOf(id) }));
       choose.append(
         dropdownField(
@@ -1140,48 +1197,46 @@ export class FrontEnd {
       );
       choose.hidden = true;
       box.append(choose);
-      box1.addEventListener('change', () => {
-        choose.hidden = box1.checked;
-        squadPicks = box1.checked ? null : picks;
-      });
     }
     const actions = el('div', 'fe-sel-actions');
     actions.append(
       button('fe-back', 'Back', () => this.back()),
-      this.selectFor === 'tournament'
-        ? button('fe-go fe-fight', 'FIGHT', () => this.o.startTournament({ ...this.choice }))
-        : this.selectFor === 'squad'
-          ? button('fe-go fe-fight', 'FIGHT', () => {
-              // Random picks: straight into the fight. Chosen picks: the partner is picked on its own screen, like the Tag Team one.
-              if (!squadPicks) {
-                this.o.startSquad({
+      this.selectFor === 'online'
+        ? button('fe-go fe-fight fe-select-ok', 'SELECT', () => this.finishOnlinePick(this.choice.fighter))
+        : this.selectFor === 'tournament'
+          ? button('fe-go fe-fight', 'FIGHT', () => this.o.startTournament({ ...this.choice }))
+          : this.selectFor === 'squad'
+            ? button('fe-go fe-fight', 'FIGHT', () => {
+                // Random picks: straight into the fight. Chosen picks: the partner is picked on its own screen, like the Tag Team one.
+                if (!squadPicks) {
+                  this.o.startSquad({
+                    fighter: this.choice.fighter,
+                    arena: this.choice.arena,
+                    difficulty: this.choice.difficulty,
+                  });
+                  return;
+                }
+                const taken = new Set([this.choice.fighter, ...squadPicks.foes]);
+                this.partnerPool = this.o.fighters
+                  .map((f) => f.id)
+                  .filter((id) => !taken.has(id))
+                  .sort(() => Math.random() - 0.5)
+                  .slice(0, 3);
+                this.partnerFoes = squadPicks.foes;
+                this.picks = [];
+                this.teamFor = 'partner';
+                this.show('team');
+              })
+            : button('fe-go fe-fight fe-enter', 'ENTER', () =>
+                this.o.startPractice({
                   fighter: this.choice.fighter,
                   arena: this.choice.arena,
+                  opponent: this.choice.opponent,
                   difficulty: this.choice.difficulty,
-                });
-                return;
-              }
-              const taken = new Set([this.choice.fighter, ...squadPicks.foes]);
-              this.partnerPool = this.o.fighters
-                .map((f) => f.id)
-                .filter((id) => !taken.has(id))
-                .sort(() => Math.random() - 0.5)
-                .slice(0, 3);
-              this.partnerFoes = squadPicks.foes;
-              this.picks = [];
-              this.teamFor = 'partner';
-              this.show('team');
-            })
-          : button('fe-go fe-fight fe-enter', 'ENTER', () =>
-              this.o.startPractice({
-                fighter: this.choice.fighter,
-                arena: this.choice.arena,
-                opponent: this.choice.opponent,
-                difficulty: this.choice.difficulty,
-                fightBack: this.choice.fightBack,
-                dummyActive: this.choice.dummyActive,
-              }),
-            ),
+                  fightBack: this.choice.fightBack,
+                  dummyActive: this.choice.dummyActive,
+                }),
+              ),
     );
     bar.append(actions);
     sec.append(head, info, stage, roster, bar);
@@ -1189,16 +1244,17 @@ export class FrontEnd {
 
   /** "Spectate" (T4): back this fighter and watch the AI play it through the tournament. */
   private spectateToggle(): HTMLElement {
-    const label = el('label', 'fe-chips fe-spectate');
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.dataset.spectate = '';
-    box.checked = this.choice.spectate;
-    box.addEventListener('change', () => {
-      this.choice.spectate = box.checked;
+    const wrap = el('div', 'fe-chips fe-spectate');
+    const sw = switchButton({
+      label: 'Spectate (your fighter plays itself)',
+      get: () => this.choice.spectate,
+      set: (on) => {
+        this.choice.spectate = on;
+      },
     });
-    label.append(box, el('span', 'fe-chips-label', 'Spectate (your fighter plays itself)'));
-    return label;
+    sw.dataset.spectate = '';
+    wrap.append(sw);
+    return wrap;
   }
 
   /** The lore screen: the fighter's portrait beside the whole story, over the fighter screen (Close returns to it). */

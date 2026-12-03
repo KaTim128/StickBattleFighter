@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Custom controls and multiplayer fighter picker (03/12/2026, TD-206)
+- Done: lobby buttons no longer look disabled; the fighter is chosen on the existing select screen (SELECT returns to the lobby); the guest sees the host's mode, bots and arena live; no browser dropdowns or check boxes on player configuration screens (arena, difficulty, opponent, fighters count, spectate, random picks, auto-play).
+- Files: `src/interface/ui-controls.ts` (new), `front-end.ts`, `online-lobby.ts`, `tournament-screen.ts`, `index.html`; tests `tests/e2e/custom-controls.spec.ts`, worker scripts `selection-ui-check.mjs`, `tag-team-lobby-check.mjs`.
+- Results: tsc clean; vitest 1762 passed; vite build OK; e2e (tournament, front-end, menu, open-zone, custom-controls) pass; two-browser lobby check passes. Biome: the older `noVoidTypeReturn` errors remain.
+- Not verified: real phones. Admin editor and key-binding sheet keep native inputs. Not deployed.
+
 ## Detailed tutorial (03/12/2026, TD-202)
 - Rewritten: 28 short steps, always Inferno, highlights, both touch dodges, every ability, the ultimate meter, a full clash lesson (weight, style, strength, mashing), the bars. Texts shortened and highlights thinned after the owner's feedback.
 - Tests: unit 8; tutorial-run e2e (phone, whole run); front-end e2e; full vitest 1751 passed; tsc and build clean; Biome same 5 older errors.
