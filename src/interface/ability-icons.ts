@@ -257,7 +257,7 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     `${MASKED(22, 24, 1.25)}<g transform="translate(30 36) rotate(-62) scale(.55)" filter="url(#ds)">${KNIFE}</g>`,
   ),
   // Goliath (owner, 03/12/2026): bronze fists and shields on an earth backdrop.
-  // Humiliating Reversal: a big hand closing round an incoming fist.
+  // Unbreakable Instinct: a big hand closing round an incoming fist.
   'humiliating-reversal': icon(
     'earth',
     rays(24, 26, 14, '#fff6e0', 0.2),

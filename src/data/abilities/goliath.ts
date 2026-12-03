@@ -1,42 +1,31 @@
-import type { AbilityDef, AbilityKit, FlurryHit } from '../../abilities/ability-def';
+import type { AbilityDef, AbilityKit } from '../../abilities/ability-def';
 import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Goliath's kit (owner, 03/12/2026): Training Dummy's older brother, a battered bronze heavyweight who lets the enemy swing first. Five normal
  * abilities (the four equipped slots plus the alternate fifth, B14) and an ultimate, each with its own mechanic:
- * a1 catches a punch, a2 soaks damage and returns it, a3 refuses to fall, a4 sweeps the floor, a5 (alternate) is the haymaker, ult a six-second barrage.
+ * a1 catches a punch, a2 soaks damage and returns it, a3 refuses to fall, a4 sweeps the floor, a5 (alternate) is the haymaker, ult a revenge assault that chases an enemy down and ends in a grab and a slam.
  * Bronze, rust and sparks of struck metal, never fire. All numbers PROVISIONAL (OQ-05).
  */
 const BRONZE = { deep: 0x2f1d0e, hot: 0x8a5a2b, bright: 0xc89a5c, core: 0xf4e2bd } as const;
 const RUST = { deep: 0x3a1c0c, hot: 0x8b3f1c, bright: 0xc2703a, core: 0xf2c79a } as const;
 
-/** His walking speed (m/s): the Barrage moves him 40% faster than this, and tests compare it with Titan's 3.9 and the roster's average. */
+/** His walking speed (m/s): the revenge assault chases at 1.25 times this, and tests compare it with Titan's 3.9 and the roster's average. */
 export const GOLIATH_WALK_MPS = 4.3;
 
-/** The Barrage: a blow every 0.25 s for exactly 8 s, alternating arms (left, right...), each aimed a little wider than a normal punch. */
-const BARRAGE_BLOWS = 32;
-const BARRAGE_GAP_S = 0.25;
-export const BARRAGE_DURATION_S = 8;
-const barrageHits: FlurryHit[] = Array.from({ length: BARRAGE_BLOWS }, (_, i) => ({
-  atS: BARRAGE_GAP_S * (i + 1) - 0.05,
-  shape: 'cone' as const,
-  reachM: 1.6,
-  halfArcRad: 0.7,
-  damageFactor: i === BARRAGE_BLOWS - 1 ? 2 : 1, // the last blow is the heavy finisher
-  knockbackFactor: i === BARRAGE_BLOWS - 1 ? 4 : 0.35,
-  ...(i === BARRAGE_BLOWS - 1 ? { heavy: true } : {}),
-}));
+/** The ultimate lasts at most this long, seconds (chase and grab sequence together). */
+export const REVENGE_MAX_S = 7;
 
 const humiliatingReversal: AbilityDef = {
   id: 'humiliatingReversal',
-  name: 'Humiliating Reversal',
-  label: 'CATCH',
+  name: 'Unbreakable Instinct',
+  label: 'INSTINCT',
   description:
-    'Sets his guard for 0.9 seconds. A punch that lands in that time is caught in one hand and held, then answered with a counter punch worth 1.2 times the caught punch, knocking the puncher back. Kicks, projectiles and abilities are not caught.',
+    'Sets his guard for 0.9 seconds. The first punch that lands in that time is caught by the arm and held, its force twisted back on the puncher with three quick strikes and then a heavy throw worth 2.4 times the caught punch in all. Nothing happens if nobody punches. Kicks, projectiles and abilities are not caught.',
   icon: 'humiliating-reversal',
   slot: 'a1',
   staminaCost: 25,
-  cooldownS: 9,
+  cooldownS: 13,
   castS: 0.2,
   recoveryS: 1.25,
   aimRangeM: 0,
@@ -47,7 +36,7 @@ const humiliatingReversal: AbilityDef = {
     type: 'parry',
     windowS: 0.9,
     stunS: 0.6,
-    catch: { holdS: 0.5, counterFactor: 1.2, counterKnockbackMps: 12 },
+    catch: { holdS: 0.45, counterFactor: 2.4, counterKnockbackMps: 17, strikes: 3, strikeGapS: 0.17, strikeShare: 0.4 },
   },
   vfx: 'humiliating-reversal',
   sfx: { cast: 'rampage-grunt', release: 'goliath-catch-clap', impact: 'goliath-catch-crush' },
@@ -223,10 +212,10 @@ const wreckingFist: AbilityDef = {
 
 const relentlessBarrage: AbilityDef = {
   id: 'relentlessBarrage',
-  name: 'Relentless Barrage',
-  label: 'ULT',
+  name: "Who's the Dummy Now?",
+  label: 'REVENGE',
   description:
-    'Throws alternating punches without pause for 8 seconds while moving after his enemies 40% faster than he normally walks. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.',
+    'A revenge-fuelled assault: he chases the nearest enemy down for up to 7 seconds in all. Once he has one in reach with nothing in the way he seizes it, headbutts it, lands three heavy punches, throws it to the ground, lifts it overhead and slams it down. If he never catches anyone, or he is hit, pushed or struck by a thrown object, it ends on the spot.',
   icon: 'relentless-barrage',
   slot: 'ult',
   staminaCost: 0,
@@ -236,14 +225,19 @@ const relentlessBarrage: AbilityDef = {
   aimRangeM: 0,
   moveFactor: 0,
   interruptible: false,
-  payload: { damage: 11, knockbackMps: 3, heavy: false, strength: 400, impact: 'knuckle-heavy' },
+  payload: { damage: 14, knockbackMps: 6, heavy: false, strength: 500, impact: 'knuckle-heavy' },
   delivery: {
-    type: 'flurry',
-    durationS: BARRAGE_DURATION_S,
-    moveSpeedMps: GOLIATH_WALK_MPS * 1.4,
-    steered: true,
-    unstoppable: true,
-    hits: barrageHits,
+    type: 'revenge',
+    maxS: REVENGE_MAX_S,
+    chaseSpeedMps: GOLIATH_WALK_MPS * 1.25,
+    turnRadPerS: 5,
+    grabReachM: 1.5,
+    seizeS: 0.2,
+    headbutt: { damageFactor: 1, knockbackFactor: 0.3 },
+    punches: { count: 3, gapS: 0.25, damageFactor: 1.2 },
+    throw: { damageFactor: 1.5, speedMps: 12, skidS: 0.25 },
+    pickup: { walkMps: 6, liftS: 0.4, liftM: 1.9, holdS: 0.4 },
+    slam: { damageFactor: 3, radiusM: 2.6, knockbackFactor: 1 },
   },
   vfx: 'relentless-barrage',
   sfx: { cast: 'rampage-roar', release: 'goliath-barrage-start', impact: 'goliath-barrage-blow' },

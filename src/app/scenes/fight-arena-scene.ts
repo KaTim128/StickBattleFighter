@@ -245,7 +245,7 @@ const COMBO_WINDOW_S = 1.0;
 const MISS_CALLOUT_RANGE_M = 2.4;
 /** The guard's shield flares this long after it takes a blow (PRS-5). */
 const SHIELD_FLARE_S = 0.35;
-/** How long the catcher's counter swing shows (Humiliating Reversal), seconds. */
+/** How long the catcher's counter swing shows (Unbreakable Instinct), seconds. */
 const COUNTER_SWING_S = 0.4;
 /** The most Hit Me If You Dare's payback can multiply his damage by. */
 const PAYBACK_MAX_FACTOR = 8;
@@ -2374,7 +2374,7 @@ export class FightArenaScene implements ArenaScene {
 
   /** Time Stop (Chronos): who stopped it (null = time runs), the blows held for when it resumes, and how many per target. */
   private stopOwner: string | null = null;
-  /** Caught punches waiting for their counter (Humiliating Reversal). */
+  /** Caught punches waiting for their counter (Unbreakable Instinct). */
   private counters: {
     atS: number;
     catcher: FighterEntity;
@@ -2382,6 +2382,11 @@ export class FightArenaScene implements ArenaScene {
     base: number;
     knockbackMps: number;
     def: AbilityDef;
+    /** Unbreakable Instinct: the quick strikes before the throw, their gap, their share of the damage, and how many have landed. */
+    strikes: number;
+    gapS: number;
+    share: number;
+    done: number;
   }[] = [];
   private stopQueue: {
     attacker: FighterEntity;
@@ -3611,7 +3616,7 @@ export class FightArenaScene implements ArenaScene {
     // Perfect Parry (Kenshiro): an attack from the front that connects while the stance is up is deflected and answered.
     const parryNow = this.abilities?.world.parryOf(target.name);
     const catchSpec = parryNow?.def.delivery.type === 'parry' ? parryNow.def.delivery.catch : undefined;
-    // Humiliating Reversal (Goliath): only a physical melee punch from the front is caught; anything else in the window lands as normal.
+    // Unbreakable Instinct (Goliath): only a physical melee punch from the front is caught; anything else in the window lands as normal.
     if (catchSpec && parryNow && s.melee && s.category === 'punch' && fromFront && !s.unblockable) {
       this.catchPunch(target, attacker, parryNow, s);
       return true;
@@ -3671,6 +3676,9 @@ export class FightArenaScene implements ArenaScene {
       });
 
     if (result.outcome === 'dodged') return false;
+    // Who's the Dummy Now? (Goliath): anything that lands on him, a blow, a push or a thrown prop, ends the assault on the spot.
+    if (this.abilities && attacker !== target && result.outcome !== 'blocked' && result.outcome !== 'parried')
+      this.abilities.world.breakRevenge(target.name, this.abilities);
     this.abilities?.noteLanded(attacker);
     // Fiery Fists: a flare of fire where a punch lands.
     if (attacker.buff?.fireFists && attacker.caster)
@@ -4183,7 +4191,7 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /**
-   * Humiliating Reversal (Goliath): the punch is caught in one hand. Its attacker's swing stops dead (no damage) and they are held helpless for the
+   * Unbreakable Instinct (Goliath): the punch is caught in one hand. Its attacker's swing stops dead (no damage) and they are held helpless for the
    * hold; then `stepCounters` answers with the counter punch, 1.2 times the caught punch's force.
    */
   private catchPunch(
@@ -4199,7 +4207,7 @@ export class FightArenaScene implements ArenaScene {
     puncher.combo.interrupt();
     puncher.scriptedAttack = null;
     this.abilities?.interrupt(puncher, false);
-    puncher.combatant.stun(d.catch.holdS + 0.1);
+    puncher.combatant.stun(d.catch.holdS + (d.catch.strikes ?? 0) * (d.catch.strikeGapS ?? 0.15) + 0.2);
     puncher.body?.setLinvel({ x: 0, y: 0 }, true);
     catcher.catchS = d.catch.holdS;
     puncher.caughtS = d.catch.holdS;
@@ -4215,6 +4223,10 @@ export class FightArenaScene implements ArenaScene {
       base: force * d.catch.counterFactor,
       knockbackMps: d.catch.counterKnockbackMps,
       def: parry.def,
+      strikes: d.catch.strikes ?? 0,
+      gapS: d.catch.strikeGapS ?? 0.15,
+      share: d.catch.strikeShare ?? 0.5,
+      done: 0,
     });
     this.events.push({
       kind: 'parried',
@@ -4254,23 +4266,31 @@ export class FightArenaScene implements ArenaScene {
         continue;
       }
       c.victim.body?.setLinvel({ x: 0, y: 0 }, true); // the held arm keeps them where they stand
-      if (this.simTimeS < c.atS) continue;
-      this.counters.splice(i, 1);
-      c.catcher.catchS = 0;
-      c.victim.caughtS = 0;
-      c.catcher.counterS = COUNTER_SWING_S;
       const away = { x: c.victim.x - c.catcher.x, y: c.victim.y - c.catcher.y };
       const len = Math.hypot(away.x, away.y) || 1;
-      this.applyStrike(c.catcher, c.victim, {
-        damage: c.base,
-        heavy: true,
-        knockbackMps: c.knockbackMps,
-        dir: { x: away.x / len, y: away.y / len },
-        melee: false,
-        impact: 'knuckle-heavy',
-        unblockable: true,
-        flashColour: c.def.look?.hitFlash,
-      });
+      const dir = { x: away.x / len, y: away.y / len };
+      // The quick strikes (one per gap after the hold), then the throw: the last blow, heavy, with all the knockback.
+      while (c.done <= c.strikes && this.simTimeS >= c.atS + c.done * c.gapS) {
+        const last = c.done === c.strikes;
+        c.catcher.catchS = 0;
+        c.catcher.counterS = COUNTER_SWING_S;
+        c.victim.caughtS = last ? 0 : c.gapS + 0.1;
+        c.catcher.faceToward(away.x, away.y);
+        const quick = c.strikes > 0 && !last;
+        this.applyStrike(c.catcher, c.victim, {
+          damage: c.strikes === 0 ? c.base : quick ? (c.base * c.share) / c.strikes : c.base * (1 - c.share),
+          heavy: last,
+          knockbackMps: quick ? 1.5 : c.knockbackMps,
+          dir,
+          melee: false,
+          impact: 'knuckle-heavy',
+          unblockable: true,
+          flashColour: c.def.look?.hitFlash,
+        });
+        if (last) this.shake.addTrauma(0.35);
+        c.done++;
+      }
+      if (c.done > c.strikes) this.counters.splice(i, 1);
     }
   }
 

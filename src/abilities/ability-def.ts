@@ -802,6 +802,30 @@ export interface FlurryDelivery {
 }
 
 /**
+ * Revenge assault (Goliath's ultimate): he chases the nearest enemy (steered, at a speed an enemy can outrun for a while), and the moment one is
+ * within `grabReachM` with a clear line he seizes it, headbutts it, lands `punches` heavy punches, throws it to the floor, walks to it, lifts it
+ * overhead and slams it down. Every blow is the ability's payload times its factor. The whole thing lasts at most `maxS`: the chase gives up
+ * early enough that a grab that starts in time can still finish. Any blow that lands on him, a push, or a thrown prop ends it at once, and a
+ * chase that never reaches anyone just ends: there is no teleport and no automatic grab.
+ */
+export interface RevengeDelivery {
+  readonly type: 'revenge';
+  readonly maxS: number;
+  readonly chaseSpeedMps: number;
+  readonly turnRadPerS: number;
+  readonly grabReachM: number;
+  /** Seconds to drag the seized enemy to his chest. */
+  readonly seizeS: number;
+  readonly headbutt: { readonly damageFactor: number; readonly knockbackFactor: number };
+  readonly punches: { readonly count: number; readonly gapS: number; readonly damageFactor: number };
+  /** The throw to the ground: the enemy skids away at `speedMps` for `skidS`. */
+  readonly throw: { readonly damageFactor: number; readonly speedMps: number; readonly skidS: number };
+  /** He walks to the fallen enemy at `walkMps`, then lifts it overhead over `liftS` and holds it `holdS`. */
+  readonly pickup: { readonly walkMps: number; readonly liftS: number; readonly liftM: number; readonly holdS: number };
+  readonly slam: { readonly damageFactor: number; readonly radiusM: number; readonly knockbackFactor: number };
+}
+
+/**
  * Perfect Parry (Kenshiro): a defensive stance for `windowS` seconds. The first attack from the front that connects in
  * that window is deflected (no damage, the attacker is stunned) and the caster at once strikes back with the
  * ability's payload. The window is short and ends when it is spent; nothing parried can be spammed because the
@@ -813,11 +837,22 @@ export interface ParryDelivery {
   /** How long the attacker is stunned after the deflect. */
   readonly stunS: number;
   /**
-   * Humiliating Reversal (Goliath): the stance catches a physical melee punch from the front (never a kick, projectile or ability). The puncher's fist is
+   * Unbreakable Instinct (Goliath): the stance catches a physical melee punch from the front (never a kick, projectile or ability). The puncher's fist is
    * stopped and held for `holdS` without taking damage, then the caster answers with a counter punch worth `counterFactor` times the caught punch's
    * force, throwing the puncher back `counterKnockbackMps`. Anything else that connects in the window is taken as normal.
    */
-  readonly catch?: { readonly holdS: number; readonly counterFactor: number; readonly counterKnockbackMps: number };
+  readonly catch?: {
+    readonly holdS: number;
+    readonly counterFactor: number;
+    readonly counterKnockbackMps: number;
+    /**
+     * Unbreakable Instinct: after the hold, `strikes` quick punches (`strikeGapS` apart, sharing `strikeShare` of the counter's damage, each a small
+     * knock) and then the throw (the rest of the damage with the full knockback). Absent: one counter punch.
+     */
+    readonly strikes?: number;
+    readonly strikeGapS?: number;
+    readonly strikeShare?: number;
+  };
   /**
    * Static Break (Voltar): a reactive dodge. On cast he bursts `distanceM` along his movement direction at `speedMps`; a blow that
    * connects during the window (from any side) is avoided and he reappears behind the attacker for the counter.
@@ -955,7 +990,11 @@ export interface BuffDelivery {
    * dodged damage) is added up. When it ends he gets `paybackS` seconds in which every blow he lands hits for `paybackFactor` times that total, and
    * never for less than his own average basic punch (so nobody attacking leaves him no worse than usual).
    */
-  readonly retaliation?: { readonly paybackFactor: number; readonly paybackS: number; readonly paybackSpeedFactor?: number };
+  readonly retaliation?: {
+    readonly paybackFactor: number;
+    readonly paybackS: number;
+    readonly paybackSpeedFactor?: number;
+  };
   /**
    * Unshakable Stance (Goliath): he cannot be knocked down while it lasts (a floored blow becomes a stagger he shrugs off at once and he stands
    * back up if already down), and `knockbackResist` of every push is absorbed. He can still be hurt.
@@ -1242,6 +1281,7 @@ export type Delivery =
   | AssaultDelivery
   | SpinDelivery
   | FlurryDelivery
+  | RevengeDelivery
   | BarrageDelivery;
 
 /**

@@ -1010,10 +1010,11 @@ function bruiserWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
     rearX: -0.06,
     reach: 0.17 * k,
     lift: 0.035,
-    lean: -5,
-    sway: 5,
-    head: 3,
-    arms: { lead: { x: 0.14, y: 0.34 }, rear: { x: 0.04, y: 0.36 }, swingX: 0.16, swingY: 0.06 },
+    lean: -3,
+    sway: 4,
+    head: 2,
+    // Owner, 03/12/2026: elbows slightly bent and hanging naturally down, not raised into a fighting pose.
+    arms: { lead: { x: 0.1, y: 0.49 }, rear: { x: 0.02, y: 0.5 }, swingX: 0.13, swingY: 0.03 },
   });
 }
 
@@ -1165,11 +1166,11 @@ const BRUISER_RUN: RunStyle = {
   pushM: 0.3,
   stance: 0.44,
   swingLiftM: 0.24,
-  lean: -12,
-  drive: 3,
-  head: 7,
-  pumpFront: { shoulder: 48, elbow: 104 },
-  pumpBack: { shoulder: -34, elbow: 92 },
+  lean: -5, // owner, 03/12/2026: the upper body is not bent far forward
+  drive: 2,
+  head: 3,
+  pumpFront: { shoulder: 44, elbow: 96 },
+  pumpBack: { shoulder: -34, elbow: 84 },
 };
 
 /** Heavyweight sprint (and his charge): lower and leaning further, stronger drive, still grounded. */

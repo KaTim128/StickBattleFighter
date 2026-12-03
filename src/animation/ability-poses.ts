@@ -77,7 +77,7 @@ const SHAPES: Record<string, CastShape> = {
     settle: 0.2,
   },
   // ---- Goliath (owner, 03/12/2026): his own casts.
-  // Humiliating Reversal: feet planted, the lead hand open and reaching forward to take the punch, the other fist cocked at the hip.
+  // Unbreakable Instinct: feet planted, the lead hand open and reaching forward to take the punch, the other fist cocked at the hip.
   humiliatingReversal: {
     windup: {
       lean: deg(-4),
@@ -150,24 +150,26 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Wrecking Fist: the arm hauled far back behind him, the whole body wound up and trembling; then the whole weight thrown forward behind a fully extended arm.
+  // Wrecking Fist (owner, 03/12/2026: it must charge like a professional heavy boxer, not punch the ground): the weight sinks onto the back leg, the
+  // punching fist cocked tight beside the chin with the elbow back, the other hand up as a guard and the shoulders coiled; then the hips and the whole
+  // body drive forward behind a straight arm at chest height, the rear fist pulled to the chin.
   wreckingFist: {
     windup: {
-      lean: deg(24),
-      head: deg(-10),
-      armFront: limb(-128, 46),
-      armBack: limb(74, 112),
-      legFront: limb(36, -50),
-      legBack: limb(-40, -58),
+      lean: deg(8),
+      head: deg(-2),
+      armFront: limb(-28, 138),
+      armBack: limb(62, 104),
+      legFront: limb(22, -30),
+      legBack: limb(-34, -46),
     },
-    tremble: deg(4),
+    tremble: deg(2),
     release: {
-      lean: deg(-60),
-      head: deg(30),
-      armFront: limb(98, 3),
-      armBack: limb(-30, 90),
-      legFront: limb(62, -104),
-      legBack: limb(-38, -82),
+      lean: deg(-34),
+      head: deg(14),
+      armFront: limb(92, 2),
+      armBack: limb(38, 128),
+      legFront: limb(52, -70),
+      legBack: limb(-36, -44),
     },
     settle: 0.4,
   },
@@ -2671,7 +2673,7 @@ export function beybladePose(base: Pose): Pose {
   };
 }
 
-/** Humiliating Reversal, the catcher: planted, one hand closed round the caught fist, the other cocked for the counter. */
+/** Unbreakable Instinct, the catcher: planted, one hand closed round the caught fist, the other cocked for the counter. */
 export function catchPose(base: Pose): Pose {
   return {
     ...base,
@@ -2684,7 +2686,7 @@ export function catchPose(base: Pose): Pose {
   };
 }
 
-/** Humiliating Reversal, the one whose punch was caught: the fist frozen at full reach, the body hanging off it, the other arm flailing. */
+/** Unbreakable Instinct, the one whose punch was caught: the fist frozen at full reach, the body hanging off it, the other arm flailing. */
 export function caughtPose(base: Pose): Pose {
   return {
     ...base,

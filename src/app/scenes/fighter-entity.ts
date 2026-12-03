@@ -103,10 +103,10 @@ export class FighterEntity {
   shieldS = 0;
   /** Hit Me If You Dare: the health this fighter really lost to each attacker (by name) while the stance is up. */
   retaliationLog = new Map<string, number>();
-  /** Humiliating Reversal: seconds left holding a caught fist (the catcher), or held by one (the puncher), and who is on the other end. */
+  /** Unbreakable Instinct: seconds left holding a caught fist (the catcher), or held by one (the puncher), and who is on the other end. */
   catchS = 0;
   caughtS = 0;
-  /** The catcher's counter punch (Humiliating Reversal): seconds of the swing left, for his pose. */
+  /** The catcher's counter punch (Unbreakable Instinct): seconds of the swing left, for his pose. */
   counterS = 0;
   catchPartner: string | null = null;
   /** KO'd by fire (a fire hit or the burn): the body burns away to ash instead of dust. */

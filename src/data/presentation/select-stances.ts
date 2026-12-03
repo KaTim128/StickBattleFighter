@@ -85,16 +85,16 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
   rampage: {
     title: 'The Unbroken Wall',
     style: 'Judo fighter: throws, takedowns, broken balance and counter grapples',
-    pelvis: 0.86,
-    leadFoot: 0.36,
-    rearFoot: -0.4,
+    pelvis: 0.9,
+    leadFoot: 0.3,
+    rearFoot: -0.32,
     lean: 2,
-    head: -4,
+    head: -3,
     front: { x: -0.08, y: 0.72 },
     back: { x: 0.06, y: 0.72, elbowOut: true },
-    turn: 0.6,
-    // The shoulders spread only part of the way with the turn, so the chest does not look wider than the body under it (owner, 25/11/2026).
-    shoulderSpread: 0.1,
+    // Owner 03/12/2026: the narrow, upright body of the first reference (turned well round, shoulders not spread at all) in the hands-on-hips stance.
+    turn: 0.5,
+    shoulderSpread: 0,
     scale: 1.28,
     breath: { lean: 1.5, pelvis: 0.01, hands: 0.02 },
   },

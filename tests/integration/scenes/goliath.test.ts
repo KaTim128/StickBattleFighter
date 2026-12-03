@@ -1,11 +1,12 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { revengeSequenceS } from '../../../src/abilities/ability-world';
 import { ABILITY_KITS } from '../../../src/abilities/kits';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { loadCharacter } from '../../../src/characters/load';
 import { SceneManager } from '../../../src/core/scene';
-import { BARRAGE_DURATION_S, GOLIATH_KIT, GOLIATH_WALK_MPS } from '../../../src/data/abilities/goliath';
+import { GOLIATH_KIT, GOLIATH_WALK_MPS, REVENGE_MAX_S } from '../../../src/data/abilities/goliath';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
@@ -80,42 +81,79 @@ describe('Goliath', () => {
     expect((k.a5?.description ?? '').toLowerCase()).not.toContain('alternative');
   });
 
-  it('Relentless Barrage: exactly eight seconds, 40% faster than walking, cannot be cancelled and is no shield', () => {
+  it("Who's the Dummy Now?: lasts at most seven seconds, chases a little faster than he walks and cannot be cancelled", () => {
     const u = GOLIATH_KIT.ult;
     expect(u.interruptible).toBe(false);
-    if (u.delivery.type !== 'flurry') throw new Error('the barrage is a flurry');
-    expect(BARRAGE_DURATION_S).toBe(8);
-    expect(u.delivery.durationS).toBe(8);
-    expect(u.delivery.moveSpeedMps).toBeCloseTo(GOLIATH_WALK_MPS * 1.4, 6);
-    expect(u.delivery.unstoppable).toBe(true);
-    // Blows alternate arms and never come closer than the fist can swing; every one lands inside the eight seconds.
-    const times = u.delivery.hits.map((h) => h.atS);
-    expect(Math.max(...times)).toBeLessThan(8);
-    expect(new Set(times).size).toBe(times.length);
+    if (u.delivery.type !== 'revenge') throw new Error('the ultimate is a revenge assault');
+    expect(REVENGE_MAX_S).toBe(7);
+    expect(u.delivery.maxS).toBe(7);
+    expect(u.delivery.chaseSpeedMps).toBeCloseTo(GOLIATH_WALK_MPS * 1.25, 6);
+    // The chase gives up early enough that a grab that starts in time finishes inside the limit.
+    expect(revengeSequenceS(u.delivery)).toBeLessThan(u.delivery.maxS - 2);
+    expect(u.delivery.punches.count).toBeGreaterThanOrEqual(3);
   });
 
-  it('Relentless Barrage in the fight: runs eight seconds, hurts the target and leaves him hittable', async () => {
-    const { scene, run, runUntil, cast, me, foe } = await setup(1.1);
+  it("Who's the Dummy Now? in the fight: seizes, headbutts, punches, throws, lifts and slams inside seven seconds", async () => {
+    const { scene, runUntil, cast, me, foe } = await setup(3.2);
     const hp0 = foe().combatant.hp;
     me().caster!.fillMeter();
     cast('ult');
-    runUntil(() => me().caster?.cast?.def.id === 'relentlessBarrage', 1);
-    let flurryS = 0;
-    run(1.5);
-    expect(me().combatant.hp).toBeGreaterThan(0);
-    me().combatant.takeUnguardedDamage(10); // not invulnerable
-    expect(me().combatant.hp).toBeLessThan(me().combatant.stats.maxHp);
+    const world = () => scene.abilities!.world;
+    const seen: string[] = [];
+    let ageS = 0;
     runUntil(() => {
-      flurryS = Math.max(flurryS, scene.abilities!.world.flurryOf(me().name)?.ageS ?? 0);
-      return me().caster?.cast?.def.id !== 'relentlessBarrage';
+      const r = world().revengeOf(me().name);
+      if (r) {
+        ageS = Math.max(ageS, r.ageS);
+        if (seen[seen.length - 1] !== r.phase) seen.push(r.phase);
+      }
+      return seen.length > 0 && !r;
     }, 9);
-    const lasted = flurryS;
-    expect(lasted).toBeGreaterThan(7.9);
-    expect(lasted).toBeLessThan(8.1);
-    expect(foe().combatant.hp).toBeLessThan(hp0);
+    expect(seen).toEqual(['chase', 'seize', 'butt', 'punch', 'skid', 'fetch', 'raise']);
+    expect(ageS).toBeLessThanOrEqual(7);
+    const u = GOLIATH_KIT.ult.delivery;
+    if (u.type !== 'revenge') throw new Error('revenge');
+    const base = GOLIATH_KIT.ult.payload.damage;
+    const planned =
+      base *
+      (u.headbutt.damageFactor + u.punches.count * u.punches.damageFactor + u.throw.damageFactor + u.slam.damageFactor);
+    expect(hp0 - foe().combatant.hp).toBeGreaterThan(planned * 0.5);
+    expect(foe().combatant.state === 'ko' || foe().combatant.hp < hp0).toBe(true);
   }, 60_000);
 
-  it('Humiliating Reversal: catches the punch, holds the puncher helpless, then answers for about 1.2 times the punch', async () => {
+  it("Who's the Dummy Now?: ends at once when something lands on him, and does nothing when nobody is in reach in time", async () => {
+    const far = await setup(1.2);
+    far.me().caster!.fillMeter();
+    far.cast('ult');
+    far.runUntil(() => far.scene.abilities!.world.revengeOf(far.me().name)?.phase === 'chase', 2);
+    expect(far.scene.abilities!.world.revengeOf(far.me().name)).not.toBeNull();
+    // A thrown prop (or any blow) that lands on him ends it, and nobody was grabbed.
+    const strike = (far.scene as unknown as { applyStrike: (a: unknown, t: unknown, s: unknown) => boolean })
+      .applyStrike;
+    strike.call(far.scene, far.foe(), far.me(), {
+      damage: 4,
+      heavy: false,
+      knockbackMps: 3,
+      dir: { x: -1, y: 0 },
+      melee: false,
+      impact: 'knuckle-light',
+    });
+    expect(far.scene.abilities!.world.revengeOf(far.me().name)).toBeNull();
+    far.scenes.clear();
+
+    const lone = await setup(14);
+    lone.me().caster!.fillMeter();
+    lone.cast('ult');
+    let ended = 0;
+    lone.runUntil(() => {
+      const r = lone.scene.abilities!.world.revengeOf(lone.me().name);
+      if (r) ended = Math.max(ended, r.ageS);
+      return ended > 0 && !r;
+    }, 9);
+    expect(ended).toBeLessThanOrEqual(7);
+  }, 60_000);
+
+  it('Unbreakable Instinct: catches the punch, holds the puncher helpless, then answers with three strikes and a throw worth over twice the punch', async () => {
     const plain = await setup(1.1);
     plain.scene.dummyAttacks = true;
     const dummyHp0 = plain.foe().combatant.hp;
@@ -137,14 +175,14 @@ describe('Goliath', () => {
     t.scene.dummyAttacks = false;
     t.run(0.2);
     expect(t.foe().x).toBeCloseTo(held, 1); // held where he stands
-    t.runUntil(() => t.foe().caughtS === 0, 2);
-    t.run(0.3);
+    t.runUntil(() => t.foe().caughtS === 0, 3);
+    t.run(0.4);
     const lost = t.foe().def.stats.maxHp - t.foe().combatant.hp;
-    expect(lost).toBeGreaterThan(punch * 0.9); // heavier than the punch itself
+    expect(lost).toBeGreaterThan(punch * 1.5); // a series and a throw: far heavier than the punch itself
     t.scenes.clear();
   }, 60_000);
 
-  it('Humiliating Reversal is not permanent: the stance ends and the next punch lands', async () => {
+  it('Unbreakable Instinct is not permanent: the stance ends and the next punch lands', async () => {
     const t = await setup(1.1);
     t.cast('a1');
     t.run(2.2);

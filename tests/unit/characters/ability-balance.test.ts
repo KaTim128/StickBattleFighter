@@ -16,6 +16,12 @@ function castDamage(a: AbilityDef): number {
   if (d.type === 'toss') return THROWING.damageFor(8, THROWING.speedFor(8) * d.speedFactor) * d.powerFactor;
   // Rawa (02/12/2026): a run of timed blows counts each blow; a chain that hauls the caster onto the target counts its landing slash; a drag-in counts its
   // finishing knee; a poison pool counts half its life of chip damage on a target who stands in it about half the time.
+  // Goliath's revenge assault: the headbutt, the punches, the throw and the slam all land once the grab has started.
+  if (d.type === 'revenge')
+    return (
+      a.payload.damage *
+      (d.headbutt.damageFactor + d.punches.count * d.punches.damageFactor + d.throw.damageFactor + d.slam.damageFactor)
+    );
   if (d.type === 'flurry') return d.hits.reduce((sum, h) => sum + a.payload.damage * h.damageFactor, 0);
   if (a.payload.hookLeap) return a.payload.damage + a.payload.hookLeap.landing.damage;
   if (d.type === 'projectile' && d.cloud?.fog) return a.payload.damage + (d.cloud.fog.chipDps * d.cloud.lifeS) / 2;
