@@ -16,6 +16,13 @@
       html, body { margin: 0; height: 100%; background: #11151c; overflow: hidden; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       .home-screen-hint { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); transform: translateX(-50%); z-index: 99; padding: 6px 12px; border-radius: 8px; background: rgba(8, 10, 14, 0.9); border: 1px solid #ff8a3d; color: #f2f5fa; font: 700 12px system-ui, sans-serif; white-space: nowrap; pointer-events: none; transition: opacity 0.6s; }
       .home-screen-hint.gone { opacity: 0; }
+      .tap-splash { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 16px max(22px, calc(env(safe-area-inset-bottom, 0px) + 14px)); background: #05030a center / cover no-repeat; cursor: pointer; transition: opacity 0.3s; -webkit-tap-highlight-color: transparent; outline: none; }
+      .tap-splash::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(5, 3, 10, 0.9) 0%, rgba(5, 3, 10, 0.35) 38%, rgba(5, 3, 10, 0) 60%); pointer-events: none; }
+      .tap-splash.leaving { opacity: 0; pointer-events: none; }
+      .tap-splash-btn { position: relative; padding: clamp(8px, 2.4vh, 14px) clamp(28px, 7vw, 56px); border-radius: 999px; border: 2px solid #ffd08a; background: linear-gradient(#ff9a4d, #e0561a); color: #1b120a; font: italic 900 clamp(18px, 5vh, 28px)/1 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.14em; box-shadow: 0 0 22px rgba(255, 138, 61, 0.65), 0 4px 0 #8a3510; animation: tap-pulse 1.4s ease-in-out infinite; }
+      .tap-splash-sub { position: relative; color: #e9e4d8; font: 700 clamp(10px, 2.6vh, 13px) system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; text-shadow: 0 1px 3px #000; opacity: 0.85; }
+      @keyframes tap-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+      @media (prefers-reduced-motion: reduce) { .tap-splash-btn { animation: none; } }
       /* Phones: the visible height, so the game fills the screen past the browser's bars. */
       @supports (height: 100dvh) { html, body { height: 100dvh; } }
       #app { position: fixed; inset: 0; }

@@ -62,6 +62,7 @@ import { FrontEnd, MODE_TEXT } from '../interface/front-end';
 import { keepLandscape, showHomeScreenHint } from '../interface/landscape';
 import { enterFullscreen, keepFullscreen, MainMenu, type MenuFighter, type MenuOpponent } from '../interface/main-menu';
 import { SettingsPanel } from '../interface/settings-panel';
+import { needsTapToPlay, showTapToPlay } from '../interface/tap-to-play';
 import { TeamHud } from '../interface/team-hud';
 import { TimeStopVeil } from '../interface/time-stop-veil';
 import { TopHud, UltimateShowcase } from '../interface/top-hud';
@@ -1579,6 +1580,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     scene instanceof FightArenaScene &&
     ((!automated && !params.has('play')) || params.has('home') || params.has('lobby'));
   if (menuFirst) front.setOpen(true, 'title');
+  // A phone starts on a TAP TO PLAY screen whose tap takes the whole screen (owner, 03/12/2026); automated browsers skip it like they skip fullscreen.
+  if (menuFirst && fullscreenWanted && needsTapToPlay(touchDevice)) showTapToPlay();
   // Back from an online match: straight into the multiplayer lobby, which rejoins the same room.
   if (menuFirst && params.has('lobby')) front.openOnlineLobby();
   // Tournament mode (owner, 13/11/2026): a saved tournament can be resumed from the menu; its

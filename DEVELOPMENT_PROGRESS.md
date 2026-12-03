@@ -1174,3 +1174,6 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Files: `src/interface/tutorial-overlay.ts`, `src/tutorial/tutorial.ts`, `src/app/bootstrap.ts`, `src/interface/front-end.ts`, `src/app/scenes/fight-arena-scene.ts`, `index.html`, tests and `backend/worker/scripts/ultimates-browser-check.mjs`.
 - Known issues / not verified: not on a real phone; not deployed; only Inferno and Shroud ultimates were checked in two real browsers (one run showed a 507 ms gap between the two screens in headless Chromium under load, the others 151 to 313 ms; the simulation test keeps it within 20 frames); the full ultimate meter took about 130 s of fighting.
 - Next: owner approval to redeploy; then a real-phone check.
+
+## 03/12/2026 — TAP TO PLAY start screen (TD-205)
+- Done: a phone opens on the title art with TAP TO PLAY; the tap enters fullscreen and landscape, then the menu. Files: `src/interface/tap-to-play.ts`, `src/app/bootstrap.ts`, `index.html`, `tests/e2e/tap-to-play.spec.ts`. Checks: tsc, build, phone e2e (24 passed). Not verified on a real phone; not deployed.
