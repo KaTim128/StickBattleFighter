@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHAT_HISTORY,
+  CHAT_MAX_LENGTH,
+  cleanChat,
   cleanName,
   isRoomCode,
   makeRoomCode,
@@ -351,5 +354,40 @@ describe('2 vs 2 rooms (owner, 03/12/2026)', () => {
     expect(parseClientMessage('{"t":"stop"}').ok).toBe(true);
     expect(parseClientMessage('{"t":"swap","fighter":"inferno"}').ok).toBe(true);
     expect(parseClientMessage('{"t":"swap","fighter":"../x"}').ok).toBe(false);
+  });
+
+  it('chat (owner, 03/12/2026): messages reach the room, mine is decided per reader, history is bounded, and a flood is slowed', () => {
+    const r = lobby();
+    const n = r.say('a', 'hello there', 1);
+    expect(n).toEqual({ ok: true, value: 1 });
+    r.say('b', 'hi!', 2);
+    expect(r.chatLog('a')).toEqual([
+      { n: 1, name: 'Alice', text: 'hello there', mine: true },
+      { n: 2, name: 'Bob', text: 'hi!', mine: false },
+    ]);
+    expect(r.chatLine(2, 'b')).toEqual({ n: 2, name: 'Bob', text: 'hi!', mine: true });
+    expect(JSON.stringify(r.chatLog('b'))).not.toContain('"id"'); // the secret id never leaves the room
+    expect(r.say('zzz', 'x', 3)).toMatchObject({ ok: false, code: 'no-such-room' });
+    // At most 5 in 10 seconds each; later it is fine again.
+    for (let i = 0; i < 4; i++) expect(r.say('a', `m${i}`, 4).ok).toBe(true);
+    expect(r.say('a', 'too fast', 5)).toMatchObject({ ok: false, code: 'rate-limited' });
+    expect(r.say('a', 'later', 20).ok).toBe(true);
+    for (let i = 0; i < CHAT_HISTORY + 10; i++) r.say('b', `x${i}`, 100 + i * 11);
+    expect(r.chatLog('a')).toHaveLength(CHAT_HISTORY);
+    const back = Room.restore(JSON.parse(JSON.stringify(r.snapshot())), FIGHTERS);
+    expect(back.chatLog('a')).toEqual(r.chatLog('a'));
+    // the room keeps its chat through a fight and back to the lobby
+    expect(back.chatLog('b').length).toBeGreaterThan(0);
+  });
+
+  it('chat text is cleaned and bounded; empty messages are refused', () => {
+    expect(cleanChat('  hi \n\t there  ')).toBe('hi there');
+    expect(cleanChat('a\u0000b\u0007c')).toBe('a b c');
+    expect(cleanChat('x'.repeat(500))).toHaveLength(CHAT_MAX_LENGTH);
+    expect(cleanChat('   ')).toBeNull();
+    expect(cleanChat(42)).toBeNull();
+    expect(parseClientMessage('{"t":"chat","text":"gg"}')).toEqual({ ok: true, value: { t: 'chat', text: 'gg' } });
+    expect(parseClientMessage('{"t":"chat","text":"  "}')).toMatchObject({ ok: false, code: 'bad-chat' });
+    expect(parseClientMessage('{"t":"chat"}').ok).toBe(false);
   });
 });

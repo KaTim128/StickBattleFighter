@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Multiplayer chat (03/12/2026, TD-200)
+- Added: in-room chat (protocol, Room rules, Worker relay, `ChatPanel`, CSS, lobby and fight-page wiring).
+- Tests: room unit tests; chat-browser-check.mjs 15/15 (two browsers, local Worker); full vitest 1736 passed; tsc clean (game and Worker); vite build OK. Biome: 5 errors remain from before this work (noVoidTypeReturn in room-object.ts and bootstrap.ts), none new.
+- Not verified: real phones, deployed Worker. Nothing pushed to the deploy branch.
+- Next: owner approval to redeploy the Worker and push to the preview branch; then Phase 3 Tag Team, Phase 4 compact host/join UI.
+
 ## Multiplayer Open Zone and instant keypad (03/12/2026, TD-199)
 - **Done:** Open Zone mode in multiplayer (no winner, automatic respawn, Change Character in Settings, Leave goes to the lobby); keypad keys fire on touch-down with a larger touch area.
 - **Files:** `src/online/{protocol,room,seats,fight-sim,online-client}.ts`, `src/interface/{key-tap,field-keypad,name-keypad,online-lobby}.ts`, `src/app/{bootstrap.ts,scenes/fight-arena-scene.ts}`, `backend/worker/src/{room-object,game-sim.d}.ts`, `backend/worker/scripts/open-zone-*.mjs`, `index.html`.

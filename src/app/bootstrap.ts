@@ -48,6 +48,7 @@ import { AbilityHud } from '../interface/ability-hud';
 import { AimHint } from '../interface/aim-hint';
 import { BlindVeil, InkSplatVeil } from '../interface/blind-veil';
 import { CharacterPicker } from '../interface/character-picker';
+import { ChatPanel } from '../interface/chat-panel';
 import { ClashHud } from '../interface/clash-hud';
 import { CombatText } from '../interface/combat-text';
 import { installFieldKeypad, keypadWanted } from '../interface/field-keypad';
@@ -473,7 +474,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         client.reconnect();
       }, 2000);
     };
+    const chat = new ChatPanel(document.body, {
+      send: (text) => client.send({ t: 'chat', text }),
+      roomCode: () => onlineInfo.code,
+    });
     const client = new OnlineClient({
+      chat: (line) => chat.addLine(line),
+      chatlog: (lines) => chat.setLog(lines),
       room: () => {
         attempts = 0;
         lastSnapMs = performance.now();

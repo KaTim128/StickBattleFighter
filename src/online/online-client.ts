@@ -1,4 +1,4 @@
-import type { ClientMessage, InputFrame, RoomView, ServerMessage } from './protocol';
+import type { ChatLine, ClientMessage, InputFrame, RoomView, ServerMessage } from './protocol';
 import type { OnlineMode } from './seats';
 import type { FightSnapshot } from './snapshot';
 
@@ -16,6 +16,9 @@ export interface OnlineEvents {
   start?(m: Extract<ServerMessage, { t: 'start' }>): void;
   snap?(s: FightSnapshot, relay: readonly InputFrame[], relays?: readonly (readonly InputFrame[])[]): void;
   result?(m: Extract<ServerMessage, { t: 'result' }>): void;
+  /** A chat message arrived, or (`chatlog`) the recent ones when this player joined or came back. */
+  chat?(line: ChatLine): void;
+  chatlog?(lines: readonly ChatLine[]): void;
   /** Open Zone: a player changed fighter (fight seat number). */
   swap?(seat: number, fighter: string): void;
 }
@@ -199,6 +202,8 @@ export class OnlineClient {
       else if (m.t === 'snap') this.ev.snap?.(m.s, m.relay ?? [], m.relays);
       else if (m.t === 'result') this.ev.result?.(m);
       else if (m.t === 'swap') this.ev.swap?.(m.seat, m.fighter);
+      else if (m.t === 'chat') this.ev.chat?.(m.line);
+      else if (m.t === 'chatlog') this.ev.chatlog?.(m.lines);
     };
     ws.onclose = () => {
       if (this.ws !== ws) return;

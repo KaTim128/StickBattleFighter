@@ -2,6 +2,7 @@ import { OnlineClient, type OnlineFightInfo } from '../online/online-client';
 import { isRoomCode, ONLINE_ARENAS, type RoomView } from '../online/protocol';
 import { clearSavedRoom, loadSavedRoom, type SavedRoom, saveRoom } from '../online/saved-room';
 import { remoteSeats, seatCount } from '../online/seats';
+import { ChatPanel } from './chat-panel';
 import { nameKeypad } from './name-keypad';
 
 /**
@@ -53,8 +54,18 @@ export class OnlineLobby {
     if (document.visibilityState === 'visible') this.rejoin();
   };
 
+  /** The in-room chat: its button shows (top left) once this player is in a room. */
+  private readonly chat: ChatPanel;
+
   constructor(private readonly o: LobbyOptions) {
+    this.chat = new ChatPanel(document.body, {
+      send: (text) => this.client.send({ t: 'chat', text }),
+      roomCode: () => this.view?.code ?? this.saved?.code ?? '',
+    });
+    this.chat.setVisible(false);
     this.client = new OnlineClient({
+      chat: (line) => this.chat.addLine(line),
+      chatlog: (lines) => this.chat.setLog(lines),
       room: (v) => {
         this.view = v;
         this.message = '';
@@ -139,6 +150,7 @@ export class OnlineLobby {
     document.removeEventListener('visibilitychange', this.onVisible);
     window.removeEventListener('online', this.onVisible);
     if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.chat.destroy();
     this.client.disconnect();
   }
 
@@ -196,6 +208,7 @@ export class OnlineLobby {
   }
 
   private render(): void {
+    this.chat.setVisible(!!this.view);
     this.root.replaceChildren();
     const h = el('h2', 'fe-h', 'MULTIPLAYER');
     this.root.append(h);

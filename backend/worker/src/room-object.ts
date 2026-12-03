@@ -250,6 +250,7 @@ export class RoomObject {
       att.id = id;
       this.setAttachment(ws, att);
       this.broadcast();
+      ws.send(JSON.stringify({ t: 'chatlog', lines: room.chatLog(id) } satisfies ServerMessage));
       // A player who reloaded into a running fight is told how it is set up again.
       if (this.sim && room.phase === 'fight') this.sendStart(ws, room);
       return;
@@ -260,6 +261,19 @@ export class RoomObject {
     }
     if (m.t === 'input') return;
     const id = att.id;
+    if (m.t === 'chat') {
+      const said = room.say(id, m.text, t);
+      if (!said.ok) {
+        this.error(ws, said.code, said.message);
+        return;
+      }
+      for (const w of this.ctx.getWebSockets()) {
+        const to = this.attachment(w)?.id;
+        const line = to ? room.chatLine(said.value, to) : null;
+        if (line) w.send(JSON.stringify({ t: 'chat', line } satisfies ServerMessage));
+      }
+      return;
+    }
     if (m.t === 'swap' || m.t === 'stop') {
       this.fightControl(ws, room, id, m, t);
       return;

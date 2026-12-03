@@ -1,4 +1,6 @@
 import {
+  CHAT_HISTORY,
+  type ChatLine,
   type ErrorCode,
   MAX_NAME_LENGTH,
   type MemberView,
@@ -53,6 +55,7 @@ export interface RoomSnapshot {
   readonly mode?: OnlineMode;
   /** Member ids by fight seat, set when the fight starts. */
   readonly seatOrder?: readonly string[] | null;
+  readonly chat?: readonly { n: number; id: string; name: string; text: string }[];
   readonly hostId: string | null;
   readonly lastActivityS: number;
   readonly members: readonly Member[];
@@ -65,6 +68,9 @@ export class Room {
   mode: OnlineMode = 'duel';
   /** Member ids by fight seat; null until the fight starts (a Duel: join order; 2 vs 2: team 0 then team 1). */
   private seatOrder: string[] | null = null;
+  /** The recent chat, oldest first. `id` is the sender's secret id: it never leaves the room, only `mine` and the name do. */
+  private chat: { n: number; id: string; name: string; text: string }[] = [];
+  private readonly chatTimes = new Map<string, number[]>();
   private readonly members = new Map<string, Member>();
   private hostId: string | null = null;
   private lastActivityS: number;
@@ -198,6 +204,36 @@ export class Room {
     return ok(undefined);
   }
 
+  /** A player says something to the room. At most 5 messages in 10 seconds each. Returns the stored line's number. */
+  say(id: string, text: string, nowS: number): RoomResult<number> {
+    const m = this.members.get(id);
+    if (!m) return fail('no-such-room', 'You are not in this room.');
+    const recent = (this.chatTimes.get(id) ?? []).filter((t) => nowS - t < 10);
+    if (recent.length >= 5) return fail('rate-limited', 'Slow down a little.');
+    recent.push(nowS);
+    this.chatTimes.set(id, recent);
+    const n = (this.chat.at(-1)?.n ?? 0) + 1;
+    this.chat.push({ n, id, name: m.name, text });
+    if (this.chat.length > CHAT_HISTORY) this.chat.splice(0, this.chat.length - CHAT_HISTORY);
+    this.lastActivityS = nowS;
+    return ok(n);
+  }
+
+  /** The recent chat as `forId` should see it. */
+  chatLog(forId: string): ChatLine[] {
+    return this.chat.map((c) => this.lineFor(c, forId));
+  }
+
+  /** One stored line as `forId` should see it. */
+  chatLine(n: number, forId: string): ChatLine | null {
+    const c = this.chat.find((x) => x.n === n);
+    return c ? this.lineFor(c, forId) : null;
+  }
+
+  private lineFor(c: { n: number; id: string; name: string; text: string }, forId: string): ChatLine {
+    return { n: c.n, name: c.name, text: c.text, mine: c.id === forId };
+  }
+
   /** The host starts once every seat of the mode is taken, connected, with a fighter, and ready (2 vs 2: two on each side). */
   start(id: string): RoomResult {
     if (id !== this.hostId) return fail('not-host', 'Only the host can start.');
@@ -248,6 +284,7 @@ export class Room {
       arena: this.arena,
       mode: this.mode,
       seatOrder: this.seatOrder ? [...this.seatOrder] : null,
+      chat: this.chat.map((c) => ({ ...c })),
       hostId: this.hostId,
       lastActivityS: this.lastActivityS,
       members: [...this.members.values()].map((m) => ({ ...m })),
@@ -260,6 +297,7 @@ export class Room {
     r.arena = snap.arena;
     r.mode = snap.mode ?? 'duel';
     r.seatOrder = snap.seatOrder ? [...snap.seatOrder] : null;
+    r.chat = (snap.chat ?? []).map((c) => ({ ...c }));
     r.hostId = snap.hostId;
     snap.members.forEach((m, i) => {
       r.members.set(m.id, { ...m, team: m.team ?? ((i % 2) as 0 | 1) });

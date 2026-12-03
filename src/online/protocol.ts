@@ -16,6 +16,34 @@ export type OnlineArena = (typeof ONLINE_ARENAS)[number];
 /** The modes a room can host (owner, 03/12/2026: Phase 2 adds 2 vs 2; Tag Team comes later). */
 export const ONLINE_MODES = ['duel', '2v2', 'open'] as const;
 
+/** In-room text chat (owner, 03/12/2026): short messages between the players of a room, in the lobby and during a fight. */
+export const CHAT_MAX_LENGTH = 120;
+export const CHAT_HISTORY = 50;
+
+export interface ChatLine {
+  /** Counts up in the room: a client keeps the newest number it has read. */
+  readonly n: number;
+  readonly name: string;
+  readonly text: string;
+  /** True for the receiver's own messages (decided by the server, so names never have to be compared). */
+  readonly mine: boolean;
+}
+
+/** A chat message made safe to show: control characters dropped, spaces collapsed, at most 120 characters; null when nothing is left. */
+export function cleanChat(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const text = [
+    ...raw
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are exactly what is being removed
+      .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  ]
+    .slice(0, CHAT_MAX_LENGTH)
+    .join('');
+  return text.length > 0 ? text : null;
+}
+
 export type RoomPhase = 'lobby' | 'fight' | 'over';
 
 export interface MemberView {
@@ -53,6 +81,7 @@ export type ClientMessage =
   | { readonly t: 'team'; readonly team: 0 | 1 }
   | { readonly t: 'ready'; readonly ready: boolean }
   | { readonly t: 'start' }
+  | { readonly t: 'chat'; readonly text: string }
   /** Open Zone only: change to another fighter on the spot. */
   | { readonly t: 'swap'; readonly fighter: string }
   /** Leave the running fight for the room's lobby: in the Open Zone it ends for everyone, in a Duel the sender forfeits, in a 2 vs 2 their fighter is out. */
@@ -97,6 +126,9 @@ export interface InputFrame {
 
 export type ServerMessage =
   | { readonly t: 'room'; readonly room: RoomView }
+  | { readonly t: 'chat'; readonly line: ChatLine }
+  /** The recent messages, sent to a player who joins or comes back. */
+  | { readonly t: 'chatlog'; readonly lines: readonly ChatLine[] }
   /** The fight begins: who plays which seat, and where. Sent once, right after the host presses start. */
   | {
       readonly t: 'start';
@@ -132,7 +164,8 @@ export type ErrorCode =
   | 'not-ready'
   | 'wrong-phase'
   | 'no-such-room'
-  | 'rate-limited';
+  | 'rate-limited'
+  | 'bad-chat';
 
 export type Parsed<T> =
   | { readonly ok: true; readonly value: T }
@@ -205,6 +238,10 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
         : bad('bad-message', 'ready must be true or false.');
     case 'start':
       return { ok: true, value: { t: 'start' } };
+    case 'chat': {
+      const text = cleanChat(m.text);
+      return text ? { ok: true, value: { t: 'chat', text } } : bad('bad-chat', 'Say something first.');
+    }
     case 'stop':
       return { ok: true, value: { t: 'stop' } };
     case 'swap':
