@@ -43,11 +43,17 @@ for (const n of ['BOB', 'CY', 'DI']) {
   await w(200);
 }
 const all = [host, ...rest];
-check('host switched the room to 2 vs 2', all.every((c) => c.room?.mode === '2v2'));
+check(
+  'host switched the room to 2 vs 2',
+  all.every((c) => c.room?.mode === '2v2'),
+);
 check('four players are in the room', host.room?.members.length === 4);
 const fifth = await join('EDDIE');
 await w(400);
-check('a fifth player is refused', fifth.errors.some((e) => e.code === 'room-full'));
+check(
+  'a fifth player is refused',
+  fifth.errors.some((e) => e.code === 'room-full'),
+);
 fifth.ws.close();
 
 // Teams: ANN and BOB are team 0 by default balance? Joiners alternate: ANN 0, BOB 1, CY 0, DI 1. Move BOB to team 0 and ANN to team 1 -> A:BOB,CY  B:ANN,DI.
@@ -61,11 +67,21 @@ await w(300);
 send(host, { t: 'start' });
 await w(2500);
 
-check('every client got the start message with four seats', all.every((c) => c.start?.mode === '2v2' && c.start.seats.length === 4));
+check(
+  'every client got the start message with four seats',
+  all.every((c) => c.start?.mode === '2v2' && c.start.seats.length === 4),
+);
 // BOB, CY (team 0) take seats 0 and 1; ANN, DI seats 2 and 3.
 const seatOf = (c) => Number(c.room.you.slice(1)) - 1;
-check('seats put team 0 first', [rest[0], rest[1], host, rest[2]].map(seatOf).join() === '0,1,2,3', [rest[0], rest[1], host, rest[2]].map(seatOf).join());
-check('snapshots carry four fighters', all.every((c) => c.snaps.at(-1)?.fighters.length === 4));
+check(
+  'seats put team 0 first',
+  [rest[0], rest[1], host, rest[2]].map(seatOf).join() === '0,1,2,3',
+  [rest[0], rest[1], host, rest[2]].map(seatOf).join(),
+);
+check(
+  'snapshots carry four fighters',
+  all.every((c) => c.snaps.at(-1)?.fighters.length === 4),
+);
 
 // Seat 0 (BOB) walks: the other three clients are sent his frames as relays.
 const bob = rest[0];
@@ -77,7 +93,10 @@ for (let i = 0; i < 20; i++) {
 await w(600);
 const x0 = bob.snaps.at(-1).fighters[0].x;
 check('seat 0 moved on the server', x0 > bob.snaps[0].fighters[0].x + 0.5, `${bob.snaps[0].fighters[0].x} -> ${x0}`);
-check('the other three players were sent his controls', [rest[1], host, rest[2]].every((c) => c.relays > 0));
+check(
+  'the other three players were sent his controls',
+  [rest[1], host, rest[2]].every((c) => c.relays > 0),
+);
 check('he was not sent his own', bob.relays === 0);
 
 // DI (seat 3) leaves: the fight goes on and the fighter is knocked out.
