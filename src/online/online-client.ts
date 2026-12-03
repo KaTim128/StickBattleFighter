@@ -102,6 +102,63 @@ export class OnlineClient {
     if (this.state === 'open') this.ws?.send(JSON.stringify(m));
   }
 
+  /**
+   * Let go of the connection WITHOUT leaving the room: the seat is kept (the host's for good, a guest's for the reconnect window), so the page can go away
+   * and the same room be rejoined later with the seat secret.
+   */
+  disconnect(): void {
+    const ws = this.ws;
+    this.ws = null;
+    this.state = 'closed';
+    ws?.close(1000, 'paused');
+  }
+
+  /** Connect again to the current room (after a dropped or silent connection), taking the same seat back with the secret. */
+  reconnect(): void {
+    if (this.code) this.join(this.code, this.name);
+  }
+
+  /**
+   * Best effort: close a room this player hosts, without joining it for real (a host starting a NEW room removes the old one). Gives up quietly after
+   * `timeoutMs`; a room that is already gone is the success case too.
+   */
+  discard(code: string, token: string, timeoutMs = 4000): Promise<void> {
+    const base = this.deps.baseUrl;
+    if (!base) return Promise.resolve();
+    return new Promise((resolve) => {
+      let ws: SocketLike | null = null;
+      let finished = false;
+      const done = (): void => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try {
+          ws?.close(1000, 'discarded');
+        } catch {
+          // Already closed.
+        }
+        resolve();
+      };
+      const timer = setTimeout(done, timeoutMs);
+      try {
+        ws = this.deps.socket(`${base.replace(/^http/, 'ws')}/api/rooms/${code}/ws`);
+        ws.onopen = () => ws?.send(JSON.stringify({ t: 'hello', name: 'HOST', token }));
+        ws.onmessage = (e) => {
+          if (typeof e.data !== 'string') return;
+          // Our seat answered: say we leave (the host leaving closes the room), then we are done.
+          if (e.data.includes('"t":"room"')) {
+            ws?.send(JSON.stringify({ t: 'leave' }));
+            setTimeout(done, 50);
+          } else if (e.data.includes('"t":"closed"') || e.data.includes('"t":"error"')) done();
+        };
+        ws.onclose = done;
+        ws.onerror = done;
+      } catch {
+        done();
+      }
+    });
+  }
+
   leave(): void {
     this.send({ t: 'leave' });
     this.ws?.close(1000, 'left');

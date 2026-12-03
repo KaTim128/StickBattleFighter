@@ -430,29 +430,74 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     const note = document.createElement('div');
     note.className = 'online-note';
     document.body.append(note);
-    const finish = (text: string): void => {
+    // After a match both players go back to the multiplayer lobby, still in the same room (owner, 03/12/2026): replay, change fighters or pick another mode.
+    let returnTimer: ReturnType<typeof setTimeout> | null = null;
+    const toLobby = (): void => {
+      if (returnTimer) clearTimeout(returnTimer);
+      sessionStorage.removeItem(ONLINE_STORAGE_KEY);
+      window.location.search = '?lobby';
+    };
+    const finish = (text: string, autoReturnS = 0): void => {
       note.textContent = text;
       note.classList.add('show', 'final');
       const back = document.createElement('button');
       back.className = 'ui-btn fe-go';
-      back.textContent = 'Back to menu';
-      back.addEventListener('click', () => {
-        sessionStorage.removeItem(ONLINE_STORAGE_KEY);
-        window.location.search = '';
-      });
+      back.textContent = 'Back to lobby';
+      back.addEventListener('click', toLobby);
       note.append(document.createElement('br'), back);
+      if (autoReturnS > 0) returnTimer = setTimeout(toLobby, autoReturnS * 1000);
+    };
+    // A dropped or silent connection is retried, never fatal: the seat is held for 30 s and the game goes on locally meanwhile.
+    let lastSnapMs = performance.now();
+    let attempts = 0;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    const showNote = (text: string): void => {
+      if (note.classList.contains('final')) return;
+      note.textContent = text;
+      note.classList.add('show');
+    };
+    const retry = (): void => {
+      if (note.classList.contains('final') || reconnectTimer) return;
+      if (attempts >= 15) return finish('Could not reconnect to the room.');
+      attempts++;
+      showNote('Connection lost: reconnecting...');
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        client.reconnect();
+      }, 2000);
     };
     const client = new OnlineClient({
-      room: () => undefined,
-      error: (m) => finish(m),
-      closed: () => {
-        if (!note.classList.contains('final')) finish('Disconnected from the room.');
+      room: () => {
+        attempts = 0;
+        lastSnapMs = performance.now();
+        if (!note.classList.contains('final')) note.classList.remove('show');
       },
-      snap: (s, relay, relays) => online?.onSnapshot(s, relay, relays),
+      error: (m) => finish(m),
+      closed: (reason) => {
+        if (note.classList.contains('final')) return;
+        if (reason === 'expired' || reason === 'host-left' || reason === 'kicked') finish('The room was closed.');
+        else retry();
+      },
+      snap: (s, relay, relays) => {
+        lastSnapMs = performance.now();
+        online?.onSnapshot(s, relay, relays);
+      },
       result: (m) =>
         finish(
           `${m.winner === (teamOfSeat(onlineInfo.seat, onlineSeats) === 0 ? 'p1' : 'p2') ? 'YOU WIN' : 'YOU LOSE'}${m.by === 'forfeit' ? ' (opponent left)' : ''}`,
+          8,
         ),
+    });
+    // No snapshot for a few seconds while the socket looks open is a frozen link (a network switch, a sleeping phone): open a fresh one.
+    setInterval(() => {
+      if (note.classList.contains('final') || reconnectTimer) return;
+      if (performance.now() - lastSnapMs > 4000 && !scene.matchResult) {
+        lastSnapMs = performance.now();
+        client.reconnect();
+      }
+    }, 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !note.classList.contains('final')) client.reconnect();
     });
     online = new OnlineSession(
       scene,
@@ -1415,8 +1460,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     };
   }
   // The title first: a fresh visit, or `?home` (Leave from a page that had to be settled first).
-  const menuFirst = scene instanceof FightArenaScene && ((!automated && !params.has('play')) || params.has('home'));
+  const menuFirst =
+    scene instanceof FightArenaScene &&
+    ((!automated && !params.has('play')) || params.has('home') || params.has('lobby'));
   if (menuFirst) front.setOpen(true, 'title');
+  // Back from an online match: straight into the multiplayer lobby, which rejoins the same room.
+  if (menuFirst && params.has('lobby')) front.openOnlineLobby();
   // Tournament mode (owner, 13/11/2026): a saved tournament can be resumed from the menu; its
   // bracket and match pages are set up here.
   const resumable = tournamentInProgress();

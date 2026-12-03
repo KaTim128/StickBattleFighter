@@ -1,5 +1,6 @@
 import { OnlineClient, type OnlineFightInfo } from '../online/online-client';
 import { isRoomCode, ONLINE_ARENAS, type RoomView } from '../online/protocol';
+import { clearSavedRoom, loadSavedRoom, type SavedRoom, saveRoom } from '../online/saved-room';
 import { remoteSeats, seatCount } from '../online/seats';
 import { nameKeypad } from './name-keypad';
 
@@ -42,12 +43,27 @@ export class OnlineLobby {
   /** Before a room: the Host / Join choice, or the Join page where the code is typed or pasted. */
   private page: 'choose' | 'join' = 'choose';
   private typed = '';
+  /** The room this device was in, while it is being got back into (after a reload or a trip to another app). */
+  private saved: SavedRoom | null = loadSavedRoom();
+  /** Set when getting back into the saved room failed: the player chooses what to do (try again, or start a new room). */
+  private lost: SavedRoom | null = null;
+  private retries = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly onVisible = (): void => {
+    if (document.visibilityState === 'visible') this.rejoin();
+  };
 
   constructor(private readonly o: LobbyOptions) {
     this.client = new OnlineClient({
       room: (v) => {
         this.view = v;
         this.message = '';
+        this.lost = null;
+        this.retries = 0;
+        // Kept on this device so the same room can be rejoined after leaving the page or switching apps.
+        const me = v.members.find((m) => m.id === v.you);
+        this.saved = { code: v.code, token: v.token, host: me?.host === true };
+        saveRoom(this.saved);
         this.render();
       },
       error: (m) => {
@@ -77,17 +93,27 @@ export class OnlineLobby {
       },
       closed: (reason) => {
         this.view = null;
-        this.message =
-          reason === 'expired'
-            ? 'The room closed.'
-            : reason === 'host-left'
-              ? 'The host left.'
-              : reason === 'unreachable'
-                ? 'Could not join that room: check the code, or ask the host to make a new room.'
-                : 'Disconnected: join the room again with its code.';
+        if (reason === 'expired' || reason === 'host-left' || reason === 'kicked') {
+          // The room really ended: forget it.
+          this.forget();
+          this.message = reason === 'expired' ? 'The room closed.' : 'The host closed the room.';
+        } else if (this.saved) {
+          // A dropped or refused connection: the room may still be there (the host's room stays until they close it), so try to get back in.
+          this.retryLater();
+        } else {
+          this.message = 'Could not join that room: check the code, or ask the host to make a new room.';
+        }
         this.render();
       },
     });
+    document.addEventListener('visibilitychange', this.onVisible);
+    window.addEventListener('online', this.onVisible);
+    // Back in the page with a saved room (a reload, or returning from another app): get back into it.
+    if (this.saved) {
+      this.message = 'Rejoining your room...';
+      this.client.resume(this.saved.code, this.saved.token);
+      this.client.join(this.saved.code, this.name());
+    }
     // Ctrl+V / a long-press paste on the Join page fills the code (there is no text box, so no phone keyboard opens).
     this.root.addEventListener('paste', (e) => {
       if (this.page !== 'join' || this.view) return;
@@ -107,8 +133,61 @@ export class OnlineLobby {
     this.render();
   }
 
+  /** Leave this page WITHOUT leaving the room: the host's room stays open, a guest's seat is held for the reconnect window. */
   dispose(): void {
-    this.client.leave();
+    document.removeEventListener('visibilitychange', this.onVisible);
+    window.removeEventListener('online', this.onVisible);
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.client.disconnect();
+  }
+
+  /** The room is over for this player: forget it on this device. */
+  private forget(): void {
+    this.saved = null;
+    this.lost = null;
+    this.retries = 0;
+    clearSavedRoom();
+  }
+
+  /** The page is visible again, or the network is back: if the connection to a known room is gone, reconnect now. */
+  private rejoin(): void {
+    if (!this.saved || this.client.state === 'open' || this.client.state === 'connecting') return;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retries = 0;
+    this.lost = null;
+    this.message = 'Rejoining your room...';
+    this.client.resume(this.saved.code, this.saved.token);
+    this.client.reconnect();
+    this.render();
+  }
+
+  /** Try the saved room again a few times (2 s apart); then ask the player what to do, never leaving them stuck or the room removed. */
+  private retryLater(): void {
+    const saved = this.saved;
+    if (!saved) return;
+    if (this.retries >= 4) {
+      this.lost = saved;
+      this.message = '';
+      return;
+    }
+    this.retries++;
+    this.message = 'Connection lost: rejoining your room...';
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => {
+      this.client.resume(saved.code, saved.token);
+      this.client.reconnect();
+    }, 2000);
+  }
+
+  /** The old room could not be reached and the player wants a fresh one: close the old room if it is still there, then make a new one. */
+  private async createReplacement(): Promise<void> {
+    const old = this.lost ?? this.saved;
+    this.message = 'Creating a new room...';
+    this.render();
+    if (old?.host) await this.client.discard(old.code, old.token);
+    this.forget();
+    this.message = '';
+    await this.client.create(this.name());
   }
 
   private name(): string {
@@ -135,7 +214,42 @@ export class OnlineLobby {
   }
 
   private entry(): HTMLElement {
+    if (this.lost) return this.lostPage(this.lost);
     return this.page === 'join' ? this.joinPage() : this.choosePage();
+  }
+
+  /** Getting back into the saved room failed: try again, or (host) start a new room that replaces it, or choose something else. */
+  private lostPage(old: SavedRoom): HTMLElement {
+    const box = el('div', 'ol-entry');
+    box.append(
+      el(
+        'p',
+        'fe-sub',
+        old.host
+          ? `Could not get back into your room ${old.code}. It may have closed, or the connection is down.`
+          : `Could not get back into room ${old.code}. It may have closed, or the connection is down.`,
+      ),
+      btn('Try again', 'fe-go', () => {
+        this.retries = 0;
+        this.lost = null;
+        this.message = 'Rejoining your room...';
+        this.client.resume(old.code, old.token);
+        this.client.reconnect();
+        this.render();
+      }),
+    );
+    if (old.host)
+      box.append(btn('Create a new room (replaces the old one)', 'fe-go', () => void this.createReplacement()));
+    else
+      box.append(
+        btn('Join a different room', 'fe-go', () => {
+          this.forget();
+          this.message = '';
+          this.render();
+        }),
+      );
+    box.append(btn('Back', 'fe-back', () => this.o.onBack()));
+    return box;
   }
 
   /** Host game or Join game. */
@@ -329,9 +443,18 @@ export class OnlineLobby {
         box.append(start);
       }
     }
+    if (host && v.members.length > 1 && !v.members.some((m) => !m.host && m.connected))
+      box.append(el('p', 'ol-wait', 'Your friend is away: they can rejoin with the same code.'));
+    if (!host && v.members.some((m) => m.host && !m.connected))
+      box.append(el('p', 'ol-wait', 'The host is away: the room stays open for when they come back.'));
+    // Leaving this page keeps the room (so the host can check something in another app and come back); only Close room / Leave room end it.
     box.append(
-      btn('Leave room', 'fe-back', () => {
+      btn('Back to menu (room stays open)', 'fe-back', () => {
+        this.o.onBack();
+      }),
+      btn(host ? 'Close room' : 'Leave room', 'fe-back', () => {
         this.client.leave();
+        this.forget();
         this.view = null;
         this.o.onBack();
       }),

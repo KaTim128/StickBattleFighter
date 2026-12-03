@@ -2,7 +2,7 @@ import type { PlayerIntents } from '../input/intents';
 import { NetInput } from './net-input';
 import type { InputFrame, PressKind } from './protocol';
 import { remoteSeats } from './seats';
-import { type FighterSnap, type FightSnapshot, SnapshotBuffer } from './snapshot';
+import { type FighterSnap, type FightSnapshot, LAG_DEADZONE_M, lagDeadzoneM, SnapshotBuffer } from './snapshot';
 
 /**
  * The client half of an online fight, with no DOM and no engine (TD-188, TD-190). It samples your controls into numbered input frames, keeps the newest
@@ -19,6 +19,8 @@ export interface OnlineView {
   readonly others: readonly FighterSnap[];
   /** The server has applied every frame you sent: your fighter has no network delay to excuse a gap to the server's copy. */
   readonly caughtUp: boolean;
+  /** How far the server's copy of you may trail your predicted one before it is eased back (grows with the measured round trip). */
+  readonly deadzoneM: number;
   /** A snapshot arrived since the last step: correct the opponent toward it (between snapshots the opponent moves on its own controls). */
   readonly fresh: boolean;
 }
@@ -58,6 +60,10 @@ export class OnlineSession {
     sprint: false,
   };
   private fresh = false;
+  /** Seconds of play so far, and when each recent frame was sent: the gap to its acknowledgement is the round trip. */
+  private clockS = 0;
+  private readonly sentAt = new Map<number, number>();
+  private rttS = 0;
   private meleeDowns = 0;
 
   constructor(
@@ -83,6 +89,7 @@ export class OnlineSession {
     const before = this.buffer.latest;
     this.buffer.push(s);
     if (this.buffer.latest === before) return; // late or duplicate snapshot
+    this.measureRtt(s.acked[this.seat] ?? 0);
     const lists = relays ?? [relay];
     this.remotes.forEach((r, i) => {
       for (const f of lists[i] ?? []) r.apply(f);
@@ -90,8 +97,23 @@ export class OnlineSession {
     this.fresh = true;
   }
 
+  /** The round trip, from the time the newest frame the server has applied was sent (smoothed; ignores a frame sent long ago, e.g. a stalled link). */
+  private measureRtt(acked: number): void {
+    let sent: number | undefined;
+    for (const [seq, at] of this.sentAt) {
+      if (seq <= acked) {
+        sent = at;
+        this.sentAt.delete(seq);
+      }
+    }
+    if (sent === undefined) return;
+    const rtt = Math.min(1.5, Math.max(0, this.clockS - sent));
+    this.rttS = this.rttS === 0 ? rtt : this.rttS * 0.8 + rtt * 0.2;
+  }
+
   /** Call once per fixed step AFTER the local scene has stepped. */
   step(stepS: number): void {
+    this.clockS += stepS;
     this.sinceSend++;
     const m = this.intents.move;
     const beam = this.scene.ownBeamAngle?.() ?? null;
@@ -121,6 +143,8 @@ export class OnlineSession {
       this.sinceSend >= HEARTBEAT_STEPS
     ) {
       this.send({ seq: ++this.seq, ...now, press: this.pending });
+      this.sentAt.set(this.seq, this.clockS);
+      if (this.sentAt.size > 120) this.sentAt.delete(this.sentAt.keys().next().value as number);
       if (changed || this.pending.length > 0) this.changedSeq = this.seq;
       this.pending = [];
       this.lastSent = now;
@@ -135,6 +159,7 @@ export class OnlineSession {
         me: mine,
         meStamina: acked >= this.changedSeq ? mine.stamina : null,
         caughtUp: acked >= this.changedSeq,
+        deadzoneM: this.rttS > 0 ? lagDeadzoneM(this.rttS) : LAG_DEADZONE_M,
         others: this.remoteSeatList.flatMap((o) => last.fighters[o] ?? []),
         fresh: this.fresh,
       },

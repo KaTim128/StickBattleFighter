@@ -115,4 +115,33 @@ describe('OnlineClient', () => {
     expect(events.rooms).toHaveLength(0);
     expect(events.errors).toEqual(['Room is full.']);
   });
+
+  it('disconnect lets go of the connection without leaving the room, and reconnect takes the same seat back with the secret', async () => {
+    const { c, sockets, events } = setup();
+    await c.create('ANA');
+    sockets[0]!.onopen?.();
+    sockets[0]!.onmessage?.({ data: JSON.stringify({ t: 'room', room: view('f'.repeat(32)) }) });
+    c.disconnect();
+    expect(sockets[0]!.sent.some((m) => m.includes('"leave"'))).toBe(false);
+    expect(events.closed).toEqual([]); // a deliberate pause is not an error
+    c.reconnect();
+    sockets[1]!.onopen?.();
+    expect(JSON.parse(sockets[1]!.sent[0]!)).toEqual({ t: 'hello', name: 'ANA', token: 'f'.repeat(32) });
+    expect(sockets[1]!.url).toBe('wss://srv.example/api/rooms/ABCDE/ws');
+  });
+
+  it('discard closes an old room: it says hello with the secret, then leaves; a room that is already gone is fine too', async () => {
+    const { c, sockets } = setup();
+    const done = c.discard('ABCDE', 'e'.repeat(32), 1000);
+    const ws = sockets[0]!;
+    ws.onopen?.();
+    expect(JSON.parse(ws.sent[0]!)).toMatchObject({ t: 'hello', token: 'e'.repeat(32) });
+    ws.onmessage?.({ data: JSON.stringify({ t: 'room', room: view('e'.repeat(32)) }) });
+    await done;
+    expect(ws.sent.map((m) => JSON.parse(m).t)).toEqual(['hello', 'leave']);
+    const gone = setup();
+    const p = gone.c.discard('ABCDE', 'e'.repeat(32), 1000);
+    gone.sockets[0]!.onclose?.(); // refused: no such room
+    await expect(p).resolves.toBeUndefined();
+  });
 });

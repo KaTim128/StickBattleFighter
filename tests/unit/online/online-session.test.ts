@@ -125,4 +125,16 @@ describe('OnlineSession', () => {
     expect(sent.flatMap((x) => x.press)).toEqual([]);
     expect(foe.move.x).toBe(0);
   });
+
+  it('measures the round trip from when a frame was sent to when the server acknowledged it, and widens the lag zone to match', () => {
+    const { s, intents, sent, applied } = setup();
+    intents.setMove('kb', { x: 1, y: 0 });
+    run(s, 6); // a frame goes out at once
+    const first = sent[0]!.seq;
+    run(s, 24); // 0.4 s pass before the server's answer to it arrives
+    s.onSnapshot(snap(1, 0, 5, [first, 0]));
+    run(s, 1);
+    expect(applied.at(-1)!.deadzoneM).toBeGreaterThan(1.8);
+    expect(applied.at(-1)!.deadzoneM).toBeLessThanOrEqual(2.4);
+  });
 });

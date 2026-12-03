@@ -85,7 +85,7 @@ import type { PlayerIntents } from '../../input/intents';
 import type { HudFighter, HudMove, TopHudState } from '../../interface/top-hud';
 import { decideByScore, type SideRecord } from '../../modes/tournament/match-score';
 import type { OnlineView } from '../../online/online-session';
-import { easeToward, type FightSnapshot, LAG_DEADZONE_M, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
+import { easeToward, type FightSnapshot, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
 import { firmHoldS } from '../../physics/climbing';
 import { canStartJump, stepHop, stepVelocity } from '../../physics/movement';
 import { PhysicsWorld } from '../../physics/physics-world';
@@ -792,7 +792,7 @@ export class FightArenaScene implements ArenaScene {
     mine.combatant.serverHealth = true;
     for (const r of remotes) r.combatant.serverHealth = true;
     // While your newest inputs are still on their way the server's copy trails you, so a small gap is left alone; once it has them, none is.
-    const eased = easeToward({ x: mine.x, y: mine.y }, view.me, stepS, view.caughtUp ? 0 : LAG_DEADZONE_M);
+    const eased = easeToward({ x: mine.x, y: mine.y }, view.me, stepS, view.caughtUp ? 0 : view.deadzoneM);
     if (eased.x !== mine.x || eased.y !== mine.y) {
       mine.body?.setTranslation(eased, true);
       Object.assign(mine.curr, eased);

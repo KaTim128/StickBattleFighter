@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Online rooms persist, lobby after a match, stall fixes (03/12/2026, TD-198)
+- **Done:** after a match everyone returns to the room's lobby (replay, change fighter, change mode); the host can leave the page or switch apps and return to the same code (room closes only on Close room, or after 2 h silent / 12 h nobody connected); a failed rejoin offers Try again or Create a new room (closes the old one); the fight page reconnects by itself and recovers from frozen links; a silent player's fighter stops instead of running on; the own-fighter lag zone follows the measured round trip.
+- **Files:** `src/online/{room,saved-room,online-client,online-session,fight-sim,snapshot}.ts`, `src/interface/{online-lobby,front-end}.ts`, `src/app/bootstrap.ts`, `src/app/scenes/fight-arena-scene.ts`, `backend/worker/src/room-object.ts`, `backend/worker/scripts/room-persistence-check.mjs`, tests as in TD-198.
+- **Checks:** tsc, biome, vitest (1728 passed), vite build, multiplayer-menu e2e, both Worker scripts against a local Worker.
+- **Known issues:** lag fixes measured only in a simulated link; the browser paths (lobby rejoin, Back to lobby, reconnect banner) and real phones are not tried. Worker redeploy and push need approval.
+- **Next:** approval to redeploy and push; a two-phone check; then Phase 3 Tag Team.
+
 ## Online 2 vs 2 (03/12/2026, TD-197)
 - **Done:** rooms have a mode (1 vs 1 or 2 vs 2, host's choice) and teams; four seats; the server fight, snapshots, relays and the client scene handle two or four fighters; a leaver is knocked out and their side plays on; the lobby has the 2 vs 2 button and Team A / Team B buttons; Tag Team stays "coming soon" (Phase 3).
 - **Files:** `src/online/{seats,protocol,room,fight-sim,online-session,online-client,snapshot}.ts`, `src/app/scenes/fight-arena-scene.ts`, `src/combat/combatant.ts`, `src/app/bootstrap.ts`, `src/interface/online-lobby.ts`, `src/data/arenas/arena-layout.ts`, `backend/worker/src/{room-object.ts,game-sim.d.ts}`, `backend/worker/scripts/four-player-check.mjs`, tests as listed in TD-197.

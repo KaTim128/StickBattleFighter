@@ -40,6 +40,11 @@ const STEPS_PER_TICK = Math.round(60 / SERVER_TICK_HZ);
 const MAX_ADVANCE_S = 0.25;
 /** At most this many frames wait to be relayed per seat (about 1.5 s at the busiest input rate). */
 const MAX_RELAY = 30;
+/**
+ * A player whose frames stop (a backgrounded or stalled phone, a dropped link) is let go of after this long, so their fighter stops instead of running on in the
+ * last direction held. A live client sends at least four frames a second.
+ */
+const STALE_INPUT_S = 1.5;
 
 const LAYOUTS: Readonly<Record<OnlineArena, ArenaLayout>> = {
   colosseum: COLOSSEUM,
@@ -54,6 +59,8 @@ export class FightSim {
   private done: FightResult | null = null;
   /** Each seat's applied frames not yet relayed to the other player (bounded: a stalled reader never grows it). */
   private readonly relay: InputFrame[][];
+  private clockS = 0;
+  private readonly lastFrameS: number[];
 
   private constructor(
     private readonly scene: FightArenaScene,
@@ -61,6 +68,7 @@ export class FightSim {
     private readonly inputs: readonly NetInput[],
   ) {
     this.relay = inputs.map(() => []);
+    this.lastFrameS = inputs.map(() => 0);
   }
 
   static async create(setup: FightSetup): Promise<FightSim> {
@@ -103,6 +111,7 @@ export class FightSim {
     if (!net || !q) return false;
     const held = net.held;
     if (!net.apply(frame)) return false;
+    this.lastFrameS[seat] = this.clockS;
     const same =
       frame.press.length === 0 &&
       held !== null &&
@@ -139,7 +148,10 @@ export class FightSim {
   /** Run `dtS` of real time (fixed 60 Hz steps) and return one snapshot per server tick that completed. */
   advance(dtS: number): FightSnapshot[] {
     if (this.done) return [];
-    this.carryS += 1e-9 + Math.min(MAX_ADVANCE_S, Math.max(0, dtS));
+    const dt = Math.min(MAX_ADVANCE_S, Math.max(0, dtS));
+    this.clockS += dt;
+    this.releaseStale();
+    this.carryS += 1e-9 + dt;
     const out: FightSnapshot[] = [];
     while (this.carryS >= STEP_S) {
       this.carryS -= STEP_S;
@@ -154,6 +166,16 @@ export class FightSim {
       }
     }
     return out;
+  }
+
+  /** A seat that went quiet while holding a direction or a button: send itself (and everyone's copy of it) a neutral frame. */
+  private releaseStale(): void {
+    this.inputs.forEach((net, seat) => {
+      const h = net.held;
+      if (!h || this.clockS - (this.lastFrameS[seat] ?? 0) < STALE_INPUT_S) return;
+      if (h.mx === 0 && h.my === 0 && !h.melee && !h.sprint && h.aim === undefined) return;
+      this.input(seat, { seq: net.acked + 1, mx: 0, my: 0, melee: false, sprint: false, press: [] });
+    });
   }
 
   get result(): FightResult | null {

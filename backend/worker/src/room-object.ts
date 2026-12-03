@@ -166,6 +166,7 @@ export class RoomObject {
     this.broadcastAll({ t: 'result', winner: leaverSeat === 0 ? 'p2' : 'p1', by: 'forfeit' });
     room.finish();
     this.endFight();
+    this.broadcast();
   }
 
   /** Set when the host leaves during a message: the room is closed once the message is handled. */
@@ -222,9 +223,10 @@ export class RoomObject {
     const r = sim.result;
     if (r) {
       this.broadcastAll({ t: 'result', winner: r.winner, by: r.by });
-      room.finish();
+      room.finish(); // back to the lobby with the same players: they replay, change fighters or pick another mode
       room.touch(now / 1000);
       this.endFight();
+      this.broadcast();
       void this.save();
     }
   }
@@ -294,6 +296,9 @@ export class RoomObject {
   private async dropped(ws: WebSocket): Promise<void> {
     const att = this.attachment(ws);
     if (att?.id && this.room) {
+      // The same player already reconnected on a newer socket (a page that refreshed its link): the old one closing is not a drop.
+      const id = att.id;
+      if (this.ctx.getWebSockets().some((w) => w !== ws && this.attachment(w)?.id === id)) return;
       const seat = this.room.seatOf(att.id);
       if (seat !== null) this.sim?.release(seat);
       if (this.room.disconnect(att.id, nowS())) {

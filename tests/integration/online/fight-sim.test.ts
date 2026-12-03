@@ -72,4 +72,27 @@ describe('FightSim (the server fight)', () => {
     expect(sim.advance(30).length).toBeLessThanOrEqual(Math.ceil(0.25 * SERVER_TICK_HZ));
     sim.dispose();
   }, 60_000);
+
+  it('a player whose frames stop is let go of: their fighter stops instead of running on, and the other screens are told', async () => {
+    const sim = await FightSim.create({ arena: 'colosseum', seats: [{ fighter: 'inferno' }, { fighter: 'shroud' }] });
+    sim.input(0, frame(1, { mx: 1 }));
+    sim.takeRelay(0);
+    let first = null;
+    let late = null;
+    for (let t = 0; t < 60 * 4; t++) {
+      for (const sn of sim.advance(1 / 60)) {
+        first ??= sn;
+        if (t >= 60 * 3) late = sn;
+      }
+    }
+    // It walked for a little over a second, then stopped (a steady walk for 4 s would have covered four times as much).
+    const a = first!.fighters[0]!;
+    const b = late!.fighters[0]!;
+    expect(b.x - a.x).toBeGreaterThan(0.5);
+    const stopped = sim.takeRelay(0);
+    expect(stopped.at(-1)).toMatchObject({ mx: 0, my: 0, melee: false, sprint: false });
+    // A new frame from the player still works afterwards.
+    expect(sim.input(0, frame(stopped.at(-1)!.seq + 1, { mx: -1 }))).toBe(true);
+    sim.dispose();
+  }, 60_000);
 });

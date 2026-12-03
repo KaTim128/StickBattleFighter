@@ -395,6 +395,11 @@ export class FrontEnd {
     sec.prepend(art, embers);
   }
 
+  /** Open the multiplayer lobby now (back from an online match): it rejoins the saved room by itself. */
+  openOnlineLobby(): void {
+    if (!this.needName('title')) this.openOnline();
+  }
+
   /** The Online page (TD-188): a full-screen overlay over the front end; Back or Leave room removes it. */
   private openOnline(): void {
     const lobby = new OnlineLobby({

@@ -4,6 +4,7 @@ import {
   type FighterSnap,
   type FightSnapshot,
   LAG_DEADZONE_M,
+  lagDeadzoneM,
   roundSnap,
   SNAP_DISTANCE_M,
   SnapshotBuffer,
@@ -68,5 +69,21 @@ describe('snapshot size', () => {
       acked: [999, 998],
     };
     expect(JSON.stringify(s).length).toBeLessThan(420);
+  });
+});
+
+describe('lag dead zone from the measured round trip', () => {
+  it('grows with the round trip but never below the old fixed zone or above 2.4 m', () => {
+    expect(lagDeadzoneM(0.02)).toBe(LAG_DEADZONE_M);
+    expect(lagDeadzoneM(0.3)).toBeGreaterThan(LAG_DEADZONE_M);
+    expect(lagDeadzoneM(0.3)).toBeCloseTo(2.2, 5);
+    expect(lagDeadzoneM(5)).toBe(2.4);
+  });
+  it('a gap inside a wide dead zone is left alone and is not snapped even past the usual snap distance', () => {
+    const p = { x: 0, y: 0 };
+    expect(easeToward(p, { x: 2.0, y: 0 }, 1 / 60, 2.4)).toEqual({ x: 0, y: 0 });
+    expect(easeToward(p, { x: 3.0, y: 0 }, 1 / 60, 2.4).x).toBeLessThan(0.2); // eased a little, not snapped
+    expect(easeToward(p, { x: 3.0, y: 0 }, 1 / 60, 0).x).toBe(3.0); // no zone: a gap past the snap distance is followed at once
+    expect(easeToward(p, { x: 4, y: 0 }, 1 / 60, 2.4).x).toBe(4); // far beyond the zone: follow at once
   });
 });

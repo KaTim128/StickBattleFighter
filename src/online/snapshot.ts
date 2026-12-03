@@ -85,12 +85,19 @@ export function easeToward(
   server: { readonly x: number; readonly y: number },
   dtS: number,
   deadzoneM = 0,
+  snapM = SNAP_DISTANCE_M,
 ): { x: number; y: number } {
   const dx = server.x - predicted.x;
   const dy = server.y - predicted.y;
   const dist = Math.hypot(dx, dy);
-  if (dist > SNAP_DISTANCE_M) return { x: server.x, y: server.y };
+  if (dist > Math.max(snapM, deadzoneM + 1.2)) return { x: server.x, y: server.y };
   if (dist <= deadzoneM) return { x: predicted.x, y: predicted.y };
   const k = (1 - Math.exp(-EASE_RATE * Math.max(0, dtS))) * ((dist - deadzoneM) / dist);
   return { x: predicted.x + dx * k, y: predicted.y + dy * k };
+}
+
+/** The dead zone for a measured round trip: how far your fighter runs while the server's copy catches up, plus a little slack. Never below the old fixed one. */
+export function lagDeadzoneM(rttS: number): number {
+  const RUN_MPS = 6;
+  return Math.min(2.4, Math.max(LAG_DEADZONE_M, 0.4 + rttS * RUN_MPS));
 }

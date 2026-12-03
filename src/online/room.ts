@@ -20,16 +20,13 @@ export const ROOM_SEATS = 4;
 /** A disconnected player keeps their seat this long (reconnect window), seconds. */
 export const RECONNECT_GRACE_S = 30;
 /**
- * A room with no activity (no message from anyone) for this long is closed, and an empty room at once, seconds (owner, 02/12/2026: stay inside the
- * Cloudflare free plan by letting nothing idle linger). Connection keep-alive pings are answered by the platform and do not count as activity.
+ * Owner, 03/12/2026: the host can leave the page or switch to another app and come back to the SAME room code; the room stays until the host closes it. So
+ * the host's seat never expires, and a room only times out after a very long silence (a forgotten room must not live forever on the free plan). While
+ * someone is connected the room is kept this long without a message, seconds (a waiting socket hibernates and costs nothing).
  */
-export const ROOM_IDLE_EXPIRY_S = 60;
-/**
- * While someone is still connected (a host waiting in the lobby sends nothing), the room stays open this long without a message, seconds. A waiting
- * socket hibernates and costs no duration on the free plan; the 60 s limit closed a waiting host's room under them, so a friend who dropped and came
- * back found no room ("Disconnected.", owner report 02/12/2026).
- */
-export const ROOM_CONNECTED_IDLE_EXPIRY_S = 15 * 60;
+export const ROOM_CONNECTED_IDLE_EXPIRY_S = 2 * 60 * 60;
+/** With nobody connected (the host is away from the room), seconds. */
+export const ROOM_IDLE_EXPIRY_S = 12 * 60 * 60;
 
 interface Member {
   id: string;
@@ -109,9 +106,8 @@ export class Room {
   }
 
   /**
-   * The connection dropped: the seat is kept for the reconnect window. Returns true when the room must close instead: the host dropped outside a fight
-   * (owner, 03/12/2026: the host cannot get back into the room from the lobby, so the friend is told at once rather than left waiting). In a fight the
-   * host keeps the window too, since the fight page rejoins its seat by itself after a reload.
+   * The connection dropped. A guest keeps the seat for the reconnect window; the host keeps theirs until they close the room (owner, 03/12/2026: the host
+   * can switch apps or reload and come back to the same code). Never closes the room: returns false (kept for the caller's shape).
    */
   disconnect(id: string, nowS: number): boolean {
     const m = this.members.get(id);
@@ -120,7 +116,7 @@ export class Room {
     m.droppedAt = nowS;
     m.ready = false;
     this.lastActivityS = nowS;
-    return id === this.hostId && this.phase !== 'fight';
+    return false;
   }
 
   /** The player leaves for good: the seat is freed. Returns true when it was the host, which closes the room (owner, 03/12/2026). */
@@ -213,8 +209,14 @@ export class Room {
     return ok(undefined);
   }
 
+  /**
+   * A fight ended: the room goes back to its lobby with the same players, mode and arena (owner, 03/12/2026: after a match both stay in the lobby to replay,
+   * change fighters or choose another mode). Everyone must ready up again.
+   */
   finish(): void {
-    this.phase = 'over';
+    this.phase = 'lobby';
+    this.seatOrder = null;
+    this.unready();
   }
 
   /** Any message from a player counts as activity and restarts the idle clock. */
@@ -262,17 +264,21 @@ export class Room {
   tick(nowS: number): { expired: boolean; hostLeft: boolean; dropped: string[]; droppedSeats: Seat[] } {
     const dropped: string[] = [];
     const droppedSeats: Seat[] = [];
-    let hostLeft = false;
     for (const m of [...this.members.values()]) {
-      if (m.droppedAt !== null && nowS - m.droppedAt > RECONNECT_GRACE_S) {
-        dropped.push(m.id);
-        const seat = this.seatOf(m.id);
-        if (seat !== null) droppedSeats.push(seat);
-        if (this.leave(m.id, nowS)) hostLeft = true;
+      if (m.droppedAt === null || nowS - m.droppedAt <= RECONNECT_GRACE_S) continue;
+      const seat = this.seatOf(m.id);
+      if (m.id === this.hostId) {
+        // The host is only AWAY: their seat stays. A fight they abandoned is lost by them (reported once), and the room carries on.
+        m.droppedAt = null;
+        if (this.phase === 'fight' && seat !== null) droppedSeats.push(seat);
+        continue;
       }
+      dropped.push(m.id);
+      if (this.phase === 'fight' && seat !== null) droppedSeats.push(seat);
+      this.leave(m.id, nowS);
     }
-    const expired = hostLeft || this.members.size === 0 || nowS - this.lastActivityS > this.idleLimitS();
-    return { expired, hostLeft, dropped, droppedSeats };
+    const expired = this.members.size === 0 || nowS - this.lastActivityS > this.idleLimitS();
+    return { expired, hostLeft: false, dropped, droppedSeats };
   }
 
   /** How long the room may go without a message: short once nobody is connected, long while someone still waits in it. */

@@ -123,16 +123,20 @@ describe('Room (two seats, host, lobby)', () => {
     expect(r.view('a').members.find((m) => m.id === r.view('a').you)!.host).toBe(true);
   });
 
-  it('the host leaving, or dropping in the lobby, closes the room (owner, 03/12/2026); a friend leaving does not', () => {
+  it('only the host explicitly leaving closes the room; a host who drops (switches app, reloads) keeps the room and the seat (owner, 03/12/2026)', () => {
     const r = lobby();
     expect(r.leave('b', 5)).toBe(false);
     expect(r.leave('a', 6)).toBe(true);
-    const dropped = lobby();
-    expect(dropped.disconnect('b', 5)).toBe(false);
-    expect(dropped.disconnect('a', 6)).toBe(true);
+    const away = lobby();
+    expect(away.disconnect('a', 5)).toBe(false);
+    const t = away.tick(5 + RECONNECT_GRACE_S + 60);
+    expect(t).toMatchObject({ expired: false, hostLeft: false, dropped: [] });
+    expect(away.has('a')).toBe(true);
+    expect(away.join('a', 'Alice', 500).ok).toBe(true); // back later to the same room
+    expect(away.view('a').members.find((m) => m.host)?.connected).toBe(true);
   });
 
-  it('in a fight the host keeps the reconnect window (the fight page rejoins after a reload); if it runs out the room closes as host-left', () => {
+  it('a fight the host abandons is lost by their seat once, and the room carries on', () => {
     const r = lobby();
     r.pick('a', 'inferno');
     r.pick('b', 'vesper');
@@ -140,20 +144,42 @@ describe('Room (two seats, host, lobby)', () => {
     r.setReady('b', true);
     expect(r.start('a').ok).toBe(true);
     expect(r.disconnect('a', 10)).toBe(false);
-    expect(r.tick(10 + RECONNECT_GRACE_S - 1).expired).toBe(false);
-    const t = r.tick(10 + RECONNECT_GRACE_S + 1);
-    expect(t).toMatchObject({ expired: true, hostLeft: true, droppedSeats: [0] });
+    expect(r.tick(10 + RECONNECT_GRACE_S - 1).droppedSeats).toEqual([]);
+    expect(r.tick(10 + RECONNECT_GRACE_S + 1)).toMatchObject({ expired: false, droppedSeats: [0] });
+    expect(r.tick(10 + RECONNECT_GRACE_S + 5).droppedSeats).toEqual([]); // reported once
+  });
+
+  it('after a fight the room is back in its lobby with the same players, nobody ready (replay, change fighter or mode)', () => {
+    const r = lobby();
+    r.pick('a', 'inferno');
+    r.pick('b', 'vesper');
+    r.setReady('a', true);
+    r.setReady('b', true);
+    r.start('a');
+    r.finish();
+    expect(r.phase).toBe('lobby');
+    expect(r.view('a').members.map((m) => [m.fighter, m.ready])).toEqual([
+      ['inferno', false],
+      ['vesper', false],
+    ]);
+    expect(r.pick('b', 'inferno').ok).toBe(true); // may change fighter
+    expect(r.setMode('a', '2v2').ok).toBe(true); // or the mode
+    r.setMode('a', 'duel');
+    r.setReady('a', true);
+    r.setReady('b', true);
+    expect(r.start('a').ok).toBe(true); // and play again
   });
 
   // Changed 02/12/2026 (owner): rooms now close after 60 s of inactivity (was 10 minutes) to stay inside the Cloudflare free plan.
   // Changed 02/12/2026 (owner bug report): the 60 s limit now applies only once nobody is connected. It used to close a connected host's room while they
   // waited in the lobby (waiting sends no messages), so a friend who dropped and rejoined a minute later found no room and saw "Disconnected.".
-  it('an empty room expires at once; a room nobody is connected to closes within 60 s', () => {
+  it('an empty room expires at once; a room whose host is away stays for the long limit, not 60 s', () => {
     const r = room();
     r.join('a', 'Alice', 0);
     r.disconnect('a', 0);
-    expect(r.nextDeadlineS()).toBeLessThanOrEqual(ROOM_IDLE_EXPIRY_S);
-    expect(r.tick(RECONNECT_GRACE_S - 1).expired).toBe(false);
+    expect(r.tick(RECONNECT_GRACE_S + 1).expired).toBe(false);
+    expect(r.tick(3600).expired).toBe(false);
+    expect(r.nextDeadlineS()).toBe(ROOM_IDLE_EXPIRY_S);
     expect(r.tick(ROOM_IDLE_EXPIRY_S + 1).expired).toBe(true);
     expect(room().tick(1).expired).toBe(true);
   });
@@ -172,18 +198,19 @@ describe('Room (two seats, host, lobby)', () => {
     expect(r.tick(200 + ROOM_CONNECTED_IDLE_EXPIRY_S + 1).expired).toBe(true);
   });
 
-  it('a player who dropped and never came back is removed and the room closes', () => {
-    const r = room();
-    r.join('a', 'Alice', 0);
-    r.disconnect('a', 10);
-    expect(r.tick(10 + RECONNECT_GRACE_S + 1).expired).toBe(true);
+  it('a guest who dropped and never came back is removed; the host and the room stay', () => {
+    const r = lobby();
+    r.disconnect('b', 10);
+    expect(r.tick(10 + RECONNECT_GRACE_S + 1)).toMatchObject({ dropped: ['b'], expired: false });
+    expect(r.size).toBe(1);
   });
 
   it('nextDeadlineS is the earliest of the idle limit and a reconnect window', () => {
     const r = room();
     r.join('a', 'Alice', 0);
     expect(r.nextDeadlineS()).toBe(ROOM_CONNECTED_IDLE_EXPIRY_S);
-    r.disconnect('a', 10);
+    r.join('b', 'Bob', 0);
+    r.disconnect('b', 10);
     expect(r.nextDeadlineS()).toBe(10 + RECONNECT_GRACE_S);
   });
 
