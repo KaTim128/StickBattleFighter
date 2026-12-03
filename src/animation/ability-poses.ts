@@ -76,6 +76,122 @@ const SHAPES: Record<string, CastShape> = {
     release: { lean: deg(-12), head: deg(10), armFront: limb(86, 10), armBack: limb(80, 22), ...CROUCH },
     settle: 0.2,
   },
+  // ---- Goliath (owner, 03/12/2026): his own casts.
+  // Humiliating Reversal: feet planted, the lead hand open and reaching forward to take the punch, the other fist cocked at the hip.
+  humiliatingReversal: {
+    windup: {
+      lean: deg(-4),
+      head: deg(6),
+      armFront: limb(80, 34),
+      armBack: limb(24, 118),
+      legFront: limb(34, -34),
+      legBack: limb(-24, -30),
+    },
+    release: {
+      lean: deg(-8),
+      head: deg(8),
+      armFront: limb(86, 14),
+      armBack: limb(20, 120),
+      legFront: limb(36, -36),
+      legBack: limb(-26, -32),
+    },
+    settle: 0.25,
+  },
+  // Hit Me If You Dare: both hands behind his back, chest out, chin up, feet planted, completely still.
+  hitMeIfYouDare: {
+    windup: {
+      lean: deg(4),
+      head: deg(8),
+      armFront: limb(-34, 14),
+      armBack: limb(-46, 14),
+      legFront: limb(30, -26),
+      legBack: limb(-26, -24),
+    },
+    release: {
+      lean: deg(6),
+      head: deg(12),
+      armFront: limb(-38, 12),
+      armBack: limb(-50, 12),
+      legFront: limb(32, -28),
+      legBack: limb(-28, -26),
+    },
+    settle: 0.05,
+  },
+  // Unshakable Stance: a deep plant with both fists clenched at the hips, then he rises with both arms flexed out and the chest high.
+  unshakableStance: {
+    windup: { lean: deg(-14), head: deg(14), armFront: limb(16, 112), armBack: limb(8, 116), ...CROUCH },
+    release: {
+      lean: deg(4),
+      head: deg(10),
+      armFront: limb(104, 118),
+      armBack: limb(-104, 118),
+      legFront: limb(36, -40),
+      legBack: limb(-34, -38),
+    },
+    settle: 0.3,
+  },
+  // Colossal Sweep: dropped almost to the floor, arms out wide for balance, the whole body ready to turn; the turn itself is the flurry below.
+  colossalSweep: {
+    windup: {
+      lean: deg(-46),
+      head: deg(26),
+      armFront: limb(100, 10),
+      armBack: limb(-100, 10),
+      legFront: limb(64, -118),
+      legBack: limb(-34, -104),
+    },
+    release: {
+      lean: deg(-52),
+      head: deg(28),
+      armFront: limb(104, 6),
+      armBack: limb(-104, 6),
+      legFront: limb(92, -10),
+      legBack: limb(-18, -112),
+    },
+    settle: 0.4,
+  },
+  // Wrecking Fist: the arm hauled far back behind him, the whole body wound up and trembling; then the whole weight thrown forward behind a fully extended arm.
+  wreckingFist: {
+    windup: {
+      lean: deg(24),
+      head: deg(-10),
+      armFront: limb(-128, 46),
+      armBack: limb(74, 112),
+      legFront: limb(36, -50),
+      legBack: limb(-40, -58),
+    },
+    tremble: deg(4),
+    release: {
+      lean: deg(-60),
+      head: deg(30),
+      armFront: limb(98, 3),
+      armBack: limb(-30, 90),
+      legFront: limb(62, -104),
+      legBack: limb(-38, -82),
+    },
+    settle: 0.4,
+  },
+  // Relentless Barrage's start: a roaring double flex, then the blows take over (see the flurry poses).
+  relentlessBarrage: {
+    windup: {
+      lean: deg(10),
+      head: deg(16),
+      armFront: limb(126, 124),
+      armBack: limb(-126, 124),
+      legFront: limb(36, -40),
+      legBack: limb(-34, -38),
+    },
+    tremble: deg(3),
+    release: {
+      lean: deg(-18),
+      head: deg(10),
+      armFront: limb(60, 116),
+      armBack: limb(40, 122),
+      legFront: limb(30, -34),
+      legBack: limb(-26, -30),
+    },
+    settle: 0.3,
+  },
   // Ground Smash (Rampage): both fists raised high over the horn, then hammered into the floor in a deep squat.
   groundSmash: {
     windup: { lean: deg(14), head: deg(-12), armFront: limb(172, 40), armBack: limb(165, 48), legFront: limb(30, -40) },
@@ -2415,6 +2531,51 @@ export function kamawFlurryPose(
       windS: 0.36,
       hold: (b) => (b === 2 ? 0.45 : 0.4),
     },
+    // Colossal Sweep (Goliath): the one blow is the leg driven out level as the whole body turns (the view spins him).
+    colossalSweep: {
+      blows: [
+        {
+          lean: deg(-52),
+          armFront: limb(104, 6),
+          armBack: limb(-104, 6),
+          legFront: limb(92, -10),
+          legBack: limb(-18, -112),
+        },
+      ],
+      wind: {
+        lean: deg(-46),
+        armFront: limb(100, 10),
+        armBack: limb(-100, 10),
+        legFront: limb(64, -118),
+        legBack: limb(-34, -104),
+      },
+      windS: 0.12,
+      hold: () => 0.5,
+    },
+    // Relentless Barrage (Goliath): left and right fists alternate (the blow index picks the arm), the body turning into each one.
+    relentlessBarrage: {
+      blows: [
+        {
+          lean: deg(-24),
+          head: deg(12),
+          armFront: limb(94, 8),
+          armBack: limb(40, 126),
+          legFront: limb(32, -38),
+          legBack: limb(-28, -34),
+        },
+        {
+          lean: deg(-20),
+          head: deg(12),
+          armBack: limb(94, 8),
+          armFront: limb(40, 126),
+          legFront: limb(30, -34),
+          legBack: limb(-30, -38),
+        },
+      ],
+      wind: { lean: deg(-16), armFront: limb(56, 118), armBack: limb(44, 124) },
+      windS: 0.1,
+      hold: () => 0.3,
+    },
     // Pusaran Sabit: three turns with the sabit swung wide on its chain (arms out, body folded), then a hard horizontal slash planted wide.
     pusaranSabit: {
       blows: [
@@ -2456,7 +2617,9 @@ export function kamawFlurryPose(
   const set = SETS[abilityId] ?? SETS.predatorRush!;
   if (fl.blow < 0) return blendPose(base, { ...base, ...set.wind }, ease(Math.min(1, fl.ageS / set.windS) * 0.9));
   const k = 1 - Math.min(1, Math.max(0, fl.sinceS / set.hold(fl.blow)));
-  const target = { ...base, ...set.blows[Math.min(fl.blow, set.blows.length - 1)]! };
+  // The barrage cycles its two arms for as long as it runs; every other flurry has one entry per blow.
+  const at = abilityId === 'relentlessBarrage' ? fl.blow % set.blows.length : Math.min(fl.blow, set.blows.length - 1);
+  const target = { ...base, ...set.blows[at]! };
   // Between the spins of Crescent Execution he coils for the next: the sickle drawn back and the knees bent for the leap.
   if (abilityId === 'crescentExecution' && fl.blow === 1 && fl.sinceS > 0.2)
     return blendPose(
@@ -2485,4 +2648,68 @@ export function beybladePose(base: Pose): Pose {
     legFront: limb(46, -116),
     legBack: limb(-30, -112),
   };
+}
+
+/** Humiliating Reversal, the catcher: planted, one hand closed round the caught fist, the other cocked for the counter. */
+export function catchPose(base: Pose): Pose {
+  return {
+    ...base,
+    lean: deg(-8),
+    head: deg(8),
+    armFront: limb(86, 12),
+    armBack: limb(22, 124),
+    legFront: limb(36, -36),
+    legBack: limb(-26, -32),
+  };
+}
+
+/** Humiliating Reversal, the one whose punch was caught: the fist frozen at full reach, the body hanging off it, the other arm flailing. */
+export function caughtPose(base: Pose): Pose {
+  return {
+    ...base,
+    lean: deg(-28),
+    head: deg(20),
+    armFront: limb(92, 4),
+    armBack: limb(-48, 74),
+    legFront: limb(42, -54),
+    legBack: limb(-34, -30),
+  };
+}
+
+/** The counter punch: the arm cocked far back and then snapped through. `remaining` runs 1 to 0 over the swing. */
+export function counterPose(base: Pose, remaining: number): Pose {
+  const p = 1 - Math.min(1, Math.max(0, remaining));
+  const wind = {
+    ...base,
+    lean: deg(20),
+    head: deg(-8),
+    armFront: limb(-120, 50),
+    armBack: limb(70, 112),
+    legFront: limb(36, -50),
+    legBack: limb(-38, -54),
+  };
+  const hit = {
+    ...base,
+    lean: deg(-50),
+    head: deg(26),
+    armFront: limb(98, 3),
+    armBack: limb(-30, 90),
+    legFront: limb(58, -100),
+    legBack: limb(-34, -76),
+  };
+  return p < 0.3 ? blendPose(base, wind, ease(p / 0.3)) : blendPose(wind, hit, ease((p - 0.3) / 0.2));
+}
+
+/** Unshakable Stance: a blow that should floor him only rocks him; he plants and stands straight at once. `k` runs 1 to 0 as he recovers. */
+export function shrugPose(base: Pose, k: number): Pose {
+  const set = {
+    ...base,
+    lean: deg(-16),
+    head: deg(10),
+    armFront: limb(76, 118),
+    armBack: limb(-76, 118),
+    legFront: limb(40, -46),
+    legBack: limb(-36, -44),
+  };
+  return blendPose(base, set, ease(Math.min(1, Math.max(0, k))));
 }

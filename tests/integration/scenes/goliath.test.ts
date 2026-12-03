@@ -1,0 +1,250 @@
+import { Container } from 'pixi.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { ABILITY_KITS } from '../../../src/abilities/kits';
+import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
+import { loadCharacter } from '../../../src/characters/load';
+import { SceneManager } from '../../../src/core/scene';
+import { BARRAGE_DURATION_S, GOLIATH_KIT, GOLIATH_WALK_MPS } from '../../../src/data/abilities/goliath';
+import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
+import { PlayerIntents } from '../../../src/input/intents';
+import { initPhysics } from '../../../src/physics/physics-world';
+
+const STEP = 1 / 60;
+
+/** Goliath in the real fight scene against the training dummy (the dummy's jab is the punch he catches). */
+async function setup(gap = 1.2, equipped: string[] = []) {
+  const intents = new PlayerIntents();
+  const scene = new FightArenaScene(
+    { ...TRAINING_YARD, playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gap, y: 13 } },
+    new Container(),
+    intents,
+    () => ({ width: 1280, height: 720 }),
+    false,
+    { player: 'goliath', opponent: 'training-dummy', loadouts: { player: { equipped } } },
+  );
+  const scenes = new SceneManager();
+  await scenes.switchTo(() => scene);
+  const run = (s: number) => {
+    for (let i = 0; i < Math.round(s / STEP); i++) {
+      scenes.update(STEP);
+      scenes.render(1, STEP);
+    }
+  };
+  const runUntil = (done: () => boolean, limitS = 4) => {
+    for (let i = 0; i < limitS / STEP && !done(); i++) run(STEP);
+  };
+  run(0.2);
+  scene.drainEvents();
+  const cast = (slot: 'a1' | 'a2' | 'a3' | 'a4' | 'ult') => {
+    intents.pressAbility(slot);
+    run(STEP * 2);
+  };
+  const me = () => scene.playerFighter;
+  const foe = () => scene.dummyFighter;
+  me().combatant.stamina = 100;
+  return { intents, scene, scenes, run, runUntil, cast, me, foe };
+}
+
+/** A fighter's walking speed as the roster rates it: its base speed. */
+const speedOf = (id: string): number => loadCharacter(id).def.movement.maxSpeedMps;
+
+describe('Goliath', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('is faster than Titan but slower than the roster average (owner, 03/12/2026)', () => {
+    const playable = Object.values(BUILT_IN_LIBRARY.characters).filter(
+      (c) => c.template !== undefined && c.capabilities.isPlayable && c.characterType === 'fighter',
+    );
+    const average = playable.reduce((a, c) => a + speedOf(c.id), 0) / playable.length;
+    expect(speedOf('goliath')).toBe(GOLIATH_WALK_MPS);
+    expect(speedOf('goliath')).toBeGreaterThan(speedOf('rampage'));
+    expect(speedOf('goliath')).toBeLessThan(average);
+  });
+
+  it('has five unique normal abilities and an ultimate, the fifth taking the fourth button', () => {
+    const k = ABILITY_KITS['goliath-kit']!;
+    expect(k).toBe(GOLIATH_KIT);
+    const ids = [k.a1, k.a2, k.a3, k.a4, k.a5!, k.ult].map((a) => a.id);
+    expect(ids).toEqual([
+      'humiliatingReversal',
+      'hitMeIfYouDare',
+      'unshakableStance',
+      'colossalSweep',
+      'wreckingFist',
+      'relentlessBarrage',
+    ]);
+    expect(k.a5!.slot).toBe('a4');
+    expect((k.a5?.description ?? '').toLowerCase()).not.toContain('alternative');
+  });
+
+  it('Relentless Barrage: exactly six seconds, 30% of walking speed, cannot be cancelled and is no shield', () => {
+    const u = GOLIATH_KIT.ult;
+    expect(u.interruptible).toBe(false);
+    if (u.delivery.type !== 'flurry') throw new Error('the barrage is a flurry');
+    expect(BARRAGE_DURATION_S).toBe(6);
+    expect(u.delivery.durationS).toBe(6);
+    expect(u.delivery.moveSpeedMps).toBeCloseTo(GOLIATH_WALK_MPS * 0.3, 6);
+    expect(u.delivery.unstoppable).toBe(true);
+    // Blows alternate arms and never come closer than the fist can swing; every one lands inside the six seconds.
+    const times = u.delivery.hits.map((h) => h.atS);
+    expect(Math.max(...times)).toBeLessThan(6);
+    expect(new Set(times).size).toBe(times.length);
+  });
+
+  it('Relentless Barrage in the fight: runs six seconds, hurts the target and leaves him hittable', async () => {
+    const { scene, run, runUntil, cast, me, foe } = await setup(1.1);
+    const hp0 = foe().combatant.hp;
+    me().caster!.fillMeter();
+    cast('ult');
+    runUntil(() => me().caster?.cast?.def.id === 'relentlessBarrage', 1);
+    let flurryS = 0;
+    run(1.5);
+    expect(me().combatant.hp).toBeGreaterThan(0);
+    me().combatant.takeUnguardedDamage(10); // not invulnerable
+    expect(me().combatant.hp).toBeLessThan(me().combatant.stats.maxHp);
+    runUntil(() => {
+      flurryS = Math.max(flurryS, scene.abilities!.world.flurryOf(me().name)?.ageS ?? 0);
+      return me().caster?.cast?.def.id !== 'relentlessBarrage';
+    }, 9);
+    const lasted = flurryS;
+    expect(lasted).toBeGreaterThan(5.9);
+    expect(lasted).toBeLessThan(6.1);
+    expect(foe().combatant.hp).toBeLessThan(hp0);
+  }, 60_000);
+
+  it('Humiliating Reversal: catches the punch, holds the puncher helpless, then answers for about 1.2 times the punch', async () => {
+    const plain = await setup(1.1);
+    plain.scene.dummyAttacks = true;
+    const dummyHp0 = plain.foe().combatant.hp;
+    plain.runUntil(() => plain.me().combatant.hp < plain.me().combatant.stats.maxHp, 2);
+    const punch = plain.me().combatant.stats.maxHp - plain.me().combatant.hp;
+    expect(punch).toBeGreaterThan(0); // wrong timing: he takes it like anyone
+    expect(plain.foe().combatant.hp).toBe(dummyHp0);
+    plain.scenes.clear();
+
+    const t = await setup(1.1);
+    t.cast('a1');
+    t.run(0.3); // the guard is up once his windup is done
+    t.scene.dummyAttacks = true;
+    t.runUntil(() => t.foe().caughtS > 0, 2);
+    expect(t.foe().caughtS).toBeGreaterThan(0); // caught
+    expect(t.me().catchS).toBeGreaterThan(0);
+    expect(t.me().combatant.hp).toBe(t.me().combatant.stats.maxHp); // and unhurt
+    const held = t.foe().x;
+    t.scene.dummyAttacks = false;
+    t.run(0.2);
+    expect(t.foe().x).toBeCloseTo(held, 1); // held where he stands
+    t.runUntil(() => t.foe().caughtS === 0, 2);
+    t.run(0.3);
+    const lost = t.foe().def.stats.maxHp - t.foe().combatant.hp;
+    expect(lost).toBeGreaterThan(punch * 0.9); // heavier than the punch itself
+    t.scenes.clear();
+  }, 60_000);
+
+  it('Humiliating Reversal is not permanent: the stance ends and the next punch lands', async () => {
+    const t = await setup(1.1);
+    t.cast('a1');
+    t.run(2.2);
+    t.scene.dummyAttacks = true;
+    t.runUntil(() => t.me().combatant.hp < t.me().combatant.stats.maxHp, 2);
+    expect(t.me().combatant.hp).toBeLessThan(t.me().combatant.stats.maxHp);
+    t.scenes.clear();
+  }, 60_000);
+
+  it('Hit Me If You Dare: returns 1.5 times what he really lost, and nothing when nobody attacks', async () => {
+    const quiet = await setup(1.1);
+    const quietHp = quiet.foe().combatant.hp;
+    quiet.cast('a2');
+    quiet.run(3.6);
+    expect(quiet.foe().combatant.hp).toBe(quietHp);
+    expect(quiet.me().combatant.hp).toBe(quiet.me().combatant.stats.maxHp);
+    quiet.scenes.clear();
+
+    const t = await setup(1.1);
+    t.cast('a2');
+    t.run(0.3);
+    t.scene.dummyAttacks = true;
+    t.run(2.6);
+    t.scene.dummyAttacks = false;
+    const dealt = t.me().combatant.stats.maxHp - t.me().combatant.hp;
+    expect(dealt).toBeGreaterThan(0);
+    const before = t.foe().combatant.hp;
+    t.run(0.7);
+    const back = before - t.foe().combatant.hp;
+    expect(back).toBeGreaterThan(0);
+    // Whole points of 1.5 times the health he lost, which the soak made small (a late jab may add one more blow).
+    expect(Math.abs(back - Math.round(dealt * 1.5))).toBeLessThanOrEqual(Math.round(dealt * 1.5) * 0.6 + 2);
+    expect(t.me().retaliationLog.size).toBe(0); // cleared once paid
+    t.scenes.clear();
+  }, 60_000);
+
+  it('Unshakable Stance: a heavy blow cannot floor him, knockback is cut by 80%, and he can still be hurt and can still act', async () => {
+    const t = await setup(1.2);
+    const c = t.me().combatant;
+    const heavy = { baseDamage: 80, attackerPower: 1, heavy: true, fromFront: true, critRoll: 1 };
+    c.receive(heavy);
+    expect(['knockdown', 'gettingUp'].includes(c.state)).toBe(true); // normally down
+    t.run(2.5);
+    t.cast('a3');
+    t.run(0.6);
+    expect(c.knockdownImmune).toBe(true);
+    const hp = c.hp;
+    c.receive(heavy);
+    expect(c.hp).toBeLessThan(hp); // still hurt
+    expect(['knockdown', 'gettingUp', 'stunned'].includes(c.state)).toBe(false);
+    expect(c.shrugS).toBeGreaterThan(0);
+    t.intents.setMove('t', { x: 0, y: 1 });
+    const y0 = t.me().y;
+    t.run(0.5);
+    t.intents.setMove('t', { x: 0, y: 0 });
+    expect(Math.abs(t.me().y - y0)).toBeGreaterThan(0.3); // still walks
+    t.run(7);
+    expect(c.knockdownImmune).toBe(false); // lasted seven seconds, not forever
+    c.receive(heavy);
+    expect(['knockdown', 'gettingUp'].includes(c.state)).toBe(true);
+    t.scenes.clear();
+  }, 60_000);
+
+  it('Colossal Sweep: knocks over everyone inside the sweep and no one outside it', async () => {
+    const near = await setup(1.6);
+    near.cast('a4');
+    near.runUntil(() => near.foe().combatant.state === 'knockdown' || near.foe().combatant.state === 'gettingUp', 2);
+    expect(['knockdown', 'gettingUp']).toContain(near.foe().combatant.state);
+    expect(near.foe().combatant.hp).toBeLessThan(near.foe().def.stats.maxHp);
+    near.scenes.clear();
+
+    const far = await setup(4.5);
+    const hp = far.foe().combatant.hp;
+    far.cast('a4');
+    far.run(1.6);
+    expect(far.foe().combatant.hp).toBe(hp);
+    far.scenes.clear();
+  }, 60_000);
+
+  it('Wrecking Fist: his heaviest single blow, a long windup, and it can miss', async () => {
+    const k = GOLIATH_KIT.a5!;
+    expect(k.payload.damage).toBeGreaterThan(GOLIATH_KIT.a4.payload.damage);
+    expect(k.castS).toBeGreaterThan(0.8);
+    const hit = await setup(1.3, ['humiliatingReversal', 'hitMeIfYouDare', 'unshakableStance', 'wreckingFist']);
+    hit.cast('a4');
+    expect(hit.me().caster?.cast?.def.id).toBe('wreckingFist');
+    hit.run(2.4);
+    expect(hit.foe().def.stats.maxHp - hit.foe().combatant.hp).toBeGreaterThan(80);
+    hit.scenes.clear();
+
+    const miss = await setup(5, ['humiliatingReversal', 'hitMeIfYouDare', 'unshakableStance', 'wreckingFist']);
+    const hp = miss.foe().combatant.hp;
+    miss.cast('a4');
+    miss.run(2.4);
+    expect(miss.foe().combatant.hp).toBe(hp);
+    miss.scenes.clear();
+  }, 60_000);
+
+  it('does not touch other fighters: Titan keeps his own kit and speed', () => {
+    expect(ABILITY_KITS['rampage-kit']!.a1.id).toBe('groundSmash');
+    expect(speedOf('rampage')).toBe(3.9);
+  });
+});

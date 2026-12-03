@@ -2,6 +2,7 @@ import { AERION_KIT } from '../data/abilities/aerion';
 import { BOHEMETH_KIT } from '../data/abilities/bohemeth';
 import { CHRONOS_KIT } from '../data/abilities/chronos';
 import { GEARGRIND_KIT } from '../data/abilities/geargrind';
+import { GOLIATH_KIT } from '../data/abilities/goliath';
 import { GUNSMITH_KIT } from '../data/abilities/gunsmith';
 import { INFERNO_KIT } from '../data/abilities/inferno';
 import { INK_CLONE_BOW_KIT, INK_MONSTER_KIT } from '../data/abilities/ink-summons';
@@ -25,6 +26,7 @@ import type { AbilityKit } from './ability-def';
 export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'inferno-kit': INFERNO_KIT,
   'rampage-kit': RAMPAGE_KIT,
+  'goliath-kit': GOLIATH_KIT,
   'necro-kit': NECRO_KIT,
   'shroud-kit': SHROUD_KIT,
   'vexoris-kit': VEXORIS_KIT,

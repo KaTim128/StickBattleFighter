@@ -18,6 +18,7 @@ import type { UltimateCharge } from './ability-def';
  * - Fiery Fists 1.2: 12 s of 20% faster attacks (no extra damage, no defence), and his slow body and short moves stay as they were.
  * - Mirror Act 1.3: 12 s as a copy of the opponent at 90% damage, with a 20% shield, but only its normal abilities and a 0.9 s cloud of exposure.
  * - Rampage Mode 1.3: 8 s of 40% more defence, cooldowns 25% sooner, 15% faster and a shockwave.
+ * - Relentless Barrage 1.3: 6 s of a blow every 0.25 s that nothing can interrupt, but he only walks at 30% speed and can still be hurt.
  * - Blood Moon Requiem 1.3: a telegraphed swarm over a wide area that converges on everyone in range; it can be dodged, outrun or walked out of.
  * - Akar Bisa 1.25: a 3.2 s steerable root that poisons and weakens, but it is narrow, slow to turn and he is rooted while it lasts; a hit breaks it.
  * - Blue Inferno 1.4: 10 s of +70% damage, cooldowns 30% sooner and 15% faster.
@@ -42,6 +43,7 @@ export const ULTIMATE_POWER = {
   machineGunRampage: 1.3,
   humanSickleBeyblade: 1.3,
   rampageMode: 1.3,
+  relentlessBarrage: 1.3,
   blueFire: 1.4,
 } as const;
 

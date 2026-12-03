@@ -468,6 +468,30 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['ult', 'a2'],
     ],
   },
+  // Goliath: a counter-punching heavyweight. Walks forward at his own pace, invites blows (Hit Me If You Dare, the catch), sweeps anything that
+  // rushes him, plants himself against knockdowns, and winds up the Wrecking Fist when the enemy is in his face. The ultimate when hurt or close.
+  'goliath-ai': {
+    style: 'Counter-puncher: lets the enemy swing first, catches, soaks and returns, sweeps rushers, refuses to fall.',
+    preferredRangeM: [0, 1.5],
+    movement: 'direct',
+    meleeBias: 0.85,
+    heavyBias: 0.5,
+    defence: 'block',
+    retreatBelowHp: 0,
+    hitAndRunS: 0,
+    tactics: {
+      a1: { role: 'burst', minM: 0, maxM: 1.8, weight: 1.3 },
+      a2: { role: 'buff', minM: 0, maxM: 2.4, weight: 1 },
+      a3: { role: 'buff', minM: 0, maxM: 4, weight: 0.9 },
+      a4: { role: 'control', minM: 0, maxM: 2.4, weight: 1.6 },
+      ult: { role: 'buff', minM: 0, maxM: 2.4, weight: 1.2, when: { selfHpBelow: 0.85 } },
+    },
+    combos: [
+      ['a3', 'a4'],
+      ['a2', 'a4'],
+      ['ult', 'a4'],
+    ],
+  },
   // Necromancer: a ranged curse mage. Keeps his distance, curses first, then drains and erupts on
   // a cursed target; drags runners in with chains only to erupt on them; raises the dead when the
   // fight drags on. Backs away from anyone who rushes him.
@@ -564,6 +588,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   inkSpear: { role: 'buff', minM: 0, maxM: 5, weight: 1.1 },
   // Eruption: a leap onto a hurt or helpless target at mid range.
   eruption: { role: 'burst', minM: 1.5, maxM: 6, weight: 1, when: { targetHpBelow: 0.7 } },
+  // Wrecking Fist: a long, dodgeable windup, so only worth it on a target that is close and not already moving away.
+  wreckingFist: { role: 'burst', minM: 0, maxM: 2.4, weight: 1.2 },
   // Bastion Anchor: brace when hurt and someone is on top of him.
   bastionAnchor: { role: 'buff', minM: 0, maxM: 2.4, weight: 1.2, when: { selfHpBelow: 0.7 } },
   // Soul Tether: reel in and drain a target that is too close or runs.

@@ -229,6 +229,59 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('lowpass', 800, 150, 0.3, 0.7),
     noise('bandpass', 300, undefined, 0.15, 0.3, 0.6, 0.02),
   ],
+  // ---------------------------------------------------------------- Goliath: struck bronze, a hollow dented body and a slow heavy fist
+  'goliath-catch-clap': [
+    tone('triangle', 210, 120, 0.12, 0.7),
+    noise('bandpass', 1500, 700, 0.1, 0.6, 2),
+    tone('sine', 520, 380, 0.3, 0.28, 0.02),
+  ],
+  'goliath-catch-crush': [
+    tone('sine', 95, 45, 0.3, 0.85),
+    noise('lowpass', 900, 200, 0.22, 0.6),
+    tone('square', 330, 250, 0.1, 0.22, 0.04, 0.4),
+  ],
+  'goliath-dare-stand': [
+    tone('sine', 55, 52, 0.55, 0.7),
+    tone('triangle', 165, 160, 0.5, 0.2, 0.05),
+    noise('lowpass', 400, 160, 0.4, 0.3),
+  ],
+  'goliath-dare-return': [
+    tone('sine', 70, 28, 0.5, 1),
+    noise('bandpass', 900, 160, 0.45, 0.6, 0.9, 0, { drive: 0.7 }),
+    tone('sawtooth', 240, 90, 0.3, 0.3, 0.06, 0.5),
+  ],
+  'goliath-plant': [
+    tone('sine', 48, 36, 0.4, 0.9),
+    noise('lowpass', 350, 120, 0.35, 0.55),
+    tone('triangle', 400, 300, 0.18, 0.18, 0.02),
+  ],
+  'goliath-shrug': [
+    tone('triangle', 140, 80, 0.2, 0.6),
+    noise('bandpass', 600, 350, 0.18, 0.45, 1.4),
+    tone('sine', 880, 700, 0.35, 0.16, 0.03),
+  ],
+  'goliath-sweep-whirl': [
+    noise('bandpass', 400, 1800, 0.5, 0.6, 1.1, 0, { flutter: 14 }),
+    tone('sawtooth', 110, 220, 0.45, 0.2, 0.05),
+  ],
+  'goliath-sweep-crash': [
+    tone('sine', 75, 35, 0.35, 0.9),
+    noise('lowpass', 1400, 250, 0.3, 0.6),
+    noise('highpass', 3200, undefined, 0.06, 0.28, 1, 0.02),
+  ],
+  'goliath-haymaker-whoosh': [noise('bandpass', 250, 1100, 0.6, 0.55, 0.8), tone('sine', 65, 120, 0.55, 0.3, 0.1)],
+  'goliath-haymaker-wreck': [
+    tone('sine', 60, 24, 0.6, 1),
+    noise('bandpass', 1200, 180, 0.5, 0.7, 0.8, 0, { drive: 0.8 }),
+    noise('highpass', 2400, undefined, 0.1, 0.35, 1, 0.02),
+    tone('square', 180, 70, 0.25, 0.3, 0.03, 0.5),
+  ],
+  'goliath-barrage-start': [tone('sawtooth', 70, 140, 0.7, 0.45, 0, 0.3), noise('lowpass', 700, 1300, 0.7, 0.4)],
+  'goliath-barrage-blow': [
+    tone('sine', 120, 55, 0.12, 0.7),
+    noise('bandpass', 1700, 800, 0.09, 0.5, 1.3),
+    tone('triangle', 640, 480, 0.1, 0.16, 0.01),
+  ],
   'anchor-plant': [
     tone('sine', 60, 38, 0.3, 0.8),
     noise('lowpass', 500, 140, 0.28, 0.5),

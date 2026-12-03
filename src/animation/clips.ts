@@ -54,6 +54,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.silat',
   'proc.idle.gunslinger',
   'proc.idle.crawler',
+  'proc.idle.bruiser',
   'proc.walk',
   'proc.run',
   'proc.air.rise',
@@ -2676,6 +2677,55 @@ const STRIKES = {
       armBack: limb(50, 30),
       legFront: limb(40, -80),
       legBack: limb(-10, -70),
+    },
+  ),
+
+  // ---- Goliath's own (a counter-puncher: planted feet, short heavy punches thrown from the hip, a haymaker and a two-fist hammer).
+  'goliath.jab': strike(
+    { lean: deg(4), head: deg(2), armFront: limb(50, 125), armBack: limb(40, 130), legFront: limb(24, -26) },
+    { lean: deg(-22), head: deg(12), armFront: limb(94, 8), armBack: limb(36, 125), legFront: limb(30, -34) },
+  ),
+  'goliath.hook': strike(
+    { lean: deg(10), head: deg(-4), armBack: limb(-70, 70), armFront: limb(48, 125), legBack: limb(-30, -30) },
+    { lean: deg(-30), head: deg(16), armBack: limb(108, 22), armFront: limb(26, 118), legBack: limb(-14, -40) },
+  ),
+  'goliath.scrap-hammer': strike(
+    { lean: deg(16), head: deg(-18), armFront: limb(168, 44), armBack: limb(160, 50), legFront: limb(34, -44) },
+    {
+      lean: deg(-54),
+      head: deg(34),
+      armFront: limb(64, 16),
+      armBack: limb(58, 22),
+      legFront: limb(58, -100),
+      legBack: limb(-26, -74),
+    },
+  ),
+  'goliath.iron-maul': strike(
+    { lean: deg(22), head: deg(-12), armBack: limb(-100, 55), armFront: limb(40, 120), legBack: limb(-40, -50) },
+    {
+      lean: deg(-44),
+      head: deg(24),
+      armBack: limb(118, 10),
+      armFront: limb(20, 105),
+      legFront: limb(50, -84),
+      legBack: limb(-30, -64),
+    },
+  ),
+  'goliath.dead-weight': strike(
+    {
+      lean: deg(-6),
+      armFront: limb(158, 46),
+      armBack: limb(148, 52),
+      legFront: limb(66, -108),
+      legBack: limb(26, -98),
+    },
+    {
+      lean: deg(-44),
+      head: deg(30),
+      armFront: limb(56, 14),
+      armBack: limb(46, 24),
+      legFront: limb(38, -78),
+      legBack: limb(-8, -66),
     },
   ),
 

@@ -790,6 +790,11 @@ export interface FlurryDelivery {
   readonly moveSpeedMps: number;
   /** Follows the movement input while it runs. */
   readonly steered?: boolean;
+  /**
+   * Nothing the enemy does staggers, flinches, pushes or floors the caster while it runs (Goliath's ultimate): he still takes every point of
+   * damage, so it is not invulnerability.
+   */
+  readonly unstoppable?: boolean;
   readonly leapSpeedMps?: number;
   /** Untouchable for this long from the start (Rawa's Langkah Payau: a low, evasive step). */
   readonly invulnerableS?: number;
@@ -807,6 +812,12 @@ export interface ParryDelivery {
   readonly windowS: number;
   /** How long the attacker is stunned after the deflect. */
   readonly stunS: number;
+  /**
+   * Humiliating Reversal (Goliath): the stance catches a physical melee punch from the front (never a kick, projectile or ability). The puncher's fist is
+   * stopped and held for `holdS` without taking damage, then the caster answers with a counter punch worth `counterFactor` times the caught punch's
+   * force, throwing the puncher back `counterKnockbackMps`. Anything else that connects in the window is taken as normal.
+   */
+  readonly catch?: { readonly holdS: number; readonly counterFactor: number; readonly counterKnockbackMps: number };
   /**
    * Static Break (Voltar): a reactive dodge. On cast he bursts `distanceM` along his movement direction at `speedMps`; a blow that
    * connects during the window (from any side) is avoided and he reappears behind the attacker for the counter.
@@ -939,6 +950,16 @@ export interface BuffDelivery {
   readonly plating?: boolean;
   /** The caster is drawn this much bigger while it lasts (Rampage Mode, owner 13/11/2026: 1.1). */
   readonly sizeFactor?: number;
+  /**
+   * Hit Me If You Dare (Goliath): every point of health the caster really loses to an enemy while it lasts (after defence, never blocked or dodged
+   * damage) is added up per attacker; when it ends each attacker takes `returnFactor` times what they dealt. Nobody attacked: nothing returns.
+   */
+  readonly retaliation?: { readonly returnFactor: number };
+  /**
+   * Unshakable Stance (Goliath): he cannot be knocked down while it lasts (a floored blow becomes a stagger he shrugs off at once and he stands
+   * back up if already down), and `knockbackResist` of every push is absorbed. He can still be hurt.
+   */
+  readonly unshakable?: { readonly knockbackResist: number };
   /**
    * A shockwave as it begins (Rampage Mode, owner 13/11/2026): every enemy within `radiusM` of the
    * caster takes the payload once, pushed straight away from him.

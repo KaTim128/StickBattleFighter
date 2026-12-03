@@ -141,6 +141,11 @@ export interface PremiumSkin {
   readonly crown?: { readonly body: number; readonly glow: number };
   /** Hovers this far above the floor when standing (render only; Aerion), metres. */
   readonly hoverM?: number;
+  /**
+   * Years of punishment drawn over the body (Goliath): rust patches and darker rust at the joints, dents, scratches and cracks on the chest,
+   * shoulders, forearms, fists and knees. Fixed marks: they do not move or flicker.
+   */
+  readonly wear?: { readonly rust: number; readonly rustDark: number; readonly scratch: number; readonly dent: number };
 }
 
 /** Fire (the approved Inferno look). */
@@ -909,6 +914,39 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'brute',
     fourArms: true,
   },
+  // Weathered bronze (an old, battered training mannequin grown huge): dark bronze shell with copper and rust, dented guards, ball joints,
+  // an egg head with no face. Titan's broad V torso and bulk, the mannequin's identity.
+  weathered: {
+    palette: {
+      outline: 0x1d120a,
+      skin: 0x8c5e2e,
+      skinLit: 0xc08a4a,
+      skinShade: 0x5a3a1c,
+      skinBack: 0x6e4724,
+      rim: 0xe6c288,
+      armour: 0x4a3220,
+      armourLit: 0x7a5232,
+      armourEdge: 0x140c06,
+      seam: null,
+      lava: null,
+      glow: null,
+    },
+    bulk: 1.55,
+    muscle: 1.35,
+    gear: {
+      shoulder: 'guard',
+      bracers: true,
+      legs: 'none',
+      kneeGuards: true,
+      shinGuards: true,
+      feet: 'bare',
+      belt: true,
+      joints: true,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'egg',
+    wear: { rust: 0x8b3f1c, rustDark: 0x3a1a0a, scratch: 0xe9c98f, dent: 0x2c1809 },
+  },
   // Training mannequin: a pale shell, ball joints, grey guards with hazard-yellow seams.
   solid: {
     palette: {
@@ -1190,8 +1228,119 @@ export class PremiumModel {
       this.crystalBlade(g, fire, s.armBack[2]!, -0.75, 1.05, 0.2, wp.form);
     }
     if ((this.st.plating ?? 0) > 0.02) this.platingOverlay(g, fire, s);
+    if (this.skin.wear) this.weathering(g, s);
     if (this.skin.handGlow !== undefined) this.handGlow(fire, s);
     if (this.skin.fragments) this.fragments(g, fire, s, true);
+  }
+
+  /**
+   * The marks of a hard life (see `PremiumSkin.wear`): rust patches with a darker rim, dents (a shadow crescent with a lit lip), long scratches,
+   * hairline cracks, rusted joints and chipped knuckles. All placed at fixed fractions of the limbs and spine, so they ride the body.
+   */
+  private weathering(g: Graphics, s: Skel): void {
+    const wear = this.skin.wear;
+    if (!wear) return;
+    const w = this.st.w;
+    const mix = (a: Point, b: Point, k: number): Point => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+    const dx = s.chest.x - s.pelvis.x;
+    const dy = s.chest.y - s.pelvis.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    // A point on the torso: `k` up the spine from the pelvis, `off` sideways in widths.
+    const torso = (k: number, off: number): Point => {
+      const c = mix(s.pelvis, s.chest, k);
+      return { x: c.x + nx * off * w, y: c.y + ny * off * w };
+    };
+    const patch = (c: Point, rx: number, ry: number, rot: number, alpha = 0.78): void => {
+      oval(g, c, Math.cos(rot), Math.sin(rot), rx * w * 1.25, ry * w * 1.25, this.c(wear.rustDark), alpha * 0.8);
+      oval(g, c, Math.cos(rot), Math.sin(rot), rx * w, ry * w, this.c(wear.rust), alpha);
+    };
+    const line = (p: Point, q: Point, colour: number, width: number, alpha: number): void => {
+      g.moveTo(p.x, p.y)
+        .lineTo(q.x, q.y)
+        .stroke({ width: width * w, color: this.c(colour), alpha, cap: 'round' });
+    };
+    const dent = (c: Point, r: number, rot: number): void => {
+      const a = rot - 1.1;
+      const b = rot + 1.1;
+      g.moveTo(c.x + Math.cos(a) * r * w, c.y + Math.sin(a) * r * w)
+        .arc(c.x, c.y, r * w, a, b)
+        .stroke({ width: 0.2 * w, color: this.c(wear.dent), alpha: 0.85, cap: 'round' });
+      g.moveTo(c.x + Math.cos(a + Math.PI) * r * w * 0.8, c.y + Math.sin(a + Math.PI) * r * w * 0.8)
+        .arc(c.x, c.y, r * w * 0.8, a + Math.PI, b + Math.PI)
+        .stroke({ width: 0.09 * w, color: this.c(wear.scratch), alpha: 0.55, cap: 'round' });
+    };
+    const crack = (from: Point, steps: readonly [number, number][]): void => {
+      let p = from;
+      for (const [ax, ay] of steps) {
+        const q = { x: p.x + ax * w, y: p.y + ay * w };
+        line(p, q, wear.dent, 0.07, 0.9);
+        p = q;
+      }
+    };
+    // Chest: two rust patches, a dent, three long scratches and a hairline crack from the shoulder.
+    patch(torso(0.62, -0.45), 0.5, 0.34, 0.5);
+    patch(torso(0.4, 0.5), 0.42, 0.3, -0.4, 0.7);
+    patch(torso(0.82, 0.2), 0.3, 0.22, 0.2, 0.6);
+    dent(torso(0.55, 0.3), 0.4, -0.6);
+    for (let i = 0; i < 3; i++)
+      line(torso(0.5 + i * 0.1, -0.7 + i * 0.12), torso(0.76 + i * 0.1, -0.2 + i * 0.12), wear.scratch, 0.045, 0.6);
+    crack(torso(0.9, 0.65), [
+      [-0.2, 0.3],
+      [0.12, 0.22],
+      [-0.18, 0.34],
+      [0.1, 0.2],
+    ]);
+    // Belt and waist: rust along the belt line.
+    patch(torso(0.16, -0.2), 0.45, 0.16, 0.05, 0.55);
+    // The head: a rust streak, a scratch and a crack across the shell.
+    const h = s.head;
+    const r = this.st.headRadius;
+    oval(g, { x: h.x + r * 0.45, y: h.y + r * 0.2 }, 1, 0, r * 0.3, r * 0.18, this.c(wear.rust), 0.7);
+    line({ x: h.x - r * 0.5, y: h.y - r * 0.35 }, { x: h.x + r * 0.2, y: h.y - r * 0.05 }, wear.scratch, 0.04, 0.6);
+    crack({ x: h.x + r * 0.1, y: h.y - r * 0.8 }, [
+      [0.05, 0.28],
+      [-0.1, 0.22],
+    ]);
+    // Arms (near arm strong, far arm fainter): rusted shoulder, a dented and cracked forearm, rusted elbow and chipped knuckles.
+    for (const [arm, k] of [
+      [s.armFront, 1],
+      [s.armBack, 0.7],
+    ] as const) {
+      const [sh, el, hand] = [arm[0]!, arm[1]!, arm[2]!];
+      patch(mix(sh, el, 0.3), 0.36, 0.28, 0.8, 0.75 * k);
+      patch(el, 0.22, 0.22, 0, 0.7 * k);
+      patch(mix(el, hand, 0.72), 0.36, 0.26, 0.2, 0.8 * k);
+      dent(mix(el, hand, 0.4), 0.26, 1.2);
+      line(mix(el, hand, 0.15), mix(el, hand, 0.85), wear.scratch, 0.04, 0.55 * k);
+      crack(mix(el, hand, 0.55), [
+        [0.1, 0.2],
+        [-0.12, 0.18],
+      ]);
+      for (let i = 0; i < 3; i++)
+        oval(
+          g,
+          { x: hand.x + (i - 1) * w * 0.16, y: hand.y - w * 0.1 },
+          1,
+          0,
+          w * 0.06,
+          w * 0.05,
+          this.c(wear.scratch),
+          0.8 * k,
+        );
+    }
+    // Legs: rusted knees (ball joints) and shins, a scratch down each.
+    for (const [leg, k] of [
+      [s.legFront, 1],
+      [s.legBack, 0.7],
+    ] as const) {
+      const [hip, knee, ankle] = [leg[0]!, leg[1]!, leg[2]!];
+      patch(mix(hip, knee, 0.5), 0.34, 0.26, 1.3, 0.65 * k);
+      patch(knee, 0.26, 0.26, 0, 0.75 * k);
+      patch(mix(knee, ankle, 0.55), 0.3, 0.22, 1.4, 0.7 * k);
+      line(mix(knee, ankle, 0.2), mix(knee, ankle, 0.8), wear.scratch, 0.04, 0.5 * k);
+    }
   }
 
   private inkState(): { t: number; w: number; headRadius: number; facing: 1 | -1 } {

@@ -112,6 +112,9 @@ export interface HitResult {
 
 export type CombatState = 'free' | 'guarding' | 'dodging' | 'stunned' | 'knockdown' | 'gettingUp' | 'ko';
 
+/** How long the shrug that replaces a knockdown shows (Unshakable Stance), seconds. */
+export const SHRUG_S = 0.4;
+
 export class Combatant {
   hp: number;
   stamina: number;
@@ -182,6 +185,9 @@ export class Combatant {
   };
   /** Multiplies damage taken (a durability buff such as Rampage Mode sets 0.85). */
   damageTakenScale = 1;
+  /** Unshakable Stance (Goliath): a floored blow only makes him shrug; `shrugS` is the seconds of that shrug left (the recovery pose). */
+  knockdownImmune = false;
+  shrugS = 0;
 
   constructor(readonly stats: CombatStats) {
     this.hp = stats.maxHp;
@@ -444,6 +450,8 @@ export class Combatant {
       // Damage only: no flinch and no fall (skeletons, B5; no-flinch stabs, B6). A fighter already
       // down or getting up is never knocked down or stunned afresh, so no chain of hits can keep the
       // fall going or restart the get-up (B6).
+    } else if (hit.heavy && this.knockdownImmune) {
+      this.shrugS = SHRUG_S; // refuses to fall: no knockdown, no stun, just the recovery shrug
     } else if (hit.heavy) {
       if (this.knockdownS === 0) this.downS = 0; // a fresh fall (a hit while already down keeps the fall going)
       this.knockdownS = DEFENCE.heavyKnockdownS;
@@ -478,6 +486,15 @@ export class Combatant {
     this.stunS = 0;
     this.knockdownS = 0;
     this.getUpS = 0;
+  }
+
+  /** Up at once, from a knockdown or the get-up (Unshakable Stance starts while he is on the floor). */
+  standUp(): void {
+    if (this.hp === 0) return;
+    this.knockdownS = 0;
+    this.getUpS = 0;
+    this.downS = 0;
+    this.shrugS = SHRUG_S;
   }
 
   /** Blinded (it cannot lock on to anyone; the AI cannot find its target; a player's view darkens). */
@@ -824,6 +841,7 @@ export class Combatant {
     }
     if (this.guardUp) this.guardAgeS += dtS;
     this.stunS = Math.max(0, this.stunS - dtS);
+    this.shrugS = Math.max(0, this.shrugS - dtS);
     if (this.knockdownS > 0) {
       this.downS += dtS;
       this.knockdownS = Math.max(0, this.knockdownS - dtS);
@@ -907,6 +925,8 @@ export class Combatant {
     this.dodgeCooldownS = 0;
     this.koAgeS = -1;
     this.burnKo = false;
+    this.knockdownImmune = false;
+    this.shrugS = 0;
   }
 }
 

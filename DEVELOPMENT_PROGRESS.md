@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Goliath (03/12/2026, TD-207)
+- Done: new playable fighter Goliath with five abilities, an alternate fifth, the Relentless Barrage ultimate, the `weathered` bronze skin, own idle, walk, run, strikes and ability poses, AI brain, select stance, icons and sounds. New engine pieces are data-driven (catch parry, retaliation buff, unshakable buff, unstoppable flurry).
+- Files: `src/data/characters/goliath/*`, `src/data/abilities/goliath.ts`, `src/abilities/*`, `src/combat/combatant.ts`, `src/app/scenes/{fight-arena-scene,scene-abilities,fighter-entity}.ts`, `src/animation/*`, `src/rendering/premium-model.ts`, `src/data/audio/move-sounds.ts`, `src/data/ai/brains.ts`; tests `tests/integration/scenes/goliath.test.ts` plus roster, loadout and balance updates.
+- Not verified: Sweep and Barrage animation frames in a browser, tournament, 2v2 and tag team play, online sync of the catch, a real phone. Numbers PROVISIONAL.
+
 ## Custom controls and multiplayer fighter picker (03/12/2026, TD-206)
 - Done: lobby buttons no longer look disabled; the fighter is chosen on the existing select screen (SELECT returns to the lobby); the guest sees the host's mode, bots and arena live; no browser dropdowns or check boxes on player configuration screens (arena, difficulty, opponent, fighters count, spectate, random picks, auto-play).
 - Files: `src/interface/ui-controls.ts` (new), `front-end.ts`, `online-lobby.ts`, `tournament-screen.ts`, `index.html`; tests `tests/e2e/custom-controls.spec.ts`, worker scripts `selection-ui-check.mjs`, `tag-team-lobby-check.mjs`.

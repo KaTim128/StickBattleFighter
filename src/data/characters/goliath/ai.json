@@ -1,0 +1,8 @@
+{
+  "id": "goliath-ai",
+  "attackEveryS": 1.2,
+  "aggression": 0.7,
+  "clashMashRate": 8,
+  "settleDecelMps2": 16,
+  "reactionS": 0.28
+}

@@ -256,6 +256,43 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     swirl('#9a9aae', 0.4),
     `${MASKED(22, 24, 1.25)}<g transform="translate(30 36) rotate(-62) scale(.55)" filter="url(#ds)">${KNIFE}</g>`,
   ),
+  // Goliath (owner, 03/12/2026): bronze fists and shields on an earth backdrop.
+  // Humiliating Reversal: a big hand closing round an incoming fist.
+  'humiliating-reversal': icon(
+    'earth',
+    rays(24, 26, 14, '#fff6e0', 0.2),
+    `<g transform="rotate(180 24 24)">${fist(30, 24, 0.7)}</g><g filter="url(#ds)"><path d="M10 14 C16 8 30 8 36 14 L34 22 C28 18 18 18 12 22 Z" fill="url(#gr)" stroke="#17181d" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 22 L10 34 M20 20 L19 33 M28 20 L29 33 M34 22 L36 34" stroke="#17181d" stroke-width="2.4" stroke-linecap="round"/></g>`,
+  ),
+  // Hit Me If You Dare: a chest with a target ring and arrows of returning force.
+  'hit-me-if-you-dare': icon(
+    'steel',
+    rays(24, 26, 16, '#ffd0c8', 0.2),
+    `<g filter="url(#ds)"><path d="M13 12 C13 10 35 10 35 12 L33 40 C28 43 20 43 15 40 Z" fill="url(#gr)" stroke="#17181d" stroke-width="1.8" stroke-linejoin="round"/><circle cx="24" cy="26" r="9" fill="none" stroke="#ec2a34" stroke-width="2.6"/><circle cx="24" cy="26" r="4" fill="#ec2a34" stroke="#17181d" stroke-width="1.2"/></g><path d="M4 6 L11 13 M44 6 L37 13" stroke="#fff0ee" stroke-width="2.6" stroke-linecap="round"/>`,
+  ),
+  // Unshakable Stance: two planted feet in a wide base on cracked ground.
+  'unshakable-stance': icon(
+    'earth',
+    rays(24, 30, 14, '#fff6e0', 0.18),
+    `<path d="M0 38 H48 V48 H0 Z" fill="#2a1d10"/><g filter="url(#ds)" stroke="#17181d" stroke-width="1.8" stroke-linejoin="round"><path d="M8 38 L12 14 H20 L22 38 Z" fill="url(#gr)"/><path d="M26 38 L28 14 H36 L40 38 Z" fill="url(#gr)"/><path d="M5 38 H23 V42 H5 Z M25 38 H43 V42 H25 Z" fill="#8c6a45"/></g><path d="M16 8 L24 3 L32 8" stroke="#f3e3c2" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  ),
+  // Colossal Sweep: a wide spinning arc round a planted leg.
+  'colossal-sweep': icon(
+    'earth',
+    swirl('#f3e3c2', 0.4),
+    `<g filter="url(#ds)"><path d="M6 30 C6 12 40 8 42 26" stroke="#f3e3c2" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/><path d="M6 30 C6 12 40 8 42 26" stroke="#8c6a45" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M20 12 L22 36 H30 L32 12 Z" fill="url(#gr)" stroke="#17181d" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 38 H38 L36 44 H16 Z" fill="url(#gr)" stroke="#17181d" stroke-width="1.8" stroke-linejoin="round"/></g>`,
+  ),
+  // Wrecking Fist: one huge fist at full extension, shock lines behind it.
+  'wrecking-fist': icon(
+    'earth',
+    rays(28, 24, 16, '#fff6e0', 0.24),
+    `<path d="M2 18 H14 M0 24 H12 M2 30 H14" stroke="#f3e3c2" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>${fist(28, 24, 1.3)}`,
+  ),
+  // Relentless Barrage: two fists side by side with speed streaks.
+  'relentless-barrage': icon(
+    'earth',
+    rays(24, 24, 18, '#fff6e0', 0.26),
+    `<path d="M2 14 H12 M2 24 H10 M2 34 H12" stroke="#f3e3c2" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>${fist(24, 15, 0.8)}${fist(30, 33, 0.8)}`,
+  ),
   // Bastion Anchor (Titan, B13): a heavy stone shield planted in cracked ground, braced against the push.
   'bastion-anchor': icon(
     'earth',

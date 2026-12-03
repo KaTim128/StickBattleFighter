@@ -31,6 +31,7 @@ const AI: Record<string, string> = {
   'inkmaster-kit': 'inkmaster-ai',
   'magix-kit': 'magix-ai',
   'bohemeth-kit': 'bohemeth-ai',
+  'goliath-kit': 'goliath-ai',
 };
 
 describe('five abilities, four equipped, any one on the bench (master plan B13, B14)', () => {

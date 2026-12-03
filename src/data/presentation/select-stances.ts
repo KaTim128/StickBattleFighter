@@ -96,6 +96,23 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.28,
     breath: { lean: 1.5, pelvis: 0.01, hands: 0.02 },
   },
+  // Goliath (owner, 03/12/2026): the same wide, planted base as Titan, but a swagger: chest out, chin up, the fists hanging low and wide,
+  // as if he were daring someone to try.
+  goliath: {
+    title: 'The Dummy That Hits Back',
+    style: 'Counter fighter: catches punches, soaks blows, sweeps the floor and refuses to fall',
+    pelvis: 0.86,
+    leadFoot: 0.4,
+    rearFoot: -0.42,
+    lean: -2,
+    head: 8,
+    front: { x: 0.04, y: 0.5 },
+    back: { x: -0.02, y: 0.5, elbowOut: true },
+    turn: 0.6,
+    shoulderSpread: 0.1,
+    scale: 1.06,
+    breath: { lean: 1.5, pelvis: 0.01, hands: 0.02 },
+  },
   // Tall and dominant: nearly straight legs, chest up and chin raised, the skull staff planted in
   // his far hand, the near hand lifted with the fingers spread as if a curse is already forming.
   necro: {

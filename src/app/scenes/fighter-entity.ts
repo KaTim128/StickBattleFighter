@@ -101,6 +101,14 @@ export class FighterEntity {
   lastLandS = -99;
   /** Seconds left of the shield flare after a block (PRS-5). */
   shieldS = 0;
+  /** Hit Me If You Dare: the health this fighter really lost to each attacker (by name) while the stance is up. */
+  retaliationLog = new Map<string, number>();
+  /** Humiliating Reversal: seconds left holding a caught fist (the catcher), or held by one (the puncher), and who is on the other end. */
+  catchS = 0;
+  caughtS = 0;
+  /** The catcher's counter punch (Humiliating Reversal): seconds of the swing left, for his pose. */
+  counterS = 0;
+  catchPartner: string | null = null;
   /** KO'd by fire (a fire hit or the burn): the body burns away to ash instead of dust. */
   koByFire = false;
   /** Seconds of smoke still rising after a burn went out. */
@@ -329,6 +337,11 @@ export class FighterEntity {
     this.smokeS = 0;
     this.buff = null;
     this.combatant.damageTakenScale = 1;
+    this.retaliationLog.clear();
+    this.catchS = 0;
+    this.caughtS = 0;
+    this.counterS = 0;
+    this.catchPartner = null;
     if (this.view) {
       this.view.root.alpha = 1;
       this.view.burnAway = 0;

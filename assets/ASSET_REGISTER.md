@@ -36,3 +36,5 @@ The Hide and Seek background track is `assets/audio/music-hide-seek-house.{ogg,m
 | assets/ui/mode-hide-seek.webp | image (static) | Katim / Claude | Still frame captured from the game's own Hide and Seek house | project-owned | wip | Game mode card |
 | assets/ui/mode-tutorial.webp | image (static) | Katim / Claude | Still frame captured from the game's own Tutorial Zone | project-owned | wip | Practice card |
 | assets/ui/mode-open-zone.webp | image (static) | Katim / Claude | Still frame captured from the game's own Colosseum | project-owned | wip | Practice card |
+| src/data/characters/goliath/*, `weathered` skin in src/rendering/premium-model.ts | code-drawn vector fighter | Katim / Claude | Original design: a battered bronze mannequin, no third-party art | project-owned | wip | Goliath fighter (owner 03/12/2026) |
+| `goliath-*` entries in src/data/audio/move-sounds.ts | synthesised sound recipes (12) | Katim / Claude | Original, generated at runtime | project-owned | wip | Goliath ability sounds |

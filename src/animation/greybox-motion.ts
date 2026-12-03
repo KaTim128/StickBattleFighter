@@ -138,7 +138,8 @@ export type IdleStyle =
   | 'vampire'
   | 'silat'
   | 'gunslinger'
-  | 'crawler';
+  | 'crawler'
+  | 'bruiser';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
 export function idleStyleFor(clipId: string | undefined): IdleStyle {
@@ -163,6 +164,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.silat') return 'silat';
   if (clipId === 'proc.idle.gunslinger') return 'gunslinger';
   if (clipId === 'proc.idle.crawler') return 'crawler';
+  if (clipId === 'proc.idle.bruiser') return 'bruiser';
   return 'boxer';
 }
 
@@ -572,7 +574,45 @@ function fourArmIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
+/**
+ * BRUISER IDLE (Goliath, owner 03/12/2026: "confidence and physical dominance ... occasionally flex his arms, crack his knuckles or roll his
+ * shoulders"): a wide planted stance, chest out and chin up, the fists hanging low and wide as if nothing can touch him. Over a 9 s loop he
+ * cracks his knuckles (the lead fist into the other palm), then flexes both arms up, then rolls his shoulders; between them he only breathes.
+ */
+export function bruiserIdle(timeS: number, bones: BoneLengths): Pose {
+  const legs = bones.thigh + bones.shin;
+  const cyc = (timeS % 9) / 9;
+  /** A smooth bump: 0 before `a`, up to 1 over a..b, held to c, back to 0 by d. */
+  const bump = (a: number, b: number, c: number, d: number): number => {
+    if (cyc <= a || cyc >= d) return 0;
+    const k = cyc < b ? (cyc - a) / (b - a) : cyc > c ? (d - cyc) / (d - c) : 1;
+    return k * k * (3 - 2 * k);
+  };
+  const crack = bump(0.12, 0.2, 0.3, 0.36);
+  const flex = bump(0.5, 0.58, 0.7, 0.78);
+  const roll = bump(0.84, 0.88, 0.94, 0.99);
+  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.4);
+  const rollSwing = roll * Math.sin(timeS * TAU * 1.4);
+  const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+  return {
+    lean: deg(-4 + breath * 1.4 - flex * 4 + rollSwing * 3),
+    head: deg(8 + crack * 4 - flex * 6),
+    // Low, wide fists; the lead fist comes across to the rear palm to crack; both arms curl up to flex.
+    armFront: {
+      root: deg(lerp(lerp(34 + breath * 2, 70, crack), 110, flex) + rollSwing * 8),
+      bend: deg(lerp(lerp(40, 125, crack), 135, flex)),
+    },
+    armBack: {
+      root: deg(lerp(lerp(-26 - breath * 2, 55, crack), -105, flex) - rollSwing * 8),
+      bend: deg(lerp(lerp(34, 110, crack), 135, flex)),
+    },
+    legFront: legIk(0.36, legs * 0.92 - breath * 0.012, bones.thigh, bones.shin),
+    legBack: legIk(-0.4, legs * 0.92 - (1 - breath) * 0.012, bones.thigh, bones.shin),
+  };
+}
+
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
+  if (style === 'bruiser') return bruiserIdle(timeS, bones);
   if (style === 'fourarm') return fourArmIdle(timeS, bones);
   if (style === 'magician') return magicianIdle(timeS, bones);
   if (style === 'calligrapher') return calligrapherIdle(timeS, bones);
@@ -757,6 +797,7 @@ export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'psychic' || style === 'aerial') return hoverGait(phase, bones, style, 0);
   if (style === 'fourarm') return fourArmGait(heavyWalkPose(phase, bones, k), phase, 0);
   if (style === 'heavyweight') return heavyWalkPose(phase, bones, k);
+  if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
   if (style === 'magician') {
     // A strut with a flourish: high light steps, chest out, the wand arm sweeping up and out with each stride.
     return gaitPose(phase, bones, {
@@ -947,7 +988,8 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
     style === 'temporal' ||
     style === 'calligrapher' ||
     style === 'magician' ||
-    style === 'crystal'
+    style === 'crystal' ||
+    style === 'bruiser'
   )
     return idlePose(timeS, bones, style);
   if (style === 'samurai') return samuraiIdle(timeS, bones, 1);
@@ -989,6 +1031,26 @@ function heavyWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
     sway: 3.5,
     head: 6,
     arms: { lead: { x: 0.2, y: 0.36 }, rear: { x: 0.1, y: 0.38 }, swingX: 0.13, swingY: 0.05 },
+  });
+}
+
+/**
+ * BRUISER WALK (Goliath): heavier and wider than the heavyweight's: a slow, swaggering roll, each foot planted with a visible sink of the hips,
+ * the chest out and the head level, big loose fists swinging wide.
+ */
+function bruiserWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
+  return gaitPose(phase, bones, {
+    pelvisM: 0.76,
+    bob: 0.003,
+    plant: 0.022,
+    leadX: 0.05,
+    rearX: -0.06,
+    reach: 0.17 * k,
+    lift: 0.035,
+    lean: -5,
+    sway: 5,
+    head: 3,
+    arms: { lead: { x: 0.14, y: 0.34 }, rear: { x: 0.04, y: 0.36 }, swingX: 0.16, swingY: 0.06 },
   });
 }
 
@@ -1127,6 +1189,24 @@ const HEAVY_RUN: RunStyle = {
   head: 9,
   pumpFront: { shoulder: 52, elbow: 112 },
   pumpBack: { shoulder: -30, elbow: 96 },
+};
+
+/**
+ * BRUISER RUN (Goliath): weight and momentum without sluggishness: a planted, driving stride with the chest only slightly forward and big
+ * fists pumping wide and low.
+ */
+const BRUISER_RUN: RunStyle = {
+  pelvisM: 0.668,
+  bob: 0.017,
+  reachM: 0.29,
+  pushM: 0.3,
+  stance: 0.44,
+  swingLiftM: 0.24,
+  lean: -12,
+  drive: 3,
+  head: 7,
+  pumpFront: { shoulder: 48, elbow: 104 },
+  pumpBack: { shoulder: -34, elbow: 92 },
 };
 
 /** Heavyweight sprint (and his charge): lower and leaning further, stronger drive, still grounded. */
@@ -1298,15 +1378,17 @@ const runStyleFor = (style: IdleStyle, sprint: boolean): RunStyle =>
               ? PSYCHIC_RUN
               : style === 'samurai'
                 ? SAMURAI_RUN
-                : style === 'heavyweight'
-                  ? sprint
-                    ? HEAVY_SPRINT
-                    : HEAVY_RUN
-                  : style === 'stalker'
-                    ? STALKER_RUN
-                    : sprint
-                      ? SPRINT_STYLE
-                      : RUN;
+                : style === 'bruiser'
+                  ? BRUISER_RUN
+                  : style === 'heavyweight'
+                    ? sprint
+                      ? HEAVY_SPRINT
+                      : HEAVY_RUN
+                    : style === 'stalker'
+                      ? STALKER_RUN
+                      : sprint
+                        ? SPRINT_STYLE
+                        : RUN;
 
 /** POWER RUN: the running cycle at a run. */
 export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {

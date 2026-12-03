@@ -22,10 +22,14 @@ import {
   assaultPose,
   barragePose,
   beybladePose,
+  catchPose,
+  caughtPose,
+  counterPose,
   devourPose,
   gunSwapPose,
   judgementPose,
   kamawFlurryPose,
+  shrugPose,
   spinPose,
   stalkPose,
   swoopPose,
@@ -64,7 +68,14 @@ import {
   touchReachM,
 } from '../../combat/attacks';
 import { clashFactor } from '../../combat/clash';
-import { type Combatant, type CombatState, DEFENCE, type HitOutcome, seededRandom } from '../../combat/combatant';
+import {
+  type Combatant,
+  type CombatState,
+  DEFENCE,
+  type HitOutcome,
+  SHRUG_S,
+  seededRandom,
+} from '../../combat/combatant';
 import { dodgeDirection, type IncomingShot } from '../../combat/dodge-direction';
 import type { CombatEvent } from '../../combat/events';
 import { toBoxFrame } from '../../core/oriented-rect';
@@ -234,6 +245,8 @@ const COMBO_WINDOW_S = 1.0;
 const MISS_CALLOUT_RANGE_M = 2.4;
 /** The guard's shield flares this long after it takes a blow (PRS-5). */
 const SHIELD_FLARE_S = 0.35;
+/** How long the catcher's counter swing shows (Humiliating Reversal), seconds. */
+const COUNTER_SWING_S = 0.4;
 /** A body burned by fire chars to this before it crumbles to ash. */
 const CHARCOAL = 0x2a1c14;
 /** Every fighter killed by fire crumbles into embers and ash (Effects library id). */
@@ -1351,6 +1364,7 @@ export class FightArenaScene implements ArenaScene {
 
     this.simTimeS += stepS;
     if (!this.intro && !this.matchResult) this.combatS += stepS;
+    this.stepCounters(stepS);
     const mirrorEnds: FighterEntity[] = [];
     for (const f of this.fighters) {
       if (this.isFrozen(f)) continue; // Time Stop: its timers, statuses, cooldowns and meters wait where they are
@@ -1390,9 +1404,13 @@ export class FightArenaScene implements ArenaScene {
             f.combatant.dropCrystalArmour();
             f.combatant.dropCrystalShield();
           }
+          // Hit Me If You Dare ends: what he really took comes back on whoever dealt it (nothing taken: nothing returns).
+          if (f.buff.retaliation && !f.combatant.isKo) this.returnDamage(f, f.buff.retaliation.returnFactor);
           f.buff = null;
           f.buffSourceId = null;
           f.combatant.damageTakenScale = 1;
+          f.combatant.knockdownImmune = false;
+          f.retaliationLog.clear();
           if (f.caster) f.caster.cooldownScale = 1;
         }
       }
@@ -2350,6 +2368,15 @@ export class FightArenaScene implements ArenaScene {
 
   /** Time Stop (Chronos): who stopped it (null = time runs), the blows held for when it resumes, and how many per target. */
   private stopOwner: string | null = null;
+  /** Caught punches waiting for their counter (Humiliating Reversal). */
+  private counters: {
+    atS: number;
+    catcher: FighterEntity;
+    victim: FighterEntity;
+    base: number;
+    knockbackMps: number;
+    def: AbilityDef;
+  }[] = [];
   private stopQueue: {
     attacker: FighterEntity;
     target: FighterEntity;
@@ -3572,12 +3599,21 @@ export class FightArenaScene implements ArenaScene {
     // In front: the attacker is on the side the target faces (any direction in the 2.5D view).
     const fromFront = !s.unblockable && (attacker.x - t.x) * target.aim.x + (attacker.y - t.y) * target.aim.y > 0;
     // Summoned skeletons only hurt: no flinch, push, interruption or freeze (master plan B5).
-    const staggers = attacker.def.capabilities.staggersTargets !== false;
+    // Relentless Barrage (Goliath): while it runs nothing staggers, pushes or floors him (he still takes the damage).
+    const staggers =
+      attacker.def.capabilities.staggersTargets !== false && !this.abilities?.world.isUnstoppable(target.name);
     // Perfect Parry (Kenshiro): an attack from the front that connects while the stance is up is deflected and answered.
     const parryNow = this.abilities?.world.parryOf(target.name);
-    const parry =
-      fromFront ||
-      (parryNow?.def.delivery.type === 'parry' && (parryNow.def.delivery.evade || parryNow.def.delivery.answer))
+    const catchSpec = parryNow?.def.delivery.type === 'parry' ? parryNow.def.delivery.catch : undefined;
+    // Humiliating Reversal (Goliath): only a physical melee punch from the front is caught; anything else in the window lands as normal.
+    if (catchSpec && parryNow && s.melee && s.category === 'punch' && fromFront && !s.unblockable) {
+      this.catchPunch(target, attacker, parryNow, s);
+      return true;
+    }
+    const parry = catchSpec
+      ? undefined
+      : fromFront ||
+          (parryNow?.def.delivery.type === 'parry' && (parryNow.def.delivery.evade || parryNow.def.delivery.answer))
         ? parryNow
         : undefined;
     if (parry) {
@@ -3610,6 +3646,11 @@ export class FightArenaScene implements ArenaScene {
     if (reflected > 0 && !attacker.combatant.isKo) attacker.combatant.takeUnguardedDamage(reflected);
     // Rewind Time counts the hit points a blow really removed (never the damage it attempted).
     this.abilities?.world.recordDealt(attacker.name, Math.max(0, hpBefore - target.combatant.hp));
+    // Hit Me If You Dare: the health he really lost (after defence; dodged and absorbed damage never counts), per attacker.
+    if (target.buff?.retaliation && attacker !== target) {
+      const lost = hpBefore - target.combatant.hp;
+      if (lost > 0) target.retaliationLog.set(attacker.name, (target.retaliationLog.get(attacker.name) ?? 0) + lost);
+    }
     if (result.outcome === 'ignored') return false;
     this.tallyHit(attacker, target, hpBefore, wasDown, result.outcome);
     this.absorbHealing(attacker, target, hpBefore - target.combatant.hp);
@@ -3700,7 +3741,10 @@ export class FightArenaScene implements ArenaScene {
       if (s.stunS && result.outcome !== 'ko') target.combatant.stun(s.stunS);
     }
 
-    const speed = staggers ? s.knockbackMps * result.knockbackScale : 0;
+    // Unshakable Stance: most of every push is absorbed.
+    const speed = staggers
+      ? s.knockbackMps * result.knockbackScale * (1 - (target.buff?.unshakable?.knockbackResist ?? 0))
+      : 0;
     if (target.combatant.trapped && result.outcome !== 'ko') return true; // held in crystal: no knock-back
     if (!staggers && result.outcome !== 'ko') return true; // no push: leave the target's own movement alone
     target.body.setLinvel({ x: s.dir.x * speed, y: s.dir.y * speed }, true);
@@ -4130,6 +4174,135 @@ export class FightArenaScene implements ArenaScene {
       if (near)
         this.events.push({ kind: 'miss', target: attacker.name, x: p.x, y: p.y - headTop(attacker), amount: 0 });
     }
+  }
+
+  /**
+   * Humiliating Reversal (Goliath): the punch is caught in one hand. Its attacker's swing stops dead (no damage) and they are held helpless for the
+   * hold; then `stepCounters` answers with the counter punch, 1.2 times the caught punch's force.
+   */
+  private catchPunch(
+    catcher: FighterEntity,
+    puncher: FighterEntity,
+    parry: Parry,
+    s: { damage: number; dir: { x: number; y: number } },
+  ): void {
+    const d = parry.def.delivery;
+    if (d.type !== 'parry' || !d.catch) return;
+    this.abilities?.world.consumeParry(catcher.name);
+    catcher.faceToward(puncher.x - catcher.x, puncher.y - catcher.y);
+    puncher.combo.interrupt();
+    puncher.scriptedAttack = null;
+    this.abilities?.interrupt(puncher, false);
+    puncher.combatant.stun(d.catch.holdS + 0.1);
+    puncher.body?.setLinvel({ x: 0, y: 0 }, true);
+    catcher.catchS = d.catch.holdS;
+    puncher.caughtS = d.catch.holdS;
+    catcher.catchPartner = puncher.name;
+    puncher.catchPartner = catcher.name;
+    const force =
+      (s.damage * (puncher.buff?.outgoingDamageFactor ?? 1) * finalPower(puncher.def, puncher.combatant.status)) /
+      Math.max(0.01, finalPower(catcher.def, catcher.combatant.status));
+    this.counters.push({
+      atS: this.simTimeS + d.catch.holdS,
+      catcher,
+      victim: puncher,
+      base: force * d.catch.counterFactor,
+      knockbackMps: d.catch.counterKnockbackMps,
+      def: parry.def,
+    });
+    this.events.push({
+      kind: 'parried',
+      target: catcher.name,
+      x: catcher.x,
+      y: catcher.y - headTop(catcher),
+      amount: 0,
+    });
+    this.abilities?.emit({
+      kind: 'impact',
+      ability: parry.def.id,
+      look: parry.def.look,
+      vfx: parry.def.vfx,
+      sfx: parry.def.sfx.impact,
+      x: (catcher.x + puncher.x) / 2,
+      y: (catcher.y + puncher.y) / 2,
+      radiusM: 0.9,
+    });
+    this.shake.addTrauma(0.3);
+    this.hitstopS = HITSTOP_HEAVY_S;
+    this.queueSound('parry', 1);
+  }
+
+  /** Counts the holds down and throws each counter punch when its hold ends (a KO on either side cancels it). */
+  private stepCounters(stepS: number): void {
+    for (const f of this.fighters) {
+      f.catchS = Math.max(0, f.catchS - stepS);
+      f.caughtS = Math.max(0, f.caughtS - stepS);
+      f.counterS = Math.max(0, f.counterS - stepS);
+    }
+    for (let i = this.counters.length - 1; i >= 0; i--) {
+      const c = this.counters[i]!;
+      if (c.catcher.combatant.isKo || c.victim.combatant.isKo) {
+        this.counters.splice(i, 1);
+        c.catcher.catchS = 0;
+        c.victim.caughtS = 0;
+        continue;
+      }
+      c.victim.body?.setLinvel({ x: 0, y: 0 }, true); // the held arm keeps them where they stand
+      if (this.simTimeS < c.atS) continue;
+      this.counters.splice(i, 1);
+      c.catcher.catchS = 0;
+      c.victim.caughtS = 0;
+      c.catcher.counterS = COUNTER_SWING_S;
+      const away = { x: c.victim.x - c.catcher.x, y: c.victim.y - c.catcher.y };
+      const len = Math.hypot(away.x, away.y) || 1;
+      this.applyStrike(c.catcher, c.victim, {
+        damage: c.base,
+        heavy: true,
+        knockbackMps: c.knockbackMps,
+        dir: { x: away.x / len, y: away.y / len },
+        melee: false,
+        impact: 'knuckle-heavy',
+        unblockable: true,
+        flashColour: c.def.look?.hitFlash,
+      });
+    }
+  }
+
+  /** Hit Me If You Dare ends: each attacker takes `factor` times the health they really took from him (whole points, never blockable). */
+  private returnDamage(f: FighterEntity, factor: number): void {
+    const def = f.buffSourceId && f.caster ? f.caster.slotOf(f.buffSourceId) : null;
+    const source = def && f.caster ? f.caster.def(def) : null;
+    for (const [name, dealt] of f.retaliationLog) {
+      const foe = this.fighters.find((x) => x.name === name);
+      if (!foe || foe.combatant.isKo || dealt <= 0) continue;
+      const back = Math.round(dealt * factor);
+      const before = foe.combatant.hp;
+      foe.combatant.takeUnguardedDamage(back);
+      const real = before - foe.combatant.hp;
+      this.events.push({
+        kind: foe.combatant.isKo ? 'ko' : 'hit',
+        target: foe.name,
+        x: foe.x,
+        y: foe.y - headTop(foe),
+        amount: real,
+      });
+      this.tallyHit(f, foe, before, false, foe.combatant.isKo ? 'ko' : 'hit');
+      f.caster?.onDamage(real, 0);
+      foe.flashS = Math.max(foe.flashS, 0.2);
+      if (source)
+        this.abilities?.emit({
+          kind: 'impact',
+          ability: source.id,
+          look: source.look,
+          vfx: source.vfx,
+          sfx: source.sfx.impact,
+          x: foe.x,
+          y: foe.y,
+          radiusM: 1.4,
+        });
+    }
+    f.retaliationLog.clear();
+    this.shake.addTrauma(0.4);
   }
 
   /**
@@ -5171,6 +5344,13 @@ export class FightArenaScene implements ArenaScene {
       tiltTarget = frame.tiltRad;
       lift = frame.liftM;
     }
+    // Goliath: the caught fist, the counter punch and the shrug that replaces a knockdown override whatever else the body was doing.
+    if (!c.isKo) {
+      if (f.caughtS > 0) pose = caughtPose(pose);
+      else if (f.catchS > 0) pose = catchPose(pose);
+      else if (f.counterS > 0) pose = counterPose(pose, f.counterS / COUNTER_SWING_S);
+      else if (c.shrugS > 0) pose = shrugPose(pose, c.shrugS / SHRUG_S);
+    }
     // Vampiric Devour: the biter folds over the neck, the one bitten is dragged in and goes slack (both drawn here so it works the same in every battle).
     const devour = !c.isKo && this.abilities ? this.abilities.world.devourOf(f.name, this.abilities) : null;
     if (devour) pose = devourPose(pose, devour);
@@ -5323,6 +5503,9 @@ export class FightArenaScene implements ArenaScene {
             : a > 0.4 && a < 0.78
               ? -((a - 0.4) / 0.38) * Math.PI * 2
               : 0;
+      } else if (kamawSpin && f.caster?.cast?.def.id === 'colossalSweep') {
+        // Colossal Sweep: one full turn of the whole body across the sweep.
+        f.view.spinAngle = Math.min(1, kamawSpin.ageS / 0.5) * Math.PI * 2;
       } else f.view.spinAngle = whirl ? whirl.ageS * Math.PI * 2 * 3.2 : 0;
     }
     // Winged fighters (Aerion) hover a little off the floor while standing, bobbing gently, and their wings follow what

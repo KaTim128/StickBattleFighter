@@ -2859,6 +2859,12 @@ export class AbilityWorld {
       });
   }
 
+  /** Is this caster inside a flurry that cannot be staggered (Goliath's ultimate)? */
+  isUnstoppable(casterId: string): boolean {
+    const a = this.actions.find((x) => x.kind === 'flurry' && x.casterId === casterId) as FlurryAction | undefined;
+    return a?.def.delivery.type === 'flurry' && a.def.delivery.unstoppable === true;
+  }
+
   /** A flurry's state for the caster's animation: which blow came last, how long ago, and whether it is running. */
   flurryOf(casterId: string): { blow: number; sinceS: number; ageS: number; shape: 'cone' | 'circle' | null } | null {
     const a = this.actions.find((x) => x.kind === 'flurry' && x.casterId === casterId) as FlurryAction | undefined;

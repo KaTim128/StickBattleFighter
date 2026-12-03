@@ -614,6 +614,10 @@ export class SceneAbilities implements AbilityHost {
       f.batAbsorbedHp = 0;
     }
     f.combatant.damageTakenScale = buff ? buff.damageTakenFactor : 1;
+    // Hit Me If You Dare starts a fresh tally; Unshakable Stance: no knockdown, and up at once if he is already down.
+    f.retaliationLog.clear();
+    f.combatant.knockdownImmune = !!buff?.unshakable;
+    if (buff?.unshakable) f.combatant.standUp();
     // Rampage Mode: the other abilities come back 25% sooner while it lasts.
     if (f.caster) {
       f.caster.cooldownScale = buff?.cooldownFactor ?? 1;

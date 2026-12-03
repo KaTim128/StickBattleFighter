@@ -30,6 +30,13 @@ import geargrindCharacter from '../data/characters/geargrind/character.json';
 import geargrindEffects from '../data/characters/geargrind/effects.json';
 import geargrindMoveset from '../data/characters/geargrind/moveset.json';
 import geargrindStats from '../data/characters/geargrind/stats.json';
+import goliathAi from '../data/characters/goliath/ai.json';
+import goliathAnimation from '../data/characters/goliath/animation-profile.json';
+import goliathAudio from '../data/characters/goliath/audio.json';
+import goliathCharacter from '../data/characters/goliath/character.json';
+import goliathEffects from '../data/characters/goliath/effects.json';
+import goliathMoveset from '../data/characters/goliath/moveset.json';
+import goliathStats from '../data/characters/goliath/stats.json';
 import gunsmithAi from '../data/characters/gunsmith/ai.json';
 import gunsmithAnimation from '../data/characters/gunsmith/animation-profile.json';
 import gunsmithAudio from '../data/characters/gunsmith/audio.json';
@@ -210,6 +217,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     baseCharacter,
     infernoCharacter,
     rampageCharacter,
+    goliathCharacter,
     necroCharacter,
     shroudCharacter,
     vexorisCharacter,
@@ -243,6 +251,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     baseAnimation,
     infernoAnimation,
     rampageAnimation,
+    goliathAnimation,
     necroAnimation,
     shroudAnimation,
     vexorisAnimation,
@@ -270,6 +279,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     baseMoveset,
     infernoMoveset,
     rampageMoveset,
+    goliathMoveset,
     necroMoveset,
     shroudMoveset,
     vexorisMoveset,
@@ -299,6 +309,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     baseStats,
     infernoStats,
     rampageStats,
+    goliathStats,
     necroStats,
     shroudStats,
     vexorisStats,
@@ -329,6 +340,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     defaultEffects,
     infernoEffects,
     rampageEffects,
+    goliathEffects,
     necroEffects,
     shroudEffects,
     vexorisEffects,
@@ -358,6 +370,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     defaultAudio,
     infernoAudio,
     rampageAudio,
+    goliathAudio,
     necroAudio,
     shroudAudio,
     vexorisAudio,
@@ -384,6 +397,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     skeletonBruteAi,
     infernoAi,
     rampageAi,
+    goliathAi,
     necroAi,
     shroudAi,
     vexorisAi,
