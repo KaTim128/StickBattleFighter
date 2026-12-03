@@ -153,6 +153,121 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
+  // Voltar's and Magix's own cast poses (owner, 03/12/2026: the full ability animation audit found these seven standing in the base pose while they cast).
+  // Flashstep: Wing Chun's coiled, knees-in crouch with the fists tucked, then standing tall behind the enemy, one fist low and the other guarding.
+  flashstep: {
+    windup: {
+      lean: deg(-16),
+      head: deg(12),
+      armFront: limb(58, 112),
+      armBack: limb(28, 118),
+      legFront: limb(30, -70),
+      legBack: limb(-18, -62),
+    },
+    release: {
+      lean: deg(6),
+      head: deg(-4),
+      armFront: limb(44, 96),
+      armBack: limb(18, 104),
+      legFront: limb(16, -16),
+      legBack: limb(-30, -24),
+    },
+    settle: 0.4,
+  },
+  // Arc Lash: the lashing arm whipped far back and up, then snapped forward and across the body, the bolt cracking off the fingertips.
+  arcLash: {
+    windup: {
+      lean: deg(10),
+      head: deg(-6),
+      armFront: limb(-64, 36),
+      armBack: limb(60, 100),
+      legFront: limb(20, -28),
+      legBack: limb(-32, -40),
+    },
+    release: {
+      lean: deg(-24),
+      head: deg(14),
+      armFront: limb(104, 4),
+      armBack: limb(-34, 90),
+      legFront: limb(44, -56),
+      legBack: limb(-30, -36),
+    },
+    settle: 0.5,
+  },
+  // Voltage Rush: both fists thrust ahead like a ram while the legs run; the finish is the last short chain-punch at the end of the run.
+  voltageRush: {
+    windup: {
+      lean: deg(-20),
+      head: deg(14),
+      armFront: limb(50, 116),
+      armBack: limb(36, 120),
+      legFront: limb(40, -74),
+      legBack: limb(-22, -66),
+    },
+    run: { lean: deg(-38), head: deg(22), armFront: limb(100, 8), armBack: limb(84, 14) },
+    release: { lean: deg(-20), head: deg(10), armFront: limb(96, 6), armBack: limb(38, 122) },
+    after: { lean: deg(-22), head: deg(10), armFront: limb(98, 4), armBack: limb(40, 124), legFront: limb(46, -50) },
+    settle: 0.4,
+  },
+  // Static Break: a low crossed guard waiting for the strike, then a sharp lean away as both arms flare open and the body slips off the line.
+  staticBreak: {
+    windup: {
+      lean: deg(4),
+      head: deg(-2),
+      armFront: limb(66, 112),
+      armBack: limb(46, 122),
+      legFront: limb(14, -22),
+      legBack: limb(-20, -30),
+    },
+    release: {
+      lean: deg(18),
+      head: deg(-10),
+      armFront: limb(118, 30),
+      armBack: limb(-76, 36),
+      legFront: limb(-10, -30),
+      legBack: limb(-46, -48),
+    },
+    settle: 0.45,
+  },
+  // Disappearing Act: both arms crossed over the chest under the cloak, then thrown wide as the showman vanishes with a bow of the head.
+  disappearingAct: {
+    windup: { lean: deg(8), head: deg(8), armFront: limb(58, 132), armBack: limb(52, 136), legFront: limb(16, -24) },
+    release: {
+      lean: deg(-6),
+      head: deg(-12),
+      armFront: limb(124, 18),
+      armBack: limb(-118, 18),
+      legFront: limb(20, -20),
+      legBack: limb(-24, -20),
+    },
+    settle: 0.4,
+  },
+  // Card Barrage: the card hand fanned up by the shoulder while the other arm winds back, then sweeping both arms across to scatter the deck.
+  cardBarrage: {
+    windup: {
+      lean: deg(6),
+      head: deg(4),
+      armFront: limb(-34, 108),
+      armBack: limb(120, 70),
+      legFront: limb(22, -24),
+      legBack: limb(-28, -30),
+    },
+    release: { lean: deg(-16), head: deg(10), armFront: limb(98, 12), armBack: limb(64, 48), legFront: limb(36, -40) },
+    settle: 0.5,
+  },
+  // Lucky Hat: one hand lifts the hat high off the head with a flourish, then sweeps it down in a theatrical bow.
+  luckyHat: {
+    windup: { lean: deg(2), head: deg(-4), armFront: limb(168, 96), armBack: limb(20, 110), legFront: limb(12, -14) },
+    release: {
+      lean: deg(-22),
+      head: deg(20),
+      armFront: limb(120, 20),
+      armBack: limb(-30, 90),
+      legFront: limb(30, -26),
+      legBack: limb(-30, -30),
+    },
+    settle: 0.5,
+  },
   // Wrecking Fist (owner, 03/12/2026: it must charge like a professional heavy boxer, not punch the ground): the weight sinks onto the back leg, the
   // punching fist cocked tight beside the chin with the elbow back, the other hand up as a guard and the shoulders coiled; then the hips and the whole
   // body drive forward behind a straight arm at chest height, the rear fist pulled to the chin.

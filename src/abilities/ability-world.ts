@@ -2828,6 +2828,7 @@ export class AbilityWorld {
       damage: a.def.payload.damage * damageFactor,
       knockbackMps: a.def.payload.knockbackMps * knockbackFactor,
       heavy: h.heavy ?? a.def.payload.heavy,
+      ...(h.noFlinch && !upper ? { noFlinch: true } : {}),
     };
     let any = false;
     for (const f of host.fighters()) {

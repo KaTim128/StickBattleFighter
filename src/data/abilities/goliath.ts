@@ -20,21 +20,34 @@ export const GOLIATH_WALK_MPS = 4.3;
 const BARRAGE_BLOWS = 32;
 const BARRAGE_GAP_S = 0.25;
 export const BARRAGE_DURATION_S = 8;
-const barrageHits: FlurryHit[] = Array.from({ length: BARRAGE_BLOWS }, (_, i) => ({
-  atS: BARRAGE_GAP_S * (i + 1) - 0.05,
-  shape: 'cone' as const,
-  reachM: 1.6,
-  halfArcRad: 0.7,
-  damageFactor: i === BARRAGE_BLOWS - 1 ? 2 : 1,
-  knockbackFactor: i === BARRAGE_BLOWS - 1 ? 4 : 0.35,
-  ...(i === BARRAGE_BLOWS - 1 ? { heavy: true } : {}),
-  uppercut: {
-    closeM: 1.4,
-    damageFactor: i === BARRAGE_BLOWS - 1 ? 2 : 1.8,
-    knockbackFactor: 0.5,
-    lift: { liftS: 0.45, liftM: 0.9, fallDamage: 0 },
-  },
-}));
+/**
+ * Every sixth blow (and the last) is the one that can become an uppercut and stagger; the punches between only hurt, so the victim is never locked down for
+ * the whole barrage and can dodge, block or walk away between the heavier blows (ability audit, 03/12/2026).
+ */
+const barrageHits: FlurryHit[] = Array.from({ length: BARRAGE_BLOWS }, (_, i) => {
+  const last = i === BARRAGE_BLOWS - 1;
+  const heavier = last || i % 6 === 5;
+  return {
+    atS: BARRAGE_GAP_S * (i + 1) - 0.05,
+    shape: 'cone' as const,
+    reachM: 1.6,
+    halfArcRad: 0.7,
+    damageFactor: last ? 2 : 1,
+    knockbackFactor: last ? 4 : 0.35,
+    ...(last ? { heavy: true } : {}),
+    ...(heavier ? {} : { noFlinch: true }),
+    ...(heavier
+      ? {
+          uppercut: {
+            closeM: 1.4,
+            damageFactor: last ? 2 : 1.8,
+            knockbackFactor: 0.5,
+            lift: { liftS: 0.45, liftM: 0.9, fallDamage: 0 },
+          },
+        }
+      : {}),
+  };
+});
 
 const humiliatingReversal: AbilityDef = {
   id: 'humiliatingReversal',
@@ -252,7 +265,7 @@ const relentlessBarrage: AbilityDef = {
   name: "Who's the Dummy Now?",
   label: 'BARRAGE',
   description:
-    'Throws alternating punches without pause for 8 seconds while moving after his enemies 40% faster than he normally walks. With an enemy close, uppercuts join the punches, hitting harder and throwing the enemy up. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.',
+    'Throws alternating punches without pause for 8 seconds while moving after his enemies 40% faster than he normally walks. With an enemy close, an uppercut joins every sixth punch, hitting harder and throwing the enemy up; the punches between hurt without staggering. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.',
   icon: 'relentless-barrage',
   slot: 'ult',
   staminaCost: 0,

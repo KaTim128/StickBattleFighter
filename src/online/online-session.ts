@@ -22,6 +22,8 @@ export interface OnlineView {
   readonly caughtUp: boolean;
   /** How far the server's copy of you may trail your predicted one before it is eased back (grows with the measured round trip). */
   readonly deadzoneM: number;
+  /** The one-way trip, seconds (half the measured round trip, at most 0.4): how stale the server's remaining stun and knockdown times are on arrival. */
+  readonly latencyS: number;
   /** Seconds of the server's fight so far (the countdown before the fight follows it). */
   readonly timeS: number;
   /** Furniture the server changed since the last step (every piece listed in the snapshots that arrived meanwhile, the newest word on each). */
@@ -186,6 +188,7 @@ export class OnlineSession {
         meStamina: acked >= this.changedSeq ? mine.stamina : null,
         caughtUp: acked >= this.changedSeq,
         deadzoneM: this.rttS > 0 ? lagDeadzoneM(this.rttS) : LAG_DEADZONE_M,
+        latencyS: Math.min(0.4, this.rttS / 2),
         others: this.remoteSeatList.flatMap((o) => last.fighters[o] ?? []),
         timeS: last.timeS,
         props: [...this.pendingProps.values()],

@@ -950,3 +950,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ## Goliath Overhand Smash (03/12/2026, TD-213)
 - [ ] In a browser: windup pulls the arm back and up, the step and shoulder turn read as a boxer's overhand (not a ground slam), the crack sound and impact effect play, the enemy is floored.
 - [ ] Two real browsers: the smash lands and hurts on both screens.
+
+## Combat state sync and ability audit (03/12/2026, TD-214)
+- [ ] Two real browsers or phones: a knockdown or stun lands and ends at the same moment on both screens (within the link delay).
+- [ ] Goliath barrage: you can dodge or block between the heavier blows; the victim is not locked for 8 s.
+- [ ] Look at the new cast poses: Flashstep, Arc Lash, Voltage Rush, Static Break, Disappearing Act, Card Barrage, Lucky Hat.
+- [x] `tests/integration/scenes/ability-fuzz.test.ts`: all 210 fighter pairs, no stuck cast, stun or knockdown (see the progress file for the run).
+- [x] `tests/integration/online/online-combat-state.test.ts`.

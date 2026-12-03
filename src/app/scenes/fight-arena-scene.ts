@@ -779,6 +779,7 @@ export class FightArenaScene implements ArenaScene {
         hp: f.combatant.hp,
         stamina: f.combatant.stamina,
         meter: f.caster?.meter ?? 0,
+        cs: f.combatant.timers,
         state: f.combatant.state,
       });
     // Seat order on the server: you, your partner, then the foes (a 1 vs 1 has just you and the opponent).
@@ -871,6 +872,9 @@ export class FightArenaScene implements ArenaScene {
    *  - Your fighter keeps its locally predicted position and is eased toward the server's only beyond the lag dead zone.
    *  - Health is the server's alone (`serverHealth`): local hits flinch at once but the bars and KOs follow the server, so both screens agree.
    */
+  /** The server clock of the snapshot before the newest one (online): the gap between two is how long a client-only state has gone unconfirmed. */
+  private lastSnapTimeS = 0;
+
   applyOnlineState(view: OnlineView, stepS: number): void {
     // The countdown runs on the server's clock: combat unlocks here when it does there.
     if (this.intro?.serverClock) this.intro.t = view.timeS;
@@ -899,6 +903,9 @@ export class FightArenaScene implements ArenaScene {
       Object.assign(mine.curr, eased);
     }
     mine.combatant.syncFromServer(view.me.hp, view.meStamina);
+    const sinceSnapS = Math.max(0, view.timeS - this.lastSnapTimeS);
+    if (view.fresh) this.lastSnapTimeS = view.timeS;
+    if (view.fresh && view.me.cs) mine.combatant.syncTimers(...view.me.cs, view.latencyS, sinceSnapS);
     // The ultimate meter, like stamina, is taken only once the server has your inputs (else an ultimate you just cast would refill from a stale copy).
     if (view.meStamina !== null && view.me.meter !== undefined) mine.caster?.syncMeter(view.me.meter);
     remotes.forEach((foe, i) => {
@@ -921,6 +928,7 @@ export class FightArenaScene implements ArenaScene {
           c.y = dy;
         }
         foe.combatant.syncFromServer(snap.hp, snap.stamina);
+        if (snap.cs) foe.combatant.syncTimers(...snap.cs, view.latencyS, sinceSnapS);
         if (snap.meter !== undefined) foe.caster?.syncMeter(snap.meter);
       }
       if (c.x !== 0 || c.y !== 0) {

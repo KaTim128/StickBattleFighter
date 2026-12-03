@@ -46,6 +46,14 @@ async function setup(gap = 1.2, equipped: string[] = [], opponent = 'training-du
   return { intents, scene, scenes, run, runUntil, cast, me, foe };
 }
 
+/** The barrage follows the stick: hold it toward the enemy, as a player chasing him would. */
+function steerAtFoe(t: Awaited<ReturnType<typeof setup>>): void {
+  const dx = t.foe().x - t.me().x;
+  const dy = t.foe().y - t.me().y;
+  const d = Math.hypot(dx, dy) || 1;
+  t.intents.setMove('t', { x: dx / d, y: dy / d });
+}
+
 /** A fighter's walking speed as the roster rates it: its base speed. */
 const speedOf = (id: string): number => loadCharacter(id).def.movement.maxSpeedMps;
 
@@ -91,14 +99,18 @@ describe('Goliath', () => {
     const times = u.delivery.hits.map((h) => h.atS);
     expect(Math.max(...times)).toBeLessThan(8);
     expect(new Set(times).size).toBe(times.length);
-    // Every blow can turn into an uppercut up close, and an uppercut is worth clearly more than a punch.
-    for (const h of u.delivery.hits) {
-      expect(h.uppercut).toBeDefined();
+    // Every sixth blow and the last can turn into an uppercut up close, worth clearly more than a punch; the punches between never stagger (no stunlock).
+    const uppers = u.delivery.hits.filter((h) => h.uppercut);
+    expect(uppers.length).toBeGreaterThanOrEqual(5);
+    expect(u.delivery.hits.at(-1)!.uppercut).toBeDefined();
+    for (const h of uppers) {
       expect(h.uppercut!.damageFactor).toBeGreaterThan(h.damageFactor - 1e-9);
       expect(h.uppercut!.lift.liftM).toBeGreaterThan(0);
     }
+    for (const h of u.delivery.hits.filter((x) => !x.uppercut)) expect(h.noFlinch).toBe(true);
     const plain = u.delivery.hits[0]!;
-    expect(plain.uppercut!.damageFactor).toBeGreaterThan(plain.damageFactor * 1.5);
+    expect(plain.noFlinch).toBe(true);
+    expect(uppers[0]!.uppercut!.damageFactor).toBeGreaterThan(plain.damageFactor * 1.5);
   });
 
   it("Who's the Dummy Now? in the fight: runs eight seconds, uppercuts when the enemy is close, punches when he is not, and leaves him hittable", async () => {
@@ -109,11 +121,16 @@ describe('Goliath', () => {
     close.runUntil(() => close.me().caster?.cast?.def.id === 'relentlessBarrage', 1);
     let flurryS = 0;
     let upperSeen = false;
-    close.run(1.5);
+    for (let i = 0; i < 90; i++) {
+      steerAtFoe(close);
+      close.run(STEP);
+      if (close.scene.abilities!.world.flurryOf(close.me().name)?.upper) upperSeen = true;
+    }
     expect(close.me().combatant.hp).toBeGreaterThan(0);
     close.me().combatant.takeUnguardedDamage(10); // not invulnerable
     expect(close.me().combatant.hp).toBeLessThan(close.me().combatant.stats.maxHp);
     close.runUntil(() => {
+      steerAtFoe(close);
       const f = close.scene.abilities!.world.flurryOf(close.me().name);
       flurryS = Math.max(flurryS, f?.ageS ?? 0);
       if (f?.upper) upperSeen = true;

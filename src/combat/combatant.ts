@@ -129,6 +129,46 @@ export class Combatant {
   }
 
   /**
+   * Online client (TD-213): take the server's stun, knockdown and get-up timers (seconds remaining, as it had them `latencyS` ago). The server decides how
+   * long a hit holds you, so no screen frees a fighter earlier or later than it. Server says "affected": adopt its time (less the trip), unless ours is
+   * already within a hair. Server says "free" while we are still down: ours came from a local hit the server never judged that way, so it ends once the
+   * server has had time to say otherwise (`unconfirmedS`), never at once, or a fresh local flinch would flicker off.
+   */
+  syncTimers(stunS: number, knockdownS: number, getUpS: number, latencyS: number, dtS: number): void {
+    if (this.koAgeS >= 0) return;
+    const adopt = (local: number, server: number): number => {
+      if (server <= 0) return local;
+      const theirs = Math.max(0, server - latencyS);
+      return Math.abs(local - theirs) < 0.06 ? local : theirs;
+    };
+    if (stunS > 0 || knockdownS > 0 || getUpS > 0) {
+      this.unconfirmedS = 0;
+      this.stunS = adopt(this.stunS, stunS);
+      if (knockdownS > 0 && this.knockdownS === 0 && this.getUpS === 0) this.downS = 0; // a fall the server has that we have not seen yet
+      this.knockdownS = adopt(this.knockdownS, knockdownS);
+      this.getUpS = knockdownS > 0 ? 0 : adopt(this.getUpS, getUpS);
+      return;
+    }
+    if (this.stunS > 0 || this.knockdownS > 0 || this.getUpS > 0) {
+      this.unconfirmedS += dtS;
+      if (this.unconfirmedS > latencyS * 2 + 0.2) {
+        this.stunS = 0;
+        this.knockdownS = 0;
+        this.getUpS = 0;
+        this.downS = 0;
+        this.unconfirmedS = 0;
+      }
+    } else this.unconfirmedS = 0;
+  }
+
+  /** The stun, knockdown and get-up timers in seconds, for the online snapshot. */
+  get timers(): readonly [number, number, number] {
+    return [this.stunS, this.knockdownS, this.getUpS];
+  }
+
+  private unconfirmedS = 0;
+
+  /**
    * Online client (TD-190): health belongs to the server. Local hits still flinch, stagger, knock back and show their effects at once, but they change no
    * health and never KO; `syncFromServer` alone moves the bar. Without this a local hit the server judged differently (another crit roll, a hair's
    * difference in position) showed a drop, a jump back and a second drop, or a KO fall the server never had.

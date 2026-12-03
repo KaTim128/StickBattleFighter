@@ -263,3 +263,8 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 ## 03/12/2026 - Goliath Overhand Smash replaces Colossal Sweep
 - The fourth ability (internal id `colossalSweep` unchanged) is now "Overhand Smash": a 0.45 s windup (arm pulled back and up, shoulders coiled), then a step in (0.9 m) and one heavy overhand on a narrow cone (reach 1.9 m, half-angle about 29 degrees) for 95 damage and 11 m/s knockback. It floors the enemy, which breaks any cast they were charging. Nothing beside or behind him is hit. New unique windup and blow poses, new icon, new sounds (`goliath-overhand-whoosh`, `goliath-overhand-crack`). The whole-body spin of the sweep is removed. Numbers are provisional (OQ-05). Not yet checked visually in a browser.
+
+## 03/12/2026 - Combat audit
+- Goliath's barrage no longer stunlocks: the plain punches hurt without staggering, and an uppercut joins only every sixth blow (and the last).
+- New cast poses for Voltar (Flashstep, Arc Lash, Voltage Rush, Static Break) and Magix (Disappearing Act, Card Barrage, Lucky Hat), which had none.
+- Online: stun, knockdown and get-up times now come from the server for every fighter (snapshot field `cs`).
