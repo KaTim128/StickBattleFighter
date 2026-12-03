@@ -204,16 +204,33 @@ test('Practice: the tutorial teaches step by step; the Open Zone tries any fight
   await Promise.all([page.waitForURL(/tutorial/), practice.locator('[data-practice="tutorial"]').click()]);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   const card = page.locator('.tutorial-card');
-  await expect(card.locator('.tut-count')).toHaveText('STEP 1 / 8');
+  // The tutorial always plays Inferno (owner, 03/12/2026), whatever fighter was chosen, and starts with tips: Welcome, then the bars (highlighted).
+  expect(page.url()).toContain('character=inferno');
+  await expect(card.locator('.tut-count')).toHaveText(/^STEP 1 \/ \d+$/);
+  await expect(card.locator('.tut-title')).toHaveText('Welcome');
+  await expect(card.locator('.tut-text')).toContainText('Inferno');
+  await card.locator('.tut-next').click();
+  await expect(card.locator('.tut-title')).toHaveText('Health bar');
+  await expect(page.locator('.th-left .th-hp')).toHaveClass(/tut-hl/);
+  await card.locator('.tut-next').click();
+  await expect(card.locator('.tut-title')).toHaveText('Stamina strip');
+  await expect(page.locator('.th-left .th-st')).toHaveClass(/tut-hl/);
+  await expect(page.locator('.th-left .th-hp')).not.toHaveClass(/tut-hl/);
+  for (const title of ['The rest of the top bar', 'Ability buttons']) {
+    await card.locator('.tut-next').click();
+    await expect(card.locator('.tut-title')).toHaveText(title);
+  }
+  await card.locator('.tut-next').click();
   await expect(card.locator('.tut-title')).toHaveText('Move');
   if (testInfo.project.name.includes('mobile')) {
-    await expect(card.locator('.tut-text')).toContainText('joystick');
+    await expect(card.locator('.tut-text')).toContainText('left thumb');
+    await expect(page.locator('.tut-stick-hint')).toBeVisible(); // the area where the joystick works is marked
   } else {
-    await expect(card.locator('.tut-text')).toContainText('WASD');
+    await expect(card.locator('.tut-text')).toContainText('W');
     // No countdown in the tutorial (owner, 13/11/2026): moving works at once.
     await expect(page.locator('.fight-intro')).toBeHidden();
     await page.keyboard.down('KeyD');
-    await expect(card.locator('.tut-title')).toHaveText('Punch', { timeout: 30_000 });
+    await expect(card.locator('.tut-title')).toHaveText('Sprint', { timeout: 30_000 });
     await page.keyboard.up('KeyD');
   }
   await card.locator('.tut-skip').click();

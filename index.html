@@ -1146,6 +1146,24 @@
       .tut-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
       .tut-bar { height: 100%; width: 0; background: linear-gradient(90deg, #ff8a3d, #ffb347); transition: width 0.2s; }
       .tutorial-card.step-done .tut-bar { background: #6be37a; }
+      /* A long tip scrolls inside the card while Next and Skip stay in view. */
+      .tutorial-card { display: flex; flex-direction: column; max-height: calc(100dvh - 130px); overflow: hidden; }
+      .tutorial-card .tut-text { overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
+      .tutorial-card .tut-head, .tutorial-card .tut-track, .tutorial-card .tut-actions { flex: none; }
+      .tut-count { white-space: nowrap; }
+      .tutorial-card .tut-text { font-size: 13px; line-height: 1.3; margin: 3px 0 6px; }
+      .tutorial-card .tut-actions button { padding: 4px 10px; font-size: 11px; }
+      .tutorial-card.tip .tut-track { display: none; }
+      .tut-actions { flex-wrap: wrap; }
+      .tut-actions .tut-next, .tut-actions .tut-skip-step { border: 0; background: #ff8a3d; color: #1b120a; }
+      .tut-actions .tut-skip-step { background: transparent; color: inherit; border: 1px solid rgba(232, 237, 245, 0.35); }
+      /* The control or bar a step is about: a bright pulsing ring, above everything else on screen. */
+      /* Thin, so a ring never covers a number or a bar's end. */
+      .tut-hl { outline: 2px solid #ffe14a !important; outline-offset: 1px; border-radius: 8px; animation: tut-pulse 0.9s ease-in-out infinite alternate; z-index: 40; }
+      @keyframes tut-pulse { from { box-shadow: 0 0 0 0 rgba(255, 225, 74, 0.6); } to { box-shadow: 0 0 0 5px rgba(255, 225, 74, 0); } }
+      /* Where the joystick works (touch): the left share of the screen, with a label that moves like the gesture it teaches. */
+      .tut-stick-hint { position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: 18px; width: calc(50% - 8px); height: 38%; min-height: 110px; box-sizing: border-box; border: 3px dashed #ffe14a; border-radius: 22px; background: rgba(255, 225, 74, 0.1); color: #ffe14a; font: 800 13px system-ui, sans-serif; letter-spacing: 0.08em; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; text-align: center; pointer-events: none; z-index: 5; animation: tut-pulse 0.9s ease-in-out infinite alternate; }
+      .tut-stick-hint[hidden] { display: none; }
       .tut-actions { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
       .tut-actions button { padding: 6px 16px; border-radius: 8px; border: 1px solid rgba(232, 237, 245, 0.35); background: transparent; color: inherit; font: 700 12px system-ui, sans-serif; cursor: pointer; }
       .tut-actions .tut-open { border: 0; background: #ff8a3d; color: #1b120a; }

@@ -78,7 +78,7 @@ export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>>
   },
   tutorial: {
     name: 'Tutorial',
-    text: 'Learn to move, punch, combo, block, dodge and use your abilities, step by step.',
+    text: 'Learn the whole fight step by step: the bars, moves, both dodges, abilities, the ultimate and the Punch Clash.',
   },
   'open-zone': {
     name: 'Open Zone',
@@ -141,7 +141,7 @@ export interface FrontEndOptions {
     ally?: string;
     foes?: readonly [string, string];
   }): void;
-  startTutorial(fighter: string): void;
+  startTutorial(): void;
   /** Hide and Seek Nightmare (Phase 2): its own page. */
   startHideSeek(): void;
   /** An online fight begins: save the seat and load the fight page (TD-188). */
@@ -808,7 +808,7 @@ export class FrontEnd {
       'tutorial',
       'Tutorial',
       this.lore('mode:tutorial:desc', MODE_TEXT.tutorial!.text),
-      () => this.o.startTutorial(this.choice.fighter),
+      () => this.o.startTutorial(),
       tutorialCard,
     );
     card(

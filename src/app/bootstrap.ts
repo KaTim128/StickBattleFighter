@@ -18,7 +18,9 @@ import { useLocalConfig, withOverrides } from '../characters/overrides';
 import { resolveCharacter } from '../characters/resolve';
 import { adminCharacters, playableFighters } from '../characters/roster';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
+import { clashFactor } from '../combat/clash';
 import { clashEntry, rankClash } from '../combat/clash-ranking';
+import { dodgeCooldownFor } from '../combat/combatant';
 import { ConfigStore } from '../config/config-store';
 import { ConfigPublisher, LorePublisher } from '../config/publish-client';
 import { PUBLISHED_CONFIG } from '../config/published';
@@ -36,6 +38,7 @@ import { AMBIENCES } from '../data/audio/ambiences';
 import { BATTLE_MUSIC, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CLICK } from '../data/audio/music';
 import publishedLore from '../data/lore/published.json';
 import { SELECT_STANCES } from '../data/presentation/select-stances';
+import { TUTORIAL_FIGHTER } from '../data/tutorial-fighter';
 import { codeLabel } from '../input/bindings';
 import { onDebugImpact, onDebugToggle, onFirstInput, onToggleDummyAttacks, onToggleMute } from '../input/debug-keys';
 import { FighterControlsStore } from '../input/fighter-controls';
@@ -79,7 +82,7 @@ import { renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
 import { createRenderSurface } from '../rendering/renderer';
 import { getStrips, putStrip, stripKey } from '../rendering/strip-cache';
-import { TutorialRun } from '../tutorial/tutorial';
+import { TUTORIAL_NUMBERS, TutorialRun } from '../tutorial/tutorial';
 import { fighterSettingsHost } from './fighter-settings';
 import type { ArenaScene } from './scenes/arena-scene';
 import { EngineCheckScene } from './scenes/engine-check-scene';
@@ -288,6 +291,8 @@ function testHooksOn(): boolean {
 
 export async function bootstrap({ container, status, debugPanel }: BootstrapElements): Promise<void> {
   const params = new URLSearchParams(window.location.search);
+  // The tutorial is always played as Inferno (owner, 03/12/2026): whatever the address says, no other stickman.
+  if (params.has('tutorial')) params.set('character', TUTORIAL_FIGHTER);
   status.textContent = 'Loading…';
   // Phones and tablets always play in landscape (owner, 13/11/2026), laid out before anything draws.
   const touchDevice = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -403,7 +408,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           {
             ...castFromParams(params),
             // The four abilities the player equipped on fighter select (master plan B14).
-            loadouts: { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
+            // The tutorial uses Inferno's standard four abilities, whatever was equipped before.
+            loadouts: params.has('tutorial')
+              ? undefined
+              : { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
             difficulty: params.get('difficulty') ?? undefined,
             fightBack: params.get('fightback') !== '0',
             // One Open Zone toggle: the opponent moves and fights (dummy included) or stands still and passive (`?fightback=0`); `?dummy=active` still forces it on.
@@ -1251,10 +1259,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       next.set('play', '');
       window.location.search = next.toString();
     },
-    startTutorial: (fighter) => {
+    startTutorial: () => {
       goFullscreen();
       const next = new URLSearchParams();
-      next.set('character', fighter);
+      next.set('character', TUTORIAL_FIGHTER);
       next.set('scene', 'training-yard');
       next.set('tutorial', '');
       next.set('practice', '');
@@ -1422,31 +1430,76 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   }
   // The tutorial (owner, 13/11/2026): guided steps in the training yard (src/tutorial).
   if (params.has('tutorial') && scene instanceof FightArenaScene) {
-    const run = new TutorialRun();
+    const run = new TutorialRun(touchDevice);
     const f = scene.playerFighter;
+    const clash = (id: typeof f.def | typeof scene.dummyFighter.def) => clashFactor(id).toFixed(2);
+    /** Inferno's own numbers and names for the step texts (read from his data, so they never go out of date). */
+    const kitKeys = (): Record<string, string> => {
+      const out: Record<string, string> = {
+        fighterName: f.def.displayName,
+        weight: String(f.def.body.massKg),
+        style: f.def.combatStyle,
+        factor: clash(f.def),
+        foeFactor: clash(scene.dummyFighter.def),
+        dodgeWait: dodgeCooldownFor(f.def.body.massKg).toFixed(2),
+        a5name: f.caster?.kit.a5?.name ?? 'his fifth ability',
+      };
+      for (const [k, v] of Object.entries(TUTORIAL_NUMBERS)) out[k] = String(v);
+      for (const s of ['a1', 'a2', 'a3', 'a4', 'ult'] as const) {
+        const d = f.caster?.def(s);
+        const p = s === 'ult' ? 'ult' : s;
+        out[`${p}name`] = d?.name ?? s;
+        out[`${p}cost`] = String(d?.staminaCost ?? 0);
+        out[`${p}cd`] = String(d?.cooldownS ?? 0);
+        out[`${p}desc`] = d?.description ?? '';
+      }
+      return out;
+    };
     const keys = (): Record<string, string> => {
+      const base = kitKeys();
       if (touchDevice)
         return {
+          ...base,
           move: 'the joystick (left thumb)',
+          moveHow: 'put your left thumb anywhere on the glowing left side of the screen and drag it',
+          sprintHow: 'drag the stick all the way past its outer ring and keep going',
+          jumpHow: 'tap the glowing JUMP button',
+          grabHow: 'stand next to it and tap the JUMP button (it picks up when something is in reach)',
           attack: 'MELEE',
           heavy: 'HEAVY',
           dodge: 'DODGE',
           abilities: 'the four ability buttons',
           ultimate: 'ULT',
+          a1: 'A1',
+          a2: 'A2',
+          a3: 'A3',
+          a4: 'A4',
+          beam: 'While the beam pours, swipe a finger on the right side of the screen to steer it.',
         };
       const b = settings.bindings;
       const k = (c: string) => codeLabel(c);
       return {
+        ...base,
         move: `${k(b.moveUp)}${k(b.moveLeft)}${k(b.moveDown)}${k(b.moveRight)}`,
+        moveHow: `press ${k(b.moveUp)}, ${k(b.moveLeft)}, ${k(b.moveDown)} and ${k(b.moveRight)} (up, left, down, right)`,
+        sprintHow: `hold ${k(b.sprint)} while you move`,
+        jumpHow: `press ${k(b.jump)}`,
+        grabHow: `press ${k(b.grab)}`,
         attack: k(b.attack),
         heavy: k(b.heavyAttack),
-        dodge: k(b.dodge),
+        dodge: `${k(b.dodge)} or a right click`,
         abilities: `${k(b.ability1)}, ${k(b.ability2)}, ${k(b.ability3)} or ${k(b.ability4)}`,
         ultimate: k(b.ultimate),
+        a1: k(b.ability1),
+        a2: k(b.ability2),
+        a3: k(b.ability3),
+        a4: k(b.ability4),
+        beam: `Steer it with ${k(b.beamLeft)} and ${k(b.beamRight)}.`,
       };
     };
     const overlay = new TutorialOverlay(document.body, keys, {
       skip: () => run.skip(),
+      next: () => run.advance(),
       openZone: () => {
         front.setOpen(true);
         front.openSelect('practice');
@@ -1473,35 +1526,50 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     });
     document.body.append(keysButton, keysPanel);
     let last = { x: f.x, y: f.y, hits: f.hits };
-    let ultReady = false;
+    let wasDodging = false;
+    let wasAirborne = false;
+    let lastClash = scene.clashes.lastResult;
+    let clashStartedFor = '';
     let lastMs = performance.now();
     tutorialFrame = () => {
       // Real time since the last frame (frames come at the display's rate, not the simulation's).
       const now = performance.now();
       const dtS = Math.min(0.5, (now - lastMs) / 1000);
       lastMs = now;
-      const ultId = f.caster?.def('ult').id;
       const cast = f.caster?.cast?.def.id ?? null;
+      const castSlot = (['a1', 'a2', 'a3', 'a4', 'ult'] as const).find((s) => f.caster?.def(s).id === cast) ?? null;
+      const dodging = f.combatant.state === 'dodging';
+      const airborne = f.hop.heightM > 0.05;
+      const movedM = Math.hypot(f.x - last.x, f.y - last.y);
+      const clashDone = scene.clashes.lastResult !== lastClash;
       run.update(
         {
-          movedM: Math.hypot(f.x - last.x, f.y - last.y),
+          movedM,
           hits: Math.max(0, f.hits - last.hits),
           heavy: f.combo.attack?.id !== undefined && f.combo.attack.id === f.def.starters.heavy,
           guarding: f.combatant.state === 'guarding',
-          dodging: f.combatant.state === 'dodging',
-          ability: cast ? (cast === ultId ? 'ultimate' : 'basic') : null,
+          dodged: dodging && !wasDodging ? intents.lastDodgeVia : null,
+          sprinting: f.sprinting && movedM > 0.005,
+          jumped: airborne && !wasAirborne,
+          slot: cast ? castSlot : null,
+          clashDone,
         },
         dtS,
       );
       last = { x: f.x, y: f.y, hits: f.hits };
-      // The dummy only fights back while blocking is taught; the ultimate comes charged.
-      scene.dummyAttacks = run.step?.id === 'block';
-      if (run.step?.id === 'ultimate' && !ultReady) {
-        ultReady = true;
-        f.caster?.fillMeter();
+      wasDodging = dodging;
+      wasAirborne = airborne;
+      lastClash = scene.clashes.lastResult;
+      const step = run.step;
+      // The dummy only fights back in the lessons that need it; the ultimate comes charged; a clash is started for the player to practise on.
+      scene.dummyAttacks = step?.dummyFights === true && !run.stepDone;
+      if (step?.fillMeter && f.caster && !f.caster.meterFull) f.caster.fillMeter();
+      if (step?.startClash && clashStartedFor !== step.id && !scene.clashes.active && !run.stepDone) {
+        clashStartedFor = step.id;
+        scene.clashes.start();
       }
       overlay.update(run);
-      debug.tutorial = run.finished ? 'done' : (run.step?.id ?? 'done');
+      debug.tutorial = run.finished ? 'done' : (step?.id ?? 'done');
     };
   }
   // The title first: a fresh visit, or `?home` (Leave from a page that had to be settled first).

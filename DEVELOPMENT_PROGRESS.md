@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Detailed tutorial (03/12/2026, TD-202)
+- Rewritten: 28 short steps, always Inferno, highlights, both touch dodges, every ability, the ultimate meter, a full clash lesson (weight, style, strength, mashing), the bars. Texts shortened and highlights thinned after the owner's feedback.
+- Tests: unit 8; tutorial-run e2e (phone, whole run); front-end e2e; full vitest 1751 passed; tsc and build clean; Biome same 5 older errors.
+- Not verified: real phones, a by-hand desktop run of all steps.
+
 ## Online Tag Team (03/12/2026, TD-201)
 - Added: room mode `tag` (a team of three per player), the `crew` message, the `tag` press, server-driven teams with `team` in each snapshot, the lobby's three pickers and the team strips/TAG button online.
 - Tests: room unit tests; online-tag-team integration test (4); tag-team-browser-check.mjs 7/7 and tag-team-lobby-check.mjs 7/7 (real browsers, local Worker); full vitest 1745 passed; tsc clean (game and Worker); vite build OK. Biome: the same 5 errors as before, none new.

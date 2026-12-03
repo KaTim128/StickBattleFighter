@@ -233,7 +233,7 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     running = stickRuns(Math.hypot(dx, dy), RADIUS_PX, running);
     intents.sprint = running;
     stick.classList.toggle('running', running);
-    if (flick.sample(Math.hypot(v.x, v.y), e.timeStamp)) intents.pressDodge();
+    if (flick.sample(Math.hypot(v.x, v.y), e.timeStamp)) intents.pressDodge('flick');
   };
   const onUp = (e: PointerEvent): void => {
     if (abilityDrag && e.pointerId === abilityDrag.id) {
@@ -296,7 +296,7 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
   // Dodge: always a back-step away from where the fighter faces (owner, 12/11/2026).
   const onDodge = (e: PointerEvent): void => {
     e.preventDefault();
-    intents.pressDodge();
+    intents.pressDodge('button');
   };
   const onMelee = (e: PointerEvent): void => {
     e.preventDefault();

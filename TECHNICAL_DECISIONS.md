@@ -1537,3 +1537,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** predicting the tag locally and reconciling (rejected: a rejected or late tag would visibly flip back); a 2 vs 2 style four-player Tag Team (not asked for; the seat/team helpers could host it later).
 - **Trade-offs:** a tag shows after one round trip instead of instantly; a team of three has to be three different fighters; the lobby crew picker is three selects until Phase 4 redesigns the host/join UI.
 - **Status:** accepted.
+
+## TD-202: detailed Inferno-only tutorial (03/12/2026)
+- **Context:** owner asked for a detailed tutorial that teaches clashes (and what makes them easier or harder: weight, fighting style), both ways to dodge on touch (swiping the movement control, or the DODGE button), the bars (health, stamina strip and the rest), everything about fighting, with the controls to press highlighted, always as Inferno. Follow-up: fewer words, and highlights thin enough not to cover the health number.
+- **Decision:** `src/tutorial/tutorial.ts` is a list of 28 steps (tips with Next, or things to DO that finish only when really done; a keyboard gets one dodge step, a phone gets the swipe and the button lessons). Each step names CSS selectors to pulse and may mark the joystick area. The page feeds in what happened (`dodged` carries HOW the dodge was asked for, via `PlayerIntents.lastDodgeVia`; slot cast, sprint, jump, clash finished). The tutorial forces Inferno (`src/data/tutorial-fighter.ts`, standard four abilities) whatever the address or menu says. The clash lesson starts a real clash on the dummy and quotes Inferno's and the dummy's real clash factors from `clashFactor`. Numbers in the texts come from `DEFENCE` and `CLASH`.
+- **Alternatives:** a video or image tutorial (rejected: it would drift from the game); highlighting through a full-screen dimmer (rejected: it hides the HUD the lesson is about).
+- **Trade-offs:** 28 short steps; every action step has Skip step; the card scrolls its text while Next stays in view.
+- **Status:** accepted.

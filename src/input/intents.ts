@@ -231,7 +231,11 @@ export class PlayerIntents {
   private dodgeQueued = false;
   private dodgeBufferS = 0;
 
-  pressDodge(): void {
+  /** How the last dodge was asked for (the tutorial teaches both touch ways): a key or click, a quick flick of the joystick, or the DODGE button. */
+  lastDodgeVia: 'key' | 'flick' | 'button' = 'key';
+
+  pressDodge(via: 'key' | 'flick' | 'button' = 'key'): void {
+    this.lastDodgeVia = via;
     this.dodgeQueued = true;
     this.onPress?.('dodge');
   }
