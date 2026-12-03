@@ -7,7 +7,7 @@ export { RoomObject } from './room-object';
  * The online front door (owner, 02/12/2026; TD-188). Routes:
  *   POST /api/rooms            creates a private room and returns { code }
  *   GET  /api/rooms/:code/ws   opens the WebSocket to that room's Durable Object (the page must be on the allowed origin)
- *   /api/admin/config/*        Public Save: the admin's configuration publishing (TD-194), protected by the ADMIN_TOKEN secret; see `src/config/publish-service.ts`
+ *   /api/admin/config/* and /api/admin/lore/*   Public Save: the admin's configuration publishing (TD-194), protected by the ADMIN_TOKEN secret; see `src/config/publish-service.ts`
  * Nothing is stored beyond the room's lifetime and no personal data is kept: a player is a display name and a random token.
  */
 export interface Env extends PublishEnv {
@@ -37,7 +37,7 @@ export default {
     const headers = cors(env, origin);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
 
-    if (url.pathname.startsWith('/api/admin/config/')) {
+    if (url.pathname.startsWith('/api/admin/config/') || url.pathname.startsWith('/api/admin/lore/')) {
       if (origin !== null && !headers['Access-Control-Allow-Origin']) return new Response('Forbidden', { status: 403 });
       const res = await handleConfigRequest(request, env, fetch, {
         client: request.headers.get('CF-Connecting-IP') ?? 'local',

@@ -8,7 +8,7 @@ Local test: `npm i --legacy-peer-deps`, then `npx wrangler dev --local --port 87
 Free plan only: SQLite-backed Durable Object (`new_sqlite_classes`), hibernating WebSockets, one alarm per room, rooms close after 60 s idle. Test locally with `npx wrangler dev --local --port 8798 --var ALLOWED_ORIGIN:'*'`.
 
 ## Config publishing (TD-194)
-Routes `/api/admin/config/{status,current,history,version,publish}`. Set the secrets yourself, never in files:
+Routes `/api/admin/{config,lore}/{status,current,history,version,publish}` (the game config and the lore; each writes only its own file). Set the secrets yourself, never in files:
 ```bash
 npx wrangler secret put ADMIN_TOKEN
 ```

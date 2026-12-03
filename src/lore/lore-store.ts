@@ -93,6 +93,11 @@ export class LoreStore {
     return this.published[key] ?? fallback;
   }
 
+  /** The published lore as this build has it (before any temporary edit). */
+  publishedEntries(): LoreEntries {
+    return cleanEntries(this.published);
+  }
+
   isEdited(key: string): boolean {
     return key in this.temp;
   }
@@ -121,6 +126,18 @@ export class LoreStore {
   resetTemp(): void {
     this.temp = {};
     this.write(TEMP_KEY, this.temp);
+  }
+
+  /** Drop temporary edits that now equal the published text (after a Public Save has been deployed, the local copy is redundant). Returns how many went. */
+  pruneTemp(): number {
+    const base = cleanEntries(this.published);
+    const kept = Object.fromEntries(Object.entries(this.temp).filter(([k, t]) => base[k] !== t));
+    const dropped = Object.keys(this.temp).length - Object.keys(kept).length;
+    if (dropped > 0) {
+      this.temp = kept;
+      this.write(TEMP_KEY, this.temp);
+    }
+    return dropped;
   }
 
   replaceTemp(entries: LoreEntries): void {

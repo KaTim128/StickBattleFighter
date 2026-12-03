@@ -4,3 +4,5 @@
 **Try in game** saves the draft locally and opens it in the training yard; the **Opponent** selector (owner, 12/11/2026, admin preview only) picks who it fights, any built-in character (`?opponent=<id>`).
 
 - `config-manager.ts`: the Game Config tab (Local Save, review, Public Save, restore). Local Save never calls the network (TD-194).
+
+- `publish-gate.ts`: the one Public Save gate (review, confirm, PUBLISH, token) used for both the game config and the lore (TD-196). Layout for phones is in `index.html` (`.admin-console` media queries).

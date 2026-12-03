@@ -916,3 +916,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Real phone: copy text from another app and paste it into the admin token box and a text area; Android may show its own Paste prompt the first time.
 - [x] Keypad caret: tap to place it, type, Backspace and paste at the caret; long text scrolls to the first word (unit and e2e tests).
 - [ ] Real phone: tap in the middle of a long lore text, type and delete there; drag the field to scroll.
+- [x] Lore Public Save: review, confirmation, token, one commit to the lore file only; wrong token and stale review refused; history loads as temporary edits (TD-196, unit tests and local check script).
+- [x] Admin Console on a phone: full screen, 44 px targets, no sideways scrolling on any tab, landscape and portrait (TD-196, e2e).
+- [ ] Real GitHub: publish one lore text from the Permanent Configuration tab and see the commit and the live game change after the deploy.
+- [ ] Real phone: use every Admin Console tab; nothing cramped or cut off.

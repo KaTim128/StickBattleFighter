@@ -1,0 +1,73 @@
+import { expect, type Page, test } from '@playwright/test';
+import { asAdmin } from './front';
+
+/**
+ * The Admin Console on a phone (owner, 03/12/2026: "arranged better, right now it looks cramped"): a full-screen sheet, one scrolling page, 44 px touch
+ * targets and nothing running off the side, in landscape (tabs as a column) and portrait (tabs as one scrolling row).
+ */
+const SIZES = [
+  { name: 'phone landscape', width: 844, height: 390 },
+  { name: 'phone portrait', width: 390, height: 844 },
+];
+const TABS = [
+  'Fighter Configuration',
+  'Game Config',
+  'Lore Management',
+  'Preset Management',
+  'Permanent Configuration',
+  'Version History',
+];
+
+async function openConsole(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+  });
+  await asAdmin(page);
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await page.locator('[data-nav="admin-console"]').dispatchEvent('click'); // portrait puts the title menu off screen
+  await expect(page.locator('.admin-console')).toBeVisible();
+}
+
+for (const size of SIZES) {
+  test(`admin console fits ${size.name}: full screen, big touch targets, no sideways overflow on any tab`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await openConsole(page);
+    const box = (await page.locator('.admin-console').boundingBox())!;
+    expect(Math.round(box.x)).toBe(0);
+    expect(Math.round(box.y)).toBe(0);
+    expect(Math.round(box.width)).toBe(size.width);
+    expect(Math.round(box.height)).toBe(size.height);
+    // The close button is a real touch target and inside the screen.
+    const close = (await page.locator('.ac-close').boundingBox())!;
+    expect(close.width).toBeGreaterThanOrEqual(44);
+    expect(close.height).toBeGreaterThanOrEqual(44);
+    expect(close.x + close.width).toBeLessThanOrEqual(size.width);
+    for (const tab of TABS) {
+      await page.locator('.ac-tab', { hasText: tab }).scrollIntoViewIfNeeded();
+      await page.locator('.ac-tab', { hasText: tab }).click();
+      if (tab === 'Lore Management') await page.locator('.ac-body summary').first().click();
+      const sizes = await page.evaluate(() => {
+        const out: { what: string; h: number }[] = [];
+        for (const e of document.querySelectorAll<HTMLElement>('.ac-tab, .ac-btn, .ac-chip, .ac-input'))
+          if (e.offsetParent !== null) out.push({ what: e.className, h: e.getBoundingClientRect().height });
+        const c = document.querySelector<HTMLElement>('.admin-console')!;
+        const b = document.querySelector<HTMLElement>('.ac-body')!;
+        return { controls: out, console: c.scrollWidth - c.clientWidth, body: b.scrollWidth - b.clientWidth };
+      });
+      expect(sizes.console, `${tab}: the sheet scrolls sideways`).toBeLessThanOrEqual(1);
+      expect(sizes.body, `${tab}: the page scrolls sideways`).toBeLessThanOrEqual(1);
+      for (const c of sizes.controls) expect(c.h, `${tab}: ${c.what} is too small to tap`).toBeGreaterThanOrEqual(43.5);
+    }
+    // The page scrolls inside the body (one scroll area), and Close works.
+    await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
+    expect(await page.locator('.ac-body').evaluate((b) => b.scrollHeight > b.clientHeight)).toBe(true);
+    await page.locator('.ac-close').click();
+    await expect(page.locator('.admin-console')).toBeHidden();
+  });
+}

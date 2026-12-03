@@ -1,5 +1,6 @@
+import { checkLore, cleanLore, emptyLore, LORE_PATH, parseLore, serializeLore } from '../lore/lore-doc';
 import { checkConfig } from './config-check';
-import { CONFIG_PATH, cleanConfig, emptyConfig, type GameConfig, parseConfig, serializeConfig } from './game-config';
+import { CONFIG_PATH, cleanConfig, emptyConfig, parseConfig, serializeConfig } from './game-config';
 
 /**
  * PUBLIC SAVE, the server half (owner request 03/12/2026; REQ-BE-4, REQ-BE-5, REQ-BE-8). A request handler with no Cloudflare types: the secrets and the
@@ -8,7 +9,7 @@ import { CONFIG_PATH, cleanConfig, emptyConfig, type GameConfig, parseConfig, se
  *  - The GitHub token and the admin token are Worker SECRETS (never in the repository, never in browser code). Without both, every route except `status` answers 503.
  *  - The admin token is the only proof of the admin role; a player name proves nothing (TD-065). It is compared in constant time, and repeated wrong
  *    tokens from one address are refused for a while.
- *  - The service can touch exactly ONE file, `CONFIG_PATH`, on ONE branch. It takes no path from the request.
+ *  - The service can touch exactly TWO files, the game config and the lore (`DOCS`), on ONE branch. It takes no path from the request: the route names the document.
  *  - Whatever the browser sends is cleaned and validated again here with the same rules the game uses; the server writes its own serialisation of it.
  *  - A publish names the hash of the file the admin reviewed against; if the file has changed since, the publish is refused (409), so nobody overwrites a
  *    newer public config unseen.
@@ -48,6 +49,42 @@ export function isConfigured(env: PublishEnv): boolean {
     !!env.CONFIG_BRANCH
   );
 }
+
+/** A document the service can publish: where it lives and how it is cleaned, checked and written. The route names it; the request never carries a path. */
+interface DocSpec {
+  /** The name in the route (`/api/admin/<route>/...`) and the field that holds the document in requests and answers. */
+  readonly key: 'config' | 'lore';
+  readonly noun: string;
+  readonly path: string;
+  empty(): unknown;
+  parse(text: string): unknown;
+  clean(raw: unknown): unknown;
+  check(doc: never): string[];
+  serialize(doc: never): string;
+}
+
+const DOCS: Readonly<Record<string, DocSpec>> = {
+  config: {
+    key: 'config',
+    noun: 'Config',
+    path: CONFIG_PATH,
+    empty: emptyConfig,
+    parse: parseConfig,
+    clean: cleanConfig,
+    check: checkConfig,
+    serialize: serializeConfig,
+  },
+  lore: {
+    key: 'lore',
+    noun: 'Lore',
+    path: LORE_PATH,
+    empty: emptyLore,
+    parse: parseLore,
+    clean: cleanLore,
+    check: checkLore,
+    serialize: serializeLore,
+  },
+};
 
 const enc = new TextEncoder();
 
@@ -117,17 +154,15 @@ async function github(env: PublishEnv, gh: typeof fetch, path: string, init?: Re
   return res;
 }
 
-async function readFile(env: PublishEnv, gh: typeof fetch, ref: string): Promise<GitHubFile> {
-  const res = await github(env, gh, `contents/${CONFIG_PATH}?ref=${encodeURIComponent(ref)}`);
+async function readFile(env: PublishEnv, gh: typeof fetch, path: string, ref: string): Promise<GitHubFile> {
+  const res = await github(env, gh, `contents/${path}?ref=${encodeURIComponent(ref)}`);
   if (res.status === 404) return { sha: null, text: '' };
-  if (!res.ok) throw new UpstreamError(502, 'GitHub could not return the config file.');
+  if (!res.ok) throw new UpstreamError(502, 'GitHub could not return the file.');
   const body = (await res.json()) as { sha?: string; content?: string };
   if (typeof body.sha !== 'string' || typeof body.content !== 'string')
     throw new UpstreamError(502, 'GitHub sent an unexpected answer.');
   return { sha: body.sha, text: base64ToText(body.content) };
 }
-
-const configOf = (text: string): GameConfig => (text ? parseConfig(text) : emptyConfig());
 
 /** The hash a publish must quote: of the file text exactly as it is on the branch. */
 const fileHash = (text: string): Promise<string> => sha256Hex(text);
@@ -156,9 +191,13 @@ export async function handleConfigRequest(
   info: RequestInfo = {},
 ): Promise<Response> {
   const url = new URL(request.url);
-  const route = url.pathname.replace(/^\/api\/admin\/config\//, '');
+  const m = /^\/api\/admin\/(config|lore)\/([a-z]+)$/.exec(url.pathname);
+  const doc = m ? DOCS[m[1]!] : undefined;
+  const route = m?.[2] ?? '';
   const method = request.method;
 
+  if (!doc) return fail(404, 'Not found.');
+  const docOf = (text: string): unknown => (text ? doc.parse(text) : doc.empty());
   if (route === 'status' && method === 'GET') return json(200, { ok: true, configured: isConfigured(env) });
   if (!['current', 'history', 'version', 'publish'].includes(route)) return fail(404, 'Not found.');
   if (route === 'publish' ? method !== 'POST' : method !== 'GET') return fail(405, 'Wrong method.');
@@ -178,21 +217,21 @@ export async function handleConfigRequest(
 
   try {
     if (route === 'current') {
-      const f = await readFile(env, gh, branch);
-      return json(200, { ok: true, config: configOf(f.text), hash: await fileHash(f.text), branch });
+      const f = await readFile(env, gh, doc.path, branch);
+      return json(200, { ok: true, [doc.key]: docOf(f.text), hash: await fileHash(f.text), branch });
     }
     if (route === 'version') {
       const ref = url.searchParams.get('ref') ?? '';
       if (!/^[0-9a-f]{7,40}$/.test(ref)) return fail(400, 'Not a version.');
-      const f = await readFile(env, gh, ref);
-      if (f.sha === null) return fail(404, 'That version has no config file.');
-      return json(200, { ok: true, config: configOf(f.text) });
+      const f = await readFile(env, gh, doc.path, ref);
+      if (f.sha === null) return fail(404, 'That version has no file.');
+      return json(200, { ok: true, [doc.key]: docOf(f.text) });
     }
     if (route === 'history') {
       const res = await github(
         env,
         gh,
-        `commits?path=${encodeURIComponent(CONFIG_PATH)}&sha=${encodeURIComponent(branch)}&per_page=20`,
+        `commits?path=${encodeURIComponent(doc.path)}&sha=${encodeURIComponent(branch)}&per_page=20`,
       );
       if (!res.ok) return fail(502, 'GitHub could not return the history.');
       const list = (await res.json()) as { sha: string; commit: { message: string; committer?: { date?: string } } }[];
@@ -209,37 +248,37 @@ export async function handleConfigRequest(
     // publish
     const raw = await request.text();
     if (raw.length > MAX_BODY_BYTES) return fail(413, 'That is too large to be a config.');
-    let body: { config?: unknown; expectedHash?: unknown; label?: unknown };
+    let body: Record<string, unknown>;
     try {
-      body = JSON.parse(raw) as typeof body;
+      body = JSON.parse(raw) as Record<string, unknown>;
     } catch {
       return fail(400, 'Not valid JSON.');
     }
     if (typeof body.expectedHash !== 'string') return fail(400, 'Say which public version this was reviewed against.');
-    const config = cleanConfig(body.config);
-    const errors = checkConfig(config);
+    const clean = doc.clean(body[doc.key]);
+    const errors = doc.check(clean as never);
     if (errors.length > 0)
-      return json(422, { ok: false, error: 'The config is not valid.', problems: errors.slice(0, 20) });
-    const current = await readFile(env, gh, branch);
+      return json(422, { ok: false, error: `The ${doc.key} is not valid.`, problems: errors.slice(0, 20) });
+    const current = await readFile(env, gh, doc.path, branch);
     if ((await fileHash(current.text)) !== body.expectedHash)
       return fail(
         409,
-        'The public config has changed since you reviewed it. Reload the review and check the differences again.',
+        `The public ${doc.key} has changed since you reviewed it. Reload the review and check the differences again.`,
       );
-    const text = serializeConfig(config);
-    if (current.text === text) return fail(400, 'Nothing to publish: the public config already has these values.');
+    const text = doc.serialize(clean as never);
+    if (current.text === text) return fail(400, `Nothing to publish: the public ${doc.key} already has these values.`);
     const label = cleanLabel(body.label);
-    const put = await github(env, gh, `contents/${CONFIG_PATH}`, {
+    const put = await github(env, gh, `contents/${doc.path}`, {
       method: 'PUT',
       body: JSON.stringify({
-        message: `Config: ${label} (Public Save ${new Date(now).toISOString()})`,
+        message: `${doc.noun}: ${label} (Public Save ${new Date(now).toISOString()})`,
         content: bytesToBase64(text),
         branch,
         ...(current.sha ? { sha: current.sha } : {}),
       }),
     });
     if (put.status === 409 || put.status === 422)
-      return fail(409, 'The public config changed while publishing. Reload the review and try again.');
+      return fail(409, `The public ${doc.key} changed while publishing. Reload the review and try again.`);
     if (!put.ok) return fail(502, 'GitHub did not accept the save. Nothing was published.');
     const done = (await put.json()) as { commit?: { sha?: string; html_url?: string } };
     return json(200, {

@@ -14,8 +14,14 @@ if (!TOKEN || TOKEN.length < 24)
 const page = 'http://127.0.0.1:4180/';
 const w = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// ---- the fake GitHub: one file, commits, every request recorded
-const gh = { text: null, sha: 'blob0', commits: [], calls: [] };
+// ---- the fake GitHub: files by path, commits, every request recorded
+const CONFIG_FILE = 'src/data/config/published.json';
+const LORE_FILE = 'src/data/lore/published.json';
+const gh = { files: new Map(), commits: [], calls: [] };
+Object.defineProperty(gh, 'text', {
+  get: () => gh.files.get(CONFIG_FILE)?.text ?? null,
+  set: (v) => gh.files.set(CONFIG_FILE, { text: v, sha: `x${Math.random()}` }),
+});
 createServer(async (req, res) => {
   let body = '';
   for await (const c of req) body += c;
@@ -30,22 +36,28 @@ createServer(async (req, res) => {
     res.end(JSON.stringify(obj));
   };
   const url = new URL(req.url, 'http://x');
-  if (url.pathname.endsWith('/commits'))
+  if (url.pathname.endsWith('/commits')) {
+    const path = url.searchParams.get('path');
     return send(
       200,
-      gh.commits.map((c) => ({ sha: c.sha, commit: { message: c.message, committer: { date: c.date } } })),
+      gh.commits
+        .filter((c) => c.path === path)
+        .map((c) => ({ sha: c.sha, commit: { message: c.message, committer: { date: c.date } } })),
     );
+  }
+  const path = decodeURIComponent(url.pathname.split('/contents/')[1] ?? '');
   if (req.method === 'GET') {
     const at = gh.commits.find((c) => c.sha === url.searchParams.get('ref'));
-    const text = at ? at.text : gh.text;
-    return text === null ? send(404, {}) : send(200, { sha: gh.sha, content: Buffer.from(text).toString('base64') });
+    const f = at ? { text: at.text, sha: 'old' } : gh.files.get(path);
+    return f ? send(200, { sha: f.sha, content: Buffer.from(f.text).toString('base64') }) : send(404, {});
   }
   const b = JSON.parse(body);
-  if (gh.text !== null && b.sha !== gh.sha) return send(409, {});
-  gh.text = Buffer.from(b.content, 'base64').toString('utf8');
-  gh.sha = `blob${gh.commits.length + 1}`;
+  const had = gh.files.get(path);
+  if (had && b.sha !== had.sha) return send(409, {});
+  const text = Buffer.from(b.content, 'base64').toString('utf8');
   const sha = `cafe${String(gh.commits.length + 1).padStart(4, '0')}`;
-  gh.commits.unshift({ sha, text: gh.text, message: b.message, date: new Date().toISOString() });
+  gh.files.set(path, { text, sha: `blob${gh.commits.length + 1}` });
+  gh.commits.unshift({ sha, path, text, message: b.message, date: new Date().toISOString() });
   return send(200, { commit: { sha, html_url: `https://example.test/commit/${sha}` } });
 }).listen(9099);
 
@@ -201,6 +213,65 @@ await body
 await w(800);
 check('loading a public version publishes nothing', gh.calls.filter((c) => c.method === 'PUT').length === putsBefore);
 check('and is announced as a local change', /Loaded as local changes/.test(await note()), await note());
+
+// 7. Lore goes to GitHub the same way: edit, review against GitHub, confirm, publish.
+const putsConfig = gh.calls.filter((c) => c.method === 'PUT').length;
+await p.locator('.ac-tab', { hasText: 'Lore Management' }).click();
+await p.locator('.ac-body summary').first().click();
+const bio = p.locator('.ac-body .ac-text').first();
+await bio.fill('A brand new biography written in the admin console.');
+await p.locator('.ac-body .ac-btn', { hasText: 'Save temporary' }).first().click();
+await p.locator('.ac-tab', { hasText: 'Permanent Configuration' }).click();
+check('lore: the temporary edit is waiting', /1 temporary lore edit/.test(await body.textContent()));
+check(
+  'lore: no download button when a server is set up',
+  (await body.locator('.ac-btn', { hasText: 'Download' }).count()) === 0,
+);
+check('lore: no Public Save button before the review', (await body.locator('.ac-publish').count()) === 0);
+await body.locator('input[type="password"]').fill('not-the-token');
+await body.locator('.ac-btn', { hasText: 'Review against GitHub' }).click();
+await w(600);
+check('lore: a wrong token is refused', /not right/.test(await note()), await note());
+await body.locator('input[type="password"]').fill(TOKEN);
+await body.locator('.ac-btn', { hasText: 'Review against GitHub' }).click();
+await body.locator('.ac-review').waitFor();
+check('lore: the review shows the change', /brand new biography/.test(await body.locator('.ac-review').textContent()));
+check('lore: still locked until confirmed', await body.locator('.ac-publish').isDisabled());
+await body.locator('.ac-sure').check();
+await body.locator('.ac-word').fill('PUBLISH');
+await body.locator('.ac-publish').click();
+await w(1200);
+const lorePuts = gh.calls.filter((c) => c.method === 'PUT').slice(putsConfig);
+check('lore: exactly one commit', lorePuts.length === 1, `${lorePuts.length}`);
+check(
+  'lore: to the lore file on the deploy branch',
+  lorePuts[0]?.url.includes(`/contents/${LORE_FILE}`) && lorePuts[0]?.body.branch === 'deploy',
+);
+const loreSaved = gh.files.get(LORE_FILE)?.text;
+check(
+  'lore: the new text is in the file',
+  /brand new biography/.test(loreSaved ?? ''),
+  loreSaved?.replace(/\s+/g, ' ').slice(0, 120),
+);
+check(
+  'lore: with a Lore commit label',
+  /^Lore: 1 lore text/.test(gh.commits[0]?.message ?? ''),
+  gh.commits[0]?.message,
+);
+check('lore: the console says published', /Published to GitHub/.test(await note()), await note());
+check('lore: the config file was not touched by it', gh.files.get(CONFIG_FILE)?.text !== loreSaved);
+check('lore: the admin token never reached GitHub', !JSON.stringify(gh.calls).includes(TOKEN));
+
+// 8. Lore history comes from GitHub and loading one publishes nothing.
+await p.locator('.ac-tab', { hasText: 'Version History' }).click();
+await body.locator('input[type="password"]').fill(TOKEN);
+await body.locator('.ac-btn', { hasText: 'Load history from GitHub' }).click();
+await body.locator('.ac-item', { hasText: 'Lore: 1 lore text' }).waitFor();
+const loreBefore = gh.calls.filter((c) => c.method === 'PUT').length;
+await body.locator('.ac-item', { hasText: 'Lore: 1 lore text' }).locator('.ac-btn').click();
+await w(600);
+check('lore history: loading publishes nothing', gh.calls.filter((c) => c.method === 'PUT').length === loreBefore);
+check('lore history: announced as temporary edits', /as temporary edits/.test(await note()), await note());
 
 check('no console errors', errs.length === 0, errs.join(' | ').slice(0, 200));
 await browser.close();

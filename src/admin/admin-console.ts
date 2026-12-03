@@ -1,5 +1,8 @@
+import type { LorePublisher } from '../config/publish-client';
+import { cleanLore, type LoreDoc } from '../lore/lore-doc';
 import { LORE_MAX_CHARS, type LoreChange, type LoreStore } from '../lore/lore-store';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
+import { PublishGate, TokenBox } from './publish-gate';
 
 /**
  * The Admin Console (owner request 30/11/2026): a compact tabbed panel over the admin tools. Fighter Configuration opens the existing
@@ -25,9 +28,9 @@ export interface AdminConsoleOptions {
   /** Called after any change so the game text can refresh. */
   onChange(): void;
   /** The Game Config tab (Local Save and Public Save of fighter stats, abilities, damage, cooldowns and game settings). */
-  readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender'>;
-  /** The publish service endpoint, when one is deployed (a server holding the GitHub token). Absent: publishing downloads the file. */
-  readonly publishUrl?: string;
+  readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender' | 'token'>;
+  /** Publishes the lore to GitHub through the Worker (owner 03/12/2026: no manual downloads). Without a server address the lore file can only be downloaded. */
+  readonly lorePublisher: LorePublisher;
 }
 
 type Tab = 'fighters' | 'config' | 'lore' | 'presets' | 'permanent' | 'history';
@@ -62,6 +65,10 @@ export class AdminConsole {
   private readonly note: HTMLDivElement;
   private readonly tabs: HTMLDivElement;
   private open_ = false;
+  /** The admin token, typed once for every Public Save button (memory only). */
+  private readonly token = new TokenBox();
+  private readonly loreGate: PublishGate<LoreDoc>;
+  private versions: { ref: string; date: string; label: string }[] | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -82,6 +89,19 @@ export class AdminConsole {
     this.note.setAttribute('role', 'status');
     this.root.append(head, this.tabs, this.body, this.note);
     parent.appendChild(this.root);
+    this.loreGate = new PublishGate<LoreDoc>({
+      publisher: this.o.lorePublisher,
+      token: this.token,
+      what: 'lore',
+      say: (t) => this.say(t),
+      rerender: () => this.render(),
+      hasChanges: () => this.changes().length > 0,
+      stateKey: () => JSON.stringify(this.o.lore.tempEntries()),
+      build: (current) => this.buildLore(current),
+      label: (count) => `${count} lore text${count === 1 ? '' : 's'}`,
+      onPublished: () => this.o.onChange(),
+      fallback: () => [],
+    });
   }
 
   get isOpen(): boolean {
@@ -135,7 +155,12 @@ export class AdminConsole {
       this.body.append(el('p', 'ac-line', 'The configuration manager is not available on this build.'));
       return;
     }
-    this.manager ??= new ConfigManager({ ...cfg, say: (t) => this.say(t), rerender: () => this.render() });
+    this.manager ??= new ConfigManager({
+      ...cfg,
+      token: this.token,
+      say: (t) => this.say(t),
+      rerender: () => this.render(),
+    });
     this.manager.render(this.body);
   }
 
@@ -294,6 +319,38 @@ export class AdminConsole {
     return this.o.lore.changes(defaults);
   }
 
+  /** The lore as it would be published: what GitHub has now, with this browser's temporary edits on top. */
+  private buildLore(current: LoreDoc): {
+    next: LoreDoc;
+    list: HTMLElement;
+    count: number;
+    problems: string[];
+  } {
+    const temp = this.o.lore.tempEntries();
+    const defaults = new Map(this.o.catalogue().map((e) => [e.key, e.fallback]));
+    const next = cleanLore({ entries: { ...current.entries, ...temp } });
+    const list = el('div', 'ac-scroll');
+    let count = 0;
+    for (const key of Object.keys(next.entries).sort()) {
+      const from = current.entries[key] ?? defaults.get(key) ?? '';
+      const to = next.entries[key]!;
+      if (from === to) continue;
+      count++;
+      list.append(this.changeRow(key, from, to));
+    }
+    return { next, list, count, problems: [] };
+  }
+
+  private changeRow(key: string, from: string, to: string): HTMLElement {
+    const r = el('div', 'ac-change');
+    r.append(
+      el('strong', '', key),
+      el('div', 'ac-from', `was: ${from.slice(0, 160)}`),
+      el('div', 'ac-to', `now: ${to.slice(0, 160)}`),
+    );
+    return r;
+  }
+
   private permanentPane(): void {
     const changes = this.changes();
     this.body.append(
@@ -306,98 +363,109 @@ export class AdminConsole {
       ),
     );
     const list = el('div', 'ac-scroll');
-    for (const c of changes) {
-      const r = el('div', 'ac-change');
-      r.append(
-        el('strong', '', c.key),
-        el('div', 'ac-from', `was: ${c.from.slice(0, 160)}`),
-        el('div', 'ac-to', `now: ${c.to.slice(0, 160)}`),
-      );
-      list.append(r);
-    }
+    for (const c of changes) list.append(this.changeRow(c.key, c.from, c.to));
     this.body.append(list);
-    const publish = btn(
-      this.o.publishUrl ? 'Publish to GitHub' : 'Publish (download lore file)',
-      () => void this.publish(),
-      'ac-btn ac-primary',
-    );
-    publish.disabled = changes.length === 0;
+    if (this.o.lorePublisher.available) {
+      this.body.append(...this.loreGate.render());
+      return;
+    }
+    // No server in this build: the lore file can only be downloaded.
+    const download = btn('Download lore file', () => this.downloadLore(), 'ac-btn ac-primary');
+    download.disabled = changes.length === 0;
     this.body.append(
-      publish,
+      download,
       el(
         'p',
         'ac-line ac-small',
-        this.o.publishUrl
-          ? 'The publish service commits only the lore file; nothing else in the game is touched.'
-          : 'No publish service is deployed yet (it must hold the GitHub token server-side). Publishing downloads src/data/lore/published.json for committing; the file contains every published entry, so no other text is overwritten.',
+        'Public Save is not set up on this build (no server address), so the lore file can only be downloaded and committed by hand. The file contains every published entry, so no other text is overwritten.',
       ),
     );
   }
 
-  private async publish(): Promise<void> {
+  private downloadLore(): void {
     const lore = this.o.lore;
-    const payload = lore.publishPayload();
-    if (this.o.publishUrl) {
-      try {
-        const res = await fetch(this.o.publishUrl, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ path: 'src/data/lore/published.json', content: payload }),
-        });
-        if (!res.ok) throw new Error(`the publish service answered ${res.status}`);
-        lore.recordVersion('Published to GitHub');
-        lore.resetTemp();
-        this.o.onChange();
-        this.say('Published to GitHub. The temporary edits are now permanent.');
-      } catch (error) {
-        this.say(`Publishing failed: ${(error as Error).message}. Nothing was changed.`);
-      }
-    } else {
-      const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: 'application/json' });
-      const a = el('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'published.json';
-      a.click();
-      URL.revokeObjectURL(a.href);
-      lore.recordVersion('Downloaded for commit');
-      this.say(
-        'Downloaded published.json. Commit it as src/data/lore/published.json to make the lore permanent; the temporary edits stay until then.',
-      );
-    }
-    this.render();
+    const blob = new Blob([`${JSON.stringify(lore.publishPayload(), null, 2)}\n`], { type: 'application/json' });
+    const a = el('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'published.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    this.say(
+      'Downloaded published.json. Commit it as src/data/lore/published.json; the temporary edits stay until then.',
+    );
   }
 
   // ---- version history
 
   private historyPane(): void {
-    const lore = this.o.lore;
-    const versions = [...lore.versions()].reverse();
+    const publisher = this.o.lorePublisher;
+    if (!publisher.available) {
+      this.body.append(el('p', 'ac-line', 'Version history comes from GitHub, which this build is not connected to.'));
+      return;
+    }
     this.body.append(
       el(
         'p',
         'ac-line',
-        'Earlier published lore (kept in this browser). Restoring loads it as temporary edits, so it can be reviewed and published again.',
+        'Earlier published lore, from GitHub history. Loading one makes it temporary edits, so it can be reviewed and published again. Nothing is published by loading.',
       ),
     );
+    const token = el('input', 'ac-input');
+    token.type = 'password';
+    token.autocomplete = 'off';
+    token.placeholder = 'Admin token';
+    token.setAttribute('aria-label', 'Admin token');
+    token.value = this.token.value;
+    token.addEventListener('input', () => {
+      this.token.value = token.value;
+    });
+    const row = el('div', 'ac-row');
+    row.append(token);
+    this.body.append(
+      row,
+      btn('Load history from GitHub', () => void this.loadHistory(), 'ac-btn ac-primary'),
+    );
     const list = el('div', 'ac-scroll');
-    for (const v of versions) {
+    for (const v of this.versions ?? []) {
       const r = el('div', 'ac-row ac-item');
       r.append(
-        el(
-          'span',
-          'ac-grow',
-          `${v.label} · ${new Date(v.publishedAt).toLocaleString('en-GB')} · ${Object.keys(v.entries).length} entries`,
-        ),
-        btn('Restore', () => {
-          lore.restoreVersion(v.id);
-          this.o.onChange();
-          this.say('Restored as temporary edits. Review them in Permanent Configuration.');
-        }),
+        el('span', 'ac-grow', `${v.label} · ${v.date ? new Date(v.date).toLocaleString('en-GB') : ''}`),
+        btn('Load as temporary edits', () => void this.loadVersion(v.ref, v.label)),
       );
       list.append(r);
     }
-    if (!versions.length) list.append(el('p', 'ac-line', 'Nothing published yet.'));
+    if (this.versions && !this.versions.length) list.append(el('p', 'ac-line', 'Nothing has been published yet.'));
     this.body.append(list);
+  }
+
+  private async loadHistory(): Promise<void> {
+    if (!this.token.value) {
+      this.say('Type the admin token first.');
+      return;
+    }
+    this.say('Fetching the history from GitHub…');
+    const r = await this.o.lorePublisher.history(this.token.value);
+    if (!r.ok) {
+      this.say(r.error);
+      return;
+    }
+    this.versions = [...r.value];
+    this.say('');
+    this.render();
+  }
+
+  private async loadVersion(ref: string, label: string): Promise<void> {
+    const r = await this.o.lorePublisher.version(this.token.value, ref);
+    if (!r.ok) {
+      this.say(r.error);
+      return;
+    }
+    const lore = this.o.lore;
+    const published = lore.publishedEntries();
+    const diff: Record<string, string> = {};
+    for (const [k, t] of Object.entries(r.value.entries)) if (published[k] !== t) diff[k] = t;
+    lore.replaceTemp(diff);
+    this.o.onChange();
+    this.say(`Loaded "${label}" as temporary edits. Review them in Permanent Configuration; nothing is published yet.`);
   }
 }

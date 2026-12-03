@@ -20,7 +20,7 @@ import { adminCharacters, playableFighters } from '../characters/roster';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
 import { clashEntry, rankClash } from '../combat/clash-ranking';
 import { ConfigStore } from '../config/config-store';
-import { ConfigPublisher } from '../config/publish-client';
+import { ConfigPublisher, LorePublisher } from '../config/publish-client';
 import { PUBLISHED_CONFIG } from '../config/published';
 import { applyPublishedSettings } from '../config/published-library';
 import { FpsMeter } from '../core/fps-meter';
@@ -336,6 +336,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const loadoutStore = new LoadoutStore(browserStorage());
   // Admin-editable lore: temporary edits over published text over the built-in text (owner, 30/11/2026).
   const lore = new LoreStore(publishedLore.entries as Record<string, string>, browserStorage());
+  lore.pruneTemp(); // lore published to GitHub and now deployed no longer needs its local copy
   loreText = (key, fallback) => lore.text(key, fallback);
   const settings = new SettingsState(browserStorage(), controlsStore);
   // Overlays that pause the fight (Settings, the main menu): the game ignores input while any is open.
@@ -1095,7 +1096,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         void drawPortraits();
       },
     },
-    publishUrl: (import.meta.env.VITE_PUBLISH_URL as string | undefined) || undefined,
+    lorePublisher: new LorePublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
   });
   const front = new FrontEnd(document.body, {
     fighters: menuFighters(),

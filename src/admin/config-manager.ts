@@ -4,6 +4,7 @@ import type { ConfigStore } from '../config/config-store';
 import { countChanges, type GameConfig, mergeConfig, serializeConfig } from '../config/game-config';
 import type { ConfigPublisher, PublicVersion } from '../config/publish-client';
 import { SETTING_DEFAULTS, SETTINGS } from '../config/settings-registry';
+import { PublishGate, type TokenBox } from './publish-gate';
 
 /**
  * The Game Config tab of the Admin Console (owner request 03/12/2026): edit fighter stats, abilities, damage, cooldowns and game settings without touching code,
@@ -16,6 +17,8 @@ import { SETTING_DEFAULTS, SETTINGS } from '../config/settings-registry';
 export interface ConfigManagerOptions {
   readonly store: ConfigStore;
   readonly publisher: ConfigPublisher;
+  /** The admin token, typed once and shared with the other Public Save buttons (memory only). */
+  readonly token: TokenBox;
   /** Open the per-fighter settings (stats, abilities, damage, cooldowns): its Local Save button saves into the local layer. */
   openFighterConfig(): void;
   /** The game's settings or fighters changed: refresh anything that shows them. */
@@ -39,28 +42,47 @@ function btn(label: string, onClick: () => void, cls = 'ac-btn'): HTMLButtonElem
   return b;
 }
 
-/** What the admin must type to enable Public Save. */
-export const PUBLISH_WORD = 'PUBLISH';
-
-/** A Public Save review in progress: what was compared, and the config that would be sent. */
-interface Review {
-  /** The local layer when the review was made: if it changes, the review is void. */
-  readonly localAtReview: string;
-  readonly hash: string;
-  readonly next: GameConfig;
-  readonly rows: ChangeRow[];
-  readonly problems: string[];
-}
+export { PUBLISH_WORD } from './publish-gate';
 
 export class ConfigManager {
-  private review: Review | null = null;
-  private busy = false;
   private versions: PublicVersion[] | null = null;
-  private token = '';
+  private readonly gate: PublishGate<GameConfig>;
   /** Which sections the admin has open: a redraw after an action keeps them as they were. */
   private readonly opened = new Set<string>(['edit']);
 
-  constructor(private readonly o: ConfigManagerOptions) {}
+  constructor(private readonly o: ConfigManagerOptions) {
+    this.gate = new PublishGate<GameConfig>({
+      publisher: o.publisher,
+      token: o.token,
+      what: 'game config',
+      say: (t) => o.say(t),
+      rerender: () => o.rerender(),
+      hasChanges: () => this.store.localChanges().length > 0,
+      stateKey: () => this.localKey(),
+      build: (current) => {
+        const next = normalizeConfig(mergeConfig(current, this.store.local()));
+        const rows = describeChanges(current, next);
+        const scopes = [...new Set(rows.map((x) => x.scope.split(' · ')[0]!))].slice(0, 3).join(', ');
+        return {
+          next,
+          list: this.diffList(rows, 'Nothing differs from what is public: there is nothing to publish.'),
+          count: rows.length,
+          problems: checkConfig(next),
+          scopes,
+        };
+      },
+      label: (count, built) => `${count} change${count === 1 ? '' : 's'}${built.scopes ? `: ${built.scopes}` : ''}`,
+      onPublished: () => undefined,
+      fallback: () => [
+        el(
+          'p',
+          'ac-line',
+          'Public Save is not set up on this build (no server address). You can still download the config file and commit it yourself.',
+        ),
+        this.downloadButton(),
+      ],
+    });
+  }
 
   private section(id: string, title: string): HTMLDetailsElement {
     const d = el('details', 'ac-group');
@@ -82,8 +104,6 @@ export class ConfigManager {
   }
 
   render(body: HTMLElement): void {
-    // A review only counts for the exact local changes it was made from.
-    if (this.review && this.review.localAtReview !== this.localKey()) this.review = null;
     const pub = countChanges(this.store.publicConfig());
     const local = this.store.localChanges().length;
     body.append(
@@ -208,47 +228,10 @@ export class ConfigManager {
 
   // ---- 3. Public Save
 
-  private tokenInput(): HTMLInputElement {
-    const t = el('input', 'ac-input');
-    t.type = 'password';
-    t.autocomplete = 'off';
-    t.placeholder = 'Admin token';
-    t.value = this.token;
-    t.addEventListener('input', () => {
-      this.token = t.value;
-    });
-    return t;
-  }
-
   private publicSection(): HTMLElement {
-    if (this.review) this.opened.add('public');
+    if (this.gate.reviewing) this.opened.add('public');
     const d = this.section('public', '3 · Public Save (publish to GitHub)');
-    if (!this.o.publisher.available) {
-      d.append(
-        el(
-          'p',
-          'ac-line',
-          'Public Save is not set up on this build (no server address). You can still download the config file and commit it yourself.',
-        ),
-        this.downloadButton(),
-      );
-      return d;
-    }
-    d.append(
-      el(
-        'p',
-        'ac-line ac-small',
-        'Public Save commits the public config file to GitHub, and the game updates for everyone once it redeploys (about 2 minutes). It asks for a fresh review, a confirmation and the admin token first.',
-      ),
-    );
-    const token = this.tokenInput();
-    const reviewBtn = btn('Review against GitHub', () => void this.startReview(), 'ac-btn ac-primary');
-    reviewBtn.disabled = this.busy || this.store.localChanges().length === 0;
-    const tokenRow = el('div', 'ac-row');
-    tokenRow.append(token);
-    d.append(tokenRow, reviewBtn);
-    if (this.store.localChanges().length === 0) d.append(el('p', 'ac-line ac-small', 'No local changes to publish.'));
-    if (this.review) d.append(this.reviewPanel(this.review));
+    d.append(...this.gate.render());
     return d;
   }
 
@@ -262,100 +245,6 @@ export class ConfigManager {
       URL.revokeObjectURL(a.href);
       this.o.say('Downloaded published.json. Commit it as src/data/config/published.json to publish by hand.');
     });
-  }
-
-  private async startReview(): Promise<void> {
-    if (!this.token) {
-      this.o.say('Type the admin token first.');
-      return;
-    }
-    this.busy = true;
-    this.o.say('Fetching what is public on GitHub right now…');
-    const cur = await this.o.publisher.current(this.token);
-    this.busy = false;
-    if (!cur.ok) {
-      this.o.say(cur.error);
-      this.o.rerender();
-      return;
-    }
-    const next = normalizeConfig(mergeConfig(cur.value.config, this.store.local()));
-    this.review = {
-      localAtReview: this.localKey(),
-      hash: cur.value.hash,
-      next,
-      rows: describeChanges(cur.value.config, next),
-      problems: checkConfig(next),
-    };
-    this.o.say(
-      this.review.rows.length
-        ? 'Review the differences below, then confirm.'
-        : 'The public config already has all of these values.',
-    );
-    this.o.rerender();
-  }
-
-  private reviewPanel(r: Review): HTMLElement {
-    const box = el('div', 'ac-review');
-    box.append(
-      el(
-        'strong',
-        '',
-        `Public Save will change ${r.rows.length} value${r.rows.length === 1 ? '' : 's'} for every player:`,
-      ),
-      this.diffList(r.rows, 'Nothing differs from what is public: there is nothing to publish.'),
-    );
-    if (r.problems.length) {
-      const bad = el('div', 'ac-warn');
-      bad.append(el('strong', '', 'This cannot be published:'), ...r.problems.slice(0, 5).map((p) => el('div', '', p)));
-      box.append(bad);
-      return box;
-    }
-    if (!r.rows.length) return box;
-    const sure = el('input');
-    sure.type = 'checkbox';
-    sure.className = 'ac-sure';
-    const sureRow = el('label', 'ac-row');
-    sureRow.append(sure, el('span', '', 'I have read every change above and they are meant for all players.'));
-    const word = el('input', 'ac-input ac-word');
-    word.type = 'text';
-    word.autocomplete = 'off';
-    word.placeholder = `Type ${PUBLISH_WORD}`;
-    const go = btn('Public Save to GitHub', () => void this.publish(r), 'ac-btn ac-danger ac-publish');
-    const sync = (): void => {
-      go.disabled = this.busy || !sure.checked || word.value !== PUBLISH_WORD || !this.token;
-    };
-    sure.addEventListener('change', sync);
-    word.addEventListener('input', sync);
-    sync();
-    box.append(sureRow, word, go);
-    return box;
-  }
-
-  private async publish(r: Review): Promise<void> {
-    // The review only counts for the local changes it was made from.
-    if (this.busy || r.localAtReview !== this.localKey()) {
-      this.review = null;
-      this.o.say('The local changes changed after the review. Review them again.');
-      this.o.rerender();
-      return;
-    }
-    this.busy = true;
-    this.o.say('Publishing…');
-    const label = `${r.rows.length} change${r.rows.length === 1 ? '' : 's'}: ${[...new Set(r.rows.map((x) => x.scope.split(' · ')[0]!))].slice(0, 3).join(', ')}`;
-    const done = await this.o.publisher.publish(this.token, r.next, r.hash, label);
-    this.busy = false;
-    this.review = null;
-    if (!done.ok) {
-      this.o.say(
-        `Not published: ${done.error}${done.problems?.length ? ` ${done.problems.slice(0, 2).join(' ')}` : ''} Nothing was changed on GitHub.`,
-      );
-    } else {
-      this.token = '';
-      this.o.say(
-        `Published to GitHub${done.value.url ? ` (${done.value.url})` : ''}. The game updates for everyone in about 2 minutes; your local copy stays until then and is cleaned up on the next start.`,
-      );
-    }
-    this.o.rerender();
   }
 
   // ---- 4. Restore
@@ -424,11 +313,11 @@ export class ConfigManager {
   }
 
   private async loadHistory(): Promise<void> {
-    if (!this.token) {
+    if (!this.o.token.value) {
       this.o.say('Type the admin token in the Public Save section first.');
       return;
     }
-    const r = await this.o.publisher.history(this.token);
+    const r = await this.o.publisher.history(this.o.token.value);
     if (!r.ok) {
       this.o.say(r.error);
       return;
@@ -439,7 +328,7 @@ export class ConfigManager {
   }
 
   private async loadVersion(v: PublicVersion): Promise<void> {
-    const r = await this.o.publisher.version(this.token, v.ref);
+    const r = await this.o.publisher.version(this.o.token.value, v.ref);
     if (!r.ok) {
       this.o.say(r.error);
       return;

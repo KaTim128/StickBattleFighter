@@ -70,4 +70,17 @@ describe('lore store (admin lore management)', () => {
     expect(lore.text('fighter:inferno:bio', 'b')).toBe('v1 text');
     expect(lore.restoreVersion('missing')).toBe(false);
   });
+
+  it('drops temporary edits that the deployed published lore now has, and keeps the rest', () => {
+    const s = storage();
+    const before = new LoreStore({}, s);
+    before.setTemp('fighter:inferno:bio', 'Now public.', 'built-in');
+    before.setTemp('fighter:titan:bio', 'Still private.', 'built-in');
+    // The deploy brought the first text into the published file.
+    const after = new LoreStore({ 'fighter:inferno:bio': 'Now public.' }, s);
+    expect(after.pruneTemp()).toBe(1);
+    expect(after.tempEntries()).toEqual({ 'fighter:titan:bio': 'Still private.' });
+    expect(after.text('fighter:inferno:bio', 'built-in')).toBe('Now public.');
+    expect(after.pruneTemp()).toBe(0);
+  });
 });

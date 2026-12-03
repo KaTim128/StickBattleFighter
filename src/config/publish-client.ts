@@ -1,3 +1,4 @@
+import { cleanLore, type LoreDoc } from '../lore/lore-doc';
 import { type GameConfig, parseConfig } from './game-config';
 
 /**
@@ -23,9 +24,15 @@ export interface PublishDone {
 
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
-export class ConfigPublisher {
+/**
+ * The browser half for one published document ('config' or 'lore'): the same routes, token and safeguards for both (owner request 03/12/2026: lore goes to
+ * GitHub through the same service). `parse` turns what the server sent into the document's type.
+ */
+export class DocPublisher<T> {
   constructor(
-    private readonly baseUrl: string | undefined,
+    protected readonly baseUrl: string | undefined,
+    private readonly doc: 'config' | 'lore',
+    private readonly parseDoc: (raw: unknown) => T,
     private readonly fetchImpl: FetchLike = (u, i) => fetch(u, i),
   ) {}
 
@@ -37,7 +44,7 @@ export class ConfigPublisher {
   private async call(path: string, token: string | null, init?: RequestInit): Promise<Reply<Record<string, unknown>>> {
     if (!this.baseUrl) return { ok: false, error: 'Public Save is not set up on this build.' };
     try {
-      const res = await this.fetchImpl(`${this.baseUrl}/api/admin/config/${path}`, {
+      const res = await this.fetchImpl(`${this.baseUrl}/api/admin/${this.doc}/${path}`, {
         ...init,
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -66,13 +73,10 @@ export class ConfigPublisher {
   }
 
   /** The public config as it is on GitHub right now, with the hash a publish must quote. */
-  async current(token: string): Promise<Reply<{ config: GameConfig; hash: string }>> {
+  async current(token: string): Promise<Reply<{ doc: T; hash: string }>> {
     const r = await this.call('current', token);
     if (!r.ok) return r;
-    return {
-      ok: true,
-      value: { config: parseConfig(JSON.stringify(r.value.config)), hash: String(r.value.hash ?? '') },
-    };
+    return { ok: true, value: { doc: this.parseDoc(r.value[this.doc]), hash: String(r.value.hash ?? '') } };
   }
 
   async history(token: string): Promise<Reply<PublicVersion[]>> {
@@ -87,21 +91,35 @@ export class ConfigPublisher {
     };
   }
 
-  async version(token: string, ref: string): Promise<Reply<GameConfig>> {
+  async version(token: string, ref: string): Promise<Reply<T>> {
     const r = await this.call(`version?ref=${encodeURIComponent(ref)}`, token);
     if (!r.ok) return r;
-    return { ok: true, value: parseConfig(JSON.stringify(r.value.config)) };
+    return { ok: true, value: this.parseDoc(r.value[this.doc]) };
   }
 
-  async publish(token: string, config: GameConfig, expectedHash: string, label: string): Promise<Reply<PublishDone>> {
+  async publish(token: string, doc: T, expectedHash: string, label: string): Promise<Reply<PublishDone>> {
     const r = await this.call('publish', token, {
       method: 'POST',
-      body: JSON.stringify({ config, expectedHash, label }),
+      body: JSON.stringify({ [this.doc]: doc, expectedHash, label }),
     });
     if (!r.ok) return r;
     return {
       ok: true,
       value: { commit: String(r.value.commit ?? ''), url: String(r.value.url ?? ''), hash: String(r.value.hash ?? '') },
     };
+  }
+}
+
+/** The game config (fighter stats, abilities, damage, cooldowns, game settings). */
+export class ConfigPublisher extends DocPublisher<GameConfig> {
+  constructor(baseUrl: string | undefined, fetchImpl?: FetchLike) {
+    super(baseUrl, 'config', (raw) => parseConfig(JSON.stringify(raw)), fetchImpl);
+  }
+}
+
+/** The lore text (fighter biographies, ability and mode descriptions). */
+export class LorePublisher extends DocPublisher<LoreDoc> {
+  constructor(baseUrl: string | undefined, fetchImpl?: FetchLike) {
+    super(baseUrl, 'lore', cleanLore, fetchImpl);
   }
 }

@@ -8,3 +8,4 @@ Purpose: the game configuration as data, in layers (built-in, public, local) for
 - `config-diff.ts`, `config-check.ts`: the review rows and the validation.
 - `publish-service.ts`: the Worker handler for Public Save (secrets `ADMIN_TOKEN`, `GITHUB_TOKEN`). `publish-client.ts` is the browser side.
 - `published.ts`, `published-library.ts`: the public config the game and server fights use.
+- `publish-service.ts` serves two documents, the config and the lore (`DOCS`), each with a fixed file; `publish-client.ts` has `ConfigPublisher` and `LorePublisher`.
