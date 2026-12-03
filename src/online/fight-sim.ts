@@ -1,6 +1,8 @@
 import { Container } from 'pixi.js';
 import { FightArenaScene } from '../app/scenes/fight-arena-scene';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
+import { useLocalConfig } from '../characters/overrides';
+import { applyPublishedSettings, publishedLibrary } from '../config/published-library';
 import { SceneManager } from '../core/scene';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { COLOSSEUM } from '../data/arenas/colosseum';
@@ -56,6 +58,9 @@ export class FightSim {
 
   static async create(setup: FightSetup): Promise<FightSim> {
     await initPhysics();
+    // The server fights with the public config only (TD-194): no browser's local test changes, and every published setting.
+    useLocalConfig(false);
+    applyPublishedSettings();
     const one = new PlayerIntents();
     const two = new PlayerIntents();
     const layout = { ...LAYOUTS[setup.arena], props: [] };
@@ -63,6 +68,7 @@ export class FightSim {
       player: setup.seats[0].fighter,
       opponent: setup.seats[1].fighter,
       difficulty: 'hard',
+      library: publishedLibrary(),
       match: { spectate: false },
       humanOpponent: two,
     });

@@ -1,4 +1,5 @@
 import { LORE_MAX_CHARS, type LoreChange, type LoreStore } from '../lore/lore-store';
+import { ConfigManager, type ConfigManagerOptions } from './config-manager';
 
 /**
  * The Admin Console (owner request 30/11/2026): a compact tabbed panel over the admin tools. Fighter Configuration opens the existing
@@ -23,13 +24,16 @@ export interface AdminConsoleOptions {
   openFighterConfig(): void;
   /** Called after any change so the game text can refresh. */
   onChange(): void;
+  /** The Game Config tab (Local Save and Public Save of fighter stats, abilities, damage, cooldowns and game settings). */
+  readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender'>;
   /** The publish service endpoint, when one is deployed (a server holding the GitHub token). Absent: publishing downloads the file. */
   readonly publishUrl?: string;
 }
 
-type Tab = 'fighters' | 'lore' | 'presets' | 'permanent' | 'history';
+type Tab = 'fighters' | 'config' | 'lore' | 'presets' | 'permanent' | 'history';
 const TABS: readonly [Tab, string][] = [
   ['fighters', 'Fighter Configuration'],
+  ['config', 'Game Config'],
   ['lore', 'Lore Management'],
   ['presets', 'Preset Management'],
   ['permanent', 'Permanent Configuration'],
@@ -116,10 +120,23 @@ export class AdminConsole {
     );
     this.body.replaceChildren();
     if (this.tab === 'fighters') this.fighters();
+    else if (this.tab === 'config') this.configPane();
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'presets') this.presetsPane();
     else if (this.tab === 'permanent') this.permanentPane();
     else this.historyPane();
+  }
+
+  private manager: ConfigManager | null = null;
+
+  private configPane(): void {
+    const cfg = this.o.config;
+    if (!cfg) {
+      this.body.append(el('p', 'ac-line', 'The configuration manager is not available on this build.'));
+      return;
+    }
+    this.manager ??= new ConfigManager({ ...cfg, say: (t) => this.say(t), rerender: () => this.render() });
+    this.manager.render(this.body);
   }
 
   private fighters(): void {

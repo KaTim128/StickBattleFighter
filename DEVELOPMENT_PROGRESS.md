@@ -13,6 +13,14 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Admin Configuration Manager (03/12/2026, TD-194)
+- **Done:** Game Config tab in the Admin Console (edit settings, Local Save, review changes, Public Save, restore); layered config; Worker publish service; fighter settings screen uses the same local layer (buttons now "Local Save" and "Reset to public").
+- **Files:** `src/config/*`, `src/admin/config-manager.ts`, `src/admin/admin-console.ts`, `src/app/bootstrap.ts`, `src/characters/overrides.ts`, `src/app/fighter-settings.ts`, `src/online/fight-sim.ts`, `backend/worker/*`, `src/data/config/published.json`.
+- **Checks:** biome, tsc, vitest, vite build, Playwright and `config-publish-check.mjs` (21 checks, fake GitHub).
+- **Known issues:** real GitHub Public Save not yet tried; the Worker is not redeployed.
+- **Blocked on the owner:** approve the Worker redeploy and the push to `ccr-6b7ad8fe-whr1i5`; set the secrets (`npx wrangler secret put ADMIN_TOKEN`, `npx wrangler secret put GITHUB_TOKEN`).
+- **Next:** after approval, Multiplayer Phase 2 (online 2 vs 2).
+
 ## Online jump fix and movement check (03/12/2026, TD-193)
 - Owner: everything works online except jumping. The touch JUMP button was sent as a plain pick-up press, so only your own screen jumped; it now goes as `interactJump` and jumps on the server and the other phone.
 - Files: `src/online/{protocol,net-input}.ts`, `src/input/intents.ts`, `backend/worker/scripts/two-browser-check.mjs`; test `tests/integration/online/online-movement.test.ts` (every movement, phone A's controls to phone B's screen).

@@ -907,3 +907,6 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Real phones: both players use abilities and ultimates; the host presses Leave room and the friend is disconnected.
 - [x] Every movement (walk, sprint, touch jump, key jump, dodge, block, punches, heavy) plays on the server and the other screen in the same order (TD-193, integration test; two-phone script for the touch jump).
 - [ ] Real phones: jump with the JUMP button; the other phone shows the jump.
+- [x] Game Config: Local Save is private (no network requests), the review lists every change against public, restore and discard work (TD-194, e2e and unit tests).
+- [x] Public Save: wrong token refused, button locked until review, box, PUBLISH and token; stale review gives 409 (TD-194, unit tests and local check script).
+- [ ] Real GitHub: set the two Worker secrets, publish one small change, see the commit on the deploy branch and the live game change after deploy.
