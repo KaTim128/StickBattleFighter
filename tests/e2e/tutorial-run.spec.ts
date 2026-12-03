@@ -181,6 +181,9 @@ test('the tutorial plays through on a phone: tips, highlights, both dodges, abil
     await tap(page, '.ability-button.ult');
     await page.waitForTimeout(500);
   });
+  await expect(card.locator('.tut-next')).toBeVisible();
+  expect((await card.locator('.tut-next').boundingBox())!.height).toBeLessThan(24); // a thin button: it must not eat the screen
+  await expect(card.locator('.tut-skip, .tut-skip-step, .tut-keys')).toHaveCount(0);
   await next(page);
   await expect(card.locator('.tut-title')).toContainText('Punch Clash 1');
   await next(page);
@@ -196,6 +199,7 @@ test('the tutorial plays through on a phone: tips, highlights, both dodges, abil
   await until(page, 'rules', () => tap(page, '.melee-button'), 40_000);
   await next(page);
   await expect(card.locator('.tut-count')).toHaveText('COMPLETE');
+  await expect(card.locator('button')).toHaveText(['Open Zone', 'Main menu']);
   await page.screenshot({ path: testInfo.outputPath('9-done.png') });
   expect(errors).toEqual([]);
 });

@@ -425,15 +425,10 @@ export class TutorialRun {
     if (done) this.doneS = 0;
   }
 
-  /** Next (on a tip) or Skip step (on something to do): go on to the following step. */
+  /** Next (on a tip): go on to the following step. There is no skip: Settings has Leave (owner, 03/12/2026). */
   advance(): void {
     if (this.finished) return;
     this.next();
-  }
-
-  /** Skip the rest. */
-  skip(): void {
-    this.index = this.steps.length - 1;
   }
 
   private next(): void {

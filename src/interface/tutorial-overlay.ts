@@ -26,7 +26,7 @@ export class TutorialOverlay {
   constructor(
     parent: HTMLElement,
     private readonly keys: () => Readonly<Record<string, string>>,
-    private readonly actions: { skip(): void; next(): void; openZone(): void; menu(): void; controls(): void },
+    private readonly actions: { next(): void; openZone(): void; menu(): void },
   ) {
     this.root = document.createElement('div');
     this.root.className = 'tutorial-card';
@@ -80,7 +80,6 @@ export class TutorialOverlay {
         'You have learned the screen, movement, combos, blocking, both dodges, every ability, the ultimate and the Punch Clash. Try every fighter in the Open Zone, or take on a tournament.';
       this.bar.style.width = '100%';
       this.actionsRow.replaceChildren(
-        this.button('tut-keys', 'Change Fighter Keybinds', () => this.actions.controls()),
         this.button('tut-open', 'Open Zone', () => this.actions.openZone()),
         this.button('tut-menu', 'Main menu', () => this.actions.menu()),
       );
@@ -99,18 +98,9 @@ export class TutorialOverlay {
     this.count.textContent = `STEP ${run.stepNumber} / ${run.total}`;
     this.title.textContent = run.stepDone ? `${step.title} ✓` : step.title;
     this.text.textContent = run.stepDone ? 'Nice!' : stepText(step, this.keys());
+    // Only a tip has a button (a thin Next). Leaving the tutorial is Settings > Leave, and the keybinds are in Settings too (owner, 03/12/2026).
     this.actionsRow.replaceChildren(
-      ...(run.stepDone
-        ? []
-        : [
-            this.button(
-              step.kind === 'info' ? 'tut-next' : 'tut-skip-step',
-              step.kind === 'info' ? 'Next' : 'Skip step',
-              () => this.actions.next(),
-            ),
-          ]),
-      this.button('tut-keys', 'Change Fighter Keybinds', () => this.actions.controls()),
-      this.button('tut-skip', 'Skip tutorial', () => this.actions.skip()),
+      ...(step.kind === 'info' && !run.stepDone ? [this.button('tut-next', 'Next', () => this.actions.next())] : []),
     );
   }
 }

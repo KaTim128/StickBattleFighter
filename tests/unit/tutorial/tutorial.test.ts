@@ -18,7 +18,7 @@ const idle: TutorialObservation = {
   slot: null,
   clashDone: false,
 };
-/** Press Next (or Skip step) until `id` is the current step. */
+/** Press Next until `id` is the current step. */
 const goTo = (run: TutorialRun, id: string) => {
   while (run.step?.id !== id && !run.finished) run.advance();
 };
@@ -187,11 +187,12 @@ describe('tutorial', () => {
     );
   });
 
-  it('can be skipped, step by step or all at once', () => {
+  it('Next goes on one tip at a time, to the end; there is no skip', () => {
     const run = new TutorialRun(true);
     run.advance();
     expect(run.step?.id).toBe('hud-health');
-    run.skip();
+    expect('skip' in run).toBe(false);
+    while (!run.finished) run.advance();
     expect(run.finished).toBe(true);
   });
 });

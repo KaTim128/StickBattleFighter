@@ -4542,10 +4542,8 @@ export class FightArenaScene implements ArenaScene {
       const own = e.look?.impact?.shake;
       if (own === undefined && (e.radiusM ?? 0) < 2) continue;
       this.shake.addTrauma(own ?? ((e.radiusM ?? 0) >= 2.8 ? 0.85 : 0.5)); // the Eruption slam hits hardest
-      if (
-        e.ability === this.playerFighter.caster?.def('ult').id ||
-        e.ability === this.dummyFighter.caster?.def('ult').id
-      ) {
+      // Anyone's ultimate flashes the showcase (the partner's and the second foe's in a 2 vs 2 too), so both screens of an online fight show it.
+      if (this.fighters.some((f) => f.caster?.def('ult').id === e.ability)) {
         this.showcases++; // an ultimate landed: the showcase flash (PRS-8)
       }
       this.shake.punch(0.06);

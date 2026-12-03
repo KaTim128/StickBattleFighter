@@ -26,8 +26,31 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   test.setTimeout(120_000);
   const errors = await launch(page);
   await page.evaluate(() => localStorage.removeItem('stickman-arena.player-name.v1'));
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   const front = page.locator('.front-end');
   const title = front.locator('[data-screen="title"]');
+  // A new player meets the name page before the main menu (owner, 03/12/2026); the name is validated.
+  const name = front.locator('[data-screen="name"]');
+  await expect(name).toBeVisible();
+  // Continue with nothing typed refuses and opens the keypad (the only way to type a name: no input, no phone keyboard).
+  await name.locator('.fe-name-ok').click();
+  await expect(name.locator('.fe-name-error')).toHaveText('Enter a name.');
+  await expect(page.locator('.nk-root')).toBeVisible();
+  expect(await page.locator('input[type="text"]:visible').count()).toBe(0);
+  // Letters and numbers only, at most ten: the eleventh is refused; game keys typed on a hardware keyboard go to the keypad, not the game.
+  await typeOnKeypad(page, 'Katim12345XY');
+  await expect(page.locator('.nk-field')).toHaveText('Katim12345');
+  await expect(page.locator('.nk-message')).toHaveText(/At most 10/);
+  await page.locator('.nk-back').dispatchEvent('click');
+  await page.locator('.nk-back').dispatchEvent('click');
+  await page.keyboard.type('wasd');
+  await expect(page.locator('.nk-field')).toHaveText('Katim123wasd'.slice(0, 10));
+  await typeOnKeypad(page, 'Katim', true);
+  await page.locator('.nk-confirm').click();
+  await expect(page.locator('.nk-root')).toBeHidden();
+  await expect(title).toBeVisible();
+
   await expect(title).toBeVisible();
   // Game Modes first, above Practice; no Story Mode (owner, 16/11/2026); no Admin Panel for players.
   await expect(title.locator('.fe-item')).toHaveText([
@@ -57,26 +80,8 @@ test('title → name → Game Modes → fighter select → tournament, with the 
     expect(b.y + b.height, id).toBeLessThanOrEqual(vp.height);
   }
 
-  // Game Modes asks for a name first; it is validated.
+  // The title screen is open: Game Modes opens straight away because the name is already registered.
   await title.locator('[data-nav="modes"]').click();
-  const name = front.locator('[data-screen="name"]');
-  await expect(name).toBeVisible();
-  // Continue with nothing typed refuses and opens the keypad (the only way to type a name: no input, no phone keyboard).
-  await name.locator('.fe-name-ok').click();
-  await expect(name.locator('.fe-name-error')).toHaveText('Enter a name.');
-  await expect(page.locator('.nk-root')).toBeVisible();
-  expect(await page.locator('input[type="text"]:visible').count()).toBe(0);
-  // Letters and numbers only, at most ten: the eleventh is refused; game keys typed on a hardware keyboard go to the keypad, not the game.
-  await typeOnKeypad(page, 'Katim12345XY');
-  await expect(page.locator('.nk-field')).toHaveText('Katim12345');
-  await expect(page.locator('.nk-message')).toHaveText(/At most 10/);
-  await page.locator('.nk-back').dispatchEvent('click');
-  await page.locator('.nk-back').dispatchEvent('click');
-  await page.keyboard.type('wasd');
-  await expect(page.locator('.nk-field')).toHaveText('Katim123wasd'.slice(0, 10));
-  await typeOnKeypad(page, 'Katim', true);
-  await page.locator('.nk-confirm').click();
-  await expect(page.locator('.nk-root')).toBeHidden();
   await expect(front.locator('[data-screen="modes"]')).toBeVisible();
 
   // Game Modes: Tournament and 3 vs 3 (coming soon), nothing else.
@@ -233,17 +238,9 @@ test('Practice: the tutorial teaches step by step; the Open Zone tries any fight
     await expect(card.locator('.tut-title')).toHaveText('Sprint', { timeout: 30_000 });
     await page.keyboard.up('KeyD');
   }
-  await card.locator('.tut-skip').click();
-  await expect(card.locator('.tut-count')).toHaveText('COMPLETE');
-  // Open Zone from the finish card: pick a fighter and an AI opponent, then ENTER.
-  await card.locator('.tut-open').click();
-  const select = front.locator('[data-screen="select"]');
-  await expect(select.locator('.fe-h')).toHaveText('OPEN ZONE');
-  await select.locator('.fe-tile[data-fighter="shroud"]').click();
-  await select.locator('select[data-opponent]').selectOption('necro'); // the opponent is a dropdown
-  await Promise.all([page.waitForURL(/opponent=necro/), select.locator('.fe-enter').click()]);
+  // No skip and no keybinds button on the card (owner, 03/12/2026): leaving is Settings > Leave.
+  await expect(card.locator('.tut-skip, .tut-skip-step, .tut-keys')).toHaveCount(0);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
-  expect(page.url()).toContain('character=shroud');
   await page.locator('.settings-button').click();
   await expect(page.locator('.settings-leave')).toHaveText('Leave');
   await page.locator('.settings-leave').click();

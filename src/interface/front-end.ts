@@ -284,7 +284,14 @@ export class FrontEnd {
     if (this.open) this.show(this.screen);
   }
 
-  show(screen: FrontScreen): void {
+  show(requested: FrontScreen): void {
+    // A new player registers a name before anything else, the main menu included (owner, 03/12/2026): it is their fixed profile name, also used in
+    // multiplayer. Once a name is saved the screen they asked for opens.
+    let screen = requested;
+    if (screen !== 'name' && !this.o.playerName()) {
+      this.afterName = screen;
+      screen = 'name';
+    }
     // Rebuilding the select screen (after a swap, say) must not throw the player back to the top of the
     // ability info: remember where the info panel was scrolled and put it back.
     const scrolled =
@@ -489,10 +496,7 @@ export class FrontEnd {
       this.show(this.afterName);
     };
     const row = el('div', 'fe-row');
-    row.append(
-      button('fe-back', 'Back', () => this.show('title')),
-      button('fe-go fe-name-ok', 'Continue', submit),
-    );
+    row.append(button('fe-go fe-name-ok', 'Continue', submit));
     card.append(h, p, input, count, error, row);
     sec.append(card);
   }

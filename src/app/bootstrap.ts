@@ -1502,14 +1502,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       };
     };
     const overlay = new TutorialOverlay(document.body, keys, {
-      skip: () => run.skip(),
       next: () => run.advance(),
       openZone: () => {
         front.setOpen(true);
         front.openSelect('practice');
       },
       menu: () => front.setOpen(true, 'title'),
-      controls: () => openActiveFighterControls(),
     });
     // The movement and control keys are shown only here, and only when asked for: a small button beside the info button.
     const keysButton = document.createElement('button');

@@ -65,3 +65,36 @@ test('the profile name chip opens the keypad; edit, limit, cancel, confirm and p
   await expect(pad).toBeVisible();
   await expect(page.locator('.nk-message')).toHaveText('Enter a name.');
 });
+
+test('a new player must enter a name before the main menu, and that name is kept (owner, 03/12/2026)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+  });
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  const front = page.locator('.front-end');
+  // No name saved: the name page comes first and there is no way round it (no Back, no menu).
+  await expect(front.locator('[data-screen="name"]')).toBeVisible();
+  await expect(front.locator('[data-screen="title"]')).toBeHidden();
+  await expect(front.locator('[data-screen="name"] .fe-back')).toHaveCount(0);
+  // Continue with nothing typed is refused.
+  await front.locator('.fe-name-ok').click();
+  await expect(page.locator('.nk-root')).toBeVisible();
+  await page.locator('.nk-cancel').click();
+  await expect(front.locator('[data-screen="name"]')).toBeVisible();
+  // Typing a name and confirming opens the main menu with that name as the profile.
+  await front.locator('.fe-name-input').click();
+  await typeOnKeypad(page, 'Rawa 7');
+  await page.locator('.nk-confirm').click();
+  await expect(front.locator('[data-screen="title"]')).toBeVisible();
+  await expect(front.locator('[data-screen="title"] .fe-player')).toContainText('Rawa 7');
+  expect(await page.evaluate(() => localStorage.getItem('stickman-arena.player-name.v1'))).toBe('Rawa 7');
+  // Next time the main menu opens straight away.
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(front.locator('[data-screen="title"]')).toBeVisible();
+});
