@@ -1217,3 +1217,4 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Checks: tsc, vitest (1795 passed), select-screen screenshots at 1610x720. Not watched: the in-game attack animations; not on a real phone.
 - 03/12/2026: select-screen stage no longer overlaps or blocks the button bar (stage pointer-events none, bar above it, spacing); seen at 844x390 and 1610x720; online picker shares the same bar but was not opened in a browser.
 - 03/12/2026: online lobby: choosing a fighter or team clears only your own ready (not the other player's); host changes (mode, arena, bots, seats) still clear everyone. Needs a Worker deploy to take effect online.
+- 03/12/2026: Goliath select-view scale 1.06 to 1.4 so he reads a tad taller than Titan (1.28) on the select screen; checked in screenshots at 1610x720.

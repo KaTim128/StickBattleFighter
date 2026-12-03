@@ -112,7 +112,7 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     back: { x: 0.3, y: 0.4 },
     turn: 0,
     shoulderSpread: 1,
-    scale: 1.06,
+    scale: 1.4, // a tad taller than Titan (1.28 here at a smaller character scale)
     breath: { lean: 1, pelvis: 0.006, hands: 0.015 },
   },
   // Tall and dominant: nearly straight legs, chest up and chin raised, the skull staff planted in

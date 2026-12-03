@@ -62,7 +62,8 @@ describe('select stances', () => {
     }
     const titan = SELECT_STANCES.rampage!;
     for (const c of playable)
-      if (c.id !== 'rampage') expect(titan.scale).toBeGreaterThan(SELECT_STANCES[c.id]!.scale * 1.2);
+      if (c.id !== 'rampage' && c.id !== 'goliath')
+        expect(titan.scale).toBeGreaterThan(SELECT_STANCES[c.id]!.scale * 1.2);
     const def = resolveCharacter('rampage', BUILT_IN_LIBRARY);
     const sk = solveSkeleton(stancePose(titan, def.bones, 0), def.bones);
     for (const arm of [sk.armFront, sk.armBack]) {
