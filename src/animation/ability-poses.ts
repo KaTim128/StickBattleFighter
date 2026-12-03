@@ -97,23 +97,23 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.25,
   },
-  // Hit Me If You Dare: both hands behind his back, chest out, chin up, feet planted, completely still.
+  // Hit Me If You Dare: a superhero stance: standing tall, fists on the hips, chest out, chin up, feet planted wide, completely still.
   hitMeIfYouDare: {
     windup: {
-      lean: deg(4),
-      head: deg(8),
-      armFront: limb(-34, 14),
-      armBack: limb(-46, 14),
-      legFront: limb(30, -26),
-      legBack: limb(-26, -24),
+      lean: deg(8),
+      head: deg(14),
+      armFront: limb(-8, 84),
+      armBack: limb(-30, 84),
+      legFront: limb(34, -14),
+      legBack: limb(-30, -12),
     },
     release: {
-      lean: deg(6),
-      head: deg(12),
-      armFront: limb(-38, 12),
-      armBack: limb(-50, 12),
-      legFront: limb(32, -28),
-      legBack: limb(-28, -26),
+      lean: deg(10),
+      head: deg(18),
+      armFront: limb(-6, 88),
+      armBack: limb(-28, 88),
+      legFront: limb(36, -12),
+      legBack: limb(-32, -10),
     },
     settle: 0.05,
   },
@@ -2617,7 +2617,10 @@ export function kamawFlurryPose(
   const set = SETS[abilityId] ?? SETS.predatorRush!;
   // Relentless Barrage: both arms swing round in big circles, forward over the top and down, one half a turn behind the other; the body leans into it.
   if (abilityId === 'relentlessBarrage' && fl.blow >= 0) {
-    const turn = 180 - ((fl.ageS * 540) % 360); // 1.5 turns a second, the hand moving forward and down at the front
+    const turn = 180 - ((fl.ageS * 1260) % 360); // 3.5 turns a second, the hand moving forward and down at the front
+    // The legs run all the while: a fast stride with the knees lifting in turn.
+    const stride = fl.ageS * Math.PI * 2 * 3.4;
+    const lift = (p: number): number => -20 - 62 * Math.max(0, Math.cos(p));
     const swing = blendPose(
       base,
       {
@@ -2626,8 +2629,8 @@ export function kamawFlurryPose(
         head: deg(10),
         armFront: limb(turn, 6),
         armBack: limb(turn + 180, 6),
-        legFront: limb(32, -38),
-        legBack: limb(-28, -34),
+        legFront: limb(46 * Math.sin(stride), lift(stride)),
+        legBack: limb(-46 * Math.sin(stride), lift(stride + Math.PI)),
       },
       ease(Math.min(1, fl.ageS / 0.25)),
     );

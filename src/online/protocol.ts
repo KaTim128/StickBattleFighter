@@ -100,6 +100,9 @@ export type ClientMessage =
   | { readonly t: 'bots'; readonly fill: BotFill; readonly difficulty: BotLevel }
   /** Choose a side in 2 vs 2 (each side holds two players). */
   | { readonly t: 'team'; readonly team: 0 | 1 }
+  /** The host swaps two players' places, or moves one to an open seat, in a four-player 2 vs 2. */
+  | { readonly t: 'swapseats'; readonly a: string; readonly b: string }
+  | { readonly t: 'moveseat'; readonly id: string; readonly team: 0 | 1 }
   | { readonly t: 'ready'; readonly ready: boolean }
   | { readonly t: 'start' }
   | { readonly t: 'chat'; readonly text: string }
@@ -276,6 +279,14 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
       return m.team === 0 || m.team === 1
         ? { ok: true, value: { t: 'team', team: m.team } }
         : bad('bad-message', 'A team is 0 or 1.');
+    case 'swapseats':
+      return typeof m.a === 'string' && typeof m.b === 'string' && m.a.length <= 40 && m.b.length <= 40
+        ? { ok: true, value: { t: 'swapseats', a: m.a, b: m.b } }
+        : bad('bad-message', 'Pick two players.');
+    case 'moveseat':
+      return typeof m.id === 'string' && m.id.length <= 40 && (m.team === 0 || m.team === 1)
+        ? { ok: true, value: { t: 'moveseat', id: m.id, team: m.team } }
+        : bad('bad-message', 'Pick a player and a side.');
     case 'ready':
       return typeof m.ready === 'boolean'
         ? { ok: true, value: { t: 'ready', ready: m.ready } }

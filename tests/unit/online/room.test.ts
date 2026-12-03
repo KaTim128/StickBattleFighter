@@ -572,3 +572,53 @@ describe('2 vs 2 with bots', () => {
     expect(r.setup().players.some((p) => p.bot)).toBe(false);
   });
 });
+
+/** Joining a bot game and moving seats (owner, 03/12/2026). Views name seats p1 to p4 by join order. */
+describe('2 vs 2 seating', () => {
+  const teams = (r: Room) => r.view('a').members.map((m) => m.team);
+
+  it('a player joining two against the bots lands beside the host, not on the bots side', () => {
+    const r = room();
+    r.join('a', 'Alice', 0);
+    r.setMode('a', '2v2');
+    r.setBots('a', 'foes', 'easy');
+    r.join('b', 'Bob', 0);
+    expect(teams(r)).toEqual([0, 0]);
+  });
+
+  it('the host swaps two players in a four-player game: their sides and places are exchanged', () => {
+    const r = room();
+    r.join('a', 'A', 0);
+    r.setMode('a', '2v2');
+    for (const id of ['b', 'c', 'd']) r.join(id, id.toUpperCase(), 0);
+    expect(teams(r)).toEqual([0, 1, 0, 1]);
+    expect(r.swapSeats('b', 'p1', 'p2')).toMatchObject({ ok: false, code: 'not-host' });
+    expect(r.swapSeats('a', 'p1', 'p2').ok).toBe(true);
+    const v = r.view('a');
+    expect(v.members.map((m) => m.name)).toEqual(['B', 'A', 'C', 'D']);
+    expect(v.members.map((m) => m.team)).toEqual([0, 1, 0, 1]); // B now holds the first seat, the host the second (their sides swapped)
+    expect(v.you).toBe('p2'); // the host moved with their place
+    expect(r.swapSeats('a', 'p1', 'p9')).toMatchObject({ ok: false });
+    expect(r.swapSeats('a', 'p2', 'p2')).toMatchObject({ ok: false });
+  });
+
+  it('the host moves a player to an open seat, never onto a full side; bot games cannot move seats', () => {
+    const r = room();
+    r.join('a', 'A', 0);
+    r.setMode('a', '2v2');
+    for (const id of ['b', 'c']) r.join(id, id.toUpperCase(), 0);
+    expect(teams(r)).toEqual([0, 1, 0]);
+    expect(r.moveSeat('a', 'p3', 1).ok).toBe(true); // side B had one player
+    expect(teams(r)).toEqual([0, 1, 1]);
+    expect(r.moveSeat('a', 'p1', 1)).toMatchObject({ ok: false, code: 'room-full' });
+    expect(parseClientMessage('{"t":"swapseats","a":"p1","b":"p2"}').ok).toBe(true);
+    expect(parseClientMessage('{"t":"moveseat","id":"p1","team":1}').ok).toBe(true);
+    expect(parseClientMessage('{"t":"moveseat","id":"p1","team":2}').ok).toBe(false);
+    const bots = room();
+    bots.join('a', 'A', 0);
+    bots.setMode('a', '2v2');
+    bots.setBots('a', 'foes', 'easy');
+    bots.join('b', 'B', 0);
+    expect(bots.swapSeats('a', 'p1', 'p2')).toMatchObject({ ok: false });
+  });
+});

@@ -72,7 +72,7 @@ const hitMeIfYouDare: AbilityDef = {
   name: 'Hit Me If You Dare',
   label: 'DARE',
   description:
-    'Stands completely still for 3 seconds with his hands behind his back, taking 90% more defence. When the 3 seconds end, every attacker takes 1.5 times the damage they really dealt to him. If nobody attacks, nothing is returned.',
+    'Stands tall and still for 3 seconds in a hero pose, taking only 5% of every hit. Then for 5 seconds each blow he lands deals twice the damage he took, and never less than his usual punch.',
   icon: 'hit-me-if-you-dare',
   slot: 'a2',
   staminaCost: 20,
@@ -87,8 +87,8 @@ const hitMeIfYouDare: AbilityDef = {
     type: 'buff',
     durationS: 3,
     speedFactor: 1,
-    damageTakenFactor: 1 / 1.9, // defence +90%, the way Rampage Mode's +25% defence is written (owner 18/11/2026)
-    retaliation: { returnFactor: 1.5 },
+    damageTakenFactor: 0.05, // he blocks 95% of everything for the three seconds (owner 03/12/2026)
+    retaliation: { paybackFactor: 2, paybackS: 5 },
   },
   vfx: 'hit-me-if-you-dare',
   sfx: { cast: 'rampage-grunt', release: 'goliath-dare-stand', impact: 'goliath-dare-return' },

@@ -457,11 +457,43 @@ export class OnlineLobby {
         m.connected ? (m.ready ? 'READY' : 'not ready') : 'away',
       );
       if (m.connected && m.ready) li.classList.add('on');
+      li.dataset.id = m.id;
       return li;
     };
     const level = v.difficulty[0]!.toUpperCase() + v.difficulty.slice(1);
     const bot = (): HTMLElement => row('Bot', `${level} AI`, 'ready', 'ol-bot on');
     const open = (): HTMLElement => row('Open seat', 'waiting...', '', 'ol-wait');
+    // The host drags a player onto another to swap their places, or onto an open seat to move there (four-player 2 vs 2 only).
+    const me = v.members.find((m) => m.id === v.you);
+    const movable = !!me?.host && v.mode === '2v2' && v.bots === 'none';
+    if (movable) {
+      card.append(el('div', 'ol-drag-hint', 'Drag a player onto another seat to swap'));
+      list.classList.add('ol-movable');
+      list.addEventListener('pointerdown', (e) => {
+        const from = (e.target as HTMLElement).closest<HTMLElement>('li[data-id]');
+        if (!from || e.button > 0) return;
+        const a = from.dataset.id!;
+        from.classList.add('dragging');
+        const finish = (up: PointerEvent): void => {
+          window.removeEventListener('pointerup', finish);
+          window.removeEventListener('pointercancel', cancel);
+          from.classList.remove('dragging');
+          const to = document
+            .elementFromPoint(up.clientX, up.clientY)
+            ?.closest<HTMLElement>('li[data-id], li[data-open-team]');
+          if (!to || to === from) return;
+          if (to.dataset.id) this.client.send({ t: 'swapseats', a, b: to.dataset.id });
+          else this.client.send({ t: 'moveseat', id: a, team: to.dataset.openTeam === '1' ? 1 : 0 });
+        };
+        const cancel = (): void => {
+          window.removeEventListener('pointerup', finish);
+          window.removeEventListener('pointercancel', cancel);
+          from.classList.remove('dragging');
+        };
+        window.addEventListener('pointerup', finish);
+        window.addEventListener('pointercancel', cancel);
+      });
+    }
     if (v.mode === '2v2') {
       for (const t of [0, 1] as const) {
         const here = v.members.filter((m) => m.team === t);
@@ -470,7 +502,14 @@ export class OnlineLobby {
         const slots = Math.max(0, 2 - here.length - bots);
         const side = el('li', 'ol-side-h', t === 0 ? 'TEAM A' : 'TEAM B');
         list.append(side, ...here.map(rowOf), ...Array.from({ length: bots }, bot));
-        if (v.bots === 'none' || here.length + bots < 2) list.append(...Array.from({ length: slots }, open));
+        if (v.bots === 'none' || here.length + bots < 2)
+          list.append(
+            ...Array.from({ length: slots }, () => {
+              const seat = open();
+              seat.dataset.openTeam = String(t);
+              return seat;
+            }),
+          );
       }
     } else {
       list.append(...v.members.map(rowOf));

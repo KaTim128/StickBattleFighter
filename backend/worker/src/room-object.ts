@@ -311,9 +311,13 @@ export class RoomObject {
                   ? room.setBots(id, m.fill, m.difficulty)
                   : m.t === 'team'
                     ? room.setTeam(id, m.team)
-                    : m.t === 'start'
-                      ? room.start(id)
-                      : leave();
+                    : m.t === 'swapseats'
+                      ? room.swapSeats(id, m.a, m.b)
+                      : m.t === 'moveseat'
+                        ? room.moveSeat(id, m.id, m.team)
+                        : m.t === 'start'
+                          ? room.start(id)
+                          : leave();
     if (!r.ok) {
       this.error(ws, r.code, r.message);
       return;

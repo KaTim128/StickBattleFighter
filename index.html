@@ -924,6 +924,9 @@
       .ol-members li.on .ol-state { color: #6fe08a; opacity: 1; }
       .ol-members li.ol-bot { background: rgba(120, 160, 255, 0.14); }
       .ol-members li.ol-wait { opacity: 0.55; }
+      .ol-drag-hint { font: 700 calc(var(--olu) * 0.7)/1.2 system-ui, sans-serif; opacity: 0.55; margin: calc(var(--olu) * 0.2) 0; }
+      .ol-members.ol-movable li[data-id], .ol-members.ol-movable li[data-open-team] { touch-action: none; }
+      .ol-members li.dragging { outline: 2px solid #ff9a2e; background: rgba(255, 154, 46, 0.25); }
       .ol-wait { margin: 0; font-size: var(--olu); }
       .ol-crew { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--olu) * 0.4); min-width: 0; }
       .ol-foot { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--olu) * 1.2); }

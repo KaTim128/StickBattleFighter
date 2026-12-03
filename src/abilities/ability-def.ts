@@ -951,10 +951,11 @@ export interface BuffDelivery {
   /** The caster is drawn this much bigger while it lasts (Rampage Mode, owner 13/11/2026: 1.1). */
   readonly sizeFactor?: number;
   /**
-   * Hit Me If You Dare (Goliath): every point of health the caster really loses to an enemy while it lasts (after defence, never blocked or dodged
-   * damage) is added up per attacker; when it ends each attacker takes `returnFactor` times what they dealt. Nobody attacked: nothing returns.
+   * Hit Me If You Dare (Goliath, owner 03/12/2026): the health the caster really loses to enemies while it lasts (after defence, never blocked or
+   * dodged damage) is added up. When it ends he gets `paybackS` seconds in which every blow he lands hits for `paybackFactor` times that total, and
+   * never for less than his own average basic punch (so nobody attacking leaves him no worse than usual).
    */
-  readonly retaliation?: { readonly returnFactor: number };
+  readonly retaliation?: { readonly paybackFactor: number; readonly paybackS: number };
   /**
    * Unshakable Stance (Goliath): he cannot be knocked down while it lasts (a floored blow becomes a stagger he shrugs off at once and he stands
    * back up if already down), and `knockbackResist` of every push is absorbed. He can still be hurt.

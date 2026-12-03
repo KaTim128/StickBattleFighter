@@ -125,7 +125,7 @@ export class Room {
       name: name.slice(0, MAX_NAME_LENGTH),
       fighter: null,
       ready: false,
-      team: this.sideWithRoom(),
+      team: this.mode === '2v2' && this.bots === 'foes' ? 0 : this.sideWithRoom(), // two players against the bots always stand together
       connectedAt: nowS,
       droppedAt: null,
     });
@@ -204,6 +204,50 @@ export class Room {
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
     // Two players against the bots always stand together.
     m.team = this.mode === '2v2' && this.bots === 'foes' ? 0 : team;
+    this.unready();
+    return ok(undefined);
+  }
+
+  /** The lobby seat label a view carries ("p1" to "p4", by join order) as an index into the members, or -1. */
+  private labelIndex(label: string): number {
+    const n = /^p([1-4])$/.exec(label);
+    return n && Number(n[1]) <= this.members.size ? Number(n[1]) - 1 : -1;
+  }
+
+  /**
+   * The host swaps two players' places in a four-player 2 vs 2 (no bots): their sides and their order on the sides are exchanged, so each takes
+   * the other's seat in the fight (owner, 03/12/2026: drag one player onto another).
+   */
+  swapSeats(id: string, aId: string, bId: string): RoomResult {
+    if (id !== this.hostId) return fail('not-host', 'Only the host moves players.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    if (this.mode !== '2v2' || this.bots !== 'none')
+      return fail('bad-message', 'Seats are moved in a four-player 2 vs 2.');
+    const entries = [...this.members.entries()];
+    const i = this.labelIndex(aId);
+    const j = this.labelIndex(bId);
+    if (i < 0 || j < 0 || i === j) return fail('bad-message', 'Pick two players in the room.');
+    const a = entries[i]![1];
+    const b = entries[j]![1];
+    [entries[i], entries[j]] = [entries[j]!, entries[i]!];
+    [a.team, b.team] = [b.team, a.team];
+    this.members.clear();
+    for (const [k, v] of entries) this.members.set(k, v);
+    this.unready();
+    return ok(undefined);
+  }
+
+  /** The host moves a player to an open seat on a side (four-player 2 vs 2, no bots). */
+  moveSeat(id: string, playerId: string, team: 0 | 1): RoomResult {
+    if (id !== this.hostId) return fail('not-host', 'Only the host moves players.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    if (this.mode !== '2v2' || this.bots !== 'none')
+      return fail('bad-message', 'Seats are moved in a four-player 2 vs 2.');
+    const m = [...this.members.values()][this.labelIndex(playerId)];
+    if (!m) return fail('bad-message', 'That player is not in the room.');
+    if ([...this.members.values()].filter((x) => x.team === team && x !== m).length >= 2)
+      return fail('room-full', 'That side is full.');
+    m.team = team;
     this.unready();
     return ok(undefined);
   }

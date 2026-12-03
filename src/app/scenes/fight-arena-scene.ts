@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { AbilityHudState, CastBlock } from '../../abilities/ability-caster';
-import type { MirrorDelivery, SummonSpec } from '../../abilities/ability-def';
+import type { BuffEffect, MirrorDelivery, SummonSpec } from '../../abilities/ability-def';
 import {
   ABILITY_SLOTS,
   type AbilityDef,
@@ -247,6 +247,8 @@ const MISS_CALLOUT_RANGE_M = 2.4;
 const SHIELD_FLARE_S = 0.35;
 /** How long the catcher's counter swing shows (Humiliating Reversal), seconds. */
 const COUNTER_SWING_S = 0.4;
+/** The most Hit Me If You Dare's payback can multiply his damage by. */
+const PAYBACK_MAX_FACTOR = 8;
 /** A body burned by fire chars to this before it crumbles to ash. */
 const CHARCOAL = 0x2a1c14;
 /** Every fighter killed by fire crumbles into embers and ash (Effects library id). */
@@ -1404,14 +1406,18 @@ export class FightArenaScene implements ArenaScene {
             f.combatant.dropCrystalArmour();
             f.combatant.dropCrystalShield();
           }
-          // Hit Me If You Dare ends: what he really took comes back on whoever dealt it (nothing taken: nothing returns).
-          if (f.buff.retaliation && !f.combatant.isKo) this.returnDamage(f, f.buff.retaliation.returnFactor);
-          f.buff = null;
-          f.buffSourceId = null;
+          // Hit Me If You Dare ends: the three still seconds turn into five of payback (his blows carry what he took, doubled).
+          const payback = f.buff.retaliation && !f.combatant.isKo ? this.startPayback(f) : null;
+          if (payback)
+            f.buff = payback; // the ability's cooldown still waits (`buffSourceId` stays) until the payback is over
+          else {
+            f.buff = null;
+            f.buffSourceId = null;
+            if (f.caster) f.caster.cooldownScale = 1;
+          }
           f.combatant.damageTakenScale = 1;
           f.combatant.knockdownImmune = false;
           f.retaliationLog.clear();
-          if (f.caster) f.caster.cooldownScale = 1;
         }
       }
       // Crystal Fists last a few seconds; a KO or another ability ends them early. A hit does not.
@@ -4268,41 +4274,52 @@ export class FightArenaScene implements ArenaScene {
     }
   }
 
-  /** Hit Me If You Dare ends: each attacker takes `factor` times the health they really took from him (whole points, never blockable). */
-  private returnDamage(f: FighterEntity, factor: number): void {
+  /** Goliath's average basic punch: the damage of each move in his tap chain (the floor for Hit Me If You Dare's payback). */
+  private averageTapDamage(f: FighterEntity): number {
+    const moves = f.def.moves;
+    let id: string | undefined = f.def.starters.tap;
+    let sum = 0;
+    let n = 0;
+    while (id && moves[id] && n < 8) {
+      sum += moves[id]!.damage;
+      n++;
+      id = moves[id]!.next?.tap;
+    }
+    return n > 0 ? sum / n : 20;
+  }
+
+  /**
+   * Hit Me If You Dare ends (owner, 03/12/2026): for the next few seconds every blow he lands carries twice the health he really lost, and never
+   * less than his usual punch. The tally is damage dealt, so it is compared with his average tap damage; the result is a multiplier on his damage.
+   */
+  private startPayback(f: FighterEntity): (BuffEffect & { leftS: number }) | null {
+    const r = f.buff?.retaliation;
+    if (!r) return null;
+    let took = 0;
+    for (const v of f.retaliationLog.values()) took += v;
+    const factor = Math.min(PAYBACK_MAX_FACTOR, Math.max(1, (took * r.paybackFactor) / this.averageTapDamage(f)));
     const def = f.buffSourceId && f.caster ? f.caster.slotOf(f.buffSourceId) : null;
     const source = def && f.caster ? f.caster.def(def) : null;
-    for (const [name, dealt] of f.retaliationLog) {
-      const foe = this.fighters.find((x) => x.name === name);
-      if (!foe || foe.combatant.isKo || dealt <= 0) continue;
-      const back = Math.round(dealt * factor);
-      const before = foe.combatant.hp;
-      foe.combatant.takeUnguardedDamage(back);
-      const real = before - foe.combatant.hp;
-      this.events.push({
-        kind: foe.combatant.isKo ? 'ko' : 'hit',
-        target: foe.name,
-        x: foe.x,
-        y: foe.y - headTop(foe),
-        amount: real,
+    if (source)
+      this.abilities?.emit({
+        kind: 'impact',
+        ability: source.id,
+        look: source.look,
+        vfx: source.vfx,
+        sfx: source.sfx.impact,
+        x: f.x,
+        y: f.y,
+        radiusM: 1.6,
       });
-      this.tallyHit(f, foe, before, false, foe.combatant.isKo ? 'ko' : 'hit');
-      f.caster?.onDamage(real, 0);
-      foe.flashS = Math.max(foe.flashS, 0.2);
-      if (source)
-        this.abilities?.emit({
-          kind: 'impact',
-          ability: source.id,
-          look: source.look,
-          vfx: source.vfx,
-          sfx: source.sfx.impact,
-          x: foe.x,
-          y: foe.y,
-          radiusM: 1.4,
-        });
-    }
-    f.retaliationLog.clear();
     this.shake.addTrauma(0.4);
+    return {
+      durationS: r.paybackS,
+      speedFactor: 1,
+      damageTakenFactor: 1,
+      outgoingDamageFactor: factor,
+      label: `PAYBACK x${factor.toFixed(1)}`,
+      leftS: r.paybackS,
+    };
   }
 
   /**

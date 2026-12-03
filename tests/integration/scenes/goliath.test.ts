@@ -154,30 +154,36 @@ describe('Goliath', () => {
     t.scenes.clear();
   }, 60_000);
 
-  it('Hit Me If You Dare: returns 1.5 times what he really lost, and nothing when nobody attacks', async () => {
+  it('Hit Me If You Dare: blocks 95% for three seconds, then five seconds of blows worth twice what he took, never less than his punch', async () => {
+    const d = GOLIATH_KIT.a2.delivery;
+    if (d.type !== 'buff' || !d.retaliation) throw new Error('a buff with a payback');
+    expect(d.durationS).toBe(3);
+    expect(d.damageTakenFactor).toBeCloseTo(0.05, 6);
+    expect(d.retaliation).toEqual({ paybackFactor: 2, paybackS: 5 });
+
+    // Nobody attacks: the payback is just his normal damage.
     const quiet = await setup(1.1);
-    const quietHp = quiet.foe().combatant.hp;
     quiet.cast('a2');
     quiet.run(3.6);
-    expect(quiet.foe().combatant.hp).toBe(quietHp);
+    expect(quiet.me().buff?.outgoingDamageFactor).toBe(1);
+    expect(quiet.me().buff?.leftS).toBeGreaterThan(4);
+    quiet.run(5.2);
+    expect(quiet.me().buff).toBeNull();
     expect(quiet.me().combatant.hp).toBe(quiet.me().combatant.stats.maxHp);
     quiet.scenes.clear();
 
+    // Attacked: he takes about 5% of the blows, and the payback never drops below his usual punch.
     const t = await setup(1.1);
     t.cast('a2');
     t.run(0.3);
     t.scene.dummyAttacks = true;
     t.run(2.6);
     t.scene.dummyAttacks = false;
-    const dealt = t.me().combatant.stats.maxHp - t.me().combatant.hp;
-    expect(dealt).toBeGreaterThan(0);
-    const before = t.foe().combatant.hp;
+    const lost = t.me().combatant.stats.maxHp - t.me().combatant.hp;
+    expect(lost).toBeGreaterThanOrEqual(0);
     t.run(0.7);
-    const back = before - t.foe().combatant.hp;
-    expect(back).toBeGreaterThan(0);
-    // Whole points of 1.5 times the health he lost, which the soak made small (a late jab may add one more blow).
-    expect(Math.abs(back - Math.round(dealt * 1.5))).toBeLessThanOrEqual(Math.round(dealt * 1.5) * 0.6 + 2);
-    expect(t.me().retaliationLog.size).toBe(0); // cleared once paid
+    expect(t.me().buff?.outgoingDamageFactor).toBeGreaterThanOrEqual(1);
+    expect(t.me().retaliationLog.size).toBe(0);
     t.scenes.clear();
   }, 60_000);
 
