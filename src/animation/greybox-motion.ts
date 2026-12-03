@@ -575,44 +575,26 @@ function fourArmIdle(timeS: number, bones: BoneLengths): Pose {
 }
 
 /**
- * BRUISER IDLE (Goliath, owner 03/12/2026: "confidence and physical dominance ... occasionally flex his arms, crack his knuckles or roll his
- * shoulders"): standing straight, arms hanging down and legs straight (owner, 03/12/2026), chest out as if nothing can touch him. Over a 9 s loop he
- * cracks his knuckles (the lead fist into the other palm), then flexes both arms up, then rolls his shoulders; between them he only breathes.
+ * BRUISER RELAXED STAND (Goliath, owner 03/12/2026: "idle stance should be straight down for the arms, and the legs straight, a little bent"): standing
+ * tall, the arms hanging straight down, the legs nearly straight with a slight soft bend, only a slow breath moving him. His fighting stance is the
+ * default boxer guard (the same as the Training Dummy's), see `idlePose`.
  */
 export function bruiserIdle(timeS: number, bones: BoneLengths): Pose {
   const legs = bones.thigh + bones.shin;
-  const cyc = (timeS % 9) / 9;
-  /** A smooth bump: 0 before `a`, up to 1 over a..b, held to c, back to 0 by d. */
-  const bump = (a: number, b: number, c: number, d: number): number => {
-    if (cyc <= a || cyc >= d) return 0;
-    const k = cyc < b ? (cyc - a) / (b - a) : cyc > c ? (d - cyc) / (d - c) : 1;
-    return k * k * (3 - 2 * k);
-  };
-  const crack = bump(0.12, 0.2, 0.3, 0.36);
-  const flex = bump(0.5, 0.58, 0.7, 0.78);
-  const roll = bump(0.84, 0.88, 0.94, 0.99);
   const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.4);
-  const rollSwing = roll * Math.sin(timeS * TAU * 1.4);
-  const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
   return {
-    lean: deg(breath * 1.2 - flex * 4 + rollSwing * 3),
-    head: deg(crack * 4 - flex * 6),
-    // Low, wide fists; the lead fist comes across to the rear palm to crack; both arms curl up to flex.
-    armFront: {
-      root: deg(lerp(lerp(5 + breath * 1.5, 70, crack), 110, flex) + rollSwing * 8),
-      bend: deg(lerp(lerp(6, 125, crack), 135, flex)),
-    },
-    armBack: {
-      root: deg(lerp(lerp(-5 - breath * 1.5, 55, crack), -105, flex) - rollSwing * 8),
-      bend: deg(lerp(lerp(6, 110, crack), 135, flex)),
-    },
-    legFront: legIk(0.07, legs * 0.995 - breath * 0.006, bones.thigh, bones.shin),
-    legBack: legIk(-0.07, legs * 0.995 - (1 - breath) * 0.006, bones.thigh, bones.shin),
+    lean: deg(breath * 1.2),
+    head: 0,
+    armFront: { root: deg(5 + breath * 1.5), bend: deg(6) },
+    armBack: { root: deg(-5 - breath * 1.5), bend: deg(6) },
+    legFront: legIk(0.07, legs * 0.97 - breath * 0.006, bones.thigh, bones.shin),
+    legBack: legIk(-0.07, legs * 0.97 - (1 - breath) * 0.006, bones.thigh, bones.shin),
   };
 }
 
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
-  if (style === 'bruiser') return bruiserIdle(timeS, bones);
+  // Goliath fights from the same guard as the Training Dummy (the boxer default); `relaxedPose` gives his straight stand.
+  if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');
   if (style === 'fourarm') return fourArmIdle(timeS, bones);
   if (style === 'magician') return magicianIdle(timeS, bones);
   if (style === 'calligrapher') return calligrapherIdle(timeS, bones);
@@ -988,10 +970,10 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
     style === 'temporal' ||
     style === 'calligrapher' ||
     style === 'magician' ||
-    style === 'crystal' ||
-    style === 'bruiser'
+    style === 'crystal'
   )
     return idlePose(timeS, bones, style);
+  if (style === 'bruiser') return bruiserIdle(timeS, bones);
   if (style === 'samurai') return samuraiIdle(timeS, bones, 1);
   const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.3);
   const shift = Math.sin(timeS * TAU * 0.11);

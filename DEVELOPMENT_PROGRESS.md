@@ -1204,3 +1204,4 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Checks: tsc clean; unit tests pass; build ok. Pre-existing and left alone: `backend/worker/src/room-object.ts(186)` type error (`difficulty`), and 9 lint errors that fail CI.
 - Not verified: on a real iPhone or Safari.
 - 03/12/2026: Goliath idle (and select portrait) stands straight: arms down, legs straight, head radius 0.17 to 0.14 (owner). Seen in a training-yard screenshot only; the select screen itself was not screenshotted.
+- 03/12/2026: Goliath fighting stance = Training Dummy's boxer guard; relaxed idle and select portrait = arms straight down, legs nearly straight; head radius 0.12 (owner). Seen in a training-yard screenshot; the select screen was not screenshotted.
