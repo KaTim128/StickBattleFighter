@@ -813,6 +813,11 @@ export interface FlurryDelivery {
   /** Follows the movement input while it runs. */
   readonly steered?: boolean;
   /**
+   * Turns to face the nearest enemy he can see (within `trackM`, default 6 m) while it runs, wherever that enemy stands, so the blows are thrown at it
+   * and never at a stale direction (Goliath's ultimate, owner 04/12/2026). A blinded or darkened caster cannot find one and keeps the way he is steered.
+   */
+  readonly tracks?: { readonly trackM?: number };
+  /**
    * Nothing the enemy does staggers, flinches, pushes or floors the caster while it runs (Goliath's ultimate): he still takes every point of
    * damage, so it is not invulnerability.
    */

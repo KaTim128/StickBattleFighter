@@ -340,7 +340,10 @@ interface FlurryAction {
   readonly casterId: string;
   readonly def: AbilityDef;
   ageS: number;
+  /** Where he is steered (the way he walks). */
   dir: Vec2;
+  /** Where he faces: `dir`, or towards the enemy a tracking flurry has found. */
+  face: Vec2;
   /** Index of the next blow to land, and the leap in progress (metres left). */
   next: number;
   leapLeftM: number;
@@ -660,7 +663,11 @@ const GRENADE_STICK_MAX_Z_M = 1.9;
 const GRENADE_ARM_K = 0.12;
 
 /** How fast a steered flurry can turn to follow its caster's steering, radians per second. */
+/** How far a tracking flurry looks for an enemy to face, metres from his feet. */
+const FLURRY_TRACK_M = 6;
 const FLURRY_TURN_RAD_PER_S = 7;
+/** How fast a tracking flurry turns to keep facing its enemy, radians per second (about a half turn in a quarter second). */
+const FLURRY_TRACK_TURN_RAD_PER_S = 12;
 
 const rotate = (v: Vec2, rad: number): Vec2 => ({
   x: v.x * Math.cos(rad) - v.y * Math.sin(rad),
@@ -1390,6 +1397,7 @@ export class AbilityWorld {
           def,
           ageS: 0,
           dir,
+          face: dir,
           next: 0,
           leapLeftM: 0,
           lastHit: -1,
@@ -2827,7 +2835,35 @@ export class AbilityWorld {
         const ang = Math.abs(diff) < Math.abs(turn) ? want : cur + turn;
         a.dir = { x: Math.cos(ang), y: Math.sin(ang) };
       }
-      host.face?.(a.casterId, a.dir);
+    }
+    // Facing: towards the nearest enemy he can see (wherever it stands, even behind him), else the way he is steered.
+    if (d.steered) {
+      let want = a.dir;
+      if (d.tracks) {
+        const reach = d.tracks.trackM ?? FLURRY_TRACK_M;
+        let best: { x: number; y: number } | null = null;
+        let bestGap = Number.POSITIVE_INFINITY;
+        for (const f of host.fighters()) {
+          if (this.friendly(f, a.casterId, host) || !f.hittable) continue;
+          if (host.sees && !host.sees(a.casterId, f.id)) continue; // blinded or in the dark: no target found
+          const gap = Math.hypot(f.x - meNow.x, f.y - meNow.y);
+          if (gap <= reach + f.radiusM && gap < bestGap) {
+            best = f;
+            bestGap = gap;
+          }
+        }
+        if (best && bestGap > 1e-3) want = { x: (best.x - meNow.x) / bestGap, y: (best.y - meNow.y) / bestGap };
+      }
+      const cur = Math.atan2(a.face.y, a.face.x);
+      let diff = Math.atan2(want.y, want.x) - cur;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (d.tracks) {
+        const step = FLURRY_TRACK_TURN_RAD_PER_S * dtS;
+        const ang = Math.abs(diff) <= step ? cur + diff : cur + Math.sign(diff) * step;
+        a.face = { x: Math.cos(ang), y: Math.sin(ang) };
+      } else a.face = a.dir; // steering already turns at its own limited rate
+      host.face?.(a.casterId, a.face);
     }
     while (a.next < d.hits.length && a.blowS >= d.hits[a.next]!.atS) {
       this.flurryBlow(a, d.hits[a.next]!, host);
@@ -2849,6 +2885,8 @@ export class AbilityWorld {
 
   private flurryBlow(a: FlurryAction, h: FlurryHit, host: AbilityHost): void {
     const me = host.position(a.casterId);
+    // A tracking flurry throws every blow the way he faces now (towards the enemy), not the way he was last steered.
+    const aim = a.def.delivery.type === 'flurry' && a.def.delivery.tracks ? a.face : a.dir;
     // Goliath's barrage: with an enemy close enough, this blow is an uppercut that throws it up.
     const up = h.uppercut;
     const upper =
@@ -2880,10 +2918,10 @@ export class AbilityWorld {
       const gap = Math.hypot(vx, vy);
       if (gap > h.reachM + f.radiusM) continue;
       if (h.shape === 'cone' && gap > 0.5) {
-        const cos = (vx * a.dir.x + vy * a.dir.y) / gap;
+        const cos = (vx * aim.x + vy * aim.y) / gap;
         if (Math.acos(Math.max(-1, Math.min(1, cos))) > (h.halfArcRad ?? 0.9)) continue;
       }
-      const away = h.shape === 'cone' || gap < 1e-6 ? a.dir : { x: vx / gap, y: vy / gap };
+      const away = h.shape === 'cone' || gap < 1e-6 ? aim : { x: vx / gap, y: vy / gap };
       if (!this.hit(host, a.casterId, f.id, payload, away, a.def.look?.hitFlash)) continue;
       any = true;
       if (lift) this.beginLift(a.casterId, a.def, away, f, { ...lift, immuneS: 0 }, host);
@@ -2901,10 +2939,10 @@ export class AbilityWorld {
     // Furniture and doors in the way take the blow too; a miss still swishes.
     host.hitEnvironment(
       a.casterId,
-      { x: me.x + a.dir.x * h.reachM * 0.6, y: me.y + a.dir.y * h.reachM * 0.6 },
+      { x: me.x + aim.x * h.reachM * 0.6, y: me.y + aim.y * h.reachM * 0.6 },
       Math.max(0.6, h.reachM * 0.5),
       payload,
-      a.dir,
+      aim,
       false,
     );
     if (!any)
@@ -2916,8 +2954,8 @@ export class AbilityWorld {
         sfx: h.sfx ?? a.def.sfx.release,
         x: me.x,
         y: me.y,
-        dirX: a.dir.x,
-        dirY: a.dir.y,
+        dirX: aim.x,
+        dirY: aim.y,
       });
   }
 

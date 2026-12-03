@@ -13,6 +13,9 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Goliath ultimate targeting (04/12/2026, TD-219)
+- Done: 360-degree blows, facing the nearest visible enemy, blind respected, duplicate-hit check, server plus phone test. Protocol 8. Not verified: real devices, the look in a browser.
+
 ## Fixes batch and Blinding Light (04/12/2026, TD-216, TD-217)
 - Done: loadouts sent online (protocol 6), Spin Cycle hardening, Fire Beam stationary and 8 m, tutorial (no fight-back, no stick dodge, practice crates, bigger Next), Aerion's Blinding Light replacing Feather Guard.
 - Tests: `npx tsc --noEmit`, `npx vitest run` (228 files pass), tutorial e2e on mobile-chromium pass. Biome: only the two older `noVoidTypeReturn` errors remain.

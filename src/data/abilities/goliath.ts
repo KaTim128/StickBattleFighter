@@ -29,9 +29,9 @@ const barrageHits: FlurryHit[] = Array.from({ length: BARRAGE_BLOWS }, (_, i) =>
   const heavier = last || i % 6 === 5;
   return {
     atS: BARRAGE_GAP_S * (i + 1) - 0.05,
-    shape: 'cone' as const,
+    // All round him: whoever is inside his reach is hit, in front, to a side or behind (owner, 04/12/2026).
+    shape: 'circle' as const,
     reachM: 1.6,
-    halfArcRad: 0.7,
     damageFactor: last ? 2 : 1,
     knockbackFactor: last ? 4 : 0.35,
     ...(last ? { heavy: true } : {}),
@@ -265,7 +265,7 @@ const relentlessBarrage: AbilityDef = {
   name: "Who's the Dummy Now?",
   label: 'BARRAGE',
   description:
-    "For 8 seconds, walks 40% faster than normal wherever he is steered, standing in a boxer's guard when not moving. Whenever an enemy is within reach he throws alternating punches without pause (nothing is thrown at empty air). With an enemy close, an uppercut joins every sixth punch, hitting harder and throwing the enemy up; the punches between hurt without staggering. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.",
+    "For 8 seconds, walks 40% faster than normal wherever he is steered, standing in a boxer's guard when not moving. Whenever an enemy is within reach, in front of him, to a side or behind, he turns to face them and throws alternating punches without pause (nothing is thrown at empty air). With an enemy close, an uppercut joins every sixth punch, hitting harder and throwing the enemy up; the punches between hurt without staggering. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.",
   icon: 'relentless-barrage',
   slot: 'ult',
   staminaCost: 0,
@@ -283,6 +283,7 @@ const relentlessBarrage: AbilityDef = {
     steered: true,
     unstoppable: true,
     engageM: 2,
+    tracks: {},
     hits: barrageHits,
   },
   vfx: 'relentless-barrage',

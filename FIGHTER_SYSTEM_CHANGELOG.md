@@ -277,3 +277,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 - Also: Inferno's Fire Beam stands still and reaches 8 m; Bohemeth's Spin Cycle lets go of a runaway swing; loadouts travel online (protocol 6).
 - [x] `tests/integration/scenes/blinding-light.test.ts` (single player timings, server and phone).
 - [ ] Look in a browser: the flash, the white-out and its fade, the DAZZLED tag, the new pose and icon.
+
+## 04/12/2026 - Goliath: ultimate hits all round and faces the enemy
+- Blows are circles round him; new flurry `tracks` turns him to the nearest enemy he can see (not while blinded).
+- [x] Tests as in TD-219. [ ] Look in a browser: he turns to an enemy circling behind him and the punches read as aimed at them.
