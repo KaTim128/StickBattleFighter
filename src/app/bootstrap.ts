@@ -481,11 +481,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       note.textContent = text;
       note.classList.add('show');
     };
-    const retry = (): void => {
+    const retry = (detail?: string): void => {
       if (note.classList.contains('final') || reconnectTimer) return;
       if (attempts >= 15) return finish('Could not reconnect to the room.');
       attempts++;
-      showNote('Connection lost: reconnecting...');
+      showNote(detail ? `Connection lost: ${detail}. Reconnecting...` : 'Connection lost: reconnecting...');
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
         client.reconnect();
@@ -504,10 +504,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         if (!note.classList.contains('final')) note.classList.remove('show');
       },
       error: (m) => finish(m),
-      closed: (reason) => {
+      closed: (reason, detail) => {
         if (note.classList.contains('final')) return;
         if (reason === 'expired' || reason === 'host-left' || reason === 'kicked') finish('The room was closed.');
-        else retry();
+        else retry(detail);
       },
       snap: (s, relay, relays) => {
         lastSnapMs = performance.now();

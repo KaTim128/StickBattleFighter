@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { OnlineClient, type OnlineDeps, type SocketLike } from '../../../src/online/online-client';
+import { OnlineClient, type OnlineDeps, type SocketLike, socketUrl } from '../../../src/online/online-client';
 import type { RoomView } from '../../../src/online/protocol';
 
 class FakeSocket implements SocketLike {
   sent: string[] = [];
   onopen: (() => void) | null = null;
   onmessage: ((e: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((e?: { code?: number; reason?: string }) => void) | null = null;
   onerror: (() => void) | null = null;
   constructor(readonly url: string) {}
   send(d: string) {
@@ -145,5 +145,76 @@ describe('OnlineClient', () => {
     const p = gone.c.discard('ABCDE', 'e'.repeat(32), 1000);
     gone.sockets[0]!.onclose?.(); // refused: no such room
     await expect(p).resolves.toBeUndefined();
+  });
+});
+
+describe('socket address (Safari-safe)', () => {
+  it('always makes a clean wss:// address: trimmed, no double slashes, code encoded', () => {
+    expect(socketUrl('https://srv.example/', 'ABCDE', true)).toBe('wss://srv.example/api/rooms/ABCDE/ws');
+    expect(socketUrl('  https://srv.example//  ', ' ABCDE ', true)).toBe('wss://srv.example/api/rooms/ABCDE/ws');
+    expect(socketUrl('https://srv.example/base/', 'A B', true)).toBe('wss://srv.example/base/api/rooms/A%20B/ws');
+    expect(socketUrl('wss://srv.example', 'ABCDE', true)).toBe('wss://srv.example/api/rooms/ABCDE/ws');
+  });
+
+  it('a release build refuses ws:// and localhost; development allows them', () => {
+    expect(() => socketUrl('http://srv.example', 'ABCDE', true)).toThrow(/wss/);
+    expect(() => socketUrl('https://localhost:8798', 'ABCDE', true)).toThrow(/wss/);
+    expect(() => socketUrl('https://127.0.0.1', 'ABCDE', true)).toThrow(/wss/);
+    expect(socketUrl('http://localhost:8798', 'ABCDE', false)).toBe('ws://localhost:8798/api/rooms/ABCDE/ws');
+    expect(() => socketUrl('', 'ABCDE', true)).toThrow(/empty/);
+    expect(() => socketUrl('ftp://x', 'ABCDE', false)).toThrow(/wss/);
+  });
+
+  it('a constructor that throws (Safari SyntaxError) is reported with the reason, not left connecting', () => {
+    const closed: [string, string | undefined][] = [];
+    const c = new OnlineClient(
+      { room: () => {}, error: () => {}, closed: (r, d) => closed.push([r, d]) },
+      {
+        baseUrl: 'https://srv.example',
+        fetch: async () => ({ ok: true, json: async () => ({}) }),
+        socket: () => {
+          throw new SyntaxError('The string did not match the expected pattern.');
+        },
+      },
+    );
+    c.join('ABCDE', 'ANA');
+    expect(c.state).toBe('closed');
+    expect(closed[0]![0]).toBe('unreachable');
+    expect(closed[0]![1]).toContain('The string did not match the expected pattern.');
+  });
+
+  it('a failed open reports the close code and the socket error to the screen', () => {
+    const closed: (string | undefined)[] = [];
+    const sockets: FakeSocket[] = [];
+    const c = new OnlineClient(
+      { room: () => {}, error: () => {}, closed: (_r, d) => closed.push(d) },
+      {
+        baseUrl: 'https://srv.example',
+        fetch: async () => ({ ok: true, json: async () => ({}) }),
+        socket: (url) => sockets[sockets.push(new FakeSocket(url)) - 1] as FakeSocket,
+      },
+    );
+    c.join('ABCDE', 'ANA');
+    sockets[0]!.close = () => {}; // a browser fires error, then close with its own code
+    sockets[0]!.onerror!();
+    sockets[0]!.onclose!({ code: 1006 });
+    expect(closed[0]).toContain('socket error');
+    expect(closed[0]).toContain('1006');
+  });
+
+  it('a failed room request says why', async () => {
+    const errors: string[] = [];
+    const c = new OnlineClient(
+      { room: () => {}, error: (m) => errors.push(m), closed: () => {} },
+      {
+        baseUrl: 'https://srv.example',
+        fetch: async () => {
+          throw new TypeError('Load failed');
+        },
+        socket: (url) => new FakeSocket(url),
+      },
+    );
+    await c.create('ANA');
+    expect(errors[0]).toContain('TypeError: Load failed');
   });
 });

@@ -16,8 +16,9 @@ new_sqlite_classes = ["RoomObject"]
 
 [vars]
 # Free plan: SQLite-backed Durable Objects (new_sqlite_classes above), hibernating WebSockets, one alarm per room. No paid features.
-# The page allowed to open sockets: the GitHub Pages origin (exact match). Local development overrides it with --var ALLOWED_ORIGIN:"*".
-ALLOWED_ORIGIN = "https://katim128.github.io"
+# Any page may open sockets and create rooms (owner, 03/12/2026: a Safari player was refused). Rooms stay private behind their code and seat secret; the admin
+# routes still need ADMIN_TOKEN. To restrict again, set this to one exact origin such as "https://katim128.github.io".
+ALLOWED_ORIGIN = "*"
 
 # Public Save (TD-194): the one repository and branch the config service may write to, and nothing else. Its two SECRETS are never kept here; set them with
 #   npx wrangler secret put ADMIN_TOKEN     (at least 24 random characters: the admin types it to publish)

@@ -1198,3 +1198,8 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Done: TAP TO START gate removed at the owner's request; Goliath stands straight for Hit Me If You Dare (+20% speed and x2 payback for 6 s), ult 8 s at +40%, slimmer body.
 - Not verified: how it looks in a browser (no screenshot taken); music still needs a first click on a cold page.
 - 03/12/2026: Goliath scale 1.1 to 1.17 (owner: a little taller than Titan, 1.1).
+
+## 03/12/2026 — Safari/iOS online connection hardening (TD-211)
+- Done: `socketUrl()`, readable failure reasons on screen, Worker origin open. Files: `src/online/online-client.ts`, `src/interface/online-lobby.ts`, `src/app/bootstrap.ts`, `backend/worker/src/index.ts`, `backend/worker/wrangler.toml`, `tests/unit/online/online-client.test.ts`.
+- Checks: tsc clean; unit tests pass; build ok. Pre-existing and left alone: `backend/worker/src/room-object.ts(186)` type error (`difficulty`), and 9 lint errors that fail CI.
+- Not verified: on a real iPhone or Safari.

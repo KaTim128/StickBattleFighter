@@ -1596,3 +1596,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 
 ## TD-210: Goliath retune (03/12/2026, owner)
 - Hit Me If You Dare: stands straight (no hero pose); 3 s at 5% damage, then 6 s of x2 payback plus +20% speed (`retaliation.paybackSpeedFactor`). Relentless Barrage: 8 s, +40% speed (32 blows). Body slimmer (bulk 0.9, muscle 0.7), mass 120 kg, same height.
+
+## TD-211: Safari-safe socket address, on-screen connection errors, open origin (03/12/2026, owner)
+- Context: a friend on iOS could not reach the online server. Safari throws a SyntaxError for malformed socket addresses and gives errors with no message, so players saw a hang.
+- Decision: `socketUrl()` in `src/online/online-client.ts` is the only place a socket address is built (trim, no double slashes, code percent-encoded, http to ws/wss); a release build refuses ws:// and localhost. A failed open, a thrown constructor, a failed room request or a lost connection now carries its exact reason (close code, socket error, error name and message) to the lobby message and the in-fight reconnect note. The Worker accepts any origin (`ALLOWED_ORIGIN = "*"`) and reads the Upgrade header case-insensitively.
+- Trade-off: any website can now create rooms and open sockets (rooms remain private behind a code and seat secret; the admin routes still need ADMIN_TOKEN; room creation is still rate limited per address). Restrict again by setting one exact origin in `backend/worker/wrangler.toml`.
+- Status: accepted. Not verified on a real iPhone.

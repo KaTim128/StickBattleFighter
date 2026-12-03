@@ -64,7 +64,7 @@ export default {
     }
 
     const ws = /^\/api\/rooms\/([A-Z0-9]{5})\/ws$/.exec(url.pathname);
-    if (ws && request.headers.get('Upgrade') === 'websocket') {
+    if (ws && request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
       const code = ws[1]!;
       if (!isRoomCode(code)) return new Response('Bad code', { status: 400 });
       if (env.ALLOWED_ORIGIN !== '*' && origin !== env.ALLOWED_ORIGIN)

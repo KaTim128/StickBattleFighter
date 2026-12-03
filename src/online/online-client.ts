@@ -11,7 +11,8 @@ export type OnlineState = 'idle' | 'connecting' | 'open' | 'closed';
 export interface OnlineEvents {
   room(view: RoomView): void;
   error(message: string): void;
-  closed(reason: string): void;
+  /** The connection ended; `detail` is the exact failure text (close code, bad address...) for the player to read. */
+  closed(reason: string, detail?: string): void;
   /** The fight begins (also re-sent to a player who reconnects while it runs). */
   start?(m: Extract<ServerMessage, { t: 'start' }>): void;
   snap?(s: FightSnapshot, relay: readonly InputFrame[], relays?: readonly (readonly InputFrame[])[]): void;
@@ -29,7 +30,7 @@ export interface SocketLike {
   close(code?: number, reason?: string): void;
   onopen: (() => void) | null;
   onmessage: ((e: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((e?: { code?: number; reason?: string }) => void) | null;
   onerror: (() => void) | null;
 }
 
@@ -45,6 +46,38 @@ export function defaultDeps(): OnlineDeps {
     fetch: (url, init) => fetch(url, init),
     socket: (url) => new WebSocket(url) as unknown as SocketLike,
   };
+}
+
+/**
+ * The one place a socket address is made. Safari throws a SyntaxError for a malformed address (double slashes in the path, stray spaces, an unencoded
+ * code), and a page served over https may only open wss://, so the base is trimmed, its trailing slashes dropped, http(s) turned into ws(s), and the
+ * room code percent-encoded. A release build refuses ws:// and localhost outright (they can never work from the hosted page).
+ */
+export function socketUrl(base: string, code: string, production = import.meta.env.PROD): string {
+  const trimmed = base.trim().replace(/\/+$/, '');
+  if (!trimmed) throw new Error('the online server address is empty');
+  let url: URL;
+  try {
+    url = new URL(trimmed.replace(/^http/i, 'ws'));
+  } catch {
+    throw new Error(`the online server address "${trimmed}" is not valid`);
+  }
+  if (url.protocol !== 'ws:' && url.protocol !== 'wss:')
+    throw new Error(`the online server address must start with wss:// (got ${url.protocol})`);
+  const local = /^(localhost|127\.|\[?::1\]?$)/i.test(url.hostname);
+  if (production && (url.protocol === 'ws:' || local))
+    throw new Error('this build must use a wss:// server, not ws:// or localhost');
+  const path = `${url.pathname.replace(/\/+$/, '')}/api/rooms/${encodeURIComponent(code.trim())}/ws`.replace(
+    /\/{2,}/g,
+    '/',
+  );
+  return `${url.protocol}//${url.host}${path}`;
+}
+
+/** A readable reason from whatever a browser threw (Safari's errors often carry no message at all). */
+function reasonOf(e: unknown): string {
+  if (e instanceof Error) return e.message ? `${e.name}: ${e.message}` : e.name;
+  return typeof e === 'string' && e ? e : 'unknown error';
 }
 
 export const ONLINE_UNAVAILABLE = 'Online play is not set up on this build yet.';
@@ -81,13 +114,16 @@ export class OnlineClient {
   async create(name: string): Promise<string | null> {
     if (!this.deps.baseUrl) return this.fail(ONLINE_UNAVAILABLE);
     try {
-      const r = await this.deps.fetch(`${this.deps.baseUrl}/api/rooms`, { method: 'POST' });
+      const r = await this.deps.fetch(`${this.deps.baseUrl.trim().replace(/\/+$/, '')}/api/rooms`, { method: 'POST' });
       const body = (await r.json()) as { code?: unknown };
-      if (!r.ok || typeof body.code !== 'string') return this.fail('Could not create a room. Try again.');
+      if (!r.ok || typeof body.code !== 'string')
+        return this.fail(
+          `Could not create a room (the server answered ${(r as { status?: number }).status ?? 'with an error'}). Try again.`,
+        );
       this.join(body.code, name);
       return body.code;
-    } catch {
-      return this.fail('Could not reach the online server.');
+    } catch (e) {
+      return this.fail(`Could not reach the online server (${reasonOf(e)}).`);
     }
   }
 
@@ -146,7 +182,7 @@ export class OnlineClient {
       };
       const timer = setTimeout(done, timeoutMs);
       try {
-        ws = this.deps.socket(`${base.replace(/^http/, 'ws')}/api/rooms/${code}/ws`);
+        ws = this.deps.socket(socketUrl(base, code));
         ws.onopen = () => ws?.send(JSON.stringify({ t: 'hello', name: 'HOST', token }));
         ws.onmessage = (e) => {
           if (typeof e.data !== 'string') return;
@@ -172,14 +208,25 @@ export class OnlineClient {
   }
 
   private open(): void {
-    const base = this.deps.baseUrl!.replace(/^http/, 'ws');
+    const base = this.deps.baseUrl!;
     this.state = 'connecting';
     // A socket still open from an earlier try is let go first (its close is ignored below: it is no longer this.ws).
     const previous = this.ws;
-    const ws = this.deps.socket(`${base}/api/rooms/${this.code}/ws`);
+    let ws: SocketLike;
+    try {
+      ws = this.deps.socket(socketUrl(base, this.code));
+    } catch (e) {
+      // Safari throws a SyntaxError here for a malformed address: say so instead of hanging on "connecting".
+      this.ws = null;
+      this.state = 'closed';
+      previous?.close(1000, 'replaced');
+      this.ev.closed('unreachable', `could not open the connection: ${reasonOf(e)}`);
+      return;
+    }
     this.ws = ws;
     previous?.close(1000, 'replaced');
     let opened = false;
+    let errored = false;
     ws.onopen = () => {
       opened = true;
       this.state = 'open';
@@ -205,13 +252,22 @@ export class OnlineClient {
       else if (m.t === 'chat') this.ev.chat?.(m.line);
       else if (m.t === 'chatlog') this.ev.chatlog?.(m.lines);
     };
-    ws.onclose = () => {
+    ws.onclose = (e) => {
       if (this.ws !== ws) return;
       this.state = 'closed';
+      const code = e?.code ? `close code ${e.code}${e.reason ? `: ${e.reason}` : ''}` : 'no close code';
       // Refused before it opened: the room is gone (closed, or a wrong code) or the server could not be reached.
-      this.ev.closed(opened ? 'connection' : 'unreachable');
+      this.ev.closed(
+        opened ? 'connection' : 'unreachable',
+        opened
+          ? `connection lost (${code})`
+          : `could not open the connection (${errored ? 'socket error, ' : ''}${code})`,
+      );
     };
-    ws.onerror = () => ws.close();
+    ws.onerror = () => {
+      errored = true;
+      ws.close();
+    };
   }
 
   private fail(message: string): null {

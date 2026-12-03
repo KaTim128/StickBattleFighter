@@ -121,7 +121,7 @@ export class OnlineLobby {
             : {}),
         });
       },
-      closed: (reason) => {
+      closed: (reason, detail) => {
         this.view = null;
         if (reason === 'expired' || reason === 'host-left' || reason === 'kicked') {
           // The room really ended: forget it.
@@ -129,9 +129,10 @@ export class OnlineLobby {
           this.message = reason === 'expired' ? 'The room closed.' : 'The host closed the room.';
         } else if (this.saved) {
           // A dropped or refused connection: the room may still be there (the host's room stays until they close it), so try to get back in.
+          this.message = detail ? `Connection problem: ${detail}. Retrying...` : this.message;
           this.retryLater();
         } else {
-          this.message = 'Could not join that room: check the code, or ask the host to make a new room.';
+          this.message = `Could not join that room: check the code, or ask the host to make a new room.${detail ? ` (${detail})` : ''}`;
         }
         this.render();
       },

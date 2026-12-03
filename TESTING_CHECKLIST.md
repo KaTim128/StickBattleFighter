@@ -937,3 +937,6 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Open a fight with no prior click: TAP TO START shows; a tap or key starts the countdown, voice and then battle music right after "Fight".
 - [ ] Countdown 3 to 2 and 2 to 1 gaps feel equal (0.85 s each).
 - [ ] No gate when the player already clicked in the menus.
+
+## Online connection on Safari (03/12/2026, TD-211)
+- [ ] On an iPhone (Safari): create and join a room; a blocked connection shows its reason on screen instead of hanging.
