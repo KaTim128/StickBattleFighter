@@ -72,7 +72,7 @@ describe('Room (two seats, host, lobby)', () => {
     expect(r.size).toBe(2);
   });
 
-  it('only allowed fighters can be picked; ready needs a fighter; any change clears both readies', () => {
+  it('only allowed fighters can be picked; ready needs a fighter; a change to the room clears readies, but choosing a fighter clears only your own', () => {
     const r = lobby();
     expect(r.pick('a', 'sickle-wielder')).toMatchObject({ ok: false, code: 'bad-fighter' });
     expect(r.setReady('a', true)).toMatchObject({ ok: false, code: 'not-ready' });
@@ -81,8 +81,22 @@ describe('Room (two seats, host, lobby)', () => {
     r.setReady('a', true);
     r.setReady('b', true);
     expect(r.view('a').members.every((m) => m.ready)).toBe(true);
-    r.pick('b', 'rawa'); // a change: nobody is started into it
+    r.pick('b', 'rawa'); // b changes fighter: b must ready again, a stays ready
+    expect(r.view('a').members.map((m) => m.ready)).toEqual([true, false]);
+    r.setReady('b', true);
+    r.setArena('a', 'office'); // the host changing the room clears everyone
     expect(r.view('a').members.some((m) => m.ready)).toBe(false);
+  });
+
+  it('regression: player 1 is ready, then player 2 picks a fighter: player 1 stays ready', () => {
+    const r = lobby();
+    r.pick('a', 'inferno');
+    expect(r.setReady('a', true).ok).toBe(true);
+    r.pick('b', 'vesper');
+    expect(r.view('a').members[0]!.ready).toBe(true);
+    expect(r.view('a').members[1]!.ready).toBe(false);
+    r.setReady('b', true);
+    expect(r.start('a').ok).toBe(true);
   });
 
   it('only the host picks the arena (online arenas only) and only the host starts, when both are ready and connected', () => {
@@ -436,14 +450,14 @@ describe('Tag Team rooms (Phase 3, owner 03/12/2026)', () => {
     expect(s.players.map((p) => p.crew)).toEqual([crew, ['rawa', 'inferno', 'vesper']]);
   });
 
-  it('changing a team unreadies everyone, and a restored room keeps the teams', () => {
+  it('changing your own team unreadies only you, and a restored room keeps the teams', () => {
     const r = tag();
     r.setCrew('a', crew);
     r.setCrew('b', crew);
     r.setReady('a', true);
     r.setReady('b', true);
     r.setCrew('b', ['rawa', 'vesper', 'inferno']);
-    expect(r.view('a').members.every((m) => !m.ready)).toBe(true);
+    expect(r.view('a').members.map((m) => m.ready)).toEqual([true, false]);
     const back = Room.restore(JSON.parse(JSON.stringify(r.snapshot())), FIGHTERS);
     expect(back.view('a').members.map((m) => m.crew)).toEqual([crew, ['rawa', 'vesper', 'inferno']]);
   });

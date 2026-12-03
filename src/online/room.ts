@@ -259,7 +259,7 @@ export class Room {
     if (!this.fighters.has(fighter)) return fail('bad-fighter', 'That fighter is not available online.');
     if (this.mode === 'tag') return fail('bad-fighter', 'Tag Team needs a team of three.');
     m.fighter = fighter;
-    this.unready();
+    m.ready = false; // only their own ready: another player choosing a fighter must not undo yours (owner, 03/12/2026)
     return ok(undefined);
   }
 
@@ -273,7 +273,7 @@ export class Room {
       return fail('bad-fighter', 'A team is three different fighters that are available online.');
     m.crew = [...crew];
     m.fighter = crew[0]!;
-    this.unready();
+    m.ready = false; // only their own ready, as with a single pick
     return ok(undefined);
   }
 
