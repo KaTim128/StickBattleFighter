@@ -1205,3 +1205,4 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Not verified: on a real iPhone or Safari.
 - 03/12/2026: Goliath idle (and select portrait) stands straight: arms down, legs straight, head radius 0.17 to 0.14 (owner). Seen in a training-yard screenshot only; the select screen itself was not screenshotted.
 - 03/12/2026: Goliath fighting stance = Training Dummy's boxer guard; relaxed idle and select portrait = arms straight down, legs nearly straight; head radius 0.12 (owner). Seen in a training-yard screenshot; the select screen was not screenshotted.
+- 03/12/2026: Goliath select portrait uses the Training Dummy's idle stance (boxer guard), owner; in-fight relaxed idle stays straight. Select screen not screenshotted.
