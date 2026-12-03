@@ -1197,3 +1197,4 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 ## 03/12/2026 — gate reverted, Goliath retune (TD-209, TD-210)
 - Done: TAP TO START gate removed at the owner's request; Goliath stands straight for Hit Me If You Dare (+20% speed and x2 payback for 6 s), ult 8 s at +40%, slimmer body.
 - Not verified: how it looks in a browser (no screenshot taken); music still needs a first click on a cold page.
+- 03/12/2026: Goliath scale 1.1 to 1.17 (owner: a little taller than Titan, 1.1).
