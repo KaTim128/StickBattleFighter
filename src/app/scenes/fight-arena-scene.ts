@@ -4314,7 +4314,7 @@ export class FightArenaScene implements ArenaScene {
     this.shake.addTrauma(0.4);
     return {
       durationS: r.paybackS,
-      speedFactor: 1,
+      speedFactor: r.paybackSpeedFactor ?? 1,
       damageTakenFactor: 1,
       outgoingDamageFactor: factor,
       label: `PAYBACK x${factor.toFixed(1)}`,

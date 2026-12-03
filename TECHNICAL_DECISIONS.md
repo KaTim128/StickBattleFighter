@@ -1589,8 +1589,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Evidence:** `tests/integration/scenes/goliath.test.ts`, `tests/unit/online/room.test.ts` (seating), `backend/worker/scripts/seat-drag-check.mjs` (two real flows against a local Worker).
 - **Status:** accepted. Provisional numbers.
 
-## TD-209: Countdown retiming and the TAP TO START audio gate (03/12/2026)
-- Context: owner reported battle music silent until the player clicks, and a longer 3 to 2 gap than 2 to 1 in the countdown. Browsers keep the AudioContext suspended until a user gesture, so a fight that opens with no prior input cannot play the voice or music.
-- Decision: (1) cut the 0.26 s of silence after "three" from `sfx-countdown-fight` (.ogg/.mp3) and move `COUNTDOWN_WORDS_S` to three 0.01, two 0.86, one 1.72, fight 2.6 (gaps 0.85 s each). (2) When a fight starts with sound locked (not automated, not muted), try `resume()` for 250 ms; if it stays suspended, pause with reason `audio-gate` and show `showTapToStart`; the tap unlocks sound through the page's own first-input listener, then the intro runs so voice and battle music start on time.
-- Alternatives: fake autoplay (not possible); start music silently (still locked). Trade-off: one extra tap on a cold page; none when the player already clicked in the menus.
-- Status: accepted.
+## TD-209: Countdown retiming; TAP TO START audio gate tried and reverted (03/12/2026)
+- Context: owner reported battle music silent until the player clicks, and a longer 3 to 2 gap than 2 to 1 in the countdown. Browsers keep the AudioContext suspended until a user gesture.
+- Decision: cut the 0.26 s of silence after "three" from `sfx-countdown-fight` (.ogg/.mp3); `COUNTDOWN_WORDS_S` is three 0.01, two 0.86, one 1.72, fight 2.6 (gaps 0.85 s). A TAP TO START gate was built (commit 666a2dc) and the owner asked for it to be reverted the same day; the code is removed, so a cold page still cannot play music before the first click (browser rule).
+- Status: accepted (retiming); gate reverted.
+
+## TD-210: Goliath retune (03/12/2026, owner)
+- Hit Me If You Dare: stands straight (no hero pose); 3 s at 5% damage, then 6 s of x2 payback plus +20% speed (`retaliation.paybackSpeedFactor`). Relentless Barrage: 8 s, +40% speed (32 blows). Body slimmer (bulk 0.9, muscle 0.7), mass 120 kg, same height.

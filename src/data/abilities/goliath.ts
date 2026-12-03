@@ -10,13 +10,13 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 const BRONZE = { deep: 0x2f1d0e, hot: 0x8a5a2b, bright: 0xc89a5c, core: 0xf4e2bd } as const;
 const RUST = { deep: 0x3a1c0c, hot: 0x8b3f1c, bright: 0xc2703a, core: 0xf2c79a } as const;
 
-/** His walking speed (m/s): the Barrage moves him 30% faster than this, and tests compare it with Titan's 3.9 and the roster's average. */
+/** His walking speed (m/s): the Barrage moves him 40% faster than this, and tests compare it with Titan's 3.9 and the roster's average. */
 export const GOLIATH_WALK_MPS = 4.3;
 
-/** The Barrage: a blow every 0.25 s for exactly 6 s, alternating arms (left, right...), each aimed a little wider than a normal punch. */
-const BARRAGE_BLOWS = 24;
+/** The Barrage: a blow every 0.25 s for exactly 8 s, alternating arms (left, right...), each aimed a little wider than a normal punch. */
+const BARRAGE_BLOWS = 32;
 const BARRAGE_GAP_S = 0.25;
-export const BARRAGE_DURATION_S = 6;
+export const BARRAGE_DURATION_S = 8;
 const barrageHits: FlurryHit[] = Array.from({ length: BARRAGE_BLOWS }, (_, i) => ({
   atS: BARRAGE_GAP_S * (i + 1) - 0.05,
   shape: 'cone' as const,
@@ -72,7 +72,7 @@ const hitMeIfYouDare: AbilityDef = {
   name: 'Hit Me If You Dare',
   label: 'DARE',
   description:
-    'Stands tall and still for 3 seconds in a hero pose, taking only 5% of every hit. Then for 5 seconds each blow he lands deals twice the damage he took, and never less than his usual punch.',
+    'Stands straight and still for 3 seconds, taking only 5% of every hit. Then for 6 seconds he moves 20% faster and each blow he lands deals twice the damage he took, and never less than his usual punch.',
   icon: 'hit-me-if-you-dare',
   slot: 'a2',
   staminaCost: 20,
@@ -88,7 +88,7 @@ const hitMeIfYouDare: AbilityDef = {
     durationS: 3,
     speedFactor: 1,
     damageTakenFactor: 0.05, // he blocks 95% of everything for the three seconds (owner 03/12/2026)
-    retaliation: { paybackFactor: 2, paybackS: 5 },
+    retaliation: { paybackFactor: 2, paybackS: 6, paybackSpeedFactor: 1.2 },
   },
   vfx: 'hit-me-if-you-dare',
   sfx: { cast: 'rampage-grunt', release: 'goliath-dare-stand', impact: 'goliath-dare-return' },
@@ -226,7 +226,7 @@ const relentlessBarrage: AbilityDef = {
   name: 'Relentless Barrage',
   label: 'ULT',
   description:
-    'Throws alternating punches without pause for 6 seconds while moving after his enemies 30% faster than he normally walks. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.',
+    'Throws alternating punches without pause for 8 seconds while moving after his enemies 40% faster than he normally walks. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.',
   icon: 'relentless-barrage',
   slot: 'ult',
   staminaCost: 0,
@@ -240,7 +240,7 @@ const relentlessBarrage: AbilityDef = {
   delivery: {
     type: 'flurry',
     durationS: BARRAGE_DURATION_S,
-    moveSpeedMps: GOLIATH_WALK_MPS * 1.3,
+    moveSpeedMps: GOLIATH_WALK_MPS * 1.4,
     steered: true,
     unstoppable: true,
     hits: barrageHits,

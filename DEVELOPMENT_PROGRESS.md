@@ -1193,3 +1193,7 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Done: 3 to 2 gap now equals 2 to 1 (0.85 s, measured by waveform onsets); TAP TO START gate when sound is locked so voice and battle music start right after the countdown. Files: `assets/audio/sfx-countdown-fight.*`, `src/data/audio/music.ts`, `src/app/bootstrap.ts`, `src/interface/tap-to-play.ts`, `index.html`.
 - Checks: tsc clean; vitest 1790 passed, 4 skipped; build ok; gate seen rendering in a real (non-automated) Chromium.
 - Not verified: full tap-to-music sequence by ear, real phone/Safari; the retime was measured, not listened to.
+
+## 03/12/2026 — gate reverted, Goliath retune (TD-209, TD-210)
+- Done: TAP TO START gate removed at the owner's request; Goliath stands straight for Hit Me If You Dare (+20% speed and x2 payback for 6 s), ult 8 s at +40%, slimmer body.
+- Not verified: how it looks in a browser (no screenshot taken); music still needs a first click on a cold page.

@@ -80,21 +80,21 @@ describe('Goliath', () => {
     expect((k.a5?.description ?? '').toLowerCase()).not.toContain('alternative');
   });
 
-  it('Relentless Barrage: exactly six seconds, 30% faster than walking, cannot be cancelled and is no shield', () => {
+  it('Relentless Barrage: exactly eight seconds, 40% faster than walking, cannot be cancelled and is no shield', () => {
     const u = GOLIATH_KIT.ult;
     expect(u.interruptible).toBe(false);
     if (u.delivery.type !== 'flurry') throw new Error('the barrage is a flurry');
-    expect(BARRAGE_DURATION_S).toBe(6);
-    expect(u.delivery.durationS).toBe(6);
-    expect(u.delivery.moveSpeedMps).toBeCloseTo(GOLIATH_WALK_MPS * 1.3, 6);
+    expect(BARRAGE_DURATION_S).toBe(8);
+    expect(u.delivery.durationS).toBe(8);
+    expect(u.delivery.moveSpeedMps).toBeCloseTo(GOLIATH_WALK_MPS * 1.4, 6);
     expect(u.delivery.unstoppable).toBe(true);
-    // Blows alternate arms and never come closer than the fist can swing; every one lands inside the six seconds.
+    // Blows alternate arms and never come closer than the fist can swing; every one lands inside the eight seconds.
     const times = u.delivery.hits.map((h) => h.atS);
-    expect(Math.max(...times)).toBeLessThan(6);
+    expect(Math.max(...times)).toBeLessThan(8);
     expect(new Set(times).size).toBe(times.length);
   });
 
-  it('Relentless Barrage in the fight: runs six seconds, hurts the target and leaves him hittable', async () => {
+  it('Relentless Barrage in the fight: runs eight seconds, hurts the target and leaves him hittable', async () => {
     const { scene, run, runUntil, cast, me, foe } = await setup(1.1);
     const hp0 = foe().combatant.hp;
     me().caster!.fillMeter();
@@ -110,8 +110,8 @@ describe('Goliath', () => {
       return me().caster?.cast?.def.id !== 'relentlessBarrage';
     }, 9);
     const lasted = flurryS;
-    expect(lasted).toBeGreaterThan(5.9);
-    expect(lasted).toBeLessThan(6.1);
+    expect(lasted).toBeGreaterThan(7.9);
+    expect(lasted).toBeLessThan(8.1);
     expect(foe().combatant.hp).toBeLessThan(hp0);
   }, 60_000);
 
@@ -154,20 +154,20 @@ describe('Goliath', () => {
     t.scenes.clear();
   }, 60_000);
 
-  it('Hit Me If You Dare: blocks 95% for three seconds, then five seconds of blows worth twice what he took, never less than his punch', async () => {
+  it('Hit Me If You Dare: blocks 95% for three seconds, then six seconds of blows, 20% faster, worth twice what he took, never less than his punch', async () => {
     const d = GOLIATH_KIT.a2.delivery;
     if (d.type !== 'buff' || !d.retaliation) throw new Error('a buff with a payback');
     expect(d.durationS).toBe(3);
     expect(d.damageTakenFactor).toBeCloseTo(0.05, 6);
-    expect(d.retaliation).toEqual({ paybackFactor: 2, paybackS: 5 });
+    expect(d.retaliation).toEqual({ paybackFactor: 2, paybackS: 6, paybackSpeedFactor: 1.2 });
 
     // Nobody attacks: the payback is just his normal damage.
     const quiet = await setup(1.1);
     quiet.cast('a2');
     quiet.run(3.6);
     expect(quiet.me().buff?.outgoingDamageFactor).toBe(1);
-    expect(quiet.me().buff?.leftS).toBeGreaterThan(4);
-    quiet.run(5.2);
+    expect(quiet.me().buff?.leftS).toBeGreaterThan(4.5);
+    quiet.run(6);
     expect(quiet.me().buff).toBeNull();
     expect(quiet.me().combatant.hp).toBe(quiet.me().combatant.stats.maxHp);
     quiet.scenes.clear();

@@ -955,7 +955,7 @@ export interface BuffDelivery {
    * dodged damage) is added up. When it ends he gets `paybackS` seconds in which every blow he lands hits for `paybackFactor` times that total, and
    * never for less than his own average basic punch (so nobody attacking leaves him no worse than usual).
    */
-  readonly retaliation?: { readonly paybackFactor: number; readonly paybackS: number };
+  readonly retaliation?: { readonly paybackFactor: number; readonly paybackS: number; readonly paybackSpeedFactor?: number };
   /**
    * Unshakable Stance (Goliath): he cannot be knocked down while it lasts (a floored blow becomes a stagger he shrugs off at once and he stands
    * back up if already down), and `knockbackResist` of every push is absorbed. He can still be hurt.
