@@ -1,4 +1,5 @@
 import { seededRandom } from '../combat/combatant';
+import { WATCHED_AI_DIFFICULTY } from '../data/ai/difficulty';
 import { TournamentScreen } from '../interface/tournament-screen';
 import {
   createTournament,
@@ -104,7 +105,7 @@ function goToMatch(saved: SavedTournament, matchId: string, watch: boolean, mute
   next.set('character', left.fighter);
   next.set('opponent', right.fighter);
   if (saved.arena !== 'office') next.set('scene', saved.arena);
-  next.set('difficulty', saved.difficulty);
+  next.set('difficulty', watch ? WATCHED_AI_DIFFICULTY : saved.difficulty);
   if (muted) next.set('mute', '');
   next.set('play', '');
   window.location.search = next.toString();

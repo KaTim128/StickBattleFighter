@@ -1,6 +1,6 @@
 {
   "id": "gunsmith-stats",
-  "maxHp": 970,
+  "maxHp": 1010,
   "maxStamina": 100,
   "staminaRegenPerS": 36,
   "staminaRegenDelayS": 0.7,
@@ -16,7 +16,7 @@
     "massKg": 72
   },
   "power": 1.2,
-  "defence": 0.85,
+  "defence": 1.0,
   "critChance": 0.05,
   "critMultiplier": 1.6,
   "knockbackResistance": 0,

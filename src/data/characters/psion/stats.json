@@ -1,6 +1,6 @@
 {
   "id": "psion-stats",
-  "maxHp": 1000,
+  "maxHp": 1060,
   "maxStamina": 100,
   "staminaRegenPerS": 30,
   "staminaRegenDelayS": 0.7,
@@ -15,7 +15,7 @@
     "footRadiusM": 0.3,
     "massKg": 64
   },
-  "power": 1.2,
+  "power": 1.0,
   "defence": 1.03,
   "critChance": 0.08,
   "critMultiplier": 1.6,

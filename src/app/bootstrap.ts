@@ -28,7 +28,7 @@ import { applyPublishedSettings } from '../config/published-library';
 import { FpsMeter } from '../core/fps-meter';
 import { GameLoop } from '../core/game-loop';
 import { SceneManager } from '../core/scene';
-import { DEFAULT_DIFFICULTY, DIFFICULTIES, difficultyFor } from '../data/ai/difficulty';
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, difficultyFor, WATCHED_AI_DIFFICULTY } from '../data/ai/difficulty';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { GREYBOX_COLOURS } from '../data/arenas/greybox-arena';
@@ -435,7 +435,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               : onlineInfo
                 ? onlineLoadouts(onlineInfo, onlineSeats)
                 : { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
-            difficulty: onlineInfo?.difficulty ?? params.get('difficulty') ?? undefined,
+            difficulty:
+              params.get('mode') === 'tournament' && params.has('match') && params.has('watch')
+                ? WATCHED_AI_DIFFICULTY // a computer-versus-computer tournament battle is always Expert
+                : (onlineInfo?.difficulty ?? params.get('difficulty') ?? undefined),
             fightBack: params.has('tutorial') ? false : params.get('fightback') !== '0',
             // One Open Zone toggle: the opponent moves and fights (dummy included) or stands still and passive (`?fightback=0`); `?dummy=active` still forces it on.
             dummyActive: params.has('tutorial')

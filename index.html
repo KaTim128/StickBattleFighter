@@ -1179,8 +1179,8 @@
       html.short .fe-sel-style { margin: 2px 0; font-size: 11px; }
       html.short .fe-sel-story { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; font-size: 10.5px; line-height: 1.3; }
       html.short .fe-sel-title { font-size: 10px; }
-      html.short .fe-stats { gap: 2px; margin-bottom: 6px; }
-      html.short .fe-stat { grid-template-columns: 62px 1fr 24px; font-size: 10.5px; }
+      html.short .fe-stats { grid-template-columns: 1fr 1fr; gap: 2px 16px; margin-bottom: 6px; } /* two columns: the ability list below it needs the room (04/12/2026) */
+      html.short .fe-stat { grid-template-columns: 52px 1fr 22px; font-size: 10.5px; }
       html.short .fe-stat-track { height: 6px; }
       html.short .fe-ab { padding: 4px 6px; gap: 6px; }
       html.short .fe-ab-icon { width: 22px; height: 22px; }
@@ -1192,6 +1192,10 @@
       html.short .fe-tile-name { font-size: 8px; }
       html.short .fe-chip { padding: 3px 8px; font-size: 11px; }
       html.short .fe-back, html.short .fe-go { padding: 6px 18px; font-size: 12px; }
+      /* A short screen: the arena, opponent and difficulty pickers and the two buttons share one row, so the fighter card above is taller (04/12/2026). */
+      html.short .fe-sel-bar { gap: 4px 8px; padding: 4px 10px 5px; }
+      html.short .fe-sel-bar .ui-picker { min-width: 92px; padding: 4px 8px; }
+      html.short .fe-sel-bar .fe-sel-actions .fe-back, html.short .fe-sel-bar .fe-sel-actions .fe-fight { padding: 4px 12px; }
       html.short .fe-fight { padding: 6px 28px; }
       html.short .fe-mode-list:not(.fe-mode-grid):not(.fe-carousel) { flex-direction: row; flex-wrap: wrap; justify-content: center; }
       html.short .fe-mode-list:not(.fe-mode-grid):not(.fe-carousel) .fe-mode { width: min(31%, 300px); aspect-ratio: 16 / 9; }

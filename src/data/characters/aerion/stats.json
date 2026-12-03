@@ -1,6 +1,6 @@
 {
   "id": "aerion-stats",
-  "maxHp": 930,
+  "maxHp": 1030,
   "maxStamina": 100,
   "staminaRegenPerS": 29,
   "staminaRegenDelayS": 0.7,
@@ -15,7 +15,7 @@
     "footRadiusM": 0.3,
     "massKg": 58
   },
-  "power": 1.1,
+  "power": 1.24,
   "defence": 0.98,
   "critChance": 0.1,
   "critMultiplier": 1.5,

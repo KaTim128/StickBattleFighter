@@ -1,6 +1,6 @@
 {
   "id": "vexoris-stats",
-  "maxHp": 880,
+  "maxHp": 970,
   "maxStamina": 100,
   "staminaRegenPerS": 39,
   "staminaRegenDelayS": 0.7,
@@ -15,7 +15,7 @@
     "footRadiusM": 0.3,
     "massKg": 64
   },
-  "power": 0.95,
+  "power": 1.14,
   "defence": 1.09,
   "critChance": 0.1,
   "critMultiplier": 1.5,

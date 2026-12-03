@@ -5,7 +5,7 @@
   "staminaRegenPerS": 28,
   "staminaRegenDelayS": 0.7,
   "movement": {
-    "maxSpeedMps": 5.1,
+    "maxSpeedMps": 5.4,
     "accelMps2": 62,
     "decelMps2": 60,
     "jumpSpeedMps": 7.0,
@@ -15,7 +15,7 @@
     "footRadiusM": 0.3,
     "massKg": 64
   },
-  "power": 1.19,
+  "power": 1.06,
   "defence": 1.14,
   "critChance": 0.08,
   "critMultiplier": 1.6,

@@ -16,8 +16,9 @@ Persistent record of project state. Update after every meaningful piece of work 
 ## Fixes batch and Blinding Light (04/12/2026, TD-216, TD-217)
 - Done: loadouts sent online (protocol 6), Spin Cycle hardening, Fire Beam stationary and 8 m, tutorial (no fight-back, no stick dodge, practice crates, bigger Next), Aerion's Blinding Light replacing Feather Guard.
 - Tests: `npx tsc --noEmit`, `npx vitest run` (228 files pass), tutorial e2e on mobile-chromium pass. Biome: only the two older `noVoidTypeReturn` errors remain.
-- Not done yet: roster balance and Expert AI in tournaments, responsive layouts for iPad/iPhone, a full ability audit. Not verified: real phones, two real browsers, the leg-hold look, the flash look.
-- Next: the Worker must be deployed with the site (protocol 6), then tournament Expert AI and balance.
+- Also done: watched tournament battles always use Expert; six balance rounds (TD-218; 42-57 % win rates, not fully inside 47-55 %); select screen on short phones (stats in two columns, one-row option bar); all 210 ability pairs pass the fuzz test.
+- Not verified: real phones/iPads (only emulated sizes), two real browsers, the leg-hold look, Safari. Goliath and Kamaw are not in the balance matrix.
+- Protocol is 7 (stats changed): site first, then the Worker.
 
 ## Combat sync and ability audit (03/12/2026, TD-214)
 - Done: stun, knockdown and get-up times synced from the server (test fails with the sync off, passes with it on); Goliath barrage stunlock found by the audit and fixed; 7 missing cast poses added; 14 s random-spam audit of all 210 fighter pairs (FUZZ_ALL=1) passed after the fixes, a 39-pair sample runs by default.

@@ -1,6 +1,6 @@
 {
   "id": "necro-stats",
-  "maxHp": 950,
+  "maxHp": 920,
   "maxStamina": 100,
   "staminaRegenPerS": 36,
   "staminaRegenDelayS": 0.7,
@@ -15,8 +15,8 @@
     "footRadiusM": 0.32,
     "massKg": 60
   },
-  "power": 1.04,
-  "defence": 1.2,
+  "power": 0.98,
+  "defence": 1.02,
   "critChance": 0.05,
   "critMultiplier": 1.5,
   "knockbackResistance": 0,

@@ -167,3 +167,6 @@ export const DEFAULT_DIFFICULTY: DifficultyId = 'normal';
 export function difficultyFor(id: string | null | undefined): Difficulty {
   return id && id in DIFFICULTIES ? DIFFICULTIES[id as DifficultyId] : DIFFICULTIES[DEFAULT_DIFFICULTY];
 }
+
+/** Owner, 04/12/2026: every fighter in a tournament battle between computer players fights at Expert, whatever difficulty was chosen for the player's own matches. */
+export const WATCHED_AI_DIFFICULTY: DifficultyId = 'expert';

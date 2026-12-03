@@ -1,6 +1,6 @@
 {
   "id": "shroud-stats",
-  "maxHp": 990,
+  "maxHp": 950,
   "maxStamina": 100,
   "staminaRegenPerS": 34,
   "staminaRegenDelayS": 0.7,
@@ -15,8 +15,8 @@
     "footRadiusM": 0.3,
     "massKg": 58
   },
-  "power": 1.04,
-  "defence": 1.07,
+  "power": 1.12,
+  "defence": 1.16,
   "critChance": 0.22,
   "critMultiplier": 1.9,
   "knockbackResistance": 0,
