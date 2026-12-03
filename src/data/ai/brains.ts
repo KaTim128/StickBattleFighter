@@ -596,8 +596,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   soulTether: { role: 'control', minM: 2, maxM: 9, weight: 1.1 },
   // Grenade: lob it at a target in mid range; the blast is wide, so it needs no precision.
   grenade: { role: 'burst', minM: 3, maxM: 7.5, weight: 1.2 },
-  // Feather Guard: fold the wings when hurt and someone is on him.
-  featherGuard: { role: 'buff', minM: 0, maxM: 3, weight: 1.1, when: { selfHpBelow: 0.6 } },
+  // Blinding Light: a flash at a foe in range, best when he is about to spend an ability or a full ultimate.
+  blindingLight: { role: 'control', minM: 2, maxM: 8, weight: 1.1 },
   // Iaido Draw: a lightning cut to close the gap.
   iaidoDraw: { role: 'gapClose', minM: 2, maxM: 6, weight: 1.2 },
   // Age Acceleration: wear down a target in sight.

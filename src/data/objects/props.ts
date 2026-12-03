@@ -693,6 +693,20 @@ export const PROP_KINDS = {
     throwable: true,
     climbable: true,
   },
+  /** The tutorial's light practice crate (owner, 04/12/2026): looks like a crate, light enough for any fighter to lift. */
+  'training-crate': {
+    label: 'Practice crate',
+    w: 0.9,
+    d: 0.9,
+    h: 0.8,
+    solid: true,
+    material: 'wood',
+    massKg: 10,
+    durability: 170,
+    movable: true,
+    throwable: true,
+    climbable: true,
+  },
   barrel: {
     label: 'Barrel',
     w: 0.7,

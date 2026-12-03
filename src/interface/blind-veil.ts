@@ -3,6 +3,9 @@
  * in, a dark violet veil leaving only a small window round the middle of the screen, and opens
  * again in its last half second. Purely presentation; the game state comes from the scene.
  */
+/** Seconds before the end of a flash blind when the full white-out gives way to the bright haze (the blind lasts 2.5 s). */
+export const BLIND_FLASH_END_S = 2.0;
+
 export class BlindVeil {
   private readonly el: HTMLDivElement;
   private shown = -1;
@@ -15,12 +18,17 @@ export class BlindVeil {
   }
 
   /** Seconds of blindness left (0 = clear). Cheap: the DOM is touched only when the level changes. */
-  update(blindS: number): void {
-    const level = Math.round(Math.min(1, blindS / 0.5) * 20) / 20;
-    if (level === this.shown) return;
-    this.shown = level;
+  update(blindS: number, glareS = 0): void {
+    // Blinding Light: the flash whites the whole view out at once, then it thins to a bright haze (still hiding what is far from the middle).
+    const flash = glareS > 0 && glareS > BLIND_FLASH_END_S;
+    const level = flash ? 1 : Math.round(Math.min(1, blindS / 0.5) * 20) / 20;
+    const key = glareS > 0 ? level + 2 : level;
+    if (key === this.shown) return;
+    this.shown = key;
     this.el.style.opacity = String(level);
     this.el.classList.toggle('on', level > 0);
+    this.el.classList.toggle('light', glareS > 0);
+    this.el.classList.toggle('flash', flash);
   }
 }
 

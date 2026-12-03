@@ -188,6 +188,7 @@ export class RoomObject {
         seats: setup.players.map((p) => ({
           fighter: p.fighter,
           ...(p.crew ? { crew: p.crew } : {}),
+          ...(p.equipped ? { equipped: p.equipped } : {}),
           ...(p.bot ? { bot: true } : {}),
         })),
       });
@@ -210,6 +211,7 @@ export class RoomObject {
         fighter: p.fighter,
         name: p.name,
         ...(p.crew ? { crew: p.crew } : {}),
+        ...(p.equipped ? { equipped: p.equipped } : {}),
         ...(p.bot ? { bot: true as const } : {}),
       })),
     };
@@ -299,7 +301,7 @@ export class RoomObject {
     };
     const r =
       m.t === 'pick'
-        ? room.pick(id, m.fighter)
+        ? room.pick(id, m.fighter, m.equipped)
         : m.t === 'crew'
           ? room.setCrew(id, m.fighters)
           : m.t === 'arena'
@@ -343,9 +345,10 @@ export class RoomObject {
     }
     if (m.t === 'swap') {
       if (room.mode !== 'open') return this.error(ws, 'wrong-phase', 'Not in an Open Zone.');
-      const r = room.swapInFight(id, m.fighter);
+      const r = room.swapInFight(id, m.fighter, m.equipped);
       if (!r.ok) return this.error(ws, r.code, r.message);
-      if (this.sim.swap(seat, m.fighter)) this.broadcastAll({ t: 'swap', seat, fighter: m.fighter });
+      if (this.sim.swap(seat, m.fighter, m.equipped))
+        this.broadcastAll({ t: 'swap', seat, fighter: m.fighter, ...(m.equipped ? { equipped: m.equipped } : {}) });
     } else if (m.t === 'stop') {
       if (room.mode !== 'open') return this.forfeit(room, seat);
       this.broadcastAll({ t: 'result', winner: 'p1', by: 'ended' });

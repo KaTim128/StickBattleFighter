@@ -9,7 +9,6 @@ import { stepText, type TutorialRun, type TutorialStep } from '../tutorial/tutor
 const STICK_TEXT: Record<NonNullable<TutorialStep['stickHint']>, string> = {
   move: 'DRAG HERE TO WALK',
   run: 'DRAG PAST THE RING TO RUN',
-  flick: 'SWIPE OUT FAST TO DODGE',
 };
 
 export class TutorialOverlay {
@@ -77,7 +76,7 @@ export class TutorialOverlay {
       this.count.textContent = 'COMPLETE';
       this.title.textContent = 'You know the game!';
       this.text.textContent =
-        'You have learned the screen, movement, combos, blocking, both dodges, every ability, the ultimate and the Punch Clash. Try every fighter in the Open Zone, or take on a tournament.';
+        'You have learned the screen, movement, combos, blocking, the dodge, grabbing and throwing, every ability, the ultimate and the Punch Clash. Try every fighter in the Open Zone, or take on a tournament.';
       this.bar.style.width = '100%';
       this.actionsRow.replaceChildren(
         this.button('tut-open', 'Open Zone', () => this.actions.openZone()),

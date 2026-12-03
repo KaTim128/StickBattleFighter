@@ -149,6 +149,8 @@ export interface FrontEndOptions {
   startHideSeek(): void;
   /** An online fight begins: save the seat and load the fight page (TD-188). */
   startOnline(info: OnlineFightInfo): void;
+  /** The player's own equipped four abilities for a fighter (undefined: the standard four). */
+  equippedFor?(id: string): string[] | undefined;
 }
 
 /**
@@ -450,6 +452,7 @@ export class FrontEnd {
     const lobby = new OnlineLobby({
       fighters: this.o.fighters,
       playerName: () => this.o.playerName(),
+      equippedFor: (id) => this.o.equippedFor?.(id),
       onFightStart: (info) => this.o.startOnline(info),
       pickFighter: (req, done) => {
         lobby.root.style.display = 'none';

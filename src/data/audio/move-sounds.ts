@@ -357,7 +357,8 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   'cyclone-spin': [noise('bandpass', 700, 1500, 0.7, 0.34, 1.1, 0, { attack: 0.15, flutter: 9 })],
   'cyclone-fling': [noise('bandpass', 1800, 400, 0.4, 0.5, 0.9), tone('sine', 140, 60, 0.3, 0.45)],
   'tailwind-rush': [noise('bandpass', 800, 2400, 0.45, 0.38, 0.9, 0, { attack: 0.1 })],
-  'guard-fold': [noise('lowpass', 1400, 500, 0.2, 0.3, 0.9), tone('sine', 110, 80, 0.16, 0.3)],
+  // Blinding Light: a sharp bright crack and a rising whine, like a camera flash going off.
+  'flash-burst': [noise('highpass', 5200, 2400, 0.1, 0.55, 0.9), tone('sine', 1500, 3200, 0.22, 0.28)],
   'tempest-volley': [noise('bandpass', 2000, 900, 0.35, 0.4, 1.2, 0, { attack: 0.03 }), tone('sine', 70, 55, 0.3, 0.3)],
   'tempest-dive': [
     noise('lowpass', 2600, 150, 0.8, 0.75, 0.7),

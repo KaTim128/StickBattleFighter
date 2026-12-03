@@ -56,6 +56,17 @@ export function cleanChat(raw: unknown): string | null {
   return text.length > 0 ? text : null;
 }
 
+/** A loadout on the wire: exactly four ability ids; anything else is dropped (the fighter then has its standard four). */
+export function cleanEquipped(v: unknown): string[] | undefined {
+  return Array.isArray(v) && v.length === 4 && v.every((x) => typeof x === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x))
+    ? [...(v as string[])]
+    : undefined;
+}
+function withEquipped<T extends object>(msg: T, raw: unknown): T {
+  const e = cleanEquipped(raw);
+  return e ? { ...msg, equipped: e } : msg;
+}
+
 export type RoomPhase = 'lobby' | 'fight' | 'over';
 
 export interface MemberView {
@@ -70,6 +81,8 @@ export interface MemberView {
   readonly team: 0 | 1;
   /** Tag Team: the player's team of three, the one that starts first (null until chosen). */
   readonly crew: readonly string[] | null;
+  /** The four abilities the player has on their buttons for `fighter` (null = the fighter's standard four). */
+  readonly equipped: readonly string[] | null;
 }
 
 /** What every client is shown of a room. */
@@ -91,7 +104,7 @@ export interface RoomView {
 export type ClientMessage =
   /** `token` is the secret this player was given on joining (`RoomView.you`); sending it again takes their seat back after a dropped connection. */
   | { readonly t: 'hello'; readonly name: string; readonly token?: string }
-  | { readonly t: 'pick'; readonly fighter: string }
+  | { readonly t: 'pick'; readonly fighter: string; readonly equipped?: readonly string[] }
   /** Tag Team: choose the team of three, in the order they come into the arena (the first starts). */
   | { readonly t: 'crew'; readonly fighters: readonly string[] }
   | { readonly t: 'arena'; readonly arena: OnlineArena }
@@ -107,7 +120,7 @@ export type ClientMessage =
   | { readonly t: 'start' }
   | { readonly t: 'chat'; readonly text: string }
   /** Open Zone only: change to another fighter on the spot. */
-  | { readonly t: 'swap'; readonly fighter: string }
+  | { readonly t: 'swap'; readonly fighter: string; readonly equipped?: readonly string[] }
   /** Leave the running fight for the room's lobby: in the Open Zone it ends for everyone, in a Duel the sender forfeits, in a 2 vs 2 their fighter is out. */
   | { readonly t: 'stop' }
   | { readonly t: 'leave' }
@@ -165,6 +178,8 @@ export type ServerMessage =
         readonly fighter: string;
         readonly name: string;
         readonly crew?: readonly string[];
+        /** The four abilities on this player's buttons (absent: the standard four). Every copy of the fight applies the same. */
+        readonly equipped?: readonly string[];
         /** An AI plays this seat (no player, no controls to relay). */
         readonly bot?: true;
       }[];
@@ -183,7 +198,7 @@ export type ServerMessage =
     }
   | { readonly t: 'result'; readonly winner: 'p1' | 'p2'; readonly by: 'ko' | 'time' | 'forfeit' | 'ended' }
   /** Open Zone: a player changed fighter; every screen does the same. `seat` is the fight seat. */
-  | { readonly t: 'swap'; readonly seat: number; readonly fighter: string }
+  | { readonly t: 'swap'; readonly seat: number; readonly fighter: string; readonly equipped?: readonly string[] }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
   | { readonly t: 'closed'; readonly reason: 'expired' | 'host-left' | 'kicked' };
 
@@ -251,7 +266,7 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
     }
     case 'pick':
       return typeof m.fighter === 'string' && /^[a-z0-9-]{1,32}$/.test(m.fighter)
-        ? { ok: true, value: { t: 'pick', fighter: m.fighter } }
+        ? { ok: true, value: withEquipped({ t: 'pick', fighter: m.fighter }, m.equipped) }
         : bad('bad-fighter', 'Unknown fighter.');
     case 'crew': {
       const f = m.fighters;
@@ -301,7 +316,7 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
       return { ok: true, value: { t: 'stop' } };
     case 'swap':
       return typeof m.fighter === 'string' && /^[a-z0-9-]{1,32}$/.test(m.fighter)
-        ? { ok: true, value: { t: 'swap', fighter: m.fighter } }
+        ? { ok: true, value: withEquipped({ t: 'swap', fighter: m.fighter }, m.equipped) }
         : bad('bad-fighter', 'Unknown fighter.');
     case 'leave':
       return { ok: true, value: { t: 'leave' } };

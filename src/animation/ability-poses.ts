@@ -607,17 +607,11 @@ const SHAPES: Record<string, CastShape> = {
     release: { lean: deg(-6), head: deg(10), armFront: limb(-50, 12), armBack: limb(-70, 12), legFront: limb(30, -26) },
     settle: 0.4,
   },
-  // Feather Guard: both arms crossed tight over the chest, the wings folded round him.
-  featherGuard: {
-    windup: { lean: deg(4), armFront: limb(100, 130), armBack: limb(110, 130), legFront: limb(30, -34) },
-    release: {
-      lean: deg(-4),
-      head: deg(8),
-      armFront: limb(120, 140),
-      armBack: limb(124, 140),
-      legFront: limb(34, -40),
-    },
-    settle: 0.4,
+  // Blinding Light: the back arm shields his own eyes while the front hand snaps out flat, palm to the foe, and the flash leaves it.
+  blindingLight: {
+    windup: { lean: deg(6), head: deg(-6), armFront: limb(40, 120), armBack: limb(100, 130), legFront: limb(24, -24) },
+    release: { lean: deg(-8), head: deg(6), armFront: limb(-6, 6), armBack: limb(108, 136), legFront: limb(34, -32) },
+    settle: 0.35,
   },
   // Celestial Tempest: a deep crouch gathering the storm, then flung up with arms wide (AIR), the dive a hard landing.
   celestialTempest: {

@@ -17,6 +17,7 @@ const idle: TutorialObservation = {
   jumped: false,
   slot: null,
   clashDone: false,
+  carrying: false,
 };
 /** Press Next until `id` is the current step. */
 const goTo = (run: TutorialRun, id: string) => {
@@ -77,31 +78,53 @@ describe('tutorial', () => {
     expect(run.step?.id).toBe('block');
     frames(run, { guarding: true }, 70);
     settle(run);
-    expect(run.step?.id).toBe('dodge-swipe');
+    expect(run.step?.id).toBe('dodge-button');
   });
 
-  it('a touch screen teaches BOTH dodges, the swipe and the button, each only when done that way', () => {
+  it('a touch screen teaches the DODGE button only, and nothing else counts (the stick never dodges)', () => {
     const run = new TutorialRun(true);
-    goTo(run, 'dodge-swipe');
-    frames(run, { dodged: 'button' }, 3);
-    expect(run.stepDone).toBe(false); // the button is the next lesson, not this one
+    goTo(run, 'dodge-button');
+    expect(run.step?.highlight).toContain('.dodge-button');
+    expect(run.step?.text).not.toMatch(/swipe|flick/i);
     frames(run, { dodged: 'key' }, 3);
     expect(run.stepDone).toBe(false);
-    frames(run, { dodged: 'flick' }, 1);
-    expect(run.stepDone).toBe(true);
-    settle(run);
-    expect(run.step?.id).toBe('dodge-button');
-    expect(run.step?.highlight).toContain('.dodge-button');
-    frames(run, { dodged: 'flick' }, 3);
-    expect(run.stepDone).toBe(false);
     frames(run, { dodged: 'button' }, 1);
+    expect(run.stepDone).toBe(true);
     settle(run);
     expect(run.step?.id).toBe('dodge-fatigue');
   });
 
+  it('grabbing and throwing are practised for real: pick the crate up, then throw it', () => {
+    const run = new TutorialRun(true);
+    goTo(run, 'grab');
+    expect(run.step?.kind).toBe('action');
+    frames(run, { hits: 3, movedM: 1 }, 20);
+    expect(run.stepDone).toBe(false); // walking about is not grabbing
+    frames(run, { carrying: true }, 1);
+    expect(run.stepDone).toBe(true);
+    frames(run, { carrying: true }, 70); // still holding it through the pause
+    expect(run.step?.id).toBe('throw');
+    frames(run, { carrying: true }, 30);
+    expect(run.stepDone).toBe(false); // still holding it
+    frames(run, { carrying: false }, 1);
+    expect(run.stepDone).toBe(true);
+  });
+
+  it('the dummy never fights back in the tutorial and only guards where a lesson needs it', () => {
+    for (const s of TUTORIAL_STEPS) expect('dummyFights' in s).toBe(false);
+    expect(TUTORIAL_STEPS.filter((s) => s.dummyGuards).map((s) => s.id)).toEqual(['heavy']);
+  });
+
+  it('the texts speak plainly: ABILITY, not A1 to A4, and no step tells you to dodge with the stick', () => {
+    const all = TUTORIAL_STEPS.map((s) => s.text).join(' ');
+    expect(all).not.toMatch(/\bA[1-4]\b/);
+    expect(all).not.toMatch(/swipe|flick/i);
+    const clash2 = TUTORIAL_STEPS.find((s) => s.id === 'clash-factors')!;
+    expect(clash2.text.length).toBeLessThan(120);
+  });
+
   it('a keyboard has one dodge step and no swipe or DODGE button lesson', () => {
     expect(ids(false)).toContain('dodge-key');
-    expect(ids(false)).not.toContain('dodge-swipe');
     expect(ids(false)).not.toContain('dodge-button');
     expect(ids(true)).not.toContain('dodge-key');
     const run = new TutorialRun(false);
@@ -163,10 +186,9 @@ describe('tutorial', () => {
       'rules',
     ])
       expect(all).toContain(id);
-    // The clash lesson says what changes how hard a clash is: weight, fighting style, strength and mashing.
+    // The second clash tip is short and plain: tap faster, heavier fighters get a small bonus, and the two factors.
     const factors = TUTORIAL_STEPS.find((s) => s.id === 'clash-factors')!.text.toLowerCase();
-    for (const word of ['weight', 'fighting style', 'strength', 'mashing', 'wing chun'])
-      expect(factors).toContain(word);
+    for (const word of ['faster', 'heavier', '{factor}', '{foefactor}']) expect(factors).toContain(word);
     // The first lessons teach the bars the player must watch, with those bars highlighted.
     expect(TUTORIAL_STEPS.find((s) => s.id === 'hud-health')!.highlight?.join()).toContain('.th-hp');
     expect(TUTORIAL_STEPS.find((s) => s.id === 'hud-stamina')!.highlight?.join()).toContain('.th-st');
@@ -181,7 +203,7 @@ describe('tutorial', () => {
     expect(TUTORIAL_NUMBERS.dodgeCost).toBe(25);
     expect(TUTORIAL_NUMBERS.contacts).toBe(6);
     const s = TUTORIAL_STEPS.find((t) => t.id === 'heavy')!;
-    expect(stepText(s, { heavy: 'K' })).toContain('use K.');
+    expect(stepText(s, { heavy: 'K' })).toContain('Use K ');
     expect(stepText(TUTORIAL_STEPS[0]!, { fighterName: 'Inferno', weight: '70', style: 'taekwondo' })).toContain(
       'Inferno (70 kg, taekwondo)',
     );

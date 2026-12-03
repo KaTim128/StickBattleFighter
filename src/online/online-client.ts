@@ -22,7 +22,7 @@ export interface OnlineEvents {
   chat?(line: ChatLine): void;
   chatlog?(lines: readonly ChatLine[]): void;
   /** Open Zone: a player changed fighter (fight seat number). */
-  swap?(seat: number, fighter: string): void;
+  swap?(seat: number, fighter: string, equipped?: readonly string[]): void;
 }
 
 /** The slice of `WebSocket` the client uses, so tests can supply a fake. */
@@ -266,7 +266,7 @@ export class OnlineClient {
       else if (m.t === 'start') this.ev.start?.(m);
       else if (m.t === 'snap') this.ev.snap?.(m.s, m.relay ?? [], m.relays);
       else if (m.t === 'result') this.ev.result?.(m);
-      else if (m.t === 'swap') this.ev.swap?.(m.seat, m.fighter);
+      else if (m.t === 'swap') this.ev.swap?.(m.seat, m.fighter, m.equipped);
       else if (m.t === 'chat') this.ev.chat?.(m.line);
       else if (m.t === 'chatlog') this.ev.chatlog?.(m.lines);
     };
@@ -321,6 +321,8 @@ export interface OnlineFightInfo {
   /** 2 vs 2 with bots: the fight seats an AI plays, and how smart it is. */
   readonly botSeats?: readonly number[];
   readonly difficulty?: string;
+  /** The four abilities on each fight seat's buttons (index = seat; null: the standard four), as the server fights with them. */
+  readonly loadouts?: readonly (readonly string[] | null)[];
 }
 
 export const ONLINE_STORAGE_KEY = 'sa.online';

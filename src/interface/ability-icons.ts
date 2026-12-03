@@ -386,10 +386,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 14, '#ffffff', 0.18),
     `<g fill="none" stroke="#bfe2ff" stroke-width="3" stroke-linecap="round" filter="url(#gl)"><path d="M4 18 H30 C36 18 36 10 30 10"/><path d="M6 26 H36 C42 26 42 34 36 34"/><path d="M10 34 H22"/></g><g filter="url(#ds)"><path d="M30 24 C36 14 42 12 44 8 C44 18 40 28 32 30Z" fill="#eef6ff" stroke="#26323f" stroke-width="1.5"/></g>`,
   ),
-  'feather-guard': icon(
+  'blinding-light': icon(
     'wind',
-    rays(24, 24, 14, '#ffffff', 0.18),
-    `<g filter="url(#ds)"><path d="M24 6 C10 10 8 26 14 40 C20 36 24 30 24 24 C24 30 28 36 34 40 C40 26 38 10 24 6Z" fill="#eef6ff" stroke="#26323f" stroke-width="1.8"/><path d="M24 10 V38 M17 14 C15 22 16 30 19 36 M31 14 C33 22 32 30 29 36" stroke="#8fc4f4" stroke-width="1.6" fill="none"/></g>`,
+    rays(24, 24, 20, '#ffffff', 0.45),
+    `<g filter="url(#gl)"><circle cx="24" cy="24" r="9" fill="#ffffff"/><circle cx="24" cy="24" r="14" fill="none" stroke="#fff6c8" stroke-width="2.4" opacity=".85"/></g><g stroke="#ffffff" stroke-width="3" stroke-linecap="round" filter="url(#gl)"><path d="M24 4 V10 M24 38 V44 M4 24 H10 M38 24 H44 M10 10 L14 14 M34 34 L38 38 M38 10 L34 14 M10 38 L14 34"/></g>`,
   ),
   'celestial-tempest': icon(
     'wind',

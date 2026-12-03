@@ -227,14 +227,14 @@ export class PlayerIntents {
   /** Peek (Hide and Seek): held with the heavy-attack key; the view leans, the body stays put. */
   peek = false;
 
-  // ---- Dodge (right click, double-tap or joystick flick; REQ-CTL-12).
+  // ---- Dodge: only the dedicated control (the key, a right click or the DODGE button), never the movement stick (owner, 04/12/2026).
   private dodgeQueued = false;
   private dodgeBufferS = 0;
 
-  /** How the last dodge was asked for (the tutorial teaches both touch ways): a key or click, a quick flick of the joystick, or the DODGE button. */
-  lastDodgeVia: 'key' | 'flick' | 'button' = 'key';
+  /** How the last dodge was asked for (the tutorial checks it): a key or click, or the DODGE button. */
+  lastDodgeVia: 'key' | 'button' = 'key';
 
-  pressDodge(via: 'key' | 'flick' | 'button' = 'key'): void {
+  pressDodge(via: 'key' | 'button' = 'key'): void {
     this.lastDodgeVia = via;
     this.dodgeQueued = true;
     this.onPress?.('dodge');

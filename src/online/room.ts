@@ -38,6 +38,8 @@ interface Member {
   id: string;
   name: string;
   fighter: string | null;
+  /** The four abilities on this player's buttons for `fighter` (null: the standard four). */
+  equipped?: string[] | null;
   /** Tag Team: the team of three (`fighter` is its first). */
   crew?: string[] | null;
   ready: boolean;
@@ -52,6 +54,7 @@ interface SetupPlayer {
   name: string;
   fighter: string;
   crew?: string[];
+  equipped?: string[];
   bot?: true;
 }
 
@@ -252,13 +255,14 @@ export class Room {
     return ok(undefined);
   }
 
-  pick(id: string, fighter: string): RoomResult {
+  pick(id: string, fighter: string, equipped?: readonly string[]): RoomResult {
     const m = this.members.get(id);
     if (!m) return fail('no-such-room', 'You are not in this room.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
     if (!this.fighters.has(fighter)) return fail('bad-fighter', 'That fighter is not available online.');
     if (this.mode === 'tag') return fail('bad-fighter', 'Tag Team needs a team of three.');
     m.fighter = fighter;
+    m.equipped = equipped ? [...equipped] : null;
     m.ready = false; // only their own ready: another player choosing a fighter must not undo yours (owner, 03/12/2026)
     return ok(undefined);
   }
@@ -273,17 +277,19 @@ export class Room {
       return fail('bad-fighter', 'A team is three different fighters that are available online.');
     m.crew = [...crew];
     m.fighter = crew[0]!;
+    m.equipped = null;
     m.ready = false; // only their own ready, as with a single pick
     return ok(undefined);
   }
 
   /** Open Zone: a player changes fighter in the middle of the session (no lobby, nobody is unreadied). Returns the new fighter id on success. */
-  swapInFight(id: string, fighter: string): RoomResult {
+  swapInFight(id: string, fighter: string, equipped?: readonly string[]): RoomResult {
     const m = this.members.get(id);
     if (!m) return fail('no-such-room', 'You are not in this room.');
     if (this.phase !== 'fight' || this.mode !== 'open') return fail('wrong-phase', 'Not in an Open Zone.');
     if (!this.fighters.has(fighter)) return fail('bad-fighter', 'That fighter is not available online.');
     m.fighter = fighter;
+    m.equipped = equipped ? [...equipped] : null;
     return ok(undefined);
   }
 
@@ -504,6 +510,7 @@ export class Room {
                 name: m.name,
                 fighter: m.fighter ?? '',
                 ...(this.mode === 'tag' && m.crew ? { crew: [...m.crew] } : {}),
+                ...(this.mode !== 'tag' && m.equipped ? { equipped: [...m.equipped] } : {}),
               },
             ]
           : [];
@@ -528,6 +535,7 @@ export class Room {
       host: m.id === this.hostId,
       team: m.team,
       crew: m.crew ?? null,
+      equipped: m.equipped ?? null,
     }));
     return {
       code: this.code,

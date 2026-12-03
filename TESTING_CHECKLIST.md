@@ -969,3 +969,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] `tests/integration/scenes/goliath.test.ts` (no swings at empty air, no drift without input) and `tests/unit/animation/goliath-guard.test.ts`.
 - [ ] Look in a browser: guard stance when alone, legs moving while steered, punches only near an enemy.
 - [ ] Fighter select: ability names no longer split mid-word and the table is taller (checked in CSS only).
+
+- [ ] Aerion: Blinding Light (swap it in for R) whites out the opponent's view for 2.5 s, then slows them 1.5 s; for 3 s they cannot cast, cooldowns and the ultimate meter do not move; they can still walk, block and dodge. Both players see the flash.
+- [ ] Voltar online: Thunder Circuit swapped in looks and plays the same on the opponent's screen.
+- [ ] Inferno Fire Beam: he does not move from charge to end; reaches 8 m.
+- [ ] Tutorial: the dummy never fights back, the stick never dodges, practice crates can be picked up and thrown, Next is large.

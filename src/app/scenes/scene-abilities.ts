@@ -131,7 +131,7 @@ export class SceneAbilities implements AbilityHost {
       return 'muted';
     }
     // Resonance Break: a muted fighter cannot use abilities (blows, blocks and dodges are unaffected).
-    if (c.muted) return 'muted';
+    if (c.muted || c.lockedOut) return 'muted';
     // Ink Serpent: wrapped, so no abilities at all (walking is still free).
     if (c.bound) return 'bound';
     // Crystal Prison: legs held in crystal, so no ability that moves the body.
@@ -352,14 +352,16 @@ export class SceneAbilities implements AbilityHost {
     // Soul Drain: the target is blinded for a while.
     // Only a chance roll uses the dice, so abilities without one keep every seeded fight exactly as it was.
     if (landed && payload.blindS && (payload.blindChance === undefined || this.random() < payload.blindChance))
-      target.combatant.blind(payload.blindS);
+      target.combatant.blind(payload.blindS, payload.blindLight === true);
+    if (landed && payload.lockout) target.combatant.lockout(payload.lockout.durationS);
     if (landed && payload.inkSplatS) target.combatant.inkSplat(payload.inkSplatS);
     // Wand of Misfortune: one random ability (the ultimate included) is sealed for exactly the stated time; never two at once.
     if (landed && payload.lockAbility && target.caster) {
       const slots = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
       target.caster.lock(slots[Math.floor(this.random() * slots.length)] ?? 'a1', payload.lockAbility.durationS);
     }
-    if (landed && payload.slow) target.combatant.slow(payload.slow.durationS, payload.slow.speedFactor);
+    if (landed && payload.slow)
+      target.combatant.slowAfter(payload.slow.delayS ?? 0, payload.slow.durationS, payload.slow.speedFactor);
     // Wither Spores: it refreshes to the longer time and the stronger (lower) rate, never stacking.
     if (landed && payload.witherCooldown) {
       target.witherS = Math.max(target.witherS, payload.witherCooldown.durationS);

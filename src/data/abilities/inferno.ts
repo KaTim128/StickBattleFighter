@@ -97,16 +97,16 @@ export const INFERNO_KIT: AbilityKit = {
     name: 'Fire Beam',
     label: 'BEAM',
     description:
-      'After a 1-second charge, a roaring beam of fire pours from his hands for 2.4 seconds. It hits again and again, hurts more up close, burns, and hits harder the longer it stays on the same target. He can walk slowly while it pours and turns it slowly; whoever it hits can keep walking. Any hit on Inferno puts it out at once.',
+      'After a 1-second charge, a roaring beam of fire pours from his hands for 2.4 seconds. It hits again and again, hurts more up close, burns, and hits harder the longer it stays on the same target. He stands completely still from the charge until the beam ends, and turns it slowly; whoever it hits can keep walking. Any hit on Inferno puts it out at once.',
     icon: 'fire-beam',
     slot: 'a3',
     staminaCost: 35,
     cooldownS: 8,
     castS: 1,
     recoveryS: 0.7, // the beam holds the cast open while it pours, so this is only the tail after it ends
-    aimRangeM: 7,
-    // Owner, 25/11/2026: he can walk (slowly) while the beam charges and pours.
-    moveFactor: 0.4,
+    aimRangeM: 8.5,
+    // Owner, 04/12/2026 (supersedes 25/11/2026): he stays completely stationary while the beam charges and pours, until it ends or he is interrupted.
+    moveFactor: 0,
     interruptible: true,
     breaksOnHit: true,
     payload: {
@@ -126,7 +126,7 @@ export const INFERNO_KIT: AbilityKit = {
     // 289 at 3.5 m, 198 at 6.2 m, against 275, 220 and 149) while the peak tick falls from 40 to 26.
     delivery: {
       type: 'beam',
-      rangeM: 6.5,
+      rangeM: 8,
       widthM: 0.6,
       durationS: 2.4,
       tickS: 0.15,

@@ -549,6 +549,12 @@ interface SpinAction {
   clapped: boolean;
   /** Fighters already struck by the swinging object. */
   readonly struck: Set<string>;
+  /** Where the caster began, and the last place the swung body was commanded to: the swing lets go if either goes wrong (a wall in the way, a shove). */
+  readonly startX: number;
+  readonly startY: number;
+  lastSpot: Vec2 | null;
+  /** Seconds the swung body has been well away from where it was put. */
+  offS: number;
 }
 
 /** Quake Barrage under way (see `BarrageDelivery`). */
@@ -685,7 +691,11 @@ const FLASH_CHAIN_GAP_S = 0.25;
 /** How the swing's angle builds with its progress (slow to start, fastest at the release). */
 const SPIN_EASE = 1.6;
 /** Fastest a swung body is driven to keep its place in the circle, m/s. */
-const SPIN_MAX_DRIVE_MPS = 45;
+const SPIN_MAX_DRIVE_MPS = 32;
+/** The swung body lets go if it stays further than this from where it was put for this long, or the swinger is pushed this far from where he began (a wall, a shove, a stray impulse): never a runaway. */
+const SPIN_BREAK_OFF_M = 1.4;
+const SPIN_BREAK_OFF_S = 0.3;
+const SPIN_BREAK_SWINGER_M = 2.5;
 
 /** Which arm throws punch number `n` of a Quake Barrage: the four in turn, with an occasional double on one pair so it never reads as a fixed count. */
 export function barrageArm(n: number): 0 | 1 | 2 | 3 {
@@ -1708,7 +1718,7 @@ export class AbilityWorld {
         let best: AbilityTarget | null = null;
         let bestD = Number.POSITIVE_INFINITY;
         for (const f of host.fighters()) {
-          if (this.friendly(f, casterId, host) || !f.hittable) continue;
+          if (this.friendly(f, casterId, host) || !f.hittable || this.isHeld(f.id)) continue;
           if (segmentDistance(at, reach, f) > d.radiusM + f.radiusM) continue;
           const dd = Math.hypot(f.x - at.x, f.y - at.y);
           if (dd < bestD) {
@@ -1767,6 +1777,10 @@ export class AbilityWorld {
             angle0,
             clapped: true,
             struck: new Set(),
+            startX: at.x,
+            startY: at.y,
+            lastSpot: null,
+            offS: 0,
           });
           break;
         }
@@ -1815,6 +1829,10 @@ export class AbilityWorld {
           angle0,
           clapped: false,
           struck: new Set(),
+          startX: at.x,
+          startY: at.y,
+          lastSpot: null,
+          offS: 0,
         });
         break;
       }
@@ -3497,9 +3515,20 @@ export class AbilityWorld {
     }
     const target = host.fighters().find((f) => f.id === a.targetId);
     if (!target?.hittable || !a.targetId) return true; // gone: nothing left to swing
+    // The swing holds together or lets go: if the swung body is not where it was put (blocked by a wall or something solid) or the swinger himself has been
+    // carried off, nothing keeps driving them round the map.
+    if (a.lastSpot) {
+      const off = Math.hypot(target.x - a.lastSpot.x, target.y - a.lastSpot.y);
+      a.offS = off > SPIN_BREAK_OFF_M ? a.offS + dtS : 0;
+    }
+    if (a.offS > SPIN_BREAK_OFF_S || Math.hypot(caster.x - a.startX, caster.y - a.startY) > SPIN_BREAK_SWINGER_M) {
+      host.drive(a.targetId, null, 0);
+      return true;
+    }
     const front = caster.radiusM + target.radiusM + GRAB_HOLD_GAP_M;
     // Move the swung body to a spot this step (a position, not a push, so it keeps pace however fast the swing).
     const placeAt = (spot: Vec2, liftM: number): void => {
+      a.lastSpot = spot;
       const v = { x: (spot.x - target.x) / Math.max(dtS, 1e-3), y: (spot.y - target.y) / Math.max(dtS, 1e-3) };
       const sp = Math.hypot(v.x, v.y);
       const k = sp > SPIN_MAX_DRIVE_MPS ? SPIN_MAX_DRIVE_MPS / sp : 1;
@@ -3578,6 +3607,17 @@ export class AbilityWorld {
       blocked: false,
     });
     return true;
+  }
+
+  /** Is this fighter already in someone's hands, in a lift or in a throw (so no second grab may take it: two holds on one body drive it two ways at once)? */
+  private isHeld(id: string): boolean {
+    return this.actions.some(
+      (x) =>
+        (x.kind === 'spin' && x.variant === 'opponent' && x.targetId === id) ||
+        (x.kind === 'fling' && x.targetId === id) ||
+        (x.kind === 'grab' && x.targetId === id) ||
+        (x.kind === 'lift' && x.targetId === id),
+    );
   }
 
   /** The flung body: it flies its distance (or until it hits something), then lands hard for more damage the further it flew. */

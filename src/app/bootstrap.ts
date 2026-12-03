@@ -38,7 +38,7 @@ import { AMBIENCES } from '../data/audio/ambiences';
 import { BATTLE_MUSIC, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CLICK } from '../data/audio/music';
 import publishedLore from '../data/lore/published.json';
 import { SELECT_STANCES } from '../data/presentation/select-stances';
-import { TUTORIAL_FIGHTER } from '../data/tutorial-fighter';
+import { TUTORIAL_FIGHTER, TUTORIAL_YARD } from '../data/tutorial-fighter';
 import { codeLabel } from '../input/bindings';
 import { onDebugImpact, onDebugToggle, onFirstInput, onToggleDummyAttacks, onToggleMute } from '../input/debug-keys';
 import { FighterControlsStore } from '../input/fighter-controls';
@@ -383,6 +383,18 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const onlineInfo = params.has('online') ? readOnlineInfo() : null;
   // The other players' controls, in `remoteSeats` order (a Duel: the opponent; 2 vs 2: your partner, then the two foes).
   const onlineSeats = seatCount(onlineInfo?.mode ?? 'duel');
+  // Online every copy of the fight applies the loadouts the server fights with (the room carries each player's own), so a swapped-in fifth ability is the same attack on every screen.
+  const onlineLoadouts = (info: OnlineFightInfo, seats: number) => {
+    if (info.mode === 'tag') return undefined;
+    const at = (seat: number | undefined): { equipped: readonly string[] } | undefined => {
+      const e = seat === undefined ? null : info.loadouts?.[seat];
+      return e ? { equipped: e } : undefined;
+    };
+    const others = remoteSeats(info.seat, seats);
+    return seats === 4
+      ? { player: at(info.seat), ally: at(others[0]), opponent: at(others[1]), foe: at(others[2]) }
+      : { player: at(info.seat), opponent: at(others[0]) };
+  };
   const onlineRemotes = onlineInfo ? Array.from({ length: onlineSeats - 1 }, () => new PlayerIntents()) : null;
   // A seat the AI plays has no human controls on this page either: the scene's own AI drives it and the server's snapshots keep it in line.
   const humanRemote = (i: number): PlayerIntents | undefined =>
@@ -397,7 +409,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           onlineLayout(
             withStarts(
               sceneName === 'training-yard'
-                ? TRAINING_YARD
+                ? params.has('tutorial')
+                  ? TUTORIAL_YARD
+                  : TRAINING_YARD
                 : sceneName === 'house'
                   ? HOUSE_FIGHT
                   : sceneName === 'colosseum'
@@ -418,11 +432,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             // The tutorial uses Inferno's standard four abilities, whatever was equipped before.
             loadouts: params.has('tutorial')
               ? undefined
-              : { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
+              : onlineInfo
+                ? onlineLoadouts(onlineInfo, onlineSeats)
+                : { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
             difficulty: onlineInfo?.difficulty ?? params.get('difficulty') ?? undefined,
-            fightBack: params.get('fightback') !== '0',
+            fightBack: params.has('tutorial') ? false : params.get('fightback') !== '0',
             // One Open Zone toggle: the opponent moves and fights (dummy included) or stands still and passive (`?fightback=0`); `?dummy=active` still forces it on.
-            dummyActive: params.has('practice') ? params.get('fightback') !== '0' : params.get('dummy') === 'active',
+            dummyActive: params.has('tutorial')
+              ? false
+              : params.has('practice')
+                ? params.get('fightback') !== '0'
+                : params.get('dummy') === 'active',
             // A tournament match ends; `watch` is an AI battle the player watches (owner, 13/11/2026).
             match:
               (params.get('mode') === 'tournament' && params.has('match')) ||
@@ -514,9 +534,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         lastSnapMs = performance.now();
         online?.onSnapshot(s, relay, relays);
       },
-      swap: (seat, fighter) => {
-        if (seat === onlineInfo.seat) applyOwnSwap(fighter);
-        else if (scene instanceof FightArenaScene && scene.replaceFighter('opponent', fighter)) {
+      swap: (seat, fighter, equipped) => {
+        if (seat === onlineInfo.seat) applyOwnSwap(fighter, equipped);
+        else if (
+          scene instanceof FightArenaScene &&
+          scene.replaceFighter('opponent', fighter, equipped ? { equipped } : undefined)
+        ) {
           const left = portraitById.get(scene.playerFighter.def.id);
           const right = portraitById.get(fighter);
           if (left && right) topHud.setPortraits(left, right);
@@ -570,7 +593,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const clashHud = new ClashHud(document.body);
   const topHud = new TopHud(document.body);
   // Open Zone: the opponent on/off switch in the middle of the top bar (owner, 02/12/2026); it takes effect at once.
-  if (scene instanceof FightArenaScene && params.has('practice') && !scene.match) {
+  if (scene instanceof FightArenaScene && params.has('practice') && !params.has('tutorial') && !scene.match) {
     const fight = scene;
     topHud.setOpponentSwitch({ get: () => fight.fightBack, set: (on) => fight.setOpponentActive(on) });
   }
@@ -792,7 +815,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         showDodgeReady(document.body, debug.player.dodgeReady);
         showStickAiming(document.body, debug.player.beamAiming);
         const seen = viewAfflictions(debug.player, scene.match?.spectate === true);
-        blindVeil.update(seen.blindS);
+        blindVeil.update(seen.blindS, seen.glareS);
         inkSplatVeil.update(seen.splatS ?? 0);
         timeStopVeil.update(scene.timeStopView.active, scene.timeStopView.resumeS);
         {
@@ -1138,15 +1161,16 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   function switchPlayerCharacter(id: string): void {
     // Online Open Zone: the server decides and tells every screen (including this one) to swap.
     if (openZoneSend) {
-      openZoneSend({ t: 'swap', fighter: id });
+      const e = loadoutStore.get(playerName, id).equipped;
+      openZoneSend({ t: 'swap', fighter: id, ...(e.length === 4 ? { equipped: [...e] } : {}) });
       return;
     }
     applyOwnSwap(id);
   }
-  function applyOwnSwap(id: string): void {
+  function applyOwnSwap(id: string, equipped?: readonly string[]): void {
     if (!(scene instanceof FightArenaScene)) return;
     desktop.releaseAll();
-    if (!scene.replacePlayerFighter(id, loadoutStore.get(playerName, id))) return;
+    if (!scene.replacePlayerFighter(id, equipped ? { equipped } : loadoutStore.get(playerName, id))) return;
     const left = portraitById.get(id);
     const right = portraitById.get(scene.dummyFighter.def.id);
     if (left && right) topHud.setPortraits(left, right);
@@ -1296,6 +1320,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');
       window.location.search = next.toString();
+    },
+    equippedFor: (id) => {
+      const e = loadoutStore.get(playerName, id).equipped;
+      return e.length === 4 ? [...e] : undefined;
     },
     startOnline: (info) => {
       goFullscreen();
@@ -1491,16 +1519,18 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           moveHow: 'put your left thumb anywhere on the glowing left side of the screen and drag it',
           sprintHow: 'drag the stick all the way past its outer ring and keep going',
           jumpHow: 'tap the glowing JUMP button',
-          grabHow: 'stand next to it and tap the JUMP button (it picks up when something is in reach)',
+          grabHow: 'tap the JUMP button (it picks things up when one is in reach)',
+          throwHow: 'tap the same button again',
           attack: 'MELEE',
           heavy: 'HEAVY',
           dodge: 'DODGE',
           abilities: 'the four ability buttons',
           ultimate: 'ULT',
-          a1: 'A1',
-          a2: 'A2',
-          a3: 'A3',
-          a4: 'A4',
+          a1how: 'tap the glowing ABILITY button',
+          a2how: 'tap the glowing ABILITY button',
+          a3how: 'tap the glowing ABILITY button',
+          a4how: 'tap the glowing ABILITY button',
+          ulthow: 'tap the glowing ULT button',
           beam: 'While the beam pours, swipe a finger on the right side of the screen to steer it.',
         };
       const b = settings.bindings;
@@ -1512,15 +1542,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         sprintHow: `hold ${k(b.sprint)} while you move`,
         jumpHow: `press ${k(b.jump)}`,
         grabHow: `press ${k(b.grab)}`,
+        throwHow: `press ${k(b.grab)} again`,
         attack: k(b.attack),
         heavy: k(b.heavyAttack),
         dodge: `${k(b.dodge)} or a right click`,
         abilities: `${k(b.ability1)}, ${k(b.ability2)}, ${k(b.ability3)} or ${k(b.ability4)}`,
         ultimate: k(b.ultimate),
-        a1: k(b.ability1),
-        a2: k(b.ability2),
-        a3: k(b.ability3),
-        a4: k(b.ability4),
+        a1how: `press ${k(b.ability1)}`,
+        a2how: `press ${k(b.ability2)}`,
+        a3how: `press ${k(b.ability3)}`,
+        a4how: `press ${k(b.ability4)}`,
+        ulthow: `press ${k(b.ultimate)}`,
         beam: `Steer it with ${k(b.beamLeft)} and ${k(b.beamRight)}.`,
       };
     };
@@ -1574,6 +1606,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           heavy: f.combo.attack?.id !== undefined && f.combo.attack.id === f.def.starters.heavy,
           guarding: f.combatant.state === 'guarding',
           dodged: dodging && !wasDodging ? intents.lastDodgeVia : null,
+          carrying: f.carrying !== null,
           sprinting: f.sprinting && movedM > 0.005,
           jumped: airborne && !wasAirborne,
           slot: cast ? castSlot : null,
@@ -1586,8 +1619,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       wasAirborne = airborne;
       lastClash = scene.clashes.lastResult;
       const step = run.step;
-      // The dummy only fights back in the lessons that need it; the ultimate comes charged; a clash is started for the player to practise on.
-      scene.dummyAttacks = step?.dummyFights === true && !run.stepDone;
+      // The dummy never attacks in the tutorial (owner, 04/12/2026); it holds its guard in the lesson that needs one. The ultimate comes charged; a clash is started to practise on.
+      scene.dummyAttacks = false;
+      if (step?.dummyGuards && !run.stepDone && scene.dummyFighter.combatant.canAct)
+        scene.dummyFighter.combatant.setGuard(true);
+      else if (scene.dummyFighter.combatant.state === 'guarding') scene.dummyFighter.combatant.setGuard(false);
       if (step?.fillMeter && f.caster && !f.caster.meterFull) f.caster.fillMeter();
       if (step?.startClash && clashStartedFor !== step.id && !scene.clashes.active && !run.stepDone) {
         clashStartedFor = step.id;

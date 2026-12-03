@@ -1,4 +1,5 @@
 import { Container } from 'pixi.js';
+import type { Loadout } from '../abilities/loadout';
 import { FightArenaScene } from '../app/scenes/fight-arena-scene';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
 import { useLocalConfig } from '../characters/overrides';
@@ -25,7 +26,13 @@ export interface FightSetup {
   /** Defaults to a Duel. */
   readonly mode?: OnlineMode;
   /** In fight-seat order: 2 for a Duel; 4 for a 2 vs 2 (seats 0 and 1 are one team, 2 and 3 the other). */
-  readonly seats: readonly { readonly fighter: string; readonly crew?: readonly string[]; readonly bot?: boolean }[];
+  readonly seats: readonly {
+    readonly fighter: string;
+    readonly crew?: readonly string[];
+    /** The four abilities on this seat's buttons (absent: the fighter's standard four). */
+    readonly equipped?: readonly string[];
+    readonly bot?: boolean;
+  }[];
   /** How smart the AI seats are (2 vs 2 with bots). */
   readonly difficulty?: string;
   /**
@@ -93,6 +100,10 @@ export class FightSim {
     const count = seatCount(setup.mode ?? 'duel');
     const intents = Array.from({ length: count }, () => new PlayerIntents());
     const fighter = (seat: number): string => setup.seats[seat]?.fighter ?? '';
+    const loadoutOf = (seat: number): Loadout | undefined => {
+      const e = setup.seats[seat]?.equipped;
+      return e && setup.mode !== 'tag' ? { equipped: e } : undefined;
+    };
     const isBot = (seat: number): boolean => setup.seats[seat]?.bot === true;
     const layout = layoutForSeat(LAYOUTS[setup.arena], 0, count);
     const [one, two, three, four] = intents as [PlayerIntents, PlayerIntents, PlayerIntents, PlayerIntents];
@@ -100,6 +111,11 @@ export class FightSim {
     const scene = new FightArenaScene(layout, new Container(), one, () => ({ width: 1280, height: 720 }), false, {
       player: fighter(0),
       opponent: fighter(count === 2 ? 1 : 2),
+      loadouts: {
+        player: loadoutOf(0),
+        opponent: loadoutOf(count === 2 ? 1 : 2),
+        ...(count === 4 ? { ally: loadoutOf(1), foe: loadoutOf(3) } : {}),
+      },
       difficulty: setup.seats.some((x) => x.bot) ? (setup.difficulty ?? 'normal') : 'hard',
       library: publishedLibrary(),
       // The Open Zone has no match to win: nobody is out for good, a KO gets back up, and the session runs until a player ends it.
@@ -172,8 +188,8 @@ export class FightSim {
   }
 
   /** Open Zone: the player in `seat` changes fighter on the spot. Returns whether it changed. */
-  swap(seat: number, fighter: string): boolean {
-    return this.scene.replaceFighter(seat === 0 ? 'player' : 'opponent', fighter);
+  swap(seat: number, fighter: string, equipped?: readonly string[]): boolean {
+    return this.scene.replaceFighter(seat === 0 ? 'player' : 'opponent', fighter, equipped ? { equipped } : undefined);
   }
 
   /** The player in `seat` left for good in a 2 vs 2: their fighter is out and their controls are released (a Duel is forfeited instead). */

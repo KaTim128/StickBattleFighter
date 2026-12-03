@@ -8,10 +8,18 @@
  * this one function, so a spectator of a watched AI battle (the fighter is AI-played) always sees clearly.
  */
 export function viewAfflictions<
-  T extends { blindS: number; splatS?: number; darkS: number; fogS: number; nightVisionS: number },
+  T extends { blindS: number; glareS?: number; splatS?: number; darkS: number; fogS: number; nightVisionS: number },
 >(p: T, spectating: boolean): T {
   return spectating
-    ? { ...p, blindS: 0, ...(p.splatS === undefined ? {} : { splatS: 0 }), darkS: 0, fogS: 0, nightVisionS: 0 }
+    ? {
+        ...p,
+        blindS: 0,
+        ...(p.glareS === undefined ? {} : { glareS: 0 }),
+        ...(p.splatS === undefined ? {} : { splatS: 0 }),
+        darkS: 0,
+        fogS: 0,
+        nightVisionS: 0,
+      }
     : p;
 }
 

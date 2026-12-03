@@ -22,6 +22,8 @@ export interface LobbyOptions {
     req: { title: string; current: string; taken: readonly string[] },
     done: (id: string | null) => void,
   ): void;
+  /** The four abilities this player has on their buttons for a fighter (undefined: the standard four); sent with the pick so every screen fights with them. */
+  equippedFor(id: string): string[] | undefined;
   /** Both players are in and the fight has begun: leave this page for the fight. */
   onFightStart(info: OnlineFightInfo): void;
 }
@@ -115,6 +117,9 @@ export class OnlineLobby {
                 botSeats: m.seats.flatMap((x, i) => (x.bot ? [i] : [])),
                 ...(m.difficulty ? { difficulty: m.difficulty } : {}),
               }
+            : {}),
+          ...(m.mode !== 'tag' && m.seats.some((x) => x.equipped)
+            ? { loadouts: m.seats.map((x) => x.equipped ?? null) }
             : {}),
           ...(count === 4
             ? { mode: '2v2' as const, ally: m.seats[mate!]?.fighter ?? '', foe2: m.seats[foeB!]?.fighter ?? '' }
@@ -676,7 +681,7 @@ export class OnlineLobby {
       } else {
         const slot = this.slot('Choose', me?.fighter ?? '', 'ol-fighter-pick', () =>
           this.o.pickFighter({ title: 'CHOOSE YOUR FIGHTER', current: me?.fighter ?? '', taken: [] }, (id) => {
-            if (id) send({ t: 'pick', fighter: id });
+            if (id) send({ t: 'pick', fighter: id, equipped: this.o.equippedFor(id) });
           }),
         );
         pane.append(this.field('FIGHTER', slot));

@@ -83,6 +83,34 @@ describe('Fire Beam (B4)', () => {
     scenes.clear();
   });
 
+  it('Inferno stands completely still from the charge to the end of the beam, whatever the movement input (owner, 04/12/2026), and the beam reaches a target 7.5 m away', async () => {
+    const { intents, scene, scenes, run, runUntil, beams } = await setup(
+      { x: 8, y: 13 },
+      { x: 15.5, y: 13 },
+      {
+        player: 'inferno',
+        fightBack: false,
+      },
+    );
+    const x0 = scene.playerFighter.x;
+    const y0 = scene.playerFighter.y;
+    intents.pressAbility('a3');
+    let drift = 0;
+    let poured = false;
+    for (let i = 0; i < 60 * 5; i++) {
+      intents.setMove('t', { x: 0, y: 1 }); // the player holds the stick down the whole time
+      run(STEP);
+      if (beams().length > 0) poured = true;
+      if (scene.playerFighter.caster?.cast || beams().length > 0)
+        drift = Math.max(drift, Math.hypot(scene.playerFighter.x - x0, scene.playerFighter.y - y0));
+    }
+    expect(poured).toBe(true);
+    expect(drift).toBeLessThan(0.05);
+    expect(scene.dummy.hp).toBeLessThan(1000); // the longer beam reached him
+    void runUntil;
+    scenes.clear();
+  });
+
   it('stops the instant Inferno is hit: no beam, no more beam ticks, no cast left', async () => {
     const { intents, scene, scenes, run, runUntil, beams, hit } = await setup({ x: 10, y: 13 }, { x: 14, y: 13 });
     intents.pressAbility('a3');

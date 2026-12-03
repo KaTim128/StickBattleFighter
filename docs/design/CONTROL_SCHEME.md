@@ -15,7 +15,7 @@
 | Verb | Solution | Why |
 |---|---|---|
 | **Block** | **Hold Button 1** (melee). Tap means melee; holding at least **0.2 s** raises the guard until released. | Melee is stamina-free and always available, so guarding on the same button is natural and costs no screen space. Threshold is data-driven. |
-| **Dodge** | **Flick the movement stick** (mobile) or press the dodge key (desktop). The dodge goes in the flick or movement direction, or backwards if neutral. | A flick is a fast, deliberate gesture distinct from steering. Setting: "Dodge by double-tap" for players who find flicks hard. |
+| **Dodge** | **The DODGE button** (mobile) or the dodge key (desktop). The dodge goes in the movement direction, or backwards if neutral. | The stick never dodges (owner, 04/12/2026: flick-to-dodge removed; it fired by accident while steering; superseded in spec §22). |
 | **Jump, pick up, throw** | One **contextual utility button**, visually separate from the combat cluster. By default it **jumps**. Near a throwable object it shows a **pick-up** icon. While carrying, it **throws** at the locked target (hold to aim with the stick, release to throw). Hold for 0.6 s while carrying to **drop**. | These are movement and interaction verbs, not combat actions, so INV-9 (five *combat* buttons) is preserved. One context button is far clearer than three separate ones. |
 | **Target** | **Automatic soft lock** on the nearest visible opponent. Tap an opponent (mobile) or press Tab (desktop) to switch. Abilities aim at the locked target; mobility abilities follow the stick direction. | Proven by Creature Clash's auto-aim on touch. Real hit detection still applies: aiming is assisted, hits are not guaranteed (REQ-CMB-2). |
 | **Camera** | **Automatic.** The 2D top-down camera follows the player and zooms to keep opponents in frame (spec §5.1). No camera controls. | Like Creature Clash, the player only steers and fights; nothing to manage mid-fight. *(Updated for 2D, TD-021: manual drag, pinch and orbit removed.)* |
@@ -33,7 +33,7 @@
  │                                                   [UTIL]             │
  │                                             [A3]          [ULT]      │
  │    ( joystick )                         [A2]                         │
- │    flick = dodge                             [A1]   ( MELEE )        │
+ │    DODGE button                             [A1]   ( MELEE )        │
  │                                                    hold = block      │
  └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -42,7 +42,7 @@
 - **Right:** five combat buttons in an arc around the large **MELEE** button: A1, A2, A3, and **ULT** (biggest after melee, glows with an "ultimate ready" cue). Each ability shows its cooldown sweep and stamina-cost tint; unaffordable abilities are greyed.
 - **UTIL** sits above the arc and is smaller, with a different shape so it never reads as a combat button. Its icon changes: jump, pick up, throw.
 - Multi-touch: stick and buttons work at the same time (REQ-CTL-5). Touch targets are at least 48 px CSS; safe-area insets respected.
-- Settings: left-handed mirror layout, button size and opacity, dodge mode (flick or double-tap).
+- Settings: left-handed mirror layout, button size and opacity, dodge button.
 
 ## 4. Desktop default bindings
 
@@ -65,7 +65,7 @@ Reserved, not bindable: Esc (settings), M (mute), T (dummy attacks), P and ` (de
 
 ## 4a. Live now (11/11/2026)
 - **Button 1** works: left click on desktop, the **MELEE** button on touch. Ground: four-hit combo, three punches then a kick (press once per strike); in the air: flying kick. **Hold** Button 1 (≥ 0.18 s) to block; raise it just before a hit to parry.
-- **Dodge:** right click (desktop; toward the held W/A/S/D direction, backwards with none), the DODGE button or a joystick flick (touch). A quick low dash, not a roll (Inferno: flame). **Sprint:** hold Shift.
+- **Dodge:** right click (desktop; toward the held W/A/S/D direction, backwards with none), or the DODGE button (touch; the stick never dodges). A quick low dash, not a roll (Inferno: flame). **Sprint:** hold Shift.
 - **Abilities:** Q / E / R = Fireball, Flame Dash, Fire Beam (1 s charge, then a continuous beam); F = Eruption (jumping ground slam) when the meter is full.
 - **Aiming Eruption (owner, 11/11/2026):** press F to aim: Inferno crouches to spring and a landing ring appears inside the maximum-range ring; **hover the mouse** over the spot (WASD also nudges it) and **left click** to jump (F again works too). Touch: hold ULT, drag to place the ring, release to jump (a plain tap jumps at the locked target). Getting hit while aiming cancels it (the meter is kept). Touch: A1, A2, A3 and ULT around MELEE (five combat buttons); JUMP moved above the arc. Desktop shows an ability bar with cooldowns, stamina costs and the meter; touch draws them on the buttons.
 - **Practice helpers:** T makes the dummy attack you (toggle); `?scene=training-yard` opens the open yard; `?slowmo=0.25` plays in slow motion to study animations.
@@ -80,7 +80,7 @@ Devices map to these intents, which are all gameplay sees:
 `move(vec2, screen-relative: +x right, +y down)`, `melee.press / melee.release` (the hold-to-block timing is resolved in the input layer into `block.start / block.end`), `ability(1|2|3)`, `ultimate`, `dodge(dir)`, `jump`, `interact.press / interact.release` (pick up, aim-and-throw, drop), `target.next / target.select(id)`, `pause`.
 
 ## 6. Tutorial order (REQ-TUT-2)
-Move → melee → **hold to block** → **flick to dodge** → jump → abilities 1–3 (cooldowns, stamina) → ultimate (charge and "ready" cue) → **pick up and throw** → health and defeat → a free fight with a dummy. Prompts show the player's actual device bindings.
+Move → melee → **hold to block** → **dodge with the DODGE button** → jump → abilities 1–3 (cooldowns, stamina) → ultimate (charge and "ready" cue) → **pick up and throw** → health and defeat → a free fight with a dummy. Prompts show the player's actual device bindings.
 
 ## 7. Open details (tuning, not blockers)
-Hold threshold (0.2 s; 0.18 s in the provisional build, TD-030), flick window (≤ 0.12 s from under 30% to over 90% deflection), drop-hold (0.6 s): all data-driven, tuned in playtests and recorded in `TECHNICAL_DECISIONS.md` if changed.
+Hold threshold (0.2 s; 0.18 s in the provisional build, TD-030), drop-hold (0.6 s): all data-driven, tuned in playtests and recorded in `TECHNICAL_DECISIONS.md` if changed.

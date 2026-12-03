@@ -796,6 +796,7 @@ function drawKind(
         speckle(g, face.left(cy + sd / 2), cx - sw / 2, 0.01, cx + sw / 2, sh - 0.01, 8, 610 + Math.round(cy * 100));
       }
       break;
+    case 'training-crate':
     case 'crate': {
       isoBlock(g, x0, y0, x1, y1, 0, h, { colour: 0x9a6a3a });
       for (const [mapper, a0, a1] of [

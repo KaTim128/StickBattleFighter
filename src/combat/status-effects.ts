@@ -11,6 +11,8 @@ export type StatusId =
   | 'burn'
   | 'bleed'
   | 'blind'
+  | 'glare'
+  | 'lockout'
   | 'inksplat'
   | 'decay'
   | 'dark'
@@ -71,6 +73,9 @@ export const STATUS_DEFS: Record<StatusId, StatusDef> = {
   burn: { stacking: 'strongest', tickIntervalS: 0 },
   bleed: { stacking: 'strongest', tickIntervalS: 0 },
   blind: { stacking: 'strongest', tickIntervalS: 0 },
+  // Aerion's Blinding Light: the blind came from a flash (the view whites out instead of darkening), and the seal on abilities and the ultimate meter. Own timers.
+  glare: { stacking: 'strongest', tickIntervalS: 0 },
+  lockout: { stacking: 'strongest', tickIntervalS: 0 },
   inksplat: { stacking: 'strongest', tickIntervalS: 0 },
   // Reson's Feedback Pulse: movement direction wobbles for a moment; no damage, no stun.
   disrupt: { stacking: 'strongest', tickIntervalS: 0 },

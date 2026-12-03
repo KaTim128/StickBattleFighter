@@ -82,6 +82,8 @@ export class AbilityCaster {
   cooldownScale = 1;
   /** How fast cooldowns recover (1 = normal; Wither Spores slows it). */
   recoveryScale = 1;
+  /** Blinding Light: cooldowns and the ultimate meter stand still while true (set each step by the scene). */
+  frozen = false;
   private meterValue = 0;
   private active: ActiveCast | null = null;
   /** The one ability a Wand of Misfortune has locked, and for how long more. Never more than one; it never touches a cooldown. */
@@ -205,6 +207,7 @@ export class AbilityCaster {
   /** Damage dealt or taken fills the ultimate meter. */
   onDamage(dealt: number, taken: number): void {
     const ch = this.kit.charge;
+    if (this.frozen) return;
     this.meterValue = Math.min(ch.max, this.meterValue + dealt * ch.perDamageDealt + taken * ch.perDamageTaken);
   }
 
@@ -241,15 +244,16 @@ export class AbilityCaster {
       this.pending.delete(slot);
       this.cooldowns.set(slot, full);
     }
-    for (const s of ABILITY_SLOTS)
-      this.cooldowns.set(s, Math.max(0, (this.cooldowns.get(s) ?? 0) - dtS * this.recoveryScale));
+    if (!this.frozen)
+      for (const s of ABILITY_SLOTS)
+        this.cooldowns.set(s, Math.max(0, (this.cooldowns.get(s) ?? 0) - dtS * this.recoveryScale));
     // A lock runs out by itself, exactly on time, and leaves every cooldown as it was.
     if (this.lockedSlot) {
       this.lockedSlot.leftS -= dtS;
       if (this.lockedSlot.leftS <= 0) this.lockedSlot = null;
     }
     // The ultimate recharges only while it is not being executed.
-    if (!this.pending.has('ult')) {
+    if (!this.pending.has('ult') && !this.frozen) {
       this.meterValue = Math.min(this.kit.charge.max, this.meterValue + this.kit.charge.perSecond * dtS);
     }
     const events: CastEvents = { released: null, ended: null };

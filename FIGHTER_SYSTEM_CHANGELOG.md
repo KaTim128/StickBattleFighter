@@ -271,3 +271,9 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 ## 03/12/2026 - Goliath: Who's the Dummy Now? guard
 - New flurry field `engageM`: blows (and their clock) only run with an enemy in reach, and the caster walks only while steered; otherwise he stands in a guard. Goliath uses 2 m.
+
+## 04/12/2026 - Aerion: Blinding Light replaces Feather Guard
+- Fifth ability: a flash blinds 2.5 s (view whites out), then slows 1.5 s; 3 s no abilities or ultimate, cooldowns and ultimate charge frozen. New statuses `glare`, `lockout`; `slow.delayS`; `AbilityCaster.frozen`.
+- Also: Inferno's Fire Beam stands still and reaches 8 m; Bohemeth's Spin Cycle lets go of a runaway swing; loadouts travel online (protocol 6).
+- [x] `tests/integration/scenes/blinding-light.test.ts` (single player timings, server and phone).
+- [ ] Look in a browser: the flash, the white-out and its fade, the DAZZLED tag, the new pose and icon.

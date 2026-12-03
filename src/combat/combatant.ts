@@ -744,9 +744,39 @@ export class Combatant {
   }
 
   /** Blind for `seconds` (a longer blind replaces a shorter one; never stacks). */
-  blind(seconds: number): void {
+  blind(seconds: number, light = false): void {
     if (this.koAgeS >= 0) return;
     this.status.apply('blind', seconds);
+    // A flash of light (Blinding Light): the same blindness, but the view whites out.
+    if (light) this.status.apply('glare', seconds);
+  }
+
+  /** Seconds the blindness is a glare of light (the white-out), or 0. */
+  get glareLeftS(): number {
+    return this.status.has('blind') ? this.status.leftS('glare') : 0;
+  }
+
+  /** Blinding Light: no abilities and no ultimate for `seconds`, and cooldowns and the ultimate meter stand still (it never stacks). */
+  lockout(seconds: number): void {
+    if (this.koAgeS >= 0) return;
+    this.status.apply('lockout', seconds);
+  }
+
+  get lockedOut(): boolean {
+    return this.status.has('lockout');
+  }
+
+  get lockoutLeftS(): number {
+    return this.status.leftS('lockout');
+  }
+
+  /** A slow that starts `delayS` from now (Blinding Light: blind first, then slow). A newer one replaces a waiting one. */
+  private slowQueued: { delayS: number; durationS: number; speedFactor: number } | null = null;
+
+  slowAfter(delayS: number, seconds: number, speedFactor: number): void {
+    if (this.koAgeS >= 0) return;
+    if (delayS <= 0) this.slow(seconds, speedFactor);
+    else this.slowQueued = { delayS, durationS: seconds, speedFactor };
   }
 
   /** Ink splashed over the middle of the view for `seconds` (Ink Dragon): presentation only, it does not stop targeting. */
@@ -853,6 +883,8 @@ export class Combatant {
       this.status.clear('toxicity');
       this.status.clear('trap');
       this.status.clear('bind');
+      this.status.clear('lockout');
+      this.slowQueued = null;
       this.crystalShieldLeftS = 0;
       this.crystalShieldHp = 0;
       this.crystalShieldHits = 0;
@@ -871,6 +903,14 @@ export class Combatant {
       if (this.crystalShieldLeftS <= 0) this.endCrystalShield();
     }
     this.crystalArmourHitS += dtS;
+    if (this.slowQueued) {
+      this.slowQueued.delayS -= dtS;
+      if (this.slowQueued.delayS <= 0) {
+        const q = this.slowQueued;
+        this.slowQueued = null;
+        this.slow(q.durationS, q.speedFactor);
+      }
+    }
     this.status.tick(dtS, this.dotSink);
     const burned = this.dotTaken;
     this.decayEnded = this.status.endedLastTick('decay');
@@ -952,6 +992,7 @@ export class Combatant {
   /** Back on its feet at full health and stamina (KO respawn, Practice Zone). */
   reset(): void {
     this.status.clearAll();
+    this.slowQueued = null;
     this.decayEnded = false;
     this.hp = this.stats.maxHp;
     this.stamina = this.stats.maxStamina;

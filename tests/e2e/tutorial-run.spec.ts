@@ -44,6 +44,20 @@ const flick = async (page: Page) => {
   await finger(page, 8, 'pointermove', 120 + 80, 260); // from the centre to the rim in one move: a flick
   await finger(page, 8, 'pointerup', 120 + 80, 260);
 };
+const nearCrate = (page: Page) =>
+  page.evaluate(() => {
+    const s = (
+      window as unknown as {
+        __stickmanDebug: {
+          sceneRef: {
+            playerFighter: { placeAt(p: { x: number; y: number }): void; faceToward(x: number, y: number): void };
+          };
+        };
+      }
+    ).__stickmanDebug.sceneRef;
+    s.playerFighter.placeAt({ x: 13.1, y: 9 });
+    s.playerFighter.faceToward(-1, 0);
+  });
 const tap = (page: Page, sel: string) => page.locator(sel).first().tap({ force: true });
 const next = (page: Page) => page.locator('.tut-next').click();
 const nearDummy = (page: Page) =>
@@ -67,7 +81,7 @@ const nearDummy = (page: Page) =>
     s.playerFighter.faceToward(1, 0);
   });
 
-test('the tutorial plays through on a phone: tips, highlights, both dodges, abilities, ultimate and clash', async ({
+test('the tutorial plays through on a phone: tips, highlights, the dodge button, abilities, ultimate, grab and throw, and clash', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-chromium', 'a phone run: the touch dodges are part of it');
@@ -132,24 +146,15 @@ test('the tutorial plays through on a phone: tips, highlights, both dodges, abil
   await page
     .locator('.melee-button')
     .dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 9, isPrimary: true });
-  await until(page, 'dodge-swipe', async () => nearDummy(page), 15_000);
+  await until(page, 'dodge-button', async () => nearDummy(page), 15_000);
   await page
     .locator('.melee-button')
     .dispatchEvent('pointerup', { pointerType: 'touch', pointerId: 9, isPrimary: true });
-  await expect(page.locator('.tut-stick-hint')).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('4-swipe.png') });
-  // A tap on the DODGE button is NOT the swipe lesson...
-  await tap(page, '.dodge-button');
-  await page.waitForTimeout(600);
-  expect(await stepId(page)).toBe('dodge-swipe');
-  // ...a flick of the stick is.
-  await until(page, 'dodge-button', async () => {
-    await flick(page);
-    await page.waitForTimeout(900);
-  });
   await expect(page.locator('.dodge-button')).toHaveClass(/tut-hl/);
+  await expect(card.locator('.tut-text')).not.toContainText(/swipe|flick/i);
   await page.screenshot({ path: testInfo.outputPath('5-dodge-button.png') });
-  await flick(page); // the swipe no longer counts here
+  // The stick never dodges (owner, 04/12/2026): a flick of it does nothing here.
+  await flick(page);
   await page.waitForTimeout(700);
   expect(await stepId(page)).toBe('dodge-button');
   await until(page, 'dodge-fatigue', async () => {
@@ -181,15 +186,29 @@ test('the tutorial plays through on a phone: tips, highlights, both dodges, abil
     await tap(page, '.ability-button.ult');
     await page.waitForTimeout(500);
   });
+  // Grab and throw are practised on a real crate: walk up, pick it up, throw it.
+  await expect(card.locator('.tut-text')).toContainText('crate');
+  expect(await page.locator('.tut-next').count()).toBe(0); // an action, not a tip
+  await until(page, 'throw', async () => {
+    await nearCrate(page);
+    await page.waitForTimeout(300);
+    await tap(page, '.util-button');
+    await page.waitForTimeout(900);
+  });
+  await page.screenshot({ path: testInfo.outputPath('7-throw.png') });
+  await until(page, 'clash-what', async () => {
+    await tap(page, '.util-button');
+    await page.waitForTimeout(900);
+  });
+  // NEXT is big enough to press, and the fight stays in view.
   await expect(card.locator('.tut-next')).toBeVisible();
-  expect((await card.locator('.tut-next').boundingBox())!.height).toBeLessThan(24); // a thin button: it must not eat the screen
+  expect((await card.locator('.tut-next').boundingBox())!.height).toBeGreaterThanOrEqual(36);
   await expect(card.locator('.tut-skip, .tut-skip-step, .tut-keys')).toHaveCount(0);
-  await next(page);
+  await expect(page.locator('.th-switch')).toHaveCount(0); // no OPPONENT switch in the tutorial
   await expect(card.locator('.tut-title')).toContainText('Punch Clash 1');
   await next(page);
-  await expect(card.locator('.tut-text')).toContainText('WEIGHT');
-  await expect(card.locator('.tut-text')).toContainText('FIGHTING STYLE');
-  await expect(card.locator('.tut-text')).toContainText('FACTOR');
+  await expect(card.locator('.tut-text')).toContainText('Tap faster');
+  expect(((await card.locator('.tut-text').textContent()) ?? '').length).toBeLessThan(120);
   await page.screenshot({ path: testInfo.outputPath('7-clash-factors.png') });
   await next(page);
   await next(page);

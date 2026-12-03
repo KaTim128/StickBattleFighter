@@ -3,8 +3,8 @@ import { CLASH } from '../data/combat/clash';
 
 /**
  * The tutorial (owner, 13/11/2026: "Practice mode ... select tutorial"; REQ-TUT; rewritten 03/12/2026): a detailed guided run in the training yard that
- * always uses one fixed fighter. It teaches the screen (health, stamina, the opponent's bar, the abilities), every control, both ways to dodge on a touch screen,
- * every ability, the ultimate meter and how a Punch Clash works (and what makes one easier or harder). Steps are either a tip to read (press Next) or
+ * always uses one fixed fighter. It teaches the screen (health, stamina, the opponent's bar, the abilities), every control, the dodge button,
+ * every ability, grabbing and throwing a crate, the ultimate meter and how a Punch Clash works (and what makes one easier or harder). Steps are either a tip to read (press Next) or
  * something to do; the page highlights the control or bar a step is about. Pure rules: the page feeds in what the player did each frame
  * (`TutorialObservation`), the overlay shows the step.
  */
@@ -21,7 +21,6 @@ export type TutorialStepId =
   | 'combo'
   | 'heavy'
   | 'block'
-  | 'dodge-swipe'
   | 'dodge-button'
   | 'dodge-key'
   | 'dodge-fatigue'
@@ -33,6 +32,7 @@ export type TutorialStepId =
   | 'ult-meter'
   | 'ult'
   | 'grab'
+  | 'throw'
   | 'clash-what'
   | 'clash-factors'
   | 'clash-result'
@@ -47,14 +47,14 @@ export interface TutorialStep {
   readonly text: string;
   /** A tip to read (the player presses Next) or something to do (finishes by itself when done). */
   readonly kind: 'info' | 'action';
-  /** Only on this kind of device (a touch screen has a swipe dodge and a DODGE button; a keyboard has one dodge key). */
+  /** Only on this kind of device (a touch screen has a DODGE button; a keyboard has a dodge key). */
   readonly only?: 'touch' | 'desktop';
   /** CSS selectors of the controls or bars this step is about: they pulse so the player knows what to look at or press. */
   readonly highlight?: readonly string[];
-  /** Mark the area of the screen where the joystick works: a plain walk, a run (past the ring) or a quick flick. */
-  readonly stickHint?: 'move' | 'run' | 'flick';
-  /** The training dummy fights back during this step. */
-  readonly dummyFights?: boolean;
+  /** Mark the area of the screen where the joystick works: a plain walk or a run (past the ring). */
+  readonly stickHint?: 'move' | 'run';
+  /** The training dummy holds its guard during this step (it never attacks anywhere in the tutorial, owner 04/12/2026). */
+  readonly dummyGuards?: boolean;
   /** The ultimate meter is filled for this step (and stays full until the ultimate is used). */
   readonly fillMeter?: boolean;
   /** A Punch Clash is started for the player to practise on. */
@@ -84,7 +84,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: 'Stamina strip',
     kind: 'info',
     highlight: ['.th-left .th-st'],
-    text: 'The orange strip is STAMINA. Abilities ({a1name}: {a1cost}) and dodges ({dodgeCost}) use it; it refills when you rest. Punches are free.',
+    text: 'The orange strip is STAMINA. Abilities (like {a1name}: {a1cost}) and dodges ({dodgeCost}) use it; it refills when you rest. Punches are free.',
   },
   {
     id: 'hud-foe',
@@ -98,7 +98,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: 'Ability buttons',
     kind: 'info',
     highlight: ['.ability-bar', '.ability-button', '.ability-info-button'],
-    text: 'A1 to A4 are your abilities, ULT is your ultimate. Dark = cooling down, grey = not enough stamina. The i button explains each one.',
+    text: 'The round ABILITY buttons are your abilities, ULT is your ultimate. Dark = cooling down, grey = not enough stamina. The i button explains each one.',
   },
   {
     id: 'move',
@@ -139,42 +139,31 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'heavy',
     title: 'Heavy attack',
     kind: 'action',
+    dummyGuards: true,
     highlight: ['.heavy-button'],
-    text: 'DO IT: use {heavy}. Slow but strong, it knocks down. If it misses, you are open.',
+    text: 'DO IT: the dummy is guarding. Use {heavy} on it: slow but strong, it breaks a guard and knocks down. If it misses, you are open.',
   },
   {
     id: 'block',
     title: 'Block and parry',
     kind: 'action',
-    dummyFights: true,
     highlight: ['.melee-button'],
     text: 'DO IT: HOLD {attack} to guard. Blocked hits do only {chip}% damage but drain stamina. Guard just before a hit lands to PARRY it and stun the attacker.',
   },
   {
-    id: 'dodge-swipe',
-    title: 'Dodge 1: swipe the stick',
-    kind: 'action',
-    only: 'touch',
-    dummyFights: true,
-    stickHint: 'flick',
-    text: 'DODGE, WAY 1: put your thumb on the glowing area and SWIPE it fast to the edge.',
-  },
-  {
     id: 'dodge-button',
-    title: 'Dodge 2: the DODGE button',
+    title: 'Dodge',
     kind: 'action',
     only: 'touch',
-    dummyFights: true,
     highlight: ['.dodge-button'],
-    text: 'DODGE, WAY 2: tap the glowing DODGE button.',
+    text: 'DO IT: tap the glowing DODGE button. For a moment nothing can hurt you. Only this button dodges: the stick only walks.',
   },
   {
     id: 'dodge-key',
     title: 'Dodge',
     kind: 'action',
     only: 'desktop',
-    dummyFights: true,
-    text: 'DO IT: dodge with {dodge}. For a moment nothing can hurt you.',
+    text: 'DO IT: dodge with {dodge}. For a moment nothing can hurt you. Only this key dodges: the movement keys only walk.',
   },
   {
     id: 'dodge-fatigue',
@@ -187,35 +176,35 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'loadout',
     title: 'Five abilities, four slots',
     kind: 'info',
-    text: "Every fighter has FIVE abilities but only FOUR slots (A1 to A4), plus the ultimate. On the fighter select screen you choose which four to equip. This tutorial uses the standard four; the fighter's fifth is {a5name}. Next you will use each of the four.",
+    text: "Every fighter has FIVE abilities but only FOUR ability buttons, plus the ultimate. On the fighter select screen you choose which four to equip. This tutorial uses the standard four; the fighter's fifth is {a5name}. Next you will use each of the four.",
   },
   {
     id: 'a1',
     title: 'Ability 1',
     kind: 'action',
     highlight: slot('a1'),
-    text: 'DO IT: {a1name} with {a1} ({a1cost} stamina, {a1cd} s cooldown). {a1desc}',
+    text: 'DO IT: use {a1name} ({a1how}). Costs {a1cost} stamina, {a1cd} s cooldown. {a1desc}',
   },
   {
     id: 'a2',
     title: 'Ability 2',
     kind: 'action',
     highlight: slot('a2'),
-    text: 'DO IT: {a2name} with {a2} ({a2cost} stamina, {a2cd} s cooldown). {a2desc}',
+    text: 'DO IT: use {a2name} ({a2how}). Costs {a2cost} stamina, {a2cd} s cooldown. {a2desc}',
   },
   {
     id: 'a3',
     title: 'Ability 3',
     kind: 'action',
     highlight: slot('a3'),
-    text: 'DO IT: {a3name} with {a3} ({a3cost} stamina, {a3cd} s cooldown). {a3desc} {beam}',
+    text: 'DO IT: use {a3name} ({a3how}). Costs {a3cost} stamina, {a3cd} s cooldown. {a3desc} {beam}',
   },
   {
     id: 'a4',
     title: 'Ability 4',
     kind: 'action',
     highlight: slot('a4'),
-    text: 'DO IT: {a4name} with {a4} ({a4cost} stamina, {a4cd} s cooldown). {a4desc}',
+    text: 'DO IT: use {a4name} ({a4how}). Costs {a4cost} stamina, {a4cd} s cooldown. {a4desc}',
   },
   {
     id: 'ult-meter',
@@ -231,13 +220,21 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     kind: 'action',
     fillMeter: true,
     highlight: ULT,
-    text: 'DO IT: unleash {ultname} with {ultimate}. {ultdesc}',
+    text: 'DO IT: unleash {ultname} ({ulthow}). {ultdesc}',
   },
   {
     id: 'grab',
-    title: 'Grab and throw',
-    kind: 'info',
-    text: 'Next to furniture, {grabHow} to pick it up; press again to throw. None here: try it in the Open Zone.',
+    title: 'Pick up a crate',
+    kind: 'action',
+    highlight: ['.util-button'],
+    text: 'DO IT: walk up to one of the practice crates on the floor, then {grabHow} to pick it up.',
+  },
+  {
+    id: 'throw',
+    title: 'Throw it',
+    kind: 'action',
+    highlight: ['.util-button'],
+    text: 'DO IT: {throwHow} to throw the crate at the dummy.',
   },
   {
     id: 'clash-what',
@@ -248,9 +245,9 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   },
   {
     id: 'clash-factors',
-    title: 'Punch Clash 2: what changes it',
+    title: 'Punch Clash 2: who wins',
     kind: 'info',
-    text: "Every tap counts for a clash FACTOR made of: STRENGTH (each fighter's own clash power), WEIGHT (heavier fighters push harder: the weight part runs from 0.92 for light fighters up to 1.12 for the heaviest) and FIGHTING STYLE (some martial arts help: Wing Chun parries clash shots, kung fu and karate help a little). Your mashing speed matters most of all. the fighter: {weight} kg, {style}, factor {factor}. The dummy's factor is {foeFactor}. A higher factor tilts the odds but never decides them.",
+    text: 'Tap faster than your rival. Heavier fighters get a small bonus. You: factor {factor}. Dummy: {foeFactor}.',
   },
   {
     id: 'clash-result',
@@ -263,7 +260,6 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: 'Punch Clash: try it',
     kind: 'action',
     startClash: true,
-    dummyFights: true,
     highlight: ['.melee-button', '.clash-hud'],
     text: 'DO IT: a clash started! MASH {attack} as fast as you can!',
   },
@@ -284,8 +280,10 @@ export interface TutorialObservation {
   readonly hits: number;
   readonly heavy: boolean;
   readonly guarding: boolean;
-  /** How a dodge that began this frame was asked for (a key or click, a flick of the stick, or the DODGE button), else null. */
-  readonly dodged: 'key' | 'flick' | 'button' | null;
+  /** How a dodge that began this frame was asked for (a key or click, or the DODGE button), else null. */
+  readonly dodged: 'key' | 'button' | null;
+  /** The player is holding a crate (or other object) up. */
+  readonly carrying: boolean;
   /** Running this frame (moving with sprint on). */
   readonly sprinting: boolean;
   /** A jump began this frame. */
@@ -400,14 +398,17 @@ export class TutorialRun {
         this.guardS = o.guarding ? this.guardS + dtS : Math.max(0, this.guardS - dtS * 0.5);
         done = this.guardS >= NEED.blockS;
         break;
-      case 'dodge-swipe':
-        done = o.dodged === 'flick';
-        break;
       case 'dodge-button':
         done = o.dodged === 'button';
         break;
       case 'dodge-key':
         done = o.dodged !== null;
+        break;
+      case 'grab':
+        done = o.carrying;
+        break;
+      case 'throw':
+        done = !o.carrying;
         break;
       case 'a1':
       case 'a2':

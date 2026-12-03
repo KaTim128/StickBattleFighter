@@ -158,6 +158,8 @@ export interface PlayerState {
   lifting: boolean;
   /** Seconds of blindness left (Soul Drain): the player's view darkens. */
   blindS: number;
+  /** Seconds of that blindness that are a flash of light (Blinding Light): the view whites out. */
+  glareS: number;
   /** Seconds of ink left over the middle of the view (Ink Dragon). */
   splatS: number;
   /** Seconds of darkness left (an enemy's Hunting Frenzy): only a small circle round them shows. */
@@ -504,7 +506,7 @@ export class FightArenaScene implements ArenaScene {
       fightBack?: boolean;
       dummyActive?: boolean;
       /** Which four of the five abilities each side equips (master plan B13); absent = the standard four. */
-      loadouts?: { player?: Loadout; opponent?: Loadout };
+      loadouts?: { player?: Loadout; opponent?: Loadout; ally?: Loadout; foe?: Loadout };
       /** A match that ends (Tournament): no respawns, a time limit; `spectate` has the AI play both sides. */
       match?: { spectate: boolean };
       /**
@@ -564,8 +566,14 @@ export class FightArenaScene implements ArenaScene {
       );
     }
     if (cast.squad && this.match) {
-      const mk = (id: string, name: string, start: { x: number; y: number }, team: 'player' | 'opponent') => {
-        const e = new FighterEntity(name, withLoadout(loadCharacter(id, cast.library), undefined).def, start, false);
+      const mk = (
+        id: string,
+        name: string,
+        start: { x: number; y: number },
+        team: 'player' | 'opponent',
+        loadout: Loadout | undefined,
+      ) => {
+        const e = new FighterEntity(name, withLoadout(loadCharacter(id, cast.library), loadout).def, start, false);
         e.team = team;
         return e;
       };
@@ -575,12 +583,14 @@ export class FightArenaScene implements ArenaScene {
           'ally',
           squadStarts?.ally ?? { x: arena.playerStart.x, y: arena.playerStart.y + SQUAD_SPREAD_M },
           'player',
+          cast.loadouts?.ally,
         ),
         mk(
           cast.squad.foe,
           'foe2',
           squadStarts?.foe2 ?? { x: arena.dummyStart.x, y: arena.dummyStart.y - SQUAD_SPREAD_M },
           'opponent',
+          cast.loadouts?.foe,
         ),
       );
     }
@@ -1139,6 +1149,7 @@ export class FightArenaScene implements ArenaScene {
       carrying: f.carrying?.placement.kind ?? null,
       lifting: f.liftS > 0,
       blindS: f.combatant.blindLeftS,
+      glareS: f.combatant.glareLeftS,
       splatS: f.combatant.inkSplatLeftS,
       darkS: f.combatant.darkLeftS,
       sightM: f.combatant.sightM,
@@ -1458,6 +1469,7 @@ export class FightArenaScene implements ArenaScene {
       f.witherS = f.combatant.isKo ? 0 : Math.max(0, f.witherS - stepS);
       if (f.witherS <= 0) f.witherFactor = 1;
       if (f.caster) f.caster.recoveryScale = f.witherS > 0 ? f.witherFactor : 1;
+      if (f.caster) f.caster.frozen = f.combatant.lockedOut; // Blinding Light: cooldowns and the ultimate meter stand still
       // A timed self-buff runs out (or ends at a KO).
       if (f.buff) {
         f.buff.leftS -= stepS;
@@ -1725,7 +1737,7 @@ export class FightArenaScene implements ArenaScene {
       return;
     }
 
-    // Dodge (right click / flick / DODGE): a quick invulnerable back-step, cancelling an attack (not
+    // Dodge (the dodge key, right click or the DODGE button, never the stick): a quick invulnerable back-step, cancelling an attack (not
     // an ability already cast).
     // A press that comes a touch early is buffered and fires the moment it can (B16).
     if (this.intents.bufferedDodge(stepS) && !air && !f.caster?.cast && f.landHoldS === 0 && c.tryDodge()) {
@@ -5607,7 +5619,7 @@ export class FightArenaScene implements ArenaScene {
       } else f.view.spinAngle = whirl ? whirl.ageS * Math.PI * 2 * 3.2 : 0;
     }
     // Winged fighters (Aerion) hover a little off the floor while standing, bobbing gently, and their wings follow what
-    // they do: folded close for Feather Guard, wide in the air or under Tailwind, beating harder with momentum.
+    // they do: folded at rest, wide in the air or under Tailwind, beating harder with momentum.
     let hoverLift = 0;
     const hoverM = f.view.hoverM;
     if (hoverM > 0) {
@@ -5620,14 +5632,7 @@ export class FightArenaScene implements ArenaScene {
         f.hoverNow *
         (1 + 0.22 * Math.sin(this.simTimeS * 2.4) + 0.3 * f.view.motion * Math.sin(this.simTimeS * 4.2));
       const moving = f.view.motion;
-      const spreadTarget =
-        f.buffSourceId === 'featherGuard'
-          ? -0.2
-          : f.buffSourceId === 'tailwind'
-            ? 1
-            : air > 0.25
-              ? 0.9
-              : 0.5 + 0.3 * moving;
+      const spreadTarget = f.buffSourceId === 'tailwind' ? 1 : air > 0.25 ? 0.9 : 0.5 + 0.3 * moving;
       const flapTarget = whirl
         ? 1
         : air > 0.25
@@ -5854,7 +5859,10 @@ export class FightArenaScene implements ArenaScene {
     if (f.vanishAlpha < 0.995) f.view.root.alpha = Math.min(f.view.root.alpha, f.vanishAlpha);
     // The tag over the bar: the stat Lucky Hat raised, or the seal on his abilities and its time left.
     const sealed = f.caster?.locked;
-    f.bars?.setTag(f.buff?.label ?? (sealed ? `LOCKED ${sealed.leftS.toFixed(1)}s` : null));
+    f.bars?.setTag(
+      f.buff?.label ??
+        (sealed ? `LOCKED ${sealed.leftS.toFixed(1)}s` : c.lockedOut ? `DAZZLED ${c.lockoutLeftS.toFixed(1)}s` : null),
+    );
     f.bars?.draw(
       at.x,
       at.y - heightM - headTop(f) * Math.cos(f.tilt),

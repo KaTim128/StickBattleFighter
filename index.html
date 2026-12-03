@@ -66,6 +66,12 @@
           rgba(26, 13, 38, 0.92) 30%, rgba(10, 4, 18, 0.97) 100%);
         transition: opacity 0.15s linear;
       }
+      /* Blinding Light (Aerion): the view whites out in a flash, then stays a bright haze with a small clear window. */
+      .blind-veil.light {
+        background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.55) 0, rgba(255, 252, 235, 0.9) 22%,
+          rgba(255, 255, 255, 0.97) 100%);
+      }
+      .blind-veil.flash { background: #fff; transition: opacity 0.05s linear; }
       /* Time Stop (Chronos, owner 21/11/2026): the world drains to a washed-out blue and gold; a gold flash marks time resuming. */
       /* Ink Dragon's burst: a black ink splat over the middle of the view that clears by itself. */
       .ink-splat-veil {
@@ -1235,6 +1241,9 @@
       html.short .tut-actions button { padding: 1px 10px; font-size: 10px; }
       html.short .tut-title { font-size: 14px; }
       html.short .tut-text { font-size: 12px; margin: 2px 0 5px; }
+      /* NEXT is a real tap target (owner, 04/12/2026: it was too small to press): wide and tall, still compact enough to leave the fight in view. */
+      .tutorial-card .tut-actions .tut-next { min-width: 150px; min-height: 44px; padding: 8px 28px; border-radius: 12px; font-size: 16px; letter-spacing: 0.06em; touch-action: manipulation; }
+      html.short .tutorial-card .tut-actions .tut-next { min-width: 120px; min-height: 40px; padding: 6px 22px; font-size: 14px; }
       /* 3 vs 3 (owner, 13/11/2026): the TAG button and the team strips, only in team fights. */
       /* Top right under the settings gear, clear of the ability arc (owner, 02/12/2026: it overlapped a button). */
       .tag-button { display: none; position: fixed; right: calc(14px + env(safe-area-inset-right)); top: 76px; width: 64px; height: 64px; border-radius: 18px; border: 3px solid rgba(255, 179, 71, 0.8); background: rgba(40, 28, 16, 0.8); color: #ffcf9e; font: 800 12px system-ui, sans-serif; pointer-events: auto; touch-action: none; }

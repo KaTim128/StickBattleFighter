@@ -94,41 +94,6 @@ export class SwipeTracker {
 }
 
 /**
- * Flick detection for dodge (REQ-CTL-12): the stick goes from near-centre to
- * near-full deflection within a short window. Ordinary steering ramps up more
- * slowly and never triggers it.
- */
-export class FlickDetector {
-  private lowAtMs: number | null = null;
-  private fired = false;
-
-  constructor(
-    private readonly windowMs = 120,
-    private readonly low = 0.3,
-    private readonly high = 0.9,
-  ) {}
-
-  /** Feed the stick magnitude (0..1) with a timestamp; returns true once per flick. */
-  sample(magnitude: number, nowMs: number): boolean {
-    if (magnitude < this.low) {
-      this.lowAtMs = nowMs;
-      this.fired = false;
-      return false;
-    }
-    if (!this.fired && magnitude >= this.high && this.lowAtMs !== null && nowMs - this.lowAtMs <= this.windowMs) {
-      this.fired = true;
-      return true;
-    }
-    return false;
-  }
-
-  reset(): void {
-    this.lowAtMs = null;
-    this.fired = false;
-  }
-}
-
-/**
  * Mobile and tablet controls (CONTROL_SCHEME §3): a floating joystick in the
  * left 40% of the screen and the contextual utility button (jump for now).
  * Hidden until the first touch, so desktop never shows them (REQ-CTL-2).
@@ -167,7 +132,6 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
 
   let stickPointer: number | null = null;
   let running = false;
-  const flick = new FlickDetector();
   let origin = { x: 0, y: 0 };
 
   const reveal = (): void => {
@@ -204,8 +168,6 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     stick.style.top = `${origin.y}px`;
     stick.hidden = false;
     knob.style.transform = 'translate(-50%, -50%)';
-    flick.reset();
-    flick.sample(0, e.timeStamp);
   };
   const onMove = (e: PointerEvent): void => {
     if (abilityDrag && e.pointerId === abilityDrag.id) {
@@ -233,7 +195,6 @@ export function attachTouchControls(root: HTMLElement, intents: PlayerIntents): 
     running = stickRuns(Math.hypot(dx, dy), RADIUS_PX, running);
     intents.sprint = running;
     stick.classList.toggle('running', running);
-    if (flick.sample(Math.hypot(v.x, v.y), e.timeStamp)) intents.pressDodge('flick');
   };
   const onUp = (e: PointerEvent): void => {
     if (abilityDrag && e.pointerId === abilityDrag.id) {

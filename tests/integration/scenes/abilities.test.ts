@@ -178,8 +178,8 @@ describe('Inferno abilities in the arena (Phase 6)', () => {
       return d;
     };
     const close = await dealt(17.6); // about 1.4 m away
-    const far = await dealt(13.6); // about 5.4 m away
-    const outOfRange = await dealt(10.5); // about 8.5 m away
+    const far = await dealt(11.8); // about 7.2 m away (the beam reaches 8 m since 04/12/2026)
+    const outOfRange = await dealt(9.5); // about 9.5 m away
     expect(close).toBeGreaterThan(far * 1.5);
     expect(far).toBeGreaterThan(0);
     expect(outOfRange).toBe(0);

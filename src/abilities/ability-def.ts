@@ -68,7 +68,7 @@ export interface AbilityPayload {
    */
   readonly disrupt?: { readonly durationS: number };
   /** Slows the target's movement by `speedFactor` and its ability use (wind-ups and cooldowns) for `durationS` (Chronos's Afterimage). */
-  readonly slow?: { readonly durationS: number; readonly speedFactor: number };
+  readonly slow?: { readonly durationS: number; readonly speedFactor: number; readonly delayS?: number };
   /**
    * Wither Spores (Rawa, owner spec 6.2): for `durationS` the target's ability cooldowns recover at `factor` of their normal rate (0.5 = half as fast).
    * Abilities already off cooldown stay usable; it refreshes, never stacks.
@@ -100,6 +100,13 @@ export interface AbilityPayload {
   readonly blindS?: number;
   /** Chance (0..1) that a landed blow applies `blindS` (default: always). Ink Slash blinds only some of the time. */
   readonly blindChance?: number;
+  /** The blindness comes from a flash of light (Blinding Light): the target's view whites out instead of darkening. */
+  readonly blindLight?: boolean;
+  /**
+   * Blinding Light (Aerion): for `durationS` the target can use no ability or ultimate, and its ability cooldowns and ultimate
+   * meter are frozen where they stand (no recovery, no charge from time or from damage). Blows, blocks and dodges are unaffected.
+   */
+  readonly lockout?: { readonly durationS: number };
   /** Wand of Misfortune (Magix): on a hit, one random ability of the target is locked for `durationS` (never two at once). */
   readonly lockAbility?: { readonly durationS: number };
   /** Ink splashed over the middle of the target's screen for this long (Ink Dragon). */

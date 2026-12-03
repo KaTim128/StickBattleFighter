@@ -45,7 +45,7 @@ describe('Aerion kit', () => {
     expect(AERION_KIT.ult.id).toBe('celestialTempest');
     expect(AERION_KIT.passive?.id).toBe('momentum');
     expect(AERION_KIT.a4.delivery.type === 'buff' && AERION_KIT.a4.delivery.speedFactor).toBeGreaterThan(1); // Tailwind: mobility
-    expect(AERION_KIT.a5?.delivery.type === 'buff' && AERION_KIT.a5.delivery.damageTakenFactor).toBeLessThan(1); // Feather Guard
+    expect(AERION_KIT.a5?.id).toBe('blindingLight');
   });
 
   it('Wind Blade is a spin on the spot: four wing slashes on everyone close, each pushing them away, and nobody far', () => {
