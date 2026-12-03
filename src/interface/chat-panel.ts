@@ -31,6 +31,7 @@ export class ChatPanel {
   private lines: ChatLine[] = [];
   private open = false;
   private unread = 0;
+  private layoutTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -115,6 +116,21 @@ export class ChatPanel {
     this.unread = 0;
     this.markSeen();
     this.render();
+    this.layout();
+    this.layoutTimer = setInterval(() => this.layout(), 100);
+  }
+
+  /** Keeps the chat display clear of the keypad: with the keypad open the display shrinks to fit above its top edge, never under it. */
+  private layout(): void {
+    const kp = document.querySelector<HTMLElement>('.fk-root:not([hidden]) .fk-panel');
+    this.panel.classList.toggle('kp', !!kp);
+    if (!kp) {
+      this.list.style.maxHeight = '';
+      return;
+    }
+    const room = kp.getBoundingClientRect().top - this.panel.getBoundingClientRect().top - 24; // padding, border and a gap
+    this.list.style.maxHeight = `${Math.max(20, Math.floor(room))}px`;
+    this.list.scrollTop = this.list.scrollHeight;
   }
 
   /** Closes the panel and the keypad together. */
@@ -122,6 +138,10 @@ export class ChatPanel {
     if (!this.open && this.panel.hidden) return;
     this.open = false;
     this.panel.hidden = true;
+    if (this.layoutTimer) clearInterval(this.layoutTimer);
+    this.layoutTimer = null;
+    this.panel.classList.remove('kp');
+    this.list.style.maxHeight = '';
     this.input.blur();
     fieldKeypad().close();
   }

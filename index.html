@@ -1328,10 +1328,10 @@
       .chat-empty { margin: 0; color: #9aa4b6; }
       .chat-row { display: flex; gap: 6px; }
       .chat-input { flex: 1 1 auto; min-width: 0; height: 36px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.3); background: #151a25; color: #fff; font: 600 14px system-ui, sans-serif; }
-      /* The keypad has its own text field, so while it is open the chat shrinks to a strip of the latest messages beside the button and never covers it. */
-      body:has(.fk-root:not([hidden])) .chat-panel { top: 50px; left: 48px; width: min(520px, calc(100vw - 56px)); padding: 6px 8px; }
-      body:has(.fk-root:not([hidden])) .chat-list { max-height: 40px; min-height: 0; }
-      body:has(.fk-root:not([hidden])) .chat-row { display: none; }
+      /* While the keypad is open (it has its own text field) the chat shows only the latest messages in the room above it; ChatPanel.layout() sets the height from the keypad's top edge. */
+      .chat-panel.kp { top: 50px; left: 48px; width: min(520px, calc(100vw - 56px)); padding: 6px 8px; }
+      .chat-panel.kp .chat-list { min-height: 0; }
+      .chat-panel.kp .chat-row { display: none; }
       .chat-send { flex: 0 0 auto; height: 36px; padding: 0 12px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.3); background: #ff8a3d; color: #1a1209; font: 800 13px system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
       .nk-root { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 8, 12, 0.25); -webkit-user-select: none; user-select: none; touch-action: manipulation; }
       .nk-root[hidden] { display: none; }
