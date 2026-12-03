@@ -52,6 +52,17 @@ const KATANA_LENGTH_M = 0.95;
 /** Inkmaster's brush: held across the body, the bristles up and forward (counter-clockwise on screen). */
 const BRUSH_TILT_RAD = (-52 * Math.PI) / 180;
 
+/**
+ * How wide a turning body looks (1 = facing us, negative = turned the other way). It never goes thinner than 0.32 of its width, because a body has
+ * depth: turned edge-on it is still a chest and shoulders, not a flat line (owner, 03/12/2026: spinning fighters looked flat).
+ */
+export function spinWidth(angle: number): number {
+  if (angle === 0) return 1;
+  const c = Math.cos(angle);
+  const w = 0.32 + 0.68 * Math.abs(c);
+  return c < 0 ? -w : w;
+}
+
 export class StickmanView {
   private last: {
     s: ReturnType<typeof solveSkeleton>;
@@ -286,7 +297,7 @@ export class StickmanView {
       facing,
       heightM,
       rot: -facing * tiltRad,
-      spinX: this.spinAngle === 0 ? 1 : Math.cos(this.spinAngle) || 0.05,
+      spinX: spinWidth(this.spinAngle),
     };
     const { limbWidthM: w, outlineWidthM: o } = this.look;
     const limb = toward(this.look.limb, flashColour, flash);
@@ -315,7 +326,9 @@ export class StickmanView {
     }
 
     // A spin shows as the body turning edge-on and round again (the figure's width follows the cosine of the turn).
-    this.figure.scale.x = this.spinAngle === 0 ? facing : facing * (Math.cos(this.spinAngle) || 0.05);
+    this.figure.scale.x = facing * spinWidth(this.spinAngle);
+    // The turning body has depth: a slight lean of the picture sideways as it comes round makes it read as a solid turning, not a card.
+    this.figure.skew.x = this.spinAngle === 0 ? 0 : -facing * Math.sin(this.spinAngle) * 0.22;
     const roll = dodge.roll ?? 0;
     if (roll > 0) {
       // Dodge roll ON THE GROUND (owner, 11/11/2026: "rolling on the ground, not floating"): the

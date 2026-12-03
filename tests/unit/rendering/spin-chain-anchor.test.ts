@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { idlePose, idleStyleFor } from '../../../src/animation/greybox-motion';
 import { loadCharacter } from '../../../src/characters/load';
-import { StickmanView } from '../../../src/rendering/stickman-view';
+import { StickmanView, spinWidth } from '../../../src/rendering/stickman-view';
 
 /**
  * Regression (owner, 02/12/2026): while Rawa spun in Pusaran Sabit the chain no longer started at his hand, because the spin squeezes the figure's width by
@@ -22,7 +22,7 @@ describe('a spinning figure and its chain anchor', () => {
   };
   const pose = idlePose(0, def.bones, idleStyleFor(undefined));
 
-  it('the anchor follows the turning body: across-the-screen offset scales with cos(spin)', () => {
+  it('the anchor follows the turning body: across-the-screen offset scales with the drawn width of the turn (cos(spin), never thinner than the body depth)', () => {
     const still = make();
     still.draw(pose, 1, 0);
     const rest = still.chainTip();
@@ -32,7 +32,7 @@ describe('a spinning figure and its chain anchor', () => {
       v.spinAngle = turn;
       v.draw(pose, 1, 0);
       const t = v.chainTip()!;
-      expect(t.x).toBeCloseTo(rest!.x * Math.cos(turn), 5);
+      expect(t.x).toBeCloseTo(rest!.x * spinWidth(turn), 5);
       expect(t.z).toBeCloseTo(rest!.z, 5); // height is unaffected by the turn
     }
   });

@@ -5472,6 +5472,7 @@ export class FightArenaScene implements ArenaScene {
     const whirl = this.abilities?.world.whirlOf(f.name);
     const beyCast = f.caster?.cast?.def.id === 'humanSickleBeyblade' ? f.caster.cast : null;
     const kamawSpin = this.abilities?.world.flurryOf(f.name);
+    const spinCycle = this.abilities?.world.spinOf(f.name);
     if (beyCast) {
       // Human Sickle Beyblade: the body speeds up into the spin over the wrap, spins steadily while it runs, and slows as it ends.
       const rate =
@@ -5506,6 +5507,9 @@ export class FightArenaScene implements ArenaScene {
       } else if (kamawSpin && f.caster?.cast?.def.id === 'colossalSweep') {
         // Colossal Sweep: one full turn of the whole body across the sweep.
         f.view.spinAngle = Math.min(1, kamawSpin.ageS / 0.5) * Math.PI * 2;
+      } else if (spinCycle?.phase === 'spin') {
+        // Spin Cycle (Bohemeth): he turns on the spot as many times as the swing lasts, the swung fighter flying round with him.
+        f.view.spinAngle = spinCycle.progress * spinCycle.turns * Math.PI * 2;
       } else f.view.spinAngle = whirl ? whirl.ageS * Math.PI * 2 * 3.2 : 0;
     }
     // Winged fighters (Aerion) hover a little off the floor while standing, bobbing gently, and their wings follow what
