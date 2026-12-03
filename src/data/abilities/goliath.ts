@@ -10,7 +10,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 const BRONZE = { deep: 0x2f1d0e, hot: 0x8a5a2b, bright: 0xc89a5c, core: 0xf4e2bd } as const;
 const RUST = { deep: 0x3a1c0c, hot: 0x8b3f1c, bright: 0xc2703a, core: 0xf2c79a } as const;
 
-/** His walking speed (m/s): the Barrage moves him at 30% of it, and tests compare it with Titan's 3.9 and the roster's average. */
+/** His walking speed (m/s): the Barrage moves him 30% faster than this, and tests compare it with Titan's 3.9 and the roster's average. */
 export const GOLIATH_WALK_MPS = 4.3;
 
 /** The Barrage: a blow every 0.25 s for exactly 6 s, alternating arms (left, right...), each aimed a little wider than a normal punch. */
@@ -147,14 +147,14 @@ const colossalSweep: AbilityDef = {
   name: 'Colossal Sweep',
   label: 'SWEEP',
   description:
-    'Drops low and spins his whole body in a wide kick around his legs. Everyone inside the sweep, even one charging at him, is knocked off their feet and hurt for medium damage.',
+    'Drops low and spins his whole body in a wide, long-legged kick around him. Everyone inside the sweep, even one charging at him, is knocked off their feet and hurt for medium damage.',
   icon: 'colossal-sweep',
   slot: 'a4',
   staminaCost: 30,
   cooldownS: 10,
   castS: 0.5,
   recoveryS: 0.9,
-  aimRangeM: 2.4,
+  aimRangeM: 3,
   moveFactor: 0,
   interruptible: true,
   payload: { damage: 70, knockbackMps: 6, heavy: true, strength: 1000, impact: 'knuckle-heavy' },
@@ -163,7 +163,7 @@ const colossalSweep: AbilityDef = {
     durationS: 0.6,
     moveSpeedMps: 0,
     // One blow at the middle of the turn, on everything inside the circle round his legs (2.5 m); a fighter outside it is untouched.
-    hits: [{ atS: 0.15, shape: 'circle', reachM: 2.5, damageFactor: 1, knockbackFactor: 1, heavy: true }],
+    hits: [{ atS: 0.15, shape: 'circle', reachM: 3.1, damageFactor: 1, knockbackFactor: 1, heavy: true }],
   },
   vfx: 'colossal-sweep',
   sfx: { cast: 'charge-stomp', release: 'goliath-sweep-whirl', impact: 'goliath-sweep-crash' },
@@ -226,7 +226,7 @@ const relentlessBarrage: AbilityDef = {
   name: 'Relentless Barrage',
   label: 'ULT',
   description:
-    'Throws alternating punches without pause for 6 seconds while walking after his enemies at 30% of his normal speed. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.',
+    'Throws alternating punches without pause for 6 seconds while moving after his enemies 30% faster than he normally walks. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.',
   icon: 'relentless-barrage',
   slot: 'ult',
   staminaCost: 0,
@@ -240,7 +240,7 @@ const relentlessBarrage: AbilityDef = {
   delivery: {
     type: 'flurry',
     durationS: BARRAGE_DURATION_S,
-    moveSpeedMps: GOLIATH_WALK_MPS * 0.3,
+    moveSpeedMps: GOLIATH_WALK_MPS * 1.3,
     steered: true,
     unstoppable: true,
     hits: barrageHits,

@@ -2538,7 +2538,7 @@ export function kamawFlurryPose(
           lean: deg(-52),
           armFront: limb(104, 6),
           armBack: limb(-104, 6),
-          legFront: limb(92, -10),
+          legFront: limb(104, 0),
           legBack: limb(-18, -112),
         },
       ],
@@ -2615,6 +2615,24 @@ export function kamawFlurryPose(
     },
   };
   const set = SETS[abilityId] ?? SETS.predatorRush!;
+  // Relentless Barrage: both arms swing round in big circles, forward over the top and down, one half a turn behind the other; the body leans into it.
+  if (abilityId === 'relentlessBarrage' && fl.blow >= 0) {
+    const turn = 180 - ((fl.ageS * 540) % 360); // 1.5 turns a second, the hand moving forward and down at the front
+    const swing = blendPose(
+      base,
+      {
+        ...base,
+        lean: deg(-22 + Math.sin(fl.ageS * 9.4) * 4),
+        head: deg(10),
+        armFront: limb(turn, 6),
+        armBack: limb(turn + 180, 6),
+        legFront: limb(32, -38),
+        legBack: limb(-28, -34),
+      },
+      ease(Math.min(1, fl.ageS / 0.25)),
+    );
+    return swing;
+  }
   if (fl.blow < 0) return blendPose(base, { ...base, ...set.wind }, ease(Math.min(1, fl.ageS / set.windS) * 0.9));
   const k = 1 - Math.min(1, Math.max(0, fl.sinceS / set.hold(fl.blow)));
   // The barrage cycles its two arms for as long as it runs; every other flurry has one entry per blow.

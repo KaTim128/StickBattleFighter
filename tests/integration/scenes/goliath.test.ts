@@ -80,13 +80,13 @@ describe('Goliath', () => {
     expect((k.a5?.description ?? '').toLowerCase()).not.toContain('alternative');
   });
 
-  it('Relentless Barrage: exactly six seconds, 30% of walking speed, cannot be cancelled and is no shield', () => {
+  it('Relentless Barrage: exactly six seconds, 30% faster than walking, cannot be cancelled and is no shield', () => {
     const u = GOLIATH_KIT.ult;
     expect(u.interruptible).toBe(false);
     if (u.delivery.type !== 'flurry') throw new Error('the barrage is a flurry');
     expect(BARRAGE_DURATION_S).toBe(6);
     expect(u.delivery.durationS).toBe(6);
-    expect(u.delivery.moveSpeedMps).toBeCloseTo(GOLIATH_WALK_MPS * 0.3, 6);
+    expect(u.delivery.moveSpeedMps).toBeCloseTo(GOLIATH_WALK_MPS * 1.3, 6);
     expect(u.delivery.unstoppable).toBe(true);
     // Blows alternate arms and never come closer than the fist can swing; every one lands inside the six seconds.
     const times = u.delivery.hits.map((h) => h.atS);
