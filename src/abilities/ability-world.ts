@@ -349,6 +349,11 @@ interface FlurryAction {
   sinceHitS: number;
   /** The blow that just landed was an uppercut (an enemy was close, see `FlurryHit.uppercut`). */
   lastUpper: boolean;
+  /** Time the blows' clock has run: it stops while no enemy is in reach of an `engageM` flurry (otherwise equal to `ageS`). */
+  blowS: number;
+  /** For the animation: an enemy is in reach, and he is walking. */
+  engaged: boolean;
+  moving: boolean;
 }
 
 /** A parry stance up (see `ParryDelivery`): the next attack from the front is deflected and answered. */
@@ -1380,6 +1385,9 @@ export class AbilityWorld {
           lastHit: -1,
           sinceHitS: 99,
           lastUpper: false,
+          blowS: 0,
+          engaged: true,
+          moving: false,
         });
         break;
       case 'parry': {
@@ -2772,9 +2780,23 @@ export class AbilityWorld {
     if (d.type !== 'flurry') return true;
     a.ageS += dtS;
     a.sinceHitS += dtS;
+    const meNow = host.position(a.casterId);
+    a.engaged =
+      d.engageM === undefined ||
+      host
+        .fighters()
+        .some(
+          (f) =>
+            !this.friendly(f, a.casterId, host) &&
+            f.hittable &&
+            Math.hypot(f.x - meNow.x, f.y - meNow.y) <= d.engageM! + f.radiusM,
+        );
+    if (a.engaged) a.blowS += dtS;
+    a.moving = false;
     if (d.steered) {
       const m = host.moveInput?.(a.casterId);
       const len = m ? Math.hypot(m.x, m.y) : 0;
+      a.moving = len > 0.2;
       if (m && len > 0.2) {
         // Turn towards the steering at a limited rate: he can double back after a runner, but never snaps round.
         const want = Math.atan2(m.y, m.x);
@@ -2789,7 +2811,7 @@ export class AbilityWorld {
       }
       host.face?.(a.casterId, a.dir);
     }
-    while (a.next < d.hits.length && a.ageS >= d.hits[a.next]!.atS) {
+    while (a.next < d.hits.length && a.blowS >= d.hits[a.next]!.atS) {
       this.flurryBlow(a, d.hits[a.next]!, host);
       a.lastHit = a.next;
       a.sinceHitS = 0;
@@ -2799,8 +2821,10 @@ export class AbilityWorld {
     let speed = d.moveSpeedMps;
     const leapSpeed = d.leapSpeedMps ?? speed;
     for (const h of d.hits) {
-      if (h.leapM && a.ageS < h.atS && a.ageS >= h.atS - h.leapM / leapSpeed) speed = leapSpeed;
+      if (h.leapM && a.blowS < h.atS && a.blowS >= h.atS - h.leapM / leapSpeed) speed = leapSpeed;
     }
+    // A guarding flurry only walks while he is steered; without input he holds his ground.
+    if (d.engageM !== undefined && !a.moving) speed = 0;
     host.drive(a.casterId, speed > 0 ? { x: a.dir.x * speed, y: a.dir.y * speed } : { x: 0, y: 0 }, 0);
     return a.ageS >= d.durationS;
   }
@@ -2886,9 +2910,15 @@ export class AbilityWorld {
   }
 
   /** A flurry's state for the caster's animation: which blow came last, how long ago, and whether it is running. */
-  flurryOf(
-    casterId: string,
-  ): { blow: number; sinceS: number; ageS: number; shape: 'cone' | 'circle' | null; upper: boolean } | null {
+  flurryOf(casterId: string): {
+    blow: number;
+    sinceS: number;
+    ageS: number;
+    shape: 'cone' | 'circle' | null;
+    upper: boolean;
+    guard: boolean;
+    moving: boolean;
+  } | null {
     const a = this.actions.find((x) => x.kind === 'flurry' && x.casterId === casterId) as FlurryAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'flurry') return null;
@@ -2898,6 +2928,8 @@ export class AbilityWorld {
       ageS: a.ageS,
       shape: a.lastHit >= 0 ? d.hits[a.lastHit]!.shape : null,
       upper: a.lastUpper,
+      guard: d.engageM !== undefined,
+      moving: a.moving,
     };
   }
 

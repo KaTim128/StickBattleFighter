@@ -1,0 +1,13 @@
+# Always revalidate the page, the version file and the service worker, so a reload (Safari on a phone included) loads the newest build.
+# Applies on hosts that read this file (Cloudflare Pages, Netlify). GitHub Pages ignores it: there the page is also protected by the cache-busted
+# version.json check (src/app/update-check.ts) and the meta tags in index.html.
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+/admin.html
+  Cache-Control: no-cache, no-store, must-revalidate
+/version.json
+  Cache-Control: no-cache, no-store, must-revalidate
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate

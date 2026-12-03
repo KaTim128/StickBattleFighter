@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { OnlineClient, type OnlineDeps, type SocketLike, socketUrl } from '../../../src/online/online-client';
+import {
+  OnlineClient,
+  type OnlineDeps,
+  onOutdatedClient,
+  type SocketLike,
+  socketUrl,
+} from '../../../src/online/online-client';
 import type { RoomView } from '../../../src/online/protocol';
+import { OUTDATED_CLIENT, OUTDATED_CLIENT_CODE, PROTOCOL_VERSION } from '../../../src/online/version';
 
 class FakeSocket implements SocketLike {
   sent: string[] = [];
@@ -59,7 +66,7 @@ describe('OnlineClient', () => {
   it('creates a room, connects over wss and greets with the name', async () => {
     const { c, sockets } = setup();
     expect(await c.create('ANA')).toBe('ABCDE');
-    expect(sockets[0]!.url).toBe('wss://srv.example/api/rooms/ABCDE/ws');
+    expect(sockets[0]!.url).toBe(`wss://srv.example/api/rooms/ABCDE/ws?v=${PROTOCOL_VERSION}`);
     sockets[0]!.onopen!();
     expect(JSON.parse(sockets[0]!.sent[0]!)).toEqual({ t: 'hello', name: 'ANA' });
   });
@@ -129,7 +136,7 @@ describe('OnlineClient', () => {
     c.reconnect();
     sockets[1]!.onopen?.();
     expect(JSON.parse(sockets[1]!.sent[0]!)).toEqual({ t: 'hello', name: 'ANA', token: 'f'.repeat(32) });
-    expect(sockets[1]!.url).toBe('wss://srv.example/api/rooms/ABCDE/ws');
+    expect(sockets[1]!.url).toBe(`wss://srv.example/api/rooms/ABCDE/ws?v=${PROTOCOL_VERSION}`);
   });
 
   it('discard closes an old room: it says hello with the secret, then leaves; a room that is already gone is fine too', async () => {
@@ -150,17 +157,27 @@ describe('OnlineClient', () => {
 
 describe('socket address (Safari-safe)', () => {
   it('always makes a clean wss:// address: trimmed, no double slashes, code encoded', () => {
-    expect(socketUrl('https://srv.example/', 'ABCDE', true)).toBe('wss://srv.example/api/rooms/ABCDE/ws');
-    expect(socketUrl('  https://srv.example//  ', ' ABCDE ', true)).toBe('wss://srv.example/api/rooms/ABCDE/ws');
-    expect(socketUrl('https://srv.example/base/', 'A B', true)).toBe('wss://srv.example/base/api/rooms/A%20B/ws');
-    expect(socketUrl('wss://srv.example', 'ABCDE', true)).toBe('wss://srv.example/api/rooms/ABCDE/ws');
+    expect(socketUrl('https://srv.example/', 'ABCDE', true)).toBe(
+      `wss://srv.example/api/rooms/ABCDE/ws?v=${PROTOCOL_VERSION}`,
+    );
+    expect(socketUrl('  https://srv.example//  ', ' ABCDE ', true)).toBe(
+      `wss://srv.example/api/rooms/ABCDE/ws?v=${PROTOCOL_VERSION}`,
+    );
+    expect(socketUrl('https://srv.example/base/', 'A B', true)).toBe(
+      `wss://srv.example/base/api/rooms/A%20B/ws?v=${PROTOCOL_VERSION}`,
+    );
+    expect(socketUrl('wss://srv.example', 'ABCDE', true)).toBe(
+      `wss://srv.example/api/rooms/ABCDE/ws?v=${PROTOCOL_VERSION}`,
+    );
   });
 
   it('a release build refuses ws:// and localhost; development allows them', () => {
     expect(() => socketUrl('http://srv.example', 'ABCDE', true)).toThrow(/wss/);
     expect(() => socketUrl('https://localhost:8798', 'ABCDE', true)).toThrow(/wss/);
     expect(() => socketUrl('https://127.0.0.1', 'ABCDE', true)).toThrow(/wss/);
-    expect(socketUrl('http://localhost:8798', 'ABCDE', false)).toBe('ws://localhost:8798/api/rooms/ABCDE/ws');
+    expect(socketUrl('http://localhost:8798', 'ABCDE', false)).toBe(
+      `ws://localhost:8798/api/rooms/ABCDE/ws?v=${PROTOCOL_VERSION}`,
+    );
     expect(() => socketUrl('', 'ABCDE', true)).toThrow(/empty/);
     expect(() => socketUrl('ftp://x', 'ABCDE', false)).toThrow(/wss/);
   });
@@ -216,5 +233,37 @@ describe('socket address (Safari-safe)', () => {
     );
     await c.create('ANA');
     expect(errors[0]).toContain('TypeError: Load failed');
+  });
+});
+
+describe('OnlineClient version gate', () => {
+  it('an outdated close (4001) tells the page, shows the updating note and is not retried', async () => {
+    const { c, sockets, events } = setup();
+    let told = 0;
+    onOutdatedClient(() => told++);
+    await c.create('ANA');
+    sockets[0]!.onclose?.({ code: OUTDATED_CLIENT_CODE, reason: OUTDATED_CLIENT });
+    onOutdatedClient(null);
+    expect(told).toBe(1);
+    expect(events.errors.at(-1)).toBe('Updating to latest version...');
+    expect(sockets).toHaveLength(1);
+  });
+
+  it('a 426 on room creation tells the page and fails with the updating note', async () => {
+    let told = 0;
+    onOutdatedClient(() => told++);
+    const c = new OnlineClient(
+      { room: () => {}, error: (m) => errors.push(m), closed: () => {} },
+      {
+        baseUrl: 'https://srv.example',
+        fetch: async () => ({ ok: false, status: 426, json: async () => ({}) }),
+        socket: () => new FakeSocket('x'),
+      },
+    );
+    const errors: string[] = [];
+    expect(await c.create('ANA')).toBeNull();
+    onOutdatedClient(null);
+    expect(told).toBe(1);
+    expect(errors.at(-1)).toBe('Updating to latest version...');
   });
 });

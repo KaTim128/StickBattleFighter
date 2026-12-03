@@ -957,3 +957,15 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Look at the new cast poses: Flashstep, Arc Lash, Voltage Rush, Static Break, Disappearing Act, Card Barrage, Lucky Hat.
 - [x] `tests/integration/scenes/ability-fuzz.test.ts`: all 210 fighter pairs, no stuck cast, stun or knockdown (see the progress file for the run).
 - [x] `tests/integration/online/online-combat-state.test.ts`.
+
+## Automatic updates (03/12/2026, TD-215)
+- [x] `tests/unit/app/update-check.test.ts` and the version-gate tests in `tests/unit/online/online-client.test.ts`.
+- [ ] Real browser: open an old build, deploy a new one, switch back to the tab: it shows "Updating to latest version..." and reloads.
+- [ ] Real browser: in a practice fight the banner shows and the fight is not interrupted; Online Mode then reloads.
+- [ ] iPhone Safari: a reload picks up the newest build.
+- [ ] Live Worker: an old client is refused with 4001 and a new one connects.
+
+## Goliath ultimate guard (03/12/2026)
+- [x] `tests/integration/scenes/goliath.test.ts` (no swings at empty air, no drift without input) and `tests/unit/animation/goliath-guard.test.ts`.
+- [ ] Look in a browser: guard stance when alone, legs moving while steered, punches only near an enemy.
+- [ ] Fighter select: ability names no longer split mid-word and the table is taller (checked in CSS only).

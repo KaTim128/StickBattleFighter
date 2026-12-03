@@ -1,12 +1,20 @@
 import { handleConfigRequest, type PublishEnv } from 'config-service';
 import { isRoomCode, makeRoomCode } from '../../../src/online/protocol';
+import {
+  isCurrentProtocol,
+  OUTDATED_CLIENT,
+  OUTDATED_CLIENT_CODE,
+  PROTOCOL_VERSION,
+} from '../../../src/online/version';
 
 export { RoomObject } from './room-object';
 
 /**
  * The online front door (owner, 02/12/2026; TD-188). Routes:
- *   POST /api/rooms            creates a private room and returns { code }
- *   GET  /api/rooms/:code/ws   opens the WebSocket to that room's Durable Object (the page must be on the allowed origin)
+ *   POST /api/rooms?v=N        creates a private room and returns { code }
+ *   GET  /api/rooms/:code/ws?v=N   opens the WebSocket to that room's Durable Object (the page must be on the allowed origin)
+ *   GET  /api/version          { protocol }: the protocol version this Worker speaks
+ * `v` is the page's protocol version (`src/online/version.ts`); a page that does not match is answered 426 / closed with OUTDATED_CLIENT (4001).
  *   /api/admin/config/* and /api/admin/lore/*   Public Save: the admin's configuration publishing (TD-194), protected by the ADMIN_TOKEN secret; see `src/config/publish-service.ts`
  * Nothing is stored beyond the room's lifetime and no personal data is kept: a player is a display name and a random token.
  */
@@ -46,8 +54,14 @@ export default {
       return res;
     }
 
+    // The version this Worker speaks (a plain GET, for checking a deployment by hand).
+    if (url.pathname === '/api/version') return Response.json({ protocol: PROTOCOL_VERSION }, { headers });
+
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       if (origin !== null && !headers['Access-Control-Allow-Origin']) return new Response('Forbidden', { status: 403 });
+      // A page from an older (or unversioned) build would run old client logic against this server's fight: it must update first.
+      if (!isCurrentProtocol(url.searchParams.get('v')))
+        return Response.json({ error: OUTDATED_CLIENT }, { status: 426, headers });
       // A small per-address limit on creating rooms (best effort: it lives in this isolate's memory).
       const who = request.headers.get('CF-Connecting-IP') ?? 'local';
       const now = Date.now();
@@ -69,6 +83,14 @@ export default {
       if (!isRoomCode(code)) return new Response('Bad code', { status: 400 });
       if (env.ALLOWED_ORIGIN !== '*' && origin !== env.ALLOWED_ORIGIN)
         return new Response('Forbidden', { status: 403 });
+      if (!isCurrentProtocol(url.searchParams.get('v'))) {
+        // A browser cannot read the status of a refused WebSocket handshake, so the socket is accepted and closed with the dedicated code.
+        const pair = new WebSocketPair();
+        const [client, server] = [pair[0], pair[1]];
+        server.accept();
+        server.close(OUTDATED_CLIENT_CODE, OUTDATED_CLIENT);
+        return new Response(null, { status: 101, webSocket: client });
+      }
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
     }
     return new Response('Stickman Arena online', { status: 404, headers });

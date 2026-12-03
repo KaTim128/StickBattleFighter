@@ -31,6 +31,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
+  // version.json is how an open page learns it is out of date: always the network, never a stored copy.
+  if (new URL(request.url).pathname.endsWith('/version.json')) return;
   if (request.mode === 'navigate') {
     // Pages: the network when there is one (so updates arrive), the stored copy when there is not. The query string
     // (?mute, ?scene=...) never changes the page, so it is ignored when matching.

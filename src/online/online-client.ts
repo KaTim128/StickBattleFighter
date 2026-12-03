@@ -1,6 +1,7 @@
 import type { ChatLine, ClientMessage, InputFrame, RoomView, ServerMessage } from './protocol';
 import type { OnlineMode } from './seats';
 import type { FightSnapshot } from './snapshot';
+import { OUTDATED_CLIENT, OUTDATED_CLIENT_CODE, versionQuery } from './version';
 
 /**
  * The browser side of an online room (TD-188): create or join a room by code and exchange the lobby messages. It knows nothing about the DOM or the game,
@@ -36,7 +37,7 @@ export interface SocketLike {
 
 export interface OnlineDeps {
   readonly baseUrl: string | undefined;
-  fetch(url: string, init: { method: string }): Promise<{ ok: boolean; json(): Promise<unknown> }>;
+  fetch(url: string, init: { method: string }): Promise<{ ok: boolean; status?: number; json(): Promise<unknown> }>;
   socket(url: string): SocketLike;
 }
 
@@ -71,7 +72,7 @@ export function socketUrl(base: string, code: string, production = import.meta.e
     /\/{2,}/g,
     '/',
   );
-  return `${url.protocol}//${url.host}${path}`;
+  return `${url.protocol}//${url.host}${path}?${versionQuery()}`;
 }
 
 /** A readable reason from whatever a browser threw (Safari's errors often carry no message at all). */
@@ -79,6 +80,17 @@ function reasonOf(e: unknown): string {
   if (e instanceof Error) return e.message ? `${e.name}: ${e.message}` : e.name;
   return typeof e === 'string' && e ? e : 'unknown error';
 }
+
+/**
+ * Called when the Worker says this page is an older build than it (a socket closed with OUTDATED_CLIENT, or a room request answered 426): the page registers
+ * the function that updates it (`UpdateChecker.markOutdated`). Kept here so every way into a room reaches it without each screen having to handle it.
+ */
+let outdatedHandler: (() => void) | null = null;
+export function onOutdatedClient(handler: (() => void) | null): void {
+  outdatedHandler = handler;
+}
+
+export const UPDATING_MESSAGE = 'Updating to latest version...';
 
 export const ONLINE_UNAVAILABLE = 'Online play is not set up on this build yet.';
 
@@ -114,7 +126,13 @@ export class OnlineClient {
   async create(name: string): Promise<string | null> {
     if (!this.deps.baseUrl) return this.fail(ONLINE_UNAVAILABLE);
     try {
-      const r = await this.deps.fetch(`${this.deps.baseUrl.trim().replace(/\/+$/, '')}/api/rooms`, { method: 'POST' });
+      const r = await this.deps.fetch(`${this.deps.baseUrl.trim().replace(/\/+$/, '')}/api/rooms?${versionQuery()}`, {
+        method: 'POST',
+      });
+      if (r.status === 426) {
+        outdatedHandler?.();
+        return this.fail(UPDATING_MESSAGE);
+      }
       const body = (await r.json()) as { code?: unknown };
       if (!r.ok || typeof body.code !== 'string')
         return this.fail(
@@ -255,6 +273,12 @@ export class OnlineClient {
     ws.onclose = (e) => {
       if (this.ws !== ws) return;
       this.state = 'closed';
+      if (e?.code === OUTDATED_CLIENT_CODE || e?.reason === OUTDATED_CLIENT) {
+        // This page is an older build than the server: no retry can work, the page has to update.
+        outdatedHandler?.();
+        this.ev.error(UPDATING_MESSAGE);
+        return;
+      }
       const code = e?.code ? `close code ${e.code}${e.reason ? `: ${e.reason}` : ''}` : 'no close code';
       // Refused before it opened: the room is gone (closed, or a wrong code) or the server could not be reached.
       this.ev.closed(

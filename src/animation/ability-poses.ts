@@ -2617,8 +2617,10 @@ export function gunSwapPose(base: Pose, t: number, dir: 1 | -1): Pose {
  */
 export function kamawFlurryPose(
   base: Pose,
-  fl: { blow: number; sinceS: number; ageS: number; upper?: boolean },
+  fl: { blow: number; sinceS: number; ageS: number; upper?: boolean; guard?: boolean; moving?: boolean },
   abilityId: string,
+  /** The pose before the cast pose was laid over it: its legs are the run cycle, which a guarding flurry keeps while he walks. */
+  locomotion?: Pose,
 ): Pose {
   // Each flurry: the pose of each blow as it lands, the wind-up before the first, and how long a blow's pose holds.
   const SETS: Record<
@@ -2731,6 +2733,35 @@ export function kamawFlurryPose(
     },
   };
   const set = SETS[abilityId] ?? SETS.predatorRush!;
+  // A guarding flurry (Goliath's ultimate) rests in a boxer's guard, fists at the chin and the weight forward; while he walks the legs keep the run cycle
+  // (a blow's own leg pose would freeze them), and standing still he is planted with one foot back.
+  if (fl.guard) {
+    const guard: Pose = {
+      ...base,
+      lean: deg(-12),
+      head: deg(8),
+      armFront: limb(58, 120),
+      armBack: limb(44, 126),
+      ...(fl.moving
+        ? { legFront: (locomotion ?? base).legFront, legBack: (locomotion ?? base).legBack }
+        : { legFront: limb(26, -30), legBack: limb(-22, -28) }),
+    };
+    const stripLegs = (t: Pose): Pose => (fl.moving ? { ...t, legFront: guard.legFront, legBack: guard.legBack } : t);
+    if (fl.blow < 0) return guard;
+    const k = 1 - Math.min(1, Math.max(0, fl.sinceS / set.hold(fl.blow)));
+    const target = fl.upper
+      ? {
+          ...guard,
+          lean: deg(-6 + (fl.blow % 2) * 2),
+          head: deg(-6),
+          armFront: fl.blow % 2 === 0 ? limb(152, 30) : limb(34, 112),
+          armBack: fl.blow % 2 === 0 ? limb(30, 114) : limb(152, 30),
+          legFront: limb(30, -66),
+          legBack: limb(-30, -62),
+        }
+      : { ...guard, ...set.blows[fl.blow % set.blows.length]! };
+    return blendPose(guard, stripLegs(target), ease(k));
+  }
   if (fl.blow < 0) return blendPose(base, { ...base, ...set.wind }, ease(Math.min(1, fl.ageS / set.windS) * 0.9));
   const k = 1 - Math.min(1, Math.max(0, fl.sinceS / set.hold(fl.blow)));
   // The barrage cycles its two arms for as long as it runs; every other flurry has one entry per blow.

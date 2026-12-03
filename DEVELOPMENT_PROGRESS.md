@@ -1230,3 +1230,10 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 
 ## Fighter select bar made compact (03/12/2026)
 - The settings bar (Arena, Fighters or Opponent, Difficulty, Spectate, Back, Fight) is one slim row (about 56 px tall instead of about 170 px) with smaller buttons, so the ability card and the portrait grid get the room and keep a clear gap above the bar. Checked in Chromium at 1610x720 and 844x390 (tournament screen). The Open Zone and squad screens share the same CSS and were not re-screenshotted. Visual only; no logic changed.
+
+## 03/12/2026 - Automatic updates, select-screen ability list, Goliath ultimate guard
+- Version check (TD-215): `PROTOCOL_VERSION` 5, 4001/426 `OUTDATED_CLIENT` from the Worker, cache-busted `version.json`, reload or banner by context, `public/_headers`.
+- Fighter select: ability table gets more height and wider column; names wrap between words only.
+- Goliath's ultimate (`engageM`): blows only with an enemy within 2 m, walks only while steered, otherwise a boxer's guard; legs keep the run cycle while moving. Description updated.
+- Checks: tsc clean, 1859 tests pass, build writes `dist/version.json`; biome shows only the older noVoidTypeReturn errors.
+- Not verified: browsers, phones, Safari, live Worker, live Pages cache headers, the select layout and guard pose by eye.

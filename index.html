@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <!-- Always revalidate this page: some browsers honour these (the real header is in public/_headers, and a reload re-fetches it). -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -975,7 +979,7 @@
       .fe-mode-grid .fe-mode:first-child .fe-mode-name { font-size: clamp(22px, 3.6vw, 36px); }
       .fe-mode-grid .fe-mode-fight { grid-column: 1 / -1; grid-row: auto; height: 120px; }
       /* Fighter select: the information beside the fighter, the roster below. */
-      .fe-select { display: grid; grid-template-columns: minmax(250px, 32%) minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'head head head' 'info stage roster' 'bar bar bar'; gap: 8px 18px; row-gap: 12px; }
+      .fe-select { display: grid; grid-template-columns: minmax(300px, 35%) minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'head head head' 'info stage roster' 'bar bar bar'; gap: 8px 18px; row-gap: 8px; }
       .fe-sel-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; padding-right: 54px; }
       .fe-who { font: 800 13px system-ui, sans-serif; letter-spacing: 0.06em; }
       .fe-keys { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; border: 1.5px solid var(--fighter, #ff8a3d); background: linear-gradient(180deg, color-mix(in srgb, var(--fighter, #ff8a3d) 38%, rgba(12, 14, 19, 0.9)), color-mix(in srgb, var(--fighter, #ff8a3d) 14%, rgba(12, 14, 19, 0.95))); color: #fff; font: 800 12px system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 1px 0 #000; box-shadow: 0 0 14px color-mix(in srgb, var(--fighter, #ff8a3d) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25); cursor: pointer; transition: transform 0.12s, box-shadow 0.12s, background 0.2s, border-color 0.2s; }
@@ -1112,8 +1116,10 @@
       .fe-clash-top { margin: 0 0 6px; font-size: 11px; opacity: 0.85; }
       .fe-clash-top summary { cursor: pointer; }
       .fe-clash-top ol { margin: 4px 0 0 18px; padding: 0; }
-      .fe-ab-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 0; }
-      .fe-ab-name { font-size: 13px; white-space: normal; overflow-wrap: break-word; word-break: normal; }
+      .fe-ab-words { display: flex; flex-direction: column; gap: 1px; min-width: min-content; flex: 1 1 0; }
+      .fe-ab-name { font-size: 13px; white-space: normal; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+      /* A name wraps between words only, never inside one (owner, 03/12/2026): the row gives the key chip and Swap button their own size and the name keeps its longest word. */
+      .fe-ab-key, .fe-ab-swap { flex: none; white-space: nowrap; }
       .fe-ab.fe-alt { flex-wrap: wrap; border: 1px dashed rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.02); }
       .fe-ab[draggable='true'] { cursor: grab; }
       .fe-ab.dragging { opacity: 0.5; }
@@ -1133,7 +1139,13 @@
       .fe-tile-face { display: block; width: 100%; aspect-ratio: 1; }
       .fe-tile-name { display: block; padding: 2px 0; font: 800 10px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: rgba(0, 0, 0, 0.6); }
       .fe-tile.selected { border-color: var(--tile, #ff8a3d); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tile, #ff8a3d) 45%, transparent), 0 0 16px color-mix(in srgb, var(--tile, #ff8a3d) 55%, transparent); }
-      .fe-sel-bar { grid-area: bar; position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 4px 12px; margin: 8px auto 0; padding: 5px 14px 6px; border-radius: 12px; background: rgba(10, 12, 18, 0.55); border: 1px solid rgba(255, 138, 61, 0.22); }
+      /* Automatic updates (src/app/update-check.ts): a note while the page reloads itself, and a banner that never interrupts a fight. */
+      #update-toast, #update-banner { position: fixed; left: 50%; transform: translateX(-50%); z-index: 100000; display: none; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 12px; background: rgba(12, 14, 20, 0.94); border: 1px solid rgba(255, 138, 61, 0.55); color: #f4efe6; font: 800 13px system-ui, sans-serif; letter-spacing: 0.04em; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); }
+      #update-toast[data-show], #update-banner[data-show] { display: flex; }
+      #update-toast { top: 40%; padding: 14px 24px; font-size: 16px; }
+      #update-banner { top: 8px; }
+      #update-banner .update-refresh { padding: 5px 14px; border-radius: 8px; border: 0; background: #ff8a3d; color: #1b120a; font: 900 12px system-ui, sans-serif; letter-spacing: 0.08em; cursor: pointer; }
+      .fe-sel-bar { grid-area: bar; position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 4px 12px; margin: 2px auto 0; padding: 5px 14px 6px; border-radius: 12px; background: rgba(10, 12, 18, 0.55); border: 1px solid rgba(255, 138, 61, 0.22); }
       /* One row: each setting is a roomy dropdown button with its small label above it, and Back and Fight sit at the end of the same row (owner, 03/12/2026). */
       .fe-sel-bar > .fe-chips { flex-direction: column; align-items: stretch; gap: 3px; }
       .fe-sel-bar .fe-chips-label { margin: 0; font-size: 8px; }
@@ -1154,7 +1166,7 @@
       html.short .tn-latest { padding: 3px 10px; }
       html.short .tn-leave { padding: 4px 10px; font-size: 11px; }
       html.short .tn-stage { font-size: 12px; }
-      html.short .fe-select { gap: 9px 12px; }
+      html.short .fe-select { gap: 6px 12px; }
       html.short .fe-h { font-size: 17px; }
       html.short .fe-sel-name { font-size: 20px; }
       html.short .fe-sel-info { padding: 8px 10px; }
@@ -1167,6 +1179,9 @@
       html.short .fe-ab { padding: 4px 6px; gap: 6px; }
       html.short .fe-ab-icon { width: 22px; height: 22px; }
       html.short .fe-ab-name { font-size: 11px; }
+      html.short .fe-ab-key { padding: 0 4px; font-size: 9px; }
+      html.short .fe-ab-swap { margin-left: 4px; padding: 3px 8px; font-size: 10px; }
+      html.short .fe-abilities { gap: 4px; }
       html.short .fe-tile { width: 50px; }
       html.short .fe-tile-name { font-size: 8px; }
       html.short .fe-chip { padding: 3px 8px; font-size: 11px; }

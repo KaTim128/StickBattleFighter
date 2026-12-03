@@ -265,7 +265,7 @@ const relentlessBarrage: AbilityDef = {
   name: "Who's the Dummy Now?",
   label: 'BARRAGE',
   description:
-    'Throws alternating punches without pause for 8 seconds while moving after his enemies 40% faster than he normally walks. With an enemy close, an uppercut joins every sixth punch, hitting harder and throwing the enemy up; the punches between hurt without staggering. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.',
+    "For 8 seconds, walks 40% faster than normal wherever he is steered, standing in a boxer's guard when not moving. Whenever an enemy is within reach he throws alternating punches without pause (nothing is thrown at empty air). With an enemy close, an uppercut joins every sixth punch, hitting harder and throwing the enemy up; the punches between hurt without staggering. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.",
   icon: 'relentless-barrage',
   slot: 'ult',
   staminaCost: 0,
@@ -282,6 +282,7 @@ const relentlessBarrage: AbilityDef = {
     moveSpeedMps: GOLIATH_WALK_MPS * 1.4,
     steered: true,
     unstoppable: true,
+    engageM: 2,
     hits: barrageHits,
   },
   vfx: 'relentless-barrage',

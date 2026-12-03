@@ -70,7 +70,7 @@ import { TutorialOverlay } from '../interface/tutorial-overlay';
 import { inTheDark, VisionVeil, viewAfflictions } from '../interface/vision-veil';
 import { LoreStore } from '../lore/lore-store';
 import { aiTeam } from '../modes/team/team-battle';
-import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo } from '../online/online-client';
+import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo, onOutdatedClient } from '../online/online-client';
 import { OnlineSession } from '../online/online-session';
 import type { ClientMessage } from '../online/protocol';
 import { layoutForSeat, remoteSeats, seatCount, teamOfSeat } from '../online/seats';
@@ -96,6 +96,7 @@ import {
 } from './scenes/fight-arena-scene';
 import type { ClashHudState } from './scenes/scene-clash';
 import { goToBracket, setupTournamentPage, startTournament, tournamentInProgress } from './tournament-page';
+import { createUpdateUi, PAGE_BUILD, UpdateChecker } from './update-check';
 
 /** Read-only hook used by the browser tests (tests/e2e). Exposes no gameplay control. */
 export interface EngineDebugInfo {
@@ -1208,7 +1209,28 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     },
     lorePublisher: new LorePublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
   });
+  // Automatic updates (owner, 03/12/2026): an outdated tab reloads itself on a menu, never interrupts a fight, and cannot go online before it is current.
+  const updater = new UpdateChecker({
+    build: PAGE_BUILD,
+    baseUrl: import.meta.env.BASE_URL,
+    fetch: (url, init) => fetch(url, init),
+    now: () => Date.now(),
+    reload: () => window.location.reload(),
+    inFight: () => !front.isOpen,
+    ui: createUpdateUi(document),
+    storage: (() => {
+      try {
+        return window.sessionStorage;
+      } catch {
+        return null;
+      }
+    })(),
+    wait: (ms, fn) => void setTimeout(fn, ms),
+  });
+  onOutdatedClient(() => updater.markOutdated());
+  updater.watchVisibility(document);
   const front = new FrontEnd(document.body, {
+    beforeOnline: () => updater.ensureCurrent(),
     fighters: menuFighters(),
     arenas: MENU_ARENAS,
     difficulties: Object.values(DIFFICULTIES).map((d) => ({ id: d.id, name: d.label })),

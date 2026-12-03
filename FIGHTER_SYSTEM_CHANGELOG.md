@@ -268,3 +268,6 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 - Goliath's barrage no longer stunlocks: the plain punches hurt without staggering, and an uppercut joins only every sixth blow (and the last).
 - New cast poses for Voltar (Flashstep, Arc Lash, Voltage Rush, Static Break) and Magix (Disappearing Act, Card Barrage, Lucky Hat), which had none.
 - Online: stun, knockdown and get-up times now come from the server for every fighter (snapshot field `cs`).
+
+## 03/12/2026 - Goliath: Who's the Dummy Now? guard
+- New flurry field `engageM`: blows (and their clock) only run with an enemy in reach, and the caster walks only while steered; otherwise he stands in a guard. Goliath uses 2 m.

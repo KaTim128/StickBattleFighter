@@ -810,6 +810,11 @@ export interface FlurryDelivery {
    * damage, so it is not invulnerability.
    */
   readonly unstoppable?: boolean;
+  /**
+   * Fights only when an enemy is this close (Goliath's ultimate, owner 03/12/2026): the blows wait (and the clock for them stops) while nobody is in
+   * reach, and he walks only while the movement input is held, otherwise he stands in a boxer's guard instead of swinging at the air.
+   */
+  readonly engageM?: number;
   readonly leapSpeedMps?: number;
   /** Untouchable for this long from the start (Rawa's Langkah Payau: a low, evasive step). */
   readonly invulnerableS?: number;

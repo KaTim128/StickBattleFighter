@@ -5362,6 +5362,7 @@ export class FightArenaScene implements ArenaScene {
     if (f.view.aged > 0) pose = { ...pose, lean: pose.lean + f.view.aged * 0.35, head: pose.head + f.view.aged * 0.25 };
     f.view.tickSlash(frameDtS);
     const cast = f.caster?.cast;
+    const locomotion = pose;
     if (cast && f.caster) {
       pose = abilityPose(
         pose,
@@ -5380,7 +5381,7 @@ export class FightArenaScene implements ArenaScene {
       if (barrage) pose = barragePose(pose, barrage);
       // Kamaw: his flurries follow the blow that has just landed; the beyblade is a tight crouch, the sickle held out.
       const kamawFlurry = this.abilities?.world.flurryOf(f.name);
-      if (kamawFlurry) pose = kamawFlurryPose(pose, kamawFlurry, cast.def.id);
+      if (kamawFlurry) pose = kamawFlurryPose(pose, kamawFlurry, cast.def.id, locomotion);
       if (cast.def.id === 'humanSickleBeyblade' && (this.abilities?.world.whirlOf(f.name) || cast.phase === 'windup'))
         pose =
           cast.phase === 'windup'

@@ -155,6 +155,41 @@ describe('Goliath', () => {
     expect(upperApart).toBe(false);
   }, 60_000);
 
+  it("Who's the Dummy Now? swings only at an enemy in reach and stands in a guard, without drifting, when the stick is untouched", async () => {
+    const far = await setup(8);
+    far.me().caster!.fillMeter();
+    far.cast('ult');
+    far.runUntil(() => far.me().caster?.cast?.def.id === 'relentlessBarrage', 1);
+    far.run(1.2);
+    const x0 = far.me().x;
+    const y0 = far.me().y;
+    far.run(2);
+    const idle = far.scene.abilities!.world.flurryOf(far.me().name)!;
+    expect(idle.guard).toBe(true);
+    expect(idle.moving).toBe(false);
+    expect(idle.blow).toBe(-1); // nothing thrown at empty air
+    expect(Math.hypot(far.me().x - x0, far.me().y - y0)).toBeLessThan(0.05);
+    // Steered, he walks (legs keep moving: he is driven) and still throws nothing while nobody is close.
+    far.intents.setMove('t', { x: 1, y: 0 });
+    far.run(0.6);
+    expect(far.scene.abilities!.world.flurryOf(far.me().name)!.moving).toBe(true);
+    expect(far.me().x).toBeGreaterThan(x0 + 0.5);
+    expect(far.scene.abilities!.world.flurryOf(far.me().name)!.blow).toBe(-1);
+    far.scenes.clear();
+
+    // Next to an enemy he fights at once (the player follows the knocked-back enemy with the stick).
+    const near = await setup(1.2);
+    near.me().caster!.fillMeter();
+    near.cast('ult');
+    near.runUntil(() => near.me().caster?.cast?.def.id === 'relentlessBarrage', 1);
+    for (let i = 0; i < 150; i++) {
+      steerAtFoe(near);
+      near.run(STEP);
+    }
+    expect(near.scene.abilities!.world.flurryOf(near.me().name)!.blow).toBeGreaterThan(0);
+    near.scenes.clear();
+  }, 60_000);
+
   it('Unbreakable Instinct: catches the punch, holds the puncher helpless, then answers with three strikes and a throw worth over twice the punch', async () => {
     const plain = await setup(1.1);
     plain.scene.dummyAttacks = true;

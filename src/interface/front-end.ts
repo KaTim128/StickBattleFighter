@@ -118,6 +118,8 @@ export interface FrontEndOptions {
   sheetFor(fighterId: string): FighterSheet | null;
   /** Put the fighter's alternative ability on the button `slot` (the ability there goes to the bench, master plan B14). */
   swapAbility(fighterId: string, slot: NormalSlot): void;
+  /** Before the online lobby opens (owner, 03/12/2026): resolves true when this page is the newest build; false when it is updating itself instead. */
+  beforeOnline?(): Promise<boolean>;
   playerName(): string | null;
   saveName(raw: string): NameCheck;
   isAdmin(): boolean;
@@ -403,7 +405,7 @@ export class FrontEnd {
     });
     // Multiplayer (owner, 02/12/2026): Host game or Join game, then a room for the two players; it has its own entry here, not a Game Modes card.
     item('multiplayer', 'Multiplayer', () => {
-      if (!this.needName('title')) this.openOnline();
+      if (!this.needName('title')) this.enterOnline();
     });
     item('settings', 'Settings', () => this.o.openSettings());
     item('quit', 'Quit Game', () => this.quit());
@@ -429,7 +431,18 @@ export class FrontEnd {
 
   /** Open the multiplayer lobby now (back from an online match): it rejoins the saved room by itself. */
   openOnlineLobby(): void {
-    if (!this.needName('title')) this.openOnline();
+    if (!this.needName('title')) this.enterOnline();
+  }
+
+  /** Open the online page, but only on the newest build: an outdated page updates itself instead (see `src/app/update-check.ts`). */
+  private enterOnline(): void {
+    if (!this.o.beforeOnline) {
+      this.openOnline();
+      return;
+    }
+    void this.o.beforeOnline().then((current) => {
+      if (current) this.openOnline();
+    });
   }
 
   /** The Online page (TD-188): a full-screen overlay over the front end; Back or Leave room removes it. */
