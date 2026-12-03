@@ -931,8 +931,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       lava: null,
       glow: null,
     },
-    bulk: 1.55,
-    muscle: 1.35,
+    bulk: 1.18,
+    muscle: 1.45,
     gear: {
       shoulder: 'guard',
       bracers: true,
@@ -1252,9 +1252,34 @@ export class PremiumModel {
       const c = mix(s.pelvis, s.chest, k);
       return { x: c.x + nx * off * w, y: c.y + ny * off * w };
     };
+    // Rust is a ragged, stretched blotch (never a circle): a jagged outline whose radii come from a fixed per-patch pattern, so it
+    // does not shimmer from frame to frame, with a smaller lighter core and a short streak running downhill.
+    let patchNo = 0;
     const patch = (c: Point, rx: number, ry: number, rot: number, alpha = 0.78): void => {
-      oval(g, c, Math.cos(rot), Math.sin(rot), rx * w * 1.25, ry * w * 1.25, this.c(wear.rustDark), alpha * 0.8);
-      oval(g, c, Math.cos(rot), Math.sin(rot), rx * w, ry * w, this.c(wear.rust), alpha);
+      const n = patchNo++;
+      const cos = Math.cos(rot);
+      const sin = Math.sin(rot);
+      const blot = (scale: number, colour: number, a: number): void => {
+        const pts: number[] = [];
+        const sides = 9;
+        for (let i = 0; i < sides; i++) {
+          const ang = (i / sides) * Math.PI * 2;
+          const jag = 0.55 + 0.45 * Math.abs((Math.sin(n * 12.9898 + i * 78.233 + 1.7) * 43758.5453) % 1);
+          const px = Math.cos(ang) * rx * w * scale * jag * 0.8;
+          const py = Math.sin(ang) * ry * w * scale * jag * 0.55;
+          pts.push(c.x + px * cos - py * sin, c.y + px * sin + py * cos);
+        }
+        g.poly(pts).fill({ color: colour, alpha: a });
+      };
+      blot(1.2, this.c(wear.rustDark), alpha * 0.6);
+      blot(0.9, this.c(wear.rust), alpha * 0.85);
+      line(
+        { x: c.x, y: c.y + ry * w * 0.3 },
+        { x: c.x + rx * w * 0.1, y: c.y + ry * w * 1.1 },
+        wear.rust,
+        0.05,
+        alpha * 0.6,
+      );
     };
     const line = (p: Point, q: Point, colour: number, width: number, alpha: number): void => {
       g.moveTo(p.x, p.y)
