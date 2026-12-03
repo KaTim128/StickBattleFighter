@@ -159,10 +159,11 @@ function dropdownField(
   items: readonly { id: string; name: string }[],
   get: () => string,
   set: (v: string) => void,
+  forcePicker = false,
 ): HTMLElement {
   const g = el('div', 'fe-chips');
   g.append(el('span', 'fe-chips-label', label));
-  if (items.length <= 6) g.append(choiceRow({ label, items, get, set, dataKey: key, className: 'fe-choice' }));
+  if (!forcePicker && items.length <= 6) g.append(choiceRow({ label, items, get, set, dataKey: key, className: 'fe-choice' }));
   else g.append(pickerButton({ label, title: label, items, get, set, dataKey: key }));
   return g;
 }
@@ -1116,6 +1117,7 @@ export class FrontEnd {
           (v) => {
             this.choice.arena = v;
           },
+          true,
         ),
       );
     if (this.selectFor === 'practice') {
@@ -1128,17 +1130,21 @@ export class FrontEnd {
           (v) => {
             this.choice.opponent = v;
           },
+          true,
         ),
       );
     } else if (this.selectFor === 'tournament')
-      chips(
-        'Fighters',
-        'size',
-        TOURNAMENT_SIZES.map((n) => ({ id: n as number, name: String(n) })),
-        () => this.choice.size,
-        (v) => {
-          this.choice.size = v;
-        },
+      bar.append(
+        dropdownField(
+          'Fighters',
+          'size',
+          TOURNAMENT_SIZES.map((n) => ({ id: String(n), name: String(n) })),
+          () => String(this.choice.size),
+          (v) => {
+            this.choice.size = Number(v);
+          },
+          true,
+        ),
       );
     if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
     if (this.selectFor !== 'online')
@@ -1151,6 +1157,7 @@ export class FrontEnd {
           (v) => {
             this.choice.difficulty = v;
           },
+          true,
         ),
       );
     let squadPicks: { foes: [string, string] } | null = null;
@@ -1246,7 +1253,7 @@ export class FrontEnd {
   private spectateToggle(): HTMLElement {
     const wrap = el('div', 'fe-chips fe-spectate');
     const sw = switchButton({
-      label: 'Spectate (your fighter plays itself)',
+      label: 'Spectate',
       get: () => this.choice.spectate,
       set: (on) => {
         this.choice.spectate = on;

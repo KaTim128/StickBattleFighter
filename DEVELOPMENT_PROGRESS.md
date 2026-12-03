@@ -1206,3 +1206,7 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - 03/12/2026: Goliath idle (and select portrait) stands straight: arms down, legs straight, head radius 0.17 to 0.14 (owner). Seen in a training-yard screenshot only; the select screen itself was not screenshotted.
 - 03/12/2026: Goliath fighting stance = Training Dummy's boxer guard; relaxed idle and select portrait = arms straight down, legs nearly straight; head radius 0.12 (owner). Seen in a training-yard screenshot; the select screen was not screenshotted.
 - 03/12/2026: Goliath select portrait uses the Training Dummy's idle stance (boxer guard), owner; in-fight relaxed idle stays straight. Select screen not screenshotted.
+
+## 03/12/2026 — fighter select bottom bar: one row, dropdowns (owner)
+- Done: Arena, Opponent, Difficulty and the tournament Fighters count are dropdown buttons (a sheet of cards), with Spectate, Back and Fight in the same single row, so the roster keeps square portraits. Files: `src/interface/front-end.ts`, `index.html`, `tests/e2e/custom-controls.spec.ts`, `tests/e2e/front-end.spec.ts`.
+- Checks: tsc, unit tests, e2e custom-controls and front-end (desktop and mobile projects). Screenshot taken at 1610x720 only; not checked on a real phone.

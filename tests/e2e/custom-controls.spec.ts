@@ -22,12 +22,12 @@ test('Open Zone and tournament setup use custom controls, not dropdowns or check
   await expect(select.locator('.fe-tile').first()).toBeVisible();
   await expect(select.locator('select, input[type="checkbox"]')).toHaveCount(0);
 
-  // Difficulty: buttons; the chosen one is filled, the others stay normal buttons (not faded).
-  const hard = select.locator('[data-difficulty="hard"]');
-  await hard.click();
-  await expect(hard).toHaveClass(/selected/);
-  await expect(select.locator('[data-difficulty="easy"]')).not.toHaveClass(/selected/);
-  expect(await select.locator('[data-difficulty="easy"]').evaluate((b) => getComputedStyle(b).opacity)).toBe('1');
+  // Arena, opponent and difficulty are dropdown buttons (owner, 03/12/2026): each opens a sheet of cards and shows the chosen one.
+  const difficulty = select.locator('[data-difficulty]');
+  await difficulty.click();
+  await page.locator('.ui-sheet .ui-card[data-id="hard"]').click();
+  await expect(difficulty).toHaveAttribute('data-value', 'hard');
+  expect(await difficulty.evaluate((b) => getComputedStyle(b).opacity)).toBe('1');
 
   // The opponent is a long list: a button that opens a sheet of cards.
   const picker = select.locator('[data-opponent]');

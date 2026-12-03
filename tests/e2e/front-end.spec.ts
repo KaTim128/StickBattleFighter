@@ -120,7 +120,8 @@ test('title → name → Game Modes → fighter select → tournament, with the 
     await expect(select.locator('.fe-ab-board')).toBeHidden();
     await expect(select.locator(`.fe-model[data-model="${id}"].ready`)).toBeVisible({ timeout: 30_000 });
   }
-  await select.locator('[data-size="4"]').click();
+  await select.locator('[data-size]').click();
+  await page.locator('.ui-sheet .ui-card[data-id="4"]').click();
   await Promise.all([page.waitForURL(/mode=tournament/), select.locator('.fe-fight').click()]);
   const screen = page.locator('.tournament');
   await expect(screen).toBeVisible({ timeout: 60_000 });

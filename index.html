@@ -1133,7 +1133,13 @@
       .fe-tile-face { display: block; width: 100%; aspect-ratio: 1; }
       .fe-tile-name { display: block; padding: 2px 0; font: 800 10px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: rgba(0, 0, 0, 0.6); }
       .fe-tile.selected { border-color: var(--tile, #ff8a3d); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tile, #ff8a3d) 45%, transparent), 0 0 16px color-mix(in srgb, var(--tile, #ff8a3d) 55%, transparent); }
-      .fe-sel-bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
+      .fe-sel-bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px 14px; }
+      /* One row: each setting is a roomy dropdown button with its small label above it, and Back and Fight sit at the end of the same row (owner, 03/12/2026). */
+      .fe-sel-bar > .fe-chips { flex-direction: column; align-items: stretch; gap: 3px; }
+      .fe-sel-bar .fe-chips-label { margin: 0; font-size: 9px; }
+      .fe-sel-bar .ui-picker { min-width: 150px; min-height: 42px; padding: 8px 14px; font-size: 14px; }
+      .fe-sel-bar .ui-switch { min-height: 42px; }
+      .fe-sel-bar .fe-sel-actions .fe-back, .fe-sel-bar .fe-sel-actions .fe-fight { min-height: 42px; }
       .fe-chips { display: flex; align-items: center; gap: 5px; }
       .fe-chips-label { font: 800 10px system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; margin-right: 2px; }
       .fe-chip { padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(232, 237, 245, 0.25); background: rgba(14, 16, 22, 0.8); color: inherit; font: 700 12px system-ui, sans-serif; cursor: pointer; }
