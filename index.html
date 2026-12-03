@@ -1120,7 +1120,7 @@
       .fe-ab-swap { margin-left: 8px; align-self: center; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--fighter, #ff8a3d); background: transparent; color: #fff; font: 800 11px system-ui, sans-serif; letter-spacing: 0.06em; cursor: pointer; }
       .fe-ab-swap:hover, .fe-ab-swap:focus-visible { background: var(--fighter, #ff8a3d); color: #120a04; }
       .fe-ab-tag { margin-right: 6px; padding: 1px 5px; border-radius: 4px; background: var(--fighter, #ff8a3d); color: #120a04; font: 900 9px system-ui, sans-serif; letter-spacing: 0.12em; vertical-align: middle; }
-      .fe-sel-stage { grid-area: stage; position: relative; min-height: 0; display: flex; justify-content: center; align-items: flex-end; }
+      .fe-sel-stage { grid-area: stage; position: relative; z-index: 0; min-height: 0; display: flex; justify-content: center; align-items: flex-end; padding-bottom: 10px; pointer-events: none; }
       .fe-sel-stage .fe-model { height: 100%; max-width: 100%; }
       .fe-sel-glow { position: absolute; left: 50%; bottom: 0; width: 70%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--fighter, #ff8a3d) 35%, transparent), transparent 65%); pointer-events: none; }
       /* Fighter picker (owner, 21/11/2026): beside the stickman, on the right, four tiles to a row, scrolling for the rest. */
@@ -1133,7 +1133,7 @@
       .fe-tile-face { display: block; width: 100%; aspect-ratio: 1; }
       .fe-tile-name { display: block; padding: 2px 0; font: 800 10px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: rgba(0, 0, 0, 0.6); }
       .fe-tile.selected { border-color: var(--tile, #ff8a3d); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tile, #ff8a3d) 45%, transparent), 0 0 16px color-mix(in srgb, var(--tile, #ff8a3d) 55%, transparent); }
-      .fe-sel-bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px 14px; margin: 10px auto 2px; padding: 8px 18px 10px; border-radius: 14px; background: rgba(10, 12, 18, 0.55); border: 1px solid rgba(255, 138, 61, 0.22); }
+      .fe-sel-bar { grid-area: bar; position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px 14px; margin: 10px auto 2px; padding: 8px 18px 10px; border-radius: 14px; background: rgba(10, 12, 18, 0.55); border: 1px solid rgba(255, 138, 61, 0.22); }
       /* One row: each setting is a roomy dropdown button with its small label above it, and Back and Fight sit at the end of the same row (owner, 03/12/2026). */
       .fe-sel-bar > .fe-chips { flex-direction: column; align-items: stretch; gap: 3px; }
       .fe-sel-bar .fe-chips-label { margin: 0; font-size: 9px; }

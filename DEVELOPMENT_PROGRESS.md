@@ -1215,3 +1215,4 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Done: Goliath's idle (game and select portrait, shown side-on in the relaxed stand via `ownIdle`) is the Training Dummy's; tap punches use the boxing clips, heavy the front kick; height scale 1.2. The select bar (Arena, Fighters, Difficulty, Spectate, Back, Fight) sits in its own panel, spaced from the ability list.
 - Tests changed on purpose: unique-animation skips Goliath, select-stances turn check skips `ownIdle`.
 - Checks: tsc, vitest (1795 passed), select-screen screenshots at 1610x720. Not watched: the in-game attack animations; not on a real phone.
+- 03/12/2026: select-screen stage no longer overlaps or blocks the button bar (stage pointer-events none, bar above it, spacing); seen at 844x390 and 1610x720; online picker shares the same bar but was not opened in a browser.
