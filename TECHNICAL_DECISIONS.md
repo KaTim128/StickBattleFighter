@@ -1496,4 +1496,5 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** a separate lore endpoint with its own token (a second secret to manage); letting the browser name the file path (rejected: the service must only ever write allowlisted files).
 - **Evidence:** unit tests (`tests/unit/config/lore-publish.test.ts`, lore store), `backend/worker/scripts/config-publish-check.mjs` (38 checks including lore against a local Worker and a fake GitHub), e2e `tests/e2e/admin-mobile.spec.ts` at 844x390 and 390x844. Not tried: a real GitHub write for lore, a real phone.
 - **Status:** accepted. Needs the Worker redeploy (lore routes) and the push to the deploy branch (owner approval).
+- **Update (03/12/2026, owner: remove the manual downloads):** the lore and config download fallbacks are gone (a build with no server just says Public Save is not set up), the lore store's local version history and `publishPayload` are removed, and the Permanent Configuration tab is renamed Publish Lore.
 

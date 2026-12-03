@@ -33,14 +33,10 @@ describe('lore store (admin lore management)', () => {
     expect(lore.isEdited('mode:tournament:desc')).toBe(false);
   });
 
-  it('lists changes for review, and the publish payload keeps every published entry (nothing unrelated is overwritten)', () => {
+  it('lists changes for review', () => {
     const lore = new LoreStore({ 'arena:office:desc': 'old office', 'mode:tag:desc': 'old tag' }, storage());
     lore.setTemp('arena:office:desc', 'new office', 'builtin');
     expect(lore.changes({})).toEqual([{ key: 'arena:office:desc', from: 'old office', to: 'new office' }]);
-    expect(lore.publishPayload()).toEqual({
-      version: 1,
-      entries: { 'arena:office:desc': 'new office', 'mode:tag:desc': 'old tag' },
-    });
   });
 
   it('presets save and load statistics, abilities and lore together, and can be deleted', () => {
@@ -56,19 +52,6 @@ describe('lore store (admin lore management)', () => {
     expect(s.getItem(FIGHTER_OVERRIDES_KEY)).toBe('{"inferno":{"stats":{"maxHp":1100}}}');
     lore.deletePreset(p.id);
     expect(lore.presets()).toHaveLength(0);
-  });
-
-  it('records published versions and restores one as temporary edits (reviewable, reversible)', () => {
-    const lore = new LoreStore({}, storage());
-    lore.setTemp('fighter:inferno:bio', 'v1 text', 'b');
-    const v1 = lore.recordVersion('first');
-    lore.setTemp('fighter:inferno:bio', 'v2 text', 'b');
-    lore.recordVersion('second');
-    expect(lore.versions()).toHaveLength(2);
-    lore.resetTemp();
-    expect(lore.restoreVersion(v1.id)).toBe(true);
-    expect(lore.text('fighter:inferno:bio', 'b')).toBe('v1 text');
-    expect(lore.restoreVersion('missing')).toBe(false);
   });
 
   it('drops temporary edits that the deployed published lore now has, and keeps the rest', () => {

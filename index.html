@@ -1021,7 +1021,7 @@
       /* Admin Console on phones and small screens (owner, 03/12/2026: "arranged better, right now it looks cramped"): a full-screen sheet with one scrolling
          page, 44 px touch targets, readable type and roomy cards. Portrait: one scrolling row of tabs on top. Landscape: the tabs become a column on the left. */
       @media (max-width: 900px), (max-height: 560px) {
-        .admin-console { left: 0; top: 0; transform: none; width: 100vw; height: 100vh; height: 100dvh; max-height: none; box-sizing: border-box; border: 0; border-radius: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); font-size: 15px; background: #0e1118; }
+        .admin-console { left: 0; top: 0; right: 0; bottom: 0; transform: none; width: auto; height: auto; max-height: none; box-sizing: border-box; border: 0; border-radius: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); font-size: 15px; background: #0e1118; }
         body:has(.admin-console:not([hidden])) .settings-button, body:has(.admin-console:not([hidden])) .ability-info-button { display: none; }
         .ac-head { margin: 0; font-size: 15px; }
         .ac-close { width: 44px; height: 44px; border-radius: 12px; font-size: 18px; }

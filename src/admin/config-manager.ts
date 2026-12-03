@@ -77,9 +77,8 @@ export class ConfigManager {
         el(
           'p',
           'ac-line',
-          'Public Save is not set up on this build (no server address). You can still download the config file and commit it yourself.',
+          'Public Save is not set up on this build (no server address), so the config cannot be published from here.',
         ),
-        this.downloadButton(),
       ],
     });
   }
@@ -233,18 +232,6 @@ export class ConfigManager {
     const d = this.section('public', '3 · Public Save (publish to GitHub)');
     d.append(...this.gate.render());
     return d;
-  }
-
-  private downloadButton(): HTMLButtonElement {
-    return btn('Download config file', () => {
-      const text = serializeConfig(normalizeConfig(this.store.effective()));
-      const a = el('a');
-      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      a.download = 'published.json';
-      a.click();
-      URL.revokeObjectURL(a.href);
-      this.o.say('Downloaded published.json. Commit it as src/data/config/published.json to publish by hand.');
-    });
   }
 
   // ---- 4. Restore

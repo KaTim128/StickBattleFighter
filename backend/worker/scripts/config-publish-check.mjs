@@ -221,7 +221,7 @@ await p.locator('.ac-body summary').first().click();
 const bio = p.locator('.ac-body .ac-text').first();
 await bio.fill('A brand new biography written in the admin console.');
 await p.locator('.ac-body .ac-btn', { hasText: 'Save temporary' }).first().click();
-await p.locator('.ac-tab', { hasText: 'Permanent Configuration' }).click();
+await p.locator('.ac-tab', { hasText: 'Publish Lore' }).click();
 check('lore: the temporary edit is waiting', /1 temporary lore edit/.test(await body.textContent()));
 check(
   'lore: no download button when a server is set up',

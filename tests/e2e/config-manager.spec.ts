@@ -80,16 +80,11 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   await expect(diff.locator('.ac-from')).toHaveText('4');
   await expect(diff.locator('.ac-to')).toHaveText('6');
 
-  // Public Save: this build has no server, so it is not offered; the file can be downloaded to commit by hand.
+  // Public Save: this build has no server, so it is not offered, and there is no manual download.
   await ensureOpen(page, '3 · Public Save');
   await expect(body).toContainText('Public Save is not set up on this build');
   await expect(body.locator('.ac-publish')).toHaveCount(0);
-  const download = page.waitForEvent('download');
-  await body.locator('.ac-btn', { hasText: 'Download config file' }).click();
-  const file = await download;
-  expect(file.suggestedFilename()).toBe('published.json');
-  const text = await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8');
-  expect(JSON.parse(text)).toEqual({ fighters: {}, settings: { 'clash.mashS': 6 }, version: 1 });
+  await expect(body.locator('.ac-btn', { hasText: 'Download' })).toHaveCount(0); // no manual files: publishing is only ever to GitHub
 
   // The fighter settings screen's own Local Save lands in the same local layer and the same review.
   await body.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();

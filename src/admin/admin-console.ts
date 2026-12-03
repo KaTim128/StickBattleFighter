@@ -7,7 +7,7 @@ import { PublishGate, TokenBox } from './publish-gate';
 /**
  * The Admin Console (owner request 30/11/2026): a compact tabbed panel over the admin tools. Fighter Configuration opens the existing
  * per-fighter settings; Lore Management edits the game's text; Preset Management saves temporary configurations (statistics, abilities and
- * lore together); Permanent Configuration reviews and publishes; Version History restores earlier published lore.
+ * lore together); Publish Lore reviews the temporary lore and publishes it to GitHub; Version History loads earlier published lore.
  * Shown only to the administrator (a screen choice, TD-065: the real authority is the publish service).
  */
 export interface LoreCatalogueEntry {
@@ -39,7 +39,7 @@ const TABS: readonly [Tab, string][] = [
   ['config', 'Game Config'],
   ['lore', 'Lore Management'],
   ['presets', 'Preset Management'],
-  ['permanent', 'Permanent Configuration'],
+  ['permanent', 'Publish Lore'],
   ['history', 'Version History'],
 ];
 
@@ -245,7 +245,7 @@ export class AdminConsole {
           return;
         }
         this.o.onChange();
-        this.say(`Saved temporarily: ${e.label}. Publish it from Permanent Configuration to keep it.`);
+        this.say(`Saved temporarily: ${e.label}. Publish it from Publish Lore to keep it.`);
         this.render();
       }),
       btn('Reset', () => {
@@ -369,29 +369,12 @@ export class AdminConsole {
       this.body.append(...this.loreGate.render());
       return;
     }
-    // No server in this build: the lore file can only be downloaded.
-    const download = btn('Download lore file', () => this.downloadLore(), 'ac-btn ac-primary');
-    download.disabled = changes.length === 0;
     this.body.append(
-      download,
       el(
         'p',
         'ac-line ac-small',
-        'Public Save is not set up on this build (no server address), so the lore file can only be downloaded and committed by hand. The file contains every published entry, so no other text is overwritten.',
+        'Public Save is not set up on this build (no server address), so lore cannot be published from here.',
       ),
-    );
-  }
-
-  private downloadLore(): void {
-    const lore = this.o.lore;
-    const blob = new Blob([`${JSON.stringify(lore.publishPayload(), null, 2)}\n`], { type: 'application/json' });
-    const a = el('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'published.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
-    this.say(
-      'Downloaded published.json. Commit it as src/data/lore/published.json; the temporary edits stay until then.',
     );
   }
 
@@ -466,6 +449,6 @@ export class AdminConsole {
     for (const [k, t] of Object.entries(r.value.entries)) if (published[k] !== t) diff[k] = t;
     lore.replaceTemp(diff);
     this.o.onChange();
-    this.say(`Loaded "${label}" as temporary edits. Review them in Permanent Configuration; nothing is published yet.`);
+    this.say(`Loaded "${label}" as temporary edits. Review them in Publish Lore; nothing is published yet.`);
   }
 }

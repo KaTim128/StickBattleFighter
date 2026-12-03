@@ -6,8 +6,7 @@
  * the fighter-statistics overrides: they stay temporary until the administrator explicitly publishes. Keys name the entry:
  * `fighter:<id>:bio`, `ability:<abilityId>:desc`, `mode:<id>:desc`, `arena:<id>:desc`.
  *
- * Local presets and the version history live in this browser. Publishing to GitHub needs a server holding the token (security rules):
- * until that service exists, `publishPayload` is the exact file content to commit.
+ * Presets live in this browser. Publishing to GitHub goes through the Worker's config service (`src/config/publish-service.ts`), never from here.
  */
 export type LoreEntries = Readonly<Record<string, string>>;
 
@@ -25,13 +24,6 @@ export interface LorePreset {
   readonly fighterOverrides: string | null;
 }
 
-export interface LoreVersion {
-  readonly id: string;
-  readonly label: string;
-  readonly publishedAt: string;
-  readonly entries: LoreEntries;
-}
-
 export interface LoreChange {
   readonly key: string;
   readonly from: string;
@@ -40,9 +32,7 @@ export interface LoreChange {
 
 const TEMP_KEY = 'stickman-arena.lore-temp.v1';
 const PRESETS_KEY = 'stickman-arena.lore-presets.v1';
-const VERSIONS_KEY = 'stickman-arena.lore-versions.v1';
 export const FIGHTER_OVERRIDES_KEY = 'stickman-arena.fighter-overrides.v1';
-const MAX_VERSIONS = 30;
 
 /** Only well-formed entries survive: a bad key or a non-string is dropped, text is trimmed and bounded. */
 export function cleanEntries(raw: unknown): Record<string, string> {
@@ -200,42 +190,5 @@ export class LoreStore {
       PRESETS_KEY,
       this.presets().filter((p) => p.id !== id),
     );
-  }
-
-  // ---- publishing and versions
-
-  /** The file content to commit: the published lore with the temporary edits applied. */
-  publishPayload(): { version: 1; entries: Record<string, string> } {
-    return { version: 1, entries: { ...cleanEntries(this.published), ...this.temp } };
-  }
-
-  versions(): LoreVersion[] {
-    const raw = this.read(VERSIONS_KEY, []);
-    return Array.isArray(raw)
-      ? raw.filter((v): v is LoreVersion => !!v && typeof v === 'object' && typeof (v as LoreVersion).id === 'string')
-      : [];
-  }
-
-  /** Record what was just published (the payload) in this browser's history, newest last. */
-  recordVersion(label: string, now: Date = new Date()): LoreVersion {
-    const v: LoreVersion = {
-      id: `v${now.getTime()}`,
-      label: label.trim().slice(0, 60) || 'Published lore',
-      publishedAt: now.toISOString(),
-      entries: this.publishPayload().entries,
-    };
-    this.write(VERSIONS_KEY, [...this.versions(), v].slice(-MAX_VERSIONS));
-    return v;
-  }
-
-  /** Restore an earlier version as the temporary edits, so it can be reviewed and published again. Nothing changes permanently. */
-  restoreVersion(id: string): boolean {
-    const v = this.versions().find((x) => x.id === id);
-    if (!v) return false;
-    const base = cleanEntries(this.published);
-    const diff: Record<string, string> = {};
-    for (const [k, t] of Object.entries(v.entries)) if (base[k] !== t) diff[k] = t;
-    this.replaceTemp(diff);
-    return true;
   }
 }

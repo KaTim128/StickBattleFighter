@@ -14,7 +14,7 @@ const TABS = [
   'Game Config',
   'Lore Management',
   'Preset Management',
-  'Permanent Configuration',
+  'Publish Lore',
   'Version History',
 ];
 
