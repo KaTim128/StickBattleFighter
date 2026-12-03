@@ -1487,3 +1487,4 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Trade-offs:** the keypad covers the lower part of the screen, so the keypad's own display shows what is typed; a tap outside keeps the text, Cancel restores it.
 - **Evidence:** unit tests (`tests/unit/interface/field-keypad.test.ts`), e2e (`tests/e2e/field-keypad.spec.ts`), screenshots at 844x390. Not tried on a real phone.
 - **Status:** accepted. Needs the push to the deploy branch (owner approval).
+- **Update (03/12/2026, owner: "the keypad should allow players to copy and paste as well"):** Copy and Paste keys on the field keypad (whole text copied; paste goes through the number rules or the field's limit; Ctrl+C and Ctrl+V work with a hardware keyboard) and on the name keypad (paste keeps only letters, numbers and spaces, up to ten). The clipboard needs a tap and a secure page; a refusal is shown on the keypad. Helpers in `src/interface/clipboard.ts`.

@@ -1,4 +1,5 @@
 import { type NameCheck, nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
+import { readClipboard, singleLine, writeClipboard } from './clipboard';
 
 /**
  * The in-game name keypad (owner, 02/12/2026): the ONLY way to type a profile name. A small panel at the bottom of the screen with the current name in a
@@ -83,6 +84,8 @@ export class NameKeypad {
     const bottom = el('div', 'nk-row nk-bottom');
     bottom.append(
       this.key('Cancel', 'nk-key nk-action nk-cancel', () => this.cancel()),
+      this.key('Copy', 'nk-key nk-action nk-copy', () => void this.copy()),
+      this.key('Paste', 'nk-key nk-action nk-paste', () => void this.paste()),
       this.key('Space', 'nk-key nk-space', () => this.add(' ')),
       this.key('Confirm', 'nk-key nk-action nk-confirm', () => this.confirm()),
     );
@@ -153,6 +156,25 @@ export class NameKeypad {
     this.render();
   }
 
+  private async copy(): Promise<void> {
+    const r = await writeClipboard(this.text);
+    this.message.textContent = r.ok ? 'Copied.' : r.error;
+  }
+
+  /** Paste at the end: only the characters a name may hold (letters, numbers, spaces), cut at the length limit. */
+  private async paste(): Promise<void> {
+    const r = await readClipboard();
+    if (!r.ok) {
+      this.message.textContent = r.error;
+      return;
+    }
+    const room = PLAYER_NAME_MAX - nameLength(this.text);
+    const add = [...singleLine(r.value)].filter((c) => /^[a-zA-Z0-9 ]$/.test(c)).slice(0, Math.max(0, room));
+    this.message.textContent = add.length ? '' : 'Nothing to paste.';
+    this.text += add.join('');
+    this.render();
+  }
+
   private backspace(): void {
     const c = chars(this.text);
     c.pop();
@@ -190,6 +212,11 @@ export class NameKeypad {
   private handleKey(e: KeyboardEvent): void {
     if (!this.req) return;
     e.stopImmediatePropagation();
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'v') {
+      void this.paste();
+      e.preventDefault();
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter') this.confirm();
     else if (e.key === 'Escape') this.cancel();

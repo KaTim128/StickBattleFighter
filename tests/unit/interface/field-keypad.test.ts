@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fieldKindOf, keypadWanted, numberAdd, numberCommit, numberFinal } from '../../../src/interface/field-keypad';
+import {
+  fieldKindOf,
+  keypadWanted,
+  numberAdd,
+  numberCommit,
+  numberFinal,
+  pasteInto,
+} from '../../../src/interface/field-keypad';
 
 /** The in-game keypad for typed fields (owner, 03/12/2026): which fields get it, when it is used, and the number pad's rules. */
 describe('field keypad: which fields need it', () => {
@@ -55,5 +62,19 @@ describe('field keypad: number pad', () => {
     expect(numberFinal('1.')).toBe('1');
     expect(numberFinal('-')).toBe('');
     expect(numberFinal('2.50')).toBe('2.50');
+  });
+});
+
+describe('field keypad: paste', () => {
+  it('numbers go through the number pad rules', () => {
+    expect(pasteInto('number', '', '12.5')).toBe('12.5');
+    expect(pasteInto('number', '3', ' 4x5 ')).toBe('345');
+    expect(pasteInto('number', '', '-2')).toBe('-2');
+  });
+  it('single-line text loses line breaks and is cut to the field limit; text areas keep their lines', () => {
+    expect(pasteInto('text', 'ab', 'cd\nef')).toBe('abcd ef');
+    expect(pasteInto('text', 'ab', 'cdefgh', 5)).toBe('abcde');
+    expect(pasteInto('longtext', 'a', 'b\r\nc')).toBe('ab\nc');
+    expect(pasteInto('text', '', 'a\u0000b')).toBe('ab');
   });
 });

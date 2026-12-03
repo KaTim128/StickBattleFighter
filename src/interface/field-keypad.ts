@@ -1,3 +1,5 @@
+import { multiLine, readClipboard, singleLine, writeClipboard } from './clipboard';
+
 /**
  * The in-game keypad for every typed field (owner, 03/12/2026: "give the custom ingame keypad for everything that requires a keypad, do not use the default
  * phone keypad"). One keypad serves every text box, number box, password box and text area in the game, the Admin Console included: a tap on such a field
@@ -52,6 +54,14 @@ export const numberCommit = (buf: string): string | null => (buf === '' ? '' : N
 export function numberFinal(buf: string): string {
   const t = buf.replace(/\.$/, '');
   return NUMBER_PATTERN.test(t) ? t : '';
+}
+
+/** The text after pasting `pasted` at the end of `current`: numbers go through the number pad's rules, the rest is cut to the field's limit. */
+export function pasteInto(kind: FieldKind, current: string, pasted: string, maxLength = -1): string {
+  if (kind === 'number') return [...singleLine(pasted)].reduce(numberAdd, current);
+  const add = kind === 'longtext' ? multiLine(pasted) : singleLine(pasted);
+  const next = [...(current + add)];
+  return (maxLength > 0 ? next.slice(0, maxLength) : next).join('');
 }
 
 const LETTERS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -200,6 +210,8 @@ export class FieldKeypad {
       this.keys.append(
         this.row(
           this.key('⌫', 'nk-key nk-back', () => this.backspace()),
+          this.key('Copy', 'nk-key nk-action nk-copy', () => void this.copy()),
+          this.key('Paste', 'nk-key nk-action nk-paste', () => void this.paste()),
           this.key('Cancel', 'nk-key nk-action nk-cancel', () => this.cancel()),
           this.key('Done', 'nk-key nk-action nk-confirm', () => this.done()),
         ),
@@ -233,6 +245,8 @@ export class FieldKeypad {
         this.render();
       }),
       this.key('Cancel', 'nk-key nk-action nk-cancel', () => this.cancel()),
+      this.key('Copy', 'nk-key nk-action nk-copy', () => void this.copy()),
+      this.key('Paste', 'nk-key nk-action nk-paste', () => void this.paste()),
       this.key('Space', 'nk-key nk-space', () => this.add(' ')),
     );
     if (this.kind === 'longtext') bottom.append(this.key('↵', 'nk-key nk-action', () => this.add('\n')));
@@ -259,6 +273,29 @@ export class FieldKeypad {
       this.text += ch;
     }
     this.message.textContent = '';
+    this.push();
+    this.render();
+  }
+
+  /** Copy everything typed so far. */
+  private async copy(): Promise<void> {
+    const r = await writeClipboard(this.text);
+    this.message.textContent = r.ok ? 'Copied.' : r.error;
+  }
+
+  /** Paste the clipboard at the end of the text. */
+  private async paste(): Promise<void> {
+    const r = await readClipboard();
+    if (!r.ok) this.message.textContent = r.error;
+    else this.pasteText(r.value);
+  }
+
+  private pasteText(pasted: string): void {
+    const t = this.target;
+    if (!t) return;
+    const next = pasteInto(this.kind, this.text, pasted, t.maxLength);
+    this.message.textContent = next === this.text ? 'Nothing to paste.' : '';
+    this.text = next;
     this.push();
     this.render();
   }
@@ -321,6 +358,16 @@ export class FieldKeypad {
   private handleKey(e: KeyboardEvent): void {
     if (!this.target) return;
     e.stopImmediatePropagation();
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'v') {
+      void this.paste();
+      e.preventDefault();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'c') {
+      void this.copy();
+      e.preventDefault();
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter') {
       if (this.kind === 'longtext') this.add('\n');

@@ -60,6 +60,17 @@ test('typed fields use the in-game keypad: number pad for settings, text keypad 
   await expect(mash).toHaveValue('7.5');
   await expect(mash).toHaveAttribute('data-changes', '1');
 
+  // Copy and Paste: copy the 7.5, clear it, paste it back.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await mash.click();
+  await key(page, 'Copy').click();
+  await expect(page.locator('.fk-root:not([hidden]) .nk-message')).toHaveText('Copied.');
+  for (let i = 0; i < 3; i++) await key(page, '⌫').click();
+  await expect(mash).toHaveValue('');
+  await key(page, 'Paste').click();
+  await expect(mash).toHaveValue('7.5');
+  await key(page, 'Done').click();
+
   // Cancel puts the old value back.
   await mash.click();
   for (let i = 0; i < 3; i++) await key(page, '⌫').click();

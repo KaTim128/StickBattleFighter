@@ -912,3 +912,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Real GitHub: set the two Worker secrets, publish one small change, see the commit on the deploy branch and the live game change after deploy.
 - [x] Typed fields open the in-game keypad (number pad, text keypad, hidden password) and never the phone keyboard path in the browser test (TD-195, unit and e2e tests with `?keypad=1`).
 - [ ] Real phone: tap the admin token box, a setting box and a text area; only the game's keypad appears, Done keeps the text, Cancel restores it.
+- [x] Copy and Paste on the field keypad (unit tests, e2e copy then paste into a number box).
+- [ ] Real phone: copy text from another app and paste it into the admin token box and a text area; Android may show its own Paste prompt the first time.
