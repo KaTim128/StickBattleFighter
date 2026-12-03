@@ -1,3 +1,4 @@
+import type { PropSnap } from '../environment/arena-props';
 import type { PlayerIntents } from '../input/intents';
 import { NetInput } from './net-input';
 import type { InputFrame, PressKind } from './protocol';
@@ -21,6 +22,12 @@ export interface OnlineView {
   readonly caughtUp: boolean;
   /** How far the server's copy of you may trail your predicted one before it is eased back (grows with the measured round trip). */
   readonly deadzoneM: number;
+  /** Seconds of the server's fight so far (the countdown before the fight follows it). */
+  readonly timeS: number;
+  /** Furniture the server changed since the last step (every piece listed in the snapshots that arrived meanwhile, the newest word on each). */
+  readonly props: readonly PropSnap[];
+  /** The doors and wall sections the server says are down (null until it says anything). */
+  readonly broken: FightSnapshot['broken'] | null;
   /** A snapshot arrived since the last step: correct the opponent toward it (between snapshots the opponent moves on its own controls). */
   readonly fresh: boolean;
   /** Tag Team: who is in the arena on each side and every member's health, from this phone's side (null in every other mode). */
@@ -73,6 +80,9 @@ export class OnlineSession {
     sprint: false,
   };
   private fresh = false;
+  /** Furniture changes from the snapshots received, by piece, until the next step hands them to the scene. */
+  private readonly pendingProps = new Map<number, PropSnap>();
+  private pendingBroken: FightSnapshot['broken'] | null = null;
   /** Seconds of play so far, and when each recent frame was sent: the gap to its acknowledgement is the round trip. */
   private clockS = 0;
   private readonly sentAt = new Map<number, number>();
@@ -100,6 +110,9 @@ export class OnlineSession {
    */
   onSnapshot(s: FightSnapshot, relay: readonly InputFrame[] = [], relays?: readonly (readonly InputFrame[])[]): void {
     const before = this.buffer.latest;
+    // Furniture changes are deltas: keep every one even if a newer snapshot arrives before the next step.
+    for (const p of s.props ?? []) this.pendingProps.set(p[0], p);
+    if (s.broken) this.pendingBroken = s.broken;
     this.buffer.push(s);
     if (this.buffer.latest === before) return; // late or duplicate snapshot
     this.measureRtt(s.acked[this.seat] ?? 0);
@@ -174,12 +187,17 @@ export class OnlineSession {
         caughtUp: acked >= this.changedSeq,
         deadzoneM: this.rttS > 0 ? lagDeadzoneM(this.rttS) : LAG_DEADZONE_M,
         others: this.remoteSeatList.flatMap((o) => last.fighters[o] ?? []),
+        timeS: last.timeS,
+        props: [...this.pendingProps.values()],
+        broken: this.pendingBroken,
         fresh: this.fresh,
         team: teamView(last.team, this.seat),
       },
       stepS,
     );
     this.fresh = false;
+    this.pendingProps.clear();
+    this.pendingBroken = null;
   }
 
   dispose(): void {

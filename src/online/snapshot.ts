@@ -1,3 +1,5 @@
+import type { PropSnap } from '../environment/arena-props';
+
 /**
  * Fight snapshots and the client-side smoothing that keeps online play from feeling laggy (TD-188). Pure and unit-tested; no DOM, no game engine.
  *  - The server sends ONE small snapshot per tick (20 Hz) with every fighter, and the other players' new control frames.
@@ -34,7 +36,17 @@ export interface FightSnapshot {
    * the server alone, so every phone shows the same team strips).
    */
   readonly team?: { readonly active: readonly number[]; readonly hp: readonly (readonly number[])[] };
+  /**
+   * The furniture that changed since the last snapshot sent (and, once every `PROP_KEYFRAME_TICKS`, every piece that is not where and as it started, so a
+   * phone that joined late or lost a message catches up). Only pieces that changed are listed: the arena starts identical everywhere.
+   */
+  readonly props?: readonly PropSnap[];
+  /** Every door (by id) and every breakable wall section (by interior-wall index) that is down: sent whenever the list changes, and on each keyframe. */
+  readonly broken?: { readonly doors: readonly string[]; readonly walls: readonly number[] };
 }
+
+/** Every this many ticks (2 s) the server repeats all the furniture that has changed since the start. */
+export const PROP_KEYFRAME_TICKS = 40;
 
 const round = (v: number, places: number): number => {
   const m = 10 ** places;

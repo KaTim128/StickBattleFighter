@@ -1,4 +1,4 @@
-import type { FlurryHit, RevengeDelivery } from './ability-def';
+import type { FlurryHit } from './ability-def';
 import {
   type AbilityDef,
   type AbilityPayload,
@@ -347,24 +347,8 @@ interface FlurryAction {
   /** The blow that just landed and how long ago, for the caster's animation. */
   lastHit: number;
   sinceHitS: number;
-}
-
-/** The stages of Goliath's revenge assault (see `RevengeDelivery`). */
-export type RevengePhase = 'chase' | 'seize' | 'butt' | 'punch' | 'skid' | 'fetch' | 'raise';
-
-interface RevengeAction {
-  readonly kind: 'revenge';
-  readonly casterId: string;
-  readonly def: AbilityDef;
-  ageS: number;
-  dir: Vec2;
-  phase: RevengePhase;
-  phaseS: number;
-  targetId: string | null;
-  /** Punches thrown so far, the blow that just landed (0 = headbutt, 1.. = punches, -1 none) and how long ago. */
-  punches: number;
-  lastBlow: number;
-  sinceBlowS: number;
+  /** The blow that just landed was an uppercut (an enemy was close, see `FlurryHit.uppercut`). */
+  lastUpper: boolean;
 }
 
 /** A parry stance up (see `ParryDelivery`): the next attack from the front is deflected and answered. */
@@ -618,8 +602,7 @@ type Action =
   | LiftAction
   | FistAction
   | WhirlAction
-  | FlurryAction
-  | RevengeAction;
+  | FlurryAction;
 
 /** How a grab turned out, for the caster's animation. */
 export type GrabOutcome =
@@ -664,23 +647,6 @@ const LIFT_FALL_S = 0.4;
 const GRENADE_STICK_MAX_Z_M = 1.9;
 /** Out of the hand, a grenade ignores bodies for this long a flight (it cannot stick to its own thrower's side). */
 const GRENADE_ARM_K = 0.12;
-
-/** The beat after the headbutt before the punches start, and the longest he walks to a fallen enemy, seconds (Revenge assault). */
-const REVENGE_BUTT_S = 0.3;
-const REVENGE_FETCH_MAX_S = 0.6;
-
-/** How long a revenge assault's grab sequence takes at most, seconds: the chase must start it early enough to finish inside `maxS`. */
-export function revengeSequenceS(d: RevengeDelivery): number {
-  return (
-    d.seizeS +
-    REVENGE_BUTT_S +
-    d.punches.count * d.punches.gapS +
-    d.throw.skidS +
-    REVENGE_FETCH_MAX_S +
-    d.pickup.liftS +
-    d.pickup.holdS
-  );
-}
 
 /** How fast a steered flurry can turn to follow its caster's steering, radians per second. */
 const FLURRY_TURN_RAD_PER_S = 7;
@@ -910,7 +876,6 @@ export class AbilityWorld {
           a.kind === 'spin' ||
           a.kind === 'barrage' ||
           a.kind === 'flurry' ||
-          a.kind === 'revenge' ||
           (a.kind === 'whirl' && a.def.delivery.type === 'whirl' && a.def.delivery.steered !== undefined)) &&
         a.casterId === casterId,
     );
@@ -1414,21 +1379,7 @@ export class AbilityWorld {
           leapLeftM: 0,
           lastHit: -1,
           sinceHitS: 99,
-        });
-        break;
-      case 'revenge':
-        this.actions.push({
-          kind: 'revenge',
-          casterId,
-          def,
-          ageS: 0,
-          dir,
-          phase: 'chase',
-          phaseS: 0,
-          targetId: null,
-          punches: 0,
-          lastBlow: -1,
-          sinceBlowS: 99,
+          lastUpper: false,
         });
         break;
       case 'parry': {
@@ -1984,7 +1935,6 @@ export class AbilityWorld {
       const gone = this.actions[i]!;
       if (gone.kind === 'spin' && gone.targetId) host.drive(gone.targetId, null, 0); // the swung fighter is dropped
       if (gone.kind === 'grab') host.drive(gone.targetId, null, 0); // the seized fighter is let go where it stands
-      if (gone.kind === 'revenge' && gone.targetId) host.drive(gone.targetId, null, 0); // so is the one he was carrying
       if (gone.kind === 'spin' && gone.variant === 'object') host.swingHeld?.(casterId, null, 0);
       this.actions.splice(i, 1);
       host.drive(casterId, null, 0);
@@ -2553,11 +2503,9 @@ export class AbilityWorld {
                             ? this.stepFist(a, dtS, host)
                             : a.kind === 'flurry'
                               ? this.stepFlurry(a, dtS, host)
-                              : a.kind === 'revenge'
-                                ? this.stepRevenge(a, dtS, host)
-                                : a.kind === 'whirl'
-                                  ? this.stepWhirl(a, dtS, host)
-                                  : this.stepGrab(a, dtS, host);
+                              : a.kind === 'whirl'
+                                ? this.stepWhirl(a, dtS, host)
+                                : this.stepGrab(a, dtS, host);
       if (finished) {
         // The action may have been removed meanwhile (a new pull on the same target).
         const at = this.actions.indexOf(a);
@@ -2859,10 +2807,26 @@ export class AbilityWorld {
 
   private flurryBlow(a: FlurryAction, h: FlurryHit, host: AbilityHost): void {
     const me = host.position(a.casterId);
+    // Goliath's barrage: with an enemy close enough, this blow is an uppercut that throws it up.
+    const up = h.uppercut;
+    const upper =
+      up !== undefined &&
+      host
+        .fighters()
+        .some(
+          (f) =>
+            !this.friendly(f, a.casterId, host) &&
+            f.hittable &&
+            Math.hypot(f.x - me.x, f.y - me.y) <= up.closeM + f.radiusM,
+        );
+    a.lastUpper = upper;
+    const damageFactor = upper && up ? up.damageFactor : h.damageFactor;
+    const knockbackFactor = upper && up ? up.knockbackFactor : h.knockbackFactor;
+    const lift = upper && up ? up.lift : h.lift;
     const payload = {
       ...a.def.payload,
-      damage: a.def.payload.damage * h.damageFactor,
-      knockbackMps: a.def.payload.knockbackMps * h.knockbackFactor,
+      damage: a.def.payload.damage * damageFactor,
+      knockbackMps: a.def.payload.knockbackMps * knockbackFactor,
       heavy: h.heavy ?? a.def.payload.heavy,
     };
     let any = false;
@@ -2879,7 +2843,7 @@ export class AbilityWorld {
       const away = h.shape === 'cone' || gap < 1e-6 ? a.dir : { x: vx / gap, y: vy / gap };
       if (!this.hit(host, a.casterId, f.id, payload, away, a.def.look?.hitFlash)) continue;
       any = true;
-      if (h.lift) this.beginLift(a.casterId, a.def, away, f, { ...h.lift, immuneS: 0 }, host);
+      if (lift) this.beginLift(a.casterId, a.def, away, f, { ...lift, immuneS: 0 }, host);
       host.emit({
         kind: 'impact',
         ability: a.def.id,
@@ -2888,7 +2852,7 @@ export class AbilityWorld {
         sfx: h.sfx ?? a.def.sfx.impact,
         x: f.x,
         y: f.y,
-        radiusM: 0.7,
+        radiusM: upper ? 0.95 : 0.7,
       });
     }
     // Furniture and doors in the way take the blow too; a miss still swishes.
@@ -2914,217 +2878,6 @@ export class AbilityWorld {
       });
   }
 
-  /**
-   * Revenge assault: chase the nearest enemy, and once one is in reach with a clear line, seize it and run the whole sequence (headbutt, punches,
-   * throw to the floor, lift overhead, slam). A chase that reaches nobody in time just ends.
-   */
-  private stepRevenge(a: RevengeAction, dtS: number, host: AbilityHost): boolean {
-    const d = a.def.delivery;
-    if (d.type !== 'revenge') return true;
-    a.ageS += dtS;
-    a.phaseS += dtS;
-    a.sinceBlowS += dtS;
-    const caster = host.fighters().find((f) => f.id === a.casterId);
-    if (!caster?.hittable) return true;
-    const me = { x: caster.x, y: caster.y };
-    if (a.phase === 'chase') return this.revengeChase(a, d, caster, dtS, host);
-    const target = host.fighters().find((f) => f.id === a.targetId);
-    if (!target?.hittable) return true; // the one he held was knocked out or is gone
-    host.hold?.(target.id, 0.3);
-    const toward = norm({ x: target.x - me.x, y: target.y - me.y });
-    if (a.phase !== 'skid' && (toward.x !== 0 || toward.y !== 0)) a.dir = toward;
-    host.face?.(a.casterId, a.dir);
-    const gapM = caster.radiusM + target.radiusM + GRAB_HOLD_GAP_M;
-    const holdAt = { x: me.x + a.dir.x * gapM, y: me.y + a.dir.y * gapM };
-    const pull = (lift: number): void => {
-      const fx = holdAt.x - target.x;
-      const fy = holdAt.y - target.y;
-      const dist = Math.hypot(fx, fy);
-      const speed =
-        dist < GRAB_SETTLE_M ? 0 : Math.min(GRAB_MAX_SPEED_MPS, dist / Math.max(dtS, 1e-3), dist * GRAB_GAIN_PER_S);
-      host.drive(target.id, dist > 1e-6 ? { x: (fx / dist) * speed, y: (fy / dist) * speed } : { x: 0, y: 0 }, lift);
-    };
-    const blow = (factor: number, knockbackFactor: number, heavy: boolean, index: number, at = target): void => {
-      const payload = {
-        ...a.def.payload,
-        damage: a.def.payload.damage * factor,
-        knockbackMps: a.def.payload.knockbackMps * knockbackFactor,
-        heavy,
-      };
-      host.hitFighter(a.casterId, target.id, payload, a.dir, a.def.look?.hitFlash);
-      a.lastBlow = index;
-      a.sinceBlowS = 0;
-      host.emit({
-        kind: 'impact',
-        ability: a.def.id,
-        look: a.def.look,
-        vfx: a.def.vfx,
-        sfx: a.def.sfx.impact,
-        x: at.x,
-        y: at.y,
-        radiusM: 0.8,
-      });
-    };
-    switch (a.phase) {
-      case 'seize':
-        host.drive(a.casterId, { x: 0, y: 0 }, 0);
-        pull(0);
-        if (a.phaseS >= d.seizeS) {
-          a.phase = 'butt';
-          a.phaseS = 0;
-          blow(d.headbutt.damageFactor, d.headbutt.knockbackFactor, false, 0);
-        }
-        return false;
-      case 'butt':
-        host.drive(a.casterId, { x: 0, y: 0 }, 0);
-        pull(0);
-        if (a.phaseS >= REVENGE_BUTT_S) {
-          a.phase = 'punch';
-          a.phaseS = 0;
-        }
-        return false;
-      case 'punch':
-        host.drive(a.casterId, { x: 0, y: 0 }, 0);
-        pull(0);
-        while (a.punches < d.punches.count && a.phaseS >= a.punches * d.punches.gapS) {
-          a.punches++;
-          blow(d.punches.damageFactor, 0.4, false, a.punches);
-        }
-        if (a.punches >= d.punches.count && a.phaseS >= d.punches.count * d.punches.gapS) {
-          // The throw: floored and sent skidding away along the line he was facing.
-          a.phase = 'skid';
-          a.phaseS = 0;
-          blow(d.throw.damageFactor, 0, true, d.punches.count + 1);
-        }
-        return false;
-      case 'skid':
-        host.drive(a.casterId, { x: 0, y: 0 }, 0);
-        host.drive(target.id, { x: a.dir.x * d.throw.speedMps, y: a.dir.y * d.throw.speedMps }, 0);
-        if (a.phaseS >= d.throw.skidS) {
-          host.drive(target.id, null, 0);
-          a.phase = 'fetch';
-          a.phaseS = 0;
-        }
-        return false;
-      case 'fetch': {
-        const close = Math.hypot(target.x - me.x, target.y - me.y) <= caster.radiusM + target.radiusM + 0.35;
-        if (close || a.phaseS >= REVENGE_FETCH_MAX_S) {
-          host.drive(a.casterId, { x: 0, y: 0 }, 0);
-          a.phase = 'raise';
-          a.phaseS = 0;
-          return false;
-        }
-        host.drive(a.casterId, { x: a.dir.x * d.pickup.walkMps, y: a.dir.y * d.pickup.walkMps }, 0);
-        return false;
-      }
-      case 'raise': {
-        host.drive(a.casterId, { x: 0, y: 0 }, 0);
-        pull(d.pickup.liftM * Math.min(1, a.phaseS / d.pickup.liftS));
-        if (a.phaseS < d.pickup.liftS + d.pickup.holdS) return false;
-        // The slam: straight down in front of him, with a shockwave that wrecks what stands near.
-        host.drive(target.id, null, 0);
-        const land = { x: holdAt.x, y: holdAt.y };
-        const payload = {
-          ...a.def.payload,
-          damage: a.def.payload.damage * d.slam.damageFactor,
-          knockbackMps: a.def.payload.knockbackMps * d.slam.knockbackFactor,
-          heavy: true,
-        };
-        host.hitFighter(a.casterId, target.id, payload, a.dir, a.def.look?.hitFlash);
-        host.hitEnvironment(a.casterId, land, d.slam.radiusM, payload, { x: 0, y: 0 }, false);
-        a.lastBlow = d.punches.count + 2;
-        a.sinceBlowS = 0;
-        host.emit({
-          kind: 'impact',
-          ability: a.def.id,
-          look: a.def.look,
-          vfx: a.def.vfx,
-          sfx: 'goliath-revenge-slam',
-          x: land.x,
-          y: land.y,
-          radiusM: d.slam.radiusM,
-        });
-        return true;
-      }
-      default:
-        return true;
-    }
-  }
-
-  /** The chase: follow the steering (or the nearest enemy), turn at a limited rate, seize anyone in reach with a clear line. */
-  private revengeChase(
-    a: RevengeAction,
-    d: RevengeDelivery,
-    caster: AbilityTarget,
-    dtS: number,
-    host: AbilityHost,
-  ): boolean {
-    if (a.ageS >= d.maxS - revengeSequenceS(d)) return true; // too late to finish a grab inside the time limit
-    let best: AbilityTarget | null = null;
-    let bestD = Infinity;
-    for (const f of host.fighters()) {
-      if (this.friendly(f, a.casterId, host) || !f.hittable) continue;
-      const dd = Math.hypot(f.x - caster.x, f.y - caster.y);
-      if (dd < bestD) {
-        best = f;
-        bestD = dd;
-      }
-    }
-    if (!best) return true;
-    if (
-      bestD <= d.grabReachM + best.radiusM + caster.radiusM &&
-      host.blocked({ x: caster.x, y: caster.y }, best) === null
-    ) {
-      a.targetId = best.id;
-      a.phase = 'seize';
-      a.phaseS = 0;
-      a.dir = norm({ x: best.x - caster.x, y: best.y - caster.y });
-      this.grabOutcomes.set(a.casterId, { state: 'hold' });
-      host.hold?.(best.id, revengeSequenceS(d) + 0.5);
-      host.drive(a.casterId, { x: 0, y: 0 }, 0);
-      host.emit({
-        kind: 'impact',
-        ability: a.def.id,
-        look: a.def.look,
-        vfx: a.def.vfx,
-        sfx: a.def.sfx.release,
-        x: best.x,
-        y: best.y,
-        radiusM: 0.9,
-      });
-      return false;
-    }
-    // Steering wins when the player gives it; otherwise (and for the computer) he bears down on the nearest enemy.
-    const m = host.moveInput?.(a.casterId);
-    const want =
-      m && Math.hypot(m.x, m.y) > 0.2 ? Math.atan2(m.y, m.x) : Math.atan2(best.y - caster.y, best.x - caster.x);
-    const cur = Math.atan2(a.dir.y, a.dir.x);
-    let diff = want - cur;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    const step = d.turnRadPerS * dtS;
-    const ang = Math.abs(diff) <= step ? want : cur + Math.sign(diff) * step;
-    a.dir = { x: Math.cos(ang), y: Math.sin(ang) };
-    host.face?.(a.casterId, a.dir);
-    host.drive(a.casterId, { x: a.dir.x * d.chaseSpeedMps, y: a.dir.y * d.chaseSpeedMps }, 0);
-    return false;
-  }
-
-  /** Any blow that lands on Goliath, a push, or a thrown prop ends his revenge assault at once (the scene calls this when he is hit). */
-  breakRevenge(casterId: string, host: AbilityHost): boolean {
-    if (!this.actions.some((x) => x.kind === 'revenge' && x.casterId === casterId)) return false;
-    this.cancel(casterId, host);
-    return true;
-  }
-
-  /** A revenge assault's state for the caster's animation, or null when none is under way. */
-  revengeOf(
-    casterId: string,
-  ): { phase: RevengePhase; phaseS: number; blow: number; sinceBlowS: number; ageS: number } | null {
-    const a = this.actions.find((x) => x.kind === 'revenge' && x.casterId === casterId) as RevengeAction | undefined;
-    return a ? { phase: a.phase, phaseS: a.phaseS, blow: a.lastBlow, sinceBlowS: a.sinceBlowS, ageS: a.ageS } : null;
-  }
-
   /** Is this caster inside a flurry that cannot be staggered (Goliath's ultimate)? */
   isUnstoppable(casterId: string): boolean {
     const a = this.actions.find((x) => x.kind === 'flurry' && x.casterId === casterId) as FlurryAction | undefined;
@@ -3132,7 +2885,9 @@ export class AbilityWorld {
   }
 
   /** A flurry's state for the caster's animation: which blow came last, how long ago, and whether it is running. */
-  flurryOf(casterId: string): { blow: number; sinceS: number; ageS: number; shape: 'cone' | 'circle' | null } | null {
+  flurryOf(
+    casterId: string,
+  ): { blow: number; sinceS: number; ageS: number; shape: 'cone' | 'circle' | null; upper: boolean } | null {
     const a = this.actions.find((x) => x.kind === 'flurry' && x.casterId === casterId) as FlurryAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'flurry') return null;
@@ -3141,6 +2896,7 @@ export class AbilityWorld {
       sinceS: a.sinceHitS,
       ageS: a.ageS,
       shape: a.lastHit >= 0 ? d.hits[a.lastHit]!.shape : null,
+      upper: a.lastUpper,
     };
   }
 

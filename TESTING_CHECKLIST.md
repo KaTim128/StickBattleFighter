@@ -940,3 +940,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 ## Online connection on Safari (03/12/2026, TD-211)
 - [ ] On an iPhone (Safari): create and join a room; a blocked connection shows its reason on screen instead of hanging.
+
+## Multiplayer countdown, starts and furniture (03/12/2026, TD-212)
+- [ ] Two real browsers: nobody can move or cast until FIGHT, on both screens, even when one joins late.
+- [ ] Each arena (colosseum, office, house) starts the sides about 12 m apart on clear floor, Duel and 2 vs 2.
+- [ ] Pushing, breaking furniture and breaking doors or walls on one screen shows on the other.
+- [ ] Goliath ultimate: punches while chasing; uppercuts when close; last blow heavy.

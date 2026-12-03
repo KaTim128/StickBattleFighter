@@ -781,6 +781,16 @@ export interface FlurryHit {
   readonly lift?: { readonly liftS: number; readonly liftM: number; readonly fallDamage: number };
   /** A short forward leap with this blow, metres, at `moveSpeedMps` of the flurry's `leapSpeedMps`. */
   readonly leapM?: number;
+  /**
+   * Goliath's barrage: when an enemy is within `closeM` of the caster as this blow lands it is an uppercut instead (the payload scaled by its own factors,
+   * the target thrown up with `lift`); with nobody that close it stays the plain punch.
+   */
+  readonly uppercut?: {
+    readonly closeM: number;
+    readonly damageFactor: number;
+    readonly knockbackFactor: number;
+    readonly lift: { readonly liftS: number; readonly liftM: number; readonly fallDamage: number };
+  };
   readonly sfx?: string;
 }
 export interface FlurryDelivery {
@@ -799,30 +809,6 @@ export interface FlurryDelivery {
   /** Untouchable for this long from the start (Rawa's Langkah Payau: a low, evasive step). */
   readonly invulnerableS?: number;
   readonly hits: readonly FlurryHit[];
-}
-
-/**
- * Revenge assault (Goliath's ultimate): he chases the nearest enemy (steered, at a speed an enemy can outrun for a while), and the moment one is
- * within `grabReachM` with a clear line he seizes it, headbutts it, lands `punches` heavy punches, throws it to the floor, walks to it, lifts it
- * overhead and slams it down. Every blow is the ability's payload times its factor. The whole thing lasts at most `maxS`: the chase gives up
- * early enough that a grab that starts in time can still finish. Any blow that lands on him, a push, or a thrown prop ends it at once, and a
- * chase that never reaches anyone just ends: there is no teleport and no automatic grab.
- */
-export interface RevengeDelivery {
-  readonly type: 'revenge';
-  readonly maxS: number;
-  readonly chaseSpeedMps: number;
-  readonly turnRadPerS: number;
-  readonly grabReachM: number;
-  /** Seconds to drag the seized enemy to his chest. */
-  readonly seizeS: number;
-  readonly headbutt: { readonly damageFactor: number; readonly knockbackFactor: number };
-  readonly punches: { readonly count: number; readonly gapS: number; readonly damageFactor: number };
-  /** The throw to the ground: the enemy skids away at `speedMps` for `skidS`. */
-  readonly throw: { readonly damageFactor: number; readonly speedMps: number; readonly skidS: number };
-  /** He walks to the fallen enemy at `walkMps`, then lifts it overhead over `liftS` and holds it `holdS`. */
-  readonly pickup: { readonly walkMps: number; readonly liftS: number; readonly liftM: number; readonly holdS: number };
-  readonly slam: { readonly damageFactor: number; readonly radiusM: number; readonly knockbackFactor: number };
 }
 
 /**
@@ -1281,7 +1267,6 @@ export type Delivery =
   | AssaultDelivery
   | SpinDelivery
   | FlurryDelivery
-  | RevengeDelivery
   | BarrageDelivery;
 
 /**

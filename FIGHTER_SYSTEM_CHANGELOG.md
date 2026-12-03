@@ -255,8 +255,8 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 | 03/12/2026 | Goliath: Hit Me If You Dare blocks 95% for 3 s in a standing hero pose, then 5 s of payback (his damage multiplied by twice what he took over his average tap, never below 1x, cap 8x; replaces the 1.5x return); Relentless Barrage legs run and arms circle 3.5 times a second; spinning fighters keep their depth (Rawa, Goliath, Bohemeth turns) | `goliath.ts`, `ability-def.ts`, `fight-arena-scene.ts`, `ability-poses.ts`, `stickman-view.ts` | Owner 03/12/2026 (TD-208) | `goliath.test.ts`, `spin-chain-anchor.test.ts` |
 | 03/12/2026 | Online 2 vs 2: a joiner of a bots game stands with the host; the host swaps players (or moves one to an open seat) by dragging in a four-player game | `room.ts`, `protocol.ts`, `room-object.ts`, `online-lobby.ts` | Owner 03/12/2026 (TD-208) | `room.test.ts`, `seat-drag-check.mjs` |
 
-## 03/12/2026 - Goliath revenge ultimate, Unbreakable Instinct strikes, Titan select pose
-- Goliath's ultimate is now "Who's the Dummy Now?": a new `revenge` delivery (chase, seize, headbutt, three punches, throw, lift, slam; at most 7 s; ends when he is hit, pushed or struck by a prop). Internal id unchanged. Per-stage poses, slam audio and the multiplayer work are still to do.
+## 03/12/2026 - Goliath punch barrage ultimate, Unbreakable Instinct strikes, Titan select pose
+- Goliath's ultimate "Who's the Dummy Now?" is an 8 s barrage of alternating punches (medium damage, 9) while he moves after enemies 40% faster than his walk and nothing staggers him. With an enemy within 1.4 m, uppercuts join (1.8x damage, throw the enemy up), and the last blow is a heavy finisher. `FlurryHit.uppercut` is the new data field. Numbers are provisional (OQ-05). Internal id unchanged.
 - Unbreakable Instinct: the caught punch is answered with three quick strikes and then a heavy throw.
 - Wrecking Fist: boxer-style windup and release (not yet checked in a browser).
 - Titan's select portrait: narrower upright body with the hands-on-hips stride.

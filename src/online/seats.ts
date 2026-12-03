@@ -45,11 +45,72 @@ export function seatStarts(layout: ArenaLayout): readonly [Pos, Pos, Pos, Pos] {
 }
 
 /**
- * The arena as seat `seat` of a fight with `count` seats plays it: no loose furniture (it would have to be synchronised), and the starts arranged so that
+ * How far apart the two sides start online (owner, 03/12/2026: "larger start distance"): about 12 m, so there is room to see the fight coming, the same
+ * on the server and every phone. Each arena names its own spots on clear floor (the three online arenas; any other keeps its own starts).
+ */
+export const ONLINE_START_GAP_M = 12;
+const ONLINE_STARTS: Readonly<Record<string, { duel: readonly [Pos, Pos]; squad: readonly [Pos, Pos, Pos, Pos] }>> = {
+  // The colosseum is a round floor of radius 15 about (16, 16).
+  colosseum: {
+    duel: [
+      { x: 10, y: 17 },
+      { x: 22, y: 15 },
+    ],
+    squad: [
+      { x: 10, y: 14.8 },
+      { x: 10, y: 17.2 },
+      { x: 22, y: 14.8 },
+      { x: 22, y: 17.2 },
+    ],
+  },
+  // The north aisle for a Duel, the open south bay for a 2 vs 2.
+  office: {
+    duel: [
+      { x: 7, y: 1.9 },
+      { x: 19, y: 1.9 },
+    ],
+    squad: [
+      { x: 6, y: 15.6 },
+      { x: 6, y: 18.4 },
+      { x: 18, y: 15.6 },
+      { x: 18, y: 18.4 },
+    ],
+  },
+  // The open floor of the living room.
+  house: {
+    duel: [
+      { x: 12.5, y: 13.5 },
+      { x: 24.5, y: 13.5 },
+    ],
+    squad: [
+      { x: 12.5, y: 12.8 },
+      { x: 12.5, y: 14.4 },
+      { x: 24.5, y: 12.8 },
+      { x: 24.5, y: 14.4 },
+    ],
+  },
+};
+
+/** The layout with the online starting places (`ONLINE_START_GAP_M` apart) where the arena has them. */
+export function withOnlineStarts(layout: ArenaLayout): ArenaLayout {
+  const o = ONLINE_STARTS[layout.id];
+  if (!o) return layout;
+  const [a, b, c, d] = o.squad;
+  return {
+    ...layout,
+    playerStart: o.duel[0],
+    dummyStart: o.duel[1],
+    squadStarts: { player: a, ally: b, foe: c, foe2: d },
+  };
+}
+
+/**
+ * The arena as seat `seat` of a fight with `count` seats plays it: the same furniture as the solo arena (the server's snapshots keep it in step), and the starts arranged so that
  * "the player" is this seat's own start and the others stand where the server put them. Seat 0 is the server's own view.
  */
-export function layoutForSeat(layout: ArenaLayout, seat: number, count: number): ArenaLayout {
-  const bare = { ...layout, props: [] };
+export function layoutForSeat(arena: ArenaLayout, seat: number, count: number): ArenaLayout {
+  const layout = withOnlineStarts(arena);
+  const bare = layout;
   if (count === 2)
     return seat === 1 ? { ...bare, playerStart: layout.dummyStart, dummyStart: layout.playerStart } : bare;
   const at = seatStarts(layout);

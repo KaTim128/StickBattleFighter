@@ -12,7 +12,7 @@ import { initPhysics } from '../physics/physics-world';
 import { NetInput } from './net-input';
 import type { InputFrame, OnlineArena } from './protocol';
 import { layoutForSeat, type OnlineMode, seatCount } from './seats';
-import type { FightSnapshot } from './snapshot';
+import { type FightSnapshot, PROP_KEYFRAME_TICKS } from './snapshot';
 import { SERVER_TICK_HZ } from './tick';
 
 /**
@@ -28,6 +28,11 @@ export interface FightSetup {
   readonly seats: readonly { readonly fighter: string; readonly crew?: readonly string[]; readonly bot?: boolean }[];
   /** How smart the AI seats are (2 vs 2 with bots). */
   readonly difficulty?: string;
+  /**
+   * The server: hold the fight in its 3, 2, 1, FIGHT countdown, and do not start that clock until every human seat has sent its first controls, i.e. until every phone has
+   * loaded the arena (owner, 03/12/2026: both players are frozen until the countdown ends). Gives up after `HOLD_MAX_S`. Absent: starts at once (tests).
+   */
+  readonly holdForPlayers?: boolean;
 }
 
 export interface FightResult {
@@ -48,6 +53,9 @@ const MAX_RELAY = 30;
  */
 const STALE_INPUT_S = 1.5;
 
+/** The longest the fight waits for a phone that never arrives, seconds; then it starts for whoever is there. */
+const HOLD_MAX_S = 25;
+
 const LAYOUTS: Readonly<Record<OnlineArena, ArenaLayout>> = {
   colosseum: COLOSSEUM,
   office: OFFICE,
@@ -63,6 +71,10 @@ export class FightSim {
   private readonly relay: InputFrame[][];
   private clockS = 0;
   private readonly lastFrameS: number[];
+  /** Seats that have sent controls (the arena is loaded on their phone), and how many human seats the fight waits for. */
+  private readonly seen = new Set<number>();
+  private waitingFor = 0;
+  private waitedS = 0;
 
   private constructor(
     private readonly scene: FightArenaScene,
@@ -112,6 +124,11 @@ export class FightSim {
       scenes,
       intents.map((i) => new NetInput(i)),
     );
+    // Everyone stands still, facing each other from the shared starts, until FIGHT (the phones follow this clock).
+    if (setup.holdForPlayers) {
+      scene.startIntro({ fixedStarts: true });
+      sim.waitingFor = setup.seats.filter((x) => !x.bot).length;
+    }
     scene.onMatchEnd = (w) => {
       sim.done = { winner: w === 'player' ? 'p1' : 'p2', by: scene.matchResult?.by ?? 'ko' };
     };
@@ -124,6 +141,7 @@ export class FightSim {
     const q = this.relay[seat];
     if (!net || !q) return false;
     const held = net.held;
+    this.seen.add(seat);
     if (!net.apply(frame)) return false;
     this.lastFrameS[seat] = this.clockS;
     const same =
@@ -168,6 +186,10 @@ export class FightSim {
   advance(dtS: number): FightSnapshot[] {
     if (this.done) return [];
     const dt = Math.min(MAX_ADVANCE_S, Math.max(0, dtS));
+    if (this.waitingFor > 0 && this.seen.size < this.waitingFor && this.waitedS < HOLD_MAX_S) {
+      this.waitedS += dt;
+      return [];
+    }
     this.clockS += dt;
     this.releaseStale();
     this.carryS += 1e-9 + dt;
@@ -183,6 +205,14 @@ export class FightSim {
           ),
         );
       }
+    }
+    // The furniture changes ride on the newest snapshot of the batch only (a late tick sends just that one), so none is ever dropped.
+    const last = out[out.length - 1];
+    if (last) {
+      const props = this.scene.onlineProps(last.tick % PROP_KEYFRAME_TICKS === 0);
+      const broken = this.scene.onlineBroken(last.tick % PROP_KEYFRAME_TICKS === 0);
+      if (props.length > 0 || broken)
+        out[out.length - 1] = { ...last, ...(props.length > 0 ? { props } : {}), ...(broken ? { broken } : {}) };
     }
     return out;
   }

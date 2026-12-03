@@ -173,7 +173,7 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Relentless Barrage's start: a roaring double flex, then the blows take over (see the flurry poses).
+  // Relentless Barrage's start: a roaring double flex, then the punches (and, close in, uppercuts) take over (see the flurry poses).
   relentlessBarrage: {
     windup: {
       lean: deg(10),
@@ -2499,7 +2499,7 @@ export function gunSwapPose(base: Pose, t: number, dir: 1 | -1): Pose {
  */
 export function kamawFlurryPose(
   base: Pose,
-  fl: { blow: number; sinceS: number; ageS: number },
+  fl: { blow: number; sinceS: number; ageS: number; upper?: boolean },
   abilityId: string,
 ): Pose {
   // Each flurry: the pose of each blow as it lands, the wind-up before the first, and how long a blow's pose holds.
@@ -2617,32 +2617,23 @@ export function kamawFlurryPose(
     },
   };
   const set = SETS[abilityId] ?? SETS.predatorRush!;
-  // Relentless Barrage: both arms swing round in big circles, forward over the top and down, one half a turn behind the other; the body leans into it.
-  if (abilityId === 'relentlessBarrage' && fl.blow >= 0) {
-    const turn = 180 - ((fl.ageS * 1260) % 360); // 3.5 turns a second, the hand moving forward and down at the front
-    // The legs run all the while: a fast stride with the knees lifting in turn.
-    const stride = fl.ageS * Math.PI * 2 * 3.4;
-    const lift = (p: number): number => -20 - 62 * Math.max(0, Math.cos(p));
-    const swing = blendPose(
-      base,
-      {
-        ...base,
-        lean: deg(-22 + Math.sin(fl.ageS * 9.4) * 4),
-        head: deg(10),
-        armFront: limb(turn, 6),
-        armBack: limb(turn + 180, 6),
-        legFront: limb(46 * Math.sin(stride), lift(stride)),
-        legBack: limb(-46 * Math.sin(stride), lift(stride + Math.PI)),
-      },
-      ease(Math.min(1, fl.ageS / 0.25)),
-    );
-    return swing;
-  }
   if (fl.blow < 0) return blendPose(base, { ...base, ...set.wind }, ease(Math.min(1, fl.ageS / set.windS) * 0.9));
   const k = 1 - Math.min(1, Math.max(0, fl.sinceS / set.hold(fl.blow)));
   // The barrage cycles its two arms for as long as it runs; every other flurry has one entry per blow.
   const at = abilityId === 'relentlessBarrage' ? fl.blow % set.blows.length : Math.min(fl.blow, set.blows.length - 1);
-  const target = { ...base, ...set.blows[at]! };
+  // Relentless Barrage: with an enemy close, the blow is an uppercut: the knees drive, the weight rises and the fist comes up from below the chin.
+  const target =
+    abilityId === 'relentlessBarrage' && fl.upper
+      ? {
+          ...base,
+          lean: deg(-6 + (fl.blow % 2) * 2),
+          head: deg(-6),
+          armFront: fl.blow % 2 === 0 ? limb(152, 30) : limb(34, 112),
+          armBack: fl.blow % 2 === 0 ? limb(30, 114) : limb(152, 30),
+          legFront: limb(30, -66),
+          legBack: limb(-30, -62),
+        }
+      : { ...base, ...set.blows[at]! };
   // Between the spins of Crescent Execution he coils for the next: the sickle drawn back and the knees bent for the leap.
   if (abilityId === 'crescentExecution' && fl.blow === 1 && fl.sinceS > 0.2)
     return blendPose(

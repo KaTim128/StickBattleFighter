@@ -63,6 +63,16 @@ export interface PropEvent {
   readonly force?: number;
 }
 
+/**
+ * One piece of furniture as the server has it, as `[index, x, y, angle, hp, flags]` (the index is its place in the arena's list; hp is -1 for a piece that
+ * cannot break). Flags: 1 broken, 2 burning, 4 live (carried, flying or falling: each phone keeps its own simulation of it until it lands), 8 moving.
+ */
+export type PropSnap = readonly [number, number, number, number, number, number];
+export const PROP_BROKEN = 1;
+export const PROP_BURNING = 2;
+export const PROP_LIVE = 4;
+export const PROP_MOVING = 8;
+
 export interface PropState {
   readonly index: number;
   readonly kind: string;
@@ -584,6 +594,84 @@ export class ArenaProps {
   /** Hits and breaks since the last call (sounds, sparks, dust). */
   drainEvents(): PropEvent[] {
     return this.pending.splice(0, this.pending.length);
+  }
+
+  /** Online: each piece's state as the server sends it (see `PropSnap`), rounded; only the pieces whose key differs from `known` (by index) are listed. */
+  syncSnaps(known: Map<number, string>): PropSnap[] {
+    const out: PropSnap[] = [];
+    for (const p of this.props) {
+      const pose = p.pose;
+      const live = p.held !== null || p.flight !== null || p.looseFall !== null;
+      const moving = p.awake && p.body !== null;
+      const flags =
+        (p.broken ? PROP_BROKEN : 0) |
+        (p.burnS > 0 ? PROP_BURNING : 0) |
+        (live ? PROP_LIVE : 0) |
+        (moving ? PROP_MOVING : 0);
+      const snap: PropSnap = [
+        p.index,
+        Math.round(pose.x * 100) / 100,
+        Math.round(pose.y * 100) / 100,
+        Math.round(pose.angle * 100) / 100,
+        p.hp === null ? -1 : Math.round(p.hp),
+        flags,
+      ];
+      const key = snap.slice(1).join(',');
+      if (known.get(p.index) === key) continue;
+      known.set(p.index, key);
+      out.push(snap);
+    }
+    return out;
+  }
+
+  /**
+   * Online client: take the server's word for one piece of furniture. A piece the server broke breaks here; a piece in flight, carried or falling keeps
+   * this phone's own simulation (it lands where the next snapshot says); every other piece is put where the server has it, and held still if the server
+   * has it at rest.
+   */
+  applySync(s: PropSnap): void {
+    const [index, x, y, angle, hp, flags] = s;
+    const prop = this.props.find((p) => p.index === index);
+    if (!prop || prop.broken) return;
+    if (flags & PROP_BROKEN) {
+      this.pending.push({
+        kind: 'break',
+        prop: prop.placement.kind,
+        material: prop.kind.material,
+        x: prop.pose.x,
+        y: prop.pose.y,
+        z: (prop.placement.elevationM ?? 0) + prop.size.h / 2,
+        dir: { x: 0, y: 1 },
+        sizeM: Math.max(prop.size.w, prop.size.d, prop.size.h),
+      });
+      this.shatter(prop, { blow: 'strike', damage: 0, strength: 150, direction: { x: 0, y: 1 } });
+      return;
+    }
+    if (hp >= 0 && prop.hp !== null) prop.hp = Math.min(prop.hp, hp);
+    if (flags & PROP_BURNING && prop.burnS === 0 && FLAMMABLE.has(prop.kind.material)) prop.burnS = BURN_S;
+    const body = prop.body;
+    if (flags & PROP_LIVE || !body || prop.held || prop.flight || prop.looseFall) return;
+    const now = prop.pose;
+    const off = Math.hypot(x - now.x, y - now.y);
+    const turn = Math.abs(wrapAngle(angle - now.angle));
+    if (off > 0.03 || turn > 0.03) {
+      body.setTranslation({ x, y }, true);
+      body.setRotation(angle, true);
+      prop.resetSettle();
+    }
+    if (flags & PROP_MOVING) {
+      if (!prop.awake) {
+        prop.awake = true;
+        this.physics.setPropAwake(body, true);
+      }
+    } else {
+      body.setLinvel({ x: 0, y: 0 }, true);
+      body.setAngvel(0, true);
+      if (prop.awake) {
+        prop.awake = false;
+        this.physics.setPropAwake(body, false);
+      }
+    }
   }
 
   get states(): PropState[] {

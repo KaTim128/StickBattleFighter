@@ -88,7 +88,7 @@ import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/im
 import { THROWING } from '../../data/combat/throwing';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
 import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
-import type { ArenaProp } from '../../environment/arena-props';
+import type { ArenaProp, PropSnap } from '../../environment/arena-props';
 import { ArenaProps, type PropState } from '../../environment/arena-props';
 import { BreakableDoor, circleTouchesRect } from '../../environment/breakable-door';
 import { BreakableWalls } from '../../environment/breakable-wall';
@@ -651,12 +651,17 @@ export class FightArenaScene implements ArenaScene {
   private readonly squadStarts: boolean;
 
   /** The fight intro running (seconds since it began), or null once combat is on. */
-  private intro: { t: number } | null = null;
+  private intro: { t: number; serverClock: boolean } | null = null;
 
-  /** Start the 3, 2, 1, FIGHT countdown: combat is locked until FIGHT (every fight but the tutorial). */
-  startIntro(): void {
-    this.intro = { t: 0 };
-    if (!this.squadStarts) this.squareUp();
+  /**
+   * Start the 3, 2, 1, FIGHT countdown: combat is locked until FIGHT (every fight but the tutorial).
+   * Online (owner, 03/12/2026: both players are frozen until the countdown ends): `fixedStarts` leaves every fighter on the start the server put it on (a
+   * local re-spacing would put this copy of the fight somewhere the server's is not), and `serverClock` makes the countdown follow the server's clock (a
+   * phone's own timer starts when its page loads, the server's when the last player arrives).
+   */
+  startIntro(opts: { fixedStarts?: boolean; serverClock?: boolean } = {}): void {
+    this.intro = { t: 0, serverClock: opts.serverClock === true };
+    if (!this.squadStarts && !opts.fixedStarts) this.squareUp();
   }
 
   /**
@@ -800,6 +805,50 @@ export class FightArenaScene implements ArenaScene {
     };
   }
 
+  /** Online server: the furniture as last sent, by index, and as it started (the arena is identical on every phone, so only changes are sent). */
+  private propKnown = new Map<number, string>();
+  private propBase: Map<number, string> | null = null;
+
+  /**
+   * Online server: the furniture that changed since the last call (a `keyframe` lists every piece that is not as it started, for a phone that joined
+   * late or missed a message). The first call only notes how everything started.
+   */
+  onlineProps(keyframe: boolean): PropSnap[] {
+    const props = this.props;
+    if (!props) return [];
+    if (!this.propBase) {
+      this.propBase = new Map();
+      props.syncSnaps(this.propBase);
+      this.propKnown = new Map(this.propBase);
+      return [];
+    }
+    if (!keyframe) return props.syncSnaps(this.propKnown);
+    const all = props.syncSnaps(new Map());
+    for (const snap of all) this.propKnown.set(snap[0], snap.slice(1).join(','));
+    return all.filter((snap) => this.propBase!.get(snap[0]) !== snap.slice(1).join(','));
+  }
+
+  private brokenSent = '';
+
+  /** Online server: the doors and wall sections that are down, when that list changed since it was last sent (or `keyframe`). */
+  onlineBroken(keyframe: boolean): { doors: string[]; walls: number[] } | null {
+    const doors = this.doors.filter((d) => d.broken).map((d) => d.spec.id);
+    const walls = this.walls?.brokenIndexes ?? [];
+    const key = `${doors.join(',')}|${walls.join(',')}`;
+    if (doors.length === 0 && walls.length === 0) return null;
+    if (key === this.brokenSent && !keyframe) return null;
+    this.brokenSent = key;
+    return { doors, walls };
+  }
+
+  /** Online client: whatever the server says is down comes down here too. */
+  applyBroken(b: { readonly doors: readonly string[]; readonly walls: readonly number[] }): void {
+    for (const d of this.doors)
+      if (!d.broken && b.doors.includes(d.spec.id))
+        d.applyImpact({ kind: 'strike', strength: Number.MAX_SAFE_INTEGER, direction: { x: 0, y: 1 } });
+    for (const i of b.walls) this.walls?.breakSection(i, { x: 0, y: 1 });
+  }
+
   /** Online client: the direction your fighter's beam points while it pours (radians), sent to the server so everyone sees it steer alike. */
   ownBeamAngle(): number | null {
     const beam = this.abilities?.world.beams.find((b) => b.casterId === this.playerFighter.name);
@@ -823,6 +872,8 @@ export class FightArenaScene implements ArenaScene {
    *  - Health is the server's alone (`serverHealth`): local hits flinch at once but the bars and KOs follow the server, so both screens agree.
    */
   applyOnlineState(view: OnlineView, stepS: number): void {
+    // The countdown runs on the server's clock: combat unlocks here when it does there.
+    if (this.intro?.serverClock) this.intro.t = view.timeS;
     // Tag Team: bring in the teammates the server has in the arena and take every member's health before anything else (a tag changes who "mine" is).
     if (this.teams) {
       this.teams.serverDriven = true;
@@ -834,6 +885,9 @@ export class FightArenaScene implements ArenaScene {
         this.teams.syncHealth('opponent', view.team.foe.hp);
       }
     }
+    // The furniture follows the server: a piece it broke breaks, a piece it moved is put where it has it.
+    for (const p of view.props) this.props?.applySync(p);
+    if (view.broken) this.applyBroken(view.broken);
     const mine = this.playerFighter;
     const remotes = this.remoteFighters();
     mine.combatant.serverHealth = true;
@@ -1442,7 +1496,7 @@ export class FightArenaScene implements ArenaScene {
     if (this.intro) {
       // The countdown (owner, 13/11/2026): both fighters stand still and nothing can be done until
       // the voice says FIGHT. Inputs pressed meanwhile are dropped, not queued.
-      this.intro.t += stepS;
+      if (!this.intro.serverClock) this.intro.t += stepS;
       this.dropPlayerInputs();
       for (const f of this.fighters) this.stepFighter(f, stepS, { x: 0, y: 0 }, false);
       if (this.intro.t >= FIGHT_INTRO.combatAtS) this.intro = null;
@@ -3676,9 +3730,6 @@ export class FightArenaScene implements ArenaScene {
       });
 
     if (result.outcome === 'dodged') return false;
-    // Who's the Dummy Now? (Goliath): anything that lands on him, a blow, a push or a thrown prop, ends the assault on the spot.
-    if (this.abilities && attacker !== target && result.outcome !== 'blocked' && result.outcome !== 'parried')
-      this.abilities.world.breakRevenge(target.name, this.abilities);
     this.abilities?.noteLanded(attacker);
     // Fiery Fists: a flare of fire where a punch lands.
     if (attacker.buff?.fireFists && attacker.caster)

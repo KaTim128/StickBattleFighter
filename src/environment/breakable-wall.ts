@@ -151,6 +151,17 @@ export class BreakableWalls {
     return broke;
   }
 
+  /** Online client: the server broke this section (by interior-wall index); it comes down here too. */
+  breakSection(index: number, direction: Vec2): void {
+    const s = this.sections.find((x) => x.index === index);
+    if (s && !s.broken) this.chip(s, { damage: s.maxHp * 100, direction });
+  }
+
+  /** Online server: the interior-wall indexes of the sections that are down. */
+  get brokenIndexes(): number[] {
+    return this.sections.filter((x) => x.broken).map((x) => x.index);
+  }
+
   /** Chips and breaks since the last call (sounds, dust, cracks, rubble). */
   drainEvents(): WallEvent[] {
     return this.pending.splice(0, this.pending.length);

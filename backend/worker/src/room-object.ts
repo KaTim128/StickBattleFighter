@@ -184,6 +184,7 @@ export class RoomObject {
         arena: setup.arena,
         mode: setup.mode,
         difficulty: setup.difficulty,
+        holdForPlayers: true,
         seats: setup.players.map((p) => ({
           fighter: p.fighter,
           ...(p.crew ? { crew: p.crew } : {}),

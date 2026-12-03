@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Multiplayer countdown, starts, furniture, Goliath barrage (03/12/2026, TD-212)
+- Done: server hold plus locked countdown on server and phones, shared 12 m starts, furniture/door/wall sync, Goliath barrage with uppercuts. Tests: full suite 1803 passed (4 skipped), tsc and build clean; new online-countdown and online-props tests.
+- Not verified: real browsers, real phones, deployed play (Worker redeploy needed), Wrecking Fist visual. Open: stun/knockback sync, per-ability animation audit, spawn distance value from the owner.
+
 ## Goliath (03/12/2026, TD-207)
 - Done: new playable fighter Goliath with five abilities, an alternate fifth, the Relentless Barrage ultimate, the `weathered` bronze skin, own idle, walk, run, strikes and ability poses, AI brain, select stance, icons and sounds. New engine pieces are data-driven (catch parry, retaliation buff, unshakable buff, unstoppable flurry).
 - Files: `src/data/characters/goliath/*`, `src/data/abilities/goliath.ts`, `src/abilities/*`, `src/combat/combatant.ts`, `src/app/scenes/{fight-arena-scene,scene-abilities,fighter-entity}.ts`, `src/animation/*`, `src/rendering/premium-model.ts`, `src/data/audio/move-sounds.ts`, `src/data/ai/brains.ts`; tests `tests/integration/scenes/goliath.test.ts` plus roster, loadout and balance updates.

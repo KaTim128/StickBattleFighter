@@ -222,7 +222,7 @@ function readOnlineInfo(): OnlineFightInfo | null {
   }
 }
 
-/** Online arenas have no loose furniture yet (it would have to be synchronised) and start every fighter where the server put them. */
+/** Online arenas are the solo arenas, furniture included (the server keeps it in step), with every fighter started where the server put them. */
 function onlineLayout(layout: ArenaLayout, info: OnlineFightInfo | null): ArenaLayout {
   return info ? layoutForSeat(layout, info.seat, seatCount(info.mode ?? 'duel')) : layout;
 }
@@ -1605,7 +1605,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   showCombatControls();
   // 3, 2, 1, FIGHT before every fight (owner, 13/11/2026), but never in the tutorial, which starts
   // straight into its first instruction. Automated browsers skip it unless asked (`?intro`).
-  if (
+  if (scene instanceof FightArenaScene && onlineInfo) {
+    // Online the server runs the countdown (every phone must wait for it, automated browsers too: the server is locked either way).
+    scene.startIntro({ fixedStarts: true, serverClock: true });
+  } else if (
     scene instanceof FightArenaScene &&
     !menuFirst &&
     !bracketPage &&
