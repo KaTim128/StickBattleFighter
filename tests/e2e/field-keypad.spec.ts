@@ -1,0 +1,115 @@
+import { expect, type Page, test } from '@playwright/test';
+import { asAdmin } from './front';
+
+/**
+ * The in-game keypad for typed fields (owner, 03/12/2026): a tap on any text, number or password box opens the game's own keypad instead of the phone
+ * keyboard. `?keypad=1` turns it on for this desktop run (phones get it by default).
+ */
+async function openGameConfig(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+  });
+  await asAdmin(page);
+  await page.goto('/?mute&keypad=1');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await page.locator('[data-nav="admin-console"]').click();
+  await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
+  await expect(page.locator('.ac-body')).toContainText('Local Save keeps changes private');
+}
+
+const key = (page: Page, label: string) =>
+  page.locator('.fk-root:not([hidden]) .nk-key', { hasText: new RegExp(`^${label}$`) });
+
+test('typed fields use the in-game keypad: number pad for settings, text keypad with a hidden password for the token', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await openGameConfig(page);
+  const body = page.locator('.ac-body');
+
+  // A number setting: tap it, the number pad opens, the phone keyboard is switched off for the field.
+  const mash = body.locator('input[data-setting="clash.mashS"]');
+  await mash.click();
+  const pad = page.locator('.fk-root:not([hidden])');
+  await expect(pad).toBeVisible();
+  await expect(pad.locator('.fk-panel')).toHaveClass(/fk-num/);
+  await expect(mash).toHaveJSProperty('inputMode', 'none');
+  expect(await mash.evaluate((e) => document.activeElement === e)).toBe(false);
+  // Clear the 4, type 7.5, Done: the field holds 7.5 and a change event fired.
+  await mash.evaluate((e) => {
+    (e as HTMLInputElement).dataset.changes = '0';
+    e.addEventListener(
+      'change',
+      () => ((e as HTMLInputElement).dataset.changes = String(Number((e as HTMLInputElement).dataset.changes) + 1)),
+    );
+  });
+  await key(page, '⌫').click();
+  await key(page, '7').click();
+  await key(page, '\\.').click();
+  await key(page, '5').click();
+  await expect(mash).toHaveValue('7.5');
+  await key(page, 'Done').click();
+  await expect(pad).toBeHidden();
+  await expect(mash).toHaveValue('7.5');
+  await expect(mash).toHaveAttribute('data-changes', '1');
+
+  // Cancel puts the old value back.
+  await mash.click();
+  for (let i = 0; i < 3; i++) await key(page, '⌫').click();
+  await key(page, '9').click();
+  await expect(mash).toHaveValue('9');
+  await key(page, 'Cancel').click();
+  await expect(mash).toHaveValue('7.5');
+
+  // The admin token: the text keypad, the characters are hidden until Show, symbols and capitals work.
+  // (The token box exists only where a server is set up, so a password box is added to the page: the keypad is attached to the document, not to screens.)
+  await body.evaluate((b) => {
+    const p = document.createElement('input');
+    p.type = 'password';
+    p.id = 'fk-test-token';
+    p.setAttribute('aria-label', 'Admin token');
+    b.append(p);
+  });
+  const token = page.locator('#fk-test-token');
+  await token.click();
+  await expect(page.locator('.fk-root:not([hidden]) .fk-panel')).not.toHaveClass(/fk-num/);
+  await key(page, '⇧').click();
+  await key(page, 'A').click();
+  await key(page, '\\?123').click();
+  await key(page, '_').click();
+  await key(page, 'ABC').click();
+  await key(page, '⇧').click(); // shift stays on until it is pressed again
+  await key(page, 'b').click();
+  await expect(token).toHaveValue('A_b');
+  await expect(page.locator('.fk-root:not([hidden]) .nk-text')).toHaveText('•••');
+  await page.locator('.fk-root:not([hidden]) .fk-show').click();
+  await expect(page.locator('.fk-root:not([hidden]) .nk-text')).toHaveText('A_b');
+  await key(page, 'Done').click();
+  await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(0);
+  await expect(token).toHaveValue('A_b');
+  expect(errors).toEqual([]);
+});
+
+test('without ?keypad a desktop browser keeps typing straight into the fields', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+  });
+  await asAdmin(page);
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await page.locator('[data-nav="admin-console"]').click();
+  await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
+  const mash = page.locator('.ac-body input[data-setting="clash.mashS"]');
+  await mash.click();
+  await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(0);
+  await expect(mash).toBeFocused();
+});

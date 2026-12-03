@@ -50,6 +50,7 @@ import { BlindVeil, InkSplatVeil } from '../interface/blind-veil';
 import { CharacterPicker } from '../interface/character-picker';
 import { ClashHud } from '../interface/clash-hud';
 import { CombatText } from '../interface/combat-text';
+import { installFieldKeypad, keypadWanted } from '../interface/field-keypad';
 import { FightIntro } from '../interface/fight-intro';
 import { FighterControlsPanel } from '../interface/fighter-controls';
 import { fighterSheet } from '../interface/fighter-sheet';
@@ -295,6 +296,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
 
   // Game configuration (owner, 03/12/2026; TD-194): the public config (committed to GitHub) with this browser's private Local Save laid over it. An online fight
   // plays the public config only, like the server, so no player's local test changes can make two phones play different games.
+  // Owner 03/12/2026: no phone keyboard anywhere; every typed field uses the in-game keypad on touch devices.
+  installFieldKeypad(() =>
+    keypadWanted(location.search, matchMedia('(pointer: coarse)').matches, navigator.webdriver === true),
+  );
   const configStore = new ConfigStore(PUBLISHED_CONFIG, browserStorage());
   if (params.has('online')) {
     useLocalConfig(false);

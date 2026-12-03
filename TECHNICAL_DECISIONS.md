@@ -1479,3 +1479,11 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Trade-offs:** a Public Save commits to the deploy branch, so it redeploys the game; the Worker must be redeployed and its two secrets set by the owner. Without them the console says "not set up" and offers a file download.
 - **Evidence:** unit, integration and Playwright tests; `backend/worker/scripts/config-publish-check.mjs` (21 checks against a local Worker and a fake GitHub). Not tried: a real GitHub token.
 - **Status:** accepted. Needs the Worker redeploy and the push to the deploy branch (owner approval).
+
+## TD-195: one in-game keypad for every typed field (03/12/2026)
+- **Context (owner, 03/12/2026):** the phone keyboard covered the Admin Console when typing the admin token; the owner asked for the game's own keypad for everything that needs a keypad. Profile names already had one (`name-keypad.ts`).
+- **Decision:** `src/interface/field-keypad.ts` serves every text box, password box, number box and text area through document-level listeners, so no screen changes. A tap sets the field to `inputmode="none"` before focus, opens the keypad and blurs the field; the keypad edits the field's value and sends the same `input` and `change` events a keyboard would. Number pad for number fields; text keypad with capitals, symbols and a Show/Hide for passwords; a Return key for text areas. Used on touch devices (`pointer: coarse`, not in an automated browser) and with `?keypad=1`; desktop mice keep typing directly. Opt out with `data-keypad="off"`. Checkboxes, sliders, colour pickers and dropdowns are untouched (they open no keyboard).
+- **Alternatives:** editing each screen to use its own keypad (many places, easy to miss new fields); making every field `readonly` (loses the hardware keyboard and accessibility).
+- **Trade-offs:** the keypad covers the lower part of the screen, so the keypad's own display shows what is typed; a tap outside keeps the text, Cancel restores it.
+- **Evidence:** unit tests (`tests/unit/interface/field-keypad.test.ts`), e2e (`tests/e2e/field-keypad.spec.ts`), screenshots at 844x390. Not tried on a real phone.
+- **Status:** accepted. Needs the push to the deploy branch (owner approval).

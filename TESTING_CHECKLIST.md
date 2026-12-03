@@ -910,3 +910,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Game Config: Local Save is private (no network requests), the review lists every change against public, restore and discard work (TD-194, e2e and unit tests).
 - [x] Public Save: wrong token refused, button locked until review, box, PUBLISH and token; stale review gives 409 (TD-194, unit tests and local check script).
 - [ ] Real GitHub: set the two Worker secrets, publish one small change, see the commit on the deploy branch and the live game change after deploy.
+- [x] Typed fields open the in-game keypad (number pad, text keypad, hidden password) and never the phone keyboard path in the browser test (TD-195, unit and e2e tests with `?keypad=1`).
+- [ ] Real phone: tap the admin token box, a setting box and a text area; only the game's keypad appears, Done keeps the text, Cancel restores it.

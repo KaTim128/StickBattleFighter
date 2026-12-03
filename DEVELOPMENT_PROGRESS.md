@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## In-game keypad for every typed field (03/12/2026, TD-195)
+- **Done:** one keypad (`src/interface/field-keypad.ts`) for all text, password, number and text-area fields, installed in `bootstrap.ts`; touch devices and `?keypad=1`.
+- **Checks:** biome, tsc, vitest (1701 passed), vite build, Playwright (keypad, config manager, fighter settings, front end: 15 passed).
+- **Known issues:** not tried on a real phone. Profile names still use their own keypad.
+- **Next:** owner approval to push to the deploy branch; then Multiplayer Phase 2.
+
 ## Admin Configuration Manager (03/12/2026, TD-194)
 - **Done:** Game Config tab in the Admin Console (edit settings, Local Save, review changes, Public Save, restore); layered config; Worker publish service; fighter settings screen uses the same local layer (buttons now "Local Save" and "Reset to public").
 - **Files:** `src/config/*`, `src/admin/config-manager.ts`, `src/admin/admin-console.ts`, `src/app/bootstrap.ts`, `src/characters/overrides.ts`, `src/app/fighter-settings.ts`, `src/online/fight-sim.ts`, `backend/worker/*`, `src/data/config/published.json`.
