@@ -260,3 +260,6 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 - Unbreakable Instinct: the caught punch is answered with three quick strikes and then a heavy throw.
 - Wrecking Fist: boxer-style windup and release (not yet checked in a browser).
 - Titan's select portrait: narrower upright body with the hands-on-hips stride.
+
+## 03/12/2026 - Goliath Overhand Smash replaces Colossal Sweep
+- The fourth ability (internal id `colossalSweep` unchanged) is now "Overhand Smash": a 0.45 s windup (arm pulled back and up, shoulders coiled), then a step in (0.9 m) and one heavy overhand on a narrow cone (reach 1.9 m, half-angle about 29 degrees) for 95 damage and 11 m/s knockback. It floors the enemy, which breaks any cast they were charging. Nothing beside or behind him is hit. New unique windup and blow poses, new icon, new sounds (`goliath-overhand-whoosh`, `goliath-overhand-crack`). The whole-body spin of the sweep is removed. Numbers are provisional (OQ-05). Not yet checked visually in a browser.

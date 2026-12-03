@@ -260,14 +260,16 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('bandpass', 600, 350, 0.18, 0.45, 1.4),
     tone('sine', 880, 700, 0.35, 0.16, 0.03),
   ],
-  'goliath-sweep-whirl': [
-    noise('bandpass', 400, 1800, 0.5, 0.6, 1.1, 0, { flutter: 14 }),
-    tone('sawtooth', 110, 220, 0.45, 0.2, 0.05),
+  // Overhand Smash: a short cutting whoosh as the arm comes over, then a flat leathery CRACK of a glove on a jaw with a body thud under it.
+  'goliath-overhand-whoosh': [
+    noise('bandpass', 700, 2200, 0.28, 0.55, 1.2),
+    tone('sawtooth', 90, 190, 0.22, 0.18, 0.04),
   ],
-  'goliath-sweep-crash': [
-    tone('sine', 75, 35, 0.35, 0.9),
-    noise('lowpass', 1400, 250, 0.3, 0.6),
-    noise('highpass', 3200, undefined, 0.06, 0.28, 1, 0.02),
+  'goliath-overhand-crack': [
+    noise('highpass', 2600, undefined, 0.07, 0.6, 1, 0),
+    noise('bandpass', 1500, 400, 0.16, 0.7, 1.1, 0, { drive: 0.6 }),
+    tone('sine', 110, 40, 0.4, 0.95, 0.01),
+    tone('square', 240, 90, 0.14, 0.25, 0.02, 0.5),
   ],
   'goliath-haymaker-whoosh': [noise('bandpass', 250, 1100, 0.6, 0.55, 0.8), tone('sine', 65, 120, 0.55, 0.3, 0.1)],
   'goliath-haymaker-wreck': [

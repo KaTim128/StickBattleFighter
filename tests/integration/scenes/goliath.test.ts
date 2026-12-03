@@ -13,7 +13,7 @@ import { initPhysics } from '../../../src/physics/physics-world';
 const STEP = 1 / 60;
 
 /** Goliath in the real fight scene against the training dummy (the dummy's jab is the punch he catches). */
-async function setup(gap = 1.2, equipped: string[] = []) {
+async function setup(gap = 1.2, equipped: string[] = [], opponent = 'training-dummy', fightBack = true) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
     { ...TRAINING_YARD, playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gap, y: 13 } },
@@ -21,7 +21,7 @@ async function setup(gap = 1.2, equipped: string[] = []) {
     intents,
     () => ({ width: 1280, height: 720 }),
     false,
-    { player: 'goliath', opponent: 'training-dummy', loadouts: { player: { equipped } } },
+    { player: 'goliath', opponent, fightBack, loadouts: { player: { equipped } } },
   );
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);
@@ -237,20 +237,51 @@ describe('Goliath', () => {
     t.scenes.clear();
   }, 60_000);
 
-  it('Colossal Sweep: knocks over everyone inside the sweep and no one outside it', async () => {
+  it('Overhand Smash: one heavy blow with a step in, high damage, strong knockback, and it cannot hit anyone out of reach', async () => {
+    const k = GOLIATH_KIT.a4;
+    expect(k.name).toBe('Overhand Smash');
+    expect(k.payload.heavy).toBe(true);
+    expect(k.payload.damage).toBeGreaterThanOrEqual(80);
+    expect(k.payload.damage).toBeLessThan(GOLIATH_KIT.a5!.payload.damage); // still lighter than the Wrecking Fist
+    expect(k.payload.knockbackMps).toBeGreaterThanOrEqual(9);
+    if (k.delivery.type !== 'flurry') throw new Error('one blow with a step');
+    expect(k.delivery.hits).toHaveLength(1);
+    expect(k.delivery.hits[0]!.shape).toBe('cone');
+    expect(k.delivery.hits[0]!.leapM).toBeGreaterThan(0.5);
+
     const near = await setup(1.6);
+    const x0 = near.me().x;
+    const foeX0 = near.foe().x;
+    const hp = near.foe().combatant.hp;
     near.cast('a4');
     near.runUntil(() => near.foe().combatant.state === 'knockdown' || near.foe().combatant.state === 'gettingUp', 2);
     expect(['knockdown', 'gettingUp']).toContain(near.foe().combatant.state);
-    expect(near.foe().combatant.hp).toBeLessThan(near.foe().def.stats.maxHp);
+    expect(hp - near.foe().combatant.hp).toBeGreaterThan(60);
+    expect(near.me().x - x0).toBeGreaterThan(0.3); // he stepped in
+    near.run(0.4);
+    expect(near.foe().x - foeX0).toBeGreaterThan(0.5); // and the enemy was knocked back
     near.scenes.clear();
 
-    const far = await setup(4.5);
-    const hp = far.foe().combatant.hp;
-    far.cast('a4');
-    far.run(1.6);
-    expect(far.foe().combatant.hp).toBe(hp);
-    far.scenes.clear();
+    for (const gap of [4.5, 3.6]) {
+      const far = await setup(gap);
+      const hp0 = far.foe().combatant.hp;
+      far.cast('a4');
+      far.run(1.6);
+      expect(far.foe().combatant.hp, `gap ${gap}`).toBe(hp0);
+      far.scenes.clear();
+    }
+  }, 60_000);
+
+  it('Overhand Smash: breaks the ability an enemy is charging', async () => {
+    const t = await setup(1.6, [], 'inferno', false);
+    t.foe().combatant.stamina = 100;
+    t.foe().caster!.start('a3');
+    expect(t.foe().caster!.cast).not.toBeNull();
+    t.cast('a4');
+    t.runUntil(() => t.foe().combatant.hp < t.foe().def.stats.maxHp, 2);
+    expect(t.foe().combatant.hp).toBeLessThan(t.foe().def.stats.maxHp);
+    expect(t.foe().caster!.cast).toBeNull();
+    t.scenes.clear();
   }, 60_000);
 
   it('Wrecking Fist: his heaviest single blow, a long windup, and it can miss', async () => {

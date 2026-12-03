@@ -946,3 +946,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Each arena (colosseum, office, house) starts the sides about 12 m apart on clear floor, Duel and 2 vs 2.
 - [ ] Pushing, breaking furniture and breaking doors or walls on one screen shows on the other.
 - [ ] Goliath ultimate: punches while chasing; uppercuts when close; last blow heavy.
+
+## Goliath Overhand Smash (03/12/2026, TD-213)
+- [ ] In a browser: windup pulls the arm back and up, the step and shoulder turn read as a boxer's overhand (not a ground slam), the crack sound and impact effect play, the enemy is floored.
+- [ ] Two real browsers: the smash lands and hurts on both screens.

@@ -4,7 +4,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 /**
  * Goliath's kit (owner, 03/12/2026): Training Dummy's older brother, a battered bronze heavyweight who lets the enemy swing first. Five normal
  * abilities (the four equipped slots plus the alternate fifth, B14) and an ultimate, each with its own mechanic:
- * a1 catches a punch, a2 soaks damage and returns it, a3 refuses to fall, a4 sweeps the floor, a5 (alternate) is the haymaker, ult an eight-second barrage of punches and uppercuts.
+ * a1 catches a punch, a2 soaks damage and returns it, a3 refuses to fall, a4 is the overhand smash, a5 (alternate) is the haymaker, ult an eight-second barrage of punches and uppercuts.
  * Bronze, rust and sparks of struck metal, never fire. All numbers PROVISIONAL (OQ-05).
  */
 const BRONZE = { deep: 0x2f1d0e, hot: 0x8a5a2b, bright: 0xc89a5c, core: 0xf4e2bd } as const;
@@ -151,49 +151,66 @@ const unshakableStance: AbilityDef = {
   },
 };
 
-const colossalSweep: AbilityDef = {
+/**
+ * Overhand Smash (owner, 03/12/2026, replaces Colossal Sweep; the internal id stays `colossalSweep`): a boxer's overhand right. The arm is pulled back and
+ * the shoulders coiled (the cast), then he steps in and the fist comes over the top and down onto whatever is in front of him. One blow on a narrow cone, so
+ * it only lands on a body within reach, and a heavy one, so it floors a charging or casting enemy and breaks the cast.
+ */
+const overhandSmash: AbilityDef = {
   id: 'colossalSweep',
-  name: 'Colossal Sweep',
-  label: 'SWEEP',
+  name: 'Overhand Smash',
+  label: 'SMASH',
   description:
-    'Drops low and spins his whole body in a wide, long-legged kick around him. Everyone inside the sweep, even one charging at him, is knocked off their feet and hurt for medium damage.',
+    'Pulls his punching arm back, turns his shoulders and steps in with his full weight, swinging a huge overhand down onto the enemy in front of him for high damage and a strong knockback. It knocks the enemy down and breaks any ability or attack they are charging. It only hits an enemy within reach.',
   icon: 'colossal-sweep',
   slot: 'a4',
   staminaCost: 30,
   cooldownS: 10,
-  castS: 0.5,
-  recoveryS: 0.9,
-  aimRangeM: 3,
-  moveFactor: 0,
+  castS: 0.45,
+  recoveryS: 0.8,
+  aimRangeM: 2.6,
+  moveFactor: 0.15,
   interruptible: true,
-  payload: { damage: 70, knockbackMps: 6, heavy: true, strength: 1000, impact: 'knuckle-heavy' },
+  payload: { damage: 95, knockbackMps: 11, heavy: true, strength: 1300, impact: 'knuckle-heavy' },
   delivery: {
     type: 'flurry',
-    durationS: 0.6,
-    moveSpeedMps: 0,
-    // One blow at the middle of the turn, on everything inside the circle round his legs (2.5 m); a fighter outside it is untouched.
-    hits: [{ atS: 0.15, shape: 'circle', reachM: 3.1, damageFactor: 1, knockbackFactor: 1, heavy: true }],
+    durationS: 0.55,
+    moveSpeedMps: 4,
+    leapSpeedMps: 6,
+    // One blow, as the step lands: a narrow cone in front of him (reach counted from where he stands after the step), nothing to his sides or behind.
+    hits: [
+      {
+        atS: 0.12,
+        shape: 'cone',
+        reachM: 1.9,
+        halfArcRad: 0.5,
+        damageFactor: 1,
+        knockbackFactor: 1,
+        heavy: true,
+        leapM: 0.9,
+      },
+    ],
   },
-  vfx: 'colossal-sweep',
-  sfx: { cast: 'charge-stomp', release: 'goliath-sweep-whirl', impact: 'goliath-sweep-crash' },
+  vfx: 'overhand-smash',
+  sfx: { cast: 'rampage-grunt', release: 'goliath-overhand-whoosh', impact: 'goliath-overhand-crack' },
   look: {
-    palette: RUST,
+    palette: BRONZE,
     impact: {
-      flashM: 1.2,
-      sparks: 40,
-      motes: 50,
-      ringM: 2.5,
+      flashM: 1.3,
+      sparks: 44,
+      motes: 24,
+      ringM: 1.6,
       scorchM: 0,
-      smoke: 18,
+      smoke: 10,
       groundFire: false,
-      smokeColour: 0x8a7a66,
-      shake: 0.5,
+      smokeColour: 0x6b5a48,
+      shake: 0.6,
     },
     hitFlash: 0xffffff,
   },
 };
 
-/** The alternate fifth ability (B14): sits in the Colossal Sweep slot when equipped. Its description never mentions that (owner, 21/11/2026). */
+/** The alternate fifth ability (B14): sits in the Overhand Smash slot when equipped. Its description never mentions that (owner, 21/11/2026). */
 const wreckingFist: AbilityDef = {
   id: 'wreckingFist',
   name: 'Wrecking Fist',
@@ -280,7 +297,7 @@ export const GOLIATH_KIT: AbilityKit = {
   a1: humiliatingReversal,
   a2: hitMeIfYouDare,
   a3: unshakableStance,
-  a4: colossalSweep,
+  a4: overhandSmash,
   a5: wreckingFist,
   ult: relentlessBarrage,
   charge: chargeFor('relentlessBarrage'),

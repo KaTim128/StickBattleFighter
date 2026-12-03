@@ -1609,3 +1609,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Alternatives: leave furniture out online (rejected: owner wants identical arenas); a client-side countdown (rejected: it can unlock early).
 - Trade-offs: 12 m is a chosen value, not from the owner's image. Stun, knockdown and knockback timers are still not synced between phones; hp, stamina and meter remain server-only. Server changes need a Worker deploy.
 - Status: accepted. Tested in integration tests only; not checked in real browsers or on phones.
+
+## TD-213: Goliath Overhand Smash replaces Colossal Sweep (03/12/2026, owner)
+- Context: owner asked for a boxer's overhand instead of the spinning sweep.
+- Decision: a one-blow `flurry` (cone, `leapM` step, heavy) in the same data path as other abilities; no new engine code. The id stays `colossalSweep` so saved loadouts and the kit order keep working. A heavy hit floors the target, and flooring already cancels its cast.
+- Trade-offs: 95 damage sits between the old sweep (70) and the Wrecking Fist (130); the cone's 1.9 m reach is counted after the 0.9 m step.
+- Status: accepted. Covered by solo and server-simulation integration tests; animation not yet seen in a browser.

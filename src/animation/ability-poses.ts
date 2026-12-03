@@ -130,23 +130,26 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.3,
   },
-  // Colossal Sweep: dropped almost to the floor, arms out wide for balance, the whole body ready to turn; the turn itself is the flurry below.
+  // Overhand Smash (Goliath, a boxer's overhand right): the weight loads onto the back leg, the punching arm swung back and up behind the head with the
+  // elbow high, the shoulders coiled away from the target and the guard hand forward; the release is the step and the shoulders opening, the fist
+  // coming over the top (see the flurry pose for the landed blow).
   colossalSweep: {
     windup: {
-      lean: deg(-46),
-      head: deg(26),
-      armFront: limb(100, 10),
-      armBack: limb(-100, 10),
-      legFront: limb(64, -118),
-      legBack: limb(-34, -104),
+      lean: deg(16),
+      head: deg(-6),
+      armFront: limb(-150, 96),
+      armBack: limb(70, 96),
+      legFront: limb(14, -26),
+      legBack: limb(-40, -52),
     },
+    tremble: deg(2),
     release: {
-      lean: deg(-52),
-      head: deg(28),
-      armFront: limb(104, 6),
-      armBack: limb(-104, 6),
-      legFront: limb(92, -10),
-      legBack: limb(-18, -112),
+      lean: deg(-18),
+      head: deg(8),
+      armFront: limb(150, 70),
+      armBack: limb(40, 128),
+      legFront: limb(46, -52),
+      legBack: limb(-30, -44),
     },
     settle: 0.4,
   },
@@ -2533,25 +2536,21 @@ export function kamawFlurryPose(
       windS: 0.36,
       hold: (b) => (b === 2 ? 0.45 : 0.4),
     },
-    // Colossal Sweep (Goliath): the one blow is the leg driven out level as the whole body turns (the view spins him).
+    // Overhand Smash (Goliath): the fist already over the top as the step lands, driving down and forward past the chin with the whole upper body
+    // folded onto it and the rear fist pulled to the face; the wind is the arm still cocked high behind the head.
     colossalSweep: {
       blows: [
         {
-          lean: deg(-52),
-          armFront: limb(104, 6),
-          armBack: limb(-104, 6),
-          legFront: limb(104, 0),
-          legBack: limb(-18, -112),
+          lean: deg(-50),
+          head: deg(18),
+          armFront: limb(66, 4),
+          armBack: limb(36, 132),
+          legFront: limb(58, -46),
+          legBack: limb(-42, -34),
         },
       ],
-      wind: {
-        lean: deg(-46),
-        armFront: limb(100, 10),
-        armBack: limb(-100, 10),
-        legFront: limb(64, -118),
-        legBack: limb(-34, -104),
-      },
-      windS: 0.12,
+      wind: { lean: deg(-6), armFront: limb(150, 70), armBack: limb(40, 128), legFront: limb(36, -40) },
+      windS: 0.1,
       hold: () => 0.5,
     },
     // Relentless Barrage (Goliath): left and right fists alternate (the blow index picks the arm), the body turning into each one.

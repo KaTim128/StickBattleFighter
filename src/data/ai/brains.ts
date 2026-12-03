@@ -468,10 +468,10 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['ult', 'a2'],
     ],
   },
-  // Goliath: a counter-punching heavyweight. Walks forward at his own pace, invites blows (Hit Me If You Dare, the catch), sweeps anything that
+  // Goliath: a counter-punching heavyweight. Walks forward at his own pace, invites blows (Hit Me If You Dare, the catch), smashes anything that
   // rushes him, plants himself against knockdowns, and winds up the Wrecking Fist when the enemy is in his face. The ultimate when hurt or close.
   'goliath-ai': {
-    style: 'Counter-puncher: lets the enemy swing first, catches, soaks and returns, sweeps rushers, refuses to fall.',
+    style: 'Counter-puncher: lets the enemy swing first, catches, soaks and returns, smashes rushers, refuses to fall.',
     preferredRangeM: [0, 1.5],
     movement: 'direct',
     meleeBias: 0.85,

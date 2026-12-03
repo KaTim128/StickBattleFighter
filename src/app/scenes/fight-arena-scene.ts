@@ -5592,9 +5592,6 @@ export class FightArenaScene implements ArenaScene {
             : a > 0.4 && a < 0.78
               ? -((a - 0.4) / 0.38) * Math.PI * 2
               : 0;
-      } else if (kamawSpin && f.caster?.cast?.def.id === 'colossalSweep') {
-        // Colossal Sweep: one full turn of the whole body across the sweep.
-        f.view.spinAngle = Math.min(1, kamawSpin.ageS / 0.5) * Math.PI * 2;
       } else if (spinCycle?.phase === 'spin') {
         // Spin Cycle (Bohemeth): he turns on the spot as many times as the swing lasts, the swung fighter flying round with him.
         f.view.spinAngle = spinCycle.progress * spinCycle.turns * Math.PI * 2;

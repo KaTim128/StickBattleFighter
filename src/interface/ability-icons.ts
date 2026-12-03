@@ -275,11 +275,11 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 30, 14, '#fff6e0', 0.18),
     `<path d="M0 38 H48 V48 H0 Z" fill="#2a1d10"/><g filter="url(#ds)" stroke="#17181d" stroke-width="1.8" stroke-linejoin="round"><path d="M8 38 L12 14 H20 L22 38 Z" fill="url(#gr)"/><path d="M26 38 L28 14 H36 L40 38 Z" fill="url(#gr)"/><path d="M5 38 H23 V42 H5 Z M25 38 H43 V42 H25 Z" fill="#8c6a45"/></g><path d="M16 8 L24 3 L32 8" stroke="#f3e3c2" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
   ),
-  // Colossal Sweep: a wide spinning arc round a planted leg.
+  // Overhand Smash: a big fist coming down over the top in a sweeping arc, shock lines at the point of impact.
   'colossal-sweep': icon(
     'earth',
-    swirl('#f3e3c2', 0.4),
-    `<g filter="url(#ds)"><path d="M6 30 C6 12 40 8 42 26" stroke="#f3e3c2" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/><path d="M6 30 C6 12 40 8 42 26" stroke="#8c6a45" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M20 12 L22 36 H30 L32 12 Z" fill="url(#gr)" stroke="#17181d" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 38 H38 L36 44 H16 Z" fill="url(#gr)" stroke="#17181d" stroke-width="1.8" stroke-linejoin="round"/></g>`,
+    rays(32, 32, 16, '#fff6e0', 0.24),
+    `<path d="M6 34 C6 8 34 4 36 28" stroke="#f3e3c2" stroke-width="4.4" fill="none" stroke-linecap="round" opacity=".85"/><path d="M36 28 L30 25 M36 28 L40 22" stroke="#f3e3c2" stroke-width="2.6" stroke-linecap="round"/>${fist(32, 32, 1.1)}`,
   ),
   // Wrecking Fist: one huge fist at full extension, shock lines behind it.
   'wrecking-fist': icon(
