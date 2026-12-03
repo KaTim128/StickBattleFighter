@@ -914,3 +914,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Real phone: tap the admin token box, a setting box and a text area; only the game's keypad appears, Done keeps the text, Cancel restores it.
 - [x] Copy and Paste on the field keypad (unit tests, e2e copy then paste into a number box).
 - [ ] Real phone: copy text from another app and paste it into the admin token box and a text area; Android may show its own Paste prompt the first time.
+- [x] Keypad caret: tap to place it, type, Backspace and paste at the caret; long text scrolls to the first word (unit and e2e tests).
+- [ ] Real phone: tap in the middle of a long lore text, type and delete there; drag the field to scroll.

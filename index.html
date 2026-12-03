@@ -1291,7 +1291,11 @@
       .fk-num .nk-key { max-width: none; height: 40px; font-size: 20px; }
       .fk-num .nk-action { font-size: 12px; }
       .fk-root .nk-copy, .fk-root .nk-paste, .nk-bottom .nk-copy, .nk-bottom .nk-paste { flex: 1.1 1 0; }
-      .fk-long .fk-field { justify-content: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 5.5em; min-height: 3.4em; overflow-y: auto; text-align: left; font-size: 14px; letter-spacing: 0.02em; }
+      .fk-wrap .fk-field { display: block; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; max-height: 4.6em; min-height: 2.2em; letter-spacing: 0.02em; cursor: text; touch-action: pan-y; }
+      .fk-wrap .nk-ch { white-space: pre-wrap; }
+      .fk-wrap .nk-caret { display: inline-block; vertical-align: text-bottom; margin: 0 -1px; }
+      .fk-long .fk-field { max-height: max(5.5em, calc(100vh - 252px)); min-height: 5.5em; font-size: 14px; }
+      .fk-long .nk-key { height: 30px; font-size: 14px; }
       .fk-show { flex: none; max-width: none; height: 22px; margin-left: 8px; padding: 0 10px; font-size: 11px; }
       .fk-show[hidden] { display: none; }
       .fk-root .nk-head { align-items: center; }

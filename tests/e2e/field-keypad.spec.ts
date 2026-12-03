@@ -99,9 +99,9 @@ test('typed fields use the in-game keypad: number pad for settings, text keypad 
   await key(page, '⇧').click(); // shift stays on until it is pressed again
   await key(page, 'b').click();
   await expect(token).toHaveValue('A_b');
-  await expect(page.locator('.fk-root:not([hidden]) .nk-text')).toHaveText('•••');
+  await expect(page.locator('.fk-root:not([hidden]) .fk-field')).toHaveText('•••');
   await page.locator('.fk-root:not([hidden]) .fk-show').click();
-  await expect(page.locator('.fk-root:not([hidden]) .nk-text')).toHaveText('A_b');
+  await expect(page.locator('.fk-root:not([hidden]) .fk-field')).toHaveText('A_b');
   await key(page, 'Done').click();
   await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(0);
   await expect(token).toHaveValue('A_b');
@@ -123,4 +123,53 @@ test('without ?keypad a desktop browser keeps typing straight into the fields', 
   await mash.click();
   await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(0);
   await expect(mash).toBeFocused();
+});
+
+test('text areas: the field is tall and scrolls to the first word, a tap puts the caret where the admin wants to type', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openGameConfig(page);
+  const long = `First word ${'lorem ipsum dolor sit amet '.repeat(30)}last word`;
+  await page.locator('.ac-body').evaluate((b, text) => {
+    const t = document.createElement('textarea');
+    t.id = 'fk-area';
+    t.setAttribute('aria-label', 'Lore text');
+    t.maxLength = 2000;
+    t.value = text;
+    b.append(t);
+  }, long);
+  const area = page.locator('#fk-area');
+  await area.click();
+  const field = page.locator('.fk-root:not([hidden]) .fk-field');
+  await expect(field).toBeVisible();
+  // The caret starts at the end: the last word is in view, the field can scroll up to the first word.
+  expect(await field.evaluate((f) => f.scrollTop + f.clientHeight >= f.scrollHeight - 8)).toBe(true);
+  expect(await field.evaluate((f) => f.scrollHeight > f.clientHeight)).toBe(true);
+  await field.evaluate((f) => {
+    f.scrollTop = 0;
+  });
+  const first = field.locator('.nk-ch').first();
+  await expect(first).toBeInViewport();
+  // Tap on the 3rd character ("r" of "First"): the caret goes between "Fi" and "rst".
+  const box = (await field.locator('.nk-ch').nth(2).boundingBox())!;
+  await page.mouse.click(box.x + 1, box.y + box.height / 2);
+  await key(page, 'x').click();
+  await key(page, 'y').click();
+  await expect(area).toHaveValue(/^Fixyrst word lorem/);
+  await key(page, '⌫').click();
+  await expect(area).toHaveValue(/^Fixrst word lorem/);
+  // A tap far below the text puts the caret at the end again.
+  await field.evaluate((f) => {
+    f.scrollTop = f.scrollHeight;
+  });
+  const lastBox = (await field.locator('.nk-ch').last().boundingBox())!;
+  await page.mouse.click(lastBox.x + lastBox.width + 30, lastBox.y + lastBox.height / 2);
+  await key(page, '⇧').click();
+  await key(page, 'Z').click();
+  await expect(area).toHaveValue(/last wordZ$/);
+  await page.screenshot({ path: '/tmp/claude-0/pad-long.png' });
+  await key(page, 'Done').click();
 });

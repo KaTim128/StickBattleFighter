@@ -5,6 +5,7 @@ import {
   numberAdd,
   numberCommit,
   numberFinal,
+  pasteAt,
   pasteInto,
 } from '../../../src/interface/field-keypad';
 
@@ -76,5 +77,15 @@ describe('field keypad: paste', () => {
     expect(pasteInto('text', 'ab', 'cdefgh', 5)).toBe('abcde');
     expect(pasteInto('longtext', 'a', 'b\r\nc')).toBe('ab\nc');
     expect(pasteInto('text', '', 'a\u0000b')).toBe('ab');
+  });
+});
+
+describe('field keypad: paste at the caret', () => {
+  it('inserts where the caret is and moves the caret past the pasted text', () => {
+    expect(pasteAt('text', 'abef', 'cd', -1, 2)).toEqual({ text: 'abcdef', caret: 4 });
+    expect(pasteAt('text', 'abef', 'cd')).toEqual({ text: 'abefcd', caret: 6 });
+    expect(pasteAt('text', 'abef', 'cd', -1, 99)).toEqual({ text: 'abefcd', caret: 6 });
+    expect(pasteAt('text', 'abef', 'cdxyz', 6, 2)).toEqual({ text: 'abcdef', caret: 4 });
+    expect(pasteAt('text', 'a😀b', 'X', -1, 2)).toEqual({ text: 'a😀Xb', caret: 3 });
   });
 });

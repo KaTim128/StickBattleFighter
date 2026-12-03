@@ -56,13 +56,29 @@ export function numberFinal(buf: string): string {
   return NUMBER_PATTERN.test(t) ? t : '';
 }
 
-/** The text after pasting `pasted` at the end of `current`: numbers go through the number pad's rules, the rest is cut to the field's limit. */
-export function pasteInto(kind: FieldKind, current: string, pasted: string, maxLength = -1): string {
-  if (kind === 'number') return [...singleLine(pasted)].reduce(numberAdd, current);
-  const add = kind === 'longtext' ? multiLine(pasted) : singleLine(pasted);
-  const next = [...(current + add)];
-  return (maxLength > 0 ? next.slice(0, maxLength) : next).join('');
+/** Paste `pasted` into `current` at `caret` (code points; the end by default): numbers go through the number pad's rules, the rest is cut to the field's limit. */
+export function pasteAt(
+  kind: FieldKind,
+  current: string,
+  pasted: string,
+  maxLength = -1,
+  caret?: number,
+): { text: string; caret: number } {
+  if (kind === 'number') {
+    const text = [...singleLine(pasted)].reduce(numberAdd, current);
+    return { text, caret: [...text].length };
+  }
+  const chars = [...current];
+  const at = Math.max(0, Math.min(caret ?? chars.length, chars.length));
+  const add = [...(kind === 'longtext' ? multiLine(pasted) : singleLine(pasted))];
+  const room = maxLength > 0 ? Math.max(0, maxLength - chars.length) : add.length;
+  const taken = add.slice(0, room);
+  chars.splice(at, 0, ...taken);
+  return { text: chars.join(''), caret: at + taken.length };
 }
+
+export const pasteInto = (kind: FieldKind, current: string, pasted: string, maxLength = -1): string =>
+  pasteAt(kind, current, pasted, maxLength).text;
 
 const LETTERS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const DIGITS = '1234567890';
@@ -90,6 +106,8 @@ export class FieldKeypad {
   private target: FieldEl | null = null;
   private kind: FieldKind = 'text';
   private text = '';
+  /** Where typing goes: a position among the characters (code points), 0 to the length. */
+  private caret = 0;
   private original = '';
   private upper = false;
   private symbols = false;
@@ -117,6 +135,7 @@ export class FieldKeypad {
     this.field = el('div', 'nk-field fk-field');
     this.field.setAttribute('role', 'textbox');
     this.field.setAttribute('aria-readonly', 'true');
+    this.field.addEventListener('click', (e) => this.placeCaret(e));
     this.message = el('div', 'nk-message');
     this.keys = el('div', 'nk-keys');
     this.panel.append(head, this.field, this.message, this.keys);
@@ -140,6 +159,7 @@ export class FieldKeypad {
     this.kind = kind;
     this.original = target.value;
     this.text = target.value;
+    this.caret = [...this.text].length;
     this.upper = false;
     this.symbols = false;
     this.reveal = false;
@@ -148,6 +168,7 @@ export class FieldKeypad {
     this.message.textContent = '';
     this.panel.classList.toggle('fk-num', kind === 'number');
     this.panel.classList.toggle('fk-long', kind === 'longtext');
+    this.panel.classList.toggle('fk-wrap', kind !== 'number');
     this.root.hidden = false;
     this.render();
     window.addEventListener('keydown', this.onKey, true);
@@ -264,17 +285,22 @@ export class FieldKeypad {
   private add(ch: string): void {
     const t = this.target;
     if (!t) return;
-    if (this.kind === 'number') this.text = numberAdd(this.text, ch);
-    else {
-      if (t.maxLength > 0 && [...this.text].length >= t.maxLength) {
+    if (this.kind === 'number') {
+      this.text = numberAdd(this.text, ch);
+      this.caret = [...this.text].length;
+    } else {
+      const chars = [...this.text];
+      if (t.maxLength > 0 && chars.length >= t.maxLength) {
         this.message.textContent = `At most ${t.maxLength} characters.`;
         return;
       }
-      this.text += ch;
+      chars.splice(this.caret, 0, ch);
+      this.text = chars.join('');
+      this.caret += 1;
     }
     this.message.textContent = '';
     this.push();
-    this.render();
+    this.render(true);
   }
 
   /** Copy everything typed so far. */
@@ -293,18 +319,51 @@ export class FieldKeypad {
   private pasteText(pasted: string): void {
     const t = this.target;
     if (!t) return;
-    const next = pasteInto(this.kind, this.text, pasted, t.maxLength);
-    this.message.textContent = next === this.text ? 'Nothing to paste.' : '';
-    this.text = next;
+    const r = pasteAt(this.kind, this.text, pasted, t.maxLength, this.caret);
+    this.message.textContent = r.text === this.text ? 'Nothing to paste.' : '';
+    this.text = r.text;
+    this.caret = r.caret;
     this.push();
-    this.render();
+    this.render(true);
   }
 
+  /** Delete the character before the caret. */
   private backspace(): void {
-    this.text = [...this.text].slice(0, -1).join('');
+    const chars = [...this.text];
+    if (this.caret > 0) {
+      chars.splice(this.caret - 1, 1);
+      this.caret -= 1;
+    }
+    this.text = chars.join('');
     this.message.textContent = '';
     this.push();
-    this.render();
+    this.render(true);
+  }
+
+  private moveCaret(to: number): void {
+    this.caret = Math.max(0, Math.min(to, [...this.text].length));
+    this.render(true);
+  }
+
+  /** A tap on the text puts the caret at the nearest character gap (a drag only scrolls, and sends no click). */
+  private placeCaret(e: MouseEvent): void {
+    if (this.kind === 'number') return;
+    const spans = [...this.field.querySelectorAll<HTMLElement>('.nk-ch')];
+    if (spans.length === 0) return;
+    let best = spans.length;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    spans.forEach((sp, i) => {
+      const r = sp.getBoundingClientRect();
+      const dy = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0;
+      const before = Math.abs(e.clientX - r.left);
+      const after = Math.abs(e.clientX - r.right);
+      const d = dy * 1000 + Math.min(before, after);
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = before <= after ? i : i + 1;
+      }
+    });
+    this.moveCaret(best);
   }
 
   /** Give the field the text as typed so far, with the same `input` event a keyboard sends (so live checks and previews keep working). */
@@ -343,15 +402,30 @@ export class FieldKeypad {
     }
   }
 
-  private render(): void {
+  private render(keepScroll = false): void {
     this.buildKeys();
+    const scroll = this.field.scrollTop;
     this.field.textContent = '';
-    const shown = this.isPassword() && !this.reveal ? '•'.repeat([...this.text].length) : this.text;
-    this.field.append(el('span', 'nk-text', shown), el('span', 'nk-caret'));
+    const chars = [...this.text];
+    const mask = this.isPassword() && !this.reveal;
+    const caretEl = el('span', 'nk-caret');
+    if (this.kind === 'number') this.field.append(el('span', 'nk-text', this.text), caretEl);
+    else {
+      chars.forEach((c, i) => {
+        if (i === this.caret) this.field.append(caretEl);
+        this.field.append(el('span', 'nk-ch', mask ? '•' : c));
+      });
+      if (this.caret >= chars.length) this.field.append(caretEl);
+    }
     this.showKey.hidden = !this.isPassword();
     this.showKey.textContent = this.reveal ? 'Hide' : 'Show';
     this.hint.textContent = this.hintOf(this.target ?? ({ maxLength: -1 } as FieldEl));
-    this.field.scrollTop = this.field.scrollHeight;
+    this.field.scrollTop = keepScroll ? scroll : 0;
+    // Keep the caret in sight (only the field scrolls, never the page).
+    const f = this.field.getBoundingClientRect();
+    const c = caretEl.getBoundingClientRect();
+    if (c.bottom > f.bottom) this.field.scrollTop += c.bottom - f.bottom + 4;
+    else if (c.top < f.top) this.field.scrollTop -= f.top - c.top + 4;
   }
 
   /** A hardware keyboard types into the keypad too; no key reaches the game while it is open. */
@@ -374,6 +448,10 @@ export class FieldKeypad {
       else this.done();
     } else if (e.key === 'Escape') this.cancel();
     else if (e.key === 'Backspace') this.backspace();
+    else if (e.key === 'ArrowLeft' && this.kind !== 'number') this.moveCaret(this.caret - 1);
+    else if (e.key === 'ArrowRight' && this.kind !== 'number') this.moveCaret(this.caret + 1);
+    else if (e.key === 'Home' && this.kind !== 'number') this.moveCaret(0);
+    else if (e.key === 'End' && this.kind !== 'number') this.moveCaret(Number.MAX_SAFE_INTEGER);
     else if (e.key.length === 1 && (this.kind !== 'number' || /^[0-9.-]$/.test(e.key))) this.add(e.key);
     else return;
     e.preventDefault();
