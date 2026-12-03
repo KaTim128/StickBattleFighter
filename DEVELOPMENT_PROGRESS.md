@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Online jump fix and movement check (03/12/2026, TD-193)
+- Owner: everything works online except jumping. The touch JUMP button was sent as a plain pick-up press, so only your own screen jumped; it now goes as `interactJump` and jumps on the server and the other phone.
+- Files: `src/online/{protocol,net-input}.ts`, `src/input/intents.ts`, `backend/worker/scripts/two-browser-check.mjs`; test `tests/integration/online/online-movement.test.ts` (every movement, phone A's controls to phone B's screen).
+- Checked: 1664 unit tests, lint, typecheck, build, two-phone script PASS with two touch jumps seen on both phones. Needs the Worker redeploy together with the deploy-branch push.
+
 ## Online ultimates and host leaving (03/12/2026, TD-192)
 - Ultimate meter now comes from the server, so an ultimate plays on both screens. The host leaving (or dropping in the lobby) closes the room and the friend sees "The host left."; leaving a fight forfeits it. Fixed a TD-191 slip that dropped the seat secret of a page reloading into its fight.
 - Files: `src/online/{snapshot,room,online-client}.ts`, `src/abilities/ability-caster.ts`, `src/app/scenes/fight-arena-scene.ts`, `src/app/bootstrap.ts`, `backend/worker/src/room-object.ts`; tests `tests/integration/online/online-sync.test.ts`, `tests/unit/online/{room,online-client}.test.ts`.

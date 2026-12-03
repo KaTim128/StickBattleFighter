@@ -905,3 +905,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] An ultimate the server allows plays on the other screen; your meter follows the server (TD-192, integration test).
 - [x] The host leaving or dropping in the lobby disconnects the friend with "The host left." (TD-192, unit tests and local Worker run).
 - [ ] Real phones: both players use abilities and ultimates; the host presses Leave room and the friend is disconnected.
+- [x] Every movement (walk, sprint, touch jump, key jump, dodge, block, punches, heavy) plays on the server and the other screen in the same order (TD-193, integration test; two-phone script for the touch jump).
+- [ ] Real phones: jump with the JUMP button; the other phone shows the jump.

@@ -49,7 +49,20 @@ export type ClientMessage =
 
 /** One-shot button presses in an input frame. */
 /** `melee` is a whole tap (press and release) that began and ended between two frames; a longer hold travels as the `melee` held flag. */
-export const PRESS_KINDS = ['melee', 'heavy', 'dodge', 'jump', 'a1', 'a2', 'a3', 'a4', 'ult', 'interact'] as const;
+/** `interactJump` is the touch utility button: pick up if something is in reach, else jump (TD-193: sent as plain `interact` it never jumped elsewhere). */
+export const PRESS_KINDS = [
+  'melee',
+  'heavy',
+  'dodge',
+  'jump',
+  'a1',
+  'a2',
+  'a3',
+  'a4',
+  'ult',
+  'interact',
+  'interactJump',
+] as const;
 export type PressKind = (typeof PRESS_KINDS)[number];
 
 /**

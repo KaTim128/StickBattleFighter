@@ -97,6 +97,10 @@ const record = (h) =>
       foe: new Set(),
       samples: [],
       snaps: 0,
+      // Takeoffs counted on each screen: A's own jumps, and A's jumps as B sees them (TD-193: the touch JUMP button once jumped only on A's screen).
+      meJumps: 0,
+      foeJumps: 0,
+      air: [false, false],
       frames0: window.__stickmanDebug.framesRendered,
       t0: performance.now(),
     };
@@ -119,6 +123,10 @@ const record = (h) =>
       const foe = s.dummyFighter;
       const a1 = act(me);
       const a2 = act(foe);
+      const air = [me.hop.heightM > 0.05, foe.hop.heightM > 0.05];
+      if (air[0] && !window.__log.air[0]) window.__log.meJumps++;
+      if (air[1] && !window.__log.air[1]) window.__log.foeJumps++;
+      window.__log.air = air;
       if (a1) window.__log.me.add(a1);
       if (a2) window.__log.foe.add(a2);
       window.__log.samples.push({
@@ -165,6 +173,10 @@ await tap('.ability-button[data-slot="a2"]');
 await w(1200);
 await tap('.dodge-button');
 for (let i = 0; i < 3; i++) await tap('.melee-button');
+// Two jumps with the touch JUMP button.
+await tap('.util-button');
+await w(600);
+await tap('.util-button');
 await w(2000);
 if (shots) {
   await A.p.screenshot({ path: `${shots}/phone-a.png` });
@@ -202,6 +214,7 @@ const gaps = logB.samples
   .slice(1)
   .map((s, i) => s.t - logB.samples[i].t)
   .sort((x, y) => x - y);
+console.log('jumps: A on its own screen', logA.meJumps, '| A on B', logB.foeJumps);
 console.log('health A/B', endA.me[2], endB.foe[2], '|', endA.foe[2], endB.me[2], 'gap', hpGap.toFixed(2));
 console.log(
   'A position gap at rest (m)',
@@ -219,6 +232,8 @@ console.log('errors A', A.errs.slice(0, 3), 'B', B.errs.slice(0, 3));
 for (const b of browsers) await b.close();
 const ok =
   logA.me.length >= 3 &&
+  logA.meJumps >= 2 &&
+  logB.foeJumps === logA.meJumps &&
   missing.length === 0 &&
   hpGap < 1 &&
   posGap < 0.3 &&

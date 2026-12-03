@@ -28,7 +28,7 @@ export class PlayerIntents {
   private jumpQueued = false;
 
   /** Online play (TD-188): told of every one-shot button press as it happens, so it can be sent to the server. */
-  onPress: ((kind: 'heavy' | 'dodge' | 'jump' | 'interact' | AbilityPress) => void) | null = null;
+  onPress: ((kind: 'heavy' | 'dodge' | 'jump' | 'interact' | 'interactJump' | AbilityPress) => void) | null = null;
 
   /**
    * How a direction on screen maps to the world. Movement intents are WORLD directions (what the
@@ -280,7 +280,7 @@ export class PlayerIntents {
   private readonly interactEdges: { down: boolean; orJump: boolean }[] = [];
 
   interactPress(orJump = false): void {
-    if (!this.interactDown) this.onPress?.('interact');
+    if (!this.interactDown) this.onPress?.(orJump ? 'interactJump' : 'interact');
     if (!this.interactDown && this.interactEdges.length < 4) this.interactEdges.push({ down: true, orJump });
     this.interactDown = true;
   }
