@@ -38,7 +38,7 @@ export const BATTLE_MUSIC: Readonly<Record<string, AudioTrackDef>> = {
  * scene's intro timeline is built from the same numbers, so the text and the voice stay together.
  */
 export const FIGHT_COUNTDOWN: AudioTrackDef = { ogg: countdownOgg, mp3: countdownMp3, level: 0.95 };
-export const COUNTDOWN_WORDS_S = { three: 0.01, two: 1.12, one: 1.98, fight: 2.86 } as const;
+export const COUNTDOWN_WORDS_S = { three: 0.01, two: 0.86, one: 1.72, fight: 2.6 } as const;
 
 /**
  * Menu music (owner, 13/11/2026): the owner's supplied "Pulse" epic track on the title screen and

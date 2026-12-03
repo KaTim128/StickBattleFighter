@@ -62,7 +62,7 @@ import { FrontEnd, MODE_TEXT } from '../interface/front-end';
 import { keepLandscape, showHomeScreenHint } from '../interface/landscape';
 import { enterFullscreen, keepFullscreen, MainMenu, type MenuFighter, type MenuOpponent } from '../interface/main-menu';
 import { SettingsPanel } from '../interface/settings-panel';
-import { needsTapToPlay, showTapToPlay } from '../interface/tap-to-play';
+import { needsTapToPlay, showTapToPlay, showTapToStart } from '../interface/tap-to-play';
 import { TeamHud } from '../interface/team-hud';
 import { TimeStopVeil } from '../interface/time-stop-veil';
 import { TopHud, UltimateShowcase } from '../interface/top-hud';
@@ -1612,8 +1612,29 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     !params.has('tutorial') &&
     (!automated || params.has('intro')) &&
     !params.has('nointro')
-  )
-    scene.startIntro();
+  ) {
+    const fight = scene;
+    // A browser keeps sound off until the player has tapped or pressed a key on this page (owner, 03/12/2026: the music never started without a click first).
+    // So when sound is still locked, the fight waits on a TAP TO START: the tap unlocks the sound and then the countdown, its voice and the music all begin together.
+    const ctx = sound.context;
+    if (!automated && !sound.muted && ctx && ctx.state !== 'running') {
+      void Promise.race([
+        ctx.resume().then(() => ctx.state === 'running'),
+        new Promise<boolean>((done) => window.setTimeout(() => done(false), 250)),
+      ])
+        .catch(() => false)
+        .then((running) => {
+          if (running) fight.startIntro();
+          else {
+            setPaused('audio-gate', true);
+            showTapToStart(() => {
+              setPaused('audio-gate', false);
+              fight.startIntro();
+            });
+          }
+        });
+    } else fight.startIntro();
+  }
   // Portraits are the fighters themselves, drawn by the game's own renderer (owner, 12/11/2026).
   // All in one GPU read-back, once the page is idle, so the first moments of a fight never stall.
   const drawPortraits = async (): Promise<void> => {

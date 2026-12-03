@@ -932,3 +932,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Custom controls and the multiplayer fighter picker (03/12/2026, TD-206): tests/e2e/custom-controls.spec.ts, backend/worker/scripts/selection-ui-check.mjs and tag-team-lobby-check.mjs (local Worker, two real browsers). Not checked: a real phone, the lobby and select screen on the smallest phones.
 - [x] Goliath (03/12/2026, TD-207): tests/integration/scenes/goliath.test.ts (speed between Titan and the average, six-second barrage and 30% speed, catch holds and counters, wrong timing hurts, retaliation 1.5x of real damage and nothing when unattacked, unshakable no knockdown and ends after 7 s, sweep range, wrecking fist hit and miss); browser screenshots of the look, Humiliating Reversal, Hit Me If You Dare and Unshakable Stance. Not checked: Colossal Sweep and Barrage animation frames in a browser, tournament, 2v2 and tag team play with Goliath, online sync of the catch, a real phone.
 - [x] Seat moves and Hit Me If You Dare payback (03/12/2026, TD-208): tests/unit/online/room.test.ts (bots-game join side, swap, move, protocol), tests/integration/scenes/goliath.test.ts (95%, payback factor and duration), backend/worker/scripts/seat-drag-check.mjs (real browser drag). Not checked: dragging by touch on a real phone, a deployed Worker, the payback numbers in a long fight.
+
+## Countdown and audio gate (03/12/2026, TD-209)
+- [ ] Open a fight with no prior click: TAP TO START shows; a tap or key starts the countdown, voice and then battle music right after "Fight".
+- [ ] Countdown 3 to 2 and 2 to 1 gaps feel equal (0.85 s each).
+- [ ] No gate when the player already clicked in the menus.

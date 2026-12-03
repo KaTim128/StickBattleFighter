@@ -1588,3 +1588,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Reading of the owner's wording:** "deal the damage the player did, multiplied by 2, at least the average tap" is read as the per-blow damage during the five seconds. Tell the owner if it should be a single lump of damage instead.
 - **Evidence:** `tests/integration/scenes/goliath.test.ts`, `tests/unit/online/room.test.ts` (seating), `backend/worker/scripts/seat-drag-check.mjs` (two real flows against a local Worker).
 - **Status:** accepted. Provisional numbers.
+
+## TD-209: Countdown retiming and the TAP TO START audio gate (03/12/2026)
+- Context: owner reported battle music silent until the player clicks, and a longer 3 to 2 gap than 2 to 1 in the countdown. Browsers keep the AudioContext suspended until a user gesture, so a fight that opens with no prior input cannot play the voice or music.
+- Decision: (1) cut the 0.26 s of silence after "three" from `sfx-countdown-fight` (.ogg/.mp3) and move `COUNTDOWN_WORDS_S` to three 0.01, two 0.86, one 1.72, fight 2.6 (gaps 0.85 s each). (2) When a fight starts with sound locked (not automated, not muted), try `resume()` for 250 ms; if it stays suspended, pause with reason `audio-gate` and show `showTapToStart`; the tap unlocks sound through the page's own first-input listener, then the intro runs so voice and battle music start on time.
+- Alternatives: fake autoplay (not possible); start music silently (still locked). Trade-off: one extra tap on a cold page; none when the player already clicked in the menus.
+- Status: accepted.

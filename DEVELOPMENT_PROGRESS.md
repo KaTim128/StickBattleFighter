@@ -1188,3 +1188,8 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 
 ## 03/12/2026 — TAP TO PLAY start screen (TD-205)
 - Done: a phone opens on the title art with TAP TO PLAY; the tap enters fullscreen and landscape, then the menu. Files: `src/interface/tap-to-play.ts`, `src/app/bootstrap.ts`, `index.html`, `tests/e2e/tap-to-play.spec.ts`. Checks: tsc, build, phone e2e (24 passed). Not verified on a real phone; not deployed.
+
+## 03/12/2026 — countdown gap and battle music unlock (TD-209)
+- Done: 3 to 2 gap now equals 2 to 1 (0.85 s, measured by waveform onsets); TAP TO START gate when sound is locked so voice and battle music start right after the countdown. Files: `assets/audio/sfx-countdown-fight.*`, `src/data/audio/music.ts`, `src/app/bootstrap.ts`, `src/interface/tap-to-play.ts`, `index.html`.
+- Checks: tsc clean; vitest 1790 passed, 4 skipped; build ok; gate seen rendering in a real (non-automated) Chromium.
+- Not verified: full tap-to-music sequence by ear, real phone/Safari; the retime was measured, not listened to.

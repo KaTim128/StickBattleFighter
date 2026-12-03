@@ -52,3 +52,35 @@ export function showTapToPlay(parent: HTMLElement = document.body): void {
   });
   parent.append(splash);
 }
+
+/**
+ * A fight that opens on a page where sound is still locked (the player has not tapped or pressed a key yet): a dimmed TAP TO START holds the
+ * countdown until they do, so the first tap unlocks the sound and the voice and the battle music then start on time (owner, 03/12/2026).
+ */
+export function showTapToStart(onGo: () => void, parent: HTMLElement = document.body): void {
+  const gate = document.createElement('div');
+  gate.className = 'audio-gate';
+  gate.setAttribute('role', 'button');
+  gate.tabIndex = 0;
+  gate.setAttribute('aria-label', 'Tap to start the fight');
+  const button = document.createElement('div');
+  button.className = 'tap-splash-btn';
+  button.textContent = 'TAP TO START';
+  gate.append(button);
+  let gone = false;
+  const go = (): void => {
+    if (gone) return;
+    gone = true;
+    window.removeEventListener('keydown', onKey, true);
+    gate.remove();
+    onGo();
+  };
+  // The page's own first-input listener (on the window) unlocks and resumes the sound from this same tap or key.
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.repeat) return;
+    window.setTimeout(go, 0);
+  };
+  gate.addEventListener('pointerdown', () => window.setTimeout(go, 0));
+  window.addEventListener('keydown', onKey, true);
+  parent.append(gate);
+}
