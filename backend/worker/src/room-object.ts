@@ -8,6 +8,7 @@ import {
   type ServerMessage,
 } from '../../../src/online/protocol';
 import { Room } from '../../../src/online/room';
+import { remoteSeats } from '../../../src/online/seats';
 import type { FightSnapshot } from '../../../src/online/snapshot';
 import { SERVER_TICK_S } from '../../../src/online/tick';
 
@@ -126,10 +127,8 @@ export class RoomObject {
     const fighting = this.room.phase === 'fight';
     const { expired, hostLeft, droppedSeats } = this.room.tick(nowS());
     if (fighting && droppedSeats.length > 0 && this.sim) {
-      // A player who never came back forfeits: the other seat wins.
-      this.broadcastAll({ t: 'result', winner: droppedSeats[0] === 0 ? 'p2' : 'p1', by: 'forfeit' });
-      this.room.finish();
-      this.endFight();
+      // A player who never came back is out: a Duel is forfeited to the other seat; a 2 vs 2 goes on without them.
+      for (const seat of droppedSeats) this.forfeit(this.room, seat);
     }
     if (expired) {
       await this.closeRoom(hostLeft ? 'host-left' : 'expired');
@@ -154,9 +153,16 @@ export class RoomObject {
     await this.ctx.storage.deleteAll(); // nothing lingers once the room is gone
   }
 
-  /** A player left a running fight for good: the other seat wins by forfeit. */
-  private forfeit(room: Room, leaverSeat: 0 | 1): void {
+  /**
+   * A player left a running fight for good. A Duel is forfeited to the other seat. In a 2 vs 2 their fighter is knocked out and the others play on; the
+   * fight ends by itself once a whole side is down (and a team that was already all gone loses by forfeit at once).
+   */
+  private forfeit(room: Room, leaverSeat: number): void {
     if (!this.sim || room.phase !== 'fight') return;
+    if (room.mode === '2v2') {
+      this.sim.eliminate(leaverSeat);
+      return;
+    }
     this.broadcastAll({ t: 'result', winner: leaverSeat === 0 ? 'p2' : 'p1', by: 'forfeit' });
     room.finish();
     this.endFight();
@@ -172,9 +178,12 @@ export class RoomObject {
     this.starting = true;
     try {
       const setup = room.setup();
-      const [a, b] = setup.players;
-      if (!a || !b) return;
-      this.sim = await FightSim.create({ arena: setup.arena, seats: [{ fighter: a.fighter }, { fighter: b.fighter }] });
+      if (setup.players.length !== (setup.mode === '2v2' ? 4 : 2)) return;
+      this.sim = await FightSim.create({
+        arena: setup.arena,
+        mode: setup.mode,
+        seats: setup.players.map((p) => ({ fighter: p.fighter })),
+      });
       this.broadcastAll(this.startMessage(room));
       this.lastTickMs = Date.now();
       this.loop = setInterval(() => this.runTick(), Math.round(SERVER_TICK_S * 1000));
@@ -185,14 +194,11 @@ export class RoomObject {
 
   private startMessage(room: Room): ServerMessage {
     const setup = room.setup();
-    const [a, b] = setup.players;
     return {
       t: 'start',
       arena: setup.arena,
-      seats: [
-        { fighter: a?.fighter ?? '', name: a?.name ?? '' },
-        { fighter: b?.fighter ?? '', name: b?.name ?? '' },
-      ],
+      mode: setup.mode,
+      seats: setup.players.map((p) => ({ fighter: p.fighter, name: p.name })),
     };
   }
 
@@ -266,9 +272,13 @@ export class RoomObject {
           ? room.setArena(id, m.arena)
           : m.t === 'ready'
             ? room.setReady(id, m.ready)
-            : m.t === 'start'
-              ? room.start(id)
-              : leave();
+            : m.t === 'mode'
+              ? room.setMode(id, m.mode)
+              : m.t === 'team'
+                ? room.setTeam(id, m.team)
+                : m.t === 'start'
+                  ? room.start(id)
+                  : leave();
     if (!r.ok) {
       this.error(ws, r.code, r.message);
       return;
@@ -314,20 +324,37 @@ export class RoomObject {
     ws.send(JSON.stringify({ t: 'error', code, message } satisfies ServerMessage));
   }
 
-  /** Each player gets the tick's snapshot plus the OTHER player's new control frames (so their game plays the opponent's real moves). */
+  /**
+   * Each player gets the tick's snapshot plus the OTHER players' new control frames (so their game plays everyone's real moves): a Duel sends the one
+   * opponent's list as `relay`; a 2 vs 2 sends a list per other seat, in `remoteSeats` order, as `relays`.
+   */
   private sendSnapshot(room: Room, sim: FightSim, s: FightSnapshot): void {
-    const relays = [sim.takeRelay(0), sim.takeRelay(1)] as const;
-    const text = (seat: 0 | 1): string => {
-      const relay = relays[(1 - seat) as 0 | 1];
-      return JSON.stringify((relay.length > 0 ? { t: 'snap', s, relay } : { t: 'snap', s }) satisfies ServerMessage);
+    const count = s.fighters.length;
+    const relays = Array.from({ length: count }, (_, seat) => sim.takeRelay(seat));
+    const text = (seat: number): string => {
+      const others = remoteSeats(seat, count).map((o) => relays[o] ?? []);
+      const any = others.some((r) => r.length > 0);
+      const m: ServerMessage =
+        count === 2
+          ? others[0]!.length > 0
+            ? { t: 'snap', s, relay: others[0]! }
+            : { t: 'snap', s }
+          : any
+            ? { t: 'snap', s, relays: others }
+            : { t: 'snap', s };
+      return JSON.stringify(m);
     };
-    const bySeat: [string | null, string | null] = [null, null];
+    const bySeat = new Map<number, string>();
     for (const ws of this.ctx.getWebSockets()) {
       const id = this.attachment(ws)?.id;
       const seat = id ? room.seatOf(id) : null;
       if (seat === null) continue;
-      bySeat[seat] ??= text(seat);
-      ws.send(bySeat[seat]);
+      let t = bySeat.get(seat);
+      if (t === undefined) {
+        t = text(seat);
+        bySeat.set(seat, t);
+      }
+      ws.send(t);
     }
   }
 

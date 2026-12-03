@@ -71,7 +71,7 @@ describe('online sync: what seat 2 sees of seat 1', () => {
     const down = new Link<{ s: FightSnapshot; relay: InputFrame[] }>(4); // about 67 ms server to client
     const up = new Link<InputFrame>(4);
     let now = 0;
-    const session = new OnlineSession(client, myIntents, foeIntents, 1, (f) => up.send(now, f));
+    const session = new OnlineSession(client, myIntents, [foeIntents], 1, (f) => up.send(now, f));
 
     const serverActions = new Set<string>();
     const clientActions = new Set<string>();
@@ -116,11 +116,11 @@ describe('online sync: what seat 2 sees of seat 1', () => {
       if (ca) clientActions.add(ca);
       // Compare with the server as it was one link delay ago (that is what seat 2 can know).
       if (last && now > 120) {
-        gaps.push(Math.hypot(last.fighters[0].x - client.dummyFighter.x, last.fighters[0].y - client.dummyFighter.y));
+        gaps.push(Math.hypot(last.fighters[0]!.x - client.dummyFighter.x, last.fighters[0]!.y - client.dummyFighter.y));
       }
       const newest = session as unknown as { buffer: { latest: FightSnapshot | null } };
       const known = newest.buffer.latest;
-      if (known && Math.abs(known.fighters[0].hp - client.dummyFighter.combatant.hp) > 1e-6) hpMismatchSteps++;
+      if (known && Math.abs(known.fighters[0]!.hp - client.dummyFighter.combatant.hp) > 1e-6) hpMismatchSteps++;
     }
     // Every attack and ability the server ran for seat 1 also played on seat 2's screen.
     expect(serverActions.size).toBeGreaterThanOrEqual(3);
@@ -143,7 +143,7 @@ describe('online sync: what seat 2 sees of seat 1', () => {
     const server = (sim as unknown as { scene: FightArenaScene }).scene;
     const foeIntents = new PlayerIntents();
     const { scene: client, scenes } = await clientScene('shroud', 'inferno', foeIntents, new PlayerIntents());
-    const session = new OnlineSession(client, new PlayerIntents(), foeIntents, 1, () => {});
+    const session = new OnlineSession(client, new PlayerIntents(), [foeIntents], 1, () => {});
     const ult = server.playerFighter.caster!.def('ult').id;
     let seq = 0;
     let clientCast = false;
@@ -176,7 +176,7 @@ describe('online sync: what seat 2 sees of seat 1', () => {
     const server = (sim as unknown as { scene: FightArenaScene }).scene;
     const foeIntents = new PlayerIntents();
     const { scene: client, scenes } = await clientScene('shroud', 'inferno', foeIntents, new PlayerIntents());
-    const session = new OnlineSession(client, new PlayerIntents(), foeIntents, 1, () => {});
+    const session = new OnlineSession(client, new PlayerIntents(), [foeIntents], 1, () => {});
     const beamAngle = (scene: FightArenaScene, caster: FighterEntity) => {
       const w = (
         scene as unknown as { abilities: { world: { beams: { casterId: string; dir: { x: number; y: number } }[] } } }

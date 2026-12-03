@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Online 2 vs 2 (03/12/2026, TD-197)
+- **Done:** rooms have a mode (1 vs 1 or 2 vs 2, host's choice) and teams; four seats; the server fight, snapshots, relays and the client scene handle two or four fighters; a leaver is knocked out and their side plays on; the lobby has the 2 vs 2 button and Team A / Team B buttons; Tag Team stays "coming soon" (Phase 3).
+- **Files:** `src/online/{seats,protocol,room,fight-sim,online-session,online-client,snapshot}.ts`, `src/app/scenes/fight-arena-scene.ts`, `src/combat/combatant.ts`, `src/app/bootstrap.ts`, `src/interface/online-lobby.ts`, `src/data/arenas/arena-layout.ts`, `backend/worker/src/{room-object.ts,game-sim.d.ts}`, `backend/worker/scripts/four-player-check.mjs`, tests as listed in TD-197.
+- **Checks:** tsc, biome, full vitest (1718 passed), four-player check against a local Worker (11/11).
+- **Known issues:** the lobby and a real 2 vs 2 fight were not tried in browsers or on phones. The Worker must be redeployed and the branch pushed (owner approval). The 2 vs 2 arenas with their own four starts are Office and House; the Colosseum uses a partner beside each usual start.
+- **Next:** owner approval to redeploy and push; a four-browser check; then Phase 3 Tag Team.
+
 ## Lore to GitHub and a phone-friendly Admin Console (03/12/2026, TD-196)
 - **Done:** lore publishes to GitHub through the same service, token and safeguards as the game config (one shared `PublishGate`); Version History reads GitHub; downloads only when a build has no server. Admin Console redesigned for phones (full-screen sheet, tabs column in landscape or a scrolling row in portrait, 44 px targets).
 - **Files:** `src/config/publish-service.ts`, `src/config/publish-client.ts`, `src/lore/lore-doc.ts`, `src/lore/lore-store.ts`, `src/admin/publish-gate.ts`, `src/admin/admin-console.ts`, `src/admin/config-manager.ts`, `index.html`, `backend/worker/src/index.ts`, `backend/worker/scripts/config-publish-check.mjs`.

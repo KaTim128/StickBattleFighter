@@ -1,5 +1,6 @@
 import { OnlineClient, type OnlineFightInfo } from '../online/online-client';
 import { isRoomCode, ONLINE_ARENAS, type RoomView } from '../online/protocol';
+import { remoteSeats, seatCount } from '../online/seats';
 import { nameKeypad } from './name-keypad';
 
 /**
@@ -54,7 +55,10 @@ export class OnlineLobby {
         this.render();
       },
       start: (m) => {
-        const seat = this.view?.you === 'p2' ? 1 : 0;
+        // Once the fight starts a seat label is the fight seat (p1 to p4), and the room frame that says so arrives before this message.
+        const seat = Math.min(3, Math.max(0, Number((this.view?.you ?? 'p1').slice(1)) - 1)) as 0 | 1 | 2 | 3;
+        const count = m.seats.length;
+        const [mate, foeA, foeB] = remoteSeats(seat, count);
         const token = this.client.seatToken;
         if (!token) return;
         this.o.onFightStart({
@@ -64,7 +68,11 @@ export class OnlineLobby {
           name: this.name(),
           arena: m.arena,
           mine: m.seats[seat]?.fighter ?? '',
-          theirs: m.seats[1 - seat]?.fighter ?? '',
+          // A Duel's opponent; in a 2 vs 2 the first foe, with the partner and the second foe alongside.
+          theirs: m.seats[count === 2 ? mate! : foeA!]?.fighter ?? '',
+          ...(count === 4
+            ? { mode: '2v2' as const, ally: m.seats[mate!]?.fighter ?? '', foe2: m.seats[foeB!]?.fighter ?? '' }
+            : {}),
         });
       },
       closed: (reason) => {
@@ -232,18 +240,27 @@ export class OnlineLobby {
     );
     const copy = btn('Copy code', 'fe-back', () => this.copyCode(v.code, copy));
     box.append(copy);
+    const need = seatCount(v.mode);
     const list = el('ul', 'ol-members');
     for (const m of v.members) {
       const f = this.o.fighters.find((x) => x.id === m.fighter);
+      const side = v.mode === '2v2' ? `${m.team === 0 ? 'Team A' : 'Team B'} - ` : '';
       list.append(
         el(
           'li',
           '',
-          `${m.name}${m.host ? ' (host)' : ''} - ${f?.name ?? 'no fighter'} - ${m.connected ? (m.ready ? 'READY' : 'not ready') : 'reconnecting'}`,
+          `${side}${m.name}${m.host ? ' (host)' : ''} - ${f?.name ?? 'no fighter'} - ${m.connected ? (m.ready ? 'READY' : 'not ready') : 'reconnecting'}`,
         ),
       );
     }
-    if (v.members.length < 2) list.append(el('li', 'ol-wait', 'Waiting for a friend to join...'));
+    if (v.members.length < need)
+      list.append(
+        el(
+          'li',
+          'ol-wait',
+          need === 2 ? 'Waiting for a friend to join...' : `Waiting for ${need - v.members.length} more to join...`,
+        ),
+      );
     box.append(list);
 
     if (v.phase === 'fight') {
@@ -255,23 +272,39 @@ export class OnlineLobby {
       for (const f of this.o.fighters) pick.append(new Option(f.name, f.id));
       pick.value = me?.fighter ?? '';
       pick.addEventListener('change', () => pick.value && this.client.send({ t: 'pick', fighter: pick.value }));
-      // Multiplayer game modes: the 1 vs 1 Duel is playable now; the others are listed so the choice is visible.
+      // Multiplayer game modes: the host picks 1 vs 1 or 2 vs 2; Tag Team is listed so the choice is visible.
       const modes = el('div', 'ol-modes');
       modes.setAttribute('role', 'radiogroup');
       modes.setAttribute('aria-label', 'Multiplayer game mode');
       for (const [id, name, ready] of [
         ['duel', '1 vs 1 Duel', true],
-        ['2v2', '2 vs 2 (coming soon)', false],
+        ['2v2', '2 vs 2', true],
         ['tag', 'Tag Team (coming soon)', false],
       ] as const) {
-        const m = btn(name, `ol-mode${ready ? ' selected' : ''}`, () => undefined);
+        const on = ready && id === v.mode;
+        const m = btn(name, `ol-mode${on ? ' selected' : ''}`, () => {
+          if (id === 'duel' || id === '2v2') this.client.send({ t: 'mode', mode: id });
+        });
         m.dataset.mode = id;
-        m.disabled = !ready;
+        m.disabled = !ready || !host;
         m.setAttribute('role', 'radio');
-        m.setAttribute('aria-checked', String(ready));
+        m.setAttribute('aria-checked', String(on));
         modes.append(m);
       }
       box.append(modes);
+      if (v.mode === '2v2' && me) {
+        const teams = el('div', 'ol-modes');
+        teams.setAttribute('aria-label', 'Your team');
+        for (const t of [0, 1] as const) {
+          const n = v.members.filter((m) => m.team === t).length;
+          const b = btn(`Team ${t === 0 ? 'A' : 'B'} (${n}/2)`, `ol-mode${me.team === t ? ' selected' : ''}`, () =>
+            this.client.send({ t: 'team', team: t }),
+          );
+          b.dataset.team = String(t);
+          teams.append(b);
+        }
+        box.append(teams);
+      }
       const arena = el('select', 'ol-select');
       arena.setAttribute('aria-label', 'Arena');
       for (const a of ONLINE_ARENAS) arena.append(new Option(ARENA_NAMES[a] ?? a, a));
@@ -287,7 +320,12 @@ export class OnlineLobby {
       box.append(pick, arena, ready);
       if (host) {
         const start = btn('Start', 'fe-go', () => this.client.send({ t: 'start' }));
-        start.disabled = !(v.members.length === 2 && v.members.every((m) => m.ready));
+        const sides = [0, 1].map((t) => v.members.filter((m) => m.team === t).length);
+        start.disabled = !(
+          v.members.length === need &&
+          v.members.every((m) => m.ready) &&
+          (v.mode === 'duel' || (sides[0] === 2 && sides[1] === 2))
+        );
         box.append(start);
       }
     }

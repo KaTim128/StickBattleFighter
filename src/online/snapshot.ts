@@ -1,6 +1,6 @@
 /**
  * Fight snapshots and the client-side smoothing that keeps online play from feeling laggy (TD-188). Pure and unit-tested; no DOM, no game engine.
- *  - The server sends ONE small snapshot per tick (20 Hz) with both fighters, and the other player's new control frames.
+ *  - The server sends ONE small snapshot per tick (20 Hz) with every fighter, and the other players' new control frames.
  *  - The opponent moves on those frames through the shared engine and is corrected smoothly toward each snapshot (TD-190).
  *  - Your own fighter is predicted locally the same frame you press a key; `easeToward` only nudges it to the server's position, never snaps (unless a
  *    knock, teleport or lag spike put it far away).
@@ -25,10 +25,10 @@ export interface FightSnapshot {
   readonly tick: number;
   /** Simulation seconds since the fight began. */
   readonly timeS: number;
-  /** Seat order: index 0 is p1, 1 is p2. */
-  readonly fighters: readonly [FighterSnap, FighterSnap];
+  /** In fight-seat order (p1 first): 2 fighters in a Duel, 4 in a 2 vs 2. */
+  readonly fighters: readonly FighterSnap[];
   /** The last input number the server applied for each seat (the client drops its older pending inputs). */
-  readonly acked: readonly [number, number];
+  readonly acked: readonly number[];
 }
 
 const round = (v: number, places: number): number => {

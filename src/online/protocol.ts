@@ -1,3 +1,4 @@
+import type { OnlineMode } from './seats';
 import type { FightSnapshot } from './snapshot';
 /**
  * Online play, shared protocol (owner, 02/12/2026: private 1v1 rooms, server-authoritative, Cloudflare Workers; see ONLINE_ARCHITECTURE.md and TD-188).
@@ -12,6 +13,9 @@ export const MAX_NAME_LENGTH = 10;
 export const ONLINE_ARENAS = ['colosseum', 'office', 'house'] as const;
 export type OnlineArena = (typeof ONLINE_ARENAS)[number];
 
+/** The modes a room can host (owner, 03/12/2026: Phase 2 adds 2 vs 2; Tag Team comes later). */
+export const ONLINE_MODES = ['duel', '2v2'] as const;
+
 export type RoomPhase = 'lobby' | 'fight' | 'over';
 
 export interface MemberView {
@@ -22,6 +26,8 @@ export interface MemberView {
   readonly ready: boolean;
   readonly connected: boolean;
   readonly host: boolean;
+  /** 0 or 1: the side this player fights on in 2 vs 2 (a Duel ignores it). */
+  readonly team: 0 | 1;
 }
 
 /** What every client is shown of a room. */
@@ -29,8 +35,9 @@ export interface RoomView {
   readonly code: string;
   readonly phase: RoomPhase;
   readonly arena: OnlineArena;
+  readonly mode: OnlineMode;
   readonly members: readonly MemberView[];
-  /** The seat label ("p1"/"p2") of the client receiving this view. */
+  /** The seat label ("p1" to "p4"; once the fight starts, p1 and p2 are team 0 in 2 vs 2) of the client receiving this view. */
   readonly you: string;
   /** The receiver's own secret: send it in `hello` after a dropped connection to take the seat back. Never shown to the other player. */
   readonly token: string;
@@ -41,6 +48,9 @@ export type ClientMessage =
   | { readonly t: 'hello'; readonly name: string; readonly token?: string }
   | { readonly t: 'pick'; readonly fighter: string }
   | { readonly t: 'arena'; readonly arena: OnlineArena }
+  | { readonly t: 'mode'; readonly mode: OnlineMode }
+  /** Choose a side in 2 vs 2 (each side holds two players). */
+  | { readonly t: 'team'; readonly team: 0 | 1 }
   | { readonly t: 'ready'; readonly ready: boolean }
   | { readonly t: 'start' }
   | { readonly t: 'leave' }
@@ -87,17 +97,21 @@ export type ServerMessage =
   | {
       readonly t: 'start';
       readonly arena: OnlineArena;
-      readonly seats: readonly [
-        { readonly fighter: string; readonly name: string },
-        { readonly fighter: string; readonly name: string },
-      ];
+      readonly mode: OnlineMode;
+      /** In seat order: a Duel has 2, a 2 vs 2 has 4 (seats 0 and 1 are one team, 2 and 3 the other). A client finds its own seat from `RoomView.you`. */
+      readonly seats: readonly { readonly fighter: string; readonly name: string }[];
     }
   /**
    * One tick of the running fight. `relay` is the OTHER player's control frames the server applied since the last snapshot it sent you (frames with no
    * change and no press are left out): your game plays them through the opponent's own controls, so every move, attack and ability animates as it did on
-   * the server. Absent when there is nothing new.
+   * the server. Absent when there is nothing new. In 2 vs 2 `relays` carries the same for each of the other seats instead, in `remoteSeats` order.
    */
-  | { readonly t: 'snap'; readonly s: FightSnapshot; readonly relay?: readonly InputFrame[] }
+  | {
+      readonly t: 'snap';
+      readonly s: FightSnapshot;
+      readonly relay?: readonly InputFrame[];
+      readonly relays?: readonly (readonly InputFrame[])[];
+    }
   | { readonly t: 'result'; readonly winner: 'p1' | 'p2'; readonly by: 'ko' | 'time' | 'forfeit' }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
   | { readonly t: 'closed'; readonly reason: 'expired' | 'host-left' | 'kicked' };
@@ -171,6 +185,14 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
       return (ONLINE_ARENAS as readonly unknown[]).includes(m.arena)
         ? { ok: true, value: { t: 'arena', arena: m.arena as OnlineArena } }
         : bad('bad-arena', 'Unknown arena.');
+    case 'mode':
+      return (ONLINE_MODES as readonly unknown[]).includes(m.mode)
+        ? { ok: true, value: { t: 'mode', mode: m.mode as OnlineMode } }
+        : bad('bad-message', 'Unknown mode.');
+    case 'team':
+      return m.team === 0 || m.team === 1
+        ? { ok: true, value: { t: 'team', team: m.team } }
+        : bad('bad-message', 'A team is 0 or 1.');
     case 'ready':
       return typeof m.ready === 'boolean'
         ? { ok: true, value: { t: 'ready', ready: m.ready } }

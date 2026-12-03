@@ -26,7 +26,9 @@ function setup(seat: 0 | 1 = 0) {
   const foe = new PlayerIntents();
   const sent: InputFrame[] = [];
   const applied: OnlineView[] = [];
-  const s = new OnlineSession({ applyOnlineState: (v) => applied.push(v) }, intents, foe, seat, (fr) => sent.push(fr));
+  const s = new OnlineSession({ applyOnlineState: (v) => applied.push(v) }, intents, [foe], seat, (fr) =>
+    sent.push(fr),
+  );
   return { s, intents, foe, sent, applied };
 }
 const run = (s: OnlineSession, n: number) => {
@@ -95,7 +97,7 @@ describe('OnlineSession', () => {
     s.onSnapshot(snap(2, 0, 10));
     run(s, 2);
     expect(applied[0]!.me.x).toBe(10); // seat 1 is the second fighter
-    expect(applied[0]!.them.x).toBe(0);
+    expect(applied[0]!.others[0]!.x).toBe(0);
     expect(applied.map((v) => v.fresh)).toEqual([true, false]);
   });
   it('takes your stamina from the server only once it has applied every frame you sent', () => {

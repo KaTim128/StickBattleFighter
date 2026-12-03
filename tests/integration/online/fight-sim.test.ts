@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightSim } from '../../../src/online/fight-sim';
 import type { InputFrame } from '../../../src/online/protocol';
+import type { FighterSnap } from '../../../src/online/snapshot';
 import { SERVER_TICK_HZ } from '../../../src/online/tick';
 import { initPhysics } from '../../../src/physics/physics-world';
 
@@ -42,7 +43,7 @@ describe('FightSim (the server fight)', () => {
     for (let t = 0; t < 60 * 120 && !sim.result; t++) {
       const cur = last ?? first;
       if (t % 3 === 0 && cur) {
-        const [a, b] = cur.fighters;
+        const [a, b] = cur.fighters as [FighterSnap, FighterSnap];
         const dx = a.x - b.x;
         const dy = a.y - b.y;
         const d = Math.hypot(dx, dy) || 1;
@@ -59,9 +60,9 @@ describe('FightSim (the server fight)', () => {
     expect(first).not.toBeNull();
     // Seat two (shroud) moved from where it began, and seat one was hurt by it (it never acts: no input).
     expect(
-      Math.hypot(last!.fighters[1].x - first!.fighters[1].x, last!.fighters[1].y - first!.fighters[1].y),
+      Math.hypot(last!.fighters[1]!.x - first!.fighters[1]!.x, last!.fighters[1]!.y - first!.fighters[1]!.y),
     ).toBeGreaterThan(1);
-    expect(last!.fighters[0].hp).toBeLessThan(first!.fighters[0].hp);
+    expect(last!.fighters[0]!.hp).toBeLessThan(first!.fighters[0]!.hp);
     expect(sim.result?.winner).toBe('p2');
     sim.dispose();
   }, 120_000);

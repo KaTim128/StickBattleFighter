@@ -1,5 +1,8 @@
 import type { PropPlacement } from '../objects/props';
 
+/** Where a partner or second foe stands beside the usual start when an arena has no `squadStarts` (metres). */
+export const SQUAD_SPREAD_M = 2.4;
+
 /**
  * A playable arena as pure data (REQ-ARC-3). The floor spans
  * (0,0)–(widthM, heightM); walls sit just outside it. +x = right, +y = down.

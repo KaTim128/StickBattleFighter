@@ -879,6 +879,13 @@ export class Combatant {
     this.hp = Math.min(this.stats.maxHp, this.hp + amount);
   }
 
+  /** A player who left an online 2 vs 2 for good is out of the fight at once (their side plays on). */
+  eliminate(): void {
+    if (this.isKo) return;
+    this.hp = 0;
+    this.enterKo();
+  }
+
   /** Debug hook only (`__stickmanDebug.setDummyHp`): sets HP directly, never below 1 or above the maximum. */
   setHpForDebug(hp: number): void {
     this.hp = Math.max(1, Math.min(this.stats.maxHp, hp));

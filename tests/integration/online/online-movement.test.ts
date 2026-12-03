@@ -80,8 +80,8 @@ describe('online movement: everything phone A does shows on the server and on ph
     const downA = new Link<{ s: FightSnapshot; relay: InputFrame[] }>();
     const downB = new Link<{ s: FightSnapshot; relay: InputFrame[] }>();
     let now = 0;
-    const sessionA = new OnlineSession(A.scene, A.me, A.foe, 0, (f) => up.send(now, f));
-    const sessionB = new OnlineSession(B.scene, B.me, B.foe, 1, () => {});
+    const sessionA = new OnlineSession(A.scene, A.me, [A.foe], 0, (f) => up.send(now, f));
+    const sessionB = new OnlineSession(B.scene, B.me, [B.foe], 1, () => {});
 
     // A's script, by step: what a player does with the stick and buttons.
     const script: [number, () => void][] = [
@@ -165,8 +165,8 @@ describe('online movement: everything phone A does shows on the server and on ph
     const A = await phone(0, 'inferno', 'shroud');
     const B = await phone(1, 'shroud', 'inferno');
     const sent: InputFrame[] = [];
-    const sessionA = new OnlineSession(A.scene, A.me, A.foe, 0, (f) => sent.push(f));
-    const sessionB = new OnlineSession(B.scene, B.me, B.foe, 1, () => {});
+    const sessionA = new OnlineSession(A.scene, A.me, [A.foe], 0, (f) => sent.push(f));
+    const sessionB = new OnlineSession(B.scene, B.me, [B.foe], 1, () => {});
     const jumps = { a: 0, b: 0 };
     const was = { a: false, b: false };
     for (let now = 0; now < 60 * 6; now++) {

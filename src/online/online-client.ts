@@ -1,4 +1,5 @@
 import type { ClientMessage, InputFrame, RoomView, ServerMessage } from './protocol';
+import type { OnlineMode } from './seats';
 import type { FightSnapshot } from './snapshot';
 
 /**
@@ -13,7 +14,7 @@ export interface OnlineEvents {
   closed(reason: string): void;
   /** The fight begins (also re-sent to a player who reconnects while it runs). */
   start?(m: Extract<ServerMessage, { t: 'start' }>): void;
-  snap?(s: FightSnapshot, relay: readonly InputFrame[]): void;
+  snap?(s: FightSnapshot, relay: readonly InputFrame[], relays?: readonly (readonly InputFrame[])[]): void;
   result?(m: Extract<ServerMessage, { t: 'result' }>): void;
 }
 
@@ -136,7 +137,7 @@ export class OnlineClient {
       } else if (m.t === 'error') this.ev.error(m.message);
       else if (m.t === 'closed') this.ev.closed(m.reason);
       else if (m.t === 'start') this.ev.start?.(m);
-      else if (m.t === 'snap') this.ev.snap?.(m.s, m.relay ?? []);
+      else if (m.t === 'snap') this.ev.snap?.(m.s, m.relay ?? [], m.relays);
       else if (m.t === 'result') this.ev.result?.(m);
     };
     ws.onclose = () => {
@@ -158,11 +159,17 @@ export class OnlineClient {
 export interface OnlineFightInfo {
   readonly code: string;
   readonly token: string;
-  readonly seat: 0 | 1;
+  /** Your fight seat, 0 to 3 (a Duel has 0 and 1). */
+  readonly seat: 0 | 1 | 2 | 3;
   readonly name: string;
   readonly arena: string;
+  /** Your fighter; `theirs` is the first foe's. */
   readonly mine: string;
   readonly theirs: string;
+  /** 2 vs 2 only: your partner's fighter, and the second foe's. */
+  readonly mode?: OnlineMode;
+  readonly ally?: string;
+  readonly foe2?: string;
 }
 
 export const ONLINE_STORAGE_KEY = 'sa.online';

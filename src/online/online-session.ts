@@ -1,6 +1,7 @@
 import type { PlayerIntents } from '../input/intents';
 import { NetInput } from './net-input';
 import type { InputFrame, PressKind } from './protocol';
+import { remoteSeats } from './seats';
 import { type FighterSnap, type FightSnapshot, SnapshotBuffer } from './snapshot';
 
 /**
@@ -14,8 +15,8 @@ export interface OnlineView {
   readonly me: FighterSnap;
   /** Your stamina from the server, only once it has applied every frame you sent; until then your local prediction stands (null). */
   readonly meStamina: number | null;
-  /** The server's copy of the opponent. */
-  readonly them: FighterSnap;
+  /** The server's copy of every other fighter, in `remoteSeats` order (a Duel: the opponent; 2 vs 2: your partner, then the two foes). */
+  readonly others: readonly FighterSnap[];
   /** The server has applied every frame you sent: your fighter has no network delay to excuse a gap to the server's copy. */
   readonly caughtUp: boolean;
   /** A snapshot arrived since the last step: correct the opponent toward it (between snapshots the opponent moves on its own controls). */
@@ -42,7 +43,9 @@ const quantise = (v: number): number => Math.round(Math.round(v / STICK_STEP) * 
 
 export class OnlineSession {
   private readonly buffer = new SnapshotBuffer();
-  private readonly opponent: NetInput;
+  /** The other players' controls, in `remoteSeats` order (each plays its fighter's own controls from the relayed frames). */
+  private readonly remotes: NetInput[];
+  private readonly remoteSeatList: number[];
   private seq = 0;
   /** The newest frame that changed something or pressed a button (a heartbeat repeats the last state and changes nothing). */
   private changedSeq = 0;
@@ -60,22 +63,30 @@ export class OnlineSession {
   constructor(
     private readonly scene: OnlineScene,
     private readonly intents: PlayerIntents,
-    opponentIntents: PlayerIntents,
-    private readonly seat: 0 | 1,
+    remoteIntents: readonly PlayerIntents[],
+    private readonly seat: number,
     private readonly send: (frame: InputFrame) => void,
+    seatTotal = 2,
   ) {
-    this.opponent = new NetInput(opponentIntents);
+    this.remoteSeatList = remoteSeats(seat, seatTotal);
+    this.remotes = remoteIntents.map((i) => new NetInput(i));
     intents.onPress = (k) => {
       if (this.pending.length < 6) this.pending.push(k);
     };
   }
 
-  /** A snapshot arrived, with the opponent's new control frames (oldest first; each is played once, a repeat or late one never). */
-  onSnapshot(s: FightSnapshot, relay: readonly InputFrame[] = []): void {
+  /**
+   * A snapshot arrived, with the other players' new control frames (oldest first; each is played once, a repeat or late one never). A Duel sends one list
+   * (`relay`); a 2 vs 2 sends one list per other seat (`relays`, in `remoteSeats` order).
+   */
+  onSnapshot(s: FightSnapshot, relay: readonly InputFrame[] = [], relays?: readonly (readonly InputFrame[])[]): void {
     const before = this.buffer.latest;
     this.buffer.push(s);
     if (this.buffer.latest === before) return; // late or duplicate snapshot
-    for (const f of relay) this.opponent.apply(f);
+    const lists = relays ?? [relay];
+    this.remotes.forEach((r, i) => {
+      for (const f of lists[i] ?? []) r.apply(f);
+    });
     this.fresh = true;
   }
 
@@ -116,14 +127,15 @@ export class OnlineSession {
       this.sinceSend = 0;
     }
     const last = this.buffer.latest;
-    if (!last) return;
-    const other = (1 - this.seat) as 0 | 1;
+    const mine = last?.fighters[this.seat];
+    if (!last || !mine) return;
+    const acked = last.acked[this.seat] ?? 0;
     this.scene.applyOnlineState(
       {
-        me: last.fighters[this.seat],
-        meStamina: last.acked[this.seat] >= this.changedSeq ? last.fighters[this.seat].stamina : null,
-        caughtUp: last.acked[this.seat] >= this.changedSeq,
-        them: last.fighters[other],
+        me: mine,
+        meStamina: acked >= this.changedSeq ? mine.stamina : null,
+        caughtUp: acked >= this.changedSeq,
+        others: this.remoteSeatList.flatMap((o) => last.fighters[o] ?? []),
         fresh: this.fresh,
       },
       stepS,
@@ -133,6 +145,6 @@ export class OnlineSession {
 
   dispose(): void {
     this.intents.onPress = null;
-    this.opponent.release();
+    for (const r of this.remotes) r.release();
   }
 }

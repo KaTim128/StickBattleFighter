@@ -128,8 +128,8 @@ describe('online snapshot', () => {
     const a = scene.onlineSnapshot(7, [3, 2]);
     const b = scene.onlineSnapshot(7, [3, 2]);
     expect(b).toEqual(a);
-    expect(a.fighters[0].hp).toBe(scene.playerFighter.combatant.hp);
-    expect(a.fighters[1].x).toBeCloseTo(scene.dummyFighter.x, 2);
+    expect(a.fighters[0]!.hp).toBe(scene.playerFighter.combatant.hp);
+    expect(a.fighters[1]!.x).toBeCloseTo(scene.dummyFighter.x, 2);
     expect(a.acked).toEqual([3, 2]);
     expect(JSON.stringify(a).length).toBeLessThan(420);
     scenes.clear();

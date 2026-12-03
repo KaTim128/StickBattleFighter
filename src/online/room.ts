@@ -3,17 +3,20 @@ import {
   MAX_NAME_LENGTH,
   type MemberView,
   ONLINE_ARENAS,
+  ONLINE_MODES,
   type OnlineArena,
   type RoomPhase,
   type RoomView,
 } from './protocol';
+import { type OnlineMode, type Seat, seatCount } from './seats';
 
 /**
- * One private room (owner, 02/12/2026): two seats, a host, a lobby where each player picks a fighter and says ready, and a start that only the host can
- * press once both are ready. Pure state with an injected clock, so every rule is unit-tested; the Cloudflare Durable Object only moves messages in and
+ * One private room (owner, 02/12/2026): two seats (a Duel) or four (2 vs 2, two a side), a host, a lobby where each player picks a fighter and says ready, and a
+ * start that only the host can press once everyone is ready. Pure state with an injected clock, so every rule is unit-tested; the Cloudflare Durable Object only moves messages in and
  * out. Everything a client says is validated here again: fighters against the allowed list, arenas against the online list, names by the protocol.
  */
-export const ROOM_SEATS = 2;
+/** The most players a room can hold (2 vs 2). A Duel room admits two. */
+export const ROOM_SEATS = 4;
 /** A disconnected player keeps their seat this long (reconnect window), seconds. */
 export const RECONNECT_GRACE_S = 30;
 /**
@@ -33,6 +36,7 @@ interface Member {
   name: string;
   fighter: string | null;
   ready: boolean;
+  team: 0 | 1;
   connectedAt: number | null;
   /** When the connection dropped (null while connected). */
   droppedAt: number | null;
@@ -49,6 +53,9 @@ export interface RoomSnapshot {
   readonly code: string;
   readonly phase: RoomPhase;
   readonly arena: OnlineArena;
+  readonly mode?: OnlineMode;
+  /** Member ids by fight seat, set when the fight starts. */
+  readonly seatOrder?: readonly string[] | null;
   readonly hostId: string | null;
   readonly lastActivityS: number;
   readonly members: readonly Member[];
@@ -58,6 +65,9 @@ export class Room {
   readonly code: string;
   phase: RoomPhase = 'lobby';
   arena: OnlineArena = 'colosseum';
+  mode: OnlineMode = 'duel';
+  /** Member ids by fight seat; null until the fight starts (a Duel: join order; 2 vs 2: team 0 then team 1). */
+  private seatOrder: string[] | null = null;
   private readonly members = new Map<string, Member>();
   private hostId: string | null = null;
   private lastActivityS: number;
@@ -82,12 +92,13 @@ export class Room {
       return ok(undefined);
     }
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
-    if (this.members.size >= ROOM_SEATS) return fail('room-full', 'This room is full.');
+    if (this.members.size >= seatCount(this.mode)) return fail('room-full', 'This room is full.');
     this.members.set(id, {
       id,
       name: name.slice(0, MAX_NAME_LENGTH),
       fighter: null,
       ready: false,
+      team: this.sideWithRoom(),
       connectedAt: nowS,
       droppedAt: null,
     });
@@ -122,6 +133,36 @@ export class Room {
     return true;
   }
 
+  /** The side with fewer players (side 0 on a tie): a joiner lands where the teams stay even. */
+  private sideWithRoom(): 0 | 1 {
+    const one = [...this.members.values()].filter((m) => m.team === 1).length;
+    return one < this.members.size - one ? 1 : 0;
+  }
+
+  setMode(id: string, mode: OnlineMode): RoomResult {
+    if (id !== this.hostId) return fail('not-host', 'Only the host chooses the mode.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    if (!ONLINE_MODES.includes(mode)) return fail('bad-message', 'Unknown mode.');
+    if (this.members.size > seatCount(mode)) return fail('room-full', 'Too many players for that mode.');
+    this.mode = mode;
+    // Fresh, even sides in join order; players move themselves afterwards.
+    [...this.members.values()].forEach((m, i) => {
+      m.team = (i % 2) as 0 | 1;
+    });
+    this.unready();
+    return ok(undefined);
+  }
+
+  /** A player picks their side in 2 vs 2. Sides may be uneven while players move around (a full side would lock everyone in place); start needs two a side. */
+  setTeam(id: string, team: 0 | 1): RoomResult {
+    const m = this.members.get(id);
+    if (!m) return fail('no-such-room', 'You are not in this room.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    m.team = team;
+    this.unready();
+    return ok(undefined);
+  }
+
   pick(id: string, fighter: string): RoomResult {
     const m = this.members.get(id);
     if (!m) return fail('no-such-room', 'You are not in this room.');
@@ -151,13 +192,23 @@ export class Room {
     return ok(undefined);
   }
 
-  /** The host starts once both seats are taken, connected, with a fighter, and ready. */
+  /** The host starts once every seat of the mode is taken, connected, with a fighter, and ready (2 vs 2: two on each side). */
   start(id: string): RoomResult {
     if (id !== this.hostId) return fail('not-host', 'Only the host can start.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
     const all = [...this.members.values()];
-    if (all.length < ROOM_SEATS || !all.every((m) => m.ready && m.fighter && m.connectedAt !== null))
-      return fail('not-ready', 'Both players must be connected and ready.');
+    const need = seatCount(this.mode);
+    if (all.length < need || !all.every((m) => m.ready && m.fighter && m.connectedAt !== null))
+      return fail(
+        'not-ready',
+        need === 2 ? 'Both players must be connected and ready.' : 'All four players must be connected and ready.',
+      );
+    if (this.mode === '2v2' && all.filter((m) => m.team === 0).length !== 2)
+      return fail('not-ready', 'Each team needs two players.');
+    this.seatOrder =
+      this.mode === '2v2'
+        ? [...all.filter((m) => m.team === 0), ...all.filter((m) => m.team === 1)].map((m) => m.id)
+        : all.map((m) => m.id);
     this.phase = 'fight';
     return ok(undefined);
   }
@@ -183,6 +234,8 @@ export class Room {
       code: this.code,
       phase: this.phase,
       arena: this.arena,
+      mode: this.mode,
+      seatOrder: this.seatOrder ? [...this.seatOrder] : null,
       hostId: this.hostId,
       lastActivityS: this.lastActivityS,
       members: [...this.members.values()].map((m) => ({ ...m })),
@@ -193,8 +246,12 @@ export class Room {
     const r = new Room(snap.code, fighters, snap.lastActivityS);
     r.phase = snap.phase;
     r.arena = snap.arena;
+    r.mode = snap.mode ?? 'duel';
+    r.seatOrder = snap.seatOrder ? [...snap.seatOrder] : null;
     r.hostId = snap.hostId;
-    for (const m of snap.members) r.members.set(m.id, { ...m });
+    snap.members.forEach((m, i) => {
+      r.members.set(m.id, { ...m, team: m.team ?? ((i % 2) as 0 | 1) });
+    });
     return r;
   }
 
@@ -202,9 +259,9 @@ export class Room {
    * Housekeeping: drop players whose reconnect window ran out. Returns whether the room itself has expired (nobody left, no activity for the idle limit,
    * or the host gone: `hostLeft`).
    */
-  tick(nowS: number): { expired: boolean; hostLeft: boolean; dropped: string[]; droppedSeats: (0 | 1)[] } {
+  tick(nowS: number): { expired: boolean; hostLeft: boolean; dropped: string[]; droppedSeats: Seat[] } {
     const dropped: string[] = [];
-    const droppedSeats: (0 | 1)[] = [];
+    const droppedSeats: Seat[] = [];
     let hostLeft = false;
     for (const m of [...this.members.values()]) {
       if (m.droppedAt !== null && nowS - m.droppedAt > RECONNECT_GRACE_S) {
@@ -224,15 +281,15 @@ export class Room {
     return ROOM_IDLE_EXPIRY_S;
   }
 
-  /** Which seat (0 = p1, the first to join; 1 = p2) a player holds, or null. */
-  seatOf(id: string): 0 | 1 | null {
-    const i = [...this.members.keys()].indexOf(id);
-    return i === 0 || i === 1 ? i : null;
+  /** Which fight seat a player holds, or null. Before the start it is the join order (seats beyond the mode's are null). */
+  seatOf(id: string): Seat | null {
+    const i = (this.seatOrder ?? [...this.members.keys()]).indexOf(id);
+    return i >= 0 && i < seatCount(this.mode) ? (i as Seat) : null;
   }
 
-  /** The player who holds a seat, if any (used to hand the win to the other when someone never comes back). */
-  idAt(seat: 0 | 1): string | null {
-    return [...this.members.keys()][seat] ?? null;
+  /** The player who holds a seat, if any (a player who left still holds it in a running fight). */
+  idAt(seat: Seat): string | null {
+    return (this.seatOrder ?? [...this.members.keys()])[seat] ?? null;
   }
 
   has(id: string): boolean {
@@ -243,26 +300,45 @@ export class Room {
     return this.members.size;
   }
 
-  /** The fighters and the arena, once started: what the fight is built from. */
-  setup(): { arena: OnlineArena; players: { id: string; name: string; fighter: string }[] } {
+  /** The fighters and the arena, once started: what the fight is built from. Players are in fight-seat order. */
+  setup(): { arena: OnlineArena; mode: OnlineMode; players: { id: string; name: string; fighter: string }[] } {
+    const order = this.seatOrder ?? [...this.members.keys()];
     return {
       arena: this.arena,
-      players: [...this.members.values()].map((m) => ({ id: m.id, name: m.name, fighter: m.fighter ?? '' })),
+      mode: this.mode,
+      players: order.flatMap((id) => {
+        const m = this.members.get(id);
+        return m ? [{ id: m.id, name: m.name, fighter: m.fighter ?? '' }] : [];
+      }),
     };
   }
 
   view(forId: string): RoomView {
-    // The internal id doubles as the player's reconnect secret, so a view only ever carries a public seat label ("p1", "p2") and the receiver's own secret.
-    const seat = (id: string): string => `p${[...this.members.keys()].indexOf(id) + 1}`;
-    const members: MemberView[] = [...this.members.values()].map((m) => ({
+    // The internal id doubles as the player's reconnect secret, so a view only ever carries a public seat label ("p1" to "p4") and the receiver's own secret.
+    // Once the fight starts the label is the fight seat, so a client reads its seat straight from `you`.
+    const order = this.seatOrder ?? [...this.members.keys()];
+    const seat = (id: string): string => `p${order.indexOf(id) + 1}`;
+    const ordered = this.seatOrder
+      ? this.seatOrder.flatMap((id) => this.members.get(id) ?? [])
+      : [...this.members.values()];
+    const members: MemberView[] = ordered.map((m) => ({
       id: seat(m.id),
       name: m.name,
       fighter: m.fighter,
       ready: m.ready,
       connected: m.connectedAt !== null,
       host: m.id === this.hostId,
+      team: m.team,
     }));
-    return { code: this.code, phase: this.phase, arena: this.arena, members, you: seat(forId), token: forId };
+    return {
+      code: this.code,
+      phase: this.phase,
+      arena: this.arena,
+      mode: this.mode,
+      members,
+      you: seat(forId),
+      token: forId,
+    };
   }
 
   private unready(): void {

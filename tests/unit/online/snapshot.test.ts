@@ -27,7 +27,7 @@ describe('SnapshotBuffer', () => {
     b.push(snap(4, 9, 9));
     b.push(snap(5, 9, 9));
     expect(b.latest!.tick).toBe(5);
-    expect(b.latest!.fighters[0].x).toBe(1);
+    expect(b.latest!.fighters[0]!.x).toBe(1);
     b.push(snap(6, 2, 2));
     expect(b.latest!.tick).toBe(6);
   });

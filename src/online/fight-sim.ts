@@ -11,6 +11,7 @@ import { PlayerIntents } from '../input/intents';
 import { initPhysics } from '../physics/physics-world';
 import { NetInput } from './net-input';
 import type { InputFrame, OnlineArena } from './protocol';
+import { layoutForSeat, type OnlineMode, seatCount } from './seats';
 import type { FightSnapshot } from './snapshot';
 import { SERVER_TICK_HZ } from './tick';
 
@@ -21,10 +22,14 @@ import { SERVER_TICK_HZ } from './tick';
  */
 export interface FightSetup {
   readonly arena: OnlineArena;
-  readonly seats: readonly [{ readonly fighter: string }, { readonly fighter: string }];
+  /** Defaults to a Duel. */
+  readonly mode?: OnlineMode;
+  /** In fight-seat order: 2 for a Duel; 4 for a 2 vs 2 (seats 0 and 1 are one team, 2 and 3 the other). */
+  readonly seats: readonly { readonly fighter: string }[];
 }
 
 export interface FightResult {
+  /** p1 is the team of seat 0 (in a 2 vs 2 the team of seats 0 and 1), p2 the other. */
   readonly winner: 'p1' | 'p2';
   readonly by: 'ko' | 'time';
 }
@@ -48,33 +53,43 @@ export class FightSim {
   private carryS = 0;
   private done: FightResult | null = null;
   /** Each seat's applied frames not yet relayed to the other player (bounded: a stalled reader never grows it). */
-  private readonly relay: [InputFrame[], InputFrame[]] = [[], []];
+  private readonly relay: InputFrame[][];
 
   private constructor(
     private readonly scene: FightArenaScene,
     private readonly scenes: SceneManager,
-    private readonly inputs: readonly [NetInput, NetInput],
-  ) {}
+    private readonly inputs: readonly NetInput[],
+  ) {
+    this.relay = inputs.map(() => []);
+  }
 
   static async create(setup: FightSetup): Promise<FightSim> {
     await initPhysics();
     // The server fights with the public config only (TD-194): no browser's local test changes, and every published setting.
     useLocalConfig(false);
     applyPublishedSettings();
-    const one = new PlayerIntents();
-    const two = new PlayerIntents();
-    const layout = { ...LAYOUTS[setup.arena], props: [] };
+    const count = seatCount(setup.mode ?? 'duel');
+    const intents = Array.from({ length: count }, () => new PlayerIntents());
+    const fighter = (seat: number): string => setup.seats[seat]?.fighter ?? '';
+    const layout = layoutForSeat(LAYOUTS[setup.arena], 0, count);
+    const [one, two, three, four] = intents as [PlayerIntents, PlayerIntents, PlayerIntents, PlayerIntents];
+    // Seat 0 is the scene's own player; in a Duel seat 1 is the opponent. In a 2 vs 2 seat 1 is the partner, seat 2 the first foe and seat 3 the second.
     const scene = new FightArenaScene(layout, new Container(), one, () => ({ width: 1280, height: 720 }), false, {
-      player: setup.seats[0].fighter,
-      opponent: setup.seats[1].fighter,
+      player: fighter(0),
+      opponent: fighter(count === 2 ? 1 : 2),
       difficulty: 'hard',
       library: publishedLibrary(),
       match: { spectate: false },
-      humanOpponent: two,
+      humanOpponent: count === 2 ? two : three,
+      ...(count === 4 ? { squad: { ally: fighter(1), foe: fighter(3) }, humanSquad: { ally: two, foe: four } } : {}),
     });
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
-    const sim = new FightSim(scene, scenes, [new NetInput(one), new NetInput(two)]);
+    const sim = new FightSim(
+      scene,
+      scenes,
+      intents.map((i) => new NetInput(i)),
+    );
     scene.onMatchEnd = (w) => {
       sim.done = { winner: w === 'player' ? 'p1' : 'p2', by: scene.matchResult?.by ?? 'ko' };
     };
@@ -82,9 +97,12 @@ export class FightSim {
   }
 
   /** A player's controls; returns whether the frame was new. A new frame that changes something is kept to relay to the other player. */
-  input(seat: 0 | 1, frame: InputFrame): boolean {
-    const held = this.inputs[seat].held;
-    if (!this.inputs[seat].apply(frame)) return false;
+  input(seat: number, frame: InputFrame): boolean {
+    const net = this.inputs[seat];
+    const q = this.relay[seat];
+    if (!net || !q) return false;
+    const held = net.held;
+    if (!net.apply(frame)) return false;
     const same =
       frame.press.length === 0 &&
       held !== null &&
@@ -93,7 +111,6 @@ export class FightSim {
       held.melee === frame.melee &&
       held.sprint === frame.sprint &&
       held.aim === frame.aim;
-    const q = this.relay[seat];
     if (!same) {
       q.push(frame);
       if (q.length > MAX_RELAY) q.splice(0, q.length - MAX_RELAY);
@@ -102,15 +119,21 @@ export class FightSim {
   }
 
   /** The frames `seat` applied since the last call (to send to the OTHER player with the next snapshot), oldest first. */
-  takeRelay(seat: 0 | 1): InputFrame[] {
-    const q = this.relay[seat];
+  takeRelay(seat: number): InputFrame[] {
+    const q = this.relay[seat] ?? [];
     this.relay[seat] = [];
     return q;
   }
 
   /** A player left the fight: hands off their controls. */
-  release(seat: 0 | 1): void {
-    this.inputs[seat].release();
+  release(seat: number): void {
+    this.inputs[seat]?.release();
+  }
+
+  /** The player in `seat` left for good in a 2 vs 2: their fighter is out and their controls are released (a Duel is forfeited instead). */
+  eliminate(seat: number): void {
+    this.release(seat);
+    this.scene.eliminateSeat(seat);
   }
 
   /** Run `dtS` of real time (fixed 60 Hz steps) and return one snapshot per server tick that completed. */
@@ -122,7 +145,12 @@ export class FightSim {
       this.carryS -= STEP_S;
       this.scenes.update(STEP_S);
       if (++this.steps % STEPS_PER_TICK === 0) {
-        out.push(this.scene.onlineSnapshot(++this.tick, [this.inputs[0].acked, this.inputs[1].acked]));
+        out.push(
+          this.scene.onlineSnapshot(
+            ++this.tick,
+            this.inputs.map((i) => i.acked),
+          ),
+        );
       }
     }
     return out;

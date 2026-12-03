@@ -97,6 +97,7 @@ describe('Room (two seats, host, lobby)', () => {
     expect(r.phase).toBe('fight');
     expect(r.setup()).toEqual({
       arena: 'house',
+      mode: 'duel',
       players: [
         { id: 'a', name: 'Alice', fighter: 'inferno' },
         { id: 'b', name: 'Bob', fighter: 'vesper' },
@@ -217,5 +218,87 @@ describe('Room seats', () => {
     r.join('b', 'Bob', 0);
     expect([r.seatOf('a'), r.seatOf('b'), r.seatOf('zzz')]).toEqual([0, 1, null]);
     expect([r.idAt(0), r.idAt(1)]).toEqual(['a', 'b']);
+  });
+});
+
+describe('2 vs 2 rooms (owner, 03/12/2026)', () => {
+  const four = () => {
+    const r = room();
+    expect(r.join('a', 'Ann', 0).ok).toBe(true);
+    expect(r.setMode('a', '2v2').ok).toBe(true);
+    for (const [id, n] of [
+      ['b', 'Bob'],
+      ['c', 'Cy'],
+      ['d', 'Di'],
+    ] as const)
+      expect(r.join(id, n, 0).ok).toBe(true);
+    return r;
+  };
+  const readyAll = (r: Room) => {
+    for (const id of ['a', 'b', 'c', 'd']) r.pick(id, 'inferno'); // a pick clears everyone's ready, so all pick first
+    for (const id of ['a', 'b', 'c', 'd']) r.setReady(id, true);
+  };
+
+  it('only the host picks the mode; a duel room holds two, a 2 vs 2 room four', () => {
+    const r = lobby();
+    expect(r.setMode('b', '2v2')).toMatchObject({ ok: false, code: 'not-host' });
+    expect(r.join('c', 'Cy', 0)).toMatchObject({ ok: false, code: 'room-full' });
+    expect(r.setMode('a', '2v2').ok).toBe(true);
+    expect(r.join('c', 'Cy', 0).ok).toBe(true);
+    expect(r.join('d', 'Di', 0).ok).toBe(true);
+    expect(r.join('e', 'Ed', 0)).toMatchObject({ ok: false, code: 'room-full' });
+    expect(r.setMode('a', 'duel')).toMatchObject({ ok: false, code: 'room-full' });
+  });
+
+  it('joiners are balanced onto two teams and may swap while a team has room', () => {
+    const r = four();
+    expect(r.view('a').members.map((m) => m.team)).toEqual([0, 1, 0, 1]);
+    expect(r.setTeam('b', 0).ok).toBe(true); // sides may be uneven while players move: start checks them
+    expect(r.view('a').members.map((m) => m.team)).toEqual([0, 0, 0, 1]);
+    expect(r.setTeam('a', 0).ok).toBe(true); // already there
+  });
+
+  it('start needs four ready players, two a side; seats put team 0 first', () => {
+    const r = four();
+    r.setTeam('a', 1);
+    expect(r.view('a').members.map((m) => m.team)).toEqual([1, 1, 0, 1]);
+    readyAll(r);
+    expect(r.start('a')).toMatchObject({ ok: false, code: 'not-ready' });
+    r.setTeam('b', 0);
+    readyAll(r);
+    expect(r.start('b')).toMatchObject({ ok: false, code: 'not-host' });
+    expect(r.start('a').ok).toBe(true);
+    // b and c are team 0, a and d team 1
+    expect([r.seatOf('b'), r.seatOf('c'), r.seatOf('a'), r.seatOf('d')]).toEqual([0, 1, 2, 3]);
+    expect([0, 1, 2, 3].map((s) => r.idAt(s as 0 | 1 | 2 | 3))).toEqual(['b', 'c', 'a', 'd']);
+    expect(r.setup().players.map((p) => p.id)).toEqual(['b', 'c', 'a', 'd']);
+    expect(r.view('a').you).toBe('p3'); // the label is the fight seat once started
+  });
+
+  it('a Duel still needs exactly two ready players', () => {
+    const r = lobby();
+    r.pick('a', 'inferno');
+    r.setReady('a', true);
+    expect(r.start('a').ok).toBe(false);
+  });
+
+  it('a dropped player of a running 2 vs 2 keeps their seat number, and the room survives a restore', () => {
+    const r = four();
+    r.setTeam('a', 1);
+    r.setTeam('b', 0);
+    readyAll(r);
+    r.start('a');
+    const back = Room.restore(r.snapshot(), FIGHTERS);
+    expect(back.mode).toBe('2v2');
+    expect([back.seatOf('b'), back.seatOf('d')]).toEqual([0, 3]);
+    back.disconnect('d', 10);
+    expect(back.tick(10 + RECONNECT_GRACE_S + 1).droppedSeats).toEqual([3]);
+  });
+
+  it('mode and team messages are validated', () => {
+    expect(parseClientMessage('{"t":"mode","mode":"2v2"}')).toMatchObject({ ok: true });
+    expect(parseClientMessage('{"t":"mode","mode":"tag"}').ok).toBe(false);
+    expect(parseClientMessage('{"t":"team","team":1}')).toMatchObject({ ok: true });
+    expect(parseClientMessage('{"t":"team","team":2}').ok).toBe(false);
   });
 });

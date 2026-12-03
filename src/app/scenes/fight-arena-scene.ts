@@ -70,7 +70,7 @@ import type { CombatEvent } from '../../combat/events';
 import { toBoxFrame } from '../../core/oriented-rect';
 import { brainDesignFor } from '../../data/ai/brains';
 import { type Difficulty, difficultyFor } from '../../data/ai/difficulty';
-import type { ArenaLayout } from '../../data/arenas/arena-layout';
+import { type ArenaLayout, SQUAD_SPREAD_M } from '../../data/arenas/arena-layout';
 import { COUNTDOWN_WORDS_S } from '../../data/audio/music';
 import { ELECTRIC_STUN, electricStage } from '../../data/combat/electric-stun';
 import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/impacts';
@@ -286,7 +286,6 @@ const TEAM_TIME_LIMIT_S = 300;
 const TEAM_RING_BLUE = 0x3b82f6;
 const TEAM_RING_RED = 0xef4444;
 /** 2 vs 2: how far each side's second fighter starts from the first (m). */
-const SQUAD_SPREAD_M = 2.4;
 /** Ability slots the fighter AI may use, in order. */
 const AI_SLOTS = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
 const GROUND = { airborne: false, falling: false, forward: false } as const;
@@ -409,6 +408,8 @@ export class FightArenaScene implements ArenaScene {
   fightBack = true;
   /** The second human of an online fight (TD-188), or null. */
   private readonly humanOpponent: PlayerIntents | null;
+  /** Online 2 vs 2: the other humans standing as the squad's partner and second foe (the AI plays them otherwise). */
+  private readonly humanSquad: { ally: PlayerIntents; foe: PlayerIntents } | null;
   /** The fighter each side has in the arena (in 3 vs 3 it changes with every tag). */
   playerFighter: FighterEntity;
   dummyFighter: FighterEntity;
@@ -503,10 +504,13 @@ export class FightArenaScene implements ArenaScene {
        * network). Without it the opponent is the AI or the training dummy, as before.
        */
       humanOpponent?: PlayerIntents;
+      /** Online 2 vs 2 (needs `squad` and `match`): humans play the partner and the second foe through these intents too. */
+      humanSquad?: { ally: PlayerIntents; foe: PlayerIntents };
     } = {},
   ) {
     this.name = arena.id;
     this.humanOpponent = cast.humanOpponent ?? null;
+    this.humanSquad = cast.squad && cast.match ? (cast.humanSquad ?? null) : null;
     this.match = cast.match ?? null;
     this.difficulty = difficultyFor(cast.difficulty);
     this.fightBack = cast.fightBack !== false;
@@ -715,12 +719,32 @@ export class FightArenaScene implements ArenaScene {
     who.meleeTracking = false;
     who.sprinting = false;
     // The second human's presses are thrown away with the first's (only the first call recurses).
-    if (this.humanOpponent && who === this.playerFighter)
-      this.asHuman(this.humanOpponent, () => this.dropPlayerInputs(this.dummyFighter));
+    if (who === this.playerFighter)
+      for (const o of [this.dummyFighter, ...this.squad]) {
+        const them = this.humanOf(o);
+        if (them) this.asHuman(them, () => this.dropPlayerInputs(o));
+      }
   }
 
-  /** One snapshot of both fighters for the online server to send (TD-188); read only, never changes the fight. */
-  onlineSnapshot(tick: number, acked: readonly [number, number]): FightSnapshot {
+  /** Online server: the player in fight seat `seat` left for good, so their fighter is out (a 2 vs 2 goes on with the rest). */
+  eliminateSeat(seat: number): void {
+    const f = (
+      this.squad.length > 0
+        ? [this.playerFighter, this.squad[0], this.dummyFighter, this.squad[1]]
+        : [this.playerFighter, this.dummyFighter]
+    )[seat];
+    f?.combatant.eliminate();
+  }
+
+  /** The remote human who plays `f` through the player controls (online), or null for the local player and for the AI. */
+  private humanOf(f: FighterEntity): PlayerIntents | null {
+    if (f === this.dummyFighter) return this.humanOpponent;
+    if (!this.humanSquad) return null;
+    return f === this.squad[0] ? this.humanSquad.ally : f === this.squad[1] ? this.humanSquad.foe : null;
+  }
+
+  /** One snapshot of every fighter for the online server to send (TD-188); read only, never changes the fight. */
+  onlineSnapshot(tick: number, acked: readonly number[]): FightSnapshot {
     const of = (f: FighterEntity) =>
       roundSnap({
         x: f.x,
@@ -732,7 +756,12 @@ export class FightArenaScene implements ArenaScene {
         meter: f.caster?.meter ?? 0,
         state: f.combatant.state,
       });
-    return { tick, timeS: this.simTimeS, fighters: [of(this.playerFighter), of(this.dummyFighter)], acked };
+    // Seat order on the server: you, your partner, then the foes (a 1 vs 1 has just you and the opponent).
+    const all =
+      this.squad.length > 0
+        ? [this.playerFighter, this.squad[0]!, this.dummyFighter, this.squad[1]!]
+        : [this.playerFighter, this.dummyFighter];
+    return { tick, timeS: this.simTimeS, fighters: all.map(of), acked };
   }
 
   /** Online client: the direction your fighter's beam points while it pours (radians), sent to the server so everyone sees it steer alike. */
@@ -741,12 +770,17 @@ export class FightArenaScene implements ArenaScene {
     return beam ? Math.atan2(beam.dir.y, beam.dir.x) : null;
   }
 
-  /** Online client: what is left of the opponent's last correction toward the server (metres), worked off over the next steps. */
-  private readonly onlineCorrection = { x: 0, y: 0 };
+  /** Online client: what is left of each other fighter's last correction toward the server (metres), worked off over the next steps. */
+  private readonly onlineCorrection: { x: number; y: number }[] = [];
+
+  /** The other fighters in the order the server lists them for this seat: the opponent; or, in 2 vs 2, your partner then the two foes. */
+  private remoteFighters(): FighterEntity[] {
+    return this.squad.length > 0 ? [this.squad[0]!, this.dummyFighter, this.squad[1]!] : [this.dummyFighter];
+  }
 
   /**
-   * Online client (TD-188, TD-190): after each local step, keep both fighters agreeing with the server.
-   *  - The opponent plays its relayed controls through the shared engine (every walk, attack, dodge, jump and ability animates as on the server). When a
+   * Online client (TD-188, TD-190): after each local step, keep every fighter agreeing with the server.
+   *  - The others play their relayed controls through the shared engine (every walk, attack, dodge, jump and ability animates as on the server). When a
    *    snapshot arrives, the gap to the server's copy is noted and worked off smoothly over the next steps (never a teleport, unless knockback or a long
    *    stall left it far away).
    *  - Your fighter keeps its locally predicted position and is eased toward the server's only beyond the lag dead zone.
@@ -754,9 +788,9 @@ export class FightArenaScene implements ArenaScene {
    */
   applyOnlineState(view: OnlineView, stepS: number): void {
     const mine = this.playerFighter;
-    const foe = this.dummyFighter;
+    const remotes = this.remoteFighters();
     mine.combatant.serverHealth = true;
-    foe.combatant.serverHealth = true;
+    for (const r of remotes) r.combatant.serverHealth = true;
     // While your newest inputs are still on their way the server's copy trails you, so a small gap is left alone; once it has them, none is.
     const eased = easeToward({ x: mine.x, y: mine.y }, view.me, stepS, view.caughtUp ? 0 : LAG_DEADZONE_M);
     if (eased.x !== mine.x || eased.y !== mine.y) {
@@ -766,33 +800,41 @@ export class FightArenaScene implements ArenaScene {
     mine.combatant.syncFromServer(view.me.hp, view.meStamina);
     // The ultimate meter, like stamina, is taken only once the server has your inputs (else an ultimate you just cast would refill from a stale copy).
     if (view.meStamina !== null && view.me.meter !== undefined) mine.caster?.syncMeter(view.me.meter);
-    const c = this.onlineCorrection;
-    if (view.fresh) {
-      const dx = view.them.x - foe.x;
-      const dy = view.them.y - foe.y;
-      if (Math.hypot(dx, dy) > SNAP_DISTANCE_M) {
-        foe.placeAt(view.them);
-        c.x = 0;
-        c.y = 0;
-      } else {
-        c.x = dx;
-        c.y = dy;
+    remotes.forEach((foe, i) => {
+      const snap = view.others[i];
+      if (!snap) return;
+      let c = this.onlineCorrection[i];
+      if (!c) {
+        c = { x: 0, y: 0 };
+        this.onlineCorrection[i] = c;
       }
-      foe.combatant.syncFromServer(view.them.hp, view.them.stamina);
-      if (view.them.meter !== undefined) foe.caster?.syncMeter(view.them.meter);
-    }
-    if (c.x !== 0 || c.y !== 0) {
-      const k = 1 - Math.exp(-OPPONENT_CORRECT_RATE * stepS);
-      const at = { x: foe.x + c.x * k, y: foe.y + c.y * k };
-      foe.body?.setTranslation(at, true);
-      Object.assign(foe.curr, at);
-      c.x -= c.x * k;
-      c.y -= c.y * k;
-      if (Math.hypot(c.x, c.y) < 1e-3) {
-        c.x = 0;
-        c.y = 0;
+      if (view.fresh) {
+        const dx = snap.x - foe.x;
+        const dy = snap.y - foe.y;
+        if (Math.hypot(dx, dy) > SNAP_DISTANCE_M) {
+          foe.placeAt(snap);
+          c.x = 0;
+          c.y = 0;
+        } else {
+          c.x = dx;
+          c.y = dy;
+        }
+        foe.combatant.syncFromServer(snap.hp, snap.stamina);
+        if (snap.meter !== undefined) foe.caster?.syncMeter(snap.meter);
       }
-    }
+      if (c.x !== 0 || c.y !== 0) {
+        const k = 1 - Math.exp(-OPPONENT_CORRECT_RATE * stepS);
+        const at = { x: foe.x + c.x * k, y: foe.y + c.y * k };
+        foe.body?.setTranslation(at, true);
+        Object.assign(foe.curr, at);
+        c.x -= c.x * k;
+        c.y -= c.y * k;
+        if (Math.hypot(c.x, c.y) < 1e-3) {
+          c.x = 0;
+          c.y = 0;
+        }
+      }
+    });
   }
 
   /** Run `fn` with the player controls reading another human's intents (the controls are written for one `this.intents`). */
@@ -1368,7 +1410,13 @@ export class FightArenaScene implements ArenaScene {
         if (this.dummyFighter.caster) this.controlAi(this.dummyFighter, stepS, this.nearestFoe(this.dummyFighter));
         else this.controlDummy(this.dummyFighter, stepS);
       }
-      for (const m of this.squad) if (!this.isFrozen(m)) this.controlAi(m, stepS, this.nearestFoe(m));
+      for (const m of this.squad) {
+        const human = this.humanOf(m);
+        if (!human) {
+          if (!this.isFrozen(m)) this.controlAi(m, stepS, this.nearestFoe(m));
+        } else if (!this.isFrozen(m)) this.asHuman(human, () => this.controlPlayer(m, stepS));
+        else this.asHuman(human, () => this.dropPlayerInputs(m));
+      }
       if (!stopped) {
         this.summons.update(stepS);
         this.clashes.maybeStart(this.simTimeS);
@@ -2153,7 +2201,7 @@ export class FightArenaScene implements ArenaScene {
    */
   private beamSteer(f: FighterEntity, fresh: boolean): { x: number; y: number } | null {
     // Online (TD-190): a networked player's beam points where their own screen steered it (sent in their input frames).
-    const net = (f === this.playerFighter ? this.intents : f === this.dummyFighter ? this.humanOpponent : null)?.netAim;
+    const net = (f === this.playerFighter ? this.intents : this.humanOf(f))?.netAim;
     if (net !== null && net !== undefined) return { x: Math.cos(net), y: Math.sin(net) };
     if (f === this.playerFighter && !this.match?.spectate) {
       const beam = this.abilities?.world.beams.find((b) => b.casterId === f.name);
@@ -3310,7 +3358,7 @@ export class FightArenaScene implements ArenaScene {
         },
         stepS,
       );
-      if (f === this.playerFighter || (this.humanOpponent !== null && f === this.dummyFighter)) {
+      if (f === this.playerFighter || this.humanOf(f) !== null) {
         // Target lock (owner, 12/11/2026; the online second human gets it too): while an opponent is in sight the player always faces it,
         // whichever way they move (strafing, backing off). With nobody in sight, blinded, or the
         // opponent out of view, the fighter faces the way it moves.

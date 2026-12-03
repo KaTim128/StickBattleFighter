@@ -920,3 +920,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Admin Console on a phone: full screen, 44 px targets, no sideways scrolling on any tab, landscape and portrait (TD-196, e2e).
 - [ ] Real GitHub: publish one lore text from the Permanent Configuration tab and see the commit and the live game change after the deploy.
 - [ ] Real phone: use every Admin Console tab; nothing cramped or cut off.
+- [x] Online 2 vs 2 (03/12/2026, TD-197): tests/unit/online/room.test.ts (mode and team rules, start needs two a side, seat order, restore), tests/integration/online/online-2v2.test.ts (four phones plus the server fight: every fighter within 1.2 m of the server, a leaver is knocked out and the other side wins), backend/worker/scripts/four-player-check.mjs (11 checks against a local Worker, all pass). Not checked: the lobby (mode, team buttons) and a 2 vs 2 fight in four real browsers, a deployed Worker, real phones.

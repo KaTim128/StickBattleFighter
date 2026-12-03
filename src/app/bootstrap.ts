@@ -67,6 +67,7 @@ import { LoreStore } from '../lore/lore-store';
 import { aiTeam } from '../modes/team/team-battle';
 import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo } from '../online/online-client';
 import { OnlineSession } from '../online/online-session';
+import { layoutForSeat, seatCount, teamOfSeat } from '../online/seats';
 import { initPhysics } from '../physics/physics-world';
 import { loadPlayerName, savePlayerName } from '../progression/player-name';
 import { DebugOverlay } from '../rendering/debug-overlay';
@@ -204,7 +205,10 @@ function readOnlineInfo(): OnlineFightInfo | null {
   try {
     const raw = sessionStorage.getItem(ONLINE_STORAGE_KEY);
     const v = raw ? (JSON.parse(raw) as Partial<OnlineFightInfo>) : null;
-    return v && typeof v.code === 'string' && typeof v.token === 'string' && (v.seat === 0 || v.seat === 1)
+    return v &&
+      typeof v.code === 'string' &&
+      typeof v.token === 'string' &&
+      (v.seat === 0 || v.seat === 1 || v.seat === 2 || v.seat === 3)
       ? (v as OnlineFightInfo)
       : null;
   } catch {
@@ -212,13 +216,9 @@ function readOnlineInfo(): OnlineFightInfo | null {
   }
 }
 
-/** Online arenas have no loose furniture yet (it would have to be synchronised between the server and both players). */
-function withOnlineArena(layout: ArenaLayout, seat: 0 | 1 | null): ArenaLayout {
-  if (seat === null) return layout;
-  // The server puts seat 1 on the player's start and seat 2 on the opponent's. Each screen plays its own fighter as "the player", so seat 2's screen
-  // swaps the starts: otherwise both fighters began on the wrong sides there and jumped across the arena at the first snapshot (TD-190).
-  const starts = seat === 1 ? { playerStart: layout.dummyStart, dummyStart: layout.playerStart } : {};
-  return { ...layout, props: [], ...starts };
+/** Online arenas have no loose furniture yet (it would have to be synchronised) and start every fighter where the server put them. */
+function onlineLayout(layout: ArenaLayout, info: OnlineFightInfo | null): ArenaLayout {
+  return info ? layoutForSeat(layout, info.seat, seatCount(info.mode ?? 'duel')) : layout;
 }
 
 function castFromParams(params: URLSearchParams): { player?: string; opponent?: string; library?: CharacterLibrary } {
@@ -372,13 +372,15 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // Online fight (TD-188): this page was loaded by the lobby; the saved seat says which room to rejoin. A second set of controls stands in for the opponent,
   // whom the server moves.
   const onlineInfo = params.has('online') ? readOnlineInfo() : null;
-  const onlineOpponent = onlineInfo ? new PlayerIntents() : null;
+  // The other players' controls, in `remoteSeats` order (a Duel: the opponent; 2 vs 2: your partner, then the two foes).
+  const onlineSeats = seatCount(onlineInfo?.mode ?? 'duel');
+  const onlineRemotes = onlineInfo ? Array.from({ length: onlineSeats - 1 }, () => new PlayerIntents()) : null;
   const optionalTextures = params.has('missingAssetTest') ? ['assets/does-not-exist.png'] : [];
   const scene: ArenaScene =
     sceneName === 'engine-check'
       ? new EngineCheckScene(app.stage, textures, viewport, optionalTextures)
       : new FightArenaScene(
-          withOnlineArena(
+          onlineLayout(
             withStarts(
               sceneName === 'training-yard'
                 ? TRAINING_YARD
@@ -390,7 +392,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               params.get('playerAt'),
               params.get('dummyAt'),
             ),
-            onlineInfo?.seat ?? null,
+            onlineInfo,
           ),
           app.stage,
           intents,
@@ -409,7 +411,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               (params.get('mode') === 'tournament' && params.has('match')) || teamFight || squadFight || onlineInfo
                 ? { spectate: params.has('watch') }
                 : undefined,
-            humanOpponent: onlineOpponent ?? undefined,
+            humanOpponent: onlineRemotes ? onlineRemotes[onlineSeats === 4 ? 1 : 0] : undefined,
+            humanSquad:
+              onlineRemotes && onlineSeats === 4 ? { ally: onlineRemotes[0]!, foe: onlineRemotes[2]! } : undefined,
             // 3 vs 3 (owner, 13/11/2026): both teams of three, tag team.
             teams: teamFight ?? undefined,
             squad: squadFight ?? undefined,
@@ -444,14 +448,19 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       closed: () => {
         if (!note.classList.contains('final')) finish('Disconnected from the room.');
       },
-      snap: (s, relay) => online?.onSnapshot(s, relay),
+      snap: (s, relay, relays) => online?.onSnapshot(s, relay, relays),
       result: (m) =>
         finish(
-          `${m.winner === (onlineInfo.seat === 0 ? 'p1' : 'p2') ? 'YOU WIN' : 'YOU LOSE'}${m.by === 'forfeit' ? ' (opponent left)' : ''}`,
+          `${m.winner === (teamOfSeat(onlineInfo.seat, onlineSeats) === 0 ? 'p1' : 'p2') ? 'YOU WIN' : 'YOU LOSE'}${m.by === 'forfeit' ? ' (opponent left)' : ''}`,
         ),
     });
-    online = new OnlineSession(scene, intents, onlineOpponent ?? new PlayerIntents(), onlineInfo.seat, (frame) =>
-      client.send({ t: 'input', frame }),
+    online = new OnlineSession(
+      scene,
+      intents,
+      onlineRemotes ?? [],
+      onlineInfo.seat,
+      (frame) => client.send({ t: 'input', frame }),
+      onlineSeats,
     );
     client.resume(onlineInfo.code, onlineInfo.token);
     client.join(onlineInfo.code, onlineInfo.name);
@@ -1171,6 +1180,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const next = new URLSearchParams();
       next.set('character', info.mine);
       next.set('opponent', info.theirs);
+      if (info.mode === '2v2' && info.ally && info.foe2) {
+        next.set('mode', '2v2');
+        next.set('ally', info.ally);
+        next.set('foe', info.foe2);
+      }
       next.set('scene', info.arena);
       next.set('online', '');
       if (params.has('mute')) next.set('mute', '');
@@ -1280,7 +1294,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     };
   }
   // 2 vs 2: the result card with a rematch.
-  if (squadFight && scene instanceof FightArenaScene) {
+  if (squadFight && !onlineInfo && scene instanceof FightArenaScene) {
     scene.onMatchEnd = (winner) => {
       const card = document.createElement('div');
       card.className = `team-result ${winner === 'player' ? 'victory' : 'defeat'}`;
