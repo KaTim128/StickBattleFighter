@@ -4,6 +4,11 @@
       "stats": {
         "power": 1.07
       }
+    },
+    "voltar": {
+      "stats": {
+        "power": 1.04
+      }
     }
   },
   "settings": {},
