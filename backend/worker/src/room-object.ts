@@ -183,7 +183,12 @@ export class RoomObject {
       this.sim = await FightSim.create({
         arena: setup.arena,
         mode: setup.mode,
-        seats: setup.players.map((p) => ({ fighter: p.fighter, ...(p.crew ? { crew: p.crew } : {}) })),
+        difficulty: setup.difficulty,
+        seats: setup.players.map((p) => ({
+          fighter: p.fighter,
+          ...(p.crew ? { crew: p.crew } : {}),
+          ...(p.bot ? { bot: true } : {}),
+        })),
       });
       this.broadcastAll(this.startMessage(room));
       this.lastTickMs = Date.now();
@@ -199,7 +204,13 @@ export class RoomObject {
       t: 'start',
       arena: setup.arena,
       mode: setup.mode,
-      seats: setup.players.map((p) => ({ fighter: p.fighter, name: p.name, ...(p.crew ? { crew: p.crew } : {}) })),
+      difficulty: setup.difficulty,
+      seats: setup.players.map((p) => ({
+        fighter: p.fighter,
+        name: p.name,
+        ...(p.crew ? { crew: p.crew } : {}),
+        ...(p.bot ? { bot: true as const } : {}),
+      })),
     };
   }
 
@@ -296,11 +307,13 @@ export class RoomObject {
               ? room.setReady(id, m.ready)
               : m.t === 'mode'
                 ? room.setMode(id, m.mode)
-                : m.t === 'team'
-                  ? room.setTeam(id, m.team)
-                  : m.t === 'start'
-                    ? room.start(id)
-                    : leave();
+                : m.t === 'bots'
+                  ? room.setBots(id, m.fill, m.difficulty)
+                  : m.t === 'team'
+                    ? room.setTeam(id, m.team)
+                    : m.t === 'start'
+                      ? room.start(id)
+                      : leave();
     if (!r.ok) {
       this.error(ws, r.code, r.message);
       return;

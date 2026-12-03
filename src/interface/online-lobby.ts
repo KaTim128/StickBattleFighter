@@ -1,5 +1,5 @@
 import { OnlineClient, type OnlineFightInfo } from '../online/online-client';
-import { isRoomCode, ONLINE_ARENAS, type RoomView } from '../online/protocol';
+import { BOT_LEVELS, type ClientMessage, isRoomCode, ONLINE_ARENAS, type RoomView } from '../online/protocol';
 import { clearSavedRoom, loadSavedRoom, type SavedRoom, saveRoom } from '../online/saved-room';
 import { remoteSeats, seatCount } from '../online/seats';
 import { ChatPanel } from './chat-panel';
@@ -58,6 +58,8 @@ export class OnlineLobby {
   private readonly chat: ChatPanel;
   /** Tag Team: the three fighters being chosen (sent to the room once all three are different). */
   private crewDraft: string[] = ['', '', ''];
+  /** The room's settings tab; until the player picks one, the host starts on the match and a guest on their fighter. */
+  private tab: 'match' | 'you' | null = null;
 
   constructor(private readonly o: LobbyOptions) {
     this.chat = new ChatPanel(document.body, {
@@ -102,6 +104,12 @@ export class OnlineLobby {
           ...(m.mode === 'open' ? { mode: 'open' as const } : {}),
           ...(m.mode === 'tag' && m.seats[seat]?.crew && m.seats[mate!]?.crew
             ? { mode: 'tag' as const, crew: m.seats[seat]!.crew, foeCrew: m.seats[mate!]!.crew }
+            : {}),
+          ...(m.seats.some((x) => x.bot)
+            ? {
+                botSeats: m.seats.flatMap((x, i) => (x.bot ? [i] : [])),
+                ...(m.difficulty ? { difficulty: m.difficulty } : {}),
+              }
             : {}),
           ...(count === 4
             ? { mode: '2v2' as const, ally: m.seats[mate!]?.fighter ?? '', foe2: m.seats[foeB!]?.fighter ?? '' }
@@ -215,8 +223,7 @@ export class OnlineLobby {
   private render(): void {
     this.chat.setVisible(!!this.view);
     this.root.replaceChildren();
-    const h = el('h2', 'fe-h', 'MULTIPLAYER');
-    this.root.append(h);
+    if (!this.view) this.root.append(el('h2', 'fe-h', 'MULTIPLAYER'));
     if (!this.client.available) {
       this.root.append(
         el('p', 'fe-sub', 'Multiplayer is not set up on this build yet.'),
@@ -280,6 +287,9 @@ export class OnlineLobby {
         'fe-sub',
         'Play a friend over the internet. One of you hosts and shares the room code; the other joins with it.',
       ),
+    );
+    const row = el('div', 'ol-row');
+    row.append(
       btn('Host game', 'fe-go', () => void this.client.create(this.name())),
       btn('Join game', 'fe-go', () => {
         this.page = 'join';
@@ -287,6 +297,9 @@ export class OnlineLobby {
         this.message = '';
         this.render();
       }),
+    );
+    box.append(
+      row,
       btn('Back', 'fe-back', () => this.o.onBack()),
     );
     return box;
@@ -363,56 +376,210 @@ export class OnlineLobby {
     else done(false);
   }
 
+  /** A labelled row of choices (mode, bots, level...): the label on the left, the control on the right. */
+  private field(label: string, control: HTMLElement): HTMLElement {
+    const row = el('div', 'ol-field');
+    row.append(el('span', 'ol-label', label), control);
+    return row;
+  }
+
+  /** A row of buttons of which one is on (a mode, a bot setting). Only the host may change what the room plays. */
+  private segmented<T extends string>(
+    label: string,
+    options: readonly (readonly [T, string])[],
+    current: T,
+    enabled: boolean,
+    pick: (value: T) => void,
+  ): HTMLElement {
+    const group = el('div', 'ol-modes');
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', label);
+    for (const [value, text] of options) {
+      const on = value === current;
+      const b = btn(text, `ol-mode${on ? ' selected' : ''}`, () => pick(value));
+      b.dataset.value = value;
+      b.disabled = !enabled;
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(on));
+      group.append(b);
+    }
+    return group;
+  }
+
+  /** The players card: who is in the room, by side in a 2 vs 2, with the AI's seats shown as bots. */
+  private playersCard(v: RoomView): HTMLElement {
+    const card = el('div', 'ol-card ol-players');
+    card.append(el('div', 'ol-card-h', 'PLAYERS'));
+    const list = el('ul', 'ol-members');
+    const row = (name: string, detail: string, state: string, cls = ''): HTMLElement => {
+      const li = el('li', cls);
+      li.append(el('span', 'ol-name', name), el('span', 'ol-detail', detail), el('span', 'ol-state', state));
+      return li;
+    };
+    const rowOf = (m: RoomView['members'][number]): HTMLElement => {
+      const f = this.o.fighters.find((x) => x.id === m.fighter);
+      const detail =
+        v.mode === 'tag'
+          ? (m.crew?.map((id) => this.o.fighters.find((x) => x.id === id)?.name ?? id).join(', ') ?? 'no team yet')
+          : (f?.name ?? 'no fighter');
+      const li = row(
+        m.name,
+        `${m.host ? 'Host · ' : ''}${detail}`,
+        m.connected ? (m.ready ? 'READY' : 'not ready') : 'away',
+      );
+      if (m.connected && m.ready) li.classList.add('on');
+      return li;
+    };
+    const level = v.difficulty[0]!.toUpperCase() + v.difficulty.slice(1);
+    const bot = (): HTMLElement => row('Bot', `${level} AI`, 'ready', 'ol-bot on');
+    const open = (): HTMLElement => row('Open seat', 'waiting...', '', 'ol-wait');
+    if (v.mode === '2v2') {
+      for (const t of [0, 1] as const) {
+        const here = v.members.filter((m) => m.team === t);
+        // The bots stand where the host's setting puts them: one beside each player, or both on the second side.
+        const bots = v.bots === 'partners' ? 1 : v.bots === 'foes' && t === 1 ? 2 : 0;
+        const slots = Math.max(0, 2 - here.length - bots);
+        const side = el('li', 'ol-side-h', t === 0 ? 'TEAM A' : 'TEAM B');
+        list.append(side, ...here.map(rowOf), ...Array.from({ length: bots }, bot));
+        if (v.bots === 'none' || here.length + bots < 2) list.append(...Array.from({ length: slots }, open));
+      }
+    } else {
+      list.append(...v.members.map(rowOf));
+      for (let i = v.members.length; i < 2; i++) list.append(open());
+    }
+    card.append(list);
+    return card;
+  }
+
+  /** What the room still needs before it can start, in a few words. */
+  private hint(v: RoomView, host: boolean): string {
+    const need = v.mode === '2v2' && v.bots !== 'none' ? 2 : seatCount(v.mode);
+    if (v.members.length < need) {
+      const n = need - v.members.length;
+      return need === 2 ? 'Waiting for a friend to join...' : `Waiting for ${n} more player${n === 1 ? '' : 's'}...`;
+    }
+    if (!v.members.every((m) => m.connected)) return 'A player is away: they can rejoin with the same code.';
+    if (!v.members.every((m) => m.ready)) return 'Waiting for everyone to be ready...';
+    return host ? 'Everyone is ready. Press Start!' : 'Waiting for the host to start...';
+  }
+
   private room(v: RoomView): HTMLElement {
     const box = el('div', 'ol-room');
     const me = v.members.find((m) => m.id === v.you);
     const host = !!me?.host;
-    box.append(
-      el('div', 'fe-sub', host ? 'Share this code with your friend:' : 'Room code:'),
-      el('div', 'ol-code', v.code),
+    const send = (m: ClientMessage): void => this.client.send(m);
+
+    // Top bar: the room code with Copy on the left, the two ways out on the right.
+    // Leaving this page keeps the room (so the host can check something in another app and come back); only Close room / Leave room end it.
+    const bar = el('div', 'ol-bar');
+    const codeBox = el('div', 'ol-coderow');
+    const copy = btn('Copy code', 'fe-back ol-copy', () => this.copyCode(v.code, copy));
+    codeBox.append(el('span', 'ol-label', host ? 'ROOM CODE' : 'ROOM'), el('div', 'ol-code', v.code), copy);
+    const leave = el('div', 'ol-leave');
+    leave.append(
+      btn('Back', 'fe-back', () => this.o.onBack()),
+      btn(host ? 'Close room' : 'Leave room', 'fe-back ol-danger', () => {
+        this.client.leave();
+        this.forget();
+        this.view = null;
+        this.o.onBack();
+      }),
     );
-    const copy = btn('Copy code', 'fe-back', () => this.copyCode(v.code, copy));
-    box.append(copy);
-    const need = seatCount(v.mode);
-    const list = el('ul', 'ol-members');
-    for (const m of v.members) {
-      const f = this.o.fighters.find((x) => x.id === m.fighter);
-      const crewNames = m.crew?.map((id) => this.o.fighters.find((x) => x.id === id)?.name ?? id).join(', ');
-      const side = v.mode === '2v2' ? `${m.team === 0 ? 'Team A' : 'Team B'} - ` : '';
-      list.append(
-        el(
-          'li',
-          '',
-          `${side}${m.name}${m.host ? ' (host)' : ''} - ${v.mode === 'tag' ? (crewNames ?? 'no team yet') : (f?.name ?? 'no fighter')} - ${m.connected ? (m.ready ? 'READY' : 'not ready') : 'reconnecting'}`,
-        ),
-      );
-    }
-    if (v.members.length < need)
-      list.append(
-        el(
-          'li',
-          'ol-wait',
-          need === 2 ? 'Waiting for a friend to join...' : `Waiting for ${need - v.members.length} more to join...`,
-        ),
-      );
-    box.append(list);
+    bar.append(codeBox, leave);
+    box.append(bar);
 
     if (v.phase === 'fight') {
       box.append(el('p', 'fe-sub', 'The fight is starting...'));
+      return box;
+    }
+
+    const body = el('div', 'ol-body');
+    body.append(this.playersCard(v));
+
+    // The settings card has two tabs: what the room plays (the host's choices) and what you play (your fighter and side).
+    const tab = this.tab ?? (host ? 'match' : 'you');
+    const card = el('div', 'ol-card ol-settings');
+    const tabs = el('div', 'ol-tabs');
+    tabs.setAttribute('role', 'tablist');
+    for (const [id, name] of [
+      ['match', 'MATCH'],
+      ['you', 'YOUR FIGHTER'],
+    ] as const) {
+      const t = btn(name, `ol-tab${tab === id ? ' selected' : ''}`, () => {
+        this.tab = id;
+        this.render();
+      });
+      t.dataset.tab = id;
+      t.setAttribute('role', 'tab');
+      t.setAttribute('aria-selected', String(tab === id));
+      tabs.append(t);
+    }
+    const pane = el('div', 'ol-pane');
+    if (tab === 'match') {
+      pane.append(
+        this.field(
+          'MODE',
+          this.segmented(
+            'Multiplayer game mode',
+            [
+              ['duel', '1 vs 1'],
+              ['2v2', '2 vs 2'],
+              ['open', 'Open Zone'],
+              ['tag', 'Tag Team'],
+            ],
+            v.mode,
+            host,
+            (mode) => send({ t: 'mode', mode }),
+          ),
+        ),
+      );
+      if (v.mode === '2v2') {
+        pane.append(
+          this.field(
+            'PLAYERS',
+            this.segmented(
+              'Who plays 2 vs 2',
+              [
+                ['none', '4 players'],
+                ['partners', 'Bot partners'],
+                ['foes', 'Vs 2 bots'],
+              ],
+              v.bots,
+              host,
+              (fill) => send({ t: 'bots', fill, difficulty: v.difficulty }),
+            ),
+          ),
+        );
+        if (v.bots !== 'none')
+          pane.append(
+            this.field(
+              'LEVEL',
+              this.segmented(
+                'Bot difficulty',
+                BOT_LEVELS.map((l) => [l, l[0]!.toUpperCase() + l.slice(1)] as const),
+                v.difficulty,
+                host,
+                (difficulty) => send({ t: 'bots', fill: v.bots, difficulty }),
+              ),
+            ),
+          );
+      }
+      const arena = el('select', 'ol-select');
+      arena.setAttribute('aria-label', 'Arena');
+      for (const a of ONLINE_ARENAS) arena.append(new Option(ARENA_NAMES[a] ?? a, a));
+      arena.value = v.arena;
+      arena.disabled = !host;
+      arena.addEventListener('change', () =>
+        send({ t: 'arena', arena: arena.value as (typeof ONLINE_ARENAS)[number] }),
+      );
+      pane.append(this.field('ARENA', arena));
+      if (!host) pane.append(el('p', 'ol-note', 'The host chooses the match.'));
     } else {
-      const pick = el('select', 'ol-select');
-      pick.setAttribute('aria-label', 'Your fighter');
-      pick.append(new Option('Choose your fighter', ''));
-      for (const f of this.o.fighters) pick.append(new Option(f.name, f.id));
-      pick.value = me?.fighter ?? '';
-      pick.addEventListener('change', () => pick.value && this.client.send({ t: 'pick', fighter: pick.value }));
-      // Tag Team: three different fighters instead of one; the first starts in the arena and Tag brings in the next.
-      const crewBox = el('div', 'ol-crew');
       if (v.mode === 'tag') {
+        // Tag Team: three different fighters; the first starts in the arena and Tag brings in the next.
         if (this.crewDraft.every((x) => !x) && me?.crew) this.crewDraft = [...me.crew];
-        const note = el('p', 'fe-sub', 'Pick your team of three. The first one starts; Tag swaps in the next.');
-        crewBox.append(note);
-        ['Fighter 1 (starts)', 'Fighter 2', 'Fighter 3'].forEach((label, i) => {
+        const crewBox = el('div', 'ol-crew');
+        ['1st (starts)', '2nd', '3rd'].forEach((label, i) => {
           const s = el('select', 'ol-select ol-crew-pick');
           s.setAttribute('aria-label', label);
           s.append(new Option(label, ''));
@@ -423,7 +590,7 @@ export class OnlineLobby {
             const chosen = this.crewDraft.filter(Boolean);
             if (chosen.length === 3 && new Set(chosen).size === 3) {
               this.message = '';
-              this.client.send({ t: 'crew', fighters: [...this.crewDraft] });
+              send({ t: 'crew', fighters: [...this.crewDraft] });
             } else {
               this.message = chosen.length === 3 ? 'Pick three different fighters.' : '';
               this.render();
@@ -431,81 +598,55 @@ export class OnlineLobby {
           });
           crewBox.append(s);
         });
+        pane.append(this.field('YOUR TEAM', crewBox));
+      } else {
+        const pick = el('select', 'ol-select');
+        pick.setAttribute('aria-label', 'Your fighter');
+        pick.append(new Option('Choose your fighter', ''));
+        for (const f of this.o.fighters) pick.append(new Option(f.name, f.id));
+        pick.value = me?.fighter ?? '';
+        pick.addEventListener('change', () => pick.value && send({ t: 'pick', fighter: pick.value }));
+        pane.append(this.field('FIGHTER', pick));
       }
-      // Multiplayer game modes: the host picks 1 vs 1, 2 vs 2, Tag Team (teams of three) or the Open Zone (free respawn and fighter change, no winner).
-      const modes = el('div', 'ol-modes');
-      modes.setAttribute('role', 'radiogroup');
-      modes.setAttribute('aria-label', 'Multiplayer game mode');
-      for (const [id, name, ready] of [
-        ['duel', '1 vs 1 Duel', true],
-        ['2v2', '2 vs 2', true],
-        ['open', 'Open Zone', true],
-        ['tag', 'Tag Team', true],
-      ] as const) {
-        const on = ready && id === v.mode;
-        const m = btn(name, `ol-mode${on ? ' selected' : ''}`, () => {
-          this.client.send({ t: 'mode', mode: id });
-        });
-        m.dataset.mode = id;
-        m.disabled = !ready || !host;
-        m.setAttribute('role', 'radio');
-        m.setAttribute('aria-checked', String(on));
-        modes.append(m);
-      }
-      box.append(modes);
-      if (v.mode === '2v2' && me) {
+      // 2 vs 2 with four players: pick a side. With bots the sides are set for you.
+      if (v.mode === '2v2' && me && v.bots !== 'foes') {
         const teams = el('div', 'ol-modes');
         teams.setAttribute('aria-label', 'Your team');
         for (const t of [0, 1] as const) {
-          const n = v.members.filter((m) => m.team === t).length;
-          const b = btn(`Team ${t === 0 ? 'A' : 'B'} (${n}/2)`, `ol-mode${me.team === t ? ' selected' : ''}`, () =>
-            this.client.send({ t: 'team', team: t }),
+          const b = btn(`Team ${t === 0 ? 'A' : 'B'}`, `ol-mode${me.team === t ? ' selected' : ''}`, () =>
+            send({ t: 'team', team: t }),
           );
           b.dataset.team = String(t);
           teams.append(b);
         }
-        box.append(teams);
-      }
-      const arena = el('select', 'ol-select');
-      arena.setAttribute('aria-label', 'Arena');
-      for (const a of ONLINE_ARENAS) arena.append(new Option(ARENA_NAMES[a] ?? a, a));
-      arena.value = v.arena;
-      arena.disabled = !host;
-      arena.addEventListener('change', () =>
-        this.client.send({ t: 'arena', arena: arena.value as (typeof ONLINE_ARENAS)[number] }),
-      );
-      const ready = btn(me?.ready ? 'Not ready' : 'Ready', 'fe-go', () =>
-        this.client.send({ t: 'ready', ready: !me?.ready }),
-      );
-      ready.disabled = v.mode === 'tag' ? !me?.crew : !me?.fighter;
-      box.append(...(v.mode === 'tag' ? [crewBox] : [pick]), arena, ready);
-      if (host) {
-        const start = btn('Start', 'fe-go', () => this.client.send({ t: 'start' }));
-        const sides = [0, 1].map((t) => v.members.filter((m) => m.team === t).length);
-        start.disabled = !(
-          v.members.length === need &&
-          v.members.every((m) => m.ready) &&
-          (v.mode !== '2v2' || (sides[0] === 2 && sides[1] === 2))
-        );
-        box.append(start);
+        pane.append(this.field('YOUR SIDE', teams));
       }
     }
-    if (host && v.members.length > 1 && !v.members.some((m) => !m.host && m.connected))
-      box.append(el('p', 'ol-wait', 'Your friend is away: they can rejoin with the same code.'));
-    if (!host && v.members.some((m) => m.host && !m.connected))
-      box.append(el('p', 'ol-wait', 'The host is away: the room stays open for when they come back.'));
-    // Leaving this page keeps the room (so the host can check something in another app and come back); only Close room / Leave room end it.
-    box.append(
-      btn('Back to menu (room stays open)', 'fe-back', () => {
-        this.o.onBack();
-      }),
-      btn(host ? 'Close room' : 'Leave room', 'fe-back', () => {
-        this.client.leave();
-        this.forget();
-        this.view = null;
-        this.o.onBack();
-      }),
-    );
+    card.append(tabs, pane);
+    body.append(card);
+    box.append(body);
+
+    // Bottom bar: what the room is waiting for, then Ready and (host) Start.
+    const foot = el('div', 'ol-foot');
+    foot.append(el('div', 'ol-hint', this.hint(v, host)));
+    const actions = el('div', 'ol-actions');
+    const ready = btn(me?.ready ? 'Not ready' : 'Ready', 'fe-go', () => send({ t: 'ready', ready: !me?.ready }));
+    ready.disabled = v.mode === 'tag' ? !me?.crew : !me?.fighter;
+    actions.append(ready);
+    if (host) {
+      const need = v.mode === '2v2' && v.bots !== 'none' ? 2 : seatCount(v.mode);
+      const start = btn('Start', 'fe-go', () => send({ t: 'start' }));
+      const sides = [0, 1].map((t) => v.members.filter((m) => m.team === t).length);
+      const sidesOk =
+        v.mode !== '2v2' ||
+        (v.bots === 'none'
+          ? sides[0] === 2 && sides[1] === 2
+          : v.bots === 'foes' || (sides[0] === 1 && sides[1] === 1));
+      start.disabled = !(v.members.length === need && v.members.every((m) => m.ready) && sidesOk);
+      actions.append(start);
+    }
+    foot.append(actions);
+    box.append(foot);
     return box;
   }
 }

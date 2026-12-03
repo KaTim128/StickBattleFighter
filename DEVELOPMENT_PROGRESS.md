@@ -1161,3 +1161,10 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 ## 25/11/2026 — abdominal rows removed from the stickman bodies (owner): `premium-model.ts` (Titan and the other muscle builds) and `magma-model.ts` (Inferno). Screenshot-checked on Titan.
 
 ## 26/11/2026 — Bohemeth mobility (owner): speed 3.7 to 4.9 m/s, jump 0.6 to 1.7 m with jumpCarry 1.4 (further), landingImpact (3.4 m shove and stagger, no damage), Ground Smash range 5 m and radius 4.2 m, four-arm walk/run/idle animations, dust-steps aura; defence 1.0 and stamina regen 29 to keep the stat budget. Strip cache renderer version bumped to 2 (stale Magix face on devices). Full vitest 1371 passing. Not verified on a phone or in long fights.
+
+## 03/12/2026 — Phase 4: multiplayer lobby redesign and 2 vs 2 with bots (TD-203)
+- Done: the host/join pages and the room fit one landscape phone screen with no scrolling (checked at 844x390, 740x360, 667x375, 568x320); room view redesigned (top bar, Players card, Match / Your fighter tabs, bottom action bar); smaller text instead of bigger buttons (owner). 2 vs 2 can be played with bots: bot partners or two players against two bots, bot level easy to expert, chosen by the host.
+- Files: `src/online/{protocol,room,fight-sim,online-client}.ts`, `backend/worker/src/room-object.ts`, `src/app/scenes/fight-arena-scene.ts`, `src/app/bootstrap.ts`, `src/interface/online-lobby.ts`, `index.html`, tests and Worker scripts listed in TESTING_CHECKLIST.md.
+- Checks: tsc clean; vitest 1760 passed, 4 skipped; vite build ok; e2e multiplayer-menu, front-end, field-keypad, tutorial-run pass (desktop and phone); Worker browser scripts (lobby fit, bots, tag team lobby) pass; Biome has only the 5 older `noVoidTypeReturn` errors.
+- Known issues / not verified: not played on a real phone; Tag Team, the tutorial, bots and the redesign are NOT deployed (needs owner approval to redeploy the Worker and push to the deploy branch); a bot game was not played to its end; each bot level's feel is untested.
+- Next: owner approval to redeploy; then check on a real phone.

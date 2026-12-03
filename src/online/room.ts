@@ -1,4 +1,7 @@
 import {
+  BOT_FILLS,
+  type BotFill,
+  type BotLevel,
   CHAT_HISTORY,
   type ChatLine,
   CREW_SIZE,
@@ -44,6 +47,14 @@ interface Member {
   droppedAt: number | null;
 }
 
+interface SetupPlayer {
+  id: string;
+  name: string;
+  fighter: string;
+  crew?: string[];
+  bot?: true;
+}
+
 export type RoomResult<T = void> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
@@ -57,7 +68,9 @@ export interface RoomSnapshot {
   readonly arena: OnlineArena;
   readonly mode?: OnlineMode;
   /** Member ids by fight seat, set when the fight starts. */
-  readonly seatOrder?: readonly string[] | null;
+  readonly seatOrder?: readonly (string | null)[] | null;
+  readonly bots?: BotFill;
+  readonly difficulty?: BotLevel;
   readonly chat?: readonly { n: number; id: string; name: string; text: string }[];
   readonly hostId: string | null;
   readonly lastActivityS: number;
@@ -69,8 +82,11 @@ export class Room {
   phase: RoomPhase = 'lobby';
   arena: OnlineArena = 'colosseum';
   mode: OnlineMode = 'duel';
-  /** Member ids by fight seat; null until the fight starts (a Duel: join order; 2 vs 2: team 0 then team 1). */
-  private seatOrder: string[] | null = null;
+  /** 2 vs 2: which seats the AI plays (owner, 03/12/2026), and how smart it is. */
+  bots: BotFill = 'none';
+  difficulty: BotLevel = 'normal';
+  /** Member ids by fight seat (null = an AI plays it); null until the fight starts (a Duel: join order; 2 vs 2: team 0 then team 1). */
+  private seatOrder: (string | null)[] | null = null;
   /** The recent chat, oldest first. `id` is the sender's secret id: it never leaves the room, only `mine` and the name do. */
   private chat: { n: number; id: string; name: string; text: string }[] = [];
   private readonly chatTimes = new Map<string, number[]>();
@@ -87,6 +103,11 @@ export class Room {
     this.lastActivityS = nowS;
   }
 
+  /** How many people the room holds: the mode's seats, less the ones the AI plays. */
+  humanSeats(): number {
+    return this.mode === '2v2' && this.bots !== 'none' ? 2 : seatCount(this.mode);
+  }
+
   /** A player takes a seat (or comes back to theirs: same id). The first one in is the host. */
   join(id: string, name: string, nowS: number): RoomResult {
     const existing = this.members.get(id);
@@ -98,7 +119,7 @@ export class Room {
       return ok(undefined);
     }
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
-    if (this.members.size >= seatCount(this.mode)) return fail('room-full', 'This room is full.');
+    if (this.members.size >= this.humanSeats()) return fail('room-full', 'This room is full.');
     this.members.set(id, {
       id,
       name: name.slice(0, MAX_NAME_LENGTH),
@@ -148,12 +169,30 @@ export class Room {
     if (id !== this.hostId) return fail('not-host', 'Only the host chooses the mode.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
     if (!ONLINE_MODES.includes(mode)) return fail('bad-message', 'Unknown mode.');
-    if (this.members.size > seatCount(mode)) return fail('room-full', 'Too many players for that mode.');
+    const humans = mode === '2v2' && this.bots !== 'none' ? 2 : seatCount(mode);
+    if (this.members.size > humans) return fail('room-full', 'Too many players for that mode.');
     this.mode = mode;
-    // Fresh, even sides in join order; players move themselves afterwards.
+    this.sortSides();
+    this.unready();
+    return ok(undefined);
+  }
+
+  /** Fresh sides in join order (players move themselves afterwards); the two players of a bot game fight side by side against the bots. */
+  private sortSides(): void {
     [...this.members.values()].forEach((m, i) => {
-      m.team = (i % 2) as 0 | 1;
+      m.team = this.mode === '2v2' && this.bots === 'foes' ? 0 : ((i % 2) as 0 | 1);
     });
+  }
+
+  /** 2 vs 2: choose who the AI plays and how smart it is (host only, in the lobby). A game with bots holds two players. */
+  setBots(id: string, fill: BotFill, difficulty: BotLevel): RoomResult {
+    if (id !== this.hostId) return fail('not-host', 'Only the host chooses the bots.');
+    if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    if (!BOT_FILLS.includes(fill)) return fail('bad-message', 'Unknown bot setting.');
+    if (fill !== 'none' && this.members.size > 2) return fail('room-full', 'Bots fill the seats of a two-player game.');
+    this.bots = fill;
+    this.difficulty = difficulty;
+    this.sortSides();
     this.unready();
     return ok(undefined);
   }
@@ -163,7 +202,8 @@ export class Room {
     const m = this.members.get(id);
     if (!m) return fail('no-such-room', 'You are not in this room.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
-    m.team = team;
+    // Two players against the bots always stand together.
+    m.team = this.mode === '2v2' && this.bots === 'foes' ? 0 : team;
     this.unready();
     return ok(undefined);
   }
@@ -258,7 +298,7 @@ export class Room {
     if (id !== this.hostId) return fail('not-host', 'Only the host can start.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
     const all = [...this.members.values()];
-    const need = seatCount(this.mode);
+    const need = this.humanSeats();
     if (all.length < need || !all.every((m) => m.ready && m.fighter && m.connectedAt !== null))
       return fail(
         'not-ready',
@@ -266,12 +306,21 @@ export class Room {
       );
     if (this.mode === 'tag' && !all.every((m) => m.crew))
       return fail('not-ready', 'Both players need a team of three.');
-    if (this.mode === '2v2' && all.filter((m) => m.team === 0).length !== 2)
+    const one = all.filter((m) => m.team === 0);
+    const two = all.filter((m) => m.team === 1);
+    if (this.mode === '2v2' && this.bots === 'none' && one.length !== 2)
       return fail('not-ready', 'Each team needs two players.');
+    if (this.mode === '2v2' && this.bots === 'partners' && one.length !== 1)
+      return fail('not-ready', 'Each side needs one player (and a bot partner).');
+    // A seat the AI plays is null: partners are [player, bot, player, bot]; against two bots it is [player, player, bot, bot].
     this.seatOrder =
-      this.mode === '2v2'
-        ? [...all.filter((m) => m.team === 0), ...all.filter((m) => m.team === 1)].map((m) => m.id)
-        : all.map((m) => m.id);
+      this.mode !== '2v2'
+        ? all.map((m) => m.id)
+        : this.bots === 'partners'
+          ? [one[0]!.id, null, two[0]!.id, null]
+          : this.bots === 'foes'
+            ? [...all.map((m) => m.id), null, null]
+            : [...one, ...two].map((m) => m.id);
     this.phase = 'fight';
     return ok(undefined);
   }
@@ -304,6 +353,8 @@ export class Room {
       phase: this.phase,
       arena: this.arena,
       mode: this.mode,
+      bots: this.bots,
+      difficulty: this.difficulty,
       seatOrder: this.seatOrder ? [...this.seatOrder] : null,
       chat: this.chat.map((c) => ({ ...c })),
       hostId: this.hostId,
@@ -317,6 +368,8 @@ export class Room {
     r.phase = snap.phase;
     r.arena = snap.arena;
     r.mode = snap.mode ?? 'duel';
+    r.bots = snap.bots ?? 'none';
+    r.difficulty = snap.difficulty ?? 'normal';
     r.seatOrder = snap.seatOrder ? [...snap.seatOrder] : null;
     r.chat = (snap.chat ?? []).map((c) => ({ ...c }));
     r.hostId = snap.hostId;
@@ -375,17 +428,30 @@ export class Room {
     return this.members.size;
   }
 
-  /** The fighters and the arena, once started: what the fight is built from. Players are in fight-seat order. */
+  /** The fighters the AI plays, one per bot seat: different from the players' and from each other, and the same every time for one room. */
+  private botFighters(count: number): string[] {
+    const taken = new Set([...this.members.values()].map((m) => m.fighter));
+    const pool = [...this.fighters].sort().filter((f) => !taken.has(f));
+    const start = [...this.code].reduce((n, c) => n + c.charCodeAt(0), 0);
+    return Array.from({ length: count }, (_, i) => pool[(start + i) % Math.max(1, pool.length)] ?? '');
+  }
+
+  /** The fighters and the arena, once started: what the fight is built from. Players are in fight-seat order; a seat the AI plays has `bot`. */
   setup(): {
     arena: OnlineArena;
     mode: OnlineMode;
-    players: { id: string; name: string; fighter: string; crew?: string[] }[];
+    difficulty: BotLevel;
+    players: SetupPlayer[];
   } {
     const order = this.seatOrder ?? [...this.members.keys()];
+    const botFighters = this.botFighters(order.filter((id) => id === null).length);
+    let nextBot = 0;
     return {
       arena: this.arena,
       mode: this.mode,
-      players: order.flatMap((id) => {
+      difficulty: this.difficulty,
+      players: order.flatMap((id): SetupPlayer[] => {
+        if (id === null) return [{ id: 'bot', name: 'Bot', fighter: botFighters[nextBot++] ?? '', bot: true as const }];
         const m = this.members.get(id);
         return m
           ? [
@@ -407,7 +473,7 @@ export class Room {
     const order = this.seatOrder ?? [...this.members.keys()];
     const seat = (id: string): string => `p${order.indexOf(id) + 1}`;
     const ordered = this.seatOrder
-      ? this.seatOrder.flatMap((id) => this.members.get(id) ?? [])
+      ? this.seatOrder.flatMap((id) => (id === null ? [] : (this.members.get(id) ?? [])))
       : [...this.members.values()];
     const members: MemberView[] = ordered.map((m) => ({
       id: seat(m.id),
@@ -424,6 +490,8 @@ export class Room {
       phase: this.phase,
       arena: this.arena,
       mode: this.mode,
+      bots: this.bots,
+      difficulty: this.difficulty,
       members,
       you: seat(forId),
       token: forId,

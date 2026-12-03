@@ -878,18 +878,56 @@
       .fe-screen.fe-modes, .fe-screen.fe-practice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
       .online-note { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; background: rgba(8, 10, 14, 0.78); color: #fff; font: 900 clamp(28px, 6vw, 56px)/1.1 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.08em; }
       .online-note.show { display: flex; }
-      .ol-overlay { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 16px 16px; overflow-y: auto; background: rgba(8, 10, 14, 0.96); color: #fff; }
-      .ol-entry, .ol-room { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(92%, 420px); }
-      .ol-code { font: 900 28px/1 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.2em; }
+      /* Multiplayer lobby (Phase 4, owner 03/12/2026): every page fits one landscape screen, nothing scrolls. Sizes follow the screen's height. */
+      .ol-overlay { --olu: clamp(11px, 3.5vh, 16px); position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--olu) * 0.7); padding: max(6px, env(safe-area-inset-top)) max(52px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(52px, env(safe-area-inset-left)); overflow: hidden; background: rgba(8, 10, 14, 0.96); color: #fff; font-size: var(--olu); }
+      .ol-overlay .fe-h { margin: 0; font-size: calc(var(--olu) * 1.7); }
+      .ol-overlay .fe-sub { margin: 0; font-size: var(--olu); }
+      .ol-overlay :is(.fe-go, .fe-back) { min-height: 0; padding: calc(var(--olu) * 0.6) calc(var(--olu) * 1.4); font-size: var(--olu); }
+      .ol-entry { display: flex; flex-direction: column; align-items: center; gap: calc(var(--olu) * 0.8); width: min(100%, 520px); text-align: center; }
+      .ol-room { display: flex; flex-direction: column; gap: calc(var(--olu) * 0.8); width: min(100%, 840px); max-height: 100%; min-height: 0; }
+      .ol-bar { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--olu) * 1.2); }
+      .ol-coderow { display: flex; align-items: center; gap: calc(var(--olu) * 0.8); }
+      .ol-code { font: 900 calc(var(--olu) * 2.1)/1 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.2em; }
       .ol-code-field { min-width: 160px; text-align: center; padding: 6px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); }
-      .ol-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-      .ol-modes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .ol-leave { display: flex; gap: calc(var(--olu) * 0.6); }
+      .ol-danger { border-color: rgba(255, 110, 110, 0.7) !important; }
+      .ol-row { display: flex; gap: calc(var(--olu) * 0.8); flex-wrap: wrap; justify-content: center; }
+      .ol-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: calc(var(--olu) * 0.9); min-height: 0; align-items: stretch; }
+      .ol-card { display: flex; flex-direction: column; gap: calc(var(--olu) * 0.6); min-width: 0; padding: calc(var(--olu) * 0.8) calc(var(--olu) * 1); border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); }
+      .ol-card-h, .ol-label { font: 800 calc(var(--olu) * 0.8)/1.1 system-ui, sans-serif; letter-spacing: 0.12em; opacity: 0.75; }
+      .ol-card-h { color: #ff8a3d; opacity: 1; }
+      .ol-tabs { display: flex; gap: calc(var(--olu) * 0.5); }
+      .ol-tab { flex: 1; opacity: 0.55; }
+      .ol-tab.selected { opacity: 1; outline: 2px solid #ff8a3d; }
+      .ol-pane { display: flex; flex-direction: column; gap: calc(var(--olu) * 0.7); min-height: 0; }
+      .ol-field { display: grid; grid-template-columns: calc(var(--olu) * 4.8) minmax(0, 1fr); align-items: center; gap: calc(var(--olu) * 0.6); }
+      .ol-modes { display: flex; gap: calc(var(--olu) * 0.4); flex-wrap: wrap; }
+      .ol-modes > * { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+      .ol-overlay .ol-modes .ui-btn { padding: calc(var(--olu) * 0.5) calc(var(--olu) * 0.3); font-size: calc(var(--olu) * 0.85); letter-spacing: 0; }
+      .ol-bar .ui-btn, .ol-tab { white-space: nowrap; font-size: calc(var(--olu) * 0.8); letter-spacing: 0; padding: calc(var(--olu) * 0.45) calc(var(--olu) * 0.9); }
+      .ol-bar .ol-code { font-size: calc(var(--olu) * 1.8); }
+      .ol-actions .ui-btn { font-size: calc(var(--olu) * 0.9); }
+      @media (max-height: 340px) { .ol-overlay .ol-modes .ui-btn { font-size: calc(var(--olu) * 0.7); padding-left: 2px; padding-right: 2px; } .ol-field { grid-template-columns: calc(var(--olu) * 4.2) minmax(0, 1fr); } }
       .ol-mode { opacity: 0.55; }
       .ol-mode.selected { opacity: 1; outline: 2px solid #ff8a3d; }
-      .ol-members { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
-      .ol-members li { padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); font: 600 14px system-ui, sans-serif; }
-      .ol-members .ol-wait { opacity: 0.6; }
-      .ol-select { width: 100%; padding: 9px 10px; border-radius: 8px; font: 600 15px system-ui, sans-serif; }
+      .ol-mode:disabled:not(.selected) { opacity: 0.4; }
+      .ol-note { margin: 0; opacity: 0.6; font-size: calc(var(--olu) * 0.9); }
+      .ol-members { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: calc(var(--olu) * 0.35); }
+      .ol-members li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name state" "detail state"; column-gap: calc(var(--olu) * 0.6); padding: calc(var(--olu) * 0.4) calc(var(--olu) * 0.8); border-radius: 8px; background: rgba(255, 255, 255, 0.08); text-align: left; }
+      .ol-members .ol-side-h { display: block; background: none; padding: calc(var(--olu) * 0.2) 0 0; font: 800 calc(var(--olu) * 0.75)/1 system-ui, sans-serif; letter-spacing: 0.14em; opacity: 0.6; }
+      .ol-name { grid-area: name; font: 700 var(--olu) system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ol-detail { grid-area: detail; font: 500 calc(var(--olu) * 0.85) system-ui, sans-serif; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ol-state { grid-area: state; align-self: center; font: 800 calc(var(--olu) * 0.8) system-ui, sans-serif; letter-spacing: 0.06em; opacity: 0.6; text-transform: uppercase; }
+      .ol-members li.on .ol-state { color: #6fe08a; opacity: 1; }
+      .ol-members li.ol-bot { background: rgba(120, 160, 255, 0.14); }
+      .ol-members li.ol-wait { opacity: 0.55; }
+      .ol-wait { margin: 0; font-size: var(--olu); }
+      .ol-crew { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--olu) * 0.4); min-width: 0; }
+      .ol-foot { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--olu) * 1.2); }
+      .ol-hint { opacity: 0.8; font-size: var(--olu); text-align: left; }
+      .ol-actions { display: flex; gap: calc(var(--olu) * 0.7); flex: none; }
+      .ol-actions > * { min-width: calc(var(--olu) * 9); }
+      .ol-select { width: 100%; min-width: 0; padding: calc(var(--olu) * 0.45) calc(var(--olu) * 0.6); border-radius: 8px; font: 600 var(--olu) system-ui, sans-serif; }
       .fe-mode-list { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
       /* Game mode cards: one large still image each, the whole card is the button, the name bottom right over a soft dark gradient. */
       .fe-mode { position: relative; display: block; box-sizing: border-box; width: min(92%, 560px); aspect-ratio: 16 / 5.2; overflow: hidden; padding: 0; border-radius: 14px; border: 2px solid rgba(201, 162, 74, 0.55); background: #0b0d12 center / cover no-repeat; color: #fff; text-align: left; cursor: pointer; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); transition: border-color 0.12s linear, box-shadow 0.12s linear; }

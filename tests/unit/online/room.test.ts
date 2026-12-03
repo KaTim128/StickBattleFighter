@@ -101,6 +101,7 @@ describe('Room (two seats, host, lobby)', () => {
     expect(r.setup()).toEqual({
       arena: 'house',
       mode: 'duel',
+      difficulty: 'normal',
       players: [
         { id: 'a', name: 'Alice', fighter: 'inferno' },
         { id: 'b', name: 'Bob', fighter: 'vesper' },
@@ -456,5 +457,118 @@ describe('Tag Team rooms (Phase 3, owner 03/12/2026)', () => {
       parseClientMessage('{"t":"input","frame":{"seq":1,"mx":0,"my":0,"melee":false,"sprint":false,"press":["tag"]}}')
         .ok,
     ).toBe(true);
+  });
+});
+
+/** 2 vs 2 with AI bots (owner, 03/12/2026): one player a side with bot partners, or two players against two bots; the host picks how smart the bots are. */
+describe('2 vs 2 with bots', () => {
+  const ready = (r: Room, ids: string[]) => {
+    for (const id of ids) expect(r.pick(id, 'inferno').ok).toBe(true); // a pick clears everyone's ready
+    for (const id of ids) expect(r.setReady(id, true).ok).toBe(true);
+  };
+
+  it('only the host sets the bots; the protocol refuses unknown settings', () => {
+    const r = lobby();
+    expect(r.setMode('a', '2v2').ok).toBe(true);
+    expect(r.setBots('b', 'foes', 'easy')).toMatchObject({ ok: false, code: 'not-host' });
+    expect(r.setBots('a', 'foes', 'easy').ok).toBe(true);
+    expect(r.bots).toBe('foes');
+    expect(r.difficulty).toBe('easy');
+    expect(parseClientMessage('{"t":"bots","fill":"partners","difficulty":"expert"}').ok).toBe(true);
+    for (const bad of [
+      '{"t":"bots","fill":"all","difficulty":"easy"}',
+      '{"t":"bots","fill":"foes","difficulty":"god"}',
+    ])
+      expect(parseClientMessage(bad).ok).toBe(false);
+  });
+
+  it('a game with bots holds two players, and bots cannot be added to a fuller room', () => {
+    const r = lobby();
+    r.setMode('a', '2v2');
+    expect(r.setBots('a', 'partners', 'normal').ok).toBe(true);
+    expect(r.join('c', 'Cy', 0)).toMatchObject({ ok: false, code: 'room-full' });
+    const full = room();
+    full.join('a', 'A', 0);
+    full.setMode('a', '2v2');
+    for (const [id, n] of [
+      ['b', 'B'],
+      ['c', 'C'],
+    ] as const)
+      full.join(id, n, 0);
+    expect(full.setBots('a', 'foes', 'normal')).toMatchObject({ ok: false, code: 'room-full' });
+    expect(full.setMode('a', 'duel')).toMatchObject({ ok: false });
+  });
+
+  it('two players against two bots: both players stand together, the bots take seats 3 and 4', () => {
+    const r = lobby();
+    r.setMode('a', '2v2');
+    r.setBots('a', 'foes', 'hard');
+    expect(r.setTeam('b', 1).ok).toBe(true); // they always stand together
+    expect(r.view('a').members.map((m) => m.team)).toEqual([0, 0]);
+    ready(r, ['a', 'b']);
+    expect(r.start('a').ok).toBe(true);
+    const s = r.setup();
+    expect(s.difficulty).toBe('hard');
+    expect(s.players.map((p) => p.bot === true)).toEqual([false, false, true, true]);
+    expect(s.players[2]!.fighter).not.toBe('');
+    expect(r.seatOf('a')).toBe(0);
+    expect(r.seatOf('b')).toBe(1);
+  });
+
+  it('one player a side, each with a bot partner: seats are player, bot, player, bot', () => {
+    const r = lobby();
+    r.setMode('a', '2v2');
+    r.setBots('a', 'partners', 'easy');
+    expect(r.view('a').members.map((m) => m.team)).toEqual([0, 1]);
+    ready(r, ['a', 'b']);
+    expect(r.start('a').ok).toBe(true);
+    expect(r.setup().players.map((p) => p.bot === true)).toEqual([false, true, false, true]);
+    expect(r.seatOf('a')).toBe(0);
+    expect(r.seatOf('b')).toBe(2);
+    expect(r.view('b').you).toBe('p3');
+  });
+
+  it('partners need one player on each side', () => {
+    const r = lobby();
+    r.setMode('a', '2v2');
+    r.setBots('a', 'partners', 'easy');
+    r.setTeam('b', 0);
+    ready(r, ['a', 'b']);
+    expect(r.start('a')).toMatchObject({ ok: false, code: 'not-ready' });
+  });
+
+  it('the room survives a restore with its bots and its bot seats', () => {
+    const r = lobby();
+    r.setMode('a', '2v2');
+    r.setBots('a', 'partners', 'expert');
+    ready(r, ['a', 'b']);
+    r.start('a');
+    const back = Room.restore(JSON.parse(JSON.stringify(r.snapshot())), FIGHTERS);
+    expect(back.bots).toBe('partners');
+    expect(back.difficulty).toBe('expert');
+    expect(back.setup().players.map((p) => p.bot === true)).toEqual([false, true, false, true]);
+  });
+
+  it('a normal four-player 2 vs 2 is unchanged', () => {
+    const r = room();
+    for (const [id, n] of [
+      ['a', 'A'],
+      ['b', 'B'],
+      ['c', 'C'],
+      ['d', 'D'],
+    ] as const) {
+      r.join(id, n, 0);
+      if (id === 'a') r.setMode('a', '2v2');
+    }
+    for (const [id, team] of [
+      ['a', 0],
+      ['b', 1],
+      ['c', 0],
+      ['d', 1],
+    ] as const)
+      r.setTeam(id, team);
+    ready(r, ['a', 'b', 'c', 'd']);
+    expect(r.start('a').ok).toBe(true);
+    expect(r.setup().players.some((p) => p.bot)).toBe(false);
   });
 });

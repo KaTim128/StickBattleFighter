@@ -409,7 +409,7 @@ export class FightArenaScene implements ArenaScene {
   /** The second human of an online fight (TD-188), or null. */
   private readonly humanOpponent: PlayerIntents | null;
   /** Online 2 vs 2: the other humans standing as the squad's partner and second foe (the AI plays them otherwise). */
-  private readonly humanSquad: { ally: PlayerIntents; foe: PlayerIntents } | null;
+  private readonly humanSquad: { ally?: PlayerIntents; foe?: PlayerIntents } | null;
   /** The fighter each side has in the arena (in 3 vs 3 it changes with every tag). */
   playerFighter: FighterEntity;
   dummyFighter: FighterEntity;
@@ -505,7 +505,7 @@ export class FightArenaScene implements ArenaScene {
        */
       humanOpponent?: PlayerIntents;
       /** Online 2 vs 2 (needs `squad` and `match`): humans play the partner and the second foe through these intents too. */
-      humanSquad?: { ally: PlayerIntents; foe: PlayerIntents };
+      humanSquad?: { ally?: PlayerIntents; foe?: PlayerIntents };
     } = {},
   ) {
     this.name = arena.id;
@@ -740,7 +740,7 @@ export class FightArenaScene implements ArenaScene {
   private humanOf(f: FighterEntity): PlayerIntents | null {
     if (f === this.dummyFighter) return this.humanOpponent;
     if (!this.humanSquad) return null;
-    return f === this.squad[0] ? this.humanSquad.ally : f === this.squad[1] ? this.humanSquad.foe : null;
+    return (f === this.squad[0] ? this.humanSquad.ally : f === this.squad[1] ? this.humanSquad.foe : null) ?? null;
   }
 
   /** Every member of both Tag Team teams (the ones on the bench too). */

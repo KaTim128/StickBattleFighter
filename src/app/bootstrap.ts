@@ -72,7 +72,7 @@ import { aiTeam } from '../modes/team/team-battle';
 import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo } from '../online/online-client';
 import { OnlineSession } from '../online/online-session';
 import type { ClientMessage } from '../online/protocol';
-import { layoutForSeat, seatCount, teamOfSeat } from '../online/seats';
+import { layoutForSeat, remoteSeats, seatCount, teamOfSeat } from '../online/seats';
 import { initPhysics } from '../physics/physics-world';
 import { loadPlayerName, savePlayerName } from '../progression/player-name';
 import { DebugOverlay } from '../rendering/debug-overlay';
@@ -382,6 +382,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // The other players' controls, in `remoteSeats` order (a Duel: the opponent; 2 vs 2: your partner, then the two foes).
   const onlineSeats = seatCount(onlineInfo?.mode ?? 'duel');
   const onlineRemotes = onlineInfo ? Array.from({ length: onlineSeats - 1 }, () => new PlayerIntents()) : null;
+  // A seat the AI plays has no human controls on this page either: the scene's own AI drives it and the server's snapshots keep it in line.
+  const humanRemote = (i: number): PlayerIntents | undefined =>
+    onlineInfo && !onlineInfo.botSeats?.includes(remoteSeats(onlineInfo.seat, onlineSeats)[i] ?? -1)
+      ? onlineRemotes?.[i]
+      : undefined;
   const optionalTextures = params.has('missingAssetTest') ? ['assets/does-not-exist.png'] : [];
   const scene: ArenaScene =
     sceneName === 'engine-check'
@@ -412,7 +417,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             loadouts: params.has('tutorial')
               ? undefined
               : { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
-            difficulty: params.get('difficulty') ?? undefined,
+            difficulty: onlineInfo?.difficulty ?? params.get('difficulty') ?? undefined,
             fightBack: params.get('fightback') !== '0',
             // One Open Zone toggle: the opponent moves and fights (dummy included) or stands still and passive (`?fightback=0`); `?dummy=active` still forces it on.
             dummyActive: params.has('practice') ? params.get('fightback') !== '0' : params.get('dummy') === 'active',
@@ -424,9 +429,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               (onlineInfo && onlineInfo.mode !== 'open')
                 ? { spectate: params.has('watch') }
                 : undefined,
-            humanOpponent: onlineRemotes ? onlineRemotes[onlineSeats === 4 ? 1 : 0] : undefined,
-            humanSquad:
-              onlineRemotes && onlineSeats === 4 ? { ally: onlineRemotes[0]!, foe: onlineRemotes[2]! } : undefined,
+            humanOpponent: humanRemote(onlineSeats === 4 ? 1 : 0),
+            humanSquad: onlineRemotes && onlineSeats === 4 ? { ally: humanRemote(0), foe: humanRemote(2) } : undefined,
             // 3 vs 3 (owner, 13/11/2026): both teams of three, tag team.
             teams:
               teamFight ??

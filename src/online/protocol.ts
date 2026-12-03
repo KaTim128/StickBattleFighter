@@ -16,6 +16,15 @@ export type OnlineArena = (typeof ONLINE_ARENAS)[number];
 /** The modes a room can host (owner, 03/12/2026: Phase 2 adds 2 vs 2; Tag Team comes later). */
 export const ONLINE_MODES = ['duel', '2v2', 'open', 'tag'] as const;
 
+/**
+ * 2 vs 2 with AI bots (owner, 03/12/2026): `none` is four players; `partners` is one player a side, each with a bot partner; `foes` is two players on one
+ * side against two bots. The host picks how smart the bots are (the same levels as the offline AI).
+ */
+export const BOT_FILLS = ['none', 'partners', 'foes'] as const;
+export type BotFill = (typeof BOT_FILLS)[number];
+export const BOT_LEVELS = ['easy', 'normal', 'hard', 'expert'] as const;
+export type BotLevel = (typeof BOT_LEVELS)[number];
+
 /** Tag Team: each player brings this many different fighters. */
 export const CREW_SIZE = 3;
 
@@ -69,6 +78,9 @@ export interface RoomView {
   readonly phase: RoomPhase;
   readonly arena: OnlineArena;
   readonly mode: OnlineMode;
+  /** 2 vs 2 only: which seats the AI plays, and how well. */
+  readonly bots: BotFill;
+  readonly difficulty: BotLevel;
   readonly members: readonly MemberView[];
   /** The seat label ("p1" to "p4"; once the fight starts, p1 and p2 are team 0 in 2 vs 2) of the client receiving this view. */
   readonly you: string;
@@ -84,6 +96,8 @@ export type ClientMessage =
   | { readonly t: 'crew'; readonly fighters: readonly string[] }
   | { readonly t: 'arena'; readonly arena: OnlineArena }
   | { readonly t: 'mode'; readonly mode: OnlineMode }
+  /** 2 vs 2: who the AI plays (host only) and how smart it is. */
+  | { readonly t: 'bots'; readonly fill: BotFill; readonly difficulty: BotLevel }
   /** Choose a side in 2 vs 2 (each side holds two players). */
   | { readonly t: 'team'; readonly team: 0 | 1 }
   | { readonly t: 'ready'; readonly ready: boolean }
@@ -144,7 +158,14 @@ export type ServerMessage =
       readonly arena: OnlineArena;
       readonly mode: OnlineMode;
       /** In seat order: a Duel has 2, a 2 vs 2 has 4 (seats 0 and 1 are one team, 2 and 3 the other). A client finds its own seat from `RoomView.you`. */
-      readonly seats: readonly { readonly fighter: string; readonly name: string; readonly crew?: readonly string[] }[];
+      readonly seats: readonly {
+        readonly fighter: string;
+        readonly name: string;
+        readonly crew?: readonly string[];
+        /** An AI plays this seat (no player, no controls to relay). */
+        readonly bot?: true;
+      }[];
+      readonly difficulty?: BotLevel;
     }
   /**
    * One tick of the running fight. `relay` is the OTHER player's control frames the server applied since the last snapshot it sent you (frames with no
@@ -246,6 +267,11 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
       return (ONLINE_MODES as readonly unknown[]).includes(m.mode)
         ? { ok: true, value: { t: 'mode', mode: m.mode as OnlineMode } }
         : bad('bad-message', 'Unknown mode.');
+    case 'bots':
+      return (BOT_FILLS as readonly unknown[]).includes(m.fill) &&
+        (BOT_LEVELS as readonly unknown[]).includes(m.difficulty)
+        ? { ok: true, value: { t: 'bots', fill: m.fill as BotFill, difficulty: m.difficulty as BotLevel } }
+        : bad('bad-message', 'Unknown bot setting.');
     case 'team':
       return m.team === 0 || m.team === 1
         ? { ok: true, value: { t: 'team', team: m.team } }

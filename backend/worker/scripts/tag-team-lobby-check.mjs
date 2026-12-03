@@ -44,9 +44,10 @@ await p.addInitScript(
   { code, token: host.token, host: true },
 );
 await p.goto(`${page}?lobby=&mute=`);
-await p.waitForSelector('.ol-mode[data-mode="tag"]', { timeout: 20000 });
-check('Tag Team is a real choice for the host', await p.locator('.ol-mode[data-mode="tag"]').isEnabled());
-await p.locator('.ol-mode[data-mode="tag"]').click();
+await p.waitForSelector('.ol-mode[data-value="tag"]', { timeout: 20000 });
+check('Tag Team is a real choice for the host', await p.locator('.ol-mode[data-value="tag"]').isEnabled());
+await p.locator('.ol-mode[data-value="tag"]').click();
+await p.locator('[data-tab=you]').click();
 await p.waitForSelector('.ol-crew-pick');
 check('three fighter pickers show and the single picker is gone', (await p.locator('.ol-crew-pick').count()) === 3);
 check('Ready waits for a team', await p.getByRole('button', { name: 'Ready', exact: true }).isDisabled());

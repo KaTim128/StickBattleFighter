@@ -25,7 +25,9 @@ export interface FightSetup {
   /** Defaults to a Duel. */
   readonly mode?: OnlineMode;
   /** In fight-seat order: 2 for a Duel; 4 for a 2 vs 2 (seats 0 and 1 are one team, 2 and 3 the other). */
-  readonly seats: readonly { readonly fighter: string; readonly crew?: readonly string[] }[];
+  readonly seats: readonly { readonly fighter: string; readonly crew?: readonly string[]; readonly bot?: boolean }[];
+  /** How smart the AI seats are (2 vs 2 with bots). */
+  readonly difficulty?: string;
 }
 
 export interface FightResult {
@@ -79,22 +81,29 @@ export class FightSim {
     const count = seatCount(setup.mode ?? 'duel');
     const intents = Array.from({ length: count }, () => new PlayerIntents());
     const fighter = (seat: number): string => setup.seats[seat]?.fighter ?? '';
+    const isBot = (seat: number): boolean => setup.seats[seat]?.bot === true;
     const layout = layoutForSeat(LAYOUTS[setup.arena], 0, count);
     const [one, two, three, four] = intents as [PlayerIntents, PlayerIntents, PlayerIntents, PlayerIntents];
     // Seat 0 is the scene's own player; in a Duel seat 1 is the opponent. In a 2 vs 2 seat 1 is the partner, seat 2 the first foe and seat 3 the second.
     const scene = new FightArenaScene(layout, new Container(), one, () => ({ width: 1280, height: 720 }), false, {
       player: fighter(0),
       opponent: fighter(count === 2 ? 1 : 2),
-      difficulty: 'hard',
+      difficulty: setup.seats.some((x) => x.bot) ? (setup.difficulty ?? 'normal') : 'hard',
       library: publishedLibrary(),
       // The Open Zone has no match to win: nobody is out for good, a KO gets back up, and the session runs until a player ends it.
       ...(setup.mode === 'open' ? {} : { match: { spectate: false } }),
-      humanOpponent: count === 2 ? two : three,
+      humanOpponent: isBot(count === 2 ? 1 : 2) ? undefined : count === 2 ? two : three,
       // Tag Team: each seat brings a team of three; the scene's team rules do the tagging, the KO replacement and the end of the match.
       ...(setup.mode === 'tag' && setup.seats[0]?.crew && setup.seats[1]?.crew
         ? { teams: { player: setup.seats[0].crew, opponent: setup.seats[1].crew } }
         : {}),
-      ...(count === 4 ? { squad: { ally: fighter(1), foe: fighter(3) }, humanSquad: { ally: two, foe: four } } : {}),
+      // A seat the AI plays gets no human controls: the scene's own fighter AI drives it.
+      ...(count === 4
+        ? {
+            squad: { ally: fighter(1), foe: fighter(3) },
+            humanSquad: { ...(isBot(1) ? {} : { ally: two }), ...(isBot(3) ? {} : { foe: four }) },
+          }
+        : {}),
     });
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);

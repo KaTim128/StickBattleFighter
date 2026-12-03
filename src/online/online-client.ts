@@ -238,6 +238,9 @@ export interface OnlineFightInfo {
   /** Tag Team only: your team of three and the opponent's, in the order they come into the arena. */
   readonly crew?: readonly string[];
   readonly foeCrew?: readonly string[];
+  /** 2 vs 2 with bots: the fight seats an AI plays, and how smart it is. */
+  readonly botSeats?: readonly number[];
+  readonly difficulty?: string;
 }
 
 export const ONLINE_STORAGE_KEY = 'sa.online';

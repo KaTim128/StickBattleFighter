@@ -40,6 +40,8 @@ const view = (token: string): RoomView => ({
   phase: 'lobby',
   arena: 'colosseum',
   mode: 'duel',
+  bots: 'none',
+  difficulty: 'normal',
   members: [],
   you: 'p1',
   token,
