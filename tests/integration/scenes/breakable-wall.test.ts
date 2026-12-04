@@ -95,7 +95,7 @@ describe('breakable curved wall (owner, 11/11/2026)', () => {
     // Only the section that was hit broke; the rest of the wall stands.
     expect(scene.walls!.states.filter((s) => s.broken).map((s) => s.index)).toEqual([SECTION]);
     scenes.clear();
-  });
+  }, 30_000); // up to 20 physics combos: slower than the 5 s default on a loaded CI runner (assertions unchanged)
 
   it('one broken section is a hole too small to walk through; two side by side make a gap', async () => {
     const { intents, scene, scenes, run, section, n } = await setup();
