@@ -177,6 +177,8 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   kelp: { deep: '#05100a', mid: '#1c3a14', glow: '#8fd04a', spark: '#e6ffb0', frame: '#8fd04a' },
   // Vesper (02/12/2026): a deep wine backdrop with crimson light.
   vampire: { deep: '#0a0306', mid: '#3a0a18', glow: '#d1263a', spark: '#ffc0c8', frame: '#e5566a' },
+  // Goliath (04/12/2026): a rusted bronze backdrop, so its portrait is not left without colour like the other fighters' have.
+  weathered: { deep: '#2a1808', mid: '#8c5622', glow: '#f0a43c', spark: '#fff0c8', frame: '#ffc070' },
   samurai: { deep: '#080204', mid: '#3a0a12', glow: '#d02438', spark: '#ffb0b8', frame: '#e5434f' },
 };
 
