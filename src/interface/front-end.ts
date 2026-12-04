@@ -1070,7 +1070,10 @@ export class FrontEnd {
     }
 
     const stage = el('div', 'fe-sel-stage');
-    stage.append(el('div', 'fe-sel-glow'), this.model(f.id));
+    // A dark fighter colour (Goliath's bronze) would fade into the backdrop at the usual glow strength, so it gets a stronger halo (owner, 04/12/2026).
+    const glow = el('div', 'fe-sel-glow');
+    if (isDarkColour(f.colour)) glow.classList.add('dark');
+    stage.append(glow, this.model(f.id));
     this.showStance?.(f.id);
 
     const roster = el('div', 'fe-roster');
@@ -1334,4 +1337,12 @@ function button(cls: string, text: string, onClick: () => void): HTMLButtonEleme
   b.type = 'button';
   b.addEventListener('click', onClick);
   return b;
+}
+
+/** Relative brightness 0..1 of a #rrggbb colour (Rec. 709 luma of the sRGB values). */
+function isDarkColour(hex: string): boolean {
+  const n = Number.parseInt(hex.replace('#', ''), 16);
+  if (!Number.isFinite(n)) return false;
+  const luma = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  return luma < 0.45;
 }
