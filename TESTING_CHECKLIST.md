@@ -976,3 +976,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Tutorial: the dummy never fights back, the stick never dodges, practice crates can be picked up and thrown, Next is large.
 - [ ] Open Zone: the OPPONENT switch starts OFF; flipping it on makes the dummy fight back.
 - [ ] Chronos (computer) uses Time Stop and keeps striking the frozen player without stepping away.
+- Select screen: stick-figure preview scaled down (82%, 72% on short phones) so it is not squashed between the ability card and portraits (04/12/2026); screenshot-checked at 844x390 only.
