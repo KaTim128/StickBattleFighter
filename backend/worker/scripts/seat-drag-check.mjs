@@ -40,7 +40,11 @@ const send = (c, m) => c.ws.send(JSON.stringify(m));
   await w(300);
   const guest = await join(code, 'BOB');
   await w(400);
-  check('bots game: joiner lands on the host side', guest.room.members.every((m) => m.team === 0), JSON.stringify(guest.room.members.map((m) => m.team)));
+  check(
+    'bots game: joiner lands on the host side',
+    guest.room.members.every((m) => m.team === 0),
+    JSON.stringify(guest.room.members.map((m) => m.team)),
+  );
   host.ws.close();
   guest.ws.close();
 }
@@ -86,9 +90,17 @@ await p.mouse.up();
 await w(700);
 const after = names(others[0]);
 const teamOf = (n) => others[0].room.members.find((m) => m.name === n).team;
-check('dragging the host onto a player on the other side swaps their sides', teamOf('ANN') === 1 && teamOf('BOB') === 0, `${before}  ->  ${after}`);
+check(
+  'dragging the host onto a player on the other side swaps their sides',
+  teamOf('ANN') === 1 && teamOf('BOB') === 0,
+  `${before}  ->  ${after}`,
+);
 const rowText = await p.locator('.ol-members li[data-id] .ol-name').allTextContents();
-check('the lobby lists BOB on side A and ANN on side B', rowText.slice(0, 2).includes('BOB') && rowText.slice(2).includes('ANN'), rowText.join(','));
+check(
+  'the lobby lists BOB on side A and ANN on side B',
+  rowText.slice(0, 2).includes('BOB') && rowText.slice(2).includes('ANN'),
+  rowText.join(','),
+);
 if (shots) await p.screenshot({ path: `${shots}/seat-after.png` });
 check('no page errors', errs.length === 0, errs.join('|'));
 await browser.close();

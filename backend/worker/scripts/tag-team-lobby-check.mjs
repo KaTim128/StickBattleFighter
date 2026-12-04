@@ -61,7 +61,10 @@ const pick = async (i, label) => {
 await pick(0, 'Inferno');
 await p.locator('.ol-crew-pick').nth(1).click();
 await p.waitForSelector('.fe-tile[data-fighter="inferno"]', { state: 'visible' });
-check('a fighter already in the team cannot be picked twice', (await p.locator('.fe-tile.taken[data-fighter="inferno"]').count()) === 1);
+check(
+  'a fighter already in the team cannot be picked twice',
+  (await p.locator('.fe-tile.taken[data-fighter="inferno"]').count()) === 1,
+);
 await p.locator('.fe-sel-actions .fe-back').click();
 await p.waitForSelector('.ol-crew-pick', { state: 'visible' });
 await pick(2, 'Shroud');

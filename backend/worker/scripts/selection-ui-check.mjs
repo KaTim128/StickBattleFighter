@@ -39,7 +39,10 @@ const open = async (name, tok, isHost) => {
     (v) => {
       localStorage.setItem('stickman-arena.test-hooks', '1');
       localStorage.setItem('stickman-arena.player-name.v1', v.name);
-      localStorage.setItem('stickman-arena.online-room.v1', JSON.stringify({ code: v.code, token: v.token, host: v.host }));
+      localStorage.setItem(
+        'stickman-arena.online-room.v1',
+        JSON.stringify({ code: v.code, token: v.token, host: v.host }),
+      );
     },
     { name, code, token: tok, host: isHost },
   );
@@ -50,43 +53,83 @@ const open = async (name, tok, isHost) => {
 const h = await open('ANN', host.token, true);
 const g = await open('BOB', guest.token, false);
 
-check('no browser dropdowns or check boxes in the lobby', (await h.locator('select, input[type=checkbox]').count()) === 0);
+check(
+  'no browser dropdowns or check boxes in the lobby',
+  (await h.locator('select, input[type=checkbox]').count()) === 0,
+);
 // Unselected options look pressable: full opacity, not disabled.
-const op = await h.locator('.ol-mode:not(.selected)').evaluateAll((bs) => bs.map((b) => [getComputedStyle(b).opacity, b.disabled]));
-check('unselected mode buttons are not faded or disabled', op.length > 0 && op.every(([o, d]) => o === '1' && !d), JSON.stringify(op));
-const col = async (p, sel) => p.locator(sel).first().evaluate((b) => getComputedStyle(b).backgroundImage);
-check('selected differs from unselected', (await col(h, '.ol-mode.selected')) !== (await col(h, '.ol-mode:not(.selected)')));
+const op = await h
+  .locator('.ol-mode:not(.selected)')
+  .evaluateAll((bs) => bs.map((b) => [getComputedStyle(b).opacity, b.disabled]));
+check(
+  'unselected mode buttons are not faded or disabled',
+  op.length > 0 && op.every(([o, d]) => o === '1' && !d),
+  JSON.stringify(op),
+);
+const col = async (p, sel) =>
+  p
+    .locator(sel)
+    .first()
+    .evaluate((b) => getComputedStyle(b).backgroundImage);
+check(
+  'selected differs from unselected',
+  (await col(h, '.ol-mode.selected')) !== (await col(h, '.ol-mode:not(.selected)')),
+);
 
 // Live sync: the host picks 2 vs 2 and an arena, the guest sees both with no refresh.
 await h.locator('.ol-mode[data-value="2v2"]').click();
 await h.locator('.ol-mode[data-value="office"]').click();
 await w(700);
-check('guest sees the host mode live', (await g.locator('.ol-sum').textContent()).toLowerCase().includes('2 vs 2'), await g.locator('.ol-sum').textContent());
+check(
+  'guest sees the host mode live',
+  (await g.locator('.ol-sum').textContent()).toLowerCase().includes('2 vs 2'),
+  await g.locator('.ol-sum').textContent(),
+);
 check('guest summary shows the arena', (await g.locator('.ol-sum').textContent()).includes('Office'));
 await g.locator('[data-tab=match]').click();
-check('guest Match tab highlights the host mode', (await g.locator('.ol-mode.selected[data-value="2v2"]').count()) === 1);
-check('guest buttons are not greyed', (await g.locator('.ol-mode:not(.selected)').evaluateAll((bs) => bs.every((b) => getComputedStyle(b).opacity === '1' && !b.disabled))));
+check(
+  'guest Match tab highlights the host mode',
+  (await g.locator('.ol-mode.selected[data-value="2v2"]').count()) === 1,
+);
+check(
+  'guest buttons are not greyed',
+  await g
+    .locator('.ol-mode:not(.selected)')
+    .evaluateAll((bs) => bs.every((b) => getComputedStyle(b).opacity === '1' && !b.disabled)),
+);
 await g.locator('.ol-mode[data-value="duel"]').click({ force: true });
 await w(400);
 check('a guest cannot change the mode', (await h.locator('.ol-mode.selected[data-value="2v2"]').count()) === 1);
 await h.locator('.ol-mode[data-value="duel"]').click();
 await w(600);
-check('host change back reaches the guest', (await g.locator('.ol-sum').textContent()).toLowerCase().includes('1 vs 1'));
+check(
+  'host change back reaches the guest',
+  (await g.locator('.ol-sum').textContent()).toLowerCase().includes('1 vs 1'),
+);
 
 // Fighter selection uses the real select screen.
 await h.locator('[data-tab=you]').click();
 check('no fighter dropdown', (await h.locator('select').count()) === 0);
 await h.locator('.ol-fighter-pick').click();
 await h.waitForSelector('.fe-tile[data-fighter="rampage"]', { state: 'visible' });
-check('select screen shows portraits and details', (await h.locator('.fe-tile').count()) >= 16 && (await h.locator('.fe-stat').count()) === 6);
-check('arena/difficulty are not on the multiplayer picker', (await h.locator('.fe-sel-bar [data-arena], .fe-sel-bar [data-difficulty], .fe-sel-bar .ui-picker').count()) === 0);
+check(
+  'select screen shows portraits and details',
+  (await h.locator('.fe-tile').count()) >= 16 && (await h.locator('.fe-stat').count()) === 6,
+);
+check(
+  'arena/difficulty are not on the multiplayer picker',
+  (await h.locator('.fe-sel-bar [data-arena], .fe-sel-bar [data-difficulty], .fe-sel-bar .ui-picker').count()) === 0,
+);
 if (shots) await h.screenshot({ path: `${shots}/mp-select.png` });
 await h.locator('.fe-tile[data-fighter="rampage"]').click();
 await h.locator('.fe-select-ok').click();
 await h.waitForSelector('.ol-fighter-pick', { state: 'visible' });
 await w(500);
 check('lobby shows the chosen fighter', (await h.locator('.ol-fighter-pick').textContent()).includes('Titan'));
-check('guest sees the host fighter in the players list', (await g.locator('.ol-members').textContent()).includes('Titan'));
+check(
+  'guest sees the host fighter in the players list',
+  (await g.locator('.ol-members').textContent()).includes('Titan'),
+);
 // Back from the picker changes nothing.
 await h.locator('.ol-fighter-pick').click();
 await h.locator('.fe-tile[data-fighter="necro"]').click();
