@@ -2954,7 +2954,7 @@ export class FightArenaScene implements ArenaScene {
             down: pc === 'knockdown' || pc === 'gettingUp',
             // Openings: stunned, blinded, or stuck in a landing squat.
             helpless: pc === 'stunned' || p.combatant.blinded || p.landHoldS > 0,
-            attacking: p.combo.attack !== null || (p.caster?.cast ?? null) !== null,
+            attacking: !this.isFrozen(p) && (p.combo.attack !== null || (p.caster?.cast ?? null) !== null),
             cursed: p.combatant.decayLeftS > 0,
             maxHp: p.combatant.stats.maxHp,
             // In the recovery of a blow it has thrown (A3): past the active frames of its attack.
@@ -4106,7 +4106,7 @@ export class FightArenaScene implements ArenaScene {
   /** The opponent's cast under way, as a player can see it: how far it reaches and whether it is the ultimate. */
   private foeCastOf(p: FighterEntity): { reachM: number; ult: boolean } | null {
     const cast = p.caster?.cast;
-    if (!cast) return null;
+    if (!cast || this.isFrozen(p)) return null; // a frozen caster's wind-up is not going anywhere
     const d = cast.def.delivery;
     const reach =
       d.type === 'nova' ? d.radiusM + (d.atTarget ? cast.def.aimRangeM : 0) : Math.max(2.5, cast.def.aimRangeM);

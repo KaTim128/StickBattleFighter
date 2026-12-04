@@ -385,6 +385,8 @@ export class FighterBrain {
     // there, or searches unpredictably, guarding now and then.
     if (!t) return this.unsighted(v, out);
     this.lastSeen = { x: t.x, y: t.y, atS: now, vx: t.vx, vy: t.vy };
+    // A foe frozen in Time Stop cannot strike, cast or dodge: nothing it is doing is a threat to read (Chronos's Time Stop, owner 04/12/2026).
+    const reacting = !t.frozen;
     const diff = v.difficulty;
     const d = v.design;
     this.readPosture(v);
@@ -395,7 +397,7 @@ export class FighterBrain {
 
     // Cast awareness: it reads the opponent's wind-up. Inside its reach it gives ground before the ability goes off; a smart tier
     // also gets in to interrupt an ultimate (see `pickAbility`), and one that cannot be seen coming is simply taken.
-    if (v.foeCast && diff.castAwareness > 0 && now >= this.nextCastReadS) {
+    if (reacting && v.foeCast && diff.castAwareness > 0 && now >= this.nextCastReadS) {
       this.nextCastReadS = now + Math.max(0.35, diff.reactionS * 2);
       if (dist < v.foeCast.reachM + 1 && v.random() < diff.castAwareness * (v.foeCast.ult ? 0.8 : 0.5)) {
         if (!(v.foeCast.ult && diff.castAwareness >= 0.6 && dist < 3.2))
@@ -413,7 +415,7 @@ export class FighterBrain {
     const swingRate = this.playerSwings.length / 4;
     // Anticipating (smarter opponents): close to a player who keeps swinging, it defends before
     // the blow lands (a fast jab beats any reaction; a read does not).
-    if (diff.adapts && dist < v.meleeReachM * 1.5 && swingRate > 0.3 && now >= this.nextReadS && !s.busy) {
+    if (reacting && diff.adapts && dist < v.meleeReachM * 1.5 && swingRate > 0.3 && now >= this.nextReadS && !s.busy) {
       this.nextReadS = now + Math.max(0.3, diff.reactionS * 3);
       if (v.random() < diff.defendSkill * 0.6) {
         const block = d.defence === 'block' || (d.defence === 'mixed' && v.random() < 0.5);
@@ -424,6 +426,7 @@ export class FighterBrain {
     }
     // A3: a player who swings on a steady beat is met just before the next swing (a read, not a reaction).
     if (
+      reacting &&
       diff.adapts &&
       this.playerSwings.length >= 3 &&
       now >= this.nextReadS &&
@@ -443,7 +446,7 @@ export class FighterBrain {
       }
     }
     // Reading an incoming blow: after its reaction time, it may dodge or block (by personality).
-    if (t.attacking && dist < 2.4) {
+    if (reacting && t.attacking && dist < 2.4) {
       if (this.threatSeenS < 0) this.threatSeenS = now;
       if (!this.threatHandled && now - this.threatSeenS >= diff.reactionS) {
         this.threatHandled = true;
@@ -471,8 +474,8 @@ export class FighterBrain {
       out.move = { x: -toward.y * this.strafe * 0.45, y: toward.x * this.strafe * 0.45 };
       return out;
     };
-    if (now < this.hesitateUntilS) return hesitating();
-    if (diff.hesitatePerS > 0 && v.random() < diff.hesitatePerS * dtS) {
+    if (reacting && now < this.hesitateUntilS) return hesitating();
+    if (reacting && diff.hesitatePerS > 0 && v.random() < diff.hesitatePerS * dtS) {
       this.hesitateUntilS = now + 0.4 + v.random() * 0.5;
       return hesitating();
     }
@@ -627,6 +630,8 @@ export class FighterBrain {
       out.move = away(0.3, 0.3); // give it room to get up, then meet it
       return out;
     }
+    // Time Stop (CH2): a frozen foe in reach is struck from where he stands; no slipping back or sidestepping while the blows are pouring in.
+    if (t.frozen && dist <= reach * 1.2) return out;
     if (now < this.retreatUntilS && !punishing && !v.forceEngage) {
       out.move = away(1, 0.4); // hit and run: slip back out
       return out;

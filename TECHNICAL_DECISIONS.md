@@ -1661,3 +1661,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Matrix `docs/qa/balance-matrix-04-12-2026-tune-7.md` (5 seeds per side, Expert): Rampage 57 %, Reson 52 %, Necro 48 %. Rampage is now above the 47-55 % band; the summoned brute's effect is not in the matrix (summons are not measured), so the Necro figure understates the change.
 - Open Zone: the OPPONENT switch now starts OFF on every new Open Zone fight (`?fightback=1` turns it on). Tutorial and tournaments unchanged.
 - Status: accepted. Real-device checks not done.
+
+## TD-221: Chronos's computer player keeps striking a frozen opponent in Time Stop (04/12/2026, owner)
+- Context: the owner saw Chronos's computer player step away while using Time Stop. Investigation: a frozen foe still reported any cast or attack it had started, so the brain read it as a threat and could dodge, cancel its wind-up or hesitate.
+- Decision: a frozen foe is never read as a threat (no cast-awareness, anticipating, dodge reading or hesitation); the scene reports a frozen foe as not attacking and with no wind-up; and in reach of a frozen foe the computer holds its ground and strikes instead of sidestepping or slipping back.
+- Not reproduced: in six seeded 30 s fights, Chronos never entered the dodging state during Time Stop, before or after the change; the visible sidestep may be the strafe between strikes, which is now suppressed in reach. Real-device or live check still needed.
+- Status: accepted; `tests/integration/scenes/chronos-ai-time-stop.test.ts`.

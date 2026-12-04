@@ -975,3 +975,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Inferno Fire Beam: he does not move from charge to end; reaches 8 m.
 - [ ] Tutorial: the dummy never fights back, the stick never dodges, practice crates can be picked up and thrown, Next is large.
 - [ ] Open Zone: the OPPONENT switch starts OFF; flipping it on makes the dummy fight back.
+- [ ] Chronos (computer) uses Time Stop and keeps striking the frozen player without stepping away.
