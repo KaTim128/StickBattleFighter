@@ -512,7 +512,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     };
     const retry = (detail?: string): void => {
       if (note.classList.contains('final') || reconnectTimer) return;
-      if (attempts >= 15) return finish('Could not reconnect to the room.');
+      if (attempts >= 15) {
+        finish('Could not reconnect to the room.');
+        return;
+      }
       attempts++;
       showNote(detail ? `Connection lost: ${detail}. Reconnecting...` : 'Connection lost: reconnecting...');
       reconnectTimer = setTimeout(() => {
@@ -1101,7 +1104,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   };
   // Leave (owner, 13/11/2026): every mode goes straight back to the main menu (the title).
   let leave = (): void => {
-    if (onlineLeave) return onlineLeave();
+    if (onlineLeave) {
+      onlineLeave();
+      return;
+    }
     menu.setOpen(false);
     front.setOpen(true, 'title');
   };

@@ -907,6 +907,7 @@
       .ol-code { font: 900 calc(var(--olu) * 2.1)/1 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.2em; }
       .ol-code-field { min-width: 160px; text-align: center; padding: 6px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); }
       .ol-leave { display: flex; gap: calc(var(--olu) * 0.6); }
+      /* biome-ignore lint/complexity/noImportantStyles: the danger border must beat the button's own border rule */
       .ol-danger { border-color: rgba(255, 110, 110, 0.7) !important; }
       .ol-row { display: flex; gap: calc(var(--olu) * 0.8); flex-wrap: wrap; justify-content: center; }
       .ol-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: calc(var(--olu) * 0.9); min-height: 0; align-items: stretch; }
@@ -1232,6 +1233,7 @@
       .tut-actions .tut-skip-step { background: transparent; color: inherit; border: 1px solid rgba(232, 237, 245, 0.35); }
       /* The control or bar a step is about: a bright pulsing ring, above everything else on screen. */
       /* Thin, so a ring never covers a number or a bar's end. */
+      /* biome-ignore lint/complexity/noImportantStyles: the highlight must beat the highlighted control's own outline */
       .tut-hl { outline: 2px solid #ffe14a !important; outline-offset: 1px; border-radius: 8px; animation: tut-pulse 0.9s ease-in-out infinite alternate; z-index: 40; }
       @keyframes tut-pulse { from { box-shadow: 0 0 0 0 rgba(255, 225, 74, 0.6); } to { box-shadow: 0 0 0 5px rgba(255, 225, 74, 0); } }
       /* Where the joystick works (touch): the left share of the screen, with a label that moves like the gesture it teaches. */

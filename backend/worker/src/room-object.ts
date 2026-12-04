@@ -344,13 +344,22 @@ export class RoomObject {
       return;
     }
     if (m.t === 'swap') {
-      if (room.mode !== 'open') return this.error(ws, 'wrong-phase', 'Not in an Open Zone.');
+      if (room.mode !== 'open') {
+        this.error(ws, 'wrong-phase', 'Not in an Open Zone.');
+        return;
+      }
       const r = room.swapInFight(id, m.fighter, m.equipped);
-      if (!r.ok) return this.error(ws, r.code, r.message);
+      if (!r.ok) {
+        this.error(ws, r.code, r.message);
+        return;
+      }
       if (this.sim.swap(seat, m.fighter, m.equipped))
         this.broadcastAll({ t: 'swap', seat, fighter: m.fighter, ...(m.equipped ? { equipped: m.equipped } : {}) });
     } else if (m.t === 'stop') {
-      if (room.mode !== 'open') return this.forfeit(room, seat);
+      if (room.mode !== 'open') {
+        this.forfeit(room, seat);
+        return;
+      }
       this.broadcastAll({ t: 'result', winner: 'p1', by: 'ended' });
       room.finish();
       room.touch(t);
