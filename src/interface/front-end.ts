@@ -215,7 +215,7 @@ export class FrontEnd {
       difficulty: o.difficulties.find((d) => d.id === 'easy')?.id ?? o.initial.difficulty,
       opponent: o.opponents[0]?.id ?? '',
       spectate: false,
-      fightBack: true,
+      fightBack: false, // Open Zone always starts with the OPPONENT switch off (owner, 04/12/2026)
       dummyActive: false,
     };
     for (const f of o.fighters) this.names.set(f.id, f.name);

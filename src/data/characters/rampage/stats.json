@@ -1,6 +1,6 @@
 {
   "id": "rampage-stats",
-  "maxHp": 1200,
+  "maxHp": 1260,
   "maxStamina": 100,
   "staminaRegenPerS": 34,
   "staminaRegenDelayS": 0.8,
@@ -15,7 +15,7 @@
     "footRadiusM": 0.38,
     "massKg": 140
   },
-  "power": 1.0,
+  "power": 1.06,
   "defence": 1.235,
   "critChance": 0.04,
   "critMultiplier": 1.6,

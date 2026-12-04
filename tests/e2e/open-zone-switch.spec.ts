@@ -23,19 +23,19 @@ test('Open Zone: the opponent switch sits in the top bar and flips the opponent 
   await expect(page.locator('.front-end [data-opponent-ai]')).toHaveCount(0);
   await expect(page.locator('.front-end')).not.toContainText('Opponent fights');
 
-  // In the fight: the switch is in the top bar's middle, ON by default, and flips the opponent.
+  // In the fight: the switch is in the top bar's middle, OFF by default (owner, 04/12/2026), and flips the opponent.
   await page.goto('/?character=inferno&opponent=training-dummy&practice=&play=&mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   const sw = page.locator('.top-hud .th-centre .th-switch');
   await expect(sw).toBeVisible();
-  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
   const fightBack = (): Promise<boolean> =>
     page.evaluate(
       () =>
         (window as unknown as { __stickmanDebug: { sceneRef: { fightBack: boolean } } }).__stickmanDebug.sceneRef
           .fightBack,
     );
-  expect(await fightBack()).toBe(true);
+  expect(await fightBack()).toBe(false);
   // Touch-sized, and not overlapping either health bar.
   const box = (await sw.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(26);
@@ -44,10 +44,10 @@ test('Open Zone: the opponent switch sits in the top bar and flips the opponent 
     if (b) expect(box.x + box.width <= b.x || box.x >= b.x + b.width || box.y >= b.y + b.height).toBe(true);
   }
   await sw.click();
-  await expect(sw).toHaveAttribute('aria-checked', 'false');
-  expect(await fightBack()).toBe(false);
-  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
   expect(await fightBack()).toBe(true);
+  await sw.click();
+  expect(await fightBack()).toBe(false);
 
   // Not in a tournament match or any other mode.
   await page.goto('/?character=inferno&opponent=shroud&play=&mute');

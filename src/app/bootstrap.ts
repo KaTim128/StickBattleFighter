@@ -439,12 +439,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               params.get('mode') === 'tournament' && params.has('match') && params.has('watch')
                 ? WATCHED_AI_DIFFICULTY // a computer-versus-computer tournament battle is always Expert
                 : (onlineInfo?.difficulty ?? params.get('difficulty') ?? undefined),
-            fightBack: params.has('tutorial') ? false : params.get('fightback') !== '0',
+            // Open Zone (practice) starts with the opponent off: it fights only when the switch was turned on (`?fightback=1`).
+            fightBack: params.has('tutorial')
+              ? false
+              : params.has('practice')
+                ? params.get('fightback') === '1'
+                : params.get('fightback') !== '0',
             // One Open Zone toggle: the opponent moves and fights (dummy included) or stands still and passive (`?fightback=0`); `?dummy=active` still forces it on.
             dummyActive: params.has('tutorial')
               ? false
               : params.has('practice')
-                ? params.get('fightback') !== '0'
+                ? params.get('fightback') === '1'
                 : params.get('dummy') === 'active',
             // A tournament match ends; `watch` is an AI battle the player watches (owner, 13/11/2026).
             match:
@@ -1307,7 +1312,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (setup.arena !== 'office') next.set('scene', setup.arena);
       next.set('opponent', setup.opponent);
       next.set('difficulty', setup.difficulty);
-      if (setup.fightBack === false) next.set('fightback', '0');
+      if (setup.fightBack) next.set('fightback', '1');
       next.set('practice', '');
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');

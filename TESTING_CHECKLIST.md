@@ -974,3 +974,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Voltar online: Thunder Circuit swapped in looks and plays the same on the opponent's screen.
 - [ ] Inferno Fire Beam: he does not move from charge to end; reaches 8 m.
 - [ ] Tutorial: the dummy never fights back, the stick never dodges, practice crates can be picked up and thrown, Next is large.
+- [ ] Open Zone: the OPPONENT switch starts OFF; flipping it on makes the dummy fight back.

@@ -1655,3 +1655,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Decision: every blow is now a circle (1.6 m reach plus the enemy's radius) round him, so anyone in range is hit once per blow; knockback pushes away from him. New flurry field `tracks`: each step he turns (12 rad/s) to face the nearest enemy he can see within 6 m, else the way he is steered; the blows, their swish and the environment hit use that facing. A blinded or darkened Goliath (`host.sees` false) finds nobody and keeps his steered facing, but his blows still land on whoever is inside the circle, because the circle needs no aim. Damage, duration, animation, uppercut rule, walking and engage distance (2 m) are unchanged. Walking still follows the stick, so he can walk one way and face another.
 - Trade-offs: the ultimate is stronger against enemies who circle him; Goliath is not in the balance matrix, so that is unmeasured. Protocol 8 (server and clients must share the simulation).
 - Status: accepted; `tests/integration/scenes/goliath-barrage-around.test.ts` (front, behind, both sides, diagonal, enemy moving round, blind, out of reach) and `tests/integration/online/online-goliath-barrage.test.ts` (server plus the enemy's phone).
+
+## TD-220: Balance nudges for Skeleton Brute, Rampage and Reson; Open Zone opponent starts off (04/12/2026, owner)
+- Skeleton Brute (Necro's summon) maxHp 140 to 120. Rampage (shown as Titan) maxHp 1200 to 1260, power 1.00 to 1.06. Reson power 1.19 to 1.25.
+- Matrix `docs/qa/balance-matrix-04-12-2026-tune-7.md` (5 seeds per side, Expert): Rampage 57 %, Reson 52 %, Necro 48 %. Rampage is now above the 47-55 % band; the summoned brute's effect is not in the matrix (summons are not measured), so the Necro figure understates the change.
+- Open Zone: the OPPONENT switch now starts OFF on every new Open Zone fight (`?fightback=1` turns it on). Tutorial and tournaments unchanged.
+- Status: accepted. Real-device checks not done.
