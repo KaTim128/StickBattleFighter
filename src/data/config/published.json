@@ -13,19 +13,39 @@
         }
       }
     },
+    "rampage": {
+      "abilities": {
+        "ult": {
+          "delivery.outgoingDamageFactor": 1.12,
+          "delivery.sizeFactor": 1.2
+        }
+      },
+      "stats": {
+        "defence": 1.25
+      }
+    },
     "shroud": {
       "stats": {
         "power": 1.07
+      }
+    },
+    "vexoris": {
+      "stats": {
+        "defence": 1.1,
+        "maxHp": 980
       }
     },
     "voltar": {
       "abilities": {
         "a2": {
           "payload.stunS": 1
+        },
+        "a5": {
+          "castS": 1.5
         }
       },
       "stats": {
-        "power": 1.02
+        "power": 1.03
       }
     }
   },
