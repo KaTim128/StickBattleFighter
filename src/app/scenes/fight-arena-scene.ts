@@ -2512,6 +2512,13 @@ export class FightArenaScene implements ArenaScene {
       blowsOn.set(q.target, n);
       const stacked = Math.min(2, 1 + 0.12 * (n - 1));
       const landed = this.applyStrike(q.attacker, q.target, { ...q.s, damage: q.s.damage * stacked });
+      // Q6: a dodge already under way still saves the target. Make it read as a real near miss, not a silent gap among the hits:
+      // the blow whistles past, the dodger leaves an afterimage where the blow went through, and the frame shudders a little.
+      if (!landed && q.target.combatant.invulnerable && !q.target.combatant.isKo) {
+        this.ghosts.push({ x: q.target.x, y: q.target.y, facing: q.target.facing, ageS: 0, lifeS: 0.35 });
+        this.queueSound('heavy-whoosh', 0.9);
+        this.shake.addTrauma(0.12);
+      }
       const after = q.target.body?.linvel();
       if (landed && after && !q.target.combatant.isKo) {
         const acc = push.get(q.target) ?? { x: 0, y: 0 };

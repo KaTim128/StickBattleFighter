@@ -986,3 +986,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [ ] (05/12/2026, 1C) Fighter select on a phone: fighters appear without a freeze, flip between them smoothly, and on reload appear at once from the cache with the same look.
 - [ ] (05/12/2026, 1D) On a phone, admin fighter settings: edit a field with the keypad, tap Done. The panel stays open with the edit kept (nothing under Done is pressed). Local Save shows "Saved on this device (Local Save)." Typing a name and tapping Confirm on the title screen does not start a fight.
+- [ ] (05/12/2026, Q6) Chronos Time Stop: dodge just as time stops. On resume the blows whistle past you with afterimages and a small shake, and no damage lands.

@@ -1692,6 +1692,7 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
   - `fighter-brain`: a frozen foe is fought hand to hand (abilities don't run during a stop). It is struck only from inside 0.75× reach (`FROZEN_SWING_K`), and Chronos steps in when further away. Strings run back to back.
   - `applyStrike`: a blow on a frozen fighter is queued as `unblockable` and `held`. No guard, parry or counter catches it, from front or behind. A dodge already under way when time stopped still saves the target (the plan's default for Q6). Cooldowns, recovery, the stacking rule and the push cap are unchanged.
   - `PROTOCOL_VERSION` 9 → 10, because the Worker runs the same simulation.
+- **Q6 feel (05/12/2026):** a held blow that meets a dodge already under way still misses, and now reads as a near miss. A whoosh sounds, the dodger leaves an afterimage, and the frame shudders slightly. This is presentation only (no damage or timing change, so no protocol bump). Test: `chronos-time-stop-hits.test.ts` (dodging target loses 0 HP and leaves afterimages).
 - **Result:** 5–9 held blows per stop in the test cases (was 0–1 at the edge). Chronos's win rate in the Expert matrix went from 41 % to 55 % (4 seeds; `docs/qa/balance-matrix-05-12-2026-chronos-{before,after}.md`). That is at the top of the 47–55 % band.
 - **Status:** accepted.
 

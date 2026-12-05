@@ -12,7 +12,11 @@ const STEP = 1 / 60;
  * Planner §4.1 (owner, 05/12/2026): during Time Stop, Chronos (the computer) keeps landing blows on the frozen opponent for the whole window,
  * whatever the starting gap, and the held blows land on resume even if the frozen fighter had its guard up (a fighter held in time cannot guard).
  */
-async function timeStop(gapM: number, guard: boolean): Promise<{ held: number; lost: number; stopFrames: number }> {
+async function timeStop(
+  gapM: number,
+  guard: boolean,
+  dodging = false,
+): Promise<{ held: number; lost: number; stopFrames: number; ghosts: number }> {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
     { ...TRAINING_YARD, playerStart: { x: 14, y: 13 }, dummyStart: { x: 14 + gapM, y: 13 } },
@@ -35,21 +39,27 @@ async function timeStop(gapM: number, guard: boolean): Promise<{ held: number; l
   let stopFrames = 0;
   let hpAtStop = -1;
   let lost = 0;
+  let ghosts = 0;
   for (let i = 0; i < 60 * 40; i++) {
     step();
     const v = scene.timeStopView;
     if (v.active) {
-      if (hpAtStop < 0) hpAtStop = scene.playerFighter.combatant.hp;
+      if (hpAtStop < 0) {
+        hpAtStop = scene.playerFighter.combatant.hp;
+        // A dodge already under way when time stopped: its protection is part of the frozen state.
+        if (dodging) scene.playerFighter.combatant.grantInvulnerability(5);
+      }
       stopFrames++;
       held = Math.max(held, v.held);
     } else if (hpAtStop >= 0) {
       for (let k = 0; k < 6; k++) step();
       lost = hpAtStop - scene.playerFighter.combatant.hp;
+      ghosts = (scene as unknown as { ghosts: unknown[] }).ghosts.length;
       break;
     }
   }
   scenes.clear();
-  return { held, lost, stopFrames };
+  return { held, lost, stopFrames, ghosts };
 }
 
 describe('Chronos Time Stop: repeated blows on the frozen opponent', () => {
@@ -72,5 +82,14 @@ describe('Chronos Time Stop: repeated blows on the frozen opponent', () => {
     expect(guarded.held).toBeGreaterThanOrEqual(4);
     // Blocked blows would only chip (a small fraction); unguardable held blows cost about as much as with no guard.
     expect(guarded.lost).toBeGreaterThan(open.lost * 0.5);
+  }, 120_000);
+
+  it('a dodge under way saves the target and the near miss shows (Q6): no damage, afterimages where the blows passed', async () => {
+    const hit = await timeStop(1.1, false);
+    const dodged = await timeStop(1.1, false, true);
+    expect(dodged.held).toBeGreaterThanOrEqual(4);
+    expect(dodged.lost, 'the dodge still saves them').toBe(0);
+    expect(dodged.ghosts, 'each dodged blow leaves an afterimage').toBeGreaterThan(0);
+    expect(hit.ghosts, 'blows that land leave none').toBe(0);
   }, 120_000);
 });
