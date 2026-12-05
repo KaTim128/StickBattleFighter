@@ -1694,3 +1694,22 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
   - `PROTOCOL_VERSION` 9 → 10, because the Worker runs the same simulation.
 - **Result:** 5–9 held blows per stop in the test cases (was 0–1 at the edge). Chronos's win rate in the Expert matrix went from 41 % to 55 % (4 seeds; `docs/qa/balance-matrix-05-12-2026-chronos-{before,after}.md`). That is at the top of the 47–55 % band.
 - **Status:** accepted.
+
+## TD-224: Select strips are encoded off the main thread and cached as PNG blobs (05/12/2026, plan 1C)
+- **Context:** Profiled the select screen in headless Chromium at 4× CPU throttle. The frame p95 was already 16.7 ms, but drawing the strips produced long tasks of up to 457 ms (desktop) and 477 ms (mobile). The causes were:
+  - a synchronous `toDataURL` of the 10 080 px strip, about 130 ms on its own;
+  - every chunked read-back rendering the whole 30-frame sheet.
+- **Decision:**
+  - `renderIdleStrips` encodes with async `canvas.toBlob` and plays the strip from an object URL. It falls back to `toDataURL` where blobs are unavailable.
+  - Each read-back draws only its own frames; the others are hidden.
+  - The page gets a turn after building the frames and between read-backs.
+  - `strip-cache` stores the blob, not the page-bound URL, and makes a fresh object URL on read. `STRIP_RENDERER_VERSION` goes from 2 to 3, so old data-URL entries are ignored.
+- **Result (4× throttle):**
+  - Longest task: desktop 457 → 165 ms, mobile 477 → 197 ms.
+  - Total long-task time: desktop 885 → 774 ms, mobile 905 → 751 ms.
+  - The strips look the same in before/after screenshots, both freshly drawn and reloaded from the cache.
+- **Not done:**
+  - Reusing one `StickmanView` per frame: frames would have to be drawn one at a time, which means more read-backs.
+  - Changing the drop-shadow filters: this would change how the strips look.
+  - The plan's "no task over 50 ms" target is met only without throttling (about 41–49 ms estimated at 1×), not at 4×.
+- **Status:** accepted.

@@ -1267,3 +1267,16 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
   - Chronos's Expert matrix win rate went from 41 % to 55 %.
 - Not yet watched in a browser.
 - The site needs a Worker deploy after the Pages deploy (protocol 10).
+
+## 05/12/2026 — Phase 1C: select-screen strip drawing (TD-224)
+- Files:
+  - `src/rendering/portraits.ts`: async PNG encoding, per-chunk visibility, yields.
+  - `src/rendering/strip-cache.ts`: blob storage, `toStored`/`fromStored`, renderer version 3.
+  - `tests/unit/rendering/strip-cache.test.ts`: two new tests.
+- Verified (headless Chromium, 4× CPU throttle, Playwright profiling script):
+  - Longest task: desktop 457 → 165 ms, mobile 477 → 197 ms.
+  - Frame p95 still 16.7 ms.
+  - The select screen looks the same, both freshly drawn and on reload from IndexedDB (a blob URL).
+- Not checked on real phones.
+- Site-only change, so no protocol bump.
+- Next: Phase 1D (admin keypad Done tap-through).

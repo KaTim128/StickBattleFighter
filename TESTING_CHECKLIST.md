@@ -983,3 +983,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Online lobby: a guest's **Main Menu** frees the seat and shows the title; the host's **Close room** asks first.
 - [ ] Admin: fighter settings Back returns to the Admin Console; the console's ✕ shows the main menu.
 - [ ] (05/12/2026) Chronos (computer) Time Stop: he walks in and lands a string of blows for the whole stop; on resume they all hit, even if the player was guarding.
+
+- [ ] (05/12/2026, 1C) Fighter select on a phone: fighters appear without a freeze, flip between them smoothly, and on reload appear at once from the cache with the same look.

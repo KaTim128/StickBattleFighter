@@ -268,8 +268,10 @@ const SELECT_WINDOW = { heightM: 2.75, widthM: 2.1, floorM: 0.14 } as const;
 
 /** A fighter's idle animation as a strip of frames (the title screen and fighter select). */
 export interface IdleStrip {
-  /** PNG of `frames` frames side by side, each `cellW` × `cellH` px. */
+  /** PNG of `frames` frames side by side, each `cellW` × `cellH` px (an object URL, or a data URL where blobs are unavailable). */
   readonly url: string;
+  /** The PNG itself, when it was encoded as a blob: what the strip cache keeps (an object URL lives only as long as the page). */
+  readonly blob?: Blob;
   readonly frames: number;
   readonly cellW: number;
   readonly cellH: number;
@@ -282,10 +284,22 @@ export interface IdleStrip {
  * 13/11/2026: the title screen shows "the existing Stickman fighters, animated with idle/breathing
  * poses"). Each fighter's idle has its own rhythm, so the strip covers one half-cycle of it (from
  * the lowest to the highest point of the head, measured from the rig); played back and forth it
- * loops with no jump. One GPU read-back per fighter.
+ * loops with no jump. A few short GPU read-backs per fighter, PNG-encoded off the main thread.
  */
 /** The widest read-back of a select strip at once, px (well inside every GPU's texture limit). */
 const MAX_READ_PX = 4096;
+
+/** The canvas as a PNG blob, encoded asynchronously; null where `toBlob` is missing or fails (the caller falls back to a data URL). */
+function encodePng(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  if (typeof canvas.toBlob !== 'function' || typeof URL.createObjectURL !== 'function') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      canvas.toBlob((b) => resolve(b), 'image/png');
+    } catch {
+      resolve(null);
+    }
+  });
+}
 
 export async function renderIdleStrips(
   app: Application,
@@ -346,6 +360,8 @@ export async function renderIdleStrips(
       view.root.position.set(i * pitch + cellW / 2 + (stance?.backM ?? 0) * px, floorY - lift);
       sheet.addChild(view.root);
     }
+    // A turn for the page between building the frames and reading them back.
+    if (onStrip) await new Promise<void>((r) => setTimeout(r, 0));
     try {
       const strip = document.createElement('canvas');
       strip.width = cellW * frames;
@@ -356,6 +372,10 @@ export async function renderIdleStrips(
       const perRead = Math.max(1, Math.floor(MAX_READ_PX / pitch));
       for (let f0 = 0; f0 < frames; f0 += perRead) {
         const n = Math.min(perRead, frames - f0);
+        // Only this read's frames are drawn: the others are hidden, so each read-back renders a sixth of the sheet, not all of it.
+        sheet.children.forEach((c, i) => {
+          c.visible = i >= f0 && i < f0 + n;
+        });
         const canvas = app.renderer.extract.canvas({
           target: sheet,
           frame: new Rectangle(f0 * pitch, 0, pitch * n, cellH),
@@ -363,8 +383,14 @@ export async function renderIdleStrips(
         }) as HTMLCanvasElement;
         for (let i = 0; i < n; i++)
           ctx?.drawImage(canvas, i * pitch, 0, cellW, cellH, (f0 + i) * cellW, 0, cellW, cellH);
+        // The page gets a turn between read-backs, so one fighter's strip is several short tasks, not one long freeze.
+        if (onStrip && f0 + perRead < frames) await new Promise<void>((r) => setTimeout(r, 0));
       }
-      const made = { url: strip.toDataURL('image/png'), frames, cellW, cellH, spanS };
+      // Encoded off the main thread: a synchronous toDataURL of a 10 080 px strip was a 130 ms+ freeze per fighter (plan 1C).
+      const blob = await encodePng(strip);
+      const made: IdleStrip = blob
+        ? { url: URL.createObjectURL(blob), blob, frames, cellW, cellH, spanS }
+        : { url: strip.toDataURL('image/png'), frames, cellW, cellH, spanS };
       out.push(made);
       onStrip?.(defIndex, made);
     } finally {

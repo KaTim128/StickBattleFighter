@@ -8,7 +8,7 @@ import type { IdleStrip } from './portraits';
  */
 
 /** Bump when the strip drawing itself changes in a way the fighter's data does not show. */
-export const STRIP_RENDERER_VERSION = 2; // bumped for: Magix moustache face, slimmer Titan, no abs, Bohemeth arms (a drawing change does not change the fighter data hash)
+export const STRIP_RENDERER_VERSION = 3; // 3: strips stored as PNG blobs, not data URLs (plan 1C). 2 was bumped for: Magix moustache face, slimmer Titan, no abs, Bohemeth arms (a drawing change does not change the fighter data hash)
 
 const DB_NAME = 'stickman-arena-strips';
 const STORE = 'strips';
@@ -43,6 +43,32 @@ export function stripKey(id: string, drawnFrom: unknown): string | null {
   }
 }
 
+/** What is kept per strip: the PNG blob (an object URL dies with the page), or the data URL when there is no blob. */
+interface StoredStrip {
+  readonly blob?: Blob;
+  readonly url?: string;
+  readonly frames: number;
+  readonly cellW: number;
+  readonly cellH: number;
+  readonly spanS: number;
+}
+
+export function toStored(strip: IdleStrip): StoredStrip {
+  const { frames, cellW, cellH, spanS } = strip;
+  return strip.blob
+    ? { blob: strip.blob, frames, cellW, cellH, spanS }
+    : { url: strip.url, frames, cellW, cellH, spanS };
+}
+
+export function fromStored(value: unknown): IdleStrip | null {
+  const s = value as StoredStrip | undefined;
+  if (!s || typeof s.frames !== 'number') return null;
+  const { frames, cellW, cellH, spanS } = s;
+  if (s.blob instanceof Blob && typeof URL.createObjectURL === 'function')
+    return { url: URL.createObjectURL(s.blob), blob: s.blob, frames, cellW, cellH, spanS };
+  return typeof s.url === 'string' && s.url !== '' ? { url: s.url, frames, cellW, cellH, spanS } : null;
+}
+
 /** The cached strips for these keys (null where there is none), read in one transaction. */
 export async function getStrips(keys: readonly (string | null)[]): Promise<(IdleStrip | null)[]> {
   const db = await open();
@@ -55,7 +81,7 @@ export async function getStrips(keys: readonly (string | null)[]): Promise<(Idle
         new Promise<IdleStrip | null>((resolve) => {
           if (k === null) return resolve(null);
           const r = store.get(k);
-          r.onsuccess = () => resolve((r.result as IdleStrip | undefined) ?? null);
+          r.onsuccess = () => resolve(fromStored(r.result));
           r.onerror = () => resolve(null);
         }),
     );
@@ -73,7 +99,7 @@ export async function putStrip(key: string | null, strip: IdleStrip): Promise<vo
   const db = await open();
   if (!db) return;
   try {
-    db.transaction(STORE, 'readwrite').objectStore(STORE).put(strip, key);
+    db.transaction(STORE, 'readwrite').objectStore(STORE).put(toStored(strip), key);
   } catch {
     // a full or blocked store only means a slower next visit
   } finally {
