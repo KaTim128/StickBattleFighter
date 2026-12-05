@@ -1,8 +1,19 @@
-import type { LorePublisher } from '../config/publish-client';
-import { cleanLore, type LoreDoc } from '../lore/lore-doc';
+import { checkConfig } from '../config/config-check';
+import type { DocPublisher, LorePublisher } from '../config/publish-client';
+import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
 import { LORE_MAX_CHARS, type LoreChange, type LoreStore } from '../lore/lore-store';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
 import { PublishGate, TokenBox } from './publish-gate';
+import {
+  type AdminTab,
+  type DocFacts,
+  type DocKey,
+  dashboardRows,
+  defaultTab,
+  guardMessage,
+  WORKSPACES,
+  type WorkspaceId,
+} from './workspaces';
 
 /**
  * The Admin Console (owner request 30/11/2026): a compact tabbed panel over the admin tools. Fighter Configuration opens the existing
@@ -35,16 +46,6 @@ export interface AdminConsoleOptions {
   readonly lorePublisher: LorePublisher;
 }
 
-type Tab = 'fighters' | 'config' | 'lore' | 'presets' | 'permanent' | 'history';
-const TABS: readonly [Tab, string][] = [
-  ['fighters', 'Fighter Configuration'],
-  ['config', 'Game Config'],
-  ['lore', 'Lore Management'],
-  ['presets', 'Preset Management'],
-  ['permanent', 'Publish Lore'],
-  ['history', 'Version History'],
-];
-
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -61,7 +62,14 @@ function btn(label: string, onClick: () => void, cls = 'ac-btn'): HTMLButtonElem
 
 export class AdminConsole {
   readonly root: HTMLDivElement;
-  private tab: Tab = 'lore';
+  /** The workspace on show (Dashboard first) and, inside it, the pane. */
+  private ws: WorkspaceId = 'dashboard';
+  private tab: AdminTab = 'lore';
+  /** Lore entries whose text was typed but not saved: the one thing a redraw throws away (plan 2.4). */
+  private readonly dirtyEntries = new Set<string>();
+  /** The Dashboard's remote facts: set up or not, and the latest public save per document (only after "Check live"). */
+  private serverReady: boolean | null = null;
+  private live = new Map<DocKey, string>();
   private category: LoreCatalogueEntry['category'] = 'Fighters';
   private readonly body: HTMLDivElement;
   private readonly note: HTMLDivElement;
@@ -83,20 +91,16 @@ export class AdminConsole {
     const head = el('div', 'ac-head');
     head.append(
       el('strong', '', 'ADMIN CONSOLE'),
-      btn(
-        '✕',
-        () => {
-          this.close();
-          this.o.onDismiss?.();
-        },
-        'ac-close',
-      ),
+      btn('✕', () => this.requestClose(), 'ac-close'),
     );
     this.tabs = el('div', 'ac-tabs');
     this.body = el('div', 'ac-body');
     this.note = el('div', 'ac-note');
     this.note.setAttribute('role', 'status');
     this.root.append(head, this.tabs, this.body, this.note);
+    this.root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.open_) this.requestClose();
+    });
     parent.appendChild(this.root);
     this.loreGate = new PublishGate<LoreDoc>({
       publisher: this.o.lorePublisher,
@@ -117,10 +121,11 @@ export class AdminConsole {
     return this.open_;
   }
 
-  open(): void {
+  /** Open the console; `ws` picks the workspace (the Dashboard by default, the Fighters one when fighter settings return here). */
+  open(ws: WorkspaceId = 'dashboard'): void {
     this.open_ = true;
     this.root.hidden = false;
-    this.render();
+    this.showWorkspace(ws);
   }
 
   close(): void {
@@ -132,28 +137,172 @@ export class AdminConsole {
     this.note.textContent = text;
   }
 
+  /** Ask before leaving when typed text would be lost; true when the move may go ahead. */
+  private mayLeave(): boolean {
+    const msg = guardMessage([{ what: 'lore text', dirty: this.dirtyEntries.size > 0 }]);
+    return msg === null || window.confirm(msg);
+  }
+
+  private requestClose(): void {
+    if (!this.mayLeave()) return;
+    this.close();
+    this.o.onDismiss?.();
+  }
+
+  private showWorkspace(ws: WorkspaceId, tab?: AdminTab): void {
+    this.ws = ws;
+    this.tab = tab ?? defaultTab(ws) ?? this.tab;
+    this.say('');
+    this.render();
+  }
+
+  private go(ws: WorkspaceId, tab?: AdminTab): void {
+    if (!this.mayLeave()) return;
+    this.showWorkspace(ws, tab);
+  }
+
   private render(): void {
+    this.dirtyEntries.clear(); // a redraw rebuilds every text box from what is saved
     this.tabs.replaceChildren(
-      ...TABS.map(([id, label]) => {
-        const b = btn(
-          label,
-          () => {
-            this.tab = id;
-            this.say('');
-            this.render();
-          },
-          `ac-tab${id === this.tab ? ' on' : ''}`,
-        );
-        return b;
-      }),
+      ...WORKSPACES.map((w) => btn(w.label, () => this.go(w.id), `ac-tab ac-ws${w.id === this.ws ? ' on' : ''}`)),
     );
     this.body.replaceChildren();
+    if (this.ws === 'dashboard') {
+      this.dashboard();
+      return;
+    }
+    const space = WORKSPACES.find((w) => w.id === this.ws);
+    // Back always returns to the Dashboard; a workspace with several panes also shows a strip to move between them.
+    const bar = el('div', 'ac-bar ac-subbar');
+    bar.append(btn('‹ Dashboard', () => this.go('dashboard'), 'ac-btn ac-back'));
+    if (space && space.tabs.length > 1)
+      for (const [id, label] of space.tabs)
+        bar.append(btn(label, () => this.go(this.ws, id), `ac-chip ac-sub${id === this.tab ? ' on' : ''}`));
+    this.body.append(bar);
     if (this.tab === 'fighters') this.fighters();
     else if (this.tab === 'config') this.configPane();
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'presets') this.presetsPane();
     else if (this.tab === 'permanent') this.permanentPane();
     else this.historyPane();
+  }
+
+  // ---- Dashboard: where every document stands, and the way into each workspace
+
+  private docFacts(): DocFacts[] {
+    const facts: DocFacts[] = [];
+    const store = this.o.config?.store;
+    if (store)
+      facts.push({
+        doc: 'config',
+        label: 'Game Config',
+        unpublished: store.localChanges().length,
+        problems: checkConfig(store.effective()),
+        workspace: 'config',
+      });
+    const lore = this.o.lore;
+    facts.push({
+      doc: 'lore',
+      label: 'Lore',
+      unpublished: this.changes().length,
+      problems: checkLore(cleanLore({ entries: { ...lore.publishedEntries(), ...lore.tempEntries() } })),
+      workspace: 'lore',
+    });
+    return facts;
+  }
+
+  private publisherOf(doc: DocKey): DocPublisher<unknown> | null {
+    return doc === 'lore' ? this.o.lorePublisher : (this.o.config?.publisher ?? null);
+  }
+
+  private dashboard(): void {
+    const status = el('p', 'ac-line ac-small');
+    const serverText = (): string =>
+      this.serverReady === null
+        ? 'Checking whether Public Save is set up…'
+        : this.serverReady
+          ? 'Public Save is set up on the server.'
+          : 'Public Save is not set up on this build, so nothing can be published from here.';
+    status.textContent = serverText();
+    this.body.append(
+      el(
+        'p',
+        'ac-line',
+        'Where each document stands. Local changes stay on this device until they are published to GitHub.',
+      ),
+      status,
+    );
+    if (this.serverReady === null) {
+      const probe = this.o.lorePublisher.available ? this.o.lorePublisher.configured() : Promise.resolve(false);
+      void probe.then((ok) => {
+        this.serverReady = ok;
+        if (this.open_ && this.ws === 'dashboard') status.textContent = serverText();
+      });
+    }
+    const list = el('div', 'ac-dash');
+    for (const row of dashboardRows(this.docFacts())) {
+      const r = el('div', `ac-row ac-item ac-dash-row ac-${row.status}`);
+      r.dataset.doc = row.doc;
+      const text = el('span', 'ac-grow');
+      text.append(el('strong', '', row.label), el('div', 'ac-small', row.summary));
+      const live = this.live.get(row.doc);
+      if (live) text.append(el('div', 'ac-small ac-live', live));
+      r.append(
+        text,
+        btn(row.doc === 'lore' ? 'Edit lore' : 'Edit config', () => this.go(row.workspace)),
+      );
+      list.append(r);
+    }
+    this.body.append(list);
+    const shortcuts = el('div', 'ac-bar');
+    shortcuts.append(
+      btn('Edit fighters', () => this.go('fighters')),
+      btn('Publish lore', () => this.go('publishing', 'permanent')),
+      btn('Version history', () => this.go('publishing', 'history')),
+    );
+    this.body.append(shortcuts);
+    // "Check live" asks GitHub through the server, so it needs the admin token; it never runs by itself.
+    if (this.token.value && this.serverReady !== false)
+      this.body.append(btn('Check live versions', () => void this.checkLive(), 'ac-btn ac-primary'));
+    else if (this.serverReady !== false)
+      this.body.append(
+        el(
+          'p',
+          'ac-line ac-small',
+          'To see the latest public save of each document, type the admin token in a Public Save tab first.',
+        ),
+      );
+    this.body.append(
+      el(
+        'p',
+        'ac-line ac-small',
+        'The published date comes from GitHub history; it is not stored in the published files.',
+      ),
+    );
+  }
+
+  private async checkLive(): Promise<void> {
+    this.say('Asking GitHub for the latest public saves…');
+    const next = new Map<DocKey, string>();
+    for (const doc of ['config', 'lore'] as const) {
+      const pub = this.publisherOf(doc);
+      if (!pub) continue;
+      const r = await pub.history(this.token.value);
+      if (!r.ok) {
+        this.say(r.error);
+        return;
+      }
+      const latest = r.value[0];
+      next.set(
+        doc,
+        latest
+          ? `Latest public save: ${latest.label}${latest.date ? ` · ${new Date(latest.date).toLocaleString('en-GB')}` : ''}`
+          : 'Nothing has been published yet.',
+      );
+    }
+    this.live = next;
+    this.say('');
+    this.render();
   }
 
   private manager: ConfigManager | null = null;
@@ -240,6 +389,11 @@ export class AdminConsole {
     ta.rows = 3;
     ta.maxLength = LORE_MAX_CHARS;
     ta.value = lore.text(e.key, e.fallback);
+    const saved = ta.value;
+    ta.addEventListener('input', () => {
+      if (ta.value === saved) this.dirtyEntries.delete(e.key);
+      else this.dirtyEntries.add(e.key);
+    });
     const preview = el('div', 'ac-preview');
     preview.hidden = true;
     const row = el('div', 'ac-row');

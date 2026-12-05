@@ -1,4 +1,4 @@
-import { handleConfigRequest, type PublishEnv } from 'config-service';
+import { handleConfigRequest, isPublishPath, type PublishEnv } from 'config-service';
 import { isRoomCode, makeRoomCode } from '../../../src/online/protocol';
 import {
   isCurrentProtocol,
@@ -45,7 +45,7 @@ export default {
     const headers = cors(env, origin);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
 
-    if (url.pathname.startsWith('/api/admin/config/') || url.pathname.startsWith('/api/admin/lore/')) {
+    if (isPublishPath(url.pathname)) {
       if (origin !== null && !headers['Access-Control-Allow-Origin']) return new Response('Forbidden', { status: 403 });
       const res = await handleConfigRequest(request, env, fetch, {
         client: request.headers.get('CF-Connecting-IP') ?? 'local',

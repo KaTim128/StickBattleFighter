@@ -1730,3 +1730,15 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
   - Delaying the keypad close to pointerup was rejected: it brings back the slow-feeling keypad the owner complained about.
   - A full-screen click shield was rejected: it is more DOM and has the same timing problem.
 - **Status:** accepted.
+
+## TD-226: Admin Control Centre shell and a document table for Public Save (06/12/2026, plan Phase 2)
+- **Context:** The Admin Console was one flat row of six tabs with no overview, no guard against losing typed text and no consistent way back. The Worker publish service hard-coded two documents in a route regex, and the Worker's `index.ts` repeated them in a path prefix check. Later phases (Builder, Content, Modes) need more document kinds.
+- **Decision:**
+  - `src/admin/workspaces.ts` (pure, unit-tested) defines five workspaces over the existing panes: Dashboard, Fighters (Fighter Configuration, Preset Management), Game Config, Lore & Content, Publishing (Publish Lore, Version History). Pane labels are unchanged.
+  - `AdminConsole` shows the workspaces on the existing `.ac-tabs` strip (classes `ac-tab ac-ws`, so the landscape left rail and 44 px portrait strip come for free). A workspace with several panes shows them as `.ac-chip` buttons, and every workspace has "‹ Dashboard". The console opens on the Dashboard. Fighter settings' Back reopens the Fighters workspace.
+  - The Dashboard shows one row per document (Game Config, Lore): unpublished local changes, the document's own check, a button into its workspace, and whether Public Save is set up. "Check live versions" (admin token needed, never automatic) shows the latest public save from GitHub history.
+  - Dirty guard: typed lore text that is not saved is the only thing a redraw loses. Leaving (✕, Escape, another workspace or pane, Back) asks "Discard unsaved lore text?" first. Saved local changes are not blocked; the Dashboard shows them.
+  - `publish-service.ts`: `DOCS` is exported as the one table. The route pattern, the Worker's forwarding (`isPublishPath`) and the write whitelist follow it. `RequestInfo.docs` lets tests give their own table. Messages use the document's noun (413 text and the default label no longer say "config" for lore).
+- **Not changed:** the two documents and their paths, token handling, the hash check and the simulation. No new document kind was added. No `PROTOCOL_VERSION` bump.
+- **Alternatives:** a generic workspace shell file (plan name `workspace-shell.ts`) was not split out: the shell is small and lives in `admin-console.ts` until a second workspace needs its own module (Phase 3).
+- **Status:** accepted. The Worker needs a redeploy to pick up the table (behaviour is identical for the two current documents).

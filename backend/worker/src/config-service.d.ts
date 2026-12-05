@@ -11,6 +11,8 @@ declare module 'config-service' {
     readonly CONFIG_BRANCH?: string;
     readonly GITHUB_API?: string;
   }
+  /** Whether a path is served by the publish service (the Worker forwards exactly these). */
+  export function isPublishPath(pathname: string): boolean;
   export function handleConfigRequest(
     request: Request,
     env: PublishEnv,

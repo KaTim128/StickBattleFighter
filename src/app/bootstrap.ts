@@ -1393,7 +1393,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     menu.setOpen(false);
     if (menuFromConsole && isAdminName(playerName)) {
       menuFromConsole = false;
-      adminConsole.open();
+      adminConsole.open('fighters');
       return;
     }
     menuFromConsole = false;

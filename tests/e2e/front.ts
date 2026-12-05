@@ -12,7 +12,7 @@ export async function asAdmin(page: Page): Promise<void> {
 export async function openAdminPanel(page: Page): Promise<void> {
   await expect(page.locator('.front-end [data-screen="title"]')).toBeVisible();
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Fighter Configuration' }).click();
+  await page.locator('.ac-tab', { hasText: 'Fighters' }).click(); // the Fighters workspace opens on Fighter Configuration
   await page.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();
   await expect(page.locator('.main-menu')).toBeVisible();
 }

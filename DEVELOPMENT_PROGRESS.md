@@ -1292,3 +1292,22 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
   - The new e2e fails without the guard and passes with it. It replays the event order, because the test runner's Chromium does not synthesise the click from a touch.
 - Not verified on a real phone, and the reported tournament-page jump itself was not reproduced. It is the same mechanism with a different button underneath.
 - Phase 1 (1A–1D) is complete. Waiting for owner approval and answers to Q1–Q12 before Phase 2.
+
+## 06/12/2026 — Phase 2: Admin Control Centre foundation (TD-226)
+- Files:
+  - new `src/admin/workspaces.ts`
+  - `src/admin/admin-console.ts` (rail, Dashboard, guard)
+  - `src/config/publish-service.ts` (`DOCS`, `isPublishPath`)
+  - `backend/worker/src/index.ts` and `config-service.d.ts`
+  - `src/app/bootstrap.ts` (Back reopens Fighters)
+  - `index.html` (dashboard rows)
+- New tests:
+  - `tests/unit/admin/workspaces.test.ts`
+  - `tests/unit/config/publish-docs-table.test.ts`
+  - `tests/e2e/admin-centre.spec.ts`
+- Updated e2e: `front.ts`, `front-end.spec.ts`, `admin-mobile.spec.ts`.
+- Verified:
+  - Dashboard, workspaces, Back, ✕ and the guard in desktop and phone browser runs.
+  - Screenshots read at 805×360, 390×844 and 1280×720.
+- Not verified: real phones; live "Check live versions" (needs the admin token and the live Worker).
+- Next: deploy the site, then the Worker (owner go-ahead). Then Phase 3 (fighter and AI administration), only on the owner's approval.

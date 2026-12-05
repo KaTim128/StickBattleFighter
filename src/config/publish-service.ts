@@ -9,7 +9,7 @@ import { CONFIG_PATH, cleanConfig, emptyConfig, parseConfig, serializeConfig } f
  *  - The GitHub token and the admin token are Worker SECRETS (never in the repository, never in browser code). Without both, every route except `status` answers 503.
  *  - The admin token is the only proof of the admin role; a player name proves nothing (TD-065). It is compared in constant time, and repeated wrong
  *    tokens from one address are refused for a while.
- *  - The service can touch exactly TWO files, the game config and the lore (`DOCS`), on ONE branch. It takes no path from the request: the route names the document.
+ *  - The service can touch exactly the files in the `DOCS` table (today the game config and the lore), on ONE branch. It takes no path from the request: the route names the document.
  *  - Whatever the browser sends is cleaned and validated again here with the same rules the game uses; the server writes its own serialisation of it.
  *  - A publish names the hash of the file the admin reviewed against; if the file has changed since, the publish is refused (409), so nobody overwrites a
  *    newer public config unseen.
@@ -53,7 +53,7 @@ export function isConfigured(env: PublishEnv): boolean {
 /** A document the service can publish: where it lives and how it is cleaned, checked and written. The route names it; the request never carries a path. */
 interface DocSpec {
   /** The name in the route (`/api/admin/<route>/...`) and the field that holds the document in requests and answers. */
-  readonly key: 'config' | 'lore';
+  readonly key: string;
   readonly noun: string;
   readonly path: string;
   empty(): unknown;
@@ -63,7 +63,8 @@ interface DocSpec {
   serialize(doc: never): string;
 }
 
-const DOCS: Readonly<Record<string, DocSpec>> = {
+/** The documents this service publishes. A new kind is one more entry here: the routes, the origin check in the Worker and the write whitelist all follow the table. */
+export const DOCS: Readonly<Record<string, DocSpec>> = {
   config: {
     key: 'config',
     noun: 'Config',
@@ -167,7 +168,7 @@ async function readFile(env: PublishEnv, gh: typeof fetch, path: string, ref: st
 /** The hash a publish must quote: of the file text exactly as it is on the branch. */
 const fileHash = (text: string): Promise<string> => sha256Hex(text);
 
-const cleanLabel = (v: unknown): string => {
+const cleanLabel = (v: unknown, noun: string): string => {
   const t =
     typeof v === 'string'
       ? v
@@ -175,10 +176,17 @@ const cleanLabel = (v: unknown): string => {
           .replace(/\s+/g, ' ')
           .trim()
       : '';
-  return t.slice(0, 80) || 'Config update';
+  return t.slice(0, 80) || `${noun} update`;
 };
 
+/** Whether a path belongs to the publish service, by the same table that serves it (the Worker forwards exactly these). */
+export function isPublishPath(pathname: string, docs: Readonly<Record<string, DocSpec>> = DOCS): boolean {
+  return Object.keys(docs).some((k) => pathname.startsWith(`/api/admin/${k}/`));
+}
+
 export interface RequestInfo {
+  /** Tests give their own document table; the Worker never does. */
+  readonly docs?: Readonly<Record<string, DocSpec>>;
   /** Who is asking (an address), for the wrong-token limit. */
   readonly client?: string;
   readonly now?: number;
@@ -191,8 +199,9 @@ export async function handleConfigRequest(
   info: RequestInfo = {},
 ): Promise<Response> {
   const url = new URL(request.url);
-  const m = /^\/api\/admin\/(config|lore)\/([a-z]+)$/.exec(url.pathname);
-  const doc = m ? DOCS[m[1]!] : undefined;
+  const docs = info.docs ?? DOCS;
+  const m = /^\/api\/admin\/([a-z][a-z-]*)\/([a-z]+)$/.exec(url.pathname);
+  const doc = m && Object.hasOwn(docs, m[1]!) ? docs[m[1]!] : undefined;
   const route = m?.[2] ?? '';
   const method = request.method;
 
@@ -247,7 +256,11 @@ export async function handleConfigRequest(
 
     // publish
     const raw = await request.text();
-    if (raw.length > MAX_BODY_BYTES) return fail(413, 'That is too large to be a config.');
+    if (raw.length > MAX_BODY_BYTES)
+      return fail(
+        413,
+        `That is too large to be ${/^[aeiou]/i.test(doc.noun) ? 'an' : 'a'} ${doc.noun.toLowerCase()} file.`,
+      );
     let body: Record<string, unknown>;
     try {
       body = JSON.parse(raw) as Record<string, unknown>;
@@ -267,7 +280,7 @@ export async function handleConfigRequest(
       );
     const text = doc.serialize(clean as never);
     if (current.text === text) return fail(400, `Nothing to publish: the public ${doc.key} already has these values.`);
-    const label = cleanLabel(body.label);
+    const label = cleanLabel(body.label, doc.noun);
     const put = await github(env, gh, `contents/${doc.path}`, {
       method: 'PUT',
       body: JSON.stringify({

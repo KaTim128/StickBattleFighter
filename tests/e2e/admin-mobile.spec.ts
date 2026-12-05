@@ -9,13 +9,15 @@ const SIZES = [
   { name: 'phone landscape', width: 844, height: 390 },
   { name: 'phone portrait', width: 390, height: 844 },
 ];
-const TABS = [
-  'Fighter Configuration',
-  'Game Config',
-  'Lore Management',
-  'Preset Management',
-  'Publish Lore',
-  'Version History',
+/** Every screen of the Control Centre: a workspace on the rail, then a pane chip where it has several. */
+const STEPS: readonly (readonly [string, string?])[] = [
+  ['Dashboard'],
+  ['Fighters'],
+  ['Fighters', 'Preset Management'],
+  ['Game Config'],
+  ['Lore & Content'],
+  ['Publishing'],
+  ['Publishing', 'Version History'],
 ];
 
 async function openConsole(page: Page): Promise<void> {
@@ -48,10 +50,12 @@ for (const size of SIZES) {
     expect(close.width).toBeGreaterThanOrEqual(44);
     expect(close.height).toBeGreaterThanOrEqual(44);
     expect(close.x + close.width).toBeLessThanOrEqual(size.width);
-    for (const tab of TABS) {
-      await page.locator('.ac-tab', { hasText: tab }).scrollIntoViewIfNeeded();
-      await page.locator('.ac-tab', { hasText: tab }).click();
-      if (tab === 'Lore Management') await page.locator('.ac-body summary').first().click();
+    for (const [space, pane] of STEPS) {
+      const tab = pane ? `${space} › ${pane}` : space;
+      await page.locator('.ac-tab', { hasText: space }).scrollIntoViewIfNeeded();
+      await page.locator('.ac-tab', { hasText: space }).click();
+      if (pane) await page.locator('.ac-chip', { hasText: pane }).click();
+      if (space === 'Lore & Content') await page.locator('.ac-body summary').first().click();
       const sizes = await page.evaluate(() => {
         const out: { what: string; h: number }[] = [];
         for (const e of document.querySelectorAll<HTMLElement>('.ac-tab, .ac-btn, .ac-chip, .ac-input'))
