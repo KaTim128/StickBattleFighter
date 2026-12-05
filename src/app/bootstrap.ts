@@ -875,7 +875,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         // The countdown's words and voice start on the same frame (owner, 13/11/2026): the supplied
         // "3, 2, 1, Fight!" clip starts with "three"; the scene's timeline follows its word times.
         // If the clip has not loaded yet, a synthesised hit marks FIGHT instead.
-        const began = fightIntro.update(scene.introState);
+        const began = fightIntro.update(scene.introState, countdownPlayed ? sound.clipHeardS() : null);
         if (began === 'three') {
           countdownPlayed = sound.playClip(countdown.ready, FIGHT_COUNTDOWN.level);
         } else if (began === 'fight') {
@@ -883,7 +883,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           fightStarted = true;
           startBattleMusic();
         }
-        if (!scene.introState && !fightStarted && !menu.isOpen) {
+        if (!scene.introState && !fightIntro.active && !fightStarted && !menu.isOpen) {
           fightStarted = true; // no intro (skipped): the music starts with the fight
           startBattleMusic();
         }

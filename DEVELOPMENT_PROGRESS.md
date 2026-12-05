@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Countdown words follow the voice (06/12/2026)
+- Owner report: the 3, 2, 1, FIGHT text was off the sound. Causes found: the words were timed to a table that was 0.09 s early on "3" and 0.11 s early on "FIGHT" against the clip's real word onsets (measured: 0.10, 0.874, 1.73, 2.71 s); each number took about 0.2 s to fade in and FIGHT about 0.13 s; the words followed game time, not the audio clock.
+- Now: once the clip plays, the words follow the audio clock minus the output latency (`SoundBoard.clipHeardS`, `COUNTDOWN_HEARD_S`); the pop-in is about 0.07 s; FIGHT! stays up 450 ms. The scene's timeline (combat unlock, server) is unchanged, so no protocol bump.
+- Checked: tsc, biome, full unit and integration suite, `front-end` and `fighter-controls` e2e, new `fight-intro-heard.test.ts`. NOT checked: the audio-driven path in a browser (the clip does not play in this headless browser, so only the game-time fallback ran), and real phones or Bluetooth output. Owner check needed.
+
 ## Fighter Controls panel redesign (06/12/2026)
 - Owner request: a better look and arrangement on desktop, and no plain browser buttons. Each key is now a card row on a fixed grid (name, key cap, Tap/Hold switch); a Hold adds one line with a minus/plus stepper for its time; Reset and Done stay pinned at the bottom of the card. Selectors and behaviour unchanged (`src/interface/fighter-controls.ts`, `index.html`).
 - Checked: tsc, biome, `tests/unit/input`, `fighter-controls` and `controls` e2e (desktop); screenshots at 1280x720 and 805x360. Not checked: a real phone, other browsers.

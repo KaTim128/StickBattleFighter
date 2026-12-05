@@ -1,4 +1,22 @@
 import type { IntroPhase } from '../app/scenes/fight-arena-scene';
+import { COUNTDOWN_HEARD_S } from '../data/audio/music';
+
+/** FIGHT! stays up this long (ms) after it first shows, even though combat unlocks a moment before the voice says it. */
+const FIGHT_HOLD_MS = 450;
+
+/** The word the listener is on, from seconds of the clip heard. */
+export function phaseHeard(heardS: number): IntroPhase {
+  const H = COUNTDOWN_HEARD_S;
+  return heardS < H.three
+    ? 'lead-in'
+    : heardS < H.two
+      ? 'three'
+      : heardS < H.one
+        ? 'two'
+        : heardS < H.fight
+          ? 'one'
+          : 'fight';
+}
 
 /**
  * The fight countdown (owner, 13/11/2026: "3, 2, 1, FIGHT", no READY). Each number punches in as
@@ -12,6 +30,7 @@ export class FightIntro {
   private readonly numFace: HTMLSpanElement;
   private readonly fight: HTMLDivElement;
   private shown: IntroPhase | 'none' = 'none';
+  private fightShownAt = 0;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -31,12 +50,27 @@ export class FightIntro {
     parent.appendChild(this.root);
   }
 
+  /** The countdown is on screen (the scene's intro may already be over while the last word waits for the voice). */
+  get active(): boolean {
+    return this.shown !== 'none';
+  }
+
   /**
    * Follow the scene's intro. Returns the phase that just began (so the caller can start the voice
-   * on the same frame), 'done' when it has finished, or null.
+   * on the same frame), 'done' when it has finished, or null. Once the voice clip is playing, `heardS` (seconds of it the listener has heard) sets
+   * which word shows, so the words land with the voice; the scene's phase still starts the clip and says when the intro is over.
    */
-  update(state: { phase: IntroPhase } | null): IntroPhase | 'done' | null {
-    const next = state?.phase ?? 'none';
+  update(state: { phase: IntroPhase } | null, heardS: number | null = null): IntroPhase | 'done' | null {
+    let next: IntroPhase | 'none' = state?.phase ?? 'none';
+    if (heardS !== null && this.shown !== 'none' && next !== 'lead-in') {
+      const heard = phaseHeard(heardS);
+      // Combat unlocks just before the voice says FIGHT, so the scene's intro can be over while the word is still to come: it waits for the voice.
+      if (next !== 'none') next = heard === 'lead-in' ? next : heard;
+      else next = heard === 'fight' ? 'fight' : this.shown;
+    }
+    // FIGHT! stays up a moment so it can be read, however early the scene's intro ends.
+    if (next === 'none' && this.shown === 'fight' && performance.now() - this.fightShownAt < FIGHT_HOLD_MS) next = 'fight';
+    if (next === 'fight' && this.shown !== 'fight') this.fightShownAt = performance.now();
     if (next === this.shown) return null;
     const was = this.shown;
     this.shown = next;

@@ -39,6 +39,12 @@ export const BATTLE_MUSIC: Readonly<Record<string, AudioTrackDef>> = {
  */
 export const FIGHT_COUNTDOWN: AudioTrackDef = { ogg: countdownOgg, mp3: countdownMp3, level: 0.95 };
 export const COUNTDOWN_WORDS_S = { three: 0.01, two: 0.86, one: 1.72, fight: 2.6 } as const;
+/**
+ * Where each word is actually heard in the clip, in seconds (measured from the audio: the first sound of each word). The words on screen follow these
+ * against the audio clock, so they land with the voice (owner, 06/12/2026: the text was off the sound). The scene's own timeline above is
+ * unchanged: it decides when combat unlocks and runs on the server too.
+ */
+export const COUNTDOWN_HEARD_S = { three: 0.1, two: 0.874, one: 1.73, fight: 2.71 } as const;
 
 /**
  * Menu music (owner, 13/11/2026): the owner's supplied "Pulse" epic track on the title screen and
