@@ -1,5 +1,18 @@
 {
   "fighters": {
+    "magix": {
+      "abilities": {
+        "a2": {
+          "delivery.rabbit.damage": 70
+        },
+        "a3": {
+          "payload.damage": 8
+        },
+        "a4": {
+          "payload.damage": 50
+        }
+      }
+    },
     "shroud": {
       "stats": {
         "power": 1.07
