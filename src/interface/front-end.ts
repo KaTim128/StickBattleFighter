@@ -1322,11 +1322,22 @@ export class FrontEnd {
 
 /** Show a stance strip on a model box: frames stepped forwards then back, so it breathes. */
 function playStrip(m: HTMLElement, s: StanceStrip): void {
-  m.style.backgroundImage = `url(${s.url})`;
-  m.style.backgroundSize = `${s.frames * 100}% 100%`;
   m.style.aspectRatio = `${s.cellW} / ${s.cellH}`;
+  // The strip is slid sideways with a transform inside a clipping box, not by animating `background-position`: a transform animation runs on the
+  // compositor with the strip's texture already on the GPU, so no frame step repaints the page's main thread (owner, 06/12/2026: still laggy on a phone).
+  let clip = m.querySelector<HTMLElement>(':scope > .fe-clip');
+  if (!clip) {
+    clip = el('div', 'fe-clip');
+    clip.append(el('div', 'fe-strip'));
+    m.append(clip);
+  }
+  const strip = clip.firstElementChild as HTMLElement;
+  strip.style.backgroundImage = `url(${s.url})`;
+  strip.style.width = `${s.frames * 100}%`;
+  // From the first frame to the last: the strip is `frames` boxes wide, so the last frame is (frames - 1) / frames of its own width away.
+  strip.style.setProperty('--fe-end', `${-((s.frames - 1) / s.frames) * 100}%`);
   // Forward on a loop: the strip's last frame leads back into its first (see renderIdleStrips).
-  m.style.animation = `fe-frames ${s.spanS}s steps(${s.frames}, jump-none) infinite`;
+  strip.style.animation = `fe-frames ${s.spanS}s steps(${s.frames}, jump-none) infinite`;
   m.classList.add('ready');
 }
 

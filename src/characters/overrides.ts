@@ -22,6 +22,8 @@ export interface FighterOverride {
   readonly stats?: Readonly<Record<string, number>>;
   /** AI profile fields (`aggression`, `attackEveryS` ...), for this fighter only. */
   readonly ai?: Readonly<Record<string, number>>;
+  /** The AI brain design (preferred range, melee and heavy bias, retreat, hit and run, tactic ranges and weights), fields by dotted path. */
+  readonly brain?: Readonly<Record<string, number>>;
   /** Melee moves by id, fields by path (`damage`, `startupS`, `knockbackMps` ...). */
   readonly moves?: Readonly<Record<string, Readonly<Record<string, number | boolean>>>>;
   /** Abilities by slot, fields by path (`cooldownS`, `payload.damage`, `payload.burn.dps`, `delivery.speedMps` ...). */
@@ -116,10 +118,13 @@ export function applyOverride(lib: CharacterLibrary, characterId: string, o: Fig
     applyFields(stats, o.stats);
     out.stats = { ...lib.stats, [profiles.stats!]: stats as never };
   }
-  if (o.ai && lib.ai[profiles.ai!]) {
+  if ((o.ai || o.brain) && lib.ai[profiles.ai!]) {
     const id = `${characterId}-ai-custom`;
     const ai = clone(lib.ai[profiles.ai!]!) as unknown as Record<string, unknown>;
     applyFields(ai, o.ai);
+    // The brain design is found by the profile it came from: the custom id would find none and leave the fighter with the generic brain.
+    ai.designId = (ai.designId as string | undefined) ?? (ai.id as string);
+    if (o.brain) ai.brain = { ...(ai.brain as object | undefined), ...o.brain };
     ai.id = id;
     out.ai = { ...lib.ai, [id]: ai as never };
     profiles.ai = id;

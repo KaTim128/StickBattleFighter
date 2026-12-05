@@ -15,16 +15,20 @@ import {
 } from '../characters/overrides';
 import { fighterRatings, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { CAPABILITY_KEYS, type CharacterLibrary } from '../characters/schema';
+import { rosterProblems } from '../config/config-check';
 import {
   ABILITY_FIELDS,
   ABILITY_SLOTS,
   AI_FIELDS,
+  BRAIN_FIELDS,
   MOVE_FIELDS,
   SLOT_TITLE,
   STAT_FIELDS,
   words,
 } from '../config/field-tables';
+import { mergeOverrides } from '../config/game-config';
 import { publishedLibrary } from '../config/published-library';
+import { brainDesignFor } from '../data/ai/brains';
 import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../interface/fighter-config';
 
 /**
@@ -66,6 +70,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       const stats = base.stats[char.profiles.stats];
       const moveset = base.moveset[char.profiles.moveset];
       const ai = base.ai[char.profiles.ai];
+      const brainDesign = brainDesignFor(ai?.designId ?? ai?.id ?? '', undefined, ai?.brain);
       const field = (
         key: string,
         label: string,
@@ -161,8 +166,28 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
           ),
         },
         {
+          title: 'Opponent brain (this fighter only)',
+          note: 'How the computer plays this fighter: where it stands, how it fights up close, when it retreats and when it likes each ability. Ranges are in metres.',
+          fields: BRAIN_FIELDS.map(([p, label, lo, hi, step]) =>
+            field(`brain:${p}`, label, 'number', getPath(brainDesign, p), override.brain?.[p], [lo, hi, step]),
+          ),
+        },
+        {
+          title: 'Roster',
+          note: 'Switch off to take this fighter out of fighter select and out of random picks. Its data stays, so it can come back.',
+          fields: [
+            field(
+              'def:capabilities.isPlayable',
+              'Available to players',
+              'bool',
+              char.capabilities.isPlayable ?? true,
+              def['capabilities.isPlayable'],
+            ),
+          ],
+        },
+        {
           title: 'Capabilities',
-          fields: CAPABILITY_KEYS.map((k) =>
+          fields: CAPABILITY_KEYS.filter((k) => k !== 'isPlayable').map((k) =>
             field(`def:capabilities.${k}`, words(k), 'bool', char.capabilities[k] ?? true, def[`capabilities.${k}`]),
           ),
         },
@@ -185,6 +210,8 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       const definition: Record<string, string | number | boolean> = {};
       const statOut: Record<string, number> = {};
       const aiOut: Record<string, number> = {};
+      const brainOut: Record<string, number> = {};
+      const brainDesign = brainDesignFor(ai?.designId ?? ai?.id ?? '', undefined, ai?.brain);
       const moves: Record<string, Record<string, number | boolean>> = {};
       const abilities: Partial<Record<OverrideSlot, Record<string, number | boolean>>> = {};
       for (const [key, v] of Object.entries(values)) {
@@ -198,6 +225,8 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
           if (v !== getPath(stats, a)) statOut[a] = v;
         } else if (scope === 'ai' && typeof v === 'number') {
           if (v !== getPath(ai, a)) aiOut[a] = v;
+        } else if (scope === 'brain' && typeof v === 'number') {
+          if (v !== getPath(brainDesign, a)) brainOut[a] = v;
         } else if (scope === 'move' && b) {
           const m = moveset?.moves.find((x) => x.id === a);
           if (m && v !== getPath(m, b)) {
@@ -215,11 +244,21 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
         ...(Object.keys(definition).length ? { definition } : {}),
         ...(Object.keys(statOut).length ? { stats: statOut } : {}),
         ...(Object.keys(aiOut).length ? { ai: aiOut } : {}),
+        ...(Object.keys(brainOut).length ? { brain: brainOut } : {}),
         ...(Object.keys(moves).length ? { moves } : {}),
         ...(Object.keys(abilities).length ? { abilities } : {}),
       };
       const errors = checkOverride(base, id, override);
       if (errors.length > 0) return errors;
+      // Taking a fighter off the roster must leave a playable game (Inferno for the tutorial, and at least two to choose from).
+      if (definition['capabilities.isPlayable'] !== undefined) {
+        const trial = withOverrides(
+          BUILT_IN_LIBRARY,
+          mergeOverrides(publishedOverrides(), { ...loadOverrides(), [id]: override }),
+        ).library;
+        const roster = rosterProblems(trial);
+        if (roster.length > 0) return roster;
+      }
       // An effect needs both of its numbers (burn: damage per second and duration).
       if (kit) {
         const tried = kitWithOverrides(id, kit, { [id]: override });

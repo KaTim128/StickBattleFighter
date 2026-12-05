@@ -881,7 +881,9 @@
       html.lite .fe-model { filter: none; }
       html.lite .fe-model::after { background: radial-gradient(ellipse, rgba(0, 0, 0, 0.9), transparent 72%); }
       .fe-model::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -3%; height: 9%; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.75), transparent 70%); z-index: -1; }
-      @keyframes fe-frames { from { background-position: 0 0; } to { background-position: 100% 0; } }
+      .fe-clip { position: absolute; inset: 0; overflow: hidden; }
+      .fe-strip { position: absolute; left: 0; top: 0; height: 100%; background-size: 100% 100%; background-repeat: no-repeat; will-change: transform; }
+      @keyframes fe-frames { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(var(--fe-end, 0%), 0, 0); } }
       /* Name. */
       .fe-name, .fe-quit { display: flex; align-items: center; justify-content: center; }
       .fe-panel { width: min(92%, 440px); padding: 20px 24px; border-radius: 16px; background: rgba(14, 16, 22, 0.94); border: 1px solid rgba(255, 179, 71, 0.4); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); text-align: center; }

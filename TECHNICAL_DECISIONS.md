@@ -1742,3 +1742,15 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Not changed:** the two documents and their paths, token handling, the hash check and the simulation. No new document kind was added. No `PROTOCOL_VERSION` bump.
 - **Alternatives:** a generic workspace shell file (plan name `workspace-shell.ts`) was not split out: the shell is small and lives in `admin-console.ts` until a second workspace needs its own module (Phase 3).
 - **Status:** accepted. The Worker needs a redeploy to pick up the table (behaviour is identical for the two current documents).
+
+## TD-227: Opponent brain and roster in fighter settings; select animation on the compositor (06/12/2026, plan Phase 3)
+- **Context:** An admin could only tune two AI numbers per fighter, and could not tune the brain design (preferred range, melee bias, retreat, tactic ranges) at all. Roster availability existed only as a raw capability. Reading the code also found a bug: a fighter with any AI override gets a profile id `<fighter>-ai-custom`, and the fight looked the brain design up by that id, so a tuned fighter silently played with the generic brain.
+- **Decision:**
+  - `AiProfile` gains `designId` (the profile the design belongs to) and `brain` (admin changes). The fight uses `brainDesignFor(designId ?? id, abilities, brain)`.
+  - `FighterOverride.brain` holds numeric changes by path (`meleeBias`, `preferredRangeM.0`, `tactics.a1.weight` …). The limits live in one place, `brainLimit` in `src/data/ai/brains.ts`, and are enforced by `validateCharacter` (a range may not run backwards). The same table builds the admin screen.
+  - The config pipeline (clean, merge, flatten, diff, check) treats `brain` like `ai`. The remaining AI profile numbers (reaction time, clash mashing, settling) are now editable.
+  - Fighter settings' Other tab gains "Opponent brain" and "Roster" ("Available to players", the existing `isPlayable` capability). `rosterProblems` keeps the tutorial fighter and at least two fighters available. It runs on Local Save and in `checkConfig`, so the Dashboard and Public Save refuse it too.
+  - `PROTOCOL_VERSION` 10 → 11: the Worker runs the same fights, so a published brain change must not differ between client and server.
+- **Select animation (owner report, 06/12/2026: still laggy and slow on a phone):** the strip was slid by animating `background-position`, which repaints on the main thread every step. It is now an inner element moved with a `transform` animation inside a clipping box, so it runs on the compositor with the strip texture already on the GPU. The look is unchanged (the screenshots match).
+- **Alternatives:** brain descriptive fields (movement kind, defence, roles) stay in code, since an invalid combination there would be a code-level bug, not a tuning. Per-fighter roster order was not added.
+- **Status:** accepted. A Worker redeploy is needed for the brain and roster rules.

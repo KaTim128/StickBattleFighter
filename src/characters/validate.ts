@@ -1,6 +1,7 @@
 import { ABILITY_KITS } from '../abilities/kits';
 import { CLIPS } from '../animation/clips';
 import { hasSound } from '../audio/sound-board';
+import { BRAIN_DESIGNS, brainLimit } from '../data/ai/brains';
 import { EFFECTS, isEffect } from '../vfx/effects-library';
 import { animationChain, expandTemplate, moveRequirements, resolveAnimation, STRIKE_STATES } from './resolve';
 import {
@@ -335,6 +336,26 @@ export function validateCharacter(id: string, lib: CharacterLibrary): Validation
     num(`ai "${ai.id}".clashMashRate`, ai.clashMashRate, 'clashMashRate');
     num(`ai "${ai.id}".settleDecelMps2`, ai.settleDecelMps2, 'settleDecelMps2');
     num(`ai "${ai.id}".reactionS`, ai.reactionS, 'reactionS');
+    const brain = ai.brain ?? {};
+    for (const [path, v] of Object.entries(brain)) {
+      const lim = brainLimit(path);
+      if (!lim) errors.push(`ai "${ai.id}": "${path}" is not a brain setting.`);
+      else if (typeof v !== 'number' || !Number.isFinite(v) || v < lim[0] || v > lim[1])
+        errors.push(`ai "${ai.id}" brain.${path} = ${v} is outside the allowed range ${lim[0]}–${lim[1]}.`);
+    }
+    // The ranges must still be ranges: the near edge never passes the far one.
+    const [rangeNear, rangeFar] = [brain['preferredRangeM.0'], brain['preferredRangeM.1']];
+    const design = BRAIN_DESIGNS[ai.designId ?? ai.id];
+    if (design) {
+      const near = rangeNear ?? design.preferredRangeM[0];
+      const far = rangeFar ?? design.preferredRangeM[1];
+      if (near > far) errors.push(`ai "${ai.id}": the preferred range starts (${near} m) after it ends (${far} m).`);
+      for (const slot of ['a1', 'a2', 'a3', 'a4', 'ult'] as const) {
+        const lo = brain[`tactics.${slot}.minM`] ?? design.tactics[slot].minM;
+        const hi = brain[`tactics.${slot}.maxM`] ?? design.tactics[slot].maxM;
+        if (lo > hi) errors.push(`ai "${ai.id}": ${slot} range starts (${lo} m) after it ends (${hi} m).`);
+      }
+    }
   }
 
   // ---- defeat

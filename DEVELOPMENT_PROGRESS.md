@@ -1311,3 +1311,19 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
   - Screenshots read at 805×360, 390×844 and 1280×720.
 - Not verified: real phones; live "Check live versions" (needs the admin token and the live Worker).
 - Next: deploy the site, then the Worker (owner go-ahead). Then Phase 3 (fighter and AI administration), only on the owner's approval.
+
+## 06/12/2026 — Phase 3: fighter and AI administration (TD-227) and a phone select-screen fix
+- Files:
+  - `src/data/ai/brains.ts` (`brainLimit`, `applyBrainOverrides`)
+  - `src/characters/overrides.ts` and `validate.ts`
+  - `src/config/` (`game-config`, `config-diff`, `config-check`, `field-tables`)
+  - `src/app/fighter-settings.ts`
+  - `src/app/scenes/fight-arena-scene.ts` (brain lookup)
+  - `src/online/version.ts` (11)
+  - `src/interface/front-end.ts` and `index.html` (compositor strip)
+- New tests:
+  - `tests/unit/config/ai-brain-roster.test.ts`
+  - `tests/e2e/admin-brain-roster.spec.ts`
+- Verified: unit and integration tests, the browser flow, and a phone-emulation check that the strip still plays and advances.
+- Not verified: real phone smoothness (the owner reported lag; the change moves the animation off the main thread, and a real-device check is needed); live Public Save of a brain change.
+- Next: deploy site, then Worker (protocol 11). Phase 4 (Stickman Builder) only on the owner's approval.

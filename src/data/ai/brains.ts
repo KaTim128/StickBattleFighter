@@ -616,6 +616,49 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
 
 const designCache = new Map<string, BrainDesign>();
 
+const TACTIC_SLOTS = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
+
+/**
+ * The brain fields an admin may change (Phase 3, 06/12/2026) and their limits, by dotted path: how far it likes to stand, how much it fights hand to hand,
+ * how it retreats and the range and appetite of each ability's tactic. Numbers only; the descriptive fields (style, movement kind, defence, roles) stay in code.
+ */
+export function brainLimit(path: string): readonly [number, number] | null {
+  if (path === 'preferredRangeM.0' || path === 'preferredRangeM.1') return [0, 20];
+  if (path === 'meleeBias' || path === 'heavyBias' || path === 'retreatBelowHp') return [0, 1];
+  if (path === 'hitAndRunS') return [0, 5];
+  const m = /^tactics\.(a1|a2|a3|a4|ult)\.(minM|maxM|weight)$/.exec(path);
+  if (m) return m[2] === 'weight' ? [0, 3] : [0, 30];
+  return null;
+}
+
+/** Every changeable brain path, in the order the admin screen lists them. */
+export const BRAIN_PATHS: readonly string[] = [
+  'preferredRangeM.0',
+  'preferredRangeM.1',
+  'meleeBias',
+  'heavyBias',
+  'retreatBelowHp',
+  'hitAndRunS',
+  ...TACTIC_SLOTS.flatMap((s) => [`tactics.${s}.minM`, `tactics.${s}.maxM`, `tactics.${s}.weight`]),
+];
+
+/** A copy of the design with the admin's brain changes laid on. A path that is not a brain field is ignored. */
+export function applyBrainOverrides(
+  design: BrainDesign,
+  brain: Readonly<Record<string, number>> | undefined,
+): BrainDesign {
+  if (!brain) return design;
+  const out = JSON.parse(JSON.stringify(design)) as BrainDesign & Record<string, unknown>;
+  for (const [path, v] of Object.entries(brain)) {
+    if (!brainLimit(path) || typeof v !== 'number' || !Number.isFinite(v)) continue;
+    const keys = path.split('.');
+    let at: Record<string, unknown> = out;
+    for (const k of keys.slice(0, -1)) at = at[k] as Record<string, unknown>;
+    at[keys[keys.length - 1]!] = v;
+  }
+  return out;
+}
+
 /**
  * The brain design for a fighter. With a kit, the tactics follow the abilities equipped in the
  * fight: a fifth ability brings its own tactic, and an ability moved to another button keeps the
@@ -624,8 +667,18 @@ const designCache = new Map<string, BrainDesign>();
 export function brainDesignFor(
   aiProfileId: string,
   equipped?: Readonly<Record<AbilitySlot, { readonly id: string; readonly homeSlot?: AbilitySlot }>> | null,
+  brain?: Readonly<Record<string, number>>,
 ): BrainDesign {
-  const base = BRAIN_DESIGNS[aiProfileId] ?? GENERIC_DESIGN;
+  let base = BRAIN_DESIGNS[aiProfileId] ?? GENERIC_DESIGN;
+  if (brain && Object.keys(brain).length > 0) {
+    const tuned = `${aiProfileId}|${JSON.stringify(brain)}`;
+    let d = designCache.get(tuned);
+    if (!d) {
+      d = applyBrainOverrides(base, brain);
+      designCache.set(tuned, d);
+    }
+    base = d;
+  }
   if (!equipped) return base;
   const slots = Object.keys(base.tactics) as AbilitySlot[];
   const tacticFor = (slot: AbilitySlot): AbilityTactic => {
@@ -634,7 +687,7 @@ export function brainDesignFor(
   };
   const changed = slots.filter((slot) => tacticFor(slot) !== base.tactics[slot]);
   if (changed.length === 0) return base;
-  const key = `${aiProfileId}:${changed.map((slot) => `${slot}=${equipped[slot].id}`).join(',')}`;
+  const key = `${aiProfileId}|${JSON.stringify(brain ?? {})}:${changed.map((slot) => `${slot}=${equipped[slot].id}`).join(',')}`;
   let design = designCache.get(key);
   if (!design) {
     const tactics = { ...base.tactics };

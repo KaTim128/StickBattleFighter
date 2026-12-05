@@ -1,7 +1,8 @@
 import { ABILITY_KITS } from '../abilities/kits';
 import { BUILT_IN_LIBRARY } from '../characters/library';
 import { getPath } from '../characters/overrides';
-import { ABILITY_FIELDS, AI_FIELDS, MOVE_FIELDS, SLOT_TITLE, STAT_FIELDS, words } from './field-tables';
+import { BRAIN_DESIGNS } from '../data/ai/brains';
+import { ABILITY_FIELDS, AI_FIELDS, BRAIN_FIELDS, MOVE_FIELDS, SLOT_TITLE, STAT_FIELDS, words } from './field-tables';
 import { configFromEntries, type FlatEntry, flattenConfig, type GameConfig } from './game-config';
 import { SETTING_DEFAULTS, SETTINGS_BY_ID } from './settings-registry';
 
@@ -39,6 +40,8 @@ export function builtInValue(fighterId: string, category: Category, sub: string,
     else if (v === undefined && path === 'rig.glow') v = char.rig.colour;
   } else if (category === 'stats') v = getPath(lib.stats[char.profiles.stats], path);
   else if (category === 'ai') v = getPath(lib.ai[char.profiles.ai], path);
+  else if (category === 'brain')
+    v = getPath(BRAIN_DESIGNS[lib.ai[char.profiles.ai]?.designId ?? lib.ai[char.profiles.ai]?.id ?? ''], path);
   else if (category === 'moves')
     v = getPath(
       lib.moveset[char.profiles.moveset]?.moves.find((m) => m.id === sub),
@@ -57,6 +60,7 @@ const labelOf = (path: string, table: readonly (readonly [string, string, ...unk
 function fieldLabel(category: Category, path: string): string {
   if (category === 'stats') return labelOf(path, STAT_FIELDS);
   if (category === 'ai') return labelOf(path, AI_FIELDS);
+  if (category === 'brain') return labelOf(path, BRAIN_FIELDS);
   if (category === 'moves') return labelOf(path, MOVE_FIELDS);
   if (category === 'abilities') {
     const known = ABILITY_FIELDS.find((r) => r[0] === path);
@@ -77,9 +81,12 @@ function scopeOf(fighterId: string, category: Category, sub: string): string {
     const m = BUILT_IN_LIBRARY.moveset[char?.profiles.moveset ?? '']?.moves.find((x) => x.id === sub);
     return `${name} · Move: ${m?.displayName ?? sub}`;
   }
-  const part = { stats: 'Stats', ai: 'Opponent behaviour', definition: 'Appearance and capabilities' }[
-    category as string
-  ];
+  const part = {
+    stats: 'Stats',
+    ai: 'Opponent behaviour',
+    brain: 'Opponent brain',
+    definition: 'Appearance and capabilities',
+  }[category as string];
   return `${name} · ${part ?? category}`;
 }
 

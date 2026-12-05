@@ -375,6 +375,10 @@ export interface AiProfile {
   /** How quickly it stops after being shoved, m/s². */
   readonly settleDecelMps2: number;
   readonly reactionS: number;
+  /** The brain design this profile uses, when the profile was made by a settings override (its own id is then `<fighter>-ai-custom`). */
+  readonly designId?: string;
+  /** Admin changes to the brain design, by dotted path (`meleeBias`, `preferredRangeM.0`, `tactics.a1.weight`): numbers only (Phase 3, 06/12/2026). */
+  readonly brain?: Readonly<Record<string, number>>;
 }
 
 export interface UnlockProfile {

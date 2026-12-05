@@ -2983,7 +2983,7 @@ export class FightArenaScene implements ArenaScene {
         ? { ...f.def.ai, aggression: Math.max(f.def.ai.aggression, TOURNAMENT_RULES.overtimeAiAggression) }
         : f.def.ai,
       forceEngage: this.overtimeOn,
-      design: brainDesignFor(f.def.ai.id, f.def.abilities),
+      design: brainDesignFor(f.def.ai.designId ?? f.def.ai.id, f.def.abilities, f.def.ai.brain),
       difficulty: diff,
       route: f.aiRoute,
       random: () => this.rng(),

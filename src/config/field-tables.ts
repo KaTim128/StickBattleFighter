@@ -1,4 +1,5 @@
 import type { OverrideSlot } from '../characters/overrides';
+import { BRAIN_PATHS, brainLimit } from '../data/ai/brains';
 
 /**
  * The editable fields of a fighter, in screen order, with labels and limits: shared by the fighter settings screen (`src/app/fighter-settings.ts`)
@@ -66,6 +67,35 @@ export const ABILITY_FIELDS: readonly [string, string, number, number, number][]
 export const AI_FIELDS: readonly [string, string, number, number, number][] = [
   ['aggression', 'AI aggression (0 to 1)', 0, 1, 0.05],
   ['attackEveryS', 'AI pause between attack strings (s)', 0.1, 20, 0.1],
+  ['reactionS', 'AI reaction time (s)', 0, 2, 0.02],
+  ['clashMashRate', 'AI punch clash mashing (presses per second)', 0, 30, 0.5],
+  ['settleDecelMps2', 'AI settling after a shove (m/s²)', 1, 200, 1],
 ];
+
+const SLOT_WORDS: Readonly<Record<string, string>> = {
+  a1: 'Ability 1',
+  a2: 'Ability 2',
+  a3: 'Ability 3',
+  a4: 'Ability 4',
+  ult: 'Ultimate',
+};
+
+/** The brain design fields an admin may change, with their labels (limits come from `brainLimit`, the same ones the validator enforces). */
+export const BRAIN_FIELDS: readonly [string, string, number, number, number][] = BRAIN_PATHS.map((path) => {
+  const [lo, hi] = brainLimit(path)!;
+  const tactic = /^tactics\.(\w+)\.(\w+)$/.exec(path);
+  const label = tactic
+    ? `${SLOT_WORDS[tactic[1]!]}: ${{ minM: 'uses it from (m)', maxM: 'uses it up to (m)', weight: 'how much it likes it' }[tactic[2]!]}`
+    : ({
+        'preferredRangeM.0': 'Stands no closer than (m)',
+        'preferredRangeM.1': 'Stands no further than (m)',
+        meleeBias: 'Fights hand to hand (0 to 1)',
+        heavyBias: 'Heavy attack when close (0 to 1)',
+        retreatBelowHp: 'Backs off below this health share (0 to 1)',
+        hitAndRunS: 'Hit and run: stays away for (s)',
+      }[path] ?? path);
+  const step = hi <= 1 ? 0.05 : hi <= 5 ? 0.1 : 0.5;
+  return [path, label, lo, hi, step] as [string, string, number, number, number];
+});
 
 export const words = (s: string): string => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());

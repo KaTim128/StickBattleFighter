@@ -81,12 +81,14 @@ export function cleanOverride(raw: unknown): FighterOverride | null {
   const definition = cleanFields(r.definition, true);
   const stats = cleanNumbers(r.stats);
   const ai = cleanNumbers(r.ai);
+  const brain = cleanNumbers(r.brain);
   const moves = cleanNested(r.moves, null);
   const abilities = cleanNested(r.abilities, SLOT_IDS);
   const out: FighterOverride = {
     ...(definition ? { definition } : {}),
     ...(stats ? { stats } : {}),
     ...(ai ? { ai } : {}),
+    ...(brain ? { brain } : {}),
     ...(moves ? { moves } : {}),
     ...(abilities ? { abilities: abilities as FighterOverride['abilities'] } : {}),
   };
@@ -144,7 +146,7 @@ export function mergeOverrides(base: FighterOverrides, top: FighterOverrides): F
     const a = base[id] as Record<string, never> | undefined;
     const b = top[id] as Record<string, never> | undefined;
     const merged: Record<string, unknown> = {};
-    for (const k of ['definition', 'stats', 'ai'] as const) {
+    for (const k of ['definition', 'stats', 'ai', 'brain'] as const) {
       const v = mergeRecord(a?.[k], b?.[k]);
       if (v) merged[k] = v;
     }
@@ -168,7 +170,7 @@ export function mergeConfig(base: GameConfig, top: GameConfig): GameConfig {
 /** Every changed value in a config, flattened: `[fighter or "", category, sub id, path, value]`. */
 export type FlatEntry = readonly [
   string,
-  'definition' | 'stats' | 'ai' | 'moves' | 'abilities' | 'setting',
+  'definition' | 'stats' | 'ai' | 'brain' | 'moves' | 'abilities' | 'setting',
   string,
   string,
   Scalar,
@@ -177,7 +179,7 @@ export type FlatEntry = readonly [
 export function flattenConfig(c: GameConfig): FlatEntry[] {
   const out: FlatEntry[] = [];
   for (const [id, o] of Object.entries(c.fighters)) {
-    for (const k of ['definition', 'stats', 'ai'] as const)
+    for (const k of ['definition', 'stats', 'ai', 'brain'] as const)
       for (const [p, v] of Object.entries(o[k] ?? {})) out.push([id, k, '', p, v]);
     for (const k of ['moves', 'abilities'] as const)
       for (const [sub, fields] of Object.entries(o[k] ?? {}))

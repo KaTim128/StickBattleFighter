@@ -1,12 +1,30 @@
 import { ABILITY_KITS } from '../abilities/kits';
 import { BUILT_IN_LIBRARY } from '../characters/library';
 import { kitWithOverrides, type OverrideSlot, withOverrides } from '../characters/overrides';
+import { playableFighters } from '../characters/roster';
+import type { CharacterLibrary } from '../characters/schema';
+import { TUTORIAL_FIGHTER } from '../data/tutorial-fighter';
 import { flattenConfig, type GameConfig } from './game-config';
 import { SETTINGS_BY_ID } from './settings-registry';
 
 /** The limit `kitWithOverrides` puts on an edited ability number (anything outside it is silently ignored there, so it is refused here). */
 const ABILITY_NUMBER_LIMIT = 10_000;
 const SLOTS: readonly OverrideSlot[] = ['a1', 'a2', 'a3', 'a4', 'a5', 'ult'];
+
+/** The fighters every game needs: the tutorial is Inferno's, and a fight needs an opponent to pick (Phase 3, 06/12/2026). */
+const REQUIRED_FIGHTER = TUTORIAL_FIGHTER;
+const MIN_PLAYABLE = 2;
+
+/** Problems with who is available to players in this library: at least two, and the tutorial's fighter stays. */
+export function rosterProblems(lib: CharacterLibrary): string[] {
+  const playable = playableFighters(lib);
+  const errors: string[] = [];
+  if (!playable.some((c) => c.id === REQUIRED_FIGHTER))
+    errors.push(`The tutorial fighter must stay available to players.`);
+  if (playable.length < MIN_PLAYABLE)
+    errors.push(`At least ${MIN_PLAYABLE} fighters must stay available to players (this leaves ${playable.length}).`);
+  return errors;
+}
 
 /**
  * Whether a config may be saved or published: every fighter it names exists and still passes the same validation the game applies to the built-in fighters,
@@ -19,8 +37,9 @@ export function checkConfig(c: GameConfig): string[] {
     if (!BUILT_IN_LIBRARY.characters[id]) errors.push(`Unknown fighter "${id}".`);
   }
   const known = Object.fromEntries(Object.entries(c.fighters).filter(([id]) => BUILT_IN_LIBRARY.characters[id]));
-  const { rejected } = withOverrides(BUILT_IN_LIBRARY, known);
+  const { rejected, library } = withOverrides(BUILT_IN_LIBRARY, known);
   for (const [id, list] of Object.entries(rejected)) for (const e of list) errors.push(`${id}: ${e}`);
+  errors.push(...rosterProblems(library));
   for (const [id, o] of Object.entries(known)) {
     for (const [slot, fields] of Object.entries(o.abilities ?? {})) {
       for (const [path, v] of Object.entries(fields ?? {}))
