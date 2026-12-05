@@ -1258,3 +1258,12 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
   - The online lobby's Main Menu and Close room against the live Worker (there is no lobby e2e).
   - Real phones.
 - Next: Phase 1B Chronos Time Stop.
+
+## 05/12/2026 — Phase 1B: Chronos Time Stop blows land (TD-223)
+- Files: `src/ai/fighter-brain.ts`, `src/app/scenes/fight-arena-scene.ts` (`timeStopView.held`, held blows), `src/online/version.ts` (10); new test `tests/integration/scenes/chronos-time-stop-hits.test.ts`.
+- Verified:
+  - The new test failed before the fix and passes after.
+  - Time-stop, Chronos and AI tests pass.
+  - Chronos's Expert matrix win rate went from 41 % to 55 %.
+- Not yet watched in a browser.
+- The site needs a Worker deploy after the Pages deploy (protocol 10).

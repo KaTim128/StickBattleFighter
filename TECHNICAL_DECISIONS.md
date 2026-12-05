@@ -1683,3 +1683,14 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
   - The tutorial Keys button and panel were removed.
 - **Alternatives:** A full history stack in `FrontEnd` was not needed, because the existing contextual back already matches the screen flow.
 - **Status:** accepted. No protocol change (the client only sends existing messages).
+
+## TD-223: Time Stop blows land: Chronos closes in, and held blows ignore a frozen guard (05/12/2026, planner §4.1)
+- **Context:** Reproduced with a new test, `tests/integration/scenes/chronos-time-stop-hits.test.ts`, which failed before this change:
+  - From a 2.4 m start, Chronos held only 1 blow. He stood at about 1.9 m, inside his AI "reach" but outside what his jabs connect with, and the old rule ("frozen foe within 1.2× reach: stand still") kept him there swinging at air.
+  - A frozen fighter with their guard up blocked every held blow on resume.
+- **Decision:**
+  - `fighter-brain`: a frozen foe is fought hand to hand (abilities don't run during a stop). It is struck only from inside 0.75× reach (`FROZEN_SWING_K`), and Chronos steps in when further away. Strings run back to back.
+  - `applyStrike`: a blow on a frozen fighter is queued as `unblockable` and `held`. No guard, parry or counter catches it, from front or behind. A dodge already under way when time stopped still saves the target (the plan's default for Q6). Cooldowns, recovery, the stacking rule and the push cap are unchanged.
+  - `PROTOCOL_VERSION` 9 → 10, because the Worker runs the same simulation.
+- **Result:** 5–9 held blows per stop in the test cases (was 0–1 at the edge). Chronos's win rate in the Expert matrix went from 41 % to 55 % (4 seeds; `docs/qa/balance-matrix-05-12-2026-chronos-{before,after}.md`). That is at the top of the 47–55 % band.
+- **Status:** accepted.

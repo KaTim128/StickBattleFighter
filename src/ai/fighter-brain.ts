@@ -15,6 +15,8 @@ export type BrainSlot = AbilitySlot;
 /** How the fight is going for one side (A5). */
 export type FightPhase = 'opening' | 'even' | 'ahead' | 'behind' | 'critical';
 
+/** Time Stop: a frozen foe is struck only from this fraction of melee reach, so every blow connects (planner §4.1). */
+const FROZEN_SWING_K = 0.75;
 const POSTURE_EVERY_S = 0.15;
 /** The first seconds of a fight, before anything has happened. */
 const OPENING_S = 5;
@@ -538,7 +540,11 @@ export class FighterBrain {
     const stringDue = now - this.lastStringS > BASIC_ROTATION_S;
     // Up close, a fighter who loves melee often fights hand to hand instead of reaching for an
     // ability (and always does when a punch string or its heavy is due).
-    const handToHand = dist <= v.meleeReachM * 1.1 && (stringDue || heavyDue || v.random() < d.meleeBias * 0.5);
+    // A foe frozen by Time Stop (planner §4.1, 05/12/2026) is fought hand to hand: abilities do not run while time is stopped, so a cast would only
+    // waste the window.
+    const handToHand =
+      (t.frozen && dist <= v.meleeReachM * 3) ||
+      (dist <= v.meleeReachM * 1.1 && (stringDue || heavyDue || v.random() < d.meleeBias * 0.5));
 
     // ---------------------------------------------------------------- abilities
     if (!s.busy && !t.down && !handToHand && now >= this.nextAbilityS) {
@@ -574,10 +580,11 @@ export class FighterBrain {
       (punishing && d.meleeBias >= 0.5) ||
       ((heavyDue || stringDue) && dist < BASIC_DUE_CHASE_M);
     // Kiters and stalkers step in only briefly (their hit and run takes them out again).
-    const wantsClose = d.movement === 'direct' || committed || this.brawl;
+    const wantsClose = d.movement === 'direct' || committed || this.brawl || t.frozen;
     const reach = v.meleeReachM;
-    // A sloppy opponent swings from a little too far.
-    const swingRange = v.random() < diff.mistakeChance ? reach * 1.5 : reach;
+    // A sloppy opponent swings from a little too far. A frozen foe is only struck from well inside reach: blows from the edge whiff, and a held
+    // blow that never connected is a blow lost from the stop.
+    const swingRange = t.frozen ? reach * FROZEN_SWING_K : v.random() < diff.mistakeChance ? reach * 1.5 : reach;
     const cornered = dist <= reach;
     if (dist <= swingRange && !s.busy && !t.down && (wantsClose || cornered)) {
       // The heavy mostly finishes a punch string (string, then heavy), now and then opens one.
@@ -596,8 +603,9 @@ export class FighterBrain {
         out.melee = true;
         this.lastStringS = now;
         this.burstLeft--;
+        // Against a frozen foe the strings run back to back: there is no reply to wait for.
         this.nextMeleeS =
-          now + (this.burstLeft > 0 ? 0.3 : v.profile.attackEveryS * (0.7 + v.random() * 0.6) * diff.tempo);
+          now + (this.burstLeft > 0 || t.frozen ? 0.3 : v.profile.attackEveryS * (0.7 + v.random() * 0.6) * diff.tempo);
         if (this.burstLeft <= 0) {
           this.stringEndS = now;
           if (d.hitAndRunS > 0) this.retreatUntilS = now + d.hitAndRunS;
@@ -630,8 +638,12 @@ export class FighterBrain {
       out.move = away(0.3, 0.3); // give it room to get up, then meet it
       return out;
     }
-    // Time Stop (CH2): a frozen foe in reach is struck from where he stands; no slipping back or sidestepping while the blows are pouring in.
-    if (t.frozen && dist <= reach * 1.2) return out;
+    // Time Stop (CH2): a frozen foe well inside reach is struck from where he stands, with no slipping back or sidestepping while the blows pour in;
+    // one at the edge of reach is closed on first (05/12/2026: standing at the edge left every swing short).
+    if (t.frozen) {
+      if (dist > reach * FROZEN_SWING_K) out.move = chase;
+      return out;
+    }
     if (now < this.retreatUntilS && !punishing && !v.forceEngage) {
       out.move = away(1, 0.4); // hit and run: slip back out
       return out;

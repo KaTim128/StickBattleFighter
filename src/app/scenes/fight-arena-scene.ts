@@ -2477,8 +2477,8 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** The screen effect for Time Stop: is it on, and how long since it ended. */
-  get timeStopView(): { active: boolean; resumeS: number } {
-    return { active: this.stopOwner !== null, resumeS: this.resumeFlashS };
+  get timeStopView(): { active: boolean; resumeS: number; held: number } {
+    return { active: this.stopOwner !== null, resumeS: this.resumeFlashS, held: this.stopQueue.length };
   }
 
   private beginTimeStop(ownerName: string): void {
@@ -3649,6 +3649,8 @@ export class FightArenaScene implements ArenaScene {
       impact: ImpactId;
       /** Breaks through any guard (the Punch Clash finisher). */
       unblockable?: boolean;
+      /** A blow held by Time Stop, landing as time resumes: the target was frozen when it was struck, so no parry or counter catches it. */
+      held?: boolean;
       /** Use this impact feel instead of the blow's profile (scaled finishers). */
       profile?: ImpactProfile;
       /** Punch or kick (picks the attacker's impact effect and sound). */
@@ -3675,7 +3677,9 @@ export class FightArenaScene implements ArenaScene {
     if (attacker.buff?.knockbackFactor) s = { ...s, knockbackMps: s.knockbackMps * attacker.buff.knockbackFactor };
     // Time Stop: a blow on anything the stop holds is not applied; it is recorded and lands when time resumes.
     if (this.isFrozen(target)) {
-      this.stopQueue.push({ attacker, target, s });
+      // A fighter held in time cannot guard, parry or turn to face the blow (planner §4.1, 05/12/2026): the held blow lands from front or behind.
+      // A dodge already under way when time stopped still saves them (its invulnerability is part of the frozen state).
+      this.stopQueue.push({ attacker, target, s: { ...s, unblockable: true, held: true } });
       this.stopHits.set(target.name, (this.stopHits.get(target.name) ?? 0) + 1);
       return true;
     }
@@ -3688,7 +3692,7 @@ export class FightArenaScene implements ArenaScene {
     const staggers =
       attacker.def.capabilities.staggersTargets !== false && !this.abilities?.world.isUnstoppable(target.name);
     // Perfect Parry (Kenshiro): an attack from the front that connects while the stance is up is deflected and answered.
-    const parryNow = this.abilities?.world.parryOf(target.name);
+    const parryNow = s.held ? undefined : this.abilities?.world.parryOf(target.name);
     const catchSpec = parryNow?.def.delivery.type === 'parry' ? parryNow.def.delivery.catch : undefined;
     // Unbreakable Instinct (Goliath): only a physical melee punch from the front is caught; anything else in the window lands as normal.
     if (catchSpec && parryNow && s.melee && s.category === 'punch' && fromFront && !s.unblockable) {

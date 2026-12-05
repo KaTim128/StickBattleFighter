@@ -982,3 +982,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Tournament bracket **Main Menu** goes to the title; Game Modes then offers to continue the saved tournament or start a new one.
 - [ ] Online lobby: a guest's **Main Menu** frees the seat and shows the title; the host's **Close room** asks first.
 - [ ] Admin: fighter settings Back returns to the Admin Console; the console's ✕ shows the main menu.
+- [ ] (05/12/2026) Chronos (computer) Time Stop: he walks in and lands a string of blows for the whole stop; on resume they all hit, even if the player was guarding.

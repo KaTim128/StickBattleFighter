@@ -6,7 +6,7 @@
  * Bump it in the same commit as any change to what the two sides must agree on (the snapshot or message shapes, the fight simulation, combat rules): the
  * Worker runs the same fight code as the page, so a page from an older build would disagree with it. Pure text changes need no bump.
  */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 /** The WebSocket close code (the 4000-4999 range is for applications) and reason sent to a page whose version does not match the Worker's. */
 export const OUTDATED_CLIENT_CODE = 4001;
