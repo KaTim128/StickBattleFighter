@@ -19,8 +19,13 @@
       }
     },
     "voltar": {
+      "abilities": {
+        "a2": {
+          "payload.stunS": 1
+        }
+      },
       "stats": {
-        "power": 1.04
+        "power": 1.02
       }
     }
   },
