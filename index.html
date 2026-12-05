@@ -1655,6 +1655,39 @@
       .ld-spinner i:nth-child(7) { transform: rotate(270deg); animation-delay: -0.24s; }
       .ld-spinner i:nth-child(8) { transform: rotate(315deg); animation-delay: -0.12s; }
       @media (prefers-reduced-motion: reduce) { .ld-spinner i { animation: none; opacity: 0.8; } #loading-screen { transition: none; } }
+      /* Fighter Settings layout (owner, 06/12/2026: look better, rearranged): one screen with no page scroll. The fighters are a compact grid in a panel
+         that scrolls by itself; the match set-up is a panel of labelled rows (name on the left, choices on the right); the actions sit in a bar below. */
+      .main-menu { overflow: hidden; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; gap: 10px 16px; padding-top: 10px; padding-bottom: 10px; }
+      .main-menu h1 { margin: 0; }
+      .main-menu .mm-col { align-items: stretch; justify-self: stretch; min-height: 0; overflow-y: auto; padding: 12px 14px; gap: 8px; border-radius: 14px; background: rgba(12, 15, 21, 0.62); border: 1px solid rgba(232, 237, 245, 0.14); -webkit-overflow-scrolling: touch; }
+      .main-menu .mm-col-right { padding-left: 14px; border-left: 1px solid rgba(232, 237, 245, 0.14); display: grid; grid-template-columns: max-content minmax(0, 1fr); align-content: start; align-items: start; gap: 10px 16px; }
+      .main-menu .mm-col h2 { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: #ffcf9e; opacity: 1; }
+      .main-menu .mm-col-left h2 { position: sticky; top: -12px; z-index: 1; margin: -12px -14px 0; padding: 10px 14px 6px; background: #12161d; border-radius: 14px 14px 0 0; }
+      .main-menu .mm-col-right h2 { padding-top: 9px; text-align: left; }
+      .main-menu .mm-fighters { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+      .main-menu .mm-card { width: auto; padding: 8px 6px 6px; gap: 3px; border-width: 1px; background: rgba(255, 255, 255, 0.045); transition: background 0.12s, border-color 0.12s; }
+      .main-menu .mm-card:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 138, 61, 0.6); }
+      .main-menu .mm-card strong { font-size: 13px; }
+      .main-menu .mm-card.selected { border-width: 2px; background: rgba(255, 138, 61, 0.12); }
+      .main-menu .mm-portrait { width: 56px; height: 56px; }
+      .main-menu .mm-col-right .mm-arenas { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+      .main-menu .mm-col-right .mm-arena { padding: 6px 12px; border-width: 1px; border-radius: 999px; font-size: 13px; background: rgba(255, 255, 255, 0.05); transition: background 0.12s, border-color 0.12s; }
+      .main-menu .mm-col-right .mm-arena:hover { border-color: rgba(255, 138, 61, 0.7); }
+      .main-menu .mm-col-right .mm-arena.selected { background: #ff8a3d; border-color: #ffb27a; color: #1b120a; box-shadow: none; }
+      .main-menu .mm-bottom { gap: 10px; padding-top: 2px; }
+      .main-menu .mm-bottom .mm-arena { padding: 10px 26px; border-radius: 10px; border: 1px solid var(--ui-border); font: 800 13px var(--ui-font); letter-spacing: 0.08em; text-transform: uppercase; background: linear-gradient(#2b3345, #171c28); }
+      .main-menu .mm-bottom .mm-arena:hover { border-color: var(--ui-accent-orange); }
+      .main-menu .mm-play { margin-top: 0; padding: 11px 56px; }
+      html.short .main-menu .mm-col { padding: 8px 10px; gap: 5px; }
+      html.short .main-menu .mm-col-left h2 { top: -8px; margin: -8px -10px 0; padding: 6px 10px 4px; }
+      html.short .main-menu .mm-fighters { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 5px; }
+      html.short .main-menu .mm-card { width: auto; padding: 4px 4px 3px; }
+      html.short .main-menu .mm-portrait { width: 40px; height: 40px; }
+      html.short .main-menu .mm-col-right { gap: 6px 10px; }
+      html.short .main-menu .mm-col-right h2 { padding-top: 6px; }
+      html.short .main-menu .mm-col-right .mm-arena { padding: 3px 9px; font-size: 11px; }
+      html.short .main-menu .mm-bottom .mm-arena { padding: 6px 18px; }
+      html.short .main-menu .mm-play { padding: 7px 40px; }
 </style>
   </head>
   <body>

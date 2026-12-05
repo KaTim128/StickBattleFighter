@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Fighter Settings screen layout (06/12/2026)
+- Owner request: the Fighter Settings screen (admin) should look better and be rearranged. Now one screen with no page scroll: the fighters are a compact grid in their own scrolling panel; the match set-up (Arena, Game mode, Opponent, Difficulty, Tournament size) is a panel of labelled rows with pill choices, the chosen one filled orange; Back and Play sit in a bar below. CSS only (`index.html`); markup, selectors and behaviour unchanged.
+- Checked: biome, `menu`, `fighter-settings`, `admin-brain-roster`, `admin-centre` e2e (desktop and phone emulation); screenshots at 1280x720 and 805x360. On a short phone-height screen the set-up panel scrolls inside itself (difficulty is below the fold). Not checked: a real phone.
+
 ## Countdown words follow the voice (06/12/2026)
 - Owner report: the 3, 2, 1, FIGHT text was off the sound. Causes found: the words were timed to a table that was 0.09 s early on "3" and 0.11 s early on "FIGHT" against the clip's real word onsets (measured: 0.10, 0.874, 1.73, 2.71 s); each number took about 0.2 s to fade in and FIGHT about 0.13 s; the words followed game time, not the audio clock.
 - Now: once the clip plays, the words follow the audio clock minus the output latency (`SoundBoard.clipHeardS`, `COUNTDOWN_HEARD_S`); the pop-in is about 0.07 s; FIGHT! stays up 450 ms. The scene's timeline (combat unlock, server) is unchanged, so no protocol bump.
