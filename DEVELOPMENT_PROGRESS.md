@@ -1280,3 +1280,15 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Not checked on real phones.
 - Site-only change, so no protocol bump.
 - Next: Phase 1D (admin keypad Done tap-through).
+
+## 05/12/2026 — Phase 1D: keypad Done no longer taps through (TD-225)
+- Files:
+  - `src/interface/key-tap.ts` (`guardTapThrough`)
+  - `field-keypad.ts`, `name-keypad.ts`
+  - `fighter-config.ts`, `main-menu.ts` (save note), `index.html` (`.mm-d-saved`)
+  - new e2e `tests/e2e/keypad-tap-through.spec.ts`
+- Verified:
+  - Before the fix, a Playwright touch tap on keypad Done (Pixel 7 emulation) clicked "Reset to public" under it. After the fix, no click arrives.
+  - The new e2e fails without the guard and passes with it. It replays the event order, because the test runner's Chromium does not synthesise the click from a touch.
+- Not verified on a real phone, and the reported tournament-page jump itself was not reproduced. It is the same mechanism with a different button underneath.
+- Phase 1 (1A–1D) is complete. Waiting for owner approval and answers to Q1–Q12 before Phase 2.

@@ -1,5 +1,5 @@
 import { multiLine, readClipboard, singleLine, writeClipboard } from './clipboard';
-import { onKeyTap } from './key-tap';
+import { guardTapThrough, onKeyTap } from './key-tap';
 
 /**
  * The in-game keypad for every typed field (owner, 03/12/2026: "give the custom ingame keypad for everything that requires a keypad, do not use the default
@@ -142,6 +142,7 @@ export class FieldKeypad {
     this.panel.append(head, this.field, this.message, this.keys);
     this.root.append(this.panel);
     parent.appendChild(this.root);
+    guardTapThrough(this.root);
   }
 
   get isOpen(): boolean {

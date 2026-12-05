@@ -37,3 +37,46 @@ export function onKeyTap(b: HTMLElement, onTap: () => void, repeat = false): voi
     if (e.detail === 0) onTap();
   });
 }
+
+/** How long after a keypad closes on a finger's touch its trailing `click` may still arrive, ms. */
+const TAP_THROUGH_MS = 800;
+
+/**
+ * Stop a keypad that closes on pointerdown (Done, Confirm, a tap outside) from passing the same touch's `click` to whatever lies under it (plan 1D,
+ * 05/12/2026). A phone fires that click when the finger lifts and hit-tests it then, when the keypad is already gone. In the admin fighter settings, Done
+ * sat over "Reset to public", which threw the edits away and closed the panel; on other screens the same touch reached PLAY or Resume tournament. The click
+ * after such a close is swallowed; a new touch, or a click from a key (detail 0), is never touched.
+ */
+export function guardTapThrough(root: HTMLElement): void {
+  let openAtDown = false;
+  root.addEventListener(
+    'pointerdown',
+    () => {
+      openAtDown = !root.hidden;
+    },
+    true,
+  );
+  // Bubble phase on window: runs after the keypad's own handlers have acted on this pointerdown.
+  window.addEventListener('pointerdown', () => {
+    const closedNow = openAtDown && (root.hidden || !root.isConnected);
+    openAtDown = false;
+    if (closedNow) swallowNextClick();
+  });
+}
+
+function swallowNextClick(): void {
+  const end = (): void => {
+    clearTimeout(timer);
+    window.removeEventListener('click', swallow, true);
+    window.removeEventListener('pointerdown', end, true);
+  };
+  const swallow = (e: MouseEvent): void => {
+    if (e.detail === 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    end();
+  };
+  const timer = setTimeout(end, TAP_THROUGH_MS);
+  window.addEventListener('click', swallow, true);
+  window.addEventListener('pointerdown', end, true);
+}

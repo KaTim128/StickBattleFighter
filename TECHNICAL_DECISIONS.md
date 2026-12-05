@@ -1713,3 +1713,19 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
   - Changing the drop-shadow filters: this would change how the strips look.
   - The plan's "no task over 50 ms" target is met only without throttling (about 41–49 ms estimated at 1×), not at 4×.
 - **Status:** accepted.
+
+## TD-225: A keypad that closes on a touch swallows that touch's trailing click (05/12/2026, plan 1D)
+- **Context:**
+  - The planner reported that the admin "Done" sent people to the tournament page instead of saving.
+  - No admin Done button exists; the Done is the in-game keypad's, which acts on pointerdown (TD for `key-tap.ts`).
+  - Reproduced with a real Playwright touch tap on a Pixel 7 emulation, in admin fighter settings: the keypad hid on touch, and the phone delivered the same touch's click on lift to the button underneath. Here that was **Reset to public**, which wiped the edit and closed the panel.
+  - The same mechanism explains the reported jump to the tournament page (PLAY or Resume tournament under the keypad).
+- **Decision:**
+  - `guardTapThrough(root)` in `src/interface/key-tap.ts` notes whether the keypad was open at a pointerdown. If that pointerdown closed it, the next pointer click (detail ≥ 1) within 800 ms is swallowed at window capture.
+  - A new pointerdown, or a keyboard or screen-reader click (detail 0), ends or bypasses the guard.
+  - The guard is applied to both keypads (`field-keypad.ts`, `name-keypad.ts`).
+  - Fighter settings Local Save and Reset now say what they did (`.mm-d-saved`) on the fighter details card they return to.
+- **Alternatives:**
+  - Delaying the keypad close to pointerup was rejected: it brings back the slow-feeling keypad the owner complained about.
+  - A full-screen click shield was rejected: it is more DOM and has the same timing problem.
+- **Status:** accepted.

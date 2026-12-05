@@ -43,7 +43,8 @@ export function renderConfigPanel(
   host: FighterConfigHost,
   fighterId: string,
   startTab: ConfigTab['id'],
-  onClose: (saved: boolean) => void,
+  /** `note` says what was saved, for the screen the panel returns to (plan 1D: the save outcome is visible). */
+  onClose: (saved: boolean, note?: string) => void,
 ): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'fc-panel';
@@ -110,12 +111,12 @@ export function renderConfigPanel(
   const close = button('fc-close', 'Close', () => onClose(false));
   const reset = button('fc-reset', 'Reset to public', () => {
     host.reset(fighterId);
-    onClose(true);
+    onClose(true, 'Reset to the public settings.');
   });
   const save = button('fc-save', 'Local Save', () => {
     const errors = host.save(fighterId, values);
     if (errors.length === 0) {
-      onClose(true);
+      onClose(true, 'Saved on this device (Local Save).');
       return;
     }
     message.textContent = `Not saved: ${errors.slice(0, 3).join(' ')}`;

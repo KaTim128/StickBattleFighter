@@ -1,6 +1,6 @@
 import { type NameCheck, nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
 import { readClipboard, singleLine, writeClipboard } from './clipboard';
-import { onKeyTap } from './key-tap';
+import { guardTapThrough, onKeyTap } from './key-tap';
 
 /**
  * The in-game name keypad (owner, 02/12/2026): the ONLY way to type a profile name. A small panel at the bottom of the screen with the current name in a
@@ -94,6 +94,7 @@ export class NameKeypad {
     panel.append(head, this.field, this.message, keys);
     this.root.append(panel);
     parent.appendChild(this.root);
+    guardTapThrough(this.root);
   }
 
   get isOpen(): boolean {

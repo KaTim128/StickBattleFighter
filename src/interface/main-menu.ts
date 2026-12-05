@@ -304,9 +304,17 @@ export class MainMenu {
       for (const el of content) el.hidden = true;
       blurb.hidden = true;
       card.classList.add('settings-open');
-      const panel = renderConfigPanel(host, f.id, tab, (saved) => {
+      const panel = renderConfigPanel(host, f.id, tab, (saved, note) => {
         closeConfig();
-        if (saved) this.openDetails({ ...f, name: this.cardName(f.id) ?? f.name });
+        if (!saved) return;
+        this.openDetails({ ...f, name: this.cardName(f.id) ?? f.name });
+        if (note) {
+          const said = document.createElement('p');
+          said.className = 'mm-d-saved';
+          said.setAttribute('role', 'status');
+          said.textContent = note;
+          this.root.querySelector('.mm-d-head')?.after(said);
+        }
       });
       openPanel = panel;
       head.after(panel);

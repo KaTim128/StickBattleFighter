@@ -985,3 +985,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] (05/12/2026) Chronos (computer) Time Stop: he walks in and lands a string of blows for the whole stop; on resume they all hit, even if the player was guarding.
 
 - [ ] (05/12/2026, 1C) Fighter select on a phone: fighters appear without a freeze, flip between them smoothly, and on reload appear at once from the cache with the same look.
+- [ ] (05/12/2026, 1D) On a phone, admin fighter settings: edit a field with the keypad, tap Done. The panel stays open with the edit kept (nothing under Done is pressed). Local Save shows "Saved on this device (Local Save)." Typing a name and tapping Confirm on the title screen does not start a fight.
