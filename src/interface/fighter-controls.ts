@@ -147,35 +147,59 @@ export class FighterControlsPanel {
       });
       row.append(name, key);
       if (HOLDABLE.has(action)) {
+        // A two-part switch (Tap | Hold) in place of a plain button; one button, so a click anywhere on it flips the mode.
         const mode = document.createElement('button');
         mode.type = 'button';
         mode.className = 'fc-mode';
         mode.dataset.mode = hold !== undefined ? 'hold' : 'tap';
-        mode.textContent = hold !== undefined ? 'Hold' : 'Tap';
+        for (const part of ['Tap', 'Hold']) {
+          const seg = document.createElement('span');
+          seg.textContent = part;
+          seg.classList.toggle('on', (part === 'Hold') === (hold !== undefined));
+          mode.append(seg);
+        }
         mode.setAttribute('aria-label', `${label}: ${hold !== undefined ? 'hold' : 'tap'}. Click to change`);
         mode.addEventListener('click', () => this.setHold(action, hold === undefined ? DEFAULT_HOLD_S : null));
         row.append(mode);
-        if (hold !== undefined) {
-          const secs = document.createElement('input');
-          secs.type = 'number';
-          secs.className = 'fc-seconds';
-          secs.min = String(HOLD_RANGE_S.min);
-          secs.max = String(HOLD_RANGE_S.max);
-          secs.step = '0.05';
-          secs.value = String(hold);
-          secs.setAttribute('aria-label', `${label}: hold time in seconds`);
-          secs.addEventListener('change', () => {
-            const v = Number(secs.value);
-            this.setHold(action, Number.isFinite(v) ? v : DEFAULT_HOLD_S);
-          });
-          const unit = document.createElement('span');
-          unit.className = 'fc-unit';
-          unit.textContent = 's';
-          row.append(secs, unit);
-        }
+        if (hold !== undefined) row.append(this.holdTime(action, label, hold));
       }
       this.list.appendChild(row);
     }
+  }
+
+  /** The hold time as a stepper: minus, the seconds, plus (a plain number box and the browser's own spinner looked out of place). */
+  private holdTime(action: BindAction, label: string, hold: number): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'fc-time';
+    const caption = document.createElement('span');
+    caption.className = 'fc-time-label';
+    caption.textContent = 'Hold for';
+    const secs = document.createElement('input');
+    secs.type = 'number';
+    secs.className = 'fc-seconds';
+    secs.min = String(HOLD_RANGE_S.min);
+    secs.max = String(HOLD_RANGE_S.max);
+    secs.step = '0.05';
+    secs.value = String(hold);
+    secs.setAttribute('aria-label', `${label}: hold time in seconds`);
+    secs.addEventListener('change', () => {
+      const v = Number(secs.value);
+      this.setHold(action, Number.isFinite(v) ? v : DEFAULT_HOLD_S);
+    });
+    const step = (text: string, delta: number, name: string): HTMLButtonElement => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'fc-step';
+      b.textContent = text;
+      b.setAttribute('aria-label', `${label}: ${name} hold time`);
+      b.addEventListener('click', () => this.setHold(action, Math.round((hold + delta) * 100) / 100));
+      return b;
+    };
+    const unit = document.createElement('span');
+    unit.className = 'fc-unit';
+    unit.textContent = 's';
+    wrap.append(caption, step('−', -0.05, 'shorten'), secs, unit, step('+', 0.05, 'lengthen'));
+    return wrap;
   }
 
   private setHold(action: BindAction, seconds: number | null): void {

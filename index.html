@@ -1542,7 +1542,25 @@
       .fighter-controls .fc-list h3 { grid-column: 1 / -1; }
       .fighter-controls .fc-list h3:first-child { margin-top: 4px; }
       .fighter-controls .fc-list h3 { margin-top: 10px; }
-      .fighter-controls .settings-bind { padding: 3px 8px; }
+      /* Rows are cards on a fixed grid (name | key | Tap/Hold), so every key lines up; a Hold adds one line for its time (owner, 06/12/2026). */
+      .fighter-controls .fc-list { gap: 4px 22px; }
+      .fighter-controls .settings-actions { position: sticky; bottom: 0; z-index: 1; background: var(--ui-panel); margin-bottom: 0; padding-bottom: 12px; }
+      .fighter-controls .settings-card, html.short .fighter-controls .settings-card { padding-bottom: 0; }
+      .fighter-controls .settings-bind { display: grid; grid-template-columns: minmax(0, 1fr) 104px 78px; align-items: center; gap: 3px 8px; padding: 3px 8px 3px 12px; min-height: 36px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(232, 237, 245, 0.08); }
+      .fighter-controls .settings-bind > span:first-child { font-weight: 600; line-height: 1.2; }
+      .fighter-controls .settings-key { grid-column: 2; min-width: 0; width: 100%; padding: 6px 8px; font-size: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(#141923, #0b0e14); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.45), 0 2px 0 rgba(0, 0, 0, 0.5); }
+      .fighter-controls .fc-mode { grid-column: 3; display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 999px; border: 1px solid var(--ui-border); background: #0b0e14; color: var(--ui-text-dim); font: 800 11px var(--ui-font); letter-spacing: 0.04em; cursor: pointer; }
+      .fighter-controls .fc-mode span { padding: 4px 0; border-radius: 999px; text-align: center; transition: background 0.12s, color 0.12s; }
+      .fighter-controls .fc-mode span.on { background: var(--ui-accent-orange); color: #1b120a; }
+      .fighter-controls .fc-mode:hover { border-color: var(--ui-accent-orange); }
+      .fighter-controls .fc-time { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-top: 2px; border-top: 1px dashed rgba(232, 237, 245, 0.14); }
+      .fighter-controls .fc-time-label { margin-right: auto; font-size: 12px; opacity: 0.75; }
+      .fighter-controls .fc-seconds { width: 54px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--ui-border); background: #0b0e14; color: var(--ui-text); font: 800 13px var(--ui-font); text-align: center; -moz-appearance: textfield; appearance: textfield; }
+      .fighter-controls .fc-seconds::-webkit-outer-spin-button, .fighter-controls .fc-seconds::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+      .fighter-controls .fc-seconds:focus-visible, .fighter-controls .fc-step:focus-visible, .fighter-controls .fc-mode:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+      .fighter-controls .fc-unit { font-size: 12px; opacity: 0.75; }
+      .fighter-controls .fc-step { width: 28px; height: 28px; padding: 0; border-radius: 8px; border: 1px solid var(--ui-border); background: linear-gradient(#2b3345, #171c28); color: var(--ui-text); font: 800 15px/1 var(--ui-font); cursor: pointer; }
+      .fighter-controls .fc-step:hover { border-color: var(--ui-accent-orange); }
       .fighter-controls .settings-message:empty { display: none; }
       html.short .settings-card { padding-bottom: 12px; }
       html.short .settings-head { padding: 8px 14px 8px 18px; }

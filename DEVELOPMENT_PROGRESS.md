@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Fighter Controls panel redesign (06/12/2026)
+- Owner request: a better look and arrangement on desktop, and no plain browser buttons. Each key is now a card row on a fixed grid (name, key cap, Tap/Hold switch); a Hold adds one line with a minus/plus stepper for its time; Reset and Done stay pinned at the bottom of the card. Selectors and behaviour unchanged (`src/interface/fighter-controls.ts`, `index.html`).
+- Checked: tsc, biome, `tests/unit/input`, `fighter-controls` and `controls` e2e (desktop); screenshots at 1280x720 and 805x360. Not checked: a real phone, other browsers.
+
 ## Goliath ultimate targeting (04/12/2026, TD-219)
 - Done: 360-degree blows, facing the nearest visible enemy, blind respected, duplicate-hit check, server plus phone test. Protocol 8. Not verified: real devices, the look in a browser.
 
