@@ -1,5 +1,10 @@
 {
   "fighters": {
+    "goliath": {
+      "stats": {
+        "power": 1.1
+      }
+    },
     "magix": {
       "abilities": {
         "a2": {
