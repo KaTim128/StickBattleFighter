@@ -83,8 +83,9 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   for (const b of below)
     if (b && b.x < card.x + card.width && b.x + b.width > card.x)
       expect(b.y, 'nothing under the champion card overlaps it').toBeGreaterThanOrEqual(card.y + card.height - 1);
+  await expect(screen.locator('.tn-leave')).toHaveText('Main Menu');
   await screen.locator('.tn-leave').click();
-  await expect(page.locator('.front-end [data-screen="modes"]')).toBeVisible(); // back to Game Modes
+  await expect(page.locator('.front-end [data-screen="title"]')).toBeVisible(); // Main Menu goes to the title (owner, 05/12/2026)
   expect(errors).toEqual([]);
 });
 

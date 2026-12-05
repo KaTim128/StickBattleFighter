@@ -1667,3 +1667,19 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Decision: a frozen foe is never read as a threat (no cast-awareness, anticipating, dodge reading or hesitation); the scene reports a frozen foe as not attacking and with no wind-up; and in reach of a frozen foe the computer holds its ground and strikes instead of sidestepping or slipping back.
 - Not reproduced: in six seeded 30 s fights, Chronos never entered the dodging state during Time Stop, before or after the change; the visible sidestep may be the strafe between strikes, which is now suppressed in reach. Real-device or live check still needed.
 - Status: accepted; `tests/integration/scenes/chronos-ai-time-stop.test.ts`.
+
+## TD-222: Main Menu replaces Leave; Back returns to the screen it came from (05/12/2026, owner)
+- **Context:** The owner asked for every "Leave" button to become "Main Menu" and really go to the main menu. Back must return to the previous screen. The tutorial's Keys button had to go.
+- **Decision:**
+  - In-match Settings "Leave" is now **Main Menu**. Single player goes to the title; a tournament match is still settled first (`?home`).
+  - Online fights get two Settings buttons:
+    - **Back to Lobby** keeps the old behaviour (stop, then the lobby in the same room).
+    - **Main Menu** stops the fight, then goes to the title without leaving the room. The others stay in it, and Multiplayer rejoins from the saved room.
+  - Tournament bracket "Leave tournament / Back to menu" is now **Main Menu** and goes to the title. An unfinished bracket stays saved, so Game Modes still offers to continue it or start a new one (the owner asked for this to stay the same).
+  - Online lobby: a guest's "Leave room" is now **Main Menu**. It frees the seat and goes to the title. The host's **Close room** keeps its name, asks for confirmation (it ends the room for everyone), then goes to the title.
+  - Hide and Seek "Return to Menu" is now **Main Menu**.
+  - Fighter settings opened from the Admin Console go Back to the console. The console's ✕ now reopens the main menu; before, it left an empty screen.
+  - Front-end Back was already contextual (select → practice or modes; team → select or modes) and is unchanged.
+  - The tutorial Keys button and panel were removed.
+- **Alternatives:** A full history stack in `FrontEnd` was not needed, because the existing contextual back already matches the screen flow.
+- **Status:** accepted. No protocol change (the client only sends existing messages).

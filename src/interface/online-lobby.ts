@@ -17,6 +17,8 @@ export interface LobbyOptions {
   readonly fighters: readonly LobbyFighter[];
   playerName(): string | null;
   onBack(): void;
+  /** Leave for the main menu (title) once the room was left or closed (owner, 05/12/2026); falls back to onBack. */
+  onMainMenu?(): void;
   /** Open the game's fighter selection screen for one seat; `done` gets the chosen fighter id (or null when the player backs out). */
   pickFighter(
     req: { title: string; current: string; taken: readonly string[] },
@@ -552,11 +554,14 @@ export class OnlineLobby {
     const leave = el('div', 'ol-leave');
     leave.append(
       btn('Back', 'fe-back', () => this.o.onBack()),
-      btn(host ? 'Close room' : 'Leave room', 'fe-back ol-danger', () => {
+      // A guest's "Main Menu" leaves the room for good (their seat is freed for someone else) and goes to the title. The host's button keeps its
+      // name: closing the room ends it for everyone, so it asks first.
+      btn(host ? 'Close room' : 'Main Menu', 'fe-back ol-danger', () => {
+        if (host && !window.confirm('Close the room? Everyone in it returns to the menu.')) return;
         this.client.leave();
         this.forget();
         this.view = null;
-        this.o.onBack();
+        (this.o.onMainMenu ?? this.o.onBack)();
       }),
     );
     bar.append(codeBox, leave);

@@ -177,7 +177,11 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   await admin.locator('[data-fighter="necro"]').click();
   await expect(page.locator('.mm-d-config')).toBeVisible();
   await page.locator('.mm-d-back').click();
+  // Back returns to the Admin Console it was opened from; its ✕ goes back to the main menu (owner, 05/12/2026).
   await admin.locator('.mm-back').click();
+  await expect(page.locator('.ac-tab', { hasText: 'Fighter Configuration' })).toBeVisible();
+  await page.locator('.ac-close').click();
+  await expect(title).toBeVisible();
   // Any other name: no Admin Console.
   await title.locator('[data-nav="settings"]').click();
   await panel.locator('button[data-tab="profile"]').click();
@@ -243,7 +247,7 @@ test('Practice: the tutorial teaches step by step; the Open Zone tries any fight
   await expect(card.locator('.tut-skip, .tut-skip-step, .tut-keys')).toHaveCount(0);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await page.locator('.settings-button').click();
-  await expect(page.locator('.settings-leave')).toHaveText('Leave');
+  await expect(page.locator('.settings-leave')).toHaveText('Main Menu');
   await page.locator('.settings-leave').click();
   await expect(front.locator('[data-screen="title"]')).toBeVisible(); // straight back to the main menu
   expect(errors).toEqual([]);

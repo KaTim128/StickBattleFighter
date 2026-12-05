@@ -478,6 +478,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // Online Open Zone: changing fighter goes through the server (it tells every screen the same thing).
   let openZoneSend: ((m: ClientMessage) => void) | null = null;
   let onlineLeave: (() => void) | null = null;
+  let onlineLobby: (() => void) | null = null;
   // Online: connect, rejoin the seat, and start sending controls; the server's snapshots drive the opponent and correct this fighter.
   let online: OnlineSession | null = null;
   if (onlineInfo && scene instanceof FightArenaScene) {
@@ -576,10 +577,20 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (document.visibilityState === 'visible' && !note.classList.contains('final')) client.reconnect();
     });
     if (onlineInfo.mode === 'open') openZoneSend = (m) => client.send(m);
-    // Leave (in Settings) goes back to the multiplayer lobby, in the same room: the Open Zone ends for both, a Duel is forfeited by the one who leaves.
-    onlineLeave = () => {
+    // Back to Lobby (in Settings) returns to the multiplayer lobby, in the same room: the Open Zone ends for both, a Duel is forfeited by the one who leaves.
+    onlineLobby = () => {
       client.send({ t: 'stop' });
       setTimeout(toLobby, 400);
+    };
+    // Main Menu (owner, 05/12/2026) settles the fight the same way, then goes to the title. The room is NOT left: the others stay in it, and Multiplayer
+    // rejoins it from the saved room (a guest's seat is held for the reconnect window, the host's for good).
+    onlineLeave = () => {
+      client.send({ t: 'stop' });
+      setTimeout(() => {
+        if (returnTimer) clearTimeout(returnTimer);
+        sessionStorage.removeItem(ONLINE_STORAGE_KEY);
+        window.location.search = params.has('mute') ? '?home&mute' : '?home';
+      }, 400);
     };
     online = new OnlineSession(
       scene,
@@ -1142,6 +1153,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     (open) => setPaused('settings', open),
     {
       leave: () => leave(),
+      lobby: onlineLobby ? () => onlineLobby?.() : undefined,
       fighterControls: () => openActiveFighterControls(),
       // Open Zone only (owner plan O1): the fighter can be changed on the spot, as often as wanted.
       changeCharacter:
@@ -1221,22 +1233,27 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       out.push({ key: `mode:${id}:desc`, label: m.name, category: 'Game modes', group: 'Modes', fallback: m.text });
     return out;
   };
+  // Fighter settings opened from the Admin Console go Back to the console, not to the title (owner, 05/12/2026: Back returns to the previous screen).
+  let menuFromConsole = false;
   const adminConsole = new AdminConsole(document.body, {
     lore,
     catalogue: loreCatalogue,
     openFighterConfig: () => {
       adminConsole.close();
+      menuFromConsole = true;
       menu.setOpen(true);
     },
     onChange: () => {
       tuned = null;
       front.refresh();
     },
+    onDismiss: () => front.setOpen(true, 'title'),
     config: {
       store: configStore,
       publisher: new ConfigPublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
       openFighterConfig: () => {
         adminConsole.close();
+        menuFromConsole = true;
         menu.setOpen(true);
       },
       onChange: () => {
@@ -1374,6 +1391,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   });
   menu.setBack(() => {
     menu.setOpen(false);
+    if (menuFromConsole && isAdminName(playerName)) {
+      menuFromConsole = false;
+      adminConsole.open();
+      return;
+    }
+    menuFromConsole = false;
     front.setOpen(true, 'title');
   });
   settingsPanel.setProfile({
@@ -1578,24 +1601,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       },
       menu: () => front.setOpen(true, 'title'),
     });
-    // The movement and control keys are shown only here, and only when asked for: a small button beside the info button.
-    const keysButton = document.createElement('button');
-    keysButton.type = 'button';
-    keysButton.className = 'keys-button';
-    keysButton.textContent = 'Keys';
-    keysButton.tabIndex = -1;
-    const keysPanel = document.createElement('div');
-    keysPanel.className = 'keys-panel';
-    keysPanel.hidden = true;
-    keysButton.addEventListener('pointerdown', (e) => e.stopPropagation());
-    keysPanel.addEventListener('pointerdown', (e) => e.stopPropagation());
-    keysButton.addEventListener('click', (e) => {
-      e.preventDefault();
-      keysPanel.hidden = !keysPanel.hidden;
-      if (!keysPanel.hidden) keysPanel.textContent = controlsHint();
-      keysButton.blur();
-    });
-    document.body.append(keysButton, keysPanel);
     let last = { x: f.x, y: f.y, hits: f.hits };
     let wasDodging = false;
     let wasAirborne = false;
@@ -1669,7 +1674,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     scene: scene instanceof FightArenaScene ? scene : null,
     muted: params.has('mute'),
     setPaused,
-    openMenu: () => front.setOpen(true, 'modes'),
+    openMenu: (screen = 'modes') => front.setOpen(true, screen),
     setLeave: (fn) => {
       leave = fn;
     },

@@ -34,7 +34,8 @@ export interface TournamentPageContext {
   readonly scene: FightArenaScene | null;
   readonly muted: boolean;
   setPaused(key: string, paused: boolean): void;
-  openMenu(): void;
+  /** Opens the front end: Game Modes by default, the title (main menu) for the bracket's Main Menu button. */
+  openMenu(screen?: 'modes' | 'title'): void;
   /** What Settings → Leave does on this page (a tournament fight is settled rather than abandoned). */
   setLeave(leave: () => void): void;
 }
@@ -278,7 +279,8 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
       if (saved.state.champion) clearTournament();
       screen.hide();
       ctx.setPaused('tournament', false);
-      ctx.openMenu();
+      // Main Menu (owner, 05/12/2026): the title. An unfinished tournament stays saved, so Game Modes still offers to continue it or start a new one.
+      ctx.openMenu('title');
     },
   });
   screen.setLatest(latestResult(saved, ctx.params));

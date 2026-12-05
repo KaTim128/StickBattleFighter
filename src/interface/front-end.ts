@@ -467,6 +467,11 @@ export class FrontEnd {
         lobby.dispose();
         lobby.root.remove();
       },
+      onMainMenu: () => {
+        lobby.dispose();
+        lobby.root.remove();
+        this.show('title');
+      },
     });
     lobby.root.classList.add('ol-overlay');
     this.root.append(lobby.root);

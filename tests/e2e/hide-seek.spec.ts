@@ -191,8 +191,8 @@ test('a full round: caught shows Game Over once, Restart begins again, surviving
   });
   await expect.poll(phase).toBe('victory');
   await expect(page.locator('.hs-result-title')).toHaveText('YOU SURVIVED');
-  // Return to Menu leaves the mode.
-  await page.getByRole('button', { name: 'Return to Menu' }).click();
+  // Main Menu leaves the mode.
+  await page.getByRole('button', { name: 'Main Menu' }).click();
   await expect.poll(() => new URL(page.url()).searchParams.has('mode')).toBe(false);
   expect(errors).toEqual([]);
 });

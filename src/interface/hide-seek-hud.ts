@@ -103,7 +103,7 @@ export class HideSeekHud {
       b.addEventListener('click', run);
       return b;
     };
-    buttons.append(button('Restart', actions.restart), button('Return to Menu', actions.menu));
+    buttons.append(button('Restart', actions.restart), button('Main Menu', actions.menu));
     this.result.append(this.resultTitle, this.resultText, buttons);
     this.root.append(
       this.vignette,

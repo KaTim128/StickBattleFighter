@@ -1247,3 +1247,14 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Goliath's ultimate (`engageM`): blows only with an enemy within 2 m, walks only while steered, otherwise a boxer's guard; legs keep the run cycle while moving. Description updated.
 - Checks: tsc clean, 1859 tests pass, build writes `dist/version.json`; biome shows only the older noVoidTypeReturn errors.
 - Not verified: browsers, phones, Safari, live Worker, live Pages cache headers, the select layout and guard pose by eye.
+
+## 05/12/2026 — Phase 1A: navigation (Main Menu, Back) and Keys button removed (owner)
+- Master Development Planner plan approved (stored in the session plan). Phase 1A done: see TD-222.
+- Files: `src/app/bootstrap.ts`, `src/interface/settings-panel.ts`, `src/interface/online-lobby.ts`, `src/interface/front-end.ts`, `src/interface/tournament-screen.ts`, `src/app/tournament-page.ts`, `src/interface/hide-seek-hud.ts`, `src/admin/admin-console.ts`, `index.html`; e2e `front-end`, `tournament`, `hide-seek` specs updated.
+- Verified:
+  - e2e front-end, tournament, menu and hide-seek pass (mobile and desktop); the tutorial run passes.
+  - Screenshots of the in-match Settings and the tutorial HUD at 805×360.
+- Not verified:
+  - The online lobby's Main Menu and Close room against the live Worker (there is no lobby e2e).
+  - Real phones.
+- Next: Phase 1B Chronos Time Stop.

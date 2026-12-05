@@ -22,6 +22,8 @@ export class SettingsPanel {
     /** Game actions shown at the bottom: leave the fight; open the controls of the fighter being played. */
     actions: {
       leave?: () => void;
+      /** Online fights only: back to the multiplayer lobby, in the same room (Main Menu goes to the title instead, owner 05/12/2026). */
+      lobby?: () => void;
       fighterControls?: () => void;
       changeCharacter?: () => void /** Change Character shows only while this is true (Open Zone, owner 02/12/2026). */;
       canChangeCharacter?: () => boolean;
@@ -73,7 +75,8 @@ export class SettingsPanel {
           <button type="button" class="settings-name-save">Change name</button>
           <button type="button" class="settings-change-character" hidden>Change Character</button>
           <button type="button" class="settings-fighter-keys">Change Fighter Keybinds</button>
-          <button type="button" class="settings-leave">Leave</button>
+          <button type="button" class="settings-lobby" hidden>Back to Lobby</button>
+          <button type="button" class="settings-leave">Main Menu</button>
         </div>
       </div>`;
     parent.appendChild(this.root);
@@ -89,6 +92,12 @@ export class SettingsPanel {
       actions.changeCharacter?.();
     });
     leave.hidden = !actions.leave;
+    const lobby = this.root.querySelector<HTMLButtonElement>('.settings-lobby')!;
+    lobby.hidden = !actions.lobby;
+    lobby.addEventListener('click', () => {
+      this.setOpen(false);
+      actions.lobby?.();
+    });
     keys.hidden = !actions.fighterControls;
     leave.addEventListener('click', () => {
       this.setOpen(false);

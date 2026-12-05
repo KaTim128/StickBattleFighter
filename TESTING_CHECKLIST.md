@@ -977,3 +977,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Open Zone: the OPPONENT switch starts OFF; flipping it on makes the dummy fight back.
 - [ ] Chronos (computer) uses Time Stop and keeps striking the frozen player without stepping away.
 - Select screen: stick-figure preview scaled down (82%, 72% on short phones) so it is not squashed between the ability card and portraits (04/12/2026); screenshot-checked at 844x390 only.
+- [ ] (05/12/2026) Tutorial HUD has no Keys button; the `i` button stays.
+- [ ] In-match Settings shows **Main Menu**, which goes to the title. Online also shows **Back to Lobby**; Main Menu online leaves the others in the room.
+- [ ] Tournament bracket **Main Menu** goes to the title; Game Modes then offers to continue the saved tournament or start a new one.
+- [ ] Online lobby: a guest's **Main Menu** frees the seat and shows the title; the host's **Close room** asks first.
+- [ ] Admin: fighter settings Back returns to the Admin Console; the console's ✕ shows the main menu.

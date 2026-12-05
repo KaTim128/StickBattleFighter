@@ -27,6 +27,8 @@ export interface AdminConsoleOptions {
   openFighterConfig(): void;
   /** Called after any change so the game text can refresh. */
   onChange(): void;
+  /** The ✕ closed the console: the page shows the main menu again instead of leaving an empty screen (owner, 05/12/2026). */
+  onDismiss?(): void;
   /** The Game Config tab (Local Save and Public Save of fighter stats, abilities, damage, cooldowns and game settings). */
   readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender' | 'token'>;
   /** Publishes the lore to GitHub through the Worker (owner 03/12/2026: no manual downloads). Without a server address the lore file can only be downloaded. */
@@ -81,7 +83,14 @@ export class AdminConsole {
     const head = el('div', 'ac-head');
     head.append(
       el('strong', '', 'ADMIN CONSOLE'),
-      btn('✕', () => this.close(), 'ac-close'),
+      btn(
+        '✕',
+        () => {
+          this.close();
+          this.o.onDismiss?.();
+        },
+        'ac-close',
+      ),
     );
     this.tabs = el('div', 'ac-tabs');
     this.body = el('div', 'ac-body');

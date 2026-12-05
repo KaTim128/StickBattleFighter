@@ -126,9 +126,7 @@ export class TournamentScreen {
       if (this.autoplayNote) label.append(el('em', 'tn-autoplay-note', this.autoplayNote));
       actions.appendChild(label);
     }
-    actions.appendChild(
-      button('tn-leave', state.champion ? 'Back to menu' : 'Leave tournament', () => this.actions.leave()),
-    );
+    actions.appendChild(button('tn-leave', 'Main Menu', () => this.actions.leave()));
     this.root.appendChild(actions);
     this.fit();
   }
