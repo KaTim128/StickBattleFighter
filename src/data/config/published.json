@@ -18,6 +18,14 @@
         }
       }
     },
+    "necro": {
+      "abilities": {
+        "a4": {
+          "cooldownS": 23,
+          "staminaCost": 40
+        }
+      }
+    },
     "rampage": {
       "abilities": {
         "ult": {
