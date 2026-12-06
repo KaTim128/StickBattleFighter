@@ -48,6 +48,11 @@
       }
     },
     "vexoris": {
+      "abilities": {
+        "ult": {
+          "delivery.fog.chipDps": 20
+        }
+      },
       "stats": {
         "defence": 1.1,
         "maxHp": 980
