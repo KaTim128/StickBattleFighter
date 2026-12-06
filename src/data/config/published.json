@@ -30,6 +30,11 @@
       }
     },
     "shroud": {
+      "abilities": {
+        "a5": {
+          "delivery.stalkS": 4
+        }
+      },
       "stats": {
         "power": 1.07
       }
