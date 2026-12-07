@@ -37,6 +37,11 @@
         "defence": 1.25
       }
     },
+    "rawa": {
+      "stats": {
+        "power": 1.25
+      }
+    },
     "shroud": {
       "abilities": {
         "a5": {
