@@ -38,6 +38,8 @@ export interface AdminConsoleOptions {
   openFighterConfig(): void;
   /** Called after any change so the game text can refresh. */
   onChange(): void;
+  /** The console opened or closed (the page keeps the menu music going, softly, while it is open: owner, 06/12/2026). */
+  onOpenChange?(open: boolean): void;
   /** The ✕ closed the console: the page shows the main menu again instead of leaving an empty screen (owner, 05/12/2026). */
   onDismiss?(): void;
   /** The Game Config tab (Local Save and Public Save of fighter stats, abilities, damage, cooldowns and game settings). */
@@ -126,11 +128,14 @@ export class AdminConsole {
     this.open_ = true;
     this.root.hidden = false;
     this.showWorkspace(ws);
+    this.o.onOpenChange?.(true);
   }
 
   close(): void {
+    const was = this.open_;
     this.open_ = false;
     this.root.hidden = true;
+    if (was) this.o.onOpenChange?.(false);
   }
 
   private say(text: string): void {

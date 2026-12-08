@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { PUBLISHED_CONFIG } from '../../../src/config/published';
 import { SceneManager } from '../../../src/core/scene';
 import { VOLTAR_KIT } from '../../../src/data/abilities/voltar';
 import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
@@ -80,7 +81,7 @@ describe('Voltar', () => {
     scenes.clear();
   }, 30_000);
 
-  it('Arc Lash: zaps, carries him through the target, and stuns it for exactly 3 seconds', async () => {
+  it('Arc Lash: zaps, carries him through the target, and stuns it for exactly its configured seconds', async () => {
     const { scenes, run, runUntil, cast, me, foe, lost } = await setup('training-dummy', 4);
     me().combatant.stamina = 100;
     cast('a2');
@@ -93,8 +94,11 @@ describe('Voltar', () => {
       run(STEP);
       stunnedS += STEP;
     }
-    expect(stunnedS).toBeGreaterThan(2.8);
-    expect(stunnedS).toBeLessThan(3.1);
+    // The owner's published config may retune the stun (it is 1 s today), so compare with the effective value.
+    const published = PUBLISHED_CONFIG.fighters?.voltar?.abilities?.a2?.['payload.stunS'];
+    const stunS = typeof published === 'number' ? published : 3;
+    expect(stunnedS).toBeGreaterThan(stunS - 0.2);
+    expect(stunnedS).toBeLessThan(stunS + 0.1);
     scenes.clear();
   }, 30_000);
 

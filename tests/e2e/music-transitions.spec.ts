@@ -8,16 +8,16 @@ import { expect, type Page, test } from '@playwright/test';
 type Debug = { musicTracks: string[]; musicWanted: string | null };
 type W = Window & { __stickmanDebug?: Debug; __musicLog?: string[][] };
 
-async function launch(page: Page, url: string): Promise<string[]> {
+async function launch(page: Page, url: string, name = 'Katim'): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => {
+  await page.addInitScript((who) => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
-    localStorage.setItem('stickman-arena.player-name.v1', 'Katim');
+    localStorage.setItem('stickman-arena.player-name.v1', who);
     (window as W).__musicLog = [];
     setInterval(() => (window as W).__musicLog?.push([...((window as W).__stickmanDebug?.musicTracks ?? [])]), 50);
-  });
+  }, name);
   await page.goto(url);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await page.mouse.click(5, 5); // audio starts on the first input
@@ -117,5 +117,26 @@ test('going from a fight back to the title (a new page) starts with only the men
   await page.mouse.click(5, 5);
   await expect(page.locator('.tournament, .front-end').first()).toBeVisible({ timeout: 60_000 });
   expect(await tracks(page)).not.toContain('battle');
+  expect(errors).toEqual([]);
+});
+
+test('Admin Console: plays the menu track (never the battle track) while it is open, and on to fighter settings and back', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one audio check is enough');
+  test.setTimeout(120_000);
+  const errors = await launch(page, '/?mute&music=japanese-boss', 'addmen1280');
+  const front = page.locator('.front-end');
+  await settled(page, ['menu']);
+  await front.locator('[data-nav="admin-console"]').click();
+  await expect(page.locator('.ac-tab', { hasText: 'Fighters' })).toBeVisible();
+  await settled(page, ['menu']); // before: the fight music started behind the console
+  await page.locator('.ac-tab', { hasText: 'Fighters' }).click();
+  await page.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();
+  await expect(page.locator('.main-menu')).toBeVisible();
+  await settled(page, ['menu']);
+  await page.locator('.mm-back').click();
+  await settled(page, ['menu']);
+  expect((await overlap(page)).most).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });

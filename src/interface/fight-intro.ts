@@ -69,7 +69,8 @@ export class FightIntro {
       else next = heard === 'fight' ? 'fight' : this.shown;
     }
     // FIGHT! stays up a moment so it can be read, however early the scene's intro ends.
-    if (next === 'none' && this.shown === 'fight' && performance.now() - this.fightShownAt < FIGHT_HOLD_MS) next = 'fight';
+    if (next === 'none' && this.shown === 'fight' && performance.now() - this.fightShownAt < FIGHT_HOLD_MS)
+      next = 'fight';
     if (next === 'fight' && this.shown !== 'fight') this.fightShownAt = performance.now();
     if (next === this.shown) return null;
     const was = this.shown;

@@ -657,7 +657,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   musicDirector.setMuted(sound.muted);
   musicDirector.attachPageLifecycle(window);
   const click = new AudioClip(UI_CLICK);
-  const menusUp = (): boolean => ['menu', 'front', 'tournament'].some((k) => pausedBy.has(k));
+  /** The menu track plays at this share of its level under the Admin Console (the select screen uses 0.4). */
+  const ADMIN_MUSIC_DUCK = 0.35;
+  const menusUp = (): boolean => ['menu', 'front', 'tournament', 'admin'].some((k) => pausedBy.has(k));
   // Owner, 13/11/2026: the menu music runs through every menu, gives way to the battle music when
   // a fight starts, and comes back slowly once the battle is over.
   let battleOver = false;
@@ -1239,9 +1241,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     lore,
     catalogue: loreCatalogue,
     openFighterConfig: () => {
-      adminConsole.close();
       menuFromConsole = true;
-      menu.setOpen(true);
+      menu.setOpen(true); // before the console closes, so the menu music never drops out in between
+      adminConsole.close();
+    },
+    // Owner, 06/12/2026: the Admin Console plays the menu music (the tournament draw's track), never the fight music, and softly.
+    onOpenChange: (open) => {
+      setPaused('admin', open);
+      musicDirector.setDuck('menu', open || menuFromConsole ? ADMIN_MUSIC_DUCK : 1); // soft through fighter settings opened from the console too
     },
     onChange: () => {
       tuned = null;
@@ -1252,9 +1259,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       store: configStore,
       publisher: new ConfigPublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
       openFighterConfig: () => {
-        adminConsole.close();
         menuFromConsole = true;
         menu.setOpen(true);
+        adminConsole.close();
       },
       onChange: () => {
         tuned = null;
@@ -1390,13 +1397,15 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     },
   });
   menu.setBack(() => {
-    menu.setOpen(false);
     if (menuFromConsole && isAdminName(playerName)) {
       menuFromConsole = false;
-      adminConsole.open('fighters');
+      adminConsole.open('fighters'); // before the menu closes: no gap in the music
+      menu.setOpen(false);
       return;
     }
+    menu.setOpen(false);
     menuFromConsole = false;
+    musicDirector.setDuck('menu', 1);
     front.setOpen(true, 'title');
   });
   settingsPanel.setProfile({
