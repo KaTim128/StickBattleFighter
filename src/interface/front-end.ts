@@ -1263,6 +1263,12 @@ export class FrontEnd {
       get: () => this.choice.spectate,
       set: (on) => {
         this.choice.spectate = on;
+        // Watching the AI play: default to Expert (owner, 08/12/2026); the player can still pick another level afterwards.
+        const expert = this.o.difficulties.find((d) => d.id === 'expert');
+        if (on && expert && this.choice.difficulty !== expert.id) {
+          this.choice.difficulty = expert.id;
+          this.refresh();
+        }
       },
     });
     sw.dataset.spectate = '';

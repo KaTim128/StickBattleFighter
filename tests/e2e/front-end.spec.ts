@@ -120,6 +120,12 @@ test('title → name → Game Modes → fighter select → tournament, with the 
     await expect(select.locator('.fe-ab-board')).toBeHidden();
     await expect(select.locator(`.fe-model[data-model="${id}"].ready`)).toBeVisible({ timeout: 30_000 });
   }
+  // Defaults (owner, 08/12/2026): a 16-fighter bracket; Spectate switches the difficulty to Expert.
+  await expect(select.locator('[data-size]')).toHaveAttribute('data-value', '16');
+  await expect(select.locator('[data-difficulty]')).toHaveAttribute('data-value', 'easy');
+  await select.locator('[data-spectate]').click();
+  await expect(select.locator('[data-difficulty]')).toHaveAttribute('data-value', 'expert');
+  await select.locator('[data-spectate]').click();
   await select.locator('[data-size]').click();
   await page.locator('.ui-sheet .ui-card[data-id="4"]').click();
   await Promise.all([page.waitForURL(/mode=tournament/), select.locator('.fe-fight').click()]);

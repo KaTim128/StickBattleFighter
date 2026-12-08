@@ -1362,3 +1362,7 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Owner report: FIGHT! stayed on screen after the battle began. Cause: my countdown sync kept it up while the voice clip's heard time stayed at the fight word. Fixed in `resolvePhase` (`fight-intro.ts`); unit tests added. Not verified in a real browser with audio (headless does not play the clip).
 - B1 done: admin overlap (flex-shrink root cause, e2e on four sizes), unpublished-change count after Public Save (config and lore, `pending-public.ts`), ability rename (name and label), Clash Ranking pane and Clash strength fields, Necro clash 0.75, beam steering hint Tutorial-only. Unverified: the publish round trip against the real server (no server address in this build).
 - B1 open: tournament champion bottom overlap. Not reproduced at 1610×720, 805×360, 667×375 on desktop emulation; phone-emulation runs captured, being checked.
+
+## 08/12/2026: tournament defaults (owner request)
+- Default bracket is now 16 (`bootstrap.ts` `currentChoice.size`); Spectate on selects Expert difficulty (`front-end.ts` `spectateToggle`, screen refreshed so the chip shows it; the player may still change it).
+- Verified: tsc, biome, e2e `front-end` and `tournament` on desktop-chromium (13 passed; new assertions for 16, Easy, Expert). Status: completed and verified (desktop); phone not run.

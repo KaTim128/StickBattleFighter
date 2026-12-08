@@ -989,7 +989,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     opponent: cast.opponent ?? DEFAULT_CAST.opponent,
     difficulty: difficultyFor(params.get('difficulty')).id,
     mode: (params.get('mode') === 'tournament' ? 'tournament' : 'practice') as 'practice' | 'tournament',
-    size: tournamentInProgress()?.state.entrants.length ?? 8,
+    size: tournamentInProgress()?.state.entrants.length ?? 16,
   };
   const menu = new MainMenu(
     document.body,
