@@ -13,6 +13,8 @@ export type LoreEntries = Readonly<Record<string, string>>;
 export const LORE_MAX_CHARS = 2000;
 export const LORE_KEY_PATTERN = /^(fighter|ability|mode|arena):[A-Za-z0-9_.-]{1,60}:(bio|desc)$/;
 
+import { PendingPublish } from '../config/pending-public';
+
 type LoreStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export interface LorePreset {
@@ -31,6 +33,7 @@ export interface LoreChange {
 }
 
 const TEMP_KEY = 'stickman-arena.lore-temp.v1';
+const PENDING_KEY = 'stickman-arena.pending-public-lore.v1';
 const PRESETS_KEY = 'stickman-arena.lore-presets.v1';
 export const FIGHTER_OVERRIDES_KEY = 'stickman-arena.fighter-overrides.v1';
 
@@ -48,12 +51,20 @@ export function cleanEntries(raw: unknown): Record<string, string> {
 
 export class LoreStore {
   private temp: Record<string, string>;
+  private readonly pending: PendingPublish<Record<string, string>>;
 
   constructor(
     private readonly published: LoreEntries,
     private readonly storage: LoreStorage | null,
+    now: () => number = Date.now,
   ) {
     this.temp = cleanEntries(this.read(TEMP_KEY, {}));
+    this.pending = new PendingPublish(PENDING_KEY, storage, cleanEntries, now);
+  }
+
+  /** Remember the lore just published (the Public Save succeeded), until the rebuilt site contains it. Edits equal to it stop counting as unpublished. */
+  markPublished(entries: LoreEntries): void {
+    this.pending.set(cleanEntries(entries));
   }
 
   private read<T>(key: string, fallback: T): unknown {
@@ -137,7 +148,9 @@ export class LoreStore {
 
   /** Every temporary edit against what it replaces (for review before publishing). */
   changes(defaults: LoreEntries): LoreChange[] {
+    const published = this.pending.get() ?? {};
     return Object.keys(this.temp)
+      .filter((key) => published[key] !== this.temp[key]) // already published, waiting for the site to rebuild
       .sort()
       .map((key) => ({ key, from: this.baseText(key, defaults[key] ?? ''), to: this.temp[key]! }));
   }

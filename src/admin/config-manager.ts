@@ -72,7 +72,7 @@ export class ConfigManager {
         };
       },
       label: (count, built) => `${count} change${count === 1 ? '' : 's'}${built.scopes ? `: ${built.scopes}` : ''}`,
-      onPublished: () => undefined,
+      onPublished: (next) => this.store.markPublished(next),
       fallback: () => [
         el(
           'p',
@@ -103,7 +103,7 @@ export class ConfigManager {
   }
 
   render(body: HTMLElement): void {
-    const pub = countChanges(this.store.publicConfig());
+    const pub = countChanges(this.store.latestPublic());
     const local = this.store.localChanges().length;
     body.append(
       el(

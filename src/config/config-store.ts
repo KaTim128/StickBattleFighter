@@ -11,6 +11,7 @@ import {
   mergeConfig,
   serializeConfig,
 } from './game-config';
+import { PendingPublish } from './pending-public';
 import { applySettings } from './settings-registry';
 
 /**
@@ -32,12 +33,18 @@ export type ConfigStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export const LOCAL_SETTINGS_KEY = 'stickman-arena.settings-local.v1';
 export const CHECKPOINTS_KEY = 'stickman-arena.config-checkpoints.v1';
 export const MAX_CHECKPOINTS = 30;
+export const PENDING_CONFIG_KEY = 'stickman-arena.pending-public-config.v1';
 
 export class ConfigStore {
+  private readonly pending: PendingPublish<GameConfig>;
+
   constructor(
     private readonly published: GameConfig,
     private readonly storage: ConfigStorage | null,
-  ) {}
+    now: () => number = Date.now,
+  ) {
+    this.pending = new PendingPublish(PENDING_CONFIG_KEY, storage, cleanConfig, now);
+  }
 
   private read(key: string): unknown {
     try {
@@ -61,6 +68,25 @@ export class ConfigStore {
     return this.published;
   }
 
+  /**
+   * The newest public config this browser knows: what it just published when the rebuilt site does not have it yet, else the baked one. Local changes are
+   * counted against this, so a successful Public Save leaves 0 unpublished changes at once.
+   */
+  latestPublic(): GameConfig {
+    const pending = this.pending.get();
+    if (!pending) return this.published;
+    if (serializeConfig(pending) === serializeConfig(this.published)) {
+      this.pending.clear(); // the rebuilt site has it
+      return this.published;
+    }
+    return pending;
+  }
+
+  /** Remember a document that was just published (the Public Save succeeded), until the rebuilt site contains it. */
+  markPublished(doc: GameConfig): void {
+    this.pending.set(cleanConfig(doc));
+  }
+
   /** This browser's private changes. */
   local(): GameConfig {
     return {
@@ -77,7 +103,7 @@ export class ConfigStore {
 
   /** Every value the local layer changes against the public config (the review list). */
   localChanges(): ChangeRow[] {
-    return describeChanges(this.published, this.effective());
+    return describeChanges(this.latestPublic(), this.effective());
   }
 
   hasLocalChanges(): boolean {

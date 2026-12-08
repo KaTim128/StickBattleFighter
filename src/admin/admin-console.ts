@@ -114,7 +114,10 @@ export class AdminConsole {
       stateKey: () => JSON.stringify(this.o.lore.tempEntries()),
       build: (current) => this.buildLore(current),
       label: (count) => `${count} lore text${count === 1 ? '' : 's'}`,
-      onPublished: () => this.o.onChange(),
+      onPublished: (next) => {
+        this.o.lore.markPublished(next.entries);
+        this.o.onChange();
+      },
       fallback: () => [],
     });
   }

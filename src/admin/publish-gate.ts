@@ -43,8 +43,8 @@ export interface PublishGateOptions<T> {
   /** Build what would be published from the public document just fetched. */
   build(current: T): GateBuild<T>;
   label(count: number, built: GateBuild<T>): string;
-  /** After a successful publish. */
-  onPublished(): void;
+  /** The Public Save went through; `next` is the document that was published. */
+  onPublished(next: T): void;
   /** Shown instead of the gate when this build has no publish server. */
   fallback(): HTMLElement[];
 }
@@ -198,7 +198,7 @@ export class PublishGate<T> {
       );
     } else {
       this.o.token.value = '';
-      this.o.onPublished();
+      this.o.onPublished(r.built.next);
       this.o.say(
         `Published to GitHub${done.value.url ? ` (${done.value.url})` : ''}. The game updates for everyone in about 2 minutes; your local copy stays until then and is cleaned up on the next start.`,
       );
