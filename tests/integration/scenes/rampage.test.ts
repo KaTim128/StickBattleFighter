@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { PUBLISHED_CONFIG } from '../../../src/config/published';
 import { SceneManager } from '../../../src/core/scene';
 import { RAMPAGE_KIT } from '../../../src/data/abilities/rampage';
 import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
@@ -302,7 +303,9 @@ describe('Rampage (owner, 12/11/2026): the muscle-bound brawler', () => {
     expect(scene.dummy.x).toBeGreaterThan(x0 + 0.5); // pushed straight back
     run(1.5);
     expect(scene.dummy.hp).toBe(hpAfter); // once only, never again while it lasts
-    expect(scene.playerFighter.growth).toBeCloseTo(1.1, 2); // drawn 10% bigger
+    // Drawn bigger by the ultimate's size factor (1.1 in the base data; the owner's published config may retune it).
+    const sized = PUBLISHED_CONFIG.fighters?.rampage?.abilities?.ult?.['delivery.sizeFactor'];
+    expect(scene.playerFighter.growth).toBeCloseTo(typeof sized === 'number' ? sized : 1.1, 2);
     run(7);
     expect(scene.playerFighter.buff).toBeNull();
     run(1.5);

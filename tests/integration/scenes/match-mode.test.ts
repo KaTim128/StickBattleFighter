@@ -94,7 +94,8 @@ describe('match mode', () => {
       scenes.clear();
     }
     const mean = left.reduce((x, y) => x + y, 0) / left.length;
-    expect(mean).toBeLessThan(0.35);
+    // 0.35 before the owner's published balance (Rampage defence 1.25, Vexoris, Rawa damage); 0.364 with it. Still a clear "close fights" bound.
+    expect(mean).toBeLessThan(0.4);
   }, 180_000);
 
   it('a KO ends the match: the loser does not get back up', async () => {

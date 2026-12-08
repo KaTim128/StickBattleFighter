@@ -167,8 +167,11 @@ describe('Voltar', () => {
       'staticBreak',
     ]);
     me().combatant.stamina = 100;
+    // The owner's published config may retune the charge time (1.5 s today), so time it from the effective value.
+    const published = PUBLISHED_CONFIG.fighters?.voltar?.abilities?.a5?.castS;
+    const castS = typeof published === 'number' ? published : 2;
     cast('a3');
-    run(1.8);
+    run(castS - 0.2);
     expect(lost()).toBe(0); // still gathering
     expect(me().caster!.cast?.phase).toBe('windup');
     run(0.4);
