@@ -13,10 +13,12 @@ const shots = process.argv[2];
 const w = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 1. Node pre-joins both seats to get their secrets, starts the room, then drops its sockets (seats are held for 30 s).
-const { code } = await (await fetch(`${base}/api/rooms`, { method: 'POST' })).json();
+// Every room request carries the protocol version (src/online/version.ts); ask the Worker which one it speaks.
+const { protocol: V } = await (await fetch(`${base}/api/version`)).json();
+const { code } = await (await fetch(`${base}/api/rooms?v=${V}`, { method: 'POST' })).json();
 const join = (name) =>
   new Promise((res) => {
-    const ws = new WebSocket(`ws://localhost:8798/api/rooms/${code}/ws`);
+    const ws = new WebSocket(`ws://localhost:8798/api/rooms/${code}/ws?v=${V}`);
     const c = { ws, token: null };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);

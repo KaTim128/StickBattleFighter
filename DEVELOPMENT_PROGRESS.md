@@ -1340,3 +1340,19 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - Verified: unit and integration tests, the browser flow, and a phone-emulation check that the strip still plays and advances.
 - Not verified: real phone smoothness (the owner reported lag; the change moves the animation off the main thread, and a real-device check is needed); live Public Save of a brain change.
 - Next: deploy site, then Worker (protocol 11). Phase 4 (Stickman Builder) only on the owner's approval.
+
+## 08/12/2026 — Consolidated plan, batch B0: in-flight work and old tasks closed
+- Done:
+  - Admin Console plays the soft menu track (the tournament-draw track, ducked to 0.35), never the battle track. Pause reason `'admin'` in `bootstrap.ts`, `onOpenChange` in `admin-console.ts`.
+  - Tests that had drifted from the owner's published balance now read the effective value: Voltar Arc Lash stun (1 s), Thunder Circuit charge (1.5 s), Rampage size factor (1.2). The watched-battle closeness bound moved from 0.35 to 0.4 (measured 0.364 with the published Rampage defence 1.25 and Rawa and Vexoris changes).
+  - `backend/worker/scripts/two-browser-check.mjs` now asks the Worker for its protocol version (it was missing the `?v=` query and got 426).
+  - The light-object damage curve in `throwing.ts` was dropped; the Throwables batch (B3) replaces it. Owner update 08/12/2026: small furniture does 10–30 damage (supersedes the Addendum's 40–70).
+- Verified (completed and verified):
+  - Wrecking Fist (#28): Goliath with it equipped, desktop browser screenshots of windup, strike and recovery read by eye, no console errors.
+  - Admin Console music e2e (fails without the fix, passes with it).
+  - Two-phone online check against a local `wrangler dev` Worker (protocol 11): attacks and abilities mirror, health equal on both screens (gap 0.00), position gap at rest 0.000 m, no console errors.
+  - The Admin Phase 2 and Phase 3 entries (TD-226, TD-227) already existed above.
+- Implemented but unverified: countdown lock, 12 m starts and furniture sync in two real browsers (the in-process integration tests `online-countdown`, `online-props` and `online-combat-state` pass; the browser run above did not capture the countdown).
+- Open: knockback sync is position correction only; no measurement of a visible gap yet. Task #32 (carry-over checklist) had no matching list in the history; this plan replaces it.
+- Limits: the headless two-phone run renders at about 6 fps, so its timing gaps (median about 280 ms) are not a measure of real-device play. Real phones and two real players remain owner checks.
+- Next: B1 (admin overlap, publish count, ability rename, clash panel, tutorial-only hints, tournament bottom overlap).
