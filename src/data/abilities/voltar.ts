@@ -30,7 +30,7 @@ export const VOLTAR_KIT: AbilityKit = {
     name: 'Flashstep',
     label: 'FLASH',
     description:
-      'Streaks through the nearest enemy within 7 metres as a bolt of lightning, leaving an afterimage where he began, and reappears behind them with a rapid electrified punch. He can pass through opponents but never through walls or furniture: a wall in the way stops the flash short and no punch lands.',
+      'Streaks through the nearest enemy within {delivery.maxRangeM|metres} as a bolt of lightning, leaving an afterimage where he began, and reappears behind them with a rapid electrified punch. He can pass through opponents but never through walls or furniture: a wall in the way stops the flash short and no punch lands.',
     icon: 'flashstep',
     slot: 'a1',
     staminaCost: 22,
@@ -60,7 +60,7 @@ export const VOLTAR_KIT: AbilityKit = {
     name: 'Arc Lash',
     label: 'ZAP',
     description:
-      'Releases a concentrated electrical zap at the opponent. If it connects he turns to lightning and streaks straight through them, emerging on the other side, and they take electrical damage and are stunned for exactly 3 seconds, outlined in a flash of sparks.',
+      'Releases a concentrated electrical zap at the opponent. If it connects he turns to lightning and streaks straight through them, emerging on the other side, and they take electrical damage and are stunned for exactly {payload.stunS|secs}, outlined in a flash of sparks.',
     icon: 'arc-lash',
     slot: 'a2',
     staminaCost: 30,
@@ -167,7 +167,7 @@ export const VOLTAR_KIT: AbilityKit = {
     name: 'Thunder Circuit',
     label: 'THUNDER',
     description:
-      'Stands his ground and gathers lightning from the sky for 2 seconds, with both hands raised overhead and currents pouring down round his body and hands and growing fiercer all the while; any hit on him breaks the charge. Then he unleashes a jagged, crackling discharge of lightning, a little longer than Fire Beam, that hurts as much as Fire Beam up close and stuns whoever it touches for only as long as it keeps touching them.',
+      'Stands his ground and gathers lightning from the sky for {castS|secs}, with both hands raised overhead and currents pouring down round his body and hands and growing fiercer all the while; any hit on him breaks the charge. Then he unleashes a jagged, crackling discharge of lightning, a little longer than Fire Beam, that hurts as much as Fire Beam up close and stuns whoever it touches for only as long as it keeps touching them.',
     icon: 'thunder-circuit',
     slot: 'a3',
     staminaCost: 40,
@@ -207,7 +207,7 @@ export const VOLTAR_KIT: AbilityKit = {
     name: 'Overdrive',
     label: 'ULT',
     description:
-      'Overcharges his body for 8 seconds: he runs 12% faster, his punches and kicks are 12% quicker and crackle with lightning for a little extra damage, and Flashstep can chain up to two more dashes. Thunder Circuit still needs its full 3-second charge. Press the ultimate again while Overdrive lasts to end it with Lightning Execution.',
+      'Overcharges his body for {delivery.durationS|secs}: he runs {delivery.speedFactor|up}% faster, his punches and kicks are {delivery.attackSpeedFactor|up}% quicker and crackle with lightning for a little extra damage, and Flashstep can chain up to {delivery.flashChain} more dashes. Thunder Circuit still needs its full charge. Press the ultimate again while Overdrive lasts to end it with Lightning Execution.',
     icon: 'volt-overdrive',
     slot: 'ult',
     staminaCost: 0,

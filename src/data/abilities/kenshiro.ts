@@ -29,7 +29,7 @@ export const KENSHIRO_KIT: AbilityKit = {
     name: 'Sliding Slice',
     label: 'SLICE',
     description:
-      'Slides along the floor for a very short distance, slicing through any opponent in his path. An opponent at 15% health or less takes 60% more damage.',
+      'Slides along the floor for a very short distance, slicing through any opponent in his path. An opponent at {payload.finisher.belowHp|pct}% health or less takes {payload.finisher.bonus|pct}% more damage.',
     icon: 'sliding-slice',
     slot: 'a1',
     staminaCost: 22,
@@ -66,7 +66,7 @@ export const KENSHIRO_KIT: AbilityKit = {
     name: 'Perfect Parry',
     label: 'PARRY',
     description:
-      'Enters a guarded stance for 0.6 seconds. If an attack from the front connects in that window it is deflected, the attacker staggers and he counters at once with a heavy cut. Miss the timing and it is wasted.',
+      'Enters a guarded stance for {delivery.windowS|secs}. If an attack from the front connects in that window it is deflected, the attacker staggers and he counters at once with a heavy cut. Miss the timing and it is wasted.',
     icon: 'perfect-parry',
     slot: 'a2',
     staminaCost: 18,
@@ -138,7 +138,7 @@ export const KENSHIRO_KIT: AbilityKit = {
     name: 'Focus Stance',
     label: 'FOCUS',
     description:
-      'Settles into a disciplined stance for 6 seconds: sword attacks 20% stronger, 10% less damage taken, and Perfect Parry lasts 50% longer. A subtle red glow runs along his blades.',
+      'Settles into a disciplined stance for {delivery.durationS|secs}: sword attacks {delivery.meleeDamageFactor|up}% stronger, {delivery.damageTakenFactor|down}% less damage taken, and Perfect Parry lasts {delivery.parryWindowFactor|up}% longer. A subtle red glow runs along his blades.',
     icon: 'focus-stance',
     slot: 'a4',
     staminaCost: 20,
@@ -173,7 +173,7 @@ export const KENSHIRO_KIT: AbilityKit = {
     name: 'Iaido',
     label: 'IAIDO',
     description:
-      'Stands his ground, then draws and cuts in a single instant: one long, thin slash that reaches 4 metres ahead and hits the first opponent in its line for heavy damage, with no knockback.',
+      'Stands his ground, then draws and cuts in a single instant: one long, thin slash that reaches {delivery.reachM|metres} ahead and hits the first opponent in its line for heavy damage, with no knockback.',
     icon: 'iaido-draw',
     slot: 'a1',
     staminaCost: 26,

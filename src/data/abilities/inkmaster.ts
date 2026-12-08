@@ -27,7 +27,7 @@ export const INKMASTER_KIT: AbilityKit = {
     name: 'Ink Slash',
     label: 'SLASH',
     description:
-      'Three quick brush slashes across the front of him, each turning to the nearest foe, that damage and push back whoever they cut. Every cut splashes ink in their eyes, blinding them for 3 seconds and slowing them by 40%.',
+      'Three quick brush slashes across the front of him, each turning to the nearest foe, that damage and push back whoever they cut. Every cut splashes ink in their eyes, blinding them for {payload.blindS|secs} and slowing them by {payload.slow.speedFactor|down}%.',
     icon: 'ink-slash',
     slot: 'a1',
     staminaCost: 18,
@@ -62,7 +62,7 @@ export const INKMASTER_KIT: AbilityKit = {
     name: 'Ink Serpent',
     label: 'SERPENT',
     description:
-      'Draws a serpent in the air, stroke by stroke. It comes alive and hunts the nearest opponent, turning slowly enough to be dodged. If it catches them it bites and coils round their body for 4 seconds: they cannot attack, use abilities, run, jump or dodge, but they can still walk and guard. Then it unwinds into ink.',
+      'Draws a serpent in the air, stroke by stroke. It comes alive and hunts the nearest opponent, turning slowly enough to be dodged. If it catches them it bites and coils round their body for {delivery.restrainS|secs}: they cannot attack, use abilities, run, jump or dodge, but they can still walk and guard. Then it unwinds into ink.',
     icon: 'ink-serpent',
     slot: 'a2',
     staminaCost: 26,
@@ -98,7 +98,7 @@ export const INKMASTER_KIT: AbilityKit = {
     name: 'Ink Bull',
     label: 'BULL',
     description:
-      'Brushes a bull of black ink that bursts out of the floor in front of him. It lowers its head, paws the ground and snorts, then charges the nearest opponent, curving after them but only so fast, so a sidestep or a dodge throws it off. If its horns land it rams them hard into the target, launches them backwards and splashes ink over the middle of their screen for 1.5 seconds. A miss thunders on, slows and scatters into ink.',
+      'Brushes a bull of black ink that bursts out of the floor in front of him. It lowers its head, paws the ground and snorts, then charges the nearest opponent, curving after them but only so fast, so a sidestep or a dodge throws it off. If its horns land it rams them hard into the target, launches them backwards and splashes ink over the middle of their screen for {payload.inkSplatS|secs}. A miss thunders on, slows and scatters into ink.',
     icon: 'ink-bull',
     slot: 'a3',
     staminaCost: 32,
@@ -146,7 +146,7 @@ export const INKMASTER_KIT: AbilityKit = {
     name: 'Ink Clone',
     label: 'CLONE',
     description:
-      'Draws a figure that rises from a pool of black ink and fights beside him for 14 seconds. It carries either a sword, and fights up close, or a bow, and shoots from a distance. Which one is chosen each time, and it cannot change.',
+      'Draws a figure that rises from a pool of black ink and fights beside him for {delivery.lifeS|secs}. It carries either a sword, and fights up close, or a bow, and shoots from a distance. Which one is chosen each time, and it cannot change.',
     icon: 'ink-clone',
     slot: 'a4',
     staminaCost: 30,
@@ -180,7 +180,7 @@ export const INKMASTER_KIT: AbilityKit = {
     name: 'Ink Spear',
     label: 'SPEAR',
     description:
-      'Turns his calligraphy brush into a long spear for 8 seconds. While it lasts his attacks become forward thrusts that reach well past a fist: a quick two-thrust poke, a driving lunge, and a heavy impaling stab. Each thrust only counts where the tip touches.',
+      'Turns his calligraphy brush into a long spear for {delivery.durationS|secs}. While it lasts his attacks become forward thrusts that reach well past a fist: a quick two-thrust poke, a driving lunge, and a heavy impaling stab. Each thrust only counts where the tip touches.',
     icon: 'ink-spear',
     slot: 'a3',
     staminaCost: 24,
@@ -206,7 +206,7 @@ export const INKMASTER_KIT: AbilityKit = {
     name: 'The Masterpiece',
     label: 'ULT',
     description:
-      'The light dims and a great scroll unrolls before him. He draws a horned ink beast, stroke by stroke, then it tears itself off the page and fights for 16 seconds with a claw, a bite, a ground slam and a breath of ink before it dissolves. He is exposed while he draws.',
+      'The light dims and a great scroll unrolls before him. He draws a horned ink beast, stroke by stroke, then it tears itself off the page and fights for {delivery.summon.lifeS|secs} with a claw, a bite, a ground slam and a breath of ink before it dissolves. He is exposed while he draws.',
     icon: 'masterpiece',
     slot: 'ult',
     staminaCost: 0,

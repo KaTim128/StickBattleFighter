@@ -27,7 +27,7 @@ export const MAGIX_KIT: AbilityKit = {
     name: 'Disappearing Act',
     label: 'VANISH',
     description:
-      'A puff of smoke and sparkles and he vanishes for up to 4 seconds, 35% faster. Opponents cannot easily track him: they only catch a faint shimmer when he is very close. The moment he lands any attack, the invisibility and the speed end together and he reappears in a burst of smoke.',
+      'A puff of smoke and sparkles and he vanishes for up to {delivery.durationS|secs}, {delivery.speedFactor|up}% faster. Opponents cannot easily track him: they only catch a faint shimmer when he is very close. The moment he lands any attack, the invisibility and the speed end together and he reappears in a burst of smoke.',
     icon: 'disappearing-act',
     slot: 'a1',
     staminaCost: 22,
@@ -56,7 +56,7 @@ export const MAGIX_KIT: AbilityKit = {
     name: 'A Rabbit',
     label: 'RABBIT',
     description:
-      'Opens his hands and a white rabbit hops out and runs at the nearest opponent. It bursts into confetti a second after it reaches them, or after 3 seconds wherever it is, hurting and knocking back everyone close. The rabbit has only 1 health, so any hit sets it off early, so keep your distance from it and keep your guard up.',
+      'Opens his hands and a white rabbit hops out and runs at the nearest opponent. It bursts into confetti a second after it reaches them, or after {delivery.lifeS|secs} wherever it is, hurting and knocking back everyone close. Any hit sets the rabbit off early, so keep your distance from it and keep your guard up.',
     icon: 'rabbit',
     slot: 'a2',
     staminaCost: 24,
@@ -85,7 +85,7 @@ export const MAGIX_KIT: AbilityKit = {
     name: 'Card Barrage',
     label: 'CARDS',
     description:
-      'Fans out a whole deck, exactly 52 cards, one after another toward the opponent. Each card spins on a magic trail and only stings a little, but some of them knock back harder. It stops the moment he is interrupted, and the cards never stun.',
+      'Fans out a whole deck, exactly {delivery.count} cards, one after another toward the opponent. Each card spins on a magic trail and only stings a little, but some of them knock back harder. It stops the moment he is interrupted, and the cards never stun.',
     icon: 'card-barrage',
     slot: 'a3',
     staminaCost: 30,
@@ -119,7 +119,7 @@ export const MAGIX_KIT: AbilityKit = {
     name: 'Fatal Stitch',
     label: 'STITCH',
     description:
-      'Raises his arm and swings it outward: a knife on a long line of knotted scarves shoots out of his sleeve, the scarves unravelling as it flies, and hooks into the ground past the opponent. The line snaps taut and he is slung forward at great speed along it, letting go at the last moment to drive a flying kick into their chest that sends them backwards and leaves them bleeding for 3 seconds. Then the scarves gather back into his sleeve.',
+      'Raises his arm and swings it outward: a knife on a long line of knotted scarves shoots out of his sleeve, the scarves unravelling as it flies, and hooks into the ground past the opponent. The line snaps taut and he is slung forward at great speed along it, letting go at the last moment to drive a flying kick into their chest that sends them backwards and leaves them bleeding for {payload.bleedS|secs}. Then the scarves gather back into his sleeve.',
     icon: 'scarf-hook',
     slot: 'a4',
     staminaCost: 28,
@@ -160,7 +160,7 @@ export const MAGIX_KIT: AbilityKit = {
     name: 'Lucky Hat',
     label: 'HAT',
     description:
-      'Reaches into his top hat and pulls out something at random: either 25% more of one of his stats for 10 seconds (movement speed, attack damage, defence, attack range or maximum health, shown above his head), or a sword he throws at the opponent, or a bomb that goes off a moment after it lands, or a glittering bolt of misfortune that, if it hits, seals one random ability of the opponent for 12 seconds. The boost ends by itself and changes nothing for good.',
+      'Reaches into his top hat and pulls out something at random: either {delivery.bonus|pct}% more of one of his stats for {delivery.durationS|secs} (movement speed, attack damage, defence, attack range or maximum health, shown above his head), or a sword he throws at the opponent, or a bomb that goes off a moment after it lands, or a glittering bolt of misfortune that, if it hits, seals one random ability of the opponent for {delivery.misfortune.lockS|secs}. The boost ends by itself and changes nothing for good.',
     icon: 'lucky-hat',
     slot: 'a4',
     staminaCost: 22,
@@ -189,7 +189,7 @@ export const MAGIX_KIT: AbilityKit = {
     name: 'Mirror Act',
     label: 'ULT',
     description:
-      'Throws confetti at the ground, and in the cloud of dust he becomes an exact copy of the opponent for 12 seconds: its look, weapons, moves and normal abilities (not its ultimate), under its own cooldowns, at 90% of its damage. A temporary shield worth 20% of his maximum health soaks hits first and his real health is kept. After 12 seconds, or if he falls, the shield goes and he is Magix again with the health he really has. The opponent is never changed.',
+      'Throws confetti at the ground, and in the cloud of dust he becomes an exact copy of the opponent for {delivery.durationS|secs}: its look, weapons, moves and normal abilities (not its ultimate), under its own cooldowns, at {delivery.powerFactor|pct}% of its damage. A temporary shield worth {delivery.shieldFraction|pct}% of his maximum health soaks hits first and his real health is kept. After {delivery.durationS|secs}, or if he falls, the shield goes and he is Magix again with the health he really has. The opponent is never changed.',
     icon: 'mirror-act',
     slot: 'ult',
     staminaCost: 0,

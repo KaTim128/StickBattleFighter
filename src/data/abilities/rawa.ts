@@ -32,7 +32,7 @@ export const RAWA_KIT: AbilityKit = {
     name: 'Belati Rantai',
     label: 'BELATI',
     description:
-      'Lifts the sharp end of the sabit overhead with one hand and swings it out on its chain in a long, wide circle. If it bites into an opponent, the chain hauls him over in a leap that lands on them with a heavy finishing slash that makes them bleed for 3 seconds. If the swing misses, he only reels the weapon back in.',
+      'Lifts the sharp end of the sabit overhead with one hand and swings it out on its chain in a long, wide circle. If it bites into an opponent, the chain hauls him over in a leap that lands on them with a heavy finishing slash that makes them bleed for {payload.hookLeap.landing.bleedS|secs}. If the swing misses, he only reels the weapon back in.',
     icon: 'belati-rantai',
     slot: 'a1',
     staminaCost: 30,
@@ -164,7 +164,7 @@ export const RAWA_KIT: AbilityKit = {
     name: 'Bisa Bertakung',
     label: 'BISA',
     description:
-      'Throws a glob of swamp poison onto the ground where he aims, leaving a pool of toxic liquid for 6 seconds. Opponents standing in it take poison damage every second and move at 60 per cent of their speed. A glob that hits an opponent on the way also poisons them.',
+      'Throws a glob of swamp poison onto the ground where he aims, leaving a pool of toxic liquid for {delivery.cloud.lifeS|secs}. Opponents standing in it take poison damage every second and move at {delivery.cloud.fog.speedFactor|pct} per cent of their speed. A glob that hits an opponent on the way also poisons them.',
     icon: 'bisa-bertakung',
     slot: 'a4',
     staminaCost: 32,

@@ -131,7 +131,7 @@ export const GUNSMITH_KIT: AbilityKit = {
     name: 'Tactical Counter',
     label: 'COUNTER',
     description:
-      'Raises a counter aura around him, side-on to the opponent, for 1.5 seconds. If the opponent attacks inside it, he dodges the blow automatically and returns three pistol shots.',
+      'Raises a counter aura around him, side-on to the opponent, for {delivery.windowS|secs}. If the opponent attacks inside it, he dodges the blow automatically and returns {delivery.answer.shots} pistol shots.',
     icon: 'tactical-roll',
     slot: 'a4',
     staminaCost: 22,

@@ -114,7 +114,8 @@ export const SHROUD_KIT: AbilityKit = {
     id: 'behindYou',
     name: 'Behind You',
     label: 'BEHIND',
-    description: 'Melts into shadow and appears right behind the nearest enemy within 7 metres, facing their back.',
+    description:
+      'Melts into shadow and appears right behind the nearest enemy within {delivery.maxRangeM|metres}, facing their back.',
     icon: 'behind-you',
     slot: 'a3',
     staminaCost: 30,
@@ -188,7 +189,7 @@ export const SHROUD_KIT: AbilityKit = {
     name: 'Death Mark',
     label: 'MARK',
     description:
-      'Marks the nearest enemy with a red symbol and crouches to stalk it for 5 seconds. If he is hit, or attacks, the stalk breaks. Otherwise his eyes glow red and his next successful attack deals triple damage.',
+      'Marks the nearest enemy with a red symbol and crouches to stalk it for {delivery.stalkS|secs}. If he is hit, or attacks, the stalk breaks. Otherwise his eyes glow red and his next successful attack deals {delivery.damageFactor} times the damage.',
     icon: 'death-mark',
     slot: 'a2',
     staminaCost: 20,
@@ -217,7 +218,7 @@ export const SHROUD_KIT: AbilityKit = {
     name: 'Hunting Frenzy',
     label: 'ULT',
     description:
-      'A light bulb bursts and the whole arena goes dark for the opponent, who can see only the space right around itself. For 4 seconds he is 17% faster, quicker with the knife, and every cut bleeds.',
+      'A light bulb bursts and the whole arena goes dark for the opponent, who can see only the space right around itself. For {delivery.durationS|secs} he is {delivery.speedFactor|up}% faster, quicker with the knife, and every cut bleeds.',
     icon: 'hunting-frenzy',
     slot: 'ult',
     staminaCost: 0,

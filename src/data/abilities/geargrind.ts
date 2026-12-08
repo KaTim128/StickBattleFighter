@@ -52,7 +52,7 @@ export const GEARGRIND_KIT: AbilityKit = {
     name: 'Combat Drone',
     label: 'DRONE',
     description:
-      'Deploys a small drone that hovers beside him for 10 seconds and fires at the nearest opponent in range. It has limited durability: enemy shots that hit it wear it down. Up to two drones at once, so a second cast adds another gun.',
+      'Deploys a small drone that hovers beside him for {delivery.durationS|secs} and fires at the nearest opponent in range. It has limited durability: enemy shots that hit it wear it down. Up to two drones at once, so a second cast adds another gun.',
     icon: 'combat-drone',
     slot: 'a2',
     staminaCost: 26,
@@ -146,7 +146,7 @@ export const GEARGRIND_KIT: AbilityKit = {
     name: 'Reinforced Plating',
     label: 'PLATING',
     description:
-      'Opens his backpack and locks armour plates across his shoulders, chest and arms. For 7 seconds he takes 40% less damage but moves a little slower.',
+      'Opens his backpack and locks armour plates across his shoulders, chest and arms. For {delivery.durationS|secs} he takes {delivery.damageTakenFactor|down}% less damage but moves a little slower.',
     icon: 'reinforced-plating',
     slot: 'a4',
     staminaCost: 22,

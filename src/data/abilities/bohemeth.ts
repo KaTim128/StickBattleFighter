@@ -120,7 +120,7 @@ export const BOHEMETH_KIT: AbilityKit = {
     name: 'Thunder Clap',
     label: 'CLAP',
     description:
-      'Raises all four arms and claps all four hands together: a huge thundering shockwave, wider than any ultimate, hurts and throws back everyone within 7.5 metres and breaks their attacks. It also stops any charge coming at him from up to 8 metres away, leaving the charger staggered.',
+      'Raises all four arms and claps all four hands together: a huge thundering shockwave, wider than any ultimate, hurts and throws back everyone within {delivery.radiusM|metres} and breaks their attacks. It also stops any charge coming at him from up to {delivery.interruptsCharges.rangeM|metres} away, leaving the charger staggered.',
     icon: 'thunder-clap',
     slot: 'a3',
     staminaCost: 30,
@@ -149,7 +149,7 @@ export const BOHEMETH_KIT: AbilityKit = {
     name: 'Ground Smash',
     label: 'SMASH',
     description:
-      'Crouches, jumps up to 9 metres with all four arms raised and brings all four fists down onto the floor together. The landing sends out a ground shockwave that hurts and throws back everyone within 2.6 metres, more the closer they are, and he stays crouched with his hands on the ground for a moment afterwards. While his ultimate burns he leaps up to 26 metres, almost across the whole arena, and lands 15% harder, in a burst of fire.',
+      'Crouches, jumps up to {delivery.maxRangeM|metres} with all four arms raised and brings all four fists down onto the floor together. The landing sends out a ground shockwave that hurts and throws back everyone within {delivery.radiusM|metres}, more the closer they are, and he stays crouched with his hands on the ground for a moment afterwards. While his ultimate burns he leaps up to {delivery.empowered.maxRangeM|metres}, almost across the whole arena, and lands {delivery.empowered.damageFactor|up}% harder, in a burst of fire.',
     icon: 'four-arm-smash',
     slot: 'a4',
     staminaCost: 34,
@@ -231,7 +231,7 @@ export const BOHEMETH_KIT: AbilityKit = {
     name: 'Fiery Fists',
     label: 'ULT',
     description:
-      'Raises all four arms, clenches his fists and sets all four ablaze. For 12 seconds he grows 5% bigger, every punch is 20% faster and all his blows knock back harder, with flames trailing from the fists and flaring where they land. He lifts and hurls heavy objects better than anyone, and Ground Smash carries him almost across the arena.',
+      'Raises all four arms, clenches his fists and sets all four ablaze. For {delivery.durationS|secs} he grows {delivery.sizeFactor|up}% bigger, every punch is {delivery.attackSpeedFactor|up}% faster and all his blows knock back harder, with flames trailing from the fists and flaring where they land. He lifts and hurls heavy objects better than anyone, and Ground Smash carries him almost across the arena.',
     icon: 'fiery-fists',
     slot: 'ult',
     staminaCost: 0,

@@ -27,7 +27,7 @@ export const PSION_KIT: AbilityKit = {
     name: 'Gravity Vortex',
     label: 'VORTEX',
     description:
-      'Opens a miniature gravity vortex a few metres ahead. For 2.4 seconds it hurts everyone inside and drags them hard toward its centre, then it collapses in a burst that launches them away. Walking or dodging out frees them.',
+      'Opens a miniature gravity vortex a few metres ahead. For {delivery.durationS|secs} it hurts everyone inside and drags them hard toward its centre, then it collapses in a burst that launches them away. Walking or dodging out frees them.',
     icon: 'gravity-vortex',
     slot: 'a1',
     staminaCost: 30,
@@ -163,7 +163,7 @@ export const PSION_KIT: AbilityKit = {
     name: 'Floating Prison',
     label: 'PRISON',
     description:
-      'Lifts the nearest opponent into the air with telekinetic force, holds them helpless for a second, then lets them drift down for a little damage. The same opponent cannot be lifted again for 4 seconds.',
+      'Lifts the nearest opponent into the air with telekinetic force, holds them helpless for {delivery.liftS|secs}, then lets them drift down for a little damage. The same opponent cannot be lifted again for {delivery.immuneS|secs}.',
     icon: 'floating-prison',
     slot: 'a4',
     staminaCost: 28,
@@ -191,7 +191,7 @@ export const PSION_KIT: AbilityKit = {
     name: 'Gravity Well',
     label: 'WELL',
     description:
-      'Bends gravity round himself and drags every opponent within 4 metres in towards him, leaving them bunched together at his feet.',
+      'Bends gravity round himself and drags every opponent within {delivery.radiusM|metres} in towards him, leaving them bunched together at his feet.',
     icon: 'gravity-well',
     slot: 'a3',
     staminaCost: 26,

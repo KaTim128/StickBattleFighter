@@ -27,7 +27,7 @@ export const NECRO_KIT: AbilityKit = {
     label: 'DRAIN',
     icon: 'soul-drain',
     description:
-      'A bolt of drawn souls that blinds the target for 3 seconds. Once it hits, Necro absorbs 5% of every successful hit he or his skeletons land for 10 seconds, red life drawn out of the enemy and returned to him as purple healing.',
+      'A bolt of drawn souls that blinds the target for {payload.blindS|secs}. Once it hits, Necro absorbs {payload.absorb.fraction|pct}% of every successful hit he or his skeletons land for {payload.absorb.durationS|secs}, red life drawn out of the enemy and returned to him as purple healing.',
     slot: 'a1',
     staminaCost: 20,
     cooldownS: 4.5,
@@ -94,7 +94,7 @@ export const NECRO_KIT: AbilityKit = {
     label: 'DECAY',
     icon: 'curse-of-decay',
     description:
-      'Flings a bolt of decay at the opponent. If it hits, the target rots for 6 seconds: it deals 30% less damage and its defence drops by 20%.',
+      'Flings a bolt of decay at the opponent. If it hits, the target rots for {payload.decay.durationS|secs}: it deals {payload.decay.attackFactor|down}% less damage and its defence drops by {payload.decay.defenceFactor|down}%.',
     slot: 'a3',
     staminaCost: 30,
     cooldownS: 12,
@@ -129,7 +129,7 @@ export const NECRO_KIT: AbilityKit = {
     name: 'Skeletal Brute',
     label: 'BRUTE',
     description:
-      'Two armoured skeleton warriors with swords and shields claw out of the ground beside him. They follow him, hunt the nearest enemy, strike with their swords and block with their shields for exactly 8 seconds, then crumble. They can be fought and destroyed, and no more than two stand at once.',
+      'Two armoured skeleton warriors with swords and shields claw out of the ground beside him. They follow him, hunt the nearest enemy, strike with their swords and block with their shields for exactly {delivery.lifeS|secs}, then crumble. They can be fought and destroyed, and no more than two stand at once.',
     icon: 'skeletal-brute',
     slot: 'a4',
     staminaCost: 32,
@@ -156,7 +156,7 @@ export const NECRO_KIT: AbilityKit = {
     name: 'Soul Tether',
     label: 'TETHER',
     description:
-      'A bolt of bound souls that drains life, returning 80% of it to Necro, and reels the target in to a safe 3.5 metres.',
+      'A bolt of bound souls that drains life, returning {payload.lifesteal|pct}% of it to Necro, and reels the target in to a safe {payload.pull.stopM|metres}.',
     icon: 'soul-tether',
     slot: 'a4',
     staminaCost: 25,
@@ -195,7 +195,7 @@ export const NECRO_KIT: AbilityKit = {
     label: 'ULT',
     icon: 'undead-army',
     description:
-      'Four skeleton warriors claw out of the ground around the enemy and fight for Necro for 10 seconds, then crumble.',
+      'Four skeleton warriors claw out of the ground around the enemy and fight for Necro for {delivery.lifeS|secs}, then crumble.',
     slot: 'ult',
     staminaCost: 0,
     cooldownS: 1,

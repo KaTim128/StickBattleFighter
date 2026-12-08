@@ -28,7 +28,7 @@ export const PRISMOR_KIT: AbilityKit = {
     name: 'Shard Blade',
     label: 'BLADE',
     description:
-      'Grows a crystal sword from each hand for 10 seconds. The taps become a five-blow dual-sword combo, and the last blow turns his back hand into a sharp crystal blade for a powerful punch. The heavy swells his front hand into a massive crystal hammer and slams it down. A hit does not end it; using another ability, or being knocked out, does.',
+      'Grows a crystal sword from each hand for {delivery.durationS|secs}. The taps become a five-blow dual-sword combo, and the last blow turns his back hand into a sharp crystal blade for a powerful punch. The heavy swells his front hand into a massive crystal hammer and slams it down. A hit does not end it; using another ability, or being knocked out, does.',
     icon: 'crystal-arsenal',
     slot: 'a1',
     staminaCost: 28,
@@ -118,7 +118,7 @@ export const PRISMOR_KIT: AbilityKit = {
     name: 'Crystal Prison',
     label: 'PRISON',
     description:
-      "Two crystal formations rise from the ground round both of the nearest enemy's legs, each with a hole the leg passes through. An enemy that is off the ground when they close (jumping, leaping or launched) is missed; one that stands or hovers is caught. Once locked, the legs are held for exactly 6 seconds and nothing breaks them: no walking, jumping, dodging or movement abilities, but other abilities still work and the enemy can still be hurt.",
+      "Two crystal formations rise from the ground round both of the nearest enemy's legs, each with a hole the leg passes through. An enemy that is off the ground when they close (jumping, leaping or launched) is missed; one that stands or hovers is caught. Once locked, the legs are held for exactly {delivery.holdS|secs} and nothing breaks them: no walking, jumping, dodging or movement abilities, but other abilities still work and the enemy can still be hurt.",
     icon: 'crystal-prison',
     slot: 'a4',
     staminaCost: 34,
@@ -163,7 +163,7 @@ export const PRISMOR_KIT: AbilityKit = {
     name: 'Crystal Sovereign',
     label: 'SOVEREIGN',
     description:
-      'Grows a full suit of crystal armour over his body for 10 seconds, with a balanced one-handed crystal sword in one hand and a small crystal shield from his oversized forearm. The armour absorbs the next 6 blows from any side and the shield the next 4 from the front, both weaker than a Prism Guard would be. The sword is balanced in damage, speed and reach. When it ends, everything shatters.',
+      'Grows a full suit of crystal armour over his body for {delivery.durationS|secs}, with a balanced one-handed crystal sword in one hand and a small crystal shield from his oversized forearm. The armour absorbs the next {delivery.sovereign.armourHits} blows from any side and the shield the next {delivery.sovereign.shieldHits} from the front, both weaker than a Prism Guard would be. The sword is balanced in damage, speed and reach. When it ends, everything shatters.',
     icon: 'crystal-sovereign',
     slot: 'ult',
     staminaCost: 0,

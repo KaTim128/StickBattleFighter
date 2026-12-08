@@ -54,7 +54,7 @@ const humiliatingReversal: AbilityDef = {
   name: 'Unbreakable Instinct',
   label: 'INSTINCT',
   description:
-    'Sets his guard for 0.9 seconds. The first punch that lands in that time is caught by the arm and held, its force twisted back on the puncher with three quick strikes and then a heavy throw worth 2.4 times the caught punch in all. Nothing happens if nobody punches. Kicks, projectiles and abilities are not caught.',
+    'Sets his guard for {delivery.windowS|secs}. The first punch that lands in that time is caught by the arm and held, its force twisted back on the puncher with three quick strikes and then a heavy throw worth {delivery.catch.counterFactor} times the caught punch in all. Nothing happens if nobody punches. Kicks, projectiles and abilities are not caught.',
   icon: 'humiliating-reversal',
   slot: 'a1',
   staminaCost: 25,
@@ -94,7 +94,7 @@ const hitMeIfYouDare: AbilityDef = {
   name: 'Hit Me If You Dare',
   label: 'DARE',
   description:
-    'Stands straight and still for 3 seconds, taking only 5% of every hit. Then for 6 seconds he moves 20% faster and each blow he lands deals twice the damage he took, and never less than his usual punch.',
+    'Stands straight and still for {delivery.durationS|secs}, taking only {delivery.damageTakenFactor|pct}% of every hit. Then for {delivery.retaliation.paybackS|secs} he moves {delivery.retaliation.paybackSpeedFactor|up}% faster and each blow he lands deals twice the damage he took, and never less than his usual punch.',
   icon: 'hit-me-if-you-dare',
   slot: 'a2',
   staminaCost: 20,
@@ -137,7 +137,7 @@ const unshakableStance: AbilityDef = {
   name: 'Unshakable Stance',
   label: 'STAND',
   description:
-    'For 7 seconds he cannot be knocked down: a slam or launch only makes him shrug and stand straight again. He takes 80% less knockback, can still move, attack and use abilities, and can still be hurt.',
+    'For {delivery.durationS|secs} he cannot be knocked down: a slam or launch only makes him shrug and stand straight again. He takes {delivery.unshakable.knockbackResist|pct}% less knockback, can still move, attack and use abilities, and can still be hurt.',
   icon: 'unshakable-stance',
   slot: 'a3',
   staminaCost: 30,
@@ -265,7 +265,7 @@ const relentlessBarrage: AbilityDef = {
   name: "Who's the Dummy Now?",
   label: 'BARRAGE',
   description:
-    "For 8 seconds, walks 40% faster than normal wherever he is steered, standing in a boxer's guard when not moving. Whenever an enemy is within reach, in front of him, to a side or behind, he turns to face them and throws alternating punches without pause (nothing is thrown at empty air). With an enemy close, an uppercut joins every sixth punch, hitting harder and throwing the enemy up; the punches between hurt without staggering. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.",
+    "For {delivery.durationS|secs}, walks at {delivery.moveSpeedMps} metres per second wherever he is steered, standing in a boxer's guard when not moving. Whenever an enemy is within reach, in front of him, to a side or behind, he turns to face them and throws alternating punches without pause (nothing is thrown at empty air). With an enemy close, an uppercut joins every sixth punch, hitting harder and throwing the enemy up; the punches between hurt without staggering. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.",
   icon: 'relentless-barrage',
   slot: 'ult',
   staminaCost: 0,

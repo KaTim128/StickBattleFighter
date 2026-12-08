@@ -1,5 +1,6 @@
 import type { WebGLRenderer } from 'pixi.js';
 import type { AbilityHudState } from '../abilities/ability-caster';
+import { abilityText } from '../abilities/ability-text';
 import { ABILITY_KITS } from '../abilities/kits';
 import { applyLoadout, loadoutAfterSwap } from '../abilities/loadout';
 import { LoadoutStore } from '../abilities/loadout-store';
@@ -1041,9 +1042,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const mine = roster.findIndex((e) => e.id === id);
       return {
         ...sheet,
+        // A lore edit may use {slots} too ({delivery.durationS|secs}); they are filled from this fighter's own numbers.
         abilities: sheet.abilities.map((a) => ({
           ...a,
-          description: lore.text(`ability:${a.id}:desc`, a.description),
+          description: abilityText(
+            lore.text(`ability:${a.id}:desc`, a.description),
+            Object.values(def.abilities ?? {}).find((d) => (d as { id?: string } | undefined)?.id === a.id),
+          ),
         })),
         ...(mine >= 0
           ? {

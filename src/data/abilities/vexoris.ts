@@ -154,7 +154,7 @@ export const VEXORIS_KIT: AbilityKit = {
     name: 'Vapour Step',
     label: 'STEP',
     description:
-      'Dissolves into green toxic mist and dashes backwards 3.5 metres. A small poison mist stays where he stood for 3 seconds and poisons any opponent who enters it.',
+      'Dissolves into green toxic mist and dashes backwards {delivery.distanceM|metres}. A small poison mist stays where he stood for {delivery.leavesCloud.lifeS|secs} and poisons any opponent who enters it.',
     icon: 'vapor-step',
     slot: 'a4',
     staminaCost: 25,
@@ -197,7 +197,7 @@ export const VEXORIS_KIT: AbilityKit = {
     name: 'Grenade',
     label: 'NADE',
     description:
-      'Lobs a grenade in a curved arc. If it hits an enemy it sticks and explodes after 0.5 seconds; otherwise it explodes after 1 second. High damage and knockback within 3 metres. No poison.',
+      'Lobs a grenade in a curved arc. If it hits an enemy it sticks and explodes after {delivery.stickFuseS|secs}; otherwise it explodes after {delivery.fuseS|secs}. High damage and knockback within {delivery.blastRadiusM|metres}. No poison.',
     icon: 'grenade',
     slot: 'a2',
     staminaCost: 35,
@@ -249,7 +249,7 @@ export const VEXORIS_KIT: AbilityKit = {
     name: 'Plague Bloom',
     label: 'ULT',
     description:
-      'Vents a huge poison fog for 10 seconds. Enemies inside see only about 1 metre through the green haze, move 40% slower and take rapid poison chip damage (a small tick every fifth of a second); after 1 second inside they gain a stack of poison. He sees clearly through it.',
+      'Vents a huge poison fog for {delivery.lifeS|secs}. Enemies inside see only about {delivery.fog.sightM|metres} through the green haze, move {delivery.fog.speedFactor|down}% slower and take rapid poison chip damage (a small tick every fifth of a second); after {delivery.fog.stackAfterS|secs} inside they gain a stack of poison. He sees clearly through it.',
     icon: 'plague-bloom',
     slot: 'ult',
     staminaCost: 0,

@@ -76,8 +76,10 @@ describe('fighter overrides', () => {
     });
     expect(out.a5!.cooldownS).toBe(3.5);
     expect(out.a5!.payload.damage).toBe(41);
-    expect(out.a1).toBe(kit.a1); // the others are untouched
-    expect(out.ult).toBe(kit.ult);
+    // The others are untouched (their text is filled from the same numbers, so they equal the unedited kit's filled defs).
+    const plain = kitWithOverrides('chronos', kit, {});
+    expect(out.a1).toEqual(plain.a1);
+    expect(out.ult).toEqual(plain.ult);
     expect(kit.a5!.cooldownS).not.toBe(3.5); // and the built-in kit itself is never mutated
   });
 });

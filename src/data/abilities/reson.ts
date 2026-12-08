@@ -27,7 +27,7 @@ export const RESON_KIT: AbilityKit = {
     name: 'Sonic Boom',
     label: 'SCREAM',
     description:
-      'Takes a deep breath and unleashes a powerful voice screech for 3 seconds, sending rings of sound toward the enemy. A wide wave that he steers with the mouse or a swipe while it pours. Opponents it hits are interrupted once but can still move freely. He stays rooted while he screams.',
+      'Takes a deep breath and unleashes a powerful voice screech for {delivery.durationS|secs}, sending rings of sound toward the enemy. A wide wave that he steers with the mouse or a swipe while it pours. Opponents it hits are interrupted once but can still move freely. He stays rooted while he screams.',
     icon: 'sonic-boom',
     slot: 'a1',
     staminaCost: 32,
@@ -100,7 +100,7 @@ export const RESON_KIT: AbilityKit = {
     name: 'Harmonic Shield',
     label: 'SHIELD',
     description:
-      'Generates a circular sonic barrier around his body that absorbs up to 90 damage over 5 seconds and throws 40% of what it absorbs back at whoever struck it. Sound-wave distortions spread across it wherever it is hit, and it shatters in a burst of sound when it is spent.',
+      'Generates a circular sonic barrier around his body that absorbs up to {delivery.hp} damage over {delivery.durationS|secs} and throws {delivery.reflect|pct}% of what it absorbs back at whoever struck it. Sound-wave distortions spread across it wherever it is hit, and it shatters in a burst of sound when it is spent.',
     icon: 'resonance-barrier',
     slot: 'a3',
     staminaCost: 24,
@@ -126,7 +126,7 @@ export const RESON_KIT: AbilityKit = {
     name: 'Resonance Break',
     label: 'BREAK',
     description:
-      'Lets out a high-pitched screech that flies at the enemy ahead. It mutes them for 4 seconds, so they cannot use abilities, and cuts their defence by 30% for the same time. Blows, blocking and dodging still work.',
+      'Lets out a high-pitched screech that flies at the enemy ahead. It mutes them for {payload.mute.durationS|secs}, so they cannot use abilities, and cuts their defence by {payload.shatter.defenceFactor|down}% for the same time. Blows, blocking and dodging still work.',
     icon: 'resonance-break',
     slot: 'a4',
     staminaCost: 26,
@@ -164,7 +164,7 @@ export const RESON_KIT: AbilityKit = {
     name: 'Dissonance',
     label: 'DISSONANCE',
     description:
-      'Sends clashing frequencies through everyone within 3.2 metres, hurting them for 55 damage. They are not pushed or stunned, but for 3.5 seconds the way they move wobbles off course, so they cannot walk a straight line.',
+      'Sends clashing frequencies through everyone within {delivery.radiusM|metres}, hurting them for {payload.damage} damage. They are not pushed or stunned, but for {payload.disrupt.durationS|secs} the way they move wobbles off course, so they cannot walk a straight line.',
     icon: 'dissonance',
     slot: 'a3',
     staminaCost: 22,

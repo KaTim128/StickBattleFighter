@@ -1,4 +1,5 @@
 import type { AbilityDef, AbilityKit, AbilitySlot } from '../abilities/ability-def';
+import { filledKit } from '../abilities/ability-text';
 import { ABILITY_TEXT_FIELDS } from './ability-text-fields';
 
 /** The slots a fighter's settings can change: the four equipped abilities, the ultimate and the alternate fifth ability (a5). */
@@ -179,7 +180,7 @@ export function kitWithOverrides(
   overrides: FighterOverrides = effectiveOverrides(),
 ): AbilityKit {
   const changes = overrides[characterId]?.abilities;
-  if (!changes) return kit;
+  if (!changes) return filledKit(kit);
   const out = { ...kit } as Record<OverrideSlot, AbilityDef>;
   for (const [slot, fields] of Object.entries(changes) as [OverrideSlot, Record<string, number | boolean | string>][]) {
     if (!out[slot] || !fields) continue;
@@ -194,7 +195,7 @@ export function kitWithOverrides(
     }
     out[slot] = def as unknown as AbilityDef;
   }
-  return out as AbilityKit;
+  return filledKit(out as AbilityKit);
 }
 
 export { ABILITY_TEXT_FIELDS };

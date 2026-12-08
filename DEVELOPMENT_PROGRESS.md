@@ -1366,3 +1366,8 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 ## 08/12/2026: tournament defaults (owner request)
 - Default bracket is now 16 (`bootstrap.ts` `currentChoice.size`); Spectate on selects Expert difficulty (`front-end.ts` `spectateToggle`, screen refreshed so the chip shows it; the player may still change it).
 - Verified: tsc, biome, e2e `front-end` and `tournament` on desktop-chromium (13 passed; new assertions for 16, Easy, Expert). Status: completed and verified (desktop); phone not run.
+
+## 08/12/2026: B2 ability text from data (owner: text must match the data, Death Mark 5→4 s report)
+- `src/abilities/ability-text.ts`: descriptions are templates (`{delivery.durationS|secs}`, `|pct`, `|up`, `|down`, `|metres`); `kitWithOverrides` always returns a kit with the text filled from the resolved numbers (overrides and the published config applied), so the select board, fighter sheet, info panel, HUD, tutorial and admin all read the same filled text. Lore overrides may use slots too.
+- 69 of 136 descriptions converted. Text that had drifted from the data now follows the data (e.g. Undead Army "10 seconds" → 6, Blue Fire "70% harder" → 87%, Overdrive and Umbral Flight wording).
+- Tests: `ability-text-slots.test.ts` (no bare digits, every slot resolves, no undefined/NaN, `stalkS` 5→4 changes the text); e2e select board shows no `{`. Status: completed and verified (desktop). Open: buff/debuff chip audit and the admin lore slot-list preview (not done).

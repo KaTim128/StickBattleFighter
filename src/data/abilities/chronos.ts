@@ -28,7 +28,7 @@ export const CHRONOS_KIT: AbilityKit = {
     label: 'REWIND',
     holdsCooldown: true,
     description:
-      'Strikes ahead and marks where he stands. For 4 seconds, every point of damage he actually deals is counted. Then time runs backwards: he is pulled back to the marked spot, undoing every step he took, and recovers 50% of the damage he really dealt in that time.',
+      'Strikes ahead and marks where he stands. For {delivery.durationS|secs}, every point of damage he actually deals is counted. Then time runs backwards: he is pulled back to the marked spot, undoing every step he took, and recovers {delivery.healFactor|pct}% of the damage he really dealt in that time.',
     icon: 'rewind-time',
     slot: 'a1',
     staminaCost: 24,
@@ -57,7 +57,7 @@ export const CHRONOS_KIT: AbilityKit = {
     label: 'ECHO',
     holdsCooldown: true,
     description:
-      'Marks the nearest opponent where it stands. After 2 seconds time runs backwards for it: it is dragged back to the marked spot, however far it has gone, taking damage and moving more slowly for a moment.',
+      'Marks the nearest opponent where it stands. After {delivery.delayS|secs} time runs backwards for it: it is dragged back to the marked spot, however far it has gone, taking damage and moving more slowly for a moment.',
     icon: 'temporal-echo',
     slot: 'a2',
     staminaCost: 24,
@@ -130,7 +130,7 @@ export const CHRONOS_KIT: AbilityKit = {
     label: 'IMAGE',
     holdsCooldown: true,
     description:
-      'Dashes forward very fast, leaving afterimages along the exact path he ran. Afterimages cannot hurt him and swallow enemy shots. Anyone he passes through takes damage and is slowed, in movement and ability use, for 1 second.',
+      'Dashes forward very fast, leaving afterimages along the exact path he ran. Afterimages cannot hurt him and swallow enemy shots. Anyone he passes through takes damage and is slowed, in movement and ability use, for {payload.slow.durationS|secs}.',
     icon: 'afterimage',
     slot: 'a4',
     staminaCost: 24,
@@ -175,7 +175,7 @@ export const CHRONOS_KIT: AbilityKit = {
     label: 'AGE',
     holdsCooldown: true,
     description:
-      "Speeds up an opponent's perception of time so their body ages rapidly. For 4 seconds they take damage over time and their defence is 25% lower. They visibly age, then return to normal.",
+      "Speeds up an opponent's perception of time so their body ages rapidly. For {payload.aging.durationS|secs} they take damage over time and their defence is {payload.aging.defenceFactor|down}% lower. They visibly age, then return to normal.",
     icon: 'age-acceleration',
     slot: 'a3',
     staminaCost: 26,
@@ -210,7 +210,7 @@ export const CHRONOS_KIT: AbilityKit = {
     name: 'Time Stop',
     label: 'TIME STOP',
     description:
-      'Freezes the entire arena for 4 seconds: opponents and their cooldowns, furniture, objects and physics all stop. Only Chronos can move. Everything he hits while time is stopped is held back, and when time resumes every blow, push and break lands at once. Blows on the same opponent stack: each one lands 12% harder than the last, up to double.',
+      'Freezes the entire arena for {delivery.durationS|secs}: opponents and their cooldowns, furniture, objects and physics all stop. Only Chronos can move. Everything he hits while time is stopped is held back, and when time resumes every blow, push and break lands at once. Blows on the same opponent stack: each one lands harder than the last, up to double.',
     icon: 'time-stop',
     slot: 'ult',
     staminaCost: 0,

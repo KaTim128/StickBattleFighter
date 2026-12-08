@@ -58,7 +58,7 @@ export const VESPER_KIT: AbilityKit = {
     name: 'Vampiric Devour',
     label: 'DEVOUR',
     description:
-      'Seizes the opponent in front of him, drags them in close and sinks his fangs into their neck for 72 damage, draining their blood. He recovers 100% of the damage the bite actually does (never above his maximum health). A bite that misses, is dodged or is interrupted heals nothing.',
+      'Seizes the opponent in front of him, drags them in close and sinks his fangs into their neck for {payload.damage} damage, draining their blood. He recovers {payload.lifesteal|pct}% of the damage the bite actually does (never above his maximum health). A bite that misses, is dodged or is interrupted heals nothing.',
     icon: 'vampiric-devour',
     slot: 'a2',
     staminaCost: 30,
@@ -89,7 +89,7 @@ export const VESPER_KIT: AbilityKit = {
     name: 'Umbral Flight',
     label: 'FLIGHT',
     description:
-      'Turns into a bat for up to 5 seconds and flies at about 1.6 times his sprint speed (around 13 metres per second). In bat form he can only bite (light blows) and cannot use abilities; every point of damage he really deals is absorbed as healing, up to a fifth of his health per flight. One blow that gets through turns him back at once, and pressing it again lands him early.',
+      'Turns into a bat for up to {delivery.durationS|secs} and flies much faster than he can run. In bat form he can only bite (light blows) and cannot use abilities; every point of damage he really deals is absorbed as healing, up to {delivery.batForm.absorbCapFrac|pct}% of his health per flight. One blow that gets through turns him back at once, and pressing it again lands him early.',
     icon: 'umbral-flight',
     slot: 'a3',
     staminaCost: 20,
@@ -119,7 +119,7 @@ export const VESPER_KIT: AbilityKit = {
     name: 'Nocturne Cage',
     label: 'CAGE',
     description:
-      'Calls a vortex of bats a few metres ahead. For 3.2 seconds it hurts everyone inside and pulls them gently toward its centre, then it collapses in a burst that throws them back. Walking or dodging out frees them, and it can only hold one opponent for a single cast.',
+      'Calls a vortex of bats a few metres ahead. For {delivery.durationS|secs} it hurts everyone inside and pulls them gently toward its centre, then it collapses in a burst that throws them back. Walking or dodging out frees them, and it can only hold one opponent for a single cast.',
     icon: 'nocturne-cage',
     slot: 'a4',
     staminaCost: 34,
@@ -151,7 +151,7 @@ export const VESPER_KIT: AbilityKit = {
     name: 'Bloodfang Rend',
     label: 'REND',
     description:
-      'Dashes at the nearest opponent within 5 metres and rakes them with four rapid claw strikes, the last one stronger. Every strike has to connect: if no one is reached the claws only cut the air.',
+      'Dashes at the nearest opponent within {aimRangeM|metres} and rakes them with {delivery.stabs} rapid claw strikes, the last one stronger. Every strike has to connect: if no one is reached the claws only cut the air.',
     icon: 'bloodfang-rend',
     slot: 'a4',
     staminaCost: 32,
@@ -187,7 +187,7 @@ export const VESPER_KIT: AbilityKit = {
     name: 'Blood Moon Requiem',
     label: 'REQUIEM',
     description:
-      'A red moon rises and a huge swarm gathers over a wide area round him, shown as a ring on the ground for a second. Then it closes in on everyone inside the ring for 64 damage. Stepping out of the ring in time, or dodging as it converges, avoids it.',
+      'A red moon rises and a huge swarm gathers over a wide area round him, shown as a ring on the ground for a second. Then it closes in on everyone inside the ring for {payload.damage} damage. Stepping out of the ring in time, or dodging as it converges, avoids it.',
     icon: 'blood-moon-requiem',
     slot: 'ult',
     staminaCost: 0,

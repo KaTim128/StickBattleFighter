@@ -115,6 +115,7 @@ test('title → name → Game Modes → fighter select → tournament, with the 
     await select.locator('.fe-ab.fe-ult').click();
     await expect(select.locator('.fe-ab-board')).toBeVisible();
     await expect(select.locator('.fe-ab-board .fe-ab-board-desc')).not.toBeEmpty();
+    await expect(select.locator('.fe-ab-board .fe-ab-board-desc')).not.toContainText(/[{}]|undefined|NaN/); // slots are filled
     await expect(select.locator('.fe-ab-board .fe-ab-stats dt').first()).toBeVisible();
     await select.locator('.fe-ab-close').click();
     await expect(select.locator('.fe-ab-board')).toBeHidden();

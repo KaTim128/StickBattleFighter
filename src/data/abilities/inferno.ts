@@ -97,7 +97,7 @@ export const INFERNO_KIT: AbilityKit = {
     name: 'Fire Beam',
     label: 'BEAM',
     description:
-      'After a 1-second charge, a roaring beam of fire pours from his hands for 2.4 seconds. It hits again and again, hurts more up close, burns, and hits harder the longer it stays on the same target. He stands completely still from the charge until the beam ends, and turns it slowly; whoever it hits can keep walking. Any hit on Inferno puts it out at once.',
+      'After a {castS}-second charge, a roaring beam of fire pours from his hands for {delivery.durationS|secs}. It hits again and again, hurts more up close, burns, and hits harder the longer it stays on the same target. He stands completely still from the charge until the beam ends, and turns it slowly; whoever it hits can keep walking. Any hit on Inferno puts it out at once.',
     icon: 'fire-beam',
     slot: 'a3',
     staminaCost: 35,
@@ -236,7 +236,7 @@ export const INFERNO_KIT: AbilityKit = {
     name: 'Blue Inferno',
     label: 'ULT',
     description:
-      'His flames turn blue and his skin goes dark for 10 seconds: his abilities and blows hit 70% harder, his other abilities come back 30% sooner and he is 15% faster. He takes no less damage.',
+      'His flames turn blue and his skin goes dark for {delivery.durationS|secs}: his abilities and blows hit {delivery.abilityDamageFactor|up}% harder, his other abilities come back {delivery.cooldownFactor|down}% sooner and he is {delivery.speedFactor|up}% faster. He takes no less damage.',
     icon: 'blue-fire',
     slot: 'ult',
     staminaCost: 0,

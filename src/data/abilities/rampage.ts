@@ -178,7 +178,7 @@ export const RAMPAGE_KIT: AbilityKit = {
     name: 'Bastion Anchor',
     label: 'ANCHOR',
     description:
-      'Plants his feet and braces for 5 seconds: he takes half damage but moves slowly, and the stamp shoves back anyone close.',
+      'Plants his feet and braces for {delivery.durationS|secs}: he takes half damage but moves slowly, and the stamp shoves back anyone close.',
     icon: 'bastion-anchor',
     slot: 'a3',
     staminaCost: 30,
@@ -213,7 +213,7 @@ export const RAMPAGE_KIT: AbilityKit = {
     name: 'Rampage Mode',
     label: 'ULT',
     description:
-      'Flies into a rage for 8 seconds: he grows bigger, his roar shoves back anyone close, and he is faster, takes less damage and gets his other abilities back 25% sooner.',
+      'Flies into a rage for {delivery.durationS|secs}: he grows bigger, his roar shoves back anyone close, and he is faster, takes less damage and gets his other abilities back {delivery.cooldownFactor|down}% sooner.',
     icon: 'rampage-mode',
     slot: 'ult',
     staminaCost: 0,

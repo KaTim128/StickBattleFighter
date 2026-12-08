@@ -131,7 +131,7 @@ export const AERION_KIT: AbilityKit = {
     name: 'Tailwind',
     label: 'TAILWIND',
     description:
-      'Gathers wind round himself and spreads his wings: 30% faster movement for 5 seconds. A mobility buff with no damage of its own.',
+      'Gathers wind round himself and spreads his wings: {delivery.speedFactor|up}% faster movement for {delivery.durationS|secs}. A mobility buff with no damage of its own.',
     icon: 'tailwind',
     slot: 'a4',
     staminaCost: 20,
@@ -159,7 +159,7 @@ export const AERION_KIT: AbilityKit = {
     name: 'Blinding Light',
     label: 'FLASH',
     description:
-      'Throws a sudden, intense flash of light at the opponent. It blinds them for 2.5 seconds (they cannot see or lock on to him, and their view whites out), then slows them for 1.5 seconds. For 3 seconds they cannot use abilities or their ultimate, and their cooldowns and ultimate charge are frozen. They can still move, block and dodge.',
+      'Throws a sudden, intense flash of light at the opponent. It blinds them for {payload.blindS|secs} (they cannot see or lock on to him, and their view whites out), then slows them for {payload.slow.durationS|secs}. For {payload.lockout.durationS|secs} they cannot use abilities or their ultimate, and their cooldowns and ultimate charge are frozen. They can still move, block and dodge.',
     icon: 'blinding-light',
     slot: 'a4',
     staminaCost: 24,
