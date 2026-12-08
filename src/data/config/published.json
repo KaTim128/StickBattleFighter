@@ -1,5 +1,10 @@
 {
   "fighters": {
+    "goliath": {
+      "stats": {
+        "power": 1.1
+      }
+    },
     "magix": {
       "abilities": {
         "a2": {
@@ -13,19 +18,79 @@
         }
       }
     },
+    "necro": {
+      "abilities": {
+        "a4": {
+          "cooldownS": 23,
+          "staminaCost": 40
+        }
+      }
+    },
+    "rampage": {
+      "abilities": {
+        "ult": {
+          "delivery.outgoingDamageFactor": 1.12,
+          "delivery.sizeFactor": 1.2
+        }
+      },
+      "stats": {
+        "defence": 1.25
+      }
+    },
+    "rawa": {
+      "abilities": {
+        "a1": {
+          "payload.damage": 28
+        },
+        "a2": {
+          "payload.damage": 26
+        },
+        "a3": {
+          "payload.damage": 18
+        },
+        "a4": {
+          "payload.damage": 20
+        },
+        "a5": {
+          "payload.damage": 28
+        }
+      },
+      "stats": {
+        "power": 1.25
+      }
+    },
     "shroud": {
+      "abilities": {
+        "a5": {
+          "delivery.stalkS": 4
+        }
+      },
       "stats": {
         "power": 1.07
+      }
+    },
+    "vexoris": {
+      "abilities": {
+        "ult": {
+          "delivery.fog.chipDps": 20
+        }
+      },
+      "stats": {
+        "defence": 1.1,
+        "maxHp": 980
       }
     },
     "voltar": {
       "abilities": {
         "a2": {
           "payload.stunS": 1
+        },
+        "a5": {
+          "castS": 1.5
         }
       },
       "stats": {
-        "power": 1.02
+        "power": 1.03
       }
     }
   },
