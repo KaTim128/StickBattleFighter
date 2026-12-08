@@ -165,3 +165,34 @@ test('settings: Esc opens and pauses; volumes save across a reload (key layouts 
   await panel.locator('.settings-close').click();
   expect(errors).toEqual([]);
 });
+
+test('a beam being poured shows no steering instructions in a normal fight (Tutorial only, owner 08/12/2026)', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'stickman-arena.loadouts',
+      JSON.stringify({ '(guest)': { inferno: { equipped: ['fireball', 'flameDash', 'fireBeam', 'eruption'] } } }),
+    ),
+  );
+  await open(page, errors, 'scene=training-yard&playerAt=14,13&dummyAt=29,21');
+  await page.keyboard.press('KeyF'); // Fire Beam
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __stickmanDebug?: { player: { ability: string | null } } }).__stickmanDebug?.player
+              .ability,
+        ),
+      {
+        timeout: 15_000,
+      },
+    )
+    .not.toBeNull();
+  await page.waitForTimeout(1500); // the beam is pouring by now
+  await expect(page.locator('.aim-hint')).toBeHidden();
+  expect(errors).toEqual([]);
+});

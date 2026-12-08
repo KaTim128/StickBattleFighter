@@ -2326,7 +2326,12 @@ export class FightArenaScene implements ArenaScene {
 
   /** The player is pouring a beam (the on-screen beam controls show). */
   get beaming(): boolean {
-    return this.abilities?.world.beams.some((b) => b.casterId === this.playerFighter.name) ?? false;
+    return this.beamingName !== null;
+  }
+
+  /** The name of the beam the player is pouring, or null. */
+  get beamingName(): string | null {
+    return this.abilities?.world.beams.find((b) => b.casterId === this.playerFighter.name)?.def.name ?? null;
   }
 
   /** Mouse moves counted when the player's beam started: the beam follows the cursor once it moves. */

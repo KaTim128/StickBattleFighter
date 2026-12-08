@@ -22,10 +22,10 @@ export class AimHint {
     targeting: { slot: AbilitySlot; name: string } | null,
     touch: boolean,
     keys: Bindings,
-    /** A Fire Beam is pouring: show its rotation keys (owner, 12/11/2026). */
-    beaming = false,
+    /** The name of the beam the player is pouring, when its steering instructions should show (the Tutorial only: owner, 08/12/2026), else null. */
+    beamName: string | null = null,
   ): void {
-    const text = targeting ? aimHintText(targeting, touch, keys) : beaming ? beamHintText(touch, keys) : '';
+    const text = targeting ? aimHintText(targeting, touch, keys) : beamName ? beamHintText(beamName, touch, keys) : '';
     if (text === this.shown) return;
     this.shown = text;
     this.el.hidden = !text;
@@ -45,8 +45,8 @@ export function aimHintText(targeting: { slot: AbilitySlot; name: string }, touc
   return `${targeting.name}: ${move} to move the target · ${k(keys[SLOT_ACTION[targeting.slot]])} to ${verb} · Esc to cancel`;
 }
 
-/** The Fire Beam controls while it pours, with the player's own keys. */
-export function beamHintText(touch: boolean, keys: Bindings): string {
-  if (touch) return 'Fire Beam: steer it with the joystick or a swipe';
-  return `Fire Beam: hold ${codeLabel(keys.beamLeft)} to sweep left · hold ${codeLabel(keys.beamRight)} to sweep right`;
+/** The beam's steering controls while it pours: the ability's own name, and the touch wording on a phone or the player's own keys on a keyboard. */
+export function beamHintText(name: string, touch: boolean, keys: Bindings): string {
+  if (touch) return `${name}: steer it with the joystick or a swipe`;
+  return `${name}: hold ${codeLabel(keys.beamLeft)} to sweep left · hold ${codeLabel(keys.beamRight)} to sweep right`;
 }

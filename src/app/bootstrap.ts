@@ -872,7 +872,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           scene.targeting,
           document.body.classList.contains('touch-mode'),
           settings.bindings,
-          scene.beaming,
+          // Beam steering instructions belong to the Tutorial only (owner, 08/12/2026); a normal fight shows none.
+          params.has('tutorial') ? scene.beamingName : null,
         );
         // The countdown's words and voice start on the same frame (owner, 13/11/2026): the supplied
         // "3, 2, 1, Fight!" clip starts with "three"; the scene's timeline follows its word times.
