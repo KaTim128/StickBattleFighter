@@ -63,6 +63,8 @@ function fieldLabel(category: Category, path: string): string {
   if (category === 'brain') return labelOf(path, BRAIN_FIELDS);
   if (category === 'moves') return labelOf(path, MOVE_FIELDS);
   if (category === 'abilities') {
+    if (path === 'name') return 'Ability name';
+    if (path === 'label') return 'Button label';
     const known = ABILITY_FIELDS.find((r) => r[0] === path);
     return known ? known[1] : `Mechanics: ${words(path.replace(/^delivery\./, '').replace(/\./g, ' '))}`;
   }

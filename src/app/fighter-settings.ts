@@ -3,6 +3,7 @@ import { ABILITY_KITS } from '../abilities/kits';
 import { BUILT_IN_LIBRARY } from '../characters/library';
 import { loadCharacter } from '../characters/load';
 import {
+  ABILITY_TEXT_FIELDS,
   checkOverride,
   type FighterOverride,
   getPath,
@@ -134,6 +135,21 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
               tag: slot === 'a5' ? 'ALTERNATE' : slot === 'ult' ? 'ULTIMATE' : slot.toUpperCase(),
               note: a.description,
               fields: [
+                // The ability's name and button label (owner, 08/12/2026: "allow to change the name of the ability"): shown on every screen.
+                field(
+                  `ab:${slot}:name`,
+                  `Name (up to ${ABILITY_TEXT_FIELDS.name} letters)`,
+                  'text',
+                  a.name,
+                  changes.name,
+                ),
+                field(
+                  `ab:${slot}:label`,
+                  `Button label (up to ${ABILITY_TEXT_FIELDS.label} letters)`,
+                  'text',
+                  a.label,
+                  changes.label,
+                ),
                 ...ABILITY_FIELDS.map(([p, label, lo, hi, step]) =>
                   field(`ab:${slot}:${p}`, label, 'number', getPath(a, p), changes[p], [lo, hi, step]),
                 ),
@@ -213,7 +229,8 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       const brainOut: Record<string, number> = {};
       const brainDesign = brainDesignFor(ai?.designId ?? ai?.id ?? '', undefined, ai?.brain);
       const moves: Record<string, Record<string, number | boolean>> = {};
-      const abilities: Partial<Record<OverrideSlot, Record<string, number | boolean>>> = {};
+      const abilities: Partial<Record<OverrideSlot, Record<string, number | boolean | string>>> = {};
+      const problems: string[] = [];
       for (const [key, v] of Object.entries(values)) {
         const [scope, a, b] = key.split(':') as [string, string, string | undefined];
         if (scope === 'def') {
@@ -235,6 +252,13 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
         } else if (scope === 'ab' && b && kit) {
           const slot = a as OverrideSlot;
           const builtIn = getPath(kit[slot], b);
+          if (b in ABILITY_TEXT_FIELDS) {
+            const text = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
+            const max = ABILITY_TEXT_FIELDS[b]!;
+            if (text.length > max) problems.push(`The ${b} of ${slot} is longer than ${max} letters.`);
+            else if (text && text !== builtIn) abilities[slot] = { ...(abilities[slot] ?? {}), [b]: text };
+            continue; // an empty box means "keep the name it has"
+          }
           // An effect the ability does not have stays off unless given a value.
           if (v === builtIn || (builtIn === undefined && (v === 0 || v === false))) continue;
           abilities[slot] = { ...(abilities[slot] ?? {}), [b]: v as number | boolean };
@@ -248,6 +272,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
         ...(Object.keys(moves).length ? { moves } : {}),
         ...(Object.keys(abilities).length ? { abilities } : {}),
       };
+      if (problems.length > 0) return problems;
       const errors = checkOverride(base, id, override);
       if (errors.length > 0) return errors;
       // Taking a fighter off the roster must leave a playable game (Inferno for the tutorial, and at least two to choose from).

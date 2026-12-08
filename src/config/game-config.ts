@@ -1,4 +1,4 @@
-import type { FighterOverride, FighterOverrides } from '../characters/overrides';
+import { ABILITY_TEXT_FIELDS, type FighterOverride, type FighterOverrides } from '../characters/overrides';
 import { SETTINGS_BY_ID } from './settings-registry';
 
 /**
@@ -64,13 +64,21 @@ function cleanNumbers(raw: unknown): Record<string, number> | null {
 function cleanNested(
   raw: unknown,
   ids: readonly string[] | null,
-): Record<string, Record<string, number | boolean>> | null {
+  textFields: Readonly<Record<string, number>> = {},
+): Record<string, Record<string, Scalar>> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const out: Record<string, Record<string, number | boolean>> = {};
+  const out: Record<string, Record<string, Scalar>> = {};
   for (const [id, fields] of Object.entries(raw as Record<string, unknown>)) {
     if (ids ? !ids.includes(id) : !PATH_PATTERN.test(id)) continue;
-    const f = cleanFields(fields, false);
-    if (f) out[id] = f as Record<string, number | boolean>;
+    const f = cleanFields(fields, false) ?? {};
+    // Only the named fields may hold text (an ability's name and label), each within its own length limit.
+    if (fields && typeof fields === 'object' && !Array.isArray(fields))
+      for (const [path, max] of Object.entries(textFields)) {
+        const v = (fields as Record<string, unknown>)[path];
+        const t = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
+        if (t.length > 0 && t.length <= max) f[path] = t;
+      }
+    if (Object.keys(f).length) out[id] = f;
   }
   return Object.keys(out).length ? out : null;
 }
@@ -83,13 +91,13 @@ export function cleanOverride(raw: unknown): FighterOverride | null {
   const ai = cleanNumbers(r.ai);
   const brain = cleanNumbers(r.brain);
   const moves = cleanNested(r.moves, null);
-  const abilities = cleanNested(r.abilities, SLOT_IDS);
+  const abilities = cleanNested(r.abilities, SLOT_IDS, ABILITY_TEXT_FIELDS);
   const out: FighterOverride = {
     ...(definition ? { definition } : {}),
     ...(stats ? { stats } : {}),
     ...(ai ? { ai } : {}),
     ...(brain ? { brain } : {}),
-    ...(moves ? { moves } : {}),
+    ...(moves ? { moves: moves as FighterOverride['moves'] } : {}),
     ...(abilities ? { abilities: abilities as FighterOverride['abilities'] } : {}),
   };
   return Object.keys(out).length ? out : null;

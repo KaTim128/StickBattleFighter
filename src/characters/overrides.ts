@@ -26,8 +26,11 @@ export interface FighterOverride {
   readonly brain?: Readonly<Record<string, number>>;
   /** Melee moves by id, fields by path (`damage`, `startupS`, `knockbackMps` ...). */
   readonly moves?: Readonly<Record<string, Readonly<Record<string, number | boolean>>>>;
-  /** Abilities by slot, fields by path (`cooldownS`, `payload.damage`, `payload.burn.dps`, `delivery.speedMps` ...). */
-  readonly abilities?: Readonly<Partial<Record<OverrideSlot, Readonly<Record<string, number | boolean>>>>>;
+  /**
+   * Abilities by slot, fields by path (`cooldownS`, `payload.damage`, `payload.burn.dps`, `delivery.speedMps` ...). The two text fields `name` and `label`
+   * rename the ability on every screen (owner, 08/12/2026); its id, and so its loadout, sounds and lore key, never change.
+   */
+  readonly abilities?: Readonly<Partial<Record<OverrideSlot, Readonly<Record<string, number | boolean | string>>>>>;
 }
 
 export type FighterOverrides = Readonly<Record<string, FighterOverride>>;
@@ -162,6 +165,9 @@ export function checkOverride(lib: CharacterLibrary, characterId: string, o: Fig
   return validateCharacter(characterId, applyOverride(lib, characterId, o)).errors;
 }
 
+/** The ability fields that hold text, with their longest allowed length: the name on every screen and the short label on the button. */
+export const ABILITY_TEXT_FIELDS: Readonly<Record<string, number>> = { name: 40, label: 12 };
+
 /** Sane limits for edited ability numbers (they are not covered by the character schema). */
 const ABILITY_LIMIT = 10_000;
 
@@ -177,10 +183,14 @@ export function kitWithOverrides(
   const changes = overrides[characterId]?.abilities;
   if (!changes) return kit;
   const out = { ...kit } as Record<OverrideSlot, AbilityDef>;
-  for (const [slot, fields] of Object.entries(changes) as [OverrideSlot, Record<string, number | boolean>][]) {
+  for (const [slot, fields] of Object.entries(changes) as [OverrideSlot, Record<string, number | boolean | string>][]) {
     if (!out[slot] || !fields) continue;
     const def = clone(out[slot]) as unknown as Record<string, unknown>;
     for (const [path, v] of Object.entries(fields)) {
+      if (typeof v === 'string') {
+        if (path in ABILITY_TEXT_FIELDS) setPath(def, path, v); // only the name and the short label are text
+        continue;
+      }
       if (typeof v === 'number' && (!Number.isFinite(v) || v < 0 || v > ABILITY_LIMIT)) continue;
       setPath(def, path, v);
     }
