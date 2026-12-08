@@ -65,7 +65,9 @@ for (const size of SIZES) {
         for (const e of kids) {
           const scrolls = ['auto', 'scroll'].includes(getComputedStyle(e).overflowY);
           if (!scrolls && e.scrollHeight > e.clientHeight + 1)
-            problems.push(`${e.className || e.tagName} content (${e.scrollHeight}) overflows its box (${e.clientHeight})`);
+            problems.push(
+              `${e.className || e.tagName} content (${e.scrollHeight}) overflows its box (${e.clientHeight})`,
+            );
         }
         return problems;
       });
