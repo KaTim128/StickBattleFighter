@@ -38,6 +38,23 @@
       }
     },
     "rawa": {
+      "abilities": {
+        "a1": {
+          "payload.damage": 28
+        },
+        "a2": {
+          "payload.damage": 26
+        },
+        "a3": {
+          "payload.damage": 18
+        },
+        "a4": {
+          "payload.damage": 20
+        },
+        "a5": {
+          "payload.damage": 28
+        }
+      },
       "stats": {
         "power": 1.25
       }
