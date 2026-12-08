@@ -1056,8 +1056,11 @@
       .ac-primary { background: #ff8a3d; color: #1b120a; border-color: #ff8a3d; }
       .ac-danger { border-color: #e07a7a; color: #ffb3b3; }
       .ac-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-      .ac-body { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1 1 auto; }
-      .ac-bar, .ac-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .ac-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1 1 auto; }
+      /* Nothing in the body may shrink below its content: a squeezed list (overflow visible on phones) painted its rows over the publish note, the token
+         field and the buttons below it (owner, 08/12/2026). The body scrolls instead. */
+      .ac-body > * { flex: none; }
+      .ac-bar, .ac-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .ac-scroll { overflow-y: auto; min-height: 0; max-height: min(52vh, 420px); display: flex; flex-direction: column; gap: 4px; }
       .ac-group { border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; padding: 3px 8px; }
       .ac-group > summary { cursor: pointer; font-weight: 700; padding: 2px 0; }
@@ -1078,7 +1081,7 @@
       .ac-review { margin-top: 6px; padding: 8px; border: 1px solid #ff8a3d; border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
       .ac-warn { padding: 6px 8px; border: 1px solid #e07a7a; border-radius: 6px; color: #ffb3b3; }
       .ac-line { margin: 2px 0; } .ac-small { font-size: 11px; opacity: 0.7; }
-      .ac-note { min-height: 16px; margin-top: 6px; font-size: 12px; color: #ffd8b0; }
+      .ac-note { min-height: 16px; margin-top: 8px; font-size: 12px; color: #ffd8b0; }
       /* Admin Console on phones and small screens (owner, 03/12/2026: "arranged better, right now it looks cramped"): a full-screen sheet with one scrolling
          page, 44 px touch targets, readable type and roomy cards. Portrait: one scrolling row of tabs on top. Landscape: the tabs become a column on the left. */
       @media (max-width: 900px), (max-height: 560px) {
