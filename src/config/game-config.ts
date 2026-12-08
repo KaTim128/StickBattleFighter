@@ -1,4 +1,5 @@
-import { ABILITY_TEXT_FIELDS, type FighterOverride, type FighterOverrides } from '../characters/overrides';
+import { ABILITY_TEXT_FIELDS } from '../characters/ability-text-fields';
+import type { FighterOverride, FighterOverrides } from '../characters/overrides';
 import { SETTINGS_BY_ID } from './settings-registry';
 
 /**

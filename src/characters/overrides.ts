@@ -1,4 +1,5 @@
 import type { AbilityDef, AbilityKit, AbilitySlot } from '../abilities/ability-def';
+import { ABILITY_TEXT_FIELDS } from './ability-text-fields';
 
 /** The slots a fighter's settings can change: the four equipped abilities, the ultimate and the alternate fifth ability (a5). */
 export type OverrideSlot = AbilitySlot | 'a5';
@@ -165,9 +166,6 @@ export function checkOverride(lib: CharacterLibrary, characterId: string, o: Fig
   return validateCharacter(characterId, applyOverride(lib, characterId, o)).errors;
 }
 
-/** The ability fields that hold text, with their longest allowed length: the name on every screen and the short label on the button. */
-export const ABILITY_TEXT_FIELDS: Readonly<Record<string, number>> = { name: 40, label: 12 };
-
 /** Sane limits for edited ability numbers (they are not covered by the character schema). */
 const ABILITY_LIMIT = 10_000;
 
@@ -198,3 +196,5 @@ export function kitWithOverrides(
   }
   return out as AbilityKit;
 }
+
+export { ABILITY_TEXT_FIELDS };
