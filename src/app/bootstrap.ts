@@ -1240,6 +1240,16 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const adminConsole = new AdminConsole(document.body, {
     lore,
     catalogue: loreCatalogue,
+    clashRanking: () =>
+      rankClash(playableFighters(tunedLibrary()).map((c) => clashEntry(loadCharacter(c.id, tunedLibrary()).def))).map(
+        (e) => ({
+          id: e.id,
+          name: tunedLibrary().characters[e.id]?.displayName ?? e.id,
+          weightKg: e.weightKg,
+          style: e.style,
+          factor: e.factor,
+        }),
+      ),
     openFighterConfig: () => {
       menuFromConsole = true;
       menu.setOpen(true); // before the console closes, so the menu music never drops out in between

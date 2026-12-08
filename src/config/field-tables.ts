@@ -34,6 +34,8 @@ export const STAT_FIELDS: readonly [string, string, number, number, number][] = 
   ['body.massKg', 'Body mass (kg)', 1, 1000, 1],
   ['objects.maxLiftKg', 'Heaviest object it can lift (kg)', 0, 1000, 1],
   ['objects.throwPower', 'Throw power', 0, 10, 0.05],
+  ['multipliers.clashPower', 'Clash strength (1 = normal, higher wins clashes more)', 0.3, 2, 0.05],
+  ['multipliers.clashParry', 'Clash parry bonus (martial art, 0 to 1)', 0, 1, 0.01],
 ];
 
 /** Melee move fields in Move Config. */

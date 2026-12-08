@@ -28,7 +28,7 @@
     "knockback": 1.15,
     "movementSpeed": 1.0,
     "jumpForce": 1.1,
-    "clashPower": 1,
+    "clashPower": 0.75,
     "specialCharge": 1
   },
   "hitStunResistance": 0,

@@ -13,6 +13,7 @@ const SIZES = [
 const STEPS: readonly (readonly [string, string?])[] = [
   ['Dashboard'],
   ['Fighters'],
+  ['Fighters', 'Clash Ranking'],
   ['Fighters', 'Preset Management'],
   ['Game Config'],
   ['Lore & Content'],

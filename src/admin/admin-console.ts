@@ -42,10 +42,20 @@ export interface AdminConsoleOptions {
   onOpenChange?(open: boolean): void;
   /** The ✕ closed the console: the page shows the main menu again instead of leaving an empty screen (owner, 05/12/2026). */
   onDismiss?(): void;
+  /** Every playable fighter's clash strength, strongest first, worked out by the game's own formula (the Clash Ranking pane; owner, 08/12/2026). */
+  clashRanking?(): readonly ClashRow[];
   /** The Game Config tab (Local Save and Public Save of fighter stats, abilities, damage, cooldowns and game settings). */
   readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender' | 'token'>;
   /** Publishes the lore to GitHub through the Worker (owner 03/12/2026: no manual downloads). Without a server address the lore file can only be downloaded. */
   readonly lorePublisher: LorePublisher;
+}
+
+export interface ClashRow {
+  readonly id: string;
+  readonly name: string;
+  readonly weightKg: number;
+  readonly style: string;
+  readonly factor: number;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string): HTMLElementTagNameMap[K] {
@@ -188,6 +198,7 @@ export class AdminConsole {
         bar.append(btn(label, () => this.go(this.ws, id), `ac-chip ac-sub${id === this.tab ? ' on' : ''}`));
     this.body.append(bar);
     if (this.tab === 'fighters') this.fighters();
+    else if (this.tab === 'clash') this.clashPane();
     else if (this.tab === 'config') this.configPane();
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'presets') this.presetsPane();
@@ -430,6 +441,34 @@ export class AdminConsole {
   }
 
   // ---- presets
+
+  /** Who wins a Punch Clash most easily, from the game's own formula (strength x weight x martial art); change a fighter's numbers in its Stats tab. */
+  private clashPane(): void {
+    const rows = this.o.clashRanking?.() ?? [];
+    this.body.append(
+      el(
+        'p',
+        'ac-line',
+        'How easily each fighter wins a Punch Clash, strongest first. It is worked out by the game itself from the fighter’s clash strength, weight and martial art: nothing here is typed in. 1.00 is an average clash. Change a fighter’s Clash strength or parry bonus in Fighters › Stats; the clash is still decided by who mashes faster, so this only shifts the odds.',
+      ),
+    );
+    const top = rows[0]?.factor ?? 1;
+    const list = el('div', 'ac-scroll ac-clash');
+    rows.forEach((r, i) => {
+      const row = el('div', 'ac-item ac-clash-row');
+      const bar = el('span', 'ac-clash-bar');
+      bar.style.width = `${Math.max(4, Math.round((r.factor / top) * 100))}%`;
+      row.append(
+        el('strong', 'ac-clash-name', `${i + 1}. ${r.name}`),
+        el('span', 'ac-small', `${r.weightKg} kg · ${r.style}`),
+        el('span', 'ac-clash-num', r.factor.toFixed(2)),
+        bar,
+      );
+      list.append(row);
+    });
+    if (!rows.length) list.append(el('p', 'ac-line', 'No fighters to rank.'));
+    this.body.append(list);
+  }
 
   private presetsPane(): void {
     const lore = this.o.lore;

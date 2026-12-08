@@ -22,9 +22,17 @@ describe('Clash advantage ranking (spec 7.7 / 10.4)', () => {
     for (const a of entries)
       for (const b of entries) {
         const share = clashShare(a, b);
-        expect(share).toBeGreaterThan(0.38); // never an unwinnable matchup at equal tapping
-        expect(share).toBeLessThan(0.62);
+        // Never an unwinnable matchup at equal tapping. 0.35 to 0.65 since 08/12/2026: Necro is meant to be weak at clashing (owner), so the strongest
+        // fighter against Necro sits near 0.64; the clash is still decided by who mashes faster.
+        expect(share).toBeGreaterThan(0.35);
+        expect(share).toBeLessThan(0.65);
         if (a.id === b.id) expect(share).toBeCloseTo(0.5, 10);
       }
+  });
+
+  it('Necro is weak at clashing (owner, 08/12/2026): the lowest clash strength on the roster, clearly below an average fighter', () => {
+    const ranked = rankClash(entries);
+    expect(ranked.at(-1)!.id).toBe('necro');
+    expect(ranked.at(-1)!.factor).toBeLessThan(0.8);
   });
 });

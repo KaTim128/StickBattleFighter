@@ -15,7 +15,9 @@ import {
   withOverrides,
 } from '../characters/overrides';
 import { fighterRatings, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
+import { playableFighters } from '../characters/roster';
 import { CAPABILITY_KEYS, type CharacterLibrary } from '../characters/schema';
+import { clashEntry, rankClash } from '../combat/clash-ranking';
 import { rosterProblems } from '../config/config-check';
 import {
   ABILITY_FIELDS,
@@ -108,6 +110,12 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       try {
         const r = fighterRatings(loadCharacter(id, withOverrides(BUILT_IN_LIBRARY).library).def);
         ratingsNote = `Ratings now: ${RATING_KEYS.map((k) => `${RATING_LABELS[k]} ${Math.round(r[k])}`).join(' · ')}. Avoidance is worked out from the dodge cooldown and hit-stun resistance, so it follows the stats below.`;
+        // Clash (owner, 08/12/2026): how easily this fighter wins a Punch Clash, worked out by the game's own formula from the strength, weight and parry fields below.
+        const lib = withOverrides(BUILT_IN_LIBRARY).library;
+        const ranked = rankClash(playableFighters(lib).map((c) => clashEntry(loadCharacter(c.id, lib).def)));
+        const at = ranked.findIndex((e) => e.id === id);
+        if (at >= 0)
+          ratingsNote += ` Clash strength now ${ranked[at]!.factor.toFixed(2)}, rank ${at + 1} of ${ranked.length} (1.00 is an average clash; weight counts too).`;
       } catch {
         ratingsNote = '';
       }
@@ -239,7 +247,8 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
           if (a === 'rig.glow' && v === char.rig.colour && char.rig.glow === undefined) continue;
           if (v !== builtIn) definition[a] = v;
         } else if (scope === 'stats' && typeof v === 'number') {
-          if (v !== getPath(stats, a)) statOut[a] = v;
+          const was = getPath(stats, a);
+          if (v !== was && !(was === undefined && v === 0)) statOut[a] = v; // an unset bonus left at 0 is not a change
         } else if (scope === 'ai' && typeof v === 'number') {
           if (v !== getPath(ai, a)) aiOut[a] = v;
         } else if (scope === 'brain' && typeof v === 'number') {
