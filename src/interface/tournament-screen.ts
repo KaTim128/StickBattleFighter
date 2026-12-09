@@ -203,9 +203,13 @@ export class TournamentScreen {
     box.bracket.dataset.scale = k.toFixed(3);
   }
 
-  private face(fighter: string, seed?: number): HTMLElement {
+  /** The seed number sits in the top-right corner of its box (owner 09/12/2026), never on the portrait. */
+  private seedBadge(seed?: number): HTMLElement | null {
+    return seed ? el('span', `tn-seed${seed === 1 ? ' tn-seed-1' : ''}`, String(seed)) : null;
+  }
+
+  private face(fighter: string): HTMLElement {
     const box = el('span', 'tn-face');
-    if (seed) box.appendChild(el('span', `tn-seed${seed === 1 ? ' tn-seed-1' : ''}`, String(seed)));
     const url = this.portraits.get(fighter);
     if (url) {
       const img = document.createElement('img');
@@ -321,7 +325,9 @@ export class TournamentScreen {
             );
           } else {
             row.dataset.entrant = e.id;
-            row.append(this.face(e.fighter, e.seed), el('span', 'tn-name', e.name));
+            row.append(this.face(e.fighter), el('span', 'tn-name', e.name));
+            const badge = this.seedBadge(e.seed);
+            if (badge) row.append(badge);
             if (e.isPlayer) row.classList.add('player');
             if (m.winner === e.id) row.classList.add('winner');
             else if (m.winner) {
@@ -498,7 +504,9 @@ export class TournamentScreen {
   private championCard(state: TournamentState, history: readonly TournamentRecord[]): HTMLElement {
     const champ = entrant(state, state.champion)!;
     const card = el('div', 'tn-champion');
-    card.appendChild(this.face(champ.fighter, champ.seed));
+    card.appendChild(this.face(champ.fighter));
+    const champSeed = this.seedBadge(champ.seed);
+    if (champSeed) card.appendChild(champSeed);
     const words = el('div', 'tn-champion-words');
     words.appendChild(el('div', 'tn-champion-title', 'CHAMPION'));
     words.appendChild(el('div', 'tn-champion-name', champ.name));
