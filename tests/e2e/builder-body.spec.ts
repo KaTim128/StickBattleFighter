@@ -61,8 +61,12 @@ test('Builder body and attributes: live preview, saved on release, reloaded, and
   await expect(page.locator('[data-builder="body-arms"]')).toHaveValue('1.8');
   await expect(page.locator('[data-builder="attr-hp"]')).toHaveValue('1.5');
 
-  await page.goto('/?mute&play&scene=training-yard&character=custom-bulk-bender');
+  // The real Test fight button must land in the fight (not the main menu) with this fighter.
+  await page.locator('[data-builder="item"]').first().getByRole('button', { name: 'Test fight' }).click();
+  await expect(page).toHaveURL(/play/);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  await expect(page.locator('.front-end')).toBeHidden();
+  await expect(page.locator('text=/bulk bender/i >> visible=true').first()).toBeVisible({ timeout: slow(15_000) });
   await page.waitForTimeout(slow(1200));
   await page.screenshot({ path: 'test-results/builder-body-fight.png' });
   expect(errors).toEqual([]);

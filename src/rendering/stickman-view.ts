@@ -181,6 +181,8 @@ export class StickmanView {
   grenade = 0;
   /** 1 while Vesper is a bat (Umbral Flight, or the bat dodge). */
   batForm = 0;
+  /** Height of the surface the figure stands on (a platform or a desk top): the shadow lies on it, so a fighter standing there is not seen floating above its shadow. */
+  floorM = 0;
   /** How far the wings are spread (0 folded, 1 wide) and how hard they beat (winged skins). */
   wingSpread = 0.3;
   /** 0..1 how far the armour plates have extended (Reinforced Plating). */
@@ -333,7 +335,8 @@ export class StickmanView {
     const outline = toward(this.look.outline, flashColour, flash * 0.85);
 
     // A soft contact shadow, cast a little down-right (light from the top-left), shrinking with height.
-    const shrink = 1 / (1 + (heightM / this.size) * 0.8);
+    const shrink = 1 / (1 + (Math.max(0, heightM - this.floorM) / this.size) * 0.8);
+    this.shadow.y = -this.floorM / this.size;
     this.shadow.clear();
     for (const [k, a] of [
       [1.25, 0.08],

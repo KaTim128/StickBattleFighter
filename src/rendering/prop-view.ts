@@ -957,6 +957,8 @@ function drawKind(
  */
 export function propFootOffset(p: PropPlacement, all: readonly PropPlacement[] = []): number {
   const { w, d } = footprint(p);
+  // A parkour platform is a floor you stand on: it sorts by its far corner so a fighter anywhere on it is drawn in front of its slab, never inside it.
+  if (p.kind === 'platform') return iso(-w / 2, -d / 2).y - 0.05;
   const own = iso(w / 2, d / 2).y;
   if ((p.elevationM ?? 0) === 0) return own;
   const host = all.find((q) => {

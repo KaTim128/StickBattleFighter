@@ -6245,6 +6245,7 @@ export class FightArenaScene implements ArenaScene {
       if (Math.abs(f.growth - growTo) < 1e-3) f.growth = growTo;
       f.view.setGrowth(f.growth);
     }
+    f.view.floorM = f.hop.floorM ?? 0;
     f.view.draw(pose, f.facing, drawnHeight, f.tilt, flash, flashColour, dodge);
     this.limbEffects(f, x, y);
     const stepDust = f.def.effects.aura ? EFFECTS[f.def.effects.aura]?.stepDust : undefined;
