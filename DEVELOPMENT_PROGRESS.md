@@ -1504,3 +1504,11 @@ No `PROTOCOL_VERSION` bump (sounds are presentation).
 | Asset Public Save: Worker routes `/api/admin/assets/*`, content-addressed files plus manifest (TD-237), admin "Public Save" tab under Assets (review, tick, type PUBLISH, token), published layer under local drafts | implemented and unit-tested (service with a fake GitHub: ordering, sniffing, hash, size, stale review, file cap; stores; planner); browser-checked that a public picture shows on the mode card. NOT exercised against the real GitHub or Worker: needs the admin token and a deploy, so the first live publish is an owner check |
 | Limits | Public Save adds or replaces only (no unpublish); 16 new files per publish; Worker redeploys itself on this push (deploy-worker workflow) |
 No `PROTOCOL_VERSION` bump.
+
+## 09/12/2026: tournament select shows rankings
+| Item | Status |
+|---|---|
+| Tournament fighter select: each fighter with a record shows its current ranking in the top-right corner of its tile (rank 1 gets the flame); newcomers show none | completed and verified (e2e `tournament-select-rank`, screenshot read at 1280x720); phone sizes not checked by eye |
+| Already in place from earlier batches, so no change: tutorial-only aim hints, seed numbers and "Seed x vs y" on the draw and the fight banner | verified earlier |
+| Later-round rivalries | NOT DONE: only the first round repeats pairs (owner request covered the first round); forcing later pairs would fight the bracket |
+No `PROTOCOL_VERSION` bump.
