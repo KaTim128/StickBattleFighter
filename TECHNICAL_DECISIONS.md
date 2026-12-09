@@ -1869,3 +1869,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** a separate `content` document with entities and relation links (more structure, a new publish route and migration; not done).
 - **Not done:** relations between entries, intro/interaction/announcement lines and their hooks in fights, an entity-per-fighter editor.
 - **Status:** accepted (partial against the plan).
+
+## TD-242: Copy accessories from an earlier stickman (09/12/2026)
+- **Context:** owner request: the Builder admin can take a previous stickman's accessories to make a new one.
+- **Decision:** `src/builder/copy-accessories.ts` reads the accessories a fighter wears (the library parts present in its body style's skin, plus a custom fighter's own parts) with that fighter's own colours. The Builder's "Copy accessories from" row merges them onto what is worn (a copied part replaces the same part); "Duplicate" copies a whole custom fighter. Sources are every built-in playable fighter and the other custom fighters; nothing in the source is changed.
+- **Limit:** only the eight library parts can be copied (cape, hair, wings, helmet and horns, ring, backpack, glasses, holsters); a fighter's body shape, armour pieces or weapons are not accessories here.
+- **Status:** accepted.

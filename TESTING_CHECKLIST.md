@@ -1041,3 +1041,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ## Lore and Content (09/12/2026, TD-241)
 - [x] Unit: new key kinds accepted, unknown rejected. e2e: Lines and World categories, search, victory/defeat lines on the 1 vs 1 result (`lore-content.spec.ts`, `battle.spec.ts`).
 - [ ] Owner check: first real Public Save of the new keys after the Worker redeploy; no relations or other line kinds yet.
+
+## Copy accessories (09/12/2026, TD-242)
+- [x] Unit (`copy-accessories.test.ts`) and e2e on desktop and mobile (`builder-copy.spec.ts`): copy Vesper's cape, add Aerion's wings, duplicate keeps both.
+- [ ] Not checked by eye: how the copied parts look on the new fighter in a fight.

@@ -4,6 +4,7 @@ import { resolveAnimation } from '../characters/resolve';
 import { playableFighters } from '../characters/roster';
 import type { CharacterLibrary } from '../characters/schema';
 import { defaultPart, PART_LIBRARY, partDef } from '../data/skins/part-library';
+import { accessoriesOf, mergeAccessories } from './copy-accessories';
 import {
   type CustomAnimation,
   EDITABLE_MOVES,
@@ -26,6 +27,7 @@ import {
   cleanCustomFighter,
   MAX_CUSTOM_FIGHTERS,
   NAME_MAX,
+  newCustomId,
   startFrom,
 } from './custom-fighter';
 
@@ -128,6 +130,18 @@ export class BuilderPane {
           this.o.rerender();
         }),
         button('Test fight', () => this.o.testFight(f.id)),
+        button('Duplicate', () => {
+          const cur = this.o.list();
+          if (cur.length >= MAX_CUSTOM_FIGHTERS) {
+            this.o.say(`At most ${MAX_CUSTOM_FIGHTERS} custom fighters.`);
+            return;
+          }
+          const name = `${f.name} copy`.slice(0, NAME_MAX);
+          const copy = cleanCustomFighter({ ...f, name, id: newCustomId(name, new Set(cur.map((c) => c.id))) }, lib);
+          if (!copy || !this.commit([...cur, copy])) return;
+          this.selected = copy.id;
+          this.o.rerender();
+        }),
       );
       items.append(r);
     }
@@ -189,6 +203,7 @@ export class BuilderPane {
       button('Base colour', () => this.update(f, { skinColour: null }, true)),
     );
     out.push(nameRow, colourRow, el('h4', 'ac-line', 'Parts'));
+    out.push(this.copyRow(f));
 
     for (const part of PART_LIBRARY) {
       const worn = f.parts[part.id];
@@ -269,6 +284,37 @@ export class BuilderPane {
     out.push(actions);
     return out;
   }
+  /** "Copy accessories from" an earlier stickman: every built-in fighter and every custom one. */
+  private copyRow(f: CustomFighter): HTMLElement {
+    const lib = this.o.library();
+    const row = el('div', 'ac-row');
+    const from = el('select', 'ac-input');
+    from.setAttribute('aria-label', 'Copy accessories from');
+    from.dataset.builder = 'copy-from';
+    const sources = [
+      ...playableFighters(lib),
+      ...this.o
+        .list()
+        .filter((c) => c.id !== f.id)
+        .map((c) => lib.characters[c.id]),
+    ].filter((c): c is NonNullable<typeof c> => !!c);
+    for (const c of sources) from.append(new Option(c.displayName, c.id));
+    const go = button('Copy accessories', () => {
+      const src = lib.characters[from.value];
+      if (!src) return;
+      const copied = accessoriesOf(src, lib);
+      if (Object.keys(copied).length === 0) {
+        this.o.say(`${src.displayName} wears no accessories to copy.`);
+        return;
+      }
+      const cur = this.o.list().find((l) => l.id === f.id) ?? f;
+      this.update(f, { parts: mergeAccessories(cur.parts, copied) }, true);
+    });
+    go.dataset.builder = 'copy-go';
+    row.append(el('label', 'ac-line', 'Copy accessories from'), from, go);
+    return row;
+  }
+
   private animationSection(f: CustomFighter): HTMLElement[] {
     const lib = this.o.library();
     const bones = lib.characters[f.base]!.rig.bones;
