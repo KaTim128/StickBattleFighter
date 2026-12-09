@@ -1766,4 +1766,5 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** keeping a mass-and-speed curve with a cap (could not give the owner's per-item control); checking only the protocol number online (a Public Save would silently desynchronise the two sides).
 - **Trade-offs:** a Public Save of config now briefly blocks online play until the Worker is redeployed (the workflow shortens that; it is manual until the secret exists). Item defaults are a first pass for owner playtesting.
 - **Status:** accepted. `PROTOCOL_VERSION` 12 → 13.
+- **Addendum 09/12/2026 (owner): knockdown by furniture.** Big furniture knocks the opponent down only if it weighs at least 60% of the opponent's own weight (`THROW_KNOCKDOWN.massRatio`, an admin setting); smaller objects keep the heavy-mass rule. `PROTOCOL_VERSION` 13 -> 14.
 

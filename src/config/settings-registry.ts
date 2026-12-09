@@ -6,6 +6,7 @@ import { PROP_KINDS } from '../data/objects/props';
 import {
   THROW_CATEGORIES,
   THROW_FACTORS,
+  THROW_KNOCKDOWN,
   THROW_PROPS,
   type ThrowCategory,
   type ThrowFactorId,
@@ -95,7 +96,18 @@ export const SETTINGS: readonly SettingDef[] = [
 
 /** Admin "Throwables" section (owner, 08/12/2026): category ranges, factors and each prop's own base, min and max. */
 function throwableSettings(): SettingDef[] {
-  const out: SettingDef[] = [];
+  const out: SettingDef[] = [
+    def(
+      'throw.knockdown.massRatio',
+      'Throwables: Big objects',
+      'Knocks down at this share of the target weight (0.6 = 60 %)',
+      THROW_KNOCKDOWN,
+      'massRatio',
+      0.05,
+      3,
+      0.05,
+    ),
+  ];
   const CAT_NAME: Record<ThrowCategory, string> = { small: 'Small', medium: 'Medium', big: 'Big' };
   for (const [id, c] of Object.entries(THROW_CATEGORIES) as [
     ThrowCategory,

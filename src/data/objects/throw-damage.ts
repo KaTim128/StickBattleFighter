@@ -49,6 +49,12 @@ export const THROW_FACTORS: Record<ThrowFactorId, ThrowFactorDef> = {
   impactForce: { enabled: 1, influence: 0.15, minMul: 0.85, maxMul: 1.2 },
 };
 
+/**
+ * Knockdown (owner, 09/12/2026): big furniture knocks the opponent down only if it weighs at least this share of the opponent's own weight
+ * (0.6 = 60 %). Lighter objects keep the general rule (`THROWING.heavyFromKg`).
+ */
+export const THROW_KNOCKDOWN = { massRatio: 0.6 };
+
 /** Speed a throw is measured against (m/s), and the throw power of a fighter with no bonus. */
 export const THROW_REFERENCE = { speedMps: 10, power: 1, overlapScale: 0.5 } as const;
 
@@ -188,4 +194,10 @@ export function validateThrowTuning(
       out.push(`${id} factor: bad influence or limits.`);
   }
   return out;
+}
+
+/** True when this thrown object knocks the fighter it hits down (a heavy blow). Big furniture follows the weight-ratio rule; everything else the plain heavy-mass rule. */
+export function throwKnocksDown(kind: string, massKg: number, targetMassKg: number, heavyFromKg: number): boolean {
+  if (THROW_PROPS[kind]?.category === 'big') return massKg >= THROW_KNOCKDOWN.massRatio * targetMassKg;
+  return massKg >= heavyFromKg;
 }

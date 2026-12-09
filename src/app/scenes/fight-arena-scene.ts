@@ -88,7 +88,7 @@ import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/im
 import { THROWING } from '../../data/combat/throwing';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
 import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
-import { throwDamage } from '../../data/objects/throw-damage';
+import { throwDamage, throwKnocksDown } from '../../data/objects/throw-damage';
 import type { ArenaProp, PropSnap } from '../../environment/arena-props';
 import { ArenaProps, type PropState } from '../../environment/arena-props';
 import { BreakableDoor, circleTouchesRect } from '../../environment/breakable-door';
@@ -2268,17 +2268,18 @@ export class FightArenaScene implements ArenaScene {
         const mass = prop.kind.massKg;
         const dir = { x: v.x / speed, y: v.y / speed };
         const fire = flight.fire;
+        const knocksDown = throwKnocksDown(prop.placement.kind, mass, target.def.body.massKg, THROWING.heavyFromKg);
         this.applyStrike(thrower, target, {
           damage: throwDamage(
             { kind: prop.placement.kind, massKg: mass, w: prop.kind.w, d: prop.kind.d, h: prop.kind.h },
             { speedMps: speed, power: flight.power },
           ),
           burn: fire ? THROWN_FIRE_BURN : undefined,
-          heavy: mass >= THROWING.heavyFromKg,
+          heavy: knocksDown,
           knockbackMps: THROWING.knockbackFor(mass),
           dir,
           melee: false,
-          impact: mass >= THROWING.heavyFromKg ? 'knuckle-heavy' : 'knuckle-light',
+          impact: knocksDown ? 'knuckle-heavy' : 'knuckle-light',
         });
         this.props.thrownHit(prop, i, Math.max(5, mass * 3), { x: -dir.x, y: -dir.y });
       }

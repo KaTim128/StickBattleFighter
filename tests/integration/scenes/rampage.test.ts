@@ -226,6 +226,37 @@ describe('Rampage (owner, 12/11/2026): the muscle-bound brawler', () => {
     r.scenes.clear();
   });
 
+  it('Heavy Throw: a big block knocks the opponent down only if it is at least 60% of their weight (owner, 09/12/2026)', async () => {
+    const arena: ArenaLayout = { ...TRAINING_YARD, props: [{ kind: 'stone-block', x: 16.1, y: 13 }] };
+    const throwAt = async (targetKg: number) => {
+      const t = await setup('rampage', { x: 15.4, y: 13 }, arena);
+      (t.scene.dummyFighter.def.body as { massKg: number }).massKg = targetKg;
+      t.intents.setMove('t', { x: 1, y: 0 });
+      t.run(0.1);
+      t.intents.setMove('t', { x: 0, y: 0 });
+      t.intents.interactPress();
+      t.run(0.1);
+      t.intents.interactRelease();
+      t.runUntil(() => !t.scene.player.lifting, 3);
+      t.run(0.05);
+      expect(t.scene.player.carrying).toBe('stone-block');
+      t.intents.interactPress();
+      t.run(0.05);
+      t.intents.interactRelease();
+      let down = false;
+      for (let i = 0; i < 180 && t.scene.dummy.hp === 1000; i++) t.run(1 / 60);
+      for (let i = 0; i < 20; i++) {
+        t.run(1 / 60);
+        if (t.scene.dummyFighter.combatant.state === 'knockdown') down = true;
+      }
+      expect(t.scene.dummy.hp).toBeLessThan(1000); // it hit
+      t.scenes.clear();
+      return down;
+    };
+    expect(await throwAt(200)).toBe(true); // 160 kg is 80% of 200 kg
+    expect(await throwAt(300)).toBe(false); // 160 kg is 53% of 300 kg
+  }, 60_000);
+
   it('Rampage Mode: 8 s of +15% speed and 15% less damage taken, then it wears off', async () => {
     const { intents, scene, scenes, run } = await setup('rampage', { x: 5, y: 5 });
     scene.playerFighter.caster!.fillMeter();

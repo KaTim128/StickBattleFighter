@@ -1384,3 +1384,6 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 | Throw over furniture: `flyingHigh` set at release | implemented; the new test passes with and without the change (the old code set it one step later), so it is a guard, not a proven fix |
 | Spec §22 (SUP-THROW-1/2), TD-228 | done |
 Notes: the item defaults are a first pass for owner playtesting (rule: under 10 kg small, 10 to under 100 kg medium, 100 kg and up big). The Worker's own `tsc --noEmit` reports old DOM-type errors unrelated to this change; its esbuild bundle builds.
+
+## 09/12/2026: big furniture knockdown (owner)
+- Big furniture knocks the target down only if its mass is at least 60% of the target's (`throwKnocksDown`, admin setting `throw.knockdown.massRatio`); other objects keep the 8 kg heavy rule. Tests: unit (ratios) and a Titan-throws-stone-block scene test (knocked down at 200 kg, not at 300 kg). `PROTOCOL_VERSION` 14. Status: completed and verified (desktop sim); Worker redeploy follows the Pages deploy.
