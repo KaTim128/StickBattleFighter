@@ -3,9 +3,11 @@ import { BUILT_IN_LIBRARY } from '../characters/library';
 import { kitWithOverrides, type OverrideSlot, withOverrides } from '../characters/overrides';
 import { playableFighters } from '../characters/roster';
 import type { CharacterLibrary } from '../characters/schema';
+import { validateThrowTuning } from '../data/objects/throw-damage';
 import { TUTORIAL_FIGHTER } from '../data/tutorial-fighter';
 import { flattenConfig, type GameConfig } from './game-config';
-import { SETTINGS_BY_ID } from './settings-registry';
+
+import { SETTINGS_BY_ID, throwTuningWith } from './settings-registry';
 
 /** The limit `kitWithOverrides` puts on an edited ability number (anything outside it is silently ignored there, so it is refused here). */
 const ABILITY_NUMBER_LIMIT = 10_000;
@@ -63,5 +65,7 @@ export function checkConfig(c: GameConfig): string[] {
     else if (typeof v !== 'number' || v < s.min || v > s.max)
       errors.push(`${s.label} must be between ${s.min} and ${s.max}.`);
   }
+  if (Object.keys(c.settings).some((id) => id.startsWith('throw.')))
+    errors.push(...validateThrowTuning(throwTuningWith(c.settings)));
   return errors;
 }

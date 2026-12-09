@@ -156,6 +156,26 @@ describe('pick up, carry and throw (Phase 7, REQ-PHY-8..10)', () => {
     scenes.clear();
   });
 
+  it('a chair thrown with a desk right in front of the thrower flies over it and hurts the dummy for a medium-object amount (owner, 08/12/2026)', async () => {
+    const wall = {
+      ...ROOM,
+      props: [
+        { kind: 'office-chair', x: 3.0, y: 4.7 },
+        { kind: 'desk', x: 4.6, y: 4 }, // its near edge is half a metre from the thrower
+      ],
+      playerStart: { x: 3.0, y: 4 },
+    } as ArenaLayout;
+    const { scene, scenes, run, runUntil, tap, pickUp } = await setup(wall);
+    run(0.1);
+    pickUp();
+    tap(); // throw
+    runUntil(() => scene.dummy.hp < 1000, 2);
+    const lost = 1000 - scene.dummy.hp;
+    expect(lost).toBeGreaterThanOrEqual(100); // medium: 100-150, and a chair sits at the bottom of it
+    expect(lost).toBeLessThanOrEqual(150);
+    scenes.clear();
+  });
+
   it('holding the button while carrying puts the object down instead of throwing it', async () => {
     const { intents, scene, scenes, run, pickUp, chair } = await setup();
     run(0.1);

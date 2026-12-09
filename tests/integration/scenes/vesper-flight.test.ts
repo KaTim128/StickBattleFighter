@@ -101,4 +101,47 @@ describe("Vesper's bat form", () => {
     expect(p.absorbS).toBe(0);
     scenes.clear();
   }, 30_000);
+
+  it('a bat has no hands: it drops what it was carrying and cannot lift or throw furniture (owner, 08/12/2026)', async () => {
+    const intents = new PlayerIntents();
+    const scene = new FightArenaScene(
+      {
+        ...TRAINING_YARD,
+        props: [{ kind: 'office-chair', x: 13.6, y: 13 }],
+        playerStart: { x: 13, y: 13 },
+        dummyStart: { x: 20, y: 13 },
+      } as never,
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      { player: 'vesper' },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    const run = (s: number) => {
+      for (let i = 0; i < Math.round(s / STEP); i++) {
+        scenes.update(STEP);
+        scenes.render(1, STEP);
+      }
+    };
+    const p = scene.playerFighter;
+    run(0.3);
+    intents.interactPress();
+    run(STEP * 2);
+    intents.interactRelease();
+    run(1.5); // lifted
+    expect(p.carrying).not.toBeNull();
+    p.combatant.stamina = 100;
+    expect(scene.abilities?.tryCast(p, 'a3')).toBeNull(); // turns into a bat
+    run(0.5);
+    expect(p.buff?.batForm).toBeDefined();
+    expect(p.carrying).toBeNull(); // dropped
+    intents.interactPress(); // and cannot pick it up again as a bat
+    run(STEP * 2);
+    intents.interactRelease();
+    run(1);
+    expect(p.carrying).toBeNull();
+    scenes.clear();
+  }, 30_000);
 });

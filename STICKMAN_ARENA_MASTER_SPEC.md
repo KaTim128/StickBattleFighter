@@ -615,6 +615,8 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-23 | REQ-CTL-21 defaults: K ultimate. | K Heavy Attack, I ultimate; J/L also sweep a pouring Fire Beam (settings v3). | 12/11/2026 |
 | SUP-35 | REQ-ABL-22 / REQ-ABL-18 bleeding as damage over time (10/s for 3 s, 9/s for 3 s, 15/s for 4 s, 8/s for 3 s, 14/s for 4 s) and "bleeding never stacks" by rate. | Bleeding is a x1.1 damage-taken effect for 6 s from every source, refreshed and never stacking, dealing no damage itself (TD-072, TD-073). | 17/11/2026 |
 | SUP-12 | REQ-CMB-12: three-strike 1-2-3 combo (jab, hook, heavy finisher). | REQ-CMB-26: three punches then a kick. | 11/11/2026 |
+| SUP-THROW-1 | Thrown objects: "small objects do small damage" and the earlier mass-and-speed curve (`THROWING.damageFor`, 30 + 6 per kg, capped at 150, x speed). | Three categories with their own ranges: small 10-30, medium 100-150, big 170-250, each prop with its own base, min and max inside its category, plus bounded factors (`src/data/objects/throw-damage.ts`). Owner 08/12/2026. | 08/12/2026 |
+| SUP-THROW-2 | Additional Requirements Addendum §7: small thrown objects 40-70 damage. | Small furniture 10-30 (base 20). Owner: "Small furniture does 10 to 30 damage". Medium and big are unchanged. | 08/12/2026 |
 
 ## 23. Change log
 
@@ -698,3 +700,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 18/11/2026 | Phase 1 B10 (rest): ultimate charge scales with strength; AI target choice against summoners; Shroud's ultimate and balance (SUP-37, TD-081). | Master Developer |
 | 19/11/2026 | Phase order changed: four new fighters, then the Colosseum, then the other eight, then the rest of Phase 3 and Phase 4 (TD-112). Hide and Seek: automatic peek view, no peek giveaway, the execution (TD-111). | Master Developer |
 | 03/12/2026 | Admin Configuration Manager: layered config, Local Save and Public Save, review, restore (REQ-BE-5, REQ-BE-6, TD-194). | Master Developer |
+| 08/12/2026 | Throw damage categories (small 10-30, medium 100-150, big 170-250) with per-item ranges and admin settings; online play compares the published-config fingerprint; ability descriptions are templates filled from the data. | Master Developer |

@@ -38,9 +38,7 @@ describe('pick up / throw input (REQ-CTL-13, TD-016)', () => {
 describe('throw tuning (REQ-PHY-10)', () => {
   it('light things fly faster; heavy things hit harder and slow the carrier more', () => {
     expect(THROWING.speedFor(0.3)).toBeGreaterThan(THROWING.speedFor(12));
-    expect(THROWING.damageFor(12, 8)).toBeGreaterThan(THROWING.damageFor(0.3, 8));
     expect(THROWING.carrySpeedFactor(12)).toBeLessThan(THROWING.carrySpeedFactor(0.3));
     expect(THROWING.carrySpeedFactor(500)).toBeGreaterThanOrEqual(0.6);
-    expect(THROWING.damageFor(500, 13)).toBeLessThanOrEqual(150 * 1.2);
   });
 });

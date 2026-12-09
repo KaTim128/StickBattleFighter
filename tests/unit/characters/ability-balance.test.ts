@@ -3,6 +3,7 @@ import type { AbilityDef } from '../../../src/abilities/ability-def';
 import { ABILITY_KITS } from '../../../src/abilities/kits';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { THROWING } from '../../../src/data/combat/throwing';
+import { throwDamage } from '../../../src/data/objects/throw-damage';
 
 /** Owner, 21/11/2026: every fighter balanced across abilities, ultimates and attacks. Rough bands, not a simulation. */
 const FIGHTERS = Object.values(BUILT_IN_LIBRARY.characters).filter(
@@ -12,8 +13,12 @@ const FIGHTERS = Object.values(BUILT_IN_LIBRARY.characters).filter(
 /** Total damage of one cast against one target standing in it, for the deliveries that hit more than once. */
 function castDamage(a: AbilityDef): number {
   const d = a.delivery;
-  // Telekinetic Toss deals the damage of the prop it throws (thrown-body rules); count a typical 8 kg prop.
-  if (d.type === 'toss') return THROWING.damageFor(8, THROWING.speedFor(8) * d.speedFactor) * d.powerFactor;
+  // Telekinetic Toss deals the damage of the prop it throws (thrown-body rules); count a typical chair (a medium prop).
+  if (d.type === 'toss')
+    return throwDamage(
+      { kind: 'office-chair', massKg: 12, w: 0.55, d: 0.55, h: 1 },
+      { speedMps: THROWING.speedFor(12) * d.speedFactor, power: d.powerFactor },
+    );
   // Rawa (02/12/2026): a run of timed blows counts each blow; a chain that hauls the caster onto the target counts its landing slash; a drag-in counts its
   // finishing knee; a poison pool counts half its life of chip damage on a target who stands in it about half the time.
   if (d.type === 'flurry') return d.hits.reduce((sum, h) => sum + a.payload.damage * h.damageFactor, 0);

@@ -3,7 +3,8 @@ import { type ChangeRow, describeChanges, normalizeConfig } from '../config/conf
 import type { ConfigStore } from '../config/config-store';
 import { countChanges, type GameConfig, mergeConfig, serializeConfig } from '../config/game-config';
 import type { ConfigPublisher, PublicVersion } from '../config/publish-client';
-import { SETTING_DEFAULTS, SETTINGS } from '../config/settings-registry';
+import { SETTING_DEFAULTS, SETTINGS, throwTuningWith } from '../config/settings-registry';
+import { validateThrowTuning } from '../data/objects/throw-damage';
 import { PublishGate, type TokenBox } from './publish-gate';
 
 /**
@@ -141,8 +142,10 @@ export class ConfigManager {
     for (const s of SETTINGS) {
       let g = groups.get(s.group);
       if (!g) {
-        g = el('div', 'ac-entry');
-        g.append(el('strong', '', s.group));
+        // The long Throwables lists start folded so the page is not a wall of fields.
+        const folded = s.group.startsWith('Throwables');
+        g = el(folded ? 'details' : 'div', 'ac-entry');
+        g.append(el(folded ? 'summary' : 'strong', '', s.group));
         groups.set(s.group, g);
       }
       const row = el('label', 'ac-row');
@@ -172,6 +175,11 @@ export class ConfigManager {
           }
           if (bad.length) {
             this.o.say(`Not saved. Out of range: ${bad.slice(0, 3).join('; ')}.`);
+            return;
+          }
+          const throwProblems = validateThrowTuning(throwTuningWith(values));
+          if (throwProblems.length) {
+            this.o.say(`Not saved. ${throwProblems.slice(0, 2).join(' ')}`);
             return;
           }
           this.store.saveLocalSettings(values);

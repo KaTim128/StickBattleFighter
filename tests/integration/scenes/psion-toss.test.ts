@@ -66,6 +66,24 @@ describe('Psion Telekinetic Toss (PS1)', () => {
     scenes.clear();
   });
 
+  it('the throw is aimed from the object itself: it hits wherever the object lies around Psion, even behind him (owner, 08/12/2026)', async () => {
+    // Offsets from Psion at (10, 13): in front, beside, diagonal and behind; the foe stands 6 m to his right.
+    for (const [dx, dy] of [
+      [2, 0],
+      [1.2, 1.6],
+      [0, 2],
+      [0, -2],
+      [-1.5, 1.2],
+      [-2, 0],
+    ] as const) {
+      const { intents, scene, scenes, run } = await setup([{ kind: 'office-chair', x: 10 + dx, y: 13 + dy }]);
+      intents.pressAbility('a2');
+      run(4);
+      expect(scene.dummy.hp, `object at (${dx}, ${dy}) from Psion`).toBeLessThan(1000);
+      scenes.clear();
+    }
+  }, 60_000);
+
   it('the heavier the object, the slower it rises before it is thrown (a chair is quick, a stone block takes about twice as long)', async () => {
     const timeToThrow = async (kind: string): Promise<number> => {
       const { intents, scene, scenes, run } = await setup([{ kind, x: 12, y: 13.4 }]);

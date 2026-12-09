@@ -1754,3 +1754,16 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Select animation (owner report, 06/12/2026: still laggy and slow on a phone):** the strip was slid by animating `background-position`, which repaints on the main thread every step. It is now an inner element moved with a `transform` animation inside a clipping box, so it runs on the compositor with the strip texture already on the GPU. The look is unchanged (the screenshots match).
 - **Alternatives:** brain descriptive fields (movement kind, defence, roles) stay in code, since an invalid combination there would be a code-level bug, not a tuning. Per-fighter roster order was not added.
 - **Status:** accepted. A Worker redeploy is needed for the brain and roster rules.
+
+## TD-228: Throw damage categories, config fingerprint online, ability text templates (08/12/2026, plan B2 and B3)
+- **Context:** the owner asked for thrown-object damage by size (small 10-30, medium 100-150, big 170-250, each item with its own base, min and max), for online fights to use the same settings on both sides, and for ability descriptions never to disagree with the data (Death Mark said 5 seconds after the data was 4).
+- **Decision:**
+  - `src/data/objects/throw-damage.ts`: categories, bounded factors (weight, power, velocity, size, impact force; when impact force counts, weight and velocity influence is halved because they are inside it) and one entry per prop kind. Classification by mass: under 10 kg small, 10 to under 100 kg medium, 100 kg and up big; the base follows the log of the mass inside its category. The result is rounded and clamped to the item's own range. A miss deals nothing.
+  - Every number is a setting in `settings-registry.ts` (Admin Game Config, "Throwables" groups), so Local Save, Public Save, history and restore apply. `config-check` refuses min above base or max, an item outside its category and overlapping categories.
+  - `PROTOCOL_TOKEN` = protocol version + a fingerprint of `published.json`. The Worker refuses a page built with another config (426 / close 4001), so a Public Save needs a Worker redeploy; `.github/workflows/deploy-worker.yml` does it (needs the repository secret `CLOUDFLARE_API_TOKEN`, added once by the owner).
+  - Ability descriptions are templates (`{delivery.durationS|secs}`); `kitWithOverrides` always returns a kit with the text filled from the resolved numbers.
+  - Throws are released with the clear-furniture flag already set; Psion's Toss aims from the object, not from him; a bat cannot lift or throw.
+- **Alternatives:** keeping a mass-and-speed curve with a cap (could not give the owner's per-item control); checking only the protocol number online (a Public Save would silently desynchronise the two sides).
+- **Trade-offs:** a Public Save of config now briefly blocks online play until the Worker is redeployed (the workflow shortens that; it is manual until the secret exists). Item defaults are a first pass for owner playtesting.
+- **Status:** accepted. `PROTOCOL_VERSION` 12 → 13.
+

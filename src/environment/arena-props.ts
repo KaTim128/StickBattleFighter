@@ -555,7 +555,9 @@ export class ArenaProps {
     prop.flat = thrown && style.flat === true;
     prop.rollVel = thrown && !prop.flat ? throwRollRadPs(velocity, heightM, upMps, prop.kind.massKg) : 0;
     prop.looseFall = { heightM, vz: upMps };
-    prop.flyingHigh = false; // set on the next update from the height
+    // Released from overhead it already clears furniture (owner, 08/12/2026: a throw over a desk right in front must not hit the desk on the first step).
+    prop.flyingHigh = heightM > THROWING.overFurnitureM;
+    this.physics.setFlyingHigh(prop.body, prop.flyingHigh);
     prop.flight =
       thrown && prop.carrier !== null
         ? { by: prop.carrier, hit: new Set(), power: style.power, fire: style.fire }

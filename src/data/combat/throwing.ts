@@ -20,10 +20,7 @@ export const THROWING = {
   speedFor(massKg: number): number {
     return Math.min(14, Math.max(7, 14 - massKg * 0.4));
   },
-  /** Heavier objects hit harder; a mug stings, a chair floors you. */
-  damageFor(massKg: number, speedMps: number): number {
-    return Math.round(Math.min(150, 30 + massKg * 6) * Math.min(1.2, speedMps / 10));
-  },
+  // Damage of a thrown object lives in `src/data/objects/throw-damage.ts` (categories, per-item ranges, factors).
   knockbackFor(massKg: number): number {
     return Math.min(6.5, 2.5 + massKg * 0.3);
   },

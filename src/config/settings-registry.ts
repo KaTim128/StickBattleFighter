@@ -2,6 +2,15 @@ import { CLASH } from '../data/combat/clash';
 import { ELECTRIC_STUN } from '../data/combat/electric-stun';
 import { THROWING } from '../data/combat/throwing';
 import { TOURNAMENT_RULES } from '../data/modes/tournament-rules';
+import { PROP_KINDS } from '../data/objects/props';
+import {
+  THROW_CATEGORIES,
+  THROW_FACTORS,
+  THROW_PROPS,
+  type ThrowCategory,
+  type ThrowFactorId,
+  type ThrowTuning,
+} from '../data/objects/throw-damage';
 
 /**
  * The game settings the Admin Configuration Manager can change (owner request 03/12/2026; REQ-BE-6). Each is one number in an existing data object
@@ -81,7 +90,47 @@ export const SETTINGS: readonly SettingDef[] = [
     15,
     0.1,
   ),
+  ...throwableSettings(),
 ];
+
+/** Admin "Throwables" section (owner, 08/12/2026): category ranges, factors and each prop's own base, min and max. */
+function throwableSettings(): SettingDef[] {
+  const out: SettingDef[] = [];
+  const CAT_NAME: Record<ThrowCategory, string> = { small: 'Small', medium: 'Medium', big: 'Big' };
+  for (const [id, c] of Object.entries(THROW_CATEGORIES) as [
+    ThrowCategory,
+    (typeof THROW_CATEGORIES)[ThrowCategory],
+  ][]) {
+    const g = `Throwables: ${CAT_NAME[id]} object ranges`;
+    for (const f of ['min', 'base', 'max'] as const)
+      out.push(def(`throw.cat.${id}.${f}`, g, `Damage ${f}`, c, f, 0, 1000, 1));
+    out.push(def(`throw.cat.${id}.refMassKg`, g, 'Typical mass (kg)', c, 'refMassKg', 0.1, 5000, 0.1));
+    out.push(def(`throw.cat.${id}.refVolumeM3`, g, 'Typical size (m³)', c, 'refVolumeM3', 0.001, 50, 0.01));
+  }
+  const FACTOR_NAME: Record<ThrowFactorId, string> = {
+    weight: 'Weight',
+    power: "Thrower's power",
+    velocity: 'Velocity',
+    size: 'Size',
+    impactForce: 'Impact force',
+  };
+  for (const [id, f] of Object.entries(THROW_FACTORS) as [ThrowFactorId, (typeof THROW_FACTORS)[ThrowFactorId]][]) {
+    const g = 'Throwables: damage factors';
+    const n = FACTOR_NAME[id];
+    out.push(def(`throw.factor.${id}.enabled`, g, `${n}: counts (1 = yes, 0 = no)`, f, 'enabled', 0, 1, 1));
+    out.push(def(`throw.factor.${id}.influence`, g, `${n}: influence (0.2 = 20 %)`, f, 'influence', 0, 1, 0.01));
+    out.push(def(`throw.factor.${id}.minMul`, g, `${n}: lowest multiplier`, f, 'minMul', 0.1, 1, 0.01));
+    out.push(def(`throw.factor.${id}.maxMul`, g, `${n}: highest multiplier`, f, 'maxMul', 1, 3, 0.01));
+  }
+  for (const [kind, p] of Object.entries(THROW_PROPS)) {
+    const k = PROP_KINDS[kind as keyof typeof PROP_KINDS];
+    const g = `Throwables: ${CAT_NAME[p.category]} objects`;
+    const name = `${k.label} (${k.massKg} kg)`;
+    for (const f of ['base', 'min', 'max'] as const)
+      out.push(def(`throw.item.${kind}.${f}`, g, `${name}: damage ${f}`, p, f, 0, 1000, 1));
+  }
+  return out;
+}
 
 export const SETTINGS_BY_ID: ReadonlyMap<string, SettingDef> = new Map(SETTINGS.map((s) => [s.id, s]));
 
@@ -110,3 +159,24 @@ export const currentSetting = (id: string): number | undefined => {
   const s = SETTINGS_BY_ID.get(id);
   return s ? (s.target[s.key] as number) : undefined;
 };
+
+/** The throw tuning the given settings would give (anything not named keeps its built-in value), for checking before it is applied. */
+export function throwTuningWith(values: Readonly<Record<string, number>>): ThrowTuning {
+  const t = {
+    categories: structuredClone(THROW_CATEGORIES),
+    factors: structuredClone(THROW_FACTORS),
+    props: structuredClone(THROW_PROPS),
+  };
+  for (const s of SETTINGS) {
+    if (!s.id.startsWith('throw.')) continue;
+    const [, kind, name, field] = s.id.split('.') as [string, string, string, string];
+    const v = values[s.id] ?? SETTING_DEFAULTS[s.id]!;
+    const holder = (kind === 'cat' ? t.categories : kind === 'factor' ? t.factors : t.props) as unknown as Record<
+      string,
+      Record<string, number>
+    >;
+    const target = holder[name];
+    if (target) target[field] = v;
+  }
+  return t;
+}

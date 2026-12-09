@@ -1,9 +1,11 @@
 import { handleConfigRequest, isPublishPath, type PublishEnv } from 'config-service';
 import { isRoomCode, makeRoomCode } from '../../../src/online/protocol';
 import {
+  CONFIG_FINGERPRINT,
   isCurrentProtocol,
   OUTDATED_CLIENT,
   OUTDATED_CLIENT_CODE,
+  PROTOCOL_TOKEN,
   PROTOCOL_VERSION,
 } from '../../../src/online/version';
 
@@ -13,7 +15,7 @@ export { RoomObject } from './room-object';
  * The online front door (owner, 02/12/2026; TD-188). Routes:
  *   POST /api/rooms?v=N        creates a private room and returns { code }
  *   GET  /api/rooms/:code/ws?v=N   opens the WebSocket to that room's Durable Object (the page must be on the allowed origin)
- *   GET  /api/version          { protocol }: the protocol version this Worker speaks
+ *   GET  /api/version          { protocol, config, token }: the protocol version and published-config fingerprint this Worker speaks
  * `v` is the page's protocol version (`src/online/version.ts`); a page that does not match is answered 426 / closed with OUTDATED_CLIENT (4001).
  *   /api/admin/config/* and /api/admin/lore/*   Public Save: the admin's configuration publishing (TD-194), protected by the ADMIN_TOKEN secret; see `src/config/publish-service.ts`
  * Nothing is stored beyond the room's lifetime and no personal data is kept: a player is a display name and a random token.
@@ -55,7 +57,11 @@ export default {
     }
 
     // The version this Worker speaks (a plain GET, for checking a deployment by hand).
-    if (url.pathname === '/api/version') return Response.json({ protocol: PROTOCOL_VERSION }, { headers });
+    if (url.pathname === '/api/version')
+      return Response.json(
+        { protocol: PROTOCOL_VERSION, config: CONFIG_FINGERPRINT, token: PROTOCOL_TOKEN },
+        { headers },
+      );
 
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       if (origin !== null && !headers['Access-Control-Allow-Origin']) return new Response('Forbidden', { status: 403 });

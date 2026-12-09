@@ -88,6 +88,7 @@ import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/im
 import { THROWING } from '../../data/combat/throwing';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
 import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
+import { throwDamage } from '../../data/objects/throw-damage';
 import type { ArenaProp, PropSnap } from '../../environment/arena-props';
 import { ArenaProps, type PropState } from '../../environment/arena-props';
 import { BreakableDoor, circleTouchesRect } from '../../environment/breakable-door';
@@ -1835,7 +1836,8 @@ export class FightArenaScene implements ArenaScene {
     if (f.spinHold && !this.abilities?.world.spinOf(f.name)) f.spinHold = false; // the swing ended without a throw (interrupted)
     if (f.spinHold) return false; // swinging it: no throwing or putting down till the swing is done
     // Kurojin's Serpent (spec 5.5, owner D7): the wrapped fighter cannot pick up or throw (nor queue a throw) until the wrap ends or breaks.
-    if (f.combatant.bound) {
+    // A bat (Vesper's Umbral Flight) has no hands either: it drops what it held when it transformed and cannot lift or throw (owner, 08/12/2026).
+    if (f.combatant.bound || f.buff?.batForm) {
       if (f.carrying) this.dropCarried(f, 0);
       f.interactTracking = false;
       f.interactHoldS = 0;
@@ -1980,7 +1982,7 @@ export class FightArenaScene implements ArenaScene {
         continue;
       }
       if (l.ageS < l.riseS) continue;
-      const dir = this.tossDir(l.f);
+      const dir = this.tossDir(l.f, l.at); // aimed from where the object floats, not from Psion (owner, 08/12/2026)
       const speed = this.throwSpeed(l.f, l.prop) * l.spec.speedFactor;
       l.f.faceToward(dir.x, dir.y);
       props.release(
@@ -1997,7 +1999,7 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** Toss goes at the nearest living opponent, whatever the distance (the thrown body does the rest). */
-  private tossDir(f: FighterEntity): { x: number; y: number } {
+  private tossDir(f: FighterEntity, from: { x: number; y: number } = f): { x: number; y: number } {
     let best: FighterEntity | null = null;
     let bestD = Number.POSITIVE_INFINITY;
     for (const o of this.fighters) {
@@ -2008,8 +2010,8 @@ export class FightArenaScene implements ArenaScene {
         bestD = d;
       }
     }
-    const dx = best ? best.x - f.x : f.aim.x;
-    const dy = best ? best.y - f.y : f.aim.y;
+    const dx = best ? best.x - from.x : f.aim.x;
+    const dy = best ? best.y - from.y : f.aim.y;
     const len = Math.hypot(dx, dy) || 1;
     return { x: dx / len, y: dy / len };
   }
@@ -2043,7 +2045,8 @@ export class FightArenaScene implements ArenaScene {
     const c = f.combatant;
     f.aiPropCooldownS = Math.max(0, f.aiPropCooldownS - stepS);
     f.aiPropApproachS = Math.max(0, f.aiPropApproachS - stepS);
-    if (f.carrying && (f.carrying.broken || !c.canAct || c.bound)) this.dropCarried(f, 0); // hit (or wrapped) while carrying: it falls
+    if (f.carrying && (f.carrying.broken || !c.canAct || c.bound || f.buff?.batForm)) this.dropCarried(f, 0); // hit, wrapped or turned into a bat: it falls
+    if (f.buff?.batForm) return { approach: null, carrying: false }; // a bat neither fetches nor throws furniture
     if (f.carrying) {
       f.aiHeldS += stepS;
       if (!f.spinHold) props.carry(f.carrying, this.holdPoint(f));
@@ -2266,7 +2269,10 @@ export class FightArenaScene implements ArenaScene {
         const dir = { x: v.x / speed, y: v.y / speed };
         const fire = flight.fire;
         this.applyStrike(thrower, target, {
-          damage: THROWING.damageFor(mass, speed) * flight.power,
+          damage: throwDamage(
+            { kind: prop.placement.kind, massKg: mass, w: prop.kind.w, d: prop.kind.d, h: prop.kind.h },
+            { speedMps: speed, power: flight.power },
+          ),
           burn: fire ? THROWN_FIRE_BURN : undefined,
           heavy: mass >= THROWING.heavyFromKg,
           knockbackMps: THROWING.knockbackFor(mass),

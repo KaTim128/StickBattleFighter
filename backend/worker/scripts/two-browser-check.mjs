@@ -14,7 +14,7 @@ const w = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 1. Node pre-joins both seats to get their secrets, starts the room, then drops its sockets (seats are held for 30 s).
 // Every room request carries the protocol version (src/online/version.ts); ask the Worker which one it speaks.
-const { protocol: V } = await (await fetch(`${base}/api/version`)).json();
+const { token: V } = await (await fetch(`${base}/api/version`)).json();
 const { code } = await (await fetch(`${base}/api/rooms?v=${V}`, { method: 'POST' })).json();
 const join = (name) =>
   new Promise((res) => {

@@ -123,3 +123,43 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   expect(adminCalls).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('game config: Throwables are folded by default, editable per item, and a nonsense range is refused (owner, 08/12/2026)', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+  });
+  await asAdmin(page);
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await page.evaluate(() => {
+    for (const k of Object.keys(localStorage)) if (k !== 'stickman-arena.player-name.v1') localStorage.removeItem(k);
+  });
+  await page.reload();
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await openGameConfig(page);
+  const body = page.locator('.ac-body');
+  const group = body.locator('details.ac-entry', {
+    has: page.locator('summary', { hasText: 'Throwables: Medium objects' }),
+  });
+  await expect(group).toHaveCount(1);
+  expect(await group.evaluate((e) => (e as HTMLDetailsElement).open)).toBe(false);
+  await group.locator('summary').click();
+  const base = body.locator('input[data-setting="throw.item.office-chair.base"]');
+  await expect(base).toHaveValue('104');
+  // min above max is refused and nothing is saved.
+  await body.locator('input[data-setting="throw.item.office-chair.min"]').fill('140');
+  await body.locator('.ac-btn', { hasText: 'Local Save settings' }).click();
+  await expect(page.locator('.ac-note')).toContainText('Not saved');
+  // A sensible edit saves.
+  await body.locator('input[data-setting="throw.item.office-chair.min"]').fill('100');
+  await base.fill('120');
+  await body.locator('.ac-btn', { hasText: 'Local Save settings' }).click();
+  await expect(page.locator('.ac-note')).toContainText('Local Save done');
+  const saved = await page.evaluate(() => localStorage.getItem('stickman-arena.settings-local.v1'));
+  expect(saved).toContain('throw.item.office-chair.base');
+});

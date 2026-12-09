@@ -1371,3 +1371,16 @@ Done: round Colosseum arena (data, view, nine prop kinds, crowd, banners, torche
 - `src/abilities/ability-text.ts`: descriptions are templates (`{delivery.durationS|secs}`, `|pct`, `|up`, `|down`, `|metres`); `kitWithOverrides` always returns a kit with the text filled from the resolved numbers (overrides and the published config applied), so the select board, fighter sheet, info panel, HUD, tutorial and admin all read the same filled text. Lore overrides may use slots too.
 - 69 of 136 descriptions converted. Text that had drifted from the data now follows the data (e.g. Undead Army "10 seconds" → 6, Blue Fire "70% harder" → 87%, Overdrive and Umbral Flight wording).
 - Tests: `ability-text-slots.test.ts` (no bare digits, every slot resolves, no undefined/NaN, `stalkS` 5→4 changes the text); e2e select board shows no `{`. Status: completed and verified (desktop). Open: buff/debuff chip audit and the admin lore slot-list preview (not done).
+
+## 09/12/2026: B3 throwables (owner: small 10-30, medium 100-150, big 170-250; per-item ranges)
+| Item | Status |
+|---|---|
+| Damage categories, per-prop base/min/max for all 54 prop kinds, bounded factors, `throwDamage` replaces the old mass-and-speed curve (`src/data/objects/throw-damage.ts`) | completed and verified (unit + scene tests; Rampage heavy-throw test updated to the medium range) |
+| Admin Game Config "Throwables" groups (ranges, factors, each item); Local Save and Public Save refuse min > base/max, an item outside its category, overlapping ranges | completed and verified (unit + e2e desktop) |
+| Config fingerprint in the online token (`PROTOCOL_VERSION` 13); Worker refuses a page built with a different published config | implemented and unit-tested; live check after the Worker deploy |
+| `.github/workflows/deploy-worker.yml` | implemented, unverified: needs the owner to add the repository secret `CLOUDFLARE_API_TOKEN` once; until then I deploy by hand |
+| Psion Toss aimed from the object (test fails without the change) | completed and verified |
+| Vesper's bat cannot lift or throw and drops what it held (test fails without the change) | completed and verified |
+| Throw over furniture: `flyingHigh` set at release | implemented; the new test passes with and without the change (the old code set it one step later), so it is a guard, not a proven fix |
+| Spec §22 (SUP-THROW-1/2), TD-228 | done |
+Notes: the item defaults are a first pass for owner playtesting (rule: under 10 kg small, 10 to under 100 kg medium, 100 kg and up big). The Worker's own `tsc --noEmit` reports old DOM-type errors unrelated to this change; its esbuild bundle builds.

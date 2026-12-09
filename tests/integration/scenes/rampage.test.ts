@@ -196,7 +196,7 @@ describe('Rampage (owner, 12/11/2026): the muscle-bound brawler', () => {
     scenes.clear();
   });
 
-  it('Heavy Throw: lifts a steel drawer unit (Inferno cannot) and hurls it far harder', async () => {
+  it('Heavy Throw: lifts a steel drawer unit (Inferno cannot) and hurls it at the top of the medium range', async () => {
     const arena: ArenaLayout = { ...TRAINING_YARD, props: [{ kind: 'drawer-unit', x: 16.1, y: 13 }] };
     const lift = async (who: string) => {
       const t = await setup(who, { x: 15.4, y: 13 }, arena);
@@ -219,7 +219,10 @@ describe('Rampage (owner, 12/11/2026): the muscle-bound brawler', () => {
     r.run(0.05);
     r.intents.interactRelease();
     r.runUntil(() => r.scene.dummy.hp < 1000, 2);
-    expect(1000 - r.scene.dummy.hp).toBeGreaterThan(200);
+    // Owner, 08/12/2026: a medium object (steel drawer unit) does 100-150; Titan's power puts his throw at the top of it.
+    const dealt = 1000 - r.scene.dummy.hp;
+    expect(dealt).toBeGreaterThanOrEqual(130);
+    expect(dealt).toBeLessThanOrEqual(150);
     r.scenes.clear();
   });
 
