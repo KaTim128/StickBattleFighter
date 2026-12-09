@@ -236,13 +236,13 @@ export const PSION_KIT: AbilityKit = {
     name: 'Mindstorm',
     label: 'ULT',
     description:
-      'Generates a vast psychic field. Nearby objects float into the air and are launched one by one at his opponents, then the field detonates in a large telekinetic explosion.',
+      'Generates a vast psychic field and stands still until the last object has been thrown. Nearby objects float into the air and are launched one by one at the opponents inside the field, and break apart at its edge; then the field detonates in a large telekinetic explosion.',
     icon: 'mindstorm',
     slot: 'ult',
     staminaCost: 0,
     cooldownS: 1,
     castS: 0.5,
-    recoveryS: 2.2,
+    recoveryS: 3.4, // planted for the warning plus the longest flight across the field (2 x radius at the shot speed), Addendum 6
     aimRangeM: 0,
     moveFactor: 0,
     interruptible: false,

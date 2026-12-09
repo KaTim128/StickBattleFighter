@@ -69,7 +69,11 @@ function seen(p: Phone, count: number, s: number): FighterEntity {
   return s === o[0] ? p.scene.squad[0]! : s === o[1] ? p.scene.dummyFighter : p.scene.squad[1]!;
 }
 
-async function play(fighters: readonly string[], casters: readonly { seat: number; at: number }[], steps: number) {
+async function play(
+  fighters: readonly string[],
+  casters: readonly { seat: number; at: number; confirm?: boolean }[],
+  steps: number,
+) {
   const count = fighters.length;
   const sim = await FightSim.create({
     arena: 'office',
@@ -112,7 +116,9 @@ async function play(fighters: readonly string[], casters: readonly { seat: numbe
   };
   for (; now < steps; now++) {
     if (now === 100) for (let s = 0; s < count; s++) serverFighters(s).caster!.fillMeter();
-    for (const c of casters) if (now === c.at) phones[c.seat]!.me.pressAbility('ult');
+    // A leap ultimate (Aerion) aims on the first press and launches on the second.
+    for (const c of casters)
+      if (now === c.at || (c.confirm && now === c.at + 12)) phones[c.seat]!.me.pressAbility('ult');
     for (const p of phones) p.scenes.update(STEP);
     for (const p of phones) sessions[p.seat]!.step(STEP);
     for (const p of phones) for (const f of up[p.seat]!.take(now)) sim.input(p.seat, f);
@@ -145,18 +151,24 @@ describe('ultimates on every screen at once', () => {
   for (const [name, fighters] of [
     ['a Duel', ['inferno', 'shroud']],
     ['a Duel with Vesper (Bat Tempest, four swarms)', ['vesper', 'inferno']],
+    ['a Duel with Aerion (Hailing Light, a raised caster and falling bolts)', ['aerion', 'inferno']],
     ['a 2 vs 2', ['inferno', 'shroud', 'inferno', 'shroud']],
   ] as const) {
     it(`${name}: every seat's ultimate plays on the server and on every phone, together`, async () => {
       const count = fighters.length;
-      const casters = Array.from({ length: count }, (_, s) => ({ seat: s, at: 160 + s * 300 }));
+      const casters = Array.from({ length: count }, (_, s) => ({
+        seat: s,
+        at: 160 + s * 300,
+        confirm: fighters[s] === 'aerion',
+      }));
       const r = await play(fighters, casters, 160 + count * 300 + 200);
       for (const c of casters) {
         const sStart = r.start.get(r.key('server', c.seat));
         expect(sStart, `the server plays seat ${c.seat}'s ultimate`).toBeDefined();
-        expect(sStart! - c.at, `seat ${c.seat}: the press reaches the server within a few frames`).toBeLessThan(
-          DELAY_STEPS + 10,
-        );
+        expect(
+          sStart! - c.at - (c.confirm ? 12 : 0),
+          `seat ${c.seat}: the press reaches the server within a few frames`,
+        ).toBeLessThan(DELAY_STEPS + 10);
         const sLen = r.length.get(r.key('server', c.seat))!;
         const starts: number[] = [];
         for (let p = 0; p < count; p++) {

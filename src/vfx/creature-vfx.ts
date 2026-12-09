@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import type { AbilityFx, Cloud, Projectile, Telegraph } from '../abilities/ability-world';
+import { type AbilityFx, type Cloud, type Projectile, rootFront, type Telegraph } from '../abilities/ability-world';
 import { ISO_T, iso } from '../rendering/projection';
 
 /**
@@ -226,11 +226,14 @@ export function drawToxicPool(f: Graphics, g: Graphics, c: Cloud, pal: Pal, t: n
 export function drawRootsWarning(f: Graphics, g: Graphics, tg: Telegraph, pal: Pal, t: number): void {
   const k = clamp01(tg.ageS / tg.durationS);
   const R = tg.radiusM;
-  f.circle(tg.x, tg.y, R).fill({ color: pal.deep, alpha: 0.16 + 0.14 * k });
-  f.circle(tg.x, tg.y, R).stroke({ width: 0.08, color: pal.bright, alpha: 0.5 + 0.3 * Math.sin(t * 14) });
+  // The drawn front is the same r(t) the game grips with, so a root never shows where nothing is held.
+  const front = rootFront(tg);
+  f.circle(tg.x, tg.y, R).stroke({ width: 0.03, color: pal.hot, alpha: 0.3 }); // the limit
+  f.circle(tg.x, tg.y, front).fill({ color: pal.deep, alpha: 0.16 + 0.14 * k });
+  f.circle(tg.x, tg.y, front).stroke({ width: 0.08, color: pal.bright, alpha: 0.5 + 0.3 * Math.sin(t * 14) });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU + t * 0.25;
-    f.circle(tg.x + Math.cos(a) * R * 0.5, tg.y + Math.sin(a) * R * 0.5, R * 0.4).fill({
+    f.circle(tg.x + Math.cos(a) * front * 0.5, tg.y + Math.sin(a) * front * 0.5, front * 0.4).fill({
       color: pal.hot,
       alpha: 0.07 + 0.05 * Math.sin(t * 1.2 + i),
     });
@@ -238,7 +241,7 @@ export function drawRootsWarning(f: Graphics, g: Graphics, tg: Telegraph, pal: P
   const roots = 11;
   for (let r = 0; r < roots; r++) {
     const base = (r / roots) * TAU + (r % 2) * 0.2;
-    const reach = R * clamp01(k * 1.25 - (r % 3) * 0.08) * (0.7 + 0.3 * ((r * 0.37) % 1));
+    const reach = front * (0.78 + 0.22 * ((r * 0.37) % 1));
     const pts: { x: number; y: number }[] = [];
     for (let i = 0; i <= 14; i++) {
       const u = (i / 14) * reach;

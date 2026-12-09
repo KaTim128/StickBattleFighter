@@ -340,8 +340,9 @@ export interface NovaDelivery {
   readonly radiusM: number;
   readonly telegraphS: number;
   /**
-   * Roots (Rawa's Raja Paya): every enemy inside the ring while its warning builds has its legs held: it moves at only `speedFactor` of its speed
-   * (and takes `chipDps` damage per second) until the blast lands.
+   * Roots (Rawa's Raja Paya, Addendum 5): the ring is planted where it was cast and the root front spreads from its centre, r(t) = radius x age / warning.
+   * An enemy the front reaches is gripped: it moves at only `speedFactor` of its speed (and takes `chipDps` damage per second) until the blast lands,
+   * and only gripped enemies are hit by that blast.
    */
   readonly roots?: { readonly speedFactor: number; readonly chipDps: number };
   /**
@@ -514,7 +515,21 @@ export interface LeapDelivery {
    */
   readonly swoop?: boolean;
   /**
-   * Shots loosed while the caster hangs in the air (Aerion's Celestial Tempest): `count` volleys between `fromS` and
+   * Hailing Light (Aerion's ultimate, Addendum 4): he rises where he stands (no travel, no landing blast, nothing he can steer) while `count` bolts of light fall,
+   * one after another between `fromS` and `untilS` into the leap, each at a random spot inside the circle of `radiusM` round the aimed point. A bolt takes `fallS`
+   * to arrive and then strikes a circle of `impactRadiusM`; it hurts only fighters inside that circle AND inside the big circle at that moment, so a fighter who
+   * walked out in time, or was never inside, is never hurt. Each bolt carries `payload`.
+   */
+  readonly hail?: {
+    readonly count: number;
+    readonly fromS: number;
+    readonly untilS: number;
+    readonly fallS: number;
+    readonly impactRadiusM: number;
+    readonly payload: AbilityPayload;
+  };
+  /**
+   * Shots loosed while the caster hangs in the air (Celestial Tempest, the earlier Aerion ultimate): `count` volleys between `fromS` and
    * `untilS` into the leap, each of `blades` shots fanned round the caster, sweeping round by `sweepRad` over the
    * whole volley so the storm crosses the battlefield. Each shot carries `payload`.
    */

@@ -6,6 +6,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * Aerion lives in the air: he dives, cuts with wind, hoists enemies off their feet and outruns everything. His strength
  * is mobility and pressure from range, his weakness is a thin frame. Values are PROVISIONAL (OQ-05).
  */
+/** Pale gold light: Blinding Light and Hailing Light. */
+const LIGHT = { deep: 0xfff3b0, hot: 0xffe680, bright: 0xffffff, core: 0xffffff } as const;
 const WIND = { deep: 0x4a6f9a, hot: 0x8fc4f4, bright: 0xd4eeff, core: 0xffffff } as const;
 
 export const AERION_KIT: AbilityKit = {
@@ -185,81 +187,61 @@ export const AERION_KIT: AbilityKit = {
     vfx: 'blinding-light',
     sfx: { cast: 'wind-gather', release: 'flash-burst', impact: 'flash-burst' },
     look: {
-      palette: { deep: 0xfff3b0, hot: 0xffffff, bright: 0xffffff, core: 0xffffff },
+      palette: LIGHT,
       flight: { trailPerS: 60, sparksPerS: 20, shimmer: true },
       impact: { flashM: 3.2, sparks: 30, motes: 40, ringM: 3, smoke: 0, groundFire: false, rings: 3 },
       hitFlash: 0xffffff,
     },
   },
-  // ULT (I): Celestial Tempest. He rises high, summons a storm: waves of wind blades sweep out across the battlefield
-  // while he hangs untouchable, then he dives onto the aimed spot with a huge wind impact.
+  // ULT (I): Hailing Light (Addendum 4). He rises where he stands and calls bolts of light down on a wide circle drawn round the aimed spot; a bolt
+  // hurts only what stands inside its own small impact circle and inside the big circle when it lands.
   ult: {
-    id: 'celestialTempest',
-    name: 'Celestial Tempest',
-    label: 'ULT',
+    id: 'hailingLight',
+    name: 'Hailing Light',
+    label: 'HAIL',
     description:
-      'Rises high into the air and calls a storm: waves of wind blades sweep across the battlefield while he cannot be hit, then he dives onto the aimed spot with a large wind impact.',
-    icon: 'celestial-tempest',
+      'Rises into the air where he stands, unable to move, and calls down {delivery.hail.count} bolts of light at random spots inside a circle of {delivery.radiusM|metres} radius drawn round the spot he aims at. Each bolt takes {delivery.hail.fallS|secs} to fall and hurts only what is inside its own circle and inside the big circle when it lands for {delivery.hail.payload.damage} damage, so walking out of the circle in time avoids it.',
+    icon: 'hailing-light',
     slot: 'ult',
     staminaCost: 0,
     cooldownS: 1,
     castS: 0.5,
     recoveryS: 0.7,
-    aimRangeM: 7,
+    aimRangeM: 8,
     moveFactor: 0,
     interruptible: false,
-    payload: {
-      damage: 99,
-      knockbackMps: 12,
-      heavy: true,
-      strength: 900,
-      impact: 'knuckle-heavy',
-      falloff: { fullWithinM: 1.2, minFactor: 0.5 },
-    },
+    payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
     delivery: {
       type: 'leap',
-      maxRangeM: 7,
-      airS: 2.4,
+      maxRangeM: 8,
+      airS: 3.2,
       peakM: 4.6,
-      radiusM: 4,
+      radiusM: 6,
       aimSpeedMps: 7,
-      volley: {
-        count: 6,
-        fromS: 0.5,
-        untilS: 1.9,
-        blades: 5,
-        sweepRad: 1.5,
+      hail: {
+        count: 28,
+        fromS: 0.6,
+        untilS: 2.4,
+        fallS: 0.6,
+        impactRadiusM: 1.4,
         payload: {
-          damage: 18,
-          knockbackMps: 2.5,
+          damage: 36,
+          knockbackMps: 2,
           heavy: false,
-          strength: 160,
-          noFlinch: true,
+          strength: 300,
           impact: 'knuckle-light',
+          noFlinch: true,
         },
-        speedMps: 13,
-        radiusM: 0.32,
-        maxRangeM: 12,
       },
     },
-    vfx: 'celestial-tempest',
-    sfx: { cast: 'wind-gather', release: 'tempest-volley', impact: 'tempest-dive' },
+    vfx: 'hailing-light',
+    sfx: { cast: 'wind-gather', release: 'light-hail', impact: 'light-strike' },
     look: {
-      palette: WIND,
-      flight: { trailPerS: 50, sparksPerS: 6, shimmer: true },
-      impact: {
-        flashM: 2.4,
-        sparks: 36,
-        motes: 90,
-        ringM: 4.2,
-        smoke: 20,
-        groundFire: false,
-        smokeColour: 0xbcd6ea,
-        shake: 0.6,
-      },
+      palette: LIGHT,
+      impact: { flashM: 1.8, sparks: 18, motes: 24, ringM: 1.4, smoke: 0, groundFire: false, shake: 0.15 },
       hitFlash: 0xffffff,
       airBody: 'wind',
     },
   },
-  charge: chargeFor('celestialTempest'),
+  charge: chargeFor('hailingLight'),
 };

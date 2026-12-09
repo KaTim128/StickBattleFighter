@@ -1410,3 +1410,12 @@ Gates: tsc, biome, vitest (243 files, 2078 tests) and vite build green. Mobile (
 Bug found by the browser test and fixed: a Playwright tap on a disabled button waited out the flight and then legitimately cast; the test now fires pointer events straight at the disabled buttons. Another: clearing a desktop bar slot also deleted its key label spans, so they did not come back.
 Known: the AI in bat form can only use a1 and a2 and does not bite with melee; not tuned. Damage 40 per swarm is a first value (old ultimate 110).
 
+
+## 09/12/2026: B4 part 3, Aerion, Rawa, Psion ultimates (Addendum §4 to §6)
+| Item | Status |
+|---|---|
+| Aerion Hailing Light: rises in place and cannot move; circle centred on the aimed spot (6 m radius); 28 bolts, each hurting only inside its own 1.4 m circle and inside the big circle; new sounds | completed and verified (unit and scene tests incl. moving foe, online ultimate sync; browser e2e on desktop and phone emulation with a screenshot read) |
+| Rawa Raja Paya: 7.5 m, centre fixed at cast, root front r(t) over 2.5 s, grip and sweep only for fighters it reached, Rawa planted until the sweep | completed and verified (unit and scene tests); browser cast and screenshot show the roots spreading from the planted spot |
+| Psion Mindstorm: objects break at the field edge, damage only to targets inside, targeting from inside only, Psion planted until the last object resolves | implemented and unit-verified at 8 angles; not watched in a browser |
+| `PROTOCOL_VERSION` 16, TD-230, spec §22 SUP-ULT-1 and §23, traceability ADD-4 to ADD-6 | done; Worker redeploy follows the Pages deploy |
+Known: Aerion's AI uses the old range band for the ultimate (not re-tuned). Long white streaks across the screen during ultimates exist in the previous build too (not caused here, not investigated further). Damage values are first values for owner playtesting.

@@ -391,7 +391,7 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 20, '#ffffff', 0.45),
     `<g filter="url(#gl)"><circle cx="24" cy="24" r="9" fill="#ffffff"/><circle cx="24" cy="24" r="14" fill="none" stroke="#fff6c8" stroke-width="2.4" opacity=".85"/></g><g stroke="#ffffff" stroke-width="3" stroke-linecap="round" filter="url(#gl)"><path d="M24 4 V10 M24 38 V44 M4 24 H10 M38 24 H44 M10 10 L14 14 M34 34 L38 38 M38 10 L34 14 M10 38 L14 34"/></g>`,
   ),
-  'celestial-tempest': icon(
+  'hailing-light': icon(
     'wind',
     rays(24, 24, 18, '#ffffff', 0.3),
     `<g fill="none" stroke="#d4eeff" stroke-width="2.6" stroke-linecap="round" filter="url(#gl)"><circle cx="24" cy="24" r="6"/><path d="M24 24 m-11 0 a11 11 0 1 1 11 11"/><path d="M24 24 m-17 0 a17 17 0 1 1 17 17" opacity=".7"/></g><circle cx="24" cy="24" r="3" fill="#ffffff"/>`,

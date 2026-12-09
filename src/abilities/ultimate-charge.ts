@@ -11,7 +11,7 @@ import type { UltimateCharge } from './ability-def';
  * - Hunting Frenzy 0.9: only 4 s, but the whole arena goes dark for the opponent and he is 17% faster.
  * - Undead Army 1.0: two frail, stun-free skeletons per cast, never more than four.
  * - Plague Bloom 1.2: a huge toxic burst, but its strength is two stacks of poison, and a full second of warning.
- * - Celestial Tempest 1.25: untouchable for 2.4 s, up to thirty blades across the battlefield and a 90 damage dive.
+ * - Hailing Light 1.25: a wide circle of falling light, up to 28 bolts, he is stuck rising in place for 3.2 s.
  * - Final Judgement 1.3: untouchable for about 2 s and a 112 damage blow that cannot be dodged once the rush starts.
  * - Mindstorm 1.3: a 2.2 s field of eight flung objects and a 60 damage explosion, but he is rooted and exposed throughout.
  * - The Masterpiece 1.35: 3 s of drawing (exposed), then a 16 s monster of 450 health with four slow, telegraphed attacks that opponents can beat.
@@ -27,7 +27,7 @@ export const ULTIMATE_POWER = {
   huntingFrenzy: 0.9,
   plagueBloom: 1.2,
   undeadArmy: 1.0,
-  celestialTempest: 1.25,
+  hailingLight: 1.25,
   finalJudgement: 1.3,
   mindstorm: 1.3,
   overdrive: 1.2,

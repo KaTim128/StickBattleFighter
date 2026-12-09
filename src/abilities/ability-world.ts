@@ -187,6 +187,11 @@ export interface Projectile {
   readonly trail: Vec2[];
   /** Height the shot is drawn at (a gun's muzzle); the default bolt height when absent. */
   z?: number;
+  /**
+   * A circle the shot never leaves (Mindstorm, Addendum 6): it is destroyed when it crosses the edge, measured from the centre,
+   * and it can only hurt a fighter whose centre is inside.
+   */
+  readonly clip?: { readonly x: number; readonly y: number; readonly radiusM: number };
 }
 
 /** A continuous beam pouring from a caster (Fire Beam). Origin and end are refreshed every step. */
@@ -390,6 +395,11 @@ export interface DeathMark {
   ageS: number;
 }
 
+/** How far the roots of a Raja Paya ring have spread from its centre (metres): zero when cast, the full radius when the warning ends. */
+export function rootFront(t: Pick<Telegraph, 'radiusM' | 'ageS' | 'durationS'>): number {
+  return t.radiusM * Math.min(1, Math.max(0, t.ageS / t.durationS));
+}
+
 export interface Telegraph {
   readonly casterId: string;
   readonly def: AbilityDef;
@@ -404,6 +414,8 @@ export interface Telegraph {
   readonly erupts?: boolean;
   /** Shots already loosed while this ring built (Mindstorm). */
   volleysFired?: number;
+  /** Fighters the growing roots (Raja Paya) have reached so far: only they are hit when the blast lands. */
+  gripped?: Set<string>;
 }
 
 /** Crystal Prison in progress (see `LegTrapDelivery`): the crystals forming, then the legs held until the host says they are free. */
@@ -486,7 +498,7 @@ interface LeapAction {
   readonly to: Vec2;
   t: number;
   readonly telegraph: Telegraph;
-  /** Volleys already loosed (Celestial Tempest). */
+  /** Volleys (or Hailing Light bolts) already loosed. */
   volleysFired: number;
   /** The shots a volley carries: the ability with a projectile delivery and the volley's payload. */
   readonly volleyDef?: AbilityDef;
@@ -499,6 +511,19 @@ interface LeapAction {
   readonly form: { readonly maxRangeM: number; readonly airS: number; readonly peakM: number };
   /** The direction the first volley points (towards where the leap was aimed). */
   readonly baseDir: Vec2;
+}
+
+/** One bolt of Hailing Light on its way down: where it strikes, how long it has fallen, and the big circle it must also be inside. */
+export interface HailBolt {
+  readonly casterId: string;
+  readonly def: AbilityDef;
+  readonly x: number;
+  readonly y: number;
+  ageS: number;
+  readonly fallS: number;
+  readonly impactRadiusM: number;
+  readonly centre: Vec2;
+  readonly areaRadiusM: number;
 }
 
 /** A target being dragged to its caster (Grave Chains). */
@@ -682,6 +707,13 @@ const swoopHeight = (u: number, peakM: number): number => {
   const q = u ** 0.55;
   return 4 * peakM * q * (1 - q);
 };
+/** Hailing Light's flight: a smooth climb in the first fifth, hanging at the top while the bolts fall, then a soft drop to the ground at the very end. */
+const hailHeight = (u: number, peakM: number): number => {
+  const ease = (x: number): number => x * x * (3 - 2 * x);
+  if (u < 0.2) return peakM * ease(u / 0.2);
+  if (u > 0.92) return peakM * ease((1 - u) / 0.08);
+  return peakM;
+};
 const swoopSpeedFactor = (u: number): number => 2.6 * u ** 1.6;
 
 const norm = (v: Vec2): Vec2 => {
@@ -777,6 +809,8 @@ export class AbilityWorld {
   readonly bursts: { casterId: string; def: AbilityDef; dir: Vec2; fired: number; nextS: number }[] = [];
   readonly marks: DeathMark[] = [];
   readonly telegraphs: Telegraph[] = [];
+  /** Hailing Light bolts still falling (the renderer draws exactly these; the damage is resolved from the same list). */
+  readonly hails: HailBolt[] = [];
   private readonly actions: Action[] = [];
   /** Grab outcomes by caster, kept until its next release (see grabOutcome). */
   private readonly grabOutcomes = new Map<string, GrabOutcome>();
@@ -788,6 +822,7 @@ export class AbilityWorld {
     const d = a.def.delivery;
     if (d.type !== 'leap') return 0;
     const u = Math.min(1, a.t / a.form.airS);
+    if (d.hail) return hailHeight(u, a.form.peakM);
     return d.swoop ? swoopHeight(u, a.form.peakM) : 4 * a.form.peakM * u * (1 - u);
   }
 
@@ -1515,8 +1550,10 @@ export class AbilityWorld {
           radiusM: d.radiusM,
           durationS: d.telegraphS,
           ageS: 0,
-          onCaster: !d.atTarget,
-          erupts: d.atTarget === true,
+          // Raja Paya is planted where it was cast: the centre never follows him (Addendum 5).
+          onCaster: !d.atTarget && !d.roots,
+          erupts: d.atTarget === true || d.roots !== undefined,
+          ...(d.roots ? { gripped: new Set<string>() } : {}),
         };
         this.telegraphs.push(t);
         host.emit({
@@ -1898,7 +1935,7 @@ export class AbilityWorld {
         const form = leapForm(d, empowered);
         const want = Math.min(form.maxRangeM, Math.hypot(aim.x - at.x, aim.y - at.y));
         const end = { x: at.x + dir.x * want, y: at.y + dir.y * want };
-        const block = host.blocked(at, end);
+        const block = d.hail ? null : host.blocked(at, end); // the storm falls where it was aimed, whatever stands between
         const reach = block === null ? want : Math.max(0, want * block - 0.5);
         const to = { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
         const telegraph: Telegraph = {
@@ -1962,6 +1999,7 @@ export class AbilityWorld {
       if (this.flashChains[i]!.casterId === casterId) this.flashChains.splice(i, 1);
     for (let i = this.bursts.length - 1; i >= 0; i--)
       if (this.bursts[i]!.casterId === casterId) this.bursts.splice(i, 1);
+    for (let i = this.hails.length - 1; i >= 0; i--) if (this.hails[i]!.casterId === casterId) this.hails.splice(i, 1);
     for (let i = this.beams.length - 1; i >= 0; i--) if (this.beams[i]!.casterId === casterId) this.beams.splice(i, 1);
     for (let i = this.actions.length - 1; i >= 0; i--) {
       if (this.actions[i]!.casterId !== casterId) continue;
@@ -2090,6 +2128,7 @@ export class AbilityWorld {
     }
     for (const g of this.grabOutcomes.values()) if (g.state === 'slam') g.sinceS += dtS;
     this.updateProjectiles(dtS, host);
+    this.updateHails(dtS, host);
     this.updateBeams(dtS, host);
     this.updateActions(dtS, host);
     this.updateEchoes(dtS, host);
@@ -2169,6 +2208,7 @@ export class AbilityWorld {
       let done = false;
       for (const f of host.fighters()) {
         if (this.friendly(f, p.casterId, host) || !f.hittable) continue;
+        if (p.clip && Math.hypot(f.x - p.clip.x, f.y - p.clip.y) > p.clip.radiusM) continue;
         if (segmentDistance(from, to, f) > d.radiusM + f.radiusM) continue;
         const payload = p.damageFactor
           ? {
@@ -2238,6 +2278,12 @@ export class AbilityWorld {
       p.x = to.x;
       p.y = to.y;
       p.travelledM += step;
+      if (p.clip && Math.hypot(p.x - p.clip.x, p.y - p.clip.y) > p.clip.radiusM) {
+        // Past the edge of the field: the object breaks apart there, never beyond.
+        this.projectiles.splice(i, 1);
+        host.emit({ kind: 'fizzle', ability: p.def.id, look: p.def.look, vfx: p.def.vfx, sfx: null, x: p.x, y: p.y });
+        continue;
+      }
       if (p.travelledM >= d.maxRangeM) {
         this.projectiles.splice(i, 1);
         // A jar that lands on the floor still shatters and splashes (VX1); anything else just fades out.
@@ -4039,6 +4085,34 @@ export class AbilityWorld {
       return false;
     }
     a.t += dtS;
+    if (d.hail) {
+      const hail = d.hail;
+      const due = (i: number) => hail.fromS + ((hail.untilS - hail.fromS) * i) / Math.max(1, hail.count - 1);
+      while (a.volleysFired < hail.count && a.t >= due(a.volleysFired)) {
+        // A random spot inside the big circle (uniform over its area), shown on the floor from the moment the bolt appears.
+        const ang = this.rng() * Math.PI * 2;
+        const r = d.radiusM * Math.sqrt(this.rng());
+        this.hails.push({
+          casterId: a.casterId,
+          def: { ...a.def, payload: hail.payload },
+          x: a.to.x + Math.cos(ang) * r,
+          y: a.to.y + Math.sin(ang) * r,
+          ageS: 0,
+          fallS: hail.fallS,
+          impactRadiusM: hail.impactRadiusM,
+          centre: a.to,
+          areaRadiusM: d.radiusM,
+        });
+        a.volleysFired++;
+      }
+      if (a.t >= a.form.airS) {
+        const ti = this.telegraphs.indexOf(a.telegraph);
+        if (ti >= 0) this.telegraphs.splice(ti, 1);
+        return true; // no landing blast: he comes back down where he rose
+      }
+      host.drive(a.casterId, { x: 0, y: 0 }, this.liftOf(a.casterId)); // scripted rise in place: nothing steers him
+      return false;
+    }
     const vol = d.volley;
     if (vol && a.volleyDef) {
       // The storm: volleys at even times while he hangs in the air, each fan sweeping a little further round.
@@ -4095,6 +4169,35 @@ export class AbilityWorld {
   }
 
   /**
+   * Hailing Light: each bolt falls for its `fallS`, then strikes. Damage needs BOTH the small impact circle and the big circle, judged on where the fighter
+   * is at that moment, so a moving fighter is hurt only if it really is inside the area when a bolt lands (Addendum 4.2.3, 4.3.3).
+   */
+  private updateHails(dtS: number, host: AbilityHost): void {
+    for (let i = this.hails.length - 1; i >= 0; i--) {
+      const b = this.hails[i]!;
+      b.ageS += dtS;
+      if (b.ageS < b.fallS) continue;
+      this.hails.splice(i, 1);
+      for (const f of host.fighters()) {
+        if (this.friendly(f, b.casterId, host) || !f.hittable) continue;
+        if (Math.hypot(f.x - b.x, f.y - b.y) > b.impactRadiusM + f.radiusM) continue;
+        if (Math.hypot(f.x - b.centre.x, f.y - b.centre.y) > b.areaRadiusM) continue;
+        this.hit(host, b.casterId, f.id, b.def.payload, norm({ x: f.x - b.x, y: f.y - b.y }), b.def.look?.hitFlash);
+      }
+      host.emit({
+        kind: 'impact',
+        ability: b.def.id,
+        look: b.def.look,
+        vfx: b.def.vfx,
+        sfx: b.def.sfx.impact,
+        x: b.x,
+        y: b.y,
+        radiusM: b.impactRadiusM,
+      });
+    }
+  }
+
+  /**
    * Mindstorm: while the ring builds, objects hurled from the field fly at enemies inside it, evenly from half a second in
    * to a fifth of a second before the end (each aimed at an enemy in the ring, round by round, or outward if there is none).
    */
@@ -4111,7 +4214,7 @@ export class AbilityWorld {
       const foes = host
         .fighters()
         .filter(
-          (f) => !this.friendly(f, t.casterId, host) && f.hittable && Math.hypot(f.x - t.x, f.y - t.y) <= t.radiusM + 1,
+          (f) => !this.friendly(f, t.casterId, host) && f.hittable && Math.hypot(f.x - t.x, f.y - t.y) <= t.radiusM,
         );
       const ang = (k * 2.399) % (Math.PI * 2); // spread the launch points round the ring
       const origin = { x: t.x + Math.cos(ang) * t.radiusM * 0.6, y: t.y + Math.sin(ang) * t.radiusM * 0.6 };
@@ -4131,6 +4234,7 @@ export class AbilityWorld {
         dir,
         travelledM: 0,
         trail: [],
+        clip: { x: t.x, y: t.y, radiusM: t.radiusM },
       });
       host.emit({
         kind: 'release',
@@ -4158,10 +4262,13 @@ export class AbilityWorld {
       this.stepVolley(t, host);
       const nd = t.def.delivery;
       if (nd.type === 'nova' && nd.roots) {
-        // Raja Paya: roots grip the legs of everyone inside the ring until the blast lands.
+        // Raja Paya: the root front spreads from the centre as r(t) = R * age / warning. A fighter is gripped (and only then) when the front reaches
+        // the spot he stands on, measured from the centre, so nobody outside R is ever held or hurt (Addendum 5).
+        const front = rootFront(t);
         for (const f of host.fighters()) {
           if (this.friendly(f, t.casterId, host) || !f.hittable) continue;
-          if (Math.hypot(f.x - t.x, f.y - t.y) > t.radiusM + f.radiusM * 0.5) continue;
+          if (Math.hypot(f.x - t.x, f.y - t.y) > front) continue;
+          t.gripped?.add(f.id);
           host.fogFighter?.(f.id, {
             sightM: 99,
             speedFactor: nd.roots.speedFactor,
@@ -4173,14 +4280,22 @@ export class AbilityWorld {
       // Leap telegraphs are resolved by the leap itself; rings erupt when their warning ends.
       if ((!t.onCaster && !t.erupts) || t.ageS < t.durationS) continue;
       this.telegraphs.splice(i, 1);
-      this.blast(t.casterId, t.def, t, t.radiusM, host);
+      this.blast(t.casterId, t.def, t, t.radiusM, host, t.gripped);
     }
   }
 
   /** An area impact: every fighter inside (except the caster) and every prop and door touching it. */
-  private blast(casterId: string, def: AbilityDef, at: Vec2, radiusM: number, host: AbilityHost): void {
+  private blast(
+    casterId: string,
+    def: AbilityDef,
+    at: Vec2,
+    radiusM: number,
+    host: AbilityHost,
+    only?: ReadonlySet<string>,
+  ): void {
     for (const f of host.fighters()) {
       if (this.friendly(f, casterId, host) || !f.hittable) continue;
+      if (only && !only.has(f.id)) continue;
       const dist = Math.hypot(f.x - at.x, f.y - at.y);
       if (dist > radiusM + f.radiusM) continue;
       // Closer to the centre of the blast hits harder (distance falloff, owner 11/11/2026).

@@ -1,6 +1,15 @@
 import { type Container, Graphics } from 'pixi.js';
 import type { MagicLook } from '../abilities/ability-def';
-import type { AbilityFx, Beam, Cloud, FireZone, Grenade, Projectile, Telegraph } from '../abilities/ability-world';
+import type {
+  AbilityFx,
+  Beam,
+  Cloud,
+  FireZone,
+  Grenade,
+  HailBolt,
+  Projectile,
+  Telegraph,
+} from '../abilities/ability-world';
 import type { InkWorld } from '../abilities/ink-world';
 import type { MagixWorld } from '../abilities/magix-world';
 import { arcPath } from '../rendering/arc-path';
@@ -283,6 +292,8 @@ export interface AbilityVfxInput {
     readonly palette: Palette | null;
   }[];
   readonly telegraphs: readonly Telegraph[];
+  /** Hailing Light bolts still falling: drawn from this list, which is also the one the damage is resolved from. */
+  readonly hails?: readonly HailBolt[];
   /** Glowing crystal patches under a Crystal Slide. */
   readonly slideTrail?: readonly {
     readonly x: number;
@@ -417,6 +428,9 @@ function hash01(n: number): number {
 }
 
 const CHAIN_HEIGHT_M = 1.05;
+
+/** How high the sky it falls from is, metres. */
+const HAIL_SKY_M = 7;
 
 export class AbilityVfx {
   readonly floor = new Graphics();
@@ -1461,6 +1475,21 @@ export class AbilityVfx {
     }
 
     // Telegraphs (REQ-ABL-6): a clear ring where it will land, filling as the moment approaches.
+    // Hailing Light: each bolt's own small impact circle on the floor (exactly the circle that hurts) and the light falling into it.
+    for (const b of input.hails ?? []) {
+      const u = Math.min(1, b.ageS / b.fallS);
+      const pal = b.def.look?.palette ?? FIRE;
+      f.circle(b.x, b.y, b.impactRadiusM).fill({ color: pal.deep, alpha: 0.12 + 0.22 * u });
+      f.circle(b.x, b.y, b.impactRadiusM).stroke({ width: 0.05, color: pal.hot, alpha: 0.35 + 0.5 * u });
+      const top = iso(b.x, b.y, HAIL_SKY_M * (1 - u * u));
+      const tail = iso(b.x, b.y, HAIL_SKY_M * (1 - u * u) + 2.2);
+      const foot = iso(b.x, b.y, 0);
+      g.moveTo(tail.x, tail.y).lineTo(top.x, top.y).stroke({ width: 0.12, color: pal.hot, alpha: 0.45, cap: 'round' });
+      g.moveTo(tail.x, tail.y).lineTo(top.x, top.y).stroke({ width: 0.05, color: pal.core, alpha: 0.95, cap: 'round' });
+      g.circle(top.x, top.y, 0.2 + 0.1 * u).fill({ color: pal.bright, alpha: 0.9 });
+      g.circle(top.x, top.y, 0.4).fill({ color: pal.hot, alpha: 0.25 });
+      if (u > 0.6) g.moveTo(top.x, top.y).lineTo(foot.x, foot.y).stroke({ width: 0.03, color: pal.core, alpha: 0.4 });
+    }
     for (const tg of input.telegraphs) {
       const k = Math.min(1, tg.ageS / tg.durationS);
       const pulse = 0.75 + 0.25 * Math.sin(t * 22);

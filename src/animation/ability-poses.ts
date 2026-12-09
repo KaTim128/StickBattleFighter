@@ -614,8 +614,8 @@ const SHAPES: Record<string, CastShape> = {
     release: { lean: deg(-8), head: deg(6), armFront: limb(-6, 6), armBack: limb(108, 136), legFront: limb(34, -32) },
     settle: 0.35,
   },
-  // Celestial Tempest: a deep crouch gathering the storm, then flung up with arms wide (AIR), the dive a hard landing.
-  celestialTempest: {
+  // Hailing Light: a deep crouch gathering the light, then flung up with arms wide (AIR) and hanging there while the bolts fall.
+  hailingLight: {
     windup: { lean: deg(-14), head: deg(12), armFront: limb(30, 110), armBack: limb(-20, 110), ...CROUCH },
     tremble: deg(2),
     release: { lean: deg(-50), head: deg(32), armFront: limb(58, 8), armBack: limb(46, 12), ...CROUCH },

@@ -6,7 +6,14 @@ import profile from '../../../src/data/characters/aerion/animation-profile.json'
 import set from '../../../src/data/characters/aerion/moveset.json';
 
 /** Aerion (master plan section 4, fighter 1): winged wind warrior; owner asked for him next, 21/11/2026. */
-function arena(foe = { x: 3, y: 0 }) {
+/** A fixed random sequence: the hail's spots are random, and a test must not depend on luck. */
+const seeded = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+function arena(foe = { x: 3, y: 0 }, seed = 1) {
   const me = { id: 'me', x: 0, y: 0, radiusM: 0.3, hittable: true };
   const them = { id: 'foe', ...foe, radiusM: 0.3, hittable: true };
   const hits: { target: string; damage: number; dirX: number }[] = [];
@@ -32,7 +39,7 @@ function arena(foe = { x: 3, y: 0 }) {
     hold: () => {},
     emit: () => {},
   };
-  return { me, them, hits, lifts, host, world: new AbilityWorld() };
+  return { me, them, hits, lifts, host, world: new AbilityWorld(seeded(seed)) };
 }
 const run = (a: ReturnType<typeof arena>, seconds: number) => {
   for (let i = 0; i < Math.round(seconds * 60); i++) a.world.update(1 / 60, a.host);
@@ -42,7 +49,7 @@ describe('Aerion kit', () => {
   it('has five normal abilities (one an alternative), a unique ultimate and the Aerial Momentum passive', () => {
     const ids = [AERION_KIT.a1, AERION_KIT.a2, AERION_KIT.a3, AERION_KIT.a4, AERION_KIT.a5!].map((a) => a.id);
     expect(new Set(ids).size).toBe(5);
-    expect(AERION_KIT.ult.id).toBe('celestialTempest');
+    expect(AERION_KIT.ult.id).toBe('hailingLight');
     expect(AERION_KIT.passive?.id).toBe('momentum');
     expect(AERION_KIT.a4.delivery.type === 'buff' && AERION_KIT.a4.delivery.speedFactor).toBeGreaterThan(1); // Tailwind: mobility
     expect(AERION_KIT.a5?.id).toBe('blindingLight');
@@ -114,20 +121,70 @@ describe('Aerion kit', () => {
     expect(a.lifts.at(-1)).toBe(0);
   });
 
-  it('Celestial Tempest sends volleys of blades across the battlefield while he is airborne, then dives', () => {
-    const a = arena({ x: 5, y: 0 });
-    a.world.release('me', AERION_KIT.ult, { x: 5, y: 0 }, a.host);
+  it('Hailing Light: he rises where he stands and comes back down, nothing steers him and there is no landing blast', () => {
+    const a = arena({ x: -4, y: 0 }); // the foe stands at his feet side, outside the circle
+    a.world.release('me', AERION_KIT.ult, { x: 6, y: 0 }, a.host);
     const d = AERION_KIT.ult.delivery;
-    if (d.type !== 'leap' || !d.volley) throw new Error('the ultimate is a leap with a volley');
+    if (d.type !== 'leap' || !d.hail) throw new Error('the ultimate is a leap with a hail');
     let peak = 0;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < Math.round((d.airS + 0.3) * 60); i++) {
       a.world.update(1 / 60, a.host);
-      peak = Math.max(peak, a.world.projectiles.length);
+      peak = Math.max(peak, a.world.liftOf('me'));
     }
-    expect(peak).toBeGreaterThanOrEqual(d.volley.blades);
-    run(a, d.airS + 0.2);
-    expect(a.hits.length).toBeGreaterThanOrEqual(1); // the dive and the blades that reached him
+    expect(peak).toBeCloseTo(d.peakM, 1); // the scripted rise plays
+    expect(a.me.x).toBeCloseTo(0, 5); // never left the spot
+    expect(a.me.y).toBeCloseTo(0, 5);
     expect(a.world.liftOf('me')).toBe(0);
+    expect(a.hits).toHaveLength(0); // nobody outside the circle was touched, and no landing slam
+  });
+
+  it('Hailing Light hurts only inside its circle: a fighter outside is never hit, one inside is', () => {
+    const d = AERION_KIT.ult.delivery;
+    if (d.type !== 'leap' || !d.hail) throw new Error('the ultimate is a leap with a hail');
+    const inside = arena({ x: 6, y: 0 });
+    inside.world.release('me', AERION_KIT.ult, { x: 6, y: 0 }, inside.host);
+    run(inside, d.airS + 0.3);
+    const dealt = inside.hits.filter((h) => h.target === 'foe');
+    expect(dealt.length).toBeGreaterThan(0);
+    for (const h of dealt) expect(h.damage).toBe(d.hail.payload.damage);
+    expect(dealt.length).toBeLessThanOrEqual(d.hail.count);
+    // Just beyond the circle's edge (the radius plus a body width): untouched by every bolt of the storm.
+    const outside = arena({ x: 6 + d.radiusM + 0.5, y: 0 });
+    outside.world.release('me', AERION_KIT.ult, { x: 6, y: 0 }, outside.host);
+    run(outside, d.airS + 0.3);
+    expect(outside.hits.filter((h) => h.target === 'foe')).toHaveLength(0);
+  });
+
+  it('Hailing Light judges a moving fighter where it is when each bolt lands (never outside the area)', () => {
+    const d = AERION_KIT.ult.delivery;
+    if (d.type !== 'leap' || !d.hail) throw new Error('the ultimate is a leap with a hail');
+    const a = arena({ x: 6, y: 0 });
+    const at: { x: number; y: number }[] = [];
+    const base = a.host.hitFighter;
+    a.host.hitFighter = (c, t, p, dir, ...rest) => {
+      at.push({ x: a.them.x, y: a.them.y });
+      return base(c, t, p, dir, ...rest);
+    };
+    a.world.release('me', AERION_KIT.ult, { x: 6, y: 0 }, a.host);
+    // He walks steadily towards the far edge of the circle and out of it.
+    for (let i = 0; i < Math.round((d.airS + 0.3) * 60); i++) {
+      a.them.x += 2.5 / 60;
+      a.world.update(1 / 60, a.host);
+    }
+    expect(at.length).toBeGreaterThan(0); // the first bolts caught him inside
+    for (const p of at) expect(Math.hypot(p.x - 6, p.y - 0)).toBeLessThanOrEqual(d.radiusM); // every hit was inside the true area
+    expect(a.world.hails).toHaveLength(0);
+  });
+
+  it('Hailing Light is as wide as it is drawn: the telegraph ring has the area radius', () => {
+    const a = arena({ x: 6, y: 0 });
+    a.world.release('me', AERION_KIT.ult, { x: 6, y: 0 }, a.host);
+    const d = AERION_KIT.ult.delivery;
+    if (d.type !== 'leap') throw new Error('leap');
+    expect(a.world.telegraphs).toHaveLength(1);
+    expect(a.world.telegraphs[0]!.radiusM).toBe(d.radiusM);
+    expect(a.world.telegraphs[0]!.x).toBeCloseTo(6, 5);
+    expect(d.radiusM).toBeGreaterThanOrEqual(5); // much wider than before
   });
 });
 

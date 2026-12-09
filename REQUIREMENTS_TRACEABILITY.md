@@ -70,7 +70,9 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-3.2 | Smaller bat in Umbral Flight; flight exactly 6 s | B4 | gameplay-verified (browser screenshot); 6 s by scene test |
 | ADD-3.3 | Bat form abilities Echolocation and Blood Sucker | B4 | build-verified (scene tests) |
 | ADD-3.4 | Disabled buttons visible, greyed, empty, refused in gameplay input; shared style | B4 | gameplay-verified (browser e2e, emulated phone and desktop) |
-| ADD-4 to ADD-6 | Aerion Hailing Light, Rawa and Psion ultimate fixes | B4 | todo |
+| ADD-4 | Aerion Hailing Light: stationary rise, bolts only inside the drawn circle | B4 | gameplay-verified (browser e2e desktop and phone emulation, screenshot read); scene tests, online ultimate sync |
+| ADD-5 | Rawa Raja Paya: 7.5 m, planted, root front r(t) grips only what it reaches | B4 | build-verified (unit and scene tests); browser e2e cast and screenshot (roots spreading from the planted spot) |
+| ADD-6 | Psion Mindstorm: objects destroyed at the circle edge, damage only inside, Psion still until the last resolves | B4 | build-verified (unit tests at 8 angles); the cast was not watched in a browser |
 | ADD-7, ADD-8 | Throwable damage and config | B3 | gameplay-verified for the desktop simulation |
 | ADD-9 | Admin overlap and spacing | B1 | gameplay-verified |
 | ADD-10 | Ability text from data | B2 | build-verified |

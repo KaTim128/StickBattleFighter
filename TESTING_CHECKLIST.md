@@ -629,7 +629,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ### Aerion (21/11/2026, TD-123)
 - [ ] Aerion appears on the select screen (stance, details with passive), Practice, Tournament and the Admin Panel; he hovers and his wings change with movement, air, Tailwind and Feather Guard.
 - [ ] Light combo: palm, spinning kick, wing slash, upward launcher; heavy wing smash with a wind ring; momentum stacks speed up his run.
-- [ ] Q dives on the aimed spot; E throws three blades; F raises a tornado, lifts a close enemy and flings them; R Tailwind; the fifth ability swaps for R; I Celestial Tempest rains blades then dives.
+- [ ] Q dives on the aimed spot; E throws three blades; F raises a tornado, lifts a close enemy and flings them; R Tailwind; the fifth ability swaps for R; I Hailing Light: he rises on the spot (cannot move), a circle is drawn round the aimed spot and bolts of light fall inside it; only fighters inside a bolt's own circle and the big circle are hurt.
 
 ### Kenshiro (21/11/2026, TD-124)
 - [ ] Kenshiro appears on the select screen, in Practice, Tournament and the Admin Panel with two swords, a kabuto, and a crimson waist cloth.
@@ -855,7 +855,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Open Zone moving dummy (02/12/2026): tests/integration/scenes/moving-dummy.test.ts (still and harmless by default; walks more than 3 m and hits the player when on).
 - [x] Compact panels (02/12/2026): checked in screenshots (Settings at 1280x720 and 844x390; Fighter Controls at 1280x720, no scrolling). Not checked: the other small panels (quit dialog, tutorial), a real phone.
 
-- [x] Mobile hold-and-drag aiming (02/12/2026): tests/unit/input/joystick-origin.test.ts (`dragAim`); checked in an emulated 844x390 touch browser with Aerion's Celestial Tempest (press → targeting, drag → target moves, lift → fires, meter spent). Not checked: a real phone, and the cancel-by-returning-to-centre path in a browser.
+- [x] Mobile hold-and-drag aiming (02/12/2026): tests/unit/input/joystick-origin.test.ts (`dragAim`); checked in an emulated 844x390 touch browser with Aerion's ultimate (press → targeting, drag → target moves, lift → fires, meter spent). Not checked: a real phone, and the cancel-by-returning-to-centre path in a browser.
 
 - [x] 2 vs 2 partner screen (02/12/2026): checked in an emulated 844x390 touch browser (fighter screen → FIGHT → partner screen → pick → the fight URL carries the chosen partner and opponents). Not covered by an automated test.
 
@@ -993,3 +993,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] (09/12/2026, B4) Game Modes > 1 vs 1 Battle: Fight with a chosen opponent plays one fight and the result offers Fighter Select and Game Modes; Spectate (Expert by default) has two AI fighters and you control nobody; neither starts a second fight. Check on a real phone.
 - [ ] (09/12/2026, B4 Vesper) Fight as Vesper on a real phone: Umbral Flight turns him into a small bat for 6 s; only the two bat buttons show icons, the others stay in place, grey and empty and do nothing when pressed; everything returns at once at the end. Echolocation hurts and disorients only opponents inside its ring; Blood Sucker heals him only when it lands. Bat Tempest: he cannot move, swings left, right, left, right, four swarms fly and hurt only what they touch.
 
+
+## B4 part 3: Aerion, Rawa, Psion ultimates (Addendum 4 to 6, 09/12/2026)
+- [x] Aerion Hailing Light: stays on the spot while it runs; circle centred on the aimed spot; no damage beyond the circle (tests/integration/scenes/aerion-hailing-light.test.ts, tests/unit/abilities/aerion.test.ts); browser cast on desktop and phone emulation (tests/e2e/ultimates-b4.spec.ts), screenshot read.
+- [x] Rawa Raja Paya: root front grows from a fixed centre; gripped only when reached; nobody beyond 7.5 m held or hurt; Rawa cannot move while it runs (tests/unit/abilities/rawa.test.ts, tests/integration/scenes/rawa-raja-paya.test.ts); browser cast and screenshot.
+- [x] Psion Mindstorm: objects never seen beyond the radius at 8 angles; foe outside takes nothing; foe inside is hit from several sides; Psion planted for the warning plus the longest flight (tests/unit/abilities/psion.test.ts).
+- [ ] Owner check: how Hailing Light, Raja Paya and Mindstorm feel and look in real play; real phone.
+- [x] Online: Aerion duel ultimate plays on server and both phones together (tests/integration/online/online-ultimates.test.ts).
+- Note: a set of long white streaks across the screen appears during ultimates; it was already there before these changes (checked against the previous build), so it is not part of this work.

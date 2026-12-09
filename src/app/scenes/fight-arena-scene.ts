@@ -2825,7 +2825,8 @@ export class FightArenaScene implements ArenaScene {
     const from = { x: f.x, y: f.y };
     const want = Math.hypot(aim.x - from.x, aim.y - from.y);
     let to = aim;
-    if (want > 0.05) {
+    if (want > 0.05 && !d.hail) {
+      // (Hailing Light falls where it was aimed, whatever stands in between.)
       const hit = this.physics.castWorldRay(from, aim);
       if (hit) {
         const reach = Math.max(0, want * hit.fraction - 0.5);
@@ -5286,6 +5287,7 @@ export class FightArenaScene implements ArenaScene {
         return t ? [{ x: t.x, y: t.y, phase: m.phase, ageS: m.ageS }] : [];
       }),
       telegraphs: world.telegraphs,
+      hails: world.hails,
       slideTrail: world.slideTrail,
       fx,
       burning,

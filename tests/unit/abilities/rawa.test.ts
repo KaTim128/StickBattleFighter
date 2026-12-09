@@ -139,25 +139,55 @@ describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
     expect(d.hits[2]!.damageFactor).toBeGreaterThan(d.hits[0]!.damageFactor);
   });
 
-  it('Raja Paya: roots hold every leg in the ring while the warning builds, then one sweep deals heavy damage and poison', () => {
-    const { hits, fog, h } = setup(3);
+  it('Raja Paya: the root front spreads from the planted centre, so a foe is gripped only once the front reaches him', () => {
+    const d = kit.ult.delivery;
+    if (d.type !== 'nova' || !d.roots) throw new Error('nova with roots');
+    expect(d.radiusM).toBeGreaterThanOrEqual(7); // a wider ring than before (Addendum 5)
+    const { hits, fog, h } = setup(3); // the front reaches 3 m at (3 / radius) of the warning
     const w = new AbilityWorld();
     w.release('me', kit.ult, { x: 0, y: 0 }, h);
-    run(w, h, 1.0);
+    const reach = (3 / d.radiusM) * d.telegraphS;
+    run(w, h, reach - 0.15);
+    expect(fog.filter((f) => f.id === 'foe')).toHaveLength(0); // the roots are still on their way
+    run(w, h, 0.4);
+    expect(fog.filter((f) => f.id === 'foe' && f.speedFactor < 0.2).length).toBeGreaterThan(5);
     expect(hits).toHaveLength(0); // nothing lands until the sweep
-    expect(fog.filter((f) => f.id === 'foe' && f.speedFactor < 0.2).length).toBeGreaterThan(30);
-    run(w, h, 1.0);
+    run(w, h, d.telegraphS);
     expect(hits).toHaveLength(1);
     expect(hits[0]!.payload.poison).toBeGreaterThanOrEqual(2);
     expect(hits[0]!.payload.damage).toBeGreaterThanOrEqual(60);
   });
 
-  it('Raja Paya: someone outside the ring is neither rooted nor hit', () => {
-    const { hits, fog, h } = setup(9);
+  it('Raja Paya: someone beyond the radius is never gripped or hit, however long the roots run', () => {
+    const d = kit.ult.delivery;
+    if (d.type !== 'nova') throw new Error('nova');
+    const { hits, fog, h } = setup(d.radiusM + 0.5); // his body overlaps the edge, his centre does not
     const w = new AbilityWorld();
     w.release('me', kit.ult, { x: 0, y: 0 }, h);
-    run(w, h, 2.2);
+    run(w, h, d.telegraphS + 0.5);
     expect(fog).toHaveLength(0);
     expect(hits).toHaveLength(0);
+  });
+
+  it('Raja Paya: a foe at the far edge is gripped last, and one who was never reached is not hit by the sweep', () => {
+    const d = kit.ult.delivery;
+    if (d.type !== 'nova') throw new Error('nova');
+    const { hits, fog, h } = setup(d.radiusM - 0.2);
+    const w = new AbilityWorld();
+    w.release('me', kit.ult, { x: 0, y: 0 }, h);
+    run(w, h, d.telegraphS * 0.8);
+    expect(fog).toHaveLength(0); // the front is still short of him
+    run(w, h, d.telegraphS * 0.2 + 0.05);
+    expect(hits).toHaveLength(1); // reached just before the sweep: held, then swept
+  });
+
+  it('Raja Paya: the ring stays where it was cast even if its caster is moved', () => {
+    const { me, h } = setup(3);
+    const w = new AbilityWorld();
+    w.release('me', kit.ult, { x: 0, y: 0 }, h);
+    me.x = 4;
+    run(w, h, 0.5);
+    expect(w.telegraphs[0]!.x).toBe(0);
+    expect(w.telegraphs[0]!.y).toBe(0);
   });
 });

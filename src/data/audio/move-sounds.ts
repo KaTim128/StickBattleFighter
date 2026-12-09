@@ -359,6 +359,9 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   'tailwind-rush': [noise('bandpass', 800, 2400, 0.45, 0.38, 0.9, 0, { attack: 0.1 })],
   // Blinding Light: a sharp bright crack and a rising whine, like a camera flash going off.
   'flash-burst': [noise('highpass', 5200, 2400, 0.1, 0.55, 0.9), tone('sine', 1500, 3200, 0.22, 0.28)],
+  // Hailing Light: a rising shimmer as the circle opens, then a bright crack for each bolt that lands.
+  'light-hail': [noise('highpass', 3200, 6000, 0.9, 0.3, 1, 0, { attack: 0.3 }), tone('sine', 700, 1800, 0.8, 0.25)],
+  'light-strike': [noise('highpass', 4200, 1800, 0.18, 0.5, 0.9), tone('sine', 2200, 600, 0.2, 0.3)],
   'tempest-volley': [noise('bandpass', 2000, 900, 0.35, 0.4, 1.2, 0, { attack: 0.03 }), tone('sine', 70, 55, 0.3, 0.3)],
   'tempest-dive': [
     noise('lowpass', 2600, 150, 0.8, 0.75, 0.7),

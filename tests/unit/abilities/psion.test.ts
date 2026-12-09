@@ -124,6 +124,45 @@ describe('Psion kit', () => {
     expect(blast.length).toBeGreaterThanOrEqual(1); // the final explosion
     expect(a.hits.filter((h) => h.damage === d.volley!.payload.damage).length).toBeGreaterThanOrEqual(1); // some flung objects hit
   });
+
+  it('Mindstorm (Addendum 6): Psion stays planted until the last shot has had time to cross the field', () => {
+    const d = PSION_KIT.ult.delivery;
+    if (d.type !== 'nova' || !d.volley) throw new Error('nova with a volley');
+    const longestFlightS = (2 * d.radiusM) / d.volley.speedMps;
+    expect(PSION_KIT.ult.moveFactor).toBe(0);
+    expect(PSION_KIT.ult.recoveryS).toBeGreaterThanOrEqual(d.telegraphS + longestFlightS);
+  });
+
+  it('Mindstorm: every flung object is destroyed at the edge of the field and none is ever seen beyond it, at any angle', () => {
+    const d = PSION_KIT.ult.delivery;
+    if (d.type !== 'nova' || !d.volley) throw new Error('nova with a volley');
+    for (const deg of [0, 45, 90, 135, 180, 225, 270, 315]) {
+      const ang = (deg * Math.PI) / 180;
+      const a = arena({ x: Math.cos(ang) * (d.radiusM + 0.4), y: Math.sin(ang) * (d.radiusM + 0.4) });
+      a.world.release('me', PSION_KIT.ult, { x: 0, y: 0 }, a.host);
+      let farthest = 0;
+      for (let i = 0; i < Math.round((d.telegraphS + 1.5) * 60); i++) {
+        a.world.update(1 / 60, a.host);
+        for (const p of a.world.projectiles) farthest = Math.max(farthest, Math.hypot(p.x, p.y));
+      }
+      expect(a.launched.length, `launches at ${deg}°`).toBe(d.volley.count);
+      expect(farthest, `farthest object at ${deg}°`).toBeLessThanOrEqual(d.radiusM + d.volley.speedMps / 60 + 1e-6);
+      // A foe whose centre is outside the field takes no flung object (and no blast).
+      expect(a.hits, `foe outside at ${deg}°`).toHaveLength(0);
+    }
+  });
+
+  it('Mindstorm: a foe standing inside the field is hit by flung objects from several sides', () => {
+    const d = PSION_KIT.ult.delivery;
+    if (d.type !== 'nova' || !d.volley) throw new Error('nova with a volley');
+    for (const deg of [0, 100, 200, 300]) {
+      const ang = (deg * Math.PI) / 180;
+      const a = arena({ x: Math.cos(ang) * (d.radiusM - 1), y: Math.sin(ang) * (d.radiusM - 1) });
+      a.world.release('me', PSION_KIT.ult, { x: 0, y: 0 }, a.host);
+      run(a, d.telegraphS + 1.5);
+      expect(a.hits.filter((h) => h.damage === d.volley!.payload.damage).length, `hits at ${deg}°`).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe('Barrier shield (shared combat rule)', () => {
