@@ -508,7 +508,14 @@ export class FightArenaScene implements ArenaScene {
       fightBack?: boolean;
       dummyActive?: boolean;
       /** Which four of the five abilities each side equips (master plan B13); absent = the standard four. */
-      loadouts?: { player?: Loadout; opponent?: Loadout; ally?: Loadout; foe?: Loadout };
+      loadouts?: {
+        player?: Loadout;
+        opponent?: Loadout;
+        ally?: Loadout;
+        foe?: Loadout;
+        /** 3 vs 3: the player's own team in `teams.player` order (the first is `player`), each with the loadout they equipped. */
+        team?: readonly (Loadout | undefined)[];
+      };
       /** A match that ends (Tournament): no respawns, a time limit; `spectate` has the AI play both sides. */
       match?: { spectate: boolean };
       /**
@@ -556,8 +563,10 @@ export class FightArenaScene implements ArenaScene {
     if (cast.teams && this.match) {
       // The rest of each team waits on the bench (out of the arena) until tagged in.
       const bench = (ids: readonly string[], name: string, start: { x: number; y: number }, isPlayer: boolean) =>
-        ids.slice(1).map((id) => {
-          const e = new FighterEntity(name, loadCharacter(id, cast.library).def, start, isPlayer);
+        ids.slice(1).map((id, i) => {
+          // The player's own bench keeps the abilities he equipped; the other side (picked by the computer) uses the standard four.
+          const loadout = isPlayer ? cast.loadouts?.team?.[i + 1] : undefined;
+          const e = new FighterEntity(name, withLoadout(loadCharacter(id, cast.library), loadout).def, start, isPlayer);
           if (!isPlayer) e.team = 'opponent';
           return e;
         });

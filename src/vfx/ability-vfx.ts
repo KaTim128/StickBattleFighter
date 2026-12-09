@@ -485,6 +485,26 @@ export class AbilityVfx {
     world.addChildAt(this.air, world.getChildIndex(actors) + 1);
     // The coils of the Ink Serpent round a fighter are drawn among the fighters themselves, so some pass behind and some in front.
     actors.addChild(this.inkBack, this.inkFront);
+    this.actorsLayer = actors;
+  }
+
+  private actorsLayer: Container | null = null;
+  /** One layer per landmine, sorted among the fighters at the mine's own depth, so someone standing in front of it is not drawn under its plate. */
+  private readonly mineLayers: Graphics[] = [];
+  private minesDrawn = 0;
+
+  /** The depth-sorted layer for the next landmine this frame (falls back to the air layer when there is no actor layer). */
+  private mineLayer(c: { x: number; y: number }, fallback: Graphics): Graphics {
+    if (!this.actorsLayer) return fallback;
+    let layer = this.mineLayers[this.minesDrawn];
+    if (!layer) {
+      layer = new Graphics();
+      this.mineLayers.push(layer);
+      this.actorsLayer.addChild(layer);
+    }
+    this.minesDrawn++;
+    layer.zIndex = iso(c.x, c.y, 0).y;
+    return layer;
   }
 
   /** The serpent's coils behind and in front of the fighter it holds (in the fighters' depth sort). */
@@ -495,6 +515,8 @@ export class AbilityVfx {
     this.timeS += dtS;
     this.inkBack.clear();
     this.inkFront.clear();
+    for (const layer of this.mineLayers) layer.clear();
+    this.minesDrawn = 0;
     for (const fx of input.fx) {
       this.creatures.onFx(fx);
       this.onFx(fx);
@@ -2574,9 +2596,10 @@ export class AbilityVfx {
    * prongs and a blinking light (red while arming, a steady green pulse once live). The trigger ring is faint on the
    * floor so everyone, friend or foe, can see exactly where it will go off.
    */
-  private landmine(f: Graphics, g: Graphics, c: Cloud, t: number): void {
+  private landmine(f: Graphics, air: Graphics, c: Cloud, t: number): void {
     const m = c.mine;
     if (!m) return;
+    const g = this.mineLayer(c, air);
     const live = m.dormantS >= c.armS;
     const pal = c.def.look?.palette ?? FIRE;
     const drop = Math.min(1, m.dormantS / 0.25);

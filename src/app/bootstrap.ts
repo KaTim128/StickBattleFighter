@@ -437,7 +437,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               ? undefined
               : onlineInfo
                 ? onlineLoadouts(onlineInfo, onlineSeats)
-                : { player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player) },
+                : {
+                    player: loadoutStore.get(playerName, params.get('character') ?? DEFAULT_CAST.player),
+                    // 3 vs 3: every fighter of the player's team keeps the abilities equipped for him on the select screen.
+                    ...(teamFight ? { team: teamFight.player.map((id) => loadoutStore.get(playerName, id)) } : {}),
+                  },
             difficulty:
               params.get('mode') === 'tournament' && params.has('match') && params.has('watch')
                 ? WATCHED_AI_DIFFICULTY // a computer-versus-computer tournament battle is always Expert

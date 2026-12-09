@@ -10,7 +10,11 @@ import { initPhysics } from '../../../src/physics/physics-world';
 
 const STEP = 1 / 60;
 
-async function setup(spectate: boolean, arena = OFFICE) {
+async function setup(
+  spectate: boolean,
+  arena = OFFICE,
+  loadouts?: { team: readonly ({ equipped: string[] } | undefined)[] },
+) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(arena, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
     player: 'inferno',
@@ -18,6 +22,7 @@ async function setup(spectate: boolean, arena = OFFICE) {
     match: { spectate },
     teams: { player: ['inferno', 'necro', 'shroud'], opponent: ['rampage', 'shroud', 'inferno'] },
     difficulty: 'normal',
+    ...(loadouts ? { loadouts } : {}),
   });
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);
@@ -36,6 +41,18 @@ async function setup(spectate: boolean, arena = OFFICE) {
 describe('3 vs 3 tag team', () => {
   beforeAll(async () => {
     await initPhysics();
+  });
+
+  it('a teammate tagged in from the bench fights with the abilities equipped for him; the other side keeps the standard four', async () => {
+    const equipped = ['soulDrain', 'deathEruption', 'curseOfDecay', 'soulTether'];
+    const { scene, scenes, intents, run } = await setup(false, TRAINING_YARD, { team: [undefined, { equipped }] });
+    run(4);
+    intents.pressTag();
+    run(0.1);
+    expect(scene.playerFighter.def.id).toBe('necro');
+    expect(scene.playerFighter.def.abilities?.a4.id).toBe('soulTether');
+    expect(scene.dummyFighter.def.abilities?.a4.id).not.toBe('soulTether');
+    scenes.clear();
   });
 
   it('the player tags in the next teammate, who takes the same spot; the cooldown stops a second tag', async () => {
