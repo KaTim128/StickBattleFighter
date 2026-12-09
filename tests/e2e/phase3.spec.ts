@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 interface Cam {
   x: number;
@@ -34,7 +35,7 @@ test('camera zooms out to keep the player and the dummy on screen, within limits
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?scene=training-yard');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await expect.poll(async () => (await state(page)).cam.framed).toBe(1);
   const before = (await state(page)).cam.shortSideM;
 
@@ -49,7 +50,9 @@ test('camera zooms out to keep the player and the dummy on screen, within limits
     if (iso(s.dummy).y - iso(s.player).y > 8.6 || Date.now() > deadline) break;
   }
   await page.keyboard.up('KeyW');
-  await expect.poll(async () => (await state(page)).cam.shortSideM, { timeout: 5000 }).toBeGreaterThan(before + 1);
+  await expect
+    .poll(async () => (await state(page)).cam.shortSideM, { timeout: slow(5000) })
+    .toBeGreaterThan(before + 1);
   await page.waitForTimeout(800);
 
   const view = page.viewportSize()!;
@@ -70,24 +73,24 @@ test('camera zooms out to keep the player and the dummy on screen, within limits
     expect(sp.y, where).toBeGreaterThan(0);
     expect(sp.y, where).toBeLessThan(view.height);
   }
-  await page.screenshot({ path: testInfo.outputPath('framing.png') });
+  await snap(page, { path: testInfo.outputPath('framing.png') });
   expect(errors).toEqual([]);
 });
 
 test('debug impact key shakes the camera, which then settles', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'keyboard test');
   await page.goto('/?scene=training-yard&debug');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await page.keyboard.press('KeyP');
   await expect.poll(async () => (await state(page)).cam.trauma).toBeGreaterThan(0);
-  await expect.poll(async () => (await state(page)).cam.trauma, { timeout: 5000 }).toBe(0);
+  await expect.poll(async () => (await state(page)).cam.trauma, { timeout: slow(5000) }).toBe(0);
   expect((await state(page)).cam.shakeOffset).toBe(0);
 });
 
 test('without the debug overlay, the impact key does nothing', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'keyboard test');
   await page.goto('/?scene=training-yard');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await page.keyboard.press('KeyP');
   await page.waitForTimeout(200);
   expect((await state(page)).cam.trauma).toBe(0);

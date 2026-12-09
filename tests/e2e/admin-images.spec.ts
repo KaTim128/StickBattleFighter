@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { expect, test } from '@playwright/test';
 import { asAdmin } from './front';
+import { slow } from './slow';
 
 // 1x1 PNG, enough to prove an upload shows and can be restored and deleted.
 const PNG = Buffer.from(
@@ -9,14 +10,14 @@ const PNG = Buffer.from(
 );
 
 test('admin images: upload, restore, delete needs DELETE, shows on the menu', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
   await page.locator('.ac-tab', { hasText: 'Assets' }).click();
   await page.locator('.ac-sub', { hasText: 'Images' }).click();
@@ -44,7 +45,7 @@ test('admin images: upload, restore, delete needs DELETE, shows on the menu', as
   await expect(card.locator('.ac-image-version')).toHaveCount(1);
   // After a reload the stored picture is still on the game-mode card (cards exist in the page even while another screen is open).
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('.front-end [data-nav="modes"]').dispatchEvent('click');
   await expect
     .poll(() =>

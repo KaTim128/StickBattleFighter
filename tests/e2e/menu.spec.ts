@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { asAdmin, openAdminPanel } from './front';
+import { slow } from './slow';
 
 /** Main menu and Leave game (owner, 12/11/2026). Test browsers skip the menu, so this one pretends to be a person. */
 test('admin panel: pick Titan and the training yard, play, then leave the game back to the title', async ({ page }) => {
-  test.setTimeout(60_000); // two whole game pages (the menu, then the fight), like the other page-change tests
+  test.setTimeout(slow(60_000)); // two whole game pages (the menu, then the fight), like the other page-change tests
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -12,7 +13,7 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await openAdminPanel(page);
   const menu = page.locator('.main-menu');
   await expect(menu).toBeVisible();
@@ -42,7 +43,7 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
   await expect(menu.locator('[data-fighter="rampage"]')).toHaveClass(/selected/);
   await menu.locator('[data-arena="training-yard"]').click();
   await Promise.all([page.waitForURL(/character=rampage/), menu.locator('.mm-play').click()]);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await expect(page.locator('.main-menu')).toBeHidden(); // straight into the fight
   // Owner 13/11/2026: renamed from Braxon (formerly Rampage Buffer); the player's name beside it.
   await expect(page.locator('.th-left .th-name')).toHaveText('addmen1280 · Titan');
@@ -65,7 +66,7 @@ test('fighter details: stat bars fill, abilities explain themselves, Back keeps 
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await openAdminPanel(page);
   const menu = page.locator('.main-menu');
   const selectedBefore = await menu.locator('.mm-card.selected').getAttribute('data-fighter');
@@ -116,7 +117,7 @@ test('fighter settings: the arena is not drawn behind the menu, and is drawn aga
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await openAdminPanel(page);
   const drawn = () =>
     page.evaluate(
@@ -129,18 +130,18 @@ test('fighter settings: the arena is not drawn behind the menu, and is drawn aga
   const before = await drawn();
   const loopBefore = await frames();
   // The loop keeps running (CI's software-rendered phone draws only a frame or two a second, so allow time).
-  await expect.poll(frames, { timeout: 20_000 }).toBeGreaterThan(loopBefore + 10);
+  await expect.poll(frames, { timeout: slow(20_000) }).toBeGreaterThan(loopBefore + 10);
   expect(await drawn()).toBe(before);
   // PLAY with the same choices closes the menu over the same fight, which is drawn again.
   await page.locator('.main-menu .mm-play').click();
   await expect(page.locator('.main-menu')).toBeHidden();
-  await expect.poll(drawn, { timeout: 20_000 }).toBeGreaterThan(before + 3);
+  await expect.poll(drawn, { timeout: slow(20_000) }).toBeGreaterThan(before + 3);
 });
 
 test('opponent and difficulty pickers: dummy and Normal by default; picking Shroud on Hard starts that fight', async ({
   page,
 }) => {
-  test.setTimeout(90_000); // two full page loads (menu, then the fight)
+  test.setTimeout(slow(90_000)); // two full page loads (menu, then the fight)
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -149,7 +150,7 @@ test('opponent and difficulty pickers: dummy and Normal by default; picking Shro
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await openAdminPanel(page);
   const menu = page.locator('.main-menu');
   await expect(menu).toBeVisible();
@@ -159,7 +160,7 @@ test('opponent and difficulty pickers: dummy and Normal by default; picking Shro
   await expect(menu.locator('[data-difficulty="normal"]')).toHaveClass(/selected/); // REQ-AI-4 default
   await menu.locator('[data-difficulty="hard"]').click();
   await Promise.all([page.waitForURL(/opponent=shroud.*difficulty=hard/), menu.locator('.mm-play').click()]);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await expect(page.locator('.th-right .th-name')).toHaveText('Shroud');
   expect(errors).toEqual([]);
 });

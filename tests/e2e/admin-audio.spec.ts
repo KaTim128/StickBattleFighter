@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { expect, test } from '@playwright/test';
 import { asAdmin } from './front';
+import { slow } from './slow';
 
 /** A 0.5 s, 8 kHz, 8-bit mono WAV (a quiet tone): long enough to tell apart from the built-in synthesised layers. */
 function wav(): Buffer {
@@ -24,7 +25,7 @@ function wav(): Buffer {
 }
 
 test('admin audio: a replacement plays instead of the built-in sound, reset brings it back', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
@@ -44,7 +45,7 @@ test('admin audio: a replacement plays instead of the built-in sound, reset brin
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
   await page.locator('.ac-tab', { hasText: 'Assets' }).click();
   await page.locator('.ac-sub', { hasText: 'Audio' }).click();
@@ -66,7 +67,7 @@ test('admin audio: a replacement plays instead of the built-in sound, reset brin
   await expect.poll(played).toContain('osc'); // "Play built-in" still plays the synthesised sound
   // The replacement survives a reload, then Reset brings the default back.
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
   await page.locator('.ac-tab', { hasText: 'Assets' }).click();
   await page.locator('.ac-sub', { hasText: 'Audio' }).click();

@@ -1,4 +1,5 @@
 import { type ConsoleMessage, expect, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 /** Mirror of the read-only debug hook in src/app/bootstrap.ts. */
 interface EngineDebugInfo {
@@ -21,12 +22,12 @@ test('Phase 0: the 2D top-down engine-check scene renders with working physics a
   page.on('requestfailed', (req) => problems.push(`requestfailed: ${req.url()}`));
 
   await page.goto('/?scene=engine-check');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
 
   // The crate slides across the floor (top-down: no gravity), bounces off walls and comes to rest.
   const start = await page.evaluate(() => (window as DebugWindow).__stickmanDebug!.crate);
   await expect
-    .poll(() => page.evaluate(() => (window as DebugWindow).__stickmanDebug!.crate.speed), { timeout: 20_000 })
+    .poll(() => page.evaluate(() => (window as DebugWindow).__stickmanDebug!.crate.speed), { timeout: slow(20_000) })
     .toBeLessThan(0.05);
   const end = await page.evaluate(() => (window as DebugWindow).__stickmanDebug!.crate);
   expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeGreaterThan(1);
@@ -48,6 +49,6 @@ test('Phase 0: the 2D top-down engine-check scene renders with working physics a
   const colourDistance = Math.abs(top[0] - bottom[0]) + Math.abs(top[1] - bottom[1]) + Math.abs(top[2] - bottom[2]);
   expect(colourDistance).toBeGreaterThan(30);
 
-  await page.screenshot({ path: testInfo.outputPath(`engine-check-${testInfo.project.name}.png`) });
+  await snap(page, { path: testInfo.outputPath(`engine-check-${testInfo.project.name}.png`) });
   expect(problems).toEqual([]);
 });

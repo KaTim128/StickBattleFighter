@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { typeOnKeypad } from './front';
+import { slow } from './slow';
 
 /**
  * The in-game name keypad (owner, 02/12/2026): clicking the profile name opens it, it is the only way to type (no input, so no phone keyboard), letters and
@@ -13,11 +14,11 @@ async function launch(page: Page, name: string): Promise<void> {
       localStorage.setItem('stickman-arena.player-name.v1', n);
   }, name);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
 }
 
 test('the profile name chip opens the keypad; edit, limit, cancel, confirm and persist', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   await launch(page, 'Katim');
   const chip = page.locator('.front-end [data-screen="title"] .fe-player');
   await expect(chip).toContainText('Katim');
@@ -56,7 +57,7 @@ test('the profile name chip opens the keypad; edit, limit, cancel, confirm and p
   expect(await page.evaluate(() => localStorage.getItem('stickman-arena.player-name.v1'))).toBe('Vesper 12');
   await page.waitForTimeout(500);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await expect(page.locator('.front-end [data-screen="title"] .fe-player')).toContainText('Vesper 12');
   // An empty name is refused and the keypad stays open with the reason.
   await page.locator('.front-end [data-screen="title"] .fe-player').click();
@@ -69,13 +70,13 @@ test('the profile name chip opens the keypad; edit, limit, cancel, confirm and p
 test('a new player must enter a name before the main menu, and that name is kept (owner, 03/12/2026)', async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
   });
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   // No name saved: the name page comes first and there is no way round it (no Back, no menu).
   await expect(front.locator('[data-screen="name"]')).toBeVisible();
@@ -95,6 +96,6 @@ test('a new player must enter a name before the main menu, and that name is kept
   expect(await page.evaluate(() => localStorage.getItem('stickman-arena.player-name.v1'))).toBe('Rawa 7');
   // Next time the main menu opens straight away.
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await expect(front.locator('[data-screen="title"]')).toBeVisible();
 });

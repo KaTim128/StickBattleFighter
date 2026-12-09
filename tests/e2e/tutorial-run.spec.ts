@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 /**
  * The whole tutorial played through for real on a phone (owner, 03/12/2026): every step finishes only when the player really does it, in the order
@@ -85,7 +86,7 @@ test('the tutorial plays through on a phone: tips, highlights, the dodge button,
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-chromium', 'a phone run: the touch dodges are part of it');
-  test.setTimeout(240_000);
+  test.setTimeout(slow(240_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
@@ -97,7 +98,7 @@ test('the tutorial plays through on a phone: tips, highlights, the dodge button,
   });
   // The address asks for Shroud: the tutorial must still be Inferno.
   await page.goto('/?character=shroud&scene=training-yard&tutorial=&practice=&mute=&play=');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const card = page.locator('.tutorial-card');
   await expect(card.locator('.tut-text')).toContainText('Inferno');
   const name = await page.evaluate(
@@ -110,7 +111,7 @@ test('the tutorial plays through on a phone: tips, highlights, the dodge button,
   // The tips: each shows what it is about with a glowing ring.
   await next(page);
   await expect(page.locator('.th-left .th-hp')).toHaveClass(/tut-hl/);
-  await page.screenshot({ path: testInfo.outputPath('1-health.png') });
+  await snap(page, { path: testInfo.outputPath('1-health.png') });
   await next(page);
   await expect(page.locator('.th-left .th-st')).toHaveClass(/tut-hl/);
   await next(page);
@@ -118,12 +119,12 @@ test('the tutorial plays through on a phone: tips, highlights, the dodge button,
   await next(page);
   await expect(page.locator('.ability-button[data-slot="a1"]')).toHaveClass(/tut-hl/);
   await expect(page.locator('.ability-button.ult')).toHaveClass(/tut-hl/);
-  await page.screenshot({ path: testInfo.outputPath('2-abilities.png') });
+  await snap(page, { path: testInfo.outputPath('2-abilities.png') });
   await next(page);
 
   await until(page, 'move');
   await expect(page.locator('.tut-stick-hint')).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('3-move.png') });
+  await snap(page, { path: testInfo.outputPath('3-move.png') });
   await until(page, 'sprint', () => dragStick(page, 30, 700));
   await until(page, 'jump', () => dragStick(page, 90, 700));
   await expect(page.locator('.util-button')).toHaveClass(/tut-hl/);
@@ -152,7 +153,7 @@ test('the tutorial plays through on a phone: tips, highlights, the dodge button,
     .dispatchEvent('pointerup', { pointerType: 'touch', pointerId: 9, isPrimary: true });
   await expect(page.locator('.dodge-button')).toHaveClass(/tut-hl/);
   await expect(card.locator('.tut-text')).not.toContainText(/swipe|flick/i);
-  await page.screenshot({ path: testInfo.outputPath('5-dodge-button.png') });
+  await snap(page, { path: testInfo.outputPath('5-dodge-button.png') });
   // The stick never dodges (owner, 04/12/2026): a flick of it does nothing here.
   await flick(page);
   await page.waitForTimeout(700);
@@ -166,7 +167,7 @@ test('the tutorial plays through on a phone: tips, highlights, the dodge button,
   for (const slot of ['a1', 'a2', 'a3', 'a4']) {
     await until(page, slot, async () => undefined);
     await expect(page.locator(`.ability-button[data-slot="${slot}"]`)).toHaveClass(/tut-hl/);
-    if (slot === 'a1') await page.screenshot({ path: testInfo.outputPath('6-ability.png') });
+    if (slot === 'a1') await snap(page, { path: testInfo.outputPath('6-ability.png') });
     const nextId = { a1: 'a2', a2: 'a3', a3: 'a4', a4: 'ult-meter' }[slot]!;
     await until(
       page,
@@ -195,7 +196,7 @@ test('the tutorial plays through on a phone: tips, highlights, the dodge button,
     await tap(page, '.util-button');
     await page.waitForTimeout(900);
   });
-  await page.screenshot({ path: testInfo.outputPath('7-throw.png') });
+  await snap(page, { path: testInfo.outputPath('7-throw.png') });
   await until(page, 'clash-what', async () => {
     await tap(page, '.util-button');
     await page.waitForTimeout(900);
@@ -209,16 +210,16 @@ test('the tutorial plays through on a phone: tips, highlights, the dodge button,
   await next(page);
   await expect(card.locator('.tut-text')).toContainText('Tap faster');
   expect(((await card.locator('.tut-text').textContent()) ?? '').length).toBeLessThan(120);
-  await page.screenshot({ path: testInfo.outputPath('7-clash-factors.png') });
+  await snap(page, { path: testInfo.outputPath('7-clash-factors.png') });
   await next(page);
   await next(page);
   await until(page, 'clash-practice');
   await expect(page.locator('.clash-hud')).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('8-clash.png') });
+  await snap(page, { path: testInfo.outputPath('8-clash.png') });
   await until(page, 'rules', () => tap(page, '.melee-button'), 40_000);
   await next(page);
   await expect(card.locator('.tut-count')).toHaveText('COMPLETE');
   await expect(card.locator('button')).toHaveText(['Open Zone', 'Main menu']);
-  await page.screenshot({ path: testInfo.outputPath('9-done.png') });
+  await snap(page, { path: testInfo.outputPath('9-done.png') });
   expect(errors).toEqual([]);
 });

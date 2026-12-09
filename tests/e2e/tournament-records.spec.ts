@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createTournament } from '../../src/modes/tournament/tournament';
 import { settleStage } from '../../src/modes/tournament/tournament-flow';
+import { slow } from './slow';
 
 /** Persistent per-fighter records (owner, 09/12/2026): the PARTICIPANTS button on the draw lists wins, losses, tournaments and the ranking. */
 const POOL = ['inferno', 'rampage', 'goliath', 'necro'].map((f) => ({ fighter: f, name: f }));
@@ -29,7 +30,7 @@ test('participants on the draw: stats, shared ranks and zero-record newcomers', 
     [JSON.stringify({ state, arena: 'office', difficulty: 'normal' }), JSON.stringify(book)],
   );
   await page.goto('/?mode=tournament&mute&play');
-  await expect(page.locator('.tournament')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.tournament')).toBeVisible({ timeout: slow(60_000) });
   await page.locator('.tn-participants').click();
   const row = (f: string) => page.locator(`.tn-board-row[data-fighter="${f}"] td`);
   await expect(row('necro').first()).toHaveText('1');

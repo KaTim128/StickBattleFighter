@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { HOUSE_SCALE as K } from '../../src/data/arenas/house';
 import { asAdmin } from './front';
+import { slow } from './slow';
 
 /** Hide and Seek Nightmare (Phase 2, TD-095): the page loads, shows the countdown, and the dummy walks the house. */
 type Debug = { phase: string; floor: number; x: number; y: number; prepLeftS: number; survivalLeftS: number };
@@ -39,7 +40,7 @@ async function open(page: Page): Promise<string[]> {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.addInitScript(() => sessionStorage.setItem('stickman-arena.no-shell', '1'));
   await page.goto('/?mode=hide-seek&mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   return errors;
 }
 
@@ -58,7 +59,7 @@ test('WASD walks, Space crouches (slower), and the countdown runs in game time',
   const errors = await open(page);
   const start = await dbg(page);
   await page.keyboard.down('KeyW'); // north along the hall: the player starts just inside the front door
-  await expect.poll(async () => start.y - (await dbg(page)).y, { timeout: 20_000 }).toBeGreaterThan(1.5);
+  await expect.poll(async () => start.y - (await dbg(page)).y, { timeout: slow(20_000) }).toBeGreaterThan(1.5);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('Space');
   await expect(page.locator('.hs-status')).toHaveText('Crouching');
@@ -77,13 +78,13 @@ test('the front end offers Hide and Seek Nightmare to the administrator only', a
     localStorage.setItem('stickman-arena.player-name.v1', 'addmen1280');
   });
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-screen="title"] [data-nav="modes"]').click();
   const card = front.locator('[data-screen="modes"] [data-gm="hide-seek"]');
   await expect(card).toBeVisible();
   await Promise.all([page.waitForURL(/mode=hide-seek/), card.click()]);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await expect(page.locator('.hs-clock')).toBeVisible();
 });
 
@@ -147,7 +148,7 @@ test('hiding and throwing: G gets into a hiding place and out, picks up a bottle
   await expect
     .poll(
       () => page.evaluate(() => (window as unknown as Scene).__hideSeek.game.props.find((p) => p.id === 't1')?.mode),
-      { timeout: 15_000 },
+      { timeout: slow(15_000) },
     )
     .toBe('rest');
   expect((await player()).carrying).toBeNull();

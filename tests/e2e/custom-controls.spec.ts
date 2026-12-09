@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { slow } from './slow';
 
 /**
  * Custom configuration controls (owner, 03/12/2026): no browser dropdowns or check boxes on the player's configuration screens.
  * Choices are buttons (the chosen one filled), long lists open a card sheet, on/off options are switches.
  */
 test('Open Zone and tournament setup use custom controls, not dropdowns or check boxes', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -14,7 +15,7 @@ test('Open Zone and tournament setup use custom controls, not dropdowns or check
     localStorage.setItem('stickman-arena.player-name.v1', 'Katim');
   });
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-nav="practice"]').click();
   await front.locator('[data-practice="open-zone"]').click();

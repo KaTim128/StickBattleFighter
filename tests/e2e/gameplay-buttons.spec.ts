@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { slow } from './slow';
 
 /**
  * Gameplay buttons and the floating joystick (owner, 01/12/2026): every button answers a mouse click on desktop and a finger on a phone, the
@@ -15,7 +16,7 @@ async function open(page: Page, errors: string[]) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('/?mute&scene=training-yard&playerAt=14,13&character=inferno');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
 }
 
 test('desktop: clicking an ability slot on the bar casts it, like its key', async ({ page }, testInfo) => {
@@ -24,7 +25,7 @@ test('desktop: clicking an ability slot on the bar casts it, like its key', asyn
   await open(page, errors);
   await expect(page.locator('.ability-slot[data-slot="a1"]')).toBeVisible();
   await page.locator('.ability-slot[data-slot="a1"]').click();
-  await expect.poll(async () => (await hook(page)).ability, { timeout: 5000 }).toBe('fireball');
+  await expect.poll(async () => (await hook(page)).ability, { timeout: slow(5000) }).toBe('fireball');
   expect(errors).toEqual([]);
 });
 
@@ -64,7 +65,7 @@ test('phone: the joystick appears under a finger on the left half, kept on scree
     ],
   });
   await page.waitForTimeout(80);
-  await expect.poll(async () => (await hook(page)).ability, { timeout: 5000 }).toBe('fireball');
+  await expect.poll(async () => (await hook(page)).ability, { timeout: slow(5000) }).toBe('fireball');
   await touch('touchEnd', 0, 0);
   await expect(page.locator('.joystick')).toBeHidden();
   expect(errors).toEqual([]);

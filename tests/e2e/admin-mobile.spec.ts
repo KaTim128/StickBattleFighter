@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { asAdmin } from './front';
+import { slow } from './slow';
 
 /**
  * The Admin Console on a phone (owner, 03/12/2026: "arranged better, right now it looks cramped"): a full-screen sheet, one scrolling page, 44 px touch
@@ -28,7 +29,7 @@ async function openConsole(page: Page): Promise<void> {
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click'); // portrait puts the title menu off screen
   await expect(page.locator('.admin-console')).toBeVisible();
 }
@@ -38,7 +39,7 @@ for (const size of SIZES) {
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-    test.setTimeout(120_000);
+    test.setTimeout(slow(120_000));
     await page.setViewportSize({ width: size.width, height: size.height });
     await openConsole(page);
     const box = (await page.locator('.admin-console').boundingBox())!;

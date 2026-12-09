@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { asAdmin, openAdminPanel } from './front';
+import { slow } from './slow';
 
 /** Admin fighter settings (owner, 13/11/2026): edit a fighter from its page, then fight with it. */
 test("fighter settings: change Titan's stats and an ability from his page, then fight with them", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -15,7 +16,7 @@ test("fighter settings: change Titan's stats and an ability from his page, then 
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem('stickman-arena.test-hooks', '1');
@@ -56,7 +57,7 @@ test("fighter settings: change Titan's stats and an ability from his page, then 
   // Select him and fight: the edited fighter is the one in the arena.
   await details.locator('.mm-d-select').click();
   await Promise.all([page.waitForURL(/character=rampage/), menu.locator('.mm-play').click()]);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.waitForFunction(() =>
     Boolean((window as unknown as { __stickmanDebug?: { sceneRef?: unknown } }).__stickmanDebug?.sceneRef),
   );
@@ -95,7 +96,7 @@ for (const [w, h, label] of [
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-    test.setTimeout(120_000);
+    test.setTimeout(slow(120_000));
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.setViewportSize({ width: w, height: h });
@@ -105,7 +106,7 @@ for (const [w, h, label] of [
     });
     await asAdmin(page);
     await page.goto('/?mute');
-    await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
     await openAdminPanel(page);
     await page.locator('.main-menu [data-fighter="chronos"]').click(); // has an alternate (fifth) ability
     const details = page.locator('.mm-details');

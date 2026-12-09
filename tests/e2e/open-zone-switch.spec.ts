@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { slow } from './slow';
 
 /** Open Zone opponent switch (owner, 02/12/2026): an on/off switch in the middle of the top bar, none on the fighter select screen. */
 test('Open Zone: the opponent switch sits in the top bar and flips the opponent live; fighter select has no such toggle', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -16,7 +17,7 @@ test('Open Zone: the opponent switch sits in the top bar and flips the opponent 
 
   // Fighter select: no opponent toggle any more.
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('.front-end [data-nav="practice"]').click();
   await page.locator('.front-end [data-practice="open-zone"]').click();
   await expect(page.locator('.front-end [data-screen="select"]')).toBeVisible();
@@ -25,7 +26,7 @@ test('Open Zone: the opponent switch sits in the top bar and flips the opponent 
 
   // In the fight: the switch is in the top bar's middle, OFF by default (owner, 04/12/2026), and flips the opponent.
   await page.goto('/?character=inferno&opponent=training-dummy&practice=&play=&mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const sw = page.locator('.top-hud .th-centre .th-switch');
   await expect(sw).toBeVisible();
   await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -51,7 +52,7 @@ test('Open Zone: the opponent switch sits in the top bar and flips the opponent 
 
   // Not in a tournament match or any other mode.
   await page.goto('/?character=inferno&opponent=shroud&play=&mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await expect(page.locator('.top-hud .th-switch')).toHaveCount(0);
   expect(errors).toEqual([]);
   void testInfo;

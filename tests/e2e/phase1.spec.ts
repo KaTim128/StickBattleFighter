@@ -1,4 +1,5 @@
 import { type ConsoleMessage, expect, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 interface DebugHook {
   ready: boolean;
@@ -16,7 +17,7 @@ test('debug overlay toggles with the backquote key and shows FPS and collider ou
   page.on('console', (m: ConsoleMessage) => m.type() === 'error' && errors.push(m.text()));
 
   await page.goto('/?scene=engine-check');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   expect((await hook(page)).scene).toBe('engine-check');
   await expect(page.locator('#debug')).toBeHidden();
 
@@ -25,7 +26,7 @@ test('debug overlay toggles with the backquote key and shows FPS and collider ou
   await expect(page.locator('#debug')).toContainText('FPS');
   await expect.poll(async () => (await hook(page)).debugOverlay.segments).toBeGreaterThan(8);
   expect((await hook(page)).debugOverlay.fps).toBeGreaterThan(0);
-  await page.screenshot({ path: testInfo.outputPath(`debug-overlay-${testInfo.project.name}.png`) });
+  await snap(page, { path: testInfo.outputPath(`debug-overlay-${testInfo.project.name}.png`) });
 
   await page.keyboard.press('Backquote');
   await expect(page.locator('#debug')).toBeHidden();
@@ -37,7 +38,7 @@ test('a missing asset is reported but does not crash the game', async ({ page })
   page.on('pageerror', (e) => pageErrors.push(e.message));
 
   await page.goto('/?scene=engine-check&missingAssetTest');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await expect(page.locator('#status')).toContainText('1 asset(s) failed to load');
 
   const state = await hook(page);

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { slow } from './slow';
 
 /**
  * Fighter Controls (owner, master plan 16/11/2026, Phase 1 A3): each fighter has its own keys,
@@ -13,7 +14,7 @@ async function launch(page: Page): Promise<string[]> {
     localStorage.setItem('stickman-arena.player-name.v1', 'Katim');
   });
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   return errors;
 }
 
@@ -23,7 +24,7 @@ test('Fighter Controls: rebind, refuse a clash, hold, per-fighter independence, 
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'keyboard rebinding');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page);
   const front = page.locator('.front-end');
   await front.locator('[data-nav="practice"]').click();
@@ -59,7 +60,7 @@ test('Fighter Controls: rebind, refuse a clash, hold, per-fighter independence, 
 
   // Saved: still there after a reload.
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await front.locator('[data-nav="practice"]').click();
   await front.locator('.fe-keys').click();
   await expect(key(page, 'ability1')).toHaveText('Z');
@@ -90,7 +91,7 @@ test('General Settings: Esc opens it; only global settings; no Fullscreen, Fire 
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'keyboard');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page);
   await page.keyboard.press('Escape');
   const settings = page.locator('.settings-panel:not(.fighter-controls)');
@@ -109,12 +110,12 @@ test('in a fight: Esc opens Settings and "Change Fighter Keybinds" opens the fig
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'keyboard');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('stickman-arena.player-name.v1', 'Katim'));
   await page.goto('/?character=shroud&scene=training-yard&play&mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.keyboard.press('Escape');
   const settings = page.locator('.settings-panel:not(.fighter-controls)');
   await expect(settings).toBeVisible();

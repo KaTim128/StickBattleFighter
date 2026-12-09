@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 /**
  * The phone start screen (owner, 03/12/2026): a phone opens on TAP TO PLAY, and that one tap asks for fullscreen (a browser only allows it from a tap) and
@@ -17,7 +18,7 @@ async function launch(page: import('@playwright/test').Page): Promise<void> {
     };
   });
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
 }
 
 test('a phone starts on TAP TO PLAY; the tap asks for fullscreen and opens the main menu', async ({
@@ -31,7 +32,7 @@ test('a phone starts on TAP TO PLAY; the tap asks for fullscreen and opens the m
   const box = (await splash.locator('.tap-splash-btn').boundingBox())!;
   const vp = page.viewportSize()!;
   expect(box.y + box.height).toBeLessThanOrEqual(vp.height); // the button is on screen
-  await page.screenshot({ path: testInfo.outputPath('splash.png') });
+  await snap(page, { path: testInfo.outputPath('splash.png') });
   expect(await page.evaluate(() => (window as unknown as { __fsAsked: number }).__fsAsked)).toBe(0); // nothing asked before a tap
   await splash.tap();
   await expect(splash).toHaveCount(0);

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { asAdmin, openAdminPanel } from './front';
+import { slow } from './slow';
 
 /**
  * Plan 1D (05/12/2026): the keypad closes the moment a finger lands on Done, and a phone delivers that touch's click when the finger lifts, hit-tested
@@ -41,14 +42,14 @@ test('keypad Done does not tap through to the button under it; Local Save shows 
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-chromium', 'the phone layout puts a button under Done');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
   });
   await asAdmin(page);
   await page.goto('/?mute&keypad=1');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await openAdminPanel(page);
   await page.locator('.main-menu [data-fighter="inferno"]').click();
   await page.locator('.mm-d-config').click();

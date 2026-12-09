@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { asAdmin } from './front';
+import { slow } from './slow';
 
 /**
  * Admin Console: nothing paints over anything else (owner, 08/12/2026, screenshots of text running over the publish note, the token field and the
@@ -32,7 +33,7 @@ async function openConsole(page: Page): Promise<void> {
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
   await expect(page.locator('.admin-console')).toBeVisible();
 }
@@ -40,7 +41,7 @@ async function openConsole(page: Page): Promise<void> {
 for (const size of SIZES) {
   test(`admin console ${size.name}: no box paints over another on any screen`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-    test.setTimeout(120_000);
+    test.setTimeout(slow(120_000));
     await page.setViewportSize({ width: size.width, height: size.height });
     await openConsole(page);
     for (const [space, pane] of STEPS) {

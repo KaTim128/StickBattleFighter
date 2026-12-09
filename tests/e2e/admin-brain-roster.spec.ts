@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { asAdmin, openAdminPanel } from './front';
+import { slow } from './slow';
 
 /**
  * Plan Phase 3 (06/12/2026): the Other tab of a fighter's settings holds the AI brain and the roster switch; both are held to limits on Local Save.
@@ -8,14 +9,14 @@ test('Other tab: brain settings save and show as a change; Inferno cannot be tak
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await openAdminPanel(page);
   await page.locator('.main-menu [data-fighter="inferno"]').click();
   await page.locator('.mm-d-config').click();

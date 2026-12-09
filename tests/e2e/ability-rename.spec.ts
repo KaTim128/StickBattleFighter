@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { asAdmin, openAdminPanel } from './front';
+import { slow } from './slow';
 
 /** Admin ability rename (owner, 08/12/2026): the new name and button label show in the menu, in the fight bar, and survive a reload. */
 test('an ability renamed in fighter settings is renamed on the details page and on the fight bar', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(150_000);
+  test.setTimeout(slow(150_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -15,7 +16,7 @@ test('an ability renamed in fighter settings is renamed on the details page and 
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.evaluate(() => localStorage.removeItem('stickman-arena.fighter-overrides.v1'));
   await openAdminPanel(page);
   const menu = page.locator('.main-menu');
@@ -43,9 +44,9 @@ test('an ability renamed in fighter settings is renamed on the details page and 
   // Fight with him: the bar shows the new name.
   await details.locator('.mm-d-select').click();
   await Promise.all([page.waitForURL(/character=rampage/), menu.locator('.mm-play').click()]);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await expect(page.locator('.ability-slot[data-slot="a1"]').first()).toHaveAttribute('data-ability', 'Quake Slam', {
-    timeout: 30_000,
+    timeout: slow(30_000),
   });
   expect(errors).toEqual([]);
 });

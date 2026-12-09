@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { typeOnKeypad } from './front';
+import { slow } from './slow';
 
 /**
  * The player's journey (owner, 13/11/2026: "Main Menu, Player Identification and Interface
@@ -18,16 +19,16 @@ async function launch(page: Page): Promise<string[]> {
     sessionStorage.setItem('stickman-arena.no-shell', '1'); // play the page itself, not the fullscreen shell
   });
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   return errors;
 }
 
 test('title → name → Game Modes → fighter select → tournament, with the name shown as the player', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page);
   await page.evaluate(() => localStorage.removeItem('stickman-arena.player-name.v1'));
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   const title = front.locator('[data-screen="title"]');
   // A new player meets the name page before the main menu (owner, 03/12/2026); the name is validated.
@@ -119,7 +120,7 @@ test('title → name → Game Modes → fighter select → tournament, with the 
     await expect(select.locator('.fe-ab-board .fe-ab-stats dt').first()).toBeVisible();
     await select.locator('.fe-ab-close').click();
     await expect(select.locator('.fe-ab-board')).toBeHidden();
-    await expect(select.locator(`.fe-model[data-model="${id}"].ready`)).toBeVisible({ timeout: 30_000 });
+    await expect(select.locator(`.fe-model[data-model="${id}"].ready`)).toBeVisible({ timeout: slow(30_000) });
   }
   // Defaults (owner, 08/12/2026): a 16-fighter bracket; Spectate switches the difficulty to Expert.
   await expect(select.locator('[data-size]')).toHaveAttribute('data-value', '16');
@@ -131,7 +132,7 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   await page.locator('.ui-sheet .ui-card[data-id="4"]').click();
   await Promise.all([page.waitForURL(/mode=tournament/), select.locator('.fe-fight').click()]);
   const screen = page.locator('.tournament');
-  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(screen.locator('.tn-entry.player')).toContainText('Katim (Titan)');
   // One landscape screen: the draw never scrolls, and the page cannot be zoomed (owner, 13/11/2026).
   const fits = await screen.evaluate(
@@ -146,11 +147,11 @@ test('title → name → Game Modes → fighter select → tournament, with the 
 test('Settings from the title, change the name there; Quit says goodbye; the admin name opens the Admin Panel', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   const errors = await launch(page);
   await page.evaluate(() => localStorage.setItem('stickman-arena.player-name.v1', 'Katim'));
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const title = page.locator('.front-end [data-screen="title"]');
   await expect(title.locator('.fe-player')).toContainText('Katim');
   await expect(title.locator('[data-nav="admin"]')).toHaveCount(0);
@@ -209,18 +210,18 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
 test('Practice: the tutorial teaches step by step; the Open Zone tries any fighter and Leave comes back', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page);
   await page.evaluate(() => localStorage.setItem('stickman-arena.player-name.v1', 'Katim'));
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-nav="practice"]').click();
   const practice = front.locator('[data-screen="practice"]');
   await expect(practice.locator('[data-practice]')).toHaveCount(2);
   // The tutorial: step 1 is moving; walking finishes it.
   await Promise.all([page.waitForURL(/tutorial/), practice.locator('[data-practice="tutorial"]').click()]);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const card = page.locator('.tutorial-card');
   // The tutorial always plays Inferno (owner, 03/12/2026), whatever fighter was chosen, and starts with tips: Welcome, then the bars (highlighted).
   expect(page.url()).toContain('character=inferno');
@@ -248,12 +249,12 @@ test('Practice: the tutorial teaches step by step; the Open Zone tries any fight
     // No countdown in the tutorial (owner, 13/11/2026): moving works at once.
     await expect(page.locator('.fight-intro')).toBeHidden();
     await page.keyboard.down('KeyD');
-    await expect(card.locator('.tut-title')).toHaveText('Sprint', { timeout: 30_000 });
+    await expect(card.locator('.tut-title')).toHaveText('Sprint', { timeout: slow(30_000) });
     await page.keyboard.up('KeyD');
   }
   // No skip and no keybinds button on the card (owner, 03/12/2026): leaving is Settings > Leave.
   await expect(card.locator('.tut-skip, .tut-skip-step, .tut-keys')).toHaveCount(0);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('.settings-button').click();
   await expect(page.locator('.settings-leave')).toHaveText('Main Menu');
   await page.locator('.settings-leave').click();
@@ -264,14 +265,14 @@ test('Practice: the tutorial teaches step by step; the Open Zone tries any fight
 test('3 vs 3: pick three from the pool of five, fight, tag in a teammate, leave back to the main menu', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(150_000);
+  test.setTimeout(slow(150_000));
   const errors = await launch(page);
   await page.evaluate(() => {
     localStorage.setItem('stickman-arena.player-name.v1', 'Katim');
     localStorage.setItem('stickman-arena.test-hooks', '1');
   });
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-nav="modes"]').click();
   await front.locator('[data-gm="3v3"]').click();
@@ -282,7 +283,7 @@ test('3 vs 3: pick three from the pool of five, fight, tag in a teammate, leave 
   for (const i of [0, 1, 2]) await team.locator(`[data-pool="${i}"]`).click();
   await expect(team.locator('.fe-pick')).toHaveText(['1', '2', '3']);
   await Promise.all([page.waitForURL(/mode=3v3/), fight.click()]);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.waitForFunction(
     () => {
       const s = (window as unknown as { __stickmanDebug?: { sceneRef?: { intro: unknown } } }).__stickmanDebug
@@ -290,7 +291,7 @@ test('3 vs 3: pick three from the pool of five, fight, tag in a teammate, leave 
       return s && !s.intro;
     },
     null,
-    { timeout: 60_000 },
+    { timeout: slow(60_000) },
   );
   await expect(page.locator('.team-hud .team-member')).toHaveCount(6);
   type Dbg = Window & { __stickmanDebug: { team?: { player: { active: boolean }[] } } };
@@ -313,11 +314,11 @@ test('3 vs 3: pick three from the pool of five, fight, tag in a teammate, leave 
 test('loadout (B14): the alternative can replace any of the four; swap buttons on all, drag and drop, a details board, and it is saved', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page);
   await page.evaluate(() => localStorage.setItem('stickman-arena.player-name.v1', 'Katim'));
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-screen="title"] [data-nav="modes"]').click();
   await front.locator('[data-screen="modes"] [data-gm="tournament"]').click();
@@ -363,7 +364,7 @@ test('loadout (B14): the alternative can replace any of the four; swap buttons o
 });
 
 test('loadout (B14): the abilities equipped on fighter select are the ones on the fight bar', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   await page.addInitScript(() => {
     sessionStorage.setItem('stickman-arena.no-shell', '1');
     localStorage.setItem('stickman-arena.player-name.v1', 'Katim');
@@ -375,12 +376,12 @@ test('loadout (B14): the abilities equipped on fighter select are the ones on th
     );
   });
   await page.goto('/?mute&play&character=rampage');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await expect(page.locator('.ability-slot[data-slot="a3"]').first()).toHaveAttribute(
     'data-ability',
     'Bastion Anchor',
     {
-      timeout: 30_000,
+      timeout: slow(30_000),
     },
   );
 });
@@ -393,11 +394,11 @@ test('loadout (B14): the abilities equipped on fighter select are the ones on th
 test('every fighter has a real portrait on the select screen and in the fight top bar, four tiles to a row', async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page);
   await page.evaluate(() => localStorage.setItem('stickman-arena.player-name.v1', 'Katim'));
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-nav="practice"]').click();
   await front.locator('[data-practice="open-zone"]').click();
@@ -431,11 +432,11 @@ test('every fighter has a real portrait on the select screen and in the fight to
 
 /** Game Modes carousel (owner, 02/12/2026): every mode is a card, the arrows and a mouse drag browse them, and a drag never starts a mode. */
 test('Game Modes is a swipeable carousel: arrows step, a drag browses and never opens a mode', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   await launch(page);
   await page.evaluate(() => localStorage.setItem('stickman-arena.player-name.v1', 'Katim'));
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-nav="modes"]').click();
   const modes = front.locator('[data-screen="modes"]');

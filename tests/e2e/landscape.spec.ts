@@ -1,4 +1,5 @@
 import { devices, expect, type Page, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 /**
  * Always landscape (owner, 13/11/2026): a phone held upright plays sideways at once, with no
@@ -34,7 +35,7 @@ test('upright phone: the game is laid out in landscape and the joystick follows 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?scene=training-yard&playerAt=10,10&dummyAt=29,19&mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const layout = await page.evaluate(() => ({
     turned: document.documentElement.classList.contains('force-landscape'),
     screen: { w: window.innerWidth, h: window.innerHeight },
@@ -59,12 +60,12 @@ test('upright phone: the game is laid out in landscape and the joystick follows 
         const p = await player(page);
         return p.x - p.y - (before.x - before.y);
       },
-      { timeout: 5000 },
+      { timeout: slow(5000) },
     )
     .toBeGreaterThan(0.5);
   await touch(page, 'pointerup', 120, 284);
   await expect(page.locator('.melee-button')).toBeVisible(); // the first touch shows the controls
-  await page.screenshot({ path: testInfo().outputPath('upright-phone.png') });
+  await snap(page, { path: testInfo().outputPath('upright-phone.png') });
   expect(errors).toEqual([]);
 });
 
@@ -74,7 +75,7 @@ test('combat controls are hidden on the menu, however it is scrolled, and shown 
     sessionStorage.setItem('stickman-arena.no-shell', '1'); // play the page itself, not the fullscreen shell
   });
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await expect(page.locator('.front-end')).toBeVisible();
   await touch(page, 'pointerdown', 50, 50); // a touch reveals the touch layer in a fight; not here
   await touch(page, 'pointerup', 50, 50);

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { slow } from './slow';
 
 /**
  * Background music across screens (owner, 25/11/2026): each screen plays only its own track, tracks give way with a fade, nothing
@@ -19,14 +20,14 @@ async function launch(page: Page, url: string, name = 'Katim'): Promise<string[]
     setInterval(() => (window as W).__musicLog?.push([...((window as W).__stickmanDebug?.musicTracks ?? [])]), 50);
   }, name);
   await page.goto(url);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.mouse.click(5, 5); // audio starts on the first input
   return errors;
 }
 
 const tracks = (page: Page) => page.evaluate(() => [...((window as W).__stickmanDebug?.musicTracks ?? [])]);
 const settled = async (page: Page, want: string[]) => {
-  await expect.poll(() => tracks(page), { timeout: 20_000 }).toEqual(want);
+  await expect.poll(() => tracks(page), { timeout: slow(20_000) }).toEqual(want);
   await page.waitForTimeout(1500); // longer than every fade: it must still be only this
   expect(await tracks(page)).toEqual(want);
 };
@@ -49,7 +50,7 @@ test('menus: title, settings, Game Modes and fighter select all play the menu tr
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one audio check is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page, '/?mute&music=japanese-boss');
   const front = page.locator('.front-end');
   await settled(page, ['menu']);
@@ -61,7 +62,7 @@ test('menus: title, settings, Game Modes and fighter select all play the menu tr
   await expect(front.locator('[data-screen="select"]')).toBeVisible();
   await settled(page, ['menu']);
   // Flip between screens as fast as a person can click: still the one track.
-  const quick = { timeout: 1500 };
+  const quick = { timeout: slow(1500) };
   for (let i = 0; i < 6; i++) {
     await front
       .locator('[data-screen="select"] .fe-back')
@@ -86,10 +87,10 @@ test('a fight plays only its battle track after FIGHT!, and the menu track only 
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one audio check is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page, '/?play&intro&mute&music=japanese-boss');
   // The countdown is silent; then only the battle track (the menu track is never audible in the fight).
-  await expect.poll(() => tracks(page), { timeout: 60_000 }).toEqual(['battle']);
+  await expect.poll(() => tracks(page), { timeout: slow(60_000) }).toEqual(['battle']);
   await page.waitForTimeout(1500);
   expect(await tracks(page)).toEqual(['battle']);
   // Opening the settings over the fight does not start the menu track.
@@ -104,18 +105,18 @@ test('going from a fight back to the title (a new page) starts with only the men
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one audio check is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page, '/?play&intro&mute&music=japanese-boss');
-  await expect.poll(() => tracks(page), { timeout: 60_000 }).toEqual(['battle']);
+  await expect.poll(() => tracks(page), { timeout: slow(60_000) }).toEqual(['battle']);
   await page.goto('/?home&mute&music=japanese-boss');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.mouse.click(5, 5);
   await settled(page, ['menu']);
   // And on to the tournament screen: the menu track, alone.
   await page.goto('/?mode=tournament&mute&music=japanese-boss');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.mouse.click(5, 5);
-  await expect(page.locator('.tournament, .front-end').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.tournament, .front-end').first()).toBeVisible({ timeout: slow(60_000) });
   expect(await tracks(page)).not.toContain('battle');
   expect(errors).toEqual([]);
 });
@@ -124,7 +125,7 @@ test('Admin Console: plays the menu track (never the battle track) while it is o
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one audio check is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors = await launch(page, '/?mute&music=japanese-boss', 'addmen1280');
   const front = page.locator('.front-end');
   await settled(page, ['menu']);

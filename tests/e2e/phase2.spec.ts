@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 interface Player {
   x: number;
@@ -23,7 +24,7 @@ async function open(page: Page, errors: string[], query = '') {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(`/?scene=training-yard${query}`);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   expect(await page.evaluate(() => (window as DebugWindow).__stickmanDebug!.scene)).toBe('training-yard');
 }
 
@@ -43,7 +44,7 @@ test('keyboard moves the stickman front/back/left/right, it jumps, and the camer
   await page.keyboard.down('KeyD');
   await expect.poll(async () => screenX(await player(page))).toBeGreaterThan(screenX(start) + 2);
   expect((await player(page)).facing).toBe(1);
-  await page.screenshot({ path: testInfo.outputPath('walking.png') });
+  await snap(page, { path: testInfo.outputPath('walking.png') });
   await page.keyboard.up('KeyD');
   await expect.poll(async () => (await player(page)).speed).toBeLessThan(0.05);
   expect((await camera(page)).x).toBeGreaterThan(cam0.x + 1);
@@ -87,7 +88,7 @@ test('touch: the joystick moves the stickman and the utility button jumps', asyn
   await expect(page.locator('.joystick')).toBeVisible();
   for (let i = 1; i <= 6; i++) await touch('touchMove', sx + i * 12, sy); // drag right past the rim
   await expect.poll(async () => (await player(page)).x).toBeGreaterThan(start.x + 2);
-  await page.screenshot({ path: testInfo.outputPath('touch-walking.png') });
+  await snap(page, { path: testInfo.outputPath('touch-walking.png') });
   await touch('touchEnd', sx + 72, sy);
   await expect.poll(async () => (await player(page)).speed).toBeLessThan(0.05);
   await expect(page.locator('.joystick')).toBeHidden();

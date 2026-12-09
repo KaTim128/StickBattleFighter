@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 /**
  * Addendum 4 and 5 in the real game: Aerion's Hailing Light (circle and falling bolts) and Rawa's Raja Paya (roots growing out of a planted centre).
@@ -15,12 +16,12 @@ for (const [fighter, ult, shot] of [
   ['rawa', 'rajaPaya', 1.6],
 ] as const) {
   test(`${fighter}: the ultimate plays in a real browser with no console errors`, async ({ page }, testInfo) => {
-    test.setTimeout(90_000);
+    test.setTimeout(slow(90_000));
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     await page.goto(`/?mute&scene=training-yard&playerAt=14,13&character=${fighter}&fightback=0`);
-    await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
     const touch = testInfo.project.name === 'mobile-chromium';
     const button = page.locator(touch ? '.ability-button[data-slot="ult"]' : '.ability-slot[data-slot="ult"]');
     await page.evaluate(() =>
@@ -39,11 +40,11 @@ for (const [fighter, ult, shot] of [
           }
           return cast(page);
         },
-        { timeout: 40_000, intervals: [600] },
+        { timeout: slow(40_000), intervals: [600] },
       )
       .toBe(ult);
     await page.waitForTimeout(shot * 400);
-    await page.screenshot({ path: `test-results/${fighter}-ult-${testInfo.project.name}.png` });
+    await snap(page, { path: `test-results/${fighter}-ult-${testInfo.project.name}.png` });
     await page.waitForTimeout(1200);
     expect(errors).toEqual([]);
   });

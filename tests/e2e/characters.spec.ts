@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { tapAttack } from './combo';
+import { slow, snap } from './slow';
 
 type GameWindow = Window & { __stickmanDebug?: { player: { attack: string | null } } };
 
@@ -7,7 +8,7 @@ async function openEditor(page: Page, errors: string[]) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('/admin.html');
-  await expect(page.locator('#validation [data-valid]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#validation [data-valid]')).toBeVisible({ timeout: slow(30_000) });
 }
 
 test('admin editor: Inferno validates; switching a capability off stays valid; a bad stat shows a clear error', async ({
@@ -18,7 +19,7 @@ test('admin editor: Inferno validates; switching a capability off stays valid; a
   await openEditor(page, errors);
   await expect(page.locator('#validation [data-valid]')).toHaveAttribute('data-valid', 'true');
   await expect(page.locator('#list button.active')).toContainText('Inferno');
-  await page.screenshot({ path: testInfo.outputPath('editor-definition.png') });
+  await snap(page, { path: testInfo.outputPath('editor-definition.png') });
 
   await page.getByRole('button', { name: 'Capabilities' }).click();
   await page.getByLabel('canUseAerialKicks').uncheck();
@@ -27,7 +28,7 @@ test('admin editor: Inferno validates; switching a capability off stays valid; a
 
   await page.getByRole('button', { name: 'Animation' }).click();
   await expect(page.locator('#editor .tier.character').first()).toBeVisible(); // Inferno's own clips
-  await page.screenshot({ path: testInfo.outputPath('editor-animation.png') });
+  await snap(page, { path: testInfo.outputPath('editor-animation.png') });
 
   await page.getByRole('button', { name: 'Stats' }).click();
   const hp = page.locator('label.row', { hasText: 'maxHp' }).locator('input');
@@ -48,7 +49,7 @@ test('admin editor: "Try in game" plays the edited draft', async ({ page }, test
     page.waitForEvent('popup'),
     page.getByRole('button', { name: 'Try in game' }).click(),
   ]);
-  await expect(game.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(game.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await expect(game.locator('#status')).toContainText('Inferno Test');
   expect(errors).toEqual([]);
 });
@@ -60,10 +61,10 @@ test('game: ?character= picks the fighter; an unknown one shows a clear message 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?scene=training-yard&character=base-stickman');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await expect(page.locator('#status')).toContainText('Base Stickman');
   await page.goto('/?scene=training-yard&character=no-such-fighter');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await expect(page.locator('#status')).toContainText('character "no-such-fighter" is invalid');
   await tapAttack(page);
   await expect.poll(async () => page.evaluate(() => (window as GameWindow).__stickmanDebug!.player.attack)).toBe('jab'); // still playable

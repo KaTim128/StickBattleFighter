@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { asAdmin, openAdminPanel } from './front';
+import { slow, snap } from './slow';
 
 /** End the current tournament match at once in the player's favour (the test-hooks flag exposes the scene). */
 async function knockOutOpponent(page: Page): Promise<void> {
@@ -9,7 +10,7 @@ async function knockOutOpponent(page: Page): Promise<void> {
       return Boolean(d?.sceneRef?.dummyFighter);
     },
     null,
-    { timeout: 60_000 },
+    { timeout: slow(60_000) },
   );
   await page.evaluate(() => {
     const s = (
@@ -29,7 +30,7 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(240_000);
+  test.setTimeout(slow(240_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -38,7 +39,7 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await openAdminPanel(page);
   const menu = page.locator('.main-menu');
   await expect(menu).toBeVisible();
@@ -51,7 +52,7 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await menu.locator('[data-size="4"]').click();
   await Promise.all([page.waitForURL(/mode=tournament/), menu.locator('.mm-play').click()]);
   const screen = page.locator('.tournament');
-  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(screen.locator('.tn-stage')).toHaveText(/Top 4/i);
   await expect(screen.locator('.tn-entry.player')).toHaveCount(1);
   await expect(screen.locator('.tn-match')).toHaveCount(4); // Top 4 (two), Top 2 and the Champion slot
@@ -59,16 +60,16 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await Promise.all([page.waitForURL(/match=/), screen.locator('.tn-fight').click()]);
   await expect(page.locator('.tn-banner')).toHaveText(/Top 4/i);
   await knockOutOpponent(page);
-  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await expect(screen).toBeVisible({ timeout: slow(60_000) });
   // The other semi final: skip it with the one Skip button under the draw; the final follows.
   await expect(screen.locator('.tn-latest')).toHaveText(/Top 4: addmen1280 \(Inferno\) beat/);
   await expect(screen.locator('.tn-match.watchable')).toHaveCount(1);
   await expect(screen.locator('.tn-skip-all')).toHaveCount(1);
   await screen.locator('.tn-skip-all').click();
-  await expect(screen.locator('.tn-stage')).toHaveText(/^Top 2$/i, { timeout: 180_000 }); // the battle is really fought, headless
+  await expect(screen.locator('.tn-stage')).toHaveText(/^Top 2$/i, { timeout: slow(180_000) }); // the battle is really fought, headless
   await Promise.all([page.waitForURL(/match=/), screen.locator('.tn-fight').click()]);
   await knockOutOpponent(page);
-  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(screen.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION');
   await expect(screen.locator('.tn-champion-name')).toHaveText('addmen1280 (Inferno)'); // the player's name
   await expect(screen.locator('.tn-placement')).toHaveText(/Champion/);
@@ -91,7 +92,7 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
     page.evaluate(() => JSON.parse(localStorage.getItem('stickman-arena.tournament-stats.v1') ?? '{}').played);
   expect(await playedAfter()).toBe(1);
   await page.reload();
-  await expect(page.locator('.tournament .tn-champion')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.tournament .tn-champion')).toBeVisible({ timeout: slow(60_000) });
   expect(await playedAfter()).toBe(1);
   // PARTICIPANTS sits beside Main Menu and opens the leaderboard.
   const actions = (await screen.locator('.tn-participants').boundingBox())!;
@@ -104,7 +105,7 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
     page.locator('.tn-board-row').filter({ has: page.locator('td:nth-child(4)', { hasText: /^1$/ }) }),
   ).toHaveCount(4);
   await expect(page.locator('.tn-board-row').first().locator('.tn-face img')).toHaveCount(1);
-  await page.screenshot({ path: 'test-results/tournament-board.png' });
+  await snap(page, { path: 'test-results/tournament-board.png' });
   await page.locator('.tn-board-close').click();
   await expect(page.locator('.tn-board')).toHaveCount(0);
   await expect(screen.locator('.tn-leave')).toHaveText('Main Menu');
@@ -121,7 +122,7 @@ async function startAndWinFirst(page: Page, size: number): Promise<void> {
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem('stickman-arena.test-hooks', '1');
@@ -132,12 +133,12 @@ async function startAndWinFirst(page: Page, size: number): Promise<void> {
   await menu.locator(`[data-size="${size}"]`).click();
   await Promise.all([page.waitForURL(/mode=tournament/), menu.locator('.mm-play').click()]);
   const screen = page.locator('.tournament');
-  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(page.locator('.ability-bar')).toBeHidden(); // no combat controls on the draw
   await Promise.all([page.waitForURL(/match=/), screen.locator('.tn-fight').click()]);
   await expect(page.locator('.ability-bar')).toBeVisible(); // a fight: the controls are back
   await knockOutOpponent(page);
-  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await expect(screen).toBeVisible({ timeout: slow(60_000) });
 }
 
 /**
@@ -148,16 +149,16 @@ async function leaveFight(page: Page): Promise<void> {
   await page.locator('.settings-button').click();
   await Promise.all([page.waitForURL(/home/), page.locator('.settings-leave').click()]);
   const front = page.locator('.front-end');
-  await expect(front.locator('[data-screen="title"]')).toBeVisible({ timeout: 60_000 });
+  await expect(front.locator('[data-screen="title"]')).toBeVisible({ timeout: slow(60_000) });
   await page.goto('/?mode=tournament&mute&play'); // the draw (Resume, or the finished result)
-  await expect(page.locator('.tournament')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.tournament')).toBeVisible({ timeout: slow(60_000) });
 }
 
 test('tournament: any number of AI battles can be watched (no limit), each one tapped in the draw', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(300_000);
+  test.setTimeout(slow(300_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await startAndWinFirst(page, 16);
@@ -171,33 +172,33 @@ test('tournament: any number of AI battles can be watched (no limit), each one t
     await expect(page.locator('.tn-skip-battle')).toHaveCount(1); // Skip Battle (T2)
     await expect(page.locator('.ability-bar')).toBeHidden(); // spectating: no combat controls
     await leaveFight(page);
-    await expect(screen.locator('.tn-match.watchable')).toHaveCount(left - 1, { timeout: 60_000 });
+    await expect(screen.locator('.tn-match.watchable')).toHaveCount(left - 1, { timeout: slow(60_000) });
     await expect(screen.locator('.tn-stage')).toHaveText(/Top 16/i); // still this stage
   }
   await screen.locator('.tn-skip-all').click();
-  await expect(screen.locator('.tn-stage')).toHaveText(/Top 8/i, { timeout: 180_000 });
+  await expect(screen.locator('.tn-stage')).toHaveText(/Top 8/i, { timeout: slow(180_000) });
   await expect(screen.locator('.tn-fight')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('tournament: leaving your own fight settles it and the bracket moves on', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(240_000);
+  test.setTimeout(slow(240_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await startAndWinFirst(page, 4);
   const screen = page.locator('.tournament');
   await screen.locator('.tn-skip-all').click();
-  await expect(screen.locator('.tn-stage')).toHaveText(/^Top 2$/i, { timeout: 180_000 });
+  await expect(screen.locator('.tn-stage')).toHaveText(/^Top 2$/i, { timeout: slow(180_000) });
   await Promise.all([page.waitForURL(/match=/), screen.locator('.tn-fight').click()]);
   await page.waitForFunction(
     () => Boolean((window as unknown as { __stickmanDebug?: { sceneRef?: unknown } }).__stickmanDebug?.sceneRef),
     null,
-    { timeout: 60_000 },
+    { timeout: slow(60_000) },
   );
   // Both at full health: the side that stayed wins when you leave.
   await leaveFight(page);
-  await expect(screen.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION', { timeout: 60_000 });
+  await expect(screen.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION', { timeout: slow(60_000) });
   await expect(screen.locator('.tn-placement')).toHaveText(/Runner-up/);
   expect(errors).toEqual([]);
 });
@@ -207,7 +208,7 @@ test('tournament: spectate a 4-fighter tournament to the champion with Skip Batt
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(420_000);
+  test.setTimeout(slow(420_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -254,22 +255,22 @@ test('tournament: spectate a 4-fighter tournament to the champion with Skip Batt
   });
   await page.goto('/?mode=tournament&mute&play');
   const screen = page.locator('.tournament');
-  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(screen.locator('.tn-fight')).toHaveText('WATCH');
   await expect(screen.locator('.tn-note').first()).toHaveText(/Following: You \(Inferno\) vs Rampage/);
   // Your fighter's match opens as a watched fight with Skip Battle and the "Following" banner.
   await Promise.all([page.waitForURL(/match=.*watch/), screen.locator('.tn-fight').click()]);
   await expect(page.locator('.tn-banner')).toHaveText(/Following You \(Inferno\)/);
   const skip = page.locator('.tn-skip-battle');
-  await expect(skip).toBeVisible({ timeout: 60_000 });
+  await expect(skip).toBeVisible({ timeout: slow(60_000) });
   await skip.click();
   // Skip Battle is instant (25/11/2026): the result is settled at once and the bracket follows, with no fast-forward.
-  await expect(page.locator('.tournament')).toBeVisible({ timeout: 180_000 });
+  await expect(page.locator('.tournament')).toBeVisible({ timeout: slow(180_000) });
   await expect(page.locator('.tn-latest')).toHaveText(/Top 4: .* beat /);
   // The other semi final: the rest of the stage is simulated for real, then the final follows.
   await expect(page.locator('.tn-skip-all')).toHaveCount(1);
   await page.locator('.tn-skip-all').click();
-  await expect(page.locator('.tn-stage')).toHaveText(/^Top 2$/i, { timeout: 180_000 });
+  await expect(page.locator('.tn-stage')).toHaveText(/^Top 2$/i, { timeout: slow(180_000) });
   // The final is the player's own match when they are still in, else an AI battle to skip.
   const stillWatching = await page.locator('.tn-fight').count();
   if (stillWatching > 0) {
@@ -278,7 +279,7 @@ test('tournament: spectate a 4-fighter tournament to the champion with Skip Batt
   } else {
     await page.locator('.tn-skip-all').click();
   }
-  await expect(page.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION', { timeout: 180_000 });
+  await expect(page.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION', { timeout: slow(180_000) });
   expect(errors).toEqual([]);
 });
 
@@ -286,7 +287,7 @@ test('tournament: the Auto-play toggle starts the next watched battle by itself 
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
@@ -330,11 +331,11 @@ test('tournament: the Auto-play toggle starts the next watched battle by itself 
   });
   await page.goto('/?mode=tournament&mute&play');
   const screen = page.locator('.tournament');
-  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(screen.locator('.tn-autoplay-box')).not.toBeChecked();
   // One click: ticking it re-renders the screen with a new, ticked box, and check() could click that new box too and untick it.
   await Promise.all([
-    page.waitForURL(/match=.*watch/, { timeout: 30_000 }),
+    page.waitForURL(/match=.*watch/, { timeout: slow(30_000) }),
     screen.locator('.tn-autoplay-box').click(),
   ]);
 });

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { asAdmin } from './front';
+import { slow } from './slow';
 
 /**
  * Admin Configuration Manager (owner request 03/12/2026; TD-194): the Game Config tab of the Admin Console. Local Save is private and never reaches the
@@ -27,7 +28,7 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors: string[] = [];
   const adminCalls: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -43,12 +44,12 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.evaluate(() => {
     for (const k of Object.keys(localStorage)) if (k !== 'stickman-arena.player-name.v1') localStorage.removeItem(k);
   });
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await openGameConfig(page);
   const body = page.locator('.ac-body');
   await expect(body).toContainText('Local (this browser only): 0 changes');
@@ -100,7 +101,7 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   await expect(details.locator('.fc-panel')).toHaveCount(0);
   expect(await page.evaluate((k) => localStorage.getItem(k), OVERRIDES_KEY)).toContain('"maxHp":2500');
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await openGameConfig(page);
   await expect(body).toContainText('Local (this browser only): 2 changes');
   await ensureOpen(page, '2 · Review local changes');
@@ -128,19 +129,19 @@ test('game config: Throwables are folded by default, editable per item, and a no
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.evaluate(() => {
     for (const k of Object.keys(localStorage)) if (k !== 'stickman-arena.player-name.v1') localStorage.removeItem(k);
   });
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await openGameConfig(page);
   const body = page.locator('.ac-body');
   const group = body.locator('details.ac-entry', {

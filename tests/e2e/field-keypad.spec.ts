@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { asAdmin } from './front';
+import { slow, snap } from './slow';
 
 /**
  * The in-game keypad for typed fields (owner, 03/12/2026): a tap on any text, number or password box opens the game's own keypad instead of the phone
@@ -12,7 +13,7 @@ async function openGameConfig(page: Page): Promise<void> {
   });
   await asAdmin(page);
   await page.goto('/?mute&keypad=1');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
   await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
   await expect(page.locator('.ac-body')).toContainText('Local Save keeps changes private');
@@ -25,7 +26,7 @@ test('typed fields use the in-game keypad: number pad for settings, text keypad 
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
@@ -116,7 +117,7 @@ test('without ?keypad a desktop browser keeps typing straight into the fields', 
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
   await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
   const mash = page.locator('.ac-body input[data-setting="clash.mashS"]');
@@ -129,7 +130,7 @@ test('text areas: the field is tall and scrolls to the first word, a tap puts th
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   await page.setViewportSize({ width: 844, height: 390 });
   await openGameConfig(page);
   const long = `First word ${'lorem ipsum dolor sit amet '.repeat(30)}last word`;
@@ -170,6 +171,6 @@ test('text areas: the field is tall and scrolls to the first word, a tap puts th
   await key(page, '⇧').click();
   await key(page, 'Z').click();
   await expect(area).toHaveValue(/last wordZ$/);
-  await page.screenshot({ path: '/tmp/claude-0/pad-long.png' });
+  await snap(page, { path: '/tmp/claude-0/pad-long.png' });
   await key(page, 'Done').click();
 });

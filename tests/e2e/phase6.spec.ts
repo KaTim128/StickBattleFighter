@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 interface Hook {
   player: { ability: string | null; stamina: number; meter: number; x: number; y: number };
@@ -24,7 +25,7 @@ async function open(page: Page, errors: string[], playerAt = '14,13', eruption =
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   // Default: five metres from the training dummy (19, 13), facing it: inside the Fireball's lock range.
   await page.goto(`/?scene=training-yard&playerAt=${playerAt}`);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
 }
 
 test('abilities: Q fires a Fireball that hits and burns the dummy; the ability bar shows the cooldown', async ({
@@ -38,10 +39,10 @@ test('abilities: Q fires a Fireball that hits and burns the dummy; the ability b
   await expect(page.locator('.ability-button').first()).toBeHidden(); // desktop never shows touch buttons
 
   await page.keyboard.press('KeyQ');
-  await expect.poll(async () => (await hook(page)).dummy.hp, { timeout: 5000 }).toBeLessThan(1000);
+  await expect.poll(async () => (await hook(page)).dummy.hp, { timeout: slow(5000) }).toBeLessThan(1000);
   expect((await hook(page)).sfx).toEqual(expect.arrayContaining(['fireball-charge', 'fireball-cast']));
   await expect(page.locator('.ability-slot[data-slot="a1"]')).toHaveClass(/cooling/);
-  await page.screenshot({ path: testInfo.outputPath('fireball.png') });
+  await snap(page, { path: testInfo.outputPath('fireball.png') });
 
   // The ultimate is not ready at the start (charge meter, OQ-04).
   await page.keyboard.press('KeyI');
@@ -64,37 +65,39 @@ test('touch: six combat buttons (MELEE, A1–A4, ULT; owner 12/11/2026); A1 cast
   }
   await expect(page.locator('.ability-bar')).toBeHidden(); // cooldowns are drawn on the buttons instead
   await page.locator('.ability-button[data-slot="a1"]').tap();
-  await expect.poll(async () => (await hook(page)).dummy.hp, { timeout: 5000 }).toBeLessThan(1000);
-  await page.screenshot({ path: testInfo.outputPath('touch-buttons.png') });
+  await expect.poll(async () => (await hook(page)).dummy.hp, { timeout: slow(5000) }).toBeLessThan(1000);
+  await snap(page, { path: testInfo.outputPath('touch-buttons.png') });
   expect(errors).toEqual([]);
 });
 
 test('aimed leap (desktop, Eruption on R): R aims in a crouch, W moves the spot, R again launches the leap there', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   test.skip(testInfo.project.name !== 'desktop-chromium', 'keyboard test');
   const errors: string[] = [];
   await open(page, errors, '14,13', true);
   await page.keyboard.press('KeyR');
   await expect
-    .poll(() => page.evaluate(() => (window as DebugWindow).__stickmanDebug!.aimSpot), { timeout: 5000 })
+    .poll(() => page.evaluate(() => (window as DebugWindow).__stickmanDebug!.aimSpot), { timeout: slow(5000) })
     .not.toBeNull();
   const y0 = (await hook(page)).player.y;
   // Hold W until the spot is well up the screen from the fighter (game time; no fixed wait is safe on a slow CI browser).
   await page.keyboard.down('KeyW');
   await expect
     .poll(async () => y0 - (await page.evaluate(() => (window as DebugWindow).__stickmanDebug!.aimSpot))!.y, {
-      timeout: 30_000,
+      timeout: slow(30_000),
     })
     .toBeGreaterThan(2);
   await page.keyboard.up('KeyW');
   const before = await hook(page);
   expect(before.player.ability).toBeNull(); // still aiming
-  await page.screenshot({ path: testInfo.outputPath('ult-aiming.png') });
+  await snap(page, { path: testInfo.outputPath('ult-aiming.png') });
   await page.keyboard.press('KeyR');
-  await expect.poll(async () => (await hook(page)).player.ability, { timeout: 8000, intervals: [20] }).toBe('eruption');
-  await expect.poll(async () => (await hook(page)).player.ability, { timeout: 40_000 }).toBeNull(); // Eruption takes about 2.5 s of game time and a slow software-rendered browser runs well under real time
+  await expect
+    .poll(async () => (await hook(page)).player.ability, { timeout: slow(8000), intervals: [20] })
+    .toBe('eruption');
+  await expect.poll(async () => (await hook(page)).player.ability, { timeout: slow(40_000) }).toBeNull(); // Eruption takes about 2.5 s of game time and a slow software-rendered browser runs well under real time
   expect((await hook(page)).player.y).toBeLessThan(before.player.y - 1); // landed up the screen, where aimed
   expect(errors).toEqual([]);
 });
@@ -102,7 +105,7 @@ test('aimed leap (desktop, Eruption on R): R aims in a crouch, W moves the spot,
 test('aimed leap (touch, owner 12/11/2026; Eruption on A4): tap it, the joystick moves the target, ✕ cancels, tap again jumps', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   test.skip(testInfo.project.name !== 'mobile-chromium', 'touch test');
   const errors: string[] = [];
   // A spot with clear floor straight up the screen (the 2.5D view, TD-045): no pillar in the leap's way.
@@ -142,8 +145,10 @@ test('aimed leap (touch, owner 12/11/2026; Eruption on A4): tap it, the joystick
   const mid = (await hook(page)).player;
   expect(Math.hypot(mid.x - start.x, mid.y - start.y)).toBeLessThan(0.1);
   await ult.tap();
-  await expect.poll(async () => (await hook(page)).player.ability, { timeout: 8000, intervals: [20] }).toBe('eruption');
-  await expect.poll(async () => (await hook(page)).player.ability, { timeout: 40_000 }).toBeNull();
+  await expect
+    .poll(async () => (await hook(page)).player.ability, { timeout: slow(8000), intervals: [20] })
+    .toBe('eruption');
+  await expect.poll(async () => (await hook(page)).player.ability, { timeout: slow(40_000) }).toBeNull();
   // Pushed up → jumped up the screen: in the 2.5D view screen y follows x + y (TD-045).
   const end = (await hook(page)).player;
   expect(end.x + end.y).toBeLessThan(start.x + start.y - 1.5);

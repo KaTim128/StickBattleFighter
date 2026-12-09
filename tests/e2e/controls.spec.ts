@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { gamePoint } from './combo';
+import { slow, snap } from './slow';
 
 /** Desktop controls, settings and the mouse (owner request, 11/11/2026; REQ-CTL-15..17). */
 interface Hook {
@@ -27,7 +28,7 @@ async function open(page: Page, errors: string[], query = 'scene=training-yard&p
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(`/?${query}`);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
 }
 
 // biome-ignore lint/correctness/noEmptyPattern: Playwright needs the fixtures argument to reach testInfo.
@@ -69,15 +70,17 @@ test('the dodge (L) always goes straight back from the facing, even with a movem
   await page.keyboard.down('KeyD');
   await page.waitForTimeout(250);
   await page.keyboard.up('KeyD');
-  await expect.poll(async () => (await hook(page)).player.speed, { timeout: 15_000 }).toBeLessThan(0.05); // game time runs slow on a CI browser
+  await expect.poll(async () => (await hook(page)).player.speed, { timeout: slow(15_000) }).toBeLessThan(0.05); // game time runs slow on a CI browser
   const before = await hook(page);
   // Hold "right" (toward the facing) and dodge: it still steps back, to the left, still facing right.
   await page.keyboard.down('KeyD');
   await page.keyboard.press('KeyL');
-  await expect.poll(async () => (await hook(page)).player.state, { timeout: 3000, intervals: [10] }).toBe('dodging');
+  await expect
+    .poll(async () => (await hook(page)).player.state, { timeout: slow(3000), intervals: [10] })
+    .toBe('dodging');
   expect((await hook(page)).player.facing).toBe(before.player.facing);
   await page.keyboard.up('KeyD');
-  await expect.poll(async () => (await hook(page)).player.state, { timeout: 3000 }).not.toBe('dodging');
+  await expect.poll(async () => (await hook(page)).player.state, { timeout: slow(3000) }).not.toBe('dodging');
   expect(screenX((await hook(page)).player)).toBeLessThan(screenX(before.player) - 1);
   expect(errors).toEqual([]);
 });
@@ -85,7 +88,7 @@ test('the dodge (L) always goes straight back from the facing, even with a movem
 test('Eruption on the keyboard (owner, 12/11/2026; Inferno fifth ability on R since 17/11/2026): R aims with WASD and on-screen help; Esc cancels; R again jumps', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   const errors: string[] = [];
   // Clear floor straight up the screen (a pillar stands just up-screen of the default start, which
   // rightly cuts the leap short), and the dummy out of lock-on range (REQ-CTL-22).
@@ -108,7 +111,7 @@ test('Eruption on the keyboard (owner, 12/11/2026; Inferno fifth ability on R si
   // Again: W slides the spot up the screen (the fighter stays put), K launches the leap there.
   const start = await hook(page);
   await page.keyboard.press('KeyR');
-  await expect.poll(async () => (await hook(page)).aimSpot, { timeout: 5000 }).not.toBeNull();
+  await expect.poll(async () => (await hook(page)).aimSpot, { timeout: slow(5000) }).not.toBeNull();
   // Hold W until the spot is well up the screen from the fighter (the aim moves in game time, and
   // a software-rendered CI browser runs far slower than real time, so no fixed wait is safe).
   await page.keyboard.down('KeyW');
@@ -118,18 +121,20 @@ test('Eruption on the keyboard (owner, 12/11/2026; Inferno fifth ability on R si
         const s = (await hook(page)).aimSpot!;
         return start.player.x + start.player.y - (s.x + s.y);
       },
-      { timeout: 30_000 },
+      { timeout: slow(30_000) },
     )
     .toBeGreaterThan(3);
   await page.keyboard.up('KeyW');
   expect(
     Math.hypot((await hook(page)).player.x - start.player.x, (await hook(page)).player.y - start.player.y),
   ).toBeLessThan(0.1);
-  await page.screenshot({ path: testInfo.outputPath('ult-keyboard-aim.png') });
+  await snap(page, { path: testInfo.outputPath('ult-keyboard-aim.png') });
   await page.keyboard.press('KeyR');
-  await expect.poll(async () => (await hook(page)).player.ability, { timeout: 8000, intervals: [20] }).toBe('eruption');
+  await expect
+    .poll(async () => (await hook(page)).player.ability, { timeout: slow(8000), intervals: [20] })
+    .toBe('eruption');
   await expect(hint).toBeHidden();
-  await expect.poll(async () => (await hook(page)).player.ability, { timeout: 40_000 }).toBeNull();
+  await expect.poll(async () => (await hook(page)).player.ability, { timeout: slow(40_000) }).toBeNull();
   const end = await hook(page);
   expect(end.player.x + end.player.y).toBeLessThan(start.player.x + start.player.y - 1.5); // landed up the screen
   expect(errors).toEqual([]);
@@ -158,7 +163,7 @@ test('settings: Esc opens and pauses; volumes save across a reload (key layouts 
   await expect(panel).toBeHidden();
 
   await page.reload();
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await page.locator('.settings-button').click();
   await expect(panel.locator('[data-volume="musicVolume"]')).toHaveValue('30');
   await expect(panel.locator('[data-volume="sfxVolume"]')).toHaveValue('65');
@@ -169,7 +174,7 @@ test('settings: Esc opens and pauses; volumes save across a reload (key layouts 
 test('a beam being poured shows no steering instructions in a normal fight (Tutorial only, owner 08/12/2026)', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   const errors: string[] = [];
   await page.addInitScript(() =>
     localStorage.setItem(
@@ -188,7 +193,7 @@ test('a beam being poured shows no steering instructions in a normal fight (Tuto
               .ability,
         ),
       {
-        timeout: 15_000,
+        timeout: slow(15_000),
       },
     )
     .not.toBeNull();

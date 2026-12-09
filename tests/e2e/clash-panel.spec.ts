@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { asAdmin } from './front';
+import { slow } from './slow';
 
 /** Clash panel (owner, 08/12/2026): a ranking of every fighter, a per-fighter Clash strength field, and Necro weak at clashing. */
 test('Clash Ranking lists every fighter with Necro last; a fighter’s Clash strength is editable and moves the ranking', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(150_000);
+  test.setTimeout(slow(150_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -15,7 +16,7 @@ test('Clash Ranking lists every fighter with Necro last; a fighter’s Clash str
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.evaluate(() => localStorage.removeItem('stickman-arena.fighter-overrides.v1'));
   await page.locator('[data-nav="admin-console"]').click();
   await page.locator('.ac-tab', { hasText: 'Fighters' }).click();

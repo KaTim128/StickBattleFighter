@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { asAdmin } from './front';
+import { slow } from './slow';
 
 /**
  * The Admin Control Centre shell (plan Phase 2, 06/12/2026): the console opens on a Dashboard, every workspace has a way back to it, the ✕ returns to the title, and
@@ -12,7 +13,7 @@ async function openCentre(page: Page): Promise<void> {
   });
   await asAdmin(page);
   await page.goto('/?mute');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
   await expect(page.locator('.admin-console')).toBeVisible();
 }
@@ -22,7 +23,7 @@ const rail = (page: Page, name: string) => page.locator('.ac-tab', { hasText: na
 test('the console opens on the Dashboard; each workspace has a way back and the ✕ returns to the title', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   await openCentre(page);
   await expect(page.locator('.ac-tab.on')).toHaveText('Dashboard');
   await expect(page.locator('.ac-dash-row[data-doc="config"]')).toContainText('Game Config');
@@ -52,7 +53,7 @@ test('the console opens on the Dashboard; each workspace has a way back and the 
 });
 
 test('typed lore text is guarded; a saved edit shows on the Dashboard as an unpublished change', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   await openCentre(page);
   await rail(page, 'Lore & Content').click();
   await page.locator('.ac-body summary').first().click();

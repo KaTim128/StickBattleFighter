@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { slow, snap } from './slow';
 
 /**
  * Geargrind in the real game (B5.4): the Rocket Fist reaches out on his own arm, the Mechanical Upgrade raises shoulder launchers,
@@ -15,13 +16,13 @@ const open = async (page: Page, errors: string[]) => {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.addInitScript(() => localStorage.setItem('stickman-arena.test-hooks', '1'));
   await page.goto('/?mute&scene=training-yard&playerAt=14,13&character=geargrind&fightback=0');
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
 };
 
 test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with no console errors', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   const errors: string[] = [];
   await open(page, errors);
   const touch = testInfo.project.name === 'mobile-chromium';
@@ -34,11 +35,11 @@ test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with 
         await press('a1');
         return cast(page);
       },
-      { timeout: 40_000, intervals: [500] },
+      { timeout: slow(40_000), intervals: [500] },
     )
     .toBe('rocketFist');
   await page.waitForTimeout(150);
-  await page.screenshot({ path: `test-results/geargrind-fist-${testInfo.project.name}.png` });
+  await snap(page, { path: `test-results/geargrind-fist-${testInfo.project.name}.png` });
   await page.waitForTimeout(1500);
   await page.evaluate(() =>
     (window as unknown as { __stickmanDebug: { fillMeter(): void } }).__stickmanDebug.fillMeter(),
@@ -49,11 +50,11 @@ test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with 
         await press('ult');
         return cast(page);
       },
-      { timeout: 40_000, intervals: [600] },
+      { timeout: slow(40_000), intervals: [600] },
     )
     .toBe('mechanicalUpgrade');
   await page.waitForTimeout(1000);
-  await page.screenshot({ path: `test-results/geargrind-upgrade-${testInfo.project.name}.png` });
+  await snap(page, { path: `test-results/geargrind-upgrade-${testInfo.project.name}.png` });
   // The first rocket climbs out about two seconds in and lands about a second later.
   for (const [n, wait] of [
     [1, 1100],
@@ -61,7 +62,7 @@ test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with 
     [3, 450],
   ] as const) {
     await page.waitForTimeout(wait);
-    await page.screenshot({ path: `test-results/geargrind-rocket${n}-${testInfo.project.name}.png` });
+    await snap(page, { path: `test-results/geargrind-rocket${n}-${testInfo.project.name}.png` });
   }
   // Knocked down while the launcher is up: it and the wire plug fall with the body instead of floating where he stood.
   await page.evaluate(() => {
@@ -82,12 +83,12 @@ test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with 
     });
   });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `test-results/geargrind-down-${testInfo.project.name}.png` });
+  await snap(page, { path: `test-results/geargrind-down-${testInfo.project.name}.png` });
   expect(errors).toEqual([]);
 });
 
 test('geargrind: Auto Repair sets an engine and a wire', async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(slow(90_000));
   const errors: string[] = [];
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -107,10 +108,10 @@ test('geargrind: Auto Repair sets an engine and a wire', async ({ page }, testIn
         else await button.click();
         return cast(page);
       },
-      { timeout: 40_000, intervals: [600] },
+      { timeout: slow(40_000), intervals: [600] },
     )
     .toBe('autoRepair');
   await page.waitForTimeout(1500);
-  await page.screenshot({ path: `test-results/geargrind-repair-${testInfo.project.name}.png` });
+  await snap(page, { path: `test-results/geargrind-repair-${testInfo.project.name}.png` });
   expect(errors).toEqual([]);
 });
