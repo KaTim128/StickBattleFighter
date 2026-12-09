@@ -1477,3 +1477,6 @@ No `PROTOCOL_VERSION` bump. Existing saved statistics keep working (the new pair
 | More image slots (fighter portraits, ability icons, arena previews) with crop/zoom transforms and fixed aspect ratios | NOT DONE |
 | Not checked: replacement sounds in a real fight on a phone (the fight scene uses the same `SoundBoard.play`, so it is covered by the browser test of the engine, not by a played fight) | owner check |
 No `PROTOCOL_VERSION` bump (presentation only).
+
+## 09/12/2026: paid items removed (owner request)
+- Phase 10 "AI assist" (paid model API) removed and replaced by free local rule-based helpers (TD-236). No other planned item costs money: hosting is GitHub Pages and the Cloudflare Workers Free plan; no domain, payment provider or paid API is planned.

@@ -1828,3 +1828,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Decision:** `custom-sounds.ts` stores replacements by sound id (IndexedDB database `stickman-arena-sounds`, list in localStorage). `SoundBoard.play` checks the store first and plays the decoded clip at `gain x volume`, else the synthesised recipe; a clip still decoding or undecodable falls back to the recipe. The Admin Console groups ids by fighter from the ability kits' three sound hooks.
 - **Alternatives:** a new per-event slot table in every ability definition (needs new hooks and protocol-visible data; deferred).
 - **Trade-off:** granularity is the sound id, so one id shared by several abilities is one slot. Local to the browser until an asset Public Save exists. Status: accepted.
+
+## TD-236: No paid services; AI assist replaced by free local helpers (09/12/2026)
+- **Context:** the planned Phase 10 "AI assist" needed a paid model API (key as a Worker secret, running cost in MYR). The owner asked that anything needing MYR payments be removed or replaced by a free option.
+- **Decision:** the paid AI assist is removed. Its free replacement is rule-based and runs in the browser: draft validation with suggested fixes, lore continuity checks by entity name and keyword, and templates for parts and lines. No API key, no Worker route, MYR 0. Hosting stays on GitHub Pages and the Cloudflare Workers Free plan (TD-017, TD-218). The Supabase Pro figure in TD-017 is only a note on what outgrowing the free tier would cost; it is not planned or needed.
+- **Alternatives:** an in-browser language model (large download, slow on phones, unreliable output); a free-tier hosted API (limits and terms change, would still need a key).
+- **Status:** accepted. Anything else that later needs a payment goes back to the owner first (REQ-BE-9).
