@@ -27,15 +27,37 @@ test('bat form: other buttons are visible, empty and disabled; the two bat abili
     else await page.locator(sel(slot)).click();
   };
   // Turn into a bat (the countdown holds the first seconds, so keep trying until it takes).
-  await expect
-    .poll(
-      async () => {
-        await press('a3');
-        return page.locator(sel('a4')).evaluate((el) => el.classList.contains('disabled'));
-      },
-      { timeout: slow(45_000), intervals: [500] },
-    )
-    .toBe(true);
+  let presses = 0;
+  try {
+    await expect
+      .poll(
+        async () => {
+          presses++;
+          await press('a3');
+          return page.locator(sel('a4')).evaluate((el) => el.classList.contains('disabled'));
+        },
+        { timeout: slow(45_000), intervals: [500] },
+      )
+      .toBe(true);
+  } catch (e) {
+    // What the page looked like when it never turned into a bat (the CI runners cannot show us a screen).
+    const seen = await page.evaluate((s3) => {
+      const dbg = (window as unknown as { __stickmanDebug?: Record<string, unknown> }).__stickmanDebug;
+      const a3 = document.querySelector(s3);
+      return {
+        abilities: dbg?.abilities,
+        scene: dbg?.scene,
+        frames: dbg?.framesRendered,
+        a3Class: a3?.className,
+        a3Label: a3?.getAttribute('aria-label'),
+        top: a3
+          ? document.elementFromPoint(a3.getBoundingClientRect().x + 5, a3.getBoundingClientRect().y + 5)?.className
+          : null,
+      };
+    }, sel('a3'));
+    console.log(`VESPER-DIAG presses=${presses} ${JSON.stringify(seen)}`);
+    throw e;
+  }
   for (const slot of ['a3', 'a4', 'ult']) {
     const el = page.locator(sel(slot));
     await expect(el).toBeVisible(); // never hidden or moved
