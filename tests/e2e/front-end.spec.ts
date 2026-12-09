@@ -87,7 +87,7 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   // Game Modes: Tournament and 3 vs 3 (coming soon), nothing else.
   const modes = front.locator('[data-screen="modes"]');
   await expect(modes).toBeVisible();
-  await expect(modes.locator('.fe-mode')).toHaveCount(3); // Tournament, 2 vs 2 and Tag Team; Hide and Seek is admin-only (spec 7.1); Multiplayer has its own entry on the title screen
+  await expect(modes.locator('.fe-mode')).toHaveCount(4); // Tournament, 1 vs 1 Battle, 2 vs 2 and Tag Team; Hide and Seek is admin-only (spec 7.1); Multiplayer has its own entry on the title screen
   await expect(modes.locator('[data-gm="2v2"]')).toContainText('2 vs 2'); // four fighters at once, apart from Tag Team (owner, 30/11/2026)
   await expect(modes.locator('[data-gm="hide-seek"]')).toHaveCount(0);
   await expect(modes.locator('[data-gm="3v3"]')).not.toHaveClass(/locked/); // Tag Team is playable (owner, 13/11/2026)
@@ -448,14 +448,14 @@ test('Game Modes is a swipeable carousel: arrows step, a drag browses and never 
   const fine = await page.evaluate(() => matchMedia('(pointer: fine)').matches);
   if (fine) {
     await modes.locator('.fe-car-next').click();
-    await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', '2v2');
+    await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', 'battle');
     // Drag the strip with the mouse: it moves on and no mode opens.
     const box = (await strip.boundingBox())!;
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5, { steps: 8 });
     await page.mouse.up();
-    await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', '3v3');
+    await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', '2v2');
     await expect(modes).toBeVisible();
     await expect(front.locator('[data-screen="select"]')).toBeHidden();
   }

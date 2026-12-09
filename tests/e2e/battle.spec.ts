@@ -1,0 +1,87 @@
+import { expect, type Page, test } from '@playwright/test';
+
+/**
+ * 1 vs 1 Battle (Addendum 2): pick a fighter, then Fight (one opponent) or Spectate (two AI fighters); exactly one battle, then a result with a way
+ * back to the selection or the Game Modes. It never starts a second fight or a bracket by itself.
+ */
+type Debug = { __stickmanDebug?: { sceneRef?: Scene } };
+type Scene = {
+  match?: { spectate: boolean };
+  endMatchNow(): void;
+  playerFighter: { x: number; y: number; def: { displayName: string } };
+  dummyFighter: { x: number; y: number; def: { displayName: string } };
+};
+
+async function toBattleSelect(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+    localStorage.setItem('stickman-arena.player-name.v1', 'Katim');
+    localStorage.setItem('stickman-arena.test-hooks', '1'); // exposes the live scene
+  });
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await page.locator('.front-end [data-nav="modes"]').click();
+  await page.locator('[data-gm="battle"]').click();
+  await expect(page.locator('.front-end [data-screen="select"]')).toBeVisible();
+}
+
+const scene = (page: Page) =>
+  page.evaluate(() => {
+    const s = (window as unknown as Debug).__stickmanDebug?.sceneRef;
+    return s ? { spectate: s.match?.spectate, p: [s.playerFighter.x, s.playerFighter.y] } : null;
+  });
+
+test('1 vs 1 Battle, Fight: one opponent, one fight, then the result offers Fighter Select and Game Modes', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(120_000);
+  await toBattleSelect(page);
+  const select = page.locator('.front-end [data-screen="select"]');
+  await expect(select.locator('[data-battlemode="fight"]')).toBeVisible();
+  await expect(select.locator('[data-battlemode="watch"]')).toBeVisible();
+  await expect(select.locator('[data-opponent]')).toBeVisible();
+  await Promise.all([page.waitForURL(/mode=battle/), select.locator('.fe-battle-go').click()]);
+  expect(page.url()).not.toContain('watch');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  expect((await scene(page))?.spectate).toBe(false);
+  await page.evaluate(() => (window as unknown as Debug).__stickmanDebug?.sceneRef?.endMatchNow());
+  const card = page.locator('.battle-result');
+  await expect(card).toBeVisible();
+  await expect(card.locator('.battle-select')).toHaveText('Fighter Select');
+  await expect(card.locator('.battle-modes')).toHaveText('Game Modes');
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.battle-result')).toHaveCount(1); // nothing started by itself
+  expect(page.url()).toContain('mode=battle');
+  await card.locator('.battle-modes').click();
+  await expect(page.locator('.front-end [data-screen="modes"]')).toBeVisible();
+});
+
+test('1 vs 1 Battle, Spectate: two AI fighters, Expert by default, you control nobody', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(120_000);
+  await toBattleSelect(page);
+  const select = page.locator('.front-end [data-screen="select"]');
+  await select.locator('[data-battlemode="watch"]').click();
+  await expect(select.locator('[data-difficulty]')).toHaveAttribute('data-value', 'expert');
+  await expect(select.locator('.fe-battle-go')).toHaveText('WATCH');
+  await Promise.all([page.waitForURL(/watch/), select.locator('.fe-battle-go').click()]);
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  expect((await scene(page))?.spectate).toBe(true);
+  const before = (await scene(page))!.p;
+  // The countdown holds both fighters first, so wait for the AI to move "your" fighter.
+  await expect
+    .poll(
+      async () => {
+        const now = (await scene(page))!.p;
+        return Math.hypot(now[0]! - before[0]!, now[1]! - before[1]!);
+      },
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(0.3);
+  await page.evaluate(() => (window as unknown as Debug).__stickmanDebug?.sceneRef?.endMatchNow());
+  await expect(page.locator('.battle-result .team-title')).toContainText('WINS');
+  await page.locator('.battle-result .battle-select').click();
+  await expect(page.locator('.front-end [data-screen="select"]')).toBeVisible();
+});

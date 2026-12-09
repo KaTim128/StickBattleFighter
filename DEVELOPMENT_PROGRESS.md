@@ -1387,3 +1387,12 @@ Notes: the item defaults are a first pass for owner playtesting (rule: under 10 
 
 ## 09/12/2026: big furniture knockdown (owner)
 - Big furniture knocks the target down only if its mass is at least 60% of the target's (`throwKnocksDown`, admin setting `throw.knockdown.massRatio`); other objects keep the 8 kg heavy rule. Tests: unit (ratios) and a Titan-throws-stone-block scene test (knocked down at 200 kg, not at 300 kg). `PROTOCOL_VERSION` 14. Status: completed and verified (desktop sim); Worker redeploy follows the Pages deploy.
+
+## 09/12/2026: B4 part 1, 1 vs 1 Battle (Addendum §2)
+| Item | Status |
+|---|---|
+| Game Modes "1 vs 1 Battle" tile; fighter select with Fight/Spectate chips, opponent picker, FIGHT/WATCH button; Spectate defaults to Expert | completed and verified (e2e desktop: both flows) |
+| One battle only, then a result card with Fighter Select and Game Modes; no second fight or bracket | completed and verified (e2e) |
+| Both Word documents (Master Development Planner, Additional Requirements Addendum) copied to `docs/references/` | done; both are the source for plan batches B0 to B8 |
+| Vesper, Aerion, Rawa, Psion ultimates (rest of B4) | not started |
+Gates: tsc, biome, vitest (243 files, 2078 tests) and vite build green. Mobile (phone) behaviour of the battle select is not checked yet.

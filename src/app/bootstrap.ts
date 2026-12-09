@@ -330,6 +330,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     params.get('mode') === '2v2' && params.get('ally') && params.get('foe')
       ? { ally: params.get('ally')!, foe: params.get('foe')! }
       : null;
+  // 1 vs 1 Battle (Addendum 2): `?mode=battle&character=a&opponent=b[&watch]` plays exactly one fight (`watch`: both fighters are AI).
+  const battleFight = params.get('mode') === 'battle' && !params.has('online');
   // Renderer and physics download in parallel; physics is a separate .wasm (TD-023).
   const [app] = await Promise.all([createRenderSurface(container, GREYBOX_COLOURS.background), initPhysics()]);
   const viewport = () => ({ width: app.screen.width, height: app.screen.height });
@@ -457,6 +459,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               (params.get('mode') === 'tournament' && params.has('match')) ||
               teamFight ||
               squadFight ||
+              battleFight ||
               (onlineInfo && onlineInfo.mode !== 'open')
                 ? { spectate: params.has('watch') }
                 : undefined,
@@ -1405,6 +1408,19 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       window.location.search = next.toString();
     },
     startTeam: (setup) => goToTeamFight(setup.team, setup.arena, setup.difficulty),
+    startBattle: (setup) => {
+      goFullscreen();
+      const next = new URLSearchParams();
+      next.set('mode', 'battle');
+      next.set('character', setup.fighter);
+      next.set('opponent', setup.opponent);
+      if (setup.arena !== 'office') next.set('scene', setup.arena);
+      next.set('difficulty', setup.difficulty);
+      if (setup.watch) next.set('watch', '');
+      if (params.has('mute')) next.set('mute', '');
+      next.set('play', '');
+      window.location.search = next.toString();
+    },
     startSquad: (setup) => goToSquadFight(setup.fighter, setup.arena, setup.difficulty, setup),
     startTournament: (setup) => {
       goFullscreen();
@@ -1540,6 +1556,52 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         front.setOpen(true, 'modes');
       });
       row.append(again, back);
+      card.append(h, p, row);
+      document.body.appendChild(card);
+      setPaused('result', true);
+    };
+  }
+  // 1 vs 1 Battle: one fight, then the result with a way back to the selection or the Game Modes (never a second fight on its own).
+  if (battleFight && scene instanceof FightArenaScene) {
+    const watching = params.has('watch');
+    scene.onMatchEnd = (winner) => {
+      const won = winner === 'player' ? scene.playerFighter : scene.dummyFighter;
+      const card = document.createElement('div');
+      card.className = `team-result battle-result ${watching || winner === 'player' ? 'victory' : 'defeat'}`;
+      const h = document.createElement('h1');
+      h.className = 'team-title';
+      h.textContent = watching
+        ? `${won.def.displayName.toUpperCase()} WINS`
+        : winner === 'player'
+          ? 'VICTORY'
+          : 'DEFEAT';
+      const p = document.createElement('p');
+      p.textContent = watching
+        ? `${won.def.displayName} won the battle.`
+        : winner === 'player'
+          ? `You beat ${scene.dummyFighter.def.displayName}.`
+          : `${scene.dummyFighter.def.displayName} won.`;
+      const row = document.createElement('div');
+      row.className = 'fe-row';
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'fe-go battle-select';
+      pick.textContent = 'Fighter Select';
+      pick.addEventListener('click', () => {
+        card.remove();
+        setPaused('result', false);
+        front.openSelect('battle');
+        front.setOpen(true, 'select');
+      });
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'fe-back team-menu battle-modes';
+      back.textContent = 'Game Modes';
+      back.addEventListener('click', () => {
+        card.remove();
+        front.setOpen(true, 'modes');
+      });
+      row.append(pick, back);
       card.append(h, p, row);
       document.body.appendChild(card);
       setPaused('result', true);
