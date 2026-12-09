@@ -1538,3 +1538,8 @@ No `PROTOCOL_VERSION` bump.
 - Verified: tsc, biome, 2259 unit/integration tests, build, `run-modes.spec.ts` on desktop and mobile with screenshots read. Bot finishes all courses (kenshiro, goliath, aerion); 24 ability-spam cases hold the invariant.
 - Not verified: real phones and Safari; every fighter's abilities (8 of ~20 tested); a full UI-overlap audit of every other screen (only the run HUD was re-checked this pass); difficulty feel.
 - Next: audit other screens for text overlap at 805x360 and 667x375; balance zombies.
+
+## Titan and Goliath ability fixes (09/12/2026, TD-245)
+- Done: Titan ultimate (no knockdown, stun or interruption; much faster furniture lifting), Ground Smash damage and stun by distance; Goliath catch holds the fist in his hand, pulls the puncher in so punches land, ends in a shove.
+- Verified: integration tests (`titan-ultimate.test.ts`, 8 cases; `goliath.test.ts`, 21 cases incl. five fighter sizes), full unit/integration suite.
+- Not verified: a screenshot of the catch pose (the scripted browser run never brought the fighters together), the two-client online view of the catch, how it feels.

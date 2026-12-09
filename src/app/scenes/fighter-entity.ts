@@ -107,6 +107,8 @@ export class FighterEntity {
   caughtS = 0;
   /** The catcher's counter punch (Unbreakable Instinct): seconds of the swing left, for his pose. */
   counterS = 0;
+  /** The counter's last blow is a two-handed shove rather than a punch (Unbreakable Instinct). */
+  counterPush = false;
   catchPartner: string | null = null;
   /** KO'd by fire (a fire hit or the burn): the body burns away to ash instead of dust. */
   koByFire = false;
@@ -343,6 +345,7 @@ export class FighterEntity {
     this.retaliationLog.clear();
     this.catchS = 0;
     this.caughtS = 0;
+    this.counterPush = false;
     this.counterS = 0;
     this.catchPartner = null;
     if (this.view) {

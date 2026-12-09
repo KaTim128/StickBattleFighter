@@ -180,6 +180,7 @@ export function payloadAt(payload: AbilityPayload, distanceM: number, reachM: nu
     ...payload,
     damage: Math.round(payload.damage * k),
     knockbackMps: payload.knockbackMps * (0.5 + 0.5 * k),
+    ...(payload.stunS ? { stunS: payload.stunS * (0.5 + 0.5 * k) } : {}),
   };
 }
 

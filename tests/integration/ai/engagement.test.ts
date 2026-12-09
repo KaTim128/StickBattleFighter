@@ -29,7 +29,8 @@ function trackIdle(scene: FightArenaScene, f: () => FighterEntity, foe: () => Fi
     const them = foe();
     const moved = Math.hypot(me.x - last.x, me.y - last.y) > 0.01;
     last = { x: me.x, y: me.y };
-    const acting = me.combo.attack !== null || me.caster?.cast != null || me.combatant.state !== 'free';
+    // Heaving a piece of furniture overhead is an action too (a heavy cabinet takes Titan over a second), not idleness.
+    const acting = me.combo.attack !== null || me.caster?.cast != null || me.combatant.state !== 'free' || me.liftS > 0;
     const clash = (scene as unknown as { clashes: { clash: unknown } }).clashes.clash !== null;
     if (moved || acting || clash || them.combatant.isKo || me.combatant.isKo || scene.matchResult) idle = 0;
     else idle += STEP;

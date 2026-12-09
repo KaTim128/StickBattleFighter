@@ -1890,3 +1890,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** disabling movement abilities in Parkour (rejected: each fighter should stay distinct).
 - **Trade-offs:** `PROTOCOL_VERSION` 19 (shared scene and data changed). Superseded: TD-240's separate sims and the "DX Zombie Survival" name.
 - **Status:** accepted; UI overlap fixed by re-anchoring the run HUD pill to the right half of the top grid (wraps, hides the course name when narrow).
+
+## TD-245: Titan's Rampage Mode, Ground Smash, and Goliath's Unbreakable Instinct (09/12/2026)
+- **Titan:** Rampage Mode gains `unshakable` and `unflinching` (hits hurt but never floor, stun or interrupt) and an `objects` handling block (lift time x0.25, carry bonus, harder throws) reusing Bohemeth's existing fields. Ground Smash gains `stunS` and a distance falloff; `payloadAt` now scales `stunS` with the same falloff factor (damage, knockback and stun all fall to a floor at the edge, never to nothing).
+- **Goliath:** the caught puncher is drawn onto his hand (both arms' reach apart, from the rig's bone lengths so any build works), pulled in to his arm's reach for the three counter punches, and the last blow is a two-handed shove (`pushPose`). All in the shared sim, so the server and online clients agree on positions.
+- **Test change:** the engagement idle tracker now counts a lift in progress as an action (a heavy cabinet takes over a second); the 1.5 s limit is unchanged.
+- **Status:** accepted; `PROTOCOL_VERSION` 20. Not browser-screenshot verified (see progress record).

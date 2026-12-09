@@ -31,6 +31,7 @@ import {
   gunSwapPose,
   judgementPose,
   kamawFlurryPose,
+  pushPose,
   shrugPose,
   spinPose,
   stalkPose,
@@ -262,6 +263,9 @@ const MISS_CALLOUT_RANGE_M = 2.4;
 const SHIELD_FLARE_S = 0.35;
 /** How long the catcher's counter swing shows (Unbreakable Instinct), seconds. */
 const COUNTER_SWING_S = 0.4;
+/** Unbreakable Instinct: how fast the caught fighter is pulled onto the catcher's hand, and how much of the catcher's arm reach the counter punches stand at. */
+const CATCH_DRAW_MPS = 9;
+const CATCH_STRIKE_REACH = 0.9;
 /** The most Hit Me If You Dare's payback can multiply his damage by. */
 const PAYBACK_MAX_FACTOR = 8;
 /** A body burned by fire chars to this before it crumbles to ash. */
@@ -2664,6 +2668,9 @@ export class FightArenaScene implements ArenaScene {
     gapS: number;
     share: number;
     done: number;
+    /** How far apart the bodies stand while the fist is held (both arms' reach) and while the counter punches land (the catcher's reach). */
+    holdGapM: number;
+    strikeGapM: number;
   }[] = [];
   private stopQueue: {
     attacker: FighterEntity;
@@ -4597,6 +4604,8 @@ export class FightArenaScene implements ArenaScene {
       gapS: d.catch.strikeGapS ?? 0.15,
       share: d.catch.strikeShare ?? 0.5,
       done: 0,
+      holdGapM: this.armReachM(catcher) + this.armReachM(puncher),
+      strikeGapM: this.armReachM(catcher) * CATCH_STRIKE_REACH,
     });
     this.events.push({
       kind: 'parried',
@@ -4620,6 +4629,21 @@ export class FightArenaScene implements ArenaScene {
     this.queueSound('parry', 1);
   }
 
+  /** How far a fighter's arm reaches from the shoulder, in metres (the rig's bones; the same for every fighter, so any size or build works). */
+  private armReachM(f: FighterEntity): number {
+    return (f.def.bones.upperArm + f.def.bones.foreArm) * (f.def.sizeScale ?? 1);
+  }
+
+  /** Eases the held fighter along the line to the catcher until the two stand `gapM` apart: the caught fist stays in the catcher's hand. */
+  private drawIn(c: { catcher: FighterEntity; victim: FighterEntity }, gapM: number, stepS: number): void {
+    const dx = c.victim.x - c.catcher.x;
+    const dy = c.victim.y - c.catcher.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const next = d + Math.max(-CATCH_DRAW_MPS * stepS, Math.min(CATCH_DRAW_MPS * stepS, gapM - d));
+    if (next === d) return;
+    c.victim.body?.setTranslation({ x: c.catcher.x + (dx / d) * next, y: c.catcher.y + (dy / d) * next }, true);
+  }
+
   /** Counts the holds down and throws each counter punch when its hold ends (a KO on either side cancels it). */
   private stepCounters(stepS: number): void {
     for (const f of this.fighters) {
@@ -4636,6 +4660,8 @@ export class FightArenaScene implements ArenaScene {
         continue;
       }
       c.victim.body?.setLinvel({ x: 0, y: 0 }, true); // the held arm keeps them where they stand
+      // The fist stays in his hand: first at full arm's length from each other, then pulled in so the counter punches land on the body.
+      this.drawIn(c, this.simTimeS < c.atS ? c.holdGapM : c.strikeGapM, stepS);
       const away = { x: c.victim.x - c.catcher.x, y: c.victim.y - c.catcher.y };
       const len = Math.hypot(away.x, away.y) || 1;
       const dir = { x: away.x / len, y: away.y / len };
@@ -4644,6 +4670,7 @@ export class FightArenaScene implements ArenaScene {
         const last = c.done === c.strikes;
         c.catcher.catchS = 0;
         c.catcher.counterS = COUNTER_SWING_S;
+        c.catcher.counterPush = last;
         c.victim.caughtS = last ? 0 : c.gapS + 0.1;
         c.catcher.faceToward(away.x, away.y);
         const quick = c.strikes > 0 && !last;
@@ -5826,7 +5853,10 @@ export class FightArenaScene implements ArenaScene {
     if (!c.isKo) {
       if (f.caughtS > 0) pose = caughtPose(pose);
       else if (f.catchS > 0) pose = catchPose(pose);
-      else if (f.counterS > 0) pose = counterPose(pose, f.counterS / COUNTER_SWING_S);
+      else if (f.counterS > 0)
+        pose = f.counterPush
+          ? pushPose(pose, f.counterS / COUNTER_SWING_S)
+          : counterPose(pose, f.counterS / COUNTER_SWING_S);
       else if (c.shrugS > 0) pose = shrugPose(pose, c.shrugS / SHRUG_S);
     }
     // Vampiric Devour: the biter folds over the neck, the one bitten is dragged in and goes slack (both drawn here so it works the same in every battle).

@@ -54,6 +54,10 @@ function steerAtFoe(t: Awaited<ReturnType<typeof setup>>): void {
   t.intents.setMove('t', { x: dx / d, y: dy / d });
 }
 
+/** An arm's reach in metres, as the rig defines it. */
+const armReach = (f: { def: { bones: { upperArm: number; foreArm: number }; sizeScale?: number } }): number =>
+  (f.def.bones.upperArm + f.def.bones.foreArm) * (f.def.sizeScale ?? 1);
+
 /** A fighter's walking speed as the roster rates it: its base speed. */
 const speedOf = (id: string): number => loadCharacter(id).def.movement.maxSpeedMps;
 
@@ -208,10 +212,10 @@ describe('Goliath', () => {
     expect(t.foe().caughtS).toBeGreaterThan(0); // caught
     expect(t.me().catchS).toBeGreaterThan(0);
     expect(t.me().combatant.hp).toBe(t.me().combatant.stats.maxHp); // and unhurt
-    const held = t.foe().x;
     t.scene.dummyAttacks = false;
     t.run(0.2);
-    expect(t.foe().x).toBeCloseTo(held, 1); // held where he stands
+    // The caught fist stays in his hand: the two stand an arm's length each apart, on the line between them (owner, 09/12/2026).
+    expect(Math.hypot(t.foe().x - t.me().x, t.foe().y - t.me().y)).toBeCloseTo(armReach(t.me()) + armReach(t.foe()), 1);
     t.runUntil(() => t.foe().caughtS === 0, 3);
     t.run(0.4);
     const lost = t.foe().def.stats.maxHp - t.foe().combatant.hp;
@@ -401,4 +405,49 @@ describe('Goliath', () => {
     expect(ABILITY_KITS['rampage-kit']!.a1.id).toBe('groundSmash');
     expect(speedOf('rampage')).toBe(3.9);
   });
+
+  // Owner, 09/12/2026: the fist visibly stays in Goliath's hand, the counter punches land on the body, the last blow is a shove, then both are free.
+  for (const foeId of ['training-dummy', 'kenshiro', 'aerion', 'necro', 'rampage']) {
+    it(`Unbreakable Instinct against ${foeId}: fist held in his hand, punches reach the body, a shove ends it, both return to normal`, async () => {
+      const t = await setup(1.1, [], foeId, false);
+      t.cast('a1');
+      t.run(0.3);
+      // The opponent's punch, through the scene's own strike path (whatever its AI would have chosen to do).
+      const strike = (
+        t.scene as unknown as {
+          applyStrike(a: unknown, b: unknown, s: Record<string, unknown>): boolean;
+        }
+      ).applyStrike.bind(t.scene);
+      strike(t.foe(), t.me(), {
+        damage: 20,
+        heavy: false,
+        knockbackMps: 2,
+        dir: { x: -1, y: 0 },
+        melee: true,
+        category: 'punch',
+        impact: 'knuckle-heavy',
+      });
+      expect(t.foe().caughtS, 'caught').toBeGreaterThan(0);
+      t.run(0.25);
+      const hold = Math.hypot(t.foe().x - t.me().x, t.foe().y - t.me().y);
+      expect(hold).toBeCloseTo(armReach(t.me()) + armReach(t.foe()), 1);
+      // Through the strikes the body is within his arm's reach, so each punch lands on it.
+      let closest = Number.POSITIVE_INFINITY;
+      let pushed = false;
+      const hp0 = t.foe().combatant.hp;
+      for (let i = 0; i < 4 / STEP && (t.foe().caughtS > 0 || t.me().counterS > 0 || t.me().catchS > 0); i++) {
+        t.run(STEP);
+        if (t.me().counterS > 0) closest = Math.min(closest, Math.hypot(t.foe().x - t.me().x, t.foe().y - t.me().y));
+        if (t.me().counterS > 0 && t.me().counterPush) pushed = true;
+      }
+      expect(closest, 'punch distance').toBeLessThanOrEqual(armReach(t.me()) + 0.1);
+      expect(pushed, 'the last blow is a shove').toBe(true);
+      expect(t.foe().combatant.hp, 'damage registered').toBeLessThan(hp0);
+      t.run(5);
+      expect(t.me().catchS + t.me().counterS + t.foe().caughtS).toBe(0);
+      expect(t.me().combatant.state).toBe('free');
+      expect(['free', 'guarding']).toContain(t.foe().combatant.state);
+      t.scenes.clear();
+    }, 60_000);
+  }
 });

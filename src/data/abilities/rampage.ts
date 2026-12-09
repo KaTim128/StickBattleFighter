@@ -20,7 +20,7 @@ export const RAMPAGE_KIT: AbilityKit = {
     name: 'Ground Smash',
     label: 'SMASH',
     description:
-      'Hammers both fists into the floor: a shockwave that hurts and knocks back everyone within {delivery.radiusM|metres} of him.',
+      'Hammers both fists into the floor: a shockwave that hurts, stuns and knocks back everyone within {delivery.radiusM|metres} of him, harder the closer they stand.',
     icon: 'ground-smash',
     slot: 'a1',
     staminaCost: 25,
@@ -30,7 +30,16 @@ export const RAMPAGE_KIT: AbilityKit = {
     aimRangeM: 0,
     moveFactor: 0,
     interruptible: true,
-    payload: { damage: 88, knockbackMps: 8, heavy: true, strength: 900, impact: 'knuckle-heavy' },
+    payload: {
+      damage: 88,
+      knockbackMps: 8,
+      heavy: true,
+      strength: 900,
+      impact: 'knuckle-heavy',
+      stunS: 1,
+      // Owner 09/12/2026: everyone inside the radius is hurt and stunned; closer to the impact means harder, never nothing.
+      falloff: { fullWithinM: 2, minFactor: 0.5 },
+    },
     delivery: { type: 'nova', radiusM: 5.2, telegraphS: 0.12 },
     vfx: 'ground-smash',
     sfx: { cast: 'rampage-grunt', release: 'ground-crack', impact: 'ground-smash' },
@@ -214,7 +223,7 @@ export const RAMPAGE_KIT: AbilityKit = {
     name: 'Rampage Mode',
     label: 'ULT',
     description:
-      'Flies into a rage for {delivery.durationS|secs}: he grows bigger, his roar shoves back anyone close, and he is faster, takes less damage and gets his other abilities back {delivery.cooldownFactor|down}% sooner.',
+      'Flies into a rage for {delivery.durationS|secs}: he grows bigger, his roar shoves back anyone close, and he is faster, takes less damage and gets his other abilities back {delivery.cooldownFactor|down}% sooner. Nothing can knock him down or interrupt him while it lasts, and he lifts and throws furniture far faster.',
     icon: 'rampage-mode',
     slot: 'ult',
     staminaCost: 0,
@@ -235,6 +244,10 @@ export const RAMPAGE_KIT: AbilityKit = {
       cooldownFactor: 0.75,
       sizeFactor: 1.1,
       outgoingDamageFactor: 1.1, // +10 % attack damage while the buff is active (spec 5.5)
+      // Owner 09/12/2026: hits still hurt him but never floor, stun or interrupt him; furniture is lifted and thrown far faster.
+      unshakable: { knockbackResist: 0.6 },
+      unflinching: true,
+      objects: { liftTimeFactor: 0.25, carrySpeedBonus: 0.3, throwPowerFactor: 1.2 },
       shockwave: {
         radiusM: 2.2,
         payload: { damage: 10, knockbackMps: 7, heavy: false, strength: 300, impact: 'knuckle-heavy', stunS: 0.25 },

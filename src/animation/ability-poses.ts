@@ -2848,6 +2848,30 @@ export function caughtPose(base: Pose): Pose {
   };
 }
 
+/** The shove that ends Unbreakable Instinct: both arms drive straight out and the whole body leans into it. `remaining` runs 1 to 0. */
+export function pushPose(base: Pose, remaining: number): Pose {
+  const p = 1 - Math.min(1, Math.max(0, remaining));
+  const set = {
+    ...base,
+    lean: deg(8),
+    head: deg(-4),
+    armFront: limb(70, 40),
+    armBack: limb(60, 44),
+    legFront: limb(30, -40),
+    legBack: limb(-34, -50),
+  };
+  const drive = {
+    ...base,
+    lean: deg(-38),
+    head: deg(14),
+    armFront: limb(96, 2),
+    armBack: limb(90, 4),
+    legFront: limb(54, -96),
+    legBack: limb(-32, -70),
+  };
+  return p < 0.3 ? blendPose(base, set, ease(p / 0.3)) : blendPose(set, drive, ease((p - 0.3) / 0.2));
+}
+
 /** The counter punch: the arm cocked far back and then snapped through. `remaining` runs 1 to 0 over the swing. */
 export function counterPose(base: Pose, remaining: number): Pose {
   const p = 1 - Math.min(1, Math.max(0, remaining));
