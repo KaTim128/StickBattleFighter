@@ -1026,3 +1026,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Screenshots read by eye (desktop 1280×720 and the mobile project): pane layout, no overlap with the status note.
 - [ ] Owner check: how the worn parts and body colour look on a real phone; whether a custom fighter reads well in a longer fight.
 - [ ] Not checked: the Parts' visual result in a fight screenshot (the e2e fight shot was Inferno-based and the part was not zoomed in on).
+
+## Animation editor (09/12/2026, TD-239)
+- [x] Unit: cleaning and clamping, seeding from a clip, registration without touching built-in clips, resolved clips for a custom fighter, base fighter resolves unchanged (`tests/unit/builder/custom-animation.test.ts`).
+- [x] e2e (desktop and mobile): style, "Make my own" Jab, slider saved, fights without errors, Reset (`tests/e2e/builder-animation.spec.ts`). Screenshot of the editor read by eye.
+- [ ] Not checked by eye: the edited Jab playing in a real fight (only that the fight loads without errors, and the unit test that the edited clip id resolves).
+- [ ] Owner check: feel of edited moves on a phone.

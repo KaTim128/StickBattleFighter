@@ -1518,3 +1518,8 @@ No `PROTOCOL_VERSION` bump.
 - **Tests:** tsc, biome, unit (2185 passed, balance suite excluded), build, `tests/e2e/builder.spec.ts` on desktop and mobile.
 - **Limits:** single-player and this device only; not in tournaments or the select screens (reachable by Test fight / `?character=custom-<id>`). No preview picture inside the pane yet; visual result of parts not confirmed with a close-up screenshot.
 - **Next:** owner review of the Builder; then the next large phase (Animation editor, Lore and Content centre, Game Mode Management, Parkour or Zombie Survival).
+
+## Phase 4c: Animation editor (09/12/2026)
+- **Done (implemented and tested):** idle style, move mix, keyframe editing with live pose pictures, reset, TD-239. Custom fighters only.
+- **Tests:** tsc, biome, unit 2189 passed (balance excluded), build, `builder-animation.spec.ts` on desktop and mobile.
+- **Limits:** pose edits only (no timing, no hit-shape change); procedural states not editable; edited Jab not yet watched in a fight screenshot; built-in fighters not editable (owner question open).

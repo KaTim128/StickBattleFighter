@@ -1,6 +1,22 @@
+import { CLIPS } from '../animation/clips';
+import { solveSkeleton } from '../animation/skeleton';
+import { resolveAnimation } from '../characters/resolve';
 import { playableFighters } from '../characters/roster';
 import type { CharacterLibrary } from '../characters/schema';
 import { defaultPart, PART_LIBRARY, partDef } from '../data/skins/part-library';
+import {
+  type CustomAnimation,
+  EDITABLE_MOVES,
+  type EditableMove,
+  editFromClip,
+  IDLE_STYLES,
+  NEUTRAL_EDIT,
+  POSE_KEYS,
+  type PoseEdit,
+  type PoseKey,
+  previewPose,
+  type StrikeEdit,
+} from './custom-animation';
 import {
   ABILITY_SLOTS,
   type AbilityRef,
@@ -54,6 +70,7 @@ const refKey = (r: AbilityRef): string => `${r.kit}:${r.slot}`;
 /** The Stickman Builder pane (plan Phase 4b): a list of custom fighters and an editor for the selected one. */
 export class BuilderPane {
   private selected: string | null = null;
+  private openMove: EditableMove | null = null;
 
   constructor(private readonly o: BuilderOptions) {}
 
@@ -237,6 +254,8 @@ export class BuilderPane {
       out.push(row);
     }
 
+    out.push(...this.animationSection(f));
+
     const actions = el('div', 'ac-row');
     actions.append(
       button('Test fight', () => this.o.testFight(f.id), 'ac-btn ac-primary'),
@@ -250,4 +269,210 @@ export class BuilderPane {
     out.push(actions);
     return out;
   }
+  private animationSection(f: CustomFighter): HTMLElement[] {
+    const lib = this.o.library();
+    const bones = lib.characters[f.base]!.rig.bones;
+    const baseClips = resolveAnimation(lib.characters[f.base]!.profiles.animation, lib, []).clipIds;
+    const out: HTMLElement[] = [
+      el('h4', 'ac-line', 'Animation'),
+      el(
+        'p',
+        'ac-line ac-small',
+        "Fighting style, a different clip for a move, or your own keyframes. Pictures only: hit timing and reach stay the base fighter's.",
+      ),
+    ];
+
+    const idleRow = el('div', 'ac-row');
+    const idle = el('select', 'ac-input');
+    idle.setAttribute('aria-label', 'Fighting style');
+    idle.dataset.builder = 'idle-style';
+    idle.append(new Option("Base fighter's own", ''));
+    for (const id of IDLE_STYLES) idle.append(new Option(id.replace('proc.idle.', ''), id));
+    idle.value = f.animation.idle ?? '';
+    idle.addEventListener('change', () =>
+      this.updateAnimation(f.id, (a) => ({ ...a, idle: idle.value || null }), false),
+    );
+    idleRow.append(el('label', 'ac-line', 'Fighting style'), idle);
+    out.push(idleRow);
+
+    const strikeIds = Object.keys(CLIPS).filter((k) => CLIPS[k]?.kind === 'strike' && !k.startsWith('custom.'));
+    for (const move of EDITABLE_MOVES) {
+      const cur = this.o.list().find((l) => l.id === f.id) ?? f;
+      const edited = cur.animation.edits[move];
+      const row = el('div', `ac-row ac-item${this.openMove === move ? ' on' : ''}`);
+      row.dataset.builder = `move-${move}`;
+      const sel = el('select', 'ac-input');
+      sel.setAttribute('aria-label', `${move} clip`);
+      sel.append(new Option("Base fighter's own", ''));
+      for (const id of strikeIds) sel.append(new Option(id, id));
+      sel.value = cur.animation.mix[move] ?? '';
+      sel.disabled = !!edited;
+      sel.addEventListener('change', () =>
+        this.updateAnimation(
+          f.id,
+          (a) => {
+            const mix = { ...a.mix };
+            if (sel.value) mix[move] = sel.value;
+            else delete mix[move];
+            return { ...a, mix };
+          },
+          false,
+        ),
+      );
+      row.append(
+        el('span', 'ac-grow', `${move}${edited ? ' (edited)' : ''}`),
+        sel,
+        button(this.openMove === move ? 'Close' : edited ? 'Edit keyframes' : 'Make my own', () => {
+          if (!edited)
+            this.updateAnimation(
+              f.id,
+              (a) => ({
+                ...a,
+                edits: { ...a.edits, [move]: editFromClip(a.mix[move] ?? baseClips[move]?.[0] ?? 'safe.strike') },
+              }),
+              false,
+            );
+          this.openMove = this.openMove === move ? null : move;
+          this.o.rerender();
+        }),
+      );
+      if (edited)
+        row.append(
+          button('Reset', () => {
+            this.updateAnimation(
+              f.id,
+              (a) => {
+                const edits = { ...a.edits };
+                delete edits[move];
+                return { ...a, edits };
+              },
+              false,
+            );
+            if (this.openMove === move) this.openMove = null;
+            this.o.rerender();
+          }),
+        );
+      out.push(row);
+      if (edited && this.openMove === move) out.push(this.keyframeEditor(f.id, move, edited, bones));
+    }
+    return out;
+  }
+
+  private keyframeEditor(
+    id: string,
+    move: EditableMove,
+    edit: StrikeEdit,
+    bones: Parameters<typeof solveSkeleton>[1],
+  ): HTMLElement {
+    const wrap = el('div', 'bd-keys');
+    wrap.dataset.builder = `keys-${move}`;
+    for (const which of ['chamber', 'strike'] as const) {
+      const col = el('div', 'bd-key');
+      col.append(el('strong', '', which === 'chamber' ? 'Wind-up pose' : 'Strike pose'));
+      let current: PoseEdit = edit[which];
+      const picture = el('div', 'bd-pic');
+      const redraw = (): void => picture.replaceChildren(poseSvg(current, bones));
+      redraw();
+      col.append(picture);
+      const slider = (
+        label: string,
+        min: number,
+        max: number,
+        get: () => number,
+        set: (v: number) => PoseEdit,
+      ): void => {
+        const r = el('div', 'ac-row');
+        const input = el('input');
+        input.type = 'range';
+        input.min = String(min);
+        input.max = String(max);
+        input.value = String(get());
+        input.setAttribute('aria-label', `${which} ${label}`);
+        const shown = el('span', 'ac-small', `${get()}°`);
+        input.addEventListener('input', () => {
+          current = set(Number(input.value));
+          shown.textContent = `${input.value}°`;
+          redraw();
+        });
+        input.addEventListener('change', () =>
+          this.updateAnimation(
+            id,
+            (a) => ({ ...a, edits: { ...a.edits, [move]: { ...edit, [which]: current } } }),
+            false,
+          ),
+        );
+        r.append(el('label', 'ac-line', label), input, shown);
+        col.append(r);
+      };
+      slider(
+        'Lean',
+        -60,
+        60,
+        () => current.lean ?? NEUTRAL_EDIT.lean,
+        (v) => ({ ...current, lean: v }),
+      );
+      for (const k of POSE_KEYS) {
+        slider(
+          `${LIMB_LABEL[k]} swing`,
+          -180,
+          180,
+          () => (current[k] ?? NEUTRAL_EDIT[k]).root,
+          (v) => ({ ...current, [k]: { ...(current[k] ?? NEUTRAL_EDIT[k]), root: v } }),
+        );
+        slider(
+          `${LIMB_LABEL[k]} bend`,
+          -170,
+          170,
+          () => (current[k] ?? NEUTRAL_EDIT[k]).bend,
+          (v) => ({ ...current, [k]: { ...(current[k] ?? NEUTRAL_EDIT[k]), bend: v } }),
+        );
+      }
+      wrap.append(col);
+    }
+    return wrap;
+  }
+
+  private updateAnimation(id: string, fn: (a: CustomAnimation) => CustomAnimation, redraw: boolean): void {
+    const cur = this.o.list().find((l) => l.id === id);
+    if (cur) this.update(cur, { animation: fn(cur.animation) }, redraw);
+  }
+}
+
+const LIMB_LABEL: Record<PoseKey, string> = {
+  armFront: 'Front arm',
+  armBack: 'Back arm',
+  legFront: 'Front leg',
+  legBack: 'Back leg',
+};
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** A small side-view picture of a pose, drawn from the same skeleton solver the game uses. */
+export function poseSvg(e: PoseEdit, bones: Parameters<typeof solveSkeleton>[1]): SVGSVGElement {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '-0.9 -1.7 1.8 1.8');
+  svg.setAttribute('class', 'bd-pose');
+  svg.setAttribute('width', '120');
+  svg.setAttribute('height', '120');
+  const sk = solveSkeleton(previewPose(e), bones);
+  const line = (pts: readonly { x: number; y: number }[], cls: string): void => {
+    const p = document.createElementNS(SVG, 'polyline');
+    p.setAttribute('points', pts.map((q) => `${q.x},${q.y}`).join(' '));
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke-linecap', 'round');
+    p.setAttribute('stroke-width', '0.06');
+    p.setAttribute('stroke', cls);
+    svg.append(p);
+  };
+  line(sk.legBack, '#a8541f');
+  line(sk.armBack, '#a8541f');
+  line([sk.pelvis, sk.chest, sk.neck], '#ff8a3d');
+  line(sk.legFront, '#ff8a3d');
+  line(sk.armFront, '#ffd8b0');
+  const head = document.createElementNS(SVG, 'circle');
+  head.setAttribute('cx', String(sk.head.x));
+  head.setAttribute('cy', String(sk.head.y));
+  head.setAttribute('r', String(bones.headRadius));
+  head.setAttribute('fill', '#ff8a3d');
+  svg.append(head);
+  return svg;
 }

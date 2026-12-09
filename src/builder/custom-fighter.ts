@@ -2,6 +2,7 @@ import type { AbilityDef, AbilityKit } from '../abilities/ability-def';
 import { ABILITY_KITS } from '../abilities/kits';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
 import { cleanParts, type SkinParts } from '../data/skins/part-library';
+import { type CustomAnimation, cleanAnimation, customProfile, NO_ANIMATION } from './custom-animation';
 
 /**
  * A custom fighter made in the Stickman Builder (plan Phase 4; owner decisions 09/12/2026: a constrained part library, abilities composed from existing ones,
@@ -30,6 +31,8 @@ export interface CustomFighter {
   /** Main body colour (0xRRGGBB), or null for the base fighter's own. */
   readonly skinColour: number | null;
   readonly parts: SkinParts;
+  /** Fighting style, move mix and edited keyframes (presentation only, Phase 4c). */
+  readonly animation: CustomAnimation;
   readonly abilities: Readonly<Record<AbilitySlot, AbilityRef>>;
 }
 
@@ -120,7 +123,15 @@ export function cleanCustomFighter(
   const colour = r.skinColour;
   const skinColour =
     typeof colour === 'number' && Number.isInteger(colour) && colour >= 0 && colour <= 0xffffff ? colour : null;
-  return { id, name, base: base.id, skinColour, parts: cleanParts(r.parts), abilities };
+  return {
+    id,
+    name,
+    base: base.id,
+    skinColour,
+    parts: cleanParts(r.parts),
+    animation: cleanAnimation(r.animation),
+    abilities,
+  };
 }
 
 /** A new custom fighter that starts as a copy of a built-in one (its own abilities, no parts). Null when the base has no kit. */
@@ -140,7 +151,7 @@ export function startFrom(
     abilities[slot] = { kit: def.abilityKit, slot: kit[slot] ? slot : 'a1' };
   }
   return cleanCustomFighter(
-    { id: newCustomId(name, taken), name, base, skinColour: null, parts: {}, abilities },
+    { id: newCustomId(name, taken), name, base, skinColour: null, parts: {}, animation: NO_ANIMATION, abilities },
     lib,
     kits,
   );
@@ -183,6 +194,7 @@ export function customCharacter(f: CustomFighter, lib: CharacterLibrary): Charac
       ...(f.skinColour !== null ? { skinColour: `#${f.skinColour.toString(16).padStart(6, '0')}` } : {}),
     },
     abilityKit: customKitId(f.id),
+    profiles: { ...base.profiles, animation: `${f.id}-anim` },
   };
 }
 
@@ -200,5 +212,14 @@ export function withCustomFighters(lib: CharacterLibrary, list: readonly CustomF
   return {
     ...lib,
     characters: { ...lib.characters, ...Object.fromEntries(list.map((f) => [f.id, customCharacter(f, lib)])) },
+    animation: {
+      ...lib.animation,
+      ...Object.fromEntries(
+        list.map((f) => {
+          const p = customProfile(f.id, lib.characters[f.base]!.profiles.animation, f.animation);
+          return [p.id, p];
+        }),
+      ),
+    },
   };
 }

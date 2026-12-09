@@ -1848,3 +1848,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Trade-offs:** custom fighters do not exist online or for other players. Admin editor UI follows in Phase 4b.
 - **Workspace (Phase 4b):** a "Stickman Builder" pane in the Admin Console's Fighters workspace (`src/builder/builder-pane.ts`): create from a base fighter, name, body colour, parts with their colours, one ability picker per slot, Test fight (`?character=custom-…`), delete. Custom fighters are left out of `playableFighters`/`adminCharacters` so tournaments, random draws and the fixed rosters never change.
 - **Status:** accepted.
+
+## TD-239: Animation editor for custom fighters (09/12/2026)
+- **Context:** the owner asked for the Animator editor after the Builder. The plan's open question (edit the 20 built-in fighters too?) was not answered, so the safe reading is used: custom fighters only.
+- **Decision:** a custom fighter carries `animation` (`src/builder/custom-animation.ts`): an idle/fighting style, a different built-in strike clip for any of 12 moves, and hand-edited chamber and strike poses (degrees, clamped). Edited poses become clips named `custom.<fighter>.<move>`, registered next to the built-in ones (`registerCustomClips`, never replacing one); a per-fighter animation profile extends the base fighter's profile, so every other state keeps the base's clips. The Builder pane shows a live picture of each pose drawn with the game's own `solveSkeleton`.
+- **Alternatives:** a full timeline editor with timing (timing is gameplay: hit windows come from the move set, so it needs limits and balance review); editing built-in fighters (needs reversible overrides and an online rule).
+- **Trade-offs:** poses are presentation only; hit timing and reach stay the base fighter's, so the drawn reach can disagree with the real hit. Procedural motions (walk, run, jump, guard) are not editable.
+- **Status:** accepted.

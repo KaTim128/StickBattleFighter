@@ -1083,6 +1083,11 @@
          field and the buttons below it (owner, 08/12/2026). The body scrolls instead. */
       .ac-body > * { flex: none; }
       .ac-bar, .ac-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .bd-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 8px 0 12px; }
+      .bd-key { display: flex; flex-direction: column; gap: 6px; }
+      .bd-key .ac-row { gap: 8px; }
+      .bd-key input[type='range'] { flex: 1 1 auto; min-width: 80px; }
+      .bd-pic { background: rgba(255, 255, 255, 0.04); border-radius: 10px; width: 120px; height: 120px; }
       .ac-scroll { overflow-y: auto; min-height: 0; max-height: min(52vh, 420px); display: flex; flex-direction: column; gap: 4px; }
       .ac-group { border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; padding: 3px 8px; }
       .ac-group > summary { cursor: pointer; font-weight: 700; padding: 2px 0; }

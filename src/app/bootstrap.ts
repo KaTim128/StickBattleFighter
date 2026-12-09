@@ -16,6 +16,7 @@ import { AudioClip, MusicLoop, musicFor } from '../audio/music';
 import { MusicDirector } from '../audio/music-director';
 import { pauseAudioWhenHidden } from '../audio/pause-when-hidden';
 import { SoundBoard } from '../audio/sound-board';
+import { registerCustomClips } from '../builder/custom-animation';
 import { registerCustomKits, withCustomFighters } from '../builder/custom-fighter';
 import { loadCustomFighters, saveCustomFighters } from '../builder/custom-store';
 import { readDraft } from '../characters/draft';
@@ -209,6 +210,7 @@ function tunedLibrary(): CharacterLibrary {
     overridden = library;
     const custom = loadCustomFighters(library);
     registerCustomKits(custom, library);
+    registerCustomClips(custom);
     tuned = withCustomFighters(library, custom);
   }
   return tuned;
