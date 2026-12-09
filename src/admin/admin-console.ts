@@ -31,7 +31,7 @@ import {
 export interface LoreCatalogueEntry {
   readonly key: string;
   readonly label: string;
-  readonly category: 'Fighters' | 'Abilities' | 'Game modes';
+  readonly category: 'Fighters' | 'Abilities' | 'Game modes' | 'Lines' | 'World';
   /** The group heading the entry sits under (a fighter, or "Modes"). */
   readonly group: string;
   /** The built-in text. */
@@ -94,6 +94,7 @@ export class AdminConsole {
   private serverReady: boolean | null = null;
   private live = new Map<DocKey, string>();
   private category: LoreCatalogueEntry['category'] = 'Fighters';
+  private loreSearch = '';
   private readonly body: HTMLDivElement;
   private readonly note: HTMLDivElement;
   private readonly tabs: HTMLDivElement;
@@ -656,7 +657,7 @@ export class AdminConsole {
 
   private lorePane(): void {
     const bar = el('div', 'ac-bar');
-    for (const c of ['Fighters', 'Abilities', 'Game modes'] as const)
+    for (const c of ['Fighters', 'Abilities', 'Game modes', 'Lines', 'World'] as const)
       bar.append(
         btn(
           c,
@@ -680,8 +681,30 @@ export class AdminConsole {
       ),
     );
     this.body.append(bar);
+    // Search (plan Phase 6): filters the shown category by name, group or current text.
+    const search = el('input', 'ac-input');
+    search.type = 'search';
+    search.placeholder = 'Search this category';
+    search.setAttribute('aria-label', 'Search lore');
+    search.dataset.lore = 'search';
+    search.value = this.loreSearch;
+    search.addEventListener('input', () => {
+      this.loreSearch = search.value;
+      this.render();
+      const again = this.body.querySelector<HTMLInputElement>('[data-lore="search"]');
+      again?.focus();
+      again?.setSelectionRange(again.value.length, again.value.length);
+    });
+    this.body.append(search);
+    const needle = this.loreSearch.trim().toLowerCase();
     const groups = new Map<string, LoreCatalogueEntry[]>();
-    for (const e of this.o.catalogue().filter((x) => x.category === this.category)) {
+    for (const e of this.o
+      .catalogue()
+      .filter(
+        (x) =>
+          x.category === this.category &&
+          (!needle || `${x.label} ${x.group} ${this.o.lore.text(x.key, x.fallback)}`.toLowerCase().includes(needle)),
+      )) {
       const list = groups.get(e.group) ?? [];
       list.push(e);
       groups.set(e.group, list);

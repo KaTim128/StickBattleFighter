@@ -1528,3 +1528,7 @@ No `PROTOCOL_VERSION` bump.
 - **Done (implemented and tested):** registry with Game Config on/off switches; Parkour (one course, checkpoints, moving platform, pit, timer, personal best); Zombie Survival (5 waves, 3 zombie kinds, auto-fire and Burst, extraction).
 - **Tests:** tsc, biome, unit 2204 passed (balance excluded), build, e2e for both modes on desktop and mobile.
 - **Limits:** greybox visuals, no sound, single course/arena, single player, difficulty untuned; Survival does not use DX07's real kit (TD-240).
+
+## Phase 6: Lore and Content (09/12/2026), partial
+- **Done:** Lines (victory/defeat) and World categories, search, result-card lines; TD-241. **Not done:** relations, other line kinds and hooks, a separate content document.
+- **Tests:** tsc, biome, unit 2208 passed (balance excluded), build, e2e lore-content and battle.

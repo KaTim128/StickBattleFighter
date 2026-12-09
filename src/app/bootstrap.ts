@@ -1250,6 +1250,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         group: f.displayName,
         fallback: f.description,
       });
+      // Lines (plan Phase 6): what the fighter says on winning and losing a 1 vs 1 Battle. Empty until the administrator writes one.
+      for (const [kind, label] of [
+        ['victory', 'Victory line'],
+        ['defeat', 'Defeat line'],
+      ] as const)
+        out.push({ key: `line:${f.id}-${kind}:desc`, label, category: 'Lines', group: f.displayName, fallback: '' });
       const kit = loadCharacter(f.id, tunedLibrary()).def.abilities;
       if (!kit) continue;
       for (const def of [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5, kit.ult]) {
@@ -1263,6 +1269,15 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           });
       }
     }
+    // World notes (plan Phase 6): places and the arena's story; empty until written.
+    for (const a of MENU_ARENAS)
+      out.push({ key: `arena:${a.id}:desc`, label: a.name, category: 'World', group: 'Arenas', fallback: '' });
+    for (const [id, label] of [
+      ['factions', 'Factions'],
+      ['history', 'History and events'],
+      ['secrets', 'Secrets and hidden lore'],
+    ] as const)
+      out.push({ key: `world:${id}:desc`, label, category: 'World', group: 'World notes', fallback: '' });
     for (const [id, m] of Object.entries(MODE_TEXT))
       out.push({ key: `mode:${id}:desc`, label: m.name, category: 'Game modes', group: 'Modes', fallback: m.text });
     return out;
@@ -1628,6 +1643,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         : winner === 'player'
           ? `You beat ${scene.dummyFighter.def.displayName}.`
           : `${scene.dummyFighter.def.displayName} won.`;
+      // The winner's victory line and the loser's defeat line, when the administrator wrote them (plan Phase 6).
+      const loser = winner === 'player' ? scene.dummyFighter : scene.playerFighter;
+      const quote = [
+        loreText(`line:${won.def.id}-victory:desc`, ''),
+        loreText(`line:${loser.def.id}-defeat:desc`, ''),
+      ].filter(Boolean);
       const row = document.createElement('div');
       row.className = 'fe-row';
       const pick = document.createElement('button');
@@ -1649,7 +1670,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         front.setOpen(true, 'modes');
       });
       row.append(pick, back);
-      card.append(h, p, row);
+      card.append(h, p);
+      for (const q of quote) {
+        const line = document.createElement('p');
+        line.className = 'battle-line';
+        line.textContent = `“${q}”`;
+        card.append(line);
+      }
+      card.append(row);
       document.body.appendChild(card);
       setPaused('result', true);
     };

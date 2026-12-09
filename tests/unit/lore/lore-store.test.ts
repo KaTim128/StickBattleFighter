@@ -33,6 +33,14 @@ describe('lore store (admin lore management)', () => {
     expect(lore.isEdited('mode:tournament:desc')).toBe(false);
   });
 
+  it('accepts the Lines and World keys (plan Phase 6) and still rejects unknown kinds', () => {
+    const lore = new LoreStore({}, storage());
+    expect(lore.setTemp('line:inferno-victory:desc', 'Burn bright.', '')).toBe(true);
+    expect(lore.setTemp('world:factions:desc', 'Two houses.', '')).toBe(true);
+    expect(lore.setTemp('secret:x:desc', 'no', '')).toBe(false);
+    expect(lore.text('line:inferno-victory:desc', '')).toBe('Burn bright.');
+  });
+
   it('lists changes for review', () => {
     const lore = new LoreStore({ 'arena:office:desc': 'old office', 'mode:tag:desc': 'old tag' }, storage());
     lore.setTemp('arena:office:desc', 'new office', 'builtin');

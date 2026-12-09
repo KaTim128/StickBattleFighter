@@ -1862,3 +1862,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** reusing `FightArenaScene` for zombies (rewrite risk for every existing fight, and per-fighter kits); full art.
 - **Trade-offs (honest):** both modes are greybox: simple drawn figures, one course, one arena, no sound, no online. Zombie Survival is DX07-themed but uses its own simple gun and Burst, not DX07's real kit; difficulty is untested by real players (only the wave flow is tested, with an invulnerable DX07). Mode switches are Game Config values, so a switched-off mode needs a published config to apply to everyone.
 - **Status:** accepted (MVP).
+
+## TD-241: Lore and Content: Lines and World, search (09/12/2026)
+- **Context:** the plan's Lore and Content centre proposed a new `content` document with entities and relations. The existing lore document already publishes through the Worker, history and restore.
+- **Decision:** a smaller step on the existing document: two new key kinds (`line:<fighter>-victory|defeat:desc`, `world:<id>:desc`; `arena:<id>:desc` now has an editor) and two new Admin Console categories (Lines, World) with a search box. The 1 vs 1 Battle result shows the winner's victory line and the loser's defeat line when written. Public Save of the new keys needs the Worker to be redeployed (its key check is shared code), which the existing deploy workflow does on a `src/**` change.
+- **Alternatives:** a separate `content` document with entities and relation links (more structure, a new publish route and migration; not done).
+- **Not done:** relations between entries, intro/interaction/announcement lines and their hooks in fights, an entity-per-fighter editor.
+- **Status:** accepted (partial against the plan).

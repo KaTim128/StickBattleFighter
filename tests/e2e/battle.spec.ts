@@ -50,6 +50,8 @@ test('1 vs 1 Battle, Fight: one opponent, one fight, then the result offers Figh
   await page.evaluate(() => (window as unknown as Debug).__stickmanDebug?.sceneRef?.endMatchNow());
   const card = page.locator('.battle-result');
   await expect(card).toBeVisible();
+  // No victory or defeat line is written, so the card carries none (plan Phase 6).
+  await expect(card.locator('.battle-line')).toHaveCount(0);
   await expect(card.locator('.battle-select')).toHaveText('Fighter Select');
   await expect(card.locator('.battle-modes')).toHaveText('Game Modes');
   await page.waitForTimeout(2500);
@@ -85,4 +87,51 @@ test('1 vs 1 Battle, Spectate: two AI fighters, Expert by default, you control n
   await expect(page.locator('.battle-result .team-title')).toContainText('WINS');
   await page.locator('.battle-result .battle-select').click();
   await expect(page.locator('.front-end [data-screen="select"]')).toBeVisible();
+});
+
+test('1 vs 1 Battle result shows the written victory and defeat lines (plan Phase 6)', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(slow(120_000));
+  await page.addInitScript(() => {
+    const ids = [
+      'aerion',
+      'base-stickman',
+      'bohemeth',
+      'chronos',
+      'geargrind',
+      'goliath',
+      'gunsmith',
+      'inferno',
+      'inkmaster',
+      'kenshiro',
+      'magix',
+      'necro',
+      'prismor',
+      'psion',
+      'rabbit',
+      'rampage',
+      'rawa',
+      'reson',
+      'shroud',
+      'training-dummy',
+      'vesper',
+      'vexoris',
+      'voltar',
+    ];
+    const lines: Record<string, string> = {};
+    for (const id of ids) {
+      lines[`line:${id}-victory:desc`] = 'Too easy.';
+      lines[`line:${id}-defeat:desc`] = 'Next time.';
+    }
+    localStorage.setItem('stickman-arena.lore-temp.v1', JSON.stringify(lines));
+  });
+  await toBattleSelect(page);
+  const select = page.locator('.front-end [data-screen="select"]');
+  await Promise.all([page.waitForURL(/mode=battle/), select.locator('.fe-battle-go').click()]);
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  await page.evaluate(() => (window as unknown as Debug).__stickmanDebug?.sceneRef?.endMatchNow());
+  const lines = page.locator('.battle-result .battle-line');
+  await expect(lines).toHaveCount(2);
+  await expect(lines.first()).toHaveText('“Too easy.”');
+  await expect(lines.nth(1)).toHaveText('“Next time.”');
 });

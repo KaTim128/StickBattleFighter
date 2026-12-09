@@ -1037,3 +1037,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Unit: registry order/visibility/switches (`tests/unit/modes/registry.test.ts`); parkour rules and a scripted full run of the course (`parkour.test.ts`); survival waves, spawn distance, burst, bites, loss, win (`survival.test.ts`).
 - [x] e2e desktop and mobile: `parkour.spec.ts`, `survival.spec.ts` (load, move, jump/shoot, restart, tile on Game Modes). Screenshots read by eye (mobile project).
 - [ ] Owner checks: how the course and the zombie waves feel to play (difficulty is not tuned), touch controls on a real phone (stick plus JUMP/BURST), no sound yet.
+
+## Lore and Content (09/12/2026, TD-241)
+- [x] Unit: new key kinds accepted, unknown rejected. e2e: Lines and World categories, search, victory/defeat lines on the 1 vs 1 result (`lore-content.spec.ts`, `battle.spec.ts`).
+- [ ] Owner check: first real Public Save of the new keys after the Worker redeploy; no relations or other line kinds yet.
