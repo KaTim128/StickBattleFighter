@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bracketSeeds, createTournament, recordResult, stillIn } from '../../../src/modes/tournament/tournament';
+import {
+  advance,
+  bracketSeeds,
+  createTournament,
+  nextInDrawOrder,
+  recordResult,
+  stillIn,
+} from '../../../src/modes/tournament/tournament';
 import {
   applyTournament,
   emptyBook,
@@ -118,5 +125,35 @@ describe('tournament statistics', () => {
     };
     expect(leaderboard(book).map((r) => r.fighter)).toEqual(['w', 'f', 's', 'q']);
     expect(rankScore(book.fighters.n)).toBeNull();
+  });
+});
+
+describe('auto-play order (owner, 09/12/2026)', () => {
+  it('follows the draw: top left down the left side, then top right down the right side, the player included', () => {
+    for (const size of [4, 8, 16]) {
+      const pool = Array.from({ length: 16 }, (_, i) => ({ fighter: `f${i}`, name: `F${i}` }));
+      const t = createTournament(size, { fighter: 'f0', name: 'You' }, pool, () => 0.3, {});
+      const order: string[] = [];
+      for (let m = nextInDrawOrder(t); m && t.stage === 0; m = nextInDrawOrder(t)) {
+        order.push(m.id);
+        recordResult(t, m.id, m.a!, 'played');
+      }
+      expect(order).toEqual(Array.from({ length: size / 2 }, (_, i) => `r0m${i}`));
+      expect(nextInDrawOrder(t)).toBeNull(); // the stage is done; the next one opens when it advances
+      advance(t);
+      expect(nextInDrawOrder(t)?.id.startsWith('r1')).toBe(true);
+    }
+  });
+
+  it('does not hold the player match back or move it first', () => {
+    const pool = Array.from({ length: 8 }, (_, i) => ({ fighter: `g${i}`, name: `G${i}` }));
+    const t = createTournament(8, { fighter: 'g0', name: 'You' }, pool, () => 0.3, {});
+    const playerSlot = t.rounds[0]!.findIndex((m) => m.a === 'p' || m.b === 'p');
+    for (let i = 0; i < playerSlot; i++) {
+      const m = nextInDrawOrder(t)!;
+      expect(m.id).toBe(`r0m${i}`);
+      recordResult(t, m.id, m.a!, 'played');
+    }
+    expect(nextInDrawOrder(t)!.id).toBe(`r0m${playerSlot}`);
   });
 });

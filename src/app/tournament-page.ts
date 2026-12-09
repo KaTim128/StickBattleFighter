@@ -6,7 +6,8 @@ import {
   entrant,
   fightersInRound,
   findMatch,
-  openAiMatches,
+  type Match,
+  nextInDrawOrder,
   playerMatch,
   recordResult,
   stageName,
@@ -222,14 +223,8 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
       return false;
     }
   };
-  /** The next battle auto-play would watch: the first open AI battle, or the player's own when they are only spectating. */
-  const nextWatchable = (): string | null => {
-    if (saved.state.champion) return null;
-    const open = openAiMatches(saved.state).find((m) => !m.winner);
-    if (open) return open.id;
-    const pm = playerMatch(saved.state);
-    return pm && !isPlayersOwn(saved, pm) ? pm.id : null;
-  };
+  /** The next battle auto-play starts: strictly the next one in draw order, the player's own included (owner, 09/12/2026). */
+  const nextAuto = (): Match | null => (saved.state.champion ? null : nextInDrawOrder(saved.state));
   const stopAutoplay = (): void => {
     if (autoTimer !== null) window.clearTimeout(autoTimer);
     autoTimer = null;
@@ -237,8 +232,8 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
   const scheduleAutoplay = (screen: TournamentScreen): void => {
     stopAutoplay();
     screen.autoplayOn = autoplayOn();
-    const id = screen.autoplayOn ? nextWatchable() : null;
-    if (!id) {
+    const next = screen.autoplayOn ? nextAuto() : null;
+    if (!next) {
       screen.autoplayNote = null;
       return;
     }
@@ -246,10 +241,10 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
     const tick = (): void => {
       if (!autoplayOn()) return;
       if (left <= 0) {
-        goToMatch(saved, id, true, ctx.muted);
+        goToMatch(saved, next.id, !isPlayersOwn(saved, next), ctx.muted);
         return;
       }
-      screen.autoplayNote = `next battle in ${left}…`;
+      screen.autoplayNote = `${isPlayersOwn(saved, next) ? 'your battle' : 'next battle'} in ${left}…`;
       screen.show(saved.state, tournamentHistory());
       left--;
       autoTimer = window.setTimeout(tick, 1000);

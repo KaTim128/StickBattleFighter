@@ -292,7 +292,7 @@ test('tournament: spectate a 4-fighter tournament to the champion with Skip Batt
   expect(errors).toEqual([]);
 });
 
-test('tournament: the Auto-play toggle starts the next watched battle by itself (no Watch click)', async ({
+test('tournament: the Auto-play toggle starts the next battle in draw order by itself (no Watch click)', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
@@ -344,7 +344,7 @@ test('tournament: the Auto-play toggle starts the next watched battle by itself 
   await expect(screen.locator('.tn-autoplay-box')).not.toBeChecked();
   // One click: ticking it re-renders the screen with a new, ticked box, and check() could click that new box too and untick it.
   await Promise.all([
-    page.waitForURL(/match=.*watch/, { timeout: slow(30_000) }),
+    page.waitForURL(/match=r0m0.*watch/, { timeout: slow(30_000) }), // draw order: the top-left match first, the spectated player's included
     screen.locator('.tn-autoplay-box').click(),
   ]);
 });

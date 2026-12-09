@@ -277,6 +277,15 @@ export function playerMatch(state: TournamentState): Match | null {
   return round?.find((m) => !m.winner && (m.a === 'p' || m.b === 'p') && m.a !== null && m.b !== null) ?? null;
 }
 
+/**
+ * The next battle in draw order (owner, 09/12/2026): the first undecided match of the current stage reading the bracket from the top left
+ * down the left side, then from the top right down the right side. Whether the player's fighter is in it makes no difference.
+ */
+export function nextInDrawOrder(state: TournamentState): Match | null {
+  const round = state.rounds[state.stage] ?? [];
+  return round.find((m) => !m.winner && m.a !== null && m.b !== null) ?? null;
+}
+
 /** The AI battles in the current stage still to be decided. */
 export function openAiMatches(state: TournamentState): Match[] {
   const round = state.rounds[state.stage] ?? [];
