@@ -1,3 +1,19 @@
+import {
+  ASSET_DIR,
+  ASSET_LIMITS,
+  ASSET_MANIFEST_PATH,
+  type AssetManifest,
+  base64ToBytes,
+  checkManifest,
+  cleanManifest,
+  emptyManifest,
+  fileNameFor,
+  isImageType,
+  parseManifest,
+  serializeManifest,
+  sha256HexOfBytes,
+  sniffType,
+} from '../assets/asset-manifest';
 import { checkLore, cleanLore, emptyLore, LORE_PATH, parseLore, serializeLore } from '../lore/lore-doc';
 import { checkConfig } from './config-check';
 import { CONFIG_PATH, cleanConfig, emptyConfig, parseConfig, serializeConfig } from './game-config';
@@ -181,7 +197,9 @@ const cleanLabel = (v: unknown, noun: string): string => {
 
 /** Whether a path belongs to the publish service, by the same table that serves it (the Worker forwards exactly these). */
 export function isPublishPath(pathname: string, docs: Readonly<Record<string, DocSpec>> = DOCS): boolean {
-  return Object.keys(docs).some((k) => pathname.startsWith(`/api/admin/${k}/`));
+  return (
+    pathname.startsWith('/api/admin/assets/') || Object.keys(docs).some((k) => pathname.startsWith(`/api/admin/${k}/`))
+  );
 }
 
 export interface RequestInfo {
@@ -192,6 +210,147 @@ export interface RequestInfo {
   readonly now?: number;
 }
 
+/** The admin-token check shared by every publish route: a wrong-token limit per address, then a constant-time compare. Null means allowed. */
+async function authorise(request: Request, env: PublishEnv, info: RequestInfo): Promise<Response | null> {
+  const client = info.client ?? 'unknown';
+  const now = info.now ?? Date.now();
+  const recent = (failures.get(client) ?? []).filter((t) => now - t < FAIL_WINDOW_MS);
+  if (recent.length >= MAX_FAILS) return fail(429, 'Too many wrong tokens. Wait ten minutes.');
+  const given = /^Bearer (.{1,200})$/.exec(request.headers.get('Authorization') ?? '')?.[1] ?? '';
+  if (!given || !(await sameSecret(given, env.ADMIN_TOKEN!))) {
+    failures.set(client, [...recent, now]);
+    return fail(401, 'The admin token is not right.');
+  }
+  failures.delete(client);
+  return null;
+}
+
+const MAX_ASSET_BODY_BYTES = 12 * 1_048_576;
+
+/**
+ * Public Save for the administrator's pictures and sounds (B7). Routes under `/api/admin/assets/`: `status`, `current` (the manifest and its hash) and
+ * `publish`. A publish carries the new manifest and the bytes of every file it does not already have; the server checks each file against its type, size
+ * cap and the SHA-256 in its name, writes the files that are new (content-addressed, so a file is never overwritten), and only then writes the manifest,
+ * which is the one file players read. The manifest write carries the same stale-review check as the other documents.
+ */
+async function handleAssets(
+  request: Request,
+  url: URL,
+  env: PublishEnv,
+  gh: typeof fetch,
+  info: RequestInfo,
+): Promise<Response> {
+  const route = /^\/api\/admin\/assets\/([a-z]+)$/.exec(url.pathname)?.[1] ?? '';
+  const method = request.method;
+  if (route === 'status' && method === 'GET') return json(200, { ok: true, configured: isConfigured(env) });
+  if (route !== 'current' && route !== 'publish') return fail(404, 'Not found.');
+  if (route === 'publish' ? method !== 'POST' : method !== 'GET') return fail(405, 'Wrong method.');
+  if (!isConfigured(env)) return fail(503, 'Public Save is not set up on this server yet.');
+  const denied = await authorise(request, env, info);
+  if (denied) return denied;
+  const now = info.now ?? Date.now();
+  const branch = env.CONFIG_BRANCH!;
+
+  try {
+    const current = await readFile(env, gh, ASSET_MANIFEST_PATH, branch);
+    if (route === 'current')
+      return json(200, {
+        ok: true,
+        manifest: current.text ? parseManifest(current.text) : emptyManifest(),
+        hash: await fileHash(current.text),
+        branch,
+      });
+
+    const raw = await request.text();
+    if (raw.length > MAX_ASSET_BODY_BYTES)
+      return fail(413, 'That is too much to publish at once. Publish fewer files.');
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return fail(400, 'Not valid JSON.');
+    }
+    if (typeof body.expectedHash !== 'string') return fail(400, 'Say which public version this was reviewed against.');
+    const problems = checkManifest(body.manifest);
+    if (problems.length > 0) return json(422, { ok: false, error: 'The asset list is not valid.', problems });
+    const next: AssetManifest = cleanManifest(body.manifest);
+
+    // Every file the new manifest names is either already in the public manifest or arrives with this request.
+    const known = new Set(
+      current.text
+        ? [
+            ...Object.values(parseManifest(current.text).images),
+            ...Object.values(parseManifest(current.text).sounds),
+          ].map((r) => r.file)
+        : [],
+    );
+    const refs = [...Object.values(next.images), ...Object.values(next.sounds)];
+    const sent = typeof body.files === 'object' && body.files !== null ? (body.files as Record<string, unknown>) : {};
+    const fresh = [...new Set(refs.map((r) => r.file))].filter((f) => !known.has(f));
+    if (fresh.length > ASSET_LIMITS.filesPerPublish)
+      return fail(400, `At most ${ASSET_LIMITS.filesPerPublish} new files per Public Save. Publish in two steps.`);
+    const bytesOf = new Map<string, Uint8Array>();
+    for (const file of fresh) {
+      const ref = refs.find((r) => r.file === file)!;
+      const b64 = sent[file];
+      if (typeof b64 !== 'string') return fail(400, 'A file is missing from the request.');
+      let bytes: Uint8Array;
+      try {
+        bytes = base64ToBytes(b64);
+      } catch {
+        return fail(400, 'A file is not valid.');
+      }
+      const cap = isImageType(ref.type) ? ASSET_LIMITS.imageBytes : ASSET_LIMITS.soundBytes;
+      if (bytes.length === 0 || bytes.length > cap || bytes.length !== ref.bytes)
+        return fail(422, 'A file is empty, too large, or not the size it was listed with.');
+      if (!sniffType(bytes, ref.type)) return fail(422, 'A file is not the kind of file it says it is.');
+      if (fileNameFor(await sha256HexOfBytes(bytes), ref.type) !== file)
+        return fail(422, 'A file does not match its name.');
+      bytesOf.set(file, bytes);
+    }
+
+    if ((await fileHash(current.text)) !== body.expectedHash)
+      return fail(409, 'The public assets have changed since you reviewed them. Reload the review and check again.');
+    const text = serializeManifest(next);
+    if (current.text === text) return fail(400, 'Nothing to publish: the public assets already have these values.');
+
+    for (const [file, bytes] of bytesOf) {
+      const path = `${ASSET_DIR}/${file}`;
+      if ((await readFile(env, gh, path, branch)).sha !== null) continue; // already there (content-addressed)
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const put = await github(env, gh, `contents/${path}`, {
+        method: 'PUT',
+        body: JSON.stringify({ message: `Assets: add ${file.slice(0, 12)} (Public Save)`, content: btoa(bin), branch }),
+      });
+      if (!put.ok) return fail(502, 'GitHub did not accept a file. Nothing was published.');
+    }
+    const label = cleanLabel(body.label, 'Assets');
+    const put = await github(env, gh, `contents/${ASSET_MANIFEST_PATH}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        message: `Assets: ${label} (Public Save ${new Date(now).toISOString()})`,
+        content: bytesToBase64(text),
+        branch,
+        ...(current.sha ? { sha: current.sha } : {}),
+      }),
+    });
+    if (put.status === 409 || put.status === 422)
+      return fail(409, 'The public assets changed while publishing. Reload the review and try again.');
+    if (!put.ok) return fail(502, 'GitHub did not accept the save. The asset list was not changed.');
+    const done = (await put.json()) as { commit?: { sha?: string; html_url?: string } };
+    return json(200, {
+      ok: true,
+      commit: done.commit?.sha ?? '',
+      url: done.commit?.html_url ?? '',
+      hash: await fileHash(text),
+    });
+  } catch (e) {
+    if (e instanceof UpstreamError) return fail(e.status, e.message);
+    return fail(500, 'The asset service failed.');
+  }
+}
+
 export async function handleConfigRequest(
   request: Request,
   env: PublishEnv,
@@ -199,6 +358,7 @@ export async function handleConfigRequest(
   info: RequestInfo = {},
 ): Promise<Response> {
   const url = new URL(request.url);
+  if (url.pathname.startsWith('/api/admin/assets/')) return handleAssets(request, url, env, gh, info);
   const docs = info.docs ?? DOCS;
   const m = /^\/api\/admin\/([a-z][a-z-]*)\/([a-z]+)$/.exec(url.pathname);
   const doc = m && Object.hasOwn(docs, m[1]!) ? docs[m[1]!] : undefined;
@@ -212,16 +372,9 @@ export async function handleConfigRequest(
   if (route === 'publish' ? method !== 'POST' : method !== 'GET') return fail(405, 'Wrong method.');
   if (!isConfigured(env)) return fail(503, 'Public Save is not set up on this server yet.');
 
-  const client = info.client ?? 'unknown';
+  const denied = await authorise(request, env, info);
+  if (denied) return denied;
   const now = info.now ?? Date.now();
-  const recent = (failures.get(client) ?? []).filter((t) => now - t < FAIL_WINDOW_MS);
-  if (recent.length >= MAX_FAILS) return fail(429, 'Too many wrong tokens. Wait ten minutes.');
-  const given = /^Bearer (.{1,200})$/.exec(request.headers.get('Authorization') ?? '')?.[1] ?? '';
-  if (!given || !(await sameSecret(given, env.ADMIN_TOKEN!))) {
-    failures.set(client, [...recent, now]);
-    return fail(401, 'The admin token is not right.');
-  }
-  failures.delete(client);
   const branch = env.CONFIG_BRANCH!;
 
   try {

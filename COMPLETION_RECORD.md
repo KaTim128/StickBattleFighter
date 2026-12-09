@@ -30,7 +30,7 @@ Sources: `docs/references/Stickman_Arena_Additional_Requirements_Addendum.docx` 
 | 7 | Lore and Content centre: entities, relations, lines | partially completed: the lore editor and Public Save exist; entities, relations and dialogue lines do not |
 | 8 | Game Mode Management | not started |
 | later | Parkour, DX07 Zombie Survival, further modes | not started |
-| B7 | Assets: images and sounds replaced locally | partially completed: local only, no Public Save of assets; melee-miss and ability-charge sound slots added (clash already existed as `clash-start`); per-ability projectile-miss sounds and extra image slots (portraits, ability icons, arena previews: arenas have no preview pictures in the menu yet) not done |
+| B7 | Assets: images and sounds replaced locally | partially completed: asset Public Save implemented (see DEVELOPMENT_PROGRESS 09/12/2026; the live publish to GitHub has not been exercised); melee-miss and ability-charge sound slots added (clash already existed as `clash-start`); per-ability projectile-miss sounds and extra image slots (portraits, ability icons, arena previews: arenas have no preview pictures in the menu yet) not done |
 
 ## Owner requests after the plan (all completed and verified unless noted)
 Gear Grind single launcher behind the head, wire and launcher following a knocked-down body, foe recovery, AI generator targeting (unit-verified, not watched), per-ability admin settings (Soul Drain 1 skeleton per 50 HP), tournament statistics, ranking and seeding, Participants board on the draw, shared tied ranks, first-round rivalries (later rounds not forced), Skip including the player's own fight, 16-fighter draw readability, admin Images with history and typed DELETE.

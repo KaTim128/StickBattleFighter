@@ -1016,3 +1016,6 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Gear Grind: one launcher behind his head; wire and launcher stay attached when he is knocked down; opponents get time to stand between rockets.
 
 - [ ] Admin > Assets > Audio: upload a sound for an ability, Play it, then fight with that ability and hear it instead of the built-in one; Reset brings the built-in one back (desktop and phone).
+
+- [ ] Asset Public Save (owner, with the admin token): Admin > Assets > Public Save > Review, tick, type PUBLISH. After the site redeploys, a second browser (no draft) shows the picture on its mode card and plays the replacement sound. A wrong token, or a second publish of the same drafts, is refused with a clear message.
+- [ ] Tournament auto-play: with Auto-play ticked, battles start in draw order from the top left down, then from the top right down, and the player's own battle starts when its turn comes.

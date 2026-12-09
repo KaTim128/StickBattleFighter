@@ -15,6 +15,7 @@ const ALL_TABS: AdminTab[] = [
   'lore',
   'images',
   'audio',
+  'assetsave',
   'presets',
   'permanent',
   'history',

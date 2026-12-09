@@ -130,6 +130,7 @@ const blobKey = (slot: string, id: string): string => `${slot}|${id}`;
 export class ImageStore {
   private book: ImageBook = { version: 1, slots: {} };
   private readonly urls = new Map<string, string>();
+  private published = new Map<string, string>();
 
   constructor(
     private readonly blobs: BlobBackend,
@@ -160,7 +161,19 @@ export class ImageStore {
 
   /** The picture to show for a slot (an object URL), or null for the built-in one. Synchronous, so screens can ask while they build. */
   url(id: string): string | null {
-    return this.urls.get(id) ?? null;
+    return this.urls.get(id) ?? this.published.get(id) ?? null;
+  }
+
+  /** The public pictures (slot id to site address, from the asset manifest): the layer under local drafts. */
+  setPublished(urls: ReadonlyMap<string, string>): void {
+    this.published = new Map(urls);
+    this.announce();
+  }
+
+  /** The file of the version on show for a slot (a local draft), for Public Save. Null when the slot has no draft. */
+  async activeBlob(slot: string): Promise<Blob | null> {
+    const active = this.book.slots[slot]?.active;
+    return active ? this.blobs.get(blobKey(slot, active)) : null;
   }
 
   /** The url of any version in the history (for previews); loads it on demand. */

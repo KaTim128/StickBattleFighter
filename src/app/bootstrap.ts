@@ -8,6 +8,8 @@ import { AdminConsole, type LoreCatalogueEntry } from '../admin/admin-console';
 import { isAdminName } from '../admin/local-access';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
 import { startImages } from '../assets/apply-images';
+import { AssetPublisher } from '../assets/asset-publisher';
+import { loadPublishedAssets } from '../assets/published-assets';
 import { AmbiencePlayer } from '../audio/ambience';
 import { customSounds, SOUNDS_CHANGED } from '../audio/custom-sounds';
 import { AudioClip, MusicLoop, musicFor } from '../audio/music';
@@ -299,6 +301,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   await customSounds()
     .load()
     .catch(() => undefined); // a blocked store just means the built-in sounds
+  void loadPublishedAssets(); // not awaited (a slow connection must not delay the menu): the pictures and sounds every player gets through the last Public Save, under any local draft
   const params = new URLSearchParams(window.location.search);
   // The tutorial is always played as Inferno (owner, 03/12/2026): whatever the address says, no other stickman.
   if (params.has('tutorial')) params.set('character', TUTORIAL_FIGHTER);
@@ -1300,6 +1303,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       },
     },
     lorePublisher: new LorePublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
+    assetPublisher: new AssetPublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
   });
   // Automatic updates (owner, 03/12/2026): an outdated tab reloads itself on a menu, never interrupts a fight, and cannot go online before it is current.
   const updater = new UpdateChecker({

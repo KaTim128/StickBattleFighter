@@ -9,6 +9,7 @@ export type AdminTab =
   | 'lore'
   | 'images'
   | 'audio'
+  | 'assetsave'
   | 'presets'
   | 'permanent'
   | 'history';
@@ -44,6 +45,7 @@ export const WORKSPACES: readonly Workspace[] = [
     tabs: [
       ['images', 'Images'],
       ['audio', 'Audio'],
+      ['assetsave', 'Public Save'],
     ],
   },
   {

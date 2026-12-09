@@ -31,7 +31,7 @@ type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 export class DocPublisher<T> {
   constructor(
     protected readonly baseUrl: string | undefined,
-    private readonly doc: 'config' | 'lore',
+    protected readonly doc: 'config' | 'lore' | 'assets',
     private readonly parseDoc: (raw: unknown) => T,
     private readonly fetchImpl: FetchLike = (u, i) => fetch(u, i),
   ) {}
@@ -41,7 +41,11 @@ export class DocPublisher<T> {
     return !!this.baseUrl;
   }
 
-  private async call(path: string, token: string | null, init?: RequestInit): Promise<Reply<Record<string, unknown>>> {
+  protected async call(
+    path: string,
+    token: string | null,
+    init?: RequestInit,
+  ): Promise<Reply<Record<string, unknown>>> {
     if (!this.baseUrl) return { ok: false, error: 'Public Save is not set up on this build.' };
     try {
       const res = await this.fetchImpl(`${this.baseUrl}/api/admin/${this.doc}/${path}`, {

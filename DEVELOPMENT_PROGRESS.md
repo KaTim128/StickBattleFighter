@@ -1496,3 +1496,11 @@ No `PROTOCOL_VERSION` bump (presentation only).
 | B7: new sound slots `whiff-miss` (melee swing near a foe that finds nothing) and `ability-charge` (wind-up of 0.3 s or longer, once per cast) in the Audio pane | completed and verified (unit catalogue test, scene integration test for the charge sound); the miss sound has no dedicated test |
 | B7: more image slots, asset Public Save | NOT DONE (see COMPLETION_RECORD) |
 No `PROTOCOL_VERSION` bump (sounds are presentation).
+
+## 09/12/2026: tournament auto-play order, asset Public Save
+| Item | Status |
+|---|---|
+| Auto-play follows the draw: first undecided match from the top left down the left side, then the top right down the right side, the player's own match included (it starts as a fight, others as watched battles) | completed and verified (unit test for 4, 8 and 16; e2e now expects the top-left match first) |
+| Asset Public Save: Worker routes `/api/admin/assets/*`, content-addressed files plus manifest (TD-237), admin "Public Save" tab under Assets (review, tick, type PUBLISH, token), published layer under local drafts | implemented and unit-tested (service with a fake GitHub: ordering, sniffing, hash, size, stale review, file cap; stores; planner); browser-checked that a public picture shows on the mode card. NOT exercised against the real GitHub or Worker: needs the admin token and a deploy, so the first live publish is an owner check |
+| Limits | Public Save adds or replaces only (no unpublish); 16 new files per publish; Worker redeploys itself on this push (deploy-worker workflow) |
+No `PROTOCOL_VERSION` bump.

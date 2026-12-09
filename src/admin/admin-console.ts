@@ -1,3 +1,5 @@
+import { ASSET_LIMITS, type AssetManifest } from '../assets/asset-manifest';
+import { type AssetPublisher, planAssets } from '../assets/asset-publisher';
 import { builtInImage, DELETE_WORD, IMAGE_LIMITS, IMAGE_SLOTS, images } from '../assets/image-store';
 import { customSounds, SOUND_LIMITS } from '../audio/custom-sounds';
 import { SoundBoard } from '../audio/sound-board';
@@ -52,6 +54,8 @@ export interface AdminConsoleOptions {
   readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender' | 'token'>;
   /** Publishes the lore to GitHub through the Worker (owner 03/12/2026: no manual downloads). Without a server address the lore file can only be downloaded. */
   readonly lorePublisher: LorePublisher;
+  /** Publishes the drafted pictures and sounds to GitHub through the Worker (B7). */
+  readonly assetPublisher?: AssetPublisher;
 }
 
 export interface ClashRow {
@@ -94,6 +98,7 @@ export class AdminConsole {
   /** The admin token, typed once for every Public Save button (memory only). */
   private readonly token = new TokenBox();
   private readonly loreGate: PublishGate<LoreDoc>;
+  private readonly assetGate: PublishGate<AssetManifest> | null;
   private versions: { ref: string; date: string; label: string }[] | null = null;
 
   constructor(
@@ -134,6 +139,22 @@ export class AdminConsole {
       },
       fallback: () => [],
     });
+    const assets = this.o.assetPublisher;
+    this.assetGate = assets
+      ? new PublishGate<AssetManifest>({
+          publisher: assets,
+          token: this.token,
+          what: 'pictures and sounds',
+          say: (t) => this.say(t),
+          rerender: () => this.render(),
+          hasChanges: () => this.hasAssetDrafts(),
+          stateKey: () => this.assetStateKey(),
+          build: (current) => this.buildAssets(assets, current),
+          label: (count) => `${count} picture or sound change${count === 1 ? '' : 's'}`,
+          onPublished: () => this.o.onChange(),
+          fallback: () => [el('p', 'ac-line ac-small', 'Public Save is not set up on this build.')],
+        })
+      : null;
   }
 
   get isOpen(): boolean {
@@ -207,6 +228,7 @@ export class AdminConsole {
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'images') this.imagesPane();
     else if (this.tab === 'audio') this.audioPane();
+    else if (this.tab === 'assetsave') this.assetSavePane();
     else if (this.tab === 'presets') this.presetsPane();
     else if (this.tab === 'permanent') this.permanentPane();
     else this.historyPane();
@@ -819,6 +841,54 @@ export class AdminConsole {
       list.append(this.changeRow(key, from, to));
     }
     return { next, list, count, problems: [] };
+  }
+
+  private hasAssetDrafts(): boolean {
+    return IMAGE_SLOTS.some((s) => images().slot(s.id).active !== null) || customSounds().ids().length > 0;
+  }
+
+  private assetStateKey(): string {
+    const pics = IMAGE_SLOTS.map((s) => `${s.id}=${images().slot(s.id).active ?? ''}`);
+    const sounds = customSounds()
+      .ids()
+      .map((id) => `${id}=${customSounds().entry(id)?.at}:${customSounds().entry(id)?.volume}`);
+    return [...pics, ...sounds].join('|');
+  }
+
+  private buildAssets(
+    publisher: AssetPublisher,
+    current: AssetManifest,
+  ): { next: AssetManifest; list: HTMLElement; count: number; problems: string[] } {
+    const { next, changes } = planAssets(current, publisher.local.manifest);
+    const list = el('div', 'ac-scroll');
+    for (const c of changes) {
+      const row = el('div', 'ac-change');
+      row.append(
+        el('strong', '', `${c.kind === 'picture' ? 'Picture' : 'Sound'}: ${c.id}`),
+        el('div', 'ac-to', c.what === 'new' ? 'new for every player' : 'replaces the public one'),
+      );
+      list.append(row);
+    }
+    const fresh = new Set([...Object.values(next.images), ...Object.values(next.sounds)].map((r) => r.file));
+    for (const r of [...Object.values(current.images), ...Object.values(current.sounds)]) fresh.delete(r.file);
+    const problems =
+      fresh.size > ASSET_LIMITS.filesPerPublish
+        ? [
+            `At most ${ASSET_LIMITS.filesPerPublish} new files per Public Save; this has ${fresh.size}. Reset some drafts and publish in two steps.`,
+          ]
+        : [];
+    return { next, list, count: changes.length, problems };
+  }
+
+  private assetSavePane(): void {
+    this.body.append(
+      el(
+        'p',
+        'ac-line',
+        'Public Save makes the pictures and sounds you have set on this device the ones every player sees and hears. Resetting a slot here does not remove a public one: publish a different file to replace it.',
+      ),
+    );
+    if (this.assetGate) this.body.append(...this.assetGate.render());
   }
 
   private changeRow(key: string, from: string, to: string): HTMLElement {

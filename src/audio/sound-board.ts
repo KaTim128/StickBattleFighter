@@ -938,7 +938,7 @@ export class SoundBoard {
   /** Decode every replacement (after unlock or a change in the Admin Console), so the first play already uses it. Resolves when they are ready. */
   warmCustom(): Promise<void> {
     const jobs: Promise<void>[] = [];
-    for (const id of customSounds().ids()) {
+    for (const id of customSounds().playableIds()) {
       const c = customSounds().get(id);
       if (c) jobs.push(this.startDecode(c.blob));
     }

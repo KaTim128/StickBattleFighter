@@ -56,6 +56,7 @@ export const clampVolume = (v: number): number =>
 export class CustomSounds {
   private book: SoundBook = { version: 1, sounds: {} };
   private readonly files = new Map<string, Blob>();
+  private published = new Map<string, { entry: SoundEntry; blob: Blob }>();
 
   constructor(
     private readonly blobs: BlobBackend,
@@ -85,7 +86,24 @@ export class CustomSounds {
   get(id: string): { entry: SoundEntry; blob: Blob } | null {
     const entry = this.book.sounds[id];
     const blob = this.files.get(id);
-    return entry && blob ? { entry, blob } : null;
+    // A draft on this device wins; otherwise the sound every player has through the last Public Save.
+    return entry && blob ? { entry, blob } : (this.published.get(id) ?? null);
+  }
+
+  /** Every sound id with a replacement in force (draft or public), for decoding them ahead of the first play. */
+  playableIds(): string[] {
+    return [...new Set([...this.ids(), ...this.published.keys()])];
+  }
+
+  /** The public replacements (from the asset manifest), the layer under local drafts. */
+  setPublished(sounds: ReadonlyMap<string, { entry: SoundEntry; blob: Blob }>): void {
+    this.published = new Map(sounds);
+    this.announce();
+  }
+
+  /** The public replacement for a sound id, if any. */
+  publishedEntry(id: string): SoundEntry | null {
+    return this.published.get(id)?.entry ?? null;
   }
 
   entry(id: string): SoundEntry | null {
