@@ -85,12 +85,12 @@ describe('interruption audit (spec 5.4)', () => {
   }
 
   it('Machine Gun Rampage and Overdrive Protocol are broken by a staggering hit', async () => {
-    for (const [id, ult] of [
-      ['gunsmith', 'machineGunRampage'],
-      ['geargrind', 'overdrive'],
+    for (const [id, slot, ult] of [
+      ['gunsmith', 'ult', 'machineGunRampage'],
+      ['geargrind', 'a3', 'overdrive'], // Overdrive is an ordinary ability since 08/12/2026
     ] as const) {
       const { scene, scenes, run, me, driving, hitMe } = await setup(id, 3);
-      expect(scene.abilities!.tryCast(me, 'ult', { x: scene.dummyFighter.x, y: scene.dummyFighter.y })).toBeNull();
+      expect(scene.abilities!.tryCast(me, slot, { x: scene.dummyFighter.x, y: scene.dummyFighter.y })).toBeNull();
       expect(me.caster!.cast?.def.id).toBe(ult);
       let seen = false;
       for (let i = 0; i < 150 && !seen; i++) {

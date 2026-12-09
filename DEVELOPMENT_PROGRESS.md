@@ -1419,3 +1419,16 @@ Known: the AI in bat form can only use a1 and a2 and does not bite with melee; n
 | Psion Mindstorm: objects break at the field edge, damage only to targets inside, targeting from inside only, Psion planted until the last object resolves | implemented and unit-verified at 8 angles; not watched in a browser |
 | `PROTOCOL_VERSION` 16, TD-230, spec §22 SUP-ULT-1 and §23, traceability ADD-4 to ADD-6 | done; Worker redeploy follows the Pages deploy |
 Known: Aerion's AI uses the old range band for the ultimate (not re-tuned). Long white streaks across the screen during ultimates exist in the previous build too (not caused here, not investigated further). Damage values are first values for owner playtesting.
+
+## 09/12/2026: B5, ability reworks (plan B5)
+| Item | Status |
+|---|---|
+| Voltar Voltage Rush chains between the nearest other enemies within 3 m (2 and 3 enemies) | completed and verified (unit test tests/unit/abilities/voltar-chain.test.ts; not watched in a browser) |
+| Kurojin Ink Breath ends with the Ink Monster (regression test fails without the fix) | completed and verified (scene test) |
+| Goliath Hit Me If You Dare: no knockdown, stagger or interrupt, payback 8 s; Overhand Smash heavy and 1 s stun; Titan Ground Smash 5.2 m, ring equals hit radius | completed and verified (scene tests; not watched in a browser) |
+| Necro: no healing anywhere; Soul Drain raises one skeleton per 15 HP really removed at a random valid spot (8 s, own cap of 6); Soul Tether chain 5 s with one-way damage return | completed and verified (scene tests incl. a "no healing in the kit" audit); purple chain drawn through the existing chain list, not looked at in a browser |
+| Geargrind: Overdrive Protocol is a3 at 80% power; Auto Repair (engine, wire, 15 HP/s, 20 s); Mechanical Upgrade (12 s armour, two shoulder launchers, rocket every 4 s with ground marker); Rocket Fist stretches the real arm | completed and verified (unit and scene tests, online duel sync test, browser screenshots desktop read by eye: engine and wire, launchers over the shoulders, fist). The reaching arm was only seen at the start of its reach in the screenshot; a phone was not checked |
+| 3 vs 3: the player's bench keeps equipped abilities | completed and verified (scene test). Online tag team still uses the standard four: PARTIALLY COMPLETED (needs a protocol change for per-crew loadouts) |
+| Landmine raised parts depth-sorted among the fighters | implemented and unit-verified (layer depth equals the mine's depth); no screenshot of walking in front of and behind a mine |
+| `PROTOCOL_VERSION` 17, TD-230 (written late) and TD-231, spec §22 SUP-B5-1 and §23 | done; Worker redeploy follows the Pages deploy |
+Known: the engine and wire are hurt by projectiles only (not melee or bursts). Balance: AI battles in `match-mode.test.ts` are less close (mean 0.52 left, bound moved 0.4 → 0.6); needs an owner balance pass. Magnetic Mine and Arc Coil are no longer in any kit (their world code stays).

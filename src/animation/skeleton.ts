@@ -11,6 +11,8 @@ export interface Limb {
   root: number;
   /** Middle joint bend (elbow or knee) relative to the upper bone. */
   bend: number;
+  /** Both bones this many times as long (Geargrind's Rocket Fist: the arm itself reaches out). Default 1. */
+  stretch?: number;
 }
 
 export interface Pose {
@@ -94,8 +96,9 @@ export function solveSkeleton(pose: Pose, bones: BoneLengths): SolvedSkeleton {
   // Arms hang from the shoulder relative to the torso's "down" direction.
   const torsoDown = pose.lean;
   const arm = (l: Limb): [Point, Point, Point] => {
-    const elbow = along(chest, torsoDown + l.root, bones.upperArm);
-    return [chest, elbow, along(elbow, torsoDown + l.root + l.bend, bones.foreArm)];
+    const st = l.stretch ?? 1;
+    const elbow = along(chest, torsoDown + l.root, bones.upperArm * st);
+    return [chest, elbow, along(elbow, torsoDown + l.root + l.bend, bones.foreArm * st)];
   };
   const leg = (l: Limb): [Point, Point, Point] => {
     const knee = along(pelvis, l.root, bones.thigh);

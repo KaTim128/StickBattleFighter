@@ -170,6 +170,8 @@ export class StickmanView {
   wingSpread = 0.3;
   /** 0..1 how far the armour plates have extended (Reinforced Plating). */
   plating = 0;
+  /** 0..1 Mechanical Upgrade's extra armour (Geargrind). */
+  upgrade = 0;
   /** A crystal weapon grown from his arms (Prismor), and how fully it has formed. */
   weapon: { kind: string; form: number } | null = null;
   /** 0..1 how fully the crystal armour covers him. */
@@ -262,6 +264,16 @@ export class StickmanView {
   private get clockS(): number {
     if (this.clockOverrideS !== null) return this.clockOverrideS;
     return typeof performance === 'undefined' ? 0 : (performance.now() - this.t0) / 1000;
+  }
+
+  /** How high the shoulders stand over the floor, in the rig's own metres. */
+  get shoulderRiseM(): number {
+    return this.bones.thigh + this.bones.shin + this.bones.spine;
+  }
+
+  /** How long one straight arm is in the rig's own metres (shoulder to hand). */
+  get armReachM(): number {
+    return this.bones.upperArm + this.bones.foreArm;
   }
 
   /**
@@ -518,6 +530,7 @@ export class StickmanView {
         eyeGlow: this.eyeGlow,
         wingSpread: this.wingSpread,
         plating: this.plating,
+        upgrade: this.upgrade,
         weapon: this.weapon,
         weaponStrike: this.weaponStrike,
         crystalArmour: this.crystalArmour,

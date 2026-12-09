@@ -3763,6 +3763,11 @@ export class FightArenaScene implements ArenaScene {
       if (lost > 0) target.retaliationLog.set(attacker.name, (target.retaliationLog.get(attacker.name) ?? 0) + lost);
     }
     if (result.outcome === 'ignored') return false;
+    // Mechanical Upgrade: his shoulder launchers took a share of that blow (they wear down; he is given the share back).
+    if (!target.combatant.isKo && this.abilities) {
+      const shared = this.abilities.world.launcherShare(target.name, hpBefore - target.combatant.hp);
+      if (shared > 0) target.combatant.heal(shared);
+    }
     this.tallyHit(attacker, target, hpBefore, wasDown, result.outcome);
     // Soul Tether: damage a bound fighter deals to its binder is dealt back to it, one way (the return is unguarded, so it never loops).
     if (attacker.tether?.by === target && attacker.tether.leftS > 0 && !attacker.combatant.isKo) {
@@ -5255,7 +5260,44 @@ export class FightArenaScene implements ArenaScene {
         const look = f.caster
           ? ABILITY_SLOTS.map((sl) => f.caster!.def(sl)).find((d) => d.delivery.type === 'fist')?.look
           : undefined;
-        return [{ x: f.x, y: f.y, dirX: fo.dirX, dirY: fo.dirY, extentM: fo.extentM, palette: look?.palette ?? null }];
+        const z = f.view ? f.view.shoulderRiseM * (f.def.sizeScale ?? 1) : 1.15;
+        return [
+          { x: f.x, y: f.y, z, dirX: fo.dirX, dirY: fo.dirY, extentM: fo.extentM, palette: look?.palette ?? null },
+        ];
+      }),
+      engines: world.repairs.flatMap((r) => {
+        const owner = this.fighterByName(r.casterId);
+        const d = r.def.delivery;
+        if (!owner?.view || d.type !== 'repair') return [];
+        return [
+          {
+            x: r.x,
+            y: r.y,
+            ownerX: owner.x,
+            ownerY: owner.y,
+            neckZ: owner.view.shoulderRiseM * (owner.def.sizeScale ?? 1),
+            k: Math.max(0, r.hp / d.engineHp),
+            cut: r.wireCut,
+            ageS: r.ageS,
+            palette: r.def.look?.palette ?? null,
+          },
+        ];
+      }),
+      launchers: world.launchers.flatMap((set) => {
+        const owner = this.fighterByName(set.casterId);
+        const d = set.def.delivery;
+        if (!owner?.view || d.type !== 'buff' || !d.launchers) return [];
+        const l = d.launchers;
+        return set.hp.map((hp, k) => ({
+          casterId: set.casterId,
+          x: owner.x,
+          y: owner.y,
+          shoulderZ: owner.view!.shoulderRiseM * (owner.def.sizeScale ?? 1),
+          side: (k % 2 === 0 ? -1 : 1) as -1 | 1,
+          k: Math.max(0, hp / l.hp),
+          charge: Math.max(0, Math.min(1, 1 - (set.fireInS[k] ?? 0) / l.intervalS)),
+          palette: set.def.look?.palette ?? null,
+        }));
       }),
       drones: world.drones.map((dr) => {
         const d = dr.def.delivery;
@@ -5764,6 +5806,10 @@ export class FightArenaScene implements ArenaScene {
     const platingTo = f.buff?.plating ? Math.min(1, f.buff.leftS / 0.4) : 0;
     f.view.plating += (platingTo - f.view.plating) * smoothing(8, frameDtS);
     if (Math.abs(f.view.plating - platingTo) < 1e-3) f.view.plating = platingTo;
+    // Mechanical Upgrade: the heavy suit and shoulder mounts for as long as his launchers stand.
+    const upgradeTo = this.abilities?.world.launchers.some((l) => l.casterId === f.name) ? 1 : 0;
+    f.view.upgrade += (upgradeTo - f.view.upgrade) * smoothing(8, frameDtS);
+    if (Math.abs(f.view.upgrade - upgradeTo) < 1e-3) f.view.upgrade = upgradeTo;
     // Blue Inferno: dark skin and blue flames ease in on the cast and out over its last half second.
     const blueTo = f.buff?.blueFlames ? Math.min(1, f.buff.leftS / 0.5) : 0;
     f.view.blueFire += (blueTo - f.view.blueFire) * smoothing(7, frameDtS);
@@ -5806,6 +5852,18 @@ export class FightArenaScene implements ArenaScene {
       v.gunMg = Math.min(1, Math.max(0, v.gunMg + (swapOn ? 1 : -1) * frameDtS * (v.gunKind === 'sg' ? 2.6 : 1.7)));
       if (f.combatant.isKo) v.gunMg = 0;
       pose = gunSwapPose(pose, v.gunMg, v.gunMgDir);
+      // Rocket Fist: the real front arm reaches out along the punch and draws back (no second arm is drawn).
+      const fistOut = c.isKo ? null : this.abilities?.world.fistOf(f.name);
+      if (fistOut) {
+        const sc = iso(fistOut.dirX * fistOut.extentM, fistOut.dirY * fistOut.extentM);
+        const dir = iso(fistOut.dirX, fistOut.dirY);
+        const ang = Math.max(-1.2, Math.min(1.2, Math.atan2(dir.y, Math.abs(dir.x) + 1e-3)));
+        const reach = Math.hypot(sc.x, sc.y) / (f.def.sizeScale ?? 1);
+        pose = {
+          ...pose,
+          armFront: { root: Math.PI / 2 - ang - pose.lean, bend: 0, stretch: Math.max(1, reach / v.armReachM) },
+        };
+      }
       // Firing: the arms and guns turn to point where the shots go (the muzzle on the enemy), up or down the screen as well as ahead.
       const aim = c.isKo ? null : this.abilities?.world.burstAim(f.name);
       if (aim) {

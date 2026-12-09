@@ -36,13 +36,14 @@ const run = (a: ReturnType<typeof arena>, seconds: number) => {
 };
 
 describe('Geargrind kit', () => {
-  it('has five distinct gadget abilities and Overdrive Protocol, with Mechanical Efficiency to sharpen the next gadget', () => {
+  it('has five distinct gadget abilities and the Mechanical Upgrade ultimate, with Mechanical Efficiency to sharpen the next gadget', () => {
     const all = [GEARGRIND_KIT.a1, GEARGRIND_KIT.a2, GEARGRIND_KIT.a3, GEARGRIND_KIT.a4, GEARGRIND_KIT.a5!];
     expect(new Set(all.map((a) => a.id)).size).toBe(5);
-    expect(GEARGRIND_KIT.ult.id).toBe('overdrive');
+    expect(GEARGRIND_KIT.ult.id).toBe('mechanicalUpgrade');
+    expect(GEARGRIND_KIT.a3.id).toBe('overdrive'); // owner 08/12/2026: Overdrive Protocol left the ultimate slot
+    expect(GEARGRIND_KIT.a5!.id).toBe('autoRepair');
     expect(GEARGRIND_KIT.passive?.id).toBe('efficiency');
-    for (const a of [GEARGRIND_KIT.a1, GEARGRIND_KIT.a2, GEARGRIND_KIT.a3, GEARGRIND_KIT.a5!, GEARGRIND_KIT.ult])
-      expect(a.payload.gadget, a.id).toBe(true);
+    for (const a of [GEARGRIND_KIT.a1, GEARGRIND_KIT.a2, GEARGRIND_KIT.a3]) expect(a.payload.gadget, a.id).toBe(true);
   });
 
   it('Rocket Fist extends, hits the first foe once, and comes back', () => {
@@ -102,21 +103,6 @@ describe('Geargrind kit', () => {
     expect(drone.hp).toBeLessThanOrEqual(0);
   });
 
-  it('Magnetic Mine tugs metal while armed, and when a foe comes close it holds them and drags them in before it bursts', () => {
-    const a = arena({ x: 6, y: 0 });
-    a.world.release('me', GEARGRIND_KIT.a3, { x: 3, y: 0 }, a.host);
-    run(a, 1.2);
-    expect(a.pulls.length).toBeGreaterThan(0);
-    expect(a.holds).toHaveLength(0); // nobody near yet
-    a.them.x = 3.4; // walks up to it
-    run(a, 0.1);
-    expect(a.holds).toEqual([0.5]);
-    run(a, 0.2);
-    const hit = a.hits.find((h) => h.target === 'foe');
-    expect(hit?.damage).toBe(GEARGRIND_KIT.a3.payload.damage);
-    expect(hit?.dirX).toBeLessThan(0); // pulled toward the mine, not away
-  });
-
   it('Reinforced Plating is a timed armour buff that cuts damage taken', () => {
     const d = GEARGRIND_KIT.a4.delivery;
     expect(d.type === 'buff' && d.plating).toBe(true);
@@ -124,13 +110,146 @@ describe('Geargrind kit', () => {
     expect(d.type === 'buff' && d.durationS).toBeGreaterThanOrEqual(6);
   });
 
-  it('Overdrive Protocol rushes in, lands four blows and finishes with a far bigger hydraulic blast', () => {
+  it('Overdrive Protocol (now an ordinary ability at about 80% of its old power) rushes in, lands four blows and finishes with a far bigger blast', () => {
     const a = arena({ x: 4, y: 0 });
-    a.world.release('me', GEARGRIND_KIT.ult, { x: 4, y: 0 }, a.host);
+    expect(GEARGRIND_KIT.a3.slot).toBe('a3');
+    expect(GEARGRIND_KIT.a3.payload.damage).toBeCloseTo(24 * 0.8, 0);
+    a.world.release('me', GEARGRIND_KIT.a3, { x: 4, y: 0 }, a.host);
     run(a, 4);
     const foe = a.hits.filter((h) => h.target === 'foe');
     expect(foe).toHaveLength(4);
     expect(foe[3]!.damage).toBeGreaterThanOrEqual(foe[0]!.damage * 2.5);
+  });
+
+  describe('Auto Repair', () => {
+    const d = GEARGRIND_KIT.a5!.delivery;
+    if (d.type !== 'repair') throw new Error('repair');
+    const arenaHealing = () => {
+      const a = arena();
+      const healed = { hp: 0 };
+      a.host.heal = (_id, amount) => {
+        healed.hp += amount;
+        return true;
+      };
+      return { ...a, healed };
+    };
+
+    it('mends 15 health a second for 20 seconds, then the engine goes quiet', () => {
+      const a = arenaHealing();
+      a.world.release('me', GEARGRIND_KIT.a5!, { x: 0, y: 0 }, a.host);
+      expect(a.world.repairs).toHaveLength(1);
+      run(a, 10);
+      expect(a.healed.hp).toBeCloseTo(150, 0);
+      run(a, 11);
+      expect(a.world.repairs).toHaveLength(0);
+      expect(a.healed.hp).toBeCloseTo(300, 0);
+    });
+
+    it('stops when the engine is destroyed by enemy shots', () => {
+      const a = arenaHealing();
+      a.world.release('me', GEARGRIND_KIT.a5!, { x: 1, y: 0 }, a.host);
+      const engine = a.world.repairs[0]!;
+      run(a, 1);
+      const before = a.healed.hp;
+      for (let i = 0; i < 6 && engine.hp > 0; i++) {
+        a.world.projectiles.push({
+          casterId: 'foe',
+          def: { ...GEARGRIND_KIT.a1, payload: { ...GEARGRIND_KIT.a1.payload, damage: 30 } },
+          x: engine.x,
+          y: engine.y,
+          dir: { x: 1, y: 0 },
+          travelledM: 0,
+          trail: [],
+        } as never);
+        run(a, 0.05);
+      }
+      expect(engine.hp).toBeLessThanOrEqual(0);
+      run(a, 0.1);
+      expect(a.world.repairs).toHaveLength(0);
+      const stopped = a.healed.hp;
+      run(a, 2);
+      expect(a.healed.hp).toBe(stopped);
+      expect(stopped).toBeGreaterThan(before);
+    });
+
+    it('stops when the wire is cut by a shot crossing it, or when he strays too far from the engine', () => {
+      const a = arenaHealing();
+      a.world.release('me', GEARGRIND_KIT.a5!, { x: 1, y: 0 }, a.host);
+      const engine = a.world.repairs[0]!;
+      a.world.projectiles.push({
+        casterId: 'foe',
+        def: GEARGRIND_KIT.a1,
+        x: (a.me.x + engine.x) / 2,
+        y: 0.05,
+        dir: { x: 1, y: 0 },
+        travelledM: 0,
+        trail: [],
+      } as never);
+      run(a, 0.05);
+      expect(engine.wireCut).toBe(true);
+      run(a, 0.1);
+      const stopped = a.healed.hp;
+      run(a, 2);
+      expect(a.healed.hp).toBe(stopped);
+      // Straying: a fresh engine, then he walks off.
+      const b = arenaHealing();
+      b.world.release('me', GEARGRIND_KIT.a5!, { x: 1, y: 0 }, b.host);
+      b.me.x = d.wireMaxM + 3;
+      run(b, 0.1);
+      expect(b.world.repairs).toHaveLength(0);
+    });
+  });
+
+  describe('Mechanical Upgrade', () => {
+    const u = GEARGRIND_KIT.ult.delivery;
+    if (u.type !== 'buff' || !u.launchers) throw new Error('upgrade');
+    const rockets = (a: ReturnType<typeof arena>) =>
+      a.world.telegraphs.filter((t) => t.def.id === 'mechanicalUpgrade-rocket');
+
+    it('upgrades his armour for 12 s and fires a ground-marked rocket from each living launcher every 4 s', () => {
+      const a = arena({ x: 5, y: 0 });
+      let buffed = 0;
+      a.host.buff = () => {
+        buffed++;
+      };
+      a.world.release('me', GEARGRIND_KIT.ult, { x: 0, y: 0 }, a.host);
+      expect(buffed).toBe(1);
+      expect(u.durationS).toBe(12);
+      expect(u.launchers!.intervalS).toBe(4);
+      run(a, 3.95);
+      let fired = 0;
+      const seen = new Set<unknown>();
+      for (let i = 0; i < 9 * 60; i++) {
+        a.world.update(1 / 60, a.host);
+        for (const t of rockets(a))
+          if (!seen.has(t)) {
+            seen.add(t);
+            fired++;
+          }
+      }
+      // 2 launchers over ~9 s of the remaining 8 s: a rocket each at about 4 s, 8 s (offset by half the interval for the second).
+      expect(fired).toBeGreaterThanOrEqual(3);
+      expect(fired).toBeLessThanOrEqual(5);
+      // After the 12 s the launchers are gone.
+      run(a, 1);
+      expect(a.world.launchers).toHaveLength(0);
+    });
+
+    it('the launchers take a share of the damage and, once wrecked, stop firing', () => {
+      const a = arena({ x: 5, y: 0 });
+      a.world.release('me', GEARGRIND_KIT.ult, { x: 0, y: 0 }, a.host);
+      const set = a.world.launchers[0]!;
+      const back = a.world.launcherShare('me', 100);
+      expect(back).toBeCloseTo(100 * u.launchers!.share, 5);
+      expect(set.hp[0]! + set.hp[1]!).toBeCloseTo(2 * u.launchers!.hp - back, 5);
+      // Soak until both are gone: it never gives back more than they had.
+      let total = back;
+      for (let i = 0; i < 20; i++) total += a.world.launcherShare('me', 200);
+      expect(total).toBeCloseTo(2 * u.launchers!.hp, 5);
+      expect(set.hp).toEqual([0, 0]);
+      run(a, 10);
+      expect(rockets(a)).toHaveLength(0);
+    });
   });
 });
 

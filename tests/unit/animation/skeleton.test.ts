@@ -269,3 +269,21 @@ describe('StickmanAnimator', () => {
     expect(anim.weights.walk).toBeGreaterThan(0.5);
   });
 });
+
+describe('stretched limbs (Geargrind Rocket Fist)', () => {
+  it('an arm with stretch 2 reaches twice as far from the shoulder, along the same direction', () => {
+    const bones = { spine: 0.5, neck: 0.1, headRadius: 0.15, upperArm: 0.3, foreArm: 0.3, thigh: 0.4, shin: 0.4 };
+    const base = {
+      lean: 0,
+      head: 0,
+      armBack: { root: 0, bend: 0 },
+      legFront: { root: 0, bend: 0 },
+      legBack: { root: 0, bend: 0 },
+    };
+    const one = solveSkeleton({ ...base, armFront: { root: 1.5, bend: 0 } }, bones);
+    const two = solveSkeleton({ ...base, armFront: { root: 1.5, bend: 0, stretch: 2 } }, bones);
+    const reach = (s: typeof one) => Math.hypot(s.armFront[2].x - s.armFront[0].x, s.armFront[2].y - s.armFront[0].y);
+    expect(reach(two)).toBeCloseTo(reach(one) * 2, 5);
+    expect(two.armFront[2].x).toBeGreaterThan(one.armFront[2].x);
+  });
+});

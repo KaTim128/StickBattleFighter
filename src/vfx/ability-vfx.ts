@@ -235,9 +235,35 @@ export interface AbilityVfxInput {
   readonly fists?: readonly {
     readonly x: number;
     readonly y: number;
+    /** Shoulder height over the floor: the arm and the knuckles are at this height. */
+    readonly z: number;
     readonly dirX: number;
     readonly dirY: number;
     readonly extentM: number;
+    readonly palette: Palette | null;
+  }[];
+  /** Auto Repair engines (Geargrind): the box, the end of the wire at the owner's neck, how much durability is left (0..1), and whether the wire is cut. */
+  readonly engines?: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly ownerX: number;
+    readonly ownerY: number;
+    /** The owner's neck height over the floor. */
+    readonly neckZ: number;
+    readonly k: number;
+    readonly cut: boolean;
+    readonly ageS: number;
+    readonly palette: Palette | null;
+  }[];
+  /** Mechanical Upgrade shoulder launchers: whose, which shoulder (-1 or 1), health left (0..1), and how close the next rocket is (0..1). */
+  readonly launchers?: readonly {
+    readonly casterId: string;
+    readonly x: number;
+    readonly y: number;
+    readonly shoulderZ: number;
+    readonly side: -1 | 1;
+    readonly k: number;
+    readonly charge: number;
     readonly palette: Palette | null;
   }[];
   /** Combat drones hovering by their owners, and how much durability they have left (0..1). */
@@ -1517,6 +1543,10 @@ export class AbilityVfx {
       const pulse = 0.75 + 0.25 * Math.sin(t * 22);
       // The ring takes its element's colour for wind dives; everything else keeps the warning orange.
       const tp = tg.def.look?.airBody === 'wind' || tg.def.look?.telegraph ? tg.def.look.palette : FIRE;
+      if (tg.def.vfx === 'launcher-rocket') {
+        this.drawRocket(f, g, tg, input, k, t);
+        continue;
+      }
       if (tg.def.vfx === 'raja-paya') {
         drawRootsWarning(f, g, tg, tg.def.look?.palette ?? FIRE, t);
         continue;
@@ -2037,18 +2067,12 @@ export class AbilityVfx {
         f.circle(p.x, p.y, 0.12 + 0.2 * near).stroke({ width: 0.03, color: pal.core, alpha: 0.5 * near });
       }
     }
-    // Rocket Fist: the arm extends from the shoulder as a segmented steel cable with a spiked-knuckle fist and a rocket flame behind it.
+    // Rocket Fist: the fighter's own front arm reaches out (the rig stretches it), so only the knuckle hardware and the rocket flame are drawn here,
+    // at the hand: the same shoulder-height point the arm ends on.
     for (const fs of input.fists ?? []) {
       const pal = fs.palette ?? FIRE;
-      const a = iso(fs.x, fs.y, 1.15);
-      const b = iso(fs.x + fs.dirX * fs.extentM, fs.y + fs.dirY * fs.extentM, 1.15);
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.12, color: 0x14161a, cap: 'round' });
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.075, color: 0x6d7684, cap: 'round' });
-      const segs = Math.max(1, Math.floor(fs.extentM / 0.35));
-      for (let i = 1; i <= segs; i++) {
-        const k = i / (segs + 0.5);
-        g.circle(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 0.06).fill(0x2a2e35);
-      }
+      const a = iso(fs.x, fs.y, fs.z);
+      const b = iso(fs.x + fs.dirX * fs.extentM, fs.y + fs.dirY * fs.extentM, fs.z);
       const ang = Math.atan2(b.y - a.y, b.x - a.x);
       const tail = { x: b.x - Math.cos(ang) * 0.22, y: b.y - Math.sin(ang) * 0.22 };
       f.poly([
@@ -2063,6 +2087,34 @@ export class AbilityVfx {
       g.circle(b.x, b.y, 0.17).fill(0x2a2e35);
       g.circle(b.x, b.y, 0.13).fill(0x6d7684);
       g.circle(b.x + Math.cos(ang) * 0.1, b.y + Math.sin(ang) * 0.1, 0.05).fill(pal.hot);
+    }
+
+    // Auto Repair: a bolted steel engine on a base with a spinning fan, a glowing core window, hazard stripes, a smoking exhaust and a health bar;
+    // a cable with a plug runs to the owner's neck (a cut cable hangs loose and sparks).
+    for (const en of input.engines ?? []) this.drawEngine(f, g, en, t);
+
+    // Mechanical Upgrade: a rocket launcher over each shoulder, tilted back, glowing as the next rocket nears; a wrecked one smokes.
+    for (const ln of input.launchers ?? []) {
+      const pal = ln.palette ?? FIRE;
+      const c = iso(ln.x, ln.y, ln.shoulderZ + 0.1);
+      const bx = c.x + ln.side * 0.26;
+      if (ln.k <= 0) {
+        f.circle(bx, c.y - 0.1 - ((t * 0.6) % 0.3), 0.07).fill({ color: 0x55555c, alpha: 0.5 });
+        continue;
+      }
+      const tube = [
+        bx - 0.09,
+        c.y + 0.05,
+        bx + 0.09,
+        c.y + 0.05,
+        bx + 0.07 + ln.side * 0.08,
+        c.y - 0.3,
+        bx - 0.07 + ln.side * 0.08,
+        c.y - 0.3,
+      ];
+      g.poly(tube).fill(ln.k > 0.35 ? 0x4b525e : 0x6b4a3a);
+      g.poly(tube).stroke({ width: 0.025, color: 0x14161a });
+      g.circle(bx + ln.side * 0.08, c.y - 0.32, 0.06).fill({ color: pal.bright, alpha: 0.25 + 0.7 * ln.charge });
     }
 
     // Combat drone: a small hovering disc with a turning rotor, a red-orange eye that tracks its target, and a thin
@@ -2589,6 +2641,210 @@ export class AbilityVfx {
         });
       }
     }
+  }
+
+  /** Geargrind's Auto Repair engine and its cable. */
+  private drawEngine(f: Graphics, g: Graphics, en: NonNullable<AbilityVfxInput['engines']>[number], t: number): void {
+    const pal = en.palette ?? FIRE;
+    const dead = en.k <= 0;
+    const hx = 0.46;
+    const hy = 0.32;
+    const hz = 0.8;
+    const P = (dx: number, dy: number, z: number) => iso(en.x + dx, en.y + dy, z);
+    const poly = (pts: { x: number; y: number }[], fill: number, edge = 0x14161a) => {
+      const flat = pts.flatMap((p) => [p.x, p.y]);
+      g.poly(flat).fill(fill);
+      g.poly(flat).stroke({ width: 0.03, color: edge, alpha: 1 });
+    };
+    const shadow = P(0, 0, 0);
+    g.ellipse(shadow.x, shadow.y, 0.8, 0.8 * ISO_T).fill({ color: 0x000000, alpha: 0.3 });
+    // A low base plate, then the body: left face, right face and a top.
+    poly(
+      [
+        P(-hx - 0.08, -hy - 0.08, 0),
+        P(hx + 0.08, -hy - 0.08, 0),
+        P(hx + 0.08, hy + 0.08, 0),
+        P(-hx - 0.08, hy + 0.08, 0),
+      ],
+      0x2a2e35,
+    );
+    poly([P(-hx, hy, 0.08), P(hx, hy, 0.08), P(hx, hy, hz), P(-hx, hy, hz)], dead ? 0x2f333a : 0x434a56);
+    poly([P(hx, -hy, 0.08), P(hx, hy, 0.08), P(hx, hy, hz), P(hx, -hy, hz)], dead ? 0x24272d : 0x363c46);
+    poly([P(-hx, -hy, hz), P(hx, -hy, hz), P(hx, hy, hz), P(-hx, hy, hz)], dead ? 0x3a3f48 : 0x5a6270);
+    // Hazard stripe along the front face and a row of bolts.
+    for (let i = 0; i < 6; i++) {
+      const x0 = -hx + (i / 6) * hx * 2;
+      const x1 = x0 + (hx * 2) / 12;
+      poly(
+        [P(x0, hy, 0.12), P(x1, hy, 0.12), P(x1, hy, 0.2), P(x0, hy, 0.2)],
+        i % 2 === 0 ? 0xd8c63a : 0x14161a,
+        0x14161a,
+      );
+    }
+    for (let i = 0; i < 4; i++) {
+      const b = P(-hx + 0.1 + i * ((hx * 2 - 0.2) / 3), hy, hz - 0.07);
+      g.circle(b.x, b.y, 0.025).fill(0xc9d1b0);
+    }
+    // Core window: a glowing slot that flickers while it works and goes dark when it is dead or cut.
+    const live = !dead && !en.cut;
+    const glow = live ? 0.65 + 0.35 * Math.sin(en.ageS * 11) : 0.12;
+    poly([P(-hx * 0.7, hy, 0.32), P(-hx * 0.05, hy, 0.32), P(-hx * 0.05, hy, 0.62), P(-hx * 0.7, hy, 0.62)], 0x0c0d10);
+    const w0 = P(-hx * 0.62, hy, 0.38);
+    const w1 = P(-hx * 0.13, hy, 0.56);
+    g.rect(w0.x, w1.y, w1.x - w0.x, w0.y - w1.y).fill({ color: live ? pal.bright : 0x6b4a3a, alpha: glow });
+    f.circle((w0.x + w1.x) / 2, (w0.y + w1.y) / 2, 0.4).fill({ color: pal.hot, alpha: 0.18 * glow });
+    // A cooling fan on the side face that spins while it runs.
+    const fan = P(hx, 0, 0.42);
+    g.ellipse(fan.x, fan.y, 0.14, 0.17).fill(0x0c0d10);
+    const spin = live ? t * 30 : 0.4;
+    for (let i = 0; i < 3; i++) {
+      const a0 = spin + (i * Math.PI * 2) / 3;
+      g.moveTo(fan.x, fan.y)
+        .lineTo(fan.x + Math.cos(a0) * 0.12, fan.y + Math.sin(a0) * 0.15)
+        .stroke({ width: 0.035, color: 0x9aa3b2, cap: 'round' });
+    }
+    // Exhaust stack with puffs of smoke, thicker when the engine is hurt.
+    const stack = P(-hx * 0.55, -hy * 0.5, hz);
+    g.rect(stack.x - 0.06, stack.y - 0.3, 0.12, 0.3).fill(0x2a2e35);
+    g.rect(stack.x - 0.075, stack.y - 0.32, 0.15, 0.05).fill(0x14161a);
+    if (!dead) {
+      const puffs = en.k < 0.5 ? 4 : 2;
+      for (let i = 0; i < puffs; i++) {
+        const u = (t * 0.9 + i / puffs) % 1;
+        f.circle(stack.x + Math.sin(t * 3 + i) * 0.05 + u * 0.1, stack.y - 0.34 - u * 0.7, 0.05 + 0.1 * u).fill({
+          color: en.k < 0.5 ? 0x3c3c42 : 0x777780,
+          alpha: 0.5 * (1 - u),
+        });
+      }
+    }
+    // Health bar over it.
+    const top = P(0, 0, hz + 0.45);
+    g.rect(top.x - 0.32, top.y, 0.64, 0.07).fill({ color: 0x000000, alpha: 0.65 });
+    g.rect(top.x - 0.31, top.y + 0.01, 0.62 * Math.max(0, en.k), 0.05).fill(
+      en.k > 0.5 ? 0x6bd36b : en.k > 0.25 ? 0xe8c24a : 0xe0503a,
+    );
+    // The cable: a thick dark sheath with a lighter core, a plug at the neck and a socket on the engine.
+    const neck = iso(en.ownerX, en.ownerY, en.neckZ);
+    const sock = P(-hx, 0, hz * 0.75);
+    if (!en.cut) {
+      const mid = { x: (neck.x + sock.x) / 2, y: Math.max(neck.y, sock.y) + 0.22 };
+      g.moveTo(neck.x, neck.y)
+        .quadraticCurveTo(mid.x, mid.y, sock.x, sock.y)
+        .stroke({ width: 0.07, color: 0x0c0d10, cap: 'round' });
+      g.moveTo(neck.x, neck.y)
+        .quadraticCurveTo(mid.x, mid.y, sock.x, sock.y)
+        .stroke({ width: 0.035, color: live ? pal.hot : 0x6b4a3a, alpha: 0.9, cap: 'round' });
+      // Energy beads run along it toward him while it mends.
+      if (live)
+        for (let i = 0; i < 3; i++) {
+          const u = 1 - ((t * 0.9 + i / 3) % 1);
+          const bx = (1 - u) * (1 - u) * neck.x + 2 * (1 - u) * u * mid.x + u * u * sock.x;
+          const by = (1 - u) * (1 - u) * neck.y + 2 * (1 - u) * u * mid.y + u * u * sock.y;
+          g.circle(bx, by, 0.035).fill({ color: pal.core, alpha: 0.9 });
+        }
+      g.circle(neck.x, neck.y, 0.05).fill(0x9aa3b2);
+      g.circle(sock.x, sock.y, 0.05).fill(0x9aa3b2);
+    } else {
+      g.moveTo(neck.x, neck.y)
+        .quadraticCurveTo(neck.x, neck.y + 0.35, neck.x - 0.1, neck.y + 0.55)
+        .stroke({ width: 0.06, color: 0x0c0d10, cap: 'round' });
+      g.moveTo(sock.x, sock.y)
+        .quadraticCurveTo(sock.x, sock.y + 0.3, sock.x + 0.12, sock.y + 0.5)
+        .stroke({ width: 0.06, color: 0x0c0d10, cap: 'round' });
+      if (Math.sin(t * 25) > 0) {
+        g.circle(neck.x - 0.1, neck.y + 0.55, 0.06).fill({ color: pal.core, alpha: 0.95 });
+        g.circle(sock.x + 0.12, sock.y + 0.5, 0.06).fill({ color: pal.core, alpha: 0.95 });
+      }
+    }
+  }
+
+  /**
+   * One Mechanical Upgrade rocket: it climbs out of the launcher on a flame, then comes down steeply onto a spot marked with a closing crosshair,
+   * which is the same circle the blast covers. `k` is the warning's progress (0..1).
+   */
+  private drawRocket(f: Graphics, g: Graphics, tg: Telegraph, input: AbilityVfxInput, k: number, t: number): void {
+    const pal = tg.def.look?.palette ?? FIRE;
+    const pulse = 0.7 + 0.3 * Math.sin(t * 20);
+    // The ground marker: the blast circle, a closing inner ring, crosshair ticks and hazard dashes.
+    f.circle(tg.x, tg.y, tg.radiusM).fill({ color: pal.deep, alpha: 0.16 + 0.14 * k });
+    f.circle(tg.x, tg.y, tg.radiusM).stroke({ width: 0.06, color: pal.bright, alpha: pulse });
+    f.circle(tg.x, tg.y, tg.radiusM * (1 - 0.85 * k)).stroke({ width: 0.04, color: pal.core, alpha: 0.8 });
+    for (let i = 0; i < 4; i++) {
+      const a0 = (i * Math.PI) / 2 + k * 1.2;
+      f.moveTo(tg.x + Math.cos(a0) * tg.radiusM * 0.55, tg.y + Math.sin(a0) * tg.radiusM * 0.55)
+        .lineTo(tg.x + Math.cos(a0) * tg.radiusM * 1.1, tg.y + Math.sin(a0) * tg.radiusM * 1.1)
+        .stroke({ width: 0.05, color: pal.bright, alpha: 0.85 });
+    }
+    const launcher = (input.launchers ?? []).find((l) => l.casterId === tg.casterId);
+    const split = 0.3;
+    let pos: { x: number; y: number };
+    let dirY: number;
+    if (k < split) {
+      // Climbing out of the shoulder, straight up.
+      const u = k / split;
+      const rise = 0.4 + u * u * 6;
+      const o = launcher ? iso(launcher.x, launcher.y, launcher.shoulderZ + rise) : iso(tg.x, tg.y, 6);
+      pos = { x: o.x + (launcher ? launcher.side * 0.3 : 0), y: o.y };
+      dirY = -1;
+      this.emitAt(launcher?.x ?? tg.x, launcher?.y ?? tg.y, (launcher?.shoulderZ ?? 1) + rise, 2, 0.3, 0.45, 0.12);
+    } else {
+      // Falling on the marker from high above.
+      const u = (k - split) / (1 - split);
+      const z = 0.35 + (1 - u * u) * 9;
+      pos = iso(tg.x, tg.y, z);
+      dirY = 1;
+      this.emitAt(tg.x, tg.y, z + 0.4, 2, 0.3, 0.5, 0.13);
+    }
+    // The rocket: a pointed steel body with fins and a hot nose band, flame behind it.
+    const sgn = dirY;
+    f.poly([
+      pos.x - 0.08,
+      pos.y - sgn * 0.3,
+      pos.x + 0.08,
+      pos.y - sgn * 0.3,
+      pos.x + 0.02,
+      pos.y - sgn * (0.7 + 0.15 * pulse),
+      pos.x - 0.02,
+      pos.y - sgn * (0.7 + 0.15 * pulse),
+    ]).fill({
+      color: pal.hot,
+      alpha: 0.85,
+    });
+    f.circle(pos.x, pos.y - sgn * 0.3, 0.2).fill({ color: pal.bright, alpha: 0.3 });
+    g.poly([
+      pos.x - 0.1,
+      pos.y - sgn * 0.3,
+      pos.x + 0.1,
+      pos.y - sgn * 0.3,
+      pos.x + 0.1,
+      pos.y + sgn * 0.15,
+      pos.x,
+      pos.y + sgn * 0.4,
+      pos.x - 0.1,
+      pos.y + sgn * 0.15,
+    ]).fill(0x6d7684);
+    g.poly([
+      pos.x - 0.1,
+      pos.y - sgn * 0.3,
+      pos.x + 0.1,
+      pos.y - sgn * 0.3,
+      pos.x + 0.1,
+      pos.y + sgn * 0.15,
+      pos.x,
+      pos.y + sgn * 0.4,
+      pos.x - 0.1,
+      pos.y + sgn * 0.15,
+    ]).stroke({ width: 0.025, color: 0x14161a });
+    g.rect(pos.x - 0.1, pos.y + sgn * 0.12 - (sgn > 0 ? 0 : 0.06), 0.2, 0.06).fill(pal.hot);
+    for (const side of [-1, 1])
+      g.poly([
+        pos.x + side * 0.1,
+        pos.y - sgn * 0.3,
+        pos.x + side * 0.2,
+        pos.y - sgn * 0.42,
+        pos.x + side * 0.1,
+        pos.y - sgn * 0.12,
+      ]).fill(0x3a3f48);
   }
 
   /**

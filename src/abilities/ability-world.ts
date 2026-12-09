@@ -314,6 +314,26 @@ export interface Decoy {
   readonly lifeS: number;
 }
 
+/** Auto Repair's engine box and wire (see `RepairDelivery`). */
+export interface Repair {
+  readonly casterId: string;
+  readonly def: AbilityDef;
+  readonly x: number;
+  readonly y: number;
+  hp: number;
+  ageS: number;
+  wireCut: boolean;
+}
+
+/** Mechanical Upgrade's shoulder launchers: each one's remaining hit points (0 = destroyed) and when it fires next. */
+export interface LauncherSet {
+  readonly casterId: string;
+  readonly def: AbilityDef;
+  ageS: number;
+  readonly hp: number[];
+  readonly fireInS: number[];
+}
+
 export interface Drone {
   readonly casterId: string;
   readonly def: AbilityDef;
@@ -760,6 +780,8 @@ export class AbilityWorld {
   /** Temporal Echo marks waiting to snap their target back (Chronos). */
   readonly echoes: { casterId: string; def: AbilityDef; targetId: string; at: Vec2; leftS: number }[] = [];
   readonly drones: Drone[] = [];
+  readonly repairs: Repair[] = [];
+  readonly launchers: LauncherSet[] = [];
   readonly decoys: Decoy[] = [];
   readonly rewinds: RewindTrack[] = [];
   readonly ages: AgeTrack[] = [];
@@ -1320,6 +1342,30 @@ export class AbilityWorld {
       case 'fist':
         this.actions.push({ kind: 'fist', casterId, def, dir, ageS: 0, extentM: 0, hit: new Set() });
         break;
+      case 'repair': {
+        // One engine each: a new one replaces the old.
+        for (let i = this.repairs.length - 1; i >= 0; i--)
+          if (this.repairs[i]!.casterId === casterId) this.repairs.splice(i, 1);
+        this.repairs.push({
+          casterId,
+          def,
+          x: at.x - dir.x * 1.3,
+          y: at.y - dir.y * 1.3,
+          hp: d.engineHp,
+          ageS: 0,
+          wireCut: false,
+        });
+        host.emit({
+          kind: 'release',
+          ability: def.id,
+          look: def.look,
+          vfx: def.vfx,
+          sfx: def.sfx.release,
+          x: at.x - dir.x * 1.3,
+          y: at.y - dir.y * 1.3,
+        });
+        break;
+      }
       case 'drone': {
         // Only so many at once: the oldest is recalled.
         const own = this.drones.filter((x) => x.casterId === casterId);
@@ -1887,8 +1933,21 @@ export class AbilityWorld {
       }
       case 'buff':
         {
-          const { type: _type, summon: _summon, shockwave: _shockwave, ...effect } = d;
+          const { type: _type, summon: _summon, shockwave: _shockwave, launchers: _launchers, ...effect } = d;
           host.buff(casterId, effect, def.id);
+        }
+        if (d.launchers) {
+          for (let i = this.launchers.length - 1; i >= 0; i--)
+            if (this.launchers[i]!.casterId === casterId) this.launchers.splice(i, 1);
+          const n = d.launchers.count;
+          this.launchers.push({
+            casterId,
+            def,
+            ageS: 0,
+            hp: Array.from({ length: n }, () => d.launchers!.hp),
+            // The launchers fire in turn, spread across the interval.
+            fireInS: Array.from({ length: n }, (_, k) => d.launchers!.intervalS * (0.5 + k / n)),
+          });
         }
         if (d.summon) host.summon?.(casterId, d.summon);
         if (d.shockwave) {
@@ -2140,6 +2199,8 @@ export class AbilityWorld {
     this.updateZones(dtS, host);
     this.updateClouds(dtS, host);
     this.updateDrones(dtS, host);
+    this.updateRepairs(dtS, host);
+    this.updateLaunchers(dtS, host);
     this.updateTime(dtS, host);
     this.updateGrenades(dtS, host);
     this.updatePrisons(dtS, host);
@@ -4713,6 +4774,135 @@ export class AbilityWorld {
       r.replayTotalS = 0.7;
       r.replayLeftS = 0.7;
     }
+  }
+
+  /**
+   * Auto Repair: heals while the engine stands and the wire holds. Enemy shots wear the engine down; a shot passing through the wire, or the
+   * caster pulling more than `wireMaxM` away, cuts it.
+   */
+  private updateRepairs(dtS: number, host: AbilityHost): void {
+    for (let i = this.repairs.length - 1; i >= 0; i--) {
+      const r = this.repairs[i]!;
+      const d = r.def.delivery;
+      if (d.type !== 'repair') continue;
+      r.ageS += dtS;
+      const owner = host.fighters().find((f) => f.id === r.casterId);
+      const over = r.ageS >= d.durationS || r.hp <= 0 || r.wireCut || !owner || !owner.hittable;
+      if (over) {
+        this.repairs.splice(i, 1);
+        host.emit({
+          kind: 'impact',
+          ability: r.def.id,
+          look: r.def.look,
+          vfx: r.hp <= 0 ? 'engine-down' : 'engine-off',
+          sfx: r.def.sfx.impact,
+          x: r.x,
+          y: r.y,
+          radiusM: 0.6,
+        });
+        continue;
+      }
+      const neck = { x: owner.x, y: owner.y };
+      if (Math.hypot(r.x - neck.x, r.y - neck.y) > d.wireMaxM) {
+        r.wireCut = true;
+        continue;
+      }
+      for (let j = this.projectiles.length - 1; j >= 0; j--) {
+        const p = this.projectiles[j]!;
+        if (this.friendly({ id: p.casterId, x: 0, y: 0, radiusM: 0, hittable: true }, r.casterId, host)) continue;
+        if (Math.hypot(p.x - r.x, p.y - r.y) <= 0.6) {
+          r.hp -= p.def.payload.damage;
+          this.projectiles.splice(j, 1);
+          host.emit({
+            kind: 'impact',
+            ability: r.def.id,
+            look: r.def.look,
+            vfx: 'drone-hit',
+            sfx: r.def.sfx.impact,
+            x: r.x,
+            y: r.y,
+            radiusM: 0.4,
+          });
+        } else if (segmentDistance(neck, r, p) <= 0.2) r.wireCut = true;
+      }
+      if (!r.wireCut && r.hp > 0) host.heal?.(r.casterId, d.hpPerS * dtS);
+    }
+  }
+
+  /** Mechanical Upgrade: each living launcher fires a rocket at the nearest enemy every interval, marked on the ground first. */
+  private updateLaunchers(dtS: number, host: AbilityHost): void {
+    for (let i = this.launchers.length - 1; i >= 0; i--) {
+      const set = this.launchers[i]!;
+      const d = set.def.delivery;
+      if (d.type !== 'buff' || !d.launchers) continue;
+      set.ageS += dtS;
+      const owner = host.fighters().find((f) => f.id === set.casterId);
+      if (set.ageS >= d.durationS || !owner || !owner.hittable) {
+        this.launchers.splice(i, 1);
+        continue;
+      }
+      const l = d.launchers;
+      for (let k = 0; k < set.hp.length; k++) {
+        if ((set.hp[k] ?? 0) <= 0) continue;
+        set.fireInS[k] = (set.fireInS[k] ?? 0) - dtS;
+        if ((set.fireInS[k] ?? 0) > 0) continue;
+        const foe = this.nearestEnemy(set.casterId, owner, l.rangeM, host);
+        if (!foe) {
+          set.fireInS[k] = 0.3; // nobody in range: try again soon
+          continue;
+        }
+        set.fireInS[k] = l.intervalS;
+        const def: AbilityDef = {
+          ...set.def,
+          id: `${set.def.id}-rocket`,
+          payload: l.rocket.payload,
+          vfx: 'launcher-rocket',
+          sfx: { ...set.def.sfx, impact: 'rocket-blast' },
+        };
+        this.telegraphs.push({
+          casterId: set.casterId,
+          def,
+          x: foe.x,
+          y: foe.y,
+          radiusM: l.rocket.radiusM,
+          durationS: l.rocket.telegraphS,
+          ageS: 0,
+          onCaster: false,
+          erupts: true,
+        });
+        host.emit({
+          kind: 'telegraph',
+          ability: def.id,
+          look: def.look,
+          vfx: def.vfx,
+          sfx: 'rocket-launch',
+          x: foe.x,
+          y: foe.y,
+          radiusM: l.rocket.radiusM,
+        });
+      }
+    }
+  }
+
+  /**
+   * Mechanical Upgrade: a share of the health he just lost was taken by the launchers instead; they wear down in turn. Returns the amount to
+   * give back to him (0 when he has none, or when they are already gone).
+   */
+  launcherShare(casterId: string, lost: number): number {
+    const set = this.launchers.find((x) => x.casterId === casterId);
+    const d = set?.def.delivery;
+    if (!set || d?.type !== 'buff' || !d.launchers || lost <= 0) return 0;
+    let owed = lost * d.launchers.share;
+    let taken = 0;
+    for (let k = 0; k < set.hp.length && owed > 0; k++) {
+      const hp = set.hp[k] ?? 0;
+      if (hp <= 0) continue;
+      const part = Math.min(hp, owed);
+      set.hp[k] = hp - part;
+      owed -= part;
+      taken += part;
+    }
+    return taken;
   }
 
   /** Drones: follow their owner, loose shots at the nearest enemy in range, wear down under enemy fire, expire. */

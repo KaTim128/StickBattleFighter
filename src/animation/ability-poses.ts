@@ -766,8 +766,8 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.35,
   },
-  // Magnetic Mine: a crouch, the mine set on the floor with one hand and pressed down.
-  magneticMine: {
+  // Auto Repair: a crouch, the engine box set down behind him with the back hand while the front hand plugs the wire into his neck.
+  autoRepair: {
     windup: {
       lean: deg(14),
       head: deg(10),
@@ -806,8 +806,8 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Arc Coil: both fists clenched and pulled back as the coil charges, then both opened wide.
-  arcCoil: {
+  // Mechanical Upgrade: arms pulled in as the plates change, then thrown wide as the launchers rise over the shoulders.
+  mechanicalUpgrade: {
     windup: {
       lean: deg(8),
       head: deg(2),

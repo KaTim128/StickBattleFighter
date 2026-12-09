@@ -1001,3 +1001,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Owner check: how Hailing Light, Raja Paya and Mindstorm feel and look in real play; real phone.
 - [x] Online: Aerion duel ultimate plays on server and both phones together (tests/integration/online/online-ultimates.test.ts).
 - Note: a set of long white streaks across the screen appears during ultimates; it was already there before these changes (checked against the previous build), so it is not part of this work.
+
+### B5 ability reworks (09/12/2026)
+- [x] Voltar chain, Ink Breath cleanup, Goliath/Titan, Necro (no healing, skeletons, tether), Geargrind (Overdrive a3, Auto Repair, Mechanical Upgrade, stretched Rocket Fist) covered by unit and scene tests; online Geargrind duel sync (tests/integration/online/online-ultimates.test.ts); browser spec tests/e2e/geargrind-b5.spec.ts.
+- [x] 3 vs 3 bench loadouts (tests/integration/scenes/team-battle.test.ts); landmine depth (tests/unit/vfx/landmine-depth.test.ts).
+- [ ] Owner check: Rocket Fist arm at full reach, Soul Tether chain, mines in front of and behind fighters, all on a real phone.
+- [ ] Online tag team per-crew loadouts (not done).

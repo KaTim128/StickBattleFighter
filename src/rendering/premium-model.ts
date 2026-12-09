@@ -1007,6 +1007,8 @@ export interface PremiumDrawState {
   readonly batForm?: number;
   /** 0..1 how far the armour plates have extended and locked (Reinforced Plating); 0 = folded away. */
   readonly plating?: number;
+  /** 0..1 Mechanical Upgrade (Geargrind): heavy glowing trim, shoulder launcher mounts and a chest reactor on top of the plates. */
+  readonly upgrade?: number;
   /** A crystal weapon grown from his arms (Prismor): which one, and how fully formed (0..1). */
   readonly weapon?: { readonly kind: string; readonly form: number } | null;
   /** Shard Blade's crystal piercing punch (`finale`) or crystal hammer slam (`hammer`), and how far through it (0..1). */
@@ -2356,8 +2358,51 @@ export class PremiumModel {
       g.circle(cuff.x, cuff.y, w * 0.78 * k).fill(out);
       g.circle(cuff.x, cuff.y, w * 0.6 * k).fill(lit);
     }
+    if ((this.st.upgrade ?? 0) > 0.02) this.upgradeOverlay(g, fire, s, cx, cy, hw, hh);
     // A flash as each plate locks.
     if (k > 0.85 && k < 1) fire.circle(cx, cy, 0.38).fill({ color: this.P.glow ?? 0xff7a1a, alpha: (1 - k) * 4 });
+  }
+
+  /**
+   * Mechanical Upgrade: the plates gain heavy orange-edged shoulder mounts for the launchers, glowing seams down the arms and a pulsing chest reactor
+   * ringed with bolts, so the upgraded armour reads as a different, bulkier suit.
+   */
+  private upgradeOverlay(g: Graphics, fire: Graphics, s: Skel, cx: number, cy: number, hw: number, hh: number): void {
+    const u = Math.min(1, this.st.upgrade ?? 0);
+    const { w, t } = this.st;
+    const out = this.c(this.P.outline);
+    const steel = this.c(0x586070);
+    const glow = this.P.seam ?? this.P.glow ?? 0xff7a1a;
+    const pulse = 0.75 + 0.25 * Math.sin(t * 6);
+    // Reactor: a bolted ring with a hot pulsing core.
+    const ry = cy - hh * 0.02;
+    g.circle(cx, ry, w * 0.95 * u).fill(out);
+    g.circle(cx, ry, w * 0.78 * u).fill(steel);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      g.circle(cx + Math.cos(a) * w * 0.86 * u, ry + Math.sin(a) * w * 0.86 * u, w * 0.08).fill(out);
+    }
+    g.circle(cx, ry, w * 0.52 * u * pulse).fill(glow);
+    fire.circle(cx, ry, w * 1.9 * u * pulse).fill({ color: glow, alpha: 0.28 * u });
+    // Shoulder mounts: a squared housing on each shoulder with a hot edge, where the launcher sits.
+    for (const arm of [s.armFront, s.armBack]) {
+      const sh = arm[0] as Point;
+      const half = w * 0.85 * u;
+      g.rect(sh.x - half, sh.y - half * 1.5, half * 2, half * 1.6).fill(out);
+      g.rect(sh.x - half * 0.82, sh.y - half * 1.35, half * 1.64, half * 1.3).fill(steel);
+      g.rect(sh.x - half * 0.82, sh.y - half * 1.35, half * 1.64, half * 0.22).fill(glow);
+      fire.circle(sh.x, sh.y - half * 0.6, w * 1.2 * u).fill({ color: glow, alpha: 0.16 * u });
+      // A glowing seam down the arm.
+      const el = arm[1] as Point;
+      const hand = arm[2] as Point;
+      g.moveTo(sh.x, sh.y)
+        .lineTo(el.x, el.y)
+        .lineTo(hand.x, hand.y)
+        .stroke({ width: w * 0.12, color: glow, alpha: 0.85 * u });
+    }
+    // Side vents glow on the cuirass.
+    for (const sx of [-1, 1])
+      fire.circle(cx + sx * hw * 0.7, cy + hh * 0.3, w * 0.5 * u).fill({ color: glow, alpha: 0.25 * u * pulse });
   }
 
   /** Geometric fragments (small triangles and diamonds) orbiting the body, half behind it and half in front. */

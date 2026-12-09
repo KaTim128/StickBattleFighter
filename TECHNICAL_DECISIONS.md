@@ -1782,3 +1782,24 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Trade-offs:** each swarm re-aims at the nearest opponent at release, so a swarm cannot be dodged by walking sideways before it is thrown, only after (this is the existing burst rule). Damage 40 per swarm (160 plus critical hits at most 320) is a first value for owner playtesting; the old ultimate was 110.
 - **Status:** accepted.
 
+
+## TD-230: Exact-circle ultimates for Aerion, Rawa and Psion (09/12/2026, plan B4, Addendum 4 to 6)
+- **Context:** the Addendum wants every ultimate's drawn circle to be the circle that hurts, with the caster planted while it runs. (Entry written at the B5 close-out; the B4 close-out commit carried the code and the progress record but not this entry.)
+- **Decision:** Hailing Light rises in place and drops bolts that hurt only inside their own small circle and inside the big one; Raja Paya's root front grows as `r(t)` from a fixed centre (`rootFront`), only fighters it reached (`Telegraph.gripped`) are hit by the blast; Mindstorm objects break at the field edge (`Projectile.clip`) and the caster stays planted until the last volley resolves. `PROTOCOL_VERSION` 15 → 16.
+- **Alternatives:** damage by distance at impact only (cannot tell who was inside while the front grew).
+- **Trade-offs:** each ultimate carries its own geometry fields rather than a shared circle component.
+- **Status:** accepted.
+
+## TD-231: Ability reworks B5 (09/12/2026): chains, minion caps, tethers, stretched arm, engine and launchers
+- **Context:** the owner's reworks for Voltar, Kurojin, Goliath, Titan, Necro and Geargrind, plus equipped loadouts for a 3 vs 3 bench and landmine depth sorting.
+- **Decision:**
+  - Voltage Rush chains to the nearest other enemy within `chainRadiusM` (3 m) after each stab (`AssaultAction.targetId`, `struck`); Ink Breath ends with its monster (`SummonHost.stopAbilities`, beams drop when the caster is gone).
+  - Goliath's Dare uses a new `Combatant.unflinching` (no stagger or interruption while active; knockdown immunity as before); Overhand Smash stuns 1 s; Titan's Ground Smash radius is 5.2 m, the drawn ring is the hit radius.
+  - Necro: no healing anywhere. Soul Drain raises one skeleton per 15 HP really removed (`payload.soulSkeletons`, spawn `near: 'random'`, own cap through `SummonSpec.tag` so the ultimate's skeletons are never blocked). Soul Tether binds for 5 s (`FighterEntity.tether`); damage the bound fighter deals to Necro is dealt back through the unguarded path, so it never loops.
+  - Geargrind: Overdrive Protocol is an ordinary a3 at 80% power; Arc Coil and Magnetic Mine leave the kit (the mine engine stays in the world for later fighters). Auto Repair is a `repair` delivery (engine box with HP behind him, 15 HP/s for 20 s, ended by a destroyed engine, a shot crossing the wire or straying 7 m). Mechanical Upgrade is a `buff` with `launchers` (two shoulder launchers with 80 HP that soak 30% of what he suffers between them, a ground-marked rocket every 4 s each). `Limb.stretch` lets the rig extend the real front arm for Rocket Fist; the separate cable is no longer drawn.
+  - 3 vs 3: the player's bench keeps the equipped abilities (`loadouts.team`); computer sides use the standard four by documented choice.
+  - Landmine raised parts draw in the depth-sorted actor layer at the mine's depth.
+  - `PROTOCOL_VERSION` 16 → 17.
+- **Alternatives:** a real tether physics constraint (rejected: a damage return is what the owner asked for); a full engine entity through the summon system (rejected: engines never act, so a small world list is enough).
+- **Trade-offs:** the engine and the wire are hurt by projectiles only (not by melee blows or area bursts); online tag-team loadouts are still the standard four (the room carries one loadout per seat, not per crew member). The AI battles in `match-mode.test.ts` finish with more health left on average since Titan's wider smash and Necro's lost healing; the bound moved from 0.4 to 0.6 and needs an owner balance pass.
+- **Status:** accepted.

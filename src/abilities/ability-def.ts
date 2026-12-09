@@ -956,6 +956,19 @@ export interface BuffDelivery {
   readonly outgoingDamageFactor?: number;
   /** Multiplies the damage of the caster's abilities while it lasts (Death's Dominion). */
   readonly abilityDamageFactor?: number;
+  /**
+   * Mechanical Upgrade (Geargrind): shoulder launchers that last as long as the buff. Each has `hp` and takes `share` of the damage he takes
+   * (the rest is his); every `intervalS` each living launcher fires a rocket at the nearest enemy within `rangeM`, marked on the ground for
+   * `telegraphS` before it lands for the rocket's payload in `radiusM`.
+   */
+  readonly launchers?: {
+    readonly count: number;
+    readonly hp: number;
+    readonly share: number;
+    readonly intervalS: number;
+    readonly rangeM: number;
+    readonly rocket: { readonly payload: AbilityPayload; readonly radiusM: number; readonly telegraphS: number };
+  };
   /** Raises minions as it begins (Death's Dominion's extra undead). */
   readonly summon?: SummonSpec;
   /** Melee strikes play this much faster while it lasts (Hunting Frenzy: 1.4 = 40% faster). */
@@ -1281,7 +1294,20 @@ export interface MirrorDelivery {
 }
 
 /** What a running buff does (the buff delivery without its summons). */
-export type BuffEffect = Omit<BuffDelivery, 'type' | 'summon' | 'shockwave'>;
+export type BuffEffect = Omit<BuffDelivery, 'type' | 'summon' | 'shockwave' | 'launchers'>;
+
+/**
+ * Auto Repair (Geargrind, owner 08/12/2026): an engine box stands behind him and a wire runs from his neck to it. While both hold he heals
+ * `hpPerS` for up to `durationS`. The engine has `engineHp` and wears down under enemy shots; a shot crossing the wire, or his walking more than
+ * `wireMaxM` from the engine, cuts it. Destroying either ends the healing.
+ */
+export interface RepairDelivery {
+  readonly type: 'repair';
+  readonly durationS: number;
+  readonly hpPerS: number;
+  readonly engineHp: number;
+  readonly wireMaxM: number;
+}
 
 export type Delivery =
   | CardsDelivery
@@ -1308,6 +1334,7 @@ export type Delivery =
   | AgeDelivery
   | TimeStopDelivery
   | DroneDelivery
+  | RepairDelivery
   | JudgementDelivery
   | GrenadeDelivery
   | LeapDelivery

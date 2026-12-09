@@ -508,6 +508,36 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('highpass', 4500, 2500, 0.07, 0.34, 1, 0.12),
     tone('sine', 90, 55, 0.2, 0.45, 0.25),
   ],
+  // Auto Repair: a small engine sputters into a steady chug, then dies with a clank.
+  'engine-start': [
+    tone('sawtooth', 60, 140, 0.5, 0.2),
+    noise('lowpass', 900, 400, 0.5, 0.3, 1),
+    tone('square', 90, 130, 0.35, 0.12, 0.15, 3),
+  ],
+  'engine-off': [
+    tone('sawtooth', 130, 40, 0.4, 0.3),
+    noise('lowpass', 1200, 200, 0.3, 0.3, 1),
+    tone('square', 200, 90, 0.08, 0.2, 0.2, 2),
+  ],
+  // Mechanical Upgrade: plates and launchers unfold; each rocket whooshes up and lands in a blast.
+  'upgrade-unfold': [
+    tone('sawtooth', 80, 300, 0.6, 0.2),
+    noise('bandpass', 1200, 3800, 0.5, 0.2, 2, 0, { attack: 0.3 }),
+    tone('square', 220, 110, 0.1, 0.28, 0.5, 3),
+    noise('highpass', 4500, 2500, 0.08, 0.32, 1, 0.5),
+  ],
+  'upgrade-lock': [
+    tone('square', 240, 110, 0.1, 0.3, 0, 3),
+    noise('highpass', 4200, 2200, 0.09, 0.34),
+    tone('sine', 80, 45, 0.3, 0.5, 0.1),
+    noise('bandpass', 1500, 600, 0.25, 0.3, 1, 0.15),
+  ],
+  'rocket-launch': [noise('bandpass', 900, 3200, 0.4, 0.4, 1.2), tone('sawtooth', 160, 700, 0.35, 0.16)],
+  'rocket-blast': [
+    tone('sine', 110, 34, 0.5, 0.75),
+    noise('lowpass', 3000, 250, 0.5, 0.65, 0.8),
+    noise('highpass', 5000, 2200, 0.15, 0.35, 1, 0.04),
+  ],
   'coil-charge': [
     tone('sawtooth', 120, 900, 0.3, 0.16),
     noise('bandpass', 3000, 7000, 0.3, 0.12, 2, 0, { attack: 0.2 }),
