@@ -2093,29 +2093,8 @@ export class AbilityVfx {
     // a cable with a plug runs to the owner's neck (a cut cable hangs loose and sparks).
     for (const en of input.engines ?? []) this.drawEngine(f, g, en, t);
 
-    // Mechanical Upgrade: a rocket launcher over each shoulder, tilted back, glowing as the next rocket nears; a wrecked one smokes.
-    for (const ln of input.launchers ?? []) {
-      const pal = ln.palette ?? FIRE;
-      const c = iso(ln.x, ln.y, ln.shoulderZ + 0.1);
-      const bx = c.x + ln.side * 0.26;
-      if (ln.k <= 0) {
-        f.circle(bx, c.y - 0.1 - ((t * 0.6) % 0.3), 0.07).fill({ color: 0x55555c, alpha: 0.5 });
-        continue;
-      }
-      const tube = [
-        bx - 0.09,
-        c.y + 0.05,
-        bx + 0.09,
-        c.y + 0.05,
-        bx + 0.07 + ln.side * 0.08,
-        c.y - 0.3,
-        bx - 0.07 + ln.side * 0.08,
-        c.y - 0.3,
-      ];
-      g.poly(tube).fill(ln.k > 0.35 ? 0x4b525e : 0x6b4a3a);
-      g.poly(tube).stroke({ width: 0.025, color: 0x14161a });
-      g.circle(bx + ln.side * 0.08, c.y - 0.32, 0.06).fill({ color: pal.bright, alpha: 0.25 + 0.7 * ln.charge });
-    }
+    // Mechanical Upgrade: a shoulder-mounted rocket launcher on each side, drawn as shaded hardware.
+    for (const ln of input.launchers ?? []) this.drawLauncher(f, g, ln, t);
 
     // Combat drone: a small hovering disc with a turning rotor, a red-orange eye that tracks its target, and a thin
     // cracking-up look as its durability falls.
@@ -2778,7 +2757,7 @@ export class AbilityVfx {
     const launcher = (input.launchers ?? []).find((l) => l.casterId === tg.casterId);
     const split = 0.3;
     let pos: { x: number; y: number };
-    let dirY: number;
+    let dirY: 1 | -1;
     if (k < split) {
       // Climbing out of the shoulder, straight up.
       const u = k / split;
@@ -2795,56 +2774,173 @@ export class AbilityVfx {
       dirY = 1;
       this.emitAt(tg.x, tg.y, z + 0.4, 2, 0.3, 0.5, 0.13);
     }
-    // The rocket: a pointed steel body with fins and a hot nose band, flame behind it.
-    const sgn = dirY;
-    f.poly([
-      pos.x - 0.08,
-      pos.y - sgn * 0.3,
-      pos.x + 0.08,
-      pos.y - sgn * 0.3,
-      pos.x + 0.02,
-      pos.y - sgn * (0.7 + 0.15 * pulse),
-      pos.x - 0.02,
-      pos.y - sgn * (0.7 + 0.15 * pulse),
-    ]).fill({
-      color: pal.hot,
-      alpha: 0.85,
+    this.drawRocketBody(f, g, pos, dirY, pal, t, k < split ? k / split : 1);
+  }
+
+  /** The rocket itself: a shaded cylinder with banding, an ogive warhead, swept fins, a flared nozzle, a layered flame and a smoke ribbon behind. */
+  private drawRocketBody(
+    f: Graphics,
+    g: Graphics,
+    pos: { x: number; y: number },
+    dir: 1 | -1,
+    pal: Palette,
+    t: number,
+    speedK: number,
+  ): void {
+    const R = 0.1;
+    // Local axis: u along the nose, v sideways.
+    const P = (u: number, v: number) => ({ x: pos.x + v, y: pos.y + dir * u });
+    const poly = (target: Graphics, pts: { x: number; y: number }[], fill: number, alpha = 1) =>
+      target.poly(pts.flatMap((q) => [q.x, q.y])).fill({ color: fill, alpha });
+    const flick = 0.85 + 0.15 * Math.sin(t * 50);
+    // Smoke ribbon behind it, widening and fading.
+    for (let i = 1; i <= 9; i++) {
+      const back = i * 0.17;
+      const q = P(-0.4 - back, Math.sin(t * 9 + i) * 0.03 * i);
+      f.circle(q.x, q.y, 0.07 + i * 0.03).fill({ color: i < 3 ? 0x8a8f9a : 0x555a64, alpha: 0.42 * (1 - i / 10) });
+    }
+    // Flame: a wide hot glow, then orange, yellow and white-hot cores, longer and steadier as it speeds up.
+    const len = (1.0 + 0.6 * speedK) * flick;
+    f.circle(P(-0.6, 0).x, P(-0.6, 0).y, 0.2).fill({ color: pal.hot, alpha: 0.14 });
+    poly(f, [P(-0.36, -R * 0.85), P(-0.36 - len, 0), P(-0.36, R * 0.85)], pal.deep, 0.75);
+    poly(f, [P(-0.36, -R * 0.7), P(-0.36 - len * 0.78, 0), P(-0.36, R * 0.7)], pal.hot, 0.9);
+    poly(f, [P(-0.36, -R * 0.5), P(-0.36 - len * 0.55, 0), P(-0.36, R * 0.5)], pal.bright, 0.95);
+    poly(f, [P(-0.36, -R * 0.25), P(-0.36 - len * 0.3, 0), P(-0.36, R * 0.25)], pal.core, 1);
+    // Rear fins (swept), behind the body so the cylinder overlaps their roots.
+    for (const sd of [-1, 1]) {
+      poly(g, [P(-0.1, sd * R), P(-0.38, sd * R * 2.5), P(-0.38, sd * R * 1.9), P(-0.3, sd * R)], 0x2f343d);
+      g.poly(
+        [P(-0.1, sd * R), P(-0.38, sd * R * 2.5), P(-0.38, sd * R * 1.9), P(-0.3, sd * R)].flatMap((q) => [q.x, q.y]),
+      ).stroke({ width: 0.015, color: 0x14161a });
+    }
+    // Nozzle: a dark flared bell.
+    poly(g, [P(-0.3, -R * 0.8), P(-0.42, -R * 1.15), P(-0.42, R * 1.15), P(-0.3, R * 0.8)], 0x1b1e24);
+    poly(g, [P(-0.4, -R * 0.85), P(-0.42, -R * 1.15), P(-0.42, R * 1.15), P(-0.4, R * 0.85)], 0x6b4a3a);
+    // Body: three shaded strips make it read as a round tube lit from one side.
+    poly(g, [P(-0.32, -R), P(0.22, -R), P(0.22, -R * 0.3), P(-0.32, -R * 0.3)], 0x4a515e);
+    poly(g, [P(-0.32, -R * 0.3), P(0.22, -R * 0.3), P(0.22, R * 0.35), P(-0.32, R * 0.35)], 0x7b8494);
+    poly(g, [P(-0.32, R * 0.35), P(0.22, R * 0.35), P(0.22, R), P(-0.32, R)], 0x9aa3b2);
+    poly(g, [P(-0.32, R * 0.5), P(0.22, R * 0.5), P(0.22, R * 0.62), P(-0.32, R * 0.62)], 0xdfe6f2, 0.7);
+    // Painted bands and a hazard stripe.
+    poly(g, [P(0.1, -R), P(0.15, -R), P(0.15, R), P(0.1, R)], pal.hot);
+    poly(g, [P(-0.02, -R), P(0.02, -R), P(0.02, R), P(-0.02, R)], 0x14161a);
+    // Warhead: an ogive of stacked slices, narrowing to the tip, shaded the same way.
+    const slices = 7;
+    for (let i = 0; i < slices; i++) {
+      const u0 = 0.22 + (i / slices) * 0.4;
+      const u1 = 0.22 + ((i + 1) / slices) * 0.4;
+      const r0 = R * Math.sqrt(Math.max(0, 1 - ((u0 - 0.22) / 0.4) ** 2));
+      const r1 = R * Math.sqrt(Math.max(0, 1 - ((u1 - 0.22) / 0.4) ** 2));
+      poly(g, [P(u0, -r0), P(u1, -r1), P(u1, r1), P(u0, r0)], 0xc4462b);
+      poly(g, [P(u0, r0 * 0.1), P(u1, r1 * 0.1), P(u1, r1), P(u0, r0)], 0xf0795a, 0.85);
+    }
+    g.circle(P(0.62, 0).x, P(0.62, 0).y, 0.018).fill(0xffe2d0);
+    // Outline of the whole tube.
+    g.poly([P(-0.32, -R), P(0.22, -R), P(0.22, R), P(-0.32, R)].flatMap((q) => [q.x, q.y])).stroke({
+      width: 0.02,
+      color: 0x14161a,
+      alpha: 0.9,
     });
-    f.circle(pos.x, pos.y - sgn * 0.3, 0.2).fill({ color: pal.bright, alpha: 0.3 });
-    g.poly([
-      pos.x - 0.1,
-      pos.y - sgn * 0.3,
-      pos.x + 0.1,
-      pos.y - sgn * 0.3,
-      pos.x + 0.1,
-      pos.y + sgn * 0.15,
-      pos.x,
-      pos.y + sgn * 0.4,
-      pos.x - 0.1,
-      pos.y + sgn * 0.15,
-    ]).fill(0x6d7684);
-    g.poly([
-      pos.x - 0.1,
-      pos.y - sgn * 0.3,
-      pos.x + 0.1,
-      pos.y - sgn * 0.3,
-      pos.x + 0.1,
-      pos.y + sgn * 0.15,
-      pos.x,
-      pos.y + sgn * 0.4,
-      pos.x - 0.1,
-      pos.y + sgn * 0.15,
-    ]).stroke({ width: 0.025, color: 0x14161a });
-    g.rect(pos.x - 0.1, pos.y + sgn * 0.12 - (sgn > 0 ? 0 : 0.06), 0.2, 0.06).fill(pal.hot);
-    for (const side of [-1, 1])
-      g.poly([
-        pos.x + side * 0.1,
-        pos.y - sgn * 0.3,
-        pos.x + side * 0.2,
-        pos.y - sgn * 0.42,
-        pos.x + side * 0.1,
-        pos.y - sgn * 0.12,
-      ]).fill(0x3a3f48);
+  }
+
+  /**
+   * A shoulder launcher: a bracket bolted to the shoulder, a thick shaded tube leaning outward with a hazard band and a ribbed grip, an open muzzle
+   * showing a dark bore with a hot glow that rises as the next rocket nears, and heat shimmer. A wrecked one hangs dark and smokes.
+   */
+  private drawLauncher(
+    f: Graphics,
+    g: Graphics,
+    ln: NonNullable<AbilityVfxInput['launchers']>[number],
+    t: number,
+  ): void {
+    const pal = ln.palette ?? FIRE;
+    const c = iso(ln.x, ln.y, ln.shoulderZ + 0.08);
+    const lean = ln.side * 0.45; // radians away from vertical, outward
+    const base = { x: c.x + ln.side * 0.26, y: c.y };
+    // Local: a along the tube (up), b across it.
+    const P = (a: number, b: number) => ({
+      x: base.x + Math.sin(lean) * a + Math.cos(lean) * b,
+      y: base.y - Math.cos(lean) * a + Math.sin(lean) * b,
+    });
+    const flat = (pts: { x: number; y: number }[]) => pts.flatMap((q) => [q.x, q.y]);
+    const wrecked = ln.k <= 0;
+    const tubeLen = 0.38;
+    const r = 0.095;
+    // Bracket: a plate on the shoulder with two bolts and a strut to the tube.
+    const plate = [
+      P(-0.06, -0.15 * ln.side),
+      P(-0.06, 0.15 * ln.side),
+      P(0.06, 0.12 * ln.side),
+      P(0.06, -0.12 * ln.side),
+    ];
+    g.poly(flat(plate)).fill(0x2a2e35);
+    g.poly(flat(plate)).stroke({ width: 0.02, color: 0x0c0d10 });
+    for (const b of [-0.09, 0.09]) g.circle(P(0, b).x, P(0, b).y, 0.018).fill(0xc9d1b0);
+    if (wrecked) {
+      const stub = [P(0, -r), P(0.18, -r * 0.7), P(0.14, r * 0.5), P(0, r)];
+      g.poly(flat(stub)).fill(0x2d3138);
+      for (let i = 0; i < 3; i++) {
+        const u = (t * 0.7 + i / 3) % 1;
+        f.circle(P(0.2 + u * 0.5, Math.sin(t * 4 + i) * 0.05).x, P(0.2 + u * 0.5, 0).y, 0.05 + 0.08 * u).fill({
+          color: 0x3c3c42,
+          alpha: 0.5 * (1 - u),
+        });
+      }
+      return;
+    }
+    const tone = ln.k > 0.35 ? 1 : 0.7; // a battered launcher is duller
+    const shade = (v: number) => {
+      const ch = Math.round(v * tone);
+      return (ch << 16) | (ch << 8) | Math.min(255, Math.round(ch * 1.08));
+    };
+    // The tube: three strips (dark, mid, highlight) so it reads round, then a specular line and the outline.
+    g.poly(flat([P(0, -r), P(tubeLen, -r), P(tubeLen, -r * 0.3), P(0, -r * 0.3)])).fill(shade(0x40));
+    g.poly(flat([P(0, -r * 0.3), P(tubeLen, -r * 0.3), P(tubeLen, r * 0.35), P(0, r * 0.35)])).fill(shade(0x6c));
+    g.poly(flat([P(0, r * 0.35), P(tubeLen, r * 0.35), P(tubeLen, r), P(0, r)])).fill(shade(0x92));
+    g.poly(flat([P(0.02, r * 0.55), P(tubeLen, r * 0.55), P(tubeLen, r * 0.68), P(0.02, r * 0.68)])).fill({
+      color: 0xe6ecf6,
+      alpha: 0.65,
+    });
+    // Hazard band and ribbed grip.
+    for (let i = 0; i < 2; i++) {
+      const a0 = 0.1 + i * 0.045;
+      g.poly(flat([P(a0, -r), P(a0 + 0.022, -r), P(a0 + 0.022, r), P(a0, r)])).fill(i % 2 === 0 ? 0xd8c63a : 0x14161a);
+    }
+    for (let i = 0; i < 3; i++) {
+      const a0 = 0.22 + i * 0.05;
+      g.moveTo(P(a0, -r).x, P(a0, -r).y)
+        .lineTo(P(a0, r).x, P(a0, r).y)
+        .stroke({ width: 0.018, color: 0x14161a, alpha: 0.7 });
+    }
+    // Muzzle collar and the open bore: a lit, ringed ellipse with a dark mouth and a glow that builds with the charge.
+    g.poly(
+      flat([
+        P(tubeLen - 0.02, -r * 1.2),
+        P(tubeLen + 0.05, -r * 1.2),
+        P(tubeLen + 0.05, r * 1.2),
+        P(tubeLen - 0.02, r * 1.2),
+      ]),
+    ).fill(shade(0x2a));
+    const mouth = P(tubeLen + 0.05, 0);
+    g.ellipse(mouth.x, mouth.y, r * 1.15, r * 0.55).fill(0x0c0d10);
+    const heat = 0.2 + 0.8 * ln.charge;
+    g.ellipse(mouth.x, mouth.y, r * 0.8, r * 0.38).fill({ color: pal.hot, alpha: 0.35 + 0.55 * heat });
+    g.ellipse(mouth.x, mouth.y, r * 0.4, r * 0.2).fill({ color: pal.core, alpha: 0.4 + 0.5 * heat });
+    f.circle(mouth.x, mouth.y, 0.14 + 0.12 * ln.charge).fill({ color: pal.bright, alpha: 0.16 + 0.22 * ln.charge });
+    // Status light on the side: green while healthy, amber then red as it is worn down.
+    const light = ln.k > 0.6 ? 0x6bd36b : ln.k > 0.3 ? 0xe8c24a : 0xe0503a;
+    g.circle(P(0.05, r * 0.2).x, P(0.05, r * 0.2).y, 0.02).fill({ color: light, alpha: 0.6 + 0.4 * Math.sin(t * 6) });
+    g.poly(flat([P(0, -r), P(tubeLen, -r), P(tubeLen, r), P(0, r)])).stroke({
+      width: 0.022,
+      color: 0x0c0d10,
+      alpha: 0.95,
+    });
+    // Heat shimmer above the bore as it charges.
+    if (ln.charge > 0.6)
+      f.circle(mouth.x + Math.sin(t * 20) * 0.02, mouth.y - 0.08 - ((t * 0.6) % 0.2), 0.04).fill({
+        color: pal.bright,
+        alpha: 0.35 * ln.charge,
+      });
   }
 
   /**
