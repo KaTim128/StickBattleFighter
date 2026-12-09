@@ -1543,3 +1543,14 @@ No `PROTOCOL_VERSION` bump.
 - Done: Titan ultimate (no knockdown, stun or interruption; much faster furniture lifting), Ground Smash damage and stun by distance; Goliath catch holds the fist in his hand, pulls the puncher in so punches land, ends in a shove.
 - Verified: integration tests (`titan-ultimate.test.ts`, 8 cases; `goliath.test.ts`, 21 cases incl. five fighter sizes), full unit/integration suite.
 - Not verified: a screenshot of the catch pose (the scripted browser run never brought the fighters together), the two-client online view of the catch, how it feels.
+
+## Custom Stickman Creator expansion: first slice (09/12/2026, TD-246)
+| Request item | Status |
+|---|---|
+| 2 Body customisation (height, head, neck, torso, arms, legs, thickness; per-part sliders) | implemented and tested; NO left/right asymmetry, bent torso or facial features yet |
+| 1 Live preview | body picture updates as a slider moves (done); animated live fighter and an auto-updating portrait: not built (portraits use the existing renderer and were not checked) |
+| 5 Attributes (HP, Speed, Weight, Power, Stamina, Defence, Avoid) | implemented, each wired to a real stat; unit and e2e tested |
+| 4 Animation creator | already existed (style, move mix, keyframes for four moves); the full state list (run, fall, knockdown...) not added |
+| 11 Save, rename, duplicate, delete | already existed (device only) |
+| 10 Combat testing | test fight vs the dummy already existed; choosing official/custom opponents not added |
+| 3 Step-by-step wizard, 6 ability creator (new mechanics), 7-8 Minion Creator and summon system, 9 ability audio uploads | NOT started |

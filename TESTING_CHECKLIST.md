@@ -1046,3 +1046,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ## Copy accessories (09/12/2026, TD-242)
 - [x] Unit (`copy-accessories.test.ts`) and e2e on desktop and mobile (`builder-copy.spec.ts`): copy Vesper's cape, add Aerion's wings, duplicate keeps both.
 - [ ] Not checked by eye: how the copied parts look on the new fighter in a fight.
+
+## Creator: body proportions and attributes (09/12/2026, TD-246)
+- [x] Unit: `custom-body.test.ts` (clamping, old saves neutral, each part changes only its bones, each attribute changes the stat the engine reads, defence/power in the real combat maths, avoid and weight on the dodge, built-ins untouched).
+- [x] e2e desktop and mobile: `builder-body.spec.ts` (live preview changes at once, saved on release, survives a reload, 1.5x HP shows as 1500 in the fight HUD).
+- [ ] Owner checks: how unusual builds look and feel in a real fight; select-screen portraits update for a reshaped fighter (not checked).

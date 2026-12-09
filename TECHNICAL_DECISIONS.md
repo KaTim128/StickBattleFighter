@@ -1896,3 +1896,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Goliath:** the caught puncher is drawn onto his hand (both arms' reach apart, from the rig's bone lengths so any build works), pulled in to his arm's reach for the three counter punches, and the last blow is a two-handed shove (`pushPose`). All in the shared sim, so the server and online clients agree on positions.
 - **Test change:** the engagement idle tracker now counts a lift in progress as an action (a heavy cabinet takes over a second); the 1.5 s limit is unchanged.
 - **Status:** accepted; `PROTOCOL_VERSION` 20. Not browser-screenshot verified (see progress record).
+
+## TD-246: Custom fighter body proportions and attributes (09/12/2026)
+- **Context:** the Builder (TD-24x) let a custom fighter pick a base, colour, parts, animation style and abilities, but not its build or stats.
+- **Decision:** `CustomFighter` gains `body` (height, head, neck, torso, arms, legs, thickness) and `attributes` (HP, speed, weight, power, stamina, defence, avoid), all multipliers on the base fighter (1 = unchanged, clamped, old saves load neutral). `shapeRig` scales the rig's bone lengths, so every animation (solved from the bones by IK) adapts to the new build; `shapeStats` derives a `${id}-stats` profile the combat engine already reads. `Avoid` is a new optional `StatsProfile.avoid` (default 1) that shortens the dodge cooldown and lengthens its invulnerability.
+- **Alternatives:** a free-form geometry editor (rejected earlier: it would need a second renderer).
+- **Limits (stated up front):** one value per body part for both sides, so no left/right asymmetry or bent torso yet (the rig shares bone lengths between sides); hit boxes and reach stay in the moves, not the drawn limbs.
+- **Status:** accepted; `PROTOCOL_VERSION` 21 (the sim reads `avoid`).

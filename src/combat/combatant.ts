@@ -21,6 +21,8 @@ export interface CombatStats {
   readonly power: number;
   /** Incoming damage divisor (spec stat: Defence). */
   readonly defence: number;
+  /** Dodging skill (default 1): scales how fast a dodge recharges and how long it is untouchable. */
+  readonly avoid?: number;
   /** 0..1 chance a landed hit is critical (spec stat: Critical Chance). */
   readonly critChance: number;
   /** Damage multiplier on a critical hit (spec stat: Critical Damage). */
@@ -294,7 +296,7 @@ export class Combatant {
     this.sinceStaminaUseS = 0;
     this.dodgeS = DEFENCE.dodgeDurationS;
     const k = DEFENCE.dodgeChainInvuln[Math.min(chain, DEFENCE.dodgeChainInvuln.length - 1)]!;
-    if (k > 0) this.invulnS = Math.max(this.invulnS, DEFENCE.dodgeInvulnS * k);
+    if (k > 0) this.invulnS = Math.max(this.invulnS, DEFENCE.dodgeInvulnS * k * (this.stats.avoid ?? 1));
     this.dodgeCooldownS = this.dodgeCooldownTotalS * (1 + DEFENCE.dodgeChainCooldownStep * chain);
     this.lastDodgeCooldownS = this.dodgeCooldownS;
     this.dodgeChain = chain + 1;
@@ -324,7 +326,7 @@ export class Combatant {
 
   /** Full cooldown after starting a dodge (its own duration plus the weight-based wait). */
   get dodgeCooldownTotalS(): number {
-    return DEFENCE.dodgeDurationS + dodgeCooldownFor(this.stats.massKg ?? 70);
+    return DEFENCE.dodgeDurationS + dodgeCooldownFor(this.stats.massKg ?? 70) / (this.stats.avoid ?? 1);
   }
 
   /** Seconds until the next dodge is allowed (HUD). */

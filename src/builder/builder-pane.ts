@@ -19,6 +19,17 @@ import {
   type StrikeEdit,
 } from './custom-animation';
 import {
+  ATTRIBUTE_KEYS,
+  ATTRIBUTE_RANGES,
+  type AttributeKey,
+  BODY_KEYS,
+  BODY_RANGES,
+  type BodyKey,
+  NEUTRAL_ATTRIBUTES,
+  NEUTRAL_BODY,
+  shapeRig,
+} from './custom-body';
+import {
   ABILITY_SLOTS,
   type AbilityRef,
   type AbilitySlot,
@@ -202,7 +213,7 @@ export class BuilderPane {
       colour,
       button('Base colour', () => this.update(f, { skinColour: null }, true)),
     );
-    out.push(nameRow, colourRow, el('h4', 'ac-line', 'Parts'));
+    out.push(nameRow, colourRow, ...this.bodySection(f), el('h4', 'ac-line', 'Parts'));
     out.push(this.copyRow(f));
 
     for (const part of PART_LIBRARY) {
@@ -284,6 +295,97 @@ export class BuilderPane {
     out.push(actions);
     return out;
   }
+  /**
+   * Body proportions and attributes (owner, 09/12/2026): a live picture that follows every slider as it moves (nothing to save or reload; the change is saved
+   * when the slider is released), then the seven attributes. Each slider is a multiplier on the base fighter, 1 = unchanged.
+   */
+  private bodySection(f: CustomFighter): HTMLElement[] {
+    const lib = this.o.library();
+    const rig = lib.characters[f.base]!.rig;
+    let body = { ...f.body };
+    const picture = el('div', 'bd-pic bd-live');
+    picture.dataset.builder = 'body-preview';
+    const redraw = (): void => {
+      const shaped = shapeRig(rig, body);
+      // Overall height scales every bone for the picture (in the game it scales the drawn figure).
+      const bones = Object.fromEntries(
+        Object.entries(shaped.bones).map(([k, v]) => [k, (v as number) * body.height]),
+      ) as unknown as Parameters<typeof solveSkeleton>[1];
+      picture.replaceChildren(poseSvg(NEUTRAL_EDIT, bones, '-1.1 -2.2 2.2 2.3', 150));
+    };
+    redraw();
+    const out: HTMLElement[] = [el('h4', 'ac-line', 'Body'), picture];
+    const slider = <K extends string>(
+      label: string,
+      key: K,
+      range: { min: number; max: number },
+      value: number,
+      onInput: (v: number) => void,
+      onCommit: (v: number) => void,
+      group: string,
+    ): HTMLElement => {
+      const r = el('div', 'ac-row');
+      const input = el('input');
+      input.type = 'range';
+      input.min = String(range.min);
+      input.max = String(range.max);
+      input.step = '0.05';
+      input.value = String(value);
+      input.dataset.builder = `${group}-${key}`;
+      input.setAttribute('aria-label', label);
+      const shown = el('span', 'ac-small', `x${value.toFixed(2)}`);
+      input.addEventListener('input', () => {
+        shown.textContent = `x${Number(input.value).toFixed(2)}`;
+        onInput(Number(input.value));
+      });
+      input.addEventListener('change', () => onCommit(Number(input.value)));
+      r.append(el('label', 'ac-line', label), input, shown);
+      return r;
+    };
+    for (const k of BODY_KEYS) {
+      out.push(
+        slider(
+          BODY_RANGES[k].label,
+          k,
+          BODY_RANGES[k],
+          body[k as BodyKey],
+          (v) => {
+            body = { ...body, [k]: v };
+            redraw();
+          },
+          (v) => {
+            body = { ...body, [k]: v };
+            this.update(f, { body });
+          },
+          'body',
+        ),
+      );
+    }
+    out.push(button('Reset body', () => this.update(f, { body: NEUTRAL_BODY }, true)));
+    out.push(el('h4', 'ac-line', 'Attributes'));
+    let attrs = { ...f.attributes };
+    for (const k of ATTRIBUTE_KEYS) {
+      out.push(
+        slider(
+          ATTRIBUTE_RANGES[k].label,
+          k,
+          ATTRIBUTE_RANGES[k],
+          attrs[k as AttributeKey],
+          (v) => {
+            attrs = { ...attrs, [k]: v };
+          },
+          (v) => {
+            attrs = { ...attrs, [k]: v };
+            this.update(f, { attributes: attrs });
+          },
+          'attr',
+        ),
+      );
+    }
+    out.push(button('Reset attributes', () => this.update(f, { attributes: NEUTRAL_ATTRIBUTES }, true)));
+    return out;
+  }
+
   /** "Copy accessories from" an earlier stickman: every built-in fighter and every custom one. */
   private copyRow(f: CustomFighter): HTMLElement {
     const lib = this.o.library();
@@ -493,12 +595,17 @@ const LIMB_LABEL: Record<PoseKey, string> = {
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** A small side-view picture of a pose, drawn from the same skeleton solver the game uses. */
-export function poseSvg(e: PoseEdit, bones: Parameters<typeof solveSkeleton>[1]): SVGSVGElement {
+export function poseSvg(
+  e: PoseEdit,
+  bones: Parameters<typeof solveSkeleton>[1],
+  box = '-0.9 -1.7 1.8 1.8',
+  size = 120,
+): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '-0.9 -1.7 1.8 1.8');
+  svg.setAttribute('viewBox', box);
   svg.setAttribute('class', 'bd-pose');
-  svg.setAttribute('width', '120');
-  svg.setAttribute('height', '120');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
   const sk = solveSkeleton(previewPose(e), bones);
   const line = (pts: readonly { x: number; y: number }[], cls: string): void => {
     const p = document.createElementNS(SVG, 'polyline');

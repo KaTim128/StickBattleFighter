@@ -282,6 +282,7 @@ export function resolveCharacter(id: string, lib: CharacterLibrary): FighterDef 
       staminaRegenDelayS: stats.staminaRegenDelayS,
       power: stats.power,
       defence: stats.defence,
+      ...(stats.avoid ? { avoid: stats.avoid } : {}),
       critChance: stats.critChance,
       critMultiplier: stats.critMultiplier,
       knockbackResistance: stats.knockbackResistance,

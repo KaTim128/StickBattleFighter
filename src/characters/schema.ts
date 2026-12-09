@@ -211,6 +211,8 @@ export interface StatsProfile {
   readonly body: { readonly footRadiusM: number; readonly massKg: number };
   readonly power: number;
   readonly defence: number;
+  /** Dodging skill (custom fighters' Avoid): above 1 the dodge comes back sooner and is untouchable for longer. Default 1. */
+  readonly avoid?: number;
   readonly critChance: number;
   readonly critMultiplier: number;
   readonly knockbackResistance: number;

@@ -3,6 +3,16 @@ import { ABILITY_KITS } from '../abilities/kits';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
 import { cleanParts, type SkinParts } from '../data/skins/part-library';
 import { type CustomAnimation, cleanAnimation, customProfile, NO_ANIMATION } from './custom-animation';
+import {
+  type Attributes,
+  type BodyShape,
+  cleanAttributes,
+  cleanBody,
+  NEUTRAL_ATTRIBUTES,
+  NEUTRAL_BODY,
+  shapeRig,
+  shapeStats,
+} from './custom-body';
 
 /**
  * A custom fighter made in the Stickman Builder (plan Phase 4; owner decisions 09/12/2026: a constrained part library, abilities composed from existing ones,
@@ -33,6 +43,10 @@ export interface CustomFighter {
   readonly parts: SkinParts;
   /** Fighting style, move mix and edited keyframes (presentation only, Phase 4c). */
   readonly animation: CustomAnimation;
+  /** Body proportions (multipliers on the base fighter's rig, 1 = unchanged). */
+  readonly body: BodyShape;
+  /** HP, speed, weight, power, stamina, defence and avoid (multipliers on the base fighter's stats). */
+  readonly attributes: Attributes;
   readonly abilities: Readonly<Record<AbilitySlot, AbilityRef>>;
 }
 
@@ -130,6 +144,8 @@ export function cleanCustomFighter(
     skinColour,
     parts: cleanParts(r.parts),
     animation: cleanAnimation(r.animation),
+    body: cleanBody(r.body),
+    attributes: cleanAttributes(r.attributes),
     abilities,
   };
 }
@@ -151,7 +167,17 @@ export function startFrom(
     abilities[slot] = { kit: def.abilityKit, slot: kit[slot] ? slot : 'a1' };
   }
   return cleanCustomFighter(
-    { id: newCustomId(name, taken), name, base, skinColour: null, parts: {}, animation: NO_ANIMATION, abilities },
+    {
+      id: newCustomId(name, taken),
+      name,
+      base,
+      skinColour: null,
+      parts: {},
+      animation: NO_ANIMATION,
+      body: NEUTRAL_BODY,
+      attributes: NEUTRAL_ATTRIBUTES,
+      abilities,
+    },
     lib,
     kits,
   );
@@ -190,11 +216,12 @@ export function customCharacter(f: CustomFighter, lib: CharacterLibrary): Charac
     description: `A custom stickman built on ${base.displayName}.`,
     rig: {
       ...base.rig,
+      ...shapeRig(base.rig, f.body),
       parts: f.parts,
       ...(f.skinColour !== null ? { skinColour: `#${f.skinColour.toString(16).padStart(6, '0')}` } : {}),
     },
     abilityKit: customKitId(f.id),
-    profiles: { ...base.profiles, animation: `${f.id}-anim` },
+    profiles: { ...base.profiles, animation: `${f.id}-anim`, stats: `${f.id}-stats` },
   };
 }
 
@@ -212,6 +239,16 @@ export function withCustomFighters(lib: CharacterLibrary, list: readonly CustomF
   return {
     ...lib,
     characters: { ...lib.characters, ...Object.fromEntries(list.map((f) => [f.id, customCharacter(f, lib)])) },
+    stats: {
+      ...lib.stats,
+      ...Object.fromEntries(
+        list.map((f) => {
+          const base = lib.characters[f.base]!;
+          const p = shapeStats(lib.stats[base.profiles.stats]!, f.attributes, f.body, `${f.id}-stats`);
+          return [p.id, p];
+        }),
+      ),
+    },
     animation: {
       ...lib.animation,
       ...Object.fromEntries(
