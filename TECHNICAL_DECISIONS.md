@@ -1822,3 +1822,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Decision:** the stats book stores `pairings` (fighter pairs per round field size) from the latest tournament that had that round. `createTournament` takes `rivalries` for the first round; `placeFirstRound` puts those pairs into full slots (best seeds first) and fills the other slots by the standard seed layout among what is left. Seeds shown stay the ranking seeds.
 - **Alternatives:** forcing later-round rivalries by arranging bracket halves (rejected for now: depends on results and would break the standard seed rule that 1 and 2 only meet in the final).
 - **Trade-off:** only the first round is guaranteed. Status: accepted.
+
+## TD-235: Replaceable sounds (09/12/2026)
+- **Context:** B7 asks for admin-managed audio per ability event, replacing the default and never layering on it.
+- **Decision:** `custom-sounds.ts` stores replacements by sound id (IndexedDB database `stickman-arena-sounds`, list in localStorage). `SoundBoard.play` checks the store first and plays the decoded clip at `gain x volume`, else the synthesised recipe; a clip still decoding or undecodable falls back to the recipe. The Admin Console groups ids by fighter from the ability kits' three sound hooks.
+- **Alternatives:** a new per-event slot table in every ability definition (needs new hooks and protocol-visible data; deferred).
+- **Trade-off:** granularity is the sound id, so one id shared by several abilities is one slot. Local to the browser until an asset Public Save exists. Status: accepted.

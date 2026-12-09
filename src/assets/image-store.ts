@@ -83,9 +83,10 @@ const STORE = 'blobs';
 
 export class IndexedDbBlobs implements BlobBackend {
   private db: Promise<IDBDatabase> | null = null;
+  constructor(private readonly dbName: string = DB) {}
   private open(): Promise<IDBDatabase> {
     this.db ??= new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB, 1);
+      const req = indexedDB.open(this.dbName, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);

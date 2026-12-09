@@ -10,7 +10,9 @@
  * called on the first key or pointer press. Without Web Audio (tests, old
  * browsers) everything is a silent no-op.
  */
+
 import { MOVE_RECIPES } from '../data/audio/move-sounds';
+import { customSounds } from './custom-sounds';
 
 type Ctx = AudioContext;
 
@@ -834,6 +836,9 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   ],
 };
 
+/** Every sound id the game can play (for the Admin Console's sound list). */
+export const soundIds = (): string[] => Object.keys(RECIPES);
+
 export function hasSound(id: string): boolean {
   return id in RECIPES;
 }
@@ -882,6 +887,7 @@ export class SoundBoard {
     this.out = master;
     this.noise = buffer;
     void ctx.resume();
+    this.warmCustom();
   }
 
   /** Sound-effect volume 0..1 (settings); takes effect immediately, music is separate. */
@@ -894,12 +900,60 @@ export class SoundBoard {
     return this.volume;
   }
 
-  /** Play a sound; `gain` scales its loudness (the Punch Clash builds it up). */
-  play(id: string, gain = 1): void {
+  /** Decoded admin replacements, by the file they came from; `null` while decoding or when the file cannot be decoded. */
+  private readonly decoded = new WeakMap<Blob, AudioBuffer | null>();
+  private readonly decoding = new WeakMap<Blob, Promise<void>>();
+
+  /** Decode an uploaded replacement once; until it is ready the default plays. */
+  private warm(blob: Blob): AudioBuffer | null {
+    if (this.decoded.has(blob)) return this.decoded.get(blob) ?? null;
+    this.startDecode(blob);
+    return null;
+  }
+
+  private startDecode(blob: Blob): Promise<void> {
+    const have = this.decoding.get(blob);
+    if (have) return have;
+    const ctx = this.ctx;
+    if (!ctx) return Promise.resolve();
+    this.decoded.set(blob, null);
+    const job = blob
+      .arrayBuffer()
+      .then((bytes) => ctx.decodeAudioData(bytes))
+      .then((buffer) => void this.decoded.set(blob, buffer))
+      .catch(() => undefined); // an undecodable file just leaves the default in place
+    this.decoding.set(blob, job);
+    return job;
+  }
+
+  /** Decode every replacement (after unlock or a change in the Admin Console), so the first play already uses it. Resolves when they are ready. */
+  warmCustom(): Promise<void> {
+    const jobs: Promise<void>[] = [];
+    for (const id of customSounds().ids()) {
+      const c = customSounds().get(id);
+      if (c) jobs.push(this.startDecode(c.blob));
+    }
+    return Promise.all(jobs).then(() => undefined);
+  }
+
+  /** Play a sound; `gain` scales its loudness (the Punch Clash builds it up). An admin replacement stands in for the default (never both). */
+  play(id: string, gain = 1, useCustom = true): void {
     const ctx = this.ctx;
     const out = this.out;
+    if (!ctx || !out || this.muted) return;
+    const custom = useCustom ? customSounds().get(id) : null;
+    const buffer = custom ? this.warm(custom.blob) : null;
+    if (custom && buffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const g = ctx.createGain();
+      g.gain.value = gain * custom.entry.volume;
+      src.connect(g).connect(out);
+      src.start(ctx.currentTime + 0.005);
+      return;
+    }
     const recipe = RECIPES[id];
-    if (!ctx || !out || !recipe || this.muted) return;
+    if (!recipe) return;
     const t = ctx.currentTime + 0.005;
     const pitch = 0.94 + this.rand() * 0.12;
     const level = (0.88 + this.rand() * 0.24) * gain;

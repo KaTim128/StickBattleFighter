@@ -79,6 +79,7 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-14 | Per-ability admin settings (Soul Drain 1 skeleton per 50 HP) and Gear Grind follow-ups | owner 09/12/2026 | build-verified (unit and scene tests); AI generator targeting not watched |
 | ADD-15 | Top 16 draw readable on phones; Skip includes the player's fight | owner 09/12/2026 | gameplay-verified (e2e, screenshot) |
 | ADD-16 | Persistent records, ranking with shared tied ranks, Participants on the draw, first-round recurring rivalries | owner 09/12/2026 | gameplay-verified (e2e); later-round rivalries not forced |
+| ADD-17 | Asset and audio manager: Assets workspace, per-sound replacement with reset, local drafts | B7 | gameplay-verified (e2e) for local drafts; Public Save of assets, clash/miss/charge slots and more image slots not done |
 | ADD-7, ADD-8 | Throwable damage and config | B3 | gameplay-verified for the desktop simulation |
 | ADD-9 | Admin overlap and spacing | B1 | gameplay-verified |
 | ADD-10 | Ability text from data | B2 | build-verified |

@@ -1,0 +1,48 @@
+import { ABILITY_KITS } from '../abilities/kits';
+import { soundIds } from './sound-board';
+
+/** One sound id and where the game uses it (ability name and moment), for the Admin Console's Audio pane. */
+export interface SoundRow {
+  readonly id: string;
+  readonly uses: readonly string[];
+}
+
+export interface SoundGroup {
+  readonly title: string;
+  readonly rows: readonly SoundRow[];
+}
+
+const MOMENT = { cast: 'activation', release: 'execute', impact: 'hit' } as const;
+const titleCase = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * The sounds an administrator can replace: per fighter, the ids of its abilities' three moments (activation, execute, hit), then every other sound
+ * the game plays (melee impacts, parry, KO...). A sound id shared by several abilities is one slot: replacing it changes all its uses.
+ */
+export function soundCatalogue(): SoundGroup[] {
+  const known = new Set(soundIds());
+  const used = new Set<string>();
+  const groups: SoundGroup[] = [];
+  for (const [kitId, kit] of Object.entries(ABILITY_KITS)) {
+    const rows = new Map<string, string[]>();
+    const defs = [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5, kit.ult, kit.finisher, kit.batKit?.a1, kit.batKit?.a2];
+    for (const def of defs) {
+      if (!def) continue;
+      for (const key of ['cast', 'release', 'impact'] as const) {
+        const id = def.sfx[key];
+        if (!id || !known.has(id)) continue;
+        used.add(id);
+        const list = rows.get(id) ?? [];
+        list.push(`${def.name} (${MOMENT[key]})`);
+        rows.set(id, list);
+      }
+    }
+    groups.push({
+      title: titleCase(kitId.replace(/-kit$/, '')),
+      rows: [...rows].map(([id, uses]) => ({ id, uses })),
+    });
+  }
+  const rest = [...known].filter((id) => !used.has(id)).sort();
+  groups.push({ title: 'Combat and general sounds', rows: rest.map((id) => ({ id, uses: [] })) });
+  return groups;
+}

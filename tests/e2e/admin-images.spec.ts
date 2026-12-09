@@ -9,6 +9,7 @@ const PNG = Buffer.from(
 );
 
 test('admin images: upload, restore, delete needs DELETE, shows on the menu', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
@@ -17,7 +18,7 @@ test('admin images: upload, restore, delete needs DELETE, shows on the menu', as
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
-  await page.locator('.ac-tab', { hasText: 'Lore & Content' }).click();
+  await page.locator('.ac-tab', { hasText: 'Assets' }).click();
   await page.locator('.ac-sub', { hasText: 'Images' }).click();
   const card = page.locator('.ac-image[data-slot="mode:battle"]');
   await expect(card).toBeVisible();

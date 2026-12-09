@@ -1014,3 +1014,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Tournament Skip while you still have a fight: the stage is settled including your fight.
 - [ ] Top 16 draw on a phone: names and portraits readable, pairs not touching.
 - [ ] Gear Grind: one launcher behind his head; wire and launcher stay attached when he is knocked down; opponents get time to stand between rockets.
+
+- [ ] Admin > Assets > Audio: upload a sound for an ability, Play it, then fight with that ability and hear it instead of the built-in one; Reset brings the built-in one back (desktop and phone).

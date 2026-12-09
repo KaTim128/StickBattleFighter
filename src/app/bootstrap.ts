@@ -9,6 +9,7 @@ import { isAdminName } from '../admin/local-access';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
 import { startImages } from '../assets/apply-images';
 import { AmbiencePlayer } from '../audio/ambience';
+import { customSounds, SOUNDS_CHANGED } from '../audio/custom-sounds';
 import { AudioClip, MusicLoop, musicFor } from '../audio/music';
 import { MusicDirector } from '../audio/music-director';
 import { pauseAudioWhenHidden } from '../audio/pause-when-hidden';
@@ -295,6 +296,9 @@ function testHooksOn(): boolean {
 
 export async function bootstrap({ container, status, debugPanel }: BootstrapElements): Promise<void> {
   await startImages(); // the administrator's pictures (mode buttons, menu background) before any screen is built
+  await customSounds()
+    .load()
+    .catch(() => undefined); // a blocked store just means the built-in sounds
   const params = new URLSearchParams(window.location.search);
   // The tutorial is always played as Inferno (owner, 03/12/2026): whatever the address says, no other stickman.
   if (params.has('tutorial')) params.set('character', TUTORIAL_FIGHTER);
@@ -632,6 +636,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const showcase = new UltimateShowcase(document.body);
   const sound = new SoundBoard();
   sound.muted = params.has('mute');
+  window.addEventListener(SOUNDS_CHANGED, () => sound.warmCustom());
   // Background ambience (owner, 12/11/2026: soundscapes, never music): each map its own;
   // `?ambience=<id>` previews any (e.g. the menu's `tunnel`), `?ambience=none` turns it off.
   const music = new AmbiencePlayer();

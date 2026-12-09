@@ -1,4 +1,7 @@
 import { builtInImage, DELETE_WORD, IMAGE_LIMITS, IMAGE_SLOTS, images } from '../assets/image-store';
+import { customSounds, SOUND_LIMITS } from '../audio/custom-sounds';
+import { SoundBoard } from '../audio/sound-board';
+import { soundCatalogue } from '../audio/sound-catalogue';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
@@ -203,6 +206,7 @@ export class AdminConsole {
     else if (this.tab === 'config') this.configPane();
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'images') this.imagesPane();
+    else if (this.tab === 'audio') this.audioPane();
     else if (this.tab === 'presets') this.presetsPane();
     else if (this.tab === 'permanent') this.permanentPane();
     else this.historyPane();
@@ -471,6 +475,101 @@ export class AdminConsole {
       list.append(card);
     }
     this.body.append(list);
+  }
+
+  // ---- Audio: replace the game's sounds (B7, 09/12/2026)
+
+  private preview: SoundBoard | null = null;
+  private audioNote = '';
+  /** The sound groups left open, so a redraw after an upload keeps them open. */
+  private readonly openSoundGroups = new Set<string>();
+
+  private audioPane(): void {
+    const store = customSounds();
+    this.body.append(
+      el(
+        'p',
+        'ac-line',
+        `Replace any sound the game plays with your own file (OGG, MP3, WAV, M4A or WebM, up to ${(SOUND_LIMITS.maxBytes / 1_048_576).toFixed(0)} MB). A replacement takes the place of the built-in sound, never plays on top of it, and Reset brings the built-in one back. A sound shared by several abilities is one slot. Files are kept in this browser until assets can be published.`,
+      ),
+    );
+    if (this.audioNote) this.body.append(el('p', 'ac-line ac-audio-note', this.audioNote));
+    const preview = (id: string, custom: boolean): void => {
+      this.preview ??= new SoundBoard();
+      this.preview.unlock();
+      const board = this.preview;
+      void board.warmCustom().then(() => board.play(id, 1, custom));
+    };
+    const list = el('div', 'ac-scroll ac-sounds');
+    for (const group of soundCatalogue()) {
+      if (group.rows.length === 0) continue;
+      const details = el('details', 'ac-sound-group');
+      details.open = this.openSoundGroups.has(group.title);
+      details.addEventListener('toggle', () => {
+        if (details.open) this.openSoundGroups.add(group.title);
+        else this.openSoundGroups.delete(group.title);
+      });
+      details.append(el('summary', 'ac-line', `${group.title} (${group.rows.length})`));
+      for (const row of group.rows) {
+        const custom = store.entry(row.id);
+        const card = el('div', 'ac-item ac-sound');
+        card.dataset.sound = row.id;
+        const head = el('div', 'ac-row');
+        head.append(
+          el('strong', 'ac-sound-id', row.id),
+          el('span', 'ac-small', custom ? `Custom: ${custom.name}` : 'Built-in sound'),
+        );
+        if (row.uses.length) card.append(el('span', 'ac-small ac-sound-uses', row.uses.join(' · ')));
+        const actions = el('div', 'ac-row');
+        const file = el('input');
+        file.type = 'file';
+        file.accept = SOUND_LIMITS.types.join(',');
+        file.hidden = true;
+        file.className = 'ac-sound-file';
+        file.addEventListener('change', () => {
+          const f = file.files?.[0];
+          if (f) void this.soundDo(() => store.upload(row.id, f).then(() => `Uploaded ${f.name} for ${row.id}.`));
+        });
+        actions.append(
+          file,
+          btn('Play', () => preview(row.id, true), 'ac-btn ac-sound-play'),
+          btn(custom ? 'Replace' : 'Upload', () => file.click(), 'ac-btn ac-sound-upload'),
+        );
+        if (custom) {
+          const vol = el('input', 'ac-sound-volume');
+          vol.type = 'range';
+          vol.min = '0';
+          vol.max = String(SOUND_LIMITS.maxVolume);
+          vol.step = '0.05';
+          vol.value = String(custom.volume);
+          vol.setAttribute('aria-label', `Volume of ${row.id}`);
+          vol.addEventListener('change', () => store.setVolume(row.id, Number(vol.value)));
+          actions.append(
+            btn('Play built-in', () => preview(row.id, false), 'ac-btn ac-sound-default'),
+            vol,
+            btn(
+              'Reset',
+              () => void this.soundDo(() => store.reset(row.id).then(() => `${row.id} is the built-in sound again.`)),
+              'ac-btn ac-sound-reset',
+            ),
+          );
+        }
+        card.prepend(head);
+        card.append(actions);
+        details.append(card);
+      }
+      list.append(details);
+    }
+    this.body.append(list);
+  }
+
+  private async soundDo(run: () => Promise<string>): Promise<void> {
+    try {
+      this.audioNote = await run();
+    } catch (e) {
+      this.audioNote = e instanceof Error ? e.message : 'That did not work.';
+    }
+    this.render();
   }
 
   private openDelete(slot: string, id: string): void {

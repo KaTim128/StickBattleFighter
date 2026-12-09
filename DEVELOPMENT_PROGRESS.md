@@ -1464,3 +1464,16 @@ No `PROTOCOL_VERSION` bump.
 | Recurring rivalries: who met in each round is stored; the next tournament's FIRST round repeats those pairs when both fighters are in the field (the rest of the field is seeded by ranking among the slots left; byes stay with top seeds; a pair that cannot be placed is dropped) | completed and verified for the first round (unit tests `tournament-rivalry`). LATER ROUNDS ARE NOT FORCED: they follow from who wins, so a stored Top 8 or Top 4 pairing can only recur by chance. PARTIALLY COMPLETED against the request |
 | Skip button on the draw screen (Fight, Skip, Participants and Main Menu all shown and inside the screen at 805x360, 667x375, 844x390) | completed and verified (layout e2e now asserts each button). I could not reproduce it missing in the current build: before 17e2290 Skip only appeared once the player had no pending fight, so an older deployed page would hide it while a fight was pending |
 No `PROTOCOL_VERSION` bump. Existing saved statistics keep working (the new pairings list starts empty, so rivalries begin from the next finished tournament).
+
+## 09/12/2026: B7, asset and audio manager (plan B7), first part
+| Item | Status |
+|---|---|
+| New Admin Console workspace "Assets" with Images (moved from Lore & Content) and Audio panes | completed and verified (unit and e2e) |
+| Audio: replace any of the game's sounds (every ability's activation, execute and hit sound by fighter, plus the general combat sounds) with an uploaded OGG/MP3/WAV/M4A/WebM up to 2 MB; Play, Play built-in, per-sound volume (0 to 2), Reset to the built-in sound; the replacement plays INSTEAD of the synthesised sound, never on top | completed and verified (unit tests; browser e2e records the audio nodes started: the replacement's buffer plays and no built-in tone, "Play built-in" still plays the tones; survives reload; reset) |
+| Images: mode buttons and menu background with history, restore and typed-DELETE (from the earlier batch) | completed and verified |
+| Drafts live in this browser only (IndexedDB) | by design for the draft step |
+| Public Save of assets (committing the files to GitHub through the Worker so every player gets them) | NOT DONE. Needs a Worker route for binary files, a build-time manifest and an owner redeploy; until then replacements are visible only on the device that uploaded them |
+| Ability sound slots for clash, miss and charge | NOT DONE: abilities only have three sound hooks (cast, release, impact); no clash/miss/charge cue points exist in the scene yet |
+| More image slots (fighter portraits, ability icons, arena previews) with crop/zoom transforms and fixed aspect ratios | NOT DONE |
+| Not checked: replacement sounds in a real fight on a phone (the fight scene uses the same `SoundBoard.play`, so it is covered by the browser test of the engine, not by a played fight) | owner check |
+No `PROTOCOL_VERSION` bump (presentation only).

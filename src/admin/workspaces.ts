@@ -2,8 +2,17 @@
  * The Admin Control Centre's structure (plan Phase 2, 06/12/2026): five workspaces over the console's existing panes, plus the pure rules for the Dashboard rows and the
  * "unsaved text" guard. No DOM here, so the rules are unit-tested.
  */
-export type AdminTab = 'fighters' | 'clash' | 'config' | 'lore' | 'images' | 'presets' | 'permanent' | 'history';
-export type WorkspaceId = 'dashboard' | 'fighters' | 'config' | 'lore' | 'publishing';
+export type AdminTab =
+  | 'fighters'
+  | 'clash'
+  | 'config'
+  | 'lore'
+  | 'images'
+  | 'audio'
+  | 'presets'
+  | 'permanent'
+  | 'history';
+export type WorkspaceId = 'dashboard' | 'fighters' | 'config' | 'lore' | 'assets' | 'publishing';
 
 export interface Workspace {
   readonly id: WorkspaceId;
@@ -27,9 +36,14 @@ export const WORKSPACES: readonly Workspace[] = [
   {
     id: 'lore',
     label: 'Lore & Content',
+    tabs: [['lore', 'Lore Management']],
+  },
+  {
+    id: 'assets',
+    label: 'Assets',
     tabs: [
-      ['lore', 'Lore Management'],
       ['images', 'Images'],
+      ['audio', 'Audio'],
     ],
   },
   {
