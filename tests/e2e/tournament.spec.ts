@@ -74,6 +74,7 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await expect(screen.locator('.tn-champion-name')).toHaveText('addmen1280 (Inferno)'); // the player's name
   await expect(screen.locator('.tn-placement')).toHaveText(/Champion/);
   // The winner's card stays inside its own place: it never covers the Grand Final box or any round heading (owner, 02/12/2026).
+  await expect(screen.locator('.tn-champ-slot .tn-champion')).toBeVisible();
   const card = (await screen.locator('.tn-champ-slot').boundingBox())!;
   const inner = (await screen.locator('.tn-champ-slot .tn-champion').boundingBox())!;
   expect(inner.y + inner.height).toBeLessThanOrEqual(card.y + card.height + 1);
@@ -95,6 +96,8 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await expect(page.locator('.tournament .tn-champion')).toBeVisible({ timeout: slow(60_000) });
   expect(await playedAfter()).toBe(1);
   // PARTICIPANTS sits beside Main Menu and opens the leaderboard.
+  await expect(screen.locator('.tn-participants')).toBeVisible();
+  await expect(screen.locator('.tn-leave')).toBeVisible();
   const actions = (await screen.locator('.tn-participants').boundingBox())!;
   const mainMenu = (await screen.locator('.tn-leave').boundingBox())!;
   expect(actions.x + actions.width <= mainMenu.x || mainMenu.x + mainMenu.width <= actions.x).toBe(true);
