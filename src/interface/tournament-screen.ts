@@ -9,7 +9,7 @@ import {
   type TournamentState,
 } from '../modes/tournament/tournament';
 import type { TournamentRecord } from '../modes/tournament/tournament-flow';
-import { emptyBook, leaderboard, type StatsBook } from '../modes/tournament/tournament-stats';
+import { emptyBook, ranking, type StatsBook } from '../modes/tournament/tournament-stats';
 import { switchButton } from './ui-controls';
 
 /**
@@ -70,6 +70,8 @@ export class TournamentScreen {
   /** Lifetime tournament statistics (the leaderboard and the played counter). */
   stats: StatsBook = emptyBook();
   private boardOpen = false;
+  /** Every playable fighter (zero records until they take part). */
+  roster: readonly string[] = [];
   autoplayNote: string | null = null;
 
   show(state: TournamentState, history: readonly TournamentRecord[]): void {
@@ -133,19 +135,17 @@ export class TournamentScreen {
       if (this.autoplayNote) label.append(el('em', 'tn-autoplay-note', this.autoplayNote));
       actions.appendChild(label);
     }
-    if (state.champion) {
-      actions.appendChild(
-        button('tn-participants', 'PARTICIPANTS', () => {
-          this.boardOpen = true;
-          this.show(state, history);
-        }),
-      );
-    }
+    actions.appendChild(
+      button('tn-participants', 'PARTICIPANTS', () => {
+        this.boardOpen = true;
+        this.show(state, history);
+      }),
+    );
     actions.appendChild(button('tn-leave', 'Main Menu', () => this.actions.leave()));
     this.root.appendChild(actions);
     // On the page itself, not inside the scaled draw: the leaderboard covers the whole screen.
     document.querySelector('.tn-board')?.remove();
-    if (this.boardOpen && state.champion) document.body.appendChild(this.board(state, history));
+    if (this.boardOpen) document.body.appendChild(this.board(state, history));
     this.fit();
   }
 
@@ -157,24 +157,23 @@ export class TournamentScreen {
     panel.appendChild(el('h2', 'tn-board-title', 'PARTICIPANTS'));
     const table = el('table', 'tn-board-table');
     const head = el('tr', 'tn-board-head');
-    for (const h of ['#', '', 'Fighter', 'Played', 'Won', 'Top 2', 'Top 4', 'Top 8', 'Matches'])
+    for (const h of ['Rank', '', 'Fighter', 'Tournaments', 'Titles', 'Wins', 'Losses', 'Top 2', 'Top 4', 'Top 8'])
       head.appendChild(el('th', '', h));
     table.appendChild(head);
-    leaderboard(this.stats).forEach((row, i) => {
+    for (const row of ranking(this.stats, this.roster)) {
       const tr = el('tr', 'tn-board-row');
       tr.dataset.fighter = row.fighter;
       const face = el('td', 'tn-board-face');
       face.appendChild(this.face(row.fighter));
       const s = row.stats;
       tr.append(
-        el('td', '', String(i + 1)),
+        el('td', 'tn-board-rank', `${row.rank}${row.tied ? '=' : ''}`),
         face,
         el('td', 'tn-board-name', row.fighter),
-        ...[s.participations, s.wins, s.top2, s.top4, s.top8].map((n) => el('td', '', String(n))),
-        el('td', '', `${s.matchW}-${s.matchL}`),
+        ...[s.participations, s.wins, s.matchW, s.matchL, s.top2, s.top4, s.top8].map((n) => el('td', '', String(n))),
       );
       table.appendChild(tr);
-    });
+    }
     const scroll = el('div', 'tn-board-scroll');
     scroll.appendChild(table);
     panel.appendChild(scroll);

@@ -48,6 +48,13 @@ for (const size of [
     expect(actions.height, 'actions are one slim row').toBeLessThan(size.height * 0.2);
     expect(fit.y + fit.height).toBeLessThanOrEqual(actions.y + 1);
     expect(actions.y + actions.height).toBeLessThanOrEqual(size.height + 1);
+    // Every action stays on screen and tappable: Fight, Skip, Participants, Main Menu (Skip must never go missing).
+    for (const cls of ['.tn-fight', '.tn-skip-all', '.tn-participants', '.tn-leave']) {
+      const box = (await screen.locator(cls).boundingBox())!;
+      expect(box, `${cls} is shown`).not.toBeNull();
+      expect(box.x, `${cls} inside the screen`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${cls} inside the screen`).toBeLessThanOrEqual(size.width + 1);
+    }
     expect(scale, `bracket scale ${scale}`).toBeGreaterThan(0.5);
     testInfo.annotations.push({ type: 'scale', description: String(scale) });
     console.log(`scale ${size.width}x${size.height}: ${scale}`);

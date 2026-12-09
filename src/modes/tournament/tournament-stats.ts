@@ -24,7 +24,15 @@ export interface StatsBook {
   recorded: string[];
   /** Lifetime number of finished tournaments (the history list is capped, this is not). */
   played: number;
+  /**
+   * Who fought whom in each round of the latest tournament that had that round, keyed by the round's field size
+   * ("16" = the Top 16 round). The next tournament starts the same round with the same pairs (rivalries, owner 09/12/2026).
+   */
+  pairings?: Record<string, [string, string][]>;
 }
+
+/** The field size of a round, counting byes (the Top 16 round of a 16-fighter bracket is 16). */
+export const roundField = (state: TournamentState, round: number): number => 2 ** (state.rounds.length - round);
 
 const KEY = 'stickman-arena.tournament-stats.v1';
 const RECORDED_MAX = 500;
@@ -78,6 +86,15 @@ export function tournamentDelta(state: TournamentState): Map<string, FighterStat
 /** Add a finished tournament to the book; false if it is unfinished or already counted. */
 export function applyTournament(book: StatsBook, state: TournamentState): boolean {
   if (!state.champion || !state.id || book.recorded.includes(state.id)) return false;
+  const fighterOf = new Map(state.entrants.map((e) => [e.id, e.fighter]));
+  book.pairings ??= {};
+  const pairings = book.pairings;
+  for (const round of state.rounds) {
+    const pairs: [string, string][] = [];
+    for (const m of round)
+      if (m.a && m.b && m.winner && m.how !== 'bye') pairs.push([fighterOf.get(m.a)!, fighterOf.get(m.b)!]);
+    if (pairs.length > 0) pairings[String(roundField(state, round[0]!.round))] = pairs;
+  }
   for (const [fighter, d] of tournamentDelta(state)) {
     const s = book.fighters[fighter] ?? emptyStats();
     book.fighters[fighter] = s;
@@ -93,6 +110,37 @@ export function rankScore(s: FighterStats | undefined): number | null {
   if (!s || s.participations === 0) return null;
   return -(s.wins * 1e9 + s.top2 * 1e7 + s.top4 * 1e5 + s.top8 * 1e3 + (s.matchW - s.matchL));
 }
+
+/** One row of the ranking: tied fighters share a rank number (1, 2, 2, 4), then fall in alphabetical order. */
+export interface RankRow {
+  fighter: string;
+  stats: FighterStats;
+  rank: number;
+  tied: boolean;
+}
+
+/** The ranking of the whole roster: everyone with a record by performance, then fighters with no record yet (all tied at the end, zero records). */
+export function ranking(book: StatsBook, roster: readonly string[] = []): RankRow[] {
+  const names = new Set([...roster, ...Object.keys(book.fighters)]);
+  const rows = [...names].map((fighter) => ({ fighter, stats: book.fighters[fighter] ?? emptyStats() }));
+  const score = (s: FighterStats): number => rankScore(s) ?? Number.POSITIVE_INFINITY;
+  rows.sort((a, b) => score(a.stats) - score(b.stats) || a.fighter.localeCompare(b.fighter));
+  const out: RankRow[] = [];
+  rows.forEach((r, i) => {
+    const prev = out[i - 1];
+    const same = prev !== undefined && score(prev.stats) === score(r.stats);
+    out.push({ ...r, rank: same ? prev.rank : i + 1, tied: false });
+    if (same) {
+      prev.tied = true;
+      out[i]!.tied = true;
+    }
+  });
+  return out;
+}
+
+/** The pairs to repeat in the first round of a tournament with this many places in its bracket. */
+export const rivalriesFor = (book: StatsBook, field: number): [string, string][] =>
+  book.pairings?.[String(field)] ?? [];
 
 /** Fighters with history, best first (ties keep a stable alphabetical order). */
 export function leaderboard(book: StatsBook): { fighter: string; stats: FighterStats }[] {

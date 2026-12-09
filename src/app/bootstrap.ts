@@ -1766,6 +1766,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     params,
     scene: scene instanceof FightArenaScene ? scene : null,
     muted: params.has('mute'),
+    roster: menuFighters().map((f) => f.id),
     setPaused,
     openMenu: (screen = 'modes') => front.setOpen(true, screen),
     setLeave: (fn) => {

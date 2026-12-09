@@ -98,7 +98,11 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   const mainMenu = (await screen.locator('.tn-leave').boundingBox())!;
   expect(actions.x + actions.width <= mainMenu.x || mainMenu.x + mainMenu.width <= actions.x).toBe(true);
   await screen.locator('.tn-participants').click();
-  await expect(page.locator('.tn-board-row')).toHaveCount(4);
+  // The whole roster is listed (newcomers at zero); the four who played have a tournament on record.
+  expect(await page.locator('.tn-board-row').count()).toBeGreaterThanOrEqual(4);
+  await expect(
+    page.locator('.tn-board-row').filter({ has: page.locator('td:nth-child(4)', { hasText: /^1$/ }) }),
+  ).toHaveCount(4);
   await expect(page.locator('.tn-board-row').first().locator('.tn-face img')).toHaveCount(1);
   await page.screenshot({ path: 'test-results/tournament-board.png' });
   await page.locator('.tn-board-close').click();

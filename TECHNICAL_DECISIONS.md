@@ -1816,3 +1816,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Decision:** `src/assets/image-store.ts` keeps the files in IndexedDB and the version list in localStorage; screens bind to slots (`data-image-slot`) and `apply-images.ts` redraws them on change. The built-in art is never modified; "Use built-in" returns to it. Limits: 1 MB, PNG/JPEG/WebP, 30 versions per slot.
 - **Alternatives:** publishing straight to GitHub (needs the B7 asset Public Save and Worker route, not built yet).
 - **Trade-off:** pictures are per browser and are not seen by other players until B7. Status: accepted.
+
+## TD-234: Recurring rivalries in the draw (09/12/2026)
+- **Context:** the owner wants fighters who met in a round to meet again in that round next time, while seeding follows history.
+- **Decision:** the stats book stores `pairings` (fighter pairs per round field size) from the latest tournament that had that round. `createTournament` takes `rivalries` for the first round; `placeFirstRound` puts those pairs into full slots (best seeds first) and fills the other slots by the standard seed layout among what is left. Seeds shown stay the ranking seeds.
+- **Alternatives:** forcing later-round rivalries by arranging bracket halves (rejected for now: depends on results and would break the standard seed rule that 1 and 2 only meet in the final).
+- **Trade-off:** only the first round is guaranteed. Status: accepted.

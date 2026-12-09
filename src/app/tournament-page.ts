@@ -12,7 +12,7 @@ import {
   stageName,
 } from '../modes/tournament/tournament';
 import { recordFor, settleStage, skipBattles } from '../modes/tournament/tournament-flow';
-import { loadStats, rankScore, recordTournamentStats } from '../modes/tournament/tournament-stats';
+import { loadStats, rankScore, recordTournamentStats, rivalriesFor } from '../modes/tournament/tournament-stats';
 import {
   addToHistory,
   clearTournament,
@@ -34,6 +34,8 @@ export interface TournamentPageContext {
   readonly params: URLSearchParams;
   readonly scene: FightArenaScene | null;
   readonly muted: boolean;
+  /** Every playable fighter, so the Participants board lists newcomers with zero records. */
+  readonly roster: readonly string[];
   setPaused(key: string, paused: boolean): void;
   /** Opens the front end: Game Modes by default, the title (main menu) for the bracket's Main Menu button. */
   openMenu(screen?: 'modes' | 'title'): void;
@@ -69,7 +71,10 @@ export function startTournament(
     },
     pool,
     Math.random,
-    { rank: (f) => rankScore(book.fighters[f]) },
+    {
+      rank: (f) => rankScore(book.fighters[f]),
+      rivalries: rivalriesFor(book, 2 ** Math.ceil(Math.log2(Math.max(2, choice.size)))),
+    },
   );
   settleStage(state); // a player with a bye goes straight to the battles
   saveTournament({ state, arena: choice.arena, difficulty: choice.difficulty });
@@ -298,6 +303,7 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
     },
   });
   screen.stats = loadStats();
+  screen.roster = ctx.roster;
   screen.setLatest(latestResult(saved, ctx.params));
   screen.autoplayOn = autoplayOn();
   screen.show(saved.state, tournamentHistory());

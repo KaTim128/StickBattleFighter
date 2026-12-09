@@ -82,6 +82,8 @@ export function bracketSeeds(n: number): number[] {
 export interface DrawOptions {
   readonly id?: string;
   readonly rank?: (fighter: string) => number | null;
+  /** Pairs of fighters who met in this round last time: they open the new tournament against each other when both are in. */
+  readonly rivalries?: readonly (readonly [string, string])[];
 }
 
 /**
@@ -128,18 +130,19 @@ export function createTournament(
     const kx = key(x);
     const ky = key(y);
     if (kx === null || ky === null) return kx === ky ? 0 : kx === null ? 1 : -1;
-    return kx - ky;
+    // Equal records are separated the same way every time (fighter name), never by chance.
+    return kx - ky || x.fighter.localeCompare(y.fighter) || x.id.localeCompare(y.id);
   });
   const seeded: Entrant[] = ranked.map((e, i) => ({ ...e, seed: i + 1 }));
   entrants.splice(0, entrants.length, ...seeded);
-  const bySeed = new Map(seeded.map((e) => [e.seed!, e]));
   const places = bracketSeeds(bracket);
   const pairs = bracket / 2;
+  const slotsOf = placeFirstRound(seeded, places, options.rivalries ?? []);
   const first: Match[] = [];
   for (let i = 0; i < pairs; i++) {
     const m: Match = { id: `r0m${i}`, round: 0, slot: i, a: null, b: null, winner: null, how: null };
-    m.a = bySeed.get(places[2 * i]!)?.id ?? null;
-    m.b = bySeed.get(places[2 * i + 1]!)?.id ?? null;
+    m.a = slotsOf[i]![0];
+    m.b = slotsOf[i]![1];
     first.push(m);
   }
   const rounds: Match[][] = [first];
@@ -160,6 +163,53 @@ export function createTournament(
   // A fighter without an opponent goes straight through.
   for (const m of first) if (m.a && !m.b) settle(state, m, m.a, 'bye');
   return state;
+}
+
+/**
+ * Who fights whom in the first round. Recurring rivalries come first (both fighters in the field: they meet again); the rest of the field is placed
+ * by seed exactly as the standard bracket does, among the slots left, so seeding is not disturbed more than the rivalries need.
+ */
+export function placeFirstRound(
+  seeded: readonly Entrant[],
+  places: readonly number[],
+  rivalries: readonly (readonly [string, string])[],
+): [string | null, string | null][] {
+  const n = seeded.length;
+  const slots = places.length / 2;
+  const out: [string | null, string | null][] = Array.from({ length: slots }, () => [null, null]);
+  const used = new Set<string>();
+  // A slot is "full" in the standard bracket when both seeds exist; only those can hold a rivalry (the others are byes).
+  const full: number[] = [];
+  for (let i = 0; i < slots; i++) if (places[2 * i]! <= n && places[2 * i + 1]! <= n) full.push(i);
+  const pairsFound: [Entrant, Entrant][] = [];
+  for (const [fa, fb] of rivalries) {
+    const a = seeded.find((e) => e.fighter === fa && !used.has(e.id));
+    if (!a) continue;
+    const b = seeded.find((e) => e.fighter === fb && e.id !== a.id && !used.has(e.id));
+    if (!b) continue;
+    used.add(a.id);
+    used.add(b.id);
+    pairsFound.push(a.seed! < b.seed! ? [a, b] : [b, a]);
+  }
+  pairsFound.sort((x, y) => x[0].seed! - y[0].seed! || x[1].seed! - y[1].seed!);
+  full.sort((x, y) => Math.min(places[2 * x]!, places[2 * x + 1]!) - Math.min(places[2 * y]!, places[2 * y + 1]!));
+  const taken = new Set<number>();
+  pairsFound.slice(0, full.length).forEach(([a, b], k) => {
+    const slot = full[k]!;
+    out[slot] = [a.id, b.id];
+    taken.add(slot);
+  });
+  // A rivalry that found no full slot is dropped, and its fighters join the ordinary placement.
+  for (const [a, b] of pairsFound.slice(full.length)) {
+    used.delete(a.id);
+    used.delete(b.id);
+  }
+  const rest = seeded.filter((e) => !used.has(e.id)).sort((x, y) => x.seed! - y.seed!);
+  const open = [...Array(slots).keys()].filter((i) => !taken.has(i));
+  const targets = open.flatMap((i) => [places[2 * i]!, places[2 * i + 1]!]).sort((x, y) => x - y);
+  const target = new Map(targets.map((t, k) => [t, rest[k]?.id ?? null]));
+  for (const i of open) out[i] = [target.get(places[2 * i]!) ?? null, target.get(places[2 * i + 1]!) ?? null];
+  return out;
 }
 
 export function entrant(state: TournamentState, id: string | null): Entrant | undefined {
