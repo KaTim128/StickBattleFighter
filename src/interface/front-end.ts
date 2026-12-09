@@ -85,11 +85,11 @@ export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>>
   },
   parkour: {
     name: 'Parkour Challenge',
-    text: 'Race a course of platforms, gaps and moving ledges against the clock. Fall and you restart from your last checkpoint.',
+    text: 'Pick a fighter and race a course of platforms, gaps and crate walls against the clock. Run, jump and use your abilities; fall and you restart from your last checkpoint.',
   },
   survival: {
-    name: 'DX07 Zombie Survival',
-    text: 'Hold out against waves of zombies as DX07, then reach the extraction point.',
+    name: 'Zombie Survival',
+    text: 'Pick a fighter and an arena, then hold out through ten waves of zombies that hunt you down. Fight them off with your own attacks and abilities.',
   },
   tutorial: {
     name: 'Tutorial',
@@ -130,8 +130,21 @@ export interface TournamentSetup {
   readonly spectate?: boolean;
 }
 
+export interface SurvivalSetup {
+  readonly fighter: string;
+  readonly arena: string;
+  readonly difficulty: string;
+}
+
+export interface ParkourSetup {
+  readonly fighter: string;
+  readonly course: string;
+}
+
 export interface FrontEndOptions {
   readonly fighters: readonly MenuFighter[];
+  /** The parkour courses to choose from. */
+  readonly courses: readonly MenuArena[];
   readonly arenas: readonly MenuArena[];
   readonly difficulties: readonly MenuOpponent[];
   /** Open Zone opponents: the training dummy first, then every fighter. */
@@ -159,6 +172,10 @@ export interface FrontEndOptions {
   startTournament(setup: TournamentSetup): void;
   startPractice(setup: PracticeSetup): void;
   startBattle(setup: BattleSetup): void;
+  /** Zombie Survival: the chosen fighter in the chosen arena against waves of zombies (its own page). */
+  startSurvival(setup: SurvivalSetup): void;
+  /** Parkour: the chosen fighter on the chosen course (its own page). */
+  startParkour(setup: ParkourSetup): void;
   startTeam(setup: TeamSetup): void;
   /** 2 vs 2: the chosen fighter with a partner against two opponents; the partner and opponents are random unless picked. */
   startSquad(setup: {
@@ -171,8 +188,6 @@ export interface FrontEndOptions {
   startTutorial(): void;
   /** Hide and Seek Nightmare (Phase 2): its own page. */
   startHideSeek(): void;
-  /** A fun mode that has its own page (`?mode=<page>`: Parkour, Survival). */
-  startMode(page: string): void;
   /** An online fight begins: save the seat and load the fight page (TD-188). */
   startOnline(info: OnlineFightInfo): void;
   /** The player's own equipped four abilities for a fighter (undefined: the standard four). */
@@ -210,12 +225,14 @@ export class FrontEnd {
     size: number;
     opponent: string;
     spectate: boolean;
+    /** Parkour: the course picked. */
+    course: string;
     /** Open Zone: whether AI fighters fight back (owner spec 7.6). */
     fightBack: boolean;
     dummyActive: boolean;
   };
   /** What fighter select leads to: a tournament or the Open Zone. */
-  private selectFor: 'tournament' | 'practice' | 'squad' | 'online' | 'battle' = 'tournament';
+  private selectFor: 'tournament' | 'practice' | 'squad' | 'online' | 'battle' | 'survival' | 'parkour' = 'tournament';
   /** Multiplayer: the lobby asked for a fighter; the select screen answers (a fighter id, or null on Back) and returns to where it was. */
   private onlinePick: {
     title: string;
@@ -241,6 +258,7 @@ export class FrontEnd {
       difficulty: o.difficulties.find((d) => d.id === 'easy')?.id ?? o.initial.difficulty,
       opponent: o.opponents[0]?.id ?? '',
       spectate: false,
+      course: o.courses[0]?.id ?? '',
       fightBack: false, // Open Zone always starts with the OPPONENT switch off (owner, 04/12/2026)
       dummyActive: false,
     };
@@ -351,7 +369,7 @@ export class FrontEnd {
   }
 
   /** Fighter select for a tournament or for the Open Zone. */
-  openSelect(forWhat: 'tournament' | 'practice' | 'squad' | 'battle'): void {
+  openSelect(forWhat: 'tournament' | 'practice' | 'squad' | 'battle' | 'survival' | 'parkour'): void {
     this.onlinePick = null;
     this.selectFor = forWhat;
     // A battle is between two fighters: the Open Zone's training dummy is no opponent here.
@@ -662,7 +680,10 @@ export class FrontEnd {
         m.id === 'hide-seek' ? 'Hide and Seek Nightmare (admin)' : m.title,
         this.lore(`mode:${m.id}:desc`, MODE_TEXT[m.id]?.text ?? ''),
         false,
-        () => (m.id === 'hide-seek' ? this.o.startHideSeek() : this.o.startMode(m.page ?? m.id)),
+        () => {
+          if (m.id === 'hide-seek') this.o.startHideSeek();
+          else this.openSelect(m.id === 'parkour' ? 'parkour' : 'survival');
+        },
         m.id === 'hide-seek' ? hideSeekCard : undefined,
       );
     sec.append(this.carousel(list));
@@ -1066,7 +1087,11 @@ export class FrontEnd {
             ? 'OPEN ZONE'
             : this.selectFor === 'battle'
               ? '1 VS 1 BATTLE'
-              : 'SELECT YOUR FIGHTER',
+              : this.selectFor === 'survival'
+                ? 'ZOMBIE SURVIVAL'
+                : this.selectFor === 'parkour'
+                  ? 'PARKOUR CHALLENGE'
+                  : 'SELECT YOUR FIGHTER',
       ),
     );
     const who = el('div', 'fe-who');
@@ -1162,7 +1187,20 @@ export class FrontEnd {
     });
 
     const bar = el('div', 'fe-sel-bar');
-    if (this.selectFor !== 'online')
+    if (this.selectFor === 'parkour')
+      bar.append(
+        dropdownField(
+          'Course',
+          'course',
+          this.o.courses.map((c) => ({ id: c.id, name: c.name })),
+          () => this.choice.course,
+          (v) => {
+            this.choice.course = v;
+          },
+          true,
+        ),
+      );
+    else if (this.selectFor !== 'online')
       bar.append(
         dropdownField(
           'Arena',
@@ -1243,7 +1281,7 @@ export class FrontEnd {
           true,
         ),
       );
-    if (this.selectFor !== 'online')
+    if (this.selectFor !== 'online' && this.selectFor !== 'parkour')
       bar.append(
         dropdownField(
           'Difficulty',
@@ -1308,50 +1346,62 @@ export class FrontEnd {
       button('fe-back', 'Back', () => this.back()),
       this.selectFor === 'online'
         ? button('fe-go fe-fight fe-select-ok', 'SELECT', () => this.finishOnlinePick(this.choice.fighter))
-        : this.selectFor === 'battle'
-          ? button('fe-go fe-fight fe-battle-go', this.choice.spectate ? 'WATCH' : 'FIGHT', () =>
-              this.o.startBattle({
+        : this.selectFor === 'survival'
+          ? button('fe-go fe-fight fe-survival-go', 'START', () =>
+              this.o.startSurvival({
                 fighter: this.choice.fighter,
-                opponent: this.choice.opponent,
                 arena: this.choice.arena,
                 difficulty: this.choice.difficulty,
-                watch: this.choice.spectate,
               }),
             )
-          : this.selectFor === 'tournament'
-            ? button('fe-go fe-fight', 'FIGHT', () => this.o.startTournament({ ...this.choice }))
-            : this.selectFor === 'squad'
-              ? button('fe-go fe-fight', 'FIGHT', () => {
-                  // Random picks: straight into the fight. Chosen picks: the partner is picked on its own screen, like the Tag Team one.
-                  if (!squadPicks) {
-                    this.o.startSquad({
-                      fighter: this.choice.fighter,
-                      arena: this.choice.arena,
-                      difficulty: this.choice.difficulty,
-                    });
-                    return;
-                  }
-                  const taken = new Set([this.choice.fighter, ...squadPicks.foes]);
-                  this.partnerPool = this.o.fighters
-                    .map((f) => f.id)
-                    .filter((id) => !taken.has(id))
-                    .sort(() => Math.random() - 0.5)
-                    .slice(0, 3);
-                  this.partnerFoes = squadPicks.foes;
-                  this.picks = [];
-                  this.teamFor = 'partner';
-                  this.show('team');
-                })
-              : button('fe-go fe-fight fe-enter', 'ENTER', () =>
-                  this.o.startPractice({
+          : this.selectFor === 'parkour'
+            ? button('fe-go fe-fight fe-parkour-go', 'START', () =>
+                this.o.startParkour({ fighter: this.choice.fighter, course: this.choice.course }),
+              )
+            : this.selectFor === 'battle'
+              ? button('fe-go fe-fight fe-battle-go', this.choice.spectate ? 'WATCH' : 'FIGHT', () =>
+                  this.o.startBattle({
                     fighter: this.choice.fighter,
-                    arena: this.choice.arena,
                     opponent: this.choice.opponent,
+                    arena: this.choice.arena,
                     difficulty: this.choice.difficulty,
-                    fightBack: this.choice.fightBack,
-                    dummyActive: this.choice.dummyActive,
+                    watch: this.choice.spectate,
                   }),
-                ),
+                )
+              : this.selectFor === 'tournament'
+                ? button('fe-go fe-fight', 'FIGHT', () => this.o.startTournament({ ...this.choice }))
+                : this.selectFor === 'squad'
+                  ? button('fe-go fe-fight', 'FIGHT', () => {
+                      // Random picks: straight into the fight. Chosen picks: the partner is picked on its own screen, like the Tag Team one.
+                      if (!squadPicks) {
+                        this.o.startSquad({
+                          fighter: this.choice.fighter,
+                          arena: this.choice.arena,
+                          difficulty: this.choice.difficulty,
+                        });
+                        return;
+                      }
+                      const taken = new Set([this.choice.fighter, ...squadPicks.foes]);
+                      this.partnerPool = this.o.fighters
+                        .map((f) => f.id)
+                        .filter((id) => !taken.has(id))
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3);
+                      this.partnerFoes = squadPicks.foes;
+                      this.picks = [];
+                      this.teamFor = 'partner';
+                      this.show('team');
+                    })
+                  : button('fe-go fe-fight fe-enter', 'ENTER', () =>
+                      this.o.startPractice({
+                        fighter: this.choice.fighter,
+                        arena: this.choice.arena,
+                        opponent: this.choice.opponent,
+                        difficulty: this.choice.difficulty,
+                        fightBack: this.choice.fightBack,
+                        dummyActive: this.choice.dummyActive,
+                      }),
+                    ),
     );
     bar.append(actions);
     sec.append(head, info, stage, roster, bar);

@@ -1881,3 +1881,12 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Decision:** the rank badges on the select screen are removed (the ranking and stats stay; they still seed the draw and fill the leaderboard). Necro's blind veil now clears only the middle 5% of the view (was 12%) and is fully dark by 11% (was 30%), about the size of Hunting Frenzy's one-metre window. Hunting Frenzy lasts 6 s (was 4 s); Soul Drain's blind stays 3 s. `PROTOCOL_VERSION` 17 → 18 (the fight simulation changed); the Worker redeploys on this push.
 - **Limit:** the blind window is a fixed share of the screen, Hunting Frenzy's follows the fighter in metres, so they match closely but not exactly at every zoom.
 - **Status:** accepted.
+
+## TD-244: Parkour and Zombie Survival rebuilt on the real fight engine (09/12/2026)
+- **Context:** the first versions (TD-240) were separate mini-simulations with a fixed avatar, so fighters, abilities and arenas did not apply.
+- **Decision:** both modes run inside `FightArenaScene` as solo modes (the dummy slot is parked). Zombies are summon-type characters (`zombie-walker/runner/brute`) spawned through `SceneSummons`; `HordeDirector` runs 10 waves. Parkour courses are chains of `platform` props over a pit using the existing climbable floor heights; `ParkourRun` judges checkpoints, falls (+3 s) and finish.
+- **Obstacles:** ferries (moving pads, the player is carried), vanishing pads (warn flicker), kick walls (one extra air jump per airborne stretch), small and narrow pads. `checkCourse` proves every hop is reachable for the heaviest fighter.
+- **Anti-exploit:** a course-level rule, no ability disabled. Landing more than 2 pads beyond the furthest reached, or beyond an unvisited gate, sends the player back to the nearest still pad with a "NO SHORTCUTS" toast.
+- **Alternatives:** disabling movement abilities in Parkour (rejected: each fighter should stay distinct).
+- **Trade-offs:** `PROTOCOL_VERSION` 19 (shared scene and data changed). Superseded: TD-240's separate sims and the "DX Zombie Survival" name.
+- **Status:** accepted; UI overlap fixed by re-anchoring the run HUD pill to the right half of the top grid (wraps, hides the course name when narrow).

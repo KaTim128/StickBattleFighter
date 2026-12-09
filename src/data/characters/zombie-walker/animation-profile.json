@@ -1,0 +1,9 @@
+{
+  "id": "zombie-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.stalker",
+    "FightingStance": "proc.idle.stalker",
+    "Turn": "proc.idle.stalker"
+  }
+}

@@ -29,7 +29,7 @@ Sources: `docs/references/Stickman_Arena_Additional_Requirements_Addendum.docx` 
 | 6 | Stickman Builder, custom fighters, AI-assisted editing, animation editor | not started (needs owner decisions; AI assist replaced by free local helpers, TD-236) |
 | 7 | Lore and Content centre: entities, relations, lines | partially completed: the lore editor and Public Save exist; entities, relations and dialogue lines do not |
 | 8 | Game Mode Management | not started |
-| later | Parkour, DX07 Zombie Survival, further modes | not started |
+| later | Parkour, Zombie Survival, further modes | not started |
 | B7 | Assets: images and sounds replaced locally | partially completed: asset Public Save implemented (see DEVELOPMENT_PROGRESS 09/12/2026; the live publish to GitHub has not been exercised); melee-miss and ability-charge sound slots added (clash already existed as `clash-start`); per-ability projectile-miss sounds and extra image slots (portraits, ability icons, arena previews: arenas have no preview pictures in the menu yet) not done |
 
 ## Owner requests after the plan (all completed and verified unless noted)

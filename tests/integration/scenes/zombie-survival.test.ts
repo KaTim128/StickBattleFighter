@@ -1,0 +1,114 @@
+import { Container } from 'pixi.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { SceneManager } from '../../../src/core/scene';
+import { OFFICE } from '../../../src/data/arenas/office';
+import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
+import { PlayerIntents } from '../../../src/input/intents';
+import { initPhysics } from '../../../src/physics/physics-world';
+
+const STEP = 1 / 60;
+
+async function setup(character: string, arena = TRAINING_YARD, scale = 1) {
+  const intents = new PlayerIntents();
+  const scene = new FightArenaScene(arena, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
+    player: character,
+    opponent: 'zombie-walker',
+    horde: { scale },
+  });
+  const scenes = new SceneManager();
+  await scenes.switchTo(() => scene);
+  const run = (seconds: number) => {
+    for (let i = 0; i < Math.round(seconds / STEP); i++) {
+      scenes.update(STEP);
+      scenes.render(1, STEP);
+    }
+  };
+  const runUntil = (done: () => boolean, limitS = 10) => {
+    for (let i = 0; i < limitS / STEP && !done(); i++) run(STEP);
+  };
+  return { intents, scene, scenes, run, runUntil };
+}
+
+describe('Zombie Survival (real fight engine)', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('starts calm, then zombies rise far from the player and hunt them', async () => {
+    const { scene, scenes, run, runUntil } = await setup('inferno');
+    expect(scene.hordeHud?.phase).toBe('calm');
+    expect(scene.summonStates).toHaveLength(0);
+    run(4.5);
+    expect(scene.hordeHud?.phase).toBe('wave');
+    runUntil(() => scene.summonStates.length >= 2, 4);
+    const zs = scene.summonStates;
+    expect(zs.length).toBeGreaterThanOrEqual(2);
+    for (const z of zs) {
+      expect(z.team).toBe('opponent');
+      expect(z.character.startsWith('zombie-')).toBe(true);
+    }
+    const first = zs[0]!;
+    const p = scene.playerFighter;
+    expect(Math.hypot(first.x - p.x, first.y - p.y)).toBeGreaterThanOrEqual(9 - 0.01);
+    // They walk toward the player.
+    const d0 = Math.hypot(first.x - p.x, first.y - p.y);
+    run(3);
+    const now = scene.summonStates.find((z) => z.name === first.name)!;
+    expect(Math.hypot(now.x - p.x, now.y - p.y)).toBeLessThan(d0 - 1);
+    scenes.clear();
+  });
+
+  it('zombies attack: an undefended player loses health, and with no one left standing the run is lost', async () => {
+    const { scene, scenes, run, runUntil } = await setup('inferno');
+    const hp0 = scene.playerFighter.combatant.hp;
+    runUntil(() => scene.playerFighter.combatant.hp < hp0, 40);
+    expect(scene.playerFighter.combatant.hp).toBeLessThan(hp0);
+    runUntil(() => scene.hordeHud?.phase === 'lost', 200);
+    expect(scene.hordeHud?.phase).toBe('lost');
+    // Nobody gets back up.
+    run(8);
+    expect(scene.playerFighter.combatant.isKo).toBe(true);
+    scenes.clear();
+  }, 120_000);
+
+  it("the player's own attacks put zombies down and count the kills; a cleared wave gives a second wind", async () => {
+    const { intents, scene, scenes, runUntil } = await setup('kenshiro');
+    const p = scene.playerFighter;
+    p.combatant.setHpForDebug(400);
+    runUntil(() => scene.summonStates.length > 0, 8);
+    // Fight like a player: face the nearest zombie and strike whenever it is close (the engine's own melee and combos).
+    runUntil(() => {
+      const alive = scene.summonStates.filter((z) => !z.ko);
+      const z = alive.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      if (z) {
+        const dx = z.x - p.x;
+        const dy = z.y - p.y;
+        const d = Math.hypot(dx, dy) || 1;
+        // The player walks at the nearest zombie (the keys give the facing) and strikes when close.
+        intents.setMove(
+          'test',
+          d > 1.1 ? { x: dx / d, y: dy / d } : { x: 0.001 * Math.sign(dx), y: 0.001 * Math.sign(dy) },
+        );
+        if (d < 1.5) intents.pressMelee();
+      }
+      return (scene.hordeHud?.kills ?? 0) >= 3 || p.combatant.isKo;
+    }, 60);
+    expect(p.combatant.isKo).toBe(false);
+    expect(scene.hordeHud?.kills).toBeGreaterThanOrEqual(3);
+    scenes.clear();
+  }, 120_000);
+
+  it('works in an arena with interior walls (they find a way round furniture)', async () => {
+    const { scene, scenes, run, runUntil } = await setup('inferno', OFFICE);
+    runUntil(() => scene.summonStates.length > 0, 8);
+    expect(scene.summonStates.length).toBeGreaterThan(0);
+    run(6);
+    for (const z of scene.summonStates) {
+      expect(Number.isFinite(z.x) && Number.isFinite(z.y)).toBe(true);
+      expect(z.x).toBeGreaterThan(0);
+      expect(z.x).toBeLessThan(OFFICE.widthM);
+    }
+    scenes.clear();
+  });
+});

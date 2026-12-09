@@ -979,6 +979,11 @@ export class Combatant {
     this.hp = Math.min(this.stats.maxHp, this.hp + amount);
   }
 
+  /** Stamina back to full (Zombie Survival's second wind between waves); health is untouched. */
+  refillStamina(): void {
+    if (!this.isKo) this.stamina = this.stats.maxStamina;
+  }
+
   /** A player who left an online 2 vs 2 for good is out of the fight at once (their side plays on). */
   eliminate(): void {
     if (this.isKo) return;

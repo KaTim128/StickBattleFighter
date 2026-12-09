@@ -34,7 +34,7 @@ export class SceneClimbing {
     this.tops.length = 0;
     this.solids.length = 0;
     for (const p of this.props?.props ?? []) {
-      if (!p.body || p.broken || p.held || !p.kind.solid) continue;
+      if (!p.body || p.broken || p.phased || p.held || !p.kind.solid) continue;
       const r = p.rect;
       // A piece lying on its side is only as tall as its shortest side, and offers no top to climb.
       const topM = p.toppled ? Math.min(p.size.w, p.size.d, p.size.h) : p.size.h;

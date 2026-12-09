@@ -1,0 +1,34 @@
+{
+  "id": "zombie-brute-moveset",
+  "starters": {
+    "tap": "brute-smash"
+  },
+  "moves": [
+    {
+      "id": "brute-smash",
+      "displayName": "Smash",
+      "animationState": "HeavyPunch",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.5,
+      "activeS": 0.14,
+      "recoveryS": 0.8,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.15,
+        "radiusM": 0.7
+      },
+      "damage": 95,
+      "strength": 900,
+      "knockbackMps": 5.0,
+      "lungeMps": 0.8,
+      "moveFactor": 0.35,
+      "impact": "knuckle-heavy",
+      "shake": 0.2,
+      "zoomPunch": 0.02,
+      "requires": ["canPunch"],
+      "sfx": "hit-titan-hammer-jab"
+    }
+  ]
+}

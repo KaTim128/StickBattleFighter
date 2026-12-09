@@ -764,6 +764,13 @@ function drawKind(
       }
       break;
     }
+    case 'platform': {
+      // A parkour slab: the course's own colour, a lighter rim round the top so its edge reads at a glance, and a darker footing.
+      const tint = p.tint ?? 0x8a8f99;
+      isoBlock(g, x0, y0, x1, y1, 0, h, { colour: tint });
+      isoBlock(g, x0 - 0.04, y0 - 0.04, x1 + 0.04, y1 + 0.04, h - 0.06, h, { colour: shade(tint, 1.35), noAo: true });
+      break;
+    }
     case 'stone-block': {
       isoBlock(g, x0, y0, x1, y1, 0, h, { colour: 0xd2c3a0 });
       const f = face.left(y1);

@@ -1357,21 +1357,35 @@
       html.short .fe-team-tile { width: 62px; }
       html.short .fe-team-slot { width: 34px; height: 34px; }
           /* ---------------- Hide and Seek Nightmare (Phase 2) ---------------- */
-      /* Parkour and Zombie Survival (Phases 8 and 9): the touch layer keeps the stick and JUMP only. */
-      body.mini-mode { background: #07080b; }
-      body.mini-mode .touch-controls button:not(.util-button), body.mini-mode .ability-bar { display: none; }
-      .mm-hud { position: fixed; inset: 0; z-index: 9; pointer-events: none; font: 700 14px system-ui, sans-serif; color: #e9e4dc; }
-      .mm-top { white-space: nowrap; position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: baseline; padding: 6px 18px; border-radius: 999px; background: rgba(10, 12, 18, 0.78); border: 1px solid rgba(201, 162, 74, 0.6); letter-spacing: 0.08em; }
-      .mm-clock { font: 900 28px Impact, 'Arial Black', system-ui, sans-serif; letter-spacing: 0.06em; }
-      .mm-msg { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); text-align: center; padding: 18px 28px; border-radius: 14px; background: rgba(10, 12, 18, 0.88); border: 2px solid rgba(201, 162, 74, 0.7); pointer-events: auto; }
-      .mm-msg[hidden] { display: none; }
-      .mm-msg h2 { margin: 0 0 8px; font: 900 28px Impact, 'Arial Black', system-ui, sans-serif; letter-spacing: 0.08em; }
-      .mm-msg .mm-row { display: flex; gap: 12px; justify-content: center; margin-top: 12px; }
-      html.short .mm-top { top: 6px; gap: 10px; padding: 4px 12px; font-size: 12px; }
-      html.short .mm-clock { font-size: 20px; }
-      .mm-btn { pointer-events: auto; padding: 10px 18px; min-height: 44px; border-radius: 10px; border: 2px solid rgba(201, 162, 74, 0.7); background: #1a1d27; color: #fff; font: 800 14px system-ui, sans-serif; letter-spacing: 0.06em; cursor: pointer; }
-      .mm-btn.primary { background: #ff8a3d; color: #1a0d00; }
-      .mm-corner { position: absolute; bottom: 12px; left: 12px; display: flex; gap: 10px; }
+      /* Zombie Survival and Parkour run on the fight engine (owner, 09/12/2026): the shared bars and ability buttons stay; the opponent half of the top bar goes. */
+      body.run-mode .th-right, body.run-mode .th-centre { display: none; }
+      .rh { position: fixed; inset: 0; z-index: 9; pointer-events: none; font: 700 14px system-ui, sans-serif; color: #e9e4dc; }
+      .rh-top { position: absolute; top: 12px; left: calc(50% + 8px); right: 68px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+      .rh-pill { max-width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; align-items: baseline; padding: 6px 18px; border-radius: 999px; background: rgba(10, 12, 18, 0.8); border: 1px solid rgba(201, 162, 74, 0.6); letter-spacing: 0.08em; }
+      .rh-cell { white-space: nowrap; }
+      .rh-cell[hidden] { display: none; }
+      .rh-cell.clock { font: 900 24px Impact, 'Arial Black', system-ui, sans-serif; letter-spacing: 0.06em; }
+      .rh-cell.clock.idle { opacity: 0.6; }
+      .rh-cell.calm { color: #8fe0a0; }
+      .rh-bar { width: min(300px, 100%); height: 5px; border-radius: 3px; background: rgba(232, 237, 245, 0.16); overflow: hidden; }
+      .rh-bar[hidden] { display: none; }
+      .rh-fill { height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #4f9a5a, #d9a92e); transition: width 0.25s linear; }
+      .rh-objective { font: 600 12px system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; opacity: 1; color: #fff; padding: 3px 8px; border-radius: 8px; background: rgba(12,14,22,0.62); text-shadow: 0 1px 2px #000; text-align: right; align-self: flex-end; }
+      .rh-banner { position: absolute; top: 28%; left: 50%; transform: translate(-50%, -50%); text-align: center; text-shadow: 0 2px 8px #000; animation: rh-pop 0.35s ease-out; }
+      .rh-banner[hidden] { display: none; }
+      .rh-banner strong { display: block; font: 900 44px Impact, 'Arial Black', system-ui, sans-serif; letter-spacing: 0.1em; color: #f2f5fa; }
+      .rh-banner span { display: block; font: 700 15px system-ui, sans-serif; letter-spacing: 0.08em; opacity: 0.9; margin-top: 2px; }
+      .rh-banner.good strong { color: #8fe0a0; }
+      .rh-banner.bad strong { color: #ff7a5a; }
+      @keyframes rh-pop { from { transform: translate(-50%, -50%) scale(1.35); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+      html.short .rh-top { top: 6px; right: 58px; gap: 3px; }
+      html.narrow .rh-cell.name { display: none; }
+      html.narrow .rh-pill { gap: 2px 10px; padding: 4px 12px; font-size: 12px; }
+      html.short .rh-pill { gap: 10px; padding: 3px 12px; font-size: 12px; }
+      html.short .rh-cell.clock { font-size: 18px; }
+      html.short .rh-cell.name { display: none; }
+      html.short .rh-objective { font-size: 10px; }
+      html.short .rh-banner strong { font-size: 30px; }
       body.hide-seek { background: #07080b; }
       body.hide-seek .touch-controls button, body.hide-seek .ability-bar { display: none; }
       body.hide-seek .touch-controls { display: block; }

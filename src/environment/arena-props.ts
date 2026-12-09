@@ -204,6 +204,10 @@ export const MATERIAL_COLOURS: Record<Material, number> = {
 export class ArenaProp {
   hp: number | null;
   broken = false;
+  /** Switched off for a moment (a parkour pad that has vanished): no top to stand on, no collision, not drawn. */
+  phased = false;
+  /** About to vanish: drawn flickering. */
+  blink = false;
   awake = false;
   /** Fell off its (broken) parent: now a loose piece on the floor. */
   looseFall: { heightM: number; vz: number } | null = null;

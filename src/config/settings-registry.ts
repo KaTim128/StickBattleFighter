@@ -51,7 +51,7 @@ const MODE_LABELS: Readonly<Record<string, string>> = {
   '3v3': 'Tag Team',
   'hide-seek': 'Hide and Seek Nightmare',
   parkour: 'Parkour Challenge',
-  survival: 'DX07 Zombie Survival',
+  survival: 'Zombie Survival',
 };
 
 export const SETTINGS: readonly SettingDef[] = [

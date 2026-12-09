@@ -192,6 +192,22 @@ import voltarCharacter from '../data/characters/voltar/character.json';
 import voltarEffects from '../data/characters/voltar/effects.json';
 import voltarMoveset from '../data/characters/voltar/moveset.json';
 import voltarStats from '../data/characters/voltar/stats.json';
+import zombieBruteAi from '../data/characters/zombie-brute/ai.json';
+import zombieBruteCharacter from '../data/characters/zombie-brute/character.json';
+import zombieBruteEffects from '../data/characters/zombie-brute/effects.json';
+import zombieBruteMoveset from '../data/characters/zombie-brute/moveset.json';
+import zombieBruteStats from '../data/characters/zombie-brute/stats.json';
+import zombieRunnerAi from '../data/characters/zombie-runner/ai.json';
+import zombieRunnerCharacter from '../data/characters/zombie-runner/character.json';
+import zombieRunnerEffects from '../data/characters/zombie-runner/effects.json';
+import zombieRunnerMoveset from '../data/characters/zombie-runner/moveset.json';
+import zombieRunnerStats from '../data/characters/zombie-runner/stats.json';
+import zombieWalkerAi from '../data/characters/zombie-walker/ai.json';
+import zombieAnimation from '../data/characters/zombie-walker/animation-profile.json';
+import zombieWalkerCharacter from '../data/characters/zombie-walker/character.json';
+import zombieWalkerEffects from '../data/characters/zombie-walker/effects.json';
+import zombieWalkerMoveset from '../data/characters/zombie-walker/moveset.json';
+import zombieWalkerStats from '../data/characters/zombie-walker/stats.json';
 import type {
   AiProfile,
   AnimationProfile,
@@ -242,6 +258,9 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     chronosCharacter,
     skeletonCharacter,
     skeletonBruteCharacter,
+    zombieWalkerCharacter,
+    zombieRunnerCharacter,
+    zombieBruteCharacter,
     dummyCharacter,
   ]),
   animation: byId<AnimationProfile>([
@@ -252,6 +271,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     infernoAnimation,
     rampageAnimation,
     goliathAnimation,
+    zombieAnimation,
     necroAnimation,
     shroudAnimation,
     vexorisAnimation,
@@ -304,6 +324,9 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     chronosMoveset,
     skeletonMoveset,
     skeletonBruteMoveset,
+    zombieWalkerMoveset,
+    zombieRunnerMoveset,
+    zombieBruteMoveset,
   ]),
   stats: byId<StatsProfile>([
     baseStats,
@@ -334,6 +357,9 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     chronosStats,
     skeletonStats,
     skeletonBruteStats,
+    zombieWalkerStats,
+    zombieRunnerStats,
+    zombieBruteStats,
     dummyStats,
   ]),
   effects: byId<EffectsProfile>([
@@ -365,6 +391,9 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     chronosEffects,
     skeletonEffects,
     skeletonBruteEffects,
+    zombieWalkerEffects,
+    zombieRunnerEffects,
+    zombieBruteEffects,
   ]),
   audio: byId<AudioProfile>([
     defaultAudio,
@@ -395,6 +424,9 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     dummyAi,
     skeletonAi,
     skeletonBruteAi,
+    zombieWalkerAi,
+    zombieRunnerAi,
+    zombieBruteAi,
     infernoAi,
     rampageAi,
     goliathAi,

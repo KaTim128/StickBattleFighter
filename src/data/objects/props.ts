@@ -668,6 +668,23 @@ export const PROP_KINDS = {
     climbable: true,
     carriable: true,
   },
+  /**
+   * A parkour platform (owner, 09/12/2026): a plain slab to land on, whose size, height and tint come from its placement. It never moves, breaks or gets carried, so a
+   * course can never be wrecked by an ability.
+   */
+  platform: {
+    label: 'Platform',
+    w: 1.6,
+    d: 1.6,
+    h: 0.4,
+    solid: true,
+    material: 'stone',
+    massKg: 4000,
+    durability: null,
+    movable: false,
+    throwable: false,
+    climbable: true,
+  },
   rubble: {
     label: 'Rubble',
     w: 1.2,
@@ -748,6 +765,8 @@ export interface PropPlacement {
    * wider than deep, e otherwise; chairs default to s.
    */
   readonly facing?: 'n' | 's' | 'e' | 'w';
+  /** The colour of a parkour platform (0xRRGGBB). */
+  readonly tint?: number;
   /** Override width (e.g. long glass partitions or table runs). */
   readonly w?: number;
   /** Height above the floor it sits at (e.g. 0.75 for items on a desk). */

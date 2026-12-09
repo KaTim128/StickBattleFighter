@@ -69,6 +69,7 @@ import { fighterSheet } from '../interface/fighter-sheet';
 import { FrontEnd, MODE_TEXT } from '../interface/front-end';
 import { keepLandscape, showHomeScreenHint } from '../interface/landscape';
 import { enterFullscreen, keepFullscreen, MainMenu, type MenuFighter, type MenuOpponent } from '../interface/main-menu';
+import { formatTime, MEDAL_LABEL, RunHud } from '../interface/run-hud';
 import { SettingsPanel } from '../interface/settings-panel';
 import { needsTapToPlay, showTapToPlay } from '../interface/tap-to-play';
 import { TeamHud } from '../interface/team-hud';
@@ -77,6 +78,10 @@ import { TopHud, UltimateShowcase } from '../interface/top-hud';
 import { TutorialOverlay } from '../interface/tutorial-overlay';
 import { inTheDark, VisionVeil, viewAfflictions } from '../interface/vision-veil';
 import { LoreStore } from '../lore/lore-store';
+import { recordParkourBest } from '../modes/parkour/best';
+import { COURSES, courseArena, courseById } from '../modes/parkour/course';
+import { FALL_PENALTY_S } from '../modes/parkour/run';
+import { HORDE_SCALE } from '../modes/survival/waves';
 import { aiTeam } from '../modes/team/team-battle';
 import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo, onOutdatedClient } from '../online/online-client';
 import { OnlineSession } from '../online/online-session';
@@ -350,6 +355,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       : null;
   // 1 vs 1 Battle (Addendum 2): `?mode=battle&character=a&opponent=b[&watch]` plays exactly one fight (`watch`: both fighters are AI).
   const battleFight = params.get('mode') === 'battle' && !params.has('online');
+  // Zombie Survival and Parkour (owner, 09/12/2026) run on the same fight engine as every other mode: `?mode=survival&character=a&scene=<arena>&difficulty=d` and
+  // `?mode=parkour&character=a&scene=<course id>`.
+  const survivalRun = params.get('mode') === 'survival' && !params.has('online');
+  const parkourCourse =
+    params.get('mode') === 'parkour' && !params.has('online')
+      ? (courseById(params.get('scene') ?? '') ?? COURSES[0]!)
+      : null;
   // Renderer and physics download in parallel; physics is a separate .wasm (TD-023).
   const [app] = await Promise.all([createRenderSurface(container, GREYBOX_COLOURS.background), initPhysics()]);
   const viewport = () => ({ width: app.screen.width, height: app.screen.height });
@@ -429,15 +441,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       : new FightArenaScene(
           onlineLayout(
             withStarts(
-              sceneName === 'training-yard'
-                ? params.has('tutorial')
-                  ? TUTORIAL_YARD
-                  : TRAINING_YARD
-                : sceneName === 'house'
-                  ? HOUSE_FIGHT
-                  : sceneName === 'colosseum'
-                    ? COLOSSEUM
-                    : OFFICE,
+              parkourCourse
+                ? courseArena(parkourCourse)
+                : sceneName === 'training-yard'
+                  ? params.has('tutorial')
+                    ? TUTORIAL_YARD
+                    : TRAINING_YARD
+                  : sceneName === 'house'
+                    ? HOUSE_FIGHT
+                    : sceneName === 'colosseum'
+                      ? COLOSSEUM
+                      : OFFICE,
               params.get('playerAt'),
               params.get('dummyAt'),
             ),
@@ -449,6 +463,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           params.has('overview'),
           {
             ...castFromParams(params),
+            // The opponent slot is parked in the solo modes; the zombies come from the wave runner.
+            ...(survivalRun || parkourCourse ? { opponent: 'zombie-walker' } : {}),
+            horde: survivalRun
+              ? { scale: HORDE_SCALE[params.get('difficulty') ?? DEFAULT_DIFFICULTY] ?? 1 }
+              : undefined,
+            course: parkourCourse ?? undefined,
             // The four abilities the player equipped on fighter select (master plan B14).
             // The tutorial uses Inferno's standard four abilities, whatever was equipped before.
             loadouts: params.has('tutorial')
@@ -640,6 +660,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   ); // after the touch controls: it paints their ability buttons
   const clashHud = new ClashHud(document.body);
   const topHud = new TopHud(document.body);
+  // Zombie Survival and Parkour: their own pill, objective and banners over the shared fight HUD.
+  const runHud = survivalRun || parkourCourse ? new RunHud(document.body) : null;
+  runHud?.setObjective(
+    survivalRun
+      ? 'Survive every wave. Fight the zombies with your attacks and abilities.'
+      : `Reach the golden platform. Falling costs 3 s and sends you to your last checkpoint.`,
+  );
   // Open Zone: the opponent on/off switch in the middle of the top bar (owner, 02/12/2026); it takes effect at once.
   if (scene instanceof FightArenaScene && params.has('practice') && !params.has('tutorial') && !scene.match) {
     const fight = scene;
@@ -930,6 +957,29 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         abilityHud.update(scene.abilityHud);
         tutorialFrame?.();
         teamFrame?.();
+        if (runHud) {
+          const z = scene.hordeHud;
+          if (z) runHud.survival(z);
+          const run = scene.course;
+          if (run) {
+            const c = run.course;
+            runHud.parkour({
+              course: c.name,
+              timeS: run.timeS,
+              falls: run.falls,
+              checkpointsSaved: c.checkpoints.filter((k) => k <= run.checkpoint).length,
+              checkpointsTotal: c.checkpoints.length,
+              progress: run.progress / (c.pads.length - 1),
+              running: run.phase === 'running',
+            });
+            for (const ev of scene.drainCourseEvents()) {
+              if (ev.kind === 'checkpoint') runHud.toast('CHECKPOINT', 'Progress saved', 'good', 1400);
+              else if (ev.kind === 'fall') runHud.toast('YOU FELL', '+3 s, back to your checkpoint', 'bad', 1500);
+              else if (ev.kind === 'skip')
+                runHud.toast('NO SHORTCUTS', 'Every platform has to be crossed', 'bad', 1800);
+            }
+          }
+        }
         const hud = scene.topHud;
         topHud.update(
           playerName && !scene.match?.spectate
@@ -1368,6 +1418,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     beforeOnline: () => updater.ensureCurrent(),
     fighters: menuFighters(),
     arenas: MENU_ARENAS,
+    courses: COURSES.map((c) => ({ id: c.id, name: c.name })),
     difficulties: Object.values(DIFFICULTIES).map((d) => ({ id: d.id, name: d.label })),
     initial: {
       fighter: currentChoice.fighter,
@@ -1453,10 +1504,23 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       next.set('play', '');
       window.location.search = next.toString();
     },
-    startMode: (page) => {
+    startSurvival: (setup) => {
       goFullscreen();
       const next = new URLSearchParams();
-      next.set('mode', page);
+      next.set('mode', 'survival');
+      next.set('character', setup.fighter);
+      if (setup.arena !== 'office') next.set('scene', setup.arena);
+      next.set('difficulty', setup.difficulty);
+      if (params.has('mute')) next.set('mute', '');
+      next.set('play', '');
+      window.location.search = next.toString();
+    },
+    startParkour: (setup) => {
+      goFullscreen();
+      const next = new URLSearchParams();
+      next.set('mode', 'parkour');
+      next.set('character', setup.fighter);
+      next.set('scene', setup.course);
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');
       window.location.search = next.toString();
@@ -1682,6 +1746,52 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       setPaused('result', true);
     };
   }
+  // Zombie Survival and Parkour end in a result card with Retry, Fighter Select and Game Modes (never a second run on its own).
+  if (runHud && scene instanceof FightArenaScene) {
+    const mode: 'survival' | 'parkour' = survivalRun ? 'survival' : 'parkour';
+    let card: HTMLElement | null = null;
+    const show = (title: string, victory: boolean, lines: string[]): void => {
+      if (card) return;
+      card = runHud.result({
+        title,
+        victory,
+        lines,
+        onRetry: () => window.location.reload(),
+        onSelect: () => {
+          card?.remove();
+          card = null;
+          setPaused('result', false);
+          front.openSelect(mode);
+          front.setOpen(true, 'select');
+        },
+        onModes: () => {
+          card?.remove();
+          card = null;
+          front.setOpen(true, 'modes');
+        },
+      });
+      setPaused('result', true);
+    };
+    const watch = window.setInterval(() => {
+      const z = scene.hordeHud;
+      if (z && (z.phase === 'won' || z.phase === 'lost')) {
+        window.clearInterval(watch);
+        show(z.phase === 'won' ? 'SURVIVED' : 'OVERRUN', z.phase === 'won', [
+          z.phase === 'won' ? `You cleared all ${z.finalWave} waves.` : `You fell on wave ${z.wave} of ${z.finalWave}.`,
+          `${z.kills} zombies put down.`,
+        ]);
+      }
+      const run = scene.course;
+      if (run && run.phase === 'finished') {
+        window.clearInterval(watch);
+        const best = recordParkourBest(run.course.id, run.timeS);
+        show(`${MEDAL_LABEL[run.medal]}`, run.medal !== 'none', [
+          `${run.course.name}: ${formatTime(run.timeS)}${run.falls > 0 ? ` (${run.falls} ${run.falls === 1 ? 'fall' : 'falls'}, +${run.falls * FALL_PENALTY_S} s)` : ''}`,
+          best.isNew ? 'New personal best!' : `Personal best: ${formatTime(best.bestS)}`,
+        ]);
+      }
+    }, 250);
+  }
   // The tutorial (owner, 13/11/2026): guided steps in the training yard (src/tutorial).
   if (params.has('tutorial') && scene instanceof FightArenaScene) {
     const run = new TutorialRun(touchDevice);
@@ -1853,6 +1963,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     !menuFirst &&
     !bracketPage &&
     !params.has('tutorial') &&
+    !survivalRun &&
+    !parkourCourse &&
     (!automated || params.has('intro')) &&
     !params.has('nointro')
   )

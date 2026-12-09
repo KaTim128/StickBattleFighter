@@ -31,6 +31,8 @@ export interface SummonHost {
   /** Magix's rabbit goes off: hurt and push everyone close, with confetti. */
   burst(f: FighterEntity, spec: NonNullable<SummonSpec['rabbit']>): void;
   random(): number;
+  /** The next step of the way round walls and furniture from a fighter toward a target, or null when the straight line is clear (Zombie Survival's hunters). */
+  route(f: FighterEntity, to: Vec2, stepS: number): Vec2 | null;
 }
 
 /** A KO'd or expired minion crumbles for this long, then is gone. */
@@ -110,6 +112,21 @@ export class SceneSummons {
       raised++;
     }
     return raised;
+  }
+
+  /**
+   * A hunting zombie of Zombie Survival (owner, 09/12/2026): a real fighter of `owner`'s team set down at `spot` that stays until it is knocked out. It runs on the same
+   * shared engine as every minion, and goes for the nearest enemy anywhere on the map.
+   */
+  spawnHunter(owner: FighterEntity, character: string, spot: Vec2): FighterEntity {
+    const def = this.host.loadDef(character);
+    const f = new FighterEntity(`zombie-${++this.made}`, def, spot, false);
+    f.team = owner.team;
+    f.summon = { owner, leftS: null, persistent: true, hunt: true, fuseS: null, burst: false };
+    this.host.attach(f);
+    this.list.push(f);
+    this.host.risen(f);
+    return f;
   }
 
   /** A random free spot anywhere in the arena (Soul Drain), clear of fighters, walls and furniture. */
@@ -223,7 +240,8 @@ export class SceneSummons {
       return;
     }
     let target: FighterEntity | null = null;
-    let best = Math.min(SIGHT_M, f.combatant.sightM); // in the dark: only what is close
+    const hunting = f.summon!.hunt === true;
+    let best = Math.min(hunting ? Number.POSITIVE_INFINITY : SIGHT_M, f.combatant.sightM); // in the dark: only what is close
     for (const o of this.host.fighters()) {
       if (o.team === f.team || o.combatant.isKo) continue;
       const d = Math.hypot(o.x - f.x, o.y - f.y);
@@ -253,14 +271,20 @@ export class SceneSummons {
         const want = Math.min(7, f.caster.def('a1').aimRangeM * 0.7);
         if (d < want * 0.55) move = { x: -dx / d, y: -dy / d };
         else if (d > want * 1.15) move = { x: (dx / d) * 0.8, y: (dy / d) * 0.8 };
-      } else if (d > reach) move = { x: dx / d, y: dy / d };
-      else if (!opener) move = { x: 0, y: 0 };
+      } else if (d > reach) {
+        // A hunter finds its way round walls and furniture; the others walk straight at the target.
+        const way = hunting ? this.host.route(f, target, stepS) : null;
+        const wx = (way ? way.x : target.x) - f.x;
+        const wy = (way ? way.y : target.y) - f.y;
+        const wd = Math.hypot(wx, wy) || 1;
+        move = { x: wx / wd, y: wy / wd };
+      } else if (!opener) move = { x: 0, y: 0 };
       else if (c.state === 'free' && !f.combo.attack && f.attackCooldownS === 0) {
         // A minion with a heavy move (the ink monster's bite) uses it now and then, like a player would.
         this.host.attack(f, f.def.starters.heavy !== undefined && this.host.random() < 0.4);
         f.attackCooldownS = f.def.ai.attackEveryS * (0.8 + this.host.random() * 0.4);
       }
-    } else {
+    } else if (!hunting) {
       const dx = owner.x - f.x;
       const dy = owner.y - f.y;
       const d = Math.hypot(dx, dy);

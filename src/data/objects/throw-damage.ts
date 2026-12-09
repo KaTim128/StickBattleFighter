@@ -120,6 +120,7 @@ export const THROW_PROPS: Record<string, ThrowPropDef> = {
   'training-crate': { category: 'medium', base: 100, min: 100, max: 125 }, // Practice crate, 10 kg
   barrel: { category: 'medium', base: 125, min: 100, max: 150 }, // Barrel, 32 kg
   amphora: { category: 'small', base: 30, min: 24, max: 30 }, // Amphora, 9 kg
+  platform: { category: 'big', base: 170, min: 170, max: 170 }, // Parkour pad: fixed to the floor, never thrown
 };
 
 export interface ThrowContext {

@@ -1532,3 +1532,9 @@ No `PROTOCOL_VERSION` bump.
 ## Phase 6: Lore and Content (09/12/2026), partial
 - **Done:** Lines (victory/defeat) and World categories, search, result-card lines; TD-241. **Not done:** relations, other line kinds and hooks, a separate content document.
 - **Tests:** tsc, biome, unit 2208 passed (balance excluded), build, e2e lore-content and battle.
+
+## Parkour and Zombie Survival rebuild (09/12/2026, TD-244)
+- Done: both modes on the real fight engine, fighter and arena select, harder Parkour courses (ferries, vanishing pads, kick walls, small pads), no-skip rule, run HUD relocated off the player's bars.
+- Verified: tsc, biome, 2259 unit/integration tests, build, `run-modes.spec.ts` on desktop and mobile with screenshots read. Bot finishes all courses (kenshiro, goliath, aerion); 24 ability-spam cases hold the invariant.
+- Not verified: real phones and Safari; every fighter's abilities (8 of ~20 tested); a full UI-overlap audit of every other screen (only the run HUD was re-checked this pass); difficulty feel.
+- Next: audit other screens for text overlap at 805x360 and 667x375; balance zombies.

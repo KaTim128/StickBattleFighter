@@ -97,6 +97,8 @@ import { BreakableDoor, circleTouchesRect } from '../../environment/breakable-do
 import { BreakableWalls } from '../../environment/breakable-wall';
 import type { PlayerIntents } from '../../input/intents';
 import type { HudFighter, HudMove, TopHudState } from '../../interface/top-hud';
+import type { CourseDef } from '../../modes/parkour/course';
+import { type ParkourEvent, ParkourRun } from '../../modes/parkour/run';
 import { decideByScore, type SideRecord } from '../../modes/tournament/match-score';
 import type { OnlineView } from '../../online/online-session';
 import { easeToward, type FightSnapshot, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
@@ -130,6 +132,7 @@ import { INVISIBLE_TELL_M } from './invisible';
 import { SceneAbilities } from './scene-abilities';
 import { type ClashBanner, type ClashHudState, SceneClash } from './scene-clash';
 import { SceneClimbing } from './scene-climbing';
+import { type HordeHudState, SceneHorde, SECOND_WIND, ZOMBIE_CHARACTER } from './scene-horde';
 import { SceneSummons } from './scene-summons';
 import { SceneTeams, type TeamHudState } from './scene-teams';
 
@@ -214,6 +217,9 @@ export interface DoorState {
   open: boolean;
 }
 
+/** Parkour wall kick: how near a wall's side the feet must be, and how far below its top the body can be, metres. */
+const WALL_KICK_REACH_M = 0.4;
+const WALL_KICK_BAND_M = 0.6;
 const KNOCK_FLIGHT_S = 0.8;
 /** Online: how fast the opponent works off a gap to the server's copy (per second; about half of it goes in 50 ms, one server tick). */
 const OPPONENT_CORRECT_RATE = 14;
@@ -401,6 +407,16 @@ export class FightArenaScene implements ArenaScene {
   occlusion: OcclusionFader | null = null;
   private readonly backWalls = new BackWallDepth();
   private wallPieces: { node: Container; rect: WallRect }[] = [];
+  /** Zombie Survival's wave runner, or null in every other mode. */
+  readonly horde: SceneHorde | null = null;
+  /** Parkour's run (clock, checkpoints, falls), or null in every other mode. */
+  readonly course: ParkourRun | null = null;
+  /** Parkour events (checkpoint, fall, finish) waiting for the HUD and sounds. */
+  private readonly courseEvents: ParkourEvent[] = [];
+  /** A solo mode (Zombie Survival, Parkour): the opponent slot is parked and the player is alone with the mode's own enemies. */
+  private get solo(): boolean {
+    return this.horde !== null || this.course !== null;
+  }
   /** A match that ends (Tournament mode), or null for open practice. */
   readonly match: { readonly spectate: boolean } | null;
   /** The match's result once decided: who won and when (simulation time). */
@@ -524,6 +540,13 @@ export class FightArenaScene implements ArenaScene {
       /** A match that ends (Tournament): no respawns, a time limit; `spectate` has the AI play both sides. */
       match?: { spectate: boolean };
       /**
+       * Zombie Survival (owner, 09/12/2026): waves of zombies hunt the player in this arena. The opponent slot is parked (nobody to fight but the horde), nobody gets back up,
+       * and `scale` (from the difficulty) sets how many zombies come.
+       */
+      horde?: { scale: number };
+      /** Parkour (owner, 09/12/2026): a course of platforms over a pit; the same parking, no respawns, and a falling player goes back to the last checkpoint. */
+      course?: CourseDef;
+      /**
        * 3 vs 3, tag team (owner, 13/11/2026): each side's three fighters, the first starting. Needs
        * `match` (the fight ends when one team is down).
        */
@@ -543,6 +566,7 @@ export class FightArenaScene implements ArenaScene {
     this.humanOpponent = cast.humanOpponent ?? null;
     this.humanSquad = cast.squad && cast.match ? (cast.humanSquad ?? null) : null;
     this.match = cast.match ?? null;
+    if (cast.course) this.course = new ParkourRun(cast.course);
     this.difficulty = difficultyFor(cast.difficulty);
     this.fightBack = cast.fightBack !== false;
     this.dummyActive = cast.dummyActive === true;
@@ -565,6 +589,19 @@ export class FightArenaScene implements ArenaScene {
     );
     this.dummyFighter = new FighterEntity('dummy', opponent.def, squadStarts?.foe ?? arena.dummyStart, false);
     this.dummyFighter.team = 'opponent';
+    this.horde = cast.horde
+      ? new SceneHorde(
+          {
+            player: this.playerFighter,
+            spawn: (kind, at) => this.summons.spawnHunter(this.dummyFighter, ZOMBIE_CHARACTER[kind], at),
+            isFree: (at, r) => (this.physics?.isFree(at, r) ?? false) && this.onFloor(at, r),
+            arenaSize: () => ({ w: this.arena.widthM, h: this.arena.heightM }),
+            random: () => this.rng(),
+            secondWind: () => this.secondWind(),
+          },
+          cast.horde.scale,
+        )
+      : null;
     if (cast.teams && this.match) {
       // The rest of each team waits on the bench (out of the arena) until tagged in.
       const bench = (ids: readonly string[], name: string, start: { x: number; y: number }, isPlayer: boolean) =>
@@ -1010,6 +1047,8 @@ export class FightArenaScene implements ArenaScene {
   }
 
   private get fighters(): FighterEntity[] {
+    // Zombie Survival: the parked opponent slot is not in the fight, only the player and the horde.
+    if (this.solo) return [this.playerFighter, ...this.summons.list];
     return this.summons.list.length > 0 || this.squad.length > 0
       ? [this.playerFighter, this.dummyFighter, ...this.squad, ...this.summons.list]
       : [this.playerFighter, this.dummyFighter];
@@ -1072,7 +1111,151 @@ export class FightArenaScene implements ArenaScene {
     },
     burst: (f, spec) => this.rabbitBurst(f, spec),
     random: () => this.rng(),
+    route: (f, to, stepS) => this.routeStep(f, to, stepS),
   });
+
+  /** Parkour: where the camera should look beyond the player: the pad two steps further along the route, so the next jumps are always in view. */
+  private courseLookahead(): { x: number; y: number }[] {
+    const run = this.course;
+    if (!run) return [];
+    const pads = run.course.pads;
+    const ahead = pads[Math.min(pads.length - 1, run.progress + 2)];
+    return ahead ? [{ x: ahead.x, y: ahead.y }] : [];
+  }
+
+  /** Parkour: judge the player's footing; a fall (or a shortcut) puts them back on a pad; ferries and blinking pads move; a wall gives a kick. */
+  private stepCourse(stepS: number): void {
+    const run = this.course;
+    if (!run || this.stopOwner) return;
+    const f = this.playerFighter;
+    // The player starts on top of the start pad (a fighter is placed at floor height, which is inside the pad).
+    if (!this.coursePlaced) {
+      this.coursePlaced = true;
+      this.respawnOnPad(0, false);
+    }
+    const move = f.moveIntent;
+    const spot = {
+      x: f.x,
+      y: f.y,
+      heightM: f.hop.heightM,
+      airborne: f.airborne,
+      acting: Math.hypot(move.x, move.y) > 0.1 || f.combo.attack !== null,
+    };
+    const riding = run.padAt(spot);
+    let moved = false;
+    for (const ev of run.step(stepS, spot)) {
+      this.courseEvents.push(ev);
+      if (ev.kind === 'fall' || ev.kind === 'skip') {
+        this.respawnOnPad(ev.respawnPad);
+        moved = true;
+      } else if (ev.kind === 'checkpoint') this.queueSound('ult-ready', 0.5);
+      else if (ev.kind === 'finish') this.queueSound('victory', 0.7);
+    }
+    this.movePads(run);
+    if (!moved && riding >= 0 && run.course.pads[riding]!.slide) this.carry(run, riding);
+    this.wallKick(run);
+  }
+
+  /** The prop of each pad (pad i is placement i), found once. */
+  private coursePlaced = false;
+  private padPropCache: (ArenaProp | undefined)[] | null = null;
+
+  /** Ferries glide and blinking pads switch on and off, by the course clock. */
+  private movePads(run: ParkourRun): void {
+    const props = this.props;
+    if (!props) return;
+    if (!this.padPropCache) this.padPropCache = run.course.pads.map((_, i) => props.props.find((q) => q.index === i));
+    run.course.pads.forEach((pad, i) => {
+      if (!pad.slide && !pad.vanish) return;
+      const prop = this.padPropCache![i];
+      const pose = run.poses[i]!;
+      if (!prop?.body) return;
+      if (pad.slide) prop.body.setTranslation({ x: pose.x, y: pose.y }, true);
+      if (pad.vanish) {
+        if (prop.phased === pose.solid) {
+          prop.phased = !pose.solid;
+          prop.body.setEnabled(pose.solid);
+        }
+        prop.blink = pose.warn;
+      }
+    });
+  }
+
+  /** A fighter standing on a ferry rides it. */
+  private carry(run: ParkourRun, pad: number): void {
+    const f = this.playerFighter;
+    const a = run.prevPoses[pad]!;
+    const b = run.poses[pad]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    if (!f.body) return;
+    const at = f.body.translation();
+    f.body.setTranslation({ x: at.x + dx, y: at.y + dy }, true);
+    f.prev.x += dx;
+    f.prev.y += dy;
+    f.curr.x += dx;
+    f.curr.y += dy;
+  }
+
+  /** Whether the player has used their wall kick in this stretch of air. */
+  private wallKickSpent = false;
+
+  /** Touching the side of a wall pad in the air gives one extra jump until the next landing (the shared air jump, not a second movement system). */
+  private wallKick(run: ParkourRun): void {
+    const f = this.playerFighter;
+    if (!f.airborne) {
+      this.wallKickSpent = false;
+      return;
+    }
+    if (this.wallKickSpent || f.airJumpReady) return;
+    const reach = f.def.body.footRadiusM + WALL_KICK_REACH_M;
+    run.course.pads.forEach((pad, i) => {
+      if (!pad.wall || this.wallKickSpent || f.hop.heightM >= pad.h - 0.05 || f.hop.heightM < pad.h - WALL_KICK_BAND_M)
+        return;
+      const at = run.poses[i]!;
+      const dx = Math.max(at.x - pad.w / 2 - f.x, 0, f.x - (at.x + pad.w / 2));
+      const dy = Math.max(at.y - pad.d / 2 - f.y, 0, f.y - (at.y + pad.d / 2));
+      if (Math.hypot(dx, dy) > reach) return;
+      f.airJumpReady = true;
+      this.wallKickSpent = true;
+      this.queueSound('land', 0.4);
+    });
+  }
+
+  /** Set the player down just above a pad's top, at rest, so they land on it (the engine's own landing). */
+  private respawnOnPad(index: number, fx = true): void {
+    const run = this.course;
+    const pad = run?.course.pads[index];
+    if (!pad) return;
+    const f = this.playerFighter;
+    f.combo.interrupt();
+    this.abilities?.interrupt(f, true);
+    f.placeAt({ x: pad.x, y: pad.y });
+    f.hop = { heightM: pad.h + 0.35, verticalSpeedMps: 0 };
+    f.prevHop = f.hop.heightM;
+    if (!fx) return;
+    f.appearS = 0.4;
+    f.appearTotalS = 0.4;
+    this.shake.addTrauma(0.3);
+  }
+
+  /** Parkour events since the last call (the HUD's toasts). */
+  drainCourseEvents(): ParkourEvent[] {
+    return this.courseEvents.splice(0);
+  }
+
+  /** Zombie Survival: what the HUD shows (null in every other mode). */
+  get hordeHud(): HordeHudState | null {
+    return this.horde?.hud ?? null;
+  }
+
+  /** Between waves the player catches their breath: some health and all stamina come back. */
+  private secondWind(): void {
+    const c = this.playerFighter.combatant;
+    if (c.isKo) return;
+    c.heal(c.stats.maxHp * SECOND_WIND);
+    c.refillStamina();
+  }
 
   /** The arena's display objects (tests and tools inspect props and wall sections). */
   get arenaView(): ArenaView | null {
@@ -1529,7 +1712,8 @@ export class FightArenaScene implements ArenaScene {
       f.attackCooldownS = Math.max(0, f.attackCooldownS - stepS);
       // Fighters get back up; summoned minions crumble away instead (SceneSummons).
       // (In a tournament match nobody gets back up: a KO ends the match.)
-      if (f.combatant.isKo && f.combatant.koAge >= DEFENCE.koRespawnS && !f.summon && !this.match) f.respawn();
+      if (f.combatant.isKo && f.combatant.koAge >= DEFENCE.koRespawnS && !f.summon && !this.match && !this.solo)
+        f.respawn();
     }
 
     for (const copy of mirrorEnds) this.endMirror(copy);
@@ -1559,7 +1743,7 @@ export class FightArenaScene implements ArenaScene {
         const them = this.humanOpponent;
         if (!this.isFrozen(this.dummyFighter)) this.asHuman(them, () => this.controlPlayer(this.dummyFighter, stepS));
         else this.asHuman(them, () => this.dropPlayerInputs(this.dummyFighter));
-      } else if (!this.isFrozen(this.dummyFighter)) {
+      } else if (!this.solo && !this.isFrozen(this.dummyFighter)) {
         if (this.dummyFighter.caster) this.controlAi(this.dummyFighter, stepS, this.nearestFoe(this.dummyFighter));
         else this.controlDummy(this.dummyFighter, stepS);
       }
@@ -1572,7 +1756,9 @@ export class FightArenaScene implements ArenaScene {
       }
       if (!stopped) {
         this.summons.update(stepS);
-        this.clashes.maybeStart(this.simTimeS);
+        this.horde?.step(stepS);
+        if (!this.solo) this.clashes.maybeStart(this.simTimeS);
+        this.stepCourse(stepS);
       }
     }
     if (this.abilities) this.abilities.world.update(stepS, this.abilities);
@@ -2906,6 +3092,32 @@ export class FightArenaScene implements ArenaScene {
    * climbs onto furniture after the player. Decisions come from `FighterBrain`; the actions go
    * through the same paths as the player's.
    */
+  /** Keep the route round walls and furniture to `to` fresh: the next waypoint lands in `f.aiRoute` (null while the straight line is clear). */
+  private followRoute(f: FighterEntity, to: { x: number; y: number }, stepS: number): void {
+    f.aiRouteAgeS += stepS;
+    if (f.aiRouteAgeS >= AI_ROUTE_EVERY_S) {
+      f.aiRouteAgeS = 0;
+      const from = { x: f.x, y: f.y };
+      const goal = { x: to.x, y: to.y };
+      const blocked = this.nav && !this.nav.clearLine(from, goal);
+      const path = blocked ? this.nav!.path(from, goal) : null;
+      f.aiRoute = path?.[0] ?? null;
+    }
+    if (f.aiRoute && Math.hypot(f.aiRoute.x - f.x, f.aiRoute.y - f.y) < NAV_CELL_M * 0.6)
+      f.aiRouteAgeS = AI_ROUTE_EVERY_S;
+  }
+
+  /** A hunter's next waypoint toward `to` (the walking map is kept fresh as furniture moves and breaks). */
+  private routeStep(f: FighterEntity, to: { x: number; y: number }, stepS: number): { x: number; y: number } | null {
+    this.navAgeS += stepS;
+    if (this.nav && this.physics && this.navAgeS >= NAV_REFRESH_S) {
+      this.navAgeS = 0;
+      this.nav.rebuild((at) => this.navBlocked(at));
+    }
+    this.followRoute(f, to, stepS);
+    return f.aiRoute;
+  }
+
   private controlAi(f: FighterEntity, stepS: number, target: FighterEntity = this.playerFighter): void {
     // 3 vs 3: a hurt AI fighter tags out to a fresher teammate now and then.
     if (this.teams) {
@@ -2923,17 +3135,7 @@ export class FightArenaScene implements ArenaScene {
       this.navAgeS = 0;
       this.nav.rebuild((at) => this.navBlocked(at));
     }
-    f.aiRouteAgeS += stepS;
-    if (f.aiRouteAgeS >= AI_ROUTE_EVERY_S) {
-      f.aiRouteAgeS = 0;
-      const from = { x: f.x, y: f.y };
-      const to = { x: p.x, y: p.y };
-      const blocked = this.nav && !this.nav.clearLine(from, to);
-      const path = blocked ? this.nav!.path(from, to) : null;
-      f.aiRoute = path?.[0] ?? null;
-    }
-    if (f.aiRoute && Math.hypot(f.aiRoute.x - f.x, f.aiRoute.y - f.y) < NAV_CELL_M * 0.6)
-      f.aiRouteAgeS = AI_ROUTE_EVERY_S;
+    this.followRoute(f, p, stepS);
     // Disappearing Act: an invisible target is only noticed from very close (the shimmer), otherwise the AI loses track of it.
     const sees =
       !p.combatant.isKo &&
@@ -4616,7 +4818,18 @@ export class FightArenaScene implements ArenaScene {
   render(alpha: number, frameDtS: number): void {
     if (!this.view || !this.camera) return;
     const positions = this.fighters.map((f) => this.renderFighter(f, alpha, frameDtS));
-    const [me, other] = positions as [{ x: number; y: number }, { x: number; y: number }];
+    const me = positions[0] as { x: number; y: number };
+    // The camera frames the player and the other fighter; in Zombie Survival, the player and the few zombies closest to them.
+    const others = this.course
+      ? this.courseLookahead()
+      : this.horde
+        ? positions
+            .slice(1)
+            .filter((_, i) => !this.fighters[i + 1]?.combatant.isKo)
+            .sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))
+            .slice(0, 3)
+            .filter((p) => Math.hypot(p.x - me.x, p.y - me.y) < 9)
+        : [positions[1] as { x: number; y: number }];
 
     for (const door of this.doors) {
       const view = this.view.doors.get(door.spec.id);
@@ -4658,7 +4871,7 @@ export class FightArenaScene implements ArenaScene {
     const focus = this.clashes.focus();
     const cam = this.camera.update(
       iso(me.x, me.y, 0.8),
-      [iso(other.x, other.y, 0.8)],
+      others.map((o) => iso(o.x, o.y, 0.8)),
       frameDtS,
       width,
       height,
@@ -4841,10 +5054,11 @@ export class FightArenaScene implements ArenaScene {
     for (const prop of this.props.props) {
       const node = view.props.get(prop.index);
       if (!node) continue;
-      if (prop.broken) {
+      if (prop.broken || prop.phased || (prop.blink && Math.floor(this.simTimeS * 10) % 2 === 0)) {
         node.visible = false;
         continue;
       }
+      if (prop.blink || prop.placement.kind === 'platform') node.visible = true;
       const pose = prop.pose;
       const at = iso(pose.x, pose.y);
       node.position.set(at.x, at.y);

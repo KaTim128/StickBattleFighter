@@ -23,7 +23,7 @@ export const MODES: readonly ModeDef[] = [
   { id: '3v3', title: 'Tag Team', category: 'competitive', adminOnly: false },
   { id: 'hide-seek', title: 'Hide and Seek Nightmare', category: 'fun', adminOnly: true, page: 'hide-seek' },
   { id: 'parkour', title: 'Parkour Challenge', category: 'fun', adminOnly: false, page: 'parkour' },
-  { id: 'survival', title: 'DX07 Zombie Survival', category: 'fun', adminOnly: false, page: 'survival' },
+  { id: 'survival', title: 'Zombie Survival', category: 'fun', adminOnly: false, page: 'survival' },
 ];
 
 export function modeEnabled(id: string): boolean {
