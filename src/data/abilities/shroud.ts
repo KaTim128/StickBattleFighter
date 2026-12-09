@@ -231,8 +231,8 @@ export const SHROUD_KIT: AbilityKit = {
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
     delivery: {
       type: 'buff',
-      // Master plan B10 (17/11/2026): a 4 s ultimate, +17% speed, the whole arena dark for the opponent.
-      durationS: 4,
+      // Owner 09/12/2026: a 6 s ultimate (was 4 s), +17% speed, the whole arena dark for the opponent.
+      durationS: 6,
       speedFactor: 1.17,
       damageTakenFactor: 1,
       attackSpeedFactor: 1.1,

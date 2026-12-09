@@ -1875,3 +1875,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Decision:** `src/builder/copy-accessories.ts` reads the accessories a fighter wears (the library parts present in its body style's skin, plus a custom fighter's own parts) with that fighter's own colours. The Builder's "Copy accessories from" row merges them onto what is worn (a copied part replaces the same part); "Duplicate" copies a whole custom fighter. Sources are every built-in playable fighter and the other custom fighters; nothing in the source is changed.
 - **Limit:** only the eight library parts can be copied (cape, hair, wings, helmet and horns, ring, backpack, glasses, holsters); a fighter's body shape, armour pieces or weapons are not accessories here.
 - **Status:** accepted.
+
+## TD-243: Select-screen ranks removed; Necro's blind window; Shroud's ultimate 6 s (09/12/2026)
+- **Context:** owner request after seeing the tournament select screen and a fight under Necro's blind.
+- **Decision:** the rank badges on the select screen are removed (the ranking and stats stay; they still seed the draw and fill the leaderboard). Necro's blind veil now clears only the middle 5% of the view (was 12%) and is fully dark by 11% (was 30%), about the size of Hunting Frenzy's one-metre window. Hunting Frenzy lasts 6 s (was 4 s); Soul Drain's blind stays 3 s. `PROTOCOL_VERSION` 17 → 18 (the fight simulation changed); the Worker redeploys on this push.
+- **Limit:** the blind window is a fixed share of the screen, Hunting Frenzy's follows the fighter in metres, so they match closely but not exactly at every zoom.
+- **Status:** accepted.

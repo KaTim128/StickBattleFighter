@@ -10,7 +10,6 @@ import { images, registerBuiltIn } from '../assets/image-store';
 import { RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { MODES, modeEnabled, visibleModes } from '../modes/registry';
 import { draftPool } from '../modes/team/team-battle';
-import { loadStats, ranking } from '../modes/tournament/tournament-stats';
 import type { OnlineFightInfo } from '../online/online-client';
 import type { NameCheck } from '../progression/player-name';
 import { nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
@@ -1133,16 +1132,6 @@ export class FrontEnd {
     this.showStance?.(f.id);
 
     const roster = el('div', 'fe-roster');
-    // In the tournament picker each fighter with a record carries its current ranking (the order the next draw seeds from); newcomers have none yet.
-    const ranks = new Map<string, number>();
-    if (this.selectFor === 'tournament') {
-      const book = loadStats();
-      for (const row of ranking(
-        book,
-        this.o.fighters.map((x) => x.id),
-      ))
-        if (row.stats.participations > 0) ranks.set(row.fighter, row.rank);
-    }
     for (const r of this.o.fighters) {
       const taken = this.onlinePick?.taken.has(r.id) ?? false;
       const tile = button('fe-tile', '', () => {
@@ -1164,12 +1153,6 @@ export class FrontEnd {
       const url = this.portraits.get(r.id);
       if (url) img.src = url;
       tile.append(img, el('span', 'fe-tile-name', this.names.get(r.id) ?? r.name));
-      const rank = ranks.get(r.id);
-      if (rank !== undefined) {
-        const badge = el('span', `fe-rank${rank === 1 ? ' fe-rank-1' : ''}`, String(rank));
-        badge.title = `Ranked ${rank}`;
-        tile.append(badge);
-      }
       roster.append(tile);
     }
     // Keep the chosen fighter in view when the picker has scrolled rows away.

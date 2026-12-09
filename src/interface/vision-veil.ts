@@ -31,7 +31,7 @@ export function inTheDark(darkS: number, spectating: boolean): boolean {
  * Lights out (owner, 12/11/2026, Shroud's Hunting Frenzy). Purely presentation; the game state
  * comes from the scene.
  * - The player in the dark: the whole arena goes almost black except the space right round their own
- *   fighter, which follows them; it fades back in over the last half second (B10: 1 m, 4 s; nobody
+ *   fighter, which follows them; it fades back in over the last half second (B10: 1 m; 6 s since 09/12/2026; nobody
  *   merely watching a battle is affected).
  * - The player as Shroud: they see in the dark like night vision (a cold green, grainy, slightly
  *   washed-out view with a soft vignette); nothing is hidden from them.
