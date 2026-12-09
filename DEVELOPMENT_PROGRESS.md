@@ -1480,3 +1480,9 @@ No `PROTOCOL_VERSION` bump (presentation only).
 
 ## 09/12/2026: paid items removed (owner request)
 - Phase 10 "AI assist" (paid model API) removed and replaced by free local rule-based helpers (TD-236). No other planned item costs money: hosting is GitHub Pages and the Cloudflare Workers Free plan; no domain, payment provider or paid API is planned.
+
+## 09/12/2026: B8, final regression and completion record
+- `COMPLETION_RECORD.md` maps both Word documents to statuses. Correction to an earlier summary: Phase 3 (fighter and AI administration, TD-227, 06/12/2026) IS done; only Phases 4 to 11 of the Master Planner are not started.
+- Local regression: 2159 unit and integration tests, type check, lint and build green; browser desktop-chromium 103 passed, 16 skipped, 0 failed; the three phone tests that failed on CI pass locally.
+- GitHub CI browser shards were red on recent pushes with timing-sensitive tests that pass locally (not reproduced, so not proven harmless). The vesper bat test's wait was lengthened (20 s to 45 s) as a first hardening; watch the next CI run.
+- Balance suite not re-run. Real phone, Safari and two-player online checks remain owner checks.

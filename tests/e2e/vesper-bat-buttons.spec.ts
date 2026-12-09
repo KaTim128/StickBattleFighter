@@ -32,7 +32,7 @@ test('bat form: other buttons are visible, empty and disabled; the two bat abili
         await press('a3');
         return page.locator(sel('a4')).evaluate((el) => el.classList.contains('disabled'));
       },
-      { timeout: 20_000, intervals: [400] },
+      { timeout: 45_000, intervals: [500] },
     )
     .toBe(true);
   for (const slot of ['a3', 'a4', 'ult']) {
