@@ -75,6 +75,15 @@ function shuffled<T>(items: readonly T[], rand: () => number): T[] {
 export function bracketSeeds(n: number): number[] {
   let seeds = [1];
   for (let size = 2; size <= n; size *= 2) seeds = seeds.flatMap((s) => [s, size + 1 - s]);
+  // The top four read clockwise from the top left (owner, 09/12/2026): 1 top left, 2 top right,
+  // 3 bottom right, 4 bottom left. In a 16 draw that means the last two matches of each half swap
+  // (the siblings stay siblings, so who can meet whom is unchanged).
+  if (n === 16) {
+    for (const start of [4, 12]) {
+      const a = seeds.slice(start, start + 4);
+      seeds.splice(start, 4, ...a.slice(2), ...a.slice(0, 2));
+    }
+  }
   return seeds;
 }
 

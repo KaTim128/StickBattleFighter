@@ -375,7 +375,7 @@ export class TournamentScreen {
     const champ = entrant(state, state.champion);
     if (champ) {
       champBox.classList.add('has-champion');
-      champBox.appendChild(this.championCard(state, this.last?.history ?? []));
+      champBox.appendChild(this.championCard(state));
     } else {
       const row = el('div', 'tn-entry empty');
       row.append(el('span', 'tn-face tn-face-empty tn-crown', '♛'), el('span', 'tn-name', 'CHAMPION'));
@@ -500,7 +500,7 @@ export class TournamentScreen {
     }
   }
 
-  private championCard(state: TournamentState, history: readonly TournamentRecord[]): HTMLElement {
+  private championCard(state: TournamentState): HTMLElement {
     const champ = entrant(state, state.champion)!;
     const card = el('div', 'tn-champion');
     card.appendChild(this.face(champ.fighter));
@@ -509,11 +509,6 @@ export class TournamentScreen {
     const words = el('div', 'tn-champion-words');
     words.appendChild(el('div', 'tn-champion-title', 'CHAMPION'));
     words.appendChild(el('div', 'tn-champion-name', champ.name));
-    words.appendChild(el('div', 'tn-placement', `Your result: ${playerPlacement(state) ?? 'Champion'}`));
-    const wins = history.filter((h) => h.placement === 'Champion').length;
-    words.appendChild(
-      el('div', 'tn-record', `Tournaments played: ${Math.max(this.stats.played, history.length)} · won: ${wins}`),
-    );
     card.appendChild(words);
     if (champ.isPlayer) card.classList.add('player');
     return card;

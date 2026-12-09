@@ -26,6 +26,11 @@ describe('bracket seeding', () => {
     expect(bracketSeeds(4)).toEqual([1, 4, 2, 3]);
     expect(bracketSeeds(8)).toEqual([1, 8, 4, 5, 2, 7, 3, 6]);
     expect(bracketSeeds(16).slice(0, 4)).toEqual([1, 16, 8, 9]);
+    // Clockwise from the top left: 1 top left, 2 top right, 3 bottom right, 4 bottom left.
+    const sixteen = bracketSeeds(16);
+    expect(sixteen).toEqual([1, 16, 8, 9, 5, 12, 4, 13, 2, 15, 7, 10, 6, 11, 3, 14]);
+    const matchOf = (seed: number) => Math.floor(sixteen.indexOf(seed) / 2);
+    expect([matchOf(1), matchOf(2), matchOf(3), matchOf(4)]).toEqual([0, 4, 7, 3]);
   });
 
   it.each([4, 8, 16])('ranked fighters take their seeds and 1 and 2 only meet in the final (%i)', (size) => {

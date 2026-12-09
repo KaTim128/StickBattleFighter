@@ -79,7 +79,7 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(screen.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION');
   await expect(screen.locator('.tn-champion-name')).toHaveText('addmen1280 (Inferno)'); // the player's name
-  await expect(screen.locator('.tn-placement')).toHaveText(/Champion/);
+  await expect(screen.locator('.tn-placement, .tn-record')).toHaveCount(0); // only CHAMPION and the name (owner, 09/12/2026)
   // The winner's card stays inside its own place: it never covers the Grand Final box or any round heading (owner, 02/12/2026).
   await expect(screen.locator('.tn-champ-slot .tn-champion')).toBeVisible();
   const card = await box(screen.locator('.tn-champ-slot'));
@@ -209,7 +209,6 @@ test('tournament: leaving your own fight settles it and the bracket moves on', a
   // Both at full health: the side that stayed wins when you leave.
   await leaveFight(page);
   await expect(screen.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION', { timeout: slow(60_000) });
-  await expect(screen.locator('.tn-placement')).toHaveText(/Runner-up/);
   expect(errors).toEqual([]);
 });
 
