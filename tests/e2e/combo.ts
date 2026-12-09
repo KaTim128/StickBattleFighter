@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { slow } from './slow';
 
 /**
  * Where tests click in the game area: below and left of centre, clear of the HUD and the
@@ -19,7 +20,7 @@ export async function tapAttack(page: Page): Promise<void> {
  * starts. The combo buffers one press per strike, so reacting to each strike stays in rhythm
  * even when a loaded browser makes fixed real-time gaps drift.
  */
-export async function comboToHeavy(page: Page, attack: () => Promise<string | null>, timeoutMs = 5000) {
+export async function comboToHeavy(page: Page, attack: () => Promise<string | null>, timeoutMs = slow(5000)) {
   const deadline = Date.now() + timeoutMs;
   let pressedFor: string | null = null; // the strike (or 'start') the last press was for
   while (Date.now() < deadline) {

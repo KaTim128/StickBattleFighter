@@ -1,6 +1,13 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { asAdmin, openAdminPanel } from './front';
 import { slow, snap } from './slow';
+
+/** The element's box once it has one: the screen can redraw between "visible" and the measurement. */
+async function box(loc: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  let found: { x: number; y: number; width: number; height: number } | null = null;
+  await expect.poll(async () => (found = await loc.boundingBox()), { timeout: slow(10_000) }).not.toBeNull();
+  return found!;
+}
 
 /** End the current tournament match at once in the player's favour (the test-hooks flag exposes the scene). */
 async function knockOutOpponent(page: Page): Promise<void> {
@@ -75,8 +82,8 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await expect(screen.locator('.tn-placement')).toHaveText(/Champion/);
   // The winner's card stays inside its own place: it never covers the Grand Final box or any round heading (owner, 02/12/2026).
   await expect(screen.locator('.tn-champ-slot .tn-champion')).toBeVisible();
-  const card = (await screen.locator('.tn-champ-slot').boundingBox())!;
-  const inner = (await screen.locator('.tn-champ-slot .tn-champion').boundingBox())!;
+  const card = await box(screen.locator('.tn-champ-slot'));
+  const inner = await box(screen.locator('.tn-champ-slot .tn-champion'));
   expect(inner.y + inner.height).toBeLessThanOrEqual(card.y + card.height + 1);
   const below = [
     await screen.locator('.tn-final').boundingBox(),
@@ -98,8 +105,8 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   // PARTICIPANTS sits beside Main Menu and opens the leaderboard.
   await expect(screen.locator('.tn-participants')).toBeVisible();
   await expect(screen.locator('.tn-leave')).toBeVisible();
-  const actions = (await screen.locator('.tn-participants').boundingBox())!;
-  const mainMenu = (await screen.locator('.tn-leave').boundingBox())!;
+  const actions = await box(screen.locator('.tn-participants'));
+  const mainMenu = await box(screen.locator('.tn-leave'));
   expect(actions.x + actions.width <= mainMenu.x || mainMenu.x + mainMenu.width <= actions.x).toBe(true);
   await screen.locator('.tn-participants').click();
   // The whole roster is listed (newcomers at zero); the four who played have a tournament on record.
