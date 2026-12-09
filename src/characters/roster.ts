@@ -20,14 +20,16 @@ export function playableFighters(lib: CharacterLibrary): CharacterDefinition[] {
       c.template !== undefined &&
       c.capabilities.isPlayable &&
       c.characterType === 'fighter' &&
-      !RETIRED_FIGHTERS.has(c.id),
+      !RETIRED_FIGHTERS.has(c.id) &&
+      // Builder fighters are single-player extras (TD-238): never in the fixed rosters, tournaments or random draws.
+      !c.id.startsWith('custom-'),
   );
 }
 
 export function adminCharacters(lib: CharacterLibrary): CharacterDefinition[] {
   const main = playableFighters(lib);
   const others = Object.values(lib.characters).filter(
-    (c) => c.template !== undefined && !main.includes(c) && !RETIRED_FIGHTERS.has(c.id),
+    (c) => c.template !== undefined && !main.includes(c) && !RETIRED_FIGHTERS.has(c.id) && !c.id.startsWith('custom-'),
   );
   return [...main, ...others];
 }

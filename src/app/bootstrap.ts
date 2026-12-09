@@ -17,7 +17,7 @@ import { MusicDirector } from '../audio/music-director';
 import { pauseAudioWhenHidden } from '../audio/pause-when-hidden';
 import { SoundBoard } from '../audio/sound-board';
 import { registerCustomKits, withCustomFighters } from '../builder/custom-fighter';
-import { loadCustomFighters } from '../builder/custom-store';
+import { loadCustomFighters, saveCustomFighters } from '../builder/custom-store';
 import { readDraft } from '../characters/draft';
 import { BUILT_IN_LIBRARY, DEFAULT_CAST, withEntries } from '../characters/library';
 import { loadCharacter } from '../characters/load';
@@ -199,11 +199,14 @@ function withStarts(arena: ArenaLayout, playerAt: string | null, dummyAt: string
  * the built-in library with this browser's validated overrides applied. Read once per page.
  */
 let tuned: CharacterLibrary | null = null;
+/** The library with overrides but before custom fighters are added (what their saved records are checked against). */
+let overridden: CharacterLibrary = BUILT_IN_LIBRARY;
 function tunedLibrary(): CharacterLibrary {
   if (!tuned) {
     const { library, rejected } = withOverrides(BUILT_IN_LIBRARY);
     for (const [id, errors] of Object.entries(rejected))
       console.warn(`[fighter settings] changes to "${id}" are invalid and were not used:\n- ${errors.join('\n- ')}`);
+    overridden = library;
     const custom = loadCustomFighters(library);
     registerCustomKits(custom, library);
     tuned = withCustomFighters(library, custom);
@@ -1304,6 +1307,21 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         tuned = null;
         front.refresh();
         void drawPortraits();
+      },
+    },
+    builder: {
+      library: () => tunedLibrary(),
+      list: () => {
+        tunedLibrary();
+        return loadCustomFighters(overridden);
+      },
+      save: (list) => {
+        const ok = saveCustomFighters(list);
+        if (ok) tuned = null; // the next read picks up the new fighters and kits
+        return ok;
+      },
+      testFight: (id) => {
+        window.location.search = `?character=${encodeURIComponent(id)}`;
       },
     },
     lorePublisher: new LorePublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),

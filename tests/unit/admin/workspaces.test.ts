@@ -10,6 +10,7 @@ import {
 
 const ALL_TABS: AdminTab[] = [
   'clash',
+  'builder',
   'fighters',
   'config',
   'lore',

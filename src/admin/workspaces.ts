@@ -5,6 +5,7 @@
 export type AdminTab =
   | 'fighters'
   | 'clash'
+  | 'builder'
   | 'config'
   | 'lore'
   | 'images'
@@ -30,6 +31,7 @@ export const WORKSPACES: readonly Workspace[] = [
     tabs: [
       ['fighters', 'Fighter Configuration'],
       ['clash', 'Clash Ranking'],
+      ['builder', 'Stickman Builder'],
       ['presets', 'Preset Management'],
     ],
   },

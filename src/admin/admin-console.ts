@@ -4,6 +4,7 @@ import { builtInImage, DELETE_WORD, IMAGE_LIMITS, IMAGE_SLOTS, images } from '..
 import { customSounds, SOUND_LIMITS } from '../audio/custom-sounds';
 import { SoundBoard } from '../audio/sound-board';
 import { soundCatalogue } from '../audio/sound-catalogue';
+import { type BuilderOptions, BuilderPane } from '../builder/builder-pane';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
@@ -54,6 +55,8 @@ export interface AdminConsoleOptions {
   readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender' | 'token'>;
   /** Publishes the lore to GitHub through the Worker (owner 03/12/2026: no manual downloads). Without a server address the lore file can only be downloaded. */
   readonly lorePublisher: LorePublisher;
+  /** The Stickman Builder pane (single-player custom fighters, TD-238). */
+  readonly builder?: Omit<BuilderOptions, 'say' | 'rerender'>;
   /** Publishes the drafted pictures and sounds to GitHub through the Worker (B7). */
   readonly assetPublisher?: AssetPublisher;
 }
@@ -99,6 +102,7 @@ export class AdminConsole {
   private readonly token = new TokenBox();
   private readonly loreGate: PublishGate<LoreDoc>;
   private readonly assetGate: PublishGate<AssetManifest> | null;
+  private builderView: BuilderPane | null = null;
   private versions: { ref: string; date: string; label: string }[] | null = null;
 
   constructor(
@@ -224,6 +228,7 @@ export class AdminConsole {
     this.body.append(bar);
     if (this.tab === 'fighters') this.fighters();
     else if (this.tab === 'clash') this.clashPane();
+    else if (this.tab === 'builder') this.builderPane();
     else if (this.tab === 'config') this.configPane();
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'images') this.imagesPane();
@@ -735,6 +740,20 @@ export class AdminConsole {
   // ---- presets
 
   /** Who wins a Punch Clash most easily, from the game's own formula (strength x weight x martial art); change a fighter's numbers in its Stats tab. */
+  private builderPane(): void {
+    const b = this.o.builder;
+    if (!b) {
+      this.body.append(el('p', 'ac-line', 'The Stickman Builder is not available on this build.'));
+      return;
+    }
+    this.builderView ??= new BuilderPane({
+      ...b,
+      say: (t) => this.say(t),
+      rerender: () => this.render(),
+    });
+    this.body.append(...this.builderView.render());
+  }
+
   private clashPane(): void {
     const rows = this.o.clashRanking?.() ?? [];
     this.body.append(

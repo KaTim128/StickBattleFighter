@@ -1019,3 +1019,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [ ] Asset Public Save (owner, with the admin token): Admin > Assets > Public Save > Review, tick, type PUBLISH. After the site redeploys, a second browser (no draft) shows the picture on its mode card and plays the replacement sound. A wrong token, or a second publish of the same drafts, is refused with a clear message.
 - [ ] Tournament auto-play: with Auto-play ticked, battles start in draw order from the top left down, then from the top right down, and the player's own battle starts when its turn comes.
+
+## Stickman Builder (09/12/2026, TD-238)
+- [x] Unit: custom fighter validation, kit composition, kit registration, storage round trip, part library (`tests/unit/builder/`).
+- [x] e2e (desktop and mobile): create a fighter in Admin Console > Fighters > Stickman Builder, wear a part, pick an ability, saved on this device, plays via `?character=custom-…` with its name and borrowed ability in the HUD (`tests/e2e/builder.spec.ts`).
+- [x] Screenshots read by eye (desktop 1280×720 and the mobile project): pane layout, no overlap with the status note.
+- [ ] Owner check: how the worn parts and body colour look on a real phone; whether a custom fighter reads well in a longer fight.
+- [ ] Not checked: the Parts' visual result in a fight screenshot (the e2e fight shot was Inferno-based and the part was not zoomed in on).

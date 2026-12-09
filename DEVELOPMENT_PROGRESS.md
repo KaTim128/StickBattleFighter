@@ -1512,3 +1512,9 @@ No `PROTOCOL_VERSION` bump.
 | Already in place from earlier batches, so no change: tutorial-only aim hints, seed numbers and "Seed x vs y" on the draw and the fight banner | verified earlier |
 | Later-round rivalries | NOT DONE: only the first round repeats pairs (owner request covered the first round); forcing later pairs would fight the bracket |
 No `PROTOCOL_VERSION` bump.
+
+## Phase 4: Stickman Builder (09/12/2026)
+- **Done (implemented and tested):** part library, custom fighter model/store, kit composer, library injection (`tunedLibrary`), Builder pane in the Admin Console (Fighters > Stickman Builder), roster exclusion, TD-238.
+- **Tests:** tsc, biome, unit (2185 passed, balance suite excluded), build, `tests/e2e/builder.spec.ts` on desktop and mobile.
+- **Limits:** single-player and this device only; not in tournaments or the select screens (reachable by Test fight / `?character=custom-<id>`). No preview picture inside the pane yet; visual result of parts not confirmed with a close-up screenshot.
+- **Next:** owner review of the Builder; then the next large phase (Animation editor, Lore and Content centre, Game Mode Management, Parkour or Zombie Survival).
