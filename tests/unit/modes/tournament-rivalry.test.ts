@@ -26,6 +26,16 @@ const fighterPairs = (t: ReturnType<typeof createTournament>) =>
       .join(''),
   );
 
+/** The first-round match each of seeds 1, 2, 3, 4 sits in (top left, top right, bottom right, bottom left). */
+function cornerMatches(t: ReturnType<typeof createTournament>): number[] {
+  return [1, 2, 3, 4].map((seed) => {
+    const id = t.entrants.find((e) => e.seed === seed)!.id;
+    return t.rounds[0]!.findIndex((m) => m.a === id || m.b === id);
+  });
+}
+
+const CORNERS: Record<number, number[]> = { 4: [0, 1, 1, 0], 8: [0, 2, 3, 1], 16: [0, 4, 7, 3] };
+
 function finish(t: ReturnType<typeof createTournament>) {
   for (let guard = 0; guard < 8 && !t.champion; guard++) {
     for (const m of t.rounds[t.stage] ?? []) if (m.a && m.b && !m.winner) recordResult(t, m.id, m.a, 'played');
@@ -34,20 +44,39 @@ function finish(t: ReturnType<typeof createTournament>) {
 }
 
 describe('recurring rivalries', () => {
-  it('the next tournament opens with the same first-round pairs', () => {
+  it('the next tournament repeats the pairs it can without moving seeds 1-4 from their corners', () => {
     const t1 = createTournament(8, PLAYER, POOL, rand, { id: 't1', rank: () => null });
     finish(t1);
     const book = emptyBook();
     applyTournament(book, t1);
     const rivals = rivalriesFor(book, 8);
     expect(rivals).toHaveLength(4);
-    // A different statistics picture would normally shuffle the draw; the pairs still repeat.
     const t2 = createTournament(8, PLAYER, POOL, () => 0.1, {
       id: 't2',
       rank: (f) => 'hgfedcba'.indexOf(f),
       rivalries: rivals,
     });
-    expect(new Set(fighterPairs(t2))).toEqual(new Set(fighterPairs(t1)));
+    expect(cornerMatches(t2)).toEqual(CORNERS[8]);
+  });
+
+  it('seeds 1-4 hold the same four corners in every draw, rivalries or not', () => {
+    for (const size of [4, 8, 16]) {
+      const pool = Array.from({ length: 16 }, (_, i) => ({ fighter: `f${i}`, name: `F${i}` }));
+      const player = { fighter: 'f0', name: 'You' };
+      for (const r of [0.1, 0.5, 0.9]) {
+        const rivalries: [string, string][] = [
+          ['f5', 'f9'],
+          ['f1', 'f12'],
+          ['f3', 'f14'],
+          ['f2', 'f4'],
+        ];
+        const t = createTournament(size, player, pool, () => r, {
+          rank: (f) => (Number(f.slice(1)) * 7) % 16,
+          rivalries,
+        });
+        expect(cornerMatches(t)).toEqual(CORNERS[size]);
+      }
+    }
   });
 
   it('a rivalry whose fighter is not in the field is ignored and the rest is seeded normally', () => {
@@ -60,8 +89,8 @@ describe('recurring rivalries', () => {
       ],
     });
     const pairs = fighterPairs(t);
-    expect(pairs).toContain('cd');
-    expect(pairs).toContain('ab');
+    // All four are top seeds, who never leave their corners (owner, 09/12/2026): the standard draw stands.
+    expect(pairs).toEqual(['ad', 'bc']);
   });
 
   it('keeps the standard layout when there are no rivalries', () => {

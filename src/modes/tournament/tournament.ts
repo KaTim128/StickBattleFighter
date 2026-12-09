@@ -87,6 +87,9 @@ export function bracketSeeds(n: number): number[] {
   return seeds;
 }
 
+/** Seeds that never move for a rivalry: 1 top left, 2 top right, 3 bottom right, 4 bottom left. */
+const TOP_SEEDS = 4;
+
 /** Options for the draw: `rank` gives a fighter's stats score (lower is better, null = no history). */
 export interface DrawOptions {
   readonly id?: string;
@@ -187,14 +190,40 @@ export function placeFirstRound(
   const slots = places.length / 2;
   const out: [string | null, string | null][] = Array.from({ length: slots }, () => [null, null]);
   const used = new Set<string>();
-  // A slot is "full" in the standard bracket when both seeds exist; only those can hold a rivalry (the others are byes).
+  // A slot can hold a rivalry only when both seeds exist (the others are byes) and neither is one of the top four:
+  // seeds 1-4 always keep their corners of the draw (owner, 09/12/2026), whatever the rivalries.
   const full: number[] = [];
-  for (let i = 0; i < slots; i++) if (places[2 * i]! <= n && places[2 * i + 1]! <= n) full.push(i);
+  for (let i = 0; i < slots; i++) {
+    const a = places[2 * i]!;
+    const b = places[2 * i + 1]!;
+    if (a <= n && b <= n && a > TOP_SEEDS && b > TOP_SEEDS) full.push(i);
+  }
+  const taken = new Set<number>();
+  // A top seed keeps its corner but may face its rival: the rival takes the opponent's place in that match.
+  for (const [fa, fb] of rivalries) {
+    for (const [x, y] of [
+      [fa, fb],
+      [fb, fa],
+    ] as const) {
+      const top = seeded.find((e) => e.fighter === x && !used.has(e.id) && e.seed! <= TOP_SEEDS);
+      const rival = seeded.find((e) => e.fighter === y && !used.has(e.id) && e.seed! > TOP_SEEDS);
+      if (!top || !rival) continue;
+      const slot = [...Array(slots).keys()].find((i) => places[2 * i] === top.seed || places[2 * i + 1] === top.seed);
+      if (slot === undefined || taken.has(slot)) continue;
+      const mine = places[2 * slot] === top.seed ? 0 : 1;
+      if (places[2 * slot + 1 - mine]! <= TOP_SEEDS || places[2 * slot + 1 - mine]! > n) continue;
+      out[slot] = mine === 0 ? [top.id, rival.id] : [rival.id, top.id];
+      taken.add(slot);
+      used.add(top.id);
+      used.add(rival.id);
+      break;
+    }
+  }
   const pairsFound: [Entrant, Entrant][] = [];
   for (const [fa, fb] of rivalries) {
-    const a = seeded.find((e) => e.fighter === fa && !used.has(e.id));
+    const a = seeded.find((e) => e.fighter === fa && !used.has(e.id) && e.seed! > TOP_SEEDS);
     if (!a) continue;
-    const b = seeded.find((e) => e.fighter === fb && e.id !== a.id && !used.has(e.id));
+    const b = seeded.find((e) => e.fighter === fb && e.id !== a.id && !used.has(e.id) && e.seed! > TOP_SEEDS);
     if (!b) continue;
     used.add(a.id);
     used.add(b.id);
@@ -202,7 +231,6 @@ export function placeFirstRound(
   }
   pairsFound.sort((x, y) => x[0].seed! - y[0].seed! || x[1].seed! - y[1].seed!);
   full.sort((x, y) => Math.min(places[2 * x]!, places[2 * x + 1]!) - Math.min(places[2 * y]!, places[2 * y + 1]!));
-  const taken = new Set<number>();
   pairsFound.slice(0, full.length).forEach(([a, b], k) => {
     const slot = full[k]!;
     out[slot] = [a.id, b.id];
