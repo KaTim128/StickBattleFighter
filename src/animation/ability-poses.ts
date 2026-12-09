@@ -6,6 +6,7 @@ import { blendPose, type Limb, type Pose } from './skeleton';
  * then a release pose that is held while the ability plays out and eased back
  * to the stance at the end of `recovery`. Facing right: armFront = lead hand.
  */
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const deg = (d: number): number => (d * Math.PI) / 180;
 const limb = (root: number, bend: number): Limb => ({ root: deg(root), bend: deg(bend) });
 const ease = (x: number): number => {
@@ -1878,7 +1879,7 @@ const SHAPES: Record<string, CastShape> = {
     settle: 0.4,
   },
   // Blood Moon Requiem: arms lifted slowly to the sky, the head tipped back to the moon, trembling as the swarm gathers; then both arms sweep down and out.
-  bloodMoonRequiem: {
+  batTempest: {
     windup: {
       lean: deg(14),
       head: deg(24),
@@ -2602,6 +2603,24 @@ export function gunSwapPose(base: Pose, t: number, dir: 1 | -1): Pose {
   }
   if (hips > 0) p = blendPose(p, { ...p, armFront: limb(18, 30), armBack: limb(10, 34) }, hips);
   return p;
+}
+
+/**
+ * Vesper's Bat Tempest (Addendum 3.1): both arms are held high over the head; the swing of the swarm just released brings one arm sweeping down and
+ * forward (left, right, left, right) while the other stays raised, then it goes back up ready for its next. `fired` is how many swarms have left
+ * and `sinceS` how long ago the last one did; `gapS` is the time between swings.
+ */
+export function batTempestPose(base: Pose, fired: number, sinceS: number, gapS: number): Pose {
+  const raised = { ...base, lean: base.lean + deg(4), armFront: limb(165, 14), armBack: limb(160, 16) };
+  if (fired <= 0) return raised;
+  const swing = clamp01(sinceS / (gapS * 0.8));
+  const down = Math.sin(swing * Math.PI); // 0 raised .. 1 fully through .. back up
+  const swung = fired % 2 === 1 ? 'armFront' : 'armBack';
+  return {
+    ...raised,
+    lean: raised.lean - deg(22) * down,
+    [swung]: limb(165 - 150 * down, 14 + 10 * down),
+  };
 }
 
 /**

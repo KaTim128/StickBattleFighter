@@ -19,6 +19,7 @@ export class AbilityHud {
   private readonly infoButton: HTMLButtonElement;
   private readonly panel: HTMLElement;
   private latest: AbilityHudState | null = null;
+  private readonly melee: HTMLElement[];
 
   /** The key labels on the desktop bar follow the player's own bindings. */
   constructor(
@@ -49,6 +50,7 @@ export class AbilityHud {
       this.targets.set(slot, button ? [el, button] : [el]);
     }
     root.appendChild(this.bar);
+    this.melee = [...root.querySelectorAll<HTMLElement>('.melee-button, .heavy-button')];
 
     // An info control that never casts: it lists the equipped abilities, their keys, cooldowns and what they do.
     this.infoButton = document.createElement('button');
@@ -132,6 +134,11 @@ export class AbilityHud {
       for (const [slot, key] of this.keyLabels) key.textContent = codeLabel(keys[SLOT_ACTION[slot]]);
     }
     for (const s of state.slots) for (const el of this.targets.get(s.slot) ?? []) paint(el, s, state);
+    // The melee and heavy buttons are off in bat form too: his only attacks are the two bat abilities.
+    for (const el of this.melee) {
+      el.classList.toggle('disabled', state.meleeDisabled === true);
+      el.setAttribute('aria-disabled', state.meleeDisabled === true ? 'true' : 'false');
+    }
   }
 
   destroy(): void {
@@ -144,6 +151,22 @@ export class AbilityHud {
 /** Cooldown sweep, unaffordable dimming, and the ultimate's meter and "ready" glow. */
 function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): void {
   const isUlt = s.slot === 'ult';
+  // A switched-off button (Vesper's bat form) keeps its place but shows nothing: greyed out, no name, label, icon or cost (Addendum 3.4).
+  const off = s.disabled === true;
+  el.classList.toggle('disabled', off);
+  el.setAttribute('aria-disabled', off ? 'true' : 'false');
+  if (off) {
+    for (const c of ['cooling', 'no-stamina', 'sealed', 'ready', 'casting']) el.classList.remove(c);
+    if (el.dataset.ability !== '') {
+      el.dataset.ability = '';
+      el.removeAttribute('title');
+      el.setAttribute('aria-label', 'Unavailable');
+      if (el.classList.contains('ability-button'))
+        el.replaceChildren(); // a touch button is rebuilt when it comes back
+      else for (const part of el.querySelectorAll('.ab-icon, .ab-name, .ab-cost')) part.replaceChildren(); // the bar keeps its key label
+    }
+    return;
+  }
   const cooling = s.cooldownS > 0 && s.cooldownMaxS > 0 ? s.cooldownS / s.cooldownMaxS : 0;
   const fill = isUlt ? Math.min(1, state.meter / state.meterMax) : 1 - cooling;
   el.style.setProperty('--fill', `${(fill * 100).toFixed(1)}%`);

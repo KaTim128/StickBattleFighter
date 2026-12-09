@@ -63,8 +63,6 @@ export class FighterEntity {
   /** Wither Spores: seconds left and the cooldown recovery rate while it lasts (owner spec 6.2). */
   witherS = 0;
   witherFactor = 1;
-  /** Bat form: health absorbed so far this flight (capped, TD-184). */
-  batAbsorbedHp = 0;
   absorbFraction = 0;
   /** Health last frame, to notice being hit. */
   calmHp = Number.NaN;

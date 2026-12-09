@@ -21,6 +21,7 @@ import {
   abilityPose,
   assaultPose,
   barragePose,
+  batTempestPose,
   beybladePose,
   catchPose,
   caughtPose,
@@ -1471,6 +1472,8 @@ export class FightArenaScene implements ArenaScene {
       if (f.witherS <= 0) f.witherFactor = 1;
       if (f.caster) f.caster.recoveryScale = f.witherS > 0 ? f.witherFactor : 1;
       if (f.caster) f.caster.frozen = f.combatant.lockedOut; // Blinding Light: cooldowns and the ultimate meter stand still
+      // Vesper's bat kit follows the buff, however it ends (time, a blow, a KO).
+      f.caster?.setBat(!!f.buff?.batForm && !f.combatant.isKo);
       // A timed self-buff runs out (or ends at a KO).
       if (f.buff) {
         f.buff.leftS -= stepS;
@@ -1687,7 +1690,7 @@ export class FightArenaScene implements ArenaScene {
     }
     if (released && f.meleeTracking) {
       const wasGuarding = c.state === 'guarding' || f.meleeHoldS >= DEFENCE.blockHoldS;
-      if (!wasGuarding && c.canAct && !f.caster?.cast && f.landHoldS === 0) {
+      if (!wasGuarding && c.canAct && !f.caster?.cast && f.landHoldS === 0 && !f.buff?.batForm) {
         // Which input: a firm push towards where you face is "forward" (kick strings on some movesets).
         const m = this.intents.move;
         this.softLock(f);
@@ -1708,7 +1711,8 @@ export class FightArenaScene implements ArenaScene {
       !f.caster?.cast &&
       c.state !== 'guarding' &&
       !air &&
-      f.landHoldS === 0
+      f.landHoldS === 0 &&
+      !f.buff?.batForm // the bat's only attacks are its two abilities (Addendum 3.3)
     ) {
       this.softLock(f);
       f.combo.pressHeavy({ airborne: false, falling: false, forward: false });
@@ -1716,7 +1720,8 @@ export class FightArenaScene implements ArenaScene {
 
     // Buttons 2–5: abilities and the ultimate (a leaping ultimate is aimed first).
     const pressedSlot = this.intents.consumeAbility();
-    const slot = f.landHoldS > 0 ? null : pressedSlot; // a firm landing squat finishes first
+    // A firm landing squat finishes first; a switched-off button (Vesper's bat form) is dropped before anything, aiming included, can start.
+    const slot = f.landHoldS > 0 || (pressedSlot && f.caster?.disabled(pressedSlot)) ? null : pressedSlot;
     if (slot && f.caster?.def(slot).delivery.type === 'leap') this.ultimatePress(f, slot);
     else if (slot && this.needsPointAim(f, slot)) this.beginPointAim(f, slot);
     else if (slot && this.abilities) {
@@ -1906,12 +1911,7 @@ export class FightArenaScene implements ArenaScene {
     const owner = attacker.summon?.owner ?? attacker;
     if (owner.absorbS <= 0 || dealt <= 0 || owner.combatant.isKo || owner.team === target.team) return;
     const before = owner.combatant.hp;
-    // Bat form (TD-184): all of it comes back, but never more than the flight's cap, so one flight cannot fully heal him.
-    const bat = owner.buff?.batForm;
-    const room = bat ? Math.max(0, bat.absorbCapFrac * owner.combatant.stats.maxHp - owner.batAbsorbedHp) : Infinity;
-    const gain = Math.min(dealt * owner.absorbFraction, room);
-    if (bat) owner.batAbsorbedHp += gain;
-    owner.combatant.heal(gain);
+    owner.combatant.heal(dealt * owner.absorbFraction);
     const healed = owner.combatant.hp - before;
     if (healed > 0) this.drainFx.push({ by: owner, target, ageS: 0, count: Math.min(10, 3 + Math.round(healed / 2)) });
   }
@@ -3112,6 +3112,8 @@ export class FightArenaScene implements ArenaScene {
       // A beam starts aimed where the AI last read the target, then swings no faster than its skill.
       if (started && f.caster?.def(out.ability.slot).delivery.type === 'beam')
         f.aiBeam.start(Math.atan2(out.ability.at.y - f.y, out.ability.at.x - f.x));
+    } else if (f.buff?.batForm) {
+      // the bat's only attacks are its two abilities
     } else if (out.heavy) f.combo.pressHeavy(GROUND);
     else if (out.melee) f.combo.press(GROUND);
     f.sprinting = out.sprint || !!f.buff?.batForm;
@@ -5765,6 +5767,9 @@ export class FightArenaScene implements ArenaScene {
     f.staffSwing += ((f.combo.attack ? 1 : 0) - f.staffSwing) * smoothing(18, frameDtS);
     f.view.magic = f.magicGlow;
     f.view.heldSwing = f.staffSwing;
+    // Vesper's Bat Tempest: his arms swing in turn, left, right, left, right, as each swarm leaves.
+    const tempest = c.isKo ? null : this.abilities?.world.burstState(f.name);
+    if (tempest?.id === 'batTempest') pose = batTempestPose(pose, tempest.fired, tempest.sinceS, tempest.gapS);
     // Gunsmith's machine gun (Machine Gun Rampage): drawn over the wind-up, held while it fires and put away after, the pistols dropped and
     // retrieved either side of it. `gunMg` runs 0..1 in about 0.6 s each way.
     if (f.def.effects.held === 'pistols') {
@@ -5843,7 +5848,8 @@ export class FightArenaScene implements ArenaScene {
       }
     }
     // Rampage Mode (owner, 13/11/2026): he swells 10% bigger over a moment, and back when it ends.
-    const growTo = f.buff?.sizeFactor ?? 1;
+    // Vesper's bat is drawn much smaller (Addendum 3.2); presentation only, his hit body is unchanged.
+    const growTo = f.buff?.sizeFactor ?? f.buff?.batForm?.sizeFactor ?? 1;
     if (f.growth !== growTo) {
       f.growth += (growTo - f.growth) * smoothing(6, frameDtS);
       if (Math.abs(f.growth - growTo) < 1e-3) f.growth = growTo;

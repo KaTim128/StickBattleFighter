@@ -20,6 +20,8 @@ export type CastBlock =
   /** Wand of Misfortune: this ability is locked for a while (its cooldown is untouched). */
   | 'locked'
   | 'trapped'
+  /** The button is switched off in this form (Vesper's bat): refused in the gameplay layer, drawn greyed out and empty. */
+  | 'disabled'
   /** Telekinetic Toss: nothing liftable in reach. Refused before stamina or cooldown is spent. */
   | 'noObject';
 
@@ -60,6 +62,8 @@ export interface AbilitySlotState {
   readonly staminaCost: number;
   /** Why it cannot be cast now, or null if ready. */
   readonly block: CastBlock | null;
+  /** Switched off in this form: the button stays where it is, greyed out and empty (Addendum 3.4). */
+  readonly disabled?: boolean;
   /** Seconds this ability stays locked by a Wand of Misfortune (0 = not locked). */
   readonly lockedS?: number;
 }
@@ -69,6 +73,8 @@ export interface AbilityHudState {
   readonly meter: number;
   readonly meterMax: number;
   readonly casting: string | null;
+  /** The melee and heavy buttons are switched off too (Vesper's bat form). */
+  readonly meleeDisabled?: boolean;
 }
 
 export class AbilityCaster {
@@ -93,8 +99,48 @@ export class AbilityCaster {
     for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
   }
 
+  /** Bat form (Vesper, Addendum 3.3): a1 and a2 are the bat kit's abilities with their own cooldowns, every other button is disabled. */
+  private bat = false;
+  private stash: { slot: 'a1' | 'a2'; cooldown: number; pending: number | undefined }[] = [];
+
+  get batForm(): boolean {
+    return this.bat;
+  }
+
+  /** Enter or leave bat form. The normal a1/a2 cooldowns wait where they were and come back exactly as they were. */
+  setBat(on: boolean): void {
+    const wanted = on && !!this.kit.batKit;
+    if (wanted === this.bat) return;
+    this.bat = wanted;
+    if (wanted) {
+      this.stash = (['a1', 'a2'] as const).map((slot) => ({
+        slot,
+        cooldown: this.cooldowns.get(slot) ?? 0,
+        pending: this.pending.get(slot),
+      }));
+      for (const slot of ['a1', 'a2'] as const) {
+        this.cooldowns.set(slot, 0);
+        this.pending.delete(slot);
+      }
+      return;
+    }
+    for (const { slot, cooldown, pending } of this.stash) {
+      this.cooldowns.set(slot, cooldown);
+      if (pending === undefined) this.pending.delete(slot);
+      else this.pending.set(slot, pending);
+    }
+    this.stash = [];
+  }
+
   def(slot: AbilitySlot): AbilityDef {
+    const bat = this.bat ? this.kit.batKit : undefined;
+    if (bat && (slot === 'a1' || slot === 'a2')) return bat[slot];
     return this.kit[slot];
+  }
+
+  /** Is this button switched off right now (drawn greyed out and empty, and refused whatever the input)? */
+  disabled(slot: AbilitySlot): boolean {
+    return this.bat && slot !== 'a1' && slot !== 'a2';
   }
 
   /** Lock one ability for `seconds` (ignored while another is locked, so a lock can never be extended or stacked). True if it locked. */
@@ -158,7 +204,8 @@ export class AbilityCaster {
 
   /** Why this ability cannot be cast right now, or null if it can. */
   check(slot: AbilitySlot, ctx: CastContext): CastBlock | null {
-    const def = this.kit[slot];
+    const def = this.def(slot);
+    if (this.disabled(slot)) return 'disabled';
     if (this.lockedSlot?.slot === slot) return 'locked';
     if (this.active || !ctx.canAct) return 'busy';
     if (ctx.airborne) return 'airborne';
@@ -177,7 +224,7 @@ export class AbilityCaster {
 
   /** Begin a cast the caller has already checked (and paid stamina for). */
   start(slot: AbilitySlot): AbilityDef {
-    const def = this.kit[slot];
+    const def = this.def(slot);
     this.active = { def, phase: 'windup', t: 0 };
     this.cooldowns.set(slot, 0);
     this.pending.set(slot, def.cooldownS * (slot === 'ult' ? 1 : this.cooldownScale));
@@ -224,6 +271,8 @@ export class AbilityCaster {
   reset(): void {
     for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
     this.pending.clear();
+    this.bat = false;
+    this.stash = [];
     this.cooldownScale = 1;
     this.meterValue = 0;
     this.active = null;
@@ -240,7 +289,7 @@ export class AbilityCaster {
     // A cooldown (or the ultimate's recharge) begins once its ability has fully finished: no cast, nothing ongoing.
     for (const [slot, full] of this.pending) {
       const stillCasting = this.active?.def.slot === slot;
-      if (stillCasting || ongoing?.has(this.kit[slot].id)) continue;
+      if (stillCasting || ongoing?.has(this.def(slot).id)) continue;
       this.pending.delete(slot);
       this.cooldowns.set(slot, full);
     }

@@ -316,7 +316,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     ],
   },
   // Vesper: an elegant vampire skirmisher. Pokes with bat volleys, bites in close to heal, takes to the air when hurt, cages a target in a bat vortex, and
-  // calls the Requiem once the fight is on.
+  // unleashes Bat Tempest once the fight is on.
   'vesper-ai': {
     style:
       'Vampire skirmisher: bat volleys from range, a close bite that heals, a fast bat flight to escape or heal, a vortex to cage, a dash into claws.',

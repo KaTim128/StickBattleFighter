@@ -1396,3 +1396,17 @@ Notes: the item defaults are a first pass for owner playtesting (rule: under 10 
 | Both Word documents (Master Development Planner, Additional Requirements Addendum) copied to `docs/references/` | done; both are the source for plan batches B0 to B8 |
 | Vesper, Aerion, Rawa, Psion ultimates (rest of B4) | not started |
 Gates: tsc, biome, vitest (243 files, 2078 tests) and vite build green. Mobile (phone) behaviour of the battle select is not checked yet.
+
+## 09/12/2026: B4 part 2, Vesper (Addendum §3)
+| Item | Status |
+|---|---|
+| Umbral Flight exactly 6 s, cannot be extended or ended by pressing again (button disabled) | completed and verified (scene tests) |
+| Bat drawn at 0.6 size | completed and verified (browser screenshot, desktop and phone emulation); presentation only |
+| Bat kit: Echolocation (360 degree ring, only inside the ring, 1.5 s disorientation) and Blood Sucker (heals 50% of damage really done, none on a miss, capped at the maximum) | completed and verified (scene tests) |
+| Other buttons visible, greyed, empty and refused by the gameplay input (including melee and heavy), restored at once; one shared disabled style | completed and verified (scene test through the real input path; browser e2e on desktop-chromium and mobile-chromium emulation). Real phone not checked |
+| Bat Tempest: stationary, four alternating arm swings 0.3 s apart, four independent 1.5 m swarms, damage only on contact, drawn circle = hit circle | completed and verified (scene tests, online `fight-sim` ultimate sync); the look was not inspected in a browser beyond the unit-level drawing code, so check it in play |
+| Old Blood Moon Requiem warning and effect removed; spec §22 SUP-VES-1, TD-229 | done |
+| `PROTOCOL_VERSION` 15 | Worker redeploy follows the Pages deploy |
+Bug found by the browser test and fixed: a Playwright tap on a disabled button waited out the flight and then legitimately cast; the test now fires pointer events straight at the disabled buttons. Another: clearing a desktop bar slot also deleted its key label spans, so they did not come back.
+Known: the AI in bat form can only use a1 and a2 and does not bite with melee; not tuned. Damage 40 per swarm is a first value (old ultimate 110).
+

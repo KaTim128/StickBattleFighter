@@ -58,47 +58,165 @@ describe("Vesper's bat form", () => {
     await initPhysics();
   });
 
-  it('is very fast, lasts 5 seconds, and ends on its own', async () => {
+  it('is very fast, lasts exactly 6 seconds, and ends on its own', async () => {
     const { scene, scenes, run, p } = await setup();
     p.combatant.stamina = 100;
     expect(scene.abilities?.tryCast(p, 'a3')).toBeNull();
     run(0.5);
     expect(p.buff?.batForm).toBeDefined();
     expect(p.buff?.speedFactor).toBeGreaterThan(1.5);
-    run(5.2);
+    expect(p.buff?.durationS).toBe(6);
+    run(5.2); // 5.7 s after the cast
+    expect(p.buff?.batForm).toBeDefined();
+    run(0.9); // 6.6 s: over
     expect(p.buff).toBeNull();
+    expect(p.caster?.batForm).toBe(false);
     scenes.clear();
   }, 30_000);
 
-  it('absorbs the damage he really deals, but never more than a fifth of his health per flight', async () => {
-    const { scene, scenes, run, hit, p, d } = await setup();
+  it('nothing refreshes or extends the flight: the flight button is disabled while a bat', async () => {
+    const { scene, scenes, run, p } = await setup();
     p.combatant.stamina = 100;
-    p.combatant.hp = p.combatant.stats.maxHp * 0.3;
+    scene.abilities?.tryCast(p, 'a3');
+    run(3);
+    expect(scene.abilities?.tryCast(p, 'a3')).toBe('disabled');
+    const left = p.buff?.leftS ?? 0;
+    run(1);
+    expect((p.buff?.leftS ?? 0) < left).toBe(true); // keeps counting down
+    scenes.clear();
+  }, 30_000);
+
+  it('only the two bat abilities work; every other button is disabled and the HUD says so', async () => {
+    const { scene, scenes, run, p } = await setup();
+    p.combatant.stamina = 100;
     scene.abilities?.tryCast(p, 'a3');
     run(0.5);
+    for (const slot of ['a3', 'a4', 'ult'] as const) expect(scene.abilities?.tryCast(p, slot)).toBe('disabled');
+    const hud = scene.abilityHud!;
+    expect(hud.meleeDisabled).toBe(true);
+    expect(hud.slots.find((s) => s.slot === 'a1')?.name).toBe('Echolocation');
+    expect(hud.slots.find((s) => s.slot === 'a2')?.name).toBe('Blood Sucker');
+    for (const slot of ['a3', 'a4', 'ult']) expect(hud.slots.find((s) => s.slot === slot)?.disabled).toBe(true);
+    for (const slot of ['a1', 'a2']) expect(hud.slots.find((s) => s.slot === slot)?.disabled).toBe(false);
+    run(6); // the flight is over: the normal kit is back at once
+    const back = scene.abilityHud!;
+    expect(back.meleeDisabled).toBe(false);
+    expect(back.slots.find((s) => s.slot === 'a1')?.name).toBe('Nightwing Volley');
+    expect(back.slots.every((s) => !s.disabled)).toBe(true);
+    scenes.clear();
+  }, 30_000);
+
+  it('a press on a disabled button through the real input path starts nothing, not even point aiming', async () => {
+    const intents = new PlayerIntents();
+    const scene = new FightArenaScene(
+      TRAINING_YARD,
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      { player: 'vesper' },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    const run = (sec: number) => {
+      for (let i = 0; i < Math.round(sec / STEP); i++) {
+        scenes.update(STEP);
+        scenes.render(1, STEP);
+      }
+    };
+    const p = scene.playerFighter;
+    run(3.5); // past the countdown
+    p.combatant.stamina = 100;
+    intents.pressAbility('a3');
+    run(0.8);
+    expect(p.buff?.batForm).toBeDefined();
+    for (const slot of ['a4', 'ult', 'a3'] as const) {
+      p.caster!.fillMeter();
+      intents.pressAbility(slot);
+      run(0.4);
+      expect(p.caster?.cast).toBeNull();
+      expect((scene as unknown as { pointAim: unknown }).pointAim).toBeNull(); // no targeting mode either
+    }
+    scenes.clear();
+  }, 30_000);
+
+  it('Echolocation pulses a 360 degree ring: only opponents inside are hurt and disoriented for 1.5 s', async () => {
+    const { scene, scenes, run, p, d } = await setup();
+    p.combatant.stamina = 100;
+    scene.abilities?.tryCast(p, 'a3');
+    run(0.5);
+    d.placeAt({ x: p.x - 3, y: p.y }); // behind him, inside the ring
+    const inside = d.combatant.hp;
+    expect(scene.abilities?.tryCast(p, 'a1')).toBeNull();
+    run(0.8);
+    expect(d.combatant.hp).toBeLessThan(inside);
+    expect(d.combatant.disrupted).toBe(true);
+    run(1.8);
+    expect(d.combatant.disrupted).toBe(false);
+    scenes.clear();
+  }, 30_000);
+
+  it('Echolocation leaves anyone outside the ring untouched', async () => {
+    const { scene, scenes, run, p, d } = await setup();
+    p.combatant.stamina = 100;
+    scene.abilities?.tryCast(p, 'a3');
+    run(0.5);
+    d.placeAt({ x: p.x + 8, y: p.y });
+    const outside = d.combatant.hp;
+    expect(scene.abilities?.tryCast(p, 'a1')).toBeNull();
+    run(0.8);
+    expect(p.buff?.batForm).toBeDefined(); // still a bat: it was the pulse that was cast
+    expect(d.combatant.hp).toBe(outside);
+    expect(d.combatant.disrupted).toBe(false);
+    scenes.clear();
+  }, 30_000);
+
+  it('Blood Sucker heals half of the damage it really does, nothing on a miss, never above the maximum', async () => {
+    const { scene, scenes, run, p, d } = await setup();
+    p.combatant.stamina = 100;
+    scene.abilities?.tryCast(p, 'a3');
+    run(0.5);
+    p.combatant.hp = p.combatant.stats.maxHp * 0.5;
+    d.placeAt({ x: p.x + 9, y: p.y }); // far away: a miss
+    p.faceToward(1, 0);
+    const missHp = p.combatant.hp;
+    const foe0 = d.combatant.hp;
+    expect(scene.abilities?.tryCast(p, 'a2')).toBeNull();
+    run(0.8);
+    expect(d.combatant.hp).toBe(foe0);
+    expect(p.combatant.hp).toBeLessThanOrEqual(missHp); // no healing
+    run(3);
+    d.placeAt({ x: p.x + 0.9, y: p.y }); // touching
+    p.faceToward(1, 0);
+    p.combatant.stamina = 100;
     const before = p.combatant.hp;
-    const foeBefore = d.combatant.hp;
-    hit(p, d, 40);
-    const dealt = foeBefore - d.combatant.hp;
+    const foe1 = d.combatant.hp;
+    expect(scene.abilities?.tryCast(p, 'a2')).toBeNull();
+    run(0.8);
+    const dealt = foe1 - d.combatant.hp;
     expect(dealt).toBeGreaterThan(0);
-    expect(p.combatant.hp - before).toBeCloseTo(dealt, 0); // all of what it really took comes back
-    for (let i = 0; i < 10; i++) hit(p, d, 60);
-    const gained = p.combatant.hp - before;
-    expect(gained).toBeLessThanOrEqual(p.combatant.stats.maxHp * 0.2 + 0.01); // the flight's cap
-    expect(gained).toBeGreaterThan(p.combatant.stats.maxHp * 0.19);
+    expect(p.combatant.hp - before).toBeCloseTo(dealt * 0.5, 0);
+    // At full health nothing is gained past the maximum.
+    run(3);
+    p.combatant.hp = p.combatant.stats.maxHp;
+    p.combatant.stamina = 100;
+    d.placeAt({ x: p.x + 0.9, y: p.y });
+    p.faceToward(1, 0);
+    scene.abilities?.tryCast(p, 'a2');
+    run(0.8);
+    expect(p.combatant.hp).toBeLessThanOrEqual(p.combatant.stats.maxHp);
     scenes.clear();
   }, 30_000);
 
-  it('cannot cast abilities in bat form, and one blow that gets through turns him back', async () => {
+  it('one blow that gets through turns him back at once', async () => {
     const { scene, scenes, run, hit, p, d } = await setup();
     p.combatant.stamina = 100;
     scene.abilities?.tryCast(p, 'a3');
     run(0.5);
-    expect(scene.abilities?.tryCast(p, 'a1')).not.toBeNull(); // only bites in bat form
     expect(hit(d, p, 20)).toBe(true);
     run(0.2);
     expect(p.buff).toBeNull(); // back to a stickman at once
-    expect(p.absorbS).toBe(0);
+    expect(p.caster?.batForm).toBe(false);
     scenes.clear();
   }, 30_000);
 

@@ -19,7 +19,7 @@ import type { UltimateCharge } from './ability-def';
  * - Mirror Act 1.3: 12 s as a copy of the opponent at 90% damage, with a 20% shield, but only its normal abilities and a 0.9 s cloud of exposure.
  * - Rampage Mode 1.3: 8 s of 40% more defence, cooldowns 25% sooner, 15% faster and a shockwave.
  * - Relentless Barrage 1.3: 6 s of a blow every 0.25 s that nothing can interrupt, but he only walks at 30% speed and can still be hurt.
- * - Blood Moon Requiem 1.3: a telegraphed swarm over a wide area that converges on everyone in range; it can be dodged, outrun or walked out of.
+ * - Bat Tempest 1.3: four wide swarms thrown one after another; each can be dodged or sidestepped.
  * - Akar Bisa 1.25: a 3.2 s steerable root that poisons and weakens, but it is narrow, slow to turn and he is rooted while it lasts; a hit breaks it.
  * - Blue Inferno 1.4: 10 s of +70% damage, cooldowns 30% sooner and 15% faster.
  */
@@ -38,7 +38,7 @@ export const ULTIMATE_POWER = {
   mirrorAct: 1.3,
   fieryFists: 1.2,
   voltOverdrive: 1.1,
-  bloodMoonRequiem: 1.3,
+  batTempest: 1.3,
   rajaPaya: 1.25,
   machineGunRampage: 1.3,
   humanSickleBeyblade: 1.3,

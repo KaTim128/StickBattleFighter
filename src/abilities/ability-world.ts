@@ -3151,6 +3151,19 @@ export class AbilityWorld {
     return this.bursts.find((b) => b.casterId === casterId)?.dir ?? null;
   }
 
+  /** Where a caster's burst stands: which one, how many shots have left, how long since the last and the gap between shots (poses). */
+  burstState(casterId: string): { id: string; fired: number; sinceS: number; gapS: number } | null {
+    const b = this.bursts.find((x) => x.casterId === casterId);
+    const d = b?.def.delivery;
+    if (!b || d?.type !== 'projectile' || !d.burst) return null;
+    return {
+      id: b.def.id,
+      fired: b.fired,
+      sinceS: b.fired > 0 ? this.nowS - (b.nextS - d.burst.gapS) : 0,
+      gapS: d.burst.gapS,
+    };
+  }
+
   /** The id of the burst a caster is firing, if any (Gunsmith's machine gun shows its weapon while it lasts). */
   /** Whether this caster is firing a long volley (a machine gun), so targets know to keep moving. */
   streamFiring(casterId: string): boolean {

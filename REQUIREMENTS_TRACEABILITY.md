@@ -59,3 +59,18 @@ Prompt key: P1 19/11 15:13 (Shard Blade, Necro, hit detection) · P2 19/11 15:53
 | 78–81 Integrity | QA |
 
 | A7 | Difficulty tiers differ in hazard sense, cast reading, ultimate patience, movement and furniture use (owner 24/11/2026) | owner | 4 | difficulty.ts, fighter-brain.ts, fight-arena-scene.ts | brain-designs.test.ts, intelligent-ai.test.ts | build-verified | TD-155; not watched in a browser |
+
+## Additional Requirements Addendum (owner, 08/12/2026) and Master Development Planner
+Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_Requirements_Addendum.docx`, `Stickman_Arena_Master_Development_Planner.docx`). Status words as in the rules above.
+
+| ID | Requirement | Batch | Status |
+|---|---|---|---|
+| ADD-2 | 1 vs 1 Battle: Fight or Spectate, one fight, result with Fighter Select and Game Modes | B4 | gameplay-verified (browser e2e, desktop) |
+| ADD-3.1 | Bat Tempest: stationary, four alternating swings, four independent wide swarms, contact damage | B4 | build-verified (scene and online sync tests); look to be checked in play |
+| ADD-3.2 | Smaller bat in Umbral Flight; flight exactly 6 s | B4 | gameplay-verified (browser screenshot); 6 s by scene test |
+| ADD-3.3 | Bat form abilities Echolocation and Blood Sucker | B4 | build-verified (scene tests) |
+| ADD-3.4 | Disabled buttons visible, greyed, empty, refused in gameplay input; shared style | B4 | gameplay-verified (browser e2e, emulated phone and desktop) |
+| ADD-4 to ADD-6 | Aerion Hailing Light, Rawa and Psion ultimate fixes | B4 | todo |
+| ADD-7, ADD-8 | Throwable damage and config | B3 | gameplay-verified for the desktop simulation |
+| ADD-9 | Admin overlap and spacing | B1 | gameplay-verified |
+| ADD-10 | Ability text from data | B2 | build-verified |

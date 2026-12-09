@@ -1768,3 +1768,17 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Status:** accepted. `PROTOCOL_VERSION` 12 → 13.
 - **Addendum 09/12/2026 (owner): knockdown by furniture.** Big furniture knocks the opponent down only if it weighs at least 60% of the opponent's own weight (`THROW_KNOCKDOWN.massRatio`, an admin setting); smaller objects keep the heavy-mass rule. `PROTOCOL_VERSION` 13 -> 14.
 
+## TD-229: Vesper bat form is a second kit; Bat Tempest is a four-swarm burst (09/12/2026, plan B4, Addendum 3)
+- **Context:** the Addendum asks for a smaller bat with only two abilities (Echolocation, Blood Sucker), the other buttons visible but greyed out and empty and refused by the gameplay input, Umbral Flight exactly 6 s, and Bat Tempest as four alternating swings that each release a wide swarm while he stands still.
+- **Decision:**
+  - `AbilityKit.batKit` holds the two bat abilities. `AbilityCaster.setBat` swaps a1 and a2 for them (separate cooldowns; the normal ones wait and come back exactly as they were), and `disabled(slot)` is true for every other slot. `check()` returns the new `'disabled'` block first, and `controlPlayer` drops a press on a disabled slot before aiming or casting can start, so the refusal does not depend on how the button looks. The scene keeps the caster in step with the buff every tick (time, a blow, a KO).
+  - The melee and heavy blows are also off in bat form (his bite is Blood Sucker). The old absorb-everything healing is gone; Blood Sucker's `lifesteal` 0.5 heals half of the health really removed (so none on a miss, a dodge or a block) and `heal` respects the maximum.
+  - Echolocation is a `nova` ring (4.2 m) with `disrupt` 1.5 s: only opponents inside the ring are hit and disoriented (their movement and aim wobble, never a stun).
+  - Umbral Flight lasts `durationS` 6 and cannot be extended or ended by pressing it again (the button is disabled). The bat is drawn 0.6 times the size (`batForm.sizeFactor`); his hit body is unchanged.
+  - Bat Tempest is a `projectile` with `burst` (4 shots, 0.3 s apart), radius 1.5 m, 40 damage each, and `moveFactor` 0 so he cannot walk, jump or dodge while it runs. Each swarm is its own projectile with its own collision (the existing segment-versus-circle test uses the same radius that the swarm is drawn with, `drawBatSwarm`). The arms swing left, right, left, right (`batTempestPose`, `world.burstState`). The old Blood Moon Requiem warning ring and its drawing were removed.
+  - The shared disabled look is one CSS rule (`.disabled` on ability buttons, bar slots, melee and heavy), used by every unavailable gameplay button.
+  - `PROTOCOL_VERSION` 14 -> 15.
+- **Alternatives:** keeping bat abilities on the normal slots through overrides (they would share cooldowns with the normal kit); hiding disabled buttons (the Addendum asks for them to stay).
+- **Trade-offs:** each swarm re-aims at the nearest opponent at release, so a swarm cannot be dodged by walking sideways before it is thrown, only after (this is the existing burst rule). Damage 40 per swarm (160 plus critical hits at most 320) is a first value for owner playtesting; the old ultimate was 110.
+- **Status:** accepted.
+

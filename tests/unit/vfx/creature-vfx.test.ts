@@ -63,7 +63,7 @@ describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has i
       fx('vampiric-devour', 'impact'),
       fx('vampiric-devour', 'drain'),
       fx('bloodfang-rend', 'impact', { stab: 4 }),
-      fx('blood-moon-requiem', 'impact', { radiusM: 6.5 }),
+      fx('bat-tempest', 'impact', { radiusM: 1.8 }),
       fx('belati-rantai', 'impact', { radiusM: 1.5 }),
       fx('belati-rantai', 'impact', { radiusM: 0.8 }),
       fx('pusaran-sabit', 'impact', { radiusM: 0.7 }),
@@ -84,7 +84,7 @@ describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has i
 
   it('bats and marks expire, so nothing is left drawn afterwards and the pools stay bounded', () => {
     const c = new CreatureFx();
-    for (let i = 0; i < 40; i++) c.onFx(fx('blood-moon-requiem', 'impact'));
+    for (let i = 0; i < 40; i++) c.onFx(fx('bat-tempest', 'impact'));
     for (let i = 0; i < 400; i++) c.update(0.05);
     const r = recorder();
     c.draw(r.g, r.g, 0);

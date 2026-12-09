@@ -6,14 +6,7 @@ import type { MagixWorld } from '../abilities/magix-world';
 import { arcPath } from '../rendering/arc-path';
 import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
-import {
-  CreatureFx,
-  drawBatBolt,
-  drawBloodMoonWarning,
-  drawRootsWarning,
-  drawSporeBolt,
-  drawToxicPool,
-} from './creature-vfx';
+import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt, drawToxicPool } from './creature-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 
@@ -1475,10 +1468,6 @@ export class AbilityVfx {
       const tp = tg.def.look?.airBody === 'wind' || tg.def.look?.telegraph ? tg.def.look.palette : FIRE;
       if (tg.def.vfx === 'raja-paya') {
         drawRootsWarning(f, g, tg, tg.def.look?.palette ?? FIRE, t);
-        continue;
-      }
-      if (tg.def.vfx === 'blood-moon-requiem') {
-        drawBloodMoonWarning(f, g, tg, tg.def.look?.palette ?? FIRE, t);
         continue;
       }
       if (tg.def.look?.telegraph === 'crystal') {
@@ -2962,7 +2951,9 @@ export class AbilityVfx {
     // Vesper's bats and Rawa's poison glob are drawn as living things (creature-vfx.ts); the hit
     // circle is still the projectile's own.
     if (look.flight?.bat) {
-      drawBatBolt(g, p, pal, bz, t);
+      if (radius > 0.6)
+        drawBatSwarm(f, g, p, pal, bz, t, radius); // a Bat Tempest swarm: the whole hit circle is bats
+      else drawBatBolt(g, p, pal, bz, t);
       return;
     }
     if (look.flight?.spore) {

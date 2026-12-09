@@ -947,10 +947,11 @@ export interface BuffDelivery {
    */
   readonly darkensFoes?: { readonly visibleM: number };
   /**
-   * Bat form (Vesper's Umbral Flight, owner 02/12/2026, TD-184): while it lasts, the damage he really deals is absorbed as healing (all of it),
-   * up to `absorbCapFrac` of his maximum health per flight; he can only bite (melee) and cannot cast; and one blow that gets through ends it.
+   * Bat form (Vesper's Umbral Flight, owner 02/12/2026, TD-184; reworked 09/12/2026, Addendum 3.2 to 3.4): he is drawn `sizeFactor` times his normal
+   * size, his normal abilities and blows are unavailable and the kit's `batKit` (Echolocation, Blood Sucker) takes over slots a1 and a2. One blow
+   * that gets through ends it; otherwise it lasts exactly the buff's `durationS` (nothing refreshes or extends it).
    */
-  readonly batForm?: { readonly absorbCapFrac: number };
+  readonly batForm?: { readonly sizeFactor: number };
   /** The caster is drawn with dark skin and blue flames while it lasts (Inferno's Blue Inferno). */
   readonly blueFlames?: boolean;
   /**
@@ -1476,6 +1477,10 @@ export interface AbilityKit {
    * costs no meter and has no cooldown of its own.
    */
   readonly finisher?: AbilityDef;
+  /**
+   * The two abilities that replace slots a1 and a2 while the fighter is in bat form (Vesper, Addendum 3.3); every other slot is disabled then.
+   */
+  readonly batKit?: { readonly a1: AbilityDef; readonly a2: AbilityDef };
   readonly charge: UltimateCharge;
   /** The basic combo's picture on the fighter details screen (owner, 12/11/2026: unique per fighter). */
   readonly comboIcon?: string;

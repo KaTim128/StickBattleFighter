@@ -121,15 +121,6 @@ export class SceneAbilities implements AbilityHost {
     const c = f.combatant;
     // Time Stop: nobody casts while the world is stopped.
     if (this.world.stopOf()) return 'busy';
-    // Bat form: he can only bite; the ability that began it (pressed again) ends it, nothing else casts.
-    if (f.buff?.batForm) {
-      if (f.buffSourceId === caster.def(slot).id) {
-        this.buff(f.name, null);
-        f.absorbS = 0;
-        return null;
-      }
-      return 'muted';
-    }
     // Resonance Break: a muted fighter cannot use abilities (blows, blocks and dodges are unaffected).
     if (c.muted || c.lockedOut) return 'muted';
     // Ink Serpent: wrapped, so no abilities at all (walking is still free).
@@ -255,10 +246,17 @@ export class SceneAbilities implements AbilityHost {
         cooldownMaxS: def.cooldownS,
         staminaCost: slot === 'ult' ? 0 : def.staminaCost,
         block: caster.check(slot, ctx),
+        disabled: caster.disabled(slot),
         lockedS: caster.locked?.slot === slot ? caster.locked.leftS : 0,
       };
     });
-    return { slots, meter: caster.meter, meterMax: caster.kit.charge.max, casting: caster.cast?.def.id ?? null };
+    return {
+      slots,
+      meter: caster.meter,
+      meterMax: caster.kit.charge.max,
+      casting: caster.cast?.def.id ?? null,
+      meleeDisabled: caster.batForm,
+    };
   }
 
   /** Soft lock (CONTROL_SCHEME §2): the nearest opponent within the ability's range, else straight ahead. */
@@ -609,12 +607,7 @@ export class SceneAbilities implements AbilityHost {
     if (!f) return;
     f.buff = buff ? { ...buff, leftS: buff.durationS } : null;
     f.buffSourceId = buff ? (abilityId ?? null) : null;
-    // Bat form: everything he really deals comes back to him as health (capped), until it ends.
-    if (buff?.batForm) {
-      f.absorbS = buff.durationS;
-      f.absorbFraction = 1;
-      f.batAbsorbedHp = 0;
-    }
+    f.caster?.setBat(!!buff?.batForm); // Vesper's bat form swaps a1/a2 for the bat kit and switches the other buttons off
     f.combatant.damageTakenScale = buff ? buff.damageTakenFactor : 1;
     // Hit Me If You Dare starts a fresh tally; Unshakable Stance: no knockdown, and up at once if he is already down.
     f.retaliationLog.clear();

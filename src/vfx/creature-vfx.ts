@@ -132,6 +132,36 @@ export function drawBatBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, t:
   drawBat(g, c.x, c.y, 0.45, ang, t * 24 + ph, pal);
 }
 
+/**
+ * Bat Tempest's swarm (Addendum 3.1.6): a great cloud of bats filling exactly the projectile's hit circle, with that circle shown on the floor under it,
+ * so what is drawn is what hurts. The bats orbit inside the circle and never leave it.
+ */
+export function drawBatSwarm(
+  f: Graphics,
+  g: Graphics,
+  p: Projectile,
+  pal: Pal,
+  bz: number,
+  t: number,
+  radiusM: number,
+): void {
+  const seed = (((Math.sin(p.dir.x * 12.9898 + p.dir.y * 78.233) * 43758.5453) % 1) + 1) % 1;
+  const ground = iso(p.x, p.y, 0);
+  f.ellipse(ground.x, ground.y, radiusM, radiusM * ISO_T * 2)
+    .fill({ color: pal.deep, alpha: 0.22 })
+    .stroke({ width: 0.04, color: pal.bright, alpha: 0.55 });
+  const count = 22;
+  for (let i = 0; i < count; i++) {
+    const phase = seed * TAU + (i / count) * TAU * 3.7;
+    const r = radiusM * (0.15 + 0.8 * ((i * 0.618) % 1)) * (0.92 + 0.08 * Math.sin(t * 5 + i));
+    const a = phase + t * (1.6 + (i % 4) * 0.35);
+    const c = iso(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, bz + 0.25 * Math.sin(t * 7 + i));
+    drawBat(g, c.x, c.y, 0.34, screenAngle(p.dir.x, p.dir.y), t * 22 + i * 1.3, pal, 0.9);
+  }
+  const core = iso(p.x, p.y, bz);
+  g.circle(core.x, core.y, radiusM * 0.3).fill({ color: pal.hot, alpha: 0.14 });
+}
+
 /** Bisa Bertakung's glob: a drifting cluster of glowing spores that swirl round a soft toxic core and shed flecks that sink. */
 export function drawSporeBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, t: number): void {
   const c = iso(p.x, p.y, bz);
@@ -234,32 +264,6 @@ export function drawRootsWarning(f: Graphics, g: Graphics, tg: Telegraph, pal: P
       0.4 + ((t * 0.5 + r * 0.31) % 1) * 1.0,
     );
     g.circle(sp.x, sp.y, 0.035).fill({ color: pal.bright, alpha: 0.7 });
-  }
-}
-
-/** Blood Moon Requiem's warning: a red moon swelling on the floor while a swarm spirals inward from the edge of the area. */
-export function drawBloodMoonWarning(f: Graphics, g: Graphics, tg: Telegraph, pal: Pal, t: number): void {
-  const k = clamp01(tg.ageS / tg.durationS);
-  const R = tg.radiusM;
-  f.circle(tg.x, tg.y, R).fill({ color: pal.deep, alpha: 0.2 + 0.12 * k });
-  f.circle(tg.x, tg.y, R).stroke({ width: 0.07, color: pal.bright, alpha: 0.6 + 0.3 * Math.sin(t * 16) });
-  f.circle(tg.x, tg.y, R * (0.25 + 0.2 * k)).fill({ color: pal.bright, alpha: 0.2 + 0.2 * k });
-  f.circle(tg.x, tg.y, R * (0.25 + 0.2 * k)).stroke({ width: 0.04, color: pal.core, alpha: 0.5 });
-  const n = 20;
-  for (let i = 0; i < n; i++) {
-    const at = (tt: number): { x: number; y: number } => {
-      const kk = clamp01(tg.ageS / tg.durationS + tt * 0.02);
-      const a = (i / n) * TAU + t * 2.4 + kk * 5 + (i % 3);
-      const r = R * (1.05 - 0.8 * kk * kk) * (0.75 + 0.25 * ((i * 0.37) % 1));
-      return iso(
-        tg.x + Math.cos(a) * r,
-        tg.y + Math.sin(a) * r,
-        0.5 + 0.9 * ((i * 0.53) % 1) + 0.1 * Math.sin(t * 5 + i),
-      );
-    };
-    const c = at(0);
-    const nx = at(1);
-    drawBat(g, c.x, c.y, 0.27, Math.atan2(nx.y - c.y, nx.x - c.x), t * 21 + i * 1.3, pal, 0.4 + 0.6 * k);
   }
 }
 
@@ -513,9 +517,9 @@ export class CreatureFx {
           if (last) this.scatter(fx.x, fx.y, 1, 6, 6, 0.6, 0.24, pal ?? BAT_PAL, dx, dy, 2.2);
         } else if (fx.kind === 'release') this.scatter(fx.x, fx.y, 0.9, 5, 3, 0.5, 0.22, pal ?? BAT_PAL, -dx, -dy, 1.2);
         break;
-      case 'blood-moon-requiem':
+      case 'bat-tempest':
         if (fx.kind === 'impact') {
-          this.scatter(fx.x, fx.y, 0.8, 26, 8, 0.9, 0.3, pal ?? BAT_PAL);
+          this.scatter(fx.x, fx.y, 0.8, 18, 8, 0.8, 0.3, pal ?? BAT_PAL);
           this.mark({
             kind: 'ring',
             x: fx.x,
@@ -523,8 +527,8 @@ export class CreatureFx {
             z: 0,
             dx: 0,
             dy: 0,
-            lifeS: 0.7,
-            size: fx.radiusM ?? 6,
+            lifeS: 0.5,
+            size: fx.radiusM ?? 1.8,
             stab: 0,
             pal: pal ?? BAT_PAL,
           });

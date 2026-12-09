@@ -934,7 +934,17 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(26, 22, 13, '#ffd0c8', 0.18),
     `<path d="M8 36 C12 22 22 12 40 8 M14 40 C18 28 28 18 44 16 M4 30 C8 18 16 10 30 4" stroke="#ec2a34" stroke-width="3.4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M8 36 C12 22 22 12 40 8 M14 40 C18 28 28 18 44 16 M4 30 C8 18 16 10 30 4" stroke="#ffd0d4" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
   ),
-  'blood-moon-requiem': icon(
+  echolocation: icon(
+    'blood',
+    rays(24, 24, 18, '#ffc0c8', 0.2),
+    `<circle cx="24" cy="24" r="6" fill="#b3121c" stroke="#2a0408" stroke-width="1.4"/><circle cx="24" cy="24" r="12" stroke="#ec2a34" stroke-width="2.4" fill="none" filter="url(#gl)"/><circle cx="24" cy="24" r="18" stroke="#ffd0d4" stroke-width="1.6" fill="none" opacity=".8"/>`,
+  ),
+  'blood-sucker': icon(
+    'blood',
+    rays(24, 22, 14, '#ffd0c8', 0.2),
+    `<path d="M14 10 L20 30 L24 12 L28 30 L34 10" stroke="#ffd0d4" stroke-width="2.6" fill="#f4eef0" stroke-linejoin="round"/><path d="M24 30 C20 36 24 42 24 42 C24 42 28 36 24 30Z" fill="#ec2a34" stroke="#2a0408" stroke-width="1.2" filter="url(#gl)"/>`,
+  ),
+  'bat-tempest': icon(
     'blood',
     rays(24, 24, 18, '#ffc0c8', 0.3),
     `<circle cx="24" cy="22" r="13" fill="#b3121c" stroke="#2a0408" stroke-width="1.6" filter="url(#gl)"/><circle cx="20" cy="18" r="3" fill="#8a0e16" opacity=".7"/><circle cx="29" cy="26" r="2.4" fill="#8a0e16" opacity=".7"/>${bat(10, 38, 0.8, -20)}${bat(24, 40, 0.8, 0)}${bat(38, 38, 0.8, 20)}`,

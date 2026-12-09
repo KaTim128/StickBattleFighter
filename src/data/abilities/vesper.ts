@@ -1,13 +1,13 @@
-import type { AbilityKit } from '../../abilities/ability-def';
+import type { AbilityDef, AbilityKit } from '../../abilities/ability-def';
 import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Vesper's kit (owner plan 02/12/2026; ability names from the earlier draft, mechanics from the later one; Umbral Flight rules in TD-184): a
  * vampire stickman of bats and speed. Nightwing Volley sends a fan of bats along the aim; Vampiric Devour seizes the prey, drags it in and bites the neck, healing him for all
- * of the damage actually dealt; Umbral Flight turns him into a very fast bat for up to 5 seconds in which he can only bite, every point he really
- * deals comes back to him (capped at 20 % of his health per flight) and one blow that gets through ends it; Nocturne Cage is a bat vortex that
- * drags and hurts anyone in it and collapses in a burst; Bloodfang Rend is a dash into rapid claws (the fifth ability); the ultimate, Blood
- * Moon Requiem, is a wide, telegraphed swarm over a large area that converges on everyone in range. Values are PROVISIONAL (OQ-05): they must pass
+ * of the damage actually dealt; Umbral Flight turns him into a very fast bat for for exactly 6 seconds, drawn much smaller, in which only Echolocation and Blood Sucker work (the bat kit, Addendum 3.3) and one blow
+ * that gets through ends it; Nocturne Cage is a bat vortex that
+ * drags and hurts anyone in it and collapses in a burst; Bloodfang Rend is a dash into rapid claws (the fifth ability); the ultimate, Bat
+ * Tempest, is four swarms thrown from a fixed spot. Values are PROVISIONAL (OQ-05): they must pass
  * the full-roster balance matrix (spec 5.2).
  */
 const BAT = { deep: 0x1a0610, hot: 0x8a1426, bright: 0xd1263a, core: 0xffa9b2 } as const;
@@ -21,6 +21,68 @@ const bite = (ringM: number, shake: number) => ({
   smokeColour: 0x2a0a14,
   shake,
 });
+
+/** Echolocation (bat form, a1): a 360 degree ultrasonic pulse (Addendum 3.3.1). Only opponents inside the ring are touched. */
+const ECHOLOCATION: AbilityDef = {
+  id: 'echolocation',
+  name: 'Echolocation',
+  label: 'ECHO',
+  description:
+    'Sends out a ring of ultrasound {delivery.radiusM|metres} around the bat. Every opponent inside it takes {payload.damage} damage and is disoriented for {payload.disrupt.durationS|secs}: their movement and aim wobble, but they are never stunned.',
+  icon: 'echolocation',
+  slot: 'a1',
+  staminaCost: 16,
+  cooldownS: 6,
+  castS: 0.18,
+  recoveryS: 0.25,
+  aimRangeM: 0,
+  moveFactor: 1,
+  interruptible: false,
+  payload: {
+    damage: 9,
+    knockbackMps: 0,
+    heavy: false,
+    strength: 120,
+    impact: 'knuckle-light',
+    noFlinch: true,
+    disrupt: { durationS: 1.5 },
+  },
+  delivery: { type: 'nova', radiusM: 4.2, telegraphS: 0.12 },
+  vfx: 'echolocation',
+  sfx: { cast: 'bat-flutter', release: 'bat-swarm', impact: 'bat-hit' },
+  look: { palette: BAT, impact: { ...bite(4.2, 0.12), smoke: 0 }, hitFlash: 0xff8a9a },
+};
+
+/** Blood Sucker (bat form, a2): a real bite that heals half of what it removes (Addendum 3.3.2). A miss does nothing. */
+const BLOOD_SUCKER: AbilityDef = {
+  id: 'bloodSucker',
+  name: 'Blood Sucker',
+  label: 'SUCK',
+  description:
+    'A fast bite on whoever is right in front of the bat for {payload.damage} damage. He recovers {payload.lifesteal|pct}% of the damage the bite actually does, never above his maximum health. A bite that misses, is dodged or is blocked away heals nothing.',
+  icon: 'blood-sucker',
+  slot: 'a2',
+  staminaCost: 12,
+  cooldownS: 2.4,
+  castS: 0.1,
+  recoveryS: 0.3,
+  aimRangeM: 2.2,
+  moveFactor: 1,
+  interruptible: false,
+  payload: {
+    damage: 22,
+    knockbackMps: 0,
+    heavy: false,
+    strength: 260,
+    impact: 'knuckle-light',
+    noFlinch: true,
+    lifesteal: 0.5,
+  },
+  delivery: { type: 'strike', reachM: 1.2, radiusM: 0.7 },
+  vfx: 'bloodfang-rend',
+  sfx: { cast: 'fang-draw', release: 'fang-bite', impact: 'fang-sip' },
+  look: { palette: BAT, impact: bite(0.8, 0.15), hitFlash: 0xff6a7a },
+};
 
 export const VESPER_KIT: AbilityKit = {
   comboIcon: 'claw-swipe',
@@ -83,13 +145,13 @@ export const VESPER_KIT: AbilityKit = {
     sfx: { cast: 'fang-draw', release: 'fang-bite', impact: 'fang-sip' },
     look: { palette: BAT, impact: bite(1.0, 0.25), hitFlash: 0xff6a7a },
   },
-  // A3 (R): Umbral Flight. A very fast bat for up to 5 s (TD-184).
+  // A3 (R): Umbral Flight. A very fast, small bat for exactly 6 s (TD-184, Addendum 3.2).
   a3: {
     id: 'umbralFlight',
     name: 'Umbral Flight',
     label: 'FLIGHT',
     description:
-      'Turns into a bat for up to {delivery.durationS|secs} and flies much faster than he can run. In bat form he can only bite (light blows) and cannot use abilities; every point of damage he really deals is absorbed as healing, up to {delivery.batForm.absorbCapFrac|pct}% of his health per flight. One blow that gets through turns him back at once, and pressing it again lands him early.',
+      'Turns into a small, fast bat for exactly {delivery.durationS|secs}, flying much faster than he can run. In bat form only Echolocation and Blood Sucker can be used (the other buttons stay empty and switched off), and he cannot lift or throw. One blow that gets through turns him back at once; nothing extends the flight.',
     icon: 'umbral-flight',
     slot: 'a3',
     staminaCost: 20,
@@ -102,12 +164,10 @@ export const VESPER_KIT: AbilityKit = {
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0, impact: 'knuckle-light', noFlinch: true },
     delivery: {
       type: 'buff',
-      durationS: 5,
+      durationS: 6,
       speedFactor: 1.9,
       damageTakenFactor: 1,
-      meleeDamageFactor: 0.55,
-      attackSpeedFactor: 1.2,
-      batForm: { absorbCapFrac: 0.2 },
+      batForm: { sizeFactor: 0.6 },
     },
     vfx: 'umbral-flight',
     sfx: { cast: 'wing-beat', release: 'wing-glide', impact: 'flight-bite' },
@@ -181,27 +241,40 @@ export const VESPER_KIT: AbilityKit = {
       hitFlash: 0xff6a7a,
     },
   },
-  // Ultimate: Blood Moon Requiem. A wide telegraphed swarm that converges on everyone in range.
+  // Ultimate: Bat Tempest (Addendum 3.1). He plants his feet and throws four wide swarms, left arm, right arm, left, right, 0.3 s apart. Every swarm
+  // is its own projectile with its own collision and damage; the drawn swarm is exactly the hit circle.
   ult: {
-    id: 'bloodMoonRequiem',
-    name: 'Blood Moon Requiem',
-    label: 'REQUIEM',
+    id: 'batTempest',
+    name: 'Bat Tempest',
+    label: 'TEMPEST',
     description:
-      'A red moon rises and a huge swarm gathers over a wide area round him, shown as a ring on the ground for a second. Then it closes in on everyone inside the ring for {payload.damage} damage. Stepping out of the ring in time, or dodging as it converges, avoids it.',
-    icon: 'blood-moon-requiem',
+      'Plants his feet and cannot move while he flings four huge swarms of bats, left arm, right arm, left, right, one every {delivery.burst.gapS|secs}. Each swarm flies at the nearest opponent, {delivery.radiusM|metres} wide, and hurts only what it really touches for {payload.damage} damage. Sidestepping or dodging a swarm avoids it.',
+    icon: 'bat-tempest',
     slot: 'ult',
     staminaCost: 0,
     cooldownS: 0,
-    castS: 0.7,
+    castS: 0.5,
     recoveryS: 0.6,
-    aimRangeM: 0,
+    aimRangeM: 12,
     moveFactor: 0,
     interruptible: false,
-    payload: { damage: 110, knockbackMps: 7, heavy: true, strength: 800, impact: 'knuckle-heavy', noFlinch: false },
-    delivery: { type: 'nova', radiusM: 6.5, telegraphS: 1.0 },
-    vfx: 'blood-moon-requiem',
+    payload: { damage: 40, knockbackMps: 3, heavy: true, strength: 600, impact: 'knuckle-heavy', noFlinch: false },
+    delivery: {
+      type: 'projectile',
+      speedMps: 11,
+      radiusM: 1.5,
+      maxRangeM: 12,
+      burst: { count: 4, gapS: 0.3 },
+    },
+    vfx: 'bat-tempest',
     sfx: { cast: 'requiem-rise', release: 'requiem-burst', impact: 'requiem-hit' },
-    look: { palette: BAT, impact: { ...bite(6.5, 0.7), smoke: 6 }, hitFlash: 0xffffff },
+    look: {
+      palette: BAT,
+      flight: { trailPerS: 140, sparksPerS: 0, shimmer: false, bat: true },
+      impact: { ...bite(1.8, 0.4), smoke: 3 },
+      hitFlash: 0xffffff,
+    },
   },
-  charge: chargeFor('bloodMoonRequiem'),
+  batKit: { a1: ECHOLOCATION, a2: BLOOD_SUCKER },
+  charge: chargeFor('batTempest'),
 };

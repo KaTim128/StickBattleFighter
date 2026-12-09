@@ -144,6 +144,7 @@ describe('ultimates on every screen at once', () => {
 
   for (const [name, fighters] of [
     ['a Duel', ['inferno', 'shroud']],
+    ['a Duel with Vesper (Bat Tempest, four swarms)', ['vesper', 'inferno']],
     ['a 2 vs 2', ['inferno', 'shroud', 'inferno', 'shroud']],
   ] as const) {
     it(`${name}: every seat's ultimate plays on the server and on every phone, together`, async () => {
