@@ -37,7 +37,7 @@ import { choiceRow, pickerButton, switchButton } from './ui-controls';
  * - Quit: browsers only let a page close a window it opened, so Quit tries, then shows a goodbye.
  */
 
-export type FrontScreen = 'title' | 'name' | 'modes' | 'practice' | 'select' | 'team';
+export type FrontScreen = 'title' | 'name' | 'modes' | 'more' | 'practice' | 'select' | 'team';
 
 export interface FighterPresentation {
   readonly title: string;
@@ -267,7 +267,7 @@ export class FrontEnd {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Stickman Arena');
-    for (const s of ['title', 'name', 'modes', 'practice', 'select', 'team'] as const) {
+    for (const s of ['title', 'name', 'modes', 'more', 'practice', 'select', 'team'] as const) {
       const sec = el('section', `fe-screen fe-${s}`);
       sec.dataset.screen = s;
       sec.hidden = true;
@@ -353,6 +353,7 @@ export class FrontEnd {
     if (screen === 'title') this.buildTitle(sec);
     else if (screen === 'name') this.buildName(sec);
     else if (screen === 'modes') this.buildModes(sec);
+    else if (screen === 'more') this.buildMore(sec);
     else if (screen === 'practice') this.buildPractice(sec);
     else if (screen === 'team') this.buildTeam(sec);
     else this.buildSelect(sec);
@@ -402,7 +403,9 @@ export class FrontEnd {
   private back(): void {
     if (this.onlinePick) this.finishOnlinePick(null);
     else if (this.screen === 'select') this.show(this.selectFor === 'practice' ? 'practice' : 'modes');
-    else if (this.screen === 'team') this.show(this.teamFor === 'partner' ? 'select' : 'modes');
+    else if (this.screen === 'team')
+      this.show(this.teamFor === 'partner' ? 'select' : this.teamFor === 'tag' ? 'more' : 'modes');
+    else if (this.screen === 'more') this.show('modes');
     else this.show('title');
   }
 
@@ -611,58 +614,47 @@ export class FrontEnd {
     return this.o.arenas.filter((a) => !a.adminOnly || this.o.isAdmin());
   }
 
-  private buildModes(sec: HTMLElement): void {
-    sec.append(el('h2', 'fe-h fe-screen-title', 'GAME MODES'));
-    // One horizontal carousel (owner, 02/12/2026): the centred card is the main one and its neighbours peek in from the sides.
-    const list = el('div', 'fe-mode-list fe-carousel');
-    /** A game mode is one large still image: the whole card is the button, the name sits bottom right (static art only, no motion). */
-    const card = (id: string, name: string, text: string, locked: boolean, onClick: () => void, image?: string) => {
-      const b = button(`fe-mode${locked ? ' locked' : ''}`, '', onClick);
-      b.dataset.gm = id;
-      b.dataset.category = MODES.find((m) => m.id === id)?.category ?? 'competitive';
-      // The picture can be replaced by the administrator (Admin Console › Images): the slot is named after the mode.
-      b.dataset.imageSlot = `mode:${id}`;
-      b.dataset.builtin = image ?? '';
-      registerBuiltIn(`mode:${id}`, image ?? '');
-      const shown = images().url(`mode:${id}`) ?? image ?? '';
-      b.style.backgroundImage = shown ? `url("${shown}")` : '';
-      b.setAttribute('aria-label', `${name}. ${text}`);
-      b.append(el('strong', 'fe-mode-name', name), el('span', 'fe-mode-text', text));
-      if (locked) {
-        b.setAttribute('aria-disabled', 'true');
-        b.append(el('span', 'fe-lock', 'COMING SOON'));
-      }
-      list.append(b);
-    };
-    if (modeEnabled('tournament'))
-      card(
-        'tournament',
-        'Tournament',
-        this.lore('mode:tournament:desc', MODE_TEXT.tournament!.text),
-        false,
-        () => this.openSelect('tournament'),
-        tournamentCard,
-      );
-    if (modeEnabled('battle'))
-      card('battle', '1 vs 1 Battle', this.lore('mode:battle:desc', MODE_TEXT.battle!.text), false, () =>
-        this.openSelect('battle'),
-      );
+  /** A game mode is one large still image: the whole card is the button, the name sits bottom right (static art only, no motion). */
+  private modeCard(
+    id: string,
+    name: string,
+    text: string,
+    onClick: () => void,
+    image?: string,
+    extra = '',
+  ): HTMLButtonElement {
+    const b = button(`fe-mode${extra}`, '', onClick);
+    b.dataset.gm = id;
+    b.dataset.category = MODES.find((m) => m.id === id)?.category ?? 'competitive';
+    // The picture can be replaced by the administrator (Admin Console › Images): the slot is named after the mode.
+    b.dataset.imageSlot = `mode:${id}`;
+    b.dataset.builtin = image ?? '';
+    registerBuiltIn(`mode:${id}`, image ?? '');
+    const shown = images().url(`mode:${id}`) ?? image ?? '';
+    b.style.backgroundImage = shown ? `url("${shown}")` : '';
+    b.setAttribute('aria-label', `${name}. ${text}`);
+    b.append(el('strong', 'fe-mode-name', name), el('span', 'fe-mode-text', text));
+    return b;
+  }
+
+  /** The modes that live on the Other Game Modes screen: every one except Tournament and 1 vs 1 Battle, each with its own action. */
+  private otherModes(): { id: string; name: string; text: string; image?: string; go: () => void }[] {
+    const out: { id: string; name: string; text: string; image?: string; go: () => void }[] = [];
     if (modeEnabled('2v2'))
-      card(
-        '2v2',
-        '2 vs 2',
-        this.lore('mode:2v2:desc', MODE_TEXT['2v2']!.text),
-        false,
-        () => this.openSelect('squad'),
-        squadCard,
-      );
+      out.push({
+        id: '2v2',
+        name: '2 vs 2',
+        text: this.lore('mode:2v2:desc', MODE_TEXT['2v2']!.text),
+        image: squadCard,
+        go: () => this.openSelect('squad'),
+      });
     if (modeEnabled('3v3'))
-      card(
-        '3v3',
-        'Tag Team',
-        this.lore('mode:3v3:desc', MODE_TEXT['3v3']!.text),
-        false,
-        () => {
+      out.push({
+        id: '3v3',
+        name: 'Tag Team',
+        text: this.lore('mode:3v3:desc', MODE_TEXT['3v3']!.text),
+        image: tagTeamCard,
+        go: () => {
           this.pool = draftPool(
             this.o.fighters.map((f) => f.id),
             Math.random,
@@ -671,22 +663,70 @@ export class FrontEnd {
           this.teamFor = 'tag';
           this.show('team');
         },
-        tagTeamCard,
-      );
+      });
     // The fun modes (plan Phase 7): from the mode registry, after the competitive ones. Hide and Seek stays admin-only (owner spec 7.1).
     for (const m of visibleModes(this.o.isAdmin()).filter((x) => x.category === 'fun'))
-      card(
-        m.id,
-        m.id === 'hide-seek' ? 'Hide and Seek Nightmare (admin)' : m.title,
-        this.lore(`mode:${m.id}:desc`, MODE_TEXT[m.id]?.text ?? ''),
-        false,
-        () => {
+      out.push({
+        id: m.id,
+        name: m.id === 'hide-seek' ? 'Hide and Seek Nightmare (admin)' : m.title,
+        text: this.lore(`mode:${m.id}:desc`, MODE_TEXT[m.id]?.text ?? ''),
+        ...(m.id === 'hide-seek' ? { image: hideSeekCard } : {}),
+        go: () => {
           if (m.id === 'hide-seek') this.o.startHideSeek();
           else this.openSelect(m.id === 'parkour' ? 'parkour' : 'survival');
         },
-        m.id === 'hide-seek' ? hideSeekCard : undefined,
+      });
+    return out;
+  }
+
+  /**
+   * Game Modes (owner, 09/12/2026): Tournament is the featured mode and fills the whole left side; on the right, 1 vs 1 Battle on top and an Other Game Modes
+   * entry below it, which opens its own screen with every remaining mode. On a phone the three stack, Tournament first.
+   */
+  private buildModes(sec: HTMLElement): void {
+    sec.append(el('h2', 'fe-h fe-screen-title', 'GAME MODES'));
+    const hub = el('div', 'fe-hub');
+    if (modeEnabled('tournament'))
+      hub.append(
+        this.modeCard(
+          'tournament',
+          'Tournament',
+          this.lore('mode:tournament:desc', MODE_TEXT.tournament!.text),
+          () => this.openSelect('tournament'),
+          tournamentCard,
+          ' fe-feature fe-hub-tournament',
+        ),
       );
-    sec.append(this.carousel(list));
+    const side = el('div', 'fe-hub-side');
+    if (modeEnabled('battle'))
+      side.append(
+        this.modeCard(
+          'battle',
+          '1 vs 1 Battle',
+          this.lore('mode:battle:desc', MODE_TEXT.battle!.text),
+          () => this.openSelect('battle'),
+          undefined,
+          ' fe-hub-battle',
+        ),
+      );
+    const others = this.otherModes();
+    if (others.length > 0) {
+      const more = this.modeCard(
+        'more',
+        'Other Game Modes',
+        `${others.map((o) => o.name.replace(' (admin)', '')).join(', ')}.`,
+        () => this.show('more'),
+        others[0]?.image,
+        ' fe-hub-more',
+      );
+      // It is a door to a screen, not a mode of its own: no picture slot for the admin and no mode category.
+      delete more.dataset.imageSlot;
+      more.dataset.category = 'more';
+      more.append(el('span', 'fe-more-count', `${others.length} modes`));
+      side.append(more);
+    }
+    hub.append(side);
+    sec.append(hub);
     const row = el('div', 'fe-row');
     row.append(button('fe-back', 'Back', () => this.show('title')));
     if (this.resume) {
@@ -696,110 +736,18 @@ export class FrontEnd {
     sec.append(row);
   }
 
-  /**
-   * Wraps the mode cards in a swipeable carousel: touch scrolls natively (scroll snap), a mouse drags, and the arrows (and the
-   * left and right keys) step one card. A drag never presses a card: the click that ends a drag is swallowed.
-   */
-  private carousel(list: HTMLElement): HTMLElement {
-    const wrap = el('div', 'fe-car');
-    const prev = button('fe-car-arrow fe-car-prev', '‹', () => step(-1));
-    const next = button('fe-car-arrow fe-car-next', '›', () => step(1));
-    prev.setAttribute('aria-label', 'Previous game mode');
-    next.setAttribute('aria-label', 'Next game mode');
-    const cards = (): HTMLElement[] => Array.from(list.querySelectorAll<HTMLElement>('.fe-mode'));
-    /** The card nearest the middle of the strip. */
-    const centred = (): number => {
-      const mid = list.scrollLeft + list.clientWidth / 2;
-      let best = 0;
-      let gap = Infinity;
-      cards().forEach((c, i) => {
-        const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
-        if (d < gap) {
-          gap = d;
-          best = i;
-        }
-      });
-      return best;
-    };
-    /** The card the strip is moving to (or resting on); a step or drag counts from it, not from a half-finished scroll. */
-    let aim = 0;
-    let aimedAt = -Infinity;
-    const goTo = (i: number): void => {
-      const all = cards();
-      aim = Math.max(0, Math.min(all.length - 1, i));
-      aimedAt = performance.now();
-      const c = all[aim];
-      if (c)
-        list.scrollTo({
-          left: c.offsetLeft + c.offsetWidth / 2 - list.clientWidth / 2,
-          behavior: 'smooth',
-        });
-    };
-    const step = (d: number): void => goTo(aim + d);
-    const sync = (): void => {
-      const at = centred();
-      // Touch, wheel and keyboard scrolling move the strip without goTo: follow it once no smooth step is in flight.
-      if (!down && performance.now() - aimedAt > 700) aim = at;
-      for (const [i, c] of cards().entries()) c.classList.toggle('current', i === at);
-      prev.disabled = at <= 0;
-      next.disabled = at >= cards().length - 1;
-    };
-    list.addEventListener('scroll', () => requestAnimationFrame(sync), {
-      passive: true,
-    });
-    window.addEventListener('resize', sync);
-    requestAnimationFrame(sync);
-    list.tabIndex = 0;
-    list.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') step(1);
-      else if (e.key === 'ArrowLeft') step(-1);
-      else return;
-      e.preventDefault();
-    });
-    // Mouse dragging (touch already scrolls the strip itself).
-    let down: { x: number; left: number; id: number; from: number; dx: number } | null = null;
-    let dragged = false;
-    list.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      down = { x: e.clientX, left: list.scrollLeft, id: e.pointerId, from: aim, dx: 0 };
-      dragged = false;
-    });
-    list.addEventListener('pointermove', (e) => {
-      if (!down || e.pointerId !== down.id) return;
-      const dx = e.clientX - down.x;
-      down.dx = dx;
-      if (!dragged && Math.abs(dx) > 6) {
-        dragged = true;
-        list.classList.add('dragging');
-        list.setPointerCapture(e.pointerId);
-      }
-      if (dragged) list.scrollLeft = down.left - dx;
-    });
-    const release = (): void => {
-      if (!down) return;
-      const { from, dx } = down;
-      down = null;
-      list.classList.remove('dragging');
-      if (!dragged) return;
-      // A clear drag always moves at least one card, even when it began during an arrow's smooth scroll.
-      let to = centred();
-      if (to === from && Math.abs(dx) > 40) to = from + (dx < 0 ? 1 : -1);
-      goTo(to);
-    };
-    list.addEventListener('pointerup', release);
-    list.addEventListener('pointercancel', release);
-    list.addEventListener(
-      'click',
-      (e) => {
-        if (!dragged) return;
-        dragged = false;
-        e.stopPropagation();
-        e.preventDefault();
-      },
-      true,
-    );
-    wrap.append(prev, list, next);
-    return wrap;
+  /** Every other game mode in a tidy grid: its picture, its name and what it is, each a large tap target. */
+  private buildMore(sec: HTMLElement): void {
+    sec.append(el('h2', 'fe-h fe-screen-title', 'OTHER GAME MODES'));
+    const grid = el('div', 'fe-more-grid');
+    for (const m of this.otherModes()) {
+      const b = this.modeCard(m.id, m.name, m.text, m.go, m.image, ' fe-mode-tile');
+      grid.append(b);
+    }
+    sec.append(grid);
+    const row = el('div', 'fe-row');
+    row.append(button('fe-back', 'Back', () => this.back()));
+    sec.append(row);
   }
 
   /** 3 vs 3: the pool of five on offer, and the player's picks (pool indices, in order). */

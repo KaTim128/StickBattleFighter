@@ -85,16 +85,22 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   await title.locator('[data-nav="modes"]').click();
   await expect(front.locator('[data-screen="modes"]')).toBeVisible();
 
-  // Game Modes: Tournament and 3 vs 3 (coming soon), nothing else.
+  // Game Modes hub (owner, 09/12/2026): Tournament, 1 vs 1 Battle and the door to Other Game Modes; the rest live one screen deeper.
   const modes = front.locator('[data-screen="modes"]');
   await expect(modes).toBeVisible();
-  await expect(modes.locator('.fe-mode')).toHaveCount(6); // Tournament, 1 vs 1 Battle, 2 vs 2, Tag Team, Parkour and Zombie Survival; Hide and Seek is admin-only (spec 7.1); Multiplayer has its own entry on the title screen
-  await expect(modes.locator('[data-gm="2v2"]')).toContainText('2 vs 2'); // four fighters at once, apart from Tag Team (owner, 30/11/2026)
+  await expect(modes.locator('.fe-mode')).toHaveCount(3);
+  await expect(modes.locator('[data-gm="battle"]')).toBeVisible();
   await expect(modes.locator('[data-gm="hide-seek"]')).toHaveCount(0);
-  await expect(modes.locator('[data-gm="3v3"]')).not.toHaveClass(/locked/); // Tag Team is playable (owner, 13/11/2026)
-  await expect(modes.locator('[data-gm="3v3"]')).toContainText('Tag Team'); // renamed from 3 vs 3 (owner)
   await expect(modes).not.toContainText(/3 vs 3/i);
   await expect(modes).not.toContainText(/ladder/i);
+  await modes.locator('[data-gm="more"]').click();
+  const more = front.locator('[data-screen="more"]');
+  await expect(more.locator('.fe-mode')).toHaveCount(4); // 2 vs 2, Tag Team, Parkour and Zombie Survival; Hide and Seek is admin-only (spec 7.1)
+  await expect(more.locator('[data-gm="2v2"]')).toContainText('2 vs 2'); // four fighters at once, apart from Tag Team (owner, 30/11/2026)
+  await expect(more.locator('[data-gm="3v3"]')).not.toHaveClass(/locked/); // Tag Team is playable (owner, 13/11/2026)
+  await expect(more.locator('[data-gm="3v3"]')).toContainText('Tag Team'); // renamed from 3 vs 3 (owner)
+  await more.locator('.fe-back').click();
+  await expect(modes).toBeVisible();
   await modes.locator('[data-gm="tournament"]').click();
 
   // Fighter select: the information beside the fighter updates the moment another is picked.
@@ -275,6 +281,7 @@ test('3 vs 3: pick three from the pool of five, fight, tag in a teammate, leave 
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-nav="modes"]').click();
+  await front.locator('[data-gm="more"]').click();
   await front.locator('[data-gm="3v3"]').click();
   const team = front.locator('[data-screen="team"]');
   await expect(team.locator('[data-pool]')).toHaveCount(5); // a random pool of five
@@ -430,8 +437,10 @@ test('every fighter has a real portrait on the select screen and in the fight to
   expect(errors).toEqual([]);
 });
 
-/** Game Modes carousel (owner, 02/12/2026): every mode is a card, the arrows and a mouse drag browse them, and a drag never starts a mode. */
-test('Game Modes is a swipeable carousel: arrows step, a drag browses and never opens a mode', async ({ page }) => {
+/** Game Modes hub (owner, 09/12/2026): Tournament fills the left, Battle and Other Game Modes stack on the right, every card is a large tap target. */
+test('Game Modes hub: Tournament on the left, Battle and Other Game Modes on the right, a grid behind the door', async ({
+  page,
+}) => {
   test.setTimeout(slow(120_000));
   await launch(page);
   await page.evaluate(() => localStorage.setItem('stickman-arena.player-name.v1', 'Katim'));
@@ -440,24 +449,30 @@ test('Game Modes is a swipeable carousel: arrows step, a drag browses and never 
   const front = page.locator('.front-end');
   await front.locator('[data-nav="modes"]').click();
   const modes = front.locator('[data-screen="modes"]');
-  const strip = modes.locator('.fe-carousel');
-  await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', 'tournament');
-  // Tag Team and 2 vs 2 each have their own image.
-  const art = async (id: string) =>
-    modes.locator(`[data-gm="${id}"]`).evaluate((e) => (e as HTMLElement).style.backgroundImage);
-  expect(await art('2v2')).not.toBe(await art('3v3'));
-  const fine = await page.evaluate(() => matchMedia('(pointer: fine)').matches);
-  if (fine) {
-    await modes.locator('.fe-car-next').click();
-    await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', 'battle');
-    // Drag the strip with the mouse: it moves on and no mode opens.
-    const box = (await strip.boundingBox())!;
-    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5, { steps: 8 });
-    await page.mouse.up();
-    await expect(modes.locator('.fe-mode.current')).toHaveAttribute('data-gm', '2v2');
-    await expect(modes).toBeVisible();
-    await expect(front.locator('[data-screen="select"]')).toBeHidden();
+  const box = async (id: string) => (await modes.locator(`[data-gm="${id}"]`).boundingBox())!;
+  const t = await box('tournament');
+  const b = await box('battle');
+  const o = await box('more');
+  const vp = page.viewportSize()!;
+  if (vp.width >= vp.height) {
+    expect(t.x + t.width).toBeLessThanOrEqual(Math.min(b.x, o.x) + 1); // Tournament is the whole left side
+    expect(b.y + b.height).toBeLessThanOrEqual(o.y + 1); // Battle above Other Game Modes
+    expect(t.width * t.height).toBeGreaterThan(b.width * b.height * 1.5);
   }
+  for (const r of [t, b, o]) expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44); // tappable
+  // Behind the door: every other mode with its own name and description; 2 vs 2 and Tag Team have different art.
+  await modes.locator('[data-gm="more"]').click();
+  const more = front.locator('[data-screen="more"]');
+  await expect(more).toBeVisible();
+  for (const id of ['2v2', '3v3', 'parkour', 'survival']) {
+    const card = more.locator(`[data-gm="${id}"]`);
+    await expect(card.locator('.fe-mode-name')).not.toBeEmpty();
+    await expect(card.locator('.fe-mode-text')).toBeVisible();
+  }
+  const art = async (id: string) =>
+    more.locator(`[data-gm="${id}"]`).evaluate((e) => (e as HTMLElement).style.backgroundImage);
+  expect(await art('2v2')).not.toBe(await art('3v3'));
+  await more.locator('.fe-back').click();
+  await expect(modes).toBeVisible();
+  await expect(more).toBeHidden();
 });

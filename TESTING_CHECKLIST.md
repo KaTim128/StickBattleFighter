@@ -1051,3 +1051,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Unit: `custom-body.test.ts` (clamping, old saves neutral, each part changes only its bones, each attribute changes the stat the engine reads, defence/power in the real combat maths, avoid and weight on the dodge, built-ins untouched).
 - [x] e2e desktop and mobile: `builder-body.spec.ts` (live preview changes at once, saved on release, survives a reload, 1.5x HP shows as 1500 in the fight HUD).
 - [ ] Owner checks: how unusual builds look and feel in a real fight; select-screen portraits update for a reshaped fighter (not checked).
+
+## Game Modes hub (09/12/2026, TD-247)
+- [x] e2e desktop and mobile (`front-end.spec.ts`): hub layout (Tournament left and largest, Battle above Other Game Modes, tap targets ≥ 44 px), the Other Game Modes grid (names and visible descriptions, 2 vs 2 and Tag Team art differ), Back returns to the hub; Tag Team and Hide and Seek (admin) reached through the grid.
+- [ ] Owner checks: real phone and tablet layout of the hub and the grid; admin-replaced mode images on the new cards.

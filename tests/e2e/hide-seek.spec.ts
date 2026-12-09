@@ -81,7 +81,8 @@ test('the front end offers Hide and Seek Nightmare to the administrator only', a
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-screen="title"] [data-nav="modes"]').click();
-  const card = front.locator('[data-screen="modes"] [data-gm="hide-seek"]');
+  await front.locator('[data-screen="modes"] [data-gm="more"]').click();
+  const card = front.locator('[data-screen="more"] [data-gm="hide-seek"]');
   await expect(card).toBeVisible();
   await Promise.all([page.waitForURL(/mode=hide-seek/), card.click()]);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });

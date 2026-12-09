@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Game Modes hub redesign (09/12/2026)
+- Tournament is the featured card on the left; 1 vs 1 Battle top right; "Other Game Modes" bottom right opens a new screen with a grid of 2 vs 2, Tag Team, Parkour, Zombie Survival (and admin Hide and Seek). Files: `src/interface/front-end.ts`, `index.html` (carousel CSS removed), `tests/e2e/front-end.spec.ts`, `hide-seek.spec.ts`. Decision TD-247.
+- Checks: biome clean, tsc clean, vitest 273 files / 2281 tests, vite build, Playwright front-end, hide-seek, battle, music, multiplayer-menu specs (desktop and mobile) pass; screenshots read at 1280×720, 805×360, 390×844. Real phones not checked.
+
 ## Fighter Settings screen layout (06/12/2026)
 - Owner request: the Fighter Settings screen (admin) should look better and be rearranged. Now one screen with no page scroll: the fighters are a compact grid in their own scrolling panel; the match set-up (Arena, Game mode, Opponent, Difficulty, Tournament size) is a panel of labelled rows with pill choices, the chosen one filled orange; Back and Play sit in a bar below. CSS only (`index.html`); markup, selectors and behaviour unchanged.
 - Checked: biome, `menu`, `fighter-settings`, `admin-brain-roster`, `admin-centre` e2e (desktop and phone emulation); screenshots at 1280x720 and 805x360. On a short phone-height screen the set-up panel scrolls inside itself (difficulty is below the fold). Not checked: a real phone.

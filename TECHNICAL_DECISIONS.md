@@ -1903,3 +1903,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** a free-form geometry editor (rejected earlier: it would need a second renderer).
 - **Limits (stated up front):** one value per body part for both sides, so no left/right asymmetry or bent torso yet (the rig shares bone lengths between sides); hit boxes and reach stay in the moves, not the drawn limbs.
 - **Status:** accepted; `PROTOCOL_VERSION` 21 (the sim reads `avoid`).
+
+## TD-247: Game Modes hub and Other Game Modes screen (09/12/2026)
+- **Context:** the owner asked for Tournament as the featured mode filling the left side, 1 vs 1 Battle top right and "Other Game Modes" bottom right opening a grid of the remaining modes. This supersedes the carousel of 02/12/2026 (superseded rule noted in spec §22).
+- **Decision:** `buildModes` draws a `.fe-hub` grid (Tournament left; Battle and an "Other Game Modes" door stacked right). A new `more` screen (`buildMore`) shows 2 vs 2, Tag Team, Parkour, Zombie Survival and the admin-only Hide and Seek as image, title and description tiles (`.fe-mode-tile`). Cards come from one `modeCard()` so image slots (`mode:<id>`), lore descriptions and `modeEnabled` gating are unchanged. `otherModes()` is the single list, so a registry mode appears automatically. Back from `more` returns to Game Modes; Back from the Tag Team select returns to `more`.
+- **Layout:** desktop and landscape phones use the two-column hub; narrow or portrait windows stack Tournament, Battle, Other. Text stays at readable sizes and cards are at least 44 px tall (portrait phones are already rotated to landscape by the app shell).
+- **Alternatives:** keep the carousel (rejected by the owner); show every mode on one screen (too crowded).
+- **Status:** implemented, browser-verified at 1280×720, 805×360 and 390×844 screenshots; real phones remain an owner check.
