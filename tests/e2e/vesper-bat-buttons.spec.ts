@@ -23,18 +23,38 @@ test('bat form: other buttons are visible, empty and disabled; the two bat abili
   const touch = testInfo.project.name === 'mobile-chromium';
   const sel = (slot: string) => (touch ? `.ability-button[data-slot="${slot}"]` : `.ability-slot[data-slot="${slot}"]`);
   const press = async (slot: string) => {
-    if (touch) await page.locator(sel(slot)).tap();
-    else await page.locator(sel(slot)).click();
+    // force: Playwright otherwise WAITS for an aria-disabled button to become enabled, so a press made while the bat form is running would block
+    // until the form ended and the test would never see it (this is what made the test fail on the slow CI runners).
+    if (touch) await page.locator(sel(slot)).tap({ force: true });
+    else await page.locator(sel(slot)).click({ force: true });
   };
   // Turn into a bat (the countdown holds the first seconds, so keep trying until it takes).
   let presses = 0;
+  const timeline: string[] = [];
   try {
     await expect
       .poll(
         async () => {
+          const isBat = (): Promise<boolean> =>
+            page.locator(sel('a4')).evaluate((el) => el.classList.contains('disabled'));
+          if (await isBat()) return true;
           presses++;
           await press('a3');
-          return page.locator(sel('a4')).evaluate((el) => el.classList.contains('disabled'));
+          await page.waitForTimeout(200); // the buttons redraw on the next frame
+          const state = await page.evaluate(() => {
+            const slots = (
+              window as unknown as {
+                __stickmanDebug?: {
+                  abilities?: { slots: { slot: string; cooldownS: number; disabled: boolean; label: string }[] };
+                };
+              }
+            ).__stickmanDebug?.abilities?.slots;
+            return (slots ?? [])
+              .map((x) => `${x.slot}:${x.label}:${x.cooldownS.toFixed(1)}:${x.disabled ? 'D' : '-'}`)
+              .join(' ');
+          });
+          if (timeline[timeline.length - 1] !== state) timeline.push(`#${presses} ${state}`);
+          return isBat();
         },
         { timeout: slow(45_000), intervals: [500] },
       )
@@ -55,7 +75,9 @@ test('bat form: other buttons are visible, empty and disabled; the two bat abili
           : null,
       };
     }, sel('a3'));
-    console.log(`VESPER-DIAG presses=${presses} ${JSON.stringify(seen)}`);
+    console.log(
+      `VESPER-DIAG presses=${presses} ${JSON.stringify(seen).slice(-300)}\nVESPER-TIMELINE ${timeline.slice(0, 40).join(' || ')}`,
+    );
     throw e;
   }
   for (const slot of ['a3', 'a4', 'ult']) {
