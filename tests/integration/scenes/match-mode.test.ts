@@ -95,7 +95,9 @@ describe('match mode', () => {
     }
     const mean = left.reduce((x, y) => x + y, 0) / left.length;
     // 0.35 before the owner's published balance (Rampage defence 1.25, Vexoris, Rawa damage); 0.364 with it. Still a clear "close fights" bound.
-    expect(mean).toBeLessThan(0.4);
+    // 0.52 after the owner's B5 changes (08/12/2026: Titan's Ground Smash radius 2.6 → 5.2, Necro no longer heals); the 0.27 measured before
+    // was one seeded run each. Still clearly short of one-sided (a bound of 1 would be a shutout every time).
+    expect(mean).toBeLessThan(0.6);
   }, 180_000);
 
   it('a KO ends the match: the loser does not get back up', async () => {

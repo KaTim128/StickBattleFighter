@@ -1037,7 +1037,9 @@ export class FightArenaScene implements ArenaScene {
     },
     blocked: (from, to) => this.physics?.castWorldRay(from, to)?.fraction ?? null,
     isFree: (at, r) => (this.physics?.isFree(at, r) ?? false) && this.onFloor(at, r),
+    stopAbilities: (f) => this.abilities?.interrupt(f, true),
     fighters: () => this.fighters,
+    arenaSize: () => ({ w: this.arena.widthM, h: this.arena.heightM }),
     step: (f, stepS, move) => this.stepFighter(f, stepS, move, false),
     attack: (f, heavy) => {
       if (f.landHoldS !== 0) return;
@@ -1466,7 +1468,10 @@ export class FightArenaScene implements ArenaScene {
       f.burnTextS = Math.max(0, f.burnTextS - stepS);
       f.flashS = Math.max(0, f.flashS - stepS);
       f.shieldS = Math.max(0, f.shieldS - stepS);
-      f.absorbS = f.combatant.isKo ? 0 : Math.max(0, f.absorbS - stepS);
+      if (f.tether) {
+        f.tether.leftS -= stepS;
+        if (f.tether.leftS <= 0 || f.combatant.isKo || f.tether.by.combatant.isKo) f.tether = null;
+      }
       // Wither Spores: cooldowns recover slowly while it lasts.
       f.witherS = f.combatant.isKo ? 0 : Math.max(0, f.witherS - stepS);
       if (f.witherS <= 0) f.witherFactor = 1;
@@ -1900,20 +1905,6 @@ export class FightArenaScene implements ArenaScene {
       f.aiTargetS = 0;
     } else f.aiTargetS += stepS;
     return foes.find((o) => o.name === id) ?? main;
-  }
-
-  /**
-   * Soul Drain's absorption (owner, 26/11/2026): while it lasts, a share of the damage Necro or one of his skeletons really removes (the hit
-   * points that were taken, never the damage attempted, so a block or a dodge heals nothing) comes back to Necro as healing, once per blow,
-   * never above his maximum.
-   */
-  private absorbHealing(attacker: FighterEntity, target: FighterEntity, dealt: number): void {
-    const owner = attacker.summon?.owner ?? attacker;
-    if (owner.absorbS <= 0 || dealt <= 0 || owner.combatant.isKo || owner.team === target.team) return;
-    const before = owner.combatant.hp;
-    owner.combatant.heal(dealt * owner.absorbFraction);
-    const healed = owner.combatant.hp - before;
-    if (healed > 0) this.drainFx.push({ by: owner, target, ageS: 0, count: Math.min(10, 3 + Math.round(healed / 2)) });
   }
 
   /** Soul Drain's returning particles: who was drained, who takes it back, how long since it landed. */
@@ -3764,7 +3755,11 @@ export class FightArenaScene implements ArenaScene {
     }
     if (result.outcome === 'ignored') return false;
     this.tallyHit(attacker, target, hpBefore, wasDown, result.outcome);
-    this.absorbHealing(attacker, target, hpBefore - target.combatant.hp);
+    // Soul Tether: damage a bound fighter deals to its binder is dealt back to it, one way (the return is unguarded, so it never loops).
+    if (attacker.tether?.by === target && attacker.tether.leftS > 0 && !attacker.combatant.isKo) {
+      const lost = hpBefore - target.combatant.hp;
+      if (lost > 0) attacker.combatant.takeUnguardedDamage(lost);
+    }
     // Magix's rabbit going off is not a knock-out: no "KO!" pops up over it.
     if (!(result.outcome === 'ko' && target.summon?.rabbit))
       this.events.push({
@@ -3797,7 +3792,6 @@ export class FightArenaScene implements ArenaScene {
       // One blow that gets through ends Vesper's bat form (TD-184).
       if (target.buff?.batForm) {
         this.abilities.buff(target.name, null);
-        target.absorbS = 0;
       }
       if (markFactor > 1) this.abilities.world.consumeMark(attacker.name, this.abilities);
     }
@@ -5048,6 +5042,15 @@ export class FightArenaScene implements ArenaScene {
         ...(steel ? { steel } : {}),
       });
       if (steel) out.set(t.casterId, { x: t.x, y: t.y });
+    }
+    // Soul Tether: the purple chain between Necro and the bound fighter, for as long as it holds.
+    for (const f of this.fighters) {
+      const by = f.tether?.by;
+      const look = by?.caster
+        ? ABILITY_SLOTS.map((sl) => by.caster?.def(sl)).find((d) => d?.payload.tether)?.look
+        : undefined;
+      if (by && look && f.tether)
+        chains.push({ from: { x: by.x, y: by.y }, to: { x: f.x, y: f.y }, palette: look.palette });
     }
     world.forEachPull((casterId, targetId) => {
       const caster = this.fighterByName(casterId);

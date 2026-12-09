@@ -619,13 +619,16 @@ interface AssaultAction {
   readonly kind: 'assault';
   readonly casterId: string;
   readonly def: AbilityDef;
-  readonly targetId: string | null;
+  /** Who it rushes at first, then whoever the chain (Voltage Rush) has moved on to. */
+  targetId: string | null;
   dir: Vec2;
   phase: 'approach' | 'stab' | 'retreat';
   /** Seconds in the current phase. */
   t: number;
   /** Stabs made so far. */
   stabs: number;
+  /** Blows landed on each enemy so far (the chain spreads them out). */
+  readonly struck: Map<string, number>;
 }
 
 type Action =
@@ -1740,6 +1743,7 @@ export class AbilityWorld {
           phase: 'approach',
           t: 0,
           stabs: 0,
+          struck: new Map<string, number>(),
         });
         break;
       }
@@ -2356,7 +2360,9 @@ export class AbilityWorld {
       const d = b.def.delivery;
       if (d.type !== 'beam') continue;
       b.ageS += dtS;
-      if (b.ageS >= d.durationS) {
+      // A beam never outlives the one pouring it: a caster no longer in the fight (a minion that crumbled or was removed) ends it.
+      const gone = !host.fighters().some((f) => f.id === b.casterId);
+      if (gone || b.ageS >= d.durationS) {
         this.beams.splice(i, 1);
         host.emit({
           kind: 'fizzle',
@@ -3973,7 +3979,7 @@ export class AbilityWorld {
     if (d.type !== 'assault') return true;
     a.t += dtS;
     const at = host.position(a.casterId);
-    const foe = a.targetId ? host.fighters().find((f) => f.id === a.targetId) : undefined;
+    let foe = a.targetId ? host.fighters().find((f) => f.id === a.targetId) : undefined;
     if (foe && a.phase !== 'retreat') a.dir = norm({ x: foe.x - at.x, y: foe.y - at.y });
     if (a.phase === 'approach') {
       const gap = foe ? Math.hypot(foe.x - at.x, foe.y - at.y) - foe.radiusM : 0;
@@ -3991,6 +3997,14 @@ export class AbilityWorld {
         a.t = 0;
         a.stabs++;
         let from = at;
+        if (d.zigzag?.chainRadiusM !== undefined && a.stabs > 1 && foe) {
+          // Voltage Rush chain: after a blow he streaks on to another enemy close to the one he just struck, if there is one.
+          const next = this.chainTarget(a, foe, d.zigzag.chainRadiusM, host);
+          if (next) {
+            a.targetId = next.id;
+            foe = next;
+          }
+        }
         if (d.zigzag && foe?.hittable) {
           // Voltage Rush: a different side of the target for every blow, an afterimage where he was.
           const ang = a.stabs * 2.4 + 0.6;
@@ -4031,6 +4045,30 @@ export class AbilityWorld {
     return false;
   }
 
+  /** The enemy a Voltage Rush chains to from `from`: within `radiusM` of it, struck fewest times so far, then the nearest; null if there is none. */
+  private chainTarget(
+    a: AssaultAction,
+    from: { id: string; x: number; y: number },
+    radiusM: number,
+    host: AbilityHost,
+  ): { id: string; x: number; y: number; radiusM: number; hittable: boolean } | null {
+    let best: { id: string; x: number; y: number; radiusM: number; hittable: boolean } | null = null;
+    let bestN = Number.POSITIVE_INFINITY;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const f of host.fighters()) {
+      if (f.id === from.id || this.friendly(f, a.casterId, host) || !f.hittable) continue;
+      const dist = Math.hypot(f.x - from.x, f.y - from.y);
+      if (dist > radiusM) continue;
+      const n = a.struck.get(f.id) ?? 0;
+      if (n < bestN || (n === bestN && dist < bestD)) {
+        best = f;
+        bestN = n;
+        bestD = dist;
+      }
+    }
+    return best;
+  }
+
   /** One stab of a knife assault: everyone in reach straight ahead is hit (once per stab). */
   private stab(a: AssaultAction, at: Vec2, host: AbilityHost): void {
     const d = a.def.delivery;
@@ -4050,6 +4088,7 @@ export class AbilityWorld {
         : a.def.payload;
       if (this.hit(host, a.casterId, f.id, payload, a.dir, a.def.look?.hitFlash)) {
         landed = true;
+        a.struck.set(f.id, (a.struck.get(f.id) ?? 0) + 1);
         host.emit({
           kind: 'impact',
           ability: a.def.id,

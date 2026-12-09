@@ -94,7 +94,7 @@ const hitMeIfYouDare: AbilityDef = {
   name: 'Hit Me If You Dare',
   label: 'DARE',
   description:
-    'Stands straight and still for {delivery.durationS|secs}, taking only {delivery.damageTakenFactor|pct}% of every hit. Then for {delivery.retaliation.paybackS|secs} he moves {delivery.retaliation.paybackSpeedFactor|up}% faster and each blow he lands deals twice the damage he took, and never less than his usual punch.',
+    'Stands straight and still for {delivery.durationS|secs}, taking only {delivery.damageTakenFactor|pct}% of every hit and never staggered, knocked down or interrupted. Then for {delivery.retaliation.paybackS|secs} he moves {delivery.retaliation.paybackSpeedFactor|up}% faster and each blow he lands deals twice the damage he took, and never less than his usual punch.',
   icon: 'hit-me-if-you-dare',
   slot: 'a2',
   staminaCost: 20,
@@ -103,14 +103,15 @@ const hitMeIfYouDare: AbilityDef = {
   recoveryS: 3,
   aimRangeM: 0,
   moveFactor: 0,
-  interruptible: true,
+  interruptible: false, // nothing breaks the stand, from the first frame
   payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
   delivery: {
     type: 'buff',
     durationS: 3,
+    unflinching: true,
     speedFactor: 1,
     damageTakenFactor: 0.05, // he blocks 95% of everything for the three seconds (owner 03/12/2026)
-    retaliation: { paybackFactor: 2, paybackS: 6, paybackSpeedFactor: 1.2 },
+    retaliation: { paybackFactor: 2, paybackS: 8, paybackSpeedFactor: 1.2 },
   },
   vfx: 'hit-me-if-you-dare',
   sfx: { cast: 'rampage-grunt', release: 'goliath-dare-stand', impact: 'goliath-dare-return' },
@@ -174,7 +175,7 @@ const overhandSmash: AbilityDef = {
   name: 'Overhand Smash',
   label: 'SMASH',
   description:
-    'Pulls his punching arm back, turns his shoulders and steps in with his full weight, swinging a huge overhand down onto the enemy in front of him for high damage and a strong knockback. It knocks the enemy down and breaks any ability or attack they are charging. It only hits an enemy within reach.',
+    'Pulls his punching arm back, turns his shoulders and steps in with his full weight, swinging a huge overhand down onto the enemy in front of him for heavy damage and a strong knockback. It knocks the enemy down, leaves them stunned for {payload.stunS|secs} and breaks any ability or attack they are charging. It only hits an enemy within reach.',
   icon: 'colossal-sweep',
   slot: 'a4',
   staminaCost: 30,
@@ -184,7 +185,7 @@ const overhandSmash: AbilityDef = {
   aimRangeM: 2.6,
   moveFactor: 0.15,
   interruptible: true,
-  payload: { damage: 95, knockbackMps: 11, heavy: true, strength: 1300, impact: 'knuckle-heavy' },
+  payload: { damage: 110, knockbackMps: 11, heavy: true, strength: 1300, impact: 'knuckle-heavy', stunS: 1 },
   delivery: {
     type: 'flurry',
     durationS: 0.55,

@@ -83,7 +83,15 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
       noFlinch: true,
     });
 
-  it('Soul Drain: a purple bolt that hurts and blinds the target and opens a 10 s absorption (the bolt itself heals nothing)', async () => {
+  type Summons = {
+    list: { summon: { owner: unknown; tag?: string } | null; combatant: { isKo: boolean }; def: { id: string } }[];
+  };
+  const soulSkeletons = (scene: unknown, necro: unknown) =>
+    (scene as { summons: Summons }).summons.list.filter(
+      (m) => m.summon?.owner === necro && m.summon?.tag === 'soul-drain' && !m.combatant.isKo,
+    );
+
+  it('Soul Drain: a purple bolt that hurts and blinds the target and heals nothing', async () => {
     const { scene, scenes, runUntil, cast } = await setup({ x: 13, y: 13 }, { x: 18, y: 13 });
     scene.playerFighter.combatant.hp = 600;
     expect(K.a1.look?.palette.hot).toBe(0x6a2bb0); // the violet look is back
@@ -92,51 +100,76 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     expect(1000 - scene.dummy.hp).toBeGreaterThan(0);
     expect(scene.player.hp).toBe(600);
     expect(scene.dummyFighter.combatant.blinded).toBe(true);
-    expect(scene.playerFighter.absorbS).toBeGreaterThan(9.5);
-    expect(scene.playerFighter.absorbS).toBeLessThanOrEqual(10);
     scenes.clear();
   });
 
-  it('Soul Drain absorption: 5% of every real damage instance by Necro or his skeletons, once each, capped at max health, gone after 10 s', async () => {
-    const { scene, scenes, run, runUntil, cast } = await setup({ x: 13, y: 13 }, { x: 15, y: 13 });
+  it('Soul Drain: every 15 HP really removed raises one 8 s skeleton at a random spot, capped apart from the ultimate', async () => {
+    const { scene, scenes, run } = await setup({ x: 13, y: 13 }, { x: 18, y: 13 });
     const necro = scene.playerFighter;
     const foe = scene.dummyFighter;
-    necro.combatant.stamina = 100;
-    necro.combatant.hp = 600;
-    cast('a1');
-    runUntil(() => necro.absorbS > 0, 3);
-    run(0.5);
-    const hp0 = necro.combatant.hp;
-    // 100 damage dealt = 5 health (no defence on the dummy for this check: measure what was really removed).
-    const before = foe.combatant.hp;
-    blow(scene, necro, foe, 100);
-    const removed = before - foe.combatant.hp;
-    expect(removed).toBeGreaterThan(0);
-    expect(necro.combatant.hp - hp0).toBeCloseTo(removed * 0.05, 5);
-    // A skeleton's blow counts too.
-    const summons = (
-      scene as unknown as {
-        summons: { spawn: (o: unknown, s: unknown) => number; list: { summon: { owner: unknown } | null }[] };
-      }
-    ).summons;
-    summons.spawn(necro, K.a4.delivery);
-    const skeleton = summons.list.find((m) => m.summon?.owner === necro)!;
-    const hp1 = necro.combatant.hp;
-    const before2 = foe.combatant.hp;
-    blow(scene, skeleton, foe, 80);
-    expect(necro.combatant.hp - hp1).toBeCloseTo((before2 - foe.combatant.hp) * 0.05, 5);
-    // Never above the maximum.
-    necro.combatant.hp = necro.combatant.stats.maxHp - 1;
-    blow(scene, necro, foe, 400);
-    expect(necro.combatant.hp).toBeLessThanOrEqual(necro.combatant.stats.maxHp);
-    // After 10 s it is over: no more healing.
-    run(10.2);
-    expect(necro.absorbS).toBe(0);
-    necro.combatant.hp = 500;
-    blow(scene, necro, foe, 100);
-    expect(necro.combatant.hp).toBe(500);
+    const p = K.a1.payload.soulSkeletons!;
+    expect(p.perHp).toBe(15);
+    expect(p.summon.lifeS).toBe(8);
+    let removed = 0;
+    for (let i = 0; i < 3; i++) {
+      const before = foe.combatant.hp;
+      scene.abilities!.hitFighter(necro.name, foe.name, K.a1.payload, { x: 1, y: 0 });
+      removed += before - foe.combatant.hp;
+    }
+    expect(soulSkeletons(scene, necro)).toHaveLength(Math.min(p.summon.maxAlive, Math.floor(removed / 15)));
+    expect(soulSkeletons(scene, necro).length).toBeGreaterThan(0);
+    // Blocked or missed damage removes nothing, so it raises nothing.
+    const n = soulSkeletons(scene, necro).length;
+    necro.soulHp = 0;
+    scene.abilities!.hitFighter(necro.name, 'nobody', K.a1.payload, { x: 1, y: 0 });
+    expect(soulSkeletons(scene, necro)).toHaveLength(n);
+    // The ultimate's own cap is untouched by them.
+    const ult = K.ult.delivery;
+    if (ult.type !== 'summon') throw new Error('summon');
+    expect(scene.abilities!.summonRoom(necro, ult)).toBe(ult.maxAlive);
+    // They crumble after 8 s.
+    run(10.5);
+    expect(soulSkeletons(scene, necro)).toHaveLength(0);
     scenes.clear();
   }, 60_000);
+
+  it('Soul Tether: a 5 s chain; what the bound foe does to Necro comes back to it, one way, and Necro never heals', async () => {
+    const { scene, scenes, run } = await setup({ x: 13, y: 13 }, { x: 15, y: 13 });
+    const necro = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    expect(K.a5!.payload.tether?.durationS).toBe(5);
+    necro.combatant.hp = 600;
+    scene.abilities!.hitFighter(necro.name, foe.name, K.a5!.payload, { x: 1, y: 0 });
+    expect(foe.tether?.by).toBe(necro);
+    expect(necro.combatant.hp).toBe(600); // no lifesteal
+    // The foe hits Necro: it takes the same loss back; Necro is not healed.
+    const necroBefore = necro.combatant.hp;
+    const foeBefore = foe.combatant.hp;
+    blow(scene, foe, necro, 100);
+    const lost = necroBefore - necro.combatant.hp;
+    expect(lost).toBeGreaterThan(0);
+    expect(foeBefore - foe.combatant.hp).toBeCloseTo(lost, 5);
+    // One way: Necro hitting the foe does not hurt Necro.
+    const n2 = necro.combatant.hp;
+    blow(scene, necro, foe, 100);
+    expect(necro.combatant.hp).toBe(n2);
+    // After 5 s the chain is gone.
+    run(5.2);
+    expect(foe.tether).toBeNull();
+    const f2 = foe.combatant.hp;
+    blow(scene, foe, necro, 100);
+    expect(foe.combatant.hp).toBe(f2);
+    scenes.clear();
+  }, 60_000);
+
+  it('Necro has no healing anywhere in his kit', () => {
+    for (const d of [K.a1, K.a2, K.a3, K.a4, K.a5!, K.ult]) {
+      const p = d.payload as unknown as Record<string, unknown>;
+      expect(p.lifesteal).toBeUndefined();
+      expect(p.absorb).toBeUndefined();
+      expect(p.heal).toBeUndefined();
+    }
+  });
 
   it('Skeletal Brute: two armoured skeletons with swords and shields fight for exactly 8 seconds, never more than two, and can be killed', async () => {
     const d = K.a4.delivery;

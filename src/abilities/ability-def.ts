@@ -89,10 +89,15 @@ export interface AbilityPayload {
   /** Restores this fraction of the damage to the caster when it lands (Soul Drain, owner 12/11/2026). */
   readonly lifesteal?: number;
   /**
-   * Soul Drain (owner, 26/11/2026): when it lands, the caster absorbs `fraction` of every successful damage instance he or his summons deal for
-   * `durationS` seconds, as healing (never above his maximum health).
+   * Soul Drain (owner, 08/12/2026): no healing. Every `perHp` hit points of damage the bolt really removes raise one minion at a random
+   * valid spot in the arena (the spec's own cap, tagged so it never takes the ultimate's places).
    */
-  readonly absorb?: { readonly durationS: number; readonly fraction: number };
+  readonly soulSkeletons?: { readonly perHp: number; readonly summon: SummonSpec };
+  /**
+   * Soul Tether (owner, 08/12/2026): a chain binds the target for `durationS`; every point of health it takes from the caster's side while
+   * bound is dealt back to it, one way only (the return never triggers another return).
+   */
+  readonly tether?: { readonly durationS: number };
   /**
    * Blinds the target this long when it lands (Soul Drain, owner 12/11/2026): it cannot lock on
    * to anyone; a computer-controlled fighter cannot find its target; a player's view goes dark.
@@ -388,7 +393,9 @@ export interface SummonSpec {
   readonly lifeS: number | null;
   readonly maxAlive: number;
   /** Where they rise: around the caster (default) or in a fan in front of the nearest enemy, 2.6–3.6 m off. */
-  readonly near?: 'caster' | 'enemy';
+  readonly near?: 'caster' | 'enemy' | 'random';
+  /** Counts against its own cap, apart from other minions of the same fighter (Soul Drain's skeletons). */
+  readonly tag?: string;
   /** They stay even if the summoner falls. */
   readonly persistent?: boolean;
   /**
@@ -612,7 +619,15 @@ export interface AssaultDelivery {
    * Voltage Rush (Voltar): before every blow he streaks to a different spot `radiusM` round the target (leaving an afterimage that lasts
    * `lifeS`), so the blows come from different directions.
    */
-  readonly zigzag?: { readonly radiusM: number; readonly lifeS: number };
+  readonly zigzag?: {
+    readonly radiusM: number;
+    readonly lifeS: number;
+    /**
+     * With more than one enemy about, the next blow goes to another enemy within this distance of the one just struck (the one struck fewest times first,
+     * then the nearest); with none to chain to he keeps zigzagging round the same enemy.
+     */
+    readonly chainRadiusM?: number;
+  };
 }
 
 /**
@@ -1024,6 +1039,8 @@ export interface BuffDelivery {
    * back up if already down), and `knockbackResist` of every push is absorbed. He can still be hurt.
    */
   readonly unshakable?: { readonly knockbackResist: number };
+  /** Blows still hurt but never stagger, stun or knock him down while it lasts (Hit Me If You Dare). */
+  readonly unflinching?: boolean;
   /**
    * A shockwave as it begins (Rampage Mode, owner 13/11/2026): every enemy within `radiusM` of the
    * caster takes the payload once, pushed straight away from him.

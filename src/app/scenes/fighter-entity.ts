@@ -58,12 +58,13 @@ export class FighterEntity {
   trapAnchor: { x: number; y: number } | null = null;
   /** Seconds since this fighter last fought (attacked, cast, blocked, dodged or was hit): presentation only. */
   calmS = 0;
-  /** Soul Drain's absorption (Necro): seconds left and the share of damage dealt that returns as healing. */
-  absorbS = 0;
+  /** Soul Drain (Necro): damage dealt since the last skeleton was raised (every `perHp` raises one). */
+  soulHp = 0;
+  /** Soul Tether: who bound this fighter and for how long; damage it deals to that fighter comes back to it. */
+  tether: { readonly by: FighterEntity; leftS: number } | null = null;
   /** Wither Spores: seconds left and the cooldown recovery rate while it lasts (owner spec 6.2). */
   witherS = 0;
   witherFactor = 1;
-  absorbFraction = 0;
   /** Health last frame, to notice being hit. */
   calmHp = Number.NaN;
   /** Burn damage not yet shown as a floating number. */
@@ -124,6 +125,8 @@ export class FighterEntity {
     readonly owner: FighterEntity;
     leftS: number | null;
     readonly persistent: boolean;
+    /** Its own cap group (Soul Drain's skeletons); null counts with others of its fighter. */
+    readonly tag?: string;
     /** Magix's rabbit: its burst settings, the fuse once it has reached its target (null before), and whether it has gone off. */
     readonly rabbit?: import('../../abilities/ability-def').SummonSpec['rabbit'];
     fuseS: number | null;

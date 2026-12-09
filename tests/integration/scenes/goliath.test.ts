@@ -229,20 +229,20 @@ describe('Goliath', () => {
     t.scenes.clear();
   }, 60_000);
 
-  it('Hit Me If You Dare: blocks 95% for three seconds, then six seconds of blows, 20% faster, worth twice what he took, never less than his punch', async () => {
+  it('Hit Me If You Dare: blocks 95% for three seconds, then eight seconds of blows, 20% faster, worth twice what he took, never less than his punch', async () => {
     const d = GOLIATH_KIT.a2.delivery;
     if (d.type !== 'buff' || !d.retaliation) throw new Error('a buff with a payback');
     expect(d.durationS).toBe(3);
     expect(d.damageTakenFactor).toBeCloseTo(0.05, 6);
-    expect(d.retaliation).toEqual({ paybackFactor: 2, paybackS: 6, paybackSpeedFactor: 1.2 });
+    expect(d.retaliation).toEqual({ paybackFactor: 2, paybackS: 8, paybackSpeedFactor: 1.2 });
 
     // Nobody attacks: the payback is just his normal damage.
     const quiet = await setup(1.1);
     quiet.cast('a2');
     quiet.run(3.6);
     expect(quiet.me().buff?.outgoingDamageFactor).toBe(1);
-    expect(quiet.me().buff?.leftS).toBeGreaterThan(4.5);
-    quiet.run(6);
+    expect(quiet.me().buff?.leftS).toBeGreaterThan(6.5);
+    quiet.run(8);
     expect(quiet.me().buff).toBeNull();
     expect(quiet.me().combatant.hp).toBe(quiet.me().combatant.stats.maxHp);
     quiet.scenes.clear();
@@ -259,6 +259,41 @@ describe('Goliath', () => {
     t.run(0.7);
     expect(t.me().buff?.outgoingDamageFactor).toBeGreaterThanOrEqual(1);
     expect(t.me().retaliationLog.size).toBe(0);
+    t.scenes.clear();
+  }, 60_000);
+
+  it('Hit Me If You Dare: nothing staggers, floors or interrupts him from the first frame of the cast until the stand ends (plan B5.6)', async () => {
+    const t = await setup(3, [], 'training-dummy', false);
+    const c = t.me().combatant;
+    const light = { baseDamage: 20, attackerPower: 1, heavy: false, fromFront: true, critRoll: 1 };
+    const heavy = { baseDamage: 80, attackerPower: 1, heavy: true, fromFront: true, critRoll: 1 };
+    t.cast('a2');
+    t.run(0.05); // still winding up
+    expect(t.me().caster!.cast?.def.id).toBe('hitMeIfYouDare');
+    c.receive(heavy);
+    expect(['knockdown', 'gettingUp', 'stunned']).not.toContain(c.state);
+    expect(t.me().caster!.cast?.def.id).toBe('hitMeIfYouDare'); // the cast was not broken
+    t.run(0.5);
+    expect(t.me().buff?.unflinching).toBe(true);
+    c.receive(light);
+    c.receive(heavy);
+    expect(['knockdown', 'gettingUp', 'stunned']).not.toContain(c.state);
+    expect(t.me().buff).not.toBeNull(); // the stand carries on
+    t.run(3.2); // the stand is over
+    expect(c.unflinching).toBe(false);
+    c.receive(heavy);
+    expect(['knockdown', 'gettingUp']).toContain(c.state); // normal again
+    t.scenes.clear();
+  }, 60_000);
+
+  it('Overhand Smash: the enemy it floors is also stunned for about a second', async () => {
+    const k = GOLIATH_KIT.a4;
+    expect(k.payload.stunS).toBeGreaterThanOrEqual(0.8);
+    expect(k.payload.stunS).toBeLessThanOrEqual(1.2);
+    const t = await setup(1.6);
+    t.cast('a4');
+    t.runUntil(() => t.foe().combatant.state === 'knockdown', 2);
+    expect(t.foe().combatant.state).toBe('knockdown');
     t.scenes.clear();
   }, 60_000);
 
@@ -354,6 +389,13 @@ describe('Goliath', () => {
     expect(miss.foe().combatant.hp).toBe(hp);
     miss.scenes.clear();
   }, 60_000);
+
+  it('Titan Ground Smash covers 5.2 m, and the drawn ring is that same radius', () => {
+    const a = ABILITY_KITS['rampage-kit']!.a1;
+    if (a.delivery.type !== 'nova') throw new Error('nova');
+    expect(a.delivery.radiusM).toBe(5.2);
+    expect(a.look?.impact?.ringM).toBe(a.delivery.radiusM);
+  });
 
   it('does not touch other fighters: Titan keeps his own kit and speed', () => {
     expect(ABILITY_KITS['rampage-kit']!.a1.id).toBe('groundSmash');

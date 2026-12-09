@@ -16,12 +16,16 @@ export interface SummonHost {
   /** True if a body of this radius can stand here (not inside walls or furniture, inside the arena). */
   isFree(at: Vec2, radiusM: number): boolean;
   fighters(): readonly FighterEntity[];
+  /** The arena's width and height in metres. */
+  arenaSize(): { w: number; h: number };
   /** One simulation step of a fighter under the shared rules (attacks, movement, physics). */
   step(f: FighterEntity, stepS: number, move: Vec2): void;
   /** Press the fighter's attack button (it starts or continues its combo). */
   attack(f: FighterEntity, heavy?: boolean): void;
   /** Cast one of a minion's own abilities at a spot (Ink Clone's arrows, the ink monster's slam and breath); true if it started. */
   cast(f: FighterEntity, slot: 'a1' | 'a2' | 'a3' | 'a4' | 'ult', at: Vec2): boolean;
+  /** A minion fell or ran out of time: whatever it was still doing (a breath, a slam's warning) stops at once. */
+  stopAbilities(f: FighterEntity): void;
   /** A minion rose (dust and a sound) or crumbled away. */
   risen(f: FighterEntity): void;
   /** Magix's rabbit goes off: hurt and push everyone close, with confetti. */
@@ -53,8 +57,12 @@ export class SceneSummons {
   room(owner: FighterEntity, spec: SummonSpec): number {
     // The cap is per kind of minion: Inkmaster's clone and his monster do not take each other's place.
     const kinds = spec.variants ?? [spec.character];
+    // A tagged summon (Soul Drain's skeletons) has its own cap, so it can never block the ultimate's.
     const alive = this.list.filter(
-      (m) => m.summon?.owner === owner && !m.combatant.isKo && kinds.includes(m.def.id),
+      (m) =>
+        m.summon?.owner === owner &&
+        !m.combatant.isKo &&
+        (spec.tag ? m.summon.tag === spec.tag : !m.summon.tag && kinds.includes(m.def.id)),
     ).length;
     return Math.max(0, spec.maxAlive - alive);
   }
@@ -75,7 +83,12 @@ export class SceneSummons {
     // Never above the cap: a summon with four standing raises none, with three it raises one (B5).
     const allowed = Math.min(spec.count, this.room(owner, spec));
     for (let i = 0; i < allowed; i++) {
-      const spot = enemy ? this.spotInFront(enemy, radius, i, spec.count) : this.spotNear(owner, radius, i, spec.count);
+      const spot =
+        spec.near === 'random'
+          ? this.spotAnywhere(radius)
+          : enemy
+            ? this.spotInFront(enemy, radius, i, spec.count)
+            : this.spotNear(owner, radius, i, spec.count);
       if (!spot) continue;
       const f = new FighterEntity(`${owner.name}-summon-${++this.made}`, def, spot, false);
       f.team = owner.team;
@@ -83,6 +96,7 @@ export class SceneSummons {
         owner,
         leftS: spec.lifeS,
         persistent: spec.persistent === true,
+        ...(spec.tag ? { tag: spec.tag } : {}),
         rabbit: spec.rabbit,
         fuseS: null,
         burst: false,
@@ -96,6 +110,22 @@ export class SceneSummons {
       raised++;
     }
     return raised;
+  }
+
+  /** A random free spot anywhere in the arena (Soul Drain), clear of fighters, walls and furniture. */
+  private spotAnywhere(radius: number): Vec2 | null {
+    const size = this.host.arenaSize();
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const at = {
+        x: radius + this.host.random() * (size.w - 2 * radius),
+        y: radius + this.host.random() * (size.h - 2 * radius),
+      };
+      const crowded = this.host
+        .fighters()
+        .some((o) => !o.combatant.isKo && Math.hypot(o.x - at.x, o.y - at.y) < o.def.body.footRadiusM + radius + 0.3);
+      if (!crowded && this.host.isFree(at, radius)) return at;
+    }
+    return null;
   }
 
   /** A free spot in a ring around the summoner, in front first, never inside walls or furniture. */
@@ -173,6 +203,7 @@ export class SceneSummons {
       }
       if (!f.combatant.isKo && (expired || (!s.persistent && s.owner.combatant.isKo))) f.combatant.expire();
       if (f.combatant.isKo) {
+        this.host.stopAbilities(f);
         this.host.step(f, stepS, { x: 0, y: 0 });
         if (f.combatant.koAge >= CRUMBLE_S) {
           this.host.detach(f);

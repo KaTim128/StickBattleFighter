@@ -19,15 +19,15 @@ const DECAY = { deep: 0x1c2410, hot: 0x5d8a1e, bright: 0xa8d84c, core: 0xecffc8 
 export const NECRO_KIT: AbilityKit = {
   comboIcon: 'staff-swing',
   heavyIcon: 'soul-rend',
-  // A1: Soul Drain. A dark bolt of drawn souls flies from the staff; when it lands it tears life out
-  // of the target (15% of the damage flows back to Necro as healing) and blinds it for 3 s (owner, 12/11/2026).
+  // A1: Soul Drain. A dark bolt of drawn souls flies from the staff; when it lands it blinds the target for 3 s (owner, 12/11/2026).
+  // Owner 08/12/2026: it heals nothing; every 15 HP of damage it really removes raises a skeleton at a random spot of the arena.
   a1: {
     id: 'soulDrain',
     name: 'Soul Drain',
     label: 'DRAIN',
     icon: 'soul-drain',
     description:
-      'A bolt of drawn souls that blinds the target for {payload.blindS|secs}. Once it hits, Necro absorbs {payload.absorb.fraction|pct}% of every successful hit he or his skeletons land for {payload.absorb.durationS|secs}, red life drawn out of the enemy and returned to him as purple healing.',
+      'A bolt of drawn souls that blinds the target for {payload.blindS|secs}. For every {payload.soulSkeletons.perHp} health it takes from the target, a skeleton claws out of the ground at a random spot of the arena, fights for {payload.soulSkeletons.summon.lifeS|secs} and crumbles. No more than {payload.soulSkeletons.summon.maxAlive} stand at once. It heals nothing.',
     slot: 'a1',
     staminaCost: 20,
     cooldownS: 4.5,
@@ -42,7 +42,17 @@ export const NECRO_KIT: AbilityKit = {
       heavy: false,
       strength: 200,
       impact: 'knuckle-light',
-      absorb: { durationS: 10, fraction: 0.05 },
+      soulSkeletons: {
+        perHp: 15,
+        summon: {
+          character: 'skeleton-warrior',
+          count: 1,
+          lifeS: 8,
+          maxAlive: 6,
+          near: 'random',
+          tag: 'soul-drain',
+        },
+      },
       blindS: 3,
     },
     delivery: { type: 'projectile', speedMps: 14, radiusM: 0.3, maxRangeM: 10 },
@@ -148,15 +158,15 @@ export const NECRO_KIT: AbilityKit = {
       impact: { flashM: 0.4, sparks: 6, motes: 18, ringM: 2.2, smoke: 6, groundFire: false, smokeColour: 0x2e2438 },
     },
   },
-  // A5 (master plan B13): Soul Tether. A slow bolt of bound souls: it drains life (80% flows back to
-  // Necro) and drags the target part of the way in, to 3.5 m, so he can keep his distance. The
+  // A5 (master plan B13): Soul Tether. A slow bolt of bound souls: it drags the target part of the way in, to 3.5 m, and binds it with a
+  // purple chain for 5 s; whatever the bound target does to Necro it suffers itself (owner 08/12/2026; no healing). The
   // alternative to Grave Chains (it takes the a4 slot when equipped). Reuses the Soul Drain look (greybox).
   a5: {
     id: 'soulTether',
     name: 'Soul Tether',
     label: 'TETHER',
     description:
-      'A bolt of bound souls that drains life, returning {payload.lifesteal|pct}% of it to Necro, and reels the target in to a safe {payload.pull.stopM|metres}.',
+      'A bolt of bound souls that reels the target in to {payload.pull.stopM|metres} and binds it with a purple chain for {payload.tether.durationS|secs}. Every point of damage the bound target deals to Necro is dealt back to it, one way only.',
     icon: 'soul-tether',
     slot: 'a4',
     staminaCost: 25,
@@ -172,7 +182,7 @@ export const NECRO_KIT: AbilityKit = {
       heavy: false,
       strength: 150,
       impact: 'knuckle-light',
-      lifesteal: 0.8,
+      tether: { durationS: 5 },
       pull: { speedMps: 7, stopM: 3.5 },
     },
     delivery: { type: 'projectile', speedMps: 12, radiusM: 0.3, maxRangeM: 9 },

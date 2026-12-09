@@ -96,7 +96,7 @@ export const VOLTAR_KIT: AbilityKit = {
     name: 'Voltage Rush',
     label: 'RUSH',
     description:
-      'Rapidly zigzags round the opponent, striking from a different side each time with electrified punches and kicks, every blow a separate hit with its own burst of lightning. The last is a powerful spinning kick that launches them away.',
+      'Rapidly zigzags round the opponent, striking from a different side each time with electrified punches and kicks, every blow a separate hit with its own burst of lightning. After each blow he streaks on to another enemy within {delivery.zigzag.chainRadiusM|metres}, if there is one, and keeps zigzagging round a lone enemy. The last is a powerful spinning kick that launches its target away.',
     icon: 'voltage-rush',
     slot: 'a3',
     staminaCost: 34,
@@ -124,7 +124,7 @@ export const VOLTAR_KIT: AbilityKit = {
       stabs: 5,
       stabIntervalS: 0.13,
       finalFactor: 2.4,
-      zigzag: { radiusM: 0.95, lifeS: 0.3 },
+      zigzag: { radiusM: 0.95, lifeS: 0.3, chainRadiusM: 3 },
       stabSfx: ['volt-hit', 'volt-hit', 'volt-hit', 'volt-hit', 'volt-finisher'],
     },
     vfx: 'voltage-rush',

@@ -252,3 +252,28 @@ describe('Inkmaster', () => {
     scenes.clear();
   });
 });
+
+describe("Ink Monster's Ink Breath ends with the monster (plan B5.2)", () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('a breath in progress stops the moment the monster expires or is knocked out, and no stream is left from nowhere', async () => {
+    const { scene, scenes, run, runUntil, cast } = await setup('training-dummy', 5.5);
+    scene.playerFighter.caster!.fillMeter();
+    cast('ult');
+    runUntil(() => scene.summonStates.length > 0, 8);
+    // `fighters` is private: reached through a cast only here, to expire the minion the way its timer would.
+    const all = (scene as unknown as { fighters: { name: string; summon?: unknown; combatant: { expire(): void } }[] })
+      .fighters;
+    const monster = all.find((f) => f.summon);
+    expect(monster).toBeDefined();
+    const breathing = () => scene.abilities!.world.beams.some((b) => b.casterId === monster!.name);
+    runUntil(breathing, 6);
+    expect(breathing()).toBe(true); // it breathed ink at the opponent
+    monster!.combatant.expire(); // its time is up (or it was knocked out) mid-breath
+    run(0.2);
+    expect(breathing()).toBe(false);
+    scenes.clear();
+  }, 90_000);
+});

@@ -1007,7 +1007,7 @@ export class AbilityVfx {
         y: fx.y,
         z: 0,
         r0: im.ringM * 0.4,
-        r1: im.ringM * 1.25,
+        r1: im.ringM, // never wider than the blast's own radius: the picture is the hit area
         ageS: -0.07,
         lifeS: 0.55,
       });

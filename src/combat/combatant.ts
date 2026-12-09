@@ -227,6 +227,8 @@ export class Combatant {
   damageTakenScale = 1;
   /** Unshakable Stance (Goliath): a floored blow only makes him shrug; `shrugS` is the seconds of that shrug left (the recovery pose). */
   knockdownImmune = false;
+  /** Hits deal their damage and nothing else: no stagger, stun or fall (Hit Me If You Dare's stand). */
+  unflinching = false;
   shrugS = 0;
 
   constructor(readonly stats: CombatStats) {
@@ -486,7 +488,7 @@ export class Combatant {
       this.getUpS = 0;
       return { outcome: 'ko', damage, knockbackScale: kbKeep, attackerStunS: 0 };
     }
-    if (hit.staggers === false || this.knockdownS > 0 || this.getUpS > 0) {
+    if (hit.staggers === false || this.unflinching || this.knockdownS > 0 || this.getUpS > 0) {
       // Damage only: no flinch and no fall (skeletons, B5; no-flinch stabs, B6). A fighter already
       // down or getting up is never knocked down or stunned afresh, so no chain of hits can keep the
       // fall going or restart the get-up (B6).

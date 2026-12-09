@@ -177,6 +177,9 @@ export class SceneAbilities implements AbilityHost {
     const stalking = this.world.markOf(f.name)?.phase === 'stalk';
     if (stalking && (f.combo.attack !== null || (caster.cast && caster.cast.def.delivery.type !== 'mark')))
       this.world.cancelStalk(f.name, this);
+    // Hit Me If You Dare: the wind-up is already unflinching (activation and stand, plan B5.6), not only the stand itself.
+    const castD = caster.cast?.def.delivery;
+    f.combatant.unflinching = f.buff?.unflinching === true || (castD?.type === 'buff' && castD.unflinching === true);
     // Cooldowns, and the ultimate's recharge, wait for everything an ability set going to finish (owner, 20/11/2026).
     const ongoing = this.world.executingIds(f.name);
     if (f.buff && f.buffSourceId) ongoing.add(f.buffSourceId);
@@ -378,11 +381,17 @@ export class SceneAbilities implements AbilityHost {
       const d = payload.decay;
       target.combatant.decay(d.durationS, d.attackFactor, d.defenceFactor);
     }
-    // Soul Drain (owner, 26/11/2026): a landed bolt opens a 10 s absorption on the caster.
-    if (landed && payload.absorb) {
-      attacker.absorbS = payload.absorb.durationS;
-      attacker.absorbFraction = payload.absorb.fraction;
+    // Soul Drain (owner, 08/12/2026): every perHp of health the bolt really removes raises one skeleton at a random spot.
+    if (landed && payload.soulSkeletons && !attacker.combatant.isKo) {
+      const sk = payload.soulSkeletons;
+      attacker.soulHp += Math.max(0, hpBefore - target.combatant.hp);
+      while (attacker.soulHp >= sk.perHp) {
+        attacker.soulHp -= sk.perHp;
+        if (this.summonRoom(attacker, sk.summon) > 0) this.summonSource(attacker, sk.summon);
+      }
     }
+    // Soul Tether: a purple chain binds the target; what it does to the caster comes back to it.
+    if (landed && payload.tether) target.tether = { by: attacker, leftS: payload.tether.durationS };
     // Soul Drain (HL, N2): the caster takes back a share of the HP the blow actually removed; a blocked,
     // absorbed or missed blow removes none, so it heals none.
     if (landed && payload.lifesteal && !attacker.combatant.isKo) {
@@ -612,6 +621,7 @@ export class SceneAbilities implements AbilityHost {
     // Hit Me If You Dare starts a fresh tally; Unshakable Stance: no knockdown, and up at once if he is already down.
     f.retaliationLog.clear();
     f.combatant.knockdownImmune = !!buff?.unshakable;
+    f.combatant.unflinching = !!buff?.unflinching;
     if (buff?.unshakable) f.combatant.standUp();
     // Rampage Mode: the other abilities come back 25% sooner while it lasts.
     if (f.caster) {
