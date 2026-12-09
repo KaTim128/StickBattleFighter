@@ -247,6 +247,9 @@ const RECOIL_BOUNCE_S = 0.14;
 const KO_DISSOLVE_FROM_S = 1.0;
 /** Landed hits this close together (seconds) count as one combo (PRS-4). */
 const COMBO_WINDOW_S = 1.0;
+/** Only wind-ups at least this long (seconds) play the charge-up sound; quick casts would just buzz. */
+const CHARGE_SOUND_MIN_S = 0.3;
+
 /** A whiff calls out MISS only if an opponent stood this close (metres). */
 const MISS_CALLOUT_RANGE_M = 2.4;
 /** The guard's shield flares this long after it takes a blow (PRS-5). */
@@ -4090,6 +4093,9 @@ export class FightArenaScene implements ArenaScene {
     this.queueSound(list[Math.floor(this.fxRng() * list.length)]!, gain);
   }
 
+  /** The cast each fighter's charge-up sound was last played for. */
+  private readonly chargeHeard = new Map<string, unknown>();
+
   private queueSound(id: string, gain = 1): void {
     this.sounds.push({ id, gain });
     if (this.sounds.length > 48) this.sounds.shift();
@@ -4345,8 +4351,10 @@ export class FightArenaScene implements ArenaScene {
       const near = this.fighters.some(
         (o) => o.team !== attacker.team && !o.combatant.isKo && Math.hypot(o.x - p.x, o.y - p.y) < MISS_CALLOUT_RANGE_M,
       );
-      if (near)
+      if (near) {
         this.events.push({ kind: 'miss', target: attacker.name, x: p.x, y: p.y - headTop(attacker), amount: 0 });
+        this.queueSound('whiff-miss', 0.8);
+      }
     }
   }
 
@@ -4962,6 +4970,13 @@ export class FightArenaScene implements ArenaScene {
       // Casts charging (Magic Attack VFX Standard): the element gathers to the hand, and around
       // the body for beams and leaps.
       const cast = f.caster?.cast;
+      // The charge-up sound is heard once per cast, when its wind-up starts (an event, not a loop).
+      if (cast?.phase === 'windup' && cast.def.castS >= CHARGE_SOUND_MIN_S) {
+        if (this.chargeHeard.get(f.name) !== cast) {
+          this.chargeHeard.set(f.name, cast);
+          this.queueSound('ability-charge', 0.6);
+        }
+      } else if (this.chargeHeard.has(f.name)) this.chargeHeard.delete(f.name);
       if (cast?.phase === 'windup' && cast.def.look?.charge && f.view && !c.isKo) {
         const tip = f.view.limbTips().fists[0];
         const hand = tip ? besideOnScreen(f.x, f.y, tip.x, tip.z) : { x: f.x, y: f.y, z: 1 };

@@ -1486,3 +1486,13 @@ No `PROTOCOL_VERSION` bump (presentation only).
 - Local regression: 2159 unit and integration tests, type check, lint and build green; browser desktop-chromium 103 passed, 16 skipped, 0 failed; the three phone tests that failed on CI pass locally.
 - GitHub CI browser shards were red on recent pushes with timing-sensitive tests that pass locally (not reproduced, so not proven harmless). The vesper bat test's wait was lengthened (20 s to 45 s) as a first hardening; watch the next CI run.
 - Balance suite not re-run. Real phone, Safari and two-player online checks remain owner checks.
+
+## 09/12/2026: tournament and CI fixes, B7 sound slots
+| Item | Status |
+|---|---|
+| Champion card shows only CHAMPION and the name | completed and verified (desktop tournament e2e) |
+| 16-fighter draw: seeds 1-4 read clockwise (TL, TR, BR, BL), fixed in every draw even with rivalries (a rivalry between two top-4 seeds is dropped; top seed vs non-top rival is kept) | completed and verified (unit tests for 4, 8, 16; e2e); layout not inspected by eye in a browser |
+| CI reliability: tournament champion test waits on elements and retries box measurement; combo helper deadline scaled on CI | implemented; local e2e green (7 tests, 0 retries); CI result for the latest push not yet confirmed |
+| B7: new sound slots `whiff-miss` (melee swing near a foe that finds nothing) and `ability-charge` (wind-up of 0.3 s or longer, once per cast) in the Audio pane | completed and verified (unit catalogue test, scene integration test for the charge sound); the miss sound has no dedicated test |
+| B7: more image slots, asset Public Save | NOT DONE (see COMPLETION_RECORD) |
+No `PROTOCOL_VERSION` bump (sounds are presentation).

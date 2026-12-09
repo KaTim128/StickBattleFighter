@@ -437,6 +437,15 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { noise: { dur: 0.25, gain: 0.6, type: 'lowpass', freq: 1500, freqEnd: 300, attack: 0.003, drive: 0.3 } },
     { crackle: { dur: 0.3, gain: 0.25, count: 8 } },
   ],
+  // A swing that found nothing (owner B7 miss slot): a thin dry swish, lighter than any hit.
+  'whiff-miss': [
+    { noise: { dur: 0.16, gain: 0.32, type: 'bandpass', freq: 900, freqEnd: 2400, q: 0.9, attack: 0.04 } },
+  ],
+  // An ability gathering power before it fires (owner B7 charge slot): a rising hum with a soft shimmer.
+  'ability-charge': [
+    { tone: { wave: 'sine', f0: 180, f1: 520, dur: 0.45, gain: 0.3, attack: 0.1 } },
+    { noise: { dur: 0.4, gain: 0.12, type: 'highpass', freq: 3000, freqEnd: 6000, attack: 0.15 } },
+  ],
   // A huge fist cutting the air.
   'heavy-whoosh': [
     { noise: { dur: 0.3, gain: 0.5, type: 'bandpass', freq: 380, freqEnd: 1100, q: 0.8, attack: 0.08 } },

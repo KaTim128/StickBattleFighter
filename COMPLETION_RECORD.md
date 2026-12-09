@@ -30,7 +30,7 @@ Sources: `docs/references/Stickman_Arena_Additional_Requirements_Addendum.docx` 
 | 7 | Lore and Content centre: entities, relations, lines | partially completed: the lore editor and Public Save exist; entities, relations and dialogue lines do not |
 | 8 | Game Mode Management | not started |
 | later | Parkour, DX07 Zombie Survival, further modes | not started |
-| B7 | Assets: images and sounds replaced locally | partially completed: local only, no Public Save of assets, no clash/miss/charge slots, fewer image slots than planned |
+| B7 | Assets: images and sounds replaced locally | partially completed: local only, no Public Save of assets; melee-miss and ability-charge sound slots added (clash already existed as `clash-start`); per-ability projectile-miss sounds and extra image slots (portraits, ability icons, arena previews: arenas have no preview pictures in the menu yet) not done |
 
 ## Owner requests after the plan (all completed and verified unless noted)
 Gear Grind single launcher behind the head, wire and launcher following a knocked-down body, foe recovery, AI generator targeting (unit-verified, not watched), per-ability admin settings (Soul Drain 1 skeleton per 50 HP), tournament statistics, ranking and seeding, Participants board on the draw, shared tied ranks, first-round rivalries (later rounds not forced), Skip including the player's own fight, 16-fighter draw readability, admin Images with history and typed DELETE.
@@ -40,7 +40,7 @@ Gear Grind single launcher behind the head, wire and launcher following a knocke
 - Browser, desktop-chromium: 103 passed, 16 skipped (phone-only tests), 0 failed, run locally 09/12/2026.
 - Browser, mobile-chromium: the three tests that failed on CI (`vesper-bat-buttons`, `phase6` aimed leap, `menu` arena) pass locally.
 - Worker deployed; `/api/version` protocol 17.
-- **CI note:** the GitHub CI browser shards were red on several recent pushes with tests that pass locally (the failing sets differ between runs: vesper bat buttons, phase4 door screenshot, battle spectate, tournament champion screen, admin images reload, phase6 leap, menu arena). The signs point to slow runners (timeouts and a `page.screenshot` that hangs), but I have not reproduced them, so this is NOT proven harmless. Treat CI as unreliable until the shards are made less timing-sensitive.
+- **CI note:** the GitHub CI browser shards were red on several recent pushes with tests that pass locally (the failing sets differ between runs: vesper bat buttons, phase4 door screenshot, battle spectate, tournament champion screen, admin images reload, phase6 leap, menu arena). The signs point to slow runners (timeouts and a `page.screenshot` that hangs), but I have not reproduced them, so this is NOT proven harmless. Fixes applied 09/12/2026: waits scaled x3 on CI, safe screenshots, retries 2, 3 shards, condition-based waits and retrying box measurement in the tournament test, scaled combo deadline. Status of the latest CI run is recorded in `DEVELOPMENT_PROGRESS.md`.
 - The balance suite was not re-run in B8. Known balance items for the owner: Gear Grind (60% before the single-launcher change), AI-vs-AI closeness (bound moved from 0.4 to 0.6), first-value damages for Bat Tempest and Hailing Light.
 
 ## Owner checks (cannot be done here)

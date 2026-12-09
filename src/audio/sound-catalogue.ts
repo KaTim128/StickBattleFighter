@@ -15,6 +15,13 @@ export interface SoundGroup {
 const MOMENT = { cast: 'activation', release: 'execute', impact: 'hit' } as const;
 const titleCase = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Where the game-wide event sounds are used (the rest are named by their id alone). */
+const GENERAL_USES: Readonly<Record<string, readonly string[]>> = {
+  'clash-start': ['Punch Clash starts'],
+  'whiff-miss': ['Melee swing that misses'],
+  'ability-charge': ['Ability wind-up (0.3 s or longer)'],
+};
+
 /**
  * The sounds an administrator can replace: per fighter, the ids of its abilities' three moments (activation, execute, hit), then every other sound
  * the game plays (melee impacts, parry, KO...). A sound id shared by several abilities is one slot: replacing it changes all its uses.
@@ -43,6 +50,6 @@ export function soundCatalogue(): SoundGroup[] {
     });
   }
   const rest = [...known].filter((id) => !used.has(id)).sort();
-  groups.push({ title: 'Combat and general sounds', rows: rest.map((id) => ({ id, uses: [] })) });
+  groups.push({ title: 'Combat and general sounds', rows: rest.map((id) => ({ id, uses: GENERAL_USES[id] ?? [] })) });
   return groups;
 }
