@@ -74,6 +74,7 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-5 | Rawa Raja Paya: 7.5 m, planted, root front r(t) grips only what it reaches | B4 | build-verified (unit and scene tests); browser e2e cast and screenshot (roots spreading from the planted spot) |
 | ADD-6 | Psion Mindstorm: objects destroyed at the circle edge, damage only inside, Psion still until the last resolves | B4 | build-verified (unit tests at 8 angles); the cast was not watched in a browser |
 | ADD-11 | B5 reworks: Voltar chain, Ink Breath, Goliath/Titan, Necro, Geargrind, 3 vs 3 loadouts, mine depth | B5 | build-verified (tests); Geargrind gameplay-verified on desktop screenshots; online tag loadouts not done |
+| ADD-12 | Tournament statistics, PARTICIPANTS leaderboard, seeding and seed badges | B6 | gameplay-verified for the bracket and champion screens (browser e2e); select-screen badge and intro card not done |
 | ADD-7, ADD-8 | Throwable damage and config | B3 | gameplay-verified for the desktop simulation |
 | ADD-9 | Admin overlap and spacing | B1 | gameplay-verified |
 | ADD-10 | Ability text from data | B2 | build-verified |

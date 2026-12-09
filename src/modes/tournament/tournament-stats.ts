@@ -1,0 +1,129 @@
+import { fightersInRound, type TournamentState } from './tournament';
+
+/**
+ * Tournament statistics per fighter (owner 08/12/2026), kept in this browser. A finished
+ * tournament is counted exactly once (its id is remembered); unfinished or abandoned ones never
+ * count. Display and seeding only: nothing that pays out depends on it.
+ */
+export interface FighterStats {
+  participations: number;
+  /** Tournaments won. */
+  wins: number;
+  /** Reached the final (winners included), the semi-finals, the quarter-finals. */
+  top2: number;
+  top4: number;
+  top8: number;
+  matchW: number;
+  matchL: number;
+}
+
+export interface StatsBook {
+  readonly version: 1;
+  fighters: Record<string, FighterStats>;
+  /** Ids of tournaments already counted. */
+  recorded: string[];
+  /** Lifetime number of finished tournaments (the history list is capped, this is not). */
+  played: number;
+}
+
+const KEY = 'stickman-arena.tournament-stats.v1';
+const RECORDED_MAX = 500;
+
+export const emptyStats = (): FighterStats => ({
+  participations: 0,
+  wins: 0,
+  top2: 0,
+  top4: 0,
+  top8: 0,
+  matchW: 0,
+  matchL: 0,
+});
+
+export const emptyBook = (): StatsBook => ({ version: 1, fighters: {}, recorded: [], played: 0 });
+
+/** What one finished tournament adds to each fighter (pure). Byes are not matches. */
+export function tournamentDelta(state: TournamentState): Map<string, FighterStats> {
+  const out = new Map<string, FighterStats>();
+  const get = (fighter: string): FighterStats => {
+    const have = out.get(fighter);
+    if (have) return have;
+    const fresh = emptyStats();
+    out.set(fighter, fresh);
+    return fresh;
+  };
+  const fighterOf = new Map(state.entrants.map((e) => [e.id, e.fighter]));
+  /** The smallest field each entrant reached (2 = the final); a bye counts as reaching its first round. */
+  const deepest = new Map<string, number>();
+  for (const e of state.entrants) get(e.fighter).participations++;
+  for (const round of state.rounds) {
+    for (const m of round) {
+      const n = fightersInRound(state, m.round);
+      for (const id of [m.a, m.b]) if (id) deepest.set(id, Math.min(deepest.get(id) ?? Infinity, n));
+      if (m.winner && m.a && m.b && m.how !== 'bye') {
+        get(fighterOf.get(m.winner)!).matchW++;
+        get(fighterOf.get(m.winner === m.a ? m.b : m.a)!).matchL++;
+      }
+    }
+  }
+  for (const [id, n] of deepest) {
+    const s = get(fighterOf.get(id)!);
+    if (n <= 8) s.top8++;
+    if (n <= 4) s.top4++;
+    if (n <= 2) s.top2++;
+  }
+  if (state.champion) get(fighterOf.get(state.champion)!).wins++;
+  return out;
+}
+
+/** Add a finished tournament to the book; false if it is unfinished or already counted. */
+export function applyTournament(book: StatsBook, state: TournamentState): boolean {
+  if (!state.champion || !state.id || book.recorded.includes(state.id)) return false;
+  for (const [fighter, d] of tournamentDelta(state)) {
+    const s = book.fighters[fighter] ?? emptyStats();
+    book.fighters[fighter] = s;
+    for (const k of Object.keys(d) as (keyof FighterStats)[]) s[k] += d[k];
+  }
+  book.recorded = [...book.recorded, state.id].slice(-RECORDED_MAX);
+  book.played++;
+  return true;
+}
+
+/** A fighter's standing, lower is better: wins, then finals, semi-finals, quarter-finals, match record. */
+export function rankScore(s: FighterStats | undefined): number | null {
+  if (!s || s.participations === 0) return null;
+  return -(s.wins * 1e9 + s.top2 * 1e7 + s.top4 * 1e5 + s.top8 * 1e3 + (s.matchW - s.matchL));
+}
+
+/** Fighters with history, best first (ties keep a stable alphabetical order). */
+export function leaderboard(book: StatsBook): { fighter: string; stats: FighterStats }[] {
+  return Object.entries(book.fighters)
+    .filter(([, s]) => s.participations > 0)
+    .map(([fighter, stats]) => ({ fighter, stats }))
+    .sort((a, b) => rankScore(a.stats)! - rankScore(b.stats)! || a.fighter.localeCompare(b.fighter));
+}
+
+function store(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function loadStats(): StatsBook {
+  try {
+    const raw = store()?.getItem(KEY);
+    const book = raw ? (JSON.parse(raw) as StatsBook) : null;
+    return book?.version === 1 && book.fighters && Array.isArray(book.recorded) ? book : emptyBook();
+  } catch {
+    return emptyBook();
+  }
+}
+
+/** Count a tournament once and save; returns whether it was newly counted. */
+export function recordTournamentStats(state: TournamentState): boolean {
+  const book = loadStats();
+  if (!applyTournament(book, state)) return false;
+  store()?.setItem(KEY, JSON.stringify(book));
+  return true;
+}

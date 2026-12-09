@@ -1432,3 +1432,13 @@ Known: Aerion's AI uses the old range band for the ultimate (not re-tuned). Long
 | Landmine raised parts depth-sorted among the fighters | implemented and unit-verified (layer depth equals the mine's depth); no screenshot of walking in front of and behind a mine |
 | `PROTOCOL_VERSION` 17, TD-230 (written late) and TD-231, spec §22 SUP-B5-1 and §23 | done; Worker redeploy follows the Pages deploy |
 Known: the engine and wire are hurt by projectiles only (not melee or bursts). Balance: AI battles in `match-mode.test.ts` are less close (mean 0.52 left, bound moved 0.4 → 0.6); needs an owner balance pass. Magnetic Mine and Arc Coil are no longer in any kit (their world code stays).
+
+## 09/12/2026: B6, tournament statistics, leaderboard and seeding (plan B6)
+| Item | Status |
+|---|---|
+| Per-fighter statistics (played, wins, final, semi-final, quarter-final, match W/L; byes are not matches), saved once per finished tournament id; unfinished tournaments never count; lifetime "Tournaments played" counter (not capped at 50) | completed and verified (unit tests `tests/unit/modes/tournament-seeding.test.ts`; browser e2e: counted once, still 1 after a reload) |
+| PARTICIPANTS button beside Main Menu on the champion screen opens a full-screen leaderboard with portraits, sorted by wins, finals, semi-finals, quarter-finals, then match record | completed and verified (browser e2e desktop, screenshot read by eye). Not checked on a phone-sized screen |
+| Seeding: ranked by statistics, fighters without history in random order after them; standard bracket places (4: 1v4 left, 2v3 right; 8 and 16 likewise), seeds 1 and 2 meet only in the final, top seeds take the byes; seed kept on the entrant | completed and verified (unit tests for 4, 8, 16, byes) |
+| Seed badge top-right of each portrait in the bracket and champion card, flame on seed 1; seeds in the fight banner ("Seed #2 vs #3") | completed and verified in the bracket (screenshot); banner text not screenshotted |
+| Seed badge on the tournament select screen and a separate match-intro card | NOT DONE: the draw happens after selection, so no seed exists on the select screen yet, and the fight has no intro card besides the banner. Needs an owner decision |
+No `PROTOCOL_VERSION` bump (menu and local mode only). Tournaments saved before this change have no id and no seeds, so they are not counted and show no badges.

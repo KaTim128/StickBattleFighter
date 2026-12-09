@@ -22,6 +22,8 @@ export interface Entrant {
   readonly isPlayer: boolean;
   /** Spectate from the start (T4): this entrant is the one the player backs, but the AI plays it. */
   readonly ai?: boolean;
+  /** Draw seed (1 = best), fixed for the whole tournament (owner 08/12/2026). */
+  readonly seed?: number;
 }
 
 export type MatchOutcome = 'played' | 'watched' | 'simulated' | 'bye';
@@ -38,6 +40,8 @@ export interface Match {
 
 export interface TournamentState {
   readonly version: 1;
+  /** Identifies the tournament so its result is counted once in the statistics. */
+  readonly id?: string;
   readonly entrants: readonly Entrant[];
   readonly rounds: Match[][];
   /** The round being played (index into `rounds`). */
@@ -64,6 +68,23 @@ function shuffled<T>(items: readonly T[], rand: () => number): T[] {
 }
 
 /**
+ * Bracket positions for a field of `n` (a power of two): the seed at each first-round place, top
+ * to bottom, so seeds 1 and 2 can only meet in the final, 1 and 4 share the left half and 2 and 3
+ * the right ([1,4,2,3] for four; [1,8,4,5,2,7,3,6] for eight).
+ */
+export function bracketSeeds(n: number): number[] {
+  let seeds = [1];
+  for (let size = 2; size <= n; size *= 2) seeds = seeds.flatMap((s) => [s, size + 1 - s]);
+  return seeds;
+}
+
+/** Options for the draw: `rank` gives a fighter's stats score (lower is better, null = no history). */
+export interface DrawOptions {
+  readonly id?: string;
+  readonly rank?: (fighter: string) => number | null;
+}
+
+/**
  * A new tournament: the player as `playerFighter`, the rest AI fighters cycled from `pool` (named
  * after their fighter, numbered when a fighter appears more than once), drawn at random into the
  * first round.
@@ -73,6 +94,7 @@ export function createTournament(
   player: { fighter: string; name: string; spectate?: boolean },
   pool: readonly { fighter: string; name: string }[],
   rand: () => number,
+  options: DrawOptions = {},
 ): TournamentState {
   if (!Number.isInteger(size) || size < 2) throw new Error(`a tournament needs at least 2 fighters, not ${size}`);
   if (pool.length === 0) throw new Error('no AI fighters to fill the tournament');
@@ -98,17 +120,28 @@ export function createTournament(
   }
   let bracket = 2;
   while (bracket < size) bracket *= 2;
-  const draw: (Entrant | null)[] = shuffled(entrants, rand);
-  // Byes go to the last slots of every other pair, so no match is ever bye against bye.
+  // Seeding (owner 08/12/2026): ranked fighters by their statistics, then the rest in random order;
+  // the seed stays on the entrant. Seeds past the field size are byes, so the top seeds rest.
+  const ranked = shuffled(entrants, rand);
+  const key = (e: Entrant): number | null => options.rank?.(e.fighter) ?? null;
+  ranked.sort((x, y) => {
+    const kx = key(x);
+    const ky = key(y);
+    if (kx === null || ky === null) return kx === ky ? 0 : kx === null ? 1 : -1;
+    return kx - ky;
+  });
+  const seeded: Entrant[] = ranked.map((e, i) => ({ ...e, seed: i + 1 }));
+  entrants.splice(0, entrants.length, ...seeded);
+  const bySeed = new Map(seeded.map((e) => [e.seed!, e]));
+  const places = bracketSeeds(bracket);
   const pairs = bracket / 2;
   const first: Match[] = [];
-  for (let i = 0; i < pairs; i++)
-    first.push({ id: `r0m${i}`, round: 0, slot: i, a: null, b: null, winner: null, how: null });
-  draw.forEach((e, i) => {
-    const m = first[i % pairs]!;
-    if (i < pairs) m.a = e!.id;
-    else m.b = e!.id;
-  });
+  for (let i = 0; i < pairs; i++) {
+    const m: Match = { id: `r0m${i}`, round: 0, slot: i, a: null, b: null, winner: null, how: null };
+    m.a = bySeed.get(places[2 * i]!)?.id ?? null;
+    m.b = bySeed.get(places[2 * i + 1]!)?.id ?? null;
+    first.push(m);
+  }
   const rounds: Match[][] = [first];
   for (let r = 1, n = pairs / 2; n >= 1; r++, n /= 2) {
     const round: Match[] = [];
@@ -118,6 +151,7 @@ export function createTournament(
   }
   const state: TournamentState = {
     version: 1,
+    id: options.id ?? `t${Math.floor(rand() * 2 ** 32).toString(36)}`,
     entrants,
     rounds,
     stage: 0,

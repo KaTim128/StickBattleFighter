@@ -1007,3 +1007,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] 3 vs 3 bench loadouts (tests/integration/scenes/team-battle.test.ts); landmine depth (tests/unit/vfx/landmine-depth.test.ts).
 - [ ] Owner check: Rocket Fist arm at full reach, Soul Tether chain, mines in front of and behind fighters, all on a real phone.
 - [ ] Online tag team per-crew loadouts (not done).
+- [x] Tournament seeding and statistics (tests/unit/modes/tournament-seeding.test.ts; e2e tests/e2e/tournament.spec.ts: seed badges, counted once, PARTICIPANTS leaderboard).
+- [ ] Owner check: PARTICIPANTS and seed badges on a real phone; two tournaments in a row changing the seeds.

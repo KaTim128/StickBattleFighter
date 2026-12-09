@@ -1803,3 +1803,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** a real tether physics constraint (rejected: a damage return is what the owner asked for); a full engine entity through the summon system (rejected: engines never act, so a small world list is enough).
 - **Trade-offs:** the engine and the wire are hurt by projectiles only (not by melee blows or area bursts); online tag-team loadouts are still the standard four (the room carries one loadout per seat, not per crew member). The AI battles in `match-mode.test.ts` finish with more health left on average since Titan's wider smash and Necro's lost healing; the bound moved from 0.4 to 0.6 and needs an owner balance pass.
 - **Status:** accepted.
+
+## TD-232: Tournament statistics and seeding (09/12/2026)
+- **Context:** the owner asked for per-fighter tournament statistics, a participants leaderboard and stat-based seeding with badges.
+- **Decision:** `tournament-stats.ts` keeps a localStorage book (`stickman-arena.tournament-stats.v1`) per fighter plus a list of counted tournament ids and a lifetime counter; it is written once when a champion exists. `createTournament` takes `{id, rank}`: entrants are sorted by rank (no-history fighters last, random order), given seeds, and placed by the standard layout (`bracketSeeds`), so seeds 1 and 2 meet only in the final and the top seeds get byes. Stages reached are cumulative (a finalist also counts for the semi-finals and quarter-finals).
+- **Alternatives:** counting every settled match as it happens (rejected: abandoned tournaments would count); server-side statistics (no server progression exists yet).
+- **Trade-offs:** statistics are per browser; older saved tournaments carry no id or seeds and are not counted. No protocol change.
+- **Status:** accepted.

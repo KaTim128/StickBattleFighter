@@ -12,6 +12,7 @@ import {
   stageName,
 } from '../modes/tournament/tournament';
 import { recordFor, settleStage, skipBattles } from '../modes/tournament/tournament-flow';
+import { loadStats, rankScore, recordTournamentStats } from '../modes/tournament/tournament-stats';
 import {
   addToHistory,
   clearTournament,
@@ -58,6 +59,7 @@ export function startTournament(
   playerName: string | null = null,
 ): void {
   const me = pool.find((p) => p.fighter === choice.fighter);
+  const book = loadStats();
   const state = createTournament(
     choice.size,
     {
@@ -67,6 +69,7 @@ export function startTournament(
     },
     pool,
     Math.random,
+    { rank: (f) => rankScore(book.fighters[f]) },
   );
   settleStage(state); // a player with a bye goes straight to the battles
   saveTournament({ state, arena: choice.arena, difficulty: choice.difficulty });
@@ -123,6 +126,7 @@ function commit(saved: SavedTournament): void {
   if (saved.state.champion) {
     const rec = recordFor(saved.state, new Date());
     if (rec) addToHistory(rec);
+    recordTournamentStats(saved.state); // counted once per tournament id
   }
   saveTournament(saved);
 }
@@ -147,9 +151,14 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
     banner.className = 'tn-banner';
     const following = entrant(saved.state, 'p')?.ai === true && (m.a === 'p' || m.b === 'p');
     const stageLabel = stageName(fightersInRound(saved.state, saved.state.stage));
+    const seedOf = (id: string | null): string => {
+      const seed = entrant(saved.state, id)?.seed;
+      return seed ? `#${seed}` : '?';
+    };
+    const seeds = ` · Seed ${seedOf(m.a)} vs ${seedOf(m.b)}`;
     banner.textContent = following
-      ? `Following ${entrant(saved.state, 'p')!.name} · ${stageLabel}`
-      : `${watch ? 'Watching · ' : ''}Tournament · ${stageLabel}`;
+      ? `Following ${entrant(saved.state, 'p')!.name} · ${stageLabel}${seeds}`
+      : `${watch ? 'Watching · ' : ''}Tournament · ${stageLabel}${seeds}`;
     document.body.appendChild(banner);
     const scene = ctx.scene;
     if (watch) document.body.classList.add('spectating');
@@ -283,6 +292,7 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
       ctx.openMenu('title');
     },
   });
+  screen.stats = loadStats();
   screen.setLatest(latestResult(saved, ctx.params));
   screen.autoplayOn = autoplayOn();
   screen.show(saved.state, tournamentHistory());

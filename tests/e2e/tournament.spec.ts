@@ -83,6 +83,26 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   for (const b of below)
     if (b && b.x < card.x + card.width && b.x + b.width > card.x)
       expect(b.y, 'nothing under the champion card overlaps it').toBeGreaterThanOrEqual(card.y + card.height - 1);
+  // Seeds (owner 08/12/2026): every portrait in the draw carries its seed, and seed 1 has the flame.
+  await expect(screen.locator('.tn-entry .tn-seed').first()).toBeVisible();
+  await expect(screen.locator('.tn-entry .tn-seed-1').first()).toBeVisible();
+  // Statistics are counted once for the finished tournament, even after the page is reloaded.
+  const playedAfter = async () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('stickman-arena.tournament-stats.v1') ?? '{}').played);
+  expect(await playedAfter()).toBe(1);
+  await page.reload();
+  await expect(page.locator('.tournament .tn-champion')).toBeVisible({ timeout: 60_000 });
+  expect(await playedAfter()).toBe(1);
+  // PARTICIPANTS sits beside Main Menu and opens the leaderboard.
+  const actions = (await screen.locator('.tn-participants').boundingBox())!;
+  const mainMenu = (await screen.locator('.tn-leave').boundingBox())!;
+  expect(actions.x + actions.width <= mainMenu.x || mainMenu.x + mainMenu.width <= actions.x).toBe(true);
+  await screen.locator('.tn-participants').click();
+  await expect(page.locator('.tn-board-row')).toHaveCount(4);
+  await expect(page.locator('.tn-board-row').first().locator('.tn-face img')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/tournament-board.png' });
+  await page.locator('.tn-board-close').click();
+  await expect(page.locator('.tn-board')).toHaveCount(0);
   await expect(screen.locator('.tn-leave')).toHaveText('Main Menu');
   await screen.locator('.tn-leave').click();
   await expect(page.locator('.front-end [data-screen="title"]')).toBeVisible(); // Main Menu goes to the title (owner, 05/12/2026)

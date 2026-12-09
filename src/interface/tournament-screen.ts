@@ -9,6 +9,7 @@ import {
   type TournamentState,
 } from '../modes/tournament/tournament';
 import type { TournamentRecord } from '../modes/tournament/tournament-flow';
+import { emptyBook, leaderboard, type StatsBook } from '../modes/tournament/tournament-stats';
 import { switchButton } from './ui-controls';
 
 /**
@@ -53,6 +54,7 @@ export class TournamentScreen {
   }
 
   hide(): void {
+    document.querySelector('.tn-board')?.remove();
     this.root.hidden = true;
   }
 
@@ -65,6 +67,9 @@ export class TournamentScreen {
 
   /** Auto-play all fights one after another (a switch under the draw), and the note counting down to the next battle. */
   autoplayOn = false;
+  /** Lifetime tournament statistics (the leaderboard and the played counter). */
+  stats: StatsBook = emptyBook();
+  private boardOpen = false;
   autoplayNote: string | null = null;
 
   show(state: TournamentState, history: readonly TournamentRecord[]): void {
@@ -126,9 +131,58 @@ export class TournamentScreen {
       if (this.autoplayNote) label.append(el('em', 'tn-autoplay-note', this.autoplayNote));
       actions.appendChild(label);
     }
+    if (state.champion) {
+      actions.appendChild(
+        button('tn-participants', 'PARTICIPANTS', () => {
+          this.boardOpen = true;
+          this.show(state, history);
+        }),
+      );
+    }
     actions.appendChild(button('tn-leave', 'Main Menu', () => this.actions.leave()));
     this.root.appendChild(actions);
+    // On the page itself, not inside the scaled draw: the leaderboard covers the whole screen.
+    document.querySelector('.tn-board')?.remove();
+    if (this.boardOpen && state.champion) document.body.appendChild(this.board(state, history));
     this.fit();
+  }
+
+  /** The participants leaderboard: portraits and statistics, best first (wins, finals, semi-finals, quarter-finals, matches). */
+  private board(state: TournamentState, history: readonly TournamentRecord[]): HTMLElement {
+    const panel = el('div', 'tn-board');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Participants');
+    panel.appendChild(el('h2', 'tn-board-title', 'PARTICIPANTS'));
+    const table = el('table', 'tn-board-table');
+    const head = el('tr', 'tn-board-head');
+    for (const h of ['#', '', 'Fighter', 'Played', 'Won', 'Top 2', 'Top 4', 'Top 8', 'Matches'])
+      head.appendChild(el('th', '', h));
+    table.appendChild(head);
+    leaderboard(this.stats).forEach((row, i) => {
+      const tr = el('tr', 'tn-board-row');
+      tr.dataset.fighter = row.fighter;
+      const face = el('td', 'tn-board-face');
+      face.appendChild(this.face(row.fighter));
+      const s = row.stats;
+      tr.append(
+        el('td', '', String(i + 1)),
+        face,
+        el('td', 'tn-board-name', row.fighter),
+        ...[s.participations, s.wins, s.top2, s.top4, s.top8].map((n) => el('td', '', String(n))),
+        el('td', '', `${s.matchW}-${s.matchL}`),
+      );
+      table.appendChild(tr);
+    });
+    const scroll = el('div', 'tn-board-scroll');
+    scroll.appendChild(table);
+    panel.appendChild(scroll);
+    panel.appendChild(
+      button('tn-board-close', 'Close', () => {
+        this.boardOpen = false;
+        this.show(state, history);
+      }),
+    );
+    return panel;
   }
 
   private fitBox: { fit: HTMLElement; bracket: HTMLElement } | null = null;
@@ -145,8 +199,9 @@ export class TournamentScreen {
     box.bracket.dataset.scale = k.toFixed(3);
   }
 
-  private face(fighter: string): HTMLElement {
+  private face(fighter: string, seed?: number): HTMLElement {
     const box = el('span', 'tn-face');
+    if (seed) box.appendChild(el('span', `tn-seed${seed === 1 ? ' tn-seed-1' : ''}`, String(seed)));
     const url = this.portraits.get(fighter);
     if (url) {
       const img = document.createElement('img');
@@ -260,7 +315,7 @@ export class TournamentScreen {
             );
           } else {
             row.dataset.entrant = e.id;
-            row.append(this.face(e.fighter), el('span', 'tn-name', e.name));
+            row.append(this.face(e.fighter, e.seed), el('span', 'tn-name', e.name));
             if (e.isPlayer) row.classList.add('player');
             if (m.winner === e.id) row.classList.add('winner');
             else if (m.winner) {
@@ -437,13 +492,15 @@ export class TournamentScreen {
   private championCard(state: TournamentState, history: readonly TournamentRecord[]): HTMLElement {
     const champ = entrant(state, state.champion)!;
     const card = el('div', 'tn-champion');
-    card.appendChild(this.face(champ.fighter));
+    card.appendChild(this.face(champ.fighter, champ.seed));
     const words = el('div', 'tn-champion-words');
     words.appendChild(el('div', 'tn-champion-title', 'CHAMPION'));
     words.appendChild(el('div', 'tn-champion-name', champ.name));
     words.appendChild(el('div', 'tn-placement', `Your result: ${playerPlacement(state) ?? 'Champion'}`));
     const wins = history.filter((h) => h.placement === 'Champion').length;
-    words.appendChild(el('div', 'tn-record', `Tournaments played: ${history.length} · won: ${wins}`));
+    words.appendChild(
+      el('div', 'tn-record', `Tournaments played: ${Math.max(this.stats.played, history.length)} · won: ${wins}`),
+    );
     card.appendChild(words);
     if (champ.isPlayer) card.classList.add('player');
     return card;
