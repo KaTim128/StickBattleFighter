@@ -2,6 +2,7 @@ import { ABILITY_KITS } from '../abilities/kits';
 import { CLIPS } from '../animation/clips';
 import { hasSound } from '../audio/sound-board';
 import { BRAIN_DESIGNS, brainLimit } from '../data/ai/brains';
+import { cleanParts } from '../data/skins/part-library';
 import { EFFECTS, isEffect } from '../vfx/effects-library';
 import { animationChain, expandTemplate, moveRequirements, resolveAnimation, STRIKE_STATES } from './resolve';
 import {
@@ -93,6 +94,11 @@ export function validateCharacter(id: string, lib: CharacterLibrary): Validation
   hex('rig.outline', def.rig?.outline);
   if (def.rig?.pants !== undefined) hex('rig.pants', def.rig.pants);
   if (def.rig?.glow !== undefined) hex('rig.glow', def.rig.glow);
+  if (def.rig?.skinColour !== undefined) hex('rig.skinColour', def.rig.skinColour);
+  if (def.rig?.parts !== undefined) {
+    const kept = cleanParts(def.rig.parts);
+    for (const id of Object.keys(def.rig.parts)) if (!(id in kept)) errors.push(`rig.parts.${id} is not a known part.`);
+  }
 
   // ---- capabilities
   for (const [k, v] of Object.entries(def.capabilities ?? {})) {

@@ -468,6 +468,10 @@ export interface CharacterDefinition {
     readonly pants?: string;
     /** Glow colour of a redesigned fighter's armour seams, core and veins (admin fighter settings). */
     readonly glow?: string;
+    /** Skin parts worn over the body style (Stickman Builder, `part-library.ts`): part id to field values. */
+    readonly parts?: Readonly<Record<string, Readonly<Record<string, number>>>>;
+    /** Main body colour of a custom fighter; the lit, shade and back tones are derived from it. */
+    readonly skinColour?: string;
   };
   readonly capabilities: Partial<Capabilities>;
   readonly unlock: UnlockProfile;

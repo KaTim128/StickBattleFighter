@@ -16,6 +16,8 @@ import { AudioClip, MusicLoop, musicFor } from '../audio/music';
 import { MusicDirector } from '../audio/music-director';
 import { pauseAudioWhenHidden } from '../audio/pause-when-hidden';
 import { SoundBoard } from '../audio/sound-board';
+import { registerCustomKits, withCustomFighters } from '../builder/custom-fighter';
+import { loadCustomFighters } from '../builder/custom-store';
 import { readDraft } from '../characters/draft';
 import { BUILT_IN_LIBRARY, DEFAULT_CAST, withEntries } from '../characters/library';
 import { loadCharacter } from '../characters/load';
@@ -202,7 +204,9 @@ function tunedLibrary(): CharacterLibrary {
     const { library, rejected } = withOverrides(BUILT_IN_LIBRARY);
     for (const [id, errors] of Object.entries(rejected))
       console.warn(`[fighter settings] changes to "${id}" are invalid and were not used:\n- ${errors.join('\n- ')}`);
-    tuned = library;
+    const custom = loadCustomFighters(library);
+    registerCustomKits(custom, library);
+    tuned = withCustomFighters(library, custom);
   }
   return tuned;
 }

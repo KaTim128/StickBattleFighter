@@ -2,11 +2,22 @@ import { Container, Graphics } from 'pixi.js';
 import type { BoneLengths, Point, Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
+import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
-import { PREMIUM_SKINS, PremiumModel } from './premium-model';
+import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
+
+/** A body style's skin with a custom fighter's parts and body colour laid over it (unchanged when it has neither: every built-in fighter). */
+function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
+  if (!look.parts && look.skinColour === undefined) return base;
+  return {
+    ...base,
+    ...(look.parts ? (skinFromParts(look.parts) as Partial<PremiumSkin>) : {}),
+    ...(look.skinColour !== undefined ? { palette: { ...base.palette, ...bodyPalette(look.skinColour) } } : {}),
+  };
+}
 
 export interface StickmanLook {
   readonly limb: number;
@@ -18,6 +29,10 @@ export interface StickmanLook {
   readonly pants?: number;
   /** Seam, core and vein glow of a redesigned fighter (admin fighter settings); absent = its skin's own. */
   readonly glow?: number;
+  /** Skin parts a custom fighter wears over its body style (Stickman Builder). */
+  readonly parts?: SkinParts;
+  /** A custom fighter's own main body colour. */
+  readonly skinColour?: number;
 }
 
 /**
@@ -219,7 +234,8 @@ export class StickmanView {
     this.root.label = 'stickman';
     this.magma = bodyStyle === 'magma' ? new MagmaModel() : null;
     // The premium look for every fighter with a skin (owner, 13/11/2026: the redesign replaces the old look).
-    const skin = PREMIUM_SKINS[bodyStyle];
+    const baseSkin = PREMIUM_SKINS[bodyStyle];
+    const skin = baseSkin && customised(baseSkin, look);
     const glow = look.glow;
     this.premium = skin
       ? new PremiumModel(

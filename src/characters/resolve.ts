@@ -3,6 +3,7 @@ import { CLIPS, type Clip } from '../animation/clips';
 import { RUN_FROM_MPS } from '../animation/greybox-motion';
 import type { AttackDef } from '../combat/attacks';
 import type { FighterDef } from '../data/fighters/fighter-def';
+import { cleanParts } from '../data/skins/part-library';
 import { kitWithOverrides } from './overrides';
 import {
   ANIMATION_STATES,
@@ -271,6 +272,8 @@ export function resolveCharacter(id: string, lib: CharacterLibrary): FighterDef 
       outlineWidthM: def.rig.outlineWidthM,
       ...(def.rig.pants ? { pants: colour(def.rig.pants) } : {}),
       ...(def.rig.glow ? { glow: colour(def.rig.glow) } : {}),
+      ...(def.rig.parts ? { parts: cleanParts(def.rig.parts) } : {}),
+      ...(def.rig.skinColour ? { skinColour: colour(def.rig.skinColour) } : {}),
     },
     stats: {
       maxHp: stats.maxHp,

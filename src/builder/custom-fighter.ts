@@ -1,0 +1,204 @@
+import type { AbilityDef, AbilityKit } from '../abilities/ability-def';
+import { ABILITY_KITS } from '../abilities/kits';
+import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
+import { cleanParts, type SkinParts } from '../data/skins/part-library';
+
+/**
+ * A custom fighter made in the Stickman Builder (plan Phase 4; owner decisions 09/12/2026: a constrained part library, abilities composed from existing ones,
+ * single-player only). It is a small plain record: a base fighter that supplies the rig, moves, stats, AI and sounds, a body colour and worn parts, and which
+ * existing ability fills each of the five slots and the ultimate. Everything else is borrowed from the base by id, so a custom fighter needs no new drawing,
+ * animation or fight code and the originals are never touched.
+ */
+export const CUSTOM_PREFIX = 'custom-';
+export const MAX_CUSTOM_FIGHTERS = 12;
+export const NAME_MAX = 20;
+
+export const ABILITY_SLOTS = ['a1', 'a2', 'a3', 'a4', 'a5', 'ult'] as const;
+export type AbilitySlot = (typeof ABILITY_SLOTS)[number];
+
+/** One borrowed ability: the kit it comes from and the slot it sits in there. */
+export interface AbilityRef {
+  readonly kit: string;
+  readonly slot: AbilitySlot;
+}
+
+export interface CustomFighter {
+  readonly id: string;
+  readonly name: string;
+  /** A playable built-in fighter: supplies the body style, rig, moves, stats, AI and sounds. */
+  readonly base: string;
+  /** Main body colour (0xRRGGBB), or null for the base fighter's own. */
+  readonly skinColour: number | null;
+  readonly parts: SkinParts;
+  readonly abilities: Readonly<Record<AbilitySlot, AbilityRef>>;
+}
+
+export const customKitId = (id: string): string => `${id}-kit`;
+
+/** Kits whose abilities cannot be lent to another body (summoned creatures' own kits and Builder kits themselves). */
+const isLendable = (kitId: string): boolean => !kitId.startsWith('ink-') && !kitId.startsWith(CUSTOM_PREFIX);
+
+export interface PoolEntry {
+  readonly ref: AbilityRef;
+  readonly def: AbilityDef;
+  /** The fighter it comes from, for the picker. */
+  readonly kitLabel: string;
+}
+
+const kitLabel = (kitId: string): string => {
+  const s = kitId.replace(/-kit$/, '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+/** Every ability that can be put in a custom fighter's slots. */
+export function abilityPool(kits: Readonly<Record<string, AbilityKit>> = ABILITY_KITS): PoolEntry[] {
+  const out: PoolEntry[] = [];
+  for (const [kitId, kit] of Object.entries(kits)) {
+    if (!isLendable(kitId)) continue;
+    for (const slot of ABILITY_SLOTS) {
+      const def = kit[slot];
+      if (def) out.push({ ref: { kit: kitId, slot }, def, kitLabel: kitLabel(kitId) });
+    }
+  }
+  return out;
+}
+
+const isSlot = (v: unknown): v is AbilitySlot => (ABILITY_SLOTS as readonly unknown[]).includes(v);
+
+function cleanRef(raw: unknown, kits: Readonly<Record<string, AbilityKit>>): AbilityRef | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { kit, slot } = raw as Record<string, unknown>;
+  if (typeof kit !== 'string' || !isLendable(kit) || !kits[kit] || !isSlot(slot) || !kits[kit]![slot]) return null;
+  return { kit, slot };
+}
+
+const slug = (s: string): string =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24);
+
+/** The id a new custom fighter gets from its name (unique among `taken`). */
+export function newCustomId(name: string, taken: ReadonlySet<string>): string {
+  const base = `${CUSTOM_PREFIX}${slug(name) || 'fighter'}`;
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+/**
+ * Keep a custom fighter only if it is whole and valid against the library it will be built from: a known base with a premium body, a name, and a real ability
+ * in every slot. Anything unknown is dropped rather than repaired, and an invalid fighter is dropped entirely (null).
+ */
+export function cleanCustomFighter(
+  raw: unknown,
+  lib: CharacterLibrary,
+  kits: Readonly<Record<string, AbilityKit>> = ABILITY_KITS,
+): CustomFighter | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const id = typeof r.id === 'string' && /^custom-[a-z0-9-]{1,40}$/.test(r.id) ? r.id : null;
+  const name =
+    typeof r.name === 'string'
+      ? r.name
+          .replace(/\p{Cc}/gu, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, NAME_MAX)
+      : '';
+  const base = typeof r.base === 'string' ? lib.characters[r.base] : undefined;
+  if (!id || !name || !base || base.id.startsWith(CUSTOM_PREFIX) || !base.capabilities.isPlayable) return null;
+  if (!base.abilityKit) return null;
+  const abilities = {} as Record<AbilitySlot, AbilityRef>;
+  const given = typeof r.abilities === 'object' && r.abilities !== null ? (r.abilities as Record<string, unknown>) : {};
+  for (const slot of ABILITY_SLOTS) {
+    const ref = cleanRef(given[slot], kits);
+    if (!ref) return null;
+    abilities[slot] = ref;
+  }
+  const colour = r.skinColour;
+  const skinColour =
+    typeof colour === 'number' && Number.isInteger(colour) && colour >= 0 && colour <= 0xffffff ? colour : null;
+  return { id, name, base: base.id, skinColour, parts: cleanParts(r.parts), abilities };
+}
+
+/** A new custom fighter that starts as a copy of a built-in one (its own abilities, no parts). Null when the base has no kit. */
+export function startFrom(
+  base: string,
+  name: string,
+  taken: ReadonlySet<string>,
+  lib: CharacterLibrary,
+  kits: Readonly<Record<string, AbilityKit>> = ABILITY_KITS,
+): CustomFighter | null {
+  const def = lib.characters[base];
+  const kit = def?.abilityKit ? kits[def.abilityKit] : undefined;
+  if (!def?.abilityKit || !kit) return null;
+  const abilities = {} as Record<AbilitySlot, AbilityRef>;
+  for (const slot of ABILITY_SLOTS) {
+    // A kit without a fifth ability repeats its first one there.
+    abilities[slot] = { kit: def.abilityKit, slot: kit[slot] ? slot : 'a1' };
+  }
+  return cleanCustomFighter(
+    { id: newCustomId(name, taken), name, base, skinColour: null, parts: {}, abilities },
+    lib,
+    kits,
+  );
+}
+
+/** The kit a custom fighter fights with: each slot filled with the borrowed ability. */
+export function composeKit(
+  f: CustomFighter,
+  lib: CharacterLibrary,
+  kits: Readonly<Record<string, AbilityKit>> = ABILITY_KITS,
+): AbilityKit {
+  // The base fighter's kit supplies everything that is not a slot (ultimate charge, passive, icons).
+  const baseKit = kits[lib.characters[f.base]!.abilityKit!]!;
+  const pick = (slot: AbilitySlot): AbilityDef => {
+    const ref = f.abilities[slot];
+    return kits[ref.kit]![ref.slot]!;
+  };
+  return {
+    ...baseKit,
+    a1: pick('a1'),
+    a2: pick('a2'),
+    a3: pick('a3'),
+    a4: pick('a4'),
+    a5: pick('a5'),
+    ult: pick('ult'),
+  };
+}
+
+/** The library entry (a character definition) for a custom fighter: the base fighter with a new identity, parts and kit; every profile is shared by id. */
+export function customCharacter(f: CustomFighter, lib: CharacterLibrary): CharacterDefinition {
+  const base = lib.characters[f.base]!;
+  return {
+    ...base,
+    id: f.id,
+    displayName: f.name,
+    description: `A custom stickman built on ${base.displayName}.`,
+    rig: {
+      ...base.rig,
+      parts: f.parts,
+      ...(f.skinColour !== null ? { skinColour: `#${f.skinColour.toString(16).padStart(6, '0')}` } : {}),
+    },
+    abilityKit: customKitId(f.id),
+  };
+}
+
+/** Put the custom fighters' kits where the ability lookups find them. Built-in kit ids can never be replaced. */
+export function registerCustomKits(list: readonly CustomFighter[], lib: CharacterLibrary): void {
+  const table = ABILITY_KITS as Record<string, AbilityKit>;
+  for (const k of Object.keys(table))
+    if (k.startsWith(CUSTOM_PREFIX) && !list.some((f) => customKitId(f.id) === k)) delete table[k];
+  for (const f of list) table[customKitId(f.id)] = composeKit(f, lib);
+}
+
+/** The library with the custom fighters added (the built-in ones untouched). */
+export function withCustomFighters(lib: CharacterLibrary, list: readonly CustomFighter[]): CharacterLibrary {
+  if (list.length === 0) return lib;
+  return {
+    ...lib,
+    characters: { ...lib.characters, ...Object.fromEntries(list.map((f) => [f.id, customCharacter(f, lib)])) },
+  };
+}
