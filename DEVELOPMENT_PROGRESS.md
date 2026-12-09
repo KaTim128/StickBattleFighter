@@ -1523,3 +1523,8 @@ No `PROTOCOL_VERSION` bump.
 - **Done (implemented and tested):** idle style, move mix, keyframe editing with live pose pictures, reset, TD-239. Custom fighters only.
 - **Tests:** tsc, biome, unit 2189 passed (balance excluded), build, `builder-animation.spec.ts` on desktop and mobile.
 - **Limits:** pose edits only (no timing, no hit-shape change); procedural states not editable; edited Jab not yet watched in a fight screenshot; built-in fighters not editable (owner question open).
+
+## Phases 7, 8, 9: mode registry, Parkour, Zombie Survival (09/12/2026)
+- **Done (implemented and tested):** registry with Game Config on/off switches; Parkour (one course, checkpoints, moving platform, pit, timer, personal best); Zombie Survival (5 waves, 3 zombie kinds, auto-fire and Burst, extraction).
+- **Tests:** tsc, biome, unit 2204 passed (balance excluded), build, e2e for both modes on desktop and mobile.
+- **Limits:** greybox visuals, no sound, single course/arena, single player, difficulty untuned; Survival does not use DX07's real kit (TD-240).

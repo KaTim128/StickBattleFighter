@@ -1855,3 +1855,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** a full timeline editor with timing (timing is gameplay: hit windows come from the move set, so it needs limits and balance review); editing built-in fighters (needs reversible overrides and an online rule).
 - **Trade-offs:** poses are presentation only; hit timing and reach stay the base fighter's, so the drawn reach can disagree with the real hit. Procedural motions (walk, run, jump, guard) are not editable.
 - **Status:** accepted.
+
+## TD-240: Mode registry and two new fun modes (09/12/2026)
+- **Context:** the owner asked for the remaining planned phases together. Game Modes were hard-coded tiles; Parkour and Zombie Survival needed a home.
+- **Decision:** `src/modes/registry.ts` lists every mode (competitive or fun, admin-only or not, own page or not); the Game Modes screen builds the fun row from it. On/off flags are plain numbers (`src/data/modes/mode-flags.ts`) exposed as Game Config settings (`modes.<id>.enabled`), so Local Save, Public Save and restore apply. Parkour and Zombie Survival are separate small pages (`?mode=parkour`, `?mode=survival`) on a shared frame (`src/app/mini-mode.ts`) with pure rule cores (`modes/parkour/sim.ts`, `modes/survival/sim.ts`) and no changes to the fight engine.
+- **Alternatives:** reusing `FightArenaScene` for zombies (rewrite risk for every existing fight, and per-fighter kits); full art.
+- **Trade-offs (honest):** both modes are greybox: simple drawn figures, one course, one arena, no sound, no online. Zombie Survival is DX07-themed but uses its own simple gun and Burst, not DX07's real kit; difficulty is untested by real players (only the wave flow is tested, with an invulnerable DX07). Mode switches are Game Config values, so a switched-off mode needs a published config to apply to everyone.
+- **Status:** accepted (MVP).

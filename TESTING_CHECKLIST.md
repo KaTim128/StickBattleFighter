@@ -1032,3 +1032,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] e2e (desktop and mobile): style, "Make my own" Jab, slider saved, fights without errors, Reset (`tests/e2e/builder-animation.spec.ts`). Screenshot of the editor read by eye.
 - [ ] Not checked by eye: the edited Jab playing in a real fight (only that the fight loads without errors, and the unit test that the edited clip id resolves).
 - [ ] Owner check: feel of edited moves on a phone.
+
+## Game modes, Parkour, Zombie Survival (09/12/2026, TD-240)
+- [x] Unit: registry order/visibility/switches (`tests/unit/modes/registry.test.ts`); parkour rules and a scripted full run of the course (`parkour.test.ts`); survival waves, spawn distance, burst, bites, loss, win (`survival.test.ts`).
+- [x] e2e desktop and mobile: `parkour.spec.ts`, `survival.spec.ts` (load, move, jump/shoot, restart, tile on Game Modes). Screenshots read by eye (mobile project).
+- [ ] Owner checks: how the course and the zombie waves feel to play (difficulty is not tuned), touch controls on a real phone (stick plus JUMP/BURST), no sound yet.

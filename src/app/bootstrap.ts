@@ -1438,6 +1438,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       next.set('play', '');
       window.location.search = next.toString();
     },
+    startMode: (page) => {
+      goFullscreen();
+      const next = new URLSearchParams();
+      next.set('mode', page);
+      if (params.has('mute')) next.set('mute', '');
+      next.set('play', '');
+      window.location.search = next.toString();
+    },
     startHideSeek: () => {
       goFullscreen();
       const next = new URLSearchParams();

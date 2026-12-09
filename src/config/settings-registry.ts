@@ -1,6 +1,7 @@
 import { CLASH } from '../data/combat/clash';
 import { ELECTRIC_STUN } from '../data/combat/electric-stun';
 import { THROWING } from '../data/combat/throwing';
+import { MODE_ENABLED } from '../data/modes/mode-flags';
 import { TOURNAMENT_RULES } from '../data/modes/tournament-rules';
 import { PROP_KINDS } from '../data/objects/props';
 import {
@@ -43,7 +44,20 @@ const def = (
   step: number,
 ): SettingDef => ({ id, group, label, target: target as Record<string, unknown>, key, min, max, step });
 
+const MODE_LABELS: Readonly<Record<string, string>> = {
+  tournament: 'Tournament',
+  battle: '1 vs 1 Battle',
+  '2v2': '2 vs 2',
+  '3v3': 'Tag Team',
+  'hide-seek': 'Hide and Seek Nightmare',
+  parkour: 'Parkour Challenge',
+  survival: 'DX07 Zombie Survival',
+};
+
 export const SETTINGS: readonly SettingDef[] = [
+  ...Object.keys(MODE_ENABLED).map((id) =>
+    def(`modes.${id}.enabled`, 'Game modes', `${MODE_LABELS[id] ?? id}: on (1) or off (0)`, MODE_ENABLED, id, 0, 1, 1),
+  ),
   def(
     'tournament.regulationS',
     'Matches',

@@ -8,6 +8,7 @@ import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
 import { images, registerBuiltIn } from '../assets/image-store';
 import { RATING_KEYS, RATING_LABELS } from '../characters/ratings';
+import { MODES, modeEnabled, visibleModes } from '../modes/registry';
 import { draftPool } from '../modes/team/team-battle';
 import { loadStats, ranking } from '../modes/tournament/tournament-stats';
 import type { OnlineFightInfo } from '../online/online-client';
@@ -82,6 +83,14 @@ export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>>
   'hide-seek': {
     name: 'Hide and Seek Nightmare',
     text: 'Hide in a dark two-storey house for two minutes while Shroud hunts you. No fighting: stay quiet.',
+  },
+  parkour: {
+    name: 'Parkour Challenge',
+    text: 'Race a course of platforms, gaps and moving ledges against the clock. Fall and you restart from your last checkpoint.',
+  },
+  survival: {
+    name: 'DX07 Zombie Survival',
+    text: 'Hold out against waves of zombies as DX07, then reach the extraction point.',
   },
   tutorial: {
     name: 'Tutorial',
@@ -163,6 +172,8 @@ export interface FrontEndOptions {
   startTutorial(): void;
   /** Hide and Seek Nightmare (Phase 2): its own page. */
   startHideSeek(): void;
+  /** A fun mode that has its own page (`?mode=<page>`: Parkour, Survival). */
+  startMode(page: string): void;
   /** An online fight begins: save the seat and load the fight page (TD-188). */
   startOnline(info: OnlineFightInfo): void;
   /** The player's own equipped four abilities for a fighter (undefined: the standard four). */
@@ -591,6 +602,7 @@ export class FrontEnd {
     const card = (id: string, name: string, text: string, locked: boolean, onClick: () => void, image?: string) => {
       const b = button(`fe-mode${locked ? ' locked' : ''}`, '', onClick);
       b.dataset.gm = id;
+      b.dataset.category = MODES.find((m) => m.id === id)?.category ?? 'competitive';
       // The picture can be replaced by the administrator (Admin Console › Images): the slot is named after the mode.
       b.dataset.imageSlot = `mode:${id}`;
       b.dataset.builtin = image ?? '';
@@ -605,50 +617,54 @@ export class FrontEnd {
       }
       list.append(b);
     };
-    card(
-      'tournament',
-      'Tournament',
-      this.lore('mode:tournament:desc', MODE_TEXT.tournament!.text),
-      false,
-      () => this.openSelect('tournament'),
-      tournamentCard,
-    );
-    card('battle', '1 vs 1 Battle', this.lore('mode:battle:desc', MODE_TEXT.battle!.text), false, () =>
-      this.openSelect('battle'),
-    );
-    card(
-      '2v2',
-      '2 vs 2',
-      this.lore('mode:2v2:desc', MODE_TEXT['2v2']!.text),
-      false,
-      () => this.openSelect('squad'),
-      squadCard,
-    );
-    card(
-      '3v3',
-      'Tag Team',
-      this.lore('mode:3v3:desc', MODE_TEXT['3v3']!.text),
-      false,
-      () => {
-        this.pool = draftPool(
-          this.o.fighters.map((f) => f.id),
-          Math.random,
-        );
-        this.picks = [];
-        this.teamFor = 'tag';
-        this.show('team');
-      },
-      tagTeamCard,
-    );
-    // Hide and Seek is out of the normal mode list (owner spec 7.1); the administrator keeps it.
-    if (this.o.isAdmin())
+    if (modeEnabled('tournament'))
       card(
-        'hide-seek',
-        'Hide and Seek Nightmare (admin)',
-        this.lore('mode:hide-seek:desc', MODE_TEXT['hide-seek']!.text),
+        'tournament',
+        'Tournament',
+        this.lore('mode:tournament:desc', MODE_TEXT.tournament!.text),
         false,
-        () => this.o.startHideSeek(),
-        hideSeekCard,
+        () => this.openSelect('tournament'),
+        tournamentCard,
+      );
+    if (modeEnabled('battle'))
+      card('battle', '1 vs 1 Battle', this.lore('mode:battle:desc', MODE_TEXT.battle!.text), false, () =>
+        this.openSelect('battle'),
+      );
+    if (modeEnabled('2v2'))
+      card(
+        '2v2',
+        '2 vs 2',
+        this.lore('mode:2v2:desc', MODE_TEXT['2v2']!.text),
+        false,
+        () => this.openSelect('squad'),
+        squadCard,
+      );
+    if (modeEnabled('3v3'))
+      card(
+        '3v3',
+        'Tag Team',
+        this.lore('mode:3v3:desc', MODE_TEXT['3v3']!.text),
+        false,
+        () => {
+          this.pool = draftPool(
+            this.o.fighters.map((f) => f.id),
+            Math.random,
+          );
+          this.picks = [];
+          this.teamFor = 'tag';
+          this.show('team');
+        },
+        tagTeamCard,
+      );
+    // The fun modes (plan Phase 7): from the mode registry, after the competitive ones. Hide and Seek stays admin-only (owner spec 7.1).
+    for (const m of visibleModes(this.o.isAdmin()).filter((x) => x.category === 'fun'))
+      card(
+        m.id,
+        m.id === 'hide-seek' ? 'Hide and Seek Nightmare (admin)' : m.title,
+        this.lore(`mode:${m.id}:desc`, MODE_TEXT[m.id]?.text ?? ''),
+        false,
+        () => (m.id === 'hide-seek' ? this.o.startHideSeek() : this.o.startMode(m.page ?? m.id)),
+        m.id === 'hide-seek' ? hideSeekCard : undefined,
       );
     sec.append(this.carousel(list));
     const row = el('div', 'fe-row');
