@@ -13,6 +13,7 @@ import {
 import type { Parry } from '../../abilities/ability-world';
 import { applyLoadout, type Loadout } from '../../abilities/loadout';
 import { FighterBrain, type Hazard } from '../../ai/fighter-brain';
+import { shouldTargetGenerator } from '../../ai/generator-target';
 import { NavGrid } from '../../ai/nav-grid';
 import { decideProp, PROP_SEEK_M } from '../../ai/prop-plan';
 import { showmanship } from '../../ai/showmanship';
@@ -103,6 +104,7 @@ import { firmHoldS } from '../../physics/climbing';
 import { canStartJump, stepHop, stepVelocity } from '../../physics/movement';
 import { PhysicsWorld } from '../../physics/physics-world';
 import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
+import { tiltedPoint } from '../../rendering/body-anchor';
 import { DebrisView } from '../../rendering/debris-view';
 import { OcclusionFader } from '../../rendering/occlusion-fader';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
@@ -2951,6 +2953,28 @@ export class FightArenaScene implements ArenaScene {
       ? showmanship(this.difficulty, c.hp / c.stats.maxHp, p.combatant.hp / p.combatant.stats.maxHp)
       : this.difficulty;
     this.stepAiBeam(f, stepS, diff);
+    // Auto Repair: its foe's generator is a target in its own right when cutting it is an advantage (see shouldTargetGenerator).
+    const engine = this.abilities?.world.repairs.find((r) => r.casterId === p.name && !r.wireCut && r.hp > 0);
+    const engineDef = engine?.def.delivery.type === 'repair' ? engine.def.delivery : null;
+    const goForEngine =
+      sees &&
+      engine !== undefined &&
+      engineDef !== null &&
+      shouldTargetGenerator({
+        selfX: f.x,
+        selfY: f.y,
+        foeX: p.x,
+        foeY: p.y,
+        engineX: engine.x,
+        engineY: engine.y,
+        engineFrac: engine.hp / engineDef.engineHp,
+        foeHpFrac: p.combatant.hp / p.combatant.stats.maxHp,
+        selfHpFrac: c.hp / c.stats.maxHp,
+        smartness: diff.punishSkill,
+        alreadyTargeting: this.aiOnGenerator.has(f.name),
+      });
+    if (goForEngine) this.aiOnGenerator.add(f.name);
+    else this.aiOnGenerator.delete(f.name);
     const out = brain.think({
       timeS: this.simTimeS,
       self: {
@@ -2963,28 +2987,42 @@ export class FightArenaScene implements ArenaScene {
         hpFrac: c.hp / c.stats.maxHp,
         maxHp: c.stats.maxHp,
       },
-      target: sees
+      target: goForEngine
         ? {
-            x: p.x,
-            y: p.y,
-            vx: pv.x,
-            vy: pv.y,
-            floorM: p.hop.floorM ?? 0,
-            hpFrac: p.combatant.hp / p.combatant.stats.maxHp,
-            down: pc === 'knockdown' || pc === 'gettingUp',
-            // Openings: stunned, blinded, or stuck in a landing squat.
-            helpless: pc === 'stunned' || p.combatant.blinded || p.landHoldS > 0,
-            attacking: !this.isFrozen(p) && (p.combo.attack !== null || (p.caster?.cast ?? null) !== null),
-            cursed: p.combatant.decayLeftS > 0,
-            maxHp: p.combatant.stats.maxHp,
-            // In the recovery of a blow it has thrown (A3): past the active frames of its attack.
-            recovering:
-              p.combo.attack !== null &&
-              p.combo.progress * attackDuration(p.combo.attack) > p.combo.attack.windupS + p.combo.attack.activeS,
-            frozen: this.isFrozen(p),
-            toxicity: p.combatant.toxicityStacks,
+            x: engine!.x,
+            y: engine!.y,
+            vx: 0,
+            vy: 0,
+            floorM: 0,
+            hpFrac: engine!.hp / engineDef!.engineHp,
+            down: false,
+            helpless: false,
+            attacking: false,
+            cursed: false,
+            toxicity: 0,
           }
-        : null,
+        : sees
+          ? {
+              x: p.x,
+              y: p.y,
+              vx: pv.x,
+              vy: pv.y,
+              floorM: p.hop.floorM ?? 0,
+              hpFrac: p.combatant.hp / p.combatant.stats.maxHp,
+              down: pc === 'knockdown' || pc === 'gettingUp',
+              // Openings: stunned, blinded, or stuck in a landing squat.
+              helpless: pc === 'stunned' || p.combatant.blinded || p.landHoldS > 0,
+              attacking: !this.isFrozen(p) && (p.combo.attack !== null || (p.caster?.cast ?? null) !== null),
+              cursed: p.combatant.decayLeftS > 0,
+              maxHp: p.combatant.stats.maxHp,
+              // In the recovery of a blow it has thrown (A3): past the active frames of its attack.
+              recovering:
+                p.combo.attack !== null &&
+                p.combo.progress * attackDuration(p.combo.attack) > p.combo.attack.windupS + p.combo.attack.activeS,
+              frozen: this.isFrozen(p),
+              toxicity: p.combatant.toxicityStacks,
+            }
+          : null,
       hazards: this.hazardsAgainst(f),
       foeCast: this.foeCastOf(p),
       foeFiring: this.abilities?.world.streamFiring(p.name) ?? false,
@@ -4153,6 +4191,14 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** An attack reached its active window: check its hit capsule against other fighters and doors. */
+  /** AI fighters currently going for their foe's generator rather than the foe. */
+  private readonly aiOnGenerator = new Set<string>();
+
+  /** Neck or shoulder anchor that follows the body when it falls (wire plug, back launcher). */
+  private bodyAnchor(f: FighterEntity, h: number): { neckDx: number; neckZ: number; rot: number } {
+    return tiltedPoint(f, h);
+  }
+
   private resolveHit(attacker: FighterEntity, blow: AttackDef): void {
     // Lucky Hat's range boost lengthens the reach of his blows while it lasts.
     const a = attacker.buff?.rangeFactor ? { ...blow, reachM: blow.reachM * attacker.buff.rangeFactor } : blow;
@@ -4226,6 +4272,15 @@ export class FightArenaScene implements ArenaScene {
         if (!blowTouches(capsule, a, cr.x, cr.y, cr.radiusM)) continue;
         connected = true;
         this.abilities.world.ink.hurtCreature(cr.id, a.damage * attacker.def.stats.power, this.abilities);
+      }
+      // Geargrind's generator: a blow that reaches it wears it down, or snaps the wire it is hit through.
+      for (const eng of this.abilities.world.repairs) {
+        const owner = this.fighters.find((o) => o.name === eng.casterId);
+        if (!owner || owner.team === attacker.team) continue;
+        if (!blowTouches(capsule, a, eng.x, eng.y, 0.5)) continue;
+        connected = true;
+        this.abilities.world.hurtEngine(eng.casterId, a.damage * attacker.def.stats.power, this.abilities);
+        this.queueSound('impact-light', 0.6);
       }
     }
 
@@ -5275,7 +5330,7 @@ export class FightArenaScene implements ArenaScene {
             y: r.y,
             ownerX: owner.x,
             ownerY: owner.y,
-            neckZ: owner.view.shoulderRiseM * (owner.def.sizeScale ?? 1),
+            ...this.bodyAnchor(owner, owner.view.shoulderRiseM * (owner.def.sizeScale ?? 1)),
             k: Math.max(0, r.hp / d.engineHp),
             cut: r.wireCut,
             ageS: r.ageS,
@@ -5288,12 +5343,16 @@ export class FightArenaScene implements ArenaScene {
         const d = set.def.delivery;
         if (!owner?.view || d.type !== 'buff' || !d.launchers) return [];
         const l = d.launchers;
+        const anchor = this.bodyAnchor(owner, owner.view.shoulderRiseM * (owner.def.sizeScale ?? 1));
         return set.hp.map((hp, k) => ({
           casterId: set.casterId,
           x: owner.x,
           y: owner.y,
-          shoulderZ: owner.view!.shoulderRiseM * (owner.def.sizeScale ?? 1),
-          side: (k % 2 === 0 ? -1 : 1) as -1 | 1,
+          shoulderZ: anchor.neckZ,
+          dx: anchor.neckDx,
+          rot: anchor.rot,
+          // On his back: the side he is not facing.
+          side: (k % 2 === 0 ? -owner.facing : owner.facing) as -1 | 1,
           k: Math.max(0, hp / l.hp),
           charge: Math.max(0, Math.min(1, 1 - (set.fireInS[k] ?? 0) / l.intervalS)),
           palette: set.def.look?.palette ?? null,

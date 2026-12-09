@@ -1442,3 +1442,15 @@ Known: the engine and wire are hurt by projectiles only (not melee or bursts). B
 | Seed badge top-right of each portrait in the bracket and champion card, flame on seed 1; seeds in the fight banner ("Seed #2 vs #3") | completed and verified in the bracket (screenshot); banner text not screenshotted |
 | Seed badge on the tournament select screen and a separate match-intro card | NOT DONE: the draw happens after selection, so no seed exists on the select screen yet, and the fight has no intro card besides the banner. Needs an owner decision |
 No `PROTOCOL_VERSION` bump (menu and local mode only). Tournaments saved before this change have no id and no seeds, so they are not counted and show no badges.
+
+## 09/12/2026: owner follow-ups after B6 (Gear Grind, per-ability settings, 16-draw, Skip, images)
+| Item | Status |
+|---|---|
+| Gear Grind Mechanical Upgrade: one launcher on his back, drawn behind the body (y-sort bias), foe recovery window of 3 s after a rocket so nobody is knocked down in a loop | completed and verified (unit tests, scene test, screenshots of standing and knocked-down body read; balance not re-run, previous 60% may shift) |
+| Gear Grind wire and launcher follow his body when knocked down (tilt-aware anchor `tiltedPoint`) | completed and verified (screenshots, unit test) |
+| AI attacks Gear Grind's generator when worth it (`shouldTargetGenerator`: smartness, distance, hp, foe not too close) | implemented and unit-verified; NOT watched in a browser fight |
+| Per-ability admin settings: every ability's own delivery and payload values with per-mechanic wording (`ability-settings.ts`); Soul Drain `perHp` default 50 | completed and verified (unit and scene tests); admin screen not checked with a new e2e |
+| 16-fighter draw: larger and roomier on phones (taller rows, spaced pairs, larger text and portraits; scale 0.55 at 805x360, was 0.45) after the owner found the first compact version too tight | completed and verified (e2e `tournament-16-layout`, screenshot read); real phone not checked |
+| Skip also settles the player's own fight in that stage (Skip button now shown while the player has a match; `skipBattles(..., includePlayer)`) | completed and verified (unit test; tournament e2e on desktop). The skipped result is the match's fixed seed coin flip, not a played fight |
+| Admin Images (Lore & Content > Images): upload, replace and history with restore and "use built-in" for the seven game-mode buttons and the menu background; Delete needs the word DELETE typed (checked in the store too); shown on mode cards, title art, splash and loading screen | completed and verified (store unit tests, e2e upload, restore, DELETE gate, reload keeps picture on the mode card). Pictures live in this browser only (IndexedDB); sharing them with players needs the B7 Public Save of assets: PARTIALLY COMPLETED |
+No `PROTOCOL_VERSION` bump.

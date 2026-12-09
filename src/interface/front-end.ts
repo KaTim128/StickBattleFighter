@@ -6,6 +6,7 @@ import tournamentCard from '../../assets/ui/mode-tournament.webp?url';
 import tutorialCard from '../../assets/ui/mode-tutorial.webp?url';
 import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
+import { images, registerBuiltIn } from '../assets/image-store';
 import { RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { draftPool } from '../modes/team/team-battle';
 import type { OnlineFightInfo } from '../online/online-client';
@@ -389,7 +390,10 @@ export class FrontEnd {
     // the game's own buttons, all in the style of the Admin Panel plate (owner, 13/11/2026), in a
     // column under the logo.
     const art = el('div', 'fe-art');
-    art.style.backgroundImage = `url(${titleArt})`;
+    art.dataset.imageSlot = 'menu-background';
+    art.dataset.builtin = titleArt;
+    registerBuiltIn('menu-background', titleArt);
+    art.style.backgroundImage = `url(${images().url('menu-background') ?? titleArt})`;
     const embers = el('div', 'fe-embers');
     for (let i = 0; i < 14; i++) {
       const e = el('span', 'fe-ember');
@@ -586,7 +590,12 @@ export class FrontEnd {
     const card = (id: string, name: string, text: string, locked: boolean, onClick: () => void, image?: string) => {
       const b = button(`fe-mode${locked ? ' locked' : ''}`, '', onClick);
       b.dataset.gm = id;
-      if (image) b.style.backgroundImage = `url("${image}")`;
+      // The picture can be replaced by the administrator (Admin Console › Images): the slot is named after the mode.
+      b.dataset.imageSlot = `mode:${id}`;
+      b.dataset.builtin = image ?? '';
+      registerBuiltIn(`mode:${id}`, image ?? '');
+      const shown = images().url(`mode:${id}`) ?? image ?? '';
+      b.style.backgroundImage = shown ? `url("${shown}")` : '';
       b.setAttribute('aria-label', `${name}. ${text}`);
       b.append(el('strong', 'fe-mode-name', name), el('span', 'fe-mode-text', text));
       if (locked) {
@@ -878,7 +887,10 @@ export class FrontEnd {
     const card = (id: string, name: string, text: string, onClick: () => void, image: string) => {
       const b = button('fe-mode', '', onClick);
       b.dataset.practice = id;
-      b.style.backgroundImage = `url("${image}")`;
+      b.dataset.imageSlot = `mode:${id}`;
+      b.dataset.builtin = image;
+      registerBuiltIn(`mode:${id}`, image);
+      b.style.backgroundImage = `url("${images().url(`mode:${id}`) ?? image}")`;
       b.setAttribute('aria-label', `${name}. ${text}`);
       b.append(el('strong', 'fe-mode-name', name), el('span', 'fe-mode-text', text));
       list.append(b);

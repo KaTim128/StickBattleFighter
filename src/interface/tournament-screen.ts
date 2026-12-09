@@ -104,6 +104,8 @@ export class TournamentScreen {
         const watching = me.ai === true;
         actions.appendChild(el('p', 'tn-note', `${watching ? 'Following' : 'Your match'}: ${me.name} vs ${them.name}`));
         actions.appendChild(button('tn-fight', watching ? 'WATCH' : 'FIGHT', () => this.actions.fight()));
+        // Skip settles this stage's fights, including this one (owner 09/12/2026).
+        actions.appendChild(button('tn-skip-all', 'Skip', () => this.actions.skipAll()));
       } else {
         const open = openAiMatches(state);
         if (out) actions.appendChild(el('p', 'tn-note', `You are out (${playerPlacement(state)}). Follow the rest:`));
@@ -194,8 +196,10 @@ export class TournamentScreen {
     box.bracket.style.transform = '';
     const w = box.bracket.offsetWidth;
     const h = box.bracket.offsetHeight;
-    const k = Math.min(1, box.fit.clientWidth / Math.max(1, w), box.fit.clientHeight / Math.max(1, h));
-    box.bracket.style.transform = k < 1 ? `scale(${k})` : '';
+    // A phone can show the draw larger than its natural size when the width allows (the 16-fighter draw was too small to read).
+    const cap = document.documentElement.classList.contains('short') ? 1.25 : 1;
+    const k = Math.min(cap, box.fit.clientWidth / Math.max(1, w), box.fit.clientHeight / Math.max(1, h));
+    box.bracket.style.transform = k !== 1 ? `scale(${k})` : '';
     box.bracket.dataset.scale = k.toFixed(3);
   }
 
@@ -220,12 +224,14 @@ export class TournamentScreen {
    */
   private bracket(state: TournamentState): HTMLElement {
     const R = state.rounds.length;
-    const W = 170;
-    const GAP = 46;
-    const ROW = 52;
+    // A 16-fighter draw on a phone (owner, 09/12/2026) is packed tighter so the whole draw can be shown larger: narrower boxes and gaps, shorter rows.
+    const compact = R >= 4 && document.documentElement.classList.contains('short');
+    const W = compact ? 152 : 170;
+    const GAP = compact ? 20 : 46;
+    const ROW = compact ? 48 : 52;
     const MH = ROW * 2;
-    const PITCH = MH + 32;
-    const HEAD = 40;
+    const PITCH = MH + (compact ? 16 : 32);
+    const HEAD = compact ? 22 : 40;
     const cols = 2 * (R - 1) + 1;
     const width = cols * W + (cols - 1) * GAP;
     // Which half of the draw a match is in: the final's two feeders are the left and right semi-finals.
@@ -259,7 +265,7 @@ export class TournamentScreen {
       });
     });
     const height = HEAD + shift + bodyH + 60;
-    const grid = el('div', 'tn-bracket tn-sym');
+    const grid = el('div', `tn-bracket tn-sym${compact ? ' tn-compact' : ''}`);
     grid.style.width = `${width}px`;
     grid.style.height = `${height}px`;
     const xOf = (r: number, side: 'L' | 'R' | 'C'): number => colOf(r, side) * (W + GAP);
@@ -311,7 +317,7 @@ export class TournamentScreen {
             row.classList.add('empty');
             row.append(
               el('span', 'tn-face tn-face-empty'),
-              el('span', 'tn-name', m.how === 'bye' && id === null ? 'bye' : 'to be decided'),
+              el('span', 'tn-name', m.how === 'bye' && id === null ? 'bye' : compact ? 'TBD' : 'to be decided'),
             );
           } else {
             row.dataset.entrant = e.id;

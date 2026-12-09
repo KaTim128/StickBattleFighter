@@ -1009,3 +1009,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Online tag team per-crew loadouts (not done).
 - [x] Tournament seeding and statistics (tests/unit/modes/tournament-seeding.test.ts; e2e tests/e2e/tournament.spec.ts: seed badges, counted once, PARTICIPANTS leaderboard).
 - [ ] Owner check: PARTICIPANTS and seed badges on a real phone; two tournaments in a row changing the seeds.
+
+- [ ] Admin > Lore & Content > Images: upload a picture to a game-mode button, restore an older one, Delete only enables after typing DELETE; the mode card and menu background follow (desktop and phone, no layout break).
+- [ ] Tournament Skip while you still have a fight: the stage is settled including your fight.
+- [ ] Top 16 draw on a phone: names and portraits readable, pairs not touching.
+- [ ] Gear Grind: one launcher behind his head; wire and launcher stay attached when he is knocked down; opponents get time to stand between rockets.

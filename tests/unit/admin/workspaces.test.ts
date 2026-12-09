@@ -8,7 +8,7 @@ import {
   workspaceOf,
 } from '../../../src/admin/workspaces';
 
-const ALL_TABS: AdminTab[] = ['clash', 'fighters', 'config', 'lore', 'presets', 'permanent', 'history'];
+const ALL_TABS: AdminTab[] = ['clash', 'fighters', 'config', 'lore', 'images', 'presets', 'permanent', 'history'];
 
 describe('admin workspaces (plan Phase 2)', () => {
   it('holds every existing pane exactly once', () => {

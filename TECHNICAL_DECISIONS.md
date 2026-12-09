@@ -1810,3 +1810,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Alternatives:** counting every settled match as it happens (rejected: abandoned tournaments would count); server-side statistics (no server progression exists yet).
 - **Trade-offs:** statistics are per browser; older saved tournaments carry no id or seeds and are not counted. No protocol change.
 - **Status:** accepted.
+
+## TD-233: Admin-managed pictures kept in the browser (09/12/2026)
+- **Context:** the owner wants to replace game-mode button pictures and the menu background from the Admin Console, with history, restore and a typed-DELETE delete.
+- **Decision:** `src/assets/image-store.ts` keeps the files in IndexedDB and the version list in localStorage; screens bind to slots (`data-image-slot`) and `apply-images.ts` redraws them on change. The built-in art is never modified; "Use built-in" returns to it. Limits: 1 MB, PNG/JPEG/WebP, 30 versions per slot.
+- **Alternatives:** publishing straight to GitHub (needs the B7 asset Public Save and Worker route, not built yet).
+- **Trade-off:** pictures are per browser and are not seen by other players until B7. Status: accepted.

@@ -18,6 +18,7 @@ import { fighterRatings, RATING_KEYS, RATING_LABELS } from '../characters/rating
 import { playableFighters } from '../characters/roster';
 import { CAPABILITY_KEYS, type CharacterLibrary } from '../characters/schema';
 import { clashEntry, rankClash } from '../combat/clash-ranking';
+import { abilitySettings } from '../config/ability-settings';
 import { rosterProblems } from '../config/config-check';
 import {
   ABILITY_FIELDS,
@@ -40,22 +41,6 @@ import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../
  * override (`src/characters/overrides.ts`). Field keys say where a value goes:
  * `def:<path>`, `stats:<path>`, `ai:<path>`, `move:<moveId>:<path>`, `ab:<slot>:<path>`.
  */
-
-/** Numeric and on/off settings of an ability's delivery (its mechanics), by path. */
-function deliveryFields(def: AbilityDef): [string, number | boolean][] {
-  const out: [string, number | boolean][] = [];
-  const walk = (o: unknown, path: string): void => {
-    if (o === null || typeof o !== 'object') return;
-    for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
-      if (k === 'type' || k === 'character') continue;
-      const p = `${path}.${k}`;
-      if (typeof v === 'number' || typeof v === 'boolean') out.push([p, v]);
-      else if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, p);
-    }
-  };
-  walk(def.delivery, 'delivery');
-  return out;
-}
 
 /** The ability kit as the PUBLIC config has it (the local changes are laid over this). */
 const publicKit = (id: string, kitId: string | null | undefined) =>
@@ -168,14 +153,15 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                   a.payload.heavy,
                   changes['payload.heavy'],
                 ),
-                ...deliveryFields(a).map(([p, v]) =>
+                // This ability's own mechanics (owner, 09/12/2026): each one named for what it does in THIS ability, with limits that fit it.
+                ...abilitySettings(a).map((m) =>
                   field(
-                    `ab:${slot}:${p}`,
-                    `Mechanics: ${words(p.split('.').slice(1).join(' '))}`,
-                    typeof v === 'boolean' ? 'bool' : 'number',
-                    v,
-                    changes[p],
-                    typeof v === 'number' ? [0, 10000, 0.05] : undefined,
+                    `ab:${slot}:${m.path}`,
+                    m.named ? m.spec.label : `Mechanics: ${m.spec.label}`,
+                    typeof m.value === 'boolean' ? 'bool' : 'number',
+                    m.value,
+                    changes[m.path],
+                    typeof m.value === 'number' ? [m.spec.min, m.spec.max, m.spec.step] : undefined,
                   ),
                 ),
               ],

@@ -332,6 +332,8 @@ export interface LauncherSet {
   ageS: number;
   readonly hp: number[];
   readonly fireInS: number[];
+  /** Foes a rocket was just sent at, and the set age until which none is aimed at them again. */
+  readonly spared: Map<string, number>;
 }
 
 export interface Drone {
@@ -1947,6 +1949,7 @@ export class AbilityWorld {
             hp: Array.from({ length: n }, () => d.launchers!.hp),
             // The launchers fire in turn, spread across the interval.
             fireInS: Array.from({ length: n }, (_, k) => d.launchers!.intervalS * (0.5 + k / n)),
+            spared: new Map(),
           });
         }
         if (d.summon) host.summon?.(casterId, d.summon);
@@ -2481,11 +2484,18 @@ export class AbilityWorld {
   }
 
   /** The nearest hittable enemy of the caster within `rangeM` of `at`, or null. */
-  private nearestEnemy(casterId: string, at: Vec2, rangeM: number, host: AbilityHost): AbilityTarget | null {
+  private nearestEnemy(
+    casterId: string,
+    at: Vec2,
+    rangeM: number,
+    host: AbilityHost,
+    allow?: (t: AbilityTarget) => boolean,
+  ): AbilityTarget | null {
     let best: AbilityTarget | null = null;
     let bestD = rangeM;
     for (const f of host.fighters()) {
       if (this.friendly(f, casterId, host) || !f.hittable) continue;
+      if (allow && !allow(f)) continue;
       if (host.sees && !host.sees(casterId, f.id)) continue; // blinded or in the dark: no target found
       const dd = Math.hypot(f.x - at.x, f.y - at.y);
       if (dd <= bestD) {
@@ -4829,6 +4839,23 @@ export class AbilityWorld {
     }
   }
 
+  /** A blow or burst reaches a caster's Auto Repair engine: it loses `damage` durability (it goes down at 0 on the next update). */
+  hurtEngine(casterId: string, damage: number, host: AbilityHost): void {
+    const r = this.repairs.find((x) => x.casterId === casterId);
+    if (!r || r.hp <= 0) return;
+    r.hp -= damage;
+    host.emit({
+      kind: 'impact',
+      ability: r.def.id,
+      look: r.def.look,
+      vfx: 'drone-hit',
+      sfx: r.def.sfx.impact,
+      x: r.x,
+      y: r.y,
+      radiusM: 0.4,
+    });
+  }
+
   /** Mechanical Upgrade: each living launcher fires a rocket at the nearest enemy every interval, marked on the ground first. */
   private updateLaunchers(dtS: number, host: AbilityHost): void {
     for (let i = this.launchers.length - 1; i >= 0; i--) {
@@ -4846,12 +4873,19 @@ export class AbilityWorld {
         if ((set.hp[k] ?? 0) <= 0) continue;
         set.fireInS[k] = (set.fireInS[k] ?? 0) - dtS;
         if ((set.fireInS[k] ?? 0) > 0) continue;
-        const foe = this.nearestEnemy(set.casterId, owner, l.rangeM, host);
+        const foe = this.nearestEnemy(
+          set.casterId,
+          owner,
+          l.rangeM,
+          host,
+          (t) => (set.spared.get(t.id) ?? 0) <= set.ageS,
+        );
         if (!foe) {
           set.fireInS[k] = 0.3; // nobody in range: try again soon
           continue;
         }
         set.fireInS[k] = l.intervalS;
+        set.spared.set(foe.id, set.ageS + l.rocket.telegraphS + l.foeRecoveryS);
         const def: AbilityDef = {
           ...set.def,
           id: `${set.def.id}-rocket`,

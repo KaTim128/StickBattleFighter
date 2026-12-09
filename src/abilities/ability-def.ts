@@ -967,6 +967,8 @@ export interface BuffDelivery {
     readonly share: number;
     readonly intervalS: number;
     readonly rangeM: number;
+    /** After a rocket is sent at someone, no further rocket is aimed at them for this long (so they can stand up and get away). */
+    readonly foeRecoveryS: number;
     readonly rocket: { readonly payload: AbilityPayload; readonly radiusM: number; readonly telegraphS: number };
   };
   /** Raises minions as it begins (Death's Dominion's extra undead). */

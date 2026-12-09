@@ -43,7 +43,7 @@ export const NECRO_KIT: AbilityKit = {
       strength: 200,
       impact: 'knuckle-light',
       soulSkeletons: {
-        perHp: 15,
+        perHp: 50,
         summon: {
           character: 'skeleton-warrior',
           count: 1,

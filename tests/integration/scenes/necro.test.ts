@@ -103,12 +103,30 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     scenes.clear();
   });
 
-  it('Soul Drain: every 15 HP really removed raises one 8 s skeleton at a random spot, capped apart from the ultimate', async () => {
+  it('Soul Drain: an admin change to the HP per skeleton changes how many are raised', async () => {
+    const { scene, scenes } = await setup({ x: 13, y: 13 }, { x: 18, y: 13 });
+    const necro = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    const sk = K.a1.payload.soulSkeletons!;
+    const tuned = { ...K.a1.payload, soulSkeletons: { ...sk, perHp: 20 } };
+    let removed = 0;
+    for (let i = 0; i < 2; i++) {
+      const before = foe.combatant.hp;
+      scene.abilities!.hitFighter(necro.name, foe.name, tuned, { x: 1, y: 0 });
+      removed += before - foe.combatant.hp;
+    }
+    const raised = soulSkeletons(scene, necro).length;
+    expect(raised).toBe(Math.min(sk.summon.maxAlive, Math.floor(removed / 20)));
+    expect(raised).toBeGreaterThan(Math.floor(removed / 50));
+    scenes.clear();
+  }, 60_000);
+
+  it('Soul Drain: every 50 HP really removed raises one 8 s skeleton at a random spot, capped apart from the ultimate', async () => {
     const { scene, scenes, run } = await setup({ x: 13, y: 13 }, { x: 18, y: 13 });
     const necro = scene.playerFighter;
     const foe = scene.dummyFighter;
     const p = K.a1.payload.soulSkeletons!;
-    expect(p.perHp).toBe(15);
+    expect(p.perHp).toBe(50);
     expect(p.summon.lifeS).toBe(8);
     let removed = 0;
     for (let i = 0; i < 3; i++) {
@@ -116,7 +134,7 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
       scene.abilities!.hitFighter(necro.name, foe.name, K.a1.payload, { x: 1, y: 0 });
       removed += before - foe.combatant.hp;
     }
-    expect(soulSkeletons(scene, necro)).toHaveLength(Math.min(p.summon.maxAlive, Math.floor(removed / 15)));
+    expect(soulSkeletons(scene, necro)).toHaveLength(Math.min(p.summon.maxAlive, Math.floor(removed / p.perHp)));
     expect(soulSkeletons(scene, necro).length).toBeGreaterThan(0);
     // Blocked or missed damage removes nothing, so it raises nothing.
     const n = soulSkeletons(scene, necro).length;

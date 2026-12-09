@@ -248,8 +248,10 @@ export interface AbilityVfxInput {
     readonly y: number;
     readonly ownerX: number;
     readonly ownerY: number;
-    /** The owner's neck height over the floor. */
+    /** The owner's neck height over the floor, and how far the neck is shifted sideways on screen when the body is tilted. */
     readonly neckZ: number;
+    readonly neckDx: number;
+    readonly rot: number;
     readonly k: number;
     readonly cut: boolean;
     readonly ageS: number;
@@ -261,6 +263,9 @@ export interface AbilityVfxInput {
     readonly x: number;
     readonly y: number;
     readonly shoulderZ: number;
+    /** Sideways screen shift and tilt of the body it is bolted to (a fallen body carries it along). */
+    readonly dx: number;
+    readonly rot: number;
     readonly side: -1 | 1;
     readonly k: number;
     readonly charge: number;
@@ -520,7 +525,7 @@ export class AbilityVfx {
   private minesDrawn = 0;
 
   /** The depth-sorted layer for the next landmine this frame (falls back to the air layer when there is no actor layer). */
-  private mineLayer(c: { x: number; y: number }, fallback: Graphics): Graphics {
+  private mineLayer(c: { x: number; y: number }, fallback: Graphics, bias = 0): Graphics {
     if (!this.actorsLayer) return fallback;
     let layer = this.mineLayers[this.minesDrawn];
     if (!layer) {
@@ -529,7 +534,7 @@ export class AbilityVfx {
       this.actorsLayer.addChild(layer);
     }
     this.minesDrawn++;
-    layer.zIndex = iso(c.x, c.y, 0).y;
+    layer.zIndex = iso(c.x, c.y, 0).y + bias;
     return layer;
   }
 
@@ -2094,7 +2099,8 @@ export class AbilityVfx {
     for (const en of input.engines ?? []) this.drawEngine(f, g, en, t);
 
     // Mechanical Upgrade: a shoulder-mounted rocket launcher on each side, drawn as shaded hardware.
-    for (const ln of input.launchers ?? []) this.drawLauncher(f, g, ln, t);
+    // The launcher is on his back: it is drawn in the fighters' depth sort just behind him, so his head and body cover its base.
+    for (const ln of input.launchers ?? []) this.drawLauncher(f, this.mineLayer(ln, g, -0.05), ln, t);
 
     // Combat drone: a small hovering disc with a turning rotor, a red-orange eye that tracks its target, and a thin
     // cracking-up look as its durability falls.
@@ -2703,7 +2709,8 @@ export class AbilityVfx {
       en.k > 0.5 ? 0x6bd36b : en.k > 0.25 ? 0xe8c24a : 0xe0503a,
     );
     // The cable: a thick dark sheath with a lighter core, a plug at the neck and a socket on the engine.
-    const neck = iso(en.ownerX, en.ownerY, en.neckZ);
+    const neck0 = iso(en.ownerX, en.ownerY, en.neckZ);
+    const neck = { x: neck0.x + en.neckDx, y: neck0.y };
     const sock = P(-hx, 0, hz * 0.75);
     if (!en.cut) {
       const mid = { x: (neck.x + sock.x) / 2, y: Math.max(neck.y, sock.y) + 0.22 };
@@ -2763,7 +2770,7 @@ export class AbilityVfx {
       const u = k / split;
       const rise = 0.4 + u * u * 6;
       const o = launcher ? iso(launcher.x, launcher.y, launcher.shoulderZ + rise) : iso(tg.x, tg.y, 6);
-      pos = { x: o.x + (launcher ? launcher.side * 0.3 : 0), y: o.y };
+      pos = { x: o.x + (launcher ? launcher.side * 0.3 + launcher.dx : 0), y: o.y };
       dirY = -1;
       this.emitAt(launcher?.x ?? tg.x, launcher?.y ?? tg.y, (launcher?.shoulderZ ?? 1) + rise, 2, 0.3, 0.45, 0.12);
     } else {
@@ -2854,9 +2861,10 @@ export class AbilityVfx {
     t: number,
   ): void {
     const pal = ln.palette ?? FIRE;
-    const c = iso(ln.x, ln.y, ln.shoulderZ + 0.08);
-    const lean = ln.side * 0.45; // radians away from vertical, outward
-    const base = { x: c.x + ln.side * 0.26, y: c.y };
+    const c0 = iso(ln.x, ln.y, ln.shoulderZ + 0.08);
+    const c = { x: c0.x + ln.dx, y: c0.y };
+    const lean = ln.side * 0.45 + ln.rot; // away from the body's up, turning with it
+    const base = { x: c.x + Math.cos(ln.rot) * ln.side * 0.26, y: c.y + Math.sin(ln.rot) * ln.side * 0.26 };
     // Local: a along the tube (up), b across it.
     const P = (a: number, b: number) => ({
       x: base.x + Math.sin(lean) * a + Math.cos(lean) * b,

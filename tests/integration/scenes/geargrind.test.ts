@@ -89,7 +89,7 @@ describe('Geargrind (owner, 08/12/2026): Auto Repair, Mechanical Upgrade and the
     const lost = before - me.combatant.hp;
     const hp = world.launchers[0]!.hp;
     expect(lost).toBeGreaterThan(0);
-    expect(hp[0]! + hp[1]!).toBeLessThan(160);
+    expect(hp[0]!).toBeLessThan(80);
     // The rockets come for the opponent.
     const foeHp = foe.combatant.hp;
     run(6);

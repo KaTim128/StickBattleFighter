@@ -1,3 +1,4 @@
+import { builtInImage, DELETE_WORD, IMAGE_LIMITS, IMAGE_SLOTS, images } from '../assets/image-store';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
@@ -201,6 +202,7 @@ export class AdminConsole {
     else if (this.tab === 'clash') this.clashPane();
     else if (this.tab === 'config') this.configPane();
     else if (this.tab === 'lore') this.lorePane();
+    else if (this.tab === 'images') this.imagesPane();
     else if (this.tab === 'presets') this.presetsPane();
     else if (this.tab === 'permanent') this.permanentPane();
     else this.historyPane();
@@ -353,6 +355,175 @@ export class AdminConsole {
         this.o.openFighterConfig();
       }),
     );
+  }
+
+  // ---- Images: game-mode buttons and the menu background (owner, 09/12/2026)
+
+  /** Slot and version whose delete box is open, and the preview pictures already made for the history. */
+  private deleting: { slot: string; id: string } | null = null;
+  private readonly thumbs = new Map<string, string>();
+  private imageNote = '';
+
+  private imagesPane(): void {
+    const store = images();
+    this.body.append(
+      el(
+        'p',
+        'ac-line',
+        `Replace the picture on a game-mode button or on the menu background. Every upload is kept in the history so any earlier picture can be brought back. PNG, JPEG or WebP, up to ${(IMAGE_LIMITS.maxBytes / 1_048_576).toFixed(0)} MB. Pictures are kept in this browser and show at once on this device; the built-in art is never touched.`,
+      ),
+    );
+    if (this.imageNote) this.body.append(el('p', 'ac-line ac-image-note', this.imageNote));
+    const list = el('div', 'ac-scroll ac-images');
+    let group = '';
+    for (const slot of IMAGE_SLOTS) {
+      if (slot.group !== group) {
+        group = slot.group;
+        list.append(el('strong', 'ac-line ac-image-group', group));
+      }
+      const state = store.slot(slot.id);
+      const card = el('div', 'ac-item ac-image');
+      card.dataset.slot = slot.id;
+      const head = el('div', 'ac-row');
+      const shown = store.url(slot.id) ?? builtInImage(slot.id);
+      const preview = el('span', 'ac-image-preview');
+      if (shown) preview.style.backgroundImage = `url("${shown}")`;
+      head.append(
+        preview,
+        el('strong', 'ac-image-name', slot.label),
+        el('span', 'ac-small', state.active ? 'Custom picture on show' : 'Built-in picture on show'),
+      );
+      const file = el('input');
+      file.type = 'file';
+      file.accept = IMAGE_LIMITS.types.join(',');
+      file.hidden = true;
+      file.className = 'ac-image-file';
+      file.addEventListener('change', () => {
+        const f = file.files?.[0];
+        if (f) void this.imageDo(() => store.upload(slot.id, f).then(() => `Uploaded ${f.name} for ${slot.label}.`));
+      });
+      const actions = el('div', 'ac-row');
+      actions.append(
+        file,
+        btn(
+          state.history.length ? 'Upload a new picture' : 'Upload a picture',
+          () => file.click(),
+          'ac-btn ac-image-upload',
+        ),
+      );
+      if (state.active)
+        actions.append(
+          btn(
+            'Use built-in',
+            () =>
+              void this.imageDo(() =>
+                store.useDefault(slot.id).then(() => `${slot.label} shows the built-in picture.`),
+              ),
+            'ac-btn ac-image-default',
+          ),
+        );
+      card.append(head, actions);
+      // The history, newest first: bring any back, or delete it for good (the word DELETE must be typed).
+      if (state.history.length) {
+        const hist = el('div', 'ac-image-history');
+        for (const v of state.history) {
+          const row = el('div', 'ac-row ac-image-version');
+          row.dataset.version = v.id;
+          const thumb = el('span', 'ac-image-thumb');
+          const key = `${slot.id}|${v.id}`;
+          const cached = this.thumbs.get(key);
+          if (cached) thumb.style.backgroundImage = `url("${cached}")`;
+          else
+            void store.previewUrl(slot.id, v.id).then((u) => {
+              if (!u) return;
+              this.thumbs.set(key, u);
+              thumb.style.backgroundImage = `url("${u}")`;
+            });
+          const d = new Date(v.at);
+          const two = (n: number) => String(n).padStart(2, '0');
+          row.append(
+            thumb,
+            el(
+              'span',
+              'ac-small ac-image-meta',
+              `${v.name} · ${(v.size / 1024).toFixed(0)} KB · ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`,
+            ),
+          );
+          if (state.active === v.id) row.append(el('span', 'ac-chip on ac-image-onshow', 'On show'));
+          else
+            row.append(
+              btn(
+                'Restore',
+                () =>
+                  void this.imageDo(() =>
+                    store.restore(slot.id, v.id).then(() => `Restored ${v.name} for ${slot.label}.`),
+                  ),
+                'ac-btn ac-image-restore',
+              ),
+            );
+          row.append(btn('Delete', () => this.openDelete(slot.id, v.id), 'ac-btn ac-image-delete'));
+          hist.append(row);
+          if (this.deleting?.slot === slot.id && this.deleting.id === v.id)
+            hist.append(this.deleteBox(slot.id, v.id, v.name, slot.label));
+        }
+        card.append(hist);
+      }
+      list.append(card);
+    }
+    this.body.append(list);
+  }
+
+  private openDelete(slot: string, id: string): void {
+    this.deleting = { slot, id };
+    this.render();
+  }
+
+  /** The safeguard: the picture goes only when the word DELETE has been typed. */
+  private deleteBox(slot: string, id: string, name: string, label: string): HTMLElement {
+    const box = el('div', 'ac-row ac-image-confirm');
+    const say = el('span', 'ac-small', `Delete ${name} for good? Type ${DELETE_WORD} to confirm.`);
+    const input = el('input', 'ac-image-confirm-input');
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.placeholder = DELETE_WORD;
+    const go = btn(
+      'Delete for good',
+      () =>
+        void this.imageDo(() =>
+          images()
+            .remove(slot, id, input.value)
+            .then(() => `Deleted ${name} from ${label}.`),
+        ),
+      'ac-btn ac-image-confirm-go',
+    );
+    go.disabled = true;
+    input.addEventListener('input', () => {
+      go.disabled = input.value !== DELETE_WORD;
+    });
+    box.append(
+      say,
+      input,
+      go,
+      btn(
+        'Cancel',
+        () => {
+          this.deleting = null;
+          this.render();
+        },
+        'ac-btn ac-image-confirm-cancel',
+      ),
+    );
+    return box;
+  }
+
+  private async imageDo(run: () => Promise<string>): Promise<void> {
+    try {
+      this.imageNote = await run();
+    } catch (e) {
+      this.imageNote = e instanceof Error ? e.message : 'That did not work.';
+    }
+    this.deleting = null;
+    this.render();
   }
 
   // ---- Lore Management: only the selected category, collapsible groups, compact editors

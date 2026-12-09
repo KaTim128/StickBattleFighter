@@ -145,6 +145,17 @@ describe('Geargrind kit', () => {
       expect(a.healed.hp).toBeCloseTo(300, 0);
     });
 
+    it('a blow that reaches the engine wears it down until it goes quiet', () => {
+      const a = arenaHealing();
+      a.world.release('me', GEARGRIND_KIT.a5!, { x: 1, y: 0 }, a.host);
+      const engine = a.world.repairs[0]!;
+      a.world.hurtEngine('me', 50, a.host);
+      expect(engine.hp).toBe(d.engineHp - 50);
+      a.world.hurtEngine('me', 500, a.host);
+      run(a, 0.1);
+      expect(a.world.repairs).toHaveLength(0);
+    });
+
     it('stops when the engine is destroyed by enemy shots', () => {
       const a = arenaHealing();
       a.world.release('me', GEARGRIND_KIT.a5!, { x: 1, y: 0 }, a.host);
@@ -206,7 +217,7 @@ describe('Geargrind kit', () => {
     const rockets = (a: ReturnType<typeof arena>) =>
       a.world.telegraphs.filter((t) => t.def.id === 'mechanicalUpgrade-rocket');
 
-    it('upgrades his armour for 12 s and fires a ground-marked rocket from each living launcher every 4 s', () => {
+    it('upgrades his armour for 12 s and fires a ground-marked rocket from his single back launcher every 4 s', () => {
       const a = arena({ x: 5, y: 0 });
       let buffed = 0;
       a.host.buff = () => {
@@ -217,19 +228,25 @@ describe('Geargrind kit', () => {
       expect(u.durationS).toBe(12);
       expect(u.launchers!.intervalS).toBe(4);
       run(a, 3.95);
-      let fired = 0;
+      expect(a.world.launchers[0]!.hp).toHaveLength(1);
+      const firedAt: number[] = [];
       const seen = new Set<unknown>();
       for (let i = 0; i < 9 * 60; i++) {
         a.world.update(1 / 60, a.host);
         for (const t of rockets(a))
           if (!seen.has(t)) {
             seen.add(t);
-            fired++;
+            firedAt.push(i / 60);
           }
       }
-      // 2 launchers over ~9 s of the remaining 8 s: a rocket each at about 4 s, 8 s (offset by half the interval for the second).
-      expect(fired).toBeGreaterThanOrEqual(3);
-      expect(fired).toBeLessThanOrEqual(5);
+      // One launcher: a rocket about every 4 s of the remaining 8 s.
+      expect(firedAt.length).toBeGreaterThanOrEqual(2);
+      expect(firedAt.length).toBeLessThanOrEqual(3);
+      // A foe a rocket was just sent at is spared long enough to stand up and get away.
+      for (let i = 1; i < firedAt.length; i++)
+        expect(firedAt[i]! - firedAt[i - 1]!).toBeGreaterThanOrEqual(
+          u.launchers!.rocket.telegraphS + u.launchers!.foeRecoveryS - 0.05,
+        );
       // After the 12 s the launchers are gone.
       run(a, 1);
       expect(a.world.launchers).toHaveLength(0);
@@ -241,12 +258,12 @@ describe('Geargrind kit', () => {
       const set = a.world.launchers[0]!;
       const back = a.world.launcherShare('me', 100);
       expect(back).toBeCloseTo(100 * u.launchers!.share, 5);
-      expect(set.hp[0]! + set.hp[1]!).toBeCloseTo(2 * u.launchers!.hp - back, 5);
+      expect(set.hp[0]!).toBeCloseTo(u.launchers!.hp - back, 5);
       // Soak until both are gone: it never gives back more than they had.
       let total = back;
       for (let i = 0; i < 20; i++) total += a.world.launcherShare('me', 200);
-      expect(total).toBeCloseTo(2 * u.launchers!.hp, 5);
-      expect(set.hp).toEqual([0, 0]);
+      expect(total).toBeCloseTo(u.launchers!.hp, 5);
+      expect(set.hp).toEqual([0]);
       run(a, 10);
       expect(rockets(a)).toHaveLength(0);
     });

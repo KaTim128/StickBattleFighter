@@ -1,0 +1,270 @@
+import type { AbilityDef } from '../abilities/ability-def';
+
+/**
+ * The settings of one ability beyond the shared ones (cost, cooldown, wind-up, damage...), found in the ability itself: every number and
+ * on/off switch of its delivery (how it works: radius, duration, speed, counts, buffs, summons, rockets...) and of its payload extras (what it
+ * leaves on a target: skeletons raised per HP drained, a tether's time, decay, slows, pulls...). The labels and limits come from three layers,
+ * most specific first (owner, 09/12/2026: "each ability must have settings appropriate to its own mechanics"):
+ *   1. `ABILITY_SPECIFIC`: this ability's own wording for its own mechanics;
+ *   2. `MECHANIC_SPECIFIC`: what a field means for that kind of delivery (a nova's radius is not a beam's width);
+ *   3. the unit in the field name (`...S` seconds, `...M` metres, `...Mps` metres a second, `...Factor` a multiplier).
+ * The fields are read from the live ability, so a new mechanic shows up without a table edit, and a saved value is applied by path to that
+ * ability only (`kitWithOverrides`), so behaviour, descriptions and the AI that reads the ability all follow at once.
+ */
+export interface SettingSpec {
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+}
+
+export interface AbilitySetting {
+  readonly path: string;
+  readonly value: number | boolean;
+  readonly spec: SettingSpec;
+  /** True when this ability (or its kind of delivery) names the setting itself rather than the unit rule guessing it. */
+  readonly named: boolean;
+}
+
+const s = (label: string, min: number, max: number, step: number): SettingSpec => ({ label, min, max, step });
+
+/** Settings the shared table already shows for every ability. */
+const SHARED = new Set([
+  'payload.damage',
+  'payload.knockbackMps',
+  'payload.stunS',
+  'payload.blindS',
+  'payload.burn.dps',
+  'payload.burn.durationS',
+  'payload.lifesteal',
+  'payload.heavy',
+]);
+
+/** Settings that are looks or wiring, not mechanics an admin would tune. */
+const HIDDEN = /(^|\.)(look|palette|smokeColour|hitFlash)(\.|$)/;
+
+/** 1. An ability's own mechanics, by ability id then full path. */
+export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, SettingSpec>>>> = {
+  soulDrain: {
+    'payload.soulSkeletons.perHp': s('Skeleton raised per HP drained (HP)', 1, 1000, 1),
+    'payload.soulSkeletons.summon.count': s('Skeletons raised each time', 1, 10, 1),
+    'payload.soulSkeletons.summon.lifeS': s('Raised skeleton lifetime (s)', 1, 120, 0.5),
+    'payload.soulSkeletons.summon.maxAlive': s('Most Soul Drain skeletons alive at once', 1, 30, 1),
+    'payload.strength': s('Impact strength', 0, 5000, 10),
+  },
+  soulTether: {
+    'payload.tether.durationS': s('Chain lasts (s)', 0.5, 60, 0.5),
+    'payload.pull.speedMps': s('Pull speed (m/s)', 1, 100, 1),
+    'payload.pull.stopM': s('Pulled to within (m)', 0.2, 10, 0.1),
+  },
+  curseOfDecay: {
+    'payload.decay.durationS': s('Rot lasts (s)', 1, 60, 0.5),
+    'payload.decay.attackFactor': s('Target damage left while rotting (multiplier)', 0.05, 1, 0.05),
+    'payload.decay.defenceFactor': s('Target defence left while rotting (multiplier)', 0.05, 1, 0.05),
+  },
+  skeletalBrute: {
+    'delivery.count': s('Brutes raised', 1, 10, 1),
+    'delivery.lifeS': s('Brute lifetime (s)', 1, 120, 0.5),
+    'delivery.maxAlive': s('Most brutes alive at once', 1, 20, 1),
+  },
+  undeadArmy: {
+    'delivery.count': s('Skeleton warriors raised', 1, 20, 1),
+    'delivery.lifeS': s('Army lifetime (s)', 1, 120, 0.5),
+    'delivery.maxAlive': s('Most warriors alive at once', 1, 40, 1),
+  },
+  deathEruption: {
+    'delivery.radiusM': s('Eruption radius (m)', 0.5, 20, 0.1),
+    'delivery.telegraphS': s('Warning before it bursts (s)', 0.1, 5, 0.05),
+  },
+  rocketFist: {
+    'delivery.reachM': s('Fist reach (m)', 1, 30, 0.5),
+    'delivery.outS': s('Time to reach out (s)', 0.05, 3, 0.05),
+    'delivery.backS': s('Time to pull back (s)', 0.05, 3, 0.05),
+    'delivery.radiusM': s('Fist hit radius (m)', 0.1, 3, 0.05),
+  },
+  combatDrone: {
+    'delivery.durationS': s('Drone lasts (s)', 1, 120, 1),
+    'delivery.hp': s('Drone health', 1, 2000, 5),
+    'delivery.rangeM': s('Drone firing range (m)', 1, 40, 0.5),
+    'delivery.intervalS': s('Seconds between shots', 0.1, 10, 0.1),
+    'delivery.maxAlive': s('Most drones at once', 1, 10, 1),
+    'delivery.shot.payload.damage': s('Drone shot damage', 0, 1000, 1),
+    'delivery.shot.speedMps': s('Drone shot speed (m/s)', 1, 100, 1),
+  },
+  overdrive: {
+    'delivery.stabs': s('Number of strikes', 1, 30, 1),
+    'delivery.stabIntervalS': s('Seconds between strikes', 0.02, 2, 0.02),
+    'delivery.finalFactor': s('Last strike damage (multiplier)', 0.5, 10, 0.1),
+    'delivery.approachSpeedMps': s('Rush speed (m/s)', 1, 100, 1),
+  },
+  reinforcedPlating: {
+    'delivery.durationS': s('Plating lasts (s)', 1, 120, 0.5),
+    'delivery.damageTakenFactor': s('Damage taken while plated (multiplier)', 0.05, 1, 0.05),
+    'delivery.speedFactor': s('Speed while plated (multiplier)', 0.1, 2, 0.05),
+  },
+  autoRepair: {
+    'delivery.durationS': s('Engine runs for (s)', 1, 120, 1),
+    'delivery.hpPerS': s('Health mended per second', 0, 500, 1),
+    'delivery.engineHp': s('Engine durability', 1, 2000, 5),
+    'delivery.wireMaxM': s('Wire snaps beyond (m)', 1, 40, 0.5),
+  },
+  mechanicalUpgrade: {
+    'delivery.durationS': s('Upgrade lasts (s)', 1, 120, 0.5),
+    'delivery.damageTakenFactor': s('Damage taken (multiplier)', 0.05, 1, 0.05),
+    'delivery.speedFactor': s('Speed (multiplier)', 0.1, 2, 0.05),
+    'delivery.launchers.count': s('Back launchers', 1, 4, 1),
+    'delivery.launchers.hp': s('Launcher health', 1, 2000, 5),
+    'delivery.launchers.share': s('Share of his damage the launcher soaks (0 to 1)', 0, 1, 0.05),
+    'delivery.launchers.intervalS': s('Seconds between rockets', 0.5, 30, 0.5),
+    'delivery.launchers.rangeM': s('Rocket range (m)', 1, 60, 0.5),
+    'delivery.launchers.foeRecoveryS': s('Foe spared after a rocket (s, time to stand up and escape)', 0, 30, 0.5),
+    'delivery.launchers.rocket.damage': s('Rocket damage', 0, 1000, 1),
+    'delivery.launchers.rocket.payload.damage': s('Rocket damage', 0, 1000, 1),
+    'delivery.launchers.rocket.payload.knockbackMps': s('Rocket knockback (m/s)', 0, 100, 0.5),
+    'delivery.launchers.rocket.radiusM': s('Rocket blast radius (m)', 0.3, 12, 0.1),
+    'delivery.launchers.rocket.telegraphS': s('Rocket warning before it lands (s)', 0.2, 5, 0.1),
+  },
+  umbralFlight: {
+    'delivery.durationS': s('Flight lasts (s)', 1, 60, 0.5),
+    'delivery.batForm.sizeFactor': s('Bat size (multiplier)', 0.2, 2, 0.05),
+  },
+  batTempest: {
+    'delivery.burst.count': s('Swarm waves', 1, 12, 1),
+    'delivery.burst.gapS': s('Seconds between waves', 0.05, 3, 0.05),
+    'delivery.radiusM': s('Swarm radius (m)', 0.2, 8, 0.1),
+  },
+  voltageRush: {
+    'delivery.stabs': s('Number of stabs', 1, 30, 1),
+    'delivery.zigzag.chainRadiusM': s('Chain to another enemy within (m)', 0.5, 20, 0.5),
+  },
+};
+
+/** 2. What a field means for one kind of delivery, by delivery type then path inside the delivery. */
+export const MECHANIC_SPECIFIC: Readonly<Record<string, Readonly<Record<string, SettingSpec>>>> = {
+  projectile: {
+    speedMps: s('Projectile speed (m/s)', 1, 150, 1),
+    radiusM: s('Projectile hit radius (m)', 0.05, 6, 0.05),
+    maxRangeM: s('Travels up to (m)', 1, 80, 1),
+    bounces: s('Ricochets', 0, 10, 1),
+    'fan.count': s('Projectiles in the fan', 1, 20, 1),
+    'fan.spreadRad': s('Fan spread (radians)', 0, 3.1, 0.05),
+    'burst.count': s('Shots in the burst', 1, 40, 1),
+    'burst.gapS': s('Seconds between burst shots', 0.02, 2, 0.02),
+  },
+  nova: {
+    radiusM: s('Blast radius (m)', 0.5, 25, 0.1),
+    telegraphS: s('Warning before it bursts (s)', 0, 5, 0.05),
+  },
+  buff: {
+    durationS: s('Lasts (s)', 0.5, 120, 0.5),
+    speedFactor: s('Speed while it lasts (multiplier)', 0.1, 3, 0.05),
+    damageTakenFactor: s('Damage taken while it lasts (multiplier)', 0.05, 3, 0.05),
+    outgoingDamageFactor: s('Damage dealt while it lasts (multiplier)', 0.1, 5, 0.05),
+  },
+  summon: {
+    count: s('Summoned each time', 1, 20, 1),
+    lifeS: s('Summon lifetime (s)', 1, 120, 0.5),
+    maxAlive: s('Most alive at once', 1, 40, 1),
+  },
+  vortex: {
+    radiusM: s('Pull radius (m)', 0.5, 20, 0.1),
+    durationS: s('Lasts (s)', 0.5, 60, 0.5),
+    pullMps: s('Pull strength (m/s)', 0, 60, 0.5),
+    tickS: s('Seconds between damage ticks', 0.05, 5, 0.05),
+  },
+  beam: {
+    durationS: s('Beam lasts (s)', 0.2, 30, 0.1),
+    rangeM: s('Beam length (m)', 1, 60, 0.5),
+    widthM: s('Beam width (m)', 0.05, 6, 0.05),
+    tickS: s('Seconds between damage ticks', 0.02, 2, 0.02),
+  },
+  assault: {
+    stabs: s('Number of strikes', 1, 30, 1),
+    stabIntervalS: s('Seconds between strikes', 0.02, 2, 0.02),
+    reachM: s('Strike reach (m)', 0.3, 10, 0.1),
+  },
+  drone: { durationS: s('Lasts (s)', 1, 120, 1), hp: s('Drone health', 1, 2000, 5) },
+  cloud: { lifeS: s('Cloud lasts (s)', 1, 120, 1), radiusM: s('Cloud radius (m)', 0.3, 15, 0.1) },
+  dash: { distanceM: s('Dash distance (m)', 0.5, 40, 0.5), speedMps: s('Dash speed (m/s)', 1, 100, 1) },
+  leap: { maxRangeM: s('Leaps up to (m)', 1, 40, 0.5), peakM: s('Leap height (m)', 0.2, 12, 0.1) },
+  timeStop: { durationS: s('Time stopped for (s)', 0.5, 30, 0.5) },
+  barrier: { durationS: s('Barrier lasts (s)', 0.5, 60, 0.5), hp: s('Barrier health', 1, 5000, 5) },
+};
+
+/** 3. The unit in the field name: a label made from the last words and a sensible limit. */
+const UNIT_RULES: readonly [RegExp, string, number, number, number][] = [
+  [/Mps2$/, ' (m/s²)', 0, 500, 1],
+  [/Mps$/, ' (m/s)', 0, 150, 0.5],
+  [/Rad$/, ' (radians)', 0, 6.3, 0.05],
+  [/RadPerS$/, ' (radians a second)', 0, 60, 0.1],
+  [/PerS$/, ' (per second)', 0, 1000, 1],
+  [/(M)$/, ' (m)', 0, 100, 0.1],
+  [/(S)$/, ' (s)', 0, 120, 0.1],
+  [/Factor$/, ' (multiplier)', 0, 10, 0.05],
+  [/(Hp|hp)$/, '', 0, 10000, 5],
+  [/Kg$/, ' (kg)', 0, 1000, 1],
+];
+
+const words = (x: string): string =>
+  x
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/^./, (c) => c.toUpperCase())
+    .replace(/\bHp\b/, 'Health');
+
+function unitSpec(path: string, value: number): SettingSpec {
+  const parts = path.replace(/^(delivery|payload)\./, '').split('.');
+  const last = parts[parts.length - 1]!;
+  const base = words(last.replace(/(Mps2|Mps|RadPerS|PerS|Rad|Factor|Kg|M|S)$/, '') || last);
+  const where = parts.length > 1 ? `${words(parts[parts.length - 2]!)}: ` : '';
+  for (const [re, unit, lo, hi, step] of UNIT_RULES)
+    if (re.test(last)) return s(`${where}${base}${unit}`, lo, hi, step);
+  if (/^(count|stabs|turns|strikes|bounces|shots)$/.test(last)) return s(`${where}${words(last)}`, 0, 100, 1);
+  return s(`${where}${words(last)}`, 0, Math.max(100, value * 10), value <= 1 ? 0.05 : 1);
+}
+
+/** The label and limits of one setting of one ability. */
+export function settingSpec(
+  abilityId: string,
+  deliveryType: string,
+  path: string,
+  value: number,
+): { spec: SettingSpec; named: boolean } {
+  const own = ABILITY_SPECIFIC[abilityId]?.[path];
+  if (own) return { spec: own, named: true };
+  const inner = path.replace(/^delivery\./, '');
+  const mech = path.startsWith('delivery.') ? MECHANIC_SPECIFIC[deliveryType]?.[inner] : undefined;
+  if (mech) return { spec: mech, named: true };
+  return { spec: unitSpec(path, value), named: false };
+}
+
+/** Every mechanic setting of an ability, in the order they sit in its data. */
+export function abilitySettings(def: AbilityDef): AbilitySetting[] {
+  const out: AbilitySetting[] = [];
+  const walk = (o: unknown, path: string): void => {
+    if (o === null || typeof o !== 'object') return;
+    for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+      if (k === 'type' || k === 'character') continue;
+      const p = `${path}.${k}`;
+      if (SHARED.has(p) || HIDDEN.test(p)) continue;
+      if (typeof v === 'number' || typeof v === 'boolean') {
+        const { spec, named } = settingSpec(def.id, def.delivery.type, p, typeof v === 'number' ? v : 0);
+        // The limits always leave room around the built-in value (a field never opens on a value outside its own range).
+        const fitted =
+          typeof v === 'number' ? { ...spec, min: Math.min(spec.min, v), max: Math.max(spec.max, v * 2) } : spec;
+        out.push({ path: p, value: v, spec: fitted, named });
+      } else if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, p);
+    }
+  };
+  walk(def.delivery, 'delivery');
+  walk(def.payload, 'payload');
+  return out;
+}
+
+/** The label a review row shows for a changed ability setting. */
+export function settingLabel(def: AbilityDef | undefined, path: string): string {
+  if (!def) return `Mechanics: ${words(path.replace(/^(delivery|payload)\./, '').replace(/\./g, ' '))}`;
+  const v = path
+    .split('.')
+    .reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), def);
+  return settingSpec(def.id, def.delivery.type, path, typeof v === 'number' ? v : 0).spec.label;
+}

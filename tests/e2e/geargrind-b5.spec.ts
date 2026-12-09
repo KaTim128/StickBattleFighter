@@ -13,6 +13,7 @@ const cast = (page: Page) => page.evaluate(() => (window as DebugWindow).__stick
 const open = async (page: Page, errors: string[]) => {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.addInitScript(() => localStorage.setItem('stickman-arena.test-hooks', '1'));
   await page.goto('/?mute&scene=training-yard&playerAt=14,13&character=geargrind&fightback=0');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
 };
@@ -62,6 +63,26 @@ test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with 
     await page.waitForTimeout(wait);
     await page.screenshot({ path: `test-results/geargrind-rocket${n}-${testInfo.project.name}.png` });
   }
+  // Knocked down while the launcher is up: it and the wire plug fall with the body instead of floating where he stood.
+  await page.evaluate(() => {
+    const sc = (
+      window as unknown as {
+        __stickmanDebug: {
+          sceneRef: { playerFighter: unknown; dummyFighter: unknown; applyStrike: (...a: unknown[]) => void };
+        };
+      }
+    ).__stickmanDebug.sceneRef;
+    sc.applyStrike(sc.dummyFighter, sc.playerFighter, {
+      damage: 5,
+      heavy: true,
+      knockbackMps: 3,
+      dir: { x: 1, y: 0 },
+      melee: false,
+      impact: 'knuckle-heavy',
+    });
+  });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `test-results/geargrind-down-${testInfo.project.name}.png` });
   expect(errors).toEqual([]);
 });
 

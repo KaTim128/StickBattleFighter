@@ -75,6 +75,9 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-6 | Psion Mindstorm: objects destroyed at the circle edge, damage only inside, Psion still until the last resolves | B4 | build-verified (unit tests at 8 angles); the cast was not watched in a browser |
 | ADD-11 | B5 reworks: Voltar chain, Ink Breath, Goliath/Titan, Necro, Geargrind, 3 vs 3 loadouts, mine depth | B5 | build-verified (tests); Geargrind gameplay-verified on desktop screenshots; online tag loadouts not done |
 | ADD-12 | Tournament statistics, PARTICIPANTS leaderboard, seeding and seed badges | B6 | gameplay-verified for the bracket and champion screens (browser e2e); select-screen badge and intro card not done |
+| ADD-13 | Admin image management (mode buttons, menu background, history, restore, typed-DELETE delete) | owner 09/12/2026 | gameplay-verified in a browser (e2e); per-browser storage only until B7 |
+| ADD-14 | Per-ability admin settings (Soul Drain 1 skeleton per 50 HP) and Gear Grind follow-ups | owner 09/12/2026 | build-verified (unit and scene tests); AI generator targeting not watched |
+| ADD-15 | Top 16 draw readable on phones; Skip includes the player's fight | owner 09/12/2026 | gameplay-verified (e2e, screenshot) |
 | ADD-7, ADD-8 | Throwable damage and config | B3 | gameplay-verified for the desktop simulation |
 | ADD-9 | Admin overlap and spacing | B1 | gameplay-verified |
 | ADD-10 | Ability text from data | B2 | build-verified |

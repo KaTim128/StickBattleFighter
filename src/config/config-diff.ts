@@ -1,7 +1,9 @@
+import type { AbilityDef } from '../abilities/ability-def';
 import { ABILITY_KITS } from '../abilities/kits';
 import { BUILT_IN_LIBRARY } from '../characters/library';
 import { getPath } from '../characters/overrides';
 import { BRAIN_DESIGNS } from '../data/ai/brains';
+import { settingLabel } from './ability-settings';
 import { ABILITY_FIELDS, AI_FIELDS, BRAIN_FIELDS, MOVE_FIELDS, SLOT_TITLE, STAT_FIELDS, words } from './field-tables';
 import { configFromEntries, type FlatEntry, flattenConfig, type GameConfig } from './game-config';
 import { SETTING_DEFAULTS, SETTINGS_BY_ID } from './settings-registry';
@@ -57,7 +59,7 @@ export function builtInValue(fighterId: string, category: Category, sub: string,
 const labelOf = (path: string, table: readonly (readonly [string, string, ...unknown[]])[]): string =>
   table.find((r) => r[0] === path)?.[1] ?? words(path.replace(/\./g, ' '));
 
-function fieldLabel(category: Category, path: string): string {
+function fieldLabel(category: Category, path: string, fighter = '', sub = ''): string {
   if (category === 'stats') return labelOf(path, STAT_FIELDS);
   if (category === 'ai') return labelOf(path, AI_FIELDS);
   if (category === 'brain') return labelOf(path, BRAIN_FIELDS);
@@ -66,7 +68,10 @@ function fieldLabel(category: Category, path: string): string {
     if (path === 'name') return 'Ability name';
     if (path === 'label') return 'Button label';
     const known = ABILITY_FIELDS.find((r) => r[0] === path);
-    return known ? known[1] : `Mechanics: ${words(path.replace(/^delivery\./, '').replace(/\./g, ' '))}`;
+    if (known) return known[1];
+    const char = BUILT_IN_LIBRARY.characters[fighter];
+    const kit = char?.abilityKit ? ABILITY_KITS[char.abilityKit] : undefined;
+    return settingLabel(kit?.[sub as keyof typeof kit] as AbilityDef | undefined, path);
   }
   return words(path.replace(/\./g, ' '));
 }
@@ -123,7 +128,7 @@ export function describeChanges(from: GameConfig, to: GameConfig): ChangeRow[] {
       rows.push({
         kind: 'fighter',
         scope: scopeOf(fighter, category, sub),
-        field: fieldLabel(category, path),
+        field: fieldLabel(category, path, fighter, sub),
         from: show(was),
         to: show(now),
         key,

@@ -1101,6 +1101,14 @@
       .ac-num { flex: 0 0 88px; width: 88px; }
       .ac-review { margin-top: 6px; padding: 8px; border: 1px solid #ff8a3d; border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
       .ac-warn { padding: 6px 8px; border: 1px solid #e07a7a; border-radius: 6px; color: #ffb3b3; }
+      .ac-image { padding: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+      .ac-image-preview { flex: none; width: 72px; height: 40px; border-radius: 6px; background: #1b2030 center / cover no-repeat; border: 1px solid rgba(255, 255, 255, 0.25); }
+      .ac-image-thumb { flex: none; width: 48px; height: 28px; border-radius: 4px; background: #1b2030 center / cover no-repeat; border: 1px solid rgba(255, 255, 255, 0.2); }
+      .ac-image-version { align-items: center; }
+      .ac-image-meta { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+      .ac-image-confirm { align-items: center; padding: 4px 0 4px 8px; border-left: 3px solid #e0503a; }
+      .ac-image-confirm-input { min-height: 34px; width: 110px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.4); color: #fff; font: 700 13px system-ui, sans-serif; }
+      .ac-image-confirm-go:disabled { opacity: 0.4; cursor: not-allowed; }
       .ac-line { margin: 2px 0; } .ac-small { font-size: 11px; opacity: 0.7; }
       .ac-clash-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) auto; gap: 2px 12px; align-items: baseline; }
       .ac-clash-bar { grid-column: 1 / -1; display: block; height: 4px; border-radius: 2px; background: #ff8a3d; opacity: 0.8; }
@@ -1210,6 +1218,24 @@
       html.short .tn-participants { padding: 4px 10px; font-size: 11px; }
       html.short .tn-leave { padding: 4px 10px; font-size: 11px; }
       html.short .tn-stage { font-size: 12px; }
+      /* Phone-sized draw (owner, 09/12/2026: "for a group of 16 make the draw bigger ... not overly small"): the heading and the actions each
+         take one slim row, so the bracket gets the rest of the height and is scaled up less often. */
+      html.short .tournament { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
+      html.short .tn-head { gap: 10px; padding-right: 52px; }
+      html.short .tn-title { font-size: 16px; letter-spacing: 0.12em; }
+      html.short .tn-stage { font-size: 12px; }
+      html.short .tn-actions { flex-wrap: nowrap; gap: 8px; width: 100%; justify-content: center; }
+      html.short .tn-actions .tn-note { display: none; }
+      html.short .tn-actions .tn-latest { flex: 0 1 auto; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 3px 10px; }
+      html.short .tn-actions :is(.tn-fight, .tn-skip-all, .tn-participants, .tn-leave) { min-height: 34px; padding: 4px 16px; font-size: 13px; white-space: nowrap; }
+      html.short .tn-actions .tn-autoplay { font-size: 12px; white-space: nowrap; }
+      html.short .tn-actions .tn-autoplay .ui-switch { min-height: 34px; padding: 3px 10px; }
+      .tn-compact .tn-entry { gap: 7px; padding: 3px 7px; font-size: 13px; }
+      .tn-compact .tn-round-name { white-space: nowrap; }
+      .tn-compact .tn-entry .tn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .tn-compact .tn-face { width: 32px; height: 32px; }
+      .tn-compact .tn-round-name { font-size: 11px; letter-spacing: 0.12em; }
+      .tn-compact .tn-watch-tag { font-size: 9px; padding: 1px 4px; }
       html.short .fe-select { gap: 6px 12px; }
       html.short .fe-h { font-size: 17px; }
       html.short .fe-sel-name { font-size: 20px; }
@@ -1665,7 +1691,7 @@
       /* ===== Loading screen (spec section 9): the menu art, darkened, with a spinner and "Loading..." at the bottom right. ===== */
       #loading-screen {
         position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 28px 24px 0;
-        background: linear-gradient(rgba(5, 6, 9, 0.72), rgba(5, 6, 9, 0.84)), url('./assets/ui/title-menu.webp') center / cover no-repeat, #05060a;
+        background: linear-gradient(rgba(5, 6, 9, 0.72), rgba(5, 6, 9, 0.84)), var(--menu-bg-image, url('./assets/ui/title-menu.webp')) center / cover no-repeat, #05060a;
         transition: opacity 0.35s ease;
       }
       #loading-screen.gone { opacity: 0; pointer-events: none; }

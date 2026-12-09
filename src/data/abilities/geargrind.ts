@@ -194,13 +194,13 @@ export const GEARGRIND_KIT: AbilityKit = {
     },
   },
   // Ultimate: Mechanical Upgrade (owner, 08/12/2026, replacing Overdrive Protocol as the ultimate). His armour is upgraded for 12 s and two rocket
-  // launchers rise over his shoulders. They take part of every blow he suffers, and each fires a rocket at the nearest enemy every 4 s.
+  // launcher is bolted to his back. It takes part of every blow he suffers and fires a rocket at the nearest enemy every 4 s.
   ult: {
     id: 'mechanicalUpgrade',
     name: 'Mechanical Upgrade',
     label: 'UPGRADE',
     description:
-      'Upgrades his armour for {delivery.durationS|secs}: he takes {delivery.damageTakenFactor|down}% less damage. Two rocket launchers rise over his shoulders, each with {delivery.launchers.hp} health that soaks {delivery.launchers.share|pct}% of what he suffers between them, and each fires a rocket at the nearest opponent every {delivery.launchers.intervalS|secs}, marked on the ground first. He can still use his other abilities.',
+      'Upgrades his armour for {delivery.durationS|secs}: he takes {delivery.damageTakenFactor|down}% less damage. A rocket launcher rises on his back with {delivery.launchers.hp} health; it soaks {delivery.launchers.share|pct}% of what he suffers and fires a rocket at the nearest opponent every {delivery.launchers.intervalS|secs}, marked on the ground first. An opponent a rocket has just hit is spared for {delivery.launchers.foeRecoveryS|secs} so they can stand and escape. He can still use his other abilities.',
     icon: 'mechanical-upgrade',
     slot: 'ult',
     staminaCost: 0,
@@ -218,7 +218,8 @@ export const GEARGRIND_KIT: AbilityKit = {
       damageTakenFactor: 0.85,
       plating: true,
       launchers: {
-        count: 2,
+        count: 1,
+        foeRecoveryS: 3,
         hp: 80,
         share: 0.2,
         intervalS: 4,

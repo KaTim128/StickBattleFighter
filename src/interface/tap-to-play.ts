@@ -1,4 +1,5 @@
 import titleArt from '../../assets/ui/title-menu.webp?url';
+import { images } from '../assets/image-store';
 import { enterFullscreen } from './main-menu';
 
 /**
@@ -29,7 +30,9 @@ export function showTapToPlay(parent: HTMLElement = document.body): void {
   splash.setAttribute('role', 'button');
   splash.tabIndex = 0;
   splash.setAttribute('aria-label', 'Tap to play in full screen');
-  splash.style.backgroundImage = `url(${titleArt})`;
+  splash.dataset.imageSlot = 'menu-background';
+  splash.dataset.builtin = titleArt;
+  splash.style.backgroundImage = `url(${images().url('menu-background') ?? titleArt})`;
   const button = document.createElement('div');
   button.className = 'tap-splash-btn';
   button.textContent = 'TAP TO PLAY';

@@ -7,6 +7,7 @@ import { LoadoutStore } from '../abilities/loadout-store';
 import { AdminConsole, type LoreCatalogueEntry } from '../admin/admin-console';
 import { isAdminName } from '../admin/local-access';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
+import { startImages } from '../assets/apply-images';
 import { AmbiencePlayer } from '../audio/ambience';
 import { AudioClip, MusicLoop, musicFor } from '../audio/music';
 import { MusicDirector } from '../audio/music-director';
@@ -293,6 +294,7 @@ function testHooksOn(): boolean {
 }
 
 export async function bootstrap({ container, status, debugPanel }: BootstrapElements): Promise<void> {
+  await startImages(); // the administrator's pictures (mode buttons, menu background) before any screen is built
   const params = new URLSearchParams(window.location.search);
   // The tutorial is always played as Inferno (owner, 03/12/2026): whatever the address says, no other stickman.
   if (params.has('tutorial')) params.set('character', TUTORIAL_FIGHTER);
