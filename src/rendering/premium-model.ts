@@ -87,6 +87,13 @@ export interface PremiumSkin {
   readonly pelvisBall?: boolean;
   /** One glowing eye on the round head (Titan's reference: a white slanted eye). */
   readonly eye?: number;
+  /** Two glowing eyes (Gutrot: yellow-green, owner 10/12/2026). */
+  readonly eyes?: number;
+  /**
+   * A huge sagging belly (Gutrot, owner 10/12/2026): `size` scales it, `exposed` is the raw muscle showing where the skin has split, `torn` the dark
+   * rips across it.
+   */
+  readonly belly?: { readonly size: number; readonly exposed: number; readonly torn: number };
   /**
    * A long cape from the shoulders, black outside with a red lining that shows along its trailing edge and hem, and a high stand-up collar behind the
    * head (Vesper, owner 02/12/2026: a formal vampire, not Aerion's wings).
@@ -208,6 +215,134 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     chestPanel: 0xe9ebef,
     pelvisBall: true,
     eye: 0xffffff,
+  },
+  // Gutrot (owner, 10/12/2026): an extremely large, bloated undead; decaying grey-green skin (greyer than Rawa's swamp green), a massive belly with the raw
+  // muscle showing through, broad shoulders, thick limbs, torn trousers and glowing yellow-green eyes.
+  rotten: {
+    palette: {
+      outline: 0x151a14,
+      skin: 0x7b8777,
+      skinLit: 0xa7b3a1,
+      skinShade: 0x4b5648,
+      skinBack: 0x5d6959,
+      rim: 0xcfd9c7,
+      armour: 0x3c4036,
+      armourLit: 0x5d6354,
+      armourEdge: 0x10130e,
+      seam: null,
+      lava: null,
+      glow: null,
+    },
+    bulk: 1.85,
+    muscle: 1.6,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'bare',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'brute',
+    eyes: 0xd6f23a,
+    belly: { size: 1.25, exposed: 0xa34a48, torn: 0x2a1c1a },
+    garment: { hem: 'tattered', cloth: [0x464b3c, 0x666c58, 0x2b2e25] },
+  },
+  // The Ripper (Gutrot's pouncer, owner 10/12/2026): a lean blue hooded zombie with a ragged hem.
+  ghoul: {
+    palette: {
+      outline: 0x0c1220,
+      skin: 0x4a6aa3,
+      skinLit: 0x7898d2,
+      skinShade: 0x283e63,
+      skinBack: 0x35507f,
+      rim: 0xb2c9f2,
+      armour: 0x22335a,
+      armourLit: 0x435d92,
+      armourEdge: 0x0a0f1c,
+      seam: null,
+      lava: null,
+      glow: null,
+    },
+    bulk: 1.05,
+    muscle: 0.5,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'bare',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'cowl',
+    garment: { hem: 'tattered', cloth: [0x2c4274, 0x4b6aa6, 0x172540] },
+  },
+  // The shambling dead of the horde (owner, 10/12/2026): grey-green, thin, torn trousers, sunken orange eyes.
+  shambler: {
+    palette: {
+      outline: 0x151a14,
+      skin: 0x8c9786,
+      skinLit: 0xb3bdac,
+      skinShade: 0x566052,
+      skinBack: 0x677262,
+      rim: 0xd4ddcc,
+      armour: 0x3f4338,
+      armourLit: 0x5f6556,
+      armourEdge: 0x10130e,
+      seam: null,
+      lava: null,
+      glow: null,
+    },
+    bulk: 1.0,
+    muscle: 0.4,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'bare',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'brute',
+    eyes: 0xff8a3a,
+  },
+  // The Bloat (Vomit Spill's fat zombie): a sickly yellow-green belly the size of a barrel, split and oozing.
+  bloater: {
+    palette: {
+      outline: 0x181d10,
+      skin: 0x95a05f,
+      skinLit: 0xc2cc86,
+      skinShade: 0x5f6a38,
+      skinBack: 0x77824a,
+      rim: 0xe3ecb0,
+      armour: 0x453f2c,
+      armourLit: 0x655d42,
+      armourEdge: 0x14120a,
+      seam: null,
+      lava: null,
+      glow: null,
+    },
+    bulk: 1.6,
+    muscle: 0.8,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'bare',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'brute',
+    eyes: 0xe8ff4a,
+    belly: { size: 1.55, exposed: 0x6e8a2a, torn: 0x242a12 },
   },
   // Death mage: ash-violet skin, violet-black armour with glowing violet seams, a soul core, violet
   // veins and glowing hands; a robe falling from the sash; a hood with two glowing eyes.
@@ -3658,6 +3793,52 @@ export class PremiumModel {
       g.circle(bc.x, bc.y, w * 0.32).fill(this.c(this.P.armourLit));
       if (this.P.seam !== null) fire.circle(bc.x, bc.y, w * 0.2).fill({ color: this.P.seam, alpha: 0.9 });
     }
+    if (this.skin.belly) {
+      // The bloated belly: a huge round mass hanging in front of the hips, split open with raw muscle showing and ragged tears across it.
+      const bl = this.skin.belly;
+      const c = at(0.2, 0.62 * bl.size);
+      const rx = w * 1.1 * bl.size;
+      const ry = w * 0.95 * bl.size;
+      const nx = u.nx * fwd;
+      const ny = u.ny * fwd;
+      oval(g, c, nx, ny, rx + w * 0.16, ry + w * 0.16, this.c(this.P.outline));
+      oval(g, c, nx, ny, rx, ry, this.c(this.P.skin));
+      oval(
+        g,
+        { x: c.x - this.lx * ry * 0.18, y: c.y - this.ly * ry * 0.18 },
+        nx,
+        ny,
+        rx * 0.8,
+        ry * 0.7,
+        this.c(this.P.skinShade),
+        0.6,
+      );
+      oval(
+        g,
+        { x: c.x + this.lx * ry * 0.3, y: c.y + this.ly * ry * 0.3 },
+        nx,
+        ny,
+        rx * 0.5,
+        ry * 0.42,
+        this.c(this.P.skinLit),
+        0.7,
+      );
+      const wound = { x: c.x + nx * rx * 0.2 - u.ux * ry * 0.12, y: c.y + ny * rx * 0.2 - u.uy * ry * 0.12 };
+      oval(g, wound, nx, ny, rx * 0.34, ry * 0.3, this.c(this.P.outline));
+      oval(g, wound, nx, ny, rx * 0.28, ry * 0.24, this.c(bl.exposed));
+      for (const k of [-0.5, 0, 0.5]) {
+        g.moveTo(wound.x - nx * rx * 0.2 + u.ux * ry * 0.22 * k, wound.y - ny * rx * 0.2 + u.uy * ry * 0.22 * k)
+          .lineTo(wound.x + nx * rx * 0.2 + u.ux * ry * 0.18 * k, wound.y + ny * rx * 0.2 + u.uy * ry * 0.18 * k)
+          .stroke({ width: w * 0.05, color: this.c(bl.torn), alpha: 0.85, cap: 'round' });
+      }
+      for (const k of [-0.6, 0.55]) {
+        const a = { x: c.x + u.ux * ry * k - nx * rx * 0.25, y: c.y + u.uy * ry * k - ny * rx * 0.25 };
+        g.moveTo(a.x, a.y)
+          .lineTo(a.x + nx * rx * 0.28 + u.ux * ry * 0.1, a.y + ny * rx * 0.28 + u.uy * ry * 0.1)
+          .lineTo(a.x + nx * rx * 0.5 - u.ux * ry * 0.06, a.y + ny * rx * 0.5 - u.uy * ry * 0.06)
+          .stroke({ width: w * 0.06, color: this.c(bl.torn), alpha: 0.9, cap: 'round', join: 'round' });
+      }
+    }
     if (this.skin.pelvisBall) {
       // The mannequin's hip ball, in front of the pelvis.
       const hb = at(-0.02, 0.3);
@@ -3732,6 +3913,19 @@ export class PremiumModel {
       const eye = [ex - r * 0.26, ey - r * 0.14, ex + r * 0.3, ey + r * 0.04, ex - r * 0.16, ey + r * 0.12];
       g.poly(eye).fill(this.c(this.skin.eye));
       fire.poly(eye).fill({ color: this.skin.eye, alpha: 0.35 });
+    }
+    if (this.skin.eyes !== undefined) {
+      // Two sunken eyes that glow in the dark (Gutrot).
+      for (const [ox, oy, k] of [
+        [0.5, -0.12, 1],
+        [0.14, -0.1, 0.85],
+      ] as const) {
+        const ex = h.x + r * ox;
+        const ey = h.y + r * oy;
+        g.circle(ex, ey, r * 0.2 * k + r * 0.05).fill(this.c(this.P.outline));
+        g.circle(ex, ey, r * 0.17 * k).fill(this.c(this.skin.eyes));
+        fire.circle(ex, ey, r * 0.42 * k).fill({ color: this.skin.eyes, alpha: 0.3 });
+      }
     }
   }
 

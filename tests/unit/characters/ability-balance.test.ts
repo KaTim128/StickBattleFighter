@@ -42,6 +42,25 @@ function castDamage(a: AbilityDef): number {
   // Magix: about half of a 52-card fan lands on one target; the rabbit's burst hits once; the hat gives a sword or a bomb two times in seven.
   if (d.type === 'cards') return (a.payload.damage * d.count) / 2;
   if (d.type === 'summon' && d.rabbit) return d.rabbit.damage;
+  // Gutrot (10/12/2026): a pouncer lands its tackle and bite on each of its pounces; the Bloat's acid lands once and eats health for its length; Vigorous Infection bites
+  // until it breaks (about six bites, the chip damage growing each time and running about three seconds on average).
+  if (d.type === 'summon' && d.pounce)
+    return (
+      d.pounce.maxPounces *
+      (d.pounce.tackle.damage + d.pounce.bite.damage + (d.pounce.bite.bleedDps ?? 0) * (d.pounce.bite.bleedS ?? 0))
+    );
+  if (d.type === 'summon' && d.vomit)
+    return d.vomit.payload.damage + (d.vomit.payload.bleedDps ?? 0) * (d.vomit.payload.bleedS ?? 0);
+  if (d.type === 'grab' && d.infection) {
+    const bites = Math.floor(d.infection.durationS / d.infection.biteEveryS);
+    let chip = 0;
+    let rate = 0;
+    for (let i = 0; i < bites; i++) {
+      rate = i === 0 ? d.infection.chipDps : Math.min(d.infection.chipMaxDps, rate + d.infection.chipStepDps);
+      chip += rate * d.infection.biteEveryS;
+    }
+    return a.payload.damage * bites + chip;
+  }
   if (d.type === 'luckyHat') return (d.sword.damage + d.bomb.damage) / 7;
   if (a.payload.aging) return a.payload.damage + a.payload.aging.dps * a.payload.aging.durationS;
   return a.payload.damage;

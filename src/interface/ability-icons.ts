@@ -991,6 +991,47 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 18, '#e8ffc8', 0.3),
     `<path d="M24 8 L24 28" stroke="#f4f7ee" stroke-width="4" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#2f5a14" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#9bd04e" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="10" r="4" fill="#e6f7b0" filter="url(#gl)"/>`,
   ),
+  // ---- Gutrot (10/12/2026): rot green and dead grey.
+  'ripper-pouncer': icon(
+    'decay',
+    rays(24, 26, 14, '#e8f7c0', 0.16),
+    `<path d="M6 40 C14 30 22 14 40 12" stroke="#8fb0ee" stroke-width="2" stroke-dasharray="3 2.4" fill="none" stroke-linecap="round"/><g filter="url(#ds)"><path d="M26 34 C24 24 30 16 38 16 C42 16 44 20 41 24 C38 24 34 26 33 32 Z" fill="#4a6aa3" stroke="#0c1220" stroke-width="1.4"/><circle cx="38" cy="21" r="2" fill="#ffe45a"/></g><path d="M30 38 L36 33 M34 40 L40 35" stroke="#f1f5e6" stroke-width="2.4" stroke-linecap="round"/>`,
+  ),
+  'vomit-spill': icon(
+    'decay',
+    rays(24, 24, 15, '#efffc4', 0.16),
+    `<ellipse cx="16" cy="22" rx="10" ry="11" fill="#95a05f" stroke="#181d10" stroke-width="1.6"/><circle cx="12" cy="17" r="1.8" fill="#e8ff4a"/><path d="M24 24 C30 20 36 22 42 20 C40 26 38 30 42 34 C34 34 30 30 24 30 Z" fill="#a9cf4a" stroke="#2f4510" stroke-width="1.2" filter="url(#gl)"/><circle cx="36" cy="40" r="2.4" fill="#a9cf4a"/><circle cx="28" cy="42" r="1.6" fill="#eeffb0"/>`,
+  ),
+  'gutrot-screech': icon(
+    'shade',
+    rays(24, 24, 16, '#e2eadb', 0.2),
+    `<ellipse cx="14" cy="24" rx="7" ry="9" fill="#7b8777" stroke="#151a14" stroke-width="1.6"/><ellipse cx="13" cy="26" rx="3.6" ry="4.6" fill="#1a0e0e"/><circle cx="12" cy="18" r="1.6" fill="#d6f23a"/><path d="M24 14 C28 20 28 28 24 34 M30 10 C37 19 37 29 30 38 M36 6 C46 18 46 30 36 42" stroke="#e2eadb" stroke-width="2.6" fill="none" stroke-linecap="round" filter="url(#gl)"/>`,
+  ),
+  'vigorous-infection': icon(
+    'decay',
+    rays(24, 24, 14, '#efffc4', 0.14),
+    `<path d="M6 30 C10 20 20 20 24 28 C28 20 38 20 42 30 C38 40 28 38 24 34 C20 38 10 40 6 30 Z" fill="#7b8777" stroke="#151a14" stroke-width="1.6"/><path d="M13 26 L16 32 L19 26 M29 26 L32 32 L35 26" fill="#f1f5e6" stroke="#151a14" stroke-width="1"/><circle cx="24" cy="10" r="2.6" fill="#a9cf4a" filter="url(#gl)"/><circle cx="18" cy="14" r="1.8" fill="#a9cf4a"/><circle cx="30" cy="13" r="1.8" fill="#eeffb0"/>`,
+  ),
+  'zombie-swarm': icon(
+    'shade',
+    rays(24, 30, 14, '#e2eadb', 0.18),
+    `<path d="M0 40 H48 V48 H0 Z" fill="#161a14"/><g fill="#7b8777" stroke="#151a14" stroke-width="1.4" filter="url(#ds)"><circle cx="9" cy="30" r="5"/><circle cx="19" cy="22" r="5.4"/><circle cx="30" cy="22" r="5.4"/><circle cx="40" cy="30" r="5"/><rect x="6" y="34" width="6" height="6" rx="2"/><rect x="16" y="27" width="6" height="7" rx="2"/><rect x="27" y="27" width="6" height="7" rx="2"/><rect x="37" y="34" width="6" height="6" rx="2"/></g><g fill="#d6f23a"><circle cx="8" cy="29" r="1.2"/><circle cx="11" cy="29" r="1.2"/><circle cx="18" cy="21" r="1.2"/><circle cx="21" cy="21" r="1.2"/><circle cx="29" cy="21" r="1.2"/><circle cx="32" cy="21" r="1.2"/><circle cx="39" cy="29" r="1.2"/><circle cx="42" cy="29" r="1.2"/></g>`,
+  ),
+  'putrid-hide': icon(
+    'decay',
+    rays(24, 24, 14, '#e8f7c0', 0.16),
+    `<path d="M24 6 L40 12 V26 C40 36 32 42 24 44 C16 42 8 36 8 26 V12 Z" fill="#7b8777" stroke="#151a14" stroke-width="2" filter="url(#ds)"/><path d="M24 12 V38 M14 18 L34 30 M34 18 L14 30" stroke="#4b5648" stroke-width="2" opacity=".7"/><circle cx="24" cy="24" r="4" fill="#a9cf4a" filter="url(#gl)"/>`,
+  ),
+  'gutrot-fists': icon(
+    'decay',
+    rays(26, 24, 12, '#e8f7c0', 0.12),
+    `${fist(24, 26, 1.3, 'url(#gr)')}<path d="M10 14 C14 10 20 10 24 12" stroke="#a9cf4a" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>`,
+  ),
+  'gutrot-maul': icon(
+    'decay',
+    rays(28, 16, 16, '#e8f7c0', 0.22),
+    `${fist(26, 30, 1.7, 'url(#gr)')}<circle cx="34" cy="12" r="5" fill="#a9cf4a" opacity=".7" filter="url(#gl)"/>`,
+  ),
   'sabit-slash': icon(
     'toxin',
     rays(26, 22, 12, '#e8ffc8', 0.12),

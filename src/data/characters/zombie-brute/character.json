@@ -1,8 +1,8 @@
 {
   "id": "zombie-brute",
   "template": "base-stickman",
-  "displayName": "Brute",
-  "description": "A huge, rotting zombie that smashes through everything.",
+  "displayName": "Gutrot",
+  "description": "A huge, bloated grey zombie. The horde's heavy hitter.",
   "characterType": "summon",
   "element": "none",
   "combatStyle": "blade",
@@ -24,8 +24,8 @@
       "thigh": 0.4,
       "shin": 0.4
     },
-    "colour": "#6a8f6e",
-    "colourBack": "#4e6e52",
+    "colour": "#7b8777",
+    "colourBack": "#5d6959",
     "outline": "#1d2a17",
     "limbWidthM": 0.075,
     "outlineWidthM": 0.035,

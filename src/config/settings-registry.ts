@@ -3,6 +3,7 @@ import { ELECTRIC_STUN } from '../data/combat/electric-stun';
 import { THROWING } from '../data/combat/throwing';
 import { MODE_ENABLED } from '../data/modes/mode-flags';
 import { TOURNAMENT_RULES } from '../data/modes/tournament-rules';
+import { ZOMBIE_RULES } from '../data/modes/zombie-rules';
 import { PROP_KINDS } from '../data/objects/props';
 import {
   THROW_CATEGORIES,
@@ -89,6 +90,7 @@ export const SETTINGS: readonly SettingDef[] = [
     30,
     1,
   ),
+  def('zombies.lifeS', 'Zombies', 'Zombie lifetime in Zombie Survival (s)', ZOMBIE_RULES, 'lifeS', 5, 120, 1),
   def('clash.cooldownS', 'Punch Clash', 'Pause between clashes (s)', CLASH, 'cooldownS', 0, 120, 1),
   def('clash.mashS', 'Punch Clash', 'Button-mashing time (s)', CLASH, 'mashS', 2, 10, 0.5),
   def('throwing.reachM', 'Objects', 'Pick-up reach (m)', THROWING, 'reachM', 0.3, 3, 0.05),

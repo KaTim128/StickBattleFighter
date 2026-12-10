@@ -134,7 +134,15 @@ export class FighterEntity {
     readonly rabbit?: import('../../abilities/ability-def').SummonSpec['rabbit'];
     fuseS: number | null;
     burst: boolean;
+    /** Gutrot's Ripper Pouncer and Vomit Spill minions: their settings, and where each is in its own routine (phase, seconds left in it, pounces made, health when the window opened). */
+    readonly pounce?: import('../../abilities/ability-def').SummonSpec['pounce'];
+    readonly vomit?: import('../../abilities/ability-def').SummonSpec['vomit'];
+    ai?: { phase: string; t: number; n: number; hp: number };
   } | null = null;
+  /** What a Gutrot minion is doing, for its drawn pose: crouching to pounce, in the air, biting, rearing back to vomit, or vomiting. */
+  /** The direction a pouncing minion is flying in. */
+  leapDir: { x: number; y: number } | null = null;
+  minionPose: 'crouch' | 'leap' | 'bite' | 'rear' | 'vomit' | null = null;
   /** Seconds left of reappearing after a teleport (the body fades back in). */
   appearS = 0;
   /** The whole length of the current reappearance (a teleport 0.3 s; a longer entrance). */

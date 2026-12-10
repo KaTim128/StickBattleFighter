@@ -395,6 +395,29 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { crackle: { dur: 0.45, gain: 0.22, count: 12 } },
     { tone: { wave: 'triangle', f0: 380, f1: 300, dur: 0.18, gain: 0.08, delay: 0.25 } },
   ],
+  // Gutrot (owner, 10/12/2026): a wet, low death-rattle groan.
+  'gutrot-groan': [
+    { tone: { wave: 'sawtooth', f0: 90, f1: 55, dur: 0.7, gain: 0.3, attack: 0.15, drive: 0.5 } },
+    { noise: { dur: 0.7, gain: 0.25, type: 'lowpass', freq: 500, freqEnd: 200, attack: 0.1, flutter: 6 } },
+  ],
+  // Gutrot's Screech: a long, ragged shriek with a harsh rattle underneath.
+  'gutrot-screech': [
+    { tone: { wave: 'sawtooth', f0: 620, f1: 1500, dur: 1.0, gain: 0.3, attack: 0.1, drive: 0.7 } },
+    { noise: { dur: 1.0, gain: 0.35, type: 'bandpass', freq: 1800, freqEnd: 3200, q: 1.4, attack: 0.1, flutter: 30 } },
+    { tone: { wave: 'sine', f0: 60, f1: 45, dur: 0.9, gain: 0.4 } },
+  ],
+  // The Bloat's acid vomit: a gurgle, a wet spray and a slap of liquid.
+  'gutrot-vomit': [
+    { noise: { dur: 0.9, gain: 0.5, type: 'bandpass', freq: 500, freqEnd: 1300, q: 1.2, attack: 0.05, flutter: 14 } },
+    { tone: { wave: 'sine', f0: 140, f1: 70, dur: 0.6, gain: 0.5, drive: 0.3 } },
+    { crackle: { dur: 0.7, gain: 0.3, count: 20 } },
+  ],
+  // A zombie's bite: wet crunch and a short snarl.
+  'gutrot-bite': [
+    { noise: { dur: 0.12, gain: 0.6, type: 'bandpass', freq: 1600, q: 1.8, attack: 0.002 } },
+    { tone: { wave: 'sawtooth', f0: 220, f1: 110, dur: 0.22, gain: 0.25, drive: 0.5 } },
+    { crackle: { dur: 0.2, gain: 0.3, count: 8 } },
+  ],
   // Death's Dominion: a swelling choir-like hiss of souls (noise, no notes) and a low drone.
   'dominion-rise': [
     { noise: { dur: 0.9, gain: 0.4, type: 'bandpass', freq: 700, freqEnd: 1800, q: 2, attack: 0.6, flutter: 7 } },

@@ -1,4 +1,4 @@
-import type { FlurryHit } from './ability-def';
+import type { FlurryHit, GrabDelivery } from './ability-def';
 import {
   type AbilityDef,
   type AbilityPayload,
@@ -42,6 +42,9 @@ export interface AbilityTarget {
   readonly team?: string;
   /** Body weight, kilograms (weight-scaled launches and pulls). */
   readonly massKg?: number;
+  /** Health now, and whether it can act (not stunned, knocked down or KO): Vigorous Infection breaks when its biter is hurt enough or put out. */
+  readonly hp?: number;
+  readonly canAct?: boolean;
 }
 
 export type FxKind = 'cast' | 'release' | 'impact' | 'telegraph' | 'fizzle' | 'drain';
@@ -577,6 +580,10 @@ interface GrabAction {
   bitten?: boolean;
   /** Vampiric Devour: the age of the last drain effect. */
   drainedAtS?: number;
+  /** Vigorous Infection: the biter's health when it seized, the acid chip damage per second now, and the age of the next bite. */
+  casterHp0?: number;
+  chipDps?: number;
+  biteAtS?: number;
 }
 
 /** Spin Cycle under way (see `SpinDelivery`): the clap, the leg grab and the swing, or the swing of a held object. */
@@ -1837,7 +1844,8 @@ export class AbilityWorld {
           break;
         }
         this.grabOutcomes.set(casterId, { state: 'hold' });
-        host.hold?.(best.id, d.devour ? d.devour.pullS + d.devour.drainS + 0.3 : d.liftS + 0.5);
+        // Vigorous Infection never makes its victim helpless: they are kept in place but can still hit back.
+        if (!d.infection) host.hold?.(best.id, d.devour ? d.devour.pullS + d.devour.drainS + 0.3 : d.liftS + 0.5);
         this.actions.push({ kind: 'grab', casterId, targetId: best.id, def, dir, ageS: 0 });
         break;
       }
@@ -3112,6 +3120,61 @@ export class AbilityWorld {
     };
   }
 
+  /**
+   * Vigorous Infection: the target is kept in front of the biter, which bites every `biteEveryS`; each bite lands its payload at once and raises the acid chip damage
+   * (a wound that costs health every second and is refreshed by the next bite). The grab ends on time, when the target falls, when it has hurt the biter for
+   * `breakDamage`, or when the biter is stunned or knocked down; the chip then runs out within a moment.
+   */
+  private stepInfection(
+    a: GrabAction,
+    inf: NonNullable<GrabDelivery['infection']>,
+    target: AbilityTarget,
+    caster: AbilityTarget,
+    hold: Vec2,
+    dtS: number,
+    host: AbilityHost,
+  ): boolean {
+    if (a.casterHp0 === undefined) {
+      a.casterHp0 = caster.hp ?? 0;
+      a.biteAtS = 0;
+    }
+    const broken = (caster.hp !== undefined && caster.hp <= a.casterHp0 - inf.breakDamage) || caster.canAct === false;
+    if (a.ageS >= inf.durationS || !target.hittable || broken) {
+      host.drive(a.targetId, null, 0);
+      this.grabOutcomes.set(a.casterId, { state: 'slam', sinceS: 0 });
+      return true;
+    }
+    const fixX = hold.x - target.x;
+    const fixY = hold.y - target.y;
+    const dist = Math.hypot(fixX, fixY);
+    const speed =
+      dist < GRAB_SETTLE_M ? 0 : Math.min(GRAB_MAX_SPEED_MPS, dist / Math.max(dtS, 1e-3), dist * GRAB_GAIN_PER_S);
+    host.drive(a.targetId, dist > 1e-6 ? { x: (fixX / dist) * speed, y: (fixY / dist) * speed } : { x: 0, y: 0 }, 0);
+    if (a.ageS < (a.biteAtS ?? 0)) return false;
+    a.biteAtS = (a.biteAtS ?? 0) + inf.biteEveryS;
+    a.chipDps = a.chipDps === undefined ? inf.chipDps : Math.min(inf.chipMaxDps, a.chipDps + inf.chipStepDps);
+    host.hitFighter(
+      a.casterId,
+      a.targetId,
+      { ...a.def.payload, bleed: true, bleedDps: a.chipDps, bleedS: inf.biteEveryS + 0.4, noFlinch: true },
+      a.dir,
+      a.def.look?.hitFlash,
+    );
+    host.emit({
+      kind: 'impact',
+      ability: a.def.id,
+      look: a.def.look,
+      vfx: a.def.vfx,
+      sfx: a.def.sfx.impact,
+      x: target.x,
+      y: target.y,
+      dirX: -a.dir.x,
+      dirY: -a.dir.y,
+      z: 1.2,
+    });
+    return false;
+  }
+
   /** Hoist the seized target overhead in front of the caster, then slam it down. */
   private stepGrab(a: GrabAction, dtS: number, host: AbilityHost): boolean {
     const d = a.def.delivery;
@@ -3126,6 +3189,7 @@ export class AbilityWorld {
     const gapM = caster.radiusM + target.radiusM + GRAB_HOLD_GAP_M;
     const hold = { x: caster.x + a.dir.x * gapM, y: caster.y + a.dir.y * gapM };
     const lift = d.liftM * Math.min(1, a.ageS / d.liftS);
+    if (d.infection) return this.stepInfection(a, d.infection, target, caster, hold, dtS, host);
     if (d.telekinetic) {
       // Raised where it stands, then hurled along the aim: nothing is slammed, nothing is pulled in.
       host.drive(a.targetId, { x: 0, y: 0 }, lift);

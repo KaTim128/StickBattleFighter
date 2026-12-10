@@ -1,5 +1,6 @@
-import type { SummonSpec } from '../../abilities/ability-def';
+import type { AbilityPayload, SummonSpec } from '../../abilities/ability-def';
 import type { FighterDef } from '../../data/fighters/fighter-def';
+import { ZOMBIE_RULES } from '../../data/modes/zombie-rules';
 import { FighterEntity } from './fighter-entity';
 
 type Vec2 = { x: number; y: number };
@@ -30,6 +31,10 @@ export interface SummonHost {
   risen(f: FighterEntity): void;
   /** Magix's rabbit goes off: hurt and push everyone close, with confetti. */
   burst(f: FighterEntity, spec: NonNullable<SummonSpec['rabbit']>): void;
+  /** A minion's blow on an enemy, credited to its summoner (a pounce's tackle and bite). */
+  strike(f: FighterEntity, target: FighterEntity, payload: AbilityPayload, dir: Vec2): void;
+  /** Gutrot's vomit: acid in a cone in front of `f` (the payload on everyone caught in it) with its own effects. */
+  vomit(f: FighterEntity, spec: NonNullable<SummonSpec['vomit']>): void;
   random(): number;
   /** The next step of the way round walls and furniture from a fighter toward a target, or null when the straight line is clear (Zombie Survival's hunters). */
   route(f: FighterEntity, to: Vec2, stepS: number): Vec2 | null;
@@ -40,6 +45,8 @@ const CRUMBLE_S = 1.6;
 /** How far a minion looks for an enemy, and how close it stays to its summoner otherwise. */
 const SIGHT_M = 12;
 const FOLLOW_M = 2.4;
+/** Minions raised together at random spots stand at least this far apart. */
+const SPREAD_M = 4;
 
 /**
  * Summoned minions (Undead Army and Death's Dominion, owner 12/11/2026): real fighters on their
@@ -82,16 +89,18 @@ export class SceneSummons {
     const radius = def.body.footRadiusM;
     const enemy = spec.near === 'enemy' ? this.nearestEnemy(owner, Number.POSITIVE_INFINITY) : null;
     let raised = 0;
+    const placed: Vec2[] = [];
     // Never above the cap: a summon with four standing raises none, with three it raises one (B5).
     const allowed = Math.min(spec.count, this.room(owner, spec));
     for (let i = 0; i < allowed; i++) {
       const spot =
         spec.near === 'random'
-          ? this.spotAnywhere(radius)
+          ? this.spotAnywhere(radius, placed)
           : enemy
             ? this.spotInFront(enemy, radius, i, spec.count)
             : this.spotNear(owner, radius, i, spec.count);
       if (!spot) continue;
+      placed.push(spot);
       const f = new FighterEntity(`${owner.name}-summon-${++this.made}`, def, spot, false);
       f.team = owner.team;
       f.summon = {
@@ -102,6 +111,8 @@ export class SceneSummons {
         rabbit: spec.rabbit,
         fuseS: null,
         burst: false,
+        ...(spec.pounce ? { pounce: spec.pounce } : {}),
+        ...(spec.vomit ? { vomit: spec.vomit } : {}),
       };
       // Raised by an enemy: they face it; otherwise they face where the summoner looks.
       if (enemy) f.faceToward(enemy.x - spot.x, enemy.y - spot.y);
@@ -115,14 +126,14 @@ export class SceneSummons {
   }
 
   /**
-   * A hunting zombie of Zombie Survival (owner, 09/12/2026): a real fighter of `owner`'s team set down at `spot` that stays until it is knocked out. It runs on the same
+   * A hunting zombie of Zombie Survival (owner, 09/12/2026): a real fighter of `owner`'s team set down at `spot` that stays until it is knocked out or its own lifetime (`ZOMBIE_RULES.lifeS`) runs out. It runs on the same
    * shared engine as every minion, and goes for the nearest enemy anywhere on the map.
    */
   spawnHunter(owner: FighterEntity, character: string, spot: Vec2): FighterEntity {
     const def = this.host.loadDef(character);
     const f = new FighterEntity(`zombie-${++this.made}`, def, spot, false);
     f.team = owner.team;
-    f.summon = { owner, leftS: null, persistent: true, hunt: true, fuseS: null, burst: false };
+    f.summon = { owner, leftS: ZOMBIE_RULES.lifeS!, persistent: true, hunt: true, fuseS: null, burst: false };
     this.host.attach(f);
     this.list.push(f);
     this.host.risen(f);
@@ -130,9 +141,11 @@ export class SceneSummons {
   }
 
   /** A random free spot anywhere in the arena (Soul Drain), clear of fighters, walls and furniture. */
-  private spotAnywhere(radius: number): Vec2 | null {
+  private spotAnywhere(radius: number, apart: readonly Vec2[] = []): Vec2 | null {
     const size = this.host.arenaSize();
-    for (let attempt = 0; attempt < 24; attempt++) {
+    // Minions raised by one cast stand well apart (Zombie Swarm: they come at the enemy from different directions); if the map is too crowded for that the spacing relaxes.
+    for (let attempt = 0; attempt < 48; attempt++) {
+      const gap = attempt < 32 ? SPREAD_M : attempt < 40 ? SPREAD_M / 2 : 0;
       const at = {
         x: radius + this.host.random() * (size.w - 2 * radius),
         y: radius + this.host.random() * (size.h - 2 * radius),
@@ -140,6 +153,7 @@ export class SceneSummons {
       const crowded = this.host
         .fighters()
         .some((o) => !o.combatant.isKo && Math.hypot(o.x - at.x, o.y - at.y) < o.def.body.footRadiusM + radius + 0.3);
+      if (apart.some((p) => Math.hypot(p.x - at.x, p.y - at.y) < gap)) continue;
       if (!crowded && this.host.isFree(at, radius)) return at;
     }
     return null;
@@ -239,6 +253,7 @@ export class SceneSummons {
       this.thinkRabbit(f, stepS);
       return;
     }
+    if (this.thinkRoutine(f, stepS)) return;
     let target: FighterEntity | null = null;
     const hunting = f.summon!.hunt === true;
     let best = Math.min(hunting ? Number.POSITIVE_INFINITY : SIGHT_M, f.combatant.sightM); // in the dark: only what is close
@@ -291,6 +306,138 @@ export class SceneSummons {
       if (d > FOLLOW_M) move = { x: (dx / d) * 0.7, y: (dy / d) * 0.7 };
     }
     this.host.step(f, stepS, move);
+  }
+
+  /**
+   * Gutrot's two minions' own routines (Ripper Pouncer's crouch, pounce, tackle and bite; Vomit Spill's reaction window, rearing back and vomit). Returns
+   * true when the routine took this step; false lets the ordinary minion AI run (a pouncer out of pounces, a vomiter whose window passed). A routine
+   * never touches `leftS`: nothing a minion does resets or extends its time.
+   */
+  private thinkRoutine(f: FighterEntity, stepS: number): boolean {
+    const s = f.summon!;
+    if (!s.pounce && !s.vomit) return false;
+    const c = f.combatant;
+    f.minionPose = null;
+    if (!c.canAct) {
+      // Interrupted (hit down, stunned): the routine starts over from the walk; the minion's time keeps running.
+      s.ai = undefined;
+      f.driveVelocity = null;
+      f.abilityLift = 0;
+      return false;
+    }
+    if (!s.ai) s.ai = { phase: 'walk', t: 0, n: 0, hp: c.hp };
+    const ai = s.ai;
+    const target = c.blinded ? null : this.nearestEnemy(f, Math.min(SIGHT_M * 1.5, c.sightM));
+    if (!target) return false;
+    const dx = target.x - f.x;
+    const dy = target.y - f.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const still = { x: 0, y: 0 };
+    if (s.pounce) {
+      const p = s.pounce;
+      ai.t -= stepS;
+      switch (ai.phase) {
+        case 'walk':
+          if (ai.n >= p.maxPounces) return false;
+          if (d > p.leapRangeM) return false;
+          ai.phase = 'crouch';
+          ai.t = p.crouchS;
+          return true;
+        case 'crouch':
+          f.faceToward(dx, dy);
+          f.minionPose = 'crouch';
+          this.host.step(f, stepS, still);
+          if (ai.t <= 0) {
+            ai.phase = 'leap';
+            ai.t = p.leapS;
+            ai.n++;
+            // The leap carries it the whole way (and a little past): one fixed direction, set now.
+            const run = Math.min(d + 0.4, p.leapRangeM * 1.15);
+            const v = run / p.leapS;
+            f.leapDir = { x: dx / d, y: dy / d };
+            f.driveVelocity = { x: (dx / d) * v, y: (dy / d) * v };
+          }
+          return true;
+        case 'leap': {
+          f.minionPose = 'leap';
+          const k = 1 - Math.max(0, ai.t) / p.leapS;
+          f.abilityLift = Math.sin(Math.PI * Math.min(1, k)) * 0.9;
+          const touching = d <= f.def.body.footRadiusM + target.def.body.footRadiusM + 0.25;
+          if (touching || ai.t <= 0) {
+            f.driveVelocity = null;
+            f.abilityLift = 0;
+            if (touching) {
+              this.host.strike(f, target, p.tackle, f.leapDir ?? { x: dx / d, y: dy / d });
+              ai.phase = 'cling';
+              ai.t = p.biteS;
+            } else {
+              ai.phase = 'rest';
+              ai.t = p.restS;
+            }
+          }
+          this.host.step(f, stepS, still);
+          return true;
+        }
+        case 'cling': {
+          f.faceToward(dx, dy);
+          f.minionPose = 'bite';
+          // The bite lands in the middle of the cling, once.
+          if (ai.t <= p.biteS / 2 && ai.hp >= 0) {
+            ai.hp = -1;
+            this.host.strike(f, target, p.bite, { x: dx / d, y: dy / d });
+          }
+          this.host.step(f, stepS, still);
+          if (ai.t <= 0) {
+            ai.hp = c.hp;
+            ai.phase = 'rest';
+            ai.t = p.restS;
+          }
+          return true;
+        }
+        default:
+          // rest
+          f.minionPose = null;
+          this.host.step(f, stepS, still);
+          if (ai.t <= 0) ai.phase = 'walk';
+          return true;
+      }
+    }
+    const v = s.vomit!;
+    ai.t -= stepS;
+    switch (ai.phase) {
+      case 'walk':
+        if (d > v.triggerRangeM) return false;
+        ai.phase = 'window';
+        ai.t = v.windowS;
+        ai.hp = c.hp;
+        return false;
+      case 'window':
+        // Hit inside the window: it rears back. Left alone until the window ends: it goes on as a plain minion and never vomits.
+        if (c.hp < ai.hp) {
+          ai.phase = 'rear';
+          ai.t = v.windupS;
+          return true;
+        }
+        if (ai.t <= 0) ai.phase = 'after';
+        return false;
+      case 'rear':
+        f.faceToward(dx, dy);
+        f.minionPose = 'rear';
+        this.host.step(f, stepS, still);
+        if (ai.t <= 0) {
+          ai.phase = 'vomit';
+          ai.t = v.vomitS;
+          this.host.vomit(f, v);
+        }
+        return true;
+      case 'vomit':
+        f.minionPose = 'vomit';
+        this.host.step(f, stepS, still);
+        if (ai.t <= 0) ai.phase = 'after';
+        return true;
+      default:
+        return false;
+    }
   }
 
   /** The rabbit hops at the nearest opponent; within its arming range a short fuse begins, and the burst is up to `update`. */

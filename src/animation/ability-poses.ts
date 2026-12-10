@@ -2917,3 +2917,68 @@ export function shrugPose(base: Pose, k: number): Pose {
   };
   return blendPose(base, set, ease(Math.min(1, Math.max(0, k))));
 }
+
+/** What a Gutrot minion is doing (the pouncer's crouch, leap and bite; the Bloat's rearing back and vomit). */
+export type MinionPoseKind = 'crouch' | 'leap' | 'bite' | 'rear' | 'vomit';
+
+/**
+ * Gutrot's minions' poses (owner, 10/12/2026). Crouch: coiled low over bent legs, both hands on the floor ahead. Leap: stretched out flat in the air, arms
+ * reaching, legs trailing. Bite: clinging on, head driving in and out. Rear: the Bloat's head and chest thrown back, belly out, arms wide. Vomit: doubled over,
+ * the head down and forward, shuddering with each heave.
+ */
+export function minionPose(base: Pose, kind: MinionPoseKind, timeS: number): Pose {
+  if (kind === 'crouch') {
+    const shiver = Math.sin(timeS * 38) * 1.5;
+    return {
+      ...base,
+      lean: deg(-38 + shiver),
+      head: deg(14),
+      armFront: limb(130, 20),
+      armBack: limb(120, 28),
+      legFront: limb(54, -118),
+      legBack: limb(-14, -104),
+    };
+  }
+  if (kind === 'leap')
+    return {
+      ...base,
+      lean: deg(-58),
+      head: deg(30),
+      armFront: limb(162, 8),
+      armBack: limb(154, 14),
+      legFront: limb(-34, -36),
+      legBack: limb(-52, -28),
+    };
+  if (kind === 'bite') {
+    const snap = Math.sin(timeS * 22) * 0.5 + 0.5;
+    return {
+      ...base,
+      lean: deg(-30 - 8 * snap),
+      head: deg(34 + 18 * snap),
+      armFront: limb(140, 40),
+      armBack: limb(132, 48),
+      legFront: limb(44, -70),
+      legBack: limb(-20, -62),
+    };
+  }
+  if (kind === 'rear')
+    return {
+      ...base,
+      lean: deg(22),
+      head: deg(-30),
+      armFront: limb(48, 18),
+      armBack: limb(-44, 22),
+      legFront: limb(26, -30),
+      legBack: limb(-22, -26),
+    };
+  const heave = Math.sin(timeS * 14) * 0.5 + 0.5;
+  return {
+    ...base,
+    lean: deg(-44 - 6 * heave),
+    head: deg(44 + 10 * heave),
+    armFront: limb(18, 14),
+    armBack: limb(10, 18),
+    legFront: limb(30, -40),
+    legBack: limb(-18, -36),
+  };
+}

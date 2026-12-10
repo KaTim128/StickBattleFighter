@@ -1,0 +1,14 @@
+{
+  "id": "gutrot-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.rotting",
+    "FightingStance": "proc.idle.rotting",
+    "Turn": "proc.idle.rotting",
+    "Jab": "gutrot.swat",
+    "Hook": "gutrot.backhand",
+    "HeavyPunch": "gutrot.slam",
+    "DownwardAerialKick": "gutrot.stomp",
+    "HeavyAttack": "gutrot.maul"
+  }
+}

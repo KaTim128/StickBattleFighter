@@ -1,0 +1,8 @@
+{
+  "id": "gutrot-pouncer-ai",
+  "attackEveryS": 1.5,
+  "aggression": 0.9,
+  "clashMashRate": 2,
+  "settleDecelMps2": 18,
+  "reactionS": 0.25
+}

@@ -311,6 +311,8 @@ export class SceneAbilities implements AbilityHost {
       hittable: !f.combatant.isKo && f.body !== null,
       team: f.team,
       massKg: f.def.body.massKg,
+      hp: f.combatant.hp,
+      canAct: f.combatant.canAct,
     }));
   }
 

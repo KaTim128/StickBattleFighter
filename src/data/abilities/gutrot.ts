@@ -1,0 +1,253 @@
+import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-def';
+import { chargeFor } from '../../abilities/ultimate-charge';
+
+/**
+ * Gutrot's kit (owner, 10/12/2026): a bloated, rotting giant, the slowest fighter in the roster, who lets the dead do his fighting. Ripper Pouncer
+ * sends a fast blue zombie that pounces again and again; Vomit Spill sets a fat zombie walking at the enemy that spews acid if it is hit in time; Screech
+ * stuns everyone near; Vigorous Infection grabs and bites; the ultimate, Zombie Swarm, screams four zombies out of the ground at separate spots. Every number
+ * is data (the admin panel edits any of them and the descriptions follow). Minions live their own 20 s from the moment they rise (nothing resets it). All
+ * numbers PROVISIONAL (OQ-05).
+ */
+/** The rot green of acid and the grey-green of dead skin, all in one family (never Rawa's swamp). */
+const ROT = { deep: 0x1a2113, hot: 0x5f7a2c, bright: 0xa9cf4a, core: 0xeeffb0 } as const;
+const GREY_GREEN = { deep: 0x161a14, hot: 0x59634f, bright: 0x9eab92, core: 0xe2eadb } as const;
+
+/** What Vomit Spill's acid and the pounce's bites look like when they land (used by the scene for the minions' own effects). */
+export const ACID_LOOK: MagicLook = {
+  palette: ROT,
+  impact: { flashM: 0.7, sparks: 14, motes: 22, ringM: 1.4, smoke: 6, groundFire: false, smokeColour: 0x4d5f22 },
+  hitFlash: 0xb9d86a,
+};
+
+/** The minions' time: each lives its own 20 s from the moment it rises, never reset or extended (owner, 10/12/2026). */
+export const MINION_LIFE_S = 20;
+
+const ripperPouncer: AbilityDef = {
+  id: 'ripperPouncer',
+  name: 'Ripper Pouncer',
+  label: 'RIPPER',
+  description:
+    'Summons a fast blue hooded zombie with low health that crouches, pounces on the enemy and tackles it, then bites, up to {delivery.pounce.maxPounces} times, and fights on after. It lasts {delivery.lifeS|secs} however it is hit or moved, and no more than {delivery.maxAlive} stand at once.',
+  icon: 'ripper-pouncer',
+  slot: 'a1',
+  staminaCost: 20,
+  cooldownS: 14,
+  castS: 0.6,
+  recoveryS: 0.5,
+  aimRangeM: 0,
+  moveFactor: 0.2,
+  interruptible: true,
+  payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
+  delivery: {
+    type: 'summon',
+    character: 'gutrot-pouncer',
+    count: 1,
+    lifeS: MINION_LIFE_S,
+    maxAlive: 2,
+    near: 'caster',
+    tag: 'ripper',
+    pounce: {
+      crouchS: 0.45,
+      leapRangeM: 5.5,
+      leapS: 0.4,
+      biteS: 0.9,
+      restS: 0.9,
+      maxPounces: 3,
+      tackle: { damage: 26, knockbackMps: 3, heavy: false, strength: 300, stunS: 0.35, impact: 'knuckle-heavy' },
+      bite: {
+        damage: 20,
+        knockbackMps: 0,
+        heavy: false,
+        strength: 100,
+        noFlinch: true,
+        bleed: true,
+        bleedDps: 3,
+        bleedS: 3,
+      },
+    },
+  },
+  vfx: 'gutrot-summon',
+  sfx: { cast: 'gutrot-groan', release: 'gutrot-pounce', impact: 'gutrot-bite' },
+  look: ACID_LOOK,
+};
+
+const vomitSpill: AbilityDef = {
+  id: 'vomitSpill',
+  name: 'Vomit Spill',
+  label: 'VOMIT',
+  description:
+    'Summons a particularly fat zombie that walks slowly at the enemy. If the enemy hits it within {delivery.vomit.windowS|secs} of it coming within {delivery.vomit.triggerRangeM|metres}, it rears back and vomits green acid {delivery.vomit.rangeM|metres} ahead: {delivery.vomit.payload.damage} damage, weakness for {delivery.vomit.payload.decay.durationS|secs} and acid that eats {delivery.vomit.payload.bleedDps} health a second for {delivery.vomit.payload.bleedS|secs}. If nobody hits it in time it never vomits. It crumbles after {delivery.lifeS|secs}.',
+  icon: 'vomit-spill',
+  slot: 'a2',
+  staminaCost: 24,
+  cooldownS: 16,
+  castS: 0.6,
+  recoveryS: 0.5,
+  aimRangeM: 0,
+  moveFactor: 0.2,
+  interruptible: true,
+  payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
+  delivery: {
+    type: 'summon',
+    character: 'gutrot-bloat',
+    count: 1,
+    lifeS: MINION_LIFE_S,
+    maxAlive: 1,
+    near: 'caster',
+    tag: 'bloat',
+    vomit: {
+      triggerRangeM: 4.5,
+      windowS: 3,
+      windupS: 0.8,
+      vomitS: 1,
+      rangeM: 4.2,
+      coneRad: 1.05,
+      look: ACID_LOOK,
+      payload: {
+        damage: 45,
+        knockbackMps: 2,
+        heavy: false,
+        strength: 200,
+        noFlinch: true,
+        decay: { durationS: 6, attackFactor: 0.75, defenceFactor: 0.8 },
+        bleed: true,
+        bleedDps: 6,
+        bleedS: 5,
+      },
+    },
+  },
+  vfx: 'gutrot-summon',
+  sfx: { cast: 'gutrot-gurgle', release: 'gutrot-vomit-start', impact: 'gutrot-vomit' },
+  look: ACID_LOOK,
+};
+
+const screech: AbilityDef = {
+  id: 'gutrotScreech',
+  name: 'Screech',
+  label: 'SCREECH',
+  description:
+    'A scream with rings of sound rolling out {delivery.radiusM|metres} around him. Everyone caught in it takes {payload.damage} damage and is stunned for {payload.stunS|secs}.',
+  icon: 'gutrot-screech',
+  slot: 'a3',
+  staminaCost: 28,
+  cooldownS: 18,
+  castS: 0.55,
+  recoveryS: 0.6,
+  aimRangeM: 0,
+  moveFactor: 0,
+  interruptible: true,
+  payload: { damage: 12, knockbackMps: 2.5, heavy: false, strength: 100, stunS: 2, impact: 'knuckle-heavy' },
+  delivery: { type: 'nova', radiusM: 5.5, telegraphS: 0.5 },
+  vfx: 'gutrot-screech',
+  sfx: { cast: 'gutrot-screech', release: 'gutrot-screech-blast', impact: 'gutrot-screech-hit' },
+  look: {
+    palette: GREY_GREEN,
+    telegraph: 'rings',
+    impact: { flashM: 1.2, sparks: 8, motes: 18, ringM: 5.5, smoke: 4, groundFire: false, smokeColour: 0x4c5646 },
+    hitFlash: 0xd8e4cc,
+  },
+};
+
+const vigorousInfection: AbilityDef = {
+  id: 'vigorousInfection',
+  name: 'Vigorous Infection',
+  label: 'INFECT',
+  description:
+    'Grabs an enemy within {delivery.reachM|metres} and bites it every {delivery.infection.biteEveryS|secs} for up to {delivery.infection.durationS|secs}. Each bite deals {payload.damage} damage at once and makes the acid chip damage worse, starting at {delivery.infection.chipDps} health a second and growing by {delivery.infection.chipStepDps} per bite up to {delivery.infection.chipMaxDps}. The grip breaks if the victim deals {delivery.infection.breakDamage} damage to him, and the enemy can fight back while held.',
+  icon: 'vigorous-infection',
+  slot: 'a4',
+  staminaCost: 32,
+  cooldownS: 20,
+  castS: 0.5,
+  recoveryS: 0.6,
+  aimRangeM: 2,
+  moveFactor: 0,
+  interruptible: true,
+  payload: { damage: 14, knockbackMps: 0, heavy: false, strength: 100, noFlinch: true, impact: 'knuckle-heavy' },
+  delivery: {
+    type: 'grab',
+    reachM: 2,
+    radiusM: 0.9,
+    liftS: 0.01,
+    liftM: 0,
+    slamRadiusM: 0,
+    infection: { durationS: 6, biteEveryS: 0.8, chipDps: 4, chipStepDps: 3, chipMaxDps: 16, breakDamage: 150 },
+  },
+  vfx: 'gutrot-bite',
+  sfx: { cast: 'gutrot-grab', release: 'gutrot-chomp', impact: 'gutrot-chew' },
+  look: ACID_LOOK,
+};
+
+const zombieSwarm: AbilityDef = {
+  id: 'zombieSwarm',
+  name: 'Zombie Swarm',
+  label: 'SWARM',
+  description:
+    'A loud screech that tears {delivery.count} zombies out of the ground at separate spots round the arena. They shamble at the enemy from different directions, each attacking on its own, and each crumbles {delivery.lifeS|secs} after it rises.',
+  icon: 'zombie-swarm',
+  slot: 'ult',
+  staminaCost: 0,
+  cooldownS: 1,
+  castS: 0.9,
+  recoveryS: 0.5,
+  aimRangeM: 0,
+  moveFactor: 0,
+  interruptible: false,
+  payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
+  delivery: {
+    type: 'summon',
+    character: 'gutrot-swarmer',
+    count: 4,
+    lifeS: MINION_LIFE_S,
+    maxAlive: 8,
+    near: 'random',
+    tag: 'swarm',
+  },
+  vfx: 'gutrot-summon',
+  sfx: { cast: 'gutrot-swarm-call', release: 'gutrot-rise', impact: 'gutrot-swarm-hit' },
+  look: {
+    palette: GREY_GREEN,
+    impact: { flashM: 0.5, sparks: 6, motes: 18, ringM: 2.4, smoke: 6, groundFire: false, smokeColour: 0x3f4838 },
+  },
+};
+
+/**
+ * The fifth normal ability every fighter carries (the roster's balance framework counts five; it sits on the bench by default): his rotten hide hardens, so blows
+ * cost him less. Added by the implementation, not named by the owner (10/12/2026); it adds no speed, so he stays the slowest fighter.
+ */
+const putridHide: AbilityDef = {
+  id: 'putridHide',
+  name: 'Putrid Hide',
+  label: 'HIDE',
+  description:
+    'His rotten hide thickens for {delivery.durationS|secs}: he takes {delivery.damageTakenFactor|pct} per cent of the damage he would, and nothing makes him any faster.',
+  icon: 'putrid-hide',
+  slot: 'a4',
+  staminaCost: 30,
+  cooldownS: 22,
+  castS: 0.5,
+  recoveryS: 0.4,
+  aimRangeM: 0,
+  moveFactor: 0.3,
+  interruptible: true,
+  payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
+  delivery: { type: 'buff', durationS: 6, speedFactor: 1, damageTakenFactor: 0.7 },
+  vfx: 'gutrot-summon',
+  sfx: { cast: 'gutrot-hide-cast', release: 'gutrot-hide', impact: 'gutrot-hide-hit' },
+  look: {
+    palette: GREY_GREEN,
+    impact: { flashM: 0.9, sparks: 6, motes: 16, ringM: 1.6, smoke: 6, groundFire: false, smokeColour: 0x3f4838 },
+  },
+};
+
+export const GUTROT_KIT: AbilityKit = {
+  comboIcon: 'gutrot-fists',
+  heavyIcon: 'gutrot-maul',
+  a1: ripperPouncer,
+  a2: vomitSpill,
+  a3: screech,
+  a4: vigorousInfection,
+  a5: putridHide,
+  ult: zombieSwarm,
+  charge: chargeFor('zombieSwarm'),
+};

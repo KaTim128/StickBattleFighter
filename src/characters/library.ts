@@ -44,6 +44,28 @@ import gunsmithCharacter from '../data/characters/gunsmith/character.json';
 import gunsmithEffects from '../data/characters/gunsmith/effects.json';
 import gunsmithMoveset from '../data/characters/gunsmith/moveset.json';
 import gunsmithStats from '../data/characters/gunsmith/stats.json';
+import gutrotAi from '../data/characters/gutrot/ai.json';
+import gutrotAnimation from '../data/characters/gutrot/animation-profile.json';
+import gutrotAudio from '../data/characters/gutrot/audio.json';
+import gutrotCharacter from '../data/characters/gutrot/character.json';
+import gutrotEffects from '../data/characters/gutrot/effects.json';
+import gutrotMoveset from '../data/characters/gutrot/moveset.json';
+import gutrotStats from '../data/characters/gutrot/stats.json';
+import gutrotBloatAi from '../data/characters/gutrot-bloat/ai.json';
+import gutrotBloatCharacter from '../data/characters/gutrot-bloat/character.json';
+import gutrotBloatEffects from '../data/characters/gutrot-bloat/effects.json';
+import gutrotBloatMoveset from '../data/characters/gutrot-bloat/moveset.json';
+import gutrotBloatStats from '../data/characters/gutrot-bloat/stats.json';
+import gutrotPouncerAi from '../data/characters/gutrot-pouncer/ai.json';
+import gutrotPouncerCharacter from '../data/characters/gutrot-pouncer/character.json';
+import gutrotPouncerEffects from '../data/characters/gutrot-pouncer/effects.json';
+import gutrotPouncerMoveset from '../data/characters/gutrot-pouncer/moveset.json';
+import gutrotPouncerStats from '../data/characters/gutrot-pouncer/stats.json';
+import gutrotSwarmerAi from '../data/characters/gutrot-swarmer/ai.json';
+import gutrotSwarmerCharacter from '../data/characters/gutrot-swarmer/character.json';
+import gutrotSwarmerEffects from '../data/characters/gutrot-swarmer/effects.json';
+import gutrotSwarmerMoveset from '../data/characters/gutrot-swarmer/moveset.json';
+import gutrotSwarmerStats from '../data/characters/gutrot-swarmer/stats.json';
 import infernoAi from '../data/characters/inferno/ai.json';
 import infernoAnimation from '../data/characters/inferno/animation-profile.json';
 import infernoAudio from '../data/characters/inferno/audio.json';
@@ -234,6 +256,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     infernoCharacter,
     rampageCharacter,
     goliathCharacter,
+    gutrotCharacter,
+    gutrotPouncerCharacter,
+    gutrotBloatCharacter,
+    gutrotSwarmerCharacter,
     necroCharacter,
     shroudCharacter,
     vexorisCharacter,
@@ -271,6 +297,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     infernoAnimation,
     rampageAnimation,
     goliathAnimation,
+    gutrotAnimation,
     zombieAnimation,
     necroAnimation,
     shroudAnimation,
@@ -300,6 +327,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     infernoMoveset,
     rampageMoveset,
     goliathMoveset,
+    gutrotMoveset,
+    gutrotPouncerMoveset,
+    gutrotBloatMoveset,
+    gutrotSwarmerMoveset,
     necroMoveset,
     shroudMoveset,
     vexorisMoveset,
@@ -333,6 +364,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     infernoStats,
     rampageStats,
     goliathStats,
+    gutrotStats,
+    gutrotPouncerStats,
+    gutrotBloatStats,
+    gutrotSwarmerStats,
     necroStats,
     shroudStats,
     vexorisStats,
@@ -367,6 +402,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     infernoEffects,
     rampageEffects,
     goliathEffects,
+    gutrotEffects,
+    gutrotPouncerEffects,
+    gutrotBloatEffects,
+    gutrotSwarmerEffects,
     necroEffects,
     shroudEffects,
     vexorisEffects,
@@ -400,6 +439,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     infernoAudio,
     rampageAudio,
     goliathAudio,
+    gutrotAudio,
     necroAudio,
     shroudAudio,
     vexorisAudio,
@@ -430,6 +470,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     infernoAi,
     rampageAi,
     goliathAi,
+    gutrotAi,
+    gutrotPouncerAi,
+    gutrotBloatAi,
+    gutrotSwarmerAi,
     necroAi,
     shroudAi,
     vexorisAi,

@@ -88,6 +88,8 @@ export class SceneHorde {
     for (const z of this.zombies) {
       if (z.combatant.isKo && !this.counted.has(z)) {
         this.counted.add(z);
+        // One that ran out its time crumbled by itself: it is gone, not put down.
+        if (z.summon && z.summon.leftS !== null && z.summon.leftS <= 0) continue;
         d.onKill();
       }
     }

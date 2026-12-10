@@ -29,6 +29,57 @@ const noise = (
 ): Layer => ({ noise: { type, freq, ...(freqEnd ? { freqEnd } : {}), dur, gain, q, delay, ...extra } });
 
 export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
+  // ---------------------------------------------------------------- Gutrot: wet, heavy, rotten
+  'hit-gutrot-swat': [tone('sine', 85, 40, 0.14, 0.7), noise('lowpass', 900, 300, 0.12, 0.5, 0.9, 0, { flutter: 9 })],
+  'hit-gutrot-backhand': [tone('triangle', 130, 50, 0.16, 0.6), noise('bandpass', 700, 380, 0.15, 0.55, 1.6)],
+  'hit-gutrot-slam': [
+    tone('sine', 55, 24, 0.45, 0.95, 0, 0.4),
+    noise('lowpass', 600, 140, 0.4, 0.7, 1, 0, { flutter: 12 }),
+    noise('bandpass', 1500, undefined, 0.07, 0.25, 2, 0.05),
+  ],
+  'hit-gutrot-stomp': [tone('sine', 70, 30, 0.3, 0.9, 0, 0.3), noise('lowpass', 450, 100, 0.3, 0.7, 1.4, 0.02)],
+  'hit-gutrot-maul': [
+    tone('sawtooth', 100, 38, 0.3, 0.45, 0, 0.35),
+    tone('sine', 48, 22, 0.5, 0.9),
+    noise('lowpass', 700, 110, 0.42, 0.7, 1.1, 0, { drive: 0.4 }),
+  ],
+  // Gutrot's abilities (each its own sound)
+  'gutrot-pounce': [
+    noise('bandpass', 900, 2400, 0.22, 0.5, 1.5, 0, { attack: 0.04 }),
+    tone('sawtooth', 300, 700, 0.18, 0.25, 0.05),
+  ],
+  'gutrot-gurgle': [
+    noise('lowpass', 420, 900, 0.7, 0.5, 1.8, 0, { flutter: 16, attack: 0.1 }),
+    tone('sine', 110, 160, 0.6, 0.3),
+  ],
+  'gutrot-vomit-start': [
+    noise('bandpass', 320, 700, 0.5, 0.55, 2.2, 0, { flutter: 20 }),
+    tone('sine', 90, 60, 0.45, 0.4, 0, 0.2),
+  ],
+  'gutrot-screech-blast': [
+    tone('sawtooth', 900, 2200, 0.6, 0.3, 0, 0.8),
+    noise('highpass', 3000, undefined, 0.5, 0.4, 1, 0, { flutter: 40 }),
+  ],
+  'gutrot-screech-hit': [tone('square', 1400, 600, 0.25, 0.25), noise('bandpass', 2500, 1200, 0.3, 0.4, 3)],
+  'gutrot-grab': [noise('lowpass', 500, 250, 0.3, 0.55, 1, 0, { attack: 0.02 }), tone('triangle', 160, 90, 0.25, 0.35)],
+  'gutrot-chomp': [noise('bandpass', 1900, 900, 0.1, 0.6, 2.4), tone('sawtooth', 260, 120, 0.16, 0.3, 0, 0.6)],
+  'gutrot-chew': [noise('bandpass', 1200, 700, 0.14, 0.5, 1.9, 0, { flutter: 24 }), tone('sine', 120, 80, 0.14, 0.4)],
+  'gutrot-swarm-call': [
+    tone('sawtooth', 500, 1800, 1.0, 0.3, 0, 0.9),
+    noise('bandpass', 1400, 2800, 1.0, 0.4, 1.2, 0, { flutter: 28, attack: 0.15 }),
+    tone('sine', 55, 40, 0.9, 0.5),
+  ],
+  'gutrot-rise': [
+    noise('lowpass', 800, 180, 0.6, 0.5, 1, 0, { attack: 0.1 }),
+    tone('sawtooth', 70, 45, 0.5, 0.3, 0.1, 0.4),
+  ],
+  'gutrot-hide-cast': [noise('lowpass', 600, 300, 0.4, 0.4, 1.2, 0, { attack: 0.1 }), tone('sine', 80, 120, 0.4, 0.3)],
+  'gutrot-hide': [tone('triangle', 120, 70, 0.35, 0.5, 0, 0.3), noise('bandpass', 500, 260, 0.35, 0.45, 1.6)],
+  'gutrot-hide-hit': [noise('lowpass', 350, 120, 0.2, 0.55, 1.3), tone('sine', 65, 38, 0.2, 0.6)],
+  'gutrot-swarm-hit': [
+    noise('bandpass', 1000, 400, 0.2, 0.5, 1.3, 0, { flutter: 18 }),
+    tone('triangle', 200, 90, 0.2, 0.35),
+  ],
   // ---------------------------------------------------------------- Inferno: hot knuckles and shin
   'hit-inferno-jab': [
     tone('sine', 190, 80, 0.06, 0.5),

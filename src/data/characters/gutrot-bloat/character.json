@@ -1,0 +1,67 @@
+{
+  "id": "gutrot-bloat",
+  "template": "base-stickman",
+  "displayName": "Bloat",
+  "description": "A particularly fat zombie that waddles at its target. Hit it and it spews green acid.",
+  "characterType": "summon",
+  "element": "none",
+  "combatStyle": "blade",
+  "profiles": {
+    "animation": "zombie-animation",
+    "moveset": "gutrot-bloat-moveset",
+    "stats": "gutrot-bloat-stats",
+    "effects": "gutrot-bloat-effects",
+    "audio": "default-audio",
+    "ai": "gutrot-bloat-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.5,
+      "neck": 0.08,
+      "headRadius": 0.16,
+      "upperArm": 0.28,
+      "foreArm": 0.26,
+      "thigh": 0.4,
+      "shin": 0.4
+    },
+    "colour": "#8f9a5a",
+    "colourBack": "#6a7340",
+    "outline": "#1d2a17",
+    "limbWidthM": 0.075,
+    "outlineWidthM": 0.035,
+    "scale": 1.2
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": true,
+    "canUsePunchClash": true,
+    "staggersTargets": false,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": false,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": true
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Summoned by Gutrot and Zombie Survival only."
+  },
+  "abilityKit": null
+}

@@ -1,0 +1,34 @@
+{
+  "id": "gutrot-pouncer-moveset",
+  "starters": {
+    "tap": "runner-slash"
+  },
+  "moves": [
+    {
+      "id": "runner-slash",
+      "displayName": "Slash",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.16,
+      "activeS": 0.08,
+      "recoveryS": 0.34,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 0.9,
+        "radiusM": 0.46
+      },
+      "damage": 30,
+      "strength": 260,
+      "knockbackMps": 1.2,
+      "lungeMps": 0.6,
+      "moveFactor": 0.35,
+      "impact": "knuckle-light",
+      "shake": 0.1,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-skeleton-bone-slash"
+    }
+  ]
+}

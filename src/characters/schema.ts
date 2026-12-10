@@ -329,6 +329,10 @@ export const BODY_STYLES = [
   'rabbit',
   'bohemeth',
   'weathered',
+  'rotten',
+  'ghoul',
+  'shambler',
+  'bloater',
 ] as const;
 export type BodyStyle = (typeof BODY_STYLES)[number];
 export const HELD_ITEMS = [

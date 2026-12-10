@@ -98,6 +98,22 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.28,
     breath: { lean: 1.5, pelvis: 0.01, hands: 0.02 },
   },
+  // Gutrot (owner, 10/12/2026): a hulking, hunched giant, arms hanging heavy, shown from the same side-on view as Goliath.
+  gutrot: {
+    title: 'The Walking Feast',
+    style: 'Slowest fighter alive: soaks everything, sends the dead ahead of him, grabs and bites',
+    pelvis: 0.78,
+    leadFoot: 0.26,
+    rearFoot: -0.26,
+    lean: 14,
+    head: 6,
+    front: { x: 0.25, y: 0.3 },
+    back: { x: 0.2, y: 0.3 },
+    turn: 0.5,
+    shoulderSpread: 1,
+    scale: 1.05,
+    breath: { lean: 1, pelvis: 0.012, hands: 0.02 },
+  },
   // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
   goliath: {
     title: 'The Dummy That Hits Back',

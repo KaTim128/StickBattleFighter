@@ -55,6 +55,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.gunslinger',
   'proc.idle.crawler',
   'proc.idle.bruiser',
+  'proc.idle.rotting',
   'proc.walk',
   'proc.run',
   'proc.air.rise',
@@ -2726,6 +2727,55 @@ const STRIKES = {
       armBack: limb(46, 24),
       legFront: limb(38, -78),
       legBack: limb(-8, -66),
+    },
+  ),
+
+  // ---- Gutrot's own (a rotting giant: slow, heavy, swinging the whole body: a backhand swat, a belly bump-and-slam, a two-fist overhead and a falling stomp).
+  'gutrot.swat': strike(
+    { lean: deg(14), head: deg(-8), armBack: limb(-100, 60), armFront: limb(30, 110), legBack: limb(-26, -40) },
+    { lean: deg(-26), head: deg(18), armBack: limb(112, 14), armFront: limb(16, 100), legFront: limb(30, -44) },
+  ),
+  'gutrot.backhand': strike(
+    { lean: deg(8), head: deg(-4), armFront: limb(-96, 50), armBack: limb(30, 120), legFront: limb(14, -30) },
+    { lean: deg(-34), head: deg(20), armFront: limb(120, 8), armBack: limb(24, 110), legBack: limb(-18, -46) },
+  ),
+  'gutrot.slam': strike(
+    { lean: deg(20), head: deg(-24), armFront: limb(172, 40), armBack: limb(166, 46), legFront: limb(30, -46) },
+    {
+      lean: deg(-60),
+      head: deg(40),
+      armFront: limb(60, 14),
+      armBack: limb(54, 20),
+      legFront: limb(50, -96),
+      legBack: limb(-24, -70),
+    },
+  ),
+  'gutrot.maul': strike(
+    { lean: deg(26), head: deg(-16), armBack: limb(-120, 50), armFront: limb(150, 60), legBack: limb(-44, -56) },
+    {
+      lean: deg(-48),
+      head: deg(28),
+      armBack: limb(122, 8),
+      armFront: limb(40, 80),
+      legFront: limb(46, -90),
+      legBack: limb(-30, -66),
+    },
+  ),
+  'gutrot.stomp': strike(
+    {
+      lean: deg(-4),
+      armFront: limb(120, 60),
+      armBack: limb(110, 66),
+      legFront: limb(70, -110),
+      legBack: limb(20, -96),
+    },
+    {
+      lean: deg(-40),
+      head: deg(26),
+      armFront: limb(50, 18),
+      armBack: limb(40, 28),
+      legFront: limb(30, -64),
+      legBack: limb(-6, -58),
     },
   ),
 

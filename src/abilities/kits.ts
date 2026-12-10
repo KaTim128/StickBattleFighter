@@ -4,6 +4,7 @@ import { CHRONOS_KIT } from '../data/abilities/chronos';
 import { GEARGRIND_KIT } from '../data/abilities/geargrind';
 import { GOLIATH_KIT } from '../data/abilities/goliath';
 import { GUNSMITH_KIT } from '../data/abilities/gunsmith';
+import { GUTROT_KIT } from '../data/abilities/gutrot';
 import { INFERNO_KIT } from '../data/abilities/inferno';
 import { INK_CLONE_BOW_KIT, INK_MONSTER_KIT } from '../data/abilities/ink-summons';
 import { INKMASTER_KIT } from '../data/abilities/inkmaster';
@@ -27,6 +28,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'inferno-kit': INFERNO_KIT,
   'rampage-kit': RAMPAGE_KIT,
   'goliath-kit': GOLIATH_KIT,
+  'gutrot-kit': GUTROT_KIT,
   'necro-kit': NECRO_KIT,
   'shroud-kit': SHROUD_KIT,
   'vexoris-kit': VEXORIS_KIT,

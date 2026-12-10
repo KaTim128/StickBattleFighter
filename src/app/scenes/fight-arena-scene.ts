@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { AbilityHudState, CastBlock } from '../../abilities/ability-caster';
-import type { BuffEffect, MirrorDelivery, SummonSpec } from '../../abilities/ability-def';
+import type { AbilityPayload, BuffEffect, MirrorDelivery, SummonSpec } from '../../abilities/ability-def';
 import {
   ABILITY_SLOTS,
   type AbilityDef,
@@ -31,6 +31,7 @@ import {
   gunSwapPose,
   judgementPose,
   kamawFlurryPose,
+  minionPose,
   pushPose,
   shrugPose,
   spinPose,
@@ -1119,6 +1120,8 @@ export class FightArenaScene implements ArenaScene {
       this.queueSound('summon-rise', 0.7);
     },
     burst: (f, spec) => this.rabbitBurst(f, spec),
+    strike: (f, target, payload, dir) => this.minionStrike(f, target, payload, dir),
+    vomit: (f, spec) => this.minionVomit(f, spec),
     random: () => this.rng(),
     route: (f, to, stepS) => this.routeStep(f, to, stepS),
   });
@@ -3420,6 +3423,57 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** Magix's rabbit goes off: everyone of the other side within its radius is hurt and flung from it; the owner is not. */
+  /** A pouncing minion's tackle or bite: a real hit credited to its summoner (a dodge avoids it). */
+  private minionStrike(
+    f: FighterEntity,
+    target: FighterEntity,
+    payload: AbilityPayload,
+    dir: { x: number; y: number },
+  ): void {
+    const owner = f.summon?.owner;
+    if (!owner || target.combatant.isKo || target.combatant.invulnerable) return;
+    this.abilities?.hitFighter(owner.name, target.name, payload, dir, 0xb9d86a);
+  }
+
+  /**
+   * Gutrot's Vomit Spill: acid in a cone in front of the fat zombie. Everyone of the other side inside it takes the payload (direct damage, weakness, acid chip damage);
+   * the cone is judged where it stands when the vomit starts, and a dodge avoids it.
+   */
+  private minionVomit(f: FighterEntity, spec: NonNullable<SummonSpec['vomit']>): void {
+    const owner = f.summon?.owner;
+    if (!owner) return;
+    const aim = Math.atan2(f.aim.y, f.aim.x);
+    for (const o of this.fighters) {
+      if (o.team === f.team || o.combatant.isKo || !o.body || o.combatant.invulnerable) continue;
+      const dx = o.x - f.x;
+      const dy = o.y - f.y;
+      const gap = Math.hypot(dx, dy);
+      if (gap > spec.rangeM + o.def.body.footRadiusM) continue;
+      let off = Math.atan2(dy, dx) - aim;
+      off = Math.atan2(Math.sin(off), Math.cos(off));
+      if (Math.abs(off) > spec.coneRad / 2 && gap > o.def.body.footRadiusM + 0.4) continue;
+      this.abilities?.hitFighter(
+        owner.name,
+        o.name,
+        spec.payload,
+        { x: dx / (gap || 1), y: dy / (gap || 1) },
+        0xb9d86a,
+      );
+    }
+    this.abilities?.emit({
+      kind: 'impact',
+      ability: 'gutrotVomit',
+      vfx: 'gutrot-vomit',
+      sfx: 'gutrot-vomit',
+      ...(spec.look ? { look: spec.look } : {}),
+      x: f.x + f.aim.x * spec.rangeM * 0.5,
+      y: f.y + f.aim.y * spec.rangeM * 0.5,
+      dirX: f.aim.x,
+      dirY: f.aim.y,
+      radiusM: spec.rangeM,
+    });
+  }
+
   private rabbitBurst(f: FighterEntity, spec: NonNullable<SummonSpec['rabbit']>): void {
     const owner = f.summon?.owner;
     if (!owner) return;
@@ -5889,6 +5943,7 @@ export class FightArenaScene implements ArenaScene {
     // Vampiric Devour: the biter folds over the neck, the one bitten is dragged in and goes slack (both drawn here so it works the same in every battle).
     const devour = !c.isKo && this.abilities ? this.abilities.world.devourOf(f.name, this.abilities) : null;
     if (devour) pose = devourPose(pose, devour);
+    if (f.minionPose && !c.isKo) pose = minionPose(pose, f.minionPose, this.simTimeS);
     // Spin Cycle (spec 5.5): the swung fighter hangs from the leg the swinger has taken, body flung out level with the floor, feet to the hand.
     const spun = !c.isKo && this.abilities ? this.abilities.world.spunBy(f.name, this.abilities) : null;
     if (spun) {

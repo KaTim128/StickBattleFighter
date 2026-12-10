@@ -1,0 +1,41 @@
+{
+  "id": "gutrot-stats",
+  "maxHp": 1450,
+  "maxStamina": 140,
+  "staminaRegenPerS": 34,
+  "staminaRegenDelayS": 0.8,
+  "movement": {
+    "maxSpeedMps": 2.3,
+    "accelMps2": 5.5,
+    "decelMps2": 8,
+    "jumpSpeedMps": 3.6,
+    "gravityMps2": 22
+  },
+  "body": {
+    "footRadiusM": 0.5,
+    "massKg": 160
+  },
+  "power": 0.85,
+  "defence": 1.1,
+  "critChance": 0.04,
+  "critMultiplier": 1.6,
+  "knockbackResistance": 0.7,
+  "multipliers": {
+    "attackSpeed": 0.7,
+    "punchDamage": 0.9,
+    "kickDamage": 0.9,
+    "aerialDamage": 1.1,
+    "knockback": 1.1,
+    "movementSpeed": 1,
+    "jumpForce": 0.6,
+    "clashPower": 1.0,
+    "specialCharge": 1
+  },
+  "hitStunResistance": 0.9,
+  "objects": {
+    "maxLiftKg": 40,
+    "throwPower": 1.2,
+    "ignitesThrown": false,
+    "liftsFurniture": true
+  }
+}

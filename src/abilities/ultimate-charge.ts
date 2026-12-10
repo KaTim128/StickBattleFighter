@@ -27,6 +27,7 @@ export const ULTIMATE_POWER = {
   huntingFrenzy: 0.9,
   plagueBloom: 1.2,
   undeadArmy: 1.0,
+  zombieSwarm: 1.1,
   hailingLight: 1.25,
   finalJudgement: 1.3,
   mindstorm: 1.3,

@@ -413,6 +413,37 @@ export interface SummonSpec {
   };
   /** Seconds the summoner spends drawing them before they appear (Ink Clone: a stick figure is brushed on the floor, then it rises). */
   readonly drawS?: number;
+  /**
+   * Gutrot's Ripper Pouncer (owner, 10/12/2026): the minion crouches for `crouchS`, then pounces at its target (it covers `leapRangeM` over `leapS`) and
+   * tackles it (`tackle`), then bites for `bite` while it clings on for `biteS`, rests for `restS` and goes again, up to `maxPounces` times before it
+   * simply fights on. Its time (`lifeS`) is its own and never reset by any of this.
+   */
+  readonly pounce?: {
+    readonly crouchS: number;
+    readonly leapRangeM: number;
+    readonly leapS: number;
+    readonly biteS: number;
+    readonly restS: number;
+    readonly maxPounces: number;
+    readonly tackle: AbilityPayload;
+    readonly bite: AbilityPayload;
+  };
+  /**
+   * Gutrot's Vomit Spill (owner, 10/12/2026): a fat zombie walks at its target. Once within `triggerRangeM` a reaction window of `windowS` opens; if the
+   * target hits it inside the window it rears back for `windupS` and vomits acid in a cone `rangeM` long for `vomitS`: the `payload` (direct damage,
+   * weakness, acid chip damage). If the window runs out untouched it keeps walking, never vomits, and goes with its time like any minion.
+   */
+  readonly vomit?: {
+    readonly triggerRangeM: number;
+    readonly windowS: number;
+    readonly windupS: number;
+    readonly vomitS: number;
+    readonly rangeM: number;
+    readonly coneRad: number;
+    readonly payload: AbilityPayload;
+    /** How the acid looks where it lands (colours and splash). */
+    readonly look?: MagicLook;
+  };
 }
 
 /**
@@ -1093,6 +1124,19 @@ export interface GrabDelivery {
    * caster is interrupted before the bite, nothing lands and nothing heals.
    */
   readonly devour?: { readonly pullS: number; readonly drainS: number; readonly drainEveryS: number };
+  /**
+   * Vigorous Infection (Gutrot, owner 10/12/2026): the target is seized and held in front of the caster for up to `durationS`. The caster bites every
+   * `biteEveryS`: each bite deals the payload at once and raises the acid chip damage by `chipStepDps` (up to `chipMaxDps`), which ticks every second until the
+   * grab ends. The target can still fight back: the grab breaks when it deals `breakDamage` to the caster, or when the caster is stunned or knocked down.
+   */
+  readonly infection?: {
+    readonly durationS: number;
+    readonly biteEveryS: number;
+    readonly chipDps: number;
+    readonly chipStepDps: number;
+    readonly chipMaxDps: number;
+    readonly breakDamage: number;
+  };
   /**
    * Four Arm Uppercut (Bohemeth): the target is held at the upper hands for `holdS`, then the lower hands uppercut it: the payload hits
    * (its `knockbackByWeight` scales the push) and the target is launched up `liftM` metres over `liftS`, scaled by its weight
