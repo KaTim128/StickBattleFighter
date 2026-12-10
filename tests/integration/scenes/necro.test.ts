@@ -300,13 +300,13 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     scenes.clear();
   });
 
-  it('Ultimate Undead Army: four skeletons rise in front of the enemy, a little way off, and last 10 s (owner, SUP-24) unless destroyed first', async () => {
+  it('Ultimate Undead Army: six skeletons rise in front of the enemy, a little way off, and last 10 s (owner, SUP-24) unless destroyed first', async () => {
     const { scene, scenes, run, runUntil, cast } = await setup({ x: 8, y: 13 }, { x: 18, y: 13 });
     scene.dummyFighter.faceToward(-1, 0); // the enemy looks toward Necro
     scene.playerFighter.caster!.fillMeter();
     cast('ult');
     runUntil(() => scene.summonStates.length > 0, 3);
-    expect(scene.summonStates).toHaveLength(4);
+    expect(scene.summonStates).toHaveLength(6);
     for (const s of scene.summonStates) {
       // In front of it (owner, 13/11/2026): on the side it faces, never behind or round it...
       expect(s.x).toBeLessThan(18 - 1);
@@ -325,8 +325,8 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
       scene as unknown as { summons: { list: { name: string; combatant: { expire(): void } }[] } }
     ).summons.list.find((m) => m.name === victim)!;
     f.combatant.expire();
-    runUntil(() => scene.summonStates.length === 3, 3);
-    expect(scene.summonStates).toHaveLength(3);
+    runUntil(() => scene.summonStates.length === 5, 3);
+    expect(scene.summonStates).toHaveLength(5);
     // Time's up at 10 s: the rest crumble on their own.
     run(10.5);
     expect(scene.summonStates.every((s) => s.ko)).toBe(true);
