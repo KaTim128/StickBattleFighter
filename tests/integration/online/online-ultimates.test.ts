@@ -73,6 +73,7 @@ async function play(
   fighters: readonly string[],
   casters: readonly { seat: number; at: number; confirm?: boolean }[],
   steps: number,
+  probe?: (view: { now: number; server: FightArenaScene; phones: readonly Phone[] }) => void,
 ) {
   const count = fighters.length;
   const sim = await FightSim.create({
@@ -132,6 +133,7 @@ async function play(
       for (const m of down[p.seat]!.take(now))
         if (count === 2) sessions[p.seat]!.onSnapshot(m.s, m.relays[0] ?? []);
         else sessions[p.seat]!.onSnapshot(m.s, [], m.relays);
+    probe?.({ now, server, phones });
     for (let s = 0; s < count; s++) watch('server', serverFighters(s), s);
     for (const p of phones) {
       for (let s = 0; s < count; s++) watch(`phone${p.seat}`, seen(p, count, s), s);
@@ -153,6 +155,7 @@ describe('ultimates on every screen at once', () => {
     ['a Duel with Vesper (Bat Tempest, four swarms)', ['vesper', 'inferno']],
     ['a Duel with Aerion (Hailing Light, a raised caster and falling bolts)', ['aerion', 'inferno']],
     ['a Duel with Geargrind (Mechanical Upgrade, shoulder launchers)', ['inferno', 'geargrind']],
+    ['a Duel with Quarrion (Tectonic Cataclysm, a wide quake and pillars)', ['quarrion', 'inferno']],
     ['a 2 vs 2', ['inferno', 'shroud', 'inferno', 'shroud']],
   ] as const) {
     it(`${name}: every seat's ultimate plays on the server and on every phone, together`, async () => {
@@ -190,4 +193,47 @@ describe('ultimates on every screen at once', () => {
       }
     }, 240_000);
   }
+
+  it("Quarrion's quake raises its pillars in the same places on the server and on the other phone", async () => {
+    const seenAt = { server: [] as string[], phone: [] as string[] };
+    const key = (q: { pillars: readonly { x: number; y: number }[] }) =>
+      q.pillars.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('|');
+    await play(['quarrion', 'inferno'], [{ seat: 0, at: 160 }], 160 + 300, ({ server, phones }) => {
+      const sq = server.abilities?.world.stone.quakes[0];
+      const pq = phones[1]!.scene.abilities?.world.stone.quakes[0];
+      if (sq && seenAt.server.length === 0) seenAt.server.push(key(sq));
+      if (pq && seenAt.phone.length === 0) seenAt.phone.push(key(pq));
+    });
+    expect(seenAt.server).toHaveLength(1);
+    expect(seenAt.phone).toHaveLength(1);
+    const a = seenAt.server[0]!.split('|');
+    const b = seenAt.phone[0]!.split('|');
+    expect(b).toHaveLength(a.length);
+    // The two quakes are centred a hair apart (the aim reaches the phone a moment later), so each pillar is within half a metre of its twin.
+    for (let i = 0; i < a.length; i++) {
+      const [ax, ay] = a[i]!.split(',').map(Number);
+      const [bx, by] = b[i]!.split(',').map(Number);
+      expect(Math.hypot(ax! - bx!, ay! - by!), `pillar ${i}`).toBeLessThan(0.6);
+    }
+  }, 240_000);
+
+  it("Quarrion's Ground Wall is raised in the same place on the server and on the other phone", async () => {
+    const wall = {
+      server: null as null | { x: number; y: number; hp: number },
+      phone: null as null | { x: number; y: number; hp: number },
+    };
+    await play(['quarrion', 'inferno'], [], 420, ({ now, server, phones }) => {
+      const p = phones[0]!;
+      if (now === 160) p.me.pressAbility('a1');
+      const sw = server.abilities?.world.stone.walls[0];
+      const pw = phones[1]!.scene.abilities?.world.stone.walls[0];
+      if (now === 300) {
+        if (sw) wall.server = { x: sw.x, y: sw.y, hp: sw.hp };
+        if (pw) wall.phone = { x: pw.x, y: pw.y, hp: pw.hp };
+      }
+    });
+    expect(wall.server).not.toBeNull();
+    expect(wall.phone).not.toBeNull();
+    expect(Math.hypot(wall.server!.x - wall.phone!.x, wall.server!.y - wall.phone!.y)).toBeLessThan(0.6);
+  }, 240_000);
 });

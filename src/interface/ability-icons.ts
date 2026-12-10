@@ -1032,6 +1032,47 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(28, 16, 16, '#e8f7c0', 0.22),
     `${fist(26, 30, 1.7, 'url(#gr)')}<circle cx="34" cy="12" r="5" fill="#a9cf4a" opacity=".7" filter="url(#gl)"/>`,
   ),
+  // ---- Quarrion (11/12/2026): stone and sandy light.
+  'ground-wall': icon(
+    'earth',
+    rays(24, 24, 14, '#fff0c8', 0.16),
+    `<ellipse cx="24" cy="40" rx="19" ry="4.5" fill="#1d1a16" opacity=".6"/><g filter="url(#ds)"><path d="M6 38 V16 L12 12 H20 V8 H30 V12 H38 L42 16 V38 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><path d="M6 24 H42 M16 12 V24 M28 24 V38 M20 8 V12" stroke="#1d1a16" stroke-width="1.2" fill="none"/><path d="M9 20 H18" stroke="#e6d9bd" stroke-width="1.8" stroke-linecap="round" opacity=".7"/></g><path d="M22 14 L26 26 L23 38" stroke="#1d1a16" stroke-width="1.4" fill="none"/>`,
+  ),
+  'ground-cannons': icon(
+    'earth',
+    rays(24, 24, 14, '#fff0c8', 0.16),
+    `<g filter="url(#ds)"><circle cx="14" cy="16" r="6.5" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><circle cx="34" cy="14" r="6.5" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><circle cx="12" cy="34" r="6.5" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><circle cx="32" cy="34" r="7.5" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/></g><path d="M20 24 H44" stroke="#f3d79a" stroke-width="2.6" stroke-dasharray="4 3" stroke-linecap="round" filter="url(#gl)"/><circle cx="24" cy="24" r="3.4" fill="#d9b36a" filter="url(#gl)"/>`,
+  ),
+  'ground-step': icon(
+    'earth',
+    rays(24, 24, 14, '#fff0c8', 0.16),
+    `<g filter="url(#ds)"><path d="M3 38 L10 32 H18 L14 38 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><path d="M15 32 L22 26 H30 L26 32 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><path d="M27 26 L34 20 H42 L38 26 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/></g><path d="M8 40 L44 14" stroke="#f3d79a" stroke-width="1.6" stroke-dasharray="2 3" opacity=".7"/><path d="M5 20 L10 12 M12 22 L16 14" stroke="#e6d9bd" stroke-width="2" stroke-linecap="round" opacity=".7"/>`,
+  ),
+  'seismic-fist': icon(
+    'earth',
+    rays(24, 24, 14, '#fff0c8', 0.16),
+    `<ellipse cx="24" cy="41" rx="17" ry="4.5" fill="#1d1a16" opacity=".6"/><path d="M8 40 L16 34 M40 40 L32 34 M14 44 L20 38" stroke="#1d1a16" stroke-width="1.6" stroke-linecap="round"/>${fist(24, 24, 1.5, '#9a8f7e', '#1d1a16')}<path d="M14 12 L10 6 M34 12 L38 6 M24 8 V2" stroke="#f3d79a" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  'boulder-snare': icon(
+    'earth',
+    rays(24, 24, 14, '#fff0c8', 0.16),
+    `<ellipse cx="24" cy="40" rx="17" ry="4.5" fill="#1d1a16" opacity=".6"/><g filter="url(#ds)"><path d="M4 40 C4 26 6 16 14 10 C16 14 18 18 18 24 C20 28 20 34 18 40 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><path d="M44 40 C44 26 42 16 34 10 C32 14 30 18 30 24 C28 28 28 34 30 40 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/></g><path d="M9 20 H14 M9 28 H15 M39 20 H34 M39 28 H33" stroke="#1d1a16" stroke-width="1.3" stroke-linecap="round"/><circle cx="24" cy="26" r="3.6" fill="#d9b36a" filter="url(#gl)"/>`,
+  ),
+  'tectonic-cataclysm': icon(
+    'earth',
+    rays(24, 20, 18, '#fff0c8', 0.26),
+    `<path d="M0 36 H48 V48 H0 Z" fill="#1d1a16"/><path d="M4 38 L16 33 L22 40 L30 32 L44 38" stroke="#f3d79a" stroke-width="2" fill="none" stroke-linecap="round" filter="url(#gl)"/><g filter="url(#ds)"><path d="M6 36 L9 18 L14 36 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><path d="M17 36 L21 8 L27 36 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><path d="M30 36 L34 20 L39 36 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/></g><circle cx="24" cy="6" r="3" fill="#fff0c8" filter="url(#gl)"/>`,
+  ),
+  'quarrion-fists': icon(
+    'earth',
+    rays(24, 24, 14, '#fff0c8', 0.16),
+    `${fist(24, 26, 1.3, '#9a8f7e', '#1d1a16')}<path d="M10 14 C14 10 20 10 24 12" stroke="#d9b36a" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>`,
+  ),
+  'quarrion-maul': icon(
+    'earth',
+    rays(24, 24, 14, '#fff0c8', 0.16),
+    `${fist(26, 30, 1.7, '#9a8f7e', '#1d1a16')}<path d="M12 10 L18 20 M38 8 L34 18" stroke="#f3d79a" stroke-width="2.2" stroke-linecap="round"/>`,
+  ),
   'sabit-slash': icon(
     'toxin',
     rays(26, 22, 12, '#e8ffc8', 0.12),

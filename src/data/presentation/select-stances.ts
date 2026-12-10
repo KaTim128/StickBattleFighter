@@ -114,6 +114,22 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.05,
     breath: { lean: 1, pelvis: 0.012, hands: 0.02 },
   },
+  // Quarrion (owner, 11/12/2026): a grounded earthbender: feet planted wide and low on bedrock, chest square, both stone fists held at the belt, ready to stamp.
+  quarrion: {
+    title: 'The Mountain Lends Its Weight',
+    style: 'Earthbender: raises walls, fires rock cannons, and drops stone fists and pillars on a marked spot',
+    pelvis: 0.8,
+    leadFoot: 0.32,
+    rearFoot: -0.34,
+    lean: -4,
+    head: 3,
+    front: { x: 0.36, y: 0.5 },
+    back: { x: 0.16, y: 0.46 },
+    turn: 0.55,
+    shoulderSpread: 1,
+    scale: 1.0,
+    breath: { lean: 1.2, pelvis: 0.012, hands: 0.02 },
+  },
   // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
   goliath: {
     title: 'The Dummy That Hits Back',

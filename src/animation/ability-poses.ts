@@ -85,6 +85,128 @@ const SHAPES: Record<string, CastShape> = {
     release: { lean: deg(-12), head: deg(10), armFront: limb(86, 10), armBack: limb(80, 22), ...CROUCH },
     settle: 0.2,
   },
+  // ---- Quarrion (11/12/2026): his own casts, all from a wide, rooted base.
+  // Ground Wall: one foot lifted and stamped down, both fists driven low in front as the wall climbs.
+  groundWall: {
+    windup: {
+      lean: deg(8),
+      head: deg(-4),
+      armFront: limb(40, 100),
+      armBack: limb(36, 104),
+      legFront: limb(70, -110),
+      legBack: limb(-14, -60),
+    },
+    release: {
+      lean: deg(-22),
+      head: deg(18),
+      armFront: limb(70, 10),
+      armBack: limb(66, 14),
+      legFront: limb(30, -62),
+      legBack: limb(-24, -66),
+    },
+    settle: 0.5,
+  },
+  // Ground Cannons: both arms flung up and apart, calling the rocks out of the floor; then a hurled shove forward on release.
+  groundCannons: {
+    windup: {
+      lean: deg(12),
+      head: deg(-12),
+      armFront: limb(150, 30),
+      armBack: limb(-150, 30),
+      legFront: limb(34, -50),
+      legBack: limb(-30, -56),
+    },
+    release: {
+      lean: deg(-26),
+      head: deg(16),
+      armFront: limb(94, 6),
+      armBack: limb(88, 12),
+      legFront: limb(36, -58),
+      legBack: limb(-26, -60),
+    },
+    settle: 0.5,
+  },
+  // Ground Step: a heavy knee-high stamp, held low and square as the slabs march out.
+  groundStep: {
+    windup: {
+      lean: deg(4),
+      head: deg(-4),
+      armFront: limb(50, 110),
+      armBack: limb(44, 114),
+      legFront: limb(84, -118),
+      legBack: limb(-10, -56),
+    },
+    release: {
+      lean: deg(-10),
+      head: deg(8),
+      armFront: limb(56, 80),
+      armBack: limb(50, 84),
+      legFront: limb(34, -66),
+      legBack: limb(-28, -62),
+    },
+    settle: 0.2,
+  },
+  // Seismic Fist: the rear fist raised high over the head, then driven straight down into the floor.
+  seismicFist: {
+    windup: {
+      lean: deg(14),
+      head: deg(-18),
+      armBack: limb(176, 24),
+      armFront: limb(60, 110),
+      legFront: limb(30, -48),
+      legBack: limb(-30, -58),
+    },
+    release: {
+      lean: deg(-58),
+      head: deg(36),
+      armBack: limb(30, 6),
+      armFront: limb(46, 100),
+      legFront: limb(46, -96),
+      legBack: limb(-26, -72),
+    },
+    settle: 0.5,
+  },
+  // Boulder Snare: both palms held out and low, then drawn together in a closing clasp.
+  boulderSnare: {
+    windup: {
+      lean: deg(6),
+      head: deg(-2),
+      armFront: limb(40, 40),
+      armBack: limb(-30, 40),
+      legFront: limb(30, -54),
+      legBack: limb(-30, -56),
+    },
+    release: {
+      lean: deg(-14),
+      head: deg(10),
+      armFront: limb(78, 36),
+      armBack: limb(76, 40),
+      legFront: limb(34, -60),
+      legBack: limb(-28, -62),
+    },
+    settle: 0.5,
+  },
+  // Tectonic Cataclysm: both arms swung high overhead, then both slammed into the ground together.
+  tectonicCataclysm: {
+    windup: {
+      lean: deg(22),
+      head: deg(-22),
+      armFront: limb(176, 20),
+      armBack: limb(172, 24),
+      legFront: limb(30, -50),
+      legBack: limb(-34, -58),
+    },
+    release: {
+      lean: deg(-64),
+      head: deg(40),
+      armFront: limb(40, 8),
+      armBack: limb(34, 12),
+      legFront: limb(50, -100),
+      legBack: limb(-26, -76),
+    },
+    settle: 0.7,
+    tremble: 0.05,
+  },
   // ---- Goliath (owner, 03/12/2026): his own casts.
   // Unbreakable Instinct: feet planted, the lead hand open and reaching forward to take the punch, the other fist cocked at the hip.
   humiliatingReversal: {

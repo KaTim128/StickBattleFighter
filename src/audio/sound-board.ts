@@ -543,6 +543,12 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { noise: { dur: 0.8, gain: 0.35, type: 'lowpass', freq: 500, q: 0.8, attack: 0.002 } },
     { tone: { wave: 'sine', f0: 100, f1: 36, dur: 0.7, gain: 0.7, drive: 0.4 } },
   ],
+  // Quarrion's finisher: a grinding crack as the body turns to stone, then a dry crumble.
+  'fin-petrify': [
+    { noise: { dur: 1.4, gain: 0.5, type: 'lowpass', freq: 600, freqEnd: 180, q: 1, attack: 0.1, flutter: 9 } },
+    { crackle: { dur: 1.2, gain: 0.6, count: 22 } },
+    { tone: { wave: 'sine', f0: 70, f1: 32, dur: 1.0, gain: 0.55, delay: 0.45 } },
+  ],
   // Death's Dominion: a swelling choir-like hiss of souls (noise, no notes) and a low drone.
   'dominion-rise': [
     { noise: { dur: 0.9, gain: 0.4, type: 'bandpass', freq: 700, freqEnd: 1800, q: 2, attack: 0.6, flutter: 7 } },

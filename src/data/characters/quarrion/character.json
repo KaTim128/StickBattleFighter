@@ -1,0 +1,65 @@
+{
+  "id": "quarrion",
+  "template": "base-stickman",
+  "displayName": "Quarrion",
+  "description": "Quarrion was raised in a quarry town where the hills were cut open for stone and never forgiven. He learned to listen to the rock the way other people listen to rain. When he stamps, the ground answers: walls climb, fists erupt and the earth closes its hands. He is no giant, just a man the mountain agreed to lend its weight to.",
+  "characterType": "fighter",
+  "element": "earth",
+  "combatStyle": "stone-fist",
+  "profiles": {
+    "animation": "quarrion-animation",
+    "moveset": "quarrion-moveset",
+    "stats": "quarrion-stats",
+    "effects": "quarrion-effects",
+    "audio": "quarrion-audio",
+    "ai": "quarrion-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.5,
+      "neck": 0.07,
+      "headRadius": 0.15,
+      "upperArm": 0.3,
+      "foreArm": 0.28,
+      "thigh": 0.41,
+      "shin": 0.41
+    },
+    "colour": "#8a7f70",
+    "colourBack": "#74695b",
+    "outline": "#1d1a16",
+    "limbWidthM": 0.082,
+    "outlineWidthM": 0.033
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": true,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": false
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Starter fighter."
+  },
+  "abilityKit": "quarrion-kit"
+}

@@ -499,6 +499,22 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
       ],
     };
   },
+
+  // 22 Quarrion: the ground cracks under the loser, the body goes grey and stiff like stone, then crumbles into rubble and a cloud of dust.
+  petrify: (i, n) => {
+    const stone = ease(span(i.k, 0, 0.45));
+    const crumble = span(i.k, 0.5, 0.62);
+    return {
+      tint: { colour: 0x8a7f70, amount: 0.15 + stone * 0.75 },
+      stretchY: 1 - ease(crumble) * 0.18,
+      alpha: 1 - ease(span(i.k, 0.62, 0.95)),
+      shake: i.k >= 0.5 && i.k < 0.55 ? 0.35 : 0,
+      dust: [
+        dust(ringPoints(i.foot, 0.4 + span(i.k, 0, 0.3) * 1.6, 10, 0.05), [0x6a6054, 0x3e372f], n(i.k < 0.3 ? 90 : 0)),
+        dust(bodyPoints(i.at, 4, 0.2, 1), [0xb3a692, 0x8a7f70, 0x574e43], i.k >= 0.5 && i.k < 0.75 ? n(320) : 0),
+      ],
+    };
+  },
 };
 
 /** What the loser looks like `k` of the way through a finisher with this look. */

@@ -1,0 +1,176 @@
+{
+  "id": "quarrion-moveset",
+  "starters": {
+    "tap": "stone-jab",
+    "air-tap": "stone-stomp",
+    "heavy": "stone-maul"
+  },
+  "moves": [
+    {
+      "id": "stone-jab",
+      "displayName": "Stone jab",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.1,
+      "activeS": 0.07,
+      "recoveryS": 0.22,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.05,
+        "radiusM": 0.55
+      },
+      "damage": 20,
+      "strength": 320,
+      "knockbackMps": 1.8,
+      "lungeMps": 0.8,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.18,
+      "zoomPunch": 0.015,
+      "requires": ["canPunch"],
+      "next": {
+        "tap": "stone-cross"
+      },
+      "sfx": "hit-gutrot-swat"
+    },
+    {
+      "id": "stone-cross",
+      "displayName": "Stone cross",
+      "animationState": "StraightPunch",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.12,
+      "activeS": 0.08,
+      "recoveryS": 0.26,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.1,
+        "radiusM": 0.6
+      },
+      "damage": 23,
+      "strength": 420,
+      "knockbackMps": 2.4,
+      "lungeMps": 1.0,
+      "moveFactor": 0.35,
+      "impact": "knuckle-light",
+      "shake": 0.24,
+      "zoomPunch": 0.02,
+      "requires": ["canPunch", "canUseCombos"],
+      "next": {
+        "tap": "stone-hook"
+      },
+      "sfx": "hit-gutrot-backhand"
+    },
+    {
+      "id": "stone-hook",
+      "displayName": "Quarry hook",
+      "animationState": "Hook",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.16,
+      "activeS": 0.09,
+      "recoveryS": 0.32,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.1,
+        "radiusM": 0.62
+      },
+      "damage": 26,
+      "strength": 600,
+      "knockbackMps": 3.2,
+      "lungeMps": 1.0,
+      "moveFactor": 0.3,
+      "impact": "knuckle-light",
+      "shake": 0.3,
+      "zoomPunch": 0.03,
+      "requires": ["canPunch", "canUseCombos"],
+      "next": {
+        "tap": "stone-slam"
+      },
+      "sfx": "hit-gutrot-backhand"
+    },
+    {
+      "id": "stone-slam",
+      "displayName": "Boulder slam (finisher)",
+      "animationState": "HeavyPunch",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.3,
+      "activeS": 0.1,
+      "recoveryS": 0.55,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.15,
+        "radiusM": 0.65
+      },
+      "damage": 38,
+      "strength": 1500,
+      "knockbackMps": 7,
+      "lungeMps": 1.1,
+      "moveFactor": 0.15,
+      "impact": "knuckle-heavy",
+      "shake": 0.5,
+      "zoomPunch": 0.045,
+      "requires": ["canPunch", "canUseCombos"],
+      "sfx": "hit-gutrot-slam"
+    },
+    {
+      "id": "stone-stomp",
+      "displayName": "Cairn stomp",
+      "animationState": "DownwardAerialKick",
+      "category": "punch",
+      "heavy": true,
+      "aerial": true,
+      "startupS": 0.14,
+      "activeS": 0.16,
+      "recoveryS": 0.4,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.7
+      },
+      "damage": 34,
+      "strength": 1300,
+      "knockbackMps": 6,
+      "lungeMps": 0,
+      "moveFactor": 0.6,
+      "impact": "knuckle-heavy",
+      "shake": 0.4,
+      "zoomPunch": 0.04,
+      "requires": ["canUseAerialPunches"],
+      "sfx": "hit-gutrot-stomp"
+    },
+    {
+      "id": "stone-maul",
+      "displayName": "Mountain maul",
+      "animationState": "HeavyAttack",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.5,
+      "activeS": 0.1,
+      "recoveryS": 0.7,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.25,
+        "radiusM": 0.7
+      },
+      "damage": 36,
+      "strength": 1500,
+      "knockbackMps": 6,
+      "lungeMps": 0.5,
+      "moveFactor": 0.15,
+      "impact": "knuckle-heavy",
+      "shake": 0.6,
+      "zoomPunch": 0.055,
+      "requires": ["canPunch"],
+      "sfx": "hit-gutrot-maul",
+      "groundBounce": true
+    }
+  ]
+}

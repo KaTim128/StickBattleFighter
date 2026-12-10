@@ -1395,7 +1395,114 @@ export interface RepairDelivery {
   readonly wireMaxM: number;
 }
 
+/**
+ * Ground Wall (Quarrion): a stomp raises a slab of stone `distM` ahead of him, `widthM` wide across his aim. It has its own `hp`, blocks every body but his,
+ * stands for `lifeS` and is worn down by anything that hits it. A blow of his own that reaches it shoves it forward at `pushSpeedMps` for up to `pushM`: whoever
+ * the front face runs into takes the ability's payload once per push. It crumbles when its hp or its time runs out, or when it meets a wall.
+ */
+export interface GroundWallDelivery {
+  readonly type: 'groundWall';
+  readonly distM: number;
+  readonly widthM: number;
+  readonly thicknessM: number;
+  readonly hp: number;
+  readonly lifeS: number;
+  readonly riseS: number;
+  readonly pushSpeedMps: number;
+  readonly pushM: number;
+}
+
+/**
+ * Ground Cannons (Quarrion): `count` boulders are torn from the floor and hang round him on a ring of `ringM`, rising over `riseS`. After `holdS` they are
+ * launched one after another, `gapS` apart, each at where the nearest enemy stands at that moment, flying `speedMps` for up to `rangeM`. Each is its own
+ * projectile of `radiusM` that bursts on the first body or wall it meets, hitting for the ability's payload.
+ */
+export interface RockCannonsDelivery {
+  readonly type: 'rockCannons';
+  readonly count: number;
+  readonly ringM: number;
+  readonly riseS: number;
+  readonly holdS: number;
+  readonly gapS: number;
+  readonly speedMps: number;
+  readonly radiusM: number;
+  readonly rangeM: number;
+}
+
+/**
+ * Ground Step (Quarrion): he stays where he is and stamps `steps` times, `stepS` apart. Each stamp throws up a stone slab one `segM` further along the one
+ * straight line toward where he aimed (the first `startM` from him), so the line never bends and ends at `steps * segM`. Whoever stands in a slab as it
+ * rises takes the payload once, thrown along the line. The slabs stand for `lingerS` and then sink.
+ */
+export interface GroundStepDelivery {
+  readonly type: 'groundStep';
+  readonly steps: number;
+  readonly stepS: number;
+  readonly segM: number;
+  readonly startM: number;
+  readonly widthM: number;
+  readonly lingerS: number;
+}
+
+/**
+ * Seismic Fist (Quarrion): the spot he aimed at (at most `rangeM` away) shows a warning ring of `radiusM` for `warnS`; then a stone fist erupts there. Anyone
+ * inside takes the payload and is thrown `liftM` up over `liftS`, and falls for `fallDamage`.
+ */
+export interface StoneFistDelivery {
+  readonly type: 'stoneFist';
+  readonly rangeM: number;
+  readonly warnS: number;
+  readonly radiusM: number;
+  readonly liftS: number;
+  readonly liftM: number;
+  readonly fallDamage: number;
+}
+
+/**
+ * Boulder Snare (Quarrion): two stone hands are raised from the floor at the spot he aimed at (within `rangeM`), around where the nearest enemy stood; they
+ * show a warning for `warnS`, then close on `radiusM`. A body inside when they close is held helpless for `holdS`, taking the payload every `tickS`; the
+ * hands then break apart. They never follow: anyone outside the circle when they close is missed.
+ */
+export interface StoneHandsDelivery {
+  readonly type: 'stoneHands';
+  readonly rangeM: number;
+  readonly warnS: number;
+  readonly closeS: number;
+  readonly radiusM: number;
+  readonly holdS: number;
+  readonly tickS: number;
+}
+
+/**
+ * Tectonic Cataclysm (Quarrion's ultimate): both fists slam the ground and the floor cracks outward across a circle of `radiusM` at the spot he aimed at
+ * (within `rangeM`). After `crackS` the first of `pillars` stone pillars erupts, one every `gapS`, each at its own random spot inside the circle (a
+ * warning ring `warnS` before each); the last, central pillar is a huge one of `finalRadiusM` that follows `finalS` after the rest. Each pillar hits for the
+ * ability's payload and throws what it catches up `liftM` over `liftS` (falling for `fallDamage`); the final one hits for `finalDamageFactor` times as much.
+ */
+export interface CataclysmDelivery {
+  readonly type: 'cataclysm';
+  readonly rangeM: number;
+  readonly radiusM: number;
+  readonly crackS: number;
+  readonly pillars: number;
+  readonly gapS: number;
+  readonly warnS: number;
+  readonly pillarRadiusM: number;
+  readonly finalS: number;
+  readonly finalRadiusM: number;
+  readonly finalDamageFactor: number;
+  readonly liftS: number;
+  readonly liftM: number;
+  readonly fallDamage: number;
+}
+
 export type Delivery =
+  | GroundWallDelivery
+  | RockCannonsDelivery
+  | GroundStepDelivery
+  | StoneFistDelivery
+  | StoneHandsDelivery
+  | CataclysmDelivery
   | CardsDelivery
   | LuckyHatDelivery
   | MirrorDelivery

@@ -13,6 +13,7 @@ import { MAGIX_KIT } from '../data/abilities/magix';
 import { NECRO_KIT } from '../data/abilities/necro';
 import { PRISMOR_KIT } from '../data/abilities/prismor';
 import { PSION_KIT } from '../data/abilities/psion';
+import { QUARRION_KIT } from '../data/abilities/quarrion';
 import { RAMPAGE_KIT } from '../data/abilities/rampage';
 import { RAWA_KIT } from '../data/abilities/rawa';
 import { RESON_KIT } from '../data/abilities/reson';
@@ -29,6 +30,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'rampage-kit': RAMPAGE_KIT,
   'goliath-kit': GOLIATH_KIT,
   'gutrot-kit': GUTROT_KIT,
+  'quarrion-kit': QUARRION_KIT,
   'necro-kit': NECRO_KIT,
   'shroud-kit': SHROUD_KIT,
   'vexoris-kit': VEXORIS_KIT,

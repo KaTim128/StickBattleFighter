@@ -21,6 +21,7 @@ import type { UltimateCharge } from './ability-def';
  * - Relentless Barrage 1.3: 6 s of a blow every 0.25 s that nothing can interrupt, but he only walks at 30% speed and can still be hurt.
  * - Bat Tempest 1.3: four wide swarms thrown one after another; each can be dodged or sidestepped.
  * - Akar Bisa 1.25: a 3.2 s steerable root that poisons and weakens, but it is narrow, slow to turn and he is rooted while it lasts; a hit breaks it.
+ * - Tectonic Cataclysm 1.3: a wide circle with nine telegraphed pillars and a huge final one, but he is rooted for the cast and the warnings give time to leave.
  * - Blue Inferno 1.4: 10 s of +70% damage, cooldowns 30% sooner and 15% faster.
  */
 export const ULTIMATE_POWER = {
@@ -46,6 +47,7 @@ export const ULTIMATE_POWER = {
   rampageMode: 1.3,
   relentlessBarrage: 1.3,
   blueFire: 1.4,
+  tectonicCataclysm: 1.3,
 } as const;
 
 export type UltimateId = keyof typeof ULTIMATE_POWER;

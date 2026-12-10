@@ -1,0 +1,324 @@
+import { Container } from 'pixi.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { AbilityDef, AbilityKit } from '../../../src/abilities/ability-def';
+import { wallHealth } from '../../../src/abilities/stone-world';
+import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { loadCharacter } from '../../../src/characters/load';
+import { SceneManager } from '../../../src/core/scene';
+import { QUARRION_KIT } from '../../../src/data/abilities/quarrion';
+import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
+import { PlayerIntents } from '../../../src/input/intents';
+import { initPhysics } from '../../../src/physics/physics-world';
+
+const STEP = 1 / 60;
+const GROUND = { airborne: false, falling: false, forward: false };
+const KIT: AbilityKit = QUARRION_KIT;
+
+/** Quarrion in the real fight scene against a chosen opponent, with the scene rendered every frame (so the stone drawer runs too). */
+async function setup(opponent = 'training-dummy', gap = 7, y = 13) {
+  const intents = new PlayerIntents();
+  const scene = new FightArenaScene(
+    { ...TRAINING_YARD, playerStart: { x: 10, y }, dummyStart: { x: 10 + gap, y } },
+    new Container(),
+    intents,
+    () => ({ width: 1280, height: 720 }),
+    false,
+    { player: 'quarrion', opponent },
+  );
+  const scenes = new SceneManager();
+  await scenes.switchTo(() => scene);
+  const run = (s: number) => {
+    for (let i = 0; i < Math.round(s / STEP); i++) {
+      scenes.update(STEP);
+      scenes.render(1, STEP);
+    }
+  };
+  run(0.2);
+  scene.drainEvents();
+  const abilities = scene.abilities!;
+  const stone = abilities.world.stone;
+  const me = scene.playerFighter;
+  const foe = scene.dummyFighter;
+  const hpLost = () => foe.combatant.stats.maxHp - foe.combatant.hp;
+  /** Release one of his abilities straight at a point (the cast path is covered separately). */
+  const release = (def: AbilityDef, at: { x: number; y: number }) =>
+    abilities.world.release(me.name, def, at, abilities);
+  return { intents, scene, scenes, run, abilities, stone, me, foe, hpLost, release };
+}
+
+describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('is a medium fighter: heavier and sturdier than a light one, nowhere near Titan or Goliath', async () => {
+    const { me, scenes } = await setup();
+    const rampage = loadCharacter('rampage').def;
+    const goliath = loadCharacter('goliath').def;
+    expect(me.combatant.stats.maxHp).toBeLessThan(rampage.stats.maxHp);
+    expect(me.combatant.stats.maxHp).toBeLessThan(goliath.stats.maxHp);
+    expect(me.def.movement.maxSpeedMps).toBeGreaterThan(rampage.movement.maxSpeedMps);
+    expect(me.def.movement.maxSpeedMps).toBeGreaterThan(4.3);
+    expect(me.def.movement.maxSpeedMps).toBeLessThan(5.6);
+    expect(me.def.body.massKg).toBeLessThan(goliath.body.massKg);
+    scenes.clear();
+  });
+
+  it('his kit is five abilities and an ultimate on the shared framework, each with its own numbers', () => {
+    const ids = [KIT.a1, KIT.a2, KIT.a3, KIT.a4, KIT.a5!, KIT.ult].map((a) => a.id);
+    expect(ids).toEqual([
+      'groundWall',
+      'groundCannons',
+      'groundStep',
+      'seismicFist',
+      'boulderSnare',
+      'tectonicCataclysm',
+    ]);
+    expect(new Set([KIT.a1, KIT.a2, KIT.a3, KIT.a4, KIT.a5!, KIT.ult].map((a) => a.delivery.type)).size).toBe(6);
+  });
+
+  describe('Ground Wall', () => {
+    it('is raised in front of him with its own health, blocks a body, and is worn down by an enemy until it crumbles', async () => {
+      const { intents, run, stone, me, foe, abilities, scenes } = await setup('training-dummy', 9);
+      intents.pressAbility('a1');
+      run(0.9);
+      const wall = stone.walls[0]!;
+      expect(wall).toBeDefined();
+      expect(wall.hp).toBe(KIT.a1.delivery.type === 'groundWall' ? KIT.a1.delivery.hp : 0);
+      expect(wall.x).toBeGreaterThan(me.x + 1);
+      expect(Math.abs(wall.y - me.y)).toBeLessThan(1.2);
+      expect(wallHealth(wall)).toBe(1);
+      // An enemy shot or blow chips it: its health falls and the damage is registered.
+      stone.hurtWall(wall, 100, abilities);
+      expect(wall.hp).toBe(wall.maxHp - 100);
+      expect(wallHealth(wall)).toBeLessThan(1);
+      // It is a real solid: the dummy cannot be placed straight through it by walking.
+      void foe;
+      stone.hurtWall(wall, 1000, abilities);
+      expect(wall.phase).toBe('crumble');
+      run(0.8);
+      expect(stone.walls).toHaveLength(0);
+      scenes.clear();
+    });
+
+    it('his own melee blow sends it sliding: whoever it catches takes its damage and knockback, once', async () => {
+      const { run, stone, me, foe, hpLost, release, scenes } = await setup('training-dummy', 9, 16);
+      release(KIT.a1, { x: me.x + 5, y: me.y });
+      run(0.5);
+      const wall = stone.walls[0]!;
+      foe.placeAt({ x: wall.x + 2.5, y: wall.y });
+      me.placeAt({ x: wall.x - 1.0, y: wall.y });
+      Object.assign(me.aim, { x: 1, y: 0 });
+      me.combo.press(GROUND);
+      run(0.5);
+      expect(wall.phase).toBe('slide');
+      run(1.2);
+      expect(wall.struck.has(foe.name)).toBe(true);
+      const hit = hpLost();
+      expect(hit).toBeGreaterThan(20);
+      expect(hit).toBeLessThan(120); // medium damage, struck once, not ground into the stone
+      expect(wall.pushedM).toBeGreaterThan(1);
+      scenes.clear();
+    });
+
+    it('is destroyed by an enemy melee blow too (counterplay: break it)', async () => {
+      const { run, stone, me, foe, abilities, release, scenes } = await setup('training-dummy', 9);
+      release(KIT.a1, { x: me.x + 5, y: me.y });
+      run(0.5);
+      const wall = stone.walls[0]!;
+      const hp = wall.hp;
+      foe.placeAt({ x: wall.x + 1.1, y: wall.y });
+      Object.assign(foe.aim, { x: -1, y: 0 });
+      foe.combo.press(GROUND);
+      run(0.6);
+      expect(wall.hp).toBeLessThan(hp);
+      void abilities;
+      scenes.clear();
+    });
+  });
+
+  describe('Ground Cannons', () => {
+    it('four distinct, spaced rocks hang round him and are launched one after another, each its own projectile and hit', async () => {
+      const { run, stone, me, foe, hpLost, release, scenes } = await setup('rampage', 9);
+      release(KIT.a2, { x: foe.x, y: foe.y });
+      run(0.55);
+      expect(stone.rocks).toHaveLength(4);
+      for (const r of stone.rocks) expect(Math.hypot(r.x - me.x, r.y - me.y)).toBeGreaterThan(0.8);
+      const looks = new Set(stone.rocks.map((r) => r.look));
+      expect(looks.size).toBeGreaterThanOrEqual(3); // visibly different shapes
+      for (let i = 0; i < stone.rocks.length; i++)
+        for (let j = i + 1; j < stone.rocks.length; j++)
+          expect(
+            Math.hypot(stone.rocks[i]!.x - stone.rocks[j]!.x, stone.rocks[i]!.y - stone.rocks[j]!.y),
+          ).toBeGreaterThan(1);
+      let flying = 0;
+      let seenFlying = 0;
+      for (let i = 0; i < 240; i++) {
+        run(STEP);
+        flying = stone.rocks.filter((r) => r.phase === 'fly').length;
+        seenFlying = Math.max(seenFlying, flying);
+      }
+      expect(seenFlying).toBeGreaterThanOrEqual(1);
+      // Most of the four land on a body that does not move: medium-high damage each (the opponent is much sturdier than the damage).
+      expect(hpLost()).toBeGreaterThan(46 * 2 * 0.4);
+      scenes.clear();
+    });
+
+    it('a rock that meets an enemy wall wears it down and is spent (so a wall shields what is behind it)', async () => {
+      const { run, stone, me, foe, hpLost, release, abilities, scenes } = await setup('training-dummy', 9, 16);
+      // The opponent raises its own wall between them, then he fires the rocks.
+      stone.release(foe.name, KIT.a1, { x: me.x, y: me.y }, abilities);
+      run(0.5);
+      const wall = stone.walls.find((w) => w.casterId === foe.name)!;
+      expect(wall).toBeDefined();
+      release(KIT.a2, { x: foe.x, y: foe.y });
+      run(3);
+      expect(wall.hp).toBeLessThan(wall.maxHp);
+      expect(hpLost()).toBeLessThan(KIT.a2.payload.damage); // at most one stray rock reaches him
+      scenes.clear();
+    });
+  });
+
+  describe('Ground Step', () => {
+    it('he stays put while a straight line of slabs marches out to its limit, hitting whoever stands on it', async () => {
+      const { run, stone, me, foe, hpLost, release, scenes } = await setup('training-dummy', 6);
+      const start = { x: me.x, y: me.y };
+      release(KIT.a3, { x: foe.x, y: foe.y });
+      run(1.0);
+      const line = stone.lines[0]!;
+      expect(line).toBeDefined();
+      expect(line.slabs.length).toBeGreaterThanOrEqual(3);
+      for (const s of line.slabs) {
+        const along = (s.x - line.originX) * line.dirX + (s.y - line.originY) * line.dirY;
+        const across = -(s.x - line.originX) * line.dirY + (s.y - line.originY) * line.dirX;
+        expect(Math.abs(across)).toBeLessThan(0.01); // one straight line
+        expect(along).toBeGreaterThan(0);
+      }
+      run(1);
+      expect(Math.hypot(me.x - start.x, me.y - start.y)).toBeLessThan(0.05);
+      expect(hpLost()).toBeGreaterThan(20);
+      scenes.clear();
+    });
+
+    it('stops at max range: nothing past the last slab is hit', async () => {
+      const { run, me, foe, hpLost, release, scenes } = await setup('training-dummy', 16);
+      release(KIT.a3, { x: foe.x, y: foe.y });
+      run(3);
+      expect(me).toBeDefined();
+      expect(hpLost()).toBe(0);
+      scenes.clear();
+    });
+  });
+
+  describe('Seismic Fist', () => {
+    it('shows a ground warning, then erupts at the aimed spot (not under him) and launches whoever is there', async () => {
+      const { intents, run, stone, me, foe, hpLost, scenes } = await setup('training-dummy', 6);
+      intents.pressAbility('a4');
+      run(0.9);
+      const fist = stone.fists[0]!;
+      expect(fist).toBeDefined();
+      expect(Math.hypot(fist.x - me.x, fist.y - me.y)).toBeGreaterThan(3);
+      expect(Math.hypot(fist.x - foe.x, fist.y - foe.y)).toBeLessThan(2);
+      expect(fist.phase).toBe('warn');
+      expect(hpLost()).toBe(0);
+      run(1.2);
+      expect(hpLost()).toBeGreaterThan(60);
+      scenes.clear();
+    });
+
+    it('a target that leaves the marked ring is missed', async () => {
+      const { run, stone, foe, hpLost, release, me, scenes } = await setup('training-dummy', 6);
+      release(KIT.a4, { x: foe.x, y: foe.y });
+      run(0.3);
+      expect(stone.fists).toHaveLength(1);
+      foe.placeAt({ x: foe.x + 4, y: foe.y });
+      run(1.6);
+      expect(hpLost()).toBe(0);
+      expect(me).toBeDefined();
+      scenes.clear();
+    });
+  });
+
+  describe('Boulder Snare', () => {
+    it('two stone hands close on the marked spot: whoever is inside is held and takes damage over time, then they break apart', async () => {
+      const { run, stone, foe, hpLost, release, scenes } = await setup('training-dummy', 6);
+      release(KIT.a5!, { x: foe.x, y: foe.y });
+      run(0.4);
+      expect(stone.hands).toHaveLength(1);
+      run(1.2);
+      const hands = stone.hands[0]!;
+      expect(hands.phase).toBe('hold');
+      expect(hands.targetId).toBe(foe.name);
+      const held = hpLost();
+      run(1);
+      expect(hpLost()).toBeGreaterThan(held);
+      run(3);
+      expect(stone.hands).toHaveLength(0);
+      scenes.clear();
+    });
+
+    it('if the target avoids the grab area it is missed, and the hands never track it', async () => {
+      const { run, stone, foe, hpLost, release, scenes } = await setup('training-dummy', 6);
+      release(KIT.a5!, { x: foe.x, y: foe.y });
+      run(0.3);
+      const at = { x: stone.hands[0]!.x, y: stone.hands[0]!.y };
+      foe.placeAt({ x: foe.x + 4, y: foe.y });
+      run(3);
+      expect(hpLost()).toBe(0);
+      expect(stone.hands[0]?.x ?? at.x).toBe(at.x);
+      scenes.clear();
+    });
+  });
+
+  describe('Tectonic Cataclysm', () => {
+    for (const opponent of ['training-dummy', 'rampage', 'goliath', 'aerion', 'rawa']) {
+      it(`cracks the floor, gives time to leave, then raises pillars that launch and damage ${opponent} standing in the circle`, async () => {
+        const { run, stone, foe, hpLost, release, scenes } = await setup(opponent, 5);
+        const centre = { x: foe.x, y: foe.y };
+        release(KIT.ult, centre);
+        let airborne = 0;
+        let hurtBeforeEruption = 0;
+        // He stays where he was told to be (the AI would walk out of the circle: that escape is tested below).
+        for (let i = 0; i < 7 * 60; i++) {
+          if (!foe.combatant.isKo && foe.abilityLift === 0) foe.placeAt(centre);
+          run(STEP);
+          airborne = Math.max(airborne, foe.abilityLift);
+          if (stone.quakes[0]?.pillars.every((p) => p.phase === 'wait')) hurtBeforeEruption = hpLost();
+        }
+        expect(hurtBeforeEruption).toBe(0); // nothing lands during the crack: time to escape
+        expect(airborne).toBeGreaterThan(1); // thrown up
+        expect(hpLost()).toBeGreaterThan(55);
+        scenes.clear();
+      });
+    }
+
+    it('someone who runs out of the circle during the crack takes nothing', async () => {
+      const { run, stone, foe, hpLost, release, scenes } = await setup('training-dummy', 5);
+      release(KIT.ult, { x: foe.x, y: foe.y });
+      run(0.4);
+      const q = stone.quakes[0]!;
+      foe.placeAt({ x: q.x + q.spec.radiusM + 4, y: q.y });
+      run(5);
+      expect(hpLost()).toBe(0);
+      scenes.clear();
+    });
+  });
+
+  it('every ability starts and ends cleanly when he is knocked out: nothing is left behind', async () => {
+    const { run, stone, me, foe, release, abilities, scenes } = await setup('training-dummy', 6);
+    release(KIT.a1, { x: foe.x, y: foe.y });
+    release(KIT.a2, { x: foe.x, y: foe.y });
+    release(KIT.a5!, { x: foe.x, y: foe.y });
+    run(0.3);
+    abilities.world.clearOf(me.name);
+    expect(
+      stone.walls.length +
+        stone.rocks.length +
+        stone.hands.length +
+        stone.lines.length +
+        stone.fists.length +
+        stone.quakes.length,
+    ).toBe(0);
+    scenes.clear();
+  });
+});

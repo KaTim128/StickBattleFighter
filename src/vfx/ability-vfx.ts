@@ -12,12 +12,14 @@ import type {
 } from '../abilities/ability-world';
 import type { InkWorld } from '../abilities/ink-world';
 import type { MagixWorld } from '../abilities/magix-world';
+import type { StoneWorld } from '../abilities/stone-world';
 import { arcPath } from '../rendering/arc-path';
 import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt, drawToxicPool } from './creature-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
+import { drawStone } from './stone-vfx';
 
 /**
  * Fire effects for abilities (GREYBOX vector VFX, PRS targets in spec §11.2):
@@ -362,6 +364,8 @@ export interface AbilityVfxInput {
   }[];
   /** Magix's cards, hat items and mirror dust. */
   readonly magix?: MagixWorld;
+  /** Quarrion's stone: the wall, the cannon rocks, the slab line, the fist, the snaring hands and the quake. */
+  readonly stone?: StoneWorld;
   /** Inkmaster's living ink (serpent, dragon, cyclone, the Masterpiece) and where a fighter stands by name. */
   readonly ink?: {
     readonly world: InkWorld;
@@ -2259,6 +2263,7 @@ export class AbilityVfx {
     }
 
     if (input.magix) drawMagix(f, g, P, input.magix, t);
+    if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     if (input.ink) drawInk(f, g, P, input.ink.world, t, input.ink.at, { back: this.inkBack, front: this.inkFront });
 
     // Grenades: a shadow on the floor, then the olive body tumbling through its arc (or sitting, or stuck to someone),

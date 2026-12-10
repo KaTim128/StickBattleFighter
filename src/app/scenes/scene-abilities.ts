@@ -598,6 +598,26 @@ export class SceneAbilities implements AbilityHost {
     this.props?.attract(at, radiusM, strength);
   }
 
+  /** Quarrion's stone walls: the real solid each one is in the physics world (bodies and shots stop against it), moved with it and removed when it falls. */
+  private readonly solids = new Map<string, ReturnType<PhysicsWorld['addStaticBox']>>();
+
+  solid(id: string, box: { x: number; y: number; halfD: number; halfW: number; angleRad: number } | null): void {
+    const old = this.solids.get(id);
+    if (old) {
+      this.physics.removeStatic(old);
+      this.solids.delete(id);
+    }
+    if (!box) return;
+    this.solids.set(
+      id,
+      this.physics.addStaticBox({
+        position: { x: box.x, y: box.y },
+        halfExtents: { x: box.halfD, y: box.halfW },
+        angleRad: box.angleRad,
+      }),
+    );
+  }
+
   blocked(from: Vec2, to: Vec2): number | null {
     return this.physics.castWorldRay(from, to)?.fraction ?? null;
   }

@@ -134,6 +134,13 @@ import psionCharacter from '../data/characters/psion/character.json';
 import psionEffects from '../data/characters/psion/effects.json';
 import psionMoveset from '../data/characters/psion/moveset.json';
 import psionStats from '../data/characters/psion/stats.json';
+import quarrionAi from '../data/characters/quarrion/ai.json';
+import quarrionAnimation from '../data/characters/quarrion/animation-profile.json';
+import quarrionAudio from '../data/characters/quarrion/audio.json';
+import quarrionCharacter from '../data/characters/quarrion/character.json';
+import quarrionEffects from '../data/characters/quarrion/effects.json';
+import quarrionMoveset from '../data/characters/quarrion/moveset.json';
+import quarrionStats from '../data/characters/quarrion/stats.json';
 import rabbitAi from '../data/characters/rabbit/ai.json';
 import rabbitAnimation from '../data/characters/rabbit/animation-profile.json';
 import rabbitCharacter from '../data/characters/rabbit/character.json';
@@ -258,6 +265,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     rampageCharacter,
     goliathCharacter,
     gutrotCharacter,
+    quarrionCharacter,
     gutrotPouncerCharacter,
     halfDeadCharacter,
     gutrotSwarmerCharacter,
@@ -299,6 +307,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     rampageAnimation,
     goliathAnimation,
     gutrotAnimation,
+    quarrionAnimation,
     ripperAnimation,
     zombieAnimation,
     necroAnimation,
@@ -330,6 +339,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     rampageMoveset,
     goliathMoveset,
     gutrotMoveset,
+    quarrionMoveset,
     gutrotPouncerMoveset,
     halfDeadMoveset,
     gutrotSwarmerMoveset,
@@ -367,6 +377,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     rampageStats,
     goliathStats,
     gutrotStats,
+    quarrionStats,
     gutrotPouncerStats,
     halfDeadStats,
     gutrotSwarmerStats,
@@ -405,6 +416,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     rampageEffects,
     goliathEffects,
     gutrotEffects,
+    quarrionEffects,
     gutrotPouncerEffects,
     halfDeadEffects,
     gutrotSwarmerEffects,
@@ -442,6 +454,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     rampageAudio,
     goliathAudio,
     gutrotAudio,
+    quarrionAudio,
     necroAudio,
     shroudAudio,
     vexorisAudio,
@@ -473,6 +486,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     rampageAi,
     goliathAi,
     gutrotAi,
+    quarrionAi,
     gutrotPouncerAi,
     halfDeadAi,
     gutrotSwarmerAi,

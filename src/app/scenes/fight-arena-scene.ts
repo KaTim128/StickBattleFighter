@@ -4598,6 +4598,21 @@ export class FightArenaScene implements ArenaScene {
         connected = true;
         this.abilities.world.ink.hurtCreature(cr.id, a.damage * attacker.def.stats.power, this.abilities);
       }
+      // Quarrion's Ground Wall: his own blow shoves it forward; anyone else's wears it down.
+      if (
+        this.abilities.world.stone.blow(
+          attacker.name,
+          { x: capsule.ax, y: capsule.ay },
+          { x: capsule.bx, y: capsule.by },
+          a.hitRadiusM * 0.5,
+          dir,
+          a.damage * attacker.def.stats.power,
+          this.abilities,
+        )
+      ) {
+        connected = true;
+        this.queueSound('impact-light', 0.6);
+      }
       // Geargrind's generator: a blow that reaches it wears it down, or snaps the wire it is hit through.
       for (const eng of this.abilities.world.repairs) {
         const owner = this.fighters.find((o) => o.name === eng.casterId);
@@ -5594,6 +5609,7 @@ export class FightArenaScene implements ArenaScene {
     this.resumeFlashS += frameDtS;
     this.vfx.update(frameDtS, {
       magix: this.abilities?.world.magix,
+      stone: this.abilities?.world.stone,
       ink: this.abilities
         ? {
             world: this.abilities.world.ink,

@@ -260,6 +260,38 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     heavyBuild: true,
     slimed: { patch: 0x9aa892, drip: 0xa7b89a, fur: 0x6a7765 },
   },
+  // Quarrion (owner, 10/12/2026): a medium earthbender in stone-plate armour: rough grey-brown plates on the shoulders, forearms, shins and knees over a dusty skin, with
+  // cracks worn into the stone. A plain featureless head like every fighter's.
+  stone: {
+    palette: {
+      outline: 0x1d1a16,
+      skin: 0x8a7f70,
+      skinLit: 0xb3a692,
+      skinShade: 0x574e43,
+      skinBack: 0x6a6054,
+      rim: 0xe0cfa8,
+      armour: 0x7d7467,
+      armourLit: 0xa89c88,
+      armourEdge: 0x2c2822,
+      seam: 0xd9b36a,
+      lava: null,
+      glow: 0xd9b36a,
+    },
+    bulk: 1.3,
+    muscle: 1.2,
+    gear: {
+      shoulder: 'guard',
+      bracers: true,
+      legs: 'trunks',
+      kneeGuards: true,
+      shinGuards: true,
+      feet: 'boots',
+      belt: true,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'brute',
+    wear: { rust: 0x6a6054, rustDark: 0x3e372f, scratch: 0x2c2822, dent: 0x574e43 },
+  },
   // The runner of the zombie horde (owner 10/12/2026): a lean blue zombie with a bare plain head (no robe, so it never reads as Necro).
   ghoul: {
     palette: {

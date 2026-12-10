@@ -1,0 +1,201 @@
+import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-def';
+import { chargeFor } from '../../abilities/ultimate-charge';
+
+/**
+ * Quarrion's kit (owner, 11/12/2026): a medium earthbender who fights with raised stone. Ground Wall stamps a stone wall up in front of him that he can
+ * punch forward; Ground Cannons hang four boulders round him and fire them one by one; Ground Step walks a line of slabs at an enemy while he stands still;
+ * Seismic Fist drives a stone fist up under a marked spot; Boulder Snare closes two stone hands round a marked spot; the ultimate, Tectonic Cataclysm, splits
+ * the floor and raises pillars across a wide circle. Everything is data (the admin panel edits any number and the descriptions follow). Every attack
+ * is aimed and shows a warning, so each can be dodged, and the wall and the snare can be broken. All numbers PROVISIONAL (OQ-05).
+ */
+const STONE = { deep: 0x2c2822, hot: 0x8a7f70, bright: 0xd9b36a, core: 0xfff0c8 } as const;
+
+const STONE_LOOK: MagicLook = {
+  palette: STONE,
+  impact: { flashM: 0.6, sparks: 12, motes: 18, ringM: 1.6, smoke: 8, groundFire: false, smokeColour: 0x6a6054 },
+  hitFlash: 0xe2c887,
+};
+
+const groundWall: AbilityDef = {
+  id: 'groundWall',
+  name: 'Ground Wall',
+  label: 'WALL',
+  description:
+    'Stamps the floor and raises a stone wall {delivery.distM|metres} in front of him. The wall has {delivery.hp} health, stands for {delivery.lifeS|secs} and can be broken by enemies, who wear it down with blows and shots. His own melee blow sends it sliding forward up to {delivery.pushM|metres}, hitting whoever it catches for {payload.damage} damage and shoving them along.',
+  icon: 'ground-wall',
+  slot: 'a1',
+  staminaCost: 25,
+  cooldownS: 14,
+  castS: 0.45,
+  recoveryS: 0.4,
+  aimRangeM: 0,
+  moveFactor: 0.2,
+  interruptible: true,
+  payload: { damage: 48, knockbackMps: 6, heavy: true, strength: 1200, impact: 'knuckle-heavy' },
+  delivery: {
+    type: 'groundWall',
+    distM: 2.2,
+    widthM: 3.4,
+    thicknessM: 0.7,
+    hp: 260,
+    lifeS: 12,
+    riseS: 0.35,
+    pushSpeedMps: 7,
+    pushM: 9,
+  },
+  vfx: 'stone-wall',
+  sfx: { cast: 'stone-stomp', release: 'stone-wall-rise', impact: 'stone-wall-hit' },
+  look: STONE_LOOK,
+};
+
+const groundCannons: AbilityDef = {
+  id: 'groundCannons',
+  name: 'Ground Cannons',
+  label: 'CANNON',
+  description:
+    'Tears {delivery.count} cannon-sized rocks out of the floor to hang round him. After {delivery.holdS|secs} they fire one after another at the nearest enemy, each flying up to {delivery.rangeM|metres} and bursting on the first body or wall it meets for {payload.damage} damage. Enemy walls are worn down by them, and a rock caught by a wall or a body is spent.',
+  icon: 'ground-cannons',
+  slot: 'a2',
+  staminaCost: 30,
+  cooldownS: 16,
+  castS: 0.7,
+  recoveryS: 0.7,
+  aimRangeM: 14,
+  moveFactor: 0.3,
+  interruptible: true,
+  payload: { damage: 46, knockbackMps: 5, heavy: true, strength: 1000, impact: 'knuckle-heavy' },
+  delivery: {
+    type: 'rockCannons',
+    count: 4,
+    ringM: 1.5,
+    riseS: 0.5,
+    holdS: 0.6,
+    gapS: 0.35,
+    speedMps: 15,
+    radiusM: 0.5,
+    rangeM: 14,
+  },
+  vfx: 'stone-cannons',
+  sfx: { cast: 'stone-rumble', release: 'stone-cannon-fire', impact: 'stone-cannon-hit' },
+  look: STONE_LOOK,
+};
+
+const groundStep: AbilityDef = {
+  id: 'groundStep',
+  name: 'Ground Step',
+  label: 'STEP',
+  description:
+    'Stands his ground and stamps {delivery.steps} times, {delivery.stepS|secs} apart, raising a straight line of stone slabs toward the enemy, one further on with each step, up to {delivery.steps} slabs long. Whoever is standing in a slab as it rises takes {payload.damage} damage once and is thrown along the line. The slabs sink after {delivery.lingerS|secs}.',
+  icon: 'ground-step',
+  slot: 'a3',
+  staminaCost: 25,
+  cooldownS: 16,
+  castS: 0.5,
+  recoveryS: 1.8,
+  aimRangeM: 10,
+  moveFactor: 0,
+  interruptible: true,
+  payload: { damage: 34, knockbackMps: 5, heavy: false, strength: 800, impact: 'knuckle-heavy' },
+  delivery: { type: 'groundStep', steps: 7, stepS: 0.22, segM: 1.2, startM: 1.2, widthM: 1.5, lingerS: 1.2 },
+  vfx: 'stone-step',
+  sfx: { cast: 'stone-stomp', release: 'stone-step-thud', impact: 'stone-step-hit' },
+  look: STONE_LOOK,
+};
+
+const seismicFist: AbilityDef = {
+  id: 'seismicFist',
+  name: 'Seismic Fist',
+  label: 'FIST',
+  description:
+    'Punches the ground and marks a spot up to {delivery.rangeM|metres} away with a warning ring. After {delivery.warnS|secs} a giant stone fist erupts there, hitting everyone in the ring for {payload.damage} damage and throwing them {delivery.liftM|metres} into the air. They take {delivery.fallDamage} more damage when they land.',
+  icon: 'seismic-fist',
+  slot: 'a4',
+  staminaCost: 35,
+  cooldownS: 14,
+  castS: 0.6,
+  recoveryS: 0.5,
+  aimRangeM: 9,
+  moveFactor: 0.2,
+  interruptible: true,
+  payload: { damage: 85, knockbackMps: 0, heavy: true, strength: 1800, impact: 'knuckle-heavy' },
+  delivery: { type: 'stoneFist', rangeM: 9, warnS: 0.9, radiusM: 1.3, liftS: 0.8, liftM: 3, fallDamage: 20 },
+  vfx: 'stone-fist',
+  sfx: { cast: 'stone-punch', release: 'stone-fist-erupt', impact: 'stone-fist-hit' },
+  look: STONE_LOOK,
+};
+
+/** The fifth normal ability: sits on the bench by default and takes the place of the one in its `slot`. */
+const boulderSnare: AbilityDef = {
+  id: 'boulderSnare',
+  name: 'Boulder Snare',
+  label: 'SNARE',
+  description:
+    'Raises two enormous stone hands round the spot where the nearest enemy stands, up to {delivery.rangeM|metres} away. After {delivery.warnS|secs} they close. An enemy still inside is gripped and cannot move for {delivery.holdS|secs}, taking {payload.damage} damage every {delivery.tickS|secs}, then the hands break apart. An enemy who has left the circle is missed, since the hands never follow.',
+  icon: 'boulder-snare',
+  slot: 'a4',
+  staminaCost: 30,
+  cooldownS: 18,
+  castS: 0.6,
+  recoveryS: 0.5,
+  aimRangeM: 8,
+  moveFactor: 0.2,
+  interruptible: true,
+  payload: { damage: 9, knockbackMps: 0, heavy: false, strength: 300, noFlinch: true, impact: 'knuckle-heavy' },
+  delivery: { type: 'stoneHands', rangeM: 8, warnS: 0.8, closeS: 0.3, radiusM: 1.8, holdS: 2.4, tickS: 0.4 },
+  vfx: 'stone-hands',
+  sfx: { cast: 'stone-rumble', release: 'stone-hands-close', impact: 'stone-hands-crush' },
+  look: STONE_LOOK,
+};
+
+const tectonicCataclysm: AbilityDef = {
+  id: 'tectonicCataclysm',
+  name: 'Tectonic Cataclysm',
+  label: 'QUAKE',
+  description:
+    'Slams both fists into the ground. The floor cracks across a circle {delivery.radiusM|metres} wide at the spot he aimed at, and after {delivery.crackS|secs} {delivery.pillars} stone pillars erupt one after another at random spots in it, each marked first by a warning ring. Each hits for {payload.damage} damage and throws its victims {delivery.liftM|metres} up. The last, enormous pillar rises in the middle and hits for much more. Anyone who leaves the circle in time is safe.',
+  icon: 'tectonic-cataclysm',
+  slot: 'ult',
+  staminaCost: 0,
+  cooldownS: 1,
+  castS: 1.2,
+  recoveryS: 1.2,
+  aimRangeM: 8,
+  moveFactor: 0,
+  interruptible: false,
+  payload: { damage: 55, knockbackMps: 0, heavy: true, strength: 1800, impact: 'knuckle-heavy' },
+  delivery: {
+    type: 'cataclysm',
+    rangeM: 8,
+    radiusM: 5.5,
+    crackS: 1.6,
+    pillars: 9,
+    gapS: 0.22,
+    warnS: 0.8,
+    pillarRadiusM: 1.2,
+    finalS: 1.0,
+    finalRadiusM: 2.4,
+    finalDamageFactor: 1.6,
+    liftS: 0.7,
+    liftM: 2.2,
+    fallDamage: 20,
+  },
+  vfx: 'stone-cataclysm',
+  sfx: { cast: 'stone-quake-charge', release: 'stone-quake-slam', impact: 'stone-quake-hit' },
+  look: {
+    palette: STONE,
+    impact: { flashM: 1.0, sparks: 18, motes: 30, ringM: 2.6, smoke: 12, groundFire: false, smokeColour: 0x6a6054 },
+    hitFlash: 0xf0d89a,
+  },
+};
+
+export const QUARRION_KIT: AbilityKit = {
+  comboIcon: 'quarrion-fists',
+  heavyIcon: 'quarrion-maul',
+  a1: groundWall,
+  a2: groundCannons,
+  a3: groundStep,
+  a4: seismicFist,
+  a5: boulderSnare,
+  ult: tectonicCataclysm,
+  charge: chargeFor('tectonicCataclysm'),
+};

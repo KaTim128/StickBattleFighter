@@ -1,0 +1,39 @@
+{
+  "id": "quarrion-stats",
+  "maxHp": 1040,
+  "maxStamina": 100,
+  "staminaRegenPerS": 38,
+  "staminaRegenDelayS": 0.7,
+  "movement": {
+    "maxSpeedMps": 4.8,
+    "accelMps2": 78,
+    "decelMps2": 72,
+    "jumpSpeedMps": 6.6,
+    "gravityMps2": 20
+  },
+  "body": {
+    "footRadiusM": 0.32,
+    "massKg": 68
+  },
+  "power": 1.08,
+  "defence": 1.1,
+  "critChance": 0.08,
+  "critMultiplier": 1.55,
+  "knockbackResistance": 0.1,
+  "multipliers": {
+    "attackSpeed": 1.0,
+    "punchDamage": 1,
+    "kickDamage": 1.0,
+    "aerialDamage": 1,
+    "knockback": 0.85,
+    "movementSpeed": 1.0,
+    "jumpForce": 1.0,
+    "clashPower": 1,
+    "specialCharge": 1
+  },
+  "hitStunResistance": 0,
+  "objects": {
+    "maxLiftKg": 40,
+    "throwPower": 1.1
+  }
+}

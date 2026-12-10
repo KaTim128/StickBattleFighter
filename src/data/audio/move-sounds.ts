@@ -29,6 +29,76 @@ const noise = (
 ): Layer => ({ noise: { type, freq, ...(freqEnd ? { freqEnd } : {}), dur, gain, q, delay, ...extra } });
 
 export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
+  // ---------------------------------------------------------------- Quarrion: stone, grit and low earth
+  'stone-stomp': [tone('sine', 90, 40, 0.28, 0.7), noise('lowpass', 600, 150, 0.25, 0.55, 1.2, 0, { attack: 0.01 })],
+  'stone-rumble': [
+    noise('lowpass', 300, 120, 0.8, 0.5, 1, 0, { attack: 0.15, flutter: 11 }),
+    tone('sine', 55, 40, 0.8, 0.5, 0, 0.2),
+  ],
+  'stone-punch': [
+    tone('triangle', 200, 80, 0.2, 0.5),
+    noise('bandpass', 900, 300, 0.18, 0.5, 1.4, 0, { attack: 0.005 }),
+  ],
+  'stone-quake-charge': [
+    noise('lowpass', 250, 90, 1.2, 0.55, 1.1, 0, { attack: 0.5, flutter: 16 }),
+    tone('sawtooth', 40, 70, 1.2, 0.35, 0, 0.6),
+  ],
+  'stone-wall-rise': [
+    noise('lowpass', 500, 180, 0.4, 0.6, 1.5, 0, { attack: 0.03 }),
+    tone('sine', 110, 55, 0.4, 0.55),
+    noise('bandpass', 1800, 900, 0.15, 0.3, 2.4, 0.2),
+  ],
+  'stone-wall-hit': [
+    noise('bandpass', 1200, 500, 0.14, 0.6, 2.8, 0, { attack: 0.003 }),
+    tone('square', 160, 70, 0.12, 0.25, 0, 0.3),
+  ],
+  'stone-cannon-fire': [
+    tone('sine', 140, 50, 0.3, 0.6),
+    noise('bandpass', 2400, 700, 0.25, 0.45, 1.1, 0, { attack: 0.01 }),
+    noise('lowpass', 400, 160, 0.3, 0.35, 1, 0.05),
+  ],
+  'stone-cannon-hit': [
+    noise('bandpass', 700, 220, 0.32, 0.7, 1.6, 0, { attack: 0.004 }),
+    tone('sine', 95, 38, 0.36, 0.65),
+    noise('highpass', 3200, 2000, 0.12, 0.25, 1, 0.04),
+  ],
+  'stone-step-thud': [
+    tone('sine', 80, 38, 0.18, 0.7),
+    noise('lowpass', 380, 140, 0.18, 0.5, 1.4, 0, { attack: 0.004 }),
+  ],
+  'stone-step-hit': [
+    noise('bandpass', 1000, 380, 0.2, 0.55, 2, 0, { attack: 0.004 }),
+    tone('triangle', 130, 60, 0.2, 0.4, 0, 0.5),
+  ],
+  'stone-fist-erupt': [
+    noise('lowpass', 700, 120, 0.6, 0.7, 1.3, 0, { attack: 0.02 }),
+    tone('sine', 70, 30, 0.6, 0.8),
+    noise('bandpass', 2600, 800, 0.3, 0.3, 1.8, 0.1),
+  ],
+  'stone-fist-hit': [
+    noise('bandpass', 600, 180, 0.4, 0.75, 1.5, 0, { attack: 0.003 }),
+    tone('sine', 60, 28, 0.5, 0.85),
+    tone('sawtooth', 160, 70, 0.2, 0.25, 0, 0.5),
+  ],
+  'stone-hands-close': [
+    noise('lowpass', 450, 150, 0.45, 0.6, 1.2, 0, { attack: 0.12 }),
+    tone('triangle', 100, 60, 0.45, 0.5),
+    noise('bandpass', 1500, 600, 0.12, 0.45, 2.6, 0.4),
+  ],
+  'stone-hands-crush': [
+    noise('bandpass', 800, 300, 0.22, 0.55, 1.9, 0, { flutter: 18 }),
+    tone('sawtooth', 90, 55, 0.22, 0.3),
+  ],
+  'stone-quake-slam': [
+    tone('sine', 55, 26, 0.9, 0.9),
+    noise('lowpass', 900, 100, 0.9, 0.75, 1.2, 0, { attack: 0.01 }),
+    noise('bandpass', 3000, 900, 0.5, 0.3, 1.4, 0.1),
+  ],
+  'stone-quake-hit': [
+    noise('bandpass', 500, 140, 0.55, 0.8, 1.4, 0, { attack: 0.004 }),
+    tone('sine', 48, 24, 0.7, 0.9),
+    tone('square', 120, 50, 0.25, 0.25, 0, 0.55),
+  ],
   // ---------------------------------------------------------------- Gutrot: wet, heavy, rotten
   'hit-gutrot-swat': [tone('sine', 85, 40, 0.14, 0.7), noise('lowpass', 900, 300, 0.12, 0.5, 0.9, 0, { flutter: 9 })],
   'hit-gutrot-backhand': [tone('triangle', 130, 50, 0.16, 0.6), noise('bandpass', 700, 380, 0.15, 0.55, 1.6)],

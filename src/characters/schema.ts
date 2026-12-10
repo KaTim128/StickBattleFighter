@@ -337,6 +337,7 @@ export const BODY_STYLES = [
   'ghoul',
   'shambler',
   'halfDead',
+  'stone',
 ] as const;
 export type BodyStyle = (typeof BODY_STYLES)[number];
 export const HELD_ITEMS = [

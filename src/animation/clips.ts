@@ -56,6 +56,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.crawler',
   'proc.idle.bruiser',
   'proc.idle.rotting',
+  'proc.idle.quarry',
   'proc.idle.prowl',
   'proc.walk',
   'proc.run',
@@ -2777,6 +2778,81 @@ const STRIKES = {
       armBack: limb(40, 28),
       legFront: limb(30, -64),
       legBack: limb(-6, -58),
+    },
+  ),
+
+  // ---- Quarrion's own (a rooted stone-fist boxer: short driving jabs from a wide stance, a boulder-heavy cross and hook, a two-fist overhead slam, a falling stomp).
+  'quarrion.jab': strike(
+    { lean: deg(6), head: deg(-4), armBack: limb(40, 120), armFront: limb(60, 110), legFront: limb(20, -40) },
+    {
+      lean: deg(-18),
+      head: deg(8),
+      armFront: limb(88, 6),
+      armBack: limb(40, 120),
+      legFront: limb(34, -52),
+      legBack: limb(-12, -50),
+    },
+  ),
+  'quarrion.cross': strike(
+    { lean: deg(12), head: deg(-8), armBack: limb(-60, 100), armFront: limb(50, 116), legBack: limb(-30, -50) },
+    {
+      lean: deg(-30),
+      head: deg(14),
+      armBack: limb(92, 4),
+      armFront: limb(46, 118),
+      legFront: limb(30, -58),
+      legBack: limb(-26, -48),
+    },
+  ),
+  'quarrion.hook': strike(
+    { lean: deg(10), head: deg(-6), armFront: limb(-80, 60), armBack: limb(40, 118), legFront: limb(18, -34) },
+    {
+      lean: deg(-32),
+      head: deg(16),
+      armFront: limb(112, 14),
+      armBack: limb(44, 114),
+      legBack: limb(-20, -48),
+      legFront: limb(30, -48),
+    },
+  ),
+  'quarrion.slam': strike(
+    {
+      lean: deg(16),
+      head: deg(-18),
+      armFront: limb(168, 36),
+      armBack: limb(160, 42),
+      legFront: limb(26, -42),
+      legBack: limb(-20, -52),
+    },
+    {
+      lean: deg(-52),
+      head: deg(34),
+      armFront: limb(56, 12),
+      armBack: limb(50, 18),
+      legFront: limb(44, -88),
+      legBack: limb(-22, -66),
+    },
+  ),
+  'quarrion.maul': strike(
+    { lean: deg(20), head: deg(-12), armBack: limb(-110, 48), armFront: limb(140, 56), legBack: limb(-38, -52) },
+    {
+      lean: deg(-44),
+      head: deg(24),
+      armBack: limb(116, 8),
+      armFront: limb(36, 76),
+      legFront: limb(40, -82),
+      legBack: limb(-28, -62),
+    },
+  ),
+  'quarrion.stomp': strike(
+    { lean: deg(-2), armFront: limb(100, 70), armBack: limb(94, 74), legFront: limb(76, -116), legBack: limb(16, -92) },
+    {
+      lean: deg(-34),
+      head: deg(22),
+      armFront: limb(46, 20),
+      armBack: limb(36, 30),
+      legFront: limb(26, -60),
+      legBack: limb(-4, -54),
     },
   ),
 

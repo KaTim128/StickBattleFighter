@@ -1976,3 +1976,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 ### TD-254 follow-up (11/12/2026): infection status, Screech 4 s, bite animation
 - New status `infection` (`status-effects.ts`): each hit adds a stack (cap `INFECTION_MAX_STACKS` = 6) and renews the time; each stack multiplies the victim's damage by the hit's `attackFactor`. It deals no damage and does not slow or stun, so it differs from Vexoris's poison (stacking toxicity, damage ticks, slow) and from Necro's Curse of Decay (one fixed curse that refreshes and also cuts defence). Applied through `AbilityPayload.infection` (Gutrot's bites 8 s at ×0.9, the pouncer's tackle and bite 6 s at ×0.94) and `status.infection` on every zombie's moves (swarmer, pouncer, runner, brute, walker; 6 s at ×0.94). Shown as ochre boils and one pip per stack (`StickmanView.infection`), deliberately not green. Simulation change: `PROTOCOL_VERSION` 26.
 - Screech's stun is 4 s (`payload.stunS`). Vigorous Infection has a biting animation: `AbilityWorld.infectionOf` and `infectionPose` (head rears back between bites and snaps forward as each lands; the victim is jolted by each).
+
+### TD-255 (12/12/2026): Quarrion and the stone world
+- New earthbending fighter `quarrion` (medium, 68 kg, 1040 HP). Six new delivery types (`groundWall`, `rockCannons`, `groundStep`, `stoneFist`, `stoneHands`, `cataclysm`) are handled by `StoneWorld` (`src/abilities/stone-world.ts`), a sub-world of `AbilityWorld` like `InkWorld` and `MagixWorld`; drawing is `src/vfx/stone-vfx.ts`.
+- The Ground Wall is a real physics solid (host hook `solid`) with its own HP; enemy blows wear it down and it crumbles. Its own solid is lifted while it checks its look-ahead so it can slide.
+- Cataclysm pillar spots come from a deterministic dice seeded by a per-world counter, never the shared rng or caster names, so the Worker sim and phones agree (online test covers it).
+- `PROTOCOL_VERSION` 28 to 29. The balance test was not loosened: Quarrion's stats were tuned to fit it.
+- Not verified: visuals in a real browser, real phones, audio, a two-player online match.

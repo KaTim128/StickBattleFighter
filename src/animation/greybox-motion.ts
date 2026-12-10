@@ -141,6 +141,7 @@ export type IdleStyle =
   | 'crawler'
   | 'bruiser'
   | 'rotting'
+  | 'quarry'
   | 'prowl';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
@@ -168,6 +169,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.crawler') return 'crawler';
   if (clipId === 'proc.idle.bruiser') return 'bruiser';
   if (clipId === 'proc.idle.rotting') return 'rotting';
+  if (clipId === 'proc.idle.quarry') return 'quarry';
   if (clipId === 'proc.idle.prowl') return 'prowl';
   return 'boxer';
 }
@@ -639,6 +641,43 @@ function rottingIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
+/**
+ * QUARRY (Quarrion, owner 11/12/2026): a rooted earthbender's stance. Feet wide and low like a man bracing on bedrock, knees bent, fists held at the belt and the chest square
+ * to the foe; he breathes slowly and shifts his weight from one foot to the other, never bouncing.
+ */
+export const QUARRY_STANCE = { lean: -4, pelvisM: 0.74, leadFootX: 0.26, rearFootX: -0.28 } as const;
+
+function quarryIdle(timeS: number, bones: BoneLengths): Pose {
+  const shift = Math.sin(timeS * TAU * 0.3);
+  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.4);
+  const s = QUARRY_STANCE;
+  return {
+    lean: deg(s.lean + shift * 1.2),
+    head: deg(2 - shift * 2),
+    armFront: armIk(0.34 + shift * 0.015, 0.7 - breath * 0.012, bones.upperArm, bones.foreArm),
+    armBack: armIk(0.16 - shift * 0.015, 0.66 - breath * 0.01, bones.upperArm, bones.foreArm),
+    legFront: legIk(s.leadFootX, s.pelvisM - 0.01 * Math.max(0, shift), bones.thigh, bones.shin),
+    legBack: legIk(s.rearFootX, s.pelvisM - 0.01 * Math.max(0, -shift), bones.thigh, bones.shin),
+  };
+}
+
+/** Quarrion's walk: a grounded, deliberate stride; each foot set down flat and hard, the body low and level, the fists swinging little. */
+function quarryWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
+  return gaitPose(phase, bones, {
+    pelvisM: 0.7,
+    bob: 0.01,
+    plant: 0.045,
+    leadX: 0.1,
+    rearX: -0.12,
+    reach: 0.14 * k,
+    lift: 0.03,
+    lean: -6,
+    sway: 4,
+    head: 2,
+    arms: { lead: { x: 0.4, y: 0.62 }, rear: { x: 0.2, y: 0.6 }, swingX: 0.08, swingY: 0.04 },
+  });
+}
+
 /** Gutrot's shamble: each heavy foot dragged forward and dropped, the whole body sinking into it and rolling to the side, the arms swinging loose. */
 function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
@@ -658,6 +697,7 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
 
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
   if (style === 'rotting') return rottingIdle(timeS, bones);
+  if (style === 'quarry') return quarryIdle(timeS, bones);
   if (style === 'prowl') return prowlIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
   if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');
@@ -847,6 +887,7 @@ export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'heavyweight') return heavyWalkPose(phase, bones, k);
   if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
+  if (style === 'quarry') return quarryWalkPose(phase, bones, k);
   if (style === 'prowl') return prowlGait(phase, bones, k, false);
   if (style === 'magician') {
     // A strut with a flourish: high light steps, chest out, the wand arm sweeping up and out with each stride.

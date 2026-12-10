@@ -518,6 +518,30 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a1', 'a2'],
     ],
   },
+  // Quarrion: a medium earthbender who controls the ground. He walls the enemy off, snipes with cannon rocks, stamps a line of slabs at range, marks the floor with
+  // the fist, snares whoever stands still and quakes the arena when hurt.
+  'quarrion-ai': {
+    style:
+      'Ground controller: raises a wall to cover, fires cannon rocks and a slab line from range, drops the seismic fist on where the enemy is going, snares and quakes when hurt.',
+    preferredRangeM: [3.5, 7],
+    movement: 'direct',
+    meleeBias: 0.4,
+    heavyBias: 0.3,
+    defence: 'block',
+    retreatBelowHp: 0,
+    hitAndRunS: 0,
+    tactics: {
+      a1: { role: 'zone', minM: 2, maxM: 6, weight: 1.1 },
+      a2: { role: 'poke', minM: 3, maxM: 13, weight: 1.5 },
+      a3: { role: 'burst', minM: 3, maxM: 9, weight: 1.3 },
+      a4: { role: 'burst', minM: 2, maxM: 8, weight: 1.6 },
+      ult: { role: 'burst', minM: 0, maxM: 8, weight: 1.1, when: { selfHpBelow: 0.9 } },
+    },
+    combos: [
+      ['a1', 'a2'],
+      ['a3', 'a4'],
+    ],
+  },
   // Necromancer: a ranged curse mage. Keeps his distance, curses first, then drains and erupts on
   // a cursed target; drags runners in with chains only to erupt on them; raises the dead when the
   // fight drags on. Backs away from anyone who rushes him.
@@ -640,6 +664,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   gravityWell: { role: 'zone', minM: 1.5, maxM: 4, weight: 1.1 },
   // Death Mark: mark the prey from a distance and creep in; the AI holds its attacks until the stalk is charged.
   deathMark: { role: 'buff', minM: 3.5, maxM: 12, weight: 1.1 },
+  // Boulder Snare: close the hands on a target within sight; the warning gives it time to leave, so it works best on one that stands still.
+  boulderSnare: { role: 'control', minM: 2, maxM: 7, weight: 1.3 },
 };
 
 const designCache = new Map<string, BrainDesign>();

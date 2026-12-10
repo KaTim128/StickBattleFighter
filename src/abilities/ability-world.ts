@@ -18,6 +18,7 @@ import {
 } from './ability-def';
 import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
+import { StoneWorld } from './stone-world';
 /**
  * Ability deliveries in the arena (REQ-ABL-1): projectiles, dashes with fire
  * trails, telegraphed rings and leaps. The world owns their motion and timing;
@@ -95,6 +96,11 @@ export interface AbilityHost {
     dir: Vec2,
     continuous: boolean,
   ): void;
+  /**
+   * Quarrion's Ground Wall: keep (or move, or with null remove) the solid slab that stands for wall `id` in the physics world, turned by `angleRad`,
+   * `halfD` deep and `halfW` wide (half extents, metres). Optional.
+   */
+  solid?(id: string, box: { x: number; y: number; halfD: number; halfW: number; angleRad: number } | null): void;
   /** Fraction 0..1 along the segment where a wall, door or furniture blocks it, or null. */
   blocked(from: Vec2, to: Vec2): number | null;
   /** Where a caster stands now. */
@@ -827,6 +833,13 @@ export class AbilityWorld {
     (f, c, h) => this.friendly(f, c, h),
     () => this.rng(),
   );
+  /** Quarrion's stone: the wall, the cannon rocks, the step line, the fist, the hands and the cataclysm. */
+  readonly stone = new StoneWorld(
+    (c, at, r, h) => this.nearestEnemy(c, at, r, h),
+    (f, c, h) => this.friendly(f, c, h),
+    () => this.rng(),
+    (c, def, dir, f, spec, h) => this.beginLift(c, def, dir, f, { ...spec, immuneS: 0 }, h),
+  );
   /** The dice of Crystal Arsenal and the scatter of Shard Volley and Crystal Groundstrike (seedable for tests). */
   constructor(private readonly rng: () => number = Math.random) {}
   /** A lifted target cannot be lifted again until this time (Floating Prison's anti-lock rule), world seconds. */
@@ -907,6 +920,7 @@ export class AbilityWorld {
     }
     for (const id of this.ink.runningIds(casterId)) ids.add(id);
     for (const id of this.magix.runningIds(casterId)) ids.add(id);
+    for (const id of this.stone.runningIds(casterId)) ids.add(id);
     for (const t of this.telegraphs) if (t.casterId === casterId) ids.add(t.def.id);
     for (const m of this.marks) if (m.casterId === casterId) ids.add(m.def.id);
     for (const p of this.parries) if (p.casterId === casterId) ids.add(p.def.id);
@@ -1750,6 +1764,14 @@ export class AbilityWorld {
       case 'masterpiece':
         this.ink.release(casterId, def, aim, host);
         break;
+      case 'groundWall':
+      case 'rockCannons':
+      case 'groundStep':
+      case 'stoneFist':
+      case 'stoneHands':
+      case 'cataclysm':
+        this.stone.release(casterId, def, aim, host);
+        break;
       case 'cards':
       case 'luckyHat':
       case 'mirror': {
@@ -2250,6 +2272,7 @@ export class AbilityWorld {
     }
     this.ink.clearOf(casterId);
     this.magix.clearOf(casterId);
+    this.stone.clearOf(casterId);
   }
 
   update(dtS: number, host: AbilityHost): void {
@@ -2294,6 +2317,7 @@ export class AbilityWorld {
     this.updateFlashChains(host);
     this.updateBursts(host);
     this.magix.update(dtS, host);
+    this.stone.update(dtS, host);
     for (let i = this.slideTrail.length - 1; i >= 0; i--) {
       const m = this.slideTrail[i]!;
       m.ageS += dtS;
@@ -2375,6 +2399,15 @@ export class AbilityWorld {
         if (d.lift) this.startLift(p, f, host);
         done = true;
         break;
+      }
+      // A standing stone wall (Quarrion's) takes the shot and wears down.
+      if (
+        !done &&
+        d.type === 'projectile' &&
+        this.stone.shotAt(p.casterId, from, to, d.radiusM, p.def.payload.damage * (p.damageFactor ?? 1), host)
+      ) {
+        this.impact(p, to, host);
+        done = true;
       }
       // Kurojin's serpent and bull can be shot down too (spec 5.5).
       if (!done) {

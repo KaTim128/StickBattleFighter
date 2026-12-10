@@ -1,0 +1,15 @@
+{
+  "id": "quarrion-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.quarry",
+    "FightingStance": "proc.idle.quarry",
+    "Turn": "proc.idle.quarry",
+    "Jab": "quarrion.jab",
+    "StraightPunch": "quarrion.cross",
+    "Hook": "quarrion.hook",
+    "HeavyPunch": "quarrion.slam",
+    "DownwardAerialKick": "quarrion.stomp",
+    "HeavyAttack": "quarrion.maul"
+  }
+}
