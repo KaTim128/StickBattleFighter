@@ -254,4 +254,40 @@ describe('intelligent AI (Batch 4)', () => {
     };
     expect(casts(true)).toBeLessThanOrEqual(casts(false));
   });
+
+  it('jumping: a jump that keeps landing in the same place is given up; it backs off, sidesteps and tries from somewhere else', () => {
+    const b = new FighterBrain();
+    const self = { x: 0, y: 0, airborne: false, until: 0 };
+    const jumps: { x: number; y: number; t: number }[] = [];
+    for (let i = 0; i < 240; i++) {
+      const t = 10 + i * 0.05;
+      self.airborne = t < self.until;
+      const v = {
+        ...view({ self: { x: self.x, y: self.y, airborne: self.airborne }, target: { x: 1.8, y: 0, floorM: 1.2 } }),
+        canClimb: true,
+        timeS: t,
+        abilities: [],
+      };
+      const out = b.think(v);
+      if (out.jump) {
+        jumps.push({ x: self.x, y: self.y, t });
+        self.until = t + 0.4; // up and straight back down: it never reaches the higher floor
+      } else if (!self.airborne) {
+        self.x += out.move.x * 3 * 0.05;
+        self.y += out.move.y * 3 * 0.05;
+      }
+    }
+    expect(jumps.length).toBeGreaterThanOrEqual(3);
+    // Once it has failed twice from one spot, the next try is from a clearly different one.
+    const far = (a: { x: number; y: number }, c: { x: number; y: number }) => Math.hypot(a.x - c.x, a.y - c.y);
+    expect(far(jumps[2]!, jumps[1]!)).toBeGreaterThan(1.2);
+    // And it does not hammer the jump: never more than two attempts in a row within a metre of each other.
+    let run = 1;
+    let most = 1;
+    for (let k = 1; k < jumps.length; k++) {
+      run = far(jumps[k]!, jumps[k - 1]!) < 1 ? run + 1 : 1;
+      most = Math.max(most, run);
+    }
+    expect(most).toBeLessThanOrEqual(2);
+  });
 });

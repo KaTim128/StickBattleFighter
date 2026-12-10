@@ -117,6 +117,12 @@ export interface BrainOutput {
 }
 
 const CLIMB_AFTER_M = 0.5;
+/** A jump that lands within this distance of where it started, still below its goal, failed. */
+const JUMP_FAIL_RADIUS_M = 1.4;
+/** How many failed jumps from about the same spot make it give that approach up. */
+const JUMP_FAILS_TO_DETOUR = 2;
+/** How long it walks a different line before trying again, seconds. */
+const DETOUR_S = 1.4;
 /** How long a combo chain stays open after its first ability, seconds. */
 const COMBO_WINDOW_S = 2.5;
 /** A punch string or heavy not thrown for this long is due at the next chance, seconds. */
@@ -143,6 +149,13 @@ export class FighterBrain {
   private nextMeleeS = 0;
   private burstLeft = 0;
   private nextJumpS = 0;
+  /** A jump up toward a higher floor is waiting to be judged: where and when it left the ground. */
+  private jumpFrom: Vec2 | null = null;
+  private jumpAtS = 0;
+  private failedJumps = 0;
+  private detourUntilS = 0;
+  private detourDir: Vec2 = { x: 0, y: 0 };
+  private detourSide = 1;
   private strafe = 1;
   private nextWeaveS = 0;
   private channelSeenS = -1;
@@ -527,13 +540,41 @@ export class FighterBrain {
       chase = { x: rx / rl, y: ry / rl };
     }
     if (t.floorM - s.floorM > CLIMB_AFTER_M && v.canClimb) {
+      // Failed jumps teach it: a jump that comes down where it left, still below the goal, did not work. After a couple from the same spot it stops
+      // jumping there, backs off and comes in from a different side (alternating), instead of repeating the same jump for ever.
+      if (this.jumpFrom && !s.airborne && now - this.jumpAtS > 0.45) {
+        const near = Math.hypot(s.x - this.jumpFrom.x, s.y - this.jumpFrom.y) <= JUMP_FAIL_RADIUS_M;
+        this.failedJumps = near ? this.failedJumps + 1 : 0;
+        this.jumpFrom = null;
+        if (this.failedJumps >= JUMP_FAILS_TO_DETOUR) {
+          const len = Math.hypot(chase.x, chase.y) || 1;
+          const px = (-chase.y / len) * this.detourSide;
+          const py = (chase.x / len) * this.detourSide;
+          const dx = px - (chase.x / len) * 0.6;
+          const dy = py - (chase.y / len) * 0.6;
+          const dl = Math.hypot(dx, dy) || 1;
+          this.detourDir = { x: dx / dl, y: dy / dl };
+          this.detourSide = -this.detourSide;
+          this.detourUntilS = now + DETOUR_S;
+          this.failedJumps = 0;
+          this.nextJumpS = this.detourUntilS + 0.3;
+        }
+      }
+      if (now < this.detourUntilS) {
+        out.move = this.detourDir;
+        return out;
+      }
       out.move = chase;
       if (dist < 2.2 && !s.airborne && now >= this.nextJumpS) {
         out.jump = true;
         this.nextJumpS = now + 1.1;
+        this.jumpFrom = { x: s.x, y: s.y };
+        this.jumpAtS = now;
       }
       return out;
     }
+    this.jumpFrom = null;
+    this.failedJumps = 0;
 
     // Basic attacks rotate like abilities: one not thrown for a while is due.
     const heavyDue = now - this.lastHeavyS > BASIC_ROTATION_S;

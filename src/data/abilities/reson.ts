@@ -158,13 +158,13 @@ export const RESON_KIT: AbilityKit = {
     },
   },
   // A5 (slot F): Feedback Pulse. A short ring of vibration: it shoves everyone near away and scrambles which way they move for a
-  // moment. It never stuns and never cancels an attack.
+  // moment. Stuns everyone in a wide ring for a few seconds.
   a5: {
     id: 'dissonance',
     name: 'Dissonance',
     label: 'DISSONANCE',
     description:
-      'Sends clashing frequencies through everyone within {delivery.radiusM|metres}, hurting them for {payload.damage} damage. They are not pushed or stunned, but for {payload.disrupt.durationS|secs} the way they move wobbles off course, so they cannot walk a straight line.',
+      'Sends clashing frequencies through everyone within {delivery.radiusM|metres}, hurting them for {payload.damage} damage and stunning them for {payload.stunS|secs}. They are not pushed, and afterwards for {payload.disrupt.durationS|secs} the way they move wobbles off course, so they cannot walk a straight line.',
     icon: 'dissonance',
     slot: 'a3',
     staminaCost: 22,
@@ -181,10 +181,11 @@ export const RESON_KIT: AbilityKit = {
       strength: 200,
       impact: 'knuckle-light',
       noFlinch: true,
+      stunS: 3,
       sonic: true,
       disrupt: { durationS: 3.5 },
     },
-    delivery: { type: 'nova', radiusM: 3.2, telegraphS: 0.3 },
+    delivery: { type: 'nova', radiusM: 7, telegraphS: 0.3 },
     vfx: 'dissonance',
     sfx: { cast: 'sonic-charge', release: 'pulse-emit', impact: 'pulse-hit' },
     look: {

@@ -98,7 +98,7 @@ describe('Reson kit', () => {
     expect(a.hits[0]!.damage).toBe(p.damage);
   });
 
-  it('Dissonance never pushes or stuns: it only makes the way they move wobble, for 3.5 s (no copy of a shove)', () => {
+  it('Dissonance stuns for 3 s and wobbles their movement, but never pushes (owner 10/12/2026: 3 s stun, 7 m radius)', () => {
     const a = arena([{ x: 1.5, y: 0 }]);
     a.world.release('me', RESON_KIT.a5!, { x: 0, y: 0 }, a.host);
     run(a, 0.5);
@@ -106,7 +106,8 @@ describe('Reson kit', () => {
     expect(a.hits[0]).toMatchObject({ disrupt: true });
     expect(a.hits[0]!.damage).toBe(55); // buffed from 24 (25/11/2026): it hurts as well as scrambles
     expect(a.hits[0]!.damage).toBeLessThan(RESON_KIT.a4.payload.damage + 20); // still no stronger than his Vibration Punch can be
-    expect(RESON_KIT.a5!.payload.stunS).toBeUndefined();
+    expect(RESON_KIT.a5!.payload.stunS).toBe(3);
+    expect(RESON_KIT.a5!.delivery).toMatchObject({ radiusM: 7 });
     expect(RESON_KIT.a5!.payload.knockbackMps).toBe(0);
     expect(RESON_KIT.a5!.payload.disrupt?.durationS).toBeGreaterThanOrEqual(3);
   });
