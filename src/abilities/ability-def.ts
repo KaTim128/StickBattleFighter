@@ -1030,6 +1030,10 @@ export interface BuffDelivery {
   /** All four fists burn (Bohemeth's Fiery Fists): flames round the hands, fire trails on punches and hotter impacts. */
   readonly fireFists?: boolean;
   readonly endsOnHit?: boolean;
+  /** Heals the caster this much health per second while it lasts (Ability Studio, owner 10/12/2026). Never revives a KO. */
+  readonly healPerS?: number;
+  /** The caster cannot be hurt for the buff's whole duration (Ability Studio, owner 10/12/2026). */
+  readonly invulnerable?: boolean;
   /** Multiplies the reach of the caster's melee blows (Lucky Hat's range stat). */
   readonly rangeFactor?: number;
   /** A temporary shield worth this share of the caster's maximum HP, gone when the buff ends (Lucky Hat's HP stat). */
@@ -1500,6 +1504,16 @@ export interface AbilityDef {
   readonly armouredActive?: boolean;
   /** A hit during the wind-up cancels it (true for normal abilities; the ultimate is uninterruptible). */
   readonly interruptible: boolean;
+  /**
+   * The ability can only be started when this holds (Ability Studio, owner 10/12/2026); otherwise it is refused before stamina or cooldown is spent.
+   * Every field that is set must hold: an enemy within `enemyWithinM`, the caster at or below `ownHpBelow` of its health (0..1), an enemy at or
+   * below `enemyHpBelow` of its health.
+   */
+  readonly condition?: {
+    readonly enemyWithinM?: number;
+    readonly ownHpBelow?: number;
+    readonly enemyHpBelow?: number;
+  };
   /**
    * A hit on the caster ends the ability at any moment, not only during the wind-up (Fire Beam,
    * master plan B4: a beam stops the instant Inferno is hit, taking its hitbox, damage ticks and

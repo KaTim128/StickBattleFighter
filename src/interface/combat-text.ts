@@ -17,6 +17,7 @@ const STYLE: Record<CombatEvent['kind'], { text: (e: CombatEvent) => string; cls
   combo: { text: (e) => `${e.amount} HIT COMBO`, cls: 'ct-combo' },
   miss: { text: () => 'MISS', cls: 'ct-miss' },
   noObject: { text: () => 'NO OBJECT IN REACH', cls: 'ct-notice' },
+  condition: { text: () => 'CONDITION NOT MET', cls: 'ct-notice' },
 };
 
 const MAX_LIVE = 24;

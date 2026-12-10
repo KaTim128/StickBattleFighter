@@ -134,7 +134,7 @@ export function editFromClip(clipId: string): StrikeEdit {
   return { chamber: poseToEdit(clip.chamber), strike: poseToEdit(clip.strike) };
 }
 
-function editToPose(e: PoseEdit): Partial<Pose> {
+export function editToPose(e: PoseEdit): Partial<Pose> {
   const out: { -readonly [K in keyof Pose]?: Pose[K] } = {};
   if (e.lean !== undefined) out.lean = rad(e.lean);
   if (e.head !== undefined) out.head = rad(e.head);

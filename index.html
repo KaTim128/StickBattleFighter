@@ -1094,7 +1094,7 @@
       .ac-primary { background: #ff8a3d; color: #1b120a; border-color: #ff8a3d; }
       .ac-danger { border-color: #e07a7a; color: #ffb3b3; }
       .ac-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-      .ac-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1 1 auto; }
+      .ac-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1 1 auto; overflow-y: auto; }
       /* Nothing in the body may shrink below its content: a squeezed list (overflow visible on phones) painted its rows over the publish note, the token
          field and the buttons below it (owner, 08/12/2026). The body scrolls instead. */
       .ac-body > * { flex: none; }

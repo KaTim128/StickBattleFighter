@@ -9,6 +9,7 @@ import {
   type HeadStyle,
 } from '../characters/schema';
 import { cleanParts, type SkinParts } from '../data/skins/part-library';
+import { DRAFT_ABILITIES } from './custom-ability';
 import { type CustomAnimation, cleanAnimation, customProfile, NO_ANIMATION } from './custom-animation';
 import {
   type Attributes,
@@ -101,6 +102,7 @@ export interface PoolEntry {
 }
 
 const kitLabel = (kitId: string): string => {
+  if (kitId.startsWith('cab-')) return 'Custom';
   const s = kitId.replace(/-kit$/, '');
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
@@ -109,8 +111,9 @@ const kitLabel = (kitId: string): string => {
 export function abilityPool(kits: Readonly<Record<string, AbilityKit>> = ABILITY_KITS): PoolEntry[] {
   const out: PoolEntry[] = [];
   for (const [kitId, kit] of Object.entries(kits)) {
-    if (!isLendable(kitId)) continue;
-    for (const slot of ABILITY_SLOTS) {
+    if (!isLendable(kitId) || DRAFT_ABILITIES.has(kitId)) continue;
+    // A custom ability fills every slot of its own one-ability kit; it is offered once.
+    for (const slot of kitId.startsWith('cab-') ? (['a1'] as const) : ABILITY_SLOTS) {
       const def = kit[slot];
       if (def) out.push({ ref: { kit: kitId, slot }, def, kitLabel: kitLabel(kitId) });
     }
@@ -235,7 +238,9 @@ export function composeKit(
   const baseKit = kits[lib.characters[f.base]!.abilityKit!]!;
   const pick = (slot: AbilitySlot): AbilityDef => {
     const ref = f.abilities[slot];
-    return kits[ref.kit]![ref.slot]!;
+    const def = kits[ref.kit]![ref.slot]!;
+    // An ability moved to another button remembers where it started (as the loadout does), so its cast, cooldown and AI role follow the button it is on.
+    return slot === 'a5' || def.slot === slot ? def : { ...def, slot, homeSlot: def.homeSlot ?? def.slot };
   };
   return {
     ...baseKit,

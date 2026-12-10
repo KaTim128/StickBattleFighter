@@ -72,7 +72,9 @@ describe('custom fighter', () => {
     const donor = abilityPool().find((p) => p.ref.kit !== base.abilities.a1.kit)!;
     const f = { ...base, abilities: { ...base.abilities, a2: donor.ref } };
     const kit = composeKit(f, lib);
-    expect(kit.a2).toBe(donor.def);
+    // The borrowed ability keeps its identity and takes on the button it was moved to.
+    expect(kit.a2.id).toBe(donor.def.id);
+    expect(kit.a2.slot).toBe('a2');
     expect(kit.charge).toBe(ABILITY_KITS[lib.characters[baseId]!.abilityKit!]!.charge);
   });
 

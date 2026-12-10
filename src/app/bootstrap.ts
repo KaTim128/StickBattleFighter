@@ -6,6 +6,7 @@ import { applyLoadout, loadoutAfterSwap } from '../abilities/loadout';
 import { LoadoutStore } from '../abilities/loadout-store';
 import { AdminConsole, type LoreCatalogueEntry } from '../admin/admin-console';
 import { isAdminName } from '../admin/local-access';
+import { registerCustomShapes } from '../animation/ability-poses';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
 import { startImages } from '../assets/apply-images';
 import { AssetPublisher } from '../assets/asset-publisher';
@@ -16,7 +17,9 @@ import { AudioClip, MusicLoop, musicFor } from '../audio/music';
 import { MusicDirector } from '../audio/music-director';
 import { pauseAudioWhenHidden } from '../audio/pause-when-hidden';
 import { SoundBoard } from '../audio/sound-board';
-import { registerCustomClips } from '../builder/custom-animation';
+import { registerCustomAbilities } from '../builder/custom-ability';
+import { loadCustomAbilities, saveCustomAbilities } from '../builder/custom-ability-store';
+import { editToPose, registerCustomClips } from '../builder/custom-animation';
 import { registerCustomKits, withCustomFighters } from '../builder/custom-fighter';
 import { loadCustomFighters, saveCustomFighters } from '../builder/custom-store';
 import { readDraft } from '../characters/draft';
@@ -213,6 +216,11 @@ function tunedLibrary(): CharacterLibrary {
     for (const [id, errors] of Object.entries(rejected))
       console.warn(`[fighter settings] changes to "${id}" are invalid and were not used:\n- ${errors.join('\n- ')}`);
     overridden = library;
+    const abilities = loadCustomAbilities();
+    registerCustomAbilities(abilities);
+    registerCustomShapes(
+      abilities.map((a) => ({ id: a.id, windup: editToPose(a.pose.chamber), release: editToPose(a.pose.strike) })),
+    );
     const custom = loadCustomFighters(library);
     registerCustomKits(custom, library);
     registerCustomClips(custom);
@@ -1386,6 +1394,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         const ok = saveCustomFighters(list);
         if (ok) tuned = null; // the next read picks up the new fighters and kits
         return ok;
+      },
+      abilities: {
+        list: () => loadCustomAbilities(),
+        save: (list) => {
+          const ok = saveCustomAbilities(list);
+          if (ok) tuned = null;
+          return ok;
+        },
       },
       testFight: (id) => {
         // `play` skips the menu and goes straight into the fight (the fighter is read from this device's saved list).

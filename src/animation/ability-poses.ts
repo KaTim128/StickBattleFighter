@@ -56,6 +56,14 @@ const FOLLOW_SNAP_S = 0.08;
 
 const CROUCH: Partial<Pose> = { legFront: limb(50, -95), legBack: limb(-20, -70) };
 
+/** Poses an admin drew for a custom ability (Ability Studio): added next to the built-in shapes, never replacing one. */
+export function registerCustomShapes(
+  list: readonly { id: string; windup: Partial<Pose>; release: Partial<Pose> }[],
+): void {
+  for (const k of Object.keys(SHAPES)) if (k.startsWith('cab-')) delete SHAPES[k];
+  for (const s of list) SHAPES[s.id] = { windup: s.windup, release: s.release, settle: 0.5 };
+}
+
 const SHAPES: Record<string, CastShape> = {
   // Fireball: the lead palm opens out to the side, drawing fire in from the air while the rear fist
   // pulls back to the hip; then the palm thrusts forward and the ball is hurled.

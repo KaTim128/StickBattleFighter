@@ -23,7 +23,9 @@ export type CastBlock =
   /** The button is switched off in this form (Vesper's bat): refused in the gameplay layer, drawn greyed out and empty. */
   | 'disabled'
   /** Telekinetic Toss: nothing liftable in reach. Refused before stamina or cooldown is spent. */
-  | 'noObject';
+  | 'noObject'
+  /** The ability's own start condition does not hold (Ability Studio). Refused before anything is spent. */
+  | 'condition';
 
 export interface CastContext {
   /** The fighter can act (free or guarding) and is not mid-attack. */

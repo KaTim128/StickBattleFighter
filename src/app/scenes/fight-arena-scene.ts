@@ -1472,9 +1472,9 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.onDrain = (by, target, healed) => {
       this.drainFx.push({ by, target, ageS: 0, count: Math.min(16, 5 + Math.round(healed / 2)) });
     };
-    this.abilities.onBlocked = (f) =>
+    this.abilities.onBlocked = (f, block) =>
       this.events.push({
-        kind: 'noObject',
+        kind: block === 'condition' ? 'condition' : 'noObject',
         target: f.name,
         x: f.x,
         y: f.y - headTop(f),
@@ -1683,6 +1683,7 @@ export class FightArenaScene implements ArenaScene {
       // A timed self-buff runs out (or ends at a KO).
       if (f.buff) {
         f.buff.leftS -= stepS;
+        if (f.buff.healPerS && !f.combatant.isKo) f.combatant.heal(f.buff.healPerS * stepS); // Ability Studio: heal over time
         if (f.buff.leftS <= 0 || f.combatant.isKo) {
           if (f.mirror) mirrorEnds.push(f); // Mirror Act is over: the magician comes back (after this loop)
           // Crystal Sovereign ends: the armour and the shield shatter.

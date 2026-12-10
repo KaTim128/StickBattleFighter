@@ -1060,3 +1060,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] e2e `tournament-records.spec.ts`: the Participants board shows a fighter's display name (Titan), not its id.
 - [x] Unit `custom-body.test.ts`: look and head are validated, get their own effects profile, base fighter untouched.
 - [ ] Owner checks: rename a fighter in the admin panel and confirm Participants and a saved bracket show the new name; try each Look in a test fight on a phone.
+
+## Ability Studio (10/12/2026, TD-249)
+- [x] Unit `custom-ability.test.ts` (clamping, mechanic independence, min/max, shapes, conditions, description follows settings, pool and drafts).
+- [x] Integration `ability-studio.test.ts` (proportional damage, stun without damage or knockback, heal plus invulnerability, condition refusal spends nothing).
+- [x] e2e desktop and mobile `ability-studio.spec.ts` (create, edit, duplicate, delete, draft hidden then ready and equippable, delete blocked in use, test bench fight).
+- [ ] Owner checks: real phone use of the studio; long custom labels on the ability button; the v1 limits listed in TD-249.

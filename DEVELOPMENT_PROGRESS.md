@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Ability Studio v1 (10/12/2026)
+- Admin Builder gains an Ability Studio: create, edit, duplicate, delete, draft and ready custom abilities with independent mechanics, conditions, poses, effects, sounds, generated descriptions and a dummy test bench. Files: `src/builder/custom-ability*.ts`, `ability-studio-pane.ts`, plus small engine additions (`condition`, buff heal and invulnerability). TD-249, protocol 22.
+- Checks: biome, tsc, vitest (2 stale expectations fixed), build, Playwright ability-studio, builder, builder-body on desktop and mobile. Limits and next batch (Minion Creator, hold/toggle activation, chaining) are listed in TD-249.
+
 ## Participants names and custom Look (10/12/2026)
 - Participants and the bracket now show each fighter's current display name (follows admin renames); the custom fighter Builder has Look (up to the muscular Titan build) and Head choices. Files: `tournament-screen.ts`, `tournament-page.ts`, `bootstrap.ts`, `custom-fighter.ts`, `builder-pane.ts`. TD-248.
 - Checks: biome, tsc, vitest 273 files / 2283 tests, build, Playwright tournament-records, builder-body, builder pass; screenshot of the muscular custom fighter in a test fight. Not checked: a real rename round trip in the admin panel (code path only), real phones.

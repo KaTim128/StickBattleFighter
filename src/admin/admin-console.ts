@@ -4,6 +4,7 @@ import { builtInImage, DELETE_WORD, IMAGE_LIMITS, IMAGE_SLOTS, images } from '..
 import { customSounds, SOUND_LIMITS } from '../audio/custom-sounds';
 import { SoundBoard } from '../audio/sound-board';
 import { soundCatalogue } from '../audio/sound-catalogue';
+import { AbilityStudioPane } from '../builder/ability-studio-pane';
 import { type BuilderOptions, BuilderPane } from '../builder/builder-pane';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
@@ -104,6 +105,7 @@ export class AdminConsole {
   private readonly loreGate: PublishGate<LoreDoc>;
   private readonly assetGate: PublishGate<AssetManifest> | null;
   private builderView: BuilderPane | null = null;
+  private studioView: AbilityStudioPane | null = null;
   private versions: { ref: string; date: string; label: string }[] | null = null;
 
   constructor(
@@ -769,12 +771,10 @@ export class AdminConsole {
       this.body.append(el('p', 'ac-line', 'The Stickman Builder is not available on this build.'));
       return;
     }
-    this.builderView ??= new BuilderPane({
-      ...b,
-      say: (t) => this.say(t),
-      rerender: () => this.render(),
-    });
-    this.body.append(...this.builderView.render());
+    const opts = { ...b, say: (t: string) => this.say(t), rerender: () => this.render() };
+    this.builderView ??= new BuilderPane(opts);
+    this.studioView ??= new AbilityStudioPane(opts);
+    this.body.append(...this.builderView.render(), ...this.studioView.render());
   }
 
   private clashPane(): void {

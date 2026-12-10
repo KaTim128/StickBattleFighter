@@ -153,6 +153,11 @@ export class SceneAbilities implements AbilityHost {
       this.onBlocked?.(f, 'noObject');
       return 'noObject';
     }
+    // A start condition (Ability Studio): nearby enemy, own or enemy health. Refused before anything is spent.
+    if (def.condition && !this.conditionHolds(f, def.condition)) {
+      this.onBlocked?.(f, 'condition');
+      return 'condition';
+    }
     // A fifth skeleton is refused before anything is spent (master plan B5).
     if (def.delivery.type === 'summon' && this.summonRoom(f, def.delivery) <= 0) return 'limit';
     if (slot !== 'ult' && !c.spendStamina(def.staminaCost)) return 'stamina';
@@ -164,6 +169,20 @@ export class SceneAbilities implements AbilityHost {
     if (Math.hypot(aim.x - f.x, aim.y - f.y) > 0.05) f.faceToward(aim.x - f.x, aim.y - f.y);
     this.emit({ kind: 'cast', ability: def.id, vfx: def.vfx, sfx: def.sfx.cast, x: f.x, y: f.y });
     return null;
+  }
+
+  /** Whether an ability's start condition holds for this caster right now (every set field must). */
+  private conditionHolds(f: FighterEntity, cond: NonNullable<AbilityDef['condition']>): boolean {
+    const foes = this.fightersOf().filter((o) => o.team !== f.team && !o.combatant.isKo);
+    if (cond.ownHpBelow !== undefined && f.combatant.hp / f.combatant.stats.maxHp > cond.ownHpBelow) return false;
+    if (cond.enemyWithinM !== undefined && !foes.some((o) => Math.hypot(o.x - f.x, o.y - f.y) <= cond.enemyWithinM!))
+      return false;
+    if (
+      cond.enemyHpBelow !== undefined &&
+      !foes.some((o) => o.combatant.hp / o.combatant.stats.maxHp <= cond.enemyHpBelow!)
+    )
+      return false;
+    return true;
   }
 
   /** Advance a fighter's cast; start the delivery at the release event. */
@@ -628,6 +647,8 @@ export class SceneAbilities implements AbilityHost {
       f.caster.cooldownScale = buff?.cooldownFactor ?? 1;
       if (buff?.cooldownFactor) f.caster.scaleCooldowns(buff.cooldownFactor);
     }
+    // Ability Studio: cannot be hurt for the buff's whole duration.
+    if (buff?.invulnerable) f.combatant.grantInvulnerability(buff.durationS);
     // Lucky Hat's maximum-health boost: a shield worth that share of his maximum health for as long as the buff lasts, then gone.
     if (buff?.shieldFraction) f.combatant.raiseBarrier(buff.shieldFraction * f.combatant.stats.maxHp, buff.durationS);
     // Crystal Sovereign: armour that takes the next few blows, and a small shield for the next few frontal ones.

@@ -5,6 +5,7 @@ import { playableFighters } from '../characters/roster';
 import { type CharacterLibrary, HEAD_STYLES } from '../characters/schema';
 import { defaultPart, PART_LIBRARY, partDef } from '../data/skins/part-library';
 import { accessoriesOf, mergeAccessories } from './copy-accessories';
+import type { CustomAbility } from './custom-ability';
 import {
   type CustomAnimation,
   EDITABLE_MOVES,
@@ -50,6 +51,12 @@ export interface BuilderOptions {
   list(): readonly CustomFighter[];
   /** Saves the whole list; false when the browser refused (storage full or blocked). */
   save(list: readonly CustomFighter[]): boolean;
+  /** The Ability Studio's saved abilities (this device). */
+  abilities: {
+    list(): readonly CustomAbility[];
+    /** Saves the whole list; false when the browser refused. */
+    save(list: readonly CustomAbility[]): boolean;
+  };
   /** Opens a test fight with this fighter (a page load). */
   testFight(id: string): void;
   say(text: string): void;
