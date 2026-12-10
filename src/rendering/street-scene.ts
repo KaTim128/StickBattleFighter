@@ -9,7 +9,7 @@ import { iso } from './projection';
  * Pure decoration drawn once in the skyline: no bodies, no colliders. Soft, light colours so the fight stays the brightest thing on screen; deterministic.
  */
 /** How far the street scene reaches from the building's walls. */
-export const SCENE_REACH_M = 20;
+export const SCENE_REACH_M = 17;
 const PAVE_M = 2;
 const ROAD_FAR_M = 7.5;
 const OUTER_M = 9;
@@ -22,6 +22,12 @@ const GRASS_DARK = 0x8fbf74;
 const LINE = 0xf7f3dc;
 
 type Draw = () => void;
+interface Box {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
 interface Item {
   readonly depth: number;
   readonly draw: Draw;
@@ -361,43 +367,55 @@ export function drawStreetScene(g: Graphics, w: number, h: number, z: number): v
   zebra(h * 0.38, false, -ROAD_FAR_M);
 
   // ---- The playground on the west side.
-  const px0 = -19;
-  const px1 = -10.5;
+  const px0 = -16.5;
+  const px1 = -9.8;
   const py0 = 2.5;
   const py1 = 19.5;
+  const gateY = 13;
   flat(g, px0, py0, px1, py1, z, 0xc9926d);
   flat(g, px0 + 0.4, py0 + 0.4, px1 - 0.4, py1 - 0.4, z, 0xd9a47e);
-  // A paved path from the gate to the road, and a circle of tiles in the middle.
-  flat(g, px1, 9.6, -ROAD_FAR_M, 11.2, z, 0xece4cf);
-  flat(g, -OUTER_M, 9.6, -ROAD_FAR_M, 11.2, z, 0xece4cf);
+  // A paved path from the gate across the pavement to the road.
+  flat(g, px1, gateY - 0.8, -ROAD_FAR_M, gateY + 0.8, z, 0xece4cf);
+  flat(g, -OUTER_M, gateY - 0.8, -ROAD_FAR_M, gateY + 0.8, z, 0xece4cf);
 
   const items: Item[] = [];
   const add = (depth: number, draw: Draw): number => items.push({ depth, draw });
-  add(-1000, () => towerBody(g, w, h, z));
-  add(px0 + py0, () => fence(g, px0, py0, px1, py1, z, 10.4));
-  add(-16 + 5, () => swings(g, -15.5, 5.5, z));
-  add(-14 + 14, () => seesaw(g, -13.2, 15.6, z));
-  add(-17 + 9, () => slide(g, -17.2, 8.2, z));
-  add(-13 + 11, () => roundabout(g, -13.2, 10.4, z));
-  add(-17 + 16, () => sandpit(g, -18.2, 14.2, -15.2, 18.2, z));
-  add(-12 + 3, () => bench(g, -12, 3.6, z));
-  add(-12 + 18, () => bench(g, -12, 18.4, z));
-  add(-11 + 8, () => tree(g, -11.6, 7, z, 1.6, 0x6fb35a));
-  add(-19 + 20, () => tree(g, -18.5, 3.6, z, 1.7, 0x78bb62));
+  /** Sample points over every building's walls and roof, so a tree is only planted where its crown cannot overlap one (owner, 11/12/2026). */
+  const solid: { x: number; y: number }[] = [];
+  const block = (x0: number, y0: number, x1: number, y1: number, zHigh: number): void => {
+    for (let zz = z; zz <= zHigh; zz += 1) {
+      for (let x = x0; x <= x1; x += 1) solid.push(iso(x, y0, zz), iso(x, y1, zz));
+      for (let y = y0; y <= y1; y += 1) solid.push(iso(x0, y, zz), iso(x1, y, zz));
+    }
+  };
+  block(0, 0, w, h, 3.5);
+  const plant = (x: number, y: number, size: number, tone: number): void => {
+    const base = iso(x, y, z);
+    const crown = iso(x, y, z + size * 1.5);
+    const box: Box = {
+      x0: base.x - size * 1.3,
+      x1: base.x + size * 1.3,
+      y0: crown.y - size * 1.4,
+      y1: base.y + size * 0.4,
+    };
+    if (solid.some((q) => q.x > box.x0 - 0.6 && q.x < box.x1 + 0.6 && q.y > box.y0 - 0.6 && q.y < box.y1 + 0.6)) return;
+    add(x + y, () => tree(g, x, y, z, size, tone));
+  };
 
-  // ---- Trees, lamps and benches along the pavements.
-  for (let y = 0; y <= h; y += 6) {
-    add(-8.2 + y, () => tree(g, -8.2, y + 0.6, z, 1.1, 0x7cc067));
-  }
+  add(-1000, () => towerBody(g, w, h, z));
+  add(px0 + py0, () => fence(g, px0, py0, px1, py1, z, gateY));
+  add(-13.6 + 5.5, () => swings(g, -13.6, 5.5, z));
+  add(-11.8 + 16.8, () => seesaw(g, -11.8, 16.8, z));
+  add(-15.2 + 8.2, () => slide(g, -15.2, 8.2, z));
+  add(-12 + 9.8, () => roundabout(g, -12, 9.8, z));
+  add(-16.2 + 15.5, () => sandpit(g, -16, 15.5, -14, 18.5, z));
+  add(-10.6 + 3.6, () => bench(g, -10.6, 3.6, z));
+  add(-10.6 + 18.4, () => bench(g, -10.6, 18.4, z));
+
+  // ---- Street lamps along the inner kerb.
   for (let y = 3; y <= h; y += 8) add(-1.2 + y, () => lamp(g, -1.2, y, z));
-  for (let x = 2; x <= w; x += 9) {
-    add(x + h + 1.2, () => lamp(g, x, h + 1.2, z));
-    add(x + h + 8.4, () => tree(g, x + 1, h + 8.2, z, 1.1, 0x7cc067));
-  }
-  for (let y = 2; y <= h; y += 7) {
-    add(w + 1.2 + y, () => lamp(g, w + 1.2, y, z));
-    add(w + 8.4 + y, () => tree(g, w + 8.2, y + 1, z, 1.1, 0x7cc067));
-  }
+  for (let x = 2; x <= w; x += 9) add(x + h + 1.2, () => lamp(g, x, h + 1.2, z));
+  for (let y = 2; y <= h; y += 7) add(w + 1.2 + y, () => lamp(g, w + 1.2, y, z));
 
   // ---- Cars parked on the road beside the kerb.
   for (const [cx, colour] of [
@@ -417,35 +435,49 @@ export function drawStreetScene(g: Graphics, w: number, h: number, z: number): v
   // ---- Homes to the south: a row of houses with gardens.
   const walls = [0xf5e6cf, 0xe8f0dc, 0xf3dcd2, 0xdbe8f0, 0xf7efc9];
   const roofs = [0xc86a50, 0x6f8fb0, 0xa6624a, 0x7a9a6a, 0xb8745a];
-  let k = 0;
-  for (let x = -16; x < w + 14; x += 9) {
-    const i = k++;
+  for (let i = 0, x = -10; x < w + 6; x += 9, i++) {
     const y0 = h + 10.5;
     const y1 = y0 + 5.5;
+    block(x, y0, x + 7.6, y1, z + 5.5);
     add(x + 8 + y1, () => {
       hedge(g, x - 0.4, h + 9.2, x + 8.4, h + 9.5, z);
       house(g, x, y0, x + 7.6, y1, z, walls[i % walls.length]!, roofs[i % roofs.length]!);
     });
-    add(x + 4 + h + 18, () => tree(g, x + 4, h + 18.4, z, 1.5, 0x6fb35a));
   }
 
   // ---- Shops to the east, with awnings.
   const shopWalls = [0xf6e3c4, 0xdde9f2, 0xf2d6d6, 0xe3efd9];
   const awnings = [0xd9534f, 0x4f9ad6, 0x5bb55f, 0xf2994a];
-  for (let i = 0, y = -4; y < h + 12; y += 7.5, i++) {
+  for (let i = 0, y = -2; y < h + 8; y += 7.5, i++) {
     const y0 = y;
-    add(w + 17 + y0 + 6, () => {
-      shop(g, w + 12, y0, w + 17.5, y0 + 6.4, z, shopWalls[i % shopWalls.length]!, awnings[i % awnings.length]!);
+    block(w + 11.5, y0, w + 16.5, y0 + 6.4, z + 4.5);
+    add(w + 16.5 + y0 + 6, () => {
+      shop(g, w + 11.5, y0, w + 16.5, y0 + 6.4, z, shopWalls[i % shopWalls.length]!, awnings[i % awnings.length]!);
     });
   }
 
-  // ---- A park to the north: tree rows, a path and a bench.
+  // ---- Trees: a park to the north and a few in the open lawn; each is planted only where its crown clears every building.
   flat(g, -OUTER_M, -13.4, w + OUTER_M, -12.4, z, 0xece4cf);
-  for (let x = -14; x < w + 14; x += 5.5) {
-    add(x - 11, () => tree(g, x, -11, z, 1.5 + ((x * 7) % 3) * 0.12, 0x6fb35a));
-    add(x - 16, () => tree(g, x + 2.5, -16, z, 1.7, 0x78bb62));
+  for (let x = -10; x < w + 10; x += 5.5) {
+    plant(x, -11, 1.1 + ((x * 7) % 3) * 0.08, 0x6fb35a);
+    plant(x + 2.5, -15.5, 1.3, 0x78bb62);
   }
   add(w / 2 - 12.8, () => bench(g, w / 2, -12.9, z));
+  plant(-15.8, 3.6, 1.1, 0x78bb62);
+  for (const [tx, ty] of [
+    [-12, -9.4],
+    [w + 12.5, -8],
+    [w + 13, h + 10],
+    [-13, h + 10],
+    [w + 14, -2],
+    [w + 14, 6],
+    [w + 14, 14],
+    [-6, -13],
+    [w + 4, -14],
+    [w / 2 + 9, -14.5],
+    [w / 2 - 9, -14.5],
+  ] as const)
+    plant(tx, ty, 1.1, 0x6fb35a);
 
   items.sort((a, b) => a.depth - b.depth);
   for (const it of items) it.draw();

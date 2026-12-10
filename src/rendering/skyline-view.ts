@@ -27,10 +27,10 @@ function rng(seed: number): () => number {
 /** A clear morning sky: deep blue overhead fading to a pale, hazy horizon, a high sun with a soft halo and a few white clouds. */
 function sky(arena: ArenaLayout): Graphics {
   const b = isoBounds(
-    -MARGIN_M - 20,
-    -MARGIN_M - 20,
-    arena.widthM + MARGIN_M + 20,
-    arena.heightM + MARGIN_M + 20,
+    -MARGIN_M - 14,
+    -MARGIN_M - 14,
+    arena.widthM + MARGIN_M + 14,
+    arena.heightM + MARGIN_M + 14,
     BELOW_M - 6,
     50,
   );
@@ -100,19 +100,19 @@ export function buildSkyline(arena: ArenaLayout): Container {
   const tones = [0xb9c9d8, 0xc7d3de, 0xaebfcf, 0xd5dde4, 0xc2cbd4];
   // Far, tall, pale towers behind the north and west walls (the haze lightens the distant ones).
   for (const [alongNorth, rows] of [
-    [true, [-46, -34, -22]],
-    [false, [-46, -34, -22]],
+    [true, [-36, -29, -23]],
+    [false, [-36, -29, -23]],
   ] as const) {
     rows.forEach((d, row) => {
       const haze = 1 + row * -0.06;
-      let u = -MARGIN_M - 22;
-      const end = (alongNorth ? w : h) + MARGIN_M + 22;
+      let u = -MARGIN_M - 6;
+      const end = (alongNorth ? w : h) + MARGIN_M + 6;
       while (u < end) {
         const span = 4 + r() * 6;
         const height = 14 + r() * 32;
         const tone = shade(tones[Math.floor(r() * tones.length)]!, haze);
-        if (alongNorth) tower(g, u, d, u + span, d + 5 + r() * 5, BELOW_M, height, tone);
-        else tower(g, d, u, d + 5 + r() * 5, u + span, BELOW_M, height, tone);
+        if (alongNorth) tower(g, u, d, u + span, d + 5 + r() * 5, BELOW_M - 6, height, tone);
+        else tower(g, d, u, d + 5 + r() * 5, u + span, BELOW_M - 6, height, tone);
         u += span + 0.6 + r() * 1.6;
       }
     });
@@ -125,6 +125,22 @@ export function buildSkyline(arena: ArenaLayout): Container {
     edge: 0,
   });
   drawStreetScene(g, w, h, BELOW_M - 5);
+  // Low pale blocks beyond the south and east edges so the lawn never ends against bare sky.
+  for (const [x0, y0, x1, y1] of [
+    [-MARGIN_M, h + MARGIN_M, w + MARGIN_M + 7, h + MARGIN_M + 7],
+    [w + MARGIN_M, -MARGIN_M, w + MARGIN_M + 7, h + MARGIN_M + 7],
+  ] as const) {
+    const alongX = x1 - x0 > y1 - y0;
+    for (let u = alongX ? x0 : y0; u < (alongX ? x1 : y1); ) {
+      const span = 3 + r() * 3;
+      const end = Math.min(alongX ? x1 : y1, u + span);
+      const tone = shade(tones[Math.floor(r() * tones.length)]!, 0.97);
+      const top = BELOW_M - 4 + r() * 3;
+      if (alongX) isoBlock(g, u, y0, end, y1, BELOW_M - 5, top, { colour: tone, top: shade(tone, 1.04), edge: 0.2 });
+      else isoBlock(g, x0, u, x1, end, BELOW_M - 5, top, { colour: tone, top: shade(tone, 1.04), edge: 0.2 });
+      u = end + 0.5;
+    }
+  }
   root.addChild(g);
   return root;
 }
