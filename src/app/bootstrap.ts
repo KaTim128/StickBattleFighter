@@ -318,7 +318,22 @@ function testHooksOn(): boolean {
   }
 }
 
+/** A browser refresh on a fight, tournament or other page always lands on the main menu, never back on the screen that was open (owner, 10/12/2026). Returns true when it is redirecting. */
+function reloadedIntoScreen(): boolean {
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (nav?.type !== 'reload') return false;
+  const params = new URLSearchParams(window.location.search);
+  const keep = new URLSearchParams();
+  if (params.has('mute')) keep.set('mute', '');
+  keep.set('home', '');
+  const onMenu = [...params.keys()].every((k) => k === 'home' || k === 'mute');
+  if (onMenu) return false;
+  window.location.replace(`${window.location.pathname}?${keep.toString().replace(/=(&|$)/g, '$1')}`);
+  return true;
+}
+
 export async function bootstrap({ container, status, debugPanel }: BootstrapElements): Promise<void> {
+  if (reloadedIntoScreen()) return;
   await startImages(); // the administrator's pictures (mode buttons, menu background) before any screen is built
   await customSounds()
     .load()

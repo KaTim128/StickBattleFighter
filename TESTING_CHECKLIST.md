@@ -1066,3 +1066,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Integration `ability-studio.test.ts` (proportional damage, stun without damage or knockback, heal plus invulnerability, condition refusal spends nothing).
 - [x] e2e desktop and mobile `ability-studio.spec.ts` (create, edit, duplicate, delete, draft hidden then ready and equippable, delete blocked in use, test bench fight).
 - [ ] Owner checks: real phone use of the studio; long custom labels on the ability button; the v1 limits listed in TD-249.
+
+## Refresh goes to the main menu (10/12/2026)
+- [x] e2e `reload-menu.spec.ts`: a browser refresh on a fight page lands on the title; `tournament.spec.ts` updated (refresh leaves the champion page, record unchanged).
+- [ ] Owner check: refresh on a real phone browser from a fight, the bracket, Hide and Seek and the lobby.

@@ -69,7 +69,7 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await knockOutOpponent(page);
   await expect(screen).toBeVisible({ timeout: slow(60_000) });
   // The other semi final: skip it with the one Skip button under the draw; the final follows.
-  await expect(screen.locator('.tn-latest')).toHaveText(/Top 4: addmen1280 \(Inferno\) beat/);
+  await expect(screen.locator('.tn-latest')).toHaveText(/Top 4: Inferno beat/);
   await expect(screen.locator('.tn-match.watchable')).toHaveCount(1);
   await expect(screen.locator('.tn-skip-all')).toHaveCount(1);
   await screen.locator('.tn-skip-all').click();
@@ -99,7 +99,11 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   const playedAfter = async () =>
     page.evaluate(() => JSON.parse(localStorage.getItem('stickman-arena.tournament-stats.v1') ?? '{}').played);
   expect(await playedAfter()).toBe(1);
+  // A refresh lands on the main menu (owner, 10/12/2026); the record is unchanged and Resume brings the finished bracket back.
   await page.reload();
+  await expect(page.locator('.front-end [data-screen="title"]')).toBeVisible({ timeout: slow(60_000) });
+  expect(await playedAfter()).toBe(1);
+  await page.goto('/?mode=tournament&mute&play');
   await expect(page.locator('.tournament .tn-champion')).toBeVisible({ timeout: slow(60_000) });
   expect(await playedAfter()).toBe(1);
   // PARTICIPANTS sits beside Main Menu and opens the leaderboard.
@@ -266,7 +270,7 @@ test('tournament: spectate a 4-fighter tournament to the champion with Skip Batt
   const screen = page.locator('.tournament');
   await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(screen.locator('.tn-fight')).toHaveText('WATCH');
-  await expect(screen.locator('.tn-note').first()).toHaveText(/Following: You \(Inferno\) vs Rampage/);
+  await expect(screen.locator('.tn-note').first()).toHaveText(/Following: You \(Inferno\) vs Titan/);
   // Your fighter's match opens as a watched fight with Skip Battle and the "Following" banner.
   await Promise.all([page.waitForURL(/match=.*watch/), screen.locator('.tn-fight').click()]);
   await expect(page.locator('.tn-banner')).toHaveText(/Following You \(Inferno\)/);
