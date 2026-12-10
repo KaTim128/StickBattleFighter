@@ -63,7 +63,8 @@ test('Ability Studio: build an ability from scratch, test it, mark it ready and 
   await expect((await abilities(page))[0].status).toBe('ready');
   await expect(page.locator('[data-builder="slot-a1"] option', { hasText: 'Freeze Palm' })).toHaveCount(1);
   await page.locator('[data-builder="slot-a1"]').selectOption({
-    label: await page.locator('[data-builder="slot-a1"] option', { hasText: 'Freeze Palm' }).textContent(),
+    label:
+      (await page.locator('[data-builder="slot-a1"] option', { hasText: 'Freeze Palm' }).textContent()) ?? undefined,
   });
 
   // It cannot be deleted or put back to a draft while a fighter holds it.
