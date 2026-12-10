@@ -111,6 +111,17 @@ export class FighterEntity {
   catchPartner: string | null = null;
   /** KO'd by fire (a fire hit or the burn): the body burns away to ash instead of dust. */
   koByFire = false;
+  /** The fighter whose blow last took health from this one (a minion's blow counts for the fighter who raised it): who gets the credit for a knock-out. */
+  lastDamager: FighterEntity | null = null;
+  /**
+   * The finisher this fighter's knock-out gets (owner, 10/12/2026): the id of the winning character, whose finisher plays; null = the usual fade (no real
+   * fighter finished it, or it is switched off); undefined = not decided yet (decided once, on the step the fighter falls).
+   */
+  finisher: string | null | undefined = undefined;
+  /** Seconds the finisher has been running, whether its sound has played, and the body colour wash it asks for this frame. */
+  finisherTimeS = 0;
+  finisherSounded = false;
+  finisherTint: { readonly colour: number; readonly amount: number } | null = null;
   /** Seconds of smoke still rising after a burn went out. */
   smokeS = 0;
   /** The burn's starting length, so the flames can shrink as it runs out. */
@@ -346,6 +357,12 @@ export class FighterEntity {
     this.koSounded = false;
     this.dustSounded = false;
     this.koByFire = false;
+    this.lastDamager = null;
+    this.finisher = undefined;
+    this.finisherTimeS = 0;
+    this.finisherSounded = false;
+    this.finisherTint = null;
+    this.view?.setStretch(1, 1);
     this.smokeS = 0;
     this.buff = null;
     this.combatant.damageTakenScale = 1;

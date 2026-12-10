@@ -1082,3 +1082,15 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] e2e desktop and mobile `generator.spec.ts` (generate, plan before apply, only the arms change, regenerate waits for approval, restore, publish needs confirmation, preview opens a fight against Inferno).
 - [ ] Owner checks: real phone use of the generator pane; descriptions outside the vocabulary (it should list them); play a generated fighter for balance; the fifth ability needs a loadout swap.
 - [x] e2e `generator.spec.ts`: a Stickman Creator test fight has Back to Fighter Creator in Settings, which returns to the Builder tab (not the title).
+
+## Gutrot, zombie lifetime, Necro six (10/12/2026)
+- [x] `tests/integration/scenes/gutrot.test.ts` (four-zombie swarm spread, per-minion 20 s timers, pounces, vomit window, screech stun, infection chip and break) and the roster/balance tests with Gutrot.
+- [x] `necro-skeletons.test.ts` and `necro.test.ts`: Undead Army raises six.
+- [ ] Owner checks: play Gutrot on desktop and a phone; Zombie Survival zombies disappear 20 s after they appear; two-phone online match with Gutrot.
+
+## Finishers (10/12/2026)
+- [x] Unit `tests/unit/finishers/finishers.test.ts` (every fighter has a distinct look and sound, sane frames for all 21 looks, deterministic, no gore palettes, admin settings exist).
+- [x] Integration `finisher.test.ts` (winner's finisher once, none when the winner was already down, a minion's blow credits its owner, minions get none, off switch, respawn reset, every finisher draws to the end).
+- [x] Integration `online-finisher.test.ts` (server decision reaches the loser's phone; none when the winner was down).
+- [x] Browser screenshots of Inferno, Titan, Necro, Vesper, Gutrot finishers on desktop.
+- [ ] Owner checks: every finisher by eye and ear on a phone; two real players online; tournament, 2v2 and Tag Team finishes.

@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Gutrot, zombie lifetime, Necro six, finishers (10/12/2026)
+- Gutrot (slowest zombie fighter, five abilities plus Putrid Hide), his three minion types, 20 s per-zombie lifetime (`zombies.lifeS`), Necro Undead Army = six, named admin settings for the new abilities. TD-252. Pushed as `33cd4b4` and `48c106c` (protocol 23).
+- Character finishers: 21 unique finishers with sounds, admin settings per fighter, once-only, server-decided and snapshot-synced (protocol 24). TD-253, `docs/design/FINISHERS.md`.
+- Checks: biome, tsc, build, unit (191 files), the changed integration files; the full run showed 5 slow-scene timeouts under load that pass alone. Not checked: real phones, two-person online, audio by ear, full Playwright e2e, Gutrot's own browser screenshots and portrait.
+- Still to do from the Gutrot brief: unique animations/sounds per every zombie state through the assets workspace, a browser pass of Gutrot himself, Practice 667x375 screenshot.
+
 ## Parkour jumps and landings (10/12/2026)
 - Landing marker and arc in Parkour, body stretches into a jump and reaches for the landing, low hops land with no squat, a firm landing never blocks walking or jumping. Files: `jump-forecast.ts`, `climbing.ts`, `landing-marker.ts`, `reaction-poses.ts`, `fight-arena-scene.ts`. TD-250.
 - Checks: biome, tsc, vitest 276 files, build, Playwright run-modes on desktop and mobile, screenshots. Not checked: real phones.

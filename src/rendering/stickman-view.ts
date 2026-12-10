@@ -269,7 +269,22 @@ export class StickmanView {
    * scales about its feet, so proportions and animations are untouched.
    */
   setGrowth(k: number): void {
-    this.scaled.scale.set(this.baseSize * k);
+    this.growth = k;
+    this.scaled.scale.set(this.baseSize * k * this.stretchX, this.baseSize * k * this.stretchY);
+  }
+
+  private growth = 1;
+  private stretchX = 1;
+  private stretchY = 1;
+
+  /**
+   * Squash or stretch the whole figure about its feet (a finisher flattens, thins or jolts the loser), on top of `setGrowth`. 1, 1 is the normal shape; call with
+   * 1, 1 to put it back.
+   */
+  setStretch(x: number, y: number): void {
+    this.stretchX = x;
+    this.stretchY = y;
+    this.scaled.scale.set(this.baseSize * this.growth * x, this.baseSize * this.growth * y);
   }
 
   /**

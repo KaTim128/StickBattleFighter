@@ -20,6 +20,11 @@ export interface FighterSnap {
   readonly meter?: number;
   /** Seconds left of [stun, knockdown, getting up] (2 decimals): every screen holds a hit for exactly as long as the server does. Absent from an older server. */
   readonly cs?: readonly [number, number, number];
+  /**
+   * Knock-out finisher (owner, 10/12/2026), sent once a fighter has fallen: the character id whose finisher plays on it, or '' for the usual fade. The server alone
+   * decides (who finished it, whether that fighter was still standing), so every screen shows the same finisher. Absent until the fighter falls.
+   */
+  readonly fin?: string;
   /** Combat state name (idle, guarding, stunned, knockdown...), for drawing the right pose. */
   readonly state: string;
 }

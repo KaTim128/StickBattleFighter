@@ -1,4 +1,5 @@
 import { ABILITY_KITS } from '../abilities/kits';
+import { FINISHER_SOUNDS, FINISHERS } from '../data/finishers/finishers';
 import { soundIds } from './sound-board';
 
 /** One sound id and where the game uses it (ability name and moment), for the Admin Console's Audio pane. */
@@ -20,6 +21,13 @@ const GENERAL_USES: Readonly<Record<string, readonly string[]>> = {
   'clash-start': ['Punch Clash starts'],
   'whiff-miss': ['Melee swing that misses'],
   'ability-charge': ['Ability wind-up (0.3 s or longer)'],
+  // Finisher sounds (owner, 10/12/2026): each is named for the fighter whose finisher uses it by default.
+  ...Object.fromEntries(
+    Object.entries(FINISHERS).map(([id, f]) => [
+      FINISHER_SOUNDS[f.sound - 1] ?? '',
+      [`${titleCase(id)} finisher (plays when he knocks a fighter out)`],
+    ]),
+  ),
 };
 
 /**

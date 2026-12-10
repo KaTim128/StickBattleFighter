@@ -1,6 +1,13 @@
 import { CLASH } from '../data/combat/clash';
 import { ELECTRIC_STUN } from '../data/combat/electric-stun';
 import { THROWING } from '../data/combat/throwing';
+import {
+  FINISHER_MAX_S,
+  FINISHER_MIN_S,
+  FINISHER_SOUNDS,
+  FINISHER_STYLES,
+  FINISHERS,
+} from '../data/finishers/finishers';
 import { MODE_ENABLED } from '../data/modes/mode-flags';
 import { TOURNAMENT_RULES } from '../data/modes/tournament-rules';
 import { ZOMBIE_RULES } from '../data/modes/zombie-rules';
@@ -108,6 +115,7 @@ export const SETTINGS: readonly SettingDef[] = [
     0.1,
   ),
   ...throwableSettings(),
+  ...finisherSettings(),
 ];
 
 /** Admin "Throwables" section (owner, 08/12/2026): category ranges, factors and each prop's own base, min and max. */
@@ -207,4 +215,24 @@ export function throwTuningWith(values: Readonly<Record<string, number>>): Throw
     if (target) target[field] = v;
   }
   return t;
+}
+
+/** Admin "Finishers" section (owner, 10/12/2026): each fighter's knock-out finisher can be switched off, shortened, softened, or given another fighter's look or sound. */
+function finisherSettings(): SettingDef[] {
+  const out: SettingDef[] = [];
+  const looks = FINISHER_STYLES.length;
+  const sounds = FINISHER_SOUNDS.length;
+  for (const [id, f] of Object.entries(FINISHERS)) {
+    const name = id.charAt(0).toUpperCase() + id.slice(1);
+    const g = `Finisher: ${name}`;
+    out.push(
+      def(`finisher.${id}.enabled`, g, 'Plays when he wins: on (1) or off (0)', f, 'enabled', 0, 1, 1),
+      def(`finisher.${id}.durationS`, g, 'Length (s)', f, 'durationS', FINISHER_MIN_S, FINISHER_MAX_S, 0.1),
+      def(`finisher.${id}.intensity`, g, 'Effect strength (1 = as designed)', f, 'intensity', 0, 2, 0.1),
+      def(`finisher.${id}.volume`, g, 'Sound volume (1 = as designed)', f, 'volume', 0, 2, 0.1),
+      def(`finisher.${id}.style`, g, `Look (1-${looks}, see docs/design/FINISHERS.md)`, f, 'style', 1, looks, 1),
+      def(`finisher.${id}.sound`, g, `Sound (1-${sounds}, same numbering)`, f, 'sound', 1, sounds, 1),
+    );
+  }
+  return out;
 }

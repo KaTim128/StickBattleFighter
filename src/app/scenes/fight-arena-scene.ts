@@ -92,6 +92,14 @@ import { COUNTDOWN_WORDS_S } from '../../data/audio/music';
 import { ELECTRIC_STUN, electricStage } from '../../data/combat/electric-stun';
 import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/impacts';
 import { THROWING } from '../../data/combat/throwing';
+import {
+  FINISHER_DELAY_S,
+  FINISHER_MAX_S,
+  FINISHER_MIN_S,
+  finisherFor,
+  soundOf,
+  styleOf,
+} from '../../data/finishers/finishers';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
 import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
 import { throwDamage, throwKnocksDown } from '../../data/objects/throw-damage';
@@ -99,6 +107,7 @@ import type { ArenaProp, PropSnap } from '../../environment/arena-props';
 import { ArenaProps, type PropState } from '../../environment/arena-props';
 import { BreakableDoor, circleTouchesRect } from '../../environment/breakable-door';
 import { BreakableWalls } from '../../environment/breakable-wall';
+import { finisherFrame } from '../../finishers/finisher-fx';
 import type { PlayerIntents } from '../../input/intents';
 import type { HudFighter, HudMove, TopHudState } from '../../interface/top-hud';
 import type { CourseDef } from '../../modes/parkour/course';
@@ -853,6 +862,7 @@ export class FightArenaScene implements ArenaScene {
         stamina: f.combatant.stamina,
         meter: f.caster?.meter ?? 0,
         cs: f.combatant.timers,
+        ...(f.finisher === undefined ? {} : { fin: f.finisher ?? '' }),
         state: f.combatant.state,
       });
     // Seat order on the server: you, your partner, then the foes (a 1 vs 1 has just you and the opponent).
@@ -976,6 +986,7 @@ export class FightArenaScene implements ArenaScene {
       Object.assign(mine.curr, eased);
     }
     mine.combatant.syncFromServer(view.me.hp, view.meStamina);
+    this.adoptFinisher(mine, view.me.fin);
     const sinceSnapS = Math.max(0, view.timeS - this.lastSnapTimeS);
     if (view.fresh) this.lastSnapTimeS = view.timeS;
     if (view.fresh && view.me.cs) mine.combatant.syncTimers(...view.me.cs, view.latencyS, sinceSnapS);
@@ -1001,6 +1012,7 @@ export class FightArenaScene implements ArenaScene {
           c.y = dy;
         }
         foe.combatant.syncFromServer(snap.hp, snap.stamina);
+        this.adoptFinisher(foe, snap.fin);
         if (snap.cs) foe.combatant.syncTimers(...snap.cs, view.latencyS, sinceSnapS);
         if (snap.meter !== undefined) foe.caster?.syncMeter(snap.meter);
       }
@@ -1726,6 +1738,8 @@ export class FightArenaScene implements ArenaScene {
       f.appearS = Math.max(0, f.appearS - stepS);
       f.knockFlightS = Math.max(0, f.knockFlightS - stepS);
       f.attackCooldownS = Math.max(0, f.attackCooldownS - stepS);
+      if (f.finisher === undefined && f.combatant.isKo && !f.summon && !f.combatant.serverHealth)
+        f.finisher = this.finisherWinner(f);
       // Fighters get back up; summoned minions crumble away instead (SceneSummons).
       // (In a tournament match nobody gets back up: a KO ends the match.)
       if (f.combatant.isKo && f.combatant.koAge >= DEFENCE.koRespawnS && !f.summon && !this.match && !this.solo)
@@ -4061,6 +4075,8 @@ export class FightArenaScene implements ArenaScene {
       attacker.def.stats.critChance,
       attacker.def.stats.critMultiplier,
     );
+    // Who gets the credit if this is what finally floors the target (a minion's blow counts for whoever raised it): that fighter's finisher plays.
+    if (target.combatant.hp < hpBefore && attacker !== target) target.lastDamager = attacker.summon?.owner ?? attacker;
     // Harmonic Shield: part of what the barrier soaked is thrown back at the attacker (damage only, no flinch).
     const reflected = target.combatant.takeBarrierReflect();
     if (reflected > 0 && !attacker.combatant.isKo) attacker.combatant.takeUnguardedDamage(reflected);
@@ -5955,7 +5971,10 @@ export class FightArenaScene implements ArenaScene {
     // Hit flash: white for a few frames, fading out at the end.
     let flash = f.flashS > 0 ? Math.min(1, f.flashS / 0.04) : 0;
     let flashColour = f.flashColour;
-    if (c.isKo && (f.koByFire || c.koByBurn)) {
+    if (c.isKo && f.finisherTint) {
+      flash = f.finisherTint.amount;
+      flashColour = f.finisherTint.colour;
+    } else if (c.isKo && (f.koByFire || c.koByBurn)) {
       // Death by fire: the body chars dark as the flames take it, before it crumbles to ash.
       const char = Math.min(1, Math.max(0, c.koAge / (KO_DISSOLVE_FROM_S + 0.4)));
       if (char > flash) {
@@ -6427,6 +6446,83 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /**
+   * Who finished this fighter off (owner, 10/12/2026): the character whose finisher plays, or null for the usual fade. Only a real fighter can earn one (never a
+   * minion), and only one still standing when the other fell: if the winner went down first or at the same moment, the loser just fades.
+   */
+  private finisherWinner(f: FighterEntity): string | null {
+    const killer = f.lastDamager;
+    if (!killer || killer === f || killer.summon || killer.combatant.isKo) return null;
+    return finisherFor(killer.def.id) ? killer.def.id : null;
+  }
+
+  /** Online client: the server's word on this fighter's finisher ('' = none), taken once the fighter has fallen. */
+  private adoptFinisher(f: FighterEntity, fin: string | undefined): void {
+    if (fin === undefined || f.finisher !== undefined || !f.combatant.isKo) return;
+    f.finisher = fin === '' ? null : fin;
+  }
+
+  /**
+   * The finisher of the loser (owner, 10/12/2026), drawn in place of the usual dust fade: the winner's own look, particles, body effect and sound, timed from the
+   * fall. Presentation only; it changes nothing in the fight. Returns false when that finisher is switched off, so the usual fade runs.
+   */
+  private finisherFx(
+    f: FighterEntity,
+    view: NonNullable<FighterEntity['view']>,
+    x: number,
+    y: number,
+    heightM: number,
+    frameDtS: number,
+  ): boolean {
+    const setting = f.finisher ? finisherFor(f.finisher) : null;
+    if (!setting) return false;
+    const durationS = Math.min(FINISHER_MAX_S, Math.max(FINISHER_MIN_S, setting.durationS));
+    const timeS = f.combatant.koAge - FINISHER_DELAY_S;
+    f.finisherTimeS = timeS;
+    view.root.alpha = 1;
+    if (timeS < 0) return true; // the body is still falling
+    const k = timeS / durationS;
+    if (k >= 1) {
+      view.root.alpha = 0;
+      view.setStretch(1, 1);
+      view.burnAway = 0;
+      f.finisherTint = null;
+      return true;
+    }
+    if (!f.finisherSounded) {
+      f.finisherSounded = true;
+      this.queueSound(soundOf(setting), 0.9 * setting.volume);
+    }
+    const rot = -f.facing * f.tilt;
+    const out = finisherFrame({
+      style: styleOf(setting),
+      k,
+      timeS,
+      dtS: frameDtS,
+      intensity: setting.intensity,
+      rng: () => this.fxRng(),
+      foot: { x, y, z: 0 },
+      at: (frac) =>
+        besideOnScreen(
+          x,
+          y,
+          HEAD_TOP_M * frac * Math.sin(rot),
+          Math.max(0, heightM + HEAD_TOP_M * frac * Math.cos(rot)),
+        ),
+      awayX: -f.facing,
+    });
+    view.root.alpha = out.alpha;
+    view.setGrowth(out.growth);
+    view.setStretch(out.stretchX, out.stretchY);
+    view.burnAway = out.burn;
+    f.finisherTint = out.tint;
+    if (out.shake > 0) this.shake.addTrauma(out.shake * setting.intensity);
+    for (const d of out.dust) this.frameDust.push(d);
+    for (const b of out.burning) this.frameBurning.push(b);
+    for (const s of out.smoke) this.frameSmoke.push(s);
+    return true;
+  }
+
+  /**
    * KO (owner, 11/11/2026): the fighter faints (the fall), lies still for a beat,
    * then dissolves into dust that drifts away while the figure fades out.
    */
@@ -6441,6 +6537,7 @@ export class FightArenaScene implements ArenaScene {
       view.burnAway = 0;
       return;
     }
+    if (f.finisher && this.finisherFx(f, view, x, y, heightM, frameDtS)) return;
     if (!f.def.capabilities.canDisintegrate) {
       view.root.alpha = 1; // stays down until it gets up again (capability off)
       return;

@@ -418,6 +418,131 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { tone: { wave: 'sawtooth', f0: 220, f1: 110, dur: 0.22, gain: 0.25, drive: 0.5 } },
     { crackle: { dur: 0.2, gain: 0.3, count: 8 } },
   ],
+  // Finishers (owner, 10/12/2026): one sound each, named for its look (`fin-<style>`), each with its own character so no two finishers sound alike.
+  // Inferno: a roaring whoosh of flame and a deep crackle.
+  'fin-charred': [
+    { noise: { dur: 1.6, gain: 0.5, type: 'bandpass', freq: 700, freqEnd: 300, q: 0.8, attack: 0.1 } },
+    { crackle: { dur: 1.6, gain: 0.45, count: 36 } },
+    { tone: { wave: 'sine', f0: 90, f1: 50, dur: 1.2, gain: 0.35 } },
+  ],
+  // Necro: a falling, hollow drone with a whispering swirl.
+  'fin-void': [
+    { tone: { wave: 'sawtooth', f0: 220, f1: 40, dur: 1.8, gain: 0.3, attack: 0.2, drive: 0.4 } },
+    { noise: { dur: 1.8, gain: 0.3, type: 'bandpass', freq: 900, freqEnd: 200, q: 3, attack: 0.5 } },
+  ],
+  // Titan: a huge low boom, then a rolling rumble.
+  'fin-crush': [
+    { tone: { wave: 'sine', f0: 70, f1: 28, dur: 0.9, gain: 0.8, drive: 0.4 } },
+    { noise: { dur: 0.35, gain: 0.7, type: 'lowpass', freq: 600, freqEnd: 120, q: 0.7, attack: 0.002 } },
+    { noise: { dur: 1.5, gain: 0.3, type: 'lowpass', freq: 220, freqEnd: 80, q: 1, attack: 0.2 } },
+  ],
+  // Vesper: a swarm of flapping wings and a thin, rising shriek.
+  'fin-vampire': [
+    { noise: { dur: 1.4, gain: 0.35, type: 'bandpass', freq: 2600, freqEnd: 4200, q: 2, attack: 0.1 } },
+    { tone: { wave: 'triangle', f0: 900, f1: 2100, dur: 0.9, gain: 0.18, attack: 0.1 } },
+    { tone: { wave: 'sine', f0: 80, f1: 60, dur: 1.0, gain: 0.3 } },
+  ],
+  // Gutrot: a crowd of groans and wet snarls.
+  'fin-swarm': [
+    { tone: { wave: 'sawtooth', f0: 130, f1: 80, dur: 1.4, gain: 0.3, attack: 0.1, drive: 0.6 } },
+    { noise: { dur: 1.4, gain: 0.35, type: 'bandpass', freq: 500, freqEnd: 900, q: 1.6, attack: 0.1 } },
+    { crackle: { dur: 1.2, gain: 0.3, count: 18 } },
+  ],
+  // Goliath: a metal clang that rings and flakes away.
+  'fin-statue': [
+    { tone: { wave: 'square', f0: 320, f1: 300, dur: 1.2, gain: 0.25, drive: 0.5 } },
+    { tone: { wave: 'sine', f0: 610, f1: 590, dur: 1.0, gain: 0.2 } },
+    { crackle: { dur: 1.0, gain: 0.35, count: 26 } },
+  ],
+  // Aerion: a bright, rising chime-like sweep.
+  'fin-light': [
+    { tone: { wave: 'sine', f0: 400, f1: 1800, dur: 1.5, gain: 0.3, attack: 0.15 } },
+    { tone: { wave: 'sine', f0: 800, f1: 3200, dur: 1.4, gain: 0.15, attack: 0.2 } },
+    { noise: { dur: 1.4, gain: 0.12, type: 'highpass', freq: 5000, q: 0.6, attack: 0.3 } },
+  ],
+  // Voltar: sharp electric zaps and a buzz.
+  'fin-shock': [
+    { noise: { dur: 1.0, gain: 0.55, type: 'highpass', freq: 3000, q: 0.7, attack: 0.002 } },
+    { tone: { wave: 'sawtooth', f0: 120, f1: 110, dur: 1.0, gain: 0.3, drive: 0.9 } },
+    { crackle: { dur: 1.0, gain: 0.5, count: 30 } },
+  ],
+  // Psion: an eerie wobbling hum that collapses.
+  'fin-mind': [
+    { tone: { wave: 'sine', f0: 520, f1: 130, dur: 1.8, gain: 0.3, attack: 0.3 } },
+    { tone: { wave: 'sine', f0: 524, f1: 126, dur: 1.8, gain: 0.3, attack: 0.3 } },
+    { noise: { dur: 0.5, gain: 0.3, type: 'bandpass', freq: 200, q: 2, attack: 0.001 } },
+  ],
+  // Chronos: ticking clock and a falling hiss of sand.
+  'fin-sand': [
+    { crackle: { dur: 1.2, gain: 0.4, count: 14 } },
+    { noise: { dur: 1.8, gain: 0.3, type: 'highpass', freq: 3500, freqEnd: 1500, q: 0.5, attack: 0.3 } },
+    { tone: { wave: 'sine', f0: 1500, f1: 600, dur: 0.6, gain: 0.15 } },
+  ],
+  // Geargrind: a rising whine, clanks and a bang.
+  'fin-overload': [
+    { tone: { wave: 'sawtooth', f0: 200, f1: 1400, dur: 1.2, gain: 0.25, attack: 0.1, drive: 0.6 } },
+    { noise: { dur: 0.4, gain: 0.8, type: 'lowpass', freq: 900, freqEnd: 150, q: 0.8, attack: 0.002 } },
+    { crackle: { dur: 1.2, gain: 0.35, count: 24 } },
+  ],
+  // DX07: a rapid string of shots.
+  'fin-riddled': [
+    { crackle: { dur: 0.8, gain: 0.7, count: 14 } },
+    { noise: { dur: 0.8, gain: 0.45, type: 'bandpass', freq: 1800, q: 1.2, attack: 0.001 } },
+    { tone: { wave: 'sine', f0: 110, f1: 70, dur: 0.5, gain: 0.35 } },
+  ],
+  // Kenshiro: three thin blade swishes.
+  'fin-slashed': [
+    { noise: { dur: 0.25, gain: 0.55, type: 'bandpass', freq: 3600, freqEnd: 1200, q: 2.2, attack: 0.005 } },
+    { noise: { dur: 0.6, gain: 0.5, type: 'bandpass', freq: 3200, freqEnd: 1400, q: 2.2, attack: 0.28 } },
+    { tone: { wave: 'sine', f0: 1800, f1: 900, dur: 1.2, gain: 0.1, attack: 0.5 } },
+  ],
+  // Magix: a magic sparkle and a pop.
+  'fin-confetti': [
+    { tone: { wave: 'triangle', f0: 600, f1: 2400, dur: 0.6, gain: 0.25, attack: 0.05 } },
+    { noise: { dur: 0.25, gain: 0.7, type: 'bandpass', freq: 1500, q: 0.9, attack: 0.002 } },
+    { crackle: { dur: 1.0, gain: 0.3, count: 22 } },
+  ],
+  // Prismor: glassy ringing and a shatter.
+  'fin-crystal': [
+    { tone: { wave: 'sine', f0: 2200, f1: 2100, dur: 1.0, gain: 0.2 } },
+    { tone: { wave: 'sine', f0: 3300, f1: 3150, dur: 0.9, gain: 0.15 } },
+    { crackle: { dur: 0.9, gain: 0.55, count: 34 } },
+  ],
+  // Rawa: creaking vines and a wet squelch.
+  'fin-marsh': [
+    { noise: { dur: 1.6, gain: 0.35, type: 'bandpass', freq: 400, freqEnd: 250, q: 2, attack: 0.2 } },
+    { tone: { wave: 'sawtooth', f0: 90, f1: 70, dur: 1.4, gain: 0.18, drive: 0.4 } },
+    { crackle: { dur: 1.2, gain: 0.25, count: 12 } },
+  ],
+  // Reson: pulsing ring tones that crack apart.
+  'fin-resonance': [
+    { tone: { wave: 'sine', f0: 440, f1: 440, dur: 1.4, gain: 0.3, attack: 0.1 } },
+    { tone: { wave: 'sine', f0: 880, f1: 870, dur: 1.4, gain: 0.2, attack: 0.1 } },
+    { noise: { dur: 0.3, gain: 0.5, type: 'highpass', freq: 2500, q: 0.8, attack: 0.002 } },
+  ],
+  // Shroud: a soft airy exhale and a low whisper.
+  'fin-vanish': [
+    { noise: { dur: 1.6, gain: 0.35, type: 'bandpass', freq: 1200, freqEnd: 400, q: 1, attack: 0.3 } },
+    { tone: { wave: 'sine', f0: 70, f1: 45, dur: 1.5, gain: 0.3, attack: 0.2 } },
+  ],
+  // Vexoris: bubbling hiss of gas.
+  'fin-toxic': [
+    { noise: { dur: 1.8, gain: 0.4, type: 'highpass', freq: 2000, freqEnd: 1000, q: 0.5, attack: 0.1 } },
+    { crackle: { dur: 1.8, gain: 0.35, count: 30 } },
+    { tone: { wave: 'sine', f0: 200, f1: 110, dur: 1.0, gain: 0.2 } },
+  ],
+  // Kurojin: a wet brush stroke and a slow drip.
+  'fin-ink': [
+    { noise: { dur: 0.7, gain: 0.4, type: 'bandpass', freq: 1400, freqEnd: 500, q: 1.1, attack: 0.05 } },
+    { tone: { wave: 'sine', f0: 700, f1: 260, dur: 0.25, gain: 0.3 } },
+    { tone: { wave: 'sine', f0: 90, f1: 60, dur: 1.2, gain: 0.3 } },
+  ],
+  // Bohemeth: a drumroll of thumps ending in a heavy hit.
+  'fin-pummel': [
+    { crackle: { dur: 0.8, gain: 0.8, count: 16 } },
+    { noise: { dur: 0.8, gain: 0.35, type: 'lowpass', freq: 500, q: 0.8, attack: 0.002 } },
+    { tone: { wave: 'sine', f0: 100, f1: 36, dur: 0.7, gain: 0.7, drive: 0.4 } },
+  ],
   // Death's Dominion: a swelling choir-like hiss of souls (noise, no notes) and a low drone.
   'dominion-rise': [
     { noise: { dur: 0.9, gain: 0.4, type: 'bandpass', freq: 700, freqEnd: 1800, q: 2, attack: 0.6, flutter: 7 } },
