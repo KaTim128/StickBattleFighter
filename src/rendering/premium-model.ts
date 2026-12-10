@@ -243,7 +243,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       lava: null,
       glow: null,
     },
-    bulk: 1.5,
+    bulk: 1.4,
     muscle: 1.6,
     gear: {
       shoulder: 'none',

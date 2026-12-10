@@ -27,8 +27,8 @@
     "colour": "#7d8a78",
     "colourBack": "#5a6557",
     "outline": "#1a1f19",
-    "limbWidthM": 0.14,
-    "outlineWidthM": 0.045,
+    "limbWidthM": 0.125,
+    "outlineWidthM": 0.034,
     "scale": 1.0,
     "pants": "#3a3f35"
   },

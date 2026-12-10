@@ -5,6 +5,7 @@ import { solveSkeleton } from '../animation/skeleton';
 import { stancePose } from '../animation/stance';
 import type { FighterDef } from '../data/fighters/fighter-def';
 import type { SelectStance } from '../data/presentation/select-stances';
+import { PREMIUM_SKINS } from './premium-model';
 import { StickmanView } from './stickman-view';
 
 /**
@@ -80,7 +81,10 @@ function placeFighter(def: FighterDef): Slot {
   const view = makeView(def);
   const premium = lookFor(def.effects.body) !== undefined;
   // Bigger rigs get a bigger window; a four-armed fighter's second pair of arms needs a wider one to fit the way the others' do.
-  const bodyK = (def.bones.spine / 0.5) * (def.bones.lowerArms ? 1.22 : 1);
+  // A wide, bulky build (Gutrot's belly and shoulders) needs a wider window too, or it fills the frame (owner, 11/12/2026).
+  const skin = def.effects.body ? PREMIUM_SKINS[def.effects.body] : undefined;
+  const girth = skin?.heavyBuild ? skin.bulk * 0.72 : 1;
+  const bodyK = Math.max(def.bones.spine / 0.5, skin?.heavyBuild ? 1.05 : 0) * (def.bones.lowerArms ? 1.22 : 1) * girth;
   // Premium portraits: a relaxed, open stance so the face and chest are not hidden by the guard,
   // framed wider so the head, its crest and the shoulders all fit (head in the upper third).
   const pose = premium ? heroPose(def) : idlePose(0.2, def.bones);
