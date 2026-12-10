@@ -1418,9 +1418,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           return ok;
         },
       },
-      testFight: (id) => {
+      testFight: (id, opponent) => {
         // `play` skips the menu and goes straight into the fight (the fighter is read from this device's saved list).
-        window.location.search = `?character=${encodeURIComponent(id)}&scene=training-yard&play`;
+        const against = opponent ? `&opponent=${encodeURIComponent(opponent)}` : '';
+        window.location.search = `?character=${encodeURIComponent(id)}${against}&scene=training-yard&play`;
       },
     },
     lorePublisher: new LorePublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),

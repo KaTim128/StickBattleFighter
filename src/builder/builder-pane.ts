@@ -57,8 +57,8 @@ export interface BuilderOptions {
     /** Saves the whole list; false when the browser refused. */
     save(list: readonly CustomAbility[]): boolean;
   };
-  /** Opens a test fight with this fighter (a page load). */
-  testFight(id: string): void;
+  /** Opens a test fight with this fighter (a page load), against an existing fighter when `opponent` is given. */
+  testFight(id: string, opponent?: string): void;
   say(text: string): void;
   rerender(): void;
 }

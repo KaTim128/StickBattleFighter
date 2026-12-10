@@ -16,7 +16,7 @@ export const ABILITY_NAME_MAX = 24;
 export const ABILITY_LABEL_MAX = 8;
 
 /** What the ability physically is: the delivery the framework runs. */
-export const SHAPES = ['strike', 'projectile', 'nova', 'dash', 'buff'] as const;
+export const SHAPES = ['strike', 'projectile', 'nova', 'dash', 'buff', 'summon', 'cloud'] as const;
 export type Shape = (typeof SHAPES)[number];
 export const SHAPE_LABEL: Readonly<Record<Shape, string>> = {
   strike: 'Close blow',
@@ -24,7 +24,19 @@ export const SHAPE_LABEL: Readonly<Record<Shape, string>> = {
   nova: 'Area burst',
   dash: 'Rush',
   buff: 'Self power-up',
+  summon: 'Summon minions',
+  cloud: 'Lingering cloud',
 };
+
+/** The minions an ability can raise (existing fighters that already run as summons: they fight on the caster's side with the shared combat engine). */
+export const SUMMON_CHARACTERS = [
+  ['zombie-walker', 'Shambling zombie'],
+  ['zombie-runner', 'Fast zombie'],
+  ['zombie-brute', 'Hulking zombie'],
+  ['skeleton-warrior', 'Skeleton warrior'],
+  ['skeleton-brute', 'Skeleton brute'],
+] as const;
+export type SummonCharacter = (typeof SUMMON_CHARACTERS)[number][0];
 
 /** The mechanics an admin can switch on. Each has its own settings; none depends on another. */
 export const MECHANIC_IDS = [
@@ -37,6 +49,7 @@ export const MECHANIC_IDS = [
   'pull',
   'immobilise',
   'dot',
+  'slow',
   'lifesteal',
   'furniture',
   'heal',
@@ -59,6 +72,7 @@ const APPLIES: Readonly<Record<MechanicId, readonly Shape[]>> = {
   pull: HIT_SHAPES,
   immobilise: HIT_SHAPES,
   dot: HIT_SHAPES,
+  slow: HIT_SHAPES,
   lifesteal: HIT_SHAPES,
   furniture: HIT_SHAPES,
   heal: ['buff'],
@@ -122,6 +136,7 @@ export interface Mechanics {
     readonly dps: number;
     readonly durationS: number;
   };
+  readonly slow: { readonly on: boolean; readonly durationS: number; readonly factor: number };
   readonly lifesteal: { readonly on: boolean; readonly pct: number };
   readonly furniture: { readonly on: boolean; readonly strength: number; readonly wallDamage: number };
   readonly heal: { readonly on: boolean; readonly perS: number };
@@ -130,6 +145,24 @@ export interface Mechanics {
   readonly invulnerable: { readonly on: boolean };
   readonly speedBoost: { readonly on: boolean; readonly factor: number };
   readonly attackSpeed: { readonly on: boolean; readonly factor: number };
+}
+
+/** Summon minions: who rises, how many, for how long, and how many may stand at once. */
+export interface SummonSettings {
+  readonly character: SummonCharacter;
+  readonly count: number;
+  readonly lifeS: number;
+  readonly maxAlive: number;
+  /** Where they rise: around the caster, or in front of the nearest enemy. */
+  readonly near: 'caster' | 'enemy';
+}
+
+/** Lingering cloud: it is placed where the caster aims (range and radius in Behaviour) and chokes everyone inside. */
+export interface CloudSettings {
+  readonly lifeS: number;
+  readonly chipDps: number;
+  readonly speedFactor: number;
+  readonly sightM: number;
 }
 
 /** When the ability may start (every set field must hold; null = no condition). */
@@ -170,6 +203,10 @@ export interface CustomAbility {
   readonly timing: Timing;
   readonly behaviour: Behaviour;
   readonly mechanics: Mechanics;
+  /** Used by the summon shape. */
+  readonly summon: SummonSettings;
+  /** Used by the cloud shape. */
+  readonly cloud: CloudSettings;
   readonly conditions: Conditions;
   readonly effects: Effects;
   readonly sounds: Sounds;
@@ -223,6 +260,15 @@ export const LIMITS = {
   immobiliseS: r(0.1, 6, 0.1, 'Immobilised for', 's'),
   dotDps: r(1, 60, 1, 'Damage per second'),
   dotS: r(0.5, 15, 0.5, 'Lasts', 's'),
+  slowS: r(0.5, 8, 0.5, 'Slowed for', 's'),
+  slowFactor: r(0.1, 0.95, 0.05, 'Slowed to', 'x'),
+  summonCount: r(1, 8, 1, 'Number of minions'),
+  summonLifeS: r(2, 60, 1, 'Minions last', 's'),
+  summonMax: r(1, 12, 1, 'Most alive at once'),
+  cloudLifeS: r(1, 20, 0.5, 'Cloud lasts', 's'),
+  cloudDps: r(1, 40, 1, 'Cloud damage per second'),
+  cloudSpeed: r(0.2, 1, 0.05, 'Speed inside the cloud', 'x'),
+  cloudSight: r(0.6, 6, 0.1, 'Sight inside the cloud', 'm'),
   lifestealPct: r(5, 100, 5, 'Health regained from damage', '%'),
   strength: r(0, 400, 10, 'Impact force on furniture'),
   wallDamage: r(0, 300, 10, 'Damage to breakable walls'),
@@ -283,6 +329,7 @@ export const DEFAULT_ABILITY: Omit<CustomAbility, 'id' | 'name' | 'label'> = {
     pull: { on: false, speedMps: 12, stopM: 1.2 },
     immobilise: { on: false, durationS: 1.5 },
     dot: { on: false, kind: 'burn', dps: 10, durationS: 3 },
+    slow: { on: false, durationS: 3, factor: 0.5 },
     lifesteal: { on: false, pct: 30 },
     furniture: { on: false, strength: 200, wallDamage: 0 },
     heal: { on: false, perS: 8 },
@@ -292,6 +339,8 @@ export const DEFAULT_ABILITY: Omit<CustomAbility, 'id' | 'name' | 'label'> = {
     speedBoost: { on: false, factor: 1.3 },
     attackSpeed: { on: false, factor: 1.3 },
   },
+  summon: { character: 'zombie-walker', count: 3, lifeS: 14, maxAlive: 4, near: 'caster' },
+  cloud: { lifeS: 8, chipDps: 8, speedFactor: 0.6, sightM: 1.6 },
   conditions: { enemyWithinM: null, ownHpBelowPct: null, enemyHpBelowPct: null },
   effects: { colour: 0x4aa8ff, particles: 0.6, impactM: 1.2, shake: 0.2 },
   sounds: { cast: 'fireball-charge', release: 'fireball-cast', impact: 'fireball-boom' },
@@ -360,6 +409,8 @@ export function cleanCustomAbility(raw: unknown): CustomAbility | null {
   const dm = d.mechanics;
   const dmgMax = num(g('damage').max, dm.damage.max, LIMITS.damageMax);
   const dmgMin = Math.min(dmgMax, num(g('damage').min, dm.damage.min, LIMITS.damageMin));
+  const sm = obj(o.summon);
+  const cl = obj(o.cloud);
   const c = obj(o.conditions);
   const e = obj(o.effects);
   const s = obj(o.sounds);
@@ -436,6 +487,11 @@ export function cleanCustomAbility(raw: unknown): CustomAbility | null {
         dps: num(g('dot').dps, dm.dot.dps, LIMITS.dotDps),
         durationS: num(g('dot').durationS, dm.dot.durationS, LIMITS.dotS),
       },
+      slow: {
+        on: flag(g('slow').on, false),
+        durationS: num(g('slow').durationS, dm.slow.durationS, LIMITS.slowS),
+        factor: num(g('slow').factor, dm.slow.factor, LIMITS.slowFactor),
+      },
       lifesteal: {
         on: flag(g('lifesteal').on, false),
         pct: num(g('lifesteal').pct, dm.lifesteal.pct, LIMITS.lifestealPct),
@@ -463,6 +519,21 @@ export function cleanCustomAbility(raw: unknown): CustomAbility | null {
         on: flag(g('attackSpeed').on, false),
         factor: num(g('attackSpeed').factor, dm.attackSpeed.factor, LIMITS.attackSpeedFactor),
       },
+    },
+    summon: {
+      character: SUMMON_CHARACTERS.some(([id]) => id === sm.character)
+        ? (sm.character as SummonCharacter)
+        : d.summon.character,
+      count: num(sm.count, d.summon.count, LIMITS.summonCount),
+      lifeS: num(sm.lifeS, d.summon.lifeS, LIMITS.summonLifeS),
+      maxAlive: num(sm.maxAlive, d.summon.maxAlive, LIMITS.summonMax),
+      near: sm.near === 'enemy' ? 'enemy' : 'caster',
+    },
+    cloud: {
+      lifeS: num(cl.lifeS, d.cloud.lifeS, LIMITS.cloudLifeS),
+      chipDps: num(cl.chipDps, d.cloud.chipDps, LIMITS.cloudDps),
+      speedFactor: num(cl.speedFactor, d.cloud.speedFactor, LIMITS.cloudSpeed),
+      sightM: num(cl.sightM, d.cloud.sightM, LIMITS.cloudSight),
     },
     conditions: {
       enemyWithinM: nullable(c.enemyWithinM, LIMITS.enemyWithin),
@@ -534,18 +605,25 @@ export function lookOf(a: CustomAbility): MagicLook {
 /** Why a setting has no effect (shown beside the editor): turned on but not meaningful for the chosen shape. */
 export function compileNotes(a: CustomAbility): string[] {
   const notes: string[] = [];
-  for (const id of MECHANIC_IDS) {
+  if (a.shape === 'summon' || a.shape === 'cloud')
+    notes.push(
+      `A ${SHAPE_LABEL[a.shape].toLowerCase()} uses its own settings; the damage and effect switches do not apply.`,
+    );
+  for (const id of a.shape === 'summon' || a.shape === 'cloud' ? [] : MECHANIC_IDS) {
     const on = (a.mechanics[id] as { on: boolean }).on;
     if (on && !mechanicApplies(id, a.shape))
       notes.push(`${MECHANIC_LABEL[id]} does nothing on a ${SHAPE_LABEL[a.shape].toLowerCase()}.`);
   }
   if (
     a.shape !== 'buff' &&
+    a.shape !== 'summon' &&
+    a.shape !== 'cloud' &&
     !a.mechanics.damage.on &&
     !a.mechanics.stun.on &&
     !a.mechanics.immobilise.on &&
     !a.mechanics.pull.on &&
     !a.mechanics.dot.on &&
+    !a.mechanics.slow.on &&
     !a.mechanics.knockdown.on &&
     !a.mechanics.knockback.on
   )
@@ -568,6 +646,7 @@ export const MECHANIC_LABEL: Readonly<Record<MechanicId, string>> = {
   pull: 'Pull / grab',
   immobilise: 'Immobilise',
   dot: 'Damage over time',
+  slow: 'Slow',
   lifesteal: 'Lifesteal',
   furniture: 'Furniture and wall impact',
   heal: 'Healing',
@@ -580,7 +659,7 @@ export const MECHANIC_LABEL: Readonly<Record<MechanicId, string>> = {
 
 function payloadOf(a: CustomAbility): AbilityPayload {
   const m = a.mechanics;
-  const hit = a.shape !== 'buff';
+  const hit = a.shape !== 'buff' && a.shape !== 'summon' && a.shape !== 'cloud';
   const dmg = hit && m.damage.on ? m.damage.max : 0;
   const falloff =
     hit && m.damage.on && m.damage.min < m.damage.max && m.damage.max > 0
@@ -595,6 +674,8 @@ function payloadOf(a: CustomAbility): AbilityPayload {
     ...(hit && m.dot.on && m.dot.kind === 'bleed' ? { bleed: true, bleedDps: m.dot.dps, bleedS: m.dot.durationS } : {}),
     ...(falloff ? { falloff } : {}),
     ...(hit && m.stun.on ? { stunS: m.stun.durationS } : {}),
+    ...(hit && m.slow.on ? { slow: { durationS: m.slow.durationS, speedFactor: m.slow.factor } } : {}),
+    // Holding still wins over a mere slow when both are on.
     ...(hit && m.immobilise.on ? { slow: { durationS: m.immobilise.durationS, speedFactor: 0.05 } } : {}),
     ...(hit && m.pull.on ? { pull: { speedMps: m.pull.speedMps, stopM: m.pull.stopM } } : {}),
     ...(hit && m.lifesteal.on ? { lifesteal: m.lifesteal.pct / 100 } : {}),
@@ -648,6 +729,28 @@ function deliveryOf(a: CustomAbility): Delivery {
         ...(t.untilHit ? { endsOnHit: true } : {}),
       };
     }
+    case 'summon': {
+      const sm = a.summon;
+      return {
+        type: 'summon',
+        character: sm.character,
+        count: sm.count,
+        lifeS: sm.lifeS,
+        maxAlive: sm.maxAlive,
+        near: sm.near,
+        tag: a.id,
+      };
+    }
+    case 'cloud': {
+      const cl = a.cloud;
+      return {
+        type: 'cloud',
+        radiusM: b.radiusM,
+        lifeS: cl.lifeS,
+        armS: 0.5,
+        fog: { sightM: cl.sightM, speedFactor: cl.speedFactor, chipDps: cl.chipDps, stackAfterS: 99 },
+      };
+    }
   }
 }
 
@@ -658,7 +761,18 @@ export function describeAbility(a: CustomAbility): string {
   const parts: string[] = [];
   const lead = t.castS > 0.3 ? `After a ${t.castS}-second charge, ` : '';
   const cap = (s: string): string => (lead ? s : s.charAt(0).toUpperCase() + s.slice(1));
-  if (a.shape === 'buff') {
+  if (a.shape === 'summon') {
+    const sm = a.summon;
+    const who = SUMMON_CHARACTERS.find(([id]) => id === sm.character)?.[1].toLowerCase() ?? 'minions';
+    parts.push(
+      `${lead}${cap(`he raises ${sm.count} ${who}${sm.count === 1 ? '' : 's'} ${sm.near === 'enemy' ? 'around his nearest enemy' : 'around himself'}; they fight for ${sm.lifeS} seconds, up to ${sm.maxAlive} at once.`)}`,
+    );
+  } else if (a.shape === 'cloud') {
+    const cl = a.cloud;
+    parts.push(
+      `${lead}${cap(`he releases a ${b.radiusM} m cloud up to ${b.rangeM} m away that lasts ${cl.lifeS} seconds, hurting everyone inside for ${cl.chipDps} per second, slowing them to ${Math.round(cl.speedFactor * 100)}% speed and cutting their sight to ${cl.sightM} m.`)}`,
+    );
+  } else if (a.shape === 'buff') {
     const bits: string[] = [];
     if (m.armour.on) bits.push(`takes ${m.armour.takenPct}% of normal damage`);
     if (m.shield.on) bits.push(`gains a shield worth ${m.shield.pctMaxHp}% of maximum health`);
@@ -669,7 +783,7 @@ export function describeAbility(a: CustomAbility): string {
     const span = t.untilHit ? 'until he lands a blow' : `for ${t.activeS} seconds`;
     parts.push(`${lead}${cap(bits.length ? `he ${bits.join(', ')} ${span}.` : `he powers up ${span}.`)}`);
   } else {
-    const shapeText: Record<Exclude<Shape, 'buff'>, string> = {
+    const shapeText: Record<'strike' | 'projectile' | 'nova' | 'dash', string> = {
       strike: `a close blow reaching ${b.rangeM} m${b.repeatHits > 0 ? `, followed by ${b.repeatHits} more` : ''}`,
       projectile: `${b.fanCount > 1 ? `${b.fanCount} shots` : 'a shot'} flying up to ${b.rangeM} m`,
       nova: `a ${b.radiusM} m burst ${b.atTarget ? 'where he aims' : 'around him'}`,
@@ -690,12 +804,15 @@ export function describeAbility(a: CustomAbility): string {
     if (m.launch.on) hitText.push(`launches ${m.launch.heightM} m into the air`);
     if (m.pull.on) hitText.push('pulls the target in');
     if (m.immobilise.on) hitText.push(`holds it still for ${m.immobilise.durationS} seconds`);
+    if (m.slow.on) hitText.push(`slows to ${Math.round(m.slow.factor * 100)}% speed for ${m.slow.durationS} seconds`);
     if (m.dot.on)
       hitText.push(
         `${m.dot.kind === 'burn' ? 'burns' : 'bleeds'} for ${m.dot.dps} per second over ${m.dot.durationS} seconds`,
       );
     if (m.lifesteal.on) hitText.push(`heals him for ${m.lifesteal.pct}% of the damage`);
-    parts.push(`${lead}${cap(shapeText[a.shape])}${hitText.length ? ` ${hitText.join(', ')}.` : '.'}`);
+    parts.push(
+      `${lead}${cap(shapeText[a.shape as keyof typeof shapeText])}${hitText.length ? ` ${hitText.join(', ')}.` : '.'}`,
+    );
   }
   const c = a.conditions;
   const cond: string[] = [];

@@ -1570,3 +1570,7 @@ No `PROTOCOL_VERSION` bump.
 | 11 Save, rename, duplicate, delete | already existed (device only) |
 | 10 Combat testing | test fight vs the dummy already existed; choosing official/custom opponents not added |
 | 3 Step-by-step wizard, 6 ability creator (new mechanics), 7-8 Minion Creator and summon system, 9 ability audio uploads | NOT started |
+
+## AI Stickman Generator (10/12/2026)
+- Free, offline, rule-based generator in the admin Stickman Builder: description to a whole fighter (look, build, movement style, six abilities), targeted edits through the same box with a plan shown before applying, per-section Regenerate with approval, version history with restore, Preview Fighter against an existing fighter, Save as Draft and confirmed Publish. New Ability Studio shapes: summon and lingering cloud, plus a slow mechanic. Files: `src/builder/generator/*`, `custom-ability.ts`, `ability-studio-pane.ts`, `admin-console.ts`, `bootstrap.ts` (testFight opponent). TD-251; no protocol change.
+- Limits: fixed vocabulary only, no paid or network service; no separate animation-speed setting; Publish is device-local. Next: Minion Creator and the other unbuilt Creator items.

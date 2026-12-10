@@ -1075,3 +1075,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Unit `jump-forecast.test.ts` (landing spot, platform vs pit, arc, dip by drop and speed); integration `climbing.test.ts` (an ordinary hop has no hold and jumps again at once; a firm landing never blocks walking or jumping).
 - [x] Desktop and mobile screenshots of the marker and stretch pose; `run-modes.spec.ts` passes on both.
 - [ ] Owner checks: feel of the marker and landings on a real phone; whether the marker should also show outside Parkour.
+
+## AI Stickman Generator (10/12/2026, TD-251)
+- [x] Unit `generator/design.test.ts` (every recipe compiles; themes use real sounds, bases and recipes; description to six real abilities; deterministic per seed; unrecognised words reported; section regeneration touches only its section; colours). `generator/edit.test.ts` (longer arms change only the arms; five zombies instead of three; slower hunched walk; more damage but longer cooldown in one sentence; a new look keeping abilities; full redesign honouring "keep"; unplaceable text changes nothing; plan lists changes and kept). `generator/project.test.ts` (records, manual changes preserved, version cap, storage). `custom-ability.test.ts` (summon, cloud, slow).
+- [x] Integration `generator.test.ts` (real fight scene: slot abilities and ultimate cast, summon recipe raises five named minions, cloud wears the dummy down, every theme builds).
+- [x] e2e desktop and mobile `generator.spec.ts` (generate, plan before apply, only the arms change, regenerate waits for approval, restore, publish needs confirmation, preview opens a fight against Inferno).
+- [ ] Owner checks: real phone use of the generator pane; descriptions outside the vocabulary (it should list them); play a generated fighter for balance; the fifth ability needs a loadout swap.

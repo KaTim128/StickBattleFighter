@@ -21,6 +21,7 @@ import {
   SHAPE_LABEL,
   SHAPES,
   type Shape,
+  SUMMON_CHARACTERS,
 } from './custom-ability';
 import { NEUTRAL_EDIT, POSE_KEYS, type PoseEdit, type PoseKey } from './custom-animation';
 import { type CustomFighter, cleanCustomFighter, startFrom } from './custom-fighter';
@@ -377,6 +378,45 @@ export class AbilityStudioPane {
         );
     }
 
+    if (a.shape === 'summon') {
+      const sm = (patch: Partial<CustomAbility['summon']>): void =>
+        this.update(id, (x) => ({ ...x, summon: { ...x.summon, ...patch } }));
+      put(el('h4', 'ac-line', 'Minions'));
+      put(
+        this.pick('Minion', 'summon-character', SUMMON_CHARACTERS, a.summon.character, (v) => sm({ character: v })),
+        this.slider('Summoned per cast', 'summon-count', LIMITS.summonCount, a.summon.count, (v) => sm({ count: v })),
+        this.slider('Minions live for', 'summon-life', LIMITS.summonLifeS, a.summon.lifeS, (v) => sm({ lifeS: v })),
+        this.slider('Most alive at once', 'summon-max', LIMITS.summonMax, a.summon.maxAlive, (v) =>
+          sm({ maxAlive: v }),
+        ),
+        this.pick(
+          'Appear near',
+          'summon-near',
+          [
+            ['caster', 'Me'],
+            ['enemy', 'The enemy'],
+          ] as const,
+          a.summon.near,
+          (v) => sm({ near: v }),
+        ),
+      );
+    }
+    if (a.shape === 'cloud') {
+      const cl = (patch: Partial<CustomAbility['cloud']>): void =>
+        this.update(id, (x) => ({ ...x, cloud: { ...x.cloud, ...patch } }));
+      put(el('h4', 'ac-line', 'Cloud'));
+      put(
+        this.slider('Cloud lasts', 'cloud-life', LIMITS.cloudLifeS, a.cloud.lifeS, (v) => cl({ lifeS: v })),
+        this.slider('Damage per second inside', 'cloud-dps', LIMITS.cloudDps, a.cloud.chipDps, (v) =>
+          cl({ chipDps: v }),
+        ),
+        this.slider('Speed inside', 'cloud-speed', LIMITS.cloudSpeed, a.cloud.speedFactor, (v) =>
+          cl({ speedFactor: v }),
+        ),
+        this.slider('Sight inside', 'cloud-sight', LIMITS.cloudSight, a.cloud.sightM, (v) => cl({ sightM: v })),
+      );
+    }
+
     // mechanics
     put(el('h4', 'ac-line', 'Mechanics (switch on only what you want)'));
     for (const mid of MECHANIC_IDS) {
@@ -580,6 +620,11 @@ export class AbilityStudioPane {
           ),
           s('Damage per second', 'dps', LIMITS.dotDps, m.dot.dps, (v) => mech('dot', { dps: v })),
           s('Lasts', 'dur', LIMITS.dotS, m.dot.durationS, (v) => mech('dot', { durationS: v })),
+        ];
+      case 'slow':
+        return [
+          s('Slowed for', 'dur', LIMITS.slowS, m.slow.durationS, (v) => mech('slow', { durationS: v })),
+          s('Speed while slowed', 'factor', LIMITS.slowFactor, m.slow.factor, (v) => mech('slow', { factor: v })),
         ];
       case 'lifesteal':
         return [

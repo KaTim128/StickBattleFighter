@@ -6,6 +6,7 @@ import { SoundBoard } from '../audio/sound-board';
 import { soundCatalogue } from '../audio/sound-catalogue';
 import { AbilityStudioPane } from '../builder/ability-studio-pane';
 import { type BuilderOptions, BuilderPane } from '../builder/builder-pane';
+import { GeneratorPane } from '../builder/generator/generator-pane';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
@@ -106,6 +107,7 @@ export class AdminConsole {
   private readonly assetGate: PublishGate<AssetManifest> | null;
   private builderView: BuilderPane | null = null;
   private studioView: AbilityStudioPane | null = null;
+  private generatorView: GeneratorPane | null = null;
   private versions: { ref: string; date: string; label: string }[] | null = null;
 
   constructor(
@@ -774,7 +776,8 @@ export class AdminConsole {
     const opts = { ...b, say: (t: string) => this.say(t), rerender: () => this.render() };
     this.builderView ??= new BuilderPane(opts);
     this.studioView ??= new AbilityStudioPane(opts);
-    this.body.append(...this.builderView.render(), ...this.studioView.render());
+    this.generatorView ??= new GeneratorPane(opts);
+    this.body.append(...this.generatorView.render(), ...this.builderView.render(), ...this.studioView.render());
   }
 
   private clashPane(): void {

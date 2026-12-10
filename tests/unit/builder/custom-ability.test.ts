@@ -212,3 +212,46 @@ describe('integration with fighters', () => {
     expect(abilitiesInUse([{ name: f.name, abilities: f.abilities }]).get(a.id)).toEqual([f.name]);
   });
 });
+
+describe('summon, cloud and slow (AI Stickman Generator, TD-251)', () => {
+  it('a summon compiles to the engine summon delivery, with its numbers clamped', () => {
+    const a = cleanCustomAbility({
+      ...base(),
+      shape: 'summon',
+      summon: { character: 'zombie-brute', count: 99, lifeS: 9999, maxAlive: 0, near: 'enemy' },
+    })!;
+    expect(a.summon.count).toBe(LIMITS.summonCount.max);
+    expect(a.summon.lifeS).toBe(LIMITS.summonLifeS.max);
+    expect(a.summon.maxAlive).toBe(LIMITS.summonMax.min);
+    const d = compileAbility(a).delivery;
+    expect(d).toMatchObject({ type: 'summon', character: 'zombie-brute', near: 'enemy', tag: a.id });
+    expect(describeAbility(a)).toMatch(/zombie|minion|summon/i);
+  });
+
+  it('an unknown minion falls back to the default and cannot name an arbitrary character', () => {
+    const a = cleanCustomAbility({ ...base(), shape: 'summon', summon: { character: 'inferno' } })!;
+    expect(a.summon.character).toBe(DEFAULT_ABILITY.summon.character);
+  });
+
+  it('a cloud compiles to the lingering cloud delivery with its chip damage, slow and sight', () => {
+    const a = cleanCustomAbility({
+      ...base(),
+      shape: 'cloud',
+      cloud: { lifeS: 10, chipDps: 12, speedFactor: 0.5, sightM: 1.2 },
+    })!;
+    expect(compileAbility(a).delivery).toMatchObject({
+      type: 'cloud',
+      lifeS: 10,
+      fog: { chipDps: 12, speedFactor: 0.5, sightM: 1.2 },
+    });
+  });
+
+  it('slow applies to hits, is cleaned, and reaches the payload', () => {
+    expect(mechanicApplies('slow', 'projectile')).toBe(true);
+    expect(mechanicApplies('slow', 'buff')).toBe(false);
+    const a = mech(base({ shape: 'projectile' }), { slow: { on: true, durationS: 99, factor: 0.01 } });
+    expect(a.mechanics.slow.durationS).toBe(LIMITS.slowS.max);
+    expect(a.mechanics.slow.factor).toBe(LIMITS.slowFactor.min);
+    expect(compileAbility(a).payload).toMatchObject({ slow: { durationS: LIMITS.slowS.max } });
+  });
+});
