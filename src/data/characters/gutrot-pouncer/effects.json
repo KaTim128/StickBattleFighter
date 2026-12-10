@@ -12,6 +12,6 @@
   "flashColour": "#ffffff",
   "shakeScale": 0.6,
   "hitstopScale": 0.7,
-  "head": "hood",
+  "head": "round",
   "body": "ghoul"
 }

@@ -92,8 +92,6 @@ export interface PremiumSkin {
   readonly heavyBuild?: boolean;
   /** One glowing eye on the round head (Titan's reference: a white slanted eye). */
   readonly eye?: number;
-  /** Two glowing eyes (Gutrot: yellow-green, owner 10/12/2026). */
-  readonly eyes?: number;
   /**
    * A huge sagging belly (Gutrot, owner 10/12/2026): `size` scales it, `exposed` is the raw muscle showing where the skin has split, `torn` the dark
    * rips across it.
@@ -251,10 +249,10 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-    belly: { size: 1.4, exposed: 0xa34a48, torn: 0x2a1c1a },
+    belly: { size: 1.15, exposed: 0xa34a48, torn: 0x2a1c1a },
     heavyBuild: true,
   },
-  // The Ripper (Gutrot's pouncer, owner 10/12/2026): a lean blue hooded zombie with a ragged hem.
+  // The Ripper (Gutrot's pouncer, owner 10/12/2026): a lean blue zombie with a bare plain head (no robe, so it never reads as Necro).
   ghoul: {
     palette: {
       outline: 0x0c1220,
@@ -282,10 +280,9 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       belt: false,
     },
     fire: { core: false, veins: false, fists: false },
-    head: 'cowl',
-    garment: { hem: 'tattered', cloth: [0x2c4274, 0x4b6aa6, 0x172540] },
+    head: 'own',
   },
-  // The shambling dead of the horde (owner, 10/12/2026): grey-green, thin, torn trousers, sunken orange eyes.
+  // The shambling dead of the horde (owner, 10/12/2026): grey-green, thin, torn trousers, plain featureless head.
   shambler: {
     palette: {
       outline: 0x151a14,
@@ -314,7 +311,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-    eyes: 0xff8a3a,
   },
   // The Bloat (Vomit Spill's fat zombie): a sickly yellow-green belly the size of a barrel, split and oozing.
   bloater: {
@@ -345,7 +341,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-    eyes: 0xe8ff4a,
     belly: { size: 1.55, exposed: 0x6e8a2a, torn: 0x242a12 },
   },
   // Death mage: ash-violet skin, violet-black armour with glowing violet seams, a soul core, violet
@@ -1326,7 +1321,6 @@ export class PremiumModel {
     // A heavy build's head is drawn after the arms so a shoulder or fist never hides it.
     const lateHead = this.skin.heavyBuild === true;
     if (!lateHead && (hs === 'crest' || hs === 'brute')) this.head(g, fire, s, hs);
-    else if (lateHead) this.neck(g, s);
     else if (hs === 'cowl' || hs === 'mask') this.hooded(g, fire, s, hs);
     else if (hs === 'egg') this.egg(g, s);
     else if (hs === 'gasmask') this.gasMask(g, fire, s);
@@ -3116,7 +3110,8 @@ export class PremiumModel {
     const u = frame(sh, el);
     const bi = lerp(sh, el, 0.45);
     const front = this.litSide(sh, el);
-    if (m > 0)
+    const plain = this.skin.heavyBuild === true;
+    if (m > 0 && !plain)
       this.muscle(
         g,
         { x: bi.x + u.nx * w * 0.08 * front, y: bi.y + u.ny * w * 0.08 * front },
@@ -3133,7 +3128,7 @@ export class PremiumModel {
       this.plate(g, fire, lerp(el, hand, 0.35), lerp(el, hand, 0.92), w * 0.5, w * 0.44, far, true, true);
     if (this.skin.garment) this.cuff(g, el, hand, far);
     if (this.skin.fire.veins) this.vein(fire, lerp(sh, el, 0.15), lerp(sh, el, 0.85), far ? 3 : 1, far);
-    this.joint(g, el, w * 0.3, far);
+    if (!plain) this.joint(g, el, w * 0.3, far);
     // The shoulder: an armour guard, a bone pauldron, a mannequin joint, or a deltoid cap.
     const capR = w * 0.55;
     const capC = lerp(sh, el, 0.12);
@@ -3155,7 +3150,7 @@ export class PremiumModel {
     } else if (gear.joints) {
       // A brute's shoulder is a big round ball (Titan's reference); a mannequin's a small joint.
       this.joint(g, m > 1.2 ? capC : sh, m > 1.2 ? w * 0.66 : w * 0.36, far);
-    } else if (m > 0) {
+    } else if (m > 0 && !plain) {
       this.muscle(g, capC, u.ux, u.uy, capR * Math.min(1.3, m), capR * 0.85 * Math.min(1.3, m), far);
     }
     this.fist(g, fire, el, hand, far);
@@ -3203,6 +3198,7 @@ export class PremiumModel {
       });
     oval(g, c, u.ux, u.uy, r * 1.1 + w * 0.28, r + w * 0.28, this.c(this.P.outline));
     oval(g, c, u.ux, u.uy, r * 1.1, r, this.c(far ? toward(handColour, 0x000000, 0.2) : handColour));
+    if (this.skin.heavyBuild) return;
     oval(
       g,
       { x: c.x + this.lx * r * 0.3, y: c.y + this.ly * r * 0.3 },
@@ -3636,32 +3632,45 @@ export class PremiumModel {
     // has a broader chest; cloth hangs straighter.
     // A brute (owner, 13/11/2026: "a properly structured muscular body, not a semicircle"): a V from
     // a narrow waist out to broad shoulder points, then the trapezius sloping in to a thick neck.
-    const brute = m > 1.2;
+    const brute = m > 1.2 && !this.skin.heavyBuild;
     const chestK = m === 0 ? 0.9 : 1;
-    const prof: [number, number][] = brute
+    // A heavy build's back is one smooth hump: no shoulder point sticking out behind the neck.
+    const prof: [number, number][] = this.skin.heavyBuild
       ? [
-          [-0.06, 0.8],
-          [0.08, 0.82],
-          [0.3, 0.7],
-          [0.52, 1.05],
-          [0.74, 1.38],
-          [0.9, 1.55],
-          [0.99, 1.52],
-          [1.05, 1.3],
-          [1.11, 0.92],
-          [1.17, 0.62],
+          [-0.12, 0.5],
+          [0.0, 0.8],
+          [0.14, 0.96],
+          [0.3, 1.0],
+          [0.55, 1.0],
+          [0.78, 0.98],
+          [0.92, 0.86],
+          [1.02, 0.62],
+          [1.09, 0.4],
         ]
-      : [
-          [-0.06, 0.82],
-          [0.08, 0.86],
-          [0.3, m === 0 ? 0.82 : 0.72],
-          [0.55, 1.02 * chestK],
-          [0.8, 1.27 * chestK],
-          [0.92, 1.3 * chestK],
-          [1.0, 1.2 * chestK],
-          [1.05, 1.02 + 0.1 * (chestK - 1)],
-          [1.09, 0.8],
-        ];
+      : brute
+        ? [
+            [-0.06, 0.8],
+            [0.08, 0.82],
+            [0.3, 0.7],
+            [0.52, 1.05],
+            [0.74, 1.38],
+            [0.9, 1.55],
+            [0.99, 1.52],
+            [1.05, 1.3],
+            [1.11, 0.92],
+            [1.17, 0.62],
+          ]
+        : [
+            [-0.06, 0.82],
+            [0.08, 0.86],
+            [0.3, m === 0 ? 0.82 : 0.72],
+            [0.55, 1.02 * chestK],
+            [0.8, 1.27 * chestK],
+            [0.92, 1.3 * chestK],
+            [1.0, 1.2 * chestK],
+            [1.05, 1.02 + 0.1 * (chestK - 1)],
+            [1.09, 0.8],
+          ];
     const outline = (grow: number): number[] => {
       const left: number[] = [];
       const right: number[] = [];
@@ -3709,32 +3718,7 @@ export class PremiumModel {
       const p = lerp(base, top, k);
       return { x: p.x + u.nx * w * n * fwd, y: p.y + u.ny * w * n * fwd };
     };
-    if (brute) this.bruteDefinition(g, at, w);
-    if (this.skin.heavyBuild) {
-      // The hunched, heavy shoulder mass: a broad hump over the upper back and chest so the head sits on shoulders rather than a thin stack.
-      const hump = at(0.9, -0.05);
-      const hx = u.nx * fwd;
-      const hy = u.ny * fwd;
-      oval(g, hump, hx, hy, w * 1.55 + w * 0.16, w * 0.95 + w * 0.16, this.c(this.P.outline));
-      oval(g, hump, hx, hy, w * 1.55, w * 0.95, this.c(this.P.skin));
-      oval(
-        g,
-        { x: hump.x + this.lx * w * 0.25, y: hump.y + this.ly * w * 0.25 },
-        hx,
-        hy,
-        w * 1.0,
-        w * 0.5,
-        this.c(this.P.skinLit),
-        0.6,
-      );
-      // Decay: dark blotches of rot and one raw, torn patch of exposed muscle on the shoulder.
-      for (const [k, n, rx, ry, colour, alpha] of [
-        [0.78, 0.45, 0.5, 0.28, this.P.skinShade, 0.55],
-        [0.6, -0.5, 0.38, 0.24, this.P.skinShade, 0.5],
-        [0.95, 0.75, 0.2, 0.11, 0xa34a48, 0.85],
-      ] as const)
-        oval(g, at(k, n), hx, hy, w * rx, w * ry, this.c(colour), alpha);
-    }
+    if (brute && !this.skin.heavyBuild) this.bruteDefinition(g, at, w);
     if (this.skin.chestPanel !== undefined && !this.st.profile) {
       // The light chest panel: from the collar down to a point above the navel, shaded like the skin.
       // A white panel slanting from the collar across the near pectoral down to the abdomen.
@@ -3857,20 +3841,23 @@ export class PremiumModel {
         this.c(this.P.skinLit),
         0.7,
       );
-      const wound = { x: c.x + nx * rx * 0.2 - u.ux * ry * 0.12, y: c.y + ny * rx * 0.2 - u.uy * ry * 0.12 };
-      oval(g, wound, nx, ny, rx * 0.34, ry * 0.3, this.c(this.P.outline));
-      oval(g, wound, nx, ny, rx * 0.28, ry * 0.24, this.c(bl.exposed));
-      for (const k of [-0.5, 0, 0.5]) {
-        g.moveTo(wound.x - nx * rx * 0.2 + u.ux * ry * 0.22 * k, wound.y - ny * rx * 0.2 + u.uy * ry * 0.22 * k)
-          .lineTo(wound.x + nx * rx * 0.2 + u.ux * ry * 0.18 * k, wound.y + ny * rx * 0.2 + u.uy * ry * 0.18 * k)
-          .stroke({ width: w * 0.05, color: this.c(bl.torn), alpha: 0.85, cap: 'round' });
-      }
-      for (const k of [-0.6, 0.55]) {
-        const a = { x: c.x + u.ux * ry * k - nx * rx * 0.25, y: c.y + u.uy * ry * k - ny * rx * 0.25 };
-        g.moveTo(a.x, a.y)
-          .lineTo(a.x + nx * rx * 0.28 + u.ux * ry * 0.1, a.y + ny * rx * 0.28 + u.uy * ry * 0.1)
-          .lineTo(a.x + nx * rx * 0.5 - u.ux * ry * 0.06, a.y + ny * rx * 0.5 - u.uy * ry * 0.06)
-          .stroke({ width: w * 0.06, color: this.c(bl.torn), alpha: 0.9, cap: 'round', join: 'round' });
+      // A heavy build stays one clean mass: the open wound and tears read as stray red shapes beside the hands.
+      if (!this.skin.heavyBuild) {
+        const wound = { x: c.x + nx * rx * 0.2 - u.ux * ry * 0.12, y: c.y + ny * rx * 0.2 - u.uy * ry * 0.12 };
+        oval(g, wound, nx, ny, rx * 0.34, ry * 0.3, this.c(this.P.outline));
+        oval(g, wound, nx, ny, rx * 0.28, ry * 0.24, this.c(bl.exposed));
+        for (const k of [-0.5, 0, 0.5]) {
+          g.moveTo(wound.x - nx * rx * 0.2 + u.ux * ry * 0.22 * k, wound.y - ny * rx * 0.2 + u.uy * ry * 0.22 * k)
+            .lineTo(wound.x + nx * rx * 0.2 + u.ux * ry * 0.18 * k, wound.y + ny * rx * 0.2 + u.uy * ry * 0.18 * k)
+            .stroke({ width: w * 0.05, color: this.c(bl.torn), alpha: 0.85, cap: 'round' });
+        }
+        for (const k of [-0.6, 0.55]) {
+          const a = { x: c.x + u.ux * ry * k - nx * rx * 0.25, y: c.y + u.uy * ry * k - ny * rx * 0.25 };
+          g.moveTo(a.x, a.y)
+            .lineTo(a.x + nx * rx * 0.28 + u.ux * ry * 0.1, a.y + ny * rx * 0.28 + u.uy * ry * 0.1)
+            .lineTo(a.x + nx * rx * 0.5 - u.ux * ry * 0.06, a.y + ny * rx * 0.5 - u.uy * ry * 0.06)
+            .stroke({ width: w * 0.06, color: this.c(bl.torn), alpha: 0.9, cap: 'round', join: 'round' });
+        }
       }
     }
     if (this.skin.pelvisBall) {
@@ -3947,19 +3934,6 @@ export class PremiumModel {
       const eye = [ex - r * 0.26, ey - r * 0.14, ex + r * 0.3, ey + r * 0.04, ex - r * 0.16, ey + r * 0.12];
       g.poly(eye).fill(this.c(this.skin.eye));
       fire.poly(eye).fill({ color: this.skin.eye, alpha: 0.35 });
-    }
-    if (this.skin.eyes !== undefined) {
-      // Two sunken eyes that glow in the dark (Gutrot).
-      for (const [ox, oy, k] of [
-        [0.5, -0.12, 1],
-        [0.14, -0.1, 0.85],
-      ] as const) {
-        const ex = h.x + r * ox;
-        const ey = h.y + r * oy;
-        g.circle(ex, ey, r * 0.2 * k + r * 0.05).fill(this.c(this.P.outline));
-        g.circle(ex, ey, r * 0.17 * k).fill(this.c(this.skin.eyes));
-        fire.circle(ex, ey, r * 0.42 * k).fill({ color: this.skin.eyes, alpha: 0.3 });
-      }
     }
   }
 

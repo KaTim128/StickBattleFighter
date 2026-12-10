@@ -27,7 +27,7 @@ const ripperPouncer: AbilityDef = {
   name: 'Ripper Pouncer',
   label: 'RIPPER',
   description:
-    'Summons a fast blue hooded zombie with low health that crouches, pounces on the enemy and tackles it, then bites, up to {delivery.pounce.maxPounces} times, and fights on after. It lasts {delivery.lifeS|secs} however it is hit or moved, and no more than {delivery.maxAlive} stand at once.',
+    'Summons a fast blue zombie with low health that crouches, pounces on the enemy and tackles it, then bites, up to {delivery.pounce.maxPounces} times, and fights on after. It lasts {delivery.lifeS|secs} however it is hit or moved, and no more than {delivery.maxAlive} stand at once.',
   icon: 'ripper-pouncer',
   slot: 'a1',
   staminaCost: 20,

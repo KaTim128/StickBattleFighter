@@ -590,7 +590,7 @@ function rottingIdle(timeS: number, bones: BoneLengths): Pose {
     lean: deg(s.lean + sway * 1.5 - breath * 1.5),
     head: deg(3 + sway * 3),
     armFront: armIk(0.5 + sway * 0.02, 0.46 - breath * 0.012, bones.upperArm, bones.foreArm),
-    armBack: armIk(-0.08 - sway * 0.02, 0.52 - breath * 0.01, bones.upperArm, bones.foreArm),
+    armBack: armIk(0.24 - sway * 0.02, 0.48 - breath * 0.01, bones.upperArm, bones.foreArm),
     legFront: legIk(s.leadFootX, s.pelvisM - 0.008 * breath, bones.thigh, bones.shin),
     legBack: legIk(s.rearFootX, s.pelvisM + 0.008 * breath, bones.thigh, bones.shin),
   };
@@ -609,7 +609,7 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
     lean: -10,
     sway: 7,
     head: 3,
-    arms: { lead: { x: 0.46, y: 0.47 }, rear: { x: -0.06, y: 0.52 }, swingX: 0.14, swingY: 0.05 },
+    arms: { lead: { x: 0.46, y: 0.47 }, rear: { x: 0.22, y: 0.48 }, swingX: 0.14, swingY: 0.05 },
   });
 }
 

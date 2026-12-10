@@ -16,8 +16,8 @@
   },
   "rig": {
     "bones": {
-      "spine": 0.5,
-      "neck": 0.06,
+      "spine": 0.46,
+      "neck": 0.02,
       "headRadius": 0.18,
       "upperArm": 0.31,
       "foreArm": 0.29,

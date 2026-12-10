@@ -2,7 +2,7 @@
   "id": "gutrot-pouncer",
   "template": "base-stickman",
   "displayName": "Ripper",
-  "description": "A fast blue hooded zombie that crouches and pounces again and again, tackling and biting whatever Gutrot points it at.",
+  "description": "A fast blue zombie that crouches and pounces again and again, tackling and biting whatever Gutrot points it at.",
   "characterType": "summon",
   "element": "none",
   "combatStyle": "blade",

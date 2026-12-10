@@ -23,7 +23,7 @@ function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
 
 /** The head fields of a skin with every facial feature taken away (eyes, a mask's slits, a gas mask). */
 function featurelessHead(skin: PremiumSkin): Partial<PremiumSkin> {
-  const { eye: _eye, eyes: _eyes, psyEye: _psyEye, ...rest } = skin;
+  const { eye: _eye, psyEye: _psyEye, ...rest } = skin;
   return { ...rest, head: skin.head === 'mask' || skin.head === 'gasmask' ? 'egg' : skin.head };
 }
 
