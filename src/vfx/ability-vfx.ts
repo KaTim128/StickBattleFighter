@@ -323,6 +323,15 @@ export interface AbilityVfxInput {
     readonly palette: Palette | null;
   }[];
   readonly telegraphs: readonly Telegraph[];
+  /** Warning lanes on the floor (Gutrot's Ripper before it pounces): from where it crouches to where the leap ends, filling in as `k` runs 0..1. */
+  readonly lanes?: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly toX: number;
+    readonly toY: number;
+    readonly widthM: number;
+    readonly k: number;
+  }[];
   /** Hailing Light bolts still falling: drawn from this list, which is also the one the damage is resolved from. */
   readonly hails?: readonly HailBolt[];
   /** Glowing crystal patches under a Crystal Slide. */
@@ -1542,6 +1551,40 @@ export class AbilityVfx {
       g.circle(top.x, top.y, 0.2 + 0.1 * u).fill({ color: pal.bright, alpha: 0.9 });
       g.circle(top.x, top.y, 0.4).fill({ color: pal.hot, alpha: 0.25 });
       if (u > 0.6) g.moveTo(top.x, top.y).lineTo(foot.x, foot.y).stroke({ width: 0.03, color: pal.core, alpha: 0.4 });
+    }
+    for (const ln of input.lanes ?? []) {
+      const dx = ln.toX - ln.x;
+      const dy = ln.toY - ln.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const hw = ln.widthM / 2;
+      const nx = -uy * hw;
+      const ny = ux * hw;
+      const pulse = 0.7 + 0.3 * Math.sin(t * 24);
+      // The whole lane in a faint acid green, a brighter strip filling out from the crouch, and a chevron at the landing end.
+      f.poly([ln.x + nx, ln.y + ny, ln.toX + nx, ln.toY + ny, ln.toX - nx, ln.toY - ny, ln.x - nx, ln.y - ny]).fill({
+        color: 0x5f7a2c,
+        alpha: 0.16 + 0.1 * ln.k,
+      });
+      const fx = ln.x + dx * ln.k;
+      const fy = ln.y + dy * ln.k;
+      f.poly([ln.x + nx, ln.y + ny, fx + nx, fy + ny, fx - nx, fy - ny, ln.x - nx, ln.y - ny]).fill({
+        color: 0xa9cf4a,
+        alpha: 0.35 * pulse,
+      });
+      f.moveTo(ln.x + nx, ln.y + ny)
+        .lineTo(ln.toX + nx, ln.toY + ny)
+        .stroke({ width: 0.05, color: 0xa9cf4a, alpha: 0.8 * pulse });
+      f.moveTo(ln.x - nx, ln.y - ny)
+        .lineTo(ln.toX - nx, ln.toY - ny)
+        .stroke({ width: 0.05, color: 0xa9cf4a, alpha: 0.8 * pulse });
+      const tipX = ln.toX + ux * 0.5;
+      const tipY = ln.toY + uy * 0.5;
+      f.poly([ln.toX + nx * 1.6, ln.toY + ny * 1.6, tipX, tipY, ln.toX - nx * 1.6, ln.toY - ny * 1.6]).fill({
+        color: 0xeeffb0,
+        alpha: 0.5 + 0.4 * ln.k,
+      });
     }
     for (const tg of input.telegraphs) {
       const k = Math.min(1, tg.ageS / tg.durationS);

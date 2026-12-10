@@ -1,0 +1,9 @@
+{
+  "id": "ripper-animation",
+  "extends": "zombie-animation",
+  "states": {
+    "Idle": "proc.idle.prowl",
+    "FightingStance": "proc.idle.prowl",
+    "Turn": "proc.idle.prowl"
+  }
+}

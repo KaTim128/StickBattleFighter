@@ -398,7 +398,7 @@ test('loadout (B14): the abilities equipped on fighter select are the ones on th
  * one GPU read that grew with the roster and came back blank past the GPU's largest texture, so a fighter picker with more
  * fighters than fit showed empty cards and a blank top-bar portrait.
  */
-test('every fighter has a real portrait on the select screen and in the fight top bar, four tiles to a row', async ({
+test('every fighter has a real portrait on the select screen and in the fight top bar, three square tiles to a row', async ({
   page,
 }) => {
   test.setTimeout(slow(120_000));
@@ -428,12 +428,21 @@ test('every fighter has a real portrait on the select screen and in the fight to
     return counts;
   });
   for (const [id, inked] of Object.entries(inkedPixels)) expect(inked, `${id} portrait is blank`).toBeGreaterThan(500);
-  // Four tiles to a row.
-  const tops = await select
-    .locator('.fe-tile')
-    .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  const firstRow = tops.filter((t) => t === tops[0]).length;
-  expect(firstRow).toBe(4);
+  // Exactly three square tiles to a row (owner, 10/12/2026), the same size, the roster scrolling vertically.
+  const boxes = await select.locator('.fe-roster .fe-tile').evaluateAll((els) =>
+    els.map((e) => ({
+      top: Math.round(e.getBoundingClientRect().top),
+      w: (e as HTMLElement).offsetWidth,
+      h: (e as HTMLElement).offsetHeight,
+    })),
+  );
+  const firstRow = boxes.filter((b) => Math.abs(b.top - boxes[0]!.top) < 20).length;
+  expect(firstRow, JSON.stringify(boxes.slice(0, 5))).toBe(3);
+  for (const b of boxes) {
+    expect(Math.abs(b.w - b.h), 'tiles are square').toBeLessThanOrEqual(1);
+    expect(Math.abs(b.w - boxes[0]!.w), 'tiles share one size').toBeLessThanOrEqual(1.5);
+  }
+  expect(await select.locator('.fe-roster').evaluate((e) => getComputedStyle(e).overflowY)).toBe('auto');
   expect(errors).toEqual([]);
 });
 

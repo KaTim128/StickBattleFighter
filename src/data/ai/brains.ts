@@ -492,11 +492,11 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['ult', 'a4'],
     ],
   },
-  // Gutrot: the slowest fighter in the roster. He cannot chase, so he sends the dead ahead (pouncer, bloat), screams when crowded, grabs whoever reaches him and calls
+  // Gutrot: the slowest fighter in the roster. He cannot chase, so he sends the dead ahead (pouncer), braces to spit acid at whoever hits him, screams when crowded, grabs whoever reaches him and calls
   // the swarm when hurt.
   'gutrot-ai': {
     style:
-      'Slow bruiser: sends minions first, screams when crowded, grabs and bites whoever reaches him, swarms the arena when hurt.',
+      'Slow bruiser: sends minions first, braces to spit acid back at attackers, screams when crowded, grabs and bites whoever reaches him, swarms the arena when hurt.',
     preferredRangeM: [0, 2],
     movement: 'direct',
     meleeBias: 0.6,
@@ -506,7 +506,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     hitAndRunS: 0,
     tactics: {
       a1: { role: 'summon', minM: 2, maxM: 10, weight: 1.5 },
-      a2: { role: 'summon', minM: 2, maxM: 9, weight: 1.2 },
+      a2: { role: 'buff', minM: 0, maxM: 6, weight: 1.2 },
       a3: { role: 'control', minM: 0, maxM: 4.5, weight: 1.4 },
       a4: { role: 'control', minM: 0, maxM: 2, weight: 1.8 },
       ult: { role: 'summon', minM: 0, maxM: 20, weight: 1.1, when: { selfHpBelow: 0.9 } },

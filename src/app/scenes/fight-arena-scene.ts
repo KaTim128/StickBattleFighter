@@ -1133,7 +1133,6 @@ export class FightArenaScene implements ArenaScene {
     },
     burst: (f, spec) => this.rabbitBurst(f, spec),
     strike: (f, target, payload, dir) => this.minionStrike(f, target, payload, dir),
-    vomit: (f, spec) => this.minionVomit(f, spec),
     random: () => this.rng(),
     route: (f, to, stepS) => this.routeStep(f, to, stepS),
   });
@@ -1703,6 +1702,11 @@ export class FightArenaScene implements ArenaScene {
       if (f.caster) f.caster.frozen = f.combatant.lockedOut; // Blinding Light: cooldowns and the ultimate meter stand still
       // Vesper's bat kit follows the buff, however it ends (time, a blow, a KO).
       f.caster?.setBat(!!f.buff?.batForm && !f.combatant.isKo);
+      if (f.spitGapS > 0) f.spitGapS -= stepS;
+      if (f.spitPoseS > 0) {
+        f.spitPoseS -= stepS;
+        if (f.spitPoseS <= 0 && !f.summon) f.minionPose = null;
+      }
       // A timed self-buff runs out (or ends at a KO).
       if (f.buff) {
         f.buff.leftS -= stepS;
@@ -3450,12 +3454,10 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /**
-   * Gutrot's Vomit Spill: acid in a cone in front of the fat zombie. Everyone of the other side inside it takes the payload (direct damage, weakness, acid chip damage);
-   * the cone is judged where it stands when the vomit starts, and a dodge avoids it.
+   * Gutrot's Vomit Spill: acid in a cone in front of him. Everyone of the other side inside it takes the payload (direct damage, weakness, acid chip damage);
+   * the cone is judged where it stands when the spit starts, and a dodge avoids it.
    */
-  private minionVomit(f: FighterEntity, spec: NonNullable<SummonSpec['vomit']>): void {
-    const owner = f.summon?.owner;
-    if (!owner) return;
+  private acidCone(f: FighterEntity, spec: NonNullable<BuffEffect['spitBack']>): void {
     const aim = Math.atan2(f.aim.y, f.aim.x);
     for (const o of this.fighters) {
       if (o.team === f.team || o.combatant.isKo || !o.body || o.combatant.invulnerable) continue;
@@ -3466,13 +3468,7 @@ export class FightArenaScene implements ArenaScene {
       let off = Math.atan2(dy, dx) - aim;
       off = Math.atan2(Math.sin(off), Math.cos(off));
       if (Math.abs(off) > spec.coneRad / 2 && gap > o.def.body.footRadiusM + 0.4) continue;
-      this.abilities?.hitFighter(
-        owner.name,
-        o.name,
-        spec.payload,
-        { x: dx / (gap || 1), y: dy / (gap || 1) },
-        0xb9d86a,
-      );
+      this.abilities?.hitFighter(f.name, o.name, spec.payload, { x: dx / (gap || 1), y: dy / (gap || 1) }, 0xb9d86a);
     }
     this.abilities?.emit({
       kind: 'impact',
@@ -4086,6 +4082,21 @@ export class FightArenaScene implements ArenaScene {
     if (target.buff?.retaliation && attacker !== target) {
       const lost = hpBefore - target.combatant.hp;
       if (lost > 0) target.retaliationLog.set(attacker.name, (target.retaliationLog.get(attacker.name) ?? 0) + lost);
+    }
+    // Vomit Spill: a blow that really hurt him makes him spit acid back at whoever struck it (a minion's blow too).
+    const spit = target.buff?.spitBack;
+    if (
+      spit &&
+      attacker !== target &&
+      !target.combatant.isKo &&
+      target.combatant.hp < hpBefore &&
+      target.spitGapS <= 0
+    ) {
+      target.faceToward(attacker.x - target.x, attacker.y - target.y);
+      target.spitGapS = spit.gapS;
+      target.spitPoseS = spit.spitS;
+      target.minionPose = 'vomit';
+      this.acidCone(target, spit);
     }
     if (result.outcome === 'ignored') return false;
     // Mechanical Upgrade: his shoulder launchers took a share of that blow (they wear down; he is given the share back).
@@ -5753,6 +5764,11 @@ export class FightArenaScene implements ArenaScene {
         return t ? [{ x: t.x, y: t.y, phase: m.phase, ageS: m.ageS }] : [];
       }),
       telegraphs: world.telegraphs,
+      lanes: this.fighters.flatMap((f) =>
+        f.pounceLane && !f.combatant.isKo
+          ? [{ x: f.x, y: f.y, toX: f.pounceLane.toX, toY: f.pounceLane.toY, widthM: 0.7, k: f.pounceLane.k }]
+          : [],
+      ),
       hails: world.hails,
       slideTrail: world.slideTrail,
       fx,

@@ -33,8 +33,6 @@ export interface SummonHost {
   burst(f: FighterEntity, spec: NonNullable<SummonSpec['rabbit']>): void;
   /** A minion's blow on an enemy, credited to its summoner (a pounce's tackle and bite). */
   strike(f: FighterEntity, target: FighterEntity, payload: AbilityPayload, dir: Vec2): void;
-  /** Gutrot's vomit: acid in a cone in front of `f` (the payload on everyone caught in it) with its own effects. */
-  vomit(f: FighterEntity, spec: NonNullable<SummonSpec['vomit']>): void;
   random(): number;
   /** The next step of the way round walls and furniture from a fighter toward a target, or null when the straight line is clear (Zombie Survival's hunters). */
   route(f: FighterEntity, to: Vec2, stepS: number): Vec2 | null;
@@ -112,7 +110,6 @@ export class SceneSummons {
         fuseS: null,
         burst: false,
         ...(spec.pounce ? { pounce: spec.pounce } : {}),
-        ...(spec.vomit ? { vomit: spec.vomit } : {}),
       };
       // Raised by an enemy: they face it; otherwise they face where the summoner looks.
       if (enemy) f.faceToward(enemy.x - spot.x, enemy.y - spot.y);
@@ -309,15 +306,16 @@ export class SceneSummons {
   }
 
   /**
-   * Gutrot's two minions' own routines (Ripper Pouncer's crouch, pounce, tackle and bite; Vomit Spill's reaction window, rearing back and vomit). Returns
-   * true when the routine took this step; false lets the ordinary minion AI run (a pouncer out of pounces, a vomiter whose window passed). A routine
+   * Gutrot's pouncer's own routine (Ripper Pouncer's crouch, pounce, tackle and bite). Returns
+   * true when the routine took this step; false lets the ordinary minion AI run (a pouncer out of pounces). A routine
    * never touches `leftS`: nothing a minion does resets or extends its time.
    */
   private thinkRoutine(f: FighterEntity, stepS: number): boolean {
     const s = f.summon!;
-    if (!s.pounce && !s.vomit) return false;
+    if (!s.pounce) return false;
     const c = f.combatant;
     f.minionPose = null;
+    f.pounceLane = null;
     if (!c.canAct) {
       // Interrupted (hit down, stunned): the routine starts over from the walk; the minion's time keeps running.
       s.ai = undefined;
@@ -333,110 +331,76 @@ export class SceneSummons {
     const dy = target.y - f.y;
     const d = Math.hypot(dx, dy) || 1;
     const still = { x: 0, y: 0 };
-    if (s.pounce) {
-      const p = s.pounce;
-      ai.t -= stepS;
-      switch (ai.phase) {
-        case 'walk':
-          if (ai.n >= p.maxPounces) return false;
-          if (d > p.leapRangeM) return false;
-          ai.phase = 'crouch';
-          ai.t = p.crouchS;
-          return true;
-        case 'crouch':
-          f.faceToward(dx, dy);
-          f.minionPose = 'crouch';
-          this.host.step(f, stepS, still);
-          if (ai.t <= 0) {
-            ai.phase = 'leap';
-            ai.t = p.leapS;
-            ai.n++;
-            // The leap carries it the whole way (and a little past): one fixed direction, set now.
-            const run = Math.min(d + 0.4, p.leapRangeM * 1.15);
-            const v = run / p.leapS;
-            f.leapDir = { x: dx / d, y: dy / d };
-            f.driveVelocity = { x: (dx / d) * v, y: (dy / d) * v };
-          }
-          return true;
-        case 'leap': {
-          f.minionPose = 'leap';
-          const k = 1 - Math.max(0, ai.t) / p.leapS;
-          f.abilityLift = Math.sin(Math.PI * Math.min(1, k)) * 0.9;
-          const touching = d <= f.def.body.footRadiusM + target.def.body.footRadiusM + 0.25;
-          if (touching || ai.t <= 0) {
-            f.driveVelocity = null;
-            f.abilityLift = 0;
-            if (touching) {
-              this.host.strike(f, target, p.tackle, f.leapDir ?? { x: dx / d, y: dy / d });
-              ai.phase = 'cling';
-              ai.t = p.biteS;
-            } else {
-              ai.phase = 'rest';
-              ai.t = p.restS;
-            }
-          }
-          this.host.step(f, stepS, still);
-          return true;
-        }
-        case 'cling': {
-          f.faceToward(dx, dy);
-          f.minionPose = 'bite';
-          // The bite lands in the middle of the cling, once.
-          if (ai.t <= p.biteS / 2 && ai.hp >= 0) {
-            ai.hp = -1;
-            this.host.strike(f, target, p.bite, { x: dx / d, y: dy / d });
-          }
-          this.host.step(f, stepS, still);
-          if (ai.t <= 0) {
-            ai.hp = c.hp;
-            ai.phase = 'rest';
-            ai.t = p.restS;
-          }
-          return true;
-        }
-        default:
-          // rest
-          f.minionPose = null;
-          this.host.step(f, stepS, still);
-          if (ai.t <= 0) ai.phase = 'walk';
-          return true;
-      }
-    }
-    const v = s.vomit!;
+    const p = s.pounce;
     ai.t -= stepS;
     switch (ai.phase) {
       case 'walk':
-        if (d > v.triggerRangeM) return false;
-        ai.phase = 'window';
-        ai.t = v.windowS;
-        ai.hp = c.hp;
-        return false;
-      case 'window':
-        // Hit inside the window: it rears back. Left alone until the window ends: it goes on as a plain minion and never vomits.
-        if (c.hp < ai.hp) {
-          ai.phase = 'rear';
-          ai.t = v.windupS;
-          return true;
-        }
-        if (ai.t <= 0) ai.phase = 'after';
-        return false;
-      case 'rear':
+        if (ai.n >= p.maxPounces) return false;
+        if (d > p.leapRangeM) return false;
+        ai.phase = 'crouch';
+        ai.t = p.crouchS;
+        return true;
+      case 'crouch': {
         f.faceToward(dx, dy);
-        f.minionPose = 'rear';
+        f.minionPose = 'crouch';
+        // The warning lane: where the leap will carry it (the same run the leap sets below), filling in as the crouch ends.
+        const lane = Math.min(d + 0.4, p.leapRangeM * 1.15);
+        f.pounceLane = { toX: f.x + (dx / d) * lane, toY: f.y + (dy / d) * lane, k: 1 - Math.max(0, ai.t) / p.crouchS };
         this.host.step(f, stepS, still);
         if (ai.t <= 0) {
-          ai.phase = 'vomit';
-          ai.t = v.vomitS;
-          this.host.vomit(f, v);
+          ai.phase = 'leap';
+          ai.t = p.leapS;
+          ai.n++;
+          // The leap carries it the whole way (and a little past): one fixed direction, set now.
+          const run = Math.min(d + 0.4, p.leapRangeM * 1.15);
+          const v = run / p.leapS;
+          f.leapDir = { x: dx / d, y: dy / d };
+          f.driveVelocity = { x: (dx / d) * v, y: (dy / d) * v };
         }
         return true;
-      case 'vomit':
-        f.minionPose = 'vomit';
+      }
+      case 'leap': {
+        f.minionPose = 'leap';
+        const k = 1 - Math.max(0, ai.t) / p.leapS;
+        f.abilityLift = Math.sin(Math.PI * Math.min(1, k)) * 0.9;
+        const touching = d <= f.def.body.footRadiusM + target.def.body.footRadiusM + 0.25;
+        if (touching || ai.t <= 0) {
+          f.driveVelocity = null;
+          f.abilityLift = 0;
+          if (touching) {
+            this.host.strike(f, target, p.tackle, f.leapDir ?? { x: dx / d, y: dy / d });
+            ai.phase = 'cling';
+            ai.t = p.biteS;
+          } else {
+            ai.phase = 'rest';
+            ai.t = p.restS;
+          }
+        }
         this.host.step(f, stepS, still);
-        if (ai.t <= 0) ai.phase = 'after';
         return true;
+      }
+      case 'cling': {
+        f.faceToward(dx, dy);
+        f.minionPose = 'bite';
+        // The bite lands in the middle of the cling, once.
+        if (ai.t <= p.biteS / 2 && ai.hp >= 0) {
+          ai.hp = -1;
+          this.host.strike(f, target, p.bite, { x: dx / d, y: dy / d });
+        }
+        this.host.step(f, stepS, still);
+        if (ai.t <= 0) {
+          ai.hp = c.hp;
+          ai.phase = 'rest';
+          ai.t = p.restS;
+        }
+        return true;
+      }
       default:
-        return false;
+        // rest
+        f.minionPose = null;
+        this.host.step(f, stepS, still);
+        if (ai.t <= 0) ai.phase = 'walk';
+        return true;
     }
   }
 

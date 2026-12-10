@@ -34,7 +34,7 @@ describe('roster reference (every new stickman follows the existing fighters)', 
     const skin = PREMIUM_SKINS.rotten!;
     expect(skin.eye).toBeUndefined();
     // Every Gutrot minion body is plain too: no eyes, and no hood that would pass for Necro's (owner, 10/12/2026).
-    for (const body of ['rotten', 'ghoul', 'shambler', 'bloater']) {
+    for (const body of ['rotten', 'ghoul', 'shambler']) {
       const minion = PREMIUM_SKINS[body]!;
       expect(minion.eye).toBeUndefined();
       expect(minion.head === 'cowl' || minion.head === 'mask').toBe(false);

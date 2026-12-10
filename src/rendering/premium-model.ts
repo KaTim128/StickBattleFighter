@@ -90,6 +90,11 @@ export interface PremiumSkin {
    * and a heavier trunk. The head itself stays plain and featureless like every fighter's.
    */
   readonly heavyBuild?: boolean;
+  /**
+   * Gutrot's slimed look (owner, 10/12/2026, from the reference sheet): camouflage blotches of `patch` over the dark body, a ragged fur collar and loincloth,
+   * and a slime cap with drips on the head (`drip`). The head stays featureless.
+   */
+  readonly slimed?: { readonly patch: number; readonly drip: number; readonly fur: number };
   /** One glowing eye on the round head (Titan's reference: a white slanted eye). */
   readonly eye?: number;
   /**
@@ -224,11 +229,11 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   rotten: {
     palette: {
       outline: 0x151a14,
-      skin: 0x7b8777,
-      skinLit: 0xa7b3a1,
-      skinShade: 0x4b5648,
-      skinBack: 0x5d6959,
-      rim: 0xcfd9c7,
+      skin: 0x434d41,
+      skinLit: 0x5f6c5a,
+      skinShade: 0x232a24,
+      skinBack: 0x2c342d,
+      rim: 0x9fb092,
       armour: 0x3c4036,
       armourLit: 0x5d6354,
       armourEdge: 0x10130e,
@@ -241,7 +246,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     gear: {
       shoulder: 'none',
       bracers: false,
-      legs: 'trousers',
+      legs: 'none',
       kneeGuards: false,
       shinGuards: false,
       feet: 'bare',
@@ -249,10 +254,11 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-    belly: { size: 1.15, exposed: 0xa34a48, torn: 0x2a1c1a },
+    belly: { size: 0.95, exposed: 0xa34a48, torn: 0x2a1c1a },
     heavyBuild: true,
+    slimed: { patch: 0x9aa892, drip: 0xa7b89a, fur: 0x6a7765 },
   },
-  // The Ripper (Gutrot's pouncer, owner 10/12/2026): a lean blue zombie with a bare plain head (no robe, so it never reads as Necro).
+  // The runner of the zombie horde (owner 10/12/2026): a lean blue zombie with a bare plain head (no robe, so it never reads as Necro).
   ghoul: {
     palette: {
       outline: 0x0c1220,
@@ -311,37 +317,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-  },
-  // The Bloat (Vomit Spill's fat zombie): a sickly yellow-green belly the size of a barrel, split and oozing.
-  bloater: {
-    palette: {
-      outline: 0x181d10,
-      skin: 0x95a05f,
-      skinLit: 0xc2cc86,
-      skinShade: 0x5f6a38,
-      skinBack: 0x77824a,
-      rim: 0xe3ecb0,
-      armour: 0x453f2c,
-      armourLit: 0x655d42,
-      armourEdge: 0x14120a,
-      seam: null,
-      lava: null,
-      glow: null,
-    },
-    bulk: 1.6,
-    muscle: 0.8,
-    gear: {
-      shoulder: 'none',
-      bracers: false,
-      legs: 'trousers',
-      kneeGuards: false,
-      shinGuards: false,
-      feet: 'bare',
-      belt: false,
-    },
-    fire: { core: false, veins: false, fists: false },
-    head: 'brute',
-    belly: { size: 1.55, exposed: 0x6e8a2a, torn: 0x242a12 },
   },
   // Death mage: ash-violet skin, violet-black armour with glowing violet seams, a soul core, violet
   // veins and glowing hands; a robe falling from the sash; a hood with two glowing eyes.
@@ -1341,9 +1316,11 @@ export class PremiumModel {
       }
       if (this.st.shout) this.shoutMouth(g, fire, s);
     }
+    if (this.skin.slimed) this.rags(g, s);
     if (s.armFront2) this.arm(g, fire, s.armFront2, false);
     this.arm(g, fire, s.armFront, false);
     if (lateHead) this.head(g, fire, s, 'brute');
+    if (this.skin.slimed) this.slimeCap(g, s);
     if (this.skin.cape) this.formalDress(g, s);
     if (this.skin.gauntlets) this.gauntlet(g, fire, s.armFront, false);
     if (this.skin.ink === 'beast') {
@@ -3128,6 +3105,11 @@ export class PremiumModel {
       this.plate(g, fire, lerp(el, hand, 0.35), lerp(el, hand, 0.92), w * 0.5, w * 0.44, far, true, true);
     if (this.skin.garment) this.cuff(g, el, hand, far);
     if (this.skin.fire.veins) this.vein(fire, lerp(sh, el, 0.15), lerp(sh, el, 0.85), far ? 3 : 1, far);
+    if (this.skin.slimed && !far) {
+      const pc = this.c(this.skin.slimed.patch);
+      oval(g, lerp(sh, el, 0.35), u.ux, u.uy, u.l * 0.2, w * 0.34, pc, 0.9);
+      oval(g, lerp(el, hand, 0.55), u.ux, u.uy, u.l * 0.14, w * 0.26, pc, 0.9);
+    }
     if (!plain) this.joint(g, el, w * 0.3, far);
     // The shoulder: an armour guard, a bone pauldron, a mannequin joint, or a deltoid cap.
     const capR = w * 0.55;
@@ -3266,6 +3248,11 @@ export class PremiumModel {
       g.moveTo(knee.x - v.nx * w * 0.2, knee.y - v.ny * w * 0.2)
         .lineTo(lerp(knee, ankle, 0.25).x, lerp(knee, ankle, 0.25).y)
         .stroke({ width: w * 0.08, color: this.c(this.P.armourEdge), alpha: 0.6, cap: 'round' });
+    }
+    if (this.skin.slimed && !far) {
+      const pc = this.c(this.skin.slimed.patch);
+      oval(g, lerp(hip, knee, 0.6), u.ux, u.uy, u.l * 0.22, w * 0.36, pc, 0.9);
+      oval(g, lerp(knee, ankle, 0.6), v.ux, v.uy, v.l * 0.2, w * 0.28, pc, 0.9);
     }
     if (gear.shinGuards)
       this.plate(g, fire, lerp(knee, ankle, 0.5), lerp(knee, ankle, 0.9), w * 0.5, w * 0.45, far, true, true);
@@ -3684,6 +3671,30 @@ export class PremiumModel {
       for (let i = 0; i < right.length; i += 2) r.push(right[i]!, right[i + 1]!);
       return [...left, ...r];
     };
+    const fwd = u.nx >= 0 ? 1 : -1; // toward +x (the front)
+    // Points on the torso in its own frame: k along the spine, n across it toward the front.
+    const at = (k: number, n: number): Point => {
+      const p = lerp(base, top, k);
+      return { x: p.x + u.nx * w * n * fwd, y: p.y + u.ny * w * n * fwd };
+    };
+    // The belly is part of the body, not a ball stuck on it: its outline goes down first, under the torso's fill, so the two share one silhouette with no line between them.
+    const bellyShape = this.skin.belly
+      ? {
+          c: at(this.skin.heavyBuild ? 0.3 : 0.2, (this.skin.heavyBuild ? 0.8 : 0.62) * this.skin.belly.size),
+          rx: w * 1.1 * this.skin.belly.size,
+          ry: w * 0.95 * this.skin.belly.size,
+        }
+      : null;
+    if (bellyShape)
+      oval(
+        g,
+        bellyShape.c,
+        u.nx * fwd,
+        u.ny * fwd,
+        bellyShape.rx + w * 0.3,
+        bellyShape.ry + w * 0.3,
+        this.c(this.P.outline),
+      );
     g.poly(outline(w * 0.32)).fill(this.c(this.P.outline));
     g.poly(outline(0)).fill(this.c(this.P.skin));
     // Trapezius up into the neck (a brute's is part of the profile's slope).
@@ -3711,13 +3722,17 @@ export class PremiumModel {
     shadeBand(0.15, 1, -side, this.c(this.P.skinShade), 0.8);
     shadeBand(0.05, 0.7, side, this.c(this.P.skinLit), 0.55);
     shadeBand(0.85, 0.98, -side, this.c(this.P.rim), 0.5);
+    if (this.skin.slimed) {
+      const pc = this.c(this.skin.slimed.patch);
+      for (const [k, n, a, b] of [
+        [0.85, 0.3, 0.8, 0.5],
+        [0.55, -0.1, 0.75, 0.45],
+        [0.3, 0.1, 0.7, 0.4],
+        [0.95, -0.35, 0.4, 0.25],
+      ] as const)
+        oval(g, at(k, n), u.ux, u.uy, w * a, w * b, pc, 0.9);
+    }
     const chestC = lerp(base, top, 0.78);
-    const fwd = u.nx >= 0 ? 1 : -1; // toward +x (the front)
-    // Points on the torso in its own frame: k along the spine, n across it toward the front.
-    const at = (k: number, n: number): Point => {
-      const p = lerp(base, top, k);
-      return { x: p.x + u.nx * w * n * fwd, y: p.y + u.ny * w * n * fwd };
-    };
     if (brute && !this.skin.heavyBuild) this.bruteDefinition(g, at, w);
     if (this.skin.chestPanel !== undefined && !this.st.profile) {
       // The light chest panel: from the collar down to a point above the navel, shaded like the skin.
@@ -3814,12 +3829,9 @@ export class PremiumModel {
     if (this.skin.belly) {
       // The bloated belly: a huge round mass hanging in front of the hips, split open with raw muscle showing and ragged tears across it.
       const bl = this.skin.belly;
-      const c = at(this.skin.heavyBuild ? 0.3 : 0.2, (this.skin.heavyBuild ? 0.8 : 0.62) * bl.size);
-      const rx = w * 1.1 * bl.size;
-      const ry = w * 0.95 * bl.size;
+      const { c, rx, ry } = bellyShape!;
       const nx = u.nx * fwd;
       const ny = u.ny * fwd;
-      oval(g, c, nx, ny, rx + w * 0.16, ry + w * 0.16, this.c(this.P.outline));
       oval(g, c, nx, ny, rx, ry, this.c(this.P.skin));
       oval(
         g,
@@ -3841,6 +3853,30 @@ export class PremiumModel {
         this.c(this.P.skinLit),
         0.7,
       );
+      if (this.skin.slimed) {
+        const pc = this.c(this.skin.slimed.patch);
+        oval(
+          g,
+          { x: c.x + nx * rx * 0.1 + u.ux * ry * 0.25, y: c.y + ny * rx * 0.1 + u.uy * ry * 0.25 },
+          nx,
+          ny,
+          rx * 0.55,
+          ry * 0.5,
+          pc,
+          0.92,
+        );
+        oval(
+          g,
+          { x: c.x - nx * rx * 0.2 - u.ux * ry * 0.4, y: c.y - ny * rx * 0.2 - u.uy * ry * 0.4 },
+          nx,
+          ny,
+          rx * 0.32,
+          ry * 0.26,
+          pc,
+          0.85,
+        );
+        oval(g, at(0.82, 0.25), u.ux, u.uy, w * 0.55, w * 0.3, pc, 0.85);
+      }
       // A heavy build stays one clean mass: the open wound and tears read as stray red shapes beside the hands.
       if (!this.skin.heavyBuild) {
         const wound = { x: c.x + nx * rx * 0.2 - u.ux * ry * 0.12, y: c.y + ny * rx * 0.2 - u.uy * ry * 0.12 };
@@ -3896,6 +3932,87 @@ export class PremiumModel {
           .stroke({ width: w * 0.08, color: this.P.lava, alpha: 0.7 * pulse, cap: 'round' });
       }
     }
+  }
+
+  /**
+   * Gutrot's ragged fur collar over the shoulders and loincloth hanging from the hips (see `PremiumSkin.slimed`), each with slime blotches.
+   */
+  private rags(g: Graphics, s: Skel): void {
+    const sl = this.skin.slimed!;
+    const w = this.st.w;
+    const fur = this.c(sl.fur);
+    const edge = this.c(this.P.outline);
+    const patch = this.c(sl.patch);
+    // Collar: a jagged ruff round the base of the neck, from behind the nape over both shoulders.
+    const f = frame(s.pelvis, s.chest);
+    const side = f.nx >= 0 ? 1 : -1;
+    const c0 = lerp(s.chest, s.neck, 0.15);
+    const pts: number[] = [];
+    const n = 9;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const across = (t * 2 - 1) * 1.5 * w;
+      const spike = i % 2 === 0 ? 1.0 : 0.3;
+      pts.push(
+        c0.x + f.nx * side * across + f.ux * w * (0.2 - Math.abs(t - 0.5) * 0.5 + spike),
+        c0.y + f.ny * side * across + f.uy * w * (0.2 - Math.abs(t - 0.5) * 0.5 + spike),
+      );
+    }
+    for (let i = n; i >= 0; i--) {
+      const t = i / n;
+      const across = (t * 2 - 1) * 1.5 * w;
+      pts.push(c0.x + f.nx * side * across - f.ux * w * 0.5, c0.y + f.ny * side * across - f.uy * w * 0.5);
+    }
+    g.poly(pts)
+      .fill(fur)
+      .stroke({ width: w * 0.22, color: edge, join: 'round' });
+    for (const t of [0.2, 0.5, 0.8]) {
+      const across = (t * 2 - 1) * 1.5 * w;
+      g.circle(c0.x + f.nx * side * across, c0.y + f.ny * side * across, w * 0.2).fill({ color: patch, alpha: 0.9 });
+    }
+    // Loincloth: torn strips hanging from the hips in front of both thighs.
+    const hip = s.pelvis;
+    const len = Math.hypot(s.legFront[1]!.x - s.legFront[0]!.x, s.legFront[1]!.y - s.legFront[0]!.y) * 0.8;
+    const strips = 4;
+    const spread = w * 1.15;
+    for (let i = 0; i < strips; i++) {
+      const t = i / (strips - 1);
+      const x = hip.x + (t - 0.5) * 2 * spread;
+      const drop = len * (0.65 + (0.35 * ((i * 7) % 5)) / 4);
+      const half = spread / strips;
+      g.poly([x - half, hip.y, x + half, hip.y, x + half * 0.2, hip.y + drop])
+        .fill(fur)
+        .stroke({ width: w * 0.12, color: edge, join: 'round' });
+    }
+    g.circle(hip.x - spread * 0.4, hip.y + len * 0.4, w * 0.22).fill({ color: patch, alpha: 0.9 });
+    g.circle(hip.x + spread * 0.5, hip.y + len * 0.3, w * 0.18).fill({ color: patch, alpha: 0.9 });
+  }
+
+  /** The slime cap on Gutrot's featureless head: a glossy cap with long drips running down the face (see `PremiumSkin.slimed`). */
+  private slimeCap(g: Graphics, s: Skel): void {
+    const sl = this.skin.slimed!;
+    const r = this.st.headRadius;
+    const h = s.head;
+    const col = this.c(sl.drip);
+    const cx = h.x;
+    const cy = h.y - r * 0.05;
+    const pts: number[] = [];
+    const steps = 14;
+    for (let i = 0; i <= steps; i++) {
+      const a = Math.PI + (i / steps) * Math.PI;
+      pts.push(cx + Math.cos(a) * r * 0.92, cy + Math.sin(a) * r * 0.92 + r * 0.05);
+    }
+    // The lower edge runs back along drips of different lengths.
+    const drips = [0.15, 0.5, 0.25, 0.7, 0.2, 0.45, 0.12];
+    for (let i = steps; i >= 0; i -= 2) {
+      const k = i / steps;
+      const dl = drips[(i / 2) % drips.length]! * r;
+      const x = cx - r * 0.92 + k * r * 1.84;
+      const base = cy + r * 0.3 * Math.sin(k * Math.PI) * 0.4;
+      pts.push(x + r * 0.08, base + dl, x - r * 0.08, base + dl * 0.8);
+    }
+    g.poly(pts).fill(col);
+    g.circle(cx - r * 0.3, cy - r * 0.45, r * 0.14).fill({ color: 0xffffff, alpha: 0.45 });
   }
 
   /**

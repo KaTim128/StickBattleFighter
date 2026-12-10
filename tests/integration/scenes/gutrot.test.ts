@@ -39,7 +39,7 @@ async function setup(at: { x: number; y: number }, dummyAt: { x: number; y: numb
   return { intents, scene, scenes, run, summons, alive };
 }
 
-const spec = (slot: 'a1' | 'a2' | 'ult') => GUTROT_KIT[slot].delivery as unknown as SummonSpec;
+const spec = (slot: 'a1' | 'ult') => GUTROT_KIT[slot].delivery as unknown as SummonSpec;
 
 describe('Gutrot (owner, 10/12/2026)', () => {
   beforeAll(async () => {
@@ -87,38 +87,73 @@ describe('Gutrot (owner, 10/12/2026)', () => {
     const ripper = alive(gutrot)[0]!;
     ripper.placeAt({ x: 12, y: 13 });
     const hp = foe.combatant.hp;
-    run(7);
+    // While it crouches a warning lane runs from it to where the leap will end, and it is gone once the leap starts.
+    let laned = false;
+    let laneEndsBeyondFoe = false;
+    for (let i = 0; i < 4 / STEP; i++) {
+      run(STEP);
+      if (ripper.pounceLane) {
+        laned = true;
+        laneEndsBeyondFoe ||= Math.hypot(ripper.pounceLane.toX - ripper.x, ripper.pounceLane.toY - ripper.y) > 3;
+      } else if (laned) break;
+    }
+    expect(laned).toBe(true);
+    expect(laneEndsBeyondFoe).toBe(true);
+    expect(ripper.pounceLane).toBeNull();
+    run(3);
     expect(ripper.summon!.ai!.n).toBeGreaterThanOrEqual(1);
     expect(ripper.summon!.ai!.n).toBeLessThanOrEqual(3);
     expect(foe.combatant.hp).toBeLessThan(hp);
     scenes.clear();
   });
 
-  it('Vomit Spill: acid only when it is hit inside the reaction window', async () => {
-    const quiet = await setup({ x: 8, y: 13 }, { x: 17, y: 13 });
-    quiet.summons.spawn(quiet.scene.playerFighter, spec('a2'));
-    const calm = quiet.alive(quiet.scene.playerFighter)[0]!;
-    calm.placeAt({ x: 14, y: 13 });
-    quiet.run(1);
-    expect(calm.summon!.ai!.phase).toBe('window'); // within range: the window is open
-    quiet.run(3.5); // nobody touches it: the window closes and it never vomits
-    expect(calm.summon!.ai!.phase).toBe('after');
-    quiet.scenes.clear();
-
-    const hit = await setup({ x: 8, y: 13 }, { x: 17, y: 13 });
-    const foe = hit.scene.dummyFighter;
-    hit.summons.spawn(hit.scene.playerFighter, spec('a2'));
-    const bloat = hit.alive(hit.scene.playerFighter)[0]!;
-    bloat.placeAt({ x: 14.5, y: 13 });
-    hit.run(0.5);
-    expect(bloat.summon!.ai!.phase).toBe('window');
+  it('Vomit Spill raises no zombie: while it lasts, a blow that hurts Gutrot makes him spit acid back at the one who struck it', async () => {
+    const { scene, scenes, summons, alive, run } = await setup({ x: 8, y: 13 }, { x: 11, y: 13 });
+    const gutrot = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    expect(scene.abilities!.tryCast(gutrot, 'a2')).toBeNull();
+    run(1.5);
+    expect(gutrot.buff?.spitBack).toBeDefined();
+    expect(summons.list).toHaveLength(0);
+    expect(alive(gutrot)).toHaveLength(0);
     const hp = foe.combatant.hp;
-    bloat.combatant.hp -= 5; // the enemy hits it
-    hit.run(0.2);
-    expect(bloat.summon!.ai!.phase).toBe('rear');
-    hit.run(2.2); // rears back, vomits
+    // The enemy lands a blow on him: he spits, and the acid costs it far more than the blow cost him.
+    scene.abilities!.hitFighter(
+      foe.name,
+      gutrot.name,
+      { damage: 8, knockbackMps: 0, heavy: false, strength: 0 },
+      { x: -1, y: 0 },
+    );
+    run(0.3);
+    expect(gutrot.minionPose).toBe('vomit');
     expect(foe.combatant.hp).toBeLessThan(hp - 20);
-    hit.scenes.clear();
+    // A second blow right after is inside the gap: no second spit.
+    const after = foe.combatant.hp;
+    scene.abilities!.hitFighter(
+      foe.name,
+      gutrot.name,
+      { damage: 8, knockbackMps: 0, heavy: false, strength: 0 },
+      { x: -1, y: 0 },
+    );
+    run(0.1);
+    expect(foe.combatant.hp).toBeGreaterThan(after - 12);
+    scenes.clear();
+  });
+
+  it('Vomit Spill: with no buff running, being hit spits nothing', async () => {
+    const { scene, scenes, run } = await setup({ x: 8, y: 13 }, { x: 11, y: 13 });
+    const gutrot = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    const hp = foe.combatant.hp;
+    scene.abilities!.hitFighter(
+      foe.name,
+      gutrot.name,
+      { damage: 8, knockbackMps: 0, heavy: false, strength: 0 },
+      { x: -1, y: 0 },
+    );
+    run(0.5);
+    expect(foe.combatant.hp).toBe(hp);
+    scenes.clear();
   });
 
   it('Screech stuns everyone near for exactly 2 s', async () => {

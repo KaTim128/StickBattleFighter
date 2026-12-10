@@ -3,7 +3,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Gutrot's kit (owner, 10/12/2026): a bloated, rotting giant, the slowest fighter in the roster, who lets the dead do his fighting. Ripper Pouncer
- * sends a fast blue zombie that pounces again and again; Vomit Spill sets a fat zombie walking at the enemy that spews acid if it is hit in time; Screech
+ * sends a fast zombie that runs on all fours and pounces again and again; Vomit Spill makes him spit acid back at whoever hits him for a few seconds; Screech
  * stuns everyone near; Vigorous Infection grabs and bites; the ultimate, Zombie Swarm, screams four zombies out of the ground at separate spots. Every number
  * is data (the admin panel edits any of them and the descriptions follow). Minions live their own 20 s from the moment they rise (nothing resets it). All
  * numbers PROVISIONAL (OQ-05).
@@ -12,7 +12,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 const ROT = { deep: 0x1a2113, hot: 0x5f7a2c, bright: 0xa9cf4a, core: 0xeeffb0 } as const;
 const GREY_GREEN = { deep: 0x161a14, hot: 0x59634f, bright: 0x9eab92, core: 0xe2eadb } as const;
 
-/** What Vomit Spill's acid and the pounce's bites look like when they land (used by the scene for the minions' own effects). */
+/** What Vomit Spill's acid and the pounce's bites look like when they land. */
 export const ACID_LOOK: MagicLook = {
   palette: ROT,
   impact: { flashM: 0.7, sparks: 14, motes: 22, ringM: 1.4, smoke: 6, groundFire: false, smokeColour: 0x4d5f22 },
@@ -27,7 +27,7 @@ const ripperPouncer: AbilityDef = {
   name: 'Ripper Pouncer',
   label: 'RIPPER',
   description:
-    'Summons a fast blue zombie with low health that crouches, pounces on the enemy and tackles it, then bites, up to {delivery.pounce.maxPounces} times, and fights on after. It lasts {delivery.lifeS|secs} however it is hit or moved, and no more than {delivery.maxAlive} stand at once.',
+    'Summons a fast zombie with low health that runs on all fours, crouches, pounces on the enemy and tackles it, then bites, up to {delivery.pounce.maxPounces} times, and fights on after. It lasts {delivery.lifeS|secs} however it is hit or moved, and no more than {delivery.maxAlive} stand at once.',
   icon: 'ripper-pouncer',
   slot: 'a1',
   staminaCost: 20,
@@ -76,7 +76,7 @@ const vomitSpill: AbilityDef = {
   name: 'Vomit Spill',
   label: 'VOMIT',
   description:
-    'Summons a particularly fat zombie that walks slowly at the enemy. If the enemy hits it within {delivery.vomit.windowS|secs} of it coming within {delivery.vomit.triggerRangeM|metres}, it rears back and vomits green acid {delivery.vomit.rangeM|metres} ahead: {delivery.vomit.payload.damage} damage, weakness for {delivery.vomit.payload.decay.durationS|secs} and acid that eats {delivery.vomit.payload.bleedDps} health a second for {delivery.vomit.payload.bleedS|secs}. If nobody hits it in time it never vomits. It crumbles after {delivery.lifeS|secs}.',
+    'Gutrot swells with acid for {delivery.durationS|secs}. Every time an enemy hits him, he spits green acid back at it {delivery.spitBack.rangeM|metres} ahead: {delivery.spitBack.payload.damage} damage, weakness for {delivery.spitBack.payload.decay.durationS|secs} and acid that eats {delivery.spitBack.payload.bleedDps} health a second for {delivery.spitBack.payload.bleedS|secs}. He spits at most once every {delivery.spitBack.gapS|secs}.',
   icon: 'vomit-spill',
   slot: 'a2',
   staminaCost: 24,
@@ -88,20 +88,15 @@ const vomitSpill: AbilityDef = {
   interruptible: true,
   payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
   delivery: {
-    type: 'summon',
-    character: 'gutrot-bloat',
-    count: 1,
-    lifeS: MINION_LIFE_S,
-    maxAlive: 1,
-    near: 'caster',
-    tag: 'bloat',
-    vomit: {
-      triggerRangeM: 4.5,
-      windowS: 3,
-      windupS: 0.8,
-      vomitS: 1,
+    type: 'buff',
+    durationS: 8,
+    speedFactor: 1,
+    damageTakenFactor: 1,
+    spitBack: {
       rangeM: 4.2,
       coneRad: 1.05,
+      spitS: 0.7,
+      gapS: 1,
       look: ACID_LOOK,
       payload: {
         damage: 45,

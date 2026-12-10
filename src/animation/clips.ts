@@ -56,6 +56,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.crawler',
   'proc.idle.bruiser',
   'proc.idle.rotting',
+  'proc.idle.prowl',
   'proc.walk',
   'proc.run',
   'proc.air.rise',

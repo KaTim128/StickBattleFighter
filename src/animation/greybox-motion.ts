@@ -140,7 +140,8 @@ export type IdleStyle =
   | 'gunslinger'
   | 'crawler'
   | 'bruiser'
-  | 'rotting';
+  | 'rotting'
+  | 'prowl';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
 export function idleStyleFor(clipId: string | undefined): IdleStyle {
@@ -167,6 +168,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.crawler') return 'crawler';
   if (clipId === 'proc.idle.bruiser') return 'bruiser';
   if (clipId === 'proc.idle.rotting') return 'rotting';
+  if (clipId === 'proc.idle.prowl') return 'prowl';
   return 'boxer';
 }
 
@@ -577,10 +579,51 @@ function fourArmIdle(timeS: number, bones: BoneLengths): Pose {
 }
 
 /**
+ * PROWL (Gutrot's Ripper, owner 10/12/2026: "on fours like an animal"): the body nearly level, both hands planted on the ground ahead of it and the
+ * knees bent under the hips, like a beast ready to spring. The head is held up to look at its prey.
+ */
+export const PROWL_STANCE = { lean: -76, pelvisM: 0.46, leadFootX: 0.08, rearFootX: -0.1, headDeg: 58 } as const;
+
+function prowlIdle(timeS: number, bones: BoneLengths): Pose {
+  const sway = Math.sin(timeS * TAU * 0.45);
+  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.6);
+  const s = PROWL_STANCE;
+  return {
+    lean: deg(s.lean + sway * 1.5 - breath * 1.5),
+    head: deg(s.headDeg + sway * 3),
+    armFront: armIk(0.5 + sway * 0.02, 0.12, bones.upperArm, bones.foreArm),
+    armBack: armIk(0.4 - sway * 0.02, 0.1, bones.upperArm, bones.foreArm),
+    legFront: legIk(s.leadFootX, s.pelvisM - 0.01 * breath, bones.thigh, bones.shin),
+    legBack: legIk(s.rearFootX, s.pelvisM + 0.01 * breath, bones.thigh, bones.shin),
+  };
+}
+
+/** The four-legged lope: hands and feet reaching out and pulling in turn, the back rising and falling with each bound. */
+function prowlGait(phase: number, bones: BoneLengths, k: number, run: boolean): Pose {
+  return gaitPose(phase, bones, {
+    pelvisM: run ? 0.42 : 0.44,
+    bob: run ? 0.04 : 0.02,
+    leadX: run ? 0.3 : 0.14,
+    rearX: run ? -0.3 : -0.24,
+    reach: (run ? 0.4 : 0.22) * k,
+    lift: run ? 0.16 : 0.07,
+    lean: run ? -80 : -76,
+    sway: 2,
+    head: PROWL_STANCE.headDeg,
+    arms: {
+      lead: { x: 0.52, y: 0.12 },
+      rear: { x: 0.36, y: 0.1 },
+      swingX: run ? 0.16 : 0.1,
+      swingY: run ? 0.08 : 0.05,
+    },
+  });
+}
+
+/**
  * ROTTING (Gutrot, owner 10/12/2026): a huge dead weight. Hunched far forward over a heavy belly, the arms hanging almost to the knees, the feet wide and
  * planted; nothing bounces. A slow, wet breath lifts the shoulders and the head lolls.
  */
-export const ROTTING_STANCE = { lean: -13, pelvisM: 0.66, leadFootX: 0.2, rearFootX: -0.24 } as const;
+export const ROTTING_STANCE = { lean: -7, pelvisM: 0.76, leadFootX: 0.24, rearFootX: -0.26 } as const;
 
 function rottingIdle(timeS: number, bones: BoneLengths): Pose {
   const sway = Math.sin(timeS * TAU * 0.25);
@@ -589,8 +632,8 @@ function rottingIdle(timeS: number, bones: BoneLengths): Pose {
   return {
     lean: deg(s.lean + sway * 1.5 - breath * 1.5),
     head: deg(3 + sway * 3),
-    armFront: armIk(0.5 + sway * 0.02, 0.46 - breath * 0.012, bones.upperArm, bones.foreArm),
-    armBack: armIk(0.24 - sway * 0.02, 0.48 - breath * 0.01, bones.upperArm, bones.foreArm),
+    armFront: armIk(0.3 + sway * 0.02, 0.62 - breath * 0.012, bones.upperArm, bones.foreArm),
+    armBack: armIk(0.04 - sway * 0.02, 0.64 - breath * 0.01, bones.upperArm, bones.foreArm),
     legFront: legIk(s.leadFootX, s.pelvisM - 0.008 * breath, bones.thigh, bones.shin),
     legBack: legIk(s.rearFootX, s.pelvisM + 0.008 * breath, bones.thigh, bones.shin),
   };
@@ -615,6 +658,7 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
 
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
   if (style === 'rotting') return rottingIdle(timeS, bones);
+  if (style === 'prowl') return prowlIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
   if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');
   if (style === 'fourarm') return fourArmIdle(timeS, bones);
@@ -803,6 +847,7 @@ export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'heavyweight') return heavyWalkPose(phase, bones, k);
   if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
+  if (style === 'prowl') return prowlGait(phase, bones, k, false);
   if (style === 'magician') {
     // A strut with a flourish: high light steps, chest out, the wand arm sweeping up and out with each stride.
     return gaitPose(phase, bones, {
@@ -990,6 +1035,7 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
     style === 'storm' ||
     style === 'gunslinger' ||
     style === 'crawler' ||
+    style === 'prowl' ||
     style === 'temporal' ||
     style === 'calligrapher' ||
     style === 'magician' ||
@@ -1400,6 +1446,7 @@ export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'b
   if (style === 'psychic' || style === 'aerial') return hoverGait(phase, bones, style, 0.7);
   if (style === 'fourarm') return fourArmGait(runningPose(phase, bones, runStyleFor(style, false)), phase, 0.7);
   if (style === 'crawler') return crawlerGait(phase, bones, 1, true);
+  if (style === 'prowl') return prowlGait(phase, bones, 1, true);
   return runningPose(phase, bones, runStyleFor(style, false));
 }
 
@@ -1408,6 +1455,7 @@ export function sprintPose(phase: number, bones: BoneLengths, style: IdleStyle =
   if (style === 'psychic' || style === 'aerial') return hoverGait(phase, bones, style, 1);
   if (style === 'fourarm') return fourArmGait(runningPose(phase, bones, runStyleFor(style, true)), phase, 1);
   if (style === 'crawler') return crawlerGait(phase, bones, 1.2, true);
+  if (style === 'prowl') return prowlGait(phase, bones, 1.2, true);
   return runningPose(phase, bones, runStyleFor(style, true));
 }
 

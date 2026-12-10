@@ -2918,12 +2918,12 @@ export function shrugPose(base: Pose, k: number): Pose {
   return blendPose(base, set, ease(Math.min(1, Math.max(0, k))));
 }
 
-/** What a Gutrot minion is doing (the pouncer's crouch, leap and bite; the Bloat's rearing back and vomit). */
-export type MinionPoseKind = 'crouch' | 'leap' | 'bite' | 'rear' | 'vomit';
+/** What a Gutrot minion is doing (the pouncer's crouch, leap and bite), or Gutrot himself spitting acid (Vomit Spill). */
+export type MinionPoseKind = 'crouch' | 'leap' | 'bite' | 'vomit';
 
 /**
  * Gutrot's minions' poses (owner, 10/12/2026). Crouch: coiled low over bent legs, both hands on the floor ahead. Leap: stretched out flat in the air, arms
- * reaching, legs trailing. Bite: clinging on, head driving in and out. Rear: the Bloat's head and chest thrown back, belly out, arms wide. Vomit: doubled over,
+ * reaching, legs trailing. Bite: clinging on, head driving in and out. Vomit: doubled over,
  * the head down and forward, shuddering with each heave.
  */
 export function minionPose(base: Pose, kind: MinionPoseKind, timeS: number): Pose {
@@ -2961,16 +2961,6 @@ export function minionPose(base: Pose, kind: MinionPoseKind, timeS: number): Pos
       legBack: limb(-20, -62),
     };
   }
-  if (kind === 'rear')
-    return {
-      ...base,
-      lean: deg(22),
-      head: deg(-30),
-      armFront: limb(48, 18),
-      armBack: limb(-44, 22),
-      legFront: limb(26, -30),
-      legBack: limb(-22, -26),
-    };
   const heave = Math.sin(timeS * 14) * 0.5 + 0.5;
   return {
     ...base,

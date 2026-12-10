@@ -51,12 +51,8 @@ import gutrotCharacter from '../data/characters/gutrot/character.json';
 import gutrotEffects from '../data/characters/gutrot/effects.json';
 import gutrotMoveset from '../data/characters/gutrot/moveset.json';
 import gutrotStats from '../data/characters/gutrot/stats.json';
-import gutrotBloatAi from '../data/characters/gutrot-bloat/ai.json';
-import gutrotBloatCharacter from '../data/characters/gutrot-bloat/character.json';
-import gutrotBloatEffects from '../data/characters/gutrot-bloat/effects.json';
-import gutrotBloatMoveset from '../data/characters/gutrot-bloat/moveset.json';
-import gutrotBloatStats from '../data/characters/gutrot-bloat/stats.json';
 import gutrotPouncerAi from '../data/characters/gutrot-pouncer/ai.json';
+import ripperAnimation from '../data/characters/gutrot-pouncer/animation-profile.json';
 import gutrotPouncerCharacter from '../data/characters/gutrot-pouncer/character.json';
 import gutrotPouncerEffects from '../data/characters/gutrot-pouncer/effects.json';
 import gutrotPouncerMoveset from '../data/characters/gutrot-pouncer/moveset.json';
@@ -258,7 +254,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathCharacter,
     gutrotCharacter,
     gutrotPouncerCharacter,
-    gutrotBloatCharacter,
     gutrotSwarmerCharacter,
     necroCharacter,
     shroudCharacter,
@@ -298,6 +293,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     rampageAnimation,
     goliathAnimation,
     gutrotAnimation,
+    ripperAnimation,
     zombieAnimation,
     necroAnimation,
     shroudAnimation,
@@ -329,7 +325,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathMoveset,
     gutrotMoveset,
     gutrotPouncerMoveset,
-    gutrotBloatMoveset,
     gutrotSwarmerMoveset,
     necroMoveset,
     shroudMoveset,
@@ -366,7 +361,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathStats,
     gutrotStats,
     gutrotPouncerStats,
-    gutrotBloatStats,
     gutrotSwarmerStats,
     necroStats,
     shroudStats,
@@ -404,7 +398,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathEffects,
     gutrotEffects,
     gutrotPouncerEffects,
-    gutrotBloatEffects,
     gutrotSwarmerEffects,
     necroEffects,
     shroudEffects,
@@ -472,7 +465,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathAi,
     gutrotAi,
     gutrotPouncerAi,
-    gutrotBloatAi,
     gutrotSwarmerAi,
     necroAi,
     shroudAi,

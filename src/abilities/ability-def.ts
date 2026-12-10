@@ -428,22 +428,6 @@ export interface SummonSpec {
     readonly tackle: AbilityPayload;
     readonly bite: AbilityPayload;
   };
-  /**
-   * Gutrot's Vomit Spill (owner, 10/12/2026): a fat zombie walks at its target. Once within `triggerRangeM` a reaction window of `windowS` opens; if the
-   * target hits it inside the window it rears back for `windupS` and vomits acid in a cone `rangeM` long for `vomitS`: the `payload` (direct damage,
-   * weakness, acid chip damage). If the window runs out untouched it keeps walking, never vomits, and goes with its time like any minion.
-   */
-  readonly vomit?: {
-    readonly triggerRangeM: number;
-    readonly windowS: number;
-    readonly windupS: number;
-    readonly vomitS: number;
-    readonly rangeM: number;
-    readonly coneRad: number;
-    readonly payload: AbilityPayload;
-    /** How the acid looks where it lands (colours and splash). */
-    readonly look?: MagicLook;
-  };
 }
 
 /**
@@ -1029,6 +1013,20 @@ export interface BuffDelivery {
    * that gets through ends it; otherwise it lasts exactly the buff's `durationS` (nothing refreshes or extends it).
    */
   readonly batForm?: { readonly sizeFactor: number };
+  /**
+   * Vomit Spill (Gutrot, owner 10/12/2026): while the buff lasts, every blow an enemy lands on the caster makes him spit acid back at that enemy, in a
+   * cone `rangeM` long and `coneRad` wide (the `payload`: direct damage, weakness, acid chip damage). The spit shows for `spitS`, and he spits no more
+   * often than every `gapS`. No minion is raised.
+   */
+  readonly spitBack?: {
+    readonly rangeM: number;
+    readonly coneRad: number;
+    readonly spitS: number;
+    readonly gapS: number;
+    readonly payload: AbilityPayload;
+    /** How the acid looks where it lands (colours and splash). */
+    readonly look?: MagicLook;
+  };
   /** The caster is drawn with dark skin and blue flames while it lasts (Inferno's Blue Inferno). */
   readonly blueFlames?: boolean;
   /**
