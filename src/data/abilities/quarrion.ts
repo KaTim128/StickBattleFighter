@@ -85,7 +85,7 @@ const groundStep: AbilityDef = {
   name: 'Ground Step',
   label: 'STEP',
   description:
-    'Stands his ground and stamps {delivery.steps} times, {delivery.stepS|secs} apart, raising a straight line of stone slabs toward the enemy, one further on with each step, up to {delivery.steps} slabs long. Whoever is standing in a slab as it rises takes {payload.damage} damage once and is thrown along the line. The slabs sink after {delivery.lingerS|secs}.',
+    'Stands his ground and stamps {delivery.steps} times, {delivery.stepS|secs} apart, raising a straight line of stone slabs toward the enemy, one further on with each step, up to {delivery.steps} slabs long. The slabs rise as one solid ridge that nobody can walk through. Whoever is standing where it rises takes {payload.damage} damage once, is knocked down and thrown clear. Furniture there is knocked aside or broken. The ridge sinks after {delivery.lingerS|secs}.',
   icon: 'ground-step',
   slot: 'a3',
   staminaCost: 25,
@@ -95,7 +95,7 @@ const groundStep: AbilityDef = {
   aimRangeM: 10,
   moveFactor: 0,
   interruptible: true,
-  payload: { damage: 34, knockbackMps: 5, heavy: false, strength: 800, impact: 'knuckle-heavy' },
+  payload: { damage: 34, knockbackMps: 5, heavy: true, strength: 800, impact: 'knuckle-heavy' },
   delivery: { type: 'groundStep', steps: 7, stepS: 0.22, segM: 1.2, startM: 1.2, widthM: 1.5, lingerS: 1.2 },
   vfx: 'stone-step',
   sfx: { cast: 'stone-stomp', release: 'stone-step-thud', impact: 'stone-step-hit' },

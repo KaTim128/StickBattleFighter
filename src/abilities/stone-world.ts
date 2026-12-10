@@ -85,6 +85,7 @@ export interface StoneSlab {
 }
 
 export interface StoneLine {
+  readonly id: string;
   readonly casterId: string;
   readonly def: AbilityDef;
   readonly spec: GroundStepDelivery;
@@ -92,6 +93,8 @@ export interface StoneLine {
   readonly originY: number;
   readonly dirX: number;
   readonly dirY: number;
+  /** How far along the line the ground is clear (a wall or furniture ahead ends the ridge there), checked once when it starts, before any slab is solid. */
+  readonly limitM: number;
   readonly slabs: StoneSlab[];
   ageS: number;
   /** The line stopped early (a wall, a piece of furniture). */
@@ -310,8 +313,15 @@ export class StoneWorld {
       }
       case 'groundStep': {
         for (let i = this.lines.length - 1; i >= 0; i--)
-          if (this.lines[i]!.casterId === casterId) this.lines.splice(i, 1);
+          if (this.lines[i]!.casterId === casterId) {
+            this.dropLine(this.lines[i]!, host);
+            this.lines.splice(i, 1);
+          }
+        const total = d.startM + (d.steps - 1) * d.segM + d.segM * 0.5;
+        const ahead = host.blocked({ x: at.x, y: at.y }, { x: at.x + dir.x * total, y: at.y + dir.y * total });
         this.lines.push({
+          limitM: ahead === null ? Number.POSITIVE_INFINITY : ahead * total,
+          id: `stone-line-${++this.seq}`,
           casterId,
           def,
           spec: d,
@@ -741,18 +751,32 @@ export class StoneWorld {
 
   // ------------------------------------------------------------------ the step line
 
+  /** The ids of the physics solids a line's slabs stand for. */
+  private slabSolidId(l: StoneLine, index: number): string {
+    return `${l.id}:${index}`;
+  }
+
+  /** The ridge goes: every slab's solid leaves the physics world with it. */
+  private dropLine(l: StoneLine, host: AbilityHost | null): void {
+    if (!host) return;
+    for (const s of l.slabs) host.solid?.(this.slabSolidId(l, s.index), null);
+  }
+
   private stepLine(l: StoneLine, dtS: number, host: AbilityHost): boolean {
     const d = l.spec;
     l.ageS += dtS;
-    for (const s of l.slabs) s.ageS += dtS;
+    for (const s of l.slabs) {
+      s.ageS += dtS;
+      // A slab that has sunk away is no longer in the way.
+      if (s.ageS >= d.lingerS + PILLAR_SINK_S * 0.5) host.solid?.(this.slabSolidId(l, s.index), null);
+    }
     // One stamp, then the next slab: they come one after another down the single straight line he aimed along.
     while (!l.stopped && l.slabs.length < d.steps && l.ageS >= l.slabs.length * d.stepS) {
       const i = l.slabs.length;
       const dist = d.startM + i * d.segM;
       const cx = l.originX + l.dirX * dist;
       const cy = l.originY + l.dirY * dist;
-      const prev = i === 0 ? { x: l.originX, y: l.originY } : l.slabs[i - 1]!;
-      if (host.blocked({ x: prev.x, y: prev.y }, { x: cx, y: cy }) !== null) {
+      if (dist + d.segM * 0.5 > l.limitM) {
         l.stopped = true;
         break;
       }
@@ -767,13 +791,37 @@ export class StoneWorld {
         y: cy,
         radiusM: d.widthM,
       });
+      // Whoever stands where the rock rises is struck once and thrown clear to the side they were on (never along the line, which would keep them inside the
+      // ridge); a body that dodges is still set down just outside it, so nobody is ever left inside the solid.
+      const half = d.segM * 0.5;
+      const perp = { x: -l.dirY, y: l.dirX };
       for (const f of this.enemies(l.casterId, host)) {
-        if (l.struck.has(f.id)) continue;
-        if (boxDistance(cx, cy, l.dirX, l.dirY, d.segM * 0.6, d.widthM * 0.5, f.x, f.y) >= f.radiusM) continue;
-        if (this.strike(host, l.casterId, l.def, f, l.def.payload, { x: l.dirX, y: l.dirY })) l.struck.add(f.id);
+        if (boxDistance(cx, cy, l.dirX, l.dirY, half, d.widthM * 0.5, f.x, f.y) >= f.radiusM) continue;
+        const side = (f.x - cx) * perp.x + (f.y - cy) * perp.y >= 0 ? 1 : -1;
+        const out = { x: perp.x * side, y: perp.y * side };
+        if (!l.struck.has(f.id) && this.strike(host, l.casterId, l.def, f, l.def.payload, out)) l.struck.add(f.id);
+        host.nudge?.(f.id, { x: out.x * 8, y: out.y * 8 });
       }
+      // Furniture and doors where it rises are knocked about or broken by the same blow.
+      host.hitEnvironment(
+        l.casterId,
+        { x: cx, y: cy },
+        d.widthM * 0.5 + 0.2,
+        l.def.payload,
+        { x: l.dirX, y: l.dirY },
+        false,
+      );
+      host.solid?.(this.slabSolidId(l, i), {
+        x: cx,
+        y: cy,
+        halfD: half,
+        halfW: d.widthM * 0.5,
+        angleRad: Math.atan2(l.dirY, l.dirX),
+      });
     }
-    return this.lineDone(l) && l.ageS >= (l.slabs.length - 1) * d.stepS + d.lingerS + PILLAR_SINK_S;
+    const done = this.lineDone(l) && l.ageS >= (l.slabs.length - 1) * d.stepS + d.lingerS + PILLAR_SINK_S;
+    if (done) this.dropLine(l, host);
+    return done;
   }
 
   // ------------------------------------------------------------------ fist
@@ -965,7 +1013,11 @@ export class StoneWorld {
       else this.walls.splice(i, 1);
     }
     for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i]!.casterId === casterId) this.rocks.splice(i, 1);
-    for (let i = this.lines.length - 1; i >= 0; i--) if (this.lines[i]!.casterId === casterId) this.lines.splice(i, 1);
+    for (let i = this.lines.length - 1; i >= 0; i--)
+      if (this.lines[i]!.casterId === casterId) {
+        this.dropLine(this.lines[i]!, host);
+        this.lines.splice(i, 1);
+      }
     for (let i = this.fists.length - 1; i >= 0; i--) if (this.fists[i]!.casterId === casterId) this.fists.splice(i, 1);
     for (let i = this.hands.length - 1; i >= 0; i--) {
       const h = this.hands[i]!;

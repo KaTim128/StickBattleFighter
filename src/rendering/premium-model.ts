@@ -3701,10 +3701,10 @@ export class PremiumModel {
           [0.14, 0.96],
           [0.3, 1.0],
           [0.55, 1.0],
-          [0.78, 0.98],
-          [0.92, 0.86],
-          [1.02, 0.62],
-          [1.09, 0.4],
+          [0.74, 0.96],
+          [0.86, 0.84],
+          [0.95, 0.62],
+          [1.0, 0.42],
         ]
       : brute
         ? [
@@ -4042,10 +4042,10 @@ export class PremiumModel {
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const across = (t * 2 - 1) * 1.5 * w;
-      const spike = i % 2 === 0 ? 1.0 : 0.3;
+      const spike = i % 2 === 0 ? 0.4 : 0.12;
       pts.push(
-        c0.x + f.nx * side * across + f.ux * w * (0.2 - Math.abs(t - 0.5) * 0.5 + spike),
-        c0.y + f.ny * side * across + f.uy * w * (0.2 - Math.abs(t - 0.5) * 0.5 + spike),
+        c0.x + f.nx * side * across + f.ux * w * (0.05 - Math.abs(t - 0.5) * 0.5 + spike),
+        c0.y + f.ny * side * across + f.uy * w * (0.05 - Math.abs(t - 0.5) * 0.5 + spike),
       );
     }
     for (let i = n; i >= 0; i--) {

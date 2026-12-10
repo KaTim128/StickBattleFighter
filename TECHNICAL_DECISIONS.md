@@ -1994,3 +1994,11 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - `premium-model.ts`: outline widths use `ow = w * min(bulk, 1.15)` so broad builds (Gutrot, Titan, Bohemeth, Goliath) keep the outline thickness of the rest of the roster; Gutrot's loincloth strips are narrower with a thinner edge.
 - Bug: a piece lifted again after it fell on its side kept its `roll`, so its lift ran sideways along the tilt and it looked stuck on the floor. `ArenaProps.pickUp` now resets roll, roll speed and flat; regression test in `throwing.test.ts`.
 - Not verified: real phones; the live House camera from every angle.
+
+### TD-258 (12/12/2026): Quarrion Ground Step as one solid ridge; Gutrot chest; menu update note
+- Ground Step: the slabs are now real physics solids (one `host.solid` box per slab, ids `<line>:<index>`, contiguous because each is `segM` long), so no body or shot crosses the ridge; they are released when each slab sinks and when the line ends or its caster falls (`dropLine`). Whether the ground ahead is clear is checked once when the line starts (`limitM`), before any slab is solid. Whoever stands where a slab rises is struck once (payload now `heavy`, so it knocks down) and thrown clear to the side they were on, never along the line; a body that dodges is still moved out; furniture there goes through `hitEnvironment`. Damage, knockback and cooldown values are unchanged.
+- Drawing (`stone-vfx.ts`): one tapered ridge with a shared crest profile, per-piece depth layers so fighters in front of or behind any part draw correctly, outlines only on the long edges.
+- Gutrot: the torso profile stops at the chest top and the fur collar spikes are lower, so nothing rises over the head.
+- Main menu: `src/data/presentation/updates.ts` holds the newest update note; the title screen shows it top left as a tag that unfolds on tap. Add a new entry at the top of `UPDATES` with every update.
+- `PROTOCOL_VERSION` 29 to 30 (the ridge changes the simulation).
+- Not verified: other stone abilities (Ground Wall already a solid; boulders stop at solids through the shared ray test), real phones, a two-player online match (the solids go through the same host hook the Ground Wall already used online).

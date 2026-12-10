@@ -889,6 +889,15 @@
       .fe-plate .fe-lock { margin-left: auto; flex-shrink: 0; white-space: nowrap; padding: 0 0.45em 0 0; /* italic overhang: never clipped by the slanted edge */ background: none; font: italic 800 clamp(9px, calc(1 * var(--vw, 1vw)), 12px) system-ui, sans-serif; letter-spacing: 0.08em; color: #a9a3b2; }
       .fe-plate .fe-lock::before { content: '🔒 '; }
       .fe-title .fe-player { position: absolute; right: calc(66px + env(safe-area-inset-right)); top: 16px; z-index: 6; padding: 5px 10px; border-radius: 8px; background: rgba(10, 6, 16, 0.75); font: 700 12px system-ui, sans-serif; letter-spacing: 0.08em; }
+      .fe-title .fe-updates { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: 14px; z-index: 6; width: min(300px, 42vw); max-height: 70vh; overflow-y: auto; border-radius: 8px; background: rgba(10, 6, 16, 0.8); border: 1px solid rgba(255, 138, 61, 0.45); font: 500 11px/1.35 system-ui, sans-serif; color: #e8e2ee; }
+      .fe-updates-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; background: none; color: inherit; font: 700 11px system-ui, sans-serif; letter-spacing: 0.06em; text-align: left; cursor: pointer; }
+      .fe-updates-tag { padding: 2px 6px; border-radius: 4px; background: #ff8a3d; color: #1b0f05; font: 900 9px system-ui, sans-serif; letter-spacing: 0.14em; }
+      .fe-updates-list { margin: 0; padding: 0 10px 8px 22px; }
+      .fe-updates-list li { margin: 0 0 4px; }
+      .fe-updates.folded { width: auto; max-width: 62vw; }
+      .fe-updates.folded .fe-updates-list { display: none; }
+      .fe-updates.folded .fe-updates-head strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      html.short .fe-title .fe-updates { max-height: 80vh; font-size: 10px; }
       .fe-player-label, .fe-who .fe-player-label { margin-right: 8px; padding: 2px 6px; border-radius: 4px; background: #ff8a3d; color: #1b0f05; font: 900 10px system-ui, sans-serif; letter-spacing: 0.14em; }
       .fe-embers { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
       .fe-ember { position: absolute; bottom: -10px; width: 4px; height: 4px; border-radius: 50%; background: #ffb060; box-shadow: 0 0 8px 2px rgba(255, 120, 40, 0.8); opacity: 0; animation: fe-rise linear infinite; }

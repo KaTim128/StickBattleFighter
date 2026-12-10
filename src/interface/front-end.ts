@@ -8,6 +8,7 @@ import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
 import { images, registerBuiltIn } from '../assets/image-store';
 import { RATING_KEYS, RATING_LABELS } from '../characters/ratings';
+import { LATEST_UPDATE } from '../data/presentation/updates';
 import { MODES, modeEnabled, visibleModes } from '../modes/registry';
 import { draftPool } from '../modes/team/team-battle';
 import type { OnlineFightInfo } from '../online/online-client';
@@ -491,6 +492,18 @@ export class FrontEnd {
       this.makeNameEditable(who);
       sec.append(who);
     }
+    // What the newest update changed (owner, 12/12/2026), top left; a small tag, folded until tapped so it never covers the logo or the menu.
+    const note = el('aside', 'fe-updates folded');
+    note.dataset.updates = LATEST_UPDATE.date;
+    const head = button('fe-updates-head', '', () => note.classList.toggle('folded'));
+    head.append(
+      el('span', 'fe-updates-tag', 'UPDATED'),
+      el('strong', '', `${LATEST_UPDATE.date} · ${LATEST_UPDATE.title}`),
+    );
+    const list = el('ul', 'fe-updates-list');
+    for (const text of LATEST_UPDATE.items) list.append(el('li', '', text));
+    note.append(head, list);
+    sec.append(note);
     sec.prepend(art, embers);
   }
 
