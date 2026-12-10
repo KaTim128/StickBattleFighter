@@ -1260,6 +1260,8 @@ function sleeveQuad(g: Graphics, p: Point, q: Point, ra: number, rb: number, col
 /** An oval centred at c, its long axis along (ux, uy), half-lengths a (along) and b (across). */
 /** The mask's lean (its oval axes): a little forward, so the face tips down. */
 const MASK_TILT = 0.34;
+/** The widest build whose outline grows with its bulk: broader fighters keep this outline so every outline looks the same. */
+const OUTLINE_BULK_CAP = 1.15;
 
 function oval(g: Graphics, c: Point, ux: number, uy: number, a: number, b: number, colour: number, alpha = 1): void {
   const pts: number[] = [];
@@ -1308,6 +1310,8 @@ export class PremiumModel {
 
   /** Local light direction (toward the light): up and to the screen's left whichever way he faces. */
   private lx = -0.55;
+  /** Outline width unit: the model width, but a broad build keeps the thin outline of the rest of the roster. */
+  private ow = 0;
   private ly = -0.83;
   private st!: PremiumDrawState;
 
@@ -1318,6 +1322,8 @@ export class PremiumModel {
   draw(g: Graphics, fire: Graphics, s: Skel, st: PremiumDrawState): void {
     // The model's width unit is the rig's thin limb line times the skin's build.
     this.st = { ...st, w: st.w * this.skin.bulk };
+    // A broad build is wider, but its outline stays as thin as the rest of the roster's (owner, 12/12/2026).
+    this.ow = st.w * Math.min(this.skin.bulk, OUTLINE_BULK_CAP);
     this.lx = -0.55 * st.facing;
     this.ly = -0.83;
     if ((st.batForm ?? 0) > 0.5 && this.skin.cape) {
@@ -1590,7 +1596,7 @@ export class PremiumModel {
     const cy = s.chest.y - 0.05;
     const r = 0.46;
     fire.circle(cx, cy, r * 1.15).fill({ color: cd.cyan, alpha: 0.1 });
-    g.circle(cx, cy, r + w * 0.15).fill(this.c(this.P.outline));
+    g.circle(cx, cy, r + this.ow * 0.15).fill(this.c(this.P.outline));
     g.circle(cx, cy, r).fill({ color: this.c(cd.bronze), alpha: 0.28 });
     g.circle(cx, cy, r).stroke({ width: w * 0.2, color: this.c(cd.bronze), alpha: 0.9 });
     for (let i = 0; i < 12; i++) {
@@ -2712,7 +2718,7 @@ export class PremiumModel {
         tipY + w * 0.1,
       ];
       g.poly(pts).fill(this.c(far ? t.shade : t.cloth));
-      g.poly(pts).stroke({ width: w * 0.22, color: this.c(this.P.outline), join: 'round' });
+      g.poly(pts).stroke({ width: this.ow * 0.22, color: this.c(this.P.outline), join: 'round' });
       g.moveTo(tipX - half * 0.9, tipY + w * 0.1)
         .lineTo(tipX + half * 0.9, tipY)
         .stroke({ width: w * 0.14, color: this.c(t.trim) });
@@ -3049,7 +3055,7 @@ export class PremiumModel {
    * on the shadow edge. `far` darkens it (the limb on the far side of the body).
    */
   private flesh(g: Graphics, p: Point, q: Point, ra: number, rb: number, far: boolean): void {
-    const o = this.st.w * 0.32;
+    const o = this.ow * 0.32;
     const base = this.c(far ? this.P.skinBack : this.P.skin);
     capsule(g, p, q, ra + o, rb + o, this.c(this.P.outline));
     capsule(g, p, q, ra, rb, base);
@@ -3134,7 +3140,7 @@ export class PremiumModel {
   /** A ball joint (mannequin skins): a shaded sphere at the joint. */
   private joint(g: Graphics, c: Point, r: number, far: boolean): void {
     if (!this.skin.gear.joints) return;
-    g.circle(c.x, c.y, r + this.st.w * 0.2).fill(this.c(this.P.outline));
+    g.circle(c.x, c.y, r + this.ow * 0.2).fill(this.c(this.P.outline));
     g.circle(c.x, c.y, r).fill(this.c(far ? toward(this.P.armour, 0x000000, 0.25) : this.P.armour));
     g.circle(c.x + this.lx * r * 0.3, c.y + this.ly * r * 0.3, r * 0.45).fill({
       color: this.c(this.P.armourLit),
@@ -3220,7 +3226,7 @@ export class PremiumModel {
       a.x - u.nx * (w * 0.5 + grow),
       a.y - u.ny * (w * 0.5 + grow),
     ];
-    g.poly(pts(w * 0.22)).fill(this.c(this.P.outline));
+    g.poly(pts(this.ow * 0.22)).fill(this.c(this.P.outline));
     g.poly(pts(0)).fill(this.c(far ? this.P.skinBack : this.P.skin));
     band(g, a, b, w * 0.5, w * flare, -this.litSide(a, b), 0.2, 1, this.c(this.P.skinShade), 0.8);
     const trim = this.skin.garment?.trim;
@@ -3243,7 +3249,7 @@ export class PremiumModel {
         color: this.P.glow as number,
         alpha: (far ? 0.12 : 0.22) * (0.8 + 0.2 * Math.sin(this.st.t * 9)),
       });
-    oval(g, c, u.ux, u.uy, r * 1.1 + w * 0.28, r + w * 0.28, this.c(this.P.outline));
+    oval(g, c, u.ux, u.uy, r * 1.1 + this.ow * 0.28, r + this.ow * 0.28, this.c(this.P.outline));
     oval(g, c, u.ux, u.uy, r * 1.1, r, this.c(far ? toward(handColour, 0x000000, 0.2) : handColour));
     if (this.skin.heavyBuild) return;
     oval(
@@ -3440,7 +3446,7 @@ export class PremiumModel {
       pts.push(back - grow, hemY - w * 0.25 + sway(5));
       return pts;
     };
-    g.poly(shape(w * 0.22)).fill(this.c(this.P.outline));
+    g.poly(shape(this.ow * 0.22)).fill(this.c(this.P.outline));
     g.poly(shape(0)).fill(this.c(cloth));
     // The lining inside: the darkest tone, filling the interior the legs stand in.
     const lining = [
@@ -3491,7 +3497,7 @@ export class PremiumModel {
         h0 - grow,
         hy - w * 0.05,
       ];
-      g.poly(pts(w * 0.2)).fill(this.c(this.P.outline));
+      g.poly(pts(this.ow * 0.2)).fill(this.c(this.P.outline));
       g.poly(pts(0)).fill(this.c(cloth));
       // The edge facing the opening catches the light; the outer edge falls into shade.
       const inner = x1 === Math.max(x0, x1) && lit;
@@ -3582,7 +3588,7 @@ export class PremiumModel {
       pts.push(left - grow, hem - w * 0.1);
       return pts;
     };
-    g.poly(shape(w * 0.24)).fill(this.c(this.P.outline));
+    g.poly(shape(this.ow * 0.24)).fill(this.c(this.P.outline));
     g.poly(shape(0)).fill(this.c(cloth));
     // Shade the side away from the light, light the near panel, rim the far edge.
     const lightRight = this.lx > 0;
@@ -3627,7 +3633,7 @@ export class PremiumModel {
       [0, -w * 0.2, w * 0.62],
       [w * 0.28, -w * 0.3, w * 0.48],
     ] as const) {
-      g.circle(sh.x + dx, sh.y + dy, r + w * 0.2).fill(this.c(this.P.outline));
+      g.circle(sh.x + dx, sh.y + dy, r + this.ow * 0.2).fill(this.c(this.P.outline));
       g.circle(sh.x + dx, sh.y + dy, r).fill(this.c(bone));
       g.circle(sh.x + dx + this.lx * r * 0.25, sh.y + dy + this.ly * r * 0.25, r * 0.45).fill({
         color: 0xffffff,
@@ -3666,7 +3672,7 @@ export class PremiumModel {
   /** The neck, for skins whose head the view draws (its own head style sits on top). */
   private neck(g: Graphics, s: Skel): void {
     const w = this.st.w;
-    capsule(g, s.neck, s.head, w * 0.42 + w * 0.3, w * 0.4 + w * 0.3, this.c(this.P.outline));
+    capsule(g, s.neck, s.head, w * 0.42 + this.ow * 0.3, w * 0.4 + this.ow * 0.3, this.c(this.P.outline));
     capsule(g, s.neck, s.head, w * 0.42, w * 0.4, this.c(this.P.skin));
   }
 
@@ -3757,11 +3763,11 @@ export class PremiumModel {
         bellyShape.c,
         u.nx * fwd,
         u.ny * fwd,
-        bellyShape.rx + w * 0.3,
-        bellyShape.ry + w * 0.3,
+        bellyShape.rx + this.ow * 0.3,
+        bellyShape.ry + this.ow * 0.3,
         this.c(this.P.outline),
       );
-    g.poly(outline(w * 0.32)).fill(this.c(this.P.outline));
+    g.poly(outline(this.ow * 0.32)).fill(this.c(this.P.outline));
     g.poly(outline(0)).fill(this.c(this.P.skin));
     if (this.skin.noLegs) {
       // Torn in half: a ragged stump below the hips, the raw dark flesh showing inside it.
@@ -3784,7 +3790,7 @@ export class PremiumModel {
     // Trapezius up into the neck (a brute's is part of the profile's slope).
     const neckTop = lerp(top, s.neck, 0.9);
     if (!brute) {
-      capsule(g, top, neckTop, w * 0.62 + w * 0.3, w * 0.42 + w * 0.3, this.c(this.P.outline));
+      capsule(g, top, neckTop, w * 0.62 + this.ow * 0.3, w * 0.42 + this.ow * 0.3, this.c(this.P.outline));
       capsule(g, top, neckTop, w * 0.62, w * 0.42, this.c(this.P.skin));
       band(g, top, neckTop, w * 0.62, w * 0.42, -this.litSide(top, neckTop), 0.2, 1, this.c(this.P.skinShade), 0.8);
     }
@@ -3873,7 +3879,7 @@ export class PremiumModel {
         const b = { x: p0.x + u.nx * w * 0.95 * fwd + u.ux * w * 0.05, y: p0.y + u.ny * w * 0.95 * fwd - w * 0.06 };
         g.moveTo(a.x, a.y)
           .lineTo(b.x, b.y)
-          .stroke({ width: w * 0.24, color: this.c(this.P.outline), cap: 'round' });
+          .stroke({ width: this.ow * 0.24, color: this.c(this.P.outline), cap: 'round' });
         g.moveTo(a.x, a.y)
           .lineTo(b.x, b.y)
           .stroke({ width: w * 0.15, color: this.c(bone), cap: 'round' });
@@ -3984,7 +3990,7 @@ export class PremiumModel {
       // The mannequin's hip ball, in front of the pelvis.
       const hb = at(-0.02, 0.3);
       const pr = w * 0.62;
-      g.circle(hb.x, hb.y, pr + w * 0.28).fill(this.c(this.P.outline));
+      g.circle(hb.x, hb.y, pr + this.ow * 0.28).fill(this.c(this.P.outline));
       g.circle(hb.x, hb.y, pr).fill(this.c(this.P.skin));
       g.circle(hb.x + this.lx * pr * 0.3, hb.y + this.ly * pr * 0.3, pr * 0.55).fill({
         color: this.c(this.P.skinLit),
@@ -4049,7 +4055,7 @@ export class PremiumModel {
     }
     g.poly(pts)
       .fill(fur)
-      .stroke({ width: w * 0.22, color: edge, join: 'round' });
+      .stroke({ width: this.ow * 0.2, color: edge, join: 'round' });
     for (const t of [0.2, 0.5, 0.8]) {
       const across = (t * 2 - 1) * 1.5 * w;
       g.circle(c0.x + f.nx * side * across, c0.y + f.ny * side * across, w * 0.2).fill({ color: patch, alpha: 0.9 });
@@ -4063,10 +4069,10 @@ export class PremiumModel {
       const t = i / (strips - 1);
       const x = hip.x + (t - 0.5) * 2 * spread;
       const drop = len * (0.65 + (0.35 * ((i * 7) % 5)) / 4);
-      const half = spread / strips;
-      g.poly([x - half, hip.y, x + half, hip.y, x + half * 0.2, hip.y + drop])
+      const half = (spread / strips) * 0.5;
+      g.poly([x - half, hip.y, x + half, hip.y, x + half * 0.15, hip.y + drop])
         .fill(fur)
-        .stroke({ width: w * 0.12, color: edge, join: 'round' });
+        .stroke({ width: this.ow * 0.1, color: edge, join: 'round' });
     }
     g.circle(hip.x - spread * 0.4, hip.y + len * 0.4, w * 0.22).fill({ color: patch, alpha: 0.9 });
     g.circle(hip.x + spread * 0.5, hip.y + len * 0.3, w * 0.18).fill({ color: patch, alpha: 0.9 });
@@ -4109,14 +4115,14 @@ export class PremiumModel {
     const h = s.head;
     // Neck (a brute's thick and short, rising out of the trapezius).
     const nk = style === 'brute' ? 0.62 : 0.42;
-    capsule(g, s.neck, h, w * nk + w * 0.3, w * (nk - 0.02) + w * 0.3, this.c(this.P.outline));
+    capsule(g, s.neck, h, w * nk + this.ow * 0.3, w * (nk - 0.02) + this.ow * 0.3, this.c(this.P.outline));
     capsule(g, s.neck, h, w * nk, w * (nk - 0.02), this.c(this.P.skin));
     shadedBall(
       g,
       h.x,
       h.y - r * 0.05,
       r,
-      w * 0.32,
+      this.ow * 0.32,
       {
         outline: this.c(this.P.outline),
         shade: this.c(this.P.skinShade),

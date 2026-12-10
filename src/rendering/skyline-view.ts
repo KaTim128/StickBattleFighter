@@ -11,7 +11,9 @@ import { drawStreetScene, SCENE_REACH_M } from './street-scene';
  */
 const MARGIN_M = SCENE_REACH_M;
 /** Towers on the far side of the glass are 14 to 46 m tall; roofs below the penthouse sit this far under the floor. */
-const BELOW_M = -3.4;
+const BELOW_M = -0.6;
+/** The ground slab reaches this far north and west so the far towers stand on it, not in the sky. */
+const TOWER_REACH_M = -48;
 
 /** Small deterministic random generator. */
 function rng(seed: number): () => number {
@@ -98,28 +100,30 @@ export function buildSkyline(arena: ArenaLayout): Container {
   const g = new Graphics();
   const r = rng(23);
   const tones = [0xb9c9d8, 0xc7d3de, 0xaebfcf, 0xd5dde4, 0xc2cbd4];
-  // Far, tall, pale towers behind the north and west walls (the haze lightens the distant ones).
-  for (const [alongNorth, rows] of [
-    [true, [-36, -29, -23]],
-    [false, [-36, -29, -23]],
-  ] as const) {
-    rows.forEach((d, row) => {
-      const haze = 1 + row * -0.06;
-      let u = -MARGIN_M - 6;
+  // Far, tall, pale towers behind the north and west walls (the haze lightens the distant ones). Each row is its own strip of ground
+  // (owner, 12/12/2026: buildings must not overlap): the rows are DEPTH_M deep with a gap between them, and a west tower starts beyond its
+  // row's north strip, so no two towers ever share ground.
+  const DEPTH_M = 5;
+  const rowsAt = [-40, -32, -24];
+  rowsAt.forEach((d, row) => {
+    const haze = 1 + row * -0.06;
+    for (const alongNorth of [true, false]) {
+      let u = alongNorth ? d : d + DEPTH_M + 0.8;
       const end = (alongNorth ? w : h) + MARGIN_M + 6;
       while (u < end) {
         const span = 4 + r() * 6;
         const height = 14 + r() * 32;
         const tone = shade(tones[Math.floor(r() * tones.length)]!, haze);
-        if (alongNorth) tower(g, u, d, u + span, d + 5 + r() * 5, BELOW_M - 6, height, tone);
-        else tower(g, d, u, d + 5 + r() * 5, u + span, BELOW_M - 6, height, tone);
-        u += span + 0.6 + r() * 1.6;
+        const depth = DEPTH_M - r();
+        if (alongNorth) tower(g, u, d, u + span, d + depth, BELOW_M - 5, height, tone);
+        else tower(g, d, u, d + depth, u + span, BELOW_M - 5, height, tone);
+        u += span + 0.8 + r() * 1.4;
       }
-    });
-  }
+    }
+  });
   // The streets far below: a ring road, pavements, a playground, homes and shops (street-scene.ts), on a pale slab.
   const street = shade(0xdfe3e6, 1.0);
-  isoBlock(g, -MARGIN_M, -MARGIN_M, w + MARGIN_M, h + MARGIN_M, BELOW_M - 6, BELOW_M - 5, {
+  isoBlock(g, TOWER_REACH_M, TOWER_REACH_M, w + MARGIN_M, h + MARGIN_M, BELOW_M - 6, BELOW_M - 5, {
     colour: street,
     top: street,
     edge: 0,
@@ -127,7 +131,7 @@ export function buildSkyline(arena: ArenaLayout): Container {
   drawStreetScene(g, w, h, BELOW_M - 5);
   // Low pale blocks beyond the south and east edges so the lawn never ends against bare sky.
   for (const [x0, y0, x1, y1] of [
-    [-MARGIN_M, h + MARGIN_M, w + MARGIN_M + 7, h + MARGIN_M + 7],
+    [-MARGIN_M, h + MARGIN_M, w + MARGIN_M, h + MARGIN_M + 7],
     [w + MARGIN_M, -MARGIN_M, w + MARGIN_M + 7, h + MARGIN_M + 7],
   ] as const) {
     const alongX = x1 - x0 > y1 - y0;

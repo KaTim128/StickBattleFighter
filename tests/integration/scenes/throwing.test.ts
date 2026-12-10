@@ -119,6 +119,20 @@ describe('pick up, carry and throw (Phase 7, REQ-PHY-8..10)', () => {
     scenes.clear();
   });
 
+  it('a piece lifted again after it fell on its side is upright overhead, not tilted on the floor (owner, 12/12/2026)', async () => {
+    const { scene, scenes, run, tap, pickUp } = await setup();
+    run(0.1);
+    pickUp();
+    tap(); // throw
+    run(3);
+    const prop = scene.props!.props.find((p) => p.placement.kind === 'office-chair')!;
+    expect(Math.abs(prop.roll)).toBeGreaterThan(0.5); // it lies on its side
+    scene.props!.pickUp(prop, 0, { x: prop.pose.x, y: prop.pose.y, heightM: 1.8 });
+    expect(prop.roll).toBe(0);
+    expect(prop.rollVel).toBe(0);
+    scenes.clear();
+  });
+
   it('the same throw turns the same way every time: the pitch comes from the throw, not chance', async () => {
     const { throwRollRadPs } = await import('../../../src/environment/arena-props');
     const a = throwRollRadPs({ x: 6, y: 0 }, 1.6, 3, 12);

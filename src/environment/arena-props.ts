@@ -516,6 +516,10 @@ export class ArenaProps {
     prop.body = null;
     prop.awake = false;
     prop.looseFall = null;
+    // Lifted again after a fall it was lying on its side: held overhead it is upright, or its drawing would be lifted sideways along the tilt (owner, 12/12/2026).
+    prop.roll = 0;
+    prop.rollVel = 0;
+    prop.flat = false;
     prop.burnS = 0;
     prop.carrier = carrier;
     prop.held = { ...at };

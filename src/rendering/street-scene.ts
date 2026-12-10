@@ -3,14 +3,14 @@ import { isoBlock, shade } from './iso-draw';
 import { iso } from './projection';
 
 /**
- * The neighbourhood round the penthouse's three-storey block (owner, 10/12/2026 and 11/12/2026): the building stands in its own walled grounds with a front
+ * The neighbourhood round the penthouse's three-storey block (owner, 10/12/2026 and 11/12/2026): the building stands in its own open grounds with a front
  * garden, a stone walkway from the door to a gate, and a driveway to a parking pad; a road runs past the east side only, with pavements, kerbs, a centre
  * line, a crossing, lamps and parked cars. Homes face the front street to the south, shops stand beyond the road, and trees are planted only where their
  * crowns clear the buildings. Pure decoration drawn once in the skyline: no bodies, no colliders. Soft, light colours so the fight stays the brightest thing
  * on screen; deterministic.
  */
 /** How far the street scene reaches from the building's walls. */
-export const SCENE_REACH_M = 17;
+export const SCENE_REACH_M = 26;
 const PAVE_M = 2;
 
 const ASPHALT = 0x9aa1a8;
@@ -89,14 +89,6 @@ function lamp(g: Graphics, x: number, y: number, z: number): void {
   const head = iso(x - 0.35, y, z + 4.3);
   g.circle(head.x, head.y, 0.7).fill({ color: 0xfff2b0, alpha: 0.35 });
   g.circle(head.x, head.y, 0.28).fill(0xfff8d2);
-}
-
-/** A bench with a back rest. */
-function bench(g: Graphics, x: number, y: number, z: number): void {
-  isoBlock(g, x - 0.8, y - 0.3, x + 0.8, y + 0.3, z + 0.35, z + 0.5, { colour: 0xb98a5c, edge: 0.25 });
-  isoBlock(g, x - 0.8, y - 0.3, x + 0.8, y - 0.2, z + 0.5, z + 1.0, { colour: 0xb98a5c, edge: 0.25 });
-  for (const sx of [-0.65, 0.65])
-    isoBlock(g, x + sx - 0.05, y - 0.2, x + sx + 0.05, y + 0.2, z, z + 0.35, { colour: 0x4d5560, edge: 0 });
 }
 
 /** A house: walls with windows and a door on the faces the camera sees, a pitched roof along x. */
@@ -187,18 +179,13 @@ function shop(
   isoBlock(g, x1, y0 + 1, x1 + 0.02, y1 - 1, z + 0.6, z + 1.8, { colour: shade(0xcfe6f2, 0.85), edge: 0.2 });
 }
 
-/** A hedge: a dark green, rounded-looking block. */
-function hedge(g: Graphics, x0: number, y0: number, x1: number, y1: number, z: number): void {
-  isoBlock(g, x0, y0, x1, y1, z, z + 0.9, { colour: 0x5f9a56, top: 0x74b268, edge: 0.15 });
-}
-
-/** The three-storey block the penthouse sits on: pale walls, a band of windows per floor on the two faces the camera sees, a door and a canopy on the south face. */
+/** The two-storey block the penthouse sits on: pale walls, a band of windows per floor on the two faces the camera sees, a door and a canopy on the south face. */
 function towerBody(g: Graphics, w: number, h: number, z: number): void {
   const wall = 0xece7dc;
   isoBlock(g, 0, 0, w, h, z, -0.2, { colour: wall, top: wall, edge: 0.25 });
   const glass = 0xaed0e6;
   const doorX = w * 0.5;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     const zz = z + 0.8 + i * 2.7;
     for (let x = 1.2; x < w - 1.6; x += 2.4) {
       if (i === 0 && Math.abs(x + 0.75 - doorX) < 2.4) continue;
@@ -220,40 +207,48 @@ function towerBody(g: Graphics, w: number, h: number, z: number): void {
  */
 export function drawStreetScene(g: Graphics, w: number, h: number, z: number): void {
   const R = SCENE_REACH_M;
-  // The lot (owner, 11/12/2026): the penthouse stands in its own walled grounds. A road runs past the EAST side only; the south is the front garden, with a
-  // stone walkway from the door to a gate, and a driveway leaves the road at the south-east corner to a parking pad beside the building.
-  const lot = { x0: -9, y0: -9, x1: w + 3.5, y1: h + 9 };
-  const roadX0 = w + 5.5;
-  const roadX1 = w + 11;
+  // The lot (owner, 12/12/2026): the two-storey penthouse stands in open grounds ringed by a road on all four sides. The south is the front garden, with a
+  // stone walkway from the door to the pavement, and a driveway leaves the east road to a parking pad beside the building. Houses and shops stand beyond the ring road.
+  const GAP = 8;
+  const ROAD = 5.5;
+  const ring = { x0: -GAP - ROAD, y0: -GAP - ROAD, x1: w + GAP + ROAD, y1: h + GAP + ROAD };
+  const inner = { x0: -GAP, y0: -GAP, x1: w + GAP, y1: h + GAP };
   const doorX = w / 2;
+  const roadX0 = inner.x1;
   const driveY0 = h + 2.5;
   const driveY1 = h + 6;
 
-  // ---- Ground: lawn everywhere, then the apron round the building, the road, its pavements, the walkway and the driveway.
+  // ---- Ground: lawn everywhere, the ring road with its pavements and kerbs, the apron round the building, the walkway and the driveway.
   flat(g, -R, -R, w + R, h + R, z, GRASS);
   for (let i = 0; i < 12; i++) {
     const a = -R + (i * (w + 2 * R)) / 12;
     flat(g, a, -R, a + (w + 2 * R) / 24, h + R, z, GRASS_DARK, 0.28);
   }
-  flat(g, -PAVE_M, -PAVE_M, w + PAVE_M, h + PAVE_M, z, PAVEMENT);
-  // The road, running north to south beside the property, with a pavement and a kerb on each side.
-  flat(g, w + 3.5, -R, w + 12.5, h + R, z, PAVEMENT);
-  flat(g, roadX0, -R, roadX1, h + R, z, ASPHALT);
-  for (const kx of [roadX0, roadX1 - 0.18]) flat(g, kx, -R, kx + 0.18, h + R, z, KERB);
-  for (let u = -R; u < h + R; u += 2.4)
-    flat(g, (roadX0 + roadX1) / 2 - 0.08, u, (roadX0 + roadX1) / 2 + 0.08, Math.min(h + R, u + 1.2), z, LINE);
-  for (let i = -4; i <= 4; i++) {
-    const c = h + 12 + i * 0.9;
-    flat(g, roadX0, c - 0.3, roadX1, c + 0.3, z, 0xffffff, 0.92);
+  flat(g, ring.x0 - 2, ring.y0 - 2, ring.x1 + 2, ring.y1 + 2, z, PAVEMENT);
+  flat(g, ring.x0, ring.y0, ring.x1, ring.y1, z, ASPHALT);
+  flat(g, inner.x0 - 1.5, inner.y0 - 1.5, inner.x1 + 1.5, inner.y1 + 1.5, z, PAVEMENT);
+  flat(g, inner.x0, inner.y0, inner.x1, inner.y1, z, GRASS);
+  for (const k of [ring.x0, ring.x1 - 0.18]) flat(g, k, ring.y0, k + 0.18, ring.y1, z, KERB);
+  for (const k of [ring.y0, ring.y1 - 0.18]) flat(g, ring.x0, k, ring.x1, k + 0.18, z, KERB);
+  // The dashed centre line round the ring and a zebra crossing on the east and south legs.
+  const mid = ROAD / 2;
+  for (let u = ring.x0 + 1; u < ring.x1 - 1; u += 2.4)
+    for (const y of [ring.y0 + mid, ring.y1 - mid])
+      flat(g, u, y - 0.08, Math.min(ring.x1 - 1, u + 1.2), y + 0.08, z, LINE);
+  for (let u = ring.y0 + ROAD + 1; u < ring.y1 - ROAD - 1; u += 2.4)
+    for (const x of [ring.x0 + mid, ring.x1 - mid])
+      flat(g, x - 0.08, u, x + 0.08, Math.min(ring.y1 - 1, u + 1.2), z, LINE);
+  for (let i = -3; i <= 3; i++) {
+    flat(g, ring.x1 - ROAD, h * 0.5 + i * 0.9 - 0.3, ring.x1, h * 0.5 + i * 0.9 + 0.3, z, 0xffffff, 0.92);
+    flat(g, w * 0.5 + 6 + i * 0.9 - 0.3, ring.y1 - ROAD, w * 0.5 + 6 + i * 0.9 + 0.3, ring.y1, z, 0xffffff, 0.92);
   }
-  // The driveway meets the road at a dropped kerb and widens into the parking pad.
+  flat(g, -PAVE_M, -PAVE_M, w + PAVE_M, h + PAVE_M, z, PAVEMENT);
+  // The driveway meets the east road at a dropped kerb and widens into the parking pad.
   flat(g, w - 6.5, driveY0, roadX0 + 0.2, driveY1, z, 0xc4c3bd);
   flat(g, w - 6.5, driveY0, w - 6.5 + 0.12, driveY1, z, KERB);
-  // The walkway: stone slabs from the door, across the front garden, to the gate.
-  flat(g, doorX - 1.1, h, doorX + 1.1, lot.y1 + 1.8, z, 0xe6dfcb);
-  for (let y = h + 1; y < lot.y1 + 1.8; y += 1.6) flat(g, doorX - 1.1, y, doorX + 1.1, y + 0.08, z, 0xc9c1a8);
-  // The pavement outside the front gate.
-  flat(g, -R, lot.y1, w + 3.5, lot.y1 + 1.8, z, PAVEMENT);
+  // The walkway: stone slabs from the door, across the front garden, to the pavement.
+  flat(g, doorX - 1.1, h, doorX + 1.1, inner.y1 + 1.5, z, 0xe6dfcb);
+  for (let y = h + 1; y < inner.y1 + 1.5; y += 1.6) flat(g, doorX - 1.1, y, doorX + 1.1, y + 0.08, z, 0xc9c1a8);
 
   const items: Item[] = [];
   const add = (depth: number, draw: Draw): number => items.push({ depth, draw });
@@ -275,83 +270,60 @@ export function drawStreetScene(g: Graphics, w: number, h: number, z: number): v
       y0: crown.y - size * 1.4,
       y1: base.y + size * 0.4,
     };
-    if (solid.some((q) => q.x > box.x0 - 0.6 && q.x < box.x1 + 0.6 && q.y > box.y0 - 0.6 && q.y < box.y1 + 0.6)) return;
+    if (solid.some((q) => q.x > box.x0 - 3 && q.x < box.x1 + 3 && q.y > box.y0 - 3 && q.y < box.y1 + 3)) return;
     add(x + y, () => tree(g, x, y, z, size, tone));
   };
 
   add(-1000, () => towerBody(g, w, h, z));
 
-  // ---- The property wall: low and white, with a gate in the south and the driveway's opening in the east.
-  const wallL = { colour: 0xf4f1e8, edge: 0.2 } as const;
-  const pillar = { colour: 0xdedad0, edge: 0.25 } as const;
-  const rails: [number, number, number, number][] = [
-    [lot.x0, lot.y0, lot.x0 + 0.2, lot.y1],
-    [lot.x0, lot.y0, lot.x1, lot.y0 + 0.2],
-    [lot.x1 - 0.2, lot.y0, lot.x1, driveY0],
-    [lot.x1 - 0.2, driveY1, lot.x1, lot.y1],
-    [lot.x0, lot.y1 - 0.2, doorX - 1.8, lot.y1],
-    [doorX + 1.8, lot.y1 - 0.2, lot.x1, lot.y1],
-  ];
-  for (const [x0, y0, x1, y1] of rails) add(x1 + y1 - 0.5, () => isoBlock(g, x0, y0, x1, y1, z, z + 0.7, wallL));
-  for (const [px, py] of [
-    [doorX - 1.9, lot.y1 - 0.1],
-    [doorX + 1.9, lot.y1 - 0.1],
-    [lot.x1 - 0.1, driveY0],
-    [lot.x1 - 0.1, driveY1],
-  ] as const)
-    add(px + py, () => isoBlock(g, px - 0.25, py - 0.25, px + 0.25, py + 0.25, z, z + 1.1, pillar));
-
-  // ---- Garden: hedges along the walkway, benches, beds and trees on the lawns, all clear of the tower.
-  add(doorX - 1.9 + h + 5, () => hedge(g, doorX - 3.4, h + 2, doorX - 1.9, h + 7.5, z));
-  add(doorX + 3.4 + h + 7.5, () => hedge(g, doorX + 1.9, h + 2, doorX + 3.4, h + 7.5, z));
-  add(-6 + 10, () => bench(g, -6, 10, z));
-  add(-6 + 16, () => bench(g, -6, 16, z));
-  add(w + 1 - 4, () => bench(g, w + 1.2, -4, z));
+  // ---- Garden: trees on the lawns, kept well clear of the tower (owner, 12/12/2026: nothing may overlap or stick into the building).
   for (const [tx, ty, size, tone] of [
-    [-7.5, 2, 1.2, 0x6fb35a],
-    [-7.5, 8, 1.1, 0x78bb62],
-    [-7.5, 14, 1.2, 0x6fb35a],
-    [-7.5, 20, 1.1, 0x78bb62],
-    [-4, h + 6, 1.1, 0x6fb35a],
-    [doorX - 8, h + 6, 1.2, 0x78bb62],
-    [doorX + 8, h + 6.5, 1.1, 0x6fb35a],
-    [3, -7, 1.2, 0x6fb35a],
-    [11, -7.5, 1.1, 0x78bb62],
-    [19, -7, 1.2, 0x6fb35a],
-    [w + 0.5, -7, 1.1, 0x78bb62],
+    [-6, 2, 1.2, 0x6fb35a],
+    [-6, 8, 1.1, 0x78bb62],
+    [-6, 14, 1.2, 0x6fb35a],
+    [-6, 20, 1.1, 0x78bb62],
+    [-4, h + 5, 1.1, 0x6fb35a],
+    [doorX - 8, h + 5, 1.2, 0x78bb62],
+    [doorX + 8, h + 5.5, 1.1, 0x6fb35a],
+    [3, -6, 1.2, 0x6fb35a],
+    [11, -6.5, 1.1, 0x78bb62],
+    [19, -6, 1.2, 0x6fb35a],
+    [w + 5, -6, 1.1, 0x78bb62],
+    [w + 5.5, h * 0.5, 1.1, 0x6fb35a],
   ] as const)
     plant(tx, ty, size, tone);
 
-  // ---- Street lamps along the near pavement and the apron, and parked cars: one on the pad, two on the road.
-  for (let y = -8; y <= h + 14; y += 9) add(w + 4.6 + y, () => lamp(g, w + 4.6, y, z));
+  // ---- Street lamps along the inner pavement of the ring, and parked cars: one on the pad, three on the road.
+  for (let y = -GAP; y <= h + GAP; y += 9) add(inner.x1 - 0.8 + y, () => lamp(g, inner.x1 - 0.8, y, z));
+  for (let x = -GAP + 4; x <= w + GAP - 4; x += 9) add(x + inner.y1 - 0.8, () => lamp(g, x, inner.y1 - 0.8, z));
   add(w - 3 + h + 4.2, () => car(g, w - 3, h + 4.25, z, true, 0x4f9ad6));
-  add(roadX1 - 1.3 + 2, () => car(g, roadX1 - 1.4, 2, z, false, 0xd9534f));
+  add(ring.x1 - 1.4 + 2, () => car(g, ring.x1 - 1.4, 2, z, false, 0xd9534f));
   add(roadX0 + 1.4 + h - 3, () => car(g, roadX0 + 1.4, h - 3, z, false, 0xf2c94c));
+  add(w + 4 + ring.y1 - 1.3, () => car(g, w + 4, ring.y1 - 1.4, z, true, 0x6bbf72));
 
-  // ---- Neighbours: homes across the front street to the south, shops beyond the road to the east.
+  // ---- Neighbours beyond the ring road: homes to the south, west and north, shops to the east. All stand on the ground.
   const walls = [0xf5e6cf, 0xe8f0dc, 0xf3dcd2, 0xdbe8f0, 0xf7efc9];
   const roofs = [0xc86a50, 0x6f8fb0, 0xa6624a, 0x7a9a6a, 0xb8745a];
-  for (let i = 0, x = -9; x < w + 3; x += 9, i++) {
-    const y0 = h + 11.5;
+  const homes: [number, number][] = [];
+  for (let x = ring.x0 - 2; x < ring.x1 - 6; x += 9) homes.push([x, ring.y1 + 3]);
+  for (let x = ring.x0 - 2; x < ring.x1 - 6; x += 9) homes.push([x, ring.y0 - 8]);
+  for (let y = ring.y0 + 2; y < ring.y1 - 6; y += 9) homes.push([ring.x0 - 10.5, y]);
+  homes.forEach(([x0, y0], i) => {
+    const x1 = x0 + 7.6;
     const y1 = y0 + 5;
-    block(x, y0, x + 7.6, y1, z + 5.5);
-    add(x + 8 + y1, () => house(g, x, y0, x + 7.6, y1, z, walls[i % walls.length]!, roofs[i % roofs.length]!));
-  }
+    block(x0, y0, x1, y1, z + 5.5);
+    add(x1 + y1, () => house(g, x0, y0, x1, y1, z, walls[i % walls.length]!, roofs[i % roofs.length]!));
+  });
   const shopWalls = [0xf6e3c4, 0xdde9f2, 0xf2d6d6, 0xe3efd9];
   const awnings = [0xd9534f, 0x4f9ad6, 0x5bb55f, 0xf2994a];
-  for (let i = 0, y = -4; y < h + 8; y += 7.5, i++) {
+  for (let i = 0, y = ring.y0 + 2; y < ring.y1 - 6; y += 7.5, i++) {
     const y0 = y;
-    block(w + 13.5, y0, w + 17, y0 + 6.4, z + 4.5);
-    add(w + 17 + y0 + 6, () =>
-      shop(g, w + 13.5, y0, w + 17, y0 + 6.4, z, shopWalls[i % shopWalls.length]!, awnings[i % awnings.length]!),
+    const x0 = ring.x1 + 3;
+    block(x0, y0, x0 + 3.5, y0 + 6.4, z + 4.5);
+    add(x0 + 3.5 + y0 + 6, () =>
+      shop(g, x0, y0, x0 + 3.5, y0 + 6.4, z, shopWalls[i % shopWalls.length]!, awnings[i % awnings.length]!),
     );
   }
-  for (const [tx, ty] of [
-    [-13, -9],
-    [-13, h + 2],
-    [w + 13, -9],
-  ] as const)
-    plant(tx, ty, 1.1, 0x6fb35a);
 
   items.sort((a, b) => a.depth - b.depth);
   for (const it of items) it.draw();
