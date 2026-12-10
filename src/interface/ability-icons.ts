@@ -17,7 +17,6 @@ type Theme =
   | 'decay'
   | 'blue'
   | 'toxin'
-  | 'grey'
   | 'wind'
   | 'steel'
   | 'psi'
@@ -37,7 +36,6 @@ const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
   decay: ['#e2f7b8', '#4f7a1c', '#0f1608'],
   blue: ['#d8f0ff', '#1f6fe8', '#020a22'],
   toxin: ['#e8ffc8', '#2f8a12', '#06140a'],
-  grey: ['#eceef0', '#6c7178', '#0c0d0f'],
   wind: ['#ffffff', '#3a78b8', '#06121f'],
   steel: ['#ffe9e9', '#a01826', '#1a0508'],
   psi: ['#f4eaff', '#7a3fd0', '#0d0618'],
@@ -964,44 +962,44 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
   // ---- Rawa (02/12/2026): kelp, mist, spores, the sabit and roots.
   // Rawa's kit (02/12/2026 redesign): chain, spin, snare, poison pool, low step, roots.
   'belati-rantai': icon(
-    'grey',
-    rays(24, 24, 15, '#eceef0', 0.16),
-    `<path d="M10 38 C6 20 20 8 34 14" stroke="#c8ccd8" stroke-width="2.6" stroke-dasharray="3 2.4" fill="none" stroke-linecap="round"/><path d="M34 14 C40 10 44 14 42 20 C40 16 36 16 34 18 Z" fill="#f2f3f4" stroke="#1c1e20" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="38" r="3.4" fill="#aeb3b9"/><path d="M26 40 L38 34" stroke="#aeb3b9" stroke-width="3" stroke-linecap="round" filter="url(#gl)"/>`,
+    'toxin',
+    rays(24, 24, 15, '#e8ffc8', 0.16),
+    `<path d="M10 38 C6 20 20 8 34 14" stroke="#c8ccd8" stroke-width="2.6" stroke-dasharray="3 2.4" fill="none" stroke-linecap="round"/><path d="M34 14 C40 10 44 14 42 20 C40 16 36 16 34 18 Z" fill="#f4f7ee" stroke="#1d3a10" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="38" r="3.4" fill="#8fd04a"/><path d="M26 40 L38 34" stroke="#8fd04a" stroke-width="3" stroke-linecap="round" filter="url(#gl)"/>`,
   ),
   'pusaran-sabit': icon(
-    'grey',
-    rays(24, 24, 18, '#eceef0', 0.22),
-    `<circle cx="24" cy="24" r="12" fill="none" stroke="#c8ccd8" stroke-width="2" stroke-dasharray="3 2.4"/><path d="M24 6 C34 6 42 14 42 24" stroke="#aeb3b9" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M24 42 C14 42 6 34 6 24" stroke="#aeb3b9" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M40 20 L44 24 L38 26" fill="#f2f3f4"/><circle cx="24" cy="24" r="4" fill="#43474c"/>`,
+    'toxin',
+    rays(24, 24, 18, '#e8ffc8', 0.22),
+    `<circle cx="24" cy="24" r="12" fill="none" stroke="#c8ccd8" stroke-width="2" stroke-dasharray="3 2.4"/><path d="M24 6 C34 6 42 14 42 24" stroke="#8fd04a" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M24 42 C14 42 6 34 6 24" stroke="#8fd04a" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M40 20 L44 24 L38 26" fill="#f4f7ee"/><circle cx="24" cy="24" r="4" fill="#3a5a28"/>`,
   ),
   'jerat-rawa': icon(
-    'grey',
-    rays(24, 24, 14, '#eceef0', 0.14),
-    `<ellipse cx="24" cy="30" rx="9" ry="4" fill="none" stroke="#c8ccd8" stroke-width="3" stroke-dasharray="3 2"/><ellipse cx="24" cy="24" rx="8" ry="3.4" fill="none" stroke="#c8ccd8" stroke-width="3" stroke-dasharray="3 2"/><path d="M6 40 C14 36 20 38 24 34" stroke="#aeb3b9" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M30 12 L36 20 L28 18 Z" fill="#f2f3f4" stroke="#1c1e20" stroke-width="1.2"/>`,
+    'toxin',
+    rays(24, 24, 14, '#e8ffc8', 0.14),
+    `<ellipse cx="24" cy="30" rx="9" ry="4" fill="none" stroke="#c8ccd8" stroke-width="3" stroke-dasharray="3 2"/><ellipse cx="24" cy="24" rx="8" ry="3.4" fill="none" stroke="#c8ccd8" stroke-width="3" stroke-dasharray="3 2"/><path d="M6 40 C14 36 20 38 24 34" stroke="#8fd04a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M30 12 L36 20 L28 18 Z" fill="#f4f7ee" stroke="#1d3a10" stroke-width="1.2"/>`,
   ),
   'bisa-bertakung': icon(
-    'grey',
-    rays(24, 24, 15, '#eceef0', 0.18),
-    `<ellipse cx="24" cy="32" rx="18" ry="8" fill="#6a6f75" opacity=".85"/><ellipse cx="24" cy="31" rx="13" ry="5" fill="#b4b9be" opacity=".8"/><circle cx="18" cy="14" r="3" fill="#b4b9be"/><circle cx="29" cy="9" r="2.2" fill="#e4e7ea"/><circle cx="31" cy="20" r="2.8" fill="#b4b9be"/><circle cx="22" cy="30" r="2" fill="#e4e7ea"/><circle cx="30" cy="33" r="2.4" fill="#e4e7ea"/>`,
+    'toxin',
+    rays(24, 24, 15, '#e8ffc8', 0.18),
+    `<ellipse cx="24" cy="32" rx="18" ry="8" fill="#4f7f30" opacity=".85"/><ellipse cx="24" cy="31" rx="13" ry="5" fill="#9bd04e" opacity=".8"/><circle cx="18" cy="14" r="3" fill="#9bd04e"/><circle cx="29" cy="9" r="2.2" fill="#e6f7b0"/><circle cx="31" cy="20" r="2.8" fill="#9bd04e"/><circle cx="22" cy="30" r="2" fill="#e6f7b0"/><circle cx="30" cy="33" r="2.4" fill="#e6f7b0"/>`,
   ),
   'langkah-payau': icon(
-    'grey',
-    rays(24, 24, 15, '#eceef0', 0.16),
-    `<path d="M6 36 H28 M10 42 H32 M8 30 H22" stroke="#8a8f95" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><path d="M20 36 C26 22 36 14 44 12" stroke="#f2f3f4" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M20 36 C28 28 36 24 44 24" stroke="#aeb3b9" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#gl)"/>`,
+    'toxin',
+    rays(24, 24, 15, '#e8ffc8', 0.16),
+    `<path d="M6 36 H28 M10 42 H32 M8 30 H22" stroke="#6a8a5a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><path d="M20 36 C26 22 36 14 44 12" stroke="#f4f7ee" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M20 36 C28 28 36 24 44 24" stroke="#8fd04a" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#gl)"/>`,
   ),
   'raja-paya': icon(
-    'grey',
-    rays(24, 24, 18, '#eceef0', 0.3),
-    `<path d="M24 8 L24 28" stroke="#f2f3f4" stroke-width="4" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#3c4045" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#b4b9be" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="10" r="4" fill="#e4e7ea" filter="url(#gl)"/>`,
+    'toxin',
+    rays(24, 24, 18, '#e8ffc8', 0.3),
+    `<path d="M24 8 L24 28" stroke="#f4f7ee" stroke-width="4" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#2f5a14" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M24 28 C18 32 10 34 6 44 M24 28 C30 32 38 34 42 44 M24 28 C20 36 22 40 18 46 M24 28 C28 36 26 40 30 46" stroke="#9bd04e" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="10" r="4" fill="#e6f7b0" filter="url(#gl)"/>`,
   ),
   'sabit-slash': icon(
-    'grey',
-    rays(26, 22, 12, '#eceef0', 0.12),
-    `<path d="M8 40 C12 24 24 12 42 10" stroke="#aeb3b9" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".9"/><path d="M10 38 C16 30 26 24 36 22" stroke="#f2f3f4" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+    'toxin',
+    rays(26, 22, 12, '#e8ffc8', 0.12),
+    `<path d="M8 40 C12 24 24 12 42 10" stroke="#8fd04a" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".9"/><path d="M10 38 C16 30 26 24 36 22" stroke="#f4f7ee" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
   ),
   'root-rend': icon(
-    'grey',
-    rays(28, 16, 16, '#eceef0', 0.26),
-    `<circle cx="30" cy="16" r="8" fill="#aeb3b9" opacity=".8" filter="url(#gl)"/><path d="M8 42 C16 32 20 26 26 14" stroke="#585d62" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M8 42 C16 32 20 26 26 14" stroke="#d2d5d8" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
+    'toxin',
+    rays(28, 16, 16, '#e8ffc8', 0.26),
+    `<circle cx="30" cy="16" r="8" fill="#8fd04a" opacity=".8" filter="url(#gl)"/><path d="M8 42 C16 32 20 26 26 14" stroke="#4a6e2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M8 42 C16 32 20 26 26 14" stroke="#b6e06a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
   ),
 };
 

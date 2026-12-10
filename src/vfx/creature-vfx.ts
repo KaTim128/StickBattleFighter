@@ -11,8 +11,8 @@ import { ISO_T, iso } from '../rendering/projection';
 type Pal = { readonly deep: number; readonly hot: number; readonly bright: number; readonly core: number };
 
 const BAT_PAL: Pal = { deep: 0x1a0610, hot: 0x8a1426, bright: 0xd1263a, core: 0xffa9b2 };
-const SWAMP_PAL: Pal = { deep: 0x1e2022, hot: 0x5a5e62, bright: 0x9aa0a6, core: 0xe2e5e8 };
-const TOXIC_PAL: Pal = { deep: 0x1a1c1e, hot: 0x6e7378, bright: 0xb4b9be, core: 0xeceef0 };
+const SWAMP_PAL: Pal = { deep: 0x1c241a, hot: 0x56684a, bright: 0x93a584, core: 0xdde4c8 };
+const TOXIC_PAL: Pal = { deep: 0x142414, hot: 0x4f7f30, bright: 0x9bd04e, core: 0xe6f7b0 };
 const TAU = Math.PI * 2;
 const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
 
@@ -875,7 +875,7 @@ export class CreatureFx {
         for (let i = 0; i < 5; i++) {
           const a = i * 1.7 + m.seed;
           const p = iso(m.x + Math.cos(a) * 0.4, m.y + Math.sin(a) * 0.4, m.z + 0.7 - k * 0.9);
-          leaf(g, p.x, p.y, 0.1, a + k * 6, 0x6e7074, 0.8 * fade);
+          leaf(g, p.x, p.y, 0.1, a + k * 6, 0x6b6a52, 0.8 * fade);
         }
         break;
       }
