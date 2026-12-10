@@ -36,8 +36,6 @@ export interface AbilityTactic {
     readonly toxicityBelow?: number;
     readonly targetCursed?: boolean;
     readonly targetHelpless?: boolean;
-    /** The target lies knocked down or is getting up (Gutrot's Zombie Maul). */
-    readonly targetDown?: boolean;
     readonly targetAttacking?: boolean;
   };
 }
@@ -494,11 +492,11 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['ult', 'a4'],
     ],
   },
-  // Gutrot: the slowest fighter in the roster. He cannot chase, so he sends the dead ahead (pouncer), braces to spit acid at whoever hits him, mauls whoever lies on the floor, grabs whoever reaches him and calls
+  // Gutrot: the slowest fighter in the roster. He cannot chase, so he sends the dead ahead (pouncer), braces to spit acid at whoever hits him, bursts when crowded, grabs whoever reaches him and calls
   // the swarm when hurt.
   'gutrot-ai': {
     style:
-      'Slow bruiser: sends minions first, braces to spit acid back at attackers, mauls anyone lying on the floor, grabs and bites whoever reaches him, swarms the arena when hurt.',
+      'Slow bruiser: sends minions first, braces to spit acid back at attackers, swells and bursts when enemies crowd him, grabs and bites whoever reaches him, swarms the arena when hurt.',
     preferredRangeM: [0, 2],
     movement: 'direct',
     meleeBias: 0.6,
@@ -509,7 +507,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     tactics: {
       a1: { role: 'summon', minM: 2, maxM: 10, weight: 1.5 },
       a2: { role: 'buff', minM: 0, maxM: 6, weight: 1.2 },
-      a3: { role: 'burst', minM: 0, maxM: 6, weight: 2, when: { targetDown: true } },
+      a3: { role: 'burst', minM: 0, maxM: 3.5, weight: 2 },
       a4: { role: 'control', minM: 0, maxM: 2, weight: 1.8 },
       ult: { role: 'summon', minM: 0, maxM: 20, weight: 1.1, when: { selfHpBelow: 0.9 } },
     },

@@ -3,8 +3,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Gutrot's kit (owner, 10/12/2026): a bloated, rotting giant, the slowest fighter in the roster, who lets the dead do his fighting. Ripper Pouncer
- * sends a fast zombie that runs on all fours and pounces again and again; Vomit Spill makes him spit acid back at whoever hits him for a few seconds; Zombie Maul
- * mauls anyone lying on the floor; Vigorous Infection grabs and bites; the ultimate, Zombie Swarm, screams four zombies out of the ground at separate spots. Every number
+ * sends a fast zombie that runs on all fours and pounces again and again; Vomit Spill makes him spit acid back at whoever hits him for a few seconds; Flesh Explosion
+ * swells and bursts in toxic slime; Vigorous Infection grabs and bites; the ultimate, Zombie Swarm, screams four zombies out of the ground at separate spots. Every number
  * is data (the admin panel edits any of them and the descriptions follow). Minions live their own 20 s from the moment they rise (nothing resets it). All
  * numbers PROVISIONAL (OQ-05).
  */
@@ -132,56 +132,29 @@ const vomitSpill: AbilityDef = {
   look: ACID_LOOK,
 };
 
-const zombieMaul: AbilityDef = {
-  id: 'zombieMaul',
-  name: 'Zombie Maul',
-  label: 'MAUL',
+const fleshExplosion: AbilityDef = {
+  id: 'fleshExplosion',
+  name: 'Flesh Explosion',
+  label: 'BURST',
   description:
-    'Only when an enemy within {condition.enemyDownedWithinM|metres} is lying knocked down. He charges and tackles it ({payload.damage} damage), pins it to the floor, then punches and bites it {delivery.maul.hits} times, {delivery.maul.punch.damage} damage a punch and {delivery.maul.bite.damage} a bite, and finally heaves it aside for {delivery.maul.throw.damage} damage. Every bite infects the victim and wears its defence down.',
-  icon: 'zombie-maul',
+    'His body swells for {delivery.telegraphS|secs}, then bursts in a blast of toxic slime out to {delivery.radiusM|metres} around him. Everyone caught takes {payload.damage} damage and is thrown backwards.',
+  icon: 'flesh-explosion',
   slot: 'a3',
   staminaCost: 34,
-  cooldownS: 22,
-  castS: 0.3,
-  recoveryS: 0.5,
+  cooldownS: 16,
+  castS: 0.2,
+  recoveryS: 0.6,
   aimRangeM: 0,
   moveFactor: 0,
   interruptible: true,
-  condition: { enemyDownedWithinM: 6 },
-  payload: { damage: 30, knockbackMps: 0, heavy: true, strength: 400, impact: 'knuckle-heavy' },
-  delivery: {
-    type: 'grab',
-    reachM: 0,
-    radiusM: 0,
-    liftS: 0.01,
-    liftM: 0,
-    slamRadiusM: 0,
-    maul: {
-      rangeM: 6,
-      rushMps: 14,
-      rushMaxS: 0.8,
-      hits: 6,
-      hitEveryS: 0.4,
-      throwS: 0.5,
-      punch: { damage: 24, knockbackMps: 0, heavy: false, strength: 200, noFlinch: true, impact: 'knuckle-heavy' },
-      bite: {
-        damage: 28,
-        knockbackMps: 0,
-        heavy: false,
-        strength: 100,
-        noFlinch: true,
-        impact: 'knuckle-heavy',
-        infection: BITE_INFECTION,
-      },
-      throw: { damage: 40, knockbackMps: 11, heavy: true, strength: 500, impact: 'knuckle-heavy' },
-    },
-  },
-  vfx: 'gutrot-maul',
-  sfx: { cast: 'gutrot-groan', release: 'gutrot-maul-tackle', impact: 'gutrot-maul-pound' },
+  payload: { damage: 75, knockbackMps: 14, heavy: true, strength: 500, impact: 'knuckle-heavy' },
+  delivery: { type: 'nova', radiusM: 4.2, telegraphS: 1.0, swell: 1.22 },
+  vfx: 'gutrot-burst',
+  sfx: { cast: 'gutrot-groan', release: 'gutrot-burst', impact: 'gutrot-burst-splat' },
   look: {
-    palette: GREY_GREEN,
-    impact: { flashM: 1, sparks: 8, motes: 14, ringM: 1.8, smoke: 5, groundFire: false, smokeColour: 0x3f4838 },
-    hitFlash: 0xd8e4cc,
+    palette: ROT,
+    impact: { flashM: 1.4, sparks: 20, motes: 40, ringM: 4.2, smoke: 12, groundFire: false, smokeColour: 0x4d5f22 },
+    hitFlash: 0xb9d86a,
   },
 };
 
@@ -317,7 +290,7 @@ export const GUTROT_KIT: AbilityKit = {
   heavyIcon: 'gutrot-maul',
   a1: ripperPouncer,
   a2: vomitSpill,
-  a3: zombieMaul,
+  a3: fleshExplosion,
   a4: vigorousInfection,
   a5: halfDead,
   ult: zombieSwarm,

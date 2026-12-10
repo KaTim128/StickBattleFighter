@@ -357,6 +357,11 @@ export interface NovaDelivery {
    */
   readonly roots?: { readonly speedFactor: number; readonly chipDps: number };
   /**
+   * The caster's body swells over the warning to this multiple of its size (Gutrot's Flesh Explosion) and drops back when the blast lands. Presentation only:
+   * the hit body never changes.
+   */
+  readonly swell?: number;
+  /**
    * Erupts where the caster aims (the soft-locked target, within `aimRangeM`, short of walls)
    * instead of around the caster (Death Eruption, owner 12/11/2026).
    */
@@ -1148,22 +1153,6 @@ export interface GrabDelivery {
    * `biteEveryS`: each bite deals the payload at once and raises the acid chip damage by `chipStepDps` (up to `chipMaxDps`), which ticks every second until the
    * grab ends. The target can still fight back: the grab breaks when it deals `breakDamage` to the caster, or when the caster is stunned or knocked down.
    */
-  /**
-   * Zombie Maul (Gutrot, owner 11/12/2026): tackles the nearest enemy lying knocked down within `rangeM` (the ability's payload is the tackle, which keeps it
-   * down), then pins it for `hits` blows `hitEveryS` apart, alternating `punch` and `bite`, and finally throws it aside with `throw`.
-   * Only the grab's `maul` field is read; the grab's own reach, lift and slam fields are unused.
-   */
-  readonly maul?: {
-    readonly rangeM: number;
-    readonly rushMps: number;
-    readonly rushMaxS: number;
-    readonly hits: number;
-    readonly hitEveryS: number;
-    readonly throwS: number;
-    readonly punch: AbilityPayload;
-    readonly bite: AbilityPayload;
-    readonly throw: AbilityPayload;
-  };
   readonly infection?: {
     readonly durationS: number;
     readonly biteEveryS: number;
@@ -1699,8 +1688,6 @@ export interface AbilityDef {
     readonly enemyWithinM?: number;
     readonly ownHpBelow?: number;
     readonly enemyHpBelow?: number;
-    /** An enemy lying knocked down (or just getting up) within this many metres (Gutrot's Zombie Maul). */
-    readonly enemyDownedWithinM?: number;
   };
   /**
    * A hit on the caster ends the ability at any moment, not only during the wind-up (Fire Beam,

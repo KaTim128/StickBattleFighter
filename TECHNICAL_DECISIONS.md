@@ -1983,3 +1983,8 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Cataclysm pillar spots come from a deterministic dice seeded by a per-world counter, never the shared rng or caster names, so the Worker sim and phones agree (online test covers it).
 - `PROTOCOL_VERSION` 28 to 29. The balance test was not loosened: Quarrion's stats were tuned to fit it.
 - Not verified: visuals in a real browser, real phones, audio, a two-player online match.
+
+### TD-256 (11/12/2026): Flesh Explosion replaces Zombie Maul; House exterior redesign
+- Gutrot's third ability is Flesh Explosion: a `nova` delivery with a new `swell` field (the body grows to that multiple over the warning, read by `AbilityWorld.swellOf` and applied through the existing growth path; presentation only, the hit body is unchanged). The Zombie Maul machinery (grab `maul`, `maulPose`, `condition.enemyDownedWithinM`, `pinDown`/`keepDown`, `AbilityTarget.downed`, the `targetDown` AI condition) was removed as dead code.
+- House arena exterior (`src/rendering/street-scene.ts`, decoration only): a three-storey block under the penthouse, a walled lot with a front garden, a stone walkway from the door to a gate and a driveway to a parking pad; a road runs along the east side only; the playground was removed (owner, 11/12/2026). Trees are planted only where their crown clears every building (sampled outline test).
+- Not verified: real phones, a two-player online match (the ability is a plain nova, already covered by the online delivery tests).

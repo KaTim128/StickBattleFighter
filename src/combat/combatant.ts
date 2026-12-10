@@ -533,16 +533,6 @@ export class Combatant {
     }
   }
 
-  /**
-   * Pinned to the floor (Gutrot's Zombie Maul): a fighter lying knocked down, or just getting up, stays down for at least `seconds` more. Nothing happens to a
-   * fighter on its feet, and it never lengthens a KO.
-   */
-  keepDown(seconds: number): void {
-    if (this.isKo || seconds <= 0 || (this.knockdownS === 0 && this.getUpS === 0)) return;
-    this.getUpS = 0;
-    this.knockdownS = Math.max(this.knockdownS, seconds);
-  }
-
   /** Fall at once, as at a KO (a summoned minion whose time is up crumbles). */
   expire(): void {
     if (this.hp === 0) return;

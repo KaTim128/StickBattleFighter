@@ -46,8 +46,6 @@ export interface AbilityTarget {
   /** Health now, and whether it can act (not stunned, knocked down or KO): Vigorous Infection breaks when its biter is hurt enough or put out. */
   readonly hp?: number;
   readonly canAct?: boolean;
-  /** Lying knocked down or just getting up (Gutrot's Zombie Maul needs such a target). */
-  readonly downed?: boolean;
 }
 
 export type FxKind = 'cast' | 'release' | 'impact' | 'telegraph' | 'fizzle' | 'drain';
@@ -132,8 +130,6 @@ export interface AbilityHost {
   teleport?(casterId: string, to: Vec2): Vec2 | null;
   /** Keep a fighter helpless for this long (seized by a grab). Optional. */
   hold?(targetId: string, seconds: number): void;
-  /** Keep a fighter lying on the floor for at least this long (pinned by Zombie Maul): it cannot get up while it lasts. Optional. */
-  pinDown?(targetId: string, seconds: number): void;
   /** Put a telekinetic barrier round a caster: it absorbs `hp` damage over at most `durationS` seconds. Optional. */
   barrier?(casterId: string, hp: number, durationS: number, reflect?: number): void;
   /** Hold a target in a scream: for `seconds` it cannot walk toward the caster (`awayX/awayY` is the direction from the caster). Optional. */
@@ -594,13 +590,6 @@ interface GrabAction {
   casterHp0?: number;
   chipDps?: number;
   biteAtS?: number;
-  /** Zombie Maul: the phase, seconds into it, blows landed and the age of the next blow. */
-  maulPhase?: 'rush' | 'pin' | 'throw';
-  maulT?: number;
-  maulHits?: number;
-  maulNextS?: number;
-  /** Zombie Maul: the direction the victim is thrown (set when the throw starts). */
-  maulSide?: Vec2;
 }
 
 /** Spin Cycle under way (see `SpinDelivery`): the clap, the leg grab and the swing, or the swing of a held object. */
@@ -925,6 +914,19 @@ export class AbilityWorld {
     for (const m of this.marks) if (m.casterId === casterId) ids.add(m.def.id);
     for (const p of this.parries) if (p.casterId === casterId) ids.add(p.def.id);
     return ids;
+  }
+
+  /**
+   * How much a caster's body has swollen right now (1 = normal): a ring with a `swell` grows the body toward that multiple as its warning builds
+   * (Gutrot's Flesh Explosion). Presentation only.
+   */
+  swellOf(casterId: string): number {
+    for (const t of this.telegraphs) {
+      const d = t.def.delivery;
+      if (t.casterId !== casterId || d.type !== 'nova' || d.swell === undefined) continue;
+      return 1 + (d.swell - 1) * Math.min(1, t.ageS / Math.max(0.01, t.durationS));
+    }
+    return 1;
   }
 
   /** The caster's Death Mark, if it has one. */
@@ -1883,36 +1885,6 @@ export class AbilityWorld {
         break;
       }
       case 'grab': {
-        if (d.maul) {
-          // Zombie Maul: the nearest enemy lying on the floor within range; nobody there: nothing happens.
-          let down: AbilityTarget | null = null;
-          let downD = Number.POSITIVE_INFINITY;
-          for (const f of host.fighters()) {
-            if (this.friendly(f, casterId, host) || !f.hittable || !f.downed || this.isHeld(f.id)) continue;
-            const dd = Math.hypot(f.x - at.x, f.y - at.y);
-            if (dd <= d.maul.rangeM && dd < downD) {
-              down = f;
-              downD = dd;
-            }
-          }
-          if (!down) {
-            host.emit({ kind: 'fizzle', ability: def.id, look: def.look, vfx: def.vfx, sfx: null, x: at.x, y: at.y });
-            break;
-          }
-          this.actions.push({
-            kind: 'grab',
-            casterId,
-            targetId: down.id,
-            def,
-            dir: norm({ x: down.x - at.x, y: down.y - at.y }),
-            ageS: 0,
-            maulPhase: 'rush',
-            maulT: 0,
-            maulHits: 0,
-            maulNextS: 0,
-          });
-          break;
-        }
         // Seize the nearest enemy within reach in front; nobody there: a heavy grasp at the air.
         const reach = { x: at.x + dir.x * d.reachM, y: at.y + dir.y * d.reachM };
         let best: AbilityTarget | null = null;
@@ -3282,140 +3254,6 @@ export class AbilityWorld {
     return false;
   }
 
-  /**
-   * Zombie Maul: rush at the downed target and tackle it (a heavy blow that keeps it down), stand over it landing `hits` blows `hitEveryS` apart (a punch,
-   * then a bite, and so on), then throw it aside. It ends early when the target is gone or the caster is put out (stunned, knocked down or KO).
-   */
-  private stepMaul(
-    a: GrabAction,
-    m: NonNullable<GrabDelivery['maul']>,
-    target: AbilityTarget,
-    caster: AbilityTarget,
-    dtS: number,
-    host: AbilityHost,
-  ): boolean {
-    const finish = (): boolean => {
-      host.drive(a.casterId, null, 0);
-      this.grabOutcomes.delete(a.casterId);
-      return true;
-    };
-    if (!target.hittable || caster.canAct === false) return finish();
-    const dx = target.x - caster.x;
-    const dy = target.y - caster.y;
-    const dist = Math.hypot(dx, dy) || 1e-6;
-    const dir = { x: dx / dist, y: dy / dist };
-    const gapM = caster.radiusM + target.radiusM + GRAB_HOLD_GAP_M;
-    a.maulT = (a.maulT ?? 0) + dtS;
-    host.face?.(a.casterId, dir);
-    if (a.maulPhase === 'rush') {
-      if (dist <= gapM + 0.1) {
-        // The tackle: it lands, it keeps the victim on the floor for the whole pin and the throw.
-        host.pinDown?.(a.targetId, m.hits * m.hitEveryS + m.throwS + 0.5);
-        host.hitFighter(a.casterId, a.targetId, a.def.payload, dir, a.def.look?.hitFlash);
-        host.emit({
-          kind: 'impact',
-          ability: a.def.id,
-          look: a.def.look,
-          vfx: a.def.vfx,
-          sfx: a.def.sfx.release,
-          x: target.x,
-          y: target.y,
-          dirX: dir.x,
-          dirY: dir.y,
-          z: 0.4,
-        });
-        a.maulPhase = 'pin';
-        a.maulT = 0;
-        a.maulNextS = m.hitEveryS * 0.6;
-        host.drive(a.casterId, { x: 0, y: 0 }, 0);
-        return false;
-      }
-      if (a.maulT > m.rushMaxS) return finish();
-      host.drive(a.casterId, { x: dir.x * m.rushMps, y: dir.y * m.rushMps }, 0);
-      return false;
-    }
-    host.drive(a.casterId, { x: 0, y: 0 }, 0);
-    if (a.maulPhase === 'pin') {
-      host.pinDown?.(a.targetId, 0.4);
-      if (a.maulT < (a.maulNextS ?? 0)) return false;
-      const n = a.maulHits ?? 0;
-      const bite = n % 2 === 1;
-      host.hitFighter(a.casterId, a.targetId, bite ? m.bite : m.punch, dir, a.def.look?.hitFlash);
-      host.emit({
-        kind: 'impact',
-        ability: a.def.id,
-        look: a.def.look,
-        vfx: bite ? 'gutrot-bite' : a.def.vfx,
-        sfx: bite ? 'gutrot-bite' : a.def.sfx.impact,
-        x: target.x,
-        y: target.y,
-        dirX: dir.x,
-        dirY: dir.y,
-        z: 0.5,
-      });
-      a.maulHits = n + 1;
-      a.maulNextS = (a.maulNextS ?? 0) + m.hitEveryS;
-      if (a.maulHits >= m.hits) {
-        a.maulPhase = 'throw';
-        a.maulT = 0;
-        a.maulSide = { x: -dir.y, y: dir.x };
-      }
-      return false;
-    }
-    // The throw: heaved to one side, the heavy blow's knockback sending it sliding across the floor.
-    const side = a.maulSide ?? { x: -dir.y, y: dir.x };
-    if (a.maulT < m.throwS * 0.5) return false;
-    host.pinDown?.(a.targetId, 0);
-    host.hitFighter(a.casterId, a.targetId, m.throw, side, a.def.look?.hitFlash);
-    host.emit({
-      kind: 'impact',
-      ability: a.def.id,
-      look: a.def.look,
-      vfx: a.def.vfx,
-      sfx: a.def.sfx.release,
-      x: target.x,
-      y: target.y,
-      dirX: side.x,
-      dirY: side.y,
-      z: 0.6,
-    });
-    return finish();
-  }
-
-  /**
-   * Zombie Maul as it looks right now, for the drawing of the mauler: the phase, how far through it (0 to 1), the blow count and the seconds since the last
-   * blow, and the direction to the victim and to the side it will be thrown. Null when this fighter is not mauling.
-   */
-  maulOf(id: string): {
-    phase: 'rush' | 'pin' | 'throw';
-    k: number;
-    hits: number;
-    sinceS: number;
-    hitEveryS: number;
-    outX: number;
-    outY: number;
-  } | null {
-    const a = this.actions.find((x) => x.kind === 'grab' && x.casterId === id && x.maulPhase !== undefined) as
-      | GrabAction
-      | undefined;
-    const d = a?.def.delivery;
-    if (!a || d?.type !== 'grab' || !d.maul || a.maulPhase === undefined) return null;
-    const m = d.maul;
-    const t = a.maulT ?? 0;
-    const k =
-      a.maulPhase === 'rush' ? Math.min(1, t / m.rushMaxS) : a.maulPhase === 'throw' ? Math.min(1, t / m.throwS) : 0;
-    const sinceS = a.maulPhase === 'pin' ? Math.max(0, t - ((a.maulNextS ?? 0) - m.hitEveryS)) : t;
-    return {
-      phase: a.maulPhase,
-      k,
-      hits: a.maulHits ?? 0,
-      sinceS,
-      hitEveryS: m.hitEveryS,
-      outX: a.dir.x,
-      outY: a.dir.y,
-    };
-  }
-
   /** Hoist the seized target overhead in front of the caster, then slam it down. */
   private stepGrab(a: GrabAction, dtS: number, host: AbilityHost): boolean {
     const d = a.def.delivery;
@@ -3430,7 +3268,6 @@ export class AbilityWorld {
     const gapM = caster.radiusM + target.radiusM + GRAB_HOLD_GAP_M;
     const hold = { x: caster.x + a.dir.x * gapM, y: caster.y + a.dir.y * gapM };
     const lift = d.liftM * Math.min(1, a.ageS / d.liftS);
-    if (d.maul) return this.stepMaul(a, d.maul, target, caster, dtS, host);
     if (d.infection) return this.stepInfection(a, d.infection, target, caster, hold, dtS, host);
     if (d.telekinetic) {
       // Raised where it stands, then hurled along the aim: nothing is slammed, nothing is pulled in.

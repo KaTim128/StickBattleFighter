@@ -11,7 +11,7 @@ import { drawStreetScene, SCENE_REACH_M } from './street-scene';
  */
 const MARGIN_M = SCENE_REACH_M;
 /** Towers on the far side of the glass are 14 to 46 m tall; roofs below the penthouse sit this far under the floor. */
-const BELOW_M = -9;
+const BELOW_M = -3.4;
 
 /** Small deterministic random generator. */
 function rng(seed: number): () => number {

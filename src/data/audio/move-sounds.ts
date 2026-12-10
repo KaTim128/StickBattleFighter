@@ -126,16 +126,16 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('bandpass', 320, 700, 0.5, 0.55, 2.2, 0, { flutter: 20 }),
     tone('sine', 90, 60, 0.45, 0.4, 0, 0.2),
   ],
-  // Zombie Maul: the heavy body-slam of the tackle, and the wet pounding of fists and teeth on the pinned victim.
-  'gutrot-maul-tackle': [
-    noise('lowpass', 700, 200, 0.35, 0.7, 1.4, 0, { attack: 0.01 }),
-    tone('sine', 120, 45, 0.4, 0.55),
-    tone('sawtooth', 200, 90, 0.18, 0.25, 0, 0.5),
+  // Flesh Explosion: a deep wet swell, then the burst of slime.
+  'gutrot-burst': [
+    noise('lowpass', 900, 150, 0.5, 0.75, 1.6, 0, { attack: 0.02 }),
+    tone('sine', 150, 40, 0.5, 0.6),
+    noise('bandpass', 1800, 500, 0.35, 0.45, 2.4, 0.05),
   ],
-  'gutrot-maul-pound': [
-    noise('bandpass', 900, 350, 0.16, 0.65, 2, 0, { attack: 0.005 }),
-    tone('triangle', 150, 70, 0.18, 0.45),
-    noise('bandpass', 2200, 1200, 0.1, 0.3, 3, 0.05),
+  'gutrot-burst-splat': [
+    noise('bandpass', 1200, 300, 0.3, 0.6, 2, 0, { attack: 0.005 }),
+    tone('triangle', 110, 50, 0.3, 0.5),
+    noise('highpass', 2600, 1400, 0.18, 0.3, 1.5, 0.08),
   ],
   'gutrot-grab': [noise('lowpass', 500, 250, 0.3, 0.55, 1, 0, { attack: 0.02 }), tone('triangle', 160, 90, 0.25, 0.35)],
   'gutrot-chomp': [noise('bandpass', 1900, 900, 0.1, 0.6, 2.4), tone('sawtooth', 260, 120, 0.16, 0.3, 0, 0.6)],

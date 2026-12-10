@@ -158,49 +158,31 @@ describe('Gutrot (owner, 10/12/2026)', () => {
     scenes.clear();
   });
 
-  /** Floors the dummy with a heavy blow, as a real knockdown would. */
-  const knockDown = (foe: FighterEntity) =>
-    foe.combatant.receive({ baseDamage: 1, attackerPower: 1, heavy: true, fromFront: true, critRoll: 0.99 }, 0, 1.5);
-
-  it('Zombie Maul can only be started when an enemy is lying knocked down', async () => {
-    const { scene, scenes } = await setup({ x: 8, y: 13 }, { x: 11, y: 13 });
+  it('Flesh Explosion: the body swells for a second, then bursts, hurting and throwing back an enemy in range', async () => {
+    const { scene, scenes, run } = await setup({ x: 8, y: 13 }, { x: 11, y: 13 });
     const gutrot = scene.playerFighter;
     const foe = scene.dummyFighter;
-    expect(scene.abilities!.tryCast(gutrot, 'a3')).toBe('condition');
-    knockDown(foe);
-    expect(foe.combatant.state).toBe('knockdown');
+    const hp = foe.combatant.hp;
     expect(scene.abilities!.tryCast(gutrot, 'a3')).toBeNull();
+    run(0.6);
+    const swell = scene.abilities!.world.swellOf(gutrot.name);
+    expect(swell).toBeGreaterThan(1.05);
+    expect(foe.combatant.hp).toBe(hp); // nothing lands while he swells
+    run(1.6);
+    expect(scene.abilities!.world.swellOf(gutrot.name)).toBe(1);
+    expect(hp - foe.combatant.hp).toBeGreaterThanOrEqual(60);
+    expect(foe.x).toBeGreaterThan(11.5); // thrown backwards, away from him
     scenes.clear();
   });
 
-  it('Zombie Maul: tackles, pins the victim on the floor through six blows, then throws it aside for high damage', async () => {
-    const { scene, scenes, run } = await setup({ x: 8, y: 13 }, { x: 12, y: 13 });
+  it('Flesh Explosion leaves an enemy outside its radius alone', async () => {
+    const { scene, scenes, run } = await setup({ x: 8, y: 13 }, { x: 16, y: 13 });
     const gutrot = scene.playerFighter;
     const foe = scene.dummyFighter;
-    knockDown(foe);
     const hp = foe.combatant.hp;
-    const maul = GUTROT_KIT.a3.delivery as unknown as { maul: { hits: number; hitEveryS: number } };
     expect(scene.abilities!.tryCast(gutrot, 'a3')).toBeNull();
-    const phases = new Set<string>();
-    let downThroughPin = true;
-    for (let i = 0; i < 6 / STEP; i++) {
-      run(STEP);
-      const m = scene.abilities!.world.maulOf(gutrot.name);
-      if (m) {
-        phases.add(m.phase);
-        if (m.phase === 'pin' && foe.combatant.state !== 'knockdown') downThroughPin = false;
-      }
-    }
-    expect([...phases]).toEqual(['rush', 'pin', 'throw']);
-    expect(downThroughPin).toBe(true);
-    expect(maul.maul.hits).toBe(6);
-    // High damage: tackle, three punches, three bites and the throw.
-    expect(hp - foe.combatant.hp).toBeGreaterThan(150);
-    // Thrown aside: well off the line he came in on.
-    expect(Math.abs(foe.y - 13)).toBeGreaterThan(1.5);
-    // The bites infected it and wore its defence down.
-    expect(foe.combatant.infectionStacks).toBeGreaterThanOrEqual(3);
-    expect(foe.combatant.status.defenceFactor).toBeLessThan(0.95);
+    run(2.2);
+    expect(foe.combatant.hp).toBe(hp);
     scenes.clear();
   });
 

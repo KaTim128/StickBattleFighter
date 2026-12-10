@@ -1002,10 +1002,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 15, '#efffc4', 0.16),
     `<ellipse cx="16" cy="22" rx="10" ry="11" fill="#95a05f" stroke="#181d10" stroke-width="1.6"/><circle cx="12" cy="17" r="1.8" fill="#e8ff4a"/><path d="M24 24 C30 20 36 22 42 20 C40 26 38 30 42 34 C34 34 30 30 24 30 Z" fill="#a9cf4a" stroke="#2f4510" stroke-width="1.2" filter="url(#gl)"/><circle cx="36" cy="40" r="2.4" fill="#a9cf4a"/><circle cx="28" cy="42" r="1.6" fill="#eeffb0"/>`,
   ),
-  'zombie-maul': icon(
+  'flesh-explosion': icon(
     'decay',
-    rays(24, 26, 16, '#e2eadb', 0.2),
-    `<ellipse cx="24" cy="38" rx="17" ry="5" fill="#161a14" opacity=".7"/><g filter="url(#ds)"><rect x="6" y="31" width="36" height="7" rx="3.5" fill="#bfc6ba" stroke="#151a14" stroke-width="1.4"/><circle cx="8" cy="30" r="4.4" fill="#bfc6ba" stroke="#151a14" stroke-width="1.4"/></g><g filter="url(#ds)"><path d="M16 8 C24 4 34 8 36 16 C36 22 30 24 24 24 C18 24 14 20 14 14 Z" fill="#7b8777" stroke="#151a14" stroke-width="1.6"/><path d="M19 20 L21.5 25 L24 20 L26.5 25 L29 20" fill="#f1f5e6" stroke="#151a14" stroke-width="1"/></g><circle cx="38" cy="8" r="2.4" fill="#a9cf4a" filter="url(#gl)"/><circle cx="10" cy="14" r="1.8" fill="#a9cf4a"/>`,
+    rays(24, 26, 18, '#e8f7c0', 0.2),
+    `<circle cx="24" cy="26" r="9" fill="#7b8777" stroke="#151a14" stroke-width="1.6" filter="url(#ds)"/><path d="M24 26 L24 6 M24 26 L40 12 M24 26 L44 26 M24 26 L40 40 M24 26 L24 46 M24 26 L8 40 M24 26 L4 26 M24 26 L8 12" stroke="#a9cf4a" stroke-width="2.6" stroke-linecap="round" filter="url(#gl)"/><circle cx="24" cy="26" r="4" fill="#eeffb0"/><circle cx="38" cy="8" r="2.2" fill="#a9cf4a"/><circle cx="9" cy="42" r="2" fill="#a9cf4a"/><circle cx="41" cy="40" r="1.8" fill="#eeffb0"/>`,
   ),
   'vigorous-infection': icon(
     'decay',
