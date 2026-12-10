@@ -485,3 +485,29 @@ test('Game Modes hub: Tournament on the left, Battle and Other Game Modes on the
   await expect(modes).toBeVisible();
   await expect(more).toBeHidden();
 });
+
+/** Owner, 10/12/2026: picking a fighter near the bottom of the roster never throws the roster back to the top or scrolls it. */
+test('fighter select: choosing a portrait keeps the roster scroll position', async ({ page }) => {
+  await page.setViewportSize({ width: 805, height: 360 }); // short enough that the roster scrolls
+  const errors = await launch(page);
+  await page.evaluate(() => localStorage.setItem('stickman-arena.player-name.v1', 'Katim'));
+  await page.reload();
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  const front = page.locator('.front-end');
+  await front.locator('[data-nav="practice"]').click();
+  await front.locator('[data-practice="open-zone"]').click();
+  const roster = front.locator('[data-screen="select"] .fe-roster');
+  await expect(roster.locator('.fe-tile').first()).toBeVisible();
+  await roster.evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'instant' }));
+  const before = await roster.evaluate((e) => e.scrollTop);
+  expect(before).toBeGreaterThan(50);
+  const last = roster.locator('.fe-tile').last();
+  const id = await last.getAttribute('data-fighter');
+  await last.click();
+  await expect(roster.locator('.fe-tile.selected')).toHaveAttribute('data-fighter', id ?? '');
+  for (const wait of [0, 100, 400]) {
+    await page.waitForTimeout(wait);
+    expect(Math.abs((await roster.evaluate((e) => e.scrollTop)) - before)).toBeLessThanOrEqual(1);
+  }
+  expect(errors).toEqual([]);
+});

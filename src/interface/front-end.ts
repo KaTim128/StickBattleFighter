@@ -334,6 +334,9 @@ export class FrontEnd {
     if (this.open) this.show(this.screen);
   }
 
+  /** The roster's scroll position carried over a rebuild of the select screen (null on a fresh entry). */
+  private keptRosterScroll: number | null = null;
+
   show(requested: FrontScreen): void {
     // A new player registers a name before anything else, the main menu included (owner, 03/12/2026): it is their fixed profile name, also used in
     // multiplayer. Once a name is saved the screen they asked for opens.
@@ -346,6 +349,9 @@ export class FrontEnd {
     // ability info: remember where the info panel was scrolled and put it back.
     const scrolled =
       this.screen === screen ? (this.root.querySelector<HTMLElement>('.fe-sel-info')?.scrollTop ?? 0) : 0;
+    // Picking another fighter rebuilds the select screen: the roster stays exactly where the player had scrolled it.
+    this.keptRosterScroll =
+      this.screen === screen ? (this.root.querySelector<HTMLElement>('.fe-roster')?.scrollTop ?? null) : null;
     this.screen = screen;
     for (const [s, sec] of this.screens) sec.hidden = s !== screen;
     const sec = this.screens.get(screen)!;
@@ -357,6 +363,10 @@ export class FrontEnd {
     else if (screen === 'practice') this.buildPractice(sec);
     else if (screen === 'team') this.buildTeam(sec);
     else this.buildSelect(sec);
+    if (this.keptRosterScroll !== null) {
+      const list = sec.querySelector<HTMLElement>('.fe-roster');
+      if (list) list.scrollTo({ top: this.keptRosterScroll, behavior: 'instant' }); // the roster glides smoothly: a restore must not
+    }
     if (scrolled > 0) {
       const info = sec.querySelector<HTMLElement>('.fe-sel-info');
       if (info) info.scrollTop = scrolled;
@@ -1129,9 +1139,14 @@ export class FrontEnd {
       roster.append(tile);
     }
     // Keep the chosen fighter in view when the picker has scrolled rows away.
+    const keep = this.keptRosterScroll;
     requestAnimationFrame(() => {
+      if (keep !== null) {
+        roster.scrollTo({ top: keep, behavior: 'instant' });
+        return;
+      }
       const chosen = roster.querySelector<HTMLElement>('.fe-tile.selected');
-      if (chosen) roster.scrollTop = Math.max(0, chosen.offsetTop - roster.offsetTop - 3);
+      if (chosen) roster.scrollTo({ top: Math.max(0, chosen.offsetTop - roster.offsetTop - 3), behavior: 'instant' });
     });
 
     const bar = el('div', 'fe-sel-bar');
