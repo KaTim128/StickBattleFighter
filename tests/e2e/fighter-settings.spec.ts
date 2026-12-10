@@ -172,3 +172,34 @@ for (const [w, h, label] of [
     expect(errors).toEqual([]);
   });
 }
+
+/** Owner, 10/12/2026: the fighter settings' start button is a PREVIEW of the locally saved changes, and Settings in that fight leads back. */
+test('fighter settings: Preview starts a test fight and Settings has a way back to the fighter settings', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(slow(120_000));
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+  });
+  await asAdmin(page);
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  await openAdminPanel(page);
+  const menu = page.locator('.main-menu');
+  await expect(menu.locator('.mm-play')).toHaveText('PREVIEW');
+  await menu.locator('[data-fighter="rampage"]').click();
+  await menu.locator('.mm-d-select').click();
+  await menu.locator('.mm-play').click();
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  expect(page.url()).toContain('preview');
+  await page.locator('.settings-button').click();
+  await expect(page.locator('.settings-fighter-settings')).toBeVisible();
+  await page.locator('.settings-fighter-settings').click();
+  await expect(page.locator('.main-menu')).toBeVisible({ timeout: slow(60_000) });
+  await expect(page.locator('.main-menu .mm-play')).toHaveText('PREVIEW');
+  expect(errors).toEqual([]);
+});

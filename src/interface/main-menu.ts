@@ -387,6 +387,12 @@ export class MainMenu {
     this.onOpenChange(open);
   }
 
+  /** The big start button's label: PREVIEW while the admin tests locally saved fighter changes, PLAY otherwise. */
+  setPlayLabel(label: string): void {
+    const b = this.root.querySelector<HTMLButtonElement>('.mm-play');
+    if (b) b.textContent = label;
+  }
+
   /** A Back button to the title screen. */
   setBack(onBack: () => void): void {
     const b = document.createElement('button');

@@ -365,7 +365,9 @@ export interface AbilityVfxInput {
   /** Inkmaster's living ink (serpent, dragon, cyclone, the Masterpiece) and where a fighter stands by name. */
   readonly ink?: {
     readonly world: InkWorld;
-    readonly at: (id: string | null) => { x: number; y: number; lift?: number; lean?: number; depth?: number } | null;
+    readonly at: (
+      id: string | null,
+    ) => { x: number; y: number; lift?: number; lean?: number; lie?: number; facing?: number; depth?: number } | null;
   };
   /**
    * Spectral chains this frame (Grave Chains, owner 12/11/2026): from the caster's staff to the

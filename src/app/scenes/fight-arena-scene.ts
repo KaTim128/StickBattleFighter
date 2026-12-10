@@ -1117,7 +1117,8 @@ export class FightArenaScene implements ArenaScene {
     stopAbilities: (f) => this.abilities?.interrupt(f, true),
     fighters: () => this.fighters,
     arenaSize: () => ({ w: this.arena.widthM, h: this.arena.heightM }),
-    step: (f, stepS, move) => this.stepFighter(f, stepS, move, false),
+    step: (f, stepS, move) =>
+      this.stepFighter(f, stepS, move, this.canHurdle(f) && !!this.climbing?.hurdleAhead(f, move)),
     attack: (f, heavy) => {
       if (f.landHoldS !== 0) return;
       if (heavy) f.combo.pressHeavy(GROUND);
@@ -3400,7 +3401,12 @@ export class FightArenaScene implements ArenaScene {
     } else if (out.heavy) f.combo.pressHeavy(GROUND);
     else if (out.melee) f.combo.press(GROUND);
     f.sprinting = out.sprint || !!f.buff?.batForm;
-    this.stepFighter(f, stepS, move, out.jump);
+    this.stepFighter(f, stepS, move, out.jump || (this.canHurdle(f) && !!this.climbing?.hurdleAhead(f, move)));
+  }
+
+  /** An AI fighter or minion that can jump hops over low furniture in its way instead of pushing at it. */
+  private canHurdle(f: FighterEntity): boolean {
+    return f.def.capabilities.canJump && f.combatant.canAct && !f.combo.attack && !f.caster?.cast;
   }
 
   /** Can this fighter tag out now? On the ground, free, not mid-attack, not in a Punch Clash. */
@@ -5585,6 +5591,8 @@ export class FightArenaScene implements ArenaScene {
                     y: f.y,
                     lift: f.hop.heightM + f.abilityLift,
                     lean: f.view?.motion ?? 0,
+                    lie: Math.min(1, Math.abs(f.tilt) / 1.3),
+                    facing: f.facing,
                     depth: f.view?.root.zIndex,
                   }
                 : null;

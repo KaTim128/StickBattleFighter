@@ -1105,7 +1105,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         startTournament(choice, pool, params.has('mute'), playerName);
         return;
       }
+      const preview = menuFromConsole && isAdminName(playerName);
       if (
+        !preview &&
         params.get('mode') !== 'tournament' &&
         choice.fighter === currentChoice.fighter &&
         choice.arena === currentChoice.arena &&
@@ -1122,6 +1124,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (choice.difficulty !== DEFAULT_DIFFICULTY) next.set('difficulty', choice.difficulty);
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');
+      if (preview) next.set('preview', ''); // a test of the locally saved changes: Settings gets a way back to the fighter settings
       window.location.search = next.toString();
     },
     (open) => setPaused('menu', open),
@@ -1268,6 +1271,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               window.location.search = params.has('mute') ? '?home&creator&mute' : '?home&creator';
             }
           : undefined,
+      // A preview from the admin fighter settings returns to those settings, on the same fighter.
+      fighterSettings:
+        params.has('preview') && isAdminName(playerName)
+          ? () => {
+              const id = params.get('character');
+              window.location.search = `?home&preview${id ? `&character=${encodeURIComponent(id)}` : ''}${params.has('mute') ? '&mute' : ''}`;
+            }
+          : undefined,
       fighterControls: () => openActiveFighterControls(),
       // Open Zone only (owner plan O1): the fighter can be changed on the spot, as often as wanted.
       changeCharacter:
@@ -1379,6 +1390,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       ),
     openFighterConfig: () => {
       menuFromConsole = true;
+      menu.setPlayLabel('PREVIEW');
       menu.setOpen(true); // before the console closes, so the menu music never drops out in between
       adminConsole.close();
     },
@@ -1397,6 +1409,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       publisher: new ConfigPublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
       openFighterConfig: () => {
         menuFromConsole = true;
+        menu.setPlayLabel('PREVIEW');
         menu.setOpen(true);
         adminConsole.close();
       },
@@ -1595,6 +1608,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     },
   });
   menu.setBack(() => {
+    menu.setPlayLabel('PLAY');
     if (menuFromConsole && isAdminName(playerName)) {
       menuFromConsole = false;
       adminConsole.open('fighters'); // before the menu closes: no gap in the music
@@ -1973,6 +1987,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   if (menuFirst && params.has('creator') && isAdminName(playerName)) {
     front.setOpen(false);
     adminConsole.open('fighters', 'builder');
+  }
+  // Back from a preview fight: the admin fighter settings again, on the fighter that was tested.
+  if (menuFirst && params.has('preview') && isAdminName(playerName)) {
+    front.setOpen(false);
+    menuFromConsole = true;
+    menu.setPlayLabel('PREVIEW');
+    menu.setOpen(true);
   }
   // A phone starts on a TAP TO PLAY screen whose tap takes the whole screen (owner, 03/12/2026); automated browsers skip it like they skip fullscreen.
   if (menuFirst && fullscreenWanted && needsTapToPlay(touchDevice)) showTapToPlay();

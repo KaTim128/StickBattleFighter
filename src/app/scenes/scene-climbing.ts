@@ -69,6 +69,29 @@ export class SceneClimbing {
     );
   }
 
+  /**
+   * Would a hop carry this fighter over what it is walking into? True when a piece of furniture stands just ahead along `move` and its top is
+   * within what the fighter's own jump can clear; a taller piece is left to the route round it. AI fighters and minions use it so they never stand
+   * pushing at a crate they could simply hop over.
+   */
+  hurdleAhead(f: FighterEntity, move: { x: number; y: number }): boolean {
+    const len = Math.hypot(move.x, move.y);
+    if (len < 0.2 || f.airborne || !f.body) return false;
+    const mv = f.def.movement;
+    const reachM = (mv.jumpSpeedMps ** 2 / (2 * mv.hopGravityMps2)) * 0.9;
+    const floorM = f.hop.floorM ?? 0;
+    const v = f.body.linvel();
+    const r = f.def.body.footRadiusM;
+    const ahead = r + 0.3 + Math.hypot(v.x, v.y) * 0.12;
+    const px = f.x + (move.x / len) * ahead;
+    const py = f.y + (move.y / len) * ahead;
+    for (const s of this.solids) {
+      if (s.topM <= floorM + CLIMBING.stepHeightM * 0.5 || s.topM > floorM + reachM) continue;
+      if (distanceTo(s, px, py) < r * 0.9) return true;
+    }
+    return false;
+  }
+
   /** Before the physics step: above furniture height the body passes over furniture (the scene blocks taller pieces itself). */
   beforePhysics(f: FighterEntity): void {
     if (!f.body) return;

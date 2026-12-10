@@ -309,4 +309,28 @@ describe('Gutrot (owner, 10/12/2026)', () => {
     expect(biter(0.7).head).toBeGreaterThan(biter(1).head);
     expect(biter(1).head).toBeCloseTo(biter(0).head, 5);
   });
+
+  it('a minion hops over furniture in its way, but leaves a piece taller than its jump to the route round it', async () => {
+    const { scene, scenes, run } = await setup({ x: 8, y: 13 }, { x: 24, y: 13 });
+    const f = scene.playerFighter;
+    run(0.2);
+    // Gutrot himself is too heavy to hop anything; give him a minion's jump (6.5 m/s up, 22 m/s² down: about 0.96 m).
+    (f.def.movement as { jumpSpeedMps: number }).jumpSpeedMps = 6.5;
+    const climbing = (
+      scene as unknown as {
+        climbing: {
+          solids: { x0: number; y0: number; x1: number; y1: number; topM: number }[];
+          hurdleAhead(f: FighterEntity, m: { x: number; y: number }): boolean;
+        };
+      }
+    ).climbing;
+    const ahead = { x0: f.x + 0.8, y0: f.y - 0.6, x1: f.x + 1.6, y1: f.y + 0.6 };
+    climbing.solids.push({ ...ahead, topM: 0.6 });
+    expect(climbing.hurdleAhead(f, { x: 1, y: 0 })).toBe(true);
+    expect(climbing.hurdleAhead(f, { x: -1, y: 0 })).toBe(false);
+    climbing.solids.pop();
+    climbing.solids.push({ ...ahead, topM: 6 });
+    expect(climbing.hurdleAhead(f, { x: 1, y: 0 })).toBe(false);
+    scenes.clear();
+  });
 });

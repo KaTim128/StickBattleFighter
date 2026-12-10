@@ -28,6 +28,9 @@ export interface Prey {
   readonly y: number;
   readonly lift?: number;
   readonly lean?: number;
+  /** How far the prey lies on the floor (0 standing .. 1 flat), and the way it faces (-1 left, 1 right): it falls on its back, head away from that way. */
+  readonly lie?: number;
+  readonly facing?: number;
   /** The target's depth key (its feet y): the coils behind it sort just under it and the coils in front just over it. */
   readonly depth?: number;
 }
@@ -169,6 +172,7 @@ function serpent(
     const wind = ease(clamp01(s.phaseS / 0.6));
     const unwind = ease(clamp01((s.phaseS - (hold - 0.5)) / 0.5));
     const lift = preyAt.lift ?? 0;
+    const lie = clamp01(preyAt.lie ?? 0);
     const free = pts.slice();
     const N = 56;
     pts.length = 0;
@@ -183,13 +187,23 @@ function serpent(
       const sway = (preyAt.lean ?? 0) * 0.16 * (1 - u);
       const ox = Math.cos(a) * body * squeeze + sway;
       const oy = Math.sin(a) * body * squeeze;
-      const wound = P(preyAt.x + ox, preyAt.y + oy, z);
+      const upright = P(preyAt.x + ox, preyAt.y + oy, z);
+      // Lying on the floor: the same coil runs along the body from the feet to the head instead of standing up, ringed round it.
+      const flat = lie > 0 ? P(preyAt.x, preyAt.y, lift + 0.12) : upright;
+      const ring = body * 0.8 * squeeze;
+      const wound =
+        lie > 0
+          ? {
+              x: upright.x + (flat.x - (preyAt.facing ?? 1) * (z - lift) * 0.95 - upright.x) * lie,
+              y: upright.y + (flat.y - Math.sin(a) * ring + Math.cos(a) * ring * 0.45 - upright.y) * lie,
+            }
+          : upright;
       const from = free[Math.min(free.length - 1, Math.round(u * (free.length - 1)))]!;
       const w = clamp01(wind * 1.6 - u * 0.6) * (1 - unwind);
       pts.push({ x: from.x + (wound.x - from.x) * w, y: from.y + (wound.y - from.y) * w });
       widths.push(0.28 * (1 - u * 0.35) * (1 - w) + 0.16 * (1 - u * 0.5) * w + 0.02);
       // In front of the body when this stretch is on the camera's side of it (the camera looks along (-1, -1)); not yet wound = in front.
-      sides?.push(w < 0.5 || Math.cos(a) + Math.sin(a) > 0);
+      sides?.push(w < 0.5 || (lie > 0.5 ? Math.cos(a) > 0 : Math.cos(a) + Math.sin(a) > 0));
     }
     // Ink flung off the strike, then a few drops where it squeezes.
     splatter(g, P(preyAt.x, preyAt.y, lift + 0.9), 0.5, clamp01(s.phaseS / 0.5), s.x * 3, s.phaseS < 0.5 ? 14 : 4);

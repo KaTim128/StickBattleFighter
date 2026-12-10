@@ -27,6 +27,8 @@ export class SettingsPanel {
       fighterControls?: () => void;
       /** A test fight opened from the admin Stickman Creator: back to the creator page it came from. */
       creator?: () => void;
+      /** A preview fight started from the admin fighter settings: back to those settings. */
+      fighterSettings?: () => void;
       changeCharacter?: () => void /** Change Character shows only while this is true (Open Zone, owner 02/12/2026). */;
       canChangeCharacter?: () => boolean;
     } = {},
@@ -79,6 +81,7 @@ export class SettingsPanel {
           <button type="button" class="settings-fighter-keys">Change Fighter Keybinds</button>
           <button type="button" class="settings-lobby" hidden>Back to Lobby</button>
           <button type="button" class="settings-creator" hidden>Back to Fighter Creator</button>
+          <button type="button" class="settings-fighter-settings" hidden>Back to Fighter Settings</button>
           <button type="button" class="settings-leave">Main Menu</button>
         </div>
       </div>`;
@@ -106,6 +109,12 @@ export class SettingsPanel {
     creator.addEventListener('click', () => {
       this.setOpen(false);
       actions.creator?.();
+    });
+    const back = this.root.querySelector<HTMLButtonElement>('.settings-fighter-settings')!;
+    back.hidden = !actions.fighterSettings;
+    back.addEventListener('click', () => {
+      this.setOpen(false);
+      actions.fighterSettings?.();
     });
     keys.hidden = !actions.fighterControls;
     leave.addEventListener('click', () => {
