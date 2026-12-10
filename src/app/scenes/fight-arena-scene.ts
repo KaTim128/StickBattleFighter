@@ -3911,7 +3911,10 @@ export class FightArenaScene implements ArenaScene {
       this.characterSound(f, 'land', 0.6);
     }
 
-    if (ev.hit) this.resolveHit(f, ev.hit);
+    if (ev.hit) {
+      f.sweepHit.clear();
+      this.resolveHit(f, ev.hit);
+    } else if (ev.sweep) this.resolveHit(f, ev.sweep, true);
   }
 
   /**
@@ -4508,7 +4511,7 @@ export class FightArenaScene implements ArenaScene {
     return tiltedPoint(f, h);
   }
 
-  private resolveHit(attacker: FighterEntity, blow: AttackDef): void {
+  private resolveHit(attacker: FighterEntity, blow: AttackDef, again = false): void {
     // Lucky Hat's range boost lengthens the reach of his blows while it lasts.
     const a = attacker.buff?.rangeFactor ? { ...blow, reachM: blow.reachM * attacker.buff.rangeFactor } : blow;
     const body = attacker.body;
@@ -4522,13 +4525,14 @@ export class FightArenaScene implements ArenaScene {
     let hitFighter = false; // fighter contacts shake through their impact profile
     let reachedFighter = false; // the blow reached someone (even if blocked or dodged): not a miss
 
-    if (a.lungeMps > 0) {
+    if (a.lungeMps > 0 && !again) {
       const v = body.linvel();
       body.setLinvel({ x: v.x + dir.x * a.lungeMps, y: v.y + dir.y * a.lungeMps }, true);
     }
 
     for (const target of this.fighters) {
       if (target.team === attacker.team || !target.body || target.combatant.isKo) continue;
+      if (again && attacker.sweepHit.has(target.name)) continue; // a swing hits each target once
       const t = target.body.translation();
       if (!blowTouches(capsule, a, t.x, t.y, target.def.body.footRadiusM)) continue;
       reachedFighter = true;
@@ -4556,11 +4560,21 @@ export class FightArenaScene implements ArenaScene {
       if (this.applyStrike(attacker, target, { ...strike, dir: { x: kx / kl, y: ky / kl } })) {
         connected = true;
         hitFighter = true;
+        if (a.sweep) attacker.sweepHit.add(target.name);
         if (frenzy?.meleeBleed || a.bleed) target.combatant.bleed(a.bleedDps ?? 0);
         if (a.poison) target.combatant.poison(a.poison);
         if (a.infection)
           target.combatant.infect(a.infection.durationS, a.infection.attackFactor, a.infection.defenceFactor);
       }
+    }
+
+    // A later look along a sweeping blow only looks for fighters it has newly reached; the rest was settled by the first.
+    if (again) {
+      if (hitFighter) {
+        attacker.hits++;
+        this.shake.punch(a.zoomPunch);
+      }
+      return;
     }
 
     // Kurojin's serpent and bull have finite health: a blow that reaches one hurts it, and a defeated creature's attack ends with it (spec 5.5).

@@ -137,6 +137,8 @@ export interface MoveDef {
   readonly hitbox: { readonly reachM: number; readonly radiusM: number };
   /** Counts only when the fist touches the body (see AttackDef.contact). */
   readonly contact?: boolean;
+  /** The blow stays live through its active window, each target hit once (see AttackDef.sweep). */
+  readonly sweep?: boolean;
   readonly damage: number;
   /** Impact strength for doors and furniture. */
   readonly strength: number;

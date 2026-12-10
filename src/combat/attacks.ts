@@ -71,6 +71,11 @@ export interface AttackDef {
    * moves, owner 22/11/2026). Absent = the swept area, as for every other fighter.
    */
   readonly contact?: boolean;
+  /**
+   * The blow stays live for its whole active window instead of being judged in one instant, so a weapon that visibly sweeps through a body
+   * lands (Rawa's sabit, owner 10/12/2026). Each target is hit at most once per swing.
+   */
+  readonly sweep?: boolean;
 }
 
 /**

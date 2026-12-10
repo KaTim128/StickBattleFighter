@@ -83,6 +83,8 @@ export class FighterEntity {
   flashColour = 0xffffff;
   /** Recoil bounce time left after landing a blow, seconds. */
   recoilS = 0;
+  /** Who the swing now in progress has already struck (a sweeping blow hits each target once). */
+  readonly sweepHit = new Set<string>();
   /** KO presentation: the boom and the dusting sound play once per KO. */
   koSounded = false;
   dustSounded = false;

@@ -198,6 +198,7 @@ export function resolveMoves(
       reachM: m.hitbox.reachM,
       hitRadiusM: m.hitbox.radiusM,
       ...(m.contact ? { contact: true } : {}),
+      ...(m.sweep ? { sweep: true } : {}),
       damage: m.damage * damageMult,
       heavy: m.heavy,
       strength: m.strength,

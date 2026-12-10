@@ -24,6 +24,8 @@ export interface MoveContext {
 export interface AttackEvent {
   /** The move reached its active window: check hits now (fires once per move). */
   readonly hit: AttackDef | null;
+  /** A `sweep` move is still inside its active window (after the first check): look for targets it has newly reached. */
+  readonly sweep: AttackDef | null;
   /** A move started this step. */
   readonly started: AttackDef | null;
 }
@@ -139,14 +141,15 @@ export class MoveController {
   update(stepS: number, airborne: boolean): AttackEvent {
     let started: AttackDef | null = null;
     let hit: AttackDef | null = null;
+    let sweep: AttackDef | null = null;
     const a = this.current;
-    if (!a) return { hit, started };
+    if (!a) return { hit, sweep, started };
 
     this.t += stepS;
     if (!this.hitDone && this.t >= a.windupS) {
       this.hitDone = true;
       hit = a;
-    }
+    } else if (a.sweep && this.hitDone && this.t <= a.windupS + a.activeS) sweep = a;
 
     const cancelPoint = a.windupS + a.activeS + a.recoveryS * a.chainAtRecovery;
     const end = attackDuration(a);
@@ -160,7 +163,7 @@ export class MoveController {
       this.buffered = null;
       this.chainIndex = 0;
     }
-    return { hit, started };
+    return { hit, sweep, started };
   }
 
   private routeFrom(a: AttackDef, input: MoveInput): AttackDef | null {
