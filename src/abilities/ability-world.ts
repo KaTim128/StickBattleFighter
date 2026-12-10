@@ -4701,13 +4701,29 @@ export class AbilityWorld {
     const spots: Vec2[] = [];
     const apart = d.radiusM * 1.6;
     if (d.line) {
-      // A wave of fractures running straight away from him along his aim, stopping short of any wall.
-      for (let k = 0; k < d.count; k++) {
-        const reach = d.line.startM + k * apart;
-        const p = { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
-        if (host.blocked(at, p) !== null || (host.standable && !host.standable(p))) break;
-        spots.push(p);
+      // Waves of fractures running away from him, stopping short of any wall: one along his aim, or (lanes) one along it and one leaning to each side.
+      const lanes = d.line.lanes ?? 1;
+      const turns = lanes <= 1 ? [0] : [0, d.line.fanRad ?? 0.5, -(d.line.fanRad ?? 0.5)];
+      const lanePlaced: Vec2[][] = [];
+      for (const turn of turns) {
+        const mine: Vec2[] = [];
+        const c = Math.cos(turn);
+        const sn = Math.sin(turn);
+        const ldir = { x: dir.x * c - dir.y * sn, y: dir.x * sn + dir.y * c };
+        for (let k = 0; k < d.count; k++) {
+          const reach = d.line.startM + k * apart;
+          const p = { x: at.x + ldir.x * reach, y: at.y + ldir.y * reach };
+          if (host.blocked(at, p) !== null || (host.standable && !host.standable(p))) break;
+          // Another line's fracture here would merge the lines: leave it out, so the gap between them always shows.
+          if (lanePlaced.some((lane) => lane.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < d.radiusM * 2 + 0.45)))
+            continue;
+          mine.push(p);
+        }
+        lanePlaced.push(mine);
+        spots.push(...mine);
       }
+      // The lines run out together: nearest fractures first, all three lines side by side.
+      spots.sort((m, n) => Math.hypot(m.x - at.x, m.y - at.y) - Math.hypot(n.x - at.x, n.y - at.y));
     }
     for (let k = 0; d.line === undefined && k < d.count; k++) {
       let spot: Vec2 | null = null;

@@ -317,7 +317,7 @@ export class StoneWorld {
             this.dropLine(this.lines[i]!, host);
             this.lines.splice(i, 1);
           }
-        const total = d.startM + (d.steps - 1) * d.segM + d.segM * 0.5;
+        const total = d.startM + (d.steps - 1) * d.segM + d.wallM * 0.5;
         const ahead = host.blocked({ x: at.x, y: at.y }, { x: at.x + dir.x * total, y: at.y + dir.y * total });
         this.lines.push({
           limitM: ahead === null ? Number.POSITIVE_INFINITY : ahead * total,
@@ -776,7 +776,7 @@ export class StoneWorld {
       const dist = d.startM + i * d.segM;
       const cx = l.originX + l.dirX * dist;
       const cy = l.originY + l.dirY * dist;
-      if (dist + d.segM * 0.5 > l.limitM) {
+      if (dist + d.wallM * 0.5 > l.limitM) {
         l.stopped = true;
         break;
       }
@@ -791,14 +791,13 @@ export class StoneWorld {
         y: cy,
         radiusM: d.widthM,
       });
-      // Whoever stands where the rock rises is struck once and thrown clear to the side they were on (never along the line, which would keep them inside the
-      // ridge); a body that dodges is still set down just outside it, so nobody is ever left inside the solid.
-      const half = d.segM * 0.5;
-      const perp = { x: -l.dirY, y: l.dirX };
+      // Whoever stands where the rock rises is struck once and thrown out of it through the thin way (into the gap on the side they were on); a body that
+      // dodges is still set down just outside the wall, so nobody is ever left inside the solid.
+      const half = d.wallM * 0.5;
       for (const f of this.enemies(l.casterId, host)) {
         if (boxDistance(cx, cy, l.dirX, l.dirY, half, d.widthM * 0.5, f.x, f.y) >= f.radiusM) continue;
-        const side = (f.x - cx) * perp.x + (f.y - cy) * perp.y >= 0 ? 1 : -1;
-        const out = { x: perp.x * side, y: perp.y * side };
+        const side = (f.x - cx) * l.dirX + (f.y - cy) * l.dirY >= 0 ? 1 : -1;
+        const out = { x: l.dirX * side, y: l.dirY * side };
         if (!l.struck.has(f.id) && this.strike(host, l.casterId, l.def, f, l.def.payload, out)) l.struck.add(f.id);
         host.nudge?.(f.id, { x: out.x * 8, y: out.y * 8 });
       }

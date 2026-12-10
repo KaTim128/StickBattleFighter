@@ -170,10 +170,11 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
   groundStep: {
     'delivery.steps': s('Number of steps', 1, 20, 1),
     'delivery.stepS': s('Seconds between steps', 0.05, 2, 0.01),
-    'delivery.segM': s('Slab spacing (m)', 0.5, 4, 0.1),
-    'delivery.startM': s('First slab this far from him (m)', 0.5, 6, 0.1),
-    'delivery.widthM': s('Slab width (m)', 0.5, 5, 0.1),
-    'delivery.lingerS': s('Slabs stand for (s)', 0.1, 10, 0.1),
+    'delivery.segM': s('Wall spacing, centre to centre (m)', 0.8, 5, 0.1),
+    'delivery.wallM': s('Wall thickness (m)', 0.4, 3, 0.1),
+    'delivery.startM': s('First wall this far from him (m)', 0.5, 6, 0.1),
+    'delivery.widthM': s('Wall width (m)', 0.5, 5, 0.1),
+    'delivery.lingerS': s('Walls stand for (s)', 0.1, 10, 0.1),
   },
   seismicFist: {
     'delivery.rangeM': s('Aim range (m)', 2, 30, 0.5),

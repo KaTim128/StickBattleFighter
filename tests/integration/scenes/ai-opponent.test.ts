@@ -88,19 +88,30 @@ describe('fighter AI opponent', { timeout: 60_000 }, () => {
   }
 
   it('each keeps its personality: Necro keeps his distance, Titan stays on top of you', async () => {
-    // Share of the fight spent within 2.5 m of the player.
+    // Share of the fight spent within 2.5 m of the player, averaged over three starting distances: one 25 s fight is a single sample of a chaotic course
+    // (any change that shifts the random stream moved it by a few points), the average is the fighter's real habit.
     const closeShare = async (id: string) => {
-      const { scene, scenes, run } = await setup(id, TRAINING_YARD, { x: 10, y: 10 }, { x: 16, y: 10 }, 'expert');
-      let close = 0;
-      let n = 0;
-      run(25, () => {
-        scene.playerFighter.combatant.hp = 1000;
-        scene.dummyFighter.combatant.hp = scene.dummyFighter.combatant.stats.maxHp;
-        if (Math.hypot(scene.dummy.x - scene.player.x, scene.dummy.y - scene.player.y) < 2.5) close++;
-        n++;
-      });
-      scenes.clear();
-      return close / n;
+      let total = 0;
+      for (const gap of [5, 6, 7]) {
+        const { scene, scenes, run } = await setup(
+          id,
+          TRAINING_YARD,
+          { x: 10, y: 10 },
+          { x: 10 + gap, y: 10 },
+          'expert',
+        );
+        let close = 0;
+        let n = 0;
+        run(25, () => {
+          scene.playerFighter.combatant.hp = 1000;
+          scene.dummyFighter.combatant.hp = scene.dummyFighter.combatant.stats.maxHp;
+          if (Math.hypot(scene.dummy.x - scene.player.x, scene.dummy.y - scene.player.y) < 2.5) close++;
+          n++;
+        });
+        scenes.clear();
+        total += close / n;
+      }
+      return total / 3;
     };
     const necro = await closeShare('necro');
     const titan = await closeShare('rampage');

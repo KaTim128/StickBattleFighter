@@ -334,4 +334,38 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     expect(scene.summonStates).toHaveLength(0);
     scenes.clear();
   });
+
+  it('a minion whose time runs out fades away without ever falling (not a KO); one knocked out first plays the KO fall (owner 11/12/2026)', async () => {
+    const { scene, scenes, run, runUntil, cast } = await setup({ x: 8, y: 13 }, { x: 18, y: 13 });
+    scene.dummyFighter.faceToward(-1, 0);
+    scene.playerFighter.caster!.fillMeter();
+    cast('ult');
+    runUntil(() => scene.summonStates.length > 0, 3);
+    scene.respawnDummy({ x: 28, y: 18 });
+    type Minion = {
+      name: string;
+      combatant: import('../../../src/combat/combatant').Combatant;
+      view?: { root: { alpha: number } };
+    };
+    const list = (scene as unknown as { summons: { list: Minion[] } }).summons.list;
+    // One is knocked out by damage: it plays the KO fall.
+    const slain = list[0]!;
+    slain.combatant.takeUnguardedDamage(99999);
+    run(0.3);
+    expect(slain.combatant.isKo).toBe(true);
+    expect(slain.combatant.expired).toBe(false);
+    expect(slain.combatant.state).toBe('ko');
+    // The rest run out their 10 s: they fade, never enter the KO state, and cannot act or attack while they go.
+    const others = list.filter((m) => m !== slain);
+    run(10.2);
+    for (const m of others) {
+      expect(m.combatant.isKo).toBe(true);
+      expect(m.combatant.expired).toBe(true);
+      expect(m.combatant.state).not.toBe('ko');
+      expect(m.combatant.canAct).toBe(false);
+    }
+    run(1.2);
+    expect(scene.summonStates.every((m) => !others.some((o) => o.name === m.name))).toBe(true); // gone within a second of expiring
+    scenes.clear();
+  });
 });

@@ -816,7 +816,15 @@ export interface EruptionsDelivery {
    * A straight line of zones instead of random spots (Reson's Shatterwave): the first `startM` metres in front of the caster along
    * the aim, the rest `radiusM * 1.6` apart, each going off `staggerS` after the one before, so a wave runs away across the floor.
    */
-  readonly line?: { readonly startM: number };
+  readonly line?: {
+    readonly startM: number;
+    /**
+     * Three lines instead of one (Reson's Shatterwave, owner 12/12/2026): the centre line along the aim and one to each side, leaning `fanRad` radians away
+     * from it, so the lines spread outward. A fracture that would land on another line's is left out, so a gap always shows between the lines.
+     */
+    readonly lanes?: number;
+    readonly fanRad?: number;
+  };
 }
 
 /**
@@ -1419,15 +1427,18 @@ export interface RockCannonsDelivery {
 }
 
 /**
- * Ground Step (Quarrion): he stays where he is and stamps `steps` times, `stepS` apart. Each stamp throws up a stone slab one `segM` further along the one
- * straight line toward where he aimed (the first `startM` from him), so the line never bends and ends at `steps * segM`. Whoever stands in a slab as it
- * rises takes the payload once, thrown along the line. The slabs stand for `lingerS` and then sink.
+ * Ground Step (Quarrion): he stays where he is and stamps `steps` times, `stepS` apart. Each stamp throws up a separate rocky wall `segM` further along the one
+ * straight line toward where he aimed (the first `startM` from him), each `wallM` thick along the line and `widthM` across it, so a clear gap of
+ * `segM - wallM` lies between neighbours (owner, 12/12/2026). Whoever stands in a wall as it rises takes the payload once and is thrown clear. The walls
+ * stand for `lingerS` and then sink.
  */
 export interface GroundStepDelivery {
   readonly type: 'groundStep';
   readonly steps: number;
   readonly stepS: number;
   readonly segM: number;
+  /** How thick each wall is along the line; the rest of `segM` is the gap between walls. */
+  readonly wallM: number;
   readonly startM: number;
   readonly widthM: number;
   readonly lingerS: number;

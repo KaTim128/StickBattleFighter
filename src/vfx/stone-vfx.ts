@@ -243,139 +243,135 @@ function drawRock(f: Graphics, P: Project, layer: StoneLayer, r: StoneRock, t: n
 }
 
 /**
- * One continuous ridge of rock (owner, 12/12/2026): the slabs are drawn as pieces of the same formation, each joined to its neighbours at a shared height,
- * wider at the foot than on its flat top (a squat mountain ridge, not separate blocks). Each piece is drawn in its own depth layer so fighters and
- * furniture in front of or behind any part of the ridge are drawn correctly. The ends are capped.
+ * One wall of rock (owner, 12/12/2026: separate walls with gaps, each a natural uneven mountain, not a rectangular block). The wall's footprint is an
+ * irregular oblong; across its width a jagged crest of peaks and notches (from its own seed, so it never flickers) rises, tapering inward from the foot, and
+ * every stretch of crest between two peaks is its own facet with its own light, so the wall reads as broken, faceted rock. `k` is how far it has risen.
  */
-function ridgePiece(
+function rockWall(
   g: Graphics,
   P: Project,
   c: Point,
   dir: Point,
   halfAlong: number,
   halfAcross: number,
-  hBack: number,
-  hFront: number,
-  capBack: boolean,
-  capFront: boolean,
+  k: number,
   seed: number,
 ): void {
   const px = -dir.y;
   const py = dir.x;
-  const inset = 0.78;
   const at = (a: number, b: number, z: number): Point => P(c.x + dir.x * a + px * b, c.y + dir.y * a + py * b, z);
-  const foot = (a: number, b: number): Point => at(a, b, 0);
-  const crest = (a: number, b: number, h: number): Point => at(a, b * inset, h);
-  const left = [
-    foot(-halfAlong, -halfAcross),
-    foot(halfAlong, -halfAcross),
-    crest(halfAlong, -halfAcross, hFront),
-    crest(-halfAlong, -halfAcross, hBack),
-  ];
-  const right = [
-    foot(-halfAlong, halfAcross),
-    foot(halfAlong, halfAcross),
-    crest(halfAlong, halfAcross, hFront),
-    crest(-halfAlong, halfAcross, hBack),
-  ];
-  const faces = [
-    { pts: left, depth: (left[0]!.y + left[1]!.y) / 2, shade: SIDE_B },
-    { pts: right, depth: (right[0]!.y + right[1]!.y) / 2, shade: SIDE_A },
-  ].sort((m, n) => m.depth - n.depth);
-  const caps: Point[][] = [];
-  if (capBack)
-    caps.push([
-      foot(-halfAlong, -halfAcross),
-      foot(-halfAlong, halfAcross),
-      crest(-halfAlong, halfAcross, hBack),
-      crest(-halfAlong, -halfAcross, hBack),
-    ]);
-  if (capFront)
-    caps.push([
-      foot(halfAlong, -halfAcross),
-      foot(halfAlong, halfAcross),
-      crest(halfAlong, halfAcross, hFront),
-      crest(halfAlong, -halfAcross, hFront),
-    ]);
-  for (const f of faces) g.poly(f.pts).fill({ color: f.shade });
-  for (const cap of caps) {
-    g.poly(cap).fill({ color: DARK });
-    g.poly(cap).stroke({ width: 0.02, color: OUTLINE, alpha: 0.85, join: 'round' });
+  const rnd = (n: number): number => {
+    const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const N = 9;
+  // Positions across the width (slightly uneven), each with a peak height and how far in from the foot it stands.
+  const cols = Array.from({ length: N }, (_, i) => {
+    const u = i / (N - 1);
+    const b = -halfAcross + u * 2 * halfAcross + (i > 0 && i < N - 1 ? (rnd(i) - 0.5) * 0.22 : 0);
+    const bulge = Math.sin(u * Math.PI) ** 0.7; // a mountain: tall in the middle, falling away to both ends
+    const h = (0.55 + 0.75 * bulge) * (0.62 + 0.55 * rnd(i + 20)) * k;
+    return {
+      b,
+      h: Math.max(0.12 * k, h),
+      inA: halfAlong * (0.1 + 0.4 * rnd(i + 40)),
+      wobble: (rnd(i + 60) - 0.5) * 0.2,
+    };
+  });
+  const foot = (side: 1 | -1, i: number): Point => {
+    const co = cols[i]!;
+    // The footprint is uneven too: the long edges wander by a few centimetres.
+    return at(side * (halfAlong + (rnd(i + 80 + (side > 0 ? 0 : 9)) - 0.5) * 0.18), co.b, 0);
+  };
+  const peak = (side: 1 | -1, i: number): Point => {
+    const co = cols[i]!;
+    return at(side * (halfAlong - co.inA), co.b + co.wobble, co.h);
+  };
+  // The two long sides, the one nearer the camera last. Each is a band between the foot line and the jagged crest line.
+  const sides = ([-1, 1] as const)
+    .map((side) => {
+      const pts = [...cols.map((_, i) => foot(side, i)), ...cols.map((_, i) => peak(side, cols.length - 1 - i))];
+      const depth = cols.reduce((s2, _, i) => s2 + foot(side, i).y, 0) / N;
+      return { side, pts, depth };
+    })
+    .sort((m, n) => m.depth - n.depth);
+  // The far side first, the two solid ends (so nothing is hollow: the whole body is filled, foot to crest), then the crest facets, then the near side over it.
+  const far = sides[0]!;
+  const near = sides[1]!;
+  g.poly(far.pts.flatMap((q) => [q.x, q.y])).fill({ color: SIDE_B });
+  for (const i of [0, N - 1]) {
+    const end = [foot(-1, i), foot(1, i), peak(1, i), peak(-1, i)];
+    g.poly(end.flatMap((q) => [q.x, q.y])).fill({ color: DARK });
+    g.poly(end.flatMap((q) => [q.x, q.y])).stroke({ width: 0.02, color: OUTLINE, alpha: 0.85, join: 'round' });
   }
-  const top = [
-    crest(-halfAlong, -halfAcross, hBack),
-    crest(halfAlong, -halfAcross, hFront),
-    crest(halfAlong, halfAcross, hFront),
-    crest(-halfAlong, halfAcross, hBack),
-  ];
-  g.poly(top).fill({ color: TOP });
-  // Only the long edges are outlined (no seam between neighbouring pieces), so the ridge reads as one rock.
-  for (const f of faces) {
-    const [f0, f1, f2, f3] = f.pts as [Point, Point, Point, Point];
-    g.moveTo(f0.x, f0.y).lineTo(f1.x, f1.y).stroke({ width: 0.025, color: OUTLINE, alpha: 0.85, cap: 'round' });
-    g.moveTo(f3.x, f3.y).lineTo(f2.x, f2.y).stroke({ width: 0.025, color: OUTLINE, alpha: 0.85, cap: 'round' });
+  // The solid core under the crest between the long sides, so the body reads as one mass of rock from every angle.
+  const core = cols.flatMap((_, i) => [foot(-1, i), foot(1, i), peak(1, i), peak(-1, i)]);
+  g.poly(core.flatMap((q) => [q.x, q.y])).fill({ color: SIDE_B });
+  for (let i = 0; i < N - 1; i++) {
+    const quad = [peak(-1, i), peak(1, i), peak(1, i + 1), peak(-1, i + 1)];
+    const lit = i % 2 === 0 ? TOP : 0x9b8e7a;
+    g.poly(quad.flatMap((q) => [q.x, q.y])).fill({ color: lit });
+    g.poly(quad.flatMap((q) => [q.x, q.y])).stroke({ width: 0.012, color: OUTLINE, alpha: 0.45, join: 'round' });
   }
-  g.moveTo(top[0]!.x, top[0]!.y).lineTo(top[1]!.x, top[1]!.y).stroke({ width: 0.02, color: OUTLINE, alpha: 0.6 });
-  g.moveTo(top[3]!.x, top[3]!.y).lineTo(top[2]!.x, top[2]!.y).stroke({ width: 0.02, color: OUTLINE, alpha: 0.6 });
-  // Rough faces: a few jagged cracks and a lighter chipped patch on the lit side, placed from the piece's own seed so they never flicker.
-  for (const f of faces) {
-    const [f0, f1, f2, f3] = f.pts as [Point, Point, Point, Point];
-    for (let i = 0; i < 2; i++) {
-      const u = 0.2 + ((seed * 0.37 + i * 0.41) % 0.6);
-      const a = { x: f3.x + (f2.x - f3.x) * u, y: f3.y + (f2.y - f3.y) * u };
-      const m = {
-        x: (f0.x + (f1.x - f0.x) * (u + 0.1) + a.x) / 2,
-        y: (f0.y + (f1.y - f0.y) * (u + 0.1) + a.y) / 2 + 0.05,
-      };
-      const e = { x: f0.x + (f1.x - f0.x) * (u - 0.05), y: f0.y + (f1.y - f0.y) * (u - 0.05) };
-      g.moveTo(a.x, a.y)
-        .lineTo(m.x + 0.06, m.y)
-        .lineTo(e.x, e.y)
-        .stroke({ width: 0.02, color: OUTLINE, alpha: 0.6 });
-    }
+  g.poly(near.pts.flatMap((q) => [q.x, q.y])).fill({ color: SIDE_A });
+  // Rock strata: a few uneven cracks running down the near face from the crest, and a darker band at its foot.
+  for (let i = 1; i < N - 1; i += 2) {
+    const top = peak(near.side, i);
+    const base = foot(near.side, i);
+    const mid = { x: (top.x + base.x) / 2 + (rnd(i + 100) - 0.5) * 0.14, y: (top.y + base.y) / 2 };
+    g.moveTo(top.x, top.y)
+      .lineTo(mid.x, mid.y)
+      .lineTo(base.x + (rnd(i + 120) - 0.5) * 0.1, base.y)
+      .stroke({ width: 0.016, color: OUTLINE, alpha: 0.55, join: 'round' });
+  }
+  for (let i = 0; i < N - 1; i++) {
+    const a = foot(near.side, i);
+    const b = foot(near.side, i + 1);
+    const a2 = { x: a.x, y: a.y - 0.12 * k };
+    const b2 = { x: b.x, y: b.y - 0.12 * k };
+    g.poly([a.x, a.y, b.x, b.y, b2.x, b2.y, a2.x, a2.y]).fill({ color: DARK, alpha: 0.35 });
+  }
+  // The outline follows the jagged silhouette and the feet, and the notches between the peaks are picked out.
+  const sil = [...cols.map((_, i) => peak(near.side, i))];
+  g.poly(near.pts.flatMap((q) => [q.x, q.y])).stroke({ width: 0.026, color: OUTLINE, alpha: 0.9, join: 'round' });
+  g.moveTo(sil[0]!.x, sil[0]!.y);
+  for (const q of sil.slice(1)) g.lineTo(q.x, q.y);
+  g.stroke({ width: 0.02, color: OUTLINE, alpha: 0.7, join: 'round' });
+  // A few loose chips at the foot, so it never sits like a clean block.
+  for (let i = 0; i < 4; i++) {
+    const o = at((rnd(i + 200) - 0.5) * 2 * (halfAlong + 0.25), (rnd(i + 210) - 0.5) * 2 * halfAcross, 0);
+    const r = 0.06 + 0.07 * rnd(i + 220);
+    g.poly([o.x - r, o.y, o.x - r * 0.2, o.y - r * 1.1, o.x + r, o.y - r * 0.3, o.x + r * 0.6, o.y + r * 0.4]).fill({
+      color: SIDE_A,
+    });
+    g.poly([o.x - r, o.y, o.x - r * 0.2, o.y - r * 1.1, o.x + r, o.y - r * 0.3, o.x + r * 0.6, o.y + r * 0.4]).stroke({
+      width: 0.012,
+      color: OUTLINE,
+      alpha: 0.7,
+    });
   }
 }
 
 function drawLine(f: Graphics, P: Project, layer: StoneLayer, l: StoneLine): void {
   const d = l.spec;
   const dir = { x: l.dirX, y: l.dirY };
-  /** The ridge's crest height at a distance along the line: one smooth, uneven profile shared by every piece. */
-  const crest = (dist: number): number => 0.9 + 0.1 * Math.sin(dist * 0.9) + 0.05 * Math.sin(dist * 2.3);
-  const heightOf = (i: number): number => {
-    const s = l.slabs[i];
-    if (!s) return 0;
-    const rise = ease(s.ageS / 0.12);
-    const sink = clamp01((s.ageS - d.lingerS) / 0.4);
-    return rise * (1 - sink);
-  };
   for (let i = 0; i < l.slabs.length; i++) {
     const s = l.slabs[i]!;
-    const k = heightOf(i);
-    const h = k * crest(d.startM + i * d.segM);
-    const rise = ease(s.ageS / 0.12);
+    const rise = ease(s.ageS / 0.14);
     const sink = clamp01((s.ageS - d.lingerS) / 0.4);
+    const k = rise * (1 - sink);
     puff(f, s.x, s.y, 0.5 + 0.4 * (1 - rise), 0.8 * (1 - clamp01(s.ageS / 0.5)));
-    if (h < 0.04) continue;
+    if (k < 0.04) continue;
     const g = layer({ x: s.x, y: s.y });
-    f.ellipse(s.x, s.y, d.widthM * 0.55, d.segM * 0.5).fill({ color: 0x000000, alpha: 0.22 * rise * (1 - sink) });
-    // Its two ends meet its neighbours at the shared height, so the top runs on unbroken from one piece to the next.
-    const edge = (j: number, at: number): number =>
-      crest(at) * (j < 0 || j >= l.slabs.length ? k : (heightOf(j) + k) / 2);
-    const back = edge(i - 1, d.startM + (i - 0.5) * d.segM);
-    const front = edge(i + 1, d.startM + (i + 0.5) * d.segM);
-    ridgePiece(
-      g,
-      P,
-      { x: s.x, y: s.y },
-      dir,
-      d.segM * 0.5,
-      d.widthM / 2,
-      back,
-      front,
-      i === 0,
-      i === l.slabs.length - 1,
-      s.index + 1,
-    );
+    // A soft contact shadow lying along the wall (turned with it), never a loose shape beside it.
+    const shade = Array.from({ length: 16 }, (_, j) => {
+      const a = (j / 16) * Math.PI * 2;
+      const u = Math.cos(a) * (d.wallM * 0.5 + 0.18);
+      const v = Math.sin(a) * (d.widthM * 0.5 + 0.1);
+      return [s.x + dir.x * u - dir.y * v, s.y + dir.y * u + dir.x * v];
+    }).flat();
+    f.poly(shade).fill({ color: 0x000000, alpha: 0.2 * k });
+    rockWall(g, P, { x: s.x, y: s.y }, dir, d.wallM * 0.5, d.widthM * 0.5, k, s.index + 1);
   }
 }
 

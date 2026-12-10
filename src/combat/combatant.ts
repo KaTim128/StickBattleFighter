@@ -217,6 +217,8 @@ export class Combatant {
   private sinceDodgeReadyS = Number.POSITIVE_INFINITY;
   private sinceStaminaUseS = 0;
   private koAgeS = -1;
+  /** Gone because its time ran out, not knocked out: it fades away and never plays the KO fall (owner, 11/12/2026). */
+  private expiredFlag = false;
   private burnKo = false;
   private dotTaken = 0;
   /** Built once so the per-step tick allocates nothing (performance rule). */
@@ -239,7 +241,7 @@ export class Combatant {
   }
 
   get state(): CombatState {
-    if (this.koAgeS >= 0) return 'ko';
+    if (this.koAgeS >= 0) return this.expiredFlag ? 'free' : 'ko';
     if (this.knockdownS > 0) return 'knockdown';
     if (this.getUpS > 0) return 'gettingUp';
     if (this.stunS > 0) return 'stunned';
@@ -250,6 +252,7 @@ export class Combatant {
 
   /** Can start attacks, blocks, dodges and jumps. */
   get canAct(): boolean {
+    if (this.koAgeS >= 0) return false; // an expired minion reads as free but is out of the fight
     return this.state === 'free' || this.state === 'guarding';
   }
 
@@ -533,9 +536,15 @@ export class Combatant {
     }
   }
 
-  /** Fall at once, as at a KO (a summoned minion whose time is up crumbles). */
+  /** True once a minion's time ran out (it is out of the fight and fading, never knocked out). */
+  get expired(): boolean {
+    return this.expiredFlag;
+  }
+
+  /** Out of the fight at once, as at a KO, but fading away: a minion whose time is up is not knocked out (no fall, no KO state). */
   expire(): void {
     if (this.hp === 0) return;
+    this.expiredFlag = true;
     this.hp = 0;
     this.guardUp = false;
     this.downS = 0;
@@ -1027,6 +1036,7 @@ export class Combatant {
     this.dodgeS = 0;
     this.dodgeCooldownS = 0;
     this.koAgeS = -1;
+    this.expiredFlag = false;
     this.burnKo = false;
     this.knockdownImmune = false;
     this.shrugS = 0;

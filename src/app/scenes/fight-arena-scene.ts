@@ -266,6 +266,8 @@ const HITSTOP_KO_S = 0.18;
 const RECOIL_BOUNCE_S = 0.14;
 /** KO: lie still, then dissolve into dust over this window (seconds after the KO), then respawn. */
 const KO_DISSOLVE_FROM_S = 1.0;
+/** A minion whose time ran out fades away over this long. */
+const MINION_FADE_S = 0.8;
 /** Landed hits this close together (seconds) count as one combo (PRS-4). */
 const COMBO_WINDOW_S = 1.0;
 /** Only wind-ups at least this long (seconds) play the charge-up sound; quick casts would just buzz. */
@@ -6596,6 +6598,13 @@ export class FightArenaScene implements ArenaScene {
       // Reappearing after a teleport: the body fades back in from nothing.
       const k = f.appearS > 0 ? 1 - f.appearS / f.appearTotalS : 1;
       view.root.alpha = k * k * (3 - 2 * k);
+      view.burnAway = 0;
+      return;
+    }
+    if (c.expired) {
+      // A minion whose time ran out just fades away where it stands: no fall, no dust, no finisher (owner, 11/12/2026).
+      const k = Math.min(1, Math.max(0, c.koAge / MINION_FADE_S));
+      view.root.alpha = 1 - k * k * (3 - 2 * k);
       view.burnAway = 0;
       return;
     }

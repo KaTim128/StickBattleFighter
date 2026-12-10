@@ -2002,3 +2002,11 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Main menu: `src/data/presentation/updates.ts` holds the newest update note; the title screen shows it top left as a tag that unfolds on tap. Add a new entry at the top of `UPDATES` with every update.
 - `PROTOCOL_VERSION` 29 to 30 (the ridge changes the simulation).
 - Not verified: other stone abilities (Ground Wall already a solid; boulders stop at solids through the shared ray test), real phones, a two-player online match (the solids go through the same host hook the Ground Wall already used online).
+
+### TD-259 (12/12/2026): Ground Step as separate rocky walls; Shatterwave three lines; minion expiry fades; AI jump failures
+- Ground Step (owner, 12/12/2026, superseding TD-258's single ridge): `GroundStepDelivery` gains `wallM`; the line is `steps` separate walls, `segM` apart centre to centre and `wallM` thick, so a clear gap lies between them. Each wall is its own physics solid (`wallM` deep, `widthM` wide); a body inside a rising wall is struck once and thrown out through the thin way. Drawing (`rockWall` in `stone-vfx.ts`): a jagged faceted crest from a per-wall seed, tapered from an uneven foot, with its own depth layer.
+- Shatterwave: `eruptions.line` gains `lanes` and `fanRad`; three lines (ahead and one leaning each side) run out together, and a fracture that would sit within two radii of another line's is left out so a gap always shows. Per-fracture damage unchanged; radius 1.4 to 1.1 and 5 per line.
+- Minions: `Combatant.expire()` now sets an `expired` flag; an expired minion reports state `free` but cannot act (`canAct` is false), is untargetable, and fades over 0.8 s with no KO fall, dust or finisher. A real KO still plays the KO. Applies to every `expire()` caller (all summoned minions, the rabbit burst, Half Dead).
+- Reson Dissonance: 3 s stun and 7 m radius are code defaults (owner decision), description and test updated.
+- AI (`fighter-brain.ts`): a climb jump that lands within 1.4 m of its take-off, still below the goal, counts as failed; after two, it detours sideways and back for 1.4 s before trying again.
+- `PROTOCOL_VERSION` 30 to 31. Not verified: two-player online play, real phones.

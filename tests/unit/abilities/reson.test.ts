@@ -129,6 +129,24 @@ describe('Reson kit', () => {
     expect(a.hits.every((h) => h.damage >= 40)).toBe(true);
     expect(RESON_KIT.ult.delivery.type).toBe('eruptions');
   });
+
+  it('Shatterwave is three separate lines spreading outward to the left and right, never touching: a clear gap shows between them (owner 12/12/2026)', () => {
+    const a = arena([{ x: 30, y: 30 }]);
+    a.world.release('me', RESON_KIT.ult, { x: 8, y: 0 }, a.host);
+    const spots = a.world.telegraphs.map((t) => ({ x: t.x, y: t.y }));
+    expect(spots.length).toBeGreaterThanOrEqual(9);
+    const left = spots.filter((p) => p.y < -1);
+    const right = spots.filter((p) => p.y > 1);
+    const centre = spots.filter((p) => Math.abs(p.y) < 0.05);
+    expect(left.length).toBeGreaterThanOrEqual(2);
+    expect(right.length).toBeGreaterThanOrEqual(2);
+    expect(centre.length).toBeGreaterThanOrEqual(4);
+    // The side lines lean away from the centre line: the further out, the wider apart.
+    expect(Math.max(...right.map((p) => p.y))).toBeGreaterThan(Math.min(...right.map((p) => p.y)));
+    const r = RESON_KIT.ult.delivery.type === 'eruptions' ? RESON_KIT.ult.delivery.radiusM : 0;
+    for (const m of centre)
+      for (const n of [...left, ...right]) expect(Math.hypot(m.x - n.x, m.y - n.y)).toBeGreaterThan(r * 2);
+  });
 });
 
 describe('Resonance Barrier and Dissonance effects', () => {

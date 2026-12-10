@@ -12,6 +12,17 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '12/12/2026',
+    title: 'Ground Step, Shatterwave, minions, Dissonance',
+    items: [
+      'Quarrion Ground Step: separate rocky walls in a straight line with a clear gap between each, uneven like broken mountain rock. Each wall is solid, hits whoever it rises under, knocks them down and throws them clear.',
+      'Reson Shatterwave: three separate lines of fractures spreading outward, one ahead and one leaning to each side, with a gap between them. Same damage as before.',
+      'Minions whose time runs out now simply fade away; only a minion knocked out in the fight plays the knockout fall.',
+      'Reson Dissonance: stuns for 3 seconds in a wider 7 metre ring.',
+      'AI: a fighter that keeps failing the same jump now backs off and tries another way.',
+    ],
+  },
+  {
+    date: '12/12/2026',
     title: 'Quarrion, Gutrot, House',
     items: [
       'Quarrion Ground Step: one solid, continuous rock ridge. Nobody walks through or over it; whoever it rises under is hit, knocked down and thrown clear, and furniture there is knocked aside or broken.',

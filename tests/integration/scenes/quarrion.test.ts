@@ -200,29 +200,36 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       scenes.clear();
     });
 
-    it('the slabs are one solid ridge: nothing crosses it, whoever stood where it rose is knocked down and set clear, and it is gone once it sinks', async () => {
+    it('the walls are separate, with clear gaps: each is solid, the gaps between are open, whoever stood where one rose is knocked down and set clear, and all sink away', async () => {
       const { run, stone, me, foe, hpLost, release, scenes, scene } = await setup('training-dummy', 6);
       release(KIT.a3, { x: foe.x, y: foe.y });
       run(1.2);
       const line = stone.lines[0]!;
-      const first = line.slabs[0]!;
-      // The dummy stood where a slab rose: it was struck, knocked down, and is not left inside the stone.
+      const d = KIT.a3.delivery;
+      if (d.type !== 'groundStep') throw new Error('Ground Step is a groundStep');
+      expect(d.segM - d.wallM).toBeGreaterThan(0.8); // a clear gap between walls
+      // The dummy stood where a wall rose: it was struck, knocked down, and is not left inside the stone.
       expect(hpLost()).toBeGreaterThan(20);
       expect(foe.combatant.state === 'knockdown' || foe.combatant.state === 'gettingUp').toBe(true);
-      const across = Math.abs(-(foe.x - first.x) * line.dirY + (foe.y - first.y) * line.dirX);
-      expect(across).toBeGreaterThan(KIT.a3.delivery.type === 'groundStep' ? KIT.a3.delivery.widthM * 0.5 - 0.2 : 0);
+      const hit = line.slabs.find((s) => Math.abs((foe.x - s.x) * line.dirX + (foe.y - s.y) * line.dirY) < 3)!;
+      const along = Math.abs((foe.x - hit.x) * line.dirX + (foe.y - hit.y) * line.dirY);
+      const across = Math.abs(-(foe.x - hit.x) * line.dirY + (foe.y - hit.y) * line.dirX);
+      expect(along > d.wallM * 0.5 || across > d.widthM * 0.5).toBe(true);
       run(0.6);
-      // A body-wide ray across the middle of the full ridge is stopped (it is solid end to end), and clear again once it has sunk.
-      const mid = line.slabs[Math.floor(line.slabs.length / 2)]!;
       const px = -line.dirY;
       const py = line.dirX;
-      const probe = () =>
-        scene.abilities!.blocked({ x: mid.x - px * 3, y: mid.y - py * 3 }, { x: mid.x + px * 3, y: mid.y + py * 3 });
-      expect(probe()).not.toBeNull();
+      const crossAt = (distAlong: number) => {
+        const cx = line.originX + line.dirX * distAlong;
+        const cy = line.originY + line.dirY * distAlong;
+        return scene.abilities!.blocked({ x: cx - px * 3, y: cy - py * 3 }, { x: cx + px * 3, y: cy + py * 3 });
+      };
+      // A body-wide ray across the middle of a wall is stopped; across the gap between two walls it is clear.
+      expect(crossAt(d.startM + d.segM)).not.toBeNull();
+      expect(crossAt(d.startM + d.segM * 1.5)).toBeNull();
       expect(Math.hypot(me.x - line.originX, me.y - line.originY)).toBeLessThan(0.05);
       run(4);
       expect(stone.lines).toHaveLength(0);
-      expect(probe()).toBeNull();
+      expect(crossAt(d.startM + d.segM)).toBeNull();
       scenes.clear();
     });
 

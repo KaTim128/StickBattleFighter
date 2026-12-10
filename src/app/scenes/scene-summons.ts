@@ -40,6 +40,8 @@ export interface SummonHost {
 
 /** A KO'd or expired minion crumbles for this long, then is gone. */
 const CRUMBLE_S = 1.6;
+/** One whose time ran out only fades (it is not knocked out): gone after this long. */
+const FADE_S = 0.9;
 /** How far a minion looks for an enemy, and how close it stays to its summoner otherwise. */
 const SIGHT_M = 12;
 const FOLLOW_M = 2.4;
@@ -234,7 +236,7 @@ export class SceneSummons {
       if (f.combatant.isKo) {
         this.host.stopAbilities(f);
         this.host.step(f, stepS, { x: 0, y: 0 });
-        if (f.combatant.koAge >= CRUMBLE_S) {
+        if (f.combatant.koAge >= (f.combatant.expired ? FADE_S : CRUMBLE_S)) {
           this.host.detach(f);
           this.list.splice(i, 1);
         }
