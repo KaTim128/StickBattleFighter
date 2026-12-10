@@ -6,11 +6,11 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * chain and, if it bites, hauls him over to land on the target with a slash that bleeds for 3 s; Pusaran Sabit is a close Silat spin that ends in a hard
  * horizontal slash; Jerat Rawa throws the chain low at the legs, wraps and drags the target in for a knee; Bisa Bertakung lobs a poison glob that leaves a pool
  * (poison damage and a slow for whoever stands in it); Langkah Payau (the fifth) is a low, evasive Silat step with two sabit strikes and a sweep; the ultimate,
- * Raja Paya, slams the sabit down so poison roots spread over a wide area and hold every leg in it, then sweeps the whole ring. Physical moves use the murky grey
- * green; the brighter green is kept for poison. Values are PROVISIONAL (OQ-05).
+ * Raja Paya, slams the sabit down so poison roots spread over a wide area and hold every leg in it, then sweeps the whole ring. All of his abilities (owner, 10/12/2026) use grey: the murky
+ * grey for physical moves and a paler grey for poison. Values are PROVISIONAL (OQ-05).
  */
-const SWAMP = { deep: 0x1c241a, hot: 0x56684a, bright: 0x93a584, core: 0xdde4c8 } as const;
-const TOXIC = { deep: 0x142414, hot: 0x4f7f30, bright: 0x9bd04e, core: 0xe6f7b0 } as const;
+const SWAMP = { deep: 0x1e2022, hot: 0x5a5e62, bright: 0x9aa0a6, core: 0xe2e5e8 } as const;
+const TOXIC = { deep: 0x1a1c1e, hot: 0x6e7378, bright: 0xb4b9be, core: 0xeceef0 } as const;
 const puff = (ringM: number, shake: number) => ({
   flashM: ringM * 0.5,
   sparks: 8,
@@ -18,7 +18,7 @@ const puff = (ringM: number, shake: number) => ({
   ringM,
   smoke: 3,
   groundFire: false,
-  smokeColour: 0x4a5444,
+  smokeColour: 0x4c5054,
   shake,
 });
 const BLEED_DPS = 2.2;
@@ -73,7 +73,7 @@ export const RAWA_KIT: AbilityKit = {
       steelChain: true,
       flight: { trailPerS: 0, sparksPerS: 0, shimmer: false, sickle: true },
       impact: puff(1.4, 0.3),
-      hitFlash: 0xc4cdb0,
+      hitFlash: 0xcdd1d5,
     },
   },
   // A2 (E): Pusaran Sabit. A fast close spin of the sabit round his body, ending in one hard horizontal slash.
@@ -115,7 +115,7 @@ export const RAWA_KIT: AbilityKit = {
     },
     vfx: 'pusaran-sabit',
     sfx: { cast: 'sabit-rush', release: 'pusaran-spin', impact: 'pusaran-clap' },
-    look: { palette: SWAMP, impact: puff(1.2, 0.3), hitFlash: 0xc4cdb0 },
+    look: { palette: SWAMP, impact: puff(1.2, 0.3), hitFlash: 0xcdd1d5 },
   },
   // A3 (F): Jerat Rawa. The chained sabit is thrown low at the legs; it wraps them and drags the target in for a knee.
   a3: {
@@ -155,7 +155,7 @@ export const RAWA_KIT: AbilityKit = {
       steelChain: true,
       flight: { trailPerS: 0, sparksPerS: 0, shimmer: false, sickle: true },
       impact: puff(1, 0.25),
-      hitFlash: 0xc4cdb0,
+      hitFlash: 0xcdd1d5,
     },
   },
   // A4 (R): Bisa Bertakung. A poison glob thrown onto the ground leaves a pool that poisons and slows whoever stands in it.
@@ -196,7 +196,7 @@ export const RAWA_KIT: AbilityKit = {
       palette: TOXIC,
       flight: { trailPerS: 40, sparksPerS: 0, shimmer: false, spore: true },
       impact: puff(1.6, 0.15),
-      hitFlash: 0xc8e890,
+      hitFlash: 0xd8dbde,
     },
   },
   // A5 (alternate): Langkah Payau. A low, evasive Silat step, two quick sabit strikes and a low sweep.
@@ -255,7 +255,7 @@ export const RAWA_KIT: AbilityKit = {
     },
     vfx: 'langkah-payau',
     sfx: { cast: 'kelp-rustle', release: 'langkah-slide', impact: 'sabit-cut' },
-    look: { palette: SWAMP, impact: puff(1.1, 0.2), hitFlash: 0xc4cdb0 },
+    look: { palette: SWAMP, impact: puff(1.1, 0.2), hitFlash: 0xcdd1d5 },
   },
   // Ultimate: Raja Paya. The sabit slammed into the ground: poison roots spread across a wide area and hold every leg, then a sweeping cut across the ring.
   ult: {
@@ -278,7 +278,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'nova', radiusM: 7.5, telegraphS: 2.5, roots: { speedFactor: 0.12, chipDps: 3 } },
     vfx: 'raja-paya',
     sfx: { cast: 'akar-rise', release: 'akar-roar', impact: 'raja-crush' },
-    look: { palette: TOXIC, impact: puff(7.5, 0.6), hitFlash: 0xc8e890 },
+    look: { palette: TOXIC, impact: puff(7.5, 0.6), hitFlash: 0xd8dbde },
   },
   charge: chargeFor('rajaPaya'),
 };
