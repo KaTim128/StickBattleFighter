@@ -1,6 +1,13 @@
 import type { AbilityDef, AbilityKit } from '../abilities/ability-def';
 import { ABILITY_KITS } from '../abilities/kits';
-import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
+import {
+  BODY_STYLES,
+  type BodyStyle,
+  type CharacterDefinition,
+  type CharacterLibrary,
+  HEAD_STYLES,
+  type HeadStyle,
+} from '../characters/schema';
 import { cleanParts, type SkinParts } from '../data/skins/part-library';
 import { type CustomAnimation, cleanAnimation, customProfile, NO_ANIMATION } from './custom-animation';
 import {
@@ -47,8 +54,39 @@ export interface CustomFighter {
   readonly body: BodyShape;
   /** HP, speed, weight, power, stamina, defence and avoid (multipliers on the base fighter's stats). */
   readonly attributes: Attributes;
+  /** How the body is drawn (owner, 09/12/2026): null keeps the base fighter's own, 'muscle' is the bulky Titan build. Presentation only. */
+  readonly look: CustomLook | null;
+  /** How the head is drawn; null keeps the base fighter's own. */
+  readonly head: HeadStyle | null;
   readonly abilities: Readonly<Record<AbilitySlot, AbilityRef>>;
 }
+
+/** Plain body styles that draw the same on any fighter (the others carry a fighter's own parts and are not offered). */
+export const CUSTOM_LOOKS = [
+  'solid',
+  'muscle',
+  'weathered',
+  'soldier',
+  'samurai',
+  'bones',
+  'robe',
+  'cloak',
+] as const satisfies readonly BodyStyle[];
+export type CustomLook = (typeof CUSTOM_LOOKS)[number];
+export const CUSTOM_LOOK_LABEL: Readonly<Record<CustomLook, string>> = {
+  solid: 'Stick figure',
+  muscle: 'Muscular (Titan build)',
+  weathered: 'Heavy and weathered',
+  soldier: 'Soldier',
+  samurai: 'Samurai',
+  bones: 'Skeleton',
+  robe: 'Robed',
+  cloak: 'Cloaked',
+};
+const isLook = (v: unknown): v is CustomLook =>
+  (CUSTOM_LOOKS as readonly unknown[]).includes(v) && (BODY_STYLES as readonly unknown[]).includes(v);
+const isHead = (v: unknown): v is HeadStyle => (HEAD_STYLES as readonly unknown[]).includes(v);
+export const customEffectsId = (id: string): string => `${id}-fx`;
 
 export const customKitId = (id: string): string => `${id}-kit`;
 
@@ -146,6 +184,8 @@ export function cleanCustomFighter(
     animation: cleanAnimation(r.animation),
     body: cleanBody(r.body),
     attributes: cleanAttributes(r.attributes),
+    look: isLook(r.look) ? r.look : null,
+    head: isHead(r.head) ? r.head : null,
     abilities,
   };
 }
@@ -176,6 +216,8 @@ export function startFrom(
       animation: NO_ANIMATION,
       body: NEUTRAL_BODY,
       attributes: NEUTRAL_ATTRIBUTES,
+      look: null,
+      head: null,
       abilities,
     },
     lib,
@@ -221,7 +263,12 @@ export function customCharacter(f: CustomFighter, lib: CharacterLibrary): Charac
       ...(f.skinColour !== null ? { skinColour: `#${f.skinColour.toString(16).padStart(6, '0')}` } : {}),
     },
     abilityKit: customKitId(f.id),
-    profiles: { ...base.profiles, animation: `${f.id}-anim`, stats: `${f.id}-stats` },
+    profiles: {
+      ...base.profiles,
+      animation: `${f.id}-anim`,
+      stats: `${f.id}-stats`,
+      ...(f.look || f.head ? { effects: customEffectsId(f.id) } : {}),
+    },
   };
 }
 
@@ -247,6 +294,25 @@ export function withCustomFighters(lib: CharacterLibrary, list: readonly CustomF
           const p = shapeStats(lib.stats[base.profiles.stats]!, f.attributes, f.body, `${f.id}-stats`);
           return [p.id, p];
         }),
+      ),
+    },
+    effects: {
+      ...lib.effects,
+      ...Object.fromEntries(
+        list
+          .filter((f) => f.look || f.head)
+          .map((f) => {
+            const fx = lib.effects[lib.characters[f.base]!.profiles.effects]!;
+            return [
+              customEffectsId(f.id),
+              {
+                ...fx,
+                id: customEffectsId(f.id),
+                ...(f.look ? { body: f.look } : {}),
+                ...(f.head ? { head: f.head } : {}),
+              },
+            ];
+          }),
       ),
     },
     animation: {

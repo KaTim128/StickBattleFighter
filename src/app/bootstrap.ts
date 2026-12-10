@@ -1947,6 +1947,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     scene: scene instanceof FightArenaScene ? scene : null,
     muted: params.has('mute'),
     roster: menuFighters().map((f) => f.id),
+    names: Object.fromEntries(menuFighters().map((f) => [f.id, f.name])),
     setPaused,
     openMenu: (screen = 'modes') => front.setOpen(true, screen),
     setLeave: (fn) => {

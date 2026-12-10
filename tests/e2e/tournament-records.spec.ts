@@ -39,6 +39,7 @@ test('participants on the draw: stats, shared ranks and zero-record newcomers', 
   await expect(row('necro').nth(3)).toHaveText('3'); // tournaments
   await expect(row('necro').nth(5)).toHaveText('6'); // wins
   await expect(row('necro').nth(6)).toHaveText('1'); // losses
+  await expect(row('rampage').nth(2)).toHaveText('Titan'); // the current display name, never the id
   await expect(row('inferno').nth(3)).toHaveText('0'); // no record yet
   await page.locator('.tn-board-close').click();
   await expect(page.locator('.tn-board')).toHaveCount(0);

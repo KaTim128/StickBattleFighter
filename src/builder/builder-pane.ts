@@ -2,7 +2,7 @@ import { CLIPS } from '../animation/clips';
 import { solveSkeleton } from '../animation/skeleton';
 import { resolveAnimation } from '../characters/resolve';
 import { playableFighters } from '../characters/roster';
-import type { CharacterLibrary } from '../characters/schema';
+import { type CharacterLibrary, HEAD_STYLES } from '../characters/schema';
 import { defaultPart, PART_LIBRARY, partDef } from '../data/skins/part-library';
 import { accessoriesOf, mergeAccessories } from './copy-accessories';
 import {
@@ -34,6 +34,8 @@ import {
   type AbilityRef,
   type AbilitySlot,
   abilityPool,
+  CUSTOM_LOOK_LABEL,
+  CUSTOM_LOOKS,
   type CustomFighter,
   cleanCustomFighter,
   MAX_CUSTOM_FIGHTERS,
@@ -213,7 +215,7 @@ export class BuilderPane {
       colour,
       button('Base colour', () => this.update(f, { skinColour: null }, true)),
     );
-    out.push(nameRow, colourRow, ...this.bodySection(f), el('h4', 'ac-line', 'Parts'));
+    out.push(nameRow, colourRow, this.lookRow(f), ...this.bodySection(f), el('h4', 'ac-line', 'Parts'));
     out.push(this.copyRow(f));
 
     for (const part of PART_LIBRARY) {
@@ -295,6 +297,31 @@ export class BuilderPane {
     out.push(actions);
     return out;
   }
+  /** How the body and head are drawn: the base fighter's own, or a plain stick figure up to the bulky Titan build (owner, 09/12/2026). */
+  private lookRow(f: CustomFighter): HTMLElement {
+    const row = el('div', 'ac-row');
+    const look = el('select', 'ac-input');
+    look.dataset.builder = 'look';
+    look.setAttribute('aria-label', 'Body look');
+    look.append(new Option("Base fighter's own", ''));
+    for (const l of CUSTOM_LOOKS) look.append(new Option(CUSTOM_LOOK_LABEL[l], l));
+    look.value = f.look ?? '';
+    look.addEventListener('change', () =>
+      this.update(f, { look: (look.value || null) as CustomFighter['look'] }, true),
+    );
+    const head = el('select', 'ac-input');
+    head.dataset.builder = 'head';
+    head.setAttribute('aria-label', 'Head style');
+    head.append(new Option("Base fighter's head", ''));
+    for (const h of HEAD_STYLES) head.append(new Option(h[0]!.toUpperCase() + h.slice(1), h));
+    head.value = f.head ?? '';
+    head.addEventListener('change', () =>
+      this.update(f, { head: (head.value || null) as CustomFighter['head'] }, true),
+    );
+    row.append(el('label', 'ac-line', 'Look'), look, el('label', 'ac-line', 'Head'), head);
+    return row;
+  }
+
   /**
    * Body proportions and attributes (owner, 09/12/2026): a live picture that follows every slider as it moves (nothing to save or reload; the change is saved
    * when the slider is released), then the seven attributes. Each slider is a multiplier on the base fighter, 1 = unchanged.

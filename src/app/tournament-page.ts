@@ -37,6 +37,8 @@ export interface TournamentPageContext {
   readonly muted: boolean;
   /** Every playable fighter, so the Participants board lists newcomers with zero records. */
   readonly roster: readonly string[];
+  /** Current display name by fighter id (follows admin renames). */
+  readonly names: Readonly<Record<string, string>>;
   setPaused(key: string, paused: boolean): void;
   /** Opens the front end: Game Modes by default, the title (main menu) for the bracket's Main Menu button. */
   openMenu(screen?: 'modes' | 'title'): void;
@@ -299,7 +301,8 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
   });
   screen.stats = loadStats();
   screen.roster = ctx.roster;
-  screen.setLatest(latestResult(saved, ctx.params));
+  screen.names = ctx.names;
+  screen.setLatest(latestResult(saved, ctx.params, ctx.names));
   screen.autoplayOn = autoplayOn();
   screen.show(saved.state, tournamentHistory());
   scheduleAutoplay(screen); // with auto-play on, the next battle starts by itself after a short count
@@ -307,7 +310,11 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
 }
 
 /** "Top 4: Titan beat Shroud" for the match just finished (`?last=<id>`, `&early` if left). */
-function latestResult(saved: SavedTournament, params: URLSearchParams): string | null {
+function latestResult(
+  saved: SavedTournament,
+  params: URLSearchParams,
+  names: Readonly<Record<string, string>>,
+): string | null {
   const id = params.get('last');
   const m = id ? findMatch(saved.state, id) : undefined;
   if (!m?.winner || !m.a || !m.b) return null;
@@ -315,5 +322,5 @@ function latestResult(saved: SavedTournament, params: URLSearchParams): string |
   const lost = entrant(saved.state, m.winner === m.a ? m.b : m.a)!;
   const stage = stageName(fightersInRound(saved.state, m.round));
   const how = params.has('early') ? ' (fight left early: decided on health left)' : '';
-  return `${stage}: ${won.name} beat ${lost.name}${how}`;
+  return `${stage}: ${names[won.fighter] ?? won.name} beat ${names[lost.fighter] ?? lost.name}${how}`;
 }

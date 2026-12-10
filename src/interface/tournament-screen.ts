@@ -1,4 +1,5 @@
 import {
+  type Entrant,
   entrant,
   fightersInRound,
   openAiMatches,
@@ -69,6 +70,8 @@ export class TournamentScreen {
   autoplayOn = false;
   /** Lifetime tournament statistics (the leaderboard and the played counter). */
   stats: StatsBook = emptyBook();
+  /** Current display name of every fighter id, so a rename in the admin panel shows here even for a saved tournament. */
+  names: Readonly<Record<string, string>> = {};
   private boardOpen = false;
   /** Every playable fighter (zero records until they take part). */
   roster: readonly string[] = [];
@@ -104,7 +107,9 @@ export class TournamentScreen {
       if (mine) {
         const them = entrant(state, mine.a === me.id ? mine.b : mine.a)!;
         const watching = me.ai === true;
-        actions.appendChild(el('p', 'tn-note', `${watching ? 'Following' : 'Your match'}: ${me.name} vs ${them.name}`));
+        actions.appendChild(
+          el('p', 'tn-note', `${watching ? 'Following' : 'Your match'}: ${this.label(me)} vs ${this.label(them)}`),
+        );
         actions.appendChild(button('tn-fight', watching ? 'WATCH' : 'FIGHT', () => this.actions.fight()));
         // Skip settles this stage's fights, including this one (owner 09/12/2026).
         actions.appendChild(button('tn-skip-all', 'Skip', () => this.actions.skipAll()));
@@ -150,6 +155,18 @@ export class TournamentScreen {
   }
 
   /** The participants leaderboard: portraits and statistics, best first (wins, finals, semi-finals, quarter-finals, matches). */
+  /** The name to show for a fighter id: the current display name, never the stored id or an older name. */
+  private nameOf(fighter: string): string {
+    return this.names[fighter] ?? fighter;
+  }
+
+  /** An entrant's current name; the player's entry keeps their own name and shows the fighter's current name in brackets. */
+  private label(e: Entrant): string {
+    const live = this.names[e.fighter];
+    if (live === undefined) return e.name;
+    return e.isPlayer ? e.name.replace(/\([^)]*\)$/, `(${live})`) : live;
+  }
+
   private board(state: TournamentState, history: readonly TournamentRecord[]): HTMLElement {
     const panel = el('div', 'tn-board');
     panel.setAttribute('role', 'dialog');
@@ -169,7 +186,7 @@ export class TournamentScreen {
       tr.append(
         el('td', 'tn-board-rank', `${row.rank}${row.tied ? '=' : ''}`),
         face,
-        el('td', 'tn-board-name', row.fighter),
+        el('td', 'tn-board-name', this.nameOf(row.fighter)),
         ...[s.participations, s.wins, s.matchW, s.matchL, s.top2, s.top4, s.top8].map((n) => el('td', '', String(n))),
       );
       table.appendChild(tr);
@@ -324,7 +341,7 @@ export class TournamentScreen {
             );
           } else {
             row.dataset.entrant = e.id;
-            row.append(this.face(e.fighter), el('span', 'tn-name', e.name));
+            row.append(this.face(e.fighter), el('span', 'tn-name', this.label(e)));
             const badge = this.seedBadge(e.seed);
             if (badge) row.append(badge);
             if (e.isPlayer) row.classList.add('player');
@@ -340,7 +357,10 @@ export class TournamentScreen {
           box.classList.add('watchable');
           box.setAttribute('role', 'button');
           box.tabIndex = 0;
-          box.setAttribute('aria-label', `Watch ${entrant(state, m.a)!.name} vs ${entrant(state, m.b)!.name}`);
+          box.setAttribute(
+            'aria-label',
+            `Watch ${this.label(entrant(state, m.a)!)} vs ${this.label(entrant(state, m.b)!)}`,
+          );
           box.appendChild(el('div', 'tn-watch-tag', '▶ WATCH'));
           box.addEventListener('click', () => this.actions.watch(m.id));
           box.addEventListener('keydown', (e) => {
@@ -508,7 +528,7 @@ export class TournamentScreen {
     if (champSeed) card.appendChild(champSeed);
     const words = el('div', 'tn-champion-words');
     words.appendChild(el('div', 'tn-champion-title', 'CHAMPION'));
-    words.appendChild(el('div', 'tn-champion-name', champ.name));
+    words.appendChild(el('div', 'tn-champion-name', this.label(champ)));
     card.appendChild(words);
     if (champ.isPlayer) card.classList.add('player');
     return card;

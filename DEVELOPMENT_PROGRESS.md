@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Participants names and custom Look (10/12/2026)
+- Participants and the bracket now show each fighter's current display name (follows admin renames); the custom fighter Builder has Look (up to the muscular Titan build) and Head choices. Files: `tournament-screen.ts`, `tournament-page.ts`, `bootstrap.ts`, `custom-fighter.ts`, `builder-pane.ts`. TD-248.
+- Checks: biome, tsc, vitest 273 files / 2283 tests, build, Playwright tournament-records, builder-body, builder pass; screenshot of the muscular custom fighter in a test fight. Not checked: a real rename round trip in the admin panel (code path only), real phones.
+
 ## Game Modes hub redesign (09/12/2026)
 - Tournament is the featured card on the left; 1 vs 1 Battle top right; "Other Game Modes" bottom right opens a new screen with a grid of 2 vs 2, Tag Team, Parkour, Zombie Survival (and admin Hide and Seek). Files: `src/interface/front-end.ts`, `index.html` (carousel CSS removed), `tests/e2e/front-end.spec.ts`, `hide-seek.spec.ts`. Decision TD-247.
 - Checks: biome clean, tsc clean, vitest 273 files / 2281 tests, vite build, Playwright front-end, hide-seek, battle, music, multiplayer-menu specs (desktop and mobile) pass; screenshots read at 1280×720, 805×360, 390×844. Real phones not checked.

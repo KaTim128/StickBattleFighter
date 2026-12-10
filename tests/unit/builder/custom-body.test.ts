@@ -149,3 +149,31 @@ describe('custom body and attributes (owner, 09/12/2026)', () => {
     expect(JSON.stringify(lib.stats[lib.characters[baseId]!.profiles.stats])).toBe(before);
   });
 });
+
+describe('look and head (the bulky Titan build)', () => {
+  it("is kept only when it is an offered style, and null keeps the base fighter's own", () => {
+    const f = make();
+    expect(cleanCustomFighter({ ...f, look: 'muscle', head: 'brute' }, lib)).toMatchObject({
+      look: 'muscle',
+      head: 'brute',
+    });
+    expect(cleanCustomFighter({ ...f, look: 'inkbeast', head: 'nonsense' }, lib)).toMatchObject({
+      look: null,
+      head: null,
+    });
+    expect(f.look).toBeNull();
+  });
+
+  it('gives the custom fighter its own effects profile with that body, and leaves the base untouched', () => {
+    const f = { ...make(), look: 'muscle' as const, head: 'brute' as const };
+    const withIt = withCustomFighters(lib, [f]);
+    const fx = withIt.effects[withIt.characters[f.id]!.profiles.effects]!;
+    expect(fx.body).toBe('muscle');
+    expect(fx.head).toBe('brute');
+    expect(lib.effects[lib.characters[baseId]!.profiles.effects]!.body).toBe(
+      withIt.effects[lib.characters[baseId]!.profiles.effects]!.body,
+    );
+    const plain = withCustomFighters(lib, [make()]);
+    expect(plain.characters[make().id]!.profiles.effects).toBe(lib.characters[baseId]!.profiles.effects);
+  });
+});

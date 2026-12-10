@@ -1055,3 +1055,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ## Game Modes hub (09/12/2026, TD-247)
 - [x] e2e desktop and mobile (`front-end.spec.ts`): hub layout (Tournament left and largest, Battle above Other Game Modes, tap targets ≥ 44 px), the Other Game Modes grid (names and visible descriptions, 2 vs 2 and Tag Team art differ), Back returns to the hub; Tag Team and Hide and Seek (admin) reached through the grid.
 - [ ] Owner checks: real phone and tablet layout of the hub and the grid; admin-replaced mode images on the new cards.
+
+## Live names and custom Look (10/12/2026, TD-248)
+- [x] e2e `tournament-records.spec.ts`: the Participants board shows a fighter's display name (Titan), not its id.
+- [x] Unit `custom-body.test.ts`: look and head are validated, get their own effects profile, base fighter untouched.
+- [ ] Owner checks: rename a fighter in the admin panel and confirm Participants and a saved bracket show the new name; try each Look in a test fight on a phone.
