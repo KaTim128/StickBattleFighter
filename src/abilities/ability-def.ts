@@ -131,7 +131,7 @@ export interface AbilityPayload {
    * Infection (owner, 11/12/2026): each landing adds a stack that lasts `durationS`; every stack makes the target deal `attackFactor` of its damage
    * (to six stacks). No damage of its own, no slow: see `INFECTION_MAX_STACKS`.
    */
-  readonly infection?: { readonly durationS: number; readonly attackFactor: number };
+  readonly infection?: { readonly durationS: number; readonly attackFactor: number; readonly defenceFactor?: number };
   /** Toxicity stacks the target gets when it lands (Vexoris, TD-115). One application per target per hit event. */
   readonly poison?: number;
   /**
@@ -423,6 +423,22 @@ export interface SummonSpec {
    * tackles it (`tackle`), then bites for `bite` while it clings on for `biteS`, rests for `restS` and goes again, up to `maxPounces` times before it
    * simply fights on. Its time (`lifeS`) is its own and never reset by any of this.
    */
+  /**
+   * Gutrot's Half Dead (owner, 11/12/2026): the minion is a zombie's upper body, thrown at the nearest enemy (it covers `flightRangeM` over `flightS`; touching
+   * an enemy on the way lands `hit` and clings on at once). One that lands without touching anyone crawls at the nearest enemy for `crawlS`, and clings on
+   * if it gets within `reachM`; if it never does, it dies and fades. Clinging lasts `attachS`: the victim cannot walk, jump or dodge, and the zombie bites it
+   * for `bite` every `biteEveryS`.
+   */
+  readonly crawl?: {
+    readonly flightRangeM: number;
+    readonly flightS: number;
+    readonly crawlS: number;
+    readonly attachS: number;
+    readonly biteEveryS: number;
+    readonly reachM: number;
+    readonly hit: AbilityPayload;
+    readonly bite: AbilityPayload;
+  };
   readonly pounce?: {
     readonly crouchS: number;
     readonly leapRangeM: number;
@@ -1132,6 +1148,22 @@ export interface GrabDelivery {
    * `biteEveryS`: each bite deals the payload at once and raises the acid chip damage by `chipStepDps` (up to `chipMaxDps`), which ticks every second until the
    * grab ends. The target can still fight back: the grab breaks when it deals `breakDamage` to the caster, or when the caster is stunned or knocked down.
    */
+  /**
+   * Zombie Maul (Gutrot, owner 11/12/2026): tackles the nearest enemy lying knocked down within `rangeM` (the ability's payload is the tackle, which keeps it
+   * down), then pins it for `hits` blows `hitEveryS` apart, alternating `punch` and `bite`, and finally throws it aside with `throw`.
+   * Only the grab's `maul` field is read; the grab's own reach, lift and slam fields are unused.
+   */
+  readonly maul?: {
+    readonly rangeM: number;
+    readonly rushMps: number;
+    readonly rushMaxS: number;
+    readonly hits: number;
+    readonly hitEveryS: number;
+    readonly throwS: number;
+    readonly punch: AbilityPayload;
+    readonly bite: AbilityPayload;
+    readonly throw: AbilityPayload;
+  };
   readonly infection?: {
     readonly durationS: number;
     readonly biteEveryS: number;
@@ -1560,6 +1592,8 @@ export interface AbilityDef {
     readonly enemyWithinM?: number;
     readonly ownHpBelow?: number;
     readonly enemyHpBelow?: number;
+    /** An enemy lying knocked down (or just getting up) within this many metres (Gutrot's Zombie Maul). */
+    readonly enemyDownedWithinM?: number;
   };
   /**
    * A hit on the caster ends the ability at any moment, not only during the wind-up (Fire Beam,

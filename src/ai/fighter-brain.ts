@@ -717,6 +717,7 @@ export class FighterBrain {
         if (when.toxicityBelow !== undefined && unmet(t.toxicity < when.toxicityBelow, 1.6)) continue;
         if (when.targetCursed !== undefined && unmet(t.cursed === when.targetCursed, 1.8)) continue;
         if (when.targetHelpless !== undefined && unmet(t.helpless, 2)) continue;
+        if (when.targetDown !== undefined && unmet(t.down === when.targetDown, 2.5)) continue;
         if (when.targetAttacking !== undefined && unmet(t.attacking, 3)) continue;
       }
       if (punishing && (tac.role === 'burst' || tac.role === 'control')) w *= 1.8;

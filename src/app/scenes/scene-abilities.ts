@@ -178,6 +178,15 @@ export class SceneAbilities implements AbilityHost {
     if (cond.enemyWithinM !== undefined && !foes.some((o) => Math.hypot(o.x - f.x, o.y - f.y) <= cond.enemyWithinM!))
       return false;
     if (
+      cond.enemyDownedWithinM !== undefined &&
+      !foes.some(
+        (o) =>
+          (o.combatant.state === 'knockdown' || o.combatant.state === 'gettingUp') &&
+          Math.hypot(o.x - f.x, o.y - f.y) <= cond.enemyDownedWithinM!,
+      )
+    )
+      return false;
+    if (
       cond.enemyHpBelow !== undefined &&
       !foes.some((o) => o.combatant.hp / o.combatant.stats.maxHp <= cond.enemyHpBelow!)
     )
@@ -313,6 +322,7 @@ export class SceneAbilities implements AbilityHost {
       massKg: f.def.body.massKg,
       hp: f.combatant.hp,
       canAct: f.combatant.canAct,
+      downed: f.combatant.state === 'knockdown' || f.combatant.state === 'gettingUp',
     }));
   }
 
@@ -364,7 +374,11 @@ export class SceneAbilities implements AbilityHost {
     if (landed && payload.poison) target.combatant.poison(payload.poison);
     // Gutrot's infection: a stack of weakened power.
     if (landed && payload.infection)
-      target.combatant.infect(payload.infection.durationS, payload.infection.attackFactor);
+      target.combatant.infect(
+        payload.infection.durationS,
+        payload.infection.attackFactor,
+        payload.infection.defenceFactor,
+      );
     // Mental Focus (Psion): every ability that lands builds focus.
     if (
       landed &&
@@ -532,6 +546,10 @@ export class SceneAbilities implements AbilityHost {
     f.combo.interrupt();
     f.combatant.setGuard(false);
     f.combatant.stun(seconds);
+  }
+
+  pinDown(targetId: string, seconds: number): void {
+    this.byName(targetId)?.combatant.keepDown(seconds);
   }
 
   summon(casterId: string, spec: SummonSpec): void {

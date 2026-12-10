@@ -63,7 +63,7 @@ export interface AttackDef {
   /** Toxicity stacks the target gets when this hit lands (Vexoris). */
   readonly poison?: number;
   /** Infection the target gets when this hit lands (zombies): a stack lasting `durationS`, each stack leaving it `attackFactor` of its damage. */
-  readonly infection?: { readonly durationS: number; readonly attackFactor: number };
+  readonly infection?: { readonly durationS: number; readonly attackFactor: number; readonly defenceFactor?: number };
   /** The target bounces off the floor. */
   readonly groundBounce: boolean;
   /**

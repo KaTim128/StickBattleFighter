@@ -163,6 +163,9 @@ export class StatusEffects<Id extends string = StatusId> {
     if (def.stacking === 'stack') {
       current.stacks = Math.min(def.maxStacks ?? Number.POSITIVE_INFINITY, current.stacks + 1);
       current.dps = Math.max(current.dps, dps);
+      // A later application never softens a factor already running (a claw after a bite keeps the bite's wear on defence).
+      current.attackFactor = Math.min(current.attackFactor, params.attackFactor ?? 1);
+      current.defenceFactor = Math.min(current.defenceFactor, params.defenceFactor ?? 1);
     } else {
       // Strongest wins, so a weaker reapplication never softens a running effect.
       current.dps = Math.max(current.dps, dps);

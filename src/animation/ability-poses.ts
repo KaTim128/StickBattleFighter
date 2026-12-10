@@ -2230,6 +2230,70 @@ export interface BarragePoseState {
  * punch eases out and back so the next flows from it, and a little variety in reach keeps it from repeating exactly. The finisher pulls all four
  * arms back, then drives all four forward together.
  */
+/** Zombie Maul as drawn for the mauler (see `AbilityWorld.maulOf`). */
+export interface MaulPoseState {
+  readonly phase: 'rush' | 'pin' | 'throw';
+  /** 0 to 1 through the rush or the throw. */
+  readonly k: number;
+  /** Blows landed so far: the next one is a punch when this is even, a bite when odd. */
+  readonly hits: number;
+  /** Seconds since the last blow landed (and `hitEveryS` to the next). */
+  readonly sinceS: number;
+  readonly hitEveryS: number;
+}
+
+/**
+ * Zombie Maul (owner, 11/12/2026). The rush is a low dive, both arms reaching, legs trailing. Over the pinned victim he squats wide: before each punch both
+ * fists rise over his head and hammer down as the blow lands; before each bite the head rears and snaps in. The throw is a heave: the body swings through
+ * and the arms sling the victim aside.
+ */
+export function maulPose(base: Pose, st: MaulPoseState): Pose {
+  if (st.phase === 'rush')
+    return {
+      ...base,
+      lean: deg(-58),
+      head: deg(22),
+      armFront: limb(166, 6),
+      armBack: limb(160, 10),
+      legFront: limb(52, -104),
+      legBack: limb(-44, -92),
+    };
+  if (st.phase === 'throw') {
+    const k = ease(Math.min(1, Math.max(0, st.k)));
+    return {
+      ...base,
+      lean: deg(-22 + 46 * k),
+      head: deg(10 - 24 * k),
+      armFront: limb(110 - 84 * k, 22),
+      armBack: limb(120 - 70 * k, 26),
+      legFront: limb(46, -64),
+      legBack: limb(-34, -58),
+    };
+  }
+  const c = Math.min(1, Math.max(0, st.sinceS / st.hitEveryS));
+  const rear = ease(Math.min(1, Math.max(0, (c - 0.1) / 0.7)));
+  const snap = ease(Math.min(1, Math.max(0, (c - 0.84) / 0.16)));
+  const open = rear * (1 - snap);
+  const legs = { legFront: limb(58, -100), legBack: limb(-46, -96) };
+  if (st.hits % 2 === 0)
+    return {
+      ...base,
+      ...legs,
+      lean: deg(-34 + 12 * open),
+      head: deg(8 + 10 * open),
+      armFront: limb(72 + 100 * open, 26 - 10 * open),
+      armBack: limb(62 + 104 * open, 30 - 12 * open),
+    };
+  return {
+    ...base,
+    ...legs,
+    lean: deg(-36 + 24 * open),
+    head: deg(-44 + 84 * open),
+    armFront: limb(84, 46),
+    armBack: limb(76, 52),
+  };
+}
+
 /** Vigorous Infection as drawn for one of its two fighters (see `AbilityWorld.infectionOf`). */
 export interface InfectionPoseState {
   readonly role: 'biter' | 'victim';
@@ -2963,7 +3027,7 @@ export function shrugPose(base: Pose, k: number): Pose {
 }
 
 /** What a Gutrot minion is doing (the pouncer's crouch, leap and bite), or Gutrot himself spitting acid (Vomit Spill). */
-export type MinionPoseKind = 'crouch' | 'leap' | 'bite' | 'vomit';
+export type MinionPoseKind = 'crouch' | 'leap' | 'bite' | 'vomit' | 'fling' | 'crawl' | 'gnaw';
 
 /**
  * Gutrot's minions' poses (owner, 10/12/2026). Crouch: coiled low over bent legs, both hands on the floor ahead. Leap: stretched out flat in the air, arms
@@ -3003,6 +3067,41 @@ export function minionPose(base: Pose, kind: MinionPoseKind, timeS: number): Pos
       armBack: limb(132, 48),
       legFront: limb(44, -70),
       legBack: limb(-20, -62),
+    };
+  }
+  // Half Dead (the zombie's upper body, no legs): thrown tumbling, dragging itself along on its arms, or clinging to a victim and gnawing.
+  if (kind === 'fling')
+    return {
+      ...base,
+      lean: deg(-64 + Math.sin(timeS * 18) * 12),
+      head: deg(26),
+      armFront: limb(170, 8),
+      armBack: limb(160, 12),
+      legFront: limb(54, -118),
+      legBack: limb(-14, -104),
+    };
+  if (kind === 'crawl') {
+    const drag = Math.sin(timeS * 5);
+    return {
+      ...base,
+      lean: deg(-76),
+      head: deg(44 + 4 * drag),
+      armFront: limb(150 + 26 * drag, 18),
+      armBack: limb(150 - 26 * drag, 18),
+      legFront: limb(54, -118),
+      legBack: limb(-14, -104),
+    };
+  }
+  if (kind === 'gnaw') {
+    const snap = Math.sin(timeS * 16) * 0.5 + 0.5;
+    return {
+      ...base,
+      lean: deg(-40 - 6 * snap),
+      head: deg(30 + 26 * snap),
+      armFront: limb(124, 30),
+      armBack: limb(116, 36),
+      legFront: limb(54, -118),
+      legBack: limb(-14, -104),
     };
   }
   const heave = Math.sin(timeS * 14) * 0.5 + 0.5;

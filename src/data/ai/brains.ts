@@ -36,6 +36,8 @@ export interface AbilityTactic {
     readonly toxicityBelow?: number;
     readonly targetCursed?: boolean;
     readonly targetHelpless?: boolean;
+    /** The target lies knocked down or is getting up (Gutrot's Zombie Maul). */
+    readonly targetDown?: boolean;
     readonly targetAttacking?: boolean;
   };
 }
@@ -492,11 +494,11 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['ult', 'a4'],
     ],
   },
-  // Gutrot: the slowest fighter in the roster. He cannot chase, so he sends the dead ahead (pouncer), braces to spit acid at whoever hits him, screams when crowded, grabs whoever reaches him and calls
+  // Gutrot: the slowest fighter in the roster. He cannot chase, so he sends the dead ahead (pouncer), braces to spit acid at whoever hits him, mauls whoever lies on the floor, grabs whoever reaches him and calls
   // the swarm when hurt.
   'gutrot-ai': {
     style:
-      'Slow bruiser: sends minions first, braces to spit acid back at attackers, screams when crowded, grabs and bites whoever reaches him, swarms the arena when hurt.',
+      'Slow bruiser: sends minions first, braces to spit acid back at attackers, mauls anyone lying on the floor, grabs and bites whoever reaches him, swarms the arena when hurt.',
     preferredRangeM: [0, 2],
     movement: 'direct',
     meleeBias: 0.6,
@@ -507,12 +509,12 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     tactics: {
       a1: { role: 'summon', minM: 2, maxM: 10, weight: 1.5 },
       a2: { role: 'buff', minM: 0, maxM: 6, weight: 1.2 },
-      a3: { role: 'control', minM: 0, maxM: 4.5, weight: 1.4 },
+      a3: { role: 'burst', minM: 0, maxM: 6, weight: 2, when: { targetDown: true } },
       a4: { role: 'control', minM: 0, maxM: 2, weight: 1.8 },
       ult: { role: 'summon', minM: 0, maxM: 20, weight: 1.1, when: { selfHpBelow: 0.9 } },
     },
     combos: [
-      ['a3', 'a4'],
+      ['a4', 'a3'],
       ['a1', 'a2'],
     ],
   },
@@ -597,8 +599,8 @@ export const GENERIC_DESIGN: BrainDesign = {
 export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Quickdraw Execution: finish a hurt target in range. Gravehook Launch: leap over distance onto a target in the open.
   // Langkah Payau: a low evasive step into two strikes and a sweep, best from middle range.
-  // Putrid Hide: harden before a fight is joined or when hurt; Gutrot never closes the distance, so it works at any range.
-  putridHide: { role: 'buff', minM: 0, maxM: 12, weight: 0.8, when: { selfHpBelow: 0.8 } },
+  // Half Dead: throw the torso at a target at middle range; it crawls on if it misses.
+  halfDead: { role: 'burst', minM: 2, maxM: 7, weight: 1 },
   langkahPayau: { role: 'gapClose', minM: 2.5, maxM: 6, weight: 1.1 },
   // Bloodfang Rend: a short dash into four claws, only worth it when the target is close but not already in reach.
   bloodfangRend: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },

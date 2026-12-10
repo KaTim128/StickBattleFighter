@@ -110,6 +110,7 @@ export class SceneSummons {
         fuseS: null,
         burst: false,
         ...(spec.pounce ? { pounce: spec.pounce } : {}),
+        ...(spec.crawl ? { crawl: spec.crawl } : {}),
       };
       // Raised by an enemy: they face it; otherwise they face where the summoner looks.
       if (enemy) f.faceToward(enemy.x - spot.x, enemy.y - spot.y);
@@ -306,12 +307,130 @@ export class SceneSummons {
   }
 
   /**
+   * Half Dead's own routine: flung at the nearest enemy, then (if it touched nobody) crawling after it, then clinging on, rooting and biting it, or dying
+   * and fading when it never catches anyone. It never touches `leftS` except to end early.
+   */
+  private thinkCrawl(f: FighterEntity, stepS: number): boolean {
+    const s = f.summon!;
+    const cw = s.crawl!;
+    const c = f.combatant;
+    const still = { x: 0, y: 0 };
+    const owner = s.owner;
+    f.minionPose = null;
+    if (!s.ai) {
+      const foe = this.nearestEnemy(f, SIGHT_M * 2);
+      const dx = foe ? foe.x - f.x : owner.aim.x;
+      const dy = foe ? foe.y - f.y : owner.aim.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const run = foe ? Math.min(d + 0.5, cw.flightRangeM) : cw.flightRangeM;
+      f.leapDir = { x: dx / d, y: dy / d };
+      f.faceToward(dx, dy);
+      f.driveVelocity = { x: (dx / d) * (run / cw.flightS), y: (dy / d) * (run / cw.flightS) };
+      s.ai = { phase: 'fly', t: cw.flightS, n: 0, hp: c.hp };
+    }
+    const ai = s.ai;
+    ai.t -= stepS;
+    const contact = (): FighterEntity | null => {
+      for (const o of this.host.fighters()) {
+        if (o.team === f.team || o.combatant.isKo) continue;
+        if (Math.hypot(o.x - f.x, o.y - f.y) <= f.def.body.footRadiusM + o.def.body.footRadiusM + cw.reachM) return o;
+      }
+      return null;
+    };
+    const cling = (o: FighterEntity): void => {
+      const dx = f.x - o.x;
+      const dy = f.y - o.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const hold = (o.def.body.footRadiusM + f.def.body.footRadiusM) * 0.7;
+      ai.phase = 'cling';
+      ai.t = cw.attachS;
+      ai.targetId = o.name;
+      ai.offX = (dx / d) * hold;
+      ai.offY = (dy / d) * hold;
+      ai.bite = 0.2;
+      f.driveVelocity = null;
+      f.abilityLift = 0;
+    };
+    if (ai.phase === 'cling') {
+      const o = this.host.fighters().find((x) => x.name === ai.targetId);
+      if (!o || o.combatant.isKo || !c.canAct || ai.t <= 0) {
+        c.expire();
+        return true;
+      }
+      f.placeAt({ x: o.x + (ai.offX ?? 0), y: o.y + (ai.offY ?? 0) });
+      f.faceToward(o.x - f.x, o.y - f.y);
+      f.abilityLift = 0.45;
+      f.minionPose = 'gnaw';
+      // Held where it stands: no walking, jumping or dodging while the zombie hangs on.
+      o.combatant.trapLegs(0.2);
+      ai.bite = (ai.bite ?? 0) - stepS;
+      if (ai.bite <= 0) {
+        ai.bite += cw.biteEveryS;
+        const dx = o.x - f.x;
+        const dy = o.y - f.y;
+        const d = Math.hypot(dx, dy) || 1;
+        this.host.strike(f, o, cw.bite, { x: dx / d, y: dy / d });
+      }
+      this.host.step(f, stepS, still);
+      return true;
+    }
+    if (!c.canAct && ai.phase === 'crawl') {
+      this.host.step(f, stepS, still);
+      return true;
+    }
+    if (ai.phase === 'fly') {
+      f.minionPose = 'fling';
+      const k = 1 - Math.max(0, ai.t) / cw.flightS;
+      f.abilityLift = Math.sin(Math.PI * Math.min(1, k)) * 1.1;
+      const o = contact();
+      if (o) {
+        const dx = o.x - f.x;
+        const dy = o.y - f.y;
+        const d = Math.hypot(dx, dy) || 1;
+        this.host.strike(f, o, cw.hit, { x: dx / d, y: dy / d });
+        cling(o);
+      } else if (ai.t <= 0) {
+        f.driveVelocity = null;
+        f.abilityLift = 0;
+        ai.phase = 'crawl';
+        ai.t = cw.crawlS;
+      }
+      this.host.step(f, stepS, still);
+      return true;
+    }
+    // Crawling: slowly at whoever is nearest, clinging on at the first touch; dead and faded when the time is up.
+    f.minionPose = 'crawl';
+    const o = contact();
+    if (o) {
+      cling(o);
+      this.host.step(f, stepS, still);
+      return true;
+    }
+    if (ai.t <= 0) {
+      c.expire();
+      return true;
+    }
+    const foe = this.nearestEnemy(f, Number.POSITIVE_INFINITY);
+    let move = still;
+    if (foe) {
+      const dx = foe.x - f.x;
+      const dy = foe.y - f.y;
+      const d = Math.hypot(dx, dy) || 1;
+      f.faceToward(dx, dy);
+      move = { x: dx / d, y: dy / d };
+    }
+    this.host.step(f, stepS, move);
+    return true;
+  }
+
+  /**
    * Gutrot's pouncer's own routine (Ripper Pouncer's crouch, pounce, tackle and bite). Returns
    * true when the routine took this step; false lets the ordinary minion AI run (a pouncer out of pounces). A routine
    * never touches `leftS`: nothing a minion does resets or extends its time.
    */
   private thinkRoutine(f: FighterEntity, stepS: number): boolean {
     const s = f.summon!;
+    if (s.crawl) return this.thinkCrawl(f, stepS);
     if (!s.pounce) return false;
     const c = f.combatant;
     f.minionPose = null;

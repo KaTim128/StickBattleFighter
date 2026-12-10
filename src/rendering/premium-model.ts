@@ -90,6 +90,8 @@ export interface PremiumSkin {
    * and a heavier trunk. The head itself stays plain and featureless like every fighter's.
    */
   readonly heavyBuild?: boolean;
+  /** No legs at all (Half Dead): the body ends in a torn, ragged stump at the hips. */
+  readonly noLegs?: boolean;
   /**
    * Gutrot's slimed look (owner, 10/12/2026, from the reference sheet): camouflage blotches of `patch` over the dark body, a ragged fur collar and loincloth,
    * and a slime cap with drips on the head (`drip`). The head stays featureless.
@@ -317,6 +319,37 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
+  },
+  // Half Dead (owner, 11/12/2026): the same grey-green dead, but only the upper body, ending in a torn, ragged stump; no legs at all.
+  halfDead: {
+    palette: {
+      outline: 0x151a14,
+      skin: 0x8c9786,
+      skinLit: 0xb3bdac,
+      skinShade: 0x566052,
+      skinBack: 0x677262,
+      rim: 0xd4ddcc,
+      armour: 0x3f4338,
+      armourLit: 0x5f6556,
+      armourEdge: 0x10130e,
+      seam: null,
+      lava: null,
+      glow: null,
+    },
+    bulk: 1.0,
+    muscle: 0.4,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'bare',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'brute',
+    noLegs: true,
   },
   // Death mage: ash-violet skin, violet-black armour with glowing violet seams, a soul core, violet
   // veins and glowing hands; a robe falling from the sash; a hood with two glowing eyes.
@@ -3204,6 +3237,7 @@ export class PremiumModel {
   }
 
   private leg(g: Graphics, fire: Graphics, pts: readonly Point[], far: boolean): void {
+    if (this.skin.noLegs) return;
     const [hip, knee, ankle] = pts as [Point, Point, Point];
     const w = this.st.w;
     const m = this.skin.muscle;
@@ -3697,6 +3731,24 @@ export class PremiumModel {
       );
     g.poly(outline(w * 0.32)).fill(this.c(this.P.outline));
     g.poly(outline(0)).fill(this.c(this.P.skin));
+    if (this.skin.noLegs) {
+      // Torn in half: a ragged stump below the hips, the raw dark flesh showing inside it.
+      const stump = (reach: number, grow: number): number[] => {
+        const pts: number[] = [];
+        for (let i = 0; i <= 6; i++) {
+          const t = i / 6;
+          const half = (0.52 * (1 - 2 * t) + grow * Math.sign(0.5 - t)) * w;
+          const drop = (reach + 0.2 * (i % 2) + 0.06 * Math.sin(i * 2.1)) * w;
+          pts.push(base.x + u.nx * half - u.ux * drop, base.y + u.ny * half - u.uy * drop);
+        }
+        pts.push(base.x - u.nx * w * 0.6 + u.ux * w * 0.2, base.y - u.ny * w * 0.6 + u.uy * w * 0.2);
+        pts.push(base.x + u.nx * w * 0.6 + u.ux * w * 0.2, base.y + u.ny * w * 0.6 + u.uy * w * 0.2);
+        return pts;
+      };
+      g.poly(stump(0.3, 0.1)).fill(this.c(this.P.outline));
+      g.poly(stump(0.26, 0)).fill(this.c(this.P.skinShade));
+      g.poly(stump(0.14, -0.14)).fill(0x3a2220);
+    }
     // Trapezius up into the neck (a brute's is part of the profile's slope).
     const neckTop = lerp(top, s.neck, 0.9);
     if (!brute) {

@@ -3,8 +3,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Gutrot's kit (owner, 10/12/2026): a bloated, rotting giant, the slowest fighter in the roster, who lets the dead do his fighting. Ripper Pouncer
- * sends a fast zombie that runs on all fours and pounces again and again; Vomit Spill makes him spit acid back at whoever hits him for a few seconds; Screech
- * stuns everyone near; Vigorous Infection grabs and bites; the ultimate, Zombie Swarm, screams four zombies out of the ground at separate spots. Every number
+ * sends a fast zombie that runs on all fours and pounces again and again; Vomit Spill makes him spit acid back at whoever hits him for a few seconds; Zombie Maul
+ * mauls anyone lying on the floor; Vigorous Infection grabs and bites; the ultimate, Zombie Swarm, screams four zombies out of the ground at separate spots. Every number
  * is data (the admin panel edits any of them and the descriptions follow). Minions live their own 20 s from the moment they rise (nothing resets it). All
  * numbers PROVISIONAL (OQ-05).
  */
@@ -23,9 +23,11 @@ export const ACID_LOOK: MagicLook = {
 export const MINION_LIFE_S = 20;
 
 /** Infection from Gutrot's own bites (owner, 11/12/2026): each bite adds a stack lasting this long, each stack leaving the victim this share of its damage. */
-const BITE_INFECTION = { durationS: 8, attackFactor: 0.9 } as const;
-/** Infection from the pouncer's tackle and bites: a little weaker per stack and shorter than Gutrot's own. */
+const BITE_INFECTION = { durationS: 8, attackFactor: 0.9, defenceFactor: 0.96 } as const;
+/** Infection from the pouncer's tackle: a little weaker per stack and shorter than Gutrot's own. */
 const MINION_INFECTION = { durationS: 6, attackFactor: 0.94 } as const;
+/** The pouncer's bites also wear the victim's defence down, more gently than Gutrot's. */
+const MINION_BITE_INFECTION = { durationS: 6, attackFactor: 0.94, defenceFactor: 0.97 } as const;
 
 const ripperPouncer: AbilityDef = {
   id: 'ripperPouncer',
@@ -76,7 +78,7 @@ const ripperPouncer: AbilityDef = {
         bleed: true,
         bleedDps: 3,
         bleedS: 3,
-        infection: MINION_INFECTION,
+        infection: MINION_BITE_INFECTION,
       },
     },
   },
@@ -130,29 +132,55 @@ const vomitSpill: AbilityDef = {
   look: ACID_LOOK,
 };
 
-const screech: AbilityDef = {
-  id: 'gutrotScreech',
-  name: 'Screech',
-  label: 'SCREECH',
+const zombieMaul: AbilityDef = {
+  id: 'zombieMaul',
+  name: 'Zombie Maul',
+  label: 'MAUL',
   description:
-    'A scream with rings of sound rolling out {delivery.radiusM|metres} around him. Everyone caught in it takes {payload.damage} damage and is stunned for {payload.stunS|secs}.',
-  icon: 'gutrot-screech',
+    'Only when an enemy within {condition.enemyDownedWithinM|metres} is lying knocked down. He charges and tackles it ({payload.damage} damage), pins it to the floor, then punches and bites it {delivery.maul.hits} times, {delivery.maul.punch.damage} damage a punch and {delivery.maul.bite.damage} a bite, and finally heaves it aside for {delivery.maul.throw.damage} damage. Every bite infects the victim and wears its defence down.',
+  icon: 'zombie-maul',
   slot: 'a3',
-  staminaCost: 28,
-  cooldownS: 18,
-  castS: 0.55,
-  recoveryS: 0.6,
+  staminaCost: 34,
+  cooldownS: 22,
+  castS: 0.3,
+  recoveryS: 0.5,
   aimRangeM: 0,
   moveFactor: 0,
   interruptible: true,
-  payload: { damage: 12, knockbackMps: 2.5, heavy: false, strength: 100, stunS: 4, impact: 'knuckle-heavy' },
-  delivery: { type: 'nova', radiusM: 5.5, telegraphS: 0.5 },
-  vfx: 'gutrot-screech',
-  sfx: { cast: 'gutrot-screech', release: 'gutrot-screech-blast', impact: 'gutrot-screech-hit' },
+  condition: { enemyDownedWithinM: 6 },
+  payload: { damage: 30, knockbackMps: 0, heavy: true, strength: 400, impact: 'knuckle-heavy' },
+  delivery: {
+    type: 'grab',
+    reachM: 0,
+    radiusM: 0,
+    liftS: 0.01,
+    liftM: 0,
+    slamRadiusM: 0,
+    maul: {
+      rangeM: 6,
+      rushMps: 14,
+      rushMaxS: 0.8,
+      hits: 6,
+      hitEveryS: 0.4,
+      throwS: 0.5,
+      punch: { damage: 24, knockbackMps: 0, heavy: false, strength: 200, noFlinch: true, impact: 'knuckle-heavy' },
+      bite: {
+        damage: 28,
+        knockbackMps: 0,
+        heavy: false,
+        strength: 100,
+        noFlinch: true,
+        impact: 'knuckle-heavy',
+        infection: BITE_INFECTION,
+      },
+      throw: { damage: 40, knockbackMps: 11, heavy: true, strength: 500, impact: 'knuckle-heavy' },
+    },
+  },
+  vfx: 'gutrot-maul',
+  sfx: { cast: 'gutrot-groan', release: 'gutrot-maul-tackle', impact: 'gutrot-maul-pound' },
   look: {
     palette: GREY_GREEN,
-    telegraph: 'rings',
-    impact: { flashM: 1.2, sparks: 8, motes: 18, ringM: 5.5, smoke: 4, groundFire: false, smokeColour: 0x4c5646 },
+    impact: { flashM: 1, sparks: 8, motes: 14, ringM: 1.8, smoke: 5, groundFire: false, smokeColour: 0x3f4838 },
     hitFlash: 0xd8e4cc,
   },
 };
@@ -162,7 +190,7 @@ const vigorousInfection: AbilityDef = {
   name: 'Vigorous Infection',
   label: 'INFECT',
   description:
-    'Grabs an enemy within {delivery.reachM|metres} and bites it every {delivery.infection.biteEveryS|secs} for up to {delivery.infection.durationS|secs}. Each bite deals {payload.damage} damage at once, infects the victim (every infection stack for {payload.infection.durationS|secs} leaves them {payload.infection.attackFactor|down}% less damage, up to six stacks) and makes the acid chip damage worse, starting at {delivery.infection.chipDps} health a second and growing by {delivery.infection.chipStepDps} per bite up to {delivery.infection.chipMaxDps}. The grip breaks if the victim deals {delivery.infection.breakDamage} damage to him, and the enemy can fight back while held.',
+    'Grabs an enemy within {delivery.reachM|metres} and bites it every {delivery.infection.biteEveryS|secs} for up to {delivery.infection.durationS|secs}. Each bite deals {payload.damage} damage at once, infects the victim (every infection stack for {payload.infection.durationS|secs} leaves them {payload.infection.attackFactor|down}% less damage and {payload.infection.defenceFactor|down}% less defence, up to six stacks) wears its defence down and makes the acid chip damage worse, starting at {delivery.infection.chipDps} health a second and growing by {delivery.infection.chipStepDps} per bite up to {delivery.infection.chipMaxDps}. The grip breaks if the victim deals {delivery.infection.breakDamage} damage to him, and the enemy can fight back while held.',
   icon: 'vigorous-infection',
   slot: 'a4',
   staminaCost: 32,
@@ -229,31 +257,58 @@ const zombieSwarm: AbilityDef = {
 };
 
 /**
- * The fifth normal ability every fighter carries (the roster's balance framework counts five; it sits on the bench by default): his rotten hide hardens, so blows
- * cost him less. Added by the implementation, not named by the owner (10/12/2026); it adds no speed, so he stays the slowest fighter.
+ * The fifth normal ability every fighter carries (the roster's balance framework counts five; it sits on the bench by default). Owner 11/12/2026: Half Dead
+ * (Corpse Head) replaces Putrid Hide. He throws a zombie's upper body; one that misses crawls after the nearest enemy for a few seconds and dies if it never
+ * catches anyone; one that catches clings on, roots its victim and bites.
  */
-const putridHide: AbilityDef = {
-  id: 'putridHide',
-  name: 'Putrid Hide',
-  label: 'HIDE',
+const halfDead: AbilityDef = {
+  id: 'halfDead',
+  name: 'Half Dead',
+  label: 'HALF',
   description:
-    'His rotten hide thickens for {delivery.durationS|secs}: he takes {delivery.damageTakenFactor|pct} per cent of the damage he would, and nothing makes him any faster.',
-  icon: 'putrid-hide',
+    'Throws the upper half of a zombie up to {delivery.crawl.flightRangeM|metres}. If it touches an enemy it clings on at once. If it misses, it crawls after the nearest enemy for {delivery.crawl.crawlS|secs} and dies and fades if it never catches one. Once on an enemy it stays for {delivery.crawl.attachS|secs}: the enemy cannot walk, jump or dodge, and the zombie bites every {delivery.crawl.biteEveryS|secs} for {delivery.crawl.bite.damage} damage, which infects it and wears its defence down.',
+  icon: 'half-dead',
   slot: 'a4',
   staminaCost: 30,
-  cooldownS: 22,
-  castS: 0.5,
+  cooldownS: 20,
+  castS: 0.45,
   recoveryS: 0.4,
-  aimRangeM: 0,
+  aimRangeM: 7,
   moveFactor: 0.3,
   interruptible: true,
   payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
-  delivery: { type: 'buff', durationS: 6, speedFactor: 1, damageTakenFactor: 0.7 },
-  vfx: 'gutrot-summon',
-  sfx: { cast: 'gutrot-hide-cast', release: 'gutrot-hide', impact: 'gutrot-hide-hit' },
+  delivery: {
+    type: 'summon',
+    character: 'half-dead-zombie',
+    count: 1,
+    lifeS: 14,
+    maxAlive: 2,
+    near: 'caster',
+    tag: 'half-dead',
+    crawl: {
+      flightRangeM: 7,
+      flightS: 0.55,
+      crawlS: 3,
+      attachS: 5,
+      biteEveryS: 0.5,
+      reachM: 0.3,
+      hit: { damage: 14, knockbackMps: 0, heavy: false, strength: 100, noFlinch: true, impact: 'knuckle-heavy' },
+      bite: {
+        damage: 7,
+        knockbackMps: 0,
+        heavy: false,
+        strength: 100,
+        noFlinch: true,
+        impact: 'knuckle-light',
+        infection: MINION_BITE_INFECTION,
+      },
+    },
+  },
+  vfx: 'gutrot-bite',
+  sfx: { cast: 'gutrot-groan', release: 'gutrot-corpse-throw', impact: 'gutrot-corpse-gnaw' },
   look: {
     palette: GREY_GREEN,
-    impact: { flashM: 0.9, sparks: 6, motes: 16, ringM: 1.6, smoke: 6, groundFire: false, smokeColour: 0x3f4838 },
+    impact: { flashM: 0.7, sparks: 5, motes: 12, ringM: 1.2, smoke: 5, groundFire: false, smokeColour: 0x3f4838 },
   },
 };
 
@@ -262,9 +317,9 @@ export const GUTROT_KIT: AbilityKit = {
   heavyIcon: 'gutrot-maul',
   a1: ripperPouncer,
   a2: vomitSpill,
-  a3: screech,
+  a3: zombieMaul,
   a4: vigorousInfection,
-  a5: putridHide,
+  a5: halfDead,
   ult: zombieSwarm,
   charge: chargeFor('zombieSwarm'),
 };

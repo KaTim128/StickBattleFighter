@@ -32,6 +32,7 @@ import {
   infectionPose,
   judgementPose,
   kamawFlurryPose,
+  maulPose,
   minionPose,
   pushPose,
   shrugPose,
@@ -4551,7 +4552,8 @@ export class FightArenaScene implements ArenaScene {
         hitFighter = true;
         if (frenzy?.meleeBleed || a.bleed) target.combatant.bleed(a.bleedDps ?? 0);
         if (a.poison) target.combatant.poison(a.poison);
-        if (a.infection) target.combatant.infect(a.infection.durationS, a.infection.attackFactor);
+        if (a.infection)
+          target.combatant.infect(a.infection.durationS, a.infection.attackFactor, a.infection.defenceFactor);
       }
     }
 
@@ -5980,6 +5982,9 @@ export class FightArenaScene implements ArenaScene {
     // Vigorous Infection: the biter's head rears and snaps with each bite; the bitten one is jolted by each.
     const infection = !c.isKo && this.abilities ? this.abilities.world.infectionOf(f.name, this.abilities) : null;
     if (infection) pose = infectionPose(pose, infection);
+    // Zombie Maul: the dive, the pounding over the pinned victim, the throw.
+    const maul = !c.isKo && this.abilities ? this.abilities.world.maulOf(f.name) : null;
+    if (maul) pose = maulPose(pose, maul);
     if (f.minionPose && !c.isKo) pose = minionPose(pose, f.minionPose, this.simTimeS);
     // Spin Cycle (spec 5.5): the swung fighter hangs from the leg the swinger has taken, body flung out level with the floor, feet to the hand.
     const spun = !c.isKo && this.abilities ? this.abilities.world.spunBy(f.name, this.abilities) : null;

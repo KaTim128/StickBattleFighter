@@ -62,6 +62,11 @@ import gutrotSwarmerCharacter from '../data/characters/gutrot-swarmer/character.
 import gutrotSwarmerEffects from '../data/characters/gutrot-swarmer/effects.json';
 import gutrotSwarmerMoveset from '../data/characters/gutrot-swarmer/moveset.json';
 import gutrotSwarmerStats from '../data/characters/gutrot-swarmer/stats.json';
+import halfDeadAi from '../data/characters/half-dead-zombie/ai.json';
+import halfDeadCharacter from '../data/characters/half-dead-zombie/character.json';
+import halfDeadEffects from '../data/characters/half-dead-zombie/effects.json';
+import halfDeadMoveset from '../data/characters/half-dead-zombie/moveset.json';
+import halfDeadStats from '../data/characters/half-dead-zombie/stats.json';
 import infernoAi from '../data/characters/inferno/ai.json';
 import infernoAnimation from '../data/characters/inferno/animation-profile.json';
 import infernoAudio from '../data/characters/inferno/audio.json';
@@ -254,6 +259,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathCharacter,
     gutrotCharacter,
     gutrotPouncerCharacter,
+    halfDeadCharacter,
     gutrotSwarmerCharacter,
     necroCharacter,
     shroudCharacter,
@@ -325,6 +331,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathMoveset,
     gutrotMoveset,
     gutrotPouncerMoveset,
+    halfDeadMoveset,
     gutrotSwarmerMoveset,
     necroMoveset,
     shroudMoveset,
@@ -361,6 +368,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathStats,
     gutrotStats,
     gutrotPouncerStats,
+    halfDeadStats,
     gutrotSwarmerStats,
     necroStats,
     shroudStats,
@@ -398,6 +406,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathEffects,
     gutrotEffects,
     gutrotPouncerEffects,
+    halfDeadEffects,
     gutrotSwarmerEffects,
     necroEffects,
     shroudEffects,
@@ -465,6 +474,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathAi,
     gutrotAi,
     gutrotPouncerAi,
+    halfDeadAi,
     gutrotSwarmerAi,
     necroAi,
     shroudAi,

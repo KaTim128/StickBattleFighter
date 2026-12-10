@@ -147,14 +147,25 @@ export class FighterEntity {
     burst: boolean;
     /** Gutrot's Ripper Pouncer minion: its settings, and where it is in its own routine (phase, seconds left in it, pounces made, health at the start of the step). */
     readonly pounce?: import('../../abilities/ability-def').SummonSpec['pounce'];
-    ai?: { phase: string; t: number; n: number; hp: number };
+    /** Gutrot's Half Dead minion: its settings. Its routine state lives in `ai` (`targetId` and the offset from it while it clings on, `bite` seconds to its next bite). */
+    readonly crawl?: import('../../abilities/ability-def').SummonSpec['crawl'];
+    ai?: {
+      phase: string;
+      t: number;
+      n: number;
+      hp: number;
+      targetId?: string;
+      offX?: number;
+      offY?: number;
+      bite?: number;
+    };
   } | null = null;
   /** What a Gutrot minion (or Gutrot spitting acid) is doing, for its drawn pose: crouching to pounce, in the air, biting, or vomiting. */
   /** A pouncer's warning lane while it crouches: where the leap will end, and how far the crouch has run (0..1). Drawn only. */
   pounceLane: { toX: number; toY: number; k: number } | null = null;
   /** The direction a pouncing minion is flying in. */
   leapDir: { x: number; y: number } | null = null;
-  minionPose: 'crouch' | 'leap' | 'bite' | 'vomit' | null = null;
+  minionPose: 'crouch' | 'leap' | 'bite' | 'vomit' | 'fling' | 'crawl' | 'gnaw' | null = null;
   /** Vomit Spill: seconds until he can spit again, and how long the spit pose still shows. */
   spitGapS = 0;
   spitPoseS = 0;

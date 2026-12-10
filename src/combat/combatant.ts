@@ -384,10 +384,13 @@ export class Combatant {
     this.status.toxicity.apply(stacks);
   }
 
-  /** Infection (Gutrot, zombies): one more stack; the victim then deals `attackFactor` of its damage per stack until the time runs out. */
-  infect(durationS: number, attackFactor: number): void {
+  /**
+   * Infection (Gutrot, zombies): one more stack; the victim then deals `attackFactor` of its damage per stack until the time runs out. A bite also wears
+   * its defence down (`defenceFactor` per stack, owner 11/12/2026).
+   */
+  infect(durationS: number, attackFactor: number, defenceFactor = 1): void {
     if (this.isKo) return;
-    this.status.apply('infection', durationS, { attackFactor });
+    this.status.apply('infection', durationS, { attackFactor, defenceFactor });
   }
 
   get infectionStacks(): number {
@@ -528,6 +531,16 @@ export class Combatant {
       this.knockdownS = 0;
       this.getUpS = 0;
     }
+  }
+
+  /**
+   * Pinned to the floor (Gutrot's Zombie Maul): a fighter lying knocked down, or just getting up, stays down for at least `seconds` more. Nothing happens to a
+   * fighter on its feet, and it never lengthens a KO.
+   */
+  keepDown(seconds: number): void {
+    if (this.isKo || seconds <= 0 || (this.knockdownS === 0 && this.getUpS === 0)) return;
+    this.getUpS = 0;
+    this.knockdownS = Math.max(this.knockdownS, seconds);
   }
 
   /** Fall at once, as at a KO (a summoned minion whose time is up crumbles). */

@@ -158,24 +158,95 @@ describe('Gutrot (owner, 10/12/2026)', () => {
     scenes.clear();
   });
 
-  it('Screech stuns everyone near for exactly 4 s', async () => {
-    const { scene, scenes, run } = await setup({ x: 8, y: 13 }, { x: 11, y: 13 });
+  /** Floors the dummy with a heavy blow, as a real knockdown would. */
+  const knockDown = (foe: FighterEntity) =>
+    foe.combatant.receive({ baseDamage: 1, attackerPower: 1, heavy: true, fromFront: true, critRoll: 0.99 }, 0, 1.5);
+
+  it('Zombie Maul can only be started when an enemy is lying knocked down', async () => {
+    const { scene, scenes } = await setup({ x: 8, y: 13 }, { x: 11, y: 13 });
     const gutrot = scene.playerFighter;
     const foe = scene.dummyFighter;
-    expect(GUTROT_KIT.a3.payload.stunS).toBe(4);
+    expect(scene.abilities!.tryCast(gutrot, 'a3')).toBe('condition');
+    knockDown(foe);
+    expect(foe.combatant.state).toBe('knockdown');
     expect(scene.abilities!.tryCast(gutrot, 'a3')).toBeNull();
-    // The stun timer is set to exactly 2 s when the scream lands (the peak seen), and the victim is free again soon after (a hit-stop frame or two never stretch it).
-    let peakS = 0;
-    let stunnedFor = 0;
-    for (let i = 0; i < 8 / STEP; i++) {
+    scenes.clear();
+  });
+
+  it('Zombie Maul: tackles, pins the victim on the floor through six blows, then throws it aside for high damage', async () => {
+    const { scene, scenes, run } = await setup({ x: 8, y: 13 }, { x: 12, y: 13 });
+    const gutrot = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    knockDown(foe);
+    const hp = foe.combatant.hp;
+    const maul = GUTROT_KIT.a3.delivery as unknown as { maul: { hits: number; hitEveryS: number } };
+    expect(scene.abilities!.tryCast(gutrot, 'a3')).toBeNull();
+    const phases = new Set<string>();
+    let downThroughPin = true;
+    for (let i = 0; i < 6 / STEP; i++) {
       run(STEP);
-      peakS = Math.max(peakS, foe.combatant.timers[0]);
-      if (foe.combatant.state === 'stunned') stunnedFor += STEP;
-      else if (peakS > 0) break;
+      const m = scene.abilities!.world.maulOf(gutrot.name);
+      if (m) {
+        phases.add(m.phase);
+        if (m.phase === 'pin' && foe.combatant.state !== 'knockdown') downThroughPin = false;
+      }
     }
-    expect(peakS).toBeGreaterThan(3.95);
-    expect(peakS).toBeLessThanOrEqual(4);
-    expect(stunnedFor).toBeLessThan(4.3);
+    expect([...phases]).toEqual(['rush', 'pin', 'throw']);
+    expect(downThroughPin).toBe(true);
+    expect(maul.maul.hits).toBe(6);
+    // High damage: tackle, three punches, three bites and the throw.
+    expect(hp - foe.combatant.hp).toBeGreaterThan(150);
+    // Thrown aside: well off the line he came in on.
+    expect(Math.abs(foe.y - 13)).toBeGreaterThan(1.5);
+    // The bites infected it and wore its defence down.
+    expect(foe.combatant.infectionStacks).toBeGreaterThanOrEqual(3);
+    expect(foe.combatant.status.defenceFactor).toBeLessThan(0.95);
+    scenes.clear();
+  });
+
+  it('Half Dead thrown at a near enemy clings on at once: it cannot walk, is bitten, and the zombie lets go and fades after 5 s', async () => {
+    const { scene, scenes, summons, alive, run } = await setup({ x: 8, y: 13 }, { x: 13, y: 13 });
+    const gutrot = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    summons.spawn(gutrot, GUTROT_KIT.a5!.delivery as unknown as SummonSpec);
+    expect(alive(gutrot)).toHaveLength(1);
+    const hp = foe.combatant.hp;
+    run(1.2);
+    expect(foe.combatant.trapped).toBe(true);
+    expect(foe.combatant.hp).toBeLessThan(hp);
+    expect(foe.combatant.infectionStacks).toBeGreaterThanOrEqual(1);
+    run(5.5);
+    expect(alive(gutrot)).toHaveLength(0);
+    expect(foe.combatant.trapped).toBe(false);
+    scenes.clear();
+  });
+
+  it('Half Dead that lands short crawls after the enemy and clings on if it catches it within 3 s', async () => {
+    const { scene, scenes, summons, alive, run } = await setup({ x: 8, y: 13 }, { x: 20, y: 13 });
+    const gutrot = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    summons.spawn(gutrot, GUTROT_KIT.a5!.delivery as unknown as SummonSpec);
+    const z = alive(gutrot)[0]!;
+    run(1);
+    expect(z.minionPose).toBe('crawl');
+    expect(foe.combatant.trapped).toBe(false);
+    run(2.8);
+    expect(foe.combatant.trapped).toBe(true);
+    scenes.clear();
+  });
+
+  it('Half Dead that never catches anyone dies and fades after 3 s of crawling', async () => {
+    const { scene, scenes, summons, alive, run } = await setup({ x: 8, y: 13 }, { x: 28, y: 13 });
+    const gutrot = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    summons.spawn(gutrot, GUTROT_KIT.a5!.delivery as unknown as SummonSpec);
+    const hp = foe.combatant.hp;
+    run(1.5);
+    expect(alive(gutrot)).toHaveLength(1);
+    run(3);
+    expect(alive(gutrot)).toHaveLength(0);
+    expect(foe.combatant.hp).toBe(hp);
+    expect(foe.combatant.infectionStacks).toBe(0);
     scenes.clear();
   });
 

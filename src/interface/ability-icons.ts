@@ -1002,10 +1002,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 15, '#efffc4', 0.16),
     `<ellipse cx="16" cy="22" rx="10" ry="11" fill="#95a05f" stroke="#181d10" stroke-width="1.6"/><circle cx="12" cy="17" r="1.8" fill="#e8ff4a"/><path d="M24 24 C30 20 36 22 42 20 C40 26 38 30 42 34 C34 34 30 30 24 30 Z" fill="#a9cf4a" stroke="#2f4510" stroke-width="1.2" filter="url(#gl)"/><circle cx="36" cy="40" r="2.4" fill="#a9cf4a"/><circle cx="28" cy="42" r="1.6" fill="#eeffb0"/>`,
   ),
-  'gutrot-screech': icon(
-    'shade',
-    rays(24, 24, 16, '#e2eadb', 0.2),
-    `<ellipse cx="14" cy="24" rx="7" ry="9" fill="#7b8777" stroke="#151a14" stroke-width="1.6"/><ellipse cx="13" cy="26" rx="3.6" ry="4.6" fill="#1a0e0e"/><circle cx="12" cy="18" r="1.6" fill="#d6f23a"/><path d="M24 14 C28 20 28 28 24 34 M30 10 C37 19 37 29 30 38 M36 6 C46 18 46 30 36 42" stroke="#e2eadb" stroke-width="2.6" fill="none" stroke-linecap="round" filter="url(#gl)"/>`,
+  'zombie-maul': icon(
+    'decay',
+    rays(24, 26, 16, '#e2eadb', 0.2),
+    `<ellipse cx="24" cy="38" rx="17" ry="5" fill="#161a14" opacity=".7"/><g filter="url(#ds)"><rect x="6" y="31" width="36" height="7" rx="3.5" fill="#bfc6ba" stroke="#151a14" stroke-width="1.4"/><circle cx="8" cy="30" r="4.4" fill="#bfc6ba" stroke="#151a14" stroke-width="1.4"/></g><g filter="url(#ds)"><path d="M16 8 C24 4 34 8 36 16 C36 22 30 24 24 24 C18 24 14 20 14 14 Z" fill="#7b8777" stroke="#151a14" stroke-width="1.6"/><path d="M19 20 L21.5 25 L24 20 L26.5 25 L29 20" fill="#f1f5e6" stroke="#151a14" stroke-width="1"/></g><circle cx="38" cy="8" r="2.4" fill="#a9cf4a" filter="url(#gl)"/><circle cx="10" cy="14" r="1.8" fill="#a9cf4a"/>`,
   ),
   'vigorous-infection': icon(
     'decay',
@@ -1017,10 +1017,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 30, 14, '#e2eadb', 0.18),
     `<path d="M0 40 H48 V48 H0 Z" fill="#161a14"/><g fill="#7b8777" stroke="#151a14" stroke-width="1.4" filter="url(#ds)"><circle cx="9" cy="30" r="5"/><circle cx="19" cy="22" r="5.4"/><circle cx="30" cy="22" r="5.4"/><circle cx="40" cy="30" r="5"/><rect x="6" y="34" width="6" height="6" rx="2"/><rect x="16" y="27" width="6" height="7" rx="2"/><rect x="27" y="27" width="6" height="7" rx="2"/><rect x="37" y="34" width="6" height="6" rx="2"/></g><g fill="#d6f23a"><circle cx="8" cy="29" r="1.2"/><circle cx="11" cy="29" r="1.2"/><circle cx="18" cy="21" r="1.2"/><circle cx="21" cy="21" r="1.2"/><circle cx="29" cy="21" r="1.2"/><circle cx="32" cy="21" r="1.2"/><circle cx="39" cy="29" r="1.2"/><circle cx="42" cy="29" r="1.2"/></g>`,
   ),
-  'putrid-hide': icon(
+  'half-dead': icon(
     'decay',
-    rays(24, 24, 14, '#e8f7c0', 0.16),
-    `<path d="M24 6 L40 12 V26 C40 36 32 42 24 44 C16 42 8 36 8 26 V12 Z" fill="#7b8777" stroke="#151a14" stroke-width="2" filter="url(#ds)"/><path d="M24 12 V38 M14 18 L34 30 M34 18 L14 30" stroke="#4b5648" stroke-width="2" opacity=".7"/><circle cx="24" cy="24" r="4" fill="#a9cf4a" filter="url(#gl)"/>`,
+    rays(24, 24, 15, '#e8f7c0', 0.16),
+    `<path d="M4 38 C12 30 20 26 28 22" stroke="#a9cf4a" stroke-width="2" stroke-dasharray="3 2.4" fill="none" stroke-linecap="round" opacity=".8"/><g filter="url(#ds)"><path d="M26 16 C26 8 36 6 40 12 C44 18 42 28 38 32 C36 36 30 38 26 36 C22 34 22 28 24 24 Z" fill="#7b8777" stroke="#151a14" stroke-width="1.6"/><circle cx="35" cy="14" r="5.4" fill="#8f9b8a" stroke="#151a14" stroke-width="1.4"/><path d="M26 28 C20 28 14 32 10 38 C14 38 20 36 26 34" fill="#6b7767" stroke="#151a14" stroke-width="1.4"/><path d="M28 36 C30 40 34 40 36 37" fill="#4b5648" stroke="#151a14" stroke-width="1.2"/></g><circle cx="12" cy="14" r="1.8" fill="#a9cf4a"/>`,
   ),
   'gutrot-fists': icon(
     'decay',

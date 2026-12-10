@@ -168,7 +168,7 @@ export interface MoveDef {
     /** Toxicity stacks the target gets when this hit lands (Vexoris, TD-115); once per hit. */
     readonly poison?: number;
     /** Infection (zombies): a stack lasting `durationS`, each stack leaving the target `attackFactor` of its damage. */
-    readonly infection?: { readonly durationS: number; readonly attackFactor: number };
+    readonly infection?: { readonly durationS: number; readonly attackFactor: number; readonly defenceFactor?: number };
   };
   /** The target bounces off the floor (downward kicks). */
   readonly groundBounce?: boolean;
@@ -334,6 +334,7 @@ export const BODY_STYLES = [
   'rotten',
   'ghoul',
   'shambler',
+  'halfDead',
 ] as const;
 export type BodyStyle = (typeof BODY_STYLES)[number];
 export const HELD_ITEMS = [

@@ -56,11 +56,17 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('bandpass', 320, 700, 0.5, 0.55, 2.2, 0, { flutter: 20 }),
     tone('sine', 90, 60, 0.45, 0.4, 0, 0.2),
   ],
-  'gutrot-screech-blast': [
-    tone('sawtooth', 900, 2200, 0.6, 0.3, 0, 0.8),
-    noise('highpass', 3000, undefined, 0.5, 0.4, 1, 0, { flutter: 40 }),
+  // Zombie Maul: the heavy body-slam of the tackle, and the wet pounding of fists and teeth on the pinned victim.
+  'gutrot-maul-tackle': [
+    noise('lowpass', 700, 200, 0.35, 0.7, 1.4, 0, { attack: 0.01 }),
+    tone('sine', 120, 45, 0.4, 0.55),
+    tone('sawtooth', 200, 90, 0.18, 0.25, 0, 0.5),
   ],
-  'gutrot-screech-hit': [tone('square', 1400, 600, 0.25, 0.25), noise('bandpass', 2500, 1200, 0.3, 0.4, 3)],
+  'gutrot-maul-pound': [
+    noise('bandpass', 900, 350, 0.16, 0.65, 2, 0, { attack: 0.005 }),
+    tone('triangle', 150, 70, 0.18, 0.45),
+    noise('bandpass', 2200, 1200, 0.1, 0.3, 3, 0.05),
+  ],
   'gutrot-grab': [noise('lowpass', 500, 250, 0.3, 0.55, 1, 0, { attack: 0.02 }), tone('triangle', 160, 90, 0.25, 0.35)],
   'gutrot-chomp': [noise('bandpass', 1900, 900, 0.1, 0.6, 2.4), tone('sawtooth', 260, 120, 0.16, 0.3, 0, 0.6)],
   'gutrot-chew': [noise('bandpass', 1200, 700, 0.14, 0.5, 1.9, 0, { flutter: 24 }), tone('sine', 120, 80, 0.14, 0.4)],
@@ -73,9 +79,14 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('lowpass', 800, 180, 0.6, 0.5, 1, 0, { attack: 0.1 }),
     tone('sawtooth', 70, 45, 0.5, 0.3, 0.1, 0.4),
   ],
-  'gutrot-hide-cast': [noise('lowpass', 600, 300, 0.4, 0.4, 1.2, 0, { attack: 0.1 }), tone('sine', 80, 120, 0.4, 0.3)],
-  'gutrot-hide': [tone('triangle', 120, 70, 0.35, 0.5, 0, 0.3), noise('bandpass', 500, 260, 0.35, 0.45, 1.6)],
-  'gutrot-hide-hit': [noise('lowpass', 350, 120, 0.2, 0.55, 1.3), tone('sine', 65, 38, 0.2, 0.6)],
+  'gutrot-corpse-throw': [
+    noise('bandpass', 700, 1600, 0.3, 0.5, 1.6, 0, { attack: 0.02 }),
+    tone('triangle', 240, 110, 0.3, 0.35),
+  ],
+  'gutrot-corpse-gnaw': [
+    noise('bandpass', 1500, 800, 0.12, 0.5, 2.2, 0, { flutter: 30 }),
+    tone('sawtooth', 180, 90, 0.14, 0.25),
+  ],
   'gutrot-swarm-hit': [
     noise('bandpass', 1000, 400, 0.2, 0.5, 1.3, 0, { flutter: 18 }),
     tone('triangle', 200, 90, 0.2, 0.35),
