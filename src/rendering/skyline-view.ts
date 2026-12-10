@@ -2,13 +2,14 @@ import { Container, Graphics } from 'pixi.js';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { isoBlock, shade } from './iso-draw';
 import { isoBounds } from './projection';
+import { drawStreetScene, SCENE_REACH_M } from './street-scene';
 
 /**
  * The daytime city round a penthouse arena (owner, 10/12/2026: bright natural daylight, a city skyline beyond floor-to-ceiling glass). Pure decoration drawn
  * once behind everything: no bodies, no colliders, so it never touches gameplay. Tall towers stand only behind the building (north and west), where they
  * can never hide the fight; the front (south and east) shows low roofs far below, softened by haze. Deterministic: the same arena always gets the same city.
  */
-const MARGIN_M = 13;
+const MARGIN_M = SCENE_REACH_M;
 /** Towers on the far side of the glass are 14 to 46 m tall; roofs below the penthouse sit this far under the floor. */
 const BELOW_M = -9;
 
@@ -116,35 +117,14 @@ export function buildSkyline(arena: ArenaLayout): Container {
       }
     });
   }
-  // The streets far below: a pale slab under every side of the building, with low roofs standing on it (flat and pale, so the fight stays the brightest
-  // thing on screen).
+  // The streets far below: a ring road, pavements, a playground, homes and shops (street-scene.ts), on a pale slab.
   const street = shade(0xdfe3e6, 1.0);
   isoBlock(g, -MARGIN_M, -MARGIN_M, w + MARGIN_M, h + MARGIN_M, BELOW_M - 6, BELOW_M - 5, {
     colour: street,
     top: street,
     edge: 0,
   });
-  const roof = (x0: number, y0: number, x1: number, y1: number): void => {
-    const tone = shade(tones[Math.floor(r() * tones.length)]!, 1.06);
-    const top = BELOW_M - 4 + r() * 5;
-    isoBlock(g, x0, y0, x1, y1, BELOW_M - 5, top, { colour: tone, top: shade(tone, 1.15), edge: 0.2 });
-  };
-  const lane = 2.5;
-  for (const [x0, y0, x1, y1] of [
-    [-MARGIN_M, h + lane, w + MARGIN_M, h + MARGIN_M], // south
-    [w + lane, -MARGIN_M, w + MARGIN_M, h + MARGIN_M], // east
-    [-MARGIN_M, -MARGIN_M, -lane, h + MARGIN_M], // west
-    [-MARGIN_M, -MARGIN_M, w + MARGIN_M, -lane], // north
-  ] as const) {
-    const alongX = x1 - x0 > y1 - y0;
-    for (let u = alongX ? x0 : y0; u < (alongX ? x1 : y1); ) {
-      const span = 3 + r() * 4;
-      const end = Math.min(alongX ? x1 : y1, u + span);
-      if (alongX) roof(u, y0, end, y1 - 0.8);
-      else roof(x0, u, x1 - 0.8, end);
-      u = end + 0.9;
-    }
-  }
+  drawStreetScene(g, w, h, BELOW_M - 5);
   root.addChild(g);
   return root;
 }
