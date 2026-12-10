@@ -1070,3 +1070,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ## Refresh goes to the main menu (10/12/2026)
 - [x] e2e `reload-menu.spec.ts`: a browser refresh on a fight page lands on the title; `tournament.spec.ts` updated (refresh leaves the champion page, record unchanged).
 - [ ] Owner check: refresh on a real phone browser from a fight, the bracket, Hide and Seek and the lobby.
+
+## Parkour jump readability and landings (10/12/2026, TD-250)
+- [x] Unit `jump-forecast.test.ts` (landing spot, platform vs pit, arc, dip by drop and speed); integration `climbing.test.ts` (an ordinary hop has no hold and jumps again at once; a firm landing never blocks walking or jumping).
+- [x] Desktop and mobile screenshots of the marker and stretch pose; `run-modes.spec.ts` passes on both.
+- [ ] Owner checks: feel of the marker and landings on a real phone; whether the marker should also show outside Parkour.

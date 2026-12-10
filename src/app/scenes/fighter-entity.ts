@@ -44,8 +44,7 @@ export class FighterEntity {
   takeoffM = 0;
   /**
    * Landing reactions (owner, 13/11/2026). `landDip`: a knee bend or squat after a landing, its depth
-   * (0..1) and seconds since touchdown (presentation). `landHoldS`: a firm squat holds the fighter
-   * still and blocks new actions this long (an attack already under way plays out). A landing never hurts and never
+   * (0..1) and seconds since touchdown (presentation). `landHoldS`: a firm squat blocks new attacks and abilities this long (never walking or jumping) (an attack already under way plays out). A landing never hurts and never
    * knocks anyone flat (owner, 20/11/2026): it is only these reactions.
    */
   landDip: { depth: number; ageS: number } | null = null;

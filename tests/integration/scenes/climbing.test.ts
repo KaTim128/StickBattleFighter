@@ -145,6 +145,38 @@ describe('furniture: jumping on, never climbing', () => {
     }
   });
 
+  /** Owner, 10/12/2026: parkour landings follow the jump, and never hold back walking or jumping. */
+  it('an ordinary hop lands smoothly: no squat, no hold, and the next jump starts at once', async () => {
+    for (const id of ['inferno', 'rampage']) {
+      const { intents, scenes, runUntil, run, p } = await setup(id, { x: 4, y: 12 });
+      intents.setMove('t', { x: 1, y: 0 });
+      intents.pressJump();
+      runUntil(() => p.airborne, 0.5);
+      runUntil(() => !p.airborne, 2);
+      expect(p.landHoldS, `${id} was held after a hop`).toBe(0);
+      const x = p.x;
+      intents.pressJump(); // jump again on the touchdown step
+      run(0.1);
+      expect(p.airborne, `${id} could not jump straight after landing`).toBe(true);
+      expect(p.x, `${id} stopped moving`).toBeGreaterThan(x);
+      scenes.clear();
+    }
+  });
+
+  it('a firm landing does not stop walking or jumping (it only holds back attacks)', async () => {
+    const { intents, scenes, runUntil, run, p } = await onShelf('inferno');
+    intents.setMove('t', { x: 0, y: 1 });
+    runUntil(() => p.y > 3.6 && !p.airborne, 2);
+    expect(p.landHoldS).toBeGreaterThan(0);
+    const y = p.y;
+    run(0.05);
+    expect(p.y, 'walking was blocked by the landing').toBeGreaterThan(y);
+    intents.pressJump();
+    run(0.05);
+    expect(p.airborne, 'jumping was blocked by the landing').toBe(true);
+    scenes.clear();
+  });
+
   /** Owner, 20/11/2026: jumping between furniture lands on it. */
   it('jumping from one desk to a neighbouring one lands on it', async () => {
     const t = await setup('inferno', { x: 8.6, y: 3 }, [

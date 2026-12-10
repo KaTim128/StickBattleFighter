@@ -208,3 +208,42 @@ export function landSquatPose(base: Pose): Pose {
     legBack: limb(-6, -104),
   };
 }
+
+/**
+ * Reading a jump (owner, 10/12/2026). Leaving the ground the body stretches toward where it is going: leaning into the jump, the lead arm
+ * reaching out, the lead knee driving and the back leg trailing straight. `reach` (0..1) is how far and fast the jump travels.
+ */
+export function jumpStretchPose(base: Pose, reach: number): Pose {
+  const k = Math.max(0, Math.min(1, reach));
+  return blendPose(
+    base,
+    {
+      ...base,
+      lean: deg(-26),
+      head: deg(-2),
+      armFront: limb(112, 12),
+      armBack: limb(-50, 25),
+      legFront: limb(78, -70),
+      legBack: limb(-45, -6),
+    },
+    k,
+  );
+}
+
+/** Seeing the landing: before touchdown the legs reach out ahead and the arms open for balance, more for a jump that covers more ground. */
+export function landingReachPose(base: Pose, reach: number): Pose {
+  const k = Math.max(0, Math.min(1, reach));
+  return blendPose(
+    base,
+    {
+      ...base,
+      lean: deg(-12),
+      head: deg(0),
+      armFront: limb(88, 30),
+      armBack: limb(-62, 30),
+      legFront: limb(62, -26),
+      legBack: limb(22, -48),
+    },
+    k,
+  );
+}

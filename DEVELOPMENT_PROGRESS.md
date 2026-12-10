@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Parkour jumps and landings (10/12/2026)
+- Landing marker and arc in Parkour, body stretches into a jump and reaches for the landing, low hops land with no squat, a firm landing never blocks walking or jumping. Files: `jump-forecast.ts`, `climbing.ts`, `landing-marker.ts`, `reaction-poses.ts`, `fight-arena-scene.ts`. TD-250.
+- Checks: biome, tsc, vitest 276 files, build, Playwright run-modes on desktop and mobile, screenshots. Not checked: real phones.
+
 ## Ability Studio v1 (10/12/2026)
 - Admin Builder gains an Ability Studio: create, edit, duplicate, delete, draft and ready custom abilities with independent mechanics, conditions, poses, effects, sounds, generated descriptions and a dummy test bench. Files: `src/builder/custom-ability*.ts`, `ability-studio-pane.ts`, plus small engine additions (`condition`, buff heal and invulnerability). TD-249, protocol 22.
 - Checks: biome, tsc, vitest (2 stale expectations fixed), build, Playwright ability-studio, builder, builder-body on desktop and mobile. Limits and next batch (Minion Creator, hold/toggle activation, chaining) are listed in TD-249.

@@ -25,10 +25,10 @@ export interface ClimbSurface {
 
 export const CLIMBING = {
   /** Below this a landing is only a knee bend; from here, a firm squat that holds briefly. */
-  firmDropM: 1.4,
+  firmDropM: 2,
   /** The firm squat holds the fighter this long at the firm height, up to `firmHoldMaxS` for a long drop. */
-  firmHoldMinS: 0.12,
-  firmHoldMaxS: 0.32,
+  firmHoldMinS: 0.1,
+  firmHoldMaxS: 0.26,
   /** Walking on a top, the feet still find a neighbouring top this far out (spans a small gap). */
   gapSupportM: 0.25,
   /** ...and step onto (or down to) a neighbour no more than this much higher or lower without a jump. */
@@ -103,3 +103,26 @@ export function firmHoldS(dropM: number): number {
 
 /** The drop over which a firm squat grows from its shortest hold to its longest. */
 const FIRM_RANGE_M = 0.8;
+
+/**
+ * How a landing looks (owner, 10/12/2026): a short or low hop touches down smoothly with no squat at all, the knee bend grows with the
+ * drop, and moving forward carries the fighter through it (a running landing barely dips). Only a firm landing (a real drop) squats fully.
+ */
+export const LANDING = {
+  /** A drop under this is a smooth touchdown with no squat. */
+  smoothDropM: 0.45,
+  /** The deepest knee bend of a soft landing (a firm one is 1). */
+  softMaxDip: 0.5,
+  /** Forward speed (m/s) at which a soft landing's dip is cut to `runThrough` of its depth. */
+  runSpeedMps: 5,
+  runThrough: 0.35,
+} as const;
+
+/** How deep the landing squat is, 0 (none) to 1 (full), from the drop and the forward speed at touchdown. */
+export function landingDip(dropM: number, speedMps: number): number {
+  if (landingKind(dropM) === 'firm') return 1;
+  if (dropM <= LANDING.smoothDropM) return 0;
+  const k = Math.min(1, (dropM - LANDING.smoothDropM) / (CLIMBING.firmDropM - LANDING.smoothDropM));
+  const run = Math.min(1, speedMps / LANDING.runSpeedMps);
+  return LANDING.softMaxDip * k * (1 - (1 - LANDING.runThrough) * run);
+}

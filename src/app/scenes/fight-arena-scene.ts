@@ -45,7 +45,9 @@ import {
   fallPose,
   flinchPose,
   getUpFrame,
+  jumpStretchPose,
   knockdownFrame,
+  landingReachPose,
   landSquatPose,
   quickDodgePose,
   shadeDodgePose,
@@ -103,12 +105,13 @@ import { type ParkourEvent, ParkourRun } from '../../modes/parkour/run';
 import { decideByScore, type SideRecord } from '../../modes/tournament/match-score';
 import type { OnlineView } from '../../online/online-session';
 import { easeToward, type FightSnapshot, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
-import { firmHoldS } from '../../physics/climbing';
+import { firmHoldS, landingDip } from '../../physics/climbing';
 import { canStartJump, stepHop, stepVelocity } from '../../physics/movement';
 import { PhysicsWorld } from '../../physics/physics-world';
 import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
 import { tiltedPoint } from '../../rendering/body-anchor';
 import { DebrisView } from '../../rendering/debris-view';
+import { LandingMarker } from '../../rendering/landing-marker';
 import { OcclusionFader } from '../../rendering/occlusion-fader';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
 import { tallestPropM } from '../../rendering/prop-view';
@@ -399,6 +402,8 @@ export class FightArenaScene implements ArenaScene {
   private climbing: SceneClimbing | null = null;
   private debrisView: DebrisView | null = null;
   private fireLight: Graphics | null = null;
+  /** Parkour's landing guide (arc dots and a ring where the player will land), or null. */
+  private landingMarker: LandingMarker | null = null;
   /** Breakable interior wall sections (owner, 11/11/2026). */
   walls: BreakableWalls | null = null;
   /** Cracks already drawn per wall section (0, 1 or 2 levels). */
@@ -1438,7 +1443,10 @@ export class FightArenaScene implements ArenaScene {
       onLand: (f, { dropM, kind }) => {
         // Landing reactions by the real drop (owner, 13/11/2026; no damage and no knock-down since 20/11/2026): a knee
         // bend, or a firm squat that holds briefly. Falling never hurts and never leaves anyone flat.
-        f.landDip = { depth: kind === 'soft' ? Math.min(0.55, 0.15 + dropM * 0.35) : 1, ageS: 0 };
+        // A low or short hop touches down with no squat, and moving forward carries a soft landing through (owner, 10/12/2026).
+        const v = f.body?.linvel() ?? { x: 0, y: 0 };
+        const dip = landingDip(dropM, Math.hypot(v.x, v.y));
+        f.landDip = dip > 0 ? { depth: dip, ageS: 0 } : null;
         if (kind === 'firm') f.landHoldS = Math.max(f.landHoldS, firmHoldS(dropM));
         if (kind !== 'soft') {
           this.characterSound(f, 'land', 1);
@@ -3699,12 +3707,8 @@ export class FightArenaScene implements ArenaScene {
     const body = f.body;
     if (!body) return;
     const c = f.combatant;
-    // A firm landing squat (owner, 13/11/2026): held in place briefly; an attack under way plays out.
-    if (f.landHoldS > 0) {
-      f.landHoldS = Math.max(0, f.landHoldS - stepS);
-      moveIn = { x: 0, y: 0 };
-      jump = false;
-    }
+    // A firm landing squat (owner, 13/11/2026) only holds back new attacks and abilities for a moment; walking and jumping on are never delayed (owner, 10/12/2026).
+    if (f.landHoldS > 0) f.landHoldS = Math.max(0, f.landHoldS - stepS);
     // Crystal Prison: both legs are held, so there is no walking and no jumping (he can still turn and fight).
     if (c.trapped) {
       moveIn = { x: 0, y: 0 };
@@ -4868,6 +4872,7 @@ export class FightArenaScene implements ArenaScene {
     this.renderProps();
     this.renderWalls();
     this.renderFireLight();
+    this.renderLandingMarker();
     this.renderAbilityFx(frameDtS);
     // Walls behind a fighter never fade and stay behind them in depth; only walls in front fade (shared rules).
     this.backWalls.apply(
@@ -5005,6 +5010,15 @@ export class FightArenaScene implements ArenaScene {
     }
   }
 
+  /** Parkour only: while the player is airborne, the arc and the landing ring (see `LandingMarker`). */
+  private renderLandingMarker(): void {
+    const view = this.view;
+    if (!view || !this.course) return;
+    this.landingMarker ??= new LandingMarker(view.world);
+    const f = this.playerFighter;
+    this.landingMarker.update(f.combatant.isKo ? null : (this.climbing?.forecast(f) ?? null), this.simTimeS);
+  }
+
   /**
    * Firelight (TD-045, owner-approved mockup): a flame-headed fighter casts a warm, flickering
    * pool of light on the floor around it, drawn additively in the floor layer.
@@ -5136,6 +5150,18 @@ export class FightArenaScene implements ArenaScene {
     const target = falling ? Math.min(1, Math.max(0, (fallen - 0.9) / 0.9)) : 0;
     f.fallWeight += (target - f.fallWeight) * smoothing(falling ? 10 : 30, frameDtS);
     if (f.fallWeight > 0.01) out = blendPose(out, fallPose(out), f.fallWeight);
+    if (f.airborne && plain && f.body) {
+      // Reading the jump (owner, 10/12/2026): the body stretches into a fast or long jump on the way up, and reaches for the landing as it comes down.
+      const v = f.body.linvel();
+      const reach = Math.min(1, Math.hypot(v.x, v.y) / 5);
+      if (f.hop.verticalSpeedMps > 0) {
+        const rise = Math.min(1, f.hop.verticalSpeedMps / Math.max(1, f.def.movement.jumpSpeedMps));
+        out = jumpStretchPose(out, reach * rise);
+      } else {
+        const fc = this.climbing?.forecast(f);
+        if (fc) out = landingReachPose(out, (1 - Math.min(1, fc.timeS / 0.32)) * (0.4 + 0.6 * reach));
+      }
+    }
     const dip = f.landDip;
     if (dip && f.combo.attack)
       dip.ageS = 0; // an aerial attack plays out first, then the landing
@@ -6502,6 +6528,7 @@ export class FightArenaScene implements ArenaScene {
     this.abilities = null;
     this.occlusion = null;
     this.vfx = null; // destroyed with the arena view
+    this.landingMarker = null;
     this.fireLight = null; // destroyed with the arena view
     this.debrisView?.destroy();
     this.debrisView = null;

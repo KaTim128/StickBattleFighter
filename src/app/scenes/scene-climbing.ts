@@ -7,6 +7,7 @@ import {
   landingKind,
   supportUnder,
 } from '../../physics/climbing';
+import { forecastLanding, type JumpForecast } from '../../physics/jump-forecast';
 import type { PhysicsWorld } from '../../physics/physics-world';
 import type { FighterEntity } from './fighter-entity';
 
@@ -54,6 +55,18 @@ export class SceneClimbing {
    */
   floorFor(f: FighterEntity): number {
     return supportUnder(this.tops, f.x, f.y, f.hop.heightM, f.hop.floorM ?? 0, !f.airborne);
+  }
+
+  /** Where this airborne fighter lands if it keeps its present speed (null on the ground, or when nothing is found). */
+  forecast(f: FighterEntity): JumpForecast | null {
+    if (!f.airborne || !f.body) return null;
+    const v = f.body.linvel();
+    return forecastLanding(
+      { x: f.x, y: f.y, heightM: f.hop.heightM, verticalSpeedMps: f.hop.verticalSpeedMps },
+      v,
+      f.def.movement.hopGravityMps2,
+      (x, y, h) => supportUnder(this.tops, x, y, h, 0, false),
+    );
   }
 
   /** Before the physics step: above furniture height the body passes over furniture (the scene blocks taller pieces itself). */
