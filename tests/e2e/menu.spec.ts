@@ -121,7 +121,10 @@ test('fighter settings: the arena is not drawn behind the menu, and is drawn aga
   await openAdminPanel(page);
   const drawn = () =>
     page.evaluate(
-      () => (window as unknown as { __stickmanDebug: { arenaFramesDrawn: number } }).__stickmanDebug.arenaFramesDrawn,
+      // PLAY can load the fight page afresh, and the debug object does not exist while that page starts: count it as no frames yet.
+      () =>
+        (window as unknown as { __stickmanDebug?: { arenaFramesDrawn: number } }).__stickmanDebug?.arenaFramesDrawn ??
+        0,
     );
   const frames = () =>
     page.evaluate(
