@@ -17,6 +17,7 @@ export type StatusId =
   | 'decay'
   | 'dark'
   | 'toxicity'
+  | 'infection'
   | 'fog'
   | 'momentum'
   | 'disrupt'
@@ -66,6 +67,13 @@ export interface StatusParams {
  */
 export const BLEED = { damageTakenFactor: 1.1, durationS: 6 } as const;
 
+/**
+ * Infection (Gutrot's bites and every zombie's claws, owner 11/12/2026): each hit adds a stack and renews the time; every stack multiplies the damage the
+ * victim deals by the hit's `attackFactor`, to at most `maxStacks`. It never deals damage, slows or stuns (that is poison's job, `toxicity.ts`) and, unlike
+ * Necro's Curse of Decay, it builds up with every bite instead of refreshing one fixed curse.
+ */
+export const INFECTION_MAX_STACKS = 6;
+
 /** Poison fog damage lands in lumps this far apart (seconds): rapid and repeated, never one big hit. */
 export const FOG_TICK_S = 0.2;
 
@@ -97,6 +105,8 @@ export const STATUS_DEFS: Record<StatusId, StatusDef> = {
   momentum: { stacking: 'stack', maxStacks: 10, tickIntervalS: 0 },
   // Poison keeps its own meter (`Toxicity`); this entry only names it for the registry's indicators.
   toxicity: { stacking: 'stack', tickIntervalS: 0 },
+  // Gutrot's infection: stacks of weakened power, no damage of its own.
+  infection: { stacking: 'stack', maxStacks: INFECTION_MAX_STACKS, tickIntervalS: 0 },
 };
 
 interface Instance {

@@ -2230,6 +2230,50 @@ export interface BarragePoseState {
  * punch eases out and back so the next flows from it, and a little variety in reach keeps it from repeating exactly. The finisher pulls all four
  * arms back, then drives all four forward together.
  */
+/** Vigorous Infection as drawn for one of its two fighters (see `AbilityWorld.infectionOf`). */
+export interface InfectionPoseState {
+  readonly role: 'biter' | 'victim';
+  /** 0 just after a bite landed, 1 as the next one lands. */
+  readonly k: number;
+  /** Seconds since the last bite landed. */
+  readonly sinceS: number;
+}
+
+/**
+ * Vigorous Infection (owner, 11/12/2026: "there should be animations of biting"). The biter clamps both hands on the victim and bites over and over: the
+ * head rears back and up between bites, then snaps forward and down so the jaws close exactly as the bite lands (k wraps to 0), a hard shudder of the
+ * shoulders on each. The victim is held at arm's length, jolted back by each bite and struggling in between.
+ */
+export function infectionPose(base: Pose, st: InfectionPoseState): Pose {
+  if (st.role === 'biter') {
+    // Rear back slowly (k 0.15 to 0.8), then snap forward so the jaws close as k reaches 1.
+    const rear = ease(Math.min(1, Math.max(0, (st.k - 0.12) / 0.68)));
+    const snap = ease(Math.min(1, Math.max(0, (st.k - 0.84) / 0.16)));
+    const open = rear * (1 - snap);
+    const shudder = Math.exp(-st.sinceS * 14) * Math.sin(st.sinceS * 70);
+    return {
+      ...base,
+      lean: deg(-24 + 28 * open + 3 * shudder),
+      head: deg(-44 + 84 * open),
+      armFront: limb(92 + 4 * shudder, 34),
+      armBack: limb(84 - 4 * shudder, 40),
+      legFront: limb(38, -48),
+      legBack: limb(-26, -36),
+    };
+  }
+  const jolt = Math.exp(-st.sinceS * 9);
+  const struggle = Math.sin(st.sinceS * 16);
+  return {
+    ...base,
+    lean: base.lean + deg(10 * jolt),
+    head: base.head + deg(22 * jolt),
+    armFront: limb(-10 + 24 * struggle, 40 + 18 * jolt),
+    armBack: limb(-30 - 24 * struggle, 50),
+    legFront: limb(-12, -10),
+    legBack: limb(-20, -8),
+  };
+}
+
 /** Vampiric Devour as drawn for one of its two fighters (see `AbilityWorld.devourOf`). */
 export interface DevourPoseState {
   readonly role: 'biter' | 'victim';

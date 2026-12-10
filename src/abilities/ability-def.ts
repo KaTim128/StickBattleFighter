@@ -127,6 +127,11 @@ export interface AbilityPayload {
   readonly bleedDps?: number;
   /** How long the bleeding lasts, seconds (default: the shared 6 s). A shorter wound (Magix's Fatal Stitch: 3 s) refreshes the same way. */
   readonly bleedS?: number;
+  /**
+   * Infection (owner, 11/12/2026): each landing adds a stack that lasts `durationS`; every stack makes the target deal `attackFactor` of its damage
+   * (to six stacks). No damage of its own, no slow: see `INFECTION_MAX_STACKS`.
+   */
+  readonly infection?: { readonly durationS: number; readonly attackFactor: number };
   /** Toxicity stacks the target gets when it lands (Vexoris, TD-115). One application per target per hit event. */
   readonly poison?: number;
   /**

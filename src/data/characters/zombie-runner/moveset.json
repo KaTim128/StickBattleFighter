@@ -28,7 +28,13 @@
       "shake": 0.1,
       "zoomPunch": 0.01,
       "requires": ["canPunch"],
-      "sfx": "hit-skeleton-bone-slash"
+      "sfx": "hit-skeleton-bone-slash",
+      "status": {
+        "infection": {
+          "durationS": 6,
+          "attackFactor": 0.94
+        }
+      }
     }
   ]
 }

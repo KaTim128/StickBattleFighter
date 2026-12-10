@@ -384,6 +384,16 @@ export class Combatant {
     this.status.toxicity.apply(stacks);
   }
 
+  /** Infection (Gutrot, zombies): one more stack; the victim then deals `attackFactor` of its damage per stack until the time runs out. */
+  infect(durationS: number, attackFactor: number): void {
+    if (this.isKo) return;
+    this.status.apply('infection', durationS, { attackFactor });
+  }
+
+  get infectionStacks(): number {
+    return this.status.stacks('infection');
+  }
+
   get toxicityStacks(): number {
     return this.status.toxicity.stacks;
   }

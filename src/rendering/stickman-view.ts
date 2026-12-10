@@ -131,6 +131,11 @@ export class StickmanView {
   blind = 0;
   /** 0..1 cursed (Curse of Decay): green rot clings to the body and a weakened mark hangs overhead. */
   decay = 0;
+  /**
+   * Infection stacks (0 to 6; Gutrot's bites, zombie claws): ochre boils with dark red rims swell on the body and a row of ochre pips hangs over the head,
+   * one per stack. Deliberately not green, so it never reads as poison (Vexoris) or decay (Necro).
+   */
+  infection = 0;
   /** 0..1 in the dark (Hunting Frenzy): black shadow pools over the eyes. */
   dark = 0;
   /**
@@ -601,6 +606,7 @@ export class StickmanView {
     if (this.magic > 0 && this.held === 'staff') this.drawMagic(s);
     if (this.blind > 0.01) this.drawBlind(s);
     if (this.decay > 0.01) this.drawDecay(s);
+    if (this.infection > 0.01) this.drawInfection(s);
     if (this.dark > 0.01) this.drawDark(s);
   }
 
@@ -740,6 +746,32 @@ export class StickmanView {
         .lineTo(s.head.x, y + r * 0.2)
         .lineTo(s.head.x + r * 0.55, y - r * 0.25)
         .stroke({ width: r * 0.18, color: 0xa8d84c, alpha: a, cap: 'round', join: 'round' });
+    }
+  }
+
+  /** Infection (see `infection`): one swollen ochre boil per stack along the body and limbs, pulsing, and one pip per stack over the head. */
+  private drawInfection(s: ReturnType<typeof solveSkeleton>): void {
+    const g = this.status;
+    const stacks = Math.round(this.infection);
+    const t = this.clockS;
+    const r = this.bones.headRadius;
+    const spots = [s.chest, s.pelvis, s.armFront[1], s.legFront[1], s.armBack[1], s.legBack[1]];
+    for (let i = 0; i < Math.min(stacks, spots.length); i++) {
+      const p = spots[i];
+      if (!p) continue;
+      const pulse = 1 + 0.18 * Math.sin(t * 5 + i * 1.7);
+      const rad = 0.045 * pulse;
+      g.circle(p.x, p.y, rad * 1.5).fill({ color: 0x5a1c14, alpha: 0.85 });
+      g.circle(p.x, p.y, rad).fill({ color: 0xd9bf45, alpha: 0.95 });
+      g.circle(p.x - rad * 0.3, p.y - rad * 0.3, rad * 0.35).fill({ color: 0xfff2a0, alpha: 0.9 });
+    }
+    const y = s.head.y - r * 1.9;
+    for (let i = 0; i < 6; i++) {
+      const x = s.head.x + (i - 2.5) * r * 0.42;
+      if (i < stacks) {
+        g.circle(x, y, r * 0.17).fill({ color: 0x5a1c14, alpha: 0.95 });
+        g.circle(x, y, r * 0.11).fill({ color: 0xd9bf45, alpha: 1 });
+      } else g.circle(x, y, r * 0.09).fill({ color: 0x1a1a14, alpha: 0.35 });
     }
   }
 

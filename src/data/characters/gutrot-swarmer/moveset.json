@@ -31,6 +31,12 @@
       "sfx": "hit-skeleton-bone-slash",
       "next": {
         "tap": "zombie-rake"
+      },
+      "status": {
+        "infection": {
+          "durationS": 6,
+          "attackFactor": 0.94
+        }
       }
     },
     {
@@ -57,7 +63,13 @@
       "shake": 0.1,
       "zoomPunch": 0.01,
       "requires": ["canPunch", "canUseCombos"],
-      "sfx": "hit-skeleton-bone-chop"
+      "sfx": "hit-skeleton-bone-chop",
+      "status": {
+        "infection": {
+          "durationS": 6,
+          "attackFactor": 0.94
+        }
+      }
     }
   ]
 }

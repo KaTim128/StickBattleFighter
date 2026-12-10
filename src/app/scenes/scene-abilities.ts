@@ -362,6 +362,9 @@ export class SceneAbilities implements AbilityHost {
     if (landed && payload.bleed) target.combatant.bleed(payload.bleedDps ?? 0, payload.bleedS);
     // Vexoris's poison: toxicity stacks.
     if (landed && payload.poison) target.combatant.poison(payload.poison);
+    // Gutrot's infection: a stack of weakened power.
+    if (landed && payload.infection)
+      target.combatant.infect(payload.infection.durationS, payload.infection.attackFactor);
     // Mental Focus (Psion): every ability that lands builds focus.
     if (
       landed &&

@@ -87,6 +87,11 @@ function abilityStats(a: AbilityDef): { label: string; value: string }[] {
     out.push({ label: 'Target defence', value: `-${Math.round((1 - p.decay.defenceFactor) * 100)}%` });
     out.push({ label: 'Curse lasts', value: `${s1(p.decay.durationS)} s` });
   }
+  if (p.infection)
+    out.push({
+      label: 'Infection',
+      value: `-${Math.round((1 - p.infection.attackFactor) * 100)}% damage per stack, ${s1(p.infection.durationS)} s`,
+    });
   if (p.bleed) out.push({ label: 'Bleed', value: BLEED_TEXT });
   if (p.lifesteal) out.push({ label: 'Heals', value: `${Math.round(p.lifesteal * 100)}% of damage dealt` });
   if (p.heavy) out.push({ label: 'Knockdown', value: 'yes' });
@@ -201,6 +206,11 @@ function heavyEntry(def: FighterDef, device: Device, keys: Bindings): SheetAbili
   if (m.heavy) stats.push({ label: 'Knockdown', value: 'yes' });
   if (m.burn) stats.push({ label: 'Burn', value: `${m.burn.dps}/s for ${s1(m.burn.durationS)} s` });
   if (m.bleed) stats.push({ label: 'Bleed', value: BLEED_TEXT });
+  if (m.infection)
+    stats.push({
+      label: 'Infection',
+      value: `-${Math.round((1 - m.infection.attackFactor) * 100)}% damage per stack, ${s1(m.infection.durationS)} s`,
+    });
   stats.push({ label: 'Stamina', value: 'none' });
   const key = device === 'touch' ? 'HEAVY' : codeLabel(keys.heavyAttack);
   return {

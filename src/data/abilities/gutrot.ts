@@ -22,6 +22,11 @@ export const ACID_LOOK: MagicLook = {
 /** The minions' time: each lives its own 20 s from the moment it rises, never reset or extended (owner, 10/12/2026). */
 export const MINION_LIFE_S = 20;
 
+/** Infection from Gutrot's own bites (owner, 11/12/2026): each bite adds a stack lasting this long, each stack leaving the victim this share of its damage. */
+const BITE_INFECTION = { durationS: 8, attackFactor: 0.9 } as const;
+/** Infection from the pouncer's tackle and bites: a little weaker per stack and shorter than Gutrot's own. */
+const MINION_INFECTION = { durationS: 6, attackFactor: 0.94 } as const;
+
 const ripperPouncer: AbilityDef = {
   id: 'ripperPouncer',
   name: 'Ripper Pouncer',
@@ -53,7 +58,15 @@ const ripperPouncer: AbilityDef = {
       biteS: 0.9,
       restS: 0.9,
       maxPounces: 3,
-      tackle: { damage: 26, knockbackMps: 3, heavy: false, strength: 300, stunS: 0.35, impact: 'knuckle-heavy' },
+      tackle: {
+        damage: 26,
+        knockbackMps: 3,
+        heavy: false,
+        strength: 300,
+        stunS: 0.35,
+        impact: 'knuckle-heavy',
+        infection: MINION_INFECTION,
+      },
       bite: {
         damage: 20,
         knockbackMps: 0,
@@ -63,6 +76,7 @@ const ripperPouncer: AbilityDef = {
         bleed: true,
         bleedDps: 3,
         bleedS: 3,
+        infection: MINION_INFECTION,
       },
     },
   },
@@ -131,7 +145,7 @@ const screech: AbilityDef = {
   aimRangeM: 0,
   moveFactor: 0,
   interruptible: true,
-  payload: { damage: 12, knockbackMps: 2.5, heavy: false, strength: 100, stunS: 2, impact: 'knuckle-heavy' },
+  payload: { damage: 12, knockbackMps: 2.5, heavy: false, strength: 100, stunS: 4, impact: 'knuckle-heavy' },
   delivery: { type: 'nova', radiusM: 5.5, telegraphS: 0.5 },
   vfx: 'gutrot-screech',
   sfx: { cast: 'gutrot-screech', release: 'gutrot-screech-blast', impact: 'gutrot-screech-hit' },
@@ -148,7 +162,7 @@ const vigorousInfection: AbilityDef = {
   name: 'Vigorous Infection',
   label: 'INFECT',
   description:
-    'Grabs an enemy within {delivery.reachM|metres} and bites it every {delivery.infection.biteEveryS|secs} for up to {delivery.infection.durationS|secs}. Each bite deals {payload.damage} damage at once and makes the acid chip damage worse, starting at {delivery.infection.chipDps} health a second and growing by {delivery.infection.chipStepDps} per bite up to {delivery.infection.chipMaxDps}. The grip breaks if the victim deals {delivery.infection.breakDamage} damage to him, and the enemy can fight back while held.',
+    'Grabs an enemy within {delivery.reachM|metres} and bites it every {delivery.infection.biteEveryS|secs} for up to {delivery.infection.durationS|secs}. Each bite deals {payload.damage} damage at once, infects the victim (every infection stack for {payload.infection.durationS|secs} leaves them {payload.infection.attackFactor|down}% less damage, up to six stacks) and makes the acid chip damage worse, starting at {delivery.infection.chipDps} health a second and growing by {delivery.infection.chipStepDps} per bite up to {delivery.infection.chipMaxDps}. The grip breaks if the victim deals {delivery.infection.breakDamage} damage to him, and the enemy can fight back while held.',
   icon: 'vigorous-infection',
   slot: 'a4',
   staminaCost: 32,
@@ -158,7 +172,15 @@ const vigorousInfection: AbilityDef = {
   aimRangeM: 2,
   moveFactor: 0,
   interruptible: true,
-  payload: { damage: 14, knockbackMps: 0, heavy: false, strength: 100, noFlinch: true, impact: 'knuckle-heavy' },
+  payload: {
+    damage: 14,
+    knockbackMps: 0,
+    heavy: false,
+    strength: 100,
+    noFlinch: true,
+    impact: 'knuckle-heavy',
+    infection: BITE_INFECTION,
+  },
   delivery: {
     type: 'grab',
     reachM: 2,

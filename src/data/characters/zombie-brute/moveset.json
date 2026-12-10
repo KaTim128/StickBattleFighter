@@ -28,7 +28,13 @@
       "shake": 0.2,
       "zoomPunch": 0.02,
       "requires": ["canPunch"],
-      "sfx": "hit-titan-hammer-jab"
+      "sfx": "hit-titan-hammer-jab",
+      "status": {
+        "infection": {
+          "durationS": 6,
+          "attackFactor": 0.94
+        }
+      }
     }
   ]
 }

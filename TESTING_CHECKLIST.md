@@ -1083,7 +1083,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Owner checks: real phone use of the generator pane; descriptions outside the vocabulary (it should list them); play a generated fighter for balance; the fifth ability needs a loadout swap.
 - [x] e2e `generator.spec.ts`: a Stickman Creator test fight has Back to Fighter Creator in Settings, which returns to the Builder tab (not the title).
 
-## Gutrot (slimed redesign; select roster: 3 square tiles per row, scrolls), zombie lifetime, Necro six (10/12/2026)
+## Gutrot infection stacks, Screech 4 s, bite animation (slimed redesign; select roster: 3 square tiles per row, scrolls), zombie lifetime, Necro six (10/12/2026)
 - [x] `tests/integration/scenes/gutrot.test.ts` (four-zombie swarm spread, per-minion 20 s timers, pounces and their warning lane, Vomit Spill spitting back with no zombie, screech stun, infection chip and break) and the roster/balance tests with Gutrot.
 - [x] `necro-skeletons.test.ts` and `necro.test.ts`: Undead Army raises six.
 - [ ] Owner checks: play Gutrot on desktop and a phone; Zombie Survival zombies disappear 20 s after they appear; two-phone online match with Gutrot.

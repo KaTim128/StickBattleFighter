@@ -1152,6 +1152,39 @@ export class AbilityWorld {
   }
 
   /**
+   * Vigorous Infection as it looks right now, for the drawing of both fighters: whether this one is the biter or the bitten, how far through the gap between
+   * two bites it is (0 just after a bite landed, 1 as the next lands) and the direction from the biter to the victim. Null when no infection grip involves it.
+   */
+  infectionOf(
+    id: string,
+    host: AbilityHost,
+  ): { role: 'biter' | 'victim'; k: number; sinceS: number; outX: number; outY: number } | null {
+    const a = this.actions.find(
+      (x) =>
+        x.kind === 'grab' &&
+        (x.casterId === id || x.targetId === id) &&
+        x.def.delivery.type === 'grab' &&
+        x.def.delivery.infection,
+    ) as GrabAction | undefined;
+    const d = a?.def.delivery;
+    if (!a || d?.type !== 'grab' || !d.infection || a.biteAtS === undefined) return null;
+    const caster = host.fighters().find((f) => f.id === a.casterId);
+    const target = host.fighters().find((f) => f.id === a.targetId);
+    if (!caster || !target) return null;
+    const dx = target.x - caster.x;
+    const dy = target.y - caster.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const sinceS = Math.max(0, a.ageS - (a.biteAtS - d.infection.biteEveryS));
+    return {
+      role: a.casterId === id ? 'biter' : 'victim',
+      k: Math.min(1, sinceS / d.infection.biteEveryS),
+      sinceS,
+      outX: dx / len,
+      outY: dy / len,
+    };
+  }
+
+  /**
    * The cast's wind-up ended: start the delivery. `aim` is the soft-locked
    * target point (or a point straight ahead when nothing is in range).
    */

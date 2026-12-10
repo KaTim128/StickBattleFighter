@@ -1,8 +1,10 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { SummonSpec } from '../../../src/abilities/ability-def';
+import { infectionPose } from '../../../src/animation/ability-poses';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import type { FighterEntity } from '../../../src/app/scenes/fighter-entity';
+import { finalPower } from '../../../src/characters/final-stats';
 import { SceneManager } from '../../../src/core/scene';
 import { GUTROT_KIT, MINION_LIFE_S } from '../../../src/data/abilities/gutrot';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
@@ -156,24 +158,24 @@ describe('Gutrot (owner, 10/12/2026)', () => {
     scenes.clear();
   });
 
-  it('Screech stuns everyone near for exactly 2 s', async () => {
+  it('Screech stuns everyone near for exactly 4 s', async () => {
     const { scene, scenes, run } = await setup({ x: 8, y: 13 }, { x: 11, y: 13 });
     const gutrot = scene.playerFighter;
     const foe = scene.dummyFighter;
-    expect(GUTROT_KIT.a3.payload.stunS).toBe(2);
+    expect(GUTROT_KIT.a3.payload.stunS).toBe(4);
     expect(scene.abilities!.tryCast(gutrot, 'a3')).toBeNull();
     // The stun timer is set to exactly 2 s when the scream lands (the peak seen), and the victim is free again soon after (a hit-stop frame or two never stretch it).
     let peakS = 0;
     let stunnedFor = 0;
-    for (let i = 0; i < 6 / STEP; i++) {
+    for (let i = 0; i < 8 / STEP; i++) {
       run(STEP);
       peakS = Math.max(peakS, foe.combatant.timers[0]);
       if (foe.combatant.state === 'stunned') stunnedFor += STEP;
       else if (peakS > 0) break;
     }
-    expect(peakS).toBeGreaterThan(1.95);
-    expect(peakS).toBeLessThanOrEqual(2);
-    expect(stunnedFor).toBeLessThan(2.3);
+    expect(peakS).toBeGreaterThan(3.95);
+    expect(peakS).toBeLessThanOrEqual(4);
+    expect(stunnedFor).toBeLessThan(4.3);
     scenes.clear();
   });
 
@@ -195,5 +197,45 @@ describe('Gutrot (owner, 10/12/2026)', () => {
     run(3);
     expect(foe.combatant.hp).toBeGreaterThan(frozen - 12);
     scenes.clear();
+  });
+
+  it('every bite of Vigorous Infection adds an infection stack, and each stack cuts what the victim deals', async () => {
+    const { scene, scenes, run } = await setup({ x: 8, y: 13 }, { x: 9.6, y: 13 });
+    const gutrot = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    expect(foe.combatant.infectionStacks).toBe(0);
+    const power0 = finalPower(foe.def, foe.combatant.status);
+    expect(scene.abilities!.tryCast(gutrot, 'a4')).toBeNull();
+    run(2.5);
+    const stacks = foe.combatant.infectionStacks;
+    expect(stacks).toBeGreaterThanOrEqual(2);
+    const factor = (GUTROT_KIT.a4.payload.infection as { attackFactor: number }).attackFactor;
+    expect(finalPower(foe.def, foe.combatant.status)).toBeCloseTo(power0 * factor ** stacks, 6);
+    // Infection is not poison: no toxicity, no slow of its own.
+    expect(foe.combatant.toxicityStacks).toBe(0);
+    expect(foe.combatant.status.speedFactor).toBe(1);
+    scenes.clear();
+  });
+
+  it("a zombie's claw infects the one it hits", async () => {
+    const { scene, scenes, summons, alive, run } = await setup({ x: 8, y: 13 }, { x: 24, y: 13 });
+    const gutrot = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    summons.spawn(gutrot, { ...spec('ult'), count: 1 });
+    const zombie = alive(gutrot)[0]!;
+    foe.placeAt({ x: 24, y: 13 });
+    zombie.placeAt({ x: 23, y: 13 });
+    run(4);
+    expect(foe.combatant.infectionStacks).toBeGreaterThanOrEqual(1);
+    scenes.clear();
+  });
+
+  it('while biting, Gutrot rears his head back and snaps it forward as each bite lands', () => {
+    const zero = { root: 0, bend: 0 };
+    const base = { lean: 0, head: 0, armFront: zero, armBack: zero, legFront: zero, legBack: zero };
+    const biter = (k: number) => infectionPose(base, { role: 'biter', k, sinceS: k * 0.8 });
+    expect(biter(0.7).head).not.toBeCloseTo(biter(1).head, 2);
+    expect(biter(0.7).head).toBeGreaterThan(biter(1).head);
+    expect(biter(1).head).toBeCloseTo(biter(0).head, 5);
   });
 });

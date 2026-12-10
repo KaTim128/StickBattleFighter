@@ -217,6 +217,7 @@ export function resolveMoves(
       bleed: m.status?.bleed ?? false,
       ...(m.status?.bleedDps ? { bleedDps: m.status.bleedDps } : {}),
       poison: m.status?.poison ?? 0,
+      ...(m.status?.infection ? { infection: m.status.infection } : {}),
       groundBounce: (m.groundBounce ?? false) && caps.canGroundBounce,
     };
   }

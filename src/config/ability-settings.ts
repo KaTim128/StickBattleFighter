@@ -86,6 +86,15 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.pounce.bite.damage': s('Bite damage', 0, 500, 1),
     'delivery.pounce.bite.bleedDps': s('Bite chip damage (per second)', 0, 100, 0.5),
     'delivery.pounce.bite.bleedS': s('Bite chip damage lasts (s)', 0, 30, 0.5),
+    'delivery.pounce.bite.infection.durationS': s('Bite infection lasts (s)', 0.5, 60, 0.5),
+    'delivery.pounce.bite.infection.attackFactor': s('Damage left per bite infection stack (multiplier)', 0.3, 1, 0.01),
+    'delivery.pounce.tackle.infection.durationS': s('Tackle infection lasts (s)', 0.5, 60, 0.5),
+    'delivery.pounce.tackle.infection.attackFactor': s(
+      'Damage left per tackle infection stack (multiplier)',
+      0.3,
+      1,
+      0.01,
+    ),
   },
   vomitSpill: {
     'delivery.durationS': s('Acid stance lasts (s)', 1, 60, 0.5),
@@ -102,11 +111,14 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
   gutrotScreech: {
     'delivery.radiusM': s('Screech radius (m)', 0.5, 20, 0.1),
     'delivery.telegraphS': s('Warning before the screech (s)', 0.1, 5, 0.05),
+    'payload.stunS': s('Stun lasts (s)', 0, 20, 0.1),
   },
   vigorousInfection: {
     'delivery.reachM': s('Grab reach (m)', 0.5, 10, 0.1),
     'delivery.infection.durationS': s('Infection lasts at most (s)', 0.5, 30, 0.5),
     'delivery.infection.biteEveryS': s('Seconds between bites', 0.1, 5, 0.05),
+    'payload.infection.durationS': s('Infection from each bite lasts (s)', 0.5, 60, 0.5),
+    'payload.infection.attackFactor': s('Damage left per infection stack (multiplier)', 0.3, 1, 0.01),
     'delivery.infection.chipDps': s('Starting chip damage (per second)', 0, 100, 0.5),
     'delivery.infection.chipStepDps': s('Chip damage added per bite (per second)', 0, 50, 0.5),
     'delivery.infection.chipMaxDps': s('Most chip damage (per second)', 0, 200, 0.5),

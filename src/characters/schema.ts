@@ -167,6 +167,8 @@ export interface MoveDef {
     readonly bleedDps?: number;
     /** Toxicity stacks the target gets when this hit lands (Vexoris, TD-115); once per hit. */
     readonly poison?: number;
+    /** Infection (zombies): a stack lasting `durationS`, each stack leaving the target `attackFactor` of its damage. */
+    readonly infection?: { readonly durationS: number; readonly attackFactor: number };
   };
   /** The target bounces off the floor (downward kicks). */
   readonly groundBounce?: boolean;

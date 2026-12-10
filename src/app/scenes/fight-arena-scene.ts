@@ -29,6 +29,7 @@ import {
   counterPose,
   devourPose,
   gunSwapPose,
+  infectionPose,
   judgementPose,
   kamawFlurryPose,
   minionPose,
@@ -4550,6 +4551,7 @@ export class FightArenaScene implements ArenaScene {
         hitFighter = true;
         if (frenzy?.meleeBleed || a.bleed) target.combatant.bleed(a.bleedDps ?? 0);
         if (a.poison) target.combatant.poison(a.poison);
+        if (a.infection) target.combatant.infect(a.infection.durationS, a.infection.attackFactor);
       }
     }
 
@@ -5975,6 +5977,9 @@ export class FightArenaScene implements ArenaScene {
     // Vampiric Devour: the biter folds over the neck, the one bitten is dragged in and goes slack (both drawn here so it works the same in every battle).
     const devour = !c.isKo && this.abilities ? this.abilities.world.devourOf(f.name, this.abilities) : null;
     if (devour) pose = devourPose(pose, devour);
+    // Vigorous Infection: the biter's head rears and snaps with each bite; the bitten one is jolted by each.
+    const infection = !c.isKo && this.abilities ? this.abilities.world.infectionOf(f.name, this.abilities) : null;
+    if (infection) pose = infectionPose(pose, infection);
     if (f.minionPose && !c.isKo) pose = minionPose(pose, f.minionPose, this.simTimeS);
     // Spin Cycle (spec 5.5): the swung fighter hangs from the leg the swinger has taken, body flung out level with the floor, feet to the hand.
     const spun = !c.isKo && this.abilities ? this.abilities.world.spunBy(f.name, this.abilities) : null;
@@ -6254,6 +6259,7 @@ export class FightArenaScene implements ArenaScene {
     // Cursed (Curse of Decay) and in the dark (Hunting Frenzy), each easing off at its end.
     f.view.decay = Math.min(1, c.decayLeftS / 0.5);
     f.view.dark = Math.min(1, c.darkLeftS / 0.5);
+    f.view.infection = c.infectionStacks;
     // Magic at work (owner, 12/11/2026): casting, or a power buff, lights the staff skull's eyes and
     // gathers violet energy; a staff strike swings the staff with the arm.
     const casting = f.caster?.cast !== null && f.caster?.cast !== undefined;
