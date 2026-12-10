@@ -4,12 +4,12 @@ import type { ArenaLayout, DoorSpec, Rect } from '../data/arenas/arena-layout';
 import { kindOf } from '../data/objects/props';
 import { buildColosseum } from './colosseum-view';
 import { DoorView } from './door-view';
-import { buildGarden } from './garden-view';
 import { buildGround } from './ground-view';
 import { face, faceQuad, isoBlock, shade } from './iso-draw';
 import { drawPrism } from './prism';
 import { FLOOR_MATRIX, iso } from './projection';
 import { buildPropView, propFootOffset } from './prop-view';
+import { buildSkyline } from './skyline-view';
 import type { WallRect } from './wall-occlusion';
 import { YSortLayer } from './y-sort-layer';
 
@@ -90,6 +90,48 @@ function wallColour(arena: ArenaLayout, r: Rect): number {
   return zone?.wall ?? arena.look.wall;
 }
 
+/** The part of a picture or light that lies on one block of a wall, drawn on the wall's room face (flat, so it never shifts when the camera does). */
+function drawWallArt(
+  g: Graphics,
+  piece: NonNullable<ArenaLayout['wallArt']>[number],
+  r: Rect,
+  alongY: boolean,
+  a0: number,
+  a1: number,
+  centre: { x: number; y: number },
+): void {
+  // The face the camera sees: the south face (y1) of an east-west wall, the east face (x1) of a north-south one.
+  const at = (u: number, z: number) =>
+    alongY ? iso(r.x1 - centre.x, u - centre.y, z) : iso(u - centre.x, r.y1 - centre.y, z);
+  const quad = (u0: number, u1: number, z0: number, z1: number, colour: number, alpha = 1): void => {
+    const lo = Math.max(u0, a0);
+    const hi = Math.min(u1, a1);
+    if (hi <= lo) return;
+    const pts = [at(lo, z0), at(hi, z0), at(hi, z1), at(lo, z1)];
+    g.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color: colour, alpha });
+  };
+  const { u0, u1, z0, z1 } = piece;
+  if (piece.kind === 'sconce') {
+    // A slim brushed-brass bar with a warm-white glow up and down the wall.
+    const m = (u0 + u1) / 2;
+    quad(m - 0.28, m + 0.28, z0 - 0.35, z1 + 0.35, 0xfff1c9, 0.22);
+    quad(m - 0.09, m + 0.09, z0, z1, 0xd9b26a);
+    quad(m - 0.05, m + 0.05, z0 + 0.05, z1 - 0.05, 0xfffbe6);
+    return;
+  }
+  const [field, shapeA, shapeB] = piece.palette ?? [0xe9e2d4, 0xc9a86a, 0x8fa4b0];
+  const frame = 0xb08d57;
+  const f = 0.05;
+  quad(u0 - f, u1 + f, z0 - f, z1 + f, frame);
+  quad(u0, u1, z0, z1, 0xfbf8f1); // the mat
+  const m = 0.06;
+  quad(u0 + m, u1 - m, z0 + m, z1 - m, field);
+  const w = u1 - u0;
+  const h = z1 - z0;
+  quad(u0 + w * 0.12, u0 + w * 0.55, z0 + h * 0.2, z0 + h * 0.7, shapeA);
+  quad(u0 + w * 0.45, u0 + w * 0.88, z0 + h * 0.38, z0 + h * 0.86, shapeB, 0.9);
+}
+
 /**
  * Cut an interior wall (turned or not) into short blocks along its length, so
  * fighters beside it still depth-sort correctly. Each block is drawn as a prism
@@ -114,6 +156,8 @@ function wallBlocks(
   lit = false,
   /** False for the wall over a door: its ends are buried in the wall either side, so they must not show a shaded patch. */
   shadeSides = true,
+  /** Pictures and wall lights on this wall's room face (see `ArenaLayout.wallArt`). */
+  art: NonNullable<ArenaLayout['wallArt']> = [],
 ): { node: Container; footOffset: number; rect: WallRect }[] {
   const alongY = r.y1 - r.y0 >= r.x1 - r.x0;
   const length = alongY ? r.y1 - r.y0 : r.x1 - r.x0;
@@ -223,6 +267,7 @@ function wallBlocks(
           .stroke(edge);
       }
     }
+    for (const piece of art) drawWallArt(g, piece, r, alongY, a0, a1, centre);
     c.addChild(g);
     const at = iso(centre.x, centre.y);
     c.position.set(at.x, at.y);
@@ -253,8 +298,8 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
 
   // The ground carrying on beyond the arena (cosmetic only, behind everything).
   if (look.ground) world.addChildAt(buildGround(arena, look.ground), 0);
-  // An evening garden and sky behind everything (cosmetic only).
-  if (look.dusk) world.addChildAt(buildGarden(arena), 0);
+  // A daytime sky and city behind everything (cosmetic only).
+  if (look.daylight) world.addChildAt(buildSkyline(arena), 0);
 
   // The base floor (skipped when a floor zone already covers the whole room: no double overdraw).
   const covered = (arena.floorZones ?? []).some((z) => !z.polygon && z.x0 <= 0 && z.y0 <= 0 && z.x1 >= w && z.y1 >= h);
@@ -313,19 +358,25 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     .rect(0, 0, 0.18, h)
     .fill({ color: 0x000000, alpha: 0.07 });
   if (!arena.round) floorLayer.addChild(ao);
-  // Cosy evening lighting: soft warm pools of lamplight on the floor.
-  if (arena.warmLights?.length) {
-    const glow = new Graphics();
-    for (const l of arena.warmLights) {
-      for (const [k, a] of [
-        [1, 0.035],
-        [0.75, 0.045],
-        [0.5, 0.06],
-        [0.28, 0.07],
-      ] as const)
-        glow.circle(l.x, l.y, l.radiusM * k).fill({ color: 0xffc77a, alpha: a });
+  // Sunlight through the glass (owner, 10/12/2026): a soft bright slant of daylight falls from every pane across the floor, towards the south-east
+  // (away from the sun, which stands to the north-west), so the light is the same everywhere along the windows.
+  if (look.daylight && arena.glass) {
+    const sunlight = new Graphics();
+    const slant = 2.6;
+    const reach = 3.6;
+    for (const [a, b] of arena.glass.north) {
+      sunlight.poly([a, 0, b, 0, b + slant, reach, a + slant, reach]).fill({ color: 0xfff6dc, alpha: 0.16 });
+      sunlight
+        .poly([a + 0.3, 0, b - 0.3, 0, b - 0.3 + slant * 0.6, reach * 0.6, a + 0.3 + slant * 0.6, reach * 0.6])
+        .fill({ color: 0xffffff, alpha: 0.1 });
     }
-    floorLayer.addChild(glow);
+    for (const [a, b] of arena.glass.west) {
+      sunlight.poly([0, a, 0, b, reach, b + slant, reach, a + slant]).fill({ color: 0xfff6dc, alpha: 0.16 });
+      sunlight
+        .poly([0, a + 0.3, 0, b - 0.3, reach * 0.6, b - 0.3 + slant * 0.6, reach * 0.6, a + 0.3 + slant * 0.6])
+        .fill({ color: 0xffffff, alpha: 0.1 });
+    }
+    floorLayer.addChild(sunlight);
   }
 
   // The Colosseum's own dressing: sand, dust and cracks on the stone (its walls follow below).
@@ -376,8 +427,10 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       }
       if (length > u) faceQuad(walls, at, u, 0, length, top).fill(look.wall);
       for (const [a, b] of spans) {
-        faceQuad(walls, at, a, 0.05, b, top - 0.05).fill({ color: 0xcfe6f2, alpha: 0.2 }); // the glass
-        faceQuad(walls, at, a, 0.05, b, top * 0.45).fill({ color: 0xffc98a, alpha: 0.08 }); // the sunset warming the lower half
+        faceQuad(walls, at, a, 0.05, b, top - 0.05).fill({ color: 0xcfe6f2, alpha: look.daylight ? 0.1 : 0.2 }); // the glass
+        if (look.daylight)
+          faceQuad(walls, at, a, top * 0.55, b, top - 0.05).fill({ color: 0x9fd0f2, alpha: 0.1 }); // a faint blue at the head
+        else faceQuad(walls, at, a, 0.05, b, top * 0.45).fill({ color: 0xffc98a, alpha: 0.08 }); // the sunset warming the lower half
         const streak = Math.min(1.2, (b - a) * 0.3);
         walls
           .poly([
@@ -425,7 +478,10 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     const rail = 0xf3efe8;
     const drawGlass = (at: (u: number, v: number) => { x: number; y: number }, length: number): void => {
       faceQuad(frontRise, at, 0, bottom, length, top).fill({ color: 0xcfe6f2, alpha: 0.13 });
-      faceQuad(frontRise, at, 0, bottom, length, bottom + (top - bottom) * 0.4).fill({ color: 0xffc98a, alpha: 0.05 });
+      faceQuad(frontRise, at, 0, bottom, length, bottom + (top - bottom) * 0.4).fill({
+        color: look.daylight ? 0xfff6dc : 0xffc98a,
+        alpha: 0.05,
+      });
       for (let x = 0.8; x < length - 1; x += 3.4) {
         frontRise
           .poly([
@@ -502,6 +558,12 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       { walls: arena.interiorWalls ?? [], bounds: { w, h } },
       true,
       cutaway,
+      true,
+      (arena.wallArt ?? []).filter(
+        (a) =>
+          a.face === (r.y1 - r.y0 >= r.x1 - r.x0 ? 'east' : 'south') &&
+          Math.abs(a.at - (r.y1 - r.y0 >= r.x1 - r.x0 ? (r.x0 + r.x1) / 2 : (r.y0 + r.y1) / 2)) < 0.05,
+      ),
     )) {
       // In the cut-away house a wall draws a touch nearer than its footprint says, so a plant or a wardrobe standing just behind it is
       // always covered by it and never pokes through (owner, 02/12/2026).

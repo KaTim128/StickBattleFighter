@@ -229,7 +229,7 @@ export function buildPropView(p: PropPlacement): Container {
       blocksSight: false,
       colour: p.house.colour,
     };
-    drawInto(g, piece, [], [], p.facing);
+    drawInto(g, piece, [], [], p.facing, p.house.clean === true);
     const at = iso(p.x, p.y);
     root.position.set(at.x, at.y);
     return root;

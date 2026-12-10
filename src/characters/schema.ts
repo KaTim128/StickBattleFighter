@@ -478,6 +478,8 @@ export interface CharacterDefinition {
     readonly parts?: Readonly<Record<string, Readonly<Record<string, number>>>>;
     /** Main body colour of a custom fighter; the lit, shade and back tones are derived from it. */
     readonly skinColour?: string;
+    /** A new fighter (Stickman Builder and Generator): the head is drawn plain, with no eyes, mouth or mask (owner, 10/12/2026). */
+    readonly featureless?: boolean;
   };
   readonly capabilities: Partial<Capabilities>;
   readonly unlock: UnlockProfile;

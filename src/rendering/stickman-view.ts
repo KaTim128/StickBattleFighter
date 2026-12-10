@@ -11,12 +11,20 @@ import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
 
 /** A body style's skin with a custom fighter's parts and body colour laid over it (unchanged when it has neither: every built-in fighter). */
 function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
-  if (!look.parts && look.skinColour === undefined) return base;
+  if (!look.parts && look.skinColour === undefined && !look.featureless) return base;
   return {
     ...base,
+    // A new fighter's head is plain and featureless like the roster's (owner, 10/12/2026): no eyes, no mask, no gas mask, whatever body it borrows.
+    ...(look.featureless ? featurelessHead(base) : {}),
     ...(look.parts ? (skinFromParts(look.parts) as Partial<PremiumSkin>) : {}),
     ...(look.skinColour !== undefined ? { palette: { ...base.palette, ...bodyPalette(look.skinColour) } } : {}),
   };
+}
+
+/** The head fields of a skin with every facial feature taken away (eyes, a mask's slits, a gas mask). */
+function featurelessHead(skin: PremiumSkin): Partial<PremiumSkin> {
+  const { eye: _eye, eyes: _eyes, psyEye: _psyEye, ...rest } = skin;
+  return { ...rest, head: skin.head === 'mask' || skin.head === 'gasmask' ? 'egg' : skin.head };
 }
 
 export interface StickmanLook {
@@ -33,6 +41,8 @@ export interface StickmanLook {
   readonly parts?: SkinParts;
   /** A custom fighter's own main body colour. */
   readonly skinColour?: number;
+  /** A new fighter (Stickman Builder and Generator): the head is drawn plain, with no facial features. */
+  readonly featureless?: boolean;
 }
 
 /**
@@ -223,16 +233,18 @@ export class StickmanView {
   /** The premium redesign for fighters with a skin (owner, 13/11/2026: replaces the old look). */
   private readonly premium: PremiumModel | null;
 
+  private readonly head: HeadStyle;
   constructor(
     private readonly bones: BoneLengths,
     private readonly look: StickmanLook,
-    private readonly head: HeadStyle = 'round',
+    headStyle: HeadStyle = 'round',
     private readonly bodyStyle: BodyStyle = 'solid',
     /** Drawn size (1 = standard; Rampage is 2): the shadow, trail and figure all scale about the feet. */
     private readonly size = 1,
     /** Held in the lead hand (Necro's staff, a skeleton's bone blade). */
     private readonly held: HeldItem | null = null,
   ) {
+    this.head = look.featureless && headStyle === 'mask' ? 'round' : headStyle;
     this.root.label = 'stickman';
     this.magma = bodyStyle === 'magma' ? new MagmaModel() : null;
     // The premium look for every fighter with a skin (owner, 13/11/2026: the redesign replaces the old look).

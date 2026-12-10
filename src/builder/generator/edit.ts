@@ -200,9 +200,9 @@ const LOOK_WORDS: Readonly<Record<string, CustomLook>> = {
   soldier: 'soldier',
   weathered: 'weathered',
 };
+// No 'mask' (owner, 10/12/2026): every new fighter has a plain, featureless head.
 const HEAD_WORDS: Readonly<Record<string, HeadStyle>> = {
   skull: 'skull',
-  mask: 'mask',
   hood: 'hood',
   flame: 'flame',
   brute: 'brute',

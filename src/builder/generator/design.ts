@@ -13,6 +13,7 @@ import {
   NEUTRAL_BODY,
 } from '../custom-body';
 import { ABILITY_SLOTS, type AbilitySlot, CUSTOM_LOOKS, type CustomLook, NAME_MAX } from '../custom-fighter';
+import { FEATURELESS_HEADS, isFeaturelessHead } from '../roster-reference';
 import { type ArchetypeId, NOUN, RECIPES } from './archetypes';
 import { hashText, makeRng, type Rng } from './rng';
 
@@ -170,6 +171,9 @@ const MODIFIERS: readonly Modifier[] = [
 ];
 
 /** Lower-case words with a trailing plural stripped, so "zombies" matches "zombie". */
+/** A generated fighter's head is always plain (owner, 10/12/2026): a theme's head that carries a face becomes the plain round head. */
+const plainHead = (head: HeadStyle | null): HeadStyle | null => (isFeaturelessHead(head) ? head : 'round');
+
 export function tokens(text: string): string[] {
   return text
     .toLowerCase()
@@ -242,7 +246,7 @@ function newDraft(theme: Theme, lib: CharacterLibrary): Draft {
       skinColour: theme.skin,
       parts: cleanParts(theme.parts),
       look: theme.look,
-      head: theme.head,
+      head: plainHead(theme.head),
       body: Object.fromEntries(
         Object.entries(NEUTRAL_BODY).map(([k, v]) => [
           k,
@@ -375,9 +379,9 @@ export function regenerateSection(
   switch (section) {
     case 'appearance': {
       const looks = [theme.look, ...CUSTOM_LOOKS.filter((l) => l !== theme.look)];
-      const heads = [theme.head, 'round', 'brute', 'hood', 'skull', 'mask', 'flame'] as const;
+      const heads = [plainHead(theme.head), ...FEATURELESS_HEADS] as const;
       const parts = Object.keys(theme.parts).length ? theme.parts : {};
-      const extra = rng.pick(['cape', 'wings', 'halo', 'helm', 'hair', 'backpack', 'glasses']);
+      const extra = rng.pick(['cape', 'wings', 'halo', 'helm', 'hair', 'backpack']);
       const colour = rng.pick(Object.values(COLOURS));
       return {
         ...design,

@@ -48,6 +48,8 @@ export interface FighterDef {
     readonly pants?: number;
     /** Seam and core glow of a redesigned fighter (admin fighter settings). */
     readonly glow?: number;
+    /** A new fighter (Stickman Builder and Generator): the head is drawn plain, with no facial features. */
+    readonly featureless?: boolean;
   };
   readonly stats: CombatStats;
   readonly multipliers: StatsProfile['multipliers'];

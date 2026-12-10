@@ -21,6 +21,7 @@ import {
   shapeRig,
   shapeStats,
 } from './custom-body';
+import { isFeaturelessHead } from './roster-reference';
 
 /**
  * A custom fighter made in the Stickman Builder (plan Phase 4; owner decisions 09/12/2026: a constrained part library, abilities composed from existing ones,
@@ -188,7 +189,8 @@ export function cleanCustomFighter(
     body: cleanBody(r.body),
     attributes: cleanAttributes(r.attributes),
     look: isLook(r.look) ? r.look : null,
-    head: isHead(r.head) ? r.head : null,
+    // A new fighter's head is always plain (owner, 10/12/2026): a head style that carries a face is dropped to the plain round head.
+    head: isHead(r.head) ? (isFeaturelessHead(r.head) ? r.head : 'round') : null,
     abilities,
   };
 }
@@ -265,6 +267,7 @@ export function customCharacter(f: CustomFighter, lib: CharacterLibrary): Charac
       ...base.rig,
       ...shapeRig(base.rig, f.body),
       parts: f.parts,
+      featureless: true,
       ...(f.skinColour !== null ? { skinColour: `#${f.skinColour.toString(16).padStart(6, '0')}` } : {}),
     },
     abilityKit: customKitId(f.id),

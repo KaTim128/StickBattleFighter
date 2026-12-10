@@ -28,15 +28,15 @@ const WALL_H = 2.5;
 /** Door leaves: 2.05 m, so there are 45 cm of wall (a header trim and plaster) over every doorway. */
 const DOOR_H = 2.05;
 const T = 0.2;
-// A warm family-home palette (owner, 02/12/2026): cream walls, honey wood, beige carpet, muted greens.
-const WHITE = 0xf1e7d3;
-const CARPET = 0xdcc7a2;
-const BEDROOM = 0xd6bd93;
-const TILE = 0xe6dcc8;
-const WOOD = 0xc99a63;
-const CREAM = 0xe6dcc6;
-const OAK_DARK = 0x8a6540;
-const SAGE = 0x6f8c6a;
+// A bright luxury penthouse palette (owner, 10/12/2026): warm whites, cream, beige, light grey, natural wood and pale marble.
+const WHITE = 0xf8f3ea;
+const CARPET = 0xece1cb;
+const BEDROOM = 0xe9dcc6;
+const TILE = 0xf0ede6;
+const WOOD = 0xdcbd8c;
+const CREAM = 0xf1ead9;
+const OAK_DARK = 0xcfc2ab;
+const STONE = 0xb5b8b4;
 
 let n = 0;
 /** One piece of furniture: its physical kind, the house art it is drawn with, its colour, where it stands and which way it faces. */
@@ -81,6 +81,7 @@ const doorH = (id: string, y: number, [a, b]: Gap): DoorSpec => ({
   ...segmentBox(a, y, b, y, T),
   breakStrength: 700,
   wooden: true,
+  light: true,
   plain: true, // no mats or arrows on the floor: a clean doorway
   wallHeightM: WALL_H,
   doorHeightM: DOOR_H,
@@ -146,28 +147,28 @@ const DOORS: DoorSpec[] = [
   doorH('door-master', 15.5, G_MASTER),
 ];
 
-/** The rugs of this bright home are clean (no stains or bald patches, which belong to the Hide and Seek house). */
+/** Everything in this bright home is clean and well kept: no stains, no bald rugs, no aged colours (those belong to the Hide and Seek house). */
 const cleanRugs = (props: PropPlacement[]): PropPlacement[] =>
-  props.map((p) => (p.house?.kind === 'rug' ? { ...p, house: { ...p.house, clean: true } } : p));
+  props.map((p) => (p.house ? { ...p, house: { ...p.house, clean: true } } : p));
 
 const PROPS: PropPlacement[] = [
   // ---- The bedroom (north, middle): bed, nightstands, a chest at its foot, a wardrobe, a reading chair. ----
-  piece('house-rug', 'rug', 0xb9b2a4, 13.5, 3.3, { w: 4.4, d: 3.4 }),
-  piece('house-storage', 'bed', 0xd8d4cc, 13.5, 1.4, { w: 2.2, d: 2.3, h: 0.6, facing: 's' }),
-  piece('house-small-table', 'nightstand', 0x7c5a3c, 11.9, 0.7, { w: 0.55, d: 0.5 }),
-  piece('house-small-table', 'nightstand', 0x7c5a3c, 15.1, 0.7, { w: 0.55, d: 0.5 }),
-  piece('house-chest', 'chest', 0xb03030, 13.5, 3.5, { w: 1.3, d: 0.6 }),
-  piece('house-storage', 'wardrobe', 0xc9c3b8, 16.8, 0.65, { w: 1.4, d: 0.7, facing: 's' }),
-  piece('house-armchair', 'armchair', SAGE, 10.9, 4.3, { facing: 'e' }),
+  piece('house-rug', 'rug', 0xe6dfd2, 13.5, 3.3, { w: 4.4, d: 3.4 }),
+  piece('house-storage', 'bed', 0xf3efe6, 13.5, 1.4, { w: 2.2, d: 2.3, h: 0.6, facing: 's' }),
+  piece('house-small-table', 'nightstand', 0xb08a5e, 11.9, 0.7, { w: 0.55, d: 0.5 }),
+  piece('house-small-table', 'nightstand', 0xb08a5e, 15.1, 0.7, { w: 0.55, d: 0.5 }),
+  piece('house-chest', 'chest', 0xcdb28a, 13.5, 3.5, { w: 1.3, d: 0.6 }),
+  piece('house-storage', 'wardrobe', 0xe2dccf, 16.8, 0.65, { w: 1.4, d: 0.7, facing: 's' }),
+  piece('house-armchair', 'armchair', STONE, 10.9, 4.3, { facing: 'e' }),
   plant(9.7, 5.0),
   // ---- The west bedroom: bed, nightstands, a closet along the west wall, a dresser. ----
-  piece('house-rug', 'rug', 0xaaa391, 4.6, 3.3, { w: 4.0, d: 3.0 }),
-  piece('house-storage', 'bed', 0xd8d4cc, 4.6, 1.4, { w: 2.2, d: 2.3, h: 0.6, facing: 's' }),
-  piece('house-small-table', 'nightstand', 0x7c5a3c, 2.9, 0.7, { w: 0.55, d: 0.5 }),
-  piece('house-small-table', 'nightstand', 0x7c5a3c, 6.3, 0.7, { w: 0.55, d: 0.5 }),
-  piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 3.5, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
-  piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 5.2, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
-  piece('house-storage', 'cupboard', 0xb9ad98, 8.0, 3.4, { w: 1.2, d: 0.6, rotated: true, facing: 'w' }),
+  piece('house-rug', 'rug', 0xe0d8c8, 4.6, 3.3, { w: 4.0, d: 3.0 }),
+  piece('house-storage', 'bed', 0xf3efe6, 4.6, 1.4, { w: 2.2, d: 2.3, h: 0.6, facing: 's' }),
+  piece('house-small-table', 'nightstand', 0xb08a5e, 2.9, 0.7, { w: 0.55, d: 0.5 }),
+  piece('house-small-table', 'nightstand', 0xb08a5e, 6.3, 0.7, { w: 0.55, d: 0.5 }),
+  piece('house-storage', 'wardrobe', 0xe2dccf, 0.6, 3.5, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
+  piece('house-storage', 'wardrobe', 0xe2dccf, 0.6, 5.2, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
+  piece('house-storage', 'cupboard', 0xd8cfbf, 8.0, 3.4, { w: 1.2, d: 0.6, rotated: true, facing: 'w' }),
   plant(8.3, 6.3),
   // ---- The en-suite bathroom (north-east): tub, toilet, vanity. ----
   piece('house-storage', 'bathtub', 0xe8ecef, 21.0, 1.2, { w: 2.2, d: 1.0, h: 0.55, facing: 's' }),
@@ -176,21 +177,21 @@ const PROPS: PropPlacement[] = [
   piece('house-counter', 'basin', 0xefe6d6, 19.2, 0.4, { w: 1.2, d: 0.6, facing: 's' }),
   plant(22.8, 4.6),
   // ---- The dressing room (north-east corner): wardrobes and a bench. ----
-  piece('house-storage', 'wardrobe', 0xc9c3b8, 24.6, 0.65, { w: 1.4, d: 0.7, facing: 's' }),
-  piece('house-storage', 'wardrobe', 0xc9c3b8, 26.4, 0.65, { w: 1.4, d: 0.7, facing: 's' }),
-  piece('house-storage', 'wardrobe', 0xc9c3b8, 27.3, 3.3, { w: 1.4, d: 0.7, rotated: true, facing: 'w' }),
-  piece('house-chest', 'chest', 0x8a6a4a, 25.4, 3.6, { w: 1.2, d: 0.6 }),
+  piece('house-storage', 'wardrobe', 0xe2dccf, 24.6, 0.65, { w: 1.4, d: 0.7, facing: 's' }),
+  piece('house-storage', 'wardrobe', 0xe2dccf, 26.4, 0.65, { w: 1.4, d: 0.7, facing: 's' }),
+  piece('house-storage', 'wardrobe', 0xe2dccf, 27.3, 3.3, { w: 1.4, d: 0.7, rotated: true, facing: 'w' }),
+  piece('house-chest', 'chest', 0xb39266, 25.4, 3.6, { w: 1.2, d: 0.6 }),
   // ---- The living room (middle): a sofa and low table on a rug, two armchairs, a lamp and plants, with the floor in front left open. ----
-  piece('house-rug', 'rug', 0x8a7a66, 14.2, 10.9, { w: 5.0, d: 3.2 }),
+  piece('house-rug', 'rug', 0xe3d9c6, 14.2, 10.9, { w: 5.0, d: 3.2 }),
   piece('house-sofa', 'sofa', CREAM, 14.2, 9.4, { facing: 's' }),
-  piece('house-small-table', 'coffee-table', 0x5a4636, 14.2, 11.3, { w: 1.3, d: 0.8 }),
-  piece('house-armchair', 'armchair', SAGE, 10.9, 11.0, { facing: 'e' }),
+  piece('house-small-table', 'coffee-table', 0xe8e3d9, 14.2, 11.3, { w: 1.3, d: 0.8 }),
+  piece('house-armchair', 'armchair', STONE, 10.9, 11.0, { facing: 'e' }),
   piece('house-armchair', 'armchair', OAK_DARK, 17.5, 11.0, { facing: 'w' }),
   piece('house-lamp', 'floor-lamp', 0xe2cf9a, 11.0, 8.9),
   plant(5.2, 13.6),
   plant(19.4, 8.0),
   // ---- The kitchen and dining area (east): a table with four chairs, a counter run along the east wall, an island with stools. ----
-  piece('house-table', 'dining-table', 0x6a4a35, 23.2, 9.6, { w: 1.6, d: 1.6 }),
+  piece('house-table', 'dining-table', 0xece7de, 23.2, 9.6, { w: 1.6, d: 1.6 }),
   piece('house-chair', 'chair', 0xefe6d6, 21.9, 9.6, { facing: 'e' }),
   piece('house-chair', 'chair', 0xefe6d6, 24.5, 9.6, { facing: 'w' }),
   piece('house-chair', 'chair', 0xefe6d6, 23.2, 8.1, { facing: 's' }),
@@ -198,45 +199,45 @@ const PROPS: PropPlacement[] = [
   piece('house-storage', 'fridge', 0xd6d9dc, 27.4, 9.4, { w: 0.9, d: 0.8, rotated: true, facing: 'w' }),
   piece('house-counter', 'counter', 0xefe6d6, 27.4, 11.0, { rotated: true, facing: 'w' }),
   piece('house-counter', 'sink', 0xefe6d6, 27.4, 12.2, { rotated: true, facing: 'w' }),
-  piece('house-counter', 'stove', 0x5a4636, 27.4, 13.4, { rotated: true, facing: 'w' }),
+  piece('house-counter', 'stove', 0x9a9a98, 27.4, 13.4, { rotated: true, facing: 'w' }),
   piece('house-counter', 'counter', 0xefe6d6, 27.4, 14.6, { rotated: true, facing: 'w' }),
   piece('house-counter', 'counter', 0xefe6d6, 27.4, 15.8, { rotated: true, facing: 'w' }),
-  piece('house-counter', 'counter', 0x5a4636, 24.5, 14.2, { w: 1.2, d: 0.8, facing: 's' }),
-  piece('house-counter', 'counter', 0x5a4636, 25.7, 14.2, { w: 1.2, d: 0.8, facing: 's' }),
-  piece('house-chair', 'chair', 0x6a4a35, 24.2, 15.3, { facing: 'n' }),
-  piece('house-chair', 'chair', 0x6a4a35, 25.0, 15.3, { facing: 'n' }),
-  piece('house-chair', 'chair', 0x6a4a35, 25.8, 15.3, { facing: 'n' }),
+  piece('house-counter', 'counter', 0xd8d3c8, 24.5, 14.2, { w: 1.2, d: 0.8, facing: 's' }),
+  piece('house-counter', 'counter', 0xd8d3c8, 25.7, 14.2, { w: 1.2, d: 0.8, facing: 's' }),
+  piece('house-chair', 'chair', 0xb08a5e, 24.2, 15.3, { facing: 'n' }),
+  piece('house-chair', 'chair', 0xb08a5e, 25.0, 15.3, { facing: 'n' }),
+  piece('house-chair', 'chair', 0xb08a5e, 25.8, 15.3, { facing: 'n' }),
   plant(20.6, 16.8),
   // ---- The balcony (west): two loungers, a small table and plants. ----
   piece('house-chest', 'bench', 0xd9d6cf, 1.4, 10.4, { w: 1.5, d: 0.6 }),
   piece('house-chest', 'bench', 0xd9d6cf, 1.4, 13.5, { w: 1.5, d: 0.6 }),
-  piece('house-small-table', 'garden-table', 0x6b6f73, 2.2, 12.0, { w: 0.7, d: 0.7 }),
+  piece('house-small-table', 'garden-table', 0xd5d3cc, 2.2, 12.0, { w: 0.7, d: 0.7 }),
   plant(0.6, 12.0),
   plant(3.9, 10.2),
   plant(3.9, 13.8),
   // ---- The master bedroom (south-west): a big bed, nightstands, a chest, closets, a rug. ----
-  piece('house-rug', 'rug', 0xb9b2a4, 5.5, 19.6, { w: 4.6, d: 3.4 }),
-  piece('house-storage', 'bed', 0xd8d4cc, 5.5, 20.7, { w: 2.4, d: 2.5, h: 0.6, facing: 'n' }),
-  piece('house-small-table', 'nightstand', 0x7c5a3c, 3.7, 21.5, { w: 0.55, d: 0.5 }),
-  piece('house-small-table', 'nightstand', 0x7c5a3c, 7.3, 21.5, { w: 0.55, d: 0.5 }),
-  piece('house-chest', 'chest', 0x8a6a4a, 5.5, 18.2, { w: 1.3, d: 0.6, facing: 'n' }),
-  piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 17.8, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
-  piece('house-storage', 'wardrobe', 0xc9c3b8, 0.6, 19.6, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
+  piece('house-rug', 'rug', 0xe6dfd2, 5.5, 19.6, { w: 4.6, d: 3.4 }),
+  piece('house-storage', 'bed', 0xf3efe6, 5.5, 20.7, { w: 2.4, d: 2.5, h: 0.6, facing: 'n' }),
+  piece('house-small-table', 'nightstand', 0xb08a5e, 3.7, 21.5, { w: 0.55, d: 0.5 }),
+  piece('house-small-table', 'nightstand', 0xb08a5e, 7.3, 21.5, { w: 0.55, d: 0.5 }),
+  piece('house-chest', 'chest', 0xb39266, 5.5, 18.2, { w: 1.3, d: 0.6, facing: 'n' }),
+  piece('house-storage', 'wardrobe', 0xe2dccf, 0.6, 17.8, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
+  piece('house-storage', 'wardrobe', 0xe2dccf, 0.6, 19.6, { w: 1.4, d: 0.7, rotated: true, facing: 'e' }),
   plant(10.2, 21.3),
   plant(10.2, 16.3),
   // ---- The south middle (the old second bathroom, now open to the living room): a rug and a console. ----
-  piece('house-rug', 'rug', 0x8a7a66, 14.0, 19.4, { w: 4.2, d: 2.8 }),
+  piece('house-rug', 'rug', 0xe3d9c6, 14.0, 19.4, { w: 4.2, d: 2.8 }),
   piece('house-counter', 'counter', 0xefe6d6, 14.0, 21.5, { w: 1.6, d: 0.7, facing: 'n' }),
   // ---- The foyer (south, open to the living room). ----
-  piece('house-chest', 'bench', 0x8a6a4a, 18.5, 21.3, { w: 1.3, d: 0.6 }),
+  piece('house-chest', 'bench', 0xb39266, 18.5, 21.3, { w: 1.3, d: 0.6 }),
   plant(19.3, 19.6),
   plant(17.7, 16.4),
   // ---- The laundry (south-east): a washer and dryer, a counter and a shelf. ----
   piece('house-storage', 'cupboard', 0xd6d9dc, 21.3, 21.4, { w: 0.9, d: 0.8, facing: 'n' }),
   piece('house-storage', 'cupboard', 0xd6d9dc, 22.4, 21.4, { w: 0.9, d: 0.8, facing: 'n' }),
   piece('house-counter', 'counter', 0xefe6d6, 27.0, 21.4, { facing: 'n' }),
-  piece('house-storage', 'shelf', 0xb9ad98, 25.0, 21.6, { w: 1.4, d: 0.5, facing: 'n' }),
-  piece('house-chest', 'chest', 0xb03030, 27.0, 18.6, { w: 1.0, d: 0.6 }),
+  piece('house-storage', 'shelf', 0xd8cfbf, 25.0, 21.6, { w: 1.4, d: 0.5, facing: 'n' }),
+  piece('house-chest', 'chest', 0xcdb28a, 27.0, 18.6, { w: 1.0, d: 0.6 }),
 ];
 
 // One floor per room (owner, 02/12/2026: no mismatched patterns or seams): the living room, the old balcony corner and the south middle are ONE honey-wood
@@ -250,15 +251,15 @@ const ZONES: FloorZone[] = [
     y1: H,
     polygon: [0, 8, 20, 8, 20, H, MASTER_E, H, MASTER_E, 15.5, 0, 15.5],
     floor: WOOD,
-    lines: 0xa87b49,
+    lines: 0xc7a068,
     lineSpacingM: 0.5,
     planks: true,
   },
   { x0: 0, y0: 0, x1: 9, y1: 8, floor: BEDROOM, lines: null, lineSpacingM: 1 },
   { x0: 9, y0: 0, x1: 18, y1: 6.5, floor: BEDROOM, lines: null, lineSpacingM: 1 },
   { x0: 0, y0: 15.5, x1: MASTER_E, y1: H, floor: BEDROOM, lines: null, lineSpacingM: 1 },
-  { x0: 18, y0: 0, x1: W, y1: 6.5, floor: TILE, lines: 0xc9bda5, lineSpacingM: 0.9 },
-  { x0: 20, y0: 6.5, x1: W, y1: H, floor: TILE, lines: 0xc9bda5, lineSpacingM: 0.9 },
+  { x0: 18, y0: 0, x1: W, y1: 6.5, floor: TILE, lines: 0xd8d2c4, lineSpacingM: 0.9 },
+  { x0: 20, y0: 6.5, x1: W, y1: H, floor: TILE, lines: 0xd8d2c4, lineSpacingM: 0.9 },
 ];
 
 export const HOUSE_FIGHT: ArenaLayout = {
@@ -282,14 +283,14 @@ export const HOUSE_FIGHT: ArenaLayout = {
     foe2: { x: 16.8, y: 14.4 },
   },
   look: {
-    background: 0xdde2e8,
+    background: 0xcfe5f6,
     floor: CARPET,
     floorLines: null,
     floorLineSpacingM: 0.5,
     wall: WHITE,
     wallEdge: 0xffffff,
     cutawayM: 0.85,
-    dusk: true,
+    daylight: true,
   },
   // Floor-to-ceiling glass on the garden side (the north and west walls): the bedrooms, the dressing room and the balcony.
   glass: {
@@ -305,20 +306,71 @@ export const HOUSE_FIGHT: ArenaLayout = {
       [16.2, 21.2],
     ],
   },
-  // Cosy evening lamplight in every room.
-  warmLights: [
-    { x: 14.2, y: 10.6, radiusM: 5 },
-    { x: 11, y: 9, radiusM: 2.6 },
-    { x: 13.5, y: 3, radiusM: 3.6 },
-    { x: 4.6, y: 3, radiusM: 3.3 },
-    { x: 5.5, y: 19.5, radiusM: 3.6 },
-    { x: 23.5, y: 10, radiusM: 3.8 },
-    { x: 25, y: 14.8, radiusM: 3 },
-    { x: 21, y: 3, radiusM: 2.6 },
-    { x: 14, y: 19.5, radiusM: 2.6 },
-    { x: 25.8, y: 3, radiusM: 2.6 },
-    { x: 18.6, y: 19.5, radiusM: 2.2 },
-    { x: 2.2, y: 11.2, radiusM: 2.4 },
+  // Framed pictures and brass wall lights on the living room's walls and the bedrooms' (owner, 10/12/2026), clear of every door and window.
+  wallArt: [
+    {
+      face: 'south',
+      at: 6.5,
+      u0: 15.4,
+      u1: 17.8,
+      z0: 1.0,
+      z1: 2.05,
+      kind: 'canvas',
+      palette: [0xefe8da, 0xd2a65f, 0x7f9fb3],
+    },
+    { face: 'south', at: 6.5, u0: 14.7, u1: 14.7, z0: 1.35, z1: 1.95, kind: 'sconce' },
+    { face: 'south', at: 6.5, u0: 18.5, u1: 18.5, z0: 1.35, z1: 1.95, kind: 'sconce' },
+    {
+      face: 'south',
+      at: 6.5,
+      u0: 10.0,
+      u1: 11.5,
+      z0: 1.15,
+      z1: 2.0,
+      kind: 'canvas',
+      palette: [0xe6ddcc, 0xb9c4a8, 0xc58f6e],
+    },
+    {
+      face: 'south',
+      at: 6.5,
+      u0: 24.0,
+      u1: 26.2,
+      z0: 1.1,
+      z1: 2.05,
+      kind: 'canvas',
+      palette: [0xf2ece0, 0x9db4c4, 0xcfa56a],
+    },
+    { face: 'south', at: 6.5, u0: 27.0, u1: 27.0, z0: 1.35, z1: 1.95, kind: 'sconce' },
+    {
+      face: 'south',
+      at: 8,
+      u0: 1.6,
+      u1: 3.8,
+      z0: 1.05,
+      z1: 2.0,
+      kind: 'canvas',
+      palette: [0xece3d3, 0xc7ad82, 0x8da0a8],
+    },
+    {
+      face: 'east',
+      at: 9.6,
+      u0: 17.6,
+      u1: 19.6,
+      z0: 1.05,
+      z1: 2.0,
+      kind: 'canvas',
+      palette: [0xeee6d6, 0xd9b27a, 0xa3b7a0],
+    },
+    {
+      face: 'east',
+      at: 9,
+      u0: 1.5,
+      u1: 3.0,
+      z0: 1.15,
+      z1: 2.0,
+      kind: 'canvas',
+      palette: [0xf0e9db, 0xb8a98c, 0x92a8b8],
+    },
   ],
   greybox: true,
   floorZones: ZONES,

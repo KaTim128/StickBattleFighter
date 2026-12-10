@@ -580,7 +580,7 @@ function fourArmIdle(timeS: number, bones: BoneLengths): Pose {
  * ROTTING (Gutrot, owner 10/12/2026): a huge dead weight. Hunched far forward over a heavy belly, the arms hanging almost to the knees, the feet wide and
  * planted; nothing bounces. A slow, wet breath lifts the shoulders and the head lolls.
  */
-export const ROTTING_STANCE = { lean: -20, pelvisM: 0.7, leadFootX: 0.18, rearFootX: -0.22 } as const;
+export const ROTTING_STANCE = { lean: -13, pelvisM: 0.66, leadFootX: 0.2, rearFootX: -0.24 } as const;
 
 function rottingIdle(timeS: number, bones: BoneLengths): Pose {
   const sway = Math.sin(timeS * TAU * 0.25);
@@ -588,9 +588,9 @@ function rottingIdle(timeS: number, bones: BoneLengths): Pose {
   const s = ROTTING_STANCE;
   return {
     lean: deg(s.lean + sway * 1.5 - breath * 1.5),
-    head: deg(10 + sway * 3),
-    armFront: armIk(0.2 + sway * 0.02, 0.56 - breath * 0.01, bones.upperArm, bones.foreArm),
-    armBack: armIk(0.14 - sway * 0.02, 0.56, bones.upperArm, bones.foreArm),
+    head: deg(3 + sway * 3),
+    armFront: armIk(0.5 + sway * 0.02, 0.46 - breath * 0.012, bones.upperArm, bones.foreArm),
+    armBack: armIk(-0.08 - sway * 0.02, 0.52 - breath * 0.01, bones.upperArm, bones.foreArm),
     legFront: legIk(s.leadFootX, s.pelvisM - 0.008 * breath, bones.thigh, bones.shin),
     legBack: legIk(s.rearFootX, s.pelvisM + 0.008 * breath, bones.thigh, bones.shin),
   };
@@ -599,17 +599,17 @@ function rottingIdle(timeS: number, bones: BoneLengths): Pose {
 /** Gutrot's shamble: each heavy foot dragged forward and dropped, the whole body sinking into it and rolling to the side, the arms swinging loose. */
 function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: 0.72,
-    bob: 0.004,
+    pelvisM: 0.68,
+    bob: 0.012,
     plant: 0.05,
     leadX: 0.08,
     rearX: -0.1,
     reach: 0.13 * k,
     lift: 0.025,
-    lean: -14,
+    lean: -10,
     sway: 7,
-    head: 9,
-    arms: { lead: { x: 0.14, y: 0.55 }, rear: { x: 0.06, y: 0.56 }, swingX: 0.1, swingY: 0.04 },
+    head: 3,
+    arms: { lead: { x: 0.46, y: 0.47 }, rear: { x: -0.06, y: 0.52 }, swingX: 0.14, swingY: 0.05 },
   });
 }
 

@@ -39,8 +39,8 @@ export interface ArenaLayout {
      * so the whole room shows, with no tall back walls and no windows.
      */
     readonly cutawayM?: number;
-    /** An early-evening setting (owner, 02/12/2026): a dusk sky and a landscaped garden round the arena, drawn behind it. */
-    readonly dusk?: boolean;
+    /** A bright daytime setting (owner, 10/12/2026, the penthouse): a blue sky, sunshine through the glass and a city skyline behind and below the arena. */
+    readonly daylight?: boolean;
     /** The floor that carries on beyond the arena over the whole view (owner, 02/12/2026): sky round the Office tower, or sand round the Colosseum. */
     readonly ground?: 'sky' | 'sand';
   };
@@ -53,8 +53,21 @@ export interface ArenaLayout {
     readonly north: readonly (readonly [number, number])[];
     readonly west: readonly (readonly [number, number])[];
   };
-  /** Soft warm pools of lamplight on the floor (cosy evening lighting): centre and radius in metres. Purely visual. */
-  readonly warmLights?: readonly { readonly x: number; readonly y: number; readonly radiusM: number }[];
+  /**
+   * Framed pictures and wall lights hung on an interior wall's room face (the south face of an east-west wall, the east face of a north-south one). `at` is
+   * the wall's centre line (y or x), `u0..u1` the span along it and `z0..z1` the height range, all in metres. Purely visual: no collider.
+   */
+  readonly wallArt?: readonly {
+    readonly face: 'south' | 'east';
+    readonly at: number;
+    readonly u0: number;
+    readonly u1: number;
+    readonly z0: number;
+    readonly z1: number;
+    readonly kind: 'canvas' | 'sconce';
+    /** Three colours: the picture's field and its two shapes (unused by a sconce). */
+    readonly palette?: readonly [number, number, number];
+  }[];
   /** Greybox until final art (REQ-ENV-6). */
   readonly greybox: boolean;
   /** Areas with their own floor (e.g. a room with wood instead of carpet), drawn over the base floor. */
@@ -119,6 +132,8 @@ export interface DoorSpec extends Rect {
   readonly wooden?: boolean;
   /** Draw no mats, threshold or arrow on the floor at the doorway (a clean, natural doorway). Default: the marked doorway. */
   readonly plain?: boolean;
+  /** A wooden door in pale natural oak with a light frame (the bright penthouse), instead of the dark walnut. */
+  readonly light?: boolean;
   /**
    * How tall the walls on either side stand, metres (default: the standard interior wall). The door's frame and the wall piece over the door
    * (the lintel) rise to this, so a wall is never shorter than its door and the doorway has no open gap above it.

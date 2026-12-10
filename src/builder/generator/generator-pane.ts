@@ -2,6 +2,7 @@ import { playableFighters } from '../../characters/roster';
 import type { BuilderOptions } from './../builder-pane';
 import { describeAbility, MAX_CUSTOM_ABILITIES } from '../custom-ability';
 import { ABILITY_SLOTS, type AbilitySlot, MAX_CUSTOM_FIGHTERS } from '../custom-fighter';
+import { referencesFor } from '../roster-reference';
 import { type Design, generate, regenerateSection, SECTIONS, type Section } from './design';
 import { applyPlan, describePlan, type Plan, planEdit, SLOT_LABEL } from './edit';
 import {
@@ -342,6 +343,19 @@ export class GeneratorPane {
         `Built on ${this.o.library().characters[live.appearance.base]?.displayName ?? live.appearance.base}. Personality: ${p.design.personality}. Movement style: ${live.animation.idle?.replace('proc.idle.', '') ?? "the base fighter's own"}.`,
       ),
     );
+    const baseDef = this.o.library().characters[live.appearance.base];
+    if (baseDef) {
+      const refs = referencesFor(baseDef, this.o.library())
+        .map((c) => c.displayName)
+        .join(', ');
+      card.append(
+        el(
+          'p',
+          'ac-small',
+          `Roster reference: modelled on ${refs}, so the build, outline, shading and proportions match the existing fighters. The head is always plain, with no eyes, mouth or mask.`,
+        ),
+      );
+    }
     for (const s of ABILITY_SLOTS) {
       const a = live.abilities[s];
       card.append(el('p', 'ac-small', `${SLOT_LABEL[s]}: ${a.name} — ${describeAbility(a)}`));

@@ -48,6 +48,16 @@ const WOOD_DOOR: DoorMaterial = {
   frameEdge: 0x1c1209,
   planks: true,
 };
+const OAK_DOOR: DoorMaterial = {
+  front: 0xd2ab78,
+  top: 0xe3c496,
+  edge: 0x7a5c3a,
+  alpha: 1,
+  frame: 0xf4efe6,
+  frameTop: 0xffffff,
+  frameEdge: 0xb9ad98,
+  planks: true,
+};
 const MAT = 0x8c2f2f;
 const ARROW = 0xffd23f;
 const HANDLE = 0xffd700;
@@ -79,7 +89,7 @@ export class DoorView {
     private readonly spec: DoorSpec,
     private readonly heightM: number,
   ) {
-    this.mat = spec.wooden ? WOOD_DOOR : GLASS_DOOR;
+    this.mat = spec.wooden ? (spec.light ? OAK_DOOR : WOOD_DOOR) : GLASS_DOOR;
     const along = spec.y1 - spec.y0;
     const cx = (spec.x0 + spec.x1) / 2;
     const h = Math.min(spec.doorHeightM ?? heightM * 0.92, heightM - 0.05);

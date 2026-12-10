@@ -2,7 +2,7 @@ import { CLIPS } from '../animation/clips';
 import { solveSkeleton } from '../animation/skeleton';
 import { resolveAnimation } from '../characters/resolve';
 import { playableFighters } from '../characters/roster';
-import { type CharacterLibrary, HEAD_STYLES } from '../characters/schema';
+import type { CharacterLibrary } from '../characters/schema';
 import { defaultPart, PART_LIBRARY, partDef } from '../data/skins/part-library';
 import { accessoriesOf, mergeAccessories } from './copy-accessories';
 import type { CustomAbility } from './custom-ability';
@@ -45,6 +45,8 @@ import {
   startFrom,
 } from './custom-fighter';
 
+import { FEATURELESS_HEADS } from './roster-reference';
+
 /** What the Builder pane needs from the page: the library to build on, the saved list, and a way to save and test. */
 export interface BuilderOptions {
   library(): CharacterLibrary;
@@ -71,6 +73,18 @@ const SLOT_LABEL: Record<AbilitySlot, string> = {
   a5: 'Ability 5',
   ult: 'Ultimate',
 };
+
+/**
+ * The roster reference (owner, 10/12/2026): every new fighter is built on existing roster fighters, so it keeps their construction, outline and shading, and
+ * its head is always plain. Names the fighters the roster measures were taken from.
+ */
+function referenceNote(lib: CharacterLibrary): string {
+  const names = playableFighters(lib)
+    .slice(0, 6)
+    .map((c) => c.displayName)
+    .join(', ');
+  return `Roster reference: new fighters copy the build, outline, shading and proportions of the existing roster (${names} and the rest), stay within their height, and always have a plain head with no eyes, mouth or mask.`;
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -139,6 +153,7 @@ export class BuilderPane {
     create.dataset.builder = 'create';
     out.push(row, create);
 
+    out.push(el('p', 'ac-small', referenceNote(lib)));
     const items = el('div', 'ac-scroll');
     for (const f of list) {
       const r = el('div', `ac-row ac-item${f.id === this.selected ? ' on' : ''}`);
@@ -320,7 +335,7 @@ export class BuilderPane {
     head.dataset.builder = 'head';
     head.setAttribute('aria-label', 'Head style');
     head.append(new Option("Base fighter's head", ''));
-    for (const h of HEAD_STYLES) head.append(new Option(h[0]!.toUpperCase() + h.slice(1), h));
+    for (const h of FEATURELESS_HEADS) head.append(new Option(h[0]!.toUpperCase() + h.slice(1), h));
     head.value = f.head ?? '';
     head.addEventListener('change', () =>
       this.update(f, { head: (head.value || null) as CustomFighter['head'] }, true),

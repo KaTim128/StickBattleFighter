@@ -274,6 +274,7 @@ export function resolveCharacter(id: string, lib: CharacterLibrary): FighterDef 
       ...(def.rig.glow ? { glow: colour(def.rig.glow) } : {}),
       ...(def.rig.parts ? { parts: cleanParts(def.rig.parts) } : {}),
       ...(def.rig.skinColour ? { skinColour: colour(def.rig.skinColour) } : {}),
+      ...(def.rig.featureless ? { featureless: true } : {}),
     },
     stats: {
       maxHp: stats.maxHp,

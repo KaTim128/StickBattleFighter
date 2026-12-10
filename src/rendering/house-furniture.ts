@@ -34,6 +34,14 @@ export function aged(colour: number, k = 1): number {
   return shade(mix(colour, 0x5a5248, 0.34), 0.78 * k);
 }
 
+/** A well-kept piece (the bright penthouse): its own colour, with only the slight lift a lit surface gets. */
+function fresh(colour: number, k = 1): number {
+  return shade(colour, Math.min(1.08, k));
+}
+
+/** The tone applied to this piece's colours: aged for the dark Hide and Seek house, fresh for a clean one. Set for the length of one `drawInto` call. */
+let tone: (colour: number, k?: number) => number = aged;
+
 /** A seed from a furniture id, so each piece wears differently but the same every time. */
 function seedOf(f: FurnitureDef): number {
   let h = 17;
@@ -56,7 +64,10 @@ export function drawInto(
   all: readonly FurnitureDef[],
   walls: readonly Rect[],
   facingOverride?: Facing,
+  /** A clean, well-kept piece: drawn in its own colours instead of the aged ones. */
+  clean = false,
 ): Graphics {
+  tone = clean ? fresh : aged;
   const facing = facingOverride ?? facingFor(f, all, walls);
   const w = f.x1 - f.x0;
   const d = f.y1 - f.y0;
@@ -68,8 +79,8 @@ export function drawInto(
   const B = (x0: number, y0: number, x1: number, y1: number, z0: number, z1: number, look: Look): void => {
     isoBlock(g, x0, y0, x1, y1, z0, z1, {
       ...look,
-      colour: aged(look.colour),
-      ...(look.top ? { top: aged(look.top, 1.1) } : {}),
+      colour: tone(look.colour),
+      ...(look.top ? { top: tone(look.top, 1.1) } : {}),
     });
   };
   // A piece whose front faces away from the camera (a wardrobe against the south wall) shows its plain back.
@@ -149,14 +160,14 @@ export function drawInto(
       const cy = (f.y0 + f.y1) / 2;
       isoCylinder(g, cx, cy, 0, 0.17, 0.04, 0x2a2622);
       isoBlock(g, cx - 0.025, cy - 0.025, cx + 0.025, cy + 0.025, 0.04, h - 0.35, {
-        colour: aged(0x6a5a3a),
+        colour: tone(0x6a5a3a),
         edge: 0.3,
       });
       // A shade that glows weakly: warm, dim, a little crooked.
       const top = iso(cx, cy, h - 0.35);
       const bot = iso(cx, cy, h);
       g.poly([top.x - 0.12, top.y, top.x + 0.12, top.y, bot.x + 0.2, bot.y, bot.x - 0.2, bot.y]).fill({
-        color: aged(0xe8d28a, 1.1),
+        color: tone(0xe8d28a, 1.1),
         alpha: 0.96,
       });
       g.ellipse(bot.x, bot.y, 0.2, 0.2 * 0.5).fill({ color: 0xffe6a0, alpha: 0.4 });
@@ -421,12 +432,12 @@ export function drawInto(
       break;
     case 'garden-table':
       withMaterial('metal', () => {
-        isoCylinder(g, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 0, 0.05, h - 0.04, aged(0x8a8f94));
-        isoCylinder(g, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, h - 0.04, Math.min(w, d) * 0.5, 0.04, aged(c));
+        isoCylinder(g, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 0, 0.05, h - 0.04, tone(0x8a8f94));
+        isoCylinder(g, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, h - 0.04, Math.min(w, d) * 0.5, 0.04, tone(c));
       });
       break;
     case 'barbecue':
-      isoCylinder(g, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 0.3, Math.min(w, d) * 0.5, h - 0.3, aged(0x2a2c30));
+      isoCylinder(g, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 0.3, Math.min(w, d) * 0.5, h - 0.3, tone(0x2a2c30));
       B(f.x0 + 0.05, f.y0 + 0.05, f.x0 + 0.1, f.y0 + 0.1, 0, 0.3, { colour: 0x2a2c30 });
       B(f.x1 - 0.1, f.y1 - 0.1, f.x1 - 0.05, f.y1 - 0.05, 0, 0.3, { colour: 0x2a2c30 });
       break;
@@ -434,7 +445,7 @@ export function drawInto(
       car(f, B);
       break;
     case 'bin':
-      isoCylinder(g, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 0, Math.min(w, d) * 0.5, h, aged(0x4a5a4a));
+      isoCylinder(g, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 0, Math.min(w, d) * 0.5, h, tone(0x4a5a4a));
       break;
     default:
       B(f.x0, f.y0, f.x1, f.y1, 0, h, { colour: c, top: shade(c, 1.2) });
@@ -654,8 +665,8 @@ function toilet(g: Graphics, f: FurnitureDef): void {
   const d = f.y1 - f.y0;
   const horiz = w <= d; // the tank is against the back wall (north or west)
   const tank = horiz ? ([f.x0, f.y0, f.x1, f.y0 + d * 0.3] as const) : ([f.x0, f.y0, f.x0 + w * 0.3, f.y1] as const);
-  isoBlock(g, tank[0], tank[1], tank[2], tank[3], 0.4, f.heightM + 0.25, { colour: aged(0xd8d6cf), edge: 0.45 });
-  isoCylinder(g, cx, horiz ? cy + d * 0.12 : cy, 0, Math.min(w, d) * 0.3, 0.2, aged(0xcfcdc6));
+  isoBlock(g, tank[0], tank[1], tank[2], tank[3], 0.4, f.heightM + 0.25, { colour: tone(0xd8d6cf), edge: 0.45 });
+  isoCylinder(g, cx, horiz ? cy + d * 0.12 : cy, 0, Math.min(w, d) * 0.3, 0.2, tone(0xcfcdc6));
   isoCylinder(
     g,
     cx + (horiz ? 0 : w * 0.1),
@@ -663,7 +674,7 @@ function toilet(g: Graphics, f: FurnitureDef): void {
     0.2,
     Math.min(w, d) * 0.46,
     0.22,
-    aged(0xd8d6cf),
+    tone(0xd8d6cf),
   );
   const lid = iso(cx + (horiz ? 0 : w * 0.1), cy + (horiz ? d * 0.12 : 0), 0.42);
   g.ellipse(lid.x, lid.y, Math.min(w, d) * 0.36, Math.min(w, d) * 0.18).fill(0x3a3f40);
@@ -721,7 +732,8 @@ function bed(g: Graphics, f: FurnitureDef, B: Blk, seed: number, facing: Facing)
   const ph = Math.min(0.75, D * 0.2); // pillow depth
   const blanketFrom = 0.14 + ph + 0.04; // the blanket starts where the pillows end: it is tucked in under them
   // The floor under the bed is in shadow; the frame stands on four legs with a clear gap beneath its rails.
-  const FRAME = 0x4a3a2a;
+  const bright = tone === fresh;
+  const FRAME = bright ? 0xb89466 : 0x4a3a2a;
   const under = [R(0.05, L - 0.05, 0.1, D - 0.05)].map((q) => [
     iso(q[0], q[1]),
     iso(q[2], q[1]),
@@ -747,7 +759,7 @@ function bed(g: Graphics, f: FurnitureDef, B: Blk, seed: number, facing: Facing)
   add(R(0.04, L - 0.04, 0.12, D - 0.04), BED_RAIL_TOP_M, h, { colour: 0xe6e0d0 }); // the mattress and its sheet
   // Blanket: wider than the mattress so it drapes down the sides, a lighter cuff folded back at the top edge.
   // A blanket with a colour of its own (burgundy or deep green), so it reads against the pale sheet and pillows.
-  const wool = [0x8a3a46, 0x3f6a58, 0x6a4a7a][seed % 3] ?? c;
+  const wool = (bright ? [0xe8e0d0, 0xcdd6d8, 0xe2d2b8] : [0x8a3a46, 0x3f6a58, 0x6a4a7a])[seed % 3] ?? c;
   add(R(-0.05, L + 0.05, blanketFrom, D + 0.03), h - 0.2, h + 0.07, { colour: shade(wool, 1.0) });
   add(R(-0.05, L + 0.05, blanketFrom, blanketFrom + 0.24), h + 0.07, h + 0.12, {
     colour: shade(wool, 1.3),
@@ -790,7 +802,7 @@ function drape(g: Graphics, f: FurnitureDef, seed: number): void {
   const alongX = w >= d;
   const front = alongX ? face.left(f.y1) : face.right(f.x1);
   const [a0, a1] = alongX ? [f.x0, f.x1] : [f.y0, f.y1];
-  const base = aged(f.colour);
+  const base = tone(f.colour);
   const n = Math.max(4, Math.round((a1 - a0) / 0.1));
   for (let i = 0; i < n; i++) {
     const u0 = a0 + ((a1 - a0) / n) * i;
@@ -821,7 +833,7 @@ function bush(g: Graphics, f: FurnitureDef, seed: number): void {
 function tree(g: Graphics, f: FurnitureDef, seed: number): void {
   const cx = (f.x0 + f.x1) / 2;
   const cy = (f.y0 + f.y1) / 2;
-  isoBlock(g, f.x0 + 0.1, f.y0 + 0.1, f.x1 - 0.1, f.y1 - 0.1, 0, 2.4, { colour: aged(0x5a4630), edge: 0.35 });
+  isoBlock(g, f.x0 + 0.1, f.y0 + 0.1, f.x1 - 0.1, f.y1 - 0.1, 0, 2.4, { colour: tone(0x5a4630), edge: 0.35 });
   const top = iso(cx, cy, f.heightM - 0.4);
   // A bare, heavy crown: dark clumps with gaps, so it reads as dead and menacing.
   for (const [dx, dy, r, k] of [

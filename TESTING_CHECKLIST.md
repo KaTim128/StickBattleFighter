@@ -1094,3 +1094,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Integration `online-finisher.test.ts` (server decision reaches the loser's phone; none when the winner was down).
 - [x] Browser screenshots of Inferno, Titan, Necro, Vesper, Gutrot finishers on desktop.
 - [ ] Owner checks: every finisher by eye and ear on a phone; two real players online; tournament, 2v2 and Tag Team finishes.
+
+## Gutrot model and penthouse House (10/12/2026)
+- [x] Gutrot idle, walk (both ways) and attack screenshots from the Office gameplay camera: plain featureless head (no eyes, mouth or teeth), arms and hands clear of the belly, about Bohemeth's height and below Titan's; compared side by side with Titan and Bohemeth.
+- [x] House fight arena screenshots at 1280x720, 1600x900, 2400x1100 and 667x375: bright daylight, sky and city, sunlit floor, wall art, no console errors; the existing house-fight, door-navigation and furniture tests still pass (layout and colliders unchanged).
+- [ ] Owner checks: Gutrot's damage, knockdown and victory poses; the House on a real phone and for frame rate; Gutrot in the Colosseum and the yard.
+- [x] Unit `tests/unit/builder/roster-reference.test.ts`: Gutrot's skin has no eyes and he is no taller than Titan; a custom fighter carries the featureless flag, a face head becomes the plain round head, the roster measures and references work.
+- [ ] Owner checks: a Generator fighter and a Builder fighter built on Titan and on Shroud show no eyes or mask in a real fight; glasses (an old owner-approved accessory part) remain available in the Builder: say if they should go too.

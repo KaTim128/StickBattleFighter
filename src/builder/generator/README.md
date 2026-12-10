@@ -10,3 +10,4 @@ AI Stickman Generator for the admin Stickman Builder (TD-251). Free and offline:
 - `generator-pane.ts`: the admin UI.
 
 Owner: Master Developer. Key interface: `generate`, `planEdit`, `applyPlan`, `designToRecords`.
+- `../roster-reference.ts`: the permanent visual reference (TD-254). Every generated fighter is built on a roster fighter and named against its nearest roster references; heads are always plain and featureless (no eyes, mouth or mask).

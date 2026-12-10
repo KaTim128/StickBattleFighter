@@ -85,6 +85,11 @@ export interface PremiumSkin {
   readonly chestPanel?: number;
   /** A round ball at the pelvis, like the mannequin joints (Titan). */
   readonly pelvisBall?: boolean;
+  /**
+   * A hugely heavy build (Gutrot, owner 10/12/2026): the head is drawn after the arms so a shoulder or fist never hides it, over a broad hunched shoulder mass
+   * and a heavier trunk. The head itself stays plain and featureless like every fighter's.
+   */
+  readonly heavyBuild?: boolean;
   /** One glowing eye on the round head (Titan's reference: a white slanted eye). */
   readonly eye?: number;
   /** Two glowing eyes (Gutrot: yellow-green, owner 10/12/2026). */
@@ -217,7 +222,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     eye: 0xffffff,
   },
   // Gutrot (owner, 10/12/2026): an extremely large, bloated undead; decaying grey-green skin (greyer than Rawa's swamp green), a massive belly with the raw
-  // muscle showing through, broad shoulders, thick limbs, torn trousers and glowing yellow-green eyes.
+  // muscle showing through, broad shoulders, thick limbs and torn trousers. A plain featureless head like every fighter's (owner, 10/12/2026, later).
   rotten: {
     palette: {
       outline: 0x151a14,
@@ -233,7 +238,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       lava: null,
       glow: null,
     },
-    bulk: 1.85,
+    bulk: 1.5,
     muscle: 1.6,
     gear: {
       shoulder: 'none',
@@ -246,9 +251,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-    eyes: 0xd6f23a,
-    belly: { size: 1.25, exposed: 0xa34a48, torn: 0x2a1c1a },
-    garment: { hem: 'tattered', cloth: [0x464b3c, 0x666c58, 0x2b2e25] },
+    belly: { size: 1.4, exposed: 0xa34a48, torn: 0x2a1c1a },
+    heavyBuild: true,
   },
   // The Ripper (Gutrot's pouncer, owner 10/12/2026): a lean blue hooded zombie with a ragged hem.
   ghoul: {
@@ -1319,7 +1323,10 @@ export class PremiumModel {
       if (this.skin.tassets) this.tassets(g, s);
     }
     const hs = this.skin.head;
-    if (hs === 'crest' || hs === 'brute') this.head(g, fire, s, hs);
+    // A heavy build's head is drawn after the arms so a shoulder or fist never hides it.
+    const lateHead = this.skin.heavyBuild === true;
+    if (!lateHead && (hs === 'crest' || hs === 'brute')) this.head(g, fire, s, hs);
+    else if (lateHead) this.neck(g, s);
     else if (hs === 'cowl' || hs === 'mask') this.hooded(g, fire, s, hs);
     else if (hs === 'egg') this.egg(g, s);
     else if (hs === 'gasmask') this.gasMask(g, fire, s);
@@ -1342,6 +1349,7 @@ export class PremiumModel {
     }
     if (s.armFront2) this.arm(g, fire, s.armFront2, false);
     this.arm(g, fire, s.armFront, false);
+    if (lateHead) this.head(g, fire, s, 'brute');
     if (this.skin.cape) this.formalDress(g, s);
     if (this.skin.gauntlets) this.gauntlet(g, fire, s.armFront, false);
     if (this.skin.ink === 'beast') {
@@ -3618,7 +3626,8 @@ export class PremiumModel {
    * a belt, a bone ribcage plate and a molten core.
    */
   private torso(g: Graphics, fire: Graphics, s: Skel): void {
-    const w = this.st.w * (this.st.bodyWidthK ?? 1);
+    // Gutrot's torso is broader than the limb width alone gives: broad shoulders over a heavy trunk.
+    const w = this.st.w * (this.st.bodyWidthK ?? 1) * (this.skin.heavyBuild ? 1.2 : 1);
     const m = this.skin.muscle;
     const base = s.pelvis;
     const top = s.chest;
@@ -3701,6 +3710,31 @@ export class PremiumModel {
       return { x: p.x + u.nx * w * n * fwd, y: p.y + u.ny * w * n * fwd };
     };
     if (brute) this.bruteDefinition(g, at, w);
+    if (this.skin.heavyBuild) {
+      // The hunched, heavy shoulder mass: a broad hump over the upper back and chest so the head sits on shoulders rather than a thin stack.
+      const hump = at(0.9, -0.05);
+      const hx = u.nx * fwd;
+      const hy = u.ny * fwd;
+      oval(g, hump, hx, hy, w * 1.55 + w * 0.16, w * 0.95 + w * 0.16, this.c(this.P.outline));
+      oval(g, hump, hx, hy, w * 1.55, w * 0.95, this.c(this.P.skin));
+      oval(
+        g,
+        { x: hump.x + this.lx * w * 0.25, y: hump.y + this.ly * w * 0.25 },
+        hx,
+        hy,
+        w * 1.0,
+        w * 0.5,
+        this.c(this.P.skinLit),
+        0.6,
+      );
+      // Decay: dark blotches of rot and one raw, torn patch of exposed muscle on the shoulder.
+      for (const [k, n, rx, ry, colour, alpha] of [
+        [0.78, 0.45, 0.5, 0.28, this.P.skinShade, 0.55],
+        [0.6, -0.5, 0.38, 0.24, this.P.skinShade, 0.5],
+        [0.95, 0.75, 0.2, 0.11, 0xa34a48, 0.85],
+      ] as const)
+        oval(g, at(k, n), hx, hy, w * rx, w * ry, this.c(colour), alpha);
+    }
     if (this.skin.chestPanel !== undefined && !this.st.profile) {
       // The light chest panel: from the collar down to a point above the navel, shaded like the skin.
       // A white panel slanting from the collar across the near pectoral down to the abdomen.
@@ -3796,7 +3830,7 @@ export class PremiumModel {
     if (this.skin.belly) {
       // The bloated belly: a huge round mass hanging in front of the hips, split open with raw muscle showing and ragged tears across it.
       const bl = this.skin.belly;
-      const c = at(0.2, 0.62 * bl.size);
+      const c = at(this.skin.heavyBuild ? 0.3 : 0.2, (this.skin.heavyBuild ? 0.8 : 0.62) * bl.size);
       const rx = w * 1.1 * bl.size;
       const ry = w * 0.95 * bl.size;
       const nx = u.nx * fwd;
