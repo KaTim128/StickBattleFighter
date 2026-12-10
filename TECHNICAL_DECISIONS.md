@@ -2010,3 +2010,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Reson Dissonance: 3 s stun and 7 m radius are code defaults (owner decision), description and test updated.
 - AI (`fighter-brain.ts`): a climb jump that lands within 1.4 m of its take-off, still below the goal, counts as failed; after two, it detours sideways and back for 1.4 s before trying again.
 - `PROTOCOL_VERSION` 30 to 31. Not verified: two-player online play, real phones.
+
+### TD-260 (12/12/2026): Quarrion kung-fu animation set
+- Idle style `quarry` replaced by `kungfu` (`greybox-motion.ts`: bow stance, weight rocking, guard hands; own walk pose and `KUNGFU_RUN` run style); `animation-profile.json` maps Idle, FightingStance and Turn to `proc.idle.kungfu`.
+- Strike clips `quarrion.jab/cross/hook/slam/maul/stomp` rewritten as open-palm thrusts, tiger-claw sweep, two-palm drive, spinning elbow and flying kick. Presentation only: hit timing and reach unchanged, no protocol bump.
+- Select-screen stance updated; `tests/unit/animation/kung-fu.test.ts` guards the style mapping and bent arms.
+- Not verified: real phones. Cast poses in `ability-poses.ts` still use the older stance.

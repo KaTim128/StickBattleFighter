@@ -141,7 +141,7 @@ export type IdleStyle =
   | 'crawler'
   | 'bruiser'
   | 'rotting'
-  | 'quarry'
+  | 'kungfu'
   | 'prowl';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
@@ -169,7 +169,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.crawler') return 'crawler';
   if (clipId === 'proc.idle.bruiser') return 'bruiser';
   if (clipId === 'proc.idle.rotting') return 'rotting';
-  if (clipId === 'proc.idle.quarry') return 'quarry';
+  if (clipId === 'proc.idle.kungfu') return 'kungfu';
   if (clipId === 'proc.idle.prowl') return 'prowl';
   return 'boxer';
 }
@@ -642,41 +642,68 @@ function rottingIdle(timeS: number, bones: BoneLengths): Pose {
 }
 
 /**
- * QUARRY (Quarrion, owner 11/12/2026): a rooted earthbender's stance. Feet wide and low like a man bracing on bedrock, knees bent, fists held at the belt and the chest square
- * to the foe; he breathes slowly and shifts his weight from one foot to the other, never bouncing.
+ * KUNG FU (Quarrion, owner 12/12/2026: a kung-fu fighting stance, natural combat movement, arms slightly bent, knees bent only in the stance): a low, balanced bow
+ * stance with the lead foot well forward and the rear foot braced behind it, the lead hand an open palm held out at chest height, the rear hand drawn guard-close
+ * at the ribs, the chest turned a little to the foe. He breathes, rocks his weight between the feet and lets the lead palm drift like a man reading his opponent.
  */
-export const QUARRY_STANCE = { lean: -4, pelvisM: 0.74, leadFootX: 0.26, rearFootX: -0.28 } as const;
+export const KUNGFU_STANCE = { lean: -7, pelvisM: 0.7, leadFootX: 0.34, rearFootX: -0.3 } as const;
 
-function quarryIdle(timeS: number, bones: BoneLengths): Pose {
-  const shift = Math.sin(timeS * TAU * 0.3);
-  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.4);
-  const s = QUARRY_STANCE;
+function kungfuIdle(timeS: number, bones: BoneLengths): Pose {
+  const rock = Math.sin(timeS * TAU * 0.33); // the weight rocking from the rear foot to the lead
+  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.42);
+  const drift = Math.sin(timeS * TAU * 0.55 + 0.8); // the open palm's slow wave
+  const s = KUNGFU_STANCE;
   return {
-    lean: deg(s.lean + shift * 1.2),
-    head: deg(2 - shift * 2),
-    armFront: armIk(0.34 + shift * 0.015, 0.7 - breath * 0.012, bones.upperArm, bones.foreArm),
-    armBack: armIk(0.16 - shift * 0.015, 0.66 - breath * 0.01, bones.upperArm, bones.foreArm),
-    legFront: legIk(s.leadFootX, s.pelvisM - 0.01 * Math.max(0, shift), bones.thigh, bones.shin),
-    legBack: legIk(s.rearFootX, s.pelvisM - 0.01 * Math.max(0, -shift), bones.thigh, bones.shin),
+    lean: deg(s.lean + rock * 1.6),
+    head: deg(3 - rock * 1.5),
+    // The lead arm reaches out, elbow soft; the rear hand sits guard-close at the chest, forearm up, never over the face.
+    armFront: { root: deg(62 + drift * 4 + breath * 1.5), bend: deg(34 + drift * 5) },
+    armBack: { root: deg(34 + breath * 2), bend: deg(106 - drift * 3) },
+    legFront: legIk(
+      s.leadFootX + rock * 0.02,
+      s.pelvisM - 0.012 * Math.max(0, rock) - 0.004 * breath,
+      bones.thigh,
+      bones.shin,
+    ),
+    legBack: legIk(
+      s.rearFootX + rock * 0.02,
+      s.pelvisM - 0.012 * Math.max(0, -rock) - 0.004 * breath,
+      bones.thigh,
+      bones.shin,
+    ),
   };
 }
 
-/** Quarrion's walk: a grounded, deliberate stride; each foot set down flat and hard, the body low and level, the fists swinging little. */
-function quarryWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
+/** Kung-fu walk: upright and light, a flowing step with the knees only softly bent, the lead palm kept out and the rear hand at the guard, the arms bent and quiet. */
+function kungfuWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: 0.7,
-    bob: 0.01,
-    plant: 0.045,
-    leadX: 0.1,
-    rearX: -0.12,
-    reach: 0.14 * k,
-    lift: 0.03,
+    pelvisM: 0.77,
+    bob: 0.02,
+    leadX: 0.16,
+    rearX: -0.2,
+    reach: 0.2 * k,
+    lift: 0.06,
     lean: -6,
-    sway: 4,
+    sway: 2,
     head: 2,
-    arms: { lead: { x: 0.4, y: 0.62 }, rear: { x: 0.2, y: 0.6 }, swingX: 0.08, swingY: 0.04 },
+    arms: { lead: { x: 0.28, y: 0.32 }, rear: { x: 0.14, y: 0.34 }, swingX: 0.05, swingY: 0.03 },
   });
 }
+
+/** Kung-fu run: a tall, springy stride (knees not deeply bent), the arms pumping short and bent with the palms loosely open. */
+const KUNGFU_RUN: RunStyle = {
+  pelvisM: 0.7,
+  bob: 0.035,
+  reachM: 0.32,
+  pushM: 0.34,
+  stance: 0.38,
+  swingLiftM: 0.38,
+  lean: -12,
+  drive: 4,
+  head: 3,
+  pumpFront: { shoulder: 48, elbow: 100 },
+  pumpBack: { shoulder: -28, elbow: 85 },
+};
 
 /** Gutrot's shamble: each heavy foot dragged forward and dropped, the whole body sinking into it and rolling to the side, the arms swinging loose. */
 function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
@@ -697,7 +724,7 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
 
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
   if (style === 'rotting') return rottingIdle(timeS, bones);
-  if (style === 'quarry') return quarryIdle(timeS, bones);
+  if (style === 'kungfu') return kungfuIdle(timeS, bones);
   if (style === 'prowl') return prowlIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
   if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');
@@ -887,7 +914,7 @@ export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'heavyweight') return heavyWalkPose(phase, bones, k);
   if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
-  if (style === 'quarry') return quarryWalkPose(phase, bones, k);
+  if (style === 'kungfu') return kungfuWalkPose(phase, bones, k);
   if (style === 'prowl') return prowlGait(phase, bones, k, false);
   if (style === 'magician') {
     // A strut with a flourish: high light steps, chest out, the wand arm sweeping up and out with each stride.
@@ -1476,11 +1503,13 @@ const runStyleFor = (style: IdleStyle, sprint: boolean): RunStyle =>
                     ? sprint
                       ? HEAVY_SPRINT
                       : HEAVY_RUN
-                    : style === 'stalker'
-                      ? STALKER_RUN
-                      : sprint
-                        ? SPRINT_STYLE
-                        : RUN;
+                    : style === 'kungfu'
+                      ? KUNGFU_RUN
+                      : style === 'stalker'
+                        ? STALKER_RUN
+                        : sprint
+                          ? SPRINT_STYLE
+                          : RUN;
 
 /** POWER RUN: the running cycle at a run. */
 export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {

@@ -12,6 +12,14 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '12/12/2026',
+    title: 'Quarrion kung-fu style',
+    items: [
+      'Quarrion now fights like a kung-fu earthbender: a low bow stance with an open lead palm and a guard hand, upright walk and run with bent arms.',
+      'His punches are open-palm thrusts, a tiger-claw sweep, a two-palm drive, a spinning elbow and a flying kick; the fighter select stance matches.',
+    ],
+  },
+  {
+    date: '12/12/2026',
     title: 'Ground Step, Shatterwave, minions, Dissonance',
     items: [
       'Quarrion Ground Step: separate rocky walls in a straight line with a clear gap between each, uneven like broken mountain rock. Each wall is solid, hits whoever it rises under, knocks them down and throws them clear.',
