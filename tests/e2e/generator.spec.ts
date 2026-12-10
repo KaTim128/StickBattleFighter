@@ -80,5 +80,12 @@ test('AI Stickman Generator: describe, edit one thing, regenerate with approval,
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   expect(page.url()).toContain(`character=${made.id}`);
   expect(page.url()).toContain('opponent=inferno');
+
+  // Settings in the test fight has a way back to the creator page it came from (and the title is not where it lands).
+  expect(page.url()).toContain('creator');
+  await page.locator('.settings-button').click();
+  await expect(page.locator('.settings-creator')).toBeVisible();
+  await page.locator('.settings-creator').click();
+  await expect(page.locator('[data-gen="description"]')).toBeVisible({ timeout: slow(60_000) });
   expect(errors).toEqual([]);
 });

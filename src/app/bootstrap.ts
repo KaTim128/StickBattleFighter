@@ -1261,6 +1261,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     {
       leave: () => leave(),
       lobby: onlineLobby ? () => onlineLobby?.() : undefined,
+      // A test fight started from the admin Stickman Creator returns to that page (the Builder tab), not the title.
+      creator:
+        params.has('creator') && isAdminName(playerName)
+          ? () => {
+              window.location.search = params.has('mute') ? '?home&creator&mute' : '?home&creator';
+            }
+          : undefined,
       fighterControls: () => openActiveFighterControls(),
       // Open Zone only (owner plan O1): the fighter can be changed on the spot, as often as wanted.
       changeCharacter:
@@ -1421,7 +1428,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       testFight: (id, opponent) => {
         // `play` skips the menu and goes straight into the fight (the fighter is read from this device's saved list).
         const against = opponent ? `&opponent=${encodeURIComponent(opponent)}` : '';
-        window.location.search = `?character=${encodeURIComponent(id)}${against}&scene=training-yard&play`;
+        window.location.search = `?character=${encodeURIComponent(id)}${against}&scene=training-yard&play&creator`;
       },
     },
     lorePublisher: new LorePublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
@@ -1962,6 +1969,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     scene instanceof FightArenaScene &&
     ((!automated && !params.has('play')) || params.has('home') || params.has('lobby'));
   if (menuFirst) front.setOpen(true, 'title');
+  // Back from a Stickman Creator test fight: straight into the Builder tab of the Fighters workspace.
+  if (menuFirst && params.has('creator') && isAdminName(playerName)) {
+    front.setOpen(false);
+    adminConsole.open('fighters', 'builder');
+  }
   // A phone starts on a TAP TO PLAY screen whose tap takes the whole screen (owner, 03/12/2026); automated browsers skip it like they skip fullscreen.
   if (menuFirst && fullscreenWanted && needsTapToPlay(touchDevice)) showTapToPlay();
   // Back from an online match: straight into the multiplayer lobby, which rejoins the same room.

@@ -25,6 +25,8 @@ export class SettingsPanel {
       /** Online fights only: back to the multiplayer lobby, in the same room (Main Menu goes to the title instead, owner 05/12/2026). */
       lobby?: () => void;
       fighterControls?: () => void;
+      /** A test fight opened from the admin Stickman Creator: back to the creator page it came from. */
+      creator?: () => void;
       changeCharacter?: () => void /** Change Character shows only while this is true (Open Zone, owner 02/12/2026). */;
       canChangeCharacter?: () => boolean;
     } = {},
@@ -76,6 +78,7 @@ export class SettingsPanel {
           <button type="button" class="settings-change-character" hidden>Change Character</button>
           <button type="button" class="settings-fighter-keys">Change Fighter Keybinds</button>
           <button type="button" class="settings-lobby" hidden>Back to Lobby</button>
+          <button type="button" class="settings-creator" hidden>Back to Fighter Creator</button>
           <button type="button" class="settings-leave">Main Menu</button>
         </div>
       </div>`;
@@ -97,6 +100,12 @@ export class SettingsPanel {
     lobby.addEventListener('click', () => {
       this.setOpen(false);
       actions.lobby?.();
+    });
+    const creator = this.root.querySelector<HTMLButtonElement>('.settings-creator')!;
+    creator.hidden = !actions.creator;
+    creator.addEventListener('click', () => {
+      this.setOpen(false);
+      actions.creator?.();
     });
     keys.hidden = !actions.fighterControls;
     leave.addEventListener('click', () => {

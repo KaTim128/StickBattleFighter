@@ -171,10 +171,10 @@ export class AdminConsole {
   }
 
   /** Open the console; `ws` picks the workspace (the Dashboard by default, the Fighters one when fighter settings return here). */
-  open(ws: WorkspaceId = 'dashboard'): void {
+  open(ws: WorkspaceId = 'dashboard', tab?: AdminTab): void {
     this.open_ = true;
     this.root.hidden = false;
-    this.showWorkspace(ws);
+    this.showWorkspace(ws, tab);
     this.o.onOpenChange?.(true);
   }
 

@@ -1081,3 +1081,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Integration `generator.test.ts` (real fight scene: slot abilities and ultimate cast, summon recipe raises five named minions, cloud wears the dummy down, every theme builds).
 - [x] e2e desktop and mobile `generator.spec.ts` (generate, plan before apply, only the arms change, regenerate waits for approval, restore, publish needs confirmation, preview opens a fight against Inferno).
 - [ ] Owner checks: real phone use of the generator pane; descriptions outside the vocabulary (it should list them); play a generated fighter for balance; the fifth ability needs a loadout swap.
+- [x] e2e `generator.spec.ts`: a Stickman Creator test fight has Back to Fighter Creator in Settings, which returns to the Builder tab (not the title).

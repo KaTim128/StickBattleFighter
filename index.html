@@ -1458,7 +1458,7 @@
         --ui-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         --ui-font-head: 'Arial Black', Impact, system-ui, sans-serif;
       }
-      .ui-btn, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn) {
+      .ui-btn, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn) {
         --btn-bg: linear-gradient(#2a3342, #181e29);
         --btn-fg: var(--ui-text);
         --btn-edge: var(--ui-border-gold);
@@ -1469,12 +1469,12 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 3px 0 rgba(0, 0, 0, 0.55);
         cursor: pointer; transition: transform 0.06s linear, filter 0.12s linear, box-shadow 0.06s linear;
       }
-      .ui-btn:hover:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
-      .ui-btn:active:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):active:not(:disabled) {
+      .ui-btn:hover:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
+      .ui-btn:active:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):active:not(:disabled) {
         transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35), 0 1px 0 rgba(0, 0, 0, 0.55); filter: brightness(0.94);
       }
-      .ui-btn:disabled, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
-      .ui-btn:focus-visible, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+      .ui-btn:disabled, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
+      .ui-btn:focus-visible, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
       /* Variants. */
       .ui-btn--primary, :is(.fe-go, .tn-fight, .tn-skip-all) { --btn-bg: linear-gradient(#ffa866, #e86f1f); --btn-fg: #1b120a; --btn-edge: #ffd9a8; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
       .ui-btn--secondary { --btn-bg: linear-gradient(#5a3fb0, #3a2680); --btn-edge: #b9a2ff; }
