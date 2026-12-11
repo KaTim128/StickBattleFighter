@@ -1,5 +1,19 @@
 {
   "fighters": {
+    "aerion": {
+      "abilities": {
+        "a1": {
+          "payload.damage": 90
+        },
+        "ult": {
+          "delivery.hail.payload.damage": 35
+        }
+      },
+      "stats": {
+        "defence": 0.95,
+        "maxHp": 930
+      }
+    },
     "crazella": {
       "definition": {
         "displayName": "Stacey"
@@ -8,6 +22,17 @@
     "goliath": {
       "stats": {
         "power": 1.1
+      }
+    },
+    "kenshiro": {
+      "abilities": {
+        "a1": {
+          "description": "Slides along the floor for a very short distance, slicing through any opponent in his path. An opponent at 15% health or less takes 90% more damage.",
+          "payload.finisher.bonus": 0.9
+        },
+        "a5": {
+          "payload.damage": 70
+        }
       }
     },
     "magix": {
@@ -33,13 +58,16 @@
     },
     "rampage": {
       "abilities": {
+        "a2": {
+          "payload.damage": 120
+        },
         "ult": {
           "delivery.outgoingDamageFactor": 1.12,
           "delivery.sizeFactor": 1.2
         }
       },
       "stats": {
-        "defence": 1.25
+        "defence": 1.3
       }
     },
     "rawa": {
