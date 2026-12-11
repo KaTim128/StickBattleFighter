@@ -144,6 +144,15 @@ describe('Goliath', () => {
     expect(flurryS).toBeLessThan(8.1);
     expect(upperSeen).toBe(true); // he stood next to the dummy
     expect(close.foe().combatant.hp).toBeLessThan(hp0);
+    // The barrage's own blows never refill the meter: it ends and stays ended until he charges it again (owner, 14/12/2026).
+    let again = 0;
+    for (let i = 0; i < 180; i++) {
+      steerAtFoe(close);
+      close.run(STEP);
+      if (close.me().caster?.cast?.def.id === 'relentlessBarrage') again++;
+    }
+    expect(again).toBe(0);
+    expect(close.me().caster!.meterFull).toBe(false);
     close.scenes.clear();
 
     // With nobody inside 1.4 m the blows stay plain punches.

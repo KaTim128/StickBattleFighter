@@ -256,6 +256,8 @@ export class AdminConsole {
     this.open_ = true;
     this.root.hidden = false;
     this.trail.length = 0;
+    // A phone starts with the section list tucked away (icons only in landscape, hidden in portrait), so the page itself gets the screen.
+    if (this.compactScreen()) this.root.classList.add('ac-collapsed');
     this.showWorkspace(ws, tab, view);
     this.o.onOpenChange?.(true);
   }
@@ -303,6 +305,11 @@ export class AdminConsole {
     });
   }
 
+  /** A short landscape screen (a phone on its side), where the section list is a column that would take a third of the width: the stylesheet's test for it. */
+  private compactScreen(): boolean {
+    return typeof matchMedia === 'function' && matchMedia('(max-height: 560px) and (orientation: landscape)').matches;
+  }
+
   private showWorkspace(ws: WorkspaceId, tab?: AdminTab, view = ''): void {
     this.ws = ws;
     this.tab = tab ?? defaultTab(ws) ?? this.tab;
@@ -317,6 +324,7 @@ export class AdminConsole {
     void this.mayLeave().then((ok) => {
       if (!ok) return;
       this.trail.length = 0;
+      if (this.compactScreen()) this.root.classList.add('ac-collapsed'); // chosen: give the page the room back
       this.showWorkspace(ws, tab, view);
     });
   }

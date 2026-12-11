@@ -180,6 +180,23 @@ describe('cooldowns and recharge wait for the ability to finish', () => {
     expect(c.meter).toBeGreaterThan(0); // now it fills again
   });
 
+  it('damage dealt or taken while the ultimate runs never refills its meter, so it cannot fire itself again (owner, 14/12/2026)', () => {
+    const c = new AbilityCaster(INFERNO_KIT);
+    c.fillMeter();
+    c.start('ult');
+    const ongoing = new Set([INFERNO_KIT.ult.id]);
+    runWith(c, 0.5, ongoing);
+    c.onDamage(5000, 5000); // every blow of the ultimate, and every blow it takes
+    expect(c.meter).toBe(0);
+    runWith(c, INFERNO_KIT.ult.castS + INFERNO_KIT.ult.recoveryS + 2, ongoing);
+    c.onDamage(5000, 5000);
+    expect(c.meter).toBe(0);
+    runWith(c, 0.1, new Set()); // the ultimate has finished: its cooldown starts
+    expect(c.check('ult', READY)).not.toBeNull();
+    c.onDamage(5000, 5000); // charging again now counts
+    expect(c.meter).toBeGreaterThan(0);
+  });
+
   it('other abilities keep cooling down while one is being executed', () => {
     const c = new AbilityCaster(INFERNO_KIT);
     c.start('a1');

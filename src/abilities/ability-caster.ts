@@ -259,6 +259,8 @@ export class AbilityCaster {
   onDamage(dealt: number, taken: number): void {
     const ch = this.kit.charge;
     if (this.frozen) return;
+    // The ultimate never charges itself: damage dealt or taken while it is being carried out does not refill the meter (it would fire again at once).
+    if (this.pending.has('ult') || this.active?.def.slot === 'ult') return;
     this.meterValue = Math.min(ch.max, this.meterValue + dealt * ch.perDamageDealt + taken * ch.perDamageTaken);
   }
 
@@ -296,6 +298,8 @@ export class AbilityCaster {
       if (stillCasting || ongoing?.has(this.def(slot).id)) continue;
       this.pending.delete(slot);
       this.cooldowns.set(slot, full);
+      // Whatever the ultimate's own blows earned while it ran does not carry over: it has to be charged afresh before it can be used again.
+      if (slot === 'ult') this.meterValue = 0;
     }
     if (!this.frozen)
       for (const s of ABILITY_SLOTS)

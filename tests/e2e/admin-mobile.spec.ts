@@ -55,6 +55,7 @@ for (const size of SIZES) {
     expect(close.width).toBeGreaterThanOrEqual(44);
     expect(close.height).toBeGreaterThanOrEqual(44);
     expect(close.x + close.width).toBeLessThanOrEqual(size.width);
+    // (The cooldown and damage labels on an ability card are read-only facts, not controls, so they are not tap targets.)
     for (const [space, pane, view] of STEPS) {
       const tab = [space, pane, view].filter(Boolean).join(' › ');
       await page.locator('.ac-tab', { hasText: space }).scrollIntoViewIfNeeded();
@@ -66,7 +67,9 @@ for (const size of SIZES) {
       if (view) await page.locator('.ac-view', { hasText: view }).click();
       const sizes = await page.evaluate(() => {
         const out: { what: string; h: number }[] = [];
-        for (const e of document.querySelectorAll<HTMLElement>('.ac-tab, .ac-sub, .ac-btn, .ac-chip, .ac-input'))
+        for (const e of document.querySelectorAll<HTMLElement>(
+          '.ac-tab, .ac-sub, .ac-btn, .ac-chip:not(.ac-facts .ac-chip), .ac-input',
+        ))
           if (e.offsetParent !== null) out.push({ what: e.className, h: e.getBoundingClientRect().height });
         const c = document.querySelector<HTMLElement>('.admin-console')!;
         const b = document.querySelector<HTMLElement>('.ac-body')!;
@@ -79,14 +82,32 @@ for (const size of SIZES) {
     // The page scrolls inside the body (one scroll area), and Close works.
     await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
     await page.locator('.ac-sub', { hasText: 'Combat and fighting' }).click();
-    // Game Configuration keeps its page list and Previous / Next bar in place on tall screens, so the page itself (its stage) is the one scroll area there; on short screens it is the body.
+    // Game Configuration keeps its page list and Previous / Next bar in place on tall screens, so the page itself (its stage) is the one scroll area there; on short screens the whole workspace (`.ac-main`) scrolls as one page.
     expect(
       await page.evaluate(() => {
         const scrolls = (e: Element | null) => !!e && e.scrollHeight > e.clientHeight;
-        return scrolls(document.querySelector('.ac-body')) || scrolls(document.querySelector('.cm-stage'));
+        return (
+          scrolls(document.querySelector('.ac-main')) ||
+          scrolls(document.querySelector('.ac-body')) ||
+          scrolls(document.querySelector('.cm-stage'))
+        );
       }),
     ).toBe(true);
     await page.locator('.ac-close').click();
     await expect(page.locator('.admin-console')).toBeHidden();
   });
 }
+
+test('the open page keeps its orange selected look even while the pointer rests on it (hover must not beat it)', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(slow(90_000));
+  await page.setViewportSize({ width: 805, height: 360 });
+  await openConsole(page);
+  await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
+  const view = page.locator('.ac-view.on').first();
+  await view.hover();
+  const bg = await view.evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(bg).toBe('rgb(255, 138, 61)'); // orange, not the grey hover tint that left dark text on dark grey
+});
