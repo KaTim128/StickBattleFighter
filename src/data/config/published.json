@@ -105,7 +105,6 @@
           "payload.damage": 120
         },
         "ult": {
-          "delivery.damageTakenFactor": 0.2,
           "delivery.outgoingDamageFactor": 1.15,
           "delivery.sizeFactor": 1.2,
           "delivery.speedFactor": 1.2,
