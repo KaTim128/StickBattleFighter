@@ -48,21 +48,41 @@ function boulder(
   spin: number,
 ): void {
   const c = P(x, y, z);
-  const n = 9;
+  // A lump of broken rock: a jagged outline of uneven vertices (its `look` fixes the shape), split into lit and shadowed facets with strata and chips.
+  const n = 11;
   const pts: Point[] = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + spin;
-    const wob = 0.82 + 0.26 * Math.abs(Math.sin(i * (1.7 + look * 0.6) + look));
-    pts.push({ x: c.x + Math.cos(a) * r * wob, y: c.y + Math.sin(a) * r * wob * 0.9 });
+    const wob = 0.72 + 0.42 * jitter(look * 7 + 3, i);
+    pts.push({ x: c.x + Math.cos(a) * r * wob, y: c.y + Math.sin(a) * r * wob * 0.92 });
   }
-  g.poly(pts).fill({ color: SIDE_B });
-  g.poly(pts).stroke({ width: 0.03, color: OUTLINE, alpha: 0.95, join: 'round' });
-  g.circle(c.x - r * 0.25, c.y - r * 0.3, r * 0.62).fill({ color: SIDE_A, alpha: 0.9 });
-  g.circle(c.x - r * 0.38, c.y - r * 0.42, r * 0.3).fill({ color: TOP, alpha: 0.85 });
-  const cut = spin + look;
-  g.moveTo(c.x + Math.cos(cut) * r * 0.2, c.y + Math.sin(cut) * r * 0.2)
-    .lineTo(c.x + Math.cos(cut + 0.5) * r * 0.75, c.y + Math.sin(cut + 0.5) * r * 0.75)
-    .stroke({ width: 0.02, color: OUTLINE, alpha: 0.7 });
+  const flat = pts.flatMap((q) => [q.x, q.y]);
+  g.poly(flat).fill({ color: SIDE_B });
+  const hub = { x: c.x - r * 0.12, y: c.y - r * 0.18 };
+  for (let i = 0; i < n; i++) {
+    const a = pts[i]!;
+    const b = pts[(i + 1) % n]!;
+    // Facets facing the upper left catch the light; the ones turned away fall into shadow.
+    const mid = Math.atan2((a.y + b.y) / 2 - c.y, (a.x + b.x) / 2 - c.x);
+    const facing = Math.cos(mid - Math.PI * 1.25);
+    const color = facing > 0.55 ? TOP : facing > 0 ? 0x9b8e7a : facing > -0.5 ? SIDE_A : DARK;
+    g.poly([a.x, a.y, b.x, b.y, hub.x, hub.y]).fill({ color });
+    g.moveTo(hub.x, hub.y).lineTo(a.x, a.y).stroke({ width: 0.014, color: OUTLINE, alpha: 0.5 });
+  }
+  g.poly(flat).stroke({ width: 0.03, color: OUTLINE, alpha: 0.95, join: 'round' });
+  // Two strata cracks across the body and a chipped corner.
+  for (let i = 0; i < 2; i++) {
+    const a = pts[(2 + i * 4 + look) % n]!;
+    const b = pts[(5 + i * 4 + look) % n]!;
+    g.moveTo(a.x, a.y)
+      .lineTo((a.x + b.x) / 2 + r * 0.1, (a.y + b.y) / 2 - r * 0.06)
+      .lineTo(b.x, b.y)
+      .stroke({ width: 0.016, color: OUTLINE, alpha: 0.6, join: 'round' });
+  }
+  const chip = pts[(look + 1) % n]!;
+  g.poly([chip.x, chip.y, chip.x + r * 0.22, chip.y + r * 0.1, chip.x + r * 0.08, chip.y + r * 0.26]).fill({
+    color: SIDE_A,
+  });
 }
 
 /** Cracks across a prism's face, more of them the more it is worn down. */
@@ -173,7 +193,20 @@ function drawRock(f: Graphics, P: Project, layer: StoneLayer, r: StoneRock, t: n
         r.y + Math.sin(a) * k * 0.9,
         Math.max(0, r.z + 0.4 * Math.sin(k * 3) - k * k * 0.6),
       );
-      g.circle(p.x, p.y, 0.1 * (1 - k * 0.5)).fill({ color: i % 2 ? SIDE_A : SIDE_B, alpha: 1 - k });
+      const sz = 0.12 * (1 - k * 0.5);
+      g.poly([
+        p.x - sz,
+        p.y,
+        p.x - sz * 0.2,
+        p.y - sz * 1.1,
+        p.x + sz,
+        p.y - sz * 0.3,
+        p.x + sz * 0.5,
+        p.y + sz * 0.7,
+      ]).fill({
+        color: i % 2 ? SIDE_A : SIDE_B,
+        alpha: 1 - k,
+      });
     }
     return;
   }
