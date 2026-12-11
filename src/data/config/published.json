@@ -30,7 +30,16 @@
     },
     "goliath": {
       "stats": {
-        "power": 1.1
+        "power": 1.2,
+        "maxHp": 1250
+      },
+      "abilities": {
+        "a4": {
+          "payload.damage": 125
+        },
+        "a5": {
+          "payload.damage": 145
+        }
       }
     },
     "kenshiro": {
@@ -68,20 +77,19 @@
     "rampage": {
       "abilities": {
         "a1": {
-          "payload.damage": 110
+          "payload.damage": 100
         },
         "a2": {
-          "payload.damage": 150
+          "payload.damage": 135
         },
         "a3": {
-          "payload.damage": 130
+          "payload.damage": 120
         },
         "a4": {
-          "payload.damage": 130
+          "payload.damage": 120
         },
         "ult": {
           "delivery.outgoingDamageFactor": 1.15,
-          "delivery.shockwave.payload.damage": 30,
           "delivery.sizeFactor": 1.2,
           "delivery.speedFactor": 1.2,
           "delivery.unshakable.knockbackResist": 0.8
@@ -89,10 +97,10 @@
       },
       "stats": {
         "defence": 1.3,
-        "maxHp": 1450,
+        "maxHp": 1380,
         "objects.maxLiftKg": 70,
         "objects.throwPower": 1.9,
-        "power": 1.1
+        "power": 1.05
       }
     },
     "rawa": {
