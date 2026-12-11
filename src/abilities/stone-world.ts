@@ -26,14 +26,8 @@ export const PILLAR_STAND_S = 0.7;
 export const PILLAR_SINK_S = 0.4;
 /** Height the cannon rocks hang at, metres. */
 export const ROCK_HOVER_M = 1.15;
-/** How far ahead of its front face a sliding wall looks for furniture, metres. */
-const FURNITURE_LOOKAHEAD_M = 0.35;
-/** Extra stone broken away either side of furniture it cannot carry, metres. */
-const CUT_MARGIN_M = 0.3;
-/** A piece of wall narrower than this is rubble, not a wall. */
-const MIN_PIECE_M = 0.6;
-/** The share of a wall's blow that jolts furniture it breaks around: heavy things move only slightly. */
-const FURNITURE_JOLT_SHARE = 0.25;
+/** How long unlaunched cannon rocks take to sink back into the floor when their caster is hit. */
+export const ROCK_SINK_S = 0.3;
 
 export interface StoneWall {
   readonly id: string;
@@ -84,7 +78,7 @@ export interface StoneRock {
   vx: number;
   vy: number;
   ageS: number;
-  phase: 'rise' | 'orbit' | 'fly' | 'burst';
+  phase: 'rise' | 'orbit' | 'fly' | 'burst' | 'sink';
   travelledM: number;
   burstS: number;
   /** Which of the rocks' looks this one is (they are all different shapes). */
@@ -248,7 +242,8 @@ export class StoneWorld {
   /** Ability ids of this caster that are still being carried out (their cooldown waits). */
   runningIds(casterId: string): string[] {
     const ids = new Set<string>();
-    for (const r of this.rocks) if (r.casterId === casterId && r.phase !== 'burst') ids.add(r.def.id);
+    for (const r of this.rocks)
+      if (r.casterId === casterId && r.phase !== 'burst' && r.phase !== 'sink') ids.add(r.def.id);
     for (const l of this.lines) if (l.casterId === casterId && !this.lineDone(l)) ids.add(l.def.id);
     for (const f of this.fists) if (f.casterId === casterId && f.phase !== 'sink') ids.add(f.def.id);
     for (const h of this.hands) if (h.casterId === casterId && h.phase !== 'break') ids.add(h.def.id);
@@ -644,39 +639,11 @@ export class StoneWorld {
     if (w.phase !== 'slide') return false;
     const step = d.pushSpeedMps * dtS;
     const hd = d.thicknessM / 2;
-    let hw = w.widthM / 2;
+    const hw = w.widthM / 2;
     // Its own solid is lifted while it looks ahead, or the rays would start inside it and report it blocked at once.
     host.solid?.(w.id, null);
-    // Its front face meets a wall or the edge of the arena: the run ends there. Furniture never ends it (owner, 12/12/2026): light pieces are
-    // carried along, heavier ones make the section in front of them break away so the rest keeps going.
+    // The launched slab shatters on the first thing it meets (owner, 14/12/2026): an opponent, a piece of furniture, a wall or the edge of the arena.
     const face = { x: w.x + w.slideX * hd, y: w.y + w.slideY * hd };
-    let clear = true;
-    for (const side of [-0.85, 0, 0.85]) {
-      const from = { x: face.x - w.slideY * hw * side, y: face.y + w.slideX * hw * side };
-      const to = { x: from.x + w.slideX * (step + 0.12), y: from.y + w.slideY * (step + 0.12) };
-      if (host.blocked(from, to, false) !== null) clear = false;
-    }
-    const ahead = { x: w.x + w.slideX * (hd + step), y: w.y + w.slideY * (hd + step) };
-    if (host.standable && !host.standable(ahead, false)) clear = false;
-    if (clear && host.shove) {
-      const reachM = hd + step + FURNITURE_LOOKAHEAD_M;
-      const stays = host.shove(
-        {
-          x: w.x + w.slideX * (reachM - hd) * 0.5,
-          y: w.y + w.slideY * (reachM - hd) * 0.5,
-          halfD: (reachM + hd) / 2,
-          halfW: hw,
-          angleRad: Math.atan2(w.slideY, w.slideX),
-        },
-        { x: w.slideX, y: w.slideY },
-        d.pushSpeedMps,
-      );
-      if (stays.length > 0) {
-        if (!this.breakAway(w, stays, host)) return false;
-        hw = w.widthM / 2;
-      }
-    }
-    // Whoever the front face runs into takes the push once.
     for (const f of this.enemies(w.casterId, host)) {
       if (w.struck.has(f.id)) continue;
       const l = this.local(w, f.x, f.y);
@@ -684,108 +651,40 @@ export class StoneWorld {
       if (Math.abs(l.across) > hw + f.radiusM * 0.6) continue;
       w.struck.add(f.id);
       this.strike(host, w.casterId, w.def, f, w.def.payload, { x: w.slideX, y: w.slideY });
+      this.shatter(w, { x: face.x + w.slideX * step, y: face.y + w.slideY * step }, host);
+      return false;
     }
-    if (!clear) {
-      w.phase = 'stand';
-      this.syncSolid(w, host);
-      host.emit({
-        kind: 'impact',
-        ability: w.def.id,
-        look: w.def.look,
-        vfx: w.def.vfx,
-        sfx: w.def.sfx.impact,
-        x: face.x,
-        y: face.y,
-        radiusM: 1,
-      });
+    let hit: Vec2 | null = null;
+    for (const side of [-0.85, 0, 0.85]) {
+      const from = { x: face.x - w.slideY * hw * side, y: face.y + w.slideX * hw * side };
+      const to = { x: from.x + w.slideX * (step + 0.12), y: from.y + w.slideY * (step + 0.12) };
+      const at = host.blocked(from, to, true);
+      if (at !== null) {
+        hit = { x: from.x + (to.x - from.x) * at, y: from.y + (to.y - from.y) * at };
+        break;
+      }
+    }
+    const ahead = { x: w.x + w.slideX * (hd + step), y: w.y + w.slideY * (hd + step) };
+    if (hit === null && host.standable && !host.standable(ahead, false)) hit = ahead;
+    if (hit !== null) {
+      // Furniture takes the blow (a chair breaks, a cabinet is dented); a wall or the arena edge just stops it.
+      host.hitEnvironment(w.casterId, hit, 0.6, w.def.payload, { x: w.slideX, y: w.slideY }, false);
+      this.shatter(w, hit, host);
       return false;
     }
     w.x += w.slideX * step;
     w.y += w.slideY * step;
     w.pushedM += step;
     this.syncSolid(w, host);
-    // A body in front is carried along rather than ground into the stone.
-    for (const f of host.fighters()) {
-      if (!f.hittable || f.id === w.casterId) continue;
-      if (boxDistance(w.x, w.y, w.slideX, w.slideY, hd, hw, f.x, f.y) < f.radiusM)
-        host.nudge?.(f.id, { x: w.slideX * d.pushSpeedMps, y: w.slideY * d.pushSpeedMps });
-    }
     if (w.pushedM >= d.pushM) w.phase = 'stand';
     return false;
   }
 
-  /**
-   * The wall runs into furniture it cannot carry (owner, 12/12/2026): the stretch of wall in front of each such piece breaks off into rubble, the
-   * furniture is jolted a little by the blow, and what is left of the wall (one piece each side) carries on. Returns false if nothing was left (it crumbles).
-   */
-  private breakAway(w: StoneWall, stays: readonly { x: number; y: number; r: number }[], host: AbilityHost): boolean {
-    const hw = w.widthM / 2;
-    const cuts: [number, number][] = [];
-    for (const p of stays) {
-      const a = this.local(w, p.x, p.y).across;
-      cuts.push([a - p.r - CUT_MARGIN_M, a + p.r + CUT_MARGIN_M]);
-      host.hitEnvironment(
-        w.casterId,
-        { x: p.x, y: p.y },
-        p.r + 0.1,
-        {
-          ...w.def.payload,
-          damage: w.def.payload.damage * FURNITURE_JOLT_SHARE,
-          strength: w.def.payload.strength * FURNITURE_JOLT_SHARE,
-        },
-        { x: w.slideX, y: w.slideY },
-        true,
-      );
-      host.emit({
-        kind: 'impact',
-        ability: w.def.id,
-        look: w.def.look,
-        vfx: w.def.vfx,
-        sfx: w.def.sfx.impact,
-        x: p.x - w.slideX * 0.4,
-        y: p.y - w.slideY * 0.4,
-        radiusM: Math.max(0.8, p.r + CUT_MARGIN_M),
-      });
-    }
-    cuts.sort((a, b) => a[0] - b[0]);
-    const keep: [number, number][] = [];
-    let from = -hw;
-    for (const [c0, c1] of cuts) {
-      if (c0 > from) keep.push([from, Math.min(c0, hw)]);
-      from = Math.max(from, c1);
-    }
-    if (from < hw) keep.push([from, hw]);
-    const pieces = keep.filter(([a, b]) => b - a >= MIN_PIECE_M);
-    if (pieces.length === 0) {
-      this.breakWall(w, host);
-      return false;
-    }
-    const sx = -w.slideY;
-    const sy = w.slideX;
-    const total = w.widthM;
-    const base = { x: w.x, y: w.y };
-    const mk = (a: number, b: number, id: string): StoneWall => ({
-      ...w,
-      id,
-      x: base.x + sx * ((a + b) / 2),
-      y: base.y + sy * ((a + b) / 2),
-      widthM: b - a,
-      hp: (w.hp * (b - a)) / total,
-      struck: new Set(w.struck),
-    });
-    host.solid?.(w.id, null);
-    const first = pieces[0]!;
-    const shaped = mk(first[0], first[1], w.id);
-    w.x = shaped.x;
-    w.y = shaped.y;
-    w.widthM = shaped.widthM;
-    w.hp = shaped.hp;
-    for (const [a, b] of pieces.slice(1)) {
-      const piece = mk(a, b, `${w.id}-${++this.seq}`);
-      this.walls.push(piece);
-      this.syncSolid(piece, host);
-    }
-    return true;
+  /** The launched wall meets something: it breaks apart where it struck and is gone. */
+  private shatter(w: StoneWall, at: Vec2, host: AbilityHost): void {
+    w.x = at.x - w.slideX * (w.spec.thicknessM / 2);
+    w.y = at.y - w.slideY * (w.spec.thicknessM / 2);
+    this.breakWall(w, host);
   }
 
   // ------------------------------------------------------------------ rocks
@@ -797,6 +696,12 @@ export class StoneWorld {
     if (r.phase === 'burst') {
       r.burstS += dtS;
       return r.burstS >= ROCK_BURST_S;
+    }
+    if (r.phase === 'sink') {
+      // Back into the ground: it settles to the floor where it hangs and is gone.
+      r.burstS += dtS;
+      r.z = Math.max(0, r.z - (ROCK_HOVER_M / ROCK_SINK_S) * dtS);
+      return r.burstS >= ROCK_SINK_S;
     }
     const caster = host.fighters().find((f) => f.id === r.casterId);
     if (r.phase !== 'fly' && !caster?.hittable) {
@@ -1129,6 +1034,21 @@ export class StoneWorld {
       if (this.stepHands(this.hands[i]!, dtS, host)) this.hands.splice(i, 1);
     for (let i = this.quakes.length - 1; i >= 0; i--)
       if (this.stepQuake(this.quakes[i]!, dtS, host)) this.quakes.splice(i, 1);
+  }
+
+  /**
+   * The caster was hit while his cannons were still launching (owner, 14/12/2026): every rock not yet fired sinks back into the ground at once
+   * and the volley stops. Rocks already in flight carry on. Returns true if any rock was still waiting.
+   */
+  collapseRocks(casterId: string): boolean {
+    let any = false;
+    for (const r of this.rocks) {
+      if (r.casterId !== casterId || (r.phase !== 'rise' && r.phase !== 'orbit')) continue;
+      r.phase = 'sink';
+      r.burstS = 0;
+      any = true;
+    }
+    return any;
   }
 
   /** The caster was knocked out or the battle reset: what he made ends with him (a held fighter is let go). */

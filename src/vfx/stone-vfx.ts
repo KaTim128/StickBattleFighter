@@ -5,6 +5,7 @@ import {
   PILLAR_STAND_S,
   ROCK_BURST_S,
   ROCK_HOVER_M,
+  ROCK_SINK_S,
   type StoneFist,
   type StoneHands,
   type StoneLine,
@@ -221,7 +222,9 @@ function drawRock(f: Graphics, P: Project, layer: StoneLayer, r: StoneRock, t: n
     }
     return;
   }
-  const rise = r.phase === 'rise' ? ease(r.ageS / r.spec.riseS) : 1;
+  const sunk = r.phase === 'sink' ? clamp01(r.burstS / ROCK_SINK_S) : 0;
+  if (sunk > 0) puff(f, r.x, r.y, radius * (0.8 + sunk), 0.5 * (1 - sunk));
+  const rise = r.phase === 'rise' ? ease(r.ageS / r.spec.riseS) : 1 - sunk * 0.8;
   const z = r.phase === 'rise' ? r.z : r.z;
   f.ellipse(r.x, r.y, radius * 0.9, radius * 0.5).fill({ color: 0x000000, alpha: 0.3 * rise });
   if (r.phase === 'rise') puff(f, r.x, r.y, radius * (1.5 - rise), 0.6 * (1 - rise));

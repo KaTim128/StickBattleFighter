@@ -21,7 +21,7 @@ const groundWall: AbilityDef = {
   name: 'Ground Wall',
   label: 'WALL',
   description:
-    'Stamps the floor and raises a stone wall {delivery.distM|metres} in front of him. The wall has {delivery.hp} health, stands for {delivery.lifeS|secs} and can be broken by enemies, who wear it down with blows and shots. His own melee blow sends it sliding forward up to {delivery.pushM|metres}, hitting whoever it catches for {payload.damage} damage and shoving them along.',
+    'Stamps the floor and raises a stone wall {delivery.distM|metres} in front of him. The wall has {delivery.hp} health, stands for {delivery.lifeS|secs} and can be broken by enemies, who wear it down with blows and shots. His own melee blow launches it straight ahead at speed for up to {delivery.pushM|metres}. It breaks apart on the first enemy or object it hits, dealing {payload.damage} damage, and is gone.',
   icon: 'ground-wall',
   slot: 'a1',
   staminaCost: 25,
@@ -40,8 +40,8 @@ const groundWall: AbilityDef = {
     hp: 260,
     lifeS: 12,
     riseS: 0.35,
-    pushSpeedMps: 7,
-    pushM: 9,
+    pushSpeedMps: 28,
+    pushM: 12,
   },
   vfx: 'stone-wall',
   sfx: { cast: 'stone-stomp', release: 'stone-wall-rise', impact: 'stone-wall-hit' },
@@ -53,7 +53,7 @@ const groundCannons: AbilityDef = {
   name: 'Ground Cannons',
   label: 'CANNON',
   description:
-    'Tears {delivery.count} cannon-sized rocks out of the floor to hang round him. After {delivery.holdS|secs} they fire one after another at the nearest enemy, each flying up to {delivery.rangeM|metres} and bursting on the first body or wall it meets for {payload.damage} damage. Enemy walls are worn down by them, and a rock caught by a wall or a body is spent.',
+    'Tears {delivery.count} cannon-sized rocks out of the floor to hang round him. After {delivery.holdS|secs} they fire one after another at the nearest enemy, each flying up to {delivery.rangeM|metres} and bursting on the first body or wall it meets for {payload.damage} damage. Enemy walls are worn down by them, and a rock caught by a wall or a body is spent. If he is hit before they have all fired, the rocks still waiting sink back into the ground.',
   icon: 'ground-cannons',
   slot: 'a2',
   staminaCost: 30,

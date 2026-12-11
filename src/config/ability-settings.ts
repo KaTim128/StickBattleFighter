@@ -181,8 +181,8 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.thicknessM': s('Wall thickness (m)', 0.2, 3, 0.1),
     'delivery.hp': s('Wall health', 10, 3000, 10),
     'delivery.lifeS': s('Wall stands for (s)', 1, 60, 0.5),
-    'delivery.pushSpeedMps': s('Pushed wall speed (m/s)', 1, 30, 0.5),
-    'delivery.pushM': s('Pushed wall travels up to (m)', 1, 30, 0.5),
+    'delivery.pushSpeedMps': s('Launched wall speed (m/s)', 1, 60, 0.5),
+    'delivery.pushM': s('Launched wall travels up to (m)', 1, 30, 0.5),
   },
   groundCannons: {
     'delivery.count': s('Rocks raised', 1, 12, 1),

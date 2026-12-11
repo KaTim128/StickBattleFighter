@@ -102,66 +102,51 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       scenes.clear();
     });
 
-    it('his own melee blow sends it sliding: whoever it catches takes its damage and knockback, once', async () => {
+    it('his own melee blow launches it fast and straight: it breaks on the first opponent it meets, who takes its damage once, and is gone', async () => {
       const { run, stone, me, foe, hpLost, release, scenes } = await setup('training-dummy', 9, 16);
       release(KIT.a1, { x: me.x + 5, y: me.y });
       run(0.5);
       const wall = stone.walls[0]!;
-      const { x: homeX, y: homeY } = wall;
-      foe.placeAt({ x: wall.x + 2.5, y: wall.y });
+      foe.placeAt({ x: wall.x + 4, y: wall.y });
       me.placeAt({ x: wall.x - 1.0, y: wall.y });
       Object.assign(me.aim, { x: 1, y: 0 });
       me.combo.press(GROUND);
-      run(0.5);
-      expect(wall.phase).toBe('slide');
-      run(1.2);
+      let top = 0;
+      let last = wall.x;
+      for (let i = 0; i < 60 && wall.phase !== 'crumble'; i++) {
+        run(STEP);
+        if (wall.phase === 'slide') top = Math.max(top, (wall.x - last) / STEP);
+        last = wall.x;
+      }
+      expect(top).toBeGreaterThan(15); // much faster than the old 7 m/s shove
+      expect(wall.phase).toBe('crumble');
       expect(wall.struck.has(foe.name)).toBe(true);
+      expect(Math.abs(wall.y - foe.y)).toBeLessThan(1);
       const hit = hpLost();
       expect(hit).toBeGreaterThan(20);
-      expect(hit).toBeLessThan(120); // medium damage, struck once, not ground into the stone
-      expect(wall.pushedM).toBeGreaterThan(1);
-      // The cracks in the floor belong to the floor: they stay where the wall rose while the wall itself has moved away.
-      expect(Math.hypot(wall.x - wall.homeX, wall.y - wall.homeY)).toBeGreaterThan(1);
-      expect(wall.homeX).toBeCloseTo(homeX, 6);
-      expect(wall.homeY).toBeCloseTo(homeY, 6);
+      expect(hit).toBeLessThan(120);
+      run(1);
+      expect(stone.walls).toHaveLength(0); // it disappears
+      expect(hpLost()).toBe(hit); // struck once
       scenes.clear();
     });
 
-    it('furniture never stops the sliding wall: a light chair is carried along, a heavy cabinet breaks the section in front of it away and the rest carries on', async () => {
-      const arena: Partial<ArenaLayout> = {
-        props: [
-          { kind: 'office-chair', x: 16.5, y: 17.9 },
-          { kind: 'cabinet', x: 16.5, y: 16.8 },
-        ],
-      };
-      const { run, stone, me, foe, release, scenes, scene } = await setup('training-dummy', 14, 16.8, arena);
-      void foe;
+    it('a launched wall breaks apart on furniture in its way, damages it and disappears (supersedes carrying light props along)', async () => {
+      const arena: Partial<ArenaLayout> = { props: [{ kind: 'cabinet', x: 16.5, y: 16.8 }] };
+      const { run, stone, me, release, scenes, scene } = await setup('training-dummy', 14, 16.8, arena);
       release(KIT.a1, { x: me.x + 5, y: me.y });
       run(0.5);
       const wall = stone.walls[0]!;
-      const fullWidth = wall.widthM;
       wall.x = 12.5;
       wall.y = 16.8;
       me.placeAt({ x: 11.5, y: wall.y });
       Object.assign(me.aim, { x: 1, y: 0 });
       me.combo.press(GROUND);
       run(0.4);
-      expect(wall.phase).toBe('slide');
-      run(2);
-      const chair = scene.props!.props.find((p) => p.placement.kind === 'office-chair')!;
+      run(1.5);
+      expect(stone.walls).toHaveLength(0);
       const cabinet = scene.props!.props.find((p) => p.placement.kind === 'cabinet')!;
-      // The wall went past both, so furniture did not end its run.
-      const farthest = Math.max(...stone.walls.map((w) => w.x));
-      expect(farthest).toBeGreaterThan(17.5);
-      // The chair (12 kg) was pushed ahead of the wall; the cabinet (60 kg) stayed within a metre of where it stood.
-      expect(chair.pose.x).toBeGreaterThan(17);
-      expect(Math.abs(cabinet.pose.x - 16.5)).toBeLessThan(1);
-      // The wall split round the cabinet: more than one piece, each narrower than the original, none overlapping the cabinet.
-      expect(stone.walls.length).toBeGreaterThan(1);
-      for (const w of stone.walls) {
-        expect(w.widthM).toBeLessThan(fullWidth);
-        expect(w.widthM).toBeGreaterThanOrEqual(0.6);
-      }
+      expect(Math.abs(cabinet.pose.x - 16.5)).toBeLessThan(1); // a heavy cabinet is not carried off
       scenes.clear();
     }, 60_000);
 
@@ -205,6 +190,39 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       expect(seenFlying).toBeGreaterThanOrEqual(1);
       // Most of the four land on a body that does not move: medium-high damage each (the opponent is much sturdier than the damage).
       expect(hpLost()).toBeGreaterThan(46 * 2 * 0.4);
+      scenes.clear();
+    });
+
+    it('if Quarrion is hit before the volley has finished, the rocks still waiting sink into the ground and stop firing; rocks already away fly on', async () => {
+      const { run, stone, me, foe, release, abilities, scenes } = await setup('rampage', 9);
+      release(KIT.a2, { x: foe.x, y: foe.y });
+      run(0.55);
+      expect(stone.rocks.filter((r) => r.phase === 'orbit' || r.phase === 'rise').length).toBe(4);
+      let guard = 0;
+      while (!stone.rocks.some((r) => r.phase === 'fly') && guard++ < 200) run(STEP);
+      const waiting = stone.rocks.filter((r) => r.phase === 'orbit').length;
+      expect(waiting).toBeGreaterThan(0);
+      expect(stone.collapseRocks(me.name)).toBe(true);
+      expect(stone.rocks.filter((r) => r.phase === 'orbit' || r.phase === 'rise')).toHaveLength(0);
+      expect(stone.rocks.filter((r) => r.phase === 'sink')).toHaveLength(waiting);
+      void abilities;
+      run(1);
+      expect(stone.rocks).toHaveLength(0); // all gone, none launched after the hit
+      expect(stone.collapseRocks(me.name)).toBe(false);
+      scenes.clear();
+    });
+
+    it('a real blow on Quarrion mid-volley collapses the waiting rocks (the hit path, not just the method)', async () => {
+      const { run, stone, me, foe, release, scenes } = await setup('training-dummy', 9);
+      release(KIT.a2, { x: foe.x, y: foe.y });
+      run(0.55);
+      expect(stone.rocks.filter((r) => r.phase === 'orbit' || r.phase === 'rise').length).toBe(4);
+      foe.placeAt({ x: me.x + 1.0, y: me.y });
+      Object.assign(foe.aim, { x: -1, y: 0 });
+      foe.combo.press(GROUND);
+      run(0.3);
+      expect(stone.rocks.filter((r) => r.phase === 'orbit' || r.phase === 'rise')).toHaveLength(0);
+      expect(stone.rocks.every((r) => r.phase !== 'fly')).toBe(true);
       scenes.clear();
     });
 

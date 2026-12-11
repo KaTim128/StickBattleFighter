@@ -4286,6 +4286,8 @@ export class FightArenaScene implements ArenaScene {
     // Damage dealt and taken fills the ultimate meters (OQ-04: charge meter).
     attacker.caster?.onDamage(result.damage, 0);
     target.caster?.onDamage(0, result.damage);
+    // Ground Cannons: a landed hit on Quarrion collapses the rocks still waiting to fire (owner, 14/12/2026).
+    if (result.damage > 0 && !guarded) this.abilities?.world.stone.collapseRocks(target.name);
     if (result.outcome !== 'blocked' && (staggers || result.outcome === 'ko')) {
       target.combo.interrupt();
       this.abilities?.interrupt(target, result.outcome === 'ko');

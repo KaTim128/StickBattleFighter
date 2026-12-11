@@ -12,6 +12,14 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '14/12/2026',
+    title: 'Quarrion: a Ground Wall that launches and Ground Cannons that collapse when he is hit',
+    items: [
+      "Ground Wall: Quarrion's own punch now launches the wall straight ahead much faster. It breaks apart on the first opponent or object it hits, deals its damage and disappears.",
+      'Ground Cannons: if Quarrion is hit while the rocks are still being launched, the rocks that have not fired sink back into the ground and the volley stops.',
+    ],
+  },
+  {
+    date: '14/12/2026',
     title: 'Better Laser Pylons, aimable Siege Protocol, tidier admin, fresher tournaments',
     items: [
       'Laser Pylons look like real machines now, stand a decent distance apart near the middle of the arena, avoid furniture and walls, and each charges for four seconds before a very powerful laser that goes through walls. Each has 80 health and can be destroyed.',
