@@ -1102,3 +1102,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Unit `tests/unit/builder/roster-reference.test.ts`: Gutrot's skin has no eyes and he is no taller than Titan; a custom fighter carries the featureless flag, a face head becomes the plain round head, the roster measures and references work.
 - [ ] Owner checks: a Generator fighter and a Builder fighter built on Titan and on Shroud show no eyes or mask in a real fight; glasses (an old owner-approved accessory part) remain available in the Builder: say if they should go too.
 - [ ] Crazella: Heartbreaker bat only during cast; Sweet Kiss heart bursts at 2 s; Lights Out follow-up undodgeable once; Ex Boyfriend lasts 8 s with a random roster fighter; ponytails/chest spring settings in admin.
+
+## Geargrind rework and Quarrion quake (13/12/2026)
+- [ ] Repulsion Blaster: three blasts, the third knocks down, recoil pushes him back, three distinct sounds (browser check by eye and ear).
+- [ ] Siege Protocol: kneeling charge, locked beam hits all opponents on the line, he cannot move or turn while it fires.
+- [ ] Drone Squadron: four distinct drones, their roles (stun, rapid fire, melee, shield), they leave at the end and vanish on his defeat.
+- [ ] Online: ultimates duel test covers Geargrind; two-player play still to be checked by hand.
+- [ ] Quarrion Tectonic Cataclysm: no crack lines inside the circle; people thrown up take fall damage on landing.

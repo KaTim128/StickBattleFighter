@@ -250,10 +250,10 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     ],
   },
   // Geargrind: a gadget fighter. Sets a drone first, plates up when hurt, punches with the rocket fist at range and
-  // brawls close with the hydraulic arm; Overdrive when the enemy is within a rush, the Mechanical Upgrade as his ultimate.
+  // brawls close with the hydraulic arm; Overdrive when the enemy is within a rush, the Drone Squadron as his ultimate.
   'geargrind-ai': {
     style:
-      'Combat engineer: deploys the drone, plates up when hurt, fires the rocket fist, rushes in with Overdrive and upgrades his armour with rocket launchers.',
+      'Combat engineer: fires the rocket fist and repulsion blasts, plates up when hurt, kneels to charge the siege laser at range, rushes in with Overdrive and calls down the drone squadron.',
     preferredRangeM: [2, 4.5],
     movement: 'direct',
     meleeBias: 0.55,
@@ -263,10 +263,10 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     hitAndRunS: 0,
     tactics: {
       a1: { role: 'poke', minM: 1.5, maxM: 4.8, weight: 1.2 },
-      a2: { role: 'buff', minM: 0, maxM: 9, weight: 1.0 },
+      a2: { role: 'burst', minM: 4.5, maxM: 18, weight: 1.0 },
       a3: { role: 'burst', minM: 0, maxM: 6.5, weight: 1.2 },
       a4: { role: 'buff', minM: 0, maxM: 6, weight: 0.9, when: { selfHpBelow: 0.7 } },
-      ult: { role: 'buff', minM: 0, maxM: 12, weight: 1.3 },
+      ult: { role: 'buff', minM: 0, maxM: 14, weight: 1.3 },
     },
     combos: [['a3', 'a1']],
   },
@@ -679,8 +679,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   crystalGroundstrike: { role: 'burst', minM: 1.5, maxM: 5.5, weight: 1.2 },
   // Feedback Pulse: shoves crowders off and scrambles their steps.
   dissonance: { role: 'control', minM: 0, maxM: 3.2, weight: 1.1 },
-  // Auto Repair: set the engine down when he is hurt and nobody is on top of him.
-  autoRepair: { role: 'buff', minM: 2.5, maxM: 14, weight: 1.1 },
+  // Repulsion Blaster: three blasts at a foe in mid range; the last one knocks down.
+  repulseBlaster: { role: 'poke', minM: 2.5, maxM: 9, weight: 1.2 },
   // Gravity Well: when several are close, drag them in together.
   gravityWell: { role: 'zone', minM: 1.5, maxM: 4, weight: 1.1 },
   // Death Mark: mark the prey from a distance and creep in; the AI holds its attacks until the stalk is charged.

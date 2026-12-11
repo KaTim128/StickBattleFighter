@@ -220,7 +220,9 @@ export class StickmanView {
   /** Where the body stands in the arena, metres (the scene sets it each frame): soft parts such as ponytails follow its acceleration. */
   readonly worldAt = { x: 0, y: 0 };
   /** An item drawn in the front hand only while an ability that names it is cast (Heartbreaker's bat); replaces what she normally holds. */
-  castItem: 'bat' | null = null;
+  castItem: 'bat' | 'siegeCannon' | null = null;
+  /** How far the cast has charged, 0..1 (Siege Protocol's cannon unfolds and glows as it builds). */
+  castCharge = 0;
   weaponStrike: { kind: 'finale' | 'hammer'; k: number } | null = null;
   /** The mouth is open in a shout (Reson's Sonic Boom, Resonance Break), with how wide. */
   shout: { kind: 'scream' | 'screech'; k: number } | null = null;
@@ -2162,6 +2164,50 @@ export class StickmanView {
       .stroke({ width: 0.085, color: 0xff3d8b, cap: 'round' });
   }
 
+  /**
+   * Siege Protocol's laser weapon: a slim cannon barrel on the front arm whose armour plates swing open and whose coils light up as the charge builds,
+   * until the muzzle glows white. Drawn only while the cast lasts, so the arm is otherwise plain.
+   */
+  private drawSiegeCannon(g: Graphics, hand: Point, ux: number, uy: number, o: number): void {
+    const k = Math.min(1, Math.max(0, this.castCharge));
+    const px = -uy;
+    const py = ux;
+    const len = 0.7 + 0.5 * k;
+    const tip = { x: hand.x + ux * len, y: hand.y + uy * len };
+    const back = { x: hand.x - ux * 0.16, y: hand.y - uy * 0.16 };
+    g.moveTo(back.x, back.y)
+      .lineTo(tip.x, tip.y)
+      .stroke({ width: 0.17 + o * 2, color: 0x15171b, cap: 'round' });
+    g.moveTo(back.x, back.y).lineTo(tip.x, tip.y).stroke({ width: 0.13, color: 0x586070, cap: 'round' });
+    // Armour plates: three pairs fold out from the barrel as the charge builds.
+    for (let i = 0; i < 3; i++) {
+      const at = 0.18 + i * 0.22;
+      const bx = hand.x + ux * at;
+      const by = hand.y + uy * at;
+      const open = Math.min(1, Math.max(0, k * 1.4 - i * 0.18));
+      for (const side of [-1, 1]) {
+        const out = 0.05 + 0.2 * open;
+        const ex = bx + px * side * out + ux * 0.1;
+        const ey = by + py * side * out + uy * 0.1;
+        g.moveTo(bx, by)
+          .lineTo(ex, ey)
+          .stroke({ width: 0.075 + o * 2, color: 0x15171b, cap: 'round' });
+        g.moveTo(bx, by)
+          .lineTo(ex, ey)
+          .stroke({ width: 0.06, color: i % 2 ? 0xc9ced8 : 0x8a919d, cap: 'round' });
+      }
+    }
+    // Energy coils climbing the barrel, then the muzzle bloom.
+    for (let i = 0; i < 4; i++) {
+      if (k < (i + 1) / 5) continue;
+      const cx = hand.x + ux * (0.2 + i * 0.16);
+      const cy = hand.y + uy * (0.2 + i * 0.16);
+      g.circle(cx, cy, 0.05).fill({ color: 0xffb455, alpha: 0.9 });
+    }
+    g.circle(tip.x, tip.y, 0.05 + 0.13 * k).fill({ color: 0xff7a1a, alpha: 0.4 + 0.5 * k });
+    g.circle(tip.x, tip.y, 0.03 + 0.07 * k).fill({ color: 0xfff1d6, alpha: 0.5 + 0.5 * k });
+  }
+
   private drawHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const [, elbow, hand] = s.armFront;
     const dx = hand.x - elbow.x;
@@ -2172,6 +2218,10 @@ export class StickmanView {
     const D = StickmanView.DEATH;
     if (this.castItem === 'bat') {
       this.drawBat(g, hand, ux, uy, o);
+      return;
+    }
+    if (this.castItem === 'siegeCannon') {
+      this.drawSiegeCannon(g, hand, ux, uy, o);
       return;
     }
     if (this.held === 'pompoms') {

@@ -969,35 +969,43 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Combat Drone: the backpack hatch opened with one hand, the other tossing the drone up.
-  combatDrone: {
-    windup: { lean: deg(-4), head: deg(8), armFront: limb(40, 100), armBack: limb(-60, 130), legFront: limb(20, -30) },
-    release: {
-      lean: deg(-2),
-      head: deg(-10),
-      armFront: limb(140, 40),
-      armBack: limb(-30, 90),
-      legFront: limb(20, -28),
-    },
-    settle: 0.35,
-  },
-  // Auto Repair: a crouch, the engine box set down behind him with the back hand while the front hand plugs the wire into his neck.
-  autoRepair: {
+  // Siege Protocol: down on one knee, the laser weapon unfolding on the front arm; the discharge rocks him back, the knee still planted.
+  siegeProtocol: {
     windup: {
-      lean: deg(14),
-      head: deg(10),
-      armFront: limb(40, 110),
-      armBack: limb(20, 100),
-      legFront: limb(36, -70),
-      legBack: limb(-30, -60),
+      lean: deg(18),
+      head: deg(6),
+      armFront: limb(86, 8),
+      armBack: limb(46, 70),
+      legFront: limb(54, -96),
+      legBack: limb(-44, -112),
     },
     release: {
-      lean: deg(30),
-      head: deg(16),
-      armFront: limb(70, 10),
-      armBack: limb(10, 90),
-      legFront: limb(40, -80),
-      legBack: limb(-30, -64),
+      lean: deg(8),
+      head: deg(-2),
+      armFront: limb(90, 4),
+      armBack: limb(40, 60),
+      legFront: limb(54, -96),
+      legBack: limb(-44, -112),
+    },
+    settle: 0.5,
+  },
+  // Repulsion Blaster: both palms chambered at the hips; each blast throws one palm forward (see `repulsePose`).
+  repulseBlaster: {
+    windup: {
+      lean: deg(6),
+      head: deg(2),
+      armFront: limb(24, 112),
+      armBack: limb(16, 112),
+      legFront: limb(30, -40),
+      legBack: limb(-32, -36),
+    },
+    release: {
+      lean: deg(-6),
+      head: deg(-2),
+      armFront: limb(88, 4),
+      armBack: limb(24, 110),
+      legFront: limb(30, -40),
+      legBack: limb(-32, -36),
     },
     settle: 0.4,
   },
@@ -1021,25 +1029,25 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Mechanical Upgrade: arms pulled in as the plates change, then thrown wide as the launchers rise over the shoulders.
-  mechanicalUpgrade: {
+  // Drone Squadron: both arms thrown up to call the drones down, then spread wide as they scatter.
+  droneSquadron: {
     windup: {
-      lean: deg(8),
-      head: deg(2),
-      armFront: limb(30, 130),
-      armBack: limb(20, 130),
-      legFront: limb(22, -30),
-      legBack: limb(-26, -28),
+      lean: deg(-4),
+      head: deg(-10),
+      armFront: limb(150, 20),
+      armBack: limb(-150, 20),
+      legFront: limb(24, -30),
+      legBack: limb(-28, -26),
     },
     release: {
-      lean: deg(-6),
-      head: deg(-4),
-      armFront: limb(86, 16),
-      armBack: limb(-80, 16),
-      legFront: limb(26, -30),
-      legBack: limb(-30, -24),
+      lean: deg(-8),
+      head: deg(-14),
+      armFront: limb(120, 8),
+      armBack: limb(-120, 8),
+      legFront: limb(28, -30),
+      legBack: limb(-32, -24),
     },
-    settle: 0.35,
+    settle: 0.5,
   },
   // Overdrive Protocol: both arms thrown overhead as the machinery unfolds, shuddering, then slammed down.
   overdrive: {
@@ -3256,5 +3264,23 @@ export function minionPose(base: Pose, kind: MinionPoseKind, timeS: number): Pos
     armBack: limb(10, 18),
     legFront: limb(30, -40),
     legBack: limb(-18, -36),
+  };
+}
+
+/**
+ * Geargrind's Repulsion Blaster: both palms start chambered; each blast throws one palm out (front, back, front) while the body kicks back, then the
+ * palm returns. `fired` blasts have left, the last one `sinceS` ago, `gapS` apart.
+ */
+export function repulsePose(base: Pose, fired: number, sinceS: number, gapS: number): Pose {
+  const chambered = { ...base, lean: base.lean + deg(4), armFront: limb(24, 112), armBack: limb(16, 112) };
+  if (fired <= 0) return chambered;
+  const k = clamp01(sinceS / (gapS * 0.9));
+  const thrust = Math.sin(k * Math.PI); // 0 chambered .. 1 fully out .. back
+  const thrown = fired % 2 === 1 ? 'armFront' : 'armBack';
+  return {
+    ...chambered,
+    lean: chambered.lean - deg(16) * thrust,
+    head: chambered.head - deg(6) * thrust,
+    [thrown]: limb(24 + 64 * thrust, 112 - 106 * thrust),
   };
 }

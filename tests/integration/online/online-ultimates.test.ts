@@ -154,7 +154,7 @@ describe('ultimates on every screen at once', () => {
     ['a Duel', ['inferno', 'shroud']],
     ['a Duel with Vesper (Bat Tempest, four swarms)', ['vesper', 'inferno']],
     ['a Duel with Aerion (Hailing Light, a raised caster and falling bolts)', ['aerion', 'inferno']],
-    ['a Duel with Geargrind (Mechanical Upgrade, shoulder launchers)', ['inferno', 'geargrind']],
+    ['a Duel with Geargrind (Drone Squadron, four drones)', ['inferno', 'geargrind']],
     ['a Duel with Quarrion (Tectonic Cataclysm, a wide quake and pillars)', ['quarrion', 'inferno']],
     ['a Duel with Crazella (Ex Boyfriend, a random roster fighter called in)', ['crazella', 'inferno']],
     ['a 2 vs 2', ['inferno', 'shroud', 'inferno', 'shroud']],

@@ -12,6 +12,16 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '13/12/2026',
+    title: 'Geargrind: Repulsion Blaster, Siege Protocol, Drone Squadron; Quarrion quake',
+    items: [
+      'Repulsion Blaster fires three energy blasts through his hands. The first two push back; the third hits harder and knocks the target down. Each has its own flash, sound and recoil.',
+      'Siege Protocol: he kneels while a laser cannon unfolds over a long charge, then fires one huge piercing beam in a locked direction. It hits everyone on the line, and he cannot move or turn while it fires.',
+      'Drone Squadron: four different drones drop in and fight on their own. Voltwing stuns, Strikewing fires rapidly, Razorwing slashes in close, Aegiswing guards him with a shield that can break. They fly off when it ends, or vanish if he is defeated.',
+      'Quarrion Tectonic Cataclysm: the long cracks across the circle are gone, the pillars hit harder, and people thrown up now take fall damage when they land.',
+    ],
+  },
+  {
+    date: '13/12/2026',
     title: 'New fighter: Crazella',
     items: [
       'Crazella is a medium-weight cheerleader with pink pompoms. Her bat appears only for Heartbreaker, a single heavy swing with big damage and knockback.',

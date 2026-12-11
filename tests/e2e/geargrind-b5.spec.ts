@@ -2,8 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 import { slow, snap } from './slow';
 
 /**
- * Geargrind in the real game (B5.4): the Rocket Fist reaches out on his own arm, the Mechanical Upgrade raises shoulder launchers,
- * and Auto Repair (equipped from a saved loadout) sets an engine with a wire. Screenshots are taken mid-ability for a person to read.
+ * Geargrind in the real game (B5.4): the Rocket Fist reaches out on his own arm, the Drone Squadron brings four drones down,
+ * and the Repulsion Blaster and Siege Protocol (equipped from a saved loadout) fire. Screenshots are taken mid-ability for a person to read.
  */
 interface Hook {
   player: { ability: string | null };
@@ -19,7 +19,7 @@ const open = async (page: Page, errors: string[]) => {
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
 };
 
-test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with no console errors', async ({
+test('geargrind: Rocket Fist and Drone Squadron play in a real browser with no console errors', async ({
   page,
 }, testInfo) => {
   test.setTimeout(slow(90_000));
@@ -52,19 +52,16 @@ test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with 
       },
       { timeout: slow(40_000), intervals: [600] },
     )
-    .toBe('mechanicalUpgrade');
-  await page.waitForTimeout(1000);
-  await snap(page, { path: `test-results/geargrind-upgrade-${testInfo.project.name}.png` });
-  // The first rocket climbs out about two seconds in and lands about a second later.
+    .toBe('droneSquadron');
   for (const [n, wait] of [
-    [1, 1100],
-    [2, 450],
-    [3, 450],
+    [1, 1500],
+    [2, 1500],
+    [3, 3000],
   ] as const) {
     await page.waitForTimeout(wait);
-    await snap(page, { path: `test-results/geargrind-rocket${n}-${testInfo.project.name}.png` });
+    await snap(page, { path: `test-results/geargrind-squadron${n}-${testInfo.project.name}.png` });
   }
-  // Knocked down while the launcher is up: it and the wire plug fall with the body instead of floating where he stood.
+  // Knocked out while the squadron is out: the drones are gone with him, never left flying around.
   await page.evaluate(() => {
     const sc = (
       window as unknown as {
@@ -74,7 +71,7 @@ test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with 
       }
     ).__stickmanDebug.sceneRef;
     sc.applyStrike(sc.dummyFighter, sc.playerFighter, {
-      damage: 5,
+      damage: 99999,
       heavy: true,
       knockbackMps: 3,
       dir: { x: 1, y: 0 },
@@ -84,17 +81,27 @@ test('geargrind: Rocket Fist and Mechanical Upgrade play in a real browser with 
   });
   await page.waitForTimeout(500);
   await snap(page, { path: `test-results/geargrind-down-${testInfo.project.name}.png` });
+  expect(
+    await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __stickmanDebug: { sceneRef: { abilities: { world: { squadron: { drones: unknown[] } } } } };
+          }
+        ).__stickmanDebug.sceneRef.abilities.world.squadron.drones.length,
+    ),
+  ).toBe(0);
   expect(errors).toEqual([]);
 });
 
-test('geargrind: Auto Repair sets an engine and a wire', async ({ page }, testInfo) => {
+test('geargrind: Repulsion Blaster fires', async ({ page }, testInfo) => {
   test.setTimeout(slow(90_000));
   const errors: string[] = [];
   await page.addInitScript(() => {
     localStorage.setItem(
       'stickman-arena.loadouts',
       JSON.stringify({
-        '(guest)': { geargrind: { equipped: ['rocketFist', 'combatDrone', 'autoRepair', 'reinforcedPlating'] } },
+        '(guest)': { geargrind: { equipped: ['rocketFist', 'siegeProtocol', 'repulseBlaster', 'reinforcedPlating'] } },
       }),
     );
   });
@@ -110,8 +117,8 @@ test('geargrind: Auto Repair sets an engine and a wire', async ({ page }, testIn
       },
       { timeout: slow(40_000), intervals: [600] },
     )
-    .toBe('autoRepair');
+    .toBe('repulseBlaster');
   await page.waitForTimeout(1500);
-  await snap(page, { path: `test-results/geargrind-repair-${testInfo.project.name}.png` });
+  await snap(page, { path: `test-results/geargrind-blaster-${testInfo.project.name}.png` });
   expect(errors).toEqual([]);
 });

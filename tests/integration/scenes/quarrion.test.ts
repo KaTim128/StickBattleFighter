@@ -364,10 +364,29 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
         }
         expect(hurtBeforeEruption).toBe(0); // nothing lands during the crack: time to escape
         expect(airborne).toBeGreaterThan(1); // thrown up
-        expect(hpLost()).toBeGreaterThan(55);
+        expect(hpLost()).toBeGreaterThan(100);
         scenes.clear();
       });
     }
+
+    it('the landing after the pillar throw hurts too, even while the knockdown still protects him', async () => {
+      const { run, foe, hpLost, release, scenes } = await setup('training-dummy', 5);
+      const centre = { x: foe.x, y: foe.y };
+      release(KIT.ult, centre);
+      let rose = false;
+      let beforeLanding = 0;
+      let landingLoss = 0;
+      for (let i = 0; i < 7 * 60 && landingLoss === 0; i++) {
+        if (!foe.combatant.isKo && foe.abilityLift === 0) foe.placeAt(centre);
+        run(STEP);
+        if (foe.abilityLift > 1) {
+          rose = true;
+          beforeLanding = hpLost();
+        } else if (rose && foe.abilityLift === 0) landingLoss = hpLost() - beforeLanding;
+      }
+      expect(landingLoss).toBeGreaterThan(20);
+      scenes.clear();
+    });
 
     it('someone who runs out of the circle during the crack takes nothing', async () => {
       const { run, stone, foe, hpLost, release, scenes } = await setup('training-dummy', 5);

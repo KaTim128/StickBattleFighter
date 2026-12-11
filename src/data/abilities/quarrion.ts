@@ -161,7 +161,7 @@ const tectonicCataclysm: AbilityDef = {
   name: 'Tectonic Cataclysm',
   label: 'QUAKE',
   description:
-    'Slams both fists into the ground. The floor cracks across a circle {delivery.radiusM|metres} wide at the spot he aimed at, and after {delivery.crackS|secs} {delivery.pillars} stone pillars erupt one after another at random spots in it, each marked first by a warning ring. Each hits for {payload.damage} damage and throws its victims {delivery.liftM|metres} up. The last, enormous pillar rises in the middle and hits for much more. Anyone who leaves the circle in time is safe.',
+    'Slams both fists into the ground. The floor shakes across a circle {delivery.radiusM|metres} wide at the spot he aimed at, and after {delivery.crackS|secs} {delivery.pillars} stone pillars erupt one after another at random spots in it, each marked first by a warning ring. Each hits for {payload.damage} damage and throws its victims {delivery.liftM|metres} up, and they take {delivery.fallDamage} more when they land. The last, enormous pillar rises in the middle and hits for much more. Anyone who leaves the circle in time is safe.',
   icon: 'tectonic-cataclysm',
   slot: 'ult',
   staminaCost: 0,
@@ -171,7 +171,7 @@ const tectonicCataclysm: AbilityDef = {
   aimRangeM: 8,
   moveFactor: 0,
   interruptible: false,
-  payload: { damage: 55, knockbackMps: 0, heavy: true, strength: 1800, impact: 'knuckle-heavy' },
+  payload: { damage: 85, knockbackMps: 0, heavy: true, strength: 1800, impact: 'knuckle-heavy' },
   delivery: {
     type: 'cataclysm',
     rangeM: 8,
@@ -186,7 +186,7 @@ const tectonicCataclysm: AbilityDef = {
     finalDamageFactor: 1.6,
     liftS: 0.7,
     liftM: 2.2,
-    fallDamage: 20,
+    fallDamage: 35,
   },
   vfx: 'stone-cataclysm',
   sfx: { cast: 'stone-quake-charge', release: 'stone-quake-slam', impact: 'stone-quake-hit' },

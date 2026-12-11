@@ -18,6 +18,14 @@ import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt, drawToxicPool } from './creature-vfx';
+import {
+  drawSiegeBeam,
+  drawSiegeCharge,
+  drawSquadron,
+  gearProjectile,
+  type SiegeCharge,
+  type SquadView,
+} from './gear-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawStone } from './stone-vfx';
@@ -265,6 +273,9 @@ export interface AbilityVfxInput {
     readonly charge: number;
     readonly palette: Palette | null;
   }[];
+  /** Geargrind's squadron drones and any Siege Protocol charge under way. */
+  readonly squad?: readonly SquadView[];
+  readonly siegeCharges?: readonly SiegeCharge[];
   /** Combat drones hovering by their owners, and how much durability they have left (0..1). */
   readonly drones?: readonly {
     readonly x: number;
@@ -766,6 +777,37 @@ export class AbilityVfx {
     if (fx.kind === 'impact' && fx.stab && fx.look) this.bloodSpray(fx, fx.look.palette);
     if (fx.kind === 'impact' && fx.look?.impact) {
       this.magicImpact(fx, fx.look);
+      return;
+    }
+    if (fx.kind === 'release' && fx.vfx === 'repulse-blaster' && fx.look) {
+      // A Repulsion Blaster blast leaving the palm: a flash and a ring that grow with each of the three (the last is the knockdown).
+      const n = fx.stab ?? 1;
+      this.flashes.push({
+        x: fx.x,
+        y: fx.y,
+        z: fx.z ?? 1.05,
+        r: 0.3 + 0.18 * n,
+        ageS: 0,
+        colour: 0xeaf8ff,
+        lifeS: 0.09 + 0.03 * n,
+      });
+      this.rings.push({
+        colour: 0x9fd8ff,
+        x: fx.x,
+        y: fx.y,
+        z: 0,
+        r0: 0.2,
+        r1: 0.7 + 0.3 * n,
+        ageS: 0,
+        lifeS: 0.2 + 0.05 * n,
+      });
+      this.emitAt(fx.x, fx.y, fx.z ?? 1.05, 6 + 4 * n, 1.8 + 0.8 * n, 0.25, 0.08, fx.look.palette);
+      return;
+    }
+    if (fx.kind === 'release' && fx.vfx === 'squad-deploy' && fx.look) {
+      // The drones arrive: a ring on the floor and a downdraught of sparks.
+      this.rings.push({ colour: 0xffb455, x: fx.x, y: fx.y, z: 0, r0: 0.5, r1: 3.4, ageS: 0, lifeS: 0.6 });
+      this.emitAt(fx.x, fx.y, 1.0, 24, 3, 0.5, 0.1, fx.look.palette);
       return;
     }
     if (fx.kind === 'release' && fx.look?.charge) {
@@ -2154,6 +2196,9 @@ export class AbilityVfx {
         f.circle(c.x - 0.1, c.y - 0.05, 0.05 + 0.04 * Math.sin(t * 20)).fill({ color: 0xffb455, alpha: 0.6 });
     }
 
+    for (const c of input.siegeCharges ?? []) drawSiegeCharge(f, g, c, t);
+    if (input.squad?.length) drawSquadron(f, g, input.squad, t);
+
     // Floating Prison: a cage of turning rings round the lifted target.
     for (const cg of input.cages ?? []) {
       const pal = cg.palette ?? FIRE;
@@ -2361,6 +2406,10 @@ export class AbilityVfx {
       const d = b.def.delivery;
       if (d.type !== 'beam') continue;
       const pal = b.def.look?.palette ?? FIRE;
+      if (b.def.vfx === 'siege-protocol') {
+        drawSiegeBeam(f, g, b, d.widthM, d.durationS, t);
+        continue;
+      }
       if (b.def.look?.beamStyle === 'scream') {
         // A scream: rings of sound pouring out of his mouth, each wider and fainter than the last as it travels, with a shimmering
         // cone on the floor showing what the sound reaches.
@@ -2551,7 +2600,7 @@ export class AbilityVfx {
     // Fireballs: glow, body, white-hot core and a fading trail; a shadow on the floor.
     for (const p of input.projectiles) {
       const look = p.def.look;
-      if (cheerProjectile(g, P, p, t)) continue;
+      if (cheerProjectile(g, P, p, t) || gearProjectile(g, P, p, t)) continue;
       if (look?.flight) {
         this.magicProjectile(f, g, p, look, t);
         continue;

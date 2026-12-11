@@ -32,7 +32,7 @@ export const ULTIMATE_POWER = {
   hailingLight: 1.25,
   finalJudgement: 1.3,
   mindstorm: 1.3,
-  mechanicalUpgrade: 1.6,
+  droneSquadron: 1.5,
   shatterwave: 1.25,
   timeStop: 1.5,
   crystalSovereign: 1.3,

@@ -42,63 +42,83 @@ const blow = (scene: unknown, by: unknown, target: unknown, damage: number) =>
     noFlinch: true,
   });
 
-describe('Geargrind (owner, 08/12/2026): Auto Repair, Mechanical Upgrade and the reaching Rocket Fist', () => {
+describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Drone Squadron and the reaching Rocket Fist', () => {
   beforeAll(async () => {
     await initPhysics();
   });
 
-  it('Auto Repair sets an engine behind him and mends him; shooting the engine apart ends it', async () => {
+  it('Repulsion Blaster fires three blasts through his hands: the third hurts most and knocks the opponent down; he is pushed back', async () => {
     const { scene, scenes, intents, run } = await setup([
       'rocketFist',
-      'combatDrone',
-      'autoRepair',
+      'siegeProtocol',
+      'repulseBlaster',
       'reinforcedPlating',
     ]);
     const me = scene.playerFighter;
+    const foe = scene.dummyFighter;
     me.combatant.stamina = 100;
-    me.combatant.hp = 500;
+    const x0 = me.x;
+    const hp0 = foe.combatant.hp;
     intents.pressAbility('a3');
-    run(1.2);
-    const world = scene.abilities!.world;
-    expect(world.repairs).toHaveLength(1);
-    const hp0 = me.combatant.hp;
-    run(4);
-    expect(me.combatant.hp - hp0).toBeGreaterThan(40); // 15 a second
-    world.repairs[0]!.hp = 0;
-    run(0.2);
-    expect(world.repairs).toHaveLength(0);
-    const stopped = me.combatant.hp;
-    run(2);
-    expect(me.combatant.hp).toBe(stopped);
+    run(0.6);
+    const afterTwo = hp0 - foe.combatant.hp;
+    expect(afterTwo).toBeGreaterThan(0);
+    run(1.5);
+    const total = hp0 - foe.combatant.hp;
+    expect(total).toBeGreaterThan(afterTwo * 1.4);
+    expect(me.x).toBeLessThan(x0 + 0.01); // the recoil never pushes him forward
     scenes.clear();
   }, 60_000);
 
-  it('Mechanical Upgrade: launchers soak a share of what he suffers and rockets land on the opponent', async () => {
+  it('Siege Protocol: he kneels through a long charge, then the locked laser hits the opponent on the line and he cannot move meanwhile', async () => {
+    const { scene, scenes, intents, run } = await setup([
+      'rocketFist',
+      'siegeProtocol',
+      'repulseBlaster',
+      'reinforcedPlating',
+    ]);
+    const me = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    me.combatant.stamina = 100;
+    const hp0 = foe.combatant.hp;
+    intents.pressAbility('a2');
+    run(1.2);
+    expect(foe.combatant.hp).toBe(hp0); // still charging
+    const spot = { x: me.x, y: me.y };
+    intents.move.x = -1; // trying to walk away or turn does nothing while he fires
+    run(2);
+    expect(foe.combatant.hp).toBeLessThan(hp0 - 50);
+    expect(Math.hypot(me.x - spot.x, me.y - spot.y)).toBeLessThan(0.3);
+    scenes.clear();
+  }, 60_000);
+
+  it('Drone Squadron: four drones come down, fight for him, and fly away when it ends; they are gone the moment he is knocked out', async () => {
     const { scene, scenes, run } = await setup();
     const me = scene.playerFighter;
     const foe = scene.dummyFighter;
     me.combatant.stamina = 100;
     me.caster!.fillMeter();
     expect(scene.abilities!.tryCast(me, 'ult')).toBeNull();
-    run(1.2);
-    const world = scene.abilities!.world;
-    expect(world.launchers).toHaveLength(1);
-    // A blow: the launchers took their share (less lost than without them).
-    const before = me.combatant.hp;
-    blow(scene, foe, me, 100);
-    const lost = before - me.combatant.hp;
-    const hp = world.launchers[0]!.hp;
-    expect(lost).toBeGreaterThan(0);
-    expect(hp[0]!).toBeLessThan(80);
-    // The rockets come for the opponent.
+    run(2.5);
+    const squad = scene.abilities!.world.squadron;
+    expect(squad.drones.map((d) => d.role).sort()).toEqual(['aegiswing', 'razorwing', 'strikewing', 'voltwing']);
     const foeHp = foe.combatant.hp;
-    run(6);
-    expect(foe.combatant.hp).toBeLessThan(foeHp);
-    // After 12 s it is over.
     run(8);
-    expect(world.launchers).toHaveLength(0);
+    expect(foe.combatant.hp).toBeLessThan(foeHp);
+    run(12);
+    expect(squad.drones).toHaveLength(0);
+    // And a second time, cut short by his defeat.
+    me.combatant.stamina = 100;
+    me.caster!.fillMeter();
+    run(2);
+    expect(scene.abilities!.tryCast(me, 'ult')).toBeNull();
+    run(2.5);
+    expect(squad.drones.length).toBe(4);
+    blow(scene, foe, me, 99999);
+    run(0.5);
+    expect(squad.drones).toHaveLength(0);
     scenes.clear();
-  }, 60_000);
+  }, 90_000);
 
   it('Rocket Fist stretches the real front arm (no second arm): the pose gets a longer arm while the fist is out', async () => {
     const { scene, scenes, intents, run } = await setup();

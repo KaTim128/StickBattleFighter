@@ -50,9 +50,9 @@ describe('per-ability admin settings (owner, 09/12/2026)', () => {
   });
 
   it('abilities with their own mechanics use their own wording, not a shared guess', () => {
-    const geargrind = allAbilities.find((a) => a.id === 'mechanicalUpgrade')!;
+    const geargrind = allAbilities.find((a) => a.id === 'droneSquadron')!;
     const labels = abilitySettings(geargrind).map((m) => m.spec.label);
-    expect(labels).toContain('Back launchers');
-    expect(labels.some((l) => /Foe spared after a rocket/.test(l))).toBe(true);
+    expect(labels).toContain('Voltwing stun (s)');
+    expect(labels.some((l) => /Aegiswing shield strength/.test(l))).toBe(true);
   });
 });

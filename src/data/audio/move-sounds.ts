@@ -716,6 +716,61 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('lowpass', 3000, 250, 0.5, 0.65, 0.8),
     noise('highpass', 5000, 2200, 0.15, 0.35, 1, 0.04),
   ],
+  // Geargrind's Repulsion Blaster: three blasts that rise in weight, the last a heavy thump.
+  'blaster-charge': [
+    tone('sawtooth', 160, 700, 0.3, 0.15),
+    noise('bandpass', 2800, 6000, 0.3, 0.1, 3, 0, { attack: 0.2 }),
+  ],
+  'blaster-1': [
+    tone('square', 900, 220, 0.14, 0.3, 0, 2),
+    noise('bandpass', 2400, 900, 0.12, 0.32, 1.4),
+    tone('sine', 140, 70, 0.14, 0.4),
+  ],
+  'blaster-2': [
+    tone('square', 760, 180, 0.16, 0.32, 0, 2),
+    noise('bandpass', 2000, 700, 0.14, 0.36, 1.3),
+    tone('sine', 120, 60, 0.16, 0.46),
+  ],
+  'blaster-3': [
+    tone('square', 520, 90, 0.26, 0.36, 0, 3),
+    noise('lowpass', 3200, 300, 0.3, 0.5, 0.9),
+    tone('sine', 90, 34, 0.32, 0.7),
+    noise('highpass', 5000, 2400, 0.1, 0.3, 1, 0.03),
+  ],
+  'blaster-hit': [noise('bandpass', 1800, 500, 0.16, 0.42, 1.5), tone('sine', 150, 60, 0.18, 0.5)],
+  // Siege Protocol: a long servo wind-up that climbs, then one hard discharge.
+  'siege-charge': [
+    tone('sawtooth', 70, 1100, 2.2, 0.16),
+    noise('bandpass', 1200, 8000, 2.2, 0.12, 3, 0, { attack: 1.4 }),
+    tone('sine', 55, 140, 2.2, 0.22),
+  ],
+  'siege-fire': [
+    tone('sawtooth', 1800, 90, 0.5, 0.34, 0, 4),
+    noise('lowpass', 6000, 400, 0.5, 0.55, 0.7),
+    tone('sine', 80, 30, 0.6, 0.8),
+  ],
+  'siege-hit': [
+    noise('highpass', 3500, 1500, 0.2, 0.4, 1.2),
+    tone('sine', 110, 40, 0.3, 0.6),
+    tone('square', 400, 120, 0.1, 0.2, 0, 3),
+  ],
+  // Drone Squadron: the call, the drones arriving and leaving, and each drone's own voice.
+  'squad-call': [
+    tone('triangle', 200, 1000, 0.6, 0.2),
+    noise('bandpass', 3000, 6000, 0.6, 0.14, 3, 0, { attack: 0.3 }),
+  ],
+  'squad-deploy': [
+    tone('sawtooth', 900, 240, 0.7, 0.2),
+    noise('bandpass', 4200, 1400, 0.7, 0.22, 2),
+    tone('sine', 100, 55, 0.5, 0.45),
+  ],
+  'squad-leave': [tone('triangle', 300, 1400, 0.5, 0.16), noise('bandpass', 2000, 6000, 0.5, 0.12, 3)],
+  'squad-down': [tone('sawtooth', 700, 60, 0.4, 0.3, 0, 3), noise('lowpass', 3500, 300, 0.35, 0.45, 1)],
+  'voltwing-fire': [tone('square', 2200, 500, 0.12, 0.2, 0, 3), noise('highpass', 6500, 3000, 0.1, 0.26, 2)],
+  'strikewing-fire': [tone('square', 1300, 700, 0.05, 0.16, 0, 2), noise('highpass', 5500, 4000, 0.04, 0.14)],
+  'razorwing-slash': [noise('bandpass', 5200, 2200, 0.1, 0.4, 2.6), tone('triangle', 2400, 800, 0.1, 0.2)],
+  'aegiswing-block': [tone('triangle', 520, 380, 0.14, 0.34), noise('bandpass', 3000, 1500, 0.1, 0.26, 3)],
+  'aegiswing-break': [noise('bandpass', 4000, 800, 0.35, 0.5, 1.6), tone('square', 600, 80, 0.3, 0.3, 0, 3)],
   'coil-charge': [
     tone('sawtooth', 120, 900, 0.3, 0.16),
     noise('bandpass', 3000, 7000, 0.3, 0.12, 2, 0, { attack: 0.2 }),

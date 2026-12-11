@@ -308,6 +308,12 @@ export interface ProjectileDelivery {
     readonly aimable?: boolean;
     /** Every shot after the first flies this many times faster (Kamaw's Double Pounce: the second throw is the quicker). */
     readonly laterSpeedFactor?: number;
+    /** Repulsion Blaster (Geargrind): the last shot knocks the target down instead of a flinch. */
+    readonly finalHeavy?: boolean;
+    /** Repulsion Blaster: every shot throws the caster back this fast (m/s) against the aim, so the blasts visibly kick. */
+    readonly recoilMps?: number;
+    /** Each shot's own release sound (Repulsion Blaster: three distinct blasts); the ability's release sound when absent. */
+    readonly shotSfx?: readonly string[];
   };
   /**
    * Thrown on a curve (Kamaw's chained sickle, owner 26/11/2026): the flight bends sideways through this many radians in total, so it swings
@@ -651,6 +657,11 @@ export interface BeamDelivery {
    * 25/11/2026), so it can keep walking; the beam only hurts, and pushes where its knockback says so.
    */
   readonly scream?: boolean;
+  /**
+   * Siege Protocol (Geargrind): the beam's direction is fixed when the cast begins (the long charge is a telegraph, never a steer), and it pours
+   * through every fighter on its line, stopped only by walls.
+   */
+  readonly locked?: boolean;
   readonly rangeM: number;
   readonly widthM: number;
   readonly durationS: number;
@@ -771,6 +782,53 @@ export interface DroneDelivery {
     readonly speedMps: number;
     readonly radiusM: number;
   };
+}
+
+/**
+ * Drone Squadron (Geargrind's ultimate): four specialised drones drop from above, spread out and fly on their own for `durationS`, each by its own role.
+ * Voltwing (disruptor) shoots stunning electric bolts; Strikewing (assault) fires steady rounds; Razorwing (hunter) closes in and slashes; Aegiswing
+ * (guardian) puts itself between the caster and what is coming and shields him from shots, but only until the shield's hit points are spent.
+ * Enemy shots that touch a drone wear its `hp` down. A recast replaces the squadron; when the time is up the drones fly off, and they vanish at once
+ * if the caster falls.
+ */
+export interface SquadronDelivery {
+  readonly type: 'squadron';
+  readonly durationS: number;
+  readonly descendS: number;
+  readonly leaveS: number;
+  /** Each drone's durability against enemy shots. */
+  readonly hp: number;
+  /** The least gap the drones keep from one another, the caster and their target, metres. */
+  readonly spacingM: number;
+  readonly voltwing: SquadShooter & { readonly orbitM: number };
+  readonly strikewing: SquadShooter & { readonly orbitM: number };
+  readonly razorwing: {
+    readonly speedMps: number;
+    readonly reachM: number;
+    readonly intervalS: number;
+    readonly backoffS: number;
+    readonly payload: AbilityPayload;
+  };
+  readonly aegiswing: {
+    readonly speedMps: number;
+    /** How far in front of the caster it holds, towards the threat, metres. */
+    readonly guardM: number;
+    readonly shieldHp: number;
+    /** How wide the shield screen reaches either side of the drone, metres. */
+    readonly shieldHalfM: number;
+    /** How long a broken shield stays down, and the share of its hit points it comes back with (once). */
+    readonly brokenS: number;
+    readonly restoreShare: number;
+  };
+}
+
+export interface SquadShooter {
+  readonly rangeM: number;
+  readonly intervalS: number;
+  readonly speedMps: number;
+  readonly radiusM: number;
+  readonly flyMps: number;
+  readonly payload: AbilityPayload;
 }
 
 /**
@@ -1558,6 +1616,7 @@ export type Delivery =
   | AgeDelivery
   | TimeStopDelivery
   | DroneDelivery
+  | SquadronDelivery
   | RepairDelivery
   | JudgementDelivery
   | GrenadeDelivery
@@ -1739,7 +1798,7 @@ export interface AbilityDef {
   readonly payload: AbilityPayload;
   readonly delivery: Delivery;
   /** An item drawn in her front hand only while this ability is cast, in place of what she normally holds (Crazella's bat in Heartbreaker). */
-  readonly castItem?: 'bat';
+  readonly castItem?: 'bat' | 'siegeCannon';
   /** Presentation hooks (REQ-ABL-1): VFX profile and sound-effect ids fired on cast events. */
   readonly vfx: string;
   readonly sfx: { readonly cast: string; readonly release: string; readonly impact: string };

@@ -612,22 +612,13 @@ export function drawStone(
   for (const fist of world.fists) drawFist(f, P, layer, fist, t);
   for (const h of world.hands) drawHands(f, P, layer, h, t);
   for (const q of world.quakes) {
-    // The floor splits outward from the centre over the first part of the quake, with dust rising from the cracks.
+    // The circle fills in over the first part of the quake, with dust rising along its edge (no crack lines inside it).
     const spread = ease(q.ageS / q.spec.crackS);
     const r = q.spec.radiusM * spread;
     f.circle(q.x, q.y, q.spec.radiusM).fill({ color: DARK, alpha: 0.12 * spread });
     f.circle(q.x, q.y, q.spec.radiusM).stroke({ width: 0.05, color: GOLD, alpha: 0.35 + 0.2 * Math.sin(t * 10) });
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2 + Math.sin(i * 7.1) * 0.15;
-      const mid = r * (0.45 + 0.1 * Math.sin(i * 3.3));
-      f.moveTo(q.x, q.y)
-        .lineTo(q.x + Math.cos(a + 0.12) * mid, q.y + Math.sin(a + 0.12) * mid)
-        .lineTo(q.x + Math.cos(a - 0.05) * r, q.y + Math.sin(a - 0.05) * r)
-        .stroke({ width: 0.07, color: OUTLINE, alpha: 0.9 });
-      f.moveTo(q.x, q.y)
-        .lineTo(q.x + Math.cos(a + 0.12) * mid, q.y + Math.sin(a + 0.12) * mid)
-        .lineTo(q.x + Math.cos(a - 0.05) * r, q.y + Math.sin(a - 0.05) * r)
-        .stroke({ width: 0.02, color: 0xffd36a, alpha: 0.7 * spread });
       if (spread > 0.2 && i % 2 === 0) puff(f, q.x + Math.cos(a) * r * 0.8, q.y + Math.sin(a) * r * 0.8, 0.35, 0.5);
     }
     for (const p of q.pillars) drawPillar(f, P, layer, p, q.ageS, t);

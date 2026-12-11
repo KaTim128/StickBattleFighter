@@ -167,6 +167,8 @@ export class SceneAbilities implements AbilityHost {
     // Face the aimed spot (or the soft-locked target) as the wind-up begins.
     const aim = aimAt ?? this.aimFor(f, def);
     if (Math.hypot(aim.x - f.x, aim.y - f.y) > 0.05) f.faceToward(aim.x - f.x, aim.y - f.y);
+    // Siege Protocol: the line is fixed now, at the start of the charge, so it is a telegraph and never a steer.
+    if (def.delivery.type === 'beam' && def.delivery.locked) this.aimOverrides.set(f.name, aim);
     this.emit({ kind: 'cast', ability: def.id, vfx: def.vfx, sfx: def.sfx.cast, x: f.x, y: f.y });
     return null;
   }
@@ -183,6 +185,11 @@ export class SceneAbilities implements AbilityHost {
     )
       return false;
     return true;
+  }
+
+  /** Where a locked cast (Siege Protocol) is aimed, fixed when its charge began; null when nothing is locked. */
+  lockedAimOf(name: string): Vec2 | null {
+    return this.aimOverrides.get(name) ?? null;
   }
 
   /** Advance a fighter's cast; start the delivery at the release event. */
@@ -224,9 +231,13 @@ export class SceneAbilities implements AbilityHost {
 
   /** The fighter was hit: cancel its wind-up (interruptible abilities only), or everything when KO. */
   interrupt(f: FighterEntity, ko: boolean): void {
-    if (f.caster?.interrupt(ko)) this.world.cancel(f.name, this);
-    else if (ko) this.world.cancel(f.name, this);
-    else if (this.breaksActiveSequence(f)) {
+    if (f.caster?.interrupt(ko)) {
+      this.aimOverrides.delete(f.name);
+      this.world.cancel(f.name, this);
+    } else if (ko) {
+      this.aimOverrides.delete(f.name);
+      this.world.cancel(f.name, this);
+    } else if (this.breaksActiveSequence(f)) {
       f.caster?.interrupt(true);
       this.world.cancel(f.name, this);
     }

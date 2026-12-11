@@ -1592,3 +1592,9 @@ No `PROTOCOL_VERSION` bump.
 - Added the fighter Crazella (TD-263): five abilities plus Ex Boyfriend ultimate, cheer body, pompoms/bat, soft ponytail and chest motion, finisher, sounds, icons, AI brain, admin labels. Protocol 34.
 - Tests: `tests/integration/scenes/crazella.test.ts` (13), updated roster/loadout tests, `tests/unit/rendering/secondary-motion.test.ts`.
 - Verified in a browser: idle, run, bat and heart screenshots look right. Not verified: audio by ear, online play, real phones.
+
+## 13/12/2026: Geargrind rework, Quarrion quake fixes (TD-264, protocol 35)
+- Done: Repulsion Blaster, Siege Protocol, Drone Squadron (engine, data, VFX, poses, sounds, icons, AI, admin settings, tests); Quarrion quake: crack lines removed, landing fall damage fixed (root cause: landing hit rejected by get-up invulnerability), damage raised.
+- Tests: new unit, scene and e2e tests for Geargrind; scene test for the Quarrion landing damage. Full run results are recorded at the commit.
+- Unverified: audio by ear, two-player online, real phones, Worker deploy for protocols 32 to 35.
+- Next: Chronos Time Stop cinematic and per-ability poses; check the Worker deploy and CI status.

@@ -34,6 +34,7 @@ import {
   kamawFlurryPose,
   minionPose,
   pushPose,
+  repulsePose,
   shrugPose,
   spinPose,
   stalkPose,
@@ -5784,6 +5785,48 @@ export class FightArenaScene implements ArenaScene {
           palette: set.def.look?.palette ?? null,
         }));
       }),
+      squad: world.squadron.drones.map((d) => ({
+        role: d.role,
+        x: d.x,
+        y: d.y,
+        z: d.z,
+        ageS: d.ageS,
+        attackS: d.attackS,
+        aimX: d.aimX,
+        aimY: d.aimY,
+        hpK: d.hp / d.maxHp,
+        shieldK: d.shieldMaxHp > 0 ? d.shieldHp / d.shieldMaxHp : 0,
+        broken: d.shieldBrokenS > 0,
+        shieldHalfM: d.spec.aegiswing.shieldHalfM,
+        hurtS: d.hurtS,
+      })),
+      siegeCharges: this.fighters.flatMap((f) => {
+        const cast = f.caster?.cast;
+        const b = cast?.def.delivery;
+        if (!cast || b?.type !== 'beam' || !b.locked || cast.phase !== 'windup') return [];
+        const aim = this.abilities?.lockedAimOf(f.name);
+        if (!aim) return [];
+        const dir = { x: aim.x - f.x, y: aim.y - f.y };
+        const l = Math.hypot(dir.x, dir.y) || 1;
+        const ux = dir.x / l;
+        const uy = dir.y / l;
+        const from = { x: f.x + ux * 0.45, y: f.y + uy * 0.45 };
+        const far = { x: from.x + ux * b.rangeM, y: from.y + uy * b.rangeM };
+        const block = this.abilities?.blocked(from, far, false) ?? null;
+        const reach = b.rangeM * (block ?? 1);
+        return [
+          {
+            x: f.x,
+            y: f.y,
+            dirX: ux,
+            dirY: uy,
+            endX: from.x + ux * reach,
+            endY: from.y + uy * reach,
+            k: Math.min(1, cast.t / Math.max(0.01, cast.def.castS)),
+            widthM: b.widthM,
+          },
+        ];
+      }),
       drones: world.drones.map((dr) => {
         const d = dr.def.delivery;
         return {
@@ -6266,6 +6309,8 @@ export class FightArenaScene implements ArenaScene {
     f.view.shieldFlare = f.shieldS / SHIELD_FLARE_S;
     f.view.stunned = c.state === 'stunned';
     f.view.castItem = f.caster?.cast?.def.castItem ?? null;
+    const cc = f.caster?.cast;
+    f.view.castCharge = cc ? (cc.phase === 'windup' ? Math.min(1, cc.t / Math.max(0.01, cc.def.castS)) : 1) : 0;
     f.spearForm += ((f.heldWeapon === 'spear' ? 1 : 0) - f.spearForm) * smoothing(9, frameDtS);
     f.view.spearForm = f.spearForm < 0.01 ? 0 : f.spearForm;
     f.view.bound = c.bound;
@@ -6332,6 +6377,7 @@ export class FightArenaScene implements ArenaScene {
     // Vesper's Bat Tempest: his arms swing in turn, left, right, left, right, as each swarm leaves.
     const tempest = c.isKo ? null : this.abilities?.world.burstState(f.name);
     if (tempest?.id === 'batTempest') pose = batTempestPose(pose, tempest.fired, tempest.sinceS, tempest.gapS);
+    if (tempest?.id === 'repulseBlaster') pose = repulsePose(pose, tempest.fired, tempest.sinceS, tempest.gapS);
     // Gunsmith's machine gun (Machine Gun Rampage): drawn over the wind-up, held while it fires and put away after, the pistols dropped and
     // retrieved either side of it. `gunMg` runs 0..1 in about 0.6 s each way.
     if (f.def.effects.held === 'pistols') {

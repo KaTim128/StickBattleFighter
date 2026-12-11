@@ -18,6 +18,7 @@ import {
 } from './ability-def';
 import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
+import { SquadronWorld } from './squadron-world';
 import { StoneWorld } from './stone-world';
 /**
  * Ability deliveries in the arena (REQ-ABL-1): projectiles, dashes with fire
@@ -202,6 +203,8 @@ export interface Projectile {
   /** Flies this many times the delivery's speed (a quicker second throw). */
   speedFactor?: number;
   damageFactor?: number;
+  /** Knocks down whatever it hits (the last shot of a Repulsion Blaster). */
+  heavy?: boolean;
   /** Recent positions for the trail (newest last). */
   readonly trail: Vec2[];
   /** Height the shot is drawn at (a gun's muzzle); the default bolt height when absent. */
@@ -831,6 +834,13 @@ export class AbilityWorld {
     (f, c, h) => this.friendly(f, c, h),
     () => this.rng(),
   );
+  /** Geargrind's Drone Squadron: four role-bound drones flying on their own. */
+  readonly squadron = new SquadronWorld(
+    (c, at, r, h) => this.nearestEnemy(c, at, r, h),
+    (f, c, h) => this.friendly(f, c, h),
+    (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
+    () => this.projectiles,
+  );
   /** Quarrion's stone: the wall, the cannon rocks, the step line, the fist, the hands and the cataclysm. */
   readonly stone = new StoneWorld(
     (c, at, r, h) => this.nearestEnemy(c, at, r, h),
@@ -925,6 +935,7 @@ export class AbilityWorld {
     for (const id of this.ink.runningIds(casterId)) ids.add(id);
     for (const id of this.magix.runningIds(casterId)) ids.add(id);
     for (const id of this.stone.runningIds(casterId)) ids.add(id);
+    for (const id of this.squadron.runningIds(casterId)) ids.add(id);
     for (const t of this.telegraphs) if (t.casterId === casterId) ids.add(t.def.id);
     for (const m of this.marks) if (m.casterId === casterId) ids.add(m.def.id);
     for (const p of this.parries) if (p.casterId === casterId) ids.add(p.def.id);
@@ -1459,6 +1470,9 @@ export class AbilityWorld {
         });
         break;
       }
+      case 'squadron':
+        this.squadron.deploy(casterId, def, d, at, host);
+        break;
       case 'drone': {
         // Only so many at once: the oldest is recalled.
         const own = this.drones.filter((x) => x.casterId === casterId);
@@ -2288,6 +2302,7 @@ export class AbilityWorld {
     this.updateZones(dtS, host);
     this.updateClouds(dtS, host);
     this.updateDrones(dtS, host);
+    this.squadron.update(dtS, host);
     this.updateRepairs(dtS, host);
     this.updateLaunchers(dtS, host);
     this.updateTime(dtS, host);
@@ -2367,13 +2382,14 @@ export class AbilityWorld {
         if (this.friendly(f, p.casterId, host) || !f.hittable) continue;
         if (p.clip && Math.hypot(f.x - p.clip.x, f.y - p.clip.y) > p.clip.radiusM) continue;
         if (segmentDistance(from, to, f) > d.radiusM + f.radiusM) continue;
-        const payload = p.damageFactor
+        const scaled = p.damageFactor
           ? {
               ...p.def.payload,
               damage: p.def.payload.damage * p.damageFactor,
               knockbackMps: p.def.payload.knockbackMps * p.damageFactor,
             }
           : p.def.payload;
+        const payload = p.heavy ? { ...scaled, heavy: true } : scaled;
         // A shotgun pellet loses its punch with the distance it has flown (damage falloff over the shot's range).
         const landed = payload.falloff ? payloadAt(payload, p.travelledM, d.maxRangeM) : payload;
         if (!this.hit(host, p.casterId, f.id, landed, p.dir, p.def.look?.hitFlash, p.def.id, p.def)) continue; // dodged: flies on
@@ -2497,7 +2513,7 @@ export class AbilityWorld {
     const at = host.position(b.casterId);
     const from = { x: at.x + b.dir.x * BEAM_MUZZLE_M, y: at.y + b.dir.y * BEAM_MUZZLE_M };
     const far = { x: from.x + b.dir.x * d.rangeM, y: from.y + b.dir.y * d.rangeM };
-    const block = host.blocked(from, far);
+    const block = host.blocked(from, far, !d.locked); // a locked laser pierces furniture, only walls and doors stop it
     const reach = d.rangeM * (block ?? 1);
     b.from = from;
     b.to = { x: from.x + b.dir.x * reach, y: from.y + b.dir.y * reach };
@@ -2873,7 +2889,7 @@ export class AbilityWorld {
         host,
         a.casterId,
         a.targetId,
-        { ...a.def.payload, damage: fallDamage, heavy: true, knockbackMps: 2, noFlinch: false },
+        { ...a.def.payload, damage: fallDamage, heavy: true, knockbackMps: 2, noFlinch: false, sure: true },
         a.dir,
         a.def.look?.hitFlash,
       );
@@ -3532,6 +3548,7 @@ export class AbilityWorld {
           ...(mz ? { z: mz.heightM } : {}),
           ...(d.bounces ? { bouncesLeft: d.bounces } : {}),
           ...(last ? { damageFactor: d.burst.finalFactor } : {}),
+          ...(b.fired === d.burst.count - 1 && d.burst.finalHeavy ? { heavy: true } : {}),
           ...(b.fired > 0 && d.burst.laterSpeedFactor ? { speedFactor: d.burst.laterSpeedFactor } : {}),
         });
         // The flash at the muzzle, where the bullet leaves, not at the chest.
@@ -3540,13 +3557,16 @@ export class AbilityWorld {
           ability: b.def.id,
           look: b.def.look,
           vfx: b.def.vfx,
-          sfx: b.def.sfx.release,
+          sfx: d.burst.shotSfx?.[b.fired] ?? b.def.sfx.release,
           x: mx,
           y: my,
           dirX: shot.x,
           dirY: shot.y,
+          ...(d.burst.finalHeavy ? { stab: b.fired + 1 } : {}), // which blast of a Repulsion Blaster, for its own flash
           ...(mz ? { z: mz.heightM } : {}),
         });
+        if (d.burst.recoilMps)
+          host.nudge?.(b.casterId, { x: -shot.x * d.burst.recoilMps, y: -shot.y * d.burst.recoilMps });
         b.fired++;
         b.nextS += d.burst.gapS;
       }
