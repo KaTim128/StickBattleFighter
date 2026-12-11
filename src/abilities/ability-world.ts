@@ -3533,8 +3533,9 @@ export class AbilityWorld {
         // The barrel's tip: out along the aim by the muzzle's on-screen reach (the isometric view shortens a world metre by `shown`), at gun height.
         const mz = d.muzzle;
         const spot = muzzleSpot(at, shot, mz, MUZZLE_M);
-        const mx = spot.x - (mz ? 0 : shot.y * 0.18 * side);
-        const my = spot.y + (mz ? 0 : shot.x * 0.18 * side);
+        const palm = d.burst.palmSpreadM ? (b.fired % 2 === 0 ? 1 : -1) * d.burst.palmSpreadM : 0;
+        const mx = spot.x - (mz ? 0 : shot.y * 0.18 * side) - shot.y * palm;
+        const my = spot.y + (mz ? 0 : shot.x * 0.18 * side) + shot.x * palm;
         host.face?.(b.casterId, shot);
         b.dir = dir; // where the guns point now (the view aims along it); the aim without the shot's own jitter, so the spread never drifts
         this.projectiles.push({

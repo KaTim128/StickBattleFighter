@@ -220,7 +220,7 @@ export class StickmanView {
   /** Where the body stands in the arena, metres (the scene sets it each frame): soft parts such as ponytails follow its acceleration. */
   readonly worldAt = { x: 0, y: 0 };
   /** An item drawn in the front hand only while an ability that names it is cast (Heartbreaker's bat); replaces what she normally holds. */
-  castItem: 'bat' | 'siegeCannon' | null = null;
+  castItem: 'bat' | 'siegeCannon' | 'repulsors' | null = null;
   /** How far the cast has charged, 0..1 (Siege Protocol's cannon unfolds and glows as it builds). */
   castCharge = 0;
   weaponStrike: { kind: 'finale' | 'hammer'; k: number } | null = null;
@@ -2165,47 +2165,78 @@ export class StickmanView {
   }
 
   /**
-   * Siege Protocol's laser weapon: a slim cannon barrel on the front arm whose armour plates swing open and whose coils light up as the charge builds,
-   * until the muzzle glows white. Drawn only while the cast lasts, so the arm is otherwise plain.
+   * Siege Protocol: both forearms transform into laser cannons. The barrels lengthen past the hands and their armour plates swing open as the
+   * charge builds, the coils light up, and the muzzles glow white. Drawn only while the cast lasts, so the arms are otherwise plain.
    */
-  private drawSiegeCannon(g: Graphics, hand: Point, ux: number, uy: number, o: number): void {
+  private drawSiegeCannon(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const k = Math.min(1, Math.max(0, this.castCharge));
-    const px = -uy;
-    const py = ux;
-    const len = 0.7 + 0.5 * k;
-    const tip = { x: hand.x + ux * len, y: hand.y + uy * len };
-    const back = { x: hand.x - ux * 0.16, y: hand.y - uy * 0.16 };
-    g.moveTo(back.x, back.y)
-      .lineTo(tip.x, tip.y)
-      .stroke({ width: 0.17 + o * 2, color: 0x15171b, cap: 'round' });
-    g.moveTo(back.x, back.y).lineTo(tip.x, tip.y).stroke({ width: 0.13, color: 0x586070, cap: 'round' });
-    // Armour plates: three pairs fold out from the barrel as the charge builds.
-    for (let i = 0; i < 3; i++) {
-      const at = 0.18 + i * 0.22;
-      const bx = hand.x + ux * at;
-      const by = hand.y + uy * at;
-      const open = Math.min(1, Math.max(0, k * 1.4 - i * 0.18));
-      for (const side of [-1, 1]) {
-        const out = 0.05 + 0.2 * open;
-        const ex = bx + px * side * out + ux * 0.1;
-        const ey = by + py * side * out + uy * 0.1;
-        g.moveTo(bx, by)
-          .lineTo(ex, ey)
-          .stroke({ width: 0.075 + o * 2, color: 0x15171b, cap: 'round' });
-        g.moveTo(bx, by)
-          .lineTo(ex, ey)
-          .stroke({ width: 0.06, color: i % 2 ? 0xc9ced8 : 0x8a919d, cap: 'round' });
+    for (const arm of [s.armBack, s.armFront]) {
+      const [, elbow, hand] = arm;
+      const dx = hand.x - elbow.x;
+      const dy = hand.y - elbow.y;
+      const l = Math.hypot(dx, dy) || 1;
+      const ux = dx / l;
+      const uy = dy / l;
+      const px = -uy;
+      const py = ux;
+      const tip = { x: hand.x + ux * (0.35 + 0.7 * k), y: hand.y + uy * (0.35 + 0.7 * k) };
+      const base = { x: elbow.x + ux * 0.04, y: elbow.y + uy * 0.04 };
+      g.moveTo(base.x, base.y)
+        .lineTo(tip.x, tip.y)
+        .stroke({ width: 0.3 + o * 2, color: 0x15171b, cap: 'round' });
+      g.moveTo(base.x, base.y).lineTo(tip.x, tip.y).stroke({ width: 0.23, color: 0x586070, cap: 'round' });
+      // Armour plates: three pairs fold out of the forearm as the charge builds.
+      for (let i = 0; i < 3; i++) {
+        const at = 0.25 + i * 0.3;
+        const bx = elbow.x + ux * at;
+        const by = elbow.y + uy * at;
+        const open = Math.min(1, Math.max(0, k * 1.4 - i * 0.18));
+        for (const side of [-1, 1]) {
+          const out = 0.08 + 0.3 * open;
+          const ex = bx + px * side * out + ux * 0.1;
+          const ey = by + py * side * out + uy * 0.1;
+          g.moveTo(bx, by)
+            .lineTo(ex, ey)
+            .stroke({ width: 0.075 + o * 2, color: 0x15171b, cap: 'round' });
+          g.moveTo(bx, by)
+            .lineTo(ex, ey)
+            .stroke({ width: 0.06, color: i % 2 ? 0xc9ced8 : 0x8a919d, cap: 'round' });
+        }
       }
+      for (let i = 0; i < 4; i++) {
+        if (k < (i + 1) / 5) continue;
+        g.circle(elbow.x + ux * (0.2 + i * 0.18), elbow.y + uy * (0.2 + i * 0.18), 0.05).fill({
+          color: 0xffb455,
+          alpha: 0.9,
+        });
+      }
+      g.circle(tip.x, tip.y, 0.05 + 0.13 * k).fill({ color: 0xff7a1a, alpha: 0.4 + 0.5 * k });
+      g.circle(tip.x, tip.y, 0.03 + 0.07 * k).fill({ color: 0xfff1d6, alpha: 0.5 + 0.5 * k });
     }
-    // Energy coils climbing the barrel, then the muzzle bloom.
-    for (let i = 0; i < 4; i++) {
-      if (k < (i + 1) / 5) continue;
-      const cx = hand.x + ux * (0.2 + i * 0.16);
-      const cy = hand.y + uy * (0.2 + i * 0.16);
-      g.circle(cx, cy, 0.05).fill({ color: 0xffb455, alpha: 0.9 });
+  }
+
+  /** Repulsion Blaster: both forearms become short blue-white repulsor cannons, a glowing emitter ring at each palm. */
+  private drawRepulsors(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const k = Math.min(1, Math.max(0, this.castCharge));
+    for (const arm of [s.armBack, s.armFront]) {
+      const [, elbow, hand] = arm;
+      const dx = hand.x - elbow.x;
+      const dy = hand.y - elbow.y;
+      const l = Math.hypot(dx, dy) || 1;
+      const ux = dx / l;
+      const uy = dy / l;
+      const tip = { x: hand.x + ux * 0.2 * k, y: hand.y + uy * 0.2 * k };
+      const base = { x: elbow.x + ux * 0.12, y: elbow.y + uy * 0.12 };
+      g.moveTo(base.x, base.y)
+        .lineTo(tip.x, tip.y)
+        .stroke({ width: 0.3 + o * 2, color: 0x15171b, cap: 'round' });
+      g.moveTo(base.x, base.y).lineTo(tip.x, tip.y).stroke({ width: 0.24, color: 0x6c7686, cap: 'round' });
+      g.moveTo(base.x, base.y)
+        .lineTo(base.x + ux * 0.16, base.y + uy * 0.16)
+        .stroke({ width: 0.2, color: 0xc9ced8, cap: 'round' });
+      g.circle(tip.x, tip.y, 0.12).stroke({ width: 0.04, color: 0x7fd6ff, alpha: 0.5 + 0.5 * k });
+      g.circle(tip.x, tip.y, 0.06 + 0.07 * k).fill({ color: 0xbff0ff, alpha: 0.5 + 0.5 * k });
     }
-    g.circle(tip.x, tip.y, 0.05 + 0.13 * k).fill({ color: 0xff7a1a, alpha: 0.4 + 0.5 * k });
-    g.circle(tip.x, tip.y, 0.03 + 0.07 * k).fill({ color: 0xfff1d6, alpha: 0.5 + 0.5 * k });
   }
 
   private drawHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
@@ -2221,7 +2252,11 @@ export class StickmanView {
       return;
     }
     if (this.castItem === 'siegeCannon') {
-      this.drawSiegeCannon(g, hand, ux, uy, o);
+      this.drawSiegeCannon(g, s, o);
+      return;
+    }
+    if (this.castItem === 'repulsors') {
+      this.drawRepulsors(g, s, o);
       return;
     }
     if (this.held === 'pompoms') {

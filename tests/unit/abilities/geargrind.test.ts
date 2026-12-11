@@ -178,6 +178,17 @@ describe('Geargrind kit', () => {
       expect(g.shieldHp).toBe(0);
     });
 
+    it('the squadron stays out for 12 seconds, and the drones have their own health: guardian most, melee medium, stunner least', () => {
+      const d = GEARGRIND_KIT.ult.delivery;
+      expect(d.type === 'squadron' && d.durationS).toBe(12);
+      const a = arena({ x: 8, y: 0 });
+      deploy(a);
+      const hp = (r: string) => a.world.squadron.drones.find((x) => x.role === r)!.maxHp;
+      expect(hp('aegiswing')).toBeGreaterThan(hp('razorwing'));
+      expect(hp('razorwing')).toBeGreaterThan(hp('strikewing'));
+      expect(hp('strikewing')).toBeGreaterThan(hp('voltwing'));
+    });
+
     it('the drones fly away when the time is up', () => {
       const a = arena({ x: 8, y: 0 });
       deploy(a);

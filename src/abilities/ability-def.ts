@@ -312,6 +312,8 @@ export interface ProjectileDelivery {
     readonly finalHeavy?: boolean;
     /** Repulsion Blaster: every shot throws the caster back this fast (m/s) against the aim, so the blasts visibly kick. */
     readonly recoilMps?: number;
+    /** Repulsion Blaster: each shot leaves from its own palm, this far to the side of the aim (alternating), metres. */
+    readonly palmSpreadM?: number;
     /** Each shot's own release sound (Repulsion Blaster: three distinct blasts); the ability's release sound when absent. */
     readonly shotSfx?: readonly string[];
   };
@@ -796,13 +798,13 @@ export interface SquadronDelivery {
   readonly durationS: number;
   readonly descendS: number;
   readonly leaveS: number;
-  /** Each drone's durability against enemy shots. */
-  readonly hp: number;
   /** The least gap the drones keep from one another, the caster and their target, metres. */
   readonly spacingM: number;
-  readonly voltwing: SquadShooter & { readonly orbitM: number };
-  readonly strikewing: SquadShooter & { readonly orbitM: number };
+  /** Every role has its own durability against enemy shots (`hp`): the guardian the most, the stunner the least. */
+  readonly voltwing: SquadShooter & { readonly orbitM: number; readonly hp: number };
+  readonly strikewing: SquadShooter & { readonly orbitM: number; readonly hp: number };
   readonly razorwing: {
+    readonly hp: number;
     readonly speedMps: number;
     readonly reachM: number;
     readonly intervalS: number;
@@ -810,6 +812,7 @@ export interface SquadronDelivery {
     readonly payload: AbilityPayload;
   };
   readonly aegiswing: {
+    readonly hp: number;
     readonly speedMps: number;
     /** How far in front of the caster it holds, towards the threat, metres. */
     readonly guardM: number;
@@ -1798,7 +1801,7 @@ export interface AbilityDef {
   readonly payload: AbilityPayload;
   readonly delivery: Delivery;
   /** An item drawn in her front hand only while this ability is cast, in place of what she normally holds (Crazella's bat in Heartbreaker). */
-  readonly castItem?: 'bat' | 'siegeCannon';
+  readonly castItem?: 'bat' | 'siegeCannon' | 'repulsors';
   /** Presentation hooks (REQ-ABL-1): VFX profile and sound-effect ids fired on cast events. */
   readonly vfx: string;
   readonly sfx: { readonly cast: string; readonly release: string; readonly impact: string };

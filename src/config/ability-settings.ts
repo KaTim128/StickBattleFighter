@@ -272,7 +272,10 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
   },
   droneSquadron: {
     'delivery.durationS': s('Squadron stays out (s)', 2, 120, 1),
-    'delivery.hp': s('Each drone health', 1, 2000, 5),
+    'delivery.voltwing.hp': s('Voltwing health (stunner, lowest)', 1, 2000, 5),
+    'delivery.strikewing.hp': s('Strikewing health', 1, 2000, 5),
+    'delivery.razorwing.hp': s('Razorwing health (melee, medium)', 1, 2000, 5),
+    'delivery.aegiswing.hp': s('Aegiswing health (guardian, highest)', 1, 2000, 5),
     'delivery.spacingM': s('Least gap between drones (m)', 0.5, 8, 0.1),
     'delivery.voltwing.intervalS': s('Voltwing seconds between bolts', 0.2, 20, 0.1),
     'delivery.voltwing.payload.damage': s('Voltwing bolt damage', 0, 500, 1),

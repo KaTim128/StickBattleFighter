@@ -56,7 +56,7 @@ export const GEARGRIND_KIT: AbilityKit = {
     name: 'Siege Protocol',
     label: 'SIEGE',
     description:
-      'Drops onto one knee and unfolds a laser weapon, charging for {castS|secs} with his line fixed from the first moment. Then one concentrated beam pours {delivery.rangeM|metres} across the arena through everything on its line, hurting for {payload.damage} and throwing opponents down hard. He cannot move, turn or redirect it, and a blow that lands during the charge breaks it.',
+      'Drops onto one knee and turns both forearms into laser cannons, charging for {castS|secs} with his line fixed from the first moment. Then one concentrated beam pours {delivery.rangeM|metres} across the arena through everything on its line, hurting for {payload.damage} and throwing opponents down hard. He cannot move, turn or redirect it, and a blow that lands during the charge breaks it.',
     icon: 'siege-protocol',
     slot: 'a2',
     staminaCost: 34,
@@ -167,16 +167,17 @@ export const GEARGRIND_KIT: AbilityKit = {
     name: 'Repulsion Blaster',
     label: 'BLASTER',
     description:
-      'Fires {delivery.burst.count} mechanical energy blasts through his palms, one every {delivery.burst.gapS|secs}, and each kicks him back. The first two hurt for {payload.damage} and push the opponent away; the third hits {delivery.burst.finalFactor}× as hard and knocks them down. Each blast can be dodged.',
+      'Turns his forearms into repulsor cannons and fires {delivery.burst.count} energy blasts through his palms, one every {delivery.burst.gapS|secs}, and each kicks him back. The first two hurt for {payload.damage} and push the opponent away; the third hits {delivery.burst.finalFactor}× as hard and knocks them down. Each blast can be dodged.',
     icon: 'repulse-blaster',
     slot: 'a3',
     staminaCost: 26,
     cooldownS: 16,
-    castS: 0.35,
+    castS: 0.15,
     recoveryS: 0.9,
     aimRangeM: 10,
     moveFactor: 0,
     interruptible: true,
+    castItem: 'repulsors',
     payload: { damage: 22, knockbackMps: 6, heavy: false, strength: 300, impact: 'knuckle-heavy', gadget: true },
     delivery: {
       type: 'projectile',
@@ -187,6 +188,7 @@ export const GEARGRIND_KIT: AbilityKit = {
       burst: {
         count: 3,
         gapS: 0.3,
+        palmSpreadM: 0.28,
         finalFactor: 1.8,
         finalHeavy: true,
         recoilMps: 1.8,
@@ -230,12 +232,12 @@ export const GEARGRIND_KIT: AbilityKit = {
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
     delivery: {
       type: 'squadron',
-      durationS: 16,
+      durationS: 12,
       descendS: 1,
       leaveS: 1,
-      hp: 45,
       spacingM: 2,
       voltwing: {
+        hp: 30,
         rangeM: 11,
         intervalS: 2.6,
         speedMps: 15,
@@ -245,6 +247,7 @@ export const GEARGRIND_KIT: AbilityKit = {
         payload: { damage: 14, knockbackMps: 1, heavy: false, strength: 100, stunS: 0.9, gadget: true },
       },
       strikewing: {
+        hp: 45,
         rangeM: 12,
         intervalS: 0.45,
         speedMps: 18,
@@ -254,6 +257,7 @@ export const GEARGRIND_KIT: AbilityKit = {
         payload: { damage: 8, knockbackMps: 1, heavy: false, strength: 100, noFlinch: true, gadget: true },
       },
       razorwing: {
+        hp: 60,
         speedMps: 9.5,
         reachM: 1.4,
         intervalS: 0.9,
@@ -261,6 +265,7 @@ export const GEARGRIND_KIT: AbilityKit = {
         payload: { damage: 18, knockbackMps: 3, heavy: false, strength: 200, impact: 'knuckle-light', gadget: true },
       },
       aegiswing: {
+        hp: 120,
         speedMps: 8,
         guardM: 1.7,
         shieldHp: 90,

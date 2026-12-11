@@ -504,7 +504,8 @@ export function drawSiegeBeam(f: Graphics, g: Graphics, b: Beam, widthM: number,
     b.from.x - px * w * 0.5,
     b.from.y - py * w * 0.5,
   ]).fill({ color: 0xff7a1a, alpha: 0.22 * amount });
-  const a = iso(b.from.x, b.from.y, 1.05);
+  // It pours out of the cannon hands, a little ahead of him, not out of his chest.
+  const a = iso(b.from.x + ux * 0.9, b.from.y + uy * 0.9, 1.05);
   const e = iso(b.to.x, b.to.y, 1.05);
   const layers = [
     [widthM * 1.1, 0xff7a1a, 0.35],
