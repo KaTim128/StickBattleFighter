@@ -983,7 +983,7 @@
       .fe-mode:hover, .fe-mode:focus-visible { border-color: #ff8a3d; box-shadow: 0 0 0 2px rgba(255, 138, 61, 0.45), 0 8px 22px rgba(0, 0, 0, 0.5); outline: none; }
       .fe-mode.locked { cursor: default; filter: grayscale(1) brightness(0.6); }
       .fe-mode[data-category='fun']:not([style*='url']) { background-image: linear-gradient(135deg, #1b2a1f 0%, #0b0d12 60%, #2a1b1b 100%); }
-      .fe-mode-name { position: absolute; right: 18px; bottom: 12px; z-index: 1; max-width: 70%; text-align: right; font: italic 900 clamp(18px, 3.2vw, 30px)/1.05 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 14px rgba(0, 0, 0, 0.75); }
+      .fe-mode-name { position: absolute; right: 18px; bottom: 12px; z-index: 1; max-width: 70%; text-align: right; font: italic 900 calc(clamp(18px, 3.2vw, 30px) * var(--ts, 1))/1.05 var(--ui-font-head, system-ui, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 14px rgba(0, 0, 0, 0.75); }
       .fe-mode-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       .fe-mode .fe-lock { position: absolute; left: 14px; top: 12px; z-index: 1; margin: 0; }
       .fe-screen-title { text-align: center; margin-top: 4px; }
@@ -993,7 +993,7 @@
       /* Practice (owner, 10/12/2026): two compact cards side by side instead of two screen-high banners. */
       .fe-screen.fe-practice .fe-mode-list { flex-direction: row; justify-content: center; align-items: stretch; gap: 14px; flex-wrap: wrap; }
       .fe-screen.fe-practice .fe-mode { width: min(44%, 640px); aspect-ratio: 16 / 10; max-height: 52vh; min-height: 40vh; }
-      .fe-screen.fe-practice .fe-mode-name { font-size: clamp(16px, 2.4vw, 24px); }
+      .fe-screen.fe-practice .fe-mode-name { font-size: calc(clamp(16px, 2.4vw, 24px) * var(--ts, 1)); }
       .fe-squad { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; max-width: 520px; }
       .fe-squad-choose { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
       .fe-squad-choose[hidden] { display: none; }
@@ -1009,10 +1009,10 @@
       .fe-hub-side .fe-mode { flex: 1 1 0; }
       .fe-hub .fe-mode:not([style*='url']) { background-image: linear-gradient(135deg, #2b1a0c 0%, #0b0d12 62%, #1b1f33 100%); }
       .fe-hub .fe-mode::after, .fe-mode-tile::after { background: linear-gradient(0deg, rgba(5, 6, 9, 0.9), rgba(5, 6, 9, 0.15) 62%, rgba(5, 6, 9, 0) 80%); }
-      .fe-hub .fe-mode-name { right: auto; left: 18px; bottom: auto; top: 14px; max-width: 80%; text-align: left; font-size: clamp(20px, 2.6vw, 28px); }
-      .fe-hub .fe-feature .fe-mode-name { font-size: clamp(28px, 4.2vw, 46px); }
-      .fe-hub .fe-mode-text { position: absolute; left: 18px; right: 18px; bottom: 14px; z-index: 1; width: auto; height: auto; margin: 0; overflow: hidden; clip: auto; white-space: normal; font: 600 clamp(14px, 1.5vw, 16px)/1.35 var(--ui-font, system-ui, sans-serif); color: #efe9dc; text-shadow: 0 1px 3px #000; }
-      .fe-hub .fe-feature .fe-mode-text { font-size: clamp(15px, 1.7vw, 18px); max-width: 70%; }
+      .fe-hub .fe-mode-name { right: auto; left: 18px; bottom: auto; top: 14px; max-width: 80%; text-align: left; font-size: calc(clamp(20px, 2.6vw, 28px) * var(--ts, 1)); }
+      .fe-hub .fe-feature .fe-mode-name { font-size: calc(clamp(28px, 4.2vw, 46px) * var(--ts, 1)); }
+      .fe-hub .fe-mode-text { position: absolute; left: 18px; right: 18px; bottom: 14px; z-index: 1; width: auto; height: auto; margin: 0; overflow: hidden; clip: auto; white-space: normal; font: 600 calc(clamp(14px, 1.5vw, 16px) * var(--ts, 1))/1.35 var(--ui-font, system-ui, sans-serif); color: #efe9dc; text-shadow: 0 1px 3px #000; }
+      .fe-hub .fe-feature .fe-mode-text { font-size: calc(clamp(15px, 1.7vw, 18px) * var(--ts, 1)); max-width: 70%; }
       .fe-hub-side .fe-mode { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 12px 16px; }
       .fe-hub-side .fe-mode-name, .fe-hub-side .fe-mode-text { position: static; max-width: 100%; }
       .fe-hub-side .fe-mode-name { z-index: 1; }
@@ -1020,13 +1020,35 @@
       .fe-hub-more .fe-mode-name { max-width: calc(100% - 96px); }
       .fe-hub-side .fe-mode-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
       .fe-hub-side .fe-hub-battle .fe-mode-name { margin-bottom: 0; }
+      /* A title or description an administrator has dragged (data-placed): positioned by its own percentages and anchored so it can never leave the card. */
+      .fe-mode .fe-mode-name[data-placed], .fe-mode .fe-mode-text[data-placed] { position: absolute; left: calc(var(--px) * 1%); top: calc(var(--py) * 1%); right: auto; bottom: auto; transform: translate(calc(var(--px) * -1%), calc(var(--py) * -1%)); width: max-content; max-width: 90%; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; z-index: 2; text-align: left; display: block; -webkit-line-clamp: unset; }
+      .fe-mode .fe-mode-name.fe-drag, .fe-mode .fe-mode-text.fe-drag { cursor: grab; outline: 2px dashed #ff8a3d; outline-offset: 3px; touch-action: none; user-select: none; }
+      .fe-mode .fe-mode-text.fe-drag:not([data-placed]) { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
+      .fe-editing .fe-mode { cursor: pointer; }
+      .fe-editing .fe-mode.fe-picked { border-color: #ff8a3d; box-shadow: 0 0 0 3px rgba(255, 138, 61, 0.6); }
+      .be-bar { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; box-sizing: border-box; width: min(96vw, 760px); max-height: 46vh; overflow-y: auto; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(201, 162, 74, 0.6); background: rgba(10, 12, 18, 0.96); color: #efe9dc; font: 600 13px/1.3 var(--ui-font, system-ui, sans-serif); }
+      .be-bar label { display: flex; flex-direction: column; gap: 2px; min-width: 120px; flex: 1 1 150px; }
+      .be-bar input[type='text'], .be-bar textarea { box-sizing: border-box; width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #44495a; background: #12151d; color: #fff; font: inherit; }
+      .be-bar textarea { min-height: 52px; resize: vertical; }
+      .be-bar input[type='range'] { width: 100%; }
+      .be-bar .be-state { flex: 1 1 100%; font-size: 12px; opacity: 0.85; }
+      .be-bar .be-state b { color: #ff8a3d; }
+      .ac-item[data-button] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+      .ac-item[data-button] > strong { flex: 1 1 100%; }
+      .ac-state-saved { border-color: #ff8a3d; color: #ffb27a; }
+      .ac-state-published { border-color: #5fbf7a; color: #9be0b0; }
+      .be-bar.be-min > :not(.be-tab) { display: none; }
+      .be-bar.be-min { padding: 4px 8px; width: auto; }
+      html.short .be-bar { max-height: 40vh; padding: 6px 8px; font-size: 12px; gap: 4px 8px; }
+      html.short .be-bar textarea { min-height: 34px; }
+      .be-bar .be-row { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; justify-content: center; }
       .fe-more-count { position: absolute; right: 12px; top: 10px; z-index: 1; padding: 4px 10px; border-radius: 999px; background: rgba(255, 138, 61, 0.92); color: #1a0f05; font: 800 13px/1.2 var(--ui-font, system-ui, sans-serif); letter-spacing: 0.04em; text-transform: uppercase; }
       /* Other Game Modes: a grid of tiles, each with its picture, name and description. */
       .fe-more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; width: min(94%, 1000px); }
       .fe-mode-tile { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; width: auto; aspect-ratio: 16 / 10; min-height: 170px; padding: 14px 16px; }
       .fe-mode-tile:not([style*='url']) { background-image: linear-gradient(135deg, #1b2a1f 0%, #0b0d12 60%, #2a1b1b 100%); }
-      .fe-mode-tile .fe-mode-name { position: static; z-index: 1; max-width: 100%; text-align: left; font-size: clamp(20px, 2.4vw, 26px); }
-      .fe-mode-tile .fe-mode-text { position: static; z-index: 1; width: auto; height: auto; margin: 0; overflow: hidden; clip: auto; white-space: normal; font: 600 14px/1.35 var(--ui-font, system-ui, sans-serif); color: #efe9dc; text-shadow: 0 1px 3px #000; }
+      .fe-mode-tile .fe-mode-name { position: static; z-index: 1; max-width: 100%; text-align: left; font-size: calc(clamp(20px, 2.4vw, 26px) * var(--ts, 1)); }
+      .fe-mode-tile .fe-mode-text { position: static; z-index: 1; width: auto; height: auto; margin: 0; overflow: hidden; clip: auto; white-space: normal; font: 600 calc(14px * var(--ts, 1))/1.35 var(--ui-font, system-ui, sans-serif); color: #efe9dc; text-shadow: 0 1px 3px #000; }
       @media (max-width: 760px), (max-aspect-ratio: 1 / 1) {
         .fe-screen.fe-modes { justify-content: flex-start; overflow-y: auto; padding: 10px 0 18px; box-sizing: border-box; }
         .fe-hub { grid-template-columns: 1fr; height: auto; gap: 14px; }
@@ -1422,7 +1444,7 @@
       html.short .fe-fight { padding: 6px 28px; }
       html.short .fe-screen.fe-modes .fe-screen-title, html.short .fe-screen.fe-practice .fe-screen-title { margin-bottom: 12px; }
       html.short .fe-screen.fe-modes .fe-row, html.short .fe-screen.fe-practice .fe-row { margin-top: 14px; }
-      html.short .fe-mode-name { font-size: 16px; right: 12px; bottom: 8px; }
+      html.short .fe-mode-name { font-size: calc(16px * var(--ts, 1)); right: 12px; bottom: 8px; }
       /* Tutorial card (owner, 13/11/2026). */
       .tutorial-card { position: fixed; left: 50%; top: 74px; transform: translateX(-50%); z-index: 30; width: min(92%, 440px); box-sizing: border-box; padding: 10px 14px 12px; border-radius: 14px; background: rgba(12, 10, 18, 0.9); border: 1px solid rgba(255, 179, 71, 0.55); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); color: #f2f5fa; font: 14px system-ui, sans-serif; text-align: center; }
       .tutorial-card.step-done { border-color: #6be37a; }

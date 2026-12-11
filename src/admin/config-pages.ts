@@ -13,6 +13,7 @@ export type ConfigPageId =
   | 'medium'
   | 'big'
   | 'finishers'
+  | 'buttons'
   | 'advanced';
 
 export interface ConfigPage {
@@ -80,6 +81,12 @@ export const CONFIG_PAGES: readonly ConfigPage[] = [
     label: 'Finishers',
     blurb: 'The victory move each fighter plays when it wins: on or off, length, strength, look and sound.',
     has: idStarts('finisher.'),
+  },
+  {
+    id: 'buttons',
+    label: 'Menu Buttons',
+    blurb: 'Where each game mode button’s title and description sit, and how big the text is.',
+    has: idStarts('buttons.'),
   },
 ];
 

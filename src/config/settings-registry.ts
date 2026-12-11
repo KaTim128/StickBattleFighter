@@ -22,6 +22,7 @@ import {
   type ThrowFactorId,
   type ThrowTuning,
 } from '../data/objects/throw-damage';
+import { BUTTON_LAYOUT, LAYOUT_LIMITS, MENU_BUTTONS } from '../data/presentation/menu-buttons';
 
 /**
  * The game settings the Admin Configuration Manager can change (owner request 03/12/2026; REQ-BE-6). Each is one number in an existing data object
@@ -62,6 +63,45 @@ const MODE_LABELS: Readonly<Record<string, string>> = {
   parkour: 'Parkour Challenge',
   survival: 'Zombie Survival',
 };
+
+const buttonSettings = (): SettingDef[] =>
+  MENU_BUTTONS.flatMap((b) =>
+    (['title', 'desc'] as const).flatMap((part) => {
+      const name = `${b.title} ${part === 'title' ? 'title' : 'description'}`;
+      return [
+        def(
+          `buttons.${b.id}.${part}X`,
+          'Menu buttons',
+          `${name}: left position (%, -1 = usual place)`,
+          BUTTON_LAYOUT,
+          `${b.id}.${part}X`,
+          -1,
+          100,
+          0.5,
+        ),
+        def(
+          `buttons.${b.id}.${part}Y`,
+          'Menu buttons',
+          `${name}: top position (%, -1 = usual place)`,
+          BUTTON_LAYOUT,
+          `${b.id}.${part}Y`,
+          -1,
+          100,
+          0.5,
+        ),
+        def(
+          `buttons.${b.id}.${part}Size`,
+          'Menu buttons',
+          `${name}: text size (1 = usual)`,
+          BUTTON_LAYOUT,
+          `${b.id}.${part}Size`,
+          LAYOUT_LIMITS.sizeMin,
+          LAYOUT_LIMITS.sizeMax,
+          LAYOUT_LIMITS.sizeStep,
+        ),
+      ];
+    }),
+  );
 
 export const SETTINGS: readonly SettingDef[] = [
   ...Object.keys(MODE_ENABLED).map((id) =>
@@ -157,6 +197,7 @@ export const SETTINGS: readonly SettingDef[] = [
   ),
   ...throwableSettings(),
   ...finisherSettings(),
+  ...buttonSettings(),
 ];
 
 /** Admin "Throwables" section (owner, 08/12/2026): category ranges, factors and each prop's own base, min and max. */

@@ -122,3 +122,52 @@ export function layoutOf(
 }
 
 export const LAYOUT_LIMITS = { sizeMin: 0.5, sizeMax: 2.5, sizeStep: 0.05 } as const;
+
+export type PartState = 'default' | 'saved' | 'published';
+
+/** Saved on this device beats published beats the original (a local value always shows over the public one). */
+export const stateOf = (savedHere: boolean, published: boolean): PartState =>
+  savedHere ? 'saved' : published ? 'published' : 'default';
+
+/** What the places that hold a button's changes know about it; the editor and the Admin Console both ask the same questions. */
+export interface ButtonProbes {
+  /** This browser has a private (Local Save) value for a `buttons.<id>.*` setting. */
+  layoutSaved(id: string): boolean;
+  /** The public config has a value for a `buttons.<id>.*` setting. */
+  layoutPublished(id: string): boolean;
+  loreSaved(key: string): boolean;
+  lorePublished(key: string): boolean;
+  imageSaved(slot: string): boolean;
+  imagePublished(slot: string): boolean;
+}
+
+export interface ButtonStatus {
+  readonly words: PartState;
+  readonly layout: PartState;
+  readonly picture: PartState;
+}
+
+export function buttonStatus(b: MenuButton, p: ButtonProbes): ButtonStatus {
+  const keys = [`mode:${b.id}:title`, `mode:${b.id}:desc`];
+  return {
+    words: stateOf(
+      keys.some((k) => p.loreSaved(k)),
+      keys.some((k) => p.lorePublished(k)),
+    ),
+    layout: stateOf(p.layoutSaved(b.id), p.layoutPublished(b.id)),
+    picture: stateOf(p.imageSaved(b.imageSlot), p.imagePublished(b.imageSlot)),
+  };
+}
+
+export const STATE_LABEL: Readonly<Record<PartState, string>> = {
+  default: 'Original',
+  saved: 'Saved on this device, not published',
+  published: 'Published',
+};
+
+/** Percent position that keeps a box of `box` width inside `area`, when its left edge is at `left` (the anchor trick used by the card CSS). */
+export function anchorPercent(left: number, box: number, area: number): number {
+  const room = area - box;
+  if (room <= 1) return 0;
+  return Math.max(0, Math.min(100, Math.round((left / room) * 200) / 2));
+}

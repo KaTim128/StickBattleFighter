@@ -2078,3 +2078,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Stacey's kicks are `category: 'kick'` with the new `impact-heel` effect; her boots are drawn by `PremiumModel.stiletto()`; Jealous Rage tints her body through the existing rage tint (extended to the `cheer` body style).
 - `src/interface/game-dialog.ts` (`gameConfirm`, `gameAlert`, `gamePrompt`) replaces every native alert/confirm/prompt; `tests/unit/interface/no-native-dialogs.test.ts` scans the source so none can return. System file and colour pickers are left alone.
 - `PROTOCOL_VERSION` 40 to 41. Not verified: audio by ear, two-player online play, real phones.
+
+## TD-269: customisable menu buttons reuse config, lore and the image store (13/12/2026)
+- Every picture card (Tournament, 1 vs 1, Other Game Modes, 2 vs 2, Tag Team, Parkour, Zombie Survival, Hide and Seek, Tutorial, Open Zone) is listed in `src/data/presentation/menu-buttons.ts` (`MENU_BUTTONS`, with the built-in `MODE_TEXT`). A unit test requires every mode of the registry to be in it, so a new mode cannot be left out.
+- Nothing new is stored: words are lore (`mode:<id>:title` and `:desc`, the key pattern now accepts `title`), pictures are image slots (`mode:<id>`; slots added for Other Game Modes, Parkour and Zombie Survival), placement is 60 game settings (`buttons.<id>.<title|desc><X|Y|Size>`, in `BUTTON_LAYOUT`, a new Game Configuration page). Each keeps its own Local Save and Public Save route; `buttonStatus` reads all three to show Original, Saved on this device or Published.
+- Placement is percentages of the card with an anchor (`translate(-x%, -y%)`), so a title or description can never leave its card on any screen size; text size multiplies the existing responsive font sizes through `--ts`. Untouched buttons are unchanged.
+- `src/interface/button-editor.ts` edits the real cards (admin only): the draft is the live settings, so the preview is what players get. Save locally writes lore, settings and picture; Cancel restores the saved values.
+- Presentation only, no `PROTOCOL_VERSION` change. Not verified: a real phone's touch dragging, Public Save to GitHub from this build.

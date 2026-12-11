@@ -8,6 +8,7 @@ import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
 import { images, registerBuiltIn } from '../assets/image-store';
 import { RATING_KEYS, RATING_LABELS } from '../characters/ratings';
+import { layoutOf, MODE_TEXT } from '../data/presentation/menu-buttons';
 import { LATEST_UPDATE } from '../data/presentation/updates';
 import { MODES, modeEnabled, visibleModes } from '../modes/registry';
 import { draftPool } from '../modes/team/team-battle';
@@ -16,6 +17,7 @@ import type { NameCheck } from '../progression/player-name';
 import { nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
 import { abilityIcon } from './ability-icons';
 import { accentColour } from './accent-colour';
+import { type ButtonEditHost, ButtonEditor } from './button-editor';
 import type { FighterSheet, SheetAbility } from './fighter-sheet';
 import type { MenuArena, MenuFighter, MenuOpponent } from './main-menu';
 import { TOURNAMENT_SIZES } from './main-menu';
@@ -61,47 +63,9 @@ export interface TeamSetup {
   readonly difficulty: string;
 }
 
-/** Open Zone (owner, 13/11/2026): try any fighter against the dummy or an AI fighter. */
-/** The built-in description of each mode card (editable as lore: `mode:<id>:desc`). */
-export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>> = {
-  tournament: {
-    name: 'Tournament',
-    text: 'A knockout bracket of 4 to 16 fighters. Win every round to be champion.',
-  },
-  '2v2': {
-    name: '2 vs 2',
-    text: 'Fight beside a partner against two opponents, all four in the arena at once. Pick your fighter; the partner and opponents are random or chosen.',
-  },
-  battle: {
-    name: '1 vs 1 Battle',
-    text: 'One fight, nothing else. Pick your fighter, then fight one opponent or spectate two fighters on their own.',
-  },
-  '3v3': {
-    name: 'Tag Team',
-    text: 'Pick three from a pool of five and tag-team against an opposing team.',
-  },
-  'hide-seek': {
-    name: 'Hide and Seek Nightmare',
-    text: 'Hide in a dark two-storey house for two minutes while Shroud hunts you. No fighting: stay quiet.',
-  },
-  parkour: {
-    name: 'Parkour Challenge',
-    text: 'Pick a fighter and race a course of platforms, gaps and crate walls against the clock. Run, jump and use your abilities; fall and you restart from your last checkpoint.',
-  },
-  survival: {
-    name: 'Zombie Survival',
-    text: 'Pick a fighter and an arena, then hold out through ten waves of zombies that hunt you down. Fight them off with your own attacks and abilities.',
-  },
-  tutorial: {
-    name: 'Tutorial',
-    text: 'Learn the whole fight step by step: the bars, moves, both dodges, abilities, the ultimate and the Punch Clash.',
-  },
-  'open-zone': {
-    name: 'Open Zone',
-    text: 'Try any fighter against the training dummy or an opponent, in any arena.',
-  },
-};
+export { MODE_TEXT };
 
+/** Open Zone (owner, 13/11/2026): try any fighter against the dummy or an AI fighter. */
 export interface PracticeSetup {
   readonly fighter: string;
   readonly arena: string;
@@ -162,6 +126,8 @@ export interface FrontEndOptions {
   isAdmin(): boolean;
   /** Lore text from the admin lore store (temporary edits over published over built-in); absent = the built-in text. */
   loreText?(key: string, fallback: string): string;
+  /** What the admin button editor needs (the three places a button's changes are kept). Absent = no editing. */
+  readonly buttonEdit?: ButtonEditHost;
   /** Open the Admin Console (lore, presets, publishing, history). */
   openAdminConsole?(): void;
   onOpenChange(open: boolean): void;
@@ -247,6 +213,7 @@ export class FrontEnd {
   private readonly strips = new Map<string, StanceStrip>();
   private readonly names = new Map<string, string>();
   private readonly screens = new Map<FrontScreen, HTMLElement>();
+  private readonly editor: ButtonEditor | null;
 
   constructor(
     parent: HTMLElement,
@@ -264,6 +231,12 @@ export class FrontEnd {
       dummyActive: false,
     };
     for (const f of o.fighters) this.names.set(f.id, f.name);
+    this.editor = o.buttonEdit
+      ? new ButtonEditor(
+          { ...o.buttonEdit, rebuild: () => this.show(this.screen) },
+          () => this.screens.get(this.screen) ?? null,
+        )
+      : null;
     this.root = el('div', 'front-end');
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
@@ -371,6 +344,10 @@ export class FrontEnd {
     if (scrolled > 0) {
       const info = sec.querySelector<HTMLElement>('.fe-sel-info');
       if (info) info.scrollTop = scrolled;
+    }
+    if (this.editor) {
+      if (screen === 'modes' || screen === 'more' || screen === 'practice') this.editor.refresh();
+      else this.editor.leave();
     }
     this.root.dataset.screen = screen;
     this.o.onScreen?.(screen);
@@ -646,7 +623,7 @@ export class FrontEnd {
     image?: string,
     extra = '',
   ): HTMLButtonElement {
-    const b = button(`fe-mode${extra}`, '', onClick);
+    const b = button(`fe-mode${extra}`, '', () => (this.editor?.active ? this.editor.select(id) : onClick()));
     b.dataset.gm = id;
     b.dataset.category = MODES.find((m) => m.id === id)?.category ?? 'competitive';
     // The picture can be replaced by the administrator (Admin Console › Images): the slot is named after the mode.
@@ -655,9 +632,34 @@ export class FrontEnd {
     registerBuiltIn(`mode:${id}`, image ?? '');
     const shown = images().url(`mode:${id}`) ?? image ?? '';
     b.style.backgroundImage = shown ? `url("${shown}")` : '';
-    b.setAttribute('aria-label', `${name}. ${text}`);
-    b.append(el('strong', 'fe-mode-name', name), el('span', 'fe-mode-text', text));
+    this.decorate(b, id, name, text);
     return b;
+  }
+
+  /**
+   * The words on a card (owner, 13/12/2026: an administrator can change every button's title and description and place and size each one). The title and the
+   * description are lore (`mode:<id>:title` / `:desc`); the placement is the `buttons.*` game settings, read here at the moment the card is built.
+   */
+  private decorate(b: HTMLElement, id: string, name: string, text: string): void {
+    const title = this.lore(`mode:${id}:title`, name);
+    const desc = this.lore(`mode:${id}:desc`, text);
+    b.setAttribute('aria-label', `${title}. ${desc}`);
+    const n = el('strong', 'fe-mode-name', title);
+    const t = el('span', 'fe-mode-text', desc);
+    for (const [e, part] of [
+      [n, 'title'],
+      [t, 'desc'],
+    ] as const) {
+      const l = layoutOf(id, part);
+      e.dataset.part = part;
+      e.style.setProperty('--ts', String(l.size));
+      if (l.x !== null && l.y !== null) {
+        e.dataset.placed = '1';
+        e.style.setProperty('--px', String(l.x));
+        e.style.setProperty('--py', String(l.y));
+      }
+    }
+    b.append(n, t);
   }
 
   /** The modes that live on the Other Game Modes screen: every one except Tournament and 1 vs 1 Battle, each with its own action. */
@@ -742,8 +744,7 @@ export class FrontEnd {
         others[0]?.image,
         ' fe-hub-more',
       );
-      // It is a door to a screen, not a mode of its own: no picture slot for the admin and no mode category.
-      delete more.dataset.imageSlot;
+      // It is a door to a screen, not a mode of its own: no mode category (its picture and words are still editable).
       more.dataset.category = 'more';
       more.append(el('span', 'fe-more-count', `${others.length} modes`));
       side.append(more);
@@ -752,6 +753,7 @@ export class FrontEnd {
     sec.append(hub);
     const row = el('div', 'fe-row');
     row.append(button('fe-back', 'Back', () => this.show('title')));
+    this.editToggle(row);
     if (this.resume) {
       const go = this.resume;
       row.append(button('fe-go fe-resume', 'Resume tournament', go));
@@ -770,7 +772,28 @@ export class FrontEnd {
     sec.append(grid);
     const row = el('div', 'fe-row');
     row.append(button('fe-back', 'Back', () => this.back()));
+    this.editToggle(row);
     sec.append(row);
+  }
+
+  /** Open the screen a button is on, with editing on and that button picked (from the Admin Console's Menu Buttons list). */
+  startEditing(id: string, screen: FrontScreen): void {
+    const ed = this.editor;
+    if (!ed) return;
+    this.setOpen(true, screen);
+    void ed.setActive(true).then(() => ed.select(id));
+  }
+
+  /** Admins get an Edit buttons switch on the screens whose cards can be customised (title, description, picture, placement). */
+  private editToggle(row: HTMLElement): void {
+    const ed = this.editor;
+    if (!ed || !this.o.isAdmin()) return;
+    const b = button(
+      'fe-keys fe-edit-buttons',
+      ed.active ? 'Stop editing' : 'Edit buttons',
+      () => void ed.setActive(!ed.active),
+    );
+    row.append(b);
   }
 
   /** 3 vs 3: the pool of five on offer, and the player's picks (pool indices, in order). */
@@ -893,14 +916,13 @@ export class FrontEnd {
     sec.append(el('h2', 'fe-h fe-screen-title', 'PRACTICE'));
     const list = el('div', 'fe-mode-list');
     const card = (id: string, name: string, text: string, onClick: () => void, image: string) => {
-      const b = button('fe-mode', '', onClick);
+      const b = button('fe-mode', '', () => (this.editor?.active ? this.editor.select(id) : onClick()));
       b.dataset.practice = id;
       b.dataset.imageSlot = `mode:${id}`;
       b.dataset.builtin = image;
       registerBuiltIn(`mode:${id}`, image);
       b.style.backgroundImage = `url("${images().url(`mode:${id}`) ?? image}")`;
-      b.setAttribute('aria-label', `${name}. ${text}`);
-      b.append(el('strong', 'fe-mode-name', name), el('span', 'fe-mode-text', text));
+      this.decorate(b, id, name, text);
       list.append(b);
     };
     card(
@@ -923,6 +945,7 @@ export class FrontEnd {
       button('fe-back', 'Back', () => this.show('title')),
       button('fe-keys', 'Change Fighter Keybinds', () => this.o.openFighterControls(this.choice.fighter)),
     );
+    this.editToggle(row);
     sec.append(row);
   }
 

@@ -100,6 +100,10 @@ export function settingHelp(s: SettingDef): string {
     return (FACTOR_FIELD[d ?? ''] ?? (() => `A limit on how much ${what} counts.`))(what);
   }
   if (a === 'throw' && b === 'item') return ITEM_FIELD[d ?? ''] ?? 'A damage limit for this object.';
+  if (a === 'buttons')
+    return d?.endsWith('Size')
+      ? 'How large this text is on the button. 1 is the usual size, 2 is twice as big, 0.5 is half.'
+      : 'Where this text sits on the button, as a percentage across or down it. -1 leaves it in its usual place; set both across and down to place it.';
   if (a === 'finisher') return FINISHER_FIELD[c ?? ''] ?? 'A setting of this fighter’s victory move.';
   return `${s.label}. ${UNITS}`;
 }
@@ -118,6 +122,8 @@ export const PAGE_HELP: Readonly<Record<ConfigPageId, string>> = {
     'Each medium object has a normal damage and a lowest and highest allowed damage. Use the search box to find an object quickly.',
   big: 'Each big object has a normal damage and a lowest and highest allowed damage. Use the search box to find an object quickly.',
   finishers: 'The victory move of each fighter. Pick a fighter from the list; every fighter has the same six settings.',
+  buttons:
+    'Where the title and the description sit on each game mode button, and how large their text is. Easier to set by dragging: open a menu as admin and press Edit buttons. The words and pictures are edited there too.',
   advanced: 'Settings that do not fit another page.',
 };
 

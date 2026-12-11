@@ -10,6 +10,7 @@ import { registerCustomShapes } from '../animation/ability-poses';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
 import { startImages } from '../assets/apply-images';
 import { AssetPublisher } from '../assets/asset-publisher';
+import { images } from '../assets/image-store';
 import { loadPublishedAssets } from '../assets/published-assets';
 import { AmbiencePlayer } from '../audio/ambience';
 import { customSounds, SOUNDS_CHANGED } from '../audio/custom-sounds';
@@ -36,6 +37,7 @@ import { ConfigStore } from '../config/config-store';
 import { ConfigPublisher, LorePublisher } from '../config/publish-client';
 import { PUBLISHED_CONFIG } from '../config/published';
 import { applyPublishedSettings } from '../config/published-library';
+import { SETTINGS } from '../config/settings-registry';
 import { FpsMeter } from '../core/fps-meter';
 import { GameLoop } from '../core/game-loop';
 import { SceneManager } from '../core/scene';
@@ -48,6 +50,7 @@ import { TRAINING_YARD } from '../data/arenas/training-yard';
 import { AMBIENCES } from '../data/audio/ambiences';
 import { BATTLE_MUSIC, COUNTDOWN_WORD_SLICES, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CLICK } from '../data/audio/music';
 import publishedLore from '../data/lore/published.json';
+import { type ButtonProbes, buttonStatus, MENU_BUTTONS } from '../data/presentation/menu-buttons';
 import { SELECT_STANCES } from '../data/presentation/select-stances';
 import { TUTORIAL_FIGHTER, TUTORIAL_YARD } from '../data/tutorial-fighter';
 import { codeLabel } from '../input/bindings';
@@ -69,7 +72,7 @@ import { installFieldKeypad, keypadWanted } from '../interface/field-keypad';
 import { FightIntro } from '../interface/fight-intro';
 import { FighterControlsPanel } from '../interface/fighter-controls';
 import { fighterSheet } from '../interface/fighter-sheet';
-import { FrontEnd, MODE_TEXT } from '../interface/front-end';
+import { FrontEnd } from '../interface/front-end';
 import { keepLandscape, showHomeScreenHint } from '../interface/landscape';
 import { enterFullscreen, keepFullscreen, MainMenu, type MenuFighter, type MenuOpponent } from '../interface/main-menu';
 import { formatTime, MEDAL_LABEL, RunHud } from '../interface/run-hud';
@@ -1372,13 +1375,48 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       ['secrets', 'Secrets and hidden lore'],
     ] as const)
       out.push({ key: `world:${id}:desc`, label, category: 'World', group: 'World notes', fallback: '' });
-    for (const [id, m] of Object.entries(MODE_TEXT))
-      out.push({ key: `mode:${id}:desc`, label: m.name, category: 'Game modes', group: 'Modes', fallback: m.text });
+    for (const b of MENU_BUTTONS) {
+      out.push({
+        key: `mode:${b.id}:title`,
+        label: `${b.title}: title`,
+        category: 'Game modes',
+        group: 'Modes',
+        fallback: b.title,
+      });
+      out.push({
+        key: `mode:${b.id}:desc`,
+        label: `${b.title}: description`,
+        category: 'Game modes',
+        group: 'Modes',
+        fallback: b.text,
+      });
+    }
     return out;
+  };
+  const buttonProbes = (): ButtonProbes => {
+    const has = (c: { settings: Readonly<Record<string, number>> }, id: string): boolean =>
+      Object.keys(c.settings).some((k) => k.startsWith(`buttons.${id}.`));
+    return {
+      layoutSaved: (id) => has(configStore.local(), id),
+      layoutPublished: (id) => has(configStore.publicConfig(), id),
+      loreSaved: (key) => lore.isEdited(key),
+      lorePublished: (key) => key in lore.publishedEntries(),
+      imageSaved: (slot) => images().slot(slot).active !== null,
+      imagePublished: (slot) => images().hasPublished(slot),
+    };
   };
   // Fighter settings opened from the Admin Console go Back to the console, not to the title (owner, 05/12/2026: Back returns to the previous screen).
   let menuFromConsole = false;
   const adminConsole = new AdminConsole(document.body, {
+    buttons: {
+      status: (b) => buttonStatus(b, buttonProbes()),
+      editOnMenu: (id) => {
+        const b = MENU_BUTTONS.find((x) => x.id === id);
+        if (!b) return;
+        adminConsole.close();
+        front.startEditing(id, b.screen === 'Practice' ? 'practice' : b.screen === 'Game Modes' ? 'modes' : 'more');
+      },
+    },
     lore,
     catalogue: loreCatalogue,
     clashRanking: () =>
@@ -1500,6 +1538,28 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (screen === 'select') void drawStances();
     },
     loreText: (key, fallback) => lore.text(key, fallback),
+    buttonEdit: {
+      text: (key, fallback) => lore.text(key, fallback),
+      setText: (key, text, fallback) => lore.setTemp(key, text, fallback),
+      saveLayout: (label) => {
+        // Local Save keeps whatever differs from the public values, so it is given every setting as the game has it now (the draft placement included).
+        configStore.saveLocalSettings(
+          Object.fromEntries(SETTINGS.map((x) => [x.id, x.target[x.key] as number])),
+          `Menu button: ${label}`,
+        );
+      },
+      revertLayout: () => configStore.applyToGame(),
+      uploadImage: async (slot, file) => {
+        await images().upload(slot, file);
+      },
+      status: (b) => buttonStatus(b, buttonProbes()),
+      rebuild: () => undefined, // the front end replaces this with its own redraw
+      openPublishing: () => {
+        if (!isAdminName(playerName)) return;
+        front.setOpen(false);
+        adminConsole.open('assets');
+      },
+    },
     openAdminConsole: () => {
       if (!isAdminName(playerName)) return;
       front.setOpen(false);

@@ -17,6 +17,7 @@ const ALL_TABS: AdminTab[] = [
   'stathub',
   'aihub',
   'modes',
+  'buttons',
   'tournament',
   'fighters',
   'config',

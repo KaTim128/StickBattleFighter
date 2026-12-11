@@ -11,7 +11,7 @@
 export type LoreEntries = Readonly<Record<string, string>>;
 
 export const LORE_MAX_CHARS = 2000;
-export const LORE_KEY_PATTERN = /^(fighter|ability|mode|arena|world|line):[A-Za-z0-9_.-]{1,60}:(bio|desc)$/;
+export const LORE_KEY_PATTERN = /^(fighter|ability|mode|arena|world|line):[A-Za-z0-9_.-]{1,60}:(bio|desc|title)$/;
 
 import { PendingPublish } from '../config/pending-public';
 

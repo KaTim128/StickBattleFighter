@@ -11,6 +11,7 @@ export type AdminTab =
   | 'clash'
   | 'aihub'
   | 'modes'
+  | 'buttons'
   | 'tournament'
   | 'builder'
   | 'config'
@@ -84,7 +85,16 @@ export const WORKSPACES: readonly Workspace[] = [
     ],
   },
   { id: 'ai', label: 'AI Behaviour', icon: '◈', section: 'Fighters', tabs: [['aihub', 'Computer Play']] },
-  { id: 'modes', label: 'Game Modes', icon: '▣', section: 'Game', tabs: [['modes', 'Mode Switches']] },
+  {
+    id: 'modes',
+    label: 'Game Modes',
+    icon: '▣',
+    section: 'Game',
+    tabs: [
+      ['modes', 'Mode Switches'],
+      ['buttons', 'Menu Buttons'],
+    ],
+  },
   { id: 'tournament', label: 'Tournament Settings', icon: '♛', section: 'Game', tabs: [['tournament', 'Match Rules']] },
   { id: 'config', label: 'Game Configuration', icon: '⚙', section: 'Game', tabs: [['config', 'Game Config']] },
   { id: 'lore', label: 'Lore & Content', icon: '✎', section: 'Content', tabs: [['lore', 'Lore Management']] },

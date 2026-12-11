@@ -1122,3 +1122,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Game Configuration: Previous/Next, page chips, typed values survive page changes, unsaved warning on close (admin-config-pages).
 - [ ] Info buttons open inside the viewport and close on outside click/Escape.
 - [ ] Local Save, review, Public Save, restore, discard-all (with confirm) still work (config-manager).
+
+## Stacey, game dialogs and menu buttons (13/12/2026, TD-268, TD-269)
+- [ ] Stacey: heels visible on kicks, Showstopper connects into helicopter and launch kick, misses recover, Rage tints face and body, Sweet Kiss stuns 2 s then bursts (crazella integration tests).
+- [ ] No browser alert/confirm/prompt anywhere; the game's own dialog shows instead (no-native-dialogs, admin e2e specs).
+- [ ] Admin Console > Game Modes > Menu Buttons lists all 10 buttons with Original / Saved / Published; Edit on the menu drags, resizes and rewords live, Save locally survives a refresh, Cancel restores (menu-buttons e2e, desktop and mobile).

@@ -1602,3 +1602,8 @@ No `PROTOCOL_VERSION` bump.
 ## Admin Panel redesign (13/12/2026)
 - Sidebar workspaces, paged Game Configuration, info buttons, scope badges, draft-keeping and leave warnings (TD-267). Files: `src/admin/{workspaces,config-pages,help-text,config-manager,admin-console}.ts`, `src/interface/{info-button,fighter-config}.ts`, `index.html`, tests under `tests/unit/admin` and `tests/e2e/admin-*`.
 - Verified: unit + e2e admin specs on desktop-chromium (field-keypad token test is slow under load: timed out once in a parallel run, passes alone). Not verified: real phones, mobile-chromium run of the new spec.
+
+## Stacey update, custom dialogs, customisable menu buttons (13/12/2026)
+- Stacey: stiletto heels, Showstopper, rage tint, 2 s Sweet Kiss stun (TD-268, protocol 41); `game-dialog.ts` replaces every native popup; menu buttons editable (TD-269, `menu-buttons.ts`, `button-editor.ts`, Menu Buttons admin pane, `buttons.*` settings page).
+- Verified: tsc, biome, full unit and integration suite (294 files) before the buttons work, admin e2e specs after the dialog conversion, menu-buttons e2e on desktop and mobile chromium (emulated), screenshots at 1280x720 and 667x375.
+- Not verified: audio by ear, two real players online, real-phone touch dragging, Public Save of buttons to GitHub from this build, Worker redeploy for protocol 41 (done by workflow after push).

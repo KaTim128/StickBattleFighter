@@ -9,6 +9,7 @@ import { type BuilderOptions, BuilderPane } from '../builder/builder-pane';
 import { GeneratorPane } from '../builder/generator/generator-pane';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
+import { type ButtonStatus, MENU_BUTTONS, type MenuButton, STATE_LABEL } from '../data/presentation/menu-buttons';
 import { gameConfirm } from '../interface/game-dialog';
 import { infoButton } from '../interface/info-button';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
@@ -57,6 +58,11 @@ export interface AdminConsoleOptions {
   /** Every playable fighter's clash strength, strongest first, worked out by the game's own formula (the Clash Ranking pane; owner, 08/12/2026). */
   clashRanking?(): readonly ClashRow[];
   /** The Game Config tab (Local Save and Public Save of fighter stats, abilities, damage, cooldowns and game settings). */
+  /** Menu button customisation: what each button has changed, and a way to edit it on the real menu. */
+  readonly buttons?: {
+    status(b: MenuButton): ButtonStatus;
+    editOnMenu(id: string): void;
+  };
   readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender' | 'token'>;
   /** Publishes the lore to GitHub through the Worker (owner 03/12/2026: no manual downloads). Without a server address the lore file can only be downloaded. */
   readonly lorePublisher: LorePublisher;
@@ -299,6 +305,7 @@ export class AdminConsole {
     else if (this.tab === 'clash') this.clashPane();
     else if (this.tab === 'builder' || this.tab === 'studio' || this.tab === 'generator') this.builderPane(this.tab);
     else if (this.tab === 'config' || this.tab === 'modes' || this.tab === 'tournament') this.configPane(this.tab);
+    else if (this.tab === 'buttons') this.buttonsPane();
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'images') this.imagesPane();
     else if (this.tab === 'audio') this.audioPane();
@@ -442,6 +449,40 @@ export class AdminConsole {
     this.live = next;
     this.say('');
     this.render();
+  }
+
+  /** Menu Buttons: every customisable button, what has been changed on it and where that change lives (this device only, or published). */
+  private buttonsPane(): void {
+    const b = this.o.buttons;
+    this.body.append(
+      el(
+        'p',
+        'ac-line',
+        'Every game mode button, none left out. Edit one on the real menu: drag its title and description, change the words, sizes and picture, and see the result before saving. Local Save keeps it on this device (it survives a refresh); publishing it is done from Game Configuration (placement), Lore and Content (words) and Assets (pictures).',
+      ),
+    );
+    if (!b) {
+      this.body.append(el('p', 'ac-line', 'Button editing is not available on this build.'));
+      return;
+    }
+    const list = el('div', 'ac-list');
+    for (const m of MENU_BUTTONS) {
+      const s = b.status(m);
+      const row = el('div', 'ac-item');
+      row.dataset.button = m.id;
+      row.append(el('strong', '', `${m.title} · ${m.screen}`));
+      for (const [label, st] of [
+        ['Words', s.words],
+        ['Placement', s.layout],
+        ['Picture', s.picture],
+      ] as const) {
+        const chip = el('span', `ac-chip ac-state-${st}`, `${label}: ${STATE_LABEL[st]}`);
+        row.append(chip);
+      }
+      row.append(btn('Edit on the menu', () => b.editOnMenu(m.id)));
+      list.append(row);
+    }
+    this.body.append(list);
   }
 
   private manager: ConfigManager | null = null;

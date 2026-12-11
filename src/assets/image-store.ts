@@ -17,6 +17,9 @@ export const IMAGE_SLOTS: readonly ImageSlot[] = [
   { id: 'mode:battle', label: '1 vs 1 Battle', group: 'Game mode buttons' },
   { id: 'mode:2v2', label: '2 vs 2', group: 'Game mode buttons' },
   { id: 'mode:3v3', label: 'Tag Team', group: 'Game mode buttons' },
+  { id: 'mode:more', label: 'Other Game Modes', group: 'Game mode buttons' },
+  { id: 'mode:parkour', label: 'Parkour Challenge', group: 'Game mode buttons' },
+  { id: 'mode:survival', label: 'Zombie Survival', group: 'Game mode buttons' },
   { id: 'mode:hide-seek', label: 'Hide and Seek', group: 'Game mode buttons' },
   { id: 'mode:tutorial', label: 'Tutorial', group: 'Game mode buttons' },
   { id: 'mode:open-zone', label: 'Open Zone', group: 'Game mode buttons' },
@@ -162,6 +165,11 @@ export class ImageStore {
   /** The picture to show for a slot (an object URL), or null for the built-in one. Synchronous, so screens can ask while they build. */
   url(id: string): string | null {
     return this.urls.get(id) ?? this.published.get(id) ?? null;
+  }
+
+  /** Whether the public site already carries a picture for the slot. */
+  hasPublished(id: string): boolean {
+    return this.published.has(id);
   }
 
   /** The public pictures (slot id to site address, from the asset manifest): the layer under local drafts. */
