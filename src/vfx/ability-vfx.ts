@@ -26,6 +26,7 @@ import {
   type SiegeCharge,
   type SquadView,
 } from './gear-vfx';
+import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawStone } from './stone-vfx';
@@ -488,6 +489,8 @@ export class AbilityVfx {
   readonly air = new Graphics();
   private readonly particles: Particle[] = [];
   private readonly rings: Ring[] = [];
+  /** Gust Impact's wind cocoons where shots have landed. */
+  private readonly cocoons: GustCocoon[] = [];
   private readonly scorches: Scorch[] = [];
   private readonly flashes: {
     x: number;
@@ -772,6 +775,14 @@ export class AbilityVfx {
       // One of Final Judgement's unseen cuts: a hard white flash and a spray of sparks across the target.
       this.flashes.push({ x: fx.x, y: fx.y, z: 1.1, r: 0.55, ageS: 0, colour: 0xffffff, lifeS: 0.07 });
       this.emitAt(fx.x, fx.y, 1.1, 10, 7, 0.22, 0.05, fx.look.palette);
+      return;
+    }
+    if (fx.kind === 'impact' && fx.vfx === 'gust-impact' && fx.look) {
+      // Gust Impact lands: the stretched wind cocoon snaps open round the target along the push, with a flash and a spray of air motes.
+      const len = Math.hypot(fx.dirX ?? 1, fx.dirY ?? 0) || 1;
+      this.cocoons.push({ x: fx.x, y: fx.y, dirX: (fx.dirX ?? 1) / len, dirY: (fx.dirY ?? 0) / len, ageS: 0 });
+      this.flashes.push({ x: fx.x, y: fx.y, z: 1.0, r: 0.9, ageS: 0, colour: 0xeaf8ff, lifeS: 0.1 });
+      this.emitAt(fx.x, fx.y, 1.0, 22, 4.5, 0.4, 0.07, fx.look.palette);
       return;
     }
     if (fx.kind === 'impact' && fx.stab && fx.look) this.bloodSpray(fx, fx.look.palette);
@@ -1441,6 +1452,11 @@ export class AbilityVfx {
         p.vx *= 0.92;
         p.vy *= 0.92;
       }
+    }
+    for (let i = this.cocoons.length - 1; i >= 0; i--) {
+      const c = this.cocoons[i]!;
+      c.ageS += dtS;
+      if (c.ageS >= GUST_COCOON_LIFE_S) this.cocoons.splice(i, 1);
     }
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i]!;
@@ -2307,6 +2323,7 @@ export class AbilityVfx {
       this.flame(g, base.x, base.y, z.radiusM * 0.9 * life * flick, 0.5 * life + 0.15, t + z.y);
     }
 
+    drawGustCocoons(g, P, this.cocoons, t);
     for (const r of this.rings) {
       if (r.ageS < 0) continue;
       const k = r.ageS / r.lifeS;
@@ -2600,7 +2617,7 @@ export class AbilityVfx {
     // Fireballs: glow, body, white-hot core and a fading trail; a shadow on the floor.
     for (const p of input.projectiles) {
       const look = p.def.look;
-      if (cheerProjectile(g, P, p, t) || gearProjectile(g, P, p, t)) continue;
+      if (cheerProjectile(g, P, p, t) || gearProjectile(g, P, p, t) || gustProjectile(g, P, p, t)) continue;
       if (look?.flight) {
         this.magicProjectile(f, g, p, look, t);
         continue;

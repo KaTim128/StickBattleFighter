@@ -6243,7 +6243,7 @@ export class FightArenaScene implements ArenaScene {
       } else f.view.spinAngle = whirl ? whirl.ageS * Math.PI * 2 * 3.2 : 0;
     }
     // Winged fighters (Aerion) hover a little off the floor while standing, bobbing gently, and their wings follow what
-    // they do: folded at rest, wide in the air or under Tailwind, beating harder with momentum.
+    // they do: folded at rest, wide in the air, beating harder with momentum.
     let hoverLift = 0;
     const hoverM = f.view.hoverM;
     if (hoverM > 0) {
@@ -6256,12 +6256,8 @@ export class FightArenaScene implements ArenaScene {
         f.hoverNow *
         (1 + 0.22 * Math.sin(this.simTimeS * 2.4) + 0.3 * f.view.motion * Math.sin(this.simTimeS * 4.2));
       const moving = f.view.motion;
-      const spreadTarget = f.buffSourceId === 'tailwind' ? 1 : air > 0.25 ? 0.9 : 0.5 + 0.3 * moving;
-      const flapTarget = whirl
-        ? 1
-        : air > 0.25
-          ? 0.7
-          : Math.min(0.5, moving * 0.15 + c.momentumStacks * 0.05 + (f.buffSourceId === 'tailwind' ? 0.15 : 0));
+      const spreadTarget = air > 0.25 ? 0.9 : 0.5 + 0.3 * moving;
+      const flapTarget = whirl ? 1 : air > 0.25 ? 0.7 : Math.min(0.5, moving * 0.15 + c.momentumStacks * 0.05);
       if (whirl) f.wingSpreadNow = 1;
       f.wingSpreadNow += (spreadTarget - f.wingSpreadNow) * smoothing(9, frameDtS);
       f.wingFlapNow += (flapTarget - f.wingFlapNow) * smoothing(7, frameDtS);

@@ -8,7 +8,7 @@ import { PUBLISHED_CONFIG } from '../config/published';
  * Bump it in the same commit as any change to what the two sides must agree on (the snapshot or message shapes, the fight simulation, combat rules): the
  * Worker runs the same fight code as the page, so a page from an older build would disagree with it. Pure text changes need no bump.
  */
-export const PROTOCOL_VERSION = 37;
+export const PROTOCOL_VERSION = 38;
 
 /**
  * A short fingerprint of the published game config (owner, 08/12/2026: online fights must use the same settings on both sides). The Worker bundles the

@@ -1109,3 +1109,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Drone Squadron: four distinct drones, their roles (stun, rapid fire, melee, shield), they leave at the end and vanish on his defeat.
 - [ ] Online: ultimates duel test covers Geargrind; two-player play still to be checked by hand.
 - [ ] Quarrion Tectonic Cataclysm: no crack lines inside the circle; people thrown up take fall damage on landing.
+
+## Aerion Gust Impact (13/12/2026)
+- [ ] Hand gathers air during the charge; the shot is fast and leaves from the hand.
+- [ ] Impact shows the stretched, pointed wind cocoon with swirling layers; the target is launched backwards.
+- [ ] A shot that misses flies to its range; sidestepping avoids it.
+- [ ] Tailwind is gone from the HUD, select screen and tutorial text.

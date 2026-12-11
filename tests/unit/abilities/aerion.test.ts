@@ -51,7 +51,8 @@ describe('Aerion kit', () => {
     expect(new Set(ids).size).toBe(5);
     expect(AERION_KIT.ult.id).toBe('hailingLight');
     expect(AERION_KIT.passive?.id).toBe('momentum');
-    expect(AERION_KIT.a4.delivery.type === 'buff' && AERION_KIT.a4.delivery.speedFactor).toBeGreaterThan(1); // Tailwind: mobility
+    expect(AERION_KIT.a4.id).toBe('gustImpact'); // a fast gust that launches the target backwards
+    expect(AERION_KIT.a4.payload.knockbackMps).toBeGreaterThan(12);
     expect(AERION_KIT.a5?.id).toBe('blindingLight');
   });
 
@@ -243,5 +244,64 @@ describe('Aerial Momentum', () => {
       c.gainMomentum(p.speedPerStack, p.maxStacks, p.durationS);
     }
     expect(c.momentumStacks).toBe(p.maxStacks);
+  });
+});
+
+describe('Gust Impact', () => {
+  const gust = AERION_KIT.a4;
+  /** The same little arena, but one that records what the world says happened. */
+  function gustArena(foe: { x: number; y: number }) {
+    const a = arena(foe);
+    const events: { vfx: string; kind: string; dirX?: number; dirY?: number; x: number; y: number }[] = [];
+    const knock: number[] = [];
+    const host: AbilityHost = {
+      ...a.host,
+      hitFighter: (c, target, payload, dir, flash) => {
+        knock.push(payload.knockbackMps);
+        return a.host.hitFighter(c, target, payload, dir, flash);
+      },
+      emit: (fx) => events.push(fx),
+    };
+    return { ...a, host, events, knock };
+  }
+
+  it('replaces Tailwind and keeps the rest of the kit', () => {
+    expect(gust.id).toBe('gustImpact');
+    expect([AERION_KIT.a1.id, AERION_KIT.a2.id, AERION_KIT.a3.id, AERION_KIT.a5!.id]).toEqual([
+      'skyDive',
+      AERION_KIT.a2.id,
+      'tornadoSurge',
+      'blindingLight',
+    ]);
+  });
+
+  it('is a fast concentrated shot with moderate damage and powerful knockback, gathered in the hand first', () => {
+    expect(gust.delivery.type === 'projectile' && gust.delivery.speedMps).toBeGreaterThan(25);
+    expect(gust.payload.damage).toBeGreaterThan(30);
+    expect(gust.payload.damage).toBeLessThan(70);
+    expect(gust.payload.knockbackMps).toBeGreaterThan(14);
+    expect(gust.look?.charge).toBeDefined();
+  });
+
+  it('hits the opponent in its path once, with the knockback, and the impact carries the shot direction for the cocoon', () => {
+    const a = gustArena({ x: 6, y: 0 });
+    a.world.release('me', gust, { x: 6, y: 0 }, a.host);
+    run(a, 1);
+    expect(a.hits.filter((h) => h.target === 'foe')).toHaveLength(1);
+    expect(a.knock[0]).toBe(gust.payload.knockbackMps);
+    const hit = a.events.find((e) => e.kind === 'impact' && e.vfx === 'gust-impact');
+    expect(hit?.dirX).toBeCloseTo(1, 1);
+    expect(hit?.x).toBeCloseTo(6, 0);
+  });
+
+  it('misses an opponent who is off to the side, and stops at its range', () => {
+    const side = gustArena({ x: 6, y: 3 });
+    side.world.release('me', gust, { x: 6, y: 0 }, side.host);
+    run(side, 1);
+    expect(side.hits).toHaveLength(0);
+    const far = gustArena({ x: 30, y: 0 });
+    far.world.release('me', gust, { x: 30, y: 0 }, far.host);
+    run(far, 2);
+    expect(far.hits).toHaveLength(0);
   });
 });

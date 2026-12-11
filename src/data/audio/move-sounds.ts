@@ -534,7 +534,17 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   ],
   'cyclone-spin': [noise('bandpass', 700, 1500, 0.7, 0.34, 1.1, 0, { attack: 0.15, flutter: 9 })],
   'cyclone-fling': [noise('bandpass', 1800, 400, 0.4, 0.5, 0.9), tone('sine', 140, 60, 0.3, 0.45)],
-  'tailwind-rush': [noise('bandpass', 800, 2400, 0.45, 0.38, 0.9, 0, { attack: 0.1 })],
+  // Gust Impact: air drawn tight into the palm, a sharp tearing shot, and a hard thump with a hiss as the cocoon of wind breaks around the target.
+  'gust-gather': [
+    noise('bandpass', 900, 3200, 0.4, 0.3, 1.2, 0, { attack: 0.3, flutter: 8 }),
+    tone('sine', 110, 260, 0.38, 0.18),
+  ],
+  'gust-fire': [noise('highpass', 2400, 5200, 0.16, 0.5, 1.1, 0, { attack: 0.01 }), tone('sine', 520, 160, 0.14, 0.3)],
+  'gust-hit': [
+    tone('sine', 120, 48, 0.3, 0.62),
+    noise('bandpass', 3200, 900, 0.45, 0.45, 1.3, 0, { attack: 0.02 }),
+    noise('highpass', 5000, 2000, 0.18, 0.3, 1),
+  ],
   // Blinding Light: a sharp bright crack and a rising whine, like a camera flash going off.
   'flash-burst': [noise('highpass', 5200, 2400, 0.1, 0.55, 0.9), tone('sine', 1500, 3200, 0.22, 0.28)],
   // Hailing Light: a rising shimmer as the circle opens, then a bright crack for each bolt that lands.

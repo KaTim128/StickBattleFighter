@@ -817,10 +817,10 @@ const SHAPES: Record<string, CastShape> = {
     release: { lean: deg(-18), head: deg(6), armFront: limb(96, 6), armBack: limb(92, 10), legFront: limb(38, -30) },
     settle: 0.45,
   },
-  // Tailwind: arms thrown back and chest out as the wings spread and the wind gathers.
-  tailwind: {
-    windup: { lean: deg(10), head: deg(-8), armFront: limb(-10, 30), armBack: limb(-30, 30), legFront: limb(20, -20) },
-    release: { lean: deg(-6), head: deg(10), armFront: limb(-50, 12), armBack: limb(-70, 12), legFront: limb(30, -26) },
+  // Gust Impact: the front hand cupped at the hip drawing the air in, the back arm braced; then it snaps straight out at the target.
+  gustImpact: {
+    windup: { lean: deg(8), head: deg(-4), armFront: limb(10, 112), armBack: limb(-34, 40), legFront: limb(28, -28) },
+    release: { lean: deg(-12), head: deg(4), armFront: limb(88, 4), armBack: limb(-56, 26), legFront: limb(38, -30) },
     settle: 0.4,
   },
   // Blinding Light: the back arm shields his own eyes while the front hand snaps out flat, palm to the foe, and the flash leaves it.

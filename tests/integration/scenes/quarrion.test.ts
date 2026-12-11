@@ -16,7 +16,7 @@ const GROUND = { airborne: false, falling: false, forward: false };
 const KIT: AbilityKit = QUARRION_KIT;
 
 /** Quarrion in the real fight scene against a chosen opponent, with the scene rendered every frame (so the stone drawer runs too). */
-async function setup(opponent = 'training-dummy', gap = 7, y = 13, extra: Partial<ArenaLayout> = {}) {
+async function setup(opponent = 'training-dummy', gap = 7, y = 13, extra: Partial<ArenaLayout> = {}, fightBack = true) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
     { ...TRAINING_YARD, ...extra, playerStart: { x: 10, y }, dummyStart: { x: 10 + gap, y } },
@@ -24,7 +24,7 @@ async function setup(opponent = 'training-dummy', gap = 7, y = 13, extra: Partia
     intents,
     () => ({ width: 1280, height: 720 }),
     false,
-    { player: 'quarrion', opponent },
+    { player: 'quarrion', opponent, ...(fightBack ? {} : { fightBack: false }) },
   );
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);
@@ -350,7 +350,8 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
   describe('Tectonic Cataclysm', () => {
     for (const opponent of ['training-dummy', 'rampage', 'goliath', 'aerion', 'rawa']) {
       it(`cracks the floor, gives time to leave, then raises pillars that launch and damage ${opponent} standing in the circle`, async () => {
-        const { run, stone, foe, hpLost, release, scenes } = await setup(opponent, 5);
+        // He is held in the circle and does nothing: an AI dive or dodge would make the damage depend on its mood, not on the quake.
+        const { run, stone, foe, hpLost, release, scenes } = await setup(opponent, 5, 13, {}, false);
         const centre = { x: foe.x, y: foe.y };
         release(KIT.ult, centre);
         let airborne = 0;

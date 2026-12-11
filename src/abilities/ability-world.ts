@@ -2507,6 +2507,7 @@ export class AbilityWorld {
       x: at.x,
       y: at.y,
       radiusM: 0.6,
+      ...(d.type === 'projectile' && d.impactDir ? { dirX: p.dir.x, dirY: p.dir.y } : {}),
     });
   }
 

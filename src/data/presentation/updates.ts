@@ -12,6 +12,14 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '13/12/2026',
+    title: 'Aerion: Gust Impact',
+    items: [
+      'Gust Impact replaces Tailwind. Aerion gathers compressed air in his hand, then fires a fast concentrated gust at the opponent.',
+      'It deals moderate damage and launches them backwards with powerful knockback. The impact is a sharp, stretched cocoon of swirling wind with pointed ends, not a round shockwave.',
+    ],
+  },
+  {
+    date: '13/12/2026',
     title: 'Geargrind: Repulsion Blaster, Siege Protocol, Drone Squadron; Quarrion quake',
     items: [
       'Repulsion Blaster fires three energy blasts through his hands. The first two push back; the third hits harder and knocks the target down. Each has its own flash, sound and recoil.',

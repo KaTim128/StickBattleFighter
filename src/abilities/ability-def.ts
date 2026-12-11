@@ -290,6 +290,8 @@ export interface ProjectileDelivery {
    * aim on screen, so bullets leave the barrel instead of an empty point in front of the body.
    */
   readonly muzzle?: { readonly heightM: number; readonly reachM: number };
+  /** Gust Impact (Aerion): the impact event carries the direction the shot was travelling, so the effect can stretch along it. */
+  readonly impactDir?: boolean;
   /**
    * Chrono Slash (owner, 13/12/2026): after the first slash, `count` delayed copies follow, one every `gapS` seconds. Each leaves the caster's
    * starting spot shifted `offsetM` to alternating sides and flies at the aim turned `angleRad` back across it, so the copies strike from different
