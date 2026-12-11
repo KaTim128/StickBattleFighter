@@ -212,14 +212,14 @@ export const GEARGRIND_KIT: AbilityKit = {
       hitFlash: 0xdff4ff,
     },
   },
-  // Ultimate: Drone Squadron (owner, 13/12/2026, replacing Mechanical Upgrade). Four different drones drop in and fly on their own for 16 s: Voltwing stuns
-  // with electric bolts, Strikewing keeps firing, Razorwing hunts in close, Aegiswing screens him from shots with a shield that can be broken.
+  // Ultimate: Drone Squadron (owner, 13/12/2026, replacing Mechanical Upgrade). Three different drones drop in and fly slowly on their own for 12 s, each destroyed by one hit: Voltwing stuns
+  // with electric bolts, Strikewing keeps firing, Aegiswing screens him from shots with a shield that can be broken.
   ult: {
     id: 'droneSquadron',
     name: 'Drone Squadron',
     label: 'SQUADRON',
     description:
-      'Calls down four combat drones that fly on their own for {delivery.durationS|secs}. Voltwing circles close to the opponent firing electric bolts that stun for {delivery.voltwing.payload.stunS|secs}; whoever it stuns cannot be stunned again for {delivery.voltwing.payload.stunImmuneS|secs} after. Strikewing circles at a distance with steady fire. Razorwing circles in close and slashes. Aegiswing stays directly in front of him, turning as he turns, and shields him from up to {delivery.aegiswing.shieldHp} damage before the shield breaks. Enemy shots can bring a drone down, and they all leave when he falls.',
+      'Calls down three slow combat drones that fly on their own for {delivery.durationS|secs}. Voltwing circles close to the opponent firing electric bolts that stun for {delivery.voltwing.payload.stunS|secs}; whoever it stuns cannot be stunned again for {delivery.voltwing.payload.stunImmuneS|secs} after. Strikewing circles at a distance with steady fire.  Aegiswing stays directly in front of him, turning as he turns, and shields him from up to {delivery.aegiswing.shieldHp} damage before the shield breaks. A single enemy shot destroys a drone, and they all leave when he falls.',
     icon: 'drone-squadron',
     slot: 'ult',
     staminaCost: 0,
@@ -237,36 +237,25 @@ export const GEARGRIND_KIT: AbilityKit = {
       leaveS: 1,
       spacingM: 2,
       voltwing: {
-        hp: 30,
         rangeM: 11,
         intervalS: 2.6,
         speedMps: 15,
         radiusM: 0.3,
-        flyMps: 6,
+        flyMps: 3.2,
         orbitM: 3.6,
         payload: { damage: 14, knockbackMps: 1, heavy: false, strength: 100, stunS: 0.9, stunImmuneS: 3, gadget: true },
       },
       strikewing: {
-        hp: 45,
         rangeM: 12,
         intervalS: 0.45,
         speedMps: 18,
         radiusM: 0.18,
-        flyMps: 7,
+        flyMps: 3.6,
         orbitM: 8.5,
         payload: { damage: 8, knockbackMps: 1, heavy: false, strength: 100, noFlinch: true, gadget: true },
       },
-      razorwing: {
-        hp: 60,
-        speedMps: 9.5,
-        reachM: 1.4,
-        intervalS: 0.9,
-        backoffS: 0.45,
-        payload: { damage: 18, knockbackMps: 3, heavy: false, strength: 200, impact: 'knuckle-light', gadget: true },
-      },
       aegiswing: {
-        hp: 120,
-        speedMps: 12,
+        speedMps: 5,
         guardM: 1.6,
         shieldHp: 90,
         shieldHalfM: 1.3,

@@ -18,7 +18,7 @@ const STEEL_DARK = 0x3a3f48;
 
 /** A drone as the ability world reports it. */
 export interface SquadView {
-  readonly role: 'voltwing' | 'strikewing' | 'razorwing' | 'aegiswing';
+  readonly role: 'voltwing' | 'strikewing' | 'aegiswing';
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -240,71 +240,6 @@ function strikewing(g: Graphics, fr: Frame, v: SquadView, t: number): void {
   }
 }
 
-function razorwing(g: Graphics, fr: Frame, v: SquadView, t: number): void {
-  const RED = 0xff3a2a;
-  // Blurred rotor wings.
-  for (const s of [-1, 1]) {
-    const a = 0.14 + 0.08 * Math.sin(t * 60 + s);
-    poly(
-      g,
-      fr,
-      [
-        [0.05, 0.08 * s],
-        [-0.1, 0.5 * s],
-        [-0.3, 0.46 * s],
-        [-0.22, 0.08 * s],
-      ],
-      0xcfe6ff,
-      a,
-    );
-  }
-  // A narrow insect body: thorax, a segmented tail, rear legs.
-  plated(
-    g,
-    fr,
-    [
-      [0.3, 0],
-      [0.18, 0.11],
-      [-0.18, 0.12],
-      [-0.3, 0.07],
-      [-0.3, -0.07],
-      [-0.18, -0.12],
-      [0.18, -0.11],
-    ],
-    STEEL_DARK,
-    STEEL_LIGHT,
-  );
-  for (const u of [-0.12, 0.02, 0.16]) line(g, fr, [u, 0.1], [u, -0.1], STEEL, 0.018);
-  plated(
-    g,
-    fr,
-    [
-      [-0.3, 0.07],
-      [-0.74, 0.02],
-      [-0.74, -0.02],
-      [-0.3, -0.07],
-    ],
-    STEEL,
-    STEEL_LIGHT,
-  );
-  for (const s of [-1, 1]) line(g, fr, [-0.2, 0.1 * s], [-0.46, 0.28 * s], STEEL_LIGHT, 0.025);
-  // A single red sensor bar across the nose.
-  line(g, fr, [0.28, 0.07], [0.28, -0.07], RED, 0.04);
-  dot(g, fr, 0.28, 0, 0.09, RED, 0.25);
-  // Two scythe blades: folded forward and out at rest, snapping inward across the nose in a slash.
-  const swing = v.attackS < 0.28 ? Math.sin((v.attackS / 0.28) * Math.PI) : 0;
-  for (const s of [-1, 1]) {
-    const base: [number, number] = [0.2, 0.09 * s];
-    const mid: [number, number] = [0.52 + 0.1 * swing, (0.3 - 0.26 * swing) * s];
-    const tip: [number, number] = [0.82 + 0.12 * swing, (0.1 - 0.3 * swing) * s];
-    line(g, fr, base, mid, OUTLINE, 0.085);
-    line(g, fr, mid, tip, OUTLINE, 0.075);
-    line(g, fr, base, mid, STEEL_LIGHT, 0.05);
-    line(g, fr, mid, tip, 0xe8edf5, 0.04);
-    if (swing > 0) line(g, fr, mid, tip, RED, 0.02, 0.5 + 0.5 * swing);
-  }
-}
-
 function aegiswing(g: Graphics, fr: Frame, v: SquadView, t: number): void {
   const CYAN = 0x6ae0ff;
   // Four rotor pods at the corners.
@@ -395,18 +330,10 @@ export function drawSquadron(f: Graphics, g: Graphics, drones: readonly SquadVie
     });
     const fr = frameOf(v.x, v.y, v.z, v.aimX, v.aimY);
     // A soft glow of the drone's colour on the floor beneath, so it can be followed from the ground.
-    const glow =
-      v.role === 'voltwing'
-        ? 0x6ad0ff
-        : v.role === 'strikewing'
-          ? 0xff7a1a
-          : v.role === 'razorwing'
-            ? 0xff3a2a
-            : 0x6ae0ff;
+    const glow = v.role === 'voltwing' ? 0x6ad0ff : v.role === 'strikewing' ? 0xff7a1a : 0x6ae0ff;
     f.ellipse(sh.x, sh.y, 0.3, 0.12).fill({ color: glow, alpha: 0.1 });
     if (v.role === 'voltwing') voltwing(g, fr, v, t);
     else if (v.role === 'strikewing') strikewing(g, fr, v, t);
-    else if (v.role === 'razorwing') razorwing(g, fr, v, t);
     else aegiswing(g, fr, v, t);
     if (v.hpK < 0.4) {
       const p = at(fr, -0.1, 0);

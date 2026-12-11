@@ -791,7 +791,6 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   'squad-down': [tone('sawtooth', 700, 60, 0.4, 0.3, 0, 3), noise('lowpass', 3500, 300, 0.35, 0.45, 1)],
   'voltwing-fire': [tone('square', 2200, 500, 0.12, 0.2, 0, 3), noise('highpass', 6500, 3000, 0.1, 0.26, 2)],
   'strikewing-fire': [tone('square', 1300, 700, 0.05, 0.16, 0, 2), noise('highpass', 5500, 4000, 0.04, 0.14)],
-  'razorwing-slash': [noise('bandpass', 5200, 2200, 0.1, 0.4, 2.6), tone('triangle', 2400, 800, 0.1, 0.2)],
   'aegiswing-block': [tone('triangle', 520, 380, 0.14, 0.34), noise('bandpass', 3000, 1500, 0.1, 0.26, 3)],
   'aegiswing-break': [noise('bandpass', 4000, 800, 0.35, 0.5, 1.6), tone('square', 600, 80, 0.3, 0.3, 0, 3)],
   'coil-charge': [

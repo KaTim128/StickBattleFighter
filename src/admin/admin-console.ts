@@ -378,7 +378,8 @@ export class AdminConsole {
   private searchBox(): HTMLElement | null {
     const inputs = this.o.searchInputs?.();
     if (!inputs) return null;
-    const entries = (this.searchIndex ??= buildSearchIndex(inputs));
+    this.searchIndex ??= buildSearchIndex(inputs);
+    const entries = this.searchIndex;
     const box = el('div', 'ac-search');
     const input = el('input', 'ac-input ac-search-input');
     input.type = 'search';

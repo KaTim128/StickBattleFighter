@@ -788,10 +788,10 @@ export interface DroneDelivery {
 }
 
 /**
- * Drone Squadron (Geargrind's ultimate): four specialised drones drop from above, spread out and fly on their own for `durationS`, each by its own role.
- * Voltwing (disruptor) shoots stunning electric bolts; Strikewing (assault) fires steady rounds; Razorwing (hunter) closes in and slashes; Aegiswing
+ * Drone Squadron (Geargrind's ultimate): three specialised drones drop from above, spread out and fly on their own for `durationS`, each by its own role.
+ * Voltwing (disruptor) shoots stunning electric bolts; Strikewing (assault) fires steady rounds; Aegiswing
  * (guardian) puts itself between the caster and what is coming and shields him from shots, but only until the shield's hit points are spent.
- * Enemy shots that touch a drone wear its `hp` down. A recast replaces the squadron; when the time is up the drones fly off, and they vanish at once
+ * Any enemy shot that touches a drone destroys it. A recast replaces the squadron; when the time is up the drones fly off, and they vanish at once
  * if the caster falls.
  */
 export interface SquadronDelivery {
@@ -801,19 +801,10 @@ export interface SquadronDelivery {
   readonly leaveS: number;
   /** The least gap the drones keep from one another, the caster and their target, metres. */
   readonly spacingM: number;
-  /** Every role has its own durability against enemy shots (`hp`): the guardian the most, the stunner the least. */
-  readonly voltwing: SquadShooter & { readonly orbitM: number; readonly hp: number };
-  readonly strikewing: SquadShooter & { readonly orbitM: number; readonly hp: number };
-  readonly razorwing: {
-    readonly hp: number;
-    readonly speedMps: number;
-    readonly reachM: number;
-    readonly intervalS: number;
-    readonly backoffS: number;
-    readonly payload: AbilityPayload;
-  };
+  /** Every drone goes down to a single hit (owner, 13/12/2026): there are no hit points. */
+  readonly voltwing: SquadShooter & { readonly orbitM: number };
+  readonly strikewing: SquadShooter & { readonly orbitM: number };
   readonly aegiswing: {
-    readonly hp: number;
     readonly speedMps: number;
     /** How far in front of the caster it holds, towards the threat, metres. */
     readonly guardM: number;

@@ -357,6 +357,9 @@ const PROP_SOUNDS: Partial<Record<Material, { hit: string; break: string }>> = {
 const DEFAULT_AIM_SPEED_MPS = 7;
 /** An AI pushing without moving this long (s) is stuck; it then slides aside for AI_UNSTICK_S. */
 const AI_STUCK_S = 0.35;
+/** An AI fighter hops furniture only when it is really held up by it for this long, and at most this often (owner, 13/12/2026: no random jumping at obstacles). */
+const AI_HURDLE_BLOCKED_S = 0.15;
+const AI_HURDLE_GAP_S = 1.5;
 const AI_UNSTICK_S = 0.7;
 /** The player locks on to an opponent in sight within this range (owner, 12/11/2026). */
 const TARGET_LOCK_SIGHT_M = 14;
@@ -3363,7 +3366,7 @@ export class FightArenaScene implements ArenaScene {
       f.aiUnstick = { x: pick.x, y: pick.y, leftS: AI_UNSTICK_S };
       f.aiStuckS = 0;
       f.aiRouteAgeS = AI_ROUTE_EVERY_S; // re-plan the way round
-      if (f.def.capabilities.canJump && !f.airborne) out.jump = true;
+      if (f.def.capabilities.canJump && !f.airborne && this.climbing?.hurdleAhead(f, move)) out.jump = true; // only over what is really in the way
     }
     if (f.aiUnstick) {
       const u = f.aiUnstick;
@@ -3415,7 +3418,15 @@ export class FightArenaScene implements ArenaScene {
     } else if (out.heavy) f.combo.pressHeavy(GROUND);
     else if (out.melee) f.combo.press(GROUND);
     f.sprinting = out.sprint || !!f.buff?.batForm;
-    this.stepFighter(f, stepS, move, out.jump || (this.canHurdle(f) && !!this.climbing?.hurdleAhead(f, move)));
+    this.stepFighter(f, stepS, move, out.jump || this.aiShouldHurdle(f, move));
+  }
+
+  /** An AI hop over low furniture: only when it is held up against it, and not again straight away. */
+  private aiShouldHurdle(f: FighterEntity, move: { x: number; y: number }): boolean {
+    if (f.aiStuckS < AI_HURDLE_BLOCKED_S || this.simTimeS - f.aiHurdleAtS < AI_HURDLE_GAP_S) return false;
+    if (!this.canHurdle(f) || !this.climbing?.hurdleAhead(f, move)) return false;
+    f.aiHurdleAtS = this.simTimeS;
+    return true;
   }
 
   /** An AI fighter or minion that can jump hops over low furniture in its way instead of pushing at it. */

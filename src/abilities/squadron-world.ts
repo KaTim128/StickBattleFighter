@@ -8,8 +8,8 @@ type Vec2 = { x: number; y: number };
  * with no randomness, so the server and every screen fly the same squadron; drawn by `src/vfx/gear-vfx.ts` from this state. Every blow goes through the
  * shared hit path (`hit`), every shot is an ordinary projectile, so stuns, knockback and knockdowns obey the usual combat rules.
  */
-export type SquadRole = 'voltwing' | 'strikewing' | 'razorwing' | 'aegiswing';
-export const SQUAD_ROLES: readonly SquadRole[] = ['voltwing', 'strikewing', 'razorwing', 'aegiswing'];
+export type SquadRole = 'voltwing' | 'strikewing' | 'aegiswing';
+export const SQUAD_ROLES: readonly SquadRole[] = ['voltwing', 'strikewing', 'aegiswing'];
 
 /** How high a drone flies when it has arrived, and how high it drops in from or leaves to, in metres. */
 export const SQUAD_HOVER_M = 1.7;
@@ -25,7 +25,7 @@ const SHIELD_AHEAD_M = 1.5;
 const SHIELD_BEHIND_M = 0.5;
 /** Headings tried, in turn, when the straight way is blocked: radians either side. */
 /** How fast each attacker circles its foe, radians per second (opposite ways, the melee drone quickest). */
-const ORBIT_RAD_PER_S = { voltwing: 0.9, strikewing: -0.55, razorwing: 1.5 } as const;
+const ORBIT_RAD_PER_S = { voltwing: 0.9, strikewing: -0.55 } as const;
 const DETOURS = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6];
 
 export interface SquadDrone {
@@ -47,8 +47,6 @@ export interface SquadDrone {
   /** Seconds until it may attack again, and since it last did (the attack animation). */
   cdS: number;
   attackS: number;
-  /** Razorwing: how much longer it keeps away after a slash. */
-  backoffS: number;
   /** Where it faces (unit vector). */
   aimX: number;
   aimY: number;
@@ -125,14 +123,13 @@ export class SquadronWorld {
         x: at.x + Math.cos(a) * 1.6,
         y: at.y + Math.sin(a) * 1.6,
         z: SQUAD_SKY_M,
-        hp: spec[role].hp,
-        maxHp: spec[role].hp,
+        hp: 1,
+        maxHp: 1,
         ageS: 0,
         phase: 'descend',
         phaseS: 0,
         cdS: 1.2 + i * 0.25,
         attackS: 9,
-        backoffS: 0,
         aimX: Math.cos(a),
         aimY: Math.sin(a),
         shieldHp: role === 'aegiswing' ? spec.aegiswing.shieldHp : 0,
@@ -188,7 +185,6 @@ export class SquadronWorld {
       d.ageS += dtS;
       d.attackS += dtS;
       d.cdS -= dtS;
-      d.backoffS -= dtS;
       d.hurtS += dtS;
       this.shotsAtIt(d, host, dtS);
       if (d.hp <= 0) {
@@ -320,7 +316,7 @@ export class SquadronWorld {
         }
       }
       if (Math.hypot(rx, ry) > BODY_HIT_M) continue;
-      d.hp -= p.def.payload.damage * (p.damageFactor ?? 1);
+      d.hp = 0; // one hit destroys a drone (owner, 13/12/2026)
       d.hurtS = 0;
       shots.splice(j, 1);
       host.emit({
@@ -347,7 +343,7 @@ export class SquadronWorld {
     let want: Vec2 = idle();
     let speed = 5;
     let face: Vec2 = foe ? norm(foe.x - d.x, foe.y - d.y) : { x: d.aimX, y: d.aimY };
-    if (d.role === 'voltwing' || d.role === 'strikewing' || d.role === 'razorwing') {
+    if (d.role === 'voltwing' || d.role === 'strikewing') {
       // Each circles the foe the whole time, at its own radius and pace and in its own direction, so the three keep changing places.
       d.orbitA += ORBIT_RAD_PER_S[d.role] * dtS;
     }
@@ -356,13 +352,6 @@ export class SquadronWorld {
       speed = cfg.flyMps;
       if (foe) want = { x: foe.x + Math.cos(d.orbitA) * cfg.orbitM, y: foe.y + Math.sin(d.orbitA) * cfg.orbitM };
       this.shoot(d, cfg, foe, host);
-    } else if (d.role === 'razorwing') {
-      speed = s.razorwing.speedMps;
-      if (foe) {
-        const r = d.backoffS > 0 ? s.razorwing.reachM * 2.4 : s.razorwing.reachM * 0.8;
-        want = { x: foe.x + Math.cos(d.orbitA) * r, y: foe.y + Math.sin(d.orbitA) * r };
-        this.slash(d, foe, host);
-      }
     } else {
       // The guardian: always straight in front of him, turning with him like a shield held out ahead.
       speed = s.aegiswing.speedMps;
@@ -456,32 +445,6 @@ export class SquadronWorld {
     });
   }
 
-  /** Razorwing's blow: a fast slash at a foe within reach. */
-  private slash(d: SquadDrone, foe: AbilityTarget, host: AbilityHost): void {
-    const r = d.spec.razorwing;
-    if (d.cdS > 0 || d.backoffS > 0) return;
-    if (Math.hypot(foe.x - d.x, foe.y - d.y) > r.reachM + foe.radiusM) return;
-    const dir = norm(foe.x - d.x, foe.y - d.y);
-    d.attackS = 0;
-    d.aimX = dir.x;
-    d.aimY = dir.y;
-    const landed = this.hit(host, d.casterId, foe.id, r.payload, dir, d.def.look?.hitFlash, 'razorwing', d.def);
-    d.cdS = landed ? r.intervalS : r.intervalS * 0.6;
-    d.backoffS = landed ? r.backoffS : r.backoffS * 0.6;
-    host.emit({
-      kind: 'impact',
-      ability: d.def.id,
-      look: d.def.look,
-      vfx: 'razorwing-slash',
-      sfx: landed ? 'razorwing-slash' : null,
-      x: foe.x,
-      y: foe.y,
-      dirX: dir.x,
-      dirY: dir.y,
-      radiusM: 0.6,
-    });
-  }
-
   /**
    * Fly toward `want` at `speed`, keeping the drones apart from one another, the caster and the foe, and going round walls and furniture: if the straight
    * way is blocked it tries headings either side until one is clear (a drone that finds none holds still rather than pass through).
@@ -512,8 +475,8 @@ export class SquadronWorld {
     };
     for (const o of this.drones) if (o !== d && o.phase !== 'leave') push(o.x, o.y, gap);
     push(owner.x, owner.y, gap * 0.7);
-    // Only the hunter goes in close to a foe; the others keep their distance from it.
-    if (foe && d.role !== 'razorwing') push(foe.x, foe.y, gap * 1.6);
+    // No drone goes in close to a foe: they keep their distance from it.
+    if (foe) push(foe.x, foe.y, gap * 1.6);
     const len = Math.hypot(hx, hy);
     if (len < 1e-6) return;
     hx /= len;

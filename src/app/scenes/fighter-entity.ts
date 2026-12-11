@@ -266,6 +266,8 @@ export class FighterEntity {
   aiRouteAgeS = Number.POSITIVE_INFINITY;
   /** AI: how long it has pushed against something without moving, and the sidestep that frees it. */
   aiStuckS = 0;
+  /** When this AI fighter last hopped over furniture in its way (a hop is rationed: no random jumping at obstacles). */
+  aiHurdleAtS = -99;
   /** How an AI aims its Fire Beam: delayed and slew-limited (B4). */
   readonly aiBeam = new BeamTracker();
   /** AI furniture throwing (B9): cooldown before another object, time spent heading for one, time held one. */

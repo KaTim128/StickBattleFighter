@@ -14,6 +14,8 @@ export const UPDATES: readonly UpdateNote[] = [
     date: '13/12/2026',
     title: 'Knockdowns stop abilities, clashes fought your way',
     items: [
+      "Geargrind's Drone Squadron is now three slow drones (the melee drone is gone) and any enemy shot destroys one, so they can be shot down.",
+      'The AI no longer hops at random when something is in front of it: it only jumps when it is really blocked by an obstacle it can clear.',
       "When a fighter is knocked down, whatever ability they were using stops at once: no dive landing, no blast going off afterwards. Rawa's ultimate keeps going once its roots are out.",
       'In a Punch Clash every fighter now throws their own strikes (Aerion fights with his palm strikes and wing slashes) instead of a shared boxing punch.',
     ],

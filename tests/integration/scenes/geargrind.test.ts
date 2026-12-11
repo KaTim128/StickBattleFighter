@@ -92,7 +92,7 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Dron
     scenes.clear();
   }, 60_000);
 
-  it('Drone Squadron: four drones come down, fight for him, and fly away when it ends; they are gone the moment he is knocked out', async () => {
+  it('Drone Squadron: three drones come down, fight for him, and fly away when it ends; they are gone the moment he is knocked out', async () => {
     const { scene, scenes, run } = await setup();
     const me = scene.playerFighter;
     const foe = scene.dummyFighter;
@@ -106,7 +106,7 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Dron
     const side = Math.abs(me.aim.x * (guard.y - me.y) - me.aim.y * (guard.x - me.x));
     expect(ahead, 'the guardian is out in front of him').toBeGreaterThan(0.8);
     expect(side, 'and not at his side').toBeLessThan(0.7);
-    expect(squad.drones.map((d) => d.role).sort()).toEqual(['aegiswing', 'razorwing', 'strikewing', 'voltwing']);
+    expect(squad.drones.map((d) => d.role).sort()).toEqual(['aegiswing', 'strikewing', 'voltwing']);
     const foeHp = foe.combatant.hp;
     run(8);
     expect(foe.combatant.hp).toBeLessThan(foeHp);
@@ -118,7 +118,7 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Dron
     run(2);
     expect(scene.abilities!.tryCast(me, 'ult')).toBeNull();
     run(2.5);
-    expect(squad.drones.length).toBe(4);
+    expect(squad.drones.length).toBe(3);
     blow(scene, foe, me, 99999);
     run(0.5);
     expect(squad.drones).toHaveLength(0);

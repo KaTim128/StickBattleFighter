@@ -1146,3 +1146,5 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Admin Dashboard search finds characters, abilities, ultimates, modes, arenas, combat settings and stats by name or keyword.
 - [ ] Quarrion AI: after raising a wall with a foe behind it, it kicks the wall; with no foe behind it, it does not.
 - [ ] Admin fighter settings: only Preview and Back; Local Save stays on the menu.
+- [ ] Geargrind ultimate: three slow drones; one shot destroys any of them; no melee drone.
+- [ ] AI does not jump at random with an obstacle in front; it still hops a low crate that blocks it, and finds its way round tall ones.

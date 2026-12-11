@@ -134,10 +134,10 @@ describe('Geargrind kit', () => {
     const deploy = (a: ReturnType<typeof arena>) => a.world.release('me', GEARGRIND_KIT.ult, { x: 0, y: 0 }, a.host);
     const roles = (a: ReturnType<typeof arena>) => a.world.squadron.drones.map((d) => d.role).sort();
 
-    it('four different drones descend and settle near him, spaced apart', () => {
+    it('three different drones descend and settle near him, spaced apart', () => {
       const a = arena({ x: 8, y: 0 });
       deploy(a);
-      expect(roles(a)).toEqual(['aegiswing', 'razorwing', 'strikewing', 'voltwing']);
+      expect(roles(a)).toEqual(['aegiswing', 'strikewing', 'voltwing']);
       expect(a.world.squadron.drones.every((d) => d.z > 5)).toBe(true);
       run(a, 2.5);
       const ds = a.world.squadron.drones;
@@ -150,14 +150,14 @@ describe('Geargrind kit', () => {
       expect(gap).toBeGreaterThan(0.9);
     });
 
-    it('Voltwing stuns, Strikewing keeps firing, Razorwing slashes in close', () => {
+    it('Voltwing stuns, Strikewing keeps firing, and there is no melee drone', () => {
       const a = arena({ x: 6, y: 0 });
       deploy(a);
       run(a, 8);
       const stuns = a.hits.filter((h) => h.stunS > 0);
       expect(stuns.length).toBeGreaterThan(0);
       expect(a.hits.filter((h) => h.stunS === 0 && h.damage <= 9).length).toBeGreaterThan(3);
-      expect(a.hits.some((h) => h.damage >= 17)).toBe(true);
+      expect(a.hits.every((h) => h.damage < 17)).toBe(true);
     });
 
     it('Aegiswing shields enemy shots, breaks, comes back once at half strength, and never again', () => {
@@ -232,12 +232,11 @@ describe('Geargrind kit', () => {
         }
       }
       const mean = (r: string) => sums.get(r)!.r / sums.get(r)!.n;
-      for (const r of ['voltwing', 'strikewing', 'razorwing'])
+      for (const r of ['voltwing', 'strikewing'])
         expect(Math.abs(sums.get(r)!.turn), `${r} keeps going round`).toBeGreaterThan(1.5);
       expect(mean('strikewing')).toBeGreaterThan(5);
       expect(mean('strikewing')).toBeGreaterThan(mean('voltwing') + 1.5);
       expect(mean('voltwing')).toBeLessThan(5);
-      expect(mean('razorwing')).toBeLessThan(mean('voltwing'));
     });
 
     it('a stunned opponent cannot be stunned again for a while, but still takes the damage', () => {
@@ -263,15 +262,15 @@ describe('Geargrind kit', () => {
       expect(bolts, 'bolts that land while immune still hurt').toBeGreaterThan(at.length);
     });
 
-    it('the squadron stays out for 12 seconds, and the drones have their own health: guardian most, melee medium, stunner least', () => {
+    it('the squadron stays out for 12 seconds, flies slowly, and every drone goes down to a single shot', () => {
       const d = GEARGRIND_KIT.ult.delivery;
       expect(d.type === 'squadron' && d.durationS).toBe(12);
+      if (d.type !== 'squadron') throw new Error('squadron');
+      expect(Math.max(d.voltwing.flyMps, d.strikewing.flyMps, d.aegiswing.speedMps)).toBeLessThanOrEqual(5);
       const a = arena({ x: 8, y: 0 });
       deploy(a);
-      const hp = (r: string) => a.world.squadron.drones.find((x) => x.role === r)!.maxHp;
-      expect(hp('aegiswing')).toBeGreaterThan(hp('razorwing'));
-      expect(hp('razorwing')).toBeGreaterThan(hp('strikewing'));
-      expect(hp('strikewing')).toBeGreaterThan(hp('voltwing'));
+      run(a, 2.5);
+      expect(a.world.squadron.drones.every((x) => x.maxHp === 1)).toBe(true);
     });
 
     it('the drones fly away when the time is up', () => {
@@ -291,12 +290,32 @@ describe('Geargrind kit', () => {
       expect(a.world.squadron.drones).toHaveLength(0);
     });
 
+    it('one shot, however weak, destroys a drone', () => {
+      const a = arena({ x: 12, y: 0 });
+      deploy(a);
+      run(a, 2.5);
+      const drone = a.world.squadron.drones.find((d) => d.role === 'strikewing')!;
+      a.world.projectiles.push({
+        casterId: 'foe',
+        def: GEARGRIND_KIT.a1,
+        x: drone.x - 0.1,
+        y: drone.y,
+        dir: { x: 1, y: 0 },
+        travelledM: 0,
+        damageFactor: 0.01,
+        trail: [],
+      });
+      run(a, 0.2);
+      expect(a.world.squadron.drones.some((d) => d.role === 'strikewing')).toBe(false);
+      expect(a.world.squadron.drones).toHaveLength(2);
+    });
+
     it('a recast replaces the squadron instead of adding to it', () => {
       const a = arena({ x: 8, y: 0 });
       deploy(a);
       run(a, 2);
       deploy(a);
-      expect(a.world.squadron.drones).toHaveLength(4);
+      expect(a.world.squadron.drones).toHaveLength(3);
     });
   });
 
