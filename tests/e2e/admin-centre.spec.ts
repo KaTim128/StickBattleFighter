@@ -91,3 +91,20 @@ test('typed lore text is guarded; a saved edit shows on the Dashboard as an unpu
   await page.locator('.gd-ok').click();
   await expect(page.locator('.ac-tab.on')).toHaveText('Dashboard');
 });
+
+test('the Dashboard search finds an ability and an ultimate by name and narrows by category', async ({ page }) => {
+  test.setTimeout(slow(90_000));
+  await openCentre(page);
+  const input = page.locator('.ac-search-input');
+  await input.fill('sky dive');
+  await expect(page.locator('.ac-hit', { hasText: 'Aerion' }).first()).toBeVisible();
+  await input.fill('');
+  await page.locator('.ac-kind[data-kind="mode"]').click();
+  await expect(page.locator('.ac-hit', { hasText: 'Parkour Challenge' })).toBeVisible();
+  await page.locator('.ac-kind[data-kind="ultimate"]').click();
+  await expect(page.locator('.ac-hit[data-kind="ultimate"]').first()).toBeVisible();
+  await expect(page.locator('.ac-hit[data-kind="mode"]')).toHaveCount(0);
+  await page.locator('.ac-kind[data-kind="mode"]').click();
+  await page.locator('.ac-hit', { hasText: 'Parkour Challenge' }).locator('.ac-hit-open').click();
+  await expect(page.locator('.ac-tab.on')).toHaveText('Game Modes');
+});

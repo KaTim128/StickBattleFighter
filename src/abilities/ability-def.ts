@@ -1807,8 +1807,9 @@ export interface AbilityDef {
    */
   readonly breaksOnHit?: boolean;
   /**
-   * Once released, a knockdown does not stop it (Rawa's Raja Paya, owner 13/12/2026): every other ability is cancelled outright when its
-   * caster is knocked down (`SceneAbilities.interruptOnKnockdown`).
+   * "Allow Ability Activation While Knocked Down" (owner, 13/12/2026). Off (the default): a knockdown cancels the ability at once
+   * (`SceneAbilities.interruptOnKnockdown`). On: an ability already activated (wind-up begun or running) carries on and lands as designed
+   * when its user is knocked down; a new one still cannot be started while down. A KO always stops it. Editable per ability in the admin.
    */
   readonly survivesKnockdown?: boolean;
   readonly payload: AbilityPayload;

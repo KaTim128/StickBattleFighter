@@ -1141,3 +1141,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] A normal (non-knockdown) hit behaves as before.
 - [ ] In a clash every fighter, Aerion included, throws strikes in its own style.
 - [ ] Online (two browsers): the interruption looks the same on both screens.
+- [ ] Admin: every ability's Move Config has "Allow Ability Activation While Knocked Down" (off by default); Local Save keeps it after a refresh; the review lists it; Public Save publishes it.
+- [ ] On: ultimate pressed, then knocked down by Titan: it still executes; off: it is cancelled. A new ability cannot be started while down.
+- [ ] Admin Dashboard search finds characters, abilities, ultimates, modes, arenas, combat settings and stats by name or keyword.
+- [ ] Quarrion AI: after raising a wall with a foe behind it, it kicks the wall; with no foe behind it, it does not.
+- [ ] Admin fighter settings: only Preview and Back; Local Save stays on the menu.

@@ -204,6 +204,15 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                   undefined,
                   EFFECTS,
                 ),
+                field(
+                  `ab:${slot}:survivesKnockdown`,
+                  'Allow Ability Activation While Knocked Down (an ability already activated carries on when its user is knocked down; a new one still cannot be started)',
+                  'bool',
+                  a.survivesKnockdown === true,
+                  changes.survivesKnockdown,
+                  undefined,
+                  EFFECTS,
+                ),
                 // This ability's own mechanics (owner, 09/12/2026): each one named for what it does in THIS ability, with limits that fit it.
                 ...abilitySettings(a).map((m) =>
                   field(

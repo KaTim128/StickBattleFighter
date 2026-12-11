@@ -1618,3 +1618,4 @@ No `PROTOCOL_VERSION` bump.
 - Added `SceneAbilities.interruptOnKnockdown`, `AbilityDef.survivesKnockdown` (Rawa ult), `AbilityWorld.cancel(spare)`, own Jab/Hook as default `ClashLoop`; protocol 43.
 - Tests: `tests/integration/scenes/knockdown-interrupts-ability.test.ts`, `clash-animation.test.ts`.
 - Not verified: two-device online play, audio, phones.
+- Per-ability toggle "Allow Ability Activation While Knocked Down" (`survivesKnockdown`, boolean, admin field in Move Config) and the Dashboard search (`admin/dashboard-search.ts`). Tests: `tests/unit/config/ability-knockdown-setting.test.ts`, `tests/unit/admin/dashboard-search.test.ts`, scene tests in `knockdown-interrupts-ability.test.ts`, e2e `admin-centre`, `ability-editor`. Not verified: two-device online, Public Save to GitHub from this build, phones.

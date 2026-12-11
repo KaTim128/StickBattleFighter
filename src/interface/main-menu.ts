@@ -391,6 +391,9 @@ export class MainMenu {
   setPlayLabel(label: string): void {
     const b = this.root.querySelector<HTMLButtonElement>('.mm-play');
     if (b) b.textContent = label;
+    // Fighter settings opened from the Admin Console (PREVIEW) offer only Preview and Back: a saved tournament is never resumed from here, and a click
+    // that lands where the Resume button sits can no longer carry the admin into the tournament (owner, 13/12/2026).
+    this.root.classList.toggle('mm-preview', label === 'PREVIEW');
   }
 
   /** A Back button to the title screen. */
@@ -415,6 +418,7 @@ export class MainMenu {
     b.addEventListener('click', onResume);
     this.root.querySelector('.mm-play')?.after(b);
     this.resumeButton = b;
+    b.hidden = this.root.classList.contains('mm-preview');
   }
 
   private cardName(id: string): string | undefined {

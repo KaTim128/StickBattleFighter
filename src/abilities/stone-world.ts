@@ -230,6 +230,21 @@ export class StoneWorld {
     ) => void,
   ) {}
 
+  /** The caster's own standing wall nearest to (x, y), the one a blow of his would send sliding; null when he has none or it is already moving. */
+  pushableWall(casterId: string, x: number, y: number): { x: number; y: number; pushM: number } | null {
+    let best: StoneWall | null = null;
+    let bestD = Infinity;
+    for (const w of this.walls) {
+      if (w.casterId !== casterId || w.phase !== 'stand') continue;
+      const d = Math.hypot(w.x - x, w.y - y);
+      if (d < bestD) {
+        bestD = d;
+        best = w;
+      }
+    }
+    return best ? { x: best.x, y: best.y, pushM: best.spec.pushM } : null;
+  }
+
   /** Ability ids of this caster that are still being carried out (their cooldown waits). */
   runningIds(casterId: string): string[] {
     const ids = new Set<string>();

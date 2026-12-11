@@ -15,6 +15,14 @@ import { infoButton } from '../interface/info-button';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
 import { LORE_MAX_CHARS, type LoreChange, type LoreStore } from '../lore/lore-store';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
+import {
+  buildSearchIndex,
+  SEARCH_KINDS,
+  type SearchEntry,
+  type SearchInputs,
+  type SearchKind,
+  searchEntries,
+} from './dashboard-search';
 import { FIGHTER_HELP, WORKSPACE_HELP } from './help-text';
 import { PublishGate, TokenBox } from './publish-gate';
 import {
@@ -55,6 +63,8 @@ export interface AdminConsoleOptions {
   onOpenChange?(open: boolean): void;
   /** The ✕ closed the console: the page shows the main menu again instead of leaving an empty screen (owner, 05/12/2026). */
   onDismiss?(): void;
+  /** Everything the Dashboard search can find (fighters with their kits, modes, arenas, settings). */
+  searchInputs?(): SearchInputs;
   /** Every playable fighter's clash strength, strongest first, worked out by the game's own formula (the Clash Ranking pane; owner, 08/12/2026). */
   clashRanking?(): readonly ClashRow[];
   /** The Game Config tab (Local Save and Public Save of fighter stats, abilities, damage, cooldowns and game settings). */
@@ -115,6 +125,10 @@ export class AdminConsole {
   readonly root: HTMLDivElement;
   /** The workspace on show (Dashboard first) and, inside it, the pane. */
   private ws: WorkspaceId = 'dashboard';
+  private query = '';
+  private kind: SearchKind | 'all' = 'all';
+  private searchLimit = 12;
+  private searchIndex: SearchEntry[] | null = null;
   private tab: AdminTab = 'lore';
   /** Lore entries whose text was typed but not saved: the one thing a redraw throws away (plan 2.4). */
   private readonly dirtyEntries = new Set<string>();
@@ -360,7 +374,85 @@ export class AdminConsole {
     return doc === 'lore' ? this.o.lorePublisher : (this.o.config?.publisher ?? null);
   }
 
+  /** The Dashboard search: a box, category chips and a short list of hits, so nothing needs scrolling for (owner, 13/12/2026). */
+  private searchBox(): HTMLElement | null {
+    const inputs = this.o.searchInputs?.();
+    if (!inputs) return null;
+    const entries = (this.searchIndex ??= buildSearchIndex(inputs));
+    const box = el('div', 'ac-search');
+    const input = el('input', 'ac-input ac-search-input');
+    input.type = 'search';
+    input.placeholder = 'Search characters, abilities, modes, arenas, settings…';
+    input.value = this.query;
+    input.setAttribute('aria-label', 'Search the admin');
+    const chips = el('div', 'ac-bar ac-search-kinds');
+    const results = el('div', 'ac-search-results');
+    const draw = (): void => {
+      for (const c of chips.children) c.classList.toggle('ac-kind-on', (c as HTMLElement).dataset.kind === this.kind);
+      results.replaceChildren();
+      const hits = searchEntries(entries, this.query, this.kind);
+      if (this.query.trim() === '' && this.kind === 'all') {
+        results.append(el('p', 'ac-line ac-small', 'Type a name or pick a category to see what can be configured.'));
+        return;
+      }
+      if (hits.length === 0) results.append(el('p', 'ac-line ac-small', 'Nothing matches.'));
+      for (const h of hits.slice(0, this.searchLimit)) {
+        const row = el('div', 'ac-row ac-item ac-hit');
+        row.dataset.kind = h.kind;
+        const text = el('span', 'ac-grow');
+        text.append(el('strong', '', h.title), el('div', 'ac-small', h.subtitle));
+        row.append(
+          text,
+          btn(h.fighter ? 'Open fighter settings' : 'Open', () => this.openHit(h), 'ac-btn ac-hit-open'),
+        );
+        results.append(row);
+      }
+      if (hits.length > this.searchLimit)
+        results.append(
+          btn(`Show more (${hits.length - this.searchLimit})`, () => {
+            this.searchLimit += 12;
+            draw();
+          }),
+        );
+    };
+    const kinds: readonly (readonly [SearchKind | 'all', string])[] = [['all', 'All'], ...SEARCH_KINDS];
+    for (const [k, label] of kinds) {
+      const b = btn(
+        label,
+        () => {
+          this.kind = k;
+          this.searchLimit = 12;
+          draw();
+        },
+        'ac-btn ac-kind',
+      );
+      b.dataset.kind = k;
+      chips.append(b);
+    }
+    input.addEventListener('input', () => {
+      this.query = input.value;
+      this.searchLimit = 12;
+      draw();
+    });
+    box.append(input, chips, results);
+    draw();
+    return box;
+  }
+
+  private openHit(h: SearchEntry): void {
+    if (h.fighter) {
+      this.say(
+        `Opening fighter settings: pick ${h.title.replace(/ stats$/, '')}${h.fighterTab ? `, then the ${h.fighterTab} tab` : ''}.`,
+      );
+      this.openFighterSettings();
+      return;
+    }
+    this.go(h.workspace, h.tab);
+  }
+
   private dashboard(): void {
+    const search = this.searchBox();
+    if (search) this.body.append(search);
     const status = el('p', 'ac-line ac-small');
     const serverText = (): string =>
       this.serverReady === null

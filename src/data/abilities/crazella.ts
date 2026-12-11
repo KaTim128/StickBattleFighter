@@ -184,6 +184,7 @@ const exBoyfriend: AbilityDef = {
   aimRangeM: 0,
   moveFactor: 0,
   interruptible: false,
+  survivesKnockdown: true, // the ex steps out even when she is knocked down (owner, 13/12/2026)
   payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
   delivery: {
     type: 'summon',

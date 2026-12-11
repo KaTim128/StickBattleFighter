@@ -3286,6 +3286,7 @@ export class FightArenaScene implements ArenaScene {
       foeFiring: this.abilities?.world.streamFiring(p.name) ?? false,
       foeChannel: this.foeChannelling(p),
       meleeReachM: this.aiMeleeReachM(f),
+      ownWall: this.abilities?.world.stone.pushableWall(f.name, f.x, f.y) ?? null,
       canClimb: f.def.capabilities.canJump,
       abilities,
       profile: this.overtimeOn

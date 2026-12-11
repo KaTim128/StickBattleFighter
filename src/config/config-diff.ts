@@ -69,6 +69,7 @@ function fieldLabel(category: Category, path: string, fighter = '', sub = ''): s
     if (path === 'label') return 'Button label';
     if (path === 'description') return 'Description';
     if (path === 'buttonScale') return 'Touch button size';
+    if (path === 'survivesKnockdown') return 'Allow Ability Activation While Knocked Down';
     const known = ABILITY_FIELDS.find((r) => r[0] === path);
     if (known) return known[1];
     const char = BUILT_IN_LIBRARY.characters[fighter];

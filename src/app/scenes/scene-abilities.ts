@@ -232,6 +232,8 @@ export class SceneAbilities implements AbilityHost {
 
   /** The fighter was hit: cancel its wind-up (interruptible abilities only), or everything when KO. */
   interrupt(f: FighterEntity, ko: boolean): void {
+    // A knocked-down fighter's ability that is allowed to continue (the admin's per-ability setting) is not stopped by the blow that felled him.
+    if (!ko && f.combatant.state === 'knockdown' && this.continuesWhileDown(f)) return;
     if (f.caster?.interrupt(ko)) {
       this.aimOverrides.delete(f.name);
       this.world.cancel(f.name, this);
@@ -254,10 +256,14 @@ export class SceneAbilities implements AbilityHost {
   interruptOnKnockdown(f: FighterEntity): void {
     const spare = (d: AbilityDef): boolean => d.survivesKnockdown === true;
     const cast = f.caster?.cast;
-    if (cast?.def.survivesKnockdown && cast.phase !== 'windup') return;
+    if (cast?.def.survivesKnockdown) return;
     if (cast) f.caster?.interrupt(true);
     this.aimOverrides.delete(f.name);
     this.world.cancel(f.name, this, spare);
+  }
+
+  private continuesWhileDown(f: FighterEntity): boolean {
+    return f.caster?.cast?.def.survivesKnockdown === true || this.world.drivingDef(f.name)?.survivesKnockdown === true;
   }
 
   /**

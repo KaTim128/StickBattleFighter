@@ -90,6 +90,8 @@ export interface BrainView {
   /** The opponent is firing a sustained stream of shots (a machine gun): keep moving, never stand in it. */
   readonly foeFiring?: boolean;
   readonly meleeReachM: number;
+  /** Quarrion's own standing Ground Wall (a blow of his shoves it forward): where it is and how far it can slide. Absent: none. */
+  readonly ownWall?: { readonly x: number; readonly y: number; readonly pushM: number } | null;
   readonly canClimb: boolean;
   /** `channel`: a long ability (a beam, a machine-gun stream, a wind-up that a hit breaks) that stops if its caster is hit. */
   readonly abilities: readonly { readonly slot: AbilitySlot; readonly ready: boolean; readonly channel?: boolean }[];
@@ -126,6 +128,12 @@ const DETOUR_S = 1.4;
 /** How long a combo chain stays open after its first ability, seconds. */
 const COMBO_WINDOW_S = 2.5;
 /** A punch string or heavy not thrown for this long is due at the next chance, seconds. */
+/** Shoving a wall (Quarrion): the foe must stand this far beyond it, within this cone of the wall's line; how far the wall may be to kick or to step toward. */
+const WALL_KICK_BEHIND_M = 1.2;
+const WALL_KICK_COS = Math.cos((30 * Math.PI) / 180);
+const WALL_KICK_SLACK_M = 0.3; // the wall centre is out in front of it: the blow reaches the near face, so it only needs to be this close
+const WALL_KICK_APPROACH_M = 3.2;
+const WALL_KICK_GAP_S = 1.6;
 const BASIC_ROTATION_S = 12;
 /** A planner holds an ability for its moment at most this long, seconds. */
 const PLANNER_PATIENCE_S = 20;
@@ -147,6 +155,7 @@ export class FighterBrain {
   private nextAbilityS = 1.2;
   private nextHeavyS = 2;
   private nextMeleeS = 0;
+  private nextWallKickS = 0;
   private burstLeft = 0;
   private nextJumpS = 0;
   /** A jump up toward a higher floor is waiting to be judged: where and when it left the ground. */
@@ -587,6 +596,20 @@ export class FighterBrain {
       (t.frozen && dist <= v.meleeReachM * 3) ||
       (dist <= v.meleeReachM * 1.1 && (stringDue || heavyDue || v.random() < d.meleeBias * 0.5));
 
+    // A standing wall of its own with the foe lined up behind it: a blow sends the wall sliding into him (Quarrion's Ground Wall). Conditional: only when
+    // the foe really is beyond it and close enough for the push to reach, and not more often than the wall can be sent.
+    const wallKick = this.wallKick(v, dist, now);
+    if (wallKick === 'kick') {
+      out.melee = true;
+      this.nextWallKickS = now + WALL_KICK_GAP_S;
+      this.nextMeleeS = now + v.profile.attackEveryS;
+      return out;
+    }
+    if (wallKick !== null) {
+      out.move = wallKick;
+      return out;
+    }
+
     // ---------------------------------------------------------------- abilities
     if (!s.busy && !t.down && !handToHand && now >= this.nextAbilityS) {
       const pick = this.pickAbility(v, dist, punishing);
@@ -712,6 +735,28 @@ export class FighterBrain {
    * fits the distance and the moment, weighted by its design, by how well its conditions are met
    * and by how long since it was last used (so the whole kit gets used, never one move on repeat).
    */
+  /**
+   * Whether to shove its own wall at the foe: 'kick' when the wall is in reach and the foe stands beyond it in line, a step toward the wall when it is just out
+   * of reach, null when there is nothing to do. The foe must be past the wall but within the wall's slide, and not down.
+   */
+  private wallKick(v: BrainView, dist: number, now: number): 'kick' | Vec2 | null {
+    const w = v.ownWall;
+    const t = v.target;
+    const s = v.self;
+    if (!w || !t || t.down || s.busy || !s.canAct || now < this.nextWallKickS || now < this.nextMeleeS) return null;
+    const wx = w.x - s.x;
+    const wy = w.y - s.y;
+    const tx = t.x - s.x;
+    const ty = t.y - s.y;
+    const wd = Math.hypot(wx, wy);
+    const td = Math.hypot(tx, ty);
+    if (wd < 0.01 || td < wd + WALL_KICK_BEHIND_M || td > wd + w.pushM) return null;
+    if ((wx * tx + wy * ty) / (wd * td) < WALL_KICK_COS) return null; // the foe must be in line with the wall
+    if (wd <= v.meleeReachM + WALL_KICK_SLACK_M) return 'kick';
+    if (wd <= WALL_KICK_APPROACH_M) return { x: wx / wd, y: wy / wd };
+    return null;
+  }
+
   private pickAbility(
     v: BrainView,
     dist: number,

@@ -26,7 +26,7 @@ import { loadCustomFighters, saveCustomFighters } from '../builder/custom-store'
 import { readDraft } from '../characters/draft';
 import { BUILT_IN_LIBRARY, DEFAULT_CAST, withEntries } from '../characters/library';
 import { loadCharacter } from '../characters/load';
-import { useLocalConfig, withOverrides } from '../characters/overrides';
+import { kitWithOverrides, useLocalConfig, withOverrides } from '../characters/overrides';
 import { resolveCharacter } from '../characters/resolve';
 import { adminCharacters, playableFighters } from '../characters/roster';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
@@ -87,6 +87,7 @@ import { LoreStore } from '../lore/lore-store';
 import { recordParkourBest } from '../modes/parkour/best';
 import { COURSES, courseArena, courseById } from '../modes/parkour/course';
 import { FALL_PENALTY_S } from '../modes/parkour/run';
+import { MODES } from '../modes/registry';
 import { HORDE_SCALE } from '../modes/survival/waves';
 import { aiTeam } from '../modes/team/team-battle';
 import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo, onOutdatedClient } from '../online/online-client';
@@ -1419,6 +1420,19 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     },
     lore,
     catalogue: loreCatalogue,
+    searchInputs: () => {
+      const lib = tunedLibrary();
+      return {
+        fighters: adminCharacters(lib).map((c) => ({
+          id: c.id,
+          name: c.displayName,
+          kit: c.abilityKit && ABILITY_KITS[c.abilityKit] ? kitWithOverrides(c.id, ABILITY_KITS[c.abilityKit]!) : null,
+        })),
+        modes: MODES.map((m) => ({ id: m.id, title: m.title, category: m.category })),
+        arenas: MENU_ARENAS.map((a) => ({ id: a.id, name: a.name })),
+        settings: SETTINGS.map((x) => ({ id: x.id, label: x.label, group: x.group })),
+      };
+    },
     clashRanking: () =>
       rankClash(playableFighters(tunedLibrary()).map((c) => clashEntry(loadCharacter(c.id, tunedLibrary()).def))).map(
         (e) => ({
