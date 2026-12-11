@@ -29,14 +29,6 @@
       }
     },
     "goliath": {
-      "stats": {
-        "power": 1.33,
-        "maxHp": 1475,
-        "defence": 1.4,
-        "movement.maxSpeedMps": 5.2,
-        "movement.accelMps2": 30,
-        "knockbackResistance": 0.6
-      },
       "abilities": {
         "a4": {
           "payload.damage": 140
@@ -44,6 +36,21 @@
         "a5": {
           "payload.damage": 160
         }
+      },
+      "stats": {
+        "defence": 1.4,
+        "knockbackResistance": 0.6,
+        "maxHp": 1475,
+        "movement.accelMps2": 30,
+        "movement.maxSpeedMps": 5.2,
+        "power": 1.33
+      }
+    },
+    "inferno": {
+      "stats": {
+        "defence": 1.21,
+        "maxHp": 1215,
+        "power": 1.21
       }
     },
     "kenshiro": {
@@ -78,9 +85,9 @@
         }
       },
       "stats": {
+        "defence": 1.23,
         "maxHp": 1135,
-        "power": 1.19,
-        "defence": 1.23
+        "power": 1.19
       }
     },
     "rampage": {
@@ -98,6 +105,7 @@
           "payload.damage": 120
         },
         "ult": {
+          "delivery.damageTakenFactor": 0.2,
           "delivery.outgoingDamageFactor": 1.15,
           "delivery.sizeFactor": 1.2,
           "delivery.speedFactor": 1.2,
@@ -141,9 +149,9 @@
         }
       },
       "stats": {
-        "power": 1.24,
+        "defence": 1.39,
         "maxHp": 1235,
-        "defence": 1.39
+        "power": 1.24
       }
     },
     "vexoris": {
@@ -168,13 +176,6 @@
       },
       "stats": {
         "power": 1.03
-      }
-    },
-    "inferno": {
-      "stats": {
-        "maxHp": 1215,
-        "power": 1.21,
-        "defence": 1.21
       }
     }
   },
