@@ -1116,3 +1116,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Impact shows the stretched, pointed wind cocoon with swirling layers; the target is launched backwards.
 - [ ] A shot that misses flies to its range; sidestepping avoids it.
 - [ ] Tailwind is gone from the HUD, select screen and tutorial text.
+
+## Admin Panel redesign (13/12/2026, TD-267)
+- [ ] Sidebar lists every workspace; collapses; works at 1280x720, 805x360 and portrait (admin-mobile, admin-overlap).
+- [ ] Game Configuration: Previous/Next, page chips, typed values survive page changes, unsaved warning on close (admin-config-pages).
+- [ ] Info buttons open inside the viewport and close on outside click/Escape.
+- [ ] Local Save, review, Public Save, restore, discard-all (with confirm) still work (config-manager).

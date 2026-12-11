@@ -13,13 +13,13 @@ const SIZES = [
 /** Every screen of the Control Centre: a workspace on the rail, then a pane chip where it has several. */
 const STEPS: readonly (readonly [string, string?])[] = [
   ['Dashboard'],
-  ['Fighters'],
-  ['Fighters', 'Clash Ranking'],
-  ['Fighters', 'Preset Management'],
-  ['Game Config'],
+  ['Stickman Management'],
+  ['Stats and Balancing', 'Clash Ranking'],
+  ['Stickman Management', 'Preset Management'],
+  ['Game Configuration'],
   ['Lore & Content'],
-  ['Publishing'],
-  ['Publishing', 'Version History'],
+  ['Admin Tools'],
+  ['Admin Tools', 'Version History'],
 ];
 
 async function openConsole(page: Page): Promise<void> {
@@ -72,7 +72,13 @@ for (const size of SIZES) {
     }
     // The page scrolls inside the body (one scroll area), and Close works.
     await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
-    expect(await page.locator('.ac-body').evaluate((b) => b.scrollHeight > b.clientHeight)).toBe(true);
+    // Game Configuration keeps its page list and Previous / Next bar in place on tall screens, so the page itself (its stage) is the one scroll area there; on short screens it is the body.
+    expect(
+      await page.evaluate(() => {
+        const scrolls = (e: Element | null) => !!e && e.scrollHeight > e.clientHeight;
+        return scrolls(document.querySelector('.ac-body')) || scrolls(document.querySelector('.cm-stage'));
+      }),
+    ).toBe(true);
     await page.locator('.ac-close').click();
     await expect(page.locator('.admin-console')).toBeHidden();
   });

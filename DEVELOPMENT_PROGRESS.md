@@ -1598,3 +1598,7 @@ No `PROTOCOL_VERSION` bump.
 - Tests: new unit, scene and e2e tests for Geargrind; scene test for the Quarrion landing damage. Full run results are recorded at the commit.
 - Unverified: audio by ear, two-player online, real phones, Worker deploy for protocols 32 to 35.
 - Next: Chronos Time Stop cinematic and per-ability poses; check the Worker deploy and CI status.
+
+## Admin Panel redesign (13/12/2026)
+- Sidebar workspaces, paged Game Configuration, info buttons, scope badges, draft-keeping and leave warnings (TD-267). Files: `src/admin/{workspaces,config-pages,help-text,config-manager,admin-console}.ts`, `src/interface/{info-button,fighter-config}.ts`, `index.html`, tests under `tests/unit/admin` and `tests/e2e/admin-*`.
+- Verified: unit + e2e admin specs on desktop-chromium (field-keypad token test is slow under load: timed out once in a parallel run, passes alone). Not verified: real phones, mobile-chromium run of the new spec.

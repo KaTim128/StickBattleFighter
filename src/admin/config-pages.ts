@@ -1,0 +1,116 @@
+import type { SettingDef } from '../config/settings-registry';
+
+/**
+ * The pages of Game Configuration (owner, 13/12/2026: not one long page): each setting of the registry sits on exactly one page, grouped by what it changes.
+ * Pure data and rules, so the partition is unit-tested; the screen only draws it. A setting no page claims lands on "Advanced", so a new setting can never go missing.
+ */
+export type ConfigPageId =
+  | 'general'
+  | 'combat'
+  | 'rules'
+  | 'objects'
+  | 'small'
+  | 'medium'
+  | 'big'
+  | 'finishers'
+  | 'advanced';
+
+export interface ConfigPage {
+  readonly id: ConfigPageId;
+  readonly label: string;
+  /** One line under the page title. */
+  readonly blurb: string;
+  readonly has: (s: SettingDef) => boolean;
+}
+
+const idStarts =
+  (...p: string[]) =>
+  (s: SettingDef): boolean =>
+    p.some((x) => s.id.startsWith(x));
+
+export const CONFIG_PAGES: readonly ConfigPage[] = [
+  {
+    id: 'general',
+    label: 'General',
+    blurb: 'Which game modes are available, and how soft parts such as ponytails move.',
+    has: idStarts('modes.', 'motion.'),
+  },
+  {
+    id: 'combat',
+    label: 'Combat',
+    blurb: 'Punch clashes and electric paralysis: the timings that decide close fights.',
+    has: idStarts('clash.', 'electric.'),
+  },
+  {
+    id: 'rules',
+    label: 'Match Rules',
+    blurb: 'How long a match lasts, what happens in overtime, and how long zombies live.',
+    has: idStarts('tournament.', 'zombies.'),
+  },
+  {
+    id: 'objects',
+    label: 'Objects and Throwing',
+    blurb: 'Picking up and throwing furniture: reach, aim, and how the damage is worked out.',
+    has: (s) =>
+      s.id.startsWith('throwing.') ||
+      s.id === 'throw.knockdown.massRatio' ||
+      s.id.startsWith('throw.cat.') ||
+      s.id.startsWith('throw.factor.'),
+  },
+  {
+    id: 'small',
+    label: 'Small Objects',
+    blurb: 'Damage of every small throwable object.',
+    has: (s) => s.group === 'Throwables: Small objects',
+  },
+  {
+    id: 'medium',
+    label: 'Medium Objects',
+    blurb: 'Damage of every medium throwable object.',
+    has: (s) => s.group === 'Throwables: Medium objects',
+  },
+  {
+    id: 'big',
+    label: 'Big Objects',
+    blurb: 'Damage of every big throwable object.',
+    has: (s) => s.group === 'Throwables: Big objects' && s.id.startsWith('throw.item.'),
+  },
+  {
+    id: 'finishers',
+    label: 'Finishers',
+    blurb: 'The victory move each fighter plays when it wins: on or off, length, strength, look and sound.',
+    has: idStarts('finisher.'),
+  },
+];
+
+export const ADVANCED_PAGE: ConfigPage = {
+  id: 'advanced',
+  label: 'Advanced',
+  blurb: 'Settings that do not belong to another page.',
+  has: () => true,
+};
+
+/** The pages that hold at least one setting, in order, plus Advanced when something is unclaimed. */
+export function pagesFor(settings: readonly SettingDef[]): { page: ConfigPage; settings: SettingDef[] }[] {
+  const taken = new Set<string>();
+  const out = CONFIG_PAGES.map((page) => {
+    const mine = settings.filter((s) => !taken.has(s.id) && page.has(s));
+    for (const s of mine) taken.add(s.id);
+    return { page, settings: mine };
+  });
+  const rest = settings.filter((s) => !taken.has(s.id));
+  if (rest.length) out.push({ page: ADVANCED_PAGE, settings: rest });
+  return out.filter((p) => p.settings.length > 0);
+}
+
+/** The neighbour of `index` in a list of `count`, or null at the ends (Previous and Next buttons). */
+export function neighbour(index: number, count: number, dir: -1 | 1): number | null {
+  const n = index + dir;
+  return n >= 0 && n < count ? n : null;
+}
+
+/** A damage row of one throwable: "Chair (6 kg): damage base" splits into its item and which of base/min/max it is. */
+export function splitItemLabel(label: string): { item: string; field: 'base' | 'min' | 'max' } | null {
+  const m = /^(.*): damage (base|min|max)$/.exec(label);
+  return m ? { item: m[1]!, field: m[2] as 'base' | 'min' | 'max' } : null;
+}

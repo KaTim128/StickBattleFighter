@@ -16,7 +16,7 @@ test('Stickman Builder animation: style, own keyframes for a move, saved, reset,
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Fighters' }).click();
+  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
   await page.locator('.ac-sub', { hasText: 'Stickman Builder' }).click();
   await page.locator('[data-builder="new-name"]').fill('Mover');
   await page.locator('[data-builder="create"]').click();
@@ -47,7 +47,7 @@ test('Stickman Builder animation: style, own keyframes for a move, saved, reset,
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Fighters' }).click();
+  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
   await page.locator('.ac-sub', { hasText: 'Stickman Builder' }).click();
   await page.locator('[data-builder="item"] button', { hasText: 'Edit' }).click();
   await page.locator('[data-builder="move-Jab"] button', { hasText: 'Reset' }).click();

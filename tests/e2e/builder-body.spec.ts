@@ -17,7 +17,7 @@ test('Builder body and attributes: live preview, saved on release, reloaded, and
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Fighters' }).click();
+  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
   await page.locator('.ac-sub', { hasText: 'Stickman Builder' }).click();
   await page.locator('[data-builder="new-name"]').fill('Bulk Bender');
   await page.locator('[data-builder="create"]').click();
@@ -52,7 +52,7 @@ test('Builder body and attributes: live preview, saved on release, reloaded, and
   await page.reload();
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Fighters' }).click();
+  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
   await page.locator('.ac-sub', { hasText: 'Stickman Builder' }).click();
   const arms = page.locator('[data-builder="body-arms"]');
   // The saved fighter's editor may already be open; open it if not.

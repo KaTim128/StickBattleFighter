@@ -4,6 +4,12 @@
  * leaving the page. The panel only shows fields and collects values; what the fields are and how
  * the values are checked and kept is the host's business (`src/app/fighter-settings.ts`).
  */
+import { FIGHTER_HELP } from '../admin/help-text';
+import { infoButton } from './info-button';
+
+/** A tab with more groups than this shows one group at a time, with the groups listed to jump to and Previous and Next buttons (owner, 13/12/2026). */
+const PAGE_GROUPS_OVER = 4;
+
 export interface ConfigField {
   readonly key: string;
   readonly label: string;
@@ -61,6 +67,7 @@ export function renderConfigPanel(
   message.className = 'fc-message';
   message.setAttribute('role', 'status');
 
+  const pageAt = new Map<string, number>();
   const show = (id: ConfigTab['id']): void => {
     panel.dataset.tab = id;
     for (const b of bar.querySelectorAll<HTMLElement>('button')) b.classList.toggle('active', b.dataset.tab === id);
@@ -68,7 +75,24 @@ export function renderConfigPanel(
     const tab = tabs.find((t) => t.id === id) ?? tabs[0];
     if (!tab) return;
     body.classList.toggle('fc-stats', tab.id === 'stats' || tab.id === 'appearance' || tab.id === 'other');
-    for (const g of tab.groups) {
+    const scope = document.createElement('div');
+    scope.className = 'fc-scope';
+    const badge = document.createElement('span');
+    badge.className = 'ac-badge ac-scope ac-one';
+    badge.textContent = 'This fighter only';
+    scope.append(badge, infoButton(FIGHTER_HELP[tab.id], tab.label));
+    body.append(scope);
+    const paged = tab.groups.length > PAGE_GROUPS_OVER;
+    const at = Math.min(pageAt.get(tab.id) ?? 0, tab.groups.length - 1);
+    if (paged)
+      body.append(
+        groupNav(tab, at, (i) => {
+          pageAt.set(tab.id, i);
+          show(tab.id);
+        }),
+      );
+    for (const [gi, g] of tab.groups.entries()) {
+      if (paged && gi !== at) continue;
       const box = document.createElement('section');
       box.className = 'fc-group';
       const head = document.createElement('header');
@@ -95,6 +119,13 @@ export function renderConfigPanel(
       box.append(grid);
       body.append(box);
     }
+    if (paged)
+      body.append(
+        pager(at, tab.groups.length, (i) => {
+          pageAt.set(tab.id, i);
+          show(tab.id);
+        }),
+      );
   };
   for (const t of tabs) {
     const b = document.createElement('button');
@@ -172,4 +203,32 @@ function button(cls: string, text: string, onClick: () => void): HTMLButtonEleme
   b.textContent = text;
   b.addEventListener('click', onClick);
   return b;
+}
+
+/** The groups of a long tab as chips (the open one marked), so any of them is one click away. */
+function groupNav(tab: ConfigTab, at: number, go: (i: number) => void): HTMLElement {
+  const nav = document.createElement('nav');
+  nav.className = 'fc-groupnav';
+  nav.setAttribute('aria-label', `${tab.label} sections`);
+  tab.groups.forEach((g, i) => {
+    const b = button(`fc-chip${i === at ? ' on' : ''}`, g.tag ? `${g.tag} · ${g.title}` : g.title, () => go(i));
+    if (i === at) b.setAttribute('aria-current', 'page');
+    nav.append(b);
+  });
+  return nav;
+}
+
+/** Previous and Next under the open group, with where it is in the list. */
+function pager(at: number, count: number, go: (i: number) => void): HTMLElement {
+  const bar = document.createElement('div');
+  bar.className = 'fc-pager';
+  const prev = button('fc-prev', '‹ Previous', () => go(at - 1));
+  prev.disabled = at <= 0;
+  const next = button('fc-next', 'Next ›', () => go(at + 1));
+  next.disabled = at >= count - 1;
+  const pos = document.createElement('span');
+  pos.className = 'fc-pos';
+  pos.textContent = `${at + 1} of ${count}`;
+  bar.append(prev, pos, next);
+  return bar;
 }

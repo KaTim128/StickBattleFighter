@@ -17,13 +17,13 @@ const SIZES = [
 ];
 const STEPS: readonly (readonly [string, string?])[] = [
   ['Dashboard'],
-  ['Fighters'],
-  ['Fighters', 'Clash Ranking'],
-  ['Fighters', 'Preset Management'],
-  ['Game Config'],
+  ['Stickman Management'],
+  ['Stats and Balancing', 'Clash Ranking'],
+  ['Stickman Management', 'Preset Management'],
+  ['Game Configuration'],
   ['Lore & Content'],
-  ['Publishing'],
-  ['Publishing', 'Version History'],
+  ['Admin Tools'],
+  ['Admin Tools', 'Version History'],
 ];
 
 async function openConsole(page: Page): Promise<void> {

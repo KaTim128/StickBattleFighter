@@ -184,7 +184,7 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   // The admin name shows the Admin Console (the Admin Panel is gone from the title); its Fighter Configuration tab opens the fighter tools.
   await expect(title.locator('[data-nav="admin"]')).toHaveCount(0);
   await title.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Fighters' }).click(); // the Fighters workspace opens on Fighter Configuration
+  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click(); // the Fighters workspace opens on Fighter Configuration
   await page.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();
   const admin = page.locator('.main-menu');
   await expect(admin).toBeVisible();
@@ -193,7 +193,7 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   await page.locator('.mm-d-back').click();
   // Back returns to the Admin Console it was opened from; its ✕ goes back to the main menu (owner, 05/12/2026).
   await admin.locator('.mm-back').click();
-  await expect(page.locator('.ac-tab.on', { hasText: 'Fighters' })).toBeVisible(); // back in the Fighters workspace, not the Dashboard
+  await expect(page.locator('.ac-tab.on', { hasText: 'Stickman Management' })).toBeVisible(); // back in the Fighters workspace, not the Dashboard
   await expect(page.locator('.ac-btn', { hasText: 'Open fighter settings' })).toBeVisible();
   await page.locator('.ac-close').click();
   await expect(title).toBeVisible();

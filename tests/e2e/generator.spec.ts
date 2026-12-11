@@ -21,8 +21,8 @@ test('AI Stickman Generator: describe, edit one thing, regenerate with approval,
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Fighters' }).click();
-  await page.locator('.ac-sub', { hasText: 'Stickman Builder' }).click();
+  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
+  await page.locator('.ac-sub', { hasText: 'Generator' }).click();
 
   // Generate from a description.
   await page

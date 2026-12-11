@@ -4,7 +4,7 @@ import { abilityText } from '../abilities/ability-text';
 import { ABILITY_KITS } from '../abilities/kits';
 import { applyLoadout, loadoutAfterSwap } from '../abilities/loadout';
 import { LoadoutStore } from '../abilities/loadout-store';
-import { AdminConsole, type LoreCatalogueEntry } from '../admin/admin-console';
+import { AdminConsole, creatorReturnTarget, type LoreCatalogueEntry } from '../admin/admin-console';
 import { isAdminName } from '../admin/local-access';
 import { registerCustomShapes } from '../animation/ability-poses';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
@@ -1410,12 +1410,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     config: {
       store: configStore,
       publisher: new ConfigPublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
-      openFighterConfig: () => {
-        menuFromConsole = true;
-        menu.setPlayLabel('PREVIEW');
-        menu.setOpen(true);
-        adminConsole.close();
-      },
       onChange: () => {
         tuned = null;
         front.refresh();
@@ -1986,10 +1980,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     scene instanceof FightArenaScene &&
     ((!automated && !params.has('play')) || params.has('home') || params.has('lobby'));
   if (menuFirst) front.setOpen(true, 'title');
-  // Back from a Stickman Creator test fight: straight into the Builder tab of the Fighters workspace.
+  // Back from a Stickman Creator test fight: straight into the pane it was started from (the Builder, the Ability Studio or the Generator).
   if (menuFirst && params.has('creator') && isAdminName(playerName)) {
     front.setOpen(false);
-    adminConsole.open('fighters', 'builder');
+    const back = creatorReturnTarget();
+    adminConsole.open(back.ws, back.tab);
   }
   // Back from a preview fight: the admin fighter settings again, on the fighter that was tested.
   if (menuFirst && params.has('preview') && isAdminName(playerName)) {

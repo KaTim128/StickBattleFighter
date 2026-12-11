@@ -130,9 +130,9 @@ test('Admin Console: plays the menu track (never the battle track) while it is o
   const front = page.locator('.front-end');
   await settled(page, ['menu']);
   await front.locator('[data-nav="admin-console"]').click();
-  await expect(page.locator('.ac-tab', { hasText: 'Fighters' })).toBeVisible();
+  await expect(page.locator('.ac-tab', { hasText: 'Stickman Management' })).toBeVisible();
   await settled(page, ['menu']); // before: the fight music started behind the console
-  await page.locator('.ac-tab', { hasText: 'Fighters' }).click();
+  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
   await page.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();
   await expect(page.locator('.main-menu')).toBeVisible();
   await settled(page, ['menu']);

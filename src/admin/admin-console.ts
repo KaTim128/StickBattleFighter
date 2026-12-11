@@ -9,9 +9,11 @@ import { type BuilderOptions, BuilderPane } from '../builder/builder-pane';
 import { GeneratorPane } from '../builder/generator/generator-pane';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
+import { infoButton } from '../interface/info-button';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
 import { LORE_MAX_CHARS, type LoreChange, type LoreStore } from '../lore/lore-store';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
+import { FIGHTER_HELP, WORKSPACE_HELP } from './help-text';
 import { PublishGate, TokenBox } from './publish-gate';
 import {
   type AdminTab,
@@ -63,6 +65,23 @@ export interface AdminConsoleOptions {
   readonly assetPublisher?: AssetPublisher;
 }
 
+const CREATOR_PANE_KEY = 'stickman-arena.admin-creator-pane';
+
+/** Where the console reopens after a test fight started from the Builder, the Ability Studio or the Generator: the pane that started it. */
+export function creatorReturnTarget(): { ws: WorkspaceId; tab: AdminTab } {
+  let last: string | null = null;
+  try {
+    last = sessionStorage.getItem(CREATOR_PANE_KEY);
+  } catch {
+    /* storage may be blocked: the Builder is the default */
+  }
+  return last === 'studio'
+    ? { ws: 'abilities', tab: 'studio' }
+    : last === 'generator'
+      ? { ws: 'fighters', tab: 'generator' }
+      : { ws: 'fighters', tab: 'builder' };
+}
+
 export interface ClashRow {
   readonly id: string;
   readonly name: string;
@@ -98,8 +117,11 @@ export class AdminConsole {
   private category: LoreCatalogueEntry['category'] = 'Fighters';
   private loreSearch = '';
   private readonly body: HTMLDivElement;
+  private readonly main: HTMLDivElement;
+  private readonly head: HTMLDivElement;
+  private readonly sub: HTMLDivElement;
   private readonly note: HTMLDivElement;
-  private readonly tabs: HTMLDivElement;
+  private readonly tabs: HTMLElement;
   private open_ = false;
   /** The admin token, typed once for every Public Save button (memory only). */
   private readonly token = new TokenBox();
@@ -119,15 +141,26 @@ export class AdminConsole {
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Admin Console');
     const head = el('div', 'ac-head');
+    const menu = btn('☰ Sections', () => this.root.classList.toggle('ac-collapsed'), 'ac-btn ac-menu-toggle');
+    menu.setAttribute('aria-label', 'Collapse or expand the section list');
     head.append(
-      el('strong', '', 'ADMIN CONSOLE'),
+      menu,
+      el('strong', 'ac-brand', 'ADMIN CONSOLE'),
+      el('span', 'ac-headspace'),
       btn('✕', () => this.requestClose(), 'ac-close'),
     );
-    this.tabs = el('div', 'ac-tabs');
+    this.tabs = el('nav', 'ac-tabs ac-side');
+    this.tabs.setAttribute('aria-label', 'Admin sections');
+    this.main = el('div', 'ac-main');
+    this.head = el('div', 'ac-wshead');
+    this.sub = el('div', 'ac-bar ac-subbar');
     this.body = el('div', 'ac-body');
+    this.main.append(this.head, this.sub, this.body);
+    const shell = el('div', 'ac-shell');
+    shell.append(this.tabs, this.main);
     this.note = el('div', 'ac-note');
     this.note.setAttribute('role', 'status');
-    this.root.append(head, this.tabs, this.body, this.note);
+    this.root.append(head, shell, this.note);
     this.root.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.open_) this.requestClose();
     });
@@ -195,8 +228,23 @@ export class AdminConsole {
     return msg === null || window.confirm(msg);
   }
 
+  /**
+   * Leaving the console (close, or off to the fighter settings) also loses typed game settings that were never Local Saved. Moving between workspaces and
+   * pages keeps them (the manager holds them), so only this asks.
+   */
+  private mayExit(): boolean {
+    if (!this.mayLeave()) return false;
+    const n = this.manager?.unsavedEdits ?? 0;
+    const msg = guardMessage([
+      { what: `game setting${n === 1 ? '' : 's'} (${n} typed, not Local Saved)`, dirty: n > 0 },
+    ]);
+    if (msg !== null && !window.confirm(msg)) return false;
+    this.manager?.discardEdits();
+    return true;
+  }
+
   private requestClose(): void {
-    if (!this.mayLeave()) return;
+    if (!this.mayExit()) return;
     this.close();
     this.o.onDismiss?.();
   }
@@ -215,26 +263,35 @@ export class AdminConsole {
 
   private render(): void {
     this.dirtyEntries.clear(); // a redraw rebuilds every text box from what is saved
-    this.tabs.replaceChildren(
-      ...WORKSPACES.map((w) => btn(w.label, () => this.go(w.id), `ac-tab ac-ws${w.id === this.ws ? ' on' : ''}`)),
-    );
+    this.renderSide();
+    const space = WORKSPACES.find((w) => w.id === this.ws);
+    this.head.replaceChildren();
+    if (space) {
+      this.head.append(el('h2', 'ac-wstitle', space.label), infoButton(WORKSPACE_HELP[space.id] ?? '', space.label));
+      // The sidebar is the way between workspaces; this button is the quick way back to the Dashboard.
+      if (this.ws !== 'dashboard')
+        this.head.append(
+          el('span', 'ac-headspace'),
+          btn('‹ Dashboard', () => this.go('dashboard'), 'ac-btn ac-back'),
+        );
+    }
+    // A workspace with several panes shows a strip to move between them.
+    this.sub.replaceChildren();
+    this.sub.hidden = !(space && space.tabs.length > 1);
+    if (space && space.tabs.length > 1)
+      for (const [id, label] of space.tabs)
+        this.sub.append(btn(label, () => this.go(this.ws, id), `ac-chip ac-sub${id === this.tab ? ' on' : ''}`));
     this.body.replaceChildren();
+    this.body.scrollTop = 0;
     if (this.ws === 'dashboard') {
       this.dashboard();
       return;
     }
-    const space = WORKSPACES.find((w) => w.id === this.ws);
-    // Back always returns to the Dashboard; a workspace with several panes also shows a strip to move between them.
-    const bar = el('div', 'ac-bar ac-subbar');
-    bar.append(btn('‹ Dashboard', () => this.go('dashboard'), 'ac-btn ac-back'));
-    if (space && space.tabs.length > 1)
-      for (const [id, label] of space.tabs)
-        bar.append(btn(label, () => this.go(this.ws, id), `ac-chip ac-sub${id === this.tab ? ' on' : ''}`));
-    this.body.append(bar);
     if (this.tab === 'fighters') this.fighters();
+    else if (this.tab === 'abilityhub' || this.tab === 'stathub' || this.tab === 'aihub') this.hub(this.tab);
     else if (this.tab === 'clash') this.clashPane();
-    else if (this.tab === 'builder') this.builderPane();
-    else if (this.tab === 'config') this.configPane();
+    else if (this.tab === 'builder' || this.tab === 'studio' || this.tab === 'generator') this.builderPane(this.tab);
+    else if (this.tab === 'config' || this.tab === 'modes' || this.tab === 'tournament') this.configPane(this.tab);
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'images') this.imagesPane();
     else if (this.tab === 'audio') this.audioPane();
@@ -242,6 +299,23 @@ export class AdminConsole {
     else if (this.tab === 'presets') this.presetsPane();
     else if (this.tab === 'permanent') this.permanentPane();
     else this.historyPane();
+  }
+
+  /** The sidebar: sections with their workspaces; the open one is marked and the rest are one click away. */
+  private renderSide(): void {
+    const items: HTMLElement[] = [];
+    let section = '';
+    for (const w of WORKSPACES) {
+      if (w.section !== section) {
+        section = w.section;
+        items.push(el('span', 'ac-side-head', section));
+      }
+      const b = btn(w.label, () => this.go(w.id), `ac-tab ac-ws${w.id === this.ws ? ' on' : ''}`);
+      b.dataset.icon = w.icon;
+      if (w.id === this.ws) b.setAttribute('aria-current', 'page');
+      items.push(b);
+    }
+    this.tabs.replaceChildren(...items);
   }
 
   // ---- Dashboard: where every document stands, and the way into each workspace
@@ -314,10 +388,11 @@ export class AdminConsole {
     const shortcuts = el('div', 'ac-bar');
     shortcuts.append(
       btn('Edit fighters', () => this.go('fighters')),
-      btn('Publish lore', () => this.go('publishing', 'permanent')),
-      btn('Version history', () => this.go('publishing', 'history')),
+      btn('Game Configuration', () => this.go('config')),
+      btn('Publish lore', () => this.go('tools', 'permanent')),
+      btn('Version history', () => this.go('tools', 'history')),
     );
-    this.body.append(shortcuts);
+    this.body.append(shortcuts, this.workspaceCards());
     // "Check live" asks GitHub through the server, so it needs the admin token; it never runs by itself.
     if (this.token.value && this.serverReady !== false)
       this.body.append(btn('Check live versions', () => void this.checkLive(), 'ac-btn ac-primary'));
@@ -364,7 +439,7 @@ export class AdminConsole {
 
   private manager: ConfigManager | null = null;
 
-  private configPane(): void {
+  private configPane(tab: 'config' | 'modes' | 'tournament'): void {
     const cfg = this.o.config;
     if (!cfg) {
       this.body.append(el('p', 'ac-line', 'The configuration manager is not available on this build.'));
@@ -376,21 +451,74 @@ export class AdminConsole {
       say: (t) => this.say(t),
       rerender: () => this.render(),
     });
-    this.manager.render(this.body);
+    if (tab === 'modes')
+      this.manager.render(this.body, {
+        title: 'Game Modes',
+        only: (s) => s.id.startsWith('modes.') || s.id.startsWith('zombies.'),
+      });
+    else if (tab === 'tournament')
+      this.manager.render(this.body, { title: 'Tournament Settings', only: (s) => s.id.startsWith('tournament.') });
+    else this.manager.render(this.body);
   }
 
+  private openFighterSettings(): void {
+    if (!this.mayExit()) return;
+    this.close();
+    this.o.openFighterConfig();
+  }
+
+  /** Fighter Configuration: one fighter at a time, in the fighter list. */
   private fighters(): void {
     this.body.append(
       el(
         'p',
         'ac-line',
-        'Statistics, abilities, damage, cooldowns, effects and gameplay parameters are edited per fighter.',
+        'Pick a fighter and edit only that fighter. Everything on these tabs changes the one fighter you chose, never the whole game.',
       ),
-      btn('Open fighter settings', () => {
-        this.close();
-        this.o.openFighterConfig();
-      }),
+      this.tabCards([
+        ['Appearance', FIGHTER_HELP.appearance],
+        ['Stats', FIGHTER_HELP.stats],
+        ['Move Config', FIGHTER_HELP.moves],
+        ['Other', FIGHTER_HELP.other],
+      ]),
+      btn('Open fighter settings', () => this.openFighterSettings(), 'ac-btn ac-primary'),
     );
+  }
+
+  /** Abilities, stats and AI are tabs of the one per-fighter settings screen; each of these panes says what is there and opens it. */
+  private hub(kind: 'abilityhub' | 'stathub' | 'aihub'): void {
+    const text =
+      kind === 'abilityhub'
+        ? 'Each fighter’s abilities (damage, cooldown, range, how long effects last, how they aim) are on that fighter’s Move Config tab. Open the fighter settings, pick a fighter, then choose Move Config.'
+        : kind === 'stathub'
+          ? 'Each fighter’s health, speed, power and other numbers are on that fighter’s Stats tab. Open the fighter settings, pick a fighter, then choose Stats. Compare fighters on the Clash Ranking tab here.'
+          : 'How the computer plays a fighter is set on that fighter’s Other tab. Open the fighter settings, pick a fighter, then choose Other.';
+    const tab = kind === 'abilityhub' ? 'Move Config' : kind === 'stathub' ? 'Stats' : 'Other';
+    this.body.append(
+      el('p', 'ac-line', text),
+      this.tabCards([
+        [
+          tab,
+          kind === 'abilityhub' ? FIGHTER_HELP.moves : kind === 'stathub' ? FIGHTER_HELP.stats : FIGHTER_HELP.other,
+        ],
+      ]),
+      btn('Open fighter settings', () => this.openFighterSettings(), 'ac-btn ac-primary'),
+    );
+  }
+
+  /** Small cards for the tabs of the fighter settings screen, each with an info button, and a badge saying they change one fighter only. */
+  private tabCards(cards: readonly (readonly [string, string])[]): HTMLElement {
+    const box = el('div', 'ac-cards');
+    for (const [name, help] of cards) {
+      const c = el('div', 'ac-card');
+      c.append(
+        el('strong', '', name),
+        infoButton(help, name),
+        el('span', 'ac-badge ac-scope ac-one', 'This fighter only'),
+      );
+      box.append(c);
+    }
+    return box;
   }
 
   // ---- Images: game-mode buttons and the menu background (owner, 09/12/2026)
@@ -767,7 +895,24 @@ export class AdminConsole {
   // ---- presets
 
   /** Who wins a Punch Clash most easily, from the game's own formula (strength x weight x martial art); change a fighter's numbers in its Stats tab. */
-  private builderPane(): void {
+  /** The Dashboard's map of the console: one card per workspace saying what is in it, with a button to open it. */
+  private workspaceCards(): HTMLElement {
+    const box = el('div', 'ac-cards ac-map');
+    for (const w of WORKSPACES) {
+      if (w.id === 'dashboard') continue;
+      const c = el('div', 'ac-card ac-map-card');
+      c.dataset.workspace = w.id;
+      c.append(
+        el('strong', 'ac-map-title', w.label),
+        el('p', 'ac-small ac-map-text', WORKSPACE_HELP[w.id] ?? ''),
+        btn('Open', () => this.go(w.id), 'ac-btn ac-map-open'),
+      );
+      box.append(c);
+    }
+    return box;
+  }
+
+  private builderPane(which: 'builder' | 'studio' | 'generator'): void {
     const b = this.o.builder;
     if (!b) {
       this.body.append(el('p', 'ac-line', 'The Stickman Builder is not available on this build.'));
@@ -777,7 +922,14 @@ export class AdminConsole {
     this.builderView ??= new BuilderPane(opts);
     this.studioView ??= new AbilityStudioPane(opts);
     this.generatorView ??= new GeneratorPane(opts);
-    this.body.append(...this.generatorView.render(), ...this.builderView.render(), ...this.studioView.render());
+    try {
+      sessionStorage.setItem(CREATOR_PANE_KEY, which);
+    } catch {
+      /* storage may be blocked: the Builder is the default return */
+    }
+    // One pane at a time (they used to be stacked into one very long page).
+    const view = which === 'builder' ? this.builderView : which === 'studio' ? this.studioView : this.generatorView;
+    this.body.append(...view.render());
   }
 
   private clashPane(): void {

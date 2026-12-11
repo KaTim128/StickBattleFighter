@@ -11,6 +11,13 @@ import {
 const ALL_TABS: AdminTab[] = [
   'clash',
   'builder',
+  'studio',
+  'generator',
+  'abilityhub',
+  'stathub',
+  'aihub',
+  'modes',
+  'tournament',
   'fighters',
   'config',
   'lore',
@@ -29,9 +36,10 @@ describe('admin workspaces (plan Phase 2)', () => {
   });
   it('maps a pane to its workspace and a workspace to its first pane', () => {
     expect(workspaceOf('presets')).toBe('fighters');
-    expect(workspaceOf('history')).toBe('publishing');
+    expect(workspaceOf('history')).toBe('tools');
+    expect(workspaceOf('studio')).toBe('abilities');
     expect(workspaceOf('config')).toBe('config');
-    expect(defaultTab('publishing')).toBe('permanent');
+    expect(defaultTab('tools')).toBe('permanent');
     expect(defaultTab('dashboard')).toBeNull();
   });
   it('keeps the labels the e2e tests and the owner already know', () => {

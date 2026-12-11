@@ -1091,13 +1091,110 @@
       .fe-ab-icon svg { width: 100%; height: 100%; }
       /* biome-ignore lint/complexity/noImportantStyles: key hints must stay hidden on touch devices whatever screen rule shows them */
       html.touch-device .fe-keys, html.touch-device .settings-fighter-keys { display: none !important; }
-      .admin-console { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, calc(100vw - 20px)); max-height: calc(100vh - 20px); display: flex; flex-direction: column; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: rgba(14, 17, 24, 0.97); border: 1px solid rgba(255, 255, 255, 0.25); color: #eef; font: 13px system-ui, sans-serif; }
+      .admin-console { position: fixed; z-index: 60; inset: 0; margin: auto; width: min(1240px, calc(100vw - 24px)); height: min(800px, calc(100vh - 24px)); display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 12px 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(19, 23, 33, 0.985), rgba(11, 14, 20, 0.985)); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); color: #e9edf7; font: 13px system-ui, sans-serif; }
       .admin-console[hidden] { display: none; }
-      .ac-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; letter-spacing: 0.1em; }
+      /* The console is wide now and would sit under the settings gear in the corner, so the gear and the ability note button step aside while it is open. */
+      body:has(.admin-console:not([hidden])) .settings-button, body:has(.admin-console:not([hidden])) .ability-info-button { display: none; }
+      .ac-head { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); letter-spacing: 0.1em; }
+      .ac-brand { font: 900 14px system-ui, sans-serif; letter-spacing: 0.18em; color: #ff8a3d; }
+      .ac-headspace { flex: 1 1 auto; }
+      .ac-menu-toggle { padding: 4px 10px; }
       .ac-close { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; cursor: pointer; }
-      .ac-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+      /* The dashboard shell (owner, 13/12/2026): a sidebar of sections on the left, the open workspace on the right. */
+      .ac-shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 16px; flex: 1 1 auto; min-height: 0; }
+      .admin-console.ac-collapsed .ac-shell { grid-template-columns: 58px minmax(0, 1fr); }
+      .ac-tabs { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; min-height: 0; padding-right: 10px; border-right: 1px solid rgba(255, 255, 255, 0.09); }
+      .ac-side-head { padding: 12px 10px 3px; font: 800 10px system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(233, 237, 247, 0.5); }
+      .ac-tabs > .ac-side-head:first-child { padding-top: 2px; }
+      .ac-tab.ac-ws { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border-color: transparent; background: transparent; text-align: left; font-size: 13px; }
+      .ac-tab.ac-ws::before { content: attr(data-icon); flex: none; width: 20px; text-align: center; font-size: 15px; opacity: 0.85; }
+      .ac-tab.ac-ws:hover { background: rgba(255, 255, 255, 0.07); }
+      .ac-tab.ac-ws.on { background: rgba(255, 138, 61, 0.16); border-color: rgba(255, 138, 61, 0.55); color: #ffcfa6; box-shadow: inset 3px 0 0 #ff8a3d; }
+      .admin-console.ac-collapsed .ac-tab.ac-ws { font-size: 0; justify-content: center; padding: 9px 0; }
+      .admin-console.ac-collapsed .ac-tab.ac-ws::before { font-size: 17px; }
+      .admin-console.ac-collapsed .ac-side-head { font-size: 0; padding: 4px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 6px; }
+      .admin-console.ac-collapsed .ac-tabs { padding-right: 6px; }
+      .ac-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+      .ac-wshead { display: flex; align-items: center; gap: 8px; }
+      .ac-wstitle { margin: 0; font: 800 19px system-ui, sans-serif; letter-spacing: 0.02em; color: #fff; }
+      .ac-wshead:empty { display: none; }
+      .ac-subbar[hidden] { display: none; }
+      .ac-wshead .ac-headspace { flex: 1 1 auto; }
+      .ac-wshead .ac-back { padding: 3px 10px; }
+      /* Labels that say who a setting affects, and what kind of control a button is. */
+      .ac-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font: 800 10px system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid rgba(255, 255, 255, 0.25); }
+      .ac-scope { color: #9fd0ff; border-color: rgba(120, 180, 255, 0.5); background: rgba(80, 140, 230, 0.12); }
+      .ac-scope.ac-one { color: #b8f0d8; border-color: rgba(110, 215, 170, 0.5); background: rgba(70, 190, 140, 0.12); }
+      /* The "i" notes. The note is fixed to the screen so no panel can clip it. */
+      .ui-info { display: inline-flex; flex: none; vertical-align: middle; }
+      .ui-info-btn { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid rgba(150, 190, 255, 0.6); background: rgba(80, 140, 230, 0.14); color: #b9d6ff; font: italic 800 12px Georgia, serif; line-height: 1; cursor: pointer; }
+      .ui-info-btn:hover, .ui-info-btn[aria-expanded='true'] { background: rgba(80, 140, 230, 0.4); color: #fff; }
+      .ui-info-pop { position: fixed; z-index: 100001; box-sizing: border-box; width: min(300px, calc(100vw - 24px)); padding: 9px 11px; border-radius: 10px; background: #1a2033; border: 1px solid rgba(150, 190, 255, 0.55); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); color: #eef; font: 400 12.5px/1.45 system-ui, sans-serif; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; }
+      .ui-info-pop[hidden] { display: none; }
+      .ac-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+      .ac-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.12); }
+      .ac-card .ac-badge { margin-left: auto; }
+      .ac-map { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin-top: 6px; }
+      .ac-map-card { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .ac-map-title { font-size: 14px; color: #ffd8b0; }
+      .ac-map-text { margin: 0; flex: 1 1 auto; opacity: 0.8; }
+      .ac-map-open { margin-top: 4px; }
+      /* Game Configuration pages. */
+      /* Tall screens: the page list and the Previous / Next bar stay put and only the page scrolls. Short screens: the whole workspace scrolls as one, so nothing is squeezed. */
+      .cm-root { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; }
+      .ac-body:has(> .cm-root) { overflow: hidden; }
+      .ac-body > .cm-root { flex: 1 1 auto; }
+      .cm-root > .cm-stage { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+      .cm-root > .cm-nav, .cm-root > .ac-status, .cm-root > .cm-footer { flex: none; }
+      @media (max-height: 640px) {
+        .ac-body:has(> .cm-root) { overflow-y: auto; }
+        .ac-body > .cm-root { flex: none; min-height: auto; }
+        .cm-root > .cm-stage { overflow: visible; flex: none; }
+      }
+      .cm-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.1); }
+      .cm-nav-title { flex-basis: 100%; font: 800 10px system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(233, 237, 247, 0.5); }
+      .cm-nav-sep { margin-top: 4px; }
+      .cm-step { position: relative; }
+      .cm-step-publish { border-color: rgba(255, 190, 120, 0.4); }
+      .cm-step.on.cm-step-publish { background: #ff8a3d; }
+      .cm-dot { margin-left: 6px; padding: 0 6px; border-radius: 10px; background: #ffb347; color: #1b120a; font: 900 10px system-ui, sans-serif; }
+      .cm-step.on .cm-dot { background: #1b120a; color: #ffb347; }
+      .cm-pos { margin-left: auto; }
+      .cm-stage { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); }
+      .cm-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .cm-title { margin: 0; font: 800 16px system-ui, sans-serif; }
+      .cm-page { display: flex; flex-direction: column; gap: 8px; }
+      .cm-list.ac-scroll { max-height: none; overflow: visible; gap: 10px; }
+      .cm-search { flex: none; max-width: 320px; }
+      .cm-pick { flex: none; max-width: 260px; }
+      .cm-group { gap: 6px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 10px; background: rgba(0, 0, 0, 0.18); }
+      .cm-group-name { color: #ffd8b0; font-size: 13px; }
+      .cm-row { padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); flex-wrap: nowrap; }
+      .cm-built { min-width: 78px; text-align: right; }
+      .cm-table { display: grid; grid-template-columns: minmax(130px, 1.6fr) repeat(3, minmax(74px, 1fr)); gap: 5px 8px; align-items: center; }
+      .cm-th { font: 800 10px system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(233, 237, 247, 0.55); }
+      .cm-cell-name { min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; }
+      .cm-cell .ac-num { width: 100%; flex: none; box-sizing: border-box; }
+      .ac-input.cm-edited { border-color: #ffb347; box-shadow: 0 0 0 1px rgba(255, 179, 71, 0.45); background: rgba(255, 179, 71, 0.1); }
+      .cm-footer { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 2px; border-radius: 12px; background: rgba(15, 19, 28, 0.97); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.35); }
+      .cm-savebar { display: flex; flex: 1 1 auto; justify-content: center; gap: 8px; }
+      .cm-prev, .cm-next { min-width: 108px; }
+      .ac-publish-zone { padding: 10px; border: 1px solid rgba(255, 190, 120, 0.4); border-radius: 10px; background: rgba(255, 138, 61, 0.05); }
+      .ac-explain { margin-top: -4px; }
+      .cm-root > .ac-explain { flex: none; }
+      .ac-status { padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border-left: 3px solid #4f8fe0; }
+      /* The long tabs of the fighter settings screen, one group at a time. */
+      .fc-scope { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .fc-groupnav { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+      .fc-chip { padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.06); color: #fff; font: 700 12px system-ui, sans-serif; cursor: pointer; }
+      .fc-chip.on { background: #ff8a3d; color: #1b120a; border-color: #ff8a3d; }
+      .fc-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+      .fc-prev, .fc-next { padding: 8px 18px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.08); color: #fff; font: 800 13px system-ui, sans-serif; cursor: pointer; }
+      .fc-prev:disabled, .fc-next:disabled { opacity: 0.35; cursor: not-allowed; }
+      .fc-pos { font-size: 12px; opacity: 0.7; }
       .ac-tab, .ac-chip, .ac-btn { padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.06); color: #fff; font: 700 12px system-ui, sans-serif; cursor: pointer; }
       .ac-tab.on, .ac-chip.on { background: #ff8a3d; color: #1b120a; border-color: #ff8a3d; }
+      .ac-btn:hover:not(:disabled), .ac-chip:hover { background: rgba(255, 255, 255, 0.13); }
       .ac-subbar { margin-bottom: 8px; }
       .ac-back { background: transparent; }
       .ac-item.ac-dash-row { padding-left: 14px; }
@@ -1106,7 +1203,7 @@
       .ac-dash-row.ac-in-sync { border-left: 3px solid #5fd08a; }
       .ac-live { opacity: 0.85; }
       .ac-primary { background: #ff8a3d; color: #1b120a; border-color: #ff8a3d; }
-      .ac-danger { border-color: #e07a7a; color: #ffb3b3; }
+      .ac-danger { border-color: #e07a7a; color: #ffb3b3; background: rgba(224, 80, 58, 0.12); }
       .ac-btn:disabled { opacity: 0.4; cursor: not-allowed; }
       .ac-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1 1 auto; overflow-y: auto; }
       /* Nothing in the body may shrink below its content: a squeezed list (overflow visible on phones) painted its rows over the publish note, the token
@@ -1153,13 +1250,27 @@
       /* Admin Console on phones and small screens (owner, 03/12/2026: "arranged better, right now it looks cramped"): a full-screen sheet with one scrolling
          page, 44 px touch targets, readable type and roomy cards. Portrait: one scrolling row of tabs on top. Landscape: the tabs become a column on the left. */
       @media (max-width: 900px), (max-height: 560px) {
-        .admin-console { left: 0; top: 0; right: 0; bottom: 0; transform: none; width: auto; height: auto; max-height: none; box-sizing: border-box; border: 0; border-radius: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); font-size: 15px; background: #0e1118; }
-        body:has(.admin-console:not([hidden])) .settings-button, body:has(.admin-console:not([hidden])) .ability-info-button { display: none; }
+        .admin-console { inset: 0; margin: 0; width: auto; height: auto; box-sizing: border-box; border: 0; border-radius: 0; box-shadow: none; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); font-size: 15px; background: #0e1118; }
+        .ac-shell, .admin-console.ac-collapsed .ac-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+        .admin-console.ac-collapsed .ac-tabs { display: none; }
+        .ac-side-head { display: none; }
         .ac-head { margin: 0; font-size: 15px; }
         .ac-close { width: 44px; height: 44px; border-radius: 12px; font-size: 18px; }
-        .ac-tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0; padding-bottom: 2px; gap: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .ac-tabs { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; margin: 0; padding: 0 0 2px; border-right: 0; gap: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
         .ac-tabs::-webkit-scrollbar { display: none; }
-        .ac-tab { flex: 0 0 auto; min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 14px; white-space: nowrap; }
+        .ac-tab, .ac-tab.ac-ws { flex: 0 0 auto; width: auto; min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14px; white-space: nowrap; border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.06); box-shadow: none; }
+        .ac-tab.ac-ws.on { background: #ff8a3d; color: #1b120a; border-color: #ff8a3d; }
+        .ac-wstitle { font-size: 17px; }
+        .cm-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .cm-nav > * { flex: 0 0 auto; }
+        .cm-nav-title { flex-basis: auto; }
+        .cm-footer { padding: 8px; gap: 8px; }
+        .cm-prev, .cm-next { min-width: 0; padding: 0 12px; }
+        .cm-savebar { gap: 6px; flex-wrap: wrap; }
+        .cm-row { flex-wrap: wrap; }
+        .cm-table { grid-template-columns: minmax(96px, 1.3fr) repeat(3, minmax(64px, 1fr)); }
+        .ui-info-btn { width: 28px; height: 28px; font-size: 15px; }
+        .fc-prev, .fc-next { min-height: 44px; }
         .ac-btn, .ac-chip { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; }
         .ac-row > .ac-btn, .ac-bar > .ac-btn, .ac-bar > .ac-chip { flex: 1 1 130px; }
         .ac-body { overflow-y: auto; -webkit-overflow-scrolling: touch; gap: 12px; padding: 2px 2px 16px; }
@@ -1187,15 +1298,20 @@
       }
       @media (max-width: 600px) {
         .ac-entry .ac-row > .ac-grow { flex-basis: 100%; }
+        .ac-entry .cm-row > .ac-grow { flex: 1 1 0; min-width: 110px; }
+        .cm-row .ac-num { flex: 0 0 104px; width: 104px; }
+        .cm-built { display: none; }
         .ac-num { flex: 1 1 120px; }
       }
       @media (max-height: 560px) and (orientation: landscape) {
-        .admin-console { grid-template-columns: 190px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "head head" "tabs body" "tabs note"; gap: 8px 14px; }
-        .ac-head { grid-area: head; }
-        .ac-tabs { grid-area: tabs; flex-direction: column; overflow-x: hidden; overflow-y: auto; padding: 0 2px 0 0; }
-        .ac-tab { width: 100%; text-align: left; border-radius: 12px; white-space: normal; line-height: 1.2; padding: 8px 14px; }
-        .ac-body { grid-area: body; }
-        .ac-note { grid-area: note; }
+        .ac-shell { grid-template-columns: 190px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+        .admin-console.ac-collapsed .ac-shell { grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+        .admin-console.ac-collapsed .ac-tabs { display: flex; }
+        .ac-tabs { flex-direction: column; overflow-x: hidden; overflow-y: auto; padding: 0 2px 0 0; }
+        .ac-side-head { display: block; }
+        .ac-tab, .ac-tab.ac-ws { width: 100%; text-align: left; border-radius: 12px; white-space: normal; line-height: 1.2; padding: 8px 12px; min-height: 44px; }
+        .admin-console.ac-collapsed .ac-tab.ac-ws { font-size: 0; justify-content: center; padding: 8px 0; }
+        .ac-head { padding-bottom: 4px; }
       }
       .fe-clash { margin: 4px 0 2px; font-size: 11.5px; opacity: 0.85; }
       .fe-clash-top { margin: 0 0 6px; font-size: 11px; opacity: 0.85; }

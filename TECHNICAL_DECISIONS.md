@@ -2064,3 +2064,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Inputs pressed during the countdown are dropped each step and once more as it ends, so nothing is saved up. FIGHT now fades in 0.24 s (was a 0.55 s growing burst over the fighters).
 - A watched 1 vs 1 (`match.spectate`) hides the ability bar and touch controls (the `fighting` body class is off) and the scene drops any controls pressed.
 - `PROTOCOL_VERSION` 39 to 40 (the server unlocks at 3.8 s, was 3.0 s). Not verified: audio by ear, two-player online play, real phones.
+
+## TD-267: Admin Panel as workspaces with a paged Game Configuration (13/12/2026)
+- The console was one long page with flat tabs. It is now a sidebar of workspaces (`src/admin/workspaces.ts`) with sub-tabs only where a workspace has several panes, a "Dashboard" with shortcuts and a map of the console, and a collapsible sidebar (full-screen sheet and horizontal strips on phones).
+- Game Configuration pages come from a pure model (`src/admin/config-pages.ts`): every setting in the registry is claimed by exactly one page by id prefix; unclaimed settings fall into an Advanced page, so a new setting can never be lost. `ConfigManager` shows one page at a time, keeps typed-but-unsaved values in a draft map across page changes, and `AdminConsole.mayExit` warns before closing or opening fighter settings with unsaved typing.
+- Plain-language notes live in `src/admin/help-text.ts` and are shown by `src/interface/info-button.ts` (fixed-position popover, closes on outside click or Escape). A unit test requires a note for every setting and page and rejects programmer jargon.
+- Economy, Arena and Multiplayer workspaces were not created: no such settings exist and none were invented. Ability, Stats and AI hubs open the per-fighter settings screen (no tab deep link yet).
+- Presentation only, no `PROTOCOL_VERSION` change. Local Save, review, Public Save, restore and history behave as before.

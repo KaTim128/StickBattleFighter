@@ -4,7 +4,14 @@
  */
 export type AdminTab =
   | 'fighters'
+  | 'abilityhub'
+  | 'studio'
+  | 'generator'
+  | 'stathub'
   | 'clash'
+  | 'aihub'
+  | 'modes'
+  | 'tournament'
   | 'builder'
   | 'config'
   | 'lore'
@@ -14,36 +21,78 @@ export type AdminTab =
   | 'presets'
   | 'permanent'
   | 'history';
-export type WorkspaceId = 'dashboard' | 'fighters' | 'config' | 'lore' | 'assets' | 'publishing';
+export type WorkspaceId =
+  | 'dashboard'
+  | 'fighters'
+  | 'abilities'
+  | 'balance'
+  | 'ai'
+  | 'modes'
+  | 'tournament'
+  | 'config'
+  | 'lore'
+  | 'assets'
+  | 'tools';
 
 export interface Workspace {
   readonly id: WorkspaceId;
   readonly label: string;
+  /** A one-character icon for the sidebar. */
+  readonly icon: string;
+  /** The sidebar groups the workspaces under these headings. */
+  readonly section: 'Overview' | 'Fighters' | 'Game' | 'Content' | 'Admin';
   /** The panes the workspace holds, in order (empty for the Dashboard). A strip of sub-tabs shows only when there is more than one. */
   readonly tabs: readonly (readonly [AdminTab, string])[];
 }
 
+/**
+ * The sidebar (owner, 13/12/2026): every existing pane sits in the workspace it belongs to. Only categories with something real in them exist: there is no Economy,
+ * Arena or Multiplayer workspace because the game has no settings of those kinds yet.
+ */
 export const WORKSPACES: readonly Workspace[] = [
-  { id: 'dashboard', label: 'Dashboard', tabs: [] },
+  { id: 'dashboard', label: 'Dashboard', icon: '▦', section: 'Overview', tabs: [] },
   {
     id: 'fighters',
-    label: 'Fighters',
+    label: 'Stickman Management',
+    icon: '☻',
+    section: 'Fighters',
     tabs: [
       ['fighters', 'Fighter Configuration'],
-      ['clash', 'Clash Ranking'],
       ['builder', 'Stickman Builder'],
+      ['generator', 'Generator'],
       ['presets', 'Preset Management'],
     ],
   },
-  { id: 'config', label: 'Game Config', tabs: [['config', 'Game Config']] },
   {
-    id: 'lore',
-    label: 'Lore & Content',
-    tabs: [['lore', 'Lore Management']],
+    id: 'abilities',
+    label: 'Ability Management',
+    icon: '✦',
+    section: 'Fighters',
+    tabs: [
+      ['abilityhub', 'Fighter Abilities'],
+      ['studio', 'Ability Studio'],
+    ],
   },
+  {
+    id: 'balance',
+    label: 'Stats and Balancing',
+    icon: '⚖',
+    section: 'Fighters',
+    tabs: [
+      ['stathub', 'Fighter Stats'],
+      ['clash', 'Clash Ranking'],
+    ],
+  },
+  { id: 'ai', label: 'AI Behaviour', icon: '◈', section: 'Fighters', tabs: [['aihub', 'Computer Play']] },
+  { id: 'modes', label: 'Game Modes', icon: '▣', section: 'Game', tabs: [['modes', 'Mode Switches']] },
+  { id: 'tournament', label: 'Tournament Settings', icon: '♛', section: 'Game', tabs: [['tournament', 'Match Rules']] },
+  { id: 'config', label: 'Game Configuration', icon: '⚙', section: 'Game', tabs: [['config', 'Game Config']] },
+  { id: 'lore', label: 'Lore & Content', icon: '✎', section: 'Content', tabs: [['lore', 'Lore Management']] },
   {
     id: 'assets',
     label: 'Assets',
+    icon: '▨',
+    section: 'Content',
     tabs: [
       ['images', 'Images'],
       ['audio', 'Audio'],
@@ -51,8 +100,10 @@ export const WORKSPACES: readonly Workspace[] = [
     ],
   },
   {
-    id: 'publishing',
-    label: 'Publishing',
+    id: 'tools',
+    label: 'Admin Tools',
+    icon: '⚒',
+    section: 'Admin',
     tabs: [
       ['permanent', 'Publish Lore'],
       ['history', 'Version History'],

@@ -15,8 +15,9 @@ async function openGameConfig(page: Page): Promise<void> {
   await page.goto('/?mute&keypad=1');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
+  await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
   await expect(page.locator('.ac-body')).toContainText('Local Save keeps changes private');
+  await page.locator('.cm-step[data-step="combat"]').click(); // Punch Clash lives on the Combat page
 }
 
 const key = (page: Page, label: string) =>
@@ -119,7 +120,8 @@ test('without ?keypad a desktop browser keeps typing straight into the fields', 
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
+  await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
+  await page.locator('.cm-step[data-step="combat"]').click();
   const mash = page.locator('.ac-body input[data-setting="clash.mashS"]');
   await mash.click();
   await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(0);

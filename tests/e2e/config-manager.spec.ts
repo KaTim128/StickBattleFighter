@@ -11,16 +11,17 @@ const SETTINGS_KEY = 'stickman-arena.settings-local.v1';
 const CHECKPOINTS_KEY = 'stickman-arena.config-checkpoints.v1';
 const OVERRIDES_KEY = 'stickman-arena.fighter-overrides.v1';
 
-/** Open a section of the tab unless it is open already (sections stay as the admin left them). */
-async function ensureOpen(page: Page, title: string): Promise<void> {
-  const d = page.locator('.ac-body details', { has: page.locator('summary', { hasText: title }) });
-  if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator('summary').click();
+/** Go to one page of Game Configuration (it is a numbered set of pages, not one long list). */
+async function toPage(page: Page, step: string): Promise<void> {
+  await page.locator(`.cm-step[data-step="${step}"]`).click();
 }
+
+const localSave = (page: Page) => page.locator('[data-role="local-save"]').first();
 
 async function openGameConfig(page: Page): Promise<void> {
   await expect(page.locator('.front-end [data-screen="title"]')).toBeVisible();
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
+  await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
   await expect(page.locator('.ac-body')).toContainText('Local Save keeps changes private');
 }
 
@@ -42,6 +43,7 @@ test('game config: Local Save is private, reviewed against public, restorable, a
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
   });
+  page.on('dialog', (d) => void d.accept()); // Restore and Discard ask first
   await asAdmin(page);
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
@@ -53,12 +55,13 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   await openGameConfig(page);
   const body = page.locator('.ac-body');
   await expect(body).toContainText('Local (this browser only): 0 changes');
+  await toPage(page, 'combat');
 
   // Local Save of a game setting.
   const mash = body.locator('input[data-setting="clash.mashS"]');
   await expect(mash).toHaveValue('4');
   await mash.fill('6');
-  await body.locator('.ac-btn', { hasText: 'Local Save settings' }).click();
+  await localSave(page).click();
   await expect(page.locator('.ac-note')).toContainText('Local Save done');
   await expect(body).toContainText('Local (this browser only): 1 change');
   expect(await page.evaluate((k) => localStorage.getItem(k), SETTINGS_KEY)).toBe('{"clash.mashS":6}');
@@ -69,12 +72,12 @@ test('game config: Local Save is private, reviewed against public, restorable, a
 
   // An out-of-range value is refused and nothing is saved.
   await mash.fill('99');
-  await body.locator('.ac-btn', { hasText: 'Local Save settings' }).click();
+  await localSave(page).click();
   await expect(page.locator('.ac-note')).toContainText('Not saved');
   expect(await page.evaluate((k) => localStorage.getItem(k), SETTINGS_KEY)).toBe('{"clash.mashS":6}');
 
   // The review lists the change in words, from the public value to the local one.
-  await ensureOpen(page, '2 · Review local changes');
+  await toPage(page, 'review');
   const diff = body.locator('.ac-diff');
   await expect(diff).toContainText('Punch Clash');
   await expect(diff).toContainText('Button-mashing time (s)');
@@ -82,12 +85,13 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   await expect(diff.locator('.ac-to')).toHaveText('6');
 
   // Public Save: this build has no server, so it is not offered, and there is no manual download.
-  await ensureOpen(page, '3 · Public Save');
+  await toPage(page, 'public');
   await expect(body).toContainText('Public Save is not set up on this build');
   await expect(body.locator('.ac-publish')).toHaveCount(0);
   await expect(body.locator('.ac-btn', { hasText: 'Download' })).toHaveCount(0); // no manual files: publishing is only ever to GitHub
 
   // The fighter settings screen's own Local Save lands in the same local layer and the same review.
+  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
   await body.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();
   const menu = page.locator('.main-menu');
   await expect(menu).toBeVisible();
@@ -104,16 +108,16 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await openGameConfig(page);
   await expect(body).toContainText('Local (this browser only): 2 changes');
-  await ensureOpen(page, '2 · Review local changes');
+  await toPage(page, 'review');
   await expect(body.locator('.ac-diff')).toContainText('Titan · Stats');
   await expect(body.locator('.ac-diff .ac-to', { hasText: '2500' })).toBeVisible();
 
   // Restore: discard everything local (a checkpoint of it is kept), then bring it back from that checkpoint.
-  await ensureOpen(page, '4 · Restore');
+  await toPage(page, 'restore');
   await body.locator('.ac-btn', { hasText: 'Discard all local changes' }).click();
   await expect(body).toContainText('Local (this browser only): 0 changes');
   expect(await page.evaluate((k) => localStorage.getItem(k), SETTINGS_KEY)).toBe('{}');
-  await ensureOpen(page, '4 · Restore');
+  await toPage(page, 'restore');
   // The discarded state was already a checkpoint (the fighter's Local Save), so no duplicate was made: it is restored from there.
   const discarded = body.locator('.ac-item', { hasText: 'Local Save: Titan' });
   await discarded.locator('.ac-btn', { hasText: 'Restore' }).click();
@@ -144,22 +148,19 @@ test('game config: Throwables are folded by default, editable per item, and a no
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await openGameConfig(page);
   const body = page.locator('.ac-body');
-  const group = body.locator('details.ac-entry', {
-    has: page.locator('summary', { hasText: 'Throwables: Medium objects' }),
-  });
-  await expect(group).toHaveCount(1);
-  expect(await group.evaluate((e) => (e as HTMLDetailsElement).open)).toBe(false);
-  await group.locator('summary').click();
+  // The medium objects are their own page (a table of normal, lowest and highest damage), not a folded list on one long page.
+  await expect(body.locator('input[data-setting="throw.item.office-chair.base"]')).toHaveCount(0);
+  await toPage(page, 'medium');
   const base = body.locator('input[data-setting="throw.item.office-chair.base"]');
   await expect(base).toHaveValue('104');
   // min above max is refused and nothing is saved.
   await body.locator('input[data-setting="throw.item.office-chair.min"]').fill('140');
-  await body.locator('.ac-btn', { hasText: 'Local Save settings' }).click();
+  await localSave(page).click();
   await expect(page.locator('.ac-note')).toContainText('Not saved');
   // A sensible edit saves.
   await body.locator('input[data-setting="throw.item.office-chair.min"]').fill('100');
   await base.fill('120');
-  await body.locator('.ac-btn', { hasText: 'Local Save settings' }).click();
+  await localSave(page).click();
   await expect(page.locator('.ac-note')).toContainText('Local Save done');
   const saved = await page.evaluate(() => localStorage.getItem('stickman-arena.settings-local.v1'));
   expect(saved).toContain('throw.item.office-chair.base');

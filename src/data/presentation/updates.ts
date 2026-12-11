@@ -12,6 +12,15 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '13/12/2026',
+    title: 'Admin Panel redesign',
+    items: [
+      'The Admin Console now has a sidebar of workspaces (Dashboard, Stickman Management, Ability Management, Stats and Balancing, AI Behaviour, Game Modes, Tournament Settings, Game Configuration, Lore and Content, Assets, Admin Tools) instead of one long page. It collapses on small screens.',
+      'Game Configuration is split into pages with Previous and Next, numbered page links and a clear "Page n of m". What you type is kept when you change page, and you are warned before leaving with unsaved edits.',
+      'Info buttons explain settings in plain words, and fighter settings are labelled "This fighter only" against "Whole game". Local Save (private, this browser) and Public Save (everyone, after a review) are clearly separate. No setting or save feature was removed.',
+    ],
+  },
+  {
+    date: '13/12/2026',
     title: 'Countdown and spectating',
     items: [
       "The countdown is 3, 2, 1, FIGHT exactly one second apart, with the voice and the words driven by the same clock (online it is the server's), so they always agree.",

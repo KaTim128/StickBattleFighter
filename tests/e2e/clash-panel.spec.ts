@@ -19,7 +19,7 @@ test('Clash Ranking lists every fighter with Necro last; a fighter’s Clash str
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.evaluate(() => localStorage.removeItem('stickman-arena.fighter-overrides.v1'));
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Fighters' }).click();
+  await page.locator('.ac-tab', { hasText: 'Stats and Balancing' }).click();
   await page.locator('.ac-chip', { hasText: 'Clash Ranking' }).click();
   const rows = page.locator('.ac-clash-row');
   expect(await rows.count()).toBeGreaterThanOrEqual(18);
@@ -28,7 +28,7 @@ test('Clash Ranking lists every fighter with Necro last; a fighter’s Clash str
   expect(necro).toBeLessThan(0.8);
 
   // Edit Necro's strength in fighter settings (Stats tab): the note and the saved override follow.
-  await page.locator('.ac-tab', { hasText: 'Fighters' }).click();
+  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
   await page.locator('.ac-chip', { hasText: 'Fighter Configuration' }).click();
   await page.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();
   await page.locator('.main-menu [data-fighter="necro"]').click();

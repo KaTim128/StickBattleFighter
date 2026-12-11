@@ -30,10 +30,10 @@ test('the console opens on the Dashboard; each workspace has a way back and the 
   await expect(page.locator('.ac-dash-row[data-doc="lore"]')).toContainText('No local changes');
 
   for (const [name, marker] of [
-    ['Fighters', 'Open fighter settings'],
-    ['Game Config', 'Local Save keeps changes private'],
+    ['Stickman Management', 'Open fighter settings'],
+    ['Game Configuration', 'Page 1 of'],
     ['Lore & Content', 'Reset all temporary lore'],
-    ['Publishing', 'temporary lore edit'],
+    ['Admin Tools', 'temporary lore edit'],
   ] as const) {
     await rail(page, name).click();
     await expect(page.locator('.ac-tab.on')).toHaveText(name);
@@ -76,7 +76,7 @@ test('typed lore text is guarded; a saved edit shows on the Dashboard as an unpu
   await page.locator('.ac-close').click();
   await expect(page.locator('.admin-console')).toBeVisible();
   page.once('dialog', (d) => void d.dismiss());
-  await rail(page, 'Publishing').click();
+  await rail(page, 'Admin Tools').click();
   await expect(page.locator('.ac-tab.on')).toHaveText('Lore & Content');
 
   // Saving makes the text a temporary edit, which is safe to leave with no question.
