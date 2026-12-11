@@ -274,6 +274,7 @@ export class SceneAbilities implements AbilityHost {
         description: def.description ?? '',
         label: def.label,
         icon: def.icon,
+        buttonScale: def.buttonScale ?? 1,
         name: def.name,
         cooldownS: caster.cooldown(slot),
         cooldownMaxS: def.cooldownS,

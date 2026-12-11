@@ -3011,34 +3011,15 @@ export function kamawFlurryPose(
       windS: 0.3,
       hold: (b) => (b === 2 ? 0.45 : 0.25),
     },
-    // Showstopper (Stacey): the cartwheel is arms up and legs split (the body itself turns, see the scene's roll); the helicopter kick leans back with the arms
-    // flung out and one leg straight out at hip height; the finishing kick is the same leg driven forward with the body behind it.
+    // Showstopper (Stacey): the whole attack is a cartwheel: arms up and legs split, the heels sweeping over (the body itself turns, see the scene's roll).
     showstopper: {
-      blows: [
-        ...Array.from({ length: 3 }, () => ({
-          lean: deg(-8),
-          armFront: limb(172, 4),
-          armBack: limb(168, 4),
-          legFront: limb(72, -4),
-          legBack: limb(-74, -4),
-        })),
-        ...Array.from({ length: 4 }, (_, i) => ({
-          lean: deg(18),
-          head: deg(-6),
-          armFront: limb(i % 2 ? 100 : 84, 8),
-          armBack: limb(i % 2 ? -92 : -108, 8),
-          legFront: limb(92, -4),
-          legBack: limb(-26, -48),
-        })),
-        {
-          lean: deg(-26),
-          head: deg(14),
-          armFront: limb(-40, 70),
-          armBack: limb(30, 90),
-          legFront: limb(96, -4),
-          legBack: limb(-34, -58),
-        },
-      ],
+      blows: Array.from({ length: 3 }, () => ({
+        lean: deg(-8),
+        armFront: limb(172, 4),
+        armBack: limb(168, 4),
+        legFront: limb(72, -4),
+        legBack: limb(-74, -4),
+      })),
       wind: {
         lean: deg(-14),
         armFront: limb(150, 20),
@@ -3047,7 +3028,7 @@ export function kamawFlurryPose(
         legBack: limb(-50, -20),
       },
       windS: 0.18,
-      hold: (b) => (b < 3 ? 0.2 : b < 7 ? 0.17 : 0.5),
+      hold: () => 0.2,
     },
   };
   const set = SETS[abilityId] ?? SETS.predatorRush!;

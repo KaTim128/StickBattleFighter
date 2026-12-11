@@ -1,9 +1,9 @@
 import type { AbilityDef } from '../abilities/ability-def';
 import { ABILITY_KITS } from '../abilities/kits';
+import { ABILITY_TEXT_FIELDS, abilityPictureSlot, BUTTON_SCALE } from '../characters/ability-text-fields';
 import { BUILT_IN_LIBRARY } from '../characters/library';
 import { loadCharacter } from '../characters/load';
 import {
-  ABILITY_TEXT_FIELDS,
   checkOverride,
   type FighterOverride,
   getPath,
@@ -43,6 +43,11 @@ import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../
  */
 
 /** The ability kit as the PUBLIC config has it (the local changes are laid over this). */
+const WORDS = 'Words and look';
+const TIMING = 'Cost and timing';
+const EFFECTS = 'Damage and effects';
+const MECHANICS = 'This ability’s own mechanics';
+
 const publicKit = (id: string, kitId: string | null | undefined) =>
   kitId && ABILITY_KITS[kitId] ? kitWithOverrides(id, ABILITY_KITS[kitId]!, publishedOverrides()) : undefined;
 
@@ -66,10 +71,14 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
         builtIn: unknown,
         now: unknown,
         lim?: [number, number, number],
+        section?: string,
+        wide?: boolean,
       ): ConfigField => ({
         key,
         label,
         kind,
+        ...(section ? { section } : {}),
+        ...(wide ? { wide } : {}),
         value: (now ?? builtIn ?? (kind === 'bool' ? false : kind === 'number' ? 0 : '')) as string | number | boolean,
         changed: now !== undefined && now !== builtIn,
         ...(lim ? { min: lim[0], max: lim[1], step: lim[2] } : {}),
@@ -128,13 +137,15 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
               tag: slot === 'a5' ? 'ALTERNATE' : slot === 'ult' ? 'ULTIMATE' : slot.toUpperCase(),
               note: a.description,
               fields: [
-                // The ability's name and button label (owner, 08/12/2026: "allow to change the name of the ability"): shown on every screen.
+                // Words and look (owner, 13/12/2026: name, description, picture and the size of the touch button are all editable).
                 field(
                   `ab:${slot}:name`,
                   `Name (up to ${ABILITY_TEXT_FIELDS.name} letters)`,
                   'text',
                   a.name,
                   changes.name,
+                  undefined,
+                  WORDS,
                 ),
                 field(
                   `ab:${slot}:label`,
@@ -142,9 +153,47 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                   'text',
                   a.label,
                   changes.label,
+                  undefined,
+                  WORDS,
+                ),
+                field(
+                  `ab:${slot}:description`,
+                  `Description (up to ${ABILITY_TEXT_FIELDS.description} letters; plain words, so it will not follow later number changes)`,
+                  'area',
+                  a.description ?? '',
+                  changes.description,
+                  undefined,
+                  WORDS,
+                  true,
+                ),
+                {
+                  key: `pic:${slot}`,
+                  label: 'Picture (replaces the drawn icon on buttons and screens)',
+                  kind: 'picture',
+                  value: '',
+                  slotId: abilityPictureSlot(id, slot),
+                  section: WORDS,
+                  wide: true,
+                },
+                field(
+                  `ab:${slot}:buttonScale`,
+                  `Touch button size (${BUTTON_SCALE.min} to ${BUTTON_SCALE.max}, 1 = usual)`,
+                  'number',
+                  a.buttonScale ?? 1,
+                  changes.buttonScale,
+                  [BUTTON_SCALE.min, BUTTON_SCALE.max, BUTTON_SCALE.step],
+                  WORDS,
                 ),
                 ...ABILITY_FIELDS.map(([p, label, lo, hi, step]) =>
-                  field(`ab:${slot}:${p}`, label, 'number', getPath(a, p), changes[p], [lo, hi, step]),
+                  field(
+                    `ab:${slot}:${p}`,
+                    label,
+                    'number',
+                    getPath(a, p),
+                    changes[p],
+                    [lo, hi, step],
+                    p.startsWith('payload.') ? EFFECTS : TIMING,
+                  ),
                 ),
                 field(
                   `ab:${slot}:payload.heavy`,
@@ -152,6 +201,8 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                   'bool',
                   a.payload.heavy,
                   changes['payload.heavy'],
+                  undefined,
+                  EFFECTS,
                 ),
                 // This ability's own mechanics (owner, 09/12/2026): each one named for what it does in THIS ability, with limits that fit it.
                 ...abilitySettings(a).map((m) =>
@@ -162,6 +213,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                     m.value,
                     changes[m.path],
                     typeof m.value === 'number' ? [m.spec.min, m.spec.max, m.spec.step] : undefined,
+                    MECHANICS,
                   ),
                 ),
               ],
@@ -253,6 +305,14 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
             if (text.length > max) problems.push(`The ${b} of ${slot} is longer than ${max} letters.`);
             else if (text && text !== builtIn) abilities[slot] = { ...(abilities[slot] ?? {}), [b]: text };
             continue; // an empty box means "keep the name it has"
+          }
+          if (b === 'buttonScale' && typeof v === 'number') {
+            if (v < BUTTON_SCALE.min || v > BUTTON_SCALE.max)
+              problems.push(
+                `The touch button size of ${slot} must be between ${BUTTON_SCALE.min} and ${BUTTON_SCALE.max}.`,
+              );
+            else if (v !== 1) abilities[slot] = { ...(abilities[slot] ?? {}), buttonScale: v };
+            continue;
           }
           // An effect the ability does not have stays off unless given a value.
           if (v === builtIn || (builtIn === undefined && (v === 0 || v === false))) continue;

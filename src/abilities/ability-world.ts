@@ -408,8 +408,6 @@ interface FlurryAction {
   /** For the animation: an enemy is in reach, and he is walking. */
   engaged: boolean;
   moving: boolean;
-  /** A blow of this flurry has hit someone (a cartwheel's follow-up kicks wait for it). */
-  connected: boolean;
 }
 
 /** A parry stance up (see `ParryDelivery`): the next attack from the front is deflected and answered. */
@@ -1584,7 +1582,6 @@ export class AbilityWorld {
           blowS: 0,
           engaged: true,
           moving: false,
-          connected: false,
         });
         break;
       case 'parry': {
@@ -3067,10 +3064,6 @@ export class AbilityWorld {
     }
     while (a.next < d.hits.length && a.blowS >= d.hits[a.next]!.atS) {
       const blow = d.hits[a.next]!;
-      if (blow.needsHit && !a.connected) {
-        a.next++; // the cartwheel found nobody: this kick is never thrown
-        continue;
-      }
       this.flurryBlow(a, blow, host);
       a.lastHit = a.next;
       a.sinceHitS = 0;
@@ -3084,14 +3077,13 @@ export class AbilityWorld {
     }
     // A guarding flurry only walks while he is steered; without input he holds his ground.
     if (d.engageM !== undefined && !a.moving) speed = 0;
-    // A cartwheel rolls along the way she faces (towards the enemy) and stops dead where it connects.
+    // A cartwheel rolls along the way she faces (towards the enemy) for its travel time, hit or miss, then stays where it ends.
     let way = a.dir;
     if (d.cartwheel) {
       way = a.face;
-      speed = !a.connected && a.blowS < d.cartwheel.travelS ? d.moveSpeedMps : 0;
+      speed = a.blowS < d.cartwheel.travelS ? d.moveSpeedMps : 0;
     }
     host.drive(a.casterId, speed > 0 ? { x: way.x * speed, y: way.y * speed } : { x: 0, y: 0 }, 0);
-    if (d.cartwheel && !a.connected && a.blowS >= d.cartwheel.missEndS) return true;
     return a.ageS >= d.durationS;
   }
 
@@ -3136,7 +3128,6 @@ export class AbilityWorld {
       const away = h.shape === 'cone' || gap < 1e-6 ? aim : { x: vx / gap, y: vy / gap };
       if (!this.hit(host, a.casterId, f.id, payload, away, a.def.look?.hitFlash)) continue;
       any = true;
-      a.connected = true;
       if (lift) this.beginLift(a.casterId, a.def, away, f, { ...lift, immuneS: 0 }, host);
       host.emit({
         kind: 'impact',

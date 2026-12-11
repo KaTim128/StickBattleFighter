@@ -24,7 +24,7 @@ export const UPDATES: readonly UpdateNote[] = [
     title: "Stacey and the game's own pop-ups",
     items: [
       'Stacey now wears sharp stiletto heels that show on every kick, and her kicks hit harder. Her finisher opens with a heel strike.',
-      'Showstopper replaces Lights Out: she cartwheels at her opponent, slashing with her heels. If it connects she spins into a helicopter kick and a powerful launching kick; if it misses she finishes the cartwheel and recovers.',
+      'Showstopper replaces Lights Out: she cartwheels at her opponent, slashing with her heels. The cartwheel is the whole attack: it leaves a bleeding cut, and if it misses she finishes the cartwheel and recovers. Her stiletto heels are now part of her look, and she stands exactly as tall as before.',
       'Jealous Rage tints her face and whole body red, and Sweet Kiss stuns for exactly two seconds before the heart bursts and throws the target back.',
       "Every question and notice in the game, including the admin panel and the online lobby, now uses the game's own pop-up instead of the browser's.",
     ],

@@ -26,6 +26,9 @@ export const IMAGE_SLOTS: readonly ImageSlot[] = [
   { id: 'menu-background', label: 'Menu background (title screen)', group: 'Menu background' },
 ];
 
+/** One ability's own picture (set in that fighter's Move Config). */
+export const ABILITY_SLOT_RE = /^ability:[a-z0-9-]{1,40}:(a[1-5]|ult)$/;
+
 export const IMAGE_LIMITS = {
   /** Largest file accepted (owner decision 08/12/2026: about 1 MB per image). */
   maxBytes: 1_048_576,
@@ -167,6 +170,11 @@ export class ImageStore {
     return this.urls.get(id) ?? this.published.get(id) ?? null;
   }
 
+  /** Every slot that has a draft or history, the built-in ones and the abilities' (for Public Save). */
+  slotIds(): string[] {
+    return [...new Set([...IMAGE_SLOTS.map((s) => s.id), ...Object.keys(this.book.slots)])];
+  }
+
   /** Whether the public site already carries a picture for the slot. */
   hasPublished(id: string): boolean {
     return this.published.has(id);
@@ -207,7 +215,8 @@ export class ImageStore {
 
   /** Add a new picture and put it on show. Throws a plain message when the file cannot be used. */
   async upload(slot: string, file: Blob & { name?: string }): Promise<ImageVersion> {
-    if (!IMAGE_SLOTS.some((s) => s.id === slot)) throw new Error('Unknown picture slot.');
+    if (!IMAGE_SLOTS.some((s) => s.id === slot) && !ABILITY_SLOT_RE.test(slot))
+      throw new Error('Unknown picture slot.');
     const problem = checkImageFile(file);
     if (problem) throw new Error(problem);
     const state: SlotState = this.book.slots[slot] ?? { active: null, history: [] };

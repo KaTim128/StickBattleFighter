@@ -67,6 +67,8 @@ function fieldLabel(category: Category, path: string, fighter = '', sub = ''): s
   if (category === 'abilities') {
     if (path === 'name') return 'Ability name';
     if (path === 'label') return 'Button label';
+    if (path === 'description') return 'Description';
+    if (path === 'buttonScale') return 'Touch button size';
     const known = ABILITY_FIELDS.find((r) => r[0] === path);
     if (known) return known[1];
     const char = BUILT_IN_LIBRARY.characters[fighter];

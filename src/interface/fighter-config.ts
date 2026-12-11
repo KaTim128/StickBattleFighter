@@ -5,6 +5,7 @@
  * the values are checked and kept is the host's business (`src/app/fighter-settings.ts`).
  */
 import { FIGHTER_HELP } from '../admin/help-text';
+import { checkImageFile, images } from '../assets/image-store';
 import { infoButton } from './info-button';
 
 /** A tab with more groups than this shows one group at a time, with the groups listed to jump to and Previous and Next buttons (owner, 13/12/2026). */
@@ -13,7 +14,13 @@ const PAGE_GROUPS_OVER = 4;
 export interface ConfigField {
   readonly key: string;
   readonly label: string;
-  readonly kind: 'number' | 'text' | 'colour' | 'bool';
+  readonly kind: 'number' | 'text' | 'colour' | 'bool' | 'area' | 'picture';
+  /** A small heading the field sits under inside its group (fields with the same section follow each other). */
+  readonly section?: string;
+  /** Takes the whole row. */
+  readonly wide?: boolean;
+  /** The picture slot a `picture` field edits (saved on this device as soon as a file is chosen). */
+  readonly slotId?: string;
   readonly value: string | number | boolean;
   readonly min?: number;
   readonly max?: number;
@@ -115,7 +122,17 @@ export function renderConfigPanel(
       }
       const grid = document.createElement('div');
       grid.className = 'fc-fields';
-      for (const f of g.fields) grid.append(fieldRow(f, values));
+      let section = '';
+      for (const f of g.fields) {
+        if (f.section && f.section !== section) {
+          section = f.section;
+          const h = document.createElement('h5');
+          h.className = 'fc-section';
+          h.textContent = section;
+          grid.append(h);
+        }
+        grid.append(fieldRow(f, values));
+      }
       box.append(grid);
       body.append(box);
     }
@@ -161,8 +178,10 @@ export function renderConfigPanel(
 }
 
 function fieldRow(f: ConfigField, values: Record<string, string | number | boolean>): HTMLElement {
+  if (f.kind === 'picture') return pictureRow(f);
   const row = document.createElement('label');
   row.className = 'fc-field';
+  if (f.wide) row.classList.add('wide');
   if (f.changed) row.classList.add('changed');
   const name = document.createElement('span');
   name.textContent = f.label;
@@ -185,6 +204,16 @@ function fieldRow(f: ConfigField, values: Record<string, string | number | boole
       const n = Number(input.value);
       if (input.value.trim() !== '' && Number.isFinite(n)) values[f.key] = n;
     });
+  } else if (f.kind === 'area') {
+    const area = document.createElement('textarea');
+    area.dataset.key = f.key;
+    area.rows = 4;
+    area.value = String(f.value);
+    area.addEventListener('input', () => {
+      values[f.key] = area.value;
+    });
+    row.append(name, area);
+    return row;
   } else {
     input.type = f.kind === 'colour' ? 'color' : 'text';
     input.value = String(f.value);
@@ -231,4 +260,56 @@ function pager(at: number, count: number, go: (i: number) => void): HTMLElement 
   pos.textContent = `${at + 1} of ${count}`;
   bar.append(prev, pos, next);
   return bar;
+}
+
+/** A picture field: the current picture, a file chooser and "Use original". The file is kept on this device straight away (the image store), published with Assets. */
+function pictureRow(f: ConfigField): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'fc-field wide fc-picture';
+  const name = document.createElement('span');
+  name.textContent = f.label;
+  const preview = document.createElement('img');
+  preview.alt = '';
+  preview.className = 'fc-pic';
+  const note = document.createElement('span');
+  note.className = 'fc-pic-note';
+  const slot = f.slotId ?? '';
+  const refresh = (): void => {
+    const url = images().url(slot);
+    preview.hidden = !url;
+    if (url) preview.src = url;
+    note.textContent = images().slot(slot).active
+      ? 'Saved on this device. Publish it from Assets › Public Save.'
+      : images().hasPublished(slot)
+        ? 'Published.'
+        : 'Using the drawn icon.';
+  };
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.accept = 'image/png,image/jpeg,image/webp';
+  file.dataset.key = f.key;
+  file.addEventListener('change', () => {
+    const chosen = file.files?.[0];
+    if (!chosen) return;
+    const problem = checkImageFile(chosen);
+    if (problem) {
+      note.textContent = problem;
+      return;
+    }
+    images()
+      .upload(slot, chosen)
+      .then(refresh)
+      .catch((e: unknown) => {
+        note.textContent = e instanceof Error ? e.message : 'The picture could not be saved.';
+      });
+  });
+  const original = button('fc-reset', 'Use original', () => {
+    void images().useDefault(slot).then(refresh);
+  });
+  const tools = document.createElement('div');
+  tools.className = 'fc-pic-tools';
+  tools.append(file, original);
+  refresh();
+  row.append(name, preview, tools, note);
+  return row;
 }

@@ -2073,11 +2073,13 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Presentation only, no `PROTOCOL_VERSION` change. Local Save, review, Public Save, restore and history behave as before.
 
 ## TD-268: Stacey's Showstopper, Sweet Kiss stun and the game's own dialogs (13/12/2026)
-- Showstopper (`showstopper`, replaces Lights Out and its `sureNext`/faint machinery) is a `flurry` with two new optional fields: `FlurryDelivery.cartwheel {travelS, missEndS}` drives the fighter along its facing until a blow lands or `travelS` passes, and `FlurryHit.needsHit` skips the helicopter and final blows unless an earlier blow connected. A miss ends the action at `missEndS`.
+- Showstopper (`showstopper`, replaces Lights Out) is a `flurry` with an optional `FlurryDelivery.cartwheel {travelS}` that drives the fighter along its facing for `travelS` while three heel blows land. The cartwheel is the whole attack (no helicopter kick, no finisher, no `needsHit`); a miss simply finishes the cartwheel and she recovers. It applies bleed (shared `BLEED` status: bleeding fighters take 1.1x from every source, so the +10% applies to all fighters, not just Stacey's targets).
 - Sweet Kiss now stuns 2 s (`payload.stunS`) and the heart burst pushes a fighter at its centre away from the caster (`blast` `centreDir`).
 - Stacey's kicks are `category: 'kick'` with the new `impact-heel` effect; her boots are drawn by `PremiumModel.stiletto()`; Jealous Rage tints her body through the existing rage tint (extended to the `cheer` body style).
 - `src/interface/game-dialog.ts` (`gameConfirm`, `gameAlert`, `gamePrompt`) replaces every native alert/confirm/prompt; `tests/unit/interface/no-native-dialogs.test.ts` scans the source so none can return. System file and colour pickers are left alone.
-- `PROTOCOL_VERSION` 40 to 41. Not verified: audio by ear, two-player online play, real phones.
+- `PROTOCOL_VERSION` 40 to 41, then 42 for the cartwheel-only Showstopper rework. Not verified: audio by ear, two-player online play, real phones.
+
+- Heels (13/12/2026): `PremiumSkin.heelM` (`STACEY_HEEL_M` 0.09) raises the drawn figure by the heel height (`stickman-view.ts` `figure.y`), and her `thigh`/`shin` bones shrank 0.42 → 0.375 each so legs + heel = 0.84 m as before: standing height is unchanged (`tests/unit/characters/stacey-height.test.ts`). Physics and hitboxes are height-independent so need no change.
 
 ## TD-269: customisable menu buttons reuse config, lore and the image store (13/12/2026)
 - Every picture card (Tournament, 1 vs 1, Other Game Modes, 2 vs 2, Tag Team, Parkour, Zombie Survival, Hide and Seek, Tutorial, Open Zone) is listed in `src/data/presentation/menu-buttons.ts` (`MENU_BUTTONS`, with the built-in `MODE_TEXT`). A unit test requires every mode of the registry to be in it, so a new mode cannot be left out.

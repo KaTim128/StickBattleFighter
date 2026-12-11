@@ -31,10 +31,10 @@ export async function gatherLocalAssets(): Promise<LocalAssets> {
     files.set(file, bytesToBase64(bytes));
     return { file, type: blob.type, bytes: bytes.length };
   };
-  for (const slot of IMAGE_SLOTS) {
-    const blob = await images().activeBlob(slot.id);
+  for (const slot of images().slotIds()) {
+    const blob = await images().activeBlob(slot);
     const ref = blob ? await take(blob) : null;
-    if (ref) imgs[slot.id] = ref;
+    if (ref) imgs[slot] = ref;
   }
   for (const id of customSounds().ids()) {
     const c = customSounds().get(id);

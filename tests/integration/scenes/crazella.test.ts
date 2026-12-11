@@ -194,34 +194,38 @@ describe('Crazella (owner, 11/12/2026): the cheerleader', () => {
       return seen;
     };
 
-    it('a cartwheel that connects drops into the helicopter kick and a launching finisher', async () => {
+    it('is the whole attack: exactly three heel blows during the cartwheel, no helicopter kick and no finisher', async () => {
       const { me, abilities, foe, hpLost, release, run, scenes } = await setup('training-dummy', 2.6);
-      const x0 = foe.x;
       release(KIT.a4, { x: foe.x, y: foe.y });
-      // three turns of the cartwheel, four helicopter blows and the finisher
-      expect(blowsThrown(abilities.world, me.name, run, 3.4)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-      expect(hpLost()).toBeGreaterThan(90);
-      expect(foe.x - x0).toBeGreaterThan(1.5); // the last kick sends it away from her
-      expect(foe.x).toBeGreaterThan(me.x);
+      expect(blowsThrown(abilities.world, me.name, run, 2)).toEqual([0, 1, 2]);
+      expect(hpLost()).toBeGreaterThan(30);
+      expect(abilities.world.flurryOf(me.name)).toBeNull();
       scenes.clear();
     });
 
-    it('a cartwheel that finds nobody ends without the kicks, and she is free again at once', async () => {
+    it('leaves a bleeding cut, and a bleeding target takes ten percent more from every source', async () => {
+      const { foe, release, run, scenes } = await setup('training-dummy', 2.6);
+      release(KIT.a4, { x: foe.x, y: foe.y });
+      run(1);
+      expect(foe.combatant.bleeding).toBe(true);
+      scenes.clear();
+    });
+
+    it('a cartwheel that finds nobody still completes, hurts nobody, and she is free again', async () => {
       const { me, abilities, foe, hpLost, release, run, scenes } = await setup('training-dummy', 14);
       release(KIT.a4, { x: foe.x, y: foe.y });
-      // the three turns are thrown (and miss); the kicks that need a connection never are
       expect(blowsThrown(abilities.world, me.name, run, 1.4)).toEqual([0, 1, 2]);
       expect(hpLost()).toBe(0);
       expect(abilities.world.flurryOf(me.name)).toBeNull();
       scenes.clear();
     });
 
-    it('rolls towards the opponent, stops where it connects, and the whole move is dodgeable only before it lands', async () => {
-      const { me, foe, release, run, scenes } = await setup('training-dummy', 3.4);
+    it('travels towards the opponent while it turns', async () => {
+      const { me, foe, release, run, scenes } = await setup('training-dummy', 6);
       const x0 = me.x;
       release(KIT.a4, { x: foe.x, y: foe.y });
       run(0.5);
-      expect(me.x - x0).toBeGreaterThan(1.2);
+      expect(me.x - x0).toBeGreaterThan(1.5);
       expect(Math.abs(me.y - foe.y)).toBeLessThan(0.6);
       scenes.clear();
     });

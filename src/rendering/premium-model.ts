@@ -49,6 +49,9 @@ export interface PremiumPalette {
   readonly hand?: number;
 }
 
+/** Stacey's heel height, metres. Her bones (`data/characters/crazella/character.json`) are shorter by exactly this much in total. */
+export const STACEY_HEEL_M = 0.09;
+
 export interface PremiumSkin {
   readonly palette: PremiumPalette;
   /** Width multiplier over the rig's limb line. */
@@ -112,6 +115,11 @@ export interface PremiumSkin {
     readonly hairShade: number;
     readonly ribbon: number;
   };
+  /**
+   * Heel height in the rig's metres (Stacey's stiletto, owner 13/12/2026): the figure stands this much higher on her heels, and her bones are shorter by the same
+   * amount, so her standing height from the floor to the top of her head is exactly what it was without heels.
+   */
+  readonly heelM?: number;
   /** One glowing eye on the round head (Titan's reference: a white slanted eye). */
   readonly eye?: number;
   /**
@@ -337,6 +345,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'own',
+    heelM: STACEY_HEEL_M,
     cheer: {
       top: 0xff4f93,
       topShade: 0xc2306b,
@@ -2899,6 +2908,11 @@ export class PremiumModel {
     g.circle(anchor.x, anchor.y, r * 0.16).fill(this.c(c.top));
   }
 
+  /** How far the heels raise the whole figure (Stacey), in the rig's metres. */
+  get heelM(): number {
+    return this.skin.heelM ?? 0;
+  }
+
   /** Where the hover lifts the figure when standing (render only). */
   get hoverM(): number {
     return this.skin.hoverM ?? 0;
@@ -3275,16 +3289,6 @@ export class PremiumModel {
       .stroke({ width: this.st.w * 0.16, color: this.P.seam, alpha: far ? 0.35 : 0.75, cap: 'round' });
   }
 
-  /** A muscle mass: an outlined oval, lit on the light side. */
-  private muscle(g: Graphics, c: Point, ux: number, uy: number, a: number, b: number, far: boolean): void {
-    const o = this.st.w * 0.28;
-    oval(g, c, ux, uy, a + o, b + o, this.c(this.P.outline));
-    oval(g, c, ux, uy, a, b, this.c(far ? this.P.skinBack : this.P.skin));
-    // Highlight toward the light.
-    const lit = { x: c.x + this.lx * b * 0.35, y: c.y + this.ly * b * 0.35 };
-    oval(g, lit, ux, uy, a * 0.62, b * 0.5, this.c(this.P.skinLit), far ? 0.3 : 0.65);
-  }
-
   /** A pulsing lava vein: a jagged glowing line from p to q. */
   private vein(fire: Graphics, p: Point, q: Point, seed: number, far: boolean): void {
     if (this.P.glow === null || this.P.lava === null) return;
@@ -3328,19 +3332,9 @@ export class PremiumModel {
     // Upper arm with the biceps/triceps mass and a deltoid cap over the shoulder.
     this.flesh(g, sh, el, w * (0.5 + 0.16 * Math.min(1.4, m)), w * 0.47, far);
     const u = frame(sh, el);
-    const bi = lerp(sh, el, 0.45);
-    const front = this.litSide(sh, el);
+    const _bi = lerp(sh, el, 0.45);
+    const _front = this.litSide(sh, el);
     const plain = this.skin.heavyBuild === true;
-    if (m > 0 && !plain)
-      this.muscle(
-        g,
-        { x: bi.x + u.nx * w * 0.08 * front, y: bi.y + u.ny * w * 0.08 * front },
-        u.ux,
-        u.uy,
-        u.l * 0.3 * Math.min(1.25, m),
-        w * 0.5 * m,
-        far,
-      );
     // Forearm, tapering to the wrist; bracers or wraps over its lower part; a flared sleeve cuff
     // on a robe or cloak.
     this.flesh(g, el, hand, w * 0.52, w * 0.4, far);
@@ -3375,8 +3369,6 @@ export class PremiumModel {
     } else if (gear.joints) {
       // A brute's shoulder is a big round ball (Titan's reference); a mannequin's a small joint.
       this.joint(g, m > 1.2 ? capC : sh, m > 1.2 ? w * 0.66 : w * 0.36, far);
-    } else if (m > 0 && !plain) {
-      this.muscle(g, capC, u.ux, u.uy, capR * Math.min(1.3, m), capR * 0.85 * Math.min(1.3, m), far);
     }
     this.fist(g, fire, el, hand, far);
   }
@@ -3450,43 +3442,23 @@ export class PremiumModel {
     if (this.skin.noLegs) return;
     const [hip, knee, ankle] = pts as [Point, Point, Point];
     const w = this.st.w;
-    const m = this.skin.muscle;
+    const _m = this.skin.muscle;
     const gear = this.skin.gear;
     const trousers = gear.legs === 'trousers';
     // Thigh with the quadriceps mass toward the front (cloth over it for trousers).
     if (trousers) this.plate(g, fire, hip, knee, w * 0.74, w * 0.56, far, false, false);
     else this.flesh(g, hip, knee, w * 0.8, w * 0.55, far);
     const u = frame(hip, knee);
-    const quad = lerp(hip, knee, 0.5);
-    const fwd = u.nx >= 0 ? 1 : -1; // toward +x (the front)
-    if (m > 0 && !trousers)
-      this.muscle(
-        g,
-        { x: quad.x + u.nx * w * 0.14 * fwd, y: quad.y + u.ny * w * 0.14 * fwd },
-        u.ux,
-        u.uy,
-        u.l * 0.34,
-        w * 0.62 * Math.min(1.2, m),
-        far,
-      );
+    const _quad = lerp(hip, knee, 0.5);
+    const _fwd = u.nx >= 0 ? 1 : -1; // toward +x (the front)
     if (gear.legs === 'trunks')
       this.plate(g, fire, lerp(hip, knee, -0.05), lerp(hip, knee, 0.24), w * 0.84, w * 0.78, far, false, true);
     // Shin with the calf behind.
     if (trousers) this.plate(g, fire, knee, lerp(knee, ankle, 0.92), w * 0.54, w * 0.46, far, false, false);
     else this.flesh(g, knee, ankle, w * 0.58, w * 0.42, far);
     const v = frame(knee, ankle);
-    const calf = lerp(knee, ankle, 0.32);
-    const back = v.nx >= 0 ? -1 : 1;
-    if (m > 0 && !trousers)
-      this.muscle(
-        g,
-        { x: calf.x + v.nx * w * 0.16 * back, y: calf.y + v.ny * w * 0.16 * back },
-        v.ux,
-        v.uy,
-        v.l * 0.24,
-        w * 0.5 * Math.min(1.2, m),
-        far,
-      );
+    const _calf = lerp(knee, ankle, 0.32);
+    const _back = v.nx >= 0 ? -1 : 1;
     if (trousers) {
       // Cloth folds behind the knee and a lit crease down the front.
       g.moveTo(knee.x - v.nx * w * 0.2, knee.y - v.ny * w * 0.2)
@@ -3520,52 +3492,46 @@ export class PremiumModel {
    */
   private stiletto(g: Graphics, ankle: Point, v: { ux: number; uy: number }, far: boolean): void {
     const w = this.st.w;
+    const heel = this.skin.heelM ?? 0;
     const fx = Math.abs(v.uy) > 0.35 ? 1 : Math.sign(v.ux) || 1;
-    const sole = { x: ankle.x + v.ux * w * 0.3, y: ankle.y + v.uy * w * 0.3 + w * 0.05 };
+    // The ankle stands `heel` above the floor: everything below it follows the shin's own direction, so the foot stays on the floor line when she stands and
+    // tips with the leg when she kicks.
+    const at = (ax: number, ay: number, drop: number): Point => ({
+      x: ankle.x + fx * ax * w + v.ux * heel * drop,
+      y: ankle.y + ay * w + v.uy * heel * drop,
+    });
     const shade = far ? 0.3 : 0;
     const red = toward(0xe3123f, 0x000000, shade);
     const redLit = toward(0xff5c7c, 0x000000, shade);
     const silver = toward(0xe6e9f0, 0x000000, shade);
     const edge = this.c(this.P.outline);
-    const spike = [
-      sole.x - fx * w * 0.44,
-      sole.y - w * 0.46,
-      sole.x - fx * w * 0.2,
-      sole.y - w * 0.4,
-      sole.x - fx * w * 0.33,
-      sole.y + w * 0.02,
-    ];
+    // The spike: a thin silver needle from under the heel seat to the floor.
+    const spike = [at(-0.5, 0, 0.3), at(-0.22, 0, 0.3), at(-0.36, 0.02, 1)].flatMap((p) => [p.x, p.y]);
     g.poly(spike)
       .fill(this.c(silver))
-      .stroke({ width: w * 0.07, color: edge, join: 'round' });
+      .stroke({ width: w * 0.06, color: edge, join: 'round' });
+    // The red court shoe: a high arch from the heel seat down to a pointed toe that just clears the floor.
     const shoe = [
-      ankle.x - fx * w * 0.3,
-      ankle.y - w * 0.06,
-      ankle.x + fx * w * 0.36,
-      ankle.y - w * 0.06,
-      sole.x + fx * w * 1.75,
-      sole.y + w * 0.01,
-      sole.x + fx * w * 0.7,
-      sole.y + w * 0.02,
-      sole.x - fx * w * 0.02,
-      sole.y - w * 0.26,
-      sole.x - fx * w * 0.4,
-      sole.y - w * 0.44,
-    ];
+      at(-0.32, -0.06, 0),
+      at(0.38, -0.06, 0),
+      at(1.9, 0.0, 0.9),
+      at(0.95, 0.06, 0.78),
+      at(0.1, 0.04, 0.45),
+      at(-0.46, 0, 0.3),
+    ].flatMap((p) => [p.x, p.y]);
     g.poly(shoe)
       .fill(this.c(red))
       .stroke({ width: w * 0.09, color: edge, join: 'round' });
     // A bright line along the top of the shoe and a glint on the spike.
-    g.moveTo(ankle.x + fx * w * 0.2, ankle.y)
-      .lineTo(sole.x + fx * w * 1.25, sole.y - w * 0.04)
-      .stroke({
-        width: w * 0.07,
-        color: this.c(redLit),
-        alpha: far ? 0.4 : 0.85,
-        cap: 'round',
-      });
-    g.moveTo(sole.x - fx * w * 0.36, sole.y - w * 0.32)
-      .lineTo(sole.x - fx * w * 0.32, sole.y - w * 0.04)
+    const a0 = at(0.2, 0, 0);
+    const a1 = at(1.3, -0.03, 0.6);
+    g.moveTo(a0.x, a0.y)
+      .lineTo(a1.x, a1.y)
+      .stroke({ width: w * 0.07, color: this.c(redLit), alpha: far ? 0.4 : 0.85, cap: 'round' });
+    const g0 = at(-0.38, 0, 0.4);
+    const g1 = at(-0.35, 0, 0.9);
+    g.moveTo(g0.x, g0.y)
+      .lineTo(g1.x, g1.y)
       .stroke({ width: w * 0.03, color: 0xffffff, alpha: far ? 0.3 : 0.9, cap: 'round' });
   }
 

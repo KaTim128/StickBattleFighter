@@ -151,6 +151,7 @@ export class AbilityHud {
 /** Cooldown sweep, unaffordable dimming, and the ultimate's meter and "ready" glow. */
 function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): void {
   const isUlt = s.slot === 'ult';
+  el.style.setProperty('--ab-scale', String(s.buttonScale ?? 1)); // the admin's size for this touch button (desktop slots ignore it)
   // A switched-off button (Vesper's bat form) keeps its place but shows nothing: greyed out, no name, label, icon or cost (Addendum 3.4).
   const off = s.disabled === true;
   el.classList.toggle('disabled', off);

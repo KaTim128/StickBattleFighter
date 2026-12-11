@@ -16,8 +16,10 @@ describe('ability rename (name and label overrides)', () => {
     expect(c.fighters.shroud?.abilities?.a1).toEqual({ name: 'Dark Slash', label: 'SLASH' });
   });
 
-  it('text is kept only for name and label, within their limits; empty or over-long text is dropped', () => {
-    const c = config({ a1: { name: 'x'.repeat(41), label: 'THIRTEEN LTRS', description: 'sneaky', cooldownS: 3 } });
+  it('text is kept only for name, label and description, within their limits; empty or over-long text is dropped', () => {
+    const c = config({
+      a1: { name: 'x'.repeat(41), label: 'THIRTEEN LTRS', description: 'y'.repeat(401), icon: 'sneaky', cooldownS: 3 },
+    });
     expect(c.fighters.shroud?.abilities?.a1).toEqual({ cooldownS: 3 });
     expect(config({ a2: { name: '   ' } }).fighters.shroud?.abilities).toBeUndefined();
   });
@@ -38,6 +40,17 @@ describe('ability rename (name and label overrides)', () => {
       shroud: { abilities: { a1: { cooldownS: 'free' as unknown as number } } },
     });
     expect(odd.a1.cooldownS).toBe(kit.a1.cooldownS);
+  });
+
+  it('a new description and touch button size reach the resolved kit; braces are stripped and a silly size is ignored', () => {
+    const kit2 = kitWithOverrides('shroud', kit, {
+      shroud: { abilities: { a1: { description: 'Hits {hard} now', buttonScale: 1.3 }, a2: { buttonScale: 9 } } },
+    });
+    expect(kit2.a1.description).toBe('Hits hard now');
+    expect(kit2.a1.buttonScale).toBe(1.3);
+    expect(kit2.a2.buttonScale).toBeUndefined();
+    const rows = describeChanges(emptyConfig(), config({ a1: { description: 'Hits hard now', buttonScale: 1.3 } }));
+    expect(rows.map((r) => r.field).sort()).toEqual(['Description', 'Touch button size']);
   });
 
   it('the review lists a rename as an ability name change, and a renamed config still passes the checks', () => {

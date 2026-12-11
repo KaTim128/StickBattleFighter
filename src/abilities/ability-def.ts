@@ -949,8 +949,6 @@ export interface WhirlDelivery {
  */
 export interface FlurryHit {
   readonly atS: number;
-  /** Only thrown when an earlier blow of this flurry has connected (the helicopter kick after a cartwheel that found its mark). */
-  readonly needsHit?: boolean;
   readonly shape: 'cone' | 'circle';
   readonly reachM: number;
   /** Half-angle of a cone, radians. */
@@ -1005,10 +1003,9 @@ export interface FlurryDelivery {
   readonly leapSpeedMps?: number;
   /**
    * A travelling cartwheel (Stacey's Showstopper, owner 13/12/2026): she rolls along the way she faces (towards the enemy) at `moveSpeedMps` until `travelS`,
-   * and stops dead the moment one of her blows connects. The blows marked `needsHit` only follow if something has connected, so a cartwheel that finds
-   * nobody ends at `missEndS` and she recovers as from any ability.
+   * hit or miss, and recovers as from any ability when the flurry's `durationS` ends.
    */
-  readonly cartwheel?: { readonly travelS: number; readonly missEndS: number };
+  readonly cartwheel?: { readonly travelS: number };
   /** Untouchable for this long from the start (Rawa's Langkah Payau: a low, evasive step). */
   readonly invulnerableS?: number;
   readonly hits: readonly FlurryHit[];
@@ -1767,6 +1764,8 @@ export interface AbilityDef {
   readonly description?: string;
   /** Picture shown on the ability bar and touch buttons (src/interface/ability-icons.ts); falls back to the label. */
   readonly icon?: string;
+  /** Size of its touch button as a multiple of the usual size (admin, 13/12/2026); absent = 1. */
+  readonly buttonScale?: number;
   readonly slot: AbilitySlot;
   /**
    * Where this ability sits in its kit when it is moved to another button by the loadout (B14); the AI

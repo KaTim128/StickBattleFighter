@@ -1,6 +1,7 @@
 import type { AbilityDef, AbilityKit, AbilitySlot } from '../abilities/ability-def';
 import { filledKit } from '../abilities/ability-text';
-import { ABILITY_TEXT_FIELDS } from './ability-text-fields';
+import { images } from '../assets/image-store';
+import { ABILITY_TEXT_FIELDS, abilityPictureSlot, BUTTON_SCALE } from './ability-text-fields';
 
 /** The slots a fighter's settings can change: the four equipped abilities, the ultimate and the alternate fifth ability (a5). */
 export type OverrideSlot = AbilitySlot | 'a5';
@@ -174,28 +175,46 @@ const ABILITY_LIMIT = 10_000;
  * A fighter's ability kit with its saved ability changes (Move Config). Numbers are kept finite,
  * not negative and within limits; anything else is ignored.
  */
+/**
+ * An ability with a picture the administrator uploaded shows it instead of its drawn icon: its `icon` becomes `img:<slot>`, which `abilityIcon` turns into the
+ * picture (every screen and button already draws the icon this way). Kits without uploaded pictures are returned as they are.
+ */
+function withPictures(characterId: string, kit: AbilityKit): AbilityKit {
+  let out: Record<string, unknown> | null = null;
+  for (const [slot, def] of Object.entries(kit)) {
+    if (!def || typeof def !== 'object' || !('slot' in def)) continue;
+    const key = abilityPictureSlot(characterId, slot);
+    if (!images().url(key)) continue;
+    out ??= { ...kit };
+    out[slot] = { ...(def as AbilityDef), icon: `img:${key}` };
+  }
+  return (out ?? kit) as AbilityKit;
+}
+
 export function kitWithOverrides(
   characterId: string,
   kit: AbilityKit,
   overrides: FighterOverrides = effectiveOverrides(),
 ): AbilityKit {
   const changes = overrides[characterId]?.abilities;
-  if (!changes) return filledKit(kit);
+  if (!changes) return withPictures(characterId, filledKit(kit));
   const out = { ...kit } as Record<OverrideSlot, AbilityDef>;
   for (const [slot, fields] of Object.entries(changes) as [OverrideSlot, Record<string, number | boolean | string>][]) {
     if (!out[slot] || !fields) continue;
     const def = clone(out[slot]) as unknown as Record<string, unknown>;
     for (const [path, v] of Object.entries(fields)) {
       if (typeof v === 'string') {
-        if (path in ABILITY_TEXT_FIELDS) setPath(def, path, v); // only the name and the short label are text
+        // only the name, the short label and the description are text; a description is plain words (no {slots}, those belong to the built-in text)
+        if (path in ABILITY_TEXT_FIELDS) setPath(def, path, path === 'description' ? v.replace(/[{}]/g, '') : v);
         continue;
       }
       if (typeof v === 'number' && (!Number.isFinite(v) || v < 0 || v > ABILITY_LIMIT)) continue;
+      if (path === 'buttonScale' && typeof v === 'number' && (v < BUTTON_SCALE.min || v > BUTTON_SCALE.max)) continue;
       setPath(def, path, v);
     }
     out[slot] = def as unknown as AbilityDef;
   }
-  return filledKit(out as AbilityKit);
+  return withPictures(characterId, filledKit(out as AbilityKit));
 }
 
 export { ABILITY_TEXT_FIELDS };

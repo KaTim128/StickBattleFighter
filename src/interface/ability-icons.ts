@@ -1,3 +1,5 @@
+import { images } from '../assets/image-store';
+
 /**
  * Ability icons (owner, 12/11/2026), styled after the owner's reference sheets: round, full-bleed
  * painted emblems. Each icon fills its circle with a glowing backdrop in its element's colours
@@ -1135,6 +1137,10 @@ let instance = 0;
  * the desktop bar and on a touch button, and an id referenced from a hidden copy would not paint.
  */
 export function abilityIcon(id: string | undefined): string | null {
+  if (id?.startsWith('img:')) {
+    const url = images().url(id.slice(4));
+    return url ? `<img class="ab-pic" alt="" draggable="false" src="${url.replace(/"/g, '')}">` : null;
+  }
   const svg = id ? ABILITY_ICONS[id] : undefined;
   if (!svg) return null;
   const n = ++instance;

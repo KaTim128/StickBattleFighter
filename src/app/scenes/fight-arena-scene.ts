@@ -6239,10 +6239,6 @@ export class FightArenaScene implements ArenaScene {
             : a > 0.4 && a < 0.78
               ? -((a - 0.4) / 0.38) * Math.PI * 2
               : 0;
-      } else if (kamawSpin && f.caster?.cast?.def.id === 'showstopper') {
-        // Showstopper: the cartwheel rolls the body (see `dodge.roll` below); the helicopter kick turns it on the spot, three times.
-        const a = kamawSpin.ageS;
-        f.view.spinAngle = a >= 0.8 && a < 1.5 ? ((a - 0.8) / 0.7) * 3 * Math.PI * 2 : 0;
       } else if (spinCycle?.phase === 'spin') {
         // Spin Cycle (Bohemeth): he turns on the spot as many times as the swing lasts, the swung fighter flying round with him.
         f.view.spinAngle = spinCycle.progress * spinCycle.turns * Math.PI * 2;

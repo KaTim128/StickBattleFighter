@@ -25,7 +25,18 @@ test('every button is listed; one is dragged, resized and reworded live, saved l
   test.setTimeout(slow(150_000));
   await openMenuButtons(page);
   const rows = page.locator('.ac-item[data-button]');
-  for (const id of ['tournament', 'battle', 'more', '2v2', '3v3', 'parkour', 'survival', 'hide-seek', 'tutorial', 'open-zone'])
+  for (const id of [
+    'tournament',
+    'battle',
+    'more',
+    '2v2',
+    '3v3',
+    'parkour',
+    'survival',
+    'hide-seek',
+    'tutorial',
+    'open-zone',
+  ])
     await expect(page.locator(`.ac-item[data-button="${id}"]`)).toHaveCount(1);
   expect(await rows.count()).toBe(10);
   await expect(page.locator('.ac-item[data-button="tournament"]')).toContainText('Original');
@@ -61,10 +72,15 @@ test('every button is listed; one is dragged, resized and reworded live, saved l
   // Not saved yet: a refresh would lose it.
   await expect(bar.locator('.be-state')).toContainText('Not saved yet');
   await bar.locator('.ui-btn', { hasText: 'Save locally' }).click();
-  await expect(page.locator('.be-bar[data-editor="tournament"] .be-state')).toContainText('Placement: Saved on this device');
+  await expect(page.locator('.be-bar[data-editor="tournament"] .be-state')).toContainText(
+    'Placement: Saved on this device',
+  );
   await expect(page.locator('.be-bar[data-editor="tournament"] .be-state')).not.toContainText('Not saved yet');
   const x = await page.evaluate(
-    () => (JSON.parse(localStorage.getItem('stickman-arena.settings-local.v1') ?? '{}') as Record<string, number>)['buttons.tournament.titleX'],
+    () =>
+      (JSON.parse(localStorage.getItem('stickman-arena.settings-local.v1') ?? '{}') as Record<string, number>)[
+        'buttons.tournament.titleX'
+      ],
   );
   expect(x).toBeGreaterThan(0);
 

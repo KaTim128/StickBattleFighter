@@ -21,8 +21,8 @@
       "headRadius": 0.145,
       "upperArm": 0.28,
       "foreArm": 0.26,
-      "thigh": 0.42,
-      "shin": 0.42
+      "thigh": 0.375,
+      "shin": 0.375
     },
     "colour": "#f2b6c8",
     "colourBack": "#d995ad",

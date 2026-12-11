@@ -59,6 +59,8 @@ export interface AbilitySlotState {
   readonly label: string;
   readonly name: string;
   readonly icon?: string;
+  /** Touch button size multiple (1 = usual). */
+  readonly buttonScale?: number;
   readonly cooldownS: number;
   readonly cooldownMaxS: number;
   readonly staminaCost: number;

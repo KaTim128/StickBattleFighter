@@ -57,7 +57,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 export const isImageType = (type: string): boolean => IMAGE_TYPES.includes(type);
 
 const FILE_RE = /^[0-9a-f]{64}\.(png|jpg|webp|ogg|mp3|wav|m4a|aac|webm)$/;
-const IMAGE_SLOT_RE = /^(mode:[a-z0-9-]{1,40}|menu-background)$/;
+const IMAGE_SLOT_RE = /^(mode:[a-z0-9-]{1,40}|ability:[a-z0-9-]{1,40}:(a[1-5]|ult)|menu-background)$/;
 const SOUND_ID_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
 export const emptyManifest = (): AssetManifest => ({ version: 1, images: {}, sounds: {} });

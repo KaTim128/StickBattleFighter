@@ -324,7 +324,7 @@ export class StickmanView {
 
   /** How high the shoulders stand over the floor, in the rig's own metres. */
   get shoulderRiseM(): number {
-    return this.bones.thigh + this.bones.shin + this.bones.spine;
+    return this.bones.thigh + this.bones.shin + this.bones.spine + (this.premium?.heelM ?? 0);
   }
 
   /** How long one straight arm is in the rig's own metres (shoulder to hand). */
@@ -423,7 +423,7 @@ export class StickmanView {
     } else {
       this.figure.x = 0;
       this.figure.pivot.set(0, 0);
-      this.figure.y = -heightM / this.size; // the hop height is real metres, not scaled with the body
+      this.figure.y = -heightM / this.size - (this.premium?.heelM ?? 0); // the hop height is real metres, not scaled with the body; heels raise the whole figure
       // Falling backwards, away from the facing direction.
       this.figure.rotation = -facing * tiltRad;
     }
@@ -440,6 +440,7 @@ export class StickmanView {
         this.bones.thigh +
         this.bones.shin +
         this.bones.headRadius * 2 +
+        (this.premium?.heelM ?? 0) +
         0.3
       );
       const edge = top * this.burnAway;

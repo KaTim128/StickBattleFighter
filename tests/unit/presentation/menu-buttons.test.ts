@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SETTINGS } from '../../../src/config/settings-registry';
 import { IMAGE_SLOTS } from '../../../src/assets/image-store';
-import { LORE_KEY_PATTERN } from '../../../src/lore/lore-store';
-import { MODES } from '../../../src/modes/registry';
+import { SETTINGS } from '../../../src/config/settings-registry';
 import {
   anchorPercent,
   BUTTON_LAYOUT,
@@ -12,6 +10,8 @@ import {
   stateOf,
   UNPLACED,
 } from '../../../src/data/presentation/menu-buttons';
+import { LORE_KEY_PATTERN } from '../../../src/lore/lore-store';
+import { MODES } from '../../../src/modes/registry';
 
 describe('menu buttons (owner, 13/12/2026: every button editable, none excluded)', () => {
   it('lists every game mode of the registry plus the cards that are not modes', () => {
@@ -42,8 +42,17 @@ describe('menu buttons (owner, 13/12/2026: every button editable, none excluded)
   });
 
   it('places a part only when both coordinates are set', () => {
-    expect(layoutOf('tournament', 'title', { 'tournament.titleX': 20, 'tournament.titleY': -1 })).toMatchObject({ x: null, y: null });
-    expect(layoutOf('tournament', 'title', { 'tournament.titleX': 20, 'tournament.titleY': 30, 'tournament.titleSize': 1.5 })).toEqual({
+    expect(layoutOf('tournament', 'title', { 'tournament.titleX': 20, 'tournament.titleY': -1 })).toMatchObject({
+      x: null,
+      y: null,
+    });
+    expect(
+      layoutOf('tournament', 'title', {
+        'tournament.titleX': 20,
+        'tournament.titleY': 30,
+        'tournament.titleSize': 1.5,
+      }),
+    ).toEqual({
       x: 20,
       y: 30,
       size: 1.5,

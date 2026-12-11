@@ -1091,11 +1091,17 @@ export class AdminConsole {
   }
 
   private hasAssetDrafts(): boolean {
-    return IMAGE_SLOTS.some((s) => images().slot(s.id).active !== null) || customSounds().ids().length > 0;
+    return (
+      images()
+        .slotIds()
+        .some((s) => images().slot(s).active !== null) || customSounds().ids().length > 0
+    );
   }
 
   private assetStateKey(): string {
-    const pics = IMAGE_SLOTS.map((s) => `${s.id}=${images().slot(s.id).active ?? ''}`);
+    const pics = images()
+      .slotIds()
+      .map((s) => `${s}=${images().slot(s).active ?? ''}`);
     const sounds = customSounds()
       .ids()
       .map((id) => `${id}=${customSounds().entry(id)?.at}:${customSounds().entry(id)?.volume}`);
