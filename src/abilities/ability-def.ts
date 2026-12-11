@@ -630,6 +630,8 @@ export interface LeapDelivery {
     readonly untilS: number;
     readonly fallS: number;
     readonly impactRadiusM: number;
+    /** The share (0 to 1) of bolts called down on where an enemy inside the circle stands when the bolt appears, round by round; the rest fall at random. Each is still shown first and can be walked out of. */
+    readonly seekShare?: number;
     readonly payload: AbilityPayload;
   };
   /**

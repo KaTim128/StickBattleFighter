@@ -4425,11 +4425,33 @@ export class AbilityWorld {
         // A random spot inside the big circle (uniform over its area), shown on the floor from the moment the bolt appears.
         const ang = this.rng() * Math.PI * 2;
         const r = d.radiusM * Math.sqrt(this.rng());
+        let bx = a.to.x + Math.cos(ang) * r;
+        let by = a.to.y + Math.sin(ang) * r;
+        // Some bolts are called down on an enemy inside the circle (each in turn), a little off-centre so a bolt still has to be dodged, not just stood in.
+        const share = hail.seekShare ?? 0;
+        const i = a.volleysFired;
+        if (Math.floor((i + 1) * share) > Math.floor(i * share)) {
+          const foes = host
+            .fighters()
+            .filter(
+              (f) =>
+                !this.friendly(f, a.casterId, host) &&
+                f.hittable &&
+                Math.hypot(f.x - a.to.x, f.y - a.to.y) <= d.radiusM,
+            );
+          const foe = foes.length > 0 ? foes[Math.floor(i * share) % foes.length]! : undefined;
+          if (foe) {
+            const off = this.rng() * Math.PI * 2;
+            const jitter = hail.impactRadiusM * 0.3 * this.rng();
+            bx = foe.x + Math.cos(off) * jitter;
+            by = foe.y + Math.sin(off) * jitter;
+          }
+        }
         this.hails.push({
           casterId: a.casterId,
           def: { ...a.def, payload: hail.payload },
-          x: a.to.x + Math.cos(ang) * r,
-          y: a.to.y + Math.sin(ang) * r,
+          x: bx,
+          y: by,
           ageS: 0,
           fallS: hail.fallS,
           impactRadiusM: hail.impactRadiusM,

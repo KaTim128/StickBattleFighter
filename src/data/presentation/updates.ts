@@ -14,6 +14,7 @@ export const UPDATES: readonly UpdateNote[] = [
     date: '13/12/2026',
     title: 'Aerion: Gust Impact',
     items: [
+      'Hailing Light is stronger: more bolts, bigger and harder, and a share of them now come down on the opponent inside the circle. They are still shown first, so walking out in time avoids them.',
       'Gust Impact replaces Tailwind. Aerion gathers compressed air in his hand, then fires a fast concentrated gust at the opponent.',
       'It deals moderate damage and launches them backwards with powerful knockback. The impact is a sharp, stretched cocoon of swirling wind with pointed ends, not a round shockwave.',
     ],

@@ -209,7 +209,7 @@ export const AERION_KIT: AbilityKit = {
     name: 'Hailing Light',
     label: 'HAIL',
     description:
-      'Rises into the air where he stands, unable to move, and calls down {delivery.hail.count} bolts of light at random spots inside a circle of {delivery.radiusM|metres} radius drawn round the spot he aims at. Each bolt takes {delivery.hail.fallS|secs} to fall and hurts only what is inside its own circle and inside the big circle when it lands for {delivery.hail.payload.damage} damage, so walking out of the circle in time avoids it.',
+      'Rises into the air where he stands, unable to move, and calls down {delivery.hail.count} bolts of light inside a circle of {delivery.radiusM|metres} radius drawn round the spot he aims at, some at random spots and some on the opponent where they stand. Each bolt takes {delivery.hail.fallS|secs} to fall and hurts only what is inside its own circle and inside the big circle when it lands for {delivery.hail.payload.damage} damage, so walking out of the circle in time avoids it.',
     icon: 'hailing-light',
     slot: 'ult',
     staminaCost: 0,
@@ -228,13 +228,14 @@ export const AERION_KIT: AbilityKit = {
       radiusM: 6,
       aimSpeedMps: 7,
       hail: {
-        count: 28,
+        count: 30,
+        seekShare: 0.3,
         fromS: 0.6,
         untilS: 2.4,
         fallS: 0.6,
-        impactRadiusM: 1.4,
+        impactRadiusM: 1.6,
         payload: {
-          damage: 36,
+          damage: 40,
           knockbackMps: 2,
           heavy: false,
           strength: 300,

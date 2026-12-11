@@ -177,6 +177,36 @@ describe('Aerion kit', () => {
     expect(a.world.hails).toHaveLength(0);
   });
 
+  it('Hailing Light really hunts: a fighter standing in the circle is hit by many bolts, far more than the random spread alone gives', () => {
+    const d = AERION_KIT.ult.delivery;
+    if (d.type !== 'leap' || !d.hail) throw new Error('the ultimate is a leap with a hail');
+    expect(d.hail.seekShare).toBeGreaterThanOrEqual(0.25);
+    let total = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const a = arena({ x: 8.5, y: 1 }, seed); // well off-centre, where the random bolts rarely fall
+      a.world.release('me', AERION_KIT.ult, { x: 6, y: 0 }, a.host);
+      run(a, d.airS + 0.3);
+      const n = a.hits.filter((h) => h.target === 'foe').length;
+      expect(n, `seed ${seed}`).toBeGreaterThanOrEqual(Math.floor(d.hail.count * d.hail.seekShare!) - 1);
+      total += n;
+    }
+    expect((total / 6) * d.hail.payload.damage).toBeGreaterThan(250);
+  });
+
+  it('a target that keeps walking is not simply stood on: the hunting bolts are shown first and miss a mover', () => {
+    const d = AERION_KIT.ult.delivery;
+    if (d.type !== 'leap' || !d.hail) throw new Error('the ultimate is a leap with a hail');
+    const a = arena({ x: 6, y: 0 });
+    a.world.release('me', AERION_KIT.ult, { x: 6, y: 0 }, a.host);
+    for (let i = 0; i < Math.round((d.airS + 0.3) * 60); i++) {
+      a.them.x = 6 + Math.cos(i / 12) * 4; // keeps weaving about inside the circle
+      a.them.y = Math.sin(i / 12) * 4;
+      a.world.update(1 / 60, a.host);
+    }
+    const hits = a.hits.filter((h) => h.target === 'foe').length;
+    expect(hits).toBeLessThan(d.hail.count * d.hail.seekShare!);
+  });
+
   it('Hailing Light is as wide as it is drawn: the telegraph ring has the area radius', () => {
     const a = arena({ x: 6, y: 0 });
     a.world.release('me', AERION_KIT.ult, { x: 6, y: 0 }, a.host);
