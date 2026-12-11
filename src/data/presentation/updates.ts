@@ -14,6 +14,7 @@ export const UPDATES: readonly UpdateNote[] = [
     date: '14/12/2026',
     title: 'Quarrion: a Ground Wall that launches and Ground Cannons that collapse when he is hit',
     items: [
+      'KO finishers no longer flatten the defeated stickman: the body keeps its shape, with only a small squash or stretch.',
       "Ground Wall: Quarrion's own punch now launches the wall straight ahead much faster. It breaks apart on the first opponent or object it hits, deals its damage and disappears.",
       'Ground Cannons: if Quarrion is hit while the rocks are still being launched, the rocks that have not fired sink back into the ground and the volley stops.',
     ],

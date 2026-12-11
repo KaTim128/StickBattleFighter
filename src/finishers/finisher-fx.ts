@@ -537,6 +537,14 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
   },
 };
 
+/** Limits on how far a finisher may squash or stretch the loser's figure. */
+export const FINISHER_STRETCH_MIN = 0.85;
+export const FINISHER_STRETCH_MAX = 1.15;
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
+}
+
 /** What the loser looks like `k` of the way through a finisher with this look. */
 export function finisherFrame(input: FinisherInput): FinisherOutput {
   const rate = (r: number): number => {
@@ -544,11 +552,11 @@ export function finisherFrame(input: FinisherInput): FinisherOutput {
     return Math.floor(x + input.rng());
   };
   const o = { ...EMPTY, ...STYLES[input.style](input, rate) };
-  // A scale of zero (or a mirrored one) would break the figure's transform: a card turning edge-on or a body shrinking away stops at a sliver.
+  // The body is never flattened, pooled or turned edge-on (owner, 14/12/2026): the stickman keeps its shape, with at most a small squash or stretch.
   return {
     ...o,
     growth: Math.max(0.02, o.growth),
-    stretchX: Math.max(0.05, Math.abs(o.stretchX)),
-    stretchY: Math.max(0.05, Math.abs(o.stretchY)),
+    stretchX: clamp(Math.abs(o.stretchX), FINISHER_STRETCH_MIN, FINISHER_STRETCH_MAX),
+    stretchY: clamp(Math.abs(o.stretchY), FINISHER_STRETCH_MIN, FINISHER_STRETCH_MAX),
   };
 }

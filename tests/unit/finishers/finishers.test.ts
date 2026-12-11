@@ -13,7 +13,7 @@ import {
   soundOf,
   styleOf,
 } from '../../../src/data/finishers/finishers';
-import { finisherFrame } from '../../../src/finishers/finisher-fx';
+import { FINISHER_STRETCH_MAX, FINISHER_STRETCH_MIN, finisherFrame } from '../../../src/finishers/finisher-fx';
 
 const at = (f: number) => ({ x: 5 + f, y: 5, z: 0.2 + f * 1.4 });
 const frame = (style: (typeof FINISHER_STYLES)[number], k: number, seed = 1) => {
@@ -81,6 +81,17 @@ describe('character finishers (owner, 10/12/2026)', () => {
         expect(o.stretchY).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('no finisher ever flattens or flips the stickman: the squash and stretch stay within a small range (owner, 14/12/2026)', () => {
+    for (const style of FINISHER_STYLES)
+      for (let i = 0; i <= 40; i++) {
+        const o = frame(style, i / 40);
+        for (const v of [o.stretchX, o.stretchY]) {
+          expect(v, `${style} ${i}`).toBeGreaterThanOrEqual(FINISHER_STRETCH_MIN);
+          expect(v, `${style} ${i}`).toBeLessThanOrEqual(FINISHER_STRETCH_MAX);
+        }
+      }
   });
 
   it('no two looks do the same thing: their frames differ across the run', () => {
