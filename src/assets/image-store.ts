@@ -54,6 +54,8 @@ export interface SlotState {
   active: string | null;
   /** Every version uploaded and not deleted, newest first. */
   history: ImageVersion[];
+  /** Show no picture at all (a button without art). Cleared by an upload, a restore or "use built-in". */
+  blank?: boolean;
 }
 
 export interface ImageBook {
@@ -137,6 +139,7 @@ export class ImageStore {
   private book: ImageBook = { version: 1, slots: {} };
   private readonly urls = new Map<string, string>();
   private published = new Map<string, string>();
+  private publishedBlank = new Set<string>();
 
   constructor(
     private readonly blobs: BlobBackend,
@@ -170,6 +173,16 @@ export class ImageStore {
     return this.urls.get(id) ?? this.published.get(id) ?? null;
   }
 
+  /**
+   * Whether the slot shows no picture: this device chose none, or the public site does and this device has not chosen a picture or the built-in one.
+   */
+  isBlank(id: string): boolean {
+    const state = this.book.slots[id];
+    if (state?.active) return false;
+    if (state?.blank !== undefined) return state.blank;
+    return this.publishedBlank.has(id) && !this.published.has(id);
+  }
+
   /** Every slot that has a draft or history, the built-in ones and the abilities' (for Public Save). */
   slotIds(): string[] {
     return [...new Set([...IMAGE_SLOTS.map((s) => s.id), ...Object.keys(this.book.slots)])];
@@ -181,8 +194,9 @@ export class ImageStore {
   }
 
   /** The public pictures (slot id to site address, from the asset manifest): the layer under local drafts. */
-  setPublished(urls: ReadonlyMap<string, string>): void {
+  setPublished(urls: ReadonlyMap<string, string>, blank: Iterable<string> = []): void {
     this.published = new Map(urls);
+    this.publishedBlank = new Set(blank);
     this.announce();
   }
 
@@ -231,6 +245,7 @@ export class ImageStore {
     await this.blobs.put(blobKey(slot, version.id), file);
     state.history = [version, ...state.history];
     state.active = version.id;
+    delete state.blank;
     // Past the limit the oldest version that is not on show goes.
     while (state.history.length > IMAGE_LIMITS.maxHistory) {
       const idx = [...state.history].reverse().findIndex((v) => v.id !== state.active);
@@ -249,6 +264,7 @@ export class ImageStore {
     const state = this.book.slots[slot];
     if (!state?.history.some((v) => v.id === versionId)) throw new Error('That picture is no longer in the history.');
     state.active = versionId;
+    delete state.blank;
     this.save();
     await this.show(slot);
     this.announce();
@@ -256,9 +272,22 @@ export class ImageStore {
 
   /** Go back to the built-in picture without deleting anything. */
   async useDefault(slot: string): Promise<void> {
-    const state = this.book.slots[slot];
-    if (!state) return;
+    const state: SlotState = this.book.slots[slot] ?? { active: null, history: [] };
+    this.book.slots[slot] = state;
     state.active = null;
+    state.blank = false; // chosen on purpose, so a public "no picture" no longer applies on this device
+    this.save();
+    await this.show(slot);
+    this.announce();
+  }
+
+  /** Show no picture on the slot (nothing is deleted: the history stays, and "use built-in" or a restore brings a picture back). */
+  async useNone(slot: string): Promise<void> {
+    if (!IMAGE_SLOTS.some((s) => s.id === slot)) throw new Error('Unknown picture slot.');
+    const state: SlotState = this.book.slots[slot] ?? { active: null, history: [] };
+    this.book.slots[slot] = state;
+    state.active = null;
+    state.blank = true;
     this.save();
     await this.show(slot);
     this.announce();
@@ -308,3 +337,7 @@ export function images(): ImageStore {
 
 /** The custom picture for a slot, or the given built-in one. */
 export const imageOr = (slot: string, builtIn: string): string => images().url(slot) ?? builtIn;
+
+/** What a slot shows: nothing (an empty string) when an administrator chose no picture, else the custom picture, else the given built-in one. */
+export const pictureFor = (slot: string, builtIn: string | null | undefined): string =>
+  images().isBlank(slot) ? '' : (images().url(slot) ?? builtIn ?? '');

@@ -16,7 +16,10 @@ export async function loadPublishedAssets(
     const res = await fetchImpl(`${dir}/manifest.json`, { cache: 'no-cache' });
     if (!res.ok) return;
     const manifest = parseManifest(await res.text());
-    images().setPublished(new Map(Object.entries(manifest.images).map(([slot, r]) => [slot, `${dir}/${r.file}`])));
+    images().setPublished(
+      new Map(Object.entries(manifest.images).map(([slot, r]) => [slot, `${dir}/${r.file}`])),
+      manifest.blank ?? [],
+    );
     const sounds = new Map<string, { entry: SoundEntry; blob: Blob }>();
     await Promise.all(
       Object.entries(manifest.sounds).map(async ([id, r]) => {

@@ -35,6 +35,8 @@ export interface AssetManifest {
   readonly version: 1;
   readonly images: Readonly<Record<string, AssetRef>>;
   readonly sounds: Readonly<Record<string, SoundRef>>;
+  /** Slots an administrator has set to show no picture at all (a button without art); absent when there are none. */
+  readonly blank?: readonly string[];
 }
 
 export const EXT_OF: Readonly<Record<string, string>> = {
@@ -97,7 +99,13 @@ export function cleanManifest(raw: unknown): AssetManifest {
       const volume = isRecord(v) && typeof v.volume === 'number' && Number.isFinite(v.volume) ? v.volume : 1;
       if (ref) sounds[id] = { ...ref, volume: Math.min(2, Math.max(0, volume)) };
     }
-  return { version: 1, images, sounds };
+  const blank: string[] = [];
+  if (Array.isArray(raw.blank))
+    for (const slot of raw.blank)
+      if (typeof slot === 'string' && IMAGE_SLOT_RE.test(slot) && !images[slot] && !blank.includes(slot))
+        blank.push(slot);
+  blank.sort();
+  return blank.length ? { version: 1, images, sounds, blank } : { version: 1, images, sounds };
 }
 
 export function parseManifest(text: string): AssetManifest {
@@ -116,6 +124,8 @@ export function checkManifest(raw: unknown): string[] {
   const count = (o: unknown): number => (isRecord(o) ? Object.keys(o).length : 0);
   if (count(raw.images) !== Object.keys(clean.images).length) problems.push('A picture entry is not valid.');
   if (count(raw.sounds) !== Object.keys(clean.sounds).length) problems.push('A sound entry is not valid.');
+  if (Array.isArray(raw.blank) && raw.blank.length !== (clean.blank?.length ?? 0))
+    problems.push('A no-picture entry is not valid.');
   if (Object.keys(clean.images).length + Object.keys(clean.sounds).length > ASSET_LIMITS.entries)
     problems.push(`More than ${ASSET_LIMITS.entries} assets.`);
   return problems;
@@ -125,7 +135,9 @@ export function checkManifest(raw: unknown): string[] {
 export function serializeManifest(m: AssetManifest): string {
   const sorted = <T>(o: Readonly<Record<string, T>>): Record<string, T> =>
     Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
-  return `${JSON.stringify({ version: 1, images: sorted(m.images), sounds: sorted(m.sounds) }, null, 2)}\n`;
+  const blank = [...(m.blank ?? [])].sort();
+  const doc = { version: 1, images: sorted(m.images), sounds: sorted(m.sounds), ...(blank.length ? { blank } : {}) };
+  return `${JSON.stringify(doc, null, 2)}\n`;
 }
 
 /** Does the start of the file match the type it claims? (A file named .png that is not a PNG is refused.) */

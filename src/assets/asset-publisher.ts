@@ -36,12 +36,15 @@ export async function gatherLocalAssets(): Promise<LocalAssets> {
     const ref = blob ? await take(blob) : null;
     if (ref) imgs[slot] = ref;
   }
+  const blank = images()
+    .slotIds()
+    .filter((slot) => images().isBlank(slot) && !imgs[slot]);
   for (const id of customSounds().ids()) {
     const c = customSounds().get(id);
     const ref = c ? await take(c.blob) : null;
     if (c && ref) snds[id] = { ...ref, volume: c.entry.volume };
   }
-  return { manifest: { version: 1, images: imgs, sounds: snds }, files };
+  return { manifest: { version: 1, images: imgs, sounds: snds, ...(blank.length ? { blank } : {}) }, files };
 }
 
 /**
@@ -112,5 +115,15 @@ export function planAssets(
     changes.push({ kind: 'sound', id, what: was ? 'replaced' : 'new' });
     sounds[id] = ref;
   }
-  return { next: { version: 1, images, sounds }, changes };
+  // A slot set to no picture takes its public picture away; a new picture for a slot takes it off the no-picture list.
+  const blank = new Set(current.blank ?? []);
+  for (const slot of local.blank ?? []) {
+    if (blank.has(slot) && !images[slot]) continue;
+    changes.push({ kind: 'picture', id: slot, what: images[slot] ? 'replaced' : 'new' });
+    delete images[slot];
+    blank.add(slot);
+  }
+  for (const slot of Object.keys(images)) blank.delete(slot);
+  const list = [...blank].sort();
+  return { next: { version: 1, images, sounds, ...(list.length ? { blank: list } : {}) }, changes };
 }

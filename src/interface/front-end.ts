@@ -6,7 +6,7 @@ import tournamentCard from '../../assets/ui/mode-tournament.webp?url';
 import tutorialCard from '../../assets/ui/mode-tutorial.webp?url';
 import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
-import { images, registerBuiltIn } from '../assets/image-store';
+import { images, pictureFor, registerBuiltIn } from '../assets/image-store';
 import { RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { layoutOf, MODE_TEXT } from '../data/presentation/menu-buttons';
 import { LATEST_UPDATE } from '../data/presentation/updates';
@@ -630,7 +630,7 @@ export class FrontEnd {
     b.dataset.imageSlot = `mode:${id}`;
     b.dataset.builtin = image ?? '';
     registerBuiltIn(`mode:${id}`, image ?? '');
-    const shown = images().url(`mode:${id}`) ?? image ?? '';
+    const shown = pictureFor(`mode:${id}`, image);
     b.style.backgroundImage = shown ? `url("${shown}")` : '';
     this.decorate(b, id, name, text);
     return b;
@@ -921,7 +921,8 @@ export class FrontEnd {
       b.dataset.imageSlot = `mode:${id}`;
       b.dataset.builtin = image;
       registerBuiltIn(`mode:${id}`, image);
-      b.style.backgroundImage = `url("${images().url(`mode:${id}`) ?? image}")`;
+      const shown = pictureFor(`mode:${id}`, image);
+      b.style.backgroundImage = shown ? `url("${shown}")` : '';
       this.decorate(b, id, name, text);
       list.append(b);
     };

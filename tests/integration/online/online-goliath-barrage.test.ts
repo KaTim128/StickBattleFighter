@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { publishedLibrary } from '../../../src/config/published-library';
 import { SceneManager } from '../../../src/core/scene';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { PlayerIntents } from '../../../src/input/intents';
@@ -38,7 +39,13 @@ describe("Goliath's ultimate online", () => {
       mine,
       () => ({ width: 1280, height: 720 }),
       false,
-      { player: 'inferno', opponent: 'goliath', match: { spectate: false }, humanOpponent: foe },
+      {
+        player: 'inferno',
+        opponent: 'goliath',
+        match: { spectate: false },
+        humanOpponent: foe,
+        library: publishedLibrary(), // the public config, as the server and every phone use it
+      },
     );
     const scenes = new SceneManager();
     await scenes.switchTo(() => phone);

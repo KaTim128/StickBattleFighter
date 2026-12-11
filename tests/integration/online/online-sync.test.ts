@@ -2,6 +2,7 @@ import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import type { FighterEntity } from '../../../src/app/scenes/fighter-entity';
+import { publishedLibrary } from '../../../src/config/published-library';
 import { SceneManager } from '../../../src/core/scene';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { PlayerIntents } from '../../../src/input/intents';
@@ -50,7 +51,13 @@ async function clientScene(mine: string, theirs: string, foe: PlayerIntents, me:
     me,
     () => ({ width: 1280, height: 720 }),
     false,
-    { player: mine, opponent: theirs, match: { spectate: false }, humanOpponent: foe },
+    {
+      player: mine,
+      opponent: theirs,
+      match: { spectate: false },
+      humanOpponent: foe,
+      library: publishedLibrary(), // the public config, as the server and every phone use it
+    },
   );
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);

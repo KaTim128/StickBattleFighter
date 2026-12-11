@@ -77,4 +77,42 @@ describe('ImageStore', () => {
     expect(again.slot('mode:hide-seek').active).toBe(v.id);
     expect(again.url('mode:hide-seek')).toMatch(/^blob:/);
   });
+
+  it('a game-mode button can show no picture, even with nothing uploaded, and it survives a reload', async () => {
+    const { store, mk } = make();
+    expect(store.isBlank('mode:parkour')).toBe(false);
+    await store.useNone('mode:parkour');
+    expect(store.isBlank('mode:parkour')).toBe(true);
+    expect(store.url('mode:parkour')).toBeNull();
+    const again = mk();
+    await again.load();
+    expect(again.isBlank('mode:parkour')).toBe(true);
+    await expect(again.useNone('ability:x:a1')).rejects.toThrow();
+  });
+
+  it('a picture, a restore or "use built-in" ends the no-picture state', async () => {
+    const { store } = make();
+    await store.useNone('mode:2v2');
+    await store.upload('mode:2v2', png('a.png'));
+    expect(store.isBlank('mode:2v2')).toBe(false);
+    await store.useNone('mode:2v2');
+    expect(store.slot('mode:2v2').active).toBeNull();
+    expect(store.isBlank('mode:2v2')).toBe(true);
+    const id = store.slot('mode:2v2').history[0]!.id;
+    await store.restore('mode:2v2', id);
+    expect(store.isBlank('mode:2v2')).toBe(false);
+    await store.useNone('mode:2v2');
+    await store.useDefault('mode:2v2');
+    expect(store.isBlank('mode:2v2')).toBe(false);
+  });
+
+  it('a public no-picture shows on every device until this device picks something else', async () => {
+    const { store } = make();
+    store.setPublished(new Map(), ['mode:tutorial']);
+    expect(store.isBlank('mode:tutorial')).toBe(true);
+    await store.useDefault('mode:tutorial');
+    expect(store.isBlank('mode:tutorial')).toBe(false);
+    store.setPublished(new Map([['mode:2v2', 'x.png']]), ['mode:2v2']);
+    expect(store.isBlank('mode:2v2')).toBe(false); // a public picture wins over a stale no-picture entry
+  });
 });

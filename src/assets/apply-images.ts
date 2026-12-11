@@ -1,4 +1,4 @@
-import { IMAGES_CHANGED, images } from './image-store';
+import { IMAGES_CHANGED, images, pictureFor } from './image-store';
 
 /**
  * Puts the administrator's pictures on the screens (owner, 09/12/2026). A picture slot is any element with `data-image-slot` (the slot id) and
@@ -9,7 +9,7 @@ import { IMAGES_CHANGED, images } from './image-store';
 export function refreshImages(root: ParentNode = document): void {
   const store = images();
   for (const node of root.querySelectorAll<HTMLElement>('[data-image-slot]')) {
-    const url = store.url(node.dataset.imageSlot ?? '') ?? node.dataset.builtin ?? '';
+    const url = pictureFor(node.dataset.imageSlot ?? '', node.dataset.builtin);
     node.style.backgroundImage = url ? `url("${url}")` : '';
   }
   // The loading and splash screens use a CSS variable (their picture is set in the style sheet).

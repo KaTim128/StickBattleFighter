@@ -1153,4 +1153,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Siege Protocol (14/12/2026): aim follows input while charging (smooth, 2.2 rad/s), single long shot, no steering after release; hits at close, medium and maximum range.
 - [ ] Tournament variety (14/12/2026): across 25 consecutive tournaments no pair meets a third time when a clean draw exists; "Reset tournament history" in the admin clears it.
 - [ ] Admin IA (14/12/2026): Dashboard, ten Game Configuration categories, Lore, Publishing Centre; ability directory search and filters; Back returns to the previous place; no overlap at 1280x720, 805x360, 667x375.
-
+- [ ] Admin pictures (14/12/2026): a game-mode button can be set to "No picture" even with nothing uploaded; it shows the plain button look after a reload; "Use built-in" brings the picture back; Public Save carries the no-picture state.

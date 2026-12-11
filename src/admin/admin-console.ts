@@ -1032,13 +1032,18 @@ export class AdminConsole {
       const card = el('div', 'ac-item ac-image');
       card.dataset.slot = slot.id;
       const head = el('div', 'ac-row');
-      const shown = store.url(slot.id) ?? builtInImage(slot.id);
+      const blank = store.isBlank(slot.id);
+      const shown = blank ? '' : (store.url(slot.id) ?? builtInImage(slot.id));
       const preview = el('span', 'ac-image-preview');
       if (shown) preview.style.backgroundImage = `url("${shown}")`;
       head.append(
         preview,
         el('strong', 'ac-image-name', slot.label),
-        el('span', 'ac-small', state.active ? 'Custom picture on show' : 'Built-in picture on show'),
+        el(
+          'span',
+          'ac-small ac-image-status',
+          blank ? 'No picture on show' : state.active ? 'Custom picture on show' : 'Built-in picture on show',
+        ),
       );
       const file = el('input');
       file.type = 'file';
@@ -1058,7 +1063,16 @@ export class AdminConsole {
           'ac-btn ac-image-upload',
         ),
       );
-      if (state.active)
+      // A game-mode button may have no picture at all: this is offered even when only the built-in picture is showing.
+      if (slot.group === 'Game mode buttons' && !blank)
+        actions.append(
+          btn(
+            'No picture',
+            () => void this.imageDo(() => store.useNone(slot.id).then(() => `${slot.label} now shows no picture.`)),
+            'ac-btn ac-image-none',
+          ),
+        );
+      if (state.active || blank)
         actions.append(
           btn(
             'Use built-in',
@@ -1531,14 +1545,15 @@ export class AdminConsole {
     return (
       images()
         .slotIds()
-        .some((s) => images().slot(s).active !== null) || customSounds().ids().length > 0
+        .some((s) => images().slot(s).active !== null || images().slot(s).blank === true) ||
+      customSounds().ids().length > 0
     );
   }
 
   private assetStateKey(): string {
     const pics = images()
       .slotIds()
-      .map((s) => `${s}=${images().slot(s).active ?? ''}`);
+      .map((s) => `${s}=${images().slot(s).active ?? (images().slot(s).blank ? 'none' : '')}`);
     const sounds = customSounds()
       .ids()
       .map((id) => `${id}=${customSounds().entry(id)?.at}:${customSounds().entry(id)?.volume}`);

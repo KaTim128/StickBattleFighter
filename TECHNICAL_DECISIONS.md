@@ -2131,3 +2131,8 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 ## TD-276: Admin information architecture (14/12/2026)
 - Sections: Dashboard, Game Configuration (ten categories as a second row), Lore Management, Publishing Centre (one home for config, lore and asset publishing). Fighters and abilities are edited in an embedded directory (`admin/directory.ts`) with search and character filters, reusing the fighter settings panel; the main-menu gear for fighter settings is gone. Back returns to the previous logical place. Pure model in `admin/workspaces.ts`.
 
+## TD-277: a game-mode button may have no picture (14/12/2026)
+- `SlotState.blank` in the image store: a mode slot can be set to show no picture, without uploading anything and without deleting history. "No picture" is offered on every game-mode slot (even while only the built-in picture shows); "Use built-in", an upload or a restore ends it. Screens read `pictureFor(slot, builtIn)`, which is empty for a blank slot, so the button falls back to its plain gradient look.
+- Public Save: the asset manifest gains an optional `blank` list (validated like the picture slots, dropped when the slot also has a picture, omitted when empty so existing manifests stay byte-identical). `planAssets` lists a no-picture slot as a change, removes the public picture for it, and a later picture takes it off the list. A public no-picture applies on every device until a device chooses a picture or "Use built-in" locally.
+- Tests: `image-store.test.ts`, `asset-publish.test.ts`, e2e `admin-images.spec.ts`. Presentation only: no protocol change.
+

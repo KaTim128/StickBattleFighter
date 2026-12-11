@@ -18,6 +18,8 @@ export const UPDATES: readonly UpdateNote[] = [
       'Siege Protocol: aim freely while it charges, then one very long-range shot. Once it is fired it cannot be steered.',
       'Tournaments: a fighter no longer meets the same opponent more than twice across tournaments when another opponent is available.',
       'Admin panel reorganised into Dashboard, Game Configuration, Lore Management and a single Publishing Centre.',
+      'Game-mode buttons can now have no picture at all: choose No picture in Pictures and Sounds, even when nothing was uploaded.',
+      'Balance: Titan and Goliath are stronger and Inferno, Necro and Shroud are tuned toward an even spread of wins.',
     ],
   },
   {

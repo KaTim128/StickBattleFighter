@@ -12,6 +12,7 @@ import {
   sha256HexOfBytes,
   sniffType,
 } from '../../../src/assets/asset-manifest';
+import { planAssets } from '../../../src/assets/asset-publisher';
 import { handleConfigRequest, isPublishPath, type PublishEnv } from '../../../src/config/publish-service';
 
 const TOKEN = 'b'.repeat(32);
@@ -89,6 +90,31 @@ describe('asset manifest', () => {
     expect(m.sounds['clash-start']!.volume).toBe(2);
     expect(parseManifest(serializeManifest(m))).toEqual(m);
     expect(checkManifest({ images: { 'mode:battle': good, bad: good } })).toContain('A picture entry is not valid.');
+  });
+
+  it('carries no-picture slots: kept when valid, dropped when they also have a picture, stable text, and planned as changes', async () => {
+    const good = await ref(PNG(), 'image/png');
+    const m = cleanManifest({
+      images: { 'mode:battle': good },
+      blank: ['mode:parkour', 'mode:battle', 'not a slot', 'mode:parkour', 7],
+    });
+    expect(m.blank).toEqual(['mode:parkour']);
+    expect(parseManifest(serializeManifest(m))).toEqual(m);
+    expect(serializeManifest(emptyManifest())).not.toContain('blank');
+    expect(checkManifest({ images: {}, blank: ['mode:parkour', 'bad slot'] })).toContain(
+      'A no-picture entry is not valid.',
+    );
+    // Planning: a no-picture slot takes the public picture away; a picture later takes the slot off the list.
+    const plan = planAssets(
+      { version: 1, images: { 'mode:2v2': good }, sounds: {} },
+      { version: 1, images: {}, sounds: {}, blank: ['mode:2v2', 'mode:tutorial'] },
+    );
+    expect(plan.next.images).toEqual({});
+    expect(plan.next.blank).toEqual(['mode:2v2', 'mode:tutorial']);
+    expect(plan.changes.map((c) => c.id).sort()).toEqual(['mode:2v2', 'mode:tutorial']);
+    const back = planAssets(plan.next, { version: 1, images: { 'mode:tutorial': good }, sounds: {} });
+    expect(back.next.blank).toEqual(['mode:2v2']);
+    expect(planAssets(plan.next, { version: 1, images: {}, sounds: {}, blank: ['mode:2v2'] }).changes).toEqual([]);
   });
 
   it('sniffs real file types', () => {
