@@ -160,7 +160,7 @@ const exBoyfriend: AbilityDef = {
   name: 'Ex Boyfriend',
   label: 'EX',
   description:
-    'Snaps her fingers and a random fighter from the roster steps out of nowhere to fight for her for {delivery.lifeS|secs}, with their own body, moves and abilities. It is never another Crazella. When the time is up they fade away; if they are knocked out first they fall like anyone else.',
+    'Snaps her fingers and a random fighter from the roster steps out of nowhere to fight for her for {delivery.lifeS|secs}, with their own body, moves and abilities. It is never another Stacey the Ex. When the time is up they fade away; if they are knocked out first they fall like anyone else.',
   icon: 'ex-boyfriend',
   slot: 'ult',
   staminaCost: 0,

@@ -1,7 +1,7 @@
 {
   "id": "crazella",
   "template": "base-stickman",
-  "displayName": "Crazella",
+  "displayName": "Stacey the Ex",
   "description": "Crazella led every cheer squad she ever joined, and every one of them regretted it. Her smile never slips, her pompoms never stop and her love is the kind that remembers everything. She will cheer for you, kiss you, put the lights out on you and, if you really upset her, call your ex. Sweetness is the weapon; jealousy is the fuel.",
   "characterType": "fighter",
   "element": "none",
@@ -18,7 +18,7 @@
     "bones": {
       "spine": 0.48,
       "neck": 0.07,
-      "headRadius": 0.15,
+      "headRadius": 0.145,
       "upperArm": 0.28,
       "foreArm": 0.26,
       "thigh": 0.42,
