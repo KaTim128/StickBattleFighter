@@ -1613,3 +1613,8 @@ No `PROTOCOL_VERSION` bump.
 - Keypad: holding Backspace repeats (the redraw had been cancelling it), a Delete all key on every keypad. Empty lore text is valid. Muscle ovals removed from all limbs (`premium-model.ts`).
 - Stacey: commit 1d55759 (protocol 42).
 - Not verified: real phone touch, audio, online play.
+
+## Knockdown interrupts abilities, clash styles (13/12/2026, TD-271)
+- Added `SceneAbilities.interruptOnKnockdown`, `AbilityDef.survivesKnockdown` (Rawa ult), `AbilityWorld.cancel(spare)`, own Jab/Hook as default `ClashLoop`; protocol 43.
+- Tests: `tests/integration/scenes/knockdown-interrupts-ability.test.ts`, `clash-animation.test.ts`.
+- Not verified: two-device online play, audio, phones.

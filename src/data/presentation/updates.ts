@@ -12,6 +12,14 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '13/12/2026',
+    title: 'Knockdowns stop abilities, clashes fought your way',
+    items: [
+      "When a fighter is knocked down, whatever ability they were using stops at once: no dive landing, no blast going off afterwards. Rawa's ultimate keeps going once its roots are out.",
+      'In a Punch Clash every fighter now throws their own strikes (Aerion fights with his palm strikes and wing slashes) instead of a shared boxing punch.',
+    ],
+  },
+  {
+    date: '13/12/2026',
     title: 'Parkour you can read, a better keypad',
     items: [
       'Parkour shows a dark shadow right under you while you jump, on the platform or pit below, so you can line up a landing. The old red and green landing marker is gone.',

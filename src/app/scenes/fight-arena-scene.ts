@@ -4242,6 +4242,7 @@ export class FightArenaScene implements ArenaScene {
     if (result.outcome !== 'blocked' && (staggers || result.outcome === 'ko')) {
       target.combo.interrupt();
       this.abilities?.interrupt(target, result.outcome === 'ko');
+      if (target.combatant.state === 'knockdown') this.abilities?.interruptOnKnockdown(target);
       if (s.burn && result.outcome !== 'ko') target.combatant.ignite(s.burn.dps, s.burn.durationS);
       if (s.stunS && result.outcome !== 'ko') target.combatant.stun(s.stunS);
     }

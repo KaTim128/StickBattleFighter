@@ -1133,3 +1133,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] A jump pressed just before landing fires on touch-down; running off an edge still allows a jump for 0.12 s; feet just short of a platform edge are lifted onto it.
 - [ ] The camera pulls back and looks ahead at ledges and in the air, and eases back (about 0.4 s) on a pad; fights and Zombie Survival are unchanged.
 - [ ] Holding Backspace on the in-game keypad deletes letter by letter and stops on release; Delete all clears the field; empty lore text can be saved.
+
+## Knockdown interrupts abilities, clash styles (13/12/2026, TD-271)
+- [ ] Aerion Sky Dive hit by Titan in the air or on the ground: the dive stops, no landing smash or damage.
+- [ ] Knock a fighter down mid-ability (charge, dash, beam, spin, multi-hit, delayed blast): nothing continues; after getting up every ability works.
+- [ ] Rawa's ultimate keeps going when Rawa is knocked down after the roots start.
+- [ ] A normal (non-knockdown) hit behaves as before.
+- [ ] In a clash every fighter, Aerion included, throws strikes in its own style.
+- [ ] Online (two browsers): the interruption looks the same on both screens.

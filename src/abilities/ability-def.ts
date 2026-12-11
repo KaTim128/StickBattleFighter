@@ -1806,6 +1806,11 @@ export interface AbilityDef {
    * effects with it).
    */
   readonly breaksOnHit?: boolean;
+  /**
+   * Once released, a knockdown does not stop it (Rawa's Raja Paya, owner 13/12/2026): every other ability is cancelled outright when its
+   * caster is knocked down (`SceneAbilities.interruptOnKnockdown`).
+   */
+  readonly survivesKnockdown?: boolean;
   readonly payload: AbilityPayload;
   readonly delivery: Delivery;
   /** An item drawn in her front hand only while this ability is cast, in place of what she normally holds (Crazella's bat in Heartbreaker). */

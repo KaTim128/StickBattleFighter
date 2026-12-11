@@ -198,7 +198,8 @@ export class SceneAbilities implements AbilityHost {
     if (!caster) return;
     // A channelled ability (Fire Beam) also ends when its caster is stunned, knocked down or grabbed
     // by anything, not only by a blow: it never pours through a hit reaction (master plan B4).
-    if (caster.cast?.def.breaksOnHit && !f.combatant.canAct) this.interrupt(f, true);
+    if (f.combatant.state === 'knockdown') this.interruptOnKnockdown(f);
+    else if (caster.cast?.def.breaksOnHit && !f.combatant.canAct) this.interrupt(f, true);
     // A stalk (Death Mark) breaks when its caster attacks: a melee blow, or any ability but the mark itself.
     const stalking = this.world.markOf(f.name)?.phase === 'stalk';
     if (stalking && (f.combo.attack !== null || (caster.cast && caster.cast.def.delivery.type !== 'mark')))
@@ -241,6 +242,22 @@ export class SceneAbilities implements AbilityHost {
       f.caster?.interrupt(true);
       this.world.cancel(f.name, this);
     }
+  }
+
+  /**
+   * A knockdown ends whatever the fighter was doing with an ability, whichever kind it is: the cast, a dash, dive, charge, beam, spin,
+   * grab or flurry, and every delayed impact or follow-up blow still waiting on it (owner, 13/12/2026). Run by the server's simulation
+   * (and the same engine on a client) the moment the knockdown starts and every step it lasts, so nothing can resume or land afterwards.
+   * Shots already released, fields, buffs and summons are independent of the caster and stay. An ability flagged `survivesKnockdown`
+   * (Rawa's ultimate) is spared once it is released.
+   */
+  interruptOnKnockdown(f: FighterEntity): void {
+    const spare = (d: AbilityDef): boolean => d.survivesKnockdown === true;
+    const cast = f.caster?.cast;
+    if (cast?.def.survivesKnockdown && cast.phase !== 'windup') return;
+    if (cast) f.caster?.interrupt(true);
+    this.aimOverrides.delete(f.name);
+    this.world.cancel(f.name, this, spare);
   }
 
   /**

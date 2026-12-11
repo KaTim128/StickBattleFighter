@@ -152,6 +152,15 @@ export function resolveAnimation(profileId: string, lib: CharacterLibrary, warni
       source[state] = 'safe';
     }
   }
+  // A fighter with no ClashLoop of its own fights a clash with its own Jab and Hook, never the shared boxing pair (owner, 13/12/2026).
+  if (source.ClashLoop === 'default') {
+    const own = [...new Set([...clipIds.Jab, ...clipIds.Hook])].filter((cid) => CLIPS[cid]?.kind === 'strike');
+    if (own.length > 0) {
+      clipIds.ClashLoop = own;
+      clips.ClashLoop = own.map((cid) => CLIPS[cid]!);
+      source.ClashLoop = 'style';
+    }
+  }
   return { clips, source, clipIds };
 }
 

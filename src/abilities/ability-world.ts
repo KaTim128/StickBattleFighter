@@ -2156,7 +2156,7 @@ export class AbilityWorld {
   }
 
   /** The caster was interrupted or KO'd: stop its dash, leap or beam and any ring still warming up. */
-  cancel(casterId: string, host: AbilityHost): void {
+  cancel(casterId: string, host: AbilityHost, spare?: (def: AbilityDef) => boolean): void {
     // Being hit or knocked out breaks a stalk (a mark already charged survives a flinch).
     this.cancelStalk(casterId, host);
     this.magix.cancel(casterId);
@@ -2173,6 +2173,8 @@ export class AbilityWorld {
     for (let i = this.beams.length - 1; i >= 0; i--) if (this.beams[i]!.casterId === casterId) this.beams.splice(i, 1);
     for (let i = this.actions.length - 1; i >= 0; i--) {
       if (this.actions[i]!.casterId !== casterId) continue;
+      const own = this.actions[i]!;
+      if ('def' in own && spare?.(own.def)) continue;
       if (this.actions[i]!.kind === 'lift' || this.actions[i]!.kind === 'fling') continue; // a tornado, or a body already in flight, carries on without him
       const gone = this.actions[i]!;
       if (gone.kind === 'spin' && gone.targetId) host.drive(gone.targetId, null, 0); // the swung fighter is dropped
@@ -2183,7 +2185,7 @@ export class AbilityWorld {
     }
     for (let i = this.telegraphs.length - 1; i >= 0; i--) {
       const t = this.telegraphs[i]!;
-      if (t.casterId !== casterId) continue;
+      if (t.casterId !== casterId || spare?.(t.def)) continue;
       this.telegraphs.splice(i, 1);
       host.emit({ kind: 'fizzle', ability: t.def.id, look: t.def.look, vfx: t.def.vfx, sfx: null, x: t.x, y: t.y });
     }

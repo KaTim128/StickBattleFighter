@@ -274,6 +274,7 @@ export const RAWA_KIT: AbilityKit = {
     moveFactor: 0,
     interruptible: true,
     breaksOnHit: true,
+    survivesKnockdown: true, // once the roots are rising, Rawa being knocked down does not stop them (owner, 13/12/2026)
     payload: { damage: 160, knockbackMps: 6, heavy: true, strength: 800, impact: 'knuckle-heavy', poison: 2 },
     delivery: { type: 'nova', radiusM: 7.5, telegraphS: 2.5, roots: { speedFactor: 0.12, chipDps: 3 } },
     vfx: 'raja-paya',
