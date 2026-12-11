@@ -20,7 +20,8 @@
       },
       "stats": {
         "defence": 0.95,
-        "maxHp": 930
+        "maxHp": 930,
+        "multipliers.clashPower": 0.9
       }
     },
     "crazella": {
@@ -44,6 +45,11 @@
         "movement.accelMps2": 30,
         "movement.maxSpeedMps": 5.2,
         "power": 1.33
+      }
+    },
+    "gunsmith": {
+      "stats": {
+        "multipliers.clashPower": 0.8
       }
     },
     "inferno": {
@@ -90,6 +96,11 @@
         "power": 1.19
       }
     },
+    "psion": {
+      "stats": {
+        "multipliers.clashPower": 0.75
+      }
+    },
     "rampage": {
       "abilities": {
         "a1": {
@@ -114,6 +125,7 @@
       "stats": {
         "defence": 1.3,
         "maxHp": 1428,
+        "multipliers.clashPower": 1.1,
         "objects.maxLiftKg": 70,
         "objects.throwPower": 1.9,
         "power": 1.11
@@ -150,6 +162,7 @@
       "stats": {
         "defence": 1.39,
         "maxHp": 1235,
+        "multipliers.clashPower": 0.8,
         "power": 1.24
       }
     },
