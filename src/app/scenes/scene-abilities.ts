@@ -324,6 +324,7 @@ export class SceneAbilities implements AbilityHost {
       massKg: f.def.body.massKg,
       hp: f.combatant.hp,
       canAct: f.combatant.canAct,
+      facing: { x: f.aim.x, y: f.aim.y },
     }));
   }
 

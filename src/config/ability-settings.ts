@@ -280,6 +280,7 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.voltwing.intervalS': s('Voltwing seconds between bolts', 0.2, 20, 0.1),
     'delivery.voltwing.payload.damage': s('Voltwing bolt damage', 0, 500, 1),
     'delivery.voltwing.payload.stunS': s('Voltwing stun (s)', 0, 5, 0.1),
+    'delivery.voltwing.payload.stunImmuneS': s('Stun immunity after a Voltwing stun (s)', 0, 20, 0.5),
     'delivery.strikewing.intervalS': s('Strikewing seconds between shots', 0.1, 10, 0.05),
     'delivery.strikewing.payload.damage': s('Strikewing shot damage', 0, 500, 1),
     'delivery.razorwing.intervalS': s('Razorwing seconds between slashes', 0.1, 10, 0.05),

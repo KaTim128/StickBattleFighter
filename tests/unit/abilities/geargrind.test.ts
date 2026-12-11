@@ -6,7 +6,7 @@ import set from '../../../src/data/characters/geargrind/moveset.json';
 
 /** Geargrind (master plan section 4, fighter 5): the combat engineer; the owner's order after Psion, 21/11/2026. */
 function arena(foe = { x: 3, y: 0 }, extra: { id: string; x: number; y: number }[] = []) {
-  const me = { id: 'me', x: 0, y: 0, radiusM: 0.3, hittable: true };
+  const me = { id: 'me', x: 0, y: 0, radiusM: 0.3, hittable: true, facing: { x: 1, y: 0 } };
   const them = { id: 'foe', ...foe, radiusM: 0.3, hittable: true };
   const others = extra.map((e) => ({ ...e, radiusM: 0.3, hittable: true }));
   const nudges: { x: number; y: number }[] = [];
@@ -176,6 +176,91 @@ describe('Geargrind kit', () => {
       g.shieldBrokenS = 1;
       run(a, 3);
       expect(g.shieldHp).toBe(0);
+    });
+
+    it('Aegiswing stays directly in front of him and turns with him, never at his side', () => {
+      const a = arena({ x: 8, y: 0 });
+      const guard = GEARGRIND_KIT.ult.delivery.type === 'squadron' ? GEARGRIND_KIT.ult.delivery.aegiswing.guardM : 1.6;
+      deploy(a);
+      const g = a.world.squadron.drones.find((d) => d.role === 'aegiswing')!;
+      const offAxis = () => {
+        const dx = g.x - a.me.x;
+        const dy = g.y - a.me.y;
+        return {
+          along: dx * a.me.facing.x + dy * a.me.facing.y,
+          across: Math.abs(dx * a.me.facing.y - dy * a.me.facing.x),
+        };
+      };
+      run(a, 3);
+      for (const [fx, fy] of [
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+      ] as const) {
+        a.me.facing = { x: fx, y: fy };
+        for (let i = 0; i < 120; i++) {
+          a.me.x += fx * 0.05; // he is moving too
+          a.me.y += fy * 0.05;
+          a.world.update(1 / 60, a.host);
+        }
+        const o = offAxis();
+        expect(o.along, `in front (${fx},${fy})`).toBeGreaterThan(guard * 0.6);
+        expect(o.across, `not at his side (${fx},${fy})`).toBeLessThan(0.6);
+      }
+    });
+
+    it('the attackers keep circling the opponent: the ranged drone far out, the stunner and the melee drone close', () => {
+      const a = arena({ x: 9, y: 0 });
+      deploy(a);
+      run(a, 2.5);
+      const sums = new Map<string, { r: number; n: number; turn: number; last: number }>();
+      for (let i = 0; i < 6 * 60; i++) {
+        a.world.update(1 / 60, a.host);
+        for (const d of a.world.squadron.drones) {
+          if (d.role === 'aegiswing') continue;
+          const ang = Math.atan2(d.y - a.them.y, d.x - a.them.x);
+          const e = sums.get(d.role) ?? { r: 0, n: 0, turn: 0, last: ang };
+          let step = ang - e.last;
+          if (step > Math.PI) step -= 2 * Math.PI;
+          if (step < -Math.PI) step += 2 * Math.PI;
+          sums.set(d.role, {
+            r: e.r + Math.hypot(d.x - a.them.x, d.y - a.them.y),
+            n: e.n + 1,
+            turn: e.turn + step,
+            last: ang,
+          });
+        }
+      }
+      const mean = (r: string) => sums.get(r)!.r / sums.get(r)!.n;
+      for (const r of ['voltwing', 'strikewing', 'razorwing'])
+        expect(Math.abs(sums.get(r)!.turn), `${r} keeps going round`).toBeGreaterThan(1.5);
+      expect(mean('strikewing')).toBeGreaterThan(5);
+      expect(mean('strikewing')).toBeGreaterThan(mean('voltwing') + 1.5);
+      expect(mean('voltwing')).toBeLessThan(5);
+      expect(mean('razorwing')).toBeLessThan(mean('voltwing'));
+    });
+
+    it('a stunned opponent cannot be stunned again for a while, but still takes the damage', () => {
+      const a = arena({ x: 6, y: 0 });
+      deploy(a);
+      const d = GEARGRIND_KIT.ult.delivery;
+      const immune = d.type === 'squadron' ? (d.voltwing.payload.stunImmuneS ?? 0) : 0;
+      const stun = d.type === 'squadron' ? (d.voltwing.payload.stunS ?? 0) : 0;
+      expect(immune).toBeGreaterThan(0);
+      const at: number[] = [];
+      let bolts = 0;
+      for (let i = 0; i < 12 * 60; i++) {
+        const before = a.hits.length;
+        a.world.update(1 / 60, a.host);
+        for (const h of a.hits.slice(before)) {
+          if (h.stunS > 0) at.push(i / 60);
+          if (h.damage === 14) bolts++;
+        }
+      }
+      expect(at.length).toBeGreaterThan(0);
+      for (let i = 1; i < at.length; i++)
+        expect(at[i]! - at[i - 1]!, 'a breather between stuns').toBeGreaterThanOrEqual(stun + immune - 0.05);
+      expect(bolts, 'bolts that land while immune still hurt').toBeGreaterThan(at.length);
     });
 
     it('the squadron stays out for 12 seconds, and the drones have their own health: guardian most, melee medium, stunner least', () => {

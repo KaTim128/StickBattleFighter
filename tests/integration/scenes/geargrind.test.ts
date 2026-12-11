@@ -99,8 +99,13 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Dron
     me.combatant.stamina = 100;
     me.caster!.fillMeter();
     expect(scene.abilities!.tryCast(me, 'ult')).toBeNull();
-    run(2.5);
+    run(3);
     const squad = scene.abilities!.world.squadron;
+    const guard = squad.drones.find((d) => d.role === 'aegiswing')!;
+    const ahead = me.aim.x * (guard.x - me.x) + me.aim.y * (guard.y - me.y);
+    const side = Math.abs(me.aim.x * (guard.y - me.y) - me.aim.y * (guard.x - me.x));
+    expect(ahead, 'the guardian is out in front of him').toBeGreaterThan(0.8);
+    expect(side, 'and not at his side').toBeLessThan(0.7);
     expect(squad.drones.map((d) => d.role).sort()).toEqual(['aegiswing', 'razorwing', 'strikewing', 'voltwing']);
     const foeHp = foe.combatant.hp;
     run(8);

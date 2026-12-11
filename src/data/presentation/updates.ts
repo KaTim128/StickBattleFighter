@@ -17,6 +17,7 @@ export const UPDATES: readonly UpdateNote[] = [
       'Repulsion Blaster fires three energy blasts through his hands. The first two push back; the third hits harder and knocks the target down. Each has its own flash, sound and recoil.',
       'Siege Protocol: he kneels while a laser cannon unfolds over a long charge, then fires one huge piercing beam in a locked direction. It hits everyone on the line, and he cannot move or turn while it fires.',
       'Drone Squadron: four different drones drop in for 12 seconds and fight on their own, each with its own health (Aegiswing the toughest, Voltwing the most fragile). Voltwing stuns, Strikewing fires rapidly, Razorwing slashes in close, Aegiswing guards him with a shield that can break. They fly off when it ends, or vanish if he is defeated.',
+      'Drones now behave better: Aegiswing always holds directly in front of Geargrind and turns with him, Voltwing and Razorwing circle close to the opponent, and Strikewing circles at a distance. Someone stunned by Voltwing cannot be stunned again for 3 seconds afterwards.',
       'Quarrion Tectonic Cataclysm: the long cracks across the circle are gone, the pillars hit harder, and people thrown up now take fall damage when they land.',
     ],
   },

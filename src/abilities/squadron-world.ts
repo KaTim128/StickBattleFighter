@@ -15,7 +15,7 @@ export const SQUAD_ROLES: readonly SquadRole[] = ['voltwing', 'strikewing', 'raz
 export const SQUAD_HOVER_M = 1.7;
 export const SQUAD_SKY_M = 9;
 /** The farthest a drone strays from the caster, metres: they stay "associated with" him. */
-const LEASH_M = 11;
+const LEASH_M = 14;
 /** The least time between two shots from different drones, so the volleys come one after another instead of all at once. */
 const VOLLEY_GAP_S = 0.22;
 /** How close an enemy shot must come to a drone's body to wear it down, metres. */
@@ -24,6 +24,8 @@ const BODY_HIT_M = 0.5;
 const SHIELD_AHEAD_M = 1.5;
 const SHIELD_BEHIND_M = 0.5;
 /** Headings tried, in turn, when the straight way is blocked: radians either side. */
+/** How fast each attacker circles its foe, radians per second (opposite ways, the melee drone quickest). */
+const ORBIT_RAD_PER_S = { voltwing: 0.9, strikewing: -0.55, razorwing: 1.5 } as const;
 const DETOURS = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6];
 
 export interface SquadDrone {
@@ -57,6 +59,8 @@ export interface SquadDrone {
   shieldRestored: boolean;
   /** Seconds since the last shot or blow that landed on it (a flash). */
   hurtS: number;
+  /** Where it is on its circle round the foe, radians (it keeps circling: it never hangs still). */
+  orbitA: number;
 }
 
 const norm = (x: number, y: number): Vec2 => {
@@ -136,6 +140,7 @@ export class SquadronWorld {
         shieldBrokenS: 0,
         shieldRestored: false,
         hurtS: 9,
+        orbitA: a,
       });
     });
     host.emit({
@@ -339,39 +344,33 @@ export class SquadronWorld {
       const a = slot * (Math.PI / 2) + Math.PI / 4 + d.ageS * 0.35;
       return { x: owner.x + Math.cos(a) * 2.6, y: owner.y + Math.sin(a) * 2.6 };
     };
-    // The line from the foe back to the caster: the roles take their places round the foe by it, so they come in from different sides.
-    const base = foe ? norm(owner.x - foe.x, owner.y - foe.y) : { x: 1, y: 0 };
     let want: Vec2 = idle();
     let speed = 5;
     let face: Vec2 = foe ? norm(foe.x - d.x, foe.y - d.y) : { x: d.aimX, y: d.aimY };
+    if (d.role === 'voltwing' || d.role === 'strikewing' || d.role === 'razorwing') {
+      // Each circles the foe the whole time, at its own radius and pace and in its own direction, so the three keep changing places.
+      d.orbitA += ORBIT_RAD_PER_S[d.role] * dtS;
+    }
     if (d.role === 'voltwing' || d.role === 'strikewing') {
       const cfg = d.role === 'voltwing' ? s.voltwing : s.strikewing;
       speed = cfg.flyMps;
-      if (foe) {
-        const side = d.role === 'voltwing' ? 1.9 : -1.9;
-        const swing = Math.sin(d.ageS * (d.role === 'voltwing' ? 0.9 : 1.2)) * 0.45;
-        const v = rot(base, side + swing);
-        want = { x: foe.x + v.x * cfg.orbitM, y: foe.y + v.y * cfg.orbitM };
-      }
+      if (foe) want = { x: foe.x + Math.cos(d.orbitA) * cfg.orbitM, y: foe.y + Math.sin(d.orbitA) * cfg.orbitM };
       this.shoot(d, cfg, foe, host);
     } else if (d.role === 'razorwing') {
       speed = s.razorwing.speedMps;
       if (foe) {
-        const out = norm(d.x - foe.x, d.y - foe.y);
-        if (d.backoffS > 0) {
-          want = { x: d.x + out.x * 3, y: d.y + out.y * 3 };
-          speed = s.razorwing.speedMps * 0.8;
-        } else {
-          want = { x: foe.x + out.x * (s.razorwing.reachM * 0.7), y: foe.y + out.y * (s.razorwing.reachM * 0.7) };
-        }
+        const r = d.backoffS > 0 ? s.razorwing.reachM * 2.4 : s.razorwing.reachM * 0.8;
+        want = { x: foe.x + Math.cos(d.orbitA) * r, y: foe.y + Math.sin(d.orbitA) * r };
         this.slash(d, foe, host);
       }
     } else {
+      // The guardian: always straight in front of him, turning with him like a shield held out ahead.
       speed = s.aegiswing.speedMps;
-      const threat = this.threatDir(owner, foe);
-      if (threat) {
-        want = { x: owner.x + threat.x * s.aegiswing.guardM, y: owner.y + threat.y * s.aegiswing.guardM };
-        face = threat;
+      const ahead = owner.facing ?? this.threatDir(owner, foe);
+      if (ahead) {
+        const f = norm(ahead.x, ahead.y);
+        want = { x: owner.x + f.x * s.aegiswing.guardM, y: owner.y + f.y * s.aegiswing.guardM };
+        face = f;
       }
     }
     // Never stray far from the caster.

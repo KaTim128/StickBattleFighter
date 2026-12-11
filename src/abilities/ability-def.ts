@@ -36,6 +36,8 @@ export interface AbilityPayload {
   readonly falloff?: DamageFalloff;
   /** Stuns the target this long after it lands (Crushing Strike). */
   readonly stunS?: number;
+  /** After this stun lands, the target cannot be stunned by any ability for this many seconds more (Voltwing: no endless stun loop); the damage still lands. */
+  readonly stunImmuneS?: number;
   /**
    * The hit deals its damage (and push) without the usual flinch or fall: Shroud's stabs never stun
    * or knock down, so repeated stabbing cannot lock a target (master plan B6).

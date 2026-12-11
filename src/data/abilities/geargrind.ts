@@ -219,7 +219,7 @@ export const GEARGRIND_KIT: AbilityKit = {
     name: 'Drone Squadron',
     label: 'SQUADRON',
     description:
-      'Calls down four combat drones that fly on their own for {delivery.durationS|secs}. Voltwing fires electric bolts that stun for {delivery.voltwing.payload.stunS|secs}. Strikewing keeps up steady fire. Razorwing hunts the nearest opponent and slashes. Aegiswing places itself between him and incoming shots and shields him from up to {delivery.aegiswing.shieldHp} damage before the shield breaks. Enemy shots can bring a drone down, and they all leave when he falls.',
+      'Calls down four combat drones that fly on their own for {delivery.durationS|secs}. Voltwing circles close to the opponent firing electric bolts that stun for {delivery.voltwing.payload.stunS|secs}; whoever it stuns cannot be stunned again for {delivery.voltwing.payload.stunImmuneS|secs} after. Strikewing circles at a distance with steady fire. Razorwing circles in close and slashes. Aegiswing stays directly in front of him, turning as he turns, and shields him from up to {delivery.aegiswing.shieldHp} damage before the shield breaks. Enemy shots can bring a drone down, and they all leave when he falls.',
     icon: 'drone-squadron',
     slot: 'ult',
     staminaCost: 0,
@@ -243,8 +243,8 @@ export const GEARGRIND_KIT: AbilityKit = {
         speedMps: 15,
         radiusM: 0.3,
         flyMps: 6,
-        orbitM: 6.5,
-        payload: { damage: 14, knockbackMps: 1, heavy: false, strength: 100, stunS: 0.9, gadget: true },
+        orbitM: 3.6,
+        payload: { damage: 14, knockbackMps: 1, heavy: false, strength: 100, stunS: 0.9, stunImmuneS: 3, gadget: true },
       },
       strikewing: {
         hp: 45,
@@ -252,8 +252,8 @@ export const GEARGRIND_KIT: AbilityKit = {
         intervalS: 0.45,
         speedMps: 18,
         radiusM: 0.18,
-        flyMps: 5.5,
-        orbitM: 7.5,
+        flyMps: 7,
+        orbitM: 8.5,
         payload: { damage: 8, knockbackMps: 1, heavy: false, strength: 100, noFlinch: true, gadget: true },
       },
       razorwing: {
@@ -266,8 +266,8 @@ export const GEARGRIND_KIT: AbilityKit = {
       },
       aegiswing: {
         hp: 120,
-        speedMps: 8,
-        guardM: 1.7,
+        speedMps: 12,
+        guardM: 1.6,
         shieldHp: 90,
         shieldHalfM: 1.3,
         brokenS: 6,

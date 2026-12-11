@@ -47,6 +47,8 @@ export interface AbilityTarget {
   /** Health now, and whether it can act (not stunned, knocked down or KO): Vigorous Infection breaks when its biter is hurt enough or put out. */
   readonly hp?: number;
   readonly canAct?: boolean;
+  /** The way it faces (unit vector): Geargrind's Aegiswing holds itself right in front of him. */
+  readonly facing?: Vec2;
 }
 
 export type FxKind = 'cast' | 'release' | 'impact' | 'telegraph' | 'fizzle' | 'drain';
@@ -852,6 +854,8 @@ export class AbilityWorld {
   constructor(private readonly rng: () => number = Math.random) {}
   /** A lifted target cannot be lifted again until this time (Floating Prison's anti-lock rule), world seconds. */
   private readonly liftImmuneUntilS = new Map<string, number>();
+  /** Targets that were just stunned by an ability with `stunImmuneS`: no ability can stun them again until this time (simulation seconds). */
+  private readonly stunImmuneUntilS = new Map<string, number>();
   private nowS = 0;
 
   /** World seconds so far. */
@@ -2666,7 +2670,12 @@ export class AbilityWorld {
     abilityId?: string,
     def?: AbilityDef,
   ): boolean {
+    // Stun immunity: a stunned target gets a breather. The blow still hurts, but cannot stun until the immunity runs out.
+    const stunImmune = (this.stunImmuneUntilS.get(targetId) ?? 0) > this.nowS;
+    if (payload.stunImmuneS && payload.stunS && stunImmune) payload = { ...payload, stunS: 0 };
     const landed = host.hitFighter(casterId, targetId, payload, dir, hitFlash);
+    if (landed && payload.stunImmuneS && payload.stunS && !stunImmune)
+      this.stunImmuneUntilS.set(targetId, this.nowS + payload.stunS + payload.stunImmuneS);
     if (landed && payload.hookLeap && def) this.startHookLeap(host, casterId, targetId, def, payload.hookLeap);
     if (landed && payload.pull) {
       for (let i = this.actions.length - 1; i >= 0; i--) {
