@@ -262,22 +262,35 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       scenes.clear();
     });
 
-    it('the walls are separate, with clear gaps: each is solid, the gaps between are open, whoever stood where one rose is knocked down and set clear, and all sink away', async () => {
+    it('the ridge is four overlapping peaks with no gap, each bigger than the last; whoever it reaches is struck once and thrown up and away, and it all sinks away', async () => {
       const { run, stone, me, foe, hpLost, release, scenes, scene } = await setup('training-dummy', 6);
-      release(KIT.a3, { x: foe.x, y: foe.y });
-      run(1.2);
-      const line = stone.lines[0]!;
       const d = KIT.a3.delivery;
       if (d.type !== 'groundStep') throw new Error('Ground Step is a groundStep');
-      expect(d.segM - d.wallM).toBeGreaterThan(0.8); // a clear gap between walls
-      // The dummy stood where a wall rose: it was struck, knocked down, and is not left inside the stone.
+      expect(d.steps).toBe(4);
+      expect(d.wallM).toBeGreaterThan(d.segM + 0.5); // bases overlap: nothing between them
+      expect(d.tiltDeg).toBeGreaterThanOrEqual(35);
+      expect(d.tiltDeg).toBeLessThanOrEqual(45);
+      for (let i = 1; i < d.peakScales.length; i++) expect(d.peakScales[i]!).toBeGreaterThan(d.peakScales[i - 1]!);
+      const before = { x: foe.x, y: foe.y };
+      release(KIT.a3, { x: foe.x, y: foe.y });
+      let peakHeight = 0;
+      let hits = 0;
+      let last = foe.combatant.hp;
+      for (let i = 0; i < 1.4 * 60; i++) {
+        run(STEP);
+        peakHeight = Math.max(peakHeight, foe.abilityLift);
+        if (foe.combatant.hp < last) hits++;
+        last = foe.combatant.hp;
+      }
+      const line = stone.lines[0]!;
+      expect(line.slabs).toHaveLength(4);
+      // One damage event for the whole ridge (a later peak never re-hits), and he was thrown up and carried along the line, not left behind.
       expect(hpLost()).toBeGreaterThan(20);
-      expect(foe.combatant.state === 'knockdown' || foe.combatant.state === 'gettingUp').toBe(true);
-      const hit = line.slabs.find((s) => Math.abs((foe.x - s.x) * line.dirX + (foe.y - s.y) * line.dirY) < 3)!;
-      const along = Math.abs((foe.x - hit.x) * line.dirX + (foe.y - hit.y) * line.dirY);
-      const across = Math.abs(-(foe.x - hit.x) * line.dirY + (foe.y - hit.y) * line.dirX);
-      expect(along > d.wallM * 0.5 || across > d.widthM * 0.5).toBe(true);
-      run(0.6);
+      expect(hpLost()).toBeLessThan(d.steps * 34);
+      expect(hits).toBeLessThanOrEqual(2);
+      expect(peakHeight).toBeGreaterThan(1);
+      const away = (foe.x - before.x) * line.dirX + (foe.y - before.y) * line.dirY;
+      expect(away).toBeGreaterThan(0.3);
       const px = -line.dirY;
       const py = line.dirX;
       const crossAt = (distAlong: number) => {
@@ -285,9 +298,8 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
         const cy = line.originY + line.dirY * distAlong;
         return scene.abilities!.blocked({ x: cx - px * 3, y: cy - py * 3 }, { x: cx + px * 3, y: cy + py * 3 });
       };
-      // A body-wide ray across the middle of a wall is stopped; across the gap between two walls it is clear.
-      expect(crossAt(d.startM + d.segM)).not.toBeNull();
-      expect(crossAt(d.startM + d.segM * 1.5)).toBeNull();
+      // A ray across the ridge is stopped at every point along it, the joins between peaks included.
+      for (let m = 0; m < d.steps - 1; m++) expect(crossAt(d.startM + d.segM * (m + 0.5))).not.toBeNull();
       expect(Math.hypot(me.x - line.originX, me.y - line.originY)).toBeLessThan(0.05);
       run(4);
       expect(stone.lines).toHaveLength(0);
@@ -404,6 +416,28 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
         } else if (rose && foe.abilityLift === 0) landingLoss = hpLost() - beforeLanding;
       }
       expect(landingLoss).toBeGreaterThan(20);
+      scenes.clear();
+    });
+
+    it('a rock that strikes him pulls him toward the exact centre of the radius, whichever side the rock rose on', async () => {
+      const { run, stone, foe, release, scenes } = await setup('training-dummy', 5, 13, {}, false);
+      release(KIT.ult, { x: foe.x, y: foe.y });
+      run(0.1);
+      const q = stone.quakes[0]!;
+      // Every ordinary pillar well off the middle, tried from its own side.
+      const sides = q.pillars.filter((p) => !p.big && Math.hypot(p.x - q.x, p.y - q.y) > 2);
+      expect(sides.length).toBeGreaterThan(1);
+      for (const p of sides.slice(0, 2)) {
+        const before = Math.hypot(p.x - q.x, p.y - q.y);
+        let landed = false;
+        for (let i = 0; i < 7 * 60 && !landed; i++) {
+          if (p.phase === 'wait') foe.placeAt({ x: p.x, y: p.y });
+          run(STEP);
+          if (p.phase !== 'wait') landed = true;
+        }
+        run(0.6);
+        expect(Math.hypot(foe.x - q.x, foe.y - q.y)).toBeLessThan(before - 0.8);
+      }
       scenes.clear();
     });
 

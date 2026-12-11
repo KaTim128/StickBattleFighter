@@ -156,6 +156,8 @@ export interface Cataclysm {
   readonly y: number;
   ageS: number;
   readonly pillars: StonePillar[];
+  /** Opponents a rock has struck: each is drawn to (x, y) until `leftS` runs out or it arrives (owner, 14/12/2026). */
+  readonly pulls: { id: string; leftS: number }[];
 }
 
 /** A small repeatable dice (mulberry32) seeded from the number of the cast: the same on every machine. */
@@ -169,6 +171,10 @@ function castDice(n: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** The pull toward the middle of the Cataclysm stops this close to it, and never exceeds this speed. */
+const CATACLYSM_PULL_STOP_M = 0.3;
+const CATACLYSM_PULL_MAX_MPS = 14;
 
 const norm = (v: Vec2): Vec2 => {
   const l = Math.hypot(v.x, v.y);
@@ -451,7 +457,7 @@ export class StoneWorld {
           phase: 'wait',
           phaseS: 0,
         });
-        this.quakes.push({ casterId, def, spec: d, x: spot.x, y: spot.y, ageS: 0, pillars });
+        this.quakes.push({ casterId, def, spec: d, x: spot.x, y: spot.y, ageS: 0, pillars, pulls: [] });
         host.emit({
           kind: 'telegraph',
           ability: def.id,
@@ -825,15 +831,19 @@ export class StoneWorld {
         y: cy,
         radiusM: d.widthM,
       });
-      // Whoever stands where the rock rises is struck once and thrown out of it through the thin way (into the gap on the side they were on); a body that
-      // dodges is still set down just outside the wall, so nobody is ever left inside the solid.
+      // One sweeping hit: the peaks overlap, so the ridge is a single unbroken box that advances. Whoever it reaches is struck once, thrown up and
+      // shoved on along the line (never re-hit by the next peak, so no jitter); a body that cannot be struck (guarding, immune) is still set down
+      // just ahead of the rock, so nobody is left inside the solid.
       const half = d.wallM * 0.5;
+      const out = { x: l.dirX, y: l.dirY };
       for (const f of this.enemies(l.casterId, host)) {
         if (boxDistance(cx, cy, l.dirX, l.dirY, half, d.widthM * 0.5, f.x, f.y) >= f.radiusM) continue;
-        const side = (f.x - cx) * l.dirX + (f.y - cy) * l.dirY >= 0 ? 1 : -1;
-        const out = { x: l.dirX * side, y: l.dirY * side };
-        if (!l.struck.has(f.id) && this.strike(host, l.casterId, l.def, f, l.def.payload, out)) l.struck.add(f.id);
-        host.nudge?.(f.id, { x: out.x * 8, y: out.y * 8 });
+        if (l.struck.has(f.id)) continue;
+        if (this.strike(host, l.casterId, l.def, f, l.def.payload, out)) {
+          l.struck.add(f.id);
+          this.lift(l.casterId, l.def, out, f, { liftS: d.liftS, liftM: d.liftM, fallDamage: 0 }, host);
+          host.nudge?.(f.id, { x: out.x * d.shoveMps, y: out.y * d.shoveMps });
+        } else host.nudge?.(f.id, { x: out.x * 8, y: out.y * 8 });
       }
       // Furniture and doors where it rises are knocked about or broken by the same blow.
       host.hitEnvironment(
@@ -977,6 +987,18 @@ export class StoneWorld {
     const d = q.spec;
     q.ageS += dtS;
     let alive = false;
+    for (let i = q.pulls.length - 1; i >= 0; i--) {
+      const u = q.pulls[i]!;
+      u.leftS -= dtS;
+      const t = host.fighters().find((f) => f.id === u.id);
+      const dist = t ? Math.hypot(q.x - t.x, q.y - t.y) : 0;
+      if (!t?.hittable || u.leftS <= 0 || dist < CATACLYSM_PULL_STOP_M) {
+        q.pulls.splice(i, 1);
+        continue;
+      }
+      const speed = Math.min(CATACLYSM_PULL_MAX_MPS, dist / Math.max(u.leftS, dtS));
+      host.nudge?.(t.id, { x: ((q.x - t.x) / dist) * speed, y: ((q.y - t.y) / dist) * speed });
+    }
     for (const p of q.pillars) {
       if (p.phase === 'wait' && q.ageS >= p.atS) {
         p.phase = 'erupt';
@@ -996,8 +1018,12 @@ export class StoneWorld {
           : q.def.payload;
         for (const t of this.enemies(q.casterId, host)) {
           if (Math.hypot(t.x - p.x, t.y - p.y) > p.radiusM + t.radiusM * 0.5) continue;
-          const dir = norm({ x: t.x - p.x, y: t.y - p.y });
-          if (!this.strike(host, q.casterId, q.def, t, payload, dir)) continue;
+          // The blow lands from the pillar, but the body is drawn to the exact centre of the radius, whichever side the rock was on.
+          const dir = norm({ x: q.x - t.x, y: q.y - t.y });
+          if (!this.strike(host, q.casterId, q.def, t, payload, norm({ x: t.x - p.x, y: t.y - p.y }))) continue;
+          const old = q.pulls.find((u) => u.id === t.id);
+          if (old) old.leftS = d.liftS;
+          else q.pulls.push({ id: t.id, leftS: d.liftS });
           this.lift(
             q.casterId,
             q.def,

@@ -12,6 +12,17 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '14/12/2026',
+    title:
+      'Quarrion: a mountain ridge for Ground Step, a mountain Ground Wall, smooth cannon rocks and a pulling ultimate',
+    items: [
+      'Ground Step now heaves up one unbroken mountain ridge of four overlapping peaks, each bigger than the last and leaning at the enemy, with glowing seams, rubble and dust along the ground. It hits once and throws the target up and away.',
+      'Ground Wall is a towering rock mountain with uneven peaks and jagged crags instead of a flat wall.',
+      'Ground Cannons are smooth, naturally shaded rocks with no stripes or markings.',
+      "Tectonic Cataclysm: any rock that strikes an opponent now pulls them toward the exact centre of the ultimate's circle, whichever side the rock rose on.",
+    ],
+  },
+  {
+    date: '14/12/2026',
     title: 'Quarrion: a Ground Wall that launches and Ground Cannons that collapse when he is hit',
     items: [
       'Ultimates can no longer start themselves again: the blows an ultimate lands do not recharge it, so it only comes back after it has been charged again and used on purpose.',

@@ -37,7 +37,11 @@ const DUST = 0x9b8f7c;
 const ease = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 const clamp01 = (k: number): number => Math.min(1, Math.max(0, k));
 
-/** A rough boulder: an irregular rounded body with a lit side, a dark underside and a few chips. `look` picks its shape. */
+/**
+ * A rock cannon's boulder (owner, 14/12/2026): one solid, naturally rounded stone with soft shading, with no outline, facet lines, strata or chips. A
+ * slightly lumpy body (its `look` fixes the shape) is built from a dark base, a mid-tone body nudged toward the light and a soft highlight, so it reads as a
+ * smooth lit rock rather than a segmented object.
+ */
 function boulder(
   g: Graphics,
   P: Project,
@@ -49,41 +53,26 @@ function boulder(
   spin: number,
 ): void {
   const c = P(x, y, z);
-  // A lump of broken rock: a jagged outline of uneven vertices (its `look` fixes the shape), split into lit and shadowed facets with strata and chips.
-  const n = 11;
-  const pts: Point[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + spin;
-    const wob = 0.72 + 0.42 * jitter(look * 7 + 3, i);
-    pts.push({ x: c.x + Math.cos(a) * r * wob, y: c.y + Math.sin(a) * r * wob * 0.92 });
-  }
-  const flat = pts.flatMap((q) => [q.x, q.y]);
-  g.poly(flat).fill({ color: SIDE_B });
-  const hub = { x: c.x - r * 0.12, y: c.y - r * 0.18 };
-  for (let i = 0; i < n; i++) {
-    const a = pts[i]!;
-    const b = pts[(i + 1) % n]!;
-    // Facets facing the upper left catch the light; the ones turned away fall into shadow.
-    const mid = Math.atan2((a.y + b.y) / 2 - c.y, (a.x + b.x) / 2 - c.x);
-    const facing = Math.cos(mid - Math.PI * 1.25);
-    const color = facing > 0.55 ? TOP : facing > 0 ? 0x9b8e7a : facing > -0.5 ? SIDE_A : DARK;
-    g.poly([a.x, a.y, b.x, b.y, hub.x, hub.y]).fill({ color });
-    g.moveTo(hub.x, hub.y).lineTo(a.x, a.y).stroke({ width: 0.014, color: OUTLINE, alpha: 0.5 });
-  }
-  g.poly(flat).stroke({ width: 0.03, color: OUTLINE, alpha: 0.95, join: 'round' });
-  // Two strata cracks across the body and a chipped corner.
-  for (let i = 0; i < 2; i++) {
-    const a = pts[(2 + i * 4 + look) % n]!;
-    const b = pts[(5 + i * 4 + look) % n]!;
-    g.moveTo(a.x, a.y)
-      .lineTo((a.x + b.x) / 2 + r * 0.1, (a.y + b.y) / 2 - r * 0.06)
-      .lineTo(b.x, b.y)
-      .stroke({ width: 0.016, color: OUTLINE, alpha: 0.6, join: 'round' });
-  }
-  const chip = pts[(look + 1) % n]!;
-  g.poly([chip.x, chip.y, chip.x + r * 0.22, chip.y + r * 0.1, chip.x + r * 0.08, chip.y + r * 0.26]).fill({
-    color: SIDE_A,
-  });
+  const n = 18;
+  const blob = (scale: number, dx: number, dy: number): number[] => {
+    const out: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + spin;
+      // Low, gentle bumps only: a natural rounded stone, not a spiky polygon.
+      const wob =
+        1 +
+        0.1 * Math.sin(a * 2 + look * 1.7) +
+        0.06 * Math.sin(a * 3 + look * 3.1) +
+        (jitter(look * 7 + 3, i) - 0.5) * 0.05;
+      out.push(c.x + dx + Math.cos(a) * r * wob * scale, c.y + dy + Math.sin(a) * r * wob * scale * 0.94);
+    }
+    return out;
+  };
+  g.poly(blob(1, 0, 0)).fill({ color: DARK });
+  g.poly(blob(0.94, -r * 0.03, -r * 0.04)).fill({ color: SIDE_B });
+  g.poly(blob(0.78, -r * 0.1, -r * 0.13)).fill({ color: SIDE_A });
+  g.poly(blob(0.52, -r * 0.2, -r * 0.24)).fill({ color: 0x9b8e7a });
+  g.poly(blob(0.26, -r * 0.3, -r * 0.34)).fill({ color: TOP, alpha: 0.9 });
 }
 
 /** Cracks across a prism's face, more of them the more it is worn down. */
@@ -154,7 +143,26 @@ function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall, t: n
       rise * (1 - crumble),
       seedOf(w.homeId),
     );
-  rockWall(g, P, { x: w.x, y: w.y }, dir, d.thicknessM / 2, w.widthM / 2, Math.max(0.05, (h / full) * 1.15), seed);
+  rockWall(g, P, { x: w.x, y: w.y }, dir, d.thicknessM / 2, w.widthM / 2, Math.max(0.05, (h / full) * 1.7), seed, {
+    n: 15,
+    mountain: true,
+  });
+  // Loose crags and rubble banked against its foot tie the summits into one mass of bedrock emerging from the ground.
+  if (rise > 0.3)
+    for (let i = 0; i < 3; i++) {
+      const u = (i - 1) * 0.36 * w.widthM;
+      const back = i === 1 ? -0.12 : 0.1;
+      rockWall(
+        g,
+        P,
+        { x: w.x + dir.x * back + px * u, y: w.y + dir.y * back + py * u },
+        dir,
+        d.thicknessM * 0.42,
+        w.widthM * 0.14,
+        Math.max(0.05, (h / full) * 0.55),
+        seed + 40 + i,
+      );
+    }
   if (hurt > 0) {
     const half = w.widthM / 2;
     const quad = [
@@ -315,6 +323,8 @@ function rockWall(
   halfAcross: number,
   k: number,
   seed: number,
+  /** `mountain`: several uneven summits and deep saddles between them (Ground Wall) instead of the single swell of a plain wall. */
+  opts: { n?: number; mountain?: boolean } = {},
 ): void {
   const px = -dir.y;
   const py = dir.x;
@@ -323,17 +333,27 @@ function rockWall(
     const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453;
     return v - Math.floor(v);
   };
-  const N = 9;
+  const N = opts.n ?? 9;
+  const summits = opts.mountain
+    ? Array.from({ length: 4 }, (_, j) => ({
+        u: (j + 0.5 + (rnd(j + 500) - 0.5) * 0.5) / 4,
+        h: (j === 1 || j === 2 ? 1.25 : 0.85) * (0.8 + 0.4 * rnd(j + 510)),
+        w: 0.2 + 0.1 * rnd(j + 520),
+      }))
+    : [];
   // Positions across the width (slightly uneven), each with a peak height and how far in from the foot it stands.
   const cols = Array.from({ length: N }, (_, i) => {
     const u = i / (N - 1);
     const b = -halfAcross + u * 2 * halfAcross + (i > 0 && i < N - 1 ? (rnd(i) - 0.5) * 0.22 : 0);
     const bulge = Math.sin(u * Math.PI) ** 0.7; // a mountain: tall in the middle, falling away to both ends
-    const h = (0.55 + 0.75 * bulge) * (0.62 + 0.55 * rnd(i + 20)) * k;
+    const range = summits.reduce((m, sm) => Math.max(m, sm.h * Math.max(0, 1 - Math.abs(u - sm.u) / sm.w)), 0);
+    const h = opts.mountain
+      ? (0.22 + range * 1.1) * (0.82 + 0.36 * rnd(i + 20)) * (i % 2 ? 0.92 : 1) * k
+      : (0.55 + 0.75 * bulge) * (0.62 + 0.55 * rnd(i + 20)) * k;
     return {
       b,
       h: Math.max(0.12 * k, h),
-      inA: halfAlong * (0.1 + 0.4 * rnd(i + 40)),
+      inA: halfAlong * (opts.mountain ? 0.35 + 0.5 * rnd(i + 40) : 0.1 + 0.4 * rnd(i + 40)),
       wobble: (rnd(i + 60) - 0.5) * 0.2,
     };
   });
@@ -411,27 +431,118 @@ function rockWall(
   }
 }
 
-function drawLine(f: Graphics, P: Project, layer: StoneLayer, l: StoneLine): void {
+/**
+ * Ground Step's ridge (owner, 14/12/2026): one unbroken mountain heaved up peak by peak. Every peak is a faceted rock mass whose base overlaps its
+ * neighbours', each taller than the last, all leaning forward toward the enemy and surging up out of the floor. Glowing fissures run between them, smaller
+ * crags and rubble fill the joins and the flanks, and a continuous band of dust trails along the ground line, so it reads as one slab of uplifted bedrock.
+ */
+function drawLine(f: Graphics, P: Project, layer: StoneLayer, l: StoneLine, t: number): void {
   const d = l.spec;
   const dir = { x: l.dirX, y: l.dirY };
+  const px = -dir.y;
+  const py = dir.x;
+  const lean = Math.tan((d.tiltDeg * Math.PI) / 180);
+  const scaleOf = (i: number): number => d.peakScales[Math.min(i, d.peakScales.length - 1)] ?? 1;
+  // The dust band along the contact line of both flanks and the leading edge, thickest where the ridge is newest.
   for (let i = 0; i < l.slabs.length; i++) {
     const s = l.slabs[i]!;
-    const rise = ease(s.ageS / 0.14);
-    const sink = clamp01((s.ageS - d.lingerS) / 0.4);
-    const k = rise * (1 - sink);
-    puff(f, s.x, s.y, 0.5 + 0.4 * (1 - rise), 0.8 * (1 - clamp01(s.ageS / 0.5)));
+    const fresh = 1 - clamp01(s.ageS / 0.9);
+    const dust = 0.55 * fresh + 0.2 * (1 - clamp01((s.ageS - d.lingerS) / 0.4));
+    if (dust <= 0.02) continue;
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 3; j++) {
+        const along = (j - 1) * d.segM * 0.5;
+        puff(
+          f,
+          s.x + dir.x * along + px * side * d.widthM * 0.55,
+          s.y + dir.y * along + py * side * d.widthM * 0.55,
+          0.45 + 0.25 * fresh + 0.06 * j,
+          dust,
+        );
+      }
+    }
+  }
+  // Floor first: shadow, upheaved ground, cracks and the glowing fissures between peaks.
+  for (let i = 0; i < l.slabs.length; i++) {
+    const s = l.slabs[i]!;
+    const k = ease(s.ageS / 0.22) * (1 - clamp01((s.ageS - d.lingerS) / 0.4));
     if (k < 0.04) continue;
-    const g = layer({ x: s.x, y: s.y });
-    // A soft contact shadow lying along the wall (turned with it), never a loose shape beside it.
     const shade = Array.from({ length: 16 }, (_, j) => {
       const a = (j / 16) * Math.PI * 2;
-      const u = Math.cos(a) * (d.wallM * 0.5 + 0.18);
-      const v = Math.sin(a) * (d.widthM * 0.5 + 0.1);
+      const u = Math.cos(a) * (d.wallM * 0.5 + 0.25);
+      const v = Math.sin(a) * (d.widthM * 0.5 + 0.15);
       return [s.x + dir.x * u - dir.y * v, s.y + dir.y * u + dir.x * v];
     }).flat();
-    f.poly(shade).fill({ color: 0x000000, alpha: 0.2 * k });
+    f.poly(shade).fill({ color: 0x000000, alpha: 0.22 * k });
     groundBreak(f, { x: s.x, y: s.y }, dir, d.wallM * 0.5, d.widthM * 0.5, k, s.index + 1);
-    rockWall(g, P, { x: s.x, y: s.y }, dir, d.wallM * 0.5, d.widthM * 0.5, k, s.index + 1);
+    if (i > 0) {
+      // A glowing seam where this peak meets the last: a jagged line across the ridge that pulses with the heat below.
+      const prev = l.slabs[i - 1]!;
+      const mx = (s.x + prev.x) / 2;
+      const my = (s.y + prev.y) / 2;
+      const glow = (0.55 + 0.35 * Math.sin(t * 9 + i)) * k;
+      let first = true;
+      for (let j = 0; j <= 8; j++) {
+        const u = (j / 8 - 0.5) * d.widthM * 0.9;
+        const wob = (jitter(s.index * 11 + 3, j) - 0.5) * 0.3;
+        const x = mx + px * u + dir.x * wob;
+        const y = my + py * u + dir.y * wob;
+        if (first) f.moveTo(x, y);
+        else f.lineTo(x, y);
+        first = false;
+      }
+      f.stroke({ width: 0.2, color: 0xff9a3c, alpha: 0.28 * glow, join: 'round' });
+      first = true;
+      for (let j = 0; j <= 8; j++) {
+        const u = (j / 8 - 0.5) * d.widthM * 0.9;
+        const wob = (jitter(s.index * 11 + 3, j) - 0.5) * 0.3;
+        const x = mx + px * u + dir.x * wob;
+        const y = my + py * u + dir.y * wob;
+        if (first) f.moveTo(x, y);
+        else f.lineTo(x, y);
+        first = false;
+      }
+      f.stroke({ width: 0.06, color: 0xffe08a, alpha: 0.85 * glow, join: 'round' });
+    }
+  }
+  // Then the rock itself, the smallest peak first so a taller one in front is drawn over it.
+  for (let i = 0; i < l.slabs.length; i++) {
+    const s = l.slabs[i]!;
+    const rise = ease(s.ageS / 0.22);
+    const sink = clamp01((s.ageS - d.lingerS) / 0.4);
+    const k = rise * (1 - sink);
+    if (k < 0.04) continue;
+    const g = layer({ x: s.x, y: s.y });
+    // It surges up and forward: starting low and behind, leaning further over as it rises.
+    const surge = (1 - rise) * -0.9;
+    const c = { x: s.x + dir.x * surge, y: s.y + dir.y * surge };
+    const Pl: Project = (x, y, z = 0) => P(x + dir.x * z * lean * rise, y + dir.y * z * lean * rise, z);
+    const scale = scaleOf(s.index);
+    rockWall(g, Pl, c, dir, d.wallM * 0.5, d.widthM * 0.5, k * scale * 1.5, s.index + 1);
+    // Secondary crags and rubble: a small spur on each flank at every join, and a ring of tiny rocks along the leading foot.
+    for (const side of [-1, 1]) {
+      rockWall(
+        g,
+        Pl,
+        {
+          x: c.x + dir.x * d.segM * 0.5 + px * side * d.widthM * 0.42,
+          y: c.y + dir.y * d.segM * 0.5 + py * side * d.widthM * 0.42,
+        },
+        dir,
+        d.wallM * 0.2,
+        d.widthM * 0.14,
+        k * scale * 0.7,
+        s.index * 5 + 20 + (side > 0 ? 1 : 0),
+      );
+    }
+    for (let j = 0; j < 4; j++) {
+      const u = (jitter(s.index * 3 + 1, j) - 0.5) * d.widthM * 1.1;
+      const o = P(c.x + dir.x * (d.wallM * 0.5 + 0.1) + px * u, c.y + dir.y * (d.wallM * 0.5 + 0.1) + py * u, 0);
+      const r = (0.07 + 0.08 * jitter(s.index * 3 + 2, j)) * k;
+      g.poly([o.x - r, o.y, o.x - r * 0.2, o.y - r * 1.1, o.x + r, o.y - r * 0.3, o.x + r * 0.6, o.y + r * 0.4]).fill({
+        color: j % 2 ? SIDE_A : SIDE_B,
+      });
+    }
   }
 }
 
@@ -611,7 +722,7 @@ export function drawStone(
   layer: StoneLayer,
 ): void {
   for (const w of world.walls) drawWall(f, P, layer, w, t);
-  for (const l of world.lines) drawLine(f, P, layer, l);
+  for (const l of world.lines) drawLine(f, P, layer, l, t);
   for (const fist of world.fists) drawFist(f, P, layer, fist, t);
   for (const h of world.hands) drawHands(f, P, layer, h, t);
   for (const q of world.quakes) {

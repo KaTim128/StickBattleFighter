@@ -1512,21 +1512,31 @@ export interface RockCannonsDelivery {
 }
 
 /**
- * Ground Step (Quarrion): he stays where he is and stamps `steps` times, `stepS` apart. Each stamp throws up a separate rocky wall `segM` further along the one
- * straight line toward where he aimed (the first `startM` from him), each `wallM` thick along the line and `widthM` across it, so a clear gap of
- * `segM - wallM` lies between neighbours (owner, 12/12/2026). Whoever stands in a wall as it rises takes the payload once and is thrown clear. The walls
- * stand for `lingerS` and then sink.
+ * Ground Step (Quarrion): he stays where he is and stamps `steps` times, `stepS` apart. Each stamp heaves up one more peak of a single mountain ridge, `segM`
+ * further along the straight line toward where he aimed (the first `startM` from him). Every peak's base is `wallM` long (longer than `segM`, so neighbours
+ * overlap and the ridge has no gap) and `widthM` across, and each is bigger than the last (`peakScales`). They lean `tiltDeg` toward the enemy. The ridge
+ * is one sweeping hit: whoever stands where it rises takes the payload once, is thrown `liftM` up over `liftS` and shoved along the line away from him
+ * (owner, 14/12/2026). The ridge stands for `lingerS` and then sinks.
  */
 export interface GroundStepDelivery {
   readonly type: 'groundStep';
   readonly steps: number;
   readonly stepS: number;
   readonly segM: number;
-  /** How thick each wall is along the line; the rest of `segM` is the gap between walls. */
+  /** How long each peak's base is along the line; bigger than `segM`, so neighbours overlap. */
   readonly wallM: number;
   readonly startM: number;
   readonly widthM: number;
   readonly lingerS: number;
+  /** Each peak's size against the first one's base, smallest to the towering last one; one entry per step. */
+  readonly peakScales: readonly number[];
+  /** How far every peak leans toward the enemy, in degrees. */
+  readonly tiltDeg: number;
+  /** The throw: up over `liftS` seconds to `liftM` metres (the fall does no extra damage). */
+  readonly liftS: number;
+  readonly liftM: number;
+  /** How fast the ridge shoves the struck body along the line, metres per second. */
+  readonly shoveMps: number;
 }
 
 /**
