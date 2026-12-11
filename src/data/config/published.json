@@ -30,15 +30,19 @@
     },
     "goliath": {
       "stats": {
-        "power": 1.2,
-        "maxHp": 1250
+        "power": 1.3,
+        "maxHp": 1400,
+        "defence": 1.4,
+        "movement.maxSpeedMps": 5.2,
+        "movement.accelMps2": 30,
+        "knockbackResistance": 0.6
       },
       "abilities": {
         "a4": {
-          "payload.damage": 125
+          "payload.damage": 140
         },
         "a5": {
-          "payload.damage": 145
+          "payload.damage": 160
         }
       }
     },
