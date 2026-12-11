@@ -12,6 +12,16 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '13/12/2026',
+    title: 'Parkour you can read, a better keypad',
+    items: [
+      'Parkour shows a dark shadow right under you while you jump, on the platform or pit below, so you can line up a landing. The old red and green landing marker is gone.',
+      'Jumps are more forgiving: a jump pressed just before landing still happens, you can still jump a moment after running off an edge, and feet that just catch a platform edge are lifted onto it. The fall is snappier, and the camera pulls back and looks ahead at ledges and gaps.',
+      'On the in-game keypad, holding Backspace deletes letter by letter, and a new Delete all key clears the whole text. Empty lore text can now be saved.',
+      'Fighters no longer have oval muscle shapes drawn on their arms and legs. Abilities can now be renamed, re-described and given a picture and a touch-button size in the admin panel.',
+    ],
+  },
+  {
+    date: '13/12/2026',
     title: 'Customisable menu buttons',
     items: [
       'Admins can change the title, description and picture of every game mode button, Other Game Modes included, and drag each title and description anywhere inside its button.',

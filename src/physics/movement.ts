@@ -76,14 +76,23 @@ export function canStartJump(hop: HopState): boolean {
   return hop.coyoteS === undefined || hop.coyoteS > 0;
 }
 
-/** One fixed step of the jump hop. A jump only starts from something to stand on (or just stepped off it). */
-export function stepHop(hop: HopState, jumpPressed: boolean, tuning: HopTuning, stepS: number): HopState {
+/**
+ * One fixed step of the jump hop. A jump only starts from something to stand on (or just stepped off it). `fallGravityFactor` scales gravity once
+ * the fighter is past the apex (falling), so the descent can be snappier than the rise without changing the jump's height.
+ */
+export function stepHop(
+  hop: HopState,
+  jumpPressed: boolean,
+  tuning: HopTuning,
+  stepS: number,
+  fallGravityFactor = 1,
+): HopState {
   let { heightM, verticalSpeedMps } = hop;
   const floorM = hop.floorM ?? 0;
   const start = jumpPressed && canStartJump(hop);
   if (start) verticalSpeedMps = tuning.jumpSpeedMps;
   if (heightM > floorM || verticalSpeedMps > 0) {
-    verticalSpeedMps -= tuning.hopGravityMps2 * stepS;
+    verticalSpeedMps -= tuning.hopGravityMps2 * (verticalSpeedMps < 0 ? fallGravityFactor : 1) * stepS;
     heightM += verticalSpeedMps * stepS;
     if (heightM <= floorM) {
       heightM = floorM;

@@ -228,6 +228,7 @@ export class FieldKeypad {
       this.keys.append(
         this.row(
           this.key('⌫', 'nk-key nk-back', () => this.backspace()),
+          this.key('Delete all', 'nk-key nk-clear', () => this.clearAll()),
           this.key('Copy', 'nk-key nk-action nk-copy', () => void this.copy()),
           this.key('Paste', 'nk-key nk-action nk-paste', () => void this.paste()),
           this.key('Cancel', 'nk-key nk-action nk-cancel', () => this.cancel()),
@@ -240,7 +241,10 @@ export class FieldKeypad {
     if (this.symbols) {
       SYMBOLS.forEach((chars, i) => {
         const keys = [...chars].map((c) => this.char(c));
-        if (i === SYMBOLS.length - 1) keys.push(this.key('⌫', 'nk-key nk-wide nk-back', () => this.backspace()));
+        if (i === SYMBOLS.length - 1) {
+          keys.push(this.key('⌫', 'nk-key nk-wide nk-back', () => this.backspace()));
+          keys.push(this.key('Delete all', 'nk-key nk-wide nk-clear', () => this.clearAll()));
+        }
         this.keys.append(this.row(...keys));
       });
     } else {
@@ -253,6 +257,7 @@ export class FieldKeypad {
           });
           keys.unshift(shift);
           keys.push(this.key('⌫', 'nk-key nk-wide nk-back', () => this.backspace()));
+          keys.push(this.key('Delete all', 'nk-key nk-wide nk-clear', () => this.clearAll()));
         }
         this.keys.append(this.row(...keys));
       });
@@ -332,6 +337,15 @@ export class FieldKeypad {
       this.caret -= 1;
     }
     this.text = chars.join('');
+    this.message.textContent = '';
+    this.push();
+    this.render(true);
+  }
+
+  /** Delete everything typed (its own key: Backspace only ever removes one character). */
+  private clearAll(): void {
+    this.text = '';
+    this.caret = 0;
     this.message.textContent = '';
     this.push();
     this.render(true);

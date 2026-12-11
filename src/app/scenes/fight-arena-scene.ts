@@ -62,6 +62,7 @@ import { addArenaColliders } from '../../arenas/arena-colliders';
 import { CameraShake } from '../../camera/camera-shake';
 import { fitRectToView } from '../../camera/fit-view';
 import { type CameraView, FollowCamera } from '../../camera/follow-camera';
+import { ParkourCamera } from '../../camera/parkour-camera';
 import { finalAttackSpeed, finalMaxSpeedMps, finalMeleeDamageFactor, finalPower } from '../../characters/final-stats';
 import { BUILT_IN_LIBRARY, DEFAULT_CAST } from '../../characters/library';
 import { type LoadedCharacter, loadCharacter } from '../../characters/load';
@@ -119,11 +120,11 @@ import type { OnlineView } from '../../online/online-session';
 import { easeToward, type FightSnapshot, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
 import { firmHoldS, landingDip } from '../../physics/climbing';
 import { canStartJump, stepHop, stepVelocity } from '../../physics/movement';
+import { PARKOUR_MOVEMENT, stepJumpBuffer } from '../../physics/parkour-movement';
 import { PhysicsWorld } from '../../physics/physics-world';
 import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
 import { tiltedPoint } from '../../rendering/body-anchor';
 import { DebrisView } from '../../rendering/debris-view';
-import { LandingMarker } from '../../rendering/landing-marker';
 import { OcclusionFader } from '../../rendering/occlusion-fader';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
 import { tallestPropM } from '../../rendering/prop-view';
@@ -416,10 +417,9 @@ export class FightArenaScene implements ArenaScene {
   props: ArenaProps | null = null;
   /** Standing on furniture, ledge grabs and fall damage (owner, 12/11/2026). */
   private climbing: SceneClimbing | null = null;
+  private readonly parkourCamera = new ParkourCamera();
   private debrisView: DebrisView | null = null;
   private fireLight: Graphics | null = null;
-  /** Parkour's landing guide (arc dots and a ring where the player will land), or null. */
-  private landingMarker: LandingMarker | null = null;
   /** Breakable interior wall sections (owner, 11/11/2026). */
   walls: BreakableWalls | null = null;
   /** Cracks already drawn per wall section (0, 1 or 2 levels). */
@@ -3900,6 +3900,18 @@ export class FightArenaScene implements ArenaScene {
     }
     body.setLinvel(next, true);
 
+    // Parkour: a jump pressed just before landing is remembered and fires on touch-down (0.10 s buffer). A press that spends the double jump is not buffered.
+    const parkour = this.course !== null && f === this.playerFighter;
+    if (parkour) {
+      const jb = stepJumpBuffer(
+        f.jumpBufferS,
+        jump && !(air && f.airJumpReady),
+        canStartJump(f.hop) && c.canAct && !c.trapped && !c.bound && f.def.capabilities.canJump,
+        stepS,
+      );
+      f.jumpBufferS = jb.bufferS;
+      jump = jump || jb.fire;
+    }
     if (jump && canStartJump(f.hop)) {
       // From the ground, or just after stepping off an edge (coyote time, B11).
       f.jumps++;
@@ -3914,7 +3926,17 @@ export class FightArenaScene implements ArenaScene {
       f.hop = { heightM: f.hop.heightM, verticalSpeedMps: tuning.jumpSpeedMps * 0.85 };
       this.characterSound(f, 'jump', 0.7);
     }
-    f.hop = stepHop(f.hop, jump, tuning, stepS);
+    if (parkour) {
+      // Forgiving ledges: feet in the upper part of a platform's edge are vaulted up onto its top.
+      const top = this.climbing?.vaultTop(f) ?? null;
+      if (top !== null)
+        f.hop = {
+          ...f.hop,
+          heightM: top,
+          verticalSpeedMps: Math.max(f.hop.verticalSpeedMps, PARKOUR_MOVEMENT.ledgeVaultPopMps),
+        };
+    }
+    f.hop = stepHop(f.hop, jump, tuning, stepS, parkour ? PARKOUR_MOVEMENT.fallGravityFactor : 1);
     this.climbing?.land(f, air);
     if (air && !f.airborne) {
       this.landingImpact(f);
@@ -5009,7 +5031,6 @@ export class FightArenaScene implements ArenaScene {
     this.renderProps();
     this.renderWalls();
     this.renderFireLight();
-    this.renderLandingMarker();
     this.renderAbilityFx(frameDtS);
     // Walls behind a fighter never fade and stay behind them in depth; only walls in front fade (shared rules).
     this.backWalls.apply(
@@ -5057,6 +5078,16 @@ export class FightArenaScene implements ArenaScene {
       scale = fit.scale;
       cx = (b.minX + b.maxX) / 2;
       cy = (b.minY + b.maxY) / 2;
+    }
+    if (this.course && !this.overview) {
+      // Parkour framing: pull back and look ahead at ledges, gaps and in the air (see `parkour-camera.ts`); fights keep their own camera.
+      const f = this.playerFighter;
+      const v = f.body?.linvel() ?? { x: 0, y: 0 };
+      const adj = this.parkourCamera.update(this.course.course.pads, f, v, f.airborne, frameDtS);
+      const look = iso(adj.look.x, adj.look.y, 0);
+      scale /= adj.zoomFactor;
+      cx += look.x;
+      cy += look.y;
     }
     this.view.world.scale.set(scale);
     this.view.world.position.set(width / 2 - cx * scale, height / 2 - cy * scale);
@@ -5145,15 +5176,6 @@ export class FightArenaScene implements ArenaScene {
         if (e.fire) this.frameFlames.push({ points: [{ x: e.x, y: e.y, z: 1.1 }], strength: 0.6 });
       }
     }
-  }
-
-  /** Parkour only: while the player is airborne, the arc and the landing ring (see `LandingMarker`). */
-  private renderLandingMarker(): void {
-    const view = this.view;
-    if (!view || !this.course) return;
-    this.landingMarker ??= new LandingMarker(view.world);
-    const f = this.playerFighter;
-    this.landingMarker.update(f.combatant.isKo ? null : (this.climbing?.forecast(f) ?? null), this.simTimeS);
   }
 
   /**
@@ -6479,6 +6501,7 @@ export class FightArenaScene implements ArenaScene {
       f.view.setGrowth(f.growth);
     }
     f.view.floorM = f.hop.floorM ?? 0;
+    f.view.blobShadow = this.course !== null && f === this.playerFighter;
     f.view.worldAt.x = x;
     f.view.worldAt.y = y;
     f.view.draw(pose, f.facing, drawnHeight, f.tilt, flash, flashColour, dodge);
@@ -6821,7 +6844,6 @@ export class FightArenaScene implements ArenaScene {
     this.abilities = null;
     this.occlusion = null;
     this.vfx = null; // destroyed with the arena view
-    this.landingMarker = null;
     this.fireLight = null; // destroyed with the arena view
     this.debrisView?.destroy();
     this.debrisView = null;

@@ -11,6 +11,8 @@ export function onKeyTap(b: HTMLElement, onTap: () => void, repeat = false): voi
   const stop = (): void => {
     if (timer) clearTimeout(timer);
     timer = null;
+    window.removeEventListener('pointerup', stop);
+    window.removeEventListener('pointercancel', stop);
   };
   b.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return; // only the main button or a touch
@@ -22,15 +24,18 @@ export function onKeyTap(b: HTMLElement, onTap: () => void, repeat = false): voi
     }
     onTap();
     if (!repeat) return;
+    // Each tap redraws the keypad, so this key is soon replaced by a new one: the release is heard on the window, and the repeat carries on
+    // (one character at a time) until the finger lifts (owner, 13/12/2026: holding backspace deletes letter by letter).
     const again = (): void => {
-      if (!b.isConnected) return; // the keys were redrawn: the finger's release can no longer reach this key
       onTap();
       timer = setTimeout(again, REPEAT_EVERY_MS);
     };
     stop();
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
     timer = setTimeout(again, REPEAT_DELAY_MS);
   });
-  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(end, stop);
+  for (const end of ['pointerup', 'pointercancel'] as const) b.addEventListener(end, stop);
   b.addEventListener('click', (e) => {
     e.preventDefault();
     // A pointer click (detail 1 or more) was already handled on pointerdown.

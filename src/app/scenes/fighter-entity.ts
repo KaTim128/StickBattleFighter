@@ -76,6 +76,8 @@ export class FighterEntity {
   } | null = null;
   /** A second jump is still available (capability canDoubleJump). */
   airJumpReady = false;
+  /** Parkour jump buffer: seconds left of a jump press made just before landing (see `stepJumpBuffer`). */
+  jumpBufferS = 0;
   /** The jump began at a sprint, so the sprint speed carries through the air (B11). */
   airSprint = false;
   /** Hit flash time left, seconds, and the colour it flashes (the striker's Effects Profile). */

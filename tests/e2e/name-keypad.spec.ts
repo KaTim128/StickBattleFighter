@@ -99,3 +99,26 @@ test('a new player must enter a name before the main menu, and that name is kept
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await expect(front.locator('[data-screen="title"]')).toBeVisible();
 });
+
+test('holding Backspace deletes letter by letter and stops on release; Delete all clears everything', async ({
+  page,
+}) => {
+  test.setTimeout(slow(120_000));
+  await launch(page, 'Abcdefghij');
+  await page.locator('.front-end [data-screen="title"] .fe-player').click();
+  const pad = page.locator('.nk-root');
+  const field = page.locator('.nk-field');
+  await expect(field).toHaveText('Abcdefghij');
+  const back = pad.locator('.nk-back');
+  await back.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const left = (await field.innerText()).length;
+  expect(left).toBeGreaterThan(0); // never the whole text at once
+  expect(left).toBeLessThan(9); // the hold kept deleting
+  await page.waitForTimeout(400);
+  expect((await field.innerText()).length).toBe(left); // released: it stopped
+  await pad.locator('.nk-clear').click();
+  await expect(field).toHaveText('');
+});

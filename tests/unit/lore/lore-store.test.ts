@@ -23,10 +23,12 @@ describe('lore store (admin lore management)', () => {
     expect(lore.text('fighter:inferno:bio', 'built-in')).toBe('published bio');
   });
 
-  it('rejects malformed keys and empty text, bounds length, and removes an edit that equals the base text', () => {
+  it('rejects malformed keys, accepts empty text (owner, 13/12/2026), bounds length, and removes an edit that equals the base text', () => {
     const lore = new LoreStore({}, storage());
     expect(lore.setTemp('bad key', 'x', 'y')).toBe(false);
-    expect(lore.setTemp('mode:tournament:desc', '   ', 'y')).toBe(false);
+    expect(lore.setTemp('mode:tournament:desc', '   ', 'y')).toBe(true);
+    expect(lore.text('mode:tournament:desc', 'y')).toBe('');
+    expect(lore.isEdited('mode:tournament:desc')).toBe(true);
     lore.setTemp('mode:tournament:desc', 'z'.repeat(LORE_MAX_CHARS + 50), 'y');
     expect(lore.text('mode:tournament:desc', 'y')).toHaveLength(LORE_MAX_CHARS);
     lore.setTemp('mode:tournament:desc', 'y', 'y');

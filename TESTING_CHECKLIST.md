@@ -1127,3 +1127,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Stacey: heels visible on kicks, Showstopper is a travelling cartwheel only (three heel blows, bleed, miss recovers, no helicopter or finisher), heels visible when idle/walking/jumping, standing height unchanged, Rage tints face and body, Sweet Kiss stuns 2 s then bursts (crazella integration tests).
 - [ ] No browser alert/confirm/prompt anywhere; the game's own dialog shows instead (no-native-dialogs, admin e2e specs).
 - [ ] Admin Console > Game Modes > Menu Buttons lists all 10 buttons with Original / Saved / Published; Edit on the menu drags, resizes and rewords live, Save locally survives a refresh, Cancel restores (menu-buttons e2e, desktop and mobile).
+
+## Parkour movement and camera (13/12/2026, TD-270)
+- [ ] Jumping in Parkour shows a dark blob under the player on the platform or pit below; no red/green landing marker or arc appears.
+- [ ] A jump pressed just before landing fires on touch-down; running off an edge still allows a jump for 0.12 s; feet just short of a platform edge are lifted onto it.
+- [ ] The camera pulls back and looks ahead at ledges and in the air, and eases back (about 0.4 s) on a pad; fights and Zombie Survival are unchanged.
+- [ ] Holding Backspace on the in-game keypad deletes letter by letter and stops on release; Delete all clears the field; empty lore text can be saved.

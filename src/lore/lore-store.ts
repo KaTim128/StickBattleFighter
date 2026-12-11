@@ -37,14 +37,14 @@ const PENDING_KEY = 'stickman-arena.pending-public-lore.v1';
 const PRESETS_KEY = 'stickman-arena.lore-presets.v1';
 export const FIGHTER_OVERRIDES_KEY = 'stickman-arena.fighter-overrides.v1';
 
-/** Only well-formed entries survive: a bad key or a non-string is dropped, text is trimmed and bounded. */
+/** Only well-formed entries survive: a bad key or a non-string is dropped, text is trimmed and bounded (empty is kept). */
 export function cleanEntries(raw: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (!LORE_KEY_PATTERN.test(k) || typeof v !== 'string') continue;
     const t = v.trim().slice(0, LORE_MAX_CHARS);
-    if (t) out[k] = t;
+    out[k] = t; // empty text is a valid entry: it shows nothing
   }
   return out;
 }
@@ -107,11 +107,10 @@ export class LoreStore {
     return { ...this.temp };
   }
 
-  /** Set a temporary edit; text equal to the base text removes the edit. Returns false for a bad key or empty text. */
+  /** Set a temporary edit; text equal to the base text removes the edit. Returns false for a bad key. Empty text is valid (it shows nothing). */
   setTemp(key: string, text: string, fallback: string): boolean {
     if (!LORE_KEY_PATTERN.test(key)) return false;
     const t = text.trim().slice(0, LORE_MAX_CHARS);
-    if (!t) return false;
     if (t === this.baseText(key, fallback)) delete this.temp[key];
     else this.temp[key] = t;
     this.write(TEMP_KEY, this.temp);

@@ -27,7 +27,7 @@ test('typed fields use the in-game keypad: number pad for settings, text keypad 
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-  test.setTimeout(slow(120_000));
+  test.setTimeout(slow(240_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
@@ -104,6 +104,25 @@ test('typed fields use the in-game keypad: number pad for settings, text keypad 
   await expect(page.locator('.fk-root:not([hidden]) .fk-field')).toHaveText('•••');
   await page.locator('.fk-root:not([hidden]) .fk-show').click();
   await expect(page.locator('.fk-root:not([hidden]) .fk-field')).toHaveText('A_b');
+  // Holding Backspace deletes one letter after another (a single tap removes only one); Delete all clears the lot.
+  const field = page.locator('.fk-root:not([hidden]) .fk-field');
+  await key(page, '⌫').hover();
+  await page.mouse.down();
+  await expect(field).toHaveText('', { timeout: slow(5_000) });
+  await page.mouse.up();
+  await key(page, 'b').click();
+  await key(page, 'b').click();
+  await expect(field).toHaveText('bb');
+  await key(page, 'Delete all').click();
+  await expect(field).toHaveText('');
+  await key(page, '⇧').click();
+  await key(page, 'A').click();
+  await key(page, '\\?123').click();
+  await key(page, '_').click();
+  await key(page, 'ABC').click();
+  await key(page, '⇧').click();
+  await key(page, 'b').click();
+  await expect(field).toHaveText('A_b');
   await key(page, 'Done').click();
   await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(0);
   await expect(token).toHaveValue('A_b');

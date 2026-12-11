@@ -78,7 +78,10 @@ export class NameKeypad {
         r.append(this.shiftKey);
       }
       for (const ch of row) r.append(this.letter(ch));
-      if (row === ROWS[3]) r.append(this.key('⌫', 'nk-key nk-wide nk-back', () => this.backspace()));
+      if (row === ROWS[3]) {
+        r.append(this.key('⌫', 'nk-key nk-wide nk-back', () => this.backspace()));
+        r.append(this.key('Delete all', 'nk-key nk-wide nk-clear', () => this.clearAll()));
+      }
       keys.append(r);
     }
     this.shiftKey ??= this.key('⇧', 'nk-key', () => this.toggleShift());
@@ -176,6 +179,13 @@ export class NameKeypad {
     const c = chars(this.text);
     c.pop();
     this.text = c.join('');
+    this.message.textContent = '';
+    this.render();
+  }
+
+  /** Delete everything typed (Backspace only ever removes one character). */
+  private clearAll(): void {
+    this.text = '';
     this.message.textContent = '';
     this.render();
   }

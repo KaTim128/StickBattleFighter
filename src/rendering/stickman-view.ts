@@ -3,6 +3,7 @@ import type { BoneLengths, Point, Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
+import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
@@ -198,6 +199,8 @@ export class StickmanView {
   batForm = 0;
   /** Height of the surface the figure stands on (a platform or a desk top): the shadow lies on it, so a fighter standing there is not seen floating above its shadow. */
   floorM = 0;
+  /** Parkour: draw the high-contrast jump shadow (`blob-shadow.ts`) while airborne, instead of the soft contact shadow. */
+  blobShadow = false;
   /** How far the wings are spread (0 folded, 1 wide) and how hard they beat (winged skins). */
   wingSpread = 0.3;
   /** 0..1 how far the armour plates have extended (Reinforced Plating). */
@@ -376,11 +379,19 @@ export class StickmanView {
     const shrink = 1 / (1 + (Math.max(0, heightM - this.floorM) / this.size) * 0.8);
     this.shadow.y = -this.floorM / this.size;
     this.shadow.clear();
-    for (const [k, a] of [
+    const blob = this.blobShadow ? blobShadowSize((heightM - this.floorM) / this.size) : null;
+    if (blob) {
+      this.shadow
+        .ellipse(0, 0.02, blob.rx * BLOB_SHADOW.ringGrow, blob.ry * BLOB_SHADOW.ringGrow)
+        .fill({ color: 0x000000, alpha: BLOB_SHADOW.ringAlpha });
+      this.shadow.ellipse(0, 0.02, blob.rx, blob.ry).fill({ color: 0x000000, alpha: BLOB_SHADOW.coreAlpha });
+    }
+    const soft = [
       [1.25, 0.08],
       [1, 0.1],
       [0.7, 0.14],
-    ] as const) {
+    ] as const;
+    for (const [k, a] of blob ? [] : soft) {
       this.shadow
         .ellipse(0.06, 0.03, 0.42 * shrink * k, 0.17 * shrink * k)
         .fill({ color: 0x1a120a, alpha: a * shrink });

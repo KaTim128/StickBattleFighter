@@ -1607,3 +1607,9 @@ No `PROTOCOL_VERSION` bump.
 - Stacey: stiletto heels, Showstopper, rage tint, 2 s Sweet Kiss stun (TD-268, protocol 41); `game-dialog.ts` replaces every native popup; menu buttons editable (TD-269, `menu-buttons.ts`, `button-editor.ts`, Menu Buttons admin pane, `buttons.*` settings page).
 - Verified: tsc, biome, full unit and integration suite (294 files) before the buttons work, admin e2e specs after the dialog conversion, menu-buttons e2e on desktop and mobile chromium (emulated), screenshots at 1280x720 and 667x375.
 - Not verified: audio by ear, two real players online, real-phone touch dragging, Public Save of buttons to GitHub from this build, Worker redeploy for protocol 41 (done by workflow after push).
+
+## Parkour readability, keypad, lore, no limb ovals (13/12/2026, TD-270)
+- Parkour: jump shadow instead of the landing marker, 0.10 s jump buffer, x1.35 fall gravity, ledge vault, pull-back and look-ahead camera. Files: `physics/parkour-movement.ts`, `camera/parkour-camera.ts`, `rendering/blob-shadow.ts`, `fight-arena-scene.ts`, `scene-climbing.ts`, `stickman-view.ts`, `movement.ts`.
+- Keypad: holding Backspace repeats (the redraw had been cancelling it), a Delete all key on every keypad. Empty lore text is valid. Muscle ovals removed from all limbs (`premium-model.ts`).
+- Stacey: commit 1d55759 (protocol 42).
+- Not verified: real phone touch, audio, online play.

@@ -925,7 +925,7 @@ export class AdminConsole {
       }),
       btn('Save temporary', () => {
         if (!lore.setTemp(e.key, ta.value, e.fallback)) {
-          this.say('That text cannot be saved (empty, or the entry is invalid).');
+          this.say('That text cannot be saved (the entry is invalid).');
           return;
         }
         this.o.onChange();
