@@ -91,7 +91,9 @@ async function fight(a: string, b: string, seed: number): Promise<string[]> {
       if (c.hp < 0 || c.hp > c.stats.maxHp + 1e-6) problems.push(`${who}: hp ${c.hp} out of range`);
       const affected = ['stunned', 'knockdown', 'gettingUp'].includes(c.state);
       const key = `${k}`;
-      held.set(key, affected ? (held.get(key) ?? 0) + STEP : 0);
+      // Time Stop freezes everyone else for its whole length by design: that is not a stun that failed to end, so those seconds pause the count.
+      const frozenByTime = scene.timeStopView.active;
+      held.set(key, affected && !frozenByTime ? (held.get(key) ?? 0) + STEP : frozenByTime ? (held.get(key) ?? 0) : 0);
       if ((held.get(key) ?? 0) > MAX_HELD_S)
         problems.push(`${who}: held ${c.state} for over ${MAX_HELD_S}s at ${(i * STEP).toFixed(1)}s`);
       const cast = f.caster?.cast;

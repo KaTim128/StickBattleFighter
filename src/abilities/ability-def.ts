@@ -229,6 +229,11 @@ export interface CloudSpec {
     readonly stackAfterS: number;
     /** Chip damage ramps with continuous exposure: x(1 + perS per second inside), up to `maxFactor`; leaving for `resetS` resets it. */
     readonly ramp?: { readonly perS: number; readonly maxFactor: number; readonly resetS: number };
+    /**
+     * A time snare (Chronos, owner 13/12/2026): instead of a fixed `speedFactor` the slow deepens the longer an enemy stays inside, from
+     * normal to `minSpeedFactor` over `rampS`; at the end of the ramp it is frozen for `freezeS`, once per field. Leaving early lets it go.
+     */
+    readonly snare?: { readonly rampS: number; readonly minSpeedFactor: number; readonly freezeS: number };
   };
 }
 
@@ -267,6 +272,18 @@ export interface ProjectileDelivery {
    * aim on screen, so bullets leave the barrel instead of an empty point in front of the body.
    */
   readonly muzzle?: { readonly heightM: number; readonly reachM: number };
+  /**
+   * Chrono Slash (owner, 13/12/2026): after the first slash, `count` delayed copies follow, one every `gapS` seconds. Each leaves the caster's
+   * starting spot shifted `offsetM` to alternating sides and flies at the aim turned `angleRad` back across it, so the copies strike from different
+   * angles. Every copy is its own shot with its own hit, at `damageFactor` of the payload.
+   */
+  readonly delayed?: {
+    readonly count: number;
+    readonly gapS: number;
+    readonly offsetM: number;
+    readonly angleRad: number;
+    readonly damageFactor: number;
+  };
   readonly burst?: {
     readonly count: number;
     readonly gapS: number;
@@ -318,6 +335,11 @@ export interface DashDelivery {
    * `lifeS`. They deal no damage, cannot be hurt, and enemy shots that reach one are spent on it.
    */
   readonly afterimages?: { readonly spacingM: number; readonly lifeS: number };
+  /**
+   * A stationary temporal clone (Chronos's Afterimage, owner 13/12/2026): a harmless decoy stays where the dash began for `lifeS` seconds, repeating
+   * his last blow as a pale arc. It cannot be hurt, deals no damage, and is gone when its time is up.
+   */
+  readonly clone?: { readonly lifeS: number };
   /**
    * Crystal Slide (Prismor): a glowing crystal trail lies under the path for `trailLifeS`, and where the slide stops crystal
    * thorns erupt after a short `warnS` warning: a blast of `radiusM` that deals `payload`.
@@ -487,8 +509,8 @@ export interface TeleportDelivery {
 
 /**
  * Rewind Time (Chronos): a blow straight ahead, and from then on the caster's start position is remembered and every
- * point of damage he really deals (hit points actually removed, never attempted damage) is added up for `durationS`
- * seconds. Then time runs back: he returns to where he started and recovers `healFactor` of that total.
+ * point of damage he really receives from an enemy (hit points actually removed, never attempted damage) is added up for
+ * `durationS` seconds. Then time runs back: he returns to where he started and recovers `healFactor` of that total.
  */
 export interface RewindTimeDelivery {
   readonly type: 'rewindTime';
@@ -764,18 +786,6 @@ export interface LegTrapDelivery {
   readonly rangeM: number;
   readonly reactS: number;
   readonly holdS: number;
-}
-
-/**
- * Temporal Echo (Chronos): the nearest enemy within `rangeM` is marked where it stands. After `delayS` seconds time runs backwards
- * for it: it is dragged at `snapSpeedMps` back to that spot, taking the payload (damage and slow) as it goes. An enemy that has not
- * moved is only hit; one that ran or was knocked away is yanked back into the open.
- */
-export interface EchoDelivery {
-  readonly type: 'echo';
-  readonly rangeM: number;
-  readonly delayS: number;
-  readonly snapSpeedMps: number;
 }
 
 /**
@@ -1538,7 +1548,6 @@ export type Delivery =
   | TeleportDelivery
   | GrabDelivery
   | TossDelivery
-  | EchoDelivery
   | AssaultDelivery
   | SpinDelivery
   | FlurryDelivery

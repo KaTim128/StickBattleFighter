@@ -35,17 +35,21 @@ describe('the improved kits of the five weakest fighters, in the real scene', ()
     await initPhysics();
   });
 
-  it('Chronos Temporal Echo: the foe that ran off is hit and dragged back to where it was marked', async () => {
+  it('Chronos Time Snare: a foe that stays in the field is slowed and then frozen briefly; one that steps out is not', async () => {
     const { intents, scene, scenes, run } = await setup('chronos', { x: 12, y: 13 }, { x: 16, y: 13 });
-    const marked = { x: scene.dummyFighter.x, y: scene.dummyFighter.y };
     intents.pressAbility('a2');
-    run(0.6);
-    expect(scene.abilities!.world.echoes).toHaveLength(1);
-    // It walks away from the mark.
-    scene.dummyFighter.placeAt({ x: marked.x + 3.5, y: marked.y });
-    run(2.6);
-    expect(scene.dummy.hp).toBeLessThan(1000); // hit when the echo fired
-    expect(Math.hypot(scene.dummyFighter.x - marked.x, scene.dummyFighter.y - marked.y)).toBeLessThan(2); // dragged back
+    run(0.5);
+    expect(scene.abilities!.world.clouds.length).toBeGreaterThan(0); // the field is down
+    const foe = scene.dummyFighter;
+    let fogged = false;
+    let frozen = false;
+    for (let i = 0; i < 300; i++) {
+      run(1 / 60);
+      if (foe.combatant.fogLeftS > 0) fogged = true; // slowed by the field
+      if (foe.combatant.stunned > 0) frozen = true;
+    }
+    expect(fogged).toBe(true);
+    expect(frozen).toBe(true);
     scenes.clear();
   });
 

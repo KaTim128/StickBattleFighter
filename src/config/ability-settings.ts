@@ -57,6 +57,21 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'payload.pull.speedMps': s('Pull speed (m/s)', 1, 100, 1),
     'payload.pull.stopM': s('Pulled to within (m)', 0.2, 10, 0.1),
   },
+  timeSnare: {
+    'delivery.armS': s('Field shows before it bites (s)', 0, 5, 0.1),
+    'delivery.radiusM': s('Field radius (m)', 0.5, 10, 0.1),
+    'delivery.lifeS': s('Field lasts (s)', 1, 30, 0.5),
+    'delivery.fog.snare.rampS': s('Slowing builds for (s)', 0.2, 10, 0.1),
+    'delivery.fog.snare.minSpeedFactor': s('Slowest speed before the freeze (multiplier)', 0.05, 1, 0.05),
+    'delivery.fog.snare.freezeS': s('Frozen for (s)', 0, 5, 0.1),
+  },
+  chronoSlash: {
+    'delivery.delayed.count': s('Delayed copies', 0, 8, 1),
+    'delivery.delayed.gapS': s('Gap between copies (s)', 0.1, 3, 0.05),
+    'delivery.delayed.offsetM': s('Copy starts to the side by (m)', 0, 4, 0.1),
+    'delivery.delayed.angleRad': s('Copy cuts back across by (radians)', 0, 1.2, 0.02),
+    'delivery.delayed.damageFactor': s('Copy damage (share of the first)', 0.1, 1, 0.05),
+  },
   curseOfDecay: {
     'payload.decay.durationS': s('Rot lasts (s)', 1, 60, 0.5),
     'payload.decay.attackFactor': s('Target damage left while rotting (multiplier)', 0.05, 1, 0.05),

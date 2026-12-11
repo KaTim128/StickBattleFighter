@@ -3,7 +3,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Chronos's kit (master plan section 4, fighter 11; reworked by the owner 21/11/2026): a time-manipulation specialist in blue and gold.
- * Only Rewind Time heals, and only a share of damage he really dealt; nothing grants invulnerability or shortens a cooldown. Values are PROVISIONAL (OQ-05).
+ * Only Rewind Time heals, and only a share of the damage he really received; nothing grants invulnerability or shortens a cooldown. Values are PROVISIONAL (OQ-05).
  */
 const TIME = { deep: 0x0b2a5a, hot: 0x2f7bff, bright: 0xffd36a, core: 0xfff4cf } as const;
 
@@ -20,15 +20,15 @@ export const CHRONOS_KIT: AbilityKit = {
     speedPerStack: 0,
     mastery: { threshold: 4, damageFactor: 1.35, windowS: 3 },
   },
-  // A1 (Q): Rewind Time. A blow now, then four seconds of remembered time: whatever he really deals is counted, and at the end time
-  // runs back, he returns to where he started and recovers half of it.
+  // A1 (Q): Rewind Time. A blow now, then four seconds of remembered time: whatever he really takes from enemies is counted, and at the end
+  // time runs back, he returns to where he started and recovers half of it.
   a1: {
     id: 'rewindTime',
     name: 'Rewind Time',
     label: 'REWIND',
     holdsCooldown: true,
     description:
-      'Strikes ahead and marks where he stands. For {delivery.durationS|secs}, every point of damage he actually deals is counted. Then time runs backwards: he is pulled back to the marked spot, undoing every step he took, and recovers {delivery.healFactor|pct}% of the damage he really dealt in that time.',
+      'Strikes ahead and marks where he stands. For {delivery.durationS|secs}, every point of damage he actually takes from an enemy is counted. Then time runs backwards: he is pulled back to the marked spot, undoing every step he took, and recovers {delivery.healFactor|pct}% of the damage he really received in that time.',
     icon: 'rewind-time',
     slot: 'a1',
     staminaCost: 24,
@@ -49,36 +49,39 @@ export const CHRONOS_KIT: AbilityKit = {
       hitFlash: 0xfff4cf,
     },
   },
-  // A2 (E): Temporal Echo. He marks the nearest enemy where it stands; two seconds later time runs backwards for it and it is yanked
-  // back to that spot, hurt and slowed. Run, dodge or get knocked away and it drags you back into the open.
+  // A2 (E): Time Snare. A circle of distorted time opens on the floor where he aims. It shows for a moment before it bites (step out and it
+  // catches nobody); anyone who stays in it is slowed more and more and, at the end, frozen briefly, once.
   a2: {
-    id: 'temporalEcho',
-    name: 'Temporal Echo',
-    label: 'ECHO',
+    id: 'timeSnare',
+    name: 'Time Snare',
+    label: 'SNARE',
     holdsCooldown: true,
     description:
-      'Marks the nearest opponent where it stands. After {delivery.delayS|secs} time runs backwards for it: it is dragged back to the marked spot, however far it has gone, taking damage and moving more slowly for a moment.',
-    icon: 'temporal-echo',
+      'Opens a field of distorted time {delivery.radiusM|metres} wide where he aims. It shows for {delivery.armS|secs} before it takes hold, so opponents can step out. Anyone inside is slowed more and more and, after {delivery.fog.snare.rampS|secs}, frozen for {delivery.fog.snare.freezeS|secs}. The field lasts {delivery.lifeS|secs}.',
+    icon: 'time-snare',
     slot: 'a2',
     staminaCost: 24,
-    cooldownS: 12,
-    castS: 0.3,
+    cooldownS: 14,
+    castS: 0.35,
     recoveryS: 0.3,
     aimRangeM: 7,
     moveFactor: 0.3,
     interruptible: true,
-    payload: {
-      damage: 44,
-      knockbackMps: 0,
-      heavy: false,
-      strength: 200,
-      noFlinch: true,
-      impact: 'knuckle-light',
-      temporal: true,
-      slow: { durationS: 1.5, speedFactor: 0.55 },
+    payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0, noFlinch: true, temporal: true },
+    delivery: {
+      type: 'cloud',
+      radiusM: 3,
+      lifeS: 5,
+      armS: 0.7,
+      fog: {
+        sightM: Number.POSITIVE_INFINITY,
+        speedFactor: 1,
+        chipDps: 0,
+        stackAfterS: Number.POSITIVE_INFINITY,
+        snare: { rampS: 1.6, minSpeedFactor: 0.25, freezeS: 0.9 },
+      },
     },
-    delivery: { type: 'echo', rangeM: 7, delayS: 2, snapSpeedMps: 16 },
-    vfx: 'temporal-echo',
+    vfx: 'time-snare',
     sfx: { cast: 'time-wind', release: 'snare-open', impact: 'snare-tick' },
     look: {
       palette: TIME,
@@ -94,7 +97,7 @@ export const CHRONOS_KIT: AbilityKit = {
     label: 'SLASH',
     holdsCooldown: true,
     description:
-      'Swings his arm forward and releases a wide horizontal crescent-shaped slash of time that travels toward opponents. Enemies it hits take damage and are staggered for a moment.',
+      'Swings his arm forward and releases a wide crescent-shaped slash of time. {delivery.delayed.count} delayed copies of it follow, one every {delivery.delayed.gapS|secs}, each cutting in from a different angle with its own hit. Enemies each slash hits take damage and are staggered for a moment.',
     icon: 'chrono-slash',
     slot: 'a3',
     staminaCost: 24,
@@ -113,7 +116,13 @@ export const CHRONOS_KIT: AbilityKit = {
       stunS: 0.45,
       temporal: true,
     },
-    delivery: { type: 'projectile', speedMps: 14, radiusM: 0.8, maxRangeM: 8 },
+    delivery: {
+      type: 'projectile',
+      speedMps: 14,
+      radiusM: 0.8,
+      maxRangeM: 8,
+      delayed: { count: 3, gapS: 0.4, offsetM: 0.9, angleRad: 0.32, damageFactor: 0.55 },
+    },
     vfx: 'chrono-slash',
     sfx: { cast: 'time-wind', release: 'slash-cut', impact: 'slash-land' },
     look: {
@@ -130,7 +139,7 @@ export const CHRONOS_KIT: AbilityKit = {
     label: 'IMAGE',
     holdsCooldown: true,
     description:
-      'Dashes forward very fast, leaving afterimages along the exact path he ran. Afterimages cannot hurt him and swallow enemy shots. Anyone he passes through takes damage and is slowed, in movement and ability use, for {payload.slow.durationS|secs}.',
+      'Dashes forward very fast, leaving a temporal clone where he stood and afterimages along the path he ran. The clone repeats his last blow as a pale arc for {delivery.clone.lifeS|secs}; it is harmless, cannot be hurt and swallows enemy shots, as do the afterimages. Anyone he passes through takes damage and is slowed, in movement and ability use, for {payload.slow.durationS|secs}.',
     icon: 'afterimage',
     slot: 'a4',
     staminaCost: 24,
@@ -156,6 +165,7 @@ export const CHRONOS_KIT: AbilityKit = {
       speedMps: 20,
       hitRadiusM: 0.8,
       afterimages: { spacingM: 0.9, lifeS: 2.5 },
+      clone: { lifeS: 3 },
     },
     vfx: 'afterimage',
     sfx: { cast: 'time-wind', release: 'image-dash', impact: 'image-cut' },
@@ -175,7 +185,7 @@ export const CHRONOS_KIT: AbilityKit = {
     label: 'AGE',
     holdsCooldown: true,
     description:
-      "Speeds up an opponent's perception of time so their body ages rapidly. For {payload.aging.durationS|secs} they take damage over time and their defence is {payload.aging.defenceFactor|down}% lower. They visibly age, then return to normal.",
+      'Speeds up time around an opponent, so their body ages in rapid bursts. For {payload.aging.durationS|secs} they take repeated bursts of temporal damage and their defence is {payload.aging.defenceFactor|down}% lower, and the first jolt slows them briefly. They visibly age, then return to normal and can fight back throughout.',
     icon: 'age-acceleration',
     slot: 'a3',
     staminaCost: 26,
@@ -192,6 +202,7 @@ export const CHRONOS_KIT: AbilityKit = {
       strength: 0,
       noFlinch: true,
       temporal: true,
+      slow: { durationS: 1.2, speedFactor: 0.7 },
       aging: { durationS: 4, dps: 22, defenceFactor: 0.75 },
     },
     delivery: { type: 'age', rangeM: 6 },

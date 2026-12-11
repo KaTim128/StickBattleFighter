@@ -4088,8 +4088,9 @@ export class FightArenaScene implements ArenaScene {
     // Harmonic Shield: part of what the barrier soaked is thrown back at the attacker (damage only, no flinch).
     const reflected = target.combatant.takeBarrierReflect();
     if (reflected > 0 && !attacker.combatant.isKo) attacker.combatant.takeUnguardedDamage(reflected);
-    // Rewind Time counts the hit points a blow really removed (never the damage it attempted).
-    this.abilities?.world.recordDealt(attacker.name, Math.max(0, hpBefore - target.combatant.hp));
+    // Rewind Time counts the hit points an enemy blow really removed from its caster (never the damage attempted, never his own).
+    if (attacker !== target)
+      this.abilities?.world.recordReceived(target.name, Math.max(0, hpBefore - target.combatant.hp));
     // Hit Me If You Dare: the health he really lost (after defence; dodged and absorbed damage never counts), per attacker.
     if (target.buff?.retaliation && attacker !== target) {
       const lost = hpBefore - target.combatant.hp;

@@ -2024,3 +2024,12 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Visuals (`stone-vfx.ts`): the Ground Wall, Seismic Fist forearm, Mountain Grip and the ultimate's pillars are drawn with the same craggy, solid `rockWall` build as Ground Step (seeded, no flicker), rising out of a new `groundBreak` (heaved earth skirt, jagged floor cracks, chips). Fist knuckles are irregular chunks. The old box `prism` is gone.
 - `PROTOCOL_VERSION` 31 to 32 (the wall's run and furniture now change the simulation).
 - Not verified: other stone abilities against furniture, a two-player online match, real phones, the House arena with a full set of furniture.
+
+### TD-262 (13/12/2026): Chronos kit rework (Rewind from damage received, Time Snare, delayed Chrono Slash, Afterimage clone)
+- Rewind Time (`RewindTrack.received`, `AbilityWorld.recordReceived`): counts only hit points an enemy really removed from the caster (the scene reports them next to the old dealt hook, now removed), heals `healFactor` of that when time runs back. The ability still holds its cooldown until the replay ends, so it cannot be chained.
+- Time Snare replaces Temporal Echo (the `echo` delivery, its world state and VFX feed are removed): a `cloud` delivery whose `fog.snare` ramps the slow from normal to `minSpeedFactor` over `rampS`, then freezes through the existing `hold` once per target per field (`freezeS`). `armS` shows the field before it bites.
+- Chrono Slash: `ProjectileDelivery.delayed` queues `count` copies (`AbilityWorld.slashCopies`), each its own projectile from the first slash's start spot shifted to alternating sides and turned back across its line, at `damageFactor` of the payload; they stop if the caster is down or the cast is cancelled.
+- Afterimage: `DashDelivery.clone` leaves one harmless decoy at the start for `lifeS`.
+- Age Acceleration: a brief slow rides the opening hit; the 0.5 s damage ticks of `aging` are the bursts. Time Stop is unchanged (its veil, rings and queued blows already existed).
+- Admin: Time Snare and Chrono Slash settings labelled in `ability-settings.ts`; everything else is found from the ability data.
+- `PROTOCOL_VERSION` 32 to 33. Not verified: two-player online play, real phones, a fresh visual check of the snare field in a live fight.

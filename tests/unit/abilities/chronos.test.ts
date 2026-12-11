@@ -56,26 +56,20 @@ function arena(foe = { x: 1.5, y: 0 }) {
 describe('Chronos kit', () => {
   it('has the owners five abilities and Time Stop, and every ability holds its cooldown until its effects end', () => {
     const all = [CHRONOS_KIT.a1, CHRONOS_KIT.a2, CHRONOS_KIT.a3, CHRONOS_KIT.a4, CHRONOS_KIT.a5!];
-    expect(all.map((a) => a.id)).toEqual([
-      'rewindTime',
-      'temporalEcho',
-      'chronoSlash',
-      'afterimage',
-      'ageAcceleration',
-    ]);
+    expect(all.map((a) => a.id)).toEqual(['rewindTime', 'timeSnare', 'chronoSlash', 'afterimage', 'ageAcceleration']);
     expect(CHRONOS_KIT.ult.id).toBe('timeStop');
     for (const a of all) expect(a.holdsCooldown, a.id).toBe(true);
     expect(CHRONOS_KIT.passive?.id).toBe('temporal');
   });
 
-  it('Rewind Time returns him to where he started after 4 s and heals 50% of the damage really dealt, never attempted damage', () => {
+  it('Rewind Time returns him to where he started after 4 s and heals 50% of the damage he really received, never attempted damage', () => {
     const a = arena({ x: 1.5, y: 0 });
     a.world.release('me', CHRONOS_KIT.a1, { x: 1.5, y: 0 }, a.host);
     expect(a.hits).toHaveLength(1); // the blow
     a.me.x = 5;
-    a.world.recordDealt('me', 30); // the host reports hit points actually removed
+    a.world.recordReceived('me', 30); // the host reports hit points actually removed from him
     a.run(1);
-    a.world.recordDealt('me', 20);
+    a.world.recordReceived('me', 20);
     a.run(2.8);
     expect(a.healed).toHaveLength(0); // not yet
     expect(a.me.x).toBeGreaterThan(4);
@@ -84,9 +78,10 @@ describe('Chronos kit', () => {
     expect(a.healed).toEqual([25]); // 50% of 50
   });
 
-  it('Rewind Time heals nothing when nothing was really dealt, and its blow is the only attempt counted by the host, not the world', () => {
+  it('Rewind Time heals nothing when he really received nothing, and damage dealt to others never counts', () => {
     const a = arena({ x: 40, y: 0 });
     a.world.release('me', CHRONOS_KIT.a1, { x: 40, y: 0 }, a.host);
+    a.world.recordReceived('foe', 80); // damage taken by someone else is not his
     a.run(4.2);
     expect(a.healed).toEqual([0]);
   });
@@ -102,42 +97,77 @@ describe('Chronos kit', () => {
     expect(a.world.executingIds('me').has('rewindTime')).toBe(false);
   });
 
-  it('Temporal Echo marks the foe, then after 2 s hits it and drags it back to the marked spot (a snap-back no other fighter has)', () => {
+  it('Time Snare opens a field that shows first, slows whoever stays more and more, then freezes them once and briefly', () => {
     const a = arena({ x: 3, y: 0 });
-    const drives: { id: string; x: number }[] = [];
-    const orig = a.host.drive;
-    a.host.drive = (id, v, h) => {
-      if (id === 'foe' && v) drives.push({ id, x: v.x });
-      return orig(id, v, h);
-    };
+    const held: { id: string; s: number }[] = [];
+    a.host.hold = (id, s) => held.push({ id, s });
     a.world.release('me', CHRONOS_KIT.a2, { x: 3, y: 0 }, a.host);
+    expect(CHRONOS_KIT.a2.delivery.type).toBe('cloud');
+    a.run(0.5);
+    expect(a.fogged).toHaveLength(0); // drawn, but it has not taken hold yet: there is time to step out
+    a.run(0.4);
+    expect(a.fogged.length).toBeGreaterThan(0);
+    const early = a.fogged[0]!;
+    a.run(1.0);
+    const later = a.fogged[a.fogged.length - 1]!;
+    expect(later).toBeLessThan(early); // progressively slower
+    expect(later).toBeGreaterThan(0.25);
+    expect(held).toHaveLength(0);
     a.run(1);
-    expect(a.hits).toHaveLength(0); // still only a mark
-    expect(a.world.echoes).toHaveLength(1);
-    a.them.x = 6; // it runs away
-    a.run(1.2);
-    expect(a.hits.filter((h) => h.target === 'foe')).toHaveLength(1);
-    expect(a.hits[0]!.slow).toBe(true);
-    expect(a.world.echoes).toHaveLength(0);
-    a.run(0.3);
-    expect(drives.some((d) => d.x < 0)).toBe(true); // dragged back toward the marked spot
-    expect(CHRONOS_KIT.a2.delivery.type).toBe('echo');
+    expect(held).toEqual([{ id: 'foe', s: 0.9 }]); // frozen, once, for a moment
+    expect(a.fogged[a.fogged.length - 1]).toBeCloseTo(0.25, 5);
+    a.run(1.5);
+    expect(held).toHaveLength(1); // not again while the same field stands
+    a.run(2);
+    expect(a.world.clouds).toHaveLength(0); // the field ends
   });
 
-  it('Temporal Echo does nothing if nobody is in reach', () => {
-    const a = arena({ x: 20, y: 0 });
+  it('Time Snare catches nobody who leaves before it bites, or who was never inside', () => {
+    const a = arena({ x: 3, y: 0 });
+    const held: string[] = [];
+    a.host.hold = (id) => held.push(id);
     a.world.release('me', CHRONOS_KIT.a2, { x: 3, y: 0 }, a.host);
+    a.run(1.2); // armed, the foe has been inside for half a second
+    a.them.x = 12; // it walks out
     a.run(3);
-    expect(a.hits).toHaveLength(0);
-    expect(a.world.echoes).toHaveLength(0);
+    expect(held).toHaveLength(0);
+    const b = arena({ x: 12, y: 0 });
+    b.host.hold = (id) => held.push(id);
+    b.world.release('me', CHRONOS_KIT.a2, { x: 3, y: 0 }, b.host);
+    b.run(4);
+    expect(b.fogged).toHaveLength(0);
+    expect(held).toHaveLength(0);
   });
 
-  it('Chrono Slash is a travelling slash that staggers what it hits', () => {
+  it('Chrono Slash is a travelling slash that staggers what it hits, followed by delayed copies that each hit on their own', () => {
     const a = arena({ x: 4, y: 0 });
     a.world.release('me', CHRONOS_KIT.a3, { x: 4, y: 0 }, a.host);
     expect(a.world.executingIds('me').has('chronoSlash')).toBe(true); // in flight
+    a.run(0.6);
+    expect(a.hits).toHaveLength(1); // the first slash has landed; the copies are still to come
+    a.run(2);
+    const copies = CHRONOS_KIT.a3.delivery.type === 'projectile' ? CHRONOS_KIT.a3.delivery.delayed : undefined;
+    expect(copies).toBeDefined();
+    expect(a.hits).toHaveLength(1 + (copies?.count ?? 0)); // every copy is its own shot with its own hit
+    for (const h of a.hits.slice(1))
+      expect(h.damage).toBeCloseTo(CHRONOS_KIT.a3.payload.damage * (copies?.damageFactor ?? 1), 5);
+    expect(a.world.executingIds('me').has('chronoSlash')).toBe(false);
+  });
+
+  it('Chrono Slash: copies stop if he is knocked out, and never come from a missed first slash that went nowhere', () => {
+    const a = arena({ x: 4, y: 0 });
+    a.world.release('me', CHRONOS_KIT.a3, { x: 4, y: 0 }, a.host);
+    a.me.hittable = false;
+    a.run(2);
+    expect(a.world.slashCopies).toHaveLength(0);
+    expect(a.hits.length).toBeLessThanOrEqual(1);
+  });
+
+  it('Chrono Slash staggers what it hits', () => {
+    const a = arena({ x: 4, y: 0 });
+    a.world.release('me', CHRONOS_KIT.a3, { x: 4, y: 0 }, a.host);
     a.run(1);
-    expect(a.hits).toHaveLength(1);
+    expect(a.hits[0]!.target).toBe('foe');
     expect(a.hits[0]!.stun).toBe(true);
     expect(a.hits[0]!.damage).toBe(CHRONOS_KIT.a3.payload.damage);
     expect(CHRONOS_KIT.a3.look?.flight?.crescent).toBe(true);
@@ -147,14 +177,29 @@ describe('Chronos kit', () => {
     const a = arena({ x: 2.5, y: 0 });
     a.world.release('me', CHRONOS_KIT.a4, { x: 6, y: 0 }, a.host);
     a.run(0.6);
-    expect(a.world.decoys.length).toBeGreaterThanOrEqual(4);
-    for (let i = 1; i < a.world.decoys.length; i++) {
-      expect(a.world.decoys[i]!.x).toBeGreaterThan(a.world.decoys[i - 1]!.x); // in order along his path
-      expect(Math.abs(a.world.decoys[i]!.y)).toBeLessThan(0.01); // exactly on it
+    const images = a.world.decoys.filter((d) => d.lifeS === 2.5); // the path's afterimages; the clone has its own life
+    expect(images.length).toBeGreaterThanOrEqual(4);
+    for (let i = 1; i < images.length; i++) {
+      expect(images[i]!.x).toBeGreaterThan(images[i - 1]!.x); // in order along his path
+      expect(Math.abs(images[i]!.y)).toBeLessThan(0.01); // exactly on it
     }
     expect(a.hits).toHaveLength(1);
     expect(a.hits[0]).toMatchObject({ slow: true });
     expect(CHRONOS_KIT.a4.payload.slow).toEqual({ durationS: 1, speedFactor: 0.6 });
+  });
+
+  it('Afterimage leaves a harmless temporal clone where he stood, and it is gone when its time is up', () => {
+    const a = arena({ x: 40, y: 0 });
+    a.world.release('me', CHRONOS_KIT.a4, { x: 5, y: 0 }, a.host);
+    a.run(0.5);
+    const clone = a.world.decoys.find((d) => d.x === 0 && d.y === 0);
+    expect(clone).toBeDefined();
+    expect(a.me.x).toBeGreaterThan(2); // he moved on; the clone did not
+    expect(a.hits).toHaveLength(0); // nothing near: and the clone itself deals no damage
+    const life = CHRONOS_KIT.a4.delivery.type === 'dash' ? CHRONOS_KIT.a4.delivery.clone?.lifeS : undefined;
+    expect(life).toBeGreaterThan(0);
+    a.run((life ?? 0) + 0.2);
+    expect(a.world.decoys).toHaveLength(0); // never a permanent duplicate
   });
 
   it('an enemy shot that reaches an afterimage is spent on it, and the afterimage cannot hurt anyone', () => {

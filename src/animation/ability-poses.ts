@@ -1123,8 +1123,8 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Temporal Echo: the dial arm held out flat with the palm down, then drawn sharply back to the chest.
-  temporalEcho: {
+  // Time Snare: the dial arm held out flat with the palm down, then sweeping the field open to the floor.
+  timeSnare: {
     windup: {
       lean: deg(2),
       head: deg(0),

@@ -581,7 +581,7 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 16, '#fff4cf', 0.25),
     `<g fill="none" stroke-linecap="round" filter="url(#gl)"><circle cx="24" cy="24" r="16" stroke="#ffd36a" stroke-width="2.8"/><circle cx="24" cy="24" r="11" stroke="#2f7bff" stroke-width="1.8" opacity=".7"/></g><g fill="none" stroke="#fff4cf" stroke-width="2.8" stroke-linecap="round"><path d="M17 20 A9 9 0 1 1 15 28"/><path d="M12 14 V22 H20"/></g>`,
   ),
-  'temporal-echo': icon(
+  'time-snare': icon(
     'time',
     rays(24, 24, 16, '#fff4cf', 0.3),
     `<g fill="none" stroke-linecap="round" filter="url(#gl)"><circle cx="30" cy="24" r="10" stroke="#ffd66b" stroke-width="2.6"/><path d="M30 24 V17 M30 24 L35 27" stroke="#fff4cf" stroke-width="2.4"/><path d="M6 24 H18 M12 18 L6 24 L12 30" stroke="#ffd66b" stroke-width="2.6" opacity=".85"/><circle cx="10" cy="24" r="4" stroke="#fff4cf" stroke-width="1.6" stroke-dasharray="2 3" opacity=".7"/></g>`,

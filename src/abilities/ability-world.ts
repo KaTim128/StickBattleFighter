@@ -479,13 +479,13 @@ export interface SlideMark {
   readonly lifeS: number;
 }
 
-/** Rewind Time in progress (see `RewindTimeDelivery`): where he started, the damage really dealt since, and the path walked. */
+/** Rewind Time in progress (see `RewindTimeDelivery`): where he started, the damage he has really received since, and the path walked. */
 export interface RewindTrack {
   readonly casterId: string;
   readonly def: AbilityDef;
   readonly origin: Vec2;
   ageS: number;
-  dealt: number;
+  received: number;
   readonly path: Vec2[];
   sinceSampleS: number;
   /** After the rewind: the path replays backwards over this long, for the effect and the cooldown. */
@@ -803,7 +803,6 @@ const GRAB_GAIN_PER_S = 16;
 export class AbilityWorld {
   readonly projectiles: Projectile[] = [];
   /** Temporal Echo marks waiting to snap their target back (Chronos). */
-  readonly echoes: { casterId: string; def: AbilityDef; targetId: string; at: Vec2; leftS: number }[] = [];
   readonly drones: Drone[] = [];
   readonly repairs: Repair[] = [];
   readonly launchers: LauncherSet[] = [];
@@ -863,6 +862,9 @@ export class AbilityWorld {
   /** Extra Flashsteps still to come while an Overdrive lasts. */
   readonly flashChains: { casterId: string; def: AbilityDef; left: number; nextS: number }[] = [];
   /** Gunsmith's volleys still being fired. */
+  /** Chrono Slash's delayed copies still to come (see `ProjectileDelivery.delayed`): where the first left from, and which way it flew. */
+  readonly slashCopies: { casterId: string; def: AbilityDef; origin: Vec2; dir: Vec2; fired: number; nextS: number }[] =
+    [];
   readonly bursts: { casterId: string; def: AbilityDef; dir: Vec2; fired: number; nextS: number }[] = [];
   readonly marks: DeathMark[] = [];
   readonly telegraphs: Telegraph[] = [];
@@ -888,10 +890,10 @@ export class AbilityWorld {
    * beams, rings still warming up, and a Death Mark being stalked or waiting to be spent. Their cooldowns and
    * (for an ultimate) the meter's recharge must not start yet (owner, 20/11/2026).
    */
-  /** Damage really dealt by a fighter (hit points actually removed); Rewind Time adds it up while it is running. */
-  recordDealt(casterId: string, amount: number): void {
+  /** Damage a fighter really received from an enemy (hit points actually removed); Rewind Time adds it up while it is running. */
+  recordReceived(targetId: string, amount: number): void {
     if (amount <= 0) return;
-    for (const r of this.rewinds) if (r.casterId === casterId && r.replayLeftS <= 0) r.dealt += amount;
+    for (const r of this.rewinds) if (r.casterId === targetId && r.replayLeftS <= 0) r.received += amount;
   }
 
   /** Whose Time Stop is running, if any. */
@@ -909,6 +911,7 @@ export class AbilityWorld {
       if (p.casterId === casterId && p.def.holdsCooldown) ids.add(p.def.id.replace(/-shot$/, ''));
     for (const c of this.clouds) if (c.casterId === casterId && c.def.holdsCooldown && !c.mine) ids.add(c.def.id);
     for (const dc of this.decoys) if (dc.casterId === casterId && dc.def.holdsCooldown) ids.add(dc.def.id);
+    for (const s of this.slashCopies) if (s.casterId === casterId) ids.add(s.def.id);
     for (const b of this.beams) if (b.casterId === casterId) ids.add(b.def.id);
     for (const b of this.bursts) if (b.casterId === casterId) ids.add(b.def.id);
     for (const a of this.actions) {
@@ -1311,6 +1314,15 @@ export class AbilityWorld {
             ...(d.bounces ? { bouncesLeft: d.bounces } : {}),
           });
         }
+        if (d.delayed)
+          this.slashCopies.push({
+            casterId,
+            def,
+            origin: { x: at.x, y: at.y },
+            dir,
+            fired: 0,
+            nextS: this.nowS + d.delayed.gapS,
+          });
         break;
       }
       case 'cloud': {
@@ -1360,7 +1372,7 @@ export class AbilityWorld {
         break;
       }
       case 'rewindTime': {
-        // A blow straight ahead first; then he remembers where he started and counts what he really deals.
+        // A blow straight ahead first; then he remembers where he started and counts what he really takes.
         const reach = { x: at.x + dir.x * d.reachM, y: at.y + dir.y * d.reachM };
         for (const f of host.fighters()) {
           if (this.friendly(f, casterId, host) || !f.hittable) continue;
@@ -1384,7 +1396,7 @@ export class AbilityWorld {
           def,
           origin: { x: at.x, y: at.y },
           ageS: 0,
-          dealt: 0,
+          received: 0,
           path: [{ x: at.x, y: at.y }],
           sinceSampleS: 0,
           replayLeftS: 0,
@@ -1460,25 +1472,6 @@ export class AbilityWorld {
           fireInS: 0.5,
           aimX: dir.x,
           aimY: dir.y,
-        });
-        break;
-      }
-      case 'echo': {
-        const foe = this.nearestEnemy(casterId, at, d.rangeM, host);
-        if (!foe) {
-          host.emit({ kind: 'fizzle', ability: def.id, look: def.look, vfx: def.vfx, sfx: null, x: at.x, y: at.y });
-          break;
-        }
-        this.echoes.push({ casterId, def, targetId: foe.id, at: { x: foe.x, y: foe.y }, leftS: d.delayS });
-        host.emit({
-          kind: 'telegraph',
-          ability: def.id,
-          look: def.look,
-          vfx: def.vfx,
-          sfx: def.sfx.release,
-          x: foe.x,
-          y: foe.y,
-          radiusM: 0.9,
         });
         break;
       }
@@ -1643,6 +1636,8 @@ export class AbilityWorld {
       }
       case 'dash': {
         if (d.leavesCloud) this.spawnCloud(casterId, def, { x: at.x, y: at.y }, d.leavesCloud, host);
+        // The temporal clone stays where he was, harmless, until its time runs out.
+        if (d.clone) this.decoys.push({ casterId, def, x: at.x, y: at.y, dir, ageS: 0, lifeS: d.clone.lifeS });
         const dashDir = d.backwards ? { x: -dir.x, y: -dir.y } : dir;
         this.actions.push({
           kind: 'dash',
@@ -2151,6 +2146,8 @@ export class AbilityWorld {
       if (this.flashChains[i]!.casterId === casterId) this.flashChains.splice(i, 1);
     for (let i = this.bursts.length - 1; i >= 0; i--)
       if (this.bursts[i]!.casterId === casterId) this.bursts.splice(i, 1);
+    for (let i = this.slashCopies.length - 1; i >= 0; i--)
+      if (this.slashCopies[i]!.casterId === casterId) this.slashCopies.splice(i, 1);
     for (let i = this.hails.length - 1; i >= 0; i--) if (this.hails[i]!.casterId === casterId) this.hails.splice(i, 1);
     for (let i = this.beams.length - 1; i >= 0; i--) if (this.beams[i]!.casterId === casterId) this.beams.splice(i, 1);
     for (let i = this.actions.length - 1; i >= 0; i--) {
@@ -2284,7 +2281,6 @@ export class AbilityWorld {
     this.updateHails(dtS, host);
     this.updateBeams(dtS, host);
     this.updateActions(dtS, host);
-    this.updateEchoes(dtS, host);
     this.updateTelegraphs(dtS, host);
     this.updateZones(dtS, host);
     this.updateClouds(dtS, host);
@@ -2298,6 +2294,7 @@ export class AbilityWorld {
     this.updateStrikes(host);
     this.updateFlashChains(host);
     this.updateBursts(host);
+    this.updateSlashCopies(host);
     this.magix.update(dtS, host);
     this.stone.update(dtS, host);
     for (let i = this.slideTrail.length - 1; i >= 0; i--) {
@@ -2771,57 +2768,6 @@ export class AbilityWorld {
           0,
         );
       }
-    }
-  }
-
-  /** Temporal Echo: when the mark's time is up, the target is hit and dragged back to where it was marked. */
-  private updateEchoes(dtS: number, host: AbilityHost): void {
-    for (let i = this.echoes.length - 1; i >= 0; i--) {
-      const e = this.echoes[i]!;
-      e.leftS -= dtS;
-      if (e.leftS > 0) continue;
-      this.echoes.splice(i, 1);
-      const d = e.def.delivery;
-      const target = host.fighters().find((f) => f.id === e.targetId);
-      if (d.type !== 'echo' || !target?.hittable) continue;
-      const from = { x: target.x, y: target.y };
-      const away = Math.hypot(e.at.x - from.x, e.at.y - from.y);
-      this.hit(
-        host,
-        e.casterId,
-        e.targetId,
-        e.def.payload,
-        norm({ x: e.at.x - from.x, y: e.at.y - from.y }),
-        e.def.look?.hitFlash,
-      );
-      // Time runs backwards for it: back to the marked spot, however far it has gone (a hit that did not move it is only a hit).
-      if (away > 0.6) {
-        for (let k = this.actions.length - 1; k >= 0; k--) {
-          const a = this.actions[k]!;
-          if ((a.kind === 'pull' || a.kind === 'grab' || a.kind === 'lift') && a.targetId === e.targetId)
-            this.actions.splice(k, 1);
-        }
-        this.actions.push({
-          kind: 'pull',
-          casterId: e.casterId,
-          targetId: e.targetId,
-          abilityId: e.def.id,
-          speedMps: d.snapSpeedMps,
-          stopM: 0,
-          toPoint: e.at,
-          ageS: 0,
-        });
-      }
-      host.emit({
-        kind: 'impact',
-        ability: e.def.id,
-        look: e.def.look,
-        vfx: e.def.vfx,
-        sfx: e.def.sfx.impact,
-        x: e.at.x,
-        y: e.at.y,
-        radiusM: 1,
-      });
     }
   }
 
@@ -3451,6 +3397,54 @@ export class AbilityWorld {
 
   burstOf(casterId: string): string | null {
     return this.bursts.find((b) => b.casterId === casterId)?.def.id ?? null;
+  }
+
+  /** Chrono Slash: each delayed copy leaves from the first slash's starting spot, shifted to a side, and cuts back across its line. */
+  private updateSlashCopies(host: AbilityHost): void {
+    for (let i = this.slashCopies.length - 1; i >= 0; i--) {
+      const s = this.slashCopies[i]!;
+      const d = s.def.delivery;
+      const owner = host.fighters().find((f) => f.id === s.casterId);
+      if (d.type !== 'projectile' || !d.delayed || !owner?.hittable) {
+        this.slashCopies.splice(i, 1);
+        continue;
+      }
+      while (this.nowS >= s.nextS && s.fired < d.delayed.count) {
+        const side = s.fired % 2 === 0 ? 1 : -1;
+        const turn = -side * d.delayed.angleRad;
+        const dir = {
+          x: s.dir.x * Math.cos(turn) - s.dir.y * Math.sin(turn),
+          y: s.dir.x * Math.sin(turn) + s.dir.y * Math.cos(turn),
+        };
+        const reach = d.delayed.offsetM * (1 + Math.floor(s.fired / 2) * 0.5);
+        const shifted = { x: s.origin.x - s.dir.y * side * reach, y: s.origin.y + s.dir.x * side * reach };
+        const from = host.blocked(s.origin, shifted) === null ? shifted : s.origin;
+        this.projectiles.push({
+          casterId: s.casterId,
+          def: s.def,
+          x: from.x,
+          y: from.y,
+          dir,
+          travelledM: 0,
+          trail: [],
+          damageFactor: d.delayed.damageFactor,
+        });
+        host.emit({
+          kind: 'release',
+          ability: s.def.id,
+          look: s.def.look,
+          vfx: s.def.vfx,
+          sfx: s.def.sfx.release,
+          x: from.x,
+          y: from.y,
+          dirX: dir.x,
+          dirY: dir.y,
+        });
+        s.fired++;
+        s.nextS += d.delayed.gapS;
+      }
+      if (this.slashCopies[i] === s && s.fired >= d.delayed.count) this.slashCopies.splice(i, 1);
+    }
   }
 
   /** Gunsmith's volleys: one shot every `gapS`, from alternating hands, each at the nearest enemy (or along the steered aim). */
@@ -4921,9 +4915,9 @@ export class AbilityWorld {
         r.path.push({ x: p.x, y: p.y });
       }
       if (r.ageS < d.durationS) continue;
-      // Time runs back: if he is still standing he returns to where he started and recovers part of what he dealt.
+      // Time runs back: if he is still standing he returns to where he started and recovers part of the damage he really received.
       const here = host.position(r.casterId);
-      const alive = host.heal?.(r.casterId, Math.round(r.dealt * d.healFactor)) ?? false;
+      const alive = host.heal?.(r.casterId, Math.round(r.received * d.healFactor)) ?? false;
       if (!alive) {
         this.rewinds.splice(i, 1);
         continue;
@@ -5279,7 +5273,24 @@ export class AbilityWorld {
       const stack = inside >= fog.stackAfterS && !c.hit.has(f.id);
       if (stack) c.hit.add(f.id);
       const k = fog.ramp ? Math.min(fog.ramp.maxFactor, 1 + fog.ramp.perS * inside) : 1;
-      host.fogFighter?.(f.id, { sightM: fog.sightM, speedFactor: fog.speedFactor, chipDps: fog.chipDps * k, stack });
+      const snare = fog.snare;
+      const speedFactor = snare ? 1 + (snare.minSpeedFactor - 1) * Math.min(1, inside / snare.rampS) : fog.speedFactor;
+      host.fogFighter?.(f.id, { sightM: fog.sightM, speedFactor, chipDps: fog.chipDps * k, stack });
+      // The snare's last moment: time stops for it, once, briefly.
+      if (snare && inside >= snare.rampS && !c.hit.has(`freeze:${f.id}`)) {
+        c.hit.add(`freeze:${f.id}`);
+        host.hold?.(f.id, snare.freezeS);
+        host.emit({
+          kind: 'impact',
+          ability: c.def.id,
+          look: c.def.look,
+          vfx: c.def.vfx,
+          sfx: c.def.sfx.impact,
+          x: f.x,
+          y: f.y,
+          radiusM: 0.9,
+        });
+      }
     }
   }
 

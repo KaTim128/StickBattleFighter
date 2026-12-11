@@ -215,15 +215,6 @@ export interface AbilityVfxInput {
     readonly ageS: number;
     readonly lifeS: number;
   }[];
-  /** Echo Strikes waiting to land: where thrown, along which way, and how far (0..1) to landing. */
-  readonly echoes?: readonly {
-    readonly x: number;
-    readonly y: number;
-    readonly dirX: number;
-    readonly dirY: number;
-    readonly k: number;
-    readonly palette: Palette | null;
-  }[];
   /** Harmless afterimage decoys. */
   readonly decoys?: readonly {
     readonly x: number;
@@ -2000,7 +1991,7 @@ export class AbilityVfx {
         }
       }
     }
-    // Chronos's time: afterimages, waiting echoes and decoys, all as cyan silhouettes with clock marks.
+    // Chronos's time: afterimages and decoys, all as cyan silhouettes with clock marks.
     const silhouette = (x: number, y: number, facing: number, alpha: number, colour: number, glow: number): void => {
       const head = iso(x, y, 1.62);
       const chest = iso(x, y, 1.25);
@@ -2038,19 +2029,6 @@ export class AbilityVfx {
           cap: 'round',
         });
       }
-    }
-    for (const e of input.echoes ?? []) {
-      const pal = e.palette ?? FIRE;
-      silhouette(e.x, e.y, e.dirX >= 0 ? 1 : -1, 0.2 + 0.3 * e.k, pal.bright, pal.hot);
-      // A clock ring closing as the echo comes due, its hand sweeping round.
-      const r = 0.7 * (1.2 - 0.4 * e.k);
-      f.circle(e.x, e.y, r).stroke({ width: 0.04, color: pal.bright, alpha: 0.35 + 0.5 * e.k });
-      f.moveTo(e.x, e.y)
-        .lineTo(
-          e.x + Math.cos(e.k * Math.PI * 2 - Math.PI / 2) * r,
-          e.y + Math.sin(e.k * Math.PI * 2 - Math.PI / 2) * r,
-        )
-        .stroke({ width: 0.05, color: pal.core, alpha: 0.9, cap: 'round' });
     }
 
     // Chronos: an aging target is wrapped in falling sand; a target held by Time Stop wears a gold clock ring, with one gold tick

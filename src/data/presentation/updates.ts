@@ -12,6 +12,17 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '13/12/2026',
+    title: 'Chronos: Time Snare, Chrono Slash copies, true Rewind',
+    items: [
+      'Chronos Rewind Time now heals half of the damage he really took from enemies while time was being tracked (not what he dealt).',
+      'New Time Snare: a field of distorted time that shows first, so you can step out. Whoever stays is slowed more and more and frozen briefly, once.',
+      'Chrono Slash sends delayed copies of the slash in from different angles, each with its own hit.',
+      'Afterimage leaves a harmless temporal clone where he stood, which repeats his last blow as a pale arc and then fades.',
+      'Age Acceleration briefly slows its target as the bursts of temporal damage begin.',
+    ],
+  },
+  {
+    date: '13/12/2026',
     title: 'Ground Wall pushes furniture; rockier stone',
     items: [
       'Quarrion Ground Wall: when his punch sends it sliding, light furniture (chairs, bins, small tables) is carried along ahead of it and heavier pieces are jolted only slightly.',
