@@ -249,11 +249,11 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a1', 'a3'],
     ],
   },
-  // Geargrind: a gadget fighter. Sets a drone first, plates up when hurt, punches with the rocket fist at range and
-  // brawls close with the hydraulic arm; Overdrive when the enemy is within a rush, the Drone Squadron as his ultimate.
+  // Geargrind: a gadget fighter. Sets an attack drone first, punches with the rocket fist at range and
+  // brawls close with the hydraulic arm; Overdrive when the enemy is within a rush, the Laser Pylons as his ultimate.
   'geargrind-ai': {
     style:
-      'Combat engineer: fires the rocket fist and repulsion blasts, plates up when hurt, kneels to charge the siege laser at range, rushes in with Overdrive and calls down the drone squadron.',
+      'Combat engineer: sends out an attack drone, fires the rocket fist and repulsion blasts, kneels to charge the siege laser at range, rushes in with Overdrive and calls down the laser pylons.',
     preferredRangeM: [2, 4.5],
     movement: 'direct',
     meleeBias: 0.55,
@@ -265,8 +265,8 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a1: { role: 'poke', minM: 1.5, maxM: 4.8, weight: 1.2 },
       a2: { role: 'burst', minM: 4.5, maxM: 18, weight: 1.0 },
       a3: { role: 'burst', minM: 0, maxM: 6.5, weight: 1.2 },
-      a4: { role: 'buff', minM: 0, maxM: 6, weight: 0.9, when: { selfHpBelow: 0.7 } },
-      ult: { role: 'buff', minM: 0, maxM: 14, weight: 1.3 },
+      a4: { role: 'poke', minM: 1.5, maxM: 11, weight: 0.9 },
+      ult: { role: 'burst', minM: 0, maxM: 30, weight: 1.3 },
     },
     combos: [['a3', 'a1']],
   },

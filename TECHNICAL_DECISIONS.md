@@ -2110,3 +2110,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 ## TD-272: Geargrind drones go down in one hit; AI hops are rationed (13/12/2026)
 - Drone Squadron has three drones (Voltwing, Strikewing, Aegiswing); Razorwing and every drone `hp` setting are removed. Any enemy shot that touches a drone's body destroys it (Aegiswing's shield still stops shots aimed at Geargrind first). Drones fly slowly (Voltwing 3.2, Strikewing 3.6, Aegiswing 5 m/s) so opponents can shoot them down.
 - AI furniture hops (`FightArenaScene.aiShouldHurdle`): only when the fighter is pressed against the piece (`aiStuckS` at least 0.15 s) and at most once every 1.5 s; the stuck-recovery jump needs a hurdle-able piece ahead. Minions keep their old hop rule. `PROTOCOL_VERSION` 44 to 45.
+
+## TD-273: Laser Pylons, Attack Drone, wall fade by line of sight (13/12/2026)
+- Geargrind's ultimate Drone Squadron is replaced by Laser Pylons (`PylonWorld`, `src/abilities/pylon-world.ts`, delivery `pylons`): two destructible pylons (40 durability, 12 s) fall, then aim (telegraph line) and fire a straight laser to the far wall; the line is locked at aim so it can be dodged. Enemy shots and blows wear them down; the AI targets them through the existing generator-target path (`shouldTargetPylon`, `structure` target flag).
+- Reinforced Plating (a4) is replaced by Attack Drone (existing `drone` delivery, 10 s, chip damage, destroyable via `hurtDrone`). The plating buff flag stays for Overdrive.
+- Occlusion fader: door parts now carry occluder rects, and the wall reach depends on the wall's own height (`wallReachM`) instead of a fixed 4.5 m, so walls and lintels only fade for fighters actually behind them.
+- Protocol 46 (simulation change). Balance: at most about 7 lasers of 60 damage over 12 s against 975 max HP.

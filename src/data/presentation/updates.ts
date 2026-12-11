@@ -12,6 +12,16 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '13/12/2026',
+    title: 'Laser Pylons, Attack Drone, steadier house walls',
+    items: [
+      "Geargrind's ultimate is now Laser Pylons: two small pylons fall from the sky, and each fires a quick medium-damage laser in a straight line across the arena. They can be destroyed, and the AI knows to break them. They fold away after a short time.",
+      'Attack Drone replaces Reinforced Plating: a drone that chips away at the opponent until it is destroyed or its time runs out.',
+      'House arena: walls and the wall above the door no longer fade out when nobody is behind them.',
+      'The AI only jumps when something really blocks it, instead of hopping at random.',
+    ],
+  },
+  {
+    date: '13/12/2026',
     title: 'Knockdowns stop abilities, clashes fought your way',
     items: [
       "Geargrind's Drone Squadron is now three slow drones (the melee drone is gone) and any enemy shot destroys one, so they can be shot down.",

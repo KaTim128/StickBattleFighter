@@ -100,7 +100,7 @@ describe('furniture occlusion (master spec 7.1)', () => {
   });
 });
 
-import { WALL_REACH_M, wallHides } from '../../../src/rendering/occlusion-fader';
+import { WALL_REACH_M, wallHides, wallReachM } from '../../../src/rendering/occlusion-fader';
 
 describe('wallHides (a wall only fades for someone it really stands in front of)', () => {
   const at = { x: 10, y: 10 };
@@ -115,5 +115,11 @@ describe('wallHides (a wall only fades for someone it really stands in front of)
   });
   it('a wall too far back along the diagonal is too low to hide them', () => {
     expect(wallHides({ x0: 10 + WALL_REACH_M + 3, y0: 10 + WALL_REACH_M + 3, x1: 20, y1: 20.2 }, at)).toBe(false);
+  });
+  it('a lower wall hides people over a shorter reach: a 2.2 m wall cannot cover someone 4 m behind it', () => {
+    const wall = { x0: 14, y0: 14, x1: 17, y1: 14.2 }; // its nearest point is 4 m along the camera line (3.55 m after the body's half width)
+    expect(wallHides(wall, at, wallReachM(2.6))).toBe(true);
+    expect(wallHides(wall, at, wallReachM(2.2))).toBe(false);
+    expect(wallReachM(2.2)).toBeCloseTo(3.11, 2);
   });
 });

@@ -203,7 +203,7 @@ export class StickmanView {
   blobShadow = false;
   /** How far the wings are spread (0 folded, 1 wide) and how hard they beat (winged skins). */
   wingSpread = 0.3;
-  /** 0..1 how far the armour plates have extended (Reinforced Plating). */
+  /** 0..1 how far the armour plates have extended (Overdrive). */
   plating = 0;
   /** 0..1 Mechanical Upgrade's extra armour (Geargrind). */
   upgrade = 0;

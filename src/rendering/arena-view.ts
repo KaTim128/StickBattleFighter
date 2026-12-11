@@ -30,6 +30,8 @@ export interface ArenaView {
   readonly occluders: Container[];
   /** Each occluder's footprint (wall blocks), or null (door sections): the shared wall rules need to know where it stands. */
   readonly occluderRects: readonly (WallRect | null)[];
+  /** How tall each occluder's wall is, metres (the reach it can hide someone over). */
+  readonly occluderHeights: readonly number[];
   destroy(): void;
 }
 
@@ -541,6 +543,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
 
   const occluders: Container[] = [];
   const occluderRects: (WallRect | null)[] = [];
+  const occluderHeights: number[] = [];
   const wallNodes: Container[][] = [];
   for (const r of arena.interiorWalls ?? []) {
     const nodes: Container[] = [];
@@ -570,6 +573,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       actors.add(b.node, b.footOffset + (look.cutawayM !== undefined ? WALL_DEPTH_BIAS : 0));
       occluders.push(b.node);
       occluderRects.push(b.rect);
+      occluderHeights.push(r.heightM ?? INTERIOR_WALL_HEIGHT_M);
       nodes.push(b.node);
     }
     wallNodes.push(nodes);
@@ -583,7 +587,9 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     for (const part of view.parts) {
       actors.add(part.node, part.footOffset);
       occluders.push(part.node);
-      occluderRects.push(null);
+      // A door section stands where its doorway is, so it fades by the same line-of-sight rule as a wall (it used to fade for anyone whose picture overlapped it).
+      occluderRects.push({ x0: spec.x0, y0: spec.y0, x1: spec.x1, y1: spec.y1 });
+      occluderHeights.push(spec.wallHeightM ?? INTERIOR_WALL_HEIGHT_M);
     }
     // The wall over the door (owner, 02/12/2026): plain wall blocks, drawn by the same routine as every wall, lifted to the door's top and
     // rising to the wall's top, so the wall visibly carries on over the doorway (same faces, colour and top edge line as the wall beside it).
@@ -611,6 +617,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
         actors.add(b.node, b.footOffset + doorTop + 0.12 + (look.cutawayM !== undefined ? WALL_DEPTH_BIAS : 0)); // just after the door leaf, so the wall is drawn over the leaf's top
         occluders.push(b.node);
         occluderRects.push(b.rect);
+        occluderHeights.push(wallTop);
       }
     }
   }
@@ -625,6 +632,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     props,
     occluders,
     occluderRects,
+    occluderHeights,
     destroy() {
       for (const d of doors.values()) d.destroy();
       actors.destroy();

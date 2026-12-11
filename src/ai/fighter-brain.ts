@@ -82,6 +82,8 @@ export interface BrainView {
     readonly frozen?: boolean;
     /** Toxicity stacks it carries (Vexoris's poison). */
     readonly toxicity: number;
+    /** A machine of the foe's (a Laser Pylon, a generator), not the foe: it is walked up to and struck however the fighter usually keeps its distance. */
+    readonly structure?: boolean;
   } | null;
   /** Hazards from the opponent's side (A: hazard sense). Absent = none known. */
   readonly hazards?: readonly Hazard[];
@@ -644,7 +646,7 @@ export class FighterBrain {
       (punishing && d.meleeBias >= 0.5) ||
       ((heavyDue || stringDue) && dist < BASIC_DUE_CHASE_M);
     // Kiters and stalkers step in only briefly (their hit and run takes them out again).
-    const wantsClose = d.movement === 'direct' || committed || this.brawl || t.frozen;
+    const wantsClose = d.movement === 'direct' || committed || this.brawl || t.frozen || t.structure === true;
     const reach = v.meleeReachM;
     // A sloppy opponent swings from a little too far. A frozen foe is only struck from well inside reach: blows from the edge whiff, and a held
     // blow that never connected is a blow lost from the stop.
@@ -708,7 +710,7 @@ export class FighterBrain {
       if (dist > reach * FROZEN_SWING_K) out.move = chase;
       return out;
     }
-    if (now < this.retreatUntilS && !punishing && !v.forceEngage) {
+    if (now < this.retreatUntilS && !punishing && !v.forceEngage && !t.structure) {
       out.move = away(1, 0.4); // hit and run: slip back out
       return out;
     }

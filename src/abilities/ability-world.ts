@@ -18,7 +18,7 @@ import {
 } from './ability-def';
 import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
-import { SquadronWorld } from './squadron-world';
+import { PylonWorld } from './pylon-world';
 import { StoneWorld } from './stone-world';
 /**
  * Ability deliveries in the arena (REQ-ABL-1): projectiles, dashes with fire
@@ -47,7 +47,7 @@ export interface AbilityTarget {
   /** Health now, and whether it can act (not stunned, knocked down or KO): Vigorous Infection breaks when its biter is hurt enough or put out. */
   readonly hp?: number;
   readonly canAct?: boolean;
-  /** The way it faces (unit vector): Geargrind's Aegiswing holds itself right in front of him. */
+  /** The way it faces (unit vector): what a guard or a screen held out in front of it needs. */
   readonly facing?: Vec2;
 }
 
@@ -836,8 +836,8 @@ export class AbilityWorld {
     (f, c, h) => this.friendly(f, c, h),
     () => this.rng(),
   );
-  /** Geargrind's Drone Squadron: four role-bound drones flying on their own. */
-  readonly squadron = new SquadronWorld(
+  /** Geargrind's Laser Pylons: attack pillars that fall from the sky and fire lasers across the arena. */
+  readonly pylons = new PylonWorld(
     (c, at, r, h) => this.nearestEnemy(c, at, r, h),
     (f, c, h) => this.friendly(f, c, h),
     (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
@@ -939,7 +939,7 @@ export class AbilityWorld {
     for (const id of this.ink.runningIds(casterId)) ids.add(id);
     for (const id of this.magix.runningIds(casterId)) ids.add(id);
     for (const id of this.stone.runningIds(casterId)) ids.add(id);
-    for (const id of this.squadron.runningIds(casterId)) ids.add(id);
+    for (const id of this.pylons.runningIds(casterId)) ids.add(id);
     for (const t of this.telegraphs) if (t.casterId === casterId) ids.add(t.def.id);
     for (const m of this.marks) if (m.casterId === casterId) ids.add(m.def.id);
     for (const p of this.parries) if (p.casterId === casterId) ids.add(p.def.id);
@@ -1474,8 +1474,8 @@ export class AbilityWorld {
         });
         break;
       }
-      case 'squadron':
-        this.squadron.deploy(casterId, def, d, at, host);
+      case 'pylons':
+        this.pylons.deploy(casterId, def, d, at, dir, host);
         break;
       case 'drone': {
         // Only so many at once: the oldest is recalled.
@@ -2308,7 +2308,7 @@ export class AbilityWorld {
     this.updateZones(dtS, host);
     this.updateClouds(dtS, host);
     this.updateDrones(dtS, host);
-    this.squadron.update(dtS, host);
+    this.pylons.update(dtS, host);
     this.updateRepairs(dtS, host);
     this.updateLaunchers(dtS, host);
     this.updateTime(dtS, host);
@@ -5129,6 +5129,22 @@ export class AbilityWorld {
       x: r.x,
       y: r.y,
       radiusM: 0.4,
+    });
+  }
+
+  /** A blow or burst reaches one of a caster's combat drones: it loses `damage` durability (it falls at 0 on the next update). */
+  hurtDrone(dr: Drone, damage: number, host: AbilityHost): void {
+    if (dr.hp <= 0) return;
+    dr.hp -= damage;
+    host.emit({
+      kind: 'impact',
+      ability: dr.def.id,
+      look: dr.def.look,
+      vfx: 'drone-hit',
+      sfx: dr.def.sfx.impact,
+      x: dr.x,
+      y: dr.y,
+      radiusM: 0.3,
     });
   }
 

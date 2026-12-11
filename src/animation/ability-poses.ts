@@ -1009,28 +1009,20 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Reinforced Plating: arms pulled in tight to the chest, then thrown out wide as the plates lock.
-  reinforcedPlating: {
-    windup: {
-      lean: deg(8),
-      head: deg(4),
-      armFront: limb(40, 130),
-      armBack: limb(30, 130),
-      legFront: limb(22, -30),
-      legBack: limb(-26, -28),
-    },
+  // Attack Drone: one hand reaches back to the backpack, then throws the drone up and away.
+  attackDrone: {
+    windup: { lean: deg(-4), head: deg(8), armFront: limb(40, 100), armBack: limb(-60, 130), legFront: limb(20, -30) },
     release: {
-      lean: deg(-4),
-      head: deg(-2),
-      armFront: limb(70, 24),
-      armBack: limb(-50, 30),
-      legFront: limb(26, -30),
-      legBack: limb(-30, -26),
+      lean: deg(-2),
+      head: deg(-10),
+      armFront: limb(140, 40),
+      armBack: limb(-30, 90),
+      legFront: limb(20, -28),
     },
-    settle: 0.4,
+    settle: 0.35,
   },
-  // Drone Squadron: both arms thrown up to call the drones down, then spread wide as they scatter.
-  droneSquadron: {
+  // Laser Pylons: both arms thrown up to call the pylons down, then thrown wide as they land.
+  laserPylons: {
     windup: {
       lean: deg(-4),
       head: deg(-10),

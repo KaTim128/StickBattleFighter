@@ -1244,7 +1244,7 @@ export interface PremiumDrawState {
   readonly wingFlap?: number;
   /** 1 while Vesper is a bat (Umbral Flight, or the bat dodge): the whole figure is drawn as a bat instead. */
   readonly batForm?: number;
-  /** 0..1 how far the armour plates have extended and locked (Reinforced Plating); 0 = folded away. */
+  /** 0..1 how far the armour plates have extended and locked (Overdrive); 0 = folded away. */
   readonly plating?: number;
   /** 0..1 Mechanical Upgrade (Geargrind): heavy glowing trim, shoulder launcher mounts and a chest reactor on top of the plates. */
   readonly upgrade?: number;
@@ -2518,7 +2518,7 @@ export class PremiumModel {
     fire.circle(el.x, el.y, w * 0.55).fill({ color: m.stripe, alpha: 0.18 + 0.1 * Math.sin(t * 3) });
   }
 
-  /** Reinforced Plating: plates slide out from the backpack and lock on the shoulder, chest and arms as `plating` rises. */
+  /** Armour plating (Overdrive): plates slide out from the backpack and lock on the shoulder, chest and arms as `plating` rises. */
   private platingOverlay(g: Graphics, fire: Graphics, s: Skel): void {
     const k = Math.min(1, this.st.plating ?? 0);
     const { w } = this.st;

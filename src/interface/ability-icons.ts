@@ -541,20 +541,20 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 20, '#fff1d6', 0.3),
     `<g filter="url(#ds)"><path d="M4 30 H30 L34 26 H44 V32 H34 L30 36 H4 Z" fill="#3a3f48" stroke="#8a919d" stroke-width="2"/><rect x="10" y="22" width="12" height="8" rx="2" fill="#586070" stroke="#c9ced8" stroke-width="1.6"/></g><path d="M44 29 H48" stroke="#fff1d6" stroke-width="4" stroke-linecap="round" filter="url(#gl)"/><g fill="#ff7a1a" filter="url(#gl)"><circle cx="14" cy="33" r="1.8"/><circle cx="21" cy="33" r="1.8"/></g><path d="M8 42 H26" stroke="#c9ced8" stroke-width="2.4" stroke-linecap="round"/>`,
   ),
-  'reinforced-plating': icon(
+  'attack-drone': icon(
     'gear',
-    rays(24, 24, 15, '#fff1d6', 0.2),
-    `<g filter="url(#ds)"><path d="M10 10 H38 V26 C38 34 31 40 24 43 C17 40 10 34 10 26 Z" fill="#586070" stroke="#c9ced8" stroke-width="2.2"/></g><path d="M16 17 H32 M16 24 H32" stroke="#15171b" stroke-width="2"/><g fill="#ff7a1a"><circle cx="14" cy="14" r="1.6"/><circle cx="34" cy="14" r="1.6"/><circle cx="24" cy="36" r="1.6"/></g>`,
+    rays(24, 22, 14, '#fff1d6', 0.2),
+    `<g filter="url(#ds)"><ellipse cx="24" cy="26" rx="11" ry="7" fill="#586070" stroke="#c9ced8" stroke-width="2"/><rect x="21" y="16" width="6" height="4" fill="#3a3f48"/></g><path d="M8 14 H40" stroke="#c9ced8" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="26" r="3.4" fill="#ff7a1a" filter="url(#gl)"/><path d="M24 34 V42" stroke="#ffb455" stroke-width="2" stroke-dasharray="2 2"/>`,
   ),
   'repulse-blaster': icon(
     'gear',
     rays(24, 24, 16, '#dff4ff', 0.3),
     `<g filter="url(#ds)"><circle cx="12" cy="26" r="8" fill="#3a3f48" stroke="#8a919d" stroke-width="2"/></g><g fill="none" stroke-linecap="round" filter="url(#gl)"><path d="M22 18 C28 22 28 30 22 34" stroke="#9fd8ff" stroke-width="3"/><path d="M29 14 C38 20 38 32 29 38" stroke="#3aa0ff" stroke-width="3.2"/><path d="M36 10 C48 18 48 34 36 42" stroke="#eaf8ff" stroke-width="2.8" opacity=".8"/></g><circle cx="12" cy="26" r="3.4" fill="#9fd8ff" filter="url(#gl)"/>`,
   ),
-  'drone-squadron': icon(
+  'laser-pylons': icon(
     'gear',
     rays(24, 24, 20, '#fff1d6', 0.3),
-    `<g filter="url(#ds)" stroke="#c9ced8" stroke-width="1.6"><path d="M6 10 L16 8 L18 16 L8 18 Z" fill="#3a3f48"/><path d="M32 8 L42 10 L40 18 L30 16 Z" fill="#586070"/><path d="M6 32 L16 30 L18 40 L8 40 Z" fill="#586070"/><path d="M30 30 L42 32 L40 42 L28 40 Z" fill="#3a3f48"/></g><g fill="#ff7a1a" filter="url(#gl)"><circle cx="12" cy="13" r="2"/><circle cx="36" cy="13" r="2"/><circle cx="12" cy="36" r="2"/><circle cx="35" cy="36" r="2"/></g><path d="M24 14 V34 M16 24 H32" stroke="#ffd9a0" stroke-width="2" stroke-dasharray="2 3"/>`,
+    `<g filter="url(#ds)" stroke="#c9ced8" stroke-width="1.6"><path d="M7 38 L9 14 H17 L19 38 Z" fill="#3a3f48"/><path d="M29 38 L31 14 H39 L41 38 Z" fill="#586070"/></g><g fill="#ff7a1a" filter="url(#gl)"><circle cx="13" cy="12" r="3"/><circle cx="35" cy="12" r="3"/></g><path d="M13 12 L46 30 M35 12 L2 30" stroke="#fff1d6" stroke-width="2.2" stroke-linecap="round" filter="url(#gl)"/>`,
   ),
   overdrive: icon(
     'gear',

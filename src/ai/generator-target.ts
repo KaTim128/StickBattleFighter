@@ -38,3 +38,39 @@ export function shouldTargetGenerator(c: GeneratorChoice): boolean {
   const nearer = toEngine <= toFoe + (c.alreadyTargeting ? 3 : 1);
   return worthIt && nearer;
 }
+
+/**
+ * When should an AI fighter turn on its opponent's Laser Pylon (Geargrind's ultimate, owner 13/12/2026) instead of the opponent? The pylons fire lasers
+ * across the whole arena for as long as they stand, so cutting one down is usually right, and it only takes about 40 durability. It leaves the pylon
+ * alone when it is about to fold away anyway, when it is out of reach, or when the foe is already in its face (turning away from a fight in progress is not an advantage).
+ */
+export interface PylonChoice {
+  readonly selfX: number;
+  readonly selfY: number;
+  readonly foeX: number;
+  readonly foeY: number;
+  readonly pylonX: number;
+  readonly pylonY: number;
+  /** Durability left, 0..1. */
+  readonly pylonFrac: number;
+  /** Seconds the pylon still has before it folds away. */
+  readonly pylonLeftS: number;
+  /** The fighter's `punishSkill`: how well it spots what is worth doing (Easy is slow to think of it). */
+  readonly smartness: number;
+  /** Already going for it: keep going unless clearly wrong (stops the target flickering). */
+  readonly alreadyTargeting: boolean;
+}
+
+/** A pylon this far away is not worth the walk. */
+const PYLON_RANGE_M = 14;
+/** A pylon that will fold away within this long is not worth the trip. */
+const PYLON_WORTH_S = 2;
+
+export function shouldTargetPylon(c: PylonChoice): boolean {
+  if (c.smartness < 0.3 || c.pylonFrac <= 0 || c.pylonLeftS < PYLON_WORTH_S) return false;
+  const toPylon = Math.hypot(c.pylonX - c.selfX, c.pylonY - c.selfY);
+  if (toPylon > PYLON_RANGE_M) return false;
+  const toFoe = Math.hypot(c.foeX - c.selfX, c.foeY - c.selfY);
+  if (toFoe < FOE_IN_FACE_M && !c.alreadyTargeting) return false;
+  return toPylon <= toFoe + (c.alreadyTargeting ? 5 : 3);
+}

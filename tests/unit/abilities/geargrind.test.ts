@@ -47,10 +47,11 @@ const run = (a: ReturnType<typeof arena>, seconds: number) => {
 };
 
 describe('Geargrind kit', () => {
-  it('has five distinct gadget abilities and the Drone Squadron ultimate, with Mechanical Efficiency to sharpen the next gadget', () => {
+  it('has five distinct gadget abilities and the Laser Pylons ultimate, with Mechanical Efficiency to sharpen the next gadget', () => {
     const all = [GEARGRIND_KIT.a1, GEARGRIND_KIT.a2, GEARGRIND_KIT.a3, GEARGRIND_KIT.a4, GEARGRIND_KIT.a5!];
     expect(new Set(all.map((a) => a.id)).size).toBe(5);
-    expect(GEARGRIND_KIT.ult.id).toBe('droneSquadron');
+    expect(GEARGRIND_KIT.ult.id).toBe('laserPylons');
+    expect(GEARGRIND_KIT.a4.id).toBe('attackDrone');
     expect(GEARGRIND_KIT.a2.id).toBe('siegeProtocol');
     expect(GEARGRIND_KIT.a3.id).toBe('overdrive'); // owner 08/12/2026: Overdrive Protocol left the ultimate slot
     expect(GEARGRIND_KIT.a5!.id).toBe('repulseBlaster');
@@ -130,200 +131,197 @@ describe('Geargrind kit', () => {
     expect(a.hits).toHaveLength(0);
   });
 
-  describe('Drone Squadron', () => {
-    const deploy = (a: ReturnType<typeof arena>) => a.world.release('me', GEARGRIND_KIT.ult, { x: 0, y: 0 }, a.host);
-    const roles = (a: ReturnType<typeof arena>) => a.world.squadron.drones.map((d) => d.role).sort();
-
-    it('three different drones descend and settle near him, spaced apart', () => {
-      const a = arena({ x: 8, y: 0 });
-      deploy(a);
-      expect(roles(a)).toEqual(['aegiswing', 'strikewing', 'voltwing']);
-      expect(a.world.squadron.drones.every((d) => d.z > 5)).toBe(true);
-      run(a, 2.5);
-      const ds = a.world.squadron.drones;
-      expect(ds.every((d) => d.phase === 'active')).toBe(true);
-      let gap = Infinity;
-      for (const p of ds) {
-        expect(Math.hypot(p.x - a.me.x, p.y - a.me.y)).toBeLessThan(12);
-        for (const q of ds) if (p !== q) gap = Math.min(gap, Math.hypot(p.x - q.x, p.y - q.y));
-      }
-      expect(gap).toBeGreaterThan(0.9);
-    });
-
-    it('Voltwing stuns, Strikewing keeps firing, and there is no melee drone', () => {
-      const a = arena({ x: 6, y: 0 });
-      deploy(a);
-      run(a, 8);
-      const stuns = a.hits.filter((h) => h.stunS > 0);
-      expect(stuns.length).toBeGreaterThan(0);
-      expect(a.hits.filter((h) => h.stunS === 0 && h.damage <= 9).length).toBeGreaterThan(3);
-      expect(a.hits.every((h) => h.damage < 17)).toBe(true);
-    });
-
-    it('Aegiswing shields enemy shots, breaks, comes back once at half strength, and never again', () => {
-      const a = arena({ x: 6, y: 0 });
-      deploy(a);
-      run(a, 2.5);
-      const g = a.world.squadron.drones.find((d) => d.role === 'aegiswing')!;
-      expect(g.shieldHp).toBe(g.shieldMaxHp);
-      g.shieldHp = 0;
-      g.shieldBrokenS =
-        GEARGRIND_KIT.ult.delivery.type === 'squadron' ? GEARGRIND_KIT.ult.delivery.aegiswing.brokenS : 6;
-      run(a, 7);
-      expect(g.shieldRestored).toBe(true);
-      expect(g.shieldHp).toBeCloseTo(g.shieldMaxHp * 0.5, 0);
-      g.shieldHp = 0;
-      g.shieldBrokenS = 1;
-      run(a, 3);
-      expect(g.shieldHp).toBe(0);
-    });
-
-    it('Aegiswing stays directly in front of him and turns with him, never at his side', () => {
-      const a = arena({ x: 8, y: 0 });
-      const guard = GEARGRIND_KIT.ult.delivery.type === 'squadron' ? GEARGRIND_KIT.ult.delivery.aegiswing.guardM : 1.6;
-      deploy(a);
-      const g = a.world.squadron.drones.find((d) => d.role === 'aegiswing')!;
-      const offAxis = () => {
-        const dx = g.x - a.me.x;
-        const dy = g.y - a.me.y;
-        return {
-          along: dx * a.me.facing.x + dy * a.me.facing.y,
-          across: Math.abs(dx * a.me.facing.y - dy * a.me.facing.x),
-        };
-      };
-      run(a, 3);
-      for (const [fx, fy] of [
-        [0, 1],
-        [-1, 0],
-        [0, -1],
-      ] as const) {
-        a.me.facing = { x: fx, y: fy };
-        for (let i = 0; i < 120; i++) {
-          a.me.x += fx * 0.05; // he is moving too
-          a.me.y += fy * 0.05;
-          a.world.update(1 / 60, a.host);
-        }
-        const o = offAxis();
-        expect(o.along, `in front (${fx},${fy})`).toBeGreaterThan(guard * 0.6);
-        expect(o.across, `not at his side (${fx},${fy})`).toBeLessThan(0.6);
-      }
-    });
-
-    it('the attackers keep circling the opponent: the ranged drone far out, the stunner and the melee drone close', () => {
-      const a = arena({ x: 9, y: 0 });
-      deploy(a);
-      run(a, 2.5);
-      const sums = new Map<string, { r: number; n: number; turn: number; last: number }>();
-      for (let i = 0; i < 6 * 60; i++) {
-        a.world.update(1 / 60, a.host);
-        for (const d of a.world.squadron.drones) {
-          if (d.role === 'aegiswing') continue;
-          const ang = Math.atan2(d.y - a.them.y, d.x - a.them.x);
-          const e = sums.get(d.role) ?? { r: 0, n: 0, turn: 0, last: ang };
-          let step = ang - e.last;
-          if (step > Math.PI) step -= 2 * Math.PI;
-          if (step < -Math.PI) step += 2 * Math.PI;
-          sums.set(d.role, {
-            r: e.r + Math.hypot(d.x - a.them.x, d.y - a.them.y),
-            n: e.n + 1,
-            turn: e.turn + step,
-            last: ang,
-          });
-        }
-      }
-      const mean = (r: string) => sums.get(r)!.r / sums.get(r)!.n;
-      for (const r of ['voltwing', 'strikewing'])
-        expect(Math.abs(sums.get(r)!.turn), `${r} keeps going round`).toBeGreaterThan(1.5);
-      expect(mean('strikewing')).toBeGreaterThan(5);
-      expect(mean('strikewing')).toBeGreaterThan(mean('voltwing') + 1.5);
-      expect(mean('voltwing')).toBeLessThan(5);
-    });
-
-    it('a stunned opponent cannot be stunned again for a while, but still takes the damage', () => {
-      const a = arena({ x: 6, y: 0 });
-      deploy(a);
-      const d = GEARGRIND_KIT.ult.delivery;
-      const immune = d.type === 'squadron' ? (d.voltwing.payload.stunImmuneS ?? 0) : 0;
-      const stun = d.type === 'squadron' ? (d.voltwing.payload.stunS ?? 0) : 0;
-      expect(immune).toBeGreaterThan(0);
-      const at: number[] = [];
-      let bolts = 0;
-      for (let i = 0; i < 12 * 60; i++) {
-        const before = a.hits.length;
-        a.world.update(1 / 60, a.host);
-        for (const h of a.hits.slice(before)) {
-          if (h.stunS > 0) at.push(i / 60);
-          if (h.damage === 14) bolts++;
-        }
-      }
-      expect(at.length).toBeGreaterThan(0);
-      for (let i = 1; i < at.length; i++)
-        expect(at[i]! - at[i - 1]!, 'a breather between stuns').toBeGreaterThanOrEqual(stun + immune - 0.05);
-      expect(bolts, 'bolts that land while immune still hurt').toBeGreaterThan(at.length);
-    });
-
-    it('the squadron stays out for 12 seconds, flies slowly, and every drone goes down to a single shot', () => {
-      const d = GEARGRIND_KIT.ult.delivery;
-      expect(d.type === 'squadron' && d.durationS).toBe(12);
-      if (d.type !== 'squadron') throw new Error('squadron');
-      expect(Math.max(d.voltwing.flyMps, d.strikewing.flyMps, d.aegiswing.speedMps)).toBeLessThanOrEqual(5);
-      const a = arena({ x: 8, y: 0 });
-      deploy(a);
-      run(a, 2.5);
-      expect(a.world.squadron.drones.every((x) => x.maxHp === 1)).toBe(true);
-    });
-
-    it('the drones fly away when the time is up', () => {
-      const a = arena({ x: 8, y: 0 });
-      deploy(a);
-      const d = GEARGRIND_KIT.ult.delivery;
-      run(a, (d.type === 'squadron' ? d.durationS + d.leaveS : 20) + 1);
-      expect(a.world.squadron.drones).toHaveLength(0);
-    });
-
-    it('they vanish at once when he can no longer fight', () => {
-      const a = arena({ x: 8, y: 0 });
-      deploy(a);
-      run(a, 3);
-      a.me.hittable = false;
-      run(a, 0.1);
-      expect(a.world.squadron.drones).toHaveLength(0);
-    });
-
-    it('one shot, however weak, destroys a drone', () => {
-      const a = arena({ x: 12, y: 0 });
-      deploy(a);
-      run(a, 2.5);
-      const drone = a.world.squadron.drones.find((d) => d.role === 'strikewing')!;
+  describe('Laser Pylons', () => {
+    const k = GEARGRIND_KIT.ult;
+    const spec = k.delivery.type === 'pylons' ? k.delivery : null;
+    const deploy = (a: ReturnType<typeof arena>) => a.world.release('me', k, { x: 5, y: 0 }, a.host);
+    const pylons = (a: ReturnType<typeof arena>) => a.world.pylons.pylons;
+    /** A shot from the foe that reaches a pylon: `damage` worth of durability. */
+    const shoot = (a: ReturnType<typeof arena>, p: { x: number; y: number }, damage: number) =>
       a.world.projectiles.push({
         casterId: 'foe',
-        def: GEARGRIND_KIT.a1,
-        x: drone.x - 0.1,
-        y: drone.y,
-        dir: { x: 1, y: 0 },
+        def: { ...GEARGRIND_KIT.a1, payload: { ...GEARGRIND_KIT.a1.payload, damage } },
+        x: p.x,
+        y: p.y,
+        dir: { x: -1, y: 0 },
         travelledM: 0,
-        damageFactor: 0.01,
         trail: [],
       });
-      run(a, 0.2);
-      expect(a.world.squadron.drones.some((d) => d.role === 'strikewing')).toBe(false);
-      expect(a.world.squadron.drones).toHaveLength(2);
+
+    it('is two 40-durability pylons that stay out for 12 seconds, firing quick medium-damage lasers across the whole arena', () => {
+      expect(k.id).toBe('laserPylons');
+      expect(spec?.count).toBe(2);
+      expect(spec?.hp).toBe(40);
+      expect(spec?.durationS).toBe(12);
+      expect(spec!.lineM).toBeGreaterThanOrEqual(50);
+      expect(spec!.telegraphS).toBeLessThanOrEqual(0.7); // quick, but with a window to dodge
+      expect(k.payload.damage).toBeGreaterThanOrEqual(40);
+      expect(k.payload.damage).toBeLessThanOrEqual(90);
     });
 
-    it('a recast replaces the squadron instead of adding to it', () => {
+    it('two pylons fall from the sky and land in front of him, side by side', () => {
+      const a = arena({ x: 12, y: 0 });
+      deploy(a);
+      expect(pylons(a)).toHaveLength(2);
+      expect(pylons(a).every((p) => p.z > 5)).toBe(true);
+      run(a, spec!.dropS + 0.1);
+      expect(pylons(a).every((p) => p.phase === 'active' && p.z === 0)).toBe(true);
+      const [p, q] = pylons(a);
+      expect(p!.x).toBeGreaterThan(2);
+      expect(Math.abs(p!.y - q!.y)).toBeGreaterThan(spec!.spreadM - 0.5);
+    });
+
+    it('each pylon shows its line first, then fires once along it: the target and everyone behind them on the line are hit, nobody off it', () => {
+      const a = arena({ x: 8, y: 0 }, [
+        { id: 'behind', x: 17, y: 5 },
+        { id: 'off', x: 8, y: -9 },
+      ]);
+      deploy(a);
+      run(a, spec!.dropS + 0.4 + 0.05);
+      const first = pylons(a)[0]!;
+      expect(first.laser).toBe('aim');
+      expect(a.hits).toHaveLength(0); // nothing hurts during the warning
+      run(a, spec!.telegraphS + 0.05);
+      expect(a.hits.filter((h) => h.target === 'foe')).toHaveLength(1);
+      expect(a.hits.filter((h) => h.target === 'behind')).toHaveLength(1);
+      expect(a.hits.filter((h) => h.target === 'off')).toHaveLength(0);
+      expect(a.hits[0]!.damage).toBeCloseTo(k.payload.damage, 0);
+    });
+
+    it('stepping off the marked line before it fires avoids the laser', () => {
+      const a = arena({ x: 8, y: 0 });
+      deploy(a);
+      run(a, spec!.dropS + 0.45);
+      expect(pylons(a)[0]!.laser).toBe('aim');
+      a.them.y = 6;
+      run(a, spec!.telegraphS + 0.05);
+      expect(a.hits.filter((h) => h.target === 'foe')).toHaveLength(0);
+    });
+
+    it('the two pylons fire in turn, not together, and each keeps firing every few seconds', () => {
+      const a = arena({ x: 8, y: 0 });
+      deploy(a);
+      const times: number[] = [];
+      for (let i = 0; i < 10 * 60; i++) {
+        const before = a.hits.length;
+        a.world.update(1 / 60, a.host);
+        if (a.hits.length > before) times.push(i / 60);
+      }
+      expect(times.length).toBeGreaterThanOrEqual(4);
+      expect(times.length).toBeLessThanOrEqual(8);
+      for (let i = 1; i < times.length; i++) expect(times[i]! - times[i - 1]!).toBeGreaterThan(0.5);
+    });
+
+    it('a shot or a blow can destroy a pylon (40 durability), and a destroyed pylon stops firing', () => {
+      const a = arena({ x: 8, y: 0 });
+      deploy(a);
+      run(a, spec!.dropS + 0.1);
+      const [p, q] = pylons(a);
+      shoot(a, p!, 25);
+      run(a, 0.05);
+      expect(pylons(a)).toHaveLength(2);
+      expect(p!.hp).toBeCloseTo(15, 0);
+      shoot(a, p!, 25);
+      run(a, 0.05);
+      expect(pylons(a)).toEqual([q]);
+      a.world.pylons.hurt(q!, 40, a.host);
+      run(a, 0.05);
+      expect(pylons(a)).toHaveLength(0);
+      run(a, 10);
+      expect(a.hits).toHaveLength(0);
+    });
+
+    it('destroying a pylon while it shows its line cancels that laser', () => {
+      const a = arena({ x: 8, y: 0 });
+      deploy(a);
+      run(a, spec!.dropS + 0.45);
+      const p = pylons(a)[0]!;
+      expect(p.laser).toBe('aim');
+      a.world.pylons.hurt(p, 40, a.host);
+      run(a, spec!.telegraphS + 0.1);
+      expect(a.hits.filter((h) => h.target === 'foe')).toHaveLength(0);
+    });
+
+    it('the pylons fold away when the time is up, and vanish at once when he can no longer fight', () => {
+      const a = arena({ x: 8, y: 0 });
+      deploy(a);
+      run(a, spec!.durationS + 1.5);
+      expect(pylons(a)).toHaveLength(0);
+      deploy(a);
+      run(a, 2);
+      a.me.hittable = false;
+      run(a, 0.1);
+      expect(pylons(a)).toHaveLength(0);
+    });
+
+    it('a recast replaces the pair instead of adding to it', () => {
       const a = arena({ x: 8, y: 0 });
       deploy(a);
       run(a, 2);
       deploy(a);
-      expect(a.world.squadron.drones).toHaveLength(3);
+      expect(pylons(a)).toHaveLength(2);
+    });
+
+    it('the ultimate stays on cooldown while any pylon stands', () => {
+      const a = arena({ x: 8, y: 0 });
+      deploy(a);
+      expect(a.world.executingIds('me').has(k.id)).toBe(true);
     });
   });
 
-  it('Reinforced Plating is a timed armour buff that cuts damage taken', () => {
-    const d = GEARGRIND_KIT.a4.delivery;
-    expect(d.type === 'buff' && d.plating).toBe(true);
-    expect(d.type === 'buff' && d.damageTakenFactor).toBeLessThan(0.7);
-    expect(d.type === 'buff' && d.durationS).toBeGreaterThanOrEqual(6);
+  describe('Attack Drone', () => {
+    const k = GEARGRIND_KIT.a4;
+    const spec = k.delivery.type === 'drone' ? k.delivery : null;
+
+    it('is one drone that chips for 10 seconds, with light shots well below his other attacks', () => {
+      expect(k.id).toBe('attackDrone');
+      expect(spec?.durationS).toBe(10);
+      expect(spec?.maxAlive).toBe(1);
+      expect(spec!.shot.payload.damage).toBeLessThanOrEqual(10);
+      expect(spec!.shot.payload.damage).toBeLessThan(GEARGRIND_KIT.a5!.payload.damage);
+    });
+
+    it('fires light shots at the opponent, and a second cast does not add a second drone', () => {
+      const a = arena({ x: 6, y: 0 });
+      a.world.release('me', k, { x: 6, y: 0 }, a.host);
+      a.world.release('me', k, { x: 6, y: 0 }, a.host);
+      expect(a.world.drones).toHaveLength(1);
+      run(a, 5);
+      const foe = a.hits.filter((h) => h.target === 'foe');
+      expect(foe.length).toBeGreaterThanOrEqual(3);
+      expect(foe.every((h) => h.damage <= 10)).toBe(true);
+    });
+
+    it('is gone after its 10 seconds', () => {
+      const a = arena({ x: 6, y: 0 });
+      a.world.release('me', k, { x: 6, y: 0 }, a.host);
+      run(a, 10.5);
+      expect(a.world.drones).toHaveLength(0);
+    });
+
+    it('an opponent can destroy it with a shot or a blow', () => {
+      const a = arena({ x: 6, y: 0 });
+      a.world.release('me', k, { x: 6, y: 0 }, a.host);
+      run(a, 0.3);
+      const d = a.world.drones[0]!;
+      a.world.hurtDrone(d, spec!.hp, a.host);
+      run(a, 0.05);
+      expect(a.world.drones).toHaveLength(0);
+      a.world.release('me', k, { x: 6, y: 0 }, a.host);
+      run(a, 0.3);
+      const e = a.world.drones[0]!;
+      a.world.projectiles.push({
+        casterId: 'foe',
+        def: { ...GEARGRIND_KIT.a1, payload: { ...GEARGRIND_KIT.a1.payload, damage: spec!.hp } },
+        x: e.x,
+        y: e.y,
+        dir: { x: -1, y: 0 },
+        travelledM: 0,
+        trail: [],
+      });
+      run(a, 0.05);
+      expect(a.world.drones).toHaveLength(0);
+    });
   });
 
   it('Overdrive Protocol (now an ordinary ability at about 80% of its old power) rushes in, lands four blows and finishes with a far bigger blast', () => {

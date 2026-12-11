@@ -36,7 +36,7 @@ export interface AbilityPayload {
   readonly falloff?: DamageFalloff;
   /** Stuns the target this long after it lands (Crushing Strike). */
   readonly stunS?: number;
-  /** After this stun lands, the target cannot be stunned by any ability for this many seconds more (Voltwing: no endless stun loop); the damage still lands. */
+  /** After this stun lands, the target cannot be stunned by any ability for this many seconds more (no endless stun loop); the damage still lands. */
   readonly stunImmuneS?: number;
   /**
    * The hit deals its damage (and push) without the usual flinch or fall: Shroud's stabs never stun
@@ -788,42 +788,33 @@ export interface DroneDelivery {
 }
 
 /**
- * Drone Squadron (Geargrind's ultimate): three specialised drones drop from above, spread out and fly on their own for `durationS`, each by its own role.
- * Voltwing (disruptor) shoots stunning electric bolts; Strikewing (assault) fires steady rounds; Aegiswing
- * (guardian) puts itself between the caster and what is coming and shields him from shots, but only until the shield's hit points are spent.
- * Any enemy shot that touches a drone destroys it. A recast replaces the squadron; when the time is up the drones fly off, and they vanish at once
- * if the caster falls.
+ * Laser Pylons (Geargrind's ultimate, owner 13/12/2026): `count` small attack pylons fall from the sky and stand on the ground in front of the caster for
+ * `durationS`. Each one, every `intervalS`, picks the nearest opponent it can see, marks the line to them for `telegraphS` (so it can be dodged), then
+ * fires one quick laser along that line straight on to the end of the arena (walls stop it), hurting every opponent it crosses with the payload.
+ * A pylon has `hp` durability: enemy shots and blows wear it down, and a destroyed pylon stops firing. A recast replaces the pair; they fold away when the
+ * time is up and vanish at once if the caster falls.
  */
-export interface SquadronDelivery {
-  readonly type: 'squadron';
+export interface PylonsDelivery {
+  readonly type: 'pylons';
   readonly durationS: number;
-  readonly descendS: number;
-  readonly leaveS: number;
-  /** The least gap the drones keep from one another, the caster and their target, metres. */
-  readonly spacingM: number;
-  /** Every drone goes down to a single hit (owner, 13/12/2026): there are no hit points. */
-  readonly voltwing: SquadShooter & { readonly orbitM: number };
-  readonly strikewing: SquadShooter & { readonly orbitM: number };
-  readonly aegiswing: {
-    readonly speedMps: number;
-    /** How far in front of the caster it holds, towards the threat, metres. */
-    readonly guardM: number;
-    readonly shieldHp: number;
-    /** How wide the shield screen reaches either side of the drone, metres. */
-    readonly shieldHalfM: number;
-    /** How long a broken shield stays down, and the share of its hit points it comes back with (once). */
-    readonly brokenS: number;
-    readonly restoreShare: number;
-  };
-}
-
-export interface SquadShooter {
+  readonly count: number;
+  readonly hp: number;
+  /** How long a pylon takes to fall from the sky, seconds. */
+  readonly dropS: number;
+  /** How far in front of the caster the pair is set down, and the gap between the two, metres. */
+  readonly placeM: number;
+  readonly spreadM: number;
+  /** How far a pylon looks for an opponent, metres. */
   readonly rangeM: number;
+  /** The least time between one laser and the next from the same pylon, and the delay between the two pylons' first shots, seconds. */
   readonly intervalS: number;
-  readonly speedMps: number;
-  readonly radiusM: number;
-  readonly flyMps: number;
-  readonly payload: AbilityPayload;
+  readonly staggerS: number;
+  /** How long the line is shown before the laser fires (the dodge window), and how long the laser itself stays lit, seconds. */
+  readonly telegraphS: number;
+  readonly beamS: number;
+  readonly widthM: number;
+  /** How far the line runs, metres: the whole arena. */
+  readonly lineM: number;
 }
 
 /**
@@ -1192,7 +1183,7 @@ export interface BuffDelivery {
   readonly shieldFraction?: number;
   /** Shown to the player: which stat Lucky Hat raised, as a short label ("SPEED +25%"). */
   readonly label?: string;
-  /** Armour plates extend over the caster while it lasts (Geargrind's Reinforced Plating, Overdrive). */
+  /** Armour plates extend over the caster while it lasts (Geargrind's Overdrive). */
   readonly plating?: boolean;
   /** The caster is drawn this much bigger while it lasts (Rampage Mode, owner 13/11/2026: 1.1). */
   readonly sizeFactor?: number;
@@ -1616,7 +1607,7 @@ export type Delivery =
   | AgeDelivery
   | TimeStopDelivery
   | DroneDelivery
-  | SquadronDelivery
+  | PylonsDelivery
   | RepairDelivery
   | JudgementDelivery
   | GrenadeDelivery

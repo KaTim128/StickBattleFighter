@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { slow, snap } from './slow';
 
 /**
- * Geargrind in the real game (B5.4): the Rocket Fist reaches out on his own arm, the Drone Squadron brings four drones down,
+ * Geargrind in the real game (B5.4): the Rocket Fist reaches out on his own arm, the Laser Pylons ultimate drops two pylons,
  * and the Repulsion Blaster and Siege Protocol (equipped from a saved loadout) fire. Screenshots are taken mid-ability for a person to read.
  */
 interface Hook {
@@ -19,7 +19,7 @@ const open = async (page: Page, errors: string[]) => {
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
 };
 
-test('geargrind: Rocket Fist and Drone Squadron play in a real browser with no console errors', async ({
+test('geargrind: Rocket Fist and Laser Pylons play in a real browser with no console errors', async ({
   page,
 }, testInfo) => {
   test.setTimeout(slow(90_000));
@@ -52,16 +52,16 @@ test('geargrind: Rocket Fist and Drone Squadron play in a real browser with no c
       },
       { timeout: slow(40_000), intervals: [600] },
     )
-    .toBe('droneSquadron');
+    .toBe('laserPylons');
   for (const [n, wait] of [
     [1, 1500],
     [2, 1500],
     [3, 3000],
   ] as const) {
     await page.waitForTimeout(wait);
-    await snap(page, { path: `test-results/geargrind-squadron${n}-${testInfo.project.name}.png` });
+    await snap(page, { path: `test-results/geargrind-pylons${n}-${testInfo.project.name}.png` });
   }
-  // Knocked out while the squadron is out: the drones are gone with him, never left flying around.
+  // Knocked out while the pylons are out: they are gone with him, never left flying around.
   await page.evaluate(() => {
     const sc = (
       window as unknown as {
@@ -86,9 +86,9 @@ test('geargrind: Rocket Fist and Drone Squadron play in a real browser with no c
       () =>
         (
           window as unknown as {
-            __stickmanDebug: { sceneRef: { abilities: { world: { squadron: { drones: unknown[] } } } } };
+            __stickmanDebug: { sceneRef: { abilities: { world: { pylons: { pylons: unknown[] } } } } };
           }
-        ).__stickmanDebug.sceneRef.abilities.world.squadron.drones.length,
+        ).__stickmanDebug.sceneRef.abilities.world.pylons.pylons.length,
     ),
   ).toBe(0);
   expect(errors).toEqual([]);
@@ -101,7 +101,7 @@ test('geargrind: Repulsion Blaster fires', async ({ page }, testInfo) => {
     localStorage.setItem(
       'stickman-arena.loadouts',
       JSON.stringify({
-        '(guest)': { geargrind: { equipped: ['rocketFist', 'siegeProtocol', 'repulseBlaster', 'reinforcedPlating'] } },
+        '(guest)': { geargrind: { equipped: ['rocketFist', 'siegeProtocol', 'repulseBlaster', 'attackDrone'] } },
       }),
     );
   });

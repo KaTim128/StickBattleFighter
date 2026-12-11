@@ -42,7 +42,7 @@ const blow = (scene: unknown, by: unknown, target: unknown, damage: number) =>
     noFlinch: true,
   });
 
-describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Drone Squadron and the reaching Rocket Fist', () => {
+describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Laser Pylons, Attack Drone and the reaching Rocket Fist', () => {
   beforeAll(async () => {
     await initPhysics();
   });
@@ -52,7 +52,7 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Dron
       'rocketFist',
       'siegeProtocol',
       'repulseBlaster',
-      'reinforcedPlating',
+      'attackDrone',
     ]);
     const me = scene.playerFighter;
     const foe = scene.dummyFighter;
@@ -75,7 +75,7 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Dron
       'rocketFist',
       'siegeProtocol',
       'repulseBlaster',
-      'reinforcedPlating',
+      'attackDrone',
     ]);
     const me = scene.playerFighter;
     const foe = scene.dummyFighter;
@@ -92,36 +92,84 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Dron
     scenes.clear();
   }, 60_000);
 
-  it('Drone Squadron: three drones come down, fight for him, and fly away when it ends; they are gone the moment he is knocked out', async () => {
+  it('Laser Pylons: two pylons come down in front of him and their lasers hurt the opponent; a blow destroys one; they are gone when it ends or the moment he is knocked out', async () => {
     const { scene, scenes, run } = await setup();
     const me = scene.playerFighter;
     const foe = scene.dummyFighter;
     me.combatant.stamina = 100;
     me.caster!.fillMeter();
     expect(scene.abilities!.tryCast(me, 'ult')).toBeNull();
-    run(3);
-    const squad = scene.abilities!.world.squadron;
-    const guard = squad.drones.find((d) => d.role === 'aegiswing')!;
-    const ahead = me.aim.x * (guard.x - me.x) + me.aim.y * (guard.y - me.y);
-    const side = Math.abs(me.aim.x * (guard.y - me.y) - me.aim.y * (guard.x - me.x));
-    expect(ahead, 'the guardian is out in front of him').toBeGreaterThan(0.8);
-    expect(side, 'and not at his side').toBeLessThan(0.7);
-    expect(squad.drones.map((d) => d.role).sort()).toEqual(['aegiswing', 'strikewing', 'voltwing']);
+    run(2.5);
+    const pylons = scene.abilities!.world.pylons;
+    expect(pylons.pylons).toHaveLength(2);
+    for (const p of pylons.pylons) {
+      const ahead = me.aim.x * (p.x - me.x) + me.aim.y * (p.y - me.y);
+      expect(ahead, 'in front of him').toBeGreaterThan(1.5);
+    }
     const foeHp = foe.combatant.hp;
     run(8);
-    expect(foe.combatant.hp).toBeLessThan(foeHp);
+    expect(foe.combatant.hp, 'the lasers reach the opponent').toBeLessThan(foeHp - 40);
+    // A blow from the opponent destroys a pylon (40 durability).
+    const target = pylons.pylons[0]!;
+    pylons.hurt(target, 40, scene.abilities!);
+    run(0.1);
+    expect(pylons.pylons).not.toContain(target);
     run(12);
-    expect(squad.drones).toHaveLength(0);
+    expect(pylons.pylons).toHaveLength(0);
     // And a second time, cut short by his defeat.
     me.combatant.stamina = 100;
     me.caster!.fillMeter();
     run(2);
     expect(scene.abilities!.tryCast(me, 'ult')).toBeNull();
-    run(2.5);
-    expect(squad.drones.length).toBe(3);
+    run(2);
+    expect(pylons.pylons.length).toBe(2);
     blow(scene, foe, me, 99999);
     run(0.5);
-    expect(squad.drones).toHaveLength(0);
+    expect(pylons.pylons).toHaveLength(0);
+    scenes.clear();
+  }, 90_000);
+
+  it('an AI opponent knows a pylon can be broken: standing near one, far from Geargrind, it walks up and destroys it', async () => {
+    const intents = new PlayerIntents();
+    const scene = new FightArenaScene(
+      { ...TRAINING_YARD, playerStart: { x: 4, y: 13 }, dummyStart: { x: 20, y: 13 } },
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      { player: 'geargrind', opponent: 'rampage' },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    const run = (seconds: number, each?: () => void) => {
+      for (let i = 0; i < Math.round(seconds / STEP); i++) {
+        each?.();
+        scenes.update(STEP);
+        scenes.render(1, STEP);
+      }
+    };
+    run(0.3);
+    const me = scene.playerFighter;
+    const ai = scene.dummyFighter;
+    me.combatant.stamina = 100;
+    me.caster!.fillMeter();
+    expect(scene.abilities!.tryCast(me, 'ult')).toBeNull();
+    const hold = () => me.placeAt({ x: 4, y: 13 });
+    run(1.5, hold);
+    const pylons = scene.abilities!.world.pylons;
+    expect(pylons.pylons).toHaveLength(2);
+    const first = pylons.pylons[0]!;
+    // He stands a few metres from one pylon and well away from its owner.
+    ai.placeAt({ x: first.x + 3.5, y: first.y });
+    let destroyed = false;
+    let targeted = false;
+    run(10, () => {
+      hold();
+      if ((scene as unknown as { aiOnPylon: Set<string> }).aiOnPylon.size > 0) targeted = true;
+      if (!pylons.pylons.includes(first)) destroyed = true;
+    });
+    expect(targeted, 'it chose the pylon as its target').toBe(true);
+    expect(destroyed || first.hp < first.maxHp, 'it hit the pylon').toBe(true);
     scenes.clear();
   }, 90_000);
 

@@ -777,22 +777,33 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     tone('sine', 110, 40, 0.3, 0.6),
     tone('square', 400, 120, 0.1, 0.2, 0, 3),
   ],
-  // Drone Squadron: the call, the drones arriving and leaving, and each drone's own voice.
-  'squad-call': [
+  // Laser Pylons: the call and the fall, a pylon landing, the line charging, the laser, what it hits, and a pylon being shot down.
+  'pylon-call': [
     tone('triangle', 200, 1000, 0.6, 0.2),
     noise('bandpass', 3000, 6000, 0.6, 0.14, 3, 0, { attack: 0.3 }),
+    tone('sine', 110, 60, 0.5, 0.3, 0.3),
   ],
-  'squad-deploy': [
-    tone('sawtooth', 900, 240, 0.7, 0.2),
-    noise('bandpass', 4200, 1400, 0.7, 0.22, 2),
-    tone('sine', 100, 55, 0.5, 0.45),
+  'pylon-land': [
+    tone('sine', 120, 40, 0.3, 0.7),
+    noise('highpass', 3500, 1800, 0.12, 0.4, 1.4),
+    tone('square', 300, 140, 0.1, 0.18, 0, 2),
   ],
-  'squad-leave': [tone('triangle', 300, 1400, 0.5, 0.16), noise('bandpass', 2000, 6000, 0.5, 0.12, 3)],
-  'squad-down': [tone('sawtooth', 700, 60, 0.4, 0.3, 0, 3), noise('lowpass', 3500, 300, 0.35, 0.45, 1)],
-  'voltwing-fire': [tone('square', 2200, 500, 0.12, 0.2, 0, 3), noise('highpass', 6500, 3000, 0.1, 0.26, 2)],
-  'strikewing-fire': [tone('square', 1300, 700, 0.05, 0.16, 0, 2), noise('highpass', 5500, 4000, 0.04, 0.14)],
-  'aegiswing-block': [tone('triangle', 520, 380, 0.14, 0.34), noise('bandpass', 3000, 1500, 0.1, 0.26, 3)],
-  'aegiswing-break': [noise('bandpass', 4000, 800, 0.35, 0.5, 1.6), tone('square', 600, 80, 0.3, 0.3, 0, 3)],
+  'pylon-charge': [
+    tone('sawtooth', 220, 1100, 0.5, 0.14),
+    noise('bandpass', 3000, 7000, 0.5, 0.1, 3, 0, { attack: 0.3 }),
+  ],
+  'pylon-laser': [
+    tone('sawtooth', 2000, 140, 0.22, 0.3, 0, 3),
+    noise('lowpass', 7000, 600, 0.2, 0.45, 0.8),
+    tone('sine', 90, 40, 0.25, 0.5),
+  ],
+  'pylon-laser-hit': [
+    noise('highpass', 4500, 2000, 0.14, 0.4, 1.2),
+    tone('sine', 120, 50, 0.2, 0.5),
+    tone('square', 500, 160, 0.08, 0.18, 0, 3),
+  ],
+  'pylon-hit': [noise('bandpass', 3800, 1800, 0.1, 0.32, 2.4), tone('triangle', 800, 280, 0.1, 0.2)],
+  'pylon-down': [tone('sawtooth', 700, 60, 0.4, 0.3, 0, 3), noise('lowpass', 3500, 300, 0.35, 0.45, 1)],
   'coil-charge': [
     tone('sawtooth', 120, 900, 0.3, 0.16),
     noise('bandpass', 3000, 7000, 0.3, 0.12, 2, 0, { attack: 0.2 }),

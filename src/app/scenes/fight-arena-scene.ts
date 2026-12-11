@@ -12,8 +12,9 @@ import {
 } from '../../abilities/ability-def';
 import type { Parry } from '../../abilities/ability-world';
 import { applyLoadout, type Loadout } from '../../abilities/loadout';
+import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
 import { FighterBrain, type Hazard } from '../../ai/fighter-brain';
-import { shouldTargetGenerator } from '../../ai/generator-target';
+import { shouldTargetGenerator, shouldTargetPylon } from '../../ai/generator-target';
 import { NavGrid } from '../../ai/nav-grid';
 import { decideProp, PROP_SEEK_M } from '../../ai/prop-plan';
 import { showmanship } from '../../ai/showmanship';
@@ -1522,7 +1523,13 @@ export class FightArenaScene implements ArenaScene {
     this.debrisView = new DebrisView(this.view.actors);
     this.occlusion = new OcclusionFader();
     this.view.occluders.forEach((node, i) => {
-      this.occlusion?.add(node, undefined, this.view?.occluderRects[i] ?? undefined);
+      this.occlusion?.add(
+        node,
+        undefined,
+        this.view?.occluderRects[i] ?? undefined,
+        undefined,
+        this.view?.occluderHeights[i],
+      );
     });
     this.wallPieces = this.view.occluders.flatMap((node, i) => {
       const rect = this.view?.occluderRects[i];
@@ -3236,6 +3243,31 @@ export class FightArenaScene implements ArenaScene {
       });
     if (goForEngine) this.aiOnGenerator.add(f.name);
     else this.aiOnGenerator.delete(f.name);
+    // Laser Pylons: its foe's pylons fire across the whole arena, so one in reach is cut down before it does more harm (see shouldTargetPylon).
+    const pylon = sees ? this.abilities?.world.pylons.nearestStanding(p.name, f) : null;
+    const goForPylon =
+      !goForEngine &&
+      pylon !== null &&
+      pylon !== undefined &&
+      shouldTargetPylon({
+        selfX: f.x,
+        selfY: f.y,
+        foeX: p.x,
+        foeY: p.y,
+        pylonX: pylon.x,
+        pylonY: pylon.y,
+        pylonFrac: pylon.hp / pylon.maxHp,
+        pylonLeftS: pylon.spec.durationS - pylon.ageS,
+        smartness: diff.punishSkill,
+        alreadyTargeting: this.aiOnPylon.has(f.name),
+      });
+    if (goForPylon) this.aiOnPylon.add(f.name);
+    else this.aiOnPylon.delete(f.name);
+    const goal = goForEngine
+      ? { x: engine!.x, y: engine!.y, hpFrac: engine!.hp / engineDef!.engineHp }
+      : goForPylon
+        ? { x: pylon.x, y: pylon.y, hpFrac: pylon.hp / pylon.maxHp }
+        : null;
     const out = brain.think({
       timeS: this.simTimeS,
       self: {
@@ -3248,19 +3280,20 @@ export class FightArenaScene implements ArenaScene {
         hpFrac: c.hp / c.stats.maxHp,
         maxHp: c.stats.maxHp,
       },
-      target: goForEngine
+      target: goal
         ? {
-            x: engine!.x,
-            y: engine!.y,
+            x: goal.x,
+            y: goal.y,
             vx: 0,
             vy: 0,
             floorM: 0,
-            hpFrac: engine!.hp / engineDef!.engineHp,
+            hpFrac: goal.hpFrac,
             down: false,
             helpless: false,
             attacking: false,
             cursed: false,
             toxicity: 0,
+            structure: true,
           }
         : sees
           ? {
@@ -3313,7 +3346,8 @@ export class FightArenaScene implements ArenaScene {
       out.move = { x: rx / rl, y: ry / rl };
       out.sprint = true;
     }
-    if (sees && c.canAct && !f.combo.attack && !caster?.cast) f.faceToward(p.x - f.x, p.y - f.y);
+    // (It faces what it is after: the foe's pylon or generator when it has gone for that instead of the foe.)
+    if (sees && c.canAct && !f.combo.attack && !caster?.cast) f.faceToward((goal ?? p).x - f.x, (goal ?? p).y - f.y);
     // Unsighted (blinded or in the dark): no turning to the target; it faces the way it moves.
     else if (!sees && c.canAct && !f.combo.attack && !caster?.cast && Math.hypot(out.move.x, out.move.y) > 0.1)
       f.faceToward(out.move.x, out.move.y);
@@ -4557,6 +4591,8 @@ export class FightArenaScene implements ArenaScene {
   /** An attack reached its active window: check its hit capsule against other fighters and doors. */
   /** AI fighters currently going for their foe's generator rather than the foe. */
   private readonly aiOnGenerator = new Set<string>();
+  /** AI fighters currently going for their foe's Laser Pylon rather than the foe. */
+  private readonly aiOnPylon = new Set<string>();
 
   /** Neck or shoulder anchor that follows the body when it falls (wire plug, back launcher). */
   private bodyAnchor(f: FighterEntity, h: number): { neckDx: number; neckZ: number; rot: number } {
@@ -4663,6 +4699,22 @@ export class FightArenaScene implements ArenaScene {
         )
       ) {
         connected = true;
+        this.queueSound('impact-light', 0.6);
+      }
+      // Geargrind's Laser Pylons: a blow that reaches one wears it down.
+      for (const py of this.abilities.world.pylons.pylons) {
+        const owner = this.fighters.find((o) => o.name === py.casterId);
+        if (!owner || owner.team === attacker.team || !blowTouches(capsule, a, py.x, py.y, 0.5)) continue;
+        connected = true;
+        this.abilities.world.pylons.hurt(py, a.damage * attacker.def.stats.power, this.abilities);
+        this.queueSound('impact-light', 0.6);
+      }
+      // Geargrind's Attack Drone hovers by his shoulder: a blow that reaches it wears it down.
+      for (const dr of this.abilities.world.drones) {
+        const owner = this.fighters.find((o) => o.name === dr.casterId);
+        if (!owner || owner.team === attacker.team || !blowTouches(capsule, a, dr.x, dr.y, 0.45)) continue;
+        connected = true;
+        this.abilities.world.hurtDrone(dr, a.damage * attacker.def.stats.power, this.abilities);
         this.queueSound('impact-light', 0.6);
       }
       // Geargrind's generator: a blow that reaches it wears it down, or snaps the wire it is hit through.
@@ -5822,20 +5874,21 @@ export class FightArenaScene implements ArenaScene {
           palette: set.def.look?.palette ?? null,
         }));
       }),
-      squad: world.squadron.drones.map((d) => ({
-        role: d.role,
-        x: d.x,
-        y: d.y,
-        z: d.z,
-        ageS: d.ageS,
-        attackS: d.attackS,
-        aimX: d.aimX,
-        aimY: d.aimY,
-        hpK: d.hp / d.maxHp,
-        shieldK: d.shieldMaxHp > 0 ? d.shieldHp / d.shieldMaxHp : 0,
-        broken: d.shieldBrokenS > 0,
-        shieldHalfM: d.spec.aegiswing.shieldHalfM,
-        hurtS: d.hurtS,
+      pylons: world.pylons.pylons.map((p) => ({
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        ageS: p.ageS,
+        hpK: Math.max(0, p.hp / p.maxHp),
+        laser: p.laser,
+        laserK: p.laser === 'aim' ? p.laserS / p.spec.telegraphS : p.laser === 'fire' ? p.laserS / p.spec.beamS : 0,
+        dirX: p.dirX,
+        dirY: p.dirY,
+        endX: p.endX,
+        endY: p.endY,
+        widthM: p.spec.widthM,
+        hurtS: p.hurtS,
+        standK: p.phase === 'leave' ? Math.max(0, 1 - p.phaseS / PYLON_LEAVE_S) : 1,
       })),
       siegeCharges: this.fighters.flatMap((f) => {
         const cast = f.caster?.cast;
@@ -6385,7 +6438,7 @@ export class FightArenaScene implements ArenaScene {
             ? { kind: 'scream', k: Math.min(1, 0.3 + f.combo.progress * 1.4) }
             : null;
     }
-    // Reinforced Plating: the armour plates slide out and lock, then fold away at the end.
+    // Armour plating (Overdrive): the plates slide out and lock, then fold away at the end.
     const platingTo = f.buff?.plating ? Math.min(1, f.buff.leftS / 0.4) : 0;
     f.view.plating += (platingTo - f.view.plating) * smoothing(8, frameDtS);
     if (Math.abs(f.view.plating - platingTo) < 1e-3) f.view.plating = platingTo;

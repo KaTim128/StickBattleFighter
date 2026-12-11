@@ -259,10 +259,11 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.finalFactor': s('Last strike damage (multiplier)', 0.5, 10, 0.1),
     'delivery.approachSpeedMps': s('Rush speed (m/s)', 1, 100, 1),
   },
-  reinforcedPlating: {
-    'delivery.durationS': s('Plating lasts (s)', 1, 120, 0.5),
-    'delivery.damageTakenFactor': s('Damage taken while plated (multiplier)', 0.05, 1, 0.05),
-    'delivery.speedFactor': s('Speed while plated (multiplier)', 0.1, 2, 0.05),
+  attackDrone: {
+    'delivery.durationS': s('Drone stays out (s)', 1, 60, 0.5),
+    'delivery.hp': s('Drone durability (damage that destroys it)', 1, 500, 1),
+    'delivery.intervalS': s('Seconds between shots', 0.1, 10, 0.1),
+    'delivery.shot.payload.damage': s('Shot damage', 0, 100, 1),
   },
   repulseBlaster: {
     'delivery.burst.count': s('Blasts fired', 1, 8, 1),
@@ -272,18 +273,14 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.speedMps': s('Blast speed (m/s)', 1, 100, 1),
     'delivery.radiusM': s('Blast radius (m)', 0.1, 3, 0.05),
   },
-  droneSquadron: {
-    'delivery.durationS': s('Squadron stays out (s)', 2, 120, 1),
-    'delivery.spacingM': s('Least gap between drones (m)', 0.5, 8, 0.1),
-    'delivery.voltwing.intervalS': s('Voltwing seconds between bolts', 0.2, 20, 0.1),
-    'delivery.voltwing.payload.damage': s('Voltwing bolt damage', 0, 500, 1),
-    'delivery.voltwing.payload.stunS': s('Voltwing stun (s)', 0, 5, 0.1),
-    'delivery.voltwing.payload.stunImmuneS': s('Stun immunity after a Voltwing stun (s)', 0, 20, 0.5),
-    'delivery.strikewing.intervalS': s('Strikewing seconds between shots', 0.1, 10, 0.05),
-    'delivery.strikewing.payload.damage': s('Strikewing shot damage', 0, 500, 1),
-    'delivery.aegiswing.shieldHp': s('Aegiswing shield strength (damage absorbed)', 1, 1000, 5),
-    'delivery.aegiswing.brokenS': s('Broken shield stays down (s)', 0, 60, 0.5),
-    'delivery.aegiswing.restoreShare': s('Shield strength it returns with (0 to 1)', 0, 1, 0.05),
+  laserPylons: {
+    'delivery.durationS': s('Pylons stay out (s)', 2, 120, 1),
+    'delivery.count': s('Number of pylons', 1, 4, 1),
+    'delivery.hp': s('Pylon durability (damage that destroys it)', 1, 1000, 5),
+    'delivery.intervalS': s('Seconds between lasers', 0.2, 20, 0.1),
+    'delivery.telegraphS': s('Warning line shown for (s)', 0.1, 3, 0.05),
+    'delivery.widthM': s('Laser width (m)', 0.2, 4, 0.1),
+    'payload.damage': s('Laser damage', 0, 500, 1),
   },
   umbralFlight: {
     'delivery.durationS': s('Flight lasts (s)', 1, 60, 0.5),

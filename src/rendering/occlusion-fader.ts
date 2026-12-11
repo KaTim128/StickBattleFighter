@@ -1,4 +1,5 @@
 import type { Container } from 'pixi.js';
+import { ISO_C, ISO_T } from './projection';
 import { isBehindViewer } from './wall-occlusion';
 
 /**
@@ -22,6 +23,8 @@ export interface FadeTarget {
    * the back walls stay solid when the player walks up to them).
    */
   readonly rect?: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number };
+  /** How tall the wall is, metres: a lower wall hides people over a shorter reach (see `wallReachM`). Default: the tallest walls. */
+  readonly wallHeightM?: number;
   /**
    * A piece of furniture (not a wall): its footprint in world metres and its top height. It only fades when it stands in front of the
    * viewer along the camera's line of sight (south-east of them) and the viewer is not standing on it (owner/master spec 7.1: a
@@ -80,11 +83,18 @@ export class OcclusionFader {
     this.forced = nodes;
   }
 
-  add(node: Container, occludedAlpha?: number, rect?: FadeTarget['rect'], furniture?: FadeTarget['furniture']): void {
+  add(
+    node: Container,
+    occludedAlpha?: number,
+    rect?: FadeTarget['rect'],
+    furniture?: FadeTarget['furniture'],
+    wallHeightM?: number,
+  ): void {
     this.targets.push({
       node,
       depth: () => node.zIndex,
       ...(rect ? { rect } : {}),
+      ...(wallHeightM !== undefined ? { wallHeightM } : {}),
       ...(furniture ? { furniture } : {}),
     });
     if (occludedAlpha !== undefined) this.own.set(node, occludedAlpha);
@@ -134,7 +144,7 @@ export class OcclusionFader {
           if (t.rect && v.at && isBehindViewer(t.rect, v.at)) continue;
           // ...and one that does not stand on the camera's line of sight to them cannot either: a long wall's drawn box is a big rectangle, so the box test alone
           // faded wall sections that were nowhere near between the camera and the person (owner, 02/12/2026).
-          if (t.rect && v.at && !wallHides(t.rect, v.at)) continue;
+          if (t.rect && v.at && !wallHides(t.rect, v.at, wallReachM(t.wallHeightM ?? TALL_WALL_M))) continue;
           if (t.furniture && v.at && !furnitureHides(t.furniture, v.at, v.floorM)) continue;
           if (depth > v.depth && overlaps(b, v.box)) {
             blocking = true;
@@ -150,8 +160,21 @@ export class OcclusionFader {
   }
 }
 
-/** A wall about 2.6 m tall hides what stands up to about this far behind it along the camera's diagonal (x and y each), metres. */
-export const WALL_REACH_M = 4.5;
+/** The tallest walls (metres): the reach used when a wall's own height is not known. */
+export const TALL_WALL_M = 2.6;
+
+/**
+ * How far behind a wall of `heightM` a person can stand and still be covered by it, along the camera's diagonal (x and y each), metres. Height rises
+ * one screen unit per metre while a step of one metre in both x and y moves the floor `2 * ISO_C * ISO_T` screen units, so a wall covers the feet of
+ * anyone nearer than `heightM / (2 * ISO_C * ISO_T)`; past that they stand above its top edge and nothing hides them (owner, 13/12/2026: walls
+ * were fading for people well clear of them).
+ */
+export function wallReachM(heightM: number): number {
+  return heightM / (2 * ISO_C * ISO_T);
+}
+
+/** The reach of the tallest walls, metres. */
+export const WALL_REACH_M = wallReachM(TALL_WALL_M);
 
 /**
  * Can this wall piece stand between the camera and a person at `at`? The camera looks along (+1, +1) in world metres, so the piece must cross the line from the
@@ -160,11 +183,12 @@ export const WALL_REACH_M = 4.5;
 export function wallHides(
   rect: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number },
   at: { readonly x: number; readonly y: number },
+  reachM: number = WALL_REACH_M,
 ): boolean {
   const R = 0.45; // about a body's half width
   const lo = Math.max(rect.x0 - R - at.x, rect.y0 - R - at.y);
   const hi = Math.min(rect.x1 + R - at.x, rect.y1 + R - at.y);
-  return hi > 0.05 && hi > lo && lo < WALL_REACH_M;
+  return hi > 0.05 && hi > lo && lo < reachM;
 }
 
 /**

@@ -19,12 +19,12 @@ import { ISO_T, iso } from '../rendering/projection';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt, drawToxicPool } from './creature-vfx';
 import {
+  drawPylons,
   drawSiegeBeam,
   drawSiegeCharge,
-  drawSquadron,
   gearProjectile,
+  type PylonView,
   type SiegeCharge,
-  type SquadView,
 } from './gear-vfx';
 import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
 import { drawInk } from './ink-vfx';
@@ -274,8 +274,8 @@ export interface AbilityVfxInput {
     readonly charge: number;
     readonly palette: Palette | null;
   }[];
-  /** Geargrind's squadron drones and any Siege Protocol charge under way. */
-  readonly squad?: readonly SquadView[];
+  /** Geargrind's Laser Pylons and any Siege Protocol charge under way. */
+  readonly pylons?: readonly PylonView[];
   readonly siegeCharges?: readonly SiegeCharge[];
   /** Combat drones hovering by their owners, and how much durability they have left (0..1). */
   readonly drones?: readonly {
@@ -2213,7 +2213,7 @@ export class AbilityVfx {
     }
 
     for (const c of input.siegeCharges ?? []) drawSiegeCharge(f, g, c, t);
-    if (input.squad?.length) drawSquadron(f, g, input.squad, t);
+    if (input.pylons?.length) drawPylons(f, g, input.pylons, t);
 
     // Floating Prison: a cage of turning rings round the lifted target.
     for (const cg of input.cages ?? []) {

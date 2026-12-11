@@ -7,34 +7,13 @@ type Project = (x: number, y: number, z?: number) => Point;
 
 /**
  * Geargrind's machines, drawn from the ability world's state: the Repulsion Blaster's three energy blasts, Siege Protocol's charging line and laser,
- * and the four drones of the Drone Squadron. Flat vector shapes in the same units as the other ability art (one unit is about a metre). Each drone
- * has its own silhouette and moving parts, so the four read apart at a glance and none is a plain disc.
+ * and the Laser Pylons. Flat vector shapes in the same units as the other ability art (one unit is about a metre).
  */
 
 const OUTLINE = 0x14161a;
 const STEEL = 0x586070;
 const STEEL_LIGHT = 0xc9ced8;
 const STEEL_DARK = 0x3a3f48;
-
-/** A drone as the ability world reports it. */
-export interface SquadView {
-  readonly role: 'voltwing' | 'strikewing' | 'aegiswing';
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly ageS: number;
-  /** Seconds since it last attacked (the attack animation). */
-  readonly attackS: number;
-  readonly aimX: number;
-  readonly aimY: number;
-  /** Health left, 0..1. */
-  readonly hpK: number;
-  /** Aegiswing: the shield left, 0..1, whether it is down, how wide it reaches, and seconds since it last took a hit. */
-  readonly shieldK: number;
-  readonly broken: boolean;
-  readonly shieldHalfM: number;
-  readonly hurtS: number;
-}
 
 /** A Siege Protocol charge in progress: where the line runs, and how far the charge has built (0..1). */
 export interface SiegeCharge {
@@ -48,311 +27,167 @@ export interface SiegeCharge {
   readonly widthM: number;
 }
 
-interface Frame {
-  readonly o: Point;
-  readonly fx: number;
-  readonly fy: number;
-  readonly sx: number;
-  readonly sy: number;
+/** A Laser Pylon as the ability world reports it. */
+export interface PylonView {
+  readonly x: number;
+  readonly y: number;
+  /** Height of its foot above the floor, metres (it falls from the sky). */
+  readonly z: number;
+  readonly ageS: number;
+  /** Durability left, 0..1. */
+  readonly hpK: number;
+  readonly laser: 'idle' | 'aim' | 'fire';
+  /** How far through the warning line or the laser it is, 0..1. */
+  readonly laserK: number;
+  readonly dirX: number;
+  readonly dirY: number;
+  readonly endX: number;
+  readonly endY: number;
+  readonly widthM: number;
+  /** Seconds since a shot or blow last landed on it. */
+  readonly hurtS: number;
+  /** 1 while it stands, falling to 0 as it folds away at the end. */
+  readonly standK: number;
 }
 
-/** A drone's own plane: forward along where it faces, sideways across it, both squashed by the view like anything lying on the floor. */
-function frameOf(x: number, y: number, z: number, ax: number, ay: number): Frame {
-  const o = iso(x, y, z);
-  const a = iso(x + ax, y + ay, z);
-  const b = iso(x - ay, y + ax, z);
-  return { o, fx: a.x - o.x, fy: a.y - o.y, sx: b.x - o.x, sy: b.y - o.y };
-}
-
-const at = (fr: Frame, u: number, v: number): Point => ({
-  x: fr.o.x + fr.fx * u + fr.sx * v,
-  y: fr.o.y + fr.fy * u + fr.sy * v,
-});
-
-function poly(
-  g: Graphics,
-  fr: Frame,
-  pts: readonly (readonly [number, number])[],
-  fill: number,
-  alpha = 1,
-  lift = 0,
-): void {
-  const flat = pts.flatMap(([u, v]) => {
-    const p = at(fr, u, v);
-    return [p.x, p.y + lift];
-  });
-  g.poly(flat).fill({ color: fill, alpha });
-}
-
-function outline(
-  g: Graphics,
-  fr: Frame,
-  pts: readonly (readonly [number, number])[],
-  colour: number,
-  width: number,
-  alpha = 1,
-): void {
-  const flat = pts.flatMap(([u, v]) => {
-    const p = at(fr, u, v);
-    return [p.x, p.y];
-  });
-  g.poly(flat).stroke({ width, color: colour, alpha, join: 'round' });
-}
-
-function line(
-  g: Graphics,
-  fr: Frame,
-  a: readonly [number, number],
-  b: readonly [number, number],
-  colour: number,
-  width: number,
-  alpha = 1,
-): void {
-  const p = at(fr, a[0], a[1]);
-  const q = at(fr, b[0], b[1]);
-  g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width, color: colour, alpha, cap: 'round' });
-}
-
-function dot(g: Graphics, fr: Frame, u: number, v: number, r: number, colour: number, alpha = 1): void {
-  const p = at(fr, u, v);
-  g.circle(p.x, p.y, r).fill({ color: colour, alpha });
-}
-
-/** A plated body: its underside (offset down the screen for thickness), the top, and a bright edge. */
-function plated(g: Graphics, fr: Frame, pts: readonly (readonly [number, number])[], top: number, edge: number): void {
-  poly(g, fr, pts, OUTLINE, 1, 0.07);
-  poly(g, fr, pts, top);
-  outline(g, fr, pts, edge, 0.025, 0.85);
-}
-
-function voltwing(g: Graphics, fr: Frame, v: SquadView, t: number): void {
-  const BLUE = 0x6ad0ff;
-  const WHITE = 0xeaf8ff;
-  // Rear stabiliser fins and the ion thruster glow.
-  for (const s of [-1, 1])
-    plated(
-      g,
-      fr,
-      [
-        [-0.32, 0.06 * s],
-        [-0.58, 0.24 * s],
-        [-0.3, 0.13 * s],
-      ],
-      STEEL_DARK,
-      STEEL_LIGHT,
-    );
-  dot(g, fr, -0.42, 0, 0.09 + 0.02 * Math.sin(t * 30), BLUE, 0.35);
-  dot(g, fr, -0.42, 0, 0.045, WHITE, 0.9);
-  // The tuning-fork frame: a slim spine with two long forward electrodes.
-  plated(
-    g,
-    fr,
-    [
-      [-0.38, 0.07],
-      [0.22, 0.1],
-      [0.42, 0],
-      [0.22, -0.1],
-      [-0.38, -0.07],
-    ],
-    STEEL,
-    STEEL_LIGHT,
-  );
-  for (const s of [-1, 1]) {
-    line(g, fr, [0.2, 0.09 * s], [0.78, 0.3 * s], OUTLINE, 0.075);
-    line(g, fr, [0.2, 0.09 * s], [0.78, 0.3 * s], STEEL_LIGHT, 0.04);
-  }
-  // Copper coil rings round the spine.
-  for (const u of [-0.24, -0.08, 0.08]) {
-    line(g, fr, [u, 0.14], [u, -0.14], 0x8a4a1c, 0.05);
-    line(g, fr, [u, 0.14], [u, -0.14], 0xe6a04a, 0.028);
-  }
-  // Electrode tips, and a lightning arc jumping between them (fiercer just after a shot).
-  const charge = v.attackS < 0.35 ? 1 - v.attackS / 0.35 : 0;
-  for (const s of [-1, 1]) {
-    dot(g, fr, 0.78, 0.3 * s, 0.1 + 0.05 * charge, BLUE, 0.3);
-    dot(g, fr, 0.78, 0.3 * s, 0.045, WHITE, 0.95);
-  }
-  const pts: [number, number][] = [[0.78, 0.3]];
-  for (let i = 1; i < 6; i++)
-    pts.push([0.78 + Math.sin(t * 40 + i * 2.1) * 0.05, 0.3 - (0.6 * i) / 6 + Math.sin(t * 53 + i) * 0.05]);
-  pts.push([0.78, -0.3]);
-  for (let i = 0; i < pts.length - 1; i++)
-    line(g, fr, pts[i]!, pts[i + 1]!, i % 2 ? WHITE : BLUE, 0.03 + 0.03 * charge, 0.55 + 0.4 * charge);
-}
-
-function strikewing(g: Graphics, fr: Frame, v: SquadView, t: number): void {
-  const ORANGE = 0xff7a1a;
-  // Twin ducted fans at the back.
-  for (const s of [-1, 1]) {
-    dot(g, fr, -0.4, 0.13 * s, 0.1, OUTLINE);
-    const a = t * 38 + s;
-    for (let k = 0; k < 3; k++) {
-      const aa = a + (k * Math.PI * 2) / 3;
-      line(
-        g,
-        fr,
-        [-0.4, 0.13 * s],
-        [-0.4 + Math.cos(aa) * 0.085, 0.13 * s + Math.sin(aa) * 0.085],
-        STEEL_LIGHT,
-        0.02,
-        0.8,
-      );
-    }
-    dot(g, fr, -0.47, 0.13 * s, 0.06, ORANGE, 0.45);
-  }
-  // Swept delta wing with an orange stripe.
-  const wing: [number, number][] = [
-    [0.52, 0],
-    [-0.08, 0.22],
-    [-0.34, 0.42],
-    [-0.42, 0.14],
-    [-0.46, 0],
-    [-0.42, -0.14],
-    [-0.34, -0.42],
-    [-0.08, -0.22],
-  ];
-  plated(g, fr, wing, STEEL_DARK, STEEL_LIGHT);
-  poly(
-    g,
-    fr,
-    [
-      [0.4, 0],
-      [0.04, 0.1],
-      [-0.2, 0.2],
-      [-0.2, -0.2],
-      [0.04, -0.1],
-    ],
-    STEEL,
-  );
-  line(g, fr, [0.4, 0], [-0.3, 0], ORANGE, 0.045);
-  line(g, fr, [-0.05, 0.22], [-0.3, 0.38], ORANGE, 0.035);
-  line(g, fr, [-0.05, -0.22], [-0.3, -0.38], ORANGE, 0.035);
-  // Two long barrels slung under the wings; the muzzles flash when it fires.
-  const flash = v.attackS < 0.09 ? 1 - v.attackS / 0.09 : 0;
-  for (const s of [-1, 1]) {
-    line(g, fr, [-0.05, 0.16 * s], [0.74, 0.16 * s], OUTLINE, 0.07);
-    line(g, fr, [-0.05, 0.16 * s], [0.74, 0.16 * s], 0x8a919d, 0.04);
-    line(g, fr, [0.62, 0.16 * s], [0.74, 0.16 * s], 0xffb455, 0.045, 0.8);
-    if (flash > 0) {
-      dot(g, fr, 0.8, 0.16 * s, 0.1 * flash + 0.04, 0xfff1d6, 0.9 * flash);
-      dot(g, fr, 0.8, 0.16 * s, 0.17 * flash, ORANGE, 0.4 * flash);
-    }
-  }
-}
-
-function aegiswing(g: Graphics, fr: Frame, v: SquadView, t: number): void {
-  const CYAN = 0x6ae0ff;
-  // Four rotor pods at the corners.
-  for (const [pu, pv] of [
-    [0.3, 0.32],
-    [0.3, -0.32],
-    [-0.3, 0.32],
-    [-0.3, -0.32],
-  ] as const) {
-    dot(g, fr, pu, pv, 0.1, OUTLINE);
-    dot(g, fr, pu, pv, 0.075, STEEL);
-    const a = t * 34 + pu * 9 + pv * 5;
-    line(
-      g,
-      fr,
-      [pu + Math.cos(a) * 0.1, pv + Math.sin(a) * 0.1],
-      [pu - Math.cos(a) * 0.1, pv - Math.sin(a) * 0.1],
-      STEEL_LIGHT,
-      0.02,
-      0.7,
-    );
-  }
-  // A heavy hexagonal armoured chassis with an inner plate and a reactor window.
-  const hex = (r: number): [number, number][] =>
-    Array.from({ length: 6 }, (_, i) => [
-      Math.cos((i * Math.PI) / 3 + Math.PI / 6) * r * 1.1,
-      Math.sin((i * Math.PI) / 3 + Math.PI / 6) * r,
-    ]);
-  plated(g, fr, hex(0.4), STEEL_DARK, STEEL_LIGHT);
-  poly(g, fr, hex(0.27), STEEL);
-  outline(g, fr, hex(0.27), OUTLINE, 0.02);
-  dot(g, fr, 0, 0, 0.09, CYAN, v.broken ? 0.12 : 0.55);
-  dot(g, fr, 0, 0, 0.045, 0xeaf8ff, v.broken ? 0.3 : 0.95);
-  // Two forward emitter arms carrying the shield.
-  for (const s of [-1, 1]) {
-    line(g, fr, [0.28, 0.2 * s], [0.62, 0.46 * s], OUTLINE, 0.08);
-    line(g, fr, [0.28, 0.2 * s], [0.62, 0.46 * s], STEEL_LIGHT, 0.045);
-    dot(g, fr, 0.62, 0.46 * s, 0.07, v.broken ? STEEL : CYAN, v.broken ? 1 : 0.9);
-  }
-  // The shield: a curved translucent screen across the front, drawn on the floor layer's air side, brightening when struck. It is exactly the
-  // region the world blocks shots in.
-  const half = v.shieldHalfM;
-  if (!v.broken && v.shieldK > 0) {
-    const flash = v.hurtS < 0.18 ? 1 - v.hurtS / 0.18 : 0;
-    const arc: [number, number][] = [];
-    const back: [number, number][] = [];
-    for (let i = 0; i <= 10; i++) {
-      const w = -half + (2 * half * i) / 10;
-      const bow = 1.05 - 0.35 * (w / half) ** 2;
-      arc.push([bow, w]);
-      back.push([bow - 0.12, w]);
-    }
-    const panel = [...arc, ...back.reverse()];
-    poly(g, fr, panel, CYAN, 0.12 + 0.16 * v.shieldK + 0.4 * flash);
-    outline(g, fr, arc, flash > 0 ? 0xffffff : 0xbff4ff, 0.035, 0.55 + 0.45 * v.shieldK);
-    // A shimmer of hex cells sliding along the screen.
-    for (let i = 0; i < 5; i++) {
-      const w = -half * 0.8 + ((i * 0.4 + t * 0.35) % 1.6) * (half / 0.8) * 0.8;
-      if (Math.abs(w) > half * 0.9) continue;
-      const bow = 1.05 - 0.35 * (w / half) ** 2;
-      const cell: [number, number][] = Array.from({ length: 6 }, (_, k) => [
-        bow - 0.06 + Math.cos((k * Math.PI) / 3) * 0.07,
-        w + Math.sin((k * Math.PI) / 3) * 0.07,
-      ]);
-      outline(g, fr, cell, 0xeaf8ff, 0.012, 0.45 * v.shieldK + 0.3 * flash);
-    }
-  } else if (v.broken) {
-    // A broken shield: sparks spit from the emitters.
-    for (const s of [-1, 1]) {
-      const j = Math.sin(t * 45 + s * 3);
-      if (j > 0.2) dot(g, fr, 0.62 + j * 0.1, 0.46 * s + j * 0.06, 0.035, 0xffd9a0, 0.9);
-    }
-  }
-}
+/** How tall a pylon stands, metres, and where its lens sits. */
+const PYLON_H = 1.5;
+const LENS_Z = 1.3;
 
 /**
- * The squadron: a shadow on the floor, then each drone in its own style, then a smoke trail on one that is nearly down. `f` is the floor layer
- * and `g` the air layer.
+ * Laser Pylons: a shadow, the column on its base with a lens on top, the warning line along the floor (dashes crawling to the end, brightening), and the
+ * laser itself. `f` is the floor layer and `g` the air layer.
  */
-export function drawSquadron(f: Graphics, g: Graphics, drones: readonly SquadView[], t: number): void {
-  const sorted = [...drones].sort((a, b) => a.y - b.y);
-  for (const v of sorted) {
-    const sh = iso(v.x, v.y, 0);
-    const high = Math.max(0, Math.min(1, (v.z - 1.7) / 7));
-    f.ellipse(sh.x, sh.y, 0.42 * (1 - high * 0.5), 0.17 * (1 - high * 0.5)).fill({
+export function drawPylons(f: Graphics, g: Graphics, pylons: readonly PylonView[], t: number): void {
+  for (const v of [...pylons].sort((a, b) => a.y - b.y)) {
+    const fall = Math.max(0, Math.min(1, v.z / 9));
+    const foot = iso(v.x, v.y, v.z);
+    const ground = iso(v.x, v.y, 0);
+    f.ellipse(ground.x, ground.y, 0.5 * (1 - fall * 0.5), 0.2 * (1 - fall * 0.5)).fill({
       color: 0x000000,
-      alpha: 0.26 * (1 - high),
+      alpha: 0.3 * (1 - fall),
     });
-    const fr = frameOf(v.x, v.y, v.z, v.aimX, v.aimY);
-    // A soft glow of the drone's colour on the floor beneath, so it can be followed from the ground.
-    const glow = v.role === 'voltwing' ? 0x6ad0ff : v.role === 'strikewing' ? 0xff7a1a : 0x6ae0ff;
-    f.ellipse(sh.x, sh.y, 0.3, 0.12).fill({ color: glow, alpha: 0.1 });
-    if (v.role === 'voltwing') voltwing(g, fr, v, t);
-    else if (v.role === 'strikewing') strikewing(g, fr, v, t);
-    else aegiswing(g, fr, v, t);
-    if (v.hpK < 0.4) {
-      const p = at(fr, -0.1, 0);
-      g.circle(p.x, p.y - 0.1 - ((t * 0.6) % 0.3), 0.06 + 0.03 * Math.sin(t * 20)).fill({
+    if (v.laser !== 'idle') drawPylonLine(f, g, v, t);
+    const stand = Math.max(0.05, v.standK);
+    const h = PYLON_H * stand;
+    // A streak above a falling pylon.
+    if (v.z > 0.3)
+      g.moveTo(foot.x, foot.y - h)
+        .lineTo(foot.x, foot.y - h - 2.2)
+        .stroke({ width: 0.12, color: 0xfff1d6, alpha: 0.35, cap: 'round' });
+    // Base plate, then the column (a dark underside, the lit face, a bright edge), then the head.
+    g.ellipse(foot.x, foot.y, 0.46, 0.2).fill(OUTLINE);
+    g.ellipse(foot.x, foot.y - 0.04, 0.42, 0.17).fill(STEEL_DARK);
+    const col = [
+      [foot.x - 0.3, foot.y],
+      [foot.x - 0.19, foot.y - h],
+      [foot.x + 0.19, foot.y - h],
+      [foot.x + 0.3, foot.y],
+    ] as const;
+    g.poly(col.flatMap(([x, y]) => [x, y])).fill(STEEL);
+    g.poly([foot.x + 0.04, foot.y, foot.x + 0.04, foot.y - h, foot.x + 0.19, foot.y - h, foot.x + 0.3, foot.y]).fill({
+      color: STEEL_DARK,
+      alpha: 0.55,
+    });
+    g.poly(col.flatMap(([x, y]) => [x, y])).stroke({ width: 0.03, color: STEEL_LIGHT, alpha: 0.85, join: 'round' });
+    for (const k of [0.3, 0.55])
+      g.moveTo(foot.x - 0.26 + 0.07 * k, foot.y - h * k)
+        .lineTo(foot.x + 0.26 - 0.07 * k, foot.y - h * k)
+        .stroke({ width: 0.03, color: OUTLINE, alpha: 0.8 });
+    // The head and its lens: dull while waiting, brightening as the line is shown, white as it fires.
+    const head = { x: foot.x, y: foot.y - (LENS_Z / PYLON_H) * h };
+    g.rect(head.x - 0.26, head.y - 0.2, 0.52, 0.34)
+      .fill(STEEL_DARK)
+      .stroke({ width: 0.03, color: STEEL_LIGHT, alpha: 0.85 });
+    const glow =
+      v.laser === 'fire' ? 1 : v.laser === 'aim' ? 0.35 + 0.65 * v.laserK : 0.25 + 0.1 * Math.sin(t * 4 + v.x);
+    g.circle(head.x, head.y - 0.03, 0.2 * (0.8 + glow * 0.5)).fill({ color: 0xff7a1a, alpha: 0.25 + 0.4 * glow });
+    g.circle(head.x, head.y - 0.03, 0.1).fill({
+      color: v.laser === 'fire' ? 0xffffff : 0xffb455,
+      alpha: 0.5 + 0.5 * glow,
+    });
+    if (v.hurtS < 0.15)
+      g.poly(col.flatMap(([x, y]) => [x, y])).fill({ color: 0xffffff, alpha: 0.5 * (1 - v.hurtS / 0.15) });
+    if (v.hpK < 0.5) {
+      g.circle(head.x + 0.12, head.y - 0.3 - ((t * 0.7) % 0.35), 0.07 + 0.03 * Math.sin(t * 20)).fill({
         color: 0x55555c,
-        alpha: 0.5,
+        alpha: 0.55,
       });
-      if (Math.sin(t * 30 + v.x * 7) > 0.4) g.circle(p.x + 0.06, p.y, 0.03).fill({ color: 0xffd9a0, alpha: 0.9 });
+      if (Math.sin(t * 30 + v.x * 7) > 0.4)
+        g.circle(head.x - 0.1, head.y - 0.05, 0.035).fill({ color: 0xffd9a0, alpha: 0.9 });
     }
   }
 }
 
+/** The warning line and the laser along a pylon's locked line. */
+function drawPylonLine(f: Graphics, g: Graphics, v: PylonView, t: number): void {
+  const dx = v.endX - v.x;
+  const dy = v.endY - v.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  const w = v.widthM;
+  if (v.laser === 'aim') {
+    // The line the laser will follow: a faint stripe, with dashes crawling to the end, quicker and brighter as the moment comes.
+    const half = w * (1.1 - 0.3 * v.laserK) * 0.5;
+    f.poly([
+      v.x + ux * 0.4 + px * half,
+      v.y + uy * 0.4 + py * half,
+      v.endX + px * half,
+      v.endY + py * half,
+      v.endX - px * half,
+      v.endY - py * half,
+      v.x + ux * 0.4 - px * half,
+      v.y + uy * 0.4 - py * half,
+    ]).fill({ color: 0xff7a1a, alpha: 0.06 + 0.2 * v.laserK });
+    const shift = (t * (4 + 14 * v.laserK)) % 1.7;
+    for (let s = -shift; s < len; s += 1.7) {
+      const a = Math.max(0.4, s);
+      const b = Math.min(len, s + 0.8);
+      if (b <= a) continue;
+      const p = iso(v.x + ux * a, v.y + uy * a, 0.02);
+      const q = iso(v.x + ux * b, v.y + uy * b, 0.02);
+      f.moveTo(p.x, p.y)
+        .lineTo(q.x, q.y)
+        .stroke({ width: 0.05 + 0.05 * v.laserK, color: 0xffb455, alpha: 0.3 + 0.6 * v.laserK, cap: 'round' });
+    }
+    return;
+  }
+  // Lit: a scorched stripe on the floor, and the layered beam at lens height.
+  const amount = Math.max(0, 1 - v.laserK * 0.7);
+  const fw = w * (1.3 + 0.2 * Math.sin(t * 70));
+  f.poly([
+    v.x + px * fw * 0.5,
+    v.y + py * fw * 0.5,
+    v.endX + px * fw * 0.5,
+    v.endY + py * fw * 0.5,
+    v.endX - px * fw * 0.5,
+    v.endY - py * fw * 0.5,
+    v.x - px * fw * 0.5,
+    v.y - py * fw * 0.5,
+  ]).fill({ color: 0xff7a1a, alpha: 0.3 * amount });
+  const a = iso(v.x + ux * 0.4, v.y + uy * 0.4, LENS_Z);
+  const e = iso(v.endX, v.endY, 0.9);
+  for (const [wd, col, al] of [
+    [w * 1.1, 0xff7a1a, 0.4],
+    [w * 0.7, 0xffb455, 0.7],
+    [w * 0.38, 0xfff1d6, 0.95],
+    [w * 0.16 * (1 + 0.2 * Math.sin(t * 100)), 0xffffff, 1],
+  ] as const)
+    g.moveTo(a.x, a.y)
+      .lineTo(e.x, e.y)
+      .stroke({ width: wd, color: col, alpha: al * amount, cap: 'round' });
+  g.circle(a.x, a.y, w * 1.1).fill({ color: 0xfff1d6, alpha: 0.5 * amount });
+  g.circle(e.x, e.y, w * 0.9).fill({ color: 0xffb455, alpha: 0.5 * amount });
+}
+
 /**
- * Shots: the Repulsion Blaster's blast (the third, the knockdown, bigger and ringed), Voltwing's crackling bolt and Strikewing's tracer. True when
- * the shot was drawn here.
+ * Shots: the Repulsion Blaster's blast (the third, the knockdown, bigger and ringed). True when the shot was drawn here.
  */
 export function gearProjectile(g: Graphics, P: Project, p: Projectile, t: number): boolean {
   const id = p.def.vfx;
-  if (id !== 'repulse-blaster' && id !== 'voltwing-bolt' && id !== 'strikewing-bolt') return false;
   const c = P(p.x, p.y, p.z ?? 1.05);
   const dir = Math.atan2(p.dir.y, p.dir.x);
   if (id === 'repulse-blaster') {
@@ -379,34 +214,7 @@ export function gearProjectile(g: Graphics, P: Project, p: Projectile, t: number
     }
     return true;
   }
-  if (id === 'voltwing-bolt') {
-    p.trail.forEach((q, i) => {
-      const k = (i + 1) / (p.trail.length + 1);
-      const tc = P(q.x, q.y, p.z ?? 1.5);
-      g.circle(tc.x + Math.sin(t * 50 + i) * 0.05, tc.y + Math.cos(t * 44 + i) * 0.05, 0.1 * k).fill({
-        color: 0x6ad0ff,
-        alpha: 0.35 * k,
-      });
-    });
-    g.circle(c.x, c.y, 0.3).fill({ color: 0x6ad0ff, alpha: 0.2 });
-    g.circle(c.x, c.y, 0.14).fill({ color: 0xbff4ff, alpha: 0.9 });
-    g.circle(c.x, c.y, 0.07).fill(0xffffff);
-    for (let i = 0; i < 6; i++) {
-      const a = t * 18 + (i * Math.PI) / 3;
-      const m = 0.18 + 0.1 * Math.sin(t * 40 + i * 2);
-      g.moveTo(c.x, c.y)
-        .lineTo(c.x + Math.cos(a) * m * 0.6 + Math.sin(a * 3) * 0.03, c.y + Math.sin(a) * m * 0.6)
-        .lineTo(c.x + Math.cos(a + 0.3) * m, c.y + Math.sin(a + 0.3) * m)
-        .stroke({ width: 0.025, color: 0xeaf8ff, alpha: 0.9, cap: 'round' });
-    }
-    return true;
-  }
-  // Strikewing: a short bright tracer.
-  const back = P(p.x - p.dir.x * 0.55, p.y - p.dir.y * 0.55, p.z ?? 1.5);
-  g.moveTo(back.x, back.y).lineTo(c.x, c.y).stroke({ width: 0.07, color: 0xff7a1a, alpha: 0.5, cap: 'round' });
-  g.moveTo(back.x, back.y).lineTo(c.x, c.y).stroke({ width: 0.03, color: 0xfff1d6, alpha: 1, cap: 'round' });
-  g.circle(c.x, c.y, 0.05).fill(0xffffff);
-  return true;
+  return false;
 }
 
 /** Siege Protocol's discharge: a hard white core inside layers of orange and blue-white, flickering, with pressure rings racing along it. */

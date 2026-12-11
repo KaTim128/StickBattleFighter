@@ -86,3 +86,29 @@ describe('dynamic wall transparency (owner, 11/11/2026)', () => {
     scenes.clear();
   });
 });
+
+describe('house arena: nothing fades for a fighter it is not in front of (owner, 13/12/2026)', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('a door and its lintel stay solid while the fighters stand well clear of them, and fade for one standing behind them', async () => {
+    const { HOUSE_FIGHT } = await import('../../../src/arenas/house-fight');
+    const door = HOUSE_FIGHT.doors!.find((d) => d.id === 'door-master')!;
+    const partsOf = (scene: FightArenaScene) => {
+      const v = scene.arenaView!;
+      return v.occluders.filter((n) => n.label === `door-${door.id}`);
+    };
+    // Far from the doorway: 4.5 m west and in line with it, where the old rule (a door piece had no position at all) faded it.
+    const far = await setup({ x: door.x0 - 4.5, y: (door.y0 + door.y1) / 2 }, HOUSE_FIGHT);
+    far.run(0.4);
+    expect(partsOf(far.scene).length).toBeGreaterThan(0);
+    expect(partsOf(far.scene).every((n) => n.alpha === 1)).toBe(true);
+    far.scenes.clear();
+    // Right behind it on the camera line (north-west of the doorway): it is between the camera and the fighter, so it may fade.
+    const near = await setup({ x: door.x0 - 0.9, y: door.y0 - 0.9 }, HOUSE_FIGHT);
+    near.run(0.4);
+    expect(partsOf(near.scene).some((n) => n.alpha < 1)).toBe(true);
+    near.scenes.clear();
+  });
+});

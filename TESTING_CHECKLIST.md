@@ -666,7 +666,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Some fighters have no passive; no two fighters share any move or ability.
 
 ### Geargrind (21/11/2026, TD-130)
-- [ ] Geargrind: dark steel/orange body with machine arm and backpack; Reinforced Plating plates slide out and lock, then fold away.
+- [ ] Geargrind: dark steel/orange body with machine arm and backpack; Overdrive plating slides out and locks, then folds away.
 - [ ] Rocket Fist extends on a cable and retracts; Combat Drone hovers, shoots for 10 s and can be shot down; Magnetic Mine pulls metal props and drags in a foe before bursting; Overdrive rushes, hits four times and ends in a big blast.
 - [ ] Admin menu scrolls to the arena buttons on a small landscape phone.
 
@@ -1107,7 +1107,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ## Geargrind rework and Quarrion quake (13/12/2026)
 - [ ] Repulsion Blaster: three blasts, the third knocks down, recoil pushes him back, three distinct sounds (browser check by eye and ear).
 - [ ] Siege Protocol: kneeling charge, locked beam hits all opponents on the line, he cannot move or turn while it fires.
-- [ ] Drone Squadron: four distinct drones, their roles (stun, rapid fire, melee, shield), they leave at the end and vanish on his defeat.
+- [ ] Laser Pylons (ult): two 40-durability pylons fall, aim then fire a line laser to the arena end (medium damage, dodgeable), last 12 s, can be destroyed by shots or blows, AI goes for them, they vanish on his defeat.
+- [ ] Attack Drone (a4): chip-damage drone for 10 s, destroyable by shots or blows.
+- [ ] House arena: walls and door lintels never fade for a fighter they are not in front of.
 - [ ] Online: ultimates duel test covers Geargrind; two-player play still to be checked by hand.
 - [ ] Quarrion Tectonic Cataclysm: no crack lines inside the circle; people thrown up take fall damage on landing.
 
