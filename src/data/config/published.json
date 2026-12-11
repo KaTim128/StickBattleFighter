@@ -26,6 +26,10 @@
     },
     "crazella": {
       "abilities": {
+        "a2": {
+          "delivery.heart.blast.damage": 90,
+          "payload.damage": 12
+        },
         "ult": {
           "castS": 1,
           "delivery.lifeS": 10
@@ -33,6 +37,9 @@
       },
       "definition": {
         "displayName": "Stacey"
+      },
+      "stats": {
+        "multipliers.clashPower": 0.74
       }
     },
     "goliath": {
