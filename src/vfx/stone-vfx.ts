@@ -141,7 +141,18 @@ function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall, t: n
   const px = -w.dirY;
   const py = w.dirX;
   const seed = seedOf(w.id);
-  groundBreak(f, { x: w.x, y: w.y }, dir, d.thicknessM / 2, w.widthM / 2, rise * (1 - crumble), seed);
+  // The broken ground is part of the floor: it stays where the wall rose, at the wall's original width, however far the wall is pushed. A piece broken
+  // off the wall does not draw it again.
+  if (w.id === w.homeId)
+    groundBreak(
+      f,
+      { x: w.homeX, y: w.homeY },
+      dir,
+      d.thicknessM / 2,
+      d.widthM / 2,
+      rise * (1 - crumble),
+      seedOf(w.homeId),
+    );
   rockWall(g, P, { x: w.x, y: w.y }, dir, d.thicknessM / 2, w.widthM / 2, Math.max(0.05, (h / full) * 1.15), seed);
   if (hurt > 0) {
     const half = w.widthM / 2;

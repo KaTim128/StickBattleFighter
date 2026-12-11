@@ -42,6 +42,13 @@ export interface StoneWall {
   readonly spec: GroundWallDelivery;
   x: number;
   y: number;
+  /**
+   * Where the wall rose, and the id of the wall that rose there (owner, 13/12/2026): the cracks and heaved earth round its foot belong to the floor,
+   * so they stay here when the wall is pushed away, and are drawn once even if the wall breaks into pieces.
+   */
+  readonly homeX: number;
+  readonly homeY: number;
+  readonly homeId: string;
   /** Unit direction it faces (the way it is pushed by default). */
   readonly dirX: number;
   readonly dirY: number;
@@ -264,6 +271,9 @@ export class StoneWorld {
           spec: d,
           x: at.x + dir.x * dist,
           y: at.y + dir.y * dist,
+          homeX: at.x + dir.x * dist,
+          homeY: at.y + dir.y * dist,
+          homeId: `stone-wall-${this.seq}`,
           dirX: dir.x,
           dirY: dir.y,
           hp: d.hp,

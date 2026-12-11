@@ -107,6 +107,7 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       release(KIT.a1, { x: me.x + 5, y: me.y });
       run(0.5);
       const wall = stone.walls[0]!;
+      const { x: homeX, y: homeY } = wall;
       foe.placeAt({ x: wall.x + 2.5, y: wall.y });
       me.placeAt({ x: wall.x - 1.0, y: wall.y });
       Object.assign(me.aim, { x: 1, y: 0 });
@@ -119,6 +120,10 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       expect(hit).toBeGreaterThan(20);
       expect(hit).toBeLessThan(120); // medium damage, struck once, not ground into the stone
       expect(wall.pushedM).toBeGreaterThan(1);
+      // The cracks in the floor belong to the floor: they stay where the wall rose while the wall itself has moved away.
+      expect(Math.hypot(wall.x - wall.homeX, wall.y - wall.homeY)).toBeGreaterThan(1);
+      expect(wall.homeX).toBeCloseTo(homeX, 6);
+      expect(wall.homeY).toBeCloseTo(homeY, 6);
       scenes.clear();
     });
 
