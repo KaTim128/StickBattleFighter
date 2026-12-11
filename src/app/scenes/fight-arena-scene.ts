@@ -1502,7 +1502,9 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.onDrain = (by, target, healed) => {
       this.drainFx.push({ by, target, ageS: 0, count: Math.min(16, 5 + Math.round(healed / 2)) });
     };
-    this.abilities.onBlocked = (f, block) =>
+    // Only the fighter the player steers gets the "no object in reach" notice; a computer fighter's refused cast stays silent.
+    this.abilities.onBlocked = (f, block) => {
+      if (f !== this.playerFighter || this.match?.spectate) return;
       this.events.push({
         kind: block === 'condition' ? 'condition' : 'noObject',
         target: f.name,
@@ -1510,6 +1512,7 @@ export class FightArenaScene implements ArenaScene {
         y: f.y - headTop(f),
         amount: 0,
       });
+    };
     this.abilities.standableSource = (p, furniture) => this.standableAt(p, furniture);
     this.abilities.onTimeStop = (casterId, on) => (on ? this.beginTimeStop(casterId) : this.endTimeStop());
     this.view = buildArenaView(arena);

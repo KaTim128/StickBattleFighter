@@ -47,6 +47,18 @@ describe('Psion Telekinetic Toss (PS1)', () => {
     scenes.clear();
   });
 
+  it('a computer fighter whose cast is refused shows no "no object" notice', async () => {
+    const { scene, scenes } = await setup([]);
+    scene.drainEvents();
+    const hooks = (scene as unknown as { abilities: { onBlocked: (f: unknown, b: string) => void } }).abilities;
+    hooks.onBlocked(scene.dummyFighter, 'noObject');
+    hooks.onBlocked(scene.dummyFighter, 'condition');
+    expect(scene.drainEvents().filter((e) => e.kind === 'noObject' || e.kind === 'condition')).toEqual([]);
+    hooks.onBlocked(scene.playerFighter, 'noObject');
+    expect(scene.drainEvents().some((e) => e.kind === 'noObject')).toBe(true);
+    scenes.clear();
+  });
+
   it('Toss leaves a chair where it is, raises it straight up on its own spot, then throws it into the foe (damage only on the collision)', async () => {
     const { intents, scene, scenes, run } = await setup([{ kind: 'office-chair', x: 12, y: 13.4 }]);
     const chair = scene.props!.states.find((p) => p.kind === 'office-chair')!;
