@@ -28,7 +28,7 @@
       "abilities": {
         "ult": {
           "castS": 1,
-          "delivery.lifeS": 12
+          "delivery.lifeS": 10
         }
       },
       "definition": {
