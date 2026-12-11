@@ -12,6 +12,15 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '13/12/2026',
+    title: 'Countdown and spectating',
+    items: [
+      "The countdown is 3, 2, 1, FIGHT exactly one second apart, with the voice and the words driven by the same clock (online it is the server's), so they always agree.",
+      'After FIGHT appears, both fighters stay frozen for another half-second, and anything pressed meanwhile is thrown away. Then FIGHT fades out quickly instead of lingering over the fighters.',
+      'Spectating a 1 vs 1 shows no fighter controls at all: no buttons, joystick or ability bar, and nothing you press moves either fighter.',
+    ],
+  },
+  {
+    date: '13/12/2026',
     title: 'Aerion: Gust Impact',
     items: [
       'Hailing Light is stronger: more bolts, bigger and harder, and a share of them now come down on the opponent inside the circle. They are still shown first, so walking out in time avoids them.',

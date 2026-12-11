@@ -33,18 +33,19 @@ export const BATTLE_MUSIC: Readonly<Record<string, AudioTrackDef>> = {
 };
 
 /**
- * The fight countdown (owner, 13/11/2026: the owner's supplied deep-voice "3, 2, 1, Fight!" clip,
- * trimmed to start on "three"). The words land at `COUNTDOWN_WORDS_S` seconds into the clip; the
- * scene's intro timeline is built from the same numbers, so the text and the voice stay together.
+ * The fight countdown voice (owner, 13/11/2026: the owner's supplied deep-voice "3, 2, 1, Fight!" clip, trimmed to start on "three").
+ * One timing system (owner, 13/12/2026): the scene's intro timeline alone decides when each word shows, and each word of the clip is played
+ * as its own slice at that moment, so the voice and the text can never drift apart and the words are exactly one second apart.
+ * `startS` is where the word begins in the clip (measured from the audio: the first sound of each word, a hair early) and `durS` how long the slice lasts.
  */
 export const FIGHT_COUNTDOWN: AudioTrackDef = { ogg: countdownOgg, mp3: countdownMp3, level: 0.95 };
-export const COUNTDOWN_WORDS_S = { three: 0.01, two: 0.86, one: 1.72, fight: 2.6 } as const;
-/**
- * Where each word is actually heard in the clip, in seconds (measured from the audio: the first sound of each word). The words on screen follow these
- * against the audio clock, so they land with the voice (owner, 06/12/2026: the text was off the sound). The scene's own timeline above is
- * unchanged: it decides when combat unlocks and runs on the server too.
- */
-export const COUNTDOWN_HEARD_S = { three: 0.1, two: 0.874, one: 1.73, fight: 2.71 } as const;
+export type CountdownWord = 'three' | 'two' | 'one' | 'fight';
+export const COUNTDOWN_WORD_SLICES: Readonly<Record<CountdownWord, { startS: number; durS: number }>> = {
+  three: { startS: 0.06, durS: 0.76 },
+  two: { startS: 0.83, durS: 0.82 },
+  one: { startS: 1.69, durS: 0.94 },
+  fight: { startS: 2.67, durS: 1.15 },
+};
 
 /**
  * Menu music (owner, 13/11/2026): the owner's supplied "Pulse" epic track on the title screen and

@@ -91,7 +91,6 @@ import { toBoxFrame } from '../../core/oriented-rect';
 import { brainDesignFor } from '../../data/ai/brains';
 import { type Difficulty, difficultyFor } from '../../data/ai/difficulty';
 import { type ArenaLayout, SQUAD_SPREAD_M } from '../../data/arenas/arena-layout';
-import { COUNTDOWN_WORDS_S } from '../../data/audio/music';
 import { ELECTRIC_STUN, electricStage } from '../../data/combat/electric-stun';
 import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/impacts';
 import { THROWING } from '../../data/combat/throwing';
@@ -361,17 +360,19 @@ const AI_UNSTICK_S = 0.7;
 /** The player locks on to an opponent in sight within this range (owner, 12/11/2026). */
 const TARGET_LOCK_SIGHT_M = 14;
 /**
- * The fight countdown's timeline (owner, 13/11/2026: "3, 2, 1, FIGHT", no READY), in seconds of
- * game time: a short lead-in, then the supplied voice clip starts with "three" and each word shows
- * as the clip says it (COUNTDOWN_WORDS_S); combat unlocks the moment FIGHT is said.
+ * The fight countdown's timeline (owner, 13/11/2026: "3, 2, 1, FIGHT", no READY; 13/12/2026: equal one-second steps and a half-second hold), in seconds
+ * of game time. It is the only clock: the words on screen and the voice are both started from its phases, online it is the server's clock, and combat
+ * unlocks `COUNTDOWN_HOLD_S` after FIGHT appears.
  */
 const COUNTDOWN_LEAD_S = 0.3;
+export const COUNTDOWN_STEP_S = 1;
+export const COUNTDOWN_HOLD_S = 0.5;
 export const FIGHT_INTRO = {
-  threeAtS: COUNTDOWN_LEAD_S + COUNTDOWN_WORDS_S.three,
-  twoAtS: COUNTDOWN_LEAD_S + COUNTDOWN_WORDS_S.two,
-  oneAtS: COUNTDOWN_LEAD_S + COUNTDOWN_WORDS_S.one,
-  fightAtS: COUNTDOWN_LEAD_S + COUNTDOWN_WORDS_S.fight,
-  combatAtS: COUNTDOWN_LEAD_S + COUNTDOWN_WORDS_S.fight + 0.05,
+  threeAtS: COUNTDOWN_LEAD_S,
+  twoAtS: COUNTDOWN_LEAD_S + COUNTDOWN_STEP_S,
+  oneAtS: COUNTDOWN_LEAD_S + 2 * COUNTDOWN_STEP_S,
+  fightAtS: COUNTDOWN_LEAD_S + 3 * COUNTDOWN_STEP_S,
+  combatAtS: COUNTDOWN_LEAD_S + 3 * COUNTDOWN_STEP_S + COUNTDOWN_HOLD_S,
 } as const;
 /** A phase of the fight countdown, for the presentation. */
 export type IntroPhase = 'lead-in' | 'three' | 'two' | 'one' | 'fight';
@@ -1771,12 +1772,17 @@ export class FightArenaScene implements ArenaScene {
       if (!this.intro.serverClock) this.intro.t += stepS;
       this.dropPlayerInputs();
       for (const f of this.fighters) this.stepFighter(f, stepS, { x: 0, y: 0 }, false);
-      if (this.intro.t >= FIGHT_INTRO.combatAtS) this.intro = null;
+      if (this.intro.t >= FIGHT_INTRO.combatAtS) {
+        this.intro = null;
+        // Nothing pressed during the hold is saved up for the first frame of the fight.
+        this.dropPlayerInputs();
+      }
     } else if (this.stopOwner || !this.clashes.step(stepS, this.simTimeS)) {
       // Time Stop: only the one who stopped time acts; everyone else is held (their inputs and AI do not run).
       const stopped = this.stopOwner !== null;
       // Watching an AI battle (Tournament spectator mode): the AI plays both sides.
       if (this.match?.spectate) {
+        this.dropPlayerInputs(); // a spectator controls neither fighter
         if (!this.isFrozen(this.playerFighter))
           this.controlAi(this.playerFighter, stepS, this.nearestFoe(this.playerFighter));
       } else if (!this.isFrozen(this.playerFighter)) this.controlPlayer(this.playerFighter, stepS);

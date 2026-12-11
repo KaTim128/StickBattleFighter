@@ -1145,10 +1145,7 @@ export class SoundBoard {
     }
   }
 
-  /** When (audio-clock seconds) the last recorded clip began, for `clipHeardS`. */
-  private clipStartAt: number | null = null;
-
-  /** Play a recorded clip (the fight stinger) at the effects volume. Returns false if it could not. */
+  /** Play a recorded clip (the UI click) at the effects volume. Returns false if it could not. */
   playClip(buffer: AudioBuffer | null, gain = 1): boolean {
     const ctx = this.ctx;
     const out = this.out;
@@ -1158,16 +1155,30 @@ export class SoundBoard {
     const g = ctx.createGain();
     g.gain.value = gain;
     src.connect(g).connect(out);
-    this.clipStartAt = ctx.currentTime + 0.005;
-    src.start(this.clipStartAt);
+    src.start(ctx.currentTime + 0.005);
     return true;
   }
 
-  /** Seconds of the last clip played that the listener has heard by now (output latency taken off), or null before one has played. */
-  clipHeardS(): number | null {
+  /**
+   * Play one stretch of a recorded clip, now (the countdown's words: each is cut from the voice clip and started by the scene's own timeline). A short fade on both
+   * ends keeps the cut from clicking. Returns false if it could not play.
+   */
+  playClipSlice(buffer: AudioBuffer | null, startS: number, durS: number, gain = 1): boolean {
     const ctx = this.ctx;
-    if (!ctx || this.clipStartAt === null) return null;
-    return ctx.currentTime - this.clipStartAt - (ctx.outputLatency || ctx.baseLatency || 0);
+    const out = this.out;
+    if (!ctx || !out || !buffer || this.muted) return false;
+    const dur = Math.max(0.05, Math.min(durS, buffer.duration - startS));
+    const at = ctx.currentTime + 0.005;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(gain, at + 0.012);
+    g.gain.setValueAtTime(gain, at + dur - 0.03);
+    g.gain.linearRampToValueAtTime(0.0001, at + dur);
+    src.connect(g).connect(out);
+    src.start(at, startS, dur);
+    return true;
   }
 
   private envelope(ctx: Ctx, t: number, dur: number, gain: number, attack = 0.002): GainNode {

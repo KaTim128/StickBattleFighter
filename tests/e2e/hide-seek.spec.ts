@@ -76,6 +76,8 @@ test('the front end offers Hide and Seek Nightmare to the administrator only', a
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
     localStorage.setItem('stickman-arena.player-name.v1', 'addmen1280');
+    // The published config may switch the mode off on purpose (a Public Save); this test is about the card, so it turns the mode on locally.
+    localStorage.setItem('stickman-arena.settings-local.v1', '{"modes.hide-seek.enabled":1}');
   });
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });

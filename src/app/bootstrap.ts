@@ -46,7 +46,7 @@ import { GREYBOX_COLOURS } from '../data/arenas/greybox-arena';
 import { OFFICE } from '../data/arenas/office';
 import { TRAINING_YARD } from '../data/arenas/training-yard';
 import { AMBIENCES } from '../data/audio/ambiences';
-import { BATTLE_MUSIC, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CLICK } from '../data/audio/music';
+import { BATTLE_MUSIC, COUNTDOWN_WORD_SLICES, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CLICK } from '../data/audio/music';
 import publishedLore from '../data/lore/published.json';
 import { SELECT_STANCES } from '../data/presentation/select-stances';
 import { TUTORIAL_FIGHTER, TUTORIAL_YARD } from '../data/tutorial-fighter';
@@ -753,7 +753,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     });
     reportMusic?.();
   };
-  let countdownPlayed = false;
   /** The fight has begun (FIGHT!, or straight away without an intro): start the music once audio is on. */
   let fightStarted = false;
   const startBattleMusic = (): void => updateMenuMusic();
@@ -952,14 +951,15 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           // Beam steering instructions belong to the Tutorial only (owner, 08/12/2026); a normal fight shows none.
           params.has('tutorial') ? scene.beamingName : null,
         );
-        // The countdown's words and voice start on the same frame (owner, 13/11/2026): the supplied
-        // "3, 2, 1, Fight!" clip starts with "three"; the scene's timeline follows its word times.
         // If the clip has not loaded yet, a synthesised hit marks FIGHT instead.
-        const began = fightIntro.update(scene.introState, countdownPlayed ? sound.clipHeardS() : null);
-        if (began === 'three') {
-          countdownPlayed = sound.playClip(countdown.ready, FIGHT_COUNTDOWN.level);
-        } else if (began === 'fight') {
-          if (!countdownPlayed) sound.play('intro-fight', 1.2);
+        // One clock (owner, 13/12/2026): each word is cut from the clip and started on the frame its text appears.
+        const began = fightIntro.update(scene.introState);
+        if (began && began !== 'done' && began !== 'lead-in') {
+          const slice = COUNTDOWN_WORD_SLICES[began];
+          const heard = sound.playClipSlice(countdown.ready, slice.startS, slice.durS, FIGHT_COUNTDOWN.level);
+          if (!heard && began === 'fight') sound.play('intro-fight', 1.2);
+        }
+        if (began === 'fight') {
           fightStarted = true;
           startBattleMusic();
         }
@@ -1061,7 +1061,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     const screenUp = ['menu', 'front', 'tournament'].some((k) => pausedBy.has(k));
     document.body.classList.toggle(
       'fighting',
-      scene instanceof FightArenaScene && !screenUp && !document.body.classList.contains('spectating'),
+      scene instanceof FightArenaScene &&
+        !screenUp &&
+        !document.body.classList.contains('spectating') &&
+        scene.match?.spectate !== true,
     );
   };
   // The settings screen pauses the fight while open (the game ignores input, nothing moves).

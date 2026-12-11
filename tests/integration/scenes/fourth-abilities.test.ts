@@ -231,15 +231,21 @@ describe('fight intro lock', () => {
     }
     expect(seen).toEqual(['lead-in', 'three', 'two', 'one']); // never a READY
     expect(scene.introState?.phase).toBe('fight');
-    // The words follow the supplied voice clip's timing, about 0.9-1.1 s apart.
-    expect(FIGHT_INTRO.twoAtS - FIGHT_INTRO.threeAtS).toBeGreaterThan(0.8);
-    expect(FIGHT_INTRO.fightAtS - FIGHT_INTRO.oneAtS).toBeLessThan(1.2);
+    // One second between words, then a half-second hold after FIGHT (owner, 13/12/2026).
+    expect(FIGHT_INTRO.twoAtS - FIGHT_INTRO.threeAtS).toBeCloseTo(1, 6);
+    expect(FIGHT_INTRO.fightAtS - FIGHT_INTRO.oneAtS).toBeCloseTo(1, 6);
+    expect(FIGHT_INTRO.combatAtS - FIGHT_INTRO.fightAtS).toBeCloseTo(0.5, 6);
     expect(Math.abs(scene.player.x - x0)).toBeLessThan(0.02); // never moved
     expect(scene.player.attack).toBeNull();
     expect(scene.player.ability).toBeNull();
     expect(scene.player.hp).toBe(1000); // the dummy did not attack either
     expect(scene.dummy.hp).toBe(1000);
-    run(FIGHT_INTRO.combatAtS - FIGHT_INTRO.fightAtS + 0.05);
+    // FIGHT is up but nobody may move or attack for the half-second hold.
+    run(FIGHT_INTRO.combatAtS - FIGHT_INTRO.fightAtS - 0.1);
+    expect(scene.introState?.phase).toBe('fight');
+    expect(Math.abs(scene.player.x - x0)).toBeLessThan(0.02);
+    expect(scene.player.attack).toBeNull();
+    run(0.2);
     expect(scene.introState).toBeNull();
     // The presses made during the intro were dropped, not saved up.
     expect(scene.player.attack).toBeNull();

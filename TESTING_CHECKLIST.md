@@ -425,6 +425,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 ## Owner batch 13/11/2026: Titan, Shroud, countdown, fullscreen, Leave, Quit, grab
 - [x] Countdown 3, 2, 1, FIGHT (no READY), timed from the supplied clip; combat locked until FIGHT (`fourth-abilities.test.ts`, `music.test.ts`)
+- [x] Countdown words one second apart, 0.5 s hold after FIGHT, one clock for text and voice (`fight-intro-timeline.test.ts`, `fourth-abilities.test.ts`, `online-countdown.test.ts`); spectating a 1 vs 1 hides every fighter control (`battle.spec.ts`)
 - [x] Tutorial starts with no countdown (`front-end.spec.ts`)
 - [x] Fullscreen survives a page change inside the shell (`shell.spec.ts`; also checked by hand in Chromium)
 - [x] Leave is labelled "Leave" and returns to the main menu from Open Zone, 3 vs 3 and tournament fights (tournament fight settled first) (`front-end.spec.ts`, `tournament.spec.ts`)

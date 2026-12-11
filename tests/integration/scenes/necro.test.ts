@@ -333,7 +333,7 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     run(4); // and crumble away
     expect(scene.summonStates).toHaveLength(0);
     scenes.clear();
-  });
+  }, 30_000); // a heavy scene: on a loaded CI runner it needs more than the 5 s default
 
   it('a minion whose time runs out fades away without ever falling (not a KO); one knocked out first plays the KO fall (owner 11/12/2026)', async () => {
     const { scene, scenes, run, runUntil, cast } = await setup({ x: 8, y: 13 }, { x: 18, y: 13 });

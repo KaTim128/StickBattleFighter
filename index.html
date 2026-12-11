@@ -551,9 +551,10 @@
         50% { transform: translate(-50%, -50%) skewX(-10deg) scale(1.08); }
         100% { opacity: 1; transform: translate(-50%, -50%) skewX(-10deg) scale(1); }
       }
-      .fi-out .fi-fight { opacity: 1; animation: fi-burst 0.55s ease-in forwards; }
-      @keyframes fi-burst { to { opacity: 0; transform: translate(-50%, -50%) skewX(-10deg) scale(1.9); } }
-      .fi-out .fi-vignette { opacity: 0; }
+      .fi-out .fi-fight { opacity: 1; animation: fi-burst 0.24s ease-in forwards; }
+      @keyframes fi-burst { to { opacity: 0; transform: translate(-50%, -50%) skewX(-10deg) scale(1.2); } }
+      .fi-out .fi-vignette { opacity: 0; transition-duration: 0.2s; }
+      .fi-out .fi-flash, .fi-out .fi-ring, .fi-out .fi-lines { display: none; }
       .fi-flash { position: absolute; inset: 0; background: #fff6e0; opacity: 0; }
       .fi-fight .fi-flash { animation: fi-flash 0.35s 0.1s ease-out; }
       @keyframes fi-flash { 0% { opacity: 0; } 15% { opacity: 0.85; } 100% { opacity: 0; } }

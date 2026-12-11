@@ -47,6 +47,7 @@ test('1 vs 1 Battle, Fight: one opponent, one fight, then the result offers Figh
   expect(page.url()).not.toContain('watch');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   expect((await scene(page))?.spectate).toBe(false);
+  await expect(page.locator('body')).toHaveClass(/fighting/);
   await page.evaluate(() => (window as unknown as Debug).__stickmanDebug?.sceneRef?.endMatchNow());
   const card = page.locator('.battle-result');
   await expect(card).toBeVisible();
@@ -72,6 +73,10 @@ test('1 vs 1 Battle, Spectate: two AI fighters, Expert by default, you control n
   await Promise.all([page.waitForURL(/watch/), select.locator('.fe-battle-go').click()]);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   expect((await scene(page))?.spectate).toBe(true);
+  // A spectator sees no fighter controls at all: no ability bar, no joystick or attack buttons (owner, 13/12/2026).
+  await expect(page.locator('body')).not.toHaveClass(/fighting/);
+  await expect(page.locator('.ability-bar')).toBeHidden();
+  await expect(page.locator('.touch-controls')).toBeHidden();
   const before = (await scene(page))!.p;
   // The countdown holds both fighters first, so wait for the AI to move "your" fighter.
   await expect

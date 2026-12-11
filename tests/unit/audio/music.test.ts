@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { leadingSilenceS, loopPoints, trackUrl } from '../../../src/audio/music';
 import { OFFICE } from '../../../src/data/arenas/office';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
-import { BATTLE_MUSIC, COUNTDOWN_WORDS_S, FIGHT_COUNTDOWN } from '../../../src/data/audio/music';
+import { BATTLE_MUSIC, COUNTDOWN_WORD_SLICES, FIGHT_COUNTDOWN } from '../../../src/data/audio/music';
 
 describe('battle music and the fight countdown (owner, 12/11/2026 and 13/11/2026)', () => {
   it("the office fights to the owner's Japanese boss track; the Testing Area stays without music (SUP-22)", () => {
@@ -23,10 +23,14 @@ describe('battle music and the fight countdown (owner, 12/11/2026 and 13/11/2026
     expect(trackUrl(def, () => 'probably')).toBe(def.ogg);
     expect(trackUrl(def, () => '')).toBe(def.mp3);
     expect(FIGHT_COUNTDOWN.level).toBeGreaterThan(def.level);
-    const w = COUNTDOWN_WORDS_S;
-    expect(w.three).toBeLessThan(w.two);
-    expect(w.two).toBeLessThan(w.one);
-    expect(w.one).toBeLessThan(w.fight);
+    const w = COUNTDOWN_WORD_SLICES;
+    expect(w.three.startS).toBeLessThan(w.two.startS);
+    expect(w.two.startS).toBeLessThan(w.one.startS);
+    expect(w.one.startS).toBeLessThan(w.fight.startS);
+    // Each slice ends before the next word begins, so no word is heard twice.
+    expect(w.three.startS + w.three.durS).toBeLessThanOrEqual(w.two.startS + 0.01);
+    expect(w.two.startS + w.two.durS).toBeLessThanOrEqual(w.one.startS + 0.01);
+    expect(w.one.startS + w.one.durS).toBeLessThanOrEqual(w.fight.startS + 0.01);
   });
 
   it("skips an encoder's leading silence, shifting the intro and the loop with it (no gap, no clipped beat)", () => {

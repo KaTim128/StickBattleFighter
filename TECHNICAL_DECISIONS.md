@@ -2057,3 +2057,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - AI: Aerion's a4 tactic is now a mid-range `poke` (3 to 11 m).
 - `PROTOCOL_VERSION` 37 to 38. Not verified: audio by ear, two-player online play, real phones.
 - Update (13/12/2026, TD-265): Hailing Light hit too rarely, because every bolt fell at a random spot (about 1.5 bolts per square of the circle). `hail.seekShare` (0.3) now calls that share of the bolts down on an enemy inside the circle, each in turn, a little off-centre; they are still shown first for `fallS` and judged where the fighter is when they land, so walking out still avoids them. Count 28 to 30, impact radius 1.4 to 1.6 m, damage 36 to 40. A standing opponent now takes roughly 300 damage; a moving one still avoids the hunting bolts. `PROTOCOL_VERSION` 38 to 39.
+
+## TD-266: one countdown clock, equal steps, half-second hold (13/12/2026)
+- The words on screen followed the audio clock while the scene (and the server) followed a separate timeline built from the voice clip's word times, so text, voice and the unlock could disagree, and the gaps were not equal (about 0.86 s).
+- Now the scene's intro timeline (`FIGHT_INTRO`) is the only clock: 3, 2, 1, FIGHT one second apart, combat unlocks 0.5 s after FIGHT (`COUNTDOWN_HOLD_S`). Online it is the server's clock (`serverClock`). `FightIntro` follows only the scene phase; each word is cut from the voice clip (`COUNTDOWN_WORD_SLICES`) and started by `SoundBoard.playClipSlice` on the frame its phase begins. `resolvePhase`, `phaseHeard`, `clipHeardS` and the heard-time table are removed.
+- Inputs pressed during the countdown are dropped each step and once more as it ends, so nothing is saved up. FIGHT now fades in 0.24 s (was a 0.55 s growing burst over the fighters).
+- A watched 1 vs 1 (`match.spectate`) hides the ability bar and touch controls (the `fighting` body class is off) and the scene drops any controls pressed.
+- `PROTOCOL_VERSION` 39 to 40 (the server unlocks at 3.8 s, was 3.0 s). Not verified: audio by ear, two-player online play, real phones.
