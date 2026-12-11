@@ -187,6 +187,8 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   rotten: { deep: '#0b0f0a', mid: '#3c4636', glow: '#d6f23a', spark: '#f3ffc0', frame: '#9eab92' },
   // Quarrion (11/12/2026): a dusty stone backdrop with warm sand-gold light.
   stone: { deep: '#14110d', mid: '#5a4f42', glow: '#e2c887', spark: '#fff0c8', frame: '#b3a692' },
+  // Crazella (11/12/2026): a hot pink stage backdrop with a soft rose spotlight.
+  cheer: { deep: '#14040c', mid: '#6a1d44', glow: '#ff6fa8', spark: '#fff0f6', frame: '#ff9ec7' },
   samurai: { deep: '#080204', mid: '#3a0a12', glow: '#d02438', spark: '#ffb0b8', frame: '#e5434f' },
 };
 

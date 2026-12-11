@@ -515,6 +515,22 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
       ],
     };
   },
+
+  // 23 Crazella: the loser flushes pink, shudders as if a heart were cracking in its chest, then bursts into a shower of rose-coloured petals.
+  heartbreak: (i, n) => {
+    const flush = ease(span(i.k, 0, 0.4));
+    const burst = span(i.k, 0.5, 0.6);
+    return {
+      tint: { colour: 0xff6fa8, amount: 0.1 + flush * 0.7 },
+      growth: 1 + (i.k < 0.5 ? Math.sin(i.k * 60) * 0.015 * flush : 0),
+      alpha: 1 - ease(span(i.k, 0.55, 0.9)),
+      shake: i.k >= 0.5 && i.k < 0.56 ? 0.3 : 0,
+      dust: [
+        dust(bodyPoints(i.at, 3, 0.15, 1), [0xff9ec7, 0xff3d8b], i.k < 0.5 ? n(60 * flush) : 0),
+        dust(bodyPoints(i.at, 5, 0.25, 1), [0xffd0e2, 0xff6fa8, 0xc21f63], burst > 0 && i.k < 0.8 ? n(380) : 0),
+      ],
+    };
+  },
 };
 
 /** What the loser looks like `k` of the way through a finisher with this look. */

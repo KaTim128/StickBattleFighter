@@ -1,0 +1,18 @@
+{
+  "id": "crazella-effects",
+  "punchImpact": "impact-heavy",
+  "kickImpact": "impact-kick",
+  "heavyImpact": "impact-crush",
+  "blockImpact": "block-guard",
+  "limbTrail": null,
+  "aura": null,
+  "clash": "clash-white",
+  "finisher": "finisher-white",
+  "disintegration": "dust-grey",
+  "flashColour": "#ff9ec7",
+  "shakeScale": 1.0,
+  "hitstopScale": 1.0,
+  "head": "round",
+  "body": "cheer",
+  "held": "pompoms"
+}

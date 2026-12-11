@@ -357,7 +357,13 @@ export class SceneAbilities implements AbilityHost {
       stunS: payload.stunS,
       noFlinch: payload.noFlinch,
       ...(payload.electric ? { electric: true } : {}),
+      ...(payload.sure ? { sure: true } : {}),
     });
+    // Lights Out: the target faints, and her next blow on it cannot be dodged for the follow-up window.
+    if (landed && payload.faint && !target.combatant.isKo) {
+      target.combatant.stun(payload.faint.durationS);
+      attacker.sureNext = { target: target.name, leftS: payload.faint.durationS + payload.faint.followUpS };
+    }
     // Shroud's knife: deep cuts bleed.
     if (landed && payload.bleed) target.combatant.bleed(payload.bleedDps ?? 0, payload.bleedS);
     // Vexoris's poison: toxicity stacks.

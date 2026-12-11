@@ -16,6 +16,7 @@ import type { StoneWorld } from '../abilities/stone-world';
 import { arcPath } from '../rendering/arc-path';
 import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
+import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt, drawToxicPool } from './creature-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
@@ -355,6 +356,8 @@ export interface AbilityVfxInput {
   }[];
   /** Magix's cards, hat items and mirror dust. */
   readonly magix?: MagixWorld;
+  /** Sweet Kiss's horned hearts clinging to their targets. */
+  readonly hearts?: readonly HeartView[];
   /** Quarrion's stone: the wall, the cannon rocks, the slab line, the fist, the snaring hands and the quake. */
   readonly stone?: StoneWorld;
   /** Inkmaster's living ink (serpent, dragon, cyclone, the Masterpiece) and where a fighter stands by name. */
@@ -2241,6 +2244,7 @@ export class AbilityVfx {
     }
 
     if (input.magix) drawMagix(f, g, P, input.magix, t);
+    if (input.hearts?.length) drawHearts(g, P, input.hearts, t);
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     if (input.ink) drawInk(f, g, P, input.ink.world, t, input.ink.at, { back: this.inkBack, front: this.inkFront });
 
@@ -2547,6 +2551,7 @@ export class AbilityVfx {
     // Fireballs: glow, body, white-hot core and a fading trail; a shadow on the floor.
     for (const p of input.projectiles) {
       const look = p.def.look;
+      if (cheerProjectile(g, P, p, t)) continue;
       if (look?.flight) {
         this.magicProjectile(f, g, p, look, t);
         continue;

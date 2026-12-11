@@ -23,6 +23,13 @@ import chronosCharacter from '../data/characters/chronos/character.json';
 import chronosEffects from '../data/characters/chronos/effects.json';
 import chronosMoveset from '../data/characters/chronos/moveset.json';
 import chronosStats from '../data/characters/chronos/stats.json';
+import crazellaAi from '../data/characters/crazella/ai.json';
+import crazellaAnimation from '../data/characters/crazella/animation-profile.json';
+import crazellaAudio from '../data/characters/crazella/audio.json';
+import crazellaCharacter from '../data/characters/crazella/character.json';
+import crazellaEffects from '../data/characters/crazella/effects.json';
+import crazellaMoveset from '../data/characters/crazella/moveset.json';
+import crazellaStats from '../data/characters/crazella/stats.json';
 import geargrindAi from '../data/characters/geargrind/ai.json';
 import geargrindAnimation from '../data/characters/geargrind/animation-profile.json';
 import geargrindAudio from '../data/characters/geargrind/audio.json';
@@ -266,6 +273,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathCharacter,
     gutrotCharacter,
     quarrionCharacter,
+    crazellaCharacter,
     gutrotPouncerCharacter,
     halfDeadCharacter,
     gutrotSwarmerCharacter,
@@ -308,6 +316,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathAnimation,
     gutrotAnimation,
     quarrionAnimation,
+    crazellaAnimation,
     ripperAnimation,
     zombieAnimation,
     necroAnimation,
@@ -340,6 +349,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathMoveset,
     gutrotMoveset,
     quarrionMoveset,
+    crazellaMoveset,
     gutrotPouncerMoveset,
     halfDeadMoveset,
     gutrotSwarmerMoveset,
@@ -378,6 +388,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathStats,
     gutrotStats,
     quarrionStats,
+    crazellaStats,
     gutrotPouncerStats,
     halfDeadStats,
     gutrotSwarmerStats,
@@ -417,6 +428,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathEffects,
     gutrotEffects,
     quarrionEffects,
+    crazellaEffects,
     gutrotPouncerEffects,
     halfDeadEffects,
     gutrotSwarmerEffects,
@@ -455,6 +467,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathAudio,
     gutrotAudio,
     quarrionAudio,
+    crazellaAudio,
     necroAudio,
     shroudAudio,
     vexorisAudio,
@@ -487,6 +500,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     goliathAi,
     gutrotAi,
     quarrionAi,
+    crazellaAi,
     gutrotPouncerAi,
     halfDeadAi,
     gutrotSwarmerAi,

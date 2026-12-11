@@ -62,8 +62,9 @@ import { CameraShake } from '../../camera/camera-shake';
 import { fitRectToView } from '../../camera/fit-view';
 import { type CameraView, FollowCamera } from '../../camera/follow-camera';
 import { finalAttackSpeed, finalMaxSpeedMps, finalMeleeDamageFactor, finalPower } from '../../characters/final-stats';
-import { DEFAULT_CAST } from '../../characters/library';
+import { BUILT_IN_LIBRARY, DEFAULT_CAST } from '../../characters/library';
 import { type LoadedCharacter, loadCharacter } from '../../characters/load';
+import { playableFighters } from '../../characters/roster';
 import type { AudioProfile, CharacterLibrary } from '../../characters/schema';
 import {
   type AttackDef,
@@ -1105,6 +1106,7 @@ export class FightArenaScene implements ArenaScene {
   /** Summoned minions (Undead Army, owner 12/11/2026): fighters on their summoner's team with their own AI. */
   private readonly summons = new SceneSummons({
     loadDef: (id) => loadCharacter(id, this.library).def,
+    rosterIds: () => playableFighters(this.library ?? BUILT_IN_LIBRARY).map((c) => c.id),
     attach: (f) => {
       if (this.physics && this.view && this.overlay) f.attach(this.physics, this.view.actors, this.overlay);
     },
@@ -1695,6 +1697,10 @@ export class FightArenaScene implements ArenaScene {
       f.burnTextS = Math.max(0, f.burnTextS - stepS);
       f.flashS = Math.max(0, f.flashS - stepS);
       f.shieldS = Math.max(0, f.shieldS - stepS);
+      if (f.sureNext) {
+        f.sureNext.leftS -= stepS;
+        if (f.sureNext.leftS <= 0) f.sureNext = null;
+      }
       if (f.tether) {
         f.tether.leftS -= stepS;
         if (f.tether.leftS <= 0 || f.combatant.isKo || f.tether.by.combatant.isKo) f.tether = null;
@@ -4020,6 +4026,8 @@ export class FightArenaScene implements ArenaScene {
       stunS?: number;
       noFlinch?: boolean;
       electric?: boolean;
+      /** Cannot be dodged (Sweet Kiss's burst); the follow-up after Lights Out sets it too. */
+      sure?: boolean;
     },
   ): boolean {
     if (!target.body || target.combatant.isKo) return false;
@@ -4064,6 +4072,8 @@ export class FightArenaScene implements ArenaScene {
     }
     // A charged Death Mark triples the attacker's next landed blow (owner, 20/11/2026).
     const markFactor = this.abilities?.world.markFactor(attacker.name) ?? 1;
+    // Lights Out: her next blow on a target she knocked out cannot be dodged, and that one blow spends it.
+    const followUp = attacker.sureNext?.target === target.name;
     const hpBefore = target.combatant.hp;
     const wasDown = target.combatant.state === 'knockdown';
     const result = target.combatant.receive(
@@ -4079,6 +4089,7 @@ export class FightArenaScene implements ArenaScene {
         fromFront,
         critRoll: this.rng(),
         staggers: staggers && !s.noFlinch,
+        ...(s.sure || followUp ? { sure: true } : {}),
       },
       attacker.def.stats.critChance,
       attacker.def.stats.critMultiplier,
@@ -4112,6 +4123,7 @@ export class FightArenaScene implements ArenaScene {
       this.acidCone(target, spit);
     }
     if (result.outcome === 'ignored') return false;
+    if (followUp) attacker.sureNext = null;
     // Mechanical Upgrade: his shoulder launchers took a share of that blow (they wear down; he is given the share back).
     if (!target.combatant.isKo && this.abilities) {
       const shared = this.abilities.world.launcherShare(target.name, hpBefore - target.combatant.hp);
@@ -5611,6 +5623,12 @@ export class FightArenaScene implements ArenaScene {
     this.resumeFlashS += frameDtS;
     this.vfx.update(frameDtS, {
       magix: this.abilities?.world.magix,
+      hearts: world.hearts.map((h) => ({
+        x: h.x,
+        y: h.y,
+        ageS: h.ageS,
+        fuseS: h.def.delivery.type === 'projectile' && h.def.delivery.heart ? h.def.delivery.heart.fuseS : 1,
+      })),
       stone: this.abilities?.world.stone,
       ink: this.abilities
         ? {
@@ -6247,6 +6265,7 @@ export class FightArenaScene implements ArenaScene {
     f.view.guard = c.state === 'guarding' ? 1 : 0;
     f.view.shieldFlare = f.shieldS / SHIELD_FLARE_S;
     f.view.stunned = c.state === 'stunned';
+    f.view.castItem = f.caster?.cast?.def.castItem ?? null;
     f.spearForm += ((f.heldWeapon === 'spear' ? 1 : 0) - f.spearForm) * smoothing(9, frameDtS);
     f.view.spearForm = f.spearForm < 0.01 ? 0 : f.spearForm;
     f.view.bound = c.bound;
@@ -6412,6 +6431,8 @@ export class FightArenaScene implements ArenaScene {
       f.view.setGrowth(f.growth);
     }
     f.view.floorM = f.hop.floorM ?? 0;
+    f.view.worldAt.x = x;
+    f.view.worldAt.y = y;
     f.view.draw(pose, f.facing, drawnHeight, f.tilt, flash, flashColour, dodge);
     this.limbEffects(f, x, y);
     const stepDust = f.def.effects.aura ? EFFECTS[f.def.effects.aura]?.stepDust : undefined;

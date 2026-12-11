@@ -27,6 +27,7 @@ export const FINISHER_STYLES = [
   'ink', // 20 Kurojin: runs into a pool of ink
   'pummel', // 21 Bohemeth: a rapid barrage of blows, then a knock-out burst
   'petrify', // 22 Quarrion: turned to grey stone by cracking ground, then crumbled to rubble
+  'heartbreak', // 23 Crazella: flushes pink, cracks like a heart and bursts into a shower of petals
 ] as const;
 
 export type FinisherStyle = (typeof FINISHER_STYLES)[number];
@@ -87,6 +88,7 @@ export const FINISHERS: Record<string, FinisherSetting> = {
   inkmaster: entry(20),
   bohemeth: entry(21),
   quarrion: entry(22),
+  crazella: entry(23),
 };
 
 /** The finisher of the winner `characterId` as it is now configured, or null when it has none or it is switched off. */

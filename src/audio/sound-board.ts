@@ -549,6 +549,24 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { crackle: { dur: 1.2, gain: 0.6, count: 22 } },
     { tone: { wave: 'sine', f0: 70, f1: 32, dur: 1.0, gain: 0.55, delay: 0.45 } },
   ],
+  // Crazella's finisher: a brittle glassy crack, then a soft shimmering burst.
+  'fin-heartbreak': [
+    { tone: { wave: 'triangle', f0: 880, f1: 440, dur: 0.5, gain: 0.35 } },
+    { crackle: { dur: 0.5, gain: 0.45, count: 10 } },
+    {
+      noise: {
+        dur: 0.9,
+        gain: 0.3,
+        type: 'highpass',
+        freq: 3000,
+        freqEnd: 6000,
+        q: 1,
+        attack: 0.05,
+        flutter: 12,
+        delay: 0.55,
+      },
+    },
+  ],
   // Death's Dominion: a swelling choir-like hiss of souls (noise, no notes) and a low drone.
   'dominion-rise': [
     { noise: { dur: 0.9, gain: 0.4, type: 'bandpass', freq: 700, freqEnd: 1800, q: 2, attack: 0.6, flutter: 7 } },

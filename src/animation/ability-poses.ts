@@ -166,6 +166,91 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.5,
   },
+  // Heartbreaker (Crazella): the bat cocked high behind the shoulder on a deep back-lean, then swung down and through in a full-body turn.
+  heartbreaker: {
+    windup: {
+      lean: deg(20),
+      head: deg(-12),
+      armFront: limb(160, 80),
+      armBack: limb(150, 90),
+      legFront: limb(30, -56),
+      legBack: limb(-30, -60),
+    },
+    release: {
+      lean: deg(-38),
+      head: deg(26),
+      armFront: limb(86, 6),
+      armBack: limb(80, 14),
+      legFront: limb(46, -84),
+      legBack: limb(-28, -62),
+    },
+    settle: 0.4,
+  },
+  // Sweet Kiss: a hand raised to the lips with the other flung out behind, then the kiss blown forward with the whole arm.
+  sweetKiss: {
+    windup: { lean: deg(6), head: deg(-6), armFront: limb(140, 130), armBack: limb(-40, 60), legFront: limb(20, -40) },
+    release: {
+      lean: deg(-10),
+      head: deg(8),
+      armFront: limb(92, 20),
+      armBack: limb(-60, 50),
+      legFront: limb(28, -44),
+      legBack: limb(-20, -40),
+    },
+    settle: 0.4,
+  },
+  // Jealous Rage: fists clenched at the sides and shoulders hunched, then both arms flung down and back as she shrieks.
+  jealousRage: {
+    windup: { lean: deg(14), head: deg(-12), armFront: limb(30, 130), armBack: limb(24, 130), legFront: limb(30, -60) },
+    release: {
+      lean: deg(-18),
+      head: deg(20),
+      armFront: limb(-40, 20),
+      armBack: limb(-50, 24),
+      legFront: limb(24, -40),
+      legBack: limb(-22, -40),
+    },
+    settle: 0.5,
+  },
+  // Lights Out: the cloth held wide in both hands like a matador's cape, then whipped forward.
+  lightsOut: {
+    windup: { lean: deg(8), head: deg(-4), armFront: limb(100, 20), armBack: limb(-10, 24), legFront: limb(26, -46) },
+    release: {
+      lean: deg(-18),
+      head: deg(10),
+      armFront: limb(92, 6),
+      armBack: limb(88, 10),
+      legFront: limb(34, -52),
+      legBack: limb(-22, -42),
+    },
+    settle: 0.4,
+  },
+  // Flying Handbag: the bag swung back low by its strap, then hurled overarm.
+  flyingHandbag: {
+    windup: { lean: deg(16), head: deg(-8), armFront: limb(-70, 30), armBack: limb(30, 100), legBack: limb(-28, -50) },
+    release: {
+      lean: deg(-26),
+      head: deg(14),
+      armFront: limb(100, 6),
+      armBack: limb(40, 90),
+      legFront: limb(34, -56),
+      legBack: limb(-22, -44),
+    },
+    settle: 0.4,
+  },
+  // Ex Boyfriend: one arm flung high with a snap of the fingers, the other hand on her hip, then the arm swept down to point.
+  exBoyfriend: {
+    windup: { lean: deg(-6), head: deg(6), armFront: limb(170, 30), armBack: limb(40, 120), legFront: limb(22, -40) },
+    release: {
+      lean: deg(-10),
+      head: deg(10),
+      armFront: limb(70, 8),
+      armBack: limb(40, 120),
+      legFront: limb(26, -44),
+      legBack: limb(-20, -40),
+    },
+    settle: 0.5,
+  },
   // Boulder Snare: both palms held out and low, then drawn together in a closing clasp.
   boulderSnare: {
     windup: {

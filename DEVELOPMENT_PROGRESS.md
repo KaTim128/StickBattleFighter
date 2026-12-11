@@ -1587,3 +1587,8 @@ No `PROTOCOL_VERSION` bump.
 - **Checks:** tsc, biome, build, full vitest; browser screenshots (Office camera for Gutrot, House at four sizes). Not checked: real phones, frame rate on a phone, Gutrot's damage, knockdown and victory poses by eye.
 - **Next:** owner review of both looks; then the leftovers (per-zombie sounds and animations, Practice 667x375 screenshot).
 - **Roster reference (permanent, TD-254, SUP-GUT-1):** `src/builder/roster-reference.ts`; custom and generated fighters are drawn featureless (`rig.featureless`), face heads are replaced by the plain round head, the Generator no longer picks glasses or masks, and the Builder and Generator panes name the roster fighters used as references.
+
+## 13/12/2026 Crazella
+- Added the fighter Crazella (TD-263): five abilities plus Ex Boyfriend ultimate, cheer body, pompoms/bat, soft ponytail and chest motion, finisher, sounds, icons, AI brain, admin labels. Protocol 34.
+- Tests: `tests/integration/scenes/crazella.test.ts` (13), updated roster/loadout tests, `tests/unit/rendering/secondary-motion.test.ts`.
+- Verified in a browser: idle, run, bat and heart screenshots look right. Not verified: audio by ear, online play, real phones.

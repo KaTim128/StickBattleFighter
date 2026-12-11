@@ -217,6 +217,10 @@ export class StickmanView {
   /** Shard Blade's two transformed strikes: the crystal piercing punch (`finale`) and the crystal hammer slam (`hammer`), and how far through (0..1). */
   /** Ink Spear: how far the brush has grown into a spear (0..1). */
   spearForm = 0;
+  /** Where the body stands in the arena, metres (the scene sets it each frame): soft parts such as ponytails follow its acceleration. */
+  readonly worldAt = { x: 0, y: 0 };
+  /** An item drawn in the front hand only while an ability that names it is cast (Heartbreaker's bat); replaces what she normally holds. */
+  castItem: 'bat' | null = null;
   weaponStrike: { kind: 'finale' | 'hammer'; k: number } | null = null;
   /** The mouth is open in a shout (Reson's Sonic Boom, Resonance Break), with how wide. */
   shout: { kind: 'scream' | 'screech'; k: number } | null = null;
@@ -569,6 +573,7 @@ export class StickmanView {
         w,
         headRadius: this.bones.headRadius,
         motion: this.motion,
+        bodyAt: this.worldAt,
         tint:
           this.aged > 0
             ? { colour: 0xcfc8b0, k: this.aged * 0.55 }
@@ -2110,6 +2115,53 @@ export class StickmanView {
     }
   }
 
+  /**
+   * Crazella's pompoms (owner, 11/12/2026): a fluffy pink pompom in each hand, a ball of short streamers that shakes with the beat and with every step.
+   * They are bright and cheerful on purpose; the bat of Heartbreaker replaces them only for that swing.
+   */
+  private drawPompoms(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const shake = 0.012 + 0.03 * Math.min(1, this.motion);
+    const pom = (c: Point, phase: number, hue: number): void => {
+      const n = 16;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + phase;
+        const jig = Math.sin(this.clockS * 21 + i * 1.7 + phase) * shake;
+        const len = 0.17 + (0.05 * ((i * 5) % 3)) / 2 + jig;
+        const x = c.x + Math.cos(a) * len;
+        const y = c.y + Math.sin(a) * len - 0.04;
+        g.moveTo(c.x, c.y - 0.04)
+          .lineTo(x, y)
+          .stroke({ width: 0.052 + o, color: 0x5a0f2e, cap: 'round' });
+      }
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + phase;
+        const jig = Math.sin(this.clockS * 21 + i * 1.7 + phase) * shake;
+        const len = 0.17 + (0.05 * ((i * 5) % 3)) / 2 + jig;
+        g.moveTo(c.x, c.y - 0.04)
+          .lineTo(c.x + Math.cos(a) * len, c.y + Math.sin(a) * len - 0.04)
+          .stroke({ width: 0.04, color: i % 2 === 0 ? hue : 0xffd0e2, cap: 'round' });
+      }
+      g.circle(c.x, c.y - 0.04, 0.05).fill(0xffeef5);
+    };
+    pom(s.armBack[2], 0.4, 0xff3d8b);
+    pom(s.armFront[2], 0, 0xff6fa8);
+  }
+
+  /** The bat of Heartbreaker: a wooden bat gripped in the front hand, the barrel out along the forearm's line, with a pink grip tape. */
+  private drawBat(g: Graphics, hand: Point, ux: number, uy: number, o: number): void {
+    const tip = { x: hand.x + ux * 0.95, y: hand.y + uy * 0.95 };
+    const grip = { x: hand.x - ux * 0.08, y: hand.y - uy * 0.08 };
+    g.moveTo(grip.x, grip.y)
+      .lineTo(tip.x, tip.y)
+      .stroke({ width: 0.15 + o * 2, color: 0x3a1224, cap: 'round' });
+    const mid = { x: hand.x + ux * 0.4, y: hand.y + uy * 0.4 };
+    g.moveTo(grip.x, grip.y).lineTo(mid.x, mid.y).stroke({ width: 0.07, color: 0xe9c28a, cap: 'round' });
+    g.moveTo(mid.x, mid.y).lineTo(tip.x, tip.y).stroke({ width: 0.13, color: 0xe9c28a, cap: 'round' });
+    g.moveTo(grip.x, grip.y)
+      .lineTo(hand.x + ux * 0.2, hand.y + uy * 0.2)
+      .stroke({ width: 0.085, color: 0xff3d8b, cap: 'round' });
+  }
+
   private drawHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const [, elbow, hand] = s.armFront;
     const dx = hand.x - elbow.x;
@@ -2118,6 +2170,14 @@ export class StickmanView {
     const ux = dx / l;
     const uy = dy / l;
     const D = StickmanView.DEATH;
+    if (this.castItem === 'bat') {
+      this.drawBat(g, hand, ux, uy, o);
+      return;
+    }
+    if (this.held === 'pompoms') {
+      this.drawPompoms(g, s, o);
+      return;
+    }
     if (this.held === 'shield-sword') {
       // Skeletal Brute: a round bone-and-iron shield on the back arm (the sword is the grave blade below).
       const sh = s.armBack[2];

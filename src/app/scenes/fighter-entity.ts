@@ -61,6 +61,8 @@ export class FighterEntity {
   soulHp = 0;
   /** Soul Tether: who bound this fighter and for how long; damage it deals to that fighter comes back to it. */
   tether: { readonly by: FighterEntity; leftS: number } | null = null;
+  /** Lights Out (Crazella): her next blow on `target` cannot be dodged until `leftS` runs out; the first blow on it spends it. */
+  sureNext: { readonly target: string; leftS: number } | null = null;
   /** Wither Spores: seconds left and the cooldown recovery rate while it lasts (owner spec 6.2). */
   witherS = 0;
   witherFactor = 1;

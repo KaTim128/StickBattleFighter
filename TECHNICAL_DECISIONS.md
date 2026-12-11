@@ -2033,3 +2033,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Age Acceleration: a brief slow rides the opening hit; the 0.5 s damage ticks of `aging` are the bursts. Time Stop is unchanged (its veil, rings and queued blows already existed).
 - Admin: Time Snare and Chrono Slash settings labelled in `ability-settings.ts`; everything else is found from the ability data.
 - `PROTOCOL_VERSION` 32 to 33. Not verified: two-player online play, real phones, a fresh visual check of the snare field in a live fight.
+
+## TD-263: Crazella (cheerleader fighter), undodgeable follow-ups, roster summons, soft secondary motion (13/12/2026)
+- New fighter Crazella (`src/data/characters/crazella/`, kit `src/data/abilities/crazella.ts`). Own body style `cheer`, held item `pompoms`, idle style `cheer`, strike clips `crazella.*`.
+- Heartbreaker shows the bat only while casting (`AbilityDef.castItem`). Sweet Kiss: `ProjectileDelivery.heart` attaches a heart to the target (`AbilityWorld.hearts`) that bursts after exactly `fuseS`, even if the target is invulnerable (the blast is `sure`). Lights Out: `AbilityPayload.faint` stuns the target and arms `FighterEntity.sureNext`; the next blow on that target skips dodge invulnerability (`IncomingHit.sure`) and is consumed.
+- Ex Boyfriend: `SummonSpec.fromRoster` picks a random playable fighter other than the summoner via `SummonHost.rosterIds()`; the summon uses the real kit and AI.
+- Secondary motion (`src/rendering/secondary-motion.ts`): presentation-only spring (fixed 1/120 s sub-steps, clamped), tuned from `SECONDARY_MOTION` settings (`motion.*`); it reads body acceleration, so it follows the synced position online and needs no extra network data.
+- `PROTOCOL_VERSION` 33 to 34. Not verified: online two-player play, real phones, audio by ear.

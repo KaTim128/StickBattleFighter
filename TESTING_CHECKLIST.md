@@ -1101,3 +1101,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Owner checks: Gutrot's damage, knockdown and victory poses; the House on a real phone and for frame rate; Gutrot in the Colosseum and the yard.
 - [x] Unit `tests/unit/builder/roster-reference.test.ts`: Gutrot's skin has no eyes and he is no taller than Titan; a custom fighter carries the featureless flag, a face head becomes the plain round head, the roster measures and references work.
 - [ ] Owner checks: a Generator fighter and a Builder fighter built on Titan and on Shroud show no eyes or mask in a real fight; glasses (an old owner-approved accessory part) remain available in the Builder: say if they should go too.
+- [ ] Crazella: Heartbreaker bat only during cast; Sweet Kiss heart bursts at 2 s; Lights Out follow-up undodgeable once; Ex Boyfriend lasts 8 s with a random roster fighter; ponytails/chest spring settings in admin.

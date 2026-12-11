@@ -45,6 +45,15 @@ const HIDDEN = /(^|\.)(look|palette|smokeColour|hitFlash)(\.|$)/;
 
 /** 1. An ability's own mechanics, by ability id then full path. */
 export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, SettingSpec>>>> = {
+  sweetKiss: {
+    'delivery.heart.fuseS': s('Heart explodes after (s)', 0.5, 10, 0.1),
+    'delivery.heart.radiusM': s('Heart blast radius (m)', 0.5, 8, 0.1),
+    'delivery.heart.blast.damage': s('Heart blast damage', 0, 1000, 5),
+  },
+  lightsOut: {
+    'payload.faint.durationS': s('Knocked out for (s)', 0.2, 10, 0.1),
+    'payload.faint.followUpS': s('Undodgeable follow-up window (s)', 0.2, 10, 0.1),
+  },
   soulDrain: {
     'payload.soulSkeletons.perHp': s('Skeleton raised per HP drained (HP)', 1, 1000, 1),
     'payload.soulSkeletons.summon.count': s('Skeletons raised each time', 1, 10, 1),

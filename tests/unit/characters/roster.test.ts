@@ -13,6 +13,7 @@ describe('roster', () => {
       'aerion',
       'bohemeth',
       'chronos',
+      'crazella',
       'geargrind',
       'goliath',
       'gunsmith',
@@ -47,6 +48,7 @@ describe('roster', () => {
       'aerion',
       'bohemeth',
       'chronos',
+      'crazella',
       'geargrind',
       'goliath',
       'gunsmith',
@@ -69,10 +71,11 @@ describe('roster', () => {
     ])
       expect(ids).toContain(id);
     expect(ids).not.toContain('base-stickman'); // the shared template is not a fighter
-    expect(ids.slice(0, 22).sort()).toEqual([
+    expect(ids.slice(0, 23).sort()).toEqual([
       'aerion',
       'bohemeth',
       'chronos',
+      'crazella',
       'geargrind',
       'goliath',
       'gunsmith',

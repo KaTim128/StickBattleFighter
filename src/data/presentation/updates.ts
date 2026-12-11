@@ -12,6 +12,17 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '13/12/2026',
+    title: 'New fighter: Crazella',
+    items: [
+      'Crazella is a medium-weight cheerleader with pink pompoms. Her bat appears only for Heartbreaker, a single heavy swing with big damage and knockback.',
+      'Sweet Kiss throws a pink heart you can dodge. If it lands it becomes a horned red heart that sticks to the target and always explodes after 2 seconds.',
+      'Jealous Rage is a short speed and attack boost that does not stack. Lights Out is a cloth that knocks a target out; her next hit on it cannot be dodged.',
+      'Flying Handbag causes bleeding. Ex Boyfriend calls one random fighter from the roster, with their real model and abilities, for 8 seconds.',
+      'Ponytails and chest now move with soft spring physics; stiffness, damping and intensity can be tuned in the admin settings.',
+    ],
+  },
+  {
+    date: '13/12/2026',
     title: 'Chronos: Time Snare, Chrono Slash copies, true Rewind',
     items: [
       'Chronos Rewind Time now heals half of the damage he really took from enemies while time was being tracked (not what he dealt).',

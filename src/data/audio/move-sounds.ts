@@ -29,6 +29,52 @@ const noise = (
 ): Layer => ({ noise: { type, freq, ...(freqEnd ? { freqEnd } : {}), dur, gain, q, delay, ...extra } });
 
 export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
+  // ---------------------------------------------------------------- Crazella: bright, sweet and a little sharp
+  'bat-draw': [
+    noise('highpass', 2400, 5200, 0.22, 0.3, 1.2, 0, { attack: 0.02 }),
+    tone('triangle', 420, 760, 0.2, 0.18),
+  ],
+  'bat-swing': [noise('bandpass', 700, 2600, 0.3, 0.5, 1.1, 0, { attack: 0.04 }), tone('sine', 150, 90, 0.3, 0.3)],
+  'bat-crack': [
+    noise('bandpass', 1600, 500, 0.12, 0.7, 2.6, 0, { attack: 0.002 }),
+    tone('square', 220, 90, 0.14, 0.3),
+    tone('sine', 70, 40, 0.3, 0.45),
+  ],
+  'kiss-blow': [tone('sine', 900, 1500, 0.16, 0.3), noise('bandpass', 3200, 1800, 0.12, 0.18, 2, 0.04)],
+  'heart-fly': [tone('triangle', 660, 990, 0.35, 0.22), tone('sine', 1320, 1760, 0.3, 0.1, 0.05)],
+  'heart-latch': [tone('sine', 520, 260, 0.14, 0.35), noise('bandpass', 2400, 1200, 0.1, 0.25, 2.2)],
+  'rage-shriek': [
+    tone('sawtooth', 500, 1300, 0.45, 0.28, 0, 0.5),
+    noise('bandpass', 2200, 3400, 0.4, 0.25, 1.6, 0.05, { flutter: 18 }),
+  ],
+  'rage-flare': [
+    noise('lowpass', 1800, 300, 0.5, 0.5, 1, 0, { attack: 0.02 }),
+    tone('sawtooth', 220, 440, 0.4, 0.28, 0, 0.4),
+  ],
+  'cloth-whip': [noise('highpass', 1500, 4000, 0.18, 0.3, 1, 0, { attack: 0.01 })],
+  'cloth-fly': [noise('bandpass', 1200, 600, 0.35, 0.22, 0.9, 0, { flutter: 14 })],
+  'cloth-slump': [noise('lowpass', 500, 120, 0.4, 0.4, 0.8, 0, { attack: 0.01 }), tone('sine', 110, 55, 0.3, 0.3)],
+  'bag-swing': [
+    noise('bandpass', 900, 1700, 0.25, 0.3, 1.2, 0, { attack: 0.03 }),
+    tone('triangle', 260, 200, 0.2, 0.15),
+  ],
+  'bag-fly': [noise('bandpass', 1400, 700, 0.4, 0.2, 1, 0, { flutter: 20 }), tone('square', 700, 500, 0.2, 0.07)],
+  'bag-stab': [
+    noise('highpass', 2600, 1400, 0.1, 0.45, 1.5, 0, { attack: 0.002 }),
+    tone('triangle', 800, 300, 0.12, 0.25),
+    tone('sine', 120, 60, 0.18, 0.3),
+  ],
+  'ex-call': [
+    tone('sine', 700, 700, 0.1, 0.3),
+    tone('sine', 700, 700, 0.1, 0.3, 0.14),
+    noise('highpass', 3000, 6000, 0.3, 0.2, 1, 0.3),
+  ],
+  'ex-arrive': [
+    noise('bandpass', 1500, 400, 0.5, 0.45, 1.3, 0, { attack: 0.02 }),
+    tone('sine', 200, 90, 0.4, 0.45),
+    tone('triangle', 900, 1800, 0.3, 0.15, 0.1),
+  ],
+  'ex-poof': [noise('lowpass', 900, 200, 0.45, 0.4, 1, 0, { attack: 0.01 }), tone('sine', 300, 120, 0.3, 0.2)],
   // ---------------------------------------------------------------- Quarrion: stone, grit and low earth
   'stone-stomp': [tone('sine', 90, 40, 0.28, 0.7), noise('lowpass', 600, 150, 0.25, 0.55, 1.2, 0, { attack: 0.01 })],
   'stone-rumble': [

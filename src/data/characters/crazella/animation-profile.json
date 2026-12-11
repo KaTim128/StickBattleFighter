@@ -1,0 +1,15 @@
+{
+  "id": "crazella-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.cheer",
+    "FightingStance": "proc.idle.cheer",
+    "Turn": "proc.idle.cheer",
+    "Jab": "crazella.jab",
+    "StraightPunch": "crazella.cross",
+    "Hook": "crazella.hook",
+    "HeavyPunch": "crazella.slam",
+    "DownwardAerialKick": "crazella.heel",
+    "HeavyAttack": "crazella.kick"
+  }
+}

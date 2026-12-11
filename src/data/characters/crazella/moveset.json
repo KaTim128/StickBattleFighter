@@ -1,0 +1,170 @@
+{
+  "id": "crazella-moveset",
+  "starters": {
+    "tap": "cheer-jab",
+    "air-tap": "cheer-stomp",
+    "heavy": "cheer-maul"
+  },
+  "moves": [
+    {
+      "id": "cheer-jab",
+      "displayName": "Pompom jab",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.1,
+      "activeS": 0.07,
+      "recoveryS": 0.22,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.05,
+        "radiusM": 0.55
+      },
+      "damage": 17,
+      "strength": 256,
+      "knockbackMps": 1.8,
+      "lungeMps": 0.8,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.18,
+      "zoomPunch": 0.015,
+      "requires": ["canPunch"],
+      "next": {
+        "tap": "cheer-cross"
+      }
+    },
+    {
+      "id": "cheer-cross",
+      "displayName": "Pompom cross",
+      "animationState": "StraightPunch",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.12,
+      "activeS": 0.08,
+      "recoveryS": 0.26,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.1,
+        "radiusM": 0.6
+      },
+      "damage": 20,
+      "strength": 336,
+      "knockbackMps": 2.4,
+      "lungeMps": 1.0,
+      "moveFactor": 0.35,
+      "impact": "knuckle-light",
+      "shake": 0.24,
+      "zoomPunch": 0.02,
+      "requires": ["canPunch", "canUseCombos"],
+      "next": {
+        "tap": "cheer-hook"
+      }
+    },
+    {
+      "id": "cheer-hook",
+      "displayName": "Pompom hook",
+      "animationState": "Hook",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.16,
+      "activeS": 0.09,
+      "recoveryS": 0.32,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.1,
+        "radiusM": 0.62
+      },
+      "damage": 22,
+      "strength": 480,
+      "knockbackMps": 3.2,
+      "lungeMps": 1.0,
+      "moveFactor": 0.3,
+      "impact": "knuckle-light",
+      "shake": 0.3,
+      "zoomPunch": 0.03,
+      "requires": ["canPunch", "canUseCombos"],
+      "next": {
+        "tap": "cheer-slam"
+      }
+    },
+    {
+      "id": "cheer-slam",
+      "displayName": "Cheer slam (finisher)",
+      "animationState": "HeavyPunch",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.3,
+      "activeS": 0.1,
+      "recoveryS": 0.55,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.15,
+        "radiusM": 0.65
+      },
+      "damage": 32,
+      "strength": 1200,
+      "knockbackMps": 7,
+      "lungeMps": 1.1,
+      "moveFactor": 0.15,
+      "impact": "knuckle-heavy",
+      "shake": 0.5,
+      "zoomPunch": 0.045,
+      "requires": ["canPunch", "canUseCombos"]
+    },
+    {
+      "id": "cheer-stomp",
+      "displayName": "Heel stomp",
+      "animationState": "DownwardAerialKick",
+      "category": "punch",
+      "heavy": true,
+      "aerial": true,
+      "startupS": 0.14,
+      "activeS": 0.16,
+      "recoveryS": 0.4,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.7
+      },
+      "damage": 29,
+      "strength": 1040,
+      "knockbackMps": 6,
+      "lungeMps": 0,
+      "moveFactor": 0.6,
+      "impact": "knuckle-heavy",
+      "shake": 0.4,
+      "zoomPunch": 0.04,
+      "requires": ["canUseAerialPunches"]
+    },
+    {
+      "id": "cheer-maul",
+      "displayName": "High kick",
+      "animationState": "HeavyAttack",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.5,
+      "activeS": 0.1,
+      "recoveryS": 0.7,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.25,
+        "radiusM": 0.7
+      },
+      "damage": 36,
+      "strength": 1200,
+      "knockbackMps": 6,
+      "lungeMps": 0.5,
+      "moveFactor": 0.15,
+      "impact": "knuckle-heavy",
+      "shake": 0.6,
+      "zoomPunch": 0.055,
+      "requires": ["canPunch"],
+      "groundBounce": true
+    }
+  ]
+}

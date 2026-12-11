@@ -98,6 +98,8 @@ export interface IncomingHit {
   readonly critRoll: number;
   /** False: the hit only damages, with no flinch or knockdown (a skeleton's blows; default true). */
   readonly staggers?: boolean;
+  /** The blow cannot be dodged: it lands even in a dodge's invulnerable moment (Crazella's Sweet Kiss burst and Lights Out follow-up). */
+  readonly sure?: boolean;
 }
 
 export type HitOutcome = 'hit' | 'crit' | 'blocked' | 'parried' | 'guardBreak' | 'dodged' | 'ko' | 'ignored';
@@ -431,7 +433,7 @@ export class Combatant {
   receive(hit: IncomingHit, critChance = 0, critMultiplier = 1): HitResult {
     const none = (outcome: HitOutcome): HitResult => ({ outcome, damage: 0, knockbackScale: 0, attackerStunS: 0 });
     if (this.isKo) return none('ignored');
-    if (this.invulnS > 0) return none('dodged');
+    if (this.invulnS > 0 && !hit.sure) return none('dodged');
 
     let raw =
       ((hit.baseDamage * hit.attackerPower) / (this.stats.defence * this.defenceFactor)) *

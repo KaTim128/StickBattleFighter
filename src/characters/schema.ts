@@ -338,6 +338,7 @@ export const BODY_STYLES = [
   'shambler',
   'halfDead',
   'stone',
+  'cheer',
 ] as const;
 export type BodyStyle = (typeof BODY_STYLES)[number];
 export const HELD_ITEMS = [
@@ -352,6 +353,7 @@ export const HELD_ITEMS = [
   'shield-sword',
   'pistols',
   'sickle',
+  'pompoms',
 ] as const;
 export type HeldItem = (typeof HELD_ITEMS)[number];
 

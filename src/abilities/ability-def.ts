@@ -121,6 +121,16 @@ export interface AbilityPayload {
    * damage and its defence is multiplied by `defenceFactor`. Refreshes, never stacks.
    */
   readonly decay?: { readonly durationS: number; readonly attackFactor: number; readonly defenceFactor: number };
+  /**
+   * Cannot be dodged (Crazella, owner 11/12/2026): the blow lands even on a target in a dodge's invulnerable moment. A guard or a barrier still
+   * works as usual; only the dodge is ignored.
+   */
+  readonly sure?: boolean;
+  /**
+   * Lights Out (Crazella): the target faints for `durationS` (cannot act), and for `followUpS` after it lands her next attack on that target cannot
+   * be dodged. The follow-up is spent by that one attack, and by running out.
+   */
+  readonly faint?: { readonly durationS: number; readonly followUpS: number };
   /** Deep cuts: the target bleeds (takes 10% more damage for 6 s, `BLEED`; Shroud's knife). */
   readonly bleed?: boolean;
   /** The bleeding also costs this much health per second while it lasts (Kamaw); it refreshes, never stacks. */
@@ -250,6 +260,12 @@ export interface ProjectileDelivery {
   readonly speedMps: number;
   readonly radiusM: number;
   readonly maxRangeM: number;
+  /**
+   * Sweet Kiss (Crazella): a shot that finds its target turns into a horned heart that clings to it, and exactly `fuseS` seconds later it bursts,
+   * whatever the target does meanwhile (it cannot be shaken off, and the burst cannot be dodged). It hurts the clinging target with `blast` and every
+   * other enemy within `radiusM` of it for `blast.damage` as well.
+   */
+  readonly heart?: { readonly fuseS: number; readonly radiusM: number; readonly blast: AbilityPayload };
   /**
    * A tornado (Aerion's Tornado Surge): on contact the target takes the payload's contact hit, is swept up `liftM` over
    * `liftS` seconds, and the tornado disappears; the target then falls and takes `fallDamage`.
@@ -421,6 +437,11 @@ export interface SummonSpec {
    * Ink Clone: a sword clone or a bow clone).
    */
   readonly variants?: readonly string[];
+  /**
+   * Instead of a fixed list, one playable fighter drawn at random from the whole roster each cast (Crazella's Ex Boyfriend, owner 11/12/2026): any fighter
+   * but the summoner's own, with its real model, moves and abilities. A fighter added to the roster later is drawn automatically.
+   */
+  readonly fromRoster?: boolean;
   readonly count: number;
   /** Seconds before they crumble; null = they stay until killed (owner, 12/11/2026). */
   readonly lifeS: number | null;
@@ -1717,6 +1738,8 @@ export interface AbilityDef {
   readonly breaksOnHit?: boolean;
   readonly payload: AbilityPayload;
   readonly delivery: Delivery;
+  /** An item drawn in her front hand only while this ability is cast, in place of what she normally holds (Crazella's bat in Heartbreaker). */
+  readonly castItem?: 'bat';
   /** Presentation hooks (REQ-ABL-1): VFX profile and sound-effect ids fired on cast events. */
   readonly vfx: string;
   readonly sfx: { readonly cast: string; readonly release: string; readonly impact: string };

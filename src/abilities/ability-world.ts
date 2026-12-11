@@ -866,6 +866,8 @@ export class AbilityWorld {
   readonly slashCopies: { casterId: string; def: AbilityDef; origin: Vec2; dir: Vec2; fired: number; nextS: number }[] =
     [];
   readonly bursts: { casterId: string; def: AbilityDef; dir: Vec2; fired: number; nextS: number }[] = [];
+  /** Sweet Kiss's horned hearts clinging to their targets, each bursting exactly `fuseS` after it attached (see `ProjectileDelivery.heart`). */
+  readonly hearts: { casterId: string; targetId: string; def: AbilityDef; ageS: number; x: number; y: number }[] = [];
   readonly marks: DeathMark[] = [];
   readonly telegraphs: Telegraph[] = [];
   /** Hailing Light bolts still falling (the renderer draws exactly these; the damage is resolved from the same list). */
@@ -2148,6 +2150,7 @@ export class AbilityWorld {
       if (this.bursts[i]!.casterId === casterId) this.bursts.splice(i, 1);
     for (let i = this.slashCopies.length - 1; i >= 0; i--)
       if (this.slashCopies[i]!.casterId === casterId) this.slashCopies.splice(i, 1);
+    // A heart already on its target is not undone by the caster being hit: it still goes off on time.
     for (let i = this.hails.length - 1; i >= 0; i--) if (this.hails[i]!.casterId === casterId) this.hails.splice(i, 1);
     for (let i = this.beams.length - 1; i >= 0; i--) if (this.beams[i]!.casterId === casterId) this.beams.splice(i, 1);
     for (let i = this.actions.length - 1; i >= 0; i--) {
@@ -2295,6 +2298,7 @@ export class AbilityWorld {
     this.updateFlashChains(host);
     this.updateBursts(host);
     this.updateSlashCopies(host);
+    this.updateHearts(dtS, host);
     this.magix.update(dtS, host);
     this.stone.update(dtS, host);
     for (let i = this.slideTrail.length - 1; i >= 0; i--) {
@@ -2374,6 +2378,7 @@ export class AbilityWorld {
         const landed = payload.falloff ? payloadAt(payload, p.travelledM, d.maxRangeM) : payload;
         if (!this.hit(host, p.casterId, f.id, landed, p.dir, p.def.look?.hitFlash, p.def.id, p.def)) continue; // dodged: flies on
         this.impact(p, f, host, f.id);
+        if (d.heart) this.hearts.push({ casterId: p.casterId, targetId: f.id, def: p.def, ageS: 0, x: f.x, y: f.y });
         if (d.passThrough) this.streakThrough(p.casterId, p.def, f, p.dir, d.passThrough.exitM, host);
         if (d.lift) this.startLift(p, f, host);
         done = true;
@@ -3400,6 +3405,46 @@ export class AbilityWorld {
   }
 
   /** Chrono Slash: each delayed copy leaves from the first slash's starting spot, shifted to a side, and cuts back across its line. */
+  /**
+   * Sweet Kiss: each heart rides on its target and goes off exactly `fuseS` after it attached. It never waits on what the target does (a dodge, a
+   * guard, a cast, a knockdown): the burst is `sure`. A target that has been knocked out takes the heart with it, and it fizzles.
+   */
+  private updateHearts(dtS: number, host: AbilityHost): void {
+    for (let i = this.hearts.length - 1; i >= 0; i--) {
+      const h = this.hearts[i]!;
+      const d = h.def.delivery;
+      if (d.type !== 'projectile' || !d.heart) {
+        this.hearts.splice(i, 1);
+        continue;
+      }
+      const target = host.fighters().find((f) => f.id === h.targetId);
+      if (!target || !target.hittable) {
+        this.hearts.splice(i, 1);
+        host.emit({
+          kind: 'fizzle',
+          ability: h.def.id,
+          look: h.def.look,
+          vfx: 'heart-burst',
+          sfx: null,
+          x: h.x,
+          y: h.y,
+        });
+        continue;
+      }
+      h.x = target.x;
+      h.y = target.y;
+      h.ageS += dtS;
+      if (h.ageS < d.heart.fuseS) continue;
+      this.hearts.splice(i, 1);
+      const burst: AbilityDef = {
+        ...h.def,
+        vfx: 'heart-burst',
+        payload: { ...d.heart.blast, sure: true },
+      };
+      this.blast(h.casterId, burst, { x: target.x, y: target.y }, d.heart.radiusM, host);
+    }
+  }
+
   private updateSlashCopies(host: AbilityHost): void {
     for (let i = this.slashCopies.length - 1; i >= 0; i--) {
       const s = this.slashCopies[i]!;

@@ -24,12 +24,14 @@ type Theme =
   | 'sonic'
   | 'time'
   | 'crystal'
-  | 'ink';
+  | 'ink'
+  | 'love';
 
 /** Backdrop colours per element: core, mid, edge. */
 const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
   fire: ['#ffe9a3', '#e8540f', '#3a0802'],
   earth: ['#f3e3c2', '#8c6a45', '#22170c'],
+  love: ['#ffe0ee', '#e0357f', '#2a0414'],
   soul: ['#ecdcff', '#7a35d0', '#170622'],
   blood: ['#ffb0a8', '#b3121c', '#1a0204'],
   shade: ['#b9bfcc', '#383a48', '#060609'],
@@ -106,6 +108,47 @@ const bat = (x: number, y: number, k: number, rot = 0, fill = '#1a0610'): string
   `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="M0 -3 L-2 -8 L0 -6 L2 -8 Z M0 -4 C-4 -8 -11 -6 -15 -1 C-11 -2 -9 -1 -8 2 C-6 0 -3 0 -2 3 L0 6 L2 3 C3 0 6 0 8 2 C9 -1 11 -2 15 -1 C11 -6 4 -8 0 -4 Z" fill="${fill}" stroke="#ff8a9a" stroke-width="0.9" stroke-linejoin="round"/></g>`;
 
 export const ABILITY_ICONS: Readonly<Record<string, string>> = {
+  // ---- Crazella (11/12/2026): hot pink and rose light.
+  heartbreaker: icon(
+    'love',
+    rays(24, 24, 14, '#ffd0e2', 0.18),
+    `<g filter="url(#ds)"><path d="M8 40 L34 12" stroke="#5a0f2e" stroke-width="7" stroke-linecap="round"/><path d="M8 40 L34 12" stroke="#e9c28a" stroke-width="4.6" stroke-linecap="round"/><path d="M10 38 L18 29" stroke="#8a5a2a" stroke-width="4.8" stroke-linecap="round"/></g><g transform="translate(34 30) scale(0.9)"><path d="M0 8 C-14 -2 -10 -13 -4 -12 C-1 -12 0 -9 0 -8 C0 -9 1 -12 4 -12 C10 -13 14 -2 0 8 Z" fill="#ff5c9a" stroke="#5a0f2e" stroke-width="1.6" stroke-linejoin="round"/><path d="M-6 -8 C-8 -6 -8 -4 -7 -3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/></g><path d="M30 34 L34 28 L32 24 L36 20" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+  ),
+  'sweet-kiss': icon(
+    'love',
+    rays(24, 24, 14, '#ffd0e2', 0.18),
+    `<g transform="translate(24 24) scale(1.7)"><path d="M0 8 C-14 -2 -10 -13 -4 -12 C-1 -12 0 -9 0 -8 C0 -9 1 -12 4 -12 C10 -13 14 -2 0 8 Z" fill="#ff5c9a" stroke="#5a0f2e" stroke-width="1.6" stroke-linejoin="round"/><path d="M-6 -8 C-8 -6 -8 -4 -7 -3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/></g><path d="M10 8 L14 14 M38 8 L34 14" stroke="#5a0f2e" stroke-width="3" stroke-linecap="round"/><path d="M4 38 C12 34 16 36 18 34" stroke="#ffd0e2" stroke-width="2" fill="none" stroke-dasharray="2 3" stroke-linecap="round"/>`,
+  ),
+  'jealous-rage': icon(
+    'love',
+    rays(24, 24, 14, '#ffd0e2', 0.18),
+    `<g filter="url(#ds)"><circle cx="24" cy="26" r="12" fill="#ff3d6a" stroke="#5a0f2e" stroke-width="1.8"/></g><path d="M15 18 L22 22 M33 18 L26 22" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M16 32 C20 28 28 28 32 32" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M10 8 L14 14 M38 8 L34 14 M24 3 V10" stroke="#ffd0e2" stroke-width="2.4" stroke-linecap="round"/>`,
+  ),
+  'lights-out': icon(
+    'love',
+    rays(24, 24, 14, '#ffd0e2', 0.18),
+    `<g filter="url(#ds)"><path d="M6 14 C16 8 32 20 42 12 L42 32 C32 40 16 28 6 36 Z" fill="#f4e3ee" stroke="#5a0f2e" stroke-width="1.6"/><path d="M10 20 C18 16 30 26 38 20" stroke="#d99ab8" stroke-width="1.6" fill="none"/></g><path d="M30 6 L33 2 M36 9 L40 6" stroke="#ffd0e2" stroke-width="2" stroke-linecap="round"/><text x="22" y="31" font-size="9" font-weight="700" fill="#5a0f2e" opacity=".8">z</text>`,
+  ),
+  'flying-handbag': icon(
+    'love',
+    rays(24, 24, 14, '#ffd0e2', 0.18),
+    `<g filter="url(#ds)" transform="rotate(-14 24 26)"><path d="M15 20 C15 8 33 8 33 20" stroke="#5a0f2e" stroke-width="2.6" fill="none"/><rect x="8" y="20" width="32" height="20" rx="4" fill="#ff5c9a" stroke="#5a0f2e" stroke-width="1.8"/><rect x="21" y="26" width="6" height="6" rx="1.4" fill="#ffd36a" stroke="#5a0f2e" stroke-width="1"/></g><path d="M32 8 L40 2 M35 12 L44 8 M40 14 L46 14" stroke="#e6e9f0" stroke-width="2" stroke-linecap="round"/><path d="M10 42 C12 46 14 46 14 42" stroke="#d1263a" stroke-width="2" fill="none"/>`,
+  ),
+  'ex-boyfriend': icon(
+    'love',
+    rays(24, 24, 14, '#ffd0e2', 0.18),
+    `<g filter="url(#ds)"><circle cx="24" cy="13" r="6" fill="#cfd2dc" stroke="#2a1830" stroke-width="1.6"/><path d="M14 40 C14 24 18 21 24 21 C30 21 34 24 34 40 Z" fill="#8a8fa8" stroke="#2a1830" stroke-width="1.8"/></g><path d="M6 10 L10 16 M42 10 L38 16 M24 2 V6" stroke="#ffd0e2" stroke-width="2.4" stroke-linecap="round"/><text x="19" y="34" font-size="13" font-weight="800" fill="#ffd0e2">?</text>`,
+  ),
+  'crazella-pompoms': icon(
+    'love',
+    rays(24, 24, 14, '#ffd0e2', 0.18),
+    `<g filter="url(#ds)"><circle cx="16" cy="22" r="9" fill="#ff6fa8" stroke="#5a0f2e" stroke-width="1.6"/><circle cx="33" cy="20" r="9" fill="#ffd0e2" stroke="#5a0f2e" stroke-width="1.6"/></g><path d="M10 18 L6 12 M16 14 V6 M22 18 L26 10 M30 14 L28 6 M37 14 L42 8 M40 22 L46 22" stroke="#fff0f6" stroke-width="2" stroke-linecap="round"/><path d="M16 31 L20 42 M33 29 L30 42" stroke="#5a0f2e" stroke-width="2.4" stroke-linecap="round"/>`,
+  ),
+  'crazella-kick': icon(
+    'love',
+    rays(24, 24, 14, '#ffd0e2', 0.18),
+    `<g filter="url(#ds)"><path d="M10 40 L24 30 L40 8" stroke="#5a0f2e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M10 40 L24 30 L40 8" stroke="#f2b6c8" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><ellipse cx="40" cy="8" rx="4.6" ry="3" fill="#ff3d8b" stroke="#5a0f2e" stroke-width="1.4" transform="rotate(-48 40 8)"/></g><path d="M30 36 L40 38 M26 42 L38 44" stroke="#fff0f6" stroke-width="2" stroke-linecap="round" opacity=".8"/>`,
+  ),
   // ---------------- Inferno (fire) ----------------
   // Fireball: a molten sphere with a white-hot heart, its comet tail curling behind it.
   fireball: icon(

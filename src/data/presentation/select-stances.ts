@@ -130,6 +130,23 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.0,
     breath: { lean: 1.2, pelvis: 0.012, hands: 0.02 },
   },
+  // Crazella (owner, 11/12/2026): a cheerleader's stance: feet apart on the balls of the feet, a pompom raised high in each hand, chest up.
+  crazella: {
+    title: 'Sweetness With Teeth',
+    style:
+      'Cheerleader: one huge bat swing, a clinging heart bomb, a jealous rage, a knock-out cloth, and an ex who fights for her',
+    pelvis: 0.9,
+    leadFoot: 0.36,
+    rearFoot: -0.3,
+    lean: -3,
+    head: 0,
+    front: { x: 0.34, y: 1.1 },
+    back: { x: 0.0, y: 1.05 },
+    turn: 0.5,
+    shoulderSpread: 1,
+    scale: 1.0,
+    breath: { lean: 1, pelvis: 0.014, hands: 0.04 },
+  },
   // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
   goliath: {
     title: 'The Dummy That Hits Back',

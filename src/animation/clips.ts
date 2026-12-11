@@ -57,6 +57,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.bruiser',
   'proc.idle.rotting',
   'proc.idle.kungfu',
+  'proc.idle.cheer',
   'proc.idle.prowl',
   'proc.walk',
   'proc.run',
@@ -2853,6 +2854,81 @@ const STRIKES = {
       armBack: limb(34, 70),
       legFront: limb(30, -22),
       legBack: limb(-4, -60),
+    },
+  ),
+
+  // ---- Crazella's own (owner, 11/12/2026: a cheerleader): pompom jabs from a bouncy stance, a spinning back-fist, a high-leg hook, a two-pompom overhead smash, a heel drop and a high kick.
+  'crazella.jab': strike(
+    { lean: deg(0), armFront: limb(120, 40), armBack: limb(140, 36), legFront: limb(14, -36) },
+    {
+      lean: deg(-12),
+      head: deg(4),
+      armFront: limb(88, 8),
+      armBack: limb(150, 40),
+      legFront: limb(24, -44),
+      legBack: limb(-10, -40),
+    },
+  ),
+  'crazella.cross': strike(
+    { lean: deg(10), armBack: limb(-40, 100), armFront: limb(140, 40), legBack: limb(-24, -46) },
+    {
+      lean: deg(-22),
+      head: deg(8),
+      armBack: limb(92, 6),
+      armFront: limb(150, 36),
+      legFront: limb(28, -52),
+      legBack: limb(-20, -42),
+    },
+  ),
+  'crazella.hook': strike(
+    { lean: deg(6), armFront: limb(-70, 60), armBack: limb(150, 40), legFront: limb(16, -34) },
+    {
+      lean: deg(-24),
+      head: deg(10),
+      armFront: limb(120, 14),
+      armBack: limb(150, 40),
+      legBack: limb(-18, -44),
+      legFront: limb(28, -48),
+    },
+  ),
+  'crazella.slam': strike(
+    {
+      lean: deg(10),
+      head: deg(-10),
+      armFront: limb(170, 30),
+      armBack: limb(170, 30),
+      legFront: limb(20, -44),
+      legBack: limb(-20, -50),
+    },
+    {
+      lean: deg(-38),
+      head: deg(20),
+      armFront: limb(80, 8),
+      armBack: limb(76, 12),
+      legFront: limb(40, -76),
+      legBack: limb(-24, -56),
+    },
+  ),
+  'crazella.kick': strike(
+    { lean: deg(16), head: deg(-8), armBack: limb(-60, 70), armFront: limb(150, 40), legBack: limb(-30, -60) },
+    {
+      lean: deg(-30),
+      head: deg(16),
+      armBack: limb(120, 20),
+      armFront: limb(60, 60),
+      legFront: limb(100, -10),
+      legBack: limb(-20, -50),
+    },
+  ),
+  'crazella.heel': strike(
+    { lean: deg(0), armFront: limb(140, 50), armBack: limb(130, 50), legFront: limb(80, -120), legBack: limb(14, -90) },
+    {
+      lean: deg(-26),
+      head: deg(14),
+      armFront: limb(100, 30),
+      armBack: limb(90, 40),
+      legFront: limb(30, -20),
+      legBack: limb(-4, -58),
     },
   ),
 

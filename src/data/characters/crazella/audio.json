@@ -1,0 +1,17 @@
+{
+  "id": "crazella-audio",
+  "lightPunch": ["punch-light"],
+  "heavyPunch": ["punch-heavy"],
+  "lightKick": ["kick-light"],
+  "heavyKick": ["kick-heavy"],
+  "block": ["block"],
+  "parry": ["parry"],
+  "footstep": ["footstep"],
+  "jump": ["jump"],
+  "land": ["land"],
+  "wallImpact": ["wall-thud"],
+  "clash": ["clash-collide"],
+  "finisher": ["clash-break", "ground-smash"],
+  "defeat": ["ko"],
+  "disintegration": ["dust"]
+}

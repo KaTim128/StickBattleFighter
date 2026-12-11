@@ -1,0 +1,8 @@
+{
+  "id": "crazella-ai",
+  "attackEveryS": 0.8,
+  "aggression": 0.7,
+  "clashMashRate": 6.0,
+  "settleDecelMps2": 13,
+  "reactionS": 0.26
+}

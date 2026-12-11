@@ -9,6 +9,8 @@ type Vec2 = { x: number; y: number };
 export interface SummonHost {
   /** The resolved fighter for a character id (the summon's own data: look, stats, moves). */
   loadDef(characterId: string): FighterDef;
+  /** Every playable fighter in the roster (ids), for a summon drawn from it. */
+  rosterIds(): readonly string[];
   /** Give a new fighter a body and a view in the arena; remove them again. */
   attach(f: FighterEntity): void;
   detach(f: FighterEntity): void;
@@ -82,8 +84,9 @@ export class SceneSummons {
    */
   spawn(owner: FighterEntity, spec: SummonSpec): number {
     // A variant is chosen once, here, and stays that summon's weapon for its whole life (Ink Clone).
-    const character = spec.variants
-      ? (spec.variants[Math.floor(this.host.random() * spec.variants.length)] ?? spec.character)
+    const pool = spec.fromRoster ? this.host.rosterIds().filter((id) => id !== owner.def.id) : spec.variants;
+    const character = pool?.length
+      ? (pool[Math.floor(this.host.random() * pool.length)] ?? spec.character)
       : spec.character;
     const def = this.host.loadDef(character);
     const radius = def.body.footRadiusM;

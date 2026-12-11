@@ -142,6 +142,7 @@ export type IdleStyle =
   | 'bruiser'
   | 'rotting'
   | 'kungfu'
+  | 'cheer'
   | 'prowl';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
@@ -170,6 +171,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.bruiser') return 'bruiser';
   if (clipId === 'proc.idle.rotting') return 'rotting';
   if (clipId === 'proc.idle.kungfu') return 'kungfu';
+  if (clipId === 'proc.idle.cheer') return 'cheer';
   if (clipId === 'proc.idle.prowl') return 'prowl';
   return 'boxer';
 }
@@ -674,6 +676,58 @@ function kungfuIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
+/**
+ * CHEER (Crazella, owner 11/12/2026): a cheerleader's ready stance. Up on the balls of the feet, feet apart, a pompom held high in each hand in a bright V, the chest
+ * lifted; she bounces on the spot to a beat and the pompoms shake. Nothing like a fighter's guard: it reads as pep first and danger second.
+ */
+export const CHEER_STANCE = { lean: -2, pelvisM: 0.8, leadFootX: 0.26, rearFootX: -0.2 } as const;
+
+function cheerIdle(timeS: number, bones: BoneLengths): Pose {
+  const beat = Math.sin(timeS * TAU * 1.4); // the bounce
+  const shake = Math.sin(timeS * TAU * 3.1 + 0.6); // the pompoms trembling
+  const s = CHEER_STANCE;
+  const down = 0.016 * (0.5 - 0.5 * beat);
+  return {
+    lean: deg(s.lean + beat * 0.8),
+    head: deg(2 + Math.sin(timeS * TAU * 0.7) * 3),
+    armFront: { root: deg(150 + shake * 5), bend: deg(30 + shake * 6) },
+    armBack: { root: deg(140 - shake * 5), bend: deg(36 - shake * 6) },
+    legFront: legIk(s.leadFootX, s.pelvisM - down, bones.thigh, bones.shin),
+    legBack: legIk(s.rearFootX, s.pelvisM - down - 0.006, bones.thigh, bones.shin),
+  };
+}
+
+/** Cheer walk: a perky bounce on every step, the arms pumping high with the pompoms. */
+function cheerWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
+  return gaitPose(phase, bones, {
+    pelvisM: 0.8,
+    bob: 0.03,
+    leadX: 0.17,
+    rearX: -0.19,
+    reach: 0.2 * k,
+    lift: 0.07,
+    lean: -3,
+    sway: 4,
+    head: 2,
+    arms: { lead: { x: 0.2, y: 0.9 }, rear: { x: 0.04, y: 0.86 }, swingX: 0.1, swingY: 0.1 },
+  });
+}
+
+/** Cheer run: a bouncy sprint, the knees lifting high and the pompoms pumping overhead. */
+const CHEER_RUN: RunStyle = {
+  pelvisM: 0.74,
+  bob: 0.05,
+  reachM: 0.34,
+  pushM: 0.34,
+  stance: 0.4,
+  swingLiftM: 0.46,
+  lean: -8,
+  drive: 3,
+  head: 3,
+  pumpFront: { shoulder: 120, elbow: 70 },
+  pumpBack: { shoulder: 70, elbow: 80 },
+};
+
 /** Kung-fu walk: upright and light, a flowing step with the knees only softly bent, the lead palm kept out and the rear hand at the guard, the arms bent and quiet. */
 function kungfuWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
@@ -725,6 +779,7 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
   if (style === 'rotting') return rottingIdle(timeS, bones);
   if (style === 'kungfu') return kungfuIdle(timeS, bones);
+  if (style === 'cheer') return cheerIdle(timeS, bones);
   if (style === 'prowl') return prowlIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
   if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');
@@ -915,6 +970,7 @@ export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
   if (style === 'kungfu') return kungfuWalkPose(phase, bones, k);
+  if (style === 'cheer') return cheerWalkPose(phase, bones, k);
   if (style === 'prowl') return prowlGait(phase, bones, k, false);
   if (style === 'magician') {
     // A strut with a flourish: high light steps, chest out, the wand arm sweeping up and out with each stride.
@@ -1503,13 +1559,15 @@ const runStyleFor = (style: IdleStyle, sprint: boolean): RunStyle =>
                     ? sprint
                       ? HEAVY_SPRINT
                       : HEAVY_RUN
-                    : style === 'kungfu'
-                      ? KUNGFU_RUN
-                      : style === 'stalker'
-                        ? STALKER_RUN
-                        : sprint
-                          ? SPRINT_STYLE
-                          : RUN;
+                    : style === 'cheer'
+                      ? CHEER_RUN
+                      : style === 'kungfu'
+                        ? KUNGFU_RUN
+                        : style === 'stalker'
+                          ? STALKER_RUN
+                          : sprint
+                            ? SPRINT_STYLE
+                            : RUN;
 
 /** POWER RUN: the running cycle at a run. */
 export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {

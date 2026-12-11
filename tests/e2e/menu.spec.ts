@@ -22,7 +22,7 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
   // 18 fighters, the skeleton warrior, the dummy, Inkmaster's three summons and the rabbit (it was 20 before Voltar, Gunsmith, Sickle Wielder
   // and Bohemeth joined the roster; the count had not been updated, so this failed on the code before 01/12/2026 too).
   // Vesper and Rawa (02/12/2026) make it 20 fighters: 26 cards in all. Chronos (TD-221) makes 27; this count had not been updated since, so CI failed.
-  await expect(menu.locator('[data-fighter]')).toHaveCount(35); // every roster fighter plus the zombies and minions (Gutrot, Quarrion and the rest were added since the old count of 30)
+  await expect(menu.locator('[data-fighter]')).toHaveCount(36); // every roster fighter plus the zombies and minions (Gutrot, Quarrion, Crazella and the rest were added since the old count of 30)
   for (const id of [
     'inferno',
     'rampage',

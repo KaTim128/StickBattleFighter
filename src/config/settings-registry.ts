@@ -1,5 +1,6 @@
 import { CLASH } from '../data/combat/clash';
 import { ELECTRIC_STUN } from '../data/combat/electric-stun';
+import { SECONDARY_MOTION } from '../data/combat/secondary-motion';
 import { THROWING } from '../data/combat/throwing';
 import {
   FINISHER_MAX_S,
@@ -96,6 +97,46 @@ export const SETTINGS: readonly SettingDef[] = [
     2,
     30,
     1,
+  ),
+  def(
+    'motion.enabled',
+    'Soft motion',
+    'Ponytail and chest spring: on (1) or off (0)',
+    SECONDARY_MOTION,
+    'enabled',
+    0,
+    1,
+    1,
+  ),
+  def(
+    'motion.stiffness',
+    'Soft motion',
+    'Spring stiffness (higher snaps back sooner)',
+    SECONDARY_MOTION,
+    'stiffness',
+    20,
+    300,
+    5,
+  ),
+  def(
+    'motion.damping',
+    'Soft motion',
+    'Spring damping (higher settles sooner)',
+    SECONDARY_MOTION,
+    'damping',
+    2,
+    40,
+    0.5,
+  ),
+  def(
+    'motion.intensity',
+    'Soft motion',
+    'Spring intensity (0 = none, 1 = as designed)',
+    SECONDARY_MOTION,
+    'intensity',
+    0,
+    2,
+    0.05,
   ),
   def('zombies.lifeS', 'Zombies', 'Zombie lifetime in Zombie Survival (s)', ZOMBIE_RULES, 'lifeS', 5, 120, 1),
   def('clash.cooldownS', 'Punch Clash', 'Pause between clashes (s)', CLASH, 'cooldownS', 0, 120, 1),

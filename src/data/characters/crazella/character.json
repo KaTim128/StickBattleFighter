@@ -1,0 +1,65 @@
+{
+  "id": "crazella",
+  "template": "base-stickman",
+  "displayName": "Crazella",
+  "description": "Crazella led every cheer squad she ever joined, and every one of them regretted it. Her smile never slips, her pompoms never stop and her love is the kind that remembers everything. She will cheer for you, kiss you, put the lights out on you and, if you really upset her, call your ex. Sweetness is the weapon; jealousy is the fuel.",
+  "characterType": "fighter",
+  "element": "none",
+  "combatStyle": "cheer",
+  "profiles": {
+    "animation": "crazella-animation",
+    "moveset": "crazella-moveset",
+    "stats": "crazella-stats",
+    "effects": "crazella-effects",
+    "audio": "crazella-audio",
+    "ai": "crazella-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.48,
+      "neck": 0.07,
+      "headRadius": 0.15,
+      "upperArm": 0.28,
+      "foreArm": 0.26,
+      "thigh": 0.42,
+      "shin": 0.42
+    },
+    "colour": "#f2b6c8",
+    "colourBack": "#d995ad",
+    "outline": "#3a1224",
+    "limbWidthM": 0.075,
+    "outlineWidthM": 0.033
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": true,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": false
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Starter fighter."
+  },
+  "abilityKit": "crazella-kit"
+}

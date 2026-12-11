@@ -48,6 +48,8 @@ export const ULTIMATE_POWER = {
   relentlessBarrage: 1.3,
   blueFire: 1.4,
   tectonicCataclysm: 1.3,
+  // Ex Boyfriend 1.3: eight seconds of a whole second fighter on her side, so it is paid for with a full meter like the other summons.
+  exBoyfriend: 1.3,
 } as const;
 
 export type UltimateId = keyof typeof ULTIMATE_POWER;

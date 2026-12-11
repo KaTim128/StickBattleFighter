@@ -516,6 +516,29 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a1', 'a2'],
     ],
   },
+  // Crazella: a medium cheerleader who closes in. She marks a target with a heart, powers up, knocks it out with the cloth, then swings the bat for the kill.
+  'crazella-ai': {
+    style:
+      'Jealous brawler: tags a target with a clinging heart, rages, knocks it out with the cloth and finishes with the bat; throws the handbag from range.',
+    preferredRangeM: [1.5, 5],
+    movement: 'direct',
+    meleeBias: 0.6,
+    heavyBias: 0.3,
+    defence: 'dodge',
+    retreatBelowHp: 0,
+    hitAndRunS: 0,
+    tactics: {
+      a1: { role: 'burst', minM: 0, maxM: 2.6, weight: 1.6 },
+      a2: { role: 'poke', minM: 2.5, maxM: 11, weight: 1.5 },
+      a3: { role: 'buff', minM: 0, maxM: 99, weight: 1.2 },
+      a4: { role: 'control', minM: 2, maxM: 5.5, weight: 1.4 },
+      ult: { role: 'summon', minM: 0, maxM: 99, weight: 1.1, when: { selfHpBelow: 0.9 } },
+    },
+    combos: [
+      ['a4', 'a1'],
+      ['a3', 'a2'],
+    ],
+  },
   // Quarrion: a medium earthbender who controls the ground. He walls the enemy off, snipes with cannon rocks, stamps a line of slabs at range, marks the floor with
   // the fist, snares whoever stands still and quakes the arena when hurt.
   'quarrion-ai': {
@@ -664,6 +687,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   deathMark: { role: 'buff', minM: 3.5, maxM: 12, weight: 1.1 },
   // Boulder Snare: close the hands on a target within sight; the warning gives it time to leave, so it works best on one that stands still.
   boulderSnare: { role: 'control', minM: 2, maxM: 7, weight: 1.3 },
+  // Flying Handbag: thrown from mid range, the bleed doing the rest.
+  flyingHandbag: { role: 'poke', minM: 3, maxM: 11, weight: 1.3 },
 };
 
 const designCache = new Map<string, BrainDesign>();

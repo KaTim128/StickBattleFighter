@@ -11,6 +11,7 @@ import {
   drawInkmasterHead,
 } from './ink-parts';
 import { drawMagixHead, drawRabbitHead } from './magix-parts';
+import { SecondaryMotion } from './secondary-motion';
 import { shadedBall } from './shaded-ball';
 
 /**
@@ -97,6 +98,20 @@ export interface PremiumSkin {
    * and a slime cap with drips on the head (`drip`). The head stays featureless.
    */
   readonly slimed?: { readonly patch: number; readonly drip: number; readonly fur: number };
+  /**
+   * A cheerleader's outfit (Crazella, owner 11/12/2026): a crop top, a pleated skirt, two high ponytails tied with ribbons, and a soft chest. The ponytails
+   * and the chest follow the body with a spring (`SECONDARY_MOTION`, an admin setting); the head stays plain and featureless like every fighter's.
+   */
+  readonly cheer?: {
+    readonly top: number;
+    readonly topShade: number;
+    readonly skirt: number;
+    readonly skirtShade: number;
+    readonly trim: number;
+    readonly hair: number;
+    readonly hairShade: number;
+    readonly ribbon: number;
+  };
   /** One glowing eye on the round head (Titan's reference: a white slanted eye). */
   readonly eye?: number;
   /**
@@ -291,6 +306,47 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
     wear: { rust: 0x6a6054, rustDark: 0x3e372f, scratch: 0x2c2822, dent: 0x574e43 },
+  },
+  // Crazella (owner, 11/12/2026): a medium-weight cheerleader: a pink crop top, a pleated pink skirt with white trim, white shoes, and two high ponytails with
+  // ribbons. Slim and light on her feet; a plain featureless head like every fighter's.
+  cheer: {
+    palette: {
+      outline: 0x3a1224,
+      skin: 0xf2c4a8,
+      skinLit: 0xffdcc4,
+      skinShade: 0xc98f78,
+      skinBack: 0xdca78e,
+      rim: 0xfff0e4,
+      armour: 0xffffff,
+      armourLit: 0xffffff,
+      armourEdge: 0xd8c4cf,
+      seam: null,
+      lava: null,
+      glow: null,
+    },
+    bulk: 0.98,
+    muscle: 0.8,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trunks',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'boots',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'own',
+    cheer: {
+      top: 0xff4f93,
+      topShade: 0xc2306b,
+      skirt: 0xff6fa8,
+      skirtShade: 0xd9487f,
+      trim: 0xffffff,
+      hair: 0xffc24a,
+      hairShade: 0xd99a2a,
+      ribbon: 0xff2f7a,
+    },
   },
   // The runner of the zombie horde (owner 10/12/2026): a lean blue zombie with a bare plain head (no robe, so it never reads as Necro).
   ghoul: {
@@ -1199,6 +1255,8 @@ export interface PremiumDrawState {
    * are drawn this much wider, as the chest is seen more from the front. 1 = profile.
    */
   readonly bodyWidthK?: number;
+  /** Where the body stands in the arena, metres: the soft parts (ponytails, chest) follow how it accelerates. */
+  readonly bodyAt?: { readonly x: number; readonly y: number };
   /** Seen purely from the side (a one-armed gunslinger shot): the front-facing chest panel (the white shirt) is not drawn. */
   readonly profile?: boolean;
 }
@@ -1314,6 +1372,8 @@ export class PremiumModel {
   private ow = 0;
   private ly = -0.83;
   private st!: PremiumDrawState;
+  /** Spring state of the soft parts (a cheerleader's ponytails and chest); advanced once per drawn frame. */
+  private readonly soft = new SecondaryMotion();
 
   /**
    * Draw the whole body. `g` is the body layer (normal blending), `fire` the additive glow layer.
@@ -1326,6 +1386,7 @@ export class PremiumModel {
     this.ow = st.w * Math.min(this.skin.bulk, OUTLINE_BULK_CAP);
     this.lx = -0.55 * st.facing;
     this.ly = -0.83;
+    if (this.skin.cheer && st.bodyAt) this.soft.update(st.t, st.bodyAt.x, st.bodyAt.y);
     if ((st.batForm ?? 0) > 0.5 && this.skin.cape) {
       this.batShape(g, s);
       return;
@@ -1362,6 +1423,7 @@ export class PremiumModel {
       this.torso(g, fire, s);
       this.leg(g, fire, s.legFront, false);
       if (this.skin.tassets) this.tassets(g, s);
+      if (this.skin.cheer) this.cheerOutfit(g, s);
     }
     const hs = this.skin.head;
     // A heavy build's head is drawn after the arms so a shoulder or fist never hides it.
@@ -1371,8 +1433,10 @@ export class PremiumModel {
     else if (hs === 'egg') this.egg(g, s);
     else if (hs === 'gasmask') this.gasMask(g, fire, s);
     else {
+      if (this.skin.cheer) this.ponytail(g, s, true);
       this.neck(g, s);
       st.drawHead?.();
+      if (this.skin.cheer) this.ponytail(g, s, false);
       if (this.skin.helm) this.helm(g, s);
       if (this.skin.hair) this.kelpHair(g, s);
       if (this.skin.psyEye !== undefined) this.psyEye(g, fire, s);
@@ -2725,6 +2789,114 @@ export class PremiumModel {
     };
     flap(s.legBack, true);
     flap(s.legFront, false);
+  }
+
+  /**
+   * Crazella's outfit: a pleated skirt that swings with the legs and flares as she moves, and a crop top over a softly sprung chest. The chest is small and
+   * covered, and moves only a little (it never leaves the top), so it stays tasteful.
+   */
+  private cheerOutfit(g: Graphics, s: Skel): void {
+    const c = this.skin.cheer;
+    if (!c) return;
+    const { w, motion } = this.st;
+    const out = this.c(this.P.outline);
+    // The skirt: from the waist to a hem swinging a little with whichever leg is forward; pleats are the scallops of the hem and the fold lines.
+    const waist = lerp(s.pelvis, s.chest, 0.1);
+    const kneeMid = lerp(s.legFront[1]!, s.legBack[1]!, 0.5);
+    const hemC = lerp(waist, kneeMid, 0.62);
+    const waistHalf = w * 1.15;
+    const hemHalf = w * (2.3 + 0.9 * motion);
+    const sway = (s.legFront[1]!.x - s.legBack[1]!.x) * 0.18;
+    const pts: number[] = [waist.x - waistHalf, waist.y, waist.x + waistHalf, waist.y];
+    const n = 6;
+    for (let i = n; i >= 0; i--) {
+      const k = i / n;
+      const x = hemC.x + sway + (k * 2 - 1) * hemHalf;
+      const y = hemC.y + (i % 2 === 0 ? w * 0.28 : -w * 0.1);
+      pts.push(x, y);
+    }
+    g.poly(pts).fill(this.c(c.skirt));
+    g.poly(pts).stroke({ width: this.ow * 0.22, color: out, join: 'round' });
+    for (let i = 1; i < n; i += 2) {
+      const k = i / n;
+      g.moveTo(waist.x + (k * 2 - 1) * waistHalf, waist.y)
+        .lineTo(hemC.x + sway + (k * 2 - 1) * hemHalf, hemC.y + w * 0.1)
+        .stroke({ width: w * 0.12, color: this.c(c.skirtShade) });
+    }
+    g.moveTo(hemC.x + sway - hemHalf, hemC.y + w * 0.1)
+      .lineTo(hemC.x + sway + hemHalf, hemC.y + w * 0.1)
+      .stroke({ width: w * 0.2, color: this.c(c.trim) });
+    // The crop top, a band over the chest with a trimmed hem, and the chest under it.
+    const hemTop = lerp(s.pelvis, s.chest, 0.5);
+    const top = lerp(s.pelvis, s.chest, 1);
+    const u = frame(s.pelvis, s.chest);
+    const half = w * 1.15 * (this.st.bodyWidthK ?? 1);
+    const bob = this.soft.chest.y * w * 0.45;
+    const band = [
+      hemTop.x + u.nx * half * 0.9,
+      hemTop.y + u.ny * half * 0.9,
+      top.x + u.nx * half,
+      top.y + u.ny * half,
+      top.x - u.nx * half,
+      top.y - u.ny * half,
+      hemTop.x - u.nx * half * 0.9,
+      hemTop.y - u.ny * half * 0.9,
+    ];
+    g.poly(band).fill(this.c(c.top));
+    g.poly(band).stroke({ width: this.ow * 0.22, color: out, join: 'round' });
+    g.moveTo(band[0]!, band[1]!)
+      .lineTo(band[6]!, band[7]!)
+      .stroke({ width: w * 0.16, color: this.c(c.trim) });
+    const bust = lerp(hemTop, top, 0.62);
+    const fx = Math.abs(this.st.bodyWidthK ?? 1) * 0.1;
+    g.ellipse(bust.x + w * (0.75 + fx), bust.y + bob, w * 0.62, w * 0.55)
+      .fill(this.c(c.top))
+      .stroke({ width: this.ow * 0.18, color: out });
+    g.moveTo(bust.x + w * 0.5, bust.y + bob - w * 0.2)
+      .quadraticCurveTo(bust.x + w * 0.9, bust.y + bob - w * 0.3, bust.x + w * 1.2, bust.y + bob)
+      .stroke({ width: w * 0.1, color: this.c(c.trim), alpha: 0.7 });
+  }
+
+  /**
+   * One of Crazella's two high ponytails: tied at the crown with a ribbon, it first rises, then arches back and falls, and swings on its spring behind the
+   * motion of the body. The far one is drawn behind the head and a little darker.
+   */
+  private ponytail(g: Graphics, s: Skel, far: boolean): void {
+    const c = this.skin.cheer;
+    if (!c) return;
+    const r = this.st.headRadius;
+    const h = s.head;
+    const sp = this.soft.ponytails[far ? 1 : 0];
+    const anchor = { x: h.x - r * (far ? 0.25 : 0.5), y: h.y - r * (far ? 1.0 : 0.85) };
+    const len = r * (far ? 3.1 : 3.4);
+    const sway = Math.sin(this.st.t * 2.2 + (far ? 1 : 0)) * 0.03 * len;
+    const tip = {
+      x: anchor.x + (-0.5 + sp.x * 1.1) * len + sway,
+      y: anchor.y + (0.8 + sp.y * 0.7) * len,
+    };
+    const ctrl = { x: anchor.x - 0.2 * len + sp.x * 0.35 * len, y: anchor.y - 0.28 * len };
+    const colour = this.c(far ? c.hairShade : c.hair);
+    const out = this.c(this.P.outline);
+    for (const [width, col] of [
+      [r * 0.62, out],
+      [r * 0.5, colour],
+    ] as const) {
+      g.moveTo(anchor.x, anchor.y)
+        .quadraticCurveTo(ctrl.x, ctrl.y, tip.x, tip.y)
+        .stroke({ width, color: col, cap: 'round' });
+    }
+    g.moveTo(anchor.x, anchor.y)
+      .quadraticCurveTo(ctrl.x + r * 0.15, ctrl.y + r * 0.1, tip.x, tip.y)
+      .stroke({ width: r * 0.12, color: this.c(toward(c.hair, 0xffffff, 0.35)), alpha: 0.5, cap: 'round' });
+    // The ribbon bow at the tie.
+    const bow = this.c(c.ribbon);
+    g.poly([anchor.x, anchor.y, anchor.x - r * 0.5, anchor.y - r * 0.35, anchor.x - r * 0.5, anchor.y + r * 0.3])
+      .fill(bow)
+      .stroke({ width: this.ow * 0.14, color: out });
+    g.poly([anchor.x, anchor.y, anchor.x + r * 0.45, anchor.y - r * 0.35, anchor.x + r * 0.45, anchor.y + r * 0.3])
+      .fill(bow)
+      .stroke({ width: this.ow * 0.14, color: out });
+    g.circle(anchor.x, anchor.y, r * 0.16).fill(this.c(c.top));
   }
 
   /** Where the hover lifts the figure when standing (render only). */

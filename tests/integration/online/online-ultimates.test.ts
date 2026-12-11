@@ -156,6 +156,7 @@ describe('ultimates on every screen at once', () => {
     ['a Duel with Aerion (Hailing Light, a raised caster and falling bolts)', ['aerion', 'inferno']],
     ['a Duel with Geargrind (Mechanical Upgrade, shoulder launchers)', ['inferno', 'geargrind']],
     ['a Duel with Quarrion (Tectonic Cataclysm, a wide quake and pillars)', ['quarrion', 'inferno']],
+    ['a Duel with Crazella (Ex Boyfriend, a random roster fighter called in)', ['crazella', 'inferno']],
     ['a 2 vs 2', ['inferno', 'shroud', 'inferno', 'shroud']],
   ] as const) {
     it(`${name}: every seat's ultimate plays on the server and on every phone, together`, async () => {
