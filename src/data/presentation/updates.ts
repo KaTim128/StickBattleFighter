@@ -11,6 +11,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    date: '13/12/2026',
+    title: 'Ground Wall pushes furniture; rockier stone',
+    items: [
+      'Quarrion Ground Wall: when his punch sends it sliding, light furniture (chairs, bins, small tables) is carried along ahead of it and heavier pieces are jolted only slightly.',
+      'If a piece is too heavy to push, the stretch of wall in front of it breaks away into rubble and the rest of the wall keeps going. Furniture can no longer stop the whole wall; solid walls and the arena edge still do.',
+      'The Ground Wall, Seismic Fist, Mountain Grip and ultimate pillars are now uneven, craggy rock with jagged crests, solid all the way through, rising out of cracked and heaved ground instead of plain blocks.',
+    ],
+  },
+  {
     date: '12/12/2026',
     title: 'Quarrion kung-fu style',
     items: [

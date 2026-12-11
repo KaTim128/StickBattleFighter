@@ -26,6 +26,14 @@ export const PILLAR_STAND_S = 0.7;
 export const PILLAR_SINK_S = 0.4;
 /** Height the cannon rocks hang at, metres. */
 export const ROCK_HOVER_M = 1.15;
+/** How far ahead of its front face a sliding wall looks for furniture, metres. */
+const FURNITURE_LOOKAHEAD_M = 0.35;
+/** Extra stone broken away either side of furniture it cannot carry, metres. */
+const CUT_MARGIN_M = 0.3;
+/** A piece of wall narrower than this is rubble, not a wall. */
+const MIN_PIECE_M = 0.6;
+/** The share of a wall's blow that jolts furniture it breaks around: heavy things move only slightly. */
+const FURNITURE_JOLT_SHARE = 0.25;
 
 export interface StoneWall {
   readonly id: string;
@@ -39,6 +47,8 @@ export interface StoneWall {
   readonly dirY: number;
   hp: number;
   readonly maxHp: number;
+  /** How wide this piece is: the spec's width, or less once a section has broken away (owner, 12/12/2026). */
+  widthM: number;
   ageS: number;
   phase: 'rise' | 'stand' | 'slide' | 'crumble';
   /** Direction and distance of the push now under way. */
@@ -258,6 +268,7 @@ export class StoneWorld {
           dirY: dir.y,
           hp: d.hp,
           maxHp: d.hp,
+          widthM: d.widthM,
           ageS: 0,
           phase: 'rise',
           slideX: dir.x,
@@ -471,7 +482,7 @@ export class StoneWorld {
       x: w.x,
       y: w.y,
       halfD: w.spec.thicknessM / 2,
-      halfW: w.spec.widthM / 2,
+      halfW: w.widthM / 2,
       angleRad: Math.atan2(w.dirY, w.dirX),
     });
   }
@@ -485,7 +496,7 @@ export class StoneWorld {
   /** Bodies caught where a wall appears are set down just outside it (they are not crushed). */
   private shoveAway(w: StoneWall, host: AbilityHost): void {
     const hd = w.spec.thicknessM / 2;
-    const hw = w.spec.widthM / 2;
+    const hw = w.widthM / 2;
     for (const f of host.fighters()) {
       if (!f.hittable) continue;
       if (boxDistance(w.x, w.y, w.dirX, w.dirY, hd, hw, f.x, f.y) >= f.radiusM) continue;
@@ -509,7 +520,7 @@ export class StoneWorld {
     for (const w of this.walls) {
       if (w.phase === 'crumble') continue;
       const hd = w.spec.thicknessM / 2;
-      const hw = w.spec.widthM / 2;
+      const hw = w.widthM / 2;
       let reached = false;
       for (let i = 0; i <= 6 && !reached; i++) {
         const t = i / 6;
@@ -567,7 +578,7 @@ export class StoneWorld {
       sfx: w.def.sfx.release,
       x: w.x,
       y: w.y,
-      radiusM: w.spec.widthM * 0.6,
+      radiusM: w.widthM * 0.6,
     });
   }
 
@@ -576,7 +587,7 @@ export class StoneWorld {
     for (const w of this.walls) {
       if (w.phase === 'crumble' || w.casterId === shooterId) continue;
       const hd = w.spec.thicknessM / 2;
-      const hw = w.spec.widthM / 2;
+      const hw = w.widthM / 2;
       let reached = false;
       for (let i = 0; i <= 8 && !reached; i++) {
         const t = i / 8;
@@ -608,19 +619,38 @@ export class StoneWorld {
     if (w.phase !== 'slide') return false;
     const step = d.pushSpeedMps * dtS;
     const hd = d.thicknessM / 2;
-    const hw = d.widthM / 2;
+    let hw = w.widthM / 2;
     // Its own solid is lifted while it looks ahead, or the rays would start inside it and report it blocked at once.
     host.solid?.(w.id, null);
-    // Its front face meets a wall, furniture or the edge of the arena: the run ends there.
+    // Its front face meets a wall or the edge of the arena: the run ends there. Furniture never ends it (owner, 12/12/2026): light pieces are
+    // carried along, heavier ones make the section in front of them break away so the rest keeps going.
     const face = { x: w.x + w.slideX * hd, y: w.y + w.slideY * hd };
     let clear = true;
     for (const side of [-0.85, 0, 0.85]) {
       const from = { x: face.x - w.slideY * hw * side, y: face.y + w.slideX * hw * side };
       const to = { x: from.x + w.slideX * (step + 0.12), y: from.y + w.slideY * (step + 0.12) };
-      if (host.blocked(from, to) !== null) clear = false;
+      if (host.blocked(from, to, false) !== null) clear = false;
     }
     const ahead = { x: w.x + w.slideX * (hd + step), y: w.y + w.slideY * (hd + step) };
-    if (host.standable && !host.standable(ahead)) clear = false;
+    if (host.standable && !host.standable(ahead, false)) clear = false;
+    if (clear && host.shove) {
+      const reachM = hd + step + FURNITURE_LOOKAHEAD_M;
+      const stays = host.shove(
+        {
+          x: w.x + w.slideX * (reachM - hd) * 0.5,
+          y: w.y + w.slideY * (reachM - hd) * 0.5,
+          halfD: (reachM + hd) / 2,
+          halfW: hw,
+          angleRad: Math.atan2(w.slideY, w.slideX),
+        },
+        { x: w.slideX, y: w.slideY },
+        d.pushSpeedMps,
+      );
+      if (stays.length > 0) {
+        if (!this.breakAway(w, stays, host)) return false;
+        hw = w.widthM / 2;
+      }
+    }
     // Whoever the front face runs into takes the push once.
     for (const f of this.enemies(w.casterId, host)) {
       if (w.struck.has(f.id)) continue;
@@ -657,6 +687,80 @@ export class StoneWorld {
     }
     if (w.pushedM >= d.pushM) w.phase = 'stand';
     return false;
+  }
+
+  /**
+   * The wall runs into furniture it cannot carry (owner, 12/12/2026): the stretch of wall in front of each such piece breaks off into rubble, the
+   * furniture is jolted a little by the blow, and what is left of the wall (one piece each side) carries on. Returns false if nothing was left (it crumbles).
+   */
+  private breakAway(w: StoneWall, stays: readonly { x: number; y: number; r: number }[], host: AbilityHost): boolean {
+    const hw = w.widthM / 2;
+    const cuts: [number, number][] = [];
+    for (const p of stays) {
+      const a = this.local(w, p.x, p.y).across;
+      cuts.push([a - p.r - CUT_MARGIN_M, a + p.r + CUT_MARGIN_M]);
+      host.hitEnvironment(
+        w.casterId,
+        { x: p.x, y: p.y },
+        p.r + 0.1,
+        {
+          ...w.def.payload,
+          damage: w.def.payload.damage * FURNITURE_JOLT_SHARE,
+          strength: w.def.payload.strength * FURNITURE_JOLT_SHARE,
+        },
+        { x: w.slideX, y: w.slideY },
+        true,
+      );
+      host.emit({
+        kind: 'impact',
+        ability: w.def.id,
+        look: w.def.look,
+        vfx: w.def.vfx,
+        sfx: w.def.sfx.impact,
+        x: p.x - w.slideX * 0.4,
+        y: p.y - w.slideY * 0.4,
+        radiusM: Math.max(0.8, p.r + CUT_MARGIN_M),
+      });
+    }
+    cuts.sort((a, b) => a[0] - b[0]);
+    const keep: [number, number][] = [];
+    let from = -hw;
+    for (const [c0, c1] of cuts) {
+      if (c0 > from) keep.push([from, Math.min(c0, hw)]);
+      from = Math.max(from, c1);
+    }
+    if (from < hw) keep.push([from, hw]);
+    const pieces = keep.filter(([a, b]) => b - a >= MIN_PIECE_M);
+    if (pieces.length === 0) {
+      this.breakWall(w, host);
+      return false;
+    }
+    const sx = -w.slideY;
+    const sy = w.slideX;
+    const total = w.widthM;
+    const base = { x: w.x, y: w.y };
+    const mk = (a: number, b: number, id: string): StoneWall => ({
+      ...w,
+      id,
+      x: base.x + sx * ((a + b) / 2),
+      y: base.y + sy * ((a + b) / 2),
+      widthM: b - a,
+      hp: (w.hp * (b - a)) / total,
+      struck: new Set(w.struck),
+    });
+    host.solid?.(w.id, null);
+    const first = pieces[0]!;
+    const shaped = mk(first[0], first[1], w.id);
+    w.x = shaped.x;
+    w.y = shaped.y;
+    w.widthM = shaped.widthM;
+    w.hp = shaped.hp;
+    for (const [a, b] of pieces.slice(1)) {
+      const piece = mk(a, b, `${w.id}-${++this.seq}`);
+      this.walls.push(piece);
+      this.syncSolid(piece, host);
+    }
+    return true;
   }
 
   // ------------------------------------------------------------------ rocks

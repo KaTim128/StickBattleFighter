@@ -99,8 +99,18 @@ export interface AbilityHost {
    * `halfD` deep and `halfW` wide (half extents, metres). Optional.
    */
   solid?(id: string, box: { x: number; y: number; halfD: number; halfW: number; angleRad: number } | null): void;
-  /** Fraction 0..1 along the segment where a wall, door or furniture blocks it, or null. */
-  blocked(from: Vec2, to: Vec2): number | null;
+  /** Fraction 0..1 along the segment where a wall, door or furniture blocks it, or null. `furniture` false: only walls and doors count. */
+  blocked(from: Vec2, to: Vec2, furniture?: boolean): number | null;
+  /**
+   * Quarrion's Ground Wall meets furniture: every prop inside the oriented box (`x`,`y` centre, `halfD` along `angleRad`, `halfW` across) is shoved
+   * along `dir`. Light ones are carried along at `speedMps`; the ones too heavy to carry (or fixed) stay and come back as centre and radius, so the
+   * wall can break that section away. Optional.
+   */
+  shove?(
+    box: { x: number; y: number; halfD: number; halfW: number; angleRad: number },
+    dir: Vec2,
+    speedMps: number,
+  ): { x: number; y: number; r: number }[];
   /** Where a caster stands now. */
   position(casterId: string): Vec2;
   /** Drive a caster's body this step (dash or leap), or release it (null). Height lifts it off the floor. */
@@ -149,7 +159,7 @@ export interface AbilityHost {
   /** Telekinetic Toss: raise the nearest prop within reach where it stands and throw it at the opponent; false if there is none. */
   telekineticToss?(casterId: string, spec: TossDelivery): boolean;
   /** Can a body stand here (inside the arena, clear of walls and furniture)? Optional (everywhere counts when absent). */
-  standable?(at: Vec2): boolean;
+  standable?(at: Vec2, furniture?: boolean): boolean;
   /** The size of the arena floor, metres (a flying creature stays inside it). Optional (unbounded when absent). */
   bounds?(): { readonly w: number; readonly h: number };
   /** Is the caster holding an object, fully lifted? (Spin Cycle's object form.) Optional. */

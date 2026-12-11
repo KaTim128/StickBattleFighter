@@ -6,6 +6,7 @@ import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { loadCharacter } from '../../../src/characters/load';
 import { SceneManager } from '../../../src/core/scene';
 import { QUARRION_KIT } from '../../../src/data/abilities/quarrion';
+import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
@@ -15,10 +16,10 @@ const GROUND = { airborne: false, falling: false, forward: false };
 const KIT: AbilityKit = QUARRION_KIT;
 
 /** Quarrion in the real fight scene against a chosen opponent, with the scene rendered every frame (so the stone drawer runs too). */
-async function setup(opponent = 'training-dummy', gap = 7, y = 13) {
+async function setup(opponent = 'training-dummy', gap = 7, y = 13, extra: Partial<ArenaLayout> = {}) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
-    { ...TRAINING_YARD, playerStart: { x: 10, y }, dummyStart: { x: 10 + gap, y } },
+    { ...TRAINING_YARD, ...extra, playerStart: { x: 10, y }, dummyStart: { x: 10 + gap, y } },
     new Container(),
     intents,
     () => ({ width: 1280, height: 720 }),
@@ -120,6 +121,44 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       expect(wall.pushedM).toBeGreaterThan(1);
       scenes.clear();
     });
+
+    it('furniture never stops the sliding wall: a light chair is carried along, a heavy cabinet breaks the section in front of it away and the rest carries on', async () => {
+      const arena: Partial<ArenaLayout> = {
+        props: [
+          { kind: 'office-chair', x: 16.5, y: 17.9 },
+          { kind: 'cabinet', x: 16.5, y: 16.8 },
+        ],
+      };
+      const { run, stone, me, foe, release, scenes, scene } = await setup('training-dummy', 14, 16.8, arena);
+      void foe;
+      release(KIT.a1, { x: me.x + 5, y: me.y });
+      run(0.5);
+      const wall = stone.walls[0]!;
+      const fullWidth = wall.widthM;
+      wall.x = 12.5;
+      wall.y = 16.8;
+      me.placeAt({ x: 11.5, y: wall.y });
+      Object.assign(me.aim, { x: 1, y: 0 });
+      me.combo.press(GROUND);
+      run(0.4);
+      expect(wall.phase).toBe('slide');
+      run(2);
+      const chair = scene.props!.props.find((p) => p.placement.kind === 'office-chair')!;
+      const cabinet = scene.props!.props.find((p) => p.placement.kind === 'cabinet')!;
+      // The wall went past both, so furniture did not end its run.
+      const farthest = Math.max(...stone.walls.map((w) => w.x));
+      expect(farthest).toBeGreaterThan(17.5);
+      // The chair (12 kg) was pushed ahead of the wall; the cabinet (60 kg) stayed within a metre of where it stood.
+      expect(chair.pose.x).toBeGreaterThan(17);
+      expect(Math.abs(cabinet.pose.x - 16.5)).toBeLessThan(1);
+      // The wall split round the cabinet: more than one piece, each narrower than the original, none overlapping the cabinet.
+      expect(stone.walls.length).toBeGreaterThan(1);
+      for (const w of stone.walls) {
+        expect(w.widthM).toBeLessThan(fullWidth);
+        expect(w.widthM).toBeGreaterThanOrEqual(0.6);
+      }
+      scenes.clear();
+    }, 60_000);
 
     it('is destroyed by an enemy melee blow too (counterplay: break it)', async () => {
       const { run, stone, me, foe, abilities, release, scenes } = await setup('training-dummy', 9);

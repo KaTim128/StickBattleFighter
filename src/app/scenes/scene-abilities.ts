@@ -83,7 +83,7 @@ export class SceneAbilities implements AbilityHost {
   /** Moves a caster to the nearest free spot (set by the scene, which owns the physics). */
   teleportSource: (f: FighterEntity, to: Vec2) => Vec2 | null = () => null;
   /** Can a body stand at this spot (inside the arena, clear of walls and furniture)? Set by the scene, which owns the physics. */
-  standableSource: (at: Vec2) => boolean = () => true;
+  standableSource: (at: Vec2, furniture?: boolean) => boolean = () => true;
   /** Mirror Act: turns the caster into a copy of its opponent (set by the scene, which owns the fighters). */
   mirrorSource: (f: FighterEntity, spec: MirrorDelivery) => boolean = () => false;
   /** Raises a caster's minions (set by the scene, which owns the fighters). */
@@ -604,8 +604,29 @@ export class SceneAbilities implements AbilityHost {
     );
   }
 
-  blocked(from: Vec2, to: Vec2): number | null {
-    return this.physics.castWorldRay(from, to)?.fraction ?? null;
+  blocked(from: Vec2, to: Vec2, furniture = true): number | null {
+    return this.physics.castWorldRay(from, to, furniture)?.fraction ?? null;
+  }
+
+  shove(
+    box: { x: number; y: number; halfD: number; halfW: number; angleRad: number },
+    dir: Vec2,
+    speedMps: number,
+  ): { x: number; y: number; r: number }[] {
+    const c = Math.cos(box.angleRad);
+    const s = Math.sin(box.angleRad);
+    return (
+      this.props?.shove(
+        (r) => {
+          const px = (r.x0 + r.x1) / 2 - box.x;
+          const py = (r.y0 + r.y1) / 2 - box.y;
+          const reach = Math.max(r.x1 - r.x0, r.y1 - r.y0) / 2;
+          return Math.abs(px * c + py * s) <= box.halfD + reach && Math.abs(-px * s + py * c) <= box.halfW + reach;
+        },
+        dir,
+        speedMps,
+      ) ?? []
+    );
   }
 
   steer(casterId: string, fresh: boolean): Vec2 | null {
@@ -759,8 +780,8 @@ export class SceneAbilities implements AbilityHost {
     return this.boundsSource();
   }
 
-  standable(at: Vec2): boolean {
-    return this.standableSource(at);
+  standable(at: Vec2, furniture = true): boolean {
+    return this.standableSource(at, furniture);
   }
 
   burnFighter(targetId: string, burn: Burn): void {

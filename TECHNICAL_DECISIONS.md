@@ -2016,3 +2016,11 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Strike clips `quarrion.jab/cross/hook/slam/maul/stomp` rewritten as open-palm thrusts, tiger-claw sweep, two-palm drive, spinning elbow and flying kick. Presentation only: hit timing and reach unchanged, no protocol bump.
 - Select-screen stance updated; `tests/unit/animation/kung-fu.test.ts` guards the style mapping and bent arms.
 - Not verified: real phones. Cast poses in `ability-poses.ts` still use the older stance.
+
+### TD-261 (13/12/2026): Ground Wall pushes furniture by weight and breaks around what it cannot move; natural rock visuals
+- Owner request: furniture must never stop a sliding Ground Wall; light pieces are pushed aside, heavier ones move slightly, and a section the wall cannot push breaks away while the rest continues.
+- `AbilityHost.blocked`/`standable` take an optional `furniture` flag (default true, so every other caller is unchanged); the wall passes false, so only world walls, doors and the arena edge end its run. New optional host hook `shove(box, dir, speedMps)` (`SceneAbilities` to `ArenaProps.shove`): movable props up to `SHOVE_FULL_KG` (40 kg) are carried at the wall's speed; heavier or fixed props come back as centre and radius.
+- `StoneWall` gains its own `widthM`. `StoneWorld.breakAway` cuts the stretch in front of each prop it cannot carry (prop radius plus 0.3 m), keeps the rest as separate pieces (new ids `<wall>-<n>`, hit points shared by width, pieces under 0.6 m are rubble), jolts the prop with a quarter of the wall's blow and emits an impact at the cut. If nothing is left the wall crumbles.
+- Visuals (`stone-vfx.ts`): the Ground Wall, Seismic Fist forearm, Mountain Grip and the ultimate's pillars are drawn with the same craggy, solid `rockWall` build as Ground Step (seeded, no flicker), rising out of a new `groundBreak` (heaved earth skirt, jagged floor cracks, chips). Fist knuckles are irregular chunks. The old box `prism` is gone.
+- `PROTOCOL_VERSION` 31 to 32 (the wall's run and furniture now change the simulation).
+- Not verified: other stone abilities against furniture, a two-player online match, real phones, the House arena with a full set of furniture.

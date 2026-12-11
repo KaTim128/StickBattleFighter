@@ -127,6 +127,8 @@ export function restingRoll(roll: number): number {
 
 /** Push per unit of blow strength (N·s). A heavy finisher (720) sends a 12 kg chair off at ~3 m/s. */
 const IMPULSE_PER_STRENGTH = 0.05;
+/** The heaviest prop the Ground Wall carries along; anything heavier makes that section of the wall break away. */
+export const SHOVE_FULL_KG = 40;
 /** A knocked-back body only damages the same prop again after this long (sliding along it is one blow). */
 const REHIT_S = 0.3;
 /** Planted again once slower than this for SETTLE_S. */
@@ -364,6 +366,35 @@ export class ArenaProps {
       if (this.applyHit(prop, hit)) broke++;
     }
     return { hit: n, broke };
+  }
+
+  /**
+   * Quarrion's sliding Ground Wall meets furniture (owner, 12/12/2026): a movable prop light enough (up to `SHOVE_FULL_KG`) is carried along at the
+   * wall's speed; anything heavier or fixed stays put, and comes back (centre and radius) so the wall can break that section away.
+   */
+  shove(
+    touches: (rect: ArenaProp['rect']) => boolean,
+    dir: Vec2,
+    speedMps: number,
+  ): { x: number; y: number; r: number }[] {
+    const stays: { x: number; y: number; r: number }[] = [];
+    if (this.frozen) return stays;
+    for (const prop of this.props) {
+      if (!prop.hittable || !prop.body || !touches(prop.rect)) continue;
+      const { x, y } = prop.pose;
+      const r = Math.max(prop.size.w, prop.size.d) / 2;
+      if (!prop.kind.movable || prop.kind.massKg > SHOVE_FULL_KG) {
+        stays.push({ x, y, r });
+        continue;
+      }
+      if (!prop.awake) {
+        prop.awake = true;
+        this.physics.setPropAwake(prop.body, true);
+      }
+      prop.resetSettle();
+      prop.body.setLinvel({ x: dir.x * speedMps, y: dir.y * speedMps }, true);
+    }
+    return stays;
   }
 
   /** True while time is stopped: blows are held, not applied (see `freeze`). */

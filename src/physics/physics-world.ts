@@ -231,14 +231,14 @@ export class PhysicsWorld {
    * True if a circle of `radiusM` at `at` overlaps no wall, door or furniture (somewhere a summoned
    * minion can stand, owner 12/11/2026).
    */
-  isFree(at: Vec2, radiusM: number): boolean {
+  isFree(at: Vec2, radiusM: number, furniture = true): boolean {
     const RAPIER = rapier();
     const hit = this.world.intersectionWithShape(
       at,
       0,
       new RAPIER.Ball(radiusM),
       undefined,
-      groups(0xffff, GROUP.WORLD | GROUP.FURNITURE),
+      groups(0xffff, GROUP.WORLD | (furniture ? GROUP.FURNITURE : 0)),
     );
     return hit === null || hit === undefined;
   }

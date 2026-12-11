@@ -1506,7 +1506,7 @@ export class FightArenaScene implements ArenaScene {
         y: f.y - headTop(f),
         amount: 0,
       });
-    this.abilities.standableSource = (p) => this.standableAt(p);
+    this.abilities.standableSource = (p, furniture) => this.standableAt(p, furniture);
     this.abilities.onTimeStop = (casterId, on) => (on ? this.beginTimeStop(casterId) : this.endTimeStop());
     this.view = buildArenaView(arena);
     this.debrisView = new DebrisView(this.view.actors);
@@ -2913,9 +2913,9 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** Can a body stand here: inside the arena, clear of walls and furniture (Crystal Groundstrike keeps its zones on usable ground). */
-  private standableAt(p: { x: number; y: number }): boolean {
+  private standableAt(p: { x: number; y: number }, furniture = true): boolean {
     const r = 0.5;
-    return this.onFloor(p, r) && (this.physics?.isFree(p, r) ?? true);
+    return this.onFloor(p, r) && (this.physics?.isFree(p, r, furniture) ?? true);
   }
 
   /**
