@@ -1,6 +1,9 @@
 {
   "version": 1,
   "entries": {
+    "ability:deathMark:desc": "Marks the nearest enemy with a red symbol and crouches to stalk it for 4 seconds. If he is hit, or attacks, the stalk breaks. Otherwise his eyes glow red and his next successful attack deals triple damage.",
+    "mode:battle:desc": "",
+    "mode:more:desc": "",
     "mode:tournament:desc": "A knockout bracket of 4 to 16 fighters. Win every round to be crowned champion!"
   }
 }
