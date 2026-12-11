@@ -89,6 +89,9 @@
       },
       "stats": {
         "defence": 1.3,
+        "maxHp": 1450,
+        "objects.maxLiftKg": 70,
+        "objects.throwPower": 1.9,
         "power": 1.1
       }
     },
