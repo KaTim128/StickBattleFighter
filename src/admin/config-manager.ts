@@ -5,6 +5,7 @@ import { countChanges, type GameConfig, mergeConfig, serializeConfig } from '../
 import type { ConfigPublisher, PublicVersion } from '../config/publish-client';
 import { SETTING_DEFAULTS, SETTINGS, type SettingDef, throwTuningWith } from '../config/settings-registry';
 import { validateThrowTuning } from '../data/objects/throw-damage';
+import { gameConfirm } from '../interface/game-dialog';
 import { infoButton } from '../interface/info-button';
 import { type ConfigPage, type ConfigPageId, neighbour, pagesFor, splitItemLabel } from './config-pages';
 import { PAGE_HELP, STEP_HELP, settingHelp } from './help-text';
@@ -224,15 +225,15 @@ export class ConfigManager {
       'Discard edits',
       () => {
         if (!this.draft.size) return;
-        if (
-          !window.confirm(
-            `Throw away ${this.draft.size} typed value${this.draft.size === 1 ? '' : 's'} that are not saved yet?`,
-          )
-        )
-          return;
-        this.draft.clear();
-        this.o.say('The typed values were discarded. Nothing saved was changed.');
-        this.o.rerender();
+        void gameConfirm(
+          `Throw away ${this.draft.size} typed value${this.draft.size === 1 ? '' : 's'} that are not saved yet?`,
+          { title: 'Discard edits', confirmLabel: 'Discard', danger: true },
+        ).then((ok) => {
+          if (!ok) return;
+          this.draft.clear();
+          this.o.say('The typed values were discarded. Nothing saved was changed.');
+          this.o.rerender();
+        });
       },
       'ac-btn cm-discard',
     );
@@ -515,17 +516,17 @@ export class ConfigManager {
           `${c.label} · ${new Date(c.savedAt).toLocaleString('en-GB')} · ${countChanges(c.config)} values`,
         ),
         btn('Restore', () => {
-          if (
-            !window.confirm(
-              'Restore this checkpoint as your local changes? The state it replaces is kept, so you can undo this.',
-            )
-          )
-            return;
-          this.store.restoreCheckpoint(c.id);
-          this.draft.clear();
-          this.o.onChange();
-          this.o.say('Restored as your local changes. Nothing was published.');
-          this.o.rerender();
+          void gameConfirm(
+            'Restore this checkpoint as your local changes? The state it replaces is kept, so you can undo this.',
+            { title: 'Restore checkpoint', confirmLabel: 'Restore' },
+          ).then((ok) => {
+            if (!ok) return;
+            this.store.restoreCheckpoint(c.id);
+            this.draft.clear();
+            this.o.onChange();
+            this.o.say('Restored as your local changes. Nothing was published.');
+            this.o.rerender();
+          });
         }),
       );
       d.append(row);
@@ -534,19 +535,19 @@ export class ConfigManager {
       btn(
         'Discard all local changes',
         () => {
-          if (
-            !window.confirm(
-              'Discard every local change? This browser goes back to the public config (the changes stay in the checkpoint list).',
-            )
-          )
-            return;
-          this.store.discardLocal();
-          this.draft.clear();
-          this.o.onChange();
-          this.o.say(
-            'Local changes discarded (they stay in the checkpoint list, so they can be restored). This browser plays the public config again.',
-          );
-          this.o.rerender();
+          void gameConfirm(
+            'Discard every local change? This browser goes back to the public config (the changes stay in the checkpoint list).',
+            { title: 'Discard all local changes', confirmLabel: 'Discard all', danger: true },
+          ).then((ok) => {
+            if (!ok) return;
+            this.store.discardLocal();
+            this.draft.clear();
+            this.o.onChange();
+            this.o.say(
+              'Local changes discarded (they stay in the checkpoint list, so they can be restored). This browser plays the public config again.',
+            );
+            this.o.rerender();
+          });
         },
         'ac-btn ac-danger',
       ),

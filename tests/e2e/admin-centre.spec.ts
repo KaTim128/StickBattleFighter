@@ -61,22 +61,18 @@ test('typed lore text is guarded; a saved edit shows on the Dashboard as an unpu
   await box.fill('A brand new line of lore for the guard test.');
 
   // Leaving with unsaved text asks first; dismissing keeps the text and the workspace.
-  const asked: string[] = [];
-  page.once('dialog', (d) => {
-    asked.push(d.message());
-    void d.dismiss();
-  });
   await page.locator('.ac-back').click();
-  expect(asked).toEqual(['Discard unsaved lore text?']);
+  await expect(page.locator('.gd-message')).toHaveText('Discard unsaved lore text?');
+  await page.locator('.gd-cancel').click();
   await expect(page.locator('.ac-tab.on')).toHaveText('Lore & Content');
   await expect(box).toHaveValue('A brand new line of lore for the guard test.');
 
   // The same goes for the ✕ and for another workspace.
-  page.once('dialog', (d) => void d.dismiss());
   await page.locator('.ac-close').click();
+  await page.locator('.gd-cancel').click();
   await expect(page.locator('.admin-console')).toBeVisible();
-  page.once('dialog', (d) => void d.dismiss());
   await rail(page, 'Admin Tools').click();
+  await page.locator('.gd-cancel').click();
   await expect(page.locator('.ac-tab.on')).toHaveText('Lore & Content');
 
   // Saving makes the text a temporary edit, which is safe to leave with no question.
@@ -91,7 +87,7 @@ test('typed lore text is guarded; a saved edit shows on the Dashboard as an unpu
   await rail(page, 'Lore & Content').click();
   await page.locator('.ac-body summary').first().click();
   await page.locator('.ac-body textarea').first().fill('Another unsaved line.');
-  page.once('dialog', (d) => void d.accept());
   await page.locator('.ac-back').click();
+  await page.locator('.gd-ok').click();
   await expect(page.locator('.ac-tab.on')).toHaveText('Dashboard');
 });

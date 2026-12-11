@@ -408,6 +408,8 @@ interface FlurryAction {
   /** For the animation: an enemy is in reach, and he is walking. */
   engaged: boolean;
   moving: boolean;
+  /** A blow of this flurry has hit someone (a cartwheel's follow-up kicks wait for it). */
+  connected: boolean;
 }
 
 /** A parry stance up (see `ParryDelivery`): the next attack from the front is deflected and answered. */
@@ -1582,6 +1584,7 @@ export class AbilityWorld {
           blowS: 0,
           engaged: true,
           moving: false,
+          connected: false,
         });
         break;
       case 'parry': {
@@ -3063,7 +3066,12 @@ export class AbilityWorld {
       host.face?.(a.casterId, a.face);
     }
     while (a.next < d.hits.length && a.blowS >= d.hits[a.next]!.atS) {
-      this.flurryBlow(a, d.hits[a.next]!, host);
+      const blow = d.hits[a.next]!;
+      if (blow.needsHit && !a.connected) {
+        a.next++; // the cartwheel found nobody: this kick is never thrown
+        continue;
+      }
+      this.flurryBlow(a, blow, host);
       a.lastHit = a.next;
       a.sinceHitS = 0;
       a.next++;
@@ -3076,7 +3084,14 @@ export class AbilityWorld {
     }
     // A guarding flurry only walks while he is steered; without input he holds his ground.
     if (d.engageM !== undefined && !a.moving) speed = 0;
-    host.drive(a.casterId, speed > 0 ? { x: a.dir.x * speed, y: a.dir.y * speed } : { x: 0, y: 0 }, 0);
+    // A cartwheel rolls along the way she faces (towards the enemy) and stops dead where it connects.
+    let way = a.dir;
+    if (d.cartwheel) {
+      way = a.face;
+      speed = !a.connected && a.blowS < d.cartwheel.travelS ? d.moveSpeedMps : 0;
+    }
+    host.drive(a.casterId, speed > 0 ? { x: way.x * speed, y: way.y * speed } : { x: 0, y: 0 }, 0);
+    if (d.cartwheel && !a.connected && a.blowS >= d.cartwheel.missEndS) return true;
     return a.ageS >= d.durationS;
   }
 
@@ -3121,6 +3136,7 @@ export class AbilityWorld {
       const away = h.shape === 'cone' || gap < 1e-6 ? aim : { x: vx / gap, y: vy / gap };
       if (!this.hit(host, a.casterId, f.id, payload, away, a.def.look?.hitFlash)) continue;
       any = true;
+      a.connected = true;
       if (lift) this.beginLift(a.casterId, a.def, away, f, { ...lift, immuneS: 0 }, host);
       host.emit({
         kind: 'impact',
@@ -3467,7 +3483,10 @@ export class AbilityWorld {
         vfx: 'heart-burst',
         payload: { ...d.heart.blast, sure: true },
       };
-      this.blast(h.casterId, burst, { x: target.x, y: target.y }, d.heart.radiusM, host);
+      // The clinging target sits at the centre, so its push comes from the one who blew the kiss.
+      const from = host.position(h.casterId);
+      const outward = norm({ x: target.x - from.x, y: target.y - from.y });
+      this.blast(h.casterId, burst, { x: target.x, y: target.y }, d.heart.radiusM, host, undefined, outward);
     }
   }
 
@@ -4647,6 +4666,8 @@ export class AbilityWorld {
     radiusM: number,
     host: AbilityHost,
     only?: ReadonlySet<string>,
+    /** A fighter standing exactly at the centre is pushed this way (Sweet Kiss's clinging heart: away from whoever blew it). */
+    centreDir?: Vec2,
   ): void {
     for (const f of host.fighters()) {
       if (this.friendly(f, casterId, host) || !f.hittable) continue;
@@ -4655,7 +4676,8 @@ export class AbilityWorld {
       if (dist > radiusM + f.radiusM) continue;
       // Closer to the centre of the blast hits harder (distance falloff, owner 11/11/2026).
       const payload = payloadAt(def.payload, dist, radiusM + f.radiusM);
-      this.hit(host, casterId, f.id, payload, norm({ x: f.x - at.x, y: f.y - at.y }), def.look?.hitFlash);
+      const away = centreDir && dist < 0.05 ? centreDir : norm({ x: f.x - at.x, y: f.y - at.y });
+      this.hit(host, casterId, f.id, payload, away, def.look?.hitFlash);
     }
     host.hitEnvironment(casterId, at, radiusM, def.payload, { x: 0, y: 0 }, false);
     host.emit({

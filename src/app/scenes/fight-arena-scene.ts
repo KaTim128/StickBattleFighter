@@ -1702,10 +1702,6 @@ export class FightArenaScene implements ArenaScene {
       f.burnTextS = Math.max(0, f.burnTextS - stepS);
       f.flashS = Math.max(0, f.flashS - stepS);
       f.shieldS = Math.max(0, f.shieldS - stepS);
-      if (f.sureNext) {
-        f.sureNext.leftS -= stepS;
-        if (f.sureNext.leftS <= 0) f.sureNext = null;
-      }
       if (f.tether) {
         f.tether.leftS -= stepS;
         if (f.tether.leftS <= 0 || f.combatant.isKo || f.tether.by.combatant.isKo) f.tether = null;
@@ -4036,7 +4032,7 @@ export class FightArenaScene implements ArenaScene {
       stunS?: number;
       noFlinch?: boolean;
       electric?: boolean;
-      /** Cannot be dodged (Sweet Kiss's burst); the follow-up after Lights Out sets it too. */
+      /** Cannot be dodged (Sweet Kiss's burst). */
       sure?: boolean;
     },
   ): boolean {
@@ -4082,8 +4078,6 @@ export class FightArenaScene implements ArenaScene {
     }
     // A charged Death Mark triples the attacker's next landed blow (owner, 20/11/2026).
     const markFactor = this.abilities?.world.markFactor(attacker.name) ?? 1;
-    // Lights Out: her next blow on a target she knocked out cannot be dodged, and that one blow spends it.
-    const followUp = attacker.sureNext?.target === target.name;
     const hpBefore = target.combatant.hp;
     const wasDown = target.combatant.state === 'knockdown';
     const result = target.combatant.receive(
@@ -4099,7 +4093,7 @@ export class FightArenaScene implements ArenaScene {
         fromFront,
         critRoll: this.rng(),
         staggers: staggers && !s.noFlinch,
-        ...(s.sure || followUp ? { sure: true } : {}),
+        ...(s.sure ? { sure: true } : {}),
       },
       attacker.def.stats.critChance,
       attacker.def.stats.critMultiplier,
@@ -4133,7 +4127,6 @@ export class FightArenaScene implements ArenaScene {
       this.acidCone(target, spit);
     }
     if (result.outcome === 'ignored') return false;
-    if (followUp) attacker.sureNext = null;
     // Mechanical Upgrade: his shoulder launchers took a share of that blow (they wear down; he is given the share back).
     if (!target.combatant.isKo && this.abilities) {
       const shared = this.abilities.world.launcherShare(target.name, hpBefore - target.combatant.hp);
@@ -6246,6 +6239,10 @@ export class FightArenaScene implements ArenaScene {
             : a > 0.4 && a < 0.78
               ? -((a - 0.4) / 0.38) * Math.PI * 2
               : 0;
+      } else if (kamawSpin && f.caster?.cast?.def.id === 'showstopper') {
+        // Showstopper: the cartwheel rolls the body (see `dodge.roll` below); the helicopter kick turns it on the spot, three times.
+        const a = kamawSpin.ageS;
+        f.view.spinAngle = a >= 0.8 && a < 1.5 ? ((a - 0.8) / 0.7) * 3 * Math.PI * 2 : 0;
       } else if (spinCycle?.phase === 'spin') {
         // Spin Cycle (Bohemeth): he turns on the spot as many times as the swing lasts, the swung fighter flying round with him.
         f.view.spinAngle = spinCycle.progress * spinCycle.turns * Math.PI * 2;
@@ -6308,6 +6305,10 @@ export class FightArenaScene implements ArenaScene {
         dodge.dash = { amount, dirX: sx, dirY: sy };
       }
     }
+    // Showstopper's cartwheel: two full turns of the body over the roll's first half-second, hands and heels touching the floor in turn.
+    const cartwheel = f.caster?.cast?.def.id === 'showstopper' ? this.abilities?.world.flurryOf(f.name) : null;
+    if (cartwheel && cartwheel.ageS < 0.72)
+      dodge.roll = Math.min(1, cartwheel.ageS / 0.72) * 2 - (cartwheel.ageS >= 0.36 ? 1 : 0);
     // Readable defence and status (PRS-5, PRS-6): a shield while guarding that flares on a block,
     // and stars circling the head while stunned.
     f.view.guard = c.state === 'guarding' ? 1 : 0;

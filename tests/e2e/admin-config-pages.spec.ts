@@ -81,13 +81,10 @@ test('closing with typed settings that are not Local Saved asks first; staying k
   await openConfig(page);
   await page.locator('.cm-step', { hasText: 'Combat' }).click();
   await page.locator('input[data-setting="clash.mashS"]').fill('8');
-  const asked: string[] = [];
-  page.once('dialog', (d) => {
-    asked.push(d.message());
-    void d.dismiss();
-  });
   await page.locator('.ac-close').click();
-  expect(asked.join()).toMatch(/Discard unsaved game setting/);
+  await expect(page.locator('.gd-message')).toContainText(/Discard unsaved game setting/);
+  await page.locator('.gd-cancel').click();
+  await expect(page.locator('.gd-panel')).toHaveCount(0);
   await expect(page.locator('.admin-console')).toBeVisible();
   await expect(page.locator('input[data-setting="clash.mashS"]')).toHaveValue('8');
   // Switching workspace is free: the typing waits in the Game Configuration pages.
@@ -95,8 +92,8 @@ test('closing with typed settings that are not Local Saved asks first; staying k
   await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
   await page.locator('.cm-step', { hasText: 'Combat' }).click();
   await expect(page.locator('input[data-setting="clash.mashS"]')).toHaveValue('8');
-  page.once('dialog', (d) => void d.accept());
   await page.locator('.ac-close').click();
+  await page.locator('.gd-ok').click();
   await expect(page.locator('.admin-console')).toBeHidden();
 });
 
@@ -134,11 +131,8 @@ test('Discard all local changes and Restore ask before they act', async ({ page 
   test.setTimeout(slow(90_000));
   await openConfig(page);
   await page.locator('.cm-step', { hasText: 'Restore' }).click();
-  let asked = '';
-  page.once('dialog', (d) => {
-    asked = d.message();
-    void d.dismiss();
-  });
   await page.locator('.ac-danger', { hasText: 'Discard all local changes' }).click();
-  expect(asked).toMatch(/Discard every local change/);
+  await expect(page.locator('.gd-message')).toContainText(/Discard every local change/);
+  await page.locator('.gd-cancel').click();
+  await expect(page.locator('.gd-panel')).toHaveCount(0);
 });

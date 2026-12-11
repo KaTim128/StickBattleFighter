@@ -1,5 +1,6 @@
 import type { solveSkeleton } from '../animation/skeleton';
 import { soundCatalogue } from '../audio/sound-catalogue';
+import { gameConfirm } from '../interface/game-dialog';
 import { type BuilderOptions, poseSvg } from './builder-pane';
 import {
   ABILITY_LABEL_MAX,
@@ -161,12 +162,16 @@ export class AbilityStudioPane {
           this.o.say(`${a.name} is equipped by ${users.join(', ')}. Change their abilities first.`);
           return;
         }
-        if (!window.confirm(`Delete ${a.name}?`)) return;
-        if (this.selected === a.id) this.selected = null;
-        this.commit(
-          list.filter((l) => l.id !== a.id),
-          true,
-          `Deleted ${a.name}.`,
+        void gameConfirm(`Delete ${a.name}?`, { title: 'Delete ability', confirmLabel: 'Delete', danger: true }).then(
+          (ok) => {
+            if (!ok) return;
+            if (this.selected === a.id) this.selected = null;
+            this.commit(
+              list.filter((l) => l.id !== a.id),
+              true,
+              `Deleted ${a.name}.`,
+            );
+          },
         );
       }),
     );
@@ -787,9 +792,7 @@ export class AbilityStudioPane {
       this.testBase = sel.value;
       this.o.rerender();
     });
-    const go = button('Test on the dummy', () => {
-      const notes = compileNotes(a);
-      if (notes.length && !window.confirm(`${notes.join('\n')}\n\nTest anyway?`)) return;
+    const startTest = (): void => {
       const f = this.benchFighter(a, sel.value);
       if (!f) {
         this.o.say('Could not set up the test fighter.');
@@ -801,6 +804,16 @@ export class AbilityStudioPane {
         return;
       }
       this.o.testFight(f.id);
+    };
+    const go = button('Test on the dummy', () => {
+      const notes = compileNotes(a);
+      if (!notes.length) return startTest();
+      void gameConfirm(`${notes.join('\n')}\n\nTest anyway?`, {
+        title: 'Before you test',
+        confirmLabel: 'Test anyway',
+      }).then((ok) => {
+        if (ok) startTest();
+      });
     });
     go.dataset.studio = 'test';
     row.append(el('label', 'ac-line', 'Test as'), sel, go);

@@ -14,7 +14,7 @@ export interface HeartView {
 
 /**
  * Crazella's shots, drawn from the ability world's state: Sweet Kiss's pink heart in flight, the horned red heart that clings and swells until it bursts,
- * Lights Out's tumbling cloth and Flying Handbag's spinning bag with its sharp contents. Flat shapes in the same units as the other projectile art.
+ * Flying Handbag's spinning bag with its sharp contents. Flat shapes in the same units as the other projectile art.
  */
 const OUTLINE = 0x3a1224;
 const PINK = 0xff6fa8;
@@ -50,7 +50,7 @@ const HEIGHT_M = 1.0;
 /** Draw this shot if it is one of Crazella's; false leaves it to the usual projectile art. */
 export function cheerProjectile(g: Graphics, P: Project, p: Projectile, t: number): boolean {
   const id = p.def.vfx;
-  if (id !== 'sweet-kiss' && id !== 'lights-out' && id !== 'flying-handbag') return false;
+  if (id !== 'sweet-kiss' && id !== 'flying-handbag') return false;
   const c = P(p.x, p.y, HEIGHT_M);
   if (id === 'sweet-kiss') {
     p.trail.forEach((q, i) => {
@@ -61,23 +61,6 @@ export function cheerProjectile(g: Graphics, P: Project, p: Projectile, t: numbe
     const pulse = 1 + 0.12 * Math.sin(t * 22);
     g.circle(c.x, c.y, 0.5 * pulse).fill({ color: PINK, alpha: 0.22 });
     heart(g, c, 0.36 * pulse, PINK, Math.sin(t * 9) * 0.25);
-  } else if (id === 'lights-out') {
-    // A cloth: a flapping rectangle with a wavy hem, tumbling through the air.
-    const rot = t * 14;
-    const flap = Math.sin(t * 30) * 0.08;
-    const half = 0.34;
-    const pts: number[] = [];
-    for (const [x, y] of [
-      [-half, -half * 0.7],
-      [half, -half * 0.7 + flap],
-      [half, half * 0.7 - flap],
-      [-half, half * 0.7],
-    ] as const) {
-      pts.push(c.x + x * Math.cos(rot) - y * Math.sin(rot), c.y + x * Math.sin(rot) + y * Math.cos(rot));
-    }
-    g.poly(pts).fill(0xf4e3ee);
-    g.poly(pts).stroke({ width: 0.035, color: OUTLINE, join: 'round' });
-    g.moveTo(pts[0]!, pts[1]!).lineTo(pts[4]!, pts[5]!).stroke({ width: 0.03, color: 0xd99ab8 });
   } else {
     // The handbag: a pink body with a gold clasp, a strap, and blades and needles poking out of the top; it spins end over end.
     const rot = t * 17;

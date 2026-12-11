@@ -17,6 +17,7 @@ import {
   type MovesetProfile,
 } from '../characters/schema';
 import { validateCharacter } from '../characters/validate';
+import { gameAlert, gamePrompt } from '../interface/game-dialog';
 import { EFFECTS } from '../vfx/effects-library';
 import { CharacterPreview } from './preview';
 
@@ -119,12 +120,12 @@ function duplicate(fromId: string, newId: string, name: string): void {
   select(newId);
 }
 
-$('new').onclick = () => {
-  const id = prompt('New character id (lowercase, dashes):', 'new-fighter');
+$('new').onclick = async () => {
+  const id = await gamePrompt('New character id (lowercase, dashes):', 'new-fighter', { title: 'New character' });
   if (id && /^[a-z0-9-]+$/.test(id) && !library().characters[id]) duplicate(FALLBACK_CHARACTER, id, id);
 };
-$('duplicate').onclick = () => {
-  const id = prompt('Id for the copy:', `${selected}-copy`);
+$('duplicate').onclick = async () => {
+  const id = await gamePrompt('Id for the copy:', `${selected}-copy`, { title: 'Duplicate character' });
   if (id && /^[a-z0-9-]+$/.test(id) && !library().characters[id])
     duplicate(selected, id, `${library().characters[selected]!.displayName} copy`);
 };
@@ -635,7 +636,7 @@ function renderEditor(): void {
           selected = b.character.id as string;
           refresh();
         } catch (e) {
-          alert(`That is not valid JSON: ${(e as Error).message}`);
+          void gameAlert(`That is not valid JSON: ${(e as Error).message}`, { title: 'Cannot apply' });
         }
       };
       root.append(ta, apply);

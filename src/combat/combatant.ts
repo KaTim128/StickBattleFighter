@@ -98,7 +98,7 @@ export interface IncomingHit {
   readonly critRoll: number;
   /** False: the hit only damages, with no flinch or knockdown (a skeleton's blows; default true). */
   readonly staggers?: boolean;
-  /** The blow cannot be dodged: it lands even in a dodge's invulnerable moment (Crazella's Sweet Kiss burst and Lights Out follow-up). */
+  /** The blow cannot be dodged: it lands even in a dodge's invulnerable moment (Crazella's Sweet Kiss burst). */
   readonly sure?: boolean;
 }
 

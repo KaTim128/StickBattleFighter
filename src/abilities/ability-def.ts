@@ -128,11 +128,6 @@ export interface AbilityPayload {
    * works as usual; only the dodge is ignored.
    */
   readonly sure?: boolean;
-  /**
-   * Lights Out (Crazella): the target faints for `durationS` (cannot act), and for `followUpS` after it lands her next attack on that target cannot
-   * be dodged. The follow-up is spent by that one attack, and by running out.
-   */
-  readonly faint?: { readonly durationS: number; readonly followUpS: number };
   /** Deep cuts: the target bleeds (takes 10% more damage for 6 s, `BLEED`; Shroud's knife). */
   readonly bleed?: boolean;
   /** The bleeding also costs this much health per second while it lasts (Kamaw); it refreshes, never stacks. */
@@ -954,6 +949,8 @@ export interface WhirlDelivery {
  */
 export interface FlurryHit {
   readonly atS: number;
+  /** Only thrown when an earlier blow of this flurry has connected (the helicopter kick after a cartwheel that found its mark). */
+  readonly needsHit?: boolean;
   readonly shape: 'cone' | 'circle';
   readonly reachM: number;
   /** Half-angle of a cone, radians. */
@@ -1006,6 +1003,12 @@ export interface FlurryDelivery {
    */
   readonly engageM?: number;
   readonly leapSpeedMps?: number;
+  /**
+   * A travelling cartwheel (Stacey's Showstopper, owner 13/12/2026): she rolls along the way she faces (towards the enemy) at `moveSpeedMps` until `travelS`,
+   * and stops dead the moment one of her blows connects. The blows marked `needsHit` only follow if something has connected, so a cartwheel that finds
+   * nobody ends at `missEndS` and she recovers as from any ability.
+   */
+  readonly cartwheel?: { readonly travelS: number; readonly missEndS: number };
   /** Untouchable for this long from the start (Rawa's Langkah Payau: a low, evasive step). */
   readonly invulnerableS?: number;
   readonly hits: readonly FlurryHit[];

@@ -117,9 +117,9 @@
     },
     {
       "id": "cheer-stomp",
-      "displayName": "Heel stomp",
+      "displayName": "Stiletto stomp",
       "animationState": "DownwardAerialKick",
-      "category": "punch",
+      "category": "kick",
       "heavy": true,
       "aerial": true,
       "startupS": 0.14,
@@ -130,21 +130,21 @@
         "reachM": 1.0,
         "radiusM": 0.7
       },
-      "damage": 29,
-      "strength": 1040,
-      "knockbackMps": 6,
+      "damage": 38,
+      "strength": 1300,
+      "knockbackMps": 6.5,
       "lungeMps": 0,
       "moveFactor": 0.6,
-      "impact": "knuckle-heavy",
+      "impact": "kick",
       "shake": 0.4,
       "zoomPunch": 0.04,
-      "requires": ["canUseAerialPunches"]
+      "requires": ["canUseAerialKicks"]
     },
     {
       "id": "cheer-maul",
-      "displayName": "High kick",
+      "displayName": "Stiletto high kick",
       "animationState": "HeavyAttack",
-      "category": "punch",
+      "category": "kick",
       "heavy": true,
       "aerial": false,
       "startupS": 0.5,
@@ -155,15 +155,15 @@
         "reachM": 1.25,
         "radiusM": 0.7
       },
-      "damage": 36,
-      "strength": 1200,
-      "knockbackMps": 6,
+      "damage": 48,
+      "strength": 1500,
+      "knockbackMps": 8,
       "lungeMps": 0.5,
       "moveFactor": 0.15,
-      "impact": "knuckle-heavy",
+      "impact": "kick",
       "shake": 0.6,
       "zoomPunch": 0.055,
-      "requires": ["canPunch"],
+      "requires": ["canKick"],
       "groundBounce": true
     }
   ]

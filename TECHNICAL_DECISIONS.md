@@ -2071,3 +2071,10 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - Plain-language notes live in `src/admin/help-text.ts` and are shown by `src/interface/info-button.ts` (fixed-position popover, closes on outside click or Escape). A unit test requires a note for every setting and page and rejects programmer jargon.
 - Economy, Arena and Multiplayer workspaces were not created: no such settings exist and none were invented. Ability, Stats and AI hubs open the per-fighter settings screen (no tab deep link yet).
 - Presentation only, no `PROTOCOL_VERSION` change. Local Save, review, Public Save, restore and history behave as before.
+
+## TD-268: Stacey's Showstopper, Sweet Kiss stun and the game's own dialogs (13/12/2026)
+- Showstopper (`showstopper`, replaces Lights Out and its `sureNext`/faint machinery) is a `flurry` with two new optional fields: `FlurryDelivery.cartwheel {travelS, missEndS}` drives the fighter along its facing until a blow lands or `travelS` passes, and `FlurryHit.needsHit` skips the helicopter and final blows unless an earlier blow connected. A miss ends the action at `missEndS`.
+- Sweet Kiss now stuns 2 s (`payload.stunS`) and the heart burst pushes a fighter at its centre away from the caster (`blast` `centreDir`).
+- Stacey's kicks are `category: 'kick'` with the new `impact-heel` effect; her boots are drawn by `PremiumModel.stiletto()`; Jealous Rage tints her body through the existing rage tint (extended to the `cheer` body style).
+- `src/interface/game-dialog.ts` (`gameConfirm`, `gameAlert`, `gamePrompt`) replaces every native alert/confirm/prompt; `tests/unit/interface/no-native-dialogs.test.ts` scans the source so none can return. System file and colour pickers are left alone.
+- `PROTOCOL_VERSION` 40 to 41. Not verified: audio by ear, two-player online play, real phones.

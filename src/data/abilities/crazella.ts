@@ -3,8 +3,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Crazella's kit (owner, 11/12/2026): a medium-weight cheerleader whose sweetness is the weapon. Heartbreaker is one huge bat swing (the bat
- * exists only for that swing); Sweet Kiss sends a heart that clings and bursts exactly on time; Jealous Rage makes her faster and stronger; Lights
- * Out is a cloth that knocks a target out and makes her next blow on it undodgeable; Flying Handbag is thrown and leaves a bleeding cut; the ultimate,
+ * exists only for that swing); Sweet Kiss sends a heart that stuns its victim for two seconds and then bursts; Jealous Rage makes her faster and stronger (and flushes her
+ * red); Showstopper is a cartwheel on sharp heels that turns into a helicopter kick and a launching finisher when it connects; Flying Handbag is thrown and leaves a bleeding cut; the ultimate,
  * Ex Boyfriend, calls one random fighter from the roster to fight for her. Everything is data (the admin panel edits any number and the descriptions
  * follow). Each attack is aimed and can be dodged except where it says otherwise. All numbers PROVISIONAL (OQ-05).
  */
@@ -44,7 +44,7 @@ const sweetKiss: AbilityDef = {
   name: 'Sweet Kiss',
   label: 'KISS',
   description:
-    'Blows a pink heart that flies up to {delivery.maxRangeM|metres} and can be dodged. A heart that lands turns red and grows horns, clings to its victim and, exactly {delivery.heart.fuseS|secs} later, bursts for {delivery.heart.blast.damage} damage whatever the victim does meanwhile. The burst cannot be dodged and hurts enemies close to it too.',
+    'Blows a pink heart that flies up to {delivery.maxRangeM|metres} and can be dodged. A heart that lands turns red and grows horns and clings to its victim, who is stunned for {payload.stunS|secs}. When the stun ends the heart bursts for {delivery.heart.blast.damage} damage and hurls them back. The burst cannot be dodged and hurts enemies close to it too.',
   icon: 'sweet-kiss',
   slot: 'a2',
   staminaCost: 30,
@@ -54,7 +54,7 @@ const sweetKiss: AbilityDef = {
   aimRangeM: 12,
   moveFactor: 0.4,
   interruptible: true,
-  payload: { damage: 10, knockbackMps: 1, heavy: false, strength: 200, noFlinch: true, impact: 'fire' },
+  payload: { damage: 10, knockbackMps: 1, heavy: false, strength: 200, stunS: 2, impact: 'fire' },
   delivery: {
     type: 'projectile',
     speedMps: 12,
@@ -63,7 +63,7 @@ const sweetKiss: AbilityDef = {
     heart: {
       fuseS: 2,
       radiusM: 2.2,
-      blast: { damage: 70, knockbackMps: 6, heavy: true, strength: 900, impact: 'fire-heavy' },
+      blast: { damage: 70, knockbackMps: 11, heavy: true, strength: 900, impact: 'fire-heavy' },
     },
   },
   vfx: 'sweet-kiss',
@@ -93,33 +93,87 @@ const jealousRage: AbilityDef = {
   look: CHEER_LOOK,
 };
 
-const lightsOut: AbilityDef = {
-  id: 'lightsOut',
-  name: 'Lights Out',
-  label: 'LIGHTS',
+const showstopper: AbilityDef = {
+  id: 'showstopper',
+  name: 'Showstopper',
+  label: 'SHOW',
   description:
-    'Throws a cloth that flies up to {delivery.maxRangeM|metres} and can be dodged. Whoever it lands on faints for {payload.faint.durationS|secs}, and for {payload.faint.followUpS|secs} after that her next blow on them cannot be dodged. That one blow uses it up.',
-  icon: 'lights-out',
+    'Throws herself into a cartwheel towards the opponent, her stiletto heels cutting for {payload.damage} damage a turn as she rolls. If it connects she drops straight into a helicopter kick of rapid blows, and finishes with one powerful kick that launches them backwards. A cartwheel that finds nobody just ends, and she recovers.',
+  icon: 'showstopper',
   slot: 'a4',
   staminaCost: 35,
-  cooldownS: 18,
-  castS: 0.4,
+  cooldownS: 16,
+  castS: 0.3,
   recoveryS: 0.4,
   aimRangeM: 6,
-  moveFactor: 0.3,
+  moveFactor: 0,
   interruptible: true,
-  payload: {
-    damage: 8,
-    knockbackMps: 0,
-    heavy: false,
-    strength: 300,
-    noFlinch: true,
-    impact: 'fire',
-    faint: { durationS: 2.2, followUpS: 1.5 },
+  payload: { damage: 26, knockbackMps: 14, heavy: false, strength: 700, impact: 'kick' },
+  delivery: {
+    type: 'flurry',
+    durationS: 2.1,
+    moveSpeedMps: 7,
+    steered: true,
+    tracks: { trackM: 9 },
+    cartwheel: { travelS: 0.55, missEndS: 0.7 },
+    hits: [
+      // The cartwheel: three turns of the heels over the head, each a real hit that holds the target in front of her.
+      { atS: 0.18, shape: 'circle', reachM: 1.5, damageFactor: 0.45, knockbackFactor: 0.05, sfx: 'heel-crack' },
+      { atS: 0.36, shape: 'circle', reachM: 1.5, damageFactor: 0.45, knockbackFactor: 0.05, sfx: 'heel-crack' },
+      { atS: 0.54, shape: 'circle', reachM: 1.5, damageFactor: 0.45, knockbackFactor: 0.05, sfx: 'heel-crack' },
+      // The helicopter kick: only when the cartwheel connected; four quick turns of the leg round her.
+      {
+        atS: 0.85,
+        needsHit: true,
+        shape: 'circle',
+        reachM: 1.7,
+        damageFactor: 0.55,
+        knockbackFactor: 0.05,
+        sfx: 'heel-crack',
+      },
+      {
+        atS: 1.0,
+        needsHit: true,
+        shape: 'circle',
+        reachM: 1.7,
+        damageFactor: 0.55,
+        knockbackFactor: 0.05,
+        sfx: 'heel-crack',
+      },
+      {
+        atS: 1.15,
+        needsHit: true,
+        shape: 'circle',
+        reachM: 1.7,
+        damageFactor: 0.55,
+        knockbackFactor: 0.05,
+        sfx: 'heel-crack',
+      },
+      {
+        atS: 1.3,
+        needsHit: true,
+        shape: 'circle',
+        reachM: 1.7,
+        damageFactor: 0.55,
+        knockbackFactor: 0.05,
+        sfx: 'heel-crack',
+      },
+      // The finishing kick: heavy, launches the target away along her aim.
+      {
+        atS: 1.65,
+        needsHit: true,
+        shape: 'cone',
+        halfArcRad: 1.0,
+        reachM: 2.0,
+        damageFactor: 2,
+        knockbackFactor: 1,
+        heavy: true,
+        sfx: 'heel-smash',
+      },
+    ],
   },
-  delivery: { type: 'projectile', speedMps: 13, radiusM: 0.5, maxRangeM: 6 },
-  vfx: 'lights-out',
-  sfx: { cast: 'cloth-whip', release: 'cloth-fly', impact: 'cloth-slump' },
+  vfx: 'showstopper',
+  sfx: { cast: 'heel-click', release: 'heel-whirl', impact: 'heel-crack' },
   look: CHEER_LOOK,
 };
 
@@ -196,7 +250,7 @@ export const CRAZELLA_KIT: AbilityKit = {
   a1: heartbreaker,
   a2: sweetKiss,
   a3: jealousRage,
-  a4: lightsOut,
+  a4: showstopper,
   a5: flyingHandbag,
   ult: exBoyfriend,
   charge: chargeFor('exBoyfriend'),

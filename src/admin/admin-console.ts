@@ -9,6 +9,7 @@ import { type BuilderOptions, BuilderPane } from '../builder/builder-pane';
 import { GeneratorPane } from '../builder/generator/generator-pane';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
+import { gameConfirm } from '../interface/game-dialog';
 import { infoButton } from '../interface/info-button';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
 import { LORE_MAX_CHARS, type LoreChange, type LoreStore } from '../lore/lore-store';
@@ -223,30 +224,35 @@ export class AdminConsole {
   }
 
   /** Ask before leaving when typed text would be lost; true when the move may go ahead. */
-  private mayLeave(): boolean {
+  private async mayLeave(): Promise<boolean> {
     const msg = guardMessage([{ what: 'lore text', dirty: this.dirtyEntries.size > 0 }]);
-    return msg === null || window.confirm(msg);
+    return (
+      msg === null || (await gameConfirm(msg, { title: 'Unsaved changes', confirmLabel: 'Discard', danger: true }))
+    );
   }
 
   /**
    * Leaving the console (close, or off to the fighter settings) also loses typed game settings that were never Local Saved. Moving between workspaces and
    * pages keeps them (the manager holds them), so only this asks.
    */
-  private mayExit(): boolean {
-    if (!this.mayLeave()) return false;
+  private async mayExit(): Promise<boolean> {
+    if (!(await this.mayLeave())) return false;
     const n = this.manager?.unsavedEdits ?? 0;
     const msg = guardMessage([
       { what: `game setting${n === 1 ? '' : 's'} (${n} typed, not Local Saved)`, dirty: n > 0 },
     ]);
-    if (msg !== null && !window.confirm(msg)) return false;
+    if (msg !== null && !(await gameConfirm(msg, { title: 'Unsaved changes', confirmLabel: 'Discard', danger: true })))
+      return false;
     this.manager?.discardEdits();
     return true;
   }
 
   private requestClose(): void {
-    if (!this.mayExit()) return;
-    this.close();
-    this.o.onDismiss?.();
+    void this.mayExit().then((ok) => {
+      if (!ok) return;
+      this.close();
+      this.o.onDismiss?.();
+    });
   }
 
   private showWorkspace(ws: WorkspaceId, tab?: AdminTab): void {
@@ -257,8 +263,9 @@ export class AdminConsole {
   }
 
   private go(ws: WorkspaceId, tab?: AdminTab): void {
-    if (!this.mayLeave()) return;
-    this.showWorkspace(ws, tab);
+    void this.mayLeave().then((ok) => {
+      if (ok) this.showWorkspace(ws, tab);
+    });
   }
 
   private render(): void {
@@ -462,9 +469,11 @@ export class AdminConsole {
   }
 
   private openFighterSettings(): void {
-    if (!this.mayExit()) return;
-    this.close();
-    this.o.openFighterConfig();
+    void this.mayExit().then((ok) => {
+      if (!ok) return;
+      this.close();
+      this.o.openFighterConfig();
+    });
   }
 
   /** Fighter Configuration: one fighter at a time, in the fighter list. */

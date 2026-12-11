@@ -3514,10 +3514,69 @@ export class PremiumModel {
     this.boot(g, fire, knee, ankle, far);
   }
 
+  /**
+   * Stacey's stiletto (owner, 13/12/2026): a red court shoe with a pointed toe, the heel lifted high on a thin silver spike that ends exactly on the floor
+   * line. The kicks land with that point, so the spike is drawn sharp and bright.
+   */
+  private stiletto(g: Graphics, ankle: Point, v: { ux: number; uy: number }, far: boolean): void {
+    const w = this.st.w;
+    const fx = Math.abs(v.uy) > 0.35 ? 1 : Math.sign(v.ux) || 1;
+    const sole = { x: ankle.x + v.ux * w * 0.3, y: ankle.y + v.uy * w * 0.3 + w * 0.05 };
+    const shade = far ? 0.3 : 0;
+    const red = toward(0xe3123f, 0x000000, shade);
+    const redLit = toward(0xff5c7c, 0x000000, shade);
+    const silver = toward(0xe6e9f0, 0x000000, shade);
+    const edge = this.c(this.P.outline);
+    const spike = [
+      sole.x - fx * w * 0.44,
+      sole.y - w * 0.46,
+      sole.x - fx * w * 0.2,
+      sole.y - w * 0.4,
+      sole.x - fx * w * 0.33,
+      sole.y + w * 0.02,
+    ];
+    g.poly(spike)
+      .fill(this.c(silver))
+      .stroke({ width: w * 0.07, color: edge, join: 'round' });
+    const shoe = [
+      ankle.x - fx * w * 0.3,
+      ankle.y - w * 0.06,
+      ankle.x + fx * w * 0.36,
+      ankle.y - w * 0.06,
+      sole.x + fx * w * 1.75,
+      sole.y + w * 0.01,
+      sole.x + fx * w * 0.7,
+      sole.y + w * 0.02,
+      sole.x - fx * w * 0.02,
+      sole.y - w * 0.26,
+      sole.x - fx * w * 0.4,
+      sole.y - w * 0.44,
+    ];
+    g.poly(shoe)
+      .fill(this.c(red))
+      .stroke({ width: w * 0.09, color: edge, join: 'round' });
+    // A bright line along the top of the shoe and a glint on the spike.
+    g.moveTo(ankle.x + fx * w * 0.2, ankle.y)
+      .lineTo(sole.x + fx * w * 1.25, sole.y - w * 0.04)
+      .stroke({
+        width: w * 0.07,
+        color: this.c(redLit),
+        alpha: far ? 0.4 : 0.85,
+        cap: 'round',
+      });
+    g.moveTo(sole.x - fx * w * 0.36, sole.y - w * 0.32)
+      .lineTo(sole.x - fx * w * 0.32, sole.y - w * 0.04)
+      .stroke({ width: w * 0.03, color: 0xffffff, alpha: far ? 0.3 : 0.9, cap: 'round' });
+  }
+
   /** A foot pointing forward along the floor from the ankle: a boot, or a bare/mannequin foot. */
   private boot(g: Graphics, fire: Graphics, knee: Point, ankle: Point, far: boolean): void {
     const w = this.st.w;
     const v = frame(knee, ankle);
+    if (this.skin.cheer) {
+      this.stiletto(g, ankle, v, far);
+      return;
+    }
     const bare = this.skin.gear.feet === 'bare';
     // The foot points "forward" (+x in the fighter's frame), turned with the shin a little.
     const fx = Math.abs(v.uy) > 0.35 ? 1 : Math.sign(v.ux) || 1;

@@ -516,10 +516,10 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a1', 'a2'],
     ],
   },
-  // Crazella: a medium cheerleader who closes in. She marks a target with a heart, powers up, knocks it out with the cloth, then swings the bat for the kill.
+  // Crazella: a medium cheerleader who closes in. She marks a target with a heart, powers up, cartwheels in on her heels, then swings the bat for the kill.
   'crazella-ai': {
     style:
-      'Jealous brawler: tags a target with a clinging heart, rages, knocks it out with the cloth and finishes with the bat; throws the handbag from range.',
+      'Jealous brawler: tags a target with a clinging heart, rages, cartwheels in with Showstopper and finishes with the bat; throws the handbag from range.',
     preferredRangeM: [1.5, 5],
     movement: 'direct',
     meleeBias: 0.6,
@@ -531,7 +531,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a1: { role: 'burst', minM: 0, maxM: 2.6, weight: 1.6 },
       a2: { role: 'poke', minM: 2.5, maxM: 11, weight: 1.5 },
       a3: { role: 'buff', minM: 0, maxM: 99, weight: 1.2 },
-      a4: { role: 'control', minM: 2, maxM: 5.5, weight: 1.4 },
+      a4: { role: 'burst', minM: 1.5, maxM: 5, weight: 1.5 },
       ult: { role: 'summon', minM: 0, maxM: 99, weight: 1.1, when: { selfHpBelow: 0.9 } },
     },
     combos: [

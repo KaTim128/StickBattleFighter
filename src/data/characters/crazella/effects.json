@@ -1,8 +1,8 @@
 {
   "id": "crazella-effects",
   "punchImpact": "impact-heavy",
-  "kickImpact": "impact-kick",
-  "heavyImpact": "impact-crush",
+  "kickImpact": "impact-heel",
+  "heavyImpact": "impact-heel",
   "blockImpact": "block-guard",
   "limbTrail": null,
   "aura": null,

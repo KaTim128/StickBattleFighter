@@ -43,7 +43,6 @@ test('game config: Local Save is private, reviewed against public, restorable, a
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
   });
-  page.on('dialog', (d) => void d.accept()); // Restore and Discard ask first
   await asAdmin(page);
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
@@ -93,6 +92,7 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   // The fighter settings screen's own Local Save lands in the same local layer and the same review.
   await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
   await body.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();
+  await page.locator('.gd-ok').click(); // the typed 99 was never Local Saved, so the game asks before leaving
   const menu = page.locator('.main-menu');
   await expect(menu).toBeVisible();
   await menu.locator('[data-fighter="rampage"]').click();
@@ -115,12 +115,14 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   // Restore: discard everything local (a checkpoint of it is kept), then bring it back from that checkpoint.
   await toPage(page, 'restore');
   await body.locator('.ac-btn', { hasText: 'Discard all local changes' }).click();
+  await page.locator('.gd-ok').click(); // the game's own question
   await expect(body).toContainText('Local (this browser only): 0 changes');
   expect(await page.evaluate((k) => localStorage.getItem(k), SETTINGS_KEY)).toBe('{}');
   await toPage(page, 'restore');
   // The discarded state was already a checkpoint (the fighter's Local Save), so no duplicate was made: it is restored from there.
   const discarded = body.locator('.ac-item', { hasText: 'Local Save: Titan' });
   await discarded.locator('.ac-btn', { hasText: 'Restore' }).click();
+  await page.locator('.gd-ok').click();
   await expect(body).toContainText('Local (this browser only): 2 changes');
   expect(await page.evaluate((k) => localStorage.getItem(k), SETTINGS_KEY)).toBe('{"clash.mashS":6}');
 

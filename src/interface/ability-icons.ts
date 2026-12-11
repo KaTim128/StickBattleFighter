@@ -124,10 +124,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 14, '#ffd0e2', 0.18),
     `<g filter="url(#ds)"><circle cx="24" cy="26" r="12" fill="#ff3d6a" stroke="#5a0f2e" stroke-width="1.8"/></g><path d="M15 18 L22 22 M33 18 L26 22" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M16 32 C20 28 28 28 32 32" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M10 8 L14 14 M38 8 L34 14 M24 3 V10" stroke="#ffd0e2" stroke-width="2.4" stroke-linecap="round"/>`,
   ),
-  'lights-out': icon(
+  showstopper: icon(
     'love',
     rays(24, 24, 14, '#ffd0e2', 0.18),
-    `<g filter="url(#ds)"><path d="M6 14 C16 8 32 20 42 12 L42 32 C32 40 16 28 6 36 Z" fill="#f4e3ee" stroke="#5a0f2e" stroke-width="1.6"/><path d="M10 20 C18 16 30 26 38 20" stroke="#d99ab8" stroke-width="1.6" fill="none"/></g><path d="M30 6 L33 2 M36 9 L40 6" stroke="#ffd0e2" stroke-width="2" stroke-linecap="round"/><text x="22" y="31" font-size="9" font-weight="700" fill="#5a0f2e" opacity=".8">z</text>`,
+    `<g filter="url(#ds)"><path d="M8 14 C8 10 14 10 18 16 L30 24 C34 26 38 26 42 25 L42 30 C36 32 28 32 22 28 L14 26 C10 24 8 20 8 14 Z" fill="#ff3d6a" stroke="#5a0f2e" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 16 L6 36 L9 36 L14 22 Z" fill="#e6e9f0" stroke="#5a0f2e" stroke-width="1.4" stroke-linejoin="round"/></g><path d="M30 8 A12 12 0 0 1 42 18 M34 4 A16 16 0 0 1 46 16" stroke="#ffd0e2" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M38 34 L42 40 M44 30 L47 34" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
   ),
   'flying-handbag': icon(
     'love',

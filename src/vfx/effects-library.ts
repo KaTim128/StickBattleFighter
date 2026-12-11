@@ -39,6 +39,8 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   'impact-light': { sparks: { count: 9, speedMps: 5, colour: 0xfff4d6 }, ring: { sizeM: 0.35, colour: 0xfff4d6 } },
   'impact-heavy': { sparks: { count: 18, speedMps: 7.5, colour: 0xffe08a }, ring: { sizeM: 0.6, colour: 0xffe08a } },
   'impact-kick': { sparks: { count: 16, speedMps: 7, colour: 0xffe08a }, ring: { sizeM: 0.55, colour: 0xffe08a } },
+  // Stacey's stiletto heel (owner, 13/12/2026): a hard, white-silver spray of sparks off the point and a pink ring, so a kick reads as a pointed heel landing.
+  'impact-heel': { sparks: { count: 24, speedMps: 9, colour: 0xf4f4ff }, ring: { sizeM: 0.6, colour: 0xff7fb4 } },
   'block-guard': { sparks: { count: 6, speedMps: 4, colour: 0x9fd6ff }, ring: { sizeM: 0.3, colour: 0x9fd6ff } },
   'flame-burst-small': {
     sparks: { count: 10, speedMps: 5, colour: 0xffa53a },

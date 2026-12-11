@@ -51,9 +51,22 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('lowpass', 1800, 300, 0.5, 0.5, 1, 0, { attack: 0.02 }),
     tone('sawtooth', 220, 440, 0.4, 0.28, 0, 0.4),
   ],
-  'cloth-whip': [noise('highpass', 1500, 4000, 0.18, 0.3, 1, 0, { attack: 0.01 })],
-  'cloth-fly': [noise('bandpass', 1200, 600, 0.35, 0.22, 0.9, 0, { flutter: 14 })],
-  'cloth-slump': [noise('lowpass', 500, 120, 0.4, 0.4, 0.8, 0, { attack: 0.01 }), tone('sine', 110, 55, 0.3, 0.3)],
+  // Showstopper's stiletto heels (owner, 13/12/2026): a sharp click, the whirr of the turning kick, a bright metallic stab and a hard smash.
+  'heel-click': [
+    tone('square', 1800, 1200, 0.05, 0.25),
+    noise('highpass', 3000, 5000, 0.08, 0.2, 1, 0, { attack: 0.005 }),
+  ],
+  'heel-whirl': [noise('bandpass', 1400, 2600, 0.5, 0.3, 1.1, 0, { flutter: 16 }), tone('sine', 260, 180, 0.4, 0.12)],
+  'heel-crack': [
+    noise('highpass', 2500, 6000, 0.08, 0.5, 2, 0, { attack: 0.002 }),
+    tone('triangle', 1400, 700, 0.1, 0.28),
+    tone('sine', 120, 70, 0.14, 0.3),
+  ],
+  'heel-smash': [
+    noise('bandpass', 1800, 500, 0.16, 0.8, 2.4, 0, { attack: 0.002 }),
+    tone('square', 260, 90, 0.2, 0.34),
+    tone('sine', 80, 40, 0.34, 0.5),
+  ],
   'bag-swing': [
     noise('bandpass', 900, 1700, 0.25, 0.3, 1.2, 0, { attack: 0.03 }),
     tone('triangle', 260, 200, 0.2, 0.15),

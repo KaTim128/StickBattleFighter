@@ -50,8 +50,8 @@ test('Ability Studio: build an ability from scratch, test it, mark it ready and 
   // Duplicate and delete a copy.
   await page.locator('[data-studio="row-cab-freeze-palm"] button', { hasText: 'Duplicate' }).click();
   await expect(page.locator('[data-studio^="row-cab-freeze-palm-copy"]')).toHaveCount(1);
-  page.once('dialog', (d) => void d.accept());
   await page.locator('[data-studio^="row-cab-freeze-palm-copy"] button', { hasText: 'Delete' }).click();
+  await page.locator('.gd-ok').click();
   await expect(page.locator('[data-studio^="row-cab-freeze-palm-copy"]')).toHaveCount(0);
 
   // A draft is not offered for a fighter; ready, it is. (The Builder and the Ability Studio are separate panes.)

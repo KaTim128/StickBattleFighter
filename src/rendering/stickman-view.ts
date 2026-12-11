@@ -579,8 +579,8 @@ export class StickmanView {
         tint:
           this.aged > 0
             ? { colour: 0xcfc8b0, k: this.aged * 0.55 }
-            : this.rage > 0 && muscled
-              ? { colour: BRUTE.rage, k: this.rage * 0.3 }
+            : this.rage > 0 && (muscled || this.bodyStyle === 'cheer')
+              ? { colour: BRUTE.rage, k: this.rage * (muscled ? 0.3 : 0.26) }
               : undefined,
         drawHead,
         bodyWidthK: (1 + 0.6 * this.turn) * (this.gunOne ? 0.82 : 1),

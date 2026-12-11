@@ -50,9 +50,11 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.heart.radiusM': s('Heart blast radius (m)', 0.5, 8, 0.1),
     'delivery.heart.blast.damage': s('Heart blast damage', 0, 1000, 5),
   },
-  lightsOut: {
-    'payload.faint.durationS': s('Knocked out for (s)', 0.2, 10, 0.1),
-    'payload.faint.followUpS': s('Undodgeable follow-up window (s)', 0.2, 10, 0.1),
+  showstopper: {
+    'delivery.cartwheel.travelS': s('Cartwheel travels for (s)', 0.1, 3, 0.05),
+    'delivery.moveSpeedMps': s('Cartwheel speed (m/s)', 1, 20, 0.5),
+    'payload.damage': s('Base damage of each blow', 0, 300, 1),
+    'payload.knockbackMps': s('Launch speed of the last kick (m/s)', 0, 40, 0.5),
   },
   soulDrain: {
     'payload.soulSkeletons.perHp': s('Skeleton raised per HP drained (HP)', 1, 1000, 1),

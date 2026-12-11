@@ -52,7 +52,7 @@ describe('Crazella (owner, 11/12/2026): the cheerleader', () => {
       'heartbreaker',
       'sweetKiss',
       'jealousRage',
-      'lightsOut',
+      'showstopper',
       'flyingHandbag',
       'exBoyfriend',
     ]);
@@ -87,22 +87,49 @@ describe('Crazella (owner, 11/12/2026): the cheerleader', () => {
     it('bursts exactly 2 seconds after the heart lands, whatever the target does, and the burst cannot be dodged', async () => {
       const { abilities, foe, hpLost, release, run, scenes } = await setup('training-dummy', 5);
       release(KIT.a2, { x: foe.x, y: foe.y });
-      let attachedAt = -1;
-      let t = 0;
-      let burstAt = -1;
-      for (let i = 0; i < 6 * 60 && burstAt < 0; i++) {
+      let lastAge = -1;
+      let attached = false;
+      let burst = false;
+      for (let i = 0; i < 7 * 60 && !burst; i++) {
         run(STEP);
-        t += STEP;
-        const hearts = abilities.world.hearts.length;
-        if (attachedAt < 0 && hearts > 0) attachedAt = t;
-        // The target does its best to dodge: invulnerable the whole time the heart is on it.
-        if (hearts > 0) foe.combatant.grantInvulnerability(0.5);
-        if (attachedAt >= 0 && hearts === 0) burstAt = t;
+        const heart = abilities.world.hearts[0];
+        if (heart) {
+          attached = true;
+          lastAge = heart.ageS; // the heart's own clock (the freeze at the moment of impact is not part of it)
+          // The target does its best to dodge: invulnerable the whole time the heart is on it.
+          foe.combatant.grantInvulnerability(0.5);
+        } else if (attached) burst = true;
       }
-      expect(attachedAt).toBeGreaterThan(0);
-      expect(burstAt - attachedAt).toBeGreaterThan(1.97);
-      expect(burstAt - attachedAt).toBeLessThan(2.05);
+      expect(attached).toBe(true);
+      expect(lastAge).toBeGreaterThan(1.95);
+      expect(lastAge).toBeLessThan(2.0);
       expect(hpLost()).toBeGreaterThanOrEqual(65);
+      scenes.clear();
+    });
+
+    it('stuns the target for exactly 2 seconds, and the burst then launches it away from her', async () => {
+      const { me, abilities, foe, release, run, scenes } = await setup('training-dummy', 5);
+      release(KIT.a2, { x: foe.x, y: foe.y });
+      let stunned = false;
+      let ageWhenStunEnded = -1;
+      let lastAge = 0;
+      let xAtBurst = 0;
+      for (let i = 0; i < 7 * 60 && ageWhenStunEnded < 0; i++) {
+        run(STEP);
+        const heart = abilities.world.hearts[0];
+        if (heart) lastAge = heart.ageS;
+        const now = foe.combatant.state === 'stunned';
+        if (now && heart) stunned = true;
+        // The stun is over: how old is the heart (its own clock) at that moment?
+        if (stunned && !now) ageWhenStunEnded = lastAge;
+        if (!heart && stunned) xAtBurst = foe.x;
+      }
+      expect(stunned).toBe(true);
+      expect(ageWhenStunEnded).toBeGreaterThan(1.9); // stunned for the whole of the heart's two seconds
+      expect(ageWhenStunEnded).toBeLessThan(2.05);
+      run(0.7);
+      expect(foe.x - xAtBurst).toBeGreaterThan(1); // the burst launches it away from her
+      expect(foe.x).toBeGreaterThan(me.x);
       scenes.clear();
     });
 
@@ -150,49 +177,52 @@ describe('Crazella (owner, 11/12/2026): the cheerleader', () => {
     });
   });
 
-  describe('Lights Out', () => {
-    it('knocks its target out, and her next blow on it cannot be dodged; that one blow uses the follow-up up', async () => {
-      const { me, foe, release, run, scenes, hpLost } = await setup('training-dummy', 1.6);
+  describe('Showstopper', () => {
+    /** Runs `s` seconds and lists every blow of the flurry that was thrown, by its index (a skipped blow never shows). */
+    const blowsThrown = (
+      world: { flurryOf: (id: string) => { blow: number } | null },
+      id: string,
+      run: (s: number) => void,
+      s: number,
+    ) => {
+      const seen: number[] = [];
+      for (let i = 0; i < Math.round(s / STEP); i++) {
+        run(STEP);
+        const b = world.flurryOf(id)?.blow ?? -1;
+        if (b >= 0 && seen[seen.length - 1] !== b) seen.push(b);
+      }
+      return seen;
+    };
+
+    it('a cartwheel that connects drops into the helicopter kick and a launching finisher', async () => {
+      const { me, abilities, foe, hpLost, release, run, scenes } = await setup('training-dummy', 2.6);
+      const x0 = foe.x;
       release(KIT.a4, { x: foe.x, y: foe.y });
-      run(0.6);
-      expect(foe.combatant.canAct).toBe(false);
-      expect(me.sureNext?.target).toBe(foe.name);
-      // The faint is over; the target dodges (invulnerable), but her next blow lands anyway.
-      const f = KIT.a4.payload.faint!;
-      run(f.durationS);
-      foe.combatant.grantInvulnerability(1);
-      const before = hpLost();
-      release(KIT.a1, { x: foe.x, y: foe.y });
-      // A blow on a dodging target would do nothing; this one lands.
-      run(0.4);
-      expect(hpLost()).toBeGreaterThan(before + 40);
-      expect(me.sureNext).toBeNull();
-      // Used up: the next blow is dodged as usual.
-      foe.combatant.grantInvulnerability(1);
-      const after = hpLost();
-      release(KIT.a1, { x: foe.x, y: foe.y });
-      run(0.4);
-      expect(hpLost()).toBe(after);
+      // three turns of the cartwheel, four helicopter blows and the finisher
+      expect(blowsThrown(abilities.world, me.name, run, 3.4)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+      expect(hpLost()).toBeGreaterThan(90);
+      expect(foe.x - x0).toBeGreaterThan(1.5); // the last kick sends it away from her
+      expect(foe.x).toBeGreaterThan(me.x);
       scenes.clear();
     });
 
-    it('can be dodged: a shot that misses knocks nobody out and gives her no follow-up', async () => {
-      const { me, foe, release, run, scenes } = await setup('training-dummy', 3.5);
-      release(KIT.a4, { x: foe.x, y: foe.y + 3 });
-      run(1);
-      expect(foe.combatant.canAct).toBe(true);
-      expect(me.sureNext).toBeNull();
+    it('a cartwheel that finds nobody ends without the kicks, and she is free again at once', async () => {
+      const { me, abilities, foe, hpLost, release, run, scenes } = await setup('training-dummy', 14);
+      release(KIT.a4, { x: foe.x, y: foe.y });
+      // the three turns are thrown (and miss); the kicks that need a connection never are
+      expect(blowsThrown(abilities.world, me.name, run, 1.4)).toEqual([0, 1, 2]);
+      expect(hpLost()).toBe(0);
+      expect(abilities.world.flurryOf(me.name)).toBeNull();
       scenes.clear();
     });
 
-    it('the follow-up runs out if she waits too long', async () => {
-      const { me, foe, release, run, scenes } = await setup('training-dummy', 3.5);
+    it('rolls towards the opponent, stops where it connects, and the whole move is dodgeable only before it lands', async () => {
+      const { me, foe, release, run, scenes } = await setup('training-dummy', 3.4);
+      const x0 = me.x;
       release(KIT.a4, { x: foe.x, y: foe.y });
       run(0.5);
-      expect(me.sureNext).not.toBeNull();
-      const f = KIT.a4.payload.faint!;
-      run(f.durationS + f.followUpS + 0.2);
-      expect(me.sureNext).toBeNull();
+      expect(me.x - x0).toBeGreaterThan(1.2);
+      expect(Math.abs(me.y - foe.y)).toBeLessThan(0.6);
       scenes.clear();
     });
   });

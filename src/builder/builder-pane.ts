@@ -4,6 +4,7 @@ import { resolveAnimation } from '../characters/resolve';
 import { playableFighters } from '../characters/roster';
 import type { CharacterLibrary } from '../characters/schema';
 import { defaultPart, PART_LIBRARY, partDef } from '../data/skins/part-library';
+import { gameConfirm } from '../interface/game-dialog';
 import { accessoriesOf, mergeAccessories } from './copy-accessories';
 import type { CustomAbility } from './custom-ability';
 import {
@@ -44,7 +45,6 @@ import {
   newCustomId,
   startFrom,
 } from './custom-fighter';
-
 import { FEATURELESS_HEADS } from './roster-reference';
 
 /** What the Builder pane needs from the page: the library to build on, the saved list, and a way to save and test. */
@@ -310,10 +310,14 @@ export class BuilderPane {
     actions.append(
       button('Test fight', () => this.o.testFight(f.id), 'ac-btn ac-primary'),
       button('Delete', () => {
-        if (!window.confirm(`Delete ${f.name}?`)) return;
-        if (!this.commit(this.o.list().filter((l) => l.id !== f.id))) return;
-        this.selected = null;
-        this.o.rerender();
+        void gameConfirm(`Delete ${f.name}?`, { title: 'Delete fighter', confirmLabel: 'Delete', danger: true }).then(
+          (ok) => {
+            if (!ok) return;
+            if (!this.commit(this.o.list().filter((l) => l.id !== f.id))) return;
+            this.selected = null;
+            this.o.rerender();
+          },
+        );
       }),
     );
     out.push(actions);
