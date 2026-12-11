@@ -121,3 +121,49 @@ export function splitItemLabel(label: string): { item: string; field: 'base' | '
   const m = /^(.*): damage (base|min|max)$/.exec(label);
   return m ? { item: m[1]!, field: m[2] as 'base' | 'min' | 'max' } : null;
 }
+
+/**
+ * The ten categories of Game Configuration (owner, 13/12/2026): every registry setting belongs to exactly one, so a category opens as its own workspace and nothing is
+ * listed twice. Characters, statistics, abilities, behaviour and AI are edited per fighter (the fighter settings panel), so they own no registry settings.
+ */
+export type CategoryId =
+  | 'roster'
+  | 'stats'
+  | 'abilities'
+  | 'combat'
+  | 'behaviour'
+  | 'modes'
+  | 'arenas'
+  | 'economy'
+  | 'ai'
+  | 'other';
+
+const PAGE_CATEGORY: Readonly<Record<ConfigPageId, CategoryId | 'split'>> = {
+  general: 'split',
+  combat: 'combat',
+  rules: 'modes',
+  objects: 'combat',
+  small: 'combat',
+  medium: 'combat',
+  big: 'combat',
+  finishers: 'roster',
+  buttons: 'modes',
+  advanced: 'other',
+};
+
+/** The category of every registry setting, worked out once. The General page mixes game modes with soft-part motion, so it is split by the setting's own id. */
+export function categoryMap(settings: readonly SettingDef[]): Map<string, CategoryId> {
+  const out = new Map<string, CategoryId>();
+  for (const { page, settings: mine } of pagesFor(settings))
+    for (const s of mine) {
+      const cat = PAGE_CATEGORY[page.id];
+      out.set(s.id, cat === 'split' ? (s.id.startsWith('modes.') ? 'modes' : 'other') : cat);
+    }
+  return out;
+}
+
+/** The registry settings of one category, in registry order. */
+export function categorySettings(category: CategoryId, settings: readonly SettingDef[]): SettingDef[] {
+  const map = categoryMap(settings);
+  return settings.filter((s) => map.get(s.id) === category);
+}

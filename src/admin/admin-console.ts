@@ -9,12 +9,17 @@ import { type BuilderOptions, BuilderPane } from '../builder/builder-pane';
 import { GeneratorPane } from '../builder/generator/generator-pane';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
+import { SETTINGS } from '../config/settings-registry';
 import { type ButtonStatus, MENU_BUTTONS, type MenuButton, STATE_LABEL } from '../data/presentation/menu-buttons';
+import { type FighterConfigHost, type PanelFocus, renderConfigPanel } from '../interface/fighter-config';
 import { gameConfirm } from '../interface/game-dialog';
 import { infoButton } from '../interface/info-button';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
 import { LORE_MAX_CHARS, type LoreChange, type LoreStore } from '../lore/lore-store';
+import { resetTournamentStats } from '../modes/tournament/tournament-stats';
+import { clearHistory } from '../modes/tournament/tournament-store';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
+import { type CategoryId, categoryMap } from './config-pages';
 import {
   buildSearchIndex,
   SEARCH_KINDS,
@@ -23,10 +28,19 @@ import {
   type SearchKind,
   searchEntries,
 } from './dashboard-search';
-import { FIGHTER_HELP, WORKSPACE_HELP } from './help-text';
+import {
+  ABILITY_KINDS,
+  ABILITY_SECTIONS,
+  type AbilityKind,
+  abilityRows,
+  filterAbilities,
+  filterFighters,
+} from './directory';
+import { CATEGORY_HELP, WORKSPACE_HELP } from './help-text';
 import { PublishGate, TokenBox } from './publish-gate';
 import {
   type AdminTab,
+  CATEGORY_VIEWS,
   type DocFacts,
   type DocKey,
   dashboardRows,
@@ -55,8 +69,10 @@ export interface LoreCatalogueEntry {
 export interface AdminConsoleOptions {
   readonly lore: LoreStore;
   catalogue(): readonly LoreCatalogueEntry[];
-  /** Open the per-fighter settings (statistics, abilities, damage, cooldowns). */
-  openFighterConfig(): void;
+  /** The per-fighter settings editor (appearance, statistics, abilities, AI), embedded in the Game Configuration categories. */
+  readonly fighterHost?: FighterConfigHost;
+  /** Test the locally saved fighter changes in a preview fight (the main menu in preview mode; Back returns to the roster). */
+  openPreview?(): void;
   /** Called after any change so the game text can refresh. */
   onChange(): void;
   /** The console opened or closed (the page keeps the menu music going, softly, while it is open: owner, 06/12/2026). */
@@ -73,7 +89,7 @@ export interface AdminConsoleOptions {
     status(b: MenuButton): ButtonStatus;
     editOnMenu(id: string): void;
   };
-  readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender' | 'token'>;
+  readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender' | 'token' | 'openPublishing'>;
   /** Publishes the lore to GitHub through the Worker (owner 03/12/2026: no manual downloads). Without a server address the lore file can only be downloaded. */
   readonly lorePublisher: LorePublisher;
   /** The Stickman Builder pane (single-player custom fighters, TD-238). */
@@ -85,7 +101,7 @@ export interface AdminConsoleOptions {
 const CREATOR_PANE_KEY = 'stickman-arena.admin-creator-pane';
 
 /** Where the console reopens after a test fight started from the Builder, the Ability Studio or the Generator: the pane that started it. */
-export function creatorReturnTarget(): { ws: WorkspaceId; tab: AdminTab } {
+export function creatorReturnTarget(): { ws: WorkspaceId; tab: AdminTab; view: string } {
   let last: string | null = null;
   try {
     last = sessionStorage.getItem(CREATOR_PANE_KEY);
@@ -93,10 +109,10 @@ export function creatorReturnTarget(): { ws: WorkspaceId; tab: AdminTab } {
     /* storage may be blocked: the Builder is the default */
   }
   return last === 'studio'
-    ? { ws: 'abilities', tab: 'studio' }
+    ? { ws: 'config', tab: 'abilities', view: 'studio' }
     : last === 'generator'
-      ? { ws: 'fighters', tab: 'generator' }
-      : { ws: 'fighters', tab: 'builder' };
+      ? { ws: 'config', tab: 'roster', view: 'generator' }
+      : { ws: 'config', tab: 'roster', view: 'builder' };
 }
 
 export interface ClashRow {
@@ -130,6 +146,17 @@ export class AdminConsole {
   private searchLimit = 12;
   private searchIndex: SearchEntry[] | null = null;
   private tab: AdminTab = 'lore';
+  /** The view inside a category with several (Fighters, Clash ranking...). */
+  private view = '';
+  /** Where Back leads: the places the admin came from when a shortcut or a hit jumped across sections. */
+  private readonly trail: { ws: WorkspaceId; tab: AdminTab; view: string }[] = [];
+  /** The fighter (and ability) being edited in the embedded editor, instead of the directory. */
+  private editing: { fighter: string; name: string; slot?: string } | null = null;
+  private abilityQuery = '';
+  private abilityFighter = '';
+  private abilityKind: AbilityKind | 'all' = 'all';
+  private fighterQuery = '';
+  private loreGroup = '';
   /** Lore entries whose text was typed but not saved: the one thing a redraw throws away (plan 2.4). */
   private readonly dirtyEntries = new Set<string>();
   /** The Dashboard's remote facts: set up or not, and the latest public save per document (only after "Check live"). */
@@ -224,11 +251,12 @@ export class AdminConsole {
     return this.open_;
   }
 
-  /** Open the console; `ws` picks the workspace (the Dashboard by default, the Fighters one when fighter settings return here). */
-  open(ws: WorkspaceId = 'dashboard', tab?: AdminTab): void {
+  /** Open the console; `ws` picks the section (the Dashboard by default) and `tab` and `view` the page inside it. */
+  open(ws: WorkspaceId = 'dashboard', tab?: AdminTab, view = ''): void {
     this.open_ = true;
     this.root.hidden = false;
-    this.showWorkspace(ws, tab);
+    this.trail.length = 0;
+    this.showWorkspace(ws, tab, view);
     this.o.onOpenChange?.(true);
   }
 
@@ -275,17 +303,50 @@ export class AdminConsole {
     });
   }
 
-  private showWorkspace(ws: WorkspaceId, tab?: AdminTab): void {
+  private showWorkspace(ws: WorkspaceId, tab?: AdminTab, view = ''): void {
     this.ws = ws;
     this.tab = tab ?? defaultTab(ws) ?? this.tab;
+    this.view = view;
+    this.editing = null;
     this.say('');
     this.render();
   }
 
-  private go(ws: WorkspaceId, tab?: AdminTab): void {
+  /** A sideways jump (the sidebar, a category): a new place, so Back has nowhere to return to. */
+  private go(ws: WorkspaceId, tab?: AdminTab, view = ''): void {
     void this.mayLeave().then((ok) => {
-      if (ok) this.showWorkspace(ws, tab);
+      if (!ok) return;
+      this.trail.length = 0;
+      this.showWorkspace(ws, tab, view);
     });
+  }
+
+  /** A jump from one place into another (a shortcut, a search hit, the Publishing Centre link): Back returns to where it started. */
+  private goVia(ws: WorkspaceId, tab?: AdminTab, view = ''): void {
+    void this.mayLeave().then((ok) => {
+      if (!ok) return;
+      this.trail.push({ ws: this.ws, tab: this.tab, view: this.view });
+      this.showWorkspace(ws, tab, view);
+    });
+  }
+
+  private back(): void {
+    void this.mayLeave().then((ok) => {
+      const to = this.trail.pop();
+      if (ok && to) this.showWorkspace(to.ws, to.tab, to.view);
+    });
+  }
+
+  /** How many changes wait on this device for a section: the number on its sidebar button. */
+  private pending(ws: WorkspaceId): number {
+    const cfg = this.o.config?.store.localChanges().length ?? 0;
+    const lore = this.changes().length;
+    const assets = this.hasAssetDrafts() ? 1 : 0;
+    if (ws === 'config') return cfg;
+    if (ws === 'lore') return lore;
+    if (ws === 'assets') return assets;
+    if (ws === 'publish') return cfg + lore + assets;
+    return 0;
   }
 
   private render(): void {
@@ -295,38 +356,36 @@ export class AdminConsole {
     this.head.replaceChildren();
     if (space) {
       this.head.append(el('h2', 'ac-wstitle', space.label), infoButton(WORKSPACE_HELP[space.id] ?? '', space.label));
-      // The sidebar is the way between workspaces; this button is the quick way back to the Dashboard.
-      if (this.ws !== 'dashboard')
+      const from = this.trail[this.trail.length - 1];
+      if (from) {
+        const place = WORKSPACES.find((w) => w.id === from.ws)?.label ?? 'the last page';
         this.head.append(
           el('span', 'ac-headspace'),
-          btn('‹ Dashboard', () => this.go('dashboard'), 'ac-btn ac-back'),
+          btn(`‹ Back to ${place}`, () => this.back(), 'ac-btn ac-back'),
         );
+      }
+      this.head.append(el('p', 'ac-wsblurb', space.blurb));
     }
-    // A workspace with several panes shows a strip to move between them.
+    // The pages of a section: a column of categories for Game Configuration, a row of chips for the others.
     this.sub.replaceChildren();
     this.sub.hidden = !(space && space.tabs.length > 1);
+    this.sub.classList.toggle('ac-cats', this.ws === 'config');
     if (space && space.tabs.length > 1)
-      for (const [id, label] of space.tabs)
-        this.sub.append(btn(label, () => this.go(this.ws, id), `ac-chip ac-sub${id === this.tab ? ' on' : ''}`));
+      for (const [id, label] of space.tabs) {
+        const b = btn(label, () => this.go(this.ws, id), `ac-chip ac-sub${id === this.tab ? ' on' : ''}`);
+        b.dataset.tab = id;
+        if (id === this.tab) b.setAttribute('aria-current', 'page');
+        this.sub.append(b);
+      }
+    this.main.classList.toggle('ac-has-cats', this.ws === 'config');
     this.body.replaceChildren();
     this.body.scrollTop = 0;
-    if (this.ws === 'dashboard') {
-      this.dashboard();
-      return;
-    }
-    if (this.tab === 'fighters') this.fighters();
-    else if (this.tab === 'abilityhub' || this.tab === 'stathub' || this.tab === 'aihub') this.hub(this.tab);
-    else if (this.tab === 'clash') this.clashPane();
-    else if (this.tab === 'builder' || this.tab === 'studio' || this.tab === 'generator') this.builderPane(this.tab);
-    else if (this.tab === 'config' || this.tab === 'modes' || this.tab === 'tournament') this.configPane(this.tab);
-    else if (this.tab === 'buttons') this.buttonsPane();
+    if (this.ws === 'dashboard') this.dashboard();
+    else if (this.ws === 'config') this.configCategory(this.tab as CategoryId);
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'images') this.imagesPane();
     else if (this.tab === 'audio') this.audioPane();
-    else if (this.tab === 'assetsave') this.assetSavePane();
-    else if (this.tab === 'presets') this.presetsPane();
-    else if (this.tab === 'permanent') this.permanentPane();
-    else this.historyPane();
+    else this.publishingPane(this.tab);
   }
 
   /** The sidebar: sections with their workspaces; the open one is marked and the rest are one click away. */
@@ -340,6 +399,9 @@ export class AdminConsole {
       }
       const b = btn(w.label, () => this.go(w.id), `ac-tab ac-ws${w.id === this.ws ? ' on' : ''}`);
       b.dataset.icon = w.icon;
+      b.dataset.workspace = w.id;
+      const n = this.pending(w.id);
+      if (n) b.append(el('span', 'ac-pending', String(n)));
       if (w.id === this.ws) b.setAttribute('aria-current', 'page');
       items.push(b);
     }
@@ -404,7 +466,7 @@ export class AdminConsole {
         text.append(el('strong', '', h.title), el('div', 'ac-small', h.subtitle));
         row.append(
           text,
-          btn(h.fighter ? 'Open fighter settings' : 'Open', () => this.openHit(h), 'ac-btn ac-hit-open'),
+          btn('Open', () => this.openHit(h), 'ac-btn ac-hit-open'),
         );
         results.append(row);
       }
@@ -441,14 +503,12 @@ export class AdminConsole {
   }
 
   private openHit(h: SearchEntry): void {
-    if (h.fighter) {
-      this.say(
-        `Opening fighter settings: pick ${h.title.replace(/ stats$/, '')}${h.fighterTab ? `, then the ${h.fighterTab} tab` : ''}.`,
-      );
-      this.openFighterSettings();
-      return;
-    }
-    this.go(h.workspace, h.tab);
+    void this.mayLeave().then((ok) => {
+      if (!ok) return;
+      this.trail.push({ ws: this.ws, tab: this.tab, view: this.view });
+      this.showWorkspace(h.workspace, h.tab, h.view ?? '');
+      if (h.fighter) this.edit(h.fighter, h.slot);
+    });
   }
 
   private dashboard(): void {
@@ -457,19 +517,11 @@ export class AdminConsole {
     const status = el('p', 'ac-line ac-small');
     const serverText = (): string =>
       this.serverReady === null
-        ? 'Checking whether Public Save is set up…'
+        ? 'Checking whether publishing is set up…'
         : this.serverReady
-          ? 'Public Save is set up on the server.'
-          : 'Public Save is not set up on this build, so nothing can be published from here.';
+          ? 'Publishing to GitHub is set up on the server.'
+          : 'Publishing is not set up on this build, so nothing can be published from here.';
     status.textContent = serverText();
-    this.body.append(
-      el(
-        'p',
-        'ac-line',
-        'Where each document stands. Local changes stay on this device until they are published to GitHub.',
-      ),
-      status,
-    );
     if (this.serverReady === null) {
       const probe = this.o.lorePublisher.available ? this.o.lorePublisher.configured() : Promise.resolve(false);
       void probe.then((ok) => {
@@ -477,8 +529,11 @@ export class AdminConsole {
         if (this.open_ && this.ws === 'dashboard') status.textContent = serverText();
       });
     }
+    this.body.append(el('h3', 'ac-h3', 'Publishing status'), status);
     const list = el('div', 'ac-dash');
-    for (const row of dashboardRows(this.docFacts())) {
+    const rows = dashboardRows(this.docFacts());
+    const assets = this.hasAssetDrafts();
+    for (const row of rows) {
       const r = el('div', `ac-row ac-item ac-dash-row ac-${row.status}`);
       r.dataset.doc = row.doc;
       const text = el('span', 'ac-grow');
@@ -487,30 +542,35 @@ export class AdminConsole {
       if (live) text.append(el('div', 'ac-small ac-live', live));
       r.append(
         text,
-        btn(row.doc === 'lore' ? 'Edit lore' : 'Edit config', () => this.go(row.workspace)),
+        btn('Review and publish', () => this.goVia('publish', row.doc === 'lore' ? 'publore' : 'pubconfig')),
       );
       list.append(r);
     }
-    this.body.append(list);
-    const shortcuts = el('div', 'ac-bar');
-    shortcuts.append(
-      btn('Edit fighters', () => this.go('fighters')),
-      btn('Game Configuration', () => this.go('config')),
-      btn('Publish lore', () => this.go('tools', 'permanent')),
-      btn('Version history', () => this.go('tools', 'history')),
+    const ar = el('div', `ac-row ac-item ac-dash-row ac-${assets ? 'unpublished' : 'in-sync'}`);
+    ar.dataset.doc = 'assets';
+    const at = el('span', 'ac-grow');
+    at.append(
+      el('strong', '', 'Pictures and sounds'),
+      el('div', 'ac-small', assets ? 'Pictures or sounds changed on this device' : 'No local changes'),
     );
-    this.body.append(shortcuts, this.workspaceCards());
+    ar.append(
+      at,
+      btn('Review and publish', () => this.goVia('publish', 'pubassets')),
+    );
+    list.append(ar);
+    this.body.append(list);
     // "Check live" asks GitHub through the server, so it needs the admin token; it never runs by itself.
     if (this.token.value && this.serverReady !== false)
-      this.body.append(btn('Check live versions', () => void this.checkLive(), 'ac-btn ac-primary'));
+      this.body.append(btn('Check live versions', () => void this.checkLive(), 'ac-btn'));
     else if (this.serverReady !== false)
       this.body.append(
         el(
           'p',
           'ac-line ac-small',
-          'To see the latest public save of each document, type the admin token in a Public Save tab first.',
+          'To see the latest published version of each document, type the admin token in the Publishing Centre first.',
         ),
       );
+    this.body.append(el('h3', 'ac-h3', 'Recent changes'), this.recentChanges());
     this.body.append(
       el(
         'p',
@@ -518,6 +578,22 @@ export class AdminConsole {
         'The published date comes from GitHub history; it is not stored in the published files.',
       ),
     );
+  }
+
+  /** The newest saves on this device (every Local Save is a checkpoint), so an admin sees what they did last. */
+  private recentChanges(): HTMLElement {
+    const box = el('div', 'ac-recent');
+    const cps = [...(this.o.config?.store.checkpoints() ?? [])].reverse().slice(0, 5);
+    if (!cps.length) {
+      box.append(el('p', 'ac-line ac-small', 'No saves on this device yet.'));
+      return box;
+    }
+    for (const c of cps) {
+      const row = el('div', 'ac-row ac-item');
+      row.append(el('span', 'ac-grow', c.label), el('span', 'ac-small', new Date(c.savedAt).toLocaleString('en-GB')));
+      box.append(row);
+    }
+    return box;
   }
 
   private async checkLive(): Promise<void> {
@@ -580,88 +656,352 @@ export class AdminConsole {
 
   private manager: ConfigManager | null = null;
 
-  private configPane(tab: 'config' | 'modes' | 'tournament'): void {
+  private configManager(): ConfigManager | null {
     const cfg = this.o.config;
-    if (!cfg) {
-      this.body.append(el('p', 'ac-line', 'The configuration manager is not available on this build.'));
-      return;
-    }
+    if (!cfg) return null;
     this.manager ??= new ConfigManager({
       ...cfg,
       token: this.token,
       say: (t) => this.say(t),
       rerender: () => this.render(),
+      openPublishing: () => this.goVia('publish', 'pubconfig'),
     });
-    if (tab === 'modes')
-      this.manager.render(this.body, {
-        title: 'Game Modes',
-        only: (s) => s.id.startsWith('modes.') || s.id.startsWith('zombies.'),
-      });
-    else if (tab === 'tournament')
-      this.manager.render(this.body, { title: 'Tournament Settings', only: (s) => s.id.startsWith('tournament.') });
-    else this.manager.render(this.body);
+    return this.manager;
   }
 
-  private openFighterSettings(): void {
-    void this.mayExit().then((ok) => {
-      if (!ok) return;
-      this.close();
-      this.o.openFighterConfig();
-    });
+  // ---- Game Configuration: ten categories, each its own workspace
+
+  private catOf: ReadonlyMap<string, CategoryId> | null = null;
+
+  /** The registry settings of one category (and, for Game modes, of one view of it). */
+  private scopeOf(cat: CategoryId, only?: (id: string) => boolean): (s: { id: string }) => boolean {
+    this.catOf ??= categoryMap(SETTINGS);
+    const map = this.catOf;
+    return (s) => map.get(s.id) === cat && (!only || only(s.id));
   }
 
-  /** Fighter Configuration: one fighter at a time, in the fighter list. */
-  private fighters(): void {
+  private settingsView(key: string, cat: CategoryId, only?: (id: string) => boolean): void {
+    const m = this.configManager();
+    if (!m) {
+      this.body.append(el('p', 'ac-line', 'The configuration manager is not available on this build.'));
+      return;
+    }
+    m.render(this.body, { key, scope: this.scopeOf(cat, only) });
+  }
+
+  /** The one intentional reset of the tournament record: statistics and the who-met-whom count that keeps opponents varied (owner, 14/12/2026). */
+  private tournamentReset(): void {
+    const box = el('div', 'ac-row ac-item');
+    box.append(
+      el(
+        'span',
+        'ac-grow',
+        'Tournament history: statistics and who has met whom. Each pair of fighters can meet in two tournaments, then the draw gives them other opponents. Only this reset clears it.',
+      ),
+      btn(
+        'Reset tournament history',
+        () => {
+          void gameConfirm(
+            'Reset the tournament history on this device? Every fighter’s tournament statistics and the record of who has met whom are cleared. This cannot be undone.',
+            { title: 'Reset tournament history', confirmLabel: 'Reset', danger: true },
+          ).then((ok) => {
+            if (!ok) return;
+            resetTournamentStats();
+            clearHistory();
+            this.say('Tournament history reset on this device.');
+          });
+        },
+        'ac-btn ac-danger',
+      ),
+    );
+    this.body.append(box);
+  }
+
+  private configCategory(cat: CategoryId): void {
+    if (this.editing) {
+      this.editorPane(cat);
+      return;
+    }
+    const label = WORKSPACES.find((w) => w.id === 'config')?.tabs.find(([t]) => t === cat)?.[1] ?? cat;
+    const info = CATEGORY_HELP[cat];
+    const head = el('div', 'ac-cathead');
+    head.append(el('h3', 'ac-h3', label), infoButton(info?.help ?? '', label));
+    this.body.append(head, el('p', 'ac-line ac-catblurb', info?.blurb ?? ''));
+    const views = CATEGORY_VIEWS[cat];
+    if (views) {
+      if (!views.some(([v]) => v === this.view)) this.view = views[0]![0];
+      const row = el('div', 'ac-bar ac-views');
+      for (const [id, name] of views) {
+        const b = btn(
+          name,
+          () => {
+            this.view = id;
+            this.render();
+          },
+          `ac-chip ac-view${id === this.view ? ' on' : ''}`,
+        );
+        b.dataset.view = id;
+        row.append(b);
+      }
+      this.body.append(row);
+    }
+    const v = this.view;
+    if (cat === 'roster') {
+      if (v === 'fighters') this.fighterDirectory('Edit fighter');
+      else if (v === 'finishers') this.settingsView('roster', 'roster');
+      else if (v === 'presets') this.presetsPane();
+      else this.builderPane(v === 'generator' ? 'generator' : 'builder');
+    } else if (cat === 'stats') {
+      if (v === 'clash') this.clashPane();
+      else this.fighterDirectory('Edit statistics');
+    } else if (cat === 'abilities') {
+      if (v === 'studio') this.builderPane('studio');
+      else this.abilityDirectory(cat);
+    } else if (cat === 'behaviour') this.abilityDirectory(cat);
+    else if (cat === 'combat') {
+      if (v === 'melee') this.fighterDirectory('Edit melee moves');
+      else this.settingsView('combat', 'combat');
+    } else if (cat === 'modes') {
+      if (v === 'menu') this.buttonsPane();
+      else if (v === 'rules') {
+        this.settingsView('modes-rules', 'modes', (id) => id.startsWith('tournament.') || id.startsWith('zombies.'));
+        this.tournamentReset();
+      } else if (v === 'text') this.settingsView('modes-text', 'modes', (id) => id.startsWith('buttons.'));
+      else this.settingsView('modes-switches', 'modes', (id) => id.startsWith('modes.'));
+    } else if (cat === 'arenas') this.arenasPane();
+    else if (cat === 'economy')
+      this.body.append(
+        el(
+          'p',
+          'ac-line',
+          'The game has no currency, rewards or unlocks yet, so there is nothing to configure here. When they are added their settings will appear in this category.',
+        ),
+      );
+    else if (cat === 'ai') this.fighterDirectory('Edit AI');
+    else this.settingsView('other', 'other');
+  }
+
+  private arenasPane(): void {
+    const arenas = this.o.searchInputs?.().arenas ?? [];
     this.body.append(
       el(
         'p',
         'ac-line',
-        'Pick a fighter and edit only that fighter. Everything on these tabs changes the one fighter you chose, never the whole game.',
+        'Arena layouts, furniture and lighting are built into the game, so they cannot be changed from here yet. This is the list of arenas players can fight in.',
       ),
-      this.tabCards([
-        ['Appearance', FIGHTER_HELP.appearance],
-        ['Stats', FIGHTER_HELP.stats],
-        ['Move Config', FIGHTER_HELP.moves],
-        ['Other', FIGHTER_HELP.other],
-      ]),
-      btn('Open fighter settings', () => this.openFighterSettings(), 'ac-btn ac-primary'),
     );
-  }
-
-  /** Abilities, stats and AI are tabs of the one per-fighter settings screen; each of these panes says what is there and opens it. */
-  private hub(kind: 'abilityhub' | 'stathub' | 'aihub'): void {
-    const text =
-      kind === 'abilityhub'
-        ? 'Each fighter’s abilities (damage, cooldown, range, how long effects last, how they aim) are on that fighter’s Move Config tab. Open the fighter settings, pick a fighter, then choose Move Config.'
-        : kind === 'stathub'
-          ? 'Each fighter’s health, speed, power and other numbers are on that fighter’s Stats tab. Open the fighter settings, pick a fighter, then choose Stats. Compare fighters on the Clash Ranking tab here.'
-          : 'How the computer plays a fighter is set on that fighter’s Other tab. Open the fighter settings, pick a fighter, then choose Other.';
-    const tab = kind === 'abilityhub' ? 'Move Config' : kind === 'stathub' ? 'Stats' : 'Other';
-    this.body.append(
-      el('p', 'ac-line', text),
-      this.tabCards([
-        [
-          tab,
-          kind === 'abilityhub' ? FIGHTER_HELP.moves : kind === 'stathub' ? FIGHTER_HELP.stats : FIGHTER_HELP.other,
-        ],
-      ]),
-      btn('Open fighter settings', () => this.openFighterSettings(), 'ac-btn ac-primary'),
-    );
-  }
-
-  /** Small cards for the tabs of the fighter settings screen, each with an info button, and a badge saying they change one fighter only. */
-  private tabCards(cards: readonly (readonly [string, string])[]): HTMLElement {
-    const box = el('div', 'ac-cards');
-    for (const [name, help] of cards) {
-      const c = el('div', 'ac-card');
-      c.append(
-        el('strong', '', name),
-        infoButton(help, name),
-        el('span', 'ac-badge ac-scope ac-one', 'This fighter only'),
-      );
-      box.append(c);
+    const list = el('div', 'ac-list');
+    for (const a of arenas) {
+      const row = el('div', 'ac-row ac-item');
+      row.dataset.arena = a.id;
+      row.append(el('strong', 'ac-grow', a.name), el('span', 'ac-small', a.id));
+      list.append(row);
     }
-    return box;
+    this.body.append(list);
+  }
+
+  // ---- The embedded fighter editor
+
+  /** Open the fighter editor (for one ability when `slot` is given) in the category on show. */
+  private edit(fighter: string, slot?: string): void {
+    const f = this.o.searchInputs?.().fighters.find((x) => x.id === fighter);
+    this.editing = { fighter, name: f?.name ?? fighter, ...(slot ? { slot } : {}) };
+    this.render();
+  }
+
+  private editorFocus(
+    cat: CategoryId,
+    slot?: string,
+  ): { tab: 'appearance' | 'stats' | 'moves' | 'other'; focus: PanelFocus } {
+    const tag = slot === 'a5' ? 'ALTERNATE' : slot === 'ult' ? 'ULTIMATE' : slot?.toUpperCase();
+    if (cat === 'stats') return { tab: 'stats', focus: { tabs: ['stats'] } };
+    if (cat === 'ai')
+      return { tab: 'other', focus: { tabs: ['other'], groups: (g) => g.title.startsWith('Opponent') } };
+    if (cat === 'combat')
+      return { tab: 'moves', focus: { tabs: ['moves'], groups: (g) => g.title.startsWith('Move:') } };
+    if (cat === 'abilities' || cat === 'behaviour')
+      return {
+        tab: 'moves',
+        focus: {
+          tabs: ['moves'],
+          ...(tag ? { groups: (g) => g.tag === tag, sections: true } : {}),
+          ...(cat === 'behaviour' ? { startSection: ABILITY_SECTIONS.effects } : {}),
+        },
+      };
+    return {
+      tab: 'appearance',
+      focus: { tabs: ['appearance', 'other'], groups: (g) => !g.title.startsWith('Opponent') },
+    };
+  }
+
+  private editorPane(cat: CategoryId): void {
+    const e = this.editing!;
+    const host = this.o.fighterHost;
+    const bar = el('div', 'ac-editbar');
+    bar.append(
+      btn('‹ Back to the list', () => this.closeEditor(), 'ac-btn ac-back'),
+      el('strong', 'ac-grow', e.slot ? `${e.name} · ${e.slot === 'ult' ? 'Ultimate' : e.slot.toUpperCase()}` : e.name),
+      ...(this.o.openPreview ? [btn('Test in a preview fight', () => this.previewFight(), 'ac-btn')] : []),
+      btn('Review and publish ›', () => this.goVia('publish', 'pubconfig'), 'ac-btn ac-link'),
+    );
+    this.body.append(bar);
+    if (!host) {
+      this.body.append(el('p', 'ac-line', 'The fighter editor is not available on this build.'));
+      return;
+    }
+    const { tab, focus } = this.editorFocus(cat, e.slot);
+    this.body.append(
+      renderConfigPanel(
+        host,
+        e.fighter,
+        tab,
+        (saved, note) => {
+          this.editing = null;
+          this.searchIndex = null;
+          if (saved) this.o.onChange();
+          this.render();
+          if (note) this.say(`${note} Publish it from the Publishing Centre when it is ready.`);
+        },
+        { ...focus, closeLabel: 'Back to the list' },
+      ),
+    );
+  }
+
+  private previewFight(): void {
+    void this.mayExit().then((ok) => {
+      if (!ok) return;
+      this.close();
+      this.o.openPreview?.();
+    });
+  }
+
+  private closeEditor(): void {
+    this.editing = null;
+    this.render();
+  }
+
+  // ---- Directories: find a fighter or an ability without opening them one by one
+
+  private fighterDirectory(action: string): void {
+    const fighters = this.o.searchInputs?.().fighters ?? [];
+    const box = el('div', 'ac-dir');
+    const input = el('input', 'ac-input ac-dir-search');
+    input.type = 'search';
+    input.placeholder = 'Search fighters';
+    input.setAttribute('aria-label', 'Search fighters');
+    input.value = this.fighterQuery;
+    const list = el('div', 'ac-dir-list');
+    const draw = (): void => {
+      list.replaceChildren();
+      const hits = filterFighters(fighters, this.fighterQuery);
+      if (!hits.length) list.append(el('p', 'ac-line ac-small', 'No fighter matches.'));
+      for (const f of hits) {
+        const row = el('div', 'ac-row ac-item ac-fighter-row');
+        row.dataset.fighter = f.id;
+        const count = f.kit ? Object.keys(f.kit).filter((k) => k === 'ult' || /^a\d$/.test(k)).length : 0;
+        const text = el('span', 'ac-grow');
+        text.append(el('strong', '', f.name), el('div', 'ac-small', `${f.id}${count ? ` · ${count} abilities` : ''}`));
+        row.append(
+          text,
+          btn(action, () => this.edit(f.id), 'ac-btn ac-primary ac-edit'),
+        );
+        list.append(row);
+      }
+    };
+    input.addEventListener('input', () => {
+      this.fighterQuery = input.value;
+      draw();
+    });
+    draw();
+    box.append(input, list);
+    this.body.append(box);
+  }
+
+  private abilityDirectory(cat: 'abilities' | 'behaviour'): void {
+    const fighters = this.o.searchInputs?.().fighters ?? [];
+    const rows = abilityRows(fighters);
+    const box = el('div', 'ac-dir');
+    const input = el('input', 'ac-input ac-dir-search');
+    input.type = 'search';
+    input.placeholder = 'Search abilities by name, fighter or description';
+    input.setAttribute('aria-label', 'Search abilities');
+    input.value = this.abilityQuery;
+    const who = el('select', 'ac-input ac-dir-fighter');
+    who.setAttribute('aria-label', 'Fighter');
+    who.append(new Option('All fighters', '', false, this.abilityFighter === ''));
+    for (const f of fighters) who.append(new Option(f.name, f.id, false, f.id === this.abilityFighter));
+    const kinds = el('div', 'ac-bar ac-dir-kinds');
+    const list = el('div', 'ac-dir-list');
+    const count = el('p', 'ac-line ac-small ac-dir-count');
+    const draw = (): void => {
+      for (const c of kinds.children) c.classList.toggle('on', (c as HTMLElement).dataset.kind === this.abilityKind);
+      list.replaceChildren();
+      const hits = filterAbilities(rows, {
+        query: this.abilityQuery,
+        fighter: this.abilityFighter,
+        kind: this.abilityKind,
+      });
+      count.textContent = `${hits.length} of ${rows.length} abilities`;
+      if (!hits.length) list.append(el('p', 'ac-line ac-small', 'No ability matches.'));
+      for (const r of hits) {
+        const row = el('div', 'ac-row ac-item ac-ability-row');
+        row.dataset.fighter = r.fighterId;
+        row.dataset.slot = r.slot;
+        const tag = el('span', `ac-slot ac-slot-${r.kind}`, r.slotLabel);
+        const text = el('span', 'ac-grow');
+        text.append(el('strong', '', r.name), el('div', 'ac-small', r.fighterName));
+        if (cat === 'abilities' && r.description) text.append(el('div', 'ac-small ac-desc', r.description));
+        const facts = el('span', 'ac-facts');
+        if (cat === 'abilities')
+          facts.append(el('span', 'ac-chip', `Cooldown ${r.cooldownS} s`), el('span', 'ac-chip', `Damage ${r.damage}`));
+        else
+          facts.append(
+            el(
+              'span',
+              `ac-chip ac-state-${r.carriesOn ? 'yes' : 'no'}`,
+              `Carries on when knocked down: ${r.carriesOn ? 'yes' : 'no'}`,
+            ),
+            el(
+              'span',
+              `ac-chip ac-state-${r.knocksDown ? 'yes' : 'no'}`,
+              `Knocks down: ${r.knocksDown ? 'yes' : 'no'}`,
+            ),
+          );
+        row.append(
+          tag,
+          text,
+          facts,
+          btn('Edit', () => this.edit(r.fighterId, r.slot), 'ac-btn ac-primary ac-edit'),
+        );
+        list.append(row);
+      }
+    };
+    const kindList: readonly (readonly [AbilityKind | 'all', string])[] = [['all', 'All'], ...ABILITY_KINDS];
+    for (const [k, name] of kindList) {
+      const b = btn(
+        name,
+        () => {
+          this.abilityKind = k;
+          draw();
+        },
+        'ac-chip ac-kind',
+      );
+      b.dataset.kind = k;
+      kinds.append(b);
+    }
+    input.addEventListener('input', () => {
+      this.abilityQuery = input.value;
+      draw();
+    });
+    who.addEventListener('change', () => {
+      this.abilityFighter = who.value;
+      draw();
+    });
+    draw();
+    const controls = el('div', 'ac-dir-controls');
+    controls.append(input, who);
+    box.append(controls, kinds, count, list);
+    this.body.append(box);
   }
 
   // ---- Images: game-mode buttons and the menu background (owner, 09/12/2026)
@@ -931,6 +1271,19 @@ export class AdminConsole {
   // ---- Lore Management: only the selected category, collapsible groups, compact editors
 
   private lorePane(): void {
+    const n = this.changes().length;
+    const banner = el('div', 'ac-banner');
+    banner.append(
+      el(
+        'span',
+        'ac-grow',
+        n
+          ? `${n} lore edit${n === 1 ? '' : 's'} saved on this device, not published yet.`
+          : 'No unpublished lore edits. Edits are saved on this device first.',
+      ),
+      btn('Review and publish ›', () => this.goVia('publish', 'publore'), 'ac-btn ac-link'),
+    );
+    this.body.append(banner);
     const bar = el('div', 'ac-bar');
     for (const c of ['Fighters', 'Abilities', 'Game modes', 'Lines', 'World'] as const)
       bar.append(
@@ -938,28 +1291,17 @@ export class AdminConsole {
           c,
           () => {
             this.category = c;
+            this.loreGroup = '';
             this.render();
           },
           `ac-chip${c === this.category ? ' on' : ''}`,
         ),
       );
-    bar.append(
-      btn(
-        'Reset all temporary lore',
-        () => {
-          this.o.lore.resetTemp();
-          this.o.onChange();
-          this.say('All temporary lore edits were reset.');
-          this.render();
-        },
-        'ac-btn ac-danger',
-      ),
-    );
     this.body.append(bar);
     // Search (plan Phase 6): filters the shown category by name, group or current text.
     const search = el('input', 'ac-input');
     search.type = 'search';
-    search.placeholder = 'Search this category';
+    search.placeholder = 'Search this category (a fighter, an ability, a word in the text)';
     search.setAttribute('aria-label', 'Search lore');
     search.dataset.lore = 'search';
     search.value = this.loreSearch;
@@ -984,23 +1326,42 @@ export class AdminConsole {
       list.push(e);
       groups.set(e.group, list);
     }
-    const scroll = el('div', 'ac-scroll');
-    for (const [group, entries] of groups) {
-      const d = el('details', 'ac-group');
-      const edited = entries.filter((e) => this.o.lore.isEdited(e.key)).length;
-      d.append(el('summary', '', `${group}${edited ? ` · ${edited} edited` : ''}`));
-      for (const e of entries) d.append(this.entry(e));
-      scroll.append(d);
+    if (!groups.size) {
+      this.body.append(el('p', 'ac-line', 'Nothing in this category matches.'));
+      return;
     }
-    this.body.append(scroll);
+    // A list of the groups (fighters, abilities...) beside the texts of the chosen one, so nothing is hidden in folded sections.
+    if (!groups.has(this.loreGroup)) this.loreGroup = [...groups.keys()][0]!;
+    const layout = el('div', 'ac-lore');
+    const nav = el('nav', 'ac-lore-nav');
+    nav.setAttribute('aria-label', 'Lore groups');
+    for (const [group, entries] of groups) {
+      const edited = entries.filter((e) => this.o.lore.isEdited(e.key)).length;
+      const b = btn(
+        group,
+        () => {
+          this.loreGroup = group;
+          this.render();
+        },
+        `ac-chip ac-lore-group${group === this.loreGroup ? ' on' : ''}`,
+      );
+      b.dataset.group = group;
+      if (edited) b.append(el('span', 'ac-pending', String(edited)));
+      nav.append(b);
+    }
+    const texts = el('div', 'ac-lore-texts');
+    texts.append(el('h3', 'ac-h3', this.loreGroup));
+    for (const e of groups.get(this.loreGroup) ?? []) texts.append(this.entry(e));
+    layout.append(nav, texts);
+    this.body.append(layout);
   }
 
   private entry(e: LoreCatalogueEntry): HTMLElement {
     const lore = this.o.lore;
     const wrap = el('div', 'ac-entry');
-    wrap.append(el('label', 'ac-label', `${e.label}${lore.isEdited(e.key) ? ' (temporary edit)' : ''}`));
+    wrap.append(el('label', 'ac-label', `${e.label}${lore.isEdited(e.key) ? ' (saved on this device)' : ''}`));
     const ta = el('textarea', 'ac-text');
-    ta.rows = 3;
+    ta.rows = 7;
     ta.maxLength = LORE_MAX_CHARS;
     ta.value = lore.text(e.key, e.fallback);
     const saved = ta.value;
@@ -1016,13 +1377,13 @@ export class AdminConsole {
         preview.hidden = !preview.hidden;
         preview.textContent = ta.value;
       }),
-      btn('Save temporary', () => {
+      btn('Save on this device', () => {
         if (!lore.setTemp(e.key, ta.value, e.fallback)) {
           this.say('That text cannot be saved (the entry is invalid).');
           return;
         }
         this.o.onChange();
-        this.say(`Saved temporarily: ${e.label}. Publish it from Publish Lore to keep it.`);
+        this.say(`Saved on this device: ${e.label}. Publish it from the Publishing Centre to share it.`);
         this.render();
       }),
       btn('Reset', () => {
@@ -1038,23 +1399,6 @@ export class AdminConsole {
   // ---- presets
 
   /** Who wins a Punch Clash most easily, from the game's own formula (strength x weight x martial art); change a fighter's numbers in its Stats tab. */
-  /** The Dashboard's map of the console: one card per workspace saying what is in it, with a button to open it. */
-  private workspaceCards(): HTMLElement {
-    const box = el('div', 'ac-cards ac-map');
-    for (const w of WORKSPACES) {
-      if (w.id === 'dashboard') continue;
-      const c = el('div', 'ac-card ac-map-card');
-      c.dataset.workspace = w.id;
-      c.append(
-        el('strong', 'ac-map-title', w.label),
-        el('p', 'ac-small ac-map-text', WORKSPACE_HELP[w.id] ?? ''),
-        btn('Open', () => this.go(w.id), 'ac-btn ac-map-open'),
-      );
-      box.append(c);
-    }
-    return box;
-  }
-
   private builderPane(which: 'builder' | 'studio' | 'generator'): void {
     const b = this.o.builder;
     if (!b) {
@@ -1226,17 +1570,6 @@ export class AdminConsole {
     return { next, list, count: changes.length, problems };
   }
 
-  private assetSavePane(): void {
-    this.body.append(
-      el(
-        'p',
-        'ac-line',
-        'Public Save makes the pictures and sounds you have set on this device the ones every player sees and hears. Resetting a slot here does not remove a public one: publish a different file to replace it.',
-      ),
-    );
-    if (this.assetGate) this.body.append(...this.assetGate.render());
-  }
-
   private changeRow(key: string, from: string, to: string): HTMLElement {
     const r = el('div', 'ac-change');
     r.append(
@@ -1247,74 +1580,104 @@ export class AdminConsole {
     return r;
   }
 
-  private permanentPane(): void {
+  // ---- The Publishing Centre: the one place that publishes
+
+  private publishingPane(tab: AdminTab): void {
+    const title = el('div', 'ac-cathead');
+    const label = WORKSPACES.find((w) => w.id === 'publish')?.tabs.find(([t]) => t === tab)?.[1] ?? '';
+    title.append(el('h3', 'ac-h3', label));
+    this.body.append(title);
+    if (tab === 'pubconfig') {
+      const m = this.configManager();
+      if (!m) this.body.append(el('p', 'ac-line', 'The configuration manager is not available on this build.'));
+      else m.renderPublishing(this.body);
+    } else if (tab === 'publore') this.lorePublishing();
+    else this.assetPublishing();
+  }
+
+  private lorePublishing(): void {
     const changes = this.changes();
     this.body.append(
       el(
         'p',
-        'ac-line',
+        'ac-line ac-status',
         changes.length
-          ? `${changes.length} temporary lore edit${changes.length === 1 ? '' : 's'} waiting to be published.`
-          : 'No temporary lore edits: nothing to publish.',
+          ? `${changes.length} lore edit${changes.length === 1 ? '' : 's'} saved on this device and not published yet.`
+          : 'No unpublished lore edits: nothing to publish.',
+      ),
+      el(
+        'p',
+        'ac-line ac-small ac-explain',
+        'Saving a lore text on the Lore Management page keeps it on this device only. Publishing sends the reviewed texts to GitHub for every player.',
       ),
     );
     const list = el('div', 'ac-scroll');
     for (const c of changes) list.append(this.changeRow(c.key, c.from, c.to));
     this.body.append(list);
-    if (this.o.lorePublisher.available) {
-      this.body.append(...this.loreGate.render());
-      return;
-    }
-    this.body.append(
-      el(
-        'p',
-        'ac-line ac-small',
-        'Public Save is not set up on this build (no server address), so lore cannot be published from here.',
-      ),
+    const discard = btn(
+      'Discard all unpublished lore edits',
+      () => {
+        void gameConfirm('Throw away every lore edit saved on this device that is not published?', {
+          title: 'Discard lore edits',
+          confirmLabel: 'Discard',
+          danger: true,
+        }).then((ok) => {
+          if (!ok) return;
+          this.o.lore.resetTemp();
+          this.o.onChange();
+          this.say('All unpublished lore edits were discarded.');
+          this.render();
+        });
+      },
+      'ac-btn ac-danger',
     );
+    discard.disabled = changes.length === 0;
+    this.body.append(discard);
+    if (this.o.lorePublisher.available) this.body.append(...this.loreGate.render(), ...this.historyBlock());
+    else
+      this.body.append(
+        el(
+          'p',
+          'ac-line ac-small',
+          'Publishing is not set up on this build (no server address), so lore cannot be published from here.',
+        ),
+      );
   }
 
-  // ---- version history
-
-  private historyPane(): void {
-    const publisher = this.o.lorePublisher;
-    if (!publisher.available) {
-      this.body.append(el('p', 'ac-line', 'Version history comes from GitHub, which this build is not connected to.'));
-      return;
-    }
+  private assetPublishing(): void {
     this.body.append(
       el(
         'p',
         'ac-line',
-        'Earlier published lore, from GitHub history. Loading one makes it temporary edits, so it can be reviewed and published again. Nothing is published by loading.',
+        'Publishing makes the pictures and sounds you set on this device the ones every player sees and hears. Resetting a slot on the Pictures or Sounds page does not remove a published one: publish a different file to replace it.',
       ),
     );
-    const token = el('input', 'ac-input');
-    token.type = 'password';
-    token.autocomplete = 'off';
-    token.placeholder = 'Admin token';
-    token.setAttribute('aria-label', 'Admin token');
-    token.value = this.token.value;
-    token.addEventListener('input', () => {
-      this.token.value = token.value;
-    });
-    const row = el('div', 'ac-row');
-    row.append(token);
-    this.body.append(
-      row,
-      btn('Load history from GitHub', () => void this.loadHistory(), 'ac-btn ac-primary'),
-    );
+    if (this.assetGate) this.body.append(...this.assetGate.render());
+  }
+
+  /** Earlier published lore, from GitHub history. Loading one makes it edits on this device, to review and publish again. */
+  private historyBlock(): HTMLElement[] {
+    const out: HTMLElement[] = [
+      el('h3', 'ac-h3', 'Earlier published lore'),
+      el(
+        'p',
+        'ac-line ac-small',
+        'From GitHub history. Loading one makes it edits on this device so it can be reviewed first. Nothing is published by loading. Type the admin token above first.',
+      ),
+      btn('Load history from GitHub', () => void this.loadHistory(), 'ac-btn'),
+    ];
     const list = el('div', 'ac-scroll');
     for (const v of this.versions ?? []) {
       const r = el('div', 'ac-row ac-item');
       r.append(
         el('span', 'ac-grow', `${v.label} · ${v.date ? new Date(v.date).toLocaleString('en-GB') : ''}`),
-        btn('Load as temporary edits', () => void this.loadVersion(v.ref, v.label)),
+        btn('Load as edits on this device', () => void this.loadVersion(v.ref, v.label)),
       );
       list.append(r);
     }
     if (this.versions && !this.versions.length) list.append(el('p', 'ac-line', 'Nothing has been published yet.'));
-    this.body.append(list);
+    out.push(list);
+    return out;
   }
 
   private async loadHistory(): Promise<void> {
@@ -1345,6 +1708,8 @@ export class AdminConsole {
     for (const [k, t] of Object.entries(r.value.entries)) if (published[k] !== t) diff[k] = t;
     lore.replaceTemp(diff);
     this.o.onChange();
-    this.say(`Loaded "${label}" as temporary edits. Review them in Publish Lore; nothing is published yet.`);
+    this.say(
+      `Loaded "${label}" as edits on this device. Review them in the Publishing Centre; nothing is published yet.`,
+    );
   }
 }

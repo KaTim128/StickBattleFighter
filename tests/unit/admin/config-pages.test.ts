@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG_PAGES, neighbour, pagesFor, splitItemLabel } from '../../../src/admin/config-pages';
-import { PAGE_HELP, STEP_HELP, settingHelp, WORKSPACE_HELP } from '../../../src/admin/help-text';
+import {
+  CONFIG_PAGES,
+  categoryMap,
+  categorySettings,
+  neighbour,
+  pagesFor,
+  splitItemLabel,
+} from '../../../src/admin/config-pages';
+import { CATEGORY_HELP, PAGE_HELP, STEP_HELP, settingHelp, WORKSPACE_HELP } from '../../../src/admin/help-text';
 import { WORKSPACES } from '../../../src/admin/workspaces';
 import { SETTINGS } from '../../../src/config/settings-registry';
 
@@ -63,5 +70,51 @@ describe('info notes', () => {
   it('avoids programmer words', () => {
     const jargon = /\b(json|null|undefined|boolean|enum|payload|hash|api|regex|struct)\b/i;
     for (const s of SETTINGS) expect(jargon.test(settingHelp(s)), `${s.id}: ${settingHelp(s)}`).toBe(false);
+  });
+});
+
+// Owner, 13/12/2026: ten categories, and every registry setting lives in exactly one of them.
+describe('Game Configuration categories', () => {
+  it('claims every setting exactly once', () => {
+    const map = categoryMap(SETTINGS);
+    expect(map.size).toBe(SETTINGS.length);
+    const ids = (
+      ['roster', 'stats', 'abilities', 'combat', 'behaviour', 'modes', 'arenas', 'economy', 'ai', 'other'] as const
+    ).flatMap((c) => categorySettings(c, SETTINGS).map((s) => s.id));
+    expect(ids.length).toBe(SETTINGS.length);
+    expect(new Set(ids).size).toBe(SETTINGS.length);
+  });
+
+  it('puts related settings in the category an admin would look in', () => {
+    const map = categoryMap(SETTINGS);
+    expect(map.get('clash.mashS')).toBe('combat');
+    expect(map.get('throwing.reachM')).toBe('combat');
+    expect(map.get('tournament.regulationS')).toBe('modes');
+    expect(map.get('finisher.inferno.durationS')).toBe('roster');
+    expect([...map.entries()].find(([id]) => id.startsWith('modes.'))?.[1]).toBe('modes');
+    expect([...map.entries()].find(([id]) => id.startsWith('motion.'))?.[1]).toBe('other');
+  });
+
+  it('a setting no page claims falls into Other gameplay settings', () => {
+    const extra = { ...SETTINGS[0]!, id: 'zz.unclaimed', group: 'Mystery' };
+    expect(categoryMap([...SETTINGS, extra]).get('zz.unclaimed')).toBe('other');
+  });
+
+  it('every category has a purpose line and an explanation', () => {
+    for (const c of [
+      'roster',
+      'stats',
+      'abilities',
+      'combat',
+      'behaviour',
+      'modes',
+      'arenas',
+      'economy',
+      'ai',
+      'other',
+    ]) {
+      expect(CATEGORY_HELP[c]?.blurb.length ?? 0, c).toBeGreaterThan(20);
+      expect(CATEGORY_HELP[c]?.help.length ?? 0, c).toBeGreaterThan(25);
+    }
   });
 });

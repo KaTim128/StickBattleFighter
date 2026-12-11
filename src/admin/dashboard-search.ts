@@ -1,4 +1,5 @@
 import type { AbilityKit } from '../abilities/ability-def';
+import type { CategoryId } from './config-pages';
 import type { AdminTab, WorkspaceId } from './workspaces';
 
 /**
@@ -28,6 +29,10 @@ export interface SearchEntry {
   /** Where "Open" leads. */
   readonly workspace: WorkspaceId;
   readonly tab?: AdminTab;
+  /** The view of the category that holds it (for example the Match rules of Game modes). */
+  readonly view?: string;
+  /** The ability slot to open, for an ability or ultimate. */
+  readonly slot?: string;
   /** Fighter whose settings the entry belongs to, when it opens the per-fighter screen. */
   readonly fighter?: string;
   /** The tab of the per-fighter screen that holds it (named for the admin, who picks it there). */
@@ -38,7 +43,7 @@ export interface SearchInputs {
   readonly fighters: readonly { id: string; name: string; role?: string; kit: AbilityKit | null }[];
   readonly modes: readonly { id: string; title: string; category: string }[];
   readonly arenas: readonly { id: string; name: string }[];
-  readonly settings: readonly { id: string; label: string; group: string }[];
+  readonly settings: readonly { id: string; label: string; group: string; category: CategoryId }[];
 }
 
 const COMBAT_GROUPS = new Set(['Matches', 'Punch Clash', 'Electric stun']);
@@ -58,8 +63,9 @@ export function buildSearchIndex(inputs: SearchInputs): SearchEntry[] {
       title: f.name,
       subtitle: f.role ?? 'Fighter',
       keywords: f.id,
-      workspace: 'fighters',
-      tab: 'fighters',
+      workspace: 'config',
+      tab: 'roster',
+      view: 'fighters',
       fighter: f.id,
     });
     out.push({
@@ -67,8 +73,9 @@ export function buildSearchIndex(inputs: SearchInputs): SearchEntry[] {
       title: `${f.name} stats`,
       subtitle: 'Health, speed, power and clash strength',
       keywords: `${f.id} health speed power stamina clash`,
-      workspace: 'balance',
-      tab: 'stathub',
+      workspace: 'config',
+      tab: 'stats',
+      view: 'fighters',
       fighter: f.id,
       fighterTab: 'Stats',
     });
@@ -80,8 +87,10 @@ export function buildSearchIndex(inputs: SearchInputs): SearchEntry[] {
         title: def.name,
         subtitle: `${f.name} · ${ult ? 'Ultimate' : (SLOT_NAME[slot] ?? slot)}`,
         keywords: `${def.id} ${def.delivery.type} ${def.description ?? ''} ${f.id} knocked down knockdown`,
-        workspace: 'abilities',
-        tab: 'abilityhub',
+        workspace: 'config',
+        tab: 'abilities',
+        view: 'directory',
+        slot,
         fighter: f.id,
         fighterTab: 'Move Config',
       });
@@ -93,8 +102,9 @@ export function buildSearchIndex(inputs: SearchInputs): SearchEntry[] {
       title: m.title,
       subtitle: m.category === 'fun' ? 'Fun mode' : 'Competitive mode',
       keywords: `${m.id} ${m.category} switch button menu`,
-      workspace: 'modes',
+      workspace: 'config',
       tab: 'modes',
+      view: 'switches',
     });
   for (const a of inputs.arenas)
     out.push({
@@ -103,7 +113,7 @@ export function buildSearchIndex(inputs: SearchInputs): SearchEntry[] {
       subtitle: 'Arena',
       keywords: `${a.id} map stage`,
       workspace: 'config',
-      tab: 'config',
+      tab: 'arenas',
     });
   for (const s of inputs.settings)
     out.push({
@@ -111,8 +121,11 @@ export function buildSearchIndex(inputs: SearchInputs): SearchEntry[] {
       title: s.label,
       subtitle: s.group,
       keywords: s.id,
-      workspace: s.id.startsWith('tournament.') ? 'tournament' : s.id.startsWith('modes.') ? 'modes' : 'config',
-      tab: s.id.startsWith('tournament.') ? 'tournament' : s.id.startsWith('modes.') ? 'modes' : 'config',
+      workspace: 'config',
+      tab: s.category,
+      ...(s.category === 'modes'
+        ? { view: s.id.startsWith('modes.') ? 'switches' : s.id.startsWith('buttons.') ? 'text' : 'rules' }
+        : {}),
     });
   return out;
 }

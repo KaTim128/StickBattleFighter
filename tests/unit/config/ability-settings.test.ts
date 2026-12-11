@@ -52,7 +52,7 @@ describe('per-ability admin settings (owner, 09/12/2026)', () => {
   it('abilities with their own mechanics use their own wording, not a shared guess', () => {
     const geargrind = allAbilities.find((a) => a.id === 'laserPylons')!;
     const labels = abilitySettings(geargrind).map((m) => m.spec.label);
-    expect(labels).toContain('Warning line shown for (s)');
+    expect(labels).toContain('Line shown for the last (s)');
     expect(labels.some((l) => /Pylon durability/.test(l))).toBe(true);
   });
 });

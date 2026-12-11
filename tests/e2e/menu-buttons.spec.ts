@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { asAdmin } from './front';
+import { asAdmin, goAdmin } from './front';
 import { slow } from './slow';
 
 /**
@@ -15,8 +15,7 @@ async function openMenuButtons(page: Page): Promise<void> {
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
-  await page.locator('.ac-tab', { hasText: 'Game Modes' }).click();
-  await page.locator('.ac-sub', { hasText: 'Menu Buttons' }).click();
+  await goAdmin(page, 'Game Configuration', 'Game modes', 'Menu buttons');
 }
 
 test('every button is listed; one is dragged, resized and reworded live, saved locally and kept after a refresh', async ({
@@ -88,8 +87,7 @@ test('every button is listed; one is dragged, resized and reworded live, saved l
   await page.reload();
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
-  await page.locator('.ac-tab', { hasText: 'Game Modes' }).click();
-  await page.locator('.ac-sub', { hasText: 'Menu Buttons' }).click();
+  await goAdmin(page, 'Game Configuration', 'Game modes', 'Menu buttons');
   await expect(page.locator('.ac-item[data-button="tournament"]')).toContainText('Saved on this device, not published');
   await page.locator('.ac-item[data-button="tournament"] .ac-btn', { hasText: 'Edit on the menu' }).click();
   const again = page.locator('.fe-mode[data-gm="tournament"] .fe-mode-name');

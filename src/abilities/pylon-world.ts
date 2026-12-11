@@ -4,8 +4,8 @@ import type { AbilityHost, AbilityTarget, Projectile } from './ability-world';
 type Vec2 = { x: number; y: number };
 
 /**
- * Geargrind's Laser Pylons (owner, 13/12/2026): small attack pillars that fall from the sky, stand on the ground and fire quick lasers along a line to the
- * end of the arena. Simulated here, step by step and with no randomness, so the server and every screen run the same pylons; drawn by `src/vfx/gear-vfx.ts`
+ * Geargrind's Laser Pylons (owner, 13/12/2026; reworked 14/12/2026): attack pylons that fall from the sky near the middle of the arena, charge for exactly
+ * four seconds and fire one very powerful laser that passes through walls and furniture. Simulated here, step by step and with no randomness, so the server and every screen run the same pylons; drawn by `src/vfx/gear-vfx.ts`
  * from this state. Every laser goes through the shared hit path (`hit`), so damage, knockback and dodging obey the usual combat rules, and every pylon can be
  * destroyed by shots (`shotsAtIt`) or blows (`hurt`).
  */
@@ -16,14 +16,14 @@ export const PYLON_SKY_M = 9;
 const BODY_HIT_M = 0.6;
 /** Seconds a pylon takes to fold away when its time is up. */
 export const PYLON_LEAVE_S = 0.5;
-/** Where a pylon is tried, in turn: the share of the distance ahead and of the sideways gap, until the way from the caster is clear. */
-const PLACEMENTS: readonly (readonly [number, number])[] = [
-  [1, 1],
-  [1, 0.6],
-  [0.7, 0.6],
-  [0.5, 0.4],
-  [0.3, 0],
-];
+/** How far from the arena's middle a spot is searched for (metres, in steps), and the directions tried at each step. */
+const SEARCH_STEP_M = 0.75;
+const SEARCH_MAX_M = 9;
+const SEARCH_ANGLES = 12;
+/** The share of the gap between pylons below which two are too close together. */
+const MIN_APART = 0.6;
+/** How fast a charging pylon turns toward its opponent, radians per second. */
+const TURN_RAD_PER_S = 2.6;
 /** How far from a pylon's foot the laser starts, metres (the lens on its head, not its base). */
 const MUZZLE_M = 0.4;
 
@@ -47,7 +47,8 @@ export interface Pylon {
   /** The laser: idle, showing its line (the dodge window), or lit. `laserS` counts the seconds in that stage. */
   laser: 'idle' | 'aim' | 'fire';
   laserS: number;
-  /** The locked line (unit direction and where it ends: the far wall, or the line's full length). */
+  /** The line: unit direction (it follows the opponent while charging, then is locked) and where it ends (the line's full length: nothing stops it). */
+  locked: boolean;
   dirX: number;
   dirY: number;
   endX: number;
@@ -117,32 +118,26 @@ export class PylonWorld {
     return best;
   }
 
-  /** Send the pylons down in front of the caster, side by side across his aim. A recast replaces the pair already out. */
+  /**
+   * Send the pylons down near the middle of the arena (owner, 14/12/2026): each is set a decent gap from the others across the caster's line to the
+   * opponent, and moved to the nearest spot with room round it when furniture, a wall or the edge is in the way. One set per caster: a recast replaces it.
+   */
   deploy(casterId: string, def: AbilityDef, spec: PylonsDelivery, at: Vec2, dir: Vec2, host: AbilityHost): void {
     this.recall(casterId, host, 'pylon-fold');
     const ahead = norm(dir.x, dir.y);
     const across = { x: -ahead.y, y: ahead.x };
+    const bounds = host.bounds?.();
+    const middle =
+      bounds && Number.isFinite(bounds.w) && Number.isFinite(bounds.h) ? { x: bounds.w / 2, y: bounds.h / 2 } : at;
+    const placed: Vec2[] = [];
     for (let i = 0; i < spec.count; i++) {
       const side = (i - (spec.count - 1) / 2) * spec.spreadM;
-      // Never inside a wall or a piece of furniture: the full spot if the way from him is clear, else a spot nearer him and nearer his line, else one short of the obstacle.
-      let spot = { x: at.x, y: at.y };
-      let found = false;
-      for (const [ahead_k, side_k] of PLACEMENTS) {
-        const c = {
-          x: at.x + ahead.x * spec.placeM * ahead_k + across.x * side * side_k,
-          y: at.y + ahead.y * spec.placeM * ahead_k + across.y * side * side_k,
-        };
-        spot = c;
-        if (host.blocked(at, c, true) === null) {
-          found = true;
-          break;
-        }
-      }
-      if (!found) {
-        const block = host.blocked(at, spot, true) ?? 1;
-        const k = Math.max(0.2, block - 0.12);
-        spot = { x: at.x + (spot.x - at.x) * k, y: at.y + (spot.y - at.y) * k };
-      }
+      const want = { x: middle.x + across.x * side, y: middle.y + across.y * side };
+      const spot =
+        this.clearSpot(want, middle, spec, placed, host, true) ??
+        this.clearSpot(want, middle, spec, placed, host, false) ??
+        want;
+      placed.push(spot);
       this.pylons.push({
         id: `${casterId}:pylon:${this.seq++}`,
         casterId,
@@ -156,9 +151,10 @@ export class PylonWorld {
         ageS: 0,
         phase: 'drop',
         phaseS: 0,
-        cdS: 0.4 + i * spec.staggerS,
+        cdS: spec.dropS + i * spec.staggerS,
         laser: 'idle',
         laserS: 0,
+        locked: false,
         dirX: ahead.x,
         dirY: ahead.y,
         endX: spot.x,
@@ -172,9 +168,53 @@ export class PylonWorld {
       look: def.look,
       vfx: 'pylon-call',
       sfx: def.sfx.release,
-      x: at.x,
-      y: at.y,
+      x: middle.x,
+      y: middle.y,
     });
+  }
+
+  /** Is there room for a pylon here: inside the arena and clear of walls and furniture all round its foot? */
+  private roomAt(c: Vec2, spec: PylonsDelivery, host: AbilityHost): boolean {
+    if (!host.standable) return true;
+    if (!host.standable(c, true)) return false;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      if (!host.standable({ x: c.x + Math.cos(a) * spec.clearM, y: c.y + Math.sin(a) * spec.clearM }, true))
+        return false;
+    }
+    return true;
+  }
+
+  /** The spot with room nearest to `want` (searched outward in rings, the same on every machine), keeping its gap from the pylons already set. */
+  private clearSpot(
+    want: Vec2,
+    middle: Vec2,
+    spec: PylonsDelivery,
+    placed: readonly Vec2[],
+    host: AbilityHost,
+    keepApart: boolean,
+  ): Vec2 | null {
+    const apart = (c: Vec2): boolean =>
+      !keepApart || placed.every((p) => Math.hypot(p.x - c.x, p.y - c.y) >= spec.spreadM * MIN_APART);
+    const fits = (c: Vec2): boolean => apart(c) && this.roomAt(c, spec, host);
+    if (fits(want)) return want;
+    for (let r = SEARCH_STEP_M; r <= SEARCH_MAX_M; r += SEARCH_STEP_M) {
+      let best: Vec2 | null = null;
+      let bestD = Number.POSITIVE_INFINITY;
+      for (let k = 0; k < SEARCH_ANGLES; k++) {
+        const a = (k / SEARCH_ANGLES) * Math.PI * 2;
+        const c = { x: want.x + Math.cos(a) * r, y: want.y + Math.sin(a) * r };
+        if (!fits(c)) continue;
+        // Of the spots on this ring, the one nearest the arena's middle: they stay together near the centre.
+        const d = Math.hypot(c.x - middle.x, c.y - middle.y);
+        if (d < bestD) {
+          best = c;
+          bestD = d;
+        }
+      }
+      if (best) return best;
+    }
+    return null;
   }
 
   /** Remove a caster's pylons at once. */
@@ -297,25 +337,19 @@ export class PylonWorld {
     }
   }
 
-  /** One standing pylon: wait, lock a line to the nearest opponent, show it, fire it. */
+  /**
+   * One standing pylon: rest, then charge for exactly `telegraphS` seconds (turning toward the nearest opponent), lock the line for the last `lockS`
+   * seconds, fire once, and rest again.
+   */
   private act(p: Pylon, host: AbilityHost, dtS: number): void {
     const s = p.spec;
     if (p.laser === 'idle') {
       p.cdS -= dtS;
       if (p.cdS > 0) return;
-      const foe = this.nearest(p.casterId, p, s.rangeM, host);
-      if (!foe) return;
-      const dir = norm(foe.x - p.x, foe.y - p.y);
-      const from = { x: p.x + dir.x * MUZZLE_M, y: p.y + dir.y * MUZZLE_M };
-      const far = { x: from.x + dir.x * s.lineM, y: from.y + dir.y * s.lineM };
-      // A laser is stopped only by the arena's walls: it pierces furniture and fighters alike.
-      const reach = s.lineM * (host.blocked(from, far, false) ?? 1);
-      p.dirX = dir.x;
-      p.dirY = dir.y;
-      p.endX = from.x + dir.x * reach;
-      p.endY = from.y + dir.y * reach;
+      if (!this.nearest(p.casterId, p, s.rangeM, host)) return;
       p.laser = 'aim';
       p.laserS = 0;
+      p.locked = false;
       host.emit({
         kind: 'release',
         ability: p.def.id,
@@ -324,24 +358,49 @@ export class PylonWorld {
         sfx: 'pylon-charge',
         x: p.x,
         y: p.y,
-        dirX: dir.x,
-        dirY: dir.y,
+        dirX: p.dirX,
+        dirY: p.dirY,
       });
       return;
     }
-    p.laserS += dtS;
     if (p.laser === 'aim') {
+      p.laserS += dtS;
+      if (!p.locked) {
+        const foe = this.nearest(p.casterId, p, s.rangeM, host);
+        if (foe) this.turnToward(p, norm(foe.x - p.x, foe.y - p.y), dtS);
+        this.drawLine(p);
+        if (p.laserS >= s.telegraphS - s.lockS) p.locked = true; // from here the line no longer moves
+      }
       if (p.laserS < s.telegraphS) return;
       p.laser = 'fire';
       p.laserS = 0;
       this.discharge(p, host);
       return;
     }
+    p.laserS += dtS;
     if (p.laserS >= s.beamS) {
       p.laser = 'idle';
       p.laserS = 0;
+      p.locked = false;
       p.cdS = s.intervalS;
     }
+  }
+
+  /** Swing the pylon's line toward `want`, no faster than its turn rate. */
+  private turnToward(p: Pylon, want: Vec2, dtS: number): void {
+    const now = Math.atan2(p.dirY, p.dirX);
+    let delta = Math.atan2(want.y, want.x) - now;
+    delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+    const step = Math.max(-TURN_RAD_PER_S * dtS, Math.min(TURN_RAD_PER_S * dtS, delta));
+    p.dirX = Math.cos(now + step);
+    p.dirY = Math.sin(now + step);
+  }
+
+  /** Where the line ends: the laser is stopped by nothing (walls and furniture included), so it always runs its full length. */
+  private drawLine(p: Pylon): void {
+    const from = { x: p.x + p.dirX * MUZZLE_M, y: p.y + p.dirY * MUZZLE_M };
+    p.endX = from.x + p.dirX * p.spec.lineM;
+    p.endY = from.y + p.dirY * p.spec.lineM;
   }
 
   /** The laser goes off: everything on its line is hit once. */
@@ -375,7 +434,5 @@ export class PylonWorld {
         radiusM: 0.4,
       });
     }
-    // Where it ends, it scorches whatever stopped it.
-    host.hitEnvironment(p.casterId, to, 0.3, p.def.payload, dir, true);
   }
 }

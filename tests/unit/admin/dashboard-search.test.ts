@@ -10,8 +10,8 @@ const index = buildSearchIndex({
   modes: [{ id: 'parkour', title: 'Parkour Challenge', category: 'fun' }],
   arenas: [{ id: 'colosseum', name: 'Colosseum' }],
   settings: [
-    { id: 'punchClash.mashS', label: 'Mashing time (s)', group: 'Punch Clash' },
-    { id: 'objects.lift', label: 'Lift speed', group: 'Objects' },
+    { id: 'punchClash.mashS', label: 'Mashing time (s)', group: 'Punch Clash', category: 'combat' },
+    { id: 'objects.lift', label: 'Lift speed', group: 'Objects', category: 'combat' },
   ],
 });
 
@@ -48,5 +48,16 @@ describe('Admin Dashboard search', () => {
 
   it('the Allow Ability Activation While Knocked Down setting is found through the ability keywords', () => {
     expect(searchEntries(index, 'knocked down').some((e) => e.kind === 'ultimate')).toBe(true);
+  });
+});
+
+describe('where a search hit leads', () => {
+  it('every hit opens a Game Configuration category, and an ability hit names its fighter and slot', () => {
+    for (const e of index) expect(e.workspace).toBe('config');
+    const ult = index.find((e) => e.kind === 'ultimate' && e.fighter === 'rawa');
+    expect(ult).toMatchObject({ tab: 'abilities', view: 'directory', slot: 'ult', fighter: 'rawa' });
+    const mode = index.find((e) => e.kind === 'mode');
+    expect(mode).toMatchObject({ tab: 'modes', view: 'switches' });
+    expect(index.find((e) => e.kind === 'arena')?.tab).toBe('arenas');
   });
 });

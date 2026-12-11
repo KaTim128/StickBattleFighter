@@ -2520,7 +2520,7 @@ export class AbilityWorld {
     const at = host.position(b.casterId);
     const from = { x: at.x + b.dir.x * BEAM_MUZZLE_M, y: at.y + b.dir.y * BEAM_MUZZLE_M };
     const far = { x: from.x + b.dir.x * d.rangeM, y: from.y + b.dir.y * d.rangeM };
-    const block = host.blocked(from, far, !d.locked); // a locked laser pierces furniture, only walls and doors stop it
+    const block = host.blocked(from, far, true);
     const reach = d.rangeM * (block ?? 1);
     b.from = from;
     b.to = { x: from.x + b.dir.x * reach, y: from.y + b.dir.y * reach };

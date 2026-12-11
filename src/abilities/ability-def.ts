@@ -252,6 +252,12 @@ export interface CloudDelivery extends CloudSpec {
 /** A shot that flies until it hits a fighter, a wall or solid furniture, or runs out of range. */
 export interface ProjectileDelivery {
   readonly type: 'projectile';
+  /**
+   * Siege Protocol (Geargrind, owner 14/12/2026): the aim stays free while the ability charges. It turns toward where the player points (the stick, a
+   * swipe, the cursor, or the AI's target) at up to `turnRadPerS`, a trajectory line shows where the single shot will go, and the shot leaves along that line
+   * when the charge ends. Once it is released the aim can no longer change.
+   */
+  readonly chargeAim?: { readonly turnRadPerS: number };
   /** Shatters into a cloud where it lands (Toxic Jar). */
   readonly cloud?: CloudSpec;
   readonly speedMps: number;
@@ -660,11 +666,6 @@ export interface BeamDelivery {
    * 25/11/2026), so it can keep walking; the beam only hurts, and pushes where its knockback says so.
    */
   readonly scream?: boolean;
-  /**
-   * Siege Protocol (Geargrind): the beam's direction is fixed when the cast begins (the long charge is a telegraph, never a steer), and it pours
-   * through every fighter on its line, stopped only by walls.
-   */
-  readonly locked?: boolean;
   readonly rangeM: number;
   readonly widthM: number;
   readonly durationS: number;
@@ -788,10 +789,11 @@ export interface DroneDelivery {
 }
 
 /**
- * Laser Pylons (Geargrind's ultimate, owner 13/12/2026): `count` small attack pylons fall from the sky and stand on the ground in front of the caster for
- * `durationS`. Each one, every `intervalS`, picks the nearest opponent it can see, marks the line to them for `telegraphS` (so it can be dodged), then
- * fires one quick laser along that line straight on to the end of the arena (walls stop it), hurting every opponent it crosses with the payload.
- * A pylon has `hp` durability: enemy shots and blows wear it down, and a destroyed pylon stops firing. A recast replaces the pair; they fold away when the
+ * Laser Pylons (Geargrind's ultimate, owner 13/12/2026, reworked 14/12/2026): `count` attack pylons fall from the sky and stand near the middle of the arena
+ * (never inside a wall or a piece of furniture, `spreadM` apart) for `durationS`. Each one charges for exactly `telegraphS` seconds, turning toward the nearest
+ * opponent and glowing brighter, locks its line for the last `lockS` seconds (the only warning, a split second), then fires one very powerful laser along it.
+ * The laser is stopped by nothing: it passes through walls, furniture and everyone on its line, hurting every opponent it crosses with the payload.
+ * A pylon has `hp` durability: enemy shots and blows wear it down, and a destroyed pylon stops firing. A recast replaces the set; they fold away when the
  * time is up and vanish at once if the caster falls.
  */
 export interface PylonsDelivery {
@@ -801,16 +803,19 @@ export interface PylonsDelivery {
   readonly hp: number;
   /** How long a pylon takes to fall from the sky, seconds. */
   readonly dropS: number;
-  /** How far in front of the caster the pair is set down, and the gap between the two, metres. */
-  readonly placeM: number;
+  /** How far apart the pylons stand (a decent gap, not far), metres. */
   readonly spreadM: number;
+  /** The free room a pylon needs round its foot, metres. */
+  readonly clearM: number;
   /** How far a pylon looks for an opponent, metres. */
   readonly rangeM: number;
-  /** The least time between one laser and the next from the same pylon, and the delay between the two pylons' first shots, seconds. */
+  /** The rest after a laser before the pylon starts charging again, and the delay before the second pylon's first charge, seconds. */
   readonly intervalS: number;
   readonly staggerS: number;
-  /** How long the line is shown before the laser fires (the dodge window), and how long the laser itself stays lit, seconds. */
+  /** How long one charge takes (exactly this, then it fires), and how much of its end the line is locked and shown for (the dodge window), seconds. */
   readonly telegraphS: number;
+  readonly lockS: number;
+  /** How long the laser itself stays lit, seconds. */
   readonly beamS: number;
   readonly widthM: number;
   /** How far the line runs, metres: the whole arena. */

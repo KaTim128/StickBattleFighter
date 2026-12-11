@@ -7,7 +7,7 @@ import { SETTING_DEFAULTS, SETTINGS, type SettingDef, throwTuningWith } from '..
 import { validateThrowTuning } from '../data/objects/throw-damage';
 import { gameConfirm } from '../interface/game-dialog';
 import { infoButton } from '../interface/info-button';
-import { type ConfigPage, type ConfigPageId, neighbour, pagesFor, splitItemLabel } from './config-pages';
+import { type ConfigPage, type ConfigPageId, pagesFor, splitItemLabel } from './config-pages';
 import { PAGE_HELP, STEP_HELP, settingHelp } from './help-text';
 import { PublishGate, type TokenBox } from './publish-gate';
 
@@ -30,6 +30,8 @@ export interface ConfigManagerOptions {
   say(text: string): void;
   /** Redraw the whole console tab. */
   rerender(): void;
+  /** Go to the Publishing Centre (the one place that publishes). */
+  openPublishing(): void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string): HTMLElementTagNameMap[K] {
@@ -48,26 +50,27 @@ function btn(label: string, onClick: () => void, cls = 'ac-btn'): HTMLButtonElem
 
 export { PUBLISH_WORD } from './publish-gate';
 
-/** A step after the settings pages: where changes are reviewed, published, and rolled back. */
-export type ConfigStep = ConfigPageId | 'review' | 'public' | 'restore';
+/** A step of the Publishing Centre's game configuration area. */
+export type ConfigStep = 'review' | 'public' | 'restore';
 
-/** What one workspace shows of the settings: the whole paged editor, or just some settings (Game Modes, Tournament Settings). */
+/** Which registry settings one editing workspace shows (a category of Game Configuration, or one of its views). */
 export interface ConfigView {
-  /** Only these settings (a short single list); absent = every setting, as numbered pages with the save and publish steps. */
-  readonly only?: (s: { id: string }) => boolean;
-  readonly title?: string;
+  /** Keeps the open page apart from the other workspaces'. */
+  readonly key: string;
+  readonly scope: (s: SettingDef) => boolean;
 }
 
-const STEPS: readonly { id: 'review' | 'public' | 'restore'; label: string; help: string }[] = [
+const STEPS: readonly { id: ConfigStep; label: string; help: string }[] = [
   { id: 'review', label: 'Review changes', help: STEP_HELP.review },
-  { id: 'public', label: 'Public Save', help: STEP_HELP.publish },
-  { id: 'restore', label: 'Restore', help: STEP_HELP.restore },
+  { id: 'public', label: 'Publish to GitHub', help: STEP_HELP.publish },
+  { id: 'restore', label: 'Restore and history', help: STEP_HELP.restore },
 ];
 
 export class ConfigManager {
   private versions: PublicVersion[] | null = null;
   private readonly gate: PublishGate<GameConfig>;
-  private step: ConfigStep | null = null;
+  private step: ConfigStep = 'review';
+  private readonly pageOf = new Map<string, ConfigPageId>();
   /** What has been typed but not Local Saved yet: setting id to the typed text. It survives page changes and redraws. */
   private readonly draft = new Map<string, string>();
   private readonly search = new Map<string, string>();
@@ -135,85 +138,105 @@ export class ConfigManager {
     else this.draft.set(id, text);
   }
 
-  render(body: HTMLElement, view: ConfigView = {}): void {
+  /** One line of status for the top of an editing workspace: what is typed, what is saved here, and the way to the Publishing Centre. */
+  private statusBar(): HTMLElement {
+    const local = this.store.localChanges().length;
+    const bar = el('div', 'cm-status');
+    bar.append(
+      el('span', 'ac-small', `${this.draft.size} typed, not saved · ${local} saved on this device, not published`),
+      btn('Review and publish ›', () => this.o.openPublishing(), 'ac-btn ac-link cm-to-publish'),
+    );
+    return bar;
+  }
+
+  /** The settings of one workspace as pages (chips when there is more than one), each page its own list, with Local Save under it. */
+  render(body: HTMLElement, view: ConfigView): void {
+    const root = el('div', 'cm-root');
+    body.append(root);
+    const pages = pagesFor(SETTINGS.filter(view.scope));
+    root.append(this.statusBar());
+    if (!pages.length) {
+      root.append(el('p', 'ac-line', 'This workspace has no game-wide settings yet.'));
+      return;
+    }
+    let at = this.pageOf.get(view.key);
+    if (!at || !pages.some((p) => p.page.id === at)) at = pages[0]!.page.id;
+    this.pageOf.set(view.key, at);
+    if (pages.length > 1) root.append(this.nav(pages, at, view.key));
+    root.append(this.stage(pages, at), this.saveBar());
+  }
+
+  /** The Publishing Centre's game configuration area: review, publish and restore, with the local-save actions beside them. */
+  renderPublishing(body: HTMLElement): void {
     const pub = countChanges(this.store.latestPublic());
     const local = this.store.localChanges().length;
-    // One column: status, page list, the page itself (the only part that scrolls on a tall screen) and the Previous / Next bar under it.
     const root = el('div', 'cm-root');
     body.append(root);
     root.append(
       el(
         'p',
         'ac-line ac-status',
-        `Public config (every player): ${pub} change${pub === 1 ? '' : 's'} from the built-in game. Local (this browser only): ${local} change${local === 1 ? '' : 's'}.`,
+        `Published config (every player): ${pub} change${pub === 1 ? '' : 's'} from the built-in game. Saved on this device: ${local} change${local === 1 ? '' : 's'} not published yet.`,
       ),
       el(
         'p',
         'ac-line ac-small ac-explain',
-        'Local Save keeps changes private to this browser so you can test them: it never touches GitHub. Public Save publishes them for everyone, after a review.',
+        'Local Save keeps changes on this device so you can test them: it never touches GitHub. Publishing sends the reviewed changes to GitHub for every player.',
       ),
     );
-    if (view.only) {
-      root.append(this.simpleList(view));
-      return;
-    }
-    const pages = pagesFor(SETTINGS);
-    const order: ConfigStep[] = [...pages.map((p) => p.page.id), ...STEPS.map((x) => x.id)];
     if (this.gate.reviewing) this.step = 'public';
-    if (!this.step || !order.includes(this.step)) this.step = order[0]!;
-    const at = order.indexOf(this.step);
-    root.append(this.nav(pages, order, at), this.stage(pages, this.step), this.footer(order, at));
-  }
-
-  // ---- Navigation: numbered pages, then the save and publish steps, with Previous and Next
-
-  private nav(pages: { page: ConfigPage; settings: SettingDef[] }[], order: ConfigStep[], at: number): HTMLElement {
     const nav = el('nav', 'cm-nav');
-    nav.setAttribute('aria-label', 'Game Configuration pages');
-    nav.append(el('span', 'cm-nav-title', 'Settings'));
-    const dirtyOn = (settings: readonly SettingDef[]): number => settings.filter((x) => this.draft.has(x.id)).length;
-    pages.forEach(({ page, settings }, i) => {
-      const b = btn(
-        `${i + 1}  ${page.label}`,
-        () => this.goTo(page.id),
-        `ac-chip cm-step${page.id === this.step ? ' on' : ''}`,
-      );
-      b.dataset.step = page.id;
-      if (page.id === this.step) b.setAttribute('aria-current', 'page');
-      const n = dirtyOn(settings);
-      if (n) b.append(el('span', 'cm-dot', String(n)));
-      nav.append(b);
-    });
-    nav.append(el('span', 'cm-nav-title cm-nav-sep', 'Save and publish'));
+    nav.setAttribute('aria-label', 'Game configuration publishing steps');
     STEPS.forEach((st, i) => {
       const b = btn(
-        `${pages.length + i + 1}  ${st.label}`,
+        `${i + 1}  ${st.label}`,
         () => this.goTo(st.id),
-        `ac-chip cm-step cm-step-publish${st.id === this.step ? ' on' : ''}`,
+        `ac-chip cm-step${st.id === this.step ? ' on' : ''}`,
       );
       b.dataset.step = st.id;
       if (st.id === this.step) b.setAttribute('aria-current', 'page');
       nav.append(b);
     });
-    nav.append(el('span', 'cm-pos ac-small', `Page ${at + 1} of ${order.length}`));
+    const box = el('section', 'cm-stage');
+    const st = STEPS.find((x) => x.id === this.step)!;
+    box.append(this.stageHead(st.label, st.help, 'Whole game'));
+    box.append(
+      this.step === 'review'
+        ? this.reviewContent()
+        : this.step === 'public'
+          ? this.publicContent()
+          : this.restoreContent(),
+    );
+    root.append(nav, box, this.saveBar());
+  }
+
+  // ---- Navigation between the pages of one workspace
+
+  private nav(pages: { page: ConfigPage; settings: SettingDef[] }[], at: ConfigPageId, key: string): HTMLElement {
+    const nav = el('nav', 'cm-nav');
+    nav.setAttribute('aria-label', 'Pages of this workspace');
+    const dirtyOn = (settings: readonly SettingDef[]): number => settings.filter((x) => this.draft.has(x.id)).length;
+    for (const { page, settings } of pages) {
+      const b = btn(
+        page.label,
+        () => {
+          this.pageOf.set(key, page.id);
+          this.o.rerender();
+        },
+        `ac-chip cm-step${page.id === at ? ' on' : ''}`,
+      );
+      b.dataset.step = page.id;
+      if (page.id === at) b.setAttribute('aria-current', 'page');
+      const n = dirtyOn(settings);
+      if (n) b.append(el('span', 'cm-dot', String(n)));
+      nav.append(b);
+    }
     return nav;
   }
 
   private goTo(step: ConfigStep): void {
     this.step = step;
     this.o.rerender();
-  }
-
-  private footer(order: ConfigStep[], at: number): HTMLElement {
-    const bar = el('div', 'cm-footer');
-    const prev = neighbour(at, order.length, -1);
-    const next = neighbour(at, order.length, 1);
-    const p = btn('‹ Previous', () => prev !== null && this.goTo(order[prev]!), 'ac-btn cm-prev');
-    p.disabled = prev === null;
-    const n = btn('Next ›', () => next !== null && this.goTo(order[next]!), 'ac-btn cm-next');
-    n.disabled = next === null;
-    bar.append(p, this.saveBar(), n);
-    return bar;
   }
 
   /** Local Save for every typed value on every page, and the way to throw the typed values away. */
@@ -273,16 +296,8 @@ export class ConfigManager {
 
   // ---- A page of settings
 
-  private stage(pages: { page: ConfigPage; settings: SettingDef[] }[], step: ConfigStep): HTMLElement {
+  private stage(pages: { page: ConfigPage; settings: SettingDef[] }[], step: ConfigPageId): HTMLElement {
     const box = el('section', 'cm-stage');
-    if (step === 'review' || step === 'public' || step === 'restore') {
-      const st = STEPS.find((x) => x.id === step)!;
-      box.append(this.stageHead(st.label, st.help, 'Whole game'));
-      box.append(
-        step === 'review' ? this.reviewContent() : step === 'public' ? this.publicContent() : this.restoreContent(),
-      );
-      return box;
-    }
     const entry = pages.find((p) => p.page.id === step)!;
     box.append(
       this.stageHead(entry.page.label, PAGE_HELP[entry.page.id], 'Whole game'),
@@ -411,23 +426,6 @@ export class ConfigManager {
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-role="local-save"]'))
       b.textContent = this.saveLabel();
     for (const b of document.querySelectorAll<HTMLButtonElement>('.cm-discard')) b.disabled = this.draft.size === 0;
-  }
-
-  /** Game Modes and Tournament Settings: a short list of some settings with the same Local Save. */
-  private simpleList(view: ConfigView): HTMLElement {
-    const box = el('section', 'cm-stage');
-    const mine = SETTINGS.filter((s) => view.only!(s));
-    box.append(
-      this.stageHead(
-        view.title ?? 'Settings',
-        'These settings are also on the Game Configuration pages; edits made here and there are the same edits.',
-        'Whole game',
-      ),
-    );
-    const g = el('div', 'ac-entry cm-group');
-    for (const s of mine) g.append(this.row(s));
-    box.append(g, this.saveBar());
-    return box;
   }
 
   // ---- Review local against public
@@ -575,7 +573,7 @@ export class ConfigManager {
 
   private async loadHistory(): Promise<void> {
     if (!this.o.token.value) {
-      this.o.say('Type the admin token in the Public Save step first.');
+      this.o.say('Type the admin token in the Publish step first.');
       return;
     }
     const r = await this.o.publisher.history(this.o.token.value);

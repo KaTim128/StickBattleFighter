@@ -1,5 +1,6 @@
 import type { AbilityDef } from '../abilities/ability-def';
 import { ABILITY_KITS } from '../abilities/kits';
+import { ABILITY_SECTIONS } from '../admin/directory';
 import { ABILITY_TEXT_FIELDS, abilityPictureSlot, BUTTON_SCALE } from '../characters/ability-text-fields';
 import { BUILT_IN_LIBRARY } from '../characters/library';
 import { loadCharacter } from '../characters/load';
@@ -43,10 +44,7 @@ import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../
  */
 
 /** The ability kit as the PUBLIC config has it (the local changes are laid over this). */
-const WORDS = 'Words and look';
-const TIMING = 'Cost and timing';
-const EFFECTS = 'Damage and effects';
-const MECHANICS = 'This ability’s own mechanics';
+const { words: WORDS, timing: TIMING, effects: EFFECTS, mechanics: MECHANICS } = ABILITY_SECTIONS;
 
 const publicKit = (id: string, kitId: string | null | undefined) =>
   kitId && ABILITY_KITS[kitId] ? kitWithOverrides(id, ABILITY_KITS[kitId]!, publishedOverrides()) : undefined;

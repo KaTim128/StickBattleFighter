@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { asAdmin } from './front';
+import { asAdmin, goAdmin } from './front';
 import { slow } from './slow';
 
 const setRange = (page: Page, key: string, v: number) =>
@@ -24,8 +24,7 @@ test('Ability Studio: build an ability from scratch, test it, mark it ready and 
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Ability Management' }).click();
-  await page.locator('.ac-sub', { hasText: 'Ability Studio' }).click();
+  await goAdmin(page, 'Game Configuration', 'Abilities and ultimates', 'Ability Studio');
 
   // Create it: a draft close blow with stun and no damage.
   await page.locator('[data-studio="new-name"]').fill('Freeze Palm');
@@ -55,18 +54,15 @@ test('Ability Studio: build an ability from scratch, test it, mark it ready and 
   await expect(page.locator('[data-studio^="row-cab-freeze-palm-copy"]')).toHaveCount(0);
 
   // A draft is not offered for a fighter; ready, it is. (The Builder and the Ability Studio are separate panes.)
-  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
-  await page.locator('.ac-sub', { hasText: 'Stickman Builder' }).click();
+  await goAdmin(page, 'Game Configuration', 'Characters and roster', 'Stickman Builder');
   await page.locator('[data-builder="new-name"]').fill('Holder');
   await page.locator('[data-builder="create"]').click();
   await expect(page.locator('[data-builder="slot-a1"] option', { hasText: 'Freeze Palm' })).toHaveCount(0);
-  await page.locator('.ac-tab', { hasText: 'Ability Management' }).click();
-  await page.locator('.ac-sub', { hasText: 'Ability Studio' }).click();
+  await goAdmin(page, 'Game Configuration', 'Abilities and ultimates', 'Ability Studio');
   await page.locator('[data-studio="row-cab-freeze-palm"] button', { hasText: 'Edit' }).click();
   await page.locator('[data-studio="status"]').click();
   await expect((await abilities(page))[0].status).toBe('ready');
-  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
-  await page.locator('.ac-sub', { hasText: 'Stickman Builder' }).click();
+  await goAdmin(page, 'Game Configuration', 'Characters and roster', 'Stickman Builder');
   await expect(page.locator('[data-builder="slot-a1"] option', { hasText: 'Freeze Palm' })).toHaveCount(1);
   await page.locator('[data-builder="slot-a1"]').selectOption({
     label:
@@ -74,8 +70,7 @@ test('Ability Studio: build an ability from scratch, test it, mark it ready and 
   });
 
   // It cannot be deleted or put back to a draft while a fighter holds it.
-  await page.locator('.ac-tab', { hasText: 'Ability Management' }).click();
-  await page.locator('.ac-sub', { hasText: 'Ability Studio' }).click();
+  await goAdmin(page, 'Game Configuration', 'Abilities and ultimates', 'Ability Studio');
   await page.locator('[data-studio="row-cab-freeze-palm"] button', { hasText: 'Delete' }).click();
   expect(await abilities(page)).toHaveLength(1);
 

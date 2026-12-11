@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { asAdmin } from './front';
+import { asAdmin, goAdmin } from './front';
 import { slow } from './slow';
 
 // A real 1x1 PNG: the public picture every player gets.
@@ -46,7 +46,6 @@ test('published assets: a public picture shows for players, and the admin has a 
   // The admin's Assets workspace has the Public Save tab; this test build has no publish server, so it says so.
   await page.locator('.front-end [data-nav="title"], .fe-back').first().dispatchEvent('click');
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
-  await page.locator('.ac-tab', { hasText: 'Assets' }).click();
-  await page.locator('.ac-sub', { hasText: 'Public Save' }).click();
+  await goAdmin(page, 'Publishing Centre', 'Pictures and sounds');
   await expect(page.getByText('Public Save is not set up on this build.')).toBeVisible();
 });

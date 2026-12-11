@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Geargrind pylons and Siege, tournament variety, admin IA (14/12/2026)
+- Done: Laser Pylons reworked (TD-274), tournament opponent variety (TD-275), admin information architecture (TD-276); protocol 47. Files: `src/abilities/pylon-world.ts`, `src/vfx/gear-vfx.ts`, `src/app/scenes/scene-abilities.ts`, `src/modes/tournament/*`, `src/admin/*`, migrated e2e specs.
+- Tests: new unit tests (geargrind, tournament-variety), integration (geargrind scene), e2e admin specs migrated; results are recorded in the commit message for this batch.
+- Not verified: real phones, two real browsers online, Public Save to GitHub.
+- Next: owner playtest of the new pylons and the admin layout.
+
 ## Gutrot, zombie lifetime, Necro six, finishers (10/12/2026)
 - Gutrot (slowest zombie fighter, five abilities plus Putrid Hide), his three minion types, 20 s per-zombie lifetime (`zombies.lifeS`), Necro Undead Army = six, named admin settings for the new abilities. TD-252. Pushed as `33cd4b4` and `48c106c` (protocol 23).
 - Character finishers: 21 unique finishers with sounds, admin settings per fighter, once-only, server-decided and snapshot-synced (protocol 24). TD-253, `docs/design/FINISHERS.md`.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type AdminTab,
+  CATEGORY_VIEWS,
   dashboardRows,
   defaultTab,
   guardMessage,
@@ -9,44 +10,63 @@ import {
 } from '../../../src/admin/workspaces';
 
 const ALL_TABS: AdminTab[] = [
-  'clash',
-  'builder',
-  'studio',
-  'generator',
-  'abilityhub',
-  'stathub',
-  'aihub',
+  'roster',
+  'stats',
+  'abilities',
+  'combat',
+  'behaviour',
   'modes',
-  'buttons',
-  'tournament',
-  'fighters',
-  'config',
+  'arenas',
+  'economy',
+  'ai',
+  'other',
   'lore',
   'images',
   'audio',
-  'assetsave',
-  'presets',
-  'permanent',
-  'history',
+  'pubconfig',
+  'publore',
+  'pubassets',
 ];
 
-describe('admin workspaces (plan Phase 2)', () => {
-  it('holds every existing pane exactly once', () => {
+describe('admin structure (owner, 13/12/2026)', () => {
+  it('has a small number of sections, each page reachable from exactly one place', () => {
+    expect(WORKSPACES.map((w) => w.id)).toEqual(['dashboard', 'config', 'lore', 'assets', 'publish']);
     const held = WORKSPACES.flatMap((w) => w.tabs.map(([t]) => t));
     expect([...held].sort()).toEqual([...ALL_TABS].sort());
   });
-  it('maps a pane to its workspace and a workspace to its first pane', () => {
-    expect(workspaceOf('presets')).toBe('fighters');
-    expect(workspaceOf('history')).toBe('tools');
-    expect(workspaceOf('studio')).toBe('abilities');
-    expect(workspaceOf('config')).toBe('config');
-    expect(defaultTab('tools')).toBe('permanent');
+  it('lists the ten Game Configuration categories in the owner’s order', () => {
+    const cfg = WORKSPACES.find((w) => w.id === 'config')!;
+    expect(cfg.tabs.map(([t]) => t)).toEqual([
+      'roster',
+      'stats',
+      'abilities',
+      'combat',
+      'behaviour',
+      'modes',
+      'arenas',
+      'economy',
+      'ai',
+      'other',
+    ]);
+  });
+  it('gives publishing one home with a separate area for each document', () => {
+    const pub = WORKSPACES.find((w) => w.id === 'publish')!;
+    expect(pub.tabs.map(([t]) => t)).toEqual(['pubconfig', 'publore', 'pubassets']);
+  });
+  it('maps a page to its section and a section to its first page', () => {
+    expect(workspaceOf('abilities')).toBe('config');
+    expect(workspaceOf('publore')).toBe('publish');
+    expect(workspaceOf('lore')).toBe('lore');
+    expect(defaultTab('publish')).toBe('pubconfig');
+    expect(defaultTab('config')).toBe('roster');
     expect(defaultTab('dashboard')).toBeNull();
   });
-  it('keeps the labels the e2e tests and the owner already know', () => {
-    const labels = WORKSPACES.flatMap((w) => w.tabs.map(([, l]) => l));
-    for (const l of ['Fighter Configuration', 'Game Config', 'Lore Management', 'Publish Lore', 'Version History'])
-      expect(labels).toContain(l);
+  it('only categories with several kinds of page have views, and each view id is unique', () => {
+    for (const views of Object.values(CATEGORY_VIEWS)) {
+      const ids = views!.map(([v]) => v);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.length).toBeGreaterThan(1);
+    }
   });
 });
 

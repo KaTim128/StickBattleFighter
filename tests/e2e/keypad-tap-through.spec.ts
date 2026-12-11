@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { asAdmin, openAdminPanel } from './front';
+import { asAdmin, editFighter } from './front';
 import { slow } from './slow';
 
 /**
@@ -50,11 +50,7 @@ test('keypad Done does not tap through to the button under it; Local Save shows 
   await asAdmin(page);
   await page.goto('/?mute&keypad=1');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
-  await openAdminPanel(page);
-  await page.locator('.main-menu [data-fighter="inferno"]').click();
-  await page.locator('.mm-d-config').click();
-  const panel = page.locator('.fc-panel');
-  await expect(panel).toBeVisible();
+  const panel = await editFighter(page, 'Characters and roster', 'inferno');
 
   const name = panel.locator('input[data-key="def:displayName"]');
   await name.click();
@@ -75,6 +71,6 @@ test('keypad Done does not tap through to the button under it; Local Save shows 
   const save = await pointerDown(page, '.fc-save');
   await clickAt(page, save);
   await expect(panel).toBeHidden();
-  await expect(page.locator('.mm-d-saved')).toHaveText('Saved on this device (Local Save).');
-  await expect(page.locator('.main-menu')).toBeVisible();
+  await expect(page.locator('.ac-note')).toContainText('Saved on this device');
+  await expect(page.locator('.ac-fighter-row[data-fighter="inferno"]')).toBeVisible();
 });

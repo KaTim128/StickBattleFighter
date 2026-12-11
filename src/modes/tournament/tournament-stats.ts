@@ -29,7 +29,18 @@ export interface StatsBook {
    * ("16" = the Top 16 round). The next tournament starts the same round with the same pairs (rivalries, owner 09/12/2026).
    */
   pairings?: Record<string, [string, string][]>;
+  /**
+   * In how many finished tournaments each pair of fighters has met (owner, 14/12/2026), keyed "fighterA|fighterB" in alphabetical order. A pair counts once per
+   * tournament however often they fought. Only an administrator's history reset clears it.
+   */
+  meetings?: Record<string, number>;
 }
+
+const pairKey = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+/** How many earlier tournaments these two fighters met in (0 for a fighter against itself). */
+export const meetingCount = (book: StatsBook, a: string, b: string): number =>
+  a === b ? 0 : (book.meetings?.[pairKey(a, b)] ?? 0);
 
 /** The field size of a round, counting byes (the Top 16 round of a 16-fighter bracket is 16). */
 export const roundField = (state: TournamentState, round: number): number => 2 ** (state.rounds.length - round);
@@ -95,6 +106,16 @@ export function applyTournament(book: StatsBook, state: TournamentState): boolea
       if (m.a && m.b && m.winner && m.how !== 'bye') pairs.push([fighterOf.get(m.a)!, fighterOf.get(m.b)!]);
     if (pairs.length > 0) pairings[String(roundField(state, round[0]!.round))] = pairs;
   }
+  book.meetings ??= {};
+  const met = new Set<string>();
+  for (const round of state.rounds)
+    for (const m of round)
+      if (m.a && m.b && m.winner && m.how !== 'bye') {
+        const x = fighterOf.get(m.a)!;
+        const y = fighterOf.get(m.b)!;
+        if (x !== y) met.add(pairKey(x, y));
+      }
+  for (const k of met) book.meetings[k] = (book.meetings[k] ?? 0) + 1;
   for (const [fighter, d] of tournamentDelta(state)) {
     const s = book.fighters[fighter] ?? emptyStats();
     book.fighters[fighter] = s;
@@ -174,4 +195,9 @@ export function recordTournamentStats(state: TournamentState): boolean {
   if (!applyTournament(book, state)) return false;
   store()?.setItem(KEY, JSON.stringify(book));
   return true;
+}
+
+/** An administrator's intentional reset: clears every fighter's statistics and who has met whom (the only thing that does). */
+export function resetTournamentStats(): void {
+  store()?.removeItem(KEY);
 }

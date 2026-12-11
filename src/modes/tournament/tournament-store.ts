@@ -55,6 +55,11 @@ export function tournamentHistory(): TournamentRecord[] {
   }
 }
 
+/** An administrator's intentional reset of the tournament history list (with `resetTournamentStats`, the only way the matchup record is cleared). */
+export function clearHistory(): void {
+  store()?.removeItem(HISTORY_KEY);
+}
+
 export function addToHistory(record: TournamentRecord): void {
   const list = [record, ...tournamentHistory()].slice(0, HISTORY_MAX);
   store()?.setItem(HISTORY_KEY, JSON.stringify(list));

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { asAdmin, openAdminPanel } from './front';
+import { asAdmin, editAbility, editFighter, openAdminPanel } from './front';
 import { slow } from './slow';
 
 /** Admin fighter settings (owner, 13/11/2026): edit a fighter from its page, then fight with it. */
@@ -21,42 +21,32 @@ test("fighter settings: change Titan's stats and an ability from his page, then 
     localStorage.clear();
     localStorage.setItem('stickman-arena.test-hooks', '1');
   });
-  await openAdminPanel(page);
-  const menu = page.locator('.main-menu');
-  await menu.locator('[data-fighter="rampage"]').click();
-  const details = page.locator('.mm-details');
-  await expect(details.locator('.mm-d-config')).toBeVisible();
-  await expect(details.locator('.mm-d-moveconfig')).toBeVisible(); // clearly visible beside the abilities
-  const hpBefore = Number(await details.locator('[data-stat="hp"] b').textContent());
+  // The fighter list of Character statistics: Titan's health is edited in his own embedded editor.
+  const stats = await editFighter(page, 'Character statistics', 'rampage');
+  await stats.locator('[data-key="stats:maxHp"]').fill('2500');
+  await stats.locator('.fc-save').click();
+  await expect(page.locator('.fc-panel')).toHaveCount(0); // back on the list
 
-  // Stats: more health.
-  await details.locator('.mm-d-config').click();
-  await details.locator('.fc-tabs [data-tab="stats"]').click();
-  await details.locator('[data-key="stats:maxHp"]').fill('2500');
-  await details.locator('.fc-save').click();
-  await expect(details.locator('.fc-panel')).toHaveCount(0); // back on his page
-  await expect(details.locator('[data-stat="hp"] b')).not.toHaveText(String(hpBefore));
-
-  // Move Config: Ground Smash gets a burn effect and a shorter cooldown.
-  await details.locator('.mm-d-moveconfig').click();
-  await expect(details.locator('.fc-tabs [data-tab="moves"]')).toHaveClass(/active/);
-  await details.locator('[data-key="ab:a1:cooldownS"]').fill('2');
-  await details.locator('[data-key="ab:a1:payload.burn.dps"]').fill('15');
-  await details.locator('[data-key="ab:a1:payload.burn.durationS"]').fill('3');
-  await details.locator('.fc-save').click();
-  await expect(details.locator('.fc-panel')).toHaveCount(0);
+  // Ability editor: Ground Smash gets a burn effect and a shorter cooldown.
+  const ability = await editAbility(page, 'rampage', 'a1');
+  const chip = (name: string) => ability.locator('.fc-section-chip', { hasText: name });
+  await chip('Cost and timing').click();
+  await ability.locator('[data-key="ab:a1:cooldownS"]').fill('2');
+  await chip('Damage and effects').click();
+  await ability.locator('[data-key="ab:a1:payload.burn.dps"]').fill('15');
+  await ability.locator('[data-key="ab:a1:payload.burn.durationS"]').fill('3');
+  await ability.locator('.fc-save').click();
+  await expect(page.locator('.fc-panel')).toHaveCount(0);
 
   // A nonsense value is refused with a message, nothing saved.
-  await details.locator('.mm-d-config').click();
-  await details.locator('.fc-tabs [data-tab="stats"]').click();
-  await details.locator('[data-key="stats:maxHp"]').fill('-10');
-  await details.locator('.fc-save').click();
-  await expect(details.locator('.fc-message')).toHaveText(/Not saved/);
-  await details.locator('.fc-close').click();
+  const bad = await editFighter(page, 'Character statistics', 'rampage');
+  await bad.locator('[data-key="stats:maxHp"]').fill('-10');
+  await bad.locator('.fc-save').click();
+  await expect(bad.locator('.fc-message')).toHaveText(/Not saved/);
+  await bad.locator('.fc-close').click();
 
-  // Select him and fight: the edited fighter is the one in the arena.
-  await details.locator('.mm-d-select').click();
-  await Promise.all([page.waitForURL(/character=rampage/), menu.locator('.mm-play').click()]);
+  // Fight with him: the edited fighter is the one in the arena.
+  await page.goto('/?mute&scene=training-yard&character=rampage');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.waitForFunction(() =>
     Boolean((window as unknown as { __stickmanDebug?: { sceneRef?: unknown } }).__stickmanDebug?.sceneRef),
@@ -86,7 +76,7 @@ test("fighter settings: change Titan's stats and an ability from his page, then 
   expect(errors).toEqual([]);
 });
 
-/** Fighter settings layout (owner, 01/12/2026): no lore, one panel, every ability visible, nothing overlapping, on desktop and small screens. */
+/** Fighter settings layout (owner, 01/12/2026): no lore, every slot editable, nothing overlapping, on desktop and small screens. */
 for (const [w, h, label] of [
   [1280, 720, 'desktop'],
   [1024, 600, 'small laptop'],
@@ -107,68 +97,49 @@ for (const [w, h, label] of [
     await asAdmin(page);
     await page.goto('/?mute');
     await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
-    await openAdminPanel(page);
-    await page.locator('.main-menu [data-fighter="chronos"]').click(); // has an alternate (fifth) ability
-    const details = page.locator('.mm-details');
-    await details.locator('.mm-d-config').click();
-    // Opening it again, or Move Config, never stacks a second panel.
-    await details.locator('.mm-d-config').click();
-    await expect(details.locator('.fc-panel')).toHaveCount(1);
-    await expect(details.locator('.mm-d-head p')).toBeHidden(); // the lore text is not part of the settings
-
-    await details.locator('.fc-tabs [data-tab="stats"]').click();
+    const stats = await editFighter(page, 'Character statistics', 'chronos');
+    await expect(stats.locator('.fc-tabs')).toBeHidden(); // one tab only: no tab bar
     for (const key of ['maxHp', 'maxStamina', 'power', 'defence', 'movement.maxSpeedMps', 'body.massKg']) {
-      await expect(details.locator(`[data-key="stats:${key}"]`)).toBeVisible();
+      await expect(stats.locator(`[data-key="stats:${key}"]`)).toBeVisible();
     }
-    await expect(details.locator('.fc-note').first()).toContainText('Avoidance');
+    await expect(stats.locator('.fc-note').first()).toContainText('Avoidance');
+    await stats.locator('.fc-close').click();
 
-    await details.locator('.fc-tabs [data-tab="moves"]').click();
-    const tags = await details.locator('.fc-group .fc-tag').allTextContents();
-    expect(tags).toEqual(expect.arrayContaining(['A1', 'A2', 'A3', 'A4', 'ALTERNATE', 'ULTIMATE']));
-    await expect(details.locator('.fc-group .fc-note').first()).not.toBeEmpty(); // each ability shows its description
-    await expect(details.locator('[data-key="ab:a1:cooldownS"]')).toHaveCount(1);
-    await expect(details.locator('[data-key="ab:a5:cooldownS"]')).toHaveCount(1);
-    await expect(details.locator('[data-key="ab:ult:payload.damage"]')).toHaveCount(1);
-
-    // Nothing overlaps: the tab row, the scrolling body and the action row are stacked, and every card sits inside the body's width.
-    const boxes = await page.evaluate(() => {
-      const r = (sel: string) => {
-        const e = document.querySelector(sel);
-        const b = e?.getBoundingClientRect();
-        return b ? { x: b.x, y: b.y, w: b.width, h: b.height } : null;
-      };
-      const body = r('.mm-details .fc-body')!;
-      const cards = [...document.querySelectorAll('.mm-details .fc-group')].map((e) => {
-        const b = e.getBoundingClientRect();
-        return { x: b.x, w: b.width, y: b.y, h: b.height };
+    // Every slot (including the alternate and the ultimate) opens its own editor with the settings grouped in sections.
+    for (const [slot, key] of [
+      ['a1', 'ab:a1:cooldownS'],
+      ['a5', 'ab:a5:cooldownS'],
+      ['ult', 'ab:ult:payload.damage'],
+    ] as const) {
+      const ab = await editAbility(page, 'chronos', slot);
+      const section = key.endsWith('cooldownS') ? 'Cost and timing' : 'Damage and effects';
+      await ab.locator('.fc-section-chip', { hasText: section }).click();
+      const field = ab.locator(`[data-key="${key}"]`);
+      await expect(field).toHaveCount(1);
+      await field.scrollIntoViewIfNeeded();
+      await expect(field).toBeVisible();
+      // Nothing overlaps and nothing spills sideways: the sections row, the fields and the action row are stacked inside the panel.
+      const boxes = await page.evaluate(() => {
+        const r = (sel: string) => {
+          const b = document.querySelector(sel)?.getBoundingClientRect();
+          return b ? { x: b.x, y: b.y, w: b.width, h: b.height } : null;
+        };
+        return {
+          sections: r('.fc-panel .fc-sections'),
+          body: r('.fc-panel .fc-body'),
+          actions: r('.fc-panel .fc-actions'),
+          panel: r('.fc-panel'),
+          scrollW: document.documentElement.scrollWidth,
+        };
       });
-      return {
-        tabs: r('.mm-details .fc-tabs'),
-        body,
-        actions: r('.mm-details .fc-actions'),
-        card: r('.mm-details .mm-d-card'),
-        cards,
-      };
-    });
-    expect(boxes.tabs!.y + boxes.tabs!.h).toBeLessThanOrEqual(boxes.body.y + 1);
-    expect(boxes.body.y + boxes.body.h).toBeLessThanOrEqual(boxes.actions!.y + 1);
-    expect(boxes.actions!.y + boxes.actions!.h).toBeLessThanOrEqual(boxes.card!.y + boxes.card!.h + 1);
-    expect(boxes.card!.y + boxes.card!.h).toBeLessThanOrEqual(h);
-    for (const c of boxes.cards) {
-      expect(c.x).toBeGreaterThanOrEqual(boxes.body.x - 1);
-      expect(c.x + c.w).toBeLessThanOrEqual(boxes.body.x + boxes.body.w + 1);
+      expect(boxes.sections!.y + boxes.sections!.h).toBeLessThanOrEqual(boxes.body!.y + boxes.body!.h);
+      // In the console the editor scrolls with the page and its action row stays pinned to the bottom of the screen.
+      expect(boxes.actions!.y).toBeGreaterThanOrEqual(boxes.sections!.y);
+      expect(boxes.actions!.y + boxes.actions!.h).toBeLessThanOrEqual(h + 1);
+      expect(boxes.panel!.x + boxes.panel!.w).toBeLessThanOrEqual(w + 1);
+      expect(boxes.scrollW).toBeLessThanOrEqual(w + 1);
+      await ab.locator('.fc-close').click();
     }
-    // Cards in the same row never overlap each other.
-    for (let i = 0; i < boxes.cards.length; i++)
-      for (let j = i + 1; j < boxes.cards.length; j++) {
-        const a = boxes.cards[i]!;
-        const b = boxes.cards[j]!;
-        const overlap = a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
-        expect(overlap, `cards ${i} and ${j}`).toBe(false);
-      }
-    // The last ability is reachable by scrolling inside the settings body (never by scrolling the page).
-    await details.locator('[data-key="ab:ult:cooldownS"]').scrollIntoViewIfNeeded();
-    await expect(details.locator('[data-key="ab:ult:cooldownS"]')).toBeVisible();
     expect(errors).toEqual([]);
   });
 }

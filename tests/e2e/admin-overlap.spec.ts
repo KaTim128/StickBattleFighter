@@ -15,15 +15,18 @@ const SIZES = [
   { name: 'phone landscape 667x375', width: 667, height: 375 },
   { name: 'phone portrait', width: 390, height: 844 },
 ];
-const STEPS: readonly (readonly [string, string?])[] = [
+const STEPS: readonly (readonly [string, string?, string?])[] = [
   ['Dashboard'],
-  ['Stickman Management'],
-  ['Stats and Balancing', 'Clash Ranking'],
-  ['Stickman Management', 'Preset Management'],
-  ['Game Configuration'],
-  ['Lore & Content'],
-  ['Admin Tools'],
-  ['Admin Tools', 'Version History'],
+  ['Game Configuration', 'Characters and roster'],
+  ['Game Configuration', 'Character statistics', 'Clash ranking'],
+  ['Game Configuration', 'Characters and roster', 'Presets'],
+  ['Game Configuration', 'Abilities and ultimates'],
+  ['Game Configuration', 'Combat and fighting', 'Game-wide rules'],
+  ['Game Configuration', 'Game modes', 'Match rules'],
+  ['Lore Management'],
+  ['Pictures and Sounds', 'Pictures'],
+  ['Publishing Centre', 'Game configuration'],
+  ['Publishing Centre', 'Lore'],
 ];
 
 async function openConsole(page: Page): Promise<void> {
@@ -41,15 +44,18 @@ async function openConsole(page: Page): Promise<void> {
 for (const size of SIZES) {
   test(`admin console ${size.name}: no box paints over another on any screen`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
-    test.setTimeout(slow(120_000));
+    test.setTimeout(slow(300_000)); // eleven screens, each swept for overlaps
     await page.setViewportSize({ width: size.width, height: size.height });
     await openConsole(page);
-    for (const [space, pane] of STEPS) {
-      const tab = pane ? `${space} › ${pane}` : space;
+    for (const [space, pane, view] of STEPS) {
+      const tab = [space, pane, view].filter(Boolean).join(' › ');
       await page.locator('.ac-tab', { hasText: space }).scrollIntoViewIfNeeded();
       await page.locator('.ac-tab', { hasText: space }).click();
-      if (pane) await page.locator('.ac-chip', { hasText: pane }).click();
-      if (space === 'Lore & Content') await page.locator('.ac-body summary').first().click();
+      if (pane) {
+        await page.locator('.ac-sub', { hasText: pane }).scrollIntoViewIfNeeded();
+        await page.locator('.ac-sub', { hasText: pane }).click();
+      }
+      if (view) await page.locator('.ac-view', { hasText: view }).click();
       const found = await page.evaluate(() => {
         const kids = [...document.querySelectorAll<HTMLElement>('.ac-body > *')].filter((e) => e.offsetParent !== null);
         const rects = kids.map((e) => ({ name: e.className || e.tagName, r: e.getBoundingClientRect() }));

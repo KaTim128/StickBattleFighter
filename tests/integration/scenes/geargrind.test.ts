@@ -70,7 +70,7 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Lase
     scenes.clear();
   }, 60_000);
 
-  it('Siege Protocol: he kneels through a long charge, then the locked laser hits the opponent on the line and he cannot move meanwhile', async () => {
+  it('Siege Protocol: he kneels through a long charge, then one long shot hits the opponent on the line and he cannot move meanwhile', async () => {
     const { scene, scenes, intents, run } = await setup([
       'rocketFist',
       'siegeProtocol',
@@ -92,6 +92,38 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Lase
     scenes.clear();
   }, 60_000);
 
+  it('Siege Protocol: the aim turns freely (at a limited rate) while charging, the shot leaves along it, and it cannot be steered once released', async () => {
+    const { scene, scenes, intents, run } = await setup([
+      'rocketFist',
+      'siegeProtocol',
+      'repulseBlaster',
+      'attackDrone',
+    ]);
+    const me = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    me.combatant.stamina = 100;
+    const hp0 = foe.combatant.hp;
+    intents.pressAbility('a2');
+    run(0.3);
+    const abilities = scene.abilities!;
+    const start = abilities.chargeAngleOf(me)!;
+    expect(start).not.toBeNull();
+    abilities.steerSource = () => ({ x: 0, y: -1 }); // the player swings the aim straight up the screen
+    run(0.1);
+    const early = abilities.chargeAngleOf(me)!;
+    expect(Math.abs(early - start), 'smooth, not a snap').toBeLessThan(2.2 * 0.1 + 0.05);
+    run(1);
+    expect(abilities.chargeAngleOf(me)!).toBeCloseTo(-Math.PI / 2, 1);
+    abilities.steerSource = () => ({ x: 1, y: 0 }); // and back onto the opponent before the shot leaves
+    run(1.1);
+    expect(abilities.chargeAngleOf(me)).toBeNull(); // released: no more aiming
+    expect(foe.combatant.hp).toBeLessThan(hp0);
+    abilities.steerSource = () => ({ x: 0, y: 1 });
+    run(1);
+    expect(abilities.world.projectiles).toHaveLength(0); // one shot only
+    scenes.clear();
+  }, 60_000);
+
   it('Laser Pylons: two pylons come down in front of him and their lasers hurt the opponent; a blow destroys one; they are gone when it ends or the moment he is knocked out', async () => {
     const { scene, scenes, run } = await setup();
     const me = scene.playerFighter;
@@ -102,16 +134,19 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Lase
     run(2.5);
     const pylons = scene.abilities!.world.pylons;
     expect(pylons.pylons).toHaveLength(2);
-    for (const p of pylons.pylons) {
-      const ahead = me.aim.x * (p.x - me.x) + me.aim.y * (p.y - me.y);
-      expect(ahead, 'in front of him').toBeGreaterThan(1.5);
-    }
+    const b = scene.abilities!.world.pylons.pylons;
+    for (const p of b) expect(p.maxHp).toBe(80);
+    const [p0, p1] = b;
+    const gap = Math.hypot(p0!.x - p1!.x, p0!.y - p1!.y);
+    expect(gap, 'apart, but not far').toBeGreaterThan(3);
+    expect(gap).toBeLessThan(10);
     const foeHp = foe.combatant.hp;
     run(8);
     expect(foe.combatant.hp, 'the lasers reach the opponent').toBeLessThan(foeHp - 40);
-    // A blow from the opponent destroys a pylon (40 durability).
+    expect(pylons.pylons.length, 'both still standing').toBe(2);
+    // A blow from the opponent destroys a pylon (80 durability).
     const target = pylons.pylons[0]!;
-    pylons.hurt(target, 40, scene.abilities!);
+    pylons.hurt(target, 80, scene.abilities!);
     run(0.1);
     expect(pylons.pylons).not.toContain(target);
     run(12);
@@ -137,7 +172,7 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Lase
       intents,
       () => ({ width: 1280, height: 720 }),
       false,
-      { player: 'geargrind', opponent: 'rampage' },
+      { player: 'geargrind', opponent: 'inferno' },
     );
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);

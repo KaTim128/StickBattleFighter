@@ -1107,7 +1107,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ## Geargrind rework and Quarrion quake (13/12/2026)
 - [ ] Repulsion Blaster: three blasts, the third knocks down, recoil pushes him back, three distinct sounds (browser check by eye and ear).
 - [ ] Siege Protocol: kneeling charge, locked beam hits all opponents on the line, he cannot move or turn while it fires.
-- [ ] Laser Pylons (ult): two 40-durability pylons fall, aim then fire a line laser to the arena end (medium damage, dodgeable), last 12 s, can be destroyed by shots or blows, AI goes for them, they vanish on his defeat.
+- [ ] Laser Pylons (ult): two 80-durability pylons fall near the arena middle (apart, off furniture), each charges exactly 4 s then fires a heavy laser through walls (line shown only for the last 0.4 s), last 16 s, can be destroyed by shots or blows, AI goes for them, they vanish on his defeat.
 - [ ] Attack Drone (a4): chip-damage drone for 10 s, destroyable by shots or blows.
 - [ ] House arena: walls and door lintels never fade for a fighter they are not in front of.
 - [ ] Online: ultimates duel test covers Geargrind; two-player play still to be checked by hand.
@@ -1150,3 +1150,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Admin fighter settings: only Preview and Back; Local Save stays on the menu.
 - [ ] Geargrind ultimate: three slow drones; one shot destroys any of them; no melee drone.
 - [ ] AI does not jump at random with an obstacle in front; it still hops a low crate that blocks it, and finds its way round tall ones.
+- [ ] Siege Protocol (14/12/2026): aim follows input while charging (smooth, 2.2 rad/s), single long shot, no steering after release; hits at close, medium and maximum range.
+- [ ] Tournament variety (14/12/2026): across 25 consecutive tournaments no pair meets a third time when a clean draw exists; "Reset tournament history" in the admin clears it.
+- [ ] Admin IA (14/12/2026): Dashboard, ten Game Configuration categories, Lore, Publishing Centre; ability directory search and filters; Back returns to the previous place; no overlap at 1280x720, 805x360, 667x375.
+

@@ -144,18 +144,55 @@ export const FIGHTER_HELP = {
 } as const;
 
 export const WORKSPACE_HELP: Readonly<Record<string, string>> = {
-  dashboard:
-    'A quick view of what is saved only on this device and what is published, with shortcuts to every workspace.',
-  fighters:
-    'Everything about one fighter at a time: pick a fighter to edit its looks, stats and abilities, or build a new one.',
-  abilities: 'Abilities in detail: edit an existing fighter’s abilities, or design a brand new one.',
-  balance: 'Compare fighters against each other and tune their numbers so no one is too strong or too weak.',
-  ai: 'How the computer plays each fighter: how aggressive it is, how it picks abilities, how often it dodges.',
-  modes: 'Switch game modes on or off for every player.',
-  tournament: 'Match length, overtime and zombie lifetime.',
+  dashboard: 'What is saved only on this device, what is published, and a shortcut into each section.',
   config:
-    'Game-wide numbers, split into pages. Edits are kept while you move between pages and only saved when you press Local Save.',
-  lore: 'The written stories, names and descriptions players read in the game.',
+    'Everything that changes how the game plays: fighters, statistics, abilities, combat, modes, arenas, rewards and AI. Pick a category on the left; each one opens its own workspace.',
+  lore: 'The written names, descriptions and biographies players read in the game. Edits are saved on this device first.',
   assets: 'Pictures and sounds the game uses, with the originals kept so a change can be undone.',
-  tools: 'Publishing text changes to GitHub and reading the history of earlier versions.',
+  publish:
+    'The one place that publishes. Review what changed, save it on this device, discard it, or publish it to GitHub for every player.',
+};
+
+/** What each Game Configuration category is for, shown under its title and behind its info button. */
+export const CATEGORY_HELP: Readonly<Record<string, { blurb: string; help: string }>> = {
+  roster: {
+    blurb: 'Who is in the game: names, looks, finishers, availability, and building new fighters.',
+    help: 'Pick a fighter to change its name, colours, size, whether players can choose it and what it can do. Finishers, the Stickman Builder, the Generator and presets are also here.',
+  },
+  stats: {
+    blurb: 'Health, speed, power, stamina and clash strength of each fighter.',
+    help: 'Changes one fighter’s numbers. The Clash ranking view compares every fighter so none is far too strong or too weak.',
+  },
+  abilities: {
+    blurb: 'Every ability and ultimate of every fighter: damage, cooldown, animation, effects and hit detection.',
+    help: 'Search or filter the directory, pick an ability and edit all of its settings in one place. Ability Studio designs a brand new one.',
+  },
+  combat: {
+    blurb: 'Punch clashes, electric stun, throwing furniture, and each fighter’s melee moves.',
+    help: 'Rules that decide close fights and how objects hurt. The melee view edits the basic attacks of one fighter at a time.',
+  },
+  behaviour: {
+    blurb: 'How abilities react to being interrupted: knocked down, stunned, cancelled.',
+    help: 'Shows, for every ability, whether it carries on when its user is knocked down and whether it knocks others down. Pick one to change it.',
+  },
+  modes: {
+    blurb: 'Which game modes players can choose, match rules, and the menu buttons.',
+    help: 'Switch modes on or off, set match length and zombie lifetime, and change how the mode buttons look.',
+  },
+  arenas: {
+    blurb: 'The arenas and environments in the game.',
+    help: 'Lists the arenas. Arena layouts are built into the game, so nothing about them can be changed here yet.',
+  },
+  economy: {
+    blurb: 'Currency, rewards and unlocks.',
+    help: 'The game has no currency, rewards or unlocks yet, so there is nothing to set. They will appear here when they exist.',
+  },
+  ai: {
+    blurb: 'How the computer plays each fighter, and how hard it plays.',
+    help: 'Pick a fighter to set how aggressive it is, where it stands, when it retreats and how much it likes each ability.',
+  },
+  other: {
+    blurb: 'Gameplay settings that belong to no other category.',
+    help: 'Smaller game-wide numbers such as how soft parts of a fighter move.',
+  },
 };

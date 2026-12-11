@@ -11,6 +11,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    date: '14/12/2026',
+    title: 'Better Laser Pylons, aimable Siege Protocol, tidier admin, fresher tournaments',
+    items: [
+      'Laser Pylons look like real machines now, stand a decent distance apart near the middle of the arena, avoid furniture and walls, and each charges for four seconds before a very powerful laser that goes through walls. Each has 80 health and can be destroyed.',
+      'Siege Protocol: aim freely while it charges, then one very long-range shot. Once it is fired it cannot be steered.',
+      'Tournaments: a fighter no longer meets the same opponent more than twice across tournaments when another opponent is available.',
+      'Admin panel reorganised into Dashboard, Game Configuration, Lore Management and a single Publishing Centre.',
+    ],
+  },
+  {
     date: '13/12/2026',
     title: 'Laser Pylons, Attack Drone, steadier house walls',
     items: [

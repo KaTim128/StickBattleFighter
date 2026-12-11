@@ -2,38 +2,10 @@
  * The Admin Control Centre's structure (plan Phase 2, 06/12/2026): five workspaces over the console's existing panes, plus the pure rules for the Dashboard rows and the
  * "unsaved text" guard. No DOM here, so the rules are unit-tested.
  */
-export type AdminTab =
-  | 'fighters'
-  | 'abilityhub'
-  | 'studio'
-  | 'generator'
-  | 'stathub'
-  | 'clash'
-  | 'aihub'
-  | 'modes'
-  | 'buttons'
-  | 'tournament'
-  | 'builder'
-  | 'config'
-  | 'lore'
-  | 'images'
-  | 'audio'
-  | 'assetsave'
-  | 'presets'
-  | 'permanent'
-  | 'history';
-export type WorkspaceId =
-  | 'dashboard'
-  | 'fighters'
-  | 'abilities'
-  | 'balance'
-  | 'ai'
-  | 'modes'
-  | 'tournament'
-  | 'config'
-  | 'lore'
-  | 'assets'
-  | 'tools';
+import type { CategoryId } from './config-pages';
+
+export type AdminTab = CategoryId | 'lore' | 'images' | 'audio' | 'pubconfig' | 'publore' | 'pubassets';
+export type WorkspaceId = 'dashboard' | 'config' | 'lore' | 'assets' | 'publish';
 
 export interface Workspace {
   readonly id: WorkspaceId;
@@ -41,85 +13,106 @@ export interface Workspace {
   /** A one-character icon for the sidebar. */
   readonly icon: string;
   /** The sidebar groups the workspaces under these headings. */
-  readonly section: 'Overview' | 'Fighters' | 'Game' | 'Content' | 'Admin';
-  /** The panes the workspace holds, in order (empty for the Dashboard). A strip of sub-tabs shows only when there is more than one. */
+  readonly section: 'Overview' | 'Manage' | 'Release';
+  /** One line under the title, so a new admin knows what the section is for. */
+  readonly blurb: string;
+  /** The pages of the section, in order (empty for the Dashboard): the secondary navigation. */
   readonly tabs: readonly (readonly [AdminTab, string])[];
 }
 
 /**
- * The sidebar (owner, 13/12/2026): every existing pane sits in the workspace it belongs to. Only categories with something real in them exist: there is no Economy,
- * Arena or Multiplayer workspace because the game has no settings of those kinds yet.
+ * The sidebar (owner, 13/12/2026, information architecture): four obvious homes and one more for pictures and sounds. Game Configuration holds everything that changes how
+ * the game plays, in ten categories; Lore Management holds the words; the Publishing Centre is the only place that publishes. Each page has exactly one entry point.
  */
 export const WORKSPACES: readonly Workspace[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: '▦', section: 'Overview', tabs: [] },
   {
-    id: 'fighters',
-    label: 'Stickman Management',
-    icon: '☻',
-    section: 'Fighters',
+    id: 'dashboard',
+    label: 'Dashboard',
+    icon: '▦',
+    section: 'Overview',
+    blurb: 'Where everything stands, and the way into each section.',
+    tabs: [],
+  },
+  {
+    id: 'config',
+    label: 'Game Configuration',
+    icon: '⚙',
+    section: 'Manage',
+    blurb: 'Everything that changes how the game plays, in ten categories.',
     tabs: [
-      ['fighters', 'Fighter Configuration'],
-      ['builder', 'Stickman Builder'],
-      ['generator', 'Generator'],
-      ['presets', 'Preset Management'],
+      ['roster', 'Characters and roster'],
+      ['stats', 'Character statistics'],
+      ['abilities', 'Abilities and ultimates'],
+      ['combat', 'Combat and fighting'],
+      ['behaviour', 'Ability behaviour'],
+      ['modes', 'Game modes'],
+      ['arenas', 'Arenas and environments'],
+      ['economy', 'Economy and rewards'],
+      ['ai', 'AI and difficulty'],
+      ['other', 'Other gameplay settings'],
     ],
   },
   {
-    id: 'abilities',
-    label: 'Ability Management',
-    icon: '✦',
-    section: 'Fighters',
-    tabs: [
-      ['abilityhub', 'Fighter Abilities'],
-      ['studio', 'Ability Studio'],
-    ],
+    id: 'lore',
+    label: 'Lore Management',
+    icon: '✎',
+    section: 'Manage',
+    blurb: 'Descriptions, biographies and story text for fighters, abilities, modes and arenas.',
+    tabs: [['lore', 'Lore and descriptions']],
   },
-  {
-    id: 'balance',
-    label: 'Stats and Balancing',
-    icon: '⚖',
-    section: 'Fighters',
-    tabs: [
-      ['stathub', 'Fighter Stats'],
-      ['clash', 'Clash Ranking'],
-    ],
-  },
-  { id: 'ai', label: 'AI Behaviour', icon: '◈', section: 'Fighters', tabs: [['aihub', 'Computer Play']] },
-  {
-    id: 'modes',
-    label: 'Game Modes',
-    icon: '▣',
-    section: 'Game',
-    tabs: [
-      ['modes', 'Mode Switches'],
-      ['buttons', 'Menu Buttons'],
-    ],
-  },
-  { id: 'tournament', label: 'Tournament Settings', icon: '♛', section: 'Game', tabs: [['tournament', 'Match Rules']] },
-  { id: 'config', label: 'Game Configuration', icon: '⚙', section: 'Game', tabs: [['config', 'Game Config']] },
-  { id: 'lore', label: 'Lore & Content', icon: '✎', section: 'Content', tabs: [['lore', 'Lore Management']] },
   {
     id: 'assets',
-    label: 'Assets',
+    label: 'Pictures and Sounds',
     icon: '▨',
-    section: 'Content',
+    section: 'Manage',
+    blurb: 'Menu pictures and the sounds of abilities and effects.',
     tabs: [
-      ['images', 'Images'],
-      ['audio', 'Audio'],
-      ['assetsave', 'Public Save'],
+      ['images', 'Pictures'],
+      ['audio', 'Sounds'],
     ],
   },
   {
-    id: 'tools',
-    label: 'Admin Tools',
-    icon: '⚒',
-    section: 'Admin',
+    id: 'publish',
+    label: 'Publishing Centre',
+    icon: '⇪',
+    section: 'Release',
+    blurb: 'Review what changed, save it here or publish it to GitHub. This is the only place that publishes.',
     tabs: [
-      ['permanent', 'Publish Lore'],
-      ['history', 'Version History'],
+      ['pubconfig', 'Game configuration'],
+      ['publore', 'Lore'],
+      ['pubassets', 'Pictures and sounds'],
     ],
   },
 ];
+
+/** The views inside a category that holds more than one kind of page (a second row of chips; none when a category is one page). */
+export const CATEGORY_VIEWS: Partial<Record<CategoryId, readonly (readonly [string, string])[]>> = {
+  roster: [
+    ['fighters', 'Fighters'],
+    ['finishers', 'Finishers'],
+    ['builder', 'Stickman Builder'],
+    ['generator', 'Generator'],
+    ['presets', 'Presets'],
+  ],
+  stats: [
+    ['fighters', 'Fighter stats'],
+    ['clash', 'Clash ranking'],
+  ],
+  abilities: [
+    ['directory', 'Ability directory'],
+    ['studio', 'Ability Studio'],
+  ],
+  combat: [
+    ['settings', 'Game-wide rules'],
+    ['melee', 'Melee moves'],
+  ],
+  modes: [
+    ['switches', 'Mode switches'],
+    ['rules', 'Match rules'],
+    ['menu', 'Menu buttons'],
+    ['text', 'Button text'],
+  ],
+};
 
 export function workspaceOf(tab: AdminTab): WorkspaceId {
   return WORKSPACES.find((w) => w.tabs.some(([t]) => t === tab))?.id ?? 'dashboard';

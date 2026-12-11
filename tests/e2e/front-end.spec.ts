@@ -181,20 +181,22 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   await expect(panel.locator('.settings-name-message')).toHaveText('Saved: addmen1280');
   await expect(panel.locator('.settings-name-input')).toHaveText('addmen1280');
   await panel.locator('.settings-close').click();
-  // The admin name shows the Admin Console (the Admin Panel is gone from the title); its Fighter Configuration tab opens the fighter tools.
+  // The admin name shows the Admin Console (the Admin Panel is gone from the title); its Game Configuration section holds the fighter tools.
   await expect(title.locator('[data-nav="admin"]')).toHaveCount(0);
   await title.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click(); // the Fighters workspace opens on Fighter Configuration
-  await page.locator('.ac-btn', { hasText: 'Open fighter settings' }).click();
+  await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
+  await page.locator('.ac-sub', { hasText: 'Characters and roster' }).click();
+  await page.locator('.ac-fighter-row[data-fighter="necro"] .ac-edit').click();
+  await expect(page.locator('.fc-panel')).toBeVisible();
+  await page.locator('.ac-editbar .ac-btn', { hasText: 'Test in a preview fight' }).click();
   const admin = page.locator('.main-menu');
   await expect(admin).toBeVisible();
   await admin.locator('[data-fighter="necro"]').click();
-  await expect(page.locator('.mm-d-config')).toBeVisible();
   await page.locator('.mm-d-back').click();
-  // Back returns to the Admin Console it was opened from; its ✕ goes back to the main menu (owner, 05/12/2026).
+  // Back returns to the Admin Console it was opened from, to the fighter list where it was left, not the Dashboard (owner, 05/12/2026).
   await admin.locator('.mm-back').click();
-  await expect(page.locator('.ac-tab.on', { hasText: 'Stickman Management' })).toBeVisible(); // back in the Fighters workspace, not the Dashboard
-  await expect(page.locator('.ac-btn', { hasText: 'Open fighter settings' })).toBeVisible();
+  await expect(page.locator('.ac-tab.on', { hasText: 'Game Configuration' })).toBeVisible();
+  await expect(page.locator('.ac-fighter-row[data-fighter="necro"]')).toBeVisible();
   await page.locator('.ac-close').click();
   await expect(title).toBeVisible();
   // Any other name: no Admin Console.

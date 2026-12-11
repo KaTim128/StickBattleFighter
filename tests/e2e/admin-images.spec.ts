@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { expect, test } from '@playwright/test';
-import { asAdmin } from './front';
+import { asAdmin, goAdmin } from './front';
 import { slow } from './slow';
 
 // 1x1 PNG, enough to prove an upload shows and can be restored and deleted.
@@ -19,8 +19,7 @@ test('admin images: upload, restore, delete needs DELETE, shows on the menu', as
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
-  await page.locator('.ac-tab', { hasText: 'Assets' }).click();
-  await page.locator('.ac-sub', { hasText: 'Images' }).click();
+  await goAdmin(page, 'Pictures and Sounds', 'Pictures');
   const card = page.locator('.ac-image[data-slot="mode:battle"]');
   await expect(card).toBeVisible();
   const upload = async (name: string) =>

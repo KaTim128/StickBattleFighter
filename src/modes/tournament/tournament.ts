@@ -96,7 +96,15 @@ export interface DrawOptions {
   readonly rank?: (fighter: string) => number | null;
   /** Pairs of fighters who met in this round last time: they open the new tournament against each other when both are in. */
   readonly rivalries?: readonly (readonly [string, string])[];
+  /**
+   * How many earlier tournaments two fighters have met in (owner, 14/12/2026). A pair that already met `MEETING_LIMIT` times is kept apart in the first
+   * round while any other draw is possible, whoever won, for the player's fighter and the AI's alike.
+   */
+  readonly meetings?: (a: string, b: string) => number;
 }
+
+/** The most tournaments in which one pair of fighters may meet (owner, 14/12/2026: a third time needs a different opponent). */
+export const MEETING_LIMIT = 2;
 
 /**
  * A new tournament: the player as `playerFighter`, the rest AI fighters cycled from `pool` (named
@@ -120,7 +128,11 @@ export function createTournament(
   // player's own fighter comes last in each cycle, so a small field has as many different
   // fighters as possible.
   const others = pool.filter((p) => p.fighter !== player.fighter);
-  const order = [...shuffled(others, rand), ...pool.filter((p) => p.fighter === player.fighter)];
+  const meet = options.meetings;
+  const order = [
+    ...(meet ? freshestFirst(shuffled(others, rand), player.fighter, meet) : shuffled(others, rand)),
+    ...pool.filter((p) => p.fighter === player.fighter),
+  ];
   for (let i = 0; entrants.length < size; i++) {
     const pick = order[i % order.length]!;
     const n = (seen.get(pick.fighter) ?? 0) + 1;
@@ -149,7 +161,12 @@ export function createTournament(
   entrants.splice(0, entrants.length, ...seeded);
   const places = bracketSeeds(bracket);
   const pairs = bracket / 2;
-  const slotsOf = placeFirstRound(seeded, places, options.rivalries ?? []);
+  const meetings = options.meetings;
+  const rivalries = meetings
+    ? (options.rivalries ?? []).filter(([a, b]) => meetings(a, b) < MEETING_LIMIT)
+    : (options.rivalries ?? []);
+  const slotsOf = placeFirstRound(seeded, places, rivalries);
+  if (meetings) separateRepeats(slotsOf, seeded, meetings);
   const first: Match[] = [];
   for (let i = 0; i < pairs; i++) {
     const m: Match = { id: `r0m${i}`, round: 0, slot: i, a: null, b: null, winner: null, how: null };
@@ -175,6 +192,102 @@ export function createTournament(
   // A fighter without an opponent goes straight through.
   for (const m of first) if (m.a && !m.b) settle(state, m, m.a, 'bye');
   return state;
+}
+
+/**
+ * Order the candidate opponents so the field gathers fighters who have not used up their meetings with each other (owner, 14/12/2026): each pick is the
+ * candidate with the fewest used-up pairings among those already chosen (the player's fighter first), ties keeping the shuffled order. With a roster too small to
+ * avoid them the fewest are taken, so a field can always be filled.
+ */
+function freshestFirst<T extends { fighter: string }>(
+  candidates: readonly T[],
+  first: string,
+  meetings: (a: string, b: string) => number,
+): T[] {
+  const chosen: string[] = [first];
+  const left = [...candidates];
+  const out: T[] = [];
+  const used = (f: string): number =>
+    chosen.reduce((n, c) => n + (c !== f && meetings(c, f) >= MEETING_LIMIT ? 1 : 0), 0);
+  while (left.length > 0) {
+    let at = 0;
+    let least = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < left.length; i++) {
+      const n = used(left[i]!.fighter);
+      if (n < least) {
+        least = n;
+        at = i;
+      }
+    }
+    const [pick] = left.splice(at, 1);
+    out.push(pick!);
+    chosen.push(pick!.fighter);
+  }
+  return out;
+}
+
+/**
+ * Break up first-round matches between fighters who have already met `MEETING_LIMIT` times (owner, 14/12/2026). Two entrants swap places across matches
+ * when that lowers the total repeat count; seeds 1-4 never move (they keep their corners), byes stay where they are, and when no swap helps (a roster too
+ * small to avoid it) the fairest draw found is kept, so a tournament can always be generated. Greedy and bounded: each swap strictly lowers the cost.
+ */
+export function separateRepeats(
+  slots: [string | null, string | null][],
+  seeded: readonly Entrant[],
+  meetings: (a: string, b: string) => number,
+): void {
+  const byId = new Map(seeded.map((e) => [e.id, e]));
+  const cost = (x: string | null, y: string | null): number => {
+    if (!x || !y) return 0;
+    const fa = byId.get(x)!.fighter;
+    const fb = byId.get(y)!.fighter;
+    if (fa === fb) return 0;
+    const n = meetings(fa, fb);
+    return n >= MEETING_LIMIT ? 1000 + n : 0;
+  };
+  // First only the entrants outside the top four move (their corners stay); a repeat that cannot be fixed that way may also move a top seed.
+  const total = (): number => slots.reduce((n, [x, y]) => n + cost(x, y), 0);
+  for (const anyone of [false, true]) {
+    const seats: [number, 0 | 1][] = [];
+    slots.forEach(([x, y], i) => {
+      if (!x || !y) return; // a bye stays where it is
+      for (const k of [0, 1] as const) {
+        const id = slots[i]![k]!;
+        if (anyone || (byId.get(id)!.seed ?? 99) > TOP_SEEDS) seats.push([i, k]);
+      }
+    });
+    const swap = (p: [number, 0 | 1], q: [number, 0 | 1]): void => {
+      const t = slots[p[0]]![p[1]];
+      slots[p[0]]![p[1]] = slots[q[0]]![q[1]];
+      slots[q[0]]![q[1]] = t;
+    };
+    // A single swap that lowers the cost; failing that, two swaps in a row that do (a repeat that only a three-way shuffle can break).
+    for (let guard = 0; guard < 64 && total() > 0; guard++) {
+      const now = total();
+      let done = false;
+      for (let x = 0; x < seats.length && !done; x++)
+        for (let y = x + 1; y < seats.length && !done; y++) {
+          if (seats[x]![0] === seats[y]![0]) continue;
+          swap(seats[x]!, seats[y]!);
+          if (total() < now) done = true;
+          else swap(seats[x]!, seats[y]!);
+        }
+      for (let x = 0; x < seats.length && !done; x++)
+        for (let y = x + 1; y < seats.length && !done; y++) {
+          if (seats[x]![0] === seats[y]![0]) continue;
+          swap(seats[x]!, seats[y]!);
+          for (let u = 0; u < seats.length && !done; u++)
+            for (let v = u + 1; v < seats.length && !done; v++) {
+              if (seats[u]![0] === seats[v]![0]) continue;
+              swap(seats[u]!, seats[v]!);
+              if (total() < now) done = true;
+              else swap(seats[u]!, seats[v]!);
+            }
+          if (!done) swap(seats[x]!, seats[y]!);
+        }
+      if (!done) break;
+    }
+  }
 }
 
 /**

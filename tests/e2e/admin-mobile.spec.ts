@@ -11,15 +11,18 @@ const SIZES = [
   { name: 'phone portrait', width: 390, height: 844 },
 ];
 /** Every screen of the Control Centre: a workspace on the rail, then a pane chip where it has several. */
-const STEPS: readonly (readonly [string, string?])[] = [
+const STEPS: readonly (readonly [string, string?, string?])[] = [
   ['Dashboard'],
-  ['Stickman Management'],
-  ['Stats and Balancing', 'Clash Ranking'],
-  ['Stickman Management', 'Preset Management'],
-  ['Game Configuration'],
-  ['Lore & Content'],
-  ['Admin Tools'],
-  ['Admin Tools', 'Version History'],
+  ['Game Configuration', 'Characters and roster'],
+  ['Game Configuration', 'Character statistics', 'Clash ranking'],
+  ['Game Configuration', 'Characters and roster', 'Presets'],
+  ['Game Configuration', 'Abilities and ultimates'],
+  ['Game Configuration', 'Combat and fighting', 'Game-wide rules'],
+  ['Game Configuration', 'Game modes', 'Match rules'],
+  ['Lore Management'],
+  ['Pictures and Sounds', 'Pictures'],
+  ['Publishing Centre', 'Game configuration'],
+  ['Publishing Centre', 'Lore'],
 ];
 
 async function openConsole(page: Page): Promise<void> {
@@ -52,15 +55,18 @@ for (const size of SIZES) {
     expect(close.width).toBeGreaterThanOrEqual(44);
     expect(close.height).toBeGreaterThanOrEqual(44);
     expect(close.x + close.width).toBeLessThanOrEqual(size.width);
-    for (const [space, pane] of STEPS) {
-      const tab = pane ? `${space} › ${pane}` : space;
+    for (const [space, pane, view] of STEPS) {
+      const tab = [space, pane, view].filter(Boolean).join(' › ');
       await page.locator('.ac-tab', { hasText: space }).scrollIntoViewIfNeeded();
       await page.locator('.ac-tab', { hasText: space }).click();
-      if (pane) await page.locator('.ac-chip', { hasText: pane }).click();
-      if (space === 'Lore & Content') await page.locator('.ac-body summary').first().click();
+      if (pane) {
+        await page.locator('.ac-sub', { hasText: pane }).scrollIntoViewIfNeeded();
+        await page.locator('.ac-sub', { hasText: pane }).click();
+      }
+      if (view) await page.locator('.ac-view', { hasText: view }).click();
       const sizes = await page.evaluate(() => {
         const out: { what: string; h: number }[] = [];
-        for (const e of document.querySelectorAll<HTMLElement>('.ac-tab, .ac-btn, .ac-chip, .ac-input'))
+        for (const e of document.querySelectorAll<HTMLElement>('.ac-tab, .ac-sub, .ac-btn, .ac-chip, .ac-input'))
           if (e.offsetParent !== null) out.push({ what: e.className, h: e.getBoundingClientRect().height });
         const c = document.querySelector<HTMLElement>('.admin-console')!;
         const b = document.querySelector<HTMLElement>('.ac-body')!;
@@ -71,7 +77,8 @@ for (const size of SIZES) {
       for (const c of sizes.controls) expect(c.h, `${tab}: ${c.what} is too small to tap`).toBeGreaterThanOrEqual(43.5);
     }
     // The page scrolls inside the body (one scroll area), and Close works.
-    await page.locator('.ac-tab', { hasText: 'Game Config' }).click();
+    await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
+    await page.locator('.ac-sub', { hasText: 'Combat and fighting' }).click();
     // Game Configuration keeps its page list and Previous / Next bar in place on tall screens, so the page itself (its stage) is the one scroll area there; on short screens it is the body.
     expect(
       await page.evaluate(() => {

@@ -52,18 +52,36 @@ export interface FighterConfigHost {
   reset(fighterId: string): void;
 }
 
+/** What an embedded editor shows of one fighter: the Admin Console uses these to open one ability, or only the AI groups, instead of the whole panel. */
+export interface PanelFocus {
+  /** Only these tabs (the tab row is hidden when one remains). */
+  readonly tabs?: readonly ConfigTab['id'][];
+  /** Only the groups this accepts. */
+  readonly groups?: (g: ConfigGroup) => boolean;
+  /** Show the sections of the one remaining group as their own row (Words, Timing, Effects, ...) and open this one first. */
+  readonly sections?: boolean;
+  readonly startSection?: string;
+  /** The text of the buttons (the console says "Back to the list" and "Save locally"). */
+  readonly closeLabel?: string;
+}
+
 export function renderConfigPanel(
   host: FighterConfigHost,
   fighterId: string,
   startTab: ConfigTab['id'],
   /** `note` says what was saved, for the screen the panel returns to (plan 1D: the save outcome is visible). */
   onClose: (saved: boolean, note?: string) => void,
+  focus: PanelFocus = {},
 ): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'fc-panel';
-  const tabs = host.tabs(fighterId);
+  const all = host.tabs(fighterId);
+  // `values` starts from every field, so a save keeps what the focus hides unchanged.
+  const tabs = all
+    .filter((t) => !focus.tabs || focus.tabs.includes(t.id))
+    .map((t) => (focus.groups ? { ...t, groups: t.groups.filter(focus.groups) } : t));
   const values: Record<string, string | number | boolean> = {};
-  for (const t of tabs) for (const g of t.groups) for (const f of g.fields) values[f.key] = f.value;
+  for (const t of all) for (const g of t.groups) for (const f of g.fields) values[f.key] = f.value;
 
   const bar = document.createElement('div');
   bar.className = 'fc-tabs';
@@ -75,6 +93,7 @@ export function renderConfigPanel(
   message.setAttribute('role', 'status');
 
   const pageAt = new Map<string, number>();
+  let sectionAt = focus.startSection ?? '';
   const show = (id: ConfigTab['id']): void => {
     panel.dataset.tab = id;
     for (const b of bar.querySelectorAll<HTMLElement>('button')) b.classList.toggle('active', b.dataset.tab === id);
@@ -89,6 +108,28 @@ export function renderConfigPanel(
     badge.textContent = 'This fighter only';
     scope.append(badge, infoButton(FIGHTER_HELP[tab.id], tab.label));
     body.append(scope);
+    // One ability at a time: its settings are split by section so related ones sit together (words, timing, effects and knockdown, mechanics).
+    const sectioned = focus.sections === true && tab.groups.length === 1;
+    const sectionNames = sectioned ? [...new Set(tab.groups[0]!.fields.map((f) => f.section ?? 'Basics'))] : [];
+    if (sectioned) {
+      if (!sectionNames.includes(sectionAt)) sectionAt = sectionNames[0] ?? '';
+      const row = document.createElement('div');
+      row.className = 'fc-sections';
+      row.setAttribute('role', 'tablist');
+      for (const n of sectionNames) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `fc-section-chip${n === sectionAt ? ' active' : ''}`;
+        b.dataset.section = n;
+        b.textContent = n;
+        b.addEventListener('click', () => {
+          sectionAt = n;
+          show(tab.id);
+        });
+        row.append(b);
+      }
+      body.append(row);
+    }
     const paged = tab.groups.length > PAGE_GROUPS_OVER;
     const at = Math.min(pageAt.get(tab.id) ?? 0, tab.groups.length - 1);
     if (paged)
@@ -124,7 +165,8 @@ export function renderConfigPanel(
       grid.className = 'fc-fields';
       let section = '';
       for (const f of g.fields) {
-        if (f.section && f.section !== section) {
+        if (sectioned && (f.section ?? 'Basics') !== sectionAt) continue;
+        if (!sectioned && f.section && f.section !== section) {
           section = f.section;
           const h = document.createElement('h5');
           h.className = 'fc-section';
@@ -156,7 +198,7 @@ export function renderConfigPanel(
 
   const actions = document.createElement('div');
   actions.className = 'fc-actions';
-  const close = button('fc-close', 'Close', () => onClose(false));
+  const close = button('fc-close', focus.closeLabel ?? 'Close', () => onClose(false));
   const reset = button('fc-reset', 'Reset to public', () => {
     host.reset(fighterId);
     onClose(true, 'Reset to the public settings.');
@@ -171,6 +213,7 @@ export function renderConfigPanel(
     message.classList.add('error');
   });
   actions.append(close, reset, save);
+  bar.hidden = tabs.length < 2;
   panel.append(bar, body, message, actions);
   panel.dataset.tab = startTab;
   show(startTab);

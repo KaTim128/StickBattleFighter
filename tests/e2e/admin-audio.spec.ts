@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { expect, test } from '@playwright/test';
-import { asAdmin } from './front';
+import { asAdmin, goAdmin } from './front';
 import { slow } from './slow';
 
 /** A 0.5 s, 8 kHz, 8-bit mono WAV (a quiet tone): long enough to tell apart from the built-in synthesised layers. */
@@ -47,8 +47,7 @@ test('admin audio: a replacement plays instead of the built-in sound, reset brin
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
-  await page.locator('.ac-tab', { hasText: 'Assets' }).click();
-  await page.locator('.ac-sub', { hasText: 'Audio' }).click();
+  await goAdmin(page, 'Pictures and Sounds', 'Sounds');
   await page.locator('.ac-sound-group', { hasText: 'Combat and general' }).locator('summary').click();
   const row = page.locator('.ac-sound[data-sound="parry"]');
   await expect(row).toBeVisible();
@@ -69,8 +68,7 @@ test('admin audio: a replacement plays instead of the built-in sound, reset brin
   await page.reload();
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
-  await page.locator('.ac-tab', { hasText: 'Assets' }).click();
-  await page.locator('.ac-sub', { hasText: 'Audio' }).click();
+  await goAdmin(page, 'Pictures and Sounds', 'Sounds');
   await page.locator('.ac-sound-group', { hasText: 'Combat and general' }).locator('summary').click();
   await expect(page.locator('.ac-sound[data-sound="parry"]')).toContainText('Custom: mine.wav');
   await page.locator('.ac-sound[data-sound="parry"] .ac-sound-reset').click();

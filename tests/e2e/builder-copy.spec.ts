@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { asAdmin } from './front';
+import { asAdmin, goAdmin } from './front';
 import { slow } from './slow';
 
 test('Stickman Builder: copy accessories from an earlier stickman, and duplicate a custom fighter', async ({
@@ -16,8 +16,7 @@ test('Stickman Builder: copy accessories from an earlier stickman, and duplicate
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Stickman Management' }).click();
-  await page.locator('.ac-sub', { hasText: 'Stickman Builder' }).click();
+  await goAdmin(page, 'Game Configuration', 'Characters and roster', 'Stickman Builder');
   await page.locator('[data-builder="new-name"]').fill('Copycat');
   await page.locator('[data-builder="create"]').click();
 

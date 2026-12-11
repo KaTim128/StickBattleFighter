@@ -18,14 +18,7 @@ import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt, drawToxicPool } from './creature-vfx';
-import {
-  drawPylons,
-  drawSiegeBeam,
-  drawSiegeCharge,
-  gearProjectile,
-  type PylonView,
-  type SiegeCharge,
-} from './gear-vfx';
+import { drawPylons, drawSiegeCharge, gearProjectile, type PylonView, type SiegeCharge } from './gear-vfx';
 import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
@@ -2213,7 +2206,7 @@ export class AbilityVfx {
     }
 
     for (const c of input.siegeCharges ?? []) drawSiegeCharge(f, g, c, t);
-    if (input.pylons?.length) drawPylons(f, g, input.pylons, t);
+    if (input.pylons?.length) drawPylons(f, g, input.pylons, t, (at) => this.mineLayer(at, g));
 
     // Floating Prison: a cage of turning rings round the lifted target.
     for (const cg of input.cages ?? []) {
@@ -2423,10 +2416,6 @@ export class AbilityVfx {
       const d = b.def.delivery;
       if (d.type !== 'beam') continue;
       const pal = b.def.look?.palette ?? FIRE;
-      if (b.def.vfx === 'siege-protocol') {
-        drawSiegeBeam(f, g, b, d.widthM, d.durationS, t);
-        continue;
-      }
       if (b.def.look?.beamStyle === 'scream') {
         // A scream: rings of sound pouring out of his mouth, each wider and fainter than the last as it travels, with a shimmering
         // cone on the floor showing what the sound reaches.

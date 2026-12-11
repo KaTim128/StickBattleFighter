@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { asAdmin, openAdminPanel } from './front';
+import { asAdmin, editFighter } from './front';
 import { slow } from './slow';
 
 /**
@@ -17,35 +17,30 @@ test('Other tab: brain settings save and show as a change; Inferno cannot be tak
   await asAdmin(page);
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
-  await openAdminPanel(page);
-  await page.locator('.main-menu [data-fighter="inferno"]').click();
-  await page.locator('.mm-d-config').click();
-  await page.locator('.fc-tabs button[data-tab="other"]').click();
-  const panel = page.locator('.fc-panel');
-  await expect(panel).toContainText('Opponent brain (this fighter only)');
-  await expect(panel).toContainText('Available to players');
-  await expect(panel).toContainText('AI reaction time');
-
-  // A value outside its limit is refused with a reason, and nothing is saved.
-  const melee = panel.locator('input[data-key="brain:meleeBias"]');
+  // AI and difficulty: the opponent brain, held to its limits on Local Save.
+  const ai = await editFighter(page, 'AI and difficulty', 'inferno');
+  await expect(ai).toContainText('Opponent brain (this fighter only)');
+  await expect(ai).toContainText('AI reaction time');
+  const melee = ai.locator('input[data-key="brain:meleeBias"]');
   await melee.fill('1.5');
   await melee.dispatchEvent('change');
-  await panel.locator('.fc-save').click();
-  await expect(panel.locator('.fc-message')).toContainText('outside the allowed range');
-  await expect(panel).toBeVisible();
-
-  // Inferno stays on the roster: the tutorial uses him.
+  await ai.locator('.fc-save').click();
+  await expect(ai.locator('.fc-message')).toContainText('outside the allowed range');
+  await expect(ai).toBeVisible();
   await melee.fill('0.3');
   await melee.dispatchEvent('change');
+  await ai.locator('.fc-save').click();
+  await expect(page.locator('.fc-panel')).toHaveCount(0);
+  await expect(page.locator('.ac-note')).toContainText('Saved on this device');
+
+  // Characters and roster: Inferno stays on the roster, the tutorial uses him.
+  const panel = await editFighter(page, 'Characters and roster', 'inferno');
+  await panel.locator('.fc-tabs [data-tab="other"]').click();
+  await expect(panel).toContainText('Available to players');
   const roster = panel.locator('input[data-key="def:capabilities.isPlayable"]');
   await roster.uncheck();
   await panel.locator('.fc-save').click();
   await expect(panel.locator('.fc-message')).toContainText('tutorial fighter');
-
-  // Back to available: the brain change saves, and the Local Save note appears on the details card.
-  await roster.check();
-  await panel.locator('.fc-save').click();
-  await expect(page.locator('.mm-d-saved')).toHaveText('Saved on this device (Local Save).');
   const saved = await page.evaluate(() => localStorage.getItem('stickman-arena.fighter-overrides.v1'));
   expect(JSON.parse(saved ?? '{}').inferno.brain).toEqual({ meleeBias: 0.3 });
 });

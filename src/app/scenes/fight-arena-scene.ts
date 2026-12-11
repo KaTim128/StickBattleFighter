@@ -946,7 +946,8 @@ export class FightArenaScene implements ArenaScene {
   /** Online client: the direction your fighter's beam points while it pours (radians), sent to the server so everyone sees it steer alike. */
   ownBeamAngle(): number | null {
     const beam = this.abilities?.world.beams.find((b) => b.casterId === this.playerFighter.name);
-    return beam ? Math.atan2(beam.dir.y, beam.dir.x) : null;
+    if (beam) return Math.atan2(beam.dir.y, beam.dir.x);
+    return this.abilities?.chargeAngleOf(this.playerFighter) ?? null;
   }
 
   /** Online client: what is left of each other fighter's last correction toward the server (metres), worked off over the next steps. */
@@ -5881,6 +5882,8 @@ export class FightArenaScene implements ArenaScene {
         ageS: p.ageS,
         hpK: Math.max(0, p.hp / p.maxHp),
         laser: p.laser,
+        locked: p.locked,
+        lockK: p.locked ? Math.min(1, (p.laserS - (p.spec.telegraphS - p.spec.lockS)) / p.spec.lockS) : 0,
         laserK: p.laser === 'aim' ? p.laserS / p.spec.telegraphS : p.laser === 'fire' ? p.laserS / p.spec.beamS : 0,
         dirX: p.dirX,
         dirY: p.dirY,
@@ -5893,7 +5896,7 @@ export class FightArenaScene implements ArenaScene {
       siegeCharges: this.fighters.flatMap((f) => {
         const cast = f.caster?.cast;
         const b = cast?.def.delivery;
-        if (!cast || b?.type !== 'beam' || !b.locked || cast.phase !== 'windup') return [];
+        if (!cast || b?.type !== 'projectile' || !b.chargeAim || cast.phase !== 'windup') return [];
         const aim = this.abilities?.lockedAimOf(f.name);
         if (!aim) return [];
         const dir = { x: aim.x - f.x, y: aim.y - f.y };
@@ -5901,9 +5904,10 @@ export class FightArenaScene implements ArenaScene {
         const ux = dir.x / l;
         const uy = dir.y / l;
         const from = { x: f.x + ux * 0.45, y: f.y + uy * 0.45 };
-        const far = { x: from.x + ux * b.rangeM, y: from.y + uy * b.rangeM };
-        const block = this.abilities?.blocked(from, far, false) ?? null;
-        const reach = b.rangeM * (block ?? 1);
+        const far = { x: from.x + ux * b.maxRangeM, y: from.y + uy * b.maxRangeM };
+        // The shot stops at the first wall or piece of furniture, so the line does too.
+        const block = this.abilities?.blocked(from, far, true) ?? null;
+        const reach = b.maxRangeM * (block ?? 1);
         return [
           {
             x: f.x,
@@ -5913,7 +5917,7 @@ export class FightArenaScene implements ArenaScene {
             endX: from.x + ux * reach,
             endY: from.y + uy * reach,
             k: Math.min(1, cast.t / Math.max(0.01, cast.def.castS)),
-            widthM: b.widthM,
+            widthM: b.radiusM * 2,
           },
         ];
       }),

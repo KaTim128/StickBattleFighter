@@ -20,7 +20,7 @@ async function openCentre(page: Page): Promise<void> {
 
 const rail = (page: Page, name: string) => page.locator('.ac-tab', { hasText: name });
 
-test('the console opens on the Dashboard; each workspace has a way back and the ✕ returns to the title', async ({
+test('the console opens on the Dashboard; each section has its own home and the ✕ returns to the title', async ({
   page,
 }) => {
   test.setTimeout(slow(90_000));
@@ -29,67 +29,54 @@ test('the console opens on the Dashboard; each workspace has a way back and the 
   await expect(page.locator('.ac-dash-row[data-doc="config"]')).toContainText('Game Config');
   await expect(page.locator('.ac-dash-row[data-doc="lore"]')).toContainText('No local changes');
 
-  for (const [name, marker] of [
-    ['Stickman Management', 'Open fighter settings'],
-    ['Game Configuration', 'Page 1 of'],
-    ['Lore & Content', 'Reset all temporary lore'],
-    ['Admin Tools', 'temporary lore edit'],
-  ] as const) {
-    await rail(page, name).click();
-    await expect(page.locator('.ac-tab.on')).toHaveText(name);
-    await expect(page.locator('.ac-body')).toContainText(marker);
-    await page.locator('.ac-back').click();
-    await expect(page.locator('.ac-tab.on')).toHaveText('Dashboard');
-  }
-  // A workspace with several panes shows them as a strip, and the Dashboard's shortcuts open the right one.
-  await page.locator('.ac-btn', { hasText: 'Version history' }).click();
-  await expect(page.locator('.ac-chip.on')).toHaveText('Version History');
-  await page.locator('.ac-chip', { hasText: 'Publish Lore' }).click();
-  await expect(page.locator('.ac-chip.on')).toHaveText('Publish Lore');
+  // The sidebar is the one way in: Game Configuration lists its ten categories, the others open their own workspace.
+  await rail(page, 'Game Configuration').click();
+  await expect(page.locator('.ac-sub')).toHaveCount(10);
+  await expect(page.locator('.ac-sub').first()).toHaveText(/Characters and roster/);
+  await rail(page, 'Lore Management').click();
+  await expect(page.locator('.ac-body [data-lore="search"]')).toBeVisible();
+  await rail(page, 'Publishing Centre').click();
+  await expect(page.locator('.ac-sub')).toHaveCount(3);
+  await expect(page.locator('.ac-body')).toContainText('Local Save');
+
+  // A shortcut goes there, and Back returns to where it came from (the Dashboard), not always the Dashboard.
+  await rail(page, 'Dashboard').click();
+  await page.locator('.ac-dash-row[data-doc="lore"] .ac-btn', { hasText: 'Review and publish' }).click();
+  await expect(page.locator('.ac-tab.on')).toHaveText(/Publishing Centre/);
+  await expect(page.locator('.ac-sub.on')).toHaveText('Lore');
+  await page.locator('.ac-back').click();
+  await expect(page.locator('.ac-tab.on')).toHaveText('Dashboard');
 
   await page.locator('.ac-close').click();
   await expect(page.locator('.admin-console')).toBeHidden();
   await expect(page.locator('.front-end [data-screen="title"]')).toBeVisible();
 });
 
-test('typed lore text is guarded; a saved edit shows on the Dashboard as an unpublished change', async ({ page }) => {
+test('a saved lore edit shows on the Dashboard and in the Publishing Centre as one unpublished change', async ({
+  page,
+}) => {
   test.setTimeout(slow(90_000));
   await openCentre(page);
-  await rail(page, 'Lore & Content').click();
-  await page.locator('.ac-body summary').first().click();
-  const box = page.locator('.ac-body textarea').first();
-  await box.fill('A brand new line of lore for the guard test.');
+  await rail(page, 'Lore Management').click();
+  const box = page.locator('.ac-lore textarea').first();
+  await box.fill('A brand new line of lore for the test.');
+  await page.locator('.ac-lore .ac-btn', { hasText: 'Save on this device' }).first().click();
+  await expect(page.locator('.ac-note')).toContainText('Saved on this device');
 
-  // Leaving with unsaved text asks first; dismissing keeps the text and the workspace.
-  await page.locator('.ac-back').click();
-  await expect(page.locator('.gd-message')).toHaveText('Discard unsaved lore text?');
-  await page.locator('.gd-cancel').click();
-  await expect(page.locator('.ac-tab.on')).toHaveText('Lore & Content');
-  await expect(box).toHaveValue('A brand new line of lore for the guard test.');
-
-  // The same goes for the ✕ and for another workspace.
-  await page.locator('.ac-close').click();
-  await page.locator('.gd-cancel').click();
-  await expect(page.locator('.admin-console')).toBeVisible();
-  await rail(page, 'Admin Tools').click();
-  await page.locator('.gd-cancel').click();
-  await expect(page.locator('.ac-tab.on')).toHaveText('Lore & Content');
-
-  // Saving makes the text a temporary edit, which is safe to leave with no question.
-  await page.locator('.ac-body .ac-btn', { hasText: 'Save temporary' }).first().click();
-  await page.locator('.ac-back').click();
-  await expect(page.locator('.ac-tab.on')).toHaveText('Dashboard');
+  await rail(page, 'Dashboard').click();
   const lore = page.locator('.ac-dash-row[data-doc="lore"]');
   await expect(lore).toContainText('1 unpublished change on this device');
   await expect(lore).toHaveClass(/ac-unpublished/);
+  await expect(page.locator('.ac-pending').first()).toBeVisible(); // the sidebar badge
 
-  // Accepting the question throws unsaved text away and moves on.
-  await rail(page, 'Lore & Content').click();
-  await page.locator('.ac-body summary').first().click();
-  await page.locator('.ac-body textarea').first().fill('Another unsaved line.');
-  await page.locator('.ac-back').click();
+  // Publishing happens in one place: the Publishing Centre lists the pending change and offers the discard (after a question).
+  await rail(page, 'Publishing Centre').click();
+  await page.locator('.ac-sub', { hasText: 'Lore' }).click();
+  await expect(page.locator('.ac-body')).toContainText('1 lore edit saved on this device');
+  await page.locator('.ac-body .ac-btn', { hasText: 'Discard all unpublished lore edits' }).click();
   await page.locator('.gd-ok').click();
-  await expect(page.locator('.ac-tab.on')).toHaveText('Dashboard');
+  await rail(page, 'Dashboard').click();
+  await expect(page.locator('.ac-dash-row[data-doc="lore"]')).toContainText('No local changes');
 });
 
 test('the Dashboard search finds an ability and an ultimate by name and narrows by category', async ({ page }) => {
@@ -106,5 +93,6 @@ test('the Dashboard search finds an ability and an ultimate by name and narrows 
   await expect(page.locator('.ac-hit[data-kind="mode"]')).toHaveCount(0);
   await page.locator('.ac-kind[data-kind="mode"]').click();
   await page.locator('.ac-hit', { hasText: 'Parkour Challenge' }).locator('.ac-hit-open').click();
-  await expect(page.locator('.ac-tab.on')).toHaveText('Game Modes');
+  await expect(page.locator('.ac-tab.on')).toHaveText('Game Configuration');
+  await expect(page.locator('.ac-sub.on')).toHaveText(/Game modes/);
 });

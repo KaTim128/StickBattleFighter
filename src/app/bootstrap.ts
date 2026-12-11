@@ -5,6 +5,7 @@ import { ABILITY_KITS } from '../abilities/kits';
 import { applyLoadout, loadoutAfterSwap } from '../abilities/loadout';
 import { LoadoutStore } from '../abilities/loadout-store';
 import { AdminConsole, creatorReturnTarget, type LoreCatalogueEntry } from '../admin/admin-console';
+import { categoryMap } from '../admin/config-pages';
 import { isAdminName } from '../admin/local-access';
 import { registerCustomShapes } from '../animation/ability-poses';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
@@ -1176,15 +1177,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   );
   // Admin fighter settings on each fighter's page (owner, 13/11/2026): edits apply at once to the
   // menu and to the next fight on this device.
-  menu.setConfigHost(
-    fighterSettingsHost((id) => {
-      tuned = null;
-      configStore.checkpoint(`Local Save: ${BUILT_IN_LIBRARY.characters[id]?.displayName ?? id}`);
-      const name = tunedLibrary().characters[id]?.displayName;
-      if (name) menu.setFighterName(id, name);
-      void drawPortraits();
-    }),
-  );
+  const fighterHost = fighterSettingsHost((id) => {
+    tuned = null;
+    configStore.checkpoint(`Local Save: ${BUILT_IN_LIBRARY.characters[id]?.displayName ?? id}`);
+    const name = tunedLibrary().characters[id]?.displayName;
+    if (name) menu.setFighterName(id, name);
+    void drawPortraits();
+  });
   // Settings → Leave: back to the menu, unless this page sets its own (a tournament fight is settled).
   let drawStances = async (): Promise<void> => {};
   let tutorialFrame: (() => void) | null = null;
@@ -1408,6 +1407,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   };
   // Fighter settings opened from the Admin Console go Back to the console, not to the title (owner, 05/12/2026: Back returns to the previous screen).
   let menuFromConsole = false;
+  const settingCategories = categoryMap(SETTINGS);
   const adminConsole = new AdminConsole(document.body, {
     buttons: {
       status: (b) => buttonStatus(b, buttonProbes()),
@@ -1430,7 +1430,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         })),
         modes: MODES.map((m) => ({ id: m.id, title: m.title, category: m.category })),
         arenas: MENU_ARENAS.map((a) => ({ id: a.id, name: a.name })),
-        settings: SETTINGS.map((x) => ({ id: x.id, label: x.label, group: x.group })),
+        settings: SETTINGS.map((x) => ({
+          id: x.id,
+          label: x.label,
+          group: x.group,
+          category: settingCategories.get(x.id) ?? 'other',
+        })),
       };
     },
     clashRanking: () =>
@@ -1443,7 +1448,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           factor: e.factor,
         }),
       ),
-    openFighterConfig: () => {
+    fighterHost,
+    openPreview: () => {
       menuFromConsole = true;
       menu.setPlayLabel('PREVIEW');
       menu.setOpen(true); // before the console closes, so the menu music never drops out in between
@@ -1571,7 +1577,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       openPublishing: () => {
         if (!isAdminName(playerName)) return;
         front.setOpen(false);
-        adminConsole.open('assets');
+        adminConsole.open('publish');
       },
     },
     openAdminConsole: () => {
@@ -1682,7 +1688,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     menu.setPlayLabel('PLAY');
     if (menuFromConsole && isAdminName(playerName)) {
       menuFromConsole = false;
-      adminConsole.open('fighters'); // before the menu closes: no gap in the music
+      adminConsole.open('config', 'roster', 'fighters'); // before the menu closes: no gap in the music
       menu.setOpen(false);
       return;
     }
@@ -2058,7 +2064,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   if (menuFirst && params.has('creator') && isAdminName(playerName)) {
     front.setOpen(false);
     const back = creatorReturnTarget();
-    adminConsole.open(back.ws, back.tab);
+    adminConsole.open(back.ws, back.tab, back.view);
   }
   // Back from a preview fight: the admin fighter settings again, on the fighter that was tested.
   if (menuFirst && params.has('preview') && isAdminName(playerName)) {

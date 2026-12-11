@@ -13,7 +13,13 @@ import {
   stageName,
 } from '../modes/tournament/tournament';
 import { recordFor, settleStage, skipBattles } from '../modes/tournament/tournament-flow';
-import { loadStats, rankScore, recordTournamentStats, rivalriesFor } from '../modes/tournament/tournament-stats';
+import {
+  loadStats,
+  meetingCount,
+  rankScore,
+  recordTournamentStats,
+  rivalriesFor,
+} from '../modes/tournament/tournament-stats';
 import {
   addToHistory,
   clearTournament,
@@ -76,6 +82,7 @@ export function startTournament(
     Math.random,
     {
       rank: (f) => rankScore(book.fighters[f]),
+      meetings: (a, b) => meetingCount(book, a, b),
       rivalries: rivalriesFor(book, 2 ** Math.ceil(Math.log2(Math.max(2, choice.size)))),
     },
   );

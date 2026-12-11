@@ -41,7 +41,7 @@ export function shouldTargetGenerator(c: GeneratorChoice): boolean {
 
 /**
  * When should an AI fighter turn on its opponent's Laser Pylon (Geargrind's ultimate, owner 13/12/2026) instead of the opponent? The pylons fire lasers
- * across the whole arena for as long as they stand, so cutting one down is usually right, and it only takes about 40 durability. It leaves the pylon
+ * across the whole arena for as long as they stand, so cutting one down is usually right, and it only takes 80 durability. It leaves the pylon
  * alone when it is about to fold away anyway, when it is out of reach, or when the foe is already in its face (turning away from a fight in progress is not an advantage).
  */
 export interface PylonChoice {

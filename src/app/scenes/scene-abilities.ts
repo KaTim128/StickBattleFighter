@@ -167,8 +167,8 @@ export class SceneAbilities implements AbilityHost {
     // Face the aimed spot (or the soft-locked target) as the wind-up begins.
     const aim = aimAt ?? this.aimFor(f, def);
     if (Math.hypot(aim.x - f.x, aim.y - f.y) > 0.05) f.faceToward(aim.x - f.x, aim.y - f.y);
-    // Siege Protocol: the line is fixed now, at the start of the charge, so it is a telegraph and never a steer.
-    if (def.delivery.type === 'beam' && def.delivery.locked) this.aimOverrides.set(f.name, aim);
+    // Siege Protocol: the aim starts where the charge began and then follows the player's input (`steerCharge`) until the shot leaves.
+    if (def.delivery.type === 'projectile' && def.delivery.chargeAim) this.aimOverrides.set(f.name, aim);
     this.emit({ kind: 'cast', ability: def.id, vfx: def.vfx, sfx: def.sfx.cast, x: f.x, y: f.y });
     return null;
   }
@@ -187,9 +187,41 @@ export class SceneAbilities implements AbilityHost {
     return true;
   }
 
-  /** Where a locked cast (Siege Protocol) is aimed, fixed when its charge began; null when nothing is locked. */
+  /** Where a charging aimable cast (Siege Protocol) is aimed right now; null when nothing is charging. */
   lockedAimOf(name: string): Vec2 | null {
     return this.aimOverrides.get(name) ?? null;
+  }
+
+  /**
+   * Siege Protocol (owner, 14/12/2026): while the charge runs, the aim turns toward where the caster steers it (the player's stick, swipe or cursor; the AI's
+   * target; an online player's own screen) at the ability's own turn rate, and the caster turns with it. Nothing steers once the shot has left.
+   */
+  private steerCharge(f: FighterEntity, stepS: number): void {
+    const cast = f.caster?.cast;
+    const d = cast?.def.delivery;
+    if (!cast || d?.type !== 'projectile' || !d.chargeAim || cast.phase !== 'windup') return;
+    const at = this.aimOverrides.get(f.name);
+    if (!at) return;
+    const now = Math.atan2(at.y - f.y, at.x - f.x);
+    const want = this.steerSource(f, cast.t <= stepS);
+    let angle = now;
+    if (want && Math.hypot(want.x, want.y) > 1e-6) {
+      let delta = Math.atan2(want.y, want.x) - now;
+      delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+      const turn = d.chargeAim.turnRadPerS * stepS;
+      angle = now + Math.max(-turn, Math.min(turn, delta));
+    }
+    const reach = Math.max(1, cast.def.aimRangeM);
+    this.aimOverrides.set(f.name, { x: f.x + Math.cos(angle) * reach, y: f.y + Math.sin(angle) * reach });
+    f.faceToward(Math.cos(angle), Math.sin(angle));
+  }
+
+  /** The direction (radians) a charging aimable cast points, for sending to the server; null when none is charging. */
+  chargeAngleOf(f: FighterEntity): number | null {
+    const at = this.aimOverrides.get(f.name);
+    const d = f.caster?.cast?.def.delivery;
+    if (!at || d?.type !== 'projectile' || !d.chargeAim) return null;
+    return Math.atan2(at.y - f.y, at.x - f.x);
   }
 
   /** Advance a fighter's cast; start the delivery at the release event. */
@@ -211,6 +243,7 @@ export class SceneAbilities implements AbilityHost {
     const ongoing = this.world.executingIds(f.name);
     if (f.buff && f.buffSourceId) ongoing.add(f.buffSourceId);
     // Chronos's Afterimage slows a target's ability use: its wind-ups and its cooldowns run slower for a moment.
+    this.steerCharge(f, stepS);
     const ev = caster.update(stepS * f.combatant.abilityPace, this.world.driving(f.name), ongoing);
     if (ev.released) {
       const def = ev.released;
