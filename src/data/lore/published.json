@@ -2,6 +2,7 @@
   "version": 1,
   "entries": {
     "ability:deathMark:desc": "Marks the nearest enemy with a red symbol and crouches to stalk it for 4 seconds. If he is hit, or attacks, the stalk breaks. Otherwise his eyes glow red and his next successful attack deals triple damage.",
+    "ability:tectonicCataclysm:desc": "Quarrion slams both fists into the ground, causing nine stone pillars to erupt one after another across the targeted area, launching opponents into the air before a massive final pillar bursts from the centre with devastating force.",
     "mode:battle:desc": "",
     "mode:more:desc": "",
     "mode:tournament:desc": "A knockout bracket of 4 to 16 fighters. Win every round to be crowned champion!"
