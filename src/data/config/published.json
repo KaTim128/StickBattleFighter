@@ -101,6 +101,10 @@
         "a4": {
           "cooldownS": 23,
           "staminaCost": 40
+        },
+        "a5": {
+          "castS": 0.5,
+          "payload.damage": 0
         }
       },
       "stats": {
