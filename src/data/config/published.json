@@ -26,9 +26,15 @@
     },
     "crazella": {
       "abilities": {
+        "a1": {
+          "payload.damage": 120
+        },
         "a2": {
           "delivery.heart.blast.damage": 90,
-          "payload.damage": 12
+          "payload.damage": 15
+        },
+        "a5": {
+          "payload.damage": 40
         },
         "ult": {
           "castS": 1,
