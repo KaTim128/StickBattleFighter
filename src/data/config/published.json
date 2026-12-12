@@ -111,11 +111,15 @@
         "a5": {
           "castS": 0.5,
           "payload.damage": 0
+        },
+        "ult": {
+          "delivery.lifeS": 20,
+          "description": "6 skeleton warriors claw out of the ground around the enemy and fight for Necro for 20 seconds, then crumble."
         }
       },
       "stats": {
         "defence": 1.23,
-        "maxHp": 1135,
+        "maxHp": 980,
         "power": 1.19
       }
     },
