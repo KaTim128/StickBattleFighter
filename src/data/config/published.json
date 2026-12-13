@@ -138,12 +138,12 @@
           "delivery.count": 8,
           "delivery.lifeS": 20,
           "delivery.maxAlive": 8,
-          "description": "8 skeleton warriors claw out of the ground around the enemy and fight for Necro for 20 seconds, then crumble."
+          "description": "6 skeleton warriors claw out of the ground around the enemy and fight for Necro for 20 seconds, then crumble."
         }
       },
       "stats": {
         "defence": 1.23,
-        "maxHp": 980,
+        "maxHp": 1000,
         "power": 1.19
       }
     },
