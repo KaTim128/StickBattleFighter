@@ -35,7 +35,7 @@ const groundWall: AbilityDef = {
   delivery: {
     type: 'groundWall',
     distM: 2.2,
-    widthM: 3.4,
+    widthM: 5.2,
     thicknessM: 0.7,
     hp: 260,
     lifeS: 12,

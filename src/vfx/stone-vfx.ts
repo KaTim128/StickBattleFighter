@@ -167,7 +167,7 @@ function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall, t: n
       seedOf(w.homeId),
     );
   rockWall(g, P, { x: w.x, y: w.y }, dir, d.thicknessM / 2, w.widthM / 2, Math.max(0.05, (h / full) * 1.7), seed, {
-    n: 15,
+    n: Math.round(w.widthM * 4.4),
     mountain: true,
   });
   // Loose crags and rubble banked against its foot tie the summits into one mass of bedrock emerging from the ground.
