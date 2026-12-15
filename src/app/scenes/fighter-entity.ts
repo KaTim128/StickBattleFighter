@@ -1,5 +1,5 @@
 import type { RigidBody } from '@dimforge/rapier2d';
-import type { Container } from 'pixi.js';
+import type { Container, Graphics } from 'pixi.js';
 import { AbilityCaster } from '../../abilities/ability-caster';
 import { BeamTracker } from '../../ai/beam-tracker';
 import { StickmanAnimator } from '../../animation/animator';
@@ -94,6 +94,8 @@ export class FighterEntity {
   buff: (import('../../abilities/ability-def').BuffEffect & { leftS: number }) | null = null;
   /** Disappearing Act: how visible he is drawn (1 = fully, eased). */
   vanishAlpha = 1;
+  /** A spectator's floor ring for a vanished fighter (drawn by the scene; null until first needed). */
+  vanishRing: Graphics | null = null;
   /** Mirror Act: this body is Magix wearing the opponent's shape; `original` is the magician it returns to. */
   mirror: { readonly original: FighterEntity } | null = null;
   /** The ability that started the buff: its cooldown (or the ultimate's recharge) waits until the buff ends. */
@@ -408,6 +410,8 @@ export class FighterEntity {
   }
 
   detach(): void {
+    this.vanishRing?.destroy();
+    this.vanishRing = null;
     this.view?.destroy();
     this.bars?.destroy();
     this.view = null;

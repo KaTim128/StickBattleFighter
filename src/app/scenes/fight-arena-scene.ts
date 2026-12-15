@@ -969,7 +969,11 @@ export class FightArenaScene implements ArenaScene {
   /** The server clock of the snapshot before the newest one (online): the gap between two is how long a client-only state has gone unconfirmed. */
   private lastSnapTimeS = 0;
 
+  /** True once this scene has been driven by the server (an online client): every screen then shows a vanished fighter by who is looking. */
+  private onlineClient = false;
+
   applyOnlineState(view: OnlineView, stepS: number): void {
+    this.onlineClient = true;
     // The countdown runs on the server's clock: combat unlocks here when it does there.
     if (this.intro?.serverClock) this.intro.t = view.timeS;
     // Tag Team: bring in the teammates the server has in the arena and take every member's health before anything else (a tag changes who "mine" is).
@@ -6580,12 +6584,15 @@ export class FightArenaScene implements ArenaScene {
     f.view.worldAt.x = x;
     f.view.worldAt.y = y;
     f.view.draw(pose, f.facing, drawnHeight, f.tilt, flash, flashColour, dodge);
-    this.limbEffects(f, x, y);
+    // Disappearing Act (owner, 15/12/2026): what this screen shows of a vanished fighter depends on who is looking (see below). Nothing that
+    // shows where he is (dust, trails, footsteps, the tag and bars over him) is drawn for a viewer who must not see him.
+    const unseen = this.vanishedFromViewer(f);
+    if (!unseen) this.limbEffects(f, x, y);
     const stepDust = f.def.effects.aura ? EFFECTS[f.def.effects.aura]?.stepDust : undefined;
     for (let n = f.animator.takeFootfalls(); n > 0; n--) {
-      this.characterSound(f, 'footstep', 0.5);
+      if (!unseen) this.characterSound(f, 'footstep', 0.5);
       // Heavy feet kick up dust (an Effects Profile aura).
-      if (stepDust && !f.airborne)
+      if (stepDust && !f.airborne && !unseen)
         this.frameDust.push({
           points: [{ x, y, z: 0.05 }],
           colour: stepDust[0]!,
@@ -6600,21 +6607,34 @@ export class FightArenaScene implements ArenaScene {
     f.view.motion = vel ? Math.min(1, Math.hypot(vel.x, vel.y) / Math.max(1, f.def.movement.maxSpeedMps)) : 0;
     this.koDissolve(f, x, y, drawnHeight, frameDtS);
     this.inkCreatureFx(f, x, y, drawnHeight, frameDtS);
-    // Disappearing Act: he is faintly there for himself; others only catch him from very close.
+    // Disappearing Act, per viewer: Magix sees himself as he is; a human opponent sees nothing of him at all (no shimmer, shadow, bars or name); a
+    // spectator sees only a small ring on the floor; in a fight against the computer it still catches him from very close, as before.
+    const vanished = f.buff?.invisible === true && !c.isKo;
     const foe = f === this.playerFighter ? this.dummyFighter : this.playerFighter;
-    const seenBy =
-      f === this.playerFighter && !this.match?.spectate
-        ? 0.32
-        : Math.hypot(foe.x - f.x, foe.y - f.y) <= INVISIBLE_TELL_M
+    const seenBy = this.vanishedFromViewer(f)
+      ? 0
+      : f === this.playerFighter && !this.match?.spectate
+        ? this.onlineClient
+          ? 1
+          : 0.32
+        : Math.hypot(foe.x - f.x, foe.y - f.y) <= INVISIBLE_TELL_M && !this.onlineClient
           ? 0.3
           : 0;
-    f.vanishAlpha += ((f.buff?.invisible && !c.isKo ? seenBy : 1) - f.vanishAlpha) * smoothing(10, frameDtS);
+    f.vanishAlpha += ((vanished ? seenBy : 1) - f.vanishAlpha) * smoothing(10, frameDtS);
+    if (vanished && unseen) f.vanishAlpha = 0; // never a fading ghost for a viewer who must not see him
     if (f.vanishAlpha < 0.995) f.view.root.alpha = Math.min(f.view.root.alpha, f.vanishAlpha);
+    this.drawVanishRing(f, at, vanished && !!this.match?.spectate);
     // The tag over the bar: the stat Lucky Hat raised, or the seal on his abilities and its time left.
     const sealed = f.caster?.locked;
     f.bars?.setTag(
-      f.buff?.label ??
-        (sealed ? `LOCKED ${sealed.leftS.toFixed(1)}s` : c.lockedOut ? `DAZZLED ${c.lockoutLeftS.toFixed(1)}s` : null),
+      unseen
+        ? null
+        : (f.buff?.label ??
+            (sealed
+              ? `LOCKED ${sealed.leftS.toFixed(1)}s`
+              : c.lockedOut
+                ? `DAZZLED ${c.lockoutLeftS.toFixed(1)}s`
+                : null)),
     );
     f.bars?.draw(
       at.x,
@@ -6625,6 +6645,31 @@ export class FightArenaScene implements ArenaScene {
       !c.isKo && f.vanishAlpha > 0.5 && this.squad.length === 0,
     );
     return { x, y };
+  }
+
+  /**
+   * Disappearing Act: must this screen show nothing of `f`? True for a vanished fighter seen by a human opponent online (always), or by a spectator
+   * (who gets the ring instead). The vanished fighter's own screen and a fight against the computer keep their usual faint view.
+   */
+  private vanishedFromViewer(f: FighterEntity): boolean {
+    if (f.buff?.invisible !== true || f.combatant.isKo) return false;
+    if (this.match?.spectate) return true;
+    return this.onlineClient && f !== this.playerFighter;
+  }
+
+  /** A spectator's only sign of a vanished fighter: a small ring on the floor under him. */
+  private drawVanishRing(f: FighterEntity, at: { x: number; y: number }, on: boolean): void {
+    if (!on || !this.overlay) {
+      if (f.vanishRing) f.vanishRing.visible = false;
+      return;
+    }
+    if (!f.vanishRing) {
+      f.vanishRing = new Graphics();
+      this.overlay.addChild(f.vanishRing);
+    }
+    f.vanishRing.visible = true;
+    f.vanishRing.clear();
+    f.vanishRing.ellipse(at.x, at.y, 0.42, 0.21).stroke({ width: 0.05, color: 0xdfe6ff, alpha: 0.55 });
   }
 
   /** During a Punch Clash: the striker punches (jab and hook alternate), the other blocks; both swing on a collision. */
