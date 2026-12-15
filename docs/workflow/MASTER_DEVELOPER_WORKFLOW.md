@@ -24,7 +24,7 @@ Requirement analysis → Planning → Dependency and conflict check → Assignme
 
 ### 1.3 Dependency and conflict check (mandatory before assigning)
 1. Look up the owner of every touched path in `SYSTEM_OWNERSHIP.md`.
-2. Check the **Active Assignments** table in `DEVELOPMENT_PROGRESS.md`. If any path is already assigned, **do not** assign overlapping work. Sequence it instead.
+2. Check the **Active Assignments** table in `docs/project/DEVELOPMENT_PROGRESS.md`. If any path is already assigned, **do not** assign overlapping work. Sequence it instead.
 3. Check whether a cross-system contract is needed. If the contract does not exist, the Master defines it first (in `src/core/` types or a doc), then assigns.
 4. Shared config files (`package.json`, tsconfig, build config) are edited **only by the Master**.
 
@@ -53,7 +53,7 @@ The Master merges the work into the shared systems, resolves interface mismatche
 The Master personally runs typecheck, tests and build, and for visible or interactive changes, launches the app and checks it in a browser (screenshots, console). **A specialist's completion report is not evidence.**
 
 ### 1.9 Documentation and progress
-Update `DEVELOPMENT_PROGRESS.md` (move the assignment to Completed with evidence), `TESTING_CHECKLIST.md`, `TECHNICAL_DECISIONS.md` (if the architecture changed), and the ownership registry (if boundaries changed). Commit with a clear message.
+Update `docs/project/DEVELOPMENT_PROGRESS.md` (move the assignment to Completed with evidence), `TESTING_CHECKLIST.md`, `TECHNICAL_DECISIONS.md` (if the architecture changed), and the ownership registry (if boundaries changed). Commit with a clear message.
 
 ## 2. Parallel work rules (Playbook §9.2)
 

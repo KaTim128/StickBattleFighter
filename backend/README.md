@@ -1,2 +1,3 @@
 # backend
-**Owner:** Backend Specialist. Server-side code (identity, profiles, ledger, achievements, admin config with versioning and rollback, audit log). Technology is undecided (TD-008, OQ-11). Never deployed without owner approval.
+
+The server side of Stickman Arena lives in [`worker/`](worker/): a Cloudflare Worker with one Durable Object per online room (authoritative fight simulation) and the admin publishing routes that commit reviewed configuration to this repository. See [`worker/README.md`](worker/README.md) for local testing, secrets and deployment. Nothing is deployed without the owner's approval; secrets are never committed.

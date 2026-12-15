@@ -87,7 +87,7 @@ describe('fifth abilities in a fight (B13)', () => {
     scene.playerFighter.combatant.hp = 500;
     intents.pressAbility('a4');
     run(2.6);
-    expect(1000 - scene.dummy.hp).toBeGreaterThanOrEqual(45);
+    expect(1000 - scene.dummy.hp).toBeGreaterThanOrEqual(scene.playerFighter.def.abilities!.a4.payload.damage); // 45 in the base data; a Public Save may retune it
     expect(scene.playerFighter.combatant.hp).toBeLessThanOrEqual(500); // owner 08/12/2026: no lifesteal
     expect(scene.dummyFighter.tether?.by).toBe(scene.playerFighter);
     const gap = scene.dummy.x - scene.player.x;

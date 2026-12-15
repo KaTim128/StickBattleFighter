@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "Stickman Arena: an original, browser-based, fully 3D real-time arena fighting game.",
+  "description": "Stickman Arena: an original, browser-based, 2D top-down real-time arena fighting game.",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },

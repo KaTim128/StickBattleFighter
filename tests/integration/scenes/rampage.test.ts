@@ -9,9 +9,10 @@ import { OFFICE } from '../../../src/data/arenas/office';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
+import { tunedKit } from '../../support/tuned-kit';
 
 const STEP = 1 / 60;
-const K = RAMPAGE_KIT;
+const K = tunedKit('rampage', RAMPAGE_KIT);
 
 async function setup(player: string, at: { x: number; y: number }, arena: ArenaLayout = TRAINING_YARD) {
   const intents = new PlayerIntents();
@@ -263,12 +264,13 @@ describe('Rampage (owner, 12/11/2026): the muscle-bound brawler', () => {
     intents.pressAbility('ult');
     run(K.ult.castS + 0.2);
     expect(scene.playerFighter.buff).not.toBeNull();
-    expect(scene.playerFighter.combatant.damageTakenScale).toBeCloseTo(1 / 1.25, 6); // defence +25% (owner 18/11/2026; the plan said 40%)
+    const taken = K.ult.delivery.type === 'buff' ? (K.ult.delivery.damageTakenFactor ?? 1) : 1;
+    expect(scene.playerFighter.combatant.damageTakenScale).toBeCloseTo(taken, 6); // 0.8 in the base data (owner 18/11/2026); a Public Save may retune it
     intents.setMove('t', { x: 1, y: 0 });
     run(1.2);
     const buffed = scene.player.speed;
     intents.setMove('t', { x: 0, y: 0 });
-    expect(buffed).toBeGreaterThan(3.9 * 1.12);
+    expect(buffed).toBeGreaterThan(3.9 * 1.12); // +15% in the base data, more once retuned
     run(8);
     expect(scene.playerFighter.buff).toBeNull();
     expect(scene.playerFighter.combatant.damageTakenScale).toBe(1);

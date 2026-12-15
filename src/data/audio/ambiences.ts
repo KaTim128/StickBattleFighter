@@ -125,7 +125,7 @@ const OFFICE_EMPTY: AmbienceDef = {
  * THE HOUSE AT NIGHT (Hide and Seek, Phase 2 section J): a dark, heavy, uneasy bed made only of
  * air, a deep beating drone and rare building noises, with a long reverb. Original and synthesised;
  * the supplied candidate file `docs/references/master-plan/darkne-scary-horror-atmosphere-620036.mp3`
- * is NOT used until the owner confirms its licence (AUDIO_ASSET_CATALOG.md).
+ * is NOT used until the owner confirms its licence (docs/design/AUDIO_ASSET_CATALOG.md).
  */
 const HOUSE_NIGHT: AmbienceDef = {
   id: 'house-night',

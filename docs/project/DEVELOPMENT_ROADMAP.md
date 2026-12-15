@@ -31,7 +31,7 @@ Dependency-aware plan based on Playbook §12. Each phase is broken into tasks by
 
 ## Phase I: Project initialisation ☑ (10/11/2026)
 **Scope:** spec, CLAUDE.md, progress, roadmap, decisions, testing checklist, 10 specialists, rules, skills, directory structure, reference reports.
-**Acceptance:** all files exist with meaningful content; agent and skill YAML is valid; ownership has no conflicts; no game code. **Evidence:** see `DEVELOPMENT_PROGRESS.md`.
+**Acceptance:** all files exist with meaningful content; agent and skill YAML is valid; ownership has no conflicts; no game code. **Evidence:** see `docs/project/DEVELOPMENT_PROGRESS.md`.
 
 ## Phase 0: Architecture approval and bootstrap
 **Tasks:** owner reviews TD-003 to TD-007 and answers architecture-relevant OQs (online PvP, performance targets); Architecture specialist reviews the structure; create `package.json`, TypeScript config, Vite, lint and format, Vitest, Playwright; `npm run dev` shows a minimal 3D scene; CI-equivalent scripts (`typecheck`, `test`, `build`, `e2e`).

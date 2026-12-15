@@ -1,6 +1,6 @@
 # Requirements traceability
 
-Maintained by the implementation model (see the handoff protocol in `STICKMAN_ARENA_IMPLEMENTATION_PLAN.md`). Status: `todo` → `in-progress` → `implemented` → `build-verified` → `gameplay-verified` (or `blocked`). Evidence: test name, screenshot path or commit hash. A row reaches `gameplay-verified` only after a browser check.
+Maintained by the implementation model (see the handoff protocol in `docs/project/STICKMAN_ARENA_IMPLEMENTATION_PLAN.md`). Status: `todo` → `in-progress` → `implemented` → `build-verified` → `gameplay-verified` (or `blocked`). Evidence: test name, screenshot path or commit hash. A row reaches `gameplay-verified` only after a browser check.
 
 Prompt key: P1 19/11 15:13 (Shard Blade, Necro, hit detection) · P2 19/11 15:53 (armour revert, Prismor animations, balance new fighters, walks) · P3 19/11 16:04 (Psion Toss) · MS master spec (`docs/references/master-plan/STICKMAN_ARENA_MASTER_DEVELOPMENT_UPDATE.md`) · P5 20/11 (spectate) · P6 20/11 (Reson, Inferno, Vexoris, Chronos) · P7 21/11 (arena order) · P8 21/11 (Crystal Prison v2) · P9 22/11 (healing) · P10 22/11 (pixel art).
 
@@ -23,7 +23,7 @@ Prompt key: P1 19/11 15:13 (Shard Blade, Necro, hit detection) · P2 19/11 15:53
 | CH1/CH2 | Time Stop stacking; AI uses the ultimate well | P6 | 2, 4 | fight-arena-scene.ts, brains.ts, fighter-brain.ts | unit + harness | implemented | held blows stack x(1+0.12(n-1)) max x2 in endTimeStop; AI casts Time Stop within 2.6 m; no dedicated stacking test, not browser-checked |
 | W1 | Natural walks for new fighters; original four unchanged | P2, MS13 | 3 | greybox-motion.ts | elbow test + screenshots | gameplay-verified | natural-walk.test.ts (elbow 25-105 deg walk and run for 8 styles, original four byte-identical), browser screenshots 24/11/2026 (Prismor, Geargrind walking) |
 | A1–A6 | Stat-, health- and opponent-aware AI; ability purpose; adaptation; performance | MS3 | 4 | fighter-brain.ts, brains.ts | unit + harness | build-verified | intelligent-ai.test.ts (stat/health/phase awareness, hit chance, recovery punish, Time Stop), engagement + balance suites green; not browser-watched, A6 frame cost not measured |
-| B1–B3 | Full-roster matrix, framework doc and tests, rebalance incl. Necro/Titan/Shroud | P2, MS2, MS12 | 5 | harness.ts, stats JSON, kits | matrix report | build-verified | docs/qa/balance-matrix-25-11-2026-final.md (12 fighters, Hard, 5 seeds per side, 660 fights: all 35-63 %), BALANCE_FRAMEWORK.md, balance-framework.test.ts, FIGHTER_SYSTEM_CHANGELOG.md; other difficulties and arenas not measured |
+| B1–B3 | Full-roster matrix, framework doc and tests, rebalance incl. Necro/Titan/Shroud | P2, MS2, MS12 | 5 | harness.ts, stats JSON, kits | matrix report | build-verified | docs/qa/balance-matrix-25-11-2026-final.md (12 fighters, Hard, 5 seeds per side, 660 fights: all 35-63 %), docs/design/BALANCE_FRAMEWORK.md, balance-framework.test.ts, docs/design/FIGHTER_SYSTEM_CHANGELOG.md; other difficulties and arenas not measured |
 | T1–T3 | Regulation, overtime, deterministic fallback, Skip Battle, integrity | MS1 | 6 | tournament-rules.ts, match-score.ts, fight-arena-scene.ts, tournament-flow.ts, headless-fight.ts | unit + e2e | build-verified | tests/unit/modes/match-score.test.ts, tests/unit/modes/tournament.test.ts, tests/integration/scenes/tournament-overtime.test.ts; browser check pending |
 | T4 | Spectate from start | P5 | 6 | front-end.ts, tournament.ts, tournament-page.ts | e2e | build-verified | e2e spec 'spectate a 4-fighter tournament'; browser check pending |
 | AR1 | Tutorial Zone rename, Office default, round Colosseum rule | P7 | 7 | bootstrap.ts, front-end.ts | unit | build-verified | tests/unit/rendering/arena-order.test.ts; browser check pending |
@@ -33,7 +33,7 @@ Prompt key: P1 19/11 15:13 (Shard Blade, Necro, hit detection) · P2 19/11 15:53
 | S1 | Select screen performance (measured) | MS4 | 8 | portraits.ts, strip-cache.ts, bootstrap.ts | timings | gameplay-verified | docs/qa/select-performance-25-11-2026.md (13.2 s blocking -> first strip 1.1-2.7 s, all 1.25 s when cached); tile-click rebuild not changed |
 | O1 | Open Zone in-game character switch | MS5 | 8 | fight-arena-scene.ts, settings-panel.ts, character-picker.ts | e2e | gameplay-verified | tests/integration/scenes/character-switch.test.ts; browser: 3 switches, HUD, portrait and abilities follow, no console errors (25/11/2026) |
 | PX1–PX7 | Pixel pipeline, environment, lighting, fighters, VFX, UI, mandate | P10 | 9 | renderer.ts, new pixel-pipeline.ts, index.html | screenshots + tests | todo | |
-| U1–U4 | UI reference guide, design system, buttons, consistency | MS8 | 0, 9 | UI_REFERENCE_GUIDE.md, index.html | screenshots | todo | |
+| U1–U4 | UI reference guide, design system, buttons, consistency | MS8 | 0, 9 | docs/design/UI_REFERENCE_GUIDE.md, index.html | screenshots | todo | |
 | L1 | Loading screen (darkened menu art, bottom-right text) | MS9 | 9 | index.html, bootstrap.ts | e2e | todo | |
 | QA | Final report, all checks | MS17–19 | 10 | docs/qa/ | report | todo | |
 

@@ -527,7 +527,7 @@ Its requirements are binding in the phase order it fixes (TD-071):
 
 Story Mode leaves the game.
 
-How the plan is carried out is in `IMPLEMENTATION_PLAN.md`. Where the plan conflicts with the project or with itself, the conflicts are open questions OQ-P0-1 to OQ-P0-8 (§21, detailed in `IMPLEMENTATION_PLAN.md` §0). Nothing that depends on them is built before the owner decides.
+How the plan is carried out is in `docs/project/IMPLEMENTATION_PLAN.md`. Where the plan conflicts with the project or with itself, the conflicts are open questions OQ-P0-1 to OQ-P0-8 (§21, detailed in `docs/project/IMPLEMENTATION_PLAN.md` §0). Nothing that depends on them is built before the owner decides.
 
 Owner additions (16/11/2026, with reference images in `docs/references/master-plan/`):
 - game mode buttons as image cards that show each game;
@@ -561,7 +561,7 @@ When a phase is implemented, its requirements will be added to the sections abov
 | OQ-16 | Art direction: what should the 2D top-down stickmen look like (pure line figures, thicker limbs, outlines, colours; seen from above or at a slight three-quarter angle)? How do the five fighters keep distinct silhouettes within it? | REQ-CHR-1, REQ-CHR-3 | Phase 8 |
 | OQ-17 | Audio source: **partly answered 11/11/2026** (owner asked for impact sounds now): sound effects are synthesised in code (original, no files, TD-033). Still open: music, and whether to replace the synth with recorded or commissioned SFX later. | REQ-ABL-1 | Phase 6 on |
 | OQ-18 | The specialist team was set by the owner (10 roles), which differs from the playbook's 9. The mapping of the playbook's environment, game-mode, UI and tutorial duties onto the 10 roles is in `docs/workflow/SYSTEM_OWNERSHIP.md`. Confirm. | Ownership clarity. | **RESOLVED 10/11/2026:** mapping confirmed, on condition that specialists are only used when needed to save tokens (TD-019). |
-| OQ-P0-1 | Inferno's blue-flame transformation (named by the master plan as his current ultimate) does not exist; his ultimate is Eruption. Build the transformation as his fifth normal ability and keep Eruption as the ultimate, or design a new ultimate? | Phase 1 B10/B13 | Open (recommendation in IMPLEMENTATION_PLAN.md §0) **Decided 17/11/2026 (TD-072): the recommendation was adopted.** |
+| OQ-P0-1 | Inferno's blue-flame transformation (named by the master plan as his current ultimate) does not exist; his ultimate is Eruption. Build the transformation as his fifth normal ability and keep Eruption as the ultimate, or design a new ultimate? | Phase 1 B10/B13 | Open (recommendation in docs/project/IMPLEMENTATION_PLAN.md §0) **Decided 17/11/2026 (TD-072): the recommendation was adopted.** |
 | OQ-P0-2 | Bleeding: current damage-over-time, or the master plan's ×1.1 vulnerability for 6 s (its stacking text contradicts itself)? | Phase 1 B7; Bloodfade and Stalker Lunge use bleed | Open **Decided 17/11/2026 (TD-072): the recommendation was adopted.** |
 | OQ-P0-3 | Vexoris toxicity: one interpretation of the conflicting stack numbers (proposed: toxicity points capped at 25, combo splash +1) | Phase 3 | Open |
 | OQ-P0-4 | "Desktop only": keep the existing phone play (proposed) or drop it? | All phases | Open **Decided 17/11/2026 (TD-072): the recommendation was adopted.** |

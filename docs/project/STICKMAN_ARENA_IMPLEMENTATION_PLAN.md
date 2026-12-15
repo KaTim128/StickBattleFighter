@@ -59,7 +59,7 @@ The latest instruction wins. Each superseded rule goes to spec §22.
 ### Handoff and setup
 
 1. **First action, before any code (Batch 0):**
-   - Save this plan into the repo as `STICKMAN_ARENA_IMPLEMENTATION_PLAN.md`.
+   - Save this plan into the repo as `docs/project/STICKMAN_ARENA_IMPLEMENTATION_PLAN.md`.
    - Copy the master spec to `docs/references/master-plan/STICKMAN_ARENA_MASTER_DEVELOPMENT_UPDATE.md`.
    - Copy the reference images unmodified, using byte copies, to `docs/references/ui/`:
 
@@ -72,7 +72,7 @@ The latest instruction wins. Each superseded rule goes to spec §22.
 
    - Sources: `/tmp/claude-0/-home-user/57a82b9d-fe4d-5a22-95ad-025c9a5928cc/images/` and `/root/.claude/uploads/57a82b9d-fe4d-5a22-95ad-025c9a5928cc/`.
    - Images 3–4 (tournament draw, practice cards) are byte-identical to `docs/references/master-plan/tournament-draw-reference.webp` and `practice-cards-reference.png`; use those, no duplicates. (Done by the planning model at handoff, together with images 1–2, the pixel references and the master spec copy.)
-2. **Traceability file.** Create `REQUIREMENTS_TRACEABILITY.md` with the matrix at the end of this plan:
+2. **Traceability file.** Create `docs/project/REQUIREMENTS_TRACEABILITY.md` with the matrix at the end of this plan:
 
    | ID | Requirement | Source | Batch | Files | Verification method | Status | Evidence |
    |---|---|---|---|---|---|---|---|
@@ -82,13 +82,13 @@ The latest instruction wins. Each superseded rule goes to spec §22.
 3. **Every batch:**
    - Start by reading the traceability rows for the batch.
    - End by updating them together with the existing project records:
-     - `DEVELOPMENT_PROGRESS.md`: files, commands with results, known issues, next task, commit hash;
-     - `PHASE_HANDOFF.md`;
+     - `docs/project/DEVELOPMENT_PROGRESS.md`: files, commands with results, known issues, next task, commit hash;
+     - `docs/project/PHASE_HANDOFF.md`;
      - `TECHNICAL_DECISIONS.md`;
      - `TESTING_CHECKLIST.md`.
    - Only promote a row to `gameplay-verified` after a browser check (Playwright screenshot or measured behaviour). Code alone is never "done".
 4. **Commits.** One commit per batch (or per sub-step if large), referencing the requirement IDs. Then push to `ccr-6b7ad8fe-whr1i5`, trigger `deploy-pages.yml`, and give the owner a short report: done, verified how, not verified, next.
-5. **Resuming after a worker restart:** read `PHASE_HANDOFF.md`, `REQUIREMENTS_TRACEABILITY.md`, `git status` and `git log -5`, then continue at the first row that is not verified. Never redo a committed batch.
+5. **Resuming after a worker restart:** read `docs/project/PHASE_HANDOFF.md`, `docs/project/REQUIREMENTS_TRACEABILITY.md`, `git status` and `git log -5`, then continue at the first row that is not verified. Never redo a committed batch.
 6. **Escalation.** Stop and ask the owner only for genuine decisions: a new OQ, or a spec contradiction not covered above. Do not ask about anything covered above.
 
 ## Batches (dependency order)
@@ -106,11 +106,11 @@ Each batch is one deploy. The IDs in brackets map to the matrix.
   - Make typecheck, lint and vitest green.
   - Keep the Necro edits (count 4, lifesteal 0.15).
 - **[R0.2] Restore the Prismor host methods.** Bring back `trap`, `legTrapState` and `standable` in `SceneAbilities` (the code is in commit `0d5adc5`). Add an **integration test that uses the real `FightArenaScene`**: a Prism cast traps the dummy, so the regression cannot hide behind a fake host again. Restore the `view.legTrap` update in `fight-arena-scene.ts`.
-- **Records.** Do the handoff steps above, and create `UI_REFERENCE_GUIDE.md` (see Batch 9 for its contents). Add a `CLAUDE.md` rule naming:
+- **Records.** Do the handoff steps above, and create `docs/design/UI_REFERENCE_GUIDE.md` (see Batch 9 for its contents). Add a `CLAUDE.md` rule naming:
   - `docs/references/ui/`;
-  - `UI_REFERENCE_GUIDE.md`;
+  - `docs/design/UI_REFERENCE_GUIDE.md`;
   - the pixel-art mandate;
-  - `REQUIREMENTS_TRACEABILITY.md`.
+  - `docs/project/REQUIREMENTS_TRACEABILITY.md`.
 - **Verify:** typecheck, vitest, build. In the browser, Prismor's Prison holds the dummy.
 
 ### Batch 1: Combat correctness
@@ -214,9 +214,9 @@ All changes in `src/ai/fighter-brain.ts` and `src/data/ai/brains.ts`.
   - Extend `tests/integration/balance/harness.ts` (`roundRobin`, about 1 s per fight) from 4 fighters to **all 12 playable**.
   - Add an opt-in full matrix script (`npm run balance:matrix`, 12×12×N seeds) that writes `docs/qa/balance-matrix-<date>.md` with win rate, average duration, damage dealt and taken, ability hit rate and ultimate impact.
 - **[B2] Framework.**
-  - `BALANCE_FRAMEWORK.md` with class archetypes (melee, ranged, defensive, mobility, summoner): stat budgets, ability power budget (damage per cooldown, control seconds), and a new-fighter checklist.
+  - `docs/design/BALANCE_FRAMEWORK.md` with class archetypes (melee, ranged, defensive, mobility, summoner): stat budgets, ability power budget (damage per cooldown, control seconds), and a new-fighter checklist.
   - Encode it as tests that extend `balance.test.ts` and `ability-balance.test.ts`, including control-time and survivability budgets.
-- **[B3] Rebalance.** Iterate data only (stats JSON, kit numbers) until no fighter is above 65 % or below 35 % overall win rate on Normal difficulty. Pay special attention to Necro, Titan and Shroud against all others (§12); Necro keeps 4 skeletons and 15 %. Record every change with its reason in `FIGHTER_SYSTEM_CHANGELOG.md`.
+- **[B3] Rebalance.** Iterate data only (stats JSON, kit numbers) until no fighter is above 65 % or below 35 % overall win rate on Normal difficulty. Pay special attention to Necro, Titan and Shroud against all others (§12); Necro keeps 4 skeletons and 15 %. Record every change with its reason in `docs/design/FIGHTER_SYSTEM_CHANGELOG.md`.
 - **Verify:** the matrix report committed, and the framework tests green. State honestly which matchups or seeds were run.
 
 ### Batch 6: Tournament (spec §1, owner 20/11)
@@ -319,10 +319,10 @@ All changes in `src/ai/fighter-brain.ts` and `src/data/ai/brains.ts`.
     - the Skip Battle button, the Open Zone picker and the House toggle use the same components.
 - **[L1] Loading screen (spec §9).** A full-screen overlay using the existing `assets/ui/title-menu.webp` with a dark overlay (CSS; the file is unchanged), "Loading…" at bottom-right with a pixel spinner. Show it only during real boot, scene builds and page navigations (hooks in `bootstrap.ts` boot and before `location.search` changes); show real progress only where the code knows it (portrait cache count).
 - **[PX7] Mandate.**
-  - Rewrite `STICKMAN_ARENA_VISUAL_STYLE_GUIDE.md` around pixel art; the vector rules go to spec §22.
+  - Rewrite `docs/design/STICKMAN_ARENA_VISUAL_STYLE_GUIDE.md` around pixel art; the vector rules go to spec §22.
   - Add `CLAUDE.md` rule: "all new art and UI must use the pixel pipeline and the UI tokens".
   - Add a test that every scene class constructs via `pixel-pipeline` and `antialias` is false.
-- **`UI_REFERENCE_GUIDE.md`.** Record filenames and locations, and per image: layout, palette (hex), borders, button anatomy, typography, spacing, states, and how each is rendered in pixel style.
+- **`docs/design/UI_REFERENCE_GUIDE.md`.** Record filenames and locations, and per image: layout, palette (hex), borders, button anatomy, typography, spacing, states, and how each is rendered in pixel style.
 - **Verify:**
   - screenshots at 1280×720, 1920×1080, 844×390 (phone landscape) and 1024×768 for: title, select, tournament, HUD, results, settings, Open Zone picker and house toggle;
   - frame-time check (low-res pass cost) on the office with 2 fighters;
@@ -334,7 +334,7 @@ All changes in `src/ai/fighter-brain.ts` and `src/data/ai/brains.ts`.
 - Walk the 81 spec acceptance items plus the 11 prompts in the traceability file.
 - Write the final development report (spec §19 structure) in `docs/qa/final-report-<date>.md`, separating three levels: **implemented / build-verified / gameplay-verified**.
 
-## Requirements traceability matrix (seed; maintained in `REQUIREMENTS_TRACEABILITY.md`)
+## Requirements traceability matrix (seed; maintained in `docs/project/REQUIREMENTS_TRACEABILITY.md`)
 
 Prompt key: **P1** 19/11 15:13 · **P2** 15:53 · **P3** 16:04 · **P5** spectate · **P6** abilities · **P7** arenas · **P8** Prison · **P9** healing · **P10** pixel · **MS** master spec part. Every row starts at `todo` and needs a verification method before closing.
 
@@ -367,7 +367,7 @@ Prompt key: **P1** 19/11 15:13 · **P2** 15:53 · **P3** 16:04 · **P5** spectat
 | S1 | Select screen performance (measured) | MS4 | 8 | portraits.ts, front-end.ts, bootstrap.ts | timings |
 | O1 | Open Zone in-game character switch | MS5 | 8 | fight-arena-scene.ts, settings-panel.ts | e2e |
 | PX1–PX7 | Pixel pipeline, environment, lighting, fighters, VFX, UI, mandate | P10 | 9 | renderer.ts, new pixel-pipeline.ts, index.html | screenshots + tests |
-| U1–U4 | UI reference guide, design system, buttons, consistency | MS8 | 0, 9 | UI_REFERENCE_GUIDE.md, index.html | screenshots |
+| U1–U4 | UI reference guide, design system, buttons, consistency | MS8 | 0, 9 | docs/design/UI_REFERENCE_GUIDE.md, index.html | screenshots |
 | L1 | Loading screen (darkened menu art, bottom-right text) | MS9 | 9 | index.html, bootstrap.ts | e2e |
 | QA | Final report, all checks | MS17–19 | 10 | docs/qa/ | report |
 
@@ -397,7 +397,7 @@ Prompt key: **P1** 19/11 15:13 · **P2** 15:53 · **P3** 16:04 · **P5** spectat
 - **Images 1–2** (`images/69.png`, `70.png`, the same files as 67/68): image 1 is a bookshelf fading while Inferno is behind it, plus the gap where the curved wall meets the straight wall. Image 2 is the bookshelf fading while Inferno stands on top of it; its curved-wall end is the desired continuous look.
 - **Images 3–4** (`71.webp` tournament draw, `72.png` Practice cards) are also already in `docs/references/master-plan/`.
 - **Pixel references:** the two office screenshots in the uploads (`2d83b2cb-image.jpg`, `192032f8-image.jpg`).
-- **UI images supplied earlier in other tools** (spec §8.1 "previous ChatGPT conversations") are not in the workspace beyond these. Record this in `UI_REFERENCE_GUIDE.md` and ask the owner to add any others to `docs/references/ui/`.
+- **UI images supplied earlier in other tools** (spec §8.1 "previous ChatGPT conversations") are not in the workspace beyond these. Record this in `docs/design/UI_REFERENCE_GUIDE.md` and ask the owner to add any others to `docs/references/ui/`.
 - **Limits:**
   - Per-portion furniture fading is not possible with whole-Graphics props.
   - House upstairs fighting is deferred (D6).

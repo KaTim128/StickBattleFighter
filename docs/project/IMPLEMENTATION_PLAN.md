@@ -6,7 +6,7 @@ Phase 0 output, 17/11/2026. The plan follows the owner's master plan, stored in 
 
 It is grounded in the inspection recorded in:
 - `docs/ARCHITECTURE_OVERVIEW.md`
-- `AUDIO_ASSET_CATALOG.md`
+- `docs/design/AUDIO_ASSET_CATALOG.md`
 
 The order is fixed by the owner:
 1. Phase 1: stabilise the four fighters.
@@ -63,8 +63,8 @@ The owner switches models by hand; the chat names the models.
 | B14 | Ability information and loadout screen: click a card for details generated from the ability data (damage, ticks, buffs, debuffs, status, shields, control, range, area, durations, cooldown, cost, limits). Drag-and-drop four of five into the active slots (owner, 16/11/2026). Unequipped abilities read as **available alternatives, never locked**. Combat HUD: name, icon, key, cooldown; tooltip on hover; an info control that never casts; a short name notice when cast. | `src/interface/fighter-sheet.ts`, `fighter-info.ts`, `front-end.ts` (select), `ability-hud.ts`, new `src/interface/loadout.ts`, an ability "describe" helper in `src/abilities/` | B13 |
 | B15 | Shroud's five-hit combo: five distinct animations, one hit each, a finisher only on a full chain, no stun lock | `src/data/characters/shroud/moveset.json`, `src/animation/clips.ts`, `src/combat/moves.ts` | B6 |
 | B16 | Dodge: responsive input buffer, synced movement, hitboxes that miss once dodged, attack tracking committed after start, invulnerability window tuned, fatigue kept, same rules for AI | `combatant.ts` (dodge), `src/combat/dodge-direction.ts`, `attacks.ts`, scene soft-lock | B3 |
-| B17 | Longer fights: record a baseline first (repeated AI-vs-AI fights: mean and median duration, damage, dodge rate, win rate), tune, re-measure, write it up in `FIGHTER_SYSTEM_CHANGELOG.md` | new `tests/integration/balance/fight-length.test.ts` (measures), data files | everything above |
-| B18 | Unique audio for every hit, ability (all five) and ultimate of the four fighters; Shroud's five combo sounds; per-move `sfx` on moves | `src/audio/sound-board.ts`, `moveset.json` (new per-move `sfx`), `audio.json`, `src/data/abilities/*.ts`, `AUDIO_ASSET_CATALOG.md` | B13, B15, OQ-P0-6 |
+| B17 | Longer fights: record a baseline first (repeated AI-vs-AI fights: mean and median duration, damage, dodge rate, win rate), tune, re-measure, write it up in `docs/design/FIGHTER_SYSTEM_CHANGELOG.md` | new `tests/integration/balance/fight-length.test.ts` (measures), data files | everything above |
+| B18 | Unique audio for every hit, ability (all five) and ultimate of the four fighters; Shroud's five combo sounds; per-move `sfx` on moves | `src/audio/sound-board.ts`, `moveset.json` (new per-move `sfx`), `audio.json`, `src/data/abilities/*.ts`, `docs/design/AUDIO_ASSET_CATALOG.md` | B13, B15, OQ-P0-6 |
 
 **Phase 1 acceptance:**
 - every item of the master plan's Phase 1 acceptance list;
@@ -91,7 +91,7 @@ The owner switches models by hand; the chat names the models.
 | 8 | **Shroud hunter AI**: patrol, investigate, search rooms systematically, inspect hiding spots, chase, search memory; sight cone with line of sight and concealment; hearing attenuated by distance, walls and doors; three gaits (walk, run, tiptoe) | `src/ai/hunter-brain.ts` (separate from `fighter-brain.ts`), `src/modes/hide-seek/perception.ts` |
 | 9 | Vision cone indicator (subtle, ground-projected) matching the real check | `src/rendering/` |
 | 10 | Flow: exactly 20 s of preparation, then the hunt; survive 2:00 to win; caught triggers a one-time kill animation, then Game Over; Restart and Menu reset everything | `src/modes/hide-seek/rules.ts`, `src/interface/` result screens |
-| 11 | Audio: the ambience bed (the single candidate, OQ-P0-7); positional footsteps, creaks, doors, hiding sounds; tension rising as Shroud nears | `src/audio/` (add stereo panning and distance), `AUDIO_ASSET_CATALOG.md` |
+| 11 | Audio: the ambience bed (the single candidate, OQ-P0-7); positional footsteps, creaks, doors, hiding sounds; tension rising as Shroud nears | `src/audio/` (add stereo panning and distance), `docs/design/AUDIO_ASSET_CATALOG.md` |
 
 **Tests:**
 - unit tests for rules, timers, perception, hearing, search memory and visibility graph;

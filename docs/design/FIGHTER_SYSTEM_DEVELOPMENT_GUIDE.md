@@ -114,7 +114,7 @@ Phase 1 B8 replaces this with a registry (`src/combat/status-effects.ts`); updat
 
 ## 9. Audio for attacks
 
-See `AUDIO_ASSET_CATALOG.md`:
+See `docs/design/AUDIO_ASSET_CATALOG.md`:
 - Recipes are in `src/audio/sound-board.ts`.
 - Melee sounds come from category pools in `audio.json`; per-move sounds arrive in Phase 1 B18.
 - Ability sounds are `sfx.cast`, `sfx.release` and `sfx.impact`, plus `stabSfx`.

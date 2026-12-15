@@ -217,7 +217,7 @@ Check this table before assigning work. No two active assignments may share a pa
 - **Tests:** `npm run typecheck` clean; `npm run lint` 0 errors (1 existing warning); `npx vitest run` 514 passed; Playwright front-end, menu, controls, fighter-controls, tournament green on desktop and mobile (see the final full run in the commit).
 - **Test changes, explained:** `controls.spec.ts` no longer drives a Controls tab in Settings (moved by design to Fighter Controls, covered by `fighter-controls.spec.ts`); other specs scope `.settings-panel:not(.fighter-controls)` because both panels share styling classes. No assertion was loosened.
 - **Limitation:** Esc capture depends on browser support for Keyboard Lock; checked in Chromium only.
-- **Next:** Phase 1 Batch B (`IMPLEMENTATION_PLAN.md` §1), status-effect registry first.
+- **Next:** Phase 1 Batch B (`docs/project/IMPLEMENTATION_PLAN.md` §1), status-effect registry first.
 
 ## Phase 1 Batch B progress (17/11/2026)
 
@@ -265,8 +265,8 @@ Done: new idle bases and select stances for Vexoris, Aerion, Psion (floating), G
 
 ### 17/11/2026: Phase 0 (master plan): inspection and planning, no gameplay changes
 - Documents:
-  - `IMPLEMENTATION_PLAN.md`, `PHASE_HANDOFF.md`, `AUDIO_ASSET_CATALOG.md`;
-  - `FIGHTER_SYSTEM_DEVELOPMENT_GUIDE.md`, `FIGHTER_SYSTEM_CHANGELOG.md`, `STICKMAN_ARENA_VISUAL_STYLE_GUIDE.md`;
+  - `docs/project/IMPLEMENTATION_PLAN.md`, `docs/project/PHASE_HANDOFF.md`, `docs/design/AUDIO_ASSET_CATALOG.md`;
+  - `docs/design/FIGHTER_SYSTEM_DEVELOPMENT_GUIDE.md`, `docs/design/FIGHTER_SYSTEM_CHANGELOG.md`, `docs/design/STICKMAN_ARENA_VISUAL_STYLE_GUIDE.md`;
   - `docs/ARCHITECTURE_OVERVIEW.md`;
   - spec §20A and OQ-P0-1…8, TD-071, `CLAUDE.md`;
   - the owner's references in `docs/references/master-plan/`.
@@ -466,7 +466,7 @@ Done: new idle bases and select stances for Vexoris, Aerion, Psion (floating), G
 - Stickman Kombat 2D: **not inspected** (not provided; public description from the playbook only).
 
 **Files created**
-- Root: `STICKMAN_ARENA_MASTER_SPEC.md`, `CLAUDE.md`, `DEVELOPMENT_PROGRESS.md`, `DEVELOPMENT_ROADMAP.md`, `TECHNICAL_DECISIONS.md`, `TESTING_CHECKLIST.md`, `README.md`, `.gitignore`
+- Root: `STICKMAN_ARENA_MASTER_SPEC.md`, `CLAUDE.md`, `docs/project/DEVELOPMENT_PROGRESS.md`, `docs/project/DEVELOPMENT_ROADMAP.md`, `TECHNICAL_DECISIONS.md`, `TESTING_CHECKLIST.md`, `README.md`, `.gitignore`
 - `.claude/settings.json` (permissions: deny `.env` access, Froggy edits, force-push, hard reset, `rm -rf`; ask before npm install/uninstall/publish)
 - `.claude/agents/`: 10 specialists (architect and QA read only)
 - `.claude/rules/`: architecture, coding-standards, documentation, testing, asset-management, performance, security, collaboration, integration, reference-usage
@@ -1119,7 +1119,7 @@ Crystal Slide thorn spikes drawn at half their former height (`crystal-thorns` h
 Shard Volley per-shard damage 8 → 14. Crystal Slide thorns warn 0.45 s → 0.12 s, so they erupt right as the slide stops. Tests: typecheck clean, vitest 1208 passed, build OK.
 
 ## 24/11/2026: Batch 0 stabilise (R0.1, R0.2, N1)
-Done: tree repaired and compiling. Crystal Monster path removed; Prismor ultimate stays Crystal Sovereign (armour absorbs blows until it breaks; owner 24/11). Shard Blade kept as the Arsenal replacement (moveset rework in Batch 2). Crystal Prison host methods (`trap`, `legTrapState`, `standable`) restored in `SceneAbilities`; new real-scene test `tests/integration/scenes/crystal-prison.test.ts` so a fake host cannot hide the regression again. Necro: 4 skeletons, Soul Drain 0.15 (actual-damage basis comes in Batch 1); necro test now expects 3 survivors after one dies. `depenetrate` runs up to three more passes only while more than 2 cm is left (a fighter squeezed between a fixed prop and shoving bodies, found by furniture-collision necro vs shroud with four skeletons); plain six passes shifted statistical balance tests, so the extra passes are conditional. Created `UI_REFERENCE_GUIDE.md`; `CLAUDE.md` gained the batch, traceability and pixel-art rules.
+Done: tree repaired and compiling. Crystal Monster path removed; Prismor ultimate stays Crystal Sovereign (armour absorbs blows until it breaks; owner 24/11). Shard Blade kept as the Arsenal replacement (moveset rework in Batch 2). Crystal Prison host methods (`trap`, `legTrapState`, `standable`) restored in `SceneAbilities`; new real-scene test `tests/integration/scenes/crystal-prison.test.ts` so a fake host cannot hide the regression again. Necro: 4 skeletons, Soul Drain 0.15 (actual-damage basis comes in Batch 1); necro test now expects 3 survivors after one dies. `depenetrate` runs up to three more passes only while more than 2 cm is left (a fighter squeezed between a fixed prop and shoving bodies, found by furniture-collision necro vs shroud with four skeletons); plain six passes shifted statistical balance tests, so the extra passes are conditional. Created `docs/design/UI_REFERENCE_GUIDE.md`; `CLAUDE.md` gained the batch, traceability and pixel-art rules.
 Known: premium model does not yet draw the Shard Blade swords or finale/hammer forms (Batch 2). Non-Prismor characters log "animation fallback" warnings for the Blade* states (Batch 2 to resolve). Push needs the owner to reconnect GitHub (403 earlier). Next: Batch 1 (combat correctness: HD, HL, N2, C1).
 
 ## 24/11/2026: Batch 1 combat correctness (HD, HL, N2, C1; TD-151)
@@ -1147,7 +1147,7 @@ Done: posture reading (stats, health, phase), recovery punishing, rhythm reads, 
 Done: hazard sense, cast awareness, ultimate patience and moment, movement skill and furniture use now differ clearly by tier; the scene passes the opponent's rings, clouds, mines, beams, shots and cast to the brain. Tests: typecheck clean, vitest 1252 passed. Not checked: watching Easy and Expert fights in the browser; the tuning numbers are first values and may need a pass after the Batch 5 matrix.
 
 ## 25/11/2026: Batch 5 balance framework and rebalance (B1-B3, TD-156)
-Done: matrix harness for all 12 fighters, `BALANCE_FRAMEWORK.md`, `balance-framework.test.ts`, five tuning rounds (every change in `FIGHTER_SYSTEM_CHANGELOG.md`), final matrix 35-63 % for everyone including Inferno (60 %). The matrix also found and fixed two engine crashes (Time Stop ending with a removed frozen body; status list shrinking under a fatal damage tick, with regression tests). Not done: other difficulties and arenas, per-ability hit rates, AI decision logging. Next: Batch 6 (tournament overtime, Skip Battle, spectate).
+Done: matrix harness for all 12 fighters, `docs/design/BALANCE_FRAMEWORK.md`, `balance-framework.test.ts`, five tuning rounds (every change in `docs/design/FIGHTER_SYSTEM_CHANGELOG.md`), final matrix 35-63 % for everyone including Inferno (60 %). The matrix also found and fixed two engine crashes (Time Stop ending with a removed frozen body; status list shrinking under a fatal damage tick, with regression tests). Not done: other difficulties and arenas, per-ability hit rates, AI decision logging. Next: Batch 6 (tournament overtime, Skip Battle, spectate).
 
 ## 25/11/2026: bottom-five kit improvements (TD-157)
 Done: Temporal Echo, Harmonic Shield, Gravity Well, two drones, Prismor and passives tuned; new tests including a real-scene test. Tests: typecheck clean, vitest 1259 passed. Light sanity run of 100 fights against the five strongest. Not done: a fresh full matrix (not requested), browser check of the Echo and Shield visuals (the Echo reuses Chronos's clock field, the shield its sonic bubble; their icons: Echo is new, Shield keeps the barrier icon).
@@ -1513,7 +1513,7 @@ No `PROTOCOL_VERSION` bump (presentation only).
 - Phase 10 "AI assist" (paid model API) removed and replaced by free local rule-based helpers (TD-236). No other planned item costs money: hosting is GitHub Pages and the Cloudflare Workers Free plan; no domain, payment provider or paid API is planned.
 
 ## 09/12/2026: B8, final regression and completion record
-- `COMPLETION_RECORD.md` maps both Word documents to statuses. Correction to an earlier summary: Phase 3 (fighter and AI administration, TD-227, 06/12/2026) IS done; only Phases 4 to 11 of the Master Planner are not started.
+- `docs/project/COMPLETION_RECORD.md` maps both Word documents to statuses. Correction to an earlier summary: Phase 3 (fighter and AI administration, TD-227, 06/12/2026) IS done; only Phases 4 to 11 of the Master Planner are not started.
 - Local regression: 2159 unit and integration tests, type check, lint and build green; browser desktop-chromium 103 passed, 16 skipped, 0 failed; the three phone tests that failed on CI pass locally.
 - GitHub CI browser shards were red on recent pushes with timing-sensitive tests that pass locally (not reproduced, so not proven harmless). The vesper bat test's wait was lengthened (20 s to 45 s) as a first hardening; watch the next CI run.
 - Balance suite not re-run. Real phone, Safari and two-player online checks remain owner checks.

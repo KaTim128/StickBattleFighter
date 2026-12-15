@@ -7,9 +7,10 @@ import { INFERNO_KIT } from '../../../src/data/abilities/inferno';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
+import { tunedKit } from '../../support/tuned-kit';
 
 const STEP = 1 / 60;
-const ULT = INFERNO_KIT.ult;
+const ULT = tunedKit('inferno', INFERNO_KIT).ult;
 
 async function setup() {
   const intents = new PlayerIntents();
@@ -79,8 +80,10 @@ describe('Blue Inferno', () => {
     intents.pressAbility('ult');
     run(ULT.castS + ULT.recoveryS + 0.2); // cast and recovery done: free to act
     const b = f.buff!;
-    expect(b.abilityDamageFactor).toBe(1.87);
-    expect(b.meleeDamageFactor).toBe(1.87);
+    const boost = ULT.delivery.type === 'buff' ? (ULT.delivery.abilityDamageFactor ?? 1) : 1;
+    expect(b.abilityDamageFactor).toBe(boost); // 1.87 in the base data; a Public Save may retune it
+    const meleeBoost = ULT.delivery.type === 'buff' ? (ULT.delivery.meleeDamageFactor ?? boost) : boost;
+    expect(b.meleeDamageFactor).toBe(meleeBoost);
     expect(b.cooldownFactor).toBe(0.7);
     expect(b.damageTakenFactor).toBe(1); // glass cannon: he takes normal damage
     expect(finalMaxSpeedMps(f.def, false, b, f.combatant.status)).toBeCloseTo(f.def.movement.maxSpeedMps * 1.15, 5);

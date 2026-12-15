@@ -4,7 +4,7 @@ import { ABILITY_KITS } from '../../../src/abilities/kits';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { loadCharacter } from '../../../src/characters/load';
 
-/** BALANCE_FRAMEWORK.md rules 3 and 4: control budget and survivability. */
+/** docs/design/BALANCE_FRAMEWORK.md rules 3 and 4: control budget and survivability. */
 const FIGHTERS = Object.values(BUILT_IN_LIBRARY.characters).filter(
   (c) => c.template !== undefined && c.capabilities.isPlayable && c.characterType === 'fighter' && c.abilityKit,
 );
@@ -21,7 +21,7 @@ function controlSeconds(a: AbilityDef): number {
   return s;
 }
 
-describe('balance framework (BALANCE_FRAMEWORK.md)', () => {
+describe('balance framework (docs/design/BALANCE_FRAMEWORK.md)', () => {
   const rows = FIGHTERS.map((c) => {
     const kit = ABILITY_KITS[c.abilityKit!]!;
     const abilities = [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5!];

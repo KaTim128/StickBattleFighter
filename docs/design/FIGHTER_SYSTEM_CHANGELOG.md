@@ -1,6 +1,6 @@
 # Fighter system changelog
 
-Changes to fighter statistics, abilities, combat mechanics, status effects and fighter configuration. Dates are DD/MM/YYYY. Older history is in `DEVELOPMENT_PROGRESS.md` and the spec's change log (§23); this file starts with the master plan.
+Changes to fighter statistics, abilities, combat mechanics, status effects and fighter configuration. Dates are DD/MM/YYYY. Older history is in `docs/project/DEVELOPMENT_PROGRESS.md` and the spec's change log (§23); this file starts with the master plan.
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|

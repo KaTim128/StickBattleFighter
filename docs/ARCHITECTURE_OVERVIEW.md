@@ -48,7 +48,7 @@ Every path below was opened during the inspection. Sizes are line counts at that
 | Input | `src/input/bindings.ts` (one global binding set), `keyboard.ts`, `intents.ts`, `settings-store.ts`, `touch-controls.ts`, `typing.ts` | **Keybinds are global, not per fighter.** No tap/hold distinction in bindings. |
 | Settings storage | `src/input/settings-store.ts` (local storage), `src/progression/player-name.ts` | Local only; no server. |
 | Admin Panel | `src/interface/main-menu.ts`, `src/admin/` (`editor.ts`, `local-access.ts`, `preview.ts`), `src/app/fighter-settings.ts` | Gate is a client-side name check (TD-065). |
-| Audio | `src/audio/sound-board.ts` (91 synthesised recipes), `music.ts`, `ambience.ts`, `pause-when-hidden.ts`, `src/data/audio/music.ts` | See `AUDIO_ASSET_CATALOG.md`. |
+| Audio | `src/audio/sound-board.ts` (91 synthesised recipes), `music.ts`, `ambience.ts`, `pause-when-hidden.ts`, `src/data/audio/music.ts` | See `docs/design/AUDIO_ASSET_CATALOG.md`. |
 | Loading and assets | `src/rendering/pixi-assets.ts`, `#status` element in `index.html` | No dedicated loading screen. |
 
 ## Tests

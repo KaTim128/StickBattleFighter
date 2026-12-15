@@ -9,7 +9,7 @@ import type { AudioTrackDef } from './music';
 /**
  * Recorded Hide and Seek sound effects (owner, 19/11/2026), each Ogg with an MP3 fallback. Their sources and
  * licences are in assets/audio/sfx/SOURCES.tsv and assets/ASSET_REGISTER.md. Footsteps and the punch sounds are
- * not wired yet (see AUDIO_ASSET_CATALOG.md section 9).
+ * not wired yet (see docs/design/AUDIO_ASSET_CATALOG.md section 9).
  */
 export const HOUSE_SFX = {
   /**

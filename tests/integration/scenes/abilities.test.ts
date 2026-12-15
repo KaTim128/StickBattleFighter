@@ -10,9 +10,10 @@ import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import type { PropPlacement } from '../../../src/data/objects/props';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
+import { tunedKit } from '../../support/tuned-kit';
 
 const STEP = 1 / 60;
-const K = INFERNO_KIT;
+const K = tunedKit('inferno', INFERNO_KIT);
 
 /**
  * A fixture, not shipped: the engine's aimed leap ultimate (K to aim, WASD to slide the spot, Escape to
@@ -179,7 +180,9 @@ describe('Inferno abilities in the arena (Phase 6)', () => {
     };
     const close = await dealt(17.6); // about 1.4 m away
     const far = await dealt(11.8); // about 7.2 m away (the beam reaches 8 m since 04/12/2026)
-    const outOfRange = await dealt(9.5); // about 9.5 m away
+    const beam = K.a3.delivery;
+    const reach = beam.type === 'beam' ? beam.rangeM : 8;
+    const outOfRange = await dealt(19 - (reach + 1.5)); // 1.5 m past the beam's reach
     expect(close).toBeGreaterThan(far * 1.5);
     expect(far).toBeGreaterThan(0);
     expect(outOfRange).toBe(0);

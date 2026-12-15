@@ -4,13 +4,13 @@
 Stickman Arena is an original, browser-based, **2D top-down, real-time, free-movement arena fighting game** (move up/down/left/right like Creature Clash). The full requirements are in `STICKMAN_ARENA_MASTER_SPEC.md`; cite its REQ, INV and OQ IDs.
 
 ## Master plan (owner, 16/11/2026)
-- Development follows the owner's master plan (`docs/references/master-plan/Stickman_Arena_Full_Master_Prompt_Updated.md`, spec §20A) in its fixed order: Phase 1 fighters → Phase 2 Hide and Seek → Phase 3 Colosseum, 16 fighters, UI and tutorial → Phase 4 Parkour. Work from `IMPLEMENTATION_PLAN.md`; resume from `PHASE_HANDOFF.md`.
+- Development follows the owner's master plan (`docs/references/master-plan/Stickman_Arena_Full_Master_Prompt_Updated.md`, spec §20A) in its fixed order: Phase 1 fighters → Phase 2 Hide and Seek → Phase 3 Colosseum, 16 fighters, UI and tutorial → Phase 4 Parkour. Work from `docs/project/IMPLEMENTATION_PLAN.md`; resume from `docs/project/PHASE_HANDOFF.md`.
 - One phase at a time: never start the next phase without the owner's approval; one consolidated review per phase.
 - Model names never go into committed files: use the role labels "planning/review model" and "implementation model".
 - Desktop first; existing phone play must keep working unless the owner decides otherwise (OQ-P0-4).
-- Owner update (24/11/2026): work from `STICKMAN_ARENA_IMPLEMENTATION_PLAN.md` batch by batch (commit, push, deploy, short report each) and track every requirement in `REQUIREMENTS_TRACEABILITY.md` (`todo` → `implemented` → `build-verified` → `gameplay-verified`; only a browser check earns the last).
-- UI and art: follow `UI_REFERENCE_GUIDE.md` and the images in `docs/references/ui/`. **Pixel-art mandate withdrawn (owner 25/11/2026: "do not do pixel format, it looks terrible"):** keep the current smooth vector look. New UI uses the shared UI tokens and `.ui-btn` classes in `index.html` (TD-165).
-- Keep `FIGHTER_SYSTEM_DEVELOPMENT_GUIDE.md`, `FIGHTER_SYSTEM_CHANGELOG.md`, `AUDIO_ASSET_CATALOG.md` and `STICKMAN_ARENA_VISUAL_STYLE_GUIDE.md` current.
+- Owner update (24/11/2026): work from `docs/project/STICKMAN_ARENA_IMPLEMENTATION_PLAN.md` batch by batch (commit, push, deploy, short report each) and track every requirement in `docs/project/REQUIREMENTS_TRACEABILITY.md` (`todo` → `implemented` → `build-verified` → `gameplay-verified`; only a browser check earns the last).
+- UI and art: follow `docs/design/UI_REFERENCE_GUIDE.md` and the images in `docs/references/ui/`. **Pixel-art mandate withdrawn (owner 25/11/2026: "do not do pixel format, it looks terrible"):** keep the current smooth vector look. New UI uses the shared UI tokens and `.ui-btn` classes in `index.html` (TD-165).
+- Keep `docs/design/FIGHTER_SYSTEM_DEVELOPMENT_GUIDE.md`, `docs/design/FIGHTER_SYSTEM_CHANGELOG.md`, `docs/design/AUDIO_ASSET_CATALOG.md` and `docs/design/STICKMAN_ARENA_VISUAL_STYLE_GUIDE.md` current.
 
 ## Authority and role
 - The **primary Claude Code session is the Master Developer**: Technical Lead and Project Architect. It owns roadmap coordination, architecture decisions, task assignment, integration, regression control and milestone sign-off. It stays accountable for the final integrated project.
@@ -48,7 +48,7 @@ Stickman Arena is an original, browser-based, **2D top-down, real-time, free-mov
 - Fix root causes. Never replace required functionality with placeholders; label greybox assets as such.
 
 ## Continuity
-After meaningful work, update `DEVELOPMENT_PROGRESS.md` (completed work, files, tests, known issues, blocked items, exact next task). Update `TECHNICAL_DECISIONS.md` when the architecture changes and `TESTING_CHECKLIST.md` as features are added. Use `/session-checkpoint` at the end of a session.
+After meaningful work, update `docs/project/DEVELOPMENT_PROGRESS.md` (completed work, files, tests, known issues, blocked items, exact next task). Update `TECHNICAL_DECISIONS.md` when the architecture changes and `TESTING_CHECKLIST.md` as features are added. Use `/session-checkpoint` at the end of a session.
 
 ## Scope control and approvals
 - Do not start a later milestone while a critical dependency or acceptance test of the current one is unresolved.

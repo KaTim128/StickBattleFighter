@@ -2,8 +2,12 @@
 
 | Path | Contents |
 |---|---|
-| `references/` | Playbook (source document) and reference observation reports |
-| `workflow/` | Master Developer workflow and system ownership registry |
-| `design/` | `CONTROL_SCHEME.md` (TD-016) plus fighter and arena design sheets (created by `/new-fighter` and `/new-arena`) |
+| `ARCHITECTURE_OVERVIEW.md` | How the systems fit together |
+| `project/` | Project management records: development progress, roadmap, implementation plans, phase handoff, requirements traceability, completion record |
+| `design/` | Control scheme, fighter and arena design sheets, style and audio guides, balance framework, fighter system guide and changelog |
+| `workflow/` | Development workflow and the system ownership registry |
+| `references/` | Source documents and reference observation reports (read only) |
+| `qa/` | QA reports and balance matrix results |
+| `characters/`, `mockups/`, `screenshots/`, `audio-previews/` | Supporting material |
 
-Root documents: `STICKMAN_ARENA_MASTER_SPEC.md`, `CLAUDE.md`, `DEVELOPMENT_PROGRESS.md`, `DEVELOPMENT_ROADMAP.md`, `TECHNICAL_DECISIONS.md`, `TESTING_CHECKLIST.md`.
+Root documents: `README.md`, `CLAUDE.md` (project instructions), `STICKMAN_ARENA_MASTER_SPEC.md` (requirements), `TECHNICAL_DECISIONS.md` (decision log), `TESTING_CHECKLIST.md`.

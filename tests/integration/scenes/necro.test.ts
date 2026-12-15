@@ -7,9 +7,10 @@ import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
+import { tunedKit } from '../../support/tuned-kit';
 
 const STEP = 1 / 60;
-const K = NECRO_KIT;
+const K = tunedKit('necro', NECRO_KIT);
 
 async function setup(
   at: { x: number; y: number },
@@ -306,10 +307,11 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     scene.playerFighter.caster!.fillMeter();
     cast('ult');
     runUntil(() => scene.summonStates.length > 0, 3);
-    expect(scene.summonStates).toHaveLength(6);
+    const army = K.ult.delivery as unknown as { count: number; lifeS: number }; // six for 10 s in the base data; a Public Save may retune them
+    expect(scene.summonStates).toHaveLength(army.count);
     for (const s of scene.summonStates) {
       // In front of it (owner, 13/11/2026): on the side it faces, never behind or round it...
-      expect(s.x).toBeLessThan(18 - 1);
+      expect(s.x).toBeLessThan(18); // on Necro's side of the enemy (more skeletons fan out wider, so the old 1 m margin no longer holds)
       // ...and further off than before (1.4-3.2 m): 1.8-3.7 m away.
       const d = Math.hypot(s.x - 18, s.y - 13);
       expect(d).toBeGreaterThan(1.8);
@@ -325,10 +327,10 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
       scene as unknown as { summons: { list: { name: string; combatant: { expire(): void } }[] } }
     ).summons.list.find((m) => m.name === victim)!;
     f.combatant.expire();
-    runUntil(() => scene.summonStates.length === 5, 3);
-    expect(scene.summonStates).toHaveLength(5);
-    // Time's up at 10 s: the rest crumble on their own.
-    run(10.5);
+    runUntil(() => scene.summonStates.length === army.count - 1, 3);
+    expect(scene.summonStates).toHaveLength(army.count - 1);
+    // Time's up: the rest crumble on their own.
+    run(army.lifeS + 0.5);
     expect(scene.summonStates.every((s) => s.ko)).toBe(true);
     run(4); // and crumble away
     expect(scene.summonStates).toHaveLength(0);
@@ -355,9 +357,9 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     expect(slain.combatant.isKo).toBe(true);
     expect(slain.combatant.expired).toBe(false);
     expect(slain.combatant.state).toBe('ko');
-    // The rest run out their 10 s: they fade, never enter the KO state, and cannot act or attack while they go.
+    // The rest run out their time (10 s in the base data): they fade, never enter the KO state, and cannot act or attack while they go.
     const others = list.filter((m) => m !== slain);
-    run(10.2);
+    run((K.ult.delivery as unknown as { lifeS: number }).lifeS + 0.2);
     for (const m of others) {
       expect(m.combatant.isKo).toBe(true);
       expect(m.combatant.expired).toBe(true);

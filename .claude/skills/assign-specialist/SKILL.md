@@ -8,7 +8,7 @@ description: Master Developer procedure for delegating a bounded task to a Stick
 1. **Define the task:** one measurable objective, with acceptance criteria and spec IDs. Confirm no open question (spec §21) blocks it.
 2. **Inspect** the current code for the affected systems (do not delegate blind).
 3. **Ownership:** find the owner of each path in `docs/workflow/SYSTEM_OWNERSHIP.md`. Choose the owning specialist. If paths span owners, split the task or define a contract first.
-4. **Conflict check:** read the Active Assignments in `DEVELOPMENT_PROGRESS.md`. If any path or system overlaps an active assignment, wait or re-sequence. Never run two specialists on the same files.
+4. **Conflict check:** read the Active Assignments in `docs/project/DEVELOPMENT_PROGRESS.md`. If any path or system overlaps an active assignment, wait or re-sequence. Never run two specialists on the same files.
 5. **Record** the assignment in Active Assignments (ID, specialist, objective, paths, start date).
 6. **Delegate** with this brief:
    ```

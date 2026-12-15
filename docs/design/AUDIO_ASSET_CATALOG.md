@@ -97,7 +97,7 @@ The master plan wants meaningful combat actions unique per fighter, so block, pa
 2. Shroud needs five combo-hit sounds; the five-hit combo itself arrives in Phase 1 B15.
 3. Remove the reuses listed above: Crushing Strike and Grapple Slam; Fireball and Flame Detonation; `knife-stab`; `soul-gather`; `grave-call`; skeleton generic punches.
 4. Every fighter's fifth ability (Titan's Bastion Anchor, Necro's Soul Tether, Shroud's Umbral Feint, Inferno's transformation) needs a full set.
-5. Inferno's new ultimate needs a full set; see open question OQ-P0-1 in `IMPLEMENTATION_PLAN.md`.
+5. Inferno's new ultimate needs a full set; see open question OQ-P0-1 in `docs/project/IMPLEMENTATION_PLAN.md`.
 6. Block, shield contact and cancellation sounds per fighter, where the move has them.
 
 ## 4. Tools and sourcing (checked 17/11/2026)

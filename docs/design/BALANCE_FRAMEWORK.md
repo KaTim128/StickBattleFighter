@@ -40,7 +40,7 @@ A kit should have at least one defensive or control ability and at least one tha
 3. Add the fighter to `ALL_PLAYABLE` in `tests/integration/balance/harness.ts`.
 4. Run `npm run balance:matrix`; the fighter must sit between 35 % and 65 % and no pairing may be 0 % or 100 % over 8 or more fights
    unless the counter is intended and written in the fighter's notes.
-5. Record the change and its reason in `FIGHTER_SYSTEM_CHANGELOG.md`.
+5. Record the change and its reason in `docs/design/FIGHTER_SYSTEM_CHANGELOG.md`.
 
 ## Measuring
 

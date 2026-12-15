@@ -380,7 +380,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Full automated suite green
 - [ ] Previous milestones' acceptance tests re-run
 - [ ] QA specialist read-only review recorded with pass/fail
-- [ ] `DEVELOPMENT_PROGRESS.md` updated with evidence, branch and commit hash
+- [ ] `docs/project/DEVELOPMENT_PROGRESS.md` updated with evidence, branch and commit hash
 
 ## Landscape, settings, controls, tournament watching (13/11/2026; REQ-UI-31, REQ-MOD-8)
 - [x] Upright phone (Pixel 7): game laid out in landscape, no rotate screen, joystick drag follows the turned screen (e2e `landscape.spec.ts`, screenshot)

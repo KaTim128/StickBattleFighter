@@ -15,7 +15,7 @@ Problem (exact symptom) · reproduction steps · expected result · actual resul
 5. **Implement the smallest reliable fix** in the owning system (delegate to its owner if it is not yours). No unrelated refactors.
 6. Run the regression test (now passing), the related suites, typecheck and build.
 7. **Verify in the running browser** when the bug is visible or interactive; check nearby functionality for regressions.
-8. Record it in `DEVELOPMENT_PROGRESS.md` (symptom, cause, fix, test, evidence).
+8. Record it in `docs/project/DEVELOPMENT_PROGRESS.md` (symptom, cause, fix, test, evidence).
 
 ## Acceptance checks
 - [ ] Root cause identified with evidence (not just the symptom suppressed)
