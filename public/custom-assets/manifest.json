@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "images": {
+    "mode:battle": {
+      "file": "424346ec082894cd237211ab100d14868592beaef608cec47b9d82461285327b.jpg",
+      "type": "image/jpeg",
+      "bytes": 29948
+    },
+    "mode:more": {
+      "file": "424346ec082894cd237211ab100d14868592beaef608cec47b9d82461285327b.jpg",
+      "type": "image/jpeg",
+      "bytes": 29948
+    }
+  },
+  "sounds": {}
+}

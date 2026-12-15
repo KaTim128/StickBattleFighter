@@ -25,8 +25,27 @@
       }
     },
     "crazella": {
+      "abilities": {
+        "a1": {
+          "payload.damage": 120
+        },
+        "a2": {
+          "delivery.heart.blast.damage": 90,
+          "payload.damage": 12
+        },
+        "a5": {
+          "payload.damage": 40
+        },
+        "ult": {
+          "castS": 1,
+          "delivery.lifeS": 10
+        }
+      },
       "definition": {
         "displayName": "Stacey"
+      },
+      "stats": {
+        "multipliers.clashPower": 0.74
       }
     },
     "goliath": {
@@ -53,9 +72,31 @@
       }
     },
     "inferno": {
+      "abilities": {
+        "a1": {
+          "payload.burn.durationS": 3,
+          "payload.damage": 80
+        },
+        "a2": {
+          "delivery.distanceM": 6,
+          "payload.burn.durationS": 2,
+          "payload.damage": 70
+        },
+        "a3": {
+          "delivery.ramp.maxFactor": 1.5,
+          "delivery.rangeM": 9
+        },
+        "a4": {
+          "payload.damage": 100
+        },
+        "ult": {
+          "delivery.abilityDamageFactor": 1.8,
+          "description": "His flames turn blue and his skin goes dark for 10 seconds: his abilities and blows hit 80% harder, his other abilities come back 30% sooner and he is 15% faster. He takes no less damage."
+        }
+      },
       "stats": {
         "defence": 1.21,
-        "maxHp": 1215,
+        "maxHp": 1200,
         "power": 1.21
       }
     },
@@ -88,11 +129,21 @@
         "a4": {
           "cooldownS": 23,
           "staminaCost": 40
+        },
+        "a5": {
+          "castS": 0.5,
+          "payload.damage": 0
+        },
+        "ult": {
+          "delivery.count": 8,
+          "delivery.lifeS": 20,
+          "delivery.maxAlive": 8,
+          "description": "6 skeleton warriors claw out of the ground around the enemy and fight for Necro for 20 seconds, then crumble."
         }
       },
       "stats": {
         "defence": 1.23,
-        "maxHp": 1135,
+        "maxHp": 1000,
         "power": 1.19
       }
     },
@@ -116,6 +167,7 @@
           "payload.damage": 120
         },
         "ult": {
+          "delivery.damageTakenFactor": 0.2,
           "delivery.outgoingDamageFactor": 1.15,
           "delivery.sizeFactor": 1.2,
           "delivery.speedFactor": 1.2,
