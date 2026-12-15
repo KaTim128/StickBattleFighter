@@ -4,8 +4,11 @@
  * leaving the page. The panel only shows fields and collects values; what the fields are and how
  * the values are checked and kept is the host's business (`src/app/fighter-settings.ts`).
  */
+
 import { FIGHTER_HELP } from '../admin/help-text';
+import { listenForPastedPicture, type PasteHooks, pasteButton } from '../assets/image-paste';
 import { checkImageFile, images } from '../assets/image-store';
+import { helpForField } from './field-help';
 import { infoButton } from './info-button';
 import { findProblemField } from './problem-field';
 
@@ -64,6 +67,8 @@ export interface PanelFocus {
   /** Show the sections of the one remaining group as their own row (Words, Timing, Effects, ...) and open this one first. */
   readonly sections?: boolean;
   readonly startSection?: string;
+  /** Open straight on this field (its tab, page and section) and mark it; used by the change list's "Go to setting" button. */
+  readonly startKey?: string;
   /** The text of the buttons (the console says "Back to the list" and "Save locally"). */
   readonly closeLabel?: string;
   /**
@@ -243,36 +248,46 @@ export function renderConfigPanel(
       );
     goTo.hidden = problemKey === null;
   };
-  goTo.addEventListener('click', () => {
-    if (problemKey === null) return;
+  /** Open the tab, page and section holding a field and mark it with the red-or-orange glow; it clears when the value is edited. Returns whether the field exists here. */
+  const reveal = (key: string, onClear: () => void): boolean => {
     for (const t of tabs)
       for (const [gi, g] of t.groups.entries()) {
-        const f = g.fields.find((x) => x.key === problemKey);
+        const f = g.fields.find((x) => x.key === key);
         if (!f) continue;
         if (t.groups.length > PAGE_GROUPS_OVER) pageAt.set(t.id, gi);
         if (focus.sections === true && t.groups.length === 1) sectionAt = f.section ?? 'Basics';
         show(t.id);
-        const input = body.querySelector<HTMLElement>(`[data-key="${CSS.escape(problemKey)}"]`);
-        if (!input) return;
-        input.closest('.fc-field')?.classList.add('fc-glow');
+        const input = body.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+        if (!input) return false;
+        const row = input.closest('.fc-field');
+        row?.classList.add('fc-glow');
         input.scrollIntoView({ block: 'center' });
         input.focus();
         const clear = (): void => {
-          input.closest('.fc-field')?.classList.remove('fc-glow');
-          goTo.hidden = true;
-          message.textContent = '';
-          message.classList.remove('error');
+          row?.classList.remove('fc-glow');
+          onClear();
         };
         input.addEventListener('input', clear, { once: true });
         input.addEventListener('change', clear, { once: true });
-        return;
+        return true;
       }
+    return false;
+  };
+  goTo.addEventListener('click', () => {
+    if (problemKey === null) return;
+    reveal(problemKey, () => {
+      goTo.hidden = true;
+      message.textContent = '';
+      message.classList.remove('error');
+    });
   });
   actions.append(goTo, close, reset, save);
   bar.hidden = tabs.length < 2;
   panel.append(bar, body, message, actions);
   panel.dataset.tab = startTab;
   show(startTab);
+  // Opened from the change list: land on the very setting that was changed.
+  if (focus.startKey) reveal(focus.startKey, () => undefined);
   return panel;
 }
 
@@ -284,6 +299,8 @@ function fieldRow(f: ConfigField, values: Record<string, string | number | boole
   if (f.changed) row.classList.add('changed');
   const name = document.createElement('span');
   name.textContent = f.label;
+  const note = helpForField(f.key, f.label);
+  if (note) name.append(' ', infoButton(note, f.label));
   const input = document.createElement('input');
   input.dataset.key = f.key;
   if (f.kind === 'bool') {
@@ -387,9 +404,7 @@ function pictureRow(f: ConfigField): HTMLElement {
   file.type = 'file';
   file.accept = 'image/png,image/jpeg,image/webp';
   file.dataset.key = f.key;
-  file.addEventListener('change', () => {
-    const chosen = file.files?.[0];
-    if (!chosen) return;
+  const take = (chosen: File): void => {
     const problem = checkImageFile(chosen);
     if (problem) {
       note.textContent = problem;
@@ -401,13 +416,24 @@ function pictureRow(f: ConfigField): HTMLElement {
       .catch((e: unknown) => {
         note.textContent = e instanceof Error ? e.message : 'The picture could not be saved.';
       });
+  };
+  file.addEventListener('change', () => {
+    const chosen = file.files?.[0];
+    if (chosen) take(chosen);
   });
+  const pasted: PasteHooks = {
+    onPicture: take,
+    onProblem: (m) => {
+      note.textContent = m;
+    },
+  };
+  listenForPastedPicture(row, pasted); // click the row, press Ctrl+V
   const original = button('fc-reset', 'Use original', () => {
     void images().useDefault(slot).then(refresh);
   });
   const tools = document.createElement('div');
   tools.className = 'fc-pic-tools';
-  tools.append(file, original);
+  tools.append(file, pasteButton(pasted, 'fc-reset fc-paste'), original);
   refresh();
   row.append(name, preview, tools, note);
   return row;

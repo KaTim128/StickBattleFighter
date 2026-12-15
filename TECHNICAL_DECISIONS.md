@@ -2175,3 +2175,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Safe repository cleanup boundaries:** never touch `.github/workflows`, `public/` (incl. `custom-assets`), `published.json`, source import paths, `backend/worker` or Pages config; docs move only with reference rewriting.
 - **Quarrion:** his last tap blow (`stone-slam`, now "Crane backfist") plays the new `quarrion.backfist` clip; every Quarrion move has its own clip (`tests/unit/animation/quarrion-backfist.test.ts`).
 - **Zombie look (15/12/2026):** the `shambler` and `halfDead` skins get a darker rotten palette and a heavier build. Gutrot is unchanged (owner: keep him as shown, including his collar, loincloth and cap); an attempt to give zombies his collar and loincloth was removed because the owner did not want triangles on them.
+
+## TD-284: admin change list with jump, picture paste, field notes (15/12/2026, no protocol change)
+- **Context:** the owner asked for a way to see what was changed and open it, image paste in the admin, and plain-English help on settings.
+- **Decision:** `src/admin/change-jump.ts` maps a `ChangeRow` to a fighter field key or a setting id; the console lists rows ("What I changed (n)") and opens the exact field, glowing (`fc-glow`). `src/assets/image-paste.ts` takes pictures from paste events or the clipboard API (type and size checked by `checkImageFile`) at the three upload sites. `src/interface/field-help.ts` gives each fighter field a Guide note keyed by its last path word.
+- **Not done:** the red glow and "Show me" for publish-gate problems outside the fighter panel (those are plain text).
+- **Status:** accepted.

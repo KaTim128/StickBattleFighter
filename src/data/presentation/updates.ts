@@ -21,6 +21,7 @@ export const UPDATES: readonly UpdateNote[] = [
       "Rawa's ultimate is smaller and faster again, and she can cast it while knocked down.",
       "Quarrion's last tap blow is now a kung fu backfist to the face, with its own animation.",
       'The zombies now have darker, rotten skin and a sturdier build.',
+      'Admin: a "What I changed" list with a "Go to setting" button, pasting a picture from the clipboard, and plain-English notes next to fighter settings.',
     ],
   },
   {

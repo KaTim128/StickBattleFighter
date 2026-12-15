@@ -1,5 +1,6 @@
 import { ASSET_LIMITS, type AssetManifest } from '../assets/asset-manifest';
 import { type AssetPublisher, planAssets } from '../assets/asset-publisher';
+import { listenForPastedPicture, type PasteHooks, pasteButton } from '../assets/image-paste';
 import { builtInImage, DELETE_WORD, IMAGE_LIMITS, IMAGE_SLOTS, images } from '../assets/image-store';
 import { customSounds, SOUND_LIMITS } from '../audio/custom-sounds';
 import { SoundBoard } from '../audio/sound-board';
@@ -18,6 +19,7 @@ import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
 import type { LoreChange, LoreStore } from '../lore/lore-store';
 import { resetTournamentStats } from '../modes/tournament/tournament-stats';
 import { clearHistory } from '../modes/tournament/tournament-store';
+import { type ChangeTarget, changeTarget } from './change-jump';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
 import { type CategoryId, categoryMap } from './config-pages';
 import {
@@ -153,7 +155,9 @@ export class AdminConsole {
   /** Where Back leads: the places the admin came from when a shortcut or a hit jumped across sections. */
   private readonly trail: { ws: WorkspaceId; tab: AdminTab; view: string }[] = [];
   /** The fighter (and ability) being edited in the embedded editor, instead of the directory. */
-  private editing: { fighter: string; name: string; slot?: string } | null = null;
+  private editing: { fighter: string; name: string; slot?: string; jump?: string } | null = null;
+  /** The change list ("What I changed") is showing in place of the page. */
+  private changesOpen = false;
   private abilityQuery = '';
   private abilityFighter = '';
   private abilityKind: AbilityKind | 'all' = 'all';
@@ -317,6 +321,7 @@ export class AdminConsole {
     this.tab = tab ?? defaultTab(ws) ?? this.tab;
     this.view = view;
     this.editing = null;
+    this.changesOpen = false;
     this.say('');
     this.render();
   }
@@ -401,6 +406,18 @@ export class AdminConsole {
         );
       }
       this.head.append(el('p', 'ac-wsblurb', space.blurb));
+      const n = this.o.config?.store.localChanges().length ?? 0;
+      if (this.o.config)
+        this.head.append(
+          btn(
+            this.changesOpen ? '‹ Close the change list' : `What I changed (${n})`,
+            () => {
+              this.changesOpen = !this.changesOpen;
+              this.render();
+            },
+            'ac-btn ac-changes-btn',
+          ),
+        );
     }
     // The pages of a section: a column of categories for Game Configuration, a row of chips for the others.
     this.sub.replaceChildren();
@@ -416,6 +433,10 @@ export class AdminConsole {
     this.main.classList.toggle('ac-has-cats', this.ws === 'config');
     this.body.replaceChildren();
     this.body.scrollTop = 0;
+    if (this.changesOpen) {
+      this.changesPane();
+      return;
+    }
     if (this.ws === 'dashboard') this.dashboard();
     else if (this.ws === 'config') this.configCategory(this.tab as CategoryId);
     else if (this.tab === 'lore') this.lorePane();
@@ -885,7 +906,10 @@ export class AdminConsole {
       this.body.append(el('p', 'ac-line', 'The fighter editor is not available on this build.'));
       return;
     }
-    const { tab, focus } = this.editorFocus(cat, e.slot);
+    const jump = e.jump;
+    const { tab, focus } = jump
+      ? { tab: 'stats' as const, focus: { startKey: jump } as PanelFocus }
+      : this.editorFocus(cat, e.slot);
     this.body.append(
       renderConfigPanel(
         host,
@@ -911,6 +935,75 @@ export class AdminConsole {
         },
       ),
     );
+  }
+
+  // ---- The change list: every value changed on this device, with a button to the exact setting
+
+  private changesPane(): void {
+    const rows = this.o.config?.store.localChanges() ?? [];
+    this.body.append(
+      el(
+        'p',
+        'ac-line ac-small',
+        'Everything you have changed on this device and not yet published: the fighter, the section, the setting, what it was and what it is now. “Go to setting” opens that exact setting.',
+      ),
+    );
+    if (!rows.length) {
+      this.body.append(el('p', 'ac-line', 'Nothing has been changed on this device: it plays the public game.'));
+      return;
+    }
+    const list = el('div', 'ac-diff ac-scroll ac-changelist');
+    let scope = '';
+    for (const r of rows) {
+      if (r.scope !== scope) {
+        scope = r.scope;
+        list.append(el('strong', 'ac-diff-scope', scope));
+      }
+      const row = el('div', 'ac-change');
+      row.dataset.change = r.key;
+      row.append(
+        el('span', 'ac-diff-field', r.field),
+        el('span', 'ac-from', r.from),
+        el('span', 'ac-diff-arrow', '→'),
+        el('span', 'ac-to', r.to),
+      );
+      const target = changeTarget(r);
+      if (target) row.append(btn('Go to setting', () => this.goToChange(target), 'ac-btn ac-goto'));
+      list.append(row);
+    }
+    this.body.append(list);
+  }
+
+  private goToChange(t: ChangeTarget): void {
+    void this.mayLeave().then((ok) => {
+      if (!ok) return;
+      this.changesOpen = false;
+      if (t.kind === 'fighter') {
+        const f = this.o.searchInputs?.().fighters.find((x) => x.id === t.fighter);
+        this.trail.length = 0;
+        this.ws = 'config';
+        this.tab = 'stats';
+        this.editing = {
+          fighter: t.fighter,
+          name: f?.name ?? t.fighter,
+          jump: t.fieldKey,
+          ...(t.slot ? { slot: t.slot } : {}),
+        };
+        this.render();
+        return;
+      }
+      const cat = this.categoryOfSetting(t.settingId);
+      this.trail.length = 0;
+      this.showWorkspace('config', cat ?? undefined);
+      const row = this.body.querySelector<HTMLElement>(`[data-setting="${CSS.escape(t.settingId)}"]`);
+      row?.classList.add('fc-glow');
+      row?.scrollIntoView({ block: 'center' });
+    });
+  }
+
+  private categoryOfSetting(id: string): CategoryId | null {
+    this.catOf ??= categoryMap(SETTINGS);
+    return this.catOf.get(id) ?? null;
   }
 
   private previewFight(): void {
@@ -1118,6 +1211,11 @@ export class AdminConsole {
         if (f) void this.imageDo(() => store.upload(slot.id, f).then(() => `Uploaded ${f.name} for ${slot.label}.`));
       });
       const actions = el('div', 'ac-row');
+      const pasted: PasteHooks = {
+        onPicture: (f) =>
+          void this.imageDo(() => store.upload(slot.id, f).then(() => `Pasted a picture for ${slot.label}.`)),
+        onProblem: (m) => void this.imageDo(() => Promise.resolve(m)),
+      };
       actions.append(
         file,
         btn(
@@ -1125,7 +1223,9 @@ export class AdminConsole {
           () => file.click(),
           'ac-btn ac-image-upload',
         ),
+        pasteButton(pasted, 'ac-btn ac-image-paste'),
       );
+      listenForPastedPicture(card, pasted); // click the box, press Ctrl+V
       // A game-mode button may have no picture at all: this is offered even when only the built-in picture is showing.
       if (slot.group === 'Game mode buttons' && !blank)
         actions.append(

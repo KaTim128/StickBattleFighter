@@ -1,3 +1,4 @@
+import { listenForPastedPicture, type PasteHooks, pasteButton } from '../assets/image-paste';
 import { checkImageFile } from '../assets/image-store';
 import {
   anchorPercent,
@@ -332,22 +333,31 @@ export class ButtonEditor {
     pic.type = 'file';
     pic.accept = 'image/png,image/jpeg,image/webp';
     pic.dataset.field = 'picture';
-    pic.addEventListener('change', () => {
-      const f = pic.files?.[0];
-      if (!f) return;
+    const take = (f: File): boolean => {
       const problem = checkImageFile(f);
       if (problem) {
         state.textContent = problem;
-        pic.value = '';
-        return;
+        return false;
       }
       this.file = f;
       if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
       this.previewUrl = URL.createObjectURL(f);
       card.style.backgroundImage = `url("${this.previewUrl}")`;
       this.stateLine();
+      return true;
+    };
+    pic.addEventListener('change', () => {
+      const f = pic.files?.[0];
+      if (f && !take(f)) pic.value = '';
     });
-    bar.append(field('Picture (PNG, JPG or WebP, up to 1 MB)', pic));
+    const pasted: PasteHooks = {
+      onPicture: (f) => void take(f),
+      onProblem: (m) => {
+        state.textContent = m;
+      },
+    };
+    bar.append(field('Picture (PNG, JPG or WebP, up to 1 MB)', pic), pasteButton(pasted, 'ui-btn be-paste'));
+    listenForPastedPicture(bar, pasted); // click the panel, press Ctrl+V
 
     const row = this.row();
     row.append(

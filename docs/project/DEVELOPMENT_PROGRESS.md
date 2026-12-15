@@ -16,6 +16,8 @@ Persistent record of project state. Update after every meaningful piece of work 
 ## Batch 15/12/2026 (2): text limits, knockback cap, ability activation while down, Rawa ult (protocol 52)
 See TD-283. Unit and integration tests added (`knockback`, `text-limits`, `problem-field`, `knockdown-interrupts-ability`). Not verified here: real phones, Safari, two real online players.
 
+**Admin follow-up (15/12/2026, TD-284):** change list with jump-to-setting, clipboard picture paste, Guide notes on fighter fields. Checked: tsc, biome, build, unit tests, e2e `admin-changes` (desktop). Not done: red glow for publish-gate problems; not verified: real clipboard button, real phones.
+
 ## Batch 15/12/2026: arc throws, AI re-aim, Quarrion, Magix per viewer, admin Local Save (protocol 51)
 See TD-282. Done and tested at unit/integration level; Ground Wall/19-pillar Ultimate not re-shot after final tweaks. NOT done from the owner's long admin prompt: stickman-first admin reorganisation, change-history viewer with jump/red-glow error system, admin clipboard image paste, plain-English terms/Guide icons, phone screenshots of the collapsed admin rail. Next task: those admin items, one at a time.
 

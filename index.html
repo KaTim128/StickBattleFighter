@@ -1271,6 +1271,10 @@
       .ac-diff-scope { margin-top: 6px; color: #ffd8b0; font-size: 12px; }
       .ac-diff .ac-change { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: baseline; padding: 2px 0; }
       .ac-diff-arrow { opacity: 0.5; }
+      .ac-diff .ac-change:has(.ac-goto) { grid-template-columns: 1fr auto auto auto auto; }
+      .ac-change .ac-goto { padding: 3px 8px; font-size: 11px; min-height: 28px; }
+      .ac-changes-btn { margin-left: auto; }
+      .ac-changelist { max-height: 60vh; }
       .ac-num { flex: 0 0 88px; width: 88px; }
       .ac-review { margin-top: 6px; padding: 8px; border: 1px solid #ff8a3d; border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
       .ac-warn { padding: 6px 8px; border: 1px solid #e07a7a; border-radius: 6px; color: #ffb3b3; }
