@@ -402,16 +402,17 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'own',
+    slimed: { patch: 0x8aa6d6, drip: 0x9db8e6, fur: 0x4a5f88 },
   },
   // The shambling dead of the horde (owner, 10/12/2026): grey-green, thin, torn trousers, plain featureless head.
   shambler: {
     palette: {
       outline: 0x151a14,
-      skin: 0x8c9786,
-      skinLit: 0xb3bdac,
-      skinShade: 0x566052,
-      skinBack: 0x677262,
-      rim: 0xd4ddcc,
+      skin: 0x5d6a58,
+      skinLit: 0x7f8f78,
+      skinShade: 0x2f372b,
+      skinBack: 0x3b4538,
+      rim: 0xaabb9c,
       armour: 0x3f4338,
       armourLit: 0x5f6556,
       armourEdge: 0x10130e,
@@ -419,8 +420,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       lava: null,
       glow: null,
     },
-    bulk: 1.0,
-    muscle: 0.4,
+    bulk: 1.05,
+    muscle: 0.8,
     gear: {
       shoulder: 'none',
       bracers: false,
@@ -432,16 +433,19 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
+    // Gutrot's decay on the common dead (owner, 15/12/2026): slimed blotches, ragged collar and loincloth, a torn belly with the raw flesh showing.
+    belly: { size: 0.5, exposed: 0xa34a48, torn: 0x2a1c1a },
+    slimed: { patch: 0x9aa892, drip: 0xa7b89a, fur: 0x6a7765 },
   },
   // Half Dead (owner, 11/12/2026): the same grey-green dead, but only the upper body, ending in a torn, ragged stump; no legs at all.
   halfDead: {
     palette: {
       outline: 0x151a14,
-      skin: 0x8c9786,
-      skinLit: 0xb3bdac,
-      skinShade: 0x566052,
-      skinBack: 0x677262,
-      rim: 0xd4ddcc,
+      skin: 0x5d6a58,
+      skinLit: 0x7f8f78,
+      skinShade: 0x2f372b,
+      skinBack: 0x3b4538,
+      rim: 0xaabb9c,
       armour: 0x3f4338,
       armourLit: 0x5f6556,
       armourEdge: 0x10130e,
@@ -449,8 +453,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       lava: null,
       glow: null,
     },
-    bulk: 1.0,
-    muscle: 0.4,
+    bulk: 1.05,
+    muscle: 0.8,
     gear: {
       shoulder: 'none',
       bracers: false,
@@ -463,6 +467,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
     noLegs: true,
+    slimed: { patch: 0x9aa892, drip: 0xa7b89a, fur: 0x6a7765 },
   },
   // Death mage: ash-violet skin, violet-black armour with glowing violet seams, a soul core, violet
   // veins and glowing hands; a robe falling from the sash; a hood with two glowing eyes.

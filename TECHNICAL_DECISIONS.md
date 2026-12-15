@@ -2174,3 +2174,4 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Decision 4:** Rawa's Raja Paya back to radius 5.5 m, root warning 1.5 s, planted about 2.2 s; it is flagged to start while down.
 - **Safe repository cleanup boundaries:** never touch `.github/workflows`, `public/` (incl. `custom-assets`), `published.json`, source import paths, `backend/worker` or Pages config; docs move only with reference rewriting.
 - **Quarrion:** his last tap blow (`stone-slam`, now "Crane backfist") plays the new `quarrion.backfist` clip; every Quarrion move has its own clip (`tests/unit/animation/quarrion-backfist.test.ts`).
+- **Zombie look (15/12/2026):** the `shambler` and `halfDead` skins take Gutrot's decay (darker rotten palette, `slimed` blotches/collar/loincloth, torn `belly` on the shambler); the blue `ghoul` skin gets blue slime. Checked by screenshot (Zombie Walker) only.
