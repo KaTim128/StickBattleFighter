@@ -226,7 +226,7 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.rangeM': s('Aim range (m)', 2, 30, 0.5),
     'delivery.radiusM': s('Quake radius (m)', 2, 14, 0.1),
     'delivery.crackS': s('Cracking before the first pillar (s)', 0.2, 6, 0.1),
-    'delivery.pillars': s('Pillars raised', 1, 30, 1),
+    'delivery.pillars': s('Pillars raised (inner ring takes two fifths)', 1, 30, 1),
     'delivery.gapS': s('Seconds between pillars', 0.05, 2, 0.01),
     'delivery.warnS': s('Warning before each pillar (s)', 0.2, 3, 0.05),
     'delivery.pillarRadiusM': s('Pillar radius (m)', 0.3, 4, 0.1),

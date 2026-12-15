@@ -158,6 +158,35 @@ export interface Cataclysm {
   readonly pillars: StonePillar[];
   /** Opponents a rock has struck: each is drawn to (x, y) until `leftS` runs out or it arrives (owner, 14/12/2026). */
   readonly pulls: { id: string; leftS: number }[];
+  /** Opponents already struck by one of the ordinary pillars: each takes that blow once, however many pillars overlap its spot. */
+  readonly struck: Set<string>;
+}
+
+/**
+ * Where the pillars of a Cataclysm rise (owner, 15/12/2026: no safe spot inside the circle). They stand in two rings round the middle pillar, spaced
+ * so that any point between the middle pillar's reach and the circle's rim lies within a pillar's reach, in an order and at a turn drawn from the cast's
+ * own dice (so it still looks random, and is the same on every machine). The inner ring takes about two fifths of `pillars`.
+ */
+export function cataclysmLayout(d: CataclysmDelivery, dice: () => number): { x: number; y: number }[] {
+  const inner = Math.max(1, Math.round(d.pillars * 0.42));
+  const rings = [
+    { n: inner, r: d.finalRadiusM + d.pillarRadiusM * 0.75 },
+    { n: Math.max(1, d.pillars - inner), r: Math.max(0.1, d.radiusM - d.pillarRadiusM * 0.55) },
+  ];
+  const spots: { x: number; y: number }[] = [];
+  for (const ring of rings) {
+    const turn = dice() * Math.PI * 2;
+    for (let i = 0; i < ring.n; i++) {
+      const a = turn + (i / ring.n) * Math.PI * 2;
+      spots.push({ x: Math.cos(a) * ring.r, y: Math.sin(a) * ring.r });
+    }
+  }
+  // The order they erupt in is shuffled, so the wave never sweeps round in a predictable circle.
+  for (let i = spots.length - 1; i > 0; i--) {
+    const j = Math.floor(dice() * (i + 1));
+    [spots[i], spots[j]] = [spots[j]!, spots[i]!];
+  }
+  return spots;
 }
 
 /** A small repeatable dice (mulberry32) seeded from the number of the cast: the same on every machine. */
@@ -419,45 +448,39 @@ export class StoneWorld {
       case 'cataclysm': {
         const spot = this.spotWithin(at, aim, d.rangeM);
         const pillars: StonePillar[] = [];
-        const spread = d.radiusM - d.pillarRadiusM;
         // The pillars' spots come from this cast's own numbers, never the fight's shared dice, so the server and every phone raise them in the same places.
         const dice = castDice(this.quakesStarted++);
-        // Each pillar at its own random spot inside the circle, kept apart so none sits on another.
-        for (let i = 0; i < d.pillars; i++) {
-          let best: Vec2 = spot;
-          let bestGap = -1;
-          for (let tries = 0; tries < 14; tries++) {
-            const a = dice() * Math.PI * 2;
-            const r = Math.sqrt(dice()) * spread;
-            const p = { x: spot.x + Math.cos(a) * r, y: spot.y + Math.sin(a) * r };
-            let gap = Math.hypot(p.x - spot.x, p.y - spot.y) < d.finalRadiusM + d.pillarRadiusM ? 0 : 99;
-            for (const o of pillars) gap = Math.min(gap, Math.hypot(p.x - o.x, p.y - o.y));
-            if (gap > bestGap) {
-              bestGap = gap;
-              best = p;
-            }
-            if (gap >= d.pillarRadiusM * 2.1) break;
-          }
+        cataclysmLayout(d, dice).forEach((o, i) => {
           pillars.push({
-            x: best.x,
-            y: best.y,
+            x: spot.x + o.x,
+            y: spot.y + o.y,
             radiusM: d.pillarRadiusM,
             big: false,
             atS: d.crackS + i * d.gapS,
             phase: 'wait',
             phaseS: 0,
           });
-        }
+        });
         pillars.push({
           x: spot.x,
           y: spot.y,
           radiusM: d.finalRadiusM,
           big: true,
-          atS: d.crackS + (d.pillars - 1) * d.gapS + d.finalS,
+          atS: d.crackS + (pillars.length - 1) * d.gapS + d.finalS,
           phase: 'wait',
           phaseS: 0,
         });
-        this.quakes.push({ casterId, def, spec: d, x: spot.x, y: spot.y, ageS: 0, pillars, pulls: [] });
+        this.quakes.push({
+          casterId,
+          def,
+          spec: d,
+          x: spot.x,
+          y: spot.y,
+          ageS: 0,
+          pillars,
+          pulls: [],
+          struck: new Set(),
+        });
         host.emit({
           kind: 'telegraph',
           ability: def.id,
@@ -1018,9 +1041,11 @@ export class StoneWorld {
           : q.def.payload;
         for (const t of this.enemies(q.casterId, host)) {
           if (Math.hypot(t.x - p.x, t.y - p.y) > p.radiusM + t.radiusM * 0.5) continue;
+          if (!p.big && q.struck.has(t.id)) continue; // overlapping pillars never double up on one body
           // The blow lands from the pillar, but the body is drawn to the exact centre of the radius, whichever side the rock was on.
           const dir = norm({ x: q.x - t.x, y: q.y - t.y });
           if (!this.strike(host, q.casterId, q.def, t, payload, norm({ x: t.x - p.x, y: t.y - p.y }))) continue;
+          if (!p.big) q.struck.add(t.id);
           const old = q.pulls.find((u) => u.id === t.id);
           if (old) old.leftS = d.liftS;
           else q.pulls.push({ id: t.id, leftS: d.liftS });

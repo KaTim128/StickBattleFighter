@@ -1570,7 +1570,7 @@ export interface StoneHandsDelivery {
 
 /**
  * Tectonic Cataclysm (Quarrion's ultimate): both fists slam the ground and the floor cracks outward across a circle of `radiusM` at the spot he aimed at
- * (within `rangeM`). After `crackS` the first of `pillars` stone pillars erupts, one every `gapS`, each at its own random spot inside the circle (a
+ * (within `rangeM`). After `crackS` the first of `pillars` stone pillars erupts, one every `gapS`, in rings spaced so that no spot in the circle lies outside every pillar's reach, in a random order (a
  * warning ring `warnS` before each); the last, central pillar is a huge one of `finalRadiusM` that follows `finalS` after the rest. Each pillar hits for the
  * ability's payload and throws what it catches up `liftM` over `liftS` (falling for `fallDamage`); the final one hits for `finalDamageFactor` times as much.
  */
