@@ -38,9 +38,10 @@ const ease = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 const clamp01 = (k: number): number => Math.min(1, Math.max(0, k));
 
 /**
- * A rock cannon's boulder (owner, 14/12/2026): one solid, naturally rounded stone with soft shading, with no outline, facet lines, strata or chips. A
- * slightly lumpy body (its `look` fixes the shape) is built from a dark base, a mid-tone body nudged toward the light and a soft highlight, so it reads as a
- * smooth lit rock rather than a segmented object.
+ * A rock cannon's boulder (owner, 15/12/2026: rough, rugged, rocky; detailed stone, uneven edges, natural texture and depth, with no artificial stripes or
+ * segment lines). Its `look` fixes one jagged shape for the whole flight: an uneven outline of blunt corners and chipped notches, lit facet by facet from
+ * the upper left (each facet takes its light from the way it faces), with a few hairline cracks, pits and flecks across the face and a dark underside for
+ * depth. The shape is only turned (`spin`), never re-rolled, so it holds steady through every frame.
  */
 function boulder(
   g: Graphics,
@@ -53,26 +54,48 @@ function boulder(
   spin: number,
 ): void {
   const c = P(x, y, z);
-  const n = 18;
-  const blob = (scale: number, dx: number, dy: number): number[] => {
-    const out: number[] = [];
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + spin;
-      // Low, gentle bumps only: a natural rounded stone, not a spiky polygon.
-      const wob =
-        1 +
-        0.1 * Math.sin(a * 2 + look * 1.7) +
-        0.06 * Math.sin(a * 3 + look * 3.1) +
-        (jitter(look * 7 + 3, i) - 0.5) * 0.05;
-      out.push(c.x + dx + Math.cos(a) * r * wob * scale, c.y + dy + Math.sin(a) * r * wob * scale * 0.94);
-    }
-    return out;
-  };
-  g.poly(blob(1, 0, 0)).fill({ color: DARK });
-  g.poly(blob(0.94, -r * 0.03, -r * 0.04)).fill({ color: SIDE_B });
-  g.poly(blob(0.78, -r * 0.1, -r * 0.13)).fill({ color: SIDE_A });
-  g.poly(blob(0.52, -r * 0.2, -r * 0.24)).fill({ color: 0x9b8e7a });
-  g.poly(blob(0.26, -r * 0.3, -r * 0.34)).fill({ color: TOP, alpha: 0.9 });
+  const n = 11;
+  const verts = Array.from({ length: n }, (_, i) => {
+    const a = ((i + (jitter(look * 11 + 1, i) - 0.5) * 0.55) / n) * Math.PI * 2 + spin;
+    const notch = i % 3 === 1 ? 0.8 : 1; // chipped corners between the blunt ones
+    const rad = r * (0.8 + 0.34 * jitter(look * 13 + 5, i)) * notch;
+    return { a, x: c.x + Math.cos(a) * rad, y: c.y + Math.sin(a) * rad * 0.94 };
+  });
+  const flat = verts.flatMap((q) => [q.x, q.y]);
+  // Underside: a darker, lower copy of the outline so the stone has weight.
+  g.poly(verts.flatMap((q) => [q.x + r * 0.05, q.y + r * 0.12])).fill({ color: DARK });
+  g.poly(flat).fill({ color: SIDE_B });
+  const palette = [DARK, SIDE_B, SIDE_A, 0x9b8e7a, TOP];
+  const hub = { x: c.x - r * 0.14, y: c.y - r * 0.18 };
+  for (let i = 0; i < n; i++) {
+    const v0 = verts[i]!;
+    const v1 = verts[(i + 1) % n]!;
+    const mid = (v0.a + v1.a) / 2;
+    // Facing the light (up and to the left) is bright; away from it, dark. A little noise keeps neighbours from matching.
+    const lit = -Math.cos(mid) * 0.55 - Math.sin(mid) * 0.8 + (jitter(look * 17 + 9, i) - 0.5) * 0.5;
+    const pick = Math.min(palette.length - 1, Math.max(0, Math.floor(((lit + 1) / 2) * palette.length)));
+    g.poly([hub.x, hub.y, v0.x, v0.y, v1.x, v1.y]).fill({ color: palette[pick]! });
+  }
+  // Hairline cracks running in from the edge, and pits and flecks across the face.
+  for (let i = 0; i < 3; i++) {
+    const v = verts[Math.floor(jitter(look * 19 + 2, i) * n)]!;
+    const k = 0.35 + 0.3 * jitter(look * 23 + 4, i);
+    const mx = v.x + (hub.x - v.x) * k + (jitter(look * 29 + 6, i) - 0.5) * r * 0.2;
+    const my = v.y + (hub.y - v.y) * k + (jitter(look * 31 + 8, i) - 0.5) * r * 0.2;
+    g.moveTo(v.x, v.y)
+      .lineTo(mx, my)
+      .lineTo(mx + (jitter(look * 37 + 1, i) - 0.5) * r * 0.4, my + r * 0.25 * jitter(look * 41 + 3, i))
+      .stroke({ width: 0.03, color: OUTLINE, alpha: 0.65, join: 'round' });
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = jitter(look * 43 + 7, i) * Math.PI * 2;
+    const d = r * 0.62 * Math.sqrt(jitter(look * 47 + 9, i));
+    g.circle(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d * 0.94, r * (0.025 + 0.04 * jitter(look * 53 + 1, i))).fill({
+      color: i % 2 ? DARK : TOP,
+      alpha: i % 2 ? 0.7 : 0.55,
+    });
+  }
+  g.poly(flat).stroke({ width: 0.04, color: OUTLINE, alpha: 0.8, join: 'round' });
 }
 
 /** Cracks across a prism's face, more of them the more it is worn down. */
@@ -564,8 +587,11 @@ function chunk(g: Graphics, cx: number, cy: number, w: number, h: number, seed: 
 }
 
 /**
- * A stone fist driven up through the floor (owner, 12/12/2026: no cubes; natural, uneven rock): a craggy forearm of layered, jagged stone rising out of broken
- * ground, topped with four irregular knuckle-stones and a thumb-stone.
+ * A stone fist on a whole arm of rock (owner, 15/12/2026: the fist must never be detached): the arm climbs out of broken ground as one continuous
+ * column, so every part is joined to the next. A dark silhouette of the whole arm (shoulder mound, upper arm, a slight bend at the elbow, forearm, wrist)
+ * is filled first, so there is never a gap between segments, then craggy stone is laid over it from the ground up with each piece overlapping the last,
+ * ending in the fist: a heavy palm-stone with four knuckles along its top and a thumb folded in at its side.
+ * `k` is how far it has risen (0..1); the fingers uncurl a little as it breaks the surface and close into the fist as it tops out.
  */
 function fistShape(
   f: Graphics,
@@ -577,18 +603,67 @@ function fistShape(
   r: number,
   facing: Point,
   seed: number,
+  k: number,
 ): void {
   const dir = { x: facing.x, y: facing.y };
-  const column = Math.max(0.1, h - r * 1.2);
-  groundBreak(f, { x, y }, dir, r * 0.9, r * 0.9, clamp01(h / 1.2), seed);
-  rockWall(g, P, { x, y }, dir, r * 0.8, r * 0.85, Math.max(0.08, column / 1.3), seed);
-  const base = P(x, y, h - r * 0.8);
-  chunk(g, base.x, base.y - r * 0.5, r * 2.3, r * 1.9, seed + 1, TOP);
-  for (let i = 0; i < 4; i++) {
-    const kx = base.x - r * 0.8 + i * r * 0.53;
-    chunk(g, kx, base.y - r * 1.2, r * 0.62, r * 0.78, seed + 10 + i, i % 2 ? TOP : 0x9b8e7a);
+  groundBreak(f, { x, y }, dir, r * 1.5, r * 1.3, clamp01(h / 1.2), seed);
+  // Where the arm runs: the centre line from the ground to the fist, bending forward at the elbow (a third of the way up).
+  const top = Math.max(0.2, h - r * 0.9);
+  const bend = (z: number): number => Math.sin(clamp01(z / Math.max(0.1, top)) * Math.PI) * r * 0.35;
+  const centre = (z: number): Point => {
+    const q = P(x + dir.x * bend(z), y + dir.y * bend(z), z);
+    return { x: q.x, y: q.y };
+  };
+  // The arm's width from the shoulder mound (broad) to the wrist (narrow).
+  const widthAt = (z: number): number => r * (1.55 - 0.7 * clamp01(z / Math.max(0.1, top)));
+  const steps = 9;
+  const left: number[] = [];
+  const right: number[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const z = (top * i) / steps;
+    const c = centre(z);
+    const w = widthAt(z) * (1 + (jitter(seed, i + 60) - 0.5) * 0.22);
+    left.push(c.x - w * 0.5, c.y);
+    right.unshift(c.x + w * 0.5 * (1 + (jitter(seed, i + 80) - 0.5) * 0.2), c.y);
   }
-  chunk(g, base.x - r * 1.05, base.y - r * 0.4, r * 0.7, r * 0.7, seed + 30, 0x9b8e7a);
+  g.poly([...left, ...right]).fill({ color: SIDE_B });
+  g.poly([...left, ...right]).stroke({ width: 0.035, color: OUTLINE, alpha: 0.9, join: 'round' });
+  // Craggy stone over the column, bottom to top, each piece overlapping the one below it.
+  const pieces = 8;
+  for (let i = 0; i < pieces; i++) {
+    const z = (top * (i + 0.4)) / pieces;
+    const c = centre(z);
+    const w = widthAt(z) * (1.05 + 0.2 * jitter(seed, i + 100));
+    const side = (i % 2 ? 1 : -1) * w * 0.08;
+    chunk(
+      g,
+      c.x + side,
+      c.y,
+      w,
+      (top / pieces) * 2.1,
+      seed + 120 + i,
+      i % 3 === 0 ? TOP : i % 3 === 1 ? 0x9b8e7a : SIDE_A,
+    );
+  }
+  // Rubble heaped round the shoulder where the arm leaves the ground.
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.4;
+    const o = P(x + Math.cos(a) * r * 1.1, y + Math.sin(a) * r * 0.9, 0);
+    chunk(g, o.x, o.y - r * 0.12, r * (0.5 + 0.3 * jitter(seed, i + 140)), r * 0.45, seed + 150 + i, SIDE_A);
+  }
+  // The wrist, a broad rim of stone binding the forearm to the palm.
+  const wrist = centre(top);
+  chunk(g, wrist.x, wrist.y - r * 0.1, r * 1.35, r * 0.75, seed + 170, SIDE_A);
+  // The fist: a heavy palm-stone, its four knuckles along the top (uncurling as it rises) and the thumb folded across.
+  const fist = centre(top + r * 0.55);
+  chunk(g, fist.x, fist.y, r * 2.1, r * 1.5, seed + 180, TOP);
+  const curl = ease(k * 1.6);
+  for (let i = 0; i < 4; i++) {
+    const kx = fist.x - r * 0.78 + i * r * 0.52;
+    const lift = (1 - curl) * r * (0.45 + 0.12 * (i % 2));
+    chunk(g, kx, fist.y - r * 0.7 - lift, r * 0.62, r * 0.78, seed + 190 + i, i % 2 ? TOP : 0x9b8e7a);
+  }
+  chunk(g, fist.x - r * 1.05, fist.y - r * 0.05, r * 0.72, r * 0.75, seed + 210, 0x9b8e7a);
 }
 
 function drawFist(f: Graphics, P: Project, layer: StoneLayer, fist: StoneFist, t: number): void {
@@ -598,8 +673,7 @@ function drawFist(f: Graphics, P: Project, layer: StoneLayer, fist: StoneFist, t
     return;
   }
   const full = 3.2;
-  const h =
-    fist.phase === 'erupt' ? full * ease(fist.phaseS / 0.18) : full * (1 - clamp01(fist.phaseS / PILLAR_SINK_S));
+  const h = fist.phase === 'erupt' ? full * ease(fist.phaseS / 0.3) : full * (1 - clamp01(fist.phaseS / PILLAR_SINK_S));
   const g = layer({ x: fist.x, y: fist.y });
   puff(f, fist.x, fist.y, d.radiusM * (0.8 + 0.5 * clamp01(fist.phaseS / 0.4)), 0.6 * (1 - clamp01(fist.phaseS / 0.8)));
   f.circle(fist.x, fist.y, d.radiusM * 1.05).stroke({ width: 0.05, color: OUTLINE, alpha: 0.5 });
@@ -614,6 +688,7 @@ function drawFist(f: Graphics, P: Project, layer: StoneLayer, fist: StoneFist, t
       d.radiusM * 0.55,
       { x: 1, y: 0 },
       seedOf(`${fist.x.toFixed(1)}${fist.y.toFixed(1)}`),
+      fist.phase === 'erupt' ? clamp01(fist.phaseS / 0.35) : 1,
     );
 }
 
