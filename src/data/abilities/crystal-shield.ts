@@ -65,7 +65,7 @@ export const CRYSTAL_SHIELD_MOVESET: CrystalShieldMoveset = {
       heavy: true,
       knockbackSpeedMps: 13,
       moveFactor: 0.2,
-      lungeMps: 11,
+      lungeMps: 24,
       impact: 'knuckle-heavy',
       trauma: 0.5,
       zoomPunch: 0.03,
