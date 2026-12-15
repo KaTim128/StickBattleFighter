@@ -187,6 +187,21 @@ export class SceneAbilities implements AbilityHost {
     return true;
   }
 
+  /**
+   * An AI re-reads its foe while a wind-up runs (owner, 15/12/2026): a cast aimed at where the foe stood a moment ago would leave the
+   * other way once the foe has moved round. Only a cast still winding up and already holding an aim is turned; the fighter turns with it.
+   * Charged shots and beams steer themselves (`steerCharge`, the beam tracker).
+   */
+  reaim(f: FighterEntity, at: Vec2): void {
+    const cast = f.caster?.cast;
+    if (!cast || cast.phase !== 'windup' || !this.aimOverrides.has(f.name)) return;
+    const d = cast.def.delivery;
+    if (d.type === 'beam' || (d.type === 'projectile' && d.chargeAim)) return;
+    if (Math.hypot(at.x - f.x, at.y - f.y) < 0.05) return;
+    this.aimOverrides.set(f.name, at);
+    f.faceToward(at.x - f.x, at.y - f.y);
+  }
+
   /** Where a charging aimable cast (Siege Protocol) is aimed right now; null when nothing is charging. */
   lockedAimOf(name: string): Vec2 | null {
     return this.aimOverrides.get(name) ?? null;

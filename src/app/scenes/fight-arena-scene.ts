@@ -13,7 +13,7 @@ import {
 import type { Parry } from '../../abilities/ability-world';
 import { applyLoadout, type Loadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
-import { FighterBrain, type Hazard } from '../../ai/fighter-brain';
+import { AI_LEAD_S, aimPoint, FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { shouldTargetGenerator, shouldTargetPylon } from '../../ai/generator-target';
 import { NavGrid } from '../../ai/nav-grid';
 import { decideProp, PROP_SEEK_M } from '../../ai/prop-plan';
@@ -3443,6 +3443,8 @@ export class FightArenaScene implements ArenaScene {
       out.jump = false;
       out.sprint = false;
     }
+    if (sees && !goal && caster?.cast && this.abilities)
+      this.abilities.reaim(f, aimPoint({ x: f.x, y: f.y }, { x: p.x, y: p.y }, pv, diff.predictLead * AI_LEAD_S));
     if (out.ability && this.abilities) {
       const started = this.abilities.tryCast(f, out.ability.slot, out.ability.at) === null;
       // A beam starts aimed where the AI last read the target, then swings no faster than its skill.

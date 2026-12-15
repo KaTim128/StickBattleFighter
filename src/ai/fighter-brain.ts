@@ -142,7 +142,31 @@ const PLANNER_PATIENCE_S = 20;
 /** An ultimate held back for its moment is still used after this many seconds, so it never sits unused for good. */
 const ULT_PATIENCE_S = 40;
 /** How far ahead a projectile is aimed at full prediction, in seconds of the target's motion. */
-const LEAD_S = 0.5;
+export const AI_LEAD_S = 0.5;
+/** A lead never carries the aimed spot further than this from where the foe really stands, metres. */
+const LEAD_MAX_M = 3;
+
+/**
+ * Where an AI aims a directional ability: the foe's actual position pushed ahead by its motion (`leadS` seconds), never further than
+ * `LEAD_MAX_M` and never to the far side of the caster. A foe flung past the caster, or one skimming by at speed, would otherwise draw the
+ * ability behind the AI while the foe stands in front of it (owner, 15/12/2026).
+ */
+export function aimPoint(self: Vec2, foe: Vec2, foeVel: Vec2, leadS: number): Vec2 {
+  let dx = foeVel.x * leadS;
+  let dy = foeVel.y * leadS;
+  const len = Math.hypot(dx, dy);
+  if (len > LEAD_MAX_M) {
+    dx = (dx / len) * LEAD_MAX_M;
+    dy = (dy / len) * LEAD_MAX_M;
+  }
+  const ahead = { x: foe.x + dx, y: foe.y + dy };
+  const toFoe = { x: foe.x - self.x, y: foe.y - self.y };
+  const toAim = { x: ahead.x - self.x, y: ahead.y - self.y };
+  // The lead may only bend the aim a little: past 45 degrees from the line to the foe it is dropped.
+  const cos =
+    (toFoe.x * toAim.x + toFoe.y * toAim.y) / (Math.hypot(toFoe.x, toFoe.y) * Math.hypot(toAim.x, toAim.y) || 1);
+  return cos < 0.7 ? { x: foe.x, y: foe.y } : ahead;
+}
 
 /** How long an unsighted AI still heads for where it last saw its target (seconds). */
 const UNSIGHTED_MEMORY_S = 4;
@@ -616,8 +640,11 @@ export class FighterBrain {
     if (!s.busy && !t.down && !handToHand && now >= this.nextAbilityS) {
       const pick = this.pickAbility(v, dist, punishing);
       if (pick) {
-        const lead = diff.predictLead * LEAD_S;
-        out.ability = { slot: pick.slot, at: { x: t.x + t.vx * lead, y: t.y + t.vy * lead } };
+        const lead = diff.predictLead * AI_LEAD_S;
+        out.ability = {
+          slot: pick.slot,
+          at: aimPoint({ x: s.x, y: s.y }, { x: t.x, y: t.y }, { x: t.vx, y: t.vy }, lead),
+        };
         this.lastUsed.set(pick.slot, now);
         const chain = d.combos.find(([first]) => first === pick.slot);
         this.comboNext = chain ? chain[1] : null;
