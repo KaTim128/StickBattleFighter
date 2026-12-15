@@ -383,6 +383,10 @@ export class FighterEntity {
     this.finisherTimeS = 0;
     this.finisherSounded = false;
     this.finisherTint = null;
+    // A finisher can shrink the body to a speck (Necro's void, Geargrind's overload); the size sync only runs when the
+    // wanted size changes, so without this the respawned fighter stayed invisible.
+    this.growth = 1;
+    this.view?.setGrowth(1);
     this.view?.setStretch(1, 1);
     this.smokeS = 0;
     this.buff = null;

@@ -147,4 +147,23 @@ describe('finishers in a fight (owner, 10/12/2026)', () => {
       scenes.clear();
     }
   }, 120_000);
+
+  it('a fighter whose finisher shrank the body to nothing is full size again after every respawn (Open Zone dummy invisible)', async () => {
+    const { scene, scenes, run, hit } = await setup('necro', 'inferno');
+    const scaleOf = () => (scene.dummyFighter.view as unknown as { scaled: { scale: { x: number } } }).scaled.scale.x;
+    run(0.3);
+    const normal = scaleOf();
+    for (let round = 0; round < 3; round++) {
+      hit(scene.playerFighter, scene.dummyFighter);
+      run(0.7);
+      expect(scene.dummyFighter.finisher).toBe('necro');
+      while (scene.dummyFighter.combatant.isKo && scene.dummyFighter.combatant.koAge < 2.6) run(STEP);
+      expect(scaleOf()).toBeLessThan(normal * 0.5); // the void finisher drew it down to a speck
+      run(1.2); // it gets up on its own
+      expect(scene.dummyFighter.combatant.isKo).toBe(false);
+      expect(scene.dummyFighter.view?.root.alpha).toBe(1);
+      expect(scaleOf()).toBeCloseTo(normal, 5);
+    }
+    scenes.clear();
+  });
 });
