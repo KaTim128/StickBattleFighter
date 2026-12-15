@@ -3335,7 +3335,9 @@ export class FightArenaScene implements ArenaScene {
       random: () => this.rng(),
     });
     // A wall between it and its foe (the next room): nothing it throws can land, so it stops attacking the wall and walks the route to the door instead.
-    const walled = sees && this.wallBetween(f, p);
+    // (Its own standing Ground Wall between them is cover, not an obstacle to walk round.)
+    const ownCover = this.abilities?.world.stone.pushableWall(f.name, f.x, f.y) != null;
+    const walled = sees && !ownCover && this.wallBetween(f, p);
     if (walled && f.aiRoute) {
       out.melee = false;
       out.heavy = false;

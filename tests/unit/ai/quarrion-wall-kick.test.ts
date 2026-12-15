@@ -8,11 +8,21 @@ function view(over: {
   target?: { x: number; y: number };
   wall?: { x: number; y: number } | null;
   down?: boolean;
+  firing?: boolean;
+  self?: { x: number; y: number };
 }): BrainView {
   let seed = 3;
   return {
     timeS: 20,
-    self: { x: 0, y: 0, floorM: 0, airborne: false, canAct: true, busy: false, hpFrac: 1 },
+    self: {
+      x: over.self?.x ?? 0,
+      y: over.self?.y ?? 0,
+      floorM: 0,
+      airborne: false,
+      canAct: true,
+      busy: false,
+      hpFrac: 1,
+    },
     target: {
       x: over.target?.x ?? 6,
       y: over.target?.y ?? 0,
@@ -26,6 +36,7 @@ function view(over: {
       cursed: false,
       toxicity: 0,
     },
+    foeFiring: over.firing ?? false,
     meleeReachM: 1.3,
     ownWall: over.wall === null ? null : { ...(over.wall ?? { x: 1.5, y: 0 }), pushM: 9 },
     canClimb: false,
@@ -64,5 +75,31 @@ describe("Quarrion's AI shoves its own wall", () => {
     const b = new FighterBrain();
     expect(b.think(view({})).melee).toBe(true);
     expect(b.think({ ...view({}), timeS: 20.1 }).melee).toBe(false);
+  });
+});
+
+describe("Quarrion's AI takes cover behind its own wall from a beam", () => {
+  it('runs in behind the wall when the foe is firing and the wall stands between, instead of weaving into the line of fire', () => {
+    const out = new FighterBrain().think(
+      view({ firing: true, wall: { x: 4, y: 0 }, target: { x: 10, y: 0 }, self: { x: 0, y: 0 } }),
+    );
+    expect(out.melee).toBe(false);
+    expect(out.move.x).toBeGreaterThan(0.9);
+    expect(Math.abs(out.move.y)).toBeLessThan(0.2);
+  });
+  it('stays put behind the wall once it is there, and shoves the wall at the foe when the firing stops', () => {
+    const covered = new FighterBrain().think(
+      view({ firing: true, wall: { x: 4, y: 0 }, target: { x: 10, y: 0 }, self: { x: 3, y: 0 } }),
+    );
+    expect(Math.hypot(covered.move.x, covered.move.y)).toBeLessThan(0.1);
+    const calm = new FighterBrain().think(
+      view({ firing: false, wall: { x: 4, y: 0 }, target: { x: 10, y: 0 }, self: { x: 3, y: 0 } }),
+    );
+    expect(calm.melee).toBe(true); // no beam: it shoves the wall at the foe instead
+  });
+  it('does not shelter when no wall stands between it and the foe', () => {
+    const out = new FighterBrain().think(view({ firing: true, wall: { x: -4, y: 0 }, target: { x: 10, y: 0 } }));
+    expect(out.move.x).not.toBeGreaterThan(0.95);
+    expect(Math.hypot(out.move.x, out.move.y)).toBeGreaterThan(0.1);
   });
 });

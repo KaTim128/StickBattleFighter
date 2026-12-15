@@ -136,6 +136,9 @@ const WALL_KICK_COS = Math.cos((30 * Math.PI) / 180);
 const WALL_KICK_SLACK_M = 0.3; // the wall centre is out in front of it: the blow reaches the near face, so it only needs to be this close
 const WALL_KICK_APPROACH_M = 3.2;
 const WALL_KICK_GAP_S = 1.6;
+/** Sheltering behind its own wall: how far behind the wall it stands, and how far away the wall can be for it to be worth running to. */
+const SHELTER_BEHIND_M = 1.1;
+const SHELTER_MAX_M = 6;
 const BASIC_ROTATION_S = 12;
 /** A planner holds an ability for its moment at most this long, seconds. */
 const PLANNER_PATIENCE_S = 20;
@@ -635,6 +638,17 @@ export class FighterBrain {
       out.move = wallKick;
       return out;
     }
+    // Under a beam or a stream of fire with its own wall standing between: it ducks in behind the wall and lets the wall take it (and hits the wall
+    // forward as soon as the foe is lined up beyond it, above), instead of weaving round it into the line of fire.
+    const shelter = this.shelterSpot(v);
+    if (shelter) {
+      const sx = shelter.x - s.x;
+      const sy = shelter.y - s.y;
+      const sd = Math.hypot(sx, sy);
+      out.move = sd > 0.35 ? { x: sx / sd, y: sy / sd } : { x: 0, y: 0 };
+      out.sprint = sd > 1.5;
+      return out;
+    }
 
     // ---------------------------------------------------------------- abilities
     if (!s.busy && !t.down && !handToHand && now >= this.nextAbilityS) {
@@ -768,6 +782,25 @@ export class FighterBrain {
    * Whether to shove its own wall at the foe: 'kick' when the wall is in reach and the foe stands beyond it in line, a step toward the wall when it is just out
    * of reach, null when there is nothing to do. The foe must be past the wall but within the wall's slide, and not down.
    */
+  private shelterSpot(v: BrainView): Vec2 | null {
+    const w = v.ownWall;
+    const t = v.target;
+    const s = v.self;
+    if (!w || !t || t.down || !s.canAct || !(v.foeFiring || v.foeChannel)) return null;
+    const wd = Math.hypot(w.x - s.x, w.y - s.y);
+    const fx = w.x - t.x;
+    const fy = w.y - t.y;
+    const fd = Math.hypot(fx, fy);
+    // The wall must be nearer the foe than it is to us, close enough to reach, and roughly on the line of fire.
+    if (fd < 0.01 || wd > SHELTER_MAX_M || Math.hypot(t.x - s.x, t.y - s.y) <= wd + 0.5) return null;
+    const ux = fx / fd;
+    const uy = fy / fd;
+    const spot = { x: w.x + ux * SHELTER_BEHIND_M, y: w.y + uy * SHELTER_BEHIND_M };
+    // Already past the wall on the other side from the foe? Then the wall is not covering it: no shelter.
+    const lineCos = ((s.x - t.x) * ux + (s.y - t.y) * uy) / (Math.hypot(s.x - t.x, s.y - t.y) || 1);
+    return lineCos < 0.3 ? null : spot;
+  }
+
   private wallKick(v: BrainView, dist: number, now: number): 'kick' | Vec2 | null {
     const w = v.ownWall;
     const t = v.target;
