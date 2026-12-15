@@ -101,8 +101,9 @@ describe('2 vs 2', () => {
     const { scene, scenes, results, run } = await setup(true);
     run(4);
     const [ally, foe2] = scene.squad;
-    const down = (f: { combatant: { hp: number } }) => {
-      f.combatant.hp = 0;
+    // A scripted KO (what a landed hit does): setting hp alone left the KO to whichever blow happened to land next.
+    const down = (f: { combatant: { hp: number; takeUnguardedDamage(n: number): void } }) => {
+      f.combatant.takeUnguardedDamage(f.combatant.hp);
     };
     down(scene.dummyFighter);
     run(4);

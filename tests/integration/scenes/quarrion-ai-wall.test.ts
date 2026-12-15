@@ -34,6 +34,8 @@ describe("Quarrion's AI kicks its own Ground Wall", () => {
     run(3.5);
     const q = scene.dummyFighter;
     const foe = scene.playerFighter;
+    // A clear lane: the 5.2 m wide wall shatters on the first piece of furniture its edges meet, and the spot it was raised at has some beside it.
+    q.placeAt({ x: q.x, y: q.y - 3 });
     foe.placeAt({ x: q.x - 7, y: q.y });
     foe.combatant.knockdownImmune = true;
     let slid = false;

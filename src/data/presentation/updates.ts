@@ -11,6 +11,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    date: '15/12/2026',
+    title: 'Aim, throws, Quarrion and Magix fixes',
+    items: [
+      'Computer fighters now aim every ability at where you really are, and keep adjusting while they wind up.',
+      'Thrown furniture flies in an arc and lands on its target instead of floating.',
+      "Quarrion's rocks, wall and fist look rugged and connected; his wall is much wider, he hides behind it, and his ultimate leaves no safe spot.",
+      'Magix is fully invisible to his opponent in online matches; spectators see only a small ring.',
+      'The training dummy no longer stays invisible after respawning, and Local Save in the admin keeps you where you were.',
+    ],
+  },
+  {
     date: '14/12/2026',
     title:
       'Quarrion: a mountain ridge for Ground Step, a mountain Ground Wall, smooth cannon rocks and a pulling ultimate',

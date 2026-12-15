@@ -24,8 +24,8 @@ const groups = (member: number, filter: number): number => (member << 16) | filt
 const MAX_DEPENETRATE_M = 0.35;
 /** Overlap that needs no extra depenetration passes, metres. */
 const SETTLED_M = 0.02;
-/** Still this deep after the passes: the fighter is wedged and is placed at the nearest spot that fits, metres. */
-const WEDGED_M = 0.1;
+/** Still this deep after the passes: the fighter is wedged and is placed at the nearest spot that fits, metres (15/12/2026: 0.1 -> 0.03, a 4 cm squeeze in a gap just under its width stayed for a whole second of a watched fight). */
+const WEDGED_M = 0.03;
 
 let RAPIER: Rapier | null = null;
 let initPromise: Promise<void> | null = null;

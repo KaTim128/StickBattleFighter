@@ -13,6 +13,9 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 15/12/2026: arc throws, AI re-aim, Quarrion, Magix per viewer, admin Local Save (protocol 51)
+See TD-282. Done and tested at unit/integration level; Ground Wall/19-pillar Ultimate not re-shot after final tweaks. NOT done from the owner's long admin prompt: stickman-first admin reorganisation, change-history viewer with jump/red-glow error system, admin clipboard image paste, plain-English terms/Guide icons, phone screenshots of the collapsed admin rail. Next task: those admin items, one at a time.
+
 ## Geargrind pylons and Siege, tournament variety, admin IA (14/12/2026)
 - Done: Laser Pylons reworked (TD-274), tournament opponent variety (TD-275), admin information architecture (TD-276); protocol 47. Files: `src/abilities/pylon-world.ts`, `src/vfx/gear-vfx.ts`, `src/app/scenes/scene-abilities.ts`, `src/modes/tournament/*`, `src/admin/*`, migrated e2e specs.
 - Tests: new unit tests (geargrind, tournament-variety), integration (geargrind scene), e2e admin specs migrated; results are recorded in the commit message for this batch.
