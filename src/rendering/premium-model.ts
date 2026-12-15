@@ -402,7 +402,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'own',
-    slimed: { patch: 0x8aa6d6, drip: 0x9db8e6, fur: 0x4a5f88 },
   },
   // The shambling dead of the horde (owner, 10/12/2026): grey-green, thin, torn trousers, plain featureless head.
   shambler: {
@@ -433,9 +432,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-    // Gutrot's decay on the common dead (owner, 15/12/2026): slimed blotches, ragged collar and loincloth, a torn belly with the raw flesh showing.
-    belly: { size: 0.5, exposed: 0xa34a48, torn: 0x2a1c1a },
-    slimed: { patch: 0x9aa892, drip: 0xa7b89a, fur: 0x6a7765 },
   },
   // Half Dead (owner, 11/12/2026): the same grey-green dead, but only the upper body, ending in a torn, ragged stump; no legs at all.
   halfDead: {
@@ -467,7 +463,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
     noLegs: true,
-    slimed: { patch: 0x9aa892, drip: 0xa7b89a, fur: 0x6a7765 },
   },
   // Death mage: ash-violet skin, violet-black armour with glowing violet seams, a soul core, violet
   // veins and glowing hands; a robe falling from the sash; a hood with two glowing eyes.

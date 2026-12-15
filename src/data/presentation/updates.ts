@@ -20,6 +20,7 @@ export const UPDATES: readonly UpdateNote[] = [
       '"Allow Ability Activation While Knocked Down" really lets that ability start from the floor.',
       "Rawa's ultimate is smaller and faster again, and she can cast it while knocked down.",
       "Quarrion's last tap blow is now a kung fu backfist to the face, with its own animation.",
+      'The zombies now have darker, rotten skin and a sturdier build.',
     ],
   },
   {
