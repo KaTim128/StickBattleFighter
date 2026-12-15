@@ -102,6 +102,9 @@ test('game config: Local Save is private, reviewed against public, restorable, a
   await expect(panel.locator('.fc-save')).toHaveText('Local Save');
   await panel.locator('[data-key="stats:maxHp"]').fill('2500');
   await panel.locator('.fc-save').click();
+  await expect(page.locator('.fc-panel')).toBeVisible(); // Local Save keeps the admin in the editor (owner, 15/12/2026)
+  await expect(page.locator('.fc-message')).toContainText('Saved on this device');
+  await page.getByRole('button', { name: 'Back to the list', exact: true }).click();
   await expect(page.locator('.fc-panel')).toHaveCount(0);
   expect(await page.evaluate((k) => localStorage.getItem(k), OVERRIDES_KEY)).toContain('"maxHp":2500');
   await page.reload();

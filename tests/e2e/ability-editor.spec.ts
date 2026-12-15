@@ -30,6 +30,9 @@ test('ability words, picture slot and touch button size are editable and kept by
   await expect(toggle).not.toBeChecked();
   await toggle.check();
   await panel.locator('.fc-save').click();
+  await expect(page.locator('.fc-panel')).toBeVisible(); // Local Save keeps the admin in the editor (owner, 15/12/2026)
+  await expect(page.locator('.fc-message')).toContainText('Saved on this device');
+  await page.getByRole('button', { name: 'Back to the list', exact: true }).click();
   await expect(page.locator('.fc-panel')).toHaveCount(0);
   expect(page.url()).toBe(url); // Local Save never takes the admin anywhere
   await expect(page.locator('.ac-ability-row[data-fighter="shroud"][data-slot="a1"]')).toBeVisible();

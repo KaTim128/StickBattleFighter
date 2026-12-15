@@ -30,6 +30,9 @@ test('Other tab: brain settings save and show as a change; Inferno cannot be tak
   await melee.fill('0.3');
   await melee.dispatchEvent('change');
   await ai.locator('.fc-save').click();
+  await expect(page.locator('.fc-panel')).toBeVisible(); // Local Save keeps the admin in the editor (owner, 15/12/2026)
+  await expect(page.locator('.fc-message')).toContainText('Saved on this device');
+  await page.getByRole('button', { name: 'Back to the list', exact: true }).click();
   await expect(page.locator('.fc-panel')).toHaveCount(0);
   await expect(page.locator('.ac-note')).toContainText('Saved on this device');
 

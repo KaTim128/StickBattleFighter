@@ -70,7 +70,9 @@ test('keypad Done does not tap through to the button under it; Local Save shows 
   // A new touch is a normal tap again: Local Save closes the panel and says what happened.
   const save = await pointerDown(page, '.fc-save');
   await clickAt(page, save);
-  await expect(panel).toBeHidden();
+  await expect(panel).toBeVisible(); // Local Save keeps the admin in the editor (owner, 15/12/2026)
   await expect(page.locator('.ac-note')).toContainText('Saved on this device');
+  await page.getByRole('button', { name: 'Back to the list', exact: true }).click();
+  await expect(panel).toBeHidden();
   await expect(page.locator('.ac-fighter-row[data-fighter="inferno"]')).toBeVisible();
 });

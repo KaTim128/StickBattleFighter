@@ -30,6 +30,9 @@ test('Clash Ranking lists every fighter with Necro last; a fighter’s Clash str
   await expect(panel.locator('.fc-note').first()).toContainText('Clash strength now');
   await panel.locator('[data-key="stats:multipliers.clashPower"]').fill('1.2');
   await panel.locator('.fc-save').click();
+  await expect(page.locator('.fc-panel')).toBeVisible(); // Local Save keeps the admin in the editor (owner, 15/12/2026)
+  await expect(page.locator('.fc-message')).toContainText('Saved on this device');
+  await page.getByRole('button', { name: 'Back to the list', exact: true }).click();
   await expect(page.locator('.fc-panel')).toHaveCount(0);
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('stickman-arena.fighter-overrides.v1') ?? '{}'),

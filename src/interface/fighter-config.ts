@@ -63,6 +63,11 @@ export interface PanelFocus {
   readonly startSection?: string;
   /** The text of the buttons (the console says "Back to the list" and "Save locally"). */
   readonly closeLabel?: string;
+  /**
+   * Stay on this screen after a Local Save (owner, 15/12/2026): the panel keeps its tab, section, scroll and typed values and only says it saved. Called
+   * after the save (`reset`: after a reset, when the panel needs redrawing from the values now in force). Without it, saving closes the panel.
+   */
+  readonly onSaved?: (kind: 'save' | 'reset', note: string) => void;
 }
 
 export function renderConfigPanel(
@@ -201,11 +206,19 @@ export function renderConfigPanel(
   const close = button('fc-close', focus.closeLabel ?? 'Close', () => onClose(false));
   const reset = button('fc-reset', 'Reset to public', () => {
     host.reset(fighterId);
-    onClose(true, 'Reset to the public settings.');
+    if (focus.onSaved) focus.onSaved('reset', 'Reset to the public settings.');
+    else onClose(true, 'Reset to the public settings.');
   });
   const save = button('fc-save', 'Local Save', () => {
     const errors = host.save(fighterId, values);
     if (errors.length === 0) {
+      if (focus.onSaved) {
+        message.classList.remove('error');
+        message.textContent =
+          'Saved on this device (Local Save). You are still here: keep editing, or publish it from the Publishing Centre.';
+        focus.onSaved('save', 'Saved on this device (Local Save).');
+        return;
+      }
       onClose(true, 'Saved on this device (Local Save).');
       return;
     }

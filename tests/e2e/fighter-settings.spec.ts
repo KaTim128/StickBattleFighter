@@ -25,7 +25,10 @@ test("fighter settings: change Titan's stats and an ability from his page, then 
   const stats = await editFighter(page, 'Character statistics', 'rampage');
   await stats.locator('[data-key="stats:maxHp"]').fill('2500');
   await stats.locator('.fc-save').click();
-  await expect(page.locator('.fc-panel')).toHaveCount(0); // back on the list
+  await expect(page.locator('.fc-panel')).toBeVisible(); // Local Save keeps the admin in the editor (owner, 15/12/2026)
+  await expect(page.locator('.fc-message')).toContainText('Saved on this device');
+  await page.getByRole('button', { name: 'Back to the list', exact: true }).click();
+  await expect(page.locator('.fc-panel')).toHaveCount(0);
 
   // Ability editor: Ground Smash gets a burn effect and a shorter cooldown.
   const ability = await editAbility(page, 'rampage', 'a1');
@@ -36,6 +39,9 @@ test("fighter settings: change Titan's stats and an ability from his page, then 
   await ability.locator('[data-key="ab:a1:payload.burn.dps"]').fill('15');
   await ability.locator('[data-key="ab:a1:payload.burn.durationS"]').fill('3');
   await ability.locator('.fc-save').click();
+  await expect(page.locator('.fc-panel')).toBeVisible(); // Local Save keeps the admin in the editor (owner, 15/12/2026)
+  await expect(page.locator('.fc-message')).toContainText('Saved on this device');
+  await page.getByRole('button', { name: 'Back to the list', exact: true }).click();
   await expect(page.locator('.fc-panel')).toHaveCount(0);
 
   // A nonsense value is refused with a message, nothing saved.

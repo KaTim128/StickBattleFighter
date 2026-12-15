@@ -220,7 +220,7 @@ export class AdminConsole {
       token: this.token,
       what: 'lore',
       say: (t) => this.say(t),
-      rerender: () => this.render(),
+      rerender: () => this.render(true),
       hasChanges: () => this.changes().length > 0,
       stateKey: () => JSON.stringify(this.o.lore.tempEntries()),
       build: (current) => this.buildLore(current),
@@ -238,7 +238,7 @@ export class AdminConsole {
           token: this.token,
           what: 'pictures and sounds',
           say: (t) => this.say(t),
-          rerender: () => this.render(),
+          rerender: () => this.render(true),
           hasChanges: () => this.hasAssetDrafts(),
           stateKey: () => this.assetStateKey(),
           build: (current) => this.buildAssets(assets, current),
@@ -359,7 +359,33 @@ export class AdminConsole {
     return 0;
   }
 
-  private render(): void {
+  /**
+   * Redraw the console. A redraw after a save, restore or discard (`keepPlace`) stays exactly where the admin was: same section and page (those are
+   * remembered), same scroll position of the page and of every scrolling list on it (owner, 15/12/2026: a Local Save must not throw the admin back up
+   * the page). Going to another page (`go`) starts at the top.
+   */
+  private render(keepPlace = false): void {
+    const scrolls = keepPlace ? this.scrollPlaces() : null;
+    this.draw();
+    if (scrolls) this.restoreScrolls(scrolls);
+  }
+
+  /** The scroll offsets of the page body and of every scrolling list inside it, in document order. */
+  private scrollPlaces(): { body: number; lists: number[] } {
+    return {
+      body: this.body.scrollTop,
+      lists: [...this.body.querySelectorAll<HTMLElement>('.ac-scroll, .cm-list')].map((e) => e.scrollTop),
+    };
+  }
+
+  private restoreScrolls(at: { body: number; lists: number[] }): void {
+    this.body.scrollTop = at.body;
+    this.body.querySelectorAll<HTMLElement>('.ac-scroll, .cm-list').forEach((e, i) => {
+      e.scrollTop = at.lists[i] ?? 0;
+    });
+  }
+
+  private draw(): void {
     this.dirtyEntries.clear(); // a redraw rebuilds every text box from what is saved
     this.renderSide();
     const space = WORKSPACES.find((w) => w.id === this.ws);
@@ -673,7 +699,7 @@ export class AdminConsole {
       ...cfg,
       token: this.token,
       say: (t) => this.say(t),
-      rerender: () => this.render(),
+      rerender: () => this.render(true),
       openPublishing: () => this.goVia('publish', 'pubconfig'),
     });
     return this.manager;
@@ -872,7 +898,17 @@ export class AdminConsole {
           this.render();
           if (note) this.say(`${note} Publish it from the Publishing Centre when it is ready.`);
         },
-        { ...focus, closeLabel: 'Back to the list' },
+        {
+          ...focus,
+          closeLabel: 'Back to the list',
+          // Saving keeps the admin on this very fighter, tab and scroll position; only a reset (new values) redraws it, in place.
+          onSaved: (kind, note) => {
+            this.searchIndex = null;
+            this.o.onChange();
+            if (kind === 'reset') this.render(true);
+            this.say(`${note} Publish it from the Publishing Centre when it is ready.`);
+          },
+        },
       ),
     );
   }
@@ -1253,12 +1289,12 @@ export class AdminConsole {
     } catch (e) {
       this.audioNote = e instanceof Error ? e.message : 'That did not work.';
     }
-    this.render();
+    this.render(true);
   }
 
   private openDelete(slot: string, id: string): void {
     this.deleting = { slot, id };
-    this.render();
+    this.render(true);
   }
 
   /** The safeguard: the picture goes only when the word DELETE has been typed. */
@@ -1291,7 +1327,7 @@ export class AdminConsole {
         'Cancel',
         () => {
           this.deleting = null;
-          this.render();
+          this.render(true);
         },
         'ac-btn ac-image-confirm-cancel',
       ),
@@ -1306,7 +1342,7 @@ export class AdminConsole {
       this.imageNote = e instanceof Error ? e.message : 'That did not work.';
     }
     this.deleting = null;
-    this.render();
+    this.render(true);
   }
 
   // ---- Lore Management: only the selected category, collapsible groups, compact editors
@@ -1425,12 +1461,12 @@ export class AdminConsole {
         }
         this.o.onChange();
         this.say(`Saved on this device: ${e.label}. Publish it from the Publishing Centre to share it.`);
-        this.render();
+        this.render(true);
       }),
       btn('Reset', () => {
         lore.resetKey(e.key);
         this.o.onChange();
-        this.render();
+        this.render(true);
       }),
     );
     wrap.append(ta, preview, row);
@@ -1446,7 +1482,7 @@ export class AdminConsole {
       this.body.append(el('p', 'ac-line', 'The Stickman Builder is not available on this build.'));
       return;
     }
-    const opts = { ...b, say: (t: string) => this.say(t), rerender: () => this.render() };
+    const opts = { ...b, say: (t: string) => this.say(t), rerender: () => this.render(true) };
     this.builderView ??= new BuilderPane(opts);
     this.studioView ??= new AbilityStudioPane(opts);
     this.generatorView ??= new GeneratorPane(opts);
@@ -1502,7 +1538,7 @@ export class AdminConsole {
           return;
         }
         this.say('Preset saved (statistics, abilities and lore).');
-        this.render();
+        this.render(true);
       }),
     );
     this.body.append(
@@ -1527,7 +1563,7 @@ export class AdminConsole {
           'Delete',
           () => {
             lore.deletePreset(p.id);
-            this.render();
+            this.render(true);
           },
           'ac-btn ac-danger',
         ),
@@ -1668,7 +1704,7 @@ export class AdminConsole {
           this.o.lore.resetTemp();
           this.o.onChange();
           this.say('All unpublished lore edits were discarded.');
-          this.render();
+          this.render(true);
         });
       },
       'ac-btn ac-danger',

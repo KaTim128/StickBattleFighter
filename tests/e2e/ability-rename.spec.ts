@@ -29,6 +29,9 @@ test('an ability renamed in fighter settings is renamed on the details page and 
   await panel.locator('[data-key="ab:a1:name"]').fill('Quake Slam');
   await panel.locator('[data-key="ab:a1:label"]').fill('QUAKE');
   await panel.locator('.fc-save').click();
+  await expect(page.locator('.fc-panel')).toBeVisible(); // Local Save keeps the admin in the editor (owner, 15/12/2026)
+  await expect(page.locator('.fc-message')).toContainText('Saved on this device');
+  await page.getByRole('button', { name: 'Back to the list', exact: true }).click();
   await expect(page.locator('.fc-panel')).toHaveCount(0);
   await expect(page.locator('.ac-ability-row[data-fighter="rampage"][data-slot="a1"]')).toContainText('Quake Slam');
 
