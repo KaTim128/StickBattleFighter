@@ -409,13 +409,51 @@ function rockWall(
   // The solid core under the crest between the long sides, so the body reads as one mass of rock from every angle.
   const core = cols.flatMap((_, i) => [foot(-1, i), foot(1, i), peak(1, i), peak(-1, i)]);
   g.poly(core.flatMap((q) => [q.x, q.y])).fill({ color: SIDE_B });
+  // The top is a pitched, broken ridge, not a flat roof: an apex line runs above the middle of the body, and each stretch of it has two sloping faces (one
+  // catching the light, one in shade) whose pitch and height change from stretch to stretch.
+  const apex = (i: number): Point => {
+    const co = cols[i]!;
+    return at((rnd(i + 700) - 0.5) * halfAlong * 0.3, co.b + co.wobble, co.h * (1.03 + 0.12 * rnd(i + 720)));
+  };
   for (let i = 0; i < N - 1; i++) {
-    const quad = [peak(-1, i), peak(1, i), peak(1, i + 1), peak(-1, i + 1)];
-    const lit = i % 2 === 0 ? TOP : 0x9b8e7a;
-    g.poly(quad.flatMap((q) => [q.x, q.y])).fill({ color: lit });
-    g.poly(quad.flatMap((q) => [q.x, q.y])).stroke({ width: 0.012, color: OUTLINE, alpha: 0.45, join: 'round' });
+    const a0 = apex(i);
+    const a1 = apex(i + 1);
+    const lit = i % 3 === 0 ? TOP : i % 3 === 1 ? 0xa59883 : 0x9b8e7a;
+    const farFace = [peak(far.side, i), peak(far.side, i + 1), a1, a0];
+    const nearFace = [peak(near.side, i), peak(near.side, i + 1), a1, a0];
+    g.poly(farFace.flatMap((q) => [q.x, q.y])).fill({ color: lit });
+    g.poly(nearFace.flatMap((q) => [q.x, q.y])).fill({ color: i % 2 ? SIDE_A : 0x857a68 });
+    g.moveTo(a0.x, a0.y).lineTo(a1.x, a1.y).stroke({ width: 0.016, color: OUTLINE, alpha: 0.55, join: 'round' });
   }
   g.poly(near.pts.flatMap((q) => [q.x, q.y])).fill({ color: SIDE_A });
+  // The near face is split into facets, one strip under each stretch of crest and each cut in two, lit from the upper left by the way it slopes: a
+  // crest rising to the right faces the light. Neighbouring facets never share a shade, so the face reads as fractured, angular rock, not one flat plane.
+  const faceShade = [0x6f6558, SIDE_B, 0x80755f, SIDE_A, 0x9b8e7a];
+  for (let i = 0; i < N - 1; i++) {
+    const f0 = foot(near.side, i);
+    const f1 = foot(near.side, i + 1);
+    const p0 = peak(near.side, i);
+    const p1 = peak(near.side, i + 1);
+    const slope = Math.max(-1, Math.min(1, (cols[i + 1]!.h - cols[i]!.h) * 2.2));
+    const pickShade = (bias: number): number =>
+      faceShade[
+        Math.min(faceShade.length - 1, Math.max(0, Math.round(2 + slope * 1.6 + bias + (rnd(i + 300) - 0.5) * 1.4)))
+      ]!;
+    const split = { x: (f0.x + p1.x) / 2 + (rnd(i + 320) - 0.5) * 0.1, y: (f0.y + p1.y) / 2 };
+    g.poly([f0.x, f0.y, p0.x, p0.y, split.x, split.y]).fill({ color: pickShade(0.5) });
+    g.poly([f0.x, f0.y, split.x, split.y, f1.x, f1.y]).fill({ color: pickShade(-0.5) });
+    g.poly([p0.x, p0.y, p1.x, p1.y, split.x, split.y]).fill({ color: pickShade(0.9) });
+    g.poly([split.x, split.y, p1.x, p1.y, f1.x, f1.y]).fill({ color: pickShade(-0.2) });
+  }
+  // Pits and flecks across the face.
+  for (let i = 0; i < N * 2; i++) {
+    const col = cols[Math.floor(rnd(i + 340) * (N - 1))]!;
+    const top = at(near.side * (halfAlong - col.inA), col.b + col.wobble, col.h * (0.15 + 0.7 * rnd(i + 360)));
+    g.circle(top.x + (rnd(i + 380) - 0.5) * 0.1, top.y, 0.018 + 0.03 * rnd(i + 400)).fill({
+      color: i % 2 ? DARK : TOP,
+      alpha: 0.5,
+    });
+  }
   // Rock strata: a few uneven cracks running down the near face from the crest, and a darker band at its foot.
   for (let i = 1; i < N - 1; i += 2) {
     const top = peak(near.side, i);
@@ -541,7 +579,10 @@ function drawLine(f: Graphics, P: Project, layer: StoneLayer, l: StoneLine, t: n
     const c = { x: s.x + dir.x * surge, y: s.y + dir.y * surge };
     const Pl: Project = (x, y, z = 0) => P(x + dir.x * z * lean * rise, y + dir.y * z * lean * rise, z);
     const scale = scaleOf(s.index);
-    rockWall(g, Pl, c, dir, d.wallM * 0.5, d.widthM * 0.5, k * scale * 1.5, s.index + 1);
+    rockWall(g, Pl, c, dir, d.wallM * 0.5, d.widthM * 0.5, k * scale * 1.15, s.index + 1, {
+      n: Math.round(d.widthM * 4),
+      mountain: true,
+    });
     // Secondary crags and rubble: a small spur on each flank at every join, and a ring of tiny rocks along the leading foot.
     for (const side of [-1, 1]) {
       rockWall(
