@@ -167,6 +167,8 @@ export interface AbilityPayload {
     readonly refKg?: number;
     /** What the caster does the moment the target arrives: a punch with this payload (Chain Grab's finishing blow). */
     readonly followUp?: AbilityPayload;
+    /** Seconds the caster holds the arrived target while the blow is drawn (Jerat Rawa's knee comes up first), then the follow-up lands. 0/absent: at once. */
+    readonly followWindupS?: number;
   };
 }
 
@@ -847,11 +849,11 @@ export interface ArsenalDelivery {
   readonly type: 'arsenal';
   readonly durationS: number;
   /** Which weapon grows and whose moveset takes over: Prismor's crystal swords (default) or Inkmaster's ink spear. */
-  readonly weapon?: 'blades' | 'spear';
+  readonly weapon?: 'blades' | 'spear' | 'shield';
 }
 
 /**
- * Crystal Prison v2 (Prismor, owner 21/11/2026): two crystal formations rise round both of the nearest enemy's legs, each with a
+ * Leg trap (Crystal Prison v2, owner 21/11/2026; Prismor's Crystal Prison became Crystal Shield on 15/12/2026 and Rawa's Belit Akar now uses it, with vines): two crystal formations rise round both of the nearest enemy's legs, each with a
  * hole the leg passes through. For `reactS` seconds they only form; a target that is really off the floor (a jump, leap or
  * launch) in that window, or when they lock, is missed. Cosmetic hover counts as grounded. Once locked the legs are held for exactly
  * `holdS` seconds and nothing breaks them: no walking, jumping, dodging or movement abilities; other abilities and damage still work.
@@ -861,6 +863,8 @@ export interface LegTrapDelivery {
   readonly rangeM: number;
   readonly reactS: number;
   readonly holdS: number;
+  /** What closes round the legs: crystal formations (Prismor's, the default) or swamp vines (Rawa's Belit Akar). Presentation only. */
+  readonly style?: 'crystal' | 'vines';
 }
 
 /**
@@ -968,6 +972,8 @@ export interface FlurryHit {
    * them (the audit's Goliath v Goliath run held a fighter stunned for the whole eight seconds).
    */
   readonly noFlinch?: boolean;
+  /** A harder impact for this blow than the ability's own (Pusaran Sabit's finishing slash). */
+  readonly impact?: AbilityPayload['impact'];
   readonly sfx?: string;
 }
 export interface FlurryDelivery {
@@ -1694,7 +1700,7 @@ export interface MagicLook {
     readonly shard?: boolean;
     /** Drawn as a flapping bat weaving along the real flight line (Vesper's Nightwing Volley). */
     readonly bat?: boolean;
-    /** Drawn as a drifting cluster of glowing spores (Rawa's Bisa Bertakung glob). */
+    /** Drawn as a drifting cluster of glowing spores (a poison glob). */
     readonly spore?: boolean;
   };
   /** On contact: a bright flash, then a burst of sparks and element particles, a ring, a scorch, smoke. */

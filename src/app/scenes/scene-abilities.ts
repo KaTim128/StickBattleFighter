@@ -18,6 +18,7 @@ import {
   AbilityWorld,
   type Vec2,
 } from '../../abilities/ability-world';
+import { CRYSTAL_SHIELD_MOVESET } from '../../data/abilities/crystal-shield';
 import { INK_SPEAR_MOVESET } from '../../data/abilities/ink-spear';
 import { SHARD_BLADE_MOVESET } from '../../data/abilities/shard-blade';
 import type { ImpactId } from '../../data/combat/impacts';
@@ -809,18 +810,24 @@ export class SceneAbilities implements AbilityHost {
   }
 
   /** Shard Blade: the dual swords grow for `durationS` and their moveset takes over his taps and heavy. */
-  arm(casterId: string, durationS: number, weapon: 'blades' | 'spear' = 'blades'): void {
+  arm(casterId: string, durationS: number, weapon: 'blades' | 'spear' | 'shield' = 'blades'): void {
     const f = this.byName(casterId);
     if (!f) return;
+    if (f.heldWeapon === 'shield' && weapon !== 'shield') f.combatant.dropCrystalShield(); // swapping to the swords puts the shield away
     f.heldWeapon = weapon;
     f.weaponLeftS = durationS;
-    const set = weapon === 'spear' ? INK_SPEAR_MOVESET : SHARD_BLADE_MOVESET;
+    const set =
+      weapon === 'spear' ? INK_SPEAR_MOVESET : weapon === 'shield' ? CRYSTAL_SHIELD_MOVESET : SHARD_BLADE_MOVESET;
     f.combo.useMoveset(set.moves, set.starters);
+    // Crystal Shield: every blow from the front is stopped, whatever it is, for as long as the shield lasts.
+    if (weapon === 'shield')
+      f.combatant.raiseCrystalShield({ hp: 0, hits: Number.MAX_SAFE_INTEGER, seconds: durationS, heavyFactor: 1 });
   }
 
   /** The swords end (time out, a KO, or another ability): his own punches come back at once. */
   disarm(f: FighterEntity): void {
     if (!f.heldWeapon) return;
+    if (f.heldWeapon === 'shield') f.combatant.dropCrystalShield();
     f.heldWeapon = null;
     f.weaponLeftS = 0;
     f.combo.resetMoveset();

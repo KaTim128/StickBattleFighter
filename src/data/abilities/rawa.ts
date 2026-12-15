@@ -4,8 +4,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 /**
  * Rawa's kit (owner redesign, 02/12/2026): a swamp Silat fighter with a chained sabit. All six abilities are new. Belati Rantai swings the sabit round on its
  * chain and, if it bites, hauls him over to land on the target with a slash that bleeds for 3 s; Pusaran Sabit is a close Silat spin that ends in a hard
- * horizontal slash; Jerat Rawa throws the chain low at the legs, wraps and drags the target in for a knee; Bisa Bertakung lobs a poison glob that leaves a pool
- * (poison damage and a slow for whoever stands in it); Langkah Payau (the fifth) is a low, evasive Silat step with two sabit strikes and a sweep; the ultimate,
+ * horizontal slash; Jerat Rawa throws the chain low at the legs, wraps and drags the target in for a knee; Belit Akar (replaced Bisa Bertakung, 15/12/2026) raises swamp vines that wrap
+ * the nearest opponent's legs, like a crystal prison but vines (a jump avoids them); Langkah Payau (the fifth) is a low, evasive Silat step with two sabit strikes and a sweep; the ultimate,
  * Raja Paya, slams the sabit down so poison roots spread over a wide area and hold every leg in it, then sweeps the whole ring. Physical moves use the murky grey
  * green; the brighter green is kept for poison. Values are PROVISIONAL (OQ-05).
  */
@@ -82,7 +82,7 @@ export const RAWA_KIT: AbilityKit = {
     name: 'Pusaran Sabit',
     label: 'PUSARAN',
     description:
-      'Spins on the spot, whirling the sabit round his body three times on its chain. Everyone within close range is cut by each turn. He ends with a hard horizontal slash that throws them backwards.',
+      'Spins on the spot, whirling the sabit round his body three times on its chain. Everyone within close range is cut by each turn. He ends with a hard horizontal slash that throws them backwards and knocks them down.',
     icon: 'pusaran-sabit',
     slot: 'a2',
     staminaCost: 28,
@@ -108,7 +108,9 @@ export const RAWA_KIT: AbilityKit = {
           halfArcRad: 1.3,
           damageFactor: 2.6,
           knockbackFactor: 6,
-          heavy: false,
+          heavy: true, // the finishing slash knocks the opponent down (owner, 15/12/2026)
+          noFlinch: false,
+          impact: 'knuckle-heavy',
           sfx: 'pusaran-clap',
         },
       ],
@@ -123,7 +125,7 @@ export const RAWA_KIT: AbilityKit = {
     name: 'Jerat Rawa',
     label: 'JERAT',
     description:
-      "Throws the chained sabit low and flat at the opponent's legs; it can be dodged. If it connects the chain wraps their legs, stopping their movement, and he hauls them in and drives a knee into them.",
+      "Throws the chained sabit low and flat at the opponent's legs; it can be dodged. If it connects the chain wraps their legs, stopping their movement, and he hauls them in, then drives a knee up into their head that knocks them down.",
     icon: 'jerat-rawa',
     slot: 'a3',
     staminaCost: 30,
@@ -144,7 +146,8 @@ export const RAWA_KIT: AbilityKit = {
         speedMps: 9,
         stopM: 0.85,
         refKg: 80,
-        followUp: { damage: 58, knockbackMps: 4, heavy: true, strength: 520, impact: 'knuckle-heavy' },
+        followWindupS: 0.22, // the knee is drawn up while the target is held, so the strike reads before it lands
+        followUp: { damage: 58, knockbackMps: 4.5, heavy: true, strength: 520, impact: 'knuckle-heavy' },
       },
     },
     delivery: { type: 'projectile', speedMps: 18, radiusM: 0.4, maxRangeM: 7 },
@@ -158,46 +161,27 @@ export const RAWA_KIT: AbilityKit = {
       hitFlash: 0xc4cdb0,
     },
   },
-  // A4 (R): Bisa Bertakung. A poison glob thrown onto the ground leaves a pool that poisons and slows whoever stands in it.
+  // A4 (R): Belit Akar. Swamp vines rise round the nearest opponent's legs and hold them, like Crystal Prison but vines. Jumping clear avoids them.
   a4: {
-    id: 'bisaBertakung',
-    name: 'Bisa Bertakung',
-    label: 'BISA',
+    id: 'belitAkar',
+    name: 'Belit Akar',
+    label: 'BELIT',
     description:
-      'Throws a glob of swamp poison onto the ground where he aims, leaving a pool of toxic liquid for {delivery.cloud.lifeS|secs}. Opponents standing in it take poison damage every second and move at {delivery.cloud.fog.speedFactor|pct} per cent of their speed. A glob that hits an opponent on the way also poisons them.',
-    icon: 'bisa-bertakung',
+      'Swamp vines creep out of the ground round the legs of the nearest opponent. For a moment they only form: an opponent that jumps, leaps or is launched in that moment is missed. One that stays on the ground is caught, and the vines hold both legs for {delivery.holdS|secs}: no walking, jumping, dodging or movement abilities, but other abilities still work and the opponent can still be hurt.',
+    icon: 'belit-akar',
     slot: 'a4',
     staminaCost: 32,
-    cooldownS: 12,
-    castS: 0.4,
+    cooldownS: 16,
+    castS: 0.5,
     recoveryS: 0.4,
-    aimRangeM: 7,
-    moveFactor: 0.2,
+    aimRangeM: 6.5,
+    moveFactor: 0.3,
     interruptible: true,
-    payload: {
-      damage: 18,
-      knockbackMps: 0.5,
-      heavy: false,
-      strength: 150,
-      impact: 'knuckle-light',
-      noFlinch: true,
-      poison: 1,
-    },
-    delivery: {
-      type: 'projectile',
-      speedMps: 13,
-      radiusM: 0.35,
-      maxRangeM: 7,
-      cloud: { radiusM: 2.1, lifeS: 6, fog: { sightM: 99, speedFactor: 0.6, chipDps: 14, stackAfterS: 1.2 } },
-    },
-    vfx: 'bisa-bertakung',
-    sfx: { cast: 'bog-gurgle', release: 'spore-puff', impact: 'bog-seep' },
-    look: {
-      palette: TOXIC,
-      flight: { trailPerS: 40, sparksPerS: 0, shimmer: false, spore: true },
-      impact: puff(1.6, 0.15),
-      hitFlash: 0xc8e890,
-    },
+    payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
+    delivery: { type: 'legTrap', rangeM: 6.5, reactS: 0.5, holdS: 4, style: 'vines' },
+    vfx: 'belit-akar',
+    sfx: { cast: 'vine-creep', release: 'vine-grow', impact: 'vine-bind' },
+    look: { palette: TOXIC, impact: puff(1.3, 0.2) },
   },
   // A5 (alternate): Langkah Payau. A low, evasive Silat step, two quick sabit strikes and a low sweep.
   a5: {

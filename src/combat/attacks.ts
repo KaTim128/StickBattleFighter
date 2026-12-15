@@ -76,6 +76,12 @@ export interface AttackDef {
    * lands (Rawa's sabit, owner 10/12/2026). Each target is hit at most once per swing.
    */
   readonly sweep?: boolean;
+  /**
+   * The blow's force depends on the target's weight (Crystal Shield's charge, owner 15/12/2026). It floors a target up to `knockdownRatio` times the attacker's
+   * own mass, so one only slightly heavier still falls (the charge's momentum makes up the difference); a significantly heavier one only staggers and is pushed
+   * less. The push speed scales by attacker mass / target mass, kept between 0.35 and 1.3.
+   */
+  readonly massScaled?: { readonly knockdownRatio: number };
 }
 
 /**

@@ -1499,6 +1499,8 @@ export class PremiumModel {
     const wp = this.st.weapon;
     if (wp?.kind === 'fists') this.crystalFists(g, fire, s, wp.form);
     else if (wp?.kind === 'blades') this.shardBlades(g, fire, s, wp.form);
+    else if (wp?.kind === 'shield')
+      this.crystalShield(g, fire, s, 1.05, wp.form); // Crystal Shield: the big shield (Sovereign's is the small one)
     else if (wp?.kind === 'sovereign') {
       this.crystalShield(g, fire, s, 0.62, wp.form);
       this.crystalBlade(g, fire, s.armBack[2]!, -0.75, 1.05, 0.2, wp.form);

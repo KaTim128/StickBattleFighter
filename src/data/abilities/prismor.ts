@@ -3,11 +3,13 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Prismor's kit (owner 21/11/2026, reworked 22/11/2026): a crystal specialist with ordinary hands who grows a random weapon
- * (Crystal Arsenal), slides on crystal, fires shards, traps legs in crystal and splits the ground. A separate fighter from
+ * (Crystal Arsenal), slides on crystal, fires shards, raises a crystal shield and splits the ground. A separate fighter from
  * Frostweld (crystal, never ice). No passive. Unarmed taps are standard combat controls, never an ability. Values are
  * PROVISIONAL (OQ-05).
  */
 const CRYSTAL = { deep: 0x1b1450, hot: 0x7b5cff, bright: 0x4aa8ff, core: 0xe9e2ff } as const;
+/** Shard Blade and Crystal Shield last the same time (owner, 15/12/2026). */
+const ARSENAL_S = 10;
 const shards = (n: number, ring: number, shake = 0.3) => ({
   flashM: 1.0,
   sparks: 18,
@@ -39,7 +41,7 @@ export const PRISMOR_KIT: AbilityKit = {
     moveFactor: 0.5,
     interruptible: true,
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
-    delivery: { type: 'arsenal', durationS: 10 },
+    delivery: { type: 'arsenal', durationS: ARSENAL_S },
     vfx: 'shard-blade',
     sfx: { cast: 'crystal-grow', release: 'arsenal-roll', impact: 'arsenal-form' },
     look: { palette: CRYSTAL, impact: shards(14, 1.8), hitFlash: 0xe9e2ff },
@@ -112,27 +114,27 @@ export const PRISMOR_KIT: AbilityKit = {
       hitFlash: 0xe9e2ff,
     },
   },
-  // A4 (R): Crystal Prison. Two crystal formations rise round both legs and hold a grounded foe.
+  // A4 (R): Crystal Shield (replaced Crystal Prison, owner 15/12/2026). A big crystal shield for as long as Shard Blade lasts: a defensive stance and a charging attack.
   a4: {
-    id: 'crystalPrison',
-    name: 'Crystal Prison',
-    label: 'PRISON',
+    id: 'crystalShield',
+    name: 'Crystal Shield',
+    label: 'SHIELD',
     description:
-      "Two crystal formations rise from the ground round both of the nearest enemy's legs, each with a hole the leg passes through. An enemy that is off the ground when they close (jumping, leaping or launched) is missed; one that stands or hovers is caught. Once locked, the legs are held for exactly {delivery.holdS|secs} and nothing breaks them: no walking, jumping, dodging or movement abilities, but other abilities still work and the enemy can still be hurt.",
-    icon: 'crystal-prison',
+      'Grows a large crystal shield in front of him for {delivery.durationS|secs}. While it is up it stops every blow that hits it from the front. The taps become a quick shield bash, and the heavy a shield charge that rams the opponent backwards and can knock them down: a heavier opponent is harder to floor and is pushed less, while one only slightly heavier still falls to the force of the charge. Using another ability, or being knocked out, ends it.',
+    icon: 'crystal-shield',
     slot: 'a4',
-    staminaCost: 34,
-    cooldownS: 18,
+    staminaCost: 30,
+    cooldownS: 16,
     castS: 0.5,
-    recoveryS: 0.4,
-    aimRangeM: 6.5,
-    moveFactor: 0.3,
+    recoveryS: 0.3,
+    aimRangeM: 0,
+    moveFactor: 0.4,
     interruptible: true,
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
-    delivery: { type: 'legTrap', rangeM: 6.5, reactS: 0.4, holdS: 6 },
-    vfx: 'crystal-prison',
-    sfx: { cast: 'prison-grow', release: 'prison-grow', impact: 'prison-lock' },
-    look: { palette: CRYSTAL, impact: shards(10, 1.3, 0.2) },
+    delivery: { type: 'arsenal', durationS: ARSENAL_S, weapon: 'shield' },
+    vfx: 'crystal-shield',
+    sfx: { cast: 'crystal-grow', release: 'shield-form', impact: 'shield-ram' },
+    look: { palette: CRYSTAL, impact: shards(12, 1.6, 0.25), hitFlash: 0xe9e2ff },
   },
   // A5: Crystal Groundstrike. A hand on the floor and four separate eruption zones.
   a5: {

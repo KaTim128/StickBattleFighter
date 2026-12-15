@@ -72,6 +72,8 @@ export const ANIMATION_STATES = [
   'BladeThrust',
   'BladeFinale',
   'BladeHammer',
+  'ShieldBash',
+  'ShieldCharge',
 ] as const;
 export type AnimationState = (typeof ANIMATION_STATES)[number];
 

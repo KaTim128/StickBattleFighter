@@ -14,6 +14,9 @@ export const UPDATES: readonly UpdateNote[] = [
     date: '15/12/2026',
     title: "Titan's Charge keeps going",
     items: [
+      "Rawa: Langkah Payau has real footwork and a pivoting sweep, Jerat Rawa ends in a clear knee to the head that floors the target, and Pusaran Sabit's last slash knocks the opponent down.",
+      "Rawa's Bisa Bertakung is now Belit Akar: swamp vines wrap the opponent's legs (a jump avoids them).",
+      "Prismor's Crystal Prison is now Crystal Shield: a crystal shield that stops every blow from the front for as long as Shard Blade lasts, with a quick shield bash and a shield charge that shoves the opponent back and floors them (heavier opponents are harder to floor). Shard Blade hits harder.",
       'Ordinary blows no longer stop, stun or knock down Titan while he winds up or charges; he still takes the damage. Lightning, a stun and counter abilities still stop him.',
       "To balance it, Titan's Charge now costs more stamina, hits a little lighter and takes longer to come back.",
       "Every other fighter's dash is still stopped by a staggering hit.",

@@ -4,11 +4,13 @@ import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { resolveCharacter } from '../../../src/characters/resolve';
 import { type AttackDef, blowBox, blowTouches, hitCapsule } from '../../../src/combat/attacks';
 import { MoveController } from '../../../src/combat/moves';
+import { CRYSTAL_SHIELD_MOVESET, SHIELD_CHARGE_KNOCKDOWN_RATIO } from '../../../src/data/abilities/crystal-shield';
 import { PRISMOR_KIT } from '../../../src/data/abilities/prismor';
+import { RAWA_KIT } from '../../../src/data/abilities/rawa';
 import { SHARD_BLADE_MOVESET } from '../../../src/data/abilities/shard-blade';
 import prismorMoveset from '../../../src/data/characters/prismor/moveset.json';
 
-/** Owner, 22/11/2026: Crystal Arsenal, Slide, Shard Volley, Crystal Prison, Crystal Groundstrike and the unarmed taps. */
+/** Owner, 22/11/2026: Crystal Arsenal, Slide, Shard Volley, Crystal Shield (was Crystal Prison), Crystal Groundstrike and the unarmed taps. */
 
 /** A scripted arena: Prismor ("me") at the origin and one enemy, with every host call recorded. */
 function arena(opts: { foe?: Partial<AbilityTarget> & { heightM?: number; flies?: boolean } } = {}) {
@@ -60,7 +62,7 @@ const run = (w: AbilityWorld, h: AbilityHost, s: number, onStep?: () => void) =>
 describe('Shard Blade', () => {
   it('has the five abilities and the ultimate, none of them an unarmed tap', () => {
     const ids = [PRISMOR_KIT.a1, PRISMOR_KIT.a2, PRISMOR_KIT.a3, PRISMOR_KIT.a4, PRISMOR_KIT.a5!].map((a) => a.id);
-    expect(ids).toEqual(['shardBlade', 'crystalSlide', 'shardVolley', 'crystalPrison', 'crystalGroundstrike']);
+    expect(ids).toEqual(['shardBlade', 'crystalSlide', 'shardVolley', 'crystalShield', 'crystalGroundstrike']);
     expect(PRISMOR_KIT.ult.id).toBe('crystalSovereign');
   });
 
@@ -221,21 +223,22 @@ describe('Crystal Groundstrike', () => {
   });
 });
 
-describe('Crystal Prison', () => {
-  const cast = (w: AbilityWorld, h: AbilityHost) => w.release('me', PRISMOR_KIT.a4, { x: 3, y: 0 }, h);
-  const react = (PRISMOR_KIT.a4.delivery.type === 'legTrap' && PRISMOR_KIT.a4.delivery.reactS) || 0;
+describe("Leg trap (Rawa's Belit Akar, the mechanic Crystal Prison used)", () => {
+  const cast = (w: AbilityWorld, h: AbilityHost) => w.release('me', RAWA_KIT.a4, { x: 3, y: 0 }, h);
+  const HOLD = (RAWA_KIT.a4.delivery.type === 'legTrap' && RAWA_KIT.a4.delivery.holdS) || 0;
+  const react = (RAWA_KIT.a4.delivery.type === 'legTrap' && RAWA_KIT.a4.delivery.reactS) || 0;
 
-  it('traps a grounded opponent for exactly 6 seconds, and the legs free themselves then', () => {
+  it('traps a grounded opponent for exactly its hold time, and the legs free themselves then', () => {
     const { host, log } = arena();
     const w = new AbilityWorld();
     cast(w, host);
     run(w, host, react + 0.1);
-    expect(log.trapped).toEqual([6]);
+    expect(log.trapped).toEqual([HOLD]);
     expect(w.prisons[0]?.phase).toBe('held');
     // The host counts the time down; while it holds nothing releases it, and when it ends the crystals shatter.
-    run(w, host, 3, () => (log.trapLeft = Math.max(0, log.trapLeft - 1 / 60)));
+    run(w, host, HOLD / 2, () => (log.trapLeft = Math.max(0, log.trapLeft - 1 / 60)));
     expect(w.prisons).toHaveLength(1);
-    run(w, host, 3.1, () => (log.trapLeft = Math.max(0, log.trapLeft - 1 / 60)));
+    run(w, host, HOLD / 2 + 0.1, () => (log.trapLeft = Math.max(0, log.trapLeft - 1 / 60)));
     expect(w.prisons).toHaveLength(0);
     expect(log.fx).toContain('prison-shatter');
   });
@@ -258,7 +261,7 @@ describe('Crystal Prison', () => {
     const w1 = new AbilityWorld();
     cast(w1, hover.host);
     run(w1, hover.host, react + 0.1);
-    expect(hover.log.trapped).toEqual([6]);
+    expect(hover.log.trapped).toEqual([HOLD]);
     const launched = arena({ foe: { heightM: 1.4 } });
     const w2 = new AbilityWorld();
     cast(w2, launched.host);
@@ -274,8 +277,33 @@ describe('Crystal Prison', () => {
     for (let i = 0; i < 20; i++)
       host.hitFighter('me', 'foe', { damage: 50, knockbackMps: 5, heavy: true, strength: 900 }, { x: 1, y: 0 });
     run(w, host, 1);
-    expect(log.trapped).toEqual([6]); // still the one hold, never released early
-    expect(log.trapLeft).toBe(6);
+    expect(log.trapped).toEqual([HOLD]); // still the one hold, never released early
+    expect(log.trapLeft).toBe(HOLD);
+  });
+});
+
+describe('Crystal Shield (owner, 15/12/2026)', () => {
+  const d = PRISMOR_KIT.a4.delivery;
+
+  it('is an arsenal-style stance that lasts exactly as long as Shard Blade', () => {
+    expect(PRISMOR_KIT.a4.id).toBe('crystalShield');
+    if (d.type !== 'arsenal' || PRISMOR_KIT.a1.delivery.type !== 'arsenal') throw new Error('arsenal');
+    expect(d.weapon).toBe('shield');
+    expect(d.durationS).toBe(PRISMOR_KIT.a1.delivery.durationS);
+  });
+
+  it('gives a quick tap shield bash and a heavy shield charge that floors only by weight', () => {
+    const m = CRYSTAL_SHIELD_MOVESET.moves;
+    expect(CRYSTAL_SHIELD_MOVESET.starters).toEqual({ tap: 'shield-bash', heavy: 'shield-charge' });
+    const bash = m['shield-bash']!;
+    const charge = m['shield-charge']!;
+    expect(bash.windupS + bash.activeS).toBeLessThan(0.2); // quick
+    expect(bash.heavy).toBe(false);
+    expect(charge.heavy).toBe(true);
+    expect(charge.lungeMps).toBeGreaterThan(8); // a real rush
+    expect(charge.massScaled?.knockdownRatio).toBe(SHIELD_CHARGE_KNOCKDOWN_RATIO);
+    expect(SHIELD_CHARGE_KNOCKDOWN_RATIO).toBeGreaterThan(1); // slightly heavier opponents still fall
+    expect(SHIELD_CHARGE_KNOCKDOWN_RATIO).toBeLessThan(2); // significantly heavier ones do not
   });
 });
 

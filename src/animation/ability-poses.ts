@@ -1374,26 +1374,26 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.15,
   },
-  // Crystal Prison: both hands raised, then pressed down hard toward the ground in front of him as the crystal climbs.
-  crystalPrison: {
+  // Crystal Shield: the shield arm drawn back, then thrust out as the crystal swells into a wide shield held squarely in front, the rear fist guarding the face.
+  crystalShield: {
     windup: {
-      lean: deg(8),
-      head: deg(-6),
-      armFront: limb(134, 44),
-      armBack: limb(126, 50),
-      legFront: limb(26, -36),
-      legBack: limb(-30, -32),
+      lean: deg(6),
+      head: deg(-4),
+      armFront: limb(30, 110),
+      armBack: limb(44, 116),
+      legFront: limb(24, -36),
+      legBack: limb(-30, -34),
     },
-    tremble: deg(1.4),
+    tremble: deg(1.2),
     release: {
-      lean: deg(-26),
-      head: deg(8),
-      armFront: limb(44, 6),
-      armBack: limb(36, 10),
-      legFront: limb(42, -48),
-      legBack: limb(-38, -36),
+      lean: deg(-14),
+      head: deg(6),
+      armFront: limb(86, 14),
+      armBack: limb(50, 120),
+      legFront: limb(40, -50),
+      legBack: limb(-36, -38),
     },
-    settle: 0.2,
+    settle: 0.25,
   },
   // Crystal Groundstrike: a hand raised, then a deep lunge with the palm planted flat on the floor.
   crystalGroundstrike: {
@@ -2144,25 +2144,26 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.5,
   },
-  // Bisa Bertakung: the free hand cups the poison low, then flings it underhand onto the ground with a scooping, crouching throw.
-  bisaBertakung: {
+  // Belit Akar: sunk low with both palms pressed to the ground, then the hands sweep up and out as the vines are called from the earth.
+  belitAkar: {
     windup: {
-      lean: deg(-26),
-      head: deg(-2),
-      armFront: limb(24, 110),
-      armBack: limb(40, 70),
-      legFront: limb(48, -88),
-      legBack: limb(-26, -78),
+      lean: deg(-34),
+      head: deg(8),
+      armFront: limb(70, 20),
+      armBack: limb(64, 24),
+      legFront: limb(52, -96),
+      legBack: limb(-28, -86),
     },
     release: {
-      lean: deg(-44),
-      head: deg(8),
-      armFront: limb(100, 6),
-      armBack: limb(-20, 60),
-      legFront: limb(56, -92),
-      legBack: limb(-32, -70),
+      lean: deg(-50),
+      head: deg(12),
+      armFront: limb(92, 4),
+      armBack: limb(84, 6),
+      legFront: limb(58, -104),
+      legBack: limb(-30, -92),
     },
-    settle: 0.4,
+    tremble: 0.03,
+    settle: 0.45,
   },
   // Raja Paya: the sabit raised straight overhead in both hands and driven point-first into the ground (release); he holds the plant while the roots spread
   // (a held crouch with a tremble), then the chain is hauled and the sweep is the settle.
@@ -2977,31 +2978,13 @@ export function kamawFlurryPose(
           head: deg(4),
           armFront: limb(96, 2),
           armBack: limb(-120, 4),
-          legFront: limb(66, -62),
-          legBack: limb(-50, -70),
+          legFront: limb(74, -52),
+          legBack: limb(-58, -64),
         },
       ],
       wind: { lean: deg(-34), armFront: limb(-70, 60), armBack: limb(-50, 50) },
       windS: 0.3,
-      hold: (b) => (b === 3 ? 0.5 : 0.18),
-    },
-    // Langkah Payau: low and fast: a short stab, a stab from the other side, then a very low sweeping cut with the leg driven out.
-    langkahPayau: {
-      blows: [
-        { lean: deg(-56), armFront: limb(66, 6), armBack: limb(20, 60) },
-        { lean: deg(-50), armFront: limb(30, 10), armBack: limb(70, 50) },
-        {
-          lean: deg(-76),
-          head: deg(-6),
-          armFront: limb(104, 4),
-          armBack: limb(-40, 40),
-          legFront: limb(84, -20),
-          legBack: limb(-40, -100),
-        },
-      ],
-      wind: { lean: deg(-62), armFront: limb(30, 80), armBack: limb(20, 70) },
-      windS: 0.3,
-      hold: (b) => (b === 2 ? 0.45 : 0.25),
+      hold: (b) => (b === 3 ? 0.6 : 0.18),
     },
     // Showstopper (Stacey): the whole attack is a cartwheel: arms up and legs split, the heels sweeping over (the body itself turns, see the scene's roll).
     showstopper: {
@@ -3023,6 +3006,7 @@ export function kamawFlurryPose(
       hold: () => 0.2,
     },
   };
+  if (abilityId === 'langkahPayau') return langkahPayauPose(base, fl);
   const set = SETS[abilityId] ?? SETS.predatorRush!;
   // A guarding flurry (Goliath's ultimate) rests in a boxer's guard, fists at the chin and the weight forward; while he walks the legs keep the run cycle
   // (a blow's own leg pose would freeze them), and standing still he is planted with one foot back.
@@ -3294,4 +3278,88 @@ export function repulsePose(base: Pose, fired: number, sinceS: number, gapS: num
     head: chambered.head - deg(6) * thrust,
     [thrown]: limb(24 + 64 * thrust, 112 - 106 * thrust),
   };
+}
+
+/**
+ * Langkah Payau (owner, 15/12/2026): a low Silat step, never a still body sliding along the floor. While he travels the legs scissor quickly, the knees stay
+ * bent, the torso sways and the arms swing against the legs; each strike then throws the whole body into it: a lunging stab, a reverse cut across the body
+ * with the back leg stepping through, and a long low sweep with the leg driven out (the scene turns him through a full pivot for it).
+ */
+export function langkahPayauPose(base: Pose, fl: { blow: number; sinceS: number; ageS: number }): Pose {
+  const t = fl.ageS;
+  const stride = Math.sin(t * 19);
+  const sway = Math.sin(t * 9.5);
+  const slide: Pose = {
+    ...base,
+    lean: deg(-54 + 5 * sway),
+    head: deg(-6 + 3 * sway),
+    armFront: limb(24 + 26 * stride, 72 - 8 * stride),
+    armBack: limb(58 - 26 * stride, 66 + 8 * stride),
+    legFront: limb(40 + 26 * stride, -96 - 12 * stride),
+    legBack: limb(-30 - 26 * stride, -92 + 12 * stride),
+  };
+  if (fl.blow < 0) return blendPose(base, slide, ease(Math.min(1, t / 0.12)));
+  const BLOWS: Partial<Pose>[] = [
+    // A lunging stab: the front knee drives forward, the rear leg stretches out behind, the free hand counterbalances.
+    {
+      lean: deg(-66),
+      head: deg(-10),
+      armFront: limb(80, 4),
+      armBack: limb(-34, 60),
+      legFront: limb(74, -68),
+      legBack: limb(-48, -16),
+    },
+    // A reverse cut across the body: the sabit hand swings through, the back leg steps through and the torso turns with it.
+    {
+      lean: deg(-46),
+      head: deg(8),
+      armFront: limb(124, 6),
+      armBack: limb(-60, 50),
+      legFront: limb(22, -58),
+      legBack: limb(-66, -72),
+    },
+    // The sweep: almost on the floor, the cutting arm flat out and the leg driven out the other way.
+    {
+      lean: deg(-78),
+      head: deg(-6),
+      armFront: limb(106, 4),
+      armBack: limb(-44, 40),
+      legFront: limb(86, -18),
+      legBack: limb(-42, -100),
+    },
+  ];
+  const HOLD = [0.25, 0.25, 0.45];
+  const b = Math.min(fl.blow, BLOWS.length - 1);
+  const k = 1 - Math.min(1, Math.max(0, fl.sinceS / HOLD[b]!));
+  return blendPose(slide, { ...slide, ...BLOWS[b]! }, ease(k));
+}
+
+/**
+ * Jerat Rawa (owner, 15/12/2026): the chain is hauled in hand over hand with the weight sat back, then, with the target held, both hands take hold of the
+ * head and pull it down onto a knee that drives up (the thigh high and level, the shin hanging) as he rises onto the standing leg.
+ */
+export function jeratKneePose(base: Pose, pull: { phase: 'haul' | 'strike'; sinceS: number; windupS: number }): Pose {
+  if (pull.phase === 'haul') {
+    const hand = Math.sin(pull.sinceS * 16);
+    return {
+      ...base,
+      lean: deg(10),
+      head: deg(4),
+      armFront: limb(70 + 22 * hand, 60 - 14 * hand),
+      armBack: limb(48 - 22 * hand, 74 + 14 * hand),
+      legFront: limb(30, -34),
+      legBack: limb(-34, -46),
+    };
+  }
+  const k = ease(pull.windupS > 0 ? pull.sinceS / pull.windupS : 1);
+  const knee: Pose = {
+    ...base,
+    lean: deg(-12),
+    head: deg(12),
+    armFront: limb(104, 24),
+    armBack: limb(98, 30),
+    legFront: limb(104, -88),
+    legBack: limb(-4, -8),
+  };
+  return blendPose(jeratKneePose(base, { ...pull, phase: 'haul', sinceS: 0 }), knee, k);
 }

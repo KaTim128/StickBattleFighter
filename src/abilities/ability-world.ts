@@ -148,7 +148,7 @@ export interface AbilityHost {
   /** Hold a target in a scream: for `seconds` it cannot walk toward the caster (`awayX/awayY` is the direction from the caster). Optional. */
   pin?(targetId: string, away: Vec2, seconds: number): void;
   /** Crystal Arsenal: the caster's fists turn to crystal for `durationS` seconds (replacing its unarmed moves). Optional. */
-  arm?(casterId: string, durationS: number, weapon?: 'blades' | 'spear'): void;
+  arm?(casterId: string, durationS: number, weapon?: 'blades' | 'spear' | 'shield'): void;
   /** Mirror Act: the caster becomes a copy of its nearest opponent (see the scene); false if there is nobody to copy. Optional. */
   mirror?(casterId: string, spec: MirrorDelivery): boolean;
   /** Hold a fighter's legs in crystal for `seconds` (0 frees them): no walking, jumping, dodging or flying, and a flier is dragged down. Optional. */
@@ -583,6 +583,10 @@ interface PullAction {
   readonly stopM: number;
   /** What the caster does when the target arrives (Chain Grab's punch), and from which ability. */
   readonly followUp?: AbilityPayload;
+  /** Seconds the arrived target is held while the blow is drawn (see `pull.followWindupS`). */
+  readonly followWindupS?: number;
+  /** How long the blow has been drawing (null until the target arrives). */
+  windupAgeS: number | null;
   readonly followFx?: { readonly def: AbilityDef };
   /** Drag the target to this spot instead of to the caster (Temporal Echo). */
   readonly toPoint?: Vec2;
@@ -2704,6 +2708,8 @@ export class AbilityWorld {
             : 1),
         stopM: payload.pull.stopM,
         ...(payload.pull.followUp ? { followUp: payload.pull.followUp } : {}),
+        ...(payload.pull.followWindupS ? { followWindupS: payload.pull.followWindupS } : {}),
+        windupAgeS: null,
         ageS: 0,
       });
     }
@@ -2804,6 +2810,15 @@ export class AbilityWorld {
     }
   }
 
+  /** A pull the caster is running, for its pose: hauling the target in, or (once it has arrived) drawing the blow, `sinceS` into the `windupS` it takes. */
+  pullOf(casterId: string): { phase: 'haul' | 'strike'; sinceS: number; windupS: number } | null {
+    const a = this.actions.find((x) => x.kind === 'pull' && x.casterId === casterId) as PullAction | undefined;
+    if (!a) return null;
+    return a.windupAgeS === null
+      ? { phase: 'haul', sinceS: a.ageS, windupS: a.followWindupS ?? 0 }
+      : { phase: 'strike', sinceS: a.windupAgeS, windupS: a.followWindupS ?? 0 };
+  }
+
   /** Drag the target toward the caster until it is `stopM` away, stuck, or out of time. */
   private stepPull(a: PullAction, dtS: number, host: AbilityHost): boolean {
     a.ageS += dtS;
@@ -2815,8 +2830,15 @@ export class AbilityWorld {
     const d = Math.hypot(dx, dy);
     const gap = d - a.stopM - target.radiusM;
     if (gap <= 0.05) {
-      // Arrived: the caster's finishing blow (Chain Grab), with its own impact.
+      // Arrived: the caster's finishing blow (Chain Grab), with its own impact. A drawn blow (Jerat Rawa's knee) holds the target still while it comes up.
       if (a.followUp) {
+        if (a.followWindupS) {
+          a.windupAgeS = (a.windupAgeS ?? 0) + dtS;
+          if (a.windupAgeS < a.followWindupS) {
+            host.drive(a.targetId, { x: 0, y: 0 }, 0);
+            return false;
+          }
+        }
         const dir = d > 1e-6 ? { x: -dx / d, y: -dy / d } : { x: 1, y: 0 };
         host.hitFighter(a.casterId, a.targetId, a.followUp, dir);
         host.emit({
@@ -3114,7 +3136,9 @@ export class AbilityWorld {
       damage: a.def.payload.damage * damageFactor,
       knockbackMps: a.def.payload.knockbackMps * knockbackFactor,
       heavy: h.heavy ?? a.def.payload.heavy,
-      ...(h.noFlinch && !upper ? { noFlinch: true } : {}),
+      ...(h.impact ? { impact: h.impact } : {}),
+      // A blow can force a flinch back on (`noFlinch: false`: Pusaran Sabit's finishing slash) or off, over its ability's payload.
+      ...(h.noFlinch !== undefined && !upper ? { noFlinch: h.noFlinch } : {}),
     };
     let any = false;
     for (const f of host.fighters()) {

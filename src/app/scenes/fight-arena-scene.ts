@@ -31,6 +31,7 @@ import {
   devourPose,
   gunSwapPose,
   infectionPose,
+  jeratKneePose,
   judgementPose,
   kamawFlurryPose,
   minionPose,
@@ -4663,10 +4664,13 @@ export class FightArenaScene implements ArenaScene {
       const kl = Math.hypot(kx, ky) || 1;
       // A frenzy buff (Hunting Frenzy, owner 12/11/2026) sharpens the knife.
       const frenzy = attacker.buff;
+      const massRatio = target.def.body.massKg / Math.max(1, attacker.def.body.massKg);
       const strike = {
         damage: a.damage * finalMeleeDamageFactor(frenzy),
-        heavy: a.heavy,
-        knockbackMps: a.knockbackSpeedMps,
+        heavy: a.heavy && (!a.massScaled || massRatio <= a.massScaled.knockdownRatio),
+        knockbackMps: a.massScaled
+          ? a.knockbackSpeedMps * Math.min(1.3, Math.max(0.35, 1 / massRatio))
+          : a.knockbackSpeedMps,
         melee: true,
         impact: a.impact,
         category: a.category,
@@ -6131,6 +6135,8 @@ export class FightArenaScene implements ArenaScene {
       // Kamaw: his flurries follow the blow that has just landed; the beyblade is a tight crouch, the sickle held out.
       const kamawFlurry = this.abilities?.world.flurryOf(f.name);
       if (kamawFlurry) pose = kamawFlurryPose(pose, kamawFlurry, cast.def.id, locomotion);
+      const pulled = cast.def.id === 'jeratRawa' ? this.abilities?.world.pullOf(f.name) : null;
+      if (pulled) pose = jeratKneePose(pose, pulled);
       if (cast.def.id === 'humanSickleBeyblade' && (this.abilities?.world.whirlOf(f.name) || cast.phase === 'windup'))
         pose =
           cast.phase === 'windup'
@@ -6252,6 +6258,7 @@ export class FightArenaScene implements ArenaScene {
       const cast = f.caster?.cast;
       let kind: string | null = null;
       if (f.heldWeapon === 'blades') kind = 'blades';
+      else if (f.heldWeapon === 'shield') kind = 'shield';
       else if (f.buff?.sovereign) kind = 'sovereign';
       if (kind) {
         if (f.weaponKind !== kind) f.weaponForm = 0; // a new crystal grows from nothing
@@ -6290,6 +6297,7 @@ export class FightArenaScene implements ArenaScene {
           : prisonD?.type === 'legTrap'
             ? Math.min(0.9, (prison.ageS / prisonD.reactS) * 0.9)
             : 0;
+      if (prisonD) f.view.legTrapVines = prisonD.type === 'legTrap' && prisonD.style === 'vines';
       f.view.legTrap += (legTarget - f.view.legTrap) * smoothing(legTarget > f.view.legTrap ? 12 : 30, frameDtS);
       // The Sovereign forms in stages: crystal gathers during the wind-up, the suit snaps whole when the buff begins.
       const sovereignCast = cast?.def.id === 'crystalSovereign' && f.caster ? cast : null;
@@ -6351,6 +6359,10 @@ export class FightArenaScene implements ArenaScene {
         // Pusaran Sabit: three quick turns, then he plants for the slash.
         const a = kamawSpin.ageS;
         f.view.spinAngle = a > 0.1 && a < 1.25 ? ((a - 0.1) / 1.15) * 3 * Math.PI * 2 : 0;
+      } else if (kamawSpin && f.caster?.cast?.def.id === 'langkahPayau') {
+        // Langkah Payau: he pivots right round into the low sweep.
+        const a = kamawSpin.ageS;
+        f.view.spinAngle = a > 0.95 && a < 1.4 ? ((a - 0.95) / 0.45) * Math.PI * 2 : 0;
       } else if (kamawSpin && f.caster?.cast?.def.id === 'crescentExecution') {
         // Crescent Execution: a full turn one way, then a full turn back.
         const a = kamawSpin.ageS;

@@ -5,7 +5,7 @@ import type { AttackDef } from '../../combat/attacks';
  * Shard Blade (Prismor, owner 22/11/2026): for a few seconds two crystal swords grow straight out of his hands. While they last the
  * blade moves replace his unarmed taps and heavy. The taps are a five-blow dual-sword combo; the fifth blow turns his back hand into a
  * sharp crystal blade and lands a powerful punch. The heavy swells his front hand into a massive crystal hammer and slams it down.
- * Every blow counts only when it touches a body (`contact`). Values are PROVISIONAL (OQ-05).
+ * Every blow counts only when it touches a body (`contact`). Damage raised about 25% on 15/12/2026 (owner). Values are PROVISIONAL (OQ-05).
  */
 export interface ShardBladeMoveset {
   readonly moves: Readonly<Record<string, AttackDef>>;
@@ -36,7 +36,7 @@ export const SHARD_BLADE_MOVESET: ShardBladeMoveset = {
       reachM: 1.4,
       hitRadiusM: 0.5,
       strength: 700,
-      damage: 26,
+      damage: 32,
       heavy: false,
       knockbackSpeedMps: 3,
       moveFactor: 0.6,
@@ -58,7 +58,7 @@ export const SHARD_BLADE_MOVESET: ShardBladeMoveset = {
       reachM: 1.4,
       hitRadiusM: 0.5,
       strength: 760,
-      damage: 24,
+      damage: 38,
       heavy: false,
       knockbackSpeedMps: 3.4,
       moveFactor: 0.6,
@@ -80,7 +80,7 @@ export const SHARD_BLADE_MOVESET: ShardBladeMoveset = {
       reachM: 1.45,
       hitRadiusM: 0.55,
       strength: 820,
-      damage: 28,
+      damage: 35,
       heavy: false,
       knockbackSpeedMps: 4.5,
       moveFactor: 0.5,
@@ -124,7 +124,7 @@ export const SHARD_BLADE_MOVESET: ShardBladeMoveset = {
       reachM: 1.55,
       hitRadiusM: 0.55,
       strength: 1000,
-      damage: 44,
+      damage: 56,
       heavy: false,
       knockbackSpeedMps: 11,
       moveFactor: 0.4,
@@ -146,7 +146,7 @@ export const SHARD_BLADE_MOVESET: ShardBladeMoveset = {
       reachM: 1.3,
       hitRadiusM: 0.9,
       strength: 1400,
-      damage: 72,
+      damage: 90,
       heavy: true,
       knockbackSpeedMps: 12,
       moveFactor: 0.15,

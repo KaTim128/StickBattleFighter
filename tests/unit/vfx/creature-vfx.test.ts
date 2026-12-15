@@ -44,7 +44,7 @@ describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has i
       .map((v) => (v as { vfx: string }).vfx);
     expect(new Set(ids).size).toBe(ids.length);
     expect(VESPER_KIT.a1.look?.flight?.bat).toBe(true);
-    expect(RAWA_KIT.a4.look?.flight?.spore).toBe(true);
+    expect(RAWA_KIT.a4.vfx).toBe('belit-akar');
     expect(RAWA_KIT.a1.look?.steelChain).toBe(true);
     expect(RAWA_KIT.a3.look?.steelChain).toBe(true);
   });
@@ -68,7 +68,6 @@ describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has i
       fx('belati-rantai', 'impact', { radiusM: 0.8 }),
       fx('pusaran-sabit', 'impact', { radiusM: 0.7 }),
       fx('jerat-rawa', 'impact'),
-      fx('bisa-bertakung', 'impact'),
       fx('langkah-payau', 'impact'),
       fx('raja-paya', 'impact', { radiusM: 5.5 }),
     ]) {

@@ -162,7 +162,7 @@ export function drawBatSwarm(
   g.circle(core.x, core.y, radiusM * 0.3).fill({ color: pal.hot, alpha: 0.14 });
 }
 
-/** Bisa Bertakung's glob: a drifting cluster of glowing spores that swirl round a soft toxic core and shed flecks that sink. */
+/** A poison glob: a drifting cluster of glowing spores that swirl round a soft toxic core and shed flecks that sink. */
 export function drawSporeBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, t: number): void {
   const c = iso(p.x, p.y, bz);
   g.circle(c.x, c.y, 0.3).fill({ color: pal.deep, alpha: 0.2 });
@@ -180,43 +180,6 @@ export function drawSporeBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, 
     const d = iso(q.x + Math.sin(t * 4 + i * 2) * 0.12, q.y + Math.cos(t * 3 + i) * 0.12, bz - (1 - k) * 0.25);
     g.circle(d.x, d.y, 0.045 * k).fill({ color: pal.bright, alpha: 0.5 * k });
   });
-}
-
-/** Bisa Bertakung's pool: slow lobes of toxic liquid turning on the floor, a swirling arm, and bubbles that rise and pop. */
-export function drawToxicPool(f: Graphics, g: Graphics, c: Cloud, pal: Pal, t: number): void {
-  const life = Math.min(1, (1 - c.ageS / c.lifeS) * 3);
-  const rad = c.radiusM * Math.min(1, c.ageS / 0.6);
-  f.circle(c.x, c.y, rad).fill({ color: pal.deep, alpha: 0.2 * life });
-  f.circle(c.x, c.y, rad).stroke({ width: 0.05, color: pal.hot, alpha: 0.4 * life });
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * TAU + t * 0.45 * (i % 2 ? 1 : -1);
-    const r = rad * (0.4 + 0.15 * Math.sin(t * 0.8 + i));
-    f.circle(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, rad * (0.36 + 0.05 * Math.sin(t + i * 2))).fill({
-      color: i % 2 ? pal.hot : pal.deep,
-      alpha: 0.15 * life,
-    });
-  }
-  for (let arm = 0; arm < 2; arm++) {
-    const pts: { x: number; y: number }[] = [];
-    for (let i = 0; i < 16; i++) {
-      const u = i / 15;
-      const a = arm * Math.PI + t * 0.9 + u * 3.4;
-      pts.push({ x: c.x + Math.cos(a) * rad * (0.15 + 0.8 * u), y: c.y + Math.sin(a) * rad * (0.15 + 0.8 * u) });
-    }
-    for (let i = 1; i < pts.length; i++)
-      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y)
-        .lineTo(pts[i]!.x, pts[i]!.y)
-        .stroke({ width: 0.14 * (1 - i / 18), color: pal.bright, alpha: 0.22 * life, cap: 'round' });
-  }
-  for (let i = 0; i < 9; i++) {
-    const cyc = (t * 0.45 + i * 0.37) % 1;
-    const a = i * 2.4;
-    const r = rad * (0.15 + ((i * 0.29) % 0.75));
-    const p = iso(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, cyc * 0.9);
-    const pop = cyc > 0.92 ? 1 + (cyc - 0.92) * 20 : 1;
-    g.circle(p.x, p.y, 0.05 * pop).stroke({ width: 0.012, color: pal.core, alpha: (cyc > 0.92 ? 0.3 : 0.7) * life });
-    g.circle(p.x - 0.015, p.y - 0.015, 0.012).fill({ color: 0xffffff, alpha: 0.6 * life });
-  }
 }
 
 /**
@@ -614,21 +577,6 @@ export class CreatureFx {
             size: 1,
             stab: 0,
             pal: pal ?? SWAMP_PAL,
-          });
-        break;
-      case 'bisa-bertakung':
-        if (fx.kind === 'impact')
-          this.mark({
-            kind: 'sporebloom',
-            x: fx.x,
-            y: fx.y,
-            z: 0.3,
-            dx: 0,
-            dy: 0,
-            lifeS: 1.2,
-            size: 1.3,
-            stab: 0,
-            pal: pal ?? TOXIC_PAL,
           });
         break;
       case 'raja-paya':

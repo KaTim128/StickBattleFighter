@@ -426,7 +426,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   // Prismor: a crystal specialist. Arms himself first, slides in, traps legs and splits the ground under a pinned foe, fans shards from range.
   'prismor-ai': {
     style:
-      'Street fighter with a grown armoury: grows a weapon, slides in, pins the legs, splits the ground under them, shards from range, Sovereign in a brawl.',
+      'Street fighter with a grown armoury: grows a weapon, slides in, raises the shield to bash and charge, splits the ground under them, shards from range, Sovereign in a brawl.',
     preferredRangeM: [1.4, 3.4],
     movement: 'direct',
     meleeBias: 0.55,
@@ -438,10 +438,10 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a1: { role: 'buff', minM: 0, maxM: 5, weight: 1.3 },
       a2: { role: 'gapClose', minM: 2.5, maxM: 7.5, weight: 1.1 },
       a3: { role: 'poke', minM: 2.5, maxM: 8, weight: 1.1 },
-      a4: { role: 'control', minM: 1.5, maxM: 6, weight: 1.2 },
+      a4: { role: 'buff', minM: 0, maxM: 5, weight: 1.2 }, // Crystal Shield: raised for a bash and charge, or to shrug off a ranged exchange
       ult: { role: 'buff', minM: 0, maxM: 6, weight: 1.2 },
     },
-    combos: [['a4', 'a1']],
+    combos: [],
   },
   // Titan: an aggressive brute. Walks straight in, blocks rather than dodges, charges anyone who
   // keeps away, smashes, grabs and slams; Rampage Mode early in the fight or when hurt.

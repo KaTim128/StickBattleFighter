@@ -1051,6 +1051,17 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('bandpass', 4800, 2400, 0.2, 0.3, 2.4),
   ],
   'volley-hit': [tone('triangle', 3300, 2400, 0.06, 0.28), noise('highpass', 7200, 5000, 0.05, 0.3, 1.2)],
+  // Crystal Shield (15/12/2026): the shield grows with a bright crystal swell, and rams with a dull heavy crack.
+  'shield-form': [
+    tone('triangle', 900, 1900, 0.35, 0.18),
+    noise('bandpass', 1500, 3200, 0.3, 0.2, 2),
+    tone('sine', 110, 190, 0.3, 0.2),
+  ],
+  'shield-ram': [
+    tone('square', 140, 55, 0.2, 0.4),
+    noise('bandpass', 1200, 500, 0.2, 0.4, 1.6),
+    tone('triangle', 2200, 900, 0.22, 0.2, 0.02),
+  ],
   'prison-grow': [
     tone('sine', 62, 150, 0.6, 0.32),
     noise('lowpass', 420, 950, 0.6, 0.36, 0.8, 0, { attack: 0.25 }),
@@ -1516,6 +1527,13 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     tone('sine', 60, 160, 1.0, 0.3),
     noise('bandpass', 600, 1600, 1.0, 0.2, 2.2, 0, { attack: 0.6, flutter: 16 }),
   ],
+  // Belit Akar (15/12/2026): vines creeping up out of the ground, closing, and gripping.
+  'vine-creep': [
+    tone('sine', 70, 120, 0.5, 0.16),
+    noise('bandpass', 700, 1500, 0.5, 0.14, 2.4, 0, { attack: 0.2, flutter: 10 }),
+  ],
+  'vine-grow': [noise('bandpass', 900, 2000, 0.45, 0.2, 2, 0, { flutter: 22 }), tone('triangle', 180, 320, 0.4, 0.08)],
+  'vine-bind': [tone('sawtooth', 140, 70, 0.25, 0.18), noise('bandpass', 600, 300, 0.22, 0.26, 1.8)],
   'akar-roar': [noise('bandpass', 900, 500, 1.2, 0.3, 1.4, 0, { flutter: 20 }), tone('sawtooth', 90, 70, 1.2, 0.22)],
   'belati-whirl': [noise('bandpass', 1200, 2600, 0.5, 0.26, 1.4, 0, { flutter: 18 }), tone('sine', 220, 520, 0.5, 0.1)],
   'belati-slash': [

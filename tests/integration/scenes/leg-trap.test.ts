@@ -9,11 +9,11 @@ import { initPhysics } from '../../../src/physics/physics-world';
 const STEP = 1 / 60;
 
 /**
- * R0.2 regression: Crystal Prison was dead in the real game after 2a2034a removed `trap`,
+ * R0.2 regression: the leg trap (then Crystal Prison) was dead in the real game after 2a2034a removed `trap`,
  * `legTrapState` and `standable` from SceneAbilities, while the unit tests (which use a fake host) stayed green.
  * This drives the real FightArenaScene.
  */
-describe('Crystal Prison in the real scene (R0.2)', () => {
+describe("Leg trap in the real scene (R0.2; now Rawa's Belit Akar, the vines of the old Crystal Prison)", () => {
   beforeAll(async () => {
     await initPhysics();
   });
@@ -26,7 +26,7 @@ describe('Crystal Prison in the real scene (R0.2)', () => {
       intents,
       () => ({ width: 1280, height: 720 }),
       false,
-      { player: 'prismor' },
+      { player: 'rawa' },
     );
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);

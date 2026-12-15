@@ -1811,6 +1811,45 @@ const STRIKES = {
     },
   ),
 
+  // Crystal Shield bash: the shield arm cocked back at the shoulder, the weight on the rear leg, then driven straight out with the body behind it.
+  'prism.shield-bash': strike(
+    {
+      lean: deg(6),
+      head: deg(-4),
+      armFront: limb(40, 100),
+      armBack: limb(30, 120),
+      legFront: limb(20, -30),
+      legBack: limb(-34, -40),
+    },
+    {
+      lean: deg(-22),
+      head: deg(8),
+      armFront: limb(96, 8),
+      armBack: limb(40, 130),
+      legFront: limb(54, -62),
+      legBack: limb(-36, -20),
+    },
+  ),
+  // Crystal Shield charge: crouched behind the shield with the shoulder dropped, then driving off the rear leg with the shield out in front and the body flat.
+  'prism.shield-charge': strike(
+    {
+      lean: deg(-26),
+      head: deg(6),
+      armFront: limb(70, 90),
+      armBack: limb(40, 110),
+      legFront: limb(54, -92),
+      legBack: limb(-30, -84),
+    },
+    {
+      lean: deg(-52),
+      head: deg(14),
+      armFront: limb(100, 6),
+      armBack: limb(60, 40),
+      legFront: limb(70, -50),
+      legBack: limb(-60, -10),
+    },
+  ),
+
   // ---- Standard kicks (shared default: a plain, readable version of each).
   'std.front-kick': strike(
     { lean: deg(8), legFront: limb(80, -115), armFront: limb(70, 110), armBack: limb(50, 130) },

@@ -17,7 +17,7 @@ import { arcPath } from '../rendering/arc-path';
 import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
-import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt, drawToxicPool } from './creature-vfx';
+import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt } from './creature-vfx';
 import { drawPylons, drawSiegeCharge, gearProjectile, type PylonView, type SiegeCharge } from './gear-vfx';
 import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
 import { drawInk } from './ink-vfx';
@@ -1744,10 +1744,6 @@ export class AbilityVfx {
       const pal = c.def.look?.palette ?? FIRE;
       if (c.mine) {
         this.landmine(f, g, c, t);
-        continue;
-      }
-      if (c.def.vfx === 'bisa-bertakung') {
-        drawToxicPool(f, g, c, pal, t);
         continue;
       }
       const life = Math.min(1, (1 - c.ageS / c.lifeS) * 3);

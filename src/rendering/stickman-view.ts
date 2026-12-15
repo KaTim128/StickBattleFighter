@@ -220,6 +220,8 @@ export class StickmanView {
   volt = 0;
   /** 0..1 how far crystal has grown round both legs (Crystal Prison). */
   legTrap = 0;
+  /** The leg trap is swamp vines (Rawa's Belit Akar) rather than crystal. */
+  legTrapVines = false;
   /** Shard Blade's two transformed strikes: the crystal piercing punch (`finale`) and the crystal hammer slam (`hammer`), and how far through (0..1). */
   /** Ink Spear: how far the brush has grown into a spear (0..1). */
   spearForm = 0;
@@ -2453,6 +2455,10 @@ export class StickmanView {
   private drawLegTrap(s: ReturnType<typeof solveSkeleton>, form: number): void {
     const g = this.status;
     const w = this.look.limbWidthM;
+    if (this.legTrapVines) {
+      this.drawLegVines(s, form);
+      return;
+    }
     const SPIKES = 8;
     for (const leg of [s.legBack, s.legFront]) {
       const knee = leg[1]!;
@@ -2493,6 +2499,58 @@ export class StickmanView {
           alpha: 0.95,
           join: 'round',
         });
+      }
+    }
+  }
+
+  /**
+   * Belit Akar: swamp vines climb out of the ground and spiral up each shin, thickening and tightening as `form` rises to 1. Each vine is a polyline
+   * wound round the leg (a sine across the shin), dark green with a lighter lit edge and a few small leaves; a dark knot at the floor marks where they root.
+   */
+  private drawLegVines(s: ReturnType<typeof solveSkeleton>, form: number): void {
+    const g = this.status;
+    const w = this.look.limbWidthM;
+    const VINES = 3;
+    for (const leg of [s.legBack, s.legFront]) {
+      const knee = leg[1]!;
+      const foot = leg[2]!;
+      const dx = knee.x - foot.x;
+      const dy = knee.y - foot.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy;
+      const ny = ux;
+      g.ellipse(foot.x, foot.y, w * 3.4, w * 1.2).fill({ color: 0x142414, alpha: 0.55 * form });
+      for (let v = 0; v < VINES; v++) {
+        const phase = (v / VINES) * Math.PI * 2;
+        const reach = len * 1.15 * form; // how far up the leg this vine has climbed
+        const steps = 14;
+        const pts: number[] = [];
+        for (let i = 0; i <= steps; i++) {
+          const k = i / steps;
+          const along = reach * k;
+          const wind = Math.sin(k * Math.PI * 3.2 + phase) * w * (1.35 - 0.35 * k);
+          pts.push(foot.x + ux * along + nx * wind, foot.y + uy * along + ny * wind);
+        }
+        g.poly(pts, false).stroke({
+          width: w * 0.62,
+          color: 0x1c3a14,
+          alpha: 0.95 * form,
+          cap: 'round',
+          join: 'round',
+        });
+        g.poly(pts, false).stroke({ width: w * 0.26, color: 0x7fb53a, alpha: 0.9 * form, cap: 'round', join: 'round' });
+        // Leaves along the climb.
+        for (let i = 3; i < steps; i += 4) {
+          const lx = pts[i * 2]!;
+          const ly = pts[i * 2 + 1]!;
+          const side = (i + v) % 2 === 0 ? 1 : -1;
+          g.ellipse(lx + nx * w * 0.7 * side, ly + ny * w * 0.7 * side, w * 0.5, w * 0.24).fill({
+            color: 0x9bd04e,
+            alpha: 0.9 * form,
+          });
+        }
       }
     }
   }

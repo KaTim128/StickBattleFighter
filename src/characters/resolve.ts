@@ -36,6 +36,8 @@ export const STRIKE_STATES: ReadonlySet<AnimationState> = new Set<AnimationState
   'BladeThrust',
   'BladeFinale',
   'BladeHammer',
+  'ShieldBash',
+  'ShieldCharge',
   'Jab',
   'HeavyAttack',
   'StraightPunch',

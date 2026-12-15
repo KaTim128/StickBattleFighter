@@ -17,6 +17,8 @@
     "BladeThrust": "prism.blade-thrust",
     "BladeFinale": "prism.blade-finale",
     "BladeHammer": "prism.hammer",
+    "ShieldBash": "prism.shield-bash",
+    "ShieldCharge": "prism.shield-charge",
     "HeavyAttack": "prism.crush"
   }
 }

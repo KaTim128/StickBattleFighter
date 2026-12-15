@@ -46,7 +46,7 @@ describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
       'belatiRantai',
       'pusaranSabit',
       'jeratRawa',
-      'bisaBertakung',
+      'belitAkar',
       'langkahPayau',
       'rajaPaya',
     ]);
@@ -54,7 +54,7 @@ describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
       'projectile',
       'flurry',
       'projectile',
-      'projectile',
+      'legTrap',
       'flurry',
       'nova',
     ]);
@@ -115,18 +115,14 @@ describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
     expect(d.type === 'projectile' && d.arcRad).toBeFalsy(); // flat along the floor, unlike Belati Rantai's wide circle
   });
 
-  it('Bisa Bertakung: leaves a pool that slows to 60 % and poisons whoever stands in it, for 6 s', () => {
+  it('Belit Akar: vines wrap the legs like a crystal prison; a jump in the forming window avoids them', () => {
     const d = kit.a4.delivery;
-    if (d.type !== 'projectile') throw new Error('projectile');
-    expect(d.cloud?.lifeS).toBe(6);
-    expect(d.cloud?.fog?.speedFactor).toBe(0.6);
-    expect(d.cloud?.fog?.chipDps).toBeGreaterThan(0);
-    expect(d.cloud?.fog?.stackAfterS).toBeLessThan(2);
-    const { fog, h } = setup(7);
-    const w = new AbilityWorld();
-    w.release('me', kit.a4, aim, h);
-    run(w, h, 2.5);
-    expect(fog.some((f) => f.id === 'foe' && f.speedFactor === 0.6)).toBe(true);
+    if (d.type !== 'legTrap') throw new Error('legTrap');
+    expect(d.style).toBe('vines');
+    expect(d.reactS).toBeGreaterThanOrEqual(0.4); // long enough to jump clear
+    expect(d.holdS).toBeGreaterThan(0);
+    expect(kit.a4.payload.damage).toBe(0);
+    expect(kit.a4.description).not.toMatch(/crystal/i);
   });
 
   it('Langkah Payau: untouchable at the start, steered, two strikes then a low sweep that knocks down', () => {
