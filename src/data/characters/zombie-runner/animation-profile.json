@@ -1,0 +1,9 @@
+{
+  "id": "zombie-runner-animation",
+  "extends": "zombie-animation",
+  "states": {
+    "Idle": "proc.idle.reacher",
+    "FightingStance": "proc.idle.reacher",
+    "Turn": "proc.idle.reacher"
+  }
+}

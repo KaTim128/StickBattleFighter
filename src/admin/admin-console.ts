@@ -35,6 +35,8 @@ import {
   abilityRows,
   filterAbilities,
   filterFighters,
+  ROSTER_GROUPS,
+  rosterGroupOf,
 } from './directory';
 import { CATEGORY_HELP, WORKSPACE_HELP } from './help-text';
 import { PublishGate, TokenBox } from './publish-gate';
@@ -901,11 +903,28 @@ export class AdminConsole {
     const list = el('div', 'ac-dir-list');
     const draw = (): void => {
       list.replaceChildren();
-      const hits = filterFighters(fighters, this.fighterQuery);
+      // Grouped: the playable roster first, then the minions and summoned creatures, each keeping the game's own order within its group.
+      const hits = ROSTER_GROUPS.flatMap((grp) =>
+        filterFighters(fighters, this.fighterQuery).filter((f) => rosterGroupOf(f.type) === grp.id),
+      );
       if (!hits.length) list.append(el('p', 'ac-line ac-small', 'No fighter matches.'));
+      let group = '';
       for (const f of hits) {
+        const g = rosterGroupOf(f.type);
+        if (g !== group) {
+          group = g;
+          const title = ROSTER_GROUPS.find((x) => x.id === g)!.title;
+          const head = el(
+            'h3',
+            'ac-roster-head',
+            `${title} (${hits.filter((h) => rosterGroupOf(h.type) === g).length})`,
+          );
+          head.dataset.group = g;
+          list.append(head);
+        }
         const row = el('div', 'ac-row ac-item ac-fighter-row');
         row.dataset.fighter = f.id;
+        row.dataset.group = g;
         const count = f.kit ? Object.keys(f.kit).filter((k) => k === 'ult' || /^a\d$/.test(k)).length : 0;
         const text = el('span', 'ac-grow');
         text.append(el('strong', '', f.name), el('div', 'ac-small', `${f.id}${count ? ` · ${count} abilities` : ''}`));

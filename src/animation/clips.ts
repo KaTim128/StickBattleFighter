@@ -59,6 +59,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.kungfu',
   'proc.idle.cheer',
   'proc.idle.prowl',
+  'proc.idle.reacher',
   'proc.walk',
   'proc.run',
   'proc.air.rise',

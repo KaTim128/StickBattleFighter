@@ -40,7 +40,14 @@ export interface SearchEntry {
 }
 
 export interface SearchInputs {
-  readonly fighters: readonly { id: string; name: string; role?: string; kit: AbilityKit | null }[];
+  readonly fighters: readonly {
+    id: string;
+    name: string;
+    role?: string;
+    kit: AbilityKit | null;
+    /** What kind of character this is, so playable fighters are kept apart from minions and summoned creatures (owner, 14/12/2026). */
+    type?: string;
+  }[];
   readonly modes: readonly { id: string; title: string; category: string }[];
   readonly arenas: readonly { id: string; name: string }[];
   readonly settings: readonly { id: string; label: string; group: string; category: CategoryId }[];

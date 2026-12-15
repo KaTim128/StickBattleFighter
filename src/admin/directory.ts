@@ -98,3 +98,15 @@ export function filterFighters<T extends { id: string; name: string; role?: stri
     return words.every((w) => hay.includes(w));
   });
 }
+
+/** The admin roster's categories, in the order shown (owner, 14/12/2026: playable fighters apart from minions and summoned creatures). */
+export const ROSTER_GROUPS = [
+  { id: 'fighter', title: 'Playable fighters' },
+  { id: 'summon', title: 'Minions and summoned creatures' },
+  { id: 'other', title: 'Training and other characters' },
+] as const;
+
+/** Which roster category a character type belongs to. */
+export function rosterGroupOf(type: string | undefined): (typeof ROSTER_GROUPS)[number]['id'] {
+  return type === 'fighter' ? 'fighter' : type === 'summon' ? 'summon' : 'other';
+}

@@ -421,6 +421,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const visionVeil = new VisionVeil(document.body);
   const aimHint = new AimHint(document.body);
   const fightIntro = new FightIntro(document.body);
+  /**
+   * Heavy one-off work (reading portraits back from the GPU) must never run while 3, 2, 1, FIGHT is on screen: a stall there stretches one count
+   * to twice the others (owner, 14/12/2026: the words must stay one second apart). Jobs queued here run on the first frame after the countdown.
+   */
+  const afterIntro: (() => void)[] = [];
+  const countdownOn = (): boolean =>
+    (scene instanceof FightArenaScene && scene.introState !== null) || fightIntro.active;
+  const whenCountdownOver = (job: () => void): void => {
+    if (countdownOn()) afterIntro.push(job);
+    else job();
+  };
   let lastControlsMs = performance.now();
   const desktop = new DesktopInput(intents, {
     bindings: () => settings.bindings,
@@ -959,6 +970,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         // If the clip has not loaded yet, a synthesised hit marks FIGHT instead.
         // One clock (owner, 13/12/2026): each word is cut from the clip and started on the frame its text appears.
         const began = fightIntro.update(scene.introState);
+        if (afterIntro.length > 0 && !countdownOn()) for (const job of afterIntro.splice(0)) job();
         if (began && began !== 'done' && began !== 'lead-in') {
           const slice = COUNTDOWN_WORD_SLICES[began];
           const heard = sound.playClipSlice(countdown.ready, slice.startS, slice.durS, FIGHT_COUNTDOWN.level);
@@ -1426,6 +1438,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         fighters: adminCharacters(lib).map((c) => ({
           id: c.id,
           name: c.displayName,
+          type: c.characterType,
           kit: c.abilityKit && ABILITY_KITS[c.abilityKit] ? kitWithOverrides(c.id, ABILITY_KITS[c.abilityKit]!) : null,
         })),
         modes: MODES.map((m) => ({ id: m.id, title: m.title, category: m.category })),
@@ -2207,8 +2220,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     }
   };
   front.showStance = (id) => void drawStripsFor([id]);
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => void drawPortraits(), { timeout: 1500 });
-  else setTimeout(() => void drawPortraits(), 300);
+  // Held back until the countdown is over: this is the biggest single stall the page makes (every fighter read back from the GPU).
+  if (typeof requestIdleCallback === 'function')
+    requestIdleCallback(() => whenCountdownOver(() => void drawPortraits()), { timeout: 1500 });
+  else setTimeout(() => whenCountdownOver(() => void drawPortraits()), 300);
   // Fullscreen from the very first tap, click or key, on the title screen and everywhere after
   // (owner, 13/11/2026); asked again on any input if it was ever lost.
   if (fullscreenWanted) keepFullscreen();

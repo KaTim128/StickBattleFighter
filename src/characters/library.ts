@@ -235,6 +235,7 @@ import zombieBruteEffects from '../data/characters/zombie-brute/effects.json';
 import zombieBruteMoveset from '../data/characters/zombie-brute/moveset.json';
 import zombieBruteStats from '../data/characters/zombie-brute/stats.json';
 import zombieRunnerAi from '../data/characters/zombie-runner/ai.json';
+import zombieRunnerAnimation from '../data/characters/zombie-runner/animation-profile.json';
 import zombieRunnerCharacter from '../data/characters/zombie-runner/character.json';
 import zombieRunnerEffects from '../data/characters/zombie-runner/effects.json';
 import zombieRunnerMoveset from '../data/characters/zombie-runner/moveset.json';
@@ -319,6 +320,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaAnimation,
     ripperAnimation,
     zombieAnimation,
+    zombieRunnerAnimation,
     necroAnimation,
     shroudAnimation,
     vexorisAnimation,

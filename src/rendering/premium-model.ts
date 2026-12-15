@@ -210,6 +210,22 @@ export const MAGMA: PremiumPalette = {
  * painted three-tone body, the armour set with glowing seams, element core, veins and glowing
  * hands), themed to the fighter. Keyed by body style (no character names in shared code).
  */
+/** Where along the spine (0 = hips, 1 = shoulders) a torn-in-half body ends, and the uneven teeth of that tear: [across the body from -1 to 1, how far down it bites]. */
+const TORN_EDGE_K = 0.3;
+const TORN_TEETH: readonly (readonly [number, number])[] = [
+  [-1, 0.02],
+  [-0.78, 0.15],
+  [-0.62, 0.04],
+  [-0.38, 0.24],
+  [-0.18, 0.07],
+  [0.02, 0.19],
+  [0.2, 0.0],
+  [0.4, 0.22],
+  [0.58, 0.06],
+  [0.8, 0.17],
+  [1, 0.03],
+];
+
 export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   // Titan (owner, 13/11/2026: "recreate Titan exactly like the image"): a dark grey mannequin
   // brawler with thick black outlines. Big ball shoulders, ball knees and a ball at the pelvis, a
@@ -2914,6 +2930,11 @@ export class PremiumModel {
   }
 
   /** Where the hover lifts the figure when standing (render only). */
+  /** A torn-in-half body has no legs to stand on: its torn edge rests on the floor. */
+  get torsoOnly(): boolean {
+    return !!this.skin.noLegs;
+  }
+
   get hoverM(): number {
     return this.skin.hoverM ?? 0;
   }
@@ -3891,7 +3912,7 @@ export class PremiumModel {
     const brute = m > 1.2 && !this.skin.heavyBuild;
     const chestK = m === 0 ? 0.9 : 1;
     // A heavy build's back is one smooth hump: no shoulder point sticking out behind the neck.
-    const prof: [number, number][] = this.skin.heavyBuild
+    const fullProf: [number, number][] = this.skin.heavyBuild
       ? [
           [-0.12, 0.5],
           [0.0, 0.8],
@@ -3927,6 +3948,11 @@ export class PremiumModel {
             [1.05, 1.02 + 0.1 * (chestK - 1)],
             [1.09, 0.8],
           ];
+    // Torn in half (owner, 14/12/2026): the body ends at the ribs, along a ragged, uneven tear, not a clean cut or a stump of hips.
+    const tornAt = TORN_EDGE_K;
+    const prof: [number, number][] = this.skin.noLegs
+      ? [[tornAt, 0.86 * (m === 0 ? 0.95 : 1)], ...fullProf.filter(([k]) => k > tornAt)]
+      : fullProf;
     const outline = (grow: number): number[] => {
       const left: number[] = [];
       const right: number[] = [];
@@ -3938,7 +3964,17 @@ export class PremiumModel {
       }
       const r: number[] = [];
       for (let i = 0; i < right.length; i += 2) r.push(right[i]!, right[i + 1]!);
-      return [...left, ...r];
+      if (!this.skin.noLegs) return [...left, ...r];
+      // The ragged lower edge, walked from the far flank to the near one: uneven teeth of different depths and widths.
+      const teeth: number[] = [];
+      const first = prof[0]![1] * w + grow;
+      for (let i = 0; i < TORN_TEETH.length; i++) {
+        const [across, depth] = TORN_TEETH[i]!;
+        const p = lerp(base, top, tornAt - depth);
+        const n = across * (first + 0.04 * w);
+        teeth.push(p.x - u.nx * n, p.y - u.ny * n);
+      }
+      return [...left, ...r, ...teeth];
     };
     const fwd = u.nx >= 0 ? 1 : -1; // toward +x (the front)
     // Points on the torso in its own frame: k along the spine, n across it toward the front.
@@ -3967,22 +4003,42 @@ export class PremiumModel {
     g.poly(outline(this.ow * 0.32)).fill(this.c(this.P.outline));
     g.poly(outline(0)).fill(this.c(this.P.skin));
     if (this.skin.noLegs) {
-      // Torn in half: a ragged stump below the hips, the raw dark flesh showing inside it.
-      const stump = (reach: number, grow: number): number[] => {
-        const pts: number[] = [];
-        for (let i = 0; i <= 6; i++) {
-          const t = i / 6;
-          const half = (0.52 * (1 - 2 * t) + grow * Math.sign(0.5 - t)) * w;
-          const drop = (reach + 0.2 * (i % 2) + 0.06 * Math.sin(i * 2.1)) * w;
-          pts.push(base.x + u.nx * half - u.ux * drop, base.y + u.ny * half - u.uy * drop);
-        }
-        pts.push(base.x - u.nx * w * 0.6 + u.ux * w * 0.2, base.y - u.ny * w * 0.6 + u.uy * w * 0.2);
-        pts.push(base.x + u.nx * w * 0.6 + u.ux * w * 0.2, base.y + u.ny * w * 0.6 + u.uy * w * 0.2);
-        return pts;
-      };
-      g.poly(stump(0.3, 0.1)).fill(this.c(this.P.outline));
-      g.poly(stump(0.26, 0)).fill(this.c(this.P.skinShade));
-      g.poly(stump(0.14, -0.14)).fill(0x3a2220);
+      // The torn face: dark raw flesh just inside the ragged edge, a few pale rib tips poking out of it and ragged strands hanging below it.
+      const flesh = TORN_TEETH.map(([across, depth]) => {
+        const p = lerp(base, top, tornAt - depth + 0.09 + 0.05 * Math.abs(across));
+        const n = across * (prof[0]![1] * w + 0.04 * w) * 0.92;
+        return [p.x - u.nx * n, p.y - u.ny * n] as const;
+      });
+      const edge = TORN_TEETH.map(([across, depth]) => {
+        const p = lerp(base, top, tornAt - depth);
+        const n = across * (prof[0]![1] * w + 0.04 * w);
+        return [p.x - u.nx * n, p.y - u.ny * n] as const;
+      });
+      g.poly([...edge, ...flesh.slice().reverse()].flat()).fill(0x3a2220);
+      g.poly([...edge.slice(1, -1), ...flesh.slice(1, -1).reverse()].flat()).fill({ color: 0x6b2d2a, alpha: 0.7 });
+      for (const [across, len] of [
+        [-0.55, 0.2],
+        [-0.05, 0.28],
+        [0.5, 0.16],
+      ] as const) {
+        const a0 = lerp(base, top, tornAt + 0.02);
+        const n = across * prof[0]![1] * w;
+        const from = { x: a0.x - u.nx * n, y: a0.y - u.ny * n };
+        const to = { x: from.x - u.ux * w * len, y: from.y - u.uy * w * len - u.nx * w * 0.05 * Math.sign(across) };
+        capsule(g, from, to, w * 0.1 + this.ow * 0.3, w * 0.05 + this.ow * 0.3, this.c(this.P.outline));
+        capsule(g, from, to, w * 0.1, w * 0.05, this.c(0xe6dcc4));
+      }
+      for (const [across, len] of [
+        [-0.25, 0.5],
+        [0.3, 0.38],
+      ] as const) {
+        const a0 = lerp(base, top, tornAt - 0.04);
+        const n = across * prof[0]![1] * w;
+        const from = { x: a0.x - u.nx * n, y: a0.y - u.ny * n };
+        const to = { x: from.x - u.ux * w * len, y: from.y - u.uy * w * len };
+        capsule(g, from, to, w * 0.1 + this.ow * 0.3, w * 0.07 + this.ow * 0.3, this.c(this.P.outline));
+        capsule(g, from, to, w * 0.1, w * 0.07, this.c(0x7a3430));
+      }
     }
     // Trapezius up into the neck (a brute's is part of the profile's slope).
     const neckTop = lerp(top, s.neck, 0.9);

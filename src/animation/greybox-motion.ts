@@ -143,7 +143,8 @@ export type IdleStyle =
   | 'rotting'
   | 'kungfu'
   | 'cheer'
-  | 'prowl';
+  | 'prowl'
+  | 'reacher';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
 export function idleStyleFor(clipId: string | undefined): IdleStyle {
@@ -173,6 +174,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.kungfu') return 'kungfu';
   if (clipId === 'proc.idle.cheer') return 'cheer';
   if (clipId === 'proc.idle.prowl') return 'prowl';
+  if (clipId === 'proc.idle.reacher') return 'reacher';
   return 'boxer';
 }
 
@@ -777,6 +779,8 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
 }
 
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
+  // The reacher stands and walks exactly like the stalker; only its run differs (both arms stretched forward).
+  if (style === 'reacher') return idlePose(timeS, bones, 'stalker');
   if (style === 'rotting') return rottingIdle(timeS, bones);
   if (style === 'kungfu') return kungfuIdle(timeS, bones);
   if (style === 'cheer') return cheerIdle(timeS, bones);
@@ -962,6 +966,7 @@ function hoverGait(phase: number, bones: BoneLengths, style: IdleStyle, speed: n
  * the fighter stops (idle stance) or attacks.
  */
 export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer', strideM = WALK_STRIDE_M): Pose {
+  if (style === 'reacher') return walkPose(phase, bones, 'stalker', strideM);
   // A longer stride (a brisk walk) reaches further with each step, within what a walk can do.
   const k = Math.min(1.45, Math.max(1, strideM / WALK_STRIDE_M));
   if (style === 'psychic' || style === 'aerial') return hoverGait(phase, bones, style, 0);
@@ -1146,6 +1151,7 @@ export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = '
  * arms hanging a little out from his body.
  */
 export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
+  if (style === 'reacher') return relaxedPose(timeS, bones, 'stalker');
   // The mage keeps his staff stance; the stalker never stands up straight.
   if (
     style === 'mage' ||
@@ -1417,6 +1423,13 @@ const STALKER_RUN: RunStyle = {
   pumpBack: { shoulder: -40, elbow: 40 },
 };
 
+/** REACHER RUN (Runner zombie): the stalker's low, leaning sprint, but both arms stretched straight out in front, reaching for the victim. */
+const REACHER_RUN: RunStyle = {
+  ...STALKER_RUN,
+  pumpFront: { shoulder: 94, elbow: 4 },
+  pumpBack: { shoulder: 88, elbow: 6 },
+};
+
 /** SAMURAI RUN: upright and level, a long low stride, the sword carried steady in both hands in front of the body. */
 const SAMURAI_RUN: RunStyle = {
   pelvisM: 0.66,
@@ -1565,9 +1578,11 @@ const runStyleFor = (style: IdleStyle, sprint: boolean): RunStyle =>
                         ? KUNGFU_RUN
                         : style === 'stalker'
                           ? STALKER_RUN
-                          : sprint
-                            ? SPRINT_STYLE
-                            : RUN;
+                          : style === 'reacher'
+                            ? REACHER_RUN
+                            : sprint
+                              ? SPRINT_STYLE
+                              : RUN;
 
 /** POWER RUN: the running cycle at a run. */
 export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {

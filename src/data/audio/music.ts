@@ -43,8 +43,8 @@ export type CountdownWord = 'three' | 'two' | 'one' | 'fight';
 export const COUNTDOWN_WORD_SLICES: Readonly<Record<CountdownWord, { startS: number; durS: number }>> = {
   three: { startS: 0.06, durS: 0.76 },
   two: { startS: 0.83, durS: 0.82 },
-  one: { startS: 1.69, durS: 0.94 },
-  fight: { startS: 2.67, durS: 1.15 },
+  one: { startS: 1.69, durS: 0.87 },
+  fight: { startS: 2.58, durS: 1.2 },
 };
 
 /**

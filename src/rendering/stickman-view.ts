@@ -11,6 +11,9 @@ import { MagmaModel } from './magma-model';
 import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
 
 /** A body style's skin with a custom fighter's parts and body colour laid over it (unchanged when it has neither: every built-in fighter). */
+/** How far the torn edge of a legless body hangs above the floor, metres. */
+const TORN_FLOOR_CLEARANCE_M = 0.02;
+
 function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
   if (!look.parts && look.skinColour === undefined && !look.featureless) return base;
   return {
@@ -434,7 +437,9 @@ export class StickmanView {
     } else {
       this.figure.x = 0;
       this.figure.pivot.set(0, 0);
-      this.figure.y = -heightM / this.size - (this.premium?.heelM ?? 0); // the hop height is real metres, not scaled with the body; heels raise the whole figure
+      // A torn-in-half body (no legs) lies on the floor: the figure drops by the height its hips would have stood at, leaving the torn edge just above the ground.
+      const dropM = this.premium?.torsoOnly ? -s.pelvis.y - TORN_FLOOR_CLEARANCE_M : 0;
+      this.figure.y = -heightM / this.size - (this.premium?.heelM ?? 0) + dropM; // the hop height is real metres, not scaled with the body; heels raise the whole figure
       // Falling backwards, away from the facing direction.
       this.figure.rotation = -facing * tiltRad;
     }
