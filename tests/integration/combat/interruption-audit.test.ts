@@ -54,10 +54,10 @@ async function setup(player: string, gap = 6) {
   return { scene, scenes, run, me, driving, hitMe };
 }
 
+// Titan's Charge (`momentum`) is no longer in this list: ordinary blows do not stop it (owner, 15/12/2026; see titan-charge-resistance.test.ts).
 const CASES: [string, AbilitySlot, string][] = [
   ['inferno', 'a2', 'Flame Dash (dash)'],
   ['shroud', 'a2', 'Stalker Lunge (assault)'],
-  ['rampage', 'a2', 'Rhino Charge (dash)'],
 ];
 
 describe('interruption audit (spec 5.4)', () => {

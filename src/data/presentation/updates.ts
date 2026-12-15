@@ -12,6 +12,15 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '15/12/2026',
+    title: "Titan's Charge keeps going",
+    items: [
+      'Ordinary blows no longer stop, stun or knock down Titan while he winds up or charges; he still takes the damage. Lightning, a stun and counter abilities still stop him.',
+      "To balance it, Titan's Charge now costs more stamina, hits a little lighter and takes longer to come back.",
+      "Every other fighter's dash is still stopped by a staggering hit.",
+    ],
+  },
+  {
+    date: '15/12/2026',
     title: 'Admin saving, knockdowns and Rawa',
     items: [
       'Descriptions and other admin text no longer have length limits that block saving, and a real error now has a "Show me the field" button.',

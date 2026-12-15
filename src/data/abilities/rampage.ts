@@ -71,15 +71,16 @@ export const RAMPAGE_KIT: AbilityKit = {
       'Leans in, then charges in a straight line until a wall stops him, smashing through furniture and breakable walls on the way and stopping dead in the first enemy he hits.',
     icon: 'rampage-charge',
     slot: 'a2',
-    staminaCost: 35,
-    cooldownS: 7,
+    staminaCost: 45,
+    cooldownS: 12,
     castS: 0.5, // owner 12/11/2026: 0.5 s quicker (was 1 s)
     recoveryS: 1.05,
     aimRangeM: 11,
     moveFactor: 0,
     interruptible: true,
+    momentum: true, // ordinary blows cannot stop the charge; lightning, a stun or a counter ability can
     payload: {
-      damage: 90,
+      damage: 70,
       knockbackMps: 11,
       heavy: true,
       strength: 2500,

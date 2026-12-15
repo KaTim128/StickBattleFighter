@@ -2181,3 +2181,9 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Decision:** `src/admin/change-jump.ts` maps a `ChangeRow` to a fighter field key or a setting id; the console lists rows ("What I changed (n)") and opens the exact field, glowing (`fc-glow`). `src/assets/image-paste.ts` takes pictures from paste events or the clipboard API (type and size checked by `checkImageFile`) at the three upload sites. `src/interface/field-help.ts` gives each fighter field a Guide note keyed by its last path word.
 - **Not done:** the red glow and "Show me" for publish-gate problems outside the fighter panel (those are plain text).
 - **Status:** accepted.
+
+## TD-285: ability resistance (`momentum`), Titan's Charge (15/12/2026, protocol bump pending with the batch)
+- **Context:** the owner wants Titan's Charge to run on through ordinary attacks, stopped only by lightning and abilities built to interrupt, without making every dash unstoppable.
+- **Decision:** a data flag `AbilityDef.momentum` (wind-up and active sequence). While it holds, a blow does not stagger, stun, floor or cancel the caster (damage still lands) unless the strike is a breaker: `electric`, `stunS > 0`, or a payload marked `interrupts`. Implemented once in `resolveHit` (`staggers`) through `SceneAbilities.resistsOrdinaryBlows`; no fighter ids in the engine. Only `rampageCharge` sets it; `staggerBreaksDash` still stops every other dash.
+- **Balance:** with resistance the Titan won 92% in the fight-length balance test (limit 80%), so the Charge costs 45 stamina (was 35), hits for 70 (was 90) and has a 12 s cooldown (was 7).
+- **Status:** accepted. The simulation changed, so `PROTOCOL_VERSION` is bumped once for this whole batch (Titan, Magix, DX07, Stamagix, Goliath, AI).

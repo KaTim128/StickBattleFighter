@@ -16,6 +16,8 @@ Persistent record of project state. Update after every meaningful piece of work 
 ## Batch 15/12/2026 (2): text limits, knockback cap, ability activation while down, Rawa ult (protocol 52)
 See TD-283. Unit and integration tests added (`knockback`, `text-limits`, `problem-field`, `knockdown-interrupts-ability`). Not verified here: real phones, Safari, two real online players.
 
+**Titan Charge resistance (15/12/2026, TD-285):** `momentum` flag, breaker rule in `resolveHit`, Charge retuned (stamina 45, damage 70, cooldown 12 s). Checked: integration test `titan-charge-resistance` (5), balance test fight-length. Next: Magix/DX07/Stamagix buffs, Goliath speed, AI variety, AI Brain explanations, protocol bump.
+
 **Admin follow-up (15/12/2026, TD-284):** change list with jump-to-setting, clipboard picture paste, Guide notes on fighter fields. Checked: tsc, biome, build, unit tests, e2e `admin-changes` (desktop). Not done: red glow for publish-gate problems; not verified: real clipboard button, real phones.
 
 ## Batch 15/12/2026: arc throws, AI re-aim, Quarrion, Magix per viewer, admin Local Save (protocol 51)

@@ -48,6 +48,8 @@ export type StrikeFn = (
     noFlinch?: boolean;
     /** Electrical damage: builds the attacker's electric stun stage (spec 5.6). */
     electric?: boolean;
+    /** A counter ability: breaks a `momentum` ability. */
+    interrupts?: boolean;
   },
 ) => boolean;
 
@@ -318,6 +320,11 @@ export class SceneAbilities implements AbilityHost {
     return def.delivery.type === 'dash' || def.delivery.type === 'assault';
   }
 
+  /** Is this fighter inside a `momentum` ability (wind-up or active sequence), so that an ordinary blow cannot stagger it? */
+  resistsOrdinaryBlows(f: FighterEntity): boolean {
+    return f.caster?.cast?.def.momentum === true || this.world.drivingDef(f.name)?.momentum === true;
+  }
+
   private continuesWhileDown(f: FighterEntity): boolean {
     return f.caster?.cast?.def.survivesKnockdown === true || this.world.drivingDef(f.name)?.survivesKnockdown === true;
   }
@@ -439,6 +446,7 @@ export class SceneAbilities implements AbilityHost {
       stunS: payload.stunS,
       noFlinch: payload.noFlinch,
       ...(payload.electric ? { electric: true } : {}),
+      ...(payload.interrupts ? { interrupts: true } : {}),
       ...(payload.sure ? { sure: true } : {}),
     });
     // Shroud's knife: deep cuts bleed.

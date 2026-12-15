@@ -45,6 +45,11 @@ export interface AbilityPayload {
   readonly noFlinch?: boolean;
   /** Electrical damage (Voltar's lightning): qualifying hits build his stun-chance stage (spec 5.6). Physical blows never do. */
   readonly electric?: boolean;
+  /**
+   * An ability designed to stop other abilities (a counter): its hit breaks a `momentum` ability that ordinary blows cannot stop. Lightning (`electric`)
+   * and a hit that stuns (`stunS`) count the same way (owner, 15/12/2026).
+   */
+  readonly interrupts?: boolean;
   /** A sword ability (Kenshiro): eligible for Sword Mastery's enhancement. */
   readonly sword?: boolean;
   /** A psychic ability (Psion): eligible for Mental Focus's enhancement. */
@@ -1785,6 +1790,12 @@ export interface AbilityDef {
    * flurry, burst...) as well as its wind-up. This opts one ability out: its active sequence runs on through hits (Magix's kit is locked as it was).
    */
   readonly armouredActive?: boolean;
+  /**
+   * Ability resistance (owner, 15/12/2026): from the start of the wind-up to the end of the active sequence ordinary blows do not stagger, stun, floor or
+   * cancel the caster (the damage still lands). Only a breaker does: lightning, a stunning hit, or a payload marked `interrupts`. Titan's Charge; every
+   * other dash keeps the stagger rule.
+   */
+  readonly momentum?: boolean;
   /** A hit during the wind-up cancels it (true for normal abilities; the ultimate is uninterruptible). */
   readonly interruptible: boolean;
   /**

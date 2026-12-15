@@ -4117,6 +4117,7 @@ export class FightArenaScene implements ArenaScene {
       stunS?: number;
       noFlinch?: boolean;
       electric?: boolean;
+      interrupts?: boolean;
       /** Cannot be dodged (Sweet Kiss's burst). */
       sure?: boolean;
     },
@@ -4142,7 +4143,10 @@ export class FightArenaScene implements ArenaScene {
     // Summoned skeletons only hurt: no flinch, push, interruption or freeze (master plan B5).
     // Relentless Barrage (Goliath): while it runs nothing staggers, pushes or floors him (he still takes the damage).
     const staggers =
-      attacker.def.capabilities.staggersTargets !== false && !this.abilities?.world.isUnstoppable(target.name);
+      attacker.def.capabilities.staggersTargets !== false &&
+      !this.abilities?.world.isUnstoppable(target.name) &&
+      // Ability resistance: Titan's Charge shrugs off ordinary blows; lightning, a stun and a counter ability still stop it.
+      !(this.abilities?.resistsOrdinaryBlows(target) && !(s.electric || s.interrupts || (s.stunS ?? 0) > 0));
     // Perfect Parry (Kenshiro): an attack from the front that connects while the stance is up is deflected and answered.
     const parryNow = s.held ? undefined : this.abilities?.world.parryOf(target.name);
     const catchSpec = parryNow?.def.delivery.type === 'parry' ? parryNow.def.delivery.catch : undefined;
