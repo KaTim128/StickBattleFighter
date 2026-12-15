@@ -20,6 +20,34 @@ export const THROWING = {
   speedFor(massKg: number): number {
     return Math.min(14, Math.max(7, 14 - massKg * 0.4));
   },
+  /** A throw at a target aims to arrive at about chest height (metres), so it comes down on the foe rather than skimming over or past. */
+  arriveHeightM: 1.0,
+  /** The steepest and flattest lobs, as launch upward speeds (m/s), and the fastest a long lob is flung. */
+  maxUpMps: 7,
+  minUpMps: 0.6,
+  maxSpeedMps: 16,
+  /** Floor drag while a thrown object is in the air (the physics body's linear damping). */
+  airDamping: 0.15,
+  /**
+   * The throw's arc (owner, 15/12/2026: a thrown chair must look thrown at someone, not drift like paper). Light things keep their fast flat
+   * throw; heavy ones are lobbed, and the launch angle follows the distance so the object comes down on the foe at chest height. Without
+   * a target the usual arc is kept (`distM` null).
+   */
+  arcFor(speedMps: number, distM: number | null): { speedMps: number; upMps: number } {
+    if (distM === null) return { speedMps, upMps: THROWING.launchUpMps };
+    const g = THROWING.gravityMps2;
+    const k = THROWING.airDamping;
+    const rise = THROWING.arriveHeightM - THROWING.launchHeightM; // negative: it comes down onto the foe
+    // Time to cover the distance at the base speed, with the floor drag.
+    const flightS = (v: number) => -Math.log(Math.max(0.05, 1 - (k * distM) / v)) / k;
+    const t0 = flightS(speedMps);
+    const up = (rise + (g / 2) * t0 * t0) / t0;
+    if (up <= THROWING.maxUpMps) return { speedMps, upMps: Math.max(THROWING.minUpMps, up) };
+    // Too far for that speed at the steepest lob: throw it as high as allowed and as hard as needed to land there.
+    const t = (THROWING.maxUpMps + Math.sqrt(THROWING.maxUpMps ** 2 - 2 * g * rise)) / g;
+    const v = (distM * k) / (1 - Math.exp(-k * t));
+    return { speedMps: Math.min(THROWING.maxSpeedMps, Math.max(speedMps, v)), upMps: THROWING.maxUpMps };
+  },
   // Damage of a thrown object lives in `src/data/objects/throw-damage.ts` (categories, per-item ranges, factors).
   knockbackFor(massKg: number): number {
     return Math.min(6.5, 2.5 + massKg * 0.3);

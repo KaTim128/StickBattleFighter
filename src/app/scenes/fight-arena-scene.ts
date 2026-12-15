@@ -2401,18 +2401,22 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** Where a throw goes: the locked target if roughly ahead and in range, else the way the fighter moves or faces. */
-  private throwDir(f: FighterEntity): { x: number; y: number } {
+  private throwDir(f: FighterEntity): { x: number; y: number; distM: number | null } {
     const target = this.fighters.find((o) => o.team !== f.team && !o.combatant.isKo);
     const m = this.intents.move;
     let dir = Math.hypot(m.x, m.y) > 0.3 ? { x: m.x, y: m.y } : { x: f.aim.x, y: f.aim.y };
+    let distM: number | null = null;
     if (target) {
       const dx = target.x - f.x;
       const dy = target.y - f.y;
       const d = Math.hypot(dx, dy);
-      if (d > 0.01 && d < THROWING.aimRangeM && (dx * f.aim.x + dy * f.aim.y) / d > -0.2) dir = { x: dx, y: dy };
+      if (d > 0.01 && d < THROWING.aimRangeM && (dx * f.aim.x + dy * f.aim.y) / d > -0.2) {
+        dir = { x: dx, y: dy };
+        distM = d;
+      }
     }
     const len = Math.hypot(dir.x, dir.y) || 1;
-    return { x: dir.x / len, y: dir.y / len };
+    return { x: dir.x / len, y: dir.y / len, distM };
   }
 
   /** Throw speed for this fighter and object: lighter flies faster; throw power (data) adds. */
@@ -2425,20 +2429,14 @@ export class FightArenaScene implements ArenaScene {
     const prop = f.carrying;
     if (!prop || !this.props) return;
     const dir = this.throwDir(f);
-    const speed = this.throwSpeed(f, prop) * speedFactor;
+    const arc = THROWING.arcFor(this.throwSpeed(f, prop) * speedFactor, dir.distM);
+    const speed = arc.speedMps;
     f.faceToward(dir.x, dir.y);
     const fire = !!f.def.objects.ignitesThrown && f.def.capabilities.usesFireEffects;
-    this.props.release(
-      prop,
-      { x: dir.x * speed, y: dir.y * speed },
-      THROWING.launchHeightM,
-      THROWING.launchUpMps,
-      true,
-      {
-        power: this.throwPowerOf(f) * powerFactor,
-        fire,
-      },
-    );
+    this.props.release(prop, { x: dir.x * speed, y: dir.y * speed }, THROWING.launchHeightM, arc.upMps, true, {
+      power: this.throwPowerOf(f) * powerFactor,
+      fire,
+    });
     f.carrying = null;
     f.liftS = 0;
     f.interactTracking = false;
@@ -2462,9 +2460,10 @@ export class FightArenaScene implements ArenaScene {
     if (!prop || !this.physics) return null;
     const dir = this.throwDir(f);
     const g = THROWING.gravityMps2;
-    const up = THROWING.launchUpMps;
-    const airS = (up + Math.sqrt(up * up + 2 * g * THROWING.launchHeightM)) / g;
-    let range = this.throwSpeed(f, prop) * airS;
+    // With a foe in reach the throw is aimed to land on them; otherwise the usual arc's flight carries it.
+    const arc = THROWING.arcFor(this.throwSpeed(f, prop), dir.distM);
+    const airS = (arc.upMps + Math.sqrt(arc.upMps * arc.upMps + 2 * g * THROWING.launchHeightM)) / g;
+    let range = dir.distM ?? arc.speedMps * airS;
     const from = { x: f.x, y: f.y };
     // A throw flies over furniture, so only walls and doors cut the arc short.
     const hit = this.physics.castWorldRay(from, { x: f.x + dir.x * range, y: f.y + dir.y * range }, false);

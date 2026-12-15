@@ -587,7 +587,7 @@ export class ArenaProps {
       massKg: Math.max(0.1, prop.kind.massKg),
     });
     // Thrown things travel far: less floor drag while airborne (restored once it lands).
-    if (thrown) prop.body.setLinearDamping(0.15);
+    if (thrown) prop.body.setLinearDamping(THROWING.airDamping);
     // Owner, 12/11/2026: a steady, intentional arc. Released from overhead, it pitches forward a
     // little over the whole flight (at most a quarter turn, less for heavy pieces), never spinning
     // freely; it turns toward the side of the screen it is thrown to. Put down: no turn at all.
