@@ -8,7 +8,7 @@
     "Jab": "quarrion.jab",
     "StraightPunch": "quarrion.cross",
     "Hook": "quarrion.hook",
-    "HeavyPunch": "quarrion.slam",
+    "HeavyPunch": "quarrion.backfist",
     "DownwardAerialKick": "quarrion.stomp",
     "HeavyAttack": "quarrion.maul"
   }

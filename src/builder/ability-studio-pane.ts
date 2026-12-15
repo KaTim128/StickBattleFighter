@@ -523,7 +523,6 @@ export class AbilityStudioPane {
     put(el('h4', 'ac-line', 'Description the game shows'));
     const desc = el('textarea', 'ac-input');
     desc.rows = 3;
-    desc.maxLength = 240;
     desc.placeholder = describeAbility({ ...a, description: null });
     desc.value = a.description ?? '';
     desc.dataset.studio = 'description';

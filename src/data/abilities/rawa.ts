@@ -269,17 +269,17 @@ export const RAWA_KIT: AbilityKit = {
     staminaCost: 0,
     cooldownS: 0,
     castS: 0.6,
-    recoveryS: 3.2, // planted until the sweep has landed (Addendum 5): the root warning lasts telegraphS, then the sweep
+    recoveryS: 2.2, // planted until the sweep has landed: the root warning lasts telegraphS, then the sweep (smaller and faster again, owner 15/12/2026)
     aimRangeM: 0,
     moveFactor: 0,
     interruptible: true,
     breaksOnHit: true,
-    survivesKnockdown: true, // once the roots are rising, Rawa being knocked down does not stop them (owner, 13/12/2026)
+    survivesKnockdown: true, // can be started while knocked down and is not stopped by one (owner, 15/12/2026)
     payload: { damage: 160, knockbackMps: 6, heavy: true, strength: 800, impact: 'knuckle-heavy', poison: 2 },
-    delivery: { type: 'nova', radiusM: 7.5, telegraphS: 2.5, roots: { speedFactor: 0.12, chipDps: 3 } },
+    delivery: { type: 'nova', radiusM: 5.5, telegraphS: 1.5, roots: { speedFactor: 0.12, chipDps: 3 } },
     vfx: 'raja-paya',
     sfx: { cast: 'akar-rise', release: 'akar-roar', impact: 'raja-crush' },
-    look: { palette: TOXIC, impact: puff(7.5, 0.6), hitFlash: 0xc8e890 },
+    look: { palette: TOXIC, impact: puff(5.5, 0.6), hitFlash: 0xc8e890 },
   },
   charge: chargeFor('rajaPaya'),
 };

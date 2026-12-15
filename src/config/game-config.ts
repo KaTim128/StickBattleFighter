@@ -29,7 +29,8 @@ const PATH_PATTERN = /^[A-Za-z0-9_.]{1,80}$/;
 const SLOT_IDS = ['a1', 'a2', 'a3', 'a4', 'a5', 'ult'] as const;
 /** Numbers outside this are never meant (the per-field limits on the settings screen are tighter). */
 const MAX_NUMBER = 100_000;
-const MAX_TEXT = 60;
+/** Safety cap on any stored text value: longer text is cut here, never refused (owner, 15/12/2026). */
+const MAX_TEXT = 2000;
 
 type Scalar = string | number | boolean;
 
@@ -38,7 +39,7 @@ function cleanScalar(v: unknown, allowText: boolean): Scalar | undefined {
   if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) <= MAX_NUMBER ? v : undefined;
   if (allowText && typeof v === 'string') {
     const t = v.trim();
-    return t.length > 0 && t.length <= MAX_TEXT ? t : undefined;
+    return t.length > 0 ? t.slice(0, MAX_TEXT) : undefined;
   }
   return undefined;
 }
@@ -72,12 +73,12 @@ function cleanNested(
   for (const [id, fields] of Object.entries(raw as Record<string, unknown>)) {
     if (ids ? !ids.includes(id) : !PATH_PATTERN.test(id)) continue;
     const f = cleanFields(fields, false) ?? {};
-    // Only the named fields may hold text (an ability's name and label), each within its own length limit.
+    // Only the named fields may hold text (an ability's name and label), each cut at its safety cap.
     if (fields && typeof fields === 'object' && !Array.isArray(fields))
       for (const [path, max] of Object.entries(textFields)) {
         const v = (fields as Record<string, unknown>)[path];
         const t = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
-        if (t.length > 0 && t.length <= max) f[path] = t;
+        if (t.length > 0) f[path] = t.slice(0, max);
       }
     if (Object.keys(f).length) out[id] = f;
   }

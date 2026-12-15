@@ -2817,22 +2817,23 @@ const STRIKES = {
       legFront: limb(30, -50),
     },
   ),
-  'quarrion.slam': strike(
+  // The last tap blow: a kung fu backfist to the face. He coils his body away with the lead hand folded at the ear, then whips it out and across at head height on a turning hip.
+  'quarrion.backfist': strike(
     {
-      lean: deg(6),
-      head: deg(-8),
-      armFront: limb(48, 118),
-      armBack: limb(44, 120),
-      legFront: limb(26, -50),
-      legBack: limb(-22, -56),
+      lean: deg(14),
+      head: deg(-12),
+      armFront: limb(-58, 132),
+      armBack: limb(30, 112),
+      legFront: limb(18, -34),
+      legBack: limb(-34, -58),
     },
     {
-      lean: deg(-40),
-      head: deg(22),
-      armFront: limb(86, 10),
-      armBack: limb(82, 14),
-      legFront: limb(44, -84),
-      legBack: limb(-26, -60),
+      lean: deg(-34),
+      head: deg(20),
+      armFront: limb(112, 4),
+      armBack: limb(-48, 74),
+      legFront: limb(42, -66),
+      legBack: limb(-28, -50),
     },
   ),
   'quarrion.maul': strike(

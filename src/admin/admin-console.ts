@@ -15,7 +15,7 @@ import { type FighterConfigHost, type PanelFocus, renderConfigPanel } from '../i
 import { gameConfirm } from '../interface/game-dialog';
 import { infoButton } from '../interface/info-button';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
-import { LORE_MAX_CHARS, type LoreChange, type LoreStore } from '../lore/lore-store';
+import type { LoreChange, LoreStore } from '../lore/lore-store';
 import { resetTournamentStats } from '../modes/tournament/tournament-stats';
 import { clearHistory } from '../modes/tournament/tournament-store';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
@@ -1439,7 +1439,6 @@ export class AdminConsole {
     wrap.append(el('label', 'ac-label', `${e.label}${lore.isEdited(e.key) ? ' (saved on this device)' : ''}`));
     const ta = el('textarea', 'ac-text');
     ta.rows = 7;
-    ta.maxLength = LORE_MAX_CHARS;
     ta.value = lore.text(e.key, e.fallback);
     const saved = ta.value;
     ta.addEventListener('input', () => {

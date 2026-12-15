@@ -142,7 +142,8 @@ describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
   it('Raja Paya: the root front spreads from the planted centre, so a foe is gripped only once the front reaches him', () => {
     const d = kit.ult.delivery;
     if (d.type !== 'nova' || !d.roots) throw new Error('nova with roots');
-    expect(d.radiusM).toBeGreaterThanOrEqual(7); // a wider ring than before (Addendum 5)
+    expect(d.radiusM).toBeLessThanOrEqual(6); // smaller and faster again (owner, 15/12/2026)
+    expect(d.telegraphS).toBeLessThanOrEqual(2);
     const { hits, fog, h } = setup(3); // the front reaches 3 m at (3 / radius) of the warning
     const w = new AbilityWorld();
     w.release('me', kit.ult, { x: 0, y: 0 }, h);

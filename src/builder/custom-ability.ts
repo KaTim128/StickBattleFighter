@@ -425,7 +425,7 @@ export function cleanCustomAbility(raw: unknown): CustomAbility | null {
     name,
     label,
     status: o.status === 'ready' ? 'ready' : 'draft',
-    description: cleanText(o.description, 240) || null,
+    description: cleanText(o.description, 20_000) || null,
     shape,
     timing: {
       castS: num(t.castS, d.timing.castS, LIMITS.castS),

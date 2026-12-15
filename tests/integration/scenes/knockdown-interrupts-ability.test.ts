@@ -1,6 +1,5 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { AbilitySlot } from '../../../src/abilities/ability-def';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
 import { AERION_KIT } from '../../../src/data/abilities/aerion';
@@ -32,66 +31,72 @@ async function setup(player: string) {
   return { scene, scenes, run, p: scene.playerFighter, d: scene.dummyFighter };
 }
 
-/** Owner 13/12/2026: a registered knockdown ends the ability at once, with nothing landing afterwards. */
-describe('a knockdown interrupts the ability being performed', () => {
+/** Owner 15/12/2026 (supersedes the 13/12 rule): a released ability completes through a knockdown; the checkbox allows starting one while down. */
+describe('knockdown and ability activation', () => {
   beforeAll(async () => {
     await initPhysics();
   });
 
-  it("Aerion's Sky Dive, knocked down midway, never lands its smash and he can cast again after getting up", async () => {
+  const knockDown = (p: Awaited<ReturnType<typeof setup>>['p']) => {
+    p.combatant.clearInvulnerability();
+    expect(p.combatant.receive(HEAVY).outcome).not.toBe('blocked');
+    expect(p.combatant.state).toBe('knockdown');
+  };
+
+  it("Aerion's Sky Dive, released and then knocked down, still runs to its landing", async () => {
     const { scene, scenes, run, p, d } = await setup('aerion');
     d.placeAt({ x: p.x + 5, y: p.y });
     d.combatant.knockdownImmune = true;
     expect(scene.abilities?.tryCast(p, 'a1', { x: d.x, y: d.y })).toBeNull();
-    run(0.9); // wind-up done, in the air
+    run(0.9);
     expect(scene.abilities!.world.drivingDef(p.name)?.id).toBe('skyDive');
-    const before = d.combatant.hp;
-    p.combatant.clearInvulnerability();
-    expect(p.combatant.receive(HEAVY).outcome).not.toBe('blocked');
-    expect(p.combatant.state).toBe('knockdown');
+    knockDown(p);
     run(1 / 30);
-    expect(scene.abilities!.world.drivingDef(p.name)).toBeNull();
-    expect(p.caster!.cast).toBeNull();
-    run(3);
-    expect(d.combatant.hp).toBe(before);
-    expect(scene.abilities!.world.telegraphs.filter((t) => t.casterId === p.name)).toHaveLength(0);
+    expect(scene.abilities!.world.drivingDef(p.name)?.id).toBe('skyDive');
     scenes.clear();
   }, 60_000);
 
-  it("Rawa's ultimate carries on once released, even when he is knocked down", async () => {
+  it("Rawa's ultimate can be started while she is knocked down, and its roots rise", async () => {
+    const { scene, scenes, run, p, d } = await setup('rawa');
+    d.placeAt({ x: p.x + 3, y: p.y });
+    d.combatant.knockdownImmune = true;
+    p.caster!.fillMeter();
+    knockDown(p);
+    expect(scene.abilities?.startableWhileDown(p, 'ult')).toBe(true);
+    expect(scene.abilities?.tryCast(p, 'ult')).toBeNull();
+    run(0.9);
+    expect(scene.abilities!.world.telegraphs.some((t) => t.casterId === p.name)).toBe(true);
+    scenes.clear();
+  }, 60_000);
+
+  it("Rawa's ultimate carries on when she is knocked down after releasing it", async () => {
     const { scene, scenes, run, p, d } = await setup('rawa');
     d.placeAt({ x: p.x + 3, y: p.y });
     d.combatant.knockdownImmune = true;
     p.caster!.fillMeter();
     expect(scene.abilities?.tryCast(p, 'ult')).toBeNull();
-    run(1); // past the cast: the roots are rising
+    run(1);
     expect(scene.abilities!.world.telegraphs.some((t) => t.casterId === p.name)).toBe(true);
-    p.combatant.clearInvulnerability();
-    p.combatant.receive(HEAVY);
-    expect(p.combatant.state).toBe('knockdown');
+    knockDown(p);
     run(0.1);
     expect(scene.abilities!.world.telegraphs.some((t) => t.casterId === p.name)).toBe(true);
     scenes.clear();
   }, 60_000);
 
-  it.each(['a1', 'a2', 'a3', 'a4', 'ult'] as AbilitySlot[])(
-    'every ability stops and leaves nothing running (slot %s)',
-    async (slot) => {
-      const { scene, scenes, run, p, d } = await setup('inferno');
-      d.placeAt({ x: p.x + 4, y: p.y });
-      d.combatant.knockdownImmune = true;
-      p.caster!.fillMeter();
-      scene.abilities?.tryCast(p, slot, { x: d.x, y: d.y });
-      run(0.7);
-      p.combatant.clearInvulnerability();
-      p.combatant.receive(HEAVY);
-      run(1 / 30);
-      expect(p.caster!.cast).toBeNull();
-      expect(scene.abilities!.world.drivingDef(p.name)).toBeNull();
-      scenes.clear();
-    },
-    60_000,
-  );
+  it('the checkbox decides whether an ability can be started from the floor', async () => {
+    const { scene, scenes, p, d } = await setup('aerion');
+    d.combatant.knockdownImmune = true;
+    knockDown(p);
+    expect(scene.abilities?.tryCast(p, 'a2', { x: d.x, y: d.y })).not.toBeNull();
+    (p.caster!.def('a2') as { survivesKnockdown?: boolean }).survivesKnockdown = true;
+    try {
+      expect(scene.abilities?.startableWhileDown(p, 'a2')).toBe(true);
+      expect(scene.abilities?.tryCast(p, 'a2', { x: d.x, y: d.y })).toBeNull();
+    } finally {
+      delete (AERION_KIT.a2 as { survivesKnockdown?: boolean }).survivesKnockdown;
+    }
+    scenes.clear();
+  }, 60_000);
 
   it("Stacey's Ex still steps out when she is knocked down during the wind-up", async () => {
     const { scene, scenes, run, p } = await setup('crazella');
@@ -99,39 +104,9 @@ describe('a knockdown interrupts the ability being performed', () => {
     p.caster!.fillMeter();
     expect(scene.abilities?.tryCast(p, 'ult')).toBeNull();
     run(0.3);
-    p.combatant.clearInvulnerability();
-    p.combatant.receive(HEAVY);
-    expect(p.combatant.state).toBe('knockdown');
+    knockDown(p);
     run(1.5);
     expect(scene.summonStates.filter((m) => m.team === p.team).length).toBeGreaterThan(before);
     scenes.clear();
-  }, 60_000);
-
-  it("with the setting on, Aerion's Sky Dive carries on and lands when he is knocked down; off, it is cancelled", async () => {
-    const hpAfter = async (allow: boolean) => {
-      const { scene, scenes, run, p, d } = await setup('aerion');
-      const def = p.caster!.def('a1') as { survivesKnockdown?: boolean };
-      (def as { survivesKnockdown?: boolean }).survivesKnockdown = allow;
-      d.placeAt({ x: p.x + 5, y: p.y });
-      d.combatant.knockdownImmune = true;
-      expect(scene.abilities?.tryCast(p, 'a1', { x: d.x, y: d.y })).toBeNull();
-      run(0.9);
-      p.combatant.clearInvulnerability();
-      p.combatant.receive(HEAVY);
-      expect(p.combatant.state).toBe('knockdown');
-      // a NEW ability cannot be started while down, whatever the setting
-      expect(scene.abilities?.tryCast(p, 'a2', { x: d.x, y: d.y })).not.toBeNull();
-      const start = d.combatant.hp;
-      run(3);
-      const lost = start - d.combatant.hp;
-      scenes.clear();
-      return lost;
-    };
-    try {
-      expect(await hpAfter(false)).toBe(0);
-      expect(await hpAfter(true)).toBeGreaterThan(0);
-    } finally {
-      delete (AERION_KIT.a1 as { survivesKnockdown?: boolean }).survivesKnockdown;
-    }
   }, 60_000);
 });

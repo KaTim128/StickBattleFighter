@@ -293,7 +293,6 @@ export class ButtonEditor {
     };
     const ti = document.createElement('input');
     ti.type = 'text';
-    ti.maxLength = 60;
     ti.value = this.title ?? this.host.text(titleKey, b.title);
     ti.dataset.field = 'title';
     ti.addEventListener('input', () => {
@@ -303,7 +302,6 @@ export class ButtonEditor {
       this.stateLine();
     });
     const di = document.createElement('textarea');
-    di.maxLength = 400;
     di.value = this.desc ?? this.host.text(descKey, b.text);
     di.dataset.field = 'desc';
     di.addEventListener('input', () => {

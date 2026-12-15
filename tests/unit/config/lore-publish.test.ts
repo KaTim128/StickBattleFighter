@@ -87,7 +87,7 @@ describe('lore Public Save', () => {
     expect(gh.writes).toHaveLength(0);
   });
 
-  it('drops malformed keys and over-long text on the server, whatever the browser sent', async () => {
+  it('drops malformed keys and cuts absurdly long text on the server, whatever the browser sent', async () => {
     const p = pub();
     const cur = await p.current(TOKEN);
     if (!cur.ok) throw new Error('no current');
@@ -95,7 +95,7 @@ describe('lore Public Save', () => {
       TOKEN,
       {
         version: 1,
-        entries: { 'fighter:inferno:bio': 'ok', '../../etc/passwd': 'bad', 'fighter:x:bio': 'y'.repeat(5000) },
+        entries: { 'fighter:inferno:bio': 'ok', '../../etc/passwd': 'bad', 'fighter:x:bio': 'y'.repeat(60_000) },
       } as never,
       cur.value.hash,
       'mixed',
@@ -103,7 +103,7 @@ describe('lore Public Save', () => {
     expect(done.ok).toBe(true);
     const saved = JSON.parse(gh.files.get(LORE_PATH)!.text).entries as Record<string, string>;
     expect(Object.keys(saved)).toEqual(['fighter:inferno:bio', 'fighter:x:bio']);
-    expect(saved['fighter:x:bio']).toHaveLength(2000);
+    expect(saved['fighter:x:bio']).toHaveLength(50_000);
   });
 
   it('refuses when the public lore changed since the review (409) and publishes nothing', async () => {

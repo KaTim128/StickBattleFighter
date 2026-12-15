@@ -9,7 +9,7 @@ import { initPhysics } from '../../../src/physics/physics-world';
 
 const STEP = 1 / 60;
 
-/** Spec 5.4 interruption audit: a staggering hit stops a normal offensive ability's driven active sequence, and the two named ultimates. */
+/** Spec 5.4 interruption audit: a staggering hit stops a straight dash or assault and the two named ultimates; every other released sequence completes (owner, 15/12/2026). */
 async function setup(player: string, gap = 6) {
   const scene = new FightArenaScene(
     {
@@ -66,7 +66,7 @@ describe('interruption audit (spec 5.4)', () => {
   });
 
   for (const [id, slot, label] of CASES) {
-    it(`${id} ${label}: a staggering hit mid-sequence ends the action`, async () => {
+    it(`${id} ${label}: a staggering hit mid-sequence ends the action (spec 5.4, kept for straight dashes and assaults)`, async () => {
       const { scene, scenes, run, me, driving, hitMe } = await setup(id);
       expect(scene.abilities!.tryCast(me, slot, { x: scene.dummyFighter.x, y: scene.dummyFighter.y })).toBeNull();
       let seen = false;

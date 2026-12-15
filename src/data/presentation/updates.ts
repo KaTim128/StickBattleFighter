@@ -12,6 +12,18 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '15/12/2026',
+    title: 'Admin saving, knockdowns and Rawa',
+    items: [
+      'Descriptions and other admin text no longer have length limits that block saving, and a real error now has a "Show me the field" button.',
+      'Knocked-down fighters no longer slide across the map; a hit on someone already on the floor barely moves them.',
+      'An ability that has started now finishes even if its user is knocked down, stunned or hit (straight dashes can still be stopped by a hit).',
+      '"Allow Ability Activation While Knocked Down" really lets that ability start from the floor.',
+      "Rawa's ultimate is smaller and faster again, and she can cast it while knocked down.",
+      "Quarrion's last tap blow is now a kung fu backfist to the face, with its own animation.",
+    ],
+  },
+  {
+    date: '15/12/2026',
     title: 'Aim, throws, Quarrion and Magix fixes',
     items: [
       'Computer fighters now aim every ability at where you really are, and keep adjusting while they wind up.',

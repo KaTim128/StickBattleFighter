@@ -95,6 +95,7 @@ import { type Difficulty, difficultyFor } from '../../data/ai/difficulty';
 import { type ArenaLayout, SQUAD_SPREAD_M } from '../../data/arenas/arena-layout';
 import { ELECTRIC_STUN, electricStage } from '../../data/combat/electric-stun';
 import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/impacts';
+import { capKnockVelocity, KNOCKBACK } from '../../data/combat/knockback';
 import { THROWING } from '../../data/combat/throwing';
 import {
   FINISHER_DELAY_S,
@@ -238,7 +239,6 @@ export interface DoorState {
 /** Parkour wall kick: how near a wall's side the feet must be, and how far below its top the body can be, metres. */
 const WALL_KICK_REACH_M = 0.4;
 const WALL_KICK_BAND_M = 0.6;
-const KNOCK_FLIGHT_S = 0.8;
 /** Online: how fast the opponent works off a gap to the server's copy (per second; about half of it goes in 50 ms, one server tick). */
 const OPPONENT_CORRECT_RATE = 14;
 /** Starting an attack turns toward an opponent within this distance (soft lock, TD-016). */
@@ -247,12 +247,10 @@ const SOFT_LOCK_M = 2.8;
 const WALL_SLAM_PER_STRENGTH = 0.1;
 /** A burning object thrown by a fire fighter sets whoever it hits alight (TD-047). */
 const THROWN_FIRE_BURN = { dps: 12, durationS: 2 } as const;
-/** While flying from a heavy knockback a fighter slides further before stopping. */
-const KNOCK_FLIGHT_DECEL = 9; // was 5: knockdowns slid 10 m+, too far for the compact office
-/** Knockback at or above this speed counts as heavy (door-smashing) knockback. */
-const HEAVY_KNOCKBACK_MPS = 6;
-/** Sliding to a stop after a light knockback or while stunned. */
-const SETTLE_DECEL = 14;
+const KNOCK_FLIGHT_S = KNOCKBACK.flightS;
+const KNOCK_FLIGHT_DECEL = KNOCKBACK.flightDecelMps2;
+const HEAVY_KNOCKBACK_MPS = KNOCKBACK.heavyMps;
+const SETTLE_DECEL = KNOCKBACK.settleDecelMps2;
 /** Durability a knocked-back body takes off a prop it crashes into, per unit of mass × speed. */
 /**
  * Melee against furniture and walls (owner, 13/11/2026 damage balance): fighter damage from taps and
@@ -2703,7 +2701,7 @@ export class FightArenaScene implements ArenaScene {
   private beginPointAim(f: FighterEntity, slot: AbilitySlot): void {
     if (!f.caster || !this.abilities) return;
     const block = f.caster.check(slot, {
-      canAct: f.combatant.canAct && !f.combo.attack,
+      canAct: (f.combatant.canAct || this.abilities?.startableWhileDown(f, slot) === true) && !f.combo.attack,
       stamina: f.combatant.stamina,
       airborne: f.airborne,
     });
@@ -2799,11 +2797,10 @@ export class FightArenaScene implements ArenaScene {
       }
     }
     for (const [f, v] of push) {
-      const len = Math.hypot(v.x, v.y);
-      const cap = 26; // the sum of many blows is still a fall through the air, not a teleport
-      const k = len > cap ? cap / len : 1;
-      f.body?.setLinvel({ x: v.x * k, y: v.y * k }, true);
-      f.knockFlightS = len * k >= HEAVY_KNOCKBACK_MPS ? KNOCK_FLIGHT_S : f.knockFlightS;
+      // The sum of many blows is capped like one blow (owner, 15/12/2026): a combo never carries a fighter across the map.
+      const capped = capKnockVelocity(v.x, v.y);
+      f.body?.setLinvel(capped, true);
+      f.knockFlightS = Math.hypot(capped.x, capped.y) >= HEAVY_KNOCKBACK_MPS ? KNOCK_FLIGHT_S : f.knockFlightS;
     }
     this.stopHits.clear();
     const broke = (this.props?.thaw() ?? 0) + (this.walls?.thaw() ?? 0) + this.doors.filter((d) => d.thaw()).length;
@@ -3021,7 +3018,7 @@ export class FightArenaScene implements ArenaScene {
       return;
     }
     const block = f.caster.check(slot, {
-      canAct: f.combatant.canAct && !f.combo.attack,
+      canAct: (f.combatant.canAct || this.abilities?.startableWhileDown(f, slot) === true) && !f.combo.attack,
       stamina: f.combatant.stamina,
       airborne: f.airborne,
     });
@@ -3210,6 +3207,16 @@ export class FightArenaScene implements ArenaScene {
       Math.hypot(p.x - f.x, p.y - f.y) <= c.sightM &&
       (!p.buff?.invisible || Math.hypot(p.x - f.x, p.y - f.y) <= INVISIBLE_TELL_M);
     const caster = f.caster;
+    // An ability allowed while knocked down (Rawa's Raja Paya) is used from the floor when a foe is in sight (owner, 15/12/2026).
+    if (sees && caster && !caster.cast && this.abilities && (c.state === 'knockdown' || c.state === 'gettingUp')) {
+      const downSlot = AI_SLOTS.find(
+        (slot) =>
+          this.abilities?.startableWhileDown(f, slot) === true &&
+          caster.check(slot, { canAct: true, stamina: c.stamina, airborne: f.airborne }) === null &&
+          (slot === 'ult' || c.stamina >= caster.def(slot).staminaCost),
+      );
+      if (downSlot) this.abilities.tryCast(f, downSlot, { x: p.x, y: p.y });
+    }
     const ctx = { canAct: c.canAct && !f.combo.attack, stamina: c.stamina, airborne: f.airborne };
     const abilities = caster
       ? AI_SLOTS.map((slot) => ({
@@ -3887,8 +3894,10 @@ export class FightArenaScene implements ArenaScene {
       next = { x: f.dodgeDir.x * speed, y: f.dodgeDir.y * speed };
     } else if (!c.canAct) {
       // Stunned, knocked down or KO: slide to a stop (further while flying from a heavy blow).
+      // Whatever pushed him (a blow, a landing, an ability), he never slides faster than the one knock-back cap.
       const decel = f.knockFlightS > 0 ? KNOCK_FLIGHT_DECEL : SETTLE_DECEL;
       next = stepVelocity(v, { x: 0, y: 0 }, { maxSpeedMps: 0, accelMps2: 0, decelMps2: decel }, stepS);
+      next = capKnockVelocity(next.x, next.y);
     } else {
       let move = moveIn;
       const factor = cast
@@ -4156,6 +4165,7 @@ export class FightArenaScene implements ArenaScene {
     const markFactor = this.abilities?.world.markFactor(attacker.name) ?? 1;
     const hpBefore = target.combatant.hp;
     const wasDown = target.combatant.state === 'knockdown';
+    const alreadyDown = target.combatant.state === 'knockdown' || target.combatant.state === 'gettingUp'; // before this blow can knock him down
     const result = target.combatant.receive(
       {
         baseDamage:
@@ -4298,14 +4308,20 @@ export class FightArenaScene implements ArenaScene {
     if (result.outcome !== 'blocked' && (staggers || result.outcome === 'ko')) {
       target.combo.interrupt();
       this.abilities?.interrupt(target, result.outcome === 'ko');
-      if (target.combatant.state === 'knockdown') this.abilities?.interruptOnKnockdown(target);
       if (s.burn && result.outcome !== 'ko') target.combatant.ignite(s.burn.dps, s.burn.durationS);
       if (s.stunS && result.outcome !== 'ko') target.combatant.stun(s.stunS);
     }
 
     // Unshakable Stance: most of every push is absorbed.
+    // One cap for every blow (owner, 15/12/2026): nobody is thrown across the map, and a blow on a fighter who is already down shoves him only a little.
     const speed = staggers
-      ? s.knockbackMps * result.knockbackScale * (1 - (target.buff?.unshakable?.knockbackResist ?? 0))
+      ? Math.min(
+          KNOCKBACK.maxSpeedMps,
+          s.knockbackMps *
+            result.knockbackScale *
+            (1 - (target.buff?.unshakable?.knockbackResist ?? 0)) *
+            (alreadyDown ? KNOCKBACK.downedScale : 1),
+        )
       : 0;
     if (target.combatant.trapped && result.outcome !== 'ko') return true; // held in crystal: no knock-back
     if (!staggers && result.outcome !== 'ko') return true; // no push: leave the target's own movement alone

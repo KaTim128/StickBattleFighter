@@ -50,6 +50,12 @@ const publicKit = (id: string, kitId: string | null | undefined) =>
   kitId && ABILITY_KITS[kitId] ? kitWithOverrides(id, ABILITY_KITS[kitId]!, publishedOverrides()) : undefined;
 
 export function fighterSettingsHost(onSaved: (fighterId: string) => void): FighterConfigHost {
+  // The field behind each problem this host reports exactly (the panel matches every other message to a field by its name).
+  const fieldOfProblem = new Map<string, string>();
+  const keyed = (key: string, message: string): string => {
+    fieldOfProblem.set(message, key);
+    return message;
+  };
   // Everything here is measured against the PUBLIC game (built-in data with the published config applied): a local change is a difference from public,
   // so setting a value back to the built-in one still overrides a public change (Admin Configuration Manager, TD-194).
   const base: CharacterLibrary = publishedLibrary();
@@ -136,18 +142,10 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
               note: a.description,
               fields: [
                 // Words and look (owner, 13/12/2026: name, description, picture and the size of the touch button are all editable).
-                field(
-                  `ab:${slot}:name`,
-                  `Name (up to ${ABILITY_TEXT_FIELDS.name} letters)`,
-                  'text',
-                  a.name,
-                  changes.name,
-                  undefined,
-                  WORDS,
-                ),
+                field(`ab:${slot}:name`, 'Name', 'text', a.name, changes.name, undefined, WORDS),
                 field(
                   `ab:${slot}:label`,
-                  `Button label (up to ${ABILITY_TEXT_FIELDS.label} letters)`,
+                  'Button label (short, it sits on the button)',
                   'text',
                   a.label,
                   changes.label,
@@ -156,7 +154,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                 ),
                 field(
                   `ab:${slot}:description`,
-                  `Description (up to ${ABILITY_TEXT_FIELDS.description} letters; plain words, so it will not follow later number changes)`,
+                  'Description (plain words, so it will not follow later number changes)',
                   'area',
                   a.description ?? '',
                   changes.description,
@@ -204,7 +202,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                 ),
                 field(
                   `ab:${slot}:survivesKnockdown`,
-                  'Allow Ability Activation While Knocked Down (an ability already activated carries on when its user is knocked down; a new one still cannot be started)',
+                  'Allow Ability Activation While Knocked Down (the ability can be activated while its user is knocked down)',
                   'bool',
                   a.survivesKnockdown === true,
                   changes.survivesKnockdown,
@@ -309,14 +307,17 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
           if (b in ABILITY_TEXT_FIELDS) {
             const text = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
             const max = ABILITY_TEXT_FIELDS[b]!;
-            if (text.length > max) problems.push(`The ${b} of ${slot} is longer than ${max} letters.`);
-            else if (text && text !== builtIn) abilities[slot] = { ...(abilities[slot] ?? {}), [b]: text };
+            const kept = text.slice(0, max); // only a safety cap: long text is kept, never refused
+            if (kept && kept !== builtIn) abilities[slot] = { ...(abilities[slot] ?? {}), [b]: kept };
             continue; // an empty box means "keep the name it has"
           }
           if (b === 'buttonScale' && typeof v === 'number') {
             if (v < BUTTON_SCALE.min || v > BUTTON_SCALE.max)
               problems.push(
-                `The touch button size of ${slot} must be between ${BUTTON_SCALE.min} and ${BUTTON_SCALE.max}.`,
+                keyed(
+                  `ab:${slot}:buttonScale`,
+                  `The touch button size of ${slot} must be between ${BUTTON_SCALE.min} and ${BUTTON_SCALE.max}.`,
+                ),
               );
             else if (v !== 1) abilities[slot] = { ...(abilities[slot] ?? {}), buttonScale: v };
             continue;
@@ -354,7 +355,12 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
             const t = tried[slot];
             const e = t?.payload[eff];
             if (t && e && (!(e.dps > 0) || !(e.durationS > 0)) && (e.dps > 0 || e.durationS > 0))
-              return [`${t.name}: ${eff} needs both damage per second and a duration.`];
+              return [
+                keyed(
+                  `ab:${slot}:payload.${eff}.dps`,
+                  `${t.name}: ${eff} needs both damage per second and a duration.`,
+                ),
+              ];
           }
         }
       }
@@ -362,6 +368,8 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       onSaved(id);
       return [];
     },
+
+    fieldFor: (problem) => fieldOfProblem.get(problem) ?? null,
 
     reset(id) {
       saveOverride(id, null);

@@ -7,6 +7,7 @@
 import { FIGHTER_HELP } from '../admin/help-text';
 import { checkImageFile, images } from '../assets/image-store';
 import { infoButton } from './info-button';
+import { findProblemField } from './problem-field';
 
 /** A tab with more groups than this shows one group at a time, with the groups listed to jump to and Previous and Next buttons (owner, 13/12/2026). */
 const PAGE_GROUPS_OVER = 4;
@@ -48,6 +49,8 @@ export interface FighterConfigHost {
   tabs(fighterId: string): readonly ConfigTab[];
   /** Check and keep the values; returns what is wrong (empty when saved). */
   save(fighterId: string, values: Readonly<Record<string, string | number | boolean>>): readonly string[];
+  /** The key of the field a message from `save` is about, when the host knows it exactly (otherwise the panel matches the message to a field). */
+  fieldFor?(problem: string): string | null;
   /** Back to the built-in fighter. */
   reset(fighterId: string): void;
 }
@@ -224,8 +227,48 @@ export function renderConfigPanel(
     }
     message.textContent = `Not saved: ${errors.slice(0, 3).join(' ')}`;
     message.classList.add('error');
+    offerGoTo(errors[0]!);
   });
-  actions.append(close, reset, save);
+  // A genuine error comes with a button that opens the tab, page and section holding the field and marks it (owner, 15/12/2026).
+  const goTo = button('fc-goto', 'Show me the field', () => undefined);
+  goTo.hidden = true;
+  let problemKey: string | null = null;
+  const offerGoTo = (problem: string): void => {
+    const known = host.fieldFor?.(problem) ?? null;
+    problemKey =
+      known ??
+      findProblemField(
+        problem,
+        tabs.flatMap((t) => t.groups.flatMap((g) => g.fields)),
+      );
+    goTo.hidden = problemKey === null;
+  };
+  goTo.addEventListener('click', () => {
+    if (problemKey === null) return;
+    for (const t of tabs)
+      for (const [gi, g] of t.groups.entries()) {
+        const f = g.fields.find((x) => x.key === problemKey);
+        if (!f) continue;
+        if (t.groups.length > PAGE_GROUPS_OVER) pageAt.set(t.id, gi);
+        if (focus.sections === true && t.groups.length === 1) sectionAt = f.section ?? 'Basics';
+        show(t.id);
+        const input = body.querySelector<HTMLElement>(`[data-key="${CSS.escape(problemKey)}"]`);
+        if (!input) return;
+        input.closest('.fc-field')?.classList.add('fc-glow');
+        input.scrollIntoView({ block: 'center' });
+        input.focus();
+        const clear = (): void => {
+          input.closest('.fc-field')?.classList.remove('fc-glow');
+          goTo.hidden = true;
+          message.textContent = '';
+          message.classList.remove('error');
+        };
+        input.addEventListener('input', clear, { once: true });
+        input.addEventListener('change', clear, { once: true });
+        return;
+      }
+  });
+  actions.append(goTo, close, reset, save);
   bar.hidden = tabs.length < 2;
   panel.append(bar, body, message, actions);
   panel.dataset.tab = startTab;

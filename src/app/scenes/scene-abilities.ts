@@ -114,6 +114,15 @@ export class SceneAbilities implements AbilityHost {
     private readonly walls: BreakableWalls | null = null,
   ) {}
 
+  /**
+   * "Allow Ability Activation While Knocked Down" (owner, 13/12/2026, made to work 15/12/2026): an ability flagged `survivesKnockdown` can be started while its user
+   * lies knocked down or is getting up (never when stunned or KO), like Rawa's Raja Paya. Every other ability still needs a free fighter.
+   */
+  startableWhileDown(f: FighterEntity, slot: AbilitySlot): boolean {
+    const state = f.combatant.state;
+    return (state === 'knockdown' || state === 'gettingUp') && f.caster?.def(slot).survivesKnockdown === true;
+  }
+
   /** Try to cast from a fighter; returns why it could not, or null when the cast started. */
   tryCast(f: FighterEntity, slot: AbilitySlot, aimAt?: Vec2): CastBlock | null {
     const caster = f.caster;
@@ -142,7 +151,7 @@ export class SceneAbilities implements AbilityHost {
       return null;
     }
     const block = caster.check(slot, {
-      canAct: c.canAct && !f.combo.attack,
+      canAct: (c.canAct || this.startableWhileDown(f, slot)) && !f.combo.attack,
       stamina: c.stamina,
       airborne: f.airborne,
     });
@@ -243,10 +252,11 @@ export class SceneAbilities implements AbilityHost {
   stepCaster(f: FighterEntity, stepS: number): void {
     const caster = f.caster;
     if (!caster) return;
-    // A channelled ability (Fire Beam) also ends when its caster is stunned, knocked down or grabbed
-    // by anything, not only by a blow: it never pours through a hit reaction (master plan B4).
-    if (f.combatant.state === 'knockdown') this.interruptOnKnockdown(f);
-    else if (caster.cast?.def.breaksOnHit && !f.combatant.canAct) this.interrupt(f, true);
+    // A channelled ability (Fire Beam) also ends when its caster is stunned, knocked down or grabbed by anything, not only by a blow: it never pours through a
+    // hit reaction (master plan B4). That is the ability's own rule (`breaksOnHit`); nothing else stops an ability that has begun (owner, 15/12/2026), and one
+    // that is allowed while knocked down (`survivesKnockdown`) is not stopped by this either.
+    if (caster.cast?.def.breaksOnHit && !caster.cast.def.survivesKnockdown && !f.combatant.canAct)
+      this.interrupt(f, true);
     // A stalk (Death Mark) breaks when its caster attacks: a melee blow, or any ability but the mark itself.
     const stalking = this.world.markOf(f.name)?.phase === 'stalk';
     if (stalking && (f.combo.attack !== null || (caster.cast && caster.cast.def.delivery.type !== 'mark')))
@@ -278,7 +288,11 @@ export class SceneAbilities implements AbilityHost {
     }
   }
 
-  /** The fighter was hit: cancel its wind-up (interruptible abilities only), or everything when KO. */
+  /**
+   * The fighter was hit: cancel its wind-up (interruptible abilities only), or everything when KO. Once an ability has been released its sequence
+   * completes whatever happens to its user afterwards (a knockdown, a stun, a further blow: owner, 15/12/2026), unless the ability itself says otherwise
+   * (`breaksOnHit`, handled in `stepCaster`); only a KO ends it. Shots, fields, buffs and summons never depended on the caster in the first place.
+   */
   interrupt(f: FighterEntity, ko: boolean): void {
     // A knocked-down fighter's ability that is allowed to continue (the admin's per-ability setting) is not stopped by the blow that felled him.
     if (!ko && f.combatant.state === 'knockdown' && this.continuesWhileDown(f)) return;
@@ -288,40 +302,24 @@ export class SceneAbilities implements AbilityHost {
     } else if (ko) {
       this.aimOverrides.delete(f.name);
       this.world.cancel(f.name, this);
-    } else if (this.breaksActiveSequence(f)) {
+    } else if (this.staggerBreaksDash(f)) {
       f.caster?.interrupt(true);
       this.world.cancel(f.name, this);
     }
   }
 
   /**
-   * A knockdown ends whatever the fighter was doing with an ability, whichever kind it is: the cast, a dash, dive, charge, beam, spin,
-   * grab or flurry, and every delayed impact or follow-up blow still waiting on it (owner, 13/12/2026). Run by the server's simulation
-   * (and the same engine on a client) the moment the knockdown starts and every step it lasts, so nothing can resume or land afterwards.
-   * Shots already released, fields, buffs and summons are independent of the caster and stay. An ability flagged `survivesKnockdown`
-   * (Rawa's ultimate) is spared once it is released.
+   * Spec 5.4's one surviving rule: a plain offensive ability that is a straight dash or assault (Flame Dash, Stalker Lunge, Rhino Charge) is stopped by a
+   * staggering hit. That is those abilities' own design (a charge you can stop), recorded in TD-283; every other released sequence completes.
    */
-  interruptOnKnockdown(f: FighterEntity): void {
-    const spare = (d: AbilityDef): boolean => d.survivesKnockdown === true;
-    const cast = f.caster?.cast;
-    if (cast?.def.survivesKnockdown) return;
-    if (cast) f.caster?.interrupt(true);
-    this.aimOverrides.delete(f.name);
-    this.world.cancel(f.name, this, spare);
+  private staggerBreaksDash(f: FighterEntity): boolean {
+    const def = this.world.drivingDef(f.name);
+    if (def === null || def.slot === 'ult' || def.armouredActive || def.survivesKnockdown) return false;
+    return def.delivery.type === 'dash' || def.delivery.type === 'assault';
   }
 
   private continuesWhileDown(f: FighterEntity): boolean {
     return f.caster?.cast?.def.survivesKnockdown === true || this.world.drivingDef(f.name)?.survivesKnockdown === true;
-  }
-
-  /**
-   * Spec 5.4: a normal offensive ability that is still running its driven active sequence (dash, leap, spin, flurry, burst...) is stopped by a
-   * staggering hit; the ultimate keeps its own rule (`breaksOnHit`), counter stances are triggered by hits rather than broken, and an ability
-   * can opt out with `armouredActive`. Released projectiles, clouds, buffs and summons persist (`world.cancel` leaves them).
-   */
-  private breaksActiveSequence(f: FighterEntity): boolean {
-    const def = this.world.drivingDef(f.name);
-    return def !== null && def.slot !== 'ult' && !def.armouredActive && def.delivery.type !== 'parry';
   }
 
   /** FX events since the last call (VFX layer). */

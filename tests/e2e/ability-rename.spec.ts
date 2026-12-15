@@ -21,10 +21,10 @@ test('an ability renamed in fighter settings is renamed on the details page and 
   const panel = await editAbility(page, 'rampage', 'a1');
   await panel.locator('.fc-section-chip', { hasText: 'Words and look' }).click();
 
-  // Too long: refused, nothing saved.
-  await panel.locator('[data-key="ab:a1:name"]').fill('A'.repeat(41));
+  // Length never blocks a save (owner, 15/12/2026): a very long name is accepted.
+  await panel.locator('[data-key="ab:a1:name"]').fill('A'.repeat(141));
   await panel.locator('.fc-save').click();
-  await expect(panel.locator('.fc-message')).toHaveText(/longer than 40/);
+  await expect(panel.locator('.fc-message')).toContainText('Saved on this device');
 
   await panel.locator('[data-key="ab:a1:name"]').fill('Quake Slam');
   await panel.locator('[data-key="ab:a1:label"]').fill('QUAKE');

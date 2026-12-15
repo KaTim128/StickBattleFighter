@@ -16,11 +16,16 @@ describe('ability rename (name and label overrides)', () => {
     expect(c.fighters.shroud?.abilities?.a1).toEqual({ name: 'Dark Slash', label: 'SLASH' });
   });
 
-  it('text is kept only for name, label and description, within their limits; empty or over-long text is dropped', () => {
+  it('text is kept only for name, label and description; empty text is dropped and long text is never refused (cut only at the safety cap)', () => {
     const c = config({
       a1: { name: 'x'.repeat(41), label: 'THIRTEEN LTRS', description: 'y'.repeat(401), icon: 'sneaky', cooldownS: 3 },
     });
-    expect(c.fighters.shroud?.abilities?.a1).toEqual({ cooldownS: 3 });
+    const a1 = c.fighters.shroud?.abilities?.a1 as Record<string, unknown>;
+    expect(a1.cooldownS).toBe(3);
+    expect(a1.name).toBe('x'.repeat(41)); // no 40-letter limit any more
+    expect(a1.label).toBe('THIRTEEN LTRS');
+    expect(a1.description).toBe('y'.repeat(401));
+    expect(a1.icon).toBeUndefined();
     expect(config({ a2: { name: '   ' } }).fighters.shroud?.abilities).toBeUndefined();
   });
 

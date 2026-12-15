@@ -10,7 +10,8 @@
  */
 export type LoreEntries = Readonly<Record<string, string>>;
 
-export const LORE_MAX_CHARS = 2000;
+/** Safety cap on one lore text (owner, 15/12/2026: length never blocks a save; the editor shows no limit). */
+export const LORE_MAX_CHARS = 50_000;
 export const LORE_KEY_PATTERN = /^(fighter|ability|mode|arena|world|line):[A-Za-z0-9_.-]{1,60}:(bio|desc|title)$/;
 
 import { PendingPublish } from '../config/pending-public';

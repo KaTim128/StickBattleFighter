@@ -1804,9 +1804,10 @@ export interface AbilityDef {
    */
   readonly breaksOnHit?: boolean;
   /**
-   * "Allow Ability Activation While Knocked Down" (owner, 13/12/2026). Off (the default): a knockdown cancels the ability at once
-   * (`SceneAbilities.interruptOnKnockdown`). On: an ability already activated (wind-up begun or running) carries on and lands as designed
-   * when its user is knocked down; a new one still cannot be started while down. A KO always stops it. Editable per ability in the admin.
+   * "Allow Ability Activation While Knocked Down" (owner, 13/12/2026). On: the ability can be started while its user is
+   * knocked down or getting up, and a `breaksOnHit` channel is not stopped by a knockdown. Off (the default): it cannot be started from the floor.
+   * Either way, once an ability has been released its sequence completes through a knockdown, stun or hit (15/12/2026); only a KO, a
+   * `breaksOnHit` channel or an interruptible wind-up stops it. Editable per ability in the admin.
    */
   readonly survivesKnockdown?: boolean;
   readonly payload: AbilityPayload;
