@@ -75,6 +75,17 @@ export interface PremiumSkin {
   readonly fire: { readonly core: boolean; readonly veins: boolean; readonly fists: boolean };
   /** Cloth trousers in their own colours, torn at the knees and the hems (Brock); replaces the armour-coloured plates of `gear.legs: 'trousers'`. */
   readonly pants?: { readonly cloth: number; readonly lit: number; readonly edge: number };
+  /**
+   * Aquaris's tai chi robe (owner, 16/12/2026, from his reference sheet): a long white open robe with a raised collar, wide flared sleeves, a dark-blue sash,
+   * a dark-blue front panel, light-blue stripes and a wave swirl on the hem. Replaces `garment`.
+   */
+  readonly robe?: {
+    readonly cloth: readonly [number, number, number];
+    readonly trim: number;
+    readonly panel: number;
+    readonly sash: number;
+    readonly sashEdge: number;
+  };
   /** The belt's own colour, with a darker edge (default: the armour's). */
   readonly beltColour?: number;
   /** A long garment from the waist over both legs: a robe, or a cloak with a tattered hem. */
@@ -1233,11 +1244,16 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       kneeGuards: false,
       shinGuards: false,
       feet: 'bare',
-      belt: true,
+      belt: false,
     },
     fire: { core: false, veins: false, fists: false },
-    beltColour: 0x1b3f8f,
-    garment: { hem: 'robe', trim: 0x6fd0ff, cloth: [0xffffff, 0xf4f9ff, 0xb4c8e8] },
+    robe: {
+      cloth: [0xffffff, 0xf4f9ff, 0xbcd0ee],
+      trim: 0x8cc8ff,
+      panel: 0x2c5bc6,
+      sash: 0x24509f,
+      sashEdge: 0x10285e,
+    },
     head: 'own',
   },
   // Training mannequin: a pale shell, ball joints, grey guards with hazard-yellow seams.
@@ -1477,6 +1493,11 @@ export class PremiumModel {
       this.leg(g, fire, s.legFront, false);
       this.torso(g, fire, s);
       this.coatFront(g, s);
+    } else if (this.skin.robe) {
+      this.leg(g, fire, s.legFront, false);
+      this.robeSkirt(g, s);
+      this.torso(g, fire, s);
+      this.robeBody(g, s);
     } else if (this.skin.garment) {
       // A long garment hangs over both legs, under the torso.
       this.leg(g, fire, s.legFront, false);
@@ -1498,6 +1519,7 @@ export class PremiumModel {
     else {
       if (this.skin.cheer) this.ponytail(g, s, true);
       this.neck(g, s);
+      if (this.skin.robe) this.robeCollar(g, s);
       st.drawHead?.();
       if (this.skin.cheer) this.ponytail(g, s, false);
       if (this.skin.helm) this.helm(g, s);
@@ -3423,13 +3445,14 @@ export class PremiumModel {
     if (gear.bracers)
       this.plate(g, fire, lerp(el, hand, 0.35), lerp(el, hand, 0.92), w * 0.5, w * 0.44, far, true, true);
     if (this.skin.garment) this.cuff(g, el, hand, far);
+    if (this.skin.robe) this.robeSleeve(g, sh, el, hand, far);
     if (this.skin.fire.veins) this.vein(fire, lerp(sh, el, 0.15), lerp(sh, el, 0.85), far ? 3 : 1, far);
     if (this.skin.slimed && !far) {
       const pc = this.c(this.skin.slimed.patch);
       oval(g, lerp(sh, el, 0.35), u.ux, u.uy, u.l * 0.2, w * 0.34, pc, 0.9);
       oval(g, lerp(el, hand, 0.55), u.ux, u.uy, u.l * 0.14, w * 0.26, pc, 0.9);
     }
-    if (!plain) this.joint(g, el, w * 0.3, far);
+    if (!plain && !this.skin.robe) this.joint(g, el, w * 0.3, far);
     // The shoulder: an armour guard, a bone pauldron, a mannequin joint, or a deltoid cap.
     const capR = w * 0.55;
     const capC = lerp(sh, el, 0.12);
@@ -3453,6 +3476,240 @@ export class PremiumModel {
       this.joint(g, m > 1.2 ? capC : sh, m > 1.2 ? w * 0.66 : w * 0.36, far);
     }
     this.fist(g, fire, el, hand, far);
+  }
+
+  /** The robe's long skirt: open, swept back, with the dark front panel, hem stripe and a wave swirl. Follows the legs, so it moves with every step and kick. */
+  private robeSkirt(g: Graphics, s: Skel): void {
+    const rb = this.skin.robe!;
+    const w = this.st.w;
+    const [cloth, lit, shade] = rb.cloth;
+    const t = this.st.t;
+    const top = s.pelvis.y - w * 0.3;
+    const hF = lerp(s.legFront[1]!, s.legFront[2]!, 0.3);
+    const hB = lerp(s.legBack[1]!, s.legBack[2]!, 0.3);
+    const hemY = Math.max(hF.y, hB.y);
+    const frontX = Math.max(hF.x, hB.x) + w * 0.9;
+    const flutter = 1 + 0.12 * Math.sin(t * 3.1);
+    const backX = Math.min(hF.x, hB.x) - w * 1.7 * flutter;
+    const wf = s.pelvis.x + w * 0.95;
+    const wb = s.pelvis.x - w * 0.95;
+    const midX = (frontX + backX) / 2;
+    const shape = (grow: number): number[] => [
+      wb - grow,
+      top - grow,
+      wf + grow,
+      top - grow,
+      frontX + grow,
+      hemY - w * 0.6 + grow,
+      midX + w * 0.5,
+      hemY + w * 0.05 + grow,
+      backX - grow,
+      hemY + w * 0.5 + grow,
+    ];
+    g.poly(shape(this.ow * 0.28)).fill(this.c(this.P.outline));
+    g.poly(shape(0)).fill(this.c(cloth));
+    // The shaded half (away from the light) and a lit edge.
+    g.poly([wb, top, s.pelvis.x, top, midX + w * 0.5, hemY + w * 0.05, backX, hemY + w * 0.5]).fill({
+      color: this.c(shade),
+      alpha: 0.7,
+    });
+    g.moveTo(wf, top + w * 0.2)
+      .lineTo(frontX - w * 0.1, hemY - w * 0.7)
+      .stroke({ width: w * 0.16, color: this.c(lit), alpha: 0.7, cap: 'round' });
+    // The dark-blue front panel hanging from the sash, narrowing slightly at the hem, with a light edge.
+    const px = s.pelvis.x + (frontX - s.pelvis.x) * 0.5;
+    const panel = (grow: number): number[] => [
+      s.pelvis.x + w * 0.15 - w * 0.3 - grow,
+      top + w * 0.3,
+      s.pelvis.x + w * 0.15 + w * 0.3 + grow,
+      top + w * 0.3,
+      px + w * 0.55 + grow,
+      hemY - w * 0.55 + grow,
+      px - w * 0.35 - grow,
+      hemY - w * 0.2 + grow,
+    ];
+    g.poly(panel(this.ow * 0.12)).fill(this.c(this.P.outline));
+    g.poly(panel(0)).fill(this.c(rb.panel));
+    // Folds.
+    for (const k of [0.25, 0.7]) {
+      const x0 = wb + (wf - wb) * k;
+      const x1 = backX + (frontX - backX) * k;
+      g.moveTo(x0, top + w * 0.4)
+        .quadraticCurveTo((x0 + x1) / 2 - w * 0.2, (top + hemY) / 2, x1, hemY - w * 0.3)
+        .stroke({ width: w * 0.08, color: this.c(shade), alpha: 0.8, cap: 'round' });
+    }
+    // A light-blue hem stripe and a wave swirl above it.
+    g.moveTo(backX, hemY + w * 0.5 - w * 0.3)
+      .lineTo(midX + w * 0.5, hemY + w * 0.05 - w * 0.3)
+      .lineTo(frontX, hemY - w * 0.6 - w * 0.25)
+      .stroke({ width: w * 0.16, color: this.c(rb.trim), alpha: 0.95, cap: 'round', join: 'round' });
+    const cx = backX + (frontX - backX) * 0.42;
+    const cy = hemY - w * 1.25;
+    const turns = 1.7;
+    const spiral: number[] = [];
+    for (let i = 0; i <= 22; i++) {
+      const a = (i / 22) * turns * Math.PI * 2 + Math.PI * 0.2;
+      const r = w * (0.12 + 0.95 * (1 - i / 22));
+      spiral.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.85);
+    }
+    g.moveTo(spiral[0]!, spiral[1]!);
+    for (let i = 2; i < spiral.length; i += 2) g.lineTo(spiral[i]!, spiral[i + 1]!);
+    g.stroke({ width: w * 0.18, color: this.c(rb.trim), alpha: 0.95, cap: 'round', join: 'round' });
+    g.moveTo(cx - w * 1.1, cy + w * 0.35)
+      .quadraticCurveTo(cx - w * 0.5, cy + w * 0.15, cx - w * 0.1, cy + w * 0.5)
+      .stroke({ width: w * 0.11, color: this.c(rb.trim), alpha: 0.9, cap: 'round' });
+  }
+
+  /** The robe over the torso: white lapels, the dark front strip, and the knotted sash with its tails. */
+  private robeBody(g: Graphics, s: Skel): void {
+    const rb = this.skin.robe!;
+    const w = this.st.w;
+    const [cloth, lit, shade] = rb.cloth;
+    const u = frame(s.pelvis, s.chest);
+    const half = (k: number) => w * (0.95 + 0.1 * k);
+    const at = (k: number, off: number): Point => ({
+      x: s.pelvis.x + (s.chest.x - s.pelvis.x) * k + u.nx * off,
+      y: s.pelvis.y + (s.chest.y - s.pelvis.y) * k + u.ny * off,
+    });
+    const body = (grow: number): number[] => [
+      at(-0.05, -half(0) - grow).x,
+      at(-0.05, -half(0) - grow).y,
+      at(-0.05, half(0) + grow).x,
+      at(-0.05, half(0) + grow).y,
+      at(1.02, half(1) + grow).x,
+      at(1.02, half(1) + grow).y,
+      at(1.02, -half(1) - grow).x,
+      at(1.02, -half(1) - grow).y,
+    ];
+    g.poly(body(this.ow * 0.28)).fill(this.c(this.P.outline));
+    g.poly(body(0)).fill(this.c(cloth));
+    g.poly([
+      at(-0.05, -half(0)).x,
+      at(-0.05, -half(0)).y,
+      at(-0.05, 0).x,
+      at(-0.05, 0).y,
+      at(1.02, 0).x,
+      at(1.02, 0).y,
+      at(1.02, -half(1)).x,
+      at(1.02, -half(1)).y,
+    ]).fill({
+      color: this.c(shade),
+      alpha: 0.55,
+    });
+    // The dark inner strip down the chest, bordered by a light stripe along the lapel.
+    const strip = [at(0.25, 0.05), at(0.25, w * 0.45), at(1.0, w * 0.55), at(1.0, w * 0.05)];
+    g.poly(strip.flatMap((p) => [p.x, p.y])).fill(this.c(rb.panel));
+    g.moveTo(at(0.25, w * 0.62).x, at(0.25, w * 0.62).y)
+      .lineTo(at(1.0, w * 0.72).x, at(1.0, w * 0.72).y)
+      .stroke({ width: w * 0.14, color: this.c(rb.trim), alpha: 0.95, cap: 'round' });
+    g.moveTo(at(0.3, -w * 0.5).x, at(0.3, -w * 0.5).y)
+      .lineTo(at(0.95, -w * 0.4).x, at(0.95, -w * 0.4).y)
+      .stroke({ width: w * 0.1, color: this.c(lit), alpha: 0.8, cap: 'round' });
+    // The sash: a broad dark band round the waist, a knot at the front and two tails.
+    const sash = (grow: number): number[] => [
+      at(-0.06, -half(0) - grow).x,
+      at(-0.06, -half(0) - grow).y,
+      at(-0.06, half(0) + grow).x,
+      at(-0.06, half(0) + grow).y,
+      at(0.2, half(0) + grow).x,
+      at(0.2, half(0) + grow).y,
+      at(0.2, -half(0) - grow).x,
+      at(0.2, -half(0) - grow).y,
+    ];
+    g.poly(sash(this.ow * 0.22)).fill(this.c(rb.sashEdge));
+    g.poly(sash(0)).fill(this.c(rb.sash));
+    const knot = at(0.07, w * 0.8);
+    g.circle(knot.x, knot.y, w * 0.4 + this.ow * 0.2).fill(this.c(rb.sashEdge));
+    g.circle(knot.x, knot.y, w * 0.4).fill(this.c(rb.sash));
+    for (const d of [-0.25, 0.3]) {
+      g.poly([knot.x, knot.y, knot.x + w * (0.35 + d), knot.y + w * 1.6, knot.x + w * (0.8 + d), knot.y + w * 1.5])
+        .fill(this.c(rb.sash))
+        .stroke({ width: this.ow * 0.22, color: this.c(rb.sashEdge) });
+    }
+  }
+
+  /** The raised collar: a tall white stand-up collar round the neck with a light-blue stripe; the head is drawn over its top. */
+  private robeCollar(g: Graphics, s: Skel): void {
+    const rb = this.skin.robe!;
+    const w = this.st.w;
+    const [cloth, , shade] = rb.cloth;
+    const u = frame(s.neck, s.head);
+    const base = { x: s.neck.x - u.ux * w * 0.5, y: s.neck.y - u.uy * w * 0.5 };
+    const top = lerp(s.neck, s.head, 0.7);
+    const shape = (grow: number): number[] => [
+      base.x + u.nx * (w * 1.15 + grow),
+      base.y + u.ny * (w * 1.15 + grow),
+      top.x + u.nx * (w * 0.8 + grow) - u.ux * 0,
+      top.y + u.ny * (w * 0.8 + grow),
+      top.x - u.nx * (w * 0.95 + grow),
+      top.y - u.ny * (w * 0.95 + grow),
+      base.x - u.nx * (w * 1.3 + grow),
+      base.y - u.ny * (w * 1.3 + grow),
+    ];
+    g.poly(shape(this.ow * 0.28)).fill(this.c(this.P.outline));
+    g.poly(shape(0)).fill(this.c(cloth));
+    g.poly([
+      base.x,
+      base.y,
+      top.x,
+      top.y,
+      top.x - u.nx * w * 0.95,
+      top.y - u.ny * w * 0.95,
+      base.x - u.nx * w * 1.3,
+      base.y - u.ny * w * 1.3,
+    ]).fill({ color: this.c(shade), alpha: 0.6 });
+    g.moveTo(base.x + u.nx * w * 0.15, base.y + u.ny * w * 0.15)
+      .lineTo(top.x + u.nx * w * 0.1, top.y + u.ny * w * 0.1)
+      .stroke({ width: w * 0.16, color: this.c(rb.trim), alpha: 0.95, cap: 'round' });
+  }
+
+  /** A wide flared sleeve over the arm: white, drooping from the elbow to a broad cuff with a light-blue stripe, the hand coming out of it. */
+  private robeSleeve(g: Graphics, sh: Point, el: Point, hand: Point, far: boolean): void {
+    const rb = this.skin.robe!;
+    const w = this.st.w;
+    const tone = (col: number) => this.c(far ? toward(col, 0x000000, 0.22) : col);
+    const [cloth, , shade] = rb.cloth;
+    const cuff = lerp(el, hand, 0.9);
+    const u = frame(sh, cuff);
+    const drop = w * 0.8;
+    const pts = (grow: number): number[] => [
+      sh.x + u.nx * (w * 0.8 + grow),
+      sh.y + u.ny * (w * 0.8 + grow),
+      el.x + u.nx * (w * 1.05 + grow),
+      el.y + u.ny * (w * 1.05 + grow) + drop * 0.3,
+      cuff.x + u.nx * (w * 2.0 + grow),
+      cuff.y + u.ny * (w * 2.0 + grow) + drop,
+      cuff.x - u.nx * (w * 2.0 + grow),
+      cuff.y - u.ny * (w * 2.0 + grow) + drop,
+      el.x - u.nx * (w * 1.05 + grow),
+      el.y - u.ny * (w * 1.05 + grow) + drop * 0.3,
+      sh.x - u.nx * (w * 0.8 + grow),
+      sh.y - u.ny * (w * 0.8 + grow),
+    ];
+    g.poly(pts(this.ow * 0.28)).fill(tone(this.P.outline));
+    g.poly(pts(0)).fill(tone(cloth));
+    g.poly([
+      sh.x,
+      sh.y,
+      el.x,
+      el.y + drop * 0.3,
+      cuff.x,
+      cuff.y + drop,
+      cuff.x - u.nx * w * 1.5,
+      cuff.y - u.ny * w * 1.5 + drop,
+      el.x - u.nx * w * 1.05,
+      el.y - u.ny * w * 1.05 + drop * 0.3,
+      sh.x - u.nx * w * 0.8,
+      sh.y - u.ny * w * 0.8,
+    ]).fill({ color: tone(shade), alpha: 0.55 });
+    // The cuff stripe and a stripe running down the sleeve's edge.
+    const c0 = lerp(el, hand, 0.68);
+    g.moveTo(c0.x + u.nx * w * 1.75, c0.y + u.ny * w * 1.75 + drop * 0.7)
+      .lineTo(c0.x - u.nx * w * 1.75, c0.y - u.ny * w * 1.75 + drop * 0.7)
+      .stroke({ width: w * 0.2, color: tone(rb.trim), alpha: 0.95, cap: 'round' });
+    g.moveTo(sh.x + u.nx * w * 0.5, sh.y + u.ny * w * 0.5)
+      .lineTo(el.x + u.nx * w * 0.8, el.y + u.ny * w * 0.8 + drop * 0.25)
+      .stroke({ width: w * 0.12, color: tone(rb.trim), alpha: 0.8, cap: 'round' });
   }
 
   /** A flared sleeve cuff at the wrist (robes and cloaks). */
