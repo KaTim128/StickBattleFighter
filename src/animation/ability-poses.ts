@@ -1374,26 +1374,26 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.15,
   },
-  // Crystal Shield: the shield arm drawn back, then thrust out as the crystal swells into a wide shield held squarely in front, the rear fist guarding the face.
-  crystalShield: {
+  // Crystal Wall: both fists drawn back to the hips and the knees bent, then both palms driven down and out as the crystal heaves up in an arc.
+  crystalWall: {
     windup: {
-      lean: deg(6),
+      lean: deg(8),
       head: deg(-4),
-      armFront: limb(30, 110),
-      armBack: limb(44, 116),
-      legFront: limb(24, -36),
-      legBack: limb(-30, -34),
+      armFront: limb(-20, 80),
+      armBack: limb(-26, 84),
+      legFront: limb(22, -46),
+      legBack: limb(-30, -44),
     },
     tremble: deg(1.2),
     release: {
-      lean: deg(-14),
-      head: deg(6),
-      armFront: limb(86, 14),
-      armBack: limb(50, 120),
-      legFront: limb(40, -50),
-      legBack: limb(-36, -38),
+      lean: deg(-18),
+      head: deg(8),
+      armFront: limb(52, 10),
+      armBack: limb(40, 14),
+      legFront: limb(42, -58),
+      legBack: limb(-38, -30),
     },
-    settle: 0.25,
+    settle: 0.3,
   },
   // Crystal Groundstrike: a hand raised, then a deep lunge with the palm planted flat on the floor.
   crystalGroundstrike: {
@@ -2187,7 +2187,7 @@ const SHAPES: Record<string, CastShape> = {
     tremble: 0.04,
     settle: 0.6,
   },
-  // Pusaran Sabit and Langkah Payau are flurries: their poses follow each blow (see `kamawFlurryPose`); these are their wind-ups and releases.
+  // Pusaran Sabit and Empat Tetak are flurries: their poses follow each blow (see `kamawFlurryPose`); these are their wind-ups and releases.
   pusaranSabit: {
     windup: {
       lean: deg(-30),
@@ -2207,24 +2207,24 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.5,
   },
-  langkahPayau: {
+  empatTetak: {
     windup: {
-      lean: deg(-56),
+      lean: deg(-30),
       head: deg(-4),
-      armFront: limb(30, 80),
-      armBack: limb(20, 70),
-      legFront: limb(56, -112),
-      legBack: limb(-30, -104),
+      armFront: limb(150, 40),
+      armBack: limb(20, 90),
+      legFront: limb(34, -44),
+      legBack: limb(-30, -40),
     },
     release: {
-      lean: deg(-60),
+      lean: deg(-42),
       head: deg(0),
-      armFront: limb(60, 8),
-      armBack: limb(20, 60),
-      legFront: limb(60, -108),
-      legBack: limb(-34, -100),
+      armFront: limb(40, 8),
+      armBack: limb(20, 80),
+      legFront: limb(46, -52),
+      legBack: limb(-36, -44),
     },
-    settle: 0.4,
+    settle: 0.35,
   },
 };
 
@@ -2986,6 +2986,48 @@ export function kamawFlurryPose(
       windS: 0.3,
       hold: (b) => (b === 3 ? 0.6 : 0.18),
     },
+    // Empat Tetak (Rawa, owner 16/12/2026): four different cuts, each with its own body line. 1: a downward diagonal slash from over the shoulder, the weight
+    // dropping onto the front leg. 2: a backhand across the body, the sabit hand swung out wide and the back leg stepping through, the torso turned.
+    // 3: a rising cut from low on the hip up past the chin, rising onto the front toe. 4: a wide two-armed sweep, the whole body thrown into a deep lunge.
+    empatTetak: {
+      blows: [
+        {
+          lean: deg(-48),
+          head: deg(-6),
+          armFront: limb(52, 6),
+          armBack: limb(-30, 84),
+          legFront: limb(62, -58),
+          legBack: limb(-30, -40),
+        },
+        {
+          lean: deg(-26),
+          head: deg(10),
+          armFront: limb(-8, 14),
+          armBack: limb(70, 70),
+          legFront: limb(18, -34),
+          legBack: limb(-66, -70),
+        },
+        {
+          lean: deg(-14),
+          head: deg(-12),
+          armFront: limb(158, 8),
+          armBack: limb(-18, 96),
+          legFront: limb(40, -26),
+          legBack: limb(-44, -14),
+        },
+        {
+          lean: deg(-72),
+          head: deg(4),
+          armFront: limb(98, 2),
+          armBack: limb(-96, 6),
+          legFront: limb(84, -62),
+          legBack: limb(-56, -74),
+        },
+      ],
+      wind: { lean: deg(-30), armFront: limb(150, 40), armBack: limb(20, 90) },
+      windS: 0.12,
+      hold: (b) => (b === 3 ? 0.4 : 0.22),
+    },
     // Showstopper (Stacey): the whole attack is a cartwheel: arms up and legs split, the heels sweeping over (the body itself turns, see the scene's roll).
     showstopper: {
       blows: Array.from({ length: 3 }, () => ({
@@ -3006,7 +3048,6 @@ export function kamawFlurryPose(
       hold: () => 0.2,
     },
   };
-  if (abilityId === 'langkahPayau') return langkahPayauPose(base, fl);
   const set = SETS[abilityId] ?? SETS.predatorRush!;
   // A guarding flurry (Goliath's ultimate) rests in a boxer's guard, fists at the chin and the weight forward; while he walks the legs keep the run cycle
   // (a blow's own leg pose would freeze them), and standing still he is planted with one foot back.
@@ -3281,62 +3322,8 @@ export function repulsePose(base: Pose, fired: number, sinceS: number, gapS: num
 }
 
 /**
- * Langkah Payau (owner, 15/12/2026): a low Silat step, never a still body sliding along the floor. While he travels the legs scissor quickly, the knees stay
- * bent, the torso sways and the arms swing against the legs; each strike then throws the whole body into it: a lunging stab, a reverse cut across the body
- * with the back leg stepping through, and a long low sweep with the leg driven out (the scene turns him through a full pivot for it).
- */
-export function langkahPayauPose(base: Pose, fl: { blow: number; sinceS: number; ageS: number }): Pose {
-  const t = fl.ageS;
-  const stride = Math.sin(t * 19);
-  const sway = Math.sin(t * 9.5);
-  const slide: Pose = {
-    ...base,
-    lean: deg(-54 + 5 * sway),
-    head: deg(-6 + 3 * sway),
-    armFront: limb(24 + 26 * stride, 72 - 8 * stride),
-    armBack: limb(58 - 26 * stride, 66 + 8 * stride),
-    legFront: limb(40 + 26 * stride, -96 - 12 * stride),
-    legBack: limb(-30 - 26 * stride, -92 + 12 * stride),
-  };
-  if (fl.blow < 0) return blendPose(base, slide, ease(Math.min(1, t / 0.12)));
-  const BLOWS: Partial<Pose>[] = [
-    // A lunging stab: the front knee drives forward, the rear leg stretches out behind, the free hand counterbalances.
-    {
-      lean: deg(-66),
-      head: deg(-10),
-      armFront: limb(80, 4),
-      armBack: limb(-34, 60),
-      legFront: limb(74, -68),
-      legBack: limb(-48, -16),
-    },
-    // A reverse cut across the body: the sabit hand swings through, the back leg steps through and the torso turns with it.
-    {
-      lean: deg(-46),
-      head: deg(8),
-      armFront: limb(124, 6),
-      armBack: limb(-60, 50),
-      legFront: limb(22, -58),
-      legBack: limb(-66, -72),
-    },
-    // The sweep: almost on the floor, the cutting arm flat out and the leg driven out the other way.
-    {
-      lean: deg(-78),
-      head: deg(-6),
-      armFront: limb(106, 4),
-      armBack: limb(-44, 40),
-      legFront: limb(86, -18),
-      legBack: limb(-42, -100),
-    },
-  ];
-  const HOLD = [0.25, 0.25, 0.45];
-  const b = Math.min(fl.blow, BLOWS.length - 1);
-  const k = 1 - Math.min(1, Math.max(0, fl.sinceS / HOLD[b]!));
-  return blendPose(slide, { ...slide, ...BLOWS[b]! }, ease(k));
-}
-
-/**
  * Jerat Rawa (owner, 15/12/2026): the chain is hauled in hand over hand with the weight sat back, then, with the target held, both hands take hold of the
- * head and pull it down onto a knee that drives up (the thigh high and level, the shin hanging) as he rises onto the standing leg.
+ * head and pull it down onto a knee as he springs off the floor: the thigh rises past level, the shin hangs, the other leg trails, and the knee is at the head when it lands (owner, 16/12/2026).
  */
 export function jeratKneePose(base: Pose, pull: { phase: 'haul' | 'strike'; sinceS: number; windupS: number }): Pose {
   if (pull.phase === 'haul') {
@@ -3358,8 +3345,8 @@ export function jeratKneePose(base: Pose, pull: { phase: 'haul' | 'strike'; sinc
     head: deg(12),
     armFront: limb(104, 24),
     armBack: limb(98, 30),
-    legFront: limb(104, -88),
-    legBack: limb(-4, -8),
+    legFront: limb(112, -64),
+    legBack: limb(-14, -52), // he is off the floor (`KNEE_JUMP_M`): the standing leg trails, tucked
   };
   return blendPose(jeratKneePose(base, { ...pull, phase: 'haul', sinceS: 0 }), knee, k);
 }

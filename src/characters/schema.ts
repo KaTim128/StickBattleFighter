@@ -72,8 +72,10 @@ export const ANIMATION_STATES = [
   'BladeThrust',
   'BladeFinale',
   'BladeHammer',
-  'ShieldBash',
-  'ShieldCharge',
+  'LongSlashA',
+  'LongSlashB',
+  'LongSpin',
+  'LongSweep',
 ] as const;
 export type AnimationState = (typeof ANIMATION_STATES)[number];
 

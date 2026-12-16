@@ -74,6 +74,17 @@ export interface BrainView {
     readonly hpFrac: number;
     /** Its own maximum health (A1: a fragile fighter plays more carefully). */
     readonly maxHp?: number;
+    /** Its Death Mark (Shroud): being stalked while the mark charges, or ready to be spent on its next landed attack. Absent: none. */
+    readonly mark?: 'stalk' | 'ready' | null;
+    /** Prismor's Crystal Sovereign: which weapon is in his hands (dual swords or the two-handed longsword) while the armour is up. Absent: no such kit. */
+    readonly sovereign?: {
+      readonly weapon: 'blades' | 'longsword';
+      readonly armourFrac: number;
+      /** Where the dual swords' ordinary blows touch (the distance the quick weapon fights at). */
+      readonly bladesReachM: number;
+    } | null;
+    /** The hardest single blow of its hand-to-hand moves, light and heavy (what a ready Death Mark would triple). */
+    readonly basicDamage?: { readonly light: number; readonly heavy: number };
   };
   /** The opponent, or null when it cannot be seen (blinded, in the dark, gone). */
   readonly target: {
@@ -112,7 +123,20 @@ export interface BrainView {
   readonly ownWall?: { readonly x: number; readonly y: number; readonly pushM: number } | null;
   readonly canClimb: boolean;
   /** `channel`: a long ability (a beam, a machine-gun stream, a wind-up that a hit breaks) that stops if its caster is hit. */
-  readonly abilities: readonly { readonly slot: AbilitySlot; readonly ready: boolean; readonly channel?: boolean }[];
+  readonly abilities: readonly {
+    readonly slot: AbilitySlot;
+    readonly ready: boolean;
+    readonly channel?: boolean;
+    /** Using it switches the weapon in hand while Crystal Sovereign's armour is up (Prismor's Shard Blade). */
+    readonly switchesWeapon?: boolean;
+    /** What a landed blow of this ability does and how far it reaches, how long its wind-up is, and whether it only sets a blow up (a teleport). */
+    readonly strike?: {
+      readonly damage: number;
+      readonly reachM: number;
+      readonly windupS: number;
+      readonly setup?: boolean;
+    };
+  }[];
   /** The opponent is pouring a beam or firing a stream, or winding up an ability a hit breaks: hitting it stops the ability. */
   readonly foeChannel?: boolean;
   readonly profile: { readonly aggression: number; readonly attackEveryS: number; readonly reactionS: number };
@@ -160,6 +184,13 @@ const BASIC_ROTATION_S = 12;
 const PLANNER_PATIENCE_S = 20;
 /** An ultimate held back for its moment is still used after this many seconds, so it never sits unused for good. */
 const ULT_PATIENCE_S = 40;
+/** Death Mark: while it charges Shroud keeps between these distances from the opponent (outside its melee and most of its reach). */
+const MARK_SAFE_LO_M = 5.5;
+const MARK_SAFE_HI_M = 8;
+/** Death Mark ready: how long it waits for a good moment before it takes the best blow it has, and the chance that counts as good enough to go now. */
+const MARK_PATIENCE_S = 3.5;
+const MARK_GO_CHANCE = 0.5;
+const MARK_LATE_CHANCE = 0.3;
 /** How far ahead a projectile is aimed at full prediction, in seconds of the target's motion. */
 export const AI_LEAD_S = 0.5;
 /** A lead never carries the aimed spot further than this from where the foe really stands, metres. */
@@ -214,6 +245,10 @@ export class FighterBrain {
   private personalFor: BrainView['profile'] | null = null;
   private personalCached: Difficulty | null = null;
   private strafe = 1;
+  /** Death Mark: when the mark became ready, and a probe of where he stood a moment ago (a wall behind him flips the way he circles). */
+  private markReadyS = -1;
+  private ringProbe: { x: number; y: number; atS: number } | null = null;
+  private nextMarkDodgeS = 0;
   private nextWeaveS = 0;
   private channelSeenS = -1;
   private nextStrafeS = 0;
@@ -551,6 +586,14 @@ export class FighterBrain {
     }
     if (out.dodge) return out;
 
+    // Death Mark (Shroud): charging, he keeps away and slips blows; ready, he waits for the moment and picks the blow that will triple best.
+    if (s.mark !== 'ready') this.markReadyS = -1;
+    if (!t.structure && s.mark === 'stalk') return this.markStalk(v, out, dist, toward);
+    if (!t.structure && s.mark === 'ready') {
+      const plan = this.markReady(v, out, dist, toward, !!t.frozen);
+      if (plan) return plan;
+    }
+
     // An easier opponent hesitates now and then: no attack for a moment, but it keeps moving
     // round the target (owner, 13/11/2026: an AI never stands idle).
     const hesitating = (): BrainOutput => {
@@ -849,6 +892,204 @@ export class FighterBrain {
     return null;
   }
 
+  /**
+   * Where to move to hold a ring round the target between `lo` and `hi` metres: backing off when inside it, drifting in when outside, circling all the
+   * while so he is never a still mark. Cornered (a wall behind him: he is not getting anywhere), he reverses the way he circles.
+   */
+  private ringMove(v: BrainView, toward: Vec2, dist: number, lo: number, hi: number): Vec2 {
+    const s = v.self;
+    const now = v.timeS;
+    if (!this.ringProbe) this.ringProbe = { x: s.x, y: s.y, atS: now };
+    else if (now - this.ringProbe.atS >= 0.5) {
+      if (Math.hypot(s.x - this.ringProbe.x, s.y - this.ringProbe.y) < 0.25) this.strafe = -this.strafe;
+      this.ringProbe = { x: s.x, y: s.y, atS: now };
+    }
+    const side = { x: -toward.y * this.strafe, y: toward.x * this.strafe };
+    let mx: number;
+    let my: number;
+    if (dist < lo) {
+      const push = Math.min(1, 0.7 + (lo - dist) / 4);
+      mx = -toward.x * push + side.x * 0.5;
+      my = -toward.y * push + side.y * 0.5;
+    } else if (dist > hi) {
+      mx = toward.x * 0.4 + side.x * 0.5;
+      my = toward.y * 0.4 + side.y * 0.5;
+    } else {
+      mx = side.x * 0.7;
+      my = side.y * 0.7;
+    }
+    const l = Math.hypot(mx, my) || 1;
+    return { x: mx / l, y: my / l };
+  }
+
+  /**
+   * Death Mark charging (Shroud): any attack of his own, or a hit on him, breaks the stalk, so he does not attack. He holds a safe ring round the
+   * opponent, circling, backing away the moment it comes close, and dodging a blow that is about to land.
+   */
+  private markStalk(v: BrainView, out: BrainOutput, dist: number, toward: Vec2): BrainOutput {
+    const t = v.target!;
+    const now = v.timeS;
+    out.move = this.ringMove(v, toward, dist, MARK_SAFE_LO_M, MARK_SAFE_HI_M);
+    out.sprint = dist < MARK_SAFE_LO_M - 1.5; // nearly on him: run, the stalk's crouch is slow
+    if (!t.frozen && t.attacking && dist < 3.6 && now >= this.nextMarkDodgeS && !v.self.busy) {
+      this.nextMarkDodgeS = now + 0.9;
+      if (v.random() < this.personal(v).defendSkill) out.dodge = true;
+    }
+    return out;
+  }
+
+  /**
+   * Death Mark ready (Shroud): the next landed blow does triple. Every blow he could throw is scored by its damage and the chance it lands (reach, the
+   * foe's speed, a long wind-up it could evade or interrupt, a foe about to hit him first, an opening), cooldowns having already left the list. He goes
+   * when the best one is a good bet or the foe is open, takes the best he has after a while, and until then circles at the best blow's range.
+   */
+  private markReady(v: BrainView, out: BrainOutput, dist: number, toward: Vec2, frozen: boolean): BrainOutput | null {
+    const s = v.self;
+    const t = v.target!;
+    const now = v.timeS;
+    if (this.markReadyS < 0) this.markReadyS = now;
+    const open = t.helpless || t.recovering === true || frozen;
+    const speed = Math.hypot(t.vx, t.vy);
+    type Option = {
+      slot: AbilitySlot | null;
+      heavy: boolean;
+      setup: boolean;
+      value: number;
+      chance: number;
+      reachM: number;
+    };
+    const options: Option[] = [];
+    const chanceOf = (reachM: number, windupS: number, base: number, speedK: number): number => {
+      let p = (base * (1 - Math.min(0.35, speed * speedK))) / (1 + windupS * 1.2);
+      if (t.attacking && !open) p *= 0.6; // it can hit him first, or knock the blow out of the air
+      if (open) p = Math.min(1, p * 1.5);
+      if (dist > reachM) p *= Math.max(0.25, 1 - (dist - reachM) / 3); // still to be closed
+      return t.down ? 0 : Math.max(0, Math.min(1, p));
+    };
+    for (const a of v.abilities) {
+      if (!a.ready || !a.strike) continue;
+      const st = a.strike;
+      if (st.setup) {
+        // A teleport behind it does no harm itself but puts the next heavy blow where it is not facing.
+        const heavy = s.basicDamage?.heavy ?? 0;
+        if (heavy > 0 && dist > v.meleeReachM * 1.4 && dist <= st.reachM)
+          options.push({
+            slot: a.slot,
+            heavy: false,
+            setup: true,
+            value: heavy * 0.75,
+            chance: open || t.attacking ? 0.8 : 0.55,
+            reachM: st.reachM,
+          });
+        continue;
+      }
+      const chance = chanceOf(st.reachM, st.windupS, 0.85, 1 / 14);
+      options.push({ slot: a.slot, heavy: false, setup: false, value: st.damage, chance, reachM: st.reachM });
+    }
+    const basic = s.basicDamage;
+    if (basic && basic.heavy > 0)
+      options.push({
+        slot: null,
+        heavy: true,
+        setup: false,
+        value: basic.heavy,
+        chance: chanceOf(v.meleeReachM, 0.3, 0.7, 1 / 18),
+        reachM: v.meleeReachM,
+      });
+    if (basic && basic.light > 0)
+      options.push({
+        slot: null,
+        heavy: false,
+        setup: false,
+        value: basic.light,
+        chance: chanceOf(v.meleeReachM, 0.1, 0.85, 1 / 18),
+        reachM: v.meleeReachM,
+      });
+    let best: Option | null = null;
+    for (const o of options) if (!best || o.value * o.chance > best.value * best.chance) best = o;
+    // A blow that cannot yet land, or no blow at all: hold the ring at the range of the best blow, circling.
+    if (!best || s.busy) {
+      out.move = this.ringMove(v, toward, dist, MARK_SAFE_LO_M, MARK_SAFE_HI_M);
+      return out;
+    }
+    const waited = now - this.markReadyS;
+    const go =
+      frozen ||
+      (best.chance >= MARK_GO_CHANCE && dist <= best.reachM) ||
+      (open && dist <= best.reachM) ||
+      (waited >= MARK_PATIENCE_S && best.chance >= MARK_LATE_CHANCE && dist <= best.reachM);
+    if (go && now >= this.nextAbilityS) {
+      if (best.slot) {
+        out.ability = {
+          slot: best.slot,
+          at: aimPoint(
+            { x: s.x, y: s.y },
+            { x: t.x, y: t.y },
+            { x: t.vx, y: t.vy },
+            this.personal(v).predictLead * AI_LEAD_S,
+          ),
+        };
+        this.lastUsed.set(best.slot, now);
+        this.nextAbilityS = now + 0.6;
+        return out;
+      }
+      if (best.heavy) out.heavy = true;
+      else out.melee = true;
+      out.move = toward;
+      return out;
+    }
+    // Not yet: out of the best blow's reach he closes to it (carefully, circling) once it is worth going, otherwise he keeps the ring and waits for a moment.
+    const worth = open || waited >= MARK_PATIENCE_S * 0.5 || best.value * best.chance >= 40;
+    const want = Math.max(1.2, best.reachM * 0.85);
+    if (dist > best.reachM && worth) {
+      const side = { x: -toward.y * this.strafe, y: toward.x * this.strafe };
+      out.move = { x: toward.x * 0.85 + side.x * 0.3, y: toward.y * 0.85 + side.y * 0.3 };
+      out.sprint = dist > want + 2;
+      return out;
+    }
+    out.move = this.ringMove(
+      v,
+      toward,
+      dist,
+      Math.min(MARK_SAFE_LO_M, want + 0.5),
+      Math.max(MARK_SAFE_LO_M, want + 1.5),
+    );
+    if (!t.frozen && t.attacking && dist < 3.6 && now >= this.nextMarkDodgeS) {
+      this.nextMarkDodgeS = now + 0.9;
+      if (v.random() < this.personal(v).defendSkill) out.dodge = true;
+    }
+    return out;
+  }
+
+  /** When the weapon was last changed: a swap costs a cast, so it is never made twice in quick succession. */
+  private weaponChangedS = -99;
+  private lastWeapon: 'blades' | 'longsword' | null = null;
+
+  /** The weapon worth switching to now, or null to keep the one in hand (a clear preference is needed, and a pause since the last change). */
+  private weaponWanted(v: BrainView, dist: number): 'blades' | 'longsword' | null {
+    const sov = v.self.sovereign;
+    const t = v.target;
+    if (!sov || !t) return null;
+    if (this.lastWeapon !== sov.weapon) {
+      this.lastWeapon = sov.weapon;
+      this.weaponChangedS = v.timeS;
+    }
+    if (v.timeS - this.weaponChangedS < WEAPON_SWITCH_PAUSE_S) return null;
+    const score = weaponScores({
+      distM: dist,
+      foeHpFrac: t.hpFrac,
+      foeOpen: t.helpless || t.down || !!t.frozen,
+      foeAttacking: t.attacking,
+      foeSpeedMps: Math.hypot(t.vx, t.vy),
+      armourFrac: sov.armourFrac,
+      bladesReachM: sov.bladesReachM,
+    });
+    const want = score.longsword > score.blades ? 'longsword' : 'blades';
+    if (want === sov.weapon) return null;
+    // Hysteresis: the other weapon must be clearly better, not just a hair ahead.
+    return Math.abs(score.longsword - score.blades) >= WEAPON_SWITCH_GAP ? want : null;
+  }
+
   private pickAbility(
     v: BrainView,
     dist: number,
@@ -872,8 +1113,16 @@ export class FighterBrain {
 
     let total = 0;
     const weighted: { slot: AbilitySlot; tactic: AbilityTactic; w: number }[] = [];
+    // Crystal Sovereign: a switch of weapon is a decision, never a roll of the dice.
+    const wantWeapon = v.self.sovereign ? this.weaponWanted(v, dist) : null;
     for (const a of ready) {
       const tac = d.tactics[a.slot];
+      if (a.switchesWeapon && v.self.sovereign) {
+        if (!wantWeapon || wantWeapon === v.self.sovereign.weapon) continue;
+        weighted.push({ slot: a.slot, tactic: tac, w: tac.weight * 6 });
+        total += tac.weight * 6;
+        continue;
+      }
       if (!inBand(tac, sloppy ? 1.5 : 1)) continue;
       let w = tac.weight;
       const when = tac.when;
@@ -948,6 +1197,43 @@ export class FighterBrain {
     }
     return weighted[weighted.length - 1]!;
   }
+}
+
+/** The fewest seconds between two changes of weapon, and how far ahead the other weapon must score to be worth the cast. */
+const WEAPON_SWITCH_PAUSE_S = 2.5;
+const WEAPON_SWITCH_GAP = 0.8;
+
+export interface WeaponContext {
+  readonly distM: number;
+  readonly foeHpFrac: number;
+  /** Stunned, blinded, knocked down or frozen: a slow heavy blow cannot be dodged. */
+  readonly foeOpen: boolean;
+  readonly foeAttacking: boolean;
+  readonly foeSpeedMps: number;
+  /** Share of the armour's health left (0..1). */
+  readonly armourFrac: number;
+  /** Where the dual swords' ordinary blows touch. */
+  readonly bladesReachM: number;
+}
+
+/**
+ * Crystal Sovereign (owner, 16/12/2026): how well each weapon suits the moment. The dual swords are quick and aggressive, so they win up close, against
+ * an attacker or a fast mover, to finish a nearly beaten foe and when the armour is nearly spent and he must stay light. The longsword is slow and heavy
+ * but reaches far, so it wins at the edge of the dual swords' reach, against a healthy foe it can take big chunks from, and above all against an open one.
+ */
+export function weaponScores(c: WeaponContext): { readonly blades: number; readonly longsword: number } {
+  let blades = 0;
+  let longsword = 0;
+  if (c.distM <= c.bladesReachM * 0.85) blades += 1.2;
+  else if (c.distM <= c.bladesReachM * 1.5) longsword += 1.1;
+  else longsword += 0.5; // too far for either: the long blade closes the gap sooner
+  if (c.foeOpen) longsword += 1.6;
+  if (c.foeAttacking && !c.foeOpen) blades += 0.7; // a slow wind-up would be punished
+  if (c.foeSpeedMps > 4) blades += 0.5;
+  if (c.foeHpFrac > 0.6) longsword += 0.5;
+  else if (c.foeHpFrac < 0.3 && !c.foeOpen) blades += 0.7;
+  if (c.armourFrac < 0.25) blades += 0.4;
+  return { blades, longsword };
 }
 
 /**

@@ -211,7 +211,7 @@ export class StickmanView {
   /** 0..1 Mechanical Upgrade's extra armour (Geargrind). */
   upgrade = 0;
   /** A crystal weapon grown from his arms (Prismor), and how fully it has formed. */
-  weapon: { kind: string; form: number; aimY?: number } | null = null;
+  weapon: { kind: string; form: number } | null = null;
   /** 0..1 how fully the crystal armour covers him. */
   crystalArmour = 0;
   /** Fiery Fists (Bohemeth): 0..1 how far the flames round all four fists have taken hold. */

@@ -1811,42 +1811,82 @@ const STRIKES = {
     },
   ),
 
-  // Crystal Shield bash: the shield arm cocked back at the shoulder, the weight on the rear leg, then driven straight out with the body behind it.
-  'prism.shield-bash': strike(
+  // ---- Prismor's Crystal Longsword (owner 16/12/2026): both hands on one long hilt, so every arm pose is a matched pair and the whole body
+  // carries the weight (wide stance, long wind-ups, the hips driving each cut).
+  // Falling cut: the hilt hauled up behind the right shoulder, then pulled down across the body with the weight stepping forward.
+  'prism.long-a': strike(
     {
-      lean: deg(6),
-      head: deg(-4),
-      armFront: limb(40, 100),
-      armBack: limb(30, 120),
-      legFront: limb(20, -30),
-      legBack: limb(-34, -40),
+      lean: deg(10),
+      head: deg(-8),
+      armFront: limb(165, 70),
+      armBack: limb(150, 80),
+      legFront: limb(20, -34),
+      legBack: limb(-34, -26),
     },
-    {
-      lean: deg(-22),
-      head: deg(8),
-      armFront: limb(96, 8),
-      armBack: limb(40, 130),
-      legFront: limb(54, -62),
-      legBack: limb(-36, -20),
-    },
-  ),
-  // Crystal Shield charge: crouched behind the shield with the shoulder dropped, then driving off the rear leg with the shield out in front and the body flat.
-  'prism.shield-charge': strike(
     {
       lean: deg(-26),
-      head: deg(6),
-      armFront: limb(70, 90),
-      armBack: limb(40, 110),
-      legFront: limb(54, -92),
-      legBack: limb(-30, -84),
+      head: deg(12),
+      armFront: limb(46, 8),
+      armBack: limb(34, 24),
+      legFront: limb(52, -58),
+      legBack: limb(-40, -16),
+    },
+  ),
+  // Rising backhand cut: the blade dropped low on the far side with the shoulders turned, then swung up and across.
+  'prism.long-b': strike(
+    {
+      lean: deg(-6),
+      head: deg(4),
+      armFront: limb(-34, 40),
+      armBack: limb(-50, 56),
+      legFront: limb(30, -40),
+      legBack: limb(-26, -34),
     },
     {
-      lean: deg(-52),
+      lean: deg(14),
+      head: deg(-10),
+      armFront: limb(150, 12),
+      armBack: limb(136, 30),
+      legFront: limb(40, -30),
+      legBack: limb(-46, -26),
+    },
+  ),
+  // Spinning cut: crouched with the blade drawn in tight, then both arms flung out level as the body turns a full circle (the turn is the view's).
+  'prism.long-spin': strike(
+    {
+      lean: deg(-10),
+      head: deg(6),
+      armFront: limb(40, 96),
+      armBack: limb(24, 110),
+      legFront: limb(36, -64),
+      legBack: limb(-34, -56),
+    },
+    {
+      lean: deg(-4),
+      head: deg(0),
+      armFront: limb(92, 4),
+      armBack: limb(84, 8),
+      legFront: limb(30, -44),
+      legBack: limb(-36, -36),
+    },
+  ),
+  // Sweeping cut: the blade wound all the way back behind the hip with the body coiled, then released in one long, low, wide arc.
+  'prism.long-sweep': strike(
+    {
+      lean: deg(16),
+      head: deg(-12),
+      armFront: limb(-72, 54),
+      armBack: limb(-84, 64),
+      legFront: limb(14, -48),
+      legBack: limb(-44, -42),
+    },
+    {
+      lean: deg(-34),
       head: deg(14),
-      armFront: limb(100, 6),
-      armBack: limb(60, 40),
-      legFront: limb(70, -50),
-      legBack: limb(-60, -10),
+      armFront: limb(104, 2),
+      armBack: limb(96, 12),
+      legFront: limb(66, -62),
+      legBack: limb(-52, -12),
     },
   ),
 

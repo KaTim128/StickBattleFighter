@@ -18,7 +18,7 @@ import {
   AbilityWorld,
   type Vec2,
 } from '../../abilities/ability-world';
-import { CRYSTAL_SHIELD_MOVESET } from '../../data/abilities/crystal-shield';
+import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
 import { INK_SPEAR_MOVESET } from '../../data/abilities/ink-spear';
 import { SHARD_BLADE_MOVESET } from '../../data/abilities/shard-blade';
 import type { ImpactId } from '../../data/combat/impacts';
@@ -277,8 +277,6 @@ export class SceneAbilities implements AbilityHost {
       const def = ev.released;
       if (def.delivery.type === 'projectile' && def.delivery.roll)
         f.combatant.grantInvulnerability(def.delivery.roll.invulnerableS); // Tactical Roll
-      if (def.delivery.type === 'flurry' && def.delivery.invulnerableS)
-        f.combatant.grantInvulnerability(def.delivery.invulnerableS); // Langkah Payau
       if (def.delivery.type === 'leap')
         f.combatant.grantInvulnerability(leapForm(def.delivery, f.buff?.empowersLeap === true).airS + 0.1); // airborne: untouchable
       if (def.delivery.type === 'judgement')
@@ -622,7 +620,6 @@ export class SceneAbilities implements AbilityHost {
     // or its own drive and the grab's would fight and fling both round the arena. The stun keeps it
     // from starting anything new until it is slammed down.
     f.caster?.interrupt(true);
-    f.combatant.dropCrystalShield(); // a grab ignores a shield: it shatters
     this.world.cancel(f.name, this);
     f.scriptedAttack = null;
     f.combo.interrupt();
@@ -793,15 +790,10 @@ export class SceneAbilities implements AbilityHost {
     if (buff?.invulnerable) f.combatant.grantInvulnerability(buff.durationS);
     // Lucky Hat's maximum-health boost: a shield worth that share of his maximum health for as long as the buff lasts, then gone.
     if (buff?.shieldFraction) f.combatant.raiseBarrier(buff.shieldFraction * f.combatant.stats.maxHp, buff.durationS);
-    // Crystal Sovereign: armour that takes the next few blows, and a small shield for the next few frontal ones.
+    // Crystal Sovereign: armour with its own health and time (neither is touched by anything else), and the two-handed longsword in his hands.
     if (buff?.sovereign) {
-      f.combatant.raiseCrystalArmour(buff.sovereign.armourHits);
-      f.combatant.raiseCrystalShield({
-        hp: 0,
-        hits: buff.sovereign.shieldHits,
-        seconds: buff.durationS,
-        heavyFactor: 1,
-      });
+      f.combatant.raiseCrystalArmour(buff.sovereign.armourHp, buff.sovereign.armourS);
+      this.arm(casterId, buff.durationS, 'longsword');
     }
     // Hunting Frenzy puts the lights out on every enemy for as long as it lasts.
     if (buff?.darkensFoes)
@@ -809,25 +801,35 @@ export class SceneAbilities implements AbilityHost {
         if (o.team !== f.team && !o.combatant.isKo) o.combatant.darken(buff.durationS, buff.darkensFoes.visibleM);
   }
 
-  /** Shard Blade: the dual swords grow for `durationS` and their moveset takes over his taps and heavy. */
-  arm(casterId: string, durationS: number, weapon: 'blades' | 'spear' | 'shield' = 'blades'): void {
+  /**
+   * Shard Blade: the dual swords grow for `durationS` and their moveset takes over his taps and heavy. Crystal Sovereign's longsword is the other
+   * weapon. While the Sovereign buff runs, a weapon ability with `swapsTo` swaps between the two for the rest of the buff instead of growing a
+   * fresh pair; the armour is a separate thing and is never touched here.
+   */
+  arm(
+    casterId: string,
+    durationS: number,
+    weapon: 'blades' | 'spear' | 'longsword' = 'blades',
+    swapsTo?: 'longsword',
+  ): void {
     const f = this.byName(casterId);
     if (!f) return;
-    if (f.heldWeapon === 'shield' && weapon !== 'shield') f.combatant.dropCrystalShield(); // swapping to the swords puts the shield away
-    f.heldWeapon = weapon;
-    f.weaponLeftS = durationS;
+    let held = weapon;
+    let left = durationS;
+    if (swapsTo && f.buff?.sovereign) {
+      held = f.heldWeapon === swapsTo ? 'blades' : swapsTo;
+      left = f.buff.leftS;
+    }
+    f.heldWeapon = held;
+    f.weaponLeftS = left;
     const set =
-      weapon === 'spear' ? INK_SPEAR_MOVESET : weapon === 'shield' ? CRYSTAL_SHIELD_MOVESET : SHARD_BLADE_MOVESET;
+      held === 'spear' ? INK_SPEAR_MOVESET : held === 'longsword' ? CRYSTAL_LONGSWORD_MOVESET : SHARD_BLADE_MOVESET;
     f.combo.useMoveset(set.moves, set.starters);
-    // Crystal Shield: every blow from the front is stopped, whatever it is, for as long as the shield lasts.
-    if (weapon === 'shield')
-      f.combatant.raiseCrystalShield({ hp: 0, hits: Number.MAX_SAFE_INTEGER, seconds: durationS, heavyFactor: 1 });
   }
 
-  /** The swords end (time out, a KO, or another ability): his own punches come back at once. */
+  /** The weapon ends (time out, a KO, or another ability): his own punches come back at once. */
   disarm(f: FighterEntity): void {
     if (!f.heldWeapon) return;
-    if (f.heldWeapon === 'shield') f.combatant.dropCrystalShield();
     f.heldWeapon = null;
     f.weaponLeftS = 0;
     f.combo.resetMoveset();

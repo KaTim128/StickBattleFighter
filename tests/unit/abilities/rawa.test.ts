@@ -47,7 +47,7 @@ describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
       'pusaranSabit',
       'jeratRawa',
       'belitAkar',
-      'langkahPayau',
+      'empatTetak',
       'rajaPaya',
     ]);
     expect(all.map((a) => a.delivery.type)).toEqual([
@@ -125,14 +125,30 @@ describe('Rawa (owner redesign, 02/12/2026): a chained-sabit Silat kit', () => {
     expect(kit.a4.description).not.toMatch(/crystal/i);
   });
 
-  it('Langkah Payau: untouchable at the start, steered, two strikes then a low sweep that knocks down', () => {
+  it('Empat Tetak: four swipes in quick succession, each a bleeding cut, the last the widest and hardest', () => {
     const d = kit.a5!.delivery;
     if (d.type !== 'flurry') throw new Error('flurry');
-    expect(d.invulnerableS).toBeGreaterThan(0.2);
     expect(d.steered).toBe(true);
-    expect(d.hits).toHaveLength(3);
-    expect(d.hits[2]!.heavy).toBe(true);
-    expect(d.hits[2]!.damageFactor).toBeGreaterThan(d.hits[0]!.damageFactor);
+    expect(d.tracks).toBeDefined(); // he keeps turning to the opponent, so a moving one is followed
+    expect(d.hits).toHaveLength(4);
+    for (let i = 1; i < 4; i++) expect(d.hits[i]!.atS - d.hits[i - 1]!.atS).toBeLessThan(0.3); // fast
+    expect(d.hits[3]!.damageFactor).toBeGreaterThan(d.hits[0]!.damageFactor);
+    expect(d.hits[3]!.halfArcRad!).toBeGreaterThan(d.hits[0]!.halfArcRad!);
+    expect(kit.a5!.payload.bleed).toBe(true);
+    expect(kit.a5!.payload.bleedDps).toBeGreaterThan(0);
+    expect(kit.a5!.payload.bleedS).toBeGreaterThan(0);
+    expect(d.durationS).toBeLessThan(1.5);
+  });
+
+  it('Empat Tetak: every swipe that lands carries the bleed, and the four swipes land one after another on a foe in reach', () => {
+    const { hits, h } = setup(1.4);
+    const w = new AbilityWorld();
+    w.release('me', kit.a5!, { x: 1, y: 0 }, h);
+    run(w, h, 1.4);
+    const landed = hits.filter((x) => x.target === 'foe');
+    expect(landed).toHaveLength(4);
+    for (const l of landed) expect(l.payload.bleed).toBe(true);
+    expect(landed[3]!.payload.damage).toBeGreaterThan(landed[0]!.payload.damage);
   });
 
   it('Raja Paya: the root front spreads from the planted centre, so a foe is gripped only once the front reaches him', () => {

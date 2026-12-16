@@ -544,17 +544,16 @@ export class CreatureFx {
         }
         break;
       case 'pusaran-sabit':
-      case 'langkah-payau':
+      case 'empat-tetak':
         if (fx.kind === 'impact') {
           // Each cut of a run of strikes: counted so the strokes alternate and the last one is the biggest.
           const n = this.cutAt(fx.vfx);
-          const last = fx.vfx === 'pusaran-sabit' ? (fx.radiusM ?? 0) > 0 && n >= 4 : n >= 3;
-          const low = fx.vfx === 'langkah-payau' && last;
+          const last = fx.vfx === 'pusaran-sabit' || fx.vfx === 'empat-tetak' ? n >= 4 : n >= 3;
           this.mark({
             kind: 'sabit',
             x: fx.x,
             y: fx.y,
-            z: low ? 0.25 : 1.0,
+            z: 1.0,
             dx: Math.cos(ang),
             dy: Math.sin(ang),
             lifeS: last ? 0.5 : 0.3,

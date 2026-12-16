@@ -1265,8 +1265,7 @@ export interface PremiumDrawState {
   /** 0..1 Mechanical Upgrade (Geargrind): heavy glowing trim, shoulder launcher mounts and a chest reactor on top of the plates. */
   readonly upgrade?: number;
   /** A crystal weapon grown from his arms (Prismor): which one, and how fully formed (0..1). */
-  /** `aimY` is the screen-vertical part of his aim (up negative): a shield held toward a foe up the screen sits behind him, toward one below it in front. */
-  readonly weapon?: { readonly kind: string; readonly form: number; readonly aimY?: number } | null;
+  readonly weapon?: { readonly kind: string; readonly form: number } | null;
   /** Shard Blade's crystal piercing punch (`finale`) or crystal hammer slam (`hammer`), and how far through it (0..1). */
   readonly weaponStrike?: { readonly kind: 'finale' | 'hammer'; readonly k: number } | null;
   /** 0..1 how fully the crystal armour has grown over his body (Prismor's Crystal Sovereign). */
@@ -1385,9 +1384,6 @@ function band(
   ]).fill({ color: colour, alpha });
 }
 
-/** Aim steeper than this (up the screen) puts the shield behind the body; below it, in front. */
-const SHIELD_BEHIND_AIM_Y = 0.45;
-
 export class PremiumModel {
   private readonly P: PremiumPalette;
 
@@ -1432,8 +1428,6 @@ export class PremiumModel {
       drawInkBack(g, s, this.inkState(), this.skin.ink === 'beast');
     }
     if (this.skin.ink === 'beast') drawBeastTail(g, fire, s, this.inkState());
-    if (this.st.weapon?.kind === 'shield' && (this.st.weapon.aimY ?? 0) < -SHIELD_BEHIND_AIM_Y)
-      this.crystalShield(g, fire, s, 1.05, this.st.weapon.form);
     this.arm(g, fire, s.armBack, true);
     if (s.armBack2) this.arm(g, fire, s.armBack2, true);
     if (this.skin.gauntlets) this.gauntlet(g, fire, s.armBack, true);
@@ -1505,12 +1499,7 @@ export class PremiumModel {
     const wp = this.st.weapon;
     if (wp?.kind === 'fists') this.crystalFists(g, fire, s, wp.form);
     else if (wp?.kind === 'blades') this.shardBlades(g, fire, s, wp.form);
-    else if (wp?.kind === 'shield' && (wp.aimY ?? 0) >= -SHIELD_BEHIND_AIM_Y)
-      this.crystalShield(g, fire, s, 1.05, wp.form); // Crystal Shield: the big shield (Sovereign's is the small one)
-    else if (wp?.kind === 'sovereign') {
-      this.crystalShield(g, fire, s, 0.62, wp.form);
-      this.crystalBlade(g, fire, s.armBack[2]!, -0.75, 1.05, 0.2, wp.form);
-    }
+    else if (wp?.kind === 'longsword') this.crystalLongsword(g, fire, s, wp.form);
     if ((this.st.plating ?? 0) > 0.02) this.platingOverlay(g, fire, s);
     if (this.skin.wear) this.weathering(g, s);
     if (this.skin.handGlow !== undefined) this.handGlow(fire, s);
@@ -2025,52 +2014,40 @@ export class PremiumModel {
   }
 
   /**
-   * A crystal shield held squarely in front of the torso (never over his head): a tall faceted kite covering shoulder to hip,
-   * anchored to the shield hand so it jabs and bashes with the arm, and a pale boss at its middle.
+   * Crystal Longsword (Sovereign): one long two-handed crystal blade gripped in both fists. The blade runs from the front hand along the
+   * average line of the two forearms (both hands are always on the same hilt, so it follows every swing, spin and sweep), with a crossguard
+   * over the front hand and a pommel behind the back hand. Longer, broader and darker at the edge than a dual sword, so it reads as the heavier weapon.
    */
-  private crystalShield(g: Graphics, fire: Graphics, s: Skel, size: number, form: number): void {
-    const hand = s.armFront[2]!;
-    const { w, t } = this.st;
-    const mid = lerp(s.chest, s.pelvis, 0.45);
-    // In front of the body, drawn toward the shield hand when it reaches out, and kept at torso height.
-    const aimY = Math.max(-1, Math.min(1, this.st.weapon?.aimY ?? 0));
-    // Held toward a foe up or down the screen, it swings across the body and shifts that way; side-on it stands out front.
-    const cx = mid.x + (0.3 * size + Math.max(0, hand.x - (mid.x + 0.35)) * 0.7) * (1 - 0.55 * Math.abs(aimY));
-    const cy = mid.y + (hand.y - mid.y) * 0.25 + aimY * 0.32 * size;
-    const k = size * form;
-    // Wider than it is thick, so it still reads as a shield from the angled camera.
-    const q = (a: number, b: number): Point => ({ x: cx + a * k * 1.7, y: cy + b * k * 1.08 });
-    const flat = (pts: Point[]) => pts.flatMap((p) => [p.x, p.y]);
-    const kite = [
-      q(0.02, -0.52),
-      q(0.2, -0.36),
-      q(0.22, 0.06),
-      q(0.1, 0.42),
-      q(0.02, 0.56),
-      q(-0.12, 0.34),
-      q(-0.16, -0.08),
-      q(-0.1, -0.4),
-    ];
-    g.poly(flat(kite)).fill({ color: 0x120d38, alpha: 0.96 });
-    g.poly(flat([q(0.02, -0.5), q(0.17, -0.35), q(0.19, 0.04), q(0.03, 0.02), q(-0.08, -0.38)])).fill({
-      color: 0xb9b0ff,
-      alpha: 0.9,
-    });
-    g.poly(flat([q(0.19, 0.04), q(0.09, 0.4), q(0.02, 0.53), q(-0.1, 0.32), q(-0.13, -0.06), q(0.03, 0.02)])).fill({
-      color: 0x4338c9,
-      alpha: 0.92,
-    });
-    g.poly(flat([q(0.04, -0.2), q(0.12, -0.05), q(0.04, 0.12), q(-0.04, -0.05)])).fill({
-      color: 0xe9e2ff,
-      alpha: 0.75,
-    });
-    g.poly(flat(kite)).stroke({ width: w * 0.12, color: 0x120d38, alpha: 0.95, join: 'round' });
-    g.moveTo(q(0.02, -0.5).x, q(0.02, -0.5).y)
-      .lineTo(q(0.03, 0.54).x, q(0.03, 0.54).y)
-      .stroke({ width: w * 0.07, color: 0xe9e2ff, alpha: 0.55 });
-    fire.poly(flat(kite)).fill({ color: 0x4aa8ff, alpha: 0.16 + 0.05 * Math.sin(t * 3) });
-    // The arm reaches in behind it: a crystal grip plate where the hand meets the shield.
-    g.circle(hand.x, hand.y, w * 0.8).fill({ color: 0x4338c9, alpha: 0.95 });
+  private crystalLongsword(g: Graphics, fire: Graphics, s: Skel, form: number): void {
+    const front = s.armFront[2]!;
+    const back = s.armBack[2]!;
+    const fa = this.armAngle(s.armFront);
+    const ba = this.armAngle(s.armBack);
+    // Circular mean of the two forearm directions.
+    const ang = Math.atan2(Math.sin(fa) + Math.sin(ba), Math.cos(fa) + Math.cos(ba));
+    const ux = Math.cos(ang);
+    const uy = Math.sin(ang);
+    const { w } = this.st;
+    const k = Math.max(0, Math.min(1, form));
+    // The hilt: from the pommel behind the back hand to the guard at the front hand.
+    const pommel = { x: back.x - ux * 0.16 * k, y: back.y - uy * 0.16 * k };
+    g.moveTo(pommel.x, pommel.y)
+      .lineTo(front.x, front.y)
+      .stroke({ width: w * 0.2, color: 0x3a2fa8, alpha: 0.95, cap: 'round' });
+    g.circle(pommel.x, pommel.y, w * 0.34 * k).fill({ color: 0x6f64ff, alpha: 0.95 });
+    g.circle(pommel.x, pommel.y, w * 0.34 * k).stroke({ width: w * 0.08, color: 0x120d38, alpha: 0.9 });
+    // The crossguard: a short crystal bar across the blade just past the front hand.
+    const gx = front.x + ux * 0.07 * k;
+    const gy = front.y + uy * 0.07 * k;
+    g.moveTo(gx - -uy * 0.2 * k, gy - ux * 0.2 * k)
+      .lineTo(gx + -uy * 0.2 * k, gy + ux * 0.2 * k)
+      .stroke({ width: w * 0.3, color: 0x120d38, alpha: 0.95, cap: 'round' });
+    g.moveTo(gx - -uy * 0.17 * k, gy - ux * 0.17 * k)
+      .lineTo(gx + -uy * 0.17 * k, gy + ux * 0.17 * k)
+      .stroke({ width: w * 0.16, color: 0xb9b0ff, alpha: 0.95, cap: 'round' });
+    this.crystalBlade(g, fire, { x: gx, y: gy }, ang, 1.7, 0.27, k);
+    g.circle(front.x, front.y, w * 0.55).fill({ color: 0x4338c9, alpha: 0.95 });
+    g.circle(back.x, back.y, w * 0.55).fill({ color: 0x4338c9, alpha: 0.95 });
   }
 
   /**

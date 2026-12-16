@@ -17,8 +17,10 @@
     "BladeThrust": "prism.blade-thrust",
     "BladeFinale": "prism.blade-finale",
     "BladeHammer": "prism.hammer",
-    "ShieldBash": "prism.shield-bash",
-    "ShieldCharge": "prism.shield-charge",
+    "LongSlashA": "prism.long-a",
+    "LongSlashB": "prism.long-b",
+    "LongSpin": "prism.long-spin",
+    "LongSweep": "prism.long-sweep",
     "HeavyAttack": "prism.crush"
   }
 }

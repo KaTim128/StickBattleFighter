@@ -1164,8 +1164,12 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Admin "What I changed": change a setting, open the list, "Go to setting" lands on the glowing field (e2e `admin-changes`). Paste a picture on an image card (paste event verified; the real clipboard button is not).
 - [ ] Titan's Charge: an ordinary blow does not stop it; lightning, a stun or an `interrupts` hit does; another fighter's dash is still stopped (`titan-charge-resistance`).
 - [ ] Rawa: Langkah Payau reads as footwork plus a pivoting sweep; Jerat Rawa's knee is clear and floors; Pusaran Sabit's last slash floors; Belit Akar vines hold the legs and a jump avoids them (`rawa-rework`, `leg-trap`).
-- [ ] Prismor: Crystal Shield blocks frontal blows for Shard Blade's duration, bash and charge work, a much heavier target is not floored (`crystal-shield`).
+- [x] Prismor (superseded 16/12/2026): Crystal Shield was replaced by Crystal Wall (TD-289).
 - [ ] Titan naming: ability board shows Titan's Charge / Titan Mode; saved loadouts still load (TD-287).
-- [ ] Crystal Shield sits in front when the foe is below and behind the body when above; furniture still sorts correctly (TD-287).
 - [ ] Admin > fighter > Other: every Opponent behaviour/brain setting has an i button with a note.
 - [ ] Tectonic Cataclysm: pillars stop walkers and shots while they stand, nobody is dragged through them, Quarrion's combo hits foes in the circle (TD-288).
+- [ ] Crystal Wall (TD-289): a curved crystal arc rises in front, blocks the opponent, shots and rays, cannot be hurt or pushed, and is gone after exactly 4 s; a fighter walking in front is drawn over it and one behind it is hidden (`prismor-sovereign`, screenshots).
+- [ ] Crystal Sovereign (TD-289): 200 armour health and 12 s shown on the bar; damage wears the armour first, overflow goes through; Shard Blade switches dual swords and longsword without changing either number; the armour bursts when it breaks or runs out; the longsword reads as two-handed in every cut (`prismor-sovereign`, `armour-hud`).
+- [ ] AI Prismor in Sovereign switches weapon for a reason (nearly beaten foe, open foe, range), not at random (`prismor-ai-weapon`).
+- [ ] Rawa (TD-290): Empat Tetak shows four different swipes and bleeds a moving target; Jerat Rawa's knee jumps up into the head (`rawa-rework`). Shroud keeps away while Death Mark charges, then spends it (`shroud-death-mark-ai`).
+

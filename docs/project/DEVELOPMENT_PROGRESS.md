@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 16/12/2026: Crystal Wall, Crystal Longsword, armour health, Empat Tetak, Death Mark AI (TD-289, TD-290, protocol 54)
+- **Prismor:** Crystal Shield is now Crystal Wall (curved, indestructible, 4 s); Crystal Sovereign carries a two-handed longsword (four new animation states and clips) with a 200-health, 12 s armour pool that weapon switching never touches; Shard Blade switches weapons in Sovereign; the AI chooses by situation. Removed the old shield, per-blow armour and `massScaled`.
+- **Rawa:** Empat Tetak replaces Langkah Payau; Jerat Rawa's knee now rises into the head. **Shroud:** Death Mark AI keeps away while charging, then picks the best blow.
+- **Tests:** `prismor`, `prismor-sovereign`, `prismor-ai-weapon`, `armour-hud`, `rawa`, `rawa-rework`, `shroud-death-mark` (+ AI scene). See the final report of the batch for the full-suite result.
+- **Not verified here:** the spinning cut's turn on screen, Rawa's knee jump and Empat Tetak visuals in a browser, real phones, Safari, online players. Rawa strength: about 40 % in the focused matrix (below the 45-55 % band; Empat Tetak damage 20/23/26 made no measurable difference, so it stays at 23); Prismor 51 %. Owner decision needed on whether to buff Rawa elsewhere.
+
 ## Batch 15/12/2026 (2): text limits, knockback cap, ability activation while down, Rawa ult (protocol 52)
 See TD-283. Unit and integration tests added (`knockback`, `text-limits`, `problem-field`, `knockdown-interrupts-ability`). Not verified here: real phones, Safari, two real online players.
 

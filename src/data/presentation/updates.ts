@@ -11,6 +11,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    date: '16/12/2026',
+    title: 'Crystal Wall, Crystal Longsword and Rawa',
+    items: [
+      "Prismor's Crystal Shield is now Crystal Wall: a curved wall of solid crystal that nothing can break, kick or knock away. It blocks opponents, shots and abilities and sinks away after exactly four seconds.",
+      'Crystal Sovereign now carries a two-handed crystal longsword with its own animations: two different cuts, a spinning cut and a wide sweeping heavy. It is slower and hits much harder than the dual swords, and Shard Blade switches between the two while the armour is up.',
+      "The Sovereign's armour now has its own 200 health and 12 seconds, shown on the health bar. Damage wears the armour down first, it breaks with a burst of crystal when the health is gone, and changing weapons never removes or resets it.",
+      'Computer-controlled Prismor chooses between the dual swords and the longsword by distance, how hurt the opponent is and whether they are open.',
+      "Rawa: Empat Tetak (four quick swipes that each cut differently and bleed) replaces Langkah Payau, and Jerat Rawa's knee now rises with Rawa leaping up into the head.",
+      'Shroud now keeps its distance and dodges while Death Mark charges, then picks the best blow for the moment to spend it on.',
+    ],
+  },
+  {
     date: '15/12/2026',
     title: "Titan's Charge keeps going",
     items: [

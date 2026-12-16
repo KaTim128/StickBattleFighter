@@ -3,12 +3,12 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Prismor's kit (owner 21/11/2026, reworked 22/11/2026): a crystal specialist with ordinary hands who grows a random weapon
- * (Crystal Arsenal), slides on crystal, fires shards, raises a crystal shield and splits the ground. A separate fighter from
+ * (Crystal Arsenal), slides on crystal, fires shards, raises a curved crystal wall and splits the ground. A separate fighter from
  * Frostweld (crystal, never ice). No passive. Unarmed taps are standard combat controls, never an ability. Values are
  * PROVISIONAL (OQ-05).
  */
 const CRYSTAL = { deep: 0x1b1450, hot: 0x7b5cff, bright: 0x4aa8ff, core: 0xe9e2ff } as const;
-/** Shard Blade and Crystal Shield last the same time (owner, 15/12/2026). */
+/** How long Shard Blade's swords last. */
 const ARSENAL_S = 10;
 const shards = (n: number, ring: number, shake = 0.3) => ({
   flashM: 1.0,
@@ -25,12 +25,13 @@ export const PRISMOR_KIT: AbilityKit = {
   comboIcon: 'crystal-combo',
   heavyIcon: 'crystal-crush',
   // A1 (Q): Shard Blade. Two crystal swords grow from his hands for a few seconds; the taps become a dual-sword combo and the heavy a hammer slam.
+  // While Crystal Sovereign's armour is up it swaps between these swords and the two-handed longsword instead (`swapsTo`).
   a1: {
     id: 'shardBlade',
     name: 'Shard Blade',
     label: 'BLADE',
     description:
-      'Grows a crystal sword from each hand for {delivery.durationS|secs}. The taps become a five-blow dual-sword combo, and the last blow turns his back hand into a sharp crystal blade for a powerful punch. The heavy swells his front hand into a massive crystal hammer and slams it down. A hit does not end it; using another ability, or being knocked out, does.',
+      'Grows a crystal sword from each hand for {delivery.durationS|secs}. The taps become a five-blow dual-sword combo, and the last blow turns his back hand into a sharp crystal blade for a powerful punch. The heavy swells his front hand into a massive crystal hammer and slams it down. A hit does not end it; using another ability, or being knocked out, does. While his Crystal Sovereign armour is up, using it switches between the dual swords and the two-handed longsword for as long as the armour lasts, without touching the armour.',
     icon: 'crystal-arsenal',
     slot: 'a1',
     staminaCost: 28,
@@ -41,7 +42,7 @@ export const PRISMOR_KIT: AbilityKit = {
     moveFactor: 0.5,
     interruptible: true,
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
-    delivery: { type: 'arsenal', durationS: ARSENAL_S },
+    delivery: { type: 'arsenal', durationS: ARSENAL_S, swapsTo: 'longsword' },
     vfx: 'shard-blade',
     sfx: { cast: 'crystal-grow', release: 'arsenal-roll', impact: 'arsenal-form' },
     look: { palette: CRYSTAL, impact: shards(14, 1.8), hitFlash: 0xe9e2ff },
@@ -114,26 +115,35 @@ export const PRISMOR_KIT: AbilityKit = {
       hitFlash: 0xe9e2ff,
     },
   },
-  // A4 (R): Crystal Shield (replaced Crystal Prison, owner 15/12/2026). A big crystal shield for as long as Shard Blade lasts: a defensive stance and a charging attack.
+  // A4 (R): Crystal Wall (replaced Crystal Shield, owner 16/12/2026). A curved wall of solid crystal that nothing can break, kick or knock away.
   a4: {
-    id: 'crystalShield',
-    name: 'Crystal Shield',
-    label: 'SHIELD',
+    id: 'crystalWall',
+    name: 'Crystal Wall',
+    label: 'WALL',
     description:
-      'Grows a large crystal shield in front of him for {delivery.durationS|secs}. While it is up it stops every blow that hits it from the front. The taps become a quick shield bash, and the heavy a shield charge that rams the opponent backwards and can knock them down: a heavier opponent is harder to floor and is pushed less, while one only slightly heavier still falls to the force of the charge. Using another ability, or being knocked out, ends it.',
-    icon: 'crystal-shield',
+      'Raises a curved wall of solid crystal in an arc across his front, bowing {delivery.radiusM|metres} out from a centre just behind him. It is completely indestructible: nothing can break it, kick it or knock it away. It blocks every opponent, shot and ability that has to get past it, and it sinks away after exactly {delivery.lifeS|secs}.',
+    icon: 'crystal-wall',
     slot: 'a4',
     staminaCost: 30,
     cooldownS: 16,
     castS: 0.5,
-    recoveryS: 0.3,
+    recoveryS: 0.35,
     aimRangeM: 0,
     moveFactor: 0.4,
     interruptible: true,
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
-    delivery: { type: 'arsenal', durationS: ARSENAL_S, weapon: 'shield' },
-    vfx: 'crystal-shield',
-    sfx: { cast: 'crystal-grow', release: 'shield-form', impact: 'shield-ram' },
+    delivery: {
+      type: 'crystalWall',
+      radiusM: 3.2,
+      behindM: 0.8,
+      spanRad: 2.1,
+      segments: 9,
+      thicknessM: 0.6,
+      lifeS: 4,
+      riseS: 0.25,
+    },
+    vfx: 'crystal-wall',
+    sfx: { cast: 'crystal-grow', release: 'cwall-rise', impact: 'cwall-lock' },
     look: { palette: CRYSTAL, impact: shards(12, 1.6, 0.25), hitFlash: 0xe9e2ff },
   },
   // A5: Crystal Groundstrike. A hand on the floor and four separate eruption zones.
@@ -158,14 +168,14 @@ export const PRISMOR_KIT: AbilityKit = {
     sfx: { cast: 'ground-plant', release: 'ground-plant', impact: 'ground-erupt' },
     look: { palette: CRYSTAL, telegraph: 'crystal', impact: shards(16, 2.4, 0.4), hitFlash: 0xe9e2ff },
   },
-  // Ultimate: Crystal Sovereign. Armour over the whole body, a balanced sword and a small shield; the armour and shield take the first
-  // few blows, and everything shatters when it ends.
+  // Ultimate: Crystal Sovereign. A suit of crystal armour with its own health pool and a heavy two-handed longsword. The armour takes the damage in his
+  // place and shatters only when its health or its time runs out; swapping weapons with Shard Blade never touches it.
   ult: {
     id: 'crystalSovereign',
     name: 'Crystal Sovereign',
     label: 'SOVEREIGN',
     description:
-      'Grows a full suit of crystal armour over his body for {delivery.durationS|secs}, with a balanced one-handed crystal sword in one hand and a small crystal shield from his oversized forearm. The armour absorbs the next {delivery.sovereign.armourHits} blows from any side and the shield the next {delivery.sovereign.shieldHits} from the front, both weaker than a Prism Guard would be. The sword is balanced in damage, speed and reach. When it ends, everything shatters.',
+      'Grows a full suit of crystal armour with {delivery.sovereign.armourHp} health of its own: while it lasts, damage wears the armour down and not his own health, and it shatters only when that health is gone or after {delivery.sovereign.armourS|secs}, whichever comes first. In his hands is a two-handed crystal longsword, slower and much heavier than the dual swords: two different cuts, a spinning cut that catches everything round him, and a wide sweeping heavy cut with the longest reach he has. Shard Blade switches between the longsword and the dual swords without ever removing or resetting the armour.',
     icon: 'crystal-sovereign',
     slot: 'ult',
     staminaCost: 0,
@@ -178,11 +188,11 @@ export const PRISMOR_KIT: AbilityKit = {
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
     delivery: {
       type: 'buff',
-      durationS: 10,
+      durationS: 12,
       speedFactor: 1,
       damageTakenFactor: 1,
       meleeDamageFactor: 1.2,
-      sovereign: { armourHits: 6, shieldHits: 4 },
+      sovereign: { armourHp: 200, armourS: 12 },
     },
     vfx: 'crystal-sovereign',
     sfx: { cast: 'crystal-grow', release: 'sovereign-form', impact: 'sovereign-hit' },

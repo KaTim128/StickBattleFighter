@@ -16,6 +16,7 @@ import {
   type TeleportDelivery,
   type TossDelivery,
 } from './ability-def';
+import { CrystalWallWorld } from './crystal-wall-world';
 import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
 import { PylonWorld } from './pylon-world';
@@ -148,7 +149,7 @@ export interface AbilityHost {
   /** Hold a target in a scream: for `seconds` it cannot walk toward the caster (`awayX/awayY` is the direction from the caster). Optional. */
   pin?(targetId: string, away: Vec2, seconds: number): void;
   /** Crystal Arsenal: the caster's fists turn to crystal for `durationS` seconds (replacing its unarmed moves). Optional. */
-  arm?(casterId: string, durationS: number, weapon?: 'blades' | 'spear' | 'shield'): void;
+  arm?(casterId: string, durationS: number, weapon?: 'blades' | 'spear' | 'longsword', swapsTo?: 'longsword'): void;
   /** Mirror Act: the caster becomes a copy of its nearest opponent (see the scene); false if there is nobody to copy. Optional. */
   mirror?(casterId: string, spec: MirrorDelivery): boolean;
   /** Hold a fighter's legs in crystal for `seconds` (0 frees them): no walking, jumping, dodging or flying, and a flier is dragged down. Optional. */
@@ -587,6 +588,9 @@ interface PullAction {
   readonly followWindupS?: number;
   /** How long the blow has been drawing (null until the target arrives). */
   windupAgeS: number | null;
+  /** The caster has sprung off the floor for the knee (Jerat Rawa) and is still to come down; `landS` counts the descent once the knee has landed. */
+  jumped?: boolean;
+  landS?: number;
   readonly followFx?: { readonly def: AbilityDef };
   /** Drag the target to this spot instead of to the caster (Temporal Echo). */
   readonly toPoint?: Vec2;
@@ -708,6 +712,9 @@ export type GrabOutcome =
 
 /** A pull never lasts longer than this (it gives up if something holds the target back). */
 const PULL_MAX_S = 1.2;
+/** Jerat Rawa's knee (owner, 16/12/2026): he springs this high so the knee meets the held head, then comes back down over `KNEE_LAND_S`. */
+export const KNEE_JUMP_M = 0.62;
+const KNEE_LAND_S = 0.2;
 
 const TRAIL_SPACING_M = 0.45;
 const TRAIL_POINTS = 8;
@@ -854,6 +861,8 @@ export class AbilityWorld {
     () => this.rng(),
     (c, def, dir, f, spec, h) => this.beginLift(c, def, dir, f, { ...spec, immuneS: 0 }, h),
   );
+  /** Prismor's Crystal Wall: a curved wall of solid crystal that nothing can hurt or move. */
+  readonly crystalWalls = new CrystalWallWorld();
   /** The dice of Crystal Arsenal and the scatter of Shard Volley and Crystal Groundstrike (seedable for tests). */
   constructor(private readonly rng: () => number = Math.random) {}
   /** A lifted target cannot be lifted again until this time (Floating Prison's anti-lock rule), world seconds. */
@@ -943,6 +952,7 @@ export class AbilityWorld {
     for (const id of this.ink.runningIds(casterId)) ids.add(id);
     for (const id of this.magix.runningIds(casterId)) ids.add(id);
     for (const id of this.stone.runningIds(casterId)) ids.add(id);
+    for (const id of this.crystalWalls.runningIds(casterId)) ids.add(id);
     for (const id of this.pylons.runningIds(casterId)) ids.add(id);
     for (const t of this.telegraphs) if (t.casterId === casterId) ids.add(t.def.id);
     for (const m of this.marks) if (m.casterId === casterId) ids.add(m.def.id);
@@ -1525,7 +1535,7 @@ export class AbilityWorld {
         });
         break;
       case 'arsenal':
-        host.arm?.(casterId, d.durationS, d.weapon ?? 'blades');
+        host.arm?.(casterId, d.durationS, d.weapon ?? 'blades', d.swapsTo);
         host.emit({
           kind: 'impact',
           ability: def.id,
@@ -1794,6 +1804,9 @@ export class AbilityWorld {
       case 'vortex':
       case 'masterpiece':
         this.ink.release(casterId, def, aim, host);
+        break;
+      case 'crystalWall':
+        this.crystalWalls.release(casterId, def, aim, host);
         break;
       case 'groundWall':
       case 'rockCannons':
@@ -2279,6 +2292,7 @@ export class AbilityWorld {
     this.ink.clearOf(casterId);
     this.magix.clearOf(casterId);
     this.stone.clearOf(casterId);
+    this.crystalWalls.clearOf(casterId);
   }
 
   update(dtS: number, host: AbilityHost): void {
@@ -2326,6 +2340,7 @@ export class AbilityWorld {
     this.updateHearts(dtS, host);
     this.magix.update(dtS, host);
     this.stone.update(dtS, host);
+    this.crystalWalls.update(dtS, host);
     for (let i = this.slideTrail.length - 1; i >= 0; i--) {
       const m = this.slideTrail[i]!;
       m.ageS += dtS;
@@ -2823,7 +2838,16 @@ export class AbilityWorld {
   private stepPull(a: PullAction, dtS: number, host: AbilityHost): boolean {
     a.ageS += dtS;
     const target = host.fighters().find((f) => f.id === a.targetId);
-    if (!target?.hittable || a.ageS > PULL_MAX_S) return true;
+    if (a.landS !== undefined) {
+      // The knee has landed: he comes back down to the floor.
+      a.landS -= dtS;
+      host.drive(a.casterId, null, a.landS > 0 ? KNEE_JUMP_M * (a.landS / KNEE_LAND_S) : 0);
+      return a.landS <= 0;
+    }
+    if (!target?.hittable || a.ageS > PULL_MAX_S) {
+      if (a.jumped) host.drive(a.casterId, null, 0);
+      return true;
+    }
     const c = a.toPoint ?? host.position(a.casterId);
     const dx = c.x - target.x;
     const dy = c.y - target.y;
@@ -2834,6 +2858,10 @@ export class AbilityWorld {
       if (a.followUp) {
         if (a.followWindupS) {
           a.windupAgeS = (a.windupAgeS ?? 0) + dtS;
+          // He springs up as the head is hauled down, so the knee is at the head when it lands.
+          const k = Math.min(1, a.windupAgeS / a.followWindupS);
+          a.jumped = true;
+          host.drive(a.casterId, null, KNEE_JUMP_M * k * k * (3 - 2 * k));
           if (a.windupAgeS < a.followWindupS) {
             host.drive(a.targetId, { x: 0, y: 0 }, 0);
             return false;
@@ -2850,6 +2878,10 @@ export class AbilityWorld {
           y: target.y,
           radiusM: 1.2,
         });
+        if (a.jumped) {
+          a.landS = KNEE_LAND_S;
+          return false;
+        }
       }
       return true;
     }
@@ -3058,11 +3090,12 @@ export class AbilityWorld {
       }
     }
     // Facing: towards the nearest enemy he can see (wherever it stands, even behind him), else the way he is steered.
+    let foe: { x: number; y: number; radiusM: number } | null = null;
     if (d.steered) {
       let want = a.dir;
       if (d.tracks) {
         const reach = d.tracks.trackM ?? FLURRY_TRACK_M;
-        let best: { x: number; y: number } | null = null;
+        let best: { x: number; y: number; radiusM: number } | null = null;
         let bestGap = Number.POSITIVE_INFINITY;
         for (const f of host.fighters()) {
           if (this.friendly(f, a.casterId, host) || !f.hittable) continue;
@@ -3074,6 +3107,7 @@ export class AbilityWorld {
           }
         }
         if (best && bestGap > 1e-3) want = { x: (best.x - meNow.x) / bestGap, y: (best.y - meNow.y) / bestGap };
+        foe = best;
       }
       const cur = Math.atan2(a.face.y, a.face.x);
       let diff = Math.atan2(want.y, want.x) - cur;
@@ -3106,6 +3140,14 @@ export class AbilityWorld {
     if (d.cartwheel) {
       way = a.face;
       speed = a.blowS < d.cartwheel.travelS ? d.moveSpeedMps : 0;
+    }
+    // A closing flurry runs at the enemy it is facing and stops once within its reach, so it neither overshoots nor chases a stale direction.
+    if (d.closeInM !== undefined) {
+      if (foe) {
+        const gap = Math.hypot(foe.x - meNow.x, foe.y - meNow.y);
+        way = gap > 1e-3 ? { x: (foe.x - meNow.x) / gap, y: (foe.y - meNow.y) / gap } : a.face;
+        if (gap <= d.closeInM + foe.radiusM) speed = 0;
+      } else speed = 0;
     }
     host.drive(a.casterId, speed > 0 ? { x: way.x * speed, y: way.y * speed } : { x: 0, y: 0 }, 0);
     return a.ageS >= d.durationS;

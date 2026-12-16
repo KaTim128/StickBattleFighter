@@ -10,6 +10,9 @@ import { accentColour } from './accent-colour';
  * and a big italic timer on a slanted plate; slanted portrait frames; each side in its fighter's
  * colour.
  */
+/** Pips in the Crystal Armour bar: each stands for a tenth of its health pool. */
+const ARMOUR_PIPS = 10;
+
 export interface HudFighter {
   readonly name: string;
   readonly hp: number;
@@ -26,8 +29,8 @@ export interface HudFighter {
    * compact for blows and abilities, large and dramatic for an ultimate. Null when none.
    */
   readonly move?: HudMove | null;
-  /** Crystal Armour durability (Prismor), shown apart from HP; absent when no armour is on (spec 5.5). */
-  readonly armour?: { readonly hits: number; readonly max: number } | null;
+  /** Crystal Armour (Prismor): the health it has left of its own pool, shown apart from HP; absent when no armour is on (spec 5.5). */
+  readonly armour?: { readonly hp: number; readonly max: number } | null;
   /** Voltar's electric stun stage, its chance and the progress to the next stage (spec 5.6). */
   readonly electric?: { readonly stage: number; readonly chance: number; readonly progress: number } | null;
 }
@@ -76,6 +79,7 @@ class Side {
   private readonly status: HTMLDivElement;
   private readonly armour: HTMLDivElement;
   private readonly armourPips: HTMLElement;
+  private readonly armourNum: HTMLElement;
   private shownArmour = '';
   private readonly electric: HTMLDivElement;
   private readonly electricLabel: HTMLElement;
@@ -95,7 +99,7 @@ class Side {
         <div class="th-hpnum"></div>
         <div class="th-bar th-hp"><div class="th-lag"></div><div class="th-fill"></div></div>
         <div class="th-bar th-st"><div class="th-fill"></div></div>
-        <div class="th-armour" hidden><span class="th-armour-label">ARMOUR</span><span class="th-armour-pips"></span></div>
+        <div class="th-armour" hidden><span class="th-armour-label">ARMOUR</span><span class="th-armour-pips"></span><span class="th-armour-num"></span></div>
         <div class="th-electric" hidden><span class="th-electric-label"></span><span class="th-electric-bar"><i></i></span></div>
         <div class="th-status"></div>
         <div class="th-move"></div>
@@ -112,6 +116,7 @@ class Side {
     this.electricLabel = this.root.querySelector('.th-electric-label')!;
     this.electricFill = this.root.querySelector('.th-electric-bar i')!;
     this.armourPips = this.root.querySelector('.th-armour-pips')!;
+    this.armourNum = this.root.querySelector('.th-armour-num')!;
     this.move = this.root.querySelector('.th-move')!;
   }
 
@@ -141,19 +146,21 @@ class Side {
     }
     this.hpLag.style.width = `${this.lag * 100}%`;
     this.st.style.width = `${Math.max(0, Math.min(1, f.stamina / f.maxStamina)) * 100}%`;
-    // Crystal Armour: one pip per blow it can still absorb, emptied as it takes them, gone when it expires or breaks.
-    const ar = f.armour && f.armour.hits > 0 ? f.armour : null;
-    const akey = ar ? `${ar.hits}/${ar.max}` : '';
+    // Crystal Armour: ten pips for its own health pool, emptied as it takes damage, gone when it expires or breaks.
+    const ar = f.armour && f.armour.hp > 0 ? f.armour : null;
+    const lit = ar ? Math.ceil((ar.hp / ar.max) * ARMOUR_PIPS) : 0;
+    const akey = ar ? `${lit}/${Math.ceil(ar.hp)}` : '';
     if (akey !== this.shownArmour) {
       this.shownArmour = akey;
       this.armour.hidden = !ar;
       this.armourPips.replaceChildren(
         ...(ar
-          ? Array.from({ length: ar.max }, (_, i) =>
-              Object.assign(document.createElement('i'), { className: i < ar.hits ? 'on' : '' }),
+          ? Array.from({ length: ARMOUR_PIPS }, (_, i) =>
+              Object.assign(document.createElement('i'), { className: i < lit ? 'on' : '' }),
             )
           : []),
       );
+      this.armourNum.textContent = ar ? String(Math.ceil(ar.hp)) : '';
     }
     // Voltar's electric stun stage: STAGE n (chance), with the progress to the next stage.
     const el = f.electric ?? null;

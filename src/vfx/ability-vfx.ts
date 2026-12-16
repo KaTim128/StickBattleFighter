@@ -10,6 +10,7 @@ import type {
   Projectile,
   Telegraph,
 } from '../abilities/ability-world';
+import type { CrystalWallWorld } from '../abilities/crystal-wall-world';
 import type { InkWorld } from '../abilities/ink-world';
 import type { MagixWorld } from '../abilities/magix-world';
 import type { StoneWorld } from '../abilities/stone-world';
@@ -18,6 +19,7 @@ import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt } from './creature-vfx';
+import { drawCrystalWalls } from './crystal-wall-vfx';
 import { drawPylons, drawSiegeCharge, gearProjectile, type PylonView, type SiegeCharge } from './gear-vfx';
 import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
 import { drawInk } from './ink-vfx';
@@ -365,6 +367,8 @@ export interface AbilityVfxInput {
   readonly hearts?: readonly HeartView[];
   /** Quarrion's stone: the wall, the cannon rocks, the slab line, the fist, the snaring hands and the quake. */
   readonly stone?: StoneWorld;
+  /** Prismor's Crystal Wall: the curved crystal arc. */
+  readonly crystalWalls?: CrystalWallWorld;
   /** Inkmaster's living ink (serpent, dragon, cyclone, the Masterpiece) and where a fighter stands by name. */
   readonly ink?: {
     readonly world: InkWorld;
@@ -2296,6 +2300,8 @@ export class AbilityVfx {
     if (input.magix) drawMagix(f, g, P, input.magix, t);
     if (input.hearts?.length) drawHearts(g, P, input.hearts, t);
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));
+    if (input.crystalWalls)
+      drawCrystalWalls(f, P, input.crystalWalls, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     if (input.ink) drawInk(f, g, P, input.ink.world, t, input.ink.at, { back: this.inkBack, front: this.inkFront });
 
     // Grenades: a shadow on the floor, then the olive body tumbling through its arc (or sitting, or stuck to someone),

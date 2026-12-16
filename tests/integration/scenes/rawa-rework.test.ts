@@ -8,14 +8,14 @@ import { initPhysics } from '../../../src/physics/physics-world';
 
 const STEP = 1 / 60;
 
-async function setup(player: string) {
+async function setup(player: string, equipped: string[] = []) {
   const scene = new FightArenaScene(
     TRAINING_YARD,
     new Container(),
     new PlayerIntents(),
     () => ({ width: 1280, height: 720 }),
     false,
-    { player },
+    { player, loadouts: { player: { equipped } } },
   );
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);
@@ -50,6 +50,35 @@ describe('Rawa rework (15/12/2026)', () => {
     scenes.clear();
   }, 60_000);
 
+  it('Empat Tetak: four swipes land on an opponent who keeps moving, each leaving the bleed, and he ends facing them in reach', async () => {
+    const { scene, scenes, run, p, d } = await setup('rawa', [
+      'belatiRantai',
+      'pusaranSabit',
+      'jeratRawa',
+      'empatTetak',
+    ]);
+    d.combatant.knockdownImmune = true;
+    d.placeAt({ x: p.x + 3.2, y: p.y });
+    p.combatant.stamina = 100;
+    const hp0 = d.combatant.hp;
+    expect(scene.abilities?.tryCast(p, 'a4', { x: d.x, y: d.y })).toBeNull();
+    let t = 0;
+    let bled = false;
+    let closest = 99;
+    run(1.8, () => {
+      t += STEP;
+      d.combatant.clearInvulnerability();
+      d.placeAt({ x: d.x, y: d.y + (t < 0.6 ? 1.6 : -1.6) * STEP }); // he keeps strafing across, then back
+      if (d.combatant.bleeding) bled = true;
+      closest = Math.min(closest, Math.hypot(d.x - p.x, d.y - p.y));
+    });
+    expect(bled).toBe(true);
+    expect(closest).toBeLessThan(1.6); // he closed in on a moving target instead of running past it
+    // four swipes of about 20 plus the bleed: well over three of them landed
+    expect(hp0 - d.combatant.hp).toBeGreaterThan(55);
+    scenes.clear();
+  }, 60_000);
+
   it('Jerat Rawa hauls the target in, draws a knee, and the knee floors them', async () => {
     const { scene, scenes, run, p, d } = await setup('rawa');
     d.placeAt({ x: p.x + 5, y: p.y });
@@ -57,14 +86,20 @@ describe('Rawa rework (15/12/2026)', () => {
     expect(scene.abilities?.tryCast(p, 'a3', { x: d.x, y: d.y })).toBeNull();
     let sawKnee = false;
     let down = false;
+    let jumpM = 0;
+    let landed = false;
     run(3, () => {
       const pull = scene.abilities!.world.pullOf(p.name);
       if (pull?.phase === 'strike') sawKnee = true;
+      jumpM = Math.max(jumpM, p.abilityLift);
+      if (jumpM > 0.5 && p.abilityLift === 0) landed = true;
       d.combatant.clearInvulnerability();
       if (d.combatant.state === 'knockdown') down = true;
     });
     expect(sawKnee, 'the knee was drawn while the target was held').toBe(true);
     expect(down).toBe(true);
+    expect(jumpM, 'he springs up so the knee meets the head').toBeGreaterThan(0.5);
+    expect(landed, 'and comes back down afterwards').toBe(true);
     scenes.clear();
   }, 60_000);
 

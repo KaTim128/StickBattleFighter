@@ -91,6 +91,8 @@ import {
 import { dodgeDirection, type IncomingShot } from '../../combat/dodge-direction';
 import type { CombatEvent } from '../../combat/events';
 import { toBoxFrame } from '../../core/oriented-rect';
+import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
+import { SHARD_BLADE_MOVESET } from '../../data/abilities/shard-blade';
 import { brainDesignFor } from '../../data/ai/brains';
 import { type Difficulty, difficultyFor } from '../../data/ai/difficulty';
 import { type ArenaLayout, SQUAD_SPREAD_M } from '../../data/arenas/arena-layout';
@@ -1336,7 +1338,7 @@ export class FightArenaScene implements ArenaScene {
               ? 'flame'
               : 'round',
         colour: `#${f.def.look.limb.toString(16).padStart(6, '0')}`,
-        armour: c.crystalArmourHits > 0 ? { hits: c.crystalArmourHits, max: c.crystalArmourMaxHits } : null,
+        armour: c.crystalArmourHp > 0 ? { hp: c.crystalArmourHp, max: c.crystalArmourMaxHp } : null,
         electric: f.caster?.kit.ult.id === 'voltOverdrive' ? electricStage(c.electricDamage) : null,
         move: (() => {
           const mc = this.moveCalls.get(f);
@@ -1738,11 +1740,6 @@ export class FightArenaScene implements ArenaScene {
         if (f.buff.healPerS && !f.combatant.isKo) f.combatant.heal(f.buff.healPerS * stepS); // Ability Studio: heal over time
         if (f.buff.leftS <= 0 || f.combatant.isKo) {
           if (f.mirror) mirrorEnds.push(f); // Mirror Act is over: the magician comes back (after this loop)
-          // Crystal Sovereign ends: the armour and the shield shatter.
-          if (f.buff.sovereign) {
-            f.combatant.dropCrystalArmour();
-            f.combatant.dropCrystalShield();
-          }
           // Hit Me If You Dare ends: the three still seconds turn into five of payback (his blows carry what he took, doubled).
           const payback = f.buff.retaliation && !f.combatant.isKo ? this.startPayback(f) : null;
           if (payback)
@@ -1760,7 +1757,8 @@ export class FightArenaScene implements ArenaScene {
       // Crystal Fists last a few seconds; a KO or another ability ends them early. A hit does not.
       if (f.heldWeapon) {
         f.weaponLeftS -= stepS;
-        const castingOther = f.caster?.cast != null && f.caster.cast.def.delivery.type !== 'arsenal';
+        const castingOther =
+          f.caster?.cast != null && f.caster.cast.def.delivery.type !== 'arsenal' && !f.buff?.sovereign; // the Sovereign keeps his weapon through other casts
         if (f.weaponLeftS <= 0 || f.combatant.isKo || castingOther) this.abilities?.disarm(f);
       }
       f.recoilS = Math.max(0, f.recoilS - stepS);
@@ -3224,6 +3222,11 @@ export class FightArenaScene implements ArenaScene {
           slot,
           ready: caster.check(slot, ctx) === null && (slot === 'ult' || c.stamina >= caster.def(slot).staminaCost),
           channel: isChannelled(caster.def(slot)),
+          strike: strikeOf(caster.def(slot)),
+          switchesWeapon: (() => {
+            const d = caster.def(slot).delivery;
+            return d.type === 'arsenal' && d.swapsTo !== undefined;
+          })(),
         }))
       : [];
     const pc = p.combatant.state;
@@ -3291,6 +3294,16 @@ export class FightArenaScene implements ArenaScene {
         busy: f.combo.attack !== null || (caster?.cast ?? null) !== null,
         hpFrac: c.hp / c.stats.maxHp,
         maxHp: c.stats.maxHp,
+        mark: this.abilities?.world.markOf(f.name)?.phase ?? null,
+        sovereign:
+          f.buff?.sovereign && (f.heldWeapon === 'blades' || f.heldWeapon === 'longsword') && c.crystalArmourHp > 0
+            ? {
+                weapon: f.heldWeapon,
+                armourFrac: c.crystalArmourHp / Math.max(1, c.crystalArmourMaxHp),
+                bladesReachM: touchReachM(Object.values(SHARD_BLADE_MOVESET.moves), f.def.body.footRadiusM) * 0.9,
+              }
+            : null,
+        basicDamage: basicDamageOf(f.def.moves),
       },
       target: goal
         ? {
@@ -4616,7 +4629,9 @@ export class FightArenaScene implements ArenaScene {
 
   /** Where the AI closes to for its ordinary blows: the distance they really touch at (HD), 10 % inside it so they land. */
   private aiMeleeReachM(f: FighterEntity): number {
-    return touchReachM(Object.values(f.def.moves), f.def.body.footRadiusM) * 0.9;
+    // The Sovereign's longsword reaches further than his dual swords or hands: he closes to where it really touches.
+    const moves = f.heldWeapon === 'longsword' ? CRYSTAL_LONGSWORD_MOVESET.moves : f.def.moves;
+    return touchReachM(Object.values(moves), f.def.body.footRadiusM) * 0.9;
   }
 
   /** An attack reached its active window: check its hit capsule against other fighters and doors. */
@@ -4664,13 +4679,10 @@ export class FightArenaScene implements ArenaScene {
       const kl = Math.hypot(kx, ky) || 1;
       // A frenzy buff (Hunting Frenzy, owner 12/11/2026) sharpens the knife.
       const frenzy = attacker.buff;
-      const massRatio = target.def.body.massKg / Math.max(1, attacker.def.body.massKg);
       const strike = {
         damage: a.damage * finalMeleeDamageFactor(frenzy),
-        heavy: a.heavy && (!a.massScaled || massRatio <= a.massScaled.knockdownRatio),
-        knockbackMps: a.massScaled
-          ? a.knockbackSpeedMps * Math.min(1.3, Math.max(0.35, 1 / massRatio))
-          : a.knockbackSpeedMps,
+        heavy: a.heavy,
+        knockbackMps: a.knockbackSpeedMps,
         melee: true,
         impact: a.impact,
         category: a.category,
@@ -5754,6 +5766,7 @@ export class FightArenaScene implements ArenaScene {
         fuseS: h.def.delivery.type === 'projectile' && h.def.delivery.heart ? h.def.delivery.heart.fuseS : 1,
       })),
       stone: this.abilities?.world.stone,
+      crystalWalls: this.abilities?.world.crystalWalls,
       ink: this.abilities
         ? {
             world: this.abilities.world.ink,
@@ -6252,14 +6265,14 @@ export class FightArenaScene implements ArenaScene {
       f.view.focus = f.focusNow;
     }
     // Prismor's Shard Blade: two crystal swords grow from his hands while it lasts and shatter when it ends; the blade finale and the
-    // hammer slam show their own transformation through `weaponStrike`. Crystal Sovereign (his ultimate) grows a suit of crystal armour.
+    // hammer slam show their own transformation through `weaponStrike`. Crystal Sovereign (his ultimate) grows a suit of crystal armour and
+    // a two-handed longsword; the armour breaks or runs out on its own clock.
     {
-      const broke = c.takeCrystalBreaks();
+      const armourEnded = c.takeCrystalBreak();
       const cast = f.caster?.cast;
       let kind: string | null = null;
       if (f.heldWeapon === 'blades') kind = 'blades';
-      else if (f.heldWeapon === 'shield') kind = 'shield';
-      else if (f.buff?.sovereign) kind = 'sovereign';
+      else if (f.heldWeapon === 'longsword') kind = 'longsword';
       if (kind) {
         if (f.weaponKind !== kind) f.weaponForm = 0; // a new crystal grows from nothing
         f.weaponKind = kind;
@@ -6279,7 +6292,7 @@ export class FightArenaScene implements ArenaScene {
         f.weaponKind = null;
         f.weaponForm = 0;
       }
-      f.view.weapon = f.weaponKind ? { kind: f.weaponKind, form: f.weaponForm, aimY: f.aim.y } : null;
+      f.view.weapon = f.weaponKind ? { kind: f.weaponKind, form: f.weaponForm } : null;
       const strikeId = f.combo.attack?.id;
       f.view.weaponStrike =
         strikeId === 'shard-finale'
@@ -6302,19 +6315,20 @@ export class FightArenaScene implements ArenaScene {
       // The Sovereign forms in stages: crystal gathers during the wind-up, the suit snaps whole when the buff begins.
       const sovereignCast = cast?.def.id === 'crystalSovereign' && f.caster ? cast : null;
       const forming = sovereignCast ? (sovereignCast.phase === 'windup' ? 0.5 * f.caster!.phaseProgress : 0.5) : 0;
-      const armourTarget = c.crystalArmourHits > 0 ? 1 : forming;
+      const armourTarget = c.crystalArmourHp > 0 ? 1 : forming;
       f.view.crystalArmour += (armourTarget - f.view.crystalArmour) * smoothing(armourTarget > 0 ? 9 : 30, frameDtS);
       if (Math.abs(f.view.crystalArmour - armourTarget) < 0.01) f.view.crystalArmour = armourTarget;
-      if (broke.armour || broke.shield)
+      // The armour's end: it bursts into crystal fragments, harder when the blows broke it than when its time ran out.
+      if (armourEnded)
         this.abilities?.emit({
           kind: 'impact',
           ability: 'crystal',
-          look: f.caster?.def('ult').look,
+          look: armourEnded === 'broke' ? f.caster?.def('ult').look : undefined,
           vfx: 'crystal-shatter',
           sfx: 'crystal-shatter',
           x: f.x,
           y: f.y,
-          radiusM: 1.6,
+          radiusM: armourEnded === 'broke' ? 2.2 : 1.4,
         });
     }
     // Psychic Barrier: when it breaks (or runs out) it bursts into floating fragments where he stands.
@@ -6359,10 +6373,6 @@ export class FightArenaScene implements ArenaScene {
         // Pusaran Sabit: three quick turns, then he plants for the slash.
         const a = kamawSpin.ageS;
         f.view.spinAngle = a > 0.1 && a < 1.25 ? ((a - 0.1) / 1.15) * 3 * Math.PI * 2 : 0;
-      } else if (kamawSpin && f.caster?.cast?.def.id === 'langkahPayau') {
-        // Langkah Payau: he pivots right round into the low sweep.
-        const a = kamawSpin.ageS;
-        f.view.spinAngle = a > 0.95 && a < 1.4 ? ((a - 0.95) / 0.45) * Math.PI * 2 : 0;
       } else if (kamawSpin && f.caster?.cast?.def.id === 'crescentExecution') {
         // Crescent Execution: a full turn one way, then a full turn back.
         const a = kamawSpin.ageS;
@@ -6372,6 +6382,12 @@ export class FightArenaScene implements ArenaScene {
             : a > 0.4 && a < 0.78
               ? -((a - 0.4) / 0.38) * Math.PI * 2
               : 0;
+      } else if (f.combo.attack?.id === 'long-spin') {
+        // The Crystal Longsword's spinning cut: one full turn through the blow's live part, wound up and run out on the spot.
+        const a = f.combo.attack;
+        const total = a.windupS + a.activeS + a.recoveryS;
+        const k = (f.combo.progress * total - a.windupS * 0.6) / (a.activeS + a.windupS * 0.4);
+        f.view.spinAngle = k > 0 && k < 1 ? k * Math.PI * 2 : 0;
       } else if (spinCycle?.phase === 'spin') {
         // Spin Cycle (Bohemeth): he turns on the spot as many times as the swing lasts, the swung fighter flying round with him.
         f.view.spinAngle = spinCycle.progress * spinCycle.turns * Math.PI * 2;
@@ -7007,4 +7023,23 @@ export class FightArenaScene implements ArenaScene {
 function isChannelled(def: AbilityDef): boolean {
   const d = def.delivery;
   return Boolean(def.breaksOnHit) || d.type === 'beam' || (d.type === 'projectile' && (d.burst?.count ?? 0) >= 20);
+}
+
+/** What a landed blow of an ability does, for the AI's choice of a blow (Shroud's ready Death Mark): its damage, reach and wind-up; a teleport only sets one up. */
+function strikeOf(def: AbilityDef): { damage: number; reachM: number; windupS: number; setup?: boolean } | undefined {
+  if (def.delivery.type === 'teleport')
+    return { damage: 0, reachM: def.delivery.maxRangeM, windupS: def.castS, setup: true };
+  if (def.payload.damage <= 0 || def.aimRangeM <= 0) return undefined;
+  return { damage: def.payload.damage, reachM: def.aimRangeM, windupS: def.castS };
+}
+
+/** The hardest single blow of a fighter's hand-to-hand moves, light and heavy. */
+function basicDamageOf(moves: Readonly<Record<string, AttackDef>>): { light: number; heavy: number } {
+  let light = 0;
+  let heavy = 0;
+  for (const m of Object.values(moves)) {
+    if (m.heavy) heavy = Math.max(heavy, m.damage);
+    else light = Math.max(light, m.damage);
+  }
+  return { light, heavy };
 }

@@ -911,10 +911,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 16, '#e9e2ff', 0.2),
     `<g filter="url(#ds)" fill="#7b6cff" stroke="#e9e2ff" stroke-width="1.5"><path d="M6 24 L24 20 L24 28 Z"/><path d="M8 12 L26 15 L22 21 Z"/><path d="M8 36 L22 27 L26 33 Z"/><path d="M14 6 L30 12 L24 17 Z"/><path d="M14 42 L24 31 L30 36 Z"/></g><circle cx="34" cy="24" r="5" fill="#4aa8ff" stroke="#e9e2ff" stroke-width="1.6"/>`,
   ),
-  'crystal-shield': icon(
+  'crystal-wall': icon(
     'crystal',
     rays(24, 24, 15, '#e9e2ff', 0.2),
-    `<g filter="url(#ds)"><path d="M24 4 L38 11 L36 30 L24 44 L12 30 L10 11 Z" fill="#4338c9" stroke="#e9e2ff" stroke-width="1.8"/><path d="M24 4 L38 11 L36 30 L24 26 Z" fill="#b9b0ff" opacity=".85"/><path d="M24 26 L36 30 L24 44 Z" fill="#7b6cff"/><path d="M24 12 L30 18 L24 28 L18 18 Z" fill="#e9e2ff" opacity=".8"/></g>`,
+    `<g filter="url(#ds)"><path d="M3 38 L6 18 L10 38 Z" fill="#4338c9" stroke="#e9e2ff" stroke-width="1.5"/><path d="M9 38 L13 10 L18 38 Z" fill="#6f64ff" stroke="#e9e2ff" stroke-width="1.5"/><path d="M17 38 L24 4 L31 38 Z" fill="#7b6cff" stroke="#e9e2ff" stroke-width="1.8"/><path d="M24 4 L31 38 L24 38 Z" fill="#b9b0ff" opacity=".8"/><path d="M30 38 L35 10 L39 38 Z" fill="#6f64ff" stroke="#e9e2ff" stroke-width="1.5"/><path d="M38 38 L42 18 L45 38 Z" fill="#4338c9" stroke="#e9e2ff" stroke-width="1.5"/></g><path d="M3 41 Q24 47 45 41" fill="none" stroke="#4aa8ff" stroke-width="2.4" stroke-linecap="round"/>`,
   ),
   'crystal-groundstrike': icon(
     'crystal',
@@ -1026,10 +1026,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 15, '#e8ffc8', 0.18),
     `<ellipse cx="24" cy="40" rx="16" ry="4" fill="#142414" opacity=".7"/><path d="M14 42 C8 34 20 30 14 22 C10 16 18 12 16 6 M34 42 C40 34 28 30 34 22 C38 16 30 12 32 6" stroke="#1c3a14" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M14 42 C8 34 20 30 14 22 C10 16 18 12 16 6 M34 42 C40 34 28 30 34 22 C38 16 30 12 32 6" stroke="#8fd04a" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="11" cy="30" rx="3.2" ry="1.7" fill="#9bd04e"/><ellipse cx="37" cy="30" rx="3.2" ry="1.7" fill="#9bd04e"/><ellipse cx="19" cy="18" rx="3" ry="1.6" fill="#e6f7b0"/><ellipse cx="29" cy="18" rx="3" ry="1.6" fill="#e6f7b0"/>`,
   ),
-  'langkah-payau': icon(
+  'empat-tetak': icon(
     'toxin',
     rays(24, 24, 15, '#e8ffc8', 0.16),
-    `<path d="M6 36 H28 M10 42 H32 M8 30 H22" stroke="#6a8a5a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><path d="M20 36 C26 22 36 14 44 12" stroke="#f4f7ee" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M20 36 C28 28 36 24 44 24" stroke="#8fd04a" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#gl)"/>`,
+    `<path d="M10 8 L38 38 M18 6 L40 30 M6 18 L30 40 M26 6 L42 22" stroke="#f4f7ee" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M12 10 L36 36 M20 8 L38 28" stroke="#8fd04a" stroke-width="1.8" fill="none" stroke-linecap="round" filter="url(#gl)"/><circle cx="34" cy="40" r="2.2" fill="#c0392b"/><circle cx="40" cy="36" r="1.6" fill="#c0392b"/>`,
   ),
   'raja-paya': icon(
     'toxin',

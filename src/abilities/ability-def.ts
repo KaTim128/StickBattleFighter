@@ -849,11 +849,33 @@ export interface ArsenalDelivery {
   readonly type: 'arsenal';
   readonly durationS: number;
   /** Which weapon grows and whose moveset takes over: Prismor's crystal swords (default) or Inkmaster's ink spear. */
-  readonly weapon?: 'blades' | 'spear' | 'shield';
+  readonly weapon?: 'blades' | 'spear' | 'longsword';
+  /**
+   * While Crystal Sovereign's armour is up, using this ability changes the weapon in his hands (dual swords <-> the two-handed longsword)
+   * for the rest of the armour's time instead of growing a fresh pair (owner, 16/12/2026). The armour is never touched by the swap.
+   */
+  readonly swapsTo?: 'longsword';
 }
 
 /**
- * Leg trap (Crystal Prison v2, owner 21/11/2026; Prismor's Crystal Prison became Crystal Shield on 15/12/2026 and Rawa's Belit Akar now uses it, with vines): two crystal formations rise round both of the nearest enemy's legs, each with a
+ * Crystal Wall (Prismor, owner 16/12/2026): a curved wall of crystal rises round the caster's front, `radiusM` out from a centre `behindM` behind
+ * him and `spanRad` wide (an arc, not a straight slab), built of `segments` solid blocks `thicknessM` thick. It cannot be hurt, kicked, pushed or
+ * broken, blocks every body, shot and ability that needs a clear line, and sinks away exactly `lifeS` seconds after it rose (it takes `riseS` to
+ * come up fully).
+ */
+export interface CrystalWallDelivery {
+  readonly type: 'crystalWall';
+  readonly radiusM: number;
+  readonly behindM: number;
+  readonly spanRad: number;
+  readonly segments: number;
+  readonly thicknessM: number;
+  readonly lifeS: number;
+  readonly riseS: number;
+}
+
+/**
+ * Leg trap (Crystal Prison v2, owner 21/11/2026; Prismor's Crystal Prison is gone (16/12/2026) and Rawa's Belit Akar now uses it, with vines): two crystal formations rise round both of the nearest enemy's legs, each with a
  * hole the leg passes through. For `reactS` seconds they only form; a target that is really off the floor (a jump, leap or
  * launch) in that window, or when they lock, is missed. Cosmetic hover counts as grounded. Once locked the legs are held for exactly
  * `holdS` seconds and nothing breaks them: no walking, jumping, dodging or movement abilities; other abilities and damage still work.
@@ -989,6 +1011,11 @@ export interface FlurryDelivery {
    */
   readonly tracks?: { readonly trackM?: number };
   /**
+   * With `tracks`: instead of travelling along the steering he runs straight at the enemy he is facing and stops once he is within this many metres of it (the
+   * caster's and the enemy's radii aside), so the blows land on a moving opponent and he never runs past it (Rawa's Empat Tetak, owner 16/12/2026).
+   */
+  readonly closeInM?: number;
+  /**
    * Nothing the enemy does staggers, flinches, pushes or floors the caster while it runs (Goliath's ultimate): he still takes every point of
    * damage, so it is not invulnerability.
    */
@@ -1004,8 +1031,6 @@ export interface FlurryDelivery {
    * hit or miss, and recovers as from any ability when the flurry's `durationS` ends.
    */
   readonly cartwheel?: { readonly travelS: number };
-  /** Untouchable for this long from the start (Rawa's Langkah Payau: a low, evasive step). */
-  readonly invulnerableS?: number;
   readonly hits: readonly FlurryHit[];
 }
 
@@ -1160,11 +1185,11 @@ export interface BuffDelivery {
   /** The caster is drawn with dark skin and blue flames while it lasts (Inferno's Blue Inferno). */
   readonly blueFlames?: boolean;
   /**
-   * Crystal Sovereign (Prismor): a full set of crystal armour that absorbs the next `armourHits` blows of any kind, and a small
-   * shield that stops the next `shieldHits` frontal blows; both shatter when they run out or when the buff ends. A balanced
-   * one-handed sword is in his hand meanwhile (`meleeDamageFactor` is its edge).
+   * Crystal Sovereign (Prismor): a suit of crystal armour with its own pool of `armourHp` that takes the damage in place of his health,
+   * for at most `armourS` seconds; it shatters only when the pool is empty or the time is up (the buff, the weapons and the armour run on their
+   * own clocks). A two-handed crystal longsword is in his hands meanwhile (`meleeDamageFactor` is its edge).
    */
-  readonly sovereign?: { readonly armourHits: number; readonly shieldHits: number };
+  readonly sovereign?: { readonly armourHp: number; readonly armourS: number };
   /**
    * Disappearing Act (Magix): the caster cannot be seen (the opponent loses track of him unless he is right on top of them; he sees
    * himself faintly). It ends, with the rest of the buff, the moment he lands any attack on an opponent (`endsOnHit`).
@@ -1624,6 +1649,7 @@ export type Delivery =
   | ParryDelivery
   | WhirlDelivery
   | ArsenalDelivery
+  | CrystalWallDelivery
   | LegTrapDelivery
   | EruptionsDelivery
   | LiftDelivery

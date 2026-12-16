@@ -426,7 +426,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   // Prismor: a crystal specialist. Arms himself first, slides in, traps legs and splits the ground under a pinned foe, fans shards from range.
   'prismor-ai': {
     style:
-      'Street fighter with a grown armoury: grows a weapon, slides in, raises the shield to bash and charge, splits the ground under them, shards from range, Sovereign in a brawl.',
+      'Street fighter with a grown armoury: grows dual swords, slides in, raises a crystal wall for cover, splits the ground under them, shards from range; in Sovereign it chooses between the quick dual swords and the heavy longsword by range, the foe health and openings.',
     preferredRangeM: [1.4, 3.4],
     movement: 'direct',
     meleeBias: 0.55,
@@ -438,7 +438,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a1: { role: 'buff', minM: 0, maxM: 5, weight: 1.3 },
       a2: { role: 'gapClose', minM: 2.5, maxM: 7.5, weight: 1.1 },
       a3: { role: 'poke', minM: 2.5, maxM: 8, weight: 1.1 },
-      a4: { role: 'buff', minM: 0, maxM: 5, weight: 1.2 }, // Crystal Shield: raised for a bash and charge, or to shrug off a ranged exchange
+      a4: { role: 'zone', minM: 3, maxM: 9, weight: 1.1 }, // Crystal Wall: cover against a ranged exchange, or to wall a rushing foe off
       ult: { role: 'buff', minM: 0, maxM: 6, weight: 1.2 },
     },
     combos: [],
@@ -643,10 +643,10 @@ export const GENERIC_DESIGN: BrainDesign = {
  */
 export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Quickdraw Execution: finish a hurt target in range. Gravehook Launch: leap over distance onto a target in the open.
-  // Langkah Payau: a low evasive step into two strikes and a sweep, best from middle range.
+  // Empat Tetak: a close-in run of four bleeding swipes, best from middle range.
   // Half Dead: throw the torso at a target at middle range; it crawls on if it misses.
   halfDead: { role: 'burst', minM: 2, maxM: 7, weight: 1 },
-  langkahPayau: { role: 'gapClose', minM: 2.5, maxM: 6, weight: 1.1 },
+  empatTetak: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },
   // Bloodfang Rend: a short dash into four claws, only worth it when the target is close but not already in reach.
   bloodfangRend: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },
   quickdrawExecution: { role: 'burst', minM: 1.5, maxM: 6.5, weight: 1.2 }, // mid to close range only

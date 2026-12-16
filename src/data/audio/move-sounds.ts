@@ -1051,13 +1051,13 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('bandpass', 4800, 2400, 0.2, 0.3, 2.4),
   ],
   'volley-hit': [tone('triangle', 3300, 2400, 0.06, 0.28), noise('highpass', 7200, 5000, 0.05, 0.3, 1.2)],
-  // Crystal Shield (15/12/2026): the shield grows with a bright crystal swell, and rams with a dull heavy crack.
-  'shield-form': [
+  // Crystal Wall (16/12/2026): the arc heaves up with a bright crystal swell and a deep thud as it locks.
+  'cwall-rise': [
     tone('triangle', 900, 1900, 0.35, 0.18),
     noise('bandpass', 1500, 3200, 0.3, 0.2, 2),
     tone('sine', 110, 190, 0.3, 0.2),
   ],
-  'shield-ram': [
+  'cwall-lock': [
     tone('square', 140, 55, 0.2, 0.4),
     noise('bandpass', 1200, 500, 0.2, 0.4, 1.6),
     tone('triangle', 2200, 900, 0.22, 0.2, 0.02),
@@ -1518,6 +1518,8 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   'sabit-draw': [noise('highpass', 3200, undefined, 0.14, 0.2, 1), tone('sine', 640, 1000, 0.12, 0.08)],
   'sabit-rush': [noise('bandpass', 2400, 800, 0.18, 0.28, 1.6), tone('sawtooth', 820, 240, 0.16, 0.1)],
   'sabit-cut': [noise('highpass', 2800, undefined, 0.08, 0.32, 1), tone('square', 480, 160, 0.07, 0.12)],
+  'tetak-cut': [noise('highpass', 3400, undefined, 0.07, 0.34, 1), tone('sawtooth', 620, 200, 0.06, 0.1)],
+  'tetak-rush': [noise('bandpass', 1100, 400, 0.22, 0.2, 1.2), tone('triangle', 240, 120, 0.2, 0.08)],
   'root-creak': [
     tone('sawtooth', 110, 150, 0.3, 0.14),
     noise('bandpass', 500, 900, 0.3, 0.16, 2.4, 0, { flutter: 12 }),
@@ -1550,7 +1552,6 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     tone('square', 380, 110, 0.16, 0.2),
     tone('sine', 80, 45, 0.24, 0.3),
   ],
-  'langkah-slide': [noise('bandpass', 900, 300, 0.32, 0.3, 1.4), tone('triangle', 200, 90, 0.3, 0.12)],
   'raja-crush': [
     tone('sine', 70, 35, 0.6, 0.5),
     noise('bandpass', 700, 200, 0.6, 0.4, 1.3, 0, { flutter: 10 }),

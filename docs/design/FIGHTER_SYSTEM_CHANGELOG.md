@@ -281,3 +281,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 ## 04/12/2026 - Goliath: ultimate hits all round and faces the enemy
 - Blows are circles round him; new flurry `tracks` turns him to the nearest enemy he can see (not while blinded).
 - [x] Tests as in TD-219. [ ] Look in a browser: he turns to an enemy circling behind him and the punches read as aimed at them.
+
+## 16/12/2026 - Prismor Crystal Wall and Longsword, Rawa Empat Tetak, Shroud Death Mark AI
+- (owner, TD-289, TD-290) Prismor's Crystal Shield is replaced by Crystal Wall (a curved, indestructible wall of nine solid crystal blocks that stands exactly 4 s); Crystal Sovereign now carries a two-handed Crystal Longsword (falling cut, rising backhand cut, spinning cut, wide sweeping heavy; each with its own clip) and its armour is a 200-health pool with its own 12 s that weapon changes never touch (the old per-blow armour and frontal shield are gone). In Sovereign, Shard Blade switches between the dual swords and the longsword, and the AI chooses by range, the foe's health and openings. Rawa's Langkah Payau is replaced by Empat Tetak (four distinct bleeding swipes at a tracked, moving target) and Jerat Rawa's knee now jumps into the head. Shroud's AI keeps away while Death Mark charges and then picks the best blow for the moment.
+- [x] Tests as in TD-289 and TD-290. [ ] Look in a browser: the spinning cut's turn, Rawa's knee jump and Empat Tetak swipes.

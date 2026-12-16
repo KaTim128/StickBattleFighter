@@ -449,28 +449,15 @@ export class Combatant {
       if (this.barrierHp <= 0) this.endBarrier();
       if (raw <= 0.01) return none('blocked');
     }
-    // Crystal shield (Prism Guard, Crystal Sovereign): frontal blows only. A count shield stops whole blows; a Prism Guard soaks
-    // damage up to its durability, heavy blows wearing it faster. Blows from behind pass it by.
-    if (this.crystalShieldLeftS > 0 && hit.fromFront) {
-      this.crystalShieldHitS = 0;
-      if (this.crystalShieldHits > 0) {
-        this.crystalShieldHits--;
-        if (this.crystalShieldHits <= 0) this.endCrystalShield();
-        return none('blocked');
-      }
-      const drain = raw * (hit.heavy ? this.crystalShieldHeavy : 1);
-      const taken = Math.min(this.crystalShieldHp, drain);
-      this.crystalShieldHp -= taken;
-      raw *= drain > 0 ? 1 - taken / drain : 1;
-      if (this.crystalShieldHp <= 0) this.endCrystalShield();
-      if (raw <= 0.01) return none('blocked');
-    }
-    // Crystal armour (Crystal Sovereign): the next few blows of any kind and from any side are absorbed whole.
-    if (this.crystalArmourHits > 0) {
-      this.crystalArmourHits--;
+    // Crystal armour (Crystal Sovereign, owner 16/12/2026): a health pool of its own that takes the damage before Prismor does, from any side. It breaks only when
+    // that pool is empty (or its time is up), and what a breaking blow has left over goes through to him. A blow it absorbs whole does no more than that.
+    if (this.crystalArmourHp > 0) {
+      const taken = Math.min(this.crystalArmourHp, raw);
+      this.crystalArmourHp -= taken;
       this.crystalArmourHitS = 0;
-      if (this.crystalArmourHits <= 0) this.armourBreakPending = true;
-      return none('blocked');
+      raw -= taken;
+      if (this.crystalArmourHp <= 0) this.endCrystalArmour('broke');
+      if (raw <= 0.01) return none('blocked');
     }
     const kbKeep = 1 - this.stats.knockbackResistance;
 
@@ -618,67 +605,40 @@ export class Combatant {
     this.status.apply('fog', 0.35, { dps: chipDps, speedFactor, sightM });
   }
 
-  /** Prismor's crystal shield: durability left (a hit count for the Sovereign's), seconds left, and seconds since it was last struck. */
-  crystalShieldHp = 0;
-  crystalShieldMaxHp = 0;
-  crystalShieldHits = 0;
-  crystalShieldLeftS = 0;
-  crystalShieldHitS = 9;
-  private crystalShieldHeavy = 2;
-  private shieldBreakPending = false;
-  /** Crystal armour: blows it will still absorb, and seconds since it last took one. */
-  crystalArmourHits = 0;
   /** Electrical damage this fighter has dealt this match (Voltar's stun-chance stages, spec 5.6) and the target-side chain protection. */
   electricDamage = 0;
   electricImmuneS = 0;
-  /** How many blows the armour was raised with (the HUD shows hits left of this). */
-  crystalArmourMaxHits = 0;
+  /** Crystal armour: the health it has left, the pool it started with, the seconds it has left, and seconds since it last took a blow. */
+  crystalArmourHp = 0;
+  crystalArmourMaxHp = 0;
+  crystalArmourLeftS = 0;
   crystalArmourHitS = 9;
-  private armourBreakPending = false;
+  private armourEnd: 'broke' | 'expired' | null = null;
 
-  /** Grow a crystal shield: `hp` durability (or `hits` blows) for `seconds`, heavy blows costing `heavyFactor` times as much. */
-  raiseCrystalShield(spec: { hp: number; hits: number; seconds: number; heavyFactor: number }): void {
+  /**
+   * Put crystal armour on: a pool of `hp` that takes the damage first, for at most `seconds`. Its pool and its time run on their own clocks from here, so
+   * nothing else (a weapon change, another ability) resets either.
+   */
+  raiseCrystalArmour(hp: number, seconds: number): void {
     if (this.koAgeS >= 0) return;
-    this.crystalShieldHp = spec.hp;
-    this.crystalShieldMaxHp = spec.hp;
-    this.crystalShieldHits = spec.hits;
-    this.crystalShieldLeftS = spec.seconds;
-    this.crystalShieldHeavy = spec.heavyFactor;
-    this.crystalShieldHitS = 9;
-  }
-
-  /** The shield is gone by choice or by force (a grab, another weapon): it shatters. */
-  dropCrystalShield(): void {
-    if (this.crystalShieldLeftS > 0) this.endCrystalShield();
-  }
-
-  private endCrystalShield(): void {
-    this.crystalShieldLeftS = 0;
-    this.crystalShieldHp = 0;
-    this.crystalShieldHits = 0;
-    this.shieldBreakPending = true;
-  }
-
-  /** Put crystal armour on: it absorbs the next `hits` blows whole. */
-  raiseCrystalArmour(hits: number): void {
-    if (this.koAgeS >= 0) return;
-    this.crystalArmourHits = hits;
-    this.crystalArmourMaxHits = hits;
+    this.crystalArmourHp = hp;
+    this.crystalArmourMaxHp = hp;
+    this.crystalArmourLeftS = seconds;
     this.crystalArmourHitS = 9;
+    this.armourEnd = null;
   }
 
-  /** The armour is taken off (the Sovereign ends): it shatters if it was still on. */
-  dropCrystalArmour(): void {
-    if (this.crystalArmourHits > 0) this.armourBreakPending = true;
-    this.crystalArmourHits = 0;
+  private endCrystalArmour(how: 'broke' | 'expired'): void {
+    this.crystalArmourHp = 0;
+    this.crystalArmourLeftS = 0;
+    this.armourEnd = how;
   }
 
-  /** Whether the shield and the armour broke since the last call (presentation: the shattering burst). */
-  takeCrystalBreaks(): { shield: boolean; armour: boolean } {
-    const out = { shield: this.shieldBreakPending, armour: this.armourBreakPending };
-    this.shieldBreakPending = false;
-    this.armourBreakPending = false;
-    return out;
+  /** How the armour ended since the last call (presentation: the shattering burst and the stagger): by taking all it could, or by running out of time. */
+  takeCrystalBreak(): 'broke' | 'expired' | null {
+    const how = this.armourEnd;
+    this.armourEnd = null;
+    return how;
   }
 
   /** Psion's Psychic Barrier: damage it can still absorb, its starting value, seconds left, and seconds since it was last struck. */
@@ -913,10 +873,8 @@ export class Combatant {
       this.status.clear('bind');
       this.status.clear('lockout');
       this.slowQueued = null;
-      this.crystalShieldLeftS = 0;
-      this.crystalShieldHp = 0;
-      this.crystalShieldHits = 0;
-      this.crystalArmourHits = 0;
+      this.crystalArmourHp = 0;
+      this.crystalArmourLeftS = 0;
     }
     this.dotTaken = 0;
     this.masteryEmpoweredS = Math.max(0, this.masteryEmpoweredS - dtS);
@@ -925,12 +883,11 @@ export class Combatant {
       this.barrierLeftS -= dtS;
       if (this.barrierLeftS <= 0) this.endBarrier();
     }
-    if (this.crystalShieldLeftS > 0) {
-      this.crystalShieldHitS += dtS;
-      this.crystalShieldLeftS -= dtS;
-      if (this.crystalShieldLeftS <= 0) this.endCrystalShield();
-    }
     this.crystalArmourHitS += dtS;
+    if (this.crystalArmourLeftS > 0) {
+      this.crystalArmourLeftS -= dtS;
+      if (this.crystalArmourLeftS <= 0 && this.crystalArmourHp > 0) this.endCrystalArmour('expired');
+    }
     if (this.slowQueued) {
       this.slowQueued.delayS -= dtS;
       if (this.slowQueued.delayS <= 0) {

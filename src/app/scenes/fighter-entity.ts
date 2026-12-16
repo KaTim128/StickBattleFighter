@@ -225,7 +225,7 @@ export class FighterEntity {
   /** Presentation (winged fighters): how far the hover has lifted it, and the wings' spread and beat. */
   hoverNow = 0;
   /** Shard Blade: his crystal swords last while `weaponLeftS` runs; their moveset has taken over his unarmed taps. */
-  heldWeapon: 'blades' | 'spear' | 'shield' | null = null;
+  heldWeapon: 'blades' | 'spear' | 'longsword' | null = null;
   /** Presentation: how fully the Ink Spear has grown from the brush (0..1). */
   spearForm = 0;
   weaponLeftS = 0;

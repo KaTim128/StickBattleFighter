@@ -4,13 +4,13 @@ import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { resolveCharacter } from '../../../src/characters/resolve';
 import { type AttackDef, blowBox, blowTouches, hitCapsule } from '../../../src/combat/attacks';
 import { MoveController } from '../../../src/combat/moves';
-import { CRYSTAL_SHIELD_MOVESET, SHIELD_CHARGE_KNOCKDOWN_RATIO } from '../../../src/data/abilities/crystal-shield';
+import { CRYSTAL_LONGSWORD_MOVESET } from '../../../src/data/abilities/crystal-longsword';
 import { PRISMOR_KIT } from '../../../src/data/abilities/prismor';
 import { RAWA_KIT } from '../../../src/data/abilities/rawa';
 import { SHARD_BLADE_MOVESET } from '../../../src/data/abilities/shard-blade';
 import prismorMoveset from '../../../src/data/characters/prismor/moveset.json';
 
-/** Owner, 22/11/2026: Crystal Arsenal, Slide, Shard Volley, Crystal Shield (was Crystal Prison), Crystal Groundstrike and the unarmed taps. */
+/** Owner, 22/11/2026: Crystal Arsenal, Slide, Shard Volley, Crystal Wall (was Crystal Shield), Crystal Groundstrike and the unarmed taps. */
 
 /** A scripted arena: Prismor ("me") at the origin and one enemy, with every host call recorded. */
 function arena(opts: { foe?: Partial<AbilityTarget> & { heightM?: number; flies?: boolean } } = {}) {
@@ -62,7 +62,7 @@ const run = (w: AbilityWorld, h: AbilityHost, s: number, onStep?: () => void) =>
 describe('Shard Blade', () => {
   it('has the five abilities and the ultimate, none of them an unarmed tap', () => {
     const ids = [PRISMOR_KIT.a1, PRISMOR_KIT.a2, PRISMOR_KIT.a3, PRISMOR_KIT.a4, PRISMOR_KIT.a5!].map((a) => a.id);
-    expect(ids).toEqual(['shardBlade', 'crystalSlide', 'shardVolley', 'crystalShield', 'crystalGroundstrike']);
+    expect(ids).toEqual(['shardBlade', 'crystalSlide', 'shardVolley', 'crystalWall', 'crystalGroundstrike']);
     expect(PRISMOR_KIT.ult.id).toBe('crystalSovereign');
   });
 
@@ -282,28 +282,116 @@ describe("Leg trap (Rawa's Belit Akar, the mechanic Crystal Prison used)", () =>
   });
 });
 
-describe('Crystal Shield (owner, 15/12/2026)', () => {
+describe('Crystal Wall (owner, 16/12/2026)', () => {
   const d = PRISMOR_KIT.a4.delivery;
+  if (d.type !== 'crystalWall') throw new Error('crystalWall');
 
-  it('is an arsenal-style stance that lasts exactly as long as Shard Blade', () => {
-    expect(PRISMOR_KIT.a4.id).toBe('crystalShield');
-    if (d.type !== 'arsenal' || PRISMOR_KIT.a1.delivery.type !== 'arsenal') throw new Error('arsenal');
-    expect(d.weapon).toBe('shield');
-    expect(d.durationS).toBe(PRISMOR_KIT.a1.delivery.durationS);
+  /** A world with Prismor facing +x and every solid the wall registers recorded. */
+  function walled() {
+    const solids = new Map<string, { x: number; y: number; halfD: number; halfW: number; angleRad: number }>();
+    const { host, log } = arena();
+    host.solid = (id, box) => {
+      if (box) solids.set(id, box);
+      else solids.delete(id);
+    };
+    log.me.x = 6;
+    log.me.y = 6;
+    return { host, solids, log };
+  }
+
+  it('is a curved arc of solid blocks round his front, not a straight slab', () => {
+    const { host, solids } = walled();
+    const w = new AbilityWorld();
+    w.release('me', PRISMOR_KIT.a4, { x: 12, y: 6 }, host);
+    expect(solids.size).toBe(d.segments);
+    const wall = w.crystalWalls.walls[0]!;
+    // Every block stands on the same circle round the arc's centre (a curve), which sits behind him.
+    expect(wall.cx).toBeCloseTo(6 - d.behindM, 5);
+    for (const b of solids.values()) expect(Math.hypot(b.x - wall.cx, b.y - wall.cy)).toBeCloseTo(d.radiusM, 5);
+    // It bows out in front: the middle blocks are further ahead of him than the ends, and the ends wrap round to either side.
+    const xs = [...solids.values()].map((b) => b.x);
+    expect(Math.max(...xs)).toBeCloseTo(wall.cx + d.radiusM, 1);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.5);
+    const ys = [...solids.values()].map((b) => b.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(d.radiusM); // wide across his front
+    // Each block is turned to follow the curve.
+    expect(new Set([...solids.values()].map((b) => Math.round(b.angleRad * 100))).size).toBe(d.segments);
   });
 
-  it('gives a quick tap shield bash and a heavy shield charge that floors only by weight', () => {
-    const m = CRYSTAL_SHIELD_MOVESET.moves;
-    expect(CRYSTAL_SHIELD_MOVESET.starters).toEqual({ tap: 'shield-bash', heavy: 'shield-charge' });
-    const bash = m['shield-bash']!;
-    const charge = m['shield-charge']!;
-    expect(bash.windupS + bash.activeS).toBeLessThan(0.2); // quick
-    expect(bash.heavy).toBe(false);
-    expect(charge.heavy).toBe(true);
-    expect(charge.lungeMps).toBeGreaterThan(8); // a real rush
-    expect(charge.massScaled?.knockdownRatio).toBe(SHIELD_CHARGE_KNOCKDOWN_RATIO);
-    expect(SHIELD_CHARGE_KNOCKDOWN_RATIO).toBeGreaterThan(1); // slightly heavier opponents still fall
-    expect(SHIELD_CHARGE_KNOCKDOWN_RATIO).toBeLessThan(2); // significantly heavier ones do not
+  it('stands for exactly four seconds and then every block is gone', () => {
+    expect(d.lifeS).toBe(4);
+    const { host, solids } = walled();
+    const w = new AbilityWorld();
+    w.release('me', PRISMOR_KIT.a4, { x: 12, y: 6 }, host);
+    run(w, host, d.lifeS - 0.1);
+    expect(solids.size).toBe(d.segments); // still solid just before
+    run(w, host, 0.2);
+    expect(solids.size).toBe(0);
+    expect(w.crystalWalls.walls).toHaveLength(0);
+  });
+
+  it('cannot be hurt or moved: it has no health and no push', () => {
+    const { host, solids } = walled();
+    const w = new AbilityWorld();
+    w.release('me', PRISMOR_KIT.a4, { x: 12, y: 6 }, host);
+    const before = JSON.stringify([...solids.values()]);
+    const wall = w.crystalWalls.walls[0]!;
+    expect('hp' in wall).toBe(false);
+    for (let i = 0; i < 20; i++)
+      host.hitFighter('foe', 'me', { damage: 90, knockbackMps: 12, heavy: true, strength: 1500 }, { x: 1, y: 0 });
+    // A blow aimed at it by anyone (the stone world is the only thing that ever wears a wall down) leaves it alone.
+    expect(w.stone.blow('foe', { x: 9, y: 6 }, { x: 10, y: 6 }, 0.5, { x: 1, y: 0 }, 999, host)).toBe(false);
+    run(w, host, 2);
+    expect(JSON.stringify([...solids.values()])).toBe(before);
+  });
+
+  it('a new wall replaces his old one, and a respawn clears it', () => {
+    const { host, solids } = walled();
+    const w = new AbilityWorld();
+    w.release('me', PRISMOR_KIT.a4, { x: 12, y: 6 }, host);
+    run(w, host, 1);
+    w.release('me', PRISMOR_KIT.a4, { x: 6, y: 12 }, host);
+    expect(solids.size).toBe(d.segments);
+    w.clearOf('me');
+    expect(solids.size).toBe(0);
+  });
+});
+
+describe('Crystal Longsword (owner, 16/12/2026)', () => {
+  const long = CRYSTAL_LONGSWORD_MOVESET.moves;
+  const dual = Object.values(SHARD_BLADE_MOVESET.moves).filter((m) => !m.heavy);
+  const slashes = [long['long-slash-a']!, long['long-slash-b']!];
+
+  it('has two different cuts, a spinning cut and a wide sweeping heavy, each with its own animation', () => {
+    expect(CRYSTAL_LONGSWORD_MOVESET.starters).toEqual({ tap: 'long-slash-a', heavy: 'long-sweep' });
+    expect(long['long-slash-a']!.next).toEqual({ tap: 'long-slash-b' });
+    expect(long['long-slash-b']!.next).toEqual({ tap: 'long-spin' });
+    const states = Object.values(long).map((m) => m.animationState);
+    expect(new Set(states).size).toBe(4);
+    for (const m of Object.values(long)) expect(m.contact).toBe(false); // a long blade is judged along its whole swing
+  });
+
+  it('is slower, heavier and longer-reaching than the dual swords', () => {
+    const wind = (m: AttackDef) => m.windupS + m.activeS + m.recoveryS;
+    const dualSpeed = dual.reduce((a, m) => a + wind(m), 0) / dual.length;
+    for (const m of [...slashes, long['long-spin']!]) expect(wind(m)).toBeGreaterThan(dualSpeed * 1.5);
+    const dualDamage = dual.reduce((a, m) => a + m.damage, 0) / dual.length;
+    for (const m of [...slashes, long['long-spin']!]) expect(m.damage).toBeGreaterThan(dualDamage * 1.3);
+    expect(long['long-sweep']!.damage).toBeGreaterThanOrEqual(SHARD_BLADE_MOVESET.moves['shard-hammer']!.damage);
+    expect(long['long-sweep']!.windupS).toBeGreaterThanOrEqual(0.4);
+    const reach = (m: AttackDef) => m.reachM + m.hitRadiusM * 0.5;
+    for (const m of slashes) expect(reach(m)).toBeGreaterThan(Math.max(...dual.map(reach)));
+  });
+
+  it('the spin catches a body on any side of him and the sweep reaches furthest', () => {
+    const spin = long['long-spin']!;
+    const me = { x: 5, y: 5 };
+    for (const a of [0, 1, 2, 3, 4, 5]) {
+      const cap = hitCapsule(me, { x: 1, y: 0 }, spin);
+      expect(blowTouches(cap, spin, me.x + Math.cos(a) * 1.3, me.y + Math.sin(a) * 1.3, 0.3)).toBe(true);
+    }
+    const reach = (m: AttackDef) => m.reachM + m.hitRadiusM * 0.5;
+    expect(reach(long['long-sweep']!)).toBeGreaterThan(Math.max(reach(slashes[0]!), reach(slashes[1]!)));
   });
 });
 
