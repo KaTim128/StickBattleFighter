@@ -33,9 +33,6 @@
           "delivery.heart.blast.damage": 90,
           "payload.damage": 12
         },
-        "a5": {
-          "payload.damage": 40
-        },
         "ult": {
           "castS": 1,
           "delivery.lifeS": 10
@@ -61,7 +58,6 @@
         "defence": 1.4,
         "knockbackResistance": 0.6,
         "maxHp": 1475,
-        "movement.accelMps2": 30,
         "movement.maxSpeedMps": 5.2,
         "power": 1.33
       }
@@ -69,6 +65,14 @@
     "gunsmith": {
       "stats": {
         "multipliers.clashPower": 0.8
+      }
+    },
+    "gutrot": {
+      "abilities": {
+        "a1": {
+          "delivery.lifeS": 12,
+          "delivery.pounce.maxPounces": 2
+        }
       }
     },
     "inferno": {
@@ -150,6 +154,13 @@
     "psion": {
       "stats": {
         "multipliers.clashPower": 0.75
+      }
+    },
+    "quarrion": {
+      "abilities": {
+        "a3": {
+          "payload.damage": 60
+        }
       }
     },
     "rampage": {
