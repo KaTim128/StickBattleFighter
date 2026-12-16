@@ -1,4 +1,11 @@
-import type { AbilityDef, AbilityPayload, PillarsDelivery, SurfDelivery, TideDelivery } from './ability-def';
+import type {
+  AbilityDef,
+  AbilityPayload,
+  BeamDelivery,
+  PillarsDelivery,
+  SurfDelivery,
+  TideDelivery,
+} from './ability-def';
 import type { AbilityHost, AbilityTarget, Vec2 } from './ability-world';
 
 /**
@@ -47,6 +54,32 @@ export interface SurfRide {
   glideY: number;
 }
 
+/** A patch of wet floor the Water Cannon left (owner, 16/12/2026). */
+export interface WetPatch {
+  readonly casterId: string;
+  readonly def: AbilityDef;
+  readonly spec: NonNullable<BeamDelivery['wetFloor']>;
+  readonly x: number;
+  readonly y: number;
+  /** Seconds since it was last soaked. */
+  ageS: number;
+}
+
+/** A fighter's last position, his running time on wet floor and the time to his next slip roll. */
+interface WetWalker {
+  x: number;
+  y: number;
+  rollInS: number;
+}
+
+/** The Water Vortex wall stands this far from its owner's centre (owner, 16/12/2026: well clear of him): shots break against it, not against him. */
+export const WARD_RADIUS_M = 1.9;
+
+/** A fall on the wet floor: a knockdown only, which no guard or dodge stops. */
+const SLIP_PAYLOAD: AbilityPayload = { damage: 0, knockbackMps: 0, heavy: true, strength: 0, sure: true };
+/** Wet patches never number more than this (the oldest are dropped). */
+const MAX_WET_PATCHES = 60;
+
 export interface Pillar {
   readonly id: string;
   readonly casterId: string;
@@ -89,6 +122,8 @@ export class WaterWorld {
   readonly rides: SurfRide[] = [];
   readonly pillars: Pillar[] = [];
   readonly tides: Tide[] = [];
+  readonly wets: WetPatch[] = [];
+  private readonly walkers = new Map<string, WetWalker>();
   private seq = 0;
 
   constructor(
@@ -134,6 +169,67 @@ export class WaterWorld {
       if (this.stepPillar(this.pillars[i]!, dtS, host)) this.pillars.splice(i, 1);
     for (let i = this.tides.length - 1; i >= 0; i--)
       if (this.stepTide(this.tides[i]!, dtS, host)) this.tides.splice(i, 1);
+    this.stepWets(dtS, host);
+  }
+
+  // ---- Wet floor ---------------------------------------------------------------------------------------------------------------------------
+
+  /** A Water Cannon tick soaks the floor along the stream: patches every little way from its start to its end, each refreshed if one is already there. */
+  soak(casterId: string, def: AbilityDef, from: Vec2, to: Vec2, spec: NonNullable<BeamDelivery['wetFloor']>): void {
+    const len = Math.hypot(to.x - from.x, to.y - from.y);
+    const step = spec.radiusM * 1.2;
+    const n = Math.max(1, Math.ceil(len / step));
+    for (let i = 0; i <= n; i++) {
+      const x = from.x + ((to.x - from.x) * i) / n;
+      const y = from.y + ((to.y - from.y) * i) / n;
+      const old = this.wets.find((w) => w.casterId === casterId && Math.hypot(w.x - x, w.y - y) < spec.radiusM * 0.6);
+      if (old) old.ageS = 0;
+      else this.wets.push({ casterId, def, spec, x, y, ageS: 0 });
+    }
+    if (this.wets.length > MAX_WET_PATCHES) this.wets.splice(0, this.wets.length - MAX_WET_PATCHES);
+  }
+
+  private stepWets(dtS: number, host: AbilityHost): void {
+    for (let i = this.wets.length - 1; i >= 0; i--) {
+      const w = this.wets[i]!;
+      w.ageS += dtS;
+      if (w.ageS >= w.spec.durationS) this.wets.splice(i, 1);
+    }
+    if (this.wets.length === 0) {
+      this.walkers.clear();
+      return;
+    }
+    for (const f of host.fighters()) {
+      const last = this.walkers.get(f.id);
+      this.walkers.set(f.id, { x: f.x, y: f.y, rollInS: last?.rollInS ?? 0 });
+      if (!last || !f.hittable || dtS <= 0) continue;
+      const patch = this.wets.find(
+        (w) =>
+          !this.friendly(f, w.casterId, host) && Math.hypot(f.x - w.x, f.y - w.y) <= w.spec.radiusM + f.radiusM * 0.5,
+      );
+      const cur = this.walkers.get(f.id)!;
+      const speed = Math.hypot(f.x - last.x, f.y - last.y) / dtS;
+      if (!patch || speed < patch.spec.runMps) {
+        cur.rollInS = 0; // off the wet floor, or only walking on it: the next run onto it rolls straight away
+        continue;
+      }
+      cur.rollInS = last.rollInS - dtS;
+      if (cur.rollInS > 0) continue;
+      cur.rollInS = patch.spec.rollEveryS;
+      if (this.rng() >= patch.spec.slipChance) continue;
+      const dir = { x: (f.x - last.x) / (speed * dtS), y: (f.y - last.y) / (speed * dtS) };
+      this.hit(host, patch.casterId, f.id, SLIP_PAYLOAD, dir, undefined, patch.def.id, patch.def);
+      host.emit({
+        kind: 'impact',
+        ability: patch.def.id,
+        look: patch.def.look,
+        vfx: 'vortex-splash',
+        sfx: patch.def.sfx.impact,
+        x: f.x,
+        y: f.y,
+        radiusM: 0.9,
+      });
+    }
   }
 
   // ---- Surf ------------------------------------------------------------------------------------------------------------------------------

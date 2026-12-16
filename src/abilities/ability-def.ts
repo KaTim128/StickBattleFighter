@@ -696,6 +696,18 @@ export interface BeamDelivery {
     readonly perS: number;
     readonly maxFactor: number;
   };
+  /**
+   * Wet floor (Aquaris's Water Cannon, owner 16/12/2026): the floor along the stream stays wet for `durationS` after the last tick that soaked it. A
+   * fighter running over it (faster than `runMps`) has a `slipChance` of falling, rolled once every `rollEveryS` of running on wet floor (and at the first
+   * step onto it). The fall is a plain knockdown: no damage, no push, and a guard cannot stop it.
+   */
+  readonly wetFloor?: {
+    readonly durationS: number;
+    readonly radiusM: number;
+    readonly slipChance: number;
+    readonly rollEveryS: number;
+    readonly runMps: number;
+  };
 }
 
 /** The damage factor a beam's build-up gives after `contactS` of unbroken contact. */

@@ -114,21 +114,23 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.05,
     breath: { lean: 1, pelvis: 0.012, hands: 0.02 },
   },
-  // Brock (owner, 12/12/2026): a kung-fu bow stance: feet wide and the knees bent, the lead hand an open palm out at chest height, the rear hand guarding at the ribs.
+  // Brock (owner, 16/12/2026): a kung-fu horse-stance strike: feet wide and the knees deep, one fist chambered at the hip, the other hand thrust forward as an
+  // open palm at shoulder height, the weight sunk low like a mountain.
   quarrion: {
     title: 'The Mountain Lends Its Weight',
     style: 'Kung-fu earthbender: raises walls, fires rock cannons, and drops stone fists and pillars on a marked spot',
-    pelvis: 0.86,
-    leadFoot: 0.44,
-    rearFoot: -0.4,
-    lean: -7,
-    head: 3,
-    front: { x: 0.6, y: 0.36 },
-    back: { x: 0.26, y: 0.46 },
+    pelvis: 0.76,
+    leadFoot: 0.52,
+    rearFoot: -0.48,
+    lean: -4,
+    head: 2,
+    front: { x: 0.92, y: 0.0 },
+    back: { x: 0.1, y: 0.5 },
     turn: 0.55,
     shoulderSpread: 1,
     scale: 1.0,
-    breath: { lean: 1.2, pelvis: 0.012, hands: 0.02 },
+    breath: { lean: 1.2, pelvis: 0.014, hands: 0.02 },
+    idle: { weight: 0.04, head: 2, shoulder: 2 },
   },
   // Crazella (owner, 11/12/2026): a cheerleader's stance: feet apart on the balls of the feet, a pompom raised high in each hand, chest up.
   crazella: {

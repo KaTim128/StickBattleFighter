@@ -26,7 +26,7 @@ import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } 
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawStone } from './stone-vfx';
-import { drawWater, spawnWaterJet } from './water-vfx';
+import { drawWater, spawnWaterJet, spawnWaterSplash } from './water-vfx';
 
 /**
  * Fire effects for abilities (GREYBOX vector VFX, PRS targets in spec §11.2):
@@ -775,6 +775,10 @@ export class AbilityVfx {
         });
       }
       if (this.spikes.length > 90) this.spikes.splice(0, this.spikes.length - 90);
+    }
+    if (fx.kind === 'impact' && fx.vfx === 'vortex-splash') {
+      spawnWaterSplash(fx.x, fx.y, fx.dirX ?? 0, fx.dirY ?? -1, 0.7 + (fx.radiusM ?? 1) * 0.5);
+      return;
     }
     if (fx.kind === 'release' && fx.vfx === 'water-jet') {
       spawnWaterJet(fx.x, fx.y, fx.dirX ?? 1, fx.dirY ?? 0, fx.radiusM ?? 2);

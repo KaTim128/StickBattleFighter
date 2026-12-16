@@ -1,5 +1,6 @@
 import type { Graphics } from 'pixi.js';
-import type { Pillar, SurfRide, Tide, WaterWorld } from '../abilities/water-world';
+import type { Pillar, SurfRide, Tide, WaterWorld, WetPatch } from '../abilities/water-world';
+import { WARD_RADIUS_M } from '../abilities/water-world';
 
 type Point = { x: number; y: number };
 type Project = (x: number, y: number, z?: number) => Point;
@@ -122,27 +123,144 @@ function drawRide(f: Graphics, P: Project, layer: WaterLayer, r: SurfRide, at: P
   }
 }
 
-/** A rotating ring of water round a fighter whose shots are warded: three bright arcs turning at different heights, with a droplet on each. */
+/**
+ * The Water Vortex (owner, 16/12/2026): a wide, full wall of spinning water standing `WARD_RADIUS_M` from the fighter, not a few thin lines. A pool on the
+ * floor inside it, a faint translucent cylinder of water, six broad ribbons of water spiralling round it at different heights (each a filled band with a
+ * bright top edge), and droplets thrown off its rim.
+ */
 function drawWard(f: Graphics, P: Project, layer: WaterLayer, at: Point, t: number): void {
+  const R = WARD_RADIUS_M;
   const g = layer(at, 0.03);
-  for (let h = 0; h < 3; h++) {
-    const z = 0.25 + h * 0.5;
-    const spin = t * (3.4 - h * 0.7) * (h % 2 === 0 ? 1 : -1);
-    for (let a = 0; a < 3; a++) {
-      const a0 = spin + a * ((Math.PI * 2) / 3);
-      const pts: Point[] = [];
-      for (let s = 0; s <= 8; s++) {
-        const ang = a0 + (s / 8) * 1.4;
-        pts.push(P(at.x + Math.cos(ang) * 0.95, at.y + Math.sin(ang) * 0.95, z + Math.sin(ang * 2 + t * 3) * 0.06));
+  const ring = (z: number, r: number, from: number, to: number, steps: number): Point[] => {
+    const pts: Point[] = [];
+    for (let s = 0; s <= steps; s++) {
+      const ang = from + ((to - from) * s) / steps;
+      pts.push(P(at.x + Math.cos(ang) * r, at.y + Math.sin(ang) * r, z));
+    }
+    return pts;
+  };
+  // The pool on the floor, with a bright rim and two ripples spreading out of it.
+  f.ellipse(at.x, at.y, R, R * 0.62).fill({ color: BODY, alpha: 0.28 });
+  f.ellipse(at.x, at.y, R, R * 0.62).stroke({ width: 0.06, color: LIGHT, alpha: 0.7 });
+  for (let k = 0; k < 2; k++) {
+    const u = (t * 0.9 + k * 0.5) % 1;
+    f.ellipse(at.x, at.y, R * (0.45 + u * 0.55), R * (0.45 + u * 0.55) * 0.62).stroke({
+      width: 0.04,
+      color: FOAM,
+      alpha: 0.5 * (1 - u),
+    });
+  }
+  // The back half of the wall (behind him), fainter; then the front half is drawn after, over him.
+  for (const [from, to, fade] of [
+    [0, Math.PI, 0.55],
+    [Math.PI, Math.PI * 2, 1],
+  ] as const) {
+    const lo = ring(0.05, R, from, to, 18);
+    const hi = ring(1.9, R, from, to, 18);
+    g.poly([...lo, ...hi.reverse()].flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: 0.16 * fade });
+    // Six broad spiralling bands: each climbs as it turns, a filled strip of water with a foam crest.
+    for (let h = 0; h < 6; h++) {
+      const z = 0.2 + h * 0.3;
+      const spin = t * (3.2 - h * 0.35) * (h % 2 === 0 ? 1 : -1) + h * 1.1;
+      for (let a = 0; a < 2; a++) {
+        const a0 = spin + a * Math.PI;
+        const lower: Point[] = [];
+        const upper: Point[] = [];
+        for (let s = 0; s <= 10; s++) {
+          const ang = a0 + (s / 10) * 2.2;
+          const wob = Math.sin(ang * 2 + t * 4 + h) * 0.07;
+          const rr = R + Math.sin(ang * 3 + t * 3) * 0.06;
+          // Keep only the part of the band that lies in this half of the wall.
+          const norm = ((ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          if (norm < from || norm > to) continue;
+          lower.push(P(at.x + Math.cos(ang) * rr, at.y + Math.sin(ang) * rr, z + wob));
+          upper.push(P(at.x + Math.cos(ang) * rr, at.y + Math.sin(ang) * rr, z + 0.24 + wob));
+        }
+        if (lower.length < 2) continue;
+        g.poly([...lower, ...upper.slice().reverse()].flatMap((p) => [p.x, p.y])).fill({
+          color: h % 2 === 0 ? LIGHT : BODY,
+          alpha: 0.5 * fade,
+        });
+        g.moveTo(upper[0]!.x, upper[0]!.y);
+        for (const p of upper.slice(1)) g.lineTo(p.x, p.y);
+        g.stroke({ width: 0.05, color: FOAM, alpha: 0.8 * fade });
       }
-      g.moveTo(pts[0]!.x, pts[0]!.y);
-      for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
-      g.stroke({ width: 0.09, color: LIGHT, alpha: 0.75 });
-      const tip = pts[pts.length - 1]!;
-      g.circle(tip.x, tip.y, 0.07).fill({ color: FOAM, alpha: 0.9 });
     }
   }
-  f.ellipse(at.x, at.y, 0.95, 0.6).stroke({ width: 0.04, color: BODY, alpha: 0.5 });
+  // Droplets flung off the rim.
+  for (let k = 0; k < 14; k++) {
+    const ang = t * 2.6 + k * 0.45;
+    const rise = (t * 1.4 + k * 0.37) % 1;
+    const d = P(
+      at.x + Math.cos(ang) * (R + rise * 0.35),
+      at.y + Math.sin(ang) * (R + rise * 0.35),
+      0.3 + ((k * 0.13) % 1.5) + rise * 0.3,
+    );
+    g.circle(d.x, d.y, 0.05).fill({ color: FOAM, alpha: 0.8 * (1 - rise) });
+  }
+}
+
+/** A burst of splash where a shot broke on the vortex or a fighter slipped: droplets thrown up and out, and a ring on the floor. Presentation only. */
+interface Splash {
+  readonly x: number;
+  readonly y: number;
+  readonly dirX: number;
+  readonly dirY: number;
+  readonly size: number;
+  born: number | null;
+}
+const splashes: Splash[] = [];
+const SPLASH_LIFE_S = 0.55;
+
+export function spawnWaterSplash(x: number, y: number, dirX: number, dirY: number, size: number): void {
+  splashes.push({ x, y, dirX, dirY, size, born: null });
+  if (splashes.length > 12) splashes.shift();
+}
+
+function drawSplash(P: Project, layer: WaterLayer, sp: Splash, t: number, f: Graphics): boolean {
+  sp.born ??= t;
+  const age = t - sp.born;
+  if (age >= SPLASH_LIFE_S) return true;
+  const k = age / SPLASH_LIFE_S;
+  const g = layer({ x: sp.x, y: sp.y }, 0.04);
+  f.ellipse(sp.x, sp.y, 0.3 + k * 0.9 * sp.size, (0.3 + k * 0.9 * sp.size) * 0.62).stroke({
+    width: 0.05,
+    color: FOAM,
+    alpha: 0.8 * (1 - k),
+  });
+  const n = 16;
+  for (let i = 0; i < n; i++) {
+    // A fan of droplets: mostly back the way the shot came (the wall's outward side), some straight up, each on its own arc under gravity.
+    const spread = (i / n - 0.5) * 2.6;
+    const ca = Math.cos(spread);
+    const sa = Math.sin(spread);
+    const dx = sp.dirX * ca - sp.dirY * sa;
+    const dy = sp.dirX * sa + sp.dirY * ca;
+    const speed = (1.3 + ((i * 0.37) % 1) * 1.6) * sp.size;
+    const along = speed * age;
+    const z = 0.9 + (2.4 * age - 5.5 * age * age) * (0.7 + ((i * 0.23) % 1) * 0.6) * sp.size;
+    const d = P(sp.x + dx * along, sp.y + dy * along, Math.max(0.05, z));
+    g.circle(d.x, d.y, 0.07 * sp.size * (1 - k * 0.5)).fill({
+      color: i % 3 === 0 ? FOAM : LIGHT,
+      alpha: 0.9 * (1 - k),
+    });
+  }
+  return false;
+}
+
+/** The wet floor the cannon leaves: shining puddles that fade out over their last two seconds. */
+function drawWet(f: Graphics, w: WetPatch, t: number): void {
+  const left = w.spec.durationS - w.ageS;
+  const fade = clamp01(left / 2);
+  const r = w.spec.radiusM;
+  f.ellipse(w.x, w.y, r, r * 0.62).fill({ color: BODY, alpha: 0.26 * fade });
+  f.ellipse(w.x, w.y, r * 0.8, r * 0.5).stroke({ width: 0.03, color: LIGHT, alpha: 0.45 * fade });
+  const u = (t * 0.7 + w.x * 0.31 + w.y * 0.17) % 1;
+  f.ellipse(w.x, w.y, r * (0.3 + u * 0.5), r * (0.3 + u * 0.5) * 0.62).stroke({
+    width: 0.025,
+    color: FOAM,
+    alpha: 0.5 * (1 - u) * fade,
+  });
 }
 
 const PILLAR_RISE_S = 0.22;
@@ -377,7 +495,9 @@ export function drawWater(
   }
   for (const id of [...wakes.keys()]) if (!live.has(id)) wakes.delete(id);
   for (const w of wards) drawWard(f, P, layer, w, t);
+  for (const w of world.wets) drawWet(f, w, t);
   for (const p of world.pillars) drawPillar(f, P, layer, p, t);
   for (const w of world.tides) drawTide(f, P, layer, w, t);
   for (let i = jets.length - 1; i >= 0; i--) if (drawJet(P, layer, jets[i]!, t)) jets.splice(i, 1);
+  for (let i = splashes.length - 1; i >= 0; i--) if (drawSplash(P, layer, splashes[i]!, t, f)) splashes.splice(i, 1);
 }

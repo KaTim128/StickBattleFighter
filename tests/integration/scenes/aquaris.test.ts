@@ -209,6 +209,33 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
     });
   });
 
+  describe('Water Vortex distance and splash (owner, 16/12/2026)', () => {
+    it('stands well clear of him: a shot breaks against the wall, far from his body, in a splash', async () => {
+      const { me, foe, abilities, run, release, scenes } = await setup('training-dummy', 7);
+      release(KIT.a3, { x: me.x, y: me.y });
+      run(0.1);
+      release(INFERNO_KIT.a1, { x: me.x, y: me.y }, foe.name);
+      let nearest = Infinity;
+      for (let i = 0; i < 80; i++) {
+        run(0.02);
+        for (const p of abilities.world.projectiles) nearest = Math.min(nearest, Math.hypot(p.x - me.x, p.y - me.y));
+      }
+      expect(nearest).toBeGreaterThan(1.3); // it never got close to his body
+      expect(abilities.sfxLog).toContain('vortex-splash'); // the splash sound is the splash's own hook
+      scenes.clear();
+    });
+
+    it('the Water Cannon wets the floor it pours onto, and the wet floor is gone six seconds after the stream stops', async () => {
+      const { foe, abilities, run, release, scenes } = await setup('training-dummy', 5);
+      release(KIT.a2, { x: foe.x, y: foe.y });
+      run(1);
+      expect(abilities.world.water.wets.length).toBeGreaterThan(3);
+      run(2.6 + 6.2);
+      expect(abilities.world.water.wets.length).toBe(0);
+      scenes.clear();
+    });
+  });
+
   describe('Water Orb', () => {
     it('knocks down, blinds, slows and splashes the screen on a hit, and every effect expires', async () => {
       const { foe, run, release, hpLost, scenes } = await setup('training-dummy', 5);

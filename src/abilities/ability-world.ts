@@ -21,7 +21,7 @@ import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
 import { PylonWorld } from './pylon-world';
 import { StoneWorld } from './stone-world';
-import { WaterWorld } from './water-world';
+import { WARD_RADIUS_M, WaterWorld } from './water-world';
 /**
  * Ability deliveries in the arena (REQ-ABL-1): projectiles, dashes with fire
  * trails, telegraphed rings and leaps. The world owns their motion and timing;
@@ -2428,8 +2428,13 @@ export class AbilityWorld {
       for (const f of host.fighters()) {
         if (this.friendly(f, p.casterId, host) || !f.hittable) continue;
         if (p.clip && Math.hypot(f.x - p.clip.x, f.y - p.clip.y) > p.clip.radiusM) continue;
-        if (segmentDistance(from, to, f) > d.radiusM + f.radiusM) continue;
-        if (host.shotWarded?.(f.id)) {
+        const warded = host.shotWarded?.(f.id) === true;
+        if (
+          segmentDistance(from, to, f) >
+          (warded ? Math.max(d.radiusM + f.radiusM, WARD_RADIUS_M) : d.radiusM + f.radiusM)
+        )
+          continue;
+        if (warded) {
           this.wardSplash(p.def, f, from, host);
           done = true;
           break;
@@ -2596,9 +2601,11 @@ export class AbilityWorld {
       look: def.look,
       vfx: 'vortex-splash',
       sfx: 'vortex-splash',
-      x: f.x + (dx / l) * (f.radiusM + 0.5),
-      y: f.y + (dy / l) * (f.radiusM + 0.5),
-      radiusM: 0.5,
+      x: f.x + (dx / l) * WARD_RADIUS_M,
+      y: f.y + (dy / l) * WARD_RADIUS_M,
+      radiusM: 1,
+      dirX: dx / l,
+      dirY: dy / l,
     });
   }
 
@@ -2629,6 +2636,7 @@ export class AbilityWorld {
       b.sinceTickS += dtS;
       if (b.sinceTickS < d.tickS) continue;
       b.sinceTickS -= d.tickS;
+      if (d.wetFloor) this.water.soak(b.casterId, b.def, b.from, b.to, d.wetFloor);
       // A tick: everyone in the beam is hit, harder the closer they stand (distance falloff), and
       // harder the longer the beam has held them (the build-up, reset the moment contact breaks).
       const caster = host.position(b.casterId);
@@ -2636,8 +2644,13 @@ export class AbilityWorld {
       b.touching = [];
       for (const f of host.fighters()) {
         if (this.friendly(f, b.casterId, host) || !f.hittable) continue;
-        if (segmentDistance(b.from, b.to, f) > d.widthM / 2 + f.radiusM) continue;
-        if (host.shotWarded?.(f.id)) {
+        const warded = host.shotWarded?.(f.id) === true;
+        if (
+          segmentDistance(b.from, b.to, f) >
+          (warded ? Math.max(d.widthM / 2 + f.radiusM, WARD_RADIUS_M) : d.widthM / 2 + f.radiusM)
+        )
+          continue;
+        if (warded) {
           this.wardSplash(b.def, f, caster, host);
           continue;
         }
