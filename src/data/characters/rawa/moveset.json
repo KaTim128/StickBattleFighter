@@ -34,7 +34,11 @@
         "tap": "cross-sabit"
       },
       "sfx": "hit-shroud-knife-slash",
-      "sweep": true
+      "sweep": true,
+      "status": {
+        "bleed": true,
+        "bleedDps": 1.2
+      }
     },
     {
       "id": "cross-sabit",
@@ -64,7 +68,11 @@
         "tap": "rising-sabit"
       },
       "sfx": "hit-shroud-backhand-slash",
-      "sweep": true
+      "sweep": true,
+      "status": {
+        "bleed": true,
+        "bleedDps": 1.2
+      }
     },
     {
       "id": "rising-sabit",
@@ -94,7 +102,11 @@
         "tap": "hamstring-sweep"
       },
       "sfx": "hit-shroud-rising-cut",
-      "sweep": true
+      "sweep": true,
+      "status": {
+        "bleed": true,
+        "bleedDps": 1.2
+      }
     },
     {
       "id": "hamstring-sweep",
@@ -124,7 +136,11 @@
         "tap": "lunging-hook"
       },
       "sfx": "hit-shroud-cross-slash",
-      "sweep": true
+      "sweep": true,
+      "status": {
+        "bleed": true,
+        "bleedDps": 1.2
+      }
     },
     {
       "id": "lunging-hook",
@@ -151,7 +167,11 @@
       "zoomPunch": 0.035,
       "requires": ["canPunch", "canUseCombos"],
       "sfx": "hit-shroud-lunging-stab",
-      "sweep": true
+      "sweep": true,
+      "status": {
+        "bleed": true,
+        "bleedDps": 1.2
+      }
     },
     {
       "id": "downward-slash",
@@ -178,7 +198,11 @@
       "zoomPunch": 0.03,
       "requires": ["canUseAerialPunches"],
       "sfx": "hit-shroud-knife-plunge",
-      "sweep": true
+      "sweep": true,
+      "status": {
+        "bleed": true,
+        "bleedDps": 1.2
+      }
     },
     {
       "id": "root-rend",
@@ -205,7 +229,8 @@
       "zoomPunch": 0.04,
       "requires": ["canPunch"],
       "status": {
-        "bleed": true
+        "bleed": true,
+        "bleedDps": 1.2
       },
       "sfx": "hit-shroud-gutting-stab",
       "sweep": true

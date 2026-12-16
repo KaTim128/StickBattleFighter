@@ -100,7 +100,14 @@ export interface IncomingHit {
   readonly staggers?: boolean;
   /** The blow cannot be dodged: it lands even in a dodge's invulnerable moment (Crazella's Sweet Kiss burst). */
   readonly sure?: boolean;
+  /**
+   * How a fall this blow causes ends (owner, 16/12/2026): on the back (`up`, the face to the sky) or on the front (`down`, the head to the floor). Left out,
+   * a blow from the front throws him onto his back and one from behind onto his face.
+   */
+  readonly fallFacing?: FallFacing;
 }
+
+export type FallFacing = 'up' | 'down';
 
 export type HitOutcome = 'hit' | 'crit' | 'blocked' | 'parried' | 'guardBreak' | 'dodged' | 'ko' | 'ignored';
 
@@ -194,6 +201,8 @@ export class Combatant {
     this.guardUp = false;
   }
 
+  /** Which way the current (or last) fall lies, face up on the back or face down; set when a fall begins and kept until the next one. */
+  downFacing: FallFacing = 'up';
   private guardUp = false;
   private guardAgeS = 0;
   private stunS = 0;
@@ -488,7 +497,10 @@ export class Combatant {
     this.loseHp(damage);
     this.guardUp = false;
     if (this.hp === 0) {
-      if (this.knockdownS === 0) this.downS = 0; // the KO fall starts now (or continues one already under way)
+      if (this.knockdownS === 0) {
+        this.downS = 0; // the KO fall starts now (or continues one already under way)
+        this.downFacing = hit.fallFacing ?? (hit.fromFront ? 'up' : 'down');
+      }
       this.koAgeS = 0;
       this.stunS = 0;
       this.knockdownS = 0;
@@ -502,7 +514,10 @@ export class Combatant {
     } else if (hit.heavy && this.knockdownImmune) {
       this.shrugS = SHRUG_S; // refuses to fall: no knockdown, no stun, just the recovery shrug
     } else if (hit.heavy) {
-      if (this.knockdownS === 0) this.downS = 0; // a fresh fall (a hit while already down keeps the fall going)
+      if (this.knockdownS === 0) {
+        this.downS = 0; // a fresh fall (a hit while already down keeps the fall going)
+        this.downFacing = hit.fallFacing ?? (hit.fromFront ? 'up' : 'down');
+      }
       this.knockdownS = DEFENCE.heavyKnockdownS;
     } else this.stunS = Math.max(this.stunS, DEFENCE.lightStunS * (1 - (this.stats.hitStunResistance ?? 0)));
     return { outcome: crit ? 'crit' : 'hit', damage, knockbackScale: kbKeep, attackerStunS: 0 };

@@ -19,6 +19,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 - **Tests:** `prismor`, `prismor-sovereign`, `prismor-ai-weapon`, `armour-hud`, `rawa`, `rawa-rework`, `shroud-death-mark` (+ AI scene). See the final report of the batch for the full-suite result.
 - **Not verified here:** the spinning cut's turn on screen, Rawa's knee jump and Empat Tetak visuals in a browser, real phones, Safari, online players. Rawa strength: about 40 % in the focused matrix (below the 45-55 % band; Empat Tetak damage 20/23/26 made no measurable difference, so it stays at 23); Prismor 51 %. Owner decision needed on whether to buff Rawa elsewhere.
 
+## Batch 16/12/2026 (2): knockdown facing, Showstopper, Rawa bleed, Shroud 1000 health (TD-291, protocol 55)
+- **Done:** two knockdown variations (on the back / face down) with smooth fall and get-up; Showstopper clockwise and its last heel floors face down; Rawa bleed on all attacks; Rawa's vines no longer draw crystals; knee jump leaps in. Shroud 1000 health, retuned. Rawa 44 % (5 seeds), Shroud 47 % (8 seeds).
+- **Tests:** `knockdown-facing` (new), `crazella` (face-down finisher), `rawa-rework`, `prismor` (vine effects), `balance`.
+- **Not verified here:** the new fall and get-up poses and the clockwise turn were not looked at in a browser; real phones, Safari, online players.
+
 ## Batch 15/12/2026 (2): text limits, knockback cap, ability activation while down, Rawa ult (protocol 52)
 See TD-283. Unit and integration tests added (`knockback`, `text-limits`, `problem-field`, `knockdown-interrupts-ability`). Not verified here: real phones, Safari, two real online players.
 

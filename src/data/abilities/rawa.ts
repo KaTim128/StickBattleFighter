@@ -21,7 +21,7 @@ const puff = (ringM: number, shake: number) => ({
   smokeColour: 0x4a5444,
   shake,
 });
-const BLEED_DPS = 2.2;
+const BLEED_DPS = 1.5;
 
 export const RAWA_KIT: AbilityKit = {
   comboIcon: 'sabit-slash',
@@ -82,7 +82,7 @@ export const RAWA_KIT: AbilityKit = {
     name: 'Pusaran Sabit',
     label: 'PUSARAN',
     description:
-      'Spins on the spot, whirling the sabit round his body three times on its chain. Everyone within close range is cut by each turn. He ends with a hard horizontal slash that throws them backwards and knocks them down.',
+      'Spins on the spot, whirling the sabit round his body three times on its chain. Everyone within close range is cut by each turn, and every cut opens a bleeding wound: {payload.bleedDps} health a second for {payload.bleedS|secs}. He ends with a hard horizontal slash that throws them backwards and knocks them down.',
     icon: 'pusaran-sabit',
     slot: 'a2',
     staminaCost: 28,
@@ -92,7 +92,17 @@ export const RAWA_KIT: AbilityKit = {
     aimRangeM: 3,
     moveFactor: 0,
     interruptible: true,
-    payload: { damage: 23, knockbackMps: 1, heavy: false, strength: 250, impact: 'knuckle-light', noFlinch: true },
+    payload: {
+      damage: 23,
+      knockbackMps: 1,
+      heavy: false,
+      strength: 250,
+      impact: 'knuckle-light',
+      noFlinch: true,
+      bleed: true,
+      bleedDps: BLEED_DPS,
+      bleedS: 3,
+    },
     delivery: {
       type: 'flurry',
       durationS: 1.45,
@@ -125,7 +135,7 @@ export const RAWA_KIT: AbilityKit = {
     name: 'Jerat Rawa',
     label: 'JERAT',
     description:
-      "Throws the chained sabit low and flat at the opponent's legs; it can be dodged. If it connects the chain wraps their legs, stopping their movement, and he hauls them in, then drives a knee up into their head that knocks them down.",
+      "Throws the chained sabit low and flat at the opponent's legs; it can be dodged. If it connects the sabit cuts and the wound bleeds for {payload.bleedS|secs}, and the chain wraps their legs, stopping their movement, and he hauls them in, then drives a knee up into their head that knocks them down.",
     icon: 'jerat-rawa',
     slot: 'a3',
     staminaCost: 30,
@@ -142,6 +152,9 @@ export const RAWA_KIT: AbilityKit = {
       strength: 250,
       impact: 'knuckle-light',
       stunS: 0.5,
+      bleed: true,
+      bleedDps: BLEED_DPS,
+      bleedS: 3,
       pull: {
         speedMps: 9,
         stopM: 0.85,

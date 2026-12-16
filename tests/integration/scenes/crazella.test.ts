@@ -203,6 +203,24 @@ describe('Crazella (owner, 11/12/2026): the cheerleader', () => {
       scenes.clear();
     });
 
+    it('the last heel knocks the opponent down onto their face, the head to the floor', async () => {
+      const { me, abilities, foe, release, run, scenes } = await setup('training-dummy', 2.6);
+      foe.combatant.clearInvulnerability();
+      release(KIT.a4, { x: foe.x, y: foe.y });
+      let sawKnockdownAfterLast = false;
+      let last = -1;
+      for (let i = 0; i < Math.round(2 / STEP); i++) {
+        run(STEP);
+        foe.combatant.clearInvulnerability();
+        last = Math.max(last, abilities.world.flurryOf(me.name)?.blow ?? -1);
+        if (last < 2 && foe.combatant.state === 'knockdown') throw new Error('floored before the last heel');
+        if (foe.combatant.state === 'knockdown') sawKnockdownAfterLast = true;
+      }
+      expect(sawKnockdownAfterLast).toBe(true);
+      expect(foe.combatant.downFacing).toBe('down');
+      scenes.clear();
+    });
+
     it('leaves a bleeding cut, and a bleeding target takes ten percent more from every source', async () => {
       const { foe, release, run, scenes } = await setup('training-dummy', 2.6);
       release(KIT.a4, { x: foe.x, y: foe.y });

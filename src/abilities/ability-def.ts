@@ -133,6 +133,8 @@ export interface AbilityPayload {
    * works as usual; only the dodge is ignored.
    */
   readonly sure?: boolean;
+  /** A knockdown this blow causes ends face down, the head to the floor (Showstopper's finisher); left out, the fall follows the direction of the blow. */
+  readonly fallsFaceDown?: boolean;
   /** Deep cuts: the target bleeds (takes 10% more damage for 6 s, `BLEED`; Shroud's knife). */
   readonly bleed?: boolean;
   /** The bleeding also costs this much health per second while it lasts (Kamaw); it refreshes, never stacks. */
@@ -975,6 +977,8 @@ export interface FlurryHit {
   readonly knockbackFactor: number;
   /** Knocks down instead of a flinch. */
   readonly heavy?: boolean;
+  /** The knockdown it causes ends face down. */
+  readonly faceDown?: boolean;
   /** Throws the target into the air a little (a rising hook). */
   readonly lift?: { readonly liftS: number; readonly liftM: number; readonly fallDamage: number };
   /** A short forward leap with this blow, metres, at `moveSpeedMps` of the flurry's `leapSpeedMps`. */

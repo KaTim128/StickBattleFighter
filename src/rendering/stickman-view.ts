@@ -58,6 +58,8 @@ export interface StickmanLook {
 export interface DodgeLook {
   /** 0..1 progress of a ground roll. */
   roll?: number;
+  /** The roll turns clockwise on screen whichever way he faces (Showstopper's cartwheel); left out, a dodge roll turns backwards. */
+  clockwise?: boolean;
   /** 0..1 how far the body has turned to flame. */
   flame?: number;
   /** A quick dash: 0..1 strength and the screen direction of travel (speed lines trail behind). */
@@ -419,7 +421,7 @@ export class StickmanView {
       // Dodge roll ON THE GROUND (owner, 11/11/2026: "rolling on the ground, not floating"): the
       // tucked ball turns a full circle backwards about its own centre, and is lowered every frame
       // so its lowest point (a foot, a knee, the head or a shoulder) always touches the floor.
-      const rot = -facing * Math.PI * 2 * roll;
+      const rot = (dodge.clockwise ? 1 : -facing) * Math.PI * 2 * roll;
       const pts = [s.pelvis, s.chest, s.neck, s.head, ...s.armFront, ...s.armBack, ...s.legFront, ...s.legBack];
       const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
       const cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;

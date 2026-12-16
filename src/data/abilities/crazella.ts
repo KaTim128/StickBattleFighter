@@ -98,7 +98,7 @@ const showstopper: AbilityDef = {
   name: 'Showstopper',
   label: 'SHOW',
   description:
-    'Lowers herself into a fast cartwheel that travels towards the opponent, her stiletto heels slashing as her legs sweep over. Each heel that lands hurts and leaves a bleeding cut, and a cartwheel that finds nobody simply finishes and she recovers.',
+    'Lowers herself into a fast cartwheel that travels towards the opponent, her stiletto heels slashing as her legs sweep over. Each heel that lands hurts and leaves a bleeding cut, the last heel knocks the opponent down onto their face, and a cartwheel that finds nobody simply finishes and she recovers.',
   icon: 'showstopper',
   slot: 'a4',
   staminaCost: 30,
@@ -129,7 +129,16 @@ const showstopper: AbilityDef = {
       // The cartwheel: three turns of the heels over her head, each a real hit where the heels are, so a heel that is seen to land always deals damage.
       { atS: 0.18, shape: 'circle', reachM: 1.5, damageFactor: 0.7, knockbackFactor: 0.2, sfx: 'heel-crack' },
       { atS: 0.36, shape: 'circle', reachM: 1.5, damageFactor: 0.7, knockbackFactor: 0.2, sfx: 'heel-crack' },
-      { atS: 0.54, shape: 'circle', reachM: 1.5, damageFactor: 0.7, knockbackFactor: 0.6, sfx: 'heel-smash' },
+      {
+        atS: 0.54,
+        shape: 'circle',
+        reachM: 1.5,
+        damageFactor: 0.7,
+        knockbackFactor: 0.6,
+        heavy: true,
+        faceDown: true,
+        sfx: 'heel-smash',
+      },
     ],
   },
   vfx: 'showstopper',

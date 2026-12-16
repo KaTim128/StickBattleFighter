@@ -25,6 +25,8 @@ export interface FighterSnap {
    * decides (who finished it, whether that fighter was still standing), so every screen shows the same finisher. Absent until the fighter falls.
    */
   readonly fin?: string;
+  /** 1 when the fall he is in (or last had) ends face down; absent for on the back (and from an older server). */
+  readonly fd?: 1;
   /** Combat state name (idle, guarding, stunned, knockdown...), for drawing the right pose. */
   readonly state: string;
 }

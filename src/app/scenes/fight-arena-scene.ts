@@ -84,6 +84,7 @@ import {
   type Combatant,
   type CombatState,
   DEFENCE,
+  type FallFacing,
   type HitOutcome,
   SHRUG_S,
   seededRandom,
@@ -873,6 +874,7 @@ export class FightArenaScene implements ArenaScene {
         stamina: f.combatant.stamina,
         meter: f.caster?.meter ?? 0,
         cs: f.combatant.timers,
+        ...(f.combatant.downFacing === 'down' ? { fd: 1 as const } : {}),
         ...(f.finisher === undefined ? {} : { fin: f.finisher ?? '' }),
         state: f.combatant.state,
       });
@@ -1005,6 +1007,7 @@ export class FightArenaScene implements ArenaScene {
     this.adoptFinisher(mine, view.me.fin);
     const sinceSnapS = Math.max(0, view.timeS - this.lastSnapTimeS);
     if (view.fresh) this.lastSnapTimeS = view.timeS;
+    if (view.fresh) mine.combatant.downFacing = view.me.fd ? 'down' : 'up';
     if (view.fresh && view.me.cs) mine.combatant.syncTimers(...view.me.cs, view.latencyS, sinceSnapS);
     // The ultimate meter, like stamina, is taken only once the server has your inputs (else an ultimate you just cast would refill from a stale copy).
     if (view.meStamina !== null && view.me.meter !== undefined) mine.caster?.syncMeter(view.me.meter);
@@ -1029,6 +1032,7 @@ export class FightArenaScene implements ArenaScene {
         }
         foe.combatant.syncFromServer(snap.hp, snap.stamina);
         this.adoptFinisher(foe, snap.fin);
+        foe.combatant.downFacing = snap.fd ? 'down' : 'up';
         if (snap.cs) foe.combatant.syncTimers(...snap.cs, view.latencyS, sinceSnapS);
         if (snap.meter !== undefined) foe.caster?.syncMeter(snap.meter);
       }
@@ -4134,6 +4138,8 @@ export class FightArenaScene implements ArenaScene {
       interrupts?: boolean;
       /** Cannot be dodged (Sweet Kiss's burst). */
       sure?: boolean;
+      /** A knockdown this blow causes ends face down (default: onto the back from the front, onto the face from behind). */
+      fallFacing?: FallFacing;
     },
   ): boolean {
     if (!target.body || target.combatant.isKo) return false;
@@ -4198,6 +4204,9 @@ export class FightArenaScene implements ArenaScene {
         critRoll: this.rng(),
         staggers: staggers && !s.noFlinch,
         ...(s.sure ? { sure: true } : {}),
+        // Which way he lies: a blow from the front puts him on his back, one from behind on his face, unless the blow says otherwise.
+        fallFacing:
+          s.fallFacing ?? ((attacker.x - t.x) * target.aim.x + (attacker.y - t.y) * target.aim.y > 0 ? 'up' : 'down'),
       },
       attacker.def.stats.critChance,
       attacker.def.stats.critMultiplier,
@@ -6200,9 +6209,9 @@ export class FightArenaScene implements ArenaScene {
     let lift = 0;
     let tiltTarget = 0;
     const frame = down
-      ? knockdownFrame(pose, c.downTimeS)
+      ? knockdownFrame(pose, c.downTimeS, c.downFacing)
       : c.state === 'gettingUp'
-        ? getUpFrame(pose, c.getUpProgress)
+        ? getUpFrame(pose, c.getUpProgress, c.downFacing)
         : null;
     if (frame) {
       pose = frame.pose;
@@ -6452,8 +6461,10 @@ export class FightArenaScene implements ArenaScene {
     }
     // Showstopper's cartwheel: two full turns of the body over the roll's first half-second, hands and heels touching the floor in turn.
     const cartwheel = f.caster?.cast?.def.id === 'showstopper' ? this.abilities?.world.flurryOf(f.name) : null;
-    if (cartwheel && cartwheel.ageS < 0.72)
+    if (cartwheel && cartwheel.ageS < 0.72) {
       dodge.roll = Math.min(1, cartwheel.ageS / 0.72) * 2 - (cartwheel.ageS >= 0.36 ? 1 : 0);
+      dodge.clockwise = true; // owner 16/12/2026: always clockwise on screen
+    }
     // Readable defence and status (PRS-5, PRS-6): a shield while guarding that flares on a block,
     // and stars circling the head while stunned.
     f.view.guard = c.state === 'guarding' ? 1 : 0;

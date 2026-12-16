@@ -3190,6 +3190,7 @@ export class AbilityWorld {
       damage: a.def.payload.damage * damageFactor,
       knockbackMps: a.def.payload.knockbackMps * knockbackFactor,
       heavy: h.heavy ?? a.def.payload.heavy,
+      ...(h.faceDown ? { fallsFaceDown: true } : {}),
       ...(h.impact ? { impact: h.impact } : {}),
       // A blow can force a flinch back on (`noFlinch: false`: Pusaran Sabit's finishing slash) or off, over its ability's payload.
       ...(h.noFlinch !== undefined && !upper ? { noFlinch: h.noFlinch } : {}),

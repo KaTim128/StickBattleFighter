@@ -140,42 +140,88 @@ function risePose(base: Pose): Pose {
   return { ...base, lean: deg(-28), head: deg(20), legFront: limb(45, -90), legBack: limb(-8, -65) };
 }
 
+/** Pitching forward onto the face (owner, 16/12/2026): the chest leads, the arms reach out to break the fall, the head snaps up, the legs kick behind. */
+function faceTumblePose(base: Pose): Pose {
+  return {
+    ...base,
+    lean: deg(-30),
+    head: deg(-18),
+    armFront: limb(120, 20),
+    armBack: limb(104, 28),
+    legFront: limb(-28, -22),
+    legBack: limb(-46, -34),
+  };
+}
+
+/** Flat on the front: the head to the floor and turned aside, the arms flung forward over it, the legs straight out behind. */
+function proneLyingPose(base: Pose): Pose {
+  return {
+    ...base,
+    lean: deg(-4),
+    head: deg(-14),
+    armFront: limb(126, 14),
+    armBack: limb(144, 10),
+    legFront: limb(-14, -8),
+    legBack: limb(-30, -14),
+  };
+}
+
+/** Pushing up off the floor from the front: the hands planted under the shoulders, a knee drawn under the body. */
+function pushUpPose(base: Pose): Pose {
+  return {
+    ...base,
+    lean: deg(-48),
+    head: deg(10),
+    armFront: limb(86, 8),
+    armBack: limb(72, 12),
+    legFront: limb(30, -98),
+    legBack: limb(-30, -18),
+  };
+}
+
 /**
- * Knocked down (or KO): tumble backwards through the air for FALL_S, land with
- * a small bounce, then lie still. `base` is the fighter's normal pose.
+ * Knocked down (or KO): tumble through the air for FALL_S, land with a small bounce, then lie still. `base` is the fighter's normal pose. On his back
+ * (`up`) he is thrown backwards; face down he pitches forward onto his front (negative tilt turns the body the other way about its feet).
  */
-export function knockdownFrame(base: Pose, downTimeS: number): DownFrame {
+export function knockdownFrame(base: Pose, downTimeS: number, face: 'up' | 'down' = 'up'): DownFrame {
+  const down = face === 'down';
+  const sign = down ? -1 : 1;
+  const tumble = down ? faceTumblePose(base) : tumblePose(base);
+  const lying = down ? proneLyingPose(base) : lyingPose(base);
   if (downTimeS < FALL_S) {
     const t = downTimeS / FALL_S;
     return {
-      pose: blendPose(base, tumblePose(base), ease(t * 2.2)),
-      tiltRad: deg(12) + (LYING_TILT - deg(12)) * t * t, // gravity: rotates faster as it falls
+      pose: blendPose(base, tumble, ease(t * 2.2)),
+      tiltRad: sign * (deg(12) + (LYING_TILT - deg(12)) * t * t), // gravity: rotates faster as it falls
       liftM: 0.35 * Math.sin(Math.PI * t),
     };
   }
   const since = downTimeS - FALL_S;
   const bounce = since < 0.3 ? deg(9) * Math.sin((since / 0.3) * Math.PI) * (1 - since / 0.3) : 0;
   return {
-    pose: blendPose(tumblePose(base), lyingPose(base), ease(since / 0.25)),
-    tiltRad: LYING_TILT - bounce,
+    pose: blendPose(tumble, lying, ease(since / 0.25)),
+    tiltRad: sign * (LYING_TILT - bounce),
     liftM: 0,
   };
 }
 
-/** Getting up (progress 0..1): sit up onto the rear hand, draw a knee, rise into the stance. */
-export function getUpFrame(base: Pose, progress: number): DownFrame {
+/** Getting up (progress 0..1): from the back, sit up onto the rear hand; from the front, push up off the floor; then draw a knee and rise into the stance. */
+export function getUpFrame(base: Pose, progress: number, face: 'up' | 'down' = 'up'): DownFrame {
   const p = Math.min(1, Math.max(0, progress));
+  const sign = face === 'down' ? -1 : 1;
+  const lying = face === 'down' ? proneLyingPose(base) : lyingPose(base);
+  const first = face === 'down' ? pushUpPose(base) : sitUpPose(base);
   if (p < 0.45) {
     const t = ease(p / 0.45);
     return {
-      pose: blendPose(lyingPose(base), sitUpPose(base), t),
-      tiltRad: LYING_TILT + (deg(40) - LYING_TILT) * t,
+      pose: blendPose(lying, first, t),
+      tiltRad: sign * (LYING_TILT + (deg(40) - LYING_TILT) * t),
       liftM: 0,
     };
   }
   if (p < 0.75) {
     const t = ease((p - 0.45) / 0.3);
-    return { pose: blendPose(sitUpPose(base), risePose(base), t), tiltRad: deg(40) * (1 - t), liftM: 0 };
+    return { pose: blendPose(first, risePose(base), t), tiltRad: sign * deg(40) * (1 - t), liftM: 0 };
   }
   return { pose: blendPose(risePose(base), base, ease((p - 0.75) / 0.25)), tiltRad: 0, liftM: 0 };
 }

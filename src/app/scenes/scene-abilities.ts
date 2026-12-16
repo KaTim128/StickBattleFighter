@@ -18,6 +18,7 @@ import {
   AbilityWorld,
   type Vec2,
 } from '../../abilities/ability-world';
+import type { FallFacing } from '../../combat/combatant';
 import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
 import { INK_SPEAR_MOVESET } from '../../data/abilities/ink-spear';
 import { SHARD_BLADE_MOVESET } from '../../data/abilities/shard-blade';
@@ -47,6 +48,8 @@ export type StrikeFn = (
     stunS?: number;
     /** No flinch or knockdown from this blow (Shroud's stabs). */
     noFlinch?: boolean;
+    /** A knockdown it causes ends face down. */
+    fallFacing?: FallFacing;
     /** Electrical damage: builds the attacker's electric stun stage (spec 5.6). */
     electric?: boolean;
     /** A counter ability: breaks a `momentum` ability. */
@@ -447,6 +450,7 @@ export class SceneAbilities implements AbilityHost {
       ...(payload.electric ? { electric: true } : {}),
       ...(payload.interrupts ? { interrupts: true } : {}),
       ...(payload.sure ? { sure: true } : {}),
+      ...(payload.fallsFaceDown ? { fallFacing: 'down' as const } : {}),
     });
     // Shroud's knife: deep cuts bleed.
     if (landed && payload.bleed) target.combatant.bleed(payload.bleedDps ?? 0, payload.bleedS);

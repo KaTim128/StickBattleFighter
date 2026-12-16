@@ -12,6 +12,16 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '16/12/2026',
+    title: 'Knockdowns, Showstopper, Rawa and Shroud',
+    items: [
+      'Knockdowns now end two ways: on the back, or face down with the head to the floor. A blow from the front puts a fighter on their back and a blow from behind on their face, with a smooth fall and get-up for each.',
+      "Stacey's Showstopper cartwheel now turns clockwise, and its last heel knocks the opponent down onto their face.",
+      "Rawa's attacks now open light bleeding wounds, and his knee strike leaps in to meet the head. Belit Akar shows vines only.",
+      'Shroud now has 1000 health, with power, defence, stamina and critical chance retuned so he and Rawa both win about as often as an average fighter.',
+    ],
+  },
+  {
+    date: '16/12/2026',
     title: 'Crystal Wall, Crystal Longsword and Rawa',
     items: [
       "Prismor's Crystal Shield is now Crystal Wall: a curved wall of solid crystal that nothing can break, kick or knock away. It blocks opponents, shots and abilities and sinks away after exactly four seconds.",
