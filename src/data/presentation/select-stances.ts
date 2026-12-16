@@ -147,22 +147,25 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.0,
     breath: { lean: 1, pelvis: 0.014, hands: 0.04 },
   },
-  // Aquaris (owner, 16/12/2026): a tai chi bow stance: low and wide, knees bent, both arms rounded in front of the chest as if holding a ball of water.
+  // Aquaris (owner, 16/12/2026): a tai chi "single whip" / cloud-hands pose: a low, wide bow stance with the knees well bent and the weight shifting
+  // between the feet, the lead arm swept out long at shoulder height with the palm open and the rear arm rounded in front of the chest as if holding
+  // a ball of water.
   aquaris: {
     title: 'Tide Of The Monastery',
     style:
       'Water martial artist: surfs round the foe, pours a cannon, wards shots with a vortex, throws pillars and calls a wave',
-    pelvis: 0.88,
-    leadFoot: 0.4,
-    rearFoot: -0.32,
-    lean: -5,
-    head: 0,
-    front: { x: 0.5, y: 0.6 },
-    back: { x: 0.3, y: 0.62 },
-    turn: 0.5,
+    pelvis: 0.74,
+    leadFoot: 0.62,
+    rearFoot: -0.5,
+    lean: 2,
+    head: -3,
+    front: { x: 0.98, y: 0.04 },
+    back: { x: 0.34, y: 0.3, elbowOut: true },
+    turn: 0.55,
     shoulderSpread: 1,
     scale: 1.0,
-    breath: { lean: 1.2, pelvis: 0.014, hands: 0.03 },
+    breath: { lean: 1.4, pelvis: 0.016, hands: 0.04 },
+    idle: { weight: 0.05, head: 3, shoulder: 2, fidget: { x: 0.05, y: -0.06 } },
   },
   // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
   goliath: {
