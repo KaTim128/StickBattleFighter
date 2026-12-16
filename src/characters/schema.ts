@@ -143,6 +143,8 @@ export interface MoveDef {
   readonly contact?: boolean;
   /** The blow stays live through its active window, each target hit once (see AttackDef.sweep). */
   readonly sweep?: boolean;
+  /** A short pressurised water jet along the blow (see AttackDef.jet). */
+  readonly jet?: boolean;
   readonly damage: number;
   /** Impact strength for doors and furniture. */
   readonly strength: number;

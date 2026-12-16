@@ -212,6 +212,7 @@ export function resolveMoves(
       hitRadiusM: m.hitbox.radiusM,
       ...(m.contact ? { contact: true } : {}),
       ...(m.sweep ? { sweep: true } : {}),
+      ...(m.jet ? { jet: true } : {}),
       damage: m.damage * damageMult,
       heavy: m.heavy,
       strength: m.strength,

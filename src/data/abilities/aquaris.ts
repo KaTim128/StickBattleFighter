@@ -23,7 +23,7 @@ const surf: AbilityDef = {
   name: 'Surf',
   label: 'SURF',
   description:
-    'Rides a stream of water round the opponent for up to {delivery.durationS|secs}, held at {delivery.orbitM|metres} from them and steered by the movement keys. Pressing again while riding dashes through the stream to the far side of the opponent, hurting anyone it touches for {payload.damage} damage. If it is not pressed again the ride simply ends.',
+    'Rides a stream of water in a D-shaped curve: half a circle round the opponent at {delivery.orbitM|metres} from them, with the movement keys choosing the side, and as soon as the half circle is done a straight dash at the opponent, hurting anyone it touches for {payload.damage} damage. If the half circle is not finished within {delivery.durationS|secs} the ride simply ends.',
   icon: 'surf',
   slot: 'a1',
   staminaCost: 25,
@@ -36,7 +36,7 @@ const surf: AbilityDef = {
   payload: { damage: 80, knockbackMps: 7, heavy: true, strength: 520, impact: 'knuckle-heavy' },
   delivery: {
     type: 'surf',
-    durationS: 3,
+    durationS: 2,
     orbitM: 3.4,
     speedMps: 10.5,
     accelMps2: 24,

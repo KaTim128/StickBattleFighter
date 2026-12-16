@@ -2,7 +2,7 @@ import type { AbilityDef, AbilityPayload, PillarsDelivery, SurfDelivery, TideDel
 import type { AbilityHost, AbilityTarget, Vec2 } from './ability-world';
 
 /**
- * Aquaris's water (owner 16/12/2026): Surf (ride a stream round the foe, press again to dash through), Rising Currents (water pillars that throw
+ * Aquaris's water (owner 16/12/2026): Surf (a half-circle curve round the foe that ends in a dash at him), Rising Currents (water pillars that throw
  * the foe up) and Ocean's Wrath (a wave that carries the foe and ends in a knockdown). Every blow goes through the shared `hit`, so dodges, guards,
  * walls and recovery states behave as for any ability.
  */
@@ -34,11 +34,13 @@ export interface SurfRide {
   /** +1 round anticlockwise, -1 clockwise (the player's steering flips it). */
   sign: 1 | -1;
   speedMps: number;
-  phase: 'ride' | 'dash';
-  /** Angle swept so far in the dash, and the angle it started at. */
+  phase: 'arc' | 'dash';
+  /** Angle swept so far round the foe (the half circle), and the last angle seen. */
   swept: number;
-  startAngle: number;
+  lastAngle: number;
   hitDone: boolean;
+  /** Time spent dashing. */
+  dashS: number;
 }
 
 export interface Pillar {
@@ -72,8 +74,9 @@ const norm = (v: Vec2): Vec2 => {
   const l = Math.hypot(v.x, v.y);
   return l < 1e-6 ? { x: 1, y: 0 } : { x: v.x / l, y: v.y / l };
 };
-/** How near the dash path comes to the foe's centre at the middle of the arc (metres). */
-const DASH_CLOSEST_M = 0.7;
+/** The dash gives up after this long, and carries on this far past the foe after the blow. */
+const DASH_MAX_S = 1.2;
+const DASH_OVERSHOOT_M = 0.9;
 const PILLAR_REACH_PAD_M = 0.15;
 
 export class WaterWorld {
@@ -105,26 +108,9 @@ export class WaterWorld {
     for (let i = this.tides.length - 1; i >= 0; i--) if (this.tides[i]!.casterId === casterId) this.tides.splice(i, 1);
   }
 
-  /** The surf this caster is riding or dashing (presentation and the press-again check). */
+  /** The surf this caster is riding or dashing (presentation). */
   rideOf(casterId: string): SurfRide | undefined {
     return this.rides.find((r) => r.casterId === casterId);
-  }
-
-  /**
-   * The ability button pressed again: the ride becomes the dash. True when the press belongs to the surf (it is spent either way, so a press during
-   * the dash never starts a new surf).
-   */
-  pressAgain(casterId: string, abilityId: string, host: AbilityHost): boolean {
-    const r = this.rideOf(casterId);
-    if (!r || r.def.id !== abilityId) return false;
-    if (r.phase === 'ride') {
-      const foe = host.fighters().find((f) => f.id === r.targetId);
-      const at = host.position(casterId);
-      r.phase = 'dash';
-      r.swept = 0;
-      r.startAngle = foe ? Math.atan2(at.y - foe.y, at.x - foe.x) : 0;
-    }
-    return true;
   }
 
   release(casterId: string, def: AbilityDef, aim: Vec2, host: AbilityHost): boolean {
@@ -159,10 +145,11 @@ export class WaterWorld {
       ageS: 0,
       sign: 1,
       speedMps: 0,
-      phase: 'ride',
+      phase: 'arc',
       swept: 0,
-      startAngle: 0,
+      lastAngle: Math.atan2(at.y - foe.y, at.x - foe.x),
       hitDone: false,
+      dashS: 0,
     });
     host.emit({ kind: 'cast', ability: def.id, look: def.look, vfx: def.vfx, sfx: def.sfx.cast, x: at.x, y: at.y });
     return true;
@@ -195,17 +182,13 @@ export class WaterWorld {
     const ry = me.y - foe.y;
     const dist = Math.hypot(rx, ry) || 1;
     host.face?.(r.casterId, { x: -rx / dist, y: -ry / dist });
-    if (r.phase === 'ride') {
+    if (r.phase === 'arc') {
       r.ageS += dtS;
-      if (r.ageS >= d.durationS) {
-        this.endRide(r, host);
-        return true;
-      }
-      // Steering: pushing along the circle sets the way round; the speed builds up and the radius is held.
+      // The curve of the D: round the foe at the set distance, the keys choosing the side, speed building up.
       const tx = -ry / dist;
       const ty = rx / dist;
       const input = host.moveInput?.(r.casterId);
-      if (input) {
+      if (input && r.swept < 0.2) {
         const along = input.x * tx + input.y * ty;
         if (Math.abs(along) > 0.35) r.sign = along > 0 ? 1 : -1;
       }
@@ -219,23 +202,28 @@ export class WaterWorld {
         },
         0,
       );
+      const angle = Math.atan2(ry, rx);
+      let step = (angle - r.lastAngle) * r.sign;
+      if (step > Math.PI) step -= Math.PI * 2;
+      if (step < -Math.PI) step += Math.PI * 2;
+      r.lastAngle = angle;
+      r.swept += Math.max(0, step);
+      if (r.swept >= Math.PI) {
+        // Half a circle done: straight at the opponent.
+        r.phase = 'dash';
+        r.speedMps = Math.max(r.speedMps, d.dash.speedMps * 0.6);
+      } else if (r.ageS >= d.durationS) {
+        this.endRide(r, host);
+        return true;
+      }
       return false;
     }
-    // The dash: swept round to the far side along a path that swings in past the foe, faster as it goes.
+    // The dash: the straight edge of the D, at the foe's present position, faster as it goes.
+    r.dashS += dtS;
     r.speedMps = Math.min(d.dash.speedMps, r.speedMps + d.accelMps2 * 3 * dtS);
-    const sweep = (Math.max(r.speedMps, d.speedMps) / d.orbitM) * dtS;
-    r.swept = Math.min(Math.PI, r.swept + sweep);
-    const p = r.swept / Math.PI;
-    const radius = d.orbitM - (d.orbitM - DASH_CLOSEST_M) * Math.sin(Math.PI * p);
-    const a = r.startAngle + r.sign * r.swept;
-    const tx = foe.x + Math.cos(a) * radius;
-    const ty = foe.y + Math.sin(a) * radius;
-    const vx = (tx - me.x) / dtS;
-    const vy = (ty - me.y) / dtS;
-    const cap = d.dash.speedMps * 1.6;
-    const vl = Math.hypot(vx, vy);
-    const k = vl > cap ? cap / vl : 1;
-    host.drive(r.casterId, { x: vx * k, y: vy * k }, 0);
+    const toX = (foe.x - me.x) / dist;
+    const toY = (foe.y - me.y) / dist;
+    host.drive(r.casterId, { x: toX * r.speedMps, y: toY * r.speedMps }, 0);
     if (!r.hitDone && dist <= d.dash.hitRadiusM + foe.radiusM) {
       r.hitDone = true;
       const dir = norm({ x: foe.x - me.x, y: foe.y - me.y });
@@ -253,7 +241,7 @@ export class WaterWorld {
         dirY: dir.y,
       });
     }
-    if (r.swept >= Math.PI) {
+    if (r.dashS >= DASH_MAX_S || (r.hitDone && dist >= d.dash.hitRadiusM + foe.radiusM + DASH_OVERSHOOT_M)) {
       this.endRide(r, host);
       return true;
     }

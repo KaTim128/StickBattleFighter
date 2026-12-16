@@ -542,7 +542,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   // Aquaris: a fluid water martial artist. Surfs round the foe and dashes through, cannons and orbs from range, wards shots with the vortex and throws pillars at close quarters.
   'aquaris-ai': {
     style:
-      'Fluid duellist: circles the foe on a surf and dashes through, pours the cannon and lobs orbs from range, raises the vortex against shots and throws pillars to launch.',
+      'Fluid duellist: curves round the foe on a surf and dashes in, pours the cannon and lobs orbs from range, raises the vortex against shots and throws pillars to launch.',
     preferredRangeM: [2, 6],
     movement: 'direct',
     meleeBias: 0.5,

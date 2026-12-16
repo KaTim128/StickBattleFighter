@@ -121,7 +121,8 @@
       "zoomPunch": 0.04,
       "requires": ["canPunch", "canUseCombos"],
       "sfx": "hit-aquaris-clap",
-      "sweep": true
+      "sweep": true,
+      "jet": true
     },
     {
       "id": "torrent-palm",
@@ -148,7 +149,8 @@
       "zoomPunch": 0.05,
       "requires": ["canPunch", "canUseCombos"],
       "sfx": "hit-aquaris-torrent",
-      "sweep": true
+      "sweep": true,
+      "jet": true
     },
     {
       "id": "tide-stomp",

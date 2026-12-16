@@ -92,37 +92,50 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
     expect(tide.finish.damage).toBeGreaterThanOrEqual(140);
   });
 
+  it('shoots a short pressurised water jet with the heavy palm and the last tap strike only', () => {
+    const jets = moveset.moves.filter((m) => (m as { jet?: boolean }).jet).map((m) => m.id);
+    expect(jets.sort()).toEqual(['tide-push', 'torrent-palm']);
+  });
+
   describe('Surf', () => {
-    it('circles the opponent at the set distance, and a second press dashes through to the far side and hurts once', async () => {
-      const { me, foe, abilities, intents, run, release, hpLost, scenes } = await setup('training-dummy', 6);
+    it('curves in a half circle round the opponent, then dashes straight at him and hurts once', async () => {
+      const { me, foe, abilities, run, release, hpLost, scenes } = await setup('training-dummy', 6);
       release(KIT.a1, { x: foe.x, y: foe.y });
+      let sawArc = false;
+      let sawDash = false;
+      let farthestAngle = 0;
+      const a0 = Math.atan2(me.y - foe.y, me.x - foe.x);
+      for (let i = 0; i < 150; i++) {
+        run(0.02);
+        const ride = abilities.world.water.rideOf(me.name);
+        if (!ride) break;
+        if (ride.phase === 'arc') {
+          sawArc = true;
+          const d = Math.hypot(me.x - foe.x, me.y - foe.y);
+          expect(d).toBeLessThan(7);
+          let da = Math.atan2(me.y - foe.y, me.x - foe.x) - a0;
+          while (da > Math.PI) da -= Math.PI * 2;
+          while (da < -Math.PI) da += Math.PI * 2;
+          farthestAngle = Math.max(farthestAngle, Math.abs(da));
+          expect(hpLost()).toBe(0); // nothing is hit on the curve
+        } else sawDash = true;
+      }
+      expect(sawArc).toBe(true);
+      expect(sawDash).toBe(true);
+      expect(farthestAngle).toBeGreaterThan(2.2); // about half a circle before the dash begins
       run(1);
-      const ride = abilities.world.water.rideOf(me.name)!;
-      expect(ride.phase).toBe('ride');
-      expect(Math.hypot(me.x - foe.x, me.y - foe.y)).toBeGreaterThan(2.4);
-      expect(Math.hypot(me.x - foe.x, me.y - foe.y)).toBeLessThan(4.4);
-      expect(hpLost()).toBe(0);
-      const start = { x: me.x - foe.x, y: me.y - foe.y }; // where the dash begins: the ride has gone round the foe by now
-      expect(abilities.tryCast(me, 'a1')).toBeNull(); // the same button again is the dash
-      expect(abilities.world.water.rideOf(me.name)!.phase).toBe('dash');
-      intents.pressAbility('a1'); // a press during the dash is spent, never a second surf
-      run(1.5);
       expect(abilities.world.water.rideOf(me.name)).toBeUndefined();
-      const end = { x: me.x - foe.x, y: me.y - foe.y };
-      expect(end.x * start.x + end.y * start.y).toBeLessThan(0); // the far side of the opponent
       expect(hpLost()).toBeGreaterThanOrEqual(KIT.a1.payload.damage * 0.8);
       expect(hpLost()).toBeLessThan(KIT.a1.payload.damage * 2.2); // one contact, not one per step
       scenes.clear();
     });
 
-    it('simply ends after three seconds when it is not pressed again, and hurts nobody', async () => {
-      const { me, foe, abilities, run, release, hpLost, scenes } = await setup('training-dummy', 6);
-      release(KIT.a1, { x: foe.x, y: foe.y });
-      run(2.8);
-      expect(abilities.world.water.rideOf(me.name)).toBeDefined();
-      run(0.4);
-      expect(abilities.world.water.rideOf(me.name)).toBeUndefined();
-      expect(hpLost()).toBe(0);
+    it('is a ride-then-dash with no second press: the button again while riding starts nothing new', async () => {
+      const { me, foe, abilities, run, scenes } = await setup('training-dummy', 6);
+      expect(abilities.tryCast(me, 'a1', { x: foe.x, y: foe.y })).toBeNull();
+      run(0.3);
+      expect(abilities.tryCast(me, 'a1')).not.toBeNull(); // cooling down; it does not trigger the dash early
+      expect(abilities.world.water.rideOf(me.name)!.phase).toBe('arc');
       scenes.clear();
     });
   });
@@ -210,7 +223,8 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
       expect(high).toBeGreaterThan(0.5);
       // At most one pillar hit per pillar plus the fall (the foe stands near one pillar only, so well under all three).
       expect(hpLost()).toBeGreaterThanOrEqual(KIT.a5!.payload.damage);
-      expect(hpLost()).toBeLessThanOrEqual(KIT.a5!.payload.damage * 3 + 3 * 30 + 1);
+      const pillars = KIT.a5!.delivery as { lift: { fallDamage: number } };
+      expect(hpLost()).toBeLessThanOrEqual((KIT.a5!.payload.damage + pillars.lift.fallDamage) * 3 + 1); // the ceiling is three pillars, each with its fall, from the real data
       expect(abilities.world.water.pillars).toHaveLength(0);
       scenes.clear();
     });

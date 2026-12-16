@@ -143,8 +143,6 @@ export class SceneAbilities implements AbilityHost {
     if (c.bound) return 'bound';
     // Crystal Prison: legs held in crystal, so no ability that moves the body.
     if (c.trapped && MOVEMENT_DELIVERIES.has(caster.def(slot).delivery.type)) return 'trapped';
-    // Aquaris's Surf: the same button again during the ride is the dash (and during the dash it is simply spent, never a second surf).
-    if (this.world.water.pressAgain(f.name, caster.def(slot).id, this)) return null;
     // Human Sickle Beyblade: the ultimate button again while it spins winds it down (it is the designated ending action).
     if (slot === 'ult' && this.world.endWhirl(f.name)) return null;
     // The finisher (Voltar's Lightning Execution): the ultimate button again while Overdrive still runs. It ends Overdrive and costs nothing.

@@ -3475,10 +3475,8 @@ export class FightArenaScene implements ArenaScene {
     }
     if (sees && !goal && caster?.cast && this.abilities)
       this.abilities.reaim(f, aimPoint({ x: f.x, y: f.y }, { x: p.x, y: p.y }, pv, diff.predictLead * AI_LEAD_S));
-    // Aquaris's Surf: a computer-controlled rider presses again after a circuit and dashes through.
+    // Aquaris's Surf (the half circle and the dash) is one move: no other attack is started until it ends.
     const ride = this.abilities?.world.water.rideOf(f.name);
-    if (ride && ride.phase === 'ride' && ride.ageS >= 1.2)
-      this.abilities?.world.water.pressAgain(f.name, ride.def.id, this.abilities);
     if (ride) {
       out.ability = null;
       out.heavy = false;
@@ -4677,6 +4675,18 @@ export class FightArenaScene implements ArenaScene {
     let hitFighter = false; // fighter contacts shake through their impact profile
     let reachedFighter = false; // the blow reached someone (even if blocked or dodged): not a miss
 
+    if (a.jet && !again)
+      this.abilities?.emit({
+        kind: 'release',
+        ability: 'tideJet',
+        vfx: 'water-jet',
+        sfx: 'cannon-splash',
+        x: p.x + dir.x * 0.5,
+        y: p.y + dir.y * 0.5,
+        radiusM: a.reachM,
+        dirX: dir.x,
+        dirY: dir.y,
+      });
     if (a.lungeMps > 0 && !again) {
       const v = body.linvel();
       body.setLinvel({ x: v.x + dir.x * a.lungeMps, y: v.y + dir.y * a.lungeMps }, true);

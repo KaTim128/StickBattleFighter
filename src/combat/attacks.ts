@@ -76,6 +76,8 @@ export interface AttackDef {
    * lands (Rawa's sabit, owner 10/12/2026). Each target is hit at most once per swing.
    */
   readonly sweep?: boolean;
+  /** A short jet of pressurised water shoots from the hands along the blow (Aquaris, owner 16/12/2026); presentation only. */
+  readonly jet?: boolean;
 }
 
 /**

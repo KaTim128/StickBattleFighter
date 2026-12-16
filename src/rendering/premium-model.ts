@@ -3485,12 +3485,12 @@ export class PremiumModel {
     const [cloth, lit, shade] = rb.cloth;
     const t = this.st.t;
     const top = s.pelvis.y - w * 0.3;
-    const hF = lerp(s.legFront[1]!, s.legFront[2]!, 0.3);
-    const hB = lerp(s.legBack[1]!, s.legBack[2]!, 0.3);
+    const hF = lerp(s.legFront[1]!, s.legFront[2]!, 0.82);
+    const hB = lerp(s.legBack[1]!, s.legBack[2]!, 0.82);
     const hemY = Math.max(hF.y, hB.y);
-    const frontX = Math.max(hF.x, hB.x) + w * 0.9;
+    const frontX = Math.max(hF.x, hB.x) + w * 1.1;
     const flutter = 1 + 0.12 * Math.sin(t * 3.1);
-    const backX = Math.min(hF.x, hB.x) - w * 1.7 * flutter;
+    const backX = Math.min(hF.x, hB.x) - w * 1.5 * flutter;
     const wf = s.pelvis.x + w * 0.95;
     const wb = s.pelvis.x - w * 0.95;
     const midX = (frontX + backX) / 2;
@@ -3672,6 +3672,9 @@ export class PremiumModel {
     const cuff = lerp(el, hand, 0.9);
     const u = frame(sh, cuff);
     const drop = w * 0.8;
+    // The robe's shoulder: a rounded white mantle over the joint, so no bare shoulder shows.
+    g.circle(sh.x, sh.y, w * 1.05 + this.ow * 0.28).fill(tone(this.P.outline));
+    g.circle(sh.x, sh.y, w * 1.05).fill(tone(cloth));
     const pts = (grow: number): number[] => [
       sh.x + u.nx * (w * 0.8 + grow),
       sh.y + u.ny * (w * 0.8 + grow),

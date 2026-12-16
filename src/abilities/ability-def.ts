@@ -1634,10 +1634,9 @@ export interface CataclysmDelivery {
 }
 
 /**
- * Surf (Aquaris, owner 16/12/2026): a stream of water rises under his feet and he rides it round the nearest enemy at about `orbitM`, for at most
- * `durationS`. The player steers the circle (left and right round it, in and out a little). The ability button pressed again inside that time sends him
- * along the circle at `dash.speedMps` to the opposite side of the enemy, hurting whoever he touches on the way (`payload`); left alone, the surf just
- * ends. It cannot be restarted by the second press.
+ * Surf (Aquaris, owner 16/12/2026): a stream of water rises under his feet and carries him in a D-shaped path round the nearest enemy: a half circle at about
+ * `orbitM` (steered by the movement keys, which pick the side), then, as soon as the half circle is done, a straight dash at `dash.speedMps` at the enemy,
+ * hurting whoever he touches (`payload`). `durationS` caps the half circle if he is held up.
  */
 export interface SurfDelivery {
   readonly type: 'surf';

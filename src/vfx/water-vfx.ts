@@ -246,6 +246,70 @@ function drawTide(f: Graphics, P: Project, layer: WaterLayer, w: Tide, t: number
   }
 }
 
+/** A short, pressurised jet of water leaving his hands (the heavy palm and the last tap strike). Presentation only; ages from the first frame it is drawn. */
+interface Jet {
+  readonly x: number;
+  readonly y: number;
+  readonly dirX: number;
+  readonly dirY: number;
+  readonly reachM: number;
+  born: number | null;
+}
+const jets: Jet[] = [];
+const JET_LIFE_S = 0.34;
+
+export function spawnWaterJet(x: number, y: number, dirX: number, dirY: number, reachM: number): void {
+  const l = Math.hypot(dirX, dirY) || 1;
+  jets.push({ x, y, dirX: dirX / l, dirY: dirY / l, reachM, born: null });
+  if (jets.length > 6) jets.shift();
+}
+
+/** One jet: a tight stream that shoots out to full reach in the first third, thins as it goes, ends in a burst of spray, and fades. */
+function drawJet(P: Project, layer: WaterLayer, j: Jet, t: number): boolean {
+  j.born ??= t;
+  const age = t - j.born;
+  if (age >= JET_LIFE_S) return true;
+  const k = age / JET_LIFE_S;
+  const head = j.reachM * ease(k * 3);
+  const fade = 1 - clamp01((k - 0.45) / 0.55);
+  const g = layer({ x: j.x, y: j.y }, 0.02);
+  const nx = -j.dirY;
+  const ny = j.dirX;
+  const at = (along: number, across: number, z: number): Point =>
+    P(j.x + j.dirX * along + nx * across, j.y + j.dirY * along + ny * across, z);
+  const steps = 14;
+  // Three strands: a wide pale body, a brighter core and a thin foam line, wobbling a little as the water streams.
+  for (const [width, colour, alpha, off] of [
+    [0.34, BODY, 0.75, 0],
+    [0.18, LIGHT, 0.9, 0.02],
+    [0.07, FOAM, 1, -0.03],
+  ] as const) {
+    for (let i = 0; i < steps; i++) {
+      const u0 = i / steps;
+      const u1 = (i + 1) / steps;
+      const a = at(head * u0, off + Math.sin(u0 * 9 - t * 40) * 0.03 * u0, 1.05 - 0.1 * u0);
+      const b = at(head * u1, off + Math.sin(u1 * 9 - t * 40) * 0.03 * u1, 1.05 - 0.1 * u1);
+      g.moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({
+          width: width * (1 - 0.65 * u0) * (0.4 + 0.6 * fade),
+          color: colour,
+          alpha: alpha * fade,
+          cap: 'round',
+        });
+    }
+  }
+  // Spray at the tip and a burst at the hands.
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.39 + age * 12;
+    const p = at(head + Math.cos(a) * 0.25, Math.sin(a) * 0.3, 0.95 + Math.sin(a * 1.7) * 0.25);
+    g.circle(p.x, p.y, 0.05 * fade + 0.01).fill({ color: FOAM, alpha: 0.9 * fade });
+  }
+  const o = at(0, 0, 1.05);
+  g.circle(o.x, o.y, 0.22 * (1 - k) + 0.05).fill({ color: LIGHT, alpha: 0.7 * fade });
+  return false;
+}
+
 /** Draw Aquaris's water: floor effects into `f`, the standing and rolling solids into depth-sorted layers from `layer`. */
 export function drawWater(
   f: Graphics,
@@ -265,4 +329,5 @@ export function drawWater(
   for (const w of wards) drawWard(f, P, layer, w, t);
   for (const p of world.pillars) drawPillar(f, P, layer, p, t);
   for (const w of world.tides) drawTide(f, P, layer, w, t);
+  for (let i = jets.length - 1; i >= 0; i--) if (drawJet(P, layer, jets[i]!, t)) jets.splice(i, 1);
 }
