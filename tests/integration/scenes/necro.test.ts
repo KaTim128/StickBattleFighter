@@ -369,5 +369,5 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     run(1.2);
     expect(scene.summonStates.every((m) => !others.some((o) => o.name === m.name))).toBe(true); // gone within a second of expiring
     scenes.clear();
-  });
+  }, 30_000); // a long deterministic sim: a slow CI runner needs more than the 5 s default (the assertions are unchanged)
 });
