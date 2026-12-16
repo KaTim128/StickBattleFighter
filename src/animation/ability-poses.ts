@@ -3323,7 +3323,7 @@ export function repulsePose(base: Pose, fired: number, sinceS: number, gapS: num
 
 /**
  * Jerat Rawa (owner, 15/12/2026): the chain is hauled in hand over hand with the weight sat back, then, with the target held, both hands take hold of the
- * head and pull it down onto a knee as he springs off the floor: the thigh rises past level, the shin hangs, the other leg trails, and the knee is at the head when it lands (owner, 16/12/2026).
+ * head and pull it down onto a knee as he springs off the floor: the thigh rises past level, the shin hangs, the other leg reaches forward with a slight bend, and the knee is at the head when it lands (owner, 16/12/2026).
  */
 export function jeratKneePose(base: Pose, pull: { phase: 'haul' | 'strike'; sinceS: number; windupS: number }): Pose {
   if (pull.phase === 'haul') {
@@ -3345,8 +3345,8 @@ export function jeratKneePose(base: Pose, pull: { phase: 'haul' | 'strike'; sinc
     head: deg(12),
     armFront: limb(104, 24),
     armBack: limb(98, 30),
-    legFront: limb(112, -64),
-    legBack: limb(-14, -52), // he is off the floor (`KNEE_JUMP_M`): the standing leg trails, tucked
+    legFront: limb(112, -64), // the striking knee drives straight up at the head
+    legBack: limb(44, -14), // the other leg reaches forward with a slightly bent knee as he leaps in
   };
   return blendPose(jeratKneePose(base, { ...pull, phase: 'haul', sinceS: 0 }), knee, k);
 }

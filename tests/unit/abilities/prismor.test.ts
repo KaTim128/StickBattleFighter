@@ -240,7 +240,11 @@ describe("Leg trap (Rawa's Belit Akar, the mechanic Crystal Prison used)", () =>
     expect(w.prisons).toHaveLength(1);
     run(w, host, HOLD / 2 + 0.1, () => (log.trapLeft = Math.max(0, log.trapLeft - 1 / 60)));
     expect(w.prisons).toHaveLength(0);
-    expect(log.fx).toContain('prison-shatter');
+    // Vines, not crystal: no crystal eruption on the lock and no glass shatter on release (owner 16/12/2026).
+    expect(log.fx).toContain('vine-lock');
+    expect(log.fx).toContain('vine-release');
+    expect(log.fx).not.toContain('prison-lock');
+    expect(log.fx).not.toContain('prison-shatter');
   });
 
   it('lets a grounded opponent jump clear before the crystals lock', () => {

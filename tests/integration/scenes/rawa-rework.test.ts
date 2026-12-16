@@ -88,9 +88,13 @@ describe('Rawa rework (15/12/2026)', () => {
     let down = false;
     let jumpM = 0;
     let landed = false;
+    let contactM = Infinity;
     run(3, () => {
       const pull = scene.abilities!.world.pullOf(p.name);
-      if (pull?.phase === 'strike') sawKnee = true;
+      if (pull?.phase === 'strike') {
+        sawKnee = true;
+        contactM = Math.hypot(d.x - p.x, d.y - p.y);
+      }
       jumpM = Math.max(jumpM, p.abilityLift);
       if (jumpM > 0.5 && p.abilityLift === 0) landed = true;
       d.combatant.clearInvulnerability();
@@ -98,6 +102,7 @@ describe('Rawa rework (15/12/2026)', () => {
     });
     expect(sawKnee, 'the knee was drawn while the target was held').toBe(true);
     expect(down).toBe(true);
+    expect(contactM, 'he leaps in and is right against the head when the knee lands').toBeLessThan(1.2);
     expect(jumpM, 'he springs up so the knee meets the head').toBeGreaterThan(0.5);
     expect(landed, 'and comes back down afterwards').toBe(true);
     scenes.clear();

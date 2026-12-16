@@ -715,6 +715,9 @@ const PULL_MAX_S = 1.2;
 /** Jerat Rawa's knee (owner, 16/12/2026): he springs this high so the knee meets the held head, then comes back down over `KNEE_LAND_S`. */
 export const KNEE_JUMP_M = 0.62;
 const KNEE_LAND_S = 0.2;
+/** How far the knee's owner stays from the head's edge at contact, and the top speed of his leap in (m, m/s). */
+const KNEE_CONTACT_M = 0.35;
+const KNEE_LUNGE_MPS = 7;
 
 const TRAIL_SPACING_M = 0.45;
 const TRAIL_POINTS = 8;
@@ -2861,7 +2864,16 @@ export class AbilityWorld {
           // He springs up as the head is hauled down, so the knee is at the head when it lands.
           const k = Math.min(1, a.windupAgeS / a.followWindupS);
           a.jumped = true;
-          host.drive(a.casterId, null, KNEE_JUMP_M * k * k * (3 - 2 * k));
+          // He also leaps in at the held head and stays right against it, so the knee lands on it instead of the jump looking like a slide.
+          const reachM = d - target.radiusM - KNEE_CONTACT_M;
+          const lunge =
+            reachM > 0.02
+              ? {
+                  x: (-dx / d) * Math.min(KNEE_LUNGE_MPS, reachM / dtS),
+                  y: (-dy / d) * Math.min(KNEE_LUNGE_MPS, reachM / dtS),
+                }
+              : null;
+          host.drive(a.casterId, lunge, KNEE_JUMP_M * k * k * (3 - 2 * k));
           if (a.windupAgeS < a.followWindupS) {
             host.drive(a.targetId, { x: 0, y: 0 }, 0);
             return false;
@@ -4987,7 +4999,7 @@ export class AbilityWorld {
           kind: 'impact',
           ability: pr.def.id,
           look: pr.def.look,
-          vfx: 'prison-lock',
+          vfx: d.style === 'vines' ? 'vine-lock' : 'prison-lock',
           sfx: pr.def.sfx.impact,
           x: target.x,
           y: target.y,
@@ -4998,8 +5010,8 @@ export class AbilityWorld {
           kind: 'impact',
           ability: pr.def.id,
           look: pr.def.look,
-          vfx: 'prison-shatter',
-          sfx: 'prison-shatter',
+          vfx: d.style === 'vines' ? 'vine-release' : 'prison-shatter',
+          sfx: d.style === 'vines' ? 'vine-grow' : 'prison-shatter',
           x: target.x,
           y: target.y,
           radiusM: 1.3,
