@@ -18,6 +18,7 @@ export const UPDATES: readonly UpdateNote[] = [
       'Quarrion is now called Brock. Everything he does and everything saved for him stays as it was.',
       "Aquaris now wears a long white wizard's robe, Surf is a D-shaped curve that ends in an automatic dash, his heavy palm and last tap shoot a short jet of water, fights with a four-hit tai chi chain, surfs faster with more waves, and Ocean's Wrath is a much bigger wave. Brock wears torn trousers, and uses his Ground Wall better.",
       "Aquaris's Water Vortex is a wide wall of water that stands well clear of him and splashes when shots break against it, and his Water Cannon soaks the floor for a few seconds so anyone running across it may slip and fall. Brock and Aquaris have new kung fu and tai chi poses on the select screen, and every stat bar there shows at least 10.",
+      "Aquaris's Rising Currents now bursts out of the ground as a towering, churning geyser with arcing streams, spray and foam, and fighters pass in front of and behind it correctly. Water Vortex and Ocean's Wrath look more like real water.",
       "Aquaris's Surf rides a flowing tide of water in a surfing stance. It knocks the opponent down on the spot without pushing them, and carries on a short way before it settles.",
       'Brock no longer wears a belt, and Boulder Snare raises the two boulders on opposite sides of the opponent, draws him to the middle as they close and traps him between them.',
     ],
