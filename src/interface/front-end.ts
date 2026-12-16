@@ -7,7 +7,7 @@ import tutorialCard from '../../assets/ui/mode-tutorial.webp?url';
 import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
 import { images, pictureFor, registerBuiltIn } from '../assets/image-store';
-import { RATING_KEYS, RATING_LABELS } from '../characters/ratings';
+import { displayedRating, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { layoutOf, MODE_TEXT } from '../data/presentation/menu-buttons';
 import { LATEST_UPDATE } from '../data/presentation/updates';
 import { MODES, modeEnabled, visibleModes } from '../modes/registry';
@@ -1112,7 +1112,7 @@ export class FrontEnd {
     if (sheet) {
       const stats = el('div', 'fe-stats');
       for (const k of RATING_KEYS) {
-        const v = Math.round(sheet.ratings[k]);
+        const v = displayedRating(sheet.ratings[k]);
         const row = el('div', 'fe-stat');
         row.dataset.stat = k;
         const track = el('span', 'fe-stat-track');

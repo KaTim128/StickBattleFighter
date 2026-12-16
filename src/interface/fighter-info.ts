@@ -1,4 +1,4 @@
-import { RATING_KEYS, RATING_LABELS } from '../characters/ratings';
+import { displayedRating, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { abilityIcon } from './ability-icons';
 import type { FighterSheet } from './fighter-sheet';
 
@@ -18,7 +18,7 @@ export function buildFighterInfo(sheet: FighterSheet): {
   stats.className = 'mm-d-stats';
   const fills: { el: HTMLElement; value: number }[] = [];
   for (const k of RATING_KEYS) {
-    const value = Math.round(sheet.ratings[k]);
+    const value = displayedRating(sheet.ratings[k]);
     const row = document.createElement('div');
     row.className = 'mm-d-stat';
     row.dataset.stat = k;

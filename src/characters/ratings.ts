@@ -55,6 +55,14 @@ export function fighterRatings(def: FighterDef): FighterRatings {
   };
 }
 
+/** The lowest value a stat bar shows (owner, 16/12/2026). Display only: the ratings, the stats and every calculation keep their real values. */
+export const MIN_DISPLAYED_RATING = 10;
+
+/** A rating as the selection screen shows it: rounded, and never below `MIN_DISPLAYED_RATING`. */
+export function displayedRating(value: number): number {
+  return Math.max(MIN_DISPLAYED_RATING, Math.round(value));
+}
+
 /** The six ratings added up: the fighter's overall stat budget (equal for every fighter). */
 export function ratingTotal(r: FighterRatings): number {
   return RATING_KEYS.reduce((a, k) => a + r[k], 0);

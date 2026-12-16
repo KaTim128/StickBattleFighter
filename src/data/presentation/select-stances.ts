@@ -147,25 +147,25 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.0,
     breath: { lean: 1, pelvis: 0.014, hands: 0.04 },
   },
-  // Aquaris (owner, 16/12/2026): a tai chi "single whip" / cloud-hands pose: a low, wide bow stance with the knees well bent and the weight shifting
-  // between the feet, the lead arm swept out long at shoulder height with the palm open and the rear arm rounded in front of the chest as if holding
-  // a ball of water.
+  // Aquaris (owner, 16/12/2026): the tai chi "Parting the Wild Horse's Mane" posture: a bow stance with the knees bent, the lead hand lifted to shoulder height
+  // with the palm turned up as if raised against a rising wave, the rear hand pressed low by the hip, palm down, calming the water. Both hands stay close to the
+  // body so each shows at the end of its own sleeve.
   aquaris: {
     title: 'Tide Of The Monastery',
     style:
       'Water martial artist: surfs round the foe, pours a cannon, wards shots with a vortex, throws pillars and calls a wave',
-    pelvis: 0.74,
-    leadFoot: 0.62,
-    rearFoot: -0.5,
-    lean: 2,
-    head: -3,
-    front: { x: 0.98, y: 0.04 },
-    back: { x: 0.34, y: 0.3, elbowOut: true },
-    turn: 0.55,
+    pelvis: 0.8,
+    leadFoot: 0.5,
+    rearFoot: -0.42,
+    lean: 0,
+    head: -2,
+    front: { x: 0.62, y: 0.02 },
+    back: { x: 0.18, y: 0.66 },
+    turn: 0.5,
     shoulderSpread: 1,
     scale: 1.0,
-    breath: { lean: 1.4, pelvis: 0.016, hands: 0.04 },
-    idle: { weight: 0.05, head: 3, shoulder: 2, fidget: { x: 0.05, y: -0.06 } },
+    breath: { lean: 1.2, pelvis: 0.016, hands: 0.03 },
+    idle: { weight: 0.05, head: 3, shoulder: 2 },
   },
   // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
   goliath: {
