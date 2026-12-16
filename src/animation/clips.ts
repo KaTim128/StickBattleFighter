@@ -3014,83 +3014,73 @@ const STRIKES = {
     },
   ),
 
-  // ---- Aquaris's own (owner, 16/12/2026: fluid water martial arts): a quick palm, a reverse palm, a spinning elbow, a low sweeping kick, the tide clap (both hands come together to compress the water, then thrust)
-  // and the torrent palm (a step in with both hands behind a two-handed strike).
-  'aquaris.palm': strike(
-    { lean: deg(2), armFront: limb(60, 120), armBack: limb(140, 60), legFront: limb(16, -34) },
+  // ---- Aquaris's own (owner, 16/12/2026: tai chi water martial arts): every tap move is slow-rooted and circular, hands open and rounded, knees bent in a bow stance.
+  // Ward-off palm (the lead palm rolls out from the chest), cloud hands (the rear hand sweeps across in an arc while the lead hand sinks), a rolling elbow, the tide push
+  // (both palms gather to the belly and push out in a deep step) and the torrent palm (a step in with both hands behind a high-to-low two-handed strike).
+  'aquaris.push-palm': strike(
+    { lean: deg(4), armFront: limb(50, 100), armBack: limb(40, 90), legFront: limb(20, -44), legBack: limb(-22, -52) },
     {
-      lean: deg(-14),
+      lean: deg(-12),
       head: deg(4),
-      armFront: limb(90, 4),
-      armBack: limb(120, 70),
-      legFront: limb(26, -40),
-      legBack: limb(-12, -42),
+      armFront: limb(92, 10),
+      armBack: limb(62, 70),
+      legFront: limb(34, -52),
+      legBack: limb(-18, -40),
     },
   ),
-  'aquaris.reverse-palm': strike(
-    { lean: deg(10), armBack: limb(-30, 110), armFront: limb(130, 60), legBack: limb(-24, -46) },
+  'aquaris.cloud-hands': strike(
     {
-      lean: deg(-24),
-      head: deg(8),
-      armBack: limb(94, 4),
-      armFront: limb(140, 60),
+      lean: deg(8),
+      head: deg(-4),
+      armBack: limb(150, 64),
+      armFront: limb(24, 74),
+      legFront: limb(14, -46),
+      legBack: limb(-26, -54),
+    },
+    {
+      lean: deg(-16),
+      head: deg(6),
+      armBack: limb(94, 12),
+      armFront: limb(8, 64),
       legFront: limb(30, -50),
-      legBack: limb(-20, -40),
+      legBack: limb(-20, -42),
     },
   ),
-  'aquaris.spin-elbow': strike(
+  'aquaris.rolling-elbow': strike(
     {
-      lean: deg(18),
-      head: deg(-12),
-      armFront: limb(-80, 120),
-      armBack: limb(120, 60),
-      legFront: limb(10, -34),
-      legBack: limb(-24, -44),
+      lean: deg(10),
+      armFront: limb(116, 150),
+      armBack: limb(60, 96),
+      legFront: limb(12, -48),
+      legBack: limb(-26, -52),
     },
     {
-      lean: deg(-30),
-      head: deg(16),
-      armFront: limb(98, 150),
-      armBack: limb(160, 70),
-      legFront: limb(30, -48),
-      legBack: limb(-22, -42),
-    },
-  ),
-  'aquaris.sweep-kick': strike(
-    {
-      lean: deg(14),
-      armBack: limb(-50, 80),
-      armFront: limb(130, 50),
-      legFront: limb(16, -50),
-      legBack: limb(-30, -64),
-    },
-    {
-      lean: deg(-34),
-      head: deg(14),
-      armBack: limb(110, 30),
-      armFront: limb(50, 70),
-      legFront: limb(78, -6),
-      legBack: limb(-16, -70),
+      lean: deg(-18),
+      head: deg(8),
+      armFront: limb(92, 152),
+      armBack: limb(40, 80),
+      legFront: limb(30, -50),
+      legBack: limb(-22, -44),
     },
   ),
-  'aquaris.tide-clap': strike(
+  'aquaris.tide-push': strike(
     {
-      lean: deg(12),
-      head: deg(-8),
-      armFront: limb(96, 140),
-      armBack: limb(96, 140),
-      legFront: limb(18, -40),
-      legBack: limb(-20, -48),
+      lean: deg(10),
+      head: deg(-6),
+      armFront: limb(40, 110),
+      armBack: limb(36, 110),
+      legFront: limb(18, -42),
+      legBack: limb(-22, -52),
     },
     {
-      lean: deg(-30),
-      head: deg(14),
-      armFront: limb(90, 4),
-      armBack: limb(86, 8),
-      legFront: limb(40, -52),
+      lean: deg(-26),
+      head: deg(12),
+      armFront: limb(88, 6),
+      armBack: limb(84, 10),
+      legFront: limb(40, -54),
       legBack: limb(-24, -40),
     },
-    { lean: deg(-4), armFront: limb(70, 100), armBack: limb(70, 100), legFront: limb(14, -36) },
+    { lean: deg(-2), armFront: limb(60, 100), armBack: limb(56, 100), legFront: limb(14, -38) },
   ),
   'aquaris.torrent-palm': strike(
     {

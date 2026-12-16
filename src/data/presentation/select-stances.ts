@@ -147,7 +147,7 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.0,
     breath: { lean: 1, pelvis: 0.014, hands: 0.04 },
   },
-  // Aquaris (owner, 16/12/2026): a fluid martial artist's stance: low and wide, one palm forward and one drawn back, water curling at the hands.
+  // Aquaris (owner, 16/12/2026): a tai chi bow stance: low and wide, knees bent, both arms rounded in front of the chest as if holding a ball of water.
   aquaris: {
     title: 'Tide Of The Monastery',
     style:
@@ -157,8 +157,8 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.32,
     lean: -5,
     head: 0,
-    front: { x: 0.52, y: 0.62 },
-    back: { x: 0.1, y: 0.7 },
+    front: { x: 0.5, y: 0.6 },
+    back: { x: 0.3, y: 0.62 },
     turn: 0.5,
     shoulderSpread: 1,
     scale: 1.0,

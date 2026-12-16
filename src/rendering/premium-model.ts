@@ -73,6 +73,10 @@ export interface PremiumSkin {
     readonly joints?: boolean;
   };
   readonly fire: { readonly core: boolean; readonly veins: boolean; readonly fists: boolean };
+  /** Cloth trousers in their own colours, torn at the knees and the hems (Brock); replaces the armour-coloured plates of `gear.legs: 'trousers'`. */
+  readonly pants?: { readonly cloth: number; readonly lit: number; readonly edge: number };
+  /** The belt's own colour, with a darker edge (default: the armour's). */
+  readonly beltColour?: number;
   /** A long garment from the waist over both legs: a robe, or a cloak with a tattered hem. */
   readonly garment?: {
     readonly hem: 'robe' | 'tattered' | 'coat';
@@ -321,13 +325,15 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     gear: {
       shoulder: 'guard',
       bracers: true,
-      legs: 'trunks',
+      legs: 'trousers',
       kneeGuards: true,
-      shinGuards: true,
+      shinGuards: false,
       feet: 'boots',
       belt: true,
     },
     fire: { core: false, veins: false, fists: false },
+    pants: { cloth: 0x5b4a3a, lit: 0x86705a, edge: 0x1d1a16 },
+    beltColour: 0xc4262e,
     head: 'brute',
     wear: { rust: 0x6a6054, rustDark: 0x3e372f, scratch: 0x2c2822, dent: 0x574e43 },
   },
@@ -1206,10 +1212,10 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   tide: {
     palette: {
       outline: 0x06182e,
-      skin: 0x1d4f9c,
-      skinLit: 0x3f8fe0,
-      skinShade: 0x123a78,
-      skinBack: 0x143a78,
+      skin: 0x2f78e8,
+      skinLit: 0x62b0ff,
+      skinShade: 0x1d56b8,
+      skinBack: 0x2160c4,
       rim: 0x7fe8ff,
       armour: 0x1d4f9c,
       armourLit: 0x3f8fe0,
@@ -1227,9 +1233,11 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       kneeGuards: false,
       shinGuards: false,
       feet: 'bare',
-      belt: false,
+      belt: true,
     },
     fire: { core: false, veins: false, fists: false },
+    beltColour: 0x1b3f8f,
+    garment: { hem: 'robe', trim: 0x6fd0ff, cloth: [0xffffff, 0xf4f9ff, 0xb4c8e8] },
     head: 'own',
   },
   // Training mannequin: a pale shell, ball joints, grey guards with hazard-yellow seams.
@@ -3327,6 +3335,42 @@ export class PremiumModel {
       .stroke({ width: this.st.w * 0.16, color: this.P.seam, alpha: far ? 0.35 : 0.75, cap: 'round' });
   }
 
+  /** A trouser leg: the cloth plate, or (a `pants` skin) own-coloured cloth with a ragged torn hem and a rip showing the skin. */
+  private trouserPlate(g: Graphics, fire: Graphics, p: Point, q: Point, ra: number, rb: number, far: boolean): void {
+    const pants = this.skin.pants;
+    if (!pants) {
+      this.plate(g, fire, p, q, ra, rb, far, false, false);
+      return;
+    }
+    const o = this.st.w * 0.3;
+    capsule(g, p, q, ra + o, rb + o, this.c(pants.edge));
+    capsule(g, p, q, ra, rb, this.c(far ? toward(pants.cloth, 0x000000, 0.3) : pants.cloth));
+    band(g, p, q, ra, rb, this.litSide(p, q), 0.25, 0.85, this.c(pants.lit), far ? 0.3 : 0.6);
+    // A torn patch across the middle (the skin showing) and a ragged lower edge.
+    const { nx, ny, ux, uy, l } = frame(p, q);
+    const rip = lerp(p, q, 0.55);
+    g.poly([
+      rip.x + nx * ra * 0.7,
+      rip.y + ny * ra * 0.7,
+      rip.x + ux * l * 0.1,
+      rip.y + uy * l * 0.1,
+      rip.x - nx * ra * 0.2,
+      rip.y - ny * ra * 0.2,
+    ]).fill(this.c(toward(this.P.skin, 0x000000, far ? 0.4 : 0.1)));
+    const hem = lerp(p, q, 0.97);
+    for (const k of [-0.6, 0, 0.6]) {
+      const tip = { x: hem.x + nx * rb * k + ux * l * 0.07, y: hem.y + ny * rb * k + uy * l * 0.07 };
+      g.poly([
+        hem.x + nx * rb * (k - 0.3),
+        hem.y + ny * rb * (k - 0.3),
+        tip.x,
+        tip.y,
+        hem.x + nx * rb * (k + 0.3),
+        hem.y + ny * rb * (k + 0.3),
+      ]).fill(this.c(far ? toward(pants.cloth, 0x000000, 0.3) : pants.cloth));
+    }
+  }
+
   /** A pulsing lava vein: a jagged glowing line from p to q. */
   private vein(fire: Graphics, p: Point, q: Point, seed: number, far: boolean): void {
     if (this.P.glow === null || this.P.lava === null) return;
@@ -3484,7 +3528,7 @@ export class PremiumModel {
     const gear = this.skin.gear;
     const trousers = gear.legs === 'trousers';
     // Thigh with the quadriceps mass toward the front (cloth over it for trousers).
-    if (trousers) this.plate(g, fire, hip, knee, w * 0.74, w * 0.56, far, false, false);
+    if (trousers) this.trouserPlate(g, fire, hip, knee, w * 0.74, w * 0.56, far);
     else this.flesh(g, hip, knee, w * 0.8, w * 0.55, far);
     const u = frame(hip, knee);
     const _quad = lerp(hip, knee, 0.5);
@@ -3492,7 +3536,7 @@ export class PremiumModel {
     if (gear.legs === 'trunks')
       this.plate(g, fire, lerp(hip, knee, -0.05), lerp(hip, knee, 0.24), w * 0.84, w * 0.78, far, false, true);
     // Shin with the calf behind.
-    if (trousers) this.plate(g, fire, knee, lerp(knee, ankle, 0.92), w * 0.54, w * 0.46, far, false, false);
+    if (trousers) this.trouserPlate(g, fire, knee, lerp(knee, ankle, 0.92), w * 0.54, w * 0.46, far);
     else this.flesh(g, knee, ankle, w * 0.58, w * 0.42, far);
     const v = frame(knee, ankle);
     const _calf = lerp(knee, ankle, 0.32);
@@ -4179,8 +4223,11 @@ export class PremiumModel {
         b0.x - u.nx * (beltHalf + grow),
         b0.y - u.ny * (beltHalf + grow),
       ];
-      g.poly(beltPts(w * 0.22)).fill(this.c(this.P.armourEdge));
-      g.poly(beltPts(0)).fill(this.c(this.P.armour));
+      const beltBase = this.skin.beltColour;
+      g.poly(beltPts(w * 0.22)).fill(
+        this.c(beltBase !== undefined ? toward(beltBase, 0x000000, 0.55) : this.P.armourEdge),
+      );
+      g.poly(beltPts(0)).fill(this.c(beltBase ?? this.P.armour));
       const buckle = lerp(b0, b1, 0.5);
       const bc = { x: buckle.x + u.nx * w * 0.45 * fwd, y: buckle.y + u.ny * w * 0.45 * fwd };
       g.circle(bc.x, bc.y, w * 0.32).fill(this.c(this.P.armourLit));

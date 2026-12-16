@@ -781,19 +781,19 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
 }
 
 /**
- * TIDE (Aquaris, owner 16/12/2026: fluid martial arts): a low, wide, flowing stance. The weight rolls slowly from foot to foot like a swell, the lead palm
- * open and forward at chest height, the rear hand drawn back low by the hip, the hands drifting in small circles as if moving water.
+ * TIDE (Aquaris, owner 16/12/2026: tai chi water martial arts): a low, wide bow stance with the knees bent. The weight rolls slowly from foot to foot like a
+ * swell and both arms are rounded in front of the chest as if holding a ball of water, the hands turning in slow circles.
  */
 function tideIdle(timeS: number, bones: BoneLengths): Pose {
-  const swell = Math.sin(timeS * TAU * 0.35);
-  const ripple = Math.sin(timeS * TAU * 0.7);
+  const swell = Math.sin(timeS * TAU * 0.3);
+  const circle = Math.cos(timeS * TAU * 0.3);
   return {
-    lean: deg(-6 + swell * 2),
-    head: deg(3),
-    armFront: { root: deg(72 + ripple * 5), bend: deg(40 + swell * 6) },
-    armBack: { root: deg(18 - ripple * 5), bend: deg(60 - swell * 6) },
-    legFront: legIk(0.46 + swell * 0.02, 0.57 - Math.abs(swell) * 0.01, bones.thigh, bones.shin),
-    legBack: legIk(-0.4 + swell * 0.02, 0.57 - Math.abs(swell) * 0.01, bones.thigh, bones.shin),
+    lean: deg(-4 + swell * 2),
+    head: deg(2),
+    armFront: { root: deg(64 + swell * 6), bend: deg(62 + circle * 6) },
+    armBack: { root: deg(48 - swell * 6), bend: deg(76 - circle * 6) },
+    legFront: legIk(0.46 + swell * 0.025, 0.57 - Math.abs(swell) * 0.015, bones.thigh, bones.shin),
+    legBack: legIk(-0.4 + swell * 0.025, 0.57 - Math.abs(swell) * 0.015, bones.thigh, bones.shin),
   };
 }
 

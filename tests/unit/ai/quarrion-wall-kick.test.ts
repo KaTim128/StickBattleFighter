@@ -103,3 +103,26 @@ describe("Brock's AI takes cover behind its own wall from a beam", () => {
     expect(Math.hypot(out.move.x, out.move.y)).toBeGreaterThan(0.1);
   });
 });
+
+describe("Brock's AI uses its wall well (owner, 16/12/2026)", () => {
+  it('kicks the wall at a foe who is firing from the other side of it, instead of only sheltering', () => {
+    const out = new FighterBrain().think(
+      view({ firing: true, wall: { x: 4, y: 0 }, target: { x: 10, y: 0 }, self: { x: 3, y: 0 } }),
+    );
+    expect(out.melee).toBe(true);
+  });
+
+  it('walks round to line the wall up when the foe stands idle behind it but off to one side', () => {
+    const out = new FighterBrain().think(view({ wall: { x: 3, y: 0 }, target: { x: 3, y: 6 }, self: { x: 3, y: 2 } }));
+    expect(out.melee).toBe(false);
+    // The line-up spot is on the near side of the wall straight back from the foe (below it, away from him).
+    expect(out.move.y).toBeLessThan(-0.5);
+  });
+
+  it('strikes once it has lined up, with the foe straight beyond the wall', () => {
+    const out = new FighterBrain().think(
+      view({ wall: { x: 3, y: 0 }, target: { x: 3, y: 6 }, self: { x: 3, y: -0.9 } }),
+    );
+    expect(out.melee).toBe(true);
+  });
+});

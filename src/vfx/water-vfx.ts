@@ -32,31 +32,40 @@ function drawRide(f: Graphics, P: Project, layer: WaterLayer, r: SurfRide, at: P
   while (trail.length > TRAIL_POINTS) trail.shift();
   wakes.set(r.casterId, trail);
   const dash = r.phase === 'dash';
-  // The wake: a ribbon that thins toward its tail, wider and brighter during the dash.
-  for (let i = 1; i < trail.length; i++) {
-    const k = i / trail.length;
-    const a = trail[i - 1]!;
-    const b = trail[i]!;
-    f.moveTo(a.x, a.y)
-      .lineTo(b.x, b.y)
-      .stroke({ width: (dash ? 0.9 : 0.6) * k, color: BODY, alpha: 0.5 * k });
-    f.moveTo(a.x, a.y)
-      .lineTo(b.x, b.y)
-      .stroke({ width: (dash ? 0.4 : 0.22) * k, color: FOAM, alpha: 0.6 * k });
+  // The wake: three ribbons side by side that thin toward their tail, wider and brighter during the dash.
+  for (const lane of [-1, 0, 1]) {
+    for (let i = 1; i < trail.length; i++) {
+      const k = i / trail.length;
+      const a = trail[i - 1]!;
+      const b = trail[i]!;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const off = lane * (0.32 + 0.18 * (1 - k)) * (dash ? 1.4 : 1);
+      const ox = (-dy / len) * off;
+      const oy = (dx / len) * off;
+      const wide = lane === 0 ? 1 : 0.6;
+      f.moveTo(a.x + ox, a.y + oy)
+        .lineTo(b.x + ox, b.y + oy)
+        .stroke({ width: (dash ? 0.9 : 0.6) * k * wide, color: BODY, alpha: 0.5 * k });
+      f.moveTo(a.x + ox, a.y + oy)
+        .lineTo(b.x + ox, b.y + oy)
+        .stroke({ width: (dash ? 0.4 : 0.22) * k * wide, color: FOAM, alpha: 0.6 * k });
+    }
   }
-  // The stream under his feet: a disc of water with two travelling ripples and a little spray.
+  // The stream under his feet: a disc of water with five travelling ripples.
   const fast = clamp01(r.speedMps / 12);
   f.ellipse(at.x, at.y, 0.7 + 0.2 * fast, 0.45 + 0.12 * fast).fill({ color: BODY, alpha: 0.55 });
   f.ellipse(at.x, at.y, 0.7 + 0.2 * fast, 0.45 + 0.12 * fast).stroke({ width: 0.04, color: FOAM, alpha: 0.7 });
-  for (let k = 0; k < 2; k++) {
-    const u = (t * 1.6 + k * 0.5) % 1;
-    f.ellipse(at.x, at.y, 0.5 + u * 0.9, 0.32 + u * 0.55).stroke({ width: 0.03, color: LIGHT, alpha: 0.5 * (1 - u) });
+  for (let k = 0; k < 5; k++) {
+    const u = (t * 1.9 + k * 0.2) % 1;
+    f.ellipse(at.x, at.y, 0.5 + u * 1.5, 0.32 + u * 0.9).stroke({ width: 0.035, color: LIGHT, alpha: 0.55 * (1 - u) });
   }
   const g = layer(at, 0.02);
   const head = P(at.x, at.y, 0.1);
-  for (let k = 0; k < 4; k++) {
-    const a = t * 9 + k * 1.57;
-    g.circle(head.x + Math.cos(a) * 0.35, head.y - 0.1 - Math.abs(Math.sin(a * 1.3)) * 0.35, 0.05).fill({
+  for (let k = 0; k < 10; k++) {
+    const a = t * 9 + k * 0.63;
+    g.circle(head.x + Math.cos(a) * 0.5, head.y - 0.1 - Math.abs(Math.sin(a * 1.3)) * 0.35, 0.05).fill({
       color: FOAM,
       alpha: 0.7,
     });
@@ -178,31 +187,62 @@ function drawTide(f: Graphics, P: Project, layer: WaterLayer, w: Tide, t: number
     const b = at(front - 0.1, across + Math.sin(t * 6 + i) * 0.15);
     f.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.05, color: FOAM, alpha: 0.5 });
   }
-  // The crest: a curling wall of water along the front, tallest in the middle, drawn among the fighters so those it has not reached stay in front of it.
+  // The crest: a great curling wave like the wave emoji, a swell rising along the front to a peak that curls over into a hook, with foam teeth along the lip.
+  // Drawn among the fighters so those it has not reached stay in front of it.
   const mid = at(front, 0);
   const g = layer({ x: mid.x, y: mid.y });
-  const steps = 14;
+  const steps = 24;
+  const peakU = 0.45;
+  const crestH = 3.6 * (0.94 + 0.06 * Math.sin(t * 6));
+  const profile = (u: number): number => {
+    const p = (u + 1) / 2;
+    if (p < 0.72) return crestH * Math.sin((p / 0.72) * (Math.PI / 2)) ** 1.4;
+    return crestH * Math.cos(((p - 0.72) / 0.28) * (Math.PI / 2)) ** 0.7;
+  };
   const lower: Point[] = [];
   const upper: Point[] = [];
   for (let i = 0; i <= steps; i++) {
     const u = (i / steps) * 2 - 1;
-    const hgt = (1.3 + 0.9 * (1 - u * u)) * (0.92 + 0.08 * Math.sin(t * 7 + i));
     const p = at(front, u * half);
     lower.push(P(p.x, p.y, 0));
-    const lip = at(front + 0.45 * (1 - u * u), u * half);
-    upper.push(P(lip.x, lip.y, hgt));
+    upper.push(P(p.x, p.y, profile(u)));
   }
-  g.poly([...lower, ...upper.reverse()].flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: 0.88 });
-  g.poly([...lower].flatMap((p) => [p.x, p.y])).stroke({ width: 0.05, color: FOAM, alpha: 0.8 });
-  const lip = [...upper].reverse();
-  g.moveTo(lip[0]!.x, lip[0]!.y);
-  for (const p of lip.slice(1)) g.lineTo(p.x, p.y);
-  g.stroke({ width: 0.12, color: FOAM, alpha: 0.95 });
-  for (let i = 0; i < 10; i++) {
+  g.poly([...lower, ...[...upper].reverse()].flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: 0.9 });
+  // Paler bands curving up the face of the wave.
+  for (let k = 1; k <= 3; k++) {
+    const pts: Point[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const u = (i / steps) * 2 - 1;
+      const p = at(front, u * half);
+      pts.push(P(p.x, p.y, profile(u) * (0.2 + 0.2 * k) + Math.sin(t * 4 + i * 0.5 + k) * 0.06));
+    }
+    g.moveTo(pts[0]!.x, pts[0]!.y);
+    for (const q of pts.slice(1)) g.lineTo(q.x, q.y);
+    g.stroke({ width: 0.07, color: LIGHT, alpha: 0.4 });
+  }
+  // The curl: a hook of foam spiralling over from the peak.
+  const peakAt = at(front, peakU * half);
+  const peakZ = profile(peakU);
+  const curl: Point[] = [];
+  for (let i = 0; i <= 14; i++) {
+    const ang = -Math.PI * 0.4 + (i / 14) * Math.PI * 1.55;
+    const rad = 1.15 * (1 - (i / 14) * 0.55);
+    const q = at(front, peakU * half + Math.cos(ang) * rad * 1.1);
+    curl.push(P(q.x, q.y, peakZ - 0.7 + Math.sin(ang) * rad));
+  }
+  g.moveTo(curl[0]!.x, curl[0]!.y);
+  for (const q of curl.slice(1)) g.lineTo(q.x, q.y);
+  g.stroke({ width: 0.2, color: FOAM, alpha: 0.95 });
+  g.moveTo(upper[0]!.x, upper[0]!.y);
+  for (const q of upper.slice(1)) g.lineTo(q.x, q.y);
+  g.stroke({ width: 0.16, color: FOAM, alpha: 0.95 });
+  g.poly(lower.flatMap((p) => [p.x, p.y])).stroke({ width: 0.06, color: FOAM, alpha: 0.8 });
+  // Foam teeth and flying droplets along the lip.
+  for (let i = 0; i < 18; i++) {
     const u = ((i * 0.37 + t * 0.9) % 1) * 2 - 1;
-    const p = at(front + 0.3, u * half);
-    const pt = P(p.x, p.y, 1.6 + Math.sin(t * 8 + i) * 0.4);
-    g.circle(pt.x, pt.y, 0.06).fill({ color: FOAM, alpha: 0.9 });
+    const q = at(front + 0.3, u * half);
+    const pt = P(q.x, q.y, profile(u) * 0.9 + 0.3 + Math.sin(t * 8 + i) * 0.4);
+    g.circle(pt.x, pt.y, 0.08).fill({ color: FOAM, alpha: 0.9 });
   }
 }
 

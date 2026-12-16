@@ -8,7 +8,7 @@
   "moves": [
     {
       "id": "tide-palm",
-      "displayName": "Tide palm strike",
+      "displayName": "Ward-off palm",
       "animationState": "Jab",
       "category": "punch",
       "heavy": false,
@@ -33,12 +33,12 @@
       "sfx": "hit-aquaris-palm",
       "sweep": true,
       "next": {
-        "tap": "tide-reverse-palm"
+        "tap": "tide-cloud"
       }
     },
     {
-      "id": "tide-reverse-palm",
-      "displayName": "Tide reverse palm",
+      "id": "tide-cloud",
+      "displayName": "Cloud hands",
       "animationState": "StraightPunch",
       "category": "punch",
       "heavy": false,
@@ -68,7 +68,7 @@
     },
     {
       "id": "tide-elbow",
-      "displayName": "Tide spinning elbow",
+      "displayName": "Rolling elbow",
       "animationState": "Hook",
       "category": "punch",
       "heavy": false,
@@ -81,7 +81,7 @@
         "reachM": 1.0,
         "radiusM": 0.7
       },
-      "damage": 22,
+      "damage": 24,
       "strength": 260,
       "knockbackMps": 2.2,
       "lungeMps": 0.7,
@@ -93,42 +93,12 @@
       "sfx": "hit-aquaris-elbow",
       "sweep": true,
       "next": {
-        "tap": "tide-sweep"
+        "tap": "tide-push"
       }
     },
     {
-      "id": "tide-sweep",
-      "displayName": "Tide low sweep",
-      "animationState": "RoundhouseKick",
-      "category": "kick",
-      "heavy": false,
-      "aerial": false,
-      "startupS": 0.1,
-      "activeS": 0.08,
-      "recoveryS": 0.22,
-      "cancelAt": 0.35,
-      "hitbox": {
-        "reachM": 1.25,
-        "radiusM": 0.7
-      },
-      "damage": 24,
-      "strength": 280,
-      "knockbackMps": 2.6,
-      "lungeMps": 0.8,
-      "moveFactor": 0.3,
-      "impact": "knuckle-light",
-      "shake": 0.2,
-      "zoomPunch": 0.015,
-      "requires": ["canKick"],
-      "sfx": "hit-aquaris-sweep",
-      "sweep": true,
-      "next": {
-        "tap": "tide-clap"
-      }
-    },
-    {
-      "id": "tide-clap",
-      "displayName": "Tide clap",
+      "id": "tide-push",
+      "displayName": "Tide push",
       "animationState": "HeavyPunch",
       "category": "punch",
       "heavy": true,

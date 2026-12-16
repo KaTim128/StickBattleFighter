@@ -20,7 +20,7 @@ Persistent record of project state. Update after every meaningful piece of work 
 - **Not verified here:** the spinning cut's turn on screen, Rawa's knee jump and Empat Tetak visuals in a browser, real phones, Safari, online players. Rawa strength: about 40 % in the focused matrix (below the 45-55 % band; Empat Tetak damage 20/23/26 made no measurable difference, so it stays at 23); Prismor 51 %. Owner decision needed on whether to buff Rawa elsewhere.
 
 ## Batch 16/12/2026 (3): Aquaris and the Quarrion to Brock rename (TD-292, protocol 56)
-- **Done:** new water fighter Aquaris (Surf with press-again dash, Water Cannon, Water Vortex, Water Orb, Rising Currents, Ocean's Wrath, five-hit tap chain ending in the tide clap, torrent-palm heavy, own idle, strikes, skin, finisher, brain, sounds, icons, VFX); display name Quarrion changed to Brock (internal id `quarrion` kept so saved data applies).
+- **Done:** new water fighter Aquaris (Surf with press-again dash, Water Cannon, Water Vortex, Water Orb, Rising Currents, Ocean's Wrath, four-hit tai chi tap chain (ward-off palm, cloud hands, rolling elbow, tide push knockdown; owner 16/12/2026 follow-up: white robe skin, faster Surf with more waves, bigger Ocean's Wrath wave), torrent-palm heavy, own idle, strikes, skin, finisher, brain, sounds, icons, VFX); display name Quarrion changed to Brock (internal id `quarrion` kept so saved data applies).
 - **Tests:** `aquaris` (new, 12), online ultimates duel with Aquaris, roster, loadout, balance, uniqueness and move-sound unit tests.
 - **Not verified here:** how the water looks and moves in a browser (surf stance and lean, stream, pillars, wave), steering the surf by hand, the Aquaris win rate in the balance matrix, real phones, Safari, online players.
 

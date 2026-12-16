@@ -172,10 +172,11 @@ const COMBO_WINDOW_S = 2.5;
 /** A punch string or heavy not thrown for this long is due at the next chance, seconds. */
 /** Shoving a wall (Brock): the foe must stand this far beyond it, within this cone of the wall's line; how far the wall may be to kick or to step toward. */
 const WALL_KICK_BEHIND_M = 1.2;
-const WALL_KICK_COS = Math.cos((30 * Math.PI) / 180);
+const WALL_KICK_COS = Math.cos((35 * Math.PI) / 180);
 const WALL_KICK_SLACK_M = 0.3; // the wall centre is out in front of it: the blow reaches the near face, so it only needs to be this close
 const WALL_KICK_APPROACH_M = 3.2;
-const WALL_KICK_GAP_S = 1.6;
+const WALL_KICK_LINEUP_M = 7; // how far from its wall Brock will walk round to line the foe up behind it
+const WALL_KICK_GAP_S = 1.2;
 /** Sheltering behind its own wall: how far behind the wall it stands, and how far away the wall can be for it to be worth running to. */
 const SHELTER_BEHIND_M = 1.1;
 const SHELTER_MAX_M = 6;
@@ -885,11 +886,26 @@ export class FighterBrain {
     const ty = t.y - s.y;
     const wd = Math.hypot(wx, wy);
     const td = Math.hypot(tx, ty);
-    if (wd < 0.01 || td < wd + WALL_KICK_BEHIND_M || td > wd + w.pushM) return null;
-    if ((wx * tx + wy * ty) / (wd * td) < WALL_KICK_COS) return null; // the foe must be in line with the wall
-    if (wd <= v.meleeReachM + WALL_KICK_SLACK_M) return 'kick';
-    if (wd <= WALL_KICK_APPROACH_M) return { x: wx / wd, y: wy / wd };
-    return null;
+    if (wd < 0.01) return null;
+    const lined =
+      td >= wd + WALL_KICK_BEHIND_M && td <= wd + w.pushM && (wx * tx + wy * ty) / (wd * td) >= WALL_KICK_COS;
+    if (lined) {
+      if (wd <= v.meleeReachM + WALL_KICK_SLACK_M) return 'kick';
+      if (wd <= WALL_KICK_APPROACH_M) return { x: wx / wd, y: wy / wd };
+      return null;
+    }
+    // The foe is on the far side of the wall but not in line with it: walk round to the spot on this side of the wall straight back from him, so the next
+    // blow sends it at him (whether he stands idle behind it or is firing at it).
+    const fx = t.x - w.x;
+    const fy = t.y - w.y;
+    const fd = Math.hypot(fx, fy);
+    if (fd < WALL_KICK_BEHIND_M || fd > w.pushM || wd > WALL_KICK_LINEUP_M) return null;
+    const back = Math.max(0.6, v.meleeReachM * 0.8);
+    const spot = { x: w.x - (fx / fd) * back, y: w.y - (fy / fd) * back };
+    const sx = spot.x - s.x;
+    const sy = spot.y - s.y;
+    const sd = Math.hypot(sx, sy);
+    return sd > 0.45 ? { x: sx / sd, y: sy / sd } : null;
   }
 
   /**

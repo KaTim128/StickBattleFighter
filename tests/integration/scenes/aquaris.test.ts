@@ -66,7 +66,7 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
     ]);
   });
 
-  it('fights with a five-hit tap chain whose last hit knocks down, and a heavy with its own animation', () => {
+  it('fights with a four-hit tai chi tap chain whose last hit knocks down, and a heavy with its own animation', () => {
     const chain: string[] = [];
     let id: string | undefined = moveset.starters.tap;
     while (id) {
@@ -74,19 +74,27 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
       const m = moveset.moves.find((x) => x.id === id) as { next?: { tap?: string } } | undefined;
       id = m?.next?.tap;
     }
-    expect(chain).toHaveLength(5);
+    expect(chain).toHaveLength(4);
     const hits = chain.map((c) => moveset.moves.find((x) => x.id === c)!);
-    expect(new Set(hits.map((h) => h.animationState)).size).toBe(5);
-    expect(hits[4]!.heavy).toBe(true);
+    expect(new Set(hits.map((h) => h.animationState)).size).toBe(4);
+    expect(hits[3]!.heavy).toBe(true);
     const heavy = moveset.moves.find((x) => x.id === moveset.starters.heavy)!;
-    expect(heavy.animationState).not.toBe(hits[4]!.animationState);
-    expect(heavy.knockbackMps).toBeGreaterThan(hits[4]!.knockbackMps);
+    expect(heavy.animationState).not.toBe(hits[3]!.animationState);
+    expect(heavy.knockbackMps).toBeGreaterThan(hits[3]!.knockbackMps);
+  });
+
+  it('rides fast and calls a big tide (owner follow-up, 16/12/2026)', () => {
+    const surf = KIT.a1.delivery as { speedMps: number };
+    const tide = KIT.ult.delivery as { widthM: number; depthM: number; finish: { damage: number } };
+    expect(surf.speedMps).toBeGreaterThanOrEqual(10);
+    expect(tide.widthM).toBeGreaterThanOrEqual(8);
+    expect(tide.depthM).toBeGreaterThanOrEqual(4);
+    expect(tide.finish.damage).toBeGreaterThanOrEqual(140);
   });
 
   describe('Surf', () => {
     it('circles the opponent at the set distance, and a second press dashes through to the far side and hurts once', async () => {
       const { me, foe, abilities, intents, run, release, hpLost, scenes } = await setup('training-dummy', 6);
-      const start = { x: me.x - foe.x, y: me.y - foe.y };
       release(KIT.a1, { x: foe.x, y: foe.y });
       run(1);
       const ride = abilities.world.water.rideOf(me.name)!;
@@ -94,6 +102,7 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
       expect(Math.hypot(me.x - foe.x, me.y - foe.y)).toBeGreaterThan(2.4);
       expect(Math.hypot(me.x - foe.x, me.y - foe.y)).toBeLessThan(4.4);
       expect(hpLost()).toBe(0);
+      const start = { x: me.x - foe.x, y: me.y - foe.y }; // where the dash begins: the ride has gone round the foe by now
       expect(abilities.tryCast(me, 'a1')).toBeNull(); // the same button again is the dash
       expect(abilities.world.water.rideOf(me.name)!.phase).toBe('dash');
       intents.pressAbility('a1'); // a press during the dash is spent, never a second surf
