@@ -40,6 +40,7 @@ import {
   shrugPose,
   spinPose,
   stalkPose,
+  surfPose,
   swoopPose,
 } from '../../animation/ability-poses';
 import { smoothing } from '../../animation/animator';
@@ -6569,6 +6570,9 @@ export class FightArenaScene implements ArenaScene {
     const tempest = c.isKo ? null : this.abilities?.world.burstState(f.name);
     if (tempest?.id === 'batTempest') pose = batTempestPose(pose, tempest.fired, tempest.sinceS, tempest.gapS);
     if (tempest?.id === 'repulseBlaster') pose = repulsePose(pose, tempest.fired, tempest.sinceS, tempest.gapS);
+    // Aquaris's Surf: the same surfing stance from the first step of the curve to the end of the glide.
+    const surf = c.isKo ? undefined : this.abilities?.world.water.rideOf(f.name);
+    if (surf) pose = surfPose(pose, surf.phase !== 'arc');
     // Gunsmith's machine gun (Machine Gun Rampage): drawn over the wind-up, held while it fires and put away after, the pistols dropped and
     // retrieved either side of it. `gunMg` runs 0..1 in about 0.6 s each way.
     if (f.def.effects.held === 'pistols') {

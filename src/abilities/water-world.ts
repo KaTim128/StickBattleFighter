@@ -34,13 +34,17 @@ export interface SurfRide {
   /** +1 round anticlockwise, -1 clockwise (the player's steering flips it). */
   sign: 1 | -1;
   speedMps: number;
-  phase: 'arc' | 'dash';
+  /** `glide`: the tide carrying him on past the foe after the blow, slowing to a stop. */
+  phase: 'arc' | 'dash' | 'glide';
   /** Angle swept so far round the foe (the half circle), and the last angle seen. */
   swept: number;
   lastAngle: number;
   hitDone: boolean;
   /** Time spent dashing. */
   dashS: number;
+  /** The way the dash was heading when it landed (the glide keeps to it). */
+  glideX: number;
+  glideY: number;
 }
 
 export interface Pillar {
@@ -76,7 +80,9 @@ const norm = (v: Vec2): Vec2 => {
 };
 /** The dash gives up after this long, and carries on this far past the foe after the blow. */
 const DASH_MAX_S = 1.2;
-const DASH_OVERSHOOT_M = 0.9;
+/** After the blow the tide carries him on, its speed dying away at this rate (per second), until it is slower than the stop speed. */
+const GLIDE_DECAY_PER_S = 9;
+const GLIDE_STOP_MPS = 2.5;
 const PILLAR_REACH_PAD_M = 0.15;
 
 export class WaterWorld {
@@ -150,6 +156,8 @@ export class WaterWorld {
       lastAngle: Math.atan2(at.y - foe.y, at.x - foe.x),
       hitDone: false,
       dashS: 0,
+      glideX: 0,
+      glideY: 0,
     });
     host.emit({ kind: 'cast', ability: def.id, look: def.look, vfx: def.vfx, sfx: def.sfx.cast, x: at.x, y: at.y });
     return true;
@@ -171,6 +179,16 @@ export class WaterWorld {
   }
 
   private stepRide(r: SurfRide, dtS: number, host: AbilityHost): boolean {
+    if (r.phase === 'glide') {
+      // After the knockdown he is not stopped dead: the tide runs on a short way and settles beside the foe.
+      r.speedMps *= Math.exp(-GLIDE_DECAY_PER_S * dtS);
+      if (r.speedMps < GLIDE_STOP_MPS) {
+        this.endRide(r, host);
+        return true;
+      }
+      host.drive(r.casterId, { x: r.glideX * r.speedMps, y: r.glideY * r.speedMps }, 0);
+      return false;
+    }
     const foe = host.fighters().find((f) => f.id === r.targetId);
     const me = host.fighters().find((f) => f.id === r.casterId);
     if (!foe?.hittable || !me?.hittable) {
@@ -227,6 +245,12 @@ export class WaterWorld {
     if (!r.hitDone && dist <= d.dash.hitRadiusM + foe.radiusM) {
       r.hitDone = true;
       const dir = norm({ x: foe.x - me.x, y: foe.y - me.y });
+      // The tide sweeps on past him, bending away to the side he was circling so his body never shoves the fallen foe.
+      const gx = dir.x * 0.3 - dir.y * r.sign * 0.95;
+      const gy = dir.y * 0.3 + dir.x * r.sign * 0.95;
+      const gl = Math.hypot(gx, gy) || 1;
+      r.glideX = gx / gl;
+      r.glideY = gy / gl;
       this.hit(host, r.casterId, foe.id, r.def.payload, dir, r.def.look?.hitFlash, r.def.id, r.def);
       host.emit({
         kind: 'impact',
@@ -236,12 +260,16 @@ export class WaterWorld {
         sfx: r.def.sfx.impact,
         x: foe.x,
         y: foe.y,
-        radiusM: 1.5,
+        radiusM: 2.2,
         dirX: dir.x,
         dirY: dir.y,
       });
     }
-    if (r.dashS >= DASH_MAX_S || (r.hitDone && dist >= d.dash.hitRadiusM + foe.radiusM + DASH_OVERSHOOT_M)) {
+    if (r.hitDone) {
+      r.phase = 'glide';
+      return false;
+    }
+    if (r.dashS >= DASH_MAX_S) {
       this.endRide(r, host);
       return true;
     }

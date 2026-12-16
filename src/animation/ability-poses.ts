@@ -2838,6 +2838,22 @@ export function stalkPose(base: Pose, amount: number): Pose {
   return blendPose(base, crouch, Math.min(1, Math.max(0, amount)));
 }
 
+/**
+ * Aquaris on the surf (owner, 16/12/2026): a low, wide surfing stance held for the whole ride, knees bent, leaning into the way he is going, the lead
+ * arm out ahead and the rear arm thrown back for balance. During the dash he crouches lower and leans further forward.
+ */
+export function surfPose(base: Pose, dashing: boolean): Pose {
+  return {
+    ...base,
+    lean: deg(dashing ? -26 : -14),
+    head: deg(dashing ? 14 : 6),
+    armFront: limb(dashing ? 88 : 62, dashing ? 14 : 24),
+    armBack: limb(dashing ? -52 : -34, 20),
+    legFront: limb(dashing ? 52 : 40, -92),
+    legBack: limb(dashing ? -26 : -18, -78),
+  };
+}
+
 /** Abilities with an animation (tests check every kit ability has one). */
 export function hasAbilityPose(abilityId: string): boolean {
   if (INK_DRAWING[abilityId] || abilityId === 'inkSlash') return true;

@@ -31,7 +31,7 @@ function drawRide(f: Graphics, P: Project, layer: WaterLayer, r: SurfRide, at: P
   if (!last || Math.hypot(last.x - at.x, last.y - at.y) > 0.12) trail.push({ x: at.x, y: at.y });
   while (trail.length > TRAIL_POINTS) trail.shift();
   wakes.set(r.casterId, trail);
-  const dash = r.phase === 'dash';
+  const dash = r.phase !== 'arc';
   // The wake: three ribbons side by side that thin toward their tail, wider and brighter during the dash.
   for (const lane of [-1, 0, 1]) {
     for (let i = 1; i < trail.length; i++) {
@@ -53,13 +53,63 @@ function drawRide(f: Graphics, P: Project, layer: WaterLayer, r: SurfRide, at: P
         .stroke({ width: (dash ? 0.4 : 0.22) * k * wide, color: FOAM, alpha: 0.6 * k });
     }
   }
-  // The stream under his feet: a disc of water with five travelling ripples.
+  // The tide under his feet: moving water, not a board. A soft translucent swell that wobbles and tapers to a point behind him, with no hard outline,
+  // layered lighter toward the middle, a rolling crest of foam at the front and flecks and ripples streaming off the back.
   const fast = clamp01(r.speedMps / 12);
-  f.ellipse(at.x, at.y, 0.7 + 0.2 * fast, 0.45 + 0.12 * fast).fill({ color: BODY, alpha: 0.55 });
-  f.ellipse(at.x, at.y, 0.7 + 0.2 * fast, 0.45 + 0.12 * fast).stroke({ width: 0.04, color: FOAM, alpha: 0.7 });
-  for (let k = 0; k < 5; k++) {
-    const u = (t * 1.9 + k * 0.2) % 1;
-    f.ellipse(at.x, at.y, 0.5 + u * 1.5, 0.32 + u * 0.9).stroke({ width: 0.035, color: LIGHT, alpha: 0.55 * (1 - u) });
+  const prev = trail.length > 1 ? trail[trail.length - 2]! : at;
+  const hx = at.x - prev.x;
+  const hy = at.y - prev.y;
+  const hl = Math.hypot(hx, hy);
+  const ux = hl > 1e-4 ? hx / hl : 1;
+  const uy = hl > 1e-4 ? hy / hl : 0;
+  const nx = -uy;
+  const ny = ux;
+  const len = 1.0 + 0.5 * fast;
+  const wid = 0.46 + 0.1 * fast;
+  const pt = (reach: number, side: number) => ({ x: at.x + ux * reach + nx * side, y: at.y + uy * reach + ny * side });
+  for (const [scale, alpha, tone] of [
+    [1.0, 0.34, BODY],
+    [0.74, 0.3, LIGHT],
+  ] as const) {
+    const outline: Point[] = [];
+    const steps = 14;
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps; // 0 front .. 1 tail, down one side
+      const reach = len * scale * (1 - 2 * u);
+      const half = wid * scale * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.1)) ** 0.8;
+      outline.push(pt(reach, half * (1 + 0.14 * Math.sin(t * 9 + k * 1.3))));
+    }
+    for (let k = steps; k >= 0; k--) {
+      const u = k / steps;
+      const reach = len * scale * (1 - 2 * u);
+      const half = wid * scale * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.1)) ** 0.8;
+      outline.push(pt(reach, -half * (1 + 0.14 * Math.sin(t * 9 + k * 1.7 + 2))));
+    }
+    f.poly(outline.flatMap((q) => [q.x, q.y])).fill({ color: tone, alpha });
+  }
+  // The rolling crest: a short curling line of foam across the front, with a second, fainter one behind it.
+  for (const [reach, bend, a] of [
+    [len * 0.62, 0.3, 0.85],
+    [len * 0.2, 0.2, 0.45],
+  ] as const) {
+    const c0 = pt(reach - bend * 0.5, -wid * 0.8);
+    const c1 = pt(reach + bend, 0);
+    const c2 = pt(reach - bend * 0.5, wid * 0.8);
+    f.moveTo(c0.x, c0.y)
+      .quadraticCurveTo(c1.x, c1.y, c2.x, c2.y)
+      .stroke({ width: 0.07, color: FOAM, alpha: a, cap: 'round' });
+  }
+  // Foam flecks sliding back along the swell and ripples spreading off the tail.
+  for (let k = 0; k < 6; k++) {
+    const u = (t * 2.2 + k / 6) % 1;
+    const side = Math.sin(k * 2.4) * wid * 0.6;
+    const fp = pt(len * (0.7 - 1.6 * u), side);
+    f.circle(fp.x, fp.y, 0.05 + 0.03 * (1 - u)).fill({ color: FOAM, alpha: 0.8 * (1 - u) });
+  }
+  for (let k = 0; k < 3; k++) {
+    const u = (t * 2.4 + k / 3) % 1;
+    const rp = pt(-len * (0.5 + u * 0.9), 0);
+    f.ellipse(rp.x, rp.y, 0.22 + u * 0.4, 0.14 + u * 0.24).stroke({ width: 0.03, color: LIGHT, alpha: 0.5 * (1 - u) });
   }
   const g = layer(at, 0.02);
   const head = P(at.x, at.y, 0.1);

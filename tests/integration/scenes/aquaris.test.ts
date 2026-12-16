@@ -130,6 +130,27 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
       scenes.clear();
     });
 
+    it('knocks the opponent down on the spot without pushing him, and the tide runs on a short way and settles beside him', async () => {
+      const { me, foe, abilities, run, release, scenes } = await setup('training-dummy', 6);
+      release(KIT.a1, { x: foe.x, y: foe.y });
+      let downAt: { x: number; y: number } | null = null;
+      let glided = false;
+      for (let i = 0; i < 400; i++) {
+        run(0.02);
+        if (!downAt && foe.combatant.state === 'knockdown') downAt = { x: foe.x, y: foe.y };
+        const ride = abilities.world.water.rideOf(me.name);
+        if (ride?.phase === 'glide') glided = true;
+        if (!ride && downAt) break;
+      }
+      expect(downAt).not.toBeNull();
+      expect(glided).toBe(true);
+      expect(abilities.world.water.rideOf(me.name)).toBeUndefined();
+      // Not pushed or launched: he is still where he fell, and the rider ends within a couple of metres of him.
+      expect(Math.hypot(foe.x - downAt!.x, foe.y - downAt!.y)).toBeLessThan(0.4);
+      expect(Math.hypot(me.x - foe.x, me.y - foe.y)).toBeLessThan(3.2);
+      scenes.clear();
+    });
+
     it('is a ride-then-dash with no second press: the button again while riding starts nothing new', async () => {
       const { me, foe, abilities, run, scenes } = await setup('training-dummy', 6);
       expect(abilities.tryCast(me, 'a1', { x: foe.x, y: foe.y })).toBeNull();
