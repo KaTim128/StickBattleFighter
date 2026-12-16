@@ -1,7 +1,7 @@
 {
   "id": "chronos-ai",
   "attackEveryS": 1.2,
-  "aggression": 0.5,
+  "aggression": 0.6,
   "clashMashRate": 6,
   "settleDecelMps2": 13,
   "reactionS": 0.2

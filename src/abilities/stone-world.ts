@@ -24,6 +24,8 @@ export const ROCK_BURST_S = 0.35;
 /** How long a pillar or fist stays up before it sinks again. */
 export const PILLAR_STAND_S = 0.7;
 export const PILLAR_SINK_S = 0.4;
+/** A standing pillar's solid is this share of its radius across (a square inside the round rock, so a body never snags on a corner it cannot see). */
+const PILLAR_SOLID_K = 0.85;
 /** Height the cannon rocks hang at, metres. */
 export const ROCK_HOVER_M = 1.15;
 /** How long unlaunched cannon rocks take to sink back into the floor when their caster is hit. */
@@ -1006,6 +1008,16 @@ export class StoneWorld {
 
   // ------------------------------------------------------------------ cataclysm
 
+  /** The id of the solid a standing pillar holds in the physics world. */
+  private pillarSolidId(q: Cataclysm, p: StonePillar): string {
+    return `quake:${q.casterId}:${q.def.id}:${q.pillars.indexOf(p)}`;
+  }
+
+  /** A pillar stays a real obstacle from its eruption until it is half sunk (owner, 16/12/2026: nobody walks, or is carried, through a raised mountain). */
+  private dropQuakeSolids(q: Cataclysm, host: AbilityHost): void {
+    for (const p of q.pillars) host.solid?.(this.pillarSolidId(q, p), null);
+  }
+
   private stepQuake(q: Cataclysm, dtS: number, host: AbilityHost): boolean {
     const d = q.spec;
     q.ageS += dtS;
@@ -1060,6 +1072,8 @@ export class StoneWorld {
         }
       }
       if (p.phase !== 'wait') p.phaseS += dtS;
+      if (p.phase === 'erupt' && p.phaseS <= dtS) this.raisePillarSolid(q, p, host);
+      if (p.phase === 'sink' && p.phaseS >= PILLAR_SINK_S * 0.5) host.solid?.(this.pillarSolidId(q, p), null);
       if (p.phase === 'erupt' && p.phaseS >= PILLAR_STAND_S) {
         p.phase = 'sink';
         p.phaseS = 0;
@@ -1067,6 +1081,20 @@ export class StoneWorld {
       if (!(p.phase === 'sink' && p.phaseS >= PILLAR_SINK_S)) alive = true;
     }
     return !alive;
+  }
+
+  /**
+   * The pillar becomes solid where it stands. A body it caught is already struck and thrown; one that was not (it guarded, or is immune) is set down just
+   * outside the rock, so nobody is left inside the solid (as the Ground Step ridge does).
+   */
+  private raisePillarSolid(q: Cataclysm, p: StonePillar, host: AbilityHost): void {
+    const half = p.radiusM * PILLAR_SOLID_K;
+    for (const t of this.enemies(q.casterId, host)) {
+      if (q.pulls.some((u) => u.id === t.id)) continue;
+      const out = norm({ x: t.x - p.x, y: t.y - p.y });
+      if (Math.hypot(t.x - p.x, t.y - p.y) < half + t.radiusM) host.nudge?.(t.id, { x: out.x * 8, y: out.y * 8 });
+    }
+    host.solid?.(this.pillarSolidId(q, p), { x: p.x, y: p.y, halfD: half, halfW: half, angleRad: 0 });
   }
 
   // ------------------------------------------------------------------ the world's step
@@ -1084,7 +1112,10 @@ export class StoneWorld {
     for (let i = this.hands.length - 1; i >= 0; i--)
       if (this.stepHands(this.hands[i]!, dtS, host)) this.hands.splice(i, 1);
     for (let i = this.quakes.length - 1; i >= 0; i--)
-      if (this.stepQuake(this.quakes[i]!, dtS, host)) this.quakes.splice(i, 1);
+      if (this.stepQuake(this.quakes[i]!, dtS, host)) {
+        this.dropQuakeSolids(this.quakes[i]!, host);
+        this.quakes.splice(i, 1);
+      }
   }
 
   /**
@@ -1125,7 +1156,10 @@ export class StoneWorld {
       this.hands.splice(i, 1);
     }
     for (let i = this.quakes.length - 1; i >= 0; i--)
-      if (this.quakes[i]!.casterId === casterId) this.quakes.splice(i, 1);
+      if (this.quakes[i]!.casterId === casterId) {
+        if (host) this.dropQuakeSolids(this.quakes[i]!, host);
+        this.quakes.splice(i, 1);
+      }
   }
 }
 

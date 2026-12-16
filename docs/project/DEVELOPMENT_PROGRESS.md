@@ -16,6 +16,8 @@ Persistent record of project state. Update after every meaningful piece of work 
 ## Batch 15/12/2026 (2): text limits, knockback cap, ability activation while down, Rawa ult (protocol 52)
 See TD-283. Unit and integration tests added (`knockback`, `text-limits`, `problem-field`, `knockdown-interrupts-ability`). Not verified here: real phones, Safari, two real online players.
 
+**Balance, Titan naming, AI settings, shield depth (15/12/2026, TD-287, protocol 53):** Magix nerfed, DX07 and Stacey buffed, Goliath faster, ability names say Titan, AI `reactionS`/`aggression` now drive the brain, Guide note on every AI setting. Checked: focused balance matrix (Magix, DX07) and screenshots of the shield up/down; Stacey/Goliath not measured; phones not checked.
+
 **Rawa and Prismor reworks (15/12/2026, TD-286):** Langkah Payau/Jerat Rawa/Pusaran Sabit animation and knockdowns, Belit Akar (vines) replaces Bisa Bertakung, Crystal Shield replaces Crystal Prison, Shard Blade +25% damage. Tests: `rawa-rework`, `crystal-shield`, `leg-trap`, updated `prismor`, `rawa`. Not yet checked by eye in a browser; real phones not checked.
 
 **Titan Charge resistance (15/12/2026, TD-285):** `momentum` flag, breaker rule in `resolveHit`, Charge retuned (stamina 45, damage 70, cooldown 12 s). Checked: integration test `titan-charge-resistance` (5), balance test fight-length. Next: Magix/DX07/Stamagix buffs, Goliath speed, AI variety, AI Brain explanations, protocol bump.

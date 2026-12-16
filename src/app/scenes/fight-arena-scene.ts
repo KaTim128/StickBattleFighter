@@ -6279,7 +6279,7 @@ export class FightArenaScene implements ArenaScene {
         f.weaponKind = null;
         f.weaponForm = 0;
       }
-      f.view.weapon = f.weaponKind ? { kind: f.weaponKind, form: f.weaponForm } : null;
+      f.view.weapon = f.weaponKind ? { kind: f.weaponKind, form: f.weaponForm, aimY: f.aim.y } : null;
       const strikeId = f.combo.attack?.id;
       f.view.weaponStrike =
         strikeId === 'shard-finale'

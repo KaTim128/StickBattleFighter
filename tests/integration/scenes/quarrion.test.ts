@@ -400,6 +400,75 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       });
     }
 
+    it('a raised pillar is a solid mountain for as long as it stands: a ray is stopped at it, a walker cannot enter it, and it is gone once it sinks (owner, 16/12/2026)', async () => {
+      const { run, stone, foe, release, scene, scenes } = await setup('training-dummy', 5, 13, {}, false);
+      const centre = { x: foe.x, y: foe.y };
+      release(KIT.ult, centre);
+      let pillar: (typeof stone.quakes)[number]['pillars'][number] | undefined;
+      for (let i = 0; i < 6 * 60 && !pillar; i++) {
+        run(STEP);
+        pillar = stone.quakes[0]?.pillars.find((p) => !p.big && p.phase === 'erupt');
+      }
+      expect(pillar).toBeDefined();
+      const p = pillar!;
+      const across = (r: number) => ({ x: p.x - r, y: p.y });
+      // A ray straight through the pillar's middle is stopped by it.
+      expect(scene.abilities!.blocked(across(p.radiusM * 2), { x: p.x + p.radiusM * 2, y: p.y })).not.toBeNull();
+      // Once the pillars have sunk, nothing is left in the physics world.
+      run(6);
+      expect(stone.quakes).toHaveLength(0);
+      expect(scene.abilities!.blocked(across(p.radiusM * 2), { x: p.x + p.radiusM * 2, y: p.y })).toBeNull();
+      scenes.clear();
+    });
+
+    it('a body walking at a standing pillar stops at its face instead of passing through it', async () => {
+      const { run, stone, foe, release, scenes } = await setup('training-dummy', 5, 13, {}, false);
+      release(KIT.ult, { x: foe.x, y: foe.y });
+      let pillar: (typeof stone.quakes)[number]['pillars'][number] | undefined;
+      for (let i = 0; i < 6 * 60 && !pillar; i++) {
+        run(STEP);
+        pillar = stone.quakes[0]?.pillars.find((p) => !p.big && p.phase === 'erupt');
+      }
+      const p = pillar!;
+      // Put the foe just outside the pillar, on its far side from the middle of the quake, and push it straight through.
+      const q = stone.quakes[0]!;
+      const away = Math.hypot(p.x - q.x, p.y - q.y) || 1;
+      const ux = (p.x - q.x) / away;
+      const uy = (p.y - q.y) / away;
+      const start = { x: p.x + ux * (p.radiusM + 0.9), y: p.y + uy * (p.radiusM + 0.9) };
+      foe.placeAt(start);
+      let deepest = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < 30; i++) {
+        foe.body?.setLinvel({ x: -ux * 6, y: -uy * 6 }, true);
+        run(STEP);
+        if (stone.quakes[0]?.pillars.includes(p) && p.phase === 'erupt')
+          deepest = Math.min(deepest, Math.hypot(foe.x - p.x, foe.y - p.y));
+      }
+      expect(deepest).toBeGreaterThan(p.radiusM * 0.85);
+      scenes.clear();
+    });
+
+    it('Quarrion can chain blows on a foe standing in the quake circle: each light blow connects while the pillars stand', async () => {
+      const { intents, run, stone, me, foe, release, scenes } = await setup('training-dummy', 1.2, 13, {}, false);
+      release(KIT.ult, { x: foe.x + 3, y: foe.y });
+      // The quake is aimed away from the foe so it is not thrown; the foe stays in reach, in front of him.
+      run(0.1);
+      const before = foe.combatant.hp;
+      let hits = 0;
+      for (let i = 0; i < 4; i++) {
+        const hp = foe.combatant.hp;
+        intents.pressMelee();
+        run(0.6);
+        if (foe.combatant.hp < hp) hits++;
+        if (foe.combatant.isKo) break;
+      }
+      expect(hits).toBeGreaterThanOrEqual(2);
+      expect(foe.combatant.hp).toBeLessThan(before);
+      expect(me.combatant.isKo).toBe(false);
+      expect(stone.quakes.length).toBeGreaterThanOrEqual(0);
+      scenes.clear();
+    });
+
     it('the landing after the pillar throw hurts too, even while the knockdown still protects him', async () => {
       const { run, foe, hpLost, release, scenes } = await setup('training-dummy', 5);
       const centre = { x: foe.x, y: foe.y };

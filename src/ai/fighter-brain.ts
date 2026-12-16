@@ -21,6 +21,22 @@ const POSTURE_EVERY_S = 0.15;
 /** The first seconds of a fight, before anything has happened. */
 const OPENING_S = 5;
 
+/** The reaction time a fighter's own `reactionS` is measured against: at this value the difficulty's reaction is used as it stands. */
+const REFERENCE_REACTION_S = 0.25;
+/** The aggression most fighters have: at this value the pauses between decisions are the level's own. */
+const TYPICAL_AGGRESSION = 0.6;
+
+/**
+ * The difficulty as this one fighter plays it (owner, 15/12/2026: every AI setting must change the fight). A slower `reactionS` than the reference
+ * stretches the level's reaction time (a ponderous brute), a quicker one shortens it; an `aggression` above the typical 0.6 shortens the pauses between its decisions
+ * (it goes at the foe sooner), a low one lengthens them. Both stay within a band so no setting makes it superhuman or frozen.
+ */
+export function personalDifficulty(base: Difficulty, profile: BrainView['profile']): Difficulty {
+  const reactionK = Math.min(2.5, Math.max(0.4, profile.reactionS / REFERENCE_REACTION_S));
+  const tempoK = Math.min(1.1, Math.max(0.9, 1 - 0.3 * (profile.aggression - TYPICAL_AGGRESSION)));
+  return { ...base, reactionS: base.reactionS * reactionK, tempo: base.tempo * tempoK };
+}
+
 export interface Vec2 {
   readonly x: number;
   readonly y: number;
@@ -194,6 +210,9 @@ export class FighterBrain {
   private detourUntilS = 0;
   private detourDir: Vec2 = { x: 0, y: 0 };
   private detourSide = 1;
+  private personalBase: Difficulty | null = null;
+  private personalFor: BrainView['profile'] | null = null;
+  private personalCached: Difficulty | null = null;
   private strafe = 1;
   private nextWeaveS = 0;
   private channelSeenS = -1;
@@ -239,6 +258,17 @@ export class FighterBrain {
    * Stat, health and opponent awareness (A1, A2, A5), from what a player can see too: both health bars, their sizes and
    * how the fight is going. Smarter tiers only; Easy keeps playing from its design alone.
    */
+
+  /** The difficulty with this fighter's own reaction time and aggression laid on (cached: it only changes with the level or the profile). */
+  private personal(v: BrainView): Difficulty {
+    if (this.personalBase !== v.difficulty || this.personalFor !== v.profile || !this.personalCached) {
+      this.personalBase = v.difficulty;
+      this.personalFor = v.profile;
+      this.personalCached = personalDifficulty(v.difficulty, v.profile);
+    }
+    return this.personalCached;
+  }
+
   private readPosture(v: BrainView): void {
     const now = v.timeS;
     if (now < this.nextPostureS) return;
@@ -404,7 +434,7 @@ export class FighterBrain {
       this.hazardSeenS = now;
       this.hazardBlind = v.random() >= sense; // misses it this time: the lower tiers keep standing there
     }
-    if (this.hazardBlind || now - this.hazardSeenS < v.difficulty.reactionS) return out;
+    if (this.hazardBlind || now - this.hazardSeenS < this.personal(v).reactionS) return out;
     const l = Math.hypot(px, py) || 1;
     out.move = { x: px / l, y: py / l };
     out.sprint = true;
@@ -440,7 +470,7 @@ export class FighterBrain {
     this.lastSeen = { x: t.x, y: t.y, atS: now, vx: t.vx, vy: t.vy };
     // A foe frozen in Time Stop cannot strike, cast or dodge: nothing it is doing is a threat to read (Chronos's Time Stop, owner 04/12/2026).
     const reacting = !t.frozen;
-    const diff = v.difficulty;
+    const diff = this.personal(v);
     const d = v.design;
     this.readPosture(v);
     const dx = t.x - s.x;
@@ -825,7 +855,7 @@ export class FighterBrain {
     punishing: boolean,
   ): { slot: AbilitySlot; tactic: AbilityTactic } | null {
     const d = v.design;
-    const diff = v.difficulty;
+    const diff = this.personal(v);
     const t = v.target!;
     const now = v.timeS;
     const ready = v.abilities.filter((a) => a.ready);

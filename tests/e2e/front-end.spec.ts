@@ -358,7 +358,7 @@ test('loadout (B14): the alternative can replace any of the four; swap buttons o
   if (testInfo.project.name === 'desktop-chromium') await alt.dragTo(slot(2));
   else await slot(2).locator('.fe-ab-swap').click();
   await expect(slot(2)).toContainText('Crushing Strike');
-  await expect(alt).toContainText('Rampage Charge');
+  await expect(alt).toContainText("Titan's Charge");
   // Details only on click: a board with the numbers, which closes.
   await expect(select.locator('.fe-ab-board')).toBeHidden();
   await slot(2).locator('.fe-ab-name').click(); // the name, never the Swap button

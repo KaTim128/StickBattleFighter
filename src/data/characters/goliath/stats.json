@@ -5,8 +5,8 @@
   "staminaRegenPerS": 34,
   "staminaRegenDelayS": 0.8,
   "movement": {
-    "maxSpeedMps": 4.3,
-    "accelMps2": 22,
+    "maxSpeedMps": 4.6,
+    "accelMps2": 30,
     "decelMps2": 28,
     "jumpSpeedMps": 5.4,
     "gravityMps2": 22

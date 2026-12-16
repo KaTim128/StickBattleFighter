@@ -1265,7 +1265,8 @@ export interface PremiumDrawState {
   /** 0..1 Mechanical Upgrade (Geargrind): heavy glowing trim, shoulder launcher mounts and a chest reactor on top of the plates. */
   readonly upgrade?: number;
   /** A crystal weapon grown from his arms (Prismor): which one, and how fully formed (0..1). */
-  readonly weapon?: { readonly kind: string; readonly form: number } | null;
+  /** `aimY` is the screen-vertical part of his aim (up negative): a shield held toward a foe up the screen sits behind him, toward one below it in front. */
+  readonly weapon?: { readonly kind: string; readonly form: number; readonly aimY?: number } | null;
   /** Shard Blade's crystal piercing punch (`finale`) or crystal hammer slam (`hammer`), and how far through it (0..1). */
   readonly weaponStrike?: { readonly kind: 'finale' | 'hammer'; readonly k: number } | null;
   /** 0..1 how fully the crystal armour has grown over his body (Prismor's Crystal Sovereign). */
@@ -1384,6 +1385,9 @@ function band(
   ]).fill({ color: colour, alpha });
 }
 
+/** Aim steeper than this (up the screen) puts the shield behind the body; below it, in front. */
+const SHIELD_BEHIND_AIM_Y = 0.45;
+
 export class PremiumModel {
   private readonly P: PremiumPalette;
 
@@ -1428,6 +1432,8 @@ export class PremiumModel {
       drawInkBack(g, s, this.inkState(), this.skin.ink === 'beast');
     }
     if (this.skin.ink === 'beast') drawBeastTail(g, fire, s, this.inkState());
+    if (this.st.weapon?.kind === 'shield' && (this.st.weapon.aimY ?? 0) < -SHIELD_BEHIND_AIM_Y)
+      this.crystalShield(g, fire, s, 1.05, this.st.weapon.form);
     this.arm(g, fire, s.armBack, true);
     if (s.armBack2) this.arm(g, fire, s.armBack2, true);
     if (this.skin.gauntlets) this.gauntlet(g, fire, s.armBack, true);
@@ -1499,7 +1505,7 @@ export class PremiumModel {
     const wp = this.st.weapon;
     if (wp?.kind === 'fists') this.crystalFists(g, fire, s, wp.form);
     else if (wp?.kind === 'blades') this.shardBlades(g, fire, s, wp.form);
-    else if (wp?.kind === 'shield')
+    else if (wp?.kind === 'shield' && (wp.aimY ?? 0) >= -SHIELD_BEHIND_AIM_Y)
       this.crystalShield(g, fire, s, 1.05, wp.form); // Crystal Shield: the big shield (Sovereign's is the small one)
     else if (wp?.kind === 'sovereign') {
       this.crystalShield(g, fire, s, 0.62, wp.form);
@@ -2027,8 +2033,10 @@ export class PremiumModel {
     const { w, t } = this.st;
     const mid = lerp(s.chest, s.pelvis, 0.45);
     // In front of the body, drawn toward the shield hand when it reaches out, and kept at torso height.
-    const cx = mid.x + 0.3 * size + Math.max(0, hand.x - (mid.x + 0.35)) * 0.7;
-    const cy = mid.y + (hand.y - mid.y) * 0.25;
+    const aimY = Math.max(-1, Math.min(1, this.st.weapon?.aimY ?? 0));
+    // Held toward a foe up or down the screen, it swings across the body and shifts that way; side-on it stands out front.
+    const cx = mid.x + (0.3 * size + Math.max(0, hand.x - (mid.x + 0.35)) * 0.7) * (1 - 0.55 * Math.abs(aimY));
+    const cy = mid.y + (hand.y - mid.y) * 0.25 + aimY * 0.32 * size;
     const k = size * form;
     // Wider than it is thick, so it still reads as a shield from the angled camera.
     const q = (a: number, b: number): Point => ({ x: cx + a * k * 1.7, y: cy + b * k * 1.08 });

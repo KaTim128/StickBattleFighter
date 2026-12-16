@@ -11,7 +11,7 @@ const BRONZE = { deep: 0x2f1d0e, hot: 0x8a5a2b, bright: 0xc89a5c, core: 0xf4e2bd
 const RUST = { deep: 0x3a1c0c, hot: 0x8b3f1c, bright: 0xc2703a, core: 0xf2c79a } as const;
 
 /** His walking speed (m/s): the Barrage moves him 40% faster than this, and tests compare it with Titan's 3.9 and the roster's average. */
-export const GOLIATH_WALK_MPS = 4.3;
+export const GOLIATH_WALK_MPS = 4.6;
 
 /**
  * The ultimate: a blow every 0.25 s for exactly 8 s, alternating fists. Each punch is a medium blow; with an enemy within 1.4 m a blow becomes an

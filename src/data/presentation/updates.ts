@@ -20,6 +20,11 @@ export const UPDATES: readonly UpdateNote[] = [
       'Ordinary blows no longer stop, stun or knock down Titan while he winds up or charges; he still takes the damage. Lightning, a stun and counter abilities still stop him.',
       "To balance it, Titan's Charge now costs more stamina, hits a little lighter and takes longer to come back.",
       "Every other fighter's dash is still stopped by a staggering hit.",
+      'Magix is a little weaker, DX07 and Stacey hit harder, and Goliath walks at a normal speed so he is harder to run from.',
+      "Quarrion's Tectonic Cataclysm pillars are now solid rock while they stand: nobody can walk or be dragged through them, and Quarrion can keep hitting whoever is inside the circle.",
+      "Ability names now say Titan: Titan's Charge and Titan Mode.",
+      'The Crystal Shield now turns with your aim: it sits in front when the foe is below you and behind your body when the foe is above.',
+      "Computer opponents use each fighter's own reaction time and aggression, and every opponent setting in the admin panel has an explanation.",
     ],
   },
   {

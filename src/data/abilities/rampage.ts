@@ -65,7 +65,7 @@ export const RAMPAGE_KIT: AbilityKit = {
   // furniture and stops dead in the first fighter it hits or in a wall, in a collision burst.
   a2: {
     id: 'rampageCharge',
-    name: 'Rampage Charge',
+    name: "Titan's Charge",
     label: 'CHARGE',
     description:
       'Leans in, then charges in a straight line until a wall stops him, smashing through furniture and breakable walls on the way and stopping dead in the first enemy he hits.',
@@ -80,7 +80,7 @@ export const RAMPAGE_KIT: AbilityKit = {
     interruptible: true,
     momentum: true, // ordinary blows cannot stop the charge; lightning, a stun or a counter ability can
     payload: {
-      damage: 70,
+      damage: 64,
       knockbackMps: 11,
       heavy: true,
       strength: 2500,
@@ -221,7 +221,7 @@ export const RAMPAGE_KIT: AbilityKit = {
   // wrapped in a red rage aura with steam pouring off him.
   ult: {
     id: 'rampageMode',
-    name: 'Rampage Mode',
+    name: 'Titan Mode',
     label: 'ULT',
     description:
       'Flies into a rage for {delivery.durationS|secs}: he grows bigger, his roar shoves back anyone close, and he is faster, takes less damage and gets his other abilities back {delivery.cooldownFactor|down}% sooner. Nothing can knock him down or interrupt him while it lasts, and he lifts and throws furniture far faster.',

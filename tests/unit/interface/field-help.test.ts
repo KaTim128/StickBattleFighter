@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AI_FIELDS, BRAIN_FIELDS } from '../../../src/config/field-tables';
 import { helpForField } from '../../../src/interface/field-help';
 
 describe('Guide notes for fighter settings', () => {
@@ -22,5 +23,13 @@ describe('Guide notes for fighter settings', () => {
     expect(helpForField('ab:a3:delivery.fooM', 'Foo (m)')).toMatch(/metres/);
     expect(helpForField('ab:a3:delivery.fooFactor', 'Foo')).toMatch(/multiplier/);
     expect(helpForField('ab:a3:name', 'Name')).toBeNull();
+  });
+  it('every opponent-behaviour and brain setting explains itself, with its range and what raising or lowering does', () => {
+    for (const [p, label] of AI_FIELDS) expect(helpForField(`ai:${p}`, label), p).toMatch(/higher|lower|more|less/i);
+    for (const [p, label] of BRAIN_FIELDS) {
+      const note = helpForField(`brain:${p}`, label);
+      expect(note, p).toBeTruthy();
+      expect(note, p).toMatch(/raise|higher|lower|closest|furthest|below|beyond/i);
+    }
   });
 });

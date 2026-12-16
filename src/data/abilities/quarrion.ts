@@ -166,7 +166,7 @@ const tectonicCataclysm: AbilityDef = {
   name: 'Tectonic Cataclysm',
   label: 'QUAKE',
   description:
-    'Slams both fists into the ground. The floor shakes across a circle {delivery.radiusM|metres} wide at the spot he aimed at, and after {delivery.crackS|secs} {delivery.pillars} stone pillars erupt one after another in rings that leave no part of it untouched, each marked first by a warning ring. Each pillar hits any one enemy once, for {payload.damage} damage, and throws its victims {delivery.liftM|metres} up, and they take {delivery.fallDamage} more when they land. The last, enormous pillar rises in the middle and hits for much more. Anyone who leaves the circle in time is safe.',
+    'Slams both fists into the ground. The floor shakes across a circle {delivery.radiusM|metres} wide at the spot he aimed at, and after {delivery.crackS|secs} {delivery.pillars} stone pillars erupt one after another in rings that leave no part of it untouched, each marked first by a warning ring. Each pillar hits any one enemy once, for {payload.damage} damage, and throws its victims {delivery.liftM|metres} up, and they take {delivery.fallDamage} more when they land. The last, enormous pillar rises in the middle and hits for much more. Every pillar is solid rock while it stands: nobody can walk or be carried through it. Anyone who leaves the circle in time is safe.',
   icon: 'tectonic-cataclysm',
   slot: 'ult',
   staminaCost: 0,

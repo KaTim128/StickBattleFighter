@@ -40,7 +40,7 @@ export const GUNSMITH_KIT: AbilityKit = {
     aimRangeM: 10,
     moveFactor: 0.4,
     interruptible: true,
-    payload: { damage: 9, knockbackMps: 0.4, heavy: false, strength: 160, impact: 'knuckle-light', noFlinch: true },
+    payload: { damage: 11, knockbackMps: 0.4, heavy: false, strength: 160, impact: 'knuckle-light', noFlinch: true },
     delivery: {
       type: 'projectile',
       speedMps: 34,
@@ -75,7 +75,7 @@ export const GUNSMITH_KIT: AbilityKit = {
     interruptible: true,
     // Per pellet: full damage inside 2 m, falling to a fifth at the end of its range (owner, 26/11/2026).
     payload: {
-      damage: 15,
+      damage: 18,
       knockbackMps: 1.2,
       heavy: false,
       strength: 160,
@@ -115,7 +115,7 @@ export const GUNSMITH_KIT: AbilityKit = {
     aimRangeM: 12,
     moveFactor: 0.3,
     interruptible: true,
-    payload: { damage: 46, knockbackMps: 1.5, heavy: false, strength: 300, impact: 'knuckle-light' },
+    payload: { damage: 50, knockbackMps: 1.5, heavy: false, strength: 300, impact: 'knuckle-light' },
     delivery: { type: 'projectile', speedMps: 30, radiusM: 0.2, maxRangeM: 60, bounces: 12, muzzle: PISTOL_MUZZLE },
     vfx: 'ricochet-shot',
     sfx: { cast: 'gun-draw', release: 'gun-ricochet', impact: 'bullet-ping' },
@@ -141,7 +141,7 @@ export const GUNSMITH_KIT: AbilityKit = {
     aimRangeM: 9,
     moveFactor: 0.15,
     interruptible: false,
-    payload: { damage: 16, knockbackMps: 0.8, heavy: false, strength: 160, impact: 'knuckle-light', noFlinch: true },
+    payload: { damage: 19, knockbackMps: 0.8, heavy: false, strength: 160, impact: 'knuckle-light', noFlinch: true },
     delivery: {
       type: 'parry',
       windowS: 1.5,
@@ -173,7 +173,7 @@ export const GUNSMITH_KIT: AbilityKit = {
     moveFactor: 0,
     interruptible: true,
     // One precise round, no scatter: harder than a single Dual Barrage shot (9).
-    payload: { damage: 32, knockbackMps: 1.6, heavy: false, strength: 220, impact: 'knuckle-light', noFlinch: true },
+    payload: { damage: 36, knockbackMps: 1.6, heavy: false, strength: 220, impact: 'knuckle-light', noFlinch: true },
     delivery: {
       type: 'projectile',
       speedMps: 60,
