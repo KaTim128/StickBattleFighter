@@ -13,7 +13,7 @@ import type { AbilityHost, AbilityTarget } from './ability-world';
 type Vec2 = { x: number; y: number };
 
 /**
- * Quarrion's stone (owner, 11/12/2026): the Ground Wall, the Ground Cannons, the Ground Step line, the Seismic Fist, the Boulder Snare and the Tectonic
+ * Brock's stone (owner, 11/12/2026): the Ground Wall, the Ground Cannons, the Ground Step line, the Seismic Fist, the Boulder Snare and the Tectonic
  * Cataclysm. Simulated here and drawn from this state by `src/vfx/stone-vfx.ts`; every hit goes through `AbilityHost.hitFighter`, so stone obeys the
  * shared combat rules. The wall is also a real solid in the physics world (`AbilityHost.solid`), so bodies cannot walk through it.
  */
@@ -292,7 +292,7 @@ export class StoneWorld {
     return l.stopped || l.slabs.length >= l.spec.steps;
   }
 
-  /** Start one of Quarrion's deliveries. Returns false if `def` is not one of them. */
+  /** Start one of Brock's deliveries. Returns false if `def` is not one of them. */
   release(casterId: string, def: AbilityDef, aim: Vec2, host: AbilityHost): boolean {
     this.host = host;
     const d = def.delivery;

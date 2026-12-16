@@ -68,6 +68,7 @@ const MAX_FX_LOG = 60;
 /** Deliveries that move the caster's own body: refused while his legs are held (Crystal Prison). */
 const MOVEMENT_DELIVERIES: ReadonlySet<string> = new Set([
   'dash',
+  'surf',
   'flurry',
   'leap',
   'teleport',
@@ -142,6 +143,8 @@ export class SceneAbilities implements AbilityHost {
     if (c.bound) return 'bound';
     // Crystal Prison: legs held in crystal, so no ability that moves the body.
     if (c.trapped && MOVEMENT_DELIVERIES.has(caster.def(slot).delivery.type)) return 'trapped';
+    // Aquaris's Surf: the same button again during the ride is the dash (and during the dash it is simply spent, never a second surf).
+    if (this.world.water.pressAgain(f.name, caster.def(slot).id, this)) return null;
     // Human Sickle Beyblade: the ultimate button again while it spins winds it down (it is the designated ending action).
     if (slot === 'ult' && this.world.endWhirl(f.name)) return null;
     // The finisher (Voltar's Lightning Execution): the ultimate button again while Overdrive still runs. It ends Overdrive and costs nothing.
@@ -677,7 +680,7 @@ export class SceneAbilities implements AbilityHost {
     this.props?.attract(at, radiusM, strength);
   }
 
-  /** Quarrion's stone walls: the real solid each one is in the physics world (bodies and shots stop against it), moved with it and removed when it falls. */
+  /** Brock's stone walls: the real solid each one is in the physics world (bodies and shots stop against it), moved with it and removed when it falls. */
   private readonly solids = new Map<string, ReturnType<PhysicsWorld['addStaticBox']>>();
 
   solid(id: string, box: { x: number; y: number; halfD: number; halfW: number; angleRad: number } | null): void {
@@ -725,6 +728,11 @@ export class SceneAbilities implements AbilityHost {
   steer(casterId: string, fresh: boolean): Vec2 | null {
     const f = this.byName(casterId);
     return f ? this.steerSource(f, fresh) : null;
+  }
+
+  /** Water Vortex: shots and beams cannot hurt a fighter standing in it (melee still can). */
+  shotWarded(targetId: string): boolean {
+    return this.byName(targetId)?.buff?.shotWard === true;
   }
 
   moveInput(casterId: string): Vec2 | null {

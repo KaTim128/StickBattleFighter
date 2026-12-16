@@ -369,7 +369,7 @@ export class ArenaProps {
   }
 
   /**
-   * Quarrion's sliding Ground Wall meets furniture (owner, 12/12/2026): a movable prop light enough (up to `SHOVE_FULL_KG`) is carried along at the
+   * Brock's sliding Ground Wall meets furniture (owner, 12/12/2026): a movable prop light enough (up to `SHOVE_FULL_KG`) is carried along at the
    * wall's speed; anything heavier or fixed stays put, and comes back (centre and radius) so the wall can break that section away.
    */
   shove(

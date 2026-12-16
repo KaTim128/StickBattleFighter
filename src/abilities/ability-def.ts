@@ -1119,6 +1119,8 @@ export interface StrikeDelivery {
  */
 export interface BuffDelivery {
   readonly type: 'buff';
+  /** Water Vortex (Aquaris): shots, bolts and beams of ability fire cannot hurt him while it lasts (blows and bodies still can). */
+  readonly shotWard?: boolean;
   readonly durationS: number;
   /** Multiplies movement speed (1.15 = 15% faster). */
   readonly speedFactor: number;
@@ -1518,7 +1520,7 @@ export interface RepairDelivery {
 }
 
 /**
- * Ground Wall (Quarrion): a stomp raises a slab of stone `distM` ahead of him, `widthM` wide across his aim. It has its own `hp`, blocks every body but his,
+ * Ground Wall (Brock): a stomp raises a slab of stone `distM` ahead of him, `widthM` wide across his aim. It has its own `hp`, blocks every body but his,
  * stands for `lifeS` and is worn down by anything that hits it. A blow of his own that reaches it shoves it forward at `pushSpeedMps` for up to `pushM`: whoever
  * the front face runs into takes the ability's payload once per push. It crumbles when its hp or its time runs out, or when it meets a wall.
  */
@@ -1535,7 +1537,7 @@ export interface GroundWallDelivery {
 }
 
 /**
- * Ground Cannons (Quarrion): `count` boulders are torn from the floor and hang round him on a ring of `ringM`, rising over `riseS`. After `holdS` they are
+ * Ground Cannons (Brock): `count` boulders are torn from the floor and hang round him on a ring of `ringM`, rising over `riseS`. After `holdS` they are
  * launched one after another, `gapS` apart, each at where the nearest enemy stands at that moment, flying `speedMps` for up to `rangeM`. Each is its own
  * projectile of `radiusM` that bursts on the first body or wall it meets, hitting for the ability's payload.
  */
@@ -1552,7 +1554,7 @@ export interface RockCannonsDelivery {
 }
 
 /**
- * Ground Step (Quarrion): he stays where he is and stamps `steps` times, `stepS` apart. Each stamp heaves up one more peak of a single mountain ridge, `segM`
+ * Ground Step (Brock): he stays where he is and stamps `steps` times, `stepS` apart. Each stamp heaves up one more peak of a single mountain ridge, `segM`
  * further along the straight line toward where he aimed (the first `startM` from him). Every peak's base is `wallM` long (longer than `segM`, so neighbours
  * overlap and the ridge has no gap) and `widthM` across, and each is bigger than the last (`peakScales`). They lean `tiltDeg` toward the enemy. The ridge
  * is one sweeping hit: whoever stands where it rises takes the payload once, is thrown `liftM` up over `liftS` and shoved along the line away from him
@@ -1580,7 +1582,7 @@ export interface GroundStepDelivery {
 }
 
 /**
- * Seismic Fist (Quarrion): the spot he aimed at (at most `rangeM` away) shows a warning ring of `radiusM` for `warnS`; then a stone fist erupts there. Anyone
+ * Seismic Fist (Brock): the spot he aimed at (at most `rangeM` away) shows a warning ring of `radiusM` for `warnS`; then a stone fist erupts there. Anyone
  * inside takes the payload and is thrown `liftM` up over `liftS`, and falls for `fallDamage`.
  */
 export interface StoneFistDelivery {
@@ -1594,7 +1596,7 @@ export interface StoneFistDelivery {
 }
 
 /**
- * Boulder Snare (Quarrion): two stone hands are raised from the floor at the spot he aimed at (within `rangeM`), around where the nearest enemy stood; they
+ * Boulder Snare (Brock): two stone hands are raised from the floor at the spot he aimed at (within `rangeM`), around where the nearest enemy stood; they
  * show a warning for `warnS`, then close on `radiusM`. A body inside when they close is held helpless for `holdS`, taking the payload every `tickS`; the
  * hands then break apart. They never follow: anyone outside the circle when they close is missed.
  */
@@ -1609,7 +1611,7 @@ export interface StoneHandsDelivery {
 }
 
 /**
- * Tectonic Cataclysm (Quarrion's ultimate): both fists slam the ground and the floor cracks outward across a circle of `radiusM` at the spot he aimed at
+ * Tectonic Cataclysm (Brock's ultimate): both fists slam the ground and the floor cracks outward across a circle of `radiusM` at the spot he aimed at
  * (within `rangeM`). After `crackS` the first of `pillars` stone pillars erupts, one every `gapS`, in rings spaced so that no spot in the circle lies outside every pillar's reach, in a random order (a
  * warning ring `warnS` before each); the last, central pillar is a huge one of `finalRadiusM` that follows `finalS` after the rest. Each pillar hits for the
  * ability's payload and throws what it catches up `liftM` over `liftS` (falling for `fallDamage`); the final one hits for `finalDamageFactor` times as much.
@@ -1631,7 +1633,58 @@ export interface CataclysmDelivery {
   readonly fallDamage: number;
 }
 
+/**
+ * Surf (Aquaris, owner 16/12/2026): a stream of water rises under his feet and he rides it round the nearest enemy at about `orbitM`, for at most
+ * `durationS`. The player steers the circle (left and right round it, in and out a little). The ability button pressed again inside that time sends him
+ * along the circle at `dash.speedMps` to the opposite side of the enemy, hurting whoever he touches on the way (`payload`); left alone, the surf just
+ * ends. It cannot be restarted by the second press.
+ */
+export interface SurfDelivery {
+  readonly type: 'surf';
+  readonly durationS: number;
+  readonly orbitM: number;
+  /** Riding speed along the circle, metres per second, and how quickly it follows the steering. */
+  readonly speedMps: number;
+  readonly accelMps2: number;
+  readonly dash: { readonly speedMps: number; readonly hitRadiusM: number };
+}
+
+/**
+ * Rising Currents (Aquaris, owner 16/12/2026): `count` water pillars, one after another every `staggerS`, at spots spread round the nearest enemy (within
+ * `spreadM`, apart from each other). The floor ripples for `warnS`, then the pillar erupts and stands for `lifeS`. Anyone it touches (while it erupts, or
+ * walks or is thrown into it later) takes the payload and is thrown up (`lift`), once per pillar per opponent; the fall hurts.
+ */
+export interface PillarsDelivery {
+  readonly type: 'pillars';
+  readonly count: number;
+  readonly radiusM: number;
+  readonly warnS: number;
+  readonly staggerS: number;
+  readonly spreadM: number;
+  readonly lifeS: number;
+  readonly lift: { readonly liftS: number; readonly liftM: number; readonly fallDamage: number };
+}
+
+/**
+ * Ocean's Wrath (Aquaris, owner 16/12/2026): a wave `widthM` wide and `depthM` deep rolls out along the aim at `speedMps` for `rangeM`. Every `tickS` each
+ * enemy inside it takes the payload (a moderate hit that does not stun) and is carried along with the current at `carryMps`; the last metre of its run
+ * lands `finish`, which knocks down. Anyone who dodges or steps out of its path is missed.
+ */
+export interface TideDelivery {
+  readonly type: 'tide';
+  readonly speedMps: number;
+  readonly rangeM: number;
+  readonly widthM: number;
+  readonly depthM: number;
+  readonly tickS: number;
+  readonly carryMps: number;
+  readonly finish: AbilityPayload;
+}
+
 export type Delivery =
+  | SurfDelivery
+  | PillarsDelivery
+  | TideDelivery
   | GroundWallDelivery
   | RockCannonsDelivery
   | GroundStepDelivery

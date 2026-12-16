@@ -1,0 +1,430 @@
+import type { AbilityDef, AbilityPayload, PillarsDelivery, SurfDelivery, TideDelivery } from './ability-def';
+import type { AbilityHost, AbilityTarget, Vec2 } from './ability-world';
+
+/**
+ * Aquaris's water (owner 16/12/2026): Surf (ride a stream round the foe, press again to dash through), Rising Currents (water pillars that throw
+ * the foe up) and Ocean's Wrath (a wave that carries the foe and ends in a knockdown). Every blow goes through the shared `hit`, so dodges, guards,
+ * walls and recovery states behave as for any ability.
+ */
+type HitFn = (
+  host: AbilityHost,
+  casterId: string,
+  targetId: string,
+  payload: AbilityPayload,
+  dir: Vec2,
+  hitFlash?: number,
+  abilityId?: string,
+  def?: AbilityDef,
+) => boolean;
+type LiftFn = (
+  casterId: string,
+  def: AbilityDef,
+  dir: Vec2,
+  f: AbilityTarget,
+  spec: PillarsDelivery['lift'],
+  host: AbilityHost,
+) => void;
+
+export interface SurfRide {
+  readonly casterId: string;
+  readonly targetId: string;
+  readonly def: AbilityDef;
+  readonly spec: SurfDelivery;
+  ageS: number;
+  /** +1 round anticlockwise, -1 clockwise (the player's steering flips it). */
+  sign: 1 | -1;
+  speedMps: number;
+  phase: 'ride' | 'dash';
+  /** Angle swept so far in the dash, and the angle it started at. */
+  swept: number;
+  startAngle: number;
+  hitDone: boolean;
+}
+
+export interface Pillar {
+  readonly id: string;
+  readonly casterId: string;
+  readonly def: AbilityDef;
+  readonly spec: PillarsDelivery;
+  readonly x: number;
+  readonly y: number;
+  /** Time until the ripple starts, then the age since it did. */
+  delayS: number;
+  ageS: number;
+  erupted: boolean;
+  readonly hitIds: Set<string>;
+}
+
+export interface Tide {
+  readonly casterId: string;
+  readonly def: AbilityDef;
+  readonly spec: TideDelivery;
+  readonly x0: number;
+  readonly y0: number;
+  readonly dir: Vec2;
+  /** How far the front has run. */
+  frontM: number;
+  tickLeftS: number;
+  readonly carried: Set<string>;
+}
+
+const norm = (v: Vec2): Vec2 => {
+  const l = Math.hypot(v.x, v.y);
+  return l < 1e-6 ? { x: 1, y: 0 } : { x: v.x / l, y: v.y / l };
+};
+/** How near the dash path comes to the foe's centre at the middle of the arc (metres). */
+const DASH_CLOSEST_M = 0.7;
+const PILLAR_REACH_PAD_M = 0.15;
+
+export class WaterWorld {
+  readonly rides: SurfRide[] = [];
+  readonly pillars: Pillar[] = [];
+  readonly tides: Tide[] = [];
+  private seq = 0;
+
+  constructor(
+    private readonly nearest: (casterId: string, at: Vec2, rangeM: number, host: AbilityHost) => AbilityTarget | null,
+    private readonly friendly: (f: AbilityTarget, casterId: string, host: AbilityHost) => boolean,
+    private readonly hit: HitFn,
+    private readonly lift: LiftFn,
+    private readonly rng: () => number,
+  ) {}
+
+  runningIds(casterId: string): string[] {
+    const ids = new Set<string>();
+    for (const r of this.rides) if (r.casterId === casterId) ids.add(r.def.id);
+    for (const p of this.pillars) if (p.casterId === casterId) ids.add(p.def.id);
+    for (const t of this.tides) if (t.casterId === casterId) ids.add(t.def.id);
+    return [...ids];
+  }
+
+  clearOf(casterId: string): void {
+    for (let i = this.rides.length - 1; i >= 0; i--) if (this.rides[i]!.casterId === casterId) this.rides.splice(i, 1);
+    for (let i = this.pillars.length - 1; i >= 0; i--)
+      if (this.pillars[i]!.casterId === casterId) this.pillars.splice(i, 1);
+    for (let i = this.tides.length - 1; i >= 0; i--) if (this.tides[i]!.casterId === casterId) this.tides.splice(i, 1);
+  }
+
+  /** The surf this caster is riding or dashing (presentation and the press-again check). */
+  rideOf(casterId: string): SurfRide | undefined {
+    return this.rides.find((r) => r.casterId === casterId);
+  }
+
+  /**
+   * The ability button pressed again: the ride becomes the dash. True when the press belongs to the surf (it is spent either way, so a press during
+   * the dash never starts a new surf).
+   */
+  pressAgain(casterId: string, abilityId: string, host: AbilityHost): boolean {
+    const r = this.rideOf(casterId);
+    if (!r || r.def.id !== abilityId) return false;
+    if (r.phase === 'ride') {
+      const foe = host.fighters().find((f) => f.id === r.targetId);
+      const at = host.position(casterId);
+      r.phase = 'dash';
+      r.swept = 0;
+      r.startAngle = foe ? Math.atan2(at.y - foe.y, at.x - foe.x) : 0;
+    }
+    return true;
+  }
+
+  release(casterId: string, def: AbilityDef, aim: Vec2, host: AbilityHost): boolean {
+    const d = def.delivery;
+    if (d.type === 'surf') return this.startSurf(casterId, def, d, host);
+    if (d.type === 'pillars') return this.startPillars(casterId, def, d, aim, host);
+    if (d.type === 'tide') return this.startTide(casterId, def, d, aim, host);
+    return false;
+  }
+
+  update(dtS: number, host: AbilityHost): void {
+    for (let i = this.rides.length - 1; i >= 0; i--)
+      if (this.stepRide(this.rides[i]!, dtS, host)) this.rides.splice(i, 1);
+    for (let i = this.pillars.length - 1; i >= 0; i--)
+      if (this.stepPillar(this.pillars[i]!, dtS, host)) this.pillars.splice(i, 1);
+    for (let i = this.tides.length - 1; i >= 0; i--)
+      if (this.stepTide(this.tides[i]!, dtS, host)) this.tides.splice(i, 1);
+  }
+
+  // ---- Surf ------------------------------------------------------------------------------------------------------------------------------
+
+  private startSurf(casterId: string, def: AbilityDef, d: SurfDelivery, host: AbilityHost): boolean {
+    const at = host.position(casterId);
+    const foe = this.nearest(casterId, at, 30, host);
+    if (!foe) return false;
+    this.clearOf(casterId);
+    this.rides.push({
+      casterId,
+      targetId: foe.id,
+      def,
+      spec: d,
+      ageS: 0,
+      sign: 1,
+      speedMps: 0,
+      phase: 'ride',
+      swept: 0,
+      startAngle: 0,
+      hitDone: false,
+    });
+    host.emit({ kind: 'cast', ability: def.id, look: def.look, vfx: def.vfx, sfx: def.sfx.cast, x: at.x, y: at.y });
+    return true;
+  }
+
+  private endRide(r: SurfRide, host: AbilityHost): void {
+    host.drive(r.casterId, null, 0);
+    const at = host.position(r.casterId);
+    host.emit({
+      kind: 'impact',
+      ability: r.def.id,
+      look: r.def.look,
+      vfx: 'surf-end',
+      sfx: r.def.sfx.impact,
+      x: at.x,
+      y: at.y,
+      radiusM: 1.4,
+    });
+  }
+
+  private stepRide(r: SurfRide, dtS: number, host: AbilityHost): boolean {
+    const foe = host.fighters().find((f) => f.id === r.targetId);
+    const me = host.fighters().find((f) => f.id === r.casterId);
+    if (!foe?.hittable || !me?.hittable) {
+      host.drive(r.casterId, null, 0);
+      return true;
+    }
+    const d = r.spec;
+    const rx = me.x - foe.x;
+    const ry = me.y - foe.y;
+    const dist = Math.hypot(rx, ry) || 1;
+    host.face?.(r.casterId, { x: -rx / dist, y: -ry / dist });
+    if (r.phase === 'ride') {
+      r.ageS += dtS;
+      if (r.ageS >= d.durationS) {
+        this.endRide(r, host);
+        return true;
+      }
+      // Steering: pushing along the circle sets the way round; the speed builds up and the radius is held.
+      const tx = -ry / dist;
+      const ty = rx / dist;
+      const input = host.moveInput?.(r.casterId);
+      if (input) {
+        const along = input.x * tx + input.y * ty;
+        if (Math.abs(along) > 0.35) r.sign = along > 0 ? 1 : -1;
+      }
+      r.speedMps = Math.min(d.speedMps, r.speedMps + d.accelMps2 * dtS);
+      const radial = (d.orbitM - dist) * 3;
+      host.drive(
+        r.casterId,
+        {
+          x: tx * r.sign * r.speedMps + (rx / dist) * radial,
+          y: ty * r.sign * r.speedMps + (ry / dist) * radial,
+        },
+        0,
+      );
+      return false;
+    }
+    // The dash: swept round to the far side along a path that swings in past the foe, faster as it goes.
+    r.speedMps = Math.min(d.dash.speedMps, r.speedMps + d.accelMps2 * 3 * dtS);
+    const sweep = (Math.max(r.speedMps, d.speedMps) / d.orbitM) * dtS;
+    r.swept = Math.min(Math.PI, r.swept + sweep);
+    const p = r.swept / Math.PI;
+    const radius = d.orbitM - (d.orbitM - DASH_CLOSEST_M) * Math.sin(Math.PI * p);
+    const a = r.startAngle + r.sign * r.swept;
+    const tx = foe.x + Math.cos(a) * radius;
+    const ty = foe.y + Math.sin(a) * radius;
+    const vx = (tx - me.x) / dtS;
+    const vy = (ty - me.y) / dtS;
+    const cap = d.dash.speedMps * 1.6;
+    const vl = Math.hypot(vx, vy);
+    const k = vl > cap ? cap / vl : 1;
+    host.drive(r.casterId, { x: vx * k, y: vy * k }, 0);
+    if (!r.hitDone && dist <= d.dash.hitRadiusM + foe.radiusM) {
+      r.hitDone = true;
+      const dir = norm({ x: foe.x - me.x, y: foe.y - me.y });
+      this.hit(host, r.casterId, foe.id, r.def.payload, dir, r.def.look?.hitFlash, r.def.id, r.def);
+      host.emit({
+        kind: 'impact',
+        ability: r.def.id,
+        look: r.def.look,
+        vfx: r.def.vfx,
+        sfx: r.def.sfx.impact,
+        x: foe.x,
+        y: foe.y,
+        radiusM: 1.5,
+        dirX: dir.x,
+        dirY: dir.y,
+      });
+    }
+    if (r.swept >= Math.PI) {
+      this.endRide(r, host);
+      return true;
+    }
+    return false;
+  }
+
+  // ---- Rising Currents -------------------------------------------------------------------------------------------------------------------
+
+  private startPillars(casterId: string, def: AbilityDef, d: PillarsDelivery, aim: Vec2, host: AbilityHost): boolean {
+    const at = host.position(casterId);
+    const foe = this.nearest(casterId, at, 30, host);
+    const centre = foe ? { x: foe.x, y: foe.y } : aim;
+    const off = this.rng() * Math.PI * 2;
+    const id = `pillar-${++this.seq}`;
+    let placed = 0;
+    for (let i = 0; i < d.count; i++) {
+      // Spread round the foe, apart from one another; a spot inside a wall or furniture slides inward until it is clear.
+      const a = off + (i / d.count) * Math.PI * 2;
+      // The first erupts right where he stands (the ripple warns him); the rest ring him, close enough to catch him as he is thrown or knocked about.
+      let r = i === 0 ? 0 : d.spreadM;
+      let x = centre.x + Math.cos(a) * r;
+      let y = centre.y + Math.sin(a) * r;
+      while (host.standable && !host.standable({ x, y }, true) && r > d.radiusM * 0.6) {
+        r = Math.max(d.radiusM * 0.6, r * 0.8);
+        x = centre.x + Math.cos(a) * r;
+        y = centre.y + Math.sin(a) * r;
+      }
+      if (host.standable && !host.standable({ x, y }, true)) continue;
+      this.pillars.push({
+        id: `${id}-${i}`,
+        casterId,
+        def,
+        spec: d,
+        x,
+        y,
+        delayS: placed * d.staggerS,
+        ageS: 0,
+        erupted: false,
+        hitIds: new Set(),
+      });
+      placed++;
+    }
+    host.emit({ kind: 'cast', ability: def.id, look: def.look, vfx: def.vfx, sfx: def.sfx.cast, x: at.x, y: at.y });
+    return placed > 0;
+  }
+
+  private stepPillar(p: Pillar, dtS: number, host: AbilityHost): boolean {
+    const d = p.spec;
+    if (p.delayS > 0) {
+      p.delayS -= dtS;
+      if (p.delayS > 0) return false;
+      p.ageS = -p.delayS; // carry the overshoot
+      host.emit({
+        kind: 'telegraph',
+        ability: p.def.id,
+        look: p.def.look,
+        vfx: 'water-ripple',
+        sfx: 'water-ripple',
+        x: p.x,
+        y: p.y,
+        radiusM: d.radiusM,
+      });
+      p.delayS = 0;
+      return false;
+    }
+    p.ageS += dtS;
+    if (!p.erupted) {
+      if (p.ageS < d.warnS) return false;
+      p.erupted = true;
+      host.emit({
+        kind: 'impact',
+        ability: p.def.id,
+        look: p.def.look,
+        vfx: p.def.vfx,
+        sfx: p.def.sfx.impact,
+        x: p.x,
+        y: p.y,
+        radiusM: d.radiusM,
+      });
+    }
+    if (p.ageS >= d.warnS + d.lifeS) {
+      host.emit({
+        kind: 'impact',
+        ability: p.def.id,
+        look: p.def.look,
+        vfx: 'pillar-fall',
+        sfx: 'pillar-fall',
+        x: p.x,
+        y: p.y,
+        radiusM: d.radiusM,
+      });
+      return true;
+    }
+    for (const f of host.fighters()) {
+      if (!f.hittable || this.friendly(f, p.casterId, host) || p.hitIds.has(f.id)) continue;
+      if (Math.hypot(f.x - p.x, f.y - p.y) > d.radiusM + f.radiusM + PILLAR_REACH_PAD_M) continue;
+      const dir = norm({ x: f.x - p.x, y: f.y - p.y });
+      if (!this.hit(host, p.casterId, f.id, p.def.payload, dir, p.def.look?.hitFlash, p.def.id, p.def)) continue;
+      p.hitIds.add(f.id); // once per pillar per opponent, however long it stands
+      this.lift(p.casterId, p.def, dir, f, d.lift, host);
+    }
+    return false;
+  }
+
+  // ---- Ocean's Wrath ---------------------------------------------------------------------------------------------------------------------
+
+  private startTide(casterId: string, def: AbilityDef, d: TideDelivery, aim: Vec2, host: AbilityHost): boolean {
+    const at = host.position(casterId);
+    const dir = norm({ x: aim.x - at.x, y: aim.y - at.y });
+    host.face?.(casterId, dir);
+    this.tides.push({
+      casterId,
+      def,
+      spec: d,
+      x0: at.x,
+      y0: at.y,
+      dir,
+      frontM: 0,
+      tickLeftS: d.tickS,
+      carried: new Set(),
+    });
+    host.emit({ kind: 'cast', ability: def.id, look: def.look, vfx: def.vfx, sfx: def.sfx.cast, x: at.x, y: at.y });
+    return true;
+  }
+
+  private inside(t: Tide, f: AbilityTarget): boolean {
+    const rx = f.x - t.x0;
+    const ry = f.y - t.y0;
+    const along = rx * t.dir.x + ry * t.dir.y;
+    const across = -rx * t.dir.y + ry * t.dir.x;
+    return (
+      along <= t.frontM + f.radiusM &&
+      along >= t.frontM - t.spec.depthM - f.radiusM &&
+      Math.abs(across) <= t.spec.widthM / 2 + f.radiusM
+    );
+  }
+
+  private stepTide(t: Tide, dtS: number, host: AbilityHost): boolean {
+    const d = t.spec;
+    const from = { x: t.x0 + t.dir.x * t.frontM, y: t.y0 + t.dir.y * t.frontM };
+    t.frontM = Math.min(d.rangeM, t.frontM + d.speedMps * dtS);
+    const to = { x: t.x0 + t.dir.x * t.frontM, y: t.y0 + t.dir.y * t.frontM };
+    const stopped = host.blocked(from, to, false) !== null;
+    const end = stopped || t.frontM >= d.rangeM;
+    const now = new Set<string>();
+    t.tickLeftS -= dtS;
+    const tick = t.tickLeftS <= 0;
+    if (tick) t.tickLeftS += d.tickS;
+    for (const f of host.fighters()) {
+      if (!f.hittable || this.friendly(f, t.casterId, host) || !this.inside(t, f)) continue;
+      now.add(f.id);
+      if (tick && !end) this.hit(host, t.casterId, f.id, t.def.payload, t.dir, t.def.look?.hitFlash, t.def.id, t.def);
+      if (!end) host.drive(f.id, { x: t.dir.x * d.carryMps, y: t.dir.y * d.carryMps }, 0);
+    }
+    for (const id of t.carried) if (!now.has(id) || end) host.drive(id, null, 0);
+    t.carried.clear();
+    if (!end) for (const id of now) t.carried.add(id);
+    if (!end) return false;
+    for (const id of now) this.hit(host, t.casterId, id, d.finish, t.dir, t.def.look?.hitFlash, t.def.id, t.def);
+    host.emit({
+      kind: 'impact',
+      ability: t.def.id,
+      look: t.def.look,
+      vfx: 'wave-crash',
+      sfx: 'wave-crash',
+      x: to.x,
+      y: to.y,
+      radiusM: d.widthM / 2,
+      dirX: t.dir.x,
+      dirY: t.dir.y,
+    });
+    return true;
+  }
+}

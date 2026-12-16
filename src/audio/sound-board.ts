@@ -543,11 +543,17 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { noise: { dur: 0.8, gain: 0.35, type: 'lowpass', freq: 500, q: 0.8, attack: 0.002 } },
     { tone: { wave: 'sine', f0: 100, f1: 36, dur: 0.7, gain: 0.7, drive: 0.4 } },
   ],
-  // Quarrion's finisher: a grinding crack as the body turns to stone, then a dry crumble.
+  // Brock's finisher: a grinding crack as the body turns to stone, then a dry crumble.
   'fin-petrify': [
     { noise: { dur: 1.4, gain: 0.5, type: 'lowpass', freq: 600, freqEnd: 180, q: 1, attack: 0.1, flutter: 9 } },
     { crackle: { dur: 1.2, gain: 0.6, count: 22 } },
     { tone: { wave: 'sine', f0: 70, f1: 32, dur: 1.0, gain: 0.55, delay: 0.45 } },
+  ],
+  // Aquaris's finisher: a rising rush of water, then a splash.
+  'fin-drown': [
+    { tone: { wave: 'sine', f0: 220, f1: 640, dur: 0.6, gain: 0.3 } },
+    { noise: { dur: 0.9, gain: 0.35, type: 'bandpass', freq: 900, freqEnd: 2600, q: 1.2, attack: 0.1, flutter: 9 } },
+    { noise: { dur: 0.5, gain: 0.3, type: 'highpass', freq: 3000, freqEnd: 6000, q: 1, attack: 0.02, delay: 0.5 } },
   ],
   // Crazella's finisher: a brittle glassy crack, then a soft shimmering burst.
   'fin-heartbreak': [

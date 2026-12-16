@@ -21,6 +21,7 @@ import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
 import { PylonWorld } from './pylon-world';
 import { StoneWorld } from './stone-world';
+import { WaterWorld } from './water-world';
 /**
  * Ability deliveries in the arena (REQ-ABL-1): projectiles, dashes with fire
  * trails, telegraphed rings and leaps. The world owns their motion and timing;
@@ -99,14 +100,14 @@ export interface AbilityHost {
     continuous: boolean,
   ): void;
   /**
-   * Quarrion's Ground Wall: keep (or move, or with null remove) the solid slab that stands for wall `id` in the physics world, turned by `angleRad`,
+   * Brock's Ground Wall: keep (or move, or with null remove) the solid slab that stands for wall `id` in the physics world, turned by `angleRad`,
    * `halfD` deep and `halfW` wide (half extents, metres). Optional.
    */
   solid?(id: string, box: { x: number; y: number; halfD: number; halfW: number; angleRad: number } | null): void;
   /** Fraction 0..1 along the segment where a wall, door or furniture blocks it, or null. `furniture` false: only walls and doors count. */
   blocked(from: Vec2, to: Vec2, furniture?: boolean): number | null;
   /**
-   * Quarrion's Ground Wall meets furniture: every prop inside the oriented box (`x`,`y` centre, `halfD` along `angleRad`, `halfW` across) is shoved
+   * Brock's Ground Wall meets furniture: every prop inside the oriented box (`x`,`y` centre, `halfD` along `angleRad`, `halfW` across) is shoved
    * along `dir`. Light ones are carried along at `speedMps`; the ones too heavy to carry (or fixed) stay and come back as centre and radius, so the
    * wall can break that section away. Optional.
    */
@@ -159,6 +160,8 @@ export interface AbilityHost {
   /** What Crystal Prison needs to know about a fighter: its height off the floor, whether it flies, and how long its legs are still held. Optional. */
   /** Ink Serpent: bind the target (no abilities, attacks, jumps or dodges; walking stays free) for `seconds`; 0 frees it. */
   bind?(targetId: string, seconds: number): void;
+  /** Water Vortex: is this fighter ringed by a vortex that turns shots and beams aside? Optional. */
+  shotWarded?(targetId: string): boolean;
   legTrapState?(targetId: string): { heightM: number; trappedS: number };
   /** Telekinetic Toss: raise the nearest prop within reach where it stands and throw it at the opponent; false if there is none. */
   telekineticToss?(casterId: string, spec: TossDelivery): boolean;
@@ -857,7 +860,7 @@ export class AbilityWorld {
     (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
     () => this.projectiles,
   );
-  /** Quarrion's stone: the wall, the cannon rocks, the step line, the fist, the hands and the cataclysm. */
+  /** Brock's stone: the wall, the cannon rocks, the step line, the fist, the hands and the cataclysm. */
   readonly stone = new StoneWorld(
     (c, at, r, h) => this.nearestEnemy(c, at, r, h),
     (f, c, h) => this.friendly(f, c, h),
@@ -866,6 +869,14 @@ export class AbilityWorld {
   );
   /** Prismor's Crystal Wall: a curved wall of solid crystal that nothing can hurt or move. */
   readonly crystalWalls = new CrystalWallWorld();
+  /** Aquaris's water: Surf, Rising Currents and Ocean's Wrath. */
+  readonly water = new WaterWorld(
+    (c, at, r, h) => this.nearestEnemy(c, at, r, h),
+    (f, c, h) => this.friendly(f, c, h),
+    (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
+    (c, def, dir, f, spec, h) => this.beginLift(c, def, dir, f, { ...spec, immuneS: 0 }, h),
+    () => this.rng(),
+  );
   /** The dice of Crystal Arsenal and the scatter of Shard Volley and Crystal Groundstrike (seedable for tests). */
   constructor(private readonly rng: () => number = Math.random) {}
   /** A lifted target cannot be lifted again until this time (Floating Prison's anti-lock rule), world seconds. */
@@ -956,6 +967,7 @@ export class AbilityWorld {
     for (const id of this.magix.runningIds(casterId)) ids.add(id);
     for (const id of this.stone.runningIds(casterId)) ids.add(id);
     for (const id of this.crystalWalls.runningIds(casterId)) ids.add(id);
+    for (const id of this.water.runningIds(casterId)) ids.add(id);
     for (const id of this.pylons.runningIds(casterId)) ids.add(id);
     for (const t of this.telegraphs) if (t.casterId === casterId) ids.add(t.def.id);
     for (const m of this.marks) if (m.casterId === casterId) ids.add(m.def.id);
@@ -1808,6 +1820,11 @@ export class AbilityWorld {
       case 'masterpiece':
         this.ink.release(casterId, def, aim, host);
         break;
+      case 'surf':
+      case 'pillars':
+      case 'tide':
+        this.water.release(casterId, def, aim, host);
+        break;
       case 'crystalWall':
         this.crystalWalls.release(casterId, def, aim, host);
         break;
@@ -2296,6 +2313,7 @@ export class AbilityWorld {
     this.magix.clearOf(casterId);
     this.stone.clearOf(casterId);
     this.crystalWalls.clearOf(casterId);
+    this.water.clearOf(casterId);
   }
 
   update(dtS: number, host: AbilityHost): void {
@@ -2344,6 +2362,7 @@ export class AbilityWorld {
     this.magix.update(dtS, host);
     this.stone.update(dtS, host);
     this.crystalWalls.update(dtS, host);
+    this.water.update(dtS, host);
     for (let i = this.slideTrail.length - 1; i >= 0; i--) {
       const m = this.slideTrail[i]!;
       m.ageS += dtS;
@@ -2410,6 +2429,11 @@ export class AbilityWorld {
         if (this.friendly(f, p.casterId, host) || !f.hittable) continue;
         if (p.clip && Math.hypot(f.x - p.clip.x, f.y - p.clip.y) > p.clip.radiusM) continue;
         if (segmentDistance(from, to, f) > d.radiusM + f.radiusM) continue;
+        if (host.shotWarded?.(f.id)) {
+          this.wardSplash(p.def, f, from, host);
+          done = true;
+          break;
+        }
         const scaled = p.damageFactor
           ? {
               ...p.def.payload,
@@ -2428,7 +2452,7 @@ export class AbilityWorld {
         done = true;
         break;
       }
-      // A standing stone wall (Quarrion's) takes the shot and wears down.
+      // A standing stone wall (Brock's) takes the shot and wears down.
       if (
         !done &&
         d.type === 'projectile' &&
@@ -2561,6 +2585,23 @@ export class AbilityWorld {
     host.face?.(b.casterId, b.dir);
   }
 
+  /** A shot or beam meets a Water Vortex: it bursts into a splash on the ring's edge, on the side it came from. */
+  private wardSplash(def: AbilityDef, f: AbilityTarget, from: Vec2, host: AbilityHost): void {
+    const dx = from.x - f.x;
+    const dy = from.y - f.y;
+    const l = Math.hypot(dx, dy) || 1;
+    host.emit({
+      kind: 'impact',
+      ability: def.id,
+      look: def.look,
+      vfx: 'vortex-splash',
+      sfx: 'vortex-splash',
+      x: f.x + (dx / l) * (f.radiusM + 0.5),
+      y: f.y + (dy / l) * (f.radiusM + 0.5),
+      radiusM: 0.5,
+    });
+  }
+
   private updateBeams(dtS: number, host: AbilityHost): void {
     for (let i = this.beams.length - 1; i >= 0; i--) {
       const b = this.beams[i];
@@ -2596,6 +2637,10 @@ export class AbilityWorld {
       for (const f of host.fighters()) {
         if (this.friendly(f, b.casterId, host) || !f.hittable) continue;
         if (segmentDistance(b.from, b.to, f) > d.widthM / 2 + f.radiusM) continue;
+        if (host.shotWarded?.(f.id)) {
+          this.wardSplash(b.def, f, caster, host);
+          continue;
+        }
         const dist = Math.hypot(f.x - caster.x, f.y - caster.y);
         const contactS = was.includes(f.id) ? (b.contact.get(f.id) ?? 0) + d.tickS : 0;
         const at = payloadAt(b.def.payload, dist, d.rangeM + BEAM_MUZZLE_M);

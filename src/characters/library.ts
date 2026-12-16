@@ -5,6 +5,13 @@ import aerionCharacter from '../data/characters/aerion/character.json';
 import aerionEffects from '../data/characters/aerion/effects.json';
 import aerionMoveset from '../data/characters/aerion/moveset.json';
 import aerionStats from '../data/characters/aerion/stats.json';
+import aquarisAi from '../data/characters/aquaris/ai.json';
+import aquarisAnimation from '../data/characters/aquaris/animation-profile.json';
+import aquarisAudio from '../data/characters/aquaris/audio.json';
+import aquarisCharacter from '../data/characters/aquaris/character.json';
+import aquarisEffects from '../data/characters/aquaris/effects.json';
+import aquarisMoveset from '../data/characters/aquaris/moveset.json';
+import aquarisStats from '../data/characters/aquaris/stats.json';
 import baseAnimation from '../data/characters/base-stickman/animation-profile.json';
 import baseCharacter from '../data/characters/base-stickman/character.json';
 import baseMoveset from '../data/characters/base-stickman/moveset.json';
@@ -275,6 +282,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotCharacter,
     quarrionCharacter,
     crazellaCharacter,
+    aquarisCharacter,
     gutrotPouncerCharacter,
     halfDeadCharacter,
     gutrotSwarmerCharacter,
@@ -318,6 +326,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotAnimation,
     quarrionAnimation,
     crazellaAnimation,
+    aquarisAnimation,
     ripperAnimation,
     zombieAnimation,
     zombieRunnerAnimation,
@@ -352,6 +361,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotMoveset,
     quarrionMoveset,
     crazellaMoveset,
+    aquarisMoveset,
     gutrotPouncerMoveset,
     halfDeadMoveset,
     gutrotSwarmerMoveset,
@@ -391,6 +401,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotStats,
     quarrionStats,
     crazellaStats,
+    aquarisStats,
     gutrotPouncerStats,
     halfDeadStats,
     gutrotSwarmerStats,
@@ -431,6 +442,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotEffects,
     quarrionEffects,
     crazellaEffects,
+    aquarisEffects,
     gutrotPouncerEffects,
     halfDeadEffects,
     gutrotSwarmerEffects,
@@ -470,6 +482,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotAudio,
     quarrionAudio,
     crazellaAudio,
+    aquarisAudio,
     necroAudio,
     shroudAudio,
     vexorisAudio,
@@ -503,6 +516,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotAi,
     quarrionAi,
     crazellaAi,
+    aquarisAi,
     gutrotPouncerAi,
     halfDeadAi,
     gutrotSwarmerAi,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import profile from '../../../src/data/characters/quarrion/animation-profile.json';
 import moveset from '../../../src/data/characters/quarrion/moveset.json';
 
-describe('Quarrion kung fu strings (owner, 15/12/2026)', () => {
+describe('Brock kung fu strings (owner, 15/12/2026)', () => {
   it('the last tap blow is a backfist with its own animation', () => {
     const last = moveset.moves.find((m) => m.id === 'stone-slam')!;
     expect(last.displayName).toMatch(/backfist/i);

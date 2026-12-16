@@ -2,7 +2,7 @@ import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-
 import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
- * Quarrion's kit (owner, 11/12/2026): a medium earthbender who fights with raised stone. Ground Wall stamps a stone wall up in front of him that he can
+ * Brock's kit (owner, 11/12/2026): a medium earthbender who fights with raised stone. Ground Wall stamps a stone wall up in front of him that he can
  * punch forward; Ground Cannons hang four boulders round him and fire them one by one; Ground Step walks a line of slabs at an enemy while he stands still;
  * Seismic Fist drives a stone fist up under a marked spot; Boulder Snare closes two stone hands round a marked spot; the ultimate, Tectonic Cataclysm, splits
  * the floor and raises pillars across a wide circle. Everything is data (the admin panel edits any number and the descriptions follow). Every attack

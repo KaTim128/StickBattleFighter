@@ -1,0 +1,65 @@
+{
+  "id": "aquaris",
+  "template": "base-stickman",
+  "displayName": "Aquaris",
+  "description": "Aquaris trained at a tidal monastery where the first lesson is that water never fights a wall, it finds the way round. He is an ordinary man in dark blue silks with cyan sashes, but the sea answers his hands: streams to ride, pressure to crush, a pillar to launch a careless foe and a wave to end the lesson. Patient, flowing and relentless, he circles, strikes and flows on.",
+  "characterType": "fighter",
+  "element": "water",
+  "combatStyle": "water-martial-arts",
+  "profiles": {
+    "animation": "aquaris-animation",
+    "moveset": "aquaris-moveset",
+    "stats": "aquaris-stats",
+    "effects": "aquaris-effects",
+    "audio": "aquaris-audio",
+    "ai": "aquaris-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.48,
+      "neck": 0.07,
+      "headRadius": 0.145,
+      "upperArm": 0.28,
+      "foreArm": 0.26,
+      "thigh": 0.375,
+      "shin": 0.375
+    },
+    "colour": "#1d4f9c",
+    "colourBack": "#143a78",
+    "outline": "#06182e",
+    "limbWidthM": 0.075,
+    "outlineWidthM": 0.033
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": true,
+    "canDoubleJump": false,
+    "usesElementalEffects": true,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": false
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Starter fighter."
+  },
+  "abilityKit": "aquaris-kit"
+}

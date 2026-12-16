@@ -6,7 +6,7 @@ import quarrionAnimation from '../../../src/data/characters/quarrion/animation-p
 const BONES = { spine: 0.5, neck: 0.07, headRadius: 0.15, upperArm: 0.29, foreArm: 0.27, thigh: 0.41, shin: 0.41 };
 const deg = (r: number) => (r * 180) / Math.PI;
 
-describe("Quarrion's kung-fu movement (owner, 12/12/2026)", () => {
+describe("Brock's kung-fu movement (owner, 12/12/2026)", () => {
   it('his idle, fighting stance and turn all use the kung-fu style, and every strike clip he names exists', () => {
     expect(idleStyleFor(quarrionAnimation.states.Idle)).toBe('kungfu');
     expect(idleStyleFor(quarrionAnimation.states.FightingStance)).toBe('kungfu');

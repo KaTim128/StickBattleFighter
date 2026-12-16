@@ -45,6 +45,28 @@ const HIDDEN = /(^|\.)(look|palette|smokeColour|hitFlash)(\.|$)/;
 
 /** 1. An ability's own mechanics, by ability id then full path. */
 export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, SettingSpec>>>> = {
+  surf: {
+    'delivery.durationS': s('Surf lasts at most (s)', 0.5, 8, 0.1),
+    'delivery.orbitM': s('Distance kept from the opponent (m)', 1, 10, 0.1),
+    'delivery.speedMps': s('Riding speed (m/s)', 1, 20, 0.5),
+    'delivery.dash.speedMps': s('Dash speed (m/s)', 5, 40, 0.5),
+    'delivery.dash.hitRadiusM': s('Dash contact radius (m)', 0.3, 4, 0.05),
+    'payload.damage': s('Dash damage', 0, 400, 1),
+  },
+  risingCurrents: {
+    'delivery.count': s('Pillars', 1, 8, 1),
+    'delivery.staggerS': s('Gap between eruptions (s)', 0.1, 2, 0.05),
+    'delivery.warnS': s('Ripple before an eruption (s)', 0.2, 2, 0.05),
+    'delivery.lifeS': s('Pillars stand for (s)', 1, 10, 0.1),
+    'delivery.lift.fallDamage': s('Fall damage', 0, 300, 1),
+    'payload.damage': s('Damage of each pillar', 0, 300, 1),
+  },
+  oceansWrath: {
+    'delivery.tickS': s('Time between hits (s)', 0.1, 1.5, 0.05),
+    'delivery.carryMps': s('Carry speed (m/s)', 0, 15, 0.5),
+    'delivery.finish.damage': s('Final blow damage', 0, 400, 1),
+    'payload.damage': s('Damage of each hit', 0, 200, 1),
+  },
   sweetKiss: {
     'delivery.heart.fuseS': s('Heart explodes after (s)', 0.5, 10, 0.1),
     'delivery.heart.radiusM': s('Heart blast radius (m)', 0.5, 8, 0.1),

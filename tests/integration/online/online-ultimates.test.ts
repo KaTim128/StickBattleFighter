@@ -155,8 +155,9 @@ describe('ultimates on every screen at once', () => {
     ['a Duel with Vesper (Bat Tempest, four swarms)', ['vesper', 'inferno']],
     ['a Duel with Aerion (Hailing Light, a raised caster and falling bolts)', ['aerion', 'inferno']],
     ['a Duel with Geargrind (Laser Pylons, two pylons and their lasers)', ['inferno', 'geargrind']],
-    ['a Duel with Quarrion (Tectonic Cataclysm, a wide quake and pillars)', ['quarrion', 'inferno']],
+    ['a Duel with Brock (Tectonic Cataclysm, a wide quake and pillars)', ['quarrion', 'inferno']],
     ['a Duel with Crazella (Ex Boyfriend, a random roster fighter called in)', ['crazella', 'inferno']],
+    ["a Duel with Aquaris (Ocean's Wrath, a wave across the arena)", ['aquaris', 'inferno']],
     ['a 2 vs 2', ['inferno', 'shroud', 'inferno', 'shroud']],
   ] as const) {
     it(`${name}: every seat's ultimate plays on the server and on every phone, together`, async () => {
@@ -195,7 +196,7 @@ describe('ultimates on every screen at once', () => {
     }, 240_000);
   }
 
-  it("Quarrion's quake raises its pillars in the same places on the server and on the other phone", async () => {
+  it("Brock's quake raises its pillars in the same places on the server and on the other phone", async () => {
     const seenAt = { server: [] as string[], phone: [] as string[] };
     const key = (q: { pillars: readonly { x: number; y: number }[] }) =>
       q.pillars.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('|');
@@ -218,7 +219,7 @@ describe('ultimates on every screen at once', () => {
     }
   }, 240_000);
 
-  it("Quarrion's Ground Wall is raised in the same place on the server and on the other phone", async () => {
+  it("Brock's Ground Wall is raised in the same place on the server and on the other phone", async () => {
     const wall = {
       server: null as null | { x: number; y: number; hp: number },
       phone: null as null | { x: number; y: number; hp: number },

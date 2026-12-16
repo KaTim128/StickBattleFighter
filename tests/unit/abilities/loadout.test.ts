@@ -35,6 +35,7 @@ const AI: Record<string, string> = {
   'gutrot-kit': 'gutrot-ai',
   'quarrion-kit': 'quarrion-ai',
   'crazella-kit': 'crazella-ai',
+  'aquaris-kit': 'aquaris-ai',
 };
 
 describe('five abilities, four equipped, any one on the bench (master plan B13, B14)', () => {

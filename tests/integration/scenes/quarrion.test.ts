@@ -15,7 +15,7 @@ const STEP = 1 / 60;
 const GROUND = { airborne: false, falling: false, forward: false };
 const KIT: AbilityKit = QUARRION_KIT;
 
-/** Quarrion in the real fight scene against a chosen opponent, with the scene rendered every frame (so the stone drawer runs too). */
+/** Brock in the real fight scene against a chosen opponent, with the scene rendered every frame (so the stone drawer runs too). */
 async function setup(opponent = 'training-dummy', gap = 7, y = 13, extra: Partial<ArenaLayout> = {}, fightBack = true) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
@@ -47,7 +47,7 @@ async function setup(opponent = 'training-dummy', gap = 7, y = 13, extra: Partia
   return { intents, scene, scenes, run, abilities, stone, me, foe, hpLost, release };
 }
 
-describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
+describe('Brock (owner, 11/12/2026): the earthbender', () => {
   beforeAll(async () => {
     await initPhysics();
   });
@@ -193,7 +193,7 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       scenes.clear();
     });
 
-    it('if Quarrion is hit before the volley has finished, the rocks still waiting sink into the ground and stop firing; rocks already away fly on', async () => {
+    it('if Brock is hit before the volley has finished, the rocks still waiting sink into the ground and stop firing; rocks already away fly on', async () => {
       const { run, stone, me, foe, release, abilities, scenes } = await setup('rampage', 9);
       release(KIT.a2, { x: foe.x, y: foe.y });
       run(0.55);
@@ -212,7 +212,7 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       scenes.clear();
     });
 
-    it('a real blow on Quarrion mid-volley collapses the waiting rocks (the hit path, not just the method)', async () => {
+    it('a real blow on Brock mid-volley collapses the waiting rocks (the hit path, not just the method)', async () => {
       const { run, stone, me, foe, release, scenes } = await setup('training-dummy', 9);
       release(KIT.a2, { x: foe.x, y: foe.y });
       run(0.55);
@@ -448,7 +448,7 @@ describe('Quarrion (owner, 11/12/2026): the earthbender', () => {
       scenes.clear();
     });
 
-    it('Quarrion can chain blows on a foe standing in the quake circle: each light blow connects while the pillars stand', async () => {
+    it('Brock can chain blows on a foe standing in the quake circle: each light blow connects while the pillars stand', async () => {
       const { intents, run, stone, me, foe, release, scenes } = await setup('training-dummy', 1.2, 13, {}, false);
       release(KIT.ult, { x: foe.x + 3, y: foe.y });
       // The quake is aimed away from the foe so it is not thrown; the foe stays in reach, in front of him.

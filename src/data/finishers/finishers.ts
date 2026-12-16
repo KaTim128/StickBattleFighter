@@ -26,8 +26,9 @@ export const FINISHER_STYLES = [
   'toxic', // 19 Vexoris: melts in a bubbling green gas
   'ink', // 20 Kurojin: runs into a pool of ink
   'pummel', // 21 Bohemeth: a rapid barrage of blows, then a knock-out burst
-  'petrify', // 22 Quarrion: turned to grey stone by cracking ground, then crumbled to rubble
+  'petrify', // 22 Brock: turned to grey stone by cracking ground, then crumbled to rubble
   'heartbreak', // 23 Crazella: flushes pink, cracks like a heart and bursts into a shower of petals
+  'drown', // 24 Aquaris: a rising column of water lifts the loser, then bursts into spray
 ] as const;
 
 export type FinisherStyle = (typeof FINISHER_STYLES)[number];
@@ -89,6 +90,7 @@ export const FINISHERS: Record<string, FinisherSetting> = {
   bohemeth: entry(21),
   quarrion: entry(22),
   crazella: entry(23),
+  aquaris: entry(24),
 };
 
 /** The finisher of the winner `characterId` as it is now configured, or null when it has none or it is switched off. */

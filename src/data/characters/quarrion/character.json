@@ -1,8 +1,8 @@
 {
   "id": "quarrion",
   "template": "base-stickman",
-  "displayName": "Quarrion",
-  "description": "Quarrion was raised in a quarry town where the hills were cut open for stone and never forgiven. He learned to listen to the rock the way other people listen to rain. When he stamps, the ground answers: walls climb, fists erupt and the earth closes its hands. He is no giant, just a man the mountain agreed to lend its weight to.",
+  "displayName": "Brock",
+  "description": "Brock was raised in a quarry town where the hills were cut open for stone and never forgiven. He learned to listen to the rock the way other people listen to rain. When he stamps, the ground answers: walls climb, fists erupt and the earth closes its hands. He is no giant, just a man the mountain agreed to lend its weight to.",
   "characterType": "fighter",
   "element": "earth",
   "combatStyle": "stone-fist",

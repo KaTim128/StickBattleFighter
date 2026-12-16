@@ -1,0 +1,18 @@
+{
+  "id": "aquaris-animation",
+  "extends": "style-taekwondo",
+  "states": {
+    "Jab": "aquaris.palm",
+    "StraightPunch": "aquaris.reverse-palm",
+    "Hook": "aquaris.spin-elbow",
+    "RoundhouseKick": "aquaris.sweep-kick",
+    "HeavyPunch": "aquaris.tide-clap",
+    "HeavyAttack": "aquaris.torrent-palm",
+    "ClashFinisher": "aquaris.tide-clap",
+    "ClashWin": "aquaris.tide-clap",
+    "Idle": "proc.idle.tide",
+    "FightingStance": "proc.idle.tide",
+    "Turn": "proc.idle.tide",
+    "DownwardAerialKick": "aquaris.tide-stomp"
+  }
+}

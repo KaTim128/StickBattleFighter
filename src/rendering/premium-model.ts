@@ -299,7 +299,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     heavyBuild: true,
     slimed: { patch: 0x9aa892, drip: 0xa7b89a, fur: 0x6a7765 },
   },
-  // Quarrion (owner, 10/12/2026): a medium earthbender in stone-plate armour: rough grey-brown plates on the shoulders, forearms, shins and knees over a dusty skin, with
+  // Brock (owner, 10/12/2026): a medium earthbender in stone-plate armour: rough grey-brown plates on the shoulders, forearms, shins and knees over a dusty skin, with
   // cracks worn into the stone. A plain featureless head like every fighter's.
   stone: {
     palette: {
@@ -1201,6 +1201,36 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     fire: { core: false, veins: false, fists: false },
     head: 'egg',
     wear: { rust: 0x8b3f1c, rustDark: 0x3a1a0a, scratch: 0xe9c98f, dent: 0x2c1809 },
+  },
+  // Aquaris (owner, 16/12/2026): a normal stickman body in dark blue with cyan highlights (the water is effects round him, never his body).
+  tide: {
+    palette: {
+      outline: 0x06182e,
+      skin: 0x1d4f9c,
+      skinLit: 0x3f8fe0,
+      skinShade: 0x123a78,
+      skinBack: 0x143a78,
+      rim: 0x7fe8ff,
+      armour: 0x1d4f9c,
+      armourLit: 0x3f8fe0,
+      armourEdge: 0x06182e,
+      seam: null,
+      lava: null,
+      glow: null,
+    },
+    bulk: 1,
+    muscle: 0.85,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'none',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'bare',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'own',
   },
   // Training mannequin: a pale shell, ball joints, grey guards with hazard-yellow seams.
   solid: {

@@ -1,0 +1,17 @@
+{
+  "id": "aquaris-effects",
+  "punchImpact": "impact-heavy",
+  "kickImpact": "impact-heel",
+  "heavyImpact": "impact-heel",
+  "blockImpact": "block-guard",
+  "limbTrail": null,
+  "aura": null,
+  "clash": "clash-white",
+  "finisher": "finisher-white",
+  "disintegration": "dust-grey",
+  "flashColour": "#7fe8ff",
+  "shakeScale": 1.0,
+  "hitstopScale": 1.0,
+  "head": "round",
+  "body": "tide"
+}

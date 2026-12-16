@@ -3,7 +3,7 @@ import { type BrainView, FighterBrain } from '../../../src/ai/fighter-brain';
 import { BRAIN_DESIGNS } from '../../../src/data/ai/brains';
 import { DIFFICULTIES } from '../../../src/data/ai/difficulty';
 
-/** Owner, 13/12/2026: Quarrion's AI knows it can strike its own Ground Wall to send it sliding at the foe, but only when that helps. */
+/** Owner, 13/12/2026: Brock's AI knows it can strike its own Ground Wall to send it sliding at the foe, but only when that helps. */
 function view(over: {
   target?: { x: number; y: number };
   wall?: { x: number; y: number } | null;
@@ -52,7 +52,7 @@ function view(over: {
   };
 }
 
-describe("Quarrion's AI shoves its own wall", () => {
+describe("Brock's AI shoves its own wall", () => {
   it('strikes the wall when it stands in reach with the foe lined up beyond it', () => {
     expect(new FighterBrain().think(view({})).melee).toBe(true);
   });
@@ -78,7 +78,7 @@ describe("Quarrion's AI shoves its own wall", () => {
   });
 });
 
-describe("Quarrion's AI takes cover behind its own wall from a beam", () => {
+describe("Brock's AI takes cover behind its own wall from a beam", () => {
   it('runs in behind the wall when the foe is firing and the wall stands between, instead of weaving into the line of fire', () => {
     const out = new FighterBrain().think(
       view({ firing: true, wall: { x: 4, y: 0 }, target: { x: 10, y: 0 }, self: { x: 0, y: 0 } }),

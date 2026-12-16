@@ -85,7 +85,7 @@ const SHAPES: Record<string, CastShape> = {
     release: { lean: deg(-12), head: deg(10), armFront: limb(86, 10), armBack: limb(80, 22), ...CROUCH },
     settle: 0.2,
   },
-  // ---- Quarrion (11/12/2026): his own casts, all from a wide, rooted base.
+  // ---- Brock (11/12/2026): his own casts, all from a wide, rooted base.
   // Ground Wall: one foot lifted and stamped down, both fists driven low in front as the wall climbs.
   groundWall: {
     windup: {

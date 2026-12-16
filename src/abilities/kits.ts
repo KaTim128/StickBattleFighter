@@ -1,4 +1,5 @@
 import { AERION_KIT } from '../data/abilities/aerion';
+import { AQUARIS_KIT } from '../data/abilities/aquaris';
 import { BOHEMETH_KIT } from '../data/abilities/bohemeth';
 import { CHRONOS_KIT } from '../data/abilities/chronos';
 import { CRAZELLA_KIT } from '../data/abilities/crazella';
@@ -33,6 +34,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'gutrot-kit': GUTROT_KIT,
   'quarrion-kit': QUARRION_KIT,
   'crazella-kit': CRAZELLA_KIT,
+  'aquaris-kit': AQUARIS_KIT,
   'necro-kit': NECRO_KIT,
   'shroud-kit': SHROUD_KIT,
   'vexoris-kit': VEXORIS_KIT,

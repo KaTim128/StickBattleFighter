@@ -1,0 +1,256 @@
+import { Container } from 'pixi.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { AbilityDef } from '../../../src/abilities/ability-def';
+import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { SceneManager } from '../../../src/core/scene';
+import { AQUARIS_KIT as KIT } from '../../../src/data/abilities/aquaris';
+import { INFERNO_KIT } from '../../../src/data/abilities/inferno';
+import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
+import moveset from '../../../src/data/characters/aquaris/moveset.json';
+import { PlayerIntents } from '../../../src/input/intents';
+import { initPhysics } from '../../../src/physics/physics-world';
+
+const STEP = 1 / 60;
+
+/** Aquaris in the real fight scene against a chosen opponent (rendered every frame so the water drawing runs too). */
+async function setup(opponent = 'training-dummy', gap = 6, y = 13) {
+  const intents = new PlayerIntents();
+  const scene = new FightArenaScene(
+    { ...TRAINING_YARD, playerStart: { x: 10, y }, dummyStart: { x: 10 + gap, y } },
+    new Container(),
+    intents,
+    () => ({ width: 1280, height: 720 }),
+    false,
+    { player: 'aquaris', opponent },
+  );
+  const scenes = new SceneManager();
+  await scenes.switchTo(() => scene);
+  const run = (s: number) => {
+    for (let i = 0; i < Math.round(s / STEP); i++) {
+      scenes.update(STEP);
+      scenes.render(1, STEP);
+    }
+  };
+  run(0.2);
+  scene.drainEvents();
+  const abilities = scene.abilities!;
+  const me = scene.playerFighter;
+  const foe = scene.dummyFighter;
+  const hpLost = () => foe.combatant.stats.maxHp - foe.combatant.hp;
+  const release = (def: AbilityDef, at: { x: number; y: number }, who = me.name) =>
+    abilities.world.release(who, def, at, abilities);
+  return { intents, scene, scenes, run, abilities, me, foe, hpLost, release };
+}
+
+describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('has five abilities and an ultimate on the shared framework, each its own delivery', () => {
+    expect([KIT.a1, KIT.a2, KIT.a3, KIT.a4, KIT.a5!, KIT.ult].map((a) => a.id)).toEqual([
+      'surf',
+      'waterCannon',
+      'waterVortex',
+      'waterOrb',
+      'risingCurrents',
+      'oceansWrath',
+    ]);
+    expect([KIT.a1, KIT.a2, KIT.a3, KIT.a4, KIT.a5!, KIT.ult].map((a) => a.delivery.type)).toEqual([
+      'surf',
+      'beam',
+      'buff',
+      'projectile',
+      'pillars',
+      'tide',
+    ]);
+  });
+
+  it('fights with a five-hit tap chain whose last hit knocks down, and a heavy with its own animation', () => {
+    const chain: string[] = [];
+    let id: string | undefined = moveset.starters.tap;
+    while (id) {
+      chain.push(id);
+      const m = moveset.moves.find((x) => x.id === id) as { next?: { tap?: string } } | undefined;
+      id = m?.next?.tap;
+    }
+    expect(chain).toHaveLength(5);
+    const hits = chain.map((c) => moveset.moves.find((x) => x.id === c)!);
+    expect(new Set(hits.map((h) => h.animationState)).size).toBe(5);
+    expect(hits[4]!.heavy).toBe(true);
+    const heavy = moveset.moves.find((x) => x.id === moveset.starters.heavy)!;
+    expect(heavy.animationState).not.toBe(hits[4]!.animationState);
+    expect(heavy.knockbackMps).toBeGreaterThan(hits[4]!.knockbackMps);
+  });
+
+  describe('Surf', () => {
+    it('circles the opponent at the set distance, and a second press dashes through to the far side and hurts once', async () => {
+      const { me, foe, abilities, intents, run, release, hpLost, scenes } = await setup('training-dummy', 6);
+      const start = { x: me.x - foe.x, y: me.y - foe.y };
+      release(KIT.a1, { x: foe.x, y: foe.y });
+      run(1);
+      const ride = abilities.world.water.rideOf(me.name)!;
+      expect(ride.phase).toBe('ride');
+      expect(Math.hypot(me.x - foe.x, me.y - foe.y)).toBeGreaterThan(2.4);
+      expect(Math.hypot(me.x - foe.x, me.y - foe.y)).toBeLessThan(4.4);
+      expect(hpLost()).toBe(0);
+      expect(abilities.tryCast(me, 'a1')).toBeNull(); // the same button again is the dash
+      expect(abilities.world.water.rideOf(me.name)!.phase).toBe('dash');
+      intents.pressAbility('a1'); // a press during the dash is spent, never a second surf
+      run(1.5);
+      expect(abilities.world.water.rideOf(me.name)).toBeUndefined();
+      const end = { x: me.x - foe.x, y: me.y - foe.y };
+      expect(end.x * start.x + end.y * start.y).toBeLessThan(0); // the far side of the opponent
+      expect(hpLost()).toBeGreaterThanOrEqual(KIT.a1.payload.damage * 0.8);
+      expect(hpLost()).toBeLessThan(KIT.a1.payload.damage * 2.2); // one contact, not one per step
+      scenes.clear();
+    });
+
+    it('simply ends after three seconds when it is not pressed again, and hurts nobody', async () => {
+      const { me, foe, abilities, run, release, hpLost, scenes } = await setup('training-dummy', 6);
+      release(KIT.a1, { x: foe.x, y: foe.y });
+      run(2.8);
+      expect(abilities.world.water.rideOf(me.name)).toBeDefined();
+      run(0.4);
+      expect(abilities.world.water.rideOf(me.name)).toBeUndefined();
+      expect(hpLost()).toBe(0);
+      scenes.clear();
+    });
+  });
+
+  describe('Water Cannon', () => {
+    it('hurts less than Fire Beam, pushes, and slows only while the stream is on the target', async () => {
+      const { me, foe, abilities, run, release, hpLost, scenes } = await setup('training-dummy', 4);
+      release(KIT.a2, { x: foe.x, y: foe.y });
+      run(0.6);
+      expect(foe.combatant.slowed).toBe(true);
+      run(3);
+      expect(abilities.world.beams.length).toBe(0);
+      const fire = INFERNO_KIT.a3;
+      const fireTicks = fire.delivery.type === 'beam' ? fire.delivery.durationS / fire.delivery.tickS : 0;
+      const cannon = KIT.a2.delivery.type === 'beam' ? KIT.a2.delivery.durationS / KIT.a2.delivery.tickS : 0;
+      expect(KIT.a2.payload.damage * cannon).toBeLessThan(fire.payload.damage * fireTicks);
+      expect(hpLost()).toBeGreaterThan(30);
+      expect(foe.x).toBeGreaterThan(me.x + 4); // pushed back along the stream
+      expect(foe.combatant.slowed).toBe(false); // out of the stream, the slow is gone
+      scenes.clear();
+    });
+  });
+
+  describe('Water Vortex', () => {
+    it('lasts exactly four seconds, stops shots and beams, and does not stop a blow from a hand', async () => {
+      const { me, foe, abilities, run, release, scenes } = await setup('training-dummy', 5);
+      release(KIT.a3, { x: me.x, y: me.y });
+      run(0.1);
+      expect(me.buff?.shotWard).toBe(true);
+      const hp = me.combatant.hp;
+      release(INFERNO_KIT.a1, { x: me.x, y: me.y }, foe.name);
+      run(1.2);
+      expect(me.combatant.hp).toBe(hp); // the fireball broke against the water
+      release(INFERNO_KIT.a3, { x: me.x, y: me.y }, foe.name);
+      run(0.6);
+      expect(me.combatant.hp).toBe(hp);
+      // A blow from a hand still lands.
+      abilities.hitFighter(
+        foe.name,
+        me.name,
+        { damage: 20, knockbackMps: 0, heavy: false, strength: 10 },
+        { x: -1, y: 0 },
+      );
+      expect(me.combatant.hp).toBeLessThan(hp);
+      run(3.7 - 0.1 - 1.2 - 0.6 + 0.1);
+      expect(me.buff?.shotWard).toBe(true);
+      run(0.3);
+      expect(me.buff?.shotWard).toBeFalsy();
+      scenes.clear();
+    });
+  });
+
+  describe('Water Orb', () => {
+    it('knocks down, blinds, slows and splashes the screen on a hit, and every effect expires', async () => {
+      const { foe, run, release, hpLost, scenes } = await setup('training-dummy', 5);
+      release(KIT.a4, { x: foe.x, y: foe.y });
+      run(0.9);
+      expect(hpLost()).toBeGreaterThanOrEqual(KIT.a4.payload.damage * 0.8);
+      expect(foe.combatant.blindLeftS).toBeGreaterThan(1.8);
+      expect(foe.combatant.slowed).toBe(true);
+      expect(foe.combatant.inkSplatLeftS).toBeGreaterThan(1.8);
+      run(3.5);
+      expect(foe.combatant.blinded).toBe(false);
+      expect(foe.combatant.slowed).toBe(false);
+      expect(foe.combatant.inkSplatLeftS).toBe(0);
+      scenes.clear();
+    });
+  });
+
+  describe('Rising Currents', () => {
+    it('erupts three pillars one after another that stand for four seconds and throw the opponent up once each', async () => {
+      const { foe, abilities, run, release, hpLost, scenes } = await setup('training-dummy', 5);
+      release(KIT.a5!, { x: foe.x, y: foe.y });
+      expect(abilities.world.water.pillars).toHaveLength(3);
+      let high = 0;
+      let erupted = 0;
+      const seen = new Set<string>();
+      for (let i = 0; i < 6 * 60; i++) {
+        run(STEP);
+        high = Math.max(high, foe.abilityLift);
+        for (const p of abilities.world.water.pillars) if (p.erupted) seen.add(p.id);
+        erupted = Math.max(erupted, seen.size);
+      }
+      expect(erupted).toBe(3);
+      expect(high).toBeGreaterThan(0.5);
+      // At most one pillar hit per pillar plus the fall (the foe stands near one pillar only, so well under all three).
+      expect(hpLost()).toBeGreaterThanOrEqual(KIT.a5!.payload.damage);
+      expect(hpLost()).toBeLessThanOrEqual(KIT.a5!.payload.damage * 3 + 3 * 30 + 1);
+      expect(abilities.world.water.pillars).toHaveLength(0);
+      scenes.clear();
+    });
+
+    it('launches a given opponent only once per pillar however long they stand in it', async () => {
+      const { foe, abilities, run, release, scenes } = await setup('training-dummy', 5);
+      release(KIT.a5!, { x: foe.x, y: foe.y });
+      run(3);
+      for (const p of abilities.world.water.pillars) expect(p.hitIds.size).toBeLessThanOrEqual(1);
+      scenes.clear();
+    });
+  });
+
+  describe("Ocean's Wrath", () => {
+    it('hits several times, carries the opponent forward and ends in a knockdown', async () => {
+      const { me, foe, run, release, hpLost, scenes } = await setup('training-dummy', 5);
+      const x0 = foe.x;
+      release(KIT.ult, { x: foe.x, y: foe.y });
+      run(1.5);
+      const mid = hpLost();
+      expect(mid).toBeGreaterThanOrEqual(KIT.ult.payload.damage * 2);
+      expect(foe.x).toBeGreaterThan(x0 + 1);
+      run(2.5);
+      const finish = KIT.ult.delivery.type === 'tide' ? KIT.ult.delivery.finish.damage : 0;
+      expect(hpLost()).toBeGreaterThan(mid + finish * 0.5);
+      expect(hpLost()).toBeLessThan(KIT.ult.payload.damage * 12 + finish + 40); // respectable, not excessive
+      expect(foe.x).toBeGreaterThan(me.x);
+      scenes.clear();
+    });
+
+    it('misses an opponent who is out of its path', async () => {
+      const { me, foe, abilities, run, release, hpLost, scenes } = await setup('training-dummy', 5);
+      release(KIT.ult, { x: me.x - 10, y: me.y });
+      run(3);
+      expect(hpLost()).toBe(0);
+      expect(abilities.world.water.tides).toHaveLength(0);
+      expect(foe.combatant.state).not.toBe('knockdown');
+      scenes.clear();
+    });
+  });
+
+  it('every effect is gone when the caster is knocked out or respawns', async () => {
+    const { me, abilities, foe, run, release, scenes } = await setup('training-dummy', 5);
+    release(KIT.a5!, { x: foe.x, y: foe.y });
+    release(KIT.ult, { x: foe.x, y: foe.y });
+    abilities.world.clearOf(me.name);
+    run(0.1);
+    expect(abilities.world.water.pillars).toHaveLength(0);
+    expect(abilities.world.water.tides).toHaveLength(0);
+    scenes.clear();
+  });
+});

@@ -29,6 +29,78 @@ const noise = (
 ): Layer => ({ noise: { type, freq, ...(freqEnd ? { freqEnd } : {}), dur, gain, q, delay, ...extra } });
 
 export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
+  // ---------------------------------------------------------------- Aquaris: flowing water, soft rushes and splashes
+  'hit-aquaris-palm': [
+    noise('bandpass', 1500, 700, 0.1, 0.5, 1.8, 0, { attack: 0.003 }),
+    tone('sine', 300, 150, 0.1, 0.3),
+  ],
+  'hit-aquaris-elbow': [
+    noise('bandpass', 1100, 500, 0.14, 0.55, 1.4, 0, { attack: 0.004 }),
+    tone('triangle', 200, 110, 0.14, 0.32),
+  ],
+  'hit-aquaris-sweep': [noise('lowpass', 1800, 600, 0.2, 0.5, 1, 0, { attack: 0.02 }), tone('sine', 140, 80, 0.2, 0.3)],
+  'hit-aquaris-clap': [
+    noise('bandpass', 2200, 800, 0.16, 0.6, 2, 0, { attack: 0.002 }),
+    tone('sine', 260, 90, 0.22, 0.45),
+    noise('highpass', 3500, 6000, 0.3, 0.25, 1, 0.06),
+  ],
+  'hit-aquaris-torrent': [
+    noise('bandpass', 900, 2400, 0.3, 0.6, 1.2, 0, { attack: 0.02 }),
+    tone('sine', 110, 60, 0.35, 0.5),
+    noise('highpass', 3000, 5200, 0.35, 0.25, 1, 0.1),
+  ],
+  'surf-start': [noise('bandpass', 600, 2000, 0.4, 0.4, 1, 0, { attack: 0.1 }), tone('sine', 180, 320, 0.4, 0.2)],
+  'surf-dash': [
+    noise('bandpass', 800, 3200, 0.45, 0.55, 0.9, 0, { attack: 0.05 }),
+    tone('sawtooth', 120, 260, 0.4, 0.2),
+  ],
+  'surf-crash': [noise('lowpass', 2600, 700, 0.5, 0.6, 1, 0, { attack: 0.004 }), tone('sine', 120, 50, 0.4, 0.5)],
+  'cannon-gather': [
+    noise('bandpass', 400, 1600, 0.6, 0.35, 1.5, 0, { attack: 0.3 }),
+    tone('sine', 140, 300, 0.6, 0.22),
+  ],
+  'cannon-stream': [noise('highpass', 1200, 2600, 0.8, 0.45, 0.8, 0, { attack: 0.05, flutter: 14 })],
+  'cannon-splash': [
+    noise('bandpass', 2400, 1000, 0.18, 0.4, 2.2, 0, { attack: 0.004 }),
+    tone('triangle', 520, 260, 0.12, 0.2),
+  ],
+  'vortex-cast': [
+    noise('bandpass', 300, 1400, 0.5, 0.4, 1.6, 0, { attack: 0.2 }),
+    tone('triangle', 160, 360, 0.5, 0.25),
+  ],
+  'vortex-spin': [
+    noise('bandpass', 1000, 1000, 0.7, 0.3, 3, 0, { attack: 0.1, flutter: 8 }),
+    tone('sine', 220, 230, 0.7, 0.15),
+  ],
+  'vortex-splash': [
+    noise('highpass', 2800, 5000, 0.16, 0.45, 1.2, 0, { attack: 0.002 }),
+    tone('sine', 700, 380, 0.1, 0.2),
+  ],
+  'orb-charge': [tone('sine', 300, 700, 0.45, 0.28), noise('bandpass', 900, 2200, 0.45, 0.25, 2.4, 0, { attack: 0.2 })],
+  'orb-throw': [noise('bandpass', 700, 1900, 0.28, 0.45, 1.3, 0, { attack: 0.02 }), tone('sine', 400, 240, 0.25, 0.25)],
+  'orb-burst': [
+    noise('lowpass', 3200, 500, 0.6, 0.65, 0.9, 0, { attack: 0.003 }),
+    tone('sine', 150, 55, 0.5, 0.55),
+    noise('highpass', 3600, 6500, 0.5, 0.3, 1, 0.08),
+  ],
+  'currents-call': [noise('lowpass', 500, 1800, 0.65, 0.4, 1.2, 0, { attack: 0.3 }), tone('sine', 100, 220, 0.65, 0.3)],
+  'currents-erupt': [noise('bandpass', 500, 2400, 0.4, 0.5, 1, 0, { attack: 0.01 }), tone('sine', 90, 200, 0.35, 0.4)],
+  'pillar-burst': [
+    noise('lowpass', 2200, 600, 0.35, 0.55, 1.1, 0, { attack: 0.004 }),
+    tone('sine', 130, 65, 0.3, 0.45),
+  ],
+  'pillar-fall': [noise('lowpass', 1400, 400, 0.45, 0.4, 0.9, 0, { attack: 0.05 }), tone('sine', 110, 50, 0.4, 0.3)],
+  'water-ripple': [tone('sine', 820, 560, 0.35, 0.18), tone('sine', 1100, 760, 0.3, 0.1, 0.08)],
+  'wave-summon': [noise('lowpass', 400, 1600, 0.9, 0.45, 1, 0, { attack: 0.5 }), tone('sine', 70, 150, 0.9, 0.4)],
+  'wave-roll': [
+    noise('bandpass', 500, 1800, 1.2, 0.5, 0.8, 0, { attack: 0.3, flutter: 5 }),
+    tone('sine', 60, 90, 1.2, 0.35),
+  ],
+  'wave-crash': [
+    noise('lowpass', 3000, 400, 0.9, 0.7, 0.8, 0, { attack: 0.004 }),
+    tone('sine', 100, 38, 0.7, 0.6),
+    noise('highpass', 3000, 6000, 0.7, 0.3, 1, 0.1),
+  ],
   // ---------------------------------------------------------------- Crazella: bright, sweet and a little sharp
   'bat-draw': [
     noise('highpass', 2400, 5200, 0.22, 0.3, 1.2, 0, { attack: 0.02 }),
@@ -88,7 +160,7 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     tone('triangle', 900, 1800, 0.3, 0.15, 0.1),
   ],
   'ex-poof': [noise('lowpass', 900, 200, 0.45, 0.4, 1, 0, { attack: 0.01 }), tone('sine', 300, 120, 0.3, 0.2)],
-  // ---------------------------------------------------------------- Quarrion: stone, grit and low earth
+  // ---------------------------------------------------------------- Brock: stone, grit and low earth
   'stone-stomp': [tone('sine', 90, 40, 0.28, 0.7), noise('lowpass', 600, 150, 0.25, 0.55, 1.2, 0, { attack: 0.01 })],
   'stone-rumble': [
     noise('lowpass', 300, 120, 0.8, 0.5, 1, 0, { attack: 0.15, flutter: 11 }),

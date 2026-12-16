@@ -114,7 +114,7 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.05,
     breath: { lean: 1, pelvis: 0.012, hands: 0.02 },
   },
-  // Quarrion (owner, 12/12/2026): a kung-fu bow stance: feet wide and the knees bent, the lead hand an open palm out at chest height, the rear hand guarding at the ribs.
+  // Brock (owner, 12/12/2026): a kung-fu bow stance: feet wide and the knees bent, the lead hand an open palm out at chest height, the rear hand guarding at the ribs.
   quarrion: {
     title: 'The Mountain Lends Its Weight',
     style: 'Kung-fu earthbender: raises walls, fires rock cannons, and drops stone fists and pillars on a marked spot',
@@ -146,6 +146,23 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     shoulderSpread: 1,
     scale: 1.0,
     breath: { lean: 1, pelvis: 0.014, hands: 0.04 },
+  },
+  // Aquaris (owner, 16/12/2026): a fluid martial artist's stance: low and wide, one palm forward and one drawn back, water curling at the hands.
+  aquaris: {
+    title: 'Tide Of The Monastery',
+    style:
+      'Water martial artist: surfs round the foe, pours a cannon, wards shots with a vortex, throws pillars and calls a wave',
+    pelvis: 0.88,
+    leadFoot: 0.4,
+    rearFoot: -0.32,
+    lean: -5,
+    head: 0,
+    front: { x: 0.52, y: 0.62 },
+    back: { x: 0.1, y: 0.7 },
+    turn: 0.5,
+    shoulderSpread: 1,
+    scale: 1.0,
+    breath: { lean: 1.2, pelvis: 0.014, hands: 0.03 },
   },
   // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
   goliath: {

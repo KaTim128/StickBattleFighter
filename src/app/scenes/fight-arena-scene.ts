@@ -3475,6 +3475,15 @@ export class FightArenaScene implements ArenaScene {
     }
     if (sees && !goal && caster?.cast && this.abilities)
       this.abilities.reaim(f, aimPoint({ x: f.x, y: f.y }, { x: p.x, y: p.y }, pv, diff.predictLead * AI_LEAD_S));
+    // Aquaris's Surf: a computer-controlled rider presses again after a circuit and dashes through.
+    const ride = this.abilities?.world.water.rideOf(f.name);
+    if (ride && ride.phase === 'ride' && ride.ageS >= 1.2)
+      this.abilities?.world.water.pressAgain(f.name, ride.def.id, this.abilities);
+    if (ride) {
+      out.ability = null;
+      out.heavy = false;
+      out.melee = false;
+    }
     if (out.ability && this.abilities) {
       const started = this.abilities.tryCast(f, out.ability.slot, out.ability.at) === null;
       // A beam starts aimed where the AI last read the target, then swings no faster than its skill.
@@ -4330,7 +4339,7 @@ export class FightArenaScene implements ArenaScene {
     // Damage dealt and taken fills the ultimate meters (OQ-04: charge meter).
     attacker.caster?.onDamage(result.damage, 0);
     target.caster?.onDamage(0, result.damage);
-    // Ground Cannons: a landed hit on Quarrion collapses the rocks still waiting to fire (owner, 14/12/2026).
+    // Ground Cannons: a landed hit on Brock collapses the rocks still waiting to fire (owner, 14/12/2026).
     if (result.damage > 0 && !guarded) this.abilities?.world.stone.collapseRocks(target.name);
     if (result.outcome !== 'blocked' && (staggers || result.outcome === 'ko')) {
       target.combo.interrupt();
@@ -4741,7 +4750,7 @@ export class FightArenaScene implements ArenaScene {
         connected = true;
         this.abilities.world.ink.hurtCreature(cr.id, a.damage * attacker.def.stats.power, this.abilities);
       }
-      // Quarrion's Ground Wall: his own blow shoves it forward; anyone else's wears it down.
+      // Brock's Ground Wall: his own blow shoves it forward; anyone else's wears it down.
       if (
         this.abilities.world.stone.blow(
           attacker.name,
@@ -5776,6 +5785,16 @@ export class FightArenaScene implements ArenaScene {
       })),
       stone: this.abilities?.world.stone,
       crystalWalls: this.abilities?.world.crystalWalls,
+      water: this.abilities
+        ? {
+            world: this.abilities.world.water,
+            at: (id) => {
+              const o = this.fighters.find((x) => x.name === id);
+              return o ? { x: o.x, y: o.y } : null;
+            },
+            wards: this.fighters.filter((x) => x.buff?.shotWard && !x.combatant.isKo).map((x) => ({ x: x.x, y: x.y })),
+          }
+        : undefined,
       ink: this.abilities
         ? {
             world: this.abilities.world.ink,

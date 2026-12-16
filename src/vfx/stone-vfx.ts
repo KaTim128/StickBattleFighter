@@ -22,7 +22,7 @@ type Project = (x: number, y: number, z?: number) => Point;
 export type StoneLayer = (at: { x: number; y: number }, bias?: number) => Graphics;
 
 /**
- * Quarrion's stone, drawn from the stone world's state every frame: the wall (rising, standing, cracking as it is worn down, sliding, crumbling), the four
+ * Brock's stone, drawn from the stone world's state every frame: the wall (rising, standing, cracking as it is worn down, sliding, crumbling), the four
  * cannon boulders (each its own shape and tumble), the line of slabs, the warning ring and giant fist, the two snaring hands, and the quake (spreading floor cracks,
  * ringed warnings, pillars). Flat things (warning rings, cracks, shadows) go on the floor layer; solids are small prisms drawn among the fighters in depth order.
  */
@@ -828,7 +828,7 @@ function drawPillar(f: Graphics, P: Project, layer: StoneLayer, p: StonePillar, 
   }
 }
 
-/** Draw all of Quarrion's stone: floor marks into `f`, solids into depth-sorted layers from `layer`. */
+/** Draw all of Brock's stone: floor marks into `f`, solids into depth-sorted layers from `layer`. */
 export function drawStone(
   f: Graphics,
   _g: Graphics,

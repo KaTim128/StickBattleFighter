@@ -12,6 +12,14 @@ export interface UpdateNote {
 export const UPDATES: readonly UpdateNote[] = [
   {
     date: '16/12/2026',
+    title: 'New fighter: Aquaris',
+    items: [
+      "Aquaris is a water martial artist in dark blue with cyan highlights. Surf rides a stream round the opponent, and pressing it again dashes through to the far side. Water Cannon pours a slowing stream, Water Vortex turns shots away, Water Orb splashes, blinds and slows, Rising Currents throws up pillars and Ocean's Wrath sends a great wave across the arena.",
+      'Quarrion is now called Brock. Everything he does and everything saved for him stays as it was.',
+    ],
+  },
+  {
+    date: '16/12/2026',
     title: 'Knockdowns, Showstopper, Rawa and Shroud',
     items: [
       'Knockdowns now end two ways: on the back, or face down with the head to the floor. A blow from the front puts a fighter on their back and a blow from behind on their face, with a smooth fall and get-up for each.',
@@ -43,7 +51,7 @@ export const UPDATES: readonly UpdateNote[] = [
       "To balance it, Titan's Charge now costs more stamina, hits a little lighter and takes longer to come back.",
       "Every other fighter's dash is still stopped by a staggering hit.",
       'Magix is a little weaker, DX07 and Stacey hit harder, and Goliath walks at a normal speed so he is harder to run from.',
-      "Quarrion's Tectonic Cataclysm pillars are now solid rock while they stand: nobody can walk or be dragged through them, and Quarrion can keep hitting whoever is inside the circle.",
+      "Brock's Tectonic Cataclysm pillars are now solid rock while they stand: nobody can walk or be dragged through them, and Brock can keep hitting whoever is inside the circle.",
       "Ability names now say Titan: Titan's Charge and Titan Mode.",
       'The Crystal Shield now turns with your aim: it sits in front when the foe is below you and behind your body when the foe is above.',
       "Computer opponents use each fighter's own reaction time and aggression, and every opponent setting in the admin panel has an explanation.",
@@ -58,18 +66,18 @@ export const UPDATES: readonly UpdateNote[] = [
       'An ability that has started now finishes even if its user is knocked down, stunned or hit (straight dashes can still be stopped by a hit).',
       '"Allow Ability Activation While Knocked Down" really lets that ability start from the floor.',
       "Rawa's ultimate is smaller and faster again, and she can cast it while knocked down.",
-      "Quarrion's last tap blow is now a kung fu backfist to the face, with its own animation.",
+      "Brock's last tap blow is now a kung fu backfist to the face, with its own animation.",
       'The zombies now have darker, rotten skin and a sturdier build.',
       'Admin: a "What I changed" list with a "Go to setting" button, pasting a picture from the clipboard, and plain-English notes next to fighter settings.',
     ],
   },
   {
     date: '15/12/2026',
-    title: 'Aim, throws, Quarrion and Magix fixes',
+    title: 'Aim, throws, Brock and Magix fixes',
     items: [
       'Computer fighters now aim every ability at where you really are, and keep adjusting while they wind up.',
       'Thrown furniture flies in an arc and lands on its target instead of floating.',
-      "Quarrion's rocks, wall and fist look rugged and connected; his wall is much wider, he hides behind it, and his ultimate leaves no safe spot.",
+      "Brock's rocks, wall and fist look rugged and connected; his wall is much wider, he hides behind it, and his ultimate leaves no safe spot.",
       'Magix is fully invisible to his opponent in online matches; spectators see only a small ring.',
       'The training dummy no longer stays invisible after respawning, and Local Save in the admin keeps you where you were.',
     ],
@@ -77,7 +85,7 @@ export const UPDATES: readonly UpdateNote[] = [
   {
     date: '14/12/2026',
     title:
-      'Quarrion: a mountain ridge for Ground Step, a mountain Ground Wall, smooth cannon rocks and a pulling ultimate',
+      'Brock: a mountain ridge for Ground Step, a mountain Ground Wall, smooth cannon rocks and a pulling ultimate',
     items: [
       'Ground Step now heaves up one unbroken mountain ridge of four overlapping peaks, each bigger than the last and leaning at the enemy, with glowing seams, rubble and dust along the ground. It hits once and throws the target up and away.',
       'Ground Wall is a towering rock mountain with uneven peaks and jagged crags instead of a flat wall.',
@@ -87,13 +95,13 @@ export const UPDATES: readonly UpdateNote[] = [
   },
   {
     date: '14/12/2026',
-    title: 'Quarrion: a Ground Wall that launches and Ground Cannons that collapse when he is hit',
+    title: 'Brock: a Ground Wall that launches and Ground Cannons that collapse when he is hit',
     items: [
       'Ultimates can no longer start themselves again: the blows an ultimate lands do not recharge it, so it only comes back after it has been charged again and used on purpose.',
       'Admin panel on phones: one scrolling page, the selected button stays highlighted, section list tucked into icons, fighter and ability cards two per row.',
       'KO finishers no longer flatten the defeated stickman: the body keeps its shape, with only a small squash or stretch.',
-      "Ground Wall: Quarrion's own punch now launches the wall straight ahead much faster. It breaks apart on the first opponent or object it hits, deals its damage and disappears.",
-      'Ground Cannons: if Quarrion is hit while the rocks are still being launched, the rocks that have not fired sink back into the ground and the volley stops.',
+      "Ground Wall: Brock's own punch now launches the wall straight ahead much faster. It breaks apart on the first opponent or object it hits, deals its damage and disappears.",
+      'Ground Cannons: if Brock is hit while the rocks are still being launched, the rocks that have not fired sink back into the ground and the volley stops.',
     ],
   },
   {
@@ -186,13 +194,13 @@ export const UPDATES: readonly UpdateNote[] = [
   },
   {
     date: '13/12/2026',
-    title: 'Geargrind: Repulsion Blaster, Siege Protocol, Drone Squadron; Quarrion quake',
+    title: 'Geargrind: Repulsion Blaster, Siege Protocol, Drone Squadron; Brock quake',
     items: [
       'Repulsion Blaster fires three energy blasts through his hands. The first two push back; the third hits harder and knocks the target down. Each has its own flash, sound and recoil.',
       'Siege Protocol: he kneels while a laser cannon unfolds over a long charge, then fires one huge piercing beam in a locked direction. It hits everyone on the line, and he cannot move or turn while it fires.',
       'Drone Squadron: four different drones drop in for 12 seconds and fight on their own, each with its own health (Aegiswing the toughest, Voltwing the most fragile). Voltwing stuns, Strikewing fires rapidly, Razorwing slashes in close, Aegiswing guards him with a shield that can break. They fly off when it ends, or vanish if he is defeated.',
       'Drones now behave better: Aegiswing always holds directly in front of Geargrind and turns with him, Voltwing and Razorwing circle close to the opponent, and Strikewing circles at a distance. Someone stunned by Voltwing cannot be stunned again for 3 seconds afterwards.',
-      'Quarrion Tectonic Cataclysm: the long cracks across the circle are gone, the pillars hit harder, and people thrown up now take fall damage when they land.',
+      'Brock Tectonic Cataclysm: the long cracks across the circle are gone, the pillars hit harder, and people thrown up now take fall damage when they land.',
     ],
   },
   {
@@ -221,16 +229,16 @@ export const UPDATES: readonly UpdateNote[] = [
     date: '13/12/2026',
     title: 'Ground Wall pushes furniture; rockier stone',
     items: [
-      'Quarrion Ground Wall: when his punch sends it sliding, light furniture (chairs, bins, small tables) is carried along ahead of it and heavier pieces are jolted only slightly.',
+      'Brock Ground Wall: when his punch sends it sliding, light furniture (chairs, bins, small tables) is carried along ahead of it and heavier pieces are jolted only slightly.',
       'If a piece is too heavy to push, the stretch of wall in front of it breaks away into rubble and the rest of the wall keeps going. Furniture can no longer stop the whole wall; solid walls and the arena edge still do.',
       'The Ground Wall, Seismic Fist, Mountain Grip and ultimate pillars are now uneven, craggy rock with jagged crests, solid all the way through, rising out of cracked and heaved ground instead of plain blocks.',
     ],
   },
   {
     date: '12/12/2026',
-    title: 'Quarrion kung-fu style',
+    title: 'Brock kung-fu style',
     items: [
-      'Quarrion now fights like a kung-fu earthbender: a low bow stance with an open lead palm and a guard hand, upright walk and run with bent arms.',
+      'Brock now fights like a kung-fu earthbender: a low bow stance with an open lead palm and a guard hand, upright walk and run with bent arms.',
       'His punches are open-palm thrusts, a tiger-claw sweep, a two-palm drive, a spinning elbow and a flying kick; the fighter select stance matches.',
     ],
   },
@@ -238,7 +246,7 @@ export const UPDATES: readonly UpdateNote[] = [
     date: '12/12/2026',
     title: 'Ground Step, Shatterwave, minions, Dissonance',
     items: [
-      'Quarrion Ground Step: separate rocky walls in a straight line with a clear gap between each, uneven like broken mountain rock. Each wall is solid, hits whoever it rises under, knocks them down and throws them clear.',
+      'Brock Ground Step: separate rocky walls in a straight line with a clear gap between each, uneven like broken mountain rock. Each wall is solid, hits whoever it rises under, knocks them down and throws them clear.',
       'Reson Shatterwave: three separate lines of fractures spreading outward, one ahead and one leaning to each side, with a gap between them. Same damage as before.',
       'Minions whose time runs out now simply fade away; only a minion knocked out in the fight plays the knockout fall.',
       'Reson Dissonance: stuns for 3 seconds in a wider 7 metre ring.',
@@ -247,9 +255,9 @@ export const UPDATES: readonly UpdateNote[] = [
   },
   {
     date: '12/12/2026',
-    title: 'Quarrion, Gutrot, House',
+    title: 'Brock, Gutrot, House',
     items: [
-      'Quarrion Ground Step: one solid, continuous rock ridge. Nobody walks through or over it; whoever it rises under is hit, knocked down and thrown clear, and furniture there is knocked aside or broken.',
+      'Brock Ground Step: one solid, continuous rock ridge. Nobody walks through or over it; whoever it rises under is hit, knocked down and thrown clear, and furniture there is knocked aside or broken.',
       'Gutrot: chest no longer rises over his head; thinner outline, narrower loincloth strips.',
       'Titan, Bohemeth and Goliath: outlines now as thin as the rest of the roster.',
       'House: two storeys, a road ring round the building, neighbours standing on the ground, nothing touching the tower.',

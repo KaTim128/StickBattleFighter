@@ -8,7 +8,7 @@ import { initPhysics } from '../../../src/physics/physics-world';
 
 const STEP = 1 / 60;
 
-describe("Quarrion's AI kicks its own Ground Wall", () => {
+describe("Brock's AI kicks its own Ground Wall", () => {
   beforeAll(async () => {
     await initPhysics();
   });

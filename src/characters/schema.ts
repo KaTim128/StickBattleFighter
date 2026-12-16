@@ -343,6 +343,7 @@ export const BODY_STYLES = [
   'halfDead',
   'stone',
   'cheer',
+  'tide',
 ] as const;
 export type BodyStyle = (typeof BODY_STYLES)[number];
 export const HELD_ITEMS = [
@@ -448,7 +449,7 @@ export interface CharacterDefinition {
   readonly template?: string;
   /** `summon`: a minion raised by an ability (never playable, never in the menu). */
   readonly characterType: 'fighter' | 'boss' | 'training' | 'summon';
-  readonly element: 'none' | 'fire' | 'electric' | 'ice' | 'shadow' | 'earth';
+  readonly element: 'none' | 'fire' | 'electric' | 'ice' | 'shadow' | 'earth' | 'water';
   readonly combatStyle: string;
   readonly profiles: {
     readonly animation: string;

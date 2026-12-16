@@ -143,6 +143,7 @@ export type IdleStyle =
   | 'rotting'
   | 'kungfu'
   | 'cheer'
+  | 'tide'
   | 'prowl'
   | 'reacher';
 
@@ -173,6 +174,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.rotting') return 'rotting';
   if (clipId === 'proc.idle.kungfu') return 'kungfu';
   if (clipId === 'proc.idle.cheer') return 'cheer';
+  if (clipId === 'proc.idle.tide') return 'tide';
   if (clipId === 'proc.idle.prowl') return 'prowl';
   if (clipId === 'proc.idle.reacher') return 'reacher';
   return 'boxer';
@@ -646,7 +648,7 @@ function rottingIdle(timeS: number, bones: BoneLengths): Pose {
 }
 
 /**
- * KUNG FU (Quarrion, owner 12/12/2026: a kung-fu fighting stance, natural combat movement, arms slightly bent, knees bent only in the stance): a low, balanced bow
+ * KUNG FU (Brock, owner 12/12/2026: a kung-fu fighting stance, natural combat movement, arms slightly bent, knees bent only in the stance): a low, balanced bow
  * stance with the lead foot well forward and the rear foot braced behind it, the lead hand an open palm held out at chest height, the rear hand drawn guard-close
  * at the ribs, the chest turned a little to the foe. He breathes, rocks his weight between the feet and lets the lead palm drift like a man reading his opponent.
  */
@@ -778,12 +780,30 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   });
 }
 
+/**
+ * TIDE (Aquaris, owner 16/12/2026: fluid martial arts): a low, wide, flowing stance. The weight rolls slowly from foot to foot like a swell, the lead palm
+ * open and forward at chest height, the rear hand drawn back low by the hip, the hands drifting in small circles as if moving water.
+ */
+function tideIdle(timeS: number, bones: BoneLengths): Pose {
+  const swell = Math.sin(timeS * TAU * 0.35);
+  const ripple = Math.sin(timeS * TAU * 0.7);
+  return {
+    lean: deg(-6 + swell * 2),
+    head: deg(3),
+    armFront: { root: deg(72 + ripple * 5), bend: deg(40 + swell * 6) },
+    armBack: { root: deg(18 - ripple * 5), bend: deg(60 - swell * 6) },
+    legFront: legIk(0.46 + swell * 0.02, 0.57 - Math.abs(swell) * 0.01, bones.thigh, bones.shin),
+    legBack: legIk(-0.4 + swell * 0.02, 0.57 - Math.abs(swell) * 0.01, bones.thigh, bones.shin),
+  };
+}
+
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
   // The reacher stands and walks exactly like the stalker; only its run differs (both arms stretched forward).
   if (style === 'reacher') return idlePose(timeS, bones, 'stalker');
   if (style === 'rotting') return rottingIdle(timeS, bones);
   if (style === 'kungfu') return kungfuIdle(timeS, bones);
   if (style === 'cheer') return cheerIdle(timeS, bones);
+  if (style === 'tide') return tideIdle(timeS, bones);
   if (style === 'prowl') return prowlIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
   if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');

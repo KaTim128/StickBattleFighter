@@ -27,13 +27,15 @@ type Theme =
   | 'time'
   | 'crystal'
   | 'ink'
-  | 'love';
+  | 'love'
+  | 'water';
 
 /** Backdrop colours per element: core, mid, edge. */
 const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
   fire: ['#ffe9a3', '#e8540f', '#3a0802'],
   earth: ['#f3e3c2', '#8c6a45', '#22170c'],
   love: ['#ffe0ee', '#e0357f', '#2a0414'],
+  water: ['#e6fbff', '#1f8fe6', '#04203f'],
   soul: ['#ecdcff', '#7a35d0', '#170622'],
   blood: ['#ffb0a8', '#b3121c', '#1a0204'],
   shade: ['#b9bfcc', '#383a48', '#060609'],
@@ -110,6 +112,47 @@ const bat = (x: number, y: number, k: number, rot = 0, fill = '#1a0610'): string
   `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="M0 -3 L-2 -8 L0 -6 L2 -8 Z M0 -4 C-4 -8 -11 -6 -15 -1 C-11 -2 -9 -1 -8 2 C-6 0 -3 0 -2 3 L0 6 L2 3 C3 0 6 0 8 2 C9 -1 11 -2 15 -1 C11 -6 4 -8 0 -4 Z" fill="${fill}" stroke="#ff8a9a" stroke-width="0.9" stroke-linejoin="round"/></g>`;
 
 export const ABILITY_ICONS: Readonly<Record<string, string>> = {
+  // ---- Aquaris (16/12/2026): deep blue water with cyan light.
+  surf: icon(
+    'water',
+    rays(24, 24, 14, '#bdf0ff', 0.18),
+    `<g filter="url(#ds)"><path d="M4 34 C12 22 22 30 28 20 C32 14 40 14 44 8 C42 20 38 30 28 36 C18 42 8 40 4 34 Z" fill="#2ba4f2" stroke="#04203f" stroke-width="1.6" stroke-linejoin="round"/></g><path d="M10 36 C18 32 26 34 34 28" stroke="#e6fbff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M36 38 L42 44 M30 42 L34 46" stroke="#bdf0ff" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  'water-cannon': icon(
+    'water',
+    rays(24, 24, 14, '#bdf0ff', 0.18),
+    `<g filter="url(#ds)"><path d="M4 18 L30 22 L30 28 L4 32 Z" fill="#2ba4f2" stroke="#04203f" stroke-width="1.6" stroke-linejoin="round"/></g><path d="M30 25 C36 22 40 24 46 20 M30 25 H47 M30 25 C36 28 40 27 46 31" stroke="#e6fbff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="40" cy="14" r="2" fill="#bdf0ff"/><circle cx="44" cy="36" r="2" fill="#bdf0ff"/>`,
+  ),
+  'water-vortex': icon(
+    'water',
+    rays(24, 24, 14, '#bdf0ff', 0.18),
+    `<g filter="url(#ds)"><circle cx="24" cy="24" r="16" fill="none" stroke="#2ba4f2" stroke-width="5"/></g><path d="M24 12 C34 12 38 22 32 30 C28 34 20 34 17 28 C15 22 20 18 25 20" stroke="#e6fbff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M8 24 H4 M44 24 H40" stroke="#bdf0ff" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  'water-orb': icon(
+    'water',
+    rays(24, 24, 14, '#bdf0ff', 0.18),
+    `<g filter="url(#ds)"><circle cx="24" cy="24" r="13" fill="#2ba4f2" stroke="#04203f" stroke-width="1.8"/></g><path d="M16 24 C16 18 24 14 30 18 M20 30 C26 32 32 28 32 22" stroke="#e6fbff" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="19" cy="18" rx="3.4" ry="2" fill="#fff" opacity=".7"/><path d="M6 10 L10 15 M42 10 L38 15 M24 3 V8" stroke="#bdf0ff" stroke-width="2.2" stroke-linecap="round"/>`,
+  ),
+  'rising-currents': icon(
+    'water',
+    rays(24, 24, 14, '#bdf0ff', 0.18),
+    `<g filter="url(#ds)"><path d="M8 42 V22 Q8 12 14 12 Q20 12 20 22 V42 Z" fill="#2ba4f2" stroke="#04203f" stroke-width="1.6"/><path d="M20 42 V16 Q20 6 27 6 Q34 6 34 16 V42 Z" fill="#5fc6ff" stroke="#04203f" stroke-width="1.6"/><path d="M34 42 V26 Q34 18 39 18 Q44 18 44 26 V42 Z" fill="#2ba4f2" stroke="#04203f" stroke-width="1.6"/></g><path d="M4 44 H46" stroke="#e6fbff" stroke-width="2.4" stroke-linecap="round"/>`,
+  ),
+  'oceans-wrath': icon(
+    'water',
+    rays(24, 24, 14, '#bdf0ff', 0.18),
+    `<g filter="url(#ds)"><path d="M2 40 C4 20 16 8 30 8 C40 8 44 16 42 22 C38 16 30 16 28 24 C26 32 34 36 46 36 L46 44 L2 44 Z" fill="#2ba4f2" stroke="#04203f" stroke-width="1.8" stroke-linejoin="round"/></g><path d="M8 36 C14 28 22 24 30 26" stroke="#e6fbff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M36 10 L40 4 M42 14 L47 10" stroke="#bdf0ff" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  'aquaris-palm': icon(
+    'water',
+    rays(24, 24, 14, '#bdf0ff', 0.18),
+    `<g filter="url(#ds)"><path d="M10 30 C10 20 14 14 22 14 L30 18 L38 20 C40 24 36 28 30 28 L26 34 C20 38 12 38 10 30 Z" fill="#2ba4f2" stroke="#04203f" stroke-width="1.6" stroke-linejoin="round"/></g><path d="M34 12 A12 12 0 0 1 44 22 M38 6 A18 18 0 0 1 48 20" stroke="#e6fbff" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+  ),
+  'aquaris-torrent': icon(
+    'water',
+    rays(24, 24, 14, '#bdf0ff', 0.18),
+    `<g filter="url(#ds)"><path d="M6 20 H26 L30 26 L26 32 H6 Z" fill="#2ba4f2" stroke="#04203f" stroke-width="1.6" stroke-linejoin="round"/></g><path d="M30 26 H46 M30 22 L44 16 M30 30 L44 36" stroke="#e6fbff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="26" r="3" fill="#bdf0ff"/>`,
+  ),
   // ---- Crazella (11/12/2026): hot pink and rose light.
   heartbreaker: icon(
     'love',
@@ -1077,7 +1120,7 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(28, 16, 16, '#e8f7c0', 0.22),
     `${fist(26, 30, 1.7, 'url(#gr)')}<circle cx="34" cy="12" r="5" fill="#a9cf4a" opacity=".7" filter="url(#gl)"/>`,
   ),
-  // ---- Quarrion (11/12/2026): stone and sandy light.
+  // ---- Brock (11/12/2026): stone and sandy light.
   'ground-wall': icon(
     'earth',
     rays(24, 24, 14, '#fff0c8', 0.16),

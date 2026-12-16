@@ -14,6 +14,7 @@ import type { CrystalWallWorld } from '../abilities/crystal-wall-world';
 import type { InkWorld } from '../abilities/ink-world';
 import type { MagixWorld } from '../abilities/magix-world';
 import type { StoneWorld } from '../abilities/stone-world';
+import type { WaterWorld } from '../abilities/water-world';
 import { arcPath } from '../rendering/arc-path';
 import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
@@ -25,6 +26,7 @@ import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } 
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawStone } from './stone-vfx';
+import { drawWater } from './water-vfx';
 
 /**
  * Fire effects for abilities (GREYBOX vector VFX, PRS targets in spec §11.2):
@@ -365,8 +367,14 @@ export interface AbilityVfxInput {
   readonly magix?: MagixWorld;
   /** Sweet Kiss's horned hearts clinging to their targets. */
   readonly hearts?: readonly HeartView[];
-  /** Quarrion's stone: the wall, the cannon rocks, the slab line, the fist, the snaring hands and the quake. */
+  /** Brock's stone: the wall, the cannon rocks, the slab line, the fist, the snaring hands and the quake. */
   readonly stone?: StoneWorld;
+  /** Aquaris's water: the surf, the vortex rings (where warded fighters stand), the pillars and the wave. */
+  readonly water?: {
+    readonly world: WaterWorld;
+    readonly at: (id: string) => { x: number; y: number } | null;
+    readonly wards: readonly { x: number; y: number }[];
+  };
   /** Prismor's Crystal Wall: the curved crystal arc. */
   readonly crystalWalls?: CrystalWallWorld;
   /** Inkmaster's living ink (serpent, dragon, cyclone, the Masterpiece) and where a fighter stands by name. */
@@ -2302,6 +2310,16 @@ export class AbilityVfx {
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     if (input.crystalWalls)
       drawCrystalWalls(f, P, input.crystalWalls, t, (at, bias = 0) => this.mineLayer(at, g, bias));
+    if (input.water)
+      drawWater(
+        f,
+        P,
+        input.water.world,
+        t,
+        (at, bias = 0) => this.mineLayer(at, g, bias),
+        input.water.at,
+        input.water.wards,
+      );
     if (input.ink) drawInk(f, g, P, input.ink.world, t, input.ink.at, { back: this.inkBack, front: this.inkFront });
 
     // Grenades: a shadow on the floor, then the olive body tumbling through its arc (or sitting, or stuck to someone),

@@ -198,4 +198,5 @@ export const ALL_PLAYABLE = [
   'gunsmith',
   'vesper',
   'rawa',
+  'aquaris',
 ] as const;

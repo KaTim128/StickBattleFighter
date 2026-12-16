@@ -253,7 +253,7 @@ function renderEditor(): void {
         'Element',
         selectInput(
           def.element,
-          ['none', 'fire', 'electric', 'ice', 'shadow', 'earth'],
+          ['none', 'fire', 'electric', 'ice', 'shadow', 'earth', 'water'],
           (v) => ((def as unknown as Entry).element = v),
         ),
       );

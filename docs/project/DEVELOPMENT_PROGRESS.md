@@ -19,6 +19,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 - **Tests:** `prismor`, `prismor-sovereign`, `prismor-ai-weapon`, `armour-hud`, `rawa`, `rawa-rework`, `shroud-death-mark` (+ AI scene). See the final report of the batch for the full-suite result.
 - **Not verified here:** the spinning cut's turn on screen, Rawa's knee jump and Empat Tetak visuals in a browser, real phones, Safari, online players. Rawa strength: about 40 % in the focused matrix (below the 45-55 % band; Empat Tetak damage 20/23/26 made no measurable difference, so it stays at 23); Prismor 51 %. Owner decision needed on whether to buff Rawa elsewhere.
 
+## Batch 16/12/2026 (3): Aquaris and the Quarrion to Brock rename (TD-292, protocol 56)
+- **Done:** new water fighter Aquaris (Surf with press-again dash, Water Cannon, Water Vortex, Water Orb, Rising Currents, Ocean's Wrath, five-hit tap chain ending in the tide clap, torrent-palm heavy, own idle, strikes, skin, finisher, brain, sounds, icons, VFX); display name Quarrion changed to Brock (internal id `quarrion` kept so saved data applies).
+- **Tests:** `aquaris` (new, 12), online ultimates duel with Aquaris, roster, loadout, balance, uniqueness and move-sound unit tests.
+- **Not verified here:** how the water looks and moves in a browser (surf stance and lean, stream, pillars, wave), steering the surf by hand, the Aquaris win rate in the balance matrix, real phones, Safari, online players.
+
 ## Batch 16/12/2026 (2): knockdown facing, Showstopper, Rawa bleed, Shroud 1000 health (TD-291, protocol 55)
 - **Done:** two knockdown variations (on the back / face down) with smooth fall and get-up; Showstopper clockwise and its last heel floors face down; Rawa bleed on all attacks; Rawa's vines no longer draw crystals; knee jump leaps in. Shroud 1000 health, retuned. Rawa 44 % (5 seeds), Shroud 47 % (8 seeds).
 - **Tests:** `knockdown-facing` (new), `crazella` (face-down finisher), `rawa-rework`, `prismor` (vine effects), `balance`.

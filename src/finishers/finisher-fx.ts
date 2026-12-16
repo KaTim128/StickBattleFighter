@@ -500,7 +500,7 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
     };
   },
 
-  // 22 Quarrion: the ground cracks under the loser, the body goes grey and stiff like stone, then crumbles into rubble and a cloud of dust.
+  // 22 Brock: the ground cracks under the loser, the body goes grey and stiff like stone, then crumbles into rubble and a cloud of dust.
   petrify: (i, n) => {
     const stone = ease(span(i.k, 0, 0.45));
     const crumble = span(i.k, 0.5, 0.62);
@@ -532,6 +532,22 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
         dust(bodyPoints(i.at, 2, 0.15, 1), [0xffffff, 0xe6e9f0, 0xff7fb4], kick ? n(160) : 0),
         dust(bodyPoints(i.at, 3, 0.15, 1), [0xff9ec7, 0xff3d8b], i.k < 0.5 ? n(60 * flush) : 0),
         dust(bodyPoints(i.at, 5, 0.25, 1), [0xffd0e2, 0xff6fa8, 0xc21f63], burst > 0 && i.k < 0.8 ? n(380) : 0),
+      ],
+    };
+  },
+
+  // 24 Aquaris: a column of water gathers round the loser, which turns blue and shudders, then bursts into spray.
+  drown: (i, n) => {
+    const soak = ease(span(i.k, 0, 0.45));
+    const burst = span(i.k, 0.5, 0.6);
+    return {
+      tint: { colour: 0x3fb8ff, amount: 0.1 + soak * 0.65 },
+      growth: 1 + (i.k < 0.5 ? Math.sin(i.k * 50) * 0.012 * soak : 0),
+      alpha: 1 - ease(span(i.k, 0.58, 0.92)),
+      shake: i.k >= 0.5 && i.k < 0.56 ? 0.3 : 0,
+      dust: [
+        dust(ringPoints(i.foot, 0.3 + span(i.k, 0, 0.4) * 0.9, 10, 0.05), [0x5fd0ff, 0xe6fbff], n(i.k < 0.5 ? 110 : 0)),
+        dust(bodyPoints(i.at, 4, 0.2, 1), [0xbdf0ff, 0x3fb8ff, 0x1f7fe0], burst > 0 && i.k < 0.8 ? n(360) : 0),
       ],
     };
   },

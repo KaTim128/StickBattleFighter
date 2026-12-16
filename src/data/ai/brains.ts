@@ -539,7 +539,30 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a3', 'a2'],
     ],
   },
-  // Quarrion: a medium earthbender who controls the ground. He walls the enemy off, snipes with cannon rocks, stamps a line of slabs at range, marks the floor with
+  // Aquaris: a fluid water martial artist. Surfs round the foe and dashes through, cannons and orbs from range, wards shots with the vortex and throws pillars at close quarters.
+  'aquaris-ai': {
+    style:
+      'Fluid duellist: circles the foe on a surf and dashes through, pours the cannon and lobs orbs from range, raises the vortex against shots and throws pillars to launch.',
+    preferredRangeM: [2, 6],
+    movement: 'direct',
+    meleeBias: 0.5,
+    heavyBias: 0.3,
+    defence: 'dodge',
+    retreatBelowHp: 0,
+    hitAndRunS: 0,
+    tactics: {
+      a1: { role: 'burst', minM: 2, maxM: 10, weight: 1.5 },
+      a2: { role: 'poke', minM: 2.5, maxM: 7, weight: 1.3 },
+      a3: { role: 'buff', minM: 3, maxM: 99, weight: 1.1, when: { targetAttacking: true } },
+      a4: { role: 'burst', minM: 2, maxM: 9, weight: 1.5 },
+      ult: { role: 'burst', minM: 2, maxM: 12, weight: 1.1, when: { selfHpBelow: 0.9 } },
+    },
+    combos: [
+      ['a4', 'a1'],
+      ['a2', 'a1'],
+    ],
+  },
+  // Brock: a medium earthbender who controls the ground. He walls the enemy off, snipes with cannon rocks, stamps a line of slabs at range, marks the floor with
   // the fist, snares whoever stands still and quakes the arena when hurt.
   'quarrion-ai': {
     style:
@@ -689,6 +712,7 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   boulderSnare: { role: 'control', minM: 2, maxM: 7, weight: 1.3 },
   // Flying Handbag: thrown from mid range, the bleed doing the rest.
   flyingHandbag: { role: 'poke', minM: 3, maxM: 11, weight: 1.3 },
+  risingCurrents: { role: 'control', minM: 2, maxM: 9, weight: 1.3 },
 };
 
 const designCache = new Map<string, BrainDesign>();

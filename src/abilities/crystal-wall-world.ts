@@ -3,7 +3,7 @@ import type { AbilityHost, Vec2 } from './ability-world';
 
 /**
  * Prismor's Crystal Wall (owner 16/12/2026): a curved wall of solid crystal blocks in an arc round his front. Each block is a real static box in
- * the physics world (the same solids Quarrion's stone uses), so bodies, shots, rays and melee stop against it through the existing collision systems.
+ * the physics world (the same solids Brock's stone uses), so bodies, shots, rays and melee stop against it through the existing collision systems.
  * Nothing hurts it and nothing moves it: it has no hit points, takes no blows and cannot be pushed, kicked or knocked away. It rises over `riseS`
  * and its blocks are removed on the step its `lifeS` runs out.
  */
