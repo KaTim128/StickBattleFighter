@@ -144,7 +144,7 @@ const boulderSnare: AbilityDef = {
   name: 'Boulder Snare',
   label: 'SNARE',
   description:
-    'Raises two enormous stone hands round the spot where the nearest enemy stands, up to {delivery.rangeM|metres} away. After {delivery.warnS|secs} they close. An enemy still inside is gripped and cannot move for {delivery.holdS|secs}, taking {payload.damage} damage every {delivery.tickS|secs}, then the hands break apart. An enemy who has left the circle is missed, since the hands never follow.',
+    'Raises two enormous boulders on opposite sides of the spot where the nearest enemy stands, up to {delivery.rangeM|metres} away. After {delivery.warnS|secs} they close in on each other. An enemy still inside the circle is caught, drawn to the middle and trapped between them, unable to move for {delivery.holdS|secs} and taking {payload.damage} damage every {delivery.tickS|secs}, then the boulders break apart. An enemy who has left the circle is missed, since the boulders never follow.',
   icon: 'boulder-snare',
   slot: 'a4',
   staminaCost: 30,

@@ -16,7 +16,8 @@ export const UPDATES: readonly UpdateNote[] = [
     items: [
       "Aquaris is a water martial artist in dark blue with cyan highlights. Surf rides a stream round the opponent, and pressing it again dashes through to the far side. Water Cannon pours a slowing stream, Water Vortex turns shots away, Water Orb splashes, blinds and slows, Rising Currents throws up pillars and Ocean's Wrath sends a great wave across the arena.",
       'Quarrion is now called Brock. Everything he does and everything saved for him stays as it was.',
-      "Aquaris now wears a long white wizard's robe, Surf is a D-shaped curve that ends in an automatic dash, his heavy palm and last tap shoot a short jet of water, fights with a four-hit tai chi chain, surfs faster with more waves, and Ocean's Wrath is a much bigger wave. Brock wears torn trousers and a red belt, and uses his Ground Wall better.",
+      "Aquaris now wears a long white wizard's robe, Surf is a D-shaped curve that ends in an automatic dash, his heavy palm and last tap shoot a short jet of water, fights with a four-hit tai chi chain, surfs faster with more waves, and Ocean's Wrath is a much bigger wave. Brock wears torn trousers, and uses his Ground Wall better.",
+      "Brock's red belt is now a clear band at his waist, and Boulder Snare raises the two boulders on opposite sides of the opponent, draws him to the middle as they close and traps him between them.",
     ],
   },
   {

@@ -20,6 +20,11 @@ type Vec2 = { x: number; y: number };
 
 /** How long a wall crumbles for once it is spent, and a burst rock or a sunk pillar lingers. */
 export const CRUMBLE_S = 0.6;
+/** Boulder Snare: each boulder is a slab this deep and wide (half extents); closed, their inner faces stand just clear of a body at the centre. */
+export const SNARE_HALF_D_M = 0.5;
+export const SNARE_HALF_W_M = 1.1;
+export const SNARE_CLOSED_M = 1.05;
+const SNARE_PULL_MPS = 12;
 export const ROCK_BURST_S = 0.35;
 /** How long a pillar or fist stays up before it sinks again. */
 export const PILLAR_STAND_S = 0.7;
@@ -132,6 +137,9 @@ export interface StoneHands {
   readonly spec: StoneHandsDelivery;
   readonly x: number;
   readonly y: number;
+  /** The line the two boulders close along (unit vector): one on each side of the centre. */
+  readonly axisX: number;
+  readonly axisY: number;
   ageS: number;
   phase: 'warn' | 'close' | 'hold' | 'break';
   phaseS: number;
@@ -423,12 +431,16 @@ export class StoneWorld {
         // Around the nearest enemy that stood in range when the hands were called: the spot is fixed now and never follows.
         const foe = this.nearest(casterId, at, d.rangeM, host);
         const spot = foe ? { x: foe.x, y: foe.y } : this.spotWithin(at, aim, d.rangeM);
+        // The boulders flank the spot from either side of the line between caster and spot, so the foe stands between them as they come in.
+        const axis = norm({ x: -(spot.y - at.y), y: spot.x - at.x });
         this.hands.push({
           casterId,
           def,
           spec: d,
           x: spot.x,
           y: spot.y,
+          axisX: axis.x,
+          axisY: axis.y,
           ageS: 0,
           phase: 'warn',
           phaseS: 0,
@@ -933,8 +945,7 @@ export class StoneWorld {
     if (h.phase === 'warn' && h.phaseS >= d.warnS) {
       h.phase = 'close';
       h.phaseS = 0;
-    } else if (h.phase === 'close' && h.phaseS >= d.closeS) {
-      // They meet: whoever is inside the circle now is seized. Anyone outside is missed, and the hands do not go after them.
+      // Whoever is inside the circle as the boulders start in is caught: helpless, and drawn to the middle so the boulders meet round him.
       let best: AbilityTarget | null = null;
       let bestDist = Number.POSITIVE_INFINITY;
       for (const t of this.enemies(h.casterId, host)) {
@@ -944,38 +955,56 @@ export class StoneWorld {
         best = t;
         bestDist = dist;
       }
-      h.phaseS = 0;
       if (best) {
-        h.phase = 'hold';
         h.targetId = best.id;
-        h.tickS = d.tickS;
-        host.hold?.(best.id, d.holdS + 0.1);
-        host.emit({
-          kind: 'impact',
-          ability: h.def.id,
-          look: h.def.look,
-          vfx: h.def.vfx,
-          sfx: h.def.sfx.release,
-          x: h.x,
-          y: h.y,
-          radiusM: d.radiusM,
-        });
-      } else {
-        h.phase = 'break';
-        host.emit({
-          kind: 'fizzle',
-          ability: h.def.id,
-          look: h.def.look,
-          vfx: h.def.vfx,
-          sfx: h.def.sfx.impact,
-          x: h.x,
-          y: h.y,
-        });
+        host.hold?.(best.id, d.closeS + d.holdS + 0.2);
+      }
+    } else if (h.phase === 'close') {
+      const t = h.targetId ? host.fighters().find((f) => f.id === h.targetId) : undefined;
+      if (t?.hittable && h.phaseS < d.closeS) {
+        this.pullToCentre(h, t, Math.max(dtS, d.closeS - h.phaseS), host);
+        host.hold?.(t.id, d.closeS - h.phaseS + d.holdS + 0.2);
+      } else if (h.phaseS >= d.closeS) {
+        h.phaseS = 0;
+        if (t?.hittable && Math.hypot(t.x - h.x, t.y - h.y) <= SNARE_CLOSED_M) {
+          h.phase = 'hold';
+          h.tickS = d.tickS;
+          this.syncSnareSolids(h, host);
+          host.hold?.(t.id, d.holdS + 0.1);
+          host.emit({
+            kind: 'impact',
+            ability: h.def.id,
+            look: h.def.look,
+            vfx: h.def.vfx,
+            sfx: h.def.sfx.release,
+            x: h.x,
+            y: h.y,
+            radiusM: d.radiusM,
+          });
+        } else {
+          // Nobody was caught (or he was knocked clear): the boulders meet on empty ground.
+          if (t) host.hold?.(t.id, 0);
+          h.targetId = null;
+          h.phase = 'break';
+          host.emit({
+            kind: 'fizzle',
+            ability: h.def.id,
+            look: h.def.look,
+            vfx: h.def.vfx,
+            sfx: h.def.sfx.impact,
+            x: h.x,
+            y: h.y,
+          });
+        }
       }
     } else if (h.phase === 'hold') {
       const t = host.fighters().find((f) => f.id === h.targetId);
       if (!t?.hittable || h.phaseS >= d.holdS) {
-        if (t) host.hold?.(t.id, 0);
+        if (t) {
+          host.hold?.(t.id, 0);
+          host.drive(t.id, null, 0);
+        }
+        this.dropSnareSolids(h, host);
         h.phase = 'break';
         h.phaseS = 0;
         host.emit({
@@ -990,6 +1019,7 @@ export class StoneWorld {
         });
       } else {
         host.hold?.(t.id, 0.2);
+        this.pullToCentre(h, t, 0.15, host); // pinned in the middle between the two boulders
         h.tickS -= dtS;
         if (h.tickS <= 0) {
           h.tickS += d.tickS;
@@ -998,6 +1028,39 @@ export class StoneWorld {
       }
     } else if (h.phase === 'break' && h.phaseS >= CRUMBLE_S) return true;
     return false;
+  }
+
+  /** Carry a caught body to the centre between the boulders in `inS` seconds (at a capped speed). */
+  private pullToCentre(h: StoneHands, t: AbilityTarget, inS: number, host: AbilityHost): void {
+    const dx = h.x - t.x;
+    const dy = h.y - t.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 0.04) {
+      host.drive(t.id, null, 0);
+      return;
+    }
+    const speed = Math.min(SNARE_PULL_MPS, dist / inS);
+    host.drive(t.id, { x: (dx / dist) * speed, y: (dy / dist) * speed }, 0);
+  }
+
+  private snareSolidId(h: StoneHands, side: number): string {
+    return `snare:${h.casterId}:${h.def.id}:${side}`;
+  }
+
+  /** The two boulders, closed, are real solids: the caught body cannot walk or be carried out through either. */
+  private syncSnareSolids(h: StoneHands, host: AbilityHost): void {
+    for (const side of [-1, 1])
+      host.solid?.(this.snareSolidId(h, side), {
+        x: h.x + h.axisX * side * SNARE_CLOSED_M,
+        y: h.y + h.axisY * side * SNARE_CLOSED_M,
+        halfD: SNARE_HALF_D_M,
+        halfW: SNARE_HALF_W_M,
+        angleRad: Math.atan2(h.axisY, h.axisX),
+      });
+  }
+
+  private dropSnareSolids(h: StoneHands, host: AbilityHost): void {
+    for (const side of [-1, 1]) host.solid?.(this.snareSolidId(h, side), null);
   }
 
   /** A body well off the floor (leaping, thrown, flying) is not inside the hands. */
@@ -1152,7 +1215,11 @@ export class StoneWorld {
     for (let i = this.hands.length - 1; i >= 0; i--) {
       const h = this.hands[i]!;
       if (h.casterId !== casterId) continue;
-      if (h.phase === 'hold' && h.targetId) host?.hold?.(h.targetId, 0);
+      if (h.targetId && h.phase !== 'break') {
+        host?.hold?.(h.targetId, 0);
+        host?.drive(h.targetId, null, 0);
+      }
+      if (host) this.dropSnareSolids(h, host);
       this.hands.splice(i, 1);
     }
     for (let i = this.quakes.length - 1; i >= 0; i--)

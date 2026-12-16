@@ -6,6 +6,9 @@ import {
   ROCK_BURST_S,
   ROCK_HOVER_M,
   ROCK_SINK_S,
+  SNARE_CLOSED_M,
+  SNARE_HALF_D_M,
+  SNARE_HALF_W_M,
   type StoneFist,
   type StoneHands,
   type StoneLine,
@@ -746,43 +749,27 @@ function drawHands(f: Graphics, P: Project, layer: StoneLayer, hd: StoneHands, t
   } else if (hd.phase === 'close') open = 1 - ease(hd.phaseS / d.closeS);
   else if (hd.phase === 'hold') open = 0;
   else broken = clamp01(hd.phaseS / 0.5);
-  const reach = R * (0.95 * open + 0.25 * (1 - open));
+  // The two boulders face each other across the centre along the closing axis, flat faces in, and meet round whoever stands there.
+  const reach = R * 0.95 * open + SNARE_CLOSED_M * (1 - open);
   const g = layer({ x: hd.x, y: hd.y });
   if (hd.phase === 'hold') {
-    f.circle(hd.x, hd.y, R * 0.9).fill({ color: GOLD, alpha: 0.12 + 0.08 * Math.sin(t * 20) });
+    f.circle(hd.x, hd.y, SNARE_CLOSED_M).fill({ color: GOLD, alpha: 0.12 + 0.08 * Math.sin(t * 20) });
   }
+  const axis = { x: hd.axisX, y: hd.axisY };
   for (const side of [-1, 1]) {
-    const bx = hd.x;
-    const by = hd.y + side * reach;
     const hh = (1.9 * rise - broken * 1.2) * (1 - broken * 0.5);
     if (hh <= 0.05) continue;
-    const dir = { x: 1, y: 0 };
-    const lean = -side * 0.35 * (1 - open) * 0 - side * 0.15 * (1 - open);
+    const away = side * broken * 0.9;
     rockWall(
       g,
       P,
-      { x: bx, y: by + side * broken * 0.9 },
-      dir,
-      R * 0.28,
-      R * 0.7,
+      { x: hd.x + axis.x * (side * reach + away), y: hd.y + axis.y * (side * reach + away) },
+      axis,
+      SNARE_HALF_D_M,
+      SNARE_HALF_W_M,
       Math.max(0.08, (hh * 0.8) / 1.3),
       31 + side,
     );
-    // The fingers: four stone columns bending in over the middle as the hand closes.
-    for (let i = 0; i < 4; i++) {
-      const fx = bx - R * 0.5 + i * (R * 0.33);
-      const fy = by - side * R * 0.2 * (1 - open) + side * broken * 0.9;
-      rockWall(
-        g,
-        P,
-        { x: fx, y: fy + lean * hh * 0.4 },
-        dir,
-        R * 0.1,
-        R * 0.12,
-        Math.max(0.05, (hh * 0.3) / 1.3),
-        41 + i + side * 5,
-      );
-    }
   }
   if (broken > 0) {
     for (let i = 0; i < 9; i++) {

@@ -347,7 +347,7 @@ describe('Brock (owner, 11/12/2026): the earthbender', () => {
   });
 
   describe('Boulder Snare', () => {
-    it('two stone hands close on the marked spot: whoever is inside is held and takes damage over time, then they break apart', async () => {
+    it('two boulders close on the marked spot: whoever is inside is held and takes damage over time, then they break apart', async () => {
       const { run, stone, foe, hpLost, release, scenes } = await setup('training-dummy', 6);
       release(KIT.a5!, { x: foe.x, y: foe.y });
       run(0.4);
@@ -361,6 +361,24 @@ describe('Brock (owner, 11/12/2026): the earthbender', () => {
       expect(hpLost()).toBeGreaterThan(held);
       run(3);
       expect(stone.hands).toHaveLength(0);
+      scenes.clear();
+    });
+
+    it('the two boulders stand on opposite sides of the spot (across the line from Brock), and the caught foe is drawn to the middle between them', async () => {
+      const { run, stone, foe, me, release, scenes } = await setup('training-dummy', 6);
+      release(KIT.a5!, { x: foe.x, y: foe.y });
+      run(0.3);
+      const h = stone.hands[0]!;
+      // The closing axis is square to the line from the caster to the spot, so the boulders flank the foe from either side.
+      const lx = h.x - me.x;
+      const ly = h.y - me.y;
+      expect(Math.abs((lx * h.axisX + ly * h.axisY) / Math.hypot(lx, ly))).toBeLessThan(0.01);
+      expect(Math.hypot(h.axisX, h.axisY)).toBeCloseTo(1, 5);
+      // He steps aside inside the circle while the boulders are rising: they still close round him and bring him to the middle.
+      foe.placeAt({ x: h.x + h.axisX * 1.1, y: h.y + h.axisY * 1.1 });
+      run(1.3);
+      expect(h.phase).toBe('hold');
+      expect(Math.hypot(foe.x - h.x, foe.y - h.y)).toBeLessThan(0.35);
       scenes.clear();
     });
 

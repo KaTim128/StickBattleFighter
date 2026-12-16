@@ -86,8 +86,6 @@ export interface PremiumSkin {
     readonly sash: number;
     readonly sashEdge: number;
   };
-  /** The belt's own colour, with a darker edge (default: the armour's). */
-  readonly beltColour?: number;
   /** A long garment from the waist over both legs: a robe, or a cloak with a tattered hem. */
   readonly garment?: {
     readonly hem: 'robe' | 'tattered' | 'coat';
@@ -340,11 +338,10 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       kneeGuards: true,
       shinGuards: false,
       feet: 'boots',
-      belt: true,
+      belt: false,
     },
     fire: { core: false, veins: false, fists: false },
     pants: { cloth: 0x5b4a3a, lit: 0x86705a, edge: 0x1d1a16 },
-    beltColour: 0xc4262e,
     head: 'brute',
     wear: { rust: 0x6a6054, rustDark: 0x3e372f, scratch: 0x2c2822, dent: 0x574e43 },
   },
@@ -4483,11 +4480,8 @@ export class PremiumModel {
         b0.x - u.nx * (beltHalf + grow),
         b0.y - u.ny * (beltHalf + grow),
       ];
-      const beltBase = this.skin.beltColour;
-      g.poly(beltPts(w * 0.22)).fill(
-        this.c(beltBase !== undefined ? toward(beltBase, 0x000000, 0.55) : this.P.armourEdge),
-      );
-      g.poly(beltPts(0)).fill(this.c(beltBase ?? this.P.armour));
+      g.poly(beltPts(w * 0.22)).fill(this.c(this.P.armourEdge));
+      g.poly(beltPts(0)).fill(this.c(this.P.armour));
       const buckle = lerp(b0, b1, 0.5);
       const bc = { x: buckle.x + u.nx * w * 0.45 * fwd, y: buckle.y + u.ny * w * 0.45 * fwd };
       g.circle(bc.x, bc.y, w * 0.32).fill(this.c(this.P.armourLit));
