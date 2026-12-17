@@ -22,51 +22,53 @@ export const KENSHIRO_KIT: AbilityKit = {
     speedPerStack: 0,
     mastery: { threshold: 8, damageFactor: 1.3, windowS: 2.5 },
   },
-  // A1 (Q): Sliding Slice. He drops low and slides along the floor a short way, the sword out level, slicing through
-  // whoever is in his path (each enemy once). A target at 15% health or less takes 60% more: the swordmaster's finishing cut.
+  // A1 (Q): Iaido Strike. He stays where he stands and draws and cuts once, instantly, along a long thin line: heavy damage on the first
+  // enemy it reaches, a deep cut that keeps bleeding, no knockback.
   a1: {
-    id: 'slidingSlice',
-    name: 'Sliding Slice',
-    label: 'SLICE',
+    id: 'iaidoDraw',
+    name: 'Iaido Strike',
+    label: 'IAIDO',
     description:
-      'Slides along the floor for a very short distance, slicing through any opponent in his path. An opponent at {payload.finisher.belowHp|pct}% health or less takes {payload.finisher.bonus|pct}% more damage.',
-    icon: 'sliding-slice',
+      'Stands his ground, then draws his katana and cuts in a single lightning instant: one long, thin slash that reaches {delivery.reachM|metres} ahead and hits the first opponent in its line for {payload.damage} damage, with no knockback. The wound keeps bleeding for {payload.bleedS|secs}.',
+    icon: 'iaido-draw',
     slot: 'a1',
-    staminaCost: 22,
-    cooldownS: 8,
-    castS: 0.12,
+    staminaCost: 26,
+    cooldownS: 11,
+    castS: 0.3,
     recoveryS: 0.35,
-    aimRangeM: 3.2,
+    aimRangeM: 4.2,
     moveFactor: 0,
     interruptible: true,
     payload: {
-      damage: 40,
-      knockbackMps: 0.4,
+      damage: 100,
+      knockbackMps: 0,
       heavy: false,
-      strength: 360,
+      strength: 320,
       noFlinch: true,
       impact: 'knuckle-heavy',
       sword: true,
-      finisher: { belowHp: 0.15, bonus: 0.6 },
+      bleed: true,
+      bleedDps: 6,
+      bleedS: 5,
     },
-    delivery: { type: 'dash', distanceM: 3.2, speedMps: 17, hitRadiusM: 0.75 },
-    vfx: 'sliding-slice',
-    sfx: { cast: 'katana-ready', release: 'slide-slice', impact: 'slice-hit' },
+    delivery: { type: 'strike', reachM: 4.2, radiusM: 0.5 },
+    vfx: 'iaido-draw',
+    sfx: { cast: 'katana-ready', release: 'iaido-draw', impact: 'iaido-hit' },
     look: {
       palette: CRIMSON,
-      impact: { flashM: 0.7, sparks: 22, motes: 10, ringM: 0.9, groundFire: false, smokeColour: 0x3a1015 },
-      hitFlash: 0xffe0e0,
+      impact: { flashM: 0.8, sparks: 20, motes: 10, ringM: 0.9, groundFire: false, smokeColour: 0x3a1015 },
+      hitFlash: 0xffffff,
       slash: SLASH,
     },
   },
-  // A2 (E): Perfect Parry. A defensive stance for 0.6 seconds. The first attack from the front that connects in that
-  // window is deflected (the attacker staggers) and he answers with a heavy counter in the same instant.
+  // A2 (E): Perfect Parry. A brief defensive stance. The first physical blow from the front that connects in that
+  // window is negated (the attacker staggers) and he answers in the same instant for double the damage of that blow.
   a2: {
     id: 'perfectParry',
     name: 'Perfect Parry',
     label: 'PARRY',
     description:
-      'Enters a guarded stance for {delivery.windowS|secs}. If an attack from the front connects in that window it is deflected, the attacker staggers and he counters at once with a heavy cut. Miss the timing and it is wasted.',
+      'Enters a brief guarded stance for {delivery.windowS|secs}. If an opponent physically hits him from the front inside that window the blow is negated, the attacker staggers and he counters at once for {delivery.counterFactor} times the damage of the blow he deflected. Shots, missed swings and anything that is not a blow that connects do nothing, and miss the timing and the stance is wasted.',
     icon: 'perfect-parry',
     slot: 'a2',
     staminaCost: 18,
@@ -77,7 +79,7 @@ export const KENSHIRO_KIT: AbilityKit = {
     moveFactor: 0.15,
     interruptible: false,
     payload: { damage: 56, knockbackMps: 7, heavy: true, strength: 700, impact: 'knuckle-heavy', sword: true },
-    delivery: { type: 'parry', windowS: 0.6, stunS: 0.9 },
+    delivery: { type: 'parry', windowS: 0.4, stunS: 0.9, physicalOnly: true, counterFactor: 2 },
     vfx: 'perfect-parry',
     sfx: { cast: 'katana-ready', release: 'parry-stance', impact: 'parry-counter' },
     look: {
@@ -92,7 +94,8 @@ export const KENSHIRO_KIT: AbilityKit = {
     id: 'bladeTempest',
     name: 'Blade Tempest',
     label: 'TEMPEST',
-    description: 'Drives forward through a rapid string of six different cuts, the last one the hardest.',
+    description:
+      "Drives forward through a rapid string of {delivery.stabs} different katana cuts, each with its own trail, the last one the hardest. Every opponent standing in front of him in the cuts' reach is hit, not only one.",
     icon: 'blade-tempest',
     slot: 'a3',
     staminaCost: 34,
@@ -115,8 +118,8 @@ export const KENSHIRO_KIT: AbilityKit = {
       type: 'assault',
       approachSpeedMps: 10,
       maxApproachS: 0.45,
-      reachM: 1.7,
-      radiusM: 0.75,
+      reachM: 2.2,
+      radiusM: 1.1,
       stabs: 6,
       stabIntervalS: 0.12,
       finalFactor: 1.8,
@@ -131,9 +134,52 @@ export const KENSHIRO_KIT: AbilityKit = {
       slash: SLASH,
     },
   },
-  // A4 (R): Focus Stance. He settles into a swordmaster's stance: red light gathers along both blades. 6 seconds of 20%
-  // sharper cuts, 10% less damage taken, and a Perfect Parry cast meanwhile lasts 50% longer. No crits, no free damage.
+  // A4 (R): Shadow Step. He streaks at the nearest enemy, slips out the far side of them and cuts across their back. Below 15% health it kills.
   a4: {
+    id: 'shadowStep',
+    name: 'Shadow Step',
+    label: 'SHADOW',
+    description:
+      'Dashes at the nearest opponent faster than the eye can follow, slips past them and cuts across their back with a horizontal slash. The dash dodges blows for {delivery.evadeS|secs} only. The cut deals {payload.damage} damage, and an opponent below {delivery.executeBelowHp|pct}% of their health is killed outright.',
+    icon: 'shadow-step',
+    slot: 'a4',
+    staminaCost: 28,
+    cooldownS: 12,
+    castS: 0.12,
+    recoveryS: 0.4,
+    aimRangeM: 6,
+    moveFactor: 0,
+    interruptible: true,
+    payload: {
+      damage: 50,
+      knockbackMps: 0,
+      heavy: false,
+      strength: 300,
+      noFlinch: true,
+      impact: 'knuckle-heavy',
+      sword: true,
+    },
+    delivery: {
+      type: 'shadowStep',
+      rangeM: 6,
+      dashS: 0.35,
+      speedMps: 26,
+      behindM: 0.8,
+      evadeS: 0.3,
+      executeBelowHp: 0.15,
+    },
+    vfx: 'shadow-step',
+    sfx: { cast: 'katana-ready', release: 'slide-slice', impact: 'slice-hit' },
+    look: {
+      palette: CRIMSON,
+      impact: { flashM: 0.7, sparks: 22, motes: 10, ringM: 0.9, groundFire: false, smokeColour: 0x3a1015 },
+      hitFlash: 0xffe0e0,
+      slash: SLASH,
+    },
+  },
+  // A5 (fifth, in the place of Shadow Step): Focus Stance. He settles into a swordmaster's stance: red light gathers along both blades. 6 seconds of 20%
+  // sharper cuts, 10% less damage taken, and a Perfect Parry cast meanwhile lasts 50% longer. No crits, no free damage.
+  a5: {
     id: 'focusStance',
     name: 'Focus Stance',
     label: 'FOCUS',
@@ -166,50 +212,14 @@ export const KENSHIRO_KIT: AbilityKit = {
       aura: 'quiet',
     },
   },
-  // A5 (fifth): Iaido. A quick draw: he stays where he stands and cuts once, instantly, along a long thin line. Heavy damage on the first
-  // enemy it reaches and no knockback; the opposite of Sliding Slice, which travels and cuts through everything on the way.
-  a5: {
-    id: 'iaidoDraw',
-    name: 'Iaido',
-    label: 'IAIDO',
-    description:
-      'Stands his ground, then draws and cuts in a single instant: one long, thin slash that reaches {delivery.reachM|metres} ahead and hits the first opponent in its line for heavy damage, with no knockback.',
-    icon: 'iaido-draw',
-    slot: 'a1',
-    staminaCost: 26,
-    cooldownS: 11,
-    castS: 0.3,
-    recoveryS: 0.35,
-    aimRangeM: 4.2,
-    moveFactor: 0,
-    interruptible: true,
-    payload: {
-      damage: 60,
-      knockbackMps: 0,
-      heavy: false,
-      strength: 320,
-      noFlinch: true,
-      impact: 'knuckle-heavy',
-      sword: true,
-    },
-    delivery: { type: 'strike', reachM: 4.2, radiusM: 0.5 },
-    vfx: 'iaido-draw',
-    sfx: { cast: 'katana-ready', release: 'iaido-draw', impact: 'iaido-hit' },
-    look: {
-      palette: CRIMSON,
-      impact: { flashM: 0.8, sparks: 20, motes: 10, ringM: 0.9, groundFire: false, smokeColour: 0x3a1015 },
-      hitFlash: 0xffffff,
-      slash: SLASH,
-    },
-  },
-  // ULT (I): Final Judgement. He rushes the nearest enemy and cuts eight times faster than the eye follows, none of it
-  // landing yet; he is back where he began before the cuts all land at once. Untouchable until then.
+  // ULT (I): Final Judgement. He rushes through every enemy nearby and cuts eight times faster than the eye follows, none of it
+  // landing yet; he is back where he began, sheathing the blade, before the cuts all land at once on everyone he cut. Untouchable until then.
   ult: {
     id: 'finalJudgement',
     name: 'Final Judgement',
     label: 'ULT',
     description:
-      'Rushes the nearest enemy and cuts eight times, unseen, then returns to where he began. Half a second later every cut lands at once as one devastating blow. He cannot be hit until it lands.',
+      'Assumes a deadly samurai stance, then dashes through every opponent nearby, cutting {delivery.strikes} times, unseen, before returning to where he began and calmly sheathing his katana. Half a second later every opponent he cut suffers the finishing slash at once: a devastating blow that knocks them down. He cannot be hit until it lands.',
     icon: 'final-judgement',
     slot: 'ult',
     staminaCost: 0,
@@ -220,7 +230,7 @@ export const KENSHIRO_KIT: AbilityKit = {
     moveFactor: 0,
     interruptible: false,
     payload: { damage: 14, knockbackMps: 10, heavy: true, strength: 900, impact: 'knuckle-heavy', sword: true },
-    delivery: { type: 'judgement', rangeM: 7, strikes: 8, strikeIntervalS: 0.09, resolveDelayS: 0.5 },
+    delivery: { type: 'judgement', rangeM: 7, strikes: 8, strikeIntervalS: 0.09, resolveDelayS: 0.5, multi: true },
     vfx: 'final-judgement',
     sfx: { cast: 'katana-ready', release: 'judgement-cut', impact: 'judgement-land' },
     look: {

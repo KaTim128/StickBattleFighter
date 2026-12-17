@@ -135,7 +135,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a3', 'a2'],
     ],
   },
-  // Kenshiro: a patient counter-attacker. Holds mid-range, parries when pressed, cuts in with Twin Fang and Blade Tempest.
+  // Kenshiro: a patient counter-attacker. Holds mid-range, parries when pressed, cuts in with Iaido, Shadow Step and Blade Tempest.
   'kenshiro-ai': {
     style: 'Counter-attacker: patient, parries when pressed, cuts in with precise strings, ultimate to finish.',
     preferredRangeM: [1.5, 2.8],
@@ -149,7 +149,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a1: { role: 'gapClose', minM: 1.2, maxM: 3.2, weight: 1.2 },
       a2: { role: 'buff', minM: 0, maxM: 2.2, weight: 1.1 },
       a3: { role: 'burst', minM: 0, maxM: 4, weight: 1.1 },
-      a4: { role: 'buff', minM: 0, maxM: 9, weight: 0.7 },
+      a4: { role: 'gapClose', minM: 1.5, maxM: 6, weight: 1.3 },
       ult: { role: 'burst', minM: 0, maxM: 7, weight: 1.3 },
     },
     combos: [
@@ -694,8 +694,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   grenade: { role: 'burst', minM: 3, maxM: 7.5, weight: 1.2 },
   // Blinding Light: a flash at a foe in range, best when he is about to spend an ability or a full ultimate.
   blindingLight: { role: 'control', minM: 2, maxM: 8, weight: 1.1 },
-  // Iaido Draw: a lightning cut to close the gap.
-  iaidoDraw: { role: 'gapClose', minM: 2, maxM: 6, weight: 1.2 },
+  // Focus Stance: settle into the stance before a fight is joined.
+  focusStance: { role: 'buff', minM: 0, maxM: 9, weight: 0.7 },
   // Age Acceleration: wear down a target in sight.
   ageAcceleration: { role: 'curse', minM: 1.5, maxM: 6, weight: 1.0 },
   // Crystal Groundstrike: four eruptions round a target in reach, best on one that cannot move.

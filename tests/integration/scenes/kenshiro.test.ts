@@ -67,6 +67,42 @@ describe('Kenshiro in the arena (spec section 4)', () => {
     scenes.clear();
   });
 
+  it('the Perfect Parry counter deals double the damage of the blow it deflected', async () => {
+    const counter = async (damage: number) => {
+      const { intents, scene, scenes, run } = await setup();
+      const s = scene as unknown as Strikes;
+      const me = (scene as unknown as { playerFighter: Strikes['fighters'][number] }).playerFighter;
+      const foe = s.fighters.find((f) => f !== me)!;
+      intents.pressAbility('a2');
+      run(0.25);
+      const before = foe.combatant.hp;
+      s.applyStrike(foe, me, { ...blow, damage });
+      scenes.clear();
+      return before - foe.combatant.hp;
+    };
+    const small = await counter(40);
+    const big = await counter(80);
+    expect(small).toBeGreaterThan(0);
+    expect(big / small).toBeGreaterThan(1.7); // twice the blow, twice the counter (defence and crits round it a little)
+    expect(big / small).toBeLessThan(2.4);
+  });
+
+  it('a shot (not a physical blow) in the window is not parried: it lands and the stance stays up', async () => {
+    const { intents, scene, scenes, run } = await setup();
+    const s = scene as unknown as Strikes;
+    const me = (scene as unknown as { playerFighter: Strikes['fighters'][number] }).playerFighter;
+    const foe = s.fighters.find((f) => f !== me)!;
+    intents.pressAbility('a2');
+    run(0.25);
+    const hp = me.combatant.hp;
+    const foeHp = foe.combatant.hp;
+    s.applyStrike(foe, me, { ...blow, melee: false });
+    expect(me.combatant.hp).toBeLessThan(hp);
+    expect(foe.combatant.hp).toBe(foeHp); // no counter
+    expect(me.combatant.masteryStacks).toBe(0);
+    scenes.clear();
+  });
+
   it('without the stance a blow lands as normal, and a parry that is not up in time is just a wasted stance', async () => {
     const { intents, scene, scenes, run } = await setup();
     const s = scene as unknown as Strikes;

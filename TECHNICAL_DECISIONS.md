@@ -2260,3 +2260,8 @@ Context: owner requests of 25/11/2026 (premium symmetrical bracket after the tou
 - **Verified:** `tests/integration/scenes/aquaris.test.ts` (surf circle, dash to the far side and one hit, no-press end, cannon slow and damage ceiling, vortex four seconds / shots stopped / melee lands, orb effects and expiry, pillars once each and lift, wave ticks / carry / finish / miss), the online ultimates duel, and the roster, loadout, balance and uniqueness unit tests.
 - **Status:** accepted; numbers PROVISIONAL (OQ-05).
 
+
+### TD-293: Kenshiro update (Shadow Step, physical-only Parry) and Brock Ground Step fall damage (owner 17/12/2026) — ACCEPTED
+**Context.** Owner spec: Iaido Strike 100 plus bleed; Perfect Parry only against physical hits with a double counter; Blade Tempest multi-target; Sliding Slice replaced by Shadow Step (behind-the-target slash, kill below 15% health, else exactly 50); Final Judgement hits every nearby opponent with a delayed finish; Ground Step deals fall damage on landing.
+**Decision.** New delivery `shadowStep` and `multi` on `judgement`, `physicalOnly` and `counterFactor` on `parry`, `fallDamage` on `groundStep` (reusing the lift's existing single landing hit). "Physical" is a melee blow (`s.melee`); shots, abilities and environmental damage never trigger the parry. The execute threshold is relative to max HP, using strictly less than 15%. Focus Stance moves to the benched fifth slot; the AI keeps a gap-close tactic for Shadow Step. Final Judgement damage stays 14 x 8 with knockdown. `PROTOCOL_VERSION` 63.
+**Trade-offs.** Sim-visible, so online clients must match. Alternatives rejected: a bespoke fall system for Brock (the lift already lands once).

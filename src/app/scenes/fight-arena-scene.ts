@@ -4200,14 +4200,17 @@ export class FightArenaScene implements ArenaScene {
       this.catchPunch(target, attacker, parryNow, s);
       return true;
     }
-    const parry = catchSpec
-      ? undefined
-      : fromFront ||
-          (parryNow?.def.delivery.type === 'parry' && (parryNow.def.delivery.evade || parryNow.def.delivery.answer))
-        ? parryNow
-        : undefined;
+    // A parry that is `physicalOnly` (Kenshiro) deflects a melee blow that really connects, never a shot or other ability fire.
+    const physicalOk = parryNow?.def.delivery.type !== 'parry' || !parryNow.def.delivery.physicalOnly || s.melee;
+    const parry =
+      catchSpec || !physicalOk
+        ? undefined
+        : fromFront ||
+            (parryNow?.def.delivery.type === 'parry' && (parryNow.def.delivery.evade || parryNow.def.delivery.answer))
+          ? parryNow
+          : undefined;
     if (parry) {
-      this.perfectParry(target, attacker, parry);
+      this.perfectParry(target, attacker, parry, s.damage);
       return true;
     }
     // A charged Death Mark triples the attacker's next landed blow (owner, 20/11/2026).
@@ -5064,7 +5067,7 @@ export class FightArenaScene implements ArenaScene {
    * Perfect Parry: the blow is deflected (no damage), its attacker staggers, and the parrier strikes back at once with
    * the ability's payload. A parry builds Sword Mastery, and the stance is spent.
    */
-  private perfectParry(target: FighterEntity, attacker: FighterEntity, parry: Parry): void {
+  private perfectParry(target: FighterEntity, attacker: FighterEntity, parry: Parry, blowDamage: number): void {
     const d = parry.def.delivery;
     this.abilities?.world.consumeParry(target.name);
     if (d.type === 'parry' && d.answer && this.abilities) {
@@ -5115,8 +5118,10 @@ export class FightArenaScene implements ArenaScene {
     const away = { x: attacker.x - target.x, y: attacker.y - target.y };
     const len = Math.hypot(away.x, away.y) || 1;
     // The counter: the parrier's own payload, answered in the same instant (the attacker is stunned and cannot parry it).
+    // Kenshiro's counter returns `counterFactor` times the blow that was deflected; the others answer with their own fixed payload.
+    const counterBase = d.type === 'parry' && d.counterFactor !== undefined ? blowDamage * d.counterFactor : p.damage;
     this.applyStrike(target, attacker, {
-      damage: p.damage * (target.buff?.abilityDamageFactor ?? 1),
+      damage: counterBase * (target.buff?.abilityDamageFactor ?? 1),
       heavy: p.heavy,
       knockbackMps: p.knockbackMps,
       dir: { x: away.x / len, y: away.y / len },

@@ -307,6 +307,37 @@ describe('Brock (owner, 11/12/2026): the earthbender', () => {
       scenes.clear();
     });
 
+    it('the landing after the throw hurts once more, on the landing and not during the launch or the flight (owner, 17/12/2026)', async () => {
+      const { run, foe, release, scenes } = await setup('training-dummy', 6);
+      const d = KIT.a3.delivery;
+      if (d.type !== 'groundStep') throw new Error('Ground Step is a groundStep');
+      expect(d.fallDamage).toBeGreaterThan(0);
+      const full = foe.combatant.hp;
+      release(KIT.a3, { x: foe.x, y: foe.y });
+      let airborneHpLoss = 0;
+      let drops = 0;
+      let last = full;
+      let wasUp = false;
+      let landedAt = -1;
+      for (let i = 0; i < 4 * 60; i++) {
+        run(STEP);
+        const up = foe.abilityLift > 0.05;
+        if (foe.combatant.hp < last) {
+          drops++;
+          if (up) airborneHpLoss += last - foe.combatant.hp;
+          if (!up && wasUp && landedAt < 0) landedAt = i;
+        }
+        if (up) wasUp = true;
+        last = foe.combatant.hp;
+      }
+      expect(wasUp).toBe(true); // he was thrown up
+      expect(landedAt).toBeGreaterThan(0); // and a drop came only once he was down again
+      expect(drops).toBe(2); // the strike, then exactly one landing: never repeated
+      expect(full - foe.combatant.hp).toBeGreaterThan(KIT.a3.payload.damage); // the strike and the fall together
+      expect(airborneHpLoss).toBeLessThan(KIT.a3.payload.damage * 1.4); // the fall's damage was not taken in the air
+      scenes.clear();
+    });
+
     it('stops at max range: nothing past the last slab is hit', async () => {
       const { run, me, foe, hpLost, release, scenes } = await setup('training-dummy', 16);
       release(KIT.a3, { x: foe.x, y: foe.y });

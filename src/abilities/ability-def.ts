@@ -84,7 +84,7 @@ export interface AbilityPayload {
   /** Aging (Chronos's Age Acceleration): damage over time and a defence cut for `durationS`. */
   readonly aging?: { readonly durationS: number; readonly dps: number; readonly defenceFactor: number };
   /**
-   * Finishing bonus (Kenshiro's Sliding Slice): against a target at or below `belowHp` of its health (0..1) the blow
+   * Finishing bonus: against a target at or below `belowHp` of its health (0..1) the blow
    * deals `bonus` more damage (0.6 = 60% more).
    */
   readonly finisher?: { readonly belowHp: number; readonly bonus: number };
@@ -1059,6 +1059,12 @@ export interface FlurryDelivery {
 export interface ParryDelivery {
   readonly type: 'parry';
   readonly windowS: number;
+  /**
+   * Perfect Parry (Kenshiro, owner 17/12/2026): only a physical blow (a melee strike that really connects) is deflected, never a shot, beam or
+   * other ability fire, and the counter deals `counterFactor` times the damage of the blow that was deflected instead of a fixed amount.
+   */
+  readonly physicalOnly?: boolean;
+  readonly counterFactor?: number;
   /** How long the attacker is stunned after the deflect. */
   readonly stunS: number;
   /**
@@ -1109,11 +1115,29 @@ export interface JudgementDelivery {
   readonly strikes: number;
   readonly strikeIntervalS: number;
   readonly resolveDelayS: number;
+  /** Final Judgement (owner, 17/12/2026): every enemy within `rangeM` is rushed through, cut and finished, not only the nearest. */
+  readonly multi?: boolean;
   /**
    * Lightning Execution (Voltar): instead of returning unseen, he reappears above the target as the strikes land and dives: a blast of
    * `radiusM` on the floor throws everyone in it `knockbackMps` away.
    */
   readonly dive?: { readonly radiusM: number; readonly knockbackMps: number };
+}
+
+/**
+ * Shadow Step (Kenshiro, owner 17/12/2026): he dashes at the nearest enemy within `rangeM`, passes through to the far side and cuts across their back.
+ * The dash slips under blows for `evadeS` only. If the enemy is below `executeBelowHp` of their maximum health when the cut connects it kills
+ * outright; at or above it the cut is the ordinary payload.
+ */
+export interface ShadowStepDelivery {
+  readonly type: 'shadowStep';
+  readonly rangeM: number;
+  readonly dashS: number;
+  readonly speedMps: number;
+  /** How far behind the enemy he comes out, metres, beyond its body. */
+  readonly behindM: number;
+  readonly evadeS: number;
+  readonly executeBelowHp: number;
 }
 
 /** A close, heavy blow straight ahead at release (Crushing Strike): hits fighters, furniture and doors in reach. */
@@ -1586,9 +1610,10 @@ export interface GroundStepDelivery {
   readonly peakScales: readonly number[];
   /** How far every peak leans toward the enemy, in degrees. */
   readonly tiltDeg: number;
-  /** The throw: up over `liftS` seconds to `liftM` metres (the fall does no extra damage). */
+  /** The throw: up over `liftS` seconds to `liftM` metres; the body takes `fallDamage` once when it lands (owner, 17/12/2026). */
   readonly liftS: number;
   readonly liftM: number;
+  readonly fallDamage: number;
   /** How fast the ridge shoves the struck body along the line, metres per second. */
   readonly shoveMps: number;
 }
@@ -1693,6 +1718,7 @@ export interface TideDelivery {
 }
 
 export type Delivery =
+  | ShadowStepDelivery
   | SurfDelivery
   | PillarsDelivery
   | TideDelivery

@@ -85,7 +85,7 @@ const groundStep: AbilityDef = {
   name: 'Ground Step',
   label: 'STEP',
   description:
-    'Stands his ground and stamps {delivery.steps} times, {delivery.stepS|secs} apart, heaving up one unbroken mountain ridge toward the enemy: each peak overlaps the last and is bigger than it, leaning at them, with the last one towering. Nobody can walk through the ridge. Whoever is standing where it rises takes {payload.damage} damage once, is thrown {delivery.liftM|metres} into the air and carried away from him. Furniture there is knocked aside or broken. The ridge sinks after {delivery.lingerS|secs}.',
+    'Stands his ground and stamps {delivery.steps} times, {delivery.stepS|secs} apart, heaving up one unbroken mountain ridge toward the enemy: each peak overlaps the last and is bigger than it, leaning at them, with the last one towering. Nobody can walk through the ridge. Whoever is standing where it rises takes {payload.damage} damage once, is thrown {delivery.liftM|metres} into the air and carried away from him, and takes {delivery.fallDamage} more damage when they land. Furniture there is knocked aside or broken. The ridge sinks after {delivery.lingerS|secs}.',
   icon: 'ground-step',
   slot: 'a3',
   staminaCost: 25,
@@ -109,6 +109,7 @@ const groundStep: AbilityDef = {
     tiltDeg: 40,
     liftS: 0.5,
     liftM: 2.2,
+    fallDamage: 20, // the landing hurts once more, the same as Seismic Fist's (owner, 17/12/2026)
     shoveMps: 9,
   },
   vfx: 'stone-step',

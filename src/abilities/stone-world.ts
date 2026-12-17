@@ -878,7 +878,7 @@ export class StoneWorld {
         if (l.struck.has(f.id)) continue;
         if (this.strike(host, l.casterId, l.def, f, l.def.payload, out)) {
           l.struck.add(f.id);
-          this.lift(l.casterId, l.def, out, f, { liftS: d.liftS, liftM: d.liftM, fallDamage: 0 }, host);
+          this.lift(l.casterId, l.def, out, f, { liftS: d.liftS, liftM: d.liftM, fallDamage: d.fallDamage }, host);
           host.nudge?.(f.id, { x: out.x * d.shoveMps, y: out.y * d.shoveMps });
         } else host.nudge?.(f.id, { x: out.x * 8, y: out.y * 8 });
       }

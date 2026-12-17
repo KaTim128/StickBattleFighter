@@ -226,6 +226,7 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.tiltDeg': s('Forward lean of the peaks (degrees)', 0, 60, 1),
     'delivery.liftS': s('Throw: seconds to rise', 0.1, 2, 0.05),
     'delivery.liftM': s('Throw height (m)', 0.2, 6, 0.1),
+    'delivery.fallDamage': s('Damage on landing', 0, 300, 1),
     'delivery.shoveMps': s('Shove along the ridge (m/s)', 0, 25, 0.5),
   },
   seismicFist: {

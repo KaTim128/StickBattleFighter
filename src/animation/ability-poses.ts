@@ -846,13 +846,26 @@ const SHAPES: Record<string, CastShape> = {
   },
 
   // ---- Kenshiro (spec section 4): upright, still, economical. The blade is the whole animation.
-  // Sliding Slice: dropping low onto the heel, the body laid back and the lead leg shot out along the floor, the sword
-  // held out level to cut whatever it slides through.
-  slidingSlice: {
-    windup: { lean: deg(-14), head: deg(6), armFront: limb(40, 80), legFront: limb(50, -100), legBack: limb(-20, -80) },
-    release: { lean: deg(34), head: deg(-10), armFront: limb(96, 4), legFront: limb(88, -6), legBack: limb(-30, -120) },
-    run: { lean: deg(34), head: deg(-10), armFront: limb(96, 4), legFront: limb(88, -6), legBack: limb(-30, -120) },
-    settle: 0.45,
+  // Shadow Step: weight dropped onto the lead foot, the blade held low and back; then the body streaks forward through a flat horizontal cut.
+  shadowStep: {
+    windup: { lean: deg(-16), head: deg(8), armFront: limb(30, 70), armBack: limb(-20, 80), ...CROUCH },
+    release: {
+      lean: deg(30),
+      head: deg(-8),
+      armFront: limb(100, 4),
+      armBack: limb(-40, 30),
+      legFront: limb(70, -20),
+      legBack: limb(-50, -60),
+    },
+    run: {
+      lean: deg(34),
+      head: deg(-10),
+      armFront: limb(98, 4),
+      armBack: limb(-40, 30),
+      legFront: limb(70, -20),
+      legBack: limb(-50, -60),
+    },
+    settle: 0.4,
   },
   // Blade Tempest: the cast pose is a hand on the hilt; the cuts themselves are `swordCut`.
   bladeTempest: {

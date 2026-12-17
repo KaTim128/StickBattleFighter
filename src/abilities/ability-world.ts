@@ -48,6 +48,8 @@ export interface AbilityTarget {
   readonly massKg?: number;
   /** Health now, and whether it can act (not stunned, knocked down or KO): Vigorous Infection breaks when its biter is hurt enough or put out. */
   readonly hp?: number;
+  /** Full health (an execution's threshold is a share of it). */
+  readonly maxHp?: number;
   readonly canAct?: boolean;
   /** The way it faces (unit vector): what a guard or a screen held out in front of it needs. */
   readonly facing?: Vec2;
@@ -427,11 +429,25 @@ interface JudgementAction {
   readonly casterId: string;
   readonly def: AbilityDef;
   readonly origin: Vec2;
-  readonly targetId: string | null;
+  /** The enemy being rushed now; with `multi`, `targetIds` is everyone in range in the order he runs through them. */
+  targetId: string | null;
+  readonly targetIds: string[];
+  /** Which of `targetIds` he is rushing. */
+  leg: number;
   /** 'rush' to the target, 'cut' the strikes, 'wait' for the blow to land after returning. */
   phase: 'rush' | 'cut' | 'wait';
   t: number;
   cuts: number;
+}
+
+/** Shadow Step in progress: the dash at the enemy, then the cut from behind. */
+interface ShadowStepAction {
+  readonly kind: 'shadowStep';
+  readonly casterId: string;
+  readonly def: AbilityDef;
+  readonly targetId: string | null;
+  readonly dir: Vec2;
+  t: number;
 }
 
 /** A Death Mark in progress (see `MarkDelivery`). */
@@ -702,6 +718,7 @@ type Action =
   | BarrageAction
   | FlingAction
   | JudgementAction
+  | ShadowStepAction
   | LiftAction
   | FistAction
   | WhirlAction
@@ -1649,16 +1666,39 @@ export class AbilityWorld {
       }
       case 'judgement': {
         const foe = this.nearestEnemy(casterId, at, d.rangeM, host);
+        // Everyone in range, nearest first, so the rush runs through them one after another (the nearest alone when `multi` is off).
+        const all = d.multi
+          ? host
+              .fighters()
+              .filter(
+                (f) =>
+                  !this.friendly(f, casterId, host) &&
+                  f.hittable &&
+                  Math.hypot(f.x - at.x, f.y - at.y) <= d.rangeM &&
+                  (host.sees?.(casterId, f.id) ?? true),
+              )
+              .sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))
+              .map((f) => f.id)
+          : foe
+            ? [foe.id]
+            : [];
         this.actions.push({
           kind: 'judgement',
           casterId,
           def,
           origin: { x: at.x, y: at.y },
-          targetId: foe?.id ?? null,
-          phase: foe ? 'rush' : 'cut',
+          targetId: all[0] ?? null,
+          targetIds: all,
+          leg: 0,
+          phase: all.length > 0 ? 'rush' : 'cut',
           t: 0,
           cuts: 0,
         });
+        break;
+      }
+      case 'shadowStep': {
+        const foe = this.nearestEnemy(casterId, at, d.rangeM, host);
+        this.actions.push({ kind: 'shadowStep', casterId, def, targetId: foe?.id ?? null, dir, t: 0 });
         break;
       }
       case 'grenade': {
@@ -2857,21 +2897,23 @@ export class AbilityWorld {
                 ? this.stepAssault(a, dtS, host)
                 : a.kind === 'judgement'
                   ? this.stepJudgement(a, dtS, host)
-                  : a.kind === 'barrage'
-                    ? this.stepBarrage(a, dtS, host)
-                    : a.kind === 'spin'
-                      ? this.stepSpin(a, dtS, host)
-                      : a.kind === 'fling'
-                        ? this.stepFling(a, dtS, host)
-                        : a.kind === 'lift'
-                          ? this.stepLift(a, dtS, host)
-                          : a.kind === 'fist'
-                            ? this.stepFist(a, dtS, host)
-                            : a.kind === 'flurry'
-                              ? this.stepFlurry(a, dtS, host)
-                              : a.kind === 'whirl'
-                                ? this.stepWhirl(a, dtS, host)
-                                : this.stepGrab(a, dtS, host);
+                  : a.kind === 'shadowStep'
+                    ? this.stepShadowStep(a, dtS, host)
+                    : a.kind === 'barrage'
+                      ? this.stepBarrage(a, dtS, host)
+                      : a.kind === 'spin'
+                        ? this.stepSpin(a, dtS, host)
+                        : a.kind === 'fling'
+                          ? this.stepFling(a, dtS, host)
+                          : a.kind === 'lift'
+                            ? this.stepLift(a, dtS, host)
+                            : a.kind === 'fist'
+                              ? this.stepFist(a, dtS, host)
+                              : a.kind === 'flurry'
+                                ? this.stepFlurry(a, dtS, host)
+                                : a.kind === 'whirl'
+                                  ? this.stepWhirl(a, dtS, host)
+                                  : this.stepGrab(a, dtS, host);
       if (finished) {
         // The action may have been removed meanwhile (a new pull on the same target).
         const at = this.actions.indexOf(a);
@@ -4338,14 +4380,22 @@ export class AbilityWorld {
     if (d.type !== 'judgement') return true;
     a.t += dtS;
     const me = host.position(a.casterId);
-    const foe = a.targetId ? host.fighters().find((f) => f.id === a.targetId) : undefined;
+    const find = (id: string | null) => (id ? host.fighters().find((f) => f.id === id) : undefined);
+    const foe = find(a.targetId);
     if (a.phase === 'rush') {
-      if (!foe?.hittable) return true;
+      if (!foe?.hittable) {
+        // This one fell meanwhile: on to the next in line, or to the cuts when none is left.
+        if (!this.nextJudgementLeg(a, host)) a.phase = 'cut';
+        a.t = 0;
+        return false;
+      }
       const gap = Math.hypot(foe.x - me.x, foe.y - me.y) - foe.radiusM;
       if (gap <= 1.0 || a.t > 0.45) {
-        host.drive(a.casterId, null, 0);
-        a.phase = 'cut';
         a.t = 0;
+        if (!this.nextJudgementLeg(a, host)) {
+          host.drive(a.casterId, null, 0);
+          a.phase = 'cut';
+        }
         return false;
       }
       const dir = norm({ x: foe.x - me.x, y: foe.y - me.y });
@@ -4353,10 +4403,13 @@ export class AbilityWorld {
       return false;
     }
     if (a.phase === 'cut') {
-      host.face?.(a.casterId, foe ? norm({ x: foe.x - me.x, y: foe.y - me.y }) : { x: 1, y: 0 });
       while (a.cuts < d.strikes && a.t >= a.cuts * d.strikeIntervalS) {
+        // Each cut falls on the next enemy in turn (all of them, one after another, when he is cutting through several).
+        const victim = find(a.targetIds.length > 0 ? a.targetIds[a.cuts % a.targetIds.length]! : null);
+        const aimed = victim ?? foe;
+        host.face?.(a.casterId, aimed ? norm({ x: aimed.x - me.x, y: aimed.y - me.y }) : { x: 1, y: 0 });
         a.cuts++;
-        const at = foe ?? me;
+        const at = aimed ?? me;
         host.emit({
           kind: 'release',
           ability: a.def.id,
@@ -4392,15 +4445,17 @@ export class AbilityWorld {
       this.blast(a.casterId, def, { x: foe.x, y: foe.y }, d.dive.radiusM, host);
       return true;
     }
-    // All the cuts land together.
-    if (foe?.hittable) {
-      const payload = { ...a.def.payload, damage: a.def.payload.damage * d.strikes };
+    // All the cuts land together, on everyone who was cut (the finishing slash: massive damage and a knockdown).
+    const payload = { ...a.def.payload, damage: a.def.payload.damage * d.strikes };
+    for (const id of a.targetIds) {
+      const victim = find(id);
+      if (!victim?.hittable) continue;
       this.hit(
         host,
         a.casterId,
-        foe.id,
+        victim.id,
         payload,
-        norm({ x: foe.x - a.origin.x, y: foe.y - a.origin.y }),
+        norm({ x: victim.x - a.origin.x, y: victim.y - a.origin.y }),
         a.def.look?.hitFlash,
       );
       host.emit({
@@ -4409,11 +4464,78 @@ export class AbilityWorld {
         look: a.def.look,
         vfx: a.def.vfx,
         sfx: a.def.sfx.impact,
-        x: foe.x,
-        y: foe.y,
+        x: victim.x,
+        y: victim.y,
         radiusM: 2.2,
       });
     }
+    return true;
+  }
+
+  /** The rush moves on to the next enemy in line (Final Judgement); false when it was the last. */
+  private nextJudgementLeg(a: JudgementAction, host: AbilityHost): boolean {
+    for (let i = a.leg + 1; i < a.targetIds.length; i++) {
+      const next = host.fighters().find((f) => f.id === a.targetIds[i]);
+      if (!next?.hittable) continue;
+      a.leg = i;
+      a.targetId = next.id;
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Shadow Step: a fast dash at the enemy, then out the far side of them in one step and the cut across their back, facing them again. The enemy is
+   * followed as it moves, so the cut cannot miss for want of a position or a facing. Below `executeBelowHp` of their health it kills outright.
+   */
+  private stepShadowStep(a: ShadowStepAction, dtS: number, host: AbilityHost): boolean {
+    const d = a.def.delivery;
+    if (d.type !== 'shadowStep') return true;
+    a.t += dtS;
+    const me = host.position(a.casterId);
+    const foe = a.targetId ? host.fighters().find((f) => f.id === a.targetId) : undefined;
+    if (!foe?.hittable) {
+      // Nobody to pass: a plain dash along where he was aiming, then done.
+      if (a.t >= d.dashS) {
+        host.drive(a.casterId, null, 0);
+        return true;
+      }
+      host.drive(a.casterId, { x: a.dir.x * d.speedMps, y: a.dir.y * d.speedMps }, 0);
+      return false;
+    }
+    const gap = Math.hypot(foe.x - me.x, foe.y - me.y) - foe.radiusM;
+    if (gap > 0.7 && a.t < d.dashS) {
+      const dir = norm({ x: foe.x - me.x, y: foe.y - me.y });
+      host.drive(a.casterId, { x: dir.x * d.speedMps, y: dir.y * d.speedMps }, 0);
+      host.emit({ kind: 'release', ability: a.def.id, look: a.def.look, vfx: a.def.vfx, sfx: null, x: me.x, y: me.y });
+      return false;
+    }
+    // Through to the far side: straight on along the way he was running, as far behind as the enemy's body and `behindM`.
+    const through = norm({ x: foe.x - me.x, y: foe.y - me.y });
+    const want = { x: foe.x + through.x * (foe.radiusM + d.behindM), y: foe.y + through.y * (foe.radiusM + d.behindM) };
+    const wall = host.blocked({ x: foe.x, y: foe.y }, want);
+    const spot =
+      wall === null ? want : { x: foe.x + (want.x - foe.x) * wall * 0.8, y: foe.y + (want.y - foe.y) * wall * 0.8 };
+    host.drive(a.casterId, null, 0);
+    const landed = host.teleport?.(a.casterId, spot) ?? spot;
+    const back = norm({ x: foe.x - landed.x, y: foe.y - landed.y });
+    host.face?.(a.casterId, back);
+    const kill = foe.hp !== undefined && foe.maxHp !== undefined && foe.hp / Math.max(1, foe.maxHp) < d.executeBelowHp;
+    // An execution cannot be dodged away and cannot fall short: it removes all the health the target has left.
+    const payload = kill
+      ? { ...a.def.payload, damage: Math.max(1, foe.hp!) * 10, heavy: true, sure: true, knockbackMps: 0 }
+      : a.def.payload;
+    this.hit(host, a.casterId, foe.id, payload, { x: -back.x, y: -back.y }, a.def.look?.hitFlash);
+    host.emit({
+      kind: 'impact',
+      ability: a.def.id,
+      look: a.def.look,
+      vfx: kill ? 'shadow-step-execute' : a.def.vfx,
+      sfx: kill ? 'judgement-land' : a.def.sfx.impact,
+      x: foe.x,
+      y: foe.y,
+      radiusM: kill ? 2 : 0.9,
+    });
     return true;
   }
 

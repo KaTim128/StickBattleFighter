@@ -76,6 +76,7 @@ const MOVEMENT_DELIVERIES: ReadonlySet<string> = new Set([
   'rewindTime',
   'assault',
   'judgement',
+  'shadowStep',
 ]);
 
 export class SceneAbilities implements AbilityHost {
@@ -284,6 +285,7 @@ export class SceneAbilities implements AbilityHost {
         f.combatant.grantInvulnerability(def.delivery.roll.invulnerableS); // Tactical Roll
       if (def.delivery.type === 'leap')
         f.combatant.grantInvulnerability(leapForm(def.delivery, f.buff?.empowersLeap === true).airS + 0.1); // airborne: untouchable
+      if (def.delivery.type === 'shadowStep') f.combatant.grantInvulnerability(def.delivery.evadeS); // slips under blows for the dash only
       if (def.delivery.type === 'judgement')
         f.combatant.grantInvulnerability(
           def.delivery.strikes * def.delivery.strikeIntervalS + def.delivery.resolveDelayS + 0.6,
@@ -418,6 +420,7 @@ export class SceneAbilities implements AbilityHost {
       team: f.team,
       massKg: f.def.body.massKg,
       hp: f.combatant.hp,
+      maxHp: f.combatant.stats.maxHp,
       canAct: f.combatant.canAct,
       facing: { x: f.aim.x, y: f.aim.y },
     }));
@@ -441,7 +444,7 @@ export class SceneAbilities implements AbilityHost {
     let damage = payload.damage * (attacker.buff?.abilityDamageFactor ?? 1);
     // Sword Mastery (Kenshiro): enough stacks make the next sword ability stronger, every hit of it.
     const mastery = attacker.caster?.kit.passive?.mastery;
-    // Finishing bonus (Sliding Slice): a target already nearly beaten takes more.
+    // Finishing bonus: a target already nearly beaten takes more.
     damage *= finisherFactor(payload, target.combatant.hp / Math.max(1, target.combatant.stats.maxHp));
     if ((payload.sword || payload.psi || payload.gadget || payload.sonic || payload.temporal) && mastery)
       damage *= attacker.combatant.swordFactor(mastery.threshold, mastery.damageFactor, mastery.windowS);
