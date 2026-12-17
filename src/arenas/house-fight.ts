@@ -23,10 +23,8 @@ import { orientAgainstWalls, wallRects } from './furniture-rules';
  */
 const W = 28;
 const H = 22;
-/** Inner walls: full plaster height, always above the doors. */
+/** Inner walls: full plaster height; the doors rise to the same height (owner, 17/12/2026). */
 const WALL_H = 2.5;
-/** Door leaves: 2.05 m, so there are 45 cm of wall (a header trim and plaster) over every doorway. */
-const DOOR_H = 2.05;
 const T = 0.2;
 // A bright luxury penthouse palette (owner, 10/12/2026): warm whites, cream, beige, light grey, natural wood and pale marble.
 const WHITE = 0xf8f3ea;
@@ -84,7 +82,6 @@ const doorH = (id: string, y: number, [a, b]: Gap): DoorSpec => ({
   light: true,
   plain: true, // no mats or arrows on the floor: a clean doorway
   wallHeightM: WALL_H,
-  doorHeightM: DOOR_H,
   wallColour: WHITE,
 });
 

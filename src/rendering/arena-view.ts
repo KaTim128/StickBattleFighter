@@ -591,35 +591,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
       occluderRects.push({ x0: spec.x0, y0: spec.y0, x1: spec.x1, y1: spec.y1 });
       occluderHeights.push(spec.wallHeightM ?? INTERIOR_WALL_HEIGHT_M);
     }
-    // The wall over the door (owner, 02/12/2026): plain wall blocks, drawn by the same routine as every wall, lifted to the door's top and
-    // rising to the wall's top, so the wall visibly carries on over the doorway (same faces, colour and top edge line as the wall beside it).
-    const wallTop = spec.wallHeightM ?? INTERIOR_WALL_HEIGHT_M;
-    const doorTop = Math.min(spec.doorHeightM ?? wallTop * 0.92, wallTop - 0.05);
-    if (wallTop - doorTop > 0.04) {
-      const colour = spec.wallColour ?? 0xf4f0ea;
-      // It starts 5 cm below the door's top, so it sits over the leaf's top face (no sliver of door shows over the wall).
-      const lap = 0.05;
-      // (A hair longer than the doorway at each end, so its faces and top lines overlap the wall pieces either side: no notch in the outline.)
-      const grown = { ...spec, y0: spec.y0 - 0.07, y1: spec.y1 + 0.07 };
-      for (const b of wallBlocks(
-        grown,
-        0xf4f0ea,
-        colour,
-        wallTop - doorTop + lap,
-        [],
-        false,
-        undefined,
-        false,
-        look.cutawayM !== undefined,
-        false,
-      )) {
-        b.node.position.y -= doorTop - lap;
-        actors.add(b.node, b.footOffset + doorTop + 0.12 + (look.cutawayM !== undefined ? WALL_DEPTH_BIAS : 0)); // just after the door leaf, so the wall is drawn over the leaf's top
-        occluders.push(b.node);
-        occluderRects.push(b.rect);
-        occluderHeights.push(wallTop);
-      }
-    }
+    // No wall is built over the doorway (owner, 17/12/2026): the door itself rises to the height of the wall around it (see `DoorView`).
   }
 
   return {

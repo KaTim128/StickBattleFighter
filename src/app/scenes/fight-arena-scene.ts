@@ -327,8 +327,12 @@ function burstFromProfile(x: number, y: number, dir: { x: number; y: number }, p
 /** The AI's walking map: cell size, clearance round walls and furniture, refresh period (REQ-AI-5). */
 const NAV_CELL_M = 0.5;
 const NAV_CLEARANCE_M = 0.3;
-/** Close-combat hits are refused when a wall stands between the two fighters within this distance, metres. */
-const WALL_BLOCKS_HITS_WITHIN_M = 4.5;
+/**
+ * Hits are refused when a wall stands between the two fighters within this distance, metres (owner, 17/12/2026: it was 4.5 m, so a wide ability such as a
+ * smash ring, a whirl or a falling-light circle still reached a fighter on the far side of a wall; it now covers the widest area ability, 7.5 m, with margin).
+ * Beyond it only shots count, and the walls stop those as they fly.
+ */
+const WALL_BLOCKS_HITS_WITHIN_M = 9;
 const NAV_REFRESH_S = 2;
 /** How often an AI re-plans its route to the target. */
 const AI_ROUTE_EVERY_S = 0.4;
@@ -4305,7 +4309,17 @@ export class FightArenaScene implements ArenaScene {
   /** Is a wall or door in the straight line between two fighters standing within close-combat range? */
   private wallBetween(a: FighterEntity, b: FighterEntity): boolean {
     if (!this.physics || Math.hypot(a.x - b.x, a.y - b.y) > WALL_BLOCKS_HITS_WITHIN_M) return false;
-    return this.physics.castWorldRay({ x: a.x, y: a.y }, { x: b.x, y: b.y }, false) !== null;
+    // The arena's walls and doors only: an ability's own stone slab (Brock's ground line and wall) is passed through, the ray carries on past it.
+    let from = { x: a.x, y: a.y };
+    for (let guard = 0; guard < 8; guard++) {
+      const hit = this.physics.castWorldRay(from, { x: b.x, y: b.y }, false);
+      if (!hit) return false;
+      if (!this.abilities?.isAbilitySolid(hit.body)) return true;
+      const t = Math.min(1, hit.fraction + 0.02 / Math.max(0.05, Math.hypot(b.x - from.x, b.y - from.y)));
+      from = { x: from.x + (b.x - from.x) * t, y: from.y + (b.y - from.y) * t };
+      if (t >= 1) return false;
+    }
+    return false;
   }
 
   /**

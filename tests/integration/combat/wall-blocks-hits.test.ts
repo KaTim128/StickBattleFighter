@@ -12,7 +12,7 @@ describe('a wall between two fighters stops close-range hits', () => {
     await initPhysics();
   });
 
-  async function setup(withWall: boolean) {
+  async function setup(withWall: boolean, gapM = 1.6) {
     const scene = new FightArenaScene(
       { ...TRAINING_YARD, props: [], interiorWalls: withWall ? [{ x0: 14.9, y0: 5, x1: 15.1, y1: 15 }] : [] },
       new Container(),
@@ -24,8 +24,8 @@ describe('a wall between two fighters stops close-range hits', () => {
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
     for (let i = 0; i < 60 * 6; i++) scenes.update(1 / 60);
-    scene.playerFighter.placeAt({ x: 14.2, y: 10 });
-    scene.dummyFighter.placeAt({ x: 15.8, y: 10 });
+    scene.playerFighter.placeAt({ x: 15 - gapM / 2, y: 10 });
+    scene.dummyFighter.placeAt({ x: 15 + gapM / 2, y: 10 });
     for (let i = 0; i < 30; i++) scenes.update(1 / 60);
     return { scene, scenes };
   }
@@ -72,4 +72,31 @@ describe('a wall between two fighters stops close-range hits', () => {
       scenes.clear();
     }
   }, 120_000);
+
+  it('a wide ability from the far side of a wall, up to 8 m away, does nothing; with the floor open it lands', async () => {
+    for (const withWall of [true, false]) {
+      const { scene, scenes } = await setup(withWall, 8);
+      const d = scene.dummyFighter;
+      const hp0 = d.combatant.hp;
+      const landed = scene.abilities!.hitFighter(scene.playerFighter.name, d.name, blow, { x: 1, y: 0 });
+      expect(landed).toBe(!withWall);
+      if (withWall) expect(d.combatant.hp).toBe(hp0);
+      else expect(d.combatant.hp).toBeLessThan(hp0);
+      scenes.clear();
+    }
+  }, 120_000);
+
+  it('a wall that is drawn faded still blocks the blow: the fade is presentation only', async () => {
+    const { scene, scenes } = await setup(true, 3);
+    // Render every frame while both fighters stand beside the wall, so the occlusion fader runs fully.
+    for (let i = 0; i < 90; i++) {
+      scenes.update(1 / 60);
+      scenes.render(1, 1 / 60);
+    }
+    const d = scene.dummyFighter;
+    const hp0 = d.combatant.hp;
+    expect(scene.abilities!.hitFighter(scene.playerFighter.name, d.name, blow, { x: 1, y: 0 })).toBe(false);
+    expect(d.combatant.hp).toBe(hp0);
+    scenes.clear();
+  }, 60_000);
 });

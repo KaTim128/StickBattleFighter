@@ -110,3 +110,40 @@ describe('knockdown and ability activation', () => {
     scenes.clear();
   }, 60_000);
 });
+
+describe('abilities that end on knockdown', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it("Aerion's Wind Blade stops the instant he is knocked down: no spin, wings or cuts over the body on the floor (owner, 17/12/2026)", async () => {
+    const { scene, scenes, run, p, d } = await setup('aerion');
+    d.placeAt({ x: p.x + 1.5, y: p.y });
+    d.combatant.knockdownImmune = true;
+    expect(scene.abilities?.tryCast(p, 'a2')).toBeNull();
+    run(0.5);
+    expect(scene.abilities!.world.whirlOf(p.name)).not.toBeNull();
+    p.combatant.clearInvulnerability();
+    expect(p.combatant.receive(HEAVY).outcome).not.toBe('blocked');
+    expect(p.combatant.state).toBe('knockdown');
+    run(1 / 20);
+    expect(scene.abilities!.world.whirlOf(p.name)).toBeNull();
+    expect(p.caster!.cast).toBeNull();
+    const hpBefore = d.combatant.hp;
+    run(0.9);
+    expect(scene.abilities!.world.whirlOf(p.name)).toBeNull();
+    expect(d.combatant.hp).toBe(hpBefore);
+    expect(p.view!.spinAngle).toBe(0);
+    scenes.clear();
+  }, 60_000);
+
+  it('Wind Blade still runs its full spin when he is not knocked down', async () => {
+    const { scene, scenes, run, p, d } = await setup('aerion');
+    d.placeAt({ x: p.x + 1.5, y: p.y });
+    d.combatant.knockdownImmune = true;
+    expect(scene.abilities?.tryCast(p, 'a2')).toBeNull();
+    run(0.5);
+    expect(scene.abilities!.world.whirlOf(p.name)).not.toBeNull();
+    scenes.clear();
+  }, 60_000);
+});

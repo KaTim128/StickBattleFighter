@@ -267,6 +267,15 @@ export class SceneAbilities implements AbilityHost {
     // that is allowed while knocked down (`survivesKnockdown`) is not stopped by this either.
     if (caster.cast?.def.breaksOnHit && !caster.cast.def.survivesKnockdown && !f.combatant.canAct)
       this.interrupt(f, true);
+    // `endsOnKnockdown` (Aerion's Wind Blade): the fall ends the whole ability, the spin, its cuts and its wings, not only a wind-up.
+    if (f.combatant.state === 'knockdown' && !f.combatant.isKo) {
+      const active = this.world.drivingDef(f.name) ?? caster.cast?.def ?? null;
+      if (active?.endsOnKnockdown && !active.survivesKnockdown) {
+        caster.interrupt(true);
+        this.aimOverrides.delete(f.name);
+        this.world.cancel(f.name, this);
+      }
+    }
     // A stalk (Death Mark) breaks when its caster attacks: a melee blow, or any ability but the mark itself.
     const stalking = this.world.markOf(f.name)?.phase === 'stalk';
     if (stalking && (f.combo.attack !== null || (caster.cast && caster.cast.def.delivery.type !== 'mark')))
@@ -699,6 +708,12 @@ export class SceneAbilities implements AbilityHost {
 
   /** Brock's stone walls: the real solid each one is in the physics world (bodies and shots stop against it), moved with it and removed when it falls. */
   private readonly solids = new Map<string, ReturnType<PhysicsWorld['addStaticBox']>>();
+
+  /** Is this physics body one of an ability's own stone slabs? They are not the arena's walls, so they never count as a wall between two fighters. */
+  isAbilitySolid(body: unknown): boolean {
+    for (const s of this.solids.values()) if (s.parent() === body) return true;
+    return false;
+  }
 
   solid(id: string, box: { x: number; y: number; halfD: number; halfW: number; angleRad: number } | null): void {
     const old = this.solids.get(id);

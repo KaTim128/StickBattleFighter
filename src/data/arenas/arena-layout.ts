@@ -142,13 +142,11 @@ export interface DoorSpec extends Rect {
   /** A wooden door in pale natural oak with a light frame (the bright penthouse), instead of the dark walnut. */
   readonly light?: boolean;
   /**
-   * How tall the walls on either side stand, metres (default: the standard interior wall). The door's frame and the wall piece over the door
-   * (the lintel) rise to this, so a wall is never shorter than its door and the doorway has no open gap above it.
+   * How tall the walls on either side stand, metres (default: the standard interior wall). The door itself (leaf and frame) rises to this: there is no wall over a
+   * doorway (owner, 17/12/2026), so the door is as tall as the wall around it.
    */
   readonly wallHeightM?: number;
-  /** How tall the door leaf is, metres (default 92 % of the wall). Always below `wallHeightM`. */
-  readonly doorHeightM?: number;
-  /** The wall's colour, for the lintel over the door (default: the standard interior wall colour). */
+  /** The wall's colour (default: the standard interior wall colour). */
   readonly wallColour?: number;
   readonly id: string;
   /** Impact strength needed to break it (kick ≈ 600, a knocked-back dummy ≈ mass × speed). */

@@ -92,7 +92,8 @@ export class DoorView {
     this.mat = spec.wooden ? (spec.light ? OAK_DOOR : WOOD_DOOR) : GLASS_DOOR;
     const along = spec.y1 - spec.y0;
     const cx = (spec.x0 + spec.x1) / 2;
-    const h = Math.min(spec.doorHeightM ?? heightM * 0.92, heightM - 0.05);
+    // The door stands as tall as the wall around it (owner, 17/12/2026), so nothing is built over it.
+    const h = heightM;
     this.leafH = h;
     if (!spec.plain) this.buildFloor();
 
@@ -117,8 +118,6 @@ export class DoorView {
       this.intact.push(block.node);
       this.parts.push(block);
     }
-
-    // (The wall over the door is drawn by the arena as ordinary wall blocks lifted to the door's top; see `buildArenaView`.)
 
     // The swinging leaf: hidden while shut (the blocks above draw it then).
     this.leaf.label = `door-leaf-${spec.id}`;

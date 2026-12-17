@@ -248,7 +248,8 @@ function readOnlineInfo(): OnlineFightInfo | null {
     return v &&
       typeof v.code === 'string' &&
       typeof v.token === 'string' &&
-      typeof v.seat === 'number' && v.seat >= 0 &&
+      typeof v.seat === 'number' &&
+      v.seat >= 0 &&
       v.seat <= 7
       ? (v as OnlineFightInfo)
       : null;

@@ -83,6 +83,7 @@ export class BackWallDepth {
     for (const [node, l] of this.held) l.setBias(node, 0);
     this.held.clear();
     const lowest = new Map<Container, number>();
+    const pushed = new Set<Container>();
     for (const piece of pieces) {
       if (skip?.has(piece.node)) continue;
       const key = layer.keyOf(piece.node);
@@ -93,11 +94,24 @@ export class BackWallDepth {
       if (key <= ceiling) continue;
       layer.setBias(piece.node, ceiling - key);
       this.held.set(piece.node, layer);
+      pushed.add(piece.node);
       for (const prop of props) {
         if (!isBehindWall(prop.rect, piece.rect)) continue;
         const pk = layer.keyOf(prop.node);
         if (pk <= ceiling - 0.01) continue;
         lowest.set(prop.node, Math.min(lowest.get(prop.node) ?? 0, ceiling - 0.01 - pk));
+      }
+    }
+    // A wall that stays where it is (in front of the people) still hides the furniture that stands behind it (owner, 17/12/2026): that furniture is drawn
+    // just behind the wall, however its own sort key compares (a long wall's single key can sit behind a tall prop that is really beyond it).
+    for (const piece of pieces) {
+      if (skip?.has(piece.node) || pushed.has(piece.node)) continue;
+      const key = layer.keyOf(piece.node);
+      for (const prop of props) {
+        if (!isBehindWall(prop.rect, piece.rect)) continue;
+        const pk = layer.keyOf(prop.node);
+        if (pk < key - 0.01) continue; // already drawn first
+        lowest.set(prop.node, Math.min(lowest.get(prop.node) ?? 0, key - 0.01 - pk));
       }
     }
     for (const [node, by] of lowest) {

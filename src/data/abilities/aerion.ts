@@ -83,6 +83,7 @@ export const AERION_KIT: AbilityKit = {
     aimRangeM: 0,
     moveFactor: 0.4,
     interruptible: true,
+    endsOnKnockdown: true, // a fall stops the spin and its wings at once (owner, 17/12/2026)
     payload: { damage: 32, knockbackMps: 2.6, heavy: false, strength: 220, noFlinch: true, impact: 'knuckle-light' },
     delivery: { type: 'whirl', radiusM: 2.3, durationS: 0.8, tickS: 0.2 },
     vfx: 'wind-blade',

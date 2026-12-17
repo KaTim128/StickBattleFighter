@@ -1950,6 +1950,11 @@ export interface AbilityDef {
    * `breaksOnHit` channel or an interruptible wind-up stops it. Editable per ability in the admin.
    */
   readonly survivesKnockdown?: boolean;
+  /**
+   * The ability ends the moment its user is knocked down (owner, 17/12/2026): its spin, strikes and effects stop at once instead of playing out over a body lying
+   * on the floor (Aerion's Wind Blade). Ignored when `survivesKnockdown` is on.
+   */
+  readonly endsOnKnockdown?: boolean;
   readonly payload: AbilityPayload;
   readonly delivery: Delivery;
   /** An item drawn in her front hand only while this ability is cast, in place of what she normally holds (Crazella's bat in Heartbreaker). */

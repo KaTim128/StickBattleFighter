@@ -53,16 +53,12 @@ describe('The House fight layout', () => {
     expect(Math.hypot(s.ally.x - s.foe2.x, s.ally.y - s.foe2.y)).toBeGreaterThan(3.5);
   });
 
-  it('has solid wooden doors only, and every wall is taller than every door (owner, 02/12/2026)', () => {
+  it('has solid wooden doors only, each as tall as the wall around it with no wall built over it (owner, 17/12/2026, supersedes the 02/12 header)', () => {
     // Four doors since the owner merged rooms into the living area (02/12/2026): two bedrooms, the master bedroom and the en-suite.
     expect(HOUSE_FIGHT.doors!.length).toBe(4);
     for (const d of HOUSE_FIGHT.doors!) {
       expect(d.wooden, `${d.id} is wooden`).toBe(true);
-      expect(d.doorHeightM!, d.id).toBeGreaterThanOrEqual(1.9);
-      expect(d.wallHeightM!, d.id).toBeGreaterThan(d.doorHeightM! + 0.3); // a clear header of wall over the frame
-    }
-    for (const w of HOUSE_FIGHT.interiorWalls!) {
-      for (const d of HOUSE_FIGHT.doors!) expect(w.heightM!).toBeGreaterThanOrEqual(d.doorHeightM! + 0.3);
+      expect(d.wallHeightM!, d.id).toBeGreaterThanOrEqual(1.9);
     }
   });
 

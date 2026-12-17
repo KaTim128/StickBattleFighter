@@ -40,4 +40,31 @@ describe('wall occlusion rules', () => {
     layer.update();
     expect(wall.zIndex).toBe(50);
   });
+
+  it('furniture beyond a wall that stands in front of the people is drawn behind that wall (owner, 17/12/2026)', () => {
+    const layer = new YSortLayer();
+    const wall = new Container();
+    wall.position.set(0, 20); // a long wall whose one sort key is smaller than the tall prop's beyond it
+    layer.add(wall, 0);
+    const prop = new Container();
+    prop.position.set(0, 30);
+    layer.add(prop, 0);
+    const piece = { node: wall, rect: { x0: 4, y0: 11, x1: 16, y1: 11.3 } };
+    const behind = { node: prop, rect: { x0: 9, y0: 9, x1: 10, y1: 10 } }; // north of the wall, overlapping along the camera's diagonal
+    const depth = new BackWallDepth();
+    depth.apply(layer, [piece], [{ ...at, z: 10 }], undefined, [behind]);
+    layer.update();
+    expect(wall.zIndex).toBe(20);
+    expect(prop.zIndex).toBeLessThan(wall.zIndex);
+    // Furniture on the near side of the wall is left alone, and a released wall frees it again.
+    const front = new Container();
+    front.position.set(0, 40);
+    layer.add(front, 0);
+    depth.apply(layer, [piece], [{ ...at, z: 10 }], undefined, [
+      { node: front, rect: { x0: 9, y0: 12, x1: 10, y1: 13 } },
+    ]);
+    layer.update();
+    expect(front.zIndex).toBe(40);
+    expect(prop.zIndex).toBe(30);
+  });
 });
