@@ -948,11 +948,12 @@ export class FightArenaScene implements ArenaScene {
 
   /** The glowing outline of each human's warm-up radius, drawn on the floor while the countdown runs. */
   private drawWarmupRings(frameDtS: number): void {
-    if (!this.overlay) return;
+    if (!this.view) return;
     if (!this.warmupRing) {
+      // On the floor layer, beneath every fighter and prop (owner, 17/12/2026: the outline sits behind the stickmen).
       this.warmupRing = new Graphics();
       this.warmupRing.blendMode = 'add';
-      this.overlay.addChild(this.warmupRing);
+      this.view.floor.addChild(this.warmupRing);
     }
     const g = this.warmupRing;
     g.clear();
@@ -977,9 +978,10 @@ export class FightArenaScene implements ArenaScene {
       const ring = () => {
         for (let i = 0; i <= 48; i++) {
           const t = (i / 48) * Math.PI * 2;
-          const q = iso(a.x + Math.cos(t) * r, a.y + Math.sin(t) * r);
-          if (i === 0) g.moveTo(q.x, q.y);
-          else g.lineTo(q.x, q.y);
+          const qx = a.x + Math.cos(t) * r;
+          const qy = a.y + Math.sin(t) * r;
+          if (i === 0) g.moveTo(qx, qy);
+          else g.lineTo(qx, qy);
         }
       };
       // A gold glow: a wide soft halo, a gold band and a bright pale-gold core line.

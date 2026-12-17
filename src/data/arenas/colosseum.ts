@@ -25,6 +25,13 @@ const SIZE = 2 * (COLOSSEUM_RADIUS_M + 1);
 const C = SIZE / 2;
 /** The horizontal line they stand on, a metre south of the centre: the clearest line across the floor (no ruin within 3 m of either spot). */
 export const COLOSSEUM_START_Y = C + 1;
+/**
+ * The opponent's spot: two metres nearer the middle and half a metre further up the screen than the mirror image of the player's, the open patch between the
+ * east ruins, so its pre-match circle never lands on furniture (owner, 17/12/2026: keep the furniture, move the opponent).
+ */
+export const COLOSSEUM_OPPONENT_START = { x: C + 7, y: C + 0.5 };
+/** The least a start spot may be from any prop's footprint, metres: the circle is 2.2 m, plus a margin. */
+export const COLOSSEUM_START_CLEAR_M = 2.4;
 
 const STONE = 0x8c8f93;
 const STONE_LINE = 0x777a7f;
@@ -192,10 +199,10 @@ export const COLOSSEUM: ArenaLayout = {
   heightM: SIZE,
   wallThicknessM: 0.5,
   props: props(),
-  // Opposite sides of the floor on one horizontal line, 18 m apart (owner, 17/12/2026); the same spots are used online (`src/online/seats.ts`).
+  // Opposite sides of the floor, 16 m apart and level to within a metre (owner, 17/12/2026); online uses its own spots (`src/online/seats.ts`).
   playerStart: { x: C - COLOSSEUM_START_OFFSET_M, y: COLOSSEUM_START_Y },
-  dummyStart: { x: C + COLOSSEUM_START_OFFSET_M, y: COLOSSEUM_START_Y },
-  fightStartGapM: 2 * COLOSSEUM_START_OFFSET_M,
+  dummyStart: COLOSSEUM_OPPONENT_START,
+  fightStartGapM: COLOSSEUM_OPPONENT_START.x - (C - COLOSSEUM_START_OFFSET_M),
   look: {
     // Dark earth under and outside the wall; the stone floor is the round zone above it.
     background: 0x1b1713,

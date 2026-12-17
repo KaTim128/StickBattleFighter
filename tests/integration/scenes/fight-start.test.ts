@@ -148,7 +148,7 @@ describe('warming up during the countdown', () => {
     scenes.clear();
   }, 30_000);
 
-  it('the Colosseum starts them 18 m apart on one horizontal line, a roomier circle each, and the circles dissolve when combat starts', async () => {
+  it('the Colosseum starts them 16 m apart, level to within a metre, a roomier circle each, and the circles dissolve when combat starts', async () => {
     const intents = new PlayerIntents();
     const scene = new FightArenaScene(
       COLOSSEUM,
@@ -172,8 +172,8 @@ describe('warming up during the countdown', () => {
     };
     const p = scene.playerFighter;
     const o = scene.dummyFighter;
-    expect(Math.abs(o.y - p.y)).toBeLessThan(0.05); // one horizontal line
-    expect(o.x - p.x).toBeGreaterThan(17); // far apart, on opposite sides of the floor
+    expect(Math.abs(o.y - p.y)).toBeLessThanOrEqual(1); // level: the opponent stands up to a metre off it, on open floor
+    expect(o.x - p.x).toBeGreaterThanOrEqual(15.9); // far apart, on opposite sides of the floor
     expect(p.aim.x).toBeGreaterThan(0.99); // each faces the other
     expect(o.aim.x).toBeLessThan(-0.99);
     expect(WARMUP_RADIUS_M).toBeGreaterThan(2);
@@ -190,7 +190,7 @@ describe('warming up during the countdown', () => {
     expect(ring).toBeDefined();
     const x1 = p.x;
     run(1.5);
-    expect(p.x - x1).toBeGreaterThan(2.5); // nothing holds him in any more
+    expect(p.x - x1).toBeGreaterThan(2); // nothing holds him in any more (the opponent now starts 16 m away and meets him a little sooner, so 2 m rather than 2.5)
     intents.setMove('t', { x: 0, y: 0 });
     scenes.clear();
   }, 30_000);

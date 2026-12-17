@@ -2,7 +2,8 @@ import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
-import { COLOSSEUM, COLOSSEUM_RADIUS_M } from '../../../src/data/arenas/colosseum';
+import { COLOSSEUM, COLOSSEUM_RADIUS_M, COLOSSEUM_START_CLEAR_M } from '../../../src/data/arenas/colosseum';
+import { footprint } from '../../../src/data/objects/props';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
@@ -40,4 +41,17 @@ describe('Colosseum in the real scene', () => {
     }
     scenes.clear();
   }, 120_000);
+
+  /** Owner, 17/12/2026: the pre-match circles stand on empty floor, never over furniture. */
+  it('leaves both start spots clear of every prop by the circle radius plus a margin, without removing any furniture', () => {
+    for (const start of [COLOSSEUM.playerStart, COLOSSEUM.dummyStart])
+      for (const p of COLOSSEUM.props) {
+        const { w, d } = footprint(p);
+        const gap = Math.hypot(
+          Math.max(Math.abs(start.x - p.x) - w / 2, 0),
+          Math.max(Math.abs(start.y - p.y) - d / 2, 0),
+        );
+        expect(gap).toBeGreaterThanOrEqual(COLOSSEUM_START_CLEAR_M);
+      }
+  });
 });
