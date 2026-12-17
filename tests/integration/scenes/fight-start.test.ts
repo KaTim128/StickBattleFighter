@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { FightArenaScene, WARMUP_RADIUS_M } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
 import { OFFICE } from '../../../src/data/arenas/office';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
@@ -55,4 +55,59 @@ describe('squaring up before the fight', () => {
       scenes.clear();
     });
   }
+});
+
+/** Owner, 17/12/2026: during 3, 2, 1 the player may walk a little to get ready, but nothing else. */
+describe('warming up during the countdown', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('walks inside a small radius, cannot cast or throw an ultimate, and the freedom ends with the countdown', async () => {
+    const intents = new PlayerIntents();
+    const scene = new FightArenaScene(
+      TRAINING_YARD,
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'inferno',
+        opponent: 'rampage',
+      },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    scene.startIntro();
+    const run = (s: number) => {
+      for (let i = 0; i < Math.round(s / STEP); i++) {
+        scenes.update(STEP);
+        scenes.render(1, STEP);
+      }
+    };
+    run(0.1);
+    const p = scene.playerFighter;
+    const o = scene.dummyFighter;
+    const start = { x: p.x, y: p.y };
+    const foeStart = { x: o.x, y: o.y };
+    intents.setMove('t', { x: 1, y: 0 });
+    intents.pressAbility('a1');
+    intents.pressAbility('ult');
+    intents.pressMelee();
+    run(0.5);
+    expect(Math.hypot(p.x - start.x, p.y - start.y)).toBeGreaterThan(0.3); // he walks
+    expect(p.caster!.cast).toBeNull(); // but casts nothing
+    expect(p.combo.attack).toBeNull(); // and does not punch
+    run(1.5); // keep pushing: the radius holds him
+    expect(Math.hypot(p.x - start.x, p.y - start.y)).toBeLessThanOrEqual(WARMUP_RADIUS_M + 0.15); // the position read lags the clamp by one physics step
+    expect(Math.hypot(p.x - start.x, p.y - start.y)).toBeGreaterThan(WARMUP_RADIUS_M - 0.4);
+    expect(Math.hypot(o.x - foeStart.x, o.y - foeStart.y)).toBeLessThan(0.05); // the opponent waits
+    intents.setMove('t', { x: 0, y: 0 });
+    run(2);
+    expect(scene.introState).toBeNull();
+    intents.setMove('t', { x: 1, y: 0 });
+    run(1);
+    expect(Math.hypot(p.x - start.x, p.y - start.y)).toBeGreaterThan(WARMUP_RADIUS_M + 0.5); // free once FIGHT has passed
+    scenes.clear();
+  }, 30_000);
 });

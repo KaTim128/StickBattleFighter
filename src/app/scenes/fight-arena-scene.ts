@@ -378,6 +378,8 @@ const TARGET_LOCK_SIGHT_M = 14;
 const COUNTDOWN_LEAD_S = 0.3;
 export const COUNTDOWN_STEP_S = 1;
 export const COUNTDOWN_HOLD_S = 0.5;
+/** During the countdown a human fighter may warm up, walking only, within this radius (metres) of where the countdown found them (owner, 17/12/2026). */
+export const WARMUP_RADIUS_M = 1.6;
 export const FIGHT_INTRO = {
   threeAtS: COUNTDOWN_LEAD_S,
   twoAtS: COUNTDOWN_LEAD_S + COUNTDOWN_STEP_S,
@@ -540,6 +542,7 @@ export class FightArenaScene implements ArenaScene {
   lastAbilityBlock: CastBlock | null = null;
   private view: ArenaView | null = null;
   private overlay: Container | null = null;
+  private warmupRing: Graphics | null = null;
   /** Validation reports for the fighters in this scene (shown when a character fell back). */
   readonly characters: { readonly player: LoadedCharacter; readonly opponent: LoadedCharacter };
   /** Where this fight's characters come from (summons load from it too). */
@@ -823,6 +826,70 @@ export class FightArenaScene implements ArenaScene {
               ? 'one'
               : 'fight';
     return { t: i.t, phase };
+  }
+
+  /** Where each human fighter stood when the countdown began (the centre of their warm-up radius). */
+  private readonly warmupAnchor = new Map<FighterEntity, { x: number; y: number }>();
+
+  /**
+   * Walking during the countdown (owner, 17/12/2026): the humans may move around to get ready, but not run, jump, attack or cast (those inputs are
+   * dropped above). Everyone else, and every spectated fighter, stands still.
+   */
+  private warmupMove(f: FighterEntity): { x: number; y: number } {
+    if (this.match?.spectate) return { x: 0, y: 0 };
+    f.sprinting = false;
+    const hand = f === this.playerFighter ? this.intents : this.humanOf(f);
+    if (!hand) return { x: 0, y: 0 };
+    const m = hand.move;
+    const len = Math.hypot(m.x, m.y);
+    return len > 1 ? { x: m.x / len, y: m.y / len } : { x: m.x, y: m.y };
+  }
+
+  /** Keep every warming-up human inside their radius: whatever pushes them out is pulled back to the edge. */
+  private holdWarmupRadius(): void {
+    if (this.match?.spectate) return;
+    for (const f of this.fighters) {
+      if (f !== this.playerFighter && !this.humanOf(f)) continue;
+      const p = f.body?.translation();
+      if (!p) continue;
+      const a = this.warmupAnchor.get(f) ?? { x: p.x, y: p.y };
+      this.warmupAnchor.set(f, a);
+      const d = Math.hypot(p.x - a.x, p.y - a.y);
+      if (d > WARMUP_RADIUS_M) {
+        const k = WARMUP_RADIUS_M / d;
+        f.body?.setTranslation({ x: a.x + (p.x - a.x) * k, y: a.y + (p.y - a.y) * k }, true);
+      }
+    }
+  }
+
+  /** The glowing outline of each human's warm-up radius, drawn on the floor while the countdown runs. */
+  private drawWarmupRings(): void {
+    if (!this.overlay) return;
+    if (!this.warmupRing) {
+      this.warmupRing = new Graphics();
+      this.warmupRing.blendMode = 'add';
+      this.overlay.addChild(this.warmupRing);
+    }
+    const g = this.warmupRing;
+    g.clear();
+    if (!this.intro || this.match?.spectate) return;
+    const glow = 0.55 + 0.25 * Math.sin(this.intro.t * 5);
+    for (const [f, a] of this.warmupAnchor) {
+      if (f !== this.playerFighter && !this.humanOf(f)) continue;
+      const ring = (r: number) => {
+        for (let i = 0; i <= 48; i++) {
+          const t = (i / 48) * Math.PI * 2;
+          const q = iso(a.x + Math.cos(t) * r, a.y + Math.sin(t) * r);
+          if (i === 0) g.moveTo(q.x, q.y);
+          else g.lineTo(q.x, q.y);
+        }
+      };
+      const own = f === this.playerFighter ? 0x6fd0ff : 0xff8a6a;
+      ring(WARMUP_RADIUS_M);
+      g.stroke({ width: 0.16, color: own, alpha: 0.18 * glow });
+      ring(WARMUP_RADIUS_M);
+      g.stroke({ width: 0.06, color: 0xffffff, alpha: 0.7 * glow });
+    }
   }
 
   /** Throw away anything the player pressed (the intro locks the controls). */
@@ -1807,9 +1874,11 @@ export class FightArenaScene implements ArenaScene {
       // the voice says FIGHT. Inputs pressed meanwhile are dropped, not queued.
       if (!this.intro.serverClock) this.intro.t += stepS;
       this.dropPlayerInputs();
-      for (const f of this.fighters) this.stepFighter(f, stepS, { x: 0, y: 0 }, false);
+      for (const f of this.fighters) this.stepFighter(f, stepS, this.warmupMove(f), false);
+      this.holdWarmupRadius();
       if (this.intro.t >= FIGHT_INTRO.combatAtS) {
         this.intro = null;
+        this.warmupAnchor.clear();
         // Nothing pressed during the hold is saved up for the first frame of the fight.
         this.dropPlayerInputs();
       }
@@ -5181,6 +5250,7 @@ export class FightArenaScene implements ArenaScene {
   render(alpha: number, frameDtS: number): void {
     if (!this.view || !this.camera) return;
     const positions = this.fighters.map((f) => this.renderFighter(f, alpha, frameDtS));
+    this.drawWarmupRings();
     const me = positions[0] as { x: number; y: number };
     // The camera frames the player and the other fighter; in Zombie Survival, the player and the few zombies closest to them.
     const others = this.course

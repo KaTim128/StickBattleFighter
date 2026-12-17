@@ -2,15 +2,13 @@ import type { IntroPhase } from '../app/scenes/fight-arena-scene';
 
 /**
  * The fight countdown (owner, 13/11/2026: "3, 2, 1, FIGHT", no READY). Each number punches in as
- * the supplied voice says it; FIGHT slams down with a flash, a shockwave and speed lines, then
- * bursts away. Only transforms and opacity animate (no blurs or animated filters), so it stays
+ * the supplied voice says it; FIGHT is voice only (owner, 17/12/2026). Only transforms and opacity animate (no blurs or animated filters), so it stays
  * smooth on phones. Presentation only: the scene's intro timeline drives it.
  */
 export class FightIntro {
   private readonly root: HTMLDivElement;
   private readonly num: HTMLDivElement;
   private readonly numFace: HTMLSpanElement;
-  private readonly fight: HTMLDivElement;
   private shown: IntroPhase | 'none' = 'none';
 
   constructor(parent: HTMLElement) {
@@ -20,14 +18,10 @@ export class FightIntro {
     this.root.setAttribute('aria-live', 'assertive');
     this.root.innerHTML = `
       <div class="fi-vignette"></div>
-      <div class="fi-lines"></div>
-      <div class="fi-ring"></div>
-      <div class="fi-flash"></div>
       <div class="fi-word fi-num" data-text="3"><span class="fi-face fi-face-num">3</span></div>
-      <div class="fi-word fi-fight" data-text="FIGHT!"><span class="fi-face fi-face-fight">FIGHT!</span></div>`;
+`;
     this.num = this.root.querySelector('.fi-num')!;
     this.numFace = this.root.querySelector('.fi-face-num')!;
-    this.fight = this.root.querySelector('.fi-fight')!;
     parent.appendChild(this.root);
   }
 
@@ -56,7 +50,8 @@ export class FightIntro {
       }, 280);
       return was === 'none' ? null : 'done';
     }
-    this.root.hidden = false;
+    // FIGHT is only heard (owner, 17/12/2026): no word, flash or lines on screen, so the fighters stay in clear view.
+    this.root.hidden = next === 'fight';
     const digit = next === 'three' ? '3' : next === 'two' ? '2' : next === 'one' ? '1' : null;
     this.root.className = `fight-intro fi-${digit ? 'count' : next}`;
     if (digit) {
@@ -64,7 +59,7 @@ export class FightIntro {
       this.numFace.textContent = digit;
     }
     // Restart the word's animation each time it is shown.
-    for (const el of [this.num, this.fight]) {
+    for (const el of [this.num]) {
       el.style.animation = 'none';
       void el.offsetWidth;
       el.style.animation = '';

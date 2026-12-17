@@ -213,8 +213,8 @@ describe('fight intro lock', () => {
     await initPhysics();
   });
 
-  it('both fighters stay put and nothing fires through 3, 2, 1 until FIGHT (owner, 13/11/2026: no READY), then combat is on', async () => {
-    const { FIGHT_INTRO } = await import('../../../src/app/scenes/fight-arena-scene');
+  it('through 3, 2, 1 the player only warms up (walks inside the radius) and nothing fires until FIGHT (owner, 13/11/2026: no READY; 17/12/2026: warm-up), then combat is on', async () => {
+    const { FIGHT_INTRO, WARMUP_RADIUS_M } = await import('../../../src/app/scenes/fight-arena-scene');
     const { intents, scene, scenes, run } = await setup('inferno', { x: 14, y: 13 }, { x: 15.3, y: 13 });
     scene.dummyAttacks = true;
     scene.startIntro();
@@ -235,15 +235,16 @@ describe('fight intro lock', () => {
     expect(FIGHT_INTRO.twoAtS - FIGHT_INTRO.threeAtS).toBeCloseTo(1, 6);
     expect(FIGHT_INTRO.fightAtS - FIGHT_INTRO.oneAtS).toBeCloseTo(1, 6);
     expect(FIGHT_INTRO.combatAtS - FIGHT_INTRO.fightAtS).toBeCloseTo(0.5, 6);
-    expect(Math.abs(scene.player.x - x0)).toBeLessThan(0.02); // never moved
+    expect(Math.abs(scene.player.x - x0)).toBeGreaterThan(0.3); // he warmed up
+    expect(Math.abs(scene.player.x - x0)).toBeLessThanOrEqual(WARMUP_RADIUS_M + 0.15); // but only inside the radius
     expect(scene.player.attack).toBeNull();
     expect(scene.player.ability).toBeNull();
     expect(scene.player.hp).toBe(1000); // the dummy did not attack either
     expect(scene.dummy.hp).toBe(1000);
-    // FIGHT is up but nobody may move or attack for the half-second hold.
+    // FIGHT is up but nobody may attack for the half-second hold.
     run(FIGHT_INTRO.combatAtS - FIGHT_INTRO.fightAtS - 0.1);
     expect(scene.introState?.phase).toBe('fight');
-    expect(Math.abs(scene.player.x - x0)).toBeLessThan(0.02);
+    expect(Math.abs(scene.player.x - x0)).toBeLessThanOrEqual(WARMUP_RADIUS_M + 0.15);
     expect(scene.player.attack).toBeNull();
     run(0.2);
     expect(scene.introState).toBeNull();

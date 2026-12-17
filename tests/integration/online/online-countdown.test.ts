@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FIGHT_INTRO, FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { FIGHT_INTRO, FightArenaScene, WARMUP_RADIUS_M } from '../../../src/app/scenes/fight-arena-scene';
 import { HOUSE_FIGHT } from '../../../src/arenas/house-fight';
 import { SceneManager } from '../../../src/core/scene';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
@@ -35,7 +35,7 @@ describe('online countdown and starts', () => {
     await initPhysics();
   });
 
-  it('the server waits for every phone before the countdown starts, then both fighters stay frozen until FIGHT', async () => {
+  it('the server waits for every phone before the countdown starts, then both fighters may only warm up (walk within a small radius) until FIGHT', async () => {
     const sim = await FightSim.create({
       arena: 'colosseum',
       holdForPlayers: true,
@@ -50,7 +50,7 @@ describe('online countdown and starts', () => {
     sim.input(1, frame(1));
     const a0 = { x: server.playerFighter.x, y: server.playerFighter.y };
     const b0 = { x: server.dummyFighter.x, y: server.dummyFighter.y };
-    // Both walk toward each other and press everything during the countdown: nothing moves, nothing fires.
+    // Both walk toward each other and press everything during the countdown (owner, 17/12/2026: they may walk within a small radius, nothing else works).
     let seq = 1;
     let frozenSteps = 0;
     while (server.introState) {
@@ -58,8 +58,12 @@ describe('online countdown and starts', () => {
       sim.input(1, frame(++seq, { mx: -1, my: 0, melee: true, press: ['a1', 'dodge', 'jump'] }));
       sim.advance(STEP);
       frozenSteps++;
-      expect(Math.hypot(server.playerFighter.x - a0.x, server.playerFighter.y - a0.y)).toBeLessThan(0.01);
-      expect(Math.hypot(server.dummyFighter.x - b0.x, server.dummyFighter.y - b0.y)).toBeLessThan(0.01);
+      expect(Math.hypot(server.playerFighter.x - a0.x, server.playerFighter.y - a0.y)).toBeLessThan(
+        WARMUP_RADIUS_M + 0.2,
+      );
+      expect(Math.hypot(server.dummyFighter.x - b0.x, server.dummyFighter.y - b0.y)).toBeLessThan(
+        WARMUP_RADIUS_M + 0.2,
+      );
       expect(server.playerFighter.caster?.cast).toBeFalsy();
       expect(frozenSteps).toBeLessThan(60 * 8);
     }
