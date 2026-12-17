@@ -1,4 +1,5 @@
 import type { ImpactId } from '../data/combat/impacts';
+import type { BerserkTier } from './berserk';
 
 /**
  * Ability data (REQ-ABL-1..6, TD-032). Every fighter's three abilities and
@@ -1186,6 +1187,8 @@ export interface BuffDelivery {
   };
   /** Raises minions as it begins (Death's Dominion's extra undead). */
   readonly summon?: SummonSpec;
+  /** Berserker Awakening (Bohemeth): damage and attack speed bonuses by remaining health while it lasts, capped at +30% each (`berserk.ts`). */
+  readonly hpScaling?: readonly BerserkTier[];
   /** Melee strikes play this much faster while it lasts (Hunting Frenzy: 1.4 = 40% faster). */
   readonly attackSpeedFactor?: number;
   /** Multiplies melee (knife) damage while it lasts. */
@@ -1253,7 +1256,7 @@ export interface BuffDelivery {
   readonly flashChain?: number;
   /** The caster crackles with lightning while it lasts (Voltar's Overdrive): electrified hands and feet. */
   readonly electrified?: boolean;
-  /** All four fists burn (Bohemeth's Fiery Fists): flames round the hands, fire trails on punches and hotter impacts. */
+  /** All four fists burn (Bohemeth's Berserker Awakening): flames round the hands, fire trails on punches and hotter impacts. */
   readonly fireFists?: boolean;
   readonly endsOnHit?: boolean;
   /** Heals the caster this much health per second while it lasts (Ability Studio, owner 10/12/2026). Never revives a KO. */
@@ -1997,13 +2000,15 @@ export interface AbilityKit {
    * faster. All stacks lapse together when the time runs out.
    */
   readonly passive?: {
-    readonly id: 'momentum' | 'mastery' | 'focus' | 'efficiency' | 'resonance' | 'temporal';
+    readonly id: 'momentum' | 'mastery' | 'focus' | 'efficiency' | 'resonance' | 'temporal' | 'berserk';
     readonly name: string;
     readonly description: string;
     readonly maxStacks: number;
     readonly durationS: number;
     readonly speedPerStack: number;
     /** Sword Mastery: stacks that make the next sword ability stronger, by what factor, for how long. */
+    /** Berserker Rage (Bohemeth): bonus damage and attack speed by remaining health, always on (`berserk.ts`). */
+    readonly berserk?: readonly BerserkTier[];
     readonly mastery?: { readonly threshold: number; readonly damageFactor: number; readonly windowS: number };
   };
 }

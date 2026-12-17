@@ -1009,7 +1009,7 @@ export class FrontEnd {
     };
     let dragging: SheetAbility | null = null;
     for (const a of normal) {
-      const isNormal = a.slot !== 'ult' && !a.alternative;
+      const isNormal = a.slot !== 'ult' && a.slot !== 'passive' && !a.alternative;
       const row = el('div', `fe-ab${a.slot === 'ult' ? ' fe-ult' : ''}${a.alternative ? ' fe-alt' : ''}`);
       row.dataset.ability = a.alternative ? 'alt' : a.slot;
       if (a.alternative) row.dataset.alternative = 'true';
@@ -1020,11 +1020,12 @@ export class FrontEnd {
       if (svg) icon.innerHTML = svg;
       const name = el('strong', 'fe-ab-name', a.name);
       if (a.slot === 'ult') name.prepend(el('span', 'fe-ab-tag', 'ULTIMATE'));
+      if (a.slot === 'passive') name.prepend(el('span', 'fe-ab-tag', 'PASSIVE'));
       if (a.alternative) name.prepend(el('span', 'fe-ab-tag', 'ALTERNATIVE'));
       const words = el('div', 'fe-ab-words');
       words.append(name);
       row.append(icon, words);
-      if (a.slot !== 'ult' && !a.alternative) row.append(el('kbd', 'fe-ab-key', a.key));
+      if (a.slot !== 'ult' && a.slot !== 'passive' && !a.alternative) row.append(el('kbd', 'fe-ab-key', a.key));
       row.addEventListener('click', (e) => {
         if ((e.target as HTMLElement).closest('.fe-ab-swap')) return;
         openBoard(a, row);

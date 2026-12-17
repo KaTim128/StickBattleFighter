@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { spinTurns } from '../../../src/abilities/ability-world';
+import { berserkOf } from '../../../src/abilities/berserk';
 import { ABILITY_KITS } from '../../../src/abilities/kits';
 import { solveSkeleton } from '../../../src/animation/skeleton';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
@@ -307,8 +308,9 @@ describe('Bohemeth', () => {
     };
     const near = await smash(1.8, false);
     const nearUlt = await smash(1.8, true);
-    expect(nearUlt.dmg / near.dmg).toBeGreaterThan(1.1); // +15% (the dummy's own defence cancels out of the ratio)
-    expect(nearUlt.dmg / near.dmg).toBeLessThan(1.2);
+    // +15% from the leap and +10% from Berserker Awakening at full health: 1.15 x 1.1 = 1.265 (the dummy's defence cancels out of the ratio)
+    expect(nearUlt.dmg / near.dmg).toBeGreaterThan(1.2);
+    expect(nearUlt.dmg / near.dmg).toBeLessThan(1.3);
     // Aimed far: the normal leap falls short of a distant target, the ultimate's covers most of the arena.
     const farNormal = await smash(22, false);
     expect(farNormal.dmg).toBe(0);
@@ -316,7 +318,7 @@ describe('Bohemeth', () => {
     expect(farUlt.dmg).toBeGreaterThan(0);
   }, 120_000);
 
-  it('Fiery Fists: 5% bigger, heavier knockback, a Ground Smash that crosses the arena, and it all ends cleanly', async () => {
+  it('Berserker Awakening: 5% bigger, heavier knockback, a Ground Smash that crosses the arena, and it all ends cleanly', async () => {
     const { scene, scenes, run, runUntil, cast, me } = await setup();
     expect(me().growth).toBe(1);
     scene.playerFighter.caster!.fillMeter();
@@ -433,20 +435,79 @@ describe('Bohemeth', () => {
     }, 60_000);
   });
 
-  it('Fiery Fists: 20% faster attacks for 12 s, flames on all four fists, nothing left behind afterwards', async () => {
+  it('Berserker Awakening: flames on all four fists for 12 s, bonuses scale with health and are gone afterwards', async () => {
     const { scene, scenes, run, runUntil, cast, me } = await setup();
+    const base = berserkOf(me());
+    expect(base?.damage).toBe(1); // Rage adds nothing at full health
     scene.playerFighter.caster!.fillMeter();
     cast('ult');
     runUntil(() => me().buff?.fireFists === true, 3);
-    expect(me().buff?.attackSpeedFactor).toBeCloseTo(1.2, 5);
-    expect(me().buff?.meleeDamageFactor).toBeUndefined(); // faster, not harder
+    expect(me().buff?.attackSpeedFactor).toBeUndefined(); // the speed comes from health, not a fixed factor
+    expect(berserkOf(me())).toEqual({ damage: 1.1, attackSpeed: 1.1 });
     run(1);
     expect(me().view!.fireFists).toBeGreaterThan(0.5);
     run(11.5);
     runUntil(() => me().buff === null, 2);
     expect(me().buff).toBeNull();
+    expect(berserkOf(me())).toEqual(base); // back to the base value
     run(1.5);
     expect(me().view!.fireFists).toBe(0);
+    scenes.clear();
+  }, 60_000);
+
+  it('Berserker Rage and Awakening follow current health, heal back down, never exceed their caps and never touch base stats', async () => {
+    const { scene, scenes, run, runUntil, cast, me } = await setup();
+    const maxHp = me().combatant.stats.maxHp;
+    const baseStats = JSON.stringify(me().combatant.stats);
+    const at = (frac: number) => {
+      me().combatant.hp = maxHp * frac;
+      return berserkOf(me())!;
+    };
+    const near = (v: { damage: number; attackSpeed: number }, d: number, s: number) => {
+      expect(v.damage).toBeCloseTo(d, 5);
+      expect(v.attackSpeed).toBeCloseTo(s, 5);
+    };
+    near(at(1), 1, 1);
+    near(at(0.75), 1, 1);
+    near(at(0.74), 1.1, 1.08);
+    near(at(0.5), 1.1, 1.08);
+    near(at(0.49), 1.25, 1.18);
+    near(at(0.25), 1.25, 1.18);
+    near(at(0.24), 1.4, 1.3);
+    near(at(0.1), 1.4, 1.3);
+    near(at(0.09), 1.55, 1.4);
+    near(at(1), 1, 1); // healing lowers it again
+    scene.playerFighter.caster!.fillMeter();
+    cast('ult');
+    runUntil(() => me().buff?.fireFists === true, 3);
+    near(at(1), 1.1, 1.1);
+    near(at(0.74), 1.25, 1.23);
+    near(at(0.49), 1.45, 1.38);
+    near(at(0.24), 1.65, 1.55);
+    near(at(0.05), 1.85, 1.7); // 55% + 30% damage, 40% + 30% speed: the ultimate never adds more than 30%
+    near(at(1), 1.1, 1.1);
+    expect(JSON.stringify(me().combatant.stats)).toBe(baseStats);
+    scenes.clear();
+  }, 60_000);
+
+  it('Berserker Rage makes his punches hit harder at low health, and no other fighter has it', async () => {
+    const hit = async (frac: number) => {
+      const { scene, scenes, run, intents, me } = await setup('training-dummy', 1.2);
+      me().combatant.hp = me().combatant.stats.maxHp * frac;
+      const before = scene.dummy.hp;
+      intents.pressMelee();
+      run(0.6);
+      const dealt = before - scene.dummy.hp;
+      scenes.clear();
+      return dealt;
+    };
+    const healthy = await hit(1);
+    const raging = await hit(0.05);
+    expect(healthy).toBeGreaterThan(0);
+    expect(raging / healthy).toBeGreaterThan(1.3);
+    const { scenes, me } = await setup('training-dummy', 4, 13, {}, 'rampage');
+    me().combatant.hp = me().combatant.stats.maxHp * 0.05;
+    expect(berserkOf(me())).toBeUndefined();
     scenes.clear();
   }, 60_000);
 

@@ -13,7 +13,7 @@ import { type Bindings, codeLabel, SLOT_ACTION } from '../input/bindings';
 export interface SheetAbility {
   /** The ability's id (lore key `ability:<id>:desc`). */
   readonly id: string;
-  readonly slot: AbilitySlot | 'combo' | 'heavy' | 'alt';
+  readonly slot: AbilitySlot | 'combo' | 'heavy' | 'alt' | 'passive';
   /** The key or button that uses it: "Q", "Left click", "ULT". */
   readonly key: string;
   readonly name: string;
@@ -255,6 +255,22 @@ export function fighterSheet(
       howTo: howTo(a, device, keys),
       ...(alternative ? { alternative: true as const } : {}),
     });
+    // Berserker Rage is always on: listed first, with no key and no swap (other fighters' passives stay unlisted).
+    const rage = kit.passive?.berserk ? kit.passive : null;
+    if (rage)
+      abilities.push({
+        slot: 'passive',
+        key: 'always on',
+        id: rage.id,
+        name: rage.name,
+        icon: null,
+        description: rage.description,
+        stats: [
+          { label: 'Damage', value: 'up to +55% as health falls' },
+          { label: 'Attack speed', value: 'up to +40% as health falls' },
+        ],
+        howTo: 'Nothing to press: it follows his current health, so healing lowers it again.',
+      });
     for (const slot of ['a1', 'a2', 'a3', 'a4', 'ult'] as const) abilities.push(entry(kit[slot], slot));
     if (kit.a5) abilities.push(entry(kit.a5, 'alt', true));
   }

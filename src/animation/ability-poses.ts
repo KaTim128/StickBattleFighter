@@ -1971,8 +1971,8 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.5,
   },
-  // Fiery Fists: all four arms raised and the fists clenched, trembling, then driven down and out in a roar as the flames take.
-  fieryFists: {
+  // Berserker Awakening: all four arms raised and the fists clenched, trembling, then driven down and out in a roar as the flames take.
+  berserkerAwakening: {
     windup: {
       lean: deg(10),
       head: deg(-16),

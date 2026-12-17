@@ -1,4 +1,5 @@
 import type { AbilityKit } from '../../abilities/ability-def';
+import { BERSERKER_AWAKENING, BERSERKER_RAGE, tierText } from '../../abilities/berserk';
 import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
@@ -23,6 +24,16 @@ const dust = (ringM: number, shake: number) => ({
 });
 
 export const BOHEMETH_KIT: AbilityKit = {
+  // Berserker Rage (always on, owner 17/12/2026): the lower his health, the harder and faster he hits. Read from his current health each time, never stored.
+  passive: {
+    id: 'berserk',
+    name: 'Berserker Rage',
+    description: `His strength grows as his health falls, for every punch and ability, and falls again if he heals. ${tierText(BERSERKER_RAGE)}.`,
+    maxStacks: 0,
+    durationS: 0,
+    speedPerStack: 0,
+    berserk: BERSERKER_RAGE,
+  },
   comboIcon: 'four-fists',
   heavyIcon: 'double-fist',
   // A1 (Q): Spin Cycle. Holding an object he swings it round and hurls it level; empty-handed he clap-dazes an opponent, takes a leg
@@ -225,13 +236,13 @@ export const BOHEMETH_KIT: AbilityKit = {
     sfx: { cast: 'bohemeth-grunt', release: 'quake-punch', impact: 'quake-finisher' },
     look: { palette: IRON, impact: dust(1.4, 0.35), hitFlash: 0xffd0a0 },
   },
-  // ULT (I): Fiery Fists. All four fists catch fire; his attacks are 20% faster until it burns out.
+  // ULT (I): Berserker Awakening. All four fists catch fire; damage and attack speed climb with his missing health (10% to 30% each).
   ult: {
-    id: 'fieryFists',
-    name: 'Fiery Fists',
+    id: 'berserkerAwakening',
+    name: 'Berserker Awakening',
     label: 'ULT',
     description:
-      'Raises all four arms, clenches his fists and sets all four ablaze. For {delivery.durationS|secs} he grows {delivery.sizeFactor|up}% bigger, every punch is {delivery.attackSpeedFactor|up}% faster and all his blows knock back harder, with flames trailing from the fists and flaring where they land. He lifts and hurls heavy objects better than anyone, and Ground Smash carries him almost across the arena.',
+      'Raises all four arms, clenches his fists and sets all four ablaze, wrapped in a crimson aura that burns fiercer as his health falls. For {delivery.durationS|secs} he grows {delivery.sizeFactor|up}% bigger and every blow knocks back harder, while his damage and attack speed rise by {delivery.hpScaling.0.damage|pct}% while healthy, then {delivery.hpScaling.1.damage|pct}%, {delivery.hpScaling.2.damage|pct}%, {delivery.hpScaling.3.damage|pct}% and at most {delivery.hpScaling.4.damage|pct}% as his health falls below three quarters, a half, a quarter and a tenth. It adds to Berserker Rage and never gives more than {delivery.hpScaling.4.damage|pct}%. He lifts and hurls heavy objects better than anyone, and Ground Smash carries him almost across the arena.',
     icon: 'fiery-fists',
     slot: 'ult',
     staminaCost: 0,
@@ -247,7 +258,7 @@ export const BOHEMETH_KIT: AbilityKit = {
       durationS: 12,
       speedFactor: 1,
       damageTakenFactor: 1,
-      attackSpeedFactor: 1.2,
+      hpScaling: BERSERKER_AWAKENING,
       fireFists: true,
       sizeFactor: 1.05,
       knockbackFactor: 1.5,
@@ -264,5 +275,5 @@ export const BOHEMETH_KIT: AbilityKit = {
       hitFlash: 0xffb060,
     },
   },
-  charge: chargeFor('fieryFists'),
+  charge: chargeFor('berserkerAwakening'),
 };

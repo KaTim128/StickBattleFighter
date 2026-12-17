@@ -1,4 +1,5 @@
 import type { BuffEffect } from '../abilities/ability-def';
+import type { BerserkFactors } from '../abilities/berserk';
 import type { StatusEffects } from '../combat/status-effects';
 import type { FighterDef } from '../data/fighters/fighter-def';
 import { SPRINT } from '../physics/movement';
@@ -36,8 +37,8 @@ export function finalMaxSpeedMps(
 }
 
 /** How much faster strikes play (1 = normal). */
-export function finalAttackSpeed(buff?: Buff | null): number {
-  return buff?.attackSpeedFactor ?? 1;
+export function finalAttackSpeed(buff?: Buff | null, berserk?: BerserkFactors): number {
+  return (buff?.attackSpeedFactor ?? 1) * (berserk?.attackSpeed ?? 1);
 }
 
 /** Power behind every hit this fighter lands: its base power weakened by Curse of Decay. */
@@ -46,8 +47,8 @@ export function finalPower(def: FighterDef, status?: Status | null): number {
 }
 
 /** Extra multiplier on knife and fist damage while a buff lasts. */
-export function finalMeleeDamageFactor(buff?: Buff | null): number {
-  return buff?.meleeDamageFactor ?? 1;
+export function finalMeleeDamageFactor(buff?: Buff | null, berserk?: BerserkFactors): number {
+  return (buff?.meleeDamageFactor ?? 1) * (berserk?.damage ?? 1);
 }
 
 /** The defence a hit is divided by. */

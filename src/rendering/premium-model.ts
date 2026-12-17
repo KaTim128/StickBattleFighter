@@ -2310,7 +2310,7 @@ export class PremiumModel {
   }
 
   /**
-   * Fiery Fists: a flame round each of the four fists: a hot white-yellow core, an orange body licking upward and leaning back from the way
+   * Berserker Awakening: a flame round each of the four fists: a hot white-yellow core, an orange body licking upward and leaning back from the way
    * the hand is moving, a red outer lick, and a few embers that rise off it. Grows from nothing as the fire takes hold.
    */
   /** Gunsmith's holsters: a leather pouch at each hip with a pistol grip sticking out. */

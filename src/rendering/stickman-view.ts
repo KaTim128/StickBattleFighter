@@ -110,7 +110,7 @@ export class StickmanView {
    * A soft glow around the whole body (a boss's red aura, a team's blue or red glow; owner, 17/12/2026). It sits behind the figure inside it, so it follows the
    * hop, the lean, the knockdown and every pose. Null = none.
    */
-  aura: { colour: number; strength: number } | null = null;
+  aura: { colour: number; strength: number; fury?: number } | null = null;
   private readonly auraGlow = new Graphics();
   private auraT = 0;
   private readonly body = new Graphics();
@@ -223,7 +223,7 @@ export class StickmanView {
   weapon: { kind: string; form: number } | null = null;
   /** 0..1 how fully the crystal armour covers him. */
   crystalArmour = 0;
-  /** Fiery Fists (Bohemeth): 0..1 how far the flames round all four fists have taken hold. */
+  /** Berserker Awakening (Bohemeth): 0..1 how far the flames round all four fists have taken hold. */
   fireFists = 0;
   /** 0..1 how fully Overdrive electrifies the fighter (Voltar). */
   volt = 0;
@@ -314,7 +314,9 @@ export class StickmanView {
     this.auraT += 1 / 60;
     const b = this.bones;
     const height = b.thigh + b.shin + b.spine + b.neck + b.headRadius * 2;
-    const pulse = 1 + Math.sin(this.auraT * 3) * 0.06;
+    // fury (0..1, Berserker Awakening): the aura beats faster and wider, a darker red pulse throbs inside it and embers rise off it.
+    const fury = a.fury ?? 0;
+    const pulse = 1 + Math.sin(this.auraT * (3 + fury * 9)) * (0.06 + fury * 0.08);
     const cy = -height * 0.52;
     for (const [k, alpha] of [
       [1.15, 0.1],
@@ -325,6 +327,21 @@ export class StickmanView {
         color: a.colour,
         alpha: alpha * a.strength,
       });
+    if (fury <= 0) return;
+    const throb = 0.5 + 0.5 * Math.sin(this.auraT * (5 + fury * 12));
+    g.ellipse(0, cy, 0.5 * (0.8 + throb * 0.35), height * 0.5 * (0.8 + throb * 0.35)).fill({
+      color: 0x5a0610,
+      alpha: (0.18 + fury * 0.3) * throb,
+    });
+    const embers = 3 + Math.round(fury * 9);
+    for (let i = 0; i < embers; i++) {
+      const life = (this.auraT * (0.6 + fury * 0.8) + i / embers) % 1;
+      const side = Math.sin(i * 12.9898) * 0.6;
+      g.circle(side * (1 - life * 0.4), cy + height * 0.45 - life * height * 1.05, 0.035 + 0.03 * (1 - life)).fill({
+        color: i % 2 ? 0xffa233 : 0xff3a1a,
+        alpha: (1 - life) * 0.9,
+      });
+    }
   }
 
   /** How far a standing fighter hovers above the floor with this look (winged skins), metres. */

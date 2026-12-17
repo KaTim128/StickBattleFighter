@@ -11,6 +11,7 @@ import {
   type TossDelivery,
 } from '../../abilities/ability-def';
 import type { Parry } from '../../abilities/ability-world';
+import { berserkOf } from '../../abilities/berserk';
 import { applyLoadout, type Loadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
 import { AI_LEAD_S, aimPoint, FighterBrain, type Hazard } from '../../ai/fighter-brain';
@@ -3927,7 +3928,7 @@ export class FightArenaScene implements ArenaScene {
     const cast = f.caster?.cast ?? null;
 
     // A frenzy buff plays the fighter's strikes faster (Hunting Frenzy: attack speed).
-    const ev = f.combo.update(stepS * finalAttackSpeed(f.buff), air);
+    const ev = f.combo.update(stepS * finalAttackSpeed(f.buff, berserkOf(f)), air);
     const attack = f.combo.attack;
     const tuning = f.def.movement;
     const v = body.linvel();
@@ -4304,7 +4305,7 @@ export class FightArenaScene implements ArenaScene {
     if (attacker.buff?.fireFists && attacker.caster)
       this.abilities?.emit({
         kind: 'impact',
-        ability: 'fieryFists',
+        ability: 'berserkerAwakening',
         look: attacker.caster.kit.ult.look,
         vfx: 'fiery-fists',
         sfx: 'fire-fists-hit',
@@ -4738,7 +4739,7 @@ export class FightArenaScene implements ArenaScene {
       // A frenzy buff (Hunting Frenzy, owner 12/11/2026) sharpens the knife.
       const frenzy = attacker.buff;
       const strike = {
-        damage: a.damage * finalMeleeDamageFactor(frenzy),
+        damage: a.damage * finalMeleeDamageFactor(frenzy, berserkOf(attacker)),
         heavy: a.heavy,
         knockbackMps: a.knockbackSpeedMps,
         melee: true,
@@ -6542,6 +6543,17 @@ export class FightArenaScene implements ArenaScene {
     f.view.rage = f.buff && !f.buff.label && !f.buff.fireFists ? Math.min(1, f.buff.leftS) : 0;
     // Fiery Fists: the flames take hold over the first half second and die away smoothly in the last one.
     const fistsTo = f.buff?.fireFists && !c.isKo ? Math.min(1, f.buff.leftS / 0.8) : 0;
+    // The Awakening's crimson aura grows with the health he has lost (strength and fury 0.4..1), and goes with the buff.
+    const awake = f.buff?.hpScaling && !c.isKo ? berserkOf(f) : undefined;
+    f.view.aura = awake
+      ? {
+          colour: 0xd0201a,
+          strength: 1.1 + (1 - c.hp / Math.max(1, c.stats.maxHp)) * 1.2,
+          fury: 0.4 + 0.6 * (1 - c.hp / Math.max(1, c.stats.maxHp)),
+        }
+      : f.view.aura?.fury !== undefined
+        ? null
+        : f.view.aura;
     f.view.fireFists += (fistsTo - f.view.fireFists) * smoothing(fistsTo > f.view.fireFists ? 6 : 8, frameDtS);
     if (f.view.fireFists < 0.01 && fistsTo === 0) f.view.fireFists = 0;
     const voltTo = f.buff?.electrified && !c.isKo ? Math.min(1, f.buff.leftS / 0.5) : 0;

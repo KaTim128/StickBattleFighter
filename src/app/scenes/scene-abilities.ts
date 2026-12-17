@@ -19,6 +19,7 @@ import {
   AbilityWorld,
   type Vec2,
 } from '../../abilities/ability-world';
+import { berserkOf } from '../../abilities/berserk';
 import type { FallFacing } from '../../combat/combatant';
 import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
 import { INK_SPEAR_MOVESET } from '../../data/abilities/ink-spear';
@@ -441,7 +442,7 @@ export class SceneAbilities implements AbilityHost {
     const target = this.byName(targetId);
     if (!attacker || !target) return false;
     // A power buff (Death's Dominion) strengthens the caster's abilities while it lasts.
-    let damage = payload.damage * (attacker.buff?.abilityDamageFactor ?? 1);
+    let damage = payload.damage * (attacker.buff?.abilityDamageFactor ?? 1) * (berserkOf(attacker)?.damage ?? 1);
     // Sword Mastery (Kenshiro): enough stacks make the next sword ability stronger, every hit of it.
     const mastery = attacker.caster?.kit.passive?.mastery;
     // Finishing bonus: a target already nearly beaten takes more.
