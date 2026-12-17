@@ -14,7 +14,7 @@ export const ONLINE_ARENAS = ['colosseum', 'office', 'house'] as const;
 export type OnlineArena = (typeof ONLINE_ARENAS)[number];
 
 /** The modes a room can host (owner, 03/12/2026: Phase 2 adds 2 vs 2; Tag Team comes later). */
-export const ONLINE_MODES = ['duel', '2v2', 'open', 'tag'] as const;
+export const ONLINE_MODES = ['duel', '2v2', '4v4', 'open', 'tag'] as const;
 
 /**
  * 2 vs 2 with AI bots (owner, 03/12/2026): `none` is four players; `partners` is one player a side, each with a bot partner; `foes` is two players on one

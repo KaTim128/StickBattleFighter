@@ -8,7 +8,7 @@ import {
   type ServerMessage,
 } from '../../../src/online/protocol';
 import { Room } from '../../../src/online/room';
-import { remoteSeats } from '../../../src/online/seats';
+import { remoteSeats, seatCount } from '../../../src/online/seats';
 import type { FightSnapshot } from '../../../src/online/snapshot';
 import { SERVER_TICK_S } from '../../../src/online/tick';
 
@@ -159,7 +159,7 @@ export class RoomObject {
    */
   private forfeit(room: Room, leaverSeat: number): void {
     if (!this.sim || room.phase !== 'fight') return;
-    if (room.mode === '2v2') {
+    if (room.mode === '2v2' || room.mode === '4v4') {
       this.sim.eliminate(leaverSeat);
       return;
     }
@@ -179,7 +179,7 @@ export class RoomObject {
     this.starting = true;
     try {
       const setup = room.setup();
-      if (setup.players.length !== (setup.mode === '2v2' ? 4 : 2)) return;
+      if (setup.players.length !== seatCount(setup.mode)) return;
       this.sim = await FightSim.create({
         arena: setup.arena,
         mode: setup.mode,

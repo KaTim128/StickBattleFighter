@@ -1,4 +1,5 @@
 import { type ArenaLayout, SQUAD_SPREAD_M } from '../data/arenas/arena-layout';
+import { formationStarts } from '../data/arenas/formation';
 
 /**
  * Seats, teams and starting places of an online fight (Phase 2: online 2 vs 2). Pure, shared by the room, the server's fight and every phone, so they all agree.
@@ -11,13 +12,15 @@ import { type ArenaLayout, SQUAD_SPREAD_M } from '../data/arenas/arena-layout';
  * `open` is the multiplayer Open Zone: two players, no match to win, free respawn and character change. `tag` is Tag Team (Phase 3): two players, each with a
  * team of three fighters, one in the arena at a time, swapped with the Tag button (the offline 3 vs 3 rules, src/modes/team).
  */
-export type OnlineMode = 'duel' | '2v2' | 'open' | 'tag';
-export type Seat = 0 | 1 | 2 | 3;
+export type OnlineMode = 'duel' | '2v2' | '4v4' | 'open' | 'tag';
+export type Seat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-export const seatCount = (mode: OnlineMode): 2 | 4 => (mode === '2v2' ? 4 : 2);
+/** 4 vs 4 (owner, 17/12/2026): eight seats, four a side (seats 0 to 3 one team, 4 to 7 the other). */
+export const seatCount = (mode: OnlineMode): 2 | 4 | 8 => (mode === '4v4' ? 8 : mode === '2v2' ? 4 : 2);
 
 /** 0 or 1: the side a seat fights on. In a Duel each seat is its own side. */
-export const teamOfSeat = (seat: number, count: number): 0 | 1 => (count === 2 ? (seat as 0 | 1) : seat < 2 ? 0 : 1);
+export const teamOfSeat = (seat: number, count: number): 0 | 1 =>
+  count === 2 ? (seat as 0 | 1) : seat < count / 2 ? 0 : 1;
 
 /**
  * The other seats, in the order the scene lists its other fighters: a Duel has the opponent; 2 vs 2 has your partner, then the two opponents (lower seat
@@ -25,9 +28,13 @@ export const teamOfSeat = (seat: number, count: number): 0 | 1 => (count === 2 ?
  */
 export function remoteSeats(seat: number, count: number): number[] {
   if (count === 2) return [1 - seat];
-  const mate = seat ^ 1;
-  const foes = teamOfSeat(seat, count) === 0 ? [2, 3] : [0, 1];
-  return [mate, ...foes];
+  const side = teamOfSeat(seat, count);
+  const all = Array.from({ length: count }, (_, i) => i);
+  // Your teammates first, then the foes, each in seat order (a 2 vs 2 is [partner, foe, foe]; a 4 vs 4 is three teammates then four foes).
+  return [
+    ...all.filter((i) => i !== seat && teamOfSeat(i, count) === side),
+    ...all.filter((i) => teamOfSeat(i, count) !== side),
+  ];
 }
 
 type Pos = { readonly x: number; readonly y: number };
@@ -113,12 +120,32 @@ export function layoutForSeat(arena: ArenaLayout, seat: number, count: number): 
   const bare = layout;
   if (count === 2)
     return seat === 1 ? { ...bare, playerStart: layout.dummyStart, dummyStart: layout.playerStart } : bare;
+  if (count === 8) return { ...bare, ...crowdLayout(layout, seat) };
   const at = seatStarts(layout);
-  const [mate, foeA, foeB] = remoteSeats(seat, count) as [Seat, Seat, Seat];
+  type Four = 0 | 1 | 2 | 3;
+  const [mate, foeA, foeB] = remoteSeats(seat, count) as [Four, Four, Four];
   return {
     ...bare,
-    playerStart: at[seat as Seat],
+    playerStart: at[seat as Four],
     dummyStart: at[foeA],
-    squadStarts: { player: at[seat as Seat], ally: at[mate], foe: at[foeA], foe2: at[foeB] },
+    squadStarts: { player: at[seat as Four], ally: at[mate], foe: at[foeA], foe2: at[foeB] },
   };
+}
+
+/** Where each of the eight seats of a 4 vs 4 starts, by seat: a line of four across each side's start (the server's view; every phone agrees). */
+export function crowdSeatStarts(layout: ArenaLayout): readonly Pos[] {
+  const { left, right } = formationStarts(withOnlineStarts(layout), 4, 4);
+  return [...left, ...right];
+}
+
+/**
+ * A 4 vs 4 as seat `seat` plays it: the starts of "your side" (you first, then your teammates) and "their side" (the foes), in the order the scene lists
+ * its own fighters, which is `remoteSeats` order. `crowd` carries them to the scene.
+ */
+function crowdLayout(layout: ArenaLayout, seat: number): Partial<ArenaLayout> {
+  const at = crowdSeatStarts(layout);
+  const others = remoteSeats(seat, 8);
+  const mates = others.slice(0, 3).map((o) => at[o]!);
+  const foes = others.slice(3).map((o) => at[o]!);
+  return { playerStart: at[seat]!, dummyStart: foes[0]!, crowdStarts: { left: [at[seat]!, ...mates], right: foes } };
 }

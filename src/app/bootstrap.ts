@@ -248,7 +248,8 @@ function readOnlineInfo(): OnlineFightInfo | null {
     return v &&
       typeof v.code === 'string' &&
       typeof v.token === 'string' &&
-      (v.seat === 0 || v.seat === 1 || v.seat === 2 || v.seat === 3)
+      typeof v.seat === 'number' && v.seat >= 0 &&
+      v.seat <= 7
       ? (v as OnlineFightInfo)
       : null;
   } catch {
@@ -479,6 +480,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       return e ? { equipped: e } : undefined;
     };
     const others = remoteSeats(info.seat, seats);
+    if (seats === 8) return { player: at(info.seat), ally: at(others[0]), opponent: at(others[3]), foe: at(others[4]) };
     return seats === 4
       ? { player: at(info.seat), ally: at(others[0]), opponent: at(others[1]), foe: at(others[2]) }
       : { player: at(info.seat), opponent: at(others[0]) };
@@ -560,8 +562,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               (onlineInfo && onlineInfo.mode !== 'open')
                 ? { spectate: params.has('watch') }
                 : undefined,
-            humanOpponent: humanRemote(onlineSeats === 4 ? 1 : 0),
+            humanOpponent: humanRemote(onlineSeats === 8 ? 3 : onlineSeats === 4 ? 1 : 0),
             humanSquad: onlineRemotes && onlineSeats === 4 ? { ally: humanRemote(0), foe: humanRemote(2) } : undefined,
+            humanCrowd: onlineRemotes && onlineSeats === 8 ? onlineRemotes.map((_, i) => humanRemote(i)) : undefined,
             // 3 vs 3 (owner, 13/11/2026): both teams of three, tag team.
             teams:
               teamFight ??
@@ -1663,10 +1666,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const next = new URLSearchParams();
       next.set('character', info.mine);
       next.set('opponent', info.theirs);
-      if (info.mode === '2v2' && info.ally && info.foe2) {
-        next.set('mode', '2v2');
+      if ((info.mode === '2v2' || info.mode === '4v4') && info.ally && info.foe2) {
+        next.set('mode', info.mode);
         next.set('ally', info.ally);
         next.set('foe', info.foe2);
+        if (info.mode === '4v4' && info.more) {
+          next.set('allies', info.more.allies.join(','));
+          next.set('foes', info.more.foes.join(','));
+        }
       }
       next.set('scene', info.arena);
       next.set('online', '');

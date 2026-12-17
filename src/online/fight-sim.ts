@@ -107,25 +107,45 @@ export class FightSim {
     const isBot = (seat: number): boolean => setup.seats[seat]?.bot === true;
     const layout = layoutForSeat(LAYOUTS[setup.arena], 0, count);
     const [one, two, three, four] = intents as [PlayerIntents, PlayerIntents, PlayerIntents, PlayerIntents];
+    // 4 vs 4: seats 0 to 3 are one side (you, three teammates), 4 to 7 the other: the scene's player, ally, two more allies, then the first foe, the second, and two more.
+    const crowd = count === 8;
     // Seat 0 is the scene's own player; in a Duel seat 1 is the opponent. In a 2 vs 2 seat 1 is the partner, seat 2 the first foe and seat 3 the second.
     const scene = new FightArenaScene(layout, new Container(), one, () => ({ width: 1280, height: 720 }), false, {
       player: fighter(0),
-      opponent: fighter(count === 2 ? 1 : 2),
+      opponent: fighter(count === 2 ? 1 : crowd ? 4 : 2),
       loadouts: {
         player: loadoutOf(0),
-        opponent: loadoutOf(count === 2 ? 1 : 2),
+        opponent: loadoutOf(count === 2 ? 1 : crowd ? 4 : 2),
         ...(count === 4 ? { ally: loadoutOf(1), foe: loadoutOf(3) } : {}),
+        ...(crowd ? { ally: loadoutOf(1), foe: loadoutOf(5) } : {}),
       },
       difficulty: setup.seats.some((x) => x.bot) ? (setup.difficulty ?? 'normal') : 'hard',
       library: publishedLibrary(),
       // The Open Zone has no match to win: nobody is out for good, a KO gets back up, and the session runs until a player ends it.
       ...(setup.mode === 'open' ? {} : { match: { spectate: false } }),
-      humanOpponent: isBot(count === 2 ? 1 : 2) ? undefined : count === 2 ? two : three,
+      humanOpponent: isBot(count === 2 ? 1 : crowd ? 4 : 2)
+        ? undefined
+        : count === 2
+          ? two
+          : crowd
+            ? intents[4]
+            : three,
       // Tag Team: each seat brings a team of three; the scene's team rules do the tagging, the KO replacement and the end of the match.
       ...(setup.mode === 'tag' && setup.seats[0]?.crew && setup.seats[1]?.crew
         ? { teams: { player: setup.seats[0].crew, opponent: setup.seats[1].crew } }
         : {}),
       // A seat the AI plays gets no human controls: the scene's own fighter AI drives it.
+      ...(crowd
+        ? {
+            squad: {
+              ally: fighter(1),
+              foe: fighter(5),
+              more: { allies: [fighter(2), fighter(3)], foes: [fighter(6), fighter(7)] },
+            },
+            // Every other seat a human holds plays its fighter through its own controls, in `remoteSeats` order (seats 1 to 7).
+            humanCrowd: intents.slice(1).map((i, k) => (isBot(k + 1) ? undefined : i)),
+          }
+        : {}),
       ...(count === 4
         ? {
             squad: { ally: fighter(1), foe: fighter(3) },

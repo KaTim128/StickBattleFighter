@@ -21,8 +21,8 @@ import { type OnlineMode, type Seat, seatCount } from './seats';
  * start that only the host can press once everyone is ready. Pure state with an injected clock, so every rule is unit-tested; the Cloudflare Durable Object only moves messages in and
  * out. Everything a client says is validated here again: fighters against the allowed list, arenas against the online list, names by the protocol.
  */
-/** The most players a room can hold (2 vs 2). A Duel room admits two. */
-export const ROOM_SEATS = 4;
+/** The most players a room can hold (4 vs 4). A Duel room admits two, a 2 vs 2 four. */
+export const ROOM_SEATS = 8;
 /** A disconnected player keeps their seat this long (reconnect window), seconds. */
 export const RECONNECT_GRACE_S = 30;
 /**
@@ -172,7 +172,7 @@ export class Room {
     if (id !== this.hostId) return fail('not-host', 'Only the host chooses the mode.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
     if (!ONLINE_MODES.includes(mode)) return fail('bad-message', 'Unknown mode.');
-    const humans = mode === '2v2' && this.bots !== 'none' ? 2 : seatCount(mode);
+    const humans = (mode === '2v2' && this.bots !== 'none' ? 2 : seatCount(mode)) as number;
     if (this.members.size > humans) return fail('room-full', 'Too many players for that mode.');
     this.mode = mode;
     this.sortSides();
@@ -205,6 +205,9 @@ export class Room {
     const m = this.members.get(id);
     if (!m) return fail('no-such-room', 'You are not in this room.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
+    // 4 vs 4 holds four a side (the AI plays the empty seats).
+    if (this.mode === '4v4' && [...this.members.values()].filter((x) => x.team === team && x !== m).length >= 4)
+      return fail('room-full', 'That team is full.');
     // Two players against the bots always stand together.
     m.team = this.mode === '2v2' && this.bots === 'foes' ? 0 : team;
     this.unready();
@@ -213,7 +216,7 @@ export class Room {
 
   /** The lobby seat label a view carries ("p1" to "p4", by join order) as an index into the members, or -1. */
   private labelIndex(label: string): number {
-    const n = /^p([1-4])$/.exec(label);
+    const n = /^p([1-8])$/.exec(label);
     return n && Number(n[1]) <= this.members.size ? Number(n[1]) - 1 : -1;
   }
 
@@ -348,11 +351,16 @@ export class Room {
     if (id !== this.hostId) return fail('not-host', 'Only the host can start.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
     const all = [...this.members.values()];
-    const need = this.humanSeats();
+    // 4 vs 4 starts with any number of players (one to eight): the AI plays every seat nobody holds, four a side.
+    const need = this.mode === '4v4' ? 1 : this.humanSeats();
     if (all.length < need || !all.every((m) => m.ready && m.fighter && m.connectedAt !== null))
       return fail(
         'not-ready',
-        need === 2 ? 'Both players must be connected and ready.' : 'All four players must be connected and ready.',
+        this.mode === '4v4'
+          ? 'Every player must be connected and ready.'
+          : need === 2
+            ? 'Both players must be connected and ready.'
+            : 'All four players must be connected and ready.',
       );
     if (this.mode === 'tag' && !all.every((m) => m.crew))
       return fail('not-ready', 'Both players need a team of three.');
@@ -362,15 +370,20 @@ export class Room {
       return fail('not-ready', 'Each team needs two players.');
     if (this.mode === '2v2' && this.bots === 'partners' && one.length !== 1)
       return fail('not-ready', 'Each side needs one player (and a bot partner).');
+    if (this.mode === '4v4' && (one.length > 4 || two.length > 4))
+      return fail('not-ready', 'A team holds four players.');
     // A seat the AI plays is null: partners are [player, bot, player, bot]; against two bots it is [player, player, bot, bot].
+    const pad4 = (side: Member[]): (string | null)[] => [...side.map((m) => m.id), null, null, null, null].slice(0, 4);
     this.seatOrder =
-      this.mode !== '2v2'
-        ? all.map((m) => m.id)
-        : this.bots === 'partners'
-          ? [one[0]!.id, null, two[0]!.id, null]
-          : this.bots === 'foes'
-            ? [...all.map((m) => m.id), null, null]
-            : [...one, ...two].map((m) => m.id);
+      this.mode === '4v4'
+        ? [...pad4(one), ...pad4(two)]
+        : this.mode !== '2v2'
+          ? all.map((m) => m.id)
+          : this.bots === 'partners'
+            ? [one[0]!.id, null, two[0]!.id, null]
+            : this.bots === 'foes'
+              ? [...all.map((m) => m.id), null, null]
+              : [...one, ...two].map((m) => m.id);
     this.phase = 'fight';
     return ok(undefined);
   }

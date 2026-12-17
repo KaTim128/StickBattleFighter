@@ -305,7 +305,7 @@ export interface OnlineFightInfo {
   readonly code: string;
   readonly token: string;
   /** Your fight seat, 0 to 3 (a Duel has 0 and 1). */
-  readonly seat: 0 | 1 | 2 | 3;
+  readonly seat: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
   readonly name: string;
   readonly arena: string;
   /** Your fighter; `theirs` is the first foe's. */
@@ -315,6 +315,8 @@ export interface OnlineFightInfo {
   readonly mode?: OnlineMode;
   readonly ally?: string;
   readonly foe2?: string;
+  /** 4 vs 4 only: your other two teammates' fighters and the other two foes' (the first foe is `theirs`, the second `foe2`). */
+  readonly more?: { readonly allies: readonly string[]; readonly foes: readonly string[] };
   /** Tag Team only: your team of three and the opponent's, in the order they come into the arena. */
   readonly crew?: readonly string[];
   readonly foeCrew?: readonly string[];

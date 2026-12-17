@@ -97,9 +97,18 @@ export class OnlineLobby {
       },
       start: (m) => {
         // Once the fight starts a seat label is the fight seat (p1 to p4), and the room frame that says so arrives before this message.
-        const seat = Math.min(3, Math.max(0, Number((this.view?.you ?? 'p1').slice(1)) - 1)) as 0 | 1 | 2 | 3;
+        const seat = Math.min(7, Math.max(0, Number((this.view?.you ?? 'p1').slice(1)) - 1)) as
+          | 0
+          | 1
+          | 2
+          | 3
+          | 4
+          | 5
+          | 6
+          | 7;
         const count = m.seats.length;
-        const [mate, foeA, foeB] = remoteSeats(seat, count);
+        const others = remoteSeats(seat, count);
+        const [mate, foeA, foeB] = count === 8 ? [others[0], others[3], others[4]] : others;
         const token = this.client.seatToken;
         if (!token) return;
         this.o.onFightStart({
@@ -126,6 +135,18 @@ export class OnlineLobby {
             : {}),
           ...(count === 4
             ? { mode: '2v2' as const, ally: m.seats[mate!]?.fighter ?? '', foe2: m.seats[foeB!]?.fighter ?? '' }
+            : {}),
+          // 4 vs 4: your first teammate and the second foe as in a 2 vs 2, then the two other teammates and the two other foes.
+          ...(count === 8
+            ? {
+                mode: '4v4' as const,
+                ally: m.seats[mate!]?.fighter ?? '',
+                foe2: m.seats[foeB!]?.fighter ?? '',
+                more: {
+                  allies: [others[1]!, others[2]!].map((o) => m.seats[o]?.fighter ?? ''),
+                  foes: [others[5]!, others[6]!].map((o) => m.seats[o]?.fighter ?? ''),
+                },
+              }
             : {}),
         });
       },
@@ -443,7 +464,7 @@ export class OnlineLobby {
     const card = el('div', 'ol-card ol-players');
     card.append(el('div', 'ol-card-h', 'PLAYERS'));
     // The host's current choice, live for everyone (a guest sees it change without opening the Match tab).
-    const modeName = { duel: '1 vs 1', '2v2': '2 vs 2', open: 'Open Zone', tag: 'Tag Team' }[v.mode];
+    const modeName = { duel: '1 vs 1', '2v2': '2 vs 2', '4v4': '4 vs 4', open: 'Open Zone', tag: 'Tag Team' }[v.mode];
     const bots = v.mode === '2v2' && v.bots !== 'none' ? ` · ${v.bots === 'foes' ? 'vs 2 bots' : 'bot partners'}` : '';
     const sum = el('div', 'ol-sum', `${modeName}${bots} · ${ARENA_NAMES[v.arena] ?? v.arena}`);
     sum.dataset.mode = v.mode;
@@ -503,7 +524,17 @@ export class OnlineLobby {
         window.addEventListener('pointercancel', cancel);
       });
     }
-    if (v.mode === '2v2') {
+    if (v.mode === '4v4') {
+      // Four a side: the AI plays every seat no player holds, so the empty seats are shown as bots.
+      for (const t of [0, 1] as const) {
+        const here = v.members.filter((m) => m.team === t);
+        list.append(
+          el('li', 'ol-side-h', t === 0 ? 'TEAM A' : 'TEAM B'),
+          ...here.map(rowOf),
+          ...Array.from({ length: Math.max(0, 4 - here.length) }, bot),
+        );
+      }
+    } else if (v.mode === '2v2') {
       for (const t of [0, 1] as const) {
         const here = v.members.filter((m) => m.team === t);
         // The bots stand where the host's setting puts them: one beside each player, or both on the second side.
@@ -530,6 +561,11 @@ export class OnlineLobby {
 
   /** What the room still needs before it can start, in a few words. */
   private hint(v: RoomView, host: boolean): string {
+    if (v.mode === '4v4' && v.members.length > 0) {
+      if (!v.members.every((m) => m.connected)) return 'A player is away: they can rejoin with the same code.';
+      if (!v.members.every((m) => m.ready)) return 'Waiting for everyone to be ready... (the AI fills the empty seats)';
+      return host ? 'Everyone is ready. Press Start!' : 'Waiting for the host to start...';
+    }
     const need = v.mode === '2v2' && v.bots !== 'none' ? 2 : seatCount(v.mode);
     if (v.members.length < need) {
       const n = need - v.members.length;
@@ -613,6 +649,7 @@ export class OnlineLobby {
             [
               ['duel', '1 vs 1'],
               ['2v2', '2 vs 2'],
+              ['4v4', '4 vs 4'],
               ['open', 'Open Zone'],
               ['tag', 'Tag Team'],
             ],
@@ -702,7 +739,7 @@ export class OnlineLobby {
         pane.append(this.field('FIGHTER', slot));
       }
       // 2 vs 2 with four players: pick a side. With bots the sides are set for you.
-      if (v.mode === '2v2' && me && v.bots !== 'foes') {
+      if ((v.mode === '4v4' || v.mode === '2v2') && me && !(v.mode === '2v2' && v.bots === 'foes')) {
         const teams = el('div', 'ol-modes');
         teams.setAttribute('aria-label', 'Your team');
         for (const t of [0, 1] as const) {
@@ -735,7 +772,10 @@ export class OnlineLobby {
         (v.bots === 'none'
           ? sides[0] === 2 && sides[1] === 2
           : v.bots === 'foes' || (sides[0] === 1 && sides[1] === 1));
-      start.disabled = !(v.members.length === need && v.members.every((m) => m.ready) && sidesOk);
+      start.disabled =
+        v.mode === '4v4'
+          ? !(v.members.length > 0 && v.members.every((m) => m.ready) && sides.every((n) => n <= 4))
+          : !(v.members.length === need && v.members.every((m) => m.ready) && sidesOk);
       actions.append(start);
     }
     foot.append(actions);

@@ -100,6 +100,7 @@ import { SHARD_BLADE_MOVESET } from '../../data/abilities/shard-blade';
 import { brainDesignFor } from '../../data/ai/brains';
 import { type Difficulty, difficultyFor } from '../../data/ai/difficulty';
 import { type ArenaLayout, SQUAD_SPREAD_M } from '../../data/arenas/arena-layout';
+import { formationStarts } from '../../data/arenas/formation';
 import { ELECTRIC_STUN, electricStage } from '../../data/combat/electric-stun';
 import { IMPACTS, type ImpactId, type ImpactProfile } from '../../data/combat/impacts';
 import { capKnockVelocity, KNOCKBACK } from '../../data/combat/knockback';
@@ -344,33 +345,6 @@ function newTally(): { damage: number; hits: number; knockdowns: number; firstHi
 const TEAM_TIME_LIMIT_S = 300;
 /** 2 vs 2: the floor ring colours that tell the sides apart. */
 const TEAM_RING_BLUE = 0x3b82f6;
-/** 4 vs 4: how far apart the fighters of one side stand in their line, metres. */
-const FORMATION_SPACING_M = 2.6;
-/**
- * Where each side's fighters start in a big team fight: a line across each side's start, centred on it, perpendicular to the line between the two starts
- * (so on the Colosseum's horizontal line they stand one above the other). The first of each side stands on the layout's own start.
- */
-function formationStarts(
-  arena: ArenaLayout,
-  nLeft: number,
-  nRight: number,
-): { left: { x: number; y: number }[]; right: { x: number; y: number }[] } {
-  const dx = arena.dummyStart.x - arena.playerStart.x;
-  const dy = arena.dummyStart.y - arena.playerStart.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  const line = (base: { x: number; y: number }, n: number) => {
-    // The first fighter keeps the start itself; the rest alternate to either side of it.
-    const out: { x: number; y: number }[] = [{ x: base.x, y: base.y }];
-    for (let i = 1; i < n; i++) {
-      const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1) * FORMATION_SPACING_M;
-      out.push({ x: base.x + nx * k, y: base.y + ny * k });
-    }
-    return out;
-  };
-  return { left: line(arena.playerStart, nLeft), right: line(arena.dummyStart, nRight) };
-}
 const TEAM_RING_RED = 0xef4444;
 /** 2 vs 2: how far each side's second fighter starts from the first (m). */
 /** Ability slots the fighter AI may use, in order. */
@@ -519,6 +493,7 @@ export class FightArenaScene implements ArenaScene {
   private readonly humanOpponent: PlayerIntents | null;
   /** Online 2 vs 2: the other humans standing as the squad's partner and second foe (the AI plays them otherwise). */
   private readonly humanSquad: { ally?: PlayerIntents; foe?: PlayerIntents } | null;
+  private readonly humanCrowd: readonly (PlayerIntents | undefined)[] | null;
   /** The fighter each side has in the arena (in 3 vs 3 it changes with every tag). */
   playerFighter: FighterEntity;
   dummyFighter: FighterEntity;
@@ -643,11 +618,14 @@ export class FightArenaScene implements ArenaScene {
       humanOpponent?: PlayerIntents;
       /** Online 2 vs 2 (needs `squad` and `match`): humans play the partner and the second foe through these intents too. */
       humanSquad?: { ally?: PlayerIntents; foe?: PlayerIntents };
+      /** Online 4 vs 4: the other seven players' controls in `remoteSeats` order (your three teammates, then the four foes); an entry is absent for a seat the AI plays. */
+      humanCrowd?: readonly (PlayerIntents | undefined)[];
     } = {},
   ) {
     this.name = arena.id;
     this.humanOpponent = cast.humanOpponent ?? null;
     this.humanSquad = cast.squad && cast.match ? (cast.humanSquad ?? null) : null;
+    this.humanCrowd = cast.squad?.more && cast.match ? (cast.humanCrowd ?? null) : null;
     this.match = cast.match ?? null;
     this.boss = cast.boss === true;
     if (cast.course) this.course = new ParkourRun(cast.course);
@@ -665,7 +643,9 @@ export class FightArenaScene implements ArenaScene {
     // 2 vs 2 shows health only (no stamina strip over the player's head, none in the top HUD).
     // An arena may give four fixed starts for 2 vs 2 (the expanded Office); otherwise the pair stand beside the usual two.
     const crowd = cast.squad?.more && this.match ? cast.squad.more : null;
-    const crowdStarts = crowd ? formationStarts(arena, 1 + 1 + crowd.allies.length, 1 + 1 + crowd.foes.length) : null;
+    const crowdStarts = crowd
+      ? (arena.crowdStarts ?? formationStarts(arena, 1 + 1 + crowd.allies.length, 1 + 1 + crowd.foes.length))
+      : null;
     const squadStarts =
       cast.squad && this.match
         ? crowdStarts
@@ -1025,16 +1005,12 @@ export class FightArenaScene implements ArenaScene {
 
   /** Online server: the player in fight seat `seat` left for good, so their fighter is out (a 2 vs 2 goes on with the rest). */
   eliminateSeat(seat: number): void {
-    const f = (
-      this.squad.length > 0
-        ? [this.playerFighter, this.squad[0], this.dummyFighter, this.squad[1]]
-        : [this.playerFighter, this.dummyFighter]
-    )[seat];
-    f?.combatant.eliminate();
+    this.seatFighters()[seat]?.combatant.eliminate();
   }
 
   /** The remote human who plays `f` through the player controls (online), or null for the local player and for the AI. */
   private humanOf(f: FighterEntity): PlayerIntents | null {
+    if (this.humanCrowd) return this.humanCrowd[this.remoteFighters().indexOf(f)] ?? null;
     if (f === this.dummyFighter) return this.humanOpponent;
     if (!this.humanSquad) return null;
     return (f === this.squad[0] ? this.humanSquad.ally : f === this.squad[1] ? this.humanSquad.foe : null) ?? null;
@@ -1062,10 +1038,7 @@ export class FightArenaScene implements ArenaScene {
         state: f.combatant.state,
       });
     // Seat order on the server: you, your partner, then the foes (a 1 vs 1 has just you and the opponent).
-    const all =
-      this.squad.length > 0
-        ? [this.playerFighter, this.squad[0]!, this.dummyFighter, this.squad[1]!]
-        : [this.playerFighter, this.dummyFighter];
+    const all = this.seatFighters();
     const t = this.teams;
     return {
       tick,
@@ -1141,7 +1114,15 @@ export class FightArenaScene implements ArenaScene {
 
   /** The other fighters in the order the server lists them for this seat: the opponent; or, in 2 vs 2, your partner then the two foes. */
   private remoteFighters(): FighterEntity[] {
-    return this.squad.length > 0 ? [this.squad[0]!, this.dummyFighter, this.squad[1]!] : [this.dummyFighter];
+    const q = this.squad;
+    // 4 vs 4: your three teammates (the ally, then the two more), then the four foes (the first, the second, then the two more).
+    if (q.length === 6) return [q[0]!, q[2]!, q[3]!, this.dummyFighter, q[1]!, q[4]!, q[5]!];
+    return q.length > 0 ? [q[0]!, this.dummyFighter, q[1]!] : [this.dummyFighter];
+  }
+
+  /** Every fighter of the fight by fight seat on the server (you first, then `remoteFighters` order). */
+  private seatFighters(): FighterEntity[] {
+    return [this.playerFighter, ...this.remoteFighters()];
   }
 
   /**

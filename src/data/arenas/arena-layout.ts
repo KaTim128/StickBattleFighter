@@ -19,6 +19,11 @@ export interface ArenaLayout {
   /** 2 vs 2 starts (owner spec 7.3): you and your partner against the two opponents. Absent = beside the normal two. */
   /** How far apart the two fighters are set down before a fight (metres); absent: the usual short gap. The Colosseum's is large (owner, 17/12/2026). */
   readonly fightStartGapM?: number;
+  /** An online 4 vs 4: each side's four starts as the scene lists its fighters (you and your teammates, then the foes), so every phone stands everyone where the server did. */
+  readonly crowdStarts?: {
+    readonly left: readonly { readonly x: number; readonly y: number }[];
+    readonly right: readonly { readonly x: number; readonly y: number }[];
+  };
   readonly squadStarts?: {
     readonly player: { readonly x: number; readonly y: number };
     readonly ally: { readonly x: number; readonly y: number };
