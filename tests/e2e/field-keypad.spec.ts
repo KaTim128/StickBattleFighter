@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { asAdmin } from './front';
+import { asAdmin, goAdmin } from './front';
 import { slow, snap } from './slow';
 
 /**
@@ -14,10 +14,9 @@ async function openGameConfig(page: Page): Promise<void> {
   await asAdmin(page);
   await page.goto('/?mute&keypad=1');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
-  await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
-  await expect(page.locator('.ac-body')).toContainText('Local Save keeps changes private');
-  await page.locator('.cm-step[data-step="combat"]').click(); // Punch Clash lives on the Combat page
+  await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
+  await expect(page.locator('.admin-console')).toBeVisible();
+  await goAdmin(page, 'Game Configuration', 'Combat and fighting', 'Game-wide rules');
 }
 
 const key = (page: Page, label: string) =>
@@ -138,9 +137,9 @@ test('without ?keypad a desktop browser keeps typing straight into the fields', 
   await asAdmin(page);
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
-  await page.locator('[data-nav="admin-console"]').click();
-  await page.locator('.ac-tab', { hasText: 'Game Configuration' }).click();
-  await page.locator('.cm-step[data-step="combat"]').click();
+  await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
+  await expect(page.locator('.admin-console')).toBeVisible();
+  await goAdmin(page, 'Game Configuration', 'Combat and fighting', 'Game-wide rules');
   const mash = page.locator('.ac-body input[data-setting="clash.mashS"]');
   await mash.click();
   await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(0);
@@ -194,4 +193,37 @@ test('text areas: the field is tall and scrolls to the first word, a tap puts th
   await expect(area).toHaveValue(/last wordZ$/);
   await snap(page, { path: '/tmp/claude-0/pad-long.png' });
   await key(page, 'Done').click();
+});
+
+/** Owner, 17/12/2026: a pasted or auto-filled password went into the real field while the keypad stayed open and empty. */
+test('a pasted or auto-filled password fills the field and closes the keypad', async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(slow(240_000));
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openGameConfig(page);
+  await page.locator('.ac-body').evaluate((b) => {
+    for (const id of ['fk-paste', 'fk-fill']) {
+      const p = document.createElement('input');
+      p.type = 'password';
+      p.id = id;
+      p.setAttribute('aria-label', id);
+      b.append(p);
+    }
+  });
+  // The keypad's Paste key: the text goes into the masked field and the keypad closes.
+  await page.evaluate(() => navigator.clipboard.writeText('secret-token-123'));
+  await page.locator('#fk-paste').click();
+  await key(page, 'Paste').click();
+  await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('#fk-paste')).toHaveValue('secret-token-123');
+
+  // The phone or a password manager fills the real field behind the keypad: the keypad takes the value and closes too.
+  await page.locator('#fk-fill').click();
+  await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(1);
+  await page.locator('#fk-fill').evaluate((el: HTMLInputElement) => {
+    el.value = 'autofilled-9';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('.fk-root:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('#fk-fill')).toHaveValue('autofilled-9');
 });

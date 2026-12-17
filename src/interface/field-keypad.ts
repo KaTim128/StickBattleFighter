@@ -174,9 +174,24 @@ export class FieldKeypad {
     this.root.hidden = false;
     this.render();
     window.addEventListener('keydown', this.onKey, true);
+    // A password manager or the phone's own paste can fill the real field behind the keypad: take that value in, and for a password box shut the keypad
+    // (owner, 17/12/2026: the field showed it filled while the keypad stayed open and empty).
+    target.addEventListener('input', this.onOutside);
+    if (target instanceof HTMLInputElement && target.type === 'password') target.autocomplete = 'new-password';
   }
 
+  private pushing = false;
+  private readonly onOutside = (): void => {
+    const t = this.target;
+    if (!t || this.pushing || t.value === this.text) return;
+    this.text = t.value;
+    this.caret = [...this.text].length;
+    if (this.isPassword() && this.text !== '') this.done();
+    else this.render(true);
+  };
+
   close(): void {
+    this.target?.removeEventListener('input', this.onOutside);
     this.root.hidden = true;
     this.target = null;
     window.removeEventListener('keydown', this.onKey, true);
@@ -326,6 +341,11 @@ export class FieldKeypad {
     this.text = r.text;
     this.caret = r.caret;
     this.push();
+    // A pasted password goes straight into the (masked) field and the keypad closes.
+    if (this.isPassword() && r.text !== '' && r.text !== this.original) {
+      this.done();
+      return;
+    }
     this.render(true);
   }
 
@@ -383,8 +403,10 @@ export class FieldKeypad {
     if (!t) return;
     const v = this.kind === 'number' ? numberCommit(this.text) : this.text;
     if (v === null || v === t.value) return;
+    this.pushing = true;
     t.value = v;
     t.dispatchEvent(new Event('input', { bubbles: true }));
+    this.pushing = false;
   }
 
   /** Finish and keep the text (a `change` event, as when a field loses focus after an edit). */
