@@ -380,6 +380,8 @@ export const COUNTDOWN_STEP_S = 1;
 export const COUNTDOWN_HOLD_S = 0.5;
 /** During the countdown a human fighter may warm up, walking only, within this radius (metres) of where the countdown found them (owner, 17/12/2026). */
 export const WARMUP_RADIUS_M = 1.6;
+/** The least clear floor between two warm-up circles, metres (owner, 17/12/2026: the circles keep their distance). */
+export const WARMUP_GAP_M = 0.5;
 export const FIGHT_INTRO = {
   threeAtS: COUNTDOWN_LEAD_S,
   twoAtS: COUNTDOWN_LEAD_S + COUNTDOWN_STEP_S,
@@ -845,18 +847,41 @@ export class FightArenaScene implements ArenaScene {
     return len > 1 ? { x: m.x / len, y: m.y / len } : { x: m.x, y: m.y };
   }
 
-  /** Keep every warming-up human inside their radius: whatever pushes them out is pulled back to the edge. */
+  /** The fighters that get a warm-up circle: the player and the opponent, and any other human. */
+  private warmupFighters(): FighterEntity[] {
+    return this.fighters.filter((f) => f === this.playerFighter || f === this.dummyFighter || this.humanOf(f));
+  }
+
+  /** A fighter's circle: the standard radius, shrunk where needed so it never comes within WARMUP_GAP_M of another's. */
+  private warmupRadiusOf(f: FighterEntity): number {
+    const a = this.warmupAnchor.get(f);
+    if (!a) return WARMUP_RADIUS_M;
+    let r = WARMUP_RADIUS_M;
+    for (const o of this.warmupAnchor.keys()) {
+      const b = this.warmupAnchor.get(o);
+      if (o === f || !b) continue;
+      r = Math.min(r, (Math.hypot(a.x - b.x, a.y - b.y) - WARMUP_GAP_M) / 2);
+    }
+    return Math.max(0.3, r);
+  }
+
+  /** Keep every warming-up human inside their circle: whatever pushes them out is pulled back to the edge. */
   private holdWarmupRadius(): void {
     if (this.match?.spectate) return;
-    for (const f of this.fighters) {
-      if (f !== this.playerFighter && !this.humanOf(f)) continue;
+    for (const f of this.warmupFighters()) {
       const p = f.body?.translation();
       if (!p) continue;
       const a = this.warmupAnchor.get(f) ?? { x: p.x, y: p.y };
       this.warmupAnchor.set(f, a);
+    }
+    for (const f of this.warmupFighters()) {
+      const p = f.body?.translation();
+      const a = this.warmupAnchor.get(f);
+      if (!p || !a) continue;
+      const radius = this.warmupRadiusOf(f);
       const d = Math.hypot(p.x - a.x, p.y - a.y);
-      if (d > WARMUP_RADIUS_M) {
-        const k = WARMUP_RADIUS_M / d;
+      if (d > radius) {
+        const k = radius / d;
         f.body?.setTranslation({ x: a.x + (p.x - a.x) * k, y: a.y + (p.y - a.y) * k }, true);
       }
     }
@@ -875,7 +900,7 @@ export class FightArenaScene implements ArenaScene {
     if (!this.intro || this.match?.spectate) return;
     const glow = 0.55 + 0.25 * Math.sin(this.intro.t * 5);
     for (const [f, a] of this.warmupAnchor) {
-      if (f !== this.playerFighter && !this.humanOf(f)) continue;
+      const radius = this.warmupRadiusOf(f);
       const ring = (r: number) => {
         for (let i = 0; i <= 48; i++) {
           const t = (i / 48) * Math.PI * 2;
@@ -884,11 +909,13 @@ export class FightArenaScene implements ArenaScene {
           else g.lineTo(q.x, q.y);
         }
       };
-      const own = f === this.playerFighter ? 0x6fd0ff : 0xff8a6a;
-      ring(WARMUP_RADIUS_M);
-      g.stroke({ width: 0.16, color: own, alpha: 0.18 * glow });
-      ring(WARMUP_RADIUS_M);
-      g.stroke({ width: 0.06, color: 0xffffff, alpha: 0.7 * glow });
+      // A gold glow: a wide soft halo, a gold band and a bright pale-gold core line.
+      ring(radius);
+      g.stroke({ width: 0.24, color: 0xb8780a, alpha: 0.2 * glow });
+      ring(radius);
+      g.stroke({ width: 0.12, color: 0xffc83d, alpha: 0.45 * glow });
+      ring(radius);
+      g.stroke({ width: 0.04, color: 0xfff0b0, alpha: 0.9 * glow });
     }
   }
 

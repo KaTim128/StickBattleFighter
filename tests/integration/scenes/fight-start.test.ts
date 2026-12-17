@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FightArenaScene, WARMUP_RADIUS_M } from '../../../src/app/scenes/fight-arena-scene';
+import { FightArenaScene, WARMUP_GAP_M, WARMUP_RADIUS_M } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
 import { OFFICE } from '../../../src/data/arenas/office';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
@@ -108,6 +108,36 @@ describe('warming up during the countdown', () => {
     intents.setMove('t', { x: 1, y: 0 });
     run(1);
     expect(Math.hypot(p.x - start.x, p.y - start.y)).toBeGreaterThan(WARMUP_RADIUS_M + 0.5); // free once FIGHT has passed
+    scenes.clear();
+  }, 30_000);
+
+  it('the player and opponent circles keep their distance: close starts shrink them so they never touch', async () => {
+    const intents = new PlayerIntents();
+    const close = { ...TRAINING_YARD, playerStart: { x: 13, y: 13 }, dummyStart: { x: 15.5, y: 13 } };
+    const scene = new FightArenaScene(close, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
+      player: 'inferno',
+      opponent: 'rampage',
+    });
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    scene.startIntro({ fixedStarts: true });
+    const run = (sec: number) => {
+      for (let i = 0; i < Math.round(sec / STEP); i++) {
+        scenes.update(STEP);
+        scenes.render(1, STEP);
+      }
+    };
+    run(0.1);
+    const p = scene.playerFighter;
+    const o = scene.dummyFighter;
+    const gap = Math.hypot(o.x - p.x, o.y - p.y);
+    const start = { x: p.x, y: p.y };
+    intents.setMove('t', { x: 1, y: 0 }); // straight at the opponent
+    run(1.2);
+    const reach = Math.hypot(p.x - start.x, p.y - start.y);
+    expect(reach).toBeLessThanOrEqual((gap - WARMUP_GAP_M) / 2 + 0.15); // his circle was shrunk to leave the gap
+    expect(Math.hypot(o.x - p.x, o.y - p.y)).toBeGreaterThanOrEqual(WARMUP_GAP_M + 0.8 - 0.15); // still clear of the other circle
+    intents.setMove('t', { x: 0, y: 0 });
     scenes.clear();
   }, 30_000);
 });
