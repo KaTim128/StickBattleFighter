@@ -110,6 +110,7 @@ import {
   soundOf,
   styleOf,
 } from '../../data/finishers/finishers';
+import { BOSS_AURA_COLOUR } from '../../data/modes/boss-rules';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
 import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
 import { throwDamage, throwKnocksDown } from '../../data/objects/throw-damage';
@@ -120,6 +121,7 @@ import { BreakableWalls } from '../../environment/breakable-wall';
 import { finisherFrame } from '../../finishers/finisher-fx';
 import type { PlayerIntents } from '../../input/intents';
 import type { HudFighter, HudMove, TopHudState } from '../../interface/top-hud';
+import { bossDef } from '../../modes/boss/boss';
 import type { CourseDef } from '../../modes/parkour/course';
 import { type ParkourEvent, ParkourRun } from '../../modes/parkour/run';
 import { decideByScore, type SideRecord } from '../../modes/tournament/match-score';
@@ -583,6 +585,8 @@ export class FightArenaScene implements ArenaScene {
        * `match` (the fight ends when one team is down).
        */
       teams?: { player: readonly string[]; opponent: readonly string[] };
+      /** Boss Battle (owner, 17/12/2026): the opponent fights as a boss (larger, red aura, slower, tougher, longer cooldowns); its own definition is untouched. */
+      boss?: boolean;
       /** 2 vs 2: the player's AI partner and the opponents' second fighter (needs `match`). */
       squad?: { ally: string; foe: string };
       /**
@@ -598,16 +602,18 @@ export class FightArenaScene implements ArenaScene {
     this.humanOpponent = cast.humanOpponent ?? null;
     this.humanSquad = cast.squad && cast.match ? (cast.humanSquad ?? null) : null;
     this.match = cast.match ?? null;
+    this.boss = cast.boss === true;
     if (cast.course) this.course = new ParkourRun(cast.course);
     this.difficulty = difficultyFor(cast.difficulty);
     this.fightBack = cast.fightBack !== false;
     this.dummyActive = cast.dummyActive === true;
     this.library = cast.library;
     const player = withLoadout(loadCharacter(cast.player ?? DEFAULT_CAST.player, cast.library), cast.loadouts?.player);
-    const opponent = withLoadout(
+    const plainOpponent = withLoadout(
       loadCharacter(cast.opponent ?? DEFAULT_CAST.opponent, cast.library),
       cast.loadouts?.opponent,
     );
+    const opponent = cast.boss ? { ...plainOpponent, def: bossDef(plainOpponent.def) } : plainOpponent;
     this.characters = { player, opponent };
     // 2 vs 2 shows health only (no stamina strip over the player's head, none in the top HUD).
     // An arena may give four fixed starts for 2 vs 2 (the expanded Office); otherwise the pair stand beside the usual two.
@@ -744,6 +750,8 @@ export class FightArenaScene implements ArenaScene {
 
   /** 2 vs 2 on an arena with its own four starts: the fighters are already where they should be. */
   private readonly squadStarts: boolean;
+  /** Boss Battle: the opponent is a boss. */
+  private readonly boss: boolean;
 
   /** The fight intro running (seconds since it began), or null once combat is on. */
   private intro: { t: number; serverClock: boolean } | null = null;
@@ -1610,6 +1618,7 @@ export class FightArenaScene implements ArenaScene {
             strong: f === this.playerFighter,
           };
       }
+    if (this.boss && this.dummyFighter.view) this.dummyFighter.view.aura = { colour: BOSS_AURA_COLOUR, strength: 1.4 };
     this.view.world.addChild(this.overlay);
     this.parent.addChild(this.view.world);
 

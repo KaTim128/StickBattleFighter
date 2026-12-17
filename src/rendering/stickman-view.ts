@@ -106,6 +106,13 @@ export class StickmanView {
   private readonly shadow = new Graphics();
   /** A coloured ring under the feet that tells sides apart (2 vs 2 only); null = none. */
   teamRing: { colour: number; strong: boolean } | null = null;
+  /**
+   * A soft glow around the whole body (a boss's red aura, a team's blue or red glow; owner, 17/12/2026). It sits behind the figure inside it, so it follows the
+   * hop, the lean, the knockdown and every pose. Null = none.
+   */
+  aura: { colour: number; strength: number } | null = null;
+  private readonly auraGlow = new Graphics();
+  private auraT = 0;
   private readonly body = new Graphics();
   private readonly figure = new Container();
   /** The flame head (head style 'flame'): drawn additively so overlapping tongues glow. */
@@ -280,13 +287,44 @@ export class StickmanView {
         )
       : null;
     this.fire.blendMode = 'add';
-    this.figure.addChild(this.body, this.fire, this.fireCore, this.status, this.slashLayer, this.burnMask);
+    this.auraGlow.blendMode = 'add';
+    this.figure.addChild(
+      this.auraGlow,
+      this.body,
+      this.fire,
+      this.fireCore,
+      this.status,
+      this.slashLayer,
+      this.burnMask,
+    );
     const scaled = new Container();
     scaled.scale.set(size);
     scaled.addChild(this.shadow, this.trail, this.figure);
     this.root.addChild(scaled);
     this.scaled = scaled;
     this.baseSize = size;
+  }
+
+  /** The aura: three soft additive ellipses around the torso, breathing slowly. */
+  private drawAura(): void {
+    const g = this.auraGlow;
+    g.clear();
+    const a = this.aura;
+    if (!a) return;
+    this.auraT += 1 / 60;
+    const b = this.bones;
+    const height = b.thigh + b.shin + b.spine + b.neck + b.headRadius * 2;
+    const pulse = 1 + Math.sin(this.auraT * 3) * 0.06;
+    const cy = -height * 0.52;
+    for (const [k, alpha] of [
+      [1.15, 0.1],
+      [0.9, 0.14],
+      [0.65, 0.2],
+    ] as const)
+      g.ellipse(0, cy, 0.62 * k * pulse, height * 0.62 * k * pulse).fill({
+        color: a.colour,
+        alpha: alpha * a.strength,
+      });
   }
 
   /** How far a standing fighter hovers above the floor with this look (winged skins), metres. */
@@ -412,6 +450,7 @@ export class StickmanView {
         .stroke({ color: colour, width: strong ? 0.07 : 0.055, alpha: (strong ? 0.95 : 0.8) * shrink });
     }
 
+    this.drawAura();
     // A spin shows as the body turning edge-on and round again (the figure's width follows the cosine of the turn).
     this.figure.scale.x = facing * spinWidth(this.spinAngle);
     // The turning body has depth: a slight lean of the picture sideways as it comes round makes it read as a solid turning, not a card.

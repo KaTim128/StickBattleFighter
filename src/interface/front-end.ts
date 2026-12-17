@@ -84,6 +84,8 @@ export interface BattleSetup {
   readonly arena: string;
   readonly difficulty: string;
   readonly watch: boolean;
+  /** Boss Battle: the opponent fights as a boss. */
+  readonly boss?: boolean;
 }
 
 export interface TournamentSetup {
@@ -192,6 +194,8 @@ export class FrontEnd {
     size: number;
     opponent: string;
     spectate: boolean;
+    /** Boss Battle: the opponent fights as a boss. */
+    boss: boolean;
     /** Parkour: the course picked. */
     course: string;
     /** Open Zone: whether AI fighters fight back (owner spec 7.6). */
@@ -226,6 +230,7 @@ export class FrontEnd {
       difficulty: o.difficulties.find((d) => d.id === 'easy')?.id ?? o.initial.difficulty,
       opponent: o.opponents[0]?.id ?? '',
       spectate: false,
+      boss: false,
       course: o.courses[0]?.id ?? '',
       fightBack: false, // Open Zone always starts with the OPPONENT switch off (owner, 04/12/2026)
       dummyActive: false,
@@ -1231,12 +1236,13 @@ export class FrontEnd {
       const modes = [
         { id: 'fight', name: 'Fight' },
         { id: 'watch', name: 'Spectate' },
+        { id: 'boss', name: 'Boss Battle' },
       ];
       const second = el('div', 'fe-battle-second');
       const paintSecond = (): void => {
         second.replaceChildren(
           dropdownField(
-            this.choice.spectate ? 'Second fighter' : 'Opponent',
+            this.choice.spectate ? 'Second fighter' : this.choice.boss ? 'Boss' : 'Opponent',
             'opponent',
             this.o.fighters.map((f) => ({ id: f.id, name: f.name })),
             () => this.choice.opponent,
@@ -1252,9 +1258,10 @@ export class FrontEnd {
           'Mode',
           'battlemode',
           modes,
-          () => (this.choice.spectate ? 'watch' : 'fight'),
+          () => (this.choice.spectate ? 'watch' : this.choice.boss ? 'boss' : 'fight'),
           (v) => {
             this.choice.spectate = v === 'watch';
+            this.choice.boss = v === 'boss';
             // Watching the AI play: default to Expert (owner, 08/12/2026); the player can still pick another level.
             const expert = this.o.difficulties.find((d) => d.id === 'expert');
             if (this.choice.spectate && expert && this.choice.difficulty !== expert.id) {
@@ -1366,6 +1373,7 @@ export class FrontEnd {
                     arena: this.choice.arena,
                     difficulty: this.choice.difficulty,
                     watch: this.choice.spectate,
+                    boss: this.choice.boss,
                   }),
                 )
               : this.selectFor === 'tournament'

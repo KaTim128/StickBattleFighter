@@ -10,6 +10,7 @@ import {
   FINISHER_STYLES,
   FINISHERS,
 } from '../data/finishers/finishers';
+import { BOSS_RULES } from '../data/modes/boss-rules';
 import { MODE_ENABLED } from '../data/modes/mode-flags';
 import { TOURNAMENT_RULES } from '../data/modes/tournament-rules';
 import { ZOMBIE_RULES } from '../data/modes/zombie-rules';
@@ -314,6 +315,20 @@ export const SETTINGS: readonly SettingDef[] = [
   def('clash.cooldownS', 'Punch Clash', 'Pause between clashes (s)', CLASH, 'cooldownS', 0, 120, 1),
   def('clash.mashS', 'Punch Clash', 'Button-mashing time (s)', CLASH, 'mashS', 2, 10, 0.5),
   ...clashModelSettings(),
+  def('boss.size', 'Boss Battle', 'Boss size (1 = a normal fighter)', BOSS_RULES, 'sizeMultiplier', 1, 3, 0.05),
+  def('boss.health', 'Boss Battle', 'Boss health multiplier', BOSS_RULES, 'healthMultiplier', 0.5, 20, 0.25),
+  def('boss.speed', 'Boss Battle', 'Boss movement speed multiplier', BOSS_RULES, 'speedMultiplier', 0.2, 1.5, 0.05),
+  def(
+    'boss.cooldown',
+    'Boss Battle',
+    'Boss ability cooldown multiplier',
+    BOSS_RULES,
+    'cooldownMultiplier',
+    0.5,
+    4,
+    0.1,
+  ),
+  def('boss.damage', 'Boss Battle', 'Boss damage multiplier', BOSS_RULES, 'damageMultiplier', 0.25, 4, 0.05),
   def('throwing.reachM', 'Objects', 'Pick-up reach (m)', THROWING, 'reachM', 0.3, 3, 0.05),
   def('throwing.dropHoldS', 'Objects', 'Hold to put an object down (s)', THROWING, 'dropHoldS', 0.2, 3, 0.05),
   def('throwing.aimRangeM', 'Objects', 'Throw aim range (m)', THROWING, 'aimRangeM', 3, 30, 0.5),

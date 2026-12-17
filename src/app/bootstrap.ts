@@ -382,7 +382,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       ? { ally: params.get('ally')!, foe: params.get('foe')! }
       : null;
   // 1 vs 1 Battle (Addendum 2): `?mode=battle&character=a&opponent=b[&watch]` plays exactly one fight (`watch`: both fighters are AI).
-  const battleFight = params.get('mode') === 'battle' && !params.has('online');
+  const bossFight = params.get('mode') === 'boss' && !params.has('online');
+  const battleFight = (params.get('mode') === 'battle' || bossFight) && !params.has('online');
   // Zombie Survival and Parkour (owner, 09/12/2026) run on the same fight engine as every other mode: `?mode=survival&character=a&scene=<arena>&difficulty=d` and
   // `?mode=parkour&character=a&scene=<course id>`.
   const survivalRun = params.get('mode') === 'survival' && !params.has('online');
@@ -553,6 +554,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
                 ? { player: onlineInfo.crew, opponent: onlineInfo.foeCrew }
                 : undefined),
             squad: squadFight ?? undefined,
+            boss: bossFight,
           },
         );
   if (!(await scenes.switchTo(() => scene))) throw new Error(`${scene.name} scene failed to load`);
@@ -1688,7 +1690,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     startBattle: (setup) => {
       goFullscreen();
       const next = new URLSearchParams();
-      next.set('mode', 'battle');
+      next.set('mode', setup.boss ? 'boss' : 'battle');
       next.set('character', setup.fighter);
       next.set('opponent', setup.opponent);
       if (setup.arena !== 'office') next.set('scene', setup.arena);
