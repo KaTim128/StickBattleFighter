@@ -1155,6 +1155,16 @@ export class FightArenaScene implements ArenaScene {
       this.queueSound('summon-rise', 0.7);
     },
     burst: (f, spec) => this.rabbitBurst(f, spec),
+    defuse: (f, spec) =>
+      this.abilities?.emit({
+        kind: 'impact',
+        ability: 'aRabbit',
+        vfx: 'magix-rabbit',
+        sfx: 'confetti-pop',
+        x: f.x,
+        y: f.y,
+        radiusM: spec.radiusM * 0.4,
+      }),
     strike: (f, target, payload, dir) => this.minionStrike(f, target, payload, dir),
     random: () => this.rng(),
     route: (f, to, stepS) => this.routeStep(f, to, stepS),
@@ -2158,6 +2168,13 @@ export class FightArenaScene implements ArenaScene {
       return main;
     }
     const foes = this.fighters.filter((o) => o.team !== f.team && !o.combatant.isKo && (o === main || o.summon));
+    // A rabbit about to go off is punched first: knocking it out defuses it (owner, 17/12/2026).
+    const rabbit = foes.find((o) => o.summon?.rabbit && Math.hypot(o.x - f.x, o.y - f.y) <= RABBIT_DEFUSE_RANGE_M);
+    if (rabbit) {
+      f.aiTargetId = rabbit.name;
+      f.aiTargetS = 0;
+      return rabbit;
+    }
     const id = chooseTarget(
       foes.map((o) => ({
         id: o.name,
@@ -7062,6 +7079,9 @@ export class FightArenaScene implements ArenaScene {
     this.grounded.clear();
   }
 }
+
+/** An AI fighter goes for a hostile rabbit this close before it blows. */
+const RABBIT_DEFUSE_RANGE_M = 5;
 
 /** A long ability that stops when its caster is hit: a beam, a long stream of shots, or anything flagged `breaksOnHit` (owner, 26/11/2026). */
 function isChannelled(def: AbilityDef): boolean {

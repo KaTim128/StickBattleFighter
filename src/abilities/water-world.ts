@@ -149,6 +149,15 @@ export class WaterWorld {
     for (let i = this.tides.length - 1; i >= 0; i--) if (this.tides[i]!.casterId === casterId) this.tides.splice(i, 1);
   }
 
+  /** A blow on the rider ends the ride where it is (owner, 17/12/2026): no more dash, no glide. Returns whether there was one. */
+  cancelRide(casterId: string, host: AbilityHost): boolean {
+    const i = this.rides.findIndex((r) => r.casterId === casterId);
+    if (i < 0) return false;
+    this.rides.splice(i, 1);
+    host.drive(casterId, null, 0);
+    return true;
+  }
+
   /** The surf this caster is riding or dashing (presentation). */
   rideOf(casterId: string): SurfRide | undefined {
     return this.rides.find((r) => r.casterId === casterId);

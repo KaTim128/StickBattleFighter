@@ -476,7 +476,7 @@ export interface SummonSpec {
   readonly persistent?: boolean;
   /**
    * Magix's rabbit: it hops at the nearest enemy and, within `armRangeM` of it, a fuse of `fuseS` begins; at the end (or the moment anything
-   * hits it) it bursts in confetti, hurting and pushing everyone within `radiusM`.
+   *    * hits it) it bursts in confetti, hurting and pushing everyone within `radiusM`; a hit that knocks it out first defuses it (a harmless pop).
    */
   readonly rabbit?: {
     readonly fuseS: number;

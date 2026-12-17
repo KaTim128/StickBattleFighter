@@ -56,7 +56,7 @@ export const MAGIX_KIT: AbilityKit = {
     name: 'A Rabbit',
     label: 'RABBIT',
     description:
-      'Opens his hands and a white rabbit hops out and runs at the nearest opponent. It bursts into confetti a second after it reaches them, or after {delivery.lifeS|secs} wherever it is, hurting and knocking back everyone close. Any hit sets the rabbit off early, so keep your distance from it and keep your guard up.',
+      'Opens his hands and a white rabbit hops out and runs at the nearest opponent. It bursts into confetti {delivery.rabbit.fuseS|secs} after it reaches them, or after {delivery.lifeS|secs} wherever it is, hurting and knocking back everyone close. Knock the rabbit out before then and it pops harmlessly, so punch it in time.',
     icon: 'rabbit',
     slot: 'a2',
     staminaCost: 24,
@@ -73,7 +73,7 @@ export const MAGIX_KIT: AbilityKit = {
       count: 1,
       lifeS: 3, // it goes off after 3 seconds wherever it is (owner, 26/11/2026; the data had been left at 2)
       maxAlive: 1,
-      rabbit: { fuseS: 1, armRangeM: 1.3, radiusM: 2.4, damage: 60, knockbackMps: 9, hopSpeedMps: 6.5 },
+      rabbit: { fuseS: 2, armRangeM: 1.3, radiusM: 2.4, damage: 60, knockbackMps: 9, hopSpeedMps: 6.5 },
     },
     vfx: 'magix-rabbit',
     sfx: { cast: 'magic-poof', release: 'rabbit-hop', impact: 'confetti-pop' },
@@ -96,6 +96,7 @@ export const MAGIX_KIT: AbilityKit = {
     moveFactor: 0.25,
     armouredActive: true, // Magix's kit is locked: it behaves as before the interruption rule (owner 30/11/2026)
     interruptible: true,
+    breaksOnHit: true, // a blow on him stops the deck (owner, 17/12/2026)
     payload: { damage: 6, knockbackMps: 0.8, heavy: false, strength: 40, impact: 'knuckle-light', noFlinch: true },
     delivery: {
       type: 'cards',

@@ -33,6 +33,8 @@ export interface SummonHost {
   risen(f: FighterEntity): void;
   /** Magix's rabbit goes off: hurt and push everyone close, with confetti. */
   burst(f: FighterEntity, spec: NonNullable<SummonSpec['rabbit']>): void;
+  /** Magix's rabbit was knocked out before its fuse ran down: it pops harmlessly (no damage, no push). */
+  defuse(f: FighterEntity, spec: NonNullable<SummonSpec['rabbit']>): void;
   /** A minion's blow on an enemy, credited to its summoner (a pounce's tackle and bite). */
   strike(f: FighterEntity, target: FighterEntity, payload: AbilityPayload, dir: Vec2): void;
   random(): number;
@@ -229,11 +231,14 @@ export class SceneSummons {
       if (s.leftS !== null) s.leftS -= stepS;
       // Time's up, or its summoner fell (unless it stays until killed): it crumbles.
       const expired = s.leftS !== null && s.leftS <= 0;
-      // The rabbit goes off when its fuse runs out, its time is up, or anyone knocks it out (hitting it sets it off early).
+      // The rabbit goes off when its fuse runs out or its time is up. Whoever knocks it out first defuses it: it pops harmlessly (owner, 17/12/2026).
       if (s.rabbit && !s.burst && (f.combatant.isKo || expired || (s.fuseS !== null && s.fuseS <= 0))) {
         s.burst = true;
-        this.host.burst(f, s.rabbit);
-        if (!f.combatant.isKo) f.combatant.expire(); // it is gone in the burst
+        if (f.combatant.isKo) this.host.defuse(f, s.rabbit);
+        else {
+          this.host.burst(f, s.rabbit);
+          f.combatant.expire(); // it is gone in the burst
+        }
       }
       if (!f.combatant.isKo && (expired || (!s.persistent && s.owner.combatant.isKo))) f.combatant.expire();
       if (f.combatant.isKo) {

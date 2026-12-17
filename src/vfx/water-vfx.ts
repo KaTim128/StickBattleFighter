@@ -472,7 +472,7 @@ function drawTide(f: Graphics, P: Project, layer: WaterLayer, w: Tide, t: number
   const H = 3.4 * (0.95 + 0.05 * Math.sin(t * 6));
   const depth = Math.max(2.5, front - back);
   const lipR = 0.95;
-  const slices = 22;
+  const slices = 34;
   const profile = (u: number): { a: number; z: number; kind: number }[] => {
     const hf = (0.5 + 0.5 * Math.sin(((u + 1) / 2) * Math.PI) ** 0.55) * (0.96 + 0.05 * Math.sin(t * 5 + u * 3));
     const h = H * hf;
@@ -527,12 +527,12 @@ function drawTide(f: Graphics, P: Project, layer: WaterLayer, w: Tide, t: number
       let colour: number;
       if (kind === 0) {
         colour = mix(DEEP, BODY, 0.15 + 0.7 * hz);
-        const flow = (j * 0.9 + t * 3.2 + i * 0.35) % 2 < 1; // bands of lighter water streaming up the back
-        if (flow) colour = mix(colour, LIGHT, 0.3);
+        // Soft bands of lighter water streaming up the back: one smooth wave along its length, leaning a little across it, so the surface reads as water and not as tiles.
+        colour = mix(colour, LIGHT, 0.2 * (0.5 + 0.5 * Math.sin(j * 0.75 - t * 3.2 + i * 0.12)));
       } else if (kind === 1) {
         // The lip: clear blue water at the top that whitens toward its curling tip.
         colour = mix(BODY, FOAM, Math.min(1, (j - 9) / 8) ** 1.5 * 0.85 + 0.1);
-      } else colour = mix(DEEP, BODY, 0.3 + 0.2 * Math.sin(t * 4 + i)); // the hollow face under the lip, in shade
+      } else colour = mix(DEEP, BODY, 0.3 + 0.1 * Math.sin(t * 4 + i * 0.15)); // the hollow face under the lip, in shade
       quads.push({
         depth: (c0.ground[j]! + c0.ground[j + 1]! + c1.ground[j]! + c1.ground[j + 1]!) / 4 + (kind === 1 ? 0.4 : 0),
         poly: [
@@ -573,7 +573,7 @@ function drawTide(f: Graphics, P: Project, layer: WaterLayer, w: Tide, t: number
   g.moveTo(cols[0]!.pts[17]!.x, cols[0]!.pts[17]!.y);
   for (const c of cols.slice(1)) g.lineTo(c.pts[17]!.x, c.pts[17]!.y);
   g.stroke({ width: 0.07, color: OUT, alpha: 0.7 });
-  for (let i = 1; i < slices; i += 2) {
+  for (let i = 1; i < slices; i += 3) {
     const c = cols[i]!;
     const drip = (t * 1.3 + i * 0.37) % 1;
     const top = c.pts[17]!;

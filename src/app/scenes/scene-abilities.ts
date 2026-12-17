@@ -1,5 +1,6 @@
 import type { AbilityHudState, CastBlock } from '../../abilities/ability-caster';
 import {
+  ABILITY_SLOTS,
   type AbilityDef,
   type AbilityPayload,
   type AbilitySlot,
@@ -310,6 +311,20 @@ export class SceneAbilities implements AbilityHost {
     } else if (this.staggerBreaksDash(f)) {
       f.caster?.interrupt(true);
       this.world.cancel(f.name, this);
+    } else this.breakOngoing(f);
+  }
+
+  /**
+   * A staggering blow ends what a `breaksOnHit` ability is still doing after its cast: Aquaris's surf ride and Water Vortex, and Magix's deck of cards
+   * (owner, 17/12/2026). Everything already thrown stays in flight; only what still depends on the caster stops.
+   */
+  private breakOngoing(f: FighterEntity): void {
+    if (this.world.water.rideOf(f.name)?.def.breaksOnHit) this.world.water.cancelRide(f.name, this);
+    if (this.world.magix.volleyDef(f.name)?.breaksOnHit) this.world.magix.cancel(f.name);
+    const caster = f.caster;
+    if (f.buff?.shotWard && caster && f.buffSourceId) {
+      const def = ABILITY_SLOTS.map((slot) => caster.def(slot)).find((d) => d.id === f.buffSourceId);
+      if (def?.breaksOnHit) this.buff(f.name, null);
     }
   }
 

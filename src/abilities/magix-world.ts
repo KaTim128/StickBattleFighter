@@ -207,6 +207,11 @@ export class MagixWorld {
       if (this.volleys[i]?.casterId === casterId) this.volleys.splice(i, 1);
   }
 
+  /** Is this caster's deck still being fanned out, and by which ability? */
+  volleyDef(casterId: string): AbilityDef | null {
+    return this.volleys.find((v) => v.casterId === casterId)?.def ?? null;
+  }
+
   /** Everything this caster threw ends now. */
   clearOf(casterId: string): void {
     for (const list of [this.cards, this.volleys, this.thrown, this.dusts] as { casterId: string }[][])

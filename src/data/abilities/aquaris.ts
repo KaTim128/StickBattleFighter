@@ -33,6 +33,7 @@ const surf: AbilityDef = {
   aimRangeM: 0,
   moveFactor: 0,
   interruptible: true,
+  breaksOnHit: true, // a blow on him ends it (owner, 17/12/2026)
   payload: { damage: 80, knockbackMps: 0, heavy: true, strength: 0, impact: 'knuckle-heavy' },
   delivery: {
     type: 'surf',
@@ -100,6 +101,7 @@ const waterVortex: AbilityDef = {
   aimRangeM: 0,
   moveFactor: 0,
   interruptible: true,
+  breaksOnHit: true, // a blow on him ends it (owner, 17/12/2026)
   payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
   delivery: { type: 'buff', shotWard: true, durationS: 4, speedFactor: 1, damageTakenFactor: 1 },
   vfx: 'water-vortex',

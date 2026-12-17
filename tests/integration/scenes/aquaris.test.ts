@@ -181,7 +181,7 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
   });
 
   describe('Water Vortex', () => {
-    it('lasts exactly four seconds, stops shots and beams, and does not stop a blow from a hand', async () => {
+    it('lasts exactly four seconds when left alone, and stops shots and beams', async () => {
       const { me, foe, abilities, run, release, scenes } = await setup('training-dummy', 5);
       release(KIT.a3, { x: me.x, y: me.y });
       run(0.1);
@@ -193,14 +193,6 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
       release(INFERNO_KIT.a3, { x: me.x, y: me.y }, foe.name);
       run(0.6);
       expect(me.combatant.hp).toBe(hp);
-      // A blow from a hand still lands.
-      abilities.hitFighter(
-        foe.name,
-        me.name,
-        { damage: 20, knockbackMps: 0, heavy: false, strength: 10 },
-        { x: -1, y: 0 },
-      );
-      expect(me.combatant.hp).toBeLessThan(hp);
       run(3.7 - 0.1 - 1.2 - 0.6 + 0.1);
       expect(me.buff?.shotWard).toBe(true);
       run(0.3);
@@ -310,6 +302,32 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
       expect(hpLost()).toBe(0);
       expect(abilities.world.water.tides).toHaveLength(0);
       expect(foe.combatant.state).not.toBe('knockdown');
+      scenes.clear();
+    });
+  });
+
+  describe('a blow on Aquaris ends what he is doing (owner, 17/12/2026)', () => {
+    const blow = { damage: 10, knockbackMps: 0, heavy: true, strength: 300 };
+
+    it('ends the surf ride where it is', async () => {
+      const { me, foe, abilities, run, release, scenes } = await setup('training-dummy', 6);
+      release(KIT.a1, { x: foe.x, y: foe.y });
+      run(0.4);
+      expect(abilities.world.water.rideOf(me.name)).toBeDefined();
+      abilities.hitFighter(foe.name, me.name, blow, { x: 1, y: 0 });
+      run(0.1);
+      expect(abilities.world.water.rideOf(me.name)).toBeUndefined();
+      scenes.clear();
+    });
+
+    it('ends the Water Vortex', async () => {
+      const { me, foe, abilities, run, release, scenes } = await setup('training-dummy', 5);
+      release(KIT.a3, { x: me.x, y: me.y });
+      run(0.1);
+      expect(me.buff?.shotWard).toBe(true);
+      abilities.hitFighter(foe.name, me.name, blow, { x: 1, y: 0 });
+      run(0.1);
+      expect(me.buff?.shotWard).not.toBe(true);
       scenes.clear();
     });
   });

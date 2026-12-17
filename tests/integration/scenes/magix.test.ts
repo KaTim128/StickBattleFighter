@@ -76,8 +76,8 @@ describe('Magix', () => {
     scenes.clear();
   });
 
-  it('A Rabbit: hops at the opponent, a 1 s fuse, then a confetti burst that hurts and knocks back', async () => {
-    const { scene, scenes, runUntil, cast } = await setup('rampage', 7);
+  it('A Rabbit: hops at the opponent, a 2 s fuse, then a confetti burst that hurts and knocks back', async () => {
+    const { scene, scenes, runUntil, cast } = await setup('training-dummy', 7);
     cast('a2');
     runUntil(() => scene.summonStates.length > 0, 2);
     expect(scene.summonStates[0]?.character).toBe('rabbit');
@@ -101,7 +101,7 @@ describe('Magix', () => {
   }, 30_000);
 
   it('A Rabbit is no one-hit kill (owner, 02/12/2026): its burst deals its ordinary 62 damage, and the rabbit itself has 1 health', async () => {
-    const { scene, scenes, runUntil, cast, foe } = await setup('rampage', 3);
+    const { scene, scenes, runUntil, cast, foe } = await setup('training-dummy', 3);
     const hp0 = foe().combatant.hp;
     cast('a2');
     runUntil(() => foe().combatant.hp < hp0, 6);
@@ -129,18 +129,39 @@ describe('Magix', () => {
     scenes.clear();
   }, 30_000);
 
-  it('A Rabbit goes off early when the opponent hits it', async () => {
-    const { scene, scenes, run, runUntil, cast } = await setup('training-dummy', 7);
+  it('A Rabbit gives the opponent two seconds to punch it, and a knocked-out rabbit pops harmlessly (owner, 17/12/2026)', async () => {
+    const { scene, scenes, run, runUntil, cast } = await setup('training-dummy', 3);
+    expect(MAGIX_KIT.a2.delivery.type === 'summon' && MAGIX_KIT.a2.delivery.rabbit?.fuseS).toBe(2);
     cast('a2');
     runUntil(() => scene.summonStates.length > 0, 2);
     const rabbit = (
-      scene as unknown as { summons: { list: { combatant: { takeUnguardedDamage(n: number): void } }[] } }
+      scene as unknown as {
+        summons: { list: { summon: { fuseS: number | null }; combatant: { takeUnguardedDamage(n: number): void } }[] };
+      }
     ).summons.list[0]!;
-    rabbit.combatant.takeUnguardedDamage(1000); // anything that hits it sets it off at once
-    run(0.1);
-    expect(scene.abilities!.recentFx.some((fx) => fx.ability === 'aRabbit' && fx.kind === 'impact')).toBe(true);
+    runUntil(() => rabbit.summon.fuseS !== null, 3);
+    expect(rabbit.summon.fuseS).toBeGreaterThan(1.7); // armed with about two seconds left
+    run(1);
+    expect(rabbit.summon.fuseS).toBeGreaterThan(0.5); // still time to punch it a second later
+    rabbit.combatant.takeUnguardedDamage(1000); // the opponent's punch
+    run(2.5);
+    expect(scene.dummy.hp).toBe(scene.dummyFighter.combatant.stats.maxHp); // no burst
+    expect(scene.summonStates).toHaveLength(0);
     scenes.clear();
-  });
+  }, 30_000);
+
+  it('an AI fighter goes for a rabbit about to blow before its owner', async () => {
+    const { scene, scenes, runUntil, cast } = await setup('training-dummy', 4);
+    cast('a2');
+    runUntil(() => scene.summonStates.length > 0, 2);
+    const pick = (
+      scene as unknown as {
+        aiPickTarget(f: unknown, main: unknown, stepS: number): { summon?: { rabbit?: unknown } | null };
+      }
+    ).aiPickTarget(scene.dummyFighter, scene.playerFighter, STEP);
+    expect(pick.summon?.rabbit).toBeDefined();
+    scenes.clear();
+  }, 30_000);
 
   it('Card Barrage: exactly 52 cards, low damage each, and no more once interrupted', async () => {
     const { scene, scenes, run, runUntil, cast, world } = await setup('training-dummy', 6);
@@ -156,6 +177,23 @@ describe('Magix', () => {
     expect(scene.dummy.hp).toBeLessThan(scene.dummyFighter.combatant.stats.maxHp);
     // Each card stings only a little: the whole deck stays well under half of a fighter.
     expect(scene.dummyFighter.combatant.stats.maxHp - scene.dummy.hp).toBeLessThan(500);
+    scenes.clear();
+  }, 30_000);
+
+  it('Card Barrage stops fanning out the moment Magix is hit (owner, 17/12/2026)', async () => {
+    const { scene, scenes, run, cast, world } = await setup('training-dummy', 6);
+    scene.playerFighter.combatant.stamina = 100;
+    cast('a3');
+    run(0.9);
+    expect(world().volleys).toHaveLength(1);
+    scene.abilities!.hitFighter(
+      scene.dummyFighter.name,
+      scene.playerFighter.name,
+      { damage: 10, knockbackMps: 0, heavy: true, strength: 300 },
+      { x: 1, y: 0 },
+    );
+    run(0.1);
+    expect(world().volleys).toHaveLength(0);
     scenes.clear();
   }, 30_000);
 
