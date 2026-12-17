@@ -24,6 +24,11 @@
         "multipliers.clashPower": 0.9
       }
     },
+    "chronos": {
+      "stats": {
+        "maxHp": 900
+      }
+    },
     "crazella": {
       "abilities": {
         "a1": {
@@ -113,6 +118,10 @@
         "a5": {
           "payload.damage": 70
         }
+      },
+      "stats": {
+        "defence": 1.1,
+        "maxHp": 1000
       }
     },
     "magix": {
