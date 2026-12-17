@@ -1,15 +1,13 @@
-import { clashFactor } from './clash';
+import { type ClashFighter, clashFactor } from './clash-model';
 
 /**
  * Clash advantage, derived from the real Clash formula and each fighter's data (owner spec 7.7 / 10.4): nothing here is typed in. The factor is
  * `clashPower x weight term x (1 + clashParry)` (`clashFactor`); weight is `massKg`, and the martial art counts through `clashParry`.
  * It is a baseline: the clash itself is decided by who mashes faster, so a higher factor shifts the odds, never settles them.
  */
-export interface ClashSubject {
+export interface ClashSubject extends ClashFighter {
   readonly id: string;
   readonly combatStyle: string;
-  readonly multipliers: { readonly clashPower: number; readonly clashParry?: number };
-  readonly body: { readonly massKg: number };
 }
 
 export interface ClashEntry {

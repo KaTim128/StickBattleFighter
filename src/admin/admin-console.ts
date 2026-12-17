@@ -20,6 +20,7 @@ import type { LoreChange, LoreStore } from '../lore/lore-store';
 import { resetTournamentStats } from '../modes/tournament/tournament-stats';
 import { clearHistory } from '../modes/tournament/tournament-store';
 import { type ChangeTarget, changeTarget } from './change-jump';
+import { ClashLabPane, type ClashSubject } from './clash-lab';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
 import { type CategoryId, categoryMap } from './config-pages';
 import {
@@ -87,6 +88,10 @@ export interface AdminConsoleOptions {
   searchInputs?(): SearchInputs;
   /** Every playable fighter's clash strength, strongest first, worked out by the game's own formula (the Clash Ranking pane; owner, 08/12/2026). */
   clashRanking?(): readonly ClashRow[];
+  /** One fighter's definition as it stands now (Local Saves included), for the Clash Lab's breakdown; null when unknown. */
+  clashFighter?(id: string): ClashSubject | null;
+  /** Local Save one stat of a fighter from the Clash Lab; returns what is wrong (empty when saved). */
+  setClashStat?(id: string, path: string, value: number): readonly string[];
   /** The Game Config tab (Local Save and Public Save of fighter stats, abilities, damage, cooldowns and game settings). */
   /** Menu button customisation: what each button has changed, and a way to edit it on the real menu. */
   readonly buttons?: {
@@ -1620,7 +1625,21 @@ export class AdminConsole {
     });
     if (!rows.length) list.append(el('p', 'ac-line', 'No fighters to rank.'));
     this.body.append(list);
+    if (this.o.clashFighter && this.o.setClashStat) {
+      const fighter = this.o.clashFighter;
+      const setStat = this.o.setClashStat;
+      this.clashLab ??= new ClashLabPane({
+        rows: () => this.o.clashRanking?.() ?? [],
+        fighter: (id) => fighter(id),
+        setStat: (id, path, value) => setStat(id, path, value),
+        say: (t) => this.say(t),
+        rerender: () => this.render(true),
+      });
+      this.body.append(...this.clashLab.render());
+    }
   }
+
+  private clashLab: ClashLabPane | null = null;
 
   private presetsPane(): void {
     const lore = this.o.lore;

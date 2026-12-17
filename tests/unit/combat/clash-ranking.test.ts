@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { loadCharacter } from '../../../src/characters/load';
-import { clashFactor } from '../../../src/combat/clash';
+import { clashFactor } from '../../../src/combat/clash-model';
 import { clashEntry, clashShare, rankClash } from '../../../src/combat/clash-ranking';
 
 const IDS = Object.values(BUILT_IN_LIBRARY.characters)

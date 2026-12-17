@@ -1,4 +1,5 @@
 import { CLASH } from '../data/combat/clash';
+import { CLASH_CONTEXTS, CLASH_MODEL, CLASH_STYLES, CLASH_TRAITS } from '../data/combat/clash-model';
 import { ELECTRIC_STUN } from '../data/combat/electric-stun';
 import { SECONDARY_MOTION } from '../data/combat/secondary-motion';
 import { THROWING } from '../data/combat/throwing';
@@ -62,6 +63,137 @@ const MODE_LABELS: Readonly<Record<string, string>> = {
   'hide-seek': 'Hide and Seek Nightmare',
   parkour: 'Parkour Challenge',
   survival: 'Zombie Survival',
+};
+
+/** The Clash model (Clash Admin Panel, 17/12/2026): weight, style, trait, probability, base damage and tapping numbers. */
+const clashModelSettings = (): SettingDef[] => {
+  const G = 'Punch Clash';
+  const out: SettingDef[] = [
+    def('clash.weightRefKg', G, 'Clash weight: reference mass (kg)', CLASH_MODEL.weight, 'refKg', 20, 300, 1),
+    def(
+      'clash.weightExponent',
+      G,
+      'Clash weight: strength of the weight term',
+      CLASH_MODEL.weight,
+      'exponent',
+      0,
+      1,
+      0.05,
+    ),
+    def('clash.weightMin', G, 'Clash weight: lowest weight term', CLASH_MODEL.weight, 'min', 0.5, 1, 0.01),
+    def('clash.weightMax', G, 'Clash weight: highest weight term', CLASH_MODEL.weight, 'max', 1, 2, 0.01),
+    def(
+      'clash.strengthPerPower',
+      G,
+      'Clash: bonus per 1.0 of Power above normal',
+      CLASH_MODEL,
+      'strengthPerPower',
+      -1,
+      1,
+      0.01,
+    ),
+    def(
+      'clash.durabilityPerDefence',
+      G,
+      'Clash: bonus per 1.0 of Defence above normal',
+      CLASH_MODEL,
+      'durabilityPerDefence',
+      -1,
+      1,
+      0.01,
+    ),
+    def(
+      'clash.diminishing',
+      G,
+      'Win chance: diminishing returns (1 = plain A / (A + B), lower flattens it)',
+      CLASH_MODEL.probability,
+      'diminishing',
+      0.2,
+      1,
+      0.05,
+    ),
+    def(
+      'clash.randomness',
+      G,
+      'Win chance: randomness (pulls the chance toward 50%)',
+      CLASH_MODEL.probability,
+      'randomness',
+      0,
+      0.9,
+      0.05,
+    ),
+    def('clash.minP', G, 'Win chance: lowest chance for either side', CLASH_MODEL.probability, 'minP', 0, 0.5, 0.01),
+    def('clash.maxP', G, 'Win chance: highest chance for either side', CLASH_MODEL.probability, 'maxP', 0.5, 1, 0.01),
+    def(
+      'clash.rhythmJitter',
+      G,
+      'Tapping rhythm unevenness in a clash (0.25 = up to 25%)',
+      CLASH_MODEL,
+      'rhythmJitter',
+      0,
+      0.9,
+      0.05,
+    ),
+    def('clash.finishMin', G, 'Base clash damage: narrowest win', CLASH.finishDamage, 'min', 0, 2000, 5),
+    def('clash.finishMax', G, 'Base clash damage: biggest win', CLASH.finishDamage, 'max', 0, 2000, 5),
+    def(
+      'clash.tapMaxReduction',
+      G,
+      'Tapping: damage cut for a loser who tapped enough (0.3 = 30%)',
+      CLASH_MODEL.tapping,
+      'maxReduction',
+      0,
+      0.95,
+      0.05,
+    ),
+    def(
+      'clash.tapNoTapExtra',
+      G,
+      'Tapping: extra damage for a loser who did not tap (0.25 = 25%)',
+      CLASH_MODEL.tapping,
+      'noTapExtra',
+      0,
+      2,
+      0.05,
+    ),
+    def(
+      'clash.tapMinTaps',
+      G,
+      'Tapping: taps or fewer that count as not tapping',
+      CLASH_MODEL.tapping,
+      'minTaps',
+      0,
+      60,
+      1,
+    ),
+    def(
+      'clash.tapFullTaps',
+      G,
+      'Tapping: taps for the full damage cut (tapping difficulty)',
+      CLASH_MODEL.tapping,
+      'fullTaps',
+      2,
+      100,
+      1,
+    ),
+  ];
+  for (const [id, label] of CLASH_STYLES)
+    out.push(def(`clash.style.${id}`, G, `Clash style bonus: ${label}`, CLASH_MODEL.style, id, -0.5, 1, 0.01));
+  for (const ctx of CLASH_CONTEXTS)
+    for (const [id, label] of CLASH_TRAITS)
+      out.push(
+        def(
+          `clash.trait.${ctx}.${id}`,
+          G,
+          `Clash trait share in a ${ctx} clash: ${label}`,
+          CLASH_MODEL.traitWeight[ctx],
+          id,
+          0,
+          1,
+          0.05,
+        ),
+      );
+  return out;
 };
 
 const buttonSettings = (): SettingDef[] =>
@@ -181,6 +313,7 @@ export const SETTINGS: readonly SettingDef[] = [
   def('zombies.lifeS', 'Zombies', 'Zombie lifetime in Zombie Survival (s)', ZOMBIE_RULES, 'lifeS', 5, 120, 1),
   def('clash.cooldownS', 'Punch Clash', 'Pause between clashes (s)', CLASH, 'cooldownS', 0, 120, 1),
   def('clash.mashS', 'Punch Clash', 'Button-mashing time (s)', CLASH, 'mashS', 2, 10, 0.5),
+  ...clashModelSettings(),
   def('throwing.reachM', 'Objects', 'Pick-up reach (m)', THROWING, 'reachM', 0.3, 3, 0.05),
   def('throwing.dropHoldS', 'Objects', 'Hold to put an object down (s)', THROWING, 'dropHoldS', 0.2, 3, 0.05),
   def('throwing.aimRangeM', 'Objects', 'Throw aim range (m)', THROWING, 'aimRangeM', 3, 30, 0.5),

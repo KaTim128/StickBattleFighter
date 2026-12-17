@@ -34,6 +34,12 @@ export interface ValidationReport {
 
 type Limit = keyof typeof LIMITS;
 
+/** The limits a multiplier is checked against: the clash fields have their own. */
+function clashBoundOf(k: string): 'clashParry' | 'clashModifier' | 'clashTrait' | 'multiplier' {
+  if (k === 'clashParry' || k === 'clashModifier') return k;
+  return k === 'heavyFists' || k === 'powerfulKicks' || k === 'grapplingExpertise' ? 'clashTrait' : 'multiplier';
+}
+
 export function validateCharacter(id: string, lib: CharacterLibrary): ValidationReport {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -136,8 +142,7 @@ export function validateCharacter(id: string, lib: CharacterLibrary): Validation
       if (stats.objects.liftTimeFactor !== undefined)
         num(`${s}.objects.liftTimeFactor`, stats.objects.liftTimeFactor, 'throwPower');
     }
-    for (const [k, v] of Object.entries(stats.multipliers ?? {}))
-      num(`${s}.multipliers.${k}`, v, k === 'clashParry' ? 'clashParry' : 'multiplier');
+    for (const [k, v] of Object.entries(stats.multipliers ?? {})) num(`${s}.multipliers.${k}`, v, clashBoundOf(k));
   }
 
   // ---- animation profile chain and clips

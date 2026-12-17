@@ -36,6 +36,10 @@ export const STAT_FIELDS: readonly [string, string, number, number, number][] = 
   ['objects.throwPower', 'Throw power', 0, 10, 0.05],
   ['multipliers.clashPower', 'Clash strength (1 = normal, higher wins clashes more)', 0.3, 2, 0.05],
   ['multipliers.clashParry', 'Clash parry bonus (martial art, 0 to 1)', 0, 1, 0.01],
+  ['multipliers.clashModifier', 'Clash custom modifier (added to the clash multiplier)', -0.5, 1, 0.01],
+  ['multipliers.heavyFists', 'Clash trait: Heavy Fists (0 to 1)', 0, 1, 0.01],
+  ['multipliers.powerfulKicks', 'Clash trait: Powerful Kicks (0 to 1)', 0, 1, 0.01],
+  ['multipliers.grapplingExpertise', 'Clash trait: Grappling Expertise (0 to 1)', 0, 1, 0.01],
 ];
 
 /** Melee move fields in Move Config. */

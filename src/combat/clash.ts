@@ -1,4 +1,5 @@
 import { CLASH } from '../data/combat/clash';
+import { CLASH_MODEL } from '../data/combat/clash-model';
 
 /**
  * Punch Clash rules (owner request 11/11/2026). Pure state, no physics or
@@ -12,19 +13,6 @@ import { CLASH } from '../data/combat/clash';
  * Side 'a' is the player, side 'b' the opponent.
  */
 export type ClashSide = 'a' | 'b';
-
-/**
- * How strongly a fighter wins a clash (owner, 26/11/2026), as a multiplier on its mashing: its strength (`clashPower`), its weight (heavier
- * is stronger, lighter weaker, kept between 0.92 and 1.12) and its martial art (`clashParry`: Wing Chun parries clash shots, kung fu and karate
- * help a little). Titan comes out highest at about 1.25, a light plain fighter about 0.95.
- */
-export function clashFactor(def: {
-  readonly multipliers: { readonly clashPower: number; readonly clashParry?: number };
-  readonly body: { readonly massKg: number };
-}): number {
-  const weight = Math.min(1.12, Math.max(0.92, (def.body.massKg / 80) ** 0.2));
-  return def.multipliers.clashPower * weight * (1 + (def.multipliers.clashParry ?? 0));
-}
 
 /** Watches melee contacts for a sustained exchange that should become a clash. */
 export class ClashTrigger {
@@ -62,6 +50,9 @@ export interface ClashResult {
   readonly gap: number;
   readonly powerA: number;
   readonly powerB: number;
+  /** How many times each side tapped (the loser's taps set how much of the finisher it takes: `tappingMitigation`). */
+  readonly tapsA: number;
+  readonly tapsB: number;
 }
 
 export interface ClashStep {
@@ -72,16 +63,23 @@ export interface ClashStep {
 }
 
 /** Decide a finished clash (exported for tests). */
-export function decideClash(powerA: number, powerB: number): ClashResult {
+export function decideClash(powerA: number, powerB: number, tapsA = 0, tapsB = 0): ClashResult {
   const top = Math.max(powerA, powerB);
   const gap = top > 0 ? Math.abs(powerA - powerB) / top : 0;
   const winner = gap <= CLASH.tieFraction ? null : powerA > powerB ? 'a' : 'b';
-  return { winner, gap, powerA, powerB };
+  return { winner, gap, powerA, powerB, tapsA, tapsB };
+}
+
+/** One beat's tapping rhythm: 1 +/- the jitter (0.75..1.25 by default), from a 0..1 random number. */
+function rhythm(r: number): number {
+  return 1 + (2 * r - 1) * CLASH_MODEL.rhythmJitter;
 }
 
 export class PunchClash {
   powerA = 0;
   powerB = 0;
+  tapsA = 0;
+  tapsB = 0;
   phase: ClashPhase = 'intro';
   /** Seconds since the clash started (intro included). */
   t = 0;
@@ -124,8 +122,13 @@ export class PunchClash {
   /** A mash press from a side (only counts while mashing). */
   press(side: ClashSide, weight = 1): void {
     if (this.phase !== 'mash') return;
-    if (side === 'a') this.powerA += weight;
-    else this.powerB += weight;
+    if (side === 'a') {
+      this.powerA += weight;
+      this.tapsA++;
+    } else {
+      this.powerB += weight;
+      this.tapsB++;
+    }
   }
 
   update(dtS: number): ClashStep {
@@ -136,19 +139,21 @@ export class PunchClash {
       this.phase = 'mash';
     }
     // The opponent mashes in an uneven human-like rhythm, a little faster at the end.
-    const rate = this.opponentRate * (0.75 + this.random() * 0.5) * (this.final ? 1.15 : 1);
+    const rate = this.opponentRate * rhythm(this.random()) * (this.final ? 1.15 : 1);
     this.aiAcc += rate * dtS;
     while (this.aiAcc >= 1) {
       this.aiAcc -= 1;
       this.powerB++;
+      this.tapsB++;
     }
     // Side A mashes the same way when the AI plays it (owner, 13/11/2026: in a watched battle
     // both fighters fight back in a clash).
     if (this.aiRateA !== null) {
-      this.aiAccA += this.aiRateA * (0.75 + this.random() * 0.5) * (this.final ? 1.15 : 1) * dtS;
+      this.aiAccA += this.aiRateA * rhythm(this.random()) * (this.final ? 1.15 : 1) * dtS;
       while (this.aiAccA >= 1) {
         this.aiAccA -= 1;
         this.powerA++;
+        this.tapsA++;
       }
     }
     // The exchange speeds up through the clash and spikes in the final stretch.
@@ -164,7 +169,7 @@ export class PunchClash {
     }
     if (this.t >= CLASH.introS + CLASH.mashS) {
       this.phase = 'done';
-      this.result = decideClash(this.powerA, this.powerB);
+      this.result = decideClash(this.powerA, this.powerB, this.tapsA, this.tapsB);
       return { exchanges, result: this.result };
     }
     return { exchanges, result: null };

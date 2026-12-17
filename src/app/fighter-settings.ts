@@ -369,6 +369,24 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       return [];
     },
 
+    setStat(id, path, value) {
+      const char = base.characters[id];
+      if (!char) return [`Unknown fighter ${id}.`];
+      if (!Number.isFinite(value)) return ['That is not a number.'];
+      const was = getPath(base.stats[char.profiles.stats], path);
+      const current = loadOverrides()[id] ?? {};
+      const stats: Record<string, number> = { ...(current.stats ?? {}) };
+      if (value === was || (was === undefined && value === 0)) delete stats[path];
+      else stats[path] = value;
+      const override: FighterOverride = { ...current, stats };
+      if (Object.keys(stats).length === 0) delete (override as { stats?: unknown }).stats;
+      const errors = checkOverride(base, id, override);
+      if (errors.length > 0) return errors;
+      saveOverride(id, Object.keys(override).length ? override : null);
+      onSaved(id);
+      return [];
+    },
+
     fieldFor: (problem) => fieldOfProblem.get(problem) ?? null,
 
     reset(id) {

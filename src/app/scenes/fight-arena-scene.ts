@@ -80,7 +80,7 @@ import {
   hitCapsule,
   touchReachM,
 } from '../../combat/attacks';
-import { clashFactor } from '../../combat/clash';
+import { clashFactor } from '../../combat/clash-model';
 import {
   type Combatant,
   type CombatState,

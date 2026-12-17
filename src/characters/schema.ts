@@ -240,6 +240,12 @@ export interface StatsProfile {
      * little (0.06). Adds to the clash factor; default 0.
      */
     readonly clashParry?: number;
+    /** Custom clash modifier (Clash Admin Panel, 17/12/2026): added to the clash multiplier, may be negative. Default 0. */
+    readonly clashModifier?: number;
+    /** Special clash traits (0 or more, default 0): Heavy Fists, Powerful Kicks and Grappling Expertise count by the kind of clash. */
+    readonly heavyFists?: number;
+    readonly powerfulKicks?: number;
+    readonly grapplingExpertise?: number;
     readonly specialCharge: number;
   };
   /** 0..1: shortens hit stun. */
@@ -533,6 +539,8 @@ export const LIMITS = {
   hitStunResistance: [0, 0.9],
   multiplier: [0.1, 5],
   clashParry: [0, 1],
+  clashModifier: [-0.5, 1],
+  clashTrait: [0, 1],
   moveTimeS: [0.01, 3],
   moveRecoveryS: [0, 3],
   cancelAt: [0, 1],

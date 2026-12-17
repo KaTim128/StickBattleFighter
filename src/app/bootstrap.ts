@@ -31,7 +31,7 @@ import { kitWithOverrides, useLocalConfig, withOverrides } from '../characters/o
 import { resolveCharacter } from '../characters/resolve';
 import { adminCharacters, playableFighters } from '../characters/roster';
 import type { CharacterDefinition, CharacterLibrary } from '../characters/schema';
-import { clashFactor } from '../combat/clash';
+import { clashFactor } from '../combat/clash-model';
 import { clashEntry, rankClash } from '../combat/clash-ranking';
 import { dodgeCooldownFor } from '../combat/combatant';
 import { ConfigStore } from '../config/config-store';
@@ -1451,6 +1451,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         })),
       };
     },
+    clashFighter: (id) => {
+      try {
+        return loadCharacter(id, tunedLibrary()).def;
+      } catch {
+        return null;
+      }
+    },
+    setClashStat: (id, path, value) => fighterHost.setStat?.(id, path, value) ?? ['Not available.'],
     clashRanking: () =>
       rankClash(playableFighters(tunedLibrary()).map((c) => clashEntry(loadCharacter(c.id, tunedLibrary()).def))).map(
         (e) => ({

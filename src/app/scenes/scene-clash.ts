@@ -1,5 +1,6 @@
 import type { CameraFocus } from '../../camera/follow-camera';
 import { type ClashResult, type ClashSide, ClashTrigger, PunchClash } from '../../combat/clash';
+import { clashDamage } from '../../combat/clash-model';
 import { CLASH, scaleBy } from '../../data/combat/clash';
 import { IMPACTS, type ImpactProfile } from '../../data/combat/impacts';
 import type { FighterEntity } from './fighter-entity';
@@ -324,7 +325,7 @@ export class SceneClash {
     // The winner's ClashFinisher animation (from its Animation Profile).
     winner.scriptedAttack = { clip: winner.strikeClip('ClashFinisher'), timing: FINISHER_TIMING, t: 0 };
     this.host.finisher(winner, loser, {
-      damage: scaleBy(CLASH.finishDamage, g),
+      damage: clashDamage(g, result.winner === 'a' ? result.tapsB : result.tapsA),
       knockbackMps: scaleBy(CLASH.finishKnockbackMps, g),
       profile,
     });

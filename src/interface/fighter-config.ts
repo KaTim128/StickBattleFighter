@@ -54,6 +54,8 @@ export interface FighterConfigHost {
   save(fighterId: string, values: Readonly<Record<string, string | number | boolean>>): readonly string[];
   /** The key of the field a message from `save` is about, when the host knows it exactly (otherwise the panel matches the message to a field). */
   fieldFor?(problem: string): string | null;
+  /** Set one stat of a fighter (a Local Save of just that number, like the Stats tab does); returns what is wrong (empty when saved). */
+  setStat?(fighterId: string, path: string, value: number): readonly string[];
   /** Back to the built-in fighter. */
   reset(fighterId: string): void;
 }
