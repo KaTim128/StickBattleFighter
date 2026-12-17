@@ -29,6 +29,17 @@ export const DEFAULT_FRAMING: FramingOptions = {
   playerMarginM: 1.6,
 };
 
+/**
+ * On a phone the buttons cover the lower right and the HUD the top, so the other fighter is kept well inside the edges (more padding, and a little
+ * more room to pull back) when the two start far apart, as in the Colosseum (owner, 17/12/2026). Close fights still use the closest zoom.
+ */
+export const TOUCH_FRAMING: FramingOptions = {
+  ...DEFAULT_FRAMING,
+  maxShortSideM: 22,
+  maxFrameDistanceM: 26,
+  paddingM: { x: 5.5, y: 4 },
+};
+
 export interface FrameResult {
   x: number;
   y: number;

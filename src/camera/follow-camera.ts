@@ -58,7 +58,8 @@ export class FollowCamera {
   constructor(
     start: Point,
     private readonly bounds: CameraBounds,
-    private readonly framing: FramingOptions = DEFAULT_FRAMING,
+    /** Replaceable at run time: the scene switches to the touch framing while the on-screen buttons are showing. */
+    public framing: FramingOptions = DEFAULT_FRAMING,
     private readonly followRate = 6,
     private readonly zoomRate = 3,
     /** Top camera speed, m/s: big target jumps (knockbacks) glide instead of jolting. */

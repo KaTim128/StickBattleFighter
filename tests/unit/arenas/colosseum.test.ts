@@ -17,7 +17,18 @@ describe('the Colosseum (owner, 25/11/2026)', () => {
     const near = (x: number, y: number, r: number) => Math.hypot(x - C, y - C) < r;
     for (const p of COLOSSEUM.props) expect(near(p.x, p.y, 8)).toBe(false); // the centre stays open for fighting
     for (const s of [COLOSSEUM.playerStart, COLOSSEUM.dummyStart])
-      for (const p of COLOSSEUM.props) expect(Math.hypot(s.x - p.x, s.y - p.y)).toBeGreaterThan(5);
+      for (const p of COLOSSEUM.props) expect(Math.hypot(s.x - p.x, s.y - p.y)).toBeGreaterThan(3); // was 5 m when they started 10 m apart; the wide starts sit nearer the edge, on the clearest line
+  });
+
+  it('starts the two fighters far apart on opposite sides, on one horizontal line, inside the floor (owner, 17/12/2026)', () => {
+    const a = COLOSSEUM.playerStart;
+    const b = COLOSSEUM.dummyStart;
+    expect(a.y).toBe(b.y);
+    expect(a.x).toBeLessThan(C);
+    expect(b.x).toBeGreaterThan(C);
+    expect(b.x - a.x).toBeGreaterThanOrEqual(16); // the old start was 10 m (7.5 m once squared up)
+    expect(COLOSSEUM.fightStartGapM).toBe(b.x - a.x);
+    for (const s of [a, b]) expect(Math.hypot(s.x - C, s.y - C)).toBeLessThan(COLOSSEUM_RADIUS_M - 2);
   });
 
   it('every prop stands inside the ring on the floor, and no two overlap (nothing clips, floats or intersects)', () => {

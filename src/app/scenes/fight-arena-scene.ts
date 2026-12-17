@@ -66,6 +66,7 @@ import { addArenaColliders } from '../../arenas/arena-colliders';
 import { CameraShake } from '../../camera/camera-shake';
 import { fitRectToView } from '../../camera/fit-view';
 import { type CameraView, FollowCamera } from '../../camera/follow-camera';
+import { DEFAULT_FRAMING, TOUCH_FRAMING } from '../../camera/framing';
 import { ParkourCamera } from '../../camera/parkour-camera';
 import { finalAttackSpeed, finalMaxSpeedMps, finalMeleeDamageFactor, finalPower } from '../../characters/final-stats';
 import { BUILT_IN_LIBRARY, DEFAULT_CAST } from '../../characters/library';
@@ -379,9 +380,11 @@ const COUNTDOWN_LEAD_S = 0.3;
 export const COUNTDOWN_STEP_S = 1;
 export const COUNTDOWN_HOLD_S = 0.5;
 /** During the countdown a human fighter may warm up, walking only, within this radius (metres) of where the countdown found them (owner, 17/12/2026). */
-export const WARMUP_RADIUS_M = 1.6;
+export const WARMUP_RADIUS_M = 2.2;
 /** The least clear floor between two warm-up circles, metres (owner, 17/12/2026: the circles keep their distance). */
 export const WARMUP_GAP_M = 0.5;
+/** How long the circles take to dissolve once combat is on, seconds. */
+export const WARMUP_FADE_S = 0.45;
 export const FIGHT_INTRO = {
   threeAtS: COUNTDOWN_LEAD_S,
   twoAtS: COUNTDOWN_LEAD_S + COUNTDOWN_STEP_S,
@@ -545,6 +548,8 @@ export class FightArenaScene implements ArenaScene {
   private view: ArenaView | null = null;
   private overlay: Container | null = null;
   private warmupRing: Graphics | null = null;
+  /** The circles dissolving after the countdown (null when none is showing). */
+  private warmupFade: { leftS: number; rings: { a: { x: number; y: number }; r: number }[] } | null = null;
   /** Validation reports for the fighters in this scene (shown when a character fell back). */
   readonly characters: { readonly player: LoadedCharacter; readonly opponent: LoadedCharacter };
   /** Where this fight's characters come from (summons load from it too). */
@@ -802,7 +807,8 @@ export class FightArenaScene implements ArenaScene {
         const sn = Math.sin(turn);
         const ux = dx * c - dy * sn;
         const uy = dx * sn + dy * c;
-        const at = { x: p.x + ux * FIGHT_START_GAP_M, y: p.y + uy * FIGHT_START_GAP_M };
+        const gap = this.arena.fightStartGapM ?? FIGHT_START_GAP_M;
+        const at = { x: p.x + ux * gap, y: p.y + uy * gap };
         if (!inside(at) || !physics.isFree(at, r)) continue;
         o.placeAt(at);
         break;
@@ -888,7 +894,7 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** The glowing outline of each human's warm-up radius, drawn on the floor while the countdown runs. */
-  private drawWarmupRings(): void {
+  private drawWarmupRings(frameDtS: number): void {
     if (!this.overlay) return;
     if (!this.warmupRing) {
       this.warmupRing = new Graphics();
@@ -897,11 +903,25 @@ export class FightArenaScene implements ArenaScene {
     }
     const g = this.warmupRing;
     g.clear();
-    if (!this.intro || this.match?.spectate) return;
-    const glow = 0.55 + 0.25 * Math.sin(this.intro.t * 5);
-    for (const [f, a] of this.warmupAnchor) {
-      const radius = this.warmupRadiusOf(f);
-      const ring = (r: number) => {
+    // Each circle: [centre, radius, brightness, pulse].
+    const rings: { a: { x: number; y: number }; r: number; k: number }[] = [];
+    let glow = 1;
+    if (this.intro && !this.match?.spectate) {
+      glow = 0.55 + 0.25 * Math.sin(this.intro.t * 5);
+      for (const [f, a] of this.warmupAnchor) rings.push({ a, r: this.warmupRadiusOf(f), k: 1 });
+    } else if (this.warmupFade) {
+      // Dissolving: the light fades and each circle swells a little as it lets go.
+      const fade = this.warmupFade;
+      fade.leftS -= frameDtS;
+      if (fade.leftS <= 0) this.warmupFade = null;
+      else {
+        const t = 1 - fade.leftS / WARMUP_FADE_S;
+        glow = 0.8;
+        for (const q of fade.rings) rings.push({ a: q.a, r: q.r * (1 + 0.25 * t), k: (1 - t) * (1 - t) });
+      }
+    }
+    for (const { a, r, k } of rings) {
+      const ring = () => {
         for (let i = 0; i <= 48; i++) {
           const t = (i / 48) * Math.PI * 2;
           const q = iso(a.x + Math.cos(t) * r, a.y + Math.sin(t) * r);
@@ -910,12 +930,12 @@ export class FightArenaScene implements ArenaScene {
         }
       };
       // A gold glow: a wide soft halo, a gold band and a bright pale-gold core line.
-      ring(radius);
-      g.stroke({ width: 0.24, color: 0xb8780a, alpha: 0.2 * glow });
-      ring(radius);
-      g.stroke({ width: 0.12, color: 0xffc83d, alpha: 0.45 * glow });
-      ring(radius);
-      g.stroke({ width: 0.04, color: 0xfff0b0, alpha: 0.9 * glow });
+      ring();
+      g.stroke({ width: 0.24, color: 0xb8780a, alpha: 0.2 * glow * k });
+      ring();
+      g.stroke({ width: 0.12, color: 0xffc83d, alpha: 0.45 * glow * k });
+      ring();
+      g.stroke({ width: 0.04, color: 0xfff0b0, alpha: 0.9 * glow * k });
     }
   }
 
@@ -1905,6 +1925,12 @@ export class FightArenaScene implements ArenaScene {
       this.holdWarmupRadius();
       if (this.intro.t >= FIGHT_INTRO.combatAtS) {
         this.intro = null;
+        // The circles drop away with a short fade as the restrictions end (see drawWarmupRings).
+        if (!this.match?.spectate)
+          this.warmupFade = {
+            leftS: WARMUP_FADE_S,
+            rings: [...this.warmupAnchor].map(([f, a]) => ({ a, r: this.warmupRadiusOf(f) })),
+          };
         this.warmupAnchor.clear();
         // Nothing pressed during the hold is saved up for the first frame of the fight.
         this.dropPlayerInputs();
@@ -5277,7 +5303,7 @@ export class FightArenaScene implements ArenaScene {
   render(alpha: number, frameDtS: number): void {
     if (!this.view || !this.camera) return;
     const positions = this.fighters.map((f) => this.renderFighter(f, alpha, frameDtS));
-    this.drawWarmupRings();
+    this.drawWarmupRings(frameDtS);
     const me = positions[0] as { x: number; y: number };
     // The camera frames the player and the other fighter; in Zombie Survival, the player and the few zombies closest to them.
     const others = this.course
@@ -5329,6 +5355,10 @@ export class FightArenaScene implements ArenaScene {
     // Frame the player and the dummy (aiming at torsos), then apply impact shake.
     const { width, height } = this.viewport();
     const focus = this.clashes.focus();
+    this.camera.framing =
+      typeof document !== 'undefined' && document.body.classList.contains('touch-mode')
+        ? TOUCH_FRAMING
+        : DEFAULT_FRAMING;
     const cam = this.camera.update(
       iso(me.x, me.y, 0.8),
       others.map((o) => iso(o.x, o.y, 0.8)),

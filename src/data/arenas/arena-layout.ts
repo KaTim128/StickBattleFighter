@@ -17,6 +17,8 @@ export interface ArenaLayout {
   readonly playerStart: { readonly x: number; readonly y: number };
   readonly dummyStart: { readonly x: number; readonly y: number };
   /** 2 vs 2 starts (owner spec 7.3): you and your partner against the two opponents. Absent = beside the normal two. */
+  /** How far apart the two fighters are set down before a fight (metres); absent: the usual short gap. The Colosseum's is large (owner, 17/12/2026). */
+  readonly fightStartGapM?: number;
   readonly squadStarts?: {
     readonly player: { readonly x: number; readonly y: number };
     readonly ally: { readonly x: number; readonly y: number };

@@ -1,7 +1,14 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FightArenaScene, WARMUP_GAP_M, WARMUP_RADIUS_M } from '../../../src/app/scenes/fight-arena-scene';
+import {
+  FIGHT_INTRO,
+  FightArenaScene,
+  WARMUP_FADE_S,
+  WARMUP_GAP_M,
+  WARMUP_RADIUS_M,
+} from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
+import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { OFFICE } from '../../../src/data/arenas/office';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
@@ -137,6 +144,53 @@ describe('warming up during the countdown', () => {
     const reach = Math.hypot(p.x - start.x, p.y - start.y);
     expect(reach).toBeLessThanOrEqual((gap - WARMUP_GAP_M) / 2 + 0.15); // his circle was shrunk to leave the gap
     expect(Math.hypot(o.x - p.x, o.y - p.y)).toBeGreaterThanOrEqual(WARMUP_GAP_M + 0.8 - 0.15); // still clear of the other circle
+    intents.setMove('t', { x: 0, y: 0 });
+    scenes.clear();
+  }, 30_000);
+
+  it('the Colosseum starts them 18 m apart on one horizontal line, a roomier circle each, and the circles dissolve when combat starts', async () => {
+    const intents = new PlayerIntents();
+    const scene = new FightArenaScene(
+      COLOSSEUM,
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'inferno',
+        opponent: 'rampage',
+      },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    scene.startIntro();
+    const run = (sec: number) => {
+      for (let i = 0; i < Math.round(sec / STEP); i++) {
+        scenes.update(STEP);
+        scenes.render(1, STEP);
+      }
+    };
+    const p = scene.playerFighter;
+    const o = scene.dummyFighter;
+    expect(Math.abs(o.y - p.y)).toBeLessThan(0.05); // one horizontal line
+    expect(o.x - p.x).toBeGreaterThan(17); // far apart, on opposite sides of the floor
+    expect(p.aim.x).toBeGreaterThan(0.99); // each faces the other
+    expect(o.aim.x).toBeLessThan(-0.99);
+    expect(WARMUP_RADIUS_M).toBeGreaterThan(2);
+    const ring = (scene as unknown as { warmupRing: { geometry: unknown } | null }).warmupRing;
+    run(0.2);
+    const active = () => (scene as unknown as { warmupFade: unknown }).warmupFade;
+    expect(active()).toBeNull(); // still counting down: the circles are the live ones, not dissolving
+    intents.setMove('t', { x: 1, y: 0 });
+    run(FIGHT_INTRO.combatAtS + 0.05); // the countdown ends and combat is on
+    expect(scene.introState).toBeNull();
+    expect(active()).not.toBeNull(); // the circles are dissolving...
+    run(WARMUP_FADE_S + 0.1);
+    expect(active()).toBeNull(); // ...and gone
+    expect(ring).toBeDefined();
+    const x1 = p.x;
+    run(1.5);
+    expect(p.x - x1).toBeGreaterThan(2.5); // nothing holds him in any more
     intents.setMove('t', { x: 0, y: 0 });
     scenes.clear();
   }, 30_000);

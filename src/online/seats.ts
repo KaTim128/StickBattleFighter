@@ -50,17 +50,17 @@ export function seatStarts(layout: ArenaLayout): readonly [Pos, Pos, Pos, Pos] {
  */
 export const ONLINE_START_GAP_M = 12;
 const ONLINE_STARTS: Readonly<Record<string, { duel: readonly [Pos, Pos]; squad: readonly [Pos, Pos, Pos, Pos] }>> = {
-  // The colosseum is a round floor of radius 15 about (16, 16).
+  // The colosseum is a round floor of radius 15 about (16, 16): the two sides stand 18 m apart on its horizontal line.
   colosseum: {
     duel: [
-      { x: 10, y: 17 },
-      { x: 22, y: 15 },
+      { x: 7, y: 17 },
+      { x: 25, y: 17 },
     ],
     squad: [
-      { x: 10, y: 14.8 },
-      { x: 10, y: 17.2 },
-      { x: 22, y: 14.8 },
-      { x: 22, y: 17.2 },
+      { x: 7, y: 15.8 },
+      { x: 7, y: 18.2 },
+      { x: 25, y: 15.8 },
+      { x: 25, y: 18.2 },
     ],
   },
   // The north aisle for a Duel, the open south bay for a 2 vs 2.

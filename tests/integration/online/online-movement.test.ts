@@ -85,7 +85,7 @@ describe('online movement: everything phone A does shows on the server and on ph
 
     // A's script, by step: what a player does with the stick and buttons.
     const script: [number, () => void][] = [
-      [60, () => A.me.setMove('stick', { x: 0, y: -1 })], // walk away from B (free space)
+      [60, () => A.me.setMove('stick', { x: 1, y: 0 })], // walk toward the middle of the floor (free space; the Colosseum start is now 18 m wide, with the wall behind A)
       [140, () => (A.me.sprint = true)], // sprint
       [200, () => (A.me.sprint = false)],
       [220, () => A.me.setMove('stick', { x: 0, y: 0 })],

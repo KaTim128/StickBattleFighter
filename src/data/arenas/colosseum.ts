@@ -19,8 +19,12 @@ export const COLOSSEUM_WALL_T = 1;
 export const COLOSSEUM_KEEP_OUT_M = 1;
 /** No ruin or crate reaches closer than this to the wall's base, so nobody standing on one is ever level with the wall. */
 export const COLOSSEUM_PROP_CLEARANCE_M = 2.4;
+/** How far each fighter starts from the centre, along the horizontal line through it (so 18 m apart). */
+export const COLOSSEUM_START_OFFSET_M = 9;
 const SIZE = 2 * (COLOSSEUM_RADIUS_M + 1);
 const C = SIZE / 2;
+/** The horizontal line they stand on, a metre south of the centre: the clearest line across the floor (no ruin within 3 m of either spot). */
+export const COLOSSEUM_START_Y = C + 1;
 
 const STONE = 0x8c8f93;
 const STONE_LINE = 0x777a7f;
@@ -188,8 +192,10 @@ export const COLOSSEUM: ArenaLayout = {
   heightM: SIZE,
   wallThicknessM: 0.5,
   props: props(),
-  playerStart: { x: C - 5, y: C + 1.5 },
-  dummyStart: { x: C + 5, y: C - 1.5 },
+  // Opposite sides of the floor on one horizontal line, 18 m apart (owner, 17/12/2026); the same spots are used online (`src/online/seats.ts`).
+  playerStart: { x: C - COLOSSEUM_START_OFFSET_M, y: COLOSSEUM_START_Y },
+  dummyStart: { x: C + COLOSSEUM_START_OFFSET_M, y: COLOSSEUM_START_Y },
+  fightStartGapM: 2 * COLOSSEUM_START_OFFSET_M,
   look: {
     // Dark earth under and outside the wall; the stone floor is the round zone above it.
     background: 0x1b1713,
