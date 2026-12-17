@@ -344,6 +344,33 @@ function newTally(): { damage: number; hits: number; knockdowns: number; firstHi
 const TEAM_TIME_LIMIT_S = 300;
 /** 2 vs 2: the floor ring colours that tell the sides apart. */
 const TEAM_RING_BLUE = 0x3b82f6;
+/** 4 vs 4: how far apart the fighters of one side stand in their line, metres. */
+const FORMATION_SPACING_M = 2.6;
+/**
+ * Where each side's fighters start in a big team fight: a line across each side's start, centred on it, perpendicular to the line between the two starts
+ * (so on the Colosseum's horizontal line they stand one above the other). The first of each side stands on the layout's own start.
+ */
+function formationStarts(
+  arena: ArenaLayout,
+  nLeft: number,
+  nRight: number,
+): { left: { x: number; y: number }[]; right: { x: number; y: number }[] } {
+  const dx = arena.dummyStart.x - arena.playerStart.x;
+  const dy = arena.dummyStart.y - arena.playerStart.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const line = (base: { x: number; y: number }, n: number) => {
+    // The first fighter keeps the start itself; the rest alternate to either side of it.
+    const out: { x: number; y: number }[] = [{ x: base.x, y: base.y }];
+    for (let i = 1; i < n; i++) {
+      const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1) * FORMATION_SPACING_M;
+      out.push({ x: base.x + nx * k, y: base.y + ny * k });
+    }
+    return out;
+  };
+  return { left: line(arena.playerStart, nLeft), right: line(arena.dummyStart, nRight) };
+}
 const TEAM_RING_RED = 0xef4444;
 /** 2 vs 2: how far each side's second fighter starts from the first (m). */
 /** Ability slots the fighter AI may use, in order. */
@@ -599,7 +626,15 @@ export class FightArenaScene implements ArenaScene {
       /** Boss Battle (owner, 17/12/2026): the opponent fights as a boss (larger, red aura, slower, tougher, longer cooldowns); its own definition is untouched. */
       boss?: boolean;
       /** 2 vs 2: the player's AI partner and the opponents' second fighter (needs `match`). */
-      squad?: { ally: string; foe: string };
+      squad?: {
+        ally: string;
+        foe: string;
+        /**
+         * 4 vs 4 (owner, 17/12/2026): more fighters for each side beyond the pair (two more allies and two more foes make four a side). They are AI
+         * fighters like the pair, in the same `squad` list after them, set down in a line across each side's start.
+         */
+        more?: { allies: readonly string[]; foes: readonly string[] };
+      };
       /**
        * Online (TD-188): a second human plays the opponent, through the same player controls on these intents (the server feeds them from the
        * network). Without it the opponent is the AI or the training dummy, as before.
@@ -628,7 +663,19 @@ export class FightArenaScene implements ArenaScene {
     this.characters = { player, opponent };
     // 2 vs 2 shows health only (no stamina strip over the player's head, none in the top HUD).
     // An arena may give four fixed starts for 2 vs 2 (the expanded Office); otherwise the pair stand beside the usual two.
-    const squadStarts = cast.squad && this.match ? arena.squadStarts : undefined;
+    const crowd = cast.squad?.more && this.match ? cast.squad.more : null;
+    const crowdStarts = crowd ? formationStarts(arena, 1 + 1 + crowd.allies.length, 1 + 1 + crowd.foes.length) : null;
+    const squadStarts =
+      cast.squad && this.match
+        ? crowdStarts
+          ? {
+              player: crowdStarts.left[0]!,
+              ally: crowdStarts.left[1]!,
+              foe: crowdStarts.right[0]!,
+              foe2: crowdStarts.right[1]!,
+            }
+          : arena.squadStarts
+        : undefined;
     this.squadStarts = squadStarts !== undefined;
     this.playerFighter = new FighterEntity(
       'player',
@@ -695,6 +742,12 @@ export class FightArenaScene implements ArenaScene {
           cast.loadouts?.foe,
         ),
       );
+      if (crowd && crowdStarts) {
+        for (const [i, id] of crowd.allies.entries())
+          this.squad.push(mk(id, `ally${i + 2}`, crowdStarts.left[i + 2]!, 'player', undefined));
+        for (const [i, id] of crowd.foes.entries())
+          this.squad.push(mk(id, `foe${i + 3}`, crowdStarts.right[i + 2]!, 'opponent', undefined));
+      }
     }
     const scene = this;
     this.clashes = new SceneClash({
@@ -1451,6 +1504,17 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** Top HUD (PRS-10): both fighters, the match clock and the player's last action. */
+  /** 4 vs 4: every fighter's team and health for the roster strip (null in every other fight). */
+  get teamRoster(): { id: string; team: 'player' | 'opponent'; hp: number; ko: boolean }[] | null {
+    if (this.squad.length <= 2) return null;
+    return [this.playerFighter, this.dummyFighter, ...this.squad].map((f) => ({
+      id: f.def.id,
+      team: f.team,
+      hp: f.combatant.hp / Math.max(1, f.combatant.stats.maxHp),
+      ko: f.combatant.isKo,
+    }));
+  }
+
   get topHud(): TopHudState {
     const side = (f: FighterEntity): HudFighter => {
       const c = f.combatant;
@@ -1725,12 +1789,16 @@ export class FightArenaScene implements ArenaScene {
       this.dummyFighter.faceToward(-1, 0);
     }
     // 2 vs 2 (owner, 30/11/2026): blue rings under your side (yours a little stronger), red under the opponents.
+    // 4 vs 4 (owner, 17/12/2026): and a soft team-coloured glow round each body, so eight fighters read at a glance.
     if (this.squad.length > 0)
       for (const f of this.fighters) {
-        if (f.view)
-          f.view.teamRing = {
-            colour: f.team === this.playerFighter.team ? TEAM_RING_BLUE : TEAM_RING_RED,
-            strong: f === this.playerFighter,
+        if (!f.view) continue;
+        const mine = f.team === this.playerFighter.team;
+        f.view.teamRing = { colour: mine ? TEAM_RING_BLUE : TEAM_RING_RED, strong: f === this.playerFighter };
+        if (this.squad.length > 2)
+          f.view.aura = {
+            colour: mine ? TEAM_RING_BLUE : TEAM_RING_RED,
+            strength: f === this.playerFighter ? 0.9 : 0.6,
           };
       }
     if (this.boss && this.dummyFighter.view) this.dummyFighter.view.aura = { colour: BOSS_AURA_COLOUR, strength: 1.4 };
@@ -5315,7 +5383,10 @@ export class FightArenaScene implements ArenaScene {
             .sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))
             .slice(0, 3)
             .filter((p) => Math.hypot(p.x - me.x, p.y - me.y) < 9)
-        : [positions[1] as { x: number; y: number }];
+        : this.squad.length > 2
+          ? // 4 vs 4: everyone still standing is framed, so the whole fight stays in view.
+            positions.slice(1).filter((_, i) => !this.fighters[i + 1]?.combatant.isKo)
+          : [positions[1] as { x: number; y: number }];
 
     for (const door of this.doors) {
       const view = this.view.doors.get(door.spec.id);

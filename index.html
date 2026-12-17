@@ -96,7 +96,37 @@
       }
       .hypno-banner.on { opacity: 1; }
       /* Open Zone: Change Character picker. */
-      .char-picker { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6); }
+      /* 4 vs 4 setup (owner, 17/12/2026): your team (blue) against theirs (red), four a side; compact enough for a phone held sideways. */
+      .fv-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(5, 8, 14, 0.82); }
+      .fv-screen[hidden] { display: none; }
+      .fv-card { width: min(900px, calc(100vw - 16px)); max-height: calc(100vh - 12px); overflow-y: auto; padding: 10px 12px; border-radius: 12px; background: #11161f; border: 2px solid var(--ui-border-gold, #c9a24a); color: #f2f5fa; font: 13px system-ui, sans-serif; display: flex; flex-direction: column; gap: 8px; }
+      .fv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .fv-head h2 { margin: 0 auto 0 0; font: italic 900 20px system-ui, sans-serif; letter-spacing: 0.08em; }
+      .fv-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .fv-col { display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 10px; }
+      .fv-col h3 { margin: 0; font: 800 12px system-ui, sans-serif; letter-spacing: 0.1em; }
+      .fv-col-blue { background: rgba(59, 130, 246, 0.14); box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.55); }
+      .fv-col-red { background: rgba(239, 68, 68, 0.14); box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.55); }
+      .fv-slot { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.25); background: #0b0f16; color: #fff; font: 700 13px system-ui, sans-serif; cursor: pointer; text-align: left; }
+      .fv-slot img { width: 36px; height: 36px; flex: none; }
+      .fv-name { flex: 1; }
+      .fv-tag { padding: 1px 6px; border-radius: 6px; background: #3b82f6; font: 900 10px system-ui, sans-serif; letter-spacing: 0.08em; }
+      .fv-you { border-color: #3b82f6; }
+      .fv-foot { display: flex; gap: 8px; justify-content: flex-end; }
+      .fv-foot .fv-go { min-width: 120px; }
+      /* 4 vs 4 roster (owner, 17/12/2026): a small portrait and health bar per fighter under the main bars, blue left, red right. */
+      .team-roster { position: fixed; top: calc(var(--hud-h, 70px) + 4px); left: 0; right: 0; z-index: 12; display: flex; justify-content: space-between; padding: 0 10px; pointer-events: none; }
+      .team-roster[hidden] { display: none; }
+      .tr-col { display: flex; flex-direction: column; gap: 3px; width: clamp(84px, 14vw, 150px); }
+      .tr-row { display: flex; align-items: center; gap: 5px; padding: 2px 4px; border-radius: 6px; background: rgba(8, 12, 20, 0.6); }
+      .tr-blue .tr-row { box-shadow: inset 2px 0 0 #3b82f6; }
+      .tr-red .tr-row { flex-direction: row-reverse; box-shadow: inset -2px 0 0 #ef4444; }
+      .tr-row img { width: clamp(16px, 3vw, 26px); height: clamp(16px, 3vw, 26px); flex: none; }
+      .tr-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+      .tr-bar { height: 100%; background: #4cd964; }
+      .tr-red .tr-bar { margin-left: auto; }
+      .tr-ko { opacity: 0.35; filter: grayscale(1); }
+      .char-picker { position: fixed; inset: 0; z-index: 64; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6); }
       .char-picker[hidden] { display: none; }
       .cp-card { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; padding: 12px; border-radius: 12px; background: #151a24; border: 1px solid rgba(255, 190, 120, 0.6); color: #f2f5fa; font: 13px system-ui, sans-serif; }
       .cp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }

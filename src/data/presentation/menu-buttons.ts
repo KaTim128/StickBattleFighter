@@ -29,6 +29,10 @@ export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>>
     name: '1 vs 1 Battle',
     text: 'One fight, nothing else. Pick your fighter, then fight one opponent or spectate two fighters on their own.',
   },
+  '4v4': {
+    name: '4 vs 4',
+    text: 'Four fighters a side, blue against red, all eight in the arena at once. Fight beside three AI teammates, or spectate two AI teams. Pick every fighter or randomise.',
+  },
   '3v3': {
     name: 'Tag Team',
     text: 'Pick three from a pool of five and tag-team against an opposing team.',
@@ -71,10 +75,11 @@ export const MENU_BUTTONS: readonly MenuButton[] = [
     id: 'more',
     screen: 'Game Modes',
     title: 'Other Game Modes',
-    text: '2 vs 2, Tag Team, Parkour Challenge, Zombie Survival.',
+    text: '2 vs 2, 4 vs 4, Tag Team, Parkour Challenge, Zombie Survival.',
     imageSlot: 'mode:more',
   },
   on('2v2', 'Other Game Modes'),
+  on('4v4', 'Other Game Modes'),
   on('3v3', 'Other Game Modes'),
   on('parkour', 'Other Game Modes'),
   on('survival', 'Other Game Modes'),

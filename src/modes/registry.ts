@@ -20,6 +20,7 @@ export const MODES: readonly ModeDef[] = [
   { id: 'tournament', title: 'Tournament', category: 'competitive', adminOnly: false },
   { id: 'battle', title: '1 vs 1 Battle', category: 'competitive', adminOnly: false },
   { id: '2v2', title: '2 vs 2', category: 'competitive', adminOnly: false },
+  { id: '4v4', title: '4 vs 4', category: 'competitive', adminOnly: false },
   { id: '3v3', title: 'Tag Team', category: 'competitive', adminOnly: false },
   { id: 'hide-seek', title: 'Hide and Seek Nightmare', category: 'fun', adminOnly: true, page: 'hide-seek' },
   { id: 'parkour', title: 'Parkour Challenge', category: 'fun', adminOnly: false, page: 'parkour' },

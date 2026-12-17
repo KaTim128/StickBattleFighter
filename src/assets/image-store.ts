@@ -15,6 +15,7 @@ export interface ImageSlot {
 export const IMAGE_SLOTS: readonly ImageSlot[] = [
   { id: 'mode:tournament', label: 'Tournament', group: 'Game mode buttons' },
   { id: 'mode:battle', label: '1 vs 1 Battle', group: 'Game mode buttons' },
+  { id: 'mode:4v4', label: '4 vs 4', group: 'Game mode buttons' },
   { id: 'mode:2v2', label: '2 vs 2', group: 'Game mode buttons' },
   { id: 'mode:3v3', label: 'Tag Team', group: 'Game mode buttons' },
   { id: 'mode:more', label: 'Other Game Modes', group: 'Game mode buttons' },

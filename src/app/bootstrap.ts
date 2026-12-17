@@ -80,6 +80,7 @@ import { formatTime, MEDAL_LABEL, RunHud } from '../interface/run-hud';
 import { SettingsPanel } from '../interface/settings-panel';
 import { needsTapToPlay, showTapToPlay } from '../interface/tap-to-play';
 import { TeamHud } from '../interface/team-hud';
+import { TeamRoster } from '../interface/team-roster';
 import { TimeStopVeil } from '../interface/time-stop-veil';
 import { TopHud, UltimateShowcase } from '../interface/top-hud';
 import { TutorialOverlay } from '../interface/tutorial-overlay';
@@ -377,9 +378,19 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       ? { player: teamIds('team'), opponent: teamIds('foes') }
       : null;
   // 2 vs 2 (owner, 30/11/2026): `?mode=2v2&ally=a&foe=b` plays four fighters at once (the opponent is the first foe).
+  // 4 vs 4 (owner, 17/12/2026): `?mode=4v4&character=a&ally=b&allies=c,d&opponent=e&foe=f&foes=g,h[&watch]` is the same fight with two more on each side.
+  const listParam = (key: string): string[] => (params.get(key) ?? '').split(',').filter(Boolean);
+  const fourVsFour =
+    params.get('mode') === '4v4' &&
+    params.get('ally') &&
+    params.get('foe') &&
+    listParam('allies').length === 2 &&
+    listParam('foes').length === 2
+      ? { allies: listParam('allies'), foes: listParam('foes') }
+      : null;
   const squadFight =
-    params.get('mode') === '2v2' && params.get('ally') && params.get('foe')
-      ? { ally: params.get('ally')!, foe: params.get('foe')! }
+    (params.get('mode') === '2v2' || fourVsFour) && params.get('ally') && params.get('foe')
+      ? { ally: params.get('ally')!, foe: params.get('foe')!, ...(fourVsFour ? { more: fourVsFour } : {}) }
       : null;
   // 1 vs 1 Battle (Addendum 2): `?mode=battle&character=a&opponent=b[&watch]` plays exactly one fight (`watch`: both fighters are AI).
   const bossFight = params.get('mode') === 'boss' && !params.has('online');
@@ -701,6 +712,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   ); // after the touch controls: it paints their ability buttons
   const clashHud = new ClashHud(document.body);
   const topHud = new TopHud(document.body);
+  const portraitById = new Map<string, string>();
+  const teamRoster = new TeamRoster(document.body, (id) => portraitById.get(id));
   // Zombie Survival and Parkour: their own pill, objective and banners over the shared fight HUD.
   const runHud = survivalRun || parkourCourse ? new RunHud(document.body) : null;
   runHud?.setObjective(
@@ -1022,6 +1035,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             }
           }
         }
+        teamRoster.update(scene.teamRoster);
         const hud = scene.topHud;
         topHud.update(
           playerName && !scene.match?.spectate
@@ -1203,7 +1217,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   let tutorialFrame: (() => void) | null = null;
   let teamFrame: (() => void) | null = null;
   let onPortraits: ((urls: ReadonlyMap<string, string>) => void) | null = null;
-  const portraitById = new Map<string, string>();
   /** 3 vs 3: a new fight with this team against a fresh random AI team. */
   const goToTeamFight = (team: readonly string[], arena: string, difficulty: string): void => {
     goFullscreen();
@@ -1701,6 +1714,23 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       window.location.search = next.toString();
     },
     startSquad: (setup) => goToSquadFight(setup.fighter, setup.arena, setup.difficulty, setup),
+    startFourVFour: (setup) => {
+      goFullscreen();
+      const next = new URLSearchParams();
+      next.set('mode', '4v4');
+      next.set('character', setup.fighter);
+      next.set('ally', setup.allies[0]);
+      next.set('allies', setup.allies.slice(1).join(','));
+      next.set('opponent', setup.foes[0]);
+      next.set('foe', setup.foes[1]);
+      next.set('foes', setup.foes.slice(2).join(','));
+      if (setup.watch) next.set('watch', '');
+      if (setup.arena !== 'office') next.set('scene', setup.arena);
+      next.set('difficulty', setup.difficulty);
+      if (params.has('mute')) next.set('mute', '');
+      next.set('play', '');
+      window.location.search = next.toString();
+    },
     startTournament: (setup) => {
       goFullscreen();
       const pool = menuFighters().map((f) => ({ fighter: f.id, name: f.name }));
@@ -1813,7 +1843,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       h.className = 'team-title';
       h.textContent = winner === 'player' ? 'VICTORY' : 'DEFEAT';
       const p = document.createElement('p');
-      p.textContent = winner === 'player' ? 'You and your partner won!' : 'Your pair was beaten. Try again.';
+      const watching = params.has('watch');
+      if (fourVsFour && watching) h.textContent = winner === 'player' ? 'BLUE TEAM WINS' : 'RED TEAM WINS';
+      p.textContent = fourVsFour
+        ? watching
+          ? 'The spectated 4 vs 4 is over.'
+          : winner === 'player'
+            ? 'Your team won!'
+            : 'Your team was beaten. Try again.'
+        : winner === 'player'
+          ? 'You and your partner won!'
+          : 'Your pair was beaten. Try again.';
       const row = document.createElement('div');
       row.className = 'fe-row';
       const again = document.createElement('button');
@@ -1821,11 +1861,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       again.className = 'fe-go team-rematch';
       again.textContent = 'Rematch';
       again.addEventListener('click', () =>
-        goToSquadFight(
-          params.get('character') ?? DEFAULT_CAST.player,
-          sceneName,
-          params.get('difficulty') ?? DEFAULT_DIFFICULTY,
-        ),
+        fourVsFour
+          ? window.location.reload() // the same eight again
+          : goToSquadFight(
+              params.get('character') ?? DEFAULT_CAST.player,
+              sceneName,
+              params.get('difficulty') ?? DEFAULT_DIFFICULTY,
+            ),
       );
       const back = document.createElement('button');
       back.type = 'button';

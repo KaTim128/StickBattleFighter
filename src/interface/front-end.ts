@@ -19,6 +19,7 @@ import { abilityIcon } from './ability-icons';
 import { accentColour } from './accent-colour';
 import { type ButtonEditHost, ButtonEditor } from './button-editor';
 import type { FighterSheet, SheetAbility } from './fighter-sheet';
+import { FourVsFourScreen, type FourVsFourSetup } from './four-v-four-setup';
 import type { MenuArena, MenuFighter, MenuOpponent } from './main-menu';
 import { TOURNAMENT_SIZES } from './main-menu';
 import { nameKeypad } from './name-keypad';
@@ -147,6 +148,8 @@ export interface FrontEndOptions {
   startParkour(setup: ParkourSetup): void;
   startTeam(setup: TeamSetup): void;
   /** 2 vs 2: the chosen fighter with a partner against two opponents; the partner and opponents are random unless picked. */
+  /** 4 vs 4: four fighters a side (fight with three AI teammates, or spectate two AI teams); its own page. */
+  startFourVFour(setup: FourVsFourSetup): void;
   startSquad(setup: {
     fighter: string;
     arena: string;
@@ -242,6 +245,7 @@ export class FrontEnd {
           () => this.screens.get(this.screen) ?? null,
         )
       : null;
+    this.fourSetup = new FourVsFourScreen(parent);
     this.root = el('div', 'front-end');
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
@@ -678,6 +682,14 @@ export class FrontEnd {
         image: squadCard,
         go: () => this.openSelect('squad'),
       });
+    if (modeEnabled('4v4'))
+      out.push({
+        id: '4v4',
+        name: '4 vs 4',
+        text: this.lore('mode:4v4:desc', MODE_TEXT['4v4']!.text),
+        image: squadCard, // the 2 vs 2 card art until 4 vs 4 has its own (greybox)
+        go: () => this.openFourVsFour(),
+      });
     if (modeEnabled('3v3'))
       out.push({
         id: '3v3',
@@ -804,6 +816,21 @@ export class FrontEnd {
   /** 3 vs 3: the pool of five on offer, and the player's picks (pool indices, in order). */
   private pool: string[] = [];
   private picks: number[] = [];
+  private readonly fourSetup: FourVsFourScreen;
+
+  /** 4 vs 4 (owner, 17/12/2026): the team setup overlay over the Game Modes screen. */
+  private openFourVsFour(): void {
+    this.fourSetup.open({
+      fighters: this.o.fighters.map((f) => ({ id: f.id, name: this.names.get(f.id) ?? f.name, colour: f.colour })),
+      portraits: this.portraits,
+      arenas: this.arenaList(),
+      difficulties: this.o.difficulties,
+      last: { fighter: this.choice.fighter, arena: this.choice.arena, difficulty: this.choice.difficulty },
+      start: (setup) => this.o.startFourVFour(setup),
+      onOpenChange: () => {},
+    });
+  }
+
   /** The Team screen serves Tag Team (pick three of five) and 2 vs 2 (pick your partner, one of three). */
   private teamFor: 'tag' | 'partner' = 'tag';
   private partnerPool: string[] = [];

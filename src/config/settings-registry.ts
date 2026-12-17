@@ -60,6 +60,7 @@ const MODE_LABELS: Readonly<Record<string, string>> = {
   tournament: 'Tournament',
   battle: '1 vs 1 Battle',
   '2v2': '2 vs 2',
+  '4v4': '4 vs 4',
   '3v3': 'Tag Team',
   'hide-seek': 'Hide and Seek Nightmare',
   parkour: 'Parkour Challenge',
