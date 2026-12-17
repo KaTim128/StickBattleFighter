@@ -7,6 +7,7 @@ export const MODE_ENABLED: Record<string, number> = {
   battle: 1,
   '2v2': 1,
   '4v4': 1,
+  boss: 1,
   '3v3': 1,
   'hide-seek': 1,
   parkour: 1,

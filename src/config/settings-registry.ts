@@ -63,6 +63,7 @@ const MODE_LABELS: Readonly<Record<string, string>> = {
   battle: '1 vs 1 Battle',
   '2v2': '2 vs 2',
   '4v4': '4 vs 4',
+  boss: 'Boss Battle',
   '3v3': 'Tag Team',
   'hide-seek': 'Hide and Seek Nightmare',
   parkour: 'Parkour Challenge',
@@ -72,13 +73,14 @@ const MODE_LABELS: Readonly<Record<string, string>> = {
 /** Each fighter's own boss figures (owner, 17/12/2026): 0 = use the Boss Battle defaults above, anything above 0 replaces that figure for this boss only. */
 const bossOwnSettings = (): SettingDef[] =>
   adminCharacters(BUILT_IN_LIBRARY).flatMap((c) => {
-    const own = (BOSS_OVERRIDES[c.id] ??= {
+    BOSS_OVERRIDES[c.id] ??= {
       sizeMultiplier: 0,
       healthMultiplier: 0,
       speedMultiplier: 0,
       cooldownMultiplier: 0,
       damageMultiplier: 0,
-    });
+    };
+    const own = BOSS_OVERRIDES[c.id]!;
     const g = `Boss: ${c.displayName ?? c.id}`;
     return [
       def(`boss.${c.id}.size`, g, 'Size (0 = default)', own, 'sizeMultiplier', 0, 3, 0.05),

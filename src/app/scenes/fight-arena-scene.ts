@@ -5418,6 +5418,7 @@ export class FightArenaScene implements ArenaScene {
               depth: () => f.view?.root.zIndex ?? 0,
               at: { x: f.x, y: f.y },
               floorM: f.hop.floorM ?? 0,
+              body: f.view.bodyExtentM(),
             },
           ]
         : [],

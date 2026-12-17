@@ -29,6 +29,8 @@ test('every button is listed; one is dragged, resized and reworded live, saved l
     'battle',
     'more',
     '2v2',
+    '4v4',
+    'boss',
     '3v3',
     'parkour',
     'survival',
@@ -37,7 +39,7 @@ test('every button is listed; one is dragged, resized and reworded live, saved l
     'open-zone',
   ])
     await expect(page.locator(`.ac-item[data-button="${id}"]`)).toHaveCount(1);
-  expect(await rows.count()).toBe(10);
+  expect(await rows.count()).toBe(12);
   await expect(page.locator('.ac-item[data-button="tournament"]')).toContainText('Original');
 
   await page.locator('.ac-item[data-button="tournament"] .ac-btn', { hasText: 'Edit on the menu' }).click();

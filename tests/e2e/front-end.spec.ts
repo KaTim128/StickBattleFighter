@@ -95,7 +95,7 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   await expect(modes).not.toContainText(/ladder/i);
   await modes.locator('[data-gm="more"]').click();
   const more = front.locator('[data-screen="more"]');
-  await expect(more.locator('.fe-mode')).toHaveCount(4); // 2 vs 2, Tag Team, Parkour and Zombie Survival; Hide and Seek is admin-only (spec 7.1)
+  await expect(more.locator('.fe-mode')).toHaveCount(6); // 2 vs 2, 4 vs 4, Boss Battle, Tag Team, Parkour and Zombie Survival; Hide and Seek is admin-only (spec 7.1)
   await expect(more.locator('[data-gm="2v2"]')).toContainText('2 vs 2'); // four fighters at once, apart from Tag Team (owner, 30/11/2026)
   await expect(more.locator('[data-gm="3v3"]')).not.toHaveClass(/locked/); // Tag Team is playable (owner, 13/11/2026)
   await expect(more.locator('[data-gm="3v3"]')).toContainText('Tag Team'); // renamed from 3 vs 3 (owner)

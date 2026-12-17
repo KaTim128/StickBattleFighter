@@ -141,16 +141,30 @@ test('1 vs 1 Battle result shows the written victory and defeat lines (plan Phas
   await expect(lines.nth(1)).toHaveText('“Next time.”');
 });
 
-test('Boss Battle: the AI partner picker appears, and the fight starts with the ally beside the player', async ({
+test('Boss Battle: its own selection screen shows the boss figures and a partner slot, and the fight starts with the ally beside the player', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
   test.setTimeout(slow(120_000));
-  await toBattleSelect(page);
-  const select = page.locator('.front-end [data-screen="select"]');
-  await expect(select.locator('[data-bossally]')).toHaveCount(0);
-  await select.locator('[data-battlemode="boss"]').click();
-  await expect(select.locator('[data-bossally]')).toBeVisible();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+    localStorage.setItem('stickman-arena.player-name.v1', 'Katim');
+    localStorage.setItem('stickman-arena.test-hooks', '1'); // exposes the live scene
+  });
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  const front = page.locator('.front-end');
+  await front.locator('[data-nav="modes"]').click();
+  await front.locator('[data-screen="modes"] [data-gm="more"]').click();
+  await front.locator('[data-screen="more"] [data-gm="boss"]').click();
+  const setup = page.locator('.bs-screen');
+  await expect(setup).toBeVisible();
+  await expect(setup.locator('.bs-figures dt')).toHaveText(['Size', 'Health', 'Speed', 'Cooldowns', 'Damage']);
+  await setup.locator('.bs-ally').click();
+  await expect(page.locator('.char-picker:not([hidden])')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(setup.locator('.bs-noally')).toHaveCount(0);
   await page.goto(
     '/?mute&mode=boss&character=inferno&opponent=rampage&ally=necro&scene=colosseum&difficulty=easy&play',
   );

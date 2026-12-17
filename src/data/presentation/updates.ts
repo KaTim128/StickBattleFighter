@@ -1,8 +1,12 @@
 /**
- * What the newest update changed (owner, 12/12/2026: a note at the top left of the main menu says what was updated, so it can be checked in the game). Newest
- * entry first; the menu shows the first one. Plain player-facing sentences, no numbers that belong to the ability data (those are read from it).
+ * What each update changed (owner, 12/12/2026: a note at the top left of the main menu says what was updated, so it can be checked in the game). This file is the
+ * permanent record: every update is its own entry with a unique `id`, newest first, and the menu lists them all (17/12/2026: it used to show only the first one, so
+ * anything added before it was never seen). Add a new entry at the top for each update; never edit or replace an older entry (`updates.test.ts` checks the ids, the
+ * order and that no entry repeats another). Plain player-facing sentences, no numbers that belong to the ability data (those are read from it).
  */
 export interface UpdateNote {
+  /** Stable and unique: what the menu remembers as seen. */
+  readonly id: string;
   /** DD/MM/YYYY. */
   readonly date: string;
   readonly title: string;
@@ -11,6 +15,19 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-17-boss-4v4-walls',
+    date: '17/12/2026',
+    title: 'Boss Battle screen, online 4 vs 4, walls and doors',
+    items: [
+      'Boss Battle has its own screen in Other Game Modes: pick the boss (its size, health, speed, cooldown and damage figures are shown), your fighter, an optional AI partner for a 2 vs 1, the arena and the difficulty.',
+      '4 vs 4 now works online: pick Team A or Team B in the lobby, up to four humans a side, and the computer plays every empty seat.',
+      'Doors now rise to the full height of the wall around them, with no wall built over them, in the office and the house.',
+      "Furniture standing beyond a wall is drawn behind it, hits no longer reach through a wall (a wall that is drawn faded still blocks them), and Aerion's Wind Blade stops the moment he is knocked down.",
+      "Walls now turn see-through only when a fighter's body is really behind them: flames, glows and other effects no longer make a wall fade for someone who is not there.",
+    ],
+  },
+  {
+    id: '2026-12-16-new-fighter-aquaris',
     date: '16/12/2026',
     title: 'New fighter: Aquaris',
     items: [
@@ -31,6 +48,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-16-knockdowns-showstopper-rawa-and-shroud',
     date: '16/12/2026',
     title: 'Knockdowns, Showstopper, Rawa and Shroud',
     items: [
@@ -41,6 +59,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-16-crystal-wall-crystal-longsword-and-rawa',
     date: '16/12/2026',
     title: 'Crystal Wall, Crystal Longsword and Rawa',
     items: [
@@ -53,6 +72,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-15-titan-s-charge-keeps-going',
     date: '15/12/2026',
     title: "Titan's Charge keeps going",
     items: [
@@ -70,6 +90,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-15-admin-saving-knockdowns-and-rawa',
     date: '15/12/2026',
     title: 'Admin saving, knockdowns and Rawa',
     items: [
@@ -84,6 +105,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-15-aim-throws-brock-and-magix-fixes',
     date: '15/12/2026',
     title: 'Aim, throws, Brock and Magix fixes',
     items: [
@@ -95,6 +117,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-14-brock-mountain-ridge',
     date: '14/12/2026',
     title:
       'Brock: a mountain ridge for Ground Step, a mountain Ground Wall, smooth cannon rocks and a pulling ultimate',
@@ -106,6 +129,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-14-brock-a-ground-wall-that-launches-and-gr',
     date: '14/12/2026',
     title: 'Brock: a Ground Wall that launches and Ground Cannons that collapse when he is hit',
     items: [
@@ -117,6 +141,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-14-better-laser-pylons-aimable-siege-protoc',
     date: '14/12/2026',
     title: 'Better Laser Pylons, aimable Siege Protocol, tidier admin, fresher tournaments',
     items: [
@@ -129,6 +154,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-laser-pylons-attack-drone-steadier-house',
     date: '13/12/2026',
     title: 'Laser Pylons, Attack Drone, steadier house walls',
     items: [
@@ -139,6 +165,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-knockdowns-stop-abilities-clashes-fought',
     date: '13/12/2026',
     title: 'Knockdowns stop abilities, clashes fought your way',
     items: [
@@ -149,6 +176,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-parkour-you-can-read-a-better-keypad',
     date: '13/12/2026',
     title: 'Parkour you can read, a better keypad',
     items: [
@@ -159,6 +187,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-customisable-menu-buttons',
     date: '13/12/2026',
     title: 'Customisable menu buttons',
     items: [
@@ -168,6 +197,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-stacey-and-the-game-s-own-pop-ups',
     date: '13/12/2026',
     title: "Stacey and the game's own pop-ups",
     items: [
@@ -178,6 +208,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-admin-panel-redesign',
     date: '13/12/2026',
     title: 'Admin Panel redesign',
     items: [
@@ -187,6 +218,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-countdown-and-spectating',
     date: '13/12/2026',
     title: 'Countdown and spectating',
     items: [
@@ -196,6 +228,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-aerion-gust-impact',
     date: '13/12/2026',
     title: 'Aerion: Gust Impact',
     items: [
@@ -205,6 +238,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-geargrind-repulsion-blaster-siege-protoc',
     date: '13/12/2026',
     title: 'Geargrind: Repulsion Blaster, Siege Protocol, Drone Squadron; Brock quake',
     items: [
@@ -216,6 +250,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-new-fighter-stacey-the-ex',
     date: '13/12/2026',
     title: 'New fighter: Stacey the Ex',
     items: [
@@ -227,6 +262,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-chronos-time-snare-chrono-slash-copies-t',
     date: '13/12/2026',
     title: 'Chronos: Time Snare, Chrono Slash copies, true Rewind',
     items: [
@@ -238,6 +274,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-13-ground-wall-pushes-furniture-rockier-sto',
     date: '13/12/2026',
     title: 'Ground Wall pushes furniture; rockier stone',
     items: [
@@ -247,6 +284,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-12-brock-kung-fu-style',
     date: '12/12/2026',
     title: 'Brock kung-fu style',
     items: [
@@ -255,6 +293,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-12-ground-step-shatterwave-minions-dissonan',
     date: '12/12/2026',
     title: 'Ground Step, Shatterwave, minions, Dissonance',
     items: [
@@ -266,6 +305,7 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-12-brock-gutrot-house',
     date: '12/12/2026',
     title: 'Brock, Gutrot, House',
     items: [

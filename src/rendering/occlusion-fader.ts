@@ -45,6 +45,11 @@ export interface Viewer {
   readonly at?: { readonly x: number; readonly y: number };
   /** Height of the floor it stands on (on top of a bookshelf, say), metres. */
   readonly floorM?: number;
+  /**
+   * The body's own size (half width, height, lift off the floor, metres). With it the viewer's box is the body at the node's feet, so an effect drawn on or
+   * round the figure (flames, glow, a beam) never widens what a wall must not cover (owner, 17/12/2026). Without it the node's drawn bounds are used.
+   */
+  readonly body?: { readonly halfW: number; readonly heightM: number; readonly liftM: number };
 }
 
 interface Box {
@@ -120,7 +125,10 @@ export class OcclusionFader {
     const boxes = viewers
       .filter((v) => v.node.visible && v.node.alpha > 0.05)
       .map((v) => ({
-        box: grown(inset(placed(v.node, v.node.getLocalBounds()), 0.08), this.options.grow ?? 0),
+        box: grown(
+          v.body ? bodyBox(v.node, v.body) : inset(placed(v.node, v.node.getLocalBounds()), 0.08),
+          this.options.grow ?? 0,
+        ),
         depth: v.depth(),
         at: v.at,
         floorM: v.floorM ?? 0,
@@ -219,6 +227,13 @@ function placed(node: Container, local: Box): Box {
   const y0 = oy + local.minY * sy;
   const y1 = oy + local.maxY * sy;
   return { minX: Math.min(x0, x1), maxX: Math.max(x0, x1), minY: Math.min(y0, y1), maxY: Math.max(y0, y1) };
+}
+
+/** The body's box on screen: centred on the node's feet, `halfW` wide each side, from the lifted feet up `heightM` (slightly inset like the drawn-bounds box). */
+function bodyBox(node: Container, body: NonNullable<Viewer['body']>): Box {
+  const w = body.halfW * 0.85;
+  const feet = node.position.y - body.liftM;
+  return { minX: node.position.x - w, maxX: node.position.x + w, minY: feet - body.heightM * 0.95, maxY: feet };
 }
 
 function inset(b: Box, k: number): Box {

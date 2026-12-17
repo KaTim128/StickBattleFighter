@@ -122,4 +122,33 @@ describe('wallHides (a wall only fades for someone it really stands in front of)
     expect(wallHides(wall, at, wallReachM(2.2))).toBe(false);
     expect(wallReachM(2.2)).toBeCloseTo(3.11, 2);
   });
+
+  /** Owner, 17/12/2026: walls faded for people who were not behind them, because flames, glows and beams drawn on a figure widened its box. */
+  it('with the body given, an effect drawn round the figure does not make a wall fade; the body itself still does', () => {
+    const at = { x: 10, y: 10 };
+    const wallRect = { x0: 10.5, y0: 10.5, x1: 11, y1: 11 }; // south-east of him, in reach
+    const person = new Container();
+    person.addChild(new Graphics().rect(-0.4, -1.8, 0.8, 1.8).fill(0xffffff)); // the body
+    person.addChild(new Graphics().rect(-300, -300, 600, 300).fill(0xff8800)); // a huge glow
+    person.zIndex = 5;
+    const body = { halfW: 0.5, heightM: 1.9, liftM: 0 };
+    const clear = (): { wall: Container; fader: OcclusionFader } => {
+      const fader = new OcclusionFader();
+      const wall = box(100, -100, 60, 100, 10); // beside him on screen: only the glow reaches it
+      fader.add(wall, undefined, wallRect);
+      return { wall, fader };
+    };
+    const drawn = clear();
+    for (let i = 0; i < 20; i++) drawn.fader.update([{ node: person, depth: () => 5, at }], 0.05);
+    expect(drawn.wall.alpha).toBeCloseTo(OCCLUDED_ALPHA, 2); // the old behaviour: the glow counted as body
+    const tight = clear();
+    for (let i = 0; i < 20; i++) tight.fader.update([{ node: person, depth: () => 5, at, body }], 0.05);
+    expect(tight.wall.alpha).toBe(1);
+    // The same body really behind a wall still fades it.
+    const fader = new OcclusionFader();
+    const cover = box(-30, -120, 60, 130, 10);
+    fader.add(cover, undefined, wallRect);
+    for (let i = 0; i < 20; i++) fader.update([{ node: person, depth: () => 5, at, body }], 0.05);
+    expect(cover.alpha).toBeCloseTo(OCCLUDED_ALPHA, 2);
+  });
 });

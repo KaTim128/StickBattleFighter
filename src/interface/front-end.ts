@@ -9,7 +9,7 @@ import type { NormalSlot } from '../abilities/loadout';
 import { images, pictureFor, registerBuiltIn } from '../assets/image-store';
 import { displayedRating, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { layoutOf, MODE_TEXT } from '../data/presentation/menu-buttons';
-import { LATEST_UPDATE } from '../data/presentation/updates';
+import { LATEST_UPDATE, UPDATES } from '../data/presentation/updates';
 import { MODES, modeEnabled, visibleModes } from '../modes/registry';
 import { draftPool } from '../modes/team/team-battle';
 import type { OnlineFightInfo } from '../online/online-client';
@@ -17,6 +17,7 @@ import type { NameCheck } from '../progression/player-name';
 import { nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
 import { abilityIcon } from './ability-icons';
 import { accentColour } from './accent-colour';
+import { BossScreen, type BossSetup } from './boss-setup';
 import { type ButtonEditHost, ButtonEditor } from './button-editor';
 import type { FighterSheet, SheetAbility } from './fighter-sheet';
 import { FourVsFourScreen, type FourVsFourSetup } from './four-v-four-setup';
@@ -65,6 +66,27 @@ export interface TeamSetup {
 }
 
 export { MODE_TEXT };
+
+const UPDATES_SEEN_KEY = 'stickman-arena.updates-seen.v1';
+
+/** The ids of the updates already opened on this device (kept across refreshes and visits). */
+function readSeenUpdates(): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(UPDATES_SEEN_KEY) ?? '[]') as unknown;
+    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Every update in the record counts as seen. */
+function markUpdatesSeen(): void {
+  try {
+    localStorage.setItem(UPDATES_SEEN_KEY, JSON.stringify(UPDATES.map((u) => u.id)));
+  } catch {
+    // Storage unavailable: the tag simply shows again next time.
+  }
+}
 
 /** Open Zone (owner, 13/11/2026): try any fighter against the dummy or an AI fighter. */
 export interface PracticeSetup {
@@ -199,10 +221,6 @@ export class FrontEnd {
     size: number;
     opponent: string;
     spectate: boolean;
-    /** Boss Battle: the opponent fights as a boss. */
-    boss: boolean;
-    /** Boss Battle partner ('' = none). */
-    bossAlly: string;
     /** Parkour: the course picked. */
     course: string;
     /** Open Zone: whether AI fighters fight back (owner spec 7.6). */
@@ -237,8 +255,6 @@ export class FrontEnd {
       difficulty: o.difficulties.find((d) => d.id === 'easy')?.id ?? o.initial.difficulty,
       opponent: o.opponents[0]?.id ?? '',
       spectate: false,
-      boss: false,
-      bossAlly: '',
       course: o.courses[0]?.id ?? '',
       fightBack: false, // Open Zone always starts with the OPPONENT switch off (owner, 04/12/2026)
       dummyActive: false,
@@ -251,6 +267,7 @@ export class FrontEnd {
         )
       : null;
     this.fourSetup = new FourVsFourScreen(parent);
+    this.bossSetup = new BossScreen(parent);
     this.root = el('div', 'front-end');
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
@@ -483,17 +500,32 @@ export class FrontEnd {
       this.makeNameEditable(who);
       sec.append(who);
     }
-    // What the newest update changed (owner, 12/12/2026), top left; a small tag, folded until tapped so it never covers the logo or the menu.
+    // What each update changed (owner, 12/12/2026), top left; a small tag, folded until tapped so it never covers the logo or the menu. Every entry of the
+    // record is listed, newest first (owner, 17/12/2026); the ones not yet seen on this device are marked NEW and counted as seen once the list is opened.
+    const seen = readSeenUpdates();
+    const unseen = UPDATES.filter((u) => !seen.has(u.id));
     const note = el('aside', 'fe-updates folded');
     note.dataset.updates = LATEST_UPDATE.date;
-    const head = button('fe-updates-head', '', () => note.classList.toggle('folded'));
+    const head = button('fe-updates-head', '', () => {
+      note.classList.toggle('folded');
+      if (!note.classList.contains('folded')) markUpdatesSeen();
+    });
     head.append(
-      el('span', 'fe-updates-tag', 'UPDATED'),
+      el('span', 'fe-updates-tag', unseen.length > 0 ? 'NEW' : 'UPDATED'),
       el('strong', '', `${LATEST_UPDATE.date} · ${LATEST_UPDATE.title}`),
     );
-    const list = el('ul', 'fe-updates-list');
-    for (const text of LATEST_UPDATE.items) list.append(el('li', '', text));
-    note.append(head, list);
+    const history = el('div', 'fe-updates-history');
+    for (const u of UPDATES) {
+      const entry = el('section', 'fe-update');
+      entry.dataset.updateId = u.id;
+      const title = el('h4', 'fe-update-title', `${u.date} · ${u.title}`);
+      if (!seen.has(u.id)) title.append(el('span', 'fe-update-new', 'NEW'));
+      const list = el('ul', 'fe-updates-list');
+      for (const text of u.items) list.append(el('li', '', text));
+      entry.append(title, list);
+      history.append(entry);
+    }
+    note.append(head, history);
     sec.append(note);
     sec.prepend(art, embers);
   }
@@ -695,6 +727,14 @@ export class FrontEnd {
         image: squadCard, // the 2 vs 2 card art until 4 vs 4 has its own (greybox)
         go: () => this.openFourVsFour(),
       });
+    if (modeEnabled('boss'))
+      out.push({
+        id: 'boss',
+        name: 'Boss Battle',
+        text: this.lore('mode:boss:desc', MODE_TEXT.boss!.text),
+        image: squadCard, // greybox card art until Boss Battle has its own
+        go: () => this.openBoss(),
+      });
     if (modeEnabled('3v3'))
       out.push({
         id: '3v3',
@@ -822,6 +862,29 @@ export class FrontEnd {
   private pool: string[] = [];
   private picks: number[] = [];
   private readonly fourSetup: FourVsFourScreen;
+  private readonly bossSetup: BossScreen;
+
+  /** Boss Battle (owner, 17/12/2026): its own selection screen over the Game Modes screen; it starts the same battle page as the 1 vs 1 panel did. */
+  private openBoss(): void {
+    this.bossSetup.open({
+      fighters: this.o.fighters.map((f) => ({ id: f.id, name: this.names.get(f.id) ?? f.name, colour: f.colour })),
+      portraits: this.portraits,
+      arenas: this.arenaList(),
+      difficulties: this.o.difficulties,
+      last: { fighter: this.choice.fighter, arena: this.choice.arena, difficulty: this.choice.difficulty },
+      start: (s: BossSetup) =>
+        this.o.startBattle({
+          fighter: s.fighter,
+          opponent: s.boss,
+          arena: s.arena,
+          difficulty: s.difficulty,
+          watch: false,
+          boss: true,
+          ...(s.ally ? { ally: s.ally } : {}),
+        }),
+      onOpenChange: () => {},
+    });
+  }
 
   /** 4 vs 4 (owner, 17/12/2026): the team setup overlay over the Game Modes screen. */
   private openFourVsFour(): void {
@@ -1269,13 +1332,12 @@ export class FrontEnd {
       const modes = [
         { id: 'fight', name: 'Fight' },
         { id: 'watch', name: 'Spectate' },
-        { id: 'boss', name: 'Boss Battle' },
       ];
       const second = el('div', 'fe-battle-second');
       const paintSecond = (): void => {
         second.replaceChildren(
           dropdownField(
-            this.choice.spectate ? 'Second fighter' : this.choice.boss ? 'Boss' : 'Opponent',
+            this.choice.spectate ? 'Second fighter' : 'Opponent',
             'opponent',
             this.o.fighters.map((f) => ({ id: f.id, name: f.name })),
             () => this.choice.opponent,
@@ -1285,29 +1347,15 @@ export class FrontEnd {
             true,
           ),
         );
-        if (this.choice.boss && !this.choice.spectate)
-          second.append(
-            dropdownField(
-              'AI partner',
-              'bossally',
-              [{ id: '', name: 'None (alone)' }, ...this.o.fighters.map((f) => ({ id: f.id, name: f.name }))],
-              () => this.choice.bossAlly,
-              (v) => {
-                this.choice.bossAlly = v;
-              },
-              true,
-            ),
-          );
       };
       bar.append(
         dropdownField(
           'Mode',
           'battlemode',
           modes,
-          () => (this.choice.spectate ? 'watch' : this.choice.boss ? 'boss' : 'fight'),
+          () => (this.choice.spectate ? 'watch' : 'fight'),
           (v) => {
             this.choice.spectate = v === 'watch';
-            this.choice.boss = v === 'boss';
             // Watching the AI play: default to Expert (owner, 08/12/2026); the player can still pick another level.
             const expert = this.o.difficulties.find((d) => d.id === 'expert');
             if (this.choice.spectate && expert && this.choice.difficulty !== expert.id) {
@@ -1419,8 +1467,6 @@ export class FrontEnd {
                     arena: this.choice.arena,
                     difficulty: this.choice.difficulty,
                     watch: this.choice.spectate,
-                    boss: this.choice.boss,
-                    ...(this.choice.boss && this.choice.bossAlly ? { ally: this.choice.bossAlly } : {}),
                   }),
                 )
               : this.selectFor === 'tournament'

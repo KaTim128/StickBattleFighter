@@ -362,6 +362,16 @@ export class StickmanView {
   }
 
   private growth = 1;
+  private liftM = 0;
+
+  /**
+   * The body's own extent for the wall fader (owner, 17/12/2026): half width and height in metres, and how far it is lifted off the floor. Effects (flames,
+   * glows, trails, beams, a long weapon) are deliberately not part of it: they would make a wall fade for someone who is nowhere near behind it.
+   */
+  bodyExtentM(): { halfW: number; heightM: number; liftM: number } {
+    const s = (this.scaled.scale.x + this.scaled.scale.y) / 2;
+    return { halfW: 0.5 * s, heightM: 1.9 * s, liftM: this.liftM };
+  }
   private stretchX = 1;
   private stretchY = 1;
 
@@ -412,6 +422,7 @@ export class StickmanView {
     flashColour = 0xffffff,
     dodge: DodgeLook = {},
   ): void {
+    this.liftM = heightM;
     const solved =
       this.turn > 0
         ? turnSkeleton(solveSkeleton(pose, this.bones), this.bones, this.turn, this.shoulderSpread)
