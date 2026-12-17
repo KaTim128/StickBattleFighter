@@ -140,3 +140,25 @@ test('1 vs 1 Battle result shows the written victory and defeat lines (plan Phas
   await expect(lines.first()).toHaveText('“Too easy.”');
   await expect(lines.nth(1)).toHaveText('“Next time.”');
 });
+
+test('Boss Battle: the AI partner picker appears, and the fight starts with the ally beside the player', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(slow(120_000));
+  await toBattleSelect(page);
+  const select = page.locator('.front-end [data-screen="select"]');
+  await expect(select.locator('[data-bossally]')).toHaveCount(0);
+  await select.locator('[data-battlemode="boss"]').click();
+  await expect(select.locator('[data-bossally]')).toBeVisible();
+  await page.goto(
+    '/?mute&mode=boss&character=inferno&opponent=rampage&ally=necro&scene=colosseum&difficulty=easy&play',
+  );
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  const squad = await page.evaluate(() => {
+    const s = (window as unknown as { __stickmanDebug?: { sceneRef?: { squad: { team: string }[] } } }).__stickmanDebug
+      ?.sceneRef;
+    return s ? s.squad.map((m) => m.team) : null;
+  });
+  expect(squad).toEqual(['player']);
+});

@@ -628,7 +628,8 @@ export class FightArenaScene implements ArenaScene {
       /** 2 vs 2: the player's AI partner and the opponents' second fighter (needs `match`). */
       squad?: {
         ally: string;
-        foe: string;
+        /** The opponents' second fighter; absent in a 2 vs 1 Boss Battle (the player and an AI ally against the boss alone). */
+        foe?: string;
         /**
          * 4 vs 4 (owner, 17/12/2026): more fighters for each side beyond the pair (two more allies and two more foes make four a side). They are AI
          * fighters like the pair, in the same `squad` list after them, set down in a line across each side's start.
@@ -734,14 +735,17 @@ export class FightArenaScene implements ArenaScene {
           'player',
           cast.loadouts?.ally,
         ),
-        mk(
-          cast.squad.foe,
-          'foe2',
-          squadStarts?.foe2 ?? { x: arena.dummyStart.x, y: arena.dummyStart.y - SQUAD_SPREAD_M },
-          'opponent',
-          cast.loadouts?.foe,
-        ),
       );
+      if (cast.squad.foe)
+        this.squad.push(
+          mk(
+            cast.squad.foe,
+            'foe2',
+            squadStarts?.foe2 ?? { x: arena.dummyStart.x, y: arena.dummyStart.y - SQUAD_SPREAD_M },
+            'opponent',
+            cast.loadouts?.foe,
+          ),
+        );
       if (crowd && crowdStarts) {
         for (const [i, id] of crowd.allies.entries())
           this.squad.push(mk(id, `ally${i + 2}`, crowdStarts.left[i + 2]!, 'player', undefined));

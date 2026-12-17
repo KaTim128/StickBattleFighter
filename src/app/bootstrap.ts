@@ -388,10 +388,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     listParam('foes').length === 2
       ? { allies: listParam('allies'), foes: listParam('foes') }
       : null;
+  // Boss Battle with a partner (owner, 17/12/2026): `?mode=boss&ally=<id>` is the player and an AI ally against the boss alone (no second foe).
+  const bossAlly = params.get('mode') === 'boss' && !params.has('online') ? params.get('ally') : null;
   const squadFight =
     (params.get('mode') === '2v2' || fourVsFour) && params.get('ally') && params.get('foe')
       ? { ally: params.get('ally')!, foe: params.get('foe')!, ...(fourVsFour ? { more: fourVsFour } : {}) }
-      : null;
+      : bossAlly
+        ? { ally: bossAlly }
+        : null;
   // 1 vs 1 Battle (Addendum 2): `?mode=battle&character=a&opponent=b[&watch]` plays exactly one fight (`watch`: both fighters are AI).
   const bossFight = params.get('mode') === 'boss' && !params.has('online');
   const battleFight = (params.get('mode') === 'battle' || bossFight) && !params.has('online');
@@ -1709,6 +1713,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (setup.arena !== 'office') next.set('scene', setup.arena);
       next.set('difficulty', setup.difficulty);
       if (setup.watch) next.set('watch', '');
+      if (setup.boss && setup.ally) next.set('ally', setup.ally);
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');
       window.location.search = next.toString();
@@ -1845,15 +1850,20 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const p = document.createElement('p');
       const watching = params.has('watch');
       if (fourVsFour && watching) h.textContent = winner === 'player' ? 'BLUE TEAM WINS' : 'RED TEAM WINS';
-      p.textContent = fourVsFour
-        ? watching
-          ? 'The spectated 4 vs 4 is over.'
+      if (bossAlly) h.textContent = winner === 'player' ? 'BOSS DEFEATED' : 'DEFEAT';
+      p.textContent = bossAlly
+        ? winner === 'player'
+          ? 'You and your partner took the boss down!'
+          : 'The boss won. Try again.'
+        : fourVsFour
+          ? watching
+            ? 'The spectated 4 vs 4 is over.'
+            : winner === 'player'
+              ? 'Your team won!'
+              : 'Your team was beaten. Try again.'
           : winner === 'player'
-            ? 'Your team won!'
-            : 'Your team was beaten. Try again.'
-        : winner === 'player'
-          ? 'You and your partner won!'
-          : 'Your pair was beaten. Try again.';
+            ? 'You and your partner won!'
+            : 'Your pair was beaten. Try again.';
       const row = document.createElement('div');
       row.className = 'fe-row';
       const again = document.createElement('button');
@@ -1861,8 +1871,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       again.className = 'fe-go team-rematch';
       again.textContent = 'Rematch';
       again.addEventListener('click', () =>
-        fourVsFour
-          ? window.location.reload() // the same eight again
+        fourVsFour || bossAlly
+          ? window.location.reload() // the same fighters again
           : goToSquadFight(
               params.get('character') ?? DEFAULT_CAST.player,
               sceneName,

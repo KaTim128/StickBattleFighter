@@ -27,9 +27,23 @@ export const BOSS_RULES: BossRules = {
 /** Red glow around a boss. */
 export const BOSS_AURA_COLOUR = 0xff2a1a;
 
-/** Per-boss exceptions (fighter id to the fields it changes). */
+/**
+ * Per-boss exceptions (fighter id to the fields it changes). A field left at 0 (the administrator's "use the default") inherits `BOSS_RULES`; any
+ * positive value replaces it for that boss only (owner, 17/12/2026: every boss can be tuned on its own).
+ */
 export const BOSS_OVERRIDES: Record<string, Partial<BossRules>> = {};
 
 export function bossRulesFor(id: string): BossRules {
-  return { ...BOSS_RULES, ...(BOSS_OVERRIDES[id] ?? {}) };
+  const own = BOSS_OVERRIDES[id] ?? {};
+  const pick = (k: keyof BossRules): number => {
+    const v = own[k];
+    return typeof v === 'number' && v > 0 ? v : BOSS_RULES[k];
+  };
+  return {
+    sizeMultiplier: pick('sizeMultiplier'),
+    healthMultiplier: pick('healthMultiplier'),
+    speedMultiplier: pick('speedMultiplier'),
+    cooldownMultiplier: pick('cooldownMultiplier'),
+    damageMultiplier: pick('damageMultiplier'),
+  };
 }

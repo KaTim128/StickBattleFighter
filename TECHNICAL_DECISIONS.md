@@ -2292,3 +2292,7 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 **Not done.** Multiplayer 4 vs 4 (the online room is a four-seat model and needs generalising to eight), warm-up circles for the extra fighters (the player and the opponent only), and mode-card art (the 2 vs 2 card is reused as greybox).
 **Protocol.** Unchanged: online never sets `squad.more`, and a 2 vs 2 or 1 vs 1 scene is unchanged.
 **Status.** Accepted, single player.
+
+### TD-300: Boss Battle: partner and per-boss figures (owner 17/12/2026)
+**Decision.** The 2 vs 1 reuses the 2 vs 2 squad machinery: `cast.squad.foe` is now optional, so the squad holds only the player's AI ally and the boss stands alone (the squad logic already filters by team). `BOSS_OVERRIDES` is filled per fighter from the settings registry (`boss.<id>.size|health|speed|cooldown|damage`); a value of 0 inherits `BOSS_RULES`, above 0 replaces it for that boss. Offline only: online never sets `squad` without a foe, so no protocol change.
+**Status.** Accepted. Still open: a dedicated boss selection screen (the boss is picked in the 1 vs 1 Battle panel's Mode → Boss Battle) and online Boss Battle.

@@ -1,3 +1,5 @@
+import { BUILT_IN_LIBRARY } from '../characters/library';
+import { adminCharacters } from '../characters/roster';
 import { CLASH } from '../data/combat/clash';
 import { CLASH_CONTEXTS, CLASH_MODEL, CLASH_STYLES, CLASH_TRAITS } from '../data/combat/clash-model';
 import { ELECTRIC_STUN } from '../data/combat/electric-stun';
@@ -10,7 +12,7 @@ import {
   FINISHER_STYLES,
   FINISHERS,
 } from '../data/finishers/finishers';
-import { BOSS_RULES } from '../data/modes/boss-rules';
+import { BOSS_OVERRIDES, BOSS_RULES } from '../data/modes/boss-rules';
 import { MODE_ENABLED } from '../data/modes/mode-flags';
 import { TOURNAMENT_RULES } from '../data/modes/tournament-rules';
 import { ZOMBIE_RULES } from '../data/modes/zombie-rules';
@@ -66,6 +68,26 @@ const MODE_LABELS: Readonly<Record<string, string>> = {
   parkour: 'Parkour Challenge',
   survival: 'Zombie Survival',
 };
+
+/** Each fighter's own boss figures (owner, 17/12/2026): 0 = use the Boss Battle defaults above, anything above 0 replaces that figure for this boss only. */
+const bossOwnSettings = (): SettingDef[] =>
+  adminCharacters(BUILT_IN_LIBRARY).flatMap((c) => {
+    const own = (BOSS_OVERRIDES[c.id] ??= {
+      sizeMultiplier: 0,
+      healthMultiplier: 0,
+      speedMultiplier: 0,
+      cooldownMultiplier: 0,
+      damageMultiplier: 0,
+    });
+    const g = `Boss: ${c.displayName ?? c.id}`;
+    return [
+      def(`boss.${c.id}.size`, g, 'Size (0 = default)', own, 'sizeMultiplier', 0, 3, 0.05),
+      def(`boss.${c.id}.health`, g, 'Health multiplier (0 = default)', own, 'healthMultiplier', 0, 20, 0.25),
+      def(`boss.${c.id}.speed`, g, 'Speed multiplier (0 = default)', own, 'speedMultiplier', 0, 1.5, 0.05),
+      def(`boss.${c.id}.cooldown`, g, 'Cooldown multiplier (0 = default)', own, 'cooldownMultiplier', 0, 4, 0.1),
+      def(`boss.${c.id}.damage`, g, 'Damage multiplier (0 = default)', own, 'damageMultiplier', 0, 4, 0.05),
+    ];
+  });
 
 /** The Clash model (Clash Admin Panel, 17/12/2026): weight, style, trait, probability, base damage and tapping numbers. */
 const clashModelSettings = (): SettingDef[] => {
@@ -330,6 +352,7 @@ export const SETTINGS: readonly SettingDef[] = [
     0.1,
   ),
   def('boss.damage', 'Boss Battle', 'Boss damage multiplier', BOSS_RULES, 'damageMultiplier', 0.25, 4, 0.05),
+  ...bossOwnSettings(),
   def('throwing.reachM', 'Objects', 'Pick-up reach (m)', THROWING, 'reachM', 0.3, 3, 0.05),
   def('throwing.dropHoldS', 'Objects', 'Hold to put an object down (s)', THROWING, 'dropHoldS', 0.2, 3, 0.05),
   def('throwing.aimRangeM', 'Objects', 'Throw aim range (m)', THROWING, 'aimRangeM', 3, 30, 0.5),

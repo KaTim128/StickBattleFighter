@@ -87,6 +87,8 @@ export interface BattleSetup {
   readonly watch: boolean;
   /** Boss Battle: the opponent fights as a boss. */
   readonly boss?: boolean;
+  /** Boss Battle: an AI partner fights beside the player (2 vs 1); absent = the player faces the boss alone. */
+  readonly ally?: string;
 }
 
 export interface TournamentSetup {
@@ -199,6 +201,8 @@ export class FrontEnd {
     spectate: boolean;
     /** Boss Battle: the opponent fights as a boss. */
     boss: boolean;
+    /** Boss Battle partner ('' = none). */
+    bossAlly: string;
     /** Parkour: the course picked. */
     course: string;
     /** Open Zone: whether AI fighters fight back (owner spec 7.6). */
@@ -234,6 +238,7 @@ export class FrontEnd {
       opponent: o.opponents[0]?.id ?? '',
       spectate: false,
       boss: false,
+      bossAlly: '',
       course: o.courses[0]?.id ?? '',
       fightBack: false, // Open Zone always starts with the OPPONENT switch off (owner, 04/12/2026)
       dummyActive: false,
@@ -1280,6 +1285,19 @@ export class FrontEnd {
             true,
           ),
         );
+        if (this.choice.boss && !this.choice.spectate)
+          second.append(
+            dropdownField(
+              'AI partner',
+              'bossally',
+              [{ id: '', name: 'None (alone)' }, ...this.o.fighters.map((f) => ({ id: f.id, name: f.name }))],
+              () => this.choice.bossAlly,
+              (v) => {
+                this.choice.bossAlly = v;
+              },
+              true,
+            ),
+          );
       };
       bar.append(
         dropdownField(
@@ -1402,6 +1420,7 @@ export class FrontEnd {
                     difficulty: this.choice.difficulty,
                     watch: this.choice.spectate,
                     boss: this.choice.boss,
+                    ...(this.choice.boss && this.choice.bossAlly ? { ally: this.choice.bossAlly } : {}),
                   }),
                 )
               : this.selectFor === 'tournament'

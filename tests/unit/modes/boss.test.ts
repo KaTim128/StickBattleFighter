@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { loadCharacter } from '../../../src/characters/load';
-import { BOSS_RULES } from '../../../src/data/modes/boss-rules';
+import { BOSS_OVERRIDES, BOSS_RULES, bossRulesFor } from '../../../src/data/modes/boss-rules';
 import { bossDef } from '../../../src/modes/boss/boss';
 
 describe('boss definition', () => {
@@ -37,5 +37,17 @@ describe('boss definition', () => {
       expect(b.stats.maxHp).toBeGreaterThan(d.stats.maxHp);
       expect(b.movement.maxSpeedMps).toBeLessThan(d.movement.maxSpeedMps);
     }
+  });
+
+  it('a boss with its own figures uses them, and a 0 inherits the Boss Battle default (owner, 17/12/2026)', () => {
+    const saved = BOSS_OVERRIDES.rampage;
+    BOSS_OVERRIDES.rampage = { healthMultiplier: 7, sizeMultiplier: 0 };
+    const rules = bossRulesFor('rampage');
+    expect(rules.healthMultiplier).toBe(7);
+    expect(rules.sizeMultiplier).toBe(BOSS_RULES.sizeMultiplier);
+    expect(bossDef(base).stats.maxHp).toBe(Math.round(base.stats.maxHp * 7));
+    expect(bossRulesFor('inferno').healthMultiplier).toBe(BOSS_RULES.healthMultiplier);
+    if (saved) BOSS_OVERRIDES.rampage = saved;
+    else delete BOSS_OVERRIDES.rampage;
   });
 });
