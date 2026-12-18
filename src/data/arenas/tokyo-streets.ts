@@ -8,46 +8,63 @@ import type { ArenaLayout } from './arena-layout';
  * stands on the pavements and at the road's edges (vending machines, lamp posts, sign boards, bins, crates, barrels and concrete road barriers, all with
  * collisions); the dressing on the buildings has none.
  */
-export const TOKYO_WIDTH_M = 36;
-export const TOKYO_HEIGHT_M = 20;
+export const TOKYO_WIDTH_M = 56;
+export const TOKYO_HEIGHT_M = 26;
 /** The road's edge on the north and south sides (metres): the pavements are outside it. */
-export const TOKYO_ROAD_NORTH_M = 3.6;
-export const TOKYO_ROAD_SOUTH_M = 16.4;
+export const TOKYO_ROAD_NORTH_M = 4.5;
+export const TOKYO_ROAD_SOUTH_M = 21.5;
 
 const PROPS: readonly PropPlacement[] = [
   // North pavement: the shops' vending machines, signs, bins and planters, and lamp posts on the kerb.
   { kind: 'neon-vending', x: 5, y: 1.1 },
-  { kind: 'neon-vending', x: 14.6, y: 1.1 },
-  { kind: 'phone-booth', x: 22.5, y: 1.4 },
-  { kind: 'neon-vending', x: 30.2, y: 1.1 },
-  { kind: 'bin', x: 9.2, y: 1.0 },
-  { kind: 'bin', x: 26.6, y: 1.0 },
+  { kind: 'neon-vending', x: 15.6, y: 1.1 },
+  { kind: 'phone-booth', x: 23.5, y: 1.4 },
+  { kind: 'neon-vending', x: 34.2, y: 1.1 },
+  { kind: 'phone-booth', x: 44.5, y: 1.4 },
+  { kind: 'neon-vending', x: 51, y: 1.1 },
+  { kind: 'bin', x: 10.2, y: 1.0 },
+  { kind: 'bin', x: 29.6, y: 1.0 },
+  { kind: 'bin', x: 40, y: 1.0 },
   { kind: 'plant', x: 2.4, y: 1.3 },
-  { kind: 'plant', x: 33.6, y: 1.3 },
-  { kind: 'sign-stand', x: 8, y: 2.8 },
-  { kind: 'sign-stand', x: 19, y: 2.8 },
-  { kind: 'sign-stand', x: 28.4, y: 2.8 },
-  { kind: 'street-lamp', x: 11.6, y: 3.3 },
-  { kind: 'street-lamp', x: 31.6, y: 3.3 },
-  // The road's edges: concrete barriers and stacked crates give cover without closing the middle.
-  { kind: 'road-barrier', x: 25, y: 5.6 },
-  { kind: 'road-barrier', x: 11, y: 14.4 },
-  { kind: 'crate', x: 8, y: 6.4 },
-  { kind: 'crate', x: 9.1, y: 6.9 },
-  { kind: 'barrel', x: 27.2, y: 13.8 },
-  { kind: 'barrel', x: 28.3, y: 14.3 },
-  { kind: 'crate', x: 28, y: 6.3 },
-  { kind: 'barrel', x: 8.4, y: 13.6 },
+  { kind: 'plant', x: 19.5, y: 1.3 },
+  { kind: 'plant', x: 53.6, y: 1.3 },
+  { kind: 'sign-stand', x: 8, y: 3.4 },
+  { kind: 'sign-stand', x: 21, y: 3.4 },
+  { kind: 'sign-stand', x: 31.5, y: 3.4 },
+  { kind: 'sign-stand', x: 42, y: 3.4 },
+  { kind: 'sign-stand', x: 49, y: 3.4 },
+  { kind: 'street-lamp', x: 12.6, y: 4.2 },
+  { kind: 'street-lamp', x: 28.6, y: 4.2 },
+  { kind: 'street-lamp', x: 46.6, y: 4.2 },
+  // The road's edges: two parked cars, concrete barriers, stacked crates and barrels give cover without closing the middle.
+  { kind: 'parked-car', x: 20, y: 6.5 },
+  { kind: 'parked-car', x: 40, y: 19.5 },
+  { kind: 'road-barrier', x: 31, y: 7.2 },
+  { kind: 'road-barrier', x: 13, y: 19.2 },
+  { kind: 'road-barrier', x: 48, y: 8.2 },
+  { kind: 'crate', x: 8, y: 7.4 },
+  { kind: 'crate', x: 9.1, y: 7.9 },
+  { kind: 'crate', x: 46, y: 19.8 },
+  { kind: 'crate', x: 47.1, y: 20.3 },
+  { kind: 'barrel', x: 31.2, y: 18.8 },
+  { kind: 'barrel', x: 32.3, y: 19.3 },
+  { kind: 'barrel', x: 6.6, y: 18.5 },
+  { kind: 'barrel', x: 52, y: 7 },
   // South pavement.
-  { kind: 'street-lamp', x: 6.2, y: 16.7 },
-  { kind: 'street-lamp', x: 25.4, y: 16.7 },
-  { kind: 'neon-vending', x: 12, y: 18.9 },
-  { kind: 'neon-vending', x: 31, y: 18.9 },
-  { kind: 'bin', x: 20.6, y: 18.8 },
-  { kind: 'bin', x: 3, y: 18.7 },
-  { kind: 'plant', x: 34, y: 18.4 },
-  { kind: 'sign-stand', x: 16.5, y: 17.4 },
-  { kind: 'sign-stand', x: 33, y: 17.2 },
+  { kind: 'street-lamp', x: 7.2, y: 21.8 },
+  { kind: 'street-lamp', x: 26.4, y: 21.8 },
+  { kind: 'street-lamp', x: 48.2, y: 21.8 },
+  { kind: 'neon-vending', x: 13, y: 24.8 },
+  { kind: 'neon-vending', x: 34.5, y: 24.8 },
+  { kind: 'neon-vending', x: 51, y: 24.8 },
+  { kind: 'bin', x: 21.6, y: 24.7 },
+  { kind: 'bin', x: 3, y: 24.6 },
+  { kind: 'bin', x: 43, y: 24.7 },
+  { kind: 'plant', x: 54, y: 24.4 },
+  { kind: 'plant', x: 17.5, y: 24.6 },
+  { kind: 'sign-stand', x: 17, y: 22.9 },
+  { kind: 'sign-stand', x: 38.5, y: 22.9 },
+  { kind: 'sign-stand', x: 54, y: 22.8 },
 ];
 
 export const TOKYO_STREETS: ArenaLayout = {
@@ -57,9 +74,9 @@ export const TOKYO_STREETS: ArenaLayout = {
   heightM: TOKYO_HEIGHT_M,
   wallThicknessM: 0.5,
   props: PROPS,
-  // The two start on the open road, ten metres apart, clear of every prop.
-  playerStart: { x: 13, y: 10 },
-  dummyStart: { x: 23, y: 10 },
+  // The two start on the open road, twelve metres apart, clear of every prop.
+  playerStart: { x: 22, y: 13 },
+  dummyStart: { x: 34, y: 13 },
   look: {
     background: 0x06041a,
     floor: 0x120f1f,

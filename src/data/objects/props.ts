@@ -51,9 +51,45 @@ export interface PropKind {
    * whatever they weigh (owner, 25/11/2026: pillars and the like can be carried). The throw stays capped by `THROWING`.
    */
   readonly carriable?: boolean;
+  /** At zero durability it becomes a standing wreck instead of breaking into pieces and vanishing (a car). */
+  readonly wrecks?: boolean;
+  /** Fire that takes hold keeps burning until it explodes (`CAR_EXPLOSION`); a blow never ignites one that is already a dead wreck. */
+  readonly explosive?: boolean;
 }
 
+/**
+ * A burning car's end (owner, 18/12/2026): the fire runs for `fuseS`, then the car explodes once. Everything standing within `radiusM` is hurt by `maxDamage`
+ * at the centre down to `minDamage` at the edge, and thrown away from it at `maxKnockbackMps` down to `minKnockbackMps`. Fighters only: one blast, one
+ * application each, because the car can explode only once.
+ */
+export const CAR_EXPLOSION = {
+  fuseS: 6,
+  radiusM: 5.5,
+  maxDamage: 260,
+  minDamage: 45,
+  maxKnockbackMps: 12,
+  minKnockbackMps: 3.5,
+  /** Furniture in the blast loses this much durability at the centre (falling off with distance too). */
+  propDamage: 160,
+} as const;
+
 export const PROP_KINDS = {
+  'parked-car': {
+    climbable: true,
+    label: 'Parked car',
+    w: 4.4,
+    d: 1.9,
+    h: 1.5,
+    solid: true,
+    material: 'metal',
+    massKg: 1300,
+    durability: 420, // metal takes 45 % of a blow (MATERIAL_TOUGHNESS), so about 930 raw damage
+    movable: true,
+    throwable: false,
+    carriable: true, // only the fighters strong enough to lift furniture (liftsFurniture) can carry it
+    wrecks: true,
+    explosive: true,
+  },
   pillar: {
     climbable: true,
     label: 'Pillar',

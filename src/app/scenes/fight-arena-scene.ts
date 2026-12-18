@@ -115,9 +115,9 @@ import {
 } from '../../data/finishers/finishers';
 import { BOSS_AURA_COLOUR, BOSS_TRAITS, bossTraitsFor } from '../../data/modes/boss-rules';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
-import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
+import { CAR_EXPLOSION, footprint, type Material, PROP_KINDS } from '../../data/objects/props';
 import { throwDamage, throwKnocksDown } from '../../data/objects/throw-damage';
-import type { ArenaProp, PropSnap } from '../../environment/arena-props';
+import type { ArenaProp, PropBlast, PropSnap } from '../../environment/arena-props';
 import { ArenaProps, type PropState } from '../../environment/arena-props';
 import { BreakableDoor, circleTouchesRect } from '../../environment/breakable-door';
 import { BreakableWalls } from '../../environment/breakable-wall';
@@ -140,7 +140,7 @@ import { DebrisView } from '../../rendering/debris-view';
 import { wipe } from '../../rendering/graphics-wipe';
 import { OcclusionFader } from '../../rendering/occlusion-fader';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
-import { tallestPropM } from '../../rendering/prop-view';
+import { carAnimator, tallestPropM } from '../../rendering/prop-view';
 import type { DodgeLook } from '../../rendering/stickman-view';
 import { drawWallDamage } from '../../rendering/wall-damage';
 import { BackWallDepth, type PropPiece, type WallRect } from '../../rendering/wall-occlusion';
@@ -1172,6 +1172,7 @@ export class FightArenaScene implements ArenaScene {
 
   applyOnlineState(view: OnlineView, stepS: number): void {
     this.onlineClient = true;
+    if (this.props) this.props.replica = true; // the server decides wrecks and explosions; this phone draws them when told
     // The countdown runs on the server's clock: combat unlocks here when it does there.
     if (this.intro?.serverClock) this.intro.t = view.timeS;
     // Tag Team: bring in the teammates the server has in the arena and take every member's health before anything else (a tag changes who "mine" is).
@@ -2088,6 +2089,7 @@ export class FightArenaScene implements ArenaScene {
       this.stepLevitations(stepS);
       this.checkThrownHits();
       this.props?.update(stepS);
+      for (const blast of this.props?.drainBlasts() ?? []) this.carBlast(blast);
     }
     this.propFeedback();
 
@@ -5634,9 +5636,55 @@ export class FightArenaScene implements ArenaScene {
     }
   }
 
+  /**
+   * A car explodes (server or single player; a phone only draws it): every fighter inside the blast is hurt by how close they stood and thrown away from the
+   * centre, once. The blast is credited to whoever set the car alight; with no one to blame it counts against the victim itself, like a thrown prop.
+   */
+  private carBlast(b: PropBlast): void {
+    const credit = b.by ? this.fighters.find((f) => f.name === b.by) : undefined;
+    for (const target of this.fighters) {
+      if (target.combatant.isKo || !target.body) continue;
+      const dx = target.x - b.x;
+      const dy = target.y - b.y;
+      const dist = Math.hypot(dx, dy);
+      const reach = b.radiusM + target.def.body.footRadiusM;
+      if (dist > reach) continue;
+      const near = 1 - Math.min(1, dist / reach);
+      const len = dist || 1;
+      this.applyStrike(credit ?? target, target, {
+        damage: Math.round(CAR_EXPLOSION.minDamage + (CAR_EXPLOSION.maxDamage - CAR_EXPLOSION.minDamage) * near),
+        heavy: near > 0.35,
+        knockbackMps:
+          CAR_EXPLOSION.minKnockbackMps + (CAR_EXPLOSION.maxKnockbackMps - CAR_EXPLOSION.minKnockbackMps) * near,
+        dir: dist < 0.05 ? { x: 0, y: 1 } : { x: dx / len, y: dy / len },
+        melee: false,
+        impact: near > 0.35 ? 'knuckle-heavy' : 'knuckle-light',
+        sure: true, // a blast cannot be dodged or guarded
+        unblockable: true,
+        burn: near > 0.5 ? THROWN_FIRE_BURN : undefined,
+      });
+    }
+  }
+
   /** Furniture sounds and particles by material: splinters and sawdust, sparks off steel, glints off glass. */
   private propFeedback(): void {
     for (const e of this.props?.drainEvents() ?? []) {
+      if (e.kind === 'wreck' || e.kind === 'explode') {
+        // A car gives up (panels, glass and a crunch) or blows up (a fireball, a boom and a shaking screen); the effects go through the ability effects so a
+        // phone and the server draw the same thing.
+        this.abilities?.emit({
+          kind: 'impact',
+          ability: 'prop-car',
+          vfx: e.kind === 'explode' ? 'car-explosion' : 'car-wreck',
+          sfx: e.kind === 'explode' ? 'bomb-blast' : 'break-metal',
+          x: e.x,
+          y: e.y,
+          radiusM: e.kind === 'explode' ? e.sizeM : 1.8,
+        });
+        if (e.kind === 'explode') this.queueSound('fireball-boom', 1.2);
+        else this.queueSound('break-glass', 1);
+        continue;
+      }
       if (e.kind === 'break' && e.prop === 'fire-extinguisher') {
         // A burst extinguisher: a hiss and a big white cloud of foam (Phase 7).
         this.queueSound('foam-burst', 1);
@@ -5695,6 +5743,16 @@ export class FightArenaScene implements ArenaScene {
       const pose = prop.pose;
       const at = iso(pose.x, pose.y);
       node.position.set(at.x, at.y);
+      carAnimator(node)?.(
+        {
+          hpFraction: prop.hp === null || !prop.kind.durability ? 1 : prop.hp / prop.kind.durability,
+          wrecked: prop.wrecked,
+          exploded: prop.exploded,
+          burning: prop.burnS > 0,
+          fuse: prop.fuseRatio,
+        },
+        this.simTimeS,
+      );
       // Furniture keeps its upright drawing when it slides (a spin would tilt the whole picture);
       // small loose items still tumble.
       node.rotation = prop.kind.solid ? 0 : pose.angle * 0.3;

@@ -83,6 +83,19 @@ const ONLINE_STARTS: Readonly<Record<string, { duel: readonly [Pos, Pos]; squad:
       { x: 18, y: 18.4 },
     ],
   },
+  // The open road: the two sides face each other across its middle, a car's length from the nearest parked car.
+  'tokyo-streets': {
+    duel: [
+      { x: 22, y: 13 },
+      { x: 34, y: 13 },
+    ],
+    squad: [
+      { x: 20, y: 11.8 },
+      { x: 20, y: 14.2 },
+      { x: 36, y: 11.8 },
+      { x: 36, y: 14.2 },
+    ],
+  },
   // The open floor of the living room.
   house: {
     duel: [

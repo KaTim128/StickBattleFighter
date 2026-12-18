@@ -2,6 +2,7 @@ import type { RigidBody } from '@dimforge/rapier2d';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { THROWING } from '../data/combat/throwing';
 import {
+  CAR_EXPLOSION,
   footprint,
   kindOf,
   MATERIAL_TOUGHNESS,
@@ -39,6 +40,17 @@ export interface PropHit {
   readonly origin?: Vec2;
   /** Fire: flammable props catch alight (Inferno, spec §8.3). */
   readonly ignites?: boolean;
+  /** The fighter (name) behind the blow, so a car they set alight blows up in their name. */
+  readonly by?: string;
+}
+
+/** A car's explosion, for the scene to apply to the fighters (once): where, how far, and who started the fire. */
+export interface PropBlast {
+  readonly x: number;
+  readonly y: number;
+  readonly radiusM: number;
+  /** Name of whoever set the car alight, or null. */
+  readonly by: string | null;
 }
 
 export interface PropHitResult {
@@ -48,7 +60,7 @@ export interface PropHitResult {
 
 /** Something happened to a prop this step (for sounds and particles): a hit it survived, or a break. */
 export interface PropEvent {
-  readonly kind: 'hit' | 'break';
+  readonly kind: 'hit' | 'break' | 'wreck' | 'explode';
   readonly material: Material;
   readonly x: number;
   readonly y: number;
@@ -65,13 +77,16 @@ export interface PropEvent {
 
 /**
  * One piece of furniture as the server has it, as `[index, x, y, angle, hp, flags]` (the index is its place in the arena's list; hp is -1 for a piece that
- * cannot break). Flags: 1 broken, 2 burning, 4 live (carried, flying or falling: each phone keeps its own simulation of it until it lands), 8 moving.
+ * cannot break). Flags: 1 broken, 2 burning, 4 live (carried, flying or falling: each phone keeps its own simulation of it until it lands), 8 moving, 16 wrecked, 32 exploded.
  */
 export type PropSnap = readonly [number, number, number, number, number, number];
 export const PROP_BROKEN = 1;
 export const PROP_BURNING = 2;
 export const PROP_LIVE = 4;
 export const PROP_MOVING = 8;
+/** A car that has been wrecked (stands on as a burnt-out hulk), and one that has exploded: set once, never cleared. */
+export const PROP_WRECKED = 16;
+export const PROP_EXPLODED = 32;
 
 export interface PropState {
   readonly index: number;
@@ -83,6 +98,7 @@ export interface PropState {
   readonly broken: boolean;
   readonly awake: boolean;
   readonly burning: boolean;
+  readonly wrecked: boolean;
 }
 
 /** A piece behind the fighter counts as this much further away when choosing what to pick up. */
@@ -217,6 +233,14 @@ export class ArenaProp {
   flat = false;
   /** Seconds of fire left (flammable props hit by fire). */
   burnS = 0;
+  /** A car shot to pieces: still standing as a hulk (a wreck takes no more blows and cannot be lifted). */
+  wrecked = false;
+  /** A car that has blown up: it can never explode again. */
+  exploded = false;
+  /** How long an explosive prop has been alight. */
+  fuseS = 0;
+  /** Who set it alight last (the blast is credited to them), a fighter name, or null. */
+  igniter: string | null = null;
   /** Carried overhead (Phase 7): where it is, and who holds it. */
   held: { x: number; y: number; heightM: number } | null = null;
   carrier: number | null = null;
@@ -232,6 +256,10 @@ export class ArenaProp {
    */
   roll = 0;
   rollVel = 0;
+  /** How far a burning explosive prop is towards blowing up, 0..1 (the flames grow with it). */
+  get fuseRatio(): number {
+    return this.kind.explosive ? Math.min(1, this.fuseS / CAR_EXPLOSION.fuseS) : 0;
+  }
   /** Lying on its side or upside down (it no longer offers its top to stand on). */
   get toppled(): boolean {
     return Math.abs(this.roll) > 0.2;
@@ -285,7 +313,7 @@ export class ArenaProp {
 
   /** Can be struck: a standing floor prop with a body. */
   get hittable(): boolean {
-    if (this.broken || this.kind.decal || this.looseFall !== null || this.held !== null) return false;
+    if (this.broken || this.wrecked || this.kind.decal || this.looseFall !== null || this.held !== null) return false;
     // Floor props with a body, and items still sitting on a standing desk (monitors, keyboards, cups).
     return this.body !== null || (this.parent !== null && !this.parent.broken);
   }
@@ -317,7 +345,11 @@ export class ArenaProps {
   readonly debris: Debris;
   /** Hits and breaks since the last drain (presentation). */
   private readonly pending: PropEvent[] = [];
+  /** Explosions since the last drain: the scene hurts the fighters in each (once). */
+  private readonly blasts: PropBlast[] = [];
   private timeS = 0;
+  /** An online client: the server decides wrecks and explosions (they arrive in `applySync`), this phone only draws the fire. */
+  replica = false;
 
   constructor(
     arena: ArenaLayout,
@@ -366,6 +398,20 @@ export class ArenaProps {
       if (this.applyHit(prop, hit)) broke++;
     }
     return { hit: n, broke };
+  }
+
+  /**
+   * Standing in a fire (a trail, a pool of flame) sets a car alight: every car whose body touches the circle catches, once. Ordinary furniture is left alone,
+   * so a fire trail changes nothing in the arenas that have no car. Server only (a phone shows the flames the server reports).
+   */
+  igniteWhere(touches: (rect: ArenaProp['rect']) => boolean, by: string): void {
+    if (this.replica || this.frozen) return;
+    for (const prop of this.props) {
+      if (!prop.kind.explosive || !prop.hittable || prop.burnS > 0 || !touches(prop.rect)) continue;
+      prop.fuseS = 0;
+      prop.burnS = BURN_S;
+      prop.igniter = by;
+    }
   }
 
   /**
@@ -442,7 +488,8 @@ export class ArenaProps {
   update(stepS: number): void {
     this.timeS += stepS;
     for (const prop of this.props) {
-      if (prop.burnS > 0 && !prop.broken) {
+      if (prop.burnS > 0 && !prop.broken && prop.kind.explosive) this.burnExplosive(prop, stepS);
+      else if (prop.burnS > 0 && !prop.broken) {
         prop.burnS = Math.max(0, prop.burnS - stepS);
         if (prop.hp !== null) {
           prop.hp = Math.max(0, prop.hp - BURN_DPS * stepS);
@@ -518,7 +565,8 @@ export class ArenaProps {
         (liftsFurniture &&
           (prop.kind.movable || prop.kind.carriable === true) &&
           (prop.placement.elevationM ?? 0) === 0);
-      if (!liftable || prop.broken || prop.held || prop.flight || prop.kind.decal) continue;
+      if (!liftable || prop.broken || prop.wrecked || prop.held || prop.flight || prop.kind.decal) continue;
+      if (prop.kind.explosive && prop.burnS > 0) continue; // nobody picks up a burning car
       // Heavy ruins (columns, arch pieces, blocks) are carried whatever they weigh; everything else obeys the lifting limit.
       if (prop.kind.massKg > maxLiftKg && prop.kind.carriable !== true) continue;
       const loose = prop.looseFall;
@@ -632,6 +680,11 @@ export class ArenaProps {
     return broke;
   }
 
+  /** Explosions since the last call (the scene hurts and throws the fighters caught in each, once). */
+  drainBlasts(): PropBlast[] {
+    return this.blasts.splice(0, this.blasts.length);
+  }
+
   /** Hits and breaks since the last call (sounds, sparks, dust). */
   drainEvents(): PropEvent[] {
     return this.pending.splice(0, this.pending.length);
@@ -648,7 +701,9 @@ export class ArenaProps {
         (p.broken ? PROP_BROKEN : 0) |
         (p.burnS > 0 ? PROP_BURNING : 0) |
         (live ? PROP_LIVE : 0) |
-        (moving ? PROP_MOVING : 0);
+        (moving ? PROP_MOVING : 0) |
+        (p.wrecked ? PROP_WRECKED : 0) |
+        (p.exploded ? PROP_EXPLODED : 0);
       const snap: PropSnap = [
         p.index,
         Math.round(pose.x * 100) / 100,
@@ -689,7 +744,12 @@ export class ArenaProps {
       return;
     }
     if (hp >= 0 && prop.hp !== null) prop.hp = Math.min(prop.hp, hp);
-    if (flags & PROP_BURNING && prop.burnS === 0 && FLAMMABLE.has(prop.kind.material)) prop.burnS = BURN_S;
+    if (flags & PROP_BURNING && prop.burnS === 0 && (FLAMMABLE.has(prop.kind.material) || prop.kind.explosive))
+      prop.burnS = BURN_S;
+    if (prop.kind.explosive && !(flags & PROP_BURNING)) prop.burnS = 0; // the server put it out (or it blew up)
+    if (flags & PROP_EXPLODED && !prop.exploded) this.blowUp(prop);
+    else if (flags & PROP_WRECKED && !prop.wrecked)
+      this.wreck(prop, { blow: 'strike', damage: 0, strength: 300, direction: { x: 0, y: 1 } });
     const body = prop.body;
     if (flags & PROP_LIVE || !body || prop.held || prop.flight || prop.looseFall) return;
     const now = prop.pose;
@@ -728,8 +788,84 @@ export class ArenaProps {
         broken: p.broken,
         awake: p.awake,
         burning: p.burnS > 0,
+        wrecked: p.wrecked,
       };
     });
+  }
+
+  /** A burning car: the fire never dies down by itself; it burns the paint, the car falls apart under it, and at the end of the fuse it blows up (server only). */
+  private burnExplosive(prop: ArenaProp, stepS: number): void {
+    prop.burnS = BURN_S; // alight until it explodes
+    prop.fuseS += stepS;
+    if (this.replica || prop.exploded) return;
+    if (prop.hp !== null && prop.hp > 0) {
+      prop.hp = Math.max(0, prop.hp - BURN_DPS * stepS);
+      if (prop.hp === 0) this.wreck(prop, { blow: 'strike', damage: 0, strength: 200, direction: { x: 0, y: 1 } });
+    }
+    if (prop.fuseS >= CAR_EXPLOSION.fuseS) this.blowUp(prop);
+  }
+
+  /** The car is shot to pieces: panels and glass fly off and what is left stands on as a hulk (no more blows, no more lifting). */
+  private wreck(prop: ArenaProp, hit: PropHit): void {
+    if (prop.wrecked) return;
+    prop.wrecked = true;
+    prop.hp = 0;
+    const at = prop.pose;
+    this.pending.push({
+      kind: 'wreck',
+      prop: prop.placement.kind,
+      material: prop.kind.material,
+      x: at.x,
+      y: at.y,
+      z: prop.size.h / 2,
+      dir: hit.direction,
+      sizeM: Math.max(prop.size.w, prop.size.d, prop.size.h),
+    });
+    this.scatter(prop, hit, 'metal', 0.7);
+    this.scatter(prop, hit, 'glass', 1);
+    if (prop.body && prop.awake) {
+      prop.awake = false;
+      this.physics.setPropAwake(prop.body, false);
+    }
+  }
+
+  /** The explosion: once only. The server hands the blast to the scene (fighters hurt and thrown by distance); nearby furniture and cars are hit and set alight. */
+  private blowUp(prop: ArenaProp): void {
+    if (prop.exploded) return;
+    prop.exploded = true;
+    prop.burnS = 0;
+    prop.fuseS = 0;
+    if (!prop.wrecked) this.wreck(prop, { blow: 'strike', damage: 0, strength: 600, direction: { x: 0, y: 1 } });
+    const at = prop.pose;
+    const r = CAR_EXPLOSION.radiusM;
+    this.pending.push({
+      kind: 'explode',
+      prop: prop.placement.kind,
+      material: prop.kind.material,
+      x: at.x,
+      y: at.y,
+      z: prop.size.h / 2,
+      dir: { x: 0, y: 1 },
+      sizeM: r,
+    });
+    if (this.replica) return;
+    this.blasts.push({ x: at.x, y: at.y, radiusM: r, by: prop.igniter });
+    for (const other of this.props) {
+      if (other === prop || !other.hittable) continue;
+      const o = other.pose;
+      const dist = Math.hypot(o.x - at.x, o.y - at.y);
+      if (dist > r + Math.max(other.size.w, other.size.d) / 2) continue;
+      const falloff = Math.max(0, 1 - dist / (r + 0.01));
+      this.applyHit(other, {
+        blow: 'knockback',
+        damage: CAR_EXPLOSION.propDamage * (0.25 + 0.75 * falloff),
+        strength: 900 * (0.3 + falloff),
+        direction: { x: 0, y: 1 },
+        origin: at,
+        ignites: true,
+        ...(prop.igniter !== null ? { by: prop.igniter } : {}),
+      });
+    }
   }
 
   /** It hit the floor: anything thrown breaks there (or, if unbreakable, stops flying). */
@@ -794,13 +930,26 @@ export class ArenaProps {
       hit = { ...hit, direction: { x: dx / len, y: dy / len } };
     }
     if (hit.ignites && FLAMMABLE.has(prop.kind.material)) prop.burnS = BURN_S;
+    // A car catches on server-side only (a phone shows the flames the server reports); a blow that sets it alight is remembered for the blast's credit.
+    if (hit.ignites && prop.kind.explosive && !this.replica && !prop.exploded) {
+      if (prop.burnS === 0) prop.fuseS = 0;
+      prop.burnS = BURN_S;
+      if (hit.by !== undefined) prop.igniter = hit.by;
+    }
     const evAt = () => {
       const p = prop.pose;
       return { x: p.x, y: p.y, z: (prop.placement.elevationM ?? 0) + prop.size.h / 2 };
     };
     if (prop.hp !== null) {
       prop.hp = Math.max(0, prop.hp - hit.damage * MATERIAL_TOUGHNESS[prop.kind.material]);
-      if (prop.hp === 0) {
+      // A wrecking prop never breaks away: on a phone it waits for the server to say so (down to a sliver of durability).
+      if (prop.hp === 0 && prop.kind.wrecks) {
+        if (this.replica) prop.hp = 1;
+        else {
+          this.wreck(prop, hit);
+          return false;
+        }
+      } else if (prop.hp === 0) {
         this.pending.push({
           kind: 'break',
           prop: prop.placement.kind,
@@ -858,23 +1007,17 @@ export class ArenaProps {
     item.looseFall = { heightM: item.placement.elevationM ?? 0, vz: 1.6 };
   }
 
-  private shatter(prop: ArenaProp, hit: PropHit): void {
-    const pose = prop.pose;
+  /** A burst of `material` pieces thrown out from a prop (`scale` of its usual count: a wreck loses panels and glass, not everything). */
+  private scatter(prop: ArenaProp, hit: PropHit, material: Material, scale: number, pose = prop.pose): void {
     const lift = prop.placement.elevationM ?? 0;
-    // Where the items on it are now (they ride along with it until it breaks).
-    const riders = this.props
-      .filter((item) => item.parent === prop && !item.broken && item.looseFall === null && !item.held && !item.body)
-      .map((item) => ({ item, at: item.pose }));
-    prop.broken = true;
-    if (prop.body) this.physics.removeBody(prop.body);
-    prop.body = null;
-    prop.awake = false;
-
     const { w, d, h } = prop.size;
-    const look = BREAKUP[prop.kind.material];
-    const count = Math.max(look.min, Math.min(look.max, Math.round(w * d * 6) + look.min));
+    const look = BREAKUP[material];
+    const count = Math.max(
+      2,
+      Math.round(Math.max(look.min, Math.min(look.max, Math.round(w * d * 6) + look.min)) * scale),
+    );
     const power = Math.min(2, 0.6 + hit.strength / 600);
-    const colour = MATERIAL_COLOURS[prop.kind.material];
+    const colour = MATERIAL_COLOURS[material];
     for (let i = 0; i < count; i++) {
       const f = (i + 0.5) / count - 0.5; // -0.5..0.5 across the prop
       const speed = (2.5 + ((i * 37) % 5) * 0.6) * power * look.speed;
@@ -895,6 +1038,21 @@ export class ArenaProps {
         verticalSpeedMps: 1.2 + (i % 4) * 0.5,
       });
     }
+  }
+
+  private shatter(prop: ArenaProp, hit: PropHit): void {
+    const pose = prop.pose;
+    const lift = prop.placement.elevationM ?? 0;
+    // Where the items on it are now (they ride along with it until it breaks).
+    const riders = this.props
+      .filter((item) => item.parent === prop && !item.broken && item.looseFall === null && !item.held && !item.body)
+      .map((item) => ({ item, at: item.pose }));
+    prop.broken = true;
+    if (prop.body) this.physics.removeBody(prop.body);
+    prop.body = null;
+    prop.awake = false;
+
+    this.scatter(prop, hit, prop.kind.material, 1, pose); // the pose from before its body went: it breaks where it came down
 
     // Whatever was on it drops to the floor and scatters a little.
     for (const { item, at } of riders) {

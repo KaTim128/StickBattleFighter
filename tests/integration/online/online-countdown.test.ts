@@ -5,6 +5,7 @@ import { HOUSE_FIGHT } from '../../../src/arenas/house-fight';
 import { SceneManager } from '../../../src/core/scene';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { OFFICE } from '../../../src/data/arenas/office';
+import { TOKYO_STREETS } from '../../../src/data/arenas/tokyo-streets';
 import { PlayerIntents } from '../../../src/input/intents';
 import { FightSim } from '../../../src/online/fight-sim';
 import { OnlineSession } from '../../../src/online/online-session';
@@ -26,7 +27,7 @@ const frame = (seq: number, over: Partial<InputFrame> = {}): InputFrame => ({
   press: [],
   ...over,
 });
-const LAYOUTS = { colosseum: COLOSSEUM, office: OFFICE, house: HOUSE_FIGHT } as const;
+const LAYOUTS = { colosseum: COLOSSEUM, office: OFFICE, house: HOUSE_FIGHT, 'tokyo-streets': TOKYO_STREETS } as const;
 
 const sceneOf = (sim: FightSim): FightArenaScene => (sim as unknown as { scene: FightArenaScene }).scene;
 
@@ -119,7 +120,7 @@ describe('online countdown and starts', () => {
     scenes.clear();
   }, 60_000);
 
-  it.each(['colosseum', 'office', 'house'] as OnlineArena[])(
+  it.each(['colosseum', 'office', 'house', 'tokyo-streets'] as OnlineArena[])(
     '%s: the sides start about 12 m apart, for a Duel and a 2 vs 2, the same on every phone',
     async (arena) => {
       for (const count of [2, 4] as const) {

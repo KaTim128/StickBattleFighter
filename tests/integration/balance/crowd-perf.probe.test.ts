@@ -6,10 +6,11 @@ import { SceneManager } from '../../../src/core/scene';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { PlayerIntents } from '../../../src/input/intents';
 import { FightSim } from '../../../src/online/fight-sim';
+import type { OnlineArena } from '../../../src/online/protocol';
 import { initPhysics } from '../../../src/physics/physics-world';
 
 /**
- * 4 vs 4 performance probe (owner, 18/12/2026): the server's real fight with eight AI fighters on the Colosseum, timed per 60 Hz step, plus the snapshot size.
+ * 4 vs 4 performance probe (owner, 18/12/2026): the server's real fight with eight AI fighters on the Colosseum (or `CROWD_PERF_ARENA`), timed per 60 Hz step, plus the snapshot size.
  * Runs only when CROWD_PERF_OUT names a file for the results.
  */
 const OUT = process.env.CROWD_PERF_OUT ?? '';
@@ -19,7 +20,7 @@ it.skipIf(!OUT)(
   'crowd perf',
   async () => {
     const sim = await FightSim.create({
-      arena: 'colosseum',
+      arena: (process.env.CROWD_PERF_ARENA ?? 'colosseum') as OnlineArena,
       mode: '4v4',
       seats: ROSTER.map((fighter) => ({ fighter, bot: true })),
       difficulty: 'hard',

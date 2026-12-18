@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { footprint, kindOf, PROP_KINDS, type PropPlacement } from '../data/objects/props';
 import type { FurnitureDef } from '../modes/hide-seek/house-types';
 import { drawBookshelf } from './bookshelf-view';
+import { type CarState, carLook, drawCar, drawCarFire } from './car-view';
 import { drawHouseRug, drawInto } from './house-furniture';
 import { face, faceQuad, isoBlock, isoCylinder, isoShadow, shade, withMaterial } from './iso-draw';
 import { ISO_T, iso } from './projection';
@@ -235,6 +236,14 @@ function weatherBlock(
   if (mossy) moss(g, left, x0 + 0.1, 0.07, 0.25, seed + 7);
 }
 
+/** Props that change as the match goes on (the car's damage and fire): the function that brings a prop's node up to its state. */
+const animators = new WeakMap<Container, (s: CarState, timeS: number) => void>();
+
+/** The car's animator for a prop's node, or undefined for every other prop. */
+export function carAnimator(node: Container): ((s: CarState, timeS: number) => void) | undefined {
+  return animators.get(node);
+}
+
 export function buildPropView(p: PropPlacement): Container {
   const { w, d, h } = footprint(p);
   const z = p.elevationM ?? 0;
@@ -283,6 +292,23 @@ export function buildPropView(p: PropPlacement): Container {
   if (z === 0) isoShadow(g, x0, y0, x1, y1, h);
   // Every block of this prop is finished in its own material (premium style, owner 13/11/2026).
   withMaterial(kind.material, () => drawKind(g, p, x0, y0, x1, y1, w, d, h, z));
+  if (p.kind === 'parked-car') {
+    // The car is redrawn when its damage stage changes and its fire every frame (see `drawCar` and `drawCarFire`).
+    const fire = new Graphics();
+    root.addChild(fire);
+    let firing = false;
+    let shown = carLook({ hpFraction: 1, wrecked: false, exploded: false });
+    animators.set(root, (s, timeS) => {
+      const look = carLook(s);
+      if (look.stage !== shown.stage || look.wrecked !== shown.wrecked || look.exploded !== shown.exploded) {
+        shown = look;
+        g.clear();
+        isoShadow(g, x0, y0, x1, y1, h);
+        withMaterial(kind.material, () => drawCar(g, w, d, look));
+      }
+      if (s.burning || s.wrecked || firing) firing = drawCarFire(fire, s, timeS);
+    });
+  }
   const at = iso(p.x, p.y);
   root.position.set(at.x, at.y);
   return root;
@@ -1104,6 +1130,9 @@ function drawKind(
       g.circle(lamp.x, lamp.y, 0.05).fill(0xffd28a);
       break;
     }
+    case 'parked-car':
+      drawCar(g, w, d, carLook({ hpFraction: 1, wrecked: false, exploded: false }));
+      break;
     case 'sandbag': {
       // A filled canvas bag: a soft body, a stitched seam round its middle and a tied end.
       isoBlock(g, x0 + 0.02, y0 + 0.02, x1 - 0.02, y1 - 0.02, 0, h, { colour: 0xb39b67, edge: 0.18 });

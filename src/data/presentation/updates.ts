@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-tokyo-cars',
+    date: '18/12/2026',
+    title: 'Tokyo Streets: bigger, with cars you can blow up',
+    items: [
+      'The street is about twice as big, with more to see, and you can now fight there online.',
+      'Rainwater pools reflect the neon and ripple in the rain.',
+      'Parked cars take damage, catch fire from fire attacks and explode, hurting and throwing back anyone close. Strong fighters can lift one.',
+    ],
+  },
+  {
     id: '2026-12-18-tokyo-streets',
     date: '18/12/2026',
     title: 'New arena: Tokyo Streets',

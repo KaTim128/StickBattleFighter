@@ -8,6 +8,7 @@ import { SceneManager } from '../core/scene';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { OFFICE } from '../data/arenas/office';
+import { TOKYO_STREETS } from '../data/arenas/tokyo-streets';
 import { PlayerIntents } from '../input/intents';
 import { initPhysics } from '../physics/physics-world';
 import { NetInput } from './net-input';
@@ -69,6 +70,7 @@ const LAYOUTS: Readonly<Record<OnlineArena, ArenaLayout>> = {
   colosseum: COLOSSEUM,
   office: OFFICE,
   house: HOUSE_FIGHT,
+  'tokyo-streets': TOKYO_STREETS,
 };
 
 export class FightSim {

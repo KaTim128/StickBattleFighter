@@ -126,6 +126,8 @@ export interface AbilityHost {
   drive(casterId: string, velocity: Vec2 | null, heightM: number): void;
   /** Set fighters standing in a fire trail alight. */
   burnFighter(targetId: string, burn: Burn): void;
+  /** A fire (a trail or a pool of flame) burns here: anything that burns by itself and stands in it (a car) catches. Optional. */
+  igniteEnvironment?(casterId: string, at: Vec2, radiusM: number): void;
   /**
    * Where a caster is steering its beam: a world direction, or null to hold it. `fresh` = the
    * beam has just started (the host can ignore a stale mouse position). Optional.
@@ -5784,6 +5786,7 @@ export class AbilityWorld {
         if (this.friendly(f, z.casterId, host) || !f.hittable) continue;
         if (Math.hypot(f.x - z.x, f.y - z.y) <= z.radiusM + f.radiusM) host.burnFighter(f.id, z.burn);
       }
+      host.igniteEnvironment?.(z.casterId, z, z.radiusM);
     }
   }
 }

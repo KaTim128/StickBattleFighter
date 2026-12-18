@@ -128,6 +128,7 @@ export const THROW_PROPS: Record<string, ThrowPropDef> = {
   'street-lamp': { category: 'big', base: 185, min: 170, max: 231 }, // Street lamp, 180 kg
   'sign-stand': { category: 'medium', base: 122, min: 100, max: 150 }, // A-frame sign, 30 kg
   'road-barrier': { category: 'big', base: 206, min: 170, max: 250 }, // Road barrier, 420 kg
+  'parked-car': { category: 'big', base: 245, min: 196, max: 250 }, // Parked car, 1300 kg
   platform: { category: 'big', base: 170, min: 170, max: 170 }, // Parkour pad: fixed to the floor, never thrown
 };
 

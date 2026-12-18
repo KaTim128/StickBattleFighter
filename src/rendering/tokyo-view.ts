@@ -1,8 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { TOKYO_ROAD_NORTH_M, TOKYO_ROAD_SOUTH_M } from '../data/arenas/tokyo-streets';
-import { isoBounds } from './projection';
+import { iso, isoBounds } from './projection';
 import { buildBackdrop, buildFacades, NEON, type Reflection, rng, type SignNode } from './tokyo-facades';
+import { dampPatches, drawPool, type LightSource, layoutPools, type Pool, poolPoint } from './tokyo-puddles';
 
 /**
  * TOKYO STREETS' look and weather (owner, 18/12/2026): the wet road with its neon reflections (the most important detail), puddles with ripples, the painted
@@ -24,30 +25,10 @@ export interface TokyoView {
 
 const ROAD_N = TOKYO_ROAD_NORTH_M;
 const ROAD_S = TOKYO_ROAD_SOUTH_M;
-const RAIN_DROPS = 320;
-const MAX_RIPPLES = 44;
-
-interface Puddle {
-  readonly x: number;
-  readonly y: number;
-  readonly rx: number;
-  readonly ry: number;
-  readonly tint: number;
-}
-
-/** The puddles: spread over the road, some right where the fighters stand, none on the pavements. */
-const PUDDLES: readonly Puddle[] = [
-  { x: 9.5, y: 9.2, rx: 1.9, ry: 1.0, tint: NEON.violet },
-  { x: 14.8, y: 11.6, rx: 1.3, ry: 0.75, tint: NEON.pink },
-  { x: 20.5, y: 8.1, rx: 2.3, ry: 1.2, tint: NEON.violet },
-  { x: 26.4, y: 11.4, rx: 1.7, ry: 0.9, tint: NEON.cyan },
-  { x: 31.2, y: 8.6, rx: 1.4, ry: 0.8, tint: NEON.pink },
-  { x: 5.6, y: 12.6, rx: 1.5, ry: 0.85, tint: NEON.magenta },
-  { x: 17.2, y: 14.4, rx: 1.1, ry: 0.6, tint: NEON.violet },
-  { x: 23.4, y: 5.6, rx: 1.2, ry: 0.7, tint: NEON.pink },
-  { x: 12.4, y: 5.4, rx: 1.0, ry: 0.55, tint: NEON.cyan },
-  { x: 29.6, y: 14.6, rx: 1.6, ry: 0.8, tint: NEON.violet },
-];
+/** Rain drops per square metre of arena (capped: the streak count is the rain's whole cost, and a phone shows only part of a large street). */
+const RAIN_PER_M2 = 0.45;
+const RAIN_MAX = 460;
+const MAX_RIPPLES = 60;
 
 /** A light's reflection down the wet road: bands that fade with distance, brightest where the light stands, plus thin bright shimmering lines. */
 function streak(
@@ -108,6 +89,8 @@ interface Streak {
 }
 
 interface Ripple {
+  /** A drop landing in a pool: two rings and a crown of tiny splashes; or a plain ring on the road. */
+  crown: boolean;
   x: number;
   y: number;
   age: number;
@@ -148,15 +131,19 @@ export function buildTokyo(arena: ArenaLayout): TokyoView {
       paint.rect(x, y + (y === ROAD_N ? -0.42 : 0.2), 0.22, 0.22).fill({ color: 0xc9a640, alpha: 0.3 });
   }
   // Lane lines: a dashed centre line and solid edge lines, a zebra crossing across the road.
-  for (let x = 0.5; x < w; x += 4) paint.rect(x, 9.93, 2.2, 0.14).fill({ color: 0xe9defc, alpha: 0.5 });
+  const midY = (ROAD_N + ROAD_S) / 2;
+  for (let x = 0.5; x < w; x += 4) paint.rect(x, midY - 0.07, 2.2, 0.14).fill({ color: 0xe9defc, alpha: 0.5 });
   for (const y of [ROAD_N + 0.5, ROAD_S - 0.5]) paint.rect(0, y - 0.04, w, 0.08).fill({ color: 0xe9defc, alpha: 0.32 });
-  for (let x = 15.4; x < 20.6; x += 0.8)
-    paint.rect(x, ROAD_N + 0.9, 0.45, ROAD_S - ROAD_N - 1.8).fill({ color: 0xe9defc, alpha: 0.4 });
+  for (const start of [w * 0.27, w * 0.72])
+    for (let x = start; x < start + 5.2; x += 0.8)
+      paint.rect(x, ROAD_N + 0.9, 0.45, ROAD_S - ROAD_N - 1.8).fill({ color: 0xe9defc, alpha: 0.4 });
   // Manhole covers and drains.
-  for (const [x, y] of [
-    [7.5, 7.4],
-    [28.5, 12.6],
-  ] as const) {
+  const manholes = [
+    [w * 0.2, ROAD_N + 3.4],
+    [w * 0.52, ROAD_S - 3.6],
+    [w * 0.86, ROAD_N + 4.2],
+  ] as const;
+  for (const [x, y] of manholes) {
     paint.circle(x, y, 0.55).fill({ color: 0x07050e, alpha: 0.7 }).stroke({ width: 0.05, color: 0x4a3f68, alpha: 0.7 });
     paint.circle(x, y, 0.3).stroke({ width: 0.03, color: 0x4a3f68, alpha: 0.5 });
   }
@@ -198,18 +185,34 @@ export function buildTokyo(arena: ArenaLayout): TokyoView {
     else if (p.kind === 'sign-stand') addStreak(p.x - 0.3, p.x + 0.3, p.y + 0.2, p.y + 3, NEON.pink, 0.5, 'y', null);
   }
 
-  // Puddles: dark glossy pools that hold the sign colours, each with a bright rim and a streak of light.
-  const puddles = new Graphics();
-  for (const p of PUDDLES) {
-    puddles.ellipse(p.x, p.y, p.rx * 1.08, p.ry * 1.08).fill({ color: 0x050309, alpha: 0.35 });
-    puddles.ellipse(p.x, p.y, p.rx, p.ry).fill({ color: 0x07050f, alpha: 0.6 });
-    puddles.ellipse(p.x, p.y + p.ry * 0.12, p.rx * 0.82, p.ry * 0.7).fill({ color: p.tint, alpha: 0.2 });
-    puddles
-      .ellipse(p.x - p.rx * 0.15, p.y + p.ry * 0.2, p.rx * 0.45, p.ry * 0.38)
-      .fill({ color: 0xffffff, alpha: 0.1 });
-    puddles.ellipse(p.x, p.y, p.rx, p.ry).stroke({ width: 0.05, color: p.tint, alpha: 0.3 });
+  // Puddles (see tokyo-puddles.ts): irregular pools that mirror the nearest signs, lamps and machines.
+  const lights: LightSource[] = [];
+  for (const rf of reflections)
+    if (rf.side === 'north') lights.push({ x: (rf.u0 + rf.u1) / 2, colour: rf.colour, power: Math.min(1, rf.power) });
+  for (const p of arena.props) {
+    if (p.kind === 'street-lamp') lights.push({ x: p.x, colour: 0xffb36b, power: 0.8 });
+    else if (p.kind === 'neon-vending') lights.push({ x: p.x, colour: NEON.violet, power: 0.6 });
+    else if (p.kind === 'sign-stand') lights.push({ x: p.x, colour: NEON.pink, power: 0.45 });
   }
-  floor.addChild(puddles);
+  const spec = { roadNorthM: ROAD_N, roadSouthM: ROAD_S, widthM: w, count: Math.round(w / 3.1) };
+  const pools: Pool[] = layoutPools(spec, rand);
+  floor.addChild(dampPatches(spec, rand));
+  const shimmer: { reflection: Graphics; phase: number }[] = [];
+  for (const pool of pools) {
+    const { body, reflection } = drawPool(pool, lights, rand);
+    floor.addChild(body, reflection);
+    shimmer.push({ reflection, phase: rand() * Math.PI * 2 });
+  }
+  // Total pool area, so rain falls into the pools in proportion to their size.
+  const poolWeight = pools.reduce((n, p) => n + p.weight, 0);
+  const pickPool = (): Pool => {
+    let r = rand() * poolWeight;
+    for (const p of pools) {
+      r -= p.weight;
+      if (r <= 0) return p;
+    }
+    return pools[0]!;
+  };
   const ripples = new Graphics();
   floor.addChild(ripples);
 
@@ -219,7 +222,11 @@ export function buildTokyo(arena: ArenaLayout): TokyoView {
   const box = isoBounds(-2, -2, w + 2, h + 2, 0, 14);
   const rainG = new Graphics();
   rain.addChild(rainG);
-  const drops = Array.from({ length: RAIN_DROPS }, () => ({
+  // Steam curling up out of the manholes in the cold wet night.
+  const steam = new Graphics();
+  rain.addChild(steam);
+  const dropCount = Math.min(RAIN_MAX, Math.round(w * h * RAIN_PER_M2));
+  const drops = Array.from({ length: dropCount }, () => ({
     x: box.minX + rand() * (box.maxX - box.minX),
     y: box.minY + rand() * (box.maxY - box.minY),
     speed: 15 + rand() * 9,
@@ -234,9 +241,17 @@ export function buildTokyo(arena: ArenaLayout): TokyoView {
   let puddleSpawnS = 0;
   let splashSpawnS = 0;
 
-  const spawn = (x: number, y: number, maxR: number, life: number, alpha: number, colour: number): void => {
+  const spawn = (
+    x: number,
+    y: number,
+    maxR: number,
+    life: number,
+    alpha: number,
+    colour: number,
+    crown = false,
+  ): void => {
     if (live.length >= MAX_RIPPLES) live.shift();
-    live.push({ x, y, age: 0, life, maxR, alpha, colour });
+    live.push({ crown, x, y, age: 0, life, maxR, alpha, colour });
   };
 
   function update(dtS: number): void {
@@ -261,20 +276,21 @@ export function buildTokyo(arena: ArenaLayout): TokyoView {
         ? s.sign.node.alpha * (0.9 + 0.1 * Math.sin(clockS * 1.3 + s.phase))
         : 0.92 + 0.08 * Math.sin(clockS * 1.7 + s.phase);
     }
-    // Rain landing: rings spread in the puddles (larger, slower) and small splashes on the road.
+    // Rain landing in the pools: two rings spreading, and now and then a bigger drop that throws up a crown of splashes.
     puddleSpawnS -= dt;
     if (puddleSpawnS <= 0) {
-      puddleSpawnS = 0.05 + rand() * 0.1;
-      const p = PUDDLES[Math.floor(rand() * PUDDLES.length)]!;
-      const a = rand() * Math.PI * 2;
-      const d = Math.sqrt(rand()) * 0.85;
+      puddleSpawnS = 0.045 + rand() * 0.09;
+      const pool = pickPool();
+      const at = poolPoint(pool, rand);
+      const big = rand() < 0.18;
       spawn(
-        p.x + Math.cos(a) * p.rx * d,
-        p.y + Math.sin(a) * p.ry * d,
-        0.28 + rand() * 0.3,
-        0.7 + rand() * 0.5,
-        0.5,
-        p.tint,
+        at.x,
+        at.y,
+        big ? 0.34 + rand() * 0.2 : 0.16 + rand() * 0.2,
+        big ? 1 + rand() * 0.5 : 0.65 + rand() * 0.45,
+        0.55,
+        pool.tint,
+        big,
       );
     }
     splashSpawnS -= dt;
@@ -291,10 +307,35 @@ export function buildTokyo(arena: ArenaLayout): TokyoView {
         continue;
       }
       const t = r.age / r.life;
-      ripples
-        .circle(r.x, r.y, r.maxR * (0.15 + 0.85 * t))
-        .stroke({ width: 0.025, color: r.colour, alpha: r.alpha * (1 - t) });
+      const radius = r.maxR * (0.12 + 0.88 * Math.sqrt(t));
+      ripples.circle(r.x, r.y, radius).stroke({ width: 0.022, color: r.colour, alpha: r.alpha * (1 - t) });
+      if (t > 0.18)
+        ripples
+          .circle(r.x, r.y, radius * 0.62)
+          .stroke({ width: 0.016, color: 0xe8defc, alpha: r.alpha * 0.55 * (1 - t) });
+      if (r.crown && t < 0.3) {
+        // The crown: short bright ticks flung outwards from the drop in its first moments.
+        const k = t / 0.3;
+        for (let j = 0; j < 7; j++) {
+          const a0 = (j / 7) * Math.PI * 2 + r.x * 3;
+          const near = 0.05 + k * r.maxR * 0.5;
+          ripples
+            .moveTo(r.x + Math.cos(a0) * near, r.y + Math.sin(a0) * near * 0.9)
+            .lineTo(r.x + Math.cos(a0) * (near + 0.07), r.y + Math.sin(a0) * (near + 0.07) * 0.9)
+            .stroke({ width: 0.02, color: 0xffffff, alpha: 0.7 * (1 - k) });
+        }
+      }
     }
+    // Steam out of the manholes: grey puffs rising and widening.
+    steam.clear();
+    for (const [mx, my] of manholes) {
+      for (let i = 0; i < 5; i++) {
+        const phase = (clockS * 0.22 + i / 5 + mx * 0.13) % 1;
+        const p = iso(mx + Math.sin(i * 2.7 + clockS * 0.3) * 0.18, my, 0.1 + phase * 1.9);
+        steam.circle(p.x, p.y, 0.1 + phase * 0.42).fill({ color: 0xb9aee0, alpha: (1 - phase) * 0.1 });
+      }
+    }
+    for (const sh of shimmer) sh.reflection.alpha = 0.82 + 0.18 * Math.sin(clockS * 1.9 + sh.phase);
     // Rain: a slanted streak per drop, falling down the screen and wrapping at the bottom.
     const span = box.maxY - box.minY;
     rainG.clear();

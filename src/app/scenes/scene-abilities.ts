@@ -666,6 +666,10 @@ export class SceneAbilities implements AbilityHost {
     if (f) this.summonSource(f, spec);
   }
 
+  igniteEnvironment(casterId: string, at: Vec2, radiusM: number): void {
+    this.props?.igniteWhere((r) => circleTouchesRect(at, radiusM, r), casterId);
+  }
+
   hitEnvironment(
     casterId: string,
     at: Vec2,
@@ -682,6 +686,7 @@ export class SceneAbilities implements AbilityHost {
       direction: dir,
       origin: radial ? at : undefined,
       ignites: payload.ignites,
+      by: casterId,
     });
     let broke = (result?.broke ?? 0) > 0;
     for (const door of this.doors) {

@@ -28,9 +28,11 @@ describe('Tokyo Streets (owner, 18/12/2026)', () => {
         expect(near, `${p.kind} at ${p.x},${p.y} crowds a start`).toBe(false);
       }
       // The fighting lane down the middle of the road stays open.
-      expect(f.y1 < 7.4 || f.y0 > 12.6 || !kindOf(p.kind).solid, `${p.kind} at ${p.x},${p.y} blocks the lane`).toBe(
-        true,
-      );
+      const mid = (TOKYO_ROAD_NORTH_M + TOKYO_ROAD_SOUTH_M) / 2;
+      expect(
+        f.y1 < mid - 2.6 || f.y0 > mid + 2.6 || !kindOf(p.kind).solid,
+        `${p.kind} at ${p.x},${p.y} blocks the lane`,
+      ).toBe(true);
     }
   });
 
@@ -42,11 +44,21 @@ describe('Tokyo Streets (owner, 18/12/2026)', () => {
     expect(T.props.filter((p) => p.kind === 'road-barrier').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('starts the two fighters on the open road, ten metres apart', () => {
+  it('is a much bigger street than the first version (36 x 20 m), with two parked cars at the road edges', () => {
+    expect(T.widthM * T.heightM).toBeGreaterThanOrEqual(2 * 36 * 20);
+    const cars = T.props.filter((p) => p.kind === 'parked-car');
+    expect(cars).toHaveLength(2);
+    for (const c of cars) {
+      const { d } = footprint(c);
+      expect(c.y + d / 2 < TOKYO_ROAD_NORTH_M + 4 || c.y - d / 2 > TOKYO_ROAD_SOUTH_M - 4).toBe(true);
+    }
+  });
+
+  it('starts the two fighters on the open road, twelve metres apart', () => {
     for (const s of [T.playerStart, T.dummyStart]) {
       expect(s.y).toBeGreaterThan(TOKYO_ROAD_NORTH_M + 3);
       expect(s.y).toBeLessThan(TOKYO_ROAD_SOUTH_M - 3);
     }
-    expect(Math.hypot(T.dummyStart.x - T.playerStart.x, T.dummyStart.y - T.playerStart.y)).toBeGreaterThanOrEqual(9);
+    expect(Math.hypot(T.dummyStart.x - T.playerStart.x, T.dummyStart.y - T.playerStart.y)).toBeGreaterThanOrEqual(11);
   });
 });
