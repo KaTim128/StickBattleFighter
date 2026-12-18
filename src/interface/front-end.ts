@@ -6,6 +6,7 @@ import tournamentCard from '../../assets/ui/mode-tournament.webp?url';
 import tutorialCard from '../../assets/ui/mode-tutorial.webp?url';
 import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
+import { shownArenas } from '../arenas/arena-visibility';
 import { images, pictureFor, registerBuiltIn } from '../assets/image-store';
 import { displayedRating, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { layoutOf, MODE_TEXT } from '../data/presentation/menu-buttons';
@@ -251,7 +252,7 @@ export class FrontEnd {
     // Open Zone and Tournament start in the Office (the default arena, owner 24/11/2026) on Easy (owner, 21/11/2026).
     this.choice = {
       ...o.initial,
-      arena: o.arenas[0]?.id ?? o.initial.arena,
+      arena: shownArenas(o.arenas)[0]?.id ?? o.initial.arena,
       difficulty: o.difficulties.find((d) => d.id === 'easy')?.id ?? o.initial.difficulty,
       opponent: o.opponents[0]?.id ?? '',
       spectate: false,
@@ -656,8 +657,15 @@ export class FrontEnd {
   }
 
   /** The arenas on offer: the admin-only ones (House of Nightmare Fight) only for the admin. */
+  /** The arenas players may pick: admin-only ones only for the admin, and none the admin has hidden (Game Config, Arenas). */
   private arenaList(): readonly MenuArena[] {
-    return this.o.arenas.filter((a) => !a.adminOnly || this.o.isAdmin());
+    return shownArenas(this.o.arenas.filter((a) => !a.adminOnly || this.o.isAdmin()));
+  }
+
+  /** The chosen arena, or the first one still offered when the chosen one has been hidden since. */
+  private pickedArena(): string {
+    const list = this.arenaList();
+    return list.some((a) => a.id === this.choice.arena) ? this.choice.arena : (list[0]?.id ?? this.choice.arena);
   }
 
   /** A game mode is one large still image: the whole card is the button, the name sits bottom right (static art only, no motion). */
@@ -871,7 +879,7 @@ export class FrontEnd {
       portraits: this.portraits,
       arenas: this.arenaList(),
       difficulties: this.o.difficulties,
-      last: { fighter: this.choice.fighter, arena: this.choice.arena, difficulty: this.choice.difficulty },
+      last: { fighter: this.choice.fighter, arena: this.pickedArena(), difficulty: this.choice.difficulty },
       start: (s: BossSetup) =>
         this.o.startBattle({
           fighter: s.fighter,
@@ -893,7 +901,7 @@ export class FrontEnd {
       portraits: this.portraits,
       arenas: this.arenaList(),
       difficulties: this.o.difficulties,
-      last: { fighter: this.choice.fighter, arena: this.choice.arena, difficulty: this.choice.difficulty },
+      last: { fighter: this.choice.fighter, arena: this.pickedArena(), difficulty: this.choice.difficulty },
       start: (setup) => this.o.startFourVFour(setup),
       onOpenChange: () => {},
     });
@@ -969,7 +977,7 @@ export class FrontEnd {
           'Arena',
           'arena',
           this.arenaList(),
-          () => this.choice.arena,
+          () => this.pickedArena(),
           (v) => {
             this.choice.arena = v;
           },
@@ -990,7 +998,7 @@ export class FrontEnd {
       if (partner) {
         this.o.startSquad({
           fighter: this.choice.fighter,
-          arena: this.choice.arena,
+          arena: this.pickedArena(),
           difficulty: this.choice.difficulty,
           ally: ids[this.picks[0]!]!,
           foes: this.partnerFoes,
@@ -999,7 +1007,7 @@ export class FrontEnd {
       }
       this.o.startTeam({
         team: this.picks.map((i) => this.pool[i]!),
-        arena: this.choice.arena,
+        arena: this.pickedArena(),
         difficulty: this.choice.difficulty,
       });
     });
@@ -1307,7 +1315,7 @@ export class FrontEnd {
           'Arena',
           'arena',
           this.arenaList().map((a) => ({ id: a.id, name: a.name })),
-          () => this.choice.arena,
+          () => this.pickedArena(),
           (v) => {
             this.choice.arena = v;
           },
@@ -1451,7 +1459,7 @@ export class FrontEnd {
           ? button('fe-go fe-fight fe-survival-go', 'START', () =>
               this.o.startSurvival({
                 fighter: this.choice.fighter,
-                arena: this.choice.arena,
+                arena: this.pickedArena(),
                 difficulty: this.choice.difficulty,
               }),
             )
@@ -1464,7 +1472,7 @@ export class FrontEnd {
                   this.o.startBattle({
                     fighter: this.choice.fighter,
                     opponent: this.choice.opponent,
-                    arena: this.choice.arena,
+                    arena: this.pickedArena(),
                     difficulty: this.choice.difficulty,
                     watch: this.choice.spectate,
                   }),
@@ -1477,7 +1485,7 @@ export class FrontEnd {
                       if (!squadPicks) {
                         this.o.startSquad({
                           fighter: this.choice.fighter,
-                          arena: this.choice.arena,
+                          arena: this.pickedArena(),
                           difficulty: this.choice.difficulty,
                         });
                         return;
@@ -1496,7 +1504,7 @@ export class FrontEnd {
                   : button('fe-go fe-fight fe-enter', 'ENTER', () =>
                       this.o.startPractice({
                         fighter: this.choice.fighter,
-                        arena: this.choice.arena,
+                        arena: this.pickedArena(),
                         opponent: this.choice.opponent,
                         difficulty: this.choice.difficulty,
                         fightBack: this.choice.fightBack,

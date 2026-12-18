@@ -1,5 +1,6 @@
 import { BUILT_IN_LIBRARY } from '../characters/library';
 import { adminCharacters } from '../characters/roster';
+import { ARENA_LABELS, ARENA_SHOWN } from '../data/arenas/arena-flags';
 import { CLASH } from '../data/combat/clash';
 import { CLASH_CONTEXTS, CLASH_MODEL, CLASH_STYLES, CLASH_TRAITS } from '../data/combat/clash-model';
 import { ELECTRIC_STUN } from '../data/combat/electric-stun';
@@ -264,6 +265,9 @@ const buttonSettings = (): SettingDef[] =>
 export const SETTINGS: readonly SettingDef[] = [
   ...Object.keys(MODE_ENABLED).map((id) =>
     def(`modes.${id}.enabled`, 'Game modes', `${MODE_LABELS[id] ?? id}: on (1) or off (0)`, MODE_ENABLED, id, 0, 1, 1),
+  ),
+  ...Object.keys(ARENA_SHOWN).map((id) =>
+    def(`arenas.${id}.shown`, 'Arenas', `${ARENA_LABELS[id] ?? id}: shown (1) or hidden (0)`, ARENA_SHOWN, id, 0, 1, 1),
   ),
   def(
     'tournament.regulationS',

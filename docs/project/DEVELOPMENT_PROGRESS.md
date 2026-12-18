@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 18/12/2026: admin arena switches (TD-308)
+- **Done:** each arena has a shown/hidden switch in Admin Panel, Game Configuration, Arenas and environments (Local Save, Public Save, restore). Hidden arenas leave every solo picker and the online lobby; the server refuses them. Files: `src/data/arenas/arena-flags.ts`, `src/arenas/arena-visibility.ts`, `settings-registry.ts`, `config-check.ts`, `config-pages.ts`, `admin-console.ts`, `front-end.ts`, `online-lobby.ts`, `room.ts`. Tests: `arena-visibility.test.ts`, `admin-arenas.spec.ts`.
+- Not checked: a real Public Save, and the online lobby after one (needs a Worker deploy of the published config).
+
 ## Batch 18/12/2026 (walls, lobby, Aquaris): TD-307
 - **Wall transparency root cause fixed (TD-307):** the fader judged a wall against a box round the fighter, so a wall covering only empty space beside a stick figure faded. It now tests the drawn body (`StickmanView.bodyPoints()`): fade at 10 % covered, hold until under 5 %. Files: `src/rendering/occlusion-fader.ts`, `src/rendering/stickman-view.ts`, `src/app/scenes/fight-arena-scene.ts`; tests `occlusion-fader.test.ts`, `wall-fade-paths.test.ts`, `wall-fade-opaque.test.ts` (the paths test fails with the old rule put back).
 - **Lobby option buttons** keep their text inside on one row (`index.html`); **Aquaris** body blue darkened (`premium-model.ts`, `aquaris/character.json`).

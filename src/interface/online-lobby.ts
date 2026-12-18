@@ -1,3 +1,4 @@
+import { publishedArenaShown } from '../arenas/arena-visibility';
 import { OnlineClient, type OnlineFightInfo } from '../online/online-client';
 import { BOT_LEVELS, type ClientMessage, isRoomCode, ONLINE_ARENAS, type RoomView } from '../online/protocol';
 import { clearSavedRoom, loadSavedRoom, type SavedRoom, saveRoom } from '../online/saved-room';
@@ -738,7 +739,9 @@ export class OnlineLobby {
           'ARENA',
           this.segmented(
             'Arena',
-            ONLINE_ARENAS.map((a) => [a, ARENA_NAMES[a] ?? a] as const),
+            ONLINE_ARENAS.filter((a) => publishedArenaShown(a) || a === v.arena).map(
+              (a) => [a, ARENA_NAMES[a] ?? a] as const,
+            ),
             v.arena,
             host,
             (arena) => send({ t: 'arena', arena }),

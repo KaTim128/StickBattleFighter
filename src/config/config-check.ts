@@ -3,6 +3,7 @@ import { BUILT_IN_LIBRARY } from '../characters/library';
 import { kitWithOverrides, type OverrideSlot, withOverrides } from '../characters/overrides';
 import { playableFighters } from '../characters/roster';
 import type { CharacterLibrary } from '../characters/schema';
+import { ARENA_SHOWN } from '../data/arenas/arena-flags';
 import { validateThrowTuning } from '../data/objects/throw-damage';
 import { TUTORIAL_FIGHTER } from '../data/tutorial-fighter';
 import { flattenConfig, type GameConfig } from './game-config';
@@ -65,6 +66,9 @@ export function checkConfig(c: GameConfig): string[] {
     else if (typeof v !== 'number' || v < s.min || v > s.max)
       errors.push(`${s.label} must be between ${s.min} and ${s.max}.`);
   }
+  const arenaIds = Object.keys(ARENA_SHOWN);
+  if (arenaIds.every((id) => (c.settings[`arenas.${id}.shown`] ?? 1) < 0.5))
+    errors.push('At least one arena must stay shown.');
   if (Object.keys(c.settings).some((id) => id.startsWith('throw.')))
     errors.push(...validateThrowTuning(throwTuningWith(c.settings)));
   return errors;

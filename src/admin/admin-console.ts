@@ -844,22 +844,14 @@ export class AdminConsole {
   }
 
   private arenasPane(): void {
-    const arenas = this.o.searchInputs?.().arenas ?? [];
     this.body.append(
       el(
         'p',
         'ac-line',
-        'Arena layouts, furniture and lighting are built into the game, so they cannot be changed from here yet. This is the list of arenas players can fight in.',
+        'Hide an arena to take it off every arena picker (solo, Boss Battle, 4 vs 4 and online rooms). Local Save hides it on this device; Public Save hides it for every player. Layouts, furniture and lighting are built into the game.',
       ),
     );
-    const list = el('div', 'ac-list');
-    for (const a of arenas) {
-      const row = el('div', 'ac-row ac-item');
-      row.dataset.arena = a.id;
-      row.append(el('strong', 'ac-grow', a.name), el('span', 'ac-small', a.id));
-      list.append(row);
-    }
-    this.body.append(list);
+    this.settingsView('arenas', 'arenas', (id) => id.startsWith('arenas.'));
   }
 
   // ---- The embedded fighter editor

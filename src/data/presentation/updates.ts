@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-admin-arena-switches',
+    date: '18/12/2026',
+    title: 'Admin can hide arenas',
+    items: [
+      'Admin Panel, Game Configuration, Arenas and environments: each arena has a shown or hidden switch. Local Save hides it on this device; Public Save hides it for every player.',
+      'A hidden arena disappears from every arena picker, including online rooms. At least one arena always stays shown.',
+    ],
+  },
+  {
     id: '2026-12-18-lobby-boss-seat',
     date: '18/12/2026',
     title: 'Online Boss Battle lobby names the boss',

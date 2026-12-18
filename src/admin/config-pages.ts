@@ -33,8 +33,8 @@ export const CONFIG_PAGES: readonly ConfigPage[] = [
   {
     id: 'general',
     label: 'General',
-    blurb: 'Which game modes are available, and how soft parts such as ponytails move.',
-    has: idStarts('modes.', 'motion.'),
+    blurb: 'Which game modes and arenas are available, and how soft parts such as ponytails move.',
+    has: idStarts('modes.', 'arenas.', 'motion.'),
   },
   {
     id: 'combat',
@@ -152,13 +152,17 @@ const PAGE_CATEGORY: Readonly<Record<ConfigPageId, CategoryId | 'split'>> = {
   advanced: 'other',
 };
 
-/** The category of every registry setting, worked out once. The General page mixes game modes with soft-part motion, so it is split by the setting's own id. */
+/** Where a General-page setting belongs: mode switches, arena switches, or the rest. */
+const splitCategory = (id: string): CategoryId =>
+  id.startsWith('modes.') ? 'modes' : id.startsWith('arenas.') ? 'arenas' : 'other';
+
+/** The category of every registry setting, worked out once. The General page mixes game modes and arenas with soft-part motion, so it is split by the setting's own id. */
 export function categoryMap(settings: readonly SettingDef[]): Map<string, CategoryId> {
   const out = new Map<string, CategoryId>();
   for (const { page, settings: mine } of pagesFor(settings))
     for (const s of mine) {
       const cat = PAGE_CATEGORY[page.id];
-      out.set(s.id, cat === 'split' ? (s.id.startsWith('modes.') ? 'modes' : 'other') : cat);
+      out.set(s.id, cat === 'split' ? splitCategory(s.id) : cat);
     }
   return out;
 }

@@ -1,3 +1,4 @@
+import { publishedArenaShown } from '../arenas/arena-visibility';
 import {
   BOT_FILLS,
   type BotFill,
@@ -104,8 +105,11 @@ export class Room {
     code: string,
     private readonly fighters: ReadonlySet<string>,
     nowS: number,
+    /** Which arenas rooms may use: the PUBLIC config's arena switches (Game Config, Arenas), never a device's Local Save. */
+    private readonly arenaShown: (id: string) => boolean = publishedArenaShown,
   ) {
     this.code = code;
+    this.arena = ONLINE_ARENAS.find((a) => arenaShown(a)) ?? 'colosseum';
     this.lastActivityS = nowS;
   }
 
@@ -310,6 +314,7 @@ export class Room {
     if (id !== this.hostId) return fail('not-host', 'Only the host chooses the arena.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
     if (!ONLINE_ARENAS.includes(arena)) return fail('bad-arena', 'Unknown arena.');
+    if (!this.arenaShown(arena)) return fail('bad-arena', 'That arena is hidden.');
     this.arena = arena;
     this.unready();
     return ok(undefined);
