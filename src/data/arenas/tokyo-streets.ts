@@ -75,6 +75,8 @@ export const TOKYO_STREETS: ArenaLayout = {
   // The two start on the open road, twelve metres apart, clear of every prop.
   playerStart: { x: 22, y: 13 },
   dummyStart: { x: 34, y: 13 },
+  // The countdown keeps them the full twelve metres apart (owner, 18/12/2026: the usual 7.5 m was too close on this wide street).
+  fightStartGapM: 12,
   look: {
     background: 0x06041a,
     floor: 0x120f1f,

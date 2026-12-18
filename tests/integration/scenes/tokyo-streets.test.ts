@@ -35,6 +35,30 @@ describe('Tokyo Streets (owner, 18/12/2026)', () => {
     view.destroy();
   });
 
+  it('the countdown keeps the two fighters the full twelve metres apart, not the usual 7.5 (owner, 18/12/2026)', async () => {
+    const scene = new FightArenaScene(
+      TOKYO_STREETS,
+      new Container(),
+      new PlayerIntents(),
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'inferno',
+        opponent: 'training-dummy',
+      },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    scene.startIntro();
+    for (let i = 0; i < 30; i++) {
+      scenes.update(STEP);
+      scenes.render(1, STEP);
+    }
+    const gap = Math.hypot(scene.playerFighter.x - scene.dummyFighter.x, scene.playerFighter.y - scene.dummyFighter.y);
+    expect(gap).toBeGreaterThan(11);
+    scenes.clear();
+  });
+
   it('other arenas have nothing animating', () => {
     expect(
       buildArenaView({ ...TOKYO_STREETS, look: { ...TOKYO_STREETS.look, neonStreet: false } }).update,

@@ -13,6 +13,9 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 18/12/2026: Tokyo Streets fight start gap
+- Done: the countdown re-spaced the two fighters to the default 7.5 m, ignoring the arena's 12 m starts; Tokyo Streets now sets `fightStartGapM: 12` (local fights; online already uses the server's starts). Scene test measures more than 11 m after the intro.
+
 ## Batch 18/12/2026: Rematch and Change Fighters on the result cards
 - Done: the 1v1, 2v2, 4v4, Boss Battle and Tag Team result cards now have **Rematch** (the same fighters meet again: a fresh visit to the same address, because a browser refresh of a fight page deliberately lands on the menu) and **Change Fighters** (reopens that mode's setup: fighter select, partner pick, team pick, 4v4 setup or boss setup). The Tag Team rematch used to draw new random opponents and the 2v2 one a new random partner and foes; both now keep the same cast. The 4v4 and Boss rematch used a refresh and so went to the menu: fixed. e2e: the battle spec clicks Rematch and checks the same address and a fresh fight. Not checked in a browser: the Change Fighters button of 2v2, 4v4, Boss and Tag Team (the 1v1 one is the existing Fighter Select). Lint note: two earlier new test files used a describe timeout form biome rejects, now `vi.setConfig`.
 
