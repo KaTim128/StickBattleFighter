@@ -1655,3 +1655,6 @@ No `PROTOCOL_VERSION` bump.
 - Tests: `tests/integration/scenes/knockdown-interrupts-ability.test.ts`, `clash-animation.test.ts`.
 - Not verified: two-device online play, audio, phones.
 - Per-ability toggle "Allow Ability Activation While Knocked Down" (`survivesKnockdown`, boolean, admin field in Move Config) and the Dashboard search (`admin/dashboard-search.ts`). Tests: `tests/unit/config/ability-knockdown-setting.test.ts`, `tests/unit/admin/dashboard-search.test.ts`, scene tests in `knockdown-interrupts-ability.test.ts`, e2e `admin-centre`, `ability-editor`. Not verified: two-device online, Public Save to GitHub from this build, phones.
+
+### 18/12/2026: optimise and test stage, CPU measurement
+Scene CPU cost measured in node (no GPU; 600 frames after a 300-frame warm-up, spectated AI fights): 1 vs 1 Colosseum 0.52 ms update + 1.38 ms render, 1 vs 1 Office 0.79 + 2.37 ms, 4 vs 4 Colosseum 1.16 + 4.09 ms per frame. Cost grows roughly linearly with fighters and no single hotspot stands out, so no optimisation was made. **Not measured:** GPU draw cost, frame rate on a real phone, and 8-seat online bandwidth; these need on-device profiling by the owner. Full suite 341 files / 2873 tests green at 416555c.
