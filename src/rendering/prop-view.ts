@@ -13,6 +13,45 @@ import { ISO_T, iso } from './projection';
  * at its projected centre. GREYBOX art until the art pass (Phase 8), but in the final style.
  */
 const DARK = 0x2a2d33;
+/** The Tutorial Zone's palette (owner, 18/12/2026): its floor's gunmetal, a lighter cap, safety yellow, the neon cyan of its floor lines and the foam blue. */
+const TZ_SLATE = 0x465166;
+const TZ_CAP = 0x5d6a80;
+const TZ_YELLOW = 0xf0b72e;
+const TZ_CYAN = 0x35d6ff;
+const TZ_BLUE = 0x2f5f8f;
+
+/** A glowing light strip on a face from (u0, v0) to (u1, v1): a soft halo, then the bright tube. */
+function neonStrip(
+  g: Graphics,
+  at: (u: number, v: number) => { x: number; y: number },
+  u0: number,
+  v0: number,
+  u1: number,
+  v1: number,
+): void {
+  const du = Math.abs(u1 - u0) > 0.001 ? 0 : 0.04;
+  const dv = du === 0 ? 0.04 : 0;
+  faceQuad(g, at, u0 - du, v0 - dv, u1 + du, v1 + dv).fill({ color: TZ_CYAN, alpha: 0.18 });
+  faceQuad(g, at, u0, v0, u1, v1).fill({ color: 0xc8f4ff, alpha: 0.95 });
+}
+
+/** A yellow and black safety band across a face, from height v0 to v1. */
+function hazardBand(
+  g: Graphics,
+  at: (u: number, v: number) => { x: number; y: number },
+  a0: number,
+  a1: number,
+  v0: number,
+  v1: number,
+): void {
+  faceQuad(g, at, a0, v0, a1, v1).fill({ color: TZ_YELLOW });
+  const slant = (v1 - v0) * 0.6;
+  const clamp = (u: number) => Math.min(a1, Math.max(a0, u));
+  for (let u = a0 - slant; u < a1; u += 0.2) {
+    const q = [at(clamp(u), v0), at(clamp(u + 0.1), v0), at(clamp(u + 0.1 + slant), v1), at(clamp(u + slant), v1)];
+    g.poly(q.flatMap((p) => [p.x, p.y])).fill({ color: 0x22262d, alpha: 0.92 });
+  }
+}
 
 /** Leg posts under a raised top (tables, desks). */
 function legs(g: Graphics, w: number, d: number, h: number, colour: number, inset = 0.05, size = 0.05): void {
@@ -932,6 +971,84 @@ function drawKind(
       break;
     }
     case 'rug':
+    case 'training-pillar': {
+      // The zone's gunmetal: a wide plinth, the shaft with a yellow and black safety band and neon light tubes, and a lighter cap with a glowing rim.
+      isoBlock(g, x0 - 0.07, y0 - 0.07, x1 + 0.07, y1 + 0.07, 0, 0.18, { colour: shade(TZ_SLATE, 0.8) });
+      isoBlock(g, x0, y0, x1, y1, 0.18, h - 0.22, { colour: TZ_SLATE });
+      isoBlock(g, x0 - 0.08, y0 - 0.08, x1 + 0.08, y1 + 0.08, h - 0.22, h, { colour: TZ_CAP });
+      for (const [at, a0, a1, seed] of [
+        [face.left(y1), x0, x1, 820],
+        [face.right(x1), y0, y1, 830],
+      ] as const) {
+        hazardBand(g, at, a0, a1, 0.3, 0.62);
+        // Neon light tubes: one up each face and a ring under the cap.
+        neonStrip(g, at, (a0 + a1) / 2 - 0.02, 0.72, (a0 + a1) / 2 + 0.02, h - 0.34);
+        neonStrip(g, at, a0, h - 0.3, a1, h - 0.27);
+        speckle(g, at, a0, 0.2, a1, h - 0.24, 70, seed, 0x2a303b, 0xdfe6f0);
+        grime(g, at, a0, a1, 0.9, seed + 1);
+      }
+      speckle(g, face.top(h), x0 - 0.06, y0 - 0.06, x1 + 0.06, y1 + 0.06, 20, 840, 0x2a303b, 0xdfe6f0);
+      const rim = face.top(h);
+      const corners = [
+        rim(x0 - 0.02, y0 - 0.02),
+        rim(x1 + 0.02, y0 - 0.02),
+        rim(x1 + 0.02, y1 + 0.02),
+        rim(x0 - 0.02, y1 + 0.02),
+      ];
+      g.poly(corners.flatMap((q) => [q.x, q.y])).stroke({ width: 0.03, color: TZ_CYAN, alpha: 0.85 });
+      break;
+    }
+    case 'training-block': {
+      // A gunmetal block with a neon light strip, two lifting slots and a yellow edge along its top.
+      isoBlock(g, x0, y0, x1, y1, 0, h, { colour: TZ_SLATE });
+      for (const [at, a0, a1, seed] of [
+        [face.left(y1), x0, x1, 850],
+        [face.right(x1), y0, y1, 860],
+      ] as const) {
+        neonStrip(g, at, a0 + 0.06, h * 0.46, a1 - 0.06, h * 0.5);
+        speckle(g, at, a0, 0.03, a1, h - 0.03, 40, seed, 0x2a303b, 0xdfe6f0);
+        grime(g, at, a0, a1, h, seed + 1);
+      }
+      const front = face.left(y1);
+      for (const u of [x0 + w * 0.22, x1 - w * 0.22 - 0.16])
+        faceQuad(g, front, u, h * 0.12, u + 0.16, h * 0.26).fill({ color: 0x1c2129, alpha: 0.85 });
+      const top = face.top(h);
+      faceQuad(g, top, x0, y1 - 0.07, x1, y1).fill({ color: TZ_YELLOW, alpha: 0.9 });
+      faceQuad(g, top, x1 - 0.07, y0, x1, y1).fill({ color: TZ_YELLOW, alpha: 0.9 });
+      speckle(g, top, x0, y0, x1 - 0.08, y1 - 0.08, 24, 870, 0x2a303b, 0xdfe6f0);
+      break;
+    }
+    case 'practice-block': {
+      // A soft mat-blue foam block with white trim, light enough for anyone to throw.
+      isoBlock(g, x0, y0, x1, y1, 0, h, { colour: shade(TZ_BLUE, 1.25), edge: 0.3 });
+      for (const [at, a0, a1, seed] of [
+        [face.left(y1), x0, x1, 880],
+        [face.right(x1), y0, y1, 890],
+      ] as const) {
+        faceQuad(g, at, a0, h - 0.06, a1, h - 0.03).fill({ color: 0xc8f4ff, alpha: 0.9 });
+        faceQuad(g, at, a0, 0.03, a1, 0.06).fill({ color: 0xf2f5fa, alpha: 0.6 });
+        speckle(g, at, a0, 0.07, a1, h - 0.08, 14, seed, 0x1c3550, 0xbcd4ee);
+      }
+      const c = face.left(y1)((x0 + x1) / 2, h / 2);
+      g.circle(c.x, c.y, 0.07).stroke({ width: 0.02, color: 0xf2f5fa, alpha: 0.8 });
+      break;
+    }
+    case 'sandbag': {
+      // A filled canvas bag: a soft body, a stitched seam round its middle and a tied end.
+      isoBlock(g, x0 + 0.02, y0 + 0.02, x1 - 0.02, y1 - 0.02, 0, h, { colour: 0xb39b67, edge: 0.18 });
+      const mid = face.left(y1 - 0.02);
+      for (let u = x0 + 0.06; u < x1 - 0.04; u += 0.07) {
+        const q = mid(u, h * 0.5);
+        g.circle(q.x, q.y, 0.008).fill({ color: 0x5c4a2a, alpha: 0.8 });
+      }
+      speckle(g, mid, x0 + 0.03, 0.02, x1 - 0.03, h - 0.02, 26, 900, 0x5c4a2a, 0xe8d9b0);
+      speckle(g, face.top(h), x0 + 0.03, y0 + 0.03, x1 - 0.03, y1 - 0.03, 14, 901, 0x5c4a2a, 0xe8d9b0);
+      const tie = face.right(x1 - 0.02)((y0 + y1) / 2, h * 0.7);
+      g.ellipse(tie.x + 0.03, tie.y, 0.05, 0.035)
+        .fill({ color: 0x8a744a })
+        .stroke({ width: 0.01, color: 0x4a3a1e, alpha: 0.7 });
+      break;
+    }
     // The house's pieces are drawn from the house's own art before this switch is reached.
     case 'house-chair':
     case 'house-armchair':

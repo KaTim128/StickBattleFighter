@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { fromBoxFrame } from '../core/oriented-rect';
-import type { ArenaLayout, DoorSpec, Rect } from '../data/arenas/arena-layout';
+import type { ArenaLayout, DoorSpec, FloorMark, Rect } from '../data/arenas/arena-layout';
 import { kindOf } from '../data/objects/props';
 import { buildColosseum } from './colosseum-view';
 import { DoorView } from './door-view';
@@ -287,6 +287,39 @@ function wallBlocks(
   return blocks;
 }
 
+/** Painted floor markings, in floor metres (drawn inside the floor layer). */
+function drawFloorMarks(marks: readonly FloorMark[]): Graphics {
+  const g = new Graphics();
+  for (const m of marks) {
+    const alpha = m.alpha ?? 1;
+    if (m.kind === 'line') g.moveTo(m.x0, m.y0).lineTo(m.x1, m.y1).stroke({ width: m.widthM, color: m.colour, alpha });
+    else if (m.kind === 'ring') {
+      g.circle(m.cx, m.cy, m.r);
+      if (m.fill) g.fill({ color: m.colour, alpha });
+      else g.stroke({ width: m.widthM, color: m.colour, alpha });
+    } else if (m.kind === 'box') {
+      g.rect(m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0);
+      if (m.fill) g.fill({ color: m.colour, alpha });
+      else g.stroke({ width: m.widthM, color: m.colour, alpha });
+    } else {
+      // Diagonal stripes clipped to the box: each stripe is cut where it leaves the box.
+      const w = m.x1 - m.x0;
+      const h = m.y1 - m.y0;
+      const step = m.widthM * 2;
+      for (let k = -h; k < w; k += step) {
+        const a = { x: m.x0 + Math.max(k, 0), y: m.y0 + Math.max(-k, 0) };
+        const len = Math.min(w - Math.max(k, 0), h - Math.max(-k, 0));
+        if (len <= 0) continue;
+        const b = { x: a.x + len, y: a.y + len };
+        g.moveTo(a.x, a.y).lineTo(b.x, b.y);
+      }
+      g.stroke({ width: m.widthM * 0.7, color: m.colour, alpha });
+      g.rect(m.x0, m.y0, w, h).stroke({ width: m.widthM * 0.5, color: m.colour, alpha });
+    }
+  }
+  return g;
+}
+
 /** Floor, floor zones, outer walls with windows, interior walls, doors and y-sorted props. */
 export function buildArenaView(arena: ArenaLayout): ArenaView {
   const { widthM: w, heightM: h, wallThicknessM: t, look } = arena;
@@ -330,6 +363,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     }
     floorLayer.addChild(zone);
   }
+  if (arena.floorMarks?.length) floorLayer.addChild(drawFloorMarks(arena.floorMarks));
   // Contact shadows (a cut-away house): a soft dark band on the floor along the foot of every wall, falling to the side away from the light (north-west),
   // so walls sit on the floor instead of floating over it.
   if (look.cutawayM !== undefined) {

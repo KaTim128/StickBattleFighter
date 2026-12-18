@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 18/12/2026: Tutorial Zone makeover (TD-311)
+- **Done:** `TUTORIAL_ZONE` neon training hall with floor paint (`floorMarks`), four themed prop kinds (`training-pillar`, `training-block`, `practice-block`, `sandbag`) drawn in `prop-view.ts`, throw damage for each; the tutorial and the menu use it. Tests: `tests/unit/arenas/tutorial-zone.test.ts`, `tests/integration/scenes/tutorial-zone.test.ts`. Browser screenshots read by eye (desktop).
+- Not checked: phones.
+
 ## Batch 18/12/2026: every boss is unique (TD-310, protocol 73)
 - **Done:** `src/data/modes/boss-profiles.ts` gives all 25 playable fighters a boss profile (signature strength and weakness, factors on the shared boss rules and traits); `bossTraitsFor`, per-boss trait fields in Game Configuration, `bossGuard` carries per-boss figures; the Boss Battle card shows the signature lines. Files: `boss-profiles.ts`, `boss-rules.ts`, `boss.ts`, `combatant.ts`, `fight-arena-scene.ts`, `boss-setup.ts`, `settings-registry.ts`, `index.html`, `version.ts`. Tests: `boss.test.ts` (+4), `boss-battle.test.ts` (boss vs boss now per profile, plus a mirror match).
 - Not checked: people playing each boss; phones.

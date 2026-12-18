@@ -14,7 +14,7 @@ describe('tutorial crates', () => {
     await initPhysics();
   });
 
-  it('three wooden crates stand in the tutorial yard and Inferno can pick one up and throw it', async () => {
+  it('three wooden crates stand on the tutorial mat and Inferno can pick one up and throw it', async () => {
     const intents = new PlayerIntents();
     const scene = new FightArenaScene(
       TUTORIAL_YARD,
@@ -36,7 +36,15 @@ describe('tutorial crates', () => {
       }
     };
     run(0.3);
-    const crates = scene.props!.props.filter((p) => p.kind.label === 'Practice crate');
+    // The tutorial's own three crates stand on the sparring mat near the start; the Tutorial Zone keeps two more in a corner bay (TD-311).
+    const crates = scene.props!.props.filter(
+      (p) =>
+        p.kind.label === 'Practice crate' &&
+        p.placement.x > 9 &&
+        p.placement.x < 21 &&
+        p.placement.y > 5 &&
+        p.placement.y < 15,
+    );
     expect(crates).toHaveLength(3);
     const f = scene.playerFighter;
     f.placeAt({ x: 13.1, y: 9 });

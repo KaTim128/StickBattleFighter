@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-tutorial-zone',
+    date: '18/12/2026',
+    title: 'New Tutorial Zone',
+    items: [
+      'The Tutorial Zone is now a neon training hall with a glowing sparring mat, training pillars and concrete blocks.',
+      'Each corner has a throwing bay with foam blocks, sandbags, crates and barrels anyone can throw, so it works as a full arena too.',
+    ],
+  },
+  {
     id: '2026-12-18-unique-bosses',
     date: '18/12/2026',
     title: 'Every boss is different',

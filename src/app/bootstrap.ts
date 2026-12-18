@@ -47,7 +47,7 @@ import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { GREYBOX_COLOURS } from '../data/arenas/greybox-arena';
 import { OFFICE } from '../data/arenas/office';
-import { TRAINING_YARD } from '../data/arenas/training-yard';
+import { TUTORIAL_ZONE } from '../data/arenas/tutorial-zone';
 import { AMBIENCES } from '../data/audio/ambiences';
 import { BATTLE_MUSIC, COUNTDOWN_WORD_SLICES, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CLICK } from '../data/audio/music';
 import publishedLore from '../data/lore/published.json';
@@ -511,7 +511,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
                 : sceneName === 'training-yard'
                   ? params.has('tutorial')
                     ? TUTORIAL_YARD
-                    : TRAINING_YARD
+                    : TUTORIAL_ZONE
                   : sceneName === 'house'
                     ? HOUSE_FIGHT
                     : sceneName === 'colosseum'

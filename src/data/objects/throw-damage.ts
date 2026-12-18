@@ -118,6 +118,10 @@ export const THROW_PROPS: Record<string, ThrowPropDef> = {
   rubble: { category: 'big', base: 187, min: 170, max: 234 }, // Rubble, 200 kg
   crate: { category: 'medium', base: 122, min: 100, max: 150 }, // Wooden crate, 28 kg
   'training-crate': { category: 'medium', base: 100, min: 100, max: 125 }, // Practice crate, 10 kg
+  'training-pillar': { category: 'big', base: 240, min: 192, max: 250 }, // Training pillar, 1600 kg
+  'training-block': { category: 'big', base: 185, min: 170, max: 231 }, // Concrete training block, 180 kg
+  'practice-block': { category: 'small', base: 22, min: 18, max: 28 }, // Foam practice block, 6 kg
+  sandbag: { category: 'small', base: 28, min: 22, max: 30 }, // Sandbag, 14 kg
   barrel: { category: 'medium', base: 125, min: 100, max: 150 }, // Barrel, 32 kg
   amphora: { category: 'small', base: 30, min: 24, max: 30 }, // Amphora, 9 kg
   platform: { category: 'big', base: 170, min: 170, max: 170 }, // Parkour pad: fixed to the floor, never thrown

@@ -79,6 +79,8 @@ export interface ArenaLayout {
   readonly greybox: boolean;
   /** Areas with their own floor (e.g. a room with wood instead of carpet), drawn over the base floor. */
   readonly floorZones?: readonly FloorZone[];
+  /** Painted floor markings over the floor zones (lines, rings, boxes and hatched bays): flat paint only, no collider. */
+  readonly floorMarks?: readonly FloorMark[];
   /** Solid walls inside the arena (rect, metres). Drawn as wall blocks and given colliders. */
   readonly interiorWalls?: readonly WallRect[];
   /** Background ambience: a soundscape id from src/data/audio/ambiences.ts (each map its own; no music). Every fighting arena sets one (owner, 02/12/2026), like the Office and the Colosseum; the training yard is the one exception. */
@@ -129,6 +131,50 @@ export interface FloorZone extends Rect {
   /** The zone's real outline when it is not the whole rect (x, y pairs, metres); the rect is its bounds. */
   readonly polygon?: readonly number[];
 }
+
+/** One painted floor marking (metres). A ring or box with `fill` is painted solid; `hatch` paints diagonal stripes inside a box. */
+export type FloorMark =
+  | {
+      readonly kind: 'line';
+      readonly x0: number;
+      readonly y0: number;
+      readonly x1: number;
+      readonly y1: number;
+      readonly colour: number;
+      readonly widthM: number;
+      readonly alpha?: number;
+    }
+  | {
+      readonly kind: 'ring';
+      readonly cx: number;
+      readonly cy: number;
+      readonly r: number;
+      readonly colour: number;
+      readonly widthM: number;
+      readonly alpha?: number;
+      readonly fill?: boolean;
+    }
+  | {
+      readonly kind: 'box';
+      readonly x0: number;
+      readonly y0: number;
+      readonly x1: number;
+      readonly y1: number;
+      readonly colour: number;
+      readonly widthM: number;
+      readonly alpha?: number;
+      readonly fill?: boolean;
+    }
+  | {
+      readonly kind: 'hatch';
+      readonly x0: number;
+      readonly y0: number;
+      readonly x1: number;
+      readonly y1: number;
+      readonly colour: number;
+      readonly widthM: number;
+      readonly alpha?: number;
+    };
 
 /**
  * A breakable door (owner request, 11/11/2026). Closed at the start and blocks
