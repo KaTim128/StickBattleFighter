@@ -112,7 +112,7 @@ export class StickmanView {
    * A soft glow around the whole body (a boss's red aura, a team's blue or red glow; owner, 17/12/2026). It sits behind the figure inside it, so it follows the
    * hop, the lean, the knockdown and every pose. Null = none.
    */
-  aura: { colour: number; strength: number; fury?: number } | null = null;
+  aura: { colour: number; strength: number; fury?: number; outline?: boolean } | null = null;
   private readonly auraGlow = new Graphics();
   private auraT = 0;
   private readonly body = new Graphics();
@@ -320,6 +320,20 @@ export class StickmanView {
     const fury = a.fury ?? 0;
     const pulse = 1 + Math.sin(this.auraT * (3 + fury * 9)) * (0.06 + fury * 0.08);
     const cy = -height * 0.52;
+    if (a.outline) {
+      // A boss (owner, 18/12/2026: "outline glow and a little red"): no filled cloud, only a faint rim hugging the body that breathes slowly.
+      for (const [k, width, alpha] of [
+        [1.0, 0.16, 0.05],
+        [0.94, 0.09, 0.09],
+        [0.9, 0.035, 0.2],
+      ] as const)
+        g.ellipse(0, cy, 0.5 * k * pulse, height * 0.58 * k * pulse).stroke({
+          width,
+          color: a.colour,
+          alpha: alpha * a.strength,
+        });
+      return;
+    }
     for (const [k, alpha] of [
       [1.15, 0.1],
       [0.9, 0.14],

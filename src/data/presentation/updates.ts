@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-boss-glow',
+    date: '18/12/2026',
+    title: 'Subtler boss glow',
+    items: [
+      'The boss no longer glows as a bright cloud: it now has a faint red outline glow that makes it look dangerous without hiding it.',
+    ],
+  },
+  {
     id: '2026-12-18-online-boss',
     date: '18/12/2026',
     title: 'Online Boss Battle',

@@ -31,7 +31,7 @@ export const BOSS_RULES: BossRules = {
 export const BOSS_PACE = 0.8;
 
 /** Red glow around a boss. */
-export const BOSS_AURA_COLOUR = 0xff2a1a;
+export const BOSS_AURA_COLOUR = 0xc2281c;
 
 /**
  * Per-boss exceptions (fighter id to the fields it changes). A field left at 0 (the administrator's "use the default") inherits `BOSS_RULES`; any

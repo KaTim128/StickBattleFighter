@@ -1802,7 +1802,8 @@ export class FightArenaScene implements ArenaScene {
     if (this.boss) {
       this.dummyFighter.combatant.neverFalls = true;
       this.dummyFighter.combatant.abilityPace = BOSS_PACE;
-      if (this.dummyFighter.view) this.dummyFighter.view.aura = { colour: BOSS_AURA_COLOUR, strength: 1.4 };
+      if (this.dummyFighter.view)
+        this.dummyFighter.view.aura = { colour: BOSS_AURA_COLOUR, strength: 1, outline: true };
     }
     this.view.world.addChild(this.overlay);
     this.parent.addChild(this.view.world);

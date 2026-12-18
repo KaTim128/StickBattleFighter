@@ -27,7 +27,7 @@ async function setup(boss: boolean) {
 
 type Entity = {
   def: { sizeScale?: number; stats: { maxHp: number }; movement: { maxSpeedMps: number } };
-  view?: { aura: { colour: number } | null };
+  view?: { aura: { colour: number; strength: number; outline?: boolean } | null };
 };
 
 describe('Boss Battle in the arena', () => {
@@ -45,6 +45,9 @@ describe('Boss Battle in the arena', () => {
     expect(boss.dummyFighter.def.stats.maxHp).toBeGreaterThan(plain.dummyFighter.def.stats.maxHp);
     expect(boss.dummyFighter.def.movement.maxSpeedMps).toBeLessThan(plain.dummyFighter.def.movement.maxSpeedMps);
     expect(boss.dummyFighter.view?.aura?.colour).toBe(BOSS_AURA_COLOUR);
+    // Only a rim of red light round the body, never a filled cloud (owner, 18/12/2026: it was too bright).
+    expect(boss.dummyFighter.view?.aura?.outline).toBe(true);
+    expect(boss.dummyFighter.view?.aura?.strength).toBeLessThanOrEqual(1);
     expect(plain.dummyFighter.view?.aura).toBeNull();
     expect(boss.playerFighter.def.stats.maxHp).toBe(plain.playerFighter.def.stats.maxHp);
     expect(boss.playerFighter.view?.aura).toBeNull();
