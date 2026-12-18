@@ -13,7 +13,8 @@ import {
 import { RECONNECT_GRACE_S, ROOM_CONNECTED_IDLE_EXPIRY_S, ROOM_IDLE_EXPIRY_S, Room } from '../../../src/online/room';
 
 const FIGHTERS = new Set(['inferno', 'vesper', 'rawa']);
-const room = () => new Room('ABCDE', FIGHTERS, 0);
+// Every arena shown, so these room rules do not depend on the admin's published arena switches (TD-308 has its own tests).
+const room = () => new Room('ABCDE', FIGHTERS, 0, () => true);
 const lobby = () => {
   const r = room();
   r.join('a', 'Alice', 0);

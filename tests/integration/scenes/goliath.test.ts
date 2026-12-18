@@ -117,12 +117,15 @@ describe('Goliath', () => {
     expect(uppers[0]!.uppercut!.damageFactor).toBeGreaterThan(plain.damageFactor * 1.5);
   });
 
-  it("Who's the Dummy Now? in the fight: runs eight seconds, uppercuts when the enemy is close, punches when he is not, and leaves him hittable", async () => {
+  it("Who's the Dummy Now? in the fight: runs its full length, uppercuts when the enemy is close, punches when he is not, and leaves him hittable", async () => {
     const close = await setup(1.1);
     const hp0 = close.foe().combatant.hp;
     close.me().caster!.fillMeter();
     close.cast('ult');
     close.runUntil(() => close.me().caster?.cast?.def.id === 'relentlessBarrage', 1);
+    // The length is the resolved ability's own (published config may change it from the built-in 8 s).
+    const delivery = close.me().caster!.cast!.def.delivery as { durationS: number };
+    const lengthS = delivery.durationS;
     let flurryS = 0;
     let upperSeen = false;
     for (let i = 0; i < 90; i++) {
@@ -140,8 +143,8 @@ describe('Goliath', () => {
       if (f?.upper) upperSeen = true;
       return close.me().caster?.cast?.def.id !== 'relentlessBarrage';
     }, 9);
-    expect(flurryS).toBeGreaterThan(7.9);
-    expect(flurryS).toBeLessThan(8.1);
+    expect(flurryS).toBeGreaterThan(lengthS - 0.1);
+    expect(flurryS).toBeLessThan(lengthS + 0.1);
     expect(upperSeen).toBe(true); // he stood next to the dummy
     expect(close.foe().combatant.hp).toBeLessThan(hp0);
     // The barrage's own blows never refill the meter: it ends and stays ended until he charges it again (owner, 14/12/2026).
