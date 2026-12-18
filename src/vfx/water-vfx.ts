@@ -298,13 +298,13 @@ function drawPillar(f: Graphics, P: Project, layer: WaterLayer, p: Pillar, t: nu
     const k = clamp01(p.ageS / d.warnS);
     for (let i = 0; i < 3; i++) {
       const u = (k * 1.5 + i / 3) % 1;
-      f.ellipse(p.x, p.y, r * (1.8 - u * 1.1), r * (1.8 - u * 1.1) * 0.62).stroke({
+      f.circle(p.x, p.y, r * (1.8 - u * 1.1)).stroke({
         width: 0.04,
         color: LIGHT,
         alpha: 0.7 * u,
       });
     }
-    f.ellipse(p.x, p.y, r, r * 0.62).fill({ color: BODY, alpha: 0.25 * k });
+    f.circle(p.x, p.y, r).fill({ color: BODY, alpha: 0.25 * k });
     return;
   }
   const since = p.ageS - d.warnS;
@@ -322,11 +322,11 @@ function drawPillar(f: Graphics, P: Project, layer: WaterLayer, p: Pillar, t: nu
   const burst = clamp01(since / 0.5);
 
   // The floor: a churning pool and rings of foam thrown out from the base, with a dark wet patch under it.
-  f.ellipse(p.x, p.y, r * 2.1, r * 1.3).fill({ color: DEEP, alpha: 0.4 * fall });
-  f.ellipse(p.x, p.y, r * 1.7, r * 1.05).fill({ color: BODY, alpha: 0.35 * fall });
+  f.circle(p.x, p.y, r * 2.1).fill({ color: DEEP, alpha: 0.4 * fall });
+  f.circle(p.x, p.y, r * 1.7).fill({ color: BODY, alpha: 0.35 * fall });
   for (let i = 0; i < 3; i++) {
     const u = (burst * 0.7 + t * 0.9 + i / 3) % 1;
-    f.ellipse(p.x, p.y, r * (1.2 + u * 1.7), r * (1.2 + u * 1.7) * 0.62).stroke({
+    f.circle(p.x, p.y, r * (1.2 + u * 1.7)).stroke({
       width: 0.06,
       color: FOAM,
       alpha: 0.75 * (1 - u) * fall,

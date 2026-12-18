@@ -274,6 +274,14 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
       scenes.clear();
     });
 
+    it('keeps the outer pillars well clear of the opponent (owner, 18/12/2026)', async () => {
+      const { foe, abilities, release, scenes } = await setup('training-dummy', 5);
+      release(KIT.a5!, { x: foe.x, y: foe.y });
+      const gaps = abilities.world.water.pillars.map((p) => Math.hypot(p.x - foe.x, p.y - foe.y)).sort((a, b) => a - b);
+      expect(gaps.slice(1).every((g) => g >= 3)).toBe(true);
+      scenes.clear();
+    });
+
     it('launches a given opponent only once per pillar however long they stand in it', async () => {
       const { foe, abilities, run, release, scenes } = await setup('training-dummy', 5);
       release(KIT.a5!, { x: foe.x, y: foe.y });

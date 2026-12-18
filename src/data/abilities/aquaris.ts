@@ -161,7 +161,7 @@ const risingCurrents: AbilityDef = {
     radiusM: 0.75,
     warnS: 0.6,
     staggerS: 0.5,
-    spreadM: 2.4,
+    spreadM: 3.6, // the others stand well clear of him (owner, 18/12/2026)
     lifeS: 4,
     lift: { liftS: 0.5, liftM: 1.8, fallDamage: 40 },
   },

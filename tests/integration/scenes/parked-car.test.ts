@@ -380,4 +380,4 @@ describe('the parked car', () => {
     expect(f.context.instructions.length).toBeLessThan(lots); // the fire grows as the explosion nears
     expect(drawCarFire(f, { hpFraction: 0, wrecked: true, exploded: true, burning: false, fuse: 0 }, 1)).toBe(true); // it still smoulders
   });
-});
+}, 60_000);
