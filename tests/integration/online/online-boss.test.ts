@@ -1,7 +1,13 @@
+import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { SceneManager } from '../../../src/core/scene';
+import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
+import { PlayerIntents } from '../../../src/input/intents';
 import { FightSim } from '../../../src/online/fight-sim';
 import { parseClientMessage } from '../../../src/online/protocol';
 import { Room } from '../../../src/online/room';
+import { layoutForSeat, remoteSeats } from '../../../src/online/seats';
 import { initPhysics } from '../../../src/physics/physics-world';
 
 /** Online Boss Battle (owner, 18/12/2026): one or two players against one boss the host picks; the fourth seat stays empty. */
@@ -124,5 +130,32 @@ describe('online Boss Battle fight', () => {
     expect(fell).toBe(false);
     expect(partnerMoved).toBe(true);
     sim.dispose();
+  }, 120_000);
+
+  it('each phone stands you, your partner and the boss where the server does, and the boss copy is a boss', async () => {
+    const server = (await FightSim.create({ arena: 'colosseum', mode: '2v2', boss: true, seats: seats(2) }))
+      .advance(1 / 20)
+      .at(-1)!;
+    const ids = ['inferno', 'vesper', 'rampage'];
+    for (const seat of [0, 1]) {
+      const [mate, boss] = remoteSeats(seat, 4) as [number, number, number];
+      const scene = new FightArenaScene(
+        layoutForSeat(COLOSSEUM, seat, 4),
+        new Container(),
+        new PlayerIntents(),
+        () => ({ width: 1280, height: 720 }),
+        false,
+        { player: ids[seat], opponent: ids[2], match: { spectate: false }, squad: { ally: ids[mate]! }, boss: true },
+      );
+      const scenes = new SceneManager();
+      await scenes.switchTo(() => scene);
+      const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+      expect(near(scene.playerFighter, server.fighters[seat]!), `seat ${seat} itself`).toBeLessThan(0.6);
+      expect(near(scene.squad[0]!, server.fighters[mate]!), `seat ${seat} sees its partner`).toBeLessThan(0.6);
+      expect(near(scene.dummyFighter, server.fighters[boss]!), `seat ${seat} sees the boss`).toBeLessThan(0.6);
+      expect(scene.squad).toHaveLength(1); // no second foe
+      expect(scene.dummyFighter.combatant.neverFalls).toBe(true);
+      scenes.clear();
+    }
   }, 120_000);
 });
