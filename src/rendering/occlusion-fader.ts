@@ -1,5 +1,5 @@
 import type { Container } from 'pixi.js';
-import { ISO_C, ISO_T } from './projection';
+import { iso } from './projection';
 import { isBehindViewer } from './wall-occlusion';
 
 /**
@@ -150,10 +150,17 @@ export class OcclusionFader {
         for (const v of boxes) {
           // A wall behind the viewer (north or west of it) cannot hide it, whatever its depth key says.
           if (t.rect && v.at && isBehindViewer(t.rect, v.at)) continue;
-          // ...and one that does not stand on the camera's line of sight to them cannot either: a long wall's drawn box is a big rectangle, so the box test alone
-          // faded wall sections that were nowhere near between the camera and the person (owner, 02/12/2026).
-          if (t.rect && v.at && !wallHides(t.rect, v.at, wallReachM(t.wallHeightM ?? TALL_WALL_M))) continue;
           if (t.furniture && v.at && !furnitureHides(t.furniture, v.at, v.floorM)) continue;
+          // A wall section is judged on screen (owner, 18/12/2026): its real projected shape (the footprint raised to the wall's height) must cover a real part
+          // of the viewer's body box. A long wall's drawn bounding box is a big rectangle, so the box test alone, or a world-distance rule, faded walls that
+          // covered nobody.
+          if (t.rect) {
+            if (depth > v.depth && wallCoversBox(t.rect, t.wallHeightM ?? TALL_WALL_M, v.box)) {
+              blocking = true;
+              break;
+            }
+            continue;
+          }
           if (depth > v.depth && overlaps(b, v.box)) {
             blocking = true;
             break;
@@ -172,34 +179,6 @@ export class OcclusionFader {
 export const TALL_WALL_M = 2.6;
 
 /**
- * How far behind a wall of `heightM` a person can stand and still be covered by it, along the camera's diagonal (x and y each), metres. Height rises
- * one screen unit per metre while a step of one metre in both x and y moves the floor `2 * ISO_C * ISO_T` screen units, so a wall covers the feet of
- * anyone nearer than `heightM / (2 * ISO_C * ISO_T)`; past that they stand above its top edge and nothing hides them (owner, 13/12/2026: walls
- * were fading for people well clear of them).
- */
-export function wallReachM(heightM: number): number {
-  return heightM / (2 * ISO_C * ISO_T);
-}
-
-/** The reach of the tallest walls, metres. */
-export const WALL_REACH_M = wallReachM(TALL_WALL_M);
-
-/**
- * Can this wall piece stand between the camera and a person at `at`? The camera looks along (+1, +1) in world metres, so the piece must cross the line from the
- * person toward the south-east, near enough that its height covers them. Anything else never fades for them.
- */
-export function wallHides(
-  rect: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number },
-  at: { readonly x: number; readonly y: number },
-  reachM: number = WALL_REACH_M,
-): boolean {
-  const R = 0.45; // about a body's half width
-  const lo = Math.max(rect.x0 - R - at.x, rect.y0 - R - at.y);
-  const hi = Math.min(rect.x1 + R - at.x, rect.y1 + R - at.y);
-  return hi > 0.05 && hi > lo && lo < reachM;
-}
-
-/**
  * Can this piece of furniture hide a person at `at` standing `floorM` above the floor? Only if it is on the camera's side of them (the
  * camera looks along (+1, +1) in world metres, so the piece must cross the line from the person toward the south-east) and they are not
  * standing on top of it. Beside or behind it, or on it, never.
@@ -214,6 +193,90 @@ export function furnitureHides(
   const lo = Math.max(f.rect.x0 - R - at.x, f.rect.y0 - R - at.y);
   const hi = Math.min(f.rect.x1 + R - at.x, f.rect.y1 + R - at.y);
   return hi > 0.05 && hi > lo;
+}
+
+/** Smallest share of the body's box a wall must cover on screen before it counts as hiding it. */
+export const MIN_COVER = 0.02;
+
+/**
+ * Does a wall piece (its world footprint raised to `heightM`, as drawn) cover at least MIN_COVER of the body's screen box? Pure screen-space test: the
+ * wall's projected shape (the convex hull of its eight corners) is clipped against the box and the covered area compared with the box's area.
+ */
+export function wallCoversBox(
+  rect: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number },
+  heightM: number,
+  box: Box,
+): boolean {
+  const pts: [number, number][] = [];
+  for (const z of [0, heightM])
+    for (const [x, y] of [
+      [rect.x0, rect.y0],
+      [rect.x1, rect.y0],
+      [rect.x1, rect.y1],
+      [rect.x0, rect.y1],
+    ] as const) {
+      const p = iso(x, y, z);
+      pts.push([p.x, p.y]);
+    }
+  let poly = hull(pts);
+  const clip = (
+    keep: (p: [number, number]) => number,
+    cut: (a: [number, number], b: [number, number]) => [number, number],
+  ): void => {
+    const out: [number, number][] = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i] as [number, number];
+      const c = poly[(i + 1) % poly.length] as [number, number];
+      const ina = keep(a) >= 0;
+      const inc = keep(c) >= 0;
+      if (ina) out.push(a);
+      if (ina !== inc) out.push(cut(a, c));
+    }
+    poly = out;
+  };
+  const atX =
+    (x: number) =>
+    (a: [number, number], c: [number, number]): [number, number] => [
+      x,
+      a[1] + ((c[1] - a[1]) * (x - a[0])) / (c[0] - a[0]),
+    ];
+  const atY =
+    (y: number) =>
+    (a: [number, number], c: [number, number]): [number, number] => [
+      a[0] + ((c[0] - a[0]) * (y - a[1])) / (c[1] - a[1]),
+      y,
+    ];
+  clip((p) => p[0] - box.minX, atX(box.minX));
+  if (poly.length > 2) clip((p) => box.maxX - p[0], atX(box.maxX));
+  if (poly.length > 2) clip((p) => p[1] - box.minY, atY(box.minY));
+  if (poly.length > 2) clip((p) => box.maxY - p[1], atY(box.maxY));
+  if (poly.length < 3) return false;
+  let area = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i] as [number, number];
+    const c = poly[(i + 1) % poly.length] as [number, number];
+    area += a[0] * c[1] - c[0] * a[1];
+  }
+  const boxArea = (box.maxX - box.minX) * (box.maxY - box.minY);
+  return boxArea > 0 && Math.abs(area) / 2 >= boxArea * MIN_COVER;
+}
+
+/** Convex hull (counter-clockwise in screen space) of a point set. */
+function hull(points: [number, number][]): [number, number][] {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]): number =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const build = (list: [number, number][]): [number, number][] => {
+    const h: [number, number][] = [];
+    for (const q of list) {
+      while (h.length >= 2 && cross(h[h.length - 2] as [number, number], h[h.length - 1] as [number, number], q) <= 0)
+        h.pop();
+      h.push(q);
+    }
+    h.pop();
+    return h;
+  };
+  return [...build(p), ...build([...p].reverse())];
 }
 
 /** A node's local box moved to where it stands in its parent (scale and pivot included; rotation ignored). */

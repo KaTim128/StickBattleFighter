@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-wall-screen-occlusion',
+    date: '18/12/2026',
+    title: 'Walls fade only when they really hide someone',
+    items: [
+      'A wall section now turns see-through only when its drawn shape covers part of a stickman on screen, and goes solid again the moment they step out from behind it.',
+      'Each wall is judged separately for every fighter, minion and dummy, so one stickman behind a wall no longer fades neighbouring walls or rooms.',
+    ],
+  },
+  {
     id: '2026-12-18-boss-team-markers',
     date: '18/12/2026',
     title: 'Heavier boss, cleaner Boss screen, team markers, Spectate on Expert',

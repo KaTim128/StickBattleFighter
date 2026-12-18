@@ -46,8 +46,10 @@ describe('occlusion fader', () => {
       fader.add(node, undefined, rect);
       return node;
     });
-    const person = box(1, 1, 1, 2, 5);
-    for (let i = 0; i < 30; i++) fader.update([{ node: person, depth: () => person.zIndex, at: viewer }], 0.05);
+    const person = box(0, 0, 0.8, 1.8, 5);
+    person.position.set(iso(10, 10).x, iso(10, 10).y); // the node stands where the viewer does, as in the game
+    const body = { halfW: 0.5, heightM: 1.9, liftM: 0 };
+    for (let i = 0; i < 30; i++) fader.update([{ node: person, depth: () => person.zIndex, at: viewer, body }], 0.05);
     expect(walls[0]!.alpha).toBe(1);
     expect(walls[1]!.alpha).toBe(1);
     expect(walls[2]!.alpha).toBeCloseTo(OCCLUDED_ALPHA, 2);
@@ -100,55 +102,56 @@ describe('furniture occlusion (master spec 7.1)', () => {
   });
 });
 
-import { WALL_REACH_M, wallHides, wallReachM } from '../../../src/rendering/occlusion-fader';
+import { wallCoversBox } from '../../../src/rendering/occlusion-fader';
+import { iso } from '../../../src/rendering/projection';
 
-describe('wallHides (a wall only fades for someone it really stands in front of)', () => {
-  const at = { x: 10, y: 10 };
-  it('a wall on the camera line south-east of the person can hide them', () => {
-    expect(wallHides({ x0: 11, y0: 11, x1: 14, y1: 11.2 }, at)).toBe(true); // an east-west wall crossing the diagonal
-    expect(wallHides({ x0: 12, y0: 9, x1: 12.2, y1: 13 }, at)).toBe(true); // a north-south wall crossing it
+describe('wall fading from the real screen shape', () => {
+  /** A 1.9 m tall stickman standing at (x, y), as the fader's body box. */
+  const body = (x: number, y: number) => {
+    const f = iso(x, y);
+    return { minX: f.x - 0.425, maxX: f.x + 0.425, minY: f.y - 1.9 * 0.95, maxY: f.y };
+  };
+  const wall = { x0: 11, y0: 11, x1: 14, y1: 11.2 }; // an east-west wall, 2.6 m tall
+  it('covers a person standing just behind it (north-west along the camera line)', () => {
+    expect(wallCoversBox(wall, 2.6, body(12, 10))).toBe(true);
   });
-  it('a long wall whose box covers them but whose line does not cross theirs never fades', () => {
-    // A long east-west wall far to the south-west of the person's diagonal, and one far to the north-east.
-    expect(wallHides({ x0: -20, y0: 12, x1: 9, y1: 12.2 }, at)).toBe(false);
-    expect(wallHides({ x0: 14, y0: 9, x1: 40, y1: 9.2 }, at)).toBe(false);
+  it('never covers a person in front of it, beside its end, or far behind it', () => {
+    expect(wallCoversBox(wall, 2.6, body(12, 13))).toBe(false); // in front (south)
+    expect(wallCoversBox(wall, 2.6, body(18, 10))).toBe(false); // beside the end of the wall on screen
+    expect(wallCoversBox(wall, 2.6, body(6, 6))).toBe(false); // far behind: above its top edge on screen
   });
-  it('a wall too far back along the diagonal is too low to hide them', () => {
-    expect(wallHides({ x0: 10 + WALL_REACH_M + 3, y0: 10 + WALL_REACH_M + 3, x1: 20, y1: 20.2 }, at)).toBe(false);
+  it('a lower wall covers over a shorter reach', () => {
+    const w = { x0: 14, y0: 14, x1: 17, y1: 14.2 };
+    expect(wallCoversBox(w, 2.6, body(12, 12))).toBe(true);
+    expect(wallCoversBox(w, 1, body(12, 12))).toBe(false);
   });
-  it('a lower wall hides people over a shorter reach: a 2.2 m wall cannot cover someone 4 m behind it', () => {
-    const wall = { x0: 14, y0: 14, x1: 17, y1: 14.2 }; // its nearest point is 4 m along the camera line (3.55 m after the body's half width)
-    expect(wallHides(wall, at, wallReachM(2.6))).toBe(true);
-    expect(wallHides(wall, at, wallReachM(2.2))).toBe(false);
-    expect(wallReachM(2.2)).toBeCloseTo(3.11, 2);
+  it('turns off the moment the person steps out from behind it', () => {
+    const steps: boolean[] = [];
+    for (let x = 11; x <= 22; x += 1) steps.push(wallCoversBox(wall, 2.6, body(x, 10)));
+    expect(steps[0]).toBe(true);
+    expect(steps[steps.length - 1]).toBe(false);
+    // Covered, then clear: once off it never comes back as they keep walking away.
+    const firstClear = steps.indexOf(false);
+    expect(steps.slice(firstClear).every((c) => !c)).toBe(true);
   });
 
   /** Owner, 17/12/2026: walls faded for people who were not behind them, because flames, glows and beams drawn on a figure widened its box. */
-  it('with the body given, an effect drawn round the figure does not make a wall fade; the body itself still does', () => {
+  it('a wall is judged by its real shape: effects drawn round the figure and big drawn boxes never make it fade, the body behind it does', () => {
     const at = { x: 10, y: 10 };
-    const wallRect = { x0: 10.5, y0: 10.5, x1: 11, y1: 11 }; // south-east of him, in reach
     const person = new Container();
     person.addChild(new Graphics().rect(-0.4, -1.8, 0.8, 1.8).fill(0xffffff)); // the body
     person.addChild(new Graphics().rect(-300, -300, 600, 300).fill(0xff8800)); // a huge glow
+    person.position.set(iso(10, 10).x, iso(10, 10).y);
     person.zIndex = 5;
     const body = { halfW: 0.5, heightM: 1.9, liftM: 0 };
-    const clear = (): { wall: Container; fader: OcclusionFader } => {
+    const run = (rect: { x0: number; y0: number; x1: number; y1: number }): number => {
       const fader = new OcclusionFader();
-      const wall = box(100, -100, 60, 100, 10); // beside him on screen: only the glow reaches it
-      fader.add(wall, undefined, wallRect);
-      return { wall, fader };
+      const wall = box(-300, -300, 600, 300, 10); // its drawn box covers everything
+      fader.add(wall, undefined, rect);
+      for (let i = 0; i < 20; i++) fader.update([{ node: person, depth: () => 5, at, body }], 0.05);
+      return wall.alpha;
     };
-    const drawn = clear();
-    for (let i = 0; i < 20; i++) drawn.fader.update([{ node: person, depth: () => 5, at }], 0.05);
-    expect(drawn.wall.alpha).toBeCloseTo(OCCLUDED_ALPHA, 2); // the old behaviour: the glow counted as body
-    const tight = clear();
-    for (let i = 0; i < 20; i++) tight.fader.update([{ node: person, depth: () => 5, at, body }], 0.05);
-    expect(tight.wall.alpha).toBe(1);
-    // The same body really behind a wall still fades it.
-    const fader = new OcclusionFader();
-    const cover = box(-30, -120, 60, 130, 10);
-    fader.add(cover, undefined, wallRect);
-    for (let i = 0; i < 20; i++) fader.update([{ node: person, depth: () => 5, at, body }], 0.05);
-    expect(cover.alpha).toBeCloseTo(OCCLUDED_ALPHA, 2);
+    expect(run({ x0: 4, y0: 14, x1: 5, y1: 15 })).toBe(1); // nowhere near the camera line to him
+    expect(run({ x0: 10.5, y0: 10.5, x1: 11, y1: 11 })).toBeCloseTo(OCCLUDED_ALPHA, 2); // really in front of him
   });
 });

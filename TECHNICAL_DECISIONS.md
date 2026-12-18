@@ -2305,6 +2305,12 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 **Decision.** (1) No wall is built over a doorway any more: `DoorView` makes the leaf as tall as the surrounding wall, and `DoorSpec.doorHeightM` and the lintel blocks are removed (supersedes the 02/12 header). (2) `BackWallDepth.apply` now also draws furniture that stands beyond a wall behind that wall when the wall itself keeps its depth (before, only walls held behind the people did this). (3) The wall-blocks-hits range rose from 4.5 m to 9 m so wide abilities cannot reach a fighter through a wall; the fade of a wall (`OcclusionFader`) is presentation only and never touches the wall's collider, which a test now proves. (4) New ability flag `endsOnKnockdown` (Aerion's Wind Blade): a knockdown cancels the cast, the spin action, its cuts and its wing flare at once; the 15/12 rule that a released ability completes through a knockdown stays for every other ability.
 **Status.** Accepted. Presentation-only except (3) and (4), which change the simulation: `PROTOCOL_VERSION` 68 to 69.
 
+## TD-305: Wall fading from the real screen shape (18/12/2026)
+
+- **Context:** walls still looked see-through with nobody behind them. The old test combined a world-distance rule (`wallHides`) with the wall node's rectangular drawn bounds, so a long wall's big bounding box could fade it for someone it did not cover.
+- **Decision:** for any wall piece with a footprint rect, `OcclusionFader` now asks `wallCoversBox`: the footprint raised to the wall's height is projected with `iso`, its convex hull is clipped against the viewer's body box on screen, and the wall fades only if the covered area is at least `MIN_COVER` (2%) of the box and the wall draws in front. `wallHides`, `wallReachM` and `WALL_REACH_M` are removed. Furniture and non-rect pieces keep their rules. Presentation only (no protocol change).
+- **Verification:** unit tests (covered, in front, beside, far behind, lower wall, stepping out), the every-arena invariant, and a house scene test that walks a fighter behind and out from behind real walls.
+
 ## TD-304: Boss never falls, team markers, Spectate on Expert (18/12/2026)
 
 - **Context:** owner asked for an unflinching, heavier boss, a cleaner Boss screen and clear own/ally/foe marking in team fights.
