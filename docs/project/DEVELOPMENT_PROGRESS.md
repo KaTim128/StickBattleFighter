@@ -1658,3 +1658,6 @@ No `PROTOCOL_VERSION` bump.
 
 ### 18/12/2026: optimise and test stage, CPU measurement
 Scene CPU cost measured in node (no GPU; 600 frames after a 300-frame warm-up, spectated AI fights): 1 vs 1 Colosseum 0.52 ms update + 1.38 ms render, 1 vs 1 Office 0.79 + 2.37 ms, 4 vs 4 Colosseum 1.16 + 4.09 ms per frame. Cost grows roughly linearly with fighters and no single hotspot stands out, so no optimisation was made. **Not measured:** GPU draw cost, frame rate on a real phone, and 8-seat online bandwidth; these need on-device profiling by the owner. Full suite 341 files / 2873 tests green at 416555c.
+
+### 18/12/2026: 8-seat online bandwidth measured
+A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 bytes each; at the server's 20 snapshots a second that is about 18 kB/s (about 150 kbit/s) of snapshots per player, before the relayed controls of the other humans and the furniture changes. Guarded by `tests/integration/online/snapshot-size.test.ts` (budget 55 kB/s). Measured on the server's JSON, not over a real mobile connection or with compression, so real-network behaviour and latency remain an owner check.
