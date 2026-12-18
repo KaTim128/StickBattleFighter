@@ -35,6 +35,8 @@ export interface FightSetup {
   }[];
   /** How smart the AI seats are (2 vs 2 with bots). */
   readonly difficulty?: string;
+  /** Boss Battle (a 2 vs 2 room with a boss): seat 2 is the boss, an AI, and seat 3 is empty. */
+  readonly boss?: boolean;
   /**
    * The server: hold the fight in its 3, 2, 1, FIGHT countdown, and do not start that clock until every human seat has sent its first controls, i.e. until every phone has
    * loaded the arena (owner, 03/12/2026: both players are frozen until the countdown ends). Gives up after `HOLD_MAX_S`. Absent: starts at once (tests).
@@ -147,10 +149,12 @@ export class FightSim {
           }
         : {}),
       ...(count === 4
-        ? {
-            squad: { ally: fighter(1), foe: fighter(3) },
-            humanSquad: { ...(isBot(1) ? {} : { ally: two }), ...(isBot(3) ? {} : { foe: four }) },
-          }
+        ? setup.boss
+          ? { boss: true, squad: { ally: fighter(1) }, humanSquad: isBot(1) ? {} : { ally: two } }
+          : {
+              squad: { ally: fighter(1), foe: fighter(3) },
+              humanSquad: { ...(isBot(1) ? {} : { ally: two }), ...(isBot(3) ? {} : { foe: four }) },
+            }
         : {}),
     });
     const scenes = new SceneManager();

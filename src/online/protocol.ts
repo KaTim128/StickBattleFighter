@@ -18,9 +18,10 @@ export const ONLINE_MODES = ['duel', '2v2', '4v4', 'open', 'tag'] as const;
 
 /**
  * 2 vs 2 with AI bots (owner, 03/12/2026): `none` is four players; `partners` is one player a side, each with a bot partner; `foes` is two players on one
- * side against two bots. The host picks how smart the bots are (the same levels as the offline AI).
+ * side against two bots. The host picks how smart the bots are (the same levels as the offline AI). `boss` (owner, 18/12/2026) is Boss Battle: one or two players
+ * (an AI partner joins a lone player) against one boss the host picks; the fourth seat stays empty.
  */
-export const BOT_FILLS = ['none', 'partners', 'foes'] as const;
+export const BOT_FILLS = ['none', 'partners', 'foes', 'boss'] as const;
 export type BotFill = (typeof BOT_FILLS)[number];
 export const BOT_LEVELS = ['easy', 'normal', 'hard', 'expert'] as const;
 export type BotLevel = (typeof BOT_LEVELS)[number];
@@ -94,6 +95,8 @@ export interface RoomView {
   /** 2 vs 2 only: which seats the AI plays, and how well. */
   readonly bots: BotFill;
   readonly difficulty: BotLevel;
+  /** Boss Battle only: the boss's fighter id (null until the host picks one). */
+  readonly boss?: string | null;
   readonly members: readonly MemberView[];
   /** The seat label ("p1" to "p4"; once the fight starts, p1 and p2 are team 0 in 2 vs 2) of the client receiving this view. */
   readonly you: string;
@@ -110,7 +113,7 @@ export type ClientMessage =
   | { readonly t: 'arena'; readonly arena: OnlineArena }
   | { readonly t: 'mode'; readonly mode: OnlineMode }
   /** 2 vs 2: who the AI plays (host only) and how smart it is. */
-  | { readonly t: 'bots'; readonly fill: BotFill; readonly difficulty: BotLevel }
+  | { readonly t: 'bots'; readonly fill: BotFill; readonly difficulty: BotLevel; readonly boss?: string }
   /** Choose a side in 2 vs 2 (each side holds two players). */
   | { readonly t: 'team'; readonly team: 0 | 1 }
   /** The host swaps two players' places, or moves one to an open seat, in a four-player 2 vs 2. */
@@ -184,6 +187,8 @@ export type ServerMessage =
         readonly bot?: true;
       }[];
       readonly difficulty?: BotLevel;
+      /** Boss Battle: seat 2 is the boss (an AI) and seat 3 is empty. */
+      readonly boss?: true;
     }
   /**
    * One tick of the running fight. `relay` is the OTHER player's control frames the server applied since the last snapshot it sent you (frames with no
@@ -288,7 +293,15 @@ export function parseClientMessage(text: string): Parsed<ClientMessage> {
     case 'bots':
       return (BOT_FILLS as readonly unknown[]).includes(m.fill) &&
         (BOT_LEVELS as readonly unknown[]).includes(m.difficulty)
-        ? { ok: true, value: { t: 'bots', fill: m.fill as BotFill, difficulty: m.difficulty as BotLevel } }
+        ? {
+            ok: true,
+            value: {
+              t: 'bots',
+              fill: m.fill as BotFill,
+              difficulty: m.difficulty as BotLevel,
+              ...(typeof m.boss === 'string' && m.boss.length <= 64 ? { boss: m.boss } : {}),
+            },
+          }
         : bad('bad-message', 'Unknown bot setting.');
     case 'team':
       return m.team === 0 || m.team === 1

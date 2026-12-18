@@ -133,6 +133,7 @@ export class OnlineLobby {
           ...(m.mode !== 'tag' && m.seats.some((x) => x.equipped)
             ? { loadouts: m.seats.map((x) => x.equipped ?? null) }
             : {}),
+          ...(count === 4 && m.boss ? { boss: true } : {}),
           ...(count === 4
             ? { mode: '2v2' as const, ally: m.seats[mate!]?.fighter ?? '', foe2: m.seats[foeB!]?.fighter ?? '' }
             : {}),
@@ -465,7 +466,10 @@ export class OnlineLobby {
     card.append(el('div', 'ol-card-h', 'PLAYERS'));
     // The host's current choice, live for everyone (a guest sees it change without opening the Match tab).
     const modeName = { duel: '1 vs 1', '2v2': '2 vs 2', '4v4': '4 vs 4', open: 'Open Zone', tag: 'Tag Team' }[v.mode];
-    const bots = v.mode === '2v2' && v.bots !== 'none' ? ` · ${v.bots === 'foes' ? 'vs 2 bots' : 'bot partners'}` : '';
+    const bots =
+      v.mode === '2v2' && v.bots !== 'none'
+        ? ` · ${v.bots === 'boss' ? 'boss battle' : v.bots === 'foes' ? 'vs 2 bots' : 'bot partners'}`
+        : '';
     const sum = el('div', 'ol-sum', `${modeName}${bots} · ${ARENA_NAMES[v.arena] ?? v.arena}`);
     sum.dataset.mode = v.mode;
     card.append(sum);
@@ -538,8 +542,18 @@ export class OnlineLobby {
       for (const t of [0, 1] as const) {
         const here = v.members.filter((m) => m.team === t);
         // The bots stand where the host's setting puts them: one beside each player, or both on the second side.
-        const bots = v.bots === 'partners' ? 1 : v.bots === 'foes' && t === 1 ? 2 : 0;
-        const slots = Math.max(0, 2 - here.length - bots);
+        // Boss Battle: your side (an AI partner joins a lone player) against the boss alone.
+        const bots =
+          v.bots === 'partners'
+            ? 1
+            : v.bots === 'foes' && t === 1
+              ? 2
+              : v.bots === 'boss'
+                ? t === 1
+                  ? 1
+                  : Math.max(0, 2 - v.members.length)
+                : 0;
+        const slots = v.bots === 'boss' ? 0 : Math.max(0, 2 - here.length - bots);
         const side = el('li', 'ol-side-h', t === 0 ? 'TEAM A' : 'TEAM B');
         list.append(side, ...here.map(rowOf), ...Array.from({ length: bots }, bot));
         if (v.bots === 'none' || here.length + bots < 2)
@@ -564,6 +578,12 @@ export class OnlineLobby {
     if (v.mode === '4v4' && v.members.length > 0) {
       if (!v.members.every((m) => m.connected)) return 'A player is away: they can rejoin with the same code.';
       if (!v.members.every((m) => m.ready)) return 'Waiting for everyone to be ready... (the AI fills the empty seats)';
+      return host ? 'Everyone is ready. Press Start!' : 'Waiting for the host to start...';
+    }
+    if (v.mode === '2v2' && v.bots === 'boss') {
+      if (!v.members.every((m) => m.connected)) return 'A player is away: they can rejoin with the same code.';
+      if (!v.members.every((m) => m.ready))
+        return 'Waiting for everyone to be ready... (an AI partner joins a lone player)';
       return host ? 'Everyone is ready. Press Start!' : 'Waiting for the host to start...';
     }
     const need = v.mode === '2v2' && v.bots !== 'none' ? 2 : seatCount(v.mode);
@@ -669,13 +689,23 @@ export class OnlineLobby {
                 ['none', '4 players'],
                 ['partners', 'Bot partners'],
                 ['foes', 'Vs 2 bots'],
+                ['boss', 'Boss Battle'],
               ],
               v.bots,
               host,
-              (fill) => send({ t: 'bots', fill, difficulty: v.difficulty }),
+              (fill) => send({ t: 'bots', fill, difficulty: v.difficulty, ...(v.boss ? { boss: v.boss } : {}) }),
             ),
           ),
         );
+        if (v.bots === 'boss') {
+          const boss = this.slot('Choose', v.boss ?? '', 'ol-boss-pick', () => {
+            if (!host) return;
+            this.o.pickFighter({ title: 'CHOOSE THE BOSS', current: v.boss ?? '', taken: [] }, (id) => {
+              if (id) send({ t: 'bots', fill: 'boss', difficulty: v.difficulty, boss: id });
+            });
+          });
+          pane.append(this.field('BOSS', boss));
+        }
         if (v.bots !== 'none')
           pane.append(
             this.field(
@@ -685,7 +715,7 @@ export class OnlineLobby {
                 BOT_LEVELS.map((l) => [l, l[0]!.toUpperCase() + l.slice(1)] as const),
                 v.difficulty,
                 host,
-                (difficulty) => send({ t: 'bots', fill: v.bots, difficulty }),
+                (difficulty) => send({ t: 'bots', fill: v.bots, difficulty, ...(v.boss ? { boss: v.boss } : {}) }),
               ),
             ),
           );
@@ -739,7 +769,11 @@ export class OnlineLobby {
         pane.append(this.field('FIGHTER', slot));
       }
       // 2 vs 2 with four players: pick a side. With bots the sides are set for you.
-      if ((v.mode === '4v4' || v.mode === '2v2') && me && !(v.mode === '2v2' && v.bots === 'foes')) {
+      if (
+        (v.mode === '4v4' || v.mode === '2v2') &&
+        me &&
+        !(v.mode === '2v2' && (v.bots === 'foes' || v.bots === 'boss'))
+      ) {
         const teams = el('div', 'ol-modes');
         teams.setAttribute('aria-label', 'Your team');
         for (const t of [0, 1] as const) {
@@ -771,11 +805,13 @@ export class OnlineLobby {
         v.mode !== '2v2' ||
         (v.bots === 'none'
           ? sides[0] === 2 && sides[1] === 2
-          : v.bots === 'foes' || (sides[0] === 1 && sides[1] === 1));
+          : v.bots === 'foes' || v.bots === 'boss' || (sides[0] === 1 && sides[1] === 1));
       start.disabled =
         v.mode === '4v4'
           ? !(v.members.length > 0 && v.members.every((m) => m.ready) && sides.every((n) => n <= 4))
-          : !(v.members.length === need && v.members.every((m) => m.ready) && sidesOk);
+          : v.mode === '2v2' && v.bots === 'boss'
+            ? !(v.members.length > 0 && v.members.every((m) => m.ready))
+            : !(v.members.length === need && v.members.every((m) => m.ready) && sidesOk);
       actions.append(start);
     }
     foot.append(actions);

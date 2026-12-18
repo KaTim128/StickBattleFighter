@@ -184,6 +184,7 @@ export class RoomObject {
         arena: setup.arena,
         mode: setup.mode,
         difficulty: setup.difficulty,
+        ...(setup.boss ? { boss: true } : {}),
         holdForPlayers: true,
         seats: setup.players.map((p) => ({
           fighter: p.fighter,
@@ -207,6 +208,7 @@ export class RoomObject {
       arena: setup.arena,
       mode: setup.mode,
       difficulty: setup.difficulty,
+      ...(setup.boss ? { boss: true as const } : {}),
       seats: setup.players.map((p) => ({
         fighter: p.fighter,
         name: p.name,
@@ -311,7 +313,7 @@ export class RoomObject {
               : m.t === 'mode'
                 ? room.setMode(id, m.mode)
                 : m.t === 'bots'
-                  ? room.setBots(id, m.fill, m.difficulty)
+                  ? room.setBots(id, m.fill, m.difficulty, m.boss)
                   : m.t === 'team'
                     ? room.setTeam(id, m.team)
                     : m.t === 'swapseats'

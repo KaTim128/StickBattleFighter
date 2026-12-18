@@ -2305,6 +2305,12 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 **Decision.** (1) No wall is built over a doorway any more: `DoorView` makes the leaf as tall as the surrounding wall, and `DoorSpec.doorHeightM` and the lintel blocks are removed (supersedes the 02/12 header). (2) `BackWallDepth.apply` now also draws furniture that stands beyond a wall behind that wall when the wall itself keeps its depth (before, only walls held behind the people did this). (3) The wall-blocks-hits range rose from 4.5 m to 9 m so wide abilities cannot reach a fighter through a wall; the fade of a wall (`OcclusionFader`) is presentation only and never touches the wall's collider, which a test now proves. (4) New ability flag `endsOnKnockdown` (Aerion's Wind Blade): a knockdown cancels the cast, the spin action, its cuts and its wing flare at once; the 15/12 rule that a released ability completes through a knockdown stays for every other ability.
 **Status.** Accepted. Presentation-only except (3) and (4), which change the simulation: `PROTOCOL_VERSION` 68 to 69.
 
+## TD-306: Online Boss Battle (18/12/2026)
+
+- **Context:** the new game modes were to get multiplayer; 4 vs 4 shipped first (TD-301), Boss Battle was left.
+- **Decision:** a 2 vs 2 room with the new bot fill `boss`. Seats 0 and 1 are the players (an AI partner takes seat 1 for a lone player), seat 2 is the boss (an AI, fighter picked by the host and sent with the `bots` message as `boss`), seat 3 is empty. Both players are always on team A. The server scene gets `boss: true` and a squad of just the ally, so `remoteFighters` lists the partner and the boss only and snapshots carry three fighters; clients read missing seat entries as empty. Phones open `?mode=boss&ally=<id>&online`. Protocol 71.
+- **Limits:** verified by room, protocol and server-fight tests only; no two-phone run, and the lobby screen was not checked in a browser.
+
 ## TD-305: Wall fading from the real screen shape (18/12/2026)
 
 - **Context:** walls still looked see-through with nobody behind them. The old test combined a world-distance rule (`wallHides`) with the wall node's rectangular drawn bounds, so a long wall's big bounding box could fade it for someone it did not cover.

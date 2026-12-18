@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-online-boss',
+    date: '18/12/2026',
+    title: 'Online Boss Battle',
+    items: [
+      'Multiplayer rooms can now play a Boss Battle: in the 2 vs 2 settings choose Boss Battle, then pick the boss. One or two players fight it together, and a lone player gets an AI partner.',
+    ],
+  },
+  {
     id: '2026-12-18-wall-screen-occlusion',
     date: '18/12/2026',
     title: 'Walls fade only when they really hide someone',

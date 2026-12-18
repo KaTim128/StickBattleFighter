@@ -74,6 +74,7 @@ export interface RoomSnapshot {
   readonly seatOrder?: readonly (string | null)[] | null;
   readonly bots?: BotFill;
   readonly difficulty?: BotLevel;
+  readonly bossFighter?: string | null;
   readonly chat?: readonly { n: number; id: string; name: string; text: string }[];
   readonly hostId: string | null;
   readonly lastActivityS: number;
@@ -88,6 +89,8 @@ export class Room {
   /** 2 vs 2: which seats the AI plays (owner, 03/12/2026), and how smart it is. */
   bots: BotFill = 'none';
   difficulty: BotLevel = 'normal';
+  /** Boss Battle: the boss's fighter (host's pick); null until picked. */
+  bossFighter: string | null = null;
   /** Member ids by fight seat (null = an AI plays it); null until the fight starts (a Duel: join order; 2 vs 2: team 0 then team 1). */
   private seatOrder: (string | null)[] | null = null;
   /** The recent chat, oldest first. `id` is the sender's secret id: it never leaves the room, only `mine` and the name do. */
@@ -111,6 +114,11 @@ export class Room {
     return this.mode === '2v2' && this.bots !== 'none' ? 2 : seatCount(this.mode);
   }
 
+  /** Two players against the bots (or the boss) always stand on one side. */
+  private get sidesTogether(): boolean {
+    return this.mode === '2v2' && (this.bots === 'foes' || this.bots === 'boss');
+  }
+
   /** A player takes a seat (or comes back to theirs: same id). The first one in is the host. */
   join(id: string, name: string, nowS: number): RoomResult {
     const existing = this.members.get(id);
@@ -128,7 +136,7 @@ export class Room {
       name: name.slice(0, MAX_NAME_LENGTH),
       fighter: null,
       ready: false,
-      team: this.mode === '2v2' && this.bots === 'foes' ? 0 : this.sideWithRoom(), // two players against the bots always stand together
+      team: this.sidesTogether ? 0 : this.sideWithRoom(), // two players against the bots always stand together
       connectedAt: nowS,
       droppedAt: null,
     });
@@ -183,18 +191,20 @@ export class Room {
   /** Fresh sides in join order (players move themselves afterwards); the two players of a bot game fight side by side against the bots. */
   private sortSides(): void {
     [...this.members.values()].forEach((m, i) => {
-      m.team = this.mode === '2v2' && this.bots === 'foes' ? 0 : ((i % 2) as 0 | 1);
+      m.team = this.sidesTogether ? 0 : ((i % 2) as 0 | 1);
     });
   }
 
   /** 2 vs 2: choose who the AI plays and how smart it is (host only, in the lobby). A game with bots holds two players. */
-  setBots(id: string, fill: BotFill, difficulty: BotLevel): RoomResult {
+  setBots(id: string, fill: BotFill, difficulty: BotLevel, boss?: string): RoomResult {
     if (id !== this.hostId) return fail('not-host', 'Only the host chooses the bots.');
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has started.');
     if (!BOT_FILLS.includes(fill)) return fail('bad-message', 'Unknown bot setting.');
     if (fill !== 'none' && this.members.size > 2) return fail('room-full', 'Bots fill the seats of a two-player game.');
+    if (boss !== undefined && !this.fighters.has(boss)) return fail('bad-message', 'Unknown boss.');
     this.bots = fill;
     this.difficulty = difficulty;
+    if (boss !== undefined) this.bossFighter = boss;
     this.sortSides();
     this.unready();
     return ok(undefined);
@@ -209,7 +219,7 @@ export class Room {
     if (this.mode === '4v4' && [...this.members.values()].filter((x) => x.team === team && x !== m).length >= 4)
       return fail('room-full', 'That team is full.');
     // Two players against the bots always stand together.
-    m.team = this.mode === '2v2' && this.bots === 'foes' ? 0 : team;
+    m.team = this.sidesTogether ? 0 : team;
     this.unready();
     return ok(undefined);
   }
@@ -352,7 +362,7 @@ export class Room {
     if (this.phase !== 'lobby') return fail('wrong-phase', 'The fight has already started.');
     const all = [...this.members.values()];
     // 4 vs 4 starts with any number of players (one to eight): the AI plays every seat nobody holds, four a side.
-    const need = this.mode === '4v4' ? 1 : this.humanSeats();
+    const need = this.mode === '4v4' || this.bots === 'boss' ? 1 : this.humanSeats();
     if (all.length < need || !all.every((m) => m.ready && m.fighter && m.connectedAt !== null))
       return fail(
         'not-ready',
@@ -379,11 +389,13 @@ export class Room {
         ? [...pad4(one), ...pad4(two)]
         : this.mode !== '2v2'
           ? all.map((m) => m.id)
-          : this.bots === 'partners'
-            ? [one[0]!.id, null, two[0]!.id, null]
-            : this.bots === 'foes'
-              ? [...all.map((m) => m.id), null, null]
-              : [...one, ...two].map((m) => m.id);
+          : this.bots === 'boss'
+            ? [one[0]!.id, one[1]?.id ?? null, null, null]
+            : this.bots === 'partners'
+              ? [one[0]!.id, null, two[0]!.id, null]
+              : this.bots === 'foes'
+                ? [...all.map((m) => m.id), null, null]
+                : [...one, ...two].map((m) => m.id);
     this.phase = 'fight';
     return ok(undefined);
   }
@@ -418,6 +430,7 @@ export class Room {
       mode: this.mode,
       bots: this.bots,
       difficulty: this.difficulty,
+      bossFighter: this.bossFighter,
       seatOrder: this.seatOrder ? [...this.seatOrder] : null,
       chat: this.chat.map((c) => ({ ...c })),
       hostId: this.hostId,
@@ -433,6 +446,7 @@ export class Room {
     r.mode = snap.mode ?? 'duel';
     r.bots = snap.bots ?? 'none';
     r.difficulty = snap.difficulty ?? 'normal';
+    r.bossFighter = snap.bossFighter ?? null;
     r.seatOrder = snap.seatOrder ? [...snap.seatOrder] : null;
     r.chat = (snap.chat ?? []).map((c) => ({ ...c }));
     r.hostId = snap.hostId;
@@ -492,8 +506,9 @@ export class Room {
   }
 
   /** The fighters the AI plays, one per bot seat: different from the players' and from each other, and the same every time for one room. */
-  private botFighters(count: number): string[] {
+  private botFighters(count: number, also?: ReadonlySet<string>): string[] {
     const taken = new Set([...this.members.values()].map((m) => m.fighter));
+    for (const f of also ?? []) taken.add(f);
     const pool = [...this.fighters].sort().filter((f) => !taken.has(f));
     const start = [...this.code].reduce((n, c) => n + c.charCodeAt(0), 0);
     return Array.from({ length: count }, (_, i) => pool[(start + i) % Math.max(1, pool.length)] ?? '');
@@ -504,16 +519,27 @@ export class Room {
     arena: OnlineArena;
     mode: OnlineMode;
     difficulty: BotLevel;
+    /** Boss Battle: seat 2 is the boss, seat 3 is empty. */
+    boss?: true;
     players: SetupPlayer[];
   } {
     const order = this.seatOrder ?? [...this.members.keys()];
-    const botFighters = this.botFighters(order.filter((id) => id === null).length);
+    const boss = this.bots === 'boss' && this.mode === '2v2';
+    const bossId = boss ? (this.bossFighter ?? this.botFighters(1)[0] ?? '') : '';
+    // Boss Battle: the boss is seat 2 and seat 3 stays empty; a lone player's partner is an AI fighter that is not the boss.
+    const botFighters = this.botFighters(
+      order.filter((id) => id === null).length - (boss ? 2 : 0),
+      boss ? new Set([bossId]) : undefined,
+    );
     let nextBot = 0;
     return {
       arena: this.arena,
       mode: this.mode,
       difficulty: this.difficulty,
-      players: order.flatMap((id): SetupPlayer[] => {
+      ...(boss ? { boss: true as const } : {}),
+      players: order.flatMap((id, seat): SetupPlayer[] => {
+        if (boss && seat === 2) return [{ id: 'bot', name: 'Boss', fighter: bossId, bot: true as const }];
+        if (boss && seat === 3) return [{ id: 'bot', name: 'Empty', fighter: '', bot: true as const }];
         if (id === null) return [{ id: 'bot', name: 'Bot', fighter: botFighters[nextBot++] ?? '', bot: true as const }];
         const m = this.members.get(id);
         return m
@@ -557,6 +583,7 @@ export class Room {
       mode: this.mode,
       bots: this.bots,
       difficulty: this.difficulty,
+      ...(this.bots === 'boss' ? { boss: this.bossFighter } : {}),
       members,
       you: seat(forId),
       token: forId,

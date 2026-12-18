@@ -315,6 +315,8 @@ export interface OnlineFightInfo {
   readonly mode?: OnlineMode;
   readonly ally?: string;
   readonly foe2?: string;
+  /** Boss Battle: seat 2 is the boss (`theirs`), seat 3 is empty. */
+  readonly boss?: boolean;
   /** 4 vs 4 only: your other two teammates' fighters and the other two foes' (the first foe is `theirs`, the second `foe2`). */
   readonly more?: { readonly allies: readonly string[]; readonly foes: readonly string[] };
   /** Tag Team only: your team of three and the opponent's, in the order they come into the arena. */

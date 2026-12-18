@@ -391,7 +391,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       ? { allies: listParam('allies'), foes: listParam('foes') }
       : null;
   // Boss Battle with a partner (owner, 17/12/2026): `?mode=boss&ally=<id>` is the player and an AI ally against the boss alone (no second foe).
-  const bossAlly = params.get('mode') === 'boss' && !params.has('online') ? params.get('ally') : null;
+  const bossAlly = params.get('mode') === 'boss' ? params.get('ally') : null;
   const squadFight =
     (params.get('mode') === '2v2' || fourVsFour) && params.get('ally') && params.get('foe')
       ? { ally: params.get('ally')!, foe: params.get('foe')!, ...(fourVsFour ? { more: fourVsFour } : {}) }
@@ -399,7 +399,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         ? { ally: bossAlly }
         : null;
   // 1 vs 1 Battle (Addendum 2): `?mode=battle&character=a&opponent=b[&watch]` plays exactly one fight (`watch`: both fighters are AI).
-  const bossFight = params.get('mode') === 'boss' && !params.has('online');
+  // Online (18/12/2026) the same page plays a room's Boss Battle: your partner (human or AI) beside you, the boss an AI the server drives.
+  const bossFight = params.get('mode') === 'boss';
   const battleFight = (params.get('mode') === 'battle' || bossFight) && !params.has('online');
   // Zombie Survival and Parkour (owner, 09/12/2026) run on the same fight engine as every other mode: `?mode=survival&character=a&scene=<arena>&difficulty=d` and
   // `?mode=parkour&character=a&scene=<course id>`.
@@ -1667,7 +1668,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const next = new URLSearchParams();
       next.set('character', info.mine);
       next.set('opponent', info.theirs);
-      if ((info.mode === '2v2' || info.mode === '4v4') && info.ally && info.foe2) {
+      if (info.boss && info.ally) {
+        next.set('mode', 'boss');
+        next.set('ally', info.ally);
+      } else if ((info.mode === '2v2' || info.mode === '4v4') && info.ally && info.foe2) {
         next.set('mode', info.mode);
         next.set('ally', info.ally);
         next.set('foe', info.foe2);

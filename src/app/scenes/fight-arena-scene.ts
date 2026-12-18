@@ -1123,7 +1123,12 @@ export class FightArenaScene implements ArenaScene {
     const q = this.squad;
     // 4 vs 4: your three teammates (the ally, then the two more), then the four foes (the first, the second, then the two more).
     if (q.length === 6) return [q[0]!, q[2]!, q[3]!, this.dummyFighter, q[1]!, q[4]!, q[5]!];
-    return q.length > 0 ? [q[0]!, this.dummyFighter, q[1]!] : [this.dummyFighter];
+    // A Boss Battle has no second foe: your partner, then the boss.
+    return q.length > 1
+      ? [q[0]!, this.dummyFighter, q[1]!]
+      : q.length > 0
+        ? [q[0]!, this.dummyFighter]
+        : [this.dummyFighter];
   }
 
   /** Every fighter of the fight by fight seat on the server (you first, then `remoteFighters` order). */
