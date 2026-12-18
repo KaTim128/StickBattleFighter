@@ -102,37 +102,103 @@ describe('furniture occlusion (master spec 7.1)', () => {
   });
 });
 
-import { wallCoversBox } from '../../../src/rendering/occlusion-fader';
+import {
+  BODY_COVER,
+  boxPoints,
+  OcclusionFader as Fader,
+  wallCoverage,
+  wallHides,
+  wallOutline,
+} from '../../../src/rendering/occlusion-fader';
 import { iso } from '../../../src/rendering/projection';
 
 describe('wall fading from the real screen shape', () => {
-  /** A 1.9 m tall stickman standing at (x, y), as the fader's body box. */
-  const body = (x: number, y: number) => {
+  /** A 1.9 m stickman standing at (x, y) as drawn: a column of points from the feet up to the head (arms by the sides). */
+  const figure = (x: number, y: number) => {
     const f = iso(x, y);
-    return { minX: f.x - 0.425, maxX: f.x + 0.425, minY: f.y - 1.9 * 0.95, maxY: f.y };
+    const pts: { x: number; y: number }[] = [];
+    for (let k = 0; k <= 30; k++) pts.push({ x: f.x, y: f.y - (1.9 * k) / 30 });
+    for (let k = 0; k <= 8; k++) pts.push({ x: f.x - 0.12, y: f.y - 0.8 - (0.6 * k) / 8 }); // back arm
+    for (let k = 0; k <= 8; k++) pts.push({ x: f.x + 0.12, y: f.y - 0.8 - (0.6 * k) / 8 }); // front arm
+    return pts;
   };
+  const hides = (r: { x0: number; y0: number; x1: number; y1: number }, h: number, x: number, y: number) =>
+    wallHides(wallOutline(r, h), figure(x, y));
   const wall = { x0: 11, y0: 11, x1: 14, y1: 11.2 }; // an east-west wall, 2.6 m tall
   it('covers a person standing just behind it (north-west along the camera line)', () => {
-    expect(wallCoversBox(wall, 2.6, body(12, 10))).toBe(true);
+    expect(hides(wall, 2.6, 12, 10)).toBe(true);
   });
   it('never covers a person in front of it, beside its end, or far behind it', () => {
-    expect(wallCoversBox(wall, 2.6, body(12, 13))).toBe(false); // in front (south)
-    expect(wallCoversBox(wall, 2.6, body(18, 10))).toBe(false); // beside the end of the wall on screen
-    expect(wallCoversBox(wall, 2.6, body(6, 6))).toBe(false); // far behind: above its top edge on screen
+    expect(hides(wall, 2.6, 12, 13)).toBe(false); // in front (south)
+    expect(hides(wall, 2.6, 18, 10)).toBe(false); // beside the end of the wall on screen
+    expect(hides(wall, 2.6, 6, 6)).toBe(false); // far behind: above its top edge on screen
   });
   it('a lower wall covers over a shorter reach', () => {
     const w = { x0: 14, y0: 14, x1: 17, y1: 14.2 };
-    expect(wallCoversBox(w, 2.6, body(12, 12))).toBe(true);
-    expect(wallCoversBox(w, 1, body(12, 12))).toBe(false);
+    expect(hides(w, 2.6, 12, 12)).toBe(true);
+    expect(hides(w, 1, 12, 12)).toBe(false);
   });
   it('turns off the moment the person steps out from behind it', () => {
     const steps: boolean[] = [];
-    for (let x = 11; x <= 22; x += 1) steps.push(wallCoversBox(wall, 2.6, body(x, 10)));
+    for (let x = 11; x <= 22; x += 1) steps.push(hides(wall, 2.6, x, 10));
     expect(steps[0]).toBe(true);
     expect(steps[steps.length - 1]).toBe(false);
     // Covered, then clear: once off it never comes back as they keep walking away.
     const firstClear = steps.indexOf(false);
     expect(steps.slice(firstClear).every((c) => !c)).toBe(true);
+  });
+
+  /**
+   * Owner, 18/12/2026: a stickman on the far (north or west) side of a wall, in plain view, still made the wall fade. The fader tested the wall against a
+   * box round the figure: a wall covering only the box's empty corner beside the figure counted as hiding it.
+   */
+  it('stays solid when the wall covers only empty space beside the drawn figure, and fades once it covers the body', () => {
+    const outline = wallOutline(wall, 2.6);
+    // Walk west, behind the wall, from past its east end: find a spot where the wall covers a real share of the old body box but none of the figure.
+    let found = false;
+    for (let x = 16; x >= 12 && !found; x -= 0.02) {
+      const f = iso(x, 10.4);
+      const box = { minX: f.x - 0.425, maxX: f.x + 0.425, minY: f.y - 1.9 * 0.95, maxY: f.y };
+      if (wallCoverage(outline, boxPoints(box)) >= 0.05 && wallCoverage(outline, figure(x, 10.4)) === 0) found = true;
+    }
+    expect(found, 'such a spot exists: the box test would have faded the wall there').toBe(true);
+    // In the fader itself: the figure in plain view keeps the wall solid; once the wall covers its body the wall fades.
+    const run = (x: number): number => {
+      const fader = new Fader();
+      const node = new Container();
+      node.zIndex = 50; // drawn in front of the person
+      fader.add(node, undefined, wall, undefined, 2.6);
+      const person = new Container();
+      const f = iso(x, 10.4);
+      person.position.set(f.x, f.y);
+      for (let i = 0; i < 30; i++)
+        fader.update([{ node: person, depth: () => 1, at: { x, y: 10.4 }, points: figure(x, 10.4) }], 1 / 60);
+      return node.alpha;
+    };
+    let clearX = 16;
+    for (let x = 16; x >= 12; x -= 0.02) {
+      const f = iso(x, 10.4);
+      const box = { minX: f.x - 0.425, maxX: f.x + 0.425, minY: f.y - 1.9 * 0.95, maxY: f.y };
+      if (wallCoverage(outline, boxPoints(box)) >= 0.05 && wallCoverage(outline, figure(x, 10.4)) === 0) {
+        clearX = x;
+        break;
+      }
+    }
+    expect(run(clearX)).toBe(1);
+    expect(run(12.5)).toBeLessThan(0.99);
+  });
+
+  it('only the tips of the feet under the top edge of the wall are not enough; the legs and more are', () => {
+    const outline = wallOutline(wall, 2.6);
+    // Back away from the wall along the camera line: the wall covers less and less of the figure, from the whole body down to just the feet.
+    const shares: number[] = [];
+    for (let d = 0; d <= 6; d += 0.05) shares.push(wallCoverage(outline, figure(12.5 - d, 10.6 - d)));
+    const feetOnly = shares.find((c) => c > 0 && c < BODY_COVER);
+    expect(feetOnly, 'a spot where the wall covers only the feet').toBeDefined();
+    expect(shares[0]).toBeGreaterThan(0.5);
+    // The rule is the share: feet alone stay solid, the body fades.
+    expect((feetOnly ?? 0) >= BODY_COVER).toBe(false);
+    expect(wallHides(outline, figure(12.5, 10.6))).toBe(true);
   });
 
   /** Owner, 17/12/2026: walls faded for people who were not behind them, because flames, glows and beams drawn on a figure widened its box. */

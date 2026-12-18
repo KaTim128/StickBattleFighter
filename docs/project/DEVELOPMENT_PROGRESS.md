@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 18/12/2026 (walls, lobby, Aquaris): TD-307
+- **Wall transparency root cause fixed (TD-307):** the fader judged a wall against a box round the fighter, so a wall covering only empty space beside a stick figure faded. It now tests the drawn body (`StickmanView.bodyPoints()`): fade at 10 % covered, hold until under 5 %. Files: `src/rendering/occlusion-fader.ts`, `src/rendering/stickman-view.ts`, `src/app/scenes/fight-arena-scene.ts`; tests `occlusion-fader.test.ts`, `wall-fade-paths.test.ts`, `wall-fade-opaque.test.ts` (the paths test fails with the old rule put back).
+- **Lobby option buttons** keep their text inside on one row (`index.html`); **Aquaris** body blue darkened (`premium-model.ts`, `aquaris/character.json`).
+- Commands: `npx tsc --noEmit`, `npx biome check`, full vitest 345 files / 2888 tests passed, `npx vite build`; browser checks of the lobby (1280×720, 805×360, 640×360) and the house walls (desktop Chromium).
+- Not checked: phones, a fight scripted beside a wall, fighters other than Inferno in the browser.
+- Next: the owner checks the house walls in play; then the remaining online Boss Battle browser gaps (boss picker SELECT result, in-fight HUD and result screen).
+
 ## Batch 16/12/2026: Crystal Wall, Crystal Longsword, armour health, Empat Tetak, Death Mark AI (TD-289, TD-290, protocol 54)
 - **Prismor:** Crystal Shield is now Crystal Wall (curved, indestructible, 4 s); Crystal Sovereign carries a two-handed longsword (four new animation states and clips) with a 200-health, 12 s armour pool that weapon switching never touches; Shard Blade switches weapons in Sovereign; the AI chooses by situation. Removed the old shield, per-blow armour and `massScaled`.
 - **Rawa:** Empat Tetak replaces Langkah Payau; Jerat Rawa's knee now rises into the head. **Shroud:** Death Mark AI keeps away while charging, then picks the best blow.

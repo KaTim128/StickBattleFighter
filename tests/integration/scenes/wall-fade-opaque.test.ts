@@ -9,8 +9,15 @@ import { OFFICE } from '../../../src/data/arenas/office';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
-import { type FadeTarget, furnitureHides, TALL_WALL_M, wallCoversBox } from '../../../src/rendering/occlusion-fader';
-import { iso } from '../../../src/rendering/projection';
+import {
+  BODY_RELEASE,
+  type FadeTarget,
+  furnitureHides,
+  TALL_WALL_M,
+  wallCoverage,
+  wallHides,
+  wallOutline,
+} from '../../../src/rendering/occlusion-fader';
 import { isBehindViewer } from '../../../src/rendering/wall-occlusion';
 
 /**
@@ -18,17 +25,8 @@ import { isBehindViewer } from '../../../src/rendering/wall-occlusion';
  * has drawn frames, anything that is faded must be justified by a fighter's body really standing behind it (the same world rules the fader applies); nothing
  * fades from proximity, effects or an unrelated entity.
  */
-const boxOf = (f: FightArenaScene['playerFighter']) => {
-  const body = f.view?.bodyExtentM() ?? { halfW: 0.5, heightM: 1.9, liftM: 0 };
-  const feet = iso(f.x, f.y);
-  const w = body.halfW * 0.85;
-  return {
-    minX: feet.x - w,
-    maxX: feet.x + w,
-    minY: feet.y - body.liftM - body.heightM * 0.95,
-    maxY: feet.y - body.liftM,
-  };
-};
+/** The fighter's drawn body on screen, as the fader tests it. */
+const pointsOf = (f: FightArenaScene['playerFighter']) => f.view?.bodyPoints() ?? [];
 
 describe('walls stay opaque unless somebody is behind them (every arena)', () => {
   beforeAll(async () => {
@@ -76,26 +74,25 @@ describe('walls stay opaque unless somebody is behind them (every arena)', () =>
         scene.playerFighter.placeAt({ x: w * fx, y: h * fy });
         scene.dummyFighter.placeAt({ x: w * (1 - fx), y: h * (1 - fy) });
         step(1.2); // longer than a fade, so what should be solid has settled
-        const people = [scene.playerFighter, scene.dummyFighter].map((f) => {
-          // The body's box on screen, as the fader builds it.
-          const body = f.view?.bodyExtentM() ?? { halfW: 0.5, heightM: 1.9, liftM: 0 };
-          const feet = iso(f.x, f.y);
-          const w = body.halfW * 0.85;
-          const bottom = feet.y - body.liftM;
-          return {
-            x: f.x,
-            y: f.y,
-            floorM: f.hop.floorM ?? 0,
-            box: { minX: feet.x - w, maxX: feet.x + w, minY: bottom - body.heightM * 0.95, maxY: bottom },
-          };
-        });
+        const people = [scene.playerFighter, scene.dummyFighter].map((f) => ({
+          x: f.x,
+          y: f.y,
+          z: f.view?.root.zIndex ?? 0,
+          floorM: f.hop.floorM ?? 0,
+          points: pointsOf(f),
+        }));
         for (const t of targets) {
           if (!t.node.visible || t.node.destroyed) continue;
           checked++;
           if (t.node.alpha >= 0.999) continue;
           fadedSeen++;
           const justified = people.some((p) => {
-            if (t.rect) return !isBehindViewer(t.rect, p) && wallCoversBox(t.rect, t.wallHeightM ?? TALL_WALL_M, p.box);
+            if (t.rect)
+              return (
+                !isBehindViewer(t.rect, p) &&
+                t.node.zIndex > p.z &&
+                wallCoverage(wallOutline(t.rect, t.wallHeightM ?? TALL_WALL_M), p.points) >= BODY_RELEASE
+              );
             if (t.furniture) return furnitureHides(t.furniture, p, p.floorM);
             return false;
           });
@@ -140,33 +137,17 @@ describe('walls stay opaque unless somebody is behind them (every arena)', () =>
       scene.dummyFighter.placeAt({ x: 2, y: 2 });
       step(0.6);
       const p = scene.playerFighter;
-      const body = p.view?.bodyExtentM() ?? { halfW: 0.5, heightM: 1.9, liftM: 0 };
-      const feet = iso(p.x, p.y);
-      const w = body.halfW * 0.85;
-      const box = {
-        minX: feet.x - w,
-        maxX: feet.x + w,
-        minY: feet.y - body.liftM - body.heightM * 0.95,
-        maxY: feet.y - body.liftM,
-      };
-      if (!wallCoversBox(r, t.wallHeightM ?? TALL_WALL_M, box) || t.node.zIndex <= (p.view?.root.zIndex ?? 0)) continue;
-      expect(t.node.alpha, 'a wall with a stickman really behind it fades').toBeLessThan(0.99);
+      const outline = wallOutline(r, t.wallHeightM ?? TALL_WALL_M);
+      if (!wallHides(outline, pointsOf(p)) || t.node.zIndex <= (p.view?.root.zIndex ?? 0)) continue;
+      expect(t.node.alpha, 'a wall drawn over a stickman it really covers fades').toBeLessThan(0.99);
       // Step out far to the north-west, in the open: the wall goes solid again.
       scene.playerFighter.placeAt({ x: spot.x - 6, y: spot.y + 6 });
       step(0.6);
-      const q = scene.playerFighter;
-      const f2 = iso(q.x, q.y);
-      const box2 = {
-        minX: f2.x - w,
-        maxX: f2.x + w,
-        minY: f2.y - body.liftM - body.heightM * 0.95,
-        maxY: f2.y - body.liftM,
-      };
       if (
-        !wallCoversBox(r, t.wallHeightM ?? TALL_WALL_M, box2) &&
-        !wallCoversBox(r, t.wallHeightM ?? TALL_WALL_M, boxOf(scene.dummyFighter))
+        wallCoverage(outline, pointsOf(scene.playerFighter)) < BODY_RELEASE &&
+        wallCoverage(outline, pointsOf(scene.dummyFighter)) < BODY_RELEASE
       )
-        expect(t.node.alpha, 'the same wall is solid once nobody is behind it').toBeGreaterThanOrEqual(0.999);
+        expect(t.node.alpha, 'the same wall is solid once it covers nobody').toBeGreaterThanOrEqual(0.999);
       proven++;
     }
     expect(proven).toBeGreaterThan(0);

@@ -2999,6 +2999,44 @@ export class StickmanView {
     return { x: lx * c - ly * sn, y: 0, z: -(lx * sn + ly * c) };
   }
 
+  /**
+   * Points along the figure exactly as it was last drawn (every bone and the head), in the coordinates of the layer that holds `root` (the same space as
+   * `root.position`). The wall fader tests these, not a box round the figure, so a wall only fades when it really covers the drawn body (owner, 18/12/2026).
+   * The figure's own transform (facing, spin, tilt, hop, growth, stretch) is applied by Pixi itself, so the points always match the picture.
+   */
+  bodyPoints(): { x: number; y: number }[] {
+    const l = this.last;
+    if (!l || !this.figure.visible) return [];
+    const s = l.s;
+    const local: Point[] = [];
+    const STEP = 0.06; // rig metres between samples along a bone
+    const bone = (a: Point, b: Point): void => {
+      const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / STEP));
+      for (let i = 0; i <= n; i++) local.push({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n });
+    };
+    bone(s.pelvis, s.chest);
+    bone(s.chest, s.neck);
+    for (const limb of [s.armFront, s.armBack, s.legFront, s.legBack, s.armFront2, s.armBack2]) {
+      if (!limb) continue;
+      bone(limb[0], limb[1]);
+      bone(limb[1], limb[2]);
+    }
+    // The head is a filled disc: its centre and a ring inside its edge.
+    const r = this.bones.headRadius * 0.7;
+    local.push(s.head);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      local.push({ x: s.head.x + Math.cos(a) * r, y: s.head.y + Math.sin(a) * r });
+    }
+    const space = this.root.parent;
+    if (space) return local.map((p) => space.toLocal(p, this.figure));
+    const at = this.root.position;
+    return local.map((p) => {
+      const q = this.root.toLocal(p, this.figure);
+      return { x: q.x + at.x, y: q.y + at.y };
+    });
+  }
+
   limbTips(): { fists: { x: number; y: number; z: number }[]; feet: { x: number; y: number; z: number }[] } {
     const l = this.last;
     if (!l) return { fists: [], feet: [] };

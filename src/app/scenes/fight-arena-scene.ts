@@ -5432,6 +5432,7 @@ export class FightArenaScene implements ArenaScene {
               at: { x: f.x, y: f.y },
               floorM: f.hop.floorM ?? 0,
               body: f.view.bodyExtentM(),
+              points: f.view.bodyPoints(),
             },
           ]
         : [],

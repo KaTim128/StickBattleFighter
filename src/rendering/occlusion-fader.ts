@@ -36,6 +36,8 @@ export interface FadeTarget {
   };
   /** Its depth key (YSortLayer zIndex = feet y): larger draws in front. */
   depth(): number;
+  /** A wall's outline on screen (see `wallOutline`), worked out once: walls never move. */
+  readonly outline?: WallOutline;
 }
 
 export interface Viewer {
@@ -50,6 +52,17 @@ export interface Viewer {
    * round the figure (flames, glow, a beam) never widens what a wall must not cover (owner, 17/12/2026). Without it the node's drawn bounds are used.
    */
   readonly body?: { readonly halfW: number; readonly heightM: number; readonly liftM: number };
+  /**
+   * Points along the figure exactly as it was last drawn (its bones and head), in the same coordinates as `node.position` (owner, 18/12/2026: a wall fades
+   * only when it covers the drawn body, never the empty space beside a stick figure). Without them the body's box stands in for the body.
+   */
+  readonly points?: readonly ScreenPt[];
+}
+
+/** A point on screen, in the fader's layer coordinates. */
+export interface ScreenPt {
+  readonly x: number;
+  readonly y: number;
 }
 
 interface Box {
@@ -98,7 +111,7 @@ export class OcclusionFader {
     this.targets.push({
       node,
       depth: () => node.zIndex,
-      ...(rect ? { rect } : {}),
+      ...(rect ? { rect, outline: wallOutline(rect, wallHeightM ?? TALL_WALL_M) } : {}),
       ...(wallHeightM !== undefined ? { wallHeightM } : {}),
       ...(furniture ? { furniture } : {}),
     });
@@ -124,15 +137,15 @@ export class OcclusionFader {
     // Shrink the fighter's box a little so a prop merely brushing its edge does not fade.
     const boxes = viewers
       .filter((v) => v.node.visible && v.node.alpha > 0.05)
-      .map((v) => ({
-        box: grown(
+      .map((v) => {
+        const box = grown(
           v.body ? bodyBox(v.node, v.body) : inset(placed(v.node, v.node.getLocalBounds()), 0.08),
           this.options.grow ?? 0,
-        ),
-        depth: v.depth(),
-        at: v.at,
-        floorM: v.floorM ?? 0,
-      }));
+        );
+        // What a wall must cover: the drawn body when the viewer gives it, else points spread over its box.
+        const points = v.points && v.points.length > 0 ? v.points : boxPoints(box);
+        return { box, points, span: boundsOf(points), depth: v.depth(), at: v.at, floorM: v.floorM ?? 0 };
+      });
     const step = dtS / FADE_S;
     for (const t of this.targets) {
       const node = t.node;
@@ -151,11 +164,15 @@ export class OcclusionFader {
           // A wall behind the viewer (north or west of it) cannot hide it, whatever its depth key says.
           if (t.rect && v.at && isBehindViewer(t.rect, v.at)) continue;
           if (t.furniture && v.at && !furnitureHides(t.furniture, v.at, v.floorM)) continue;
-          // A wall section is judged on screen (owner, 18/12/2026): its real projected shape (the footprint raised to the wall's height) must cover a real part
-          // of the viewer's body box. A long wall's drawn bounding box is a big rectangle, so the box test alone, or a world-distance rule, faded walls that
-          // covered nobody.
-          if (t.rect) {
-            if (depth > v.depth && wallCoversBox(t.rect, t.wallHeightM ?? TALL_WALL_M, v.box)) {
+          // A wall section is judged on screen only (owner, 18/12/2026): it fades when it is drawn over the viewer AND its real drawn outline covers a real
+          // share of the viewer's drawn body. Standing behind it, beside it or near it is never enough on its own: the body's box used to stand in for the
+          // body, so a wall covering only empty space beside a stick figure (just past the wall's end) faded with the whole figure in plain view.
+          if (t.outline) {
+            // Once faded, the wall holds until it covers clearly less (BODY_RELEASE): a figure breathing on the edge must not make it flicker.
+            if (
+              depth > v.depth &&
+              wallHides(t.outline, v.points, v.span, node.alpha < 0.999 ? BODY_RELEASE : BODY_COVER)
+            ) {
               blocking = true;
               break;
             }
@@ -195,18 +212,27 @@ export function furnitureHides(
   return hi > 0.05 && hi > lo;
 }
 
-/** Smallest share of the body's box a wall must cover on screen before it counts as hiding it. */
-export const MIN_COVER = 0.02;
-
 /**
- * Does a wall piece (its world footprint raised to `heightM`, as drawn) cover at least MIN_COVER of the body's screen box? Pure screen-space test: the
- * wall's projected shape (the convex hull of its eight corners) is clipped against the box and the covered area compared with the box's area.
+ * Smallest share of the viewer's body (its drawn points) a wall must cover on screen before it counts as hiding them: a real part of the figure such as the
+ * legs, the torso or the head, never a lone hand or the tips of the feet touching the wall's top edge.
  */
-export function wallCoversBox(
+export const BODY_COVER = 0.1;
+/** A wall already faded stays faded until it covers less than this share (hysteresis against flicker at BODY_COVER). */
+export const BODY_RELEASE = 0.05;
+
+/** A wall's drawn outline on screen (its footprint raised to its height: the convex hull of the eight corners) and that outline's bounds. */
+export interface WallOutline {
+  readonly poly: readonly [number, number][];
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+}
+
+export function wallOutline(
   rect: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number },
   heightM: number,
-  box: Box,
-): boolean {
+): WallOutline {
   const pts: [number, number][] = [];
   for (const z of [0, heightM])
     for (const [x, y] of [
@@ -218,47 +244,67 @@ export function wallCoversBox(
       const p = iso(x, y, z);
       pts.push([p.x, p.y]);
     }
-  let poly = hull(pts);
-  const clip = (
-    keep: (p: [number, number]) => number,
-    cut: (a: [number, number], b: [number, number]) => [number, number],
-  ): void => {
-    const out: [number, number][] = [];
-    for (let i = 0; i < poly.length; i++) {
+  const poly = hull(pts);
+  const xs = poly.map((q) => q[0]);
+  const ys = poly.map((q) => q[1]);
+  return { poly, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+}
+
+/** The share (0..1) of these body points that the wall's outline covers on screen. */
+export function wallCoverage(outline: WallOutline, points: readonly ScreenPt[]): number {
+  if (points.length === 0) return 0;
+  const poly = outline.poly;
+  let inside = 0;
+  for (const p of points) {
+    if (p.x < outline.minX || p.x > outline.maxX || p.y < outline.minY || p.y > outline.maxY) continue;
+    let sign = 0;
+    let out = false;
+    for (let i = 0; i < poly.length && !out; i++) {
       const a = poly[i] as [number, number];
-      const c = poly[(i + 1) % poly.length] as [number, number];
-      const ina = keep(a) >= 0;
-      const inc = keep(c) >= 0;
-      if (ina) out.push(a);
-      if (ina !== inc) out.push(cut(a, c));
+      const b = poly[(i + 1) % poly.length] as [number, number];
+      const c = (b[0] - a[0]) * (p.y - a[1]) - (b[1] - a[1]) * (p.x - a[0]);
+      if (c === 0) continue;
+      if (sign === 0) sign = Math.sign(c);
+      else if (Math.sign(c) !== sign) out = true;
     }
-    poly = out;
-  };
-  const atX =
-    (x: number) =>
-    (a: [number, number], c: [number, number]): [number, number] => [
-      x,
-      a[1] + ((c[1] - a[1]) * (x - a[0])) / (c[0] - a[0]),
-    ];
-  const atY =
-    (y: number) =>
-    (a: [number, number], c: [number, number]): [number, number] => [
-      a[0] + ((c[0] - a[0]) * (y - a[1])) / (c[1] - a[1]),
-      y,
-    ];
-  clip((p) => p[0] - box.minX, atX(box.minX));
-  if (poly.length > 2) clip((p) => box.maxX - p[0], atX(box.maxX));
-  if (poly.length > 2) clip((p) => p[1] - box.minY, atY(box.minY));
-  if (poly.length > 2) clip((p) => box.maxY - p[1], atY(box.maxY));
-  if (poly.length < 3) return false;
-  let area = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i] as [number, number];
-    const c = poly[(i + 1) % poly.length] as [number, number];
-    area += a[0] * c[1] - c[0] * a[1];
+    if (!out) inside++;
   }
-  const boxArea = (box.maxX - box.minX) * (box.maxY - box.minY);
-  return boxArea > 0 && Math.abs(area) / 2 >= boxArea * MIN_COVER;
+  return inside / points.length;
+}
+
+/** Does the wall's outline cover at least `share` (BODY_COVER) of the body? `span` (the points' bounds) skips walls nowhere near it on screen. */
+export function wallHides(
+  outline: WallOutline,
+  points: readonly ScreenPt[],
+  span: Box = boundsOf(points),
+  share = BODY_COVER,
+): boolean {
+  if (span.maxX < outline.minX || span.minX > outline.maxX || span.maxY < outline.minY || span.minY > outline.maxY)
+    return false;
+  return wallCoverage(outline, points) >= share;
+}
+
+/** Points spread evenly over a box (5 across, 9 down): the body for a viewer that does not give its drawn points. */
+export function boxPoints(b: Box): ScreenPt[] {
+  const out: ScreenPt[] = [];
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 9; j++)
+      out.push({ x: b.minX + ((i + 0.5) / 5) * (b.maxX - b.minX), y: b.minY + ((j + 0.5) / 9) * (b.maxY - b.minY) });
+  return out;
+}
+
+function boundsOf(points: readonly ScreenPt[]): Box {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of points) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  return { minX, minY, maxX, maxY };
 }
 
 /** Convex hull (counter-clockwise in screen space) of a point set. */

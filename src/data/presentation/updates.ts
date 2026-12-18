@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-walls-fade-only-over-body',
+    date: '18/12/2026',
+    title: 'Walls stay solid unless they really hide a stickman',
+    items: [
+      'A wall now turns see-through only when it covers part of a stickman as drawn on screen. Standing behind a wall, beside it or past its end with the stickman in plain view keeps it solid.',
+      'A wall that covers only a hand or the tips of the feet stays solid, and a faded wall no longer flickers when a stickman stands right on the edge.',
+    ],
+  },
+  {
     id: '2026-12-18-lobby-buttons-aquaris-blue',
     date: '18/12/2026',
     title: 'Neater lobby buttons, deeper Aquaris blue',
