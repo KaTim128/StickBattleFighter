@@ -26,6 +26,7 @@
     },
     "chronos": {
       "stats": {
+        "defence": 1.13,
         "maxHp": 900
       }
     },
@@ -40,7 +41,7 @@
         },
         "ult": {
           "castS": 1,
-          "delivery.lifeS": 10
+          "delivery.lifeS": 12
         }
       },
       "definition": {
@@ -110,6 +111,11 @@
         "defence": 1.21,
         "maxHp": 1200,
         "power": 1.21
+      }
+    },
+    "inkmaster": {
+      "stats": {
+        "multipliers.clashPower": 0.85
       }
     },
     "kenshiro": {
