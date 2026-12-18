@@ -1,5 +1,5 @@
 import { Container } from 'pixi.js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
@@ -30,6 +30,7 @@ async function build(opts: ConstructorParameters<typeof FightArenaScene>[5]) {
 
 /** Owner, 18/12/2026: the same fighter may stand on either team, any number of times, in 1v1, 2v2 and 4v4. */
 describe('duplicate fighters in team battles', () => {
+  vi.setConfig({ testTimeout: 120_000 }); // real fights, and CI machines are slower than this one
   beforeAll(async () => {
     await initPhysics();
   });
@@ -81,4 +82,4 @@ describe('duplicate fighters in team battles', () => {
     expect(all.some((f) => f.combatant.hp < f.combatant.stats.maxHp)).toBe(true);
     scenes.clear();
   });
-}, 120_000); // real fights on a slower CI machine
+});

@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
 import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
@@ -37,6 +37,7 @@ function arena(...cars: { x: number; y: number }[]): ArenaLayout {
 }
 
 describe('the parked car', () => {
+  vi.setConfig({ testTimeout: 60_000 }); // real fights, and CI machines are slower than this one
   beforeAll(async () => {
     await initPhysics();
   });
@@ -380,4 +381,4 @@ describe('the parked car', () => {
     expect(f.context.instructions.length).toBeLessThan(lots); // the fire grows as the explosion nears
     expect(drawCarFire(f, { hpFraction: 0, wrecked: true, exploded: true, burning: false, fuse: 0 }, 1)).toBe(true); // it still smoulders
   });
-}, 60_000);
+});

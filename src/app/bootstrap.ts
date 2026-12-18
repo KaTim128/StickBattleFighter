@@ -1807,6 +1807,28 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     },
     true,
   );
+  // A result card's two ways on (owner, 18/12/2026): "Rematch" fights the same fighters again, "Change Fighters" reopens the mode's setup to pick others.
+  const rematchButton = (): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fe-go team-rematch';
+    b.textContent = 'Rematch';
+    // A fresh visit to the same address (the address holds the whole cast), not a refresh: a refresh of a fight page lands on the main menu.
+    b.addEventListener('click', () => window.location.assign(window.location.href));
+    return b;
+  };
+  const changeButton = (card: HTMLElement, kind: Parameters<typeof front.openSetup>[0]): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fe-go team-change';
+    b.textContent = 'Change Fighters';
+    b.addEventListener('click', () => {
+      card.remove();
+      setPaused('result', false);
+      front.openSetup(kind);
+    });
+    return b;
+  };
   // 3 vs 3 (owner, 13/11/2026): team strips, portraits that follow the tags, the result.
   if ((teamFight || onlineInfo?.mode === 'tag') && scene instanceof FightArenaScene) {
     document.body.classList.add('team-mode');
@@ -1842,13 +1864,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             : 'Your team was beaten. Pick a new team and try again.';
         const row = document.createElement('div');
         row.className = 'fe-row';
-        const again = document.createElement('button');
-        again.type = 'button';
-        again.className = 'fe-go team-rematch';
-        again.textContent = 'Rematch';
-        again.addEventListener('click', () =>
-          goToTeamFight(teamFight.player, sceneName, params.get('difficulty') ?? DEFAULT_DIFFICULTY),
-        );
+        const again = rematchButton();
         const back = document.createElement('button');
         back.type = 'button';
         back.className = 'fe-back team-menu';
@@ -1857,7 +1873,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           card.remove();
           front.setOpen(true, 'modes');
         });
-        row.append(again, back);
+        row.append(again, changeButton(card, 'tag'), back);
         card.append(h, p, row);
         document.body.appendChild(card);
         setPaused('result', true);
@@ -1890,19 +1906,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             : 'Your pair was beaten. Try again.';
       const row = document.createElement('div');
       row.className = 'fe-row';
-      const again = document.createElement('button');
-      again.type = 'button';
-      again.className = 'fe-go team-rematch';
-      again.textContent = 'Rematch';
-      again.addEventListener('click', () =>
-        fourVsFour || bossAlly
-          ? window.location.reload() // the same fighters again
-          : goToSquadFight(
-              params.get('character') ?? DEFAULT_CAST.player,
-              sceneName,
-              params.get('difficulty') ?? DEFAULT_DIFFICULTY,
-            ),
-      );
+      const again = rematchButton();
       const back = document.createElement('button');
       back.type = 'button';
       back.className = 'fe-back team-menu';
@@ -1911,7 +1915,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         card.remove();
         front.setOpen(true, 'modes');
       });
-      row.append(again, back);
+      row.append(again, changeButton(card, bossAlly ? 'boss' : fourVsFour ? 'four' : 'squad'), back);
       card.append(h, p, row);
       document.body.appendChild(card);
       setPaused('result', true);
@@ -1972,7 +1976,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         card.remove();
         front.setOpen(true, 'modes');
       });
-      row.append(pick, back);
+      row.append(rematchButton(), pick, back);
       card.append(h, p);
       for (const q of quote) {
         const line = document.createElement('p');

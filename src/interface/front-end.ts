@@ -399,6 +399,36 @@ export class FrontEnd {
     this.show('select');
   }
 
+  private openTagPick(): void {
+    this.pool = draftPool(
+      this.o.fighters.map((f) => f.id),
+      Math.random,
+    );
+    this.picks = [];
+    this.teamFor = 'tag';
+    this.show('team');
+  }
+
+  /**
+   * A result card's "pick different fighters" (owner, 18/12/2026): reopens the setup of the mode that was just played (the single-player ones; the
+   * fight page stays behind it until a new fight starts).
+   */
+  openSetup(kind: 'battle' | 'squad' | 'tag' | 'four' | 'boss'): void {
+    if (kind === 'battle' || kind === 'squad') {
+      this.openSelect(kind);
+      this.setOpen(true, 'select');
+      return;
+    }
+    if (kind === 'tag') {
+      this.openTagPick();
+      this.setOpen(true, 'team');
+      return;
+    }
+    this.setOpen(true, 'modes');
+    if (kind === 'four') this.openFourVsFour();
+    else this.openBoss();
+  }
+
   /** The lobby's fighter picker: the same select screen, with Select instead of Fight and no arena or difficulty. */
   private pickOnline(
     req: { title: string; current: string; taken: readonly string[] },
@@ -749,15 +779,7 @@ export class FrontEnd {
         name: 'Tag Team',
         text: this.lore('mode:3v3:desc', MODE_TEXT['3v3']!.text),
         image: tagTeamCard,
-        go: () => {
-          this.pool = draftPool(
-            this.o.fighters.map((f) => f.id),
-            Math.random,
-          );
-          this.picks = [];
-          this.teamFor = 'tag';
-          this.show('team');
-        },
+        go: () => this.openTagPick(),
       });
     // The fun modes (plan Phase 7): from the mode registry, after the competitive ones. Hide and Seek stays admin-only (owner spec 7.1).
     for (const m of visibleModes(this.o.isAdmin()).filter((x) => x.category === 'fun'))

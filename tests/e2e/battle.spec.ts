@@ -55,10 +55,18 @@ test('1 vs 1 Battle, Fight: one opponent, one fight, then the result offers Figh
   await expect(card.locator('.battle-line')).toHaveCount(0);
   await expect(card.locator('.battle-select')).toHaveText('Fighter Select');
   await expect(card.locator('.battle-modes')).toHaveText('Game Modes');
+  await expect(card.locator('.team-rematch')).toHaveText('Rematch');
   await page.waitForTimeout(2500);
   await expect(page.locator('.battle-result')).toHaveCount(1); // nothing started by itself
   expect(page.url()).toContain('mode=battle');
-  await card.locator('.battle-modes').click();
+  // Rematch: the same two fighters meet again (the address holds the whole cast), the result card goes away.
+  const url = page.url();
+  await card.locator('.team-rematch').click();
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  expect(page.url()).toBe(url);
+  await expect(page.locator('.battle-result')).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as Debug).__stickmanDebug?.sceneRef?.endMatchNow());
+  await page.locator('.battle-result .battle-modes').click();
   await expect(page.locator('.front-end [data-screen="modes"]')).toBeVisible();
 });
 
