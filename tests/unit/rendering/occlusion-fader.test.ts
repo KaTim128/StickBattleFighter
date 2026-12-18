@@ -221,3 +221,28 @@ describe('wall fading from the real screen shape', () => {
     expect(run({ x0: 10.5, y0: 10.5, x1: 11, y1: 11 })).toBeCloseTo(OCCLUDED_ALPHA, 2); // really in front of him
   });
 });
+
+/** 4 vs 4 performance (18/12/2026): sampling a drawn figure walks every bone, so the fader asks for it only when a wall section in front needs it. */
+describe('drawn body points on demand', () => {
+  it('never samples the figure when no wall is in front of it, and samples it when one is', () => {
+    const at = { x: 10, y: 10 };
+    const person = new Container();
+    person.addChild(new Graphics().rect(-0.4, -1.8, 0.8, 1.8).fill(0xffffff));
+    person.position.set(iso(10, 10).x, iso(10, 10).y);
+    const body = { halfW: 0.5, heightM: 1.9, liftM: 0 };
+    const run = (rect: { x0: number; y0: number; x1: number; y1: number }): number => {
+      let asked = 0;
+      const pointsOf = () => {
+        asked++;
+        const f = iso(10, 10);
+        return Array.from({ length: 20 }, (_, k) => ({ x: f.x, y: f.y - (1.9 * k) / 19 }));
+      };
+      const fader = new OcclusionFader();
+      fader.add(box(-300, -300, 600, 300, 10), undefined, rect);
+      for (let i = 0; i < 10; i++) fader.update([{ node: person, depth: () => 5, at, body, pointsOf }], 0.05);
+      return asked;
+    };
+    expect(run({ x0: 4, y0: 9, x1: 16, y1: 9.3 })).toBe(0); // a wall north of him: behind
+    expect(run({ x0: 10.5, y0: 10.5, x1: 11, y1: 11 })).toBeGreaterThan(0); // in front of him
+  });
+});

@@ -137,6 +137,7 @@ import { PhysicsWorld } from '../../physics/physics-world';
 import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
 import { tiltedPoint } from '../../rendering/body-anchor';
 import { DebrisView } from '../../rendering/debris-view';
+import { wipe } from '../../rendering/graphics-wipe';
 import { OcclusionFader } from '../../rendering/occlusion-fader';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
 import { tallestPropM } from '../../rendering/prop-view';
@@ -484,7 +485,8 @@ export class FightArenaScene implements ArenaScene {
   /** How the AI opponents play (owner, 13/11/2026; REQ-AI-4). */
   readonly difficulty: Difficulty;
   private nav: NavGrid | null = null;
-  private navAgeS = 0;
+  /** Fight time when the walking map was last rebuilt. */
+  private navBuiltAtS = 0;
   /** Desk items that fell to the floor and now depth-sort as floor objects. */
   private readonly grounded = new Set<number>();
   /** Practice option: the dummy jabs back when you are close (REQ-MOD-5). */
@@ -964,8 +966,7 @@ export class FightArenaScene implements ArenaScene {
       this.warmupRing.blendMode = 'add';
       this.view.floor.addChild(this.warmupRing);
     }
-    const g = this.warmupRing;
-    g.clear();
+    const g = wipe(this.warmupRing);
     // Each circle: [centre, radius, brightness, pulse].
     const rings: { a: { x: number; y: number }; r: number; k: number }[] = [];
     let glow = 1;
@@ -3423,13 +3424,19 @@ export class FightArenaScene implements ArenaScene {
       f.aiRouteAgeS = AI_ROUTE_EVERY_S;
   }
 
+  /**
+   * Rebuild the walking map once every `NAV_REFRESH_S` of fight time, however many AI fighters ask. It used to age by each asker's step, so with seven AI fighters
+   * (4 vs 4) the whole map (a physics probe per cell) was rebuilt seven times as often.
+   */
+  private refreshNav(): void {
+    if (!this.nav || !this.physics || this.simTimeS - this.navBuiltAtS < NAV_REFRESH_S) return;
+    this.navBuiltAtS = this.simTimeS;
+    this.nav.rebuild((at) => this.navBlocked(at));
+  }
+
   /** A hunter's next waypoint toward `to` (the walking map is kept fresh as furniture moves and breaks). */
   private routeStep(f: FighterEntity, to: { x: number; y: number }, stepS: number): { x: number; y: number } | null {
-    this.navAgeS += stepS;
-    if (this.nav && this.physics && this.navAgeS >= NAV_REFRESH_S) {
-      this.navAgeS = 0;
-      this.nav.rebuild((at) => this.navBlocked(at));
-    }
+    this.refreshNav();
     this.followRoute(f, to, stepS);
     return f.aiRoute;
   }
@@ -3446,11 +3453,7 @@ export class FightArenaScene implements ArenaScene {
     if (!f.brain) f.brain = new FighterBrain();
     const brain = f.brain;
     // Keep the walking map fresh (furniture moves and breaks), and the route to the target.
-    this.navAgeS += stepS;
-    if (this.nav && this.physics && this.navAgeS >= NAV_REFRESH_S) {
-      this.navAgeS = 0;
-      this.nav.rebuild((at) => this.navBlocked(at));
-    }
+    this.refreshNav();
     this.followRoute(f, p, stepS);
     // Disappearing Act: an invisible target is only noticed from very close (the shimmer), otherwise the AI loses track of it.
     const sees =
@@ -5474,7 +5477,7 @@ export class FightArenaScene implements ArenaScene {
               at: { x: f.x, y: f.y },
               floorM: f.hop.floorM ?? 0,
               body: f.view.bodyExtentM(),
-              points: f.view.bodyPoints(),
+              pointsOf: () => f.view?.bodyPoints() ?? [],
             },
           ]
         : [],

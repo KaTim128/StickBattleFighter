@@ -57,6 +57,11 @@ export interface Viewer {
    * only when it covers the drawn body, never the empty space beside a stick figure). Without them the body's box stands in for the body.
    */
   readonly points?: readonly ScreenPt[];
+  /**
+   * The same points, worked out only when a wall section actually needs them (`points` wins when both are given). Sampling a drawn figure walks every bone
+   * through Pixi's transforms, so with eight fighters and no tall wall near any of them (the Colosseum) it is skipped entirely.
+   */
+  readonly pointsOf?: () => readonly ScreenPt[];
 }
 
 /** A point on screen, in the fader's layer coordinates. */
@@ -142,9 +147,17 @@ export class OcclusionFader {
           v.body ? bodyBox(v.node, v.body) : inset(placed(v.node, v.node.getLocalBounds()), 0.08),
           this.options.grow ?? 0,
         );
-        // What a wall must cover: the drawn body when the viewer gives it, else points spread over its box.
-        const points = v.points && v.points.length > 0 ? v.points : boxPoints(box);
-        return { box, points, span: boundsOf(points), depth: v.depth(), at: v.at, floorM: v.floorM ?? 0 };
+        // What a wall must cover: the drawn body when the viewer gives it, else points spread over its box. Worked out on first use only.
+        let body: { points: readonly ScreenPt[]; span: Box } | null = null;
+        const bodyOf = () => {
+          if (!body) {
+            const given = v.points ?? v.pointsOf?.();
+            const points = given && given.length > 0 ? given : boxPoints(box);
+            body = { points, span: boundsOf(points) };
+          }
+          return body;
+        };
+        return { box, bodyOf, depth: v.depth(), at: v.at, floorM: v.floorM ?? 0 };
       });
     const step = dtS / FADE_S;
     for (const t of this.targets) {
@@ -169,10 +182,9 @@ export class OcclusionFader {
           // body, so a wall covering only empty space beside a stick figure (just past the wall's end) faded with the whole figure in plain view.
           if (t.outline) {
             // Once faded, the wall holds until it covers clearly less (BODY_RELEASE): a figure breathing on the edge must not make it flicker.
-            if (
-              depth > v.depth &&
-              wallHides(t.outline, v.points, v.span, node.alpha < 0.999 ? BODY_RELEASE : BODY_COVER)
-            ) {
+            if (depth <= v.depth) continue;
+            const body = v.bodyOf();
+            if (wallHides(t.outline, body.points, body.span, node.alpha < 0.999 ? BODY_RELEASE : BODY_COVER)) {
               blocking = true;
               break;
             }

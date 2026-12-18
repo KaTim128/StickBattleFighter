@@ -1,4 +1,5 @@
 import { Graphics, Text } from 'pixi.js';
+import { wipe } from './graphics-wipe';
 
 /**
  * Small health (and optionally stamina) bars floating above a fighter's head
@@ -34,7 +35,7 @@ export class FighterBars {
   }
 
   draw(x: number, headTopY: number, hpFrac: number, staminaFrac: number, visible: boolean): void {
-    const g = this.node.clear();
+    const g = wipe(this.node);
     g.visible = visible;
     if (!visible) return;
     const top = headTopY - 0.3;

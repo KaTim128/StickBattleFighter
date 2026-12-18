@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-4v4-performance',
+    date: '18/12/2026',
+    title: 'Smoother 4 vs 4',
+    items: [
+      'Eight-fighter matches run smoother: the AI no longer re-maps the arena once for every fighter, and the game skips work it did every frame for nothing.',
+      'Every ability, effect and animation looks and plays exactly as before.',
+    ],
+  },
+  {
     id: '2026-12-18-tutorial-zone',
     date: '18/12/2026',
     title: 'New Tutorial Zone',

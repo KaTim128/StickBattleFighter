@@ -4,6 +4,7 @@ import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
 import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
+import { wipe } from './graphics-wipe';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
@@ -558,7 +559,7 @@ export class StickmanView {
     }
     const g = this.body.clear();
     this.fire.clear();
-    this.fireCore.clear();
+    wipe(this.fireCore);
     this.fire.alpha = 1;
     this.fireCore.alpha = 1;
     const stroke = (pts: readonly Point[], color: number, width: number, alpha = 1): void => {
@@ -763,7 +764,7 @@ export class StickmanView {
    * Each slash is its own streak, and the last is wider, longer-lived and edged brighter.
    */
   private drawSlash(s: ReturnType<typeof solveSkeleton>, t: number): void {
-    const g = this.slashLayer.clear();
+    const g = wipe(this.slashLayer);
     if (this.jar > 0.01) this.drawJar(g, s);
     if (this.grenade > 0.01) this.drawGrenade(g, s);
     const sl = this.slash;
@@ -2449,7 +2450,7 @@ export class StickmanView {
 
   /** Quick dodge speed lines: short streaks trailing opposite the dash, fading in and out with it. */
   private drawTrail(dash: DodgeLook['dash'], colour: number): void {
-    const t = this.trail.clear();
+    const t = wipe(this.trail);
     if (!dash || dash.amount <= 0.01) return;
     const len = Math.hypot(dash.dirX, dash.dirY) || 1;
     const bx = -dash.dirX / len;

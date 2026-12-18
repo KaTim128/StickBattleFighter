@@ -16,6 +16,7 @@ import type { MagixWorld } from '../abilities/magix-world';
 import type { StoneWorld } from '../abilities/stone-world';
 import type { WaterWorld } from '../abilities/water-world';
 import { arcPath } from '../rendering/arc-path';
+import { wipe } from '../rendering/graphics-wipe';
 import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
@@ -572,9 +573,9 @@ export class AbilityVfx {
 
   update(dtS: number, input: AbilityVfxInput): void {
     this.timeS += dtS;
-    this.inkBack.clear();
-    this.inkFront.clear();
-    for (const layer of this.mineLayers) layer.clear();
+    wipe(this.inkBack);
+    wipe(this.inkFront);
+    for (const layer of this.mineLayers) wipe(layer);
     this.minesDrawn = 0;
     for (const fx of input.fx) {
       this.creatures.onFx(fx);
@@ -1389,8 +1390,20 @@ export class AbilityVfx {
     }
   }
 
+  /** Where the search for a dead particle resumes: a scan from the start each time grew with every live particle (eight fighters casting at once). */
+  private freeAt = 0;
+
   private free(): Particle | undefined {
-    return this.particles.find((q) => !q.live);
+    const n = this.particles.length;
+    for (let k = 0; k < n; k++) {
+      const i = (this.freeAt + k) % n;
+      const q = this.particles[i]!;
+      if (!q.live) {
+        this.freeAt = (i + 1) % n;
+        return q;
+      }
+    }
+    return undefined;
   }
 
   /** Spawn embers that rise, spread and fade. */
@@ -1405,25 +1418,24 @@ export class AbilityVfx {
     pal: Palette = FIRE,
   ): void {
     for (let n = 0; n < count; n++) {
-      const p = this.particles.find((q) => !q.live);
+      const p = this.free();
       if (!p) return;
       const a = this.rand() * Math.PI * 2;
       const s = spread * (0.3 + this.rand() * 0.7);
-      Object.assign(p, {
-        live: true,
-        kind: 'ember',
-        colour: 0,
-        x,
-        y,
-        z,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s,
-        vz: 1 + this.rand() * 2.5,
-        ageS: 0,
-        lifeS: lifeS * (0.6 + this.rand() * 0.8),
-        size: size * (0.6 + this.rand() * 0.8),
-        pal,
-      });
+      // Fields set in place: the commonest emitter runs for every flame and glow of eight fighters, so no throwaway object per particle.
+      p.live = true;
+      p.kind = 'ember';
+      p.colour = 0;
+      p.x = x;
+      p.y = y;
+      p.z = z;
+      p.vx = Math.cos(a) * s;
+      p.vy = Math.sin(a) * s;
+      p.vz = 1 + this.rand() * 2.5;
+      p.ageS = 0;
+      p.lifeS = lifeS * (0.6 + this.rand() * 0.8);
+      p.size = size * (0.6 + this.rand() * 0.8);
+      p.pal = pal;
     }
   }
 
