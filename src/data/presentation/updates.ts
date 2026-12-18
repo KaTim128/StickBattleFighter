@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-lobby-buttons-aquaris-blue',
+    date: '18/12/2026',
+    title: 'Neater lobby buttons, deeper Aquaris blue',
+    items: [
+      'The multiplayer lobby option buttons (mode, players, level, arena) now keep their text inside the button on one row, at every screen size.',
+      'Aquaris has a darker, deeper blue body.',
+    ],
+  },
+  {
     id: '2026-12-18-boss-glow',
     date: '18/12/2026',
     title: 'Subtler boss glow',

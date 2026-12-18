@@ -1220,10 +1220,10 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   tide: {
     palette: {
       outline: 0x06182e,
-      skin: 0x2f78e8,
-      skinLit: 0x62b0ff,
-      skinShade: 0x1d56b8,
-      skinBack: 0x2160c4,
+      skin: 0x1f5cc4,
+      skinLit: 0x4a92f0,
+      skinShade: 0x143f8c,
+      skinBack: 0x174a9e,
       rim: 0x7fe8ff,
       armour: 0x1d4f9c,
       armourLit: 0x3f8fe0,

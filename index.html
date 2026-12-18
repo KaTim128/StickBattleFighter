@@ -969,9 +969,10 @@
       .ol-tab { flex: 1; }
       .ol-pane { display: flex; flex-direction: column; gap: calc(var(--olu) * 0.7); min-height: 0; }
       .ol-field { display: grid; grid-template-columns: calc(var(--olu) * 4.8) minmax(0, 1fr); align-items: center; gap: calc(var(--olu) * 0.6); }
-      .ol-modes { display: flex; gap: calc(var(--olu) * 0.4); flex-wrap: wrap; }
-      .ol-modes > * { flex: 1 1 0; min-width: 0; white-space: nowrap; }
-      .ol-overlay .ol-modes .ui-btn { padding: calc(var(--olu) * 0.5) calc(var(--olu) * 0.3); font-size: calc(var(--olu) * 0.85); letter-spacing: 0; }
+      .ol-modes { display: flex; gap: calc(var(--olu) * 0.4); flex-wrap: nowrap; }
+      .ol-modes > * { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+      .ol-overlay .ol-modes .ui-btn { padding: calc(var(--olu) * 0.5) calc(var(--olu) * 0.3); font-size: calc(var(--olu) * 0.66); letter-spacing: 0; }
+      @media (max-width: 720px) { .ol-overlay .ol-modes .ui-btn { font-size: calc(var(--olu) * 0.5); padding-left: 1px; padding-right: 1px; } }
       .ol-bar .ui-btn, .ol-tab { white-space: nowrap; font-size: calc(var(--olu) * 0.8); letter-spacing: 0; padding: calc(var(--olu) * 0.45) calc(var(--olu) * 0.9); }
       .ol-bar .ol-code { font-size: calc(var(--olu) * 1.8); }
       .ol-actions .ui-btn { font-size: calc(var(--olu) * 0.9); }
