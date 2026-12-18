@@ -113,7 +113,7 @@ import {
   soundOf,
   styleOf,
 } from '../../data/finishers/finishers';
-import { BOSS_AURA_COLOUR } from '../../data/modes/boss-rules';
+import { BOSS_AURA_COLOUR, BOSS_PACE } from '../../data/modes/boss-rules';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
 import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
 import { throwDamage, throwKnocksDown } from '../../data/objects/throw-damage';
@@ -350,6 +350,8 @@ const TEAM_TIME_LIMIT_S = 300;
 /** 2 vs 2: the floor ring colours that tell the sides apart. */
 const TEAM_RING_BLUE = 0x3b82f6;
 const TEAM_RING_RED = 0xef4444;
+/** Your own fighter in a team fight: gold, so it is never mistaken for an ally (blue) or a foe (red). */
+const TEAM_OWN_GOLD = 0xffd23f;
 /** 2 vs 2: how far each side's second fighter starts from the first (m). */
 /** Ability slots the fighter AI may use, in order. */
 const AI_SLOTS = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
@@ -1496,13 +1498,14 @@ export class FightArenaScene implements ArenaScene {
 
   /** Top HUD (PRS-10): both fighters, the match clock and the player's last action. */
   /** 4 vs 4: every fighter's team and health for the roster strip (null in every other fight). */
-  get teamRoster(): { id: string; team: 'player' | 'opponent'; hp: number; ko: boolean }[] | null {
+  get teamRoster(): { id: string; team: 'player' | 'opponent'; hp: number; ko: boolean; own: boolean }[] | null {
     if (this.squad.length <= 2) return null;
     return [this.playerFighter, this.dummyFighter, ...this.squad].map((f) => ({
       id: f.def.id,
       team: f.team,
       hp: f.combatant.hp / Math.max(1, f.combatant.stats.maxHp),
       ko: f.combatant.isKo,
+      own: f === this.playerFighter,
     }));
   }
 
@@ -1785,14 +1788,17 @@ export class FightArenaScene implements ArenaScene {
       for (const f of this.fighters) {
         if (!f.view) continue;
         const mine = f.team === this.playerFighter.team;
-        f.view.teamRing = { colour: mine ? TEAM_RING_BLUE : TEAM_RING_RED, strong: f === this.playerFighter };
-        if (this.squad.length > 2)
-          f.view.aura = {
-            colour: mine ? TEAM_RING_BLUE : TEAM_RING_RED,
-            strength: f === this.playerFighter ? 0.9 : 0.6,
-          };
+        const own = f === this.playerFighter;
+        const colour = own ? TEAM_OWN_GOLD : mine ? TEAM_RING_BLUE : TEAM_RING_RED;
+        f.view.teamRing = { colour, strong: own };
+        f.view.teamMarker = { colour, own };
+        if (this.squad.length > 2) f.view.aura = { colour, strength: own ? 0.9 : 0.6 };
       }
-    if (this.boss && this.dummyFighter.view) this.dummyFighter.view.aura = { colour: BOSS_AURA_COLOUR, strength: 1.4 };
+    if (this.boss) {
+      this.dummyFighter.combatant.neverFalls = true;
+      this.dummyFighter.combatant.abilityPace = BOSS_PACE;
+      if (this.dummyFighter.view) this.dummyFighter.view.aura = { colour: BOSS_AURA_COLOUR, strength: 1.4 };
+    }
     this.view.world.addChild(this.overlay);
     this.parent.addChild(this.view.world);
 
@@ -4109,7 +4115,7 @@ export class FightArenaScene implements ArenaScene {
     const cast = f.caster?.cast ?? null;
 
     // A frenzy buff plays the fighter's strikes faster (Hunting Frenzy: attack speed).
-    const ev = f.combo.update(stepS * finalAttackSpeed(f.buff, berserkOf(f)), air);
+    const ev = f.combo.update(stepS * finalAttackSpeed(f.buff, berserkOf(f)) * f.combatant.abilityPace, air);
     const attack = f.combo.attack;
     const tuning = f.def.movement;
     const v = body.linvel();
@@ -4391,6 +4397,7 @@ export class FightArenaScene implements ArenaScene {
     const staggers =
       attacker.def.capabilities.staggersTargets !== false &&
       !this.abilities?.world.isUnstoppable(target.name) &&
+      !target.combatant.neverFalls && // a boss is never pushed, stumbled or floored; it still takes the damage
       // Ability resistance: Titan's Charge shrugs off ordinary blows; lightning, a stun and a counter ability still stop it.
       !(this.abilities?.resistsOrdinaryBlows(target) && !(s.electric || s.interrupts || (s.stunS ?? 0) > 0));
     // Perfect Parry (Kenshiro): an attack from the front that connects while the stance is up is deflected and answered.

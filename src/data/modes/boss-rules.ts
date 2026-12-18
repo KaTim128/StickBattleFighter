@@ -24,6 +24,12 @@ export const BOSS_RULES: BossRules = {
   damageMultiplier: 1,
 };
 
+/**
+ * How fast a boss swings and casts, a share of normal (owner, 18/12/2026: slower and heavier, so it feels powerful). Together with the slower walk and the longer
+ * cooldowns this makes it ponderous; it never falls over (`Combatant.neverFalls`).
+ */
+export const BOSS_PACE = 0.8;
+
 /** Red glow around a boss. */
 export const BOSS_AURA_COLOUR = 0xff2a1a;
 

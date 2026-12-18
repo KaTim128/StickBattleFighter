@@ -148,6 +148,9 @@ export class FourVsFourScreen {
     title.textContent = '4 VS 4';
     const mode = this.btn('ui-btn fv-mode', this.watch ? 'Mode: Spectate' : 'Mode: Fight', () => {
       this.watch = !this.watch;
+      // Watching the AI play: always start on Expert (owner, 18/12/2026); the level can still be changed afterwards.
+      const expert = host.difficulties.findIndex((d) => d.id === 'expert');
+      if (this.watch && expert >= 0) this.difficultyAt = expert;
       this.draw();
     });
     const arena = this.btn('ui-btn fv-opt', `Arena: ${host.arenas[this.arenaAt]?.name ?? ''}`, () => {

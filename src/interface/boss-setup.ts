@@ -1,8 +1,7 @@
-import { bossRulesFor } from '../data/modes/boss-rules';
 import { CharacterPicker, type PickerFighter } from './character-picker';
 
 /**
- * Boss Battle selection screen (owner, 17/12/2026): pick the boss on a big card that shows its boss figures (size, health, speed, cooldowns, damage), your own
+ * Boss Battle selection screen (owner, 17/12/2026): pick the boss on a big card (no fighter statistics: the screen stays clean), your own
  * fighter, and an optional AI partner (2 vs 1), then the arena and difficulty. A self-contained overlay like the 4 vs 4 setup: it owns no game rules, it only
  * hands the choice to `start`.
  */
@@ -27,8 +26,6 @@ interface Host {
 }
 
 type Slot = 'boss' | 'fighter' | 'ally';
-
-const times = (v: number): string => `x${Math.round(v * 100) / 100}`;
 
 export class BossScreen {
   private readonly root: HTMLDivElement;
@@ -128,28 +125,6 @@ export class BossScreen {
     return tile;
   }
 
-  private figures(): HTMLElement {
-    const r = bossRulesFor(this.pick.boss);
-    const list = document.createElement('dl');
-    list.className = 'bs-figures';
-    for (const [k, v] of [
-      ['Size', times(r.sizeMultiplier)],
-      ['Health', times(r.healthMultiplier)],
-      ['Speed', times(r.speedMultiplier)],
-      ['Cooldowns', times(r.cooldownMultiplier)],
-      ['Damage', times(r.damageMultiplier)],
-    ] as const) {
-      const row = document.createElement('div');
-      const dt = document.createElement('dt');
-      dt.textContent = k;
-      const dd = document.createElement('dd');
-      dd.textContent = v;
-      row.append(dt, dd);
-      list.append(row);
-    }
-    return list;
-  }
-
   private draw(): void {
     const host = this.host;
     if (!host) return;
@@ -174,7 +149,7 @@ export class BossScreen {
     const bossBox = document.createElement('div');
     bossBox.className = 'bs-bossbox';
     const bossTile = this.slot('boss', 'THE BOSS');
-    bossBox.append(bossTile, this.figures());
+    bossBox.append(bossTile);
     const side = document.createElement('div');
     side.className = 'bs-side';
     const ally = this.slot('ally', 'AI PARTNER (OPTIONAL)');

@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-boss-team-markers',
+    date: '18/12/2026',
+    title: 'Heavier boss, cleaner Boss screen, team markers, Spectate on Expert',
+    items: [
+      'The boss can no longer be knocked down, stumbled or pushed by any attack or ability. It still takes full damage, including from hazards, and it now moves, attacks and casts at a slower, heavier pace.',
+      'The Boss Battle screen no longer shows the fighter stat figures row, so it stays focused on the boss and the fight.',
+      'In 2 vs 2 and 4 vs 4 your own fighter has a gold ring and a large gold marker over the head, allies have blue ones and opponents red ones; the 4 vs 4 roster marks you with a gold YOU row.',
+      'Choosing Spectate in 4 vs 4 now always sets the computer fighters to Expert.',
+    ],
+  },
+  {
     id: '2026-12-17-boss-4v4-walls',
     date: '17/12/2026',
     title: 'Boss Battle screen, online 4 vs 4, walls and doors',

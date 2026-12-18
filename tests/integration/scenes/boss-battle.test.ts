@@ -78,4 +78,32 @@ describe('Boss Battle in the arena', () => {
     expect(ally.hp < ally.stats.maxHp || scene.dummyFighter.combatant.isKo).toBe(true); // the ally was in the fight
     scenes.clear();
   }, 300_000);
+
+  /** Owner, 18/12/2026: a boss is never knocked down, stumbled or pushed by anything, but it takes every point of damage. */
+  it('a boss takes the full damage of a floored blow but is never knocked down, stunned or pushed; a plain fighter is', async () => {
+    const heavy = { damage: 60, knockbackMps: 9, heavy: true, strength: 600, impact: 'knuckle-heavy' as const };
+    for (const boss of [true, false]) {
+      const scene = await setup(boss);
+      const p = scene.playerFighter;
+      const d = scene.dummyFighter;
+      d.placeAt({ x: p.x + 1.5, y: p.y });
+      d.combatant.clearInvulnerability();
+      const hp0 = d.combatant.hp;
+      expect(scene.abilities!.hitFighter(p.name, d.name, heavy, { x: 1, y: 0 })).toBe(true);
+      d.combatant.stun(1);
+      expect(d.combatant.hp).toBeLessThan(hp0); // damage is never refused
+      if (boss) {
+        expect(d.combatant.state).not.toBe('knockdown');
+        expect(d.combatant.canAct).toBe(true); // not stunned either
+        expect(Math.hypot(d.body!.linvel().x, d.body!.linvel().y)).toBeLessThan(0.5);
+      } else expect(d.combatant.state).toBe('knockdown');
+    }
+  }, 60_000);
+
+  it('a boss swings and casts at a heavier, slower pace than a normal fighter', async () => {
+    const boss = (await setup(true)) as unknown as { dummyFighter: { combatant: { abilityPace: number } } };
+    const plain = (await setup(false)) as unknown as { dummyFighter: { combatant: { abilityPace: number } } };
+    expect(plain.dummyFighter.combatant.abilityPace).toBe(1);
+    expect(boss.dummyFighter.combatant.abilityPace).toBeLessThan(1);
+  }, 60_000);
 });

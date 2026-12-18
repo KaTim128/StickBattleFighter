@@ -8,6 +8,8 @@ export interface RosterEntry {
   /** Health as a fraction of the maximum, 0..1. */
   readonly hp: number;
   readonly ko: boolean;
+  /** Your own fighter: gold row with a YOU tag. */
+  readonly own?: boolean;
 }
 
 export class TeamRoster {
@@ -36,7 +38,7 @@ export class TeamRoster {
       return;
     }
     this.root.hidden = false;
-    const key = entries.map((e) => `${e.team}${e.id}${this.portraitOf(e.id) ? '+' : ''}`).join('|');
+    const key = entries.map((e) => `${e.team}${e.id}${e.own ? '!' : ''}${this.portraitOf(e.id) ? '+' : ''}`).join('|');
     if (key !== this.key) {
       this.key = key;
       this.bars.length = 0;
@@ -45,7 +47,7 @@ export class TeamRoster {
       this.cols.opponent.replaceChildren();
       for (const e of entries) {
         const row = document.createElement('div');
-        row.className = 'tr-row';
+        row.className = e.own ? 'tr-row tr-own' : 'tr-row';
         const img = document.createElement('img');
         img.alt = '';
         const url = this.portraitOf(e.id);
@@ -56,6 +58,12 @@ export class TeamRoster {
         bar.className = 'tr-bar';
         track.append(bar);
         row.append(img, track);
+        if (e.own) {
+          const tag = document.createElement('b');
+          tag.className = 'tr-you';
+          tag.textContent = 'YOU';
+          row.append(tag);
+        }
         this.cols[e.team].append(row);
         this.rows.push(row);
         this.bars.push(bar);

@@ -54,8 +54,12 @@ describe('4 vs 4', () => {
       for (const b of all) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(1.5); // nobody stacked
     for (const f of all) expect(Math.hypot(f.x - 16, f.y - 16)).toBeLessThan(14);
     for (const f of all) expect(f.view?.aura?.strength).toBeGreaterThan(0); // the team glow
-    expect(new Set(mine.map((f) => f.view?.aura?.colour)).size).toBe(1);
-    expect(mine[0]!.view?.aura?.colour).not.toBe(theirs[0]!.view?.aura?.colour);
+    // Your own fighter is gold, your three allies share blue, the four opponents share red (owner, 18/12/2026).
+    const allies = mine.filter((f) => f !== scene.playerFighter);
+    expect(scene.playerFighter.view?.aura?.colour).toBe(0xffd23f);
+    expect(new Set(allies.map((f) => f.view?.aura?.colour))).toEqual(new Set([0x3b82f6]));
+    expect(new Set(theirs.map((f) => f.view?.aura?.colour))).toEqual(new Set([0xef4444]));
+    expect(scene.teamRoster?.filter((e) => e.own)).toHaveLength(1);
     scenes.clear();
   }, 60_000);
 

@@ -106,17 +106,13 @@
       .bs-bossbox, .bs-side { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; }
       .bs-bossbox { background: rgba(239, 68, 68, 0.14); box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.55); }
       .bs-side { background: rgba(59, 130, 246, 0.14); box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.55); }
-      .bs-slot { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.25); background: #0b0f16; color: #fff; cursor: pointer; text-align: left; }
+      .bs-slot { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.25); background: #0b0f16; color: #fff; cursor: pointer; text-align: left; }
       .bs-boss { min-height: 84px; border-color: #ef4444; }
       .bs-boss img { width: 72px; height: 72px; }
       .bs-slot img { width: 40px; height: 40px; flex: none; }
       .bs-text { display: flex; flex-direction: column; }
       .bs-text small { font: 800 10px system-ui, sans-serif; letter-spacing: 0.08em; opacity: 0.75; }
       .bs-text b { font: 800 14px system-ui, sans-serif; }
-      .bs-figures { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0; }
-      .bs-figures div { text-align: center; padding: 3px 0; border-radius: 6px; background: rgba(0, 0, 0, 0.35); }
-      .bs-figures dt { font: 700 10px system-ui, sans-serif; opacity: 0.75; }
-      .bs-figures dd { margin: 0; font: 900 14px system-ui, sans-serif; }
       .bs-foot { display: flex; gap: 8px; justify-content: flex-end; }
       .bs-foot .bs-go { min-width: 120px; }
       @media (max-width: 640px), (max-height: 420px) { .bs-body { grid-template-columns: 1fr; } .bs-boss img { width: 48px; height: 48px; } .bs-boss { min-height: 56px; } }
@@ -148,6 +144,8 @@
       .tr-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
       .tr-bar { height: 100%; background: #4cd964; }
       .tr-red .tr-bar { margin-left: auto; }
+      .tr-row.tr-own { background: rgba(60, 46, 6, 0.75); box-shadow: inset 0 0 0 1px #ffd23f; }
+      .tr-you { flex: none; font-size: 9px; letter-spacing: 0.05em; color: #ffd23f; }
       .tr-ko { opacity: 0.35; filter: grayscale(1); }
       .char-picker { position: fixed; inset: 0; z-index: 64; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6); }
       .char-picker[hidden] { display: none; }

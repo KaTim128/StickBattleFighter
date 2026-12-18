@@ -55,15 +55,20 @@ describe('2 vs 2', () => {
     scenes.clear();
   }, 30_000);
 
-  it('marks sides with floor rings: blue under you and your partner, red under both opponents', async () => {
+  it('marks sides with floor rings: gold under you, blue under your partner, red under both opponents', async () => {
     const { scene, scenes, run } = await setup();
     run(0.2);
     const ring = (f: { view: { teamRing: { colour: number; strong: boolean } | null } | null }) => f.view?.teamRing;
     const [ally, foe2] = scene.squad;
-    expect(ring(scene.playerFighter)).toEqual({ colour: 0x3b82f6, strong: true });
+    expect(ring(scene.playerFighter)).toEqual({ colour: 0xffd23f, strong: true });
     expect(ring(ally!)).toEqual({ colour: 0x3b82f6, strong: false });
     expect(ring(scene.dummyFighter)?.colour).toBe(0xef4444);
     expect(ring(foe2!)?.colour).toBe(0xef4444);
+    // The same colours mark the head chevron, and only your own is the large one; the roster flags you.
+    const mark = (f: { view: { teamMarker: { colour: number; own: boolean } | null } | null }) => f.view?.teamMarker;
+    expect(mark(scene.playerFighter)).toEqual({ colour: 0xffd23f, own: true });
+    expect(mark(ally!)).toEqual({ colour: 0x3b82f6, own: false });
+    expect(mark(foe2!)).toEqual({ colour: 0xef4444, own: false });
     scenes.clear();
   }, 30_000);
 

@@ -141,7 +141,7 @@ test('1 vs 1 Battle result shows the written victory and defeat lines (plan Phas
   await expect(lines.nth(1)).toHaveText('“Next time.”');
 });
 
-test('Boss Battle: its own selection screen shows the boss figures and a partner slot, and the fight starts with the ally beside the player', async ({
+test('Boss Battle: its own selection screen shows no statistics and has a partner slot, and the fight starts with the ally beside the player', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
@@ -160,7 +160,8 @@ test('Boss Battle: its own selection screen shows the boss figures and a partner
   await front.locator('[data-screen="more"] [data-gm="boss"]').click();
   const setup = page.locator('.bs-screen');
   await expect(setup).toBeVisible();
-  await expect(setup.locator('.bs-figures dt')).toHaveText(['Size', 'Health', 'Speed', 'Cooldowns', 'Damage']);
+  await expect(setup.locator('.bs-figures')).toHaveCount(0); // no fighter statistics on this screen (owner, 18/12/2026)
+  await expect(setup.locator('.bs-fighter .bs-text small')).toHaveText('YOU');
   await setup.locator('.bs-ally').click();
   await expect(page.locator('.char-picker:not([hidden])')).toBeVisible();
   await page.keyboard.press('Escape');

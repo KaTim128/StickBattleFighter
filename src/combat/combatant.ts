@@ -244,6 +244,11 @@ export class Combatant {
   knockdownImmune = false;
   /** Hits deal their damage and nothing else: no stagger, stun or fall (Hit Me If You Dare's stand). */
   unflinching = false;
+  /**
+   * Never falls (owner, 18/12/2026: a boss): no knockdown, stumble, stun, shrug or push from any blow or ability, whatever hits it. Damage, including fall damage
+   * from other sources, is taken in full. Set once for a boss and never cleared by a reset.
+   */
+  neverFalls = false;
   shrugS = 0;
 
   constructor(readonly stats: CombatStats) {
@@ -435,6 +440,7 @@ export class Combatant {
 
   /** Stun this fighter (e.g. its attack was parried). */
   stun(seconds: number): void {
+    if (this.neverFalls) return;
     this.guardUp = false;
     this.stunS = Math.max(this.stunS, seconds);
   }
@@ -507,7 +513,7 @@ export class Combatant {
       this.getUpS = 0;
       return { outcome: 'ko', damage, knockbackScale: kbKeep, attackerStunS: 0 };
     }
-    if (hit.staggers === false || this.unflinching || this.knockdownS > 0 || this.getUpS > 0) {
+    if (hit.staggers === false || this.unflinching || this.neverFalls || this.knockdownS > 0 || this.getUpS > 0) {
       // Damage only: no flinch and no fall (skeletons, B5; no-flinch stabs, B6). A fighter already
       // down or getting up is never knocked down or stunned afresh, so no chain of hits can keep the
       // fall going or restart the get-up (B6).

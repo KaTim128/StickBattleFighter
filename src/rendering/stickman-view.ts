@@ -106,6 +106,8 @@ export class StickmanView {
   private readonly shadow = new Graphics();
   /** A coloured ring under the feet that tells sides apart (2 vs 2 only); null = none. */
   teamRing: { colour: number; strong: boolean } | null = null;
+  /** Team marker over the head (owner, 18/12/2026): a small team-coloured chevron on every fighter, and a larger gold one for your own. */
+  teamMarker: { colour: number; own: boolean } | null = null;
   /**
    * A soft glow around the whole body (a boss's red aura, a team's blue or red glow; owner, 17/12/2026). It sits behind the figure inside it, so it follows the
    * hop, the lean, the knockdown and every pose. Null = none.
@@ -2626,6 +2628,15 @@ export class StickmanView {
 
   private drawStatus(s: ReturnType<typeof solveSkeleton>, t: number): void {
     const g = this.status.clear();
+    if (this.teamMarker) {
+      const { colour, own } = this.teamMarker;
+      const w = own ? 0.17 : 0.11;
+      const x = s.head.x;
+      const y = s.head.y - this.bones.headRadius - (own ? 0.2 : 0.14) + (own ? Math.sin(t * 4) * 0.02 : 0);
+      g.poly([x - w, y - w * 1.1, x + w, y - w * 1.1, x, y])
+        .fill({ color: colour, alpha: 0.95 })
+        .stroke({ width: 0.03, color: 0x0b0f16, alpha: 0.9 });
+    }
     const shield = Math.max(this.guard * 0.45, this.shieldFlare);
     if (shield > 0.01) {
       const cx = s.chest.x + 0.2;

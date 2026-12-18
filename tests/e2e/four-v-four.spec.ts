@@ -21,6 +21,10 @@ test('4 vs 4: setup screen opens, a slot opens the picker, FIGHT starts eight fi
   const setup = page.locator('.fv-screen');
   await expect(setup).toBeVisible();
   await expect(setup.locator('.fv-slot')).toHaveCount(8);
+  // Choosing Spectate always sets the difficulty to Expert (owner, 18/12/2026).
+  await setup.locator('.fv-mode').click();
+  await expect(setup.locator('.fv-opt').nth(1)).toContainText('Expert');
+  await setup.locator('.fv-mode').click();
   await setup.locator('.fv-slot').nth(1).click();
   await expect(page.locator('.char-picker:not([hidden])')).toBeVisible();
   await page.keyboard.press('Escape');
