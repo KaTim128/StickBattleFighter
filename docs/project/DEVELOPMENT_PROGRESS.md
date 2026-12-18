@@ -1720,3 +1720,7 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 - Done: gameplay-capture thumbnails for nine mode cards (Tournament and Hide and Seek unchanged); AI fighters draw a random four-of-five loadout (single player); roster bars compact and clear of controls on phones; fight portraits drawn first; Crystal Wall crystals redrawn.
 - Tests: `random-loadout`, `ai-random-loadout`, `roster-layout.spec.ts` (all pass); full suite, build and deploy results are recorded below once run.
 - Not verified: real phone or GPU performance, portrait timing on hardware, online random loadouts (deliberately not done), Crystal Wall in motion.
+
+### 18/12/2026: Ground Snare layering (presentation only, no protocol change)
+- Done: the two boulders of Quarrion's Boulder Snare are separate depth-sorted solids at their own floor spots; the one nearer the camera is drawn in front of the trapped fighter (over the lower body), the other behind, for any facing (`stone-vfx.ts` `SNARE_FRONT_BIAS`). Hit area, timing and damage untouched.
+- Tests: `tests/unit/vfx/ground-snare-depth.test.ts`; browser check in the Office (front boulder over the dummy's legs, back one behind its head). Not checked on a phone.

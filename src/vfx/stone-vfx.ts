@@ -736,6 +736,9 @@ function drawFist(f: Graphics, P: Project, layer: StoneLayer, fist: StoneFist, t
     );
 }
 
+/** How far the nearer boulder of a Ground Snare is pushed in front of the fighter's depth (the other the same amount behind it). */
+const SNARE_FRONT_BIAS = 0.35;
+
 function drawHands(f: Graphics, P: Project, layer: StoneLayer, hd: StoneHands, t: number): void {
   const d = hd.spec;
   const R = d.radiusM;
@@ -751,19 +754,26 @@ function drawHands(f: Graphics, P: Project, layer: StoneLayer, hd: StoneHands, t
   else broken = clamp01(hd.phaseS / 0.5);
   // The two boulders face each other across the centre along the closing axis, flat faces in, and meet round whoever stands there.
   const reach = R * 0.95 * open + SNARE_CLOSED_M * (1 - open);
-  const g = layer({ x: hd.x, y: hd.y });
   if (hd.phase === 'hold') {
     f.circle(hd.x, hd.y, SNARE_CLOSED_M).fill({ color: GOLD, alpha: 0.12 + 0.08 * Math.sin(t * 20) });
   }
   const axis = { x: hd.axisX, y: hd.axisY };
+  // Owner, 18/12/2026: the trapped fighter stands between the two boulders. Each boulder is its own depth-sorted solid at its own floor spot: the one nearer the
+  // camera is nudged in front of the fighter's depth and the other behind it, so the pair reads as a sandwich whichever way the fighter faces. Only drawing order
+  // changes here; the hit area, timing and damage are the world's.
+  const centre = (side: number): { x: number; y: number } => {
+    const away = side * broken * 0.9;
+    return { x: hd.x + axis.x * (side * reach + away), y: hd.y + axis.y * (side * reach + away) };
+  };
+  const nearer = P(centre(1).x, centre(1).y, 0).y >= P(centre(-1).x, centre(-1).y, 0).y ? 1 : -1;
   for (const side of [-1, 1]) {
     const hh = (1.9 * rise - broken * 1.2) * (1 - broken * 0.5);
     if (hh <= 0.05) continue;
-    const away = side * broken * 0.9;
+    const at = centre(side);
     rockWall(
-      g,
+      layer(at, side === nearer ? SNARE_FRONT_BIAS : -SNARE_FRONT_BIAS),
       P,
-      { x: hd.x + axis.x * (side * reach + away), y: hd.y + axis.y * (side * reach + away) },
+      at,
       axis,
       SNARE_HALF_D_M,
       SNARE_HALF_W_M,
@@ -772,6 +782,7 @@ function drawHands(f: Graphics, P: Project, layer: StoneLayer, hd: StoneHands, t
     );
   }
   if (broken > 0) {
+    const g = layer({ x: hd.x, y: hd.y }, SNARE_FRONT_BIAS);
     for (let i = 0; i < 9; i++) {
       const a = i * 0.7;
       const p = P(
