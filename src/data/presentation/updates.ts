@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-lobby-boss-seat',
+    date: '18/12/2026',
+    title: 'Online Boss Battle lobby names the boss',
+    items: [
+      'In an online Boss Battle room, team B now shows the boss the host picked (for example Boss, Titan) instead of a plain bot.',
+    ],
+  },
+  {
     id: '2026-12-18-walls-fade-only-over-body',
     date: '18/12/2026',
     title: 'Walls stay solid unless they really hide a stickman',

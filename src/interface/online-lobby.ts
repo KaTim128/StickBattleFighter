@@ -555,7 +555,20 @@ export class OnlineLobby {
                 : 0;
         const slots = v.bots === 'boss' ? 0 : Math.max(0, 2 - here.length - bots);
         const side = el('li', 'ol-side-h', t === 0 ? 'TEAM A' : 'TEAM B');
-        list.append(side, ...here.map(rowOf), ...Array.from({ length: bots }, bot));
+        // The boss's seat names the boss the host picked (it used to read as a plain bot).
+        const bossName = this.o.fighters.find((x) => x.id === v.boss)?.name;
+        const boss = (): HTMLElement =>
+          row(
+            'Boss',
+            bossName ? `${bossName} · ${level} AI` : 'not chosen yet',
+            bossName ? 'ready' : '',
+            'ol-bot ol-boss on',
+          );
+        list.append(
+          side,
+          ...here.map(rowOf),
+          ...Array.from({ length: bots }, v.bots === 'boss' && t === 1 ? boss : bot),
+        );
         if (v.bots === 'none' || here.length + bots < 2)
           list.append(
             ...Array.from({ length: slots }, () => {
