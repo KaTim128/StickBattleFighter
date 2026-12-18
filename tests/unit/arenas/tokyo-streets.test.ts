@@ -3,6 +3,7 @@ import { ARENA_LABELS, ARENA_SHOWN } from '../../../src/data/arenas/arena-flags'
 import { TOKYO_STREETS as T, TOKYO_ROAD_NORTH_M, TOKYO_ROAD_SOUTH_M } from '../../../src/data/arenas/tokyo-streets';
 import { AMBIENCES } from '../../../src/data/audio/ambiences';
 import { footprint, kindOf } from '../../../src/data/objects/props';
+import { buildFacades, DOOR_CLEAR_ALONG_M, DOOR_CLEAR_OUT_M } from '../../../src/rendering/tokyo-facades';
 
 describe('Tokyo Streets (owner, 18/12/2026)', () => {
   it('is the arena called TOKYO STREETS, a neon night street with its own rain ambience', () => {
@@ -11,6 +12,26 @@ describe('Tokyo Streets (owner, 18/12/2026)', () => {
     expect(AMBIENCES[T.ambience!]).toBeDefined();
     expect(ARENA_SHOWN['tokyo-streets']).toBe(1);
     expect(ARENA_LABELS['tokyo-streets']).toBe('Tokyo Streets');
+  });
+
+  it('keeps every shop door on the back walls clear: no prop stands in front of one, (owner, 18/12/2026)', () => {
+    const { doors } = buildFacades(T.widthM, T.heightM);
+    expect(doors.length).toBeGreaterThan(8);
+    for (const p of T.props) {
+      const { w, d } = footprint(p);
+      const x0 = p.x - w / 2;
+      const x1 = p.x + w / 2;
+      const y0 = p.y - d / 2;
+      const y1 = p.y + d / 2;
+      for (const door of doors) {
+        const inZone =
+          door.side === 'north'
+            ? x1 > door.u - DOOR_CLEAR_ALONG_M && x0 < door.u + DOOR_CLEAR_ALONG_M && y0 < DOOR_CLEAR_OUT_M
+            : y1 > door.u - DOOR_CLEAR_ALONG_M && y0 < door.u + DOOR_CLEAR_ALONG_M && x0 < DOOR_CLEAR_OUT_M;
+        expect(inZone, `${p.kind} at ${p.x},${p.y} blocks the ${door.side} door at ${door.u.toFixed(1)}`).toBe(false);
+      }
+    }
+    expect(T.props.filter((p) => p.kind === 'neon-vending' && p.y > T.heightM / 2)).toHaveLength(1); // the two on the near pavement are gone; one stays far right
   });
 
   it('keeps every prop inside the street, off the starts and off the middle of the road', () => {

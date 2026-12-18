@@ -15,19 +15,19 @@ export const TOKYO_ROAD_NORTH_M = 4.5;
 export const TOKYO_ROAD_SOUTH_M = 21.5;
 
 const PROPS: readonly PropPlacement[] = [
-  // North pavement: the shops' vending machines, signs, bins and planters, and lamp posts on the kerb.
+  // North pavement: the shops' vending machines, signs, bins and planters, and lamp posts on the kerb. Nothing stands in front of a shop door (see DOOR_CLEAR_*).
   { kind: 'neon-vending', x: 5, y: 1.1 },
-  { kind: 'neon-vending', x: 15.6, y: 1.1 },
+  { kind: 'neon-vending', x: 13.4, y: 1.1 },
   { kind: 'phone-booth', x: 23.5, y: 1.4 },
-  { kind: 'neon-vending', x: 34.2, y: 1.1 },
-  { kind: 'phone-booth', x: 44.5, y: 1.4 },
-  { kind: 'neon-vending', x: 51, y: 1.1 },
-  { kind: 'bin', x: 10.2, y: 1.0 },
+  { kind: 'neon-vending', x: 36.9, y: 1.1 },
+  { kind: 'phone-booth', x: 44.0, y: 1.4 },
+  { kind: 'neon-vending', x: 49.3, y: 1.1 },
+  { kind: 'bin', x: 7, y: 1.0 },
   { kind: 'bin', x: 29.6, y: 1.0 },
-  { kind: 'bin', x: 40, y: 1.0 },
-  { kind: 'plant', x: 2.4, y: 1.3 },
+  { kind: 'bin', x: 42.2, y: 1.0 },
+  { kind: 'plant', x: 1.4, y: 0.9 },
   { kind: 'plant', x: 19.5, y: 1.3 },
-  { kind: 'plant', x: 53.6, y: 1.3 },
+  { kind: 'plant', x: 54.3, y: 1.3 },
   { kind: 'sign-stand', x: 8, y: 3.4 },
   { kind: 'sign-stand', x: 21, y: 3.4 },
   { kind: 'sign-stand', x: 31.5, y: 3.4 },
@@ -54,8 +54,6 @@ const PROPS: readonly PropPlacement[] = [
   { kind: 'street-lamp', x: 7.2, y: 21.8 },
   { kind: 'street-lamp', x: 26.4, y: 21.8 },
   { kind: 'street-lamp', x: 48.2, y: 21.8 },
-  { kind: 'neon-vending', x: 13, y: 24.8 },
-  { kind: 'neon-vending', x: 34.5, y: 24.8 },
   { kind: 'neon-vending', x: 51, y: 24.8 },
   { kind: 'bin', x: 21.6, y: 24.7 },
   { kind: 'bin', x: 3, y: 24.6 },

@@ -81,7 +81,13 @@ export interface Facades {
   readonly root: Container;
   readonly signs: SignNode[];
   readonly reflections: Reflection[];
+  /** Where each shop door stands along its wall (metres from the corner): street furniture keeps clear of them. */
+  readonly doors: { readonly side: Side; readonly u: number }[];
 }
+
+/** How far each side of a shop door (metres along the wall) and how far out from the wall (metres) must stay free of props. */
+export const DOOR_CLEAR_ALONG_M = 1.3;
+export const DOOR_CLEAR_OUT_M = 2.6;
 
 type At = (u: number, v: number) => { x: number; y: number };
 
@@ -171,6 +177,7 @@ function buildWall(
   signs: SignNode[],
   reflections: Reflection[],
   root: Container,
+  doors: { side: Side; u: number }[],
 ): void {
   const r = rng(seed);
   const at = wall(side);
@@ -206,6 +213,7 @@ function buildWall(
       faceQuad(g, at, u0 + 0.4, 1.7, u1 - 0.4, 3.0).fill({ color: 0x000000, alpha: 0.22 });
       faceQuad(g, at, u0 + 0.4, 0.15, u1 - 0.4, 0.9).fill({ color: 0xffffff, alpha: 0.08 });
       const mid = (u0 + u1) / 2;
+      doors.push({ side, u: mid });
       faceQuad(g, at, mid - 0.45, 0.15, mid + 0.45, 2.5).fill(shade(warm, 0.5));
       for (let m = u0 + 0.4; m <= u1 - 0.35; m += (span - 0.8) / 3)
         faceQuad(g, at, m - 0.03, 0.15, m + 0.03, 3.0).fill(0x0d0a18);
@@ -414,8 +422,9 @@ export function buildFacades(w: number, h: number): Facades {
   const north = new Container();
   const west = new Container();
   root.addChild(north, west);
-  buildWall('north', w, 11, signs, reflections, north);
-  buildWall('west', h, 29, signs, reflections, west);
+  const doors: { side: Side; u: number }[] = [];
+  buildWall('north', w, 11, signs, reflections, north, doors);
+  buildWall('west', h, 29, signs, reflections, west, doors);
   for (const s of signs) (s.node.parent ?? root).addChild(s.node);
-  return { root, signs, reflections };
+  return { root, signs, reflections, doors };
 }
