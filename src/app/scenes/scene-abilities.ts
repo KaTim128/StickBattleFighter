@@ -433,6 +433,7 @@ export class SceneAbilities implements AbilityHost {
       maxHp: f.combatant.stats.maxHp,
       canAct: f.combatant.canAct,
       facing: { x: f.aim.x, y: f.aim.y },
+      dodging: f.combatant.state === 'dodging',
     }));
   }
 

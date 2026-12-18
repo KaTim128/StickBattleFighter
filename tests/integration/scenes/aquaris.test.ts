@@ -1,5 +1,5 @@
 import { Container } from 'pixi.js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AbilityDef } from '../../../src/abilities/ability-def';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
@@ -13,10 +13,10 @@ import { initPhysics } from '../../../src/physics/physics-world';
 const STEP = 1 / 60;
 
 /** Aquaris in the real fight scene against a chosen opponent (rendered every frame so the water drawing runs too). */
-async function setup(opponent = 'training-dummy', gap = 6, y = 13) {
+async function setup(opponent = 'training-dummy', gap = 6, y = 13, props: typeof TRAINING_YARD.props = TRAINING_YARD.props) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
-    { ...TRAINING_YARD, playerStart: { x: 10, y }, dummyStart: { x: 10 + gap, y } },
+    { ...TRAINING_YARD, props, playerStart: { x: 10, y }, dummyStart: { x: 10 + gap, y } },
     new Container(),
     intents,
     () => ({ width: 1280, height: 720 }),
@@ -302,6 +302,48 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
       expect(hpLost()).toBe(0);
       expect(abilities.world.water.tides).toHaveLength(0);
       expect(foe.combatant.state).not.toBe('knockdown');
+      scenes.clear();
+    });
+  });
+
+  describe("Ocean's Wrath cover and dodging (owner, 18/12/2026)", () => {
+    it('hits a foe in the open, but not one standing right behind a pillar', async () => {
+      const open = await setup('training-dummy', 7, 13, []);
+      open.release(KIT.ult, { x: open.foe.x, y: open.foe.y });
+      open.run(1.5);
+      const openLost = open.hpLost();
+      expect(openLost).toBeGreaterThan(0);
+      open.scenes.clear();
+
+      const covered = await setup('training-dummy', 7, 13, [{ kind: 'training-pillar', x: 14, y: 13 }]);
+      covered.release(KIT.ult, { x: covered.foe.x, y: covered.foe.y });
+      covered.run(4);
+      expect(covered.hpLost()).toBe(0);
+      expect(covered.foe.combatant.state).not.toBe('knockdown');
+      covered.scenes.clear();
+    });
+
+    it('still hits a foe the pillar does not shadow (off to the side of it)', async () => {
+      const { foe, run, release, hpLost, scenes } = await setup('training-dummy', 7, 13, [{ kind: 'training-pillar', x: 14, y: 10 }]);
+      release(KIT.ult, { x: foe.x, y: foe.y });
+      run(1.5);
+      expect(hpLost()).toBeGreaterThan(0);
+      scenes.clear();
+    });
+
+    it('a foe in the middle of a dodge is neither hit nor carried', async () => {
+      const { foe, abilities, run, release, hpLost, scenes } = await setup('training-dummy', 7, 13, []);
+      release(KIT.ult, { x: foe.x, y: foe.y });
+      run(0.3);
+      const x0 = foe.x;
+      const real = abilities.fighters.bind(abilities);
+      const spy = vi.spyOn(abilities, 'fighters').mockImplementation(() =>
+        real().map((t) => ({ ...t, dodging: t.id === foe.name })),
+      );
+      run(0.5);
+      spy.mockRestore();
+      expect(hpLost()).toBe(0);
+      expect(Math.abs(foe.x - x0)).toBeLessThan(0.5);
       scenes.clear();
     });
   });

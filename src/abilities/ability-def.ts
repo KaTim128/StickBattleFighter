@@ -1707,7 +1707,7 @@ export interface PillarsDelivery {
 /**
  * Ocean's Wrath (Aquaris, owner 16/12/2026): a wave `widthM` wide and `depthM` deep rolls out along the aim at `speedMps` for `rangeM`. Every `tickS` each
  * enemy inside it takes the payload (a moderate hit that does not stun) and is carried along with the current at `carryMps`; the last metre of its run
- * lands `finish`, which knocks down. Anyone who dodges or steps out of its path is missed.
+ * lands `finish`, which knocks down. Anyone who dodges, steps out of its path or stands behind a pillar, tall object or other furniture is missed.
  */
 export interface TideDelivery {
   readonly type: 'tide';

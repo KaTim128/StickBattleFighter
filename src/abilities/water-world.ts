@@ -512,6 +512,18 @@ export class WaterWorld {
     );
   }
 
+  /**
+   * Cover (owner, 18/12/2026): a pillar, a tall object or any furniture between where the wave started and a fighter shadows him: the water breaks on it and
+   * does not reach what is behind. The line runs from the cast point, shifted sideways to level with the fighter across the wave, to the fighter.
+   */
+  private shielded(t: Tide, f: AbilityTarget, host: AbilityHost): boolean {
+    const rx = f.x - t.x0;
+    const ry = f.y - t.y0;
+    const across = -rx * t.dir.y + ry * t.dir.x;
+    const from = { x: t.x0 - t.dir.y * across, y: t.y0 + t.dir.x * across };
+    return host.blocked(from, { x: f.x, y: f.y }, true) !== null;
+  }
+
   private stepTide(t: Tide, dtS: number, host: AbilityHost): boolean {
     const d = t.spec;
     const from = { x: t.x0 + t.dir.x * t.frontM, y: t.y0 + t.dir.y * t.frontM };
@@ -524,7 +536,7 @@ export class WaterWorld {
     const tick = t.tickLeftS <= 0;
     if (tick) t.tickLeftS += d.tickS;
     for (const f of host.fighters()) {
-      if (!f.hittable || this.friendly(f, t.casterId, host) || !this.inside(t, f)) continue;
+      if (!f.hittable || this.friendly(f, t.casterId, host) || f.dodging || !this.inside(t, f) || this.shielded(t, f, host)) continue;
       now.add(f.id);
       if (tick && !end) this.hit(host, t.casterId, f.id, t.def.payload, t.dir, t.def.look?.hitFlash, t.def.id, t.def);
       if (!end) host.drive(f.id, { x: t.dir.x * d.carryMps, y: t.dir.y * d.carryMps }, 0);

@@ -53,6 +53,8 @@ export interface AbilityTarget {
   readonly canAct?: boolean;
   /** The way it faces (unit vector): what a guard or a screen held out in front of it needs. */
   readonly facing?: Vec2;
+  /** In the middle of a dodge: a wave rolling over it slips past (Ocean's Wrath). */
+  readonly dodging?: boolean;
 }
 
 export type FxKind = 'cast' | 'release' | 'impact' | 'telegraph' | 'fizzle' | 'drain';

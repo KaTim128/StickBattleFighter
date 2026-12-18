@@ -175,7 +175,7 @@ const oceansWrath: AbilityDef = {
   name: "Ocean's Wrath",
   label: 'WAVE',
   description:
-    'Raises both arms and calls a great wave that rolls out across the arena for {delivery.rangeM|metres}. Everyone in it is hit for {payload.damage} damage again and again and carried along with it, and when it crashes the last blow knocks them down. Step out of its path and it misses.',
+    'Raises both arms and calls a great wave that rolls out across the arena for {delivery.rangeM|metres}. Everyone in it is hit for {payload.damage} damage again and again and carried along with it, and when it crashes the last blow knocks them down. Step out of its path, dodge it, or hide behind a pillar or any tall object and it misses.',
   icon: 'oceans-wrath',
   slot: 'ult',
   staminaCost: 0,
