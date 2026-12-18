@@ -57,6 +57,9 @@
         },
         "a5": {
           "payload.damage": 160
+        },
+        "ult": {
+          "delivery.durationS": 6
         }
       },
       "stats": {
@@ -264,6 +267,7 @@
     }
   },
   "settings": {
+    "arenas.house.shown": 0,
     "electric.chainImmunityS": 3,
     "electric.stunS": 0.5,
     "modes.hide-seek.enabled": 0,
