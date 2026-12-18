@@ -1,6 +1,6 @@
 import type { AbilityDef, AbilityKit } from '../../abilities/ability-def';
 import type { FighterDef } from '../../data/fighters/fighter-def';
-import { BOSS_TRAITS, type BossRules, type BossTraits, bossRulesFor } from '../../data/modes/boss-rules';
+import { type BossRules, type BossTraits, bossRulesFor, bossTraitsFor } from '../../data/modes/boss-rules';
 
 /**
  * A fighter as a boss (owner request 17/12/2026): larger by one uniform scale (so the proportions are kept), slower, tougher, with longer ability
@@ -12,7 +12,7 @@ export function bossDef(
   def: FighterDef,
   rules: BossRules = bossRulesFor(def.id),
   foes = 1,
-  traits: BossTraits = BOSS_TRAITS,
+  traits: BossTraits = bossTraitsFor(def.id),
 ): FighterDef {
   const abilities: AbilityKit | null = def.abilities
     ? (Object.fromEntries(
@@ -54,6 +54,10 @@ export function bossDef(
 }
 
 /** The boss's health multiplier against this many opponents: the Boss Battle multiplier, and `extraFoeHealth` more for each opponent beyond the first. */
-export function bossHealthFactor(rules: BossRules, foes: number, traits: BossTraits = BOSS_TRAITS): number {
+export function bossHealthFactor(
+  rules: BossRules,
+  foes: number,
+  traits: Pick<BossTraits, 'extraFoeHealth'> = bossTraitsFor(''),
+): number {
   return rules.healthMultiplier * (1 + traits.extraFoeHealth * Math.max(0, Math.floor(foes) - 1));
 }

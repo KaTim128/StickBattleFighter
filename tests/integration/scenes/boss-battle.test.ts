@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
-import { BOSS_AURA_COLOUR, BOSS_RULES, BOSS_TRAITS } from '../../../src/data/modes/boss-rules';
+import { BOSS_AURA_COLOUR, BOSS_TRAITS, bossRulesFor, bossTraitsFor } from '../../../src/data/modes/boss-rules';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
@@ -39,7 +39,7 @@ describe('Boss Battle in the arena', () => {
     const plain = (await setup(false)) as unknown as { dummyFighter: Entity; playerFighter: Entity };
     const boss = (await setup(true)) as unknown as { dummyFighter: Entity; playerFighter: Entity };
     expect(boss.dummyFighter.def.sizeScale).toBeCloseTo(
-      (plain.dummyFighter.def.sizeScale ?? 1) * BOSS_RULES.sizeMultiplier,
+      (plain.dummyFighter.def.sizeScale ?? 1) * bossRulesFor('rampage').sizeMultiplier,
       10,
     );
     expect(boss.dummyFighter.def.stats.maxHp).toBeGreaterThan(plain.dummyFighter.def.stats.maxHp);
@@ -104,7 +104,7 @@ describe('Boss Battle in the arena', () => {
         expect(d.combatant.canAct).toBe(true); // the blow itself never flinches it
         expect(pushOf.true).toBeGreaterThan(0); // pushed a little, not rooted
         d.combatant.stun(1);
-        expect(d.combatant.stunned).toBeCloseTo(BOSS_TRAITS.stunTaken, 5);
+        expect(d.combatant.stunned).toBeCloseTo(bossTraitsFor('rampage').stunTaken, 5);
       } else expect(d.combatant.state).toBe('knockdown');
     }
     expect(pushOf.true!).toBeLessThan(pushOf.false! * 0.6);
@@ -120,7 +120,7 @@ describe('Boss Battle in the arena', () => {
       (scene as unknown as { resolveHit(a: unknown, b: unknown): void }).resolveHit(d, heavy);
       if (boss) {
         expect(d.combatant.canAct).toBe(false);
-        expect(d.combatant.stunned).toBeCloseTo(BOSS_TRAITS.whiffRecoveryS, 5);
+        expect(d.combatant.stunned).toBeCloseTo(bossTraitsFor('rampage').whiffRecoveryS, 5);
       } else expect(d.combatant.canAct).toBe(true);
     }
   }, 60_000);
@@ -129,18 +129,18 @@ describe('Boss Battle in the arena', () => {
     const plain = await setup(false);
     const scene = await setup('player');
     expect(scene.playerFighter.def.sizeScale).toBeCloseTo(
-      (plain.playerFighter.def.sizeScale ?? 1) * BOSS_RULES.sizeMultiplier,
+      (plain.playerFighter.def.sizeScale ?? 1) * bossRulesFor('inferno').sizeMultiplier,
       10,
     );
     expect(scene.playerFighter.def.stats.maxHp).toBe(
-      Math.round(plain.playerFighter.def.stats.maxHp * BOSS_RULES.healthMultiplier),
+      Math.round(plain.playerFighter.def.stats.maxHp * bossRulesFor('inferno').healthMultiplier),
     );
     expect(scene.playerFighter.def.movement.accelMps2).toBeCloseTo(
-      plain.playerFighter.def.movement.accelMps2 * BOSS_TRAITS.agility,
+      plain.playerFighter.def.movement.accelMps2 * bossTraitsFor('inferno').agility,
       10,
     );
     expect(scene.playerFighter.combatant.bossGuard).not.toBeNull();
-    expect(scene.playerFighter.combatant.abilityPace).toBe(BOSS_TRAITS.pace);
+    expect(scene.playerFighter.combatant.abilityPace).toBe(bossTraitsFor('inferno').pace);
     expect(scene.playerFighter.view?.aura?.colour).toBe(BOSS_AURA_COLOUR);
     // The heroes are untouched.
     expect(scene.dummyFighter.def.stats.maxHp).toBe(plain.dummyFighter.def.stats.maxHp);
@@ -154,20 +154,42 @@ describe('Boss Battle in the arena', () => {
     expect(two.squad).toHaveLength(1);
     expect(two.squad[0]!.team).toBe('opponent');
     expect(two.squad[0]!.combatant.bossGuard).toBeNull();
-    const base = one.playerFighter.def.stats.maxHp / BOSS_RULES.healthMultiplier;
+    const base = one.playerFighter.def.stats.maxHp / bossRulesFor('inferno').healthMultiplier;
     expect(two.playerFighter.def.stats.maxHp).toBe(
-      Math.round(base * BOSS_RULES.healthMultiplier * (1 + BOSS_TRAITS.extraFoeHealth)),
+      Math.round(base * bossRulesFor('inferno').healthMultiplier * (1 + BOSS_TRAITS.extraFoeHealth)),
     );
   }, 60_000);
 
-  it('boss against boss: both sides get exactly the same boss rules', async () => {
+  it('boss against boss: each side plays by its own boss profile, and a mirror match is even', async () => {
     const scene = await setup('both');
-    const a = scene.playerFighter.combatant;
-    const b = scene.dummyFighter.combatant;
-    expect(a.bossGuard).toEqual(b.bossGuard);
-    expect(a.abilityPace).toBe(b.abilityPace);
+    const own = (id: string) => {
+      const t = bossTraitsFor(id);
+      return {
+        knockbackTaken: t.knockbackTaken,
+        stunTaken: t.stunTaken,
+        knockbackDealt: t.knockbackDealt,
+        whiffRecoveryS: t.whiffRecoveryS,
+      };
+    };
+    expect(scene.playerFighter.combatant.bossGuard).toEqual(own('inferno'));
+    expect(scene.dummyFighter.combatant.bossGuard).toEqual(own('rampage'));
+    expect(scene.playerFighter.combatant.abilityPace).toBe(bossTraitsFor('inferno').pace);
+    expect(scene.dummyFighter.combatant.abilityPace).toBe(bossTraitsFor('rampage').pace);
     expect(scene.playerFighter.view?.aura?.colour).toBe(BOSS_AURA_COLOUR);
     expect(scene.dummyFighter.view?.aura?.colour).toBe(BOSS_AURA_COLOUR);
+    const mirror = new FightArenaScene(
+      TRAINING_YARD,
+      new Container(),
+      new PlayerIntents(),
+      () => ({ width: 1280, height: 720 }),
+      false,
+      { player: 'rampage', opponent: 'rampage', match: { spectate: false }, boss: 'both' },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => mirror);
+    expect(mirror.playerFighter.combatant.bossGuard).toEqual(mirror.dummyFighter.combatant.bossGuard);
+    expect(mirror.playerFighter.def.stats.maxHp).toBe(mirror.dummyFighter.def.stats.maxHp);
+    scenes.clear();
   }, 60_000);
 
   it('a boss and two AI heroes fight it out to a result (AI on both sides)', async () => {

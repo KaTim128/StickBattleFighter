@@ -1,4 +1,5 @@
-import { BOSS_TRAITS, bossRulesFor } from '../data/modes/boss-rules';
+import { BOSS_PROFILES } from '../data/modes/boss-profiles';
+import { bossRulesFor, bossTraitsFor } from '../data/modes/boss-rules';
 import { CharacterPicker, type PickerFighter } from './character-picker';
 
 /**
@@ -145,38 +146,54 @@ export class BossScreen {
 
   /**
    * What playing this boss means, before the fight (owner, 18/12/2026): its boss figures and the strengths and weaknesses every boss shares. Read from the same
-   * rules the fight applies (`bossRulesFor`, `BOSS_TRAITS`), so the card never disagrees with the game.
+   * rules the fight applies (`bossRulesFor`, `bossTraitsFor`), so every boss shows its own figures and its signature strength and weakness, so the card never disagrees with the game.
    */
   private traits(id: string): HTMLElement {
     const r = bossRulesFor(id);
-    const t = BOSS_TRAITS;
+    const t = bossTraitsFor(id);
+    const profile = BOSS_PROFILES[id];
     const pct = (v: number) => `${Math.round(v * 100)}%`;
     const box = document.createElement('div');
     box.className = 'bs-traits';
-    const list = (cls: string, title: string, lines: string[]) => {
+    const list = (cls: string, title: string, lines: string[], signature?: string) => {
       const ul = document.createElement('ul');
       ul.className = cls;
       const h = document.createElement('li');
       h.className = 'bs-traits-h';
       h.textContent = title;
-      ul.append(h, ...lines.map((l) => Object.assign(document.createElement('li'), { textContent: l })));
+      ul.append(h);
+      if (signature)
+        ul.append(Object.assign(document.createElement('li'), { className: 'bs-sig', textContent: signature }));
+      ul.append(...lines.map((l) => Object.assign(document.createElement('li'), { textContent: l })));
       return ul;
     };
     box.append(
-      list('bs-pros', 'BOSS STRENGTHS', [
-        `Health ×${r.healthMultiplier}${t.extraFoeHealth > 0 ? `, +${pct(t.extraFoeHealth)} per extra opponent` : ''}`,
-        'Never knocked down by ordinary blows',
-        `Takes ${pct(t.knockbackTaken)} of a push, stuns last ${pct(t.stunTaken)}`,
-        `Hits push ${pct(t.knockbackDealt)} as hard; ${r.sizeMultiplier}× size`,
-        'Its own abilities and ultimate',
-      ]),
-      list('bs-cons', 'BOSS WEAKNESSES', [
-        `Moves at ${pct(r.speedMultiplier)} speed, turns and dodges at ${pct(t.agility)}`,
-        `Swings and casts at ${pct(t.pace)} speed`,
-        `Ability cooldowns ×${r.cooldownMultiplier}`,
-        `A missed heavy blow leaves it open ${t.whiffRecoveryS} s`,
-        'A big body is easy to hit',
-      ]),
+      list(
+        'bs-pros',
+        'BOSS STRENGTHS',
+        [
+          `Health ×${r.healthMultiplier}${t.extraFoeHealth > 0 ? `, +${pct(t.extraFoeHealth)} per extra opponent` : ''}`,
+          'Never knocked down by ordinary blows',
+          `Takes ${pct(t.knockbackTaken)} of a push, stuns last ${pct(t.stunTaken)}`,
+          `Hits push ${pct(t.knockbackDealt)} as hard; ${r.sizeMultiplier}× size`,
+          ...(r.damageMultiplier > 1 ? [`Damage ×${r.damageMultiplier}`] : []),
+          'Its own abilities and ultimate',
+        ],
+        profile?.strength,
+      ),
+      list(
+        'bs-cons',
+        'BOSS WEAKNESSES',
+        [
+          `Moves at ${pct(r.speedMultiplier)} speed, turns and dodges at ${pct(t.agility)}`,
+          `Swings and casts at ${pct(t.pace)} speed`,
+          `Ability cooldowns ×${r.cooldownMultiplier}`,
+          `A missed heavy blow leaves it open ${t.whiffRecoveryS} s`,
+          ...(r.damageMultiplier < 1 ? [`Damage ×${r.damageMultiplier}`] : []),
+          'A big body is easy to hit',
+        ],
+        profile?.weakness,
+      ),
     );
     return box;
   }

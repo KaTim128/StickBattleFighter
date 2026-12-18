@@ -113,7 +113,7 @@ import {
   soundOf,
   styleOf,
 } from '../../data/finishers/finishers';
-import { BOSS_AURA_COLOUR, BOSS_TRAITS } from '../../data/modes/boss-rules';
+import { BOSS_AURA_COLOUR, BOSS_TRAITS, bossTraitsFor } from '../../data/modes/boss-rules';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
 import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
 import { throwDamage, throwKnocksDown } from '../../data/objects/throw-damage';
@@ -1822,8 +1822,15 @@ export class FightArenaScene implements ArenaScene {
       ...(this.bossSides.player ? [this.playerFighter] : []),
       ...(this.bossSides.opponent ? [this.dummyFighter] : []),
     ]) {
-      f.combatant.bossGuard = { knockbackTaken: BOSS_TRAITS.knockbackTaken, stunTaken: BOSS_TRAITS.stunTaken };
-      f.combatant.abilityPace = BOSS_TRAITS.pace;
+      // Each boss its own figures (owner, 18/12/2026: every boss unique; `BOSS_PROFILES`).
+      const t = bossTraitsFor(f.def.id);
+      f.combatant.bossGuard = {
+        knockbackTaken: t.knockbackTaken,
+        stunTaken: t.stunTaken,
+        knockbackDealt: t.knockbackDealt,
+        whiffRecoveryS: t.whiffRecoveryS,
+      };
+      f.combatant.abilityPace = t.pace;
       if (f.view) f.view.aura = { colour: BOSS_AURA_COLOUR, strength: 1, outline: true };
     }
     this.view.world.addChild(this.overlay);
@@ -4408,7 +4415,8 @@ export class FightArenaScene implements ArenaScene {
     // The ultimate's heavier blows (Bohemeth): everything he lands knocks back harder while it lasts.
     if (attacker.buff?.knockbackFactor) s = { ...s, knockbackMps: s.knockbackMps * attacker.buff.knockbackFactor };
     // A boss's blows land heavier (BossTraits.knockbackDealt).
-    if (attacker.combatant.bossGuard) s = { ...s, knockbackMps: s.knockbackMps * BOSS_TRAITS.knockbackDealt };
+    const bossBlow = attacker.combatant.bossGuard;
+    if (bossBlow) s = { ...s, knockbackMps: s.knockbackMps * bossBlow.knockbackDealt };
     // Time Stop: a blow on anything the stop holds is not applied; it is recorded and lands when time resumes.
     if (this.isFrozen(target)) {
       // A fighter held in time cannot guard, parry or turn to face the blow (planner §4.1, 05/12/2026): the held blow lands from front or behind.
@@ -5126,7 +5134,8 @@ export class FightArenaScene implements ArenaScene {
     }
     if (!reachedFighter) {
       // A boss's heavy blow that hits nobody leaves it open (BossTraits.whiffRecoveryS): the opening its opponents punish.
-      if (!again && a.heavy && attacker.combatant.bossGuard) attacker.combatant.whiffed(BOSS_TRAITS.whiffRecoveryS);
+      const boss = attacker.combatant.bossGuard;
+      if (!again && a.heavy && boss) attacker.combatant.whiffed(boss.whiffRecoveryS);
       // MISS (PRS-4), only when someone was close enough that the swing was meant for them.
       const near = this.fighters.some(
         (o) => o.team !== attacker.team && !o.combatant.isKo && Math.hypot(o.x - p.x, o.y - p.y) < MISS_CALLOUT_RANGE_M,

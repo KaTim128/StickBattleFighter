@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-unique-bosses',
+    date: '18/12/2026',
+    title: 'Every boss is different',
+    items: [
+      'Each fighter now has its own boss strengths and weaknesses: some are tougher, faster, quicker to recharge or harder to push, and each pays for it somewhere else.',
+      "The Boss Battle screen shows each boss's signature strength and weakness first.",
+    ],
+  },
+  {
     id: '2026-12-18-play-as-boss',
     date: '18/12/2026',
     title: 'Play as the boss',

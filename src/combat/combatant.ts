@@ -248,7 +248,14 @@ export class Combatant {
    * A boss (owner, 18/12/2026): ordinary blows never knock it down, stumble or flinch it (damage is taken in full); a stun lasts `stunTaken` of its length, and
    * the scene pushes it by `knockbackTaken` of a blow's push. Set once for a boss and never cleared by a reset; null for everyone else.
    */
-  bossGuard: { readonly knockbackTaken: number; readonly stunTaken: number } | null = null;
+  bossGuard: {
+    readonly knockbackTaken: number;
+    readonly stunTaken: number;
+    /** How much harder its own blows push. */
+    readonly knockbackDealt: number;
+    /** Seconds it is open after a heavy blow that hits nobody. */
+    readonly whiffRecoveryS: number;
+  } | null = null;
   shrugS = 0;
 
   constructor(readonly stats: CombatStats) {

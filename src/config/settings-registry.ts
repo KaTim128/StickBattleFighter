@@ -13,7 +13,7 @@ import {
   FINISHER_STYLES,
   FINISHERS,
 } from '../data/finishers/finishers';
-import { BOSS_OVERRIDES, BOSS_RULES, BOSS_TRAITS } from '../data/modes/boss-rules';
+import { BOSS_OVERRIDES, BOSS_RULES, BOSS_TRAIT_OVERRIDES, BOSS_TRAITS } from '../data/modes/boss-rules';
 import { MODE_ENABLED } from '../data/modes/mode-flags';
 import { TOURNAMENT_RULES } from '../data/modes/tournament-rules';
 import { ZOMBIE_RULES } from '../data/modes/zombie-rules';
@@ -82,6 +82,15 @@ const bossOwnSettings = (): SettingDef[] =>
       damageMultiplier: 0,
     };
     const own = BOSS_OVERRIDES[c.id]!;
+    BOSS_TRAIT_OVERRIDES[c.id] ??= {
+      knockbackTaken: 0,
+      stunTaken: 0,
+      pace: 0,
+      agility: 0,
+      whiffRecoveryS: 0,
+      knockbackDealt: 0,
+    };
+    const mine = BOSS_TRAIT_OVERRIDES[c.id]!;
     const g = `Boss: ${c.displayName ?? c.id}`;
     return [
       def(`boss.${c.id}.size`, g, 'Size (0 = default)', own, 'sizeMultiplier', 0, 3, 0.05),
@@ -89,6 +98,31 @@ const bossOwnSettings = (): SettingDef[] =>
       def(`boss.${c.id}.speed`, g, 'Speed multiplier (0 = default)', own, 'speedMultiplier', 0, 1.5, 0.05),
       def(`boss.${c.id}.cooldown`, g, 'Cooldown multiplier (0 = default)', own, 'cooldownMultiplier', 0, 4, 0.1),
       def(`boss.${c.id}.damage`, g, 'Damage multiplier (0 = default)', own, 'damageMultiplier', 0, 4, 0.05),
+      // Its own boss traits (owner, 18/12/2026: every boss unique); 0 = its profile's figure.
+      def(`boss.${c.id}.knockbackTaken`, g, 'Share of a push taken (0 = default)', mine, 'knockbackTaken', 0, 1, 0.05),
+      def(`boss.${c.id}.stunTaken`, g, 'Share of a stun suffered (0 = default)', mine, 'stunTaken', 0, 1, 0.05),
+      def(`boss.${c.id}.pace`, g, 'Swing and cast speed (0 = default)', mine, 'pace', 0, 1, 0.05),
+      def(`boss.${c.id}.agility`, g, 'Turning, braking and dodging (0 = default)', mine, 'agility', 0, 1, 0.05),
+      def(
+        `boss.${c.id}.whiffRecoveryS`,
+        g,
+        'Seconds open after a missed heavy (0 = default)',
+        mine,
+        'whiffRecoveryS',
+        0,
+        2,
+        0.05,
+      ),
+      def(
+        `boss.${c.id}.knockbackDealt`,
+        g,
+        'How much harder it pushes (0 = default)',
+        mine,
+        'knockbackDealt',
+        0,
+        2,
+        0.05,
+      ),
     ];
   });
 

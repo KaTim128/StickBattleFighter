@@ -1,3 +1,5 @@
+import { BOSS_PROFILES, type BossProfileTrait } from './boss-profiles';
+
 /**
  * Boss Battle numbers (owner request 17/12/2026). A boss is a normal fighter wearing these modifiers: the fighter's own statistics are never overwritten
  * (`bossDef` builds a modified copy for the fight). The administrator edits them in Game Configuration (settings registry); `BOSS_OVERRIDES` holds a boss that
@@ -64,16 +66,23 @@ export const BOSS_TRAITS: BossTraits = {
 export const BOSS_AURA_COLOUR = 0xc2281c;
 
 /**
- * Per-boss exceptions (fighter id to the fields it changes). A field left at 0 (the administrator's "use the default") inherits `BOSS_RULES`; any
- * positive value replaces it for that boss only (owner, 17/12/2026: every boss can be tuned on its own).
+ * The administrator's own figures for one boss (fighter id to the fields it changes). A field left at 0 ("use the default") takes the boss's profile
+ * (`BOSS_PROFILES`) applied to the game-wide figure; any positive value replaces it for that boss only (owner, 17/12/2026: every boss can be tuned on its own).
  */
 export const BOSS_OVERRIDES: Record<string, Partial<BossRules>> = {};
 
+/** The same for the per-boss traits (owner, 18/12/2026): 0 = the profile's figure. */
+export const BOSS_TRAIT_OVERRIDES: Record<string, Partial<Record<BossProfileTrait, number>>> = {};
+
+/** Shares that may never pass 1 (a boss is never pushed or stunned more than a normal fighter, never swings or turns faster). */
+const AT_MOST_ONE: ReadonlySet<string> = new Set(['knockbackTaken', 'stunTaken', 'pace', 'agility']);
+
 export function bossRulesFor(id: string): BossRules {
   const own = BOSS_OVERRIDES[id] ?? {};
+  const profile = BOSS_PROFILES[id]?.rules ?? {};
   const pick = (k: keyof BossRules): number => {
     const v = own[k];
-    return typeof v === 'number' && v > 0 ? v : BOSS_RULES[k];
+    return typeof v === 'number' && v > 0 ? v : round2(BOSS_RULES[k] * (profile[k] ?? 1));
   };
   return {
     sizeMultiplier: pick('sizeMultiplier'),
@@ -83,3 +92,28 @@ export function bossRulesFor(id: string): BossRules {
     damageMultiplier: pick('damageMultiplier'),
   };
 }
+
+/** This boss's traits: the game-wide figures scaled by its profile, or the administrator's own per-boss figure. */
+export function bossTraitsFor(id: string): BossTraits {
+  const own = BOSS_TRAIT_OVERRIDES[id] ?? {};
+  const profile = BOSS_PROFILES[id]?.traits ?? {};
+  const pick = (k: BossProfileTrait): number => {
+    const v = own[k];
+    if (typeof v === 'number' && v > 0) return v;
+    const scaled = round2(BOSS_TRAITS[k] * (profile[k] ?? 1));
+    return AT_MOST_ONE.has(k) ? Math.min(1, scaled) : scaled;
+  };
+  return {
+    knockbackTaken: pick('knockbackTaken'),
+    stunTaken: pick('stunTaken'),
+    pace: pick('pace'),
+    agility: pick('agility'),
+    whiffRecoveryS: pick('whiffRecoveryS'),
+    knockbackDealt: pick('knockbackDealt'),
+    extraFoeHealth: BOSS_TRAITS.extraFoeHealth,
+    impactScale: BOSS_TRAITS.impactScale,
+  };
+}
+
+/** Two decimals, so the figures read cleanly on the Boss Battle screen and in Game Configuration. */
+const round2 = (v: number): number => Math.round(v * 100) / 100;
