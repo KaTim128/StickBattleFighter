@@ -1,6 +1,11 @@
 import squadCard from '../../assets/ui/mode-2v2.webp?url';
+import fourVsFourCard from '../../assets/ui/mode-4v4.webp?url';
+import battleCard from '../../assets/ui/mode-battle.webp?url';
+import bossCard from '../../assets/ui/mode-boss.webp?url';
 import hideSeekCard from '../../assets/ui/mode-hide-seek.webp?url';
 import openZoneCard from '../../assets/ui/mode-open-zone.webp?url';
+import parkourCard from '../../assets/ui/mode-parkour.webp?url';
+import survivalCard from '../../assets/ui/mode-survival.webp?url';
 import tagTeamCard from '../../assets/ui/mode-tag-team.webp?url';
 import tournamentCard from '../../assets/ui/mode-tournament.webp?url';
 import tutorialCard from '../../assets/ui/mode-tutorial.webp?url';
@@ -43,7 +48,7 @@ import { choiceRow, pickerButton, switchButton } from './ui-controls';
  * - Quit: browsers only let a page close a window it opened, so Quit tries, then shows a goodbye.
  */
 
-export type FrontScreen = 'title' | 'name' | 'modes' | 'more' | 'practice' | 'select' | 'team';
+export type FrontScreen = 'title' | 'name' | 'modes' | 'more' | 'practice' | 'select' | 'arena' | 'team';
 
 export interface FighterPresentation {
   readonly title: string;
@@ -240,6 +245,9 @@ export class FrontEnd {
   private afterName: FrontScreen = 'modes';
   private resume: (() => void) | null = null;
   private readonly portraits = new Map<string, string>();
+  private readonly arenaPictures = new Map<string, string>();
+  /** What the Arena screen starts once an arena card is picked (the fight the fighter select asked for). */
+  private afterArena: (() => void) | null = null;
   private readonly strips = new Map<string, StanceStrip>();
   private readonly names = new Map<string, string>();
   private readonly screens = new Map<FrontScreen, HTMLElement>();
@@ -273,7 +281,7 @@ export class FrontEnd {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Stickman Arena');
-    for (const s of ['title', 'name', 'modes', 'more', 'practice', 'select', 'team'] as const) {
+    for (const s of ['title', 'name', 'modes', 'more', 'practice', 'select', 'arena', 'team'] as const) {
       const sec = el('section', `fe-screen fe-${s}`);
       sec.dataset.screen = s;
       sec.hidden = true;
@@ -315,6 +323,14 @@ export class FrontEnd {
   setPortrait(id: string, url: string): void {
     this.portraits.set(id, url);
     for (const img of this.root.querySelectorAll<HTMLImageElement>(`[data-face="${id}"]`)) img.src = url;
+  }
+
+  /** The picture of an arena card (drawn by the game's own arena view, no fighters). */
+  setArenaThumbnail(id: string, url: string): void {
+    this.arenaPictures.set(id, url);
+    for (const img of this.root.querySelectorAll<HTMLImageElement>(`[data-arena-picture="${id}"]`)) img.src = url;
+    for (const c of this.root.querySelectorAll<HTMLElement>(`[data-arena="${id}"].fe-arena-card`))
+      c.classList.add('has-picture');
   }
 
   /** Set by the page: fighter select now shows this fighter (its stance is drawn if it has not been yet). */
@@ -368,6 +384,7 @@ export class FrontEnd {
     else if (screen === 'more') this.buildMore(sec);
     else if (screen === 'practice') this.buildPractice(sec);
     else if (screen === 'team') this.buildTeam(sec);
+    else if (screen === 'arena') this.buildArena(sec);
     else this.buildSelect(sec);
     if (this.keptRosterScroll !== null) {
       const list = sec.querySelector<HTMLElement>('.fe-roster');
@@ -452,6 +469,7 @@ export class FrontEnd {
 
   private back(): void {
     if (this.onlinePick) this.finishOnlinePick(null);
+    else if (this.screen === 'arena') this.show('select');
     else if (this.screen === 'select') this.show(this.selectFor === 'practice' ? 'practice' : 'modes');
     else if (this.screen === 'team')
       this.show(this.teamFor === 'partner' ? 'select' : this.teamFor === 'tag' ? 'more' : 'modes');
@@ -762,7 +780,7 @@ export class FrontEnd {
         id: '4v4',
         name: '4 vs 4',
         text: this.lore('mode:4v4:desc', MODE_TEXT['4v4']!.text),
-        image: squadCard, // the 2 vs 2 card art until 4 vs 4 has its own (greybox)
+        image: fourVsFourCard,
         go: () => this.openFourVsFour(),
       });
     if (modeEnabled('boss'))
@@ -770,7 +788,7 @@ export class FrontEnd {
         id: 'boss',
         name: 'Boss Battle',
         text: this.lore('mode:boss:desc', MODE_TEXT.boss!.text),
-        image: squadCard, // greybox card art until Boss Battle has its own
+        image: bossCard,
         go: () => this.openBoss(),
       });
     if (modeEnabled('3v3'))
@@ -787,7 +805,14 @@ export class FrontEnd {
         id: m.id,
         name: m.id === 'hide-seek' ? 'Hide and Seek Nightmare (admin)' : m.title,
         text: this.lore(`mode:${m.id}:desc`, MODE_TEXT[m.id]?.text ?? ''),
-        ...(m.id === 'hide-seek' ? { image: hideSeekCard } : {}),
+        image:
+          m.id === 'hide-seek'
+            ? hideSeekCard
+            : m.id === 'parkour'
+              ? parkourCard
+              : m.id === 'survival'
+                ? survivalCard
+                : undefined,
         go: () => {
           if (m.id === 'hide-seek') this.o.startHideSeek();
           else this.openSelect(m.id === 'parkour' ? 'parkour' : 'survival');
@@ -822,7 +847,7 @@ export class FrontEnd {
           '1 vs 1 Battle',
           this.lore('mode:battle:desc', MODE_TEXT.battle!.text),
           () => this.openSelect('battle'),
-          undefined,
+          battleCard,
           ' fe-hub-battle',
         ),
       );
@@ -1331,7 +1356,7 @@ export class FrontEnd {
           true,
         ),
       );
-    else if (this.selectFor !== 'online')
+    else if (this.selectFor === 'tournament')
       bar.append(
         dropdownField(
           'Arena',
@@ -1478,11 +1503,13 @@ export class FrontEnd {
         ? button('fe-go fe-fight fe-select-ok', 'SELECT', () => this.finishOnlinePick(this.choice.fighter))
         : this.selectFor === 'survival'
           ? button('fe-go fe-fight fe-survival-go', 'START', () =>
-              this.o.startSurvival({
-                fighter: this.choice.fighter,
-                arena: this.pickedArena(),
-                difficulty: this.choice.difficulty,
-              }),
+              this.chooseArena(() =>
+                this.o.startSurvival({
+                  fighter: this.choice.fighter,
+                  arena: this.pickedArena(),
+                  difficulty: this.choice.difficulty,
+                }),
+              ),
             )
           : this.selectFor === 'parkour'
             ? button('fe-go fe-fight fe-parkour-go', 'START', () =>
@@ -1490,49 +1517,106 @@ export class FrontEnd {
               )
             : this.selectFor === 'battle'
               ? button('fe-go fe-fight fe-battle-go', this.choice.spectate ? 'WATCH' : 'FIGHT', () =>
-                  this.o.startBattle({
-                    fighter: this.choice.fighter,
-                    opponent: this.choice.opponent,
-                    arena: this.pickedArena(),
-                    difficulty: this.choice.difficulty,
-                    watch: this.choice.spectate,
-                  }),
+                  this.chooseArena(() =>
+                    this.o.startBattle({
+                      fighter: this.choice.fighter,
+                      opponent: this.choice.opponent,
+                      arena: this.pickedArena(),
+                      difficulty: this.choice.difficulty,
+                      watch: this.choice.spectate,
+                    }),
+                  ),
                 )
               : this.selectFor === 'tournament'
                 ? button('fe-go fe-fight', 'FIGHT', () => this.o.startTournament({ ...this.choice }))
                 : this.selectFor === 'squad'
-                  ? button('fe-go fe-fight', 'FIGHT', () => {
-                      // Random picks: straight into the fight. Chosen picks: the partner is picked on its own screen, like the Tag Team one.
-                      if (!squadPicks) {
-                        this.o.startSquad({
+                  ? button('fe-go fe-fight', 'FIGHT', () =>
+                      this.chooseArena(() => {
+                        // Random picks: straight into the fight. Chosen picks: the partner is picked on its own screen, like the Tag Team one.
+                        if (!squadPicks) {
+                          this.o.startSquad({
+                            fighter: this.choice.fighter,
+                            arena: this.pickedArena(),
+                            difficulty: this.choice.difficulty,
+                          });
+                          return;
+                        }
+                        this.partnerPool = this.o.fighters
+                          .map((f) => f.id)
+                          .sort(() => Math.random() - 0.5)
+                          .slice(0, 3);
+                        this.partnerFoes = squadPicks.foes;
+                        this.picks = [];
+                        this.teamFor = 'partner';
+                        this.show('team');
+                      }),
+                    )
+                  : button('fe-go fe-fight fe-enter', 'ENTER', () =>
+                      this.chooseArena(() =>
+                        this.o.startPractice({
                           fighter: this.choice.fighter,
                           arena: this.pickedArena(),
+                          opponent: this.choice.opponent,
                           difficulty: this.choice.difficulty,
-                        });
-                        return;
-                      }
-                      this.partnerPool = this.o.fighters
-                        .map((f) => f.id)
-                        .sort(() => Math.random() - 0.5)
-                        .slice(0, 3);
-                      this.partnerFoes = squadPicks.foes;
-                      this.picks = [];
-                      this.teamFor = 'partner';
-                      this.show('team');
-                    })
-                  : button('fe-go fe-fight fe-enter', 'ENTER', () =>
-                      this.o.startPractice({
-                        fighter: this.choice.fighter,
-                        arena: this.pickedArena(),
-                        opponent: this.choice.opponent,
-                        difficulty: this.choice.difficulty,
-                        fightBack: this.choice.fightBack,
-                        dummyActive: this.choice.dummyActive,
-                      }),
+                          fightBack: this.choice.fightBack,
+                          dummyActive: this.choice.dummyActive,
+                        }),
+                      ),
                     ),
     );
     bar.append(actions);
     sec.append(head, info, stage, roster, bar);
+  }
+
+  /**
+   * Arena Selection (owner, 18/12/2026): after the fighter is picked in a single-player mode, the arena is picked from picture cards;
+   * choosing one runs `go` (the fight the fighter select asked for). With one arena on offer there is nothing to choose, so `go` runs at once.
+   */
+  private chooseArena(go: () => void): void {
+    if (this.arenaList().length < 2) {
+      go();
+      return;
+    }
+    this.afterArena = go;
+    this.show('arena');
+  }
+
+  private buildArena(sec: HTMLElement): void {
+    const head = el('div', 'fe-arena-head');
+    head.append(el('h2', 'fe-screen-title', 'Choose Your Arena'));
+    const grid = el('div', 'fe-arena-grid');
+    grid.setAttribute('role', 'listbox');
+    grid.setAttribute('aria-label', 'Arenas');
+    const picked = this.pickedArena();
+    for (const a of this.arenaList()) {
+      const card = el('button', `fe-arena-card${a.id === picked ? ' selected' : ''}`);
+      card.type = 'button';
+      card.dataset.arena = a.id;
+      card.setAttribute('role', 'option');
+      card.setAttribute('aria-label', a.name);
+      const frame = el('span', 'fe-arena-frame');
+      const img = el('img', 'fe-arena-img');
+      img.dataset.arenaPicture = a.id;
+      img.alt = '';
+      img.draggable = false;
+      const url = this.arenaPictures.get(a.id);
+      if (url) {
+        img.src = url;
+        card.classList.add('has-picture');
+      }
+      frame.append(img);
+      card.append(frame, el('span', 'fe-arena-name', a.name));
+      card.addEventListener('click', () => {
+        this.choice.arena = a.id;
+        const go = this.afterArena;
+        this.afterArena = null;
+        go?.();
+      });
+      grid.append(card);
+    }
+    const actions = el('div', 'fe-sel-actions fe-arena-actions');
+    actions.append(button('fe-back', 'Back', () => this.back()));
+    sec.append(head, grid, actions);
   }
 
   /** "Spectate" (T4): back this fighter and watch the AI play it through the tournament. */

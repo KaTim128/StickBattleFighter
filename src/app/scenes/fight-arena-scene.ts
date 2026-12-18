@@ -12,7 +12,7 @@ import {
 } from '../../abilities/ability-def';
 import type { Parry } from '../../abilities/ability-world';
 import { berserkOf } from '../../abilities/berserk';
-import { applyLoadout, type Loadout } from '../../abilities/loadout';
+import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
 import { AI_LEAD_S, aimPoint, FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { shouldTargetGenerator, shouldTargetPylon } from '../../ai/generator-target';
@@ -45,6 +45,7 @@ import {
   swoopPose,
 } from '../../animation/ability-poses';
 import { smoothing } from '../../animation/animator';
+import { CARTWHEEL_TURN_S, CARTWHEEL_TURNS, cartwheelRoll } from '../../animation/cartwheel';
 import { strikePose } from '../../animation/clips';
 import {
   blockPose,
@@ -546,6 +547,13 @@ export class FightArenaScene implements ArenaScene {
   readonly clashes: SceneClash;
   private readonly shake = new CameraShake();
   private readonly rng = seededRandom(1234);
+  private randomAiLoadouts = false;
+
+  /** The four abilities a computer fighter brings (owner, 18/12/2026): drawn at random from its five when the fight asks for it, else the standard four. */
+  private aiLoadout(id: string): Loadout | undefined {
+    const kit = this.randomAiLoadouts ? loadCharacter(id, this.library).def.abilities : undefined;
+    return kit ? randomLoadout(kit, this.rng) : undefined;
+  }
   private hitstopS = 0;
   /** Where the player is aiming the leaping ultimate, while aiming (else null). */
   private ultAimPoint: { x: number; y: number } | null = null;
@@ -583,6 +591,8 @@ export class FightArenaScene implements ArenaScene {
       /** Open Zone: false = AI fighters never start an attack on the player (they still move). Default true. */
       fightBack?: boolean;
       dummyActive?: boolean;
+      /** Computer fighters draw their own four of the five abilities at random (owner, 18/12/2026) instead of the standard four. Off for the tutorial and online fights. */
+      randomAiLoadouts?: boolean;
       /** Which four of the five abilities each side equips (master plan B13); absent = the standard four. */
       loadouts?: {
         player?: Loadout;
@@ -648,6 +658,7 @@ export class FightArenaScene implements ArenaScene {
     this.fightBack = cast.fightBack !== false;
     this.dummyActive = cast.dummyActive === true;
     this.library = cast.library;
+    this.randomAiLoadouts = cast.randomAiLoadouts === true;
     const plainPlayer = withLoadout(
       loadCharacter(cast.player ?? DEFAULT_CAST.player, cast.library),
       cast.loadouts?.player,
@@ -660,7 +671,7 @@ export class FightArenaScene implements ArenaScene {
       : plainPlayer;
     const plainOpponent = withLoadout(
       loadCharacter(cast.opponent ?? DEFAULT_CAST.opponent, cast.library),
-      cast.loadouts?.opponent,
+      cast.loadouts?.opponent ?? this.aiLoadout(cast.opponent ?? DEFAULT_CAST.opponent),
     );
     const opponent = this.bossSides.opponent
       ? { ...plainOpponent, def: bossDef(plainOpponent.def, undefined, foesOfOpponent) }
@@ -709,8 +720,8 @@ export class FightArenaScene implements ArenaScene {
       // The rest of each team waits on the bench (out of the arena) until tagged in.
       const bench = (ids: readonly string[], name: string, start: { x: number; y: number }, isPlayer: boolean) =>
         ids.slice(1).map((id, i) => {
-          // The player's own bench keeps the abilities he equipped; the other side (picked by the computer) uses the standard four.
-          const loadout = isPlayer ? cast.loadouts?.team?.[i + 1] : undefined;
+          // The player's own bench keeps the abilities he equipped; the other side (picked by the computer) draws its own four.
+          const loadout = isPlayer ? cast.loadouts?.team?.[i + 1] : this.aiLoadout(id);
           const e = new FighterEntity(name, withLoadout(loadCharacter(id, cast.library), loadout).def, start, isPlayer);
           if (!isPlayer) e.team = 'opponent';
           return e;
@@ -740,7 +751,7 @@ export class FightArenaScene implements ArenaScene {
             'ally',
             squadStarts?.ally ?? { x: arena.playerStart.x, y: arena.playerStart.y + SQUAD_SPREAD_M },
             'player',
-            cast.loadouts?.ally,
+            cast.loadouts?.ally ?? this.aiLoadout(cast.squad.ally),
           ),
         );
       if (cast.squad.foe)
@@ -750,14 +761,14 @@ export class FightArenaScene implements ArenaScene {
             'foe2',
             squadStarts?.foe2 ?? { x: arena.dummyStart.x, y: arena.dummyStart.y - SQUAD_SPREAD_M },
             'opponent',
-            cast.loadouts?.foe,
+            cast.loadouts?.foe ?? this.aiLoadout(cast.squad.foe),
           ),
         );
       if (crowd && crowdStarts) {
         for (const [i, id] of crowd.allies.entries())
-          this.squad.push(mk(id, `ally${i + 2}`, crowdStarts.left[i + 2]!, 'player', undefined));
+          this.squad.push(mk(id, `ally${i + 2}`, crowdStarts.left[i + 2]!, 'player', this.aiLoadout(id)));
         for (const [i, id] of crowd.foes.entries())
-          this.squad.push(mk(id, `foe${i + 3}`, crowdStarts.right[i + 2]!, 'opponent', undefined));
+          this.squad.push(mk(id, `foe${i + 3}`, crowdStarts.right[i + 2]!, 'opponent', this.aiLoadout(id)));
       }
     }
     const scene = this;
@@ -2005,7 +2016,8 @@ export class FightArenaScene implements ArenaScene {
       f.appearS = Math.max(0, f.appearS - stepS);
       f.knockFlightS = Math.max(0, f.knockFlightS - stepS);
       f.attackCooldownS = Math.max(0, f.attackCooldownS - stepS);
-      if (f.finisher === undefined && f.combatant.isKo && !f.summon && !f.combatant.serverHealth)
+      // A minion or zombie put down by a fighter gets that fighter's finisher too (owner, 18/12/2026); one that only ran out its time just fades.
+      if (f.finisher === undefined && f.combatant.isKo && !f.combatant.expired && !f.combatant.serverHealth)
         f.finisher = this.finisherWinner(f);
       // Fighters get back up; summoned minions crumble away instead (SceneSummons).
       // (In a tournament match nobody gets back up: a KO ends the match.)
@@ -4159,6 +4171,12 @@ export class FightArenaScene implements ArenaScene {
     const tuning = f.def.movement;
     const v = body.linvel();
 
+    // A knocked-out body is no longer carried by the dash or leap it was in (a pouncer killed mid-leap ploughed on across the arena for its whole crumble).
+    // Stunned and knocked-down bodies keep theirs: grabs and hauls drive them on purpose (owner, 18/12/2026).
+    if (f.driveVelocity && c.isKo) {
+      f.driveVelocity = null;
+      f.abilityLift = 0;
+    }
     let next: { x: number; y: number };
     f.moveIntent.x = 0;
     f.moveIntent.y = 0;
@@ -6839,10 +6857,10 @@ export class FightArenaScene implements ArenaScene {
         dodge.dash = { amount, dirX: sx, dirY: sy };
       }
     }
-    // Showstopper's cartwheel: two full turns of the body over the roll's first half-second, hands and heels touching the floor in turn.
+    // Showstopper's cartwheel: three full turns of the body, the heels coming down from over her head onto the foe on each one.
     const cartwheel = f.caster?.cast?.def.id === 'showstopper' ? this.abilities?.world.flurryOf(f.name) : null;
-    if (cartwheel && cartwheel.ageS < 0.72) {
-      dodge.roll = Math.min(1, cartwheel.ageS / 0.72) * 2 - (cartwheel.ageS >= 0.36 ? 1 : 0);
+    if (cartwheel && cartwheel.ageS < CARTWHEEL_TURNS * CARTWHEEL_TURN_S) {
+      dodge.roll = cartwheelRoll(cartwheel.ageS);
       dodge.clockwise = true; // owner 16/12/2026: always clockwise on screen
     }
     // Readable defence and status (PRS-5, PRS-6): a shield while guarding that flares on a block,

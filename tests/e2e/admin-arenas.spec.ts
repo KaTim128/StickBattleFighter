@@ -20,8 +20,10 @@ test('hiding an arena in Game Configuration takes it off the arena picker', asyn
   await ready(page);
   await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
   await goAdmin(page, 'Game Configuration', 'Arenas and environments');
-  for (const id of ['colosseum', 'office', 'training-yard', 'house'])
+  for (const id of ['colosseum', 'office', 'training-yard'])
     await expect(page.locator(`input[data-setting="arenas.${id}.shown"]`)).toHaveValue('1');
+  // The owner's published settings already hide the House (Public Save 18/12/2026), so it starts at 0 here.
+  await expect(page.locator('input[data-setting="arenas.house.shown"]')).toHaveValue('0');
   await page.locator('input[data-setting="arenas.office.shown"]').fill('0');
   await page.locator('[data-role="local-save"]').first().click();
   await expect(page.locator('[data-role="local-save"]').first()).toHaveText('Local Save');
@@ -30,12 +32,9 @@ test('hiding an arena in Game Configuration takes it off the arena picker', asyn
   const front = page.locator('.front-end');
   await front.locator('[data-nav="practice"]').click();
   await front.locator('[data-practice="open-zone"]').click();
-  const arena = front.locator('[data-screen="select"] [data-arena]');
-  await expect(arena).toBeVisible();
-  await expect(arena).not.toHaveAttribute('data-value', 'office');
-  await arena.click();
-  const sheet = page.locator('.ui-sheet');
-  await expect(sheet.locator('.ui-card[data-id="colosseum"]')).toHaveCount(1);
-  await expect(sheet.locator('.ui-card[data-id="office"]')).toHaveCount(0);
+  // After the fighter, the arena is picked from picture cards: the arena the admin hid is not offered.
+  await front.locator('.fe-enter').click();
+  await expect(front.locator('.fe-arena-card[data-arena="colosseum"]')).toHaveCount(1);
+  await expect(front.locator('.fe-arena-card[data-arena="office"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

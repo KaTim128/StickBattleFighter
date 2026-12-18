@@ -1710,3 +1710,13 @@ Scene CPU cost measured in node (no GPU; 600 frames after a 300-frame warm-up, s
 
 ### 18/12/2026: 8-seat online bandwidth measured
 A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 bytes each; at the server's 20 snapshots a second that is about 18 kB/s (about 150 kbit/s) of snapshots per player, before the relayed controls of the other humans and the furniture changes. Guarded by `tests/integration/online/snapshot-size.test.ts` (budget 55 kB/s). Measured on the server's JSON, not over a real mobile connection or with compression, so real-network behaviour and latency remain an owner check.
+
+### 18/12/2026: arena picture cards, barrels, Showstopper, minion slide/finisher (TD-318, protocol 78)
+- Done: Arena screen with picture cards (real arena views, no fighters), barrel redraw, Showstopper heel timing on the downward part of each turn (face-first last blow kept), a KO now drops a leap's drive velocity, minions put down by a fighter get that fighter's finisher.
+- Tests: new `arena-selection.spec.ts` (desktop and phone viewports, screenshots read), `cartwheel.test.ts`, `barrel-view.test.ts`, `minion-ko.test.ts` (KO-slide and finisher tests fail without the fix); `admin-arenas` and `battle` specs updated for the new flow (admin-arenas had expected the House to start shown, which the owner's published settings hide).
+- Not verified: Showstopper in motion by eye (only unit/scene tests of timing and knockdown facing), real phones, online minion finishers (mirrored minions show none).
+
+### 18/12/2026: mode thumbnails, AI random loadouts, roster bars, portraits, Crystal Wall (TD-319)
+- Done: gameplay-capture thumbnails for nine mode cards (Tournament and Hide and Seek unchanged); AI fighters draw a random four-of-five loadout (single player); roster bars compact and clear of controls on phones; fight portraits drawn first; Crystal Wall crystals redrawn.
+- Tests: `random-loadout`, `ai-random-loadout`, `roster-layout.spec.ts` (all pass); full suite, build and deploy results are recorded below once run.
+- Not verified: real phone or GPU performance, portrait timing on hardware, online random loadouts (deliberately not done), Crystal Wall in motion.

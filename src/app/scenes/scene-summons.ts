@@ -1,5 +1,6 @@
 import type { AbilityPayload, SummonSpec } from '../../abilities/ability-def';
 import type { FighterDef } from '../../data/fighters/fighter-def';
+import { FINISHER_DELAY_S, FINISHER_MAX_S, FINISHER_MIN_S, finisherFor } from '../../data/finishers/finishers';
 import { ZOMBIE_RULES } from '../../data/modes/zombie-rules';
 import { FighterEntity } from './fighter-entity';
 
@@ -244,7 +245,7 @@ export class SceneSummons {
       if (f.combatant.isKo) {
         this.host.stopAbilities(f);
         this.host.step(f, stepS, { x: 0, y: 0 });
-        if (f.combatant.koAge >= (f.combatant.expired ? FADE_S : CRUMBLE_S)) {
+        if (f.combatant.koAge >= (f.combatant.expired ? FADE_S : this.crumbleS(f))) {
           this.host.detach(f);
           this.list.splice(i, 1);
         }
@@ -252,6 +253,14 @@ export class SceneSummons {
       }
       this.think(f, stepS);
     }
+  }
+
+  /** How long a knocked-out minion stays: long enough for the finisher of whoever put it down to play out. */
+  private crumbleS(f: FighterEntity): number {
+    const setting = f.finisher ? finisherFor(f.finisher) : null;
+    if (!setting) return CRUMBLE_S;
+    const durationS = Math.min(FINISHER_MAX_S, Math.max(FINISHER_MIN_S, setting.durationS));
+    return Math.max(CRUMBLE_S, FINISHER_DELAY_S + durationS + 0.2);
   }
 
   /** Go for the nearest enemy in sight and attack in reach; otherwise stay by the summoner. */

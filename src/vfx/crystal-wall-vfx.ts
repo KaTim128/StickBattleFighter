@@ -24,54 +24,148 @@ const WARN_S = 0.5;
 const ease = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 const flat = (pts: Point[]): number[] => pts.flatMap((p) => [p.x, p.y]);
 
-function drawPiece(g: Graphics, P: Project, p: CrystalPiece, h: number, alpha: number): void {
-  const ux = Math.cos(p.angleRad);
-  const uy = Math.sin(p.angleRad);
+const mix = (c0: number, c1: number, k: number): number => {
+  const r = ((c0 >> 16) & 255) + (((c1 >> 16) & 255) - ((c0 >> 16) & 255)) * k;
+  const gr = ((c0 >> 8) & 255) + (((c1 >> 8) & 255) - ((c0 >> 8) & 255)) * k;
+  const bl = (c0 & 255) + ((c1 & 255) - (c0 & 255)) * k;
+  return (Math.round(r) << 16) | (Math.round(gr) << 8) | Math.round(bl);
+};
+/** A facet's colour from how squarely it faces the light (0 = away, 1 = toward): deep indigo, violet-blue, pale lilac, near white. */
+const facetTone = (k: number): number => (k < 0.5 ? mix(DARK, BODY, k * 2) : mix(BODY, LIT, (k - 0.5) * 2));
+const SIDES = 6;
+const LIGHT = { x: -0.6, y: -0.8 };
+
+interface Crystal {
+  x: number;
+  y: number;
+  /** Footprint half sizes along the piece's own two directions, and the direction itself. */
+  rd: number;
+  rw: number;
+  angle: number;
+  h: number;
+  /** The tip's sideways lean, in metres along the piece's width direction. */
+  lean: number;
+}
+
+/** One faceted hexagonal crystal: shaded side facets, a darker lower band, a pointed multi-facet tip, an inner glow and bright edge lines. */
+function drawCrystal(g: Graphics, P: Project, c: Crystal, alpha: number, t: number): void {
+  const ux = Math.cos(c.angle);
+  const uy = Math.sin(c.angle);
   const tx = -uy;
   const ty = ux;
-  const corner = (a: number, b: number, z: number, shrink = 1): Point =>
-    P(
-      p.x + ux * a * p.halfD * shrink + tx * b * p.halfW * shrink,
-      p.y + uy * a * p.halfD * shrink + ty * b * p.halfW * shrink,
-      z,
-    );
-  const shoulder = h * 0.72;
-  // The four footprint corners, the four shoulder corners (slightly drawn in) and the tip, which leans toward the way the arc faces.
-  const base = [corner(-1, -1, 0), corner(1, -1, 0), corner(1, 1, 0), corner(-1, 1, 0)];
-  const top = [
-    corner(-1, -1, shoulder, 0.88),
-    corner(1, -1, shoulder, 0.88),
-    corner(1, 1, shoulder, 0.88),
-    corner(-1, 1, shoulder, 0.88),
-  ];
-  const tip = P(p.x + ux * p.halfD * 0.25, p.y + uy * p.halfD * 0.25, h);
-  // Side faces turned toward the camera (world +y is the lower half of the screen), nearest drawn last; light comes from the upper left.
-  const shade = (nx: number): number => (nx < -0.3 ? LIT : nx > 0.3 ? DARK : BODY);
-  const faces: { idx: [number, number]; ny: number; tone: number }[] = [
-    { idx: [0, 1], ny: -ux, tone: shade(uy) },
-    { idx: [1, 2], ny: uy, tone: shade(ux) },
-    { idx: [2, 3], ny: ux, tone: shade(-uy) },
-    { idx: [3, 0], ny: -uy, tone: shade(-ux) },
-  ];
-  const seen = faces.filter((q) => q.ny > 0.001).sort((a, b) => a.ny - b.ny);
-  g.poly(flat(base)).fill({ color: OUT, alpha: alpha * 0.9 });
-  for (const f of seen) {
-    const [a, b] = f.idx;
-    g.poly(flat([base[a]!, base[b]!, top[b]!, top[a]!])).fill({ color: f.tone, alpha: alpha * 0.95 });
-    g.poly(flat([base[a]!, base[b]!, top[b]!, top[a]!])).stroke({ width: 0.03, color: OUT, alpha });
+  const ring = (k: number, z: number, scale: number): Point => {
+    const th = (k / SIDES) * Math.PI * 2;
+    const a = Math.cos(th) * c.rd * scale;
+    const b = Math.sin(th) * c.rw * scale;
+    return P(c.x + ux * a + tx * b, c.y + uy * a + ty * b, z);
+  };
+  const shoulderZ = c.h * 0.68;
+  const tip = P(c.x + tx * c.lean, c.y + ty * c.lean, c.h);
+  const base = Array.from({ length: SIDES }, (_, k) => ring(k, 0, 1));
+  const top = Array.from({ length: SIDES }, (_, k) => ring(k, shoulderZ, 0.78));
+  const area = (poly: Point[]): number => {
+    let s = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i]!;
+      const q = poly[(i + 1) % poly.length]!;
+      s += p.x * q.y - q.x * p.y;
+    }
+    return s;
+  };
+  g.poly(flat(base)).fill({ color: OUT, alpha: alpha * 0.85 });
+  const faces: { k: number; depth: number; lit: number }[] = [];
+  for (let k = 0; k < SIDES; k++) {
+    const th = ((k + 0.5) / SIDES) * Math.PI * 2;
+    const nx = (ux * Math.cos(th)) / c.rd + (tx * Math.sin(th)) / c.rw;
+    const ny = (uy * Math.cos(th)) / c.rd + (ty * Math.sin(th)) / c.rw;
+    const len = Math.hypot(nx, ny) || 1;
+    const lit = 0.5 - 0.5 * ((nx / len) * LIGHT.x + (ny / len) * LIGHT.y);
+    const k2 = (k + 1) % SIDES;
+    if (area([base[k]!, base[k2]!, top[k2]!, top[k]!]) > 0) faces.push({ k, depth: ny / len, lit });
   }
-  for (const f of seen) {
-    const [a, b] = f.idx;
-    const tone = f.tone === LIT ? CORE : f.tone === DARK ? BODY : LIT;
-    g.poly(flat([top[a]!, top[b]!, tip])).fill({ color: tone, alpha: alpha * 0.92 });
-    g.poly(flat([top[a]!, top[b]!, tip])).stroke({ width: 0.025, color: OUT, alpha: alpha * 0.9 });
+  faces.sort((p, q) => p.depth - q.depth);
+  for (const f of faces) {
+    const k2 = (f.k + 1) % SIDES;
+    const quad = flat([base[f.k]!, base[k2]!, top[k2]!, top[f.k]!]);
+    g.poly(quad).fill({ color: facetTone(f.lit), alpha: alpha * 0.93 });
+    // The lower third sits in shade: a darker band that makes the crystal read as having depth.
+    const lowA = {
+      x: base[f.k]!.x + (top[f.k]!.x - base[f.k]!.x) * 0.3,
+      y: base[f.k]!.y + (top[f.k]!.y - base[f.k]!.y) * 0.3,
+    };
+    const lowB = {
+      x: base[k2]!.x + (top[k2]!.x - base[k2]!.x) * 0.3,
+      y: base[k2]!.y + (top[k2]!.y - base[k2]!.y) * 0.3,
+    };
+    g.poly(flat([base[f.k]!, base[k2]!, lowB, lowA])).fill({ color: OUT, alpha: alpha * 0.28 });
+    g.poly(quad).stroke({ width: 0.025, color: OUT, alpha: alpha * 0.8 });
   }
-  // A bright inner seam up the middle of the lit face.
-  const mid = P(p.x, p.y, shoulder * 0.9);
-  const low = P(p.x, p.y, h * 0.1);
-  g.moveTo(low.x, low.y)
-    .lineTo(mid.x, mid.y)
-    .stroke({ width: 0.04, color: CORE, alpha: alpha * 0.5 });
+  for (const f of faces) {
+    const k2 = (f.k + 1) % SIDES;
+    const tri = flat([top[f.k]!, top[k2]!, tip]);
+    g.poly(tri).fill({ color: facetTone(Math.min(1, f.lit + 0.22)), alpha: alpha * 0.95 });
+    g.poly(tri).stroke({ width: 0.022, color: OUT, alpha: alpha * 0.75 });
+  }
+  // A bright edge down the lit side and a translucent glowing core: the crystal looks lit from inside.
+  const lead = faces[faces.length - 1];
+  if (lead) {
+    const k2 = (lead.k + 1) % SIDES;
+    g.moveTo(base[lead.k]!.x, base[lead.k]!.y)
+      .lineTo(top[lead.k]!.x, top[lead.k]!.y)
+      .lineTo(tip.x, tip.y)
+      .stroke({ width: 0.04, color: CORE, alpha: alpha * 0.55 });
+    g.moveTo(base[k2]!.x, base[k2]!.y)
+      .lineTo(top[k2]!.x, top[k2]!.y)
+      .stroke({ width: 0.025, color: CORE, alpha: alpha * 0.3 });
+  }
+  const c0 = P(c.x, c.y, c.h * 0.08);
+  const c1 = P(c.x, c.y, shoulderZ * 0.95);
+  g.moveTo(c0.x, c0.y)
+    .lineTo(c1.x, c1.y)
+    .stroke({ width: 0.11, color: GLOW, alpha: alpha * 0.22 });
+  g.moveTo(c0.x, c0.y)
+    .lineTo(c1.x, c1.y)
+    .stroke({ width: 0.035, color: CORE, alpha: alpha * 0.5 });
+  // A small twinkle at the tip.
+  const tw = 0.5 + 0.5 * Math.sin(t * 3 + c.x * 5 + c.y * 3);
+  g.circle(tip.x, tip.y, 0.05 + 0.04 * tw).fill({ color: 0xffffff, alpha: alpha * (0.4 + 0.5 * tw) });
+}
+
+function drawPiece(g: Graphics, P: Project, p: CrystalPiece, h: number, alpha: number, t: number): void {
+  const seed = Math.sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453;
+  const r = seed - Math.floor(seed);
+  // A main crystal and two shorter shards growing beside it, each a little different.
+  const sideX = -Math.sin(p.angleRad);
+  const sideY = Math.cos(p.angleRad);
+  const shards: Crystal[] = [
+    {
+      x: p.x + sideX * p.halfW * 0.6,
+      y: p.y + sideY * p.halfW * 0.6,
+      rd: p.halfD * 0.5,
+      rw: p.halfW * 0.42,
+      angle: p.angleRad + 0.3,
+      h: h * (0.42 + 0.12 * r),
+      lean: p.halfW * 0.1,
+    },
+    {
+      x: p.x - sideX * p.halfW * 0.55,
+      y: p.y - sideY * p.halfW * 0.55,
+      rd: p.halfD * 0.45,
+      rw: p.halfW * 0.38,
+      angle: p.angleRad - 0.4,
+      h: h * (0.5 + 0.1 * (1 - r)),
+      lean: -p.halfW * 0.12,
+    },
+  ];
+  // The shards lie toward the back of the cluster (drawn first) so the tall crystal stands in front.
+  for (const s of shards) drawCrystal(g, P, s, alpha * 0.92, t);
+  drawCrystal(
+    g,
+    P,
+    { x: p.x, y: p.y, rd: p.halfD * 0.95, rw: p.halfW * 0.9, angle: p.angleRad, h, lean: (r - 0.5) * p.halfW * 0.5 },
+    alpha,
+    t,
+  );
 }
 
 function drawWall(f: Graphics, P: Project, layer: CrystalLayer, w: CrystalWall, t: number): void {
@@ -87,7 +181,7 @@ function drawWall(f: Graphics, P: Project, layer: CrystalLayer, w: CrystalWall, 
   }
   for (const p of w.pieces) {
     const g = layer({ x: p.x, y: p.y });
-    drawPiece(g, P, p, Math.max(0.04, FULL_M * rise * p.heightK), alpha);
+    drawPiece(g, P, p, Math.max(0.04, FULL_M * rise * p.heightK), alpha, t);
   }
 }
 

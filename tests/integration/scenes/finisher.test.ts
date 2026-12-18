@@ -69,7 +69,7 @@ describe('finishers in a fight (owner, 10/12/2026)', () => {
     scenes.clear();
   });
 
-  it('a minion earns the finisher for the fighter who raised it, and a minion that falls never gets one', async () => {
+  it('a minion earns the finisher for the fighter who raised it, and a minion nobody put down gets the plain fade', async () => {
     const { scene, scenes, run } = await setup('gutrot', 'necro');
     const g = scene.playerFighter;
     const summons = (
@@ -85,7 +85,8 @@ describe('finishers in a fight (owner, 10/12/2026)', () => {
     z.combatant.takeUnguardedDamage(99999);
     run(0.7); // the knock-out hit-stop freezes the fight for a moment first
     expect(z.combatant.isKo).toBe(true);
-    expect(z.finisher).toBeUndefined(); // a minion fades: it is never given one
+    // Owner, 18/12/2026: a minion put down by a fighter dies with that fighter's finisher (see minion-ko.test.ts); one nobody put down has no winner, so it fades.
+    expect(z.finisher).toBeNull();
     // A zombie's bite that floors the enemy counts for Gutrot.
     scene.dummyFighter.lastDamager = null;
     (

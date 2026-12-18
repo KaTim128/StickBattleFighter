@@ -43,7 +43,8 @@ test('1 vs 1 Battle, Fight: one opponent, one fight, then the result offers Figh
   await expect(select.locator('[data-battlemode="fight"]')).toBeVisible();
   await expect(select.locator('[data-battlemode="watch"]')).toBeVisible();
   await expect(select.locator('[data-opponent]')).toBeVisible();
-  await Promise.all([page.waitForURL(/mode=battle/), select.locator('.fe-battle-go').click()]);
+  await select.locator('.fe-battle-go').click(); // the arena is picked from picture cards next
+  await Promise.all([page.waitForURL(/mode=battle/), page.locator('.fe-arena-card').first().click()]);
   expect(page.url()).not.toContain('watch');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   expect((await scene(page))?.spectate).toBe(false);
@@ -78,7 +79,8 @@ test('1 vs 1 Battle, Spectate: two AI fighters, Expert by default, you control n
   await select.locator('[data-battlemode="watch"]').click();
   await expect(select.locator('[data-difficulty]')).toHaveAttribute('data-value', 'expert');
   await expect(select.locator('.fe-battle-go')).toHaveText('WATCH');
-  await Promise.all([page.waitForURL(/watch/), select.locator('.fe-battle-go').click()]);
+  await select.locator('.fe-battle-go').click(); // the arena is picked from picture cards next
+  await Promise.all([page.waitForURL(/watch/), page.locator('.fe-arena-card').first().click()]);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   expect((await scene(page))?.spectate).toBe(true);
   // A spectator sees no fighter controls at all: no ability bar, no joystick or attack buttons (owner, 13/12/2026).
@@ -140,7 +142,8 @@ test('1 vs 1 Battle result shows the written victory and defeat lines (plan Phas
   });
   await toBattleSelect(page);
   const select = page.locator('.front-end [data-screen="select"]');
-  await Promise.all([page.waitForURL(/mode=battle/), select.locator('.fe-battle-go').click()]);
+  await select.locator('.fe-battle-go').click(); // the arena is picked from picture cards next
+  await Promise.all([page.waitForURL(/mode=battle/), page.locator('.fe-arena-card').first().click()]);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.evaluate(() => (window as unknown as Debug).__stickmanDebug?.sceneRef?.endMatchNow());
   const lines = page.locator('.battle-result .battle-line');

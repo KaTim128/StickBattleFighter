@@ -1,5 +1,6 @@
 import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-def';
 import { chargeFor } from '../../abilities/ultimate-charge';
+import { CARTWHEEL_HIT_S } from '../../animation/cartwheel';
 
 /**
  * Crazella's kit (owner, 11/12/2026): a medium-weight cheerleader whose sweetness is the weapon. Heartbreaker is one huge bat swing (the bat
@@ -126,11 +127,25 @@ const showstopper: AbilityDef = {
     tracks: { trackM: 9 },
     cartwheel: { travelS: 0.56 },
     hits: [
-      // The cartwheel: three turns of the heels over her head, each a real hit where the heels are, so a heel that is seen to land always deals damage.
-      { atS: 0.18, shape: 'circle', reachM: 1.5, damageFactor: 0.7, knockbackFactor: 0.2, sfx: 'heel-crack' },
-      { atS: 0.36, shape: 'circle', reachM: 1.5, damageFactor: 0.7, knockbackFactor: 0.2, sfx: 'heel-crack' },
+      // The cartwheel: three turns of the body, each heel blow landing as the legs come down from over her head (see `cartwheelRoll`), so a heel that is seen to land always deals damage.
       {
-        atS: 0.54,
+        atS: CARTWHEEL_HIT_S[0],
+        shape: 'circle',
+        reachM: 1.5,
+        damageFactor: 0.7,
+        knockbackFactor: 0.2,
+        sfx: 'heel-crack',
+      },
+      {
+        atS: CARTWHEEL_HIT_S[1],
+        shape: 'circle',
+        reachM: 1.5,
+        damageFactor: 0.7,
+        knockbackFactor: 0.2,
+        sfx: 'heel-crack',
+      },
+      {
+        atS: CARTWHEEL_HIT_S[2],
         shape: 'circle',
         reachM: 1.5,
         damageFactor: 0.7,

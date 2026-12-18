@@ -99,6 +99,7 @@ import type { ClientMessage } from '../online/protocol';
 import { layoutForSeat, remoteSeats, seatCount, teamOfSeat } from '../online/seats';
 import { initPhysics } from '../physics/physics-world';
 import { loadPlayerName, savePlayerName } from '../progression/player-name';
+import { renderArenaThumbnails } from '../rendering/arena-thumbnails';
 import { DebugOverlay } from '../rendering/debug-overlay';
 import { isLiteTier, readTierSignals, STRIP_FULL, STRIP_LITE } from '../rendering/device-tier';
 import { createTextureLoader } from '../rendering/pixi-assets';
@@ -152,7 +153,13 @@ export interface EngineDebugInfo {
   /** 3 vs 3: both teams as the HUD shows them. */
   team?: unknown;
   /** Select-screen timings, ms (S1): the portraits sheet and the idle strips, measured with performance marks. */
-  timings: { portraitsMs?: number; selectStripsMs?: number; firstStripMs?: number; stripsFromCache?: number };
+  timings: {
+    portraitsMs?: number;
+    fightPortraitsMs?: number;
+    selectStripsMs?: number;
+    firstStripMs?: number;
+    stripsFromCache?: number;
+  };
   /** The tutorial step on screen (`done` at the end), when the tutorial runs. */
   tutorial?: string;
   /** Interface button clicks that played the click sound (owner, 13/11/2026). */
@@ -538,6 +545,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               ? { scale: HORDE_SCALE[params.get('difficulty') ?? DEFAULT_DIFFICULTY] ?? 1 }
               : undefined,
             course: parkourCourse ?? undefined,
+            // Computer fighters draw their own four abilities; online the room's loadouts rule, and the tutorial keeps Inferno's standard four.
+            randomAiLoadouts: !params.has('tutorial') && !onlineInfo,
             // The four abilities the player equipped on fighter select (master plan B14).
             // The tutorial uses Inferno's standard four abilities, whatever was equipped before.
             loadouts: params.has('tutorial')
@@ -1577,6 +1586,37 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   });
   onOutdatedClient(() => updater.markOutdated());
   updater.watchVisibility(document);
+  /**
+   * The arena cards' pictures (owner, 18/12/2026): the game's own arena views, one empty picture per arena, drawn once
+   * the first time the Arena screen opens.
+   */
+  let arenaPicturesDrawn = false;
+  async function drawArenaPictures(): Promise<void> {
+    if (arenaPicturesDrawn) return;
+    arenaPicturesDrawn = true;
+    try {
+      // Let the screen paint first: the pictures cost a moment of GPU work.
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const layouts: readonly (readonly [string, ArenaLayout])[] = [
+        ['colosseum', COLOSSEUM],
+        ['office', OFFICE],
+        ['training-yard', TUTORIAL_ZONE],
+        ['house', HOUSE_FIGHT],
+        ['tokyo-streets', TOKYO_STREETS],
+      ];
+      const pictures = renderArenaThumbnails(
+        app,
+        layouts.map(([, l]) => l),
+      );
+      for (const [id, layout] of layouts) {
+        const url = pictures.get(layout.id);
+        if (url) front.setArenaThumbnail(id, url);
+      }
+    } catch (e) {
+      arenaPicturesDrawn = false; // the cards keep their plain look; the next visit tries again
+      console.error('arena pictures failed', e);
+    }
+  }
   const front = new FrontEnd(document.body, {
     beforeOnline: () => updater.ensureCurrent(),
     fighters: menuFighters(),
@@ -1611,6 +1651,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       musicDirector.setDuck('menu', screen === 'select' ? 0.4 : 1);
       // The stances are only on fighter select: drawn the first time it opens.
       if (screen === 'select') void drawStances();
+      // The arena pictures are drawn the first time the Arena screen opens.
+      if (screen === 'arena') void drawArenaPictures();
     },
     loreText: (key, fallback) => lore.text(key, fallback),
     buttonEdit: {
@@ -2248,7 +2290,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (scene instanceof FightArenaScene) {
         topHud.setPortraits(urls[fighters.length]!, urls[fighters.length + 1]!);
         // 2 vs 2: the team-mates' faces follow the two main ones (your partner first, then the second opponent).
-        if (scene.squad.length === 2) topHud.setMatePortraits(urls[fighters.length + 2]!, urls[fighters.length + 3]!);
+        if (scene.squad.length >= 2) topHud.setMatePortraits(urls[fighters.length + 2]!, urls[fighters.length + 3]!);
       }
       if (front.isOpen && front.current === 'select') await drawStances();
     } catch (error) {
@@ -2319,6 +2361,31 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     }
   };
   front.showStance = (id) => void drawStripsFor([id]);
+  // The fighters in this fight come first, alone and at once (owner, 18/12/2026: portraits appear much faster): a handful of faces for the top bar and the roster,
+  // instead of waiting behind every card of the Admin Panel in the big batch below.
+  const drawFightPortraits = async (): Promise<void> => {
+    if (!(scene instanceof FightArenaScene)) return;
+    try {
+      const defs = [scene.playerFighter.def, scene.dummyFighter.def, ...scene.squad.map((m) => m.def)];
+      performance.mark('fight-portraits-start');
+      const urls = await renderPortraits(app, defs);
+      performance.mark('fight-portraits-end');
+      debug.timings.fightPortraitsMs = performance.measure(
+        'fight-portraits',
+        'fight-portraits-start',
+        'fight-portraits-end',
+      ).duration;
+      defs.forEach((d, i) => {
+        portraitById.set(d.id, urls[i]!);
+      });
+      topHud.setPortraits(urls[0]!, urls[1]!);
+      if (scene.squad.length >= 2) topHud.setMatePortraits(urls[2]!, urls[3]!);
+      onPortraits?.(portraitById);
+    } catch (error) {
+      console.warn('[portraits] could not render the fighters of this fight', error);
+    }
+  };
+  setTimeout(() => void drawFightPortraits(), 0);
   // Held back until the countdown is over: this is the biggest single stall the page makes (every fighter read back from the GPU).
   if (typeof requestIdleCallback === 'function')
     requestIdleCallback(() => whenCountdownOver(() => void drawPortraits()), { timeout: 1500 });

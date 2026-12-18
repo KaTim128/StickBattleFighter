@@ -15,6 +15,28 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-mode-pictures-ai-loadouts',
+    date: '18/12/2026',
+    title: 'New mode pictures, smarter AI loadouts and a tidier fight screen',
+    items: [
+      'Every game mode button now shows a real moment from its own gameplay, with different fighters in each.',
+      'In single player, the computer fighters each pick four random abilities from their five instead of copying yours.',
+      'The side health bars in team fights are smaller and never cover the buttons on a phone, and fighter faces appear much sooner.',
+      "The crystals of Prismor's Crystal Wall are redrawn as faceted, glowing crystals.",
+    ],
+  },
+  {
+    id: '2026-12-18-arena-cards-barrels-showstopper',
+    date: '18/12/2026',
+    title: 'Arena picture cards, better barrels, Showstopper and minion fixes',
+    items: [
+      'After you pick a stickman in a single-player mode, you now choose the arena from picture cards that show each arena as it really looks.',
+      'Barrels are redrawn as real casks: bulging wooden staves, steel hoops, a rim and a lid, with shading and a shadow.',
+      "Stacey's Showstopper heels now come down on the opponent from above, and the last one knocks them down face first.",
+      "A pouncer or other minion knocked down or out in mid-leap no longer slides across the arena, and minions put down by a fighter die with that fighter's finisher.",
+    ],
+  },
+  {
     id: '2026-12-18-tokyo-cars',
     date: '18/12/2026',
     title: 'Tokyo Streets: bigger, with cars you can blow up',

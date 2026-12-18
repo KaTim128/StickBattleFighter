@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { footprint, kindOf, PROP_KINDS, type PropPlacement } from '../data/objects/props';
 import type { FurnitureDef } from '../modes/hide-seek/house-types';
+import { drawBarrel } from './barrel-view';
 import { drawBookshelf } from './bookshelf-view';
 import { type CarState, carLook, drawCar, drawCarFire } from './car-view';
 import { drawHouseRug, drawInto } from './house-furniture';
@@ -289,7 +290,7 @@ export function buildPropView(p: PropPlacement): Container {
     root.position.set(p.x, p.y);
     return root;
   }
-  if (z === 0) isoShadow(g, x0, y0, x1, y1, h);
+  if (z === 0 && p.kind !== 'barrel') isoShadow(g, x0, y0, x1, y1, h);
   // Every block of this prop is finished in its own material (premium style, owner 13/11/2026).
   withMaterial(kind.material, () => drawKind(g, p, x0, y0, x1, y1, w, d, h, z));
   if (p.kind === 'parked-car') {
@@ -915,42 +916,9 @@ function drawKind(
       streaks(g, face.top(h), x0 + 0.03, y0 + 0.03, x1 - 0.03, y1 - 0.03, 8, 791, 0x4e3319, 0.45);
       break;
     }
-    case 'barrel': {
-      isoCylinder(g, 0, 0, 0, 0.33, h, 0x8a5a2e);
-      for (const z of [0.2, 0.7]) isoCylinder(g, 0, 0, z, 0.345, 0.07, 0x3b3b40);
-      for (let i = 0; i < 4; i++) {
-        const a = -0.7 + i * 0.5;
-        const b0 = iso(Math.cos(a) * 0.33, Math.sin(a) * 0.33, 0.05);
-        const b1 = iso(Math.cos(a) * 0.33, Math.sin(a) * 0.33, h - 0.05);
-        g.moveTo(b0.x, b0.y).lineTo(b1.x, b1.y).stroke({ width: 0.01, color: 0x4c3018, alpha: 0.6 });
-      }
-      for (let i = 0; i < 46; i++) {
-        const r = texRng(800 + i);
-        const a = -1.3 + r() * 2;
-        const q = iso(Math.cos(a) * 0.33, Math.sin(a) * 0.33, 0.04 + r() * (h - 0.08));
-        g.ellipse(q.x, q.y, 0.006 + r() * 0.01, 0.02 + r() * 0.04).fill({
-          color: r() < 0.5 ? 0x4c3018 : 0xb98456,
-          alpha: 0.4,
-        });
-      }
-      for (const z of [0.2, 0.7]) {
-        for (let i = 0; i < 5; i++) {
-          const a = -1.1 + i * 0.45;
-          const q = iso(Math.cos(a) * 0.345, Math.sin(a) * 0.345, z + 0.035);
-          g.circle(q.x, q.y, 0.016).fill(0x7a6e60); // hoop rivets
-          g.moveTo(q.x, q.y)
-            .lineTo(q.x + 0.01, q.y + 0.12)
-            .stroke({ width: 0.02, color: 0x7a4a2a, alpha: 0.45 }); // rust run
-        }
-      }
-      const lid = iso(0, 0, h);
-      g.ellipse(lid.x, lid.y, 0.27, 0.27 * ISO_T).stroke({ width: 0.014, color: 0x3a2412, alpha: 0.7 });
-      for (const k of [-0.12, 0, 0.12])
-        g.moveTo(lid.x + k, lid.y - 0.12)
-          .lineTo(lid.x + k, lid.y + 0.12)
-          .stroke({ width: 0.008, color: 0x4c3018, alpha: 0.5 });
+    case 'barrel':
+      drawBarrel(g, h, texRng(800 + Math.round(p.x * 7 + p.y * 13)));
       break;
-    }
     case 'amphora': {
       // A terracotta jar standing on a solid foot: the belly rests on it, the neck on the belly, the rim on the neck.
       isoCylinder(g, 0, 0, 0, 0.11, 0.18, 0xa85a32);

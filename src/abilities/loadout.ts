@@ -55,6 +55,21 @@ export function applyLoadout(kit: AbilityKit, loadout: Loadout = DEFAULT_LOADOUT
   };
 }
 
+/**
+ * A random arrangement for a computer fighter (owner, 18/12/2026): four different abilities drawn from the five the kit knows, in a random order across
+ * the buttons. A kit without a fifth ability has nothing to choose from and keeps the standard four. `random` is the fight's seeded generator, so a
+ * replay or a test with the same seed gets the same loadouts. The result is always a loadout `validLoadout` accepts.
+ */
+export function randomLoadout(kit: AbilityKit, random: () => number): Loadout {
+  if (!kit.a5) return DEFAULT_LOADOUT;
+  const ids = [...pool(kit).keys()];
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j] as string, ids[i] as string];
+  }
+  return { equipped: ids.slice(0, NORMAL_SLOTS.length) };
+}
+
 /** The ids on the four buttons of an (applied) kit. */
 export function equippedIds(kit: AbilityKit): string[] {
   return [kit.a1.id, kit.a2.id, kit.a3.id, kit.a4.id];
