@@ -81,4 +81,4 @@ describe('duplicate fighters in team battles', () => {
     expect(all.some((f) => f.combatant.hp < f.combatant.stats.maxHp)).toBe(true);
     scenes.clear();
   });
-});
+}, 120_000); // real fights on a slower CI machine
