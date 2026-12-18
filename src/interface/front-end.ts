@@ -1411,10 +1411,9 @@ export class FrontEnd {
       bar.append(box);
       const ids = this.o.fighters.map((f) => f.id);
       const nameOf = (id: string): string => this.names.get(id) ?? this.o.fighters.find((f) => f.id === id)?.name ?? id;
-      const shuffled = [...ids.filter((id) => id !== this.choice.fighter)].sort(() => Math.random() - 0.5);
-      const picks = {
-        foes: [shuffled[0] ?? ids[0]!, shuffled[1] ?? ids[0]!] as [string, string],
-      };
+      // Any fighter may appear on either side, twice, or be your own (owner, 18/12/2026: duplicates are allowed in team battles).
+      const anyFoe = (): string => ids[Math.floor(Math.random() * ids.length)] ?? ids[0]!;
+      const picks = { foes: [anyFoe(), anyFoe()] as [string, string] };
       const choose = el('div', 'fe-squad-choose');
       let randomPicks = true;
       const toggle = el('div', 'fe-chips fe-squad-toggle');
@@ -1490,10 +1489,8 @@ export class FrontEnd {
                         });
                         return;
                       }
-                      const taken = new Set([this.choice.fighter, ...squadPicks.foes]);
                       this.partnerPool = this.o.fighters
                         .map((f) => f.id)
-                        .filter((id) => !taken.has(id))
                         .sort(() => Math.random() - 0.5)
                         .slice(0, 3);
                       this.partnerFoes = squadPicks.foes;

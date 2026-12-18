@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 18/12/2026: Duplicate fighters in 1v1, 2v2, 4v4 (TD-317) and Rising Currents tidy-up
+- Done: the single-player 2 vs 2 partner and opponent picks may repeat any fighter (including yours); audit found the online room, server fight, 4v4 setup and scene already allowed duplicates (seats are keyed by slot, not character), now proven by tests. Rising Currents: floor rings are true circles and the outer pillars stand 3.6 m from the foe (first still lands on him). Fixed a regression where a shattered prop's debris spawned at its start spot (broke the thrown-chair and fight-length tests); the car test suite gets a CI-safe timeout (the Pages deploy of f040c20 failed on a 5 s timeout, the Worker deploy passed at protocol 76).
+- Tests: `tests/integration/online/duplicate-fighters.test.ts` (room and server fight, 1v1/2v2/4v4), `tests/integration/scenes/duplicate-fighters.test.ts` (mirror 1v1, 2v2 and 4v4 of identical fighters), an Aquaris pillar-clearance test. Not checked: a real browser pass of the 2 vs 2 pick screen, two real players online.
+
 ## Batch 18/12/2026: Tokyo Streets v2 and the parked car (TD-315, TD-316, protocol 76)
 - Done: organic rainwater pools with reflections, ripples and splashes; the street is 56 x 26 m; Tokyo Streets is online; a heavy parked car (lift by strong fighters only, damage stages, standing wreck, fire, one synced explosion with distance falloff and knockback).
 - Tests: `parked-car` scene test (11), `online-car` (1), `tokyo-streets` unit and scene tests, `online-countdown` for the new arena. 4 vs 4 probe: server tick mean 1.90 ms on Tokyo Streets (2.27 ms Colosseum).
