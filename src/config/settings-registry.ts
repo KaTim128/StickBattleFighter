@@ -13,7 +13,7 @@ import {
   FINISHER_STYLES,
   FINISHERS,
 } from '../data/finishers/finishers';
-import { BOSS_OVERRIDES, BOSS_RULES } from '../data/modes/boss-rules';
+import { BOSS_OVERRIDES, BOSS_RULES, BOSS_TRAITS } from '../data/modes/boss-rules';
 import { MODE_ENABLED } from '../data/modes/mode-flags';
 import { TOURNAMENT_RULES } from '../data/modes/tournament-rules';
 import { ZOMBIE_RULES } from '../data/modes/zombie-rules';
@@ -358,6 +358,60 @@ export const SETTINGS: readonly SettingDef[] = [
     0.1,
   ),
   def('boss.damage', 'Boss Battle', 'Boss damage multiplier', BOSS_RULES, 'damageMultiplier', 0.25, 4, 0.05),
+  // What makes a boss play like one (owner, 18/12/2026), for every boss, AI or player.
+  def(
+    'boss.knockbackTaken',
+    'Boss Battle',
+    'Share of a push a boss takes (0 = none)',
+    BOSS_TRAITS,
+    'knockbackTaken',
+    0,
+    1,
+    0.05,
+  ),
+  def('boss.stunTaken', 'Boss Battle', 'Share of a stun a boss suffers', BOSS_TRAITS, 'stunTaken', 0, 1, 0.05),
+  def('boss.pace', 'Boss Battle', 'Boss swing and cast speed (1 = normal)', BOSS_TRAITS, 'pace', 0.4, 1, 0.05),
+  def(
+    'boss.agility',
+    'Boss Battle',
+    'Boss turning, braking and dodging (1 = normal)',
+    BOSS_TRAITS,
+    'agility',
+    0.2,
+    1,
+    0.05,
+  ),
+  def(
+    'boss.whiffRecoveryS',
+    'Boss Battle',
+    'Seconds a boss is open after a missed heavy blow',
+    BOSS_TRAITS,
+    'whiffRecoveryS',
+    0,
+    2,
+    0.05,
+  ),
+  def(
+    'boss.extraFoeHealth',
+    'Boss Battle',
+    'Extra boss health per opponent beyond the first',
+    BOSS_TRAITS,
+    'extraFoeHealth',
+    0,
+    2,
+    0.05,
+  ),
+  def('boss.knockbackDealt', 'Boss Battle', 'How much harder a boss pushes', BOSS_TRAITS, 'knockbackDealt', 1, 2, 0.05),
+  def(
+    'boss.impactScale',
+    'Boss Battle',
+    'Weight of a boss blow on screen (shake and freeze)',
+    BOSS_TRAITS,
+    'impactScale',
+    1,
+    3,
+    0.05,
+  ),
   ...bossOwnSettings(),
   def('throwing.reachM', 'Objects', 'Pick-up reach (m)', THROWING, 'reachM', 0.3, 3, 0.05),
   def('throwing.dropHoldS', 'Objects', 'Hold to put an object down (s)', THROWING, 'dropHoldS', 0.2, 3, 0.05),

@@ -245,10 +245,10 @@ export class Combatant {
   /** Hits deal their damage and nothing else: no stagger, stun or fall (Hit Me If You Dare's stand). */
   unflinching = false;
   /**
-   * Never falls (owner, 18/12/2026: a boss): no knockdown, stumble, stun, shrug or push from any blow or ability, whatever hits it. Damage, including fall damage
-   * from other sources, is taken in full. Set once for a boss and never cleared by a reset.
+   * A boss (owner, 18/12/2026): ordinary blows never knock it down, stumble or flinch it (damage is taken in full); a stun lasts `stunTaken` of its length, and
+   * the scene pushes it by `knockbackTaken` of a blow's push. Set once for a boss and never cleared by a reset; null for everyone else.
    */
-  neverFalls = false;
+  bossGuard: { readonly knockbackTaken: number; readonly stunTaken: number } | null = null;
   shrugS = 0;
 
   constructor(readonly stats: CombatStats) {
@@ -440,7 +440,13 @@ export class Combatant {
 
   /** Stun this fighter (e.g. its attack was parried). */
   stun(seconds: number): void {
-    if (this.neverFalls) return;
+    this.guardUp = false;
+    this.stunS = Math.max(this.stunS, seconds * (this.bossGuard?.stunTaken ?? 1));
+  }
+
+  /** A boss's heavy blow hit nobody: it is left open this long (a plain stun, not shortened by its stun resistance). */
+  whiffed(seconds: number): void {
+    if (this.isKo || seconds <= 0) return;
     this.guardUp = false;
     this.stunS = Math.max(this.stunS, seconds);
   }
@@ -513,7 +519,13 @@ export class Combatant {
       this.getUpS = 0;
       return { outcome: 'ko', damage, knockbackScale: kbKeep, attackerStunS: 0 };
     }
-    if (hit.staggers === false || this.unflinching || this.neverFalls || this.knockdownS > 0 || this.getUpS > 0) {
+    if (
+      hit.staggers === false ||
+      this.unflinching ||
+      this.bossGuard !== null ||
+      this.knockdownS > 0 ||
+      this.getUpS > 0
+    ) {
       // Damage only: no flinch and no fall (skeletons, B5; no-flinch stabs, B6). A fighter already
       // down or getting up is never knocked down or stunned afresh, so no chain of hits can keep the
       // fall going or restart the get-up (B6).

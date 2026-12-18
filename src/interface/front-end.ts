@@ -108,9 +108,9 @@ export interface BattleSetup {
   readonly arena: string;
   readonly difficulty: string;
   readonly watch: boolean;
-  /** Boss Battle: the opponent fights as a boss. */
-  readonly boss?: boolean;
-  /** Boss Battle: an AI partner fights beside the player (2 vs 1); absent = the player faces the boss alone. */
+  /** Boss Battle: who fights as a boss: `true` the opponent, `'player'` you (owner, 18/12/2026), `'both'` boss against boss. */
+  readonly boss?: boolean | 'player' | 'both';
+  /** Boss Battle: an AI partner beside the player (2 vs 1); when the player is the boss, a second hero against it. Absent = one on one. */
   readonly ally?: string;
 }
 
@@ -887,7 +887,7 @@ export class FrontEnd {
           arena: s.arena,
           difficulty: s.difficulty,
           watch: false,
-          boss: true,
+          boss: s.role === 'boss' ? (s.rival ? 'both' : 'player') : true,
           ...(s.ally ? { ally: s.ally } : {}),
         }),
       onOpenChange: () => {},

@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-play-as-boss',
+    date: '18/12/2026',
+    title: 'Play as the boss',
+    items: [
+      'Boss Battle now has "Be the boss": take on one hero, two heroes, or a rival boss.',
+      'Bosses are never knocked down by ordinary blows and push harder, but they are slow to move, turn and swing, and a missed heavy blow leaves them open.',
+      'Boss health now depends on how many fighters it faces.',
+    ],
+  },
+  {
     id: '2026-12-18-admin-arena-switches',
     date: '18/12/2026',
     title: 'Admin can hide arenas',

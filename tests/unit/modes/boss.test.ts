@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { loadCharacter } from '../../../src/characters/load';
-import { BOSS_OVERRIDES, BOSS_RULES, bossRulesFor } from '../../../src/data/modes/boss-rules';
-import { bossDef } from '../../../src/modes/boss/boss';
+import { BOSS_OVERRIDES, BOSS_RULES, BOSS_TRAITS, bossRulesFor } from '../../../src/data/modes/boss-rules';
+import { bossDef, bossHealthFactor } from '../../../src/modes/boss/boss';
 
 describe('boss definition', () => {
   const base = loadCharacter('rampage', BUILT_IN_LIBRARY).def;
@@ -49,5 +49,23 @@ describe('boss definition', () => {
     expect(bossRulesFor('inferno').healthMultiplier).toBe(BOSS_RULES.healthMultiplier);
     if (saved) BOSS_OVERRIDES.rampage = saved;
     else delete BOSS_OVERRIDES.rampage;
+  });
+});
+
+describe('playable boss rules (owner, 18/12/2026)', () => {
+  const base = loadCharacter('inferno', BUILT_IN_LIBRARY).def;
+
+  it('health grows with every opponent beyond the first', () => {
+    const rules = bossRulesFor('inferno');
+    expect(bossHealthFactor(rules, 1)).toBe(rules.healthMultiplier);
+    expect(bossHealthFactor(rules, 2)).toBeCloseTo(rules.healthMultiplier * (1 + BOSS_TRAITS.extraFoeHealth), 10);
+    expect(bossDef(base, rules, 2).stats.maxHp).toBeGreaterThan(bossDef(base, rules, 1).stats.maxHp);
+  });
+
+  it('a boss turns, brakes and dodges worse than the fighter it was made from', () => {
+    const b = bossDef(base);
+    expect(b.movement.accelMps2).toBeCloseTo(base.movement.accelMps2 * BOSS_TRAITS.agility, 10);
+    expect(b.movement.decelMps2).toBeCloseTo(base.movement.decelMps2 * BOSS_TRAITS.agility, 10);
+    expect(b.stats.avoid).toBeCloseTo((base.stats.avoid ?? 1) * BOSS_TRAITS.agility, 10);
   });
 });

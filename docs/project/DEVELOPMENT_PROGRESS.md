@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 18/12/2026: playable bosses (TD-309, protocol 72)
+- **Done:** "Be the boss" in Boss Battle (one hero, two heroes, boss vs boss), shared configurable boss traits (push and stun resistance, slow pace and agility, open after a missed heavy, heavier hits, health by opponent count), strengths/weaknesses card on the setup screen. Files: `boss-rules.ts`, `boss.ts`, `combatant.ts` (`bossGuard`, `whiffed`), `fight-arena-scene.ts`, `boss-setup.ts`, `front-end.ts`, `bootstrap.ts`, `settings-registry.ts`, `index.html`, `version.ts`. Tests: `boss-battle.test.ts` (+6), `boss.test.ts` (+2), `online-boss.test.ts` (updated to the new rule), `boss-player.spec.ts`; probe `boss-probe.probe.test.ts` (12/16 vs one hero, 7/16 vs two).
+- Not done: a human playing the boss online (the online boss stays an AI). Not checked: a person playing as the boss, phones.
+
 ## Batch 18/12/2026: admin arena switches (TD-308)
 - **Done:** each arena has a shown/hidden switch in Admin Panel, Game Configuration, Arenas and environments (Local Save, Public Save, restore). Hidden arenas leave every solo picker and the online lobby; the server refuses them. Files: `src/data/arenas/arena-flags.ts`, `src/arenas/arena-visibility.ts`, `settings-registry.ts`, `config-check.ts`, `config-pages.ts`, `admin-console.ts`, `front-end.ts`, `online-lobby.ts`, `room.ts`. Tests: `arena-visibility.test.ts`, `admin-arenas.spec.ts`.
 - Not checked: a real Public Save, and the online lobby after one (needs a Worker deploy of the published config).

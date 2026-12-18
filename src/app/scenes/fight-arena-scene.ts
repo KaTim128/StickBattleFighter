@@ -113,7 +113,7 @@ import {
   soundOf,
   styleOf,
 } from '../../data/finishers/finishers';
-import { BOSS_AURA_COLOUR, BOSS_PACE } from '../../data/modes/boss-rules';
+import { BOSS_AURA_COLOUR, BOSS_TRAITS } from '../../data/modes/boss-rules';
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
 import { footprint, type Material, PROP_KINDS } from '../../data/objects/props';
 import { throwDamage, throwKnocksDown } from '../../data/objects/throw-damage';
@@ -604,11 +604,15 @@ export class FightArenaScene implements ArenaScene {
        * `match` (the fight ends when one team is down).
        */
       teams?: { player: readonly string[]; opponent: readonly string[] };
-      /** Boss Battle (owner, 17/12/2026): the opponent fights as a boss (larger, red aura, slower, tougher, longer cooldowns); its own definition is untouched. */
-      boss?: boolean;
+      /**
+       * Boss Battle (owner, 17/12/2026): the opponent fights as a boss (larger, red aura, slower, tougher, longer cooldowns); its own definition is untouched.
+       * Owner, 18/12/2026: `'player'` makes the player the boss (against one or two heroes), `'both'` is a boss against a boss; `true` is the opponent.
+       */
+      boss?: boolean | 'player' | 'both';
       /** 2 vs 2: the player's AI partner and the opponents' second fighter (needs `match`). */
       squad?: {
-        ally: string;
+        /** Absent when the player is a boss facing two heroes alone. */
+        ally?: string;
         /** The opponents' second fighter; absent in a 2 vs 1 Boss Battle (the player and an AI ally against the boss alone). */
         foe?: string;
         /**
@@ -633,18 +637,32 @@ export class FightArenaScene implements ArenaScene {
     this.humanSquad = cast.squad && cast.match ? (cast.humanSquad ?? null) : null;
     this.humanCrowd = cast.squad?.more && cast.match ? (cast.humanCrowd ?? null) : null;
     this.match = cast.match ?? null;
-    this.boss = cast.boss === true;
+    this.bossSides = {
+      player: cast.boss === 'player' || cast.boss === 'both',
+      opponent: cast.boss === true || cast.boss === 'both',
+    };
     if (cast.course) this.course = new ParkourRun(cast.course);
     this.difficulty = difficultyFor(cast.difficulty);
     this.fightBack = cast.fightBack !== false;
     this.dummyActive = cast.dummyActive === true;
     this.library = cast.library;
-    const player = withLoadout(loadCharacter(cast.player ?? DEFAULT_CAST.player, cast.library), cast.loadouts?.player);
+    const plainPlayer = withLoadout(
+      loadCharacter(cast.player ?? DEFAULT_CAST.player, cast.library),
+      cast.loadouts?.player,
+    );
+    // A boss's health grows with the number of fighters it faces (BossTraits.extraFoeHealth).
+    const foesOfPlayer = 1 + (cast.squad?.foe ? 1 : 0);
+    const foesOfOpponent = 1 + (cast.squad?.ally ? 1 : 0);
+    const player = this.bossSides.player
+      ? { ...plainPlayer, def: bossDef(plainPlayer.def, undefined, foesOfPlayer) }
+      : plainPlayer;
     const plainOpponent = withLoadout(
       loadCharacter(cast.opponent ?? DEFAULT_CAST.opponent, cast.library),
       cast.loadouts?.opponent,
     );
-    const opponent = cast.boss ? { ...plainOpponent, def: bossDef(plainOpponent.def) } : plainOpponent;
+    const opponent = this.bossSides.opponent
+      ? { ...plainOpponent, def: bossDef(plainOpponent.def, undefined, foesOfOpponent) }
+      : plainOpponent;
     this.characters = { player, opponent };
     // 2 vs 2 shows health only (no stamina strip over the player's head, none in the top HUD).
     // An arena may give four fixed starts for 2 vs 2 (the expanded Office); otherwise the pair stand beside the usual two.
@@ -713,15 +731,16 @@ export class FightArenaScene implements ArenaScene {
         e.team = team;
         return e;
       };
-      this.squad.push(
-        mk(
-          cast.squad.ally,
-          'ally',
-          squadStarts?.ally ?? { x: arena.playerStart.x, y: arena.playerStart.y + SQUAD_SPREAD_M },
-          'player',
-          cast.loadouts?.ally,
-        ),
-      );
+      if (cast.squad.ally)
+        this.squad.push(
+          mk(
+            cast.squad.ally,
+            'ally',
+            squadStarts?.ally ?? { x: arena.playerStart.x, y: arena.playerStart.y + SQUAD_SPREAD_M },
+            'player',
+            cast.loadouts?.ally,
+          ),
+        );
       if (cast.squad.foe)
         this.squad.push(
           mk(
@@ -804,8 +823,8 @@ export class FightArenaScene implements ArenaScene {
 
   /** 2 vs 2 on an arena with its own four starts: the fighters are already where they should be. */
   private readonly squadStarts: boolean;
-  /** Boss Battle: the opponent is a boss. */
-  private readonly boss: boolean;
+  /** Boss Battle: which sides fight as a boss. */
+  private readonly bossSides: { readonly player: boolean; readonly opponent: boolean };
 
   /** The fight intro running (seconds since it began), or null once combat is on. */
   private intro: { t: number; serverClock: boolean } | null = null;
@@ -1019,7 +1038,7 @@ export class FightArenaScene implements ArenaScene {
     if (this.humanCrowd) return this.humanCrowd[this.remoteFighters().indexOf(f)] ?? null;
     if (f === this.dummyFighter) return this.humanOpponent;
     if (!this.humanSquad) return null;
-    return (f === this.squad[0] ? this.humanSquad.ally : f === this.squad[1] ? this.humanSquad.foe : null) ?? null;
+    return (f.name === 'ally' ? this.humanSquad.ally : f.name === 'foe2' ? this.humanSquad.foe : null) ?? null;
   }
 
   /** Every member of both Tag Team teams (the ones on the bench too). */
@@ -1799,11 +1818,13 @@ export class FightArenaScene implements ArenaScene {
         f.view.teamMarker = { colour, own };
         if (this.squad.length > 2) f.view.aura = { colour, strength: own ? 0.9 : 0.6 };
       }
-    if (this.boss) {
-      this.dummyFighter.combatant.neverFalls = true;
-      this.dummyFighter.combatant.abilityPace = BOSS_PACE;
-      if (this.dummyFighter.view)
-        this.dummyFighter.view.aura = { colour: BOSS_AURA_COLOUR, strength: 1, outline: true };
+    for (const f of [
+      ...(this.bossSides.player ? [this.playerFighter] : []),
+      ...(this.bossSides.opponent ? [this.dummyFighter] : []),
+    ]) {
+      f.combatant.bossGuard = { knockbackTaken: BOSS_TRAITS.knockbackTaken, stunTaken: BOSS_TRAITS.stunTaken };
+      f.combatant.abilityPace = BOSS_TRAITS.pace;
+      if (f.view) f.view.aura = { colour: BOSS_AURA_COLOUR, strength: 1, outline: true };
     }
     this.view.world.addChild(this.overlay);
     this.parent.addChild(this.view.world);
@@ -4386,6 +4407,8 @@ export class FightArenaScene implements ArenaScene {
     if (attacker !== target && this.wallBetween(attacker, target)) return false;
     // The ultimate's heavier blows (Bohemeth): everything he lands knocks back harder while it lasts.
     if (attacker.buff?.knockbackFactor) s = { ...s, knockbackMps: s.knockbackMps * attacker.buff.knockbackFactor };
+    // A boss's blows land heavier (BossTraits.knockbackDealt).
+    if (attacker.combatant.bossGuard) s = { ...s, knockbackMps: s.knockbackMps * BOSS_TRAITS.knockbackDealt };
     // Time Stop: a blow on anything the stop holds is not applied; it is recorded and lands when time resumes.
     if (this.isFrozen(target)) {
       // A fighter held in time cannot guard, parry or turn to face the blow (planner §4.1, 05/12/2026): the held blow lands from front or behind.
@@ -4403,7 +4426,9 @@ export class FightArenaScene implements ArenaScene {
     const staggers =
       attacker.def.capabilities.staggersTargets !== false &&
       !this.abilities?.world.isUnstoppable(target.name) &&
-      !target.combatant.neverFalls && // a boss is never pushed, stumbled or floored; it still takes the damage
+      // A boss is never stumbled, floored or cut short by an ordinary blow (it still takes the damage and a little push); a stun, lightning or a
+      // counter blow still stops it, for a shorter time (BossTraits.stunTaken).
+      !(target.combatant.bossGuard && !(s.electric || s.interrupts || (s.stunS ?? 0) > 0)) &&
       // Ability resistance: Titan's Charge shrugs off ordinary blows; lightning, a stun and a counter ability still stop it.
       !(this.abilities?.resistsOrdinaryBlows(target) && !(s.electric || s.interrupts || (s.stunS ?? 0) > 0));
     // Perfect Parry (Kenshiro): an attack from the front that connects while the stance is up is deflected and answered.
@@ -4583,17 +4608,21 @@ export class FightArenaScene implements ArenaScene {
 
     // Unshakable Stance: most of every push is absorbed.
     // One cap for every blow (owner, 15/12/2026): nobody is thrown across the map, and a blow on a fighter who is already down shoves him only a little.
-    const speed = staggers
+    // A boss is pushed by every blow, but only a share of it (BossTraits.knockbackTaken).
+    const bossPush = target.combatant.bossGuard?.knockbackTaken;
+    const pushes = staggers || (bossPush !== undefined && bossPush > 0 && !guarded);
+    const speed = pushes
       ? Math.min(
           KNOCKBACK.maxSpeedMps,
           s.knockbackMps *
             result.knockbackScale *
+            (bossPush ?? 1) *
             (1 - (target.buff?.unshakable?.knockbackResist ?? 0)) *
             (alreadyDown ? KNOCKBACK.downedScale : 1),
         )
       : 0;
     if (target.combatant.trapped && result.outcome !== 'ko') return true; // held in crystal: no knock-back
-    if (!staggers && result.outcome !== 'ko') return true; // no push: leave the target's own movement alone
+    if (!pushes && result.outcome !== 'ko') return true; // no push: leave the target's own movement alone
     target.body.setLinvel({ x: s.dir.x * speed, y: s.dir.y * speed }, true);
     target.knockFlightS = speed >= HEAVY_KNOCKBACK_MPS ? KNOCK_FLIGHT_S : 0;
     target.wallSlammed = false; // a new flight may chip a wall again
@@ -4681,8 +4710,10 @@ export class FightArenaScene implements ArenaScene {
     // A skeleton's blow neither freezes the fight nor shakes the screen (B5: no hit-reaction loops).
     if (attacker.def.capabilities.staggersTargets !== false) {
       // A no-flinch hit (a machine-gun round) never freezes the fight: a freeze per bullet slows the whole barrage and its target to a crawl.
-      if (!s.noFlinch) this.hitstopS = Math.max(this.hitstopS, profile.hitstopS * fx.hitstopScale);
-      this.shake.addTrauma(profile.shake * fx.shakeScale);
+      // A boss's blows land with more weight (BossTraits.impactScale).
+      const weight = attacker.combatant.bossGuard ? BOSS_TRAITS.impactScale : 1;
+      if (!s.noFlinch) this.hitstopS = Math.max(this.hitstopS, profile.hitstopS * fx.hitstopScale * weight);
+      this.shake.addTrauma(profile.shake * fx.shakeScale * weight);
     }
     // The look of the contact comes from the attacker's Effects Profile (TD-039).
     const effectId = guarded
@@ -5094,6 +5125,8 @@ export class FightArenaScene implements ArenaScene {
       this.shake.punch(a.zoomPunch);
     }
     if (!reachedFighter) {
+      // A boss's heavy blow that hits nobody leaves it open (BossTraits.whiffRecoveryS): the opening its opponents punish.
+      if (!again && a.heavy && attacker.combatant.bossGuard) attacker.combatant.whiffed(BOSS_TRAITS.whiffRecoveryS);
       // MISS (PRS-4), only when someone was close enough that the swing was meant for them.
       const near = this.fighters.some(
         (o) => o.team !== attacker.team && !o.combatant.isKo && Math.hypot(o.x - p.x, o.y - p.y) < MISS_CALLOUT_RANGE_M,

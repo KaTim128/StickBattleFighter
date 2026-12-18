@@ -391,13 +391,19 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       ? { allies: listParam('allies'), foes: listParam('foes') }
       : null;
   // Boss Battle with a partner (owner, 17/12/2026): `?mode=boss&ally=<id>` is the player and an AI ally against the boss alone (no second foe).
-  const bossAlly = params.get('mode') === 'boss' ? params.get('ally') : null;
+  // Owner, 18/12/2026: `&as=boss` makes the player the boss (`&foe=<id>` a second hero), `&as=rival` a boss against a boss.
+  const bossAs = params.get('mode') === 'boss' ? params.get('as') : null;
+  const playerBoss = bossAs === 'boss' || bossAs === 'rival';
+  const bossAlly = params.get('mode') === 'boss' && !playerBoss ? params.get('ally') : null;
+  const bossHeroes = bossAs === 'boss' ? params.get('foe') : null;
   const squadFight =
     (params.get('mode') === '2v2' || fourVsFour) && params.get('ally') && params.get('foe')
       ? { ally: params.get('ally')!, foe: params.get('foe')!, ...(fourVsFour ? { more: fourVsFour } : {}) }
       : bossAlly
         ? { ally: bossAlly }
-        : null;
+        : bossHeroes
+          ? { foe: bossHeroes }
+          : null;
   // 1 vs 1 Battle (Addendum 2): `?mode=battle&character=a&opponent=b[&watch]` plays exactly one fight (`watch`: both fighters are AI).
   // Online (18/12/2026) the same page plays a room's Boss Battle: your partner (human or AI) beside you, the boss an AI the server drives.
   const bossFight = params.get('mode') === 'boss';
@@ -574,7 +580,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
                 ? { player: onlineInfo.crew, opponent: onlineInfo.foeCrew }
                 : undefined),
             squad: squadFight ?? undefined,
-            boss: bossFight,
+            boss: bossAs === 'rival' ? 'both' : playerBoss ? 'player' : bossFight,
           },
         );
   if (!(await scenes.switchTo(() => scene))) throw new Error(`${scene.name} scene failed to load`);
@@ -1725,7 +1731,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (setup.arena !== 'office') next.set('scene', setup.arena);
       next.set('difficulty', setup.difficulty);
       if (setup.watch) next.set('watch', '');
-      if (setup.boss && setup.ally) next.set('ally', setup.ally);
+      if (setup.boss === 'player' || setup.boss === 'both') next.set('as', setup.boss === 'both' ? 'rival' : 'boss');
+      if (setup.boss === 'player' && setup.ally) next.set('foe', setup.ally);
+      else if (setup.boss === true && setup.ally) next.set('ally', setup.ally);
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');
       window.location.search = next.toString();
@@ -1917,14 +1925,23 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       h.textContent = watching
         ? `${won.def.displayName.toUpperCase()} WINS`
         : winner === 'player'
-          ? 'VICTORY'
+          ? bossFight && !playerBoss
+            ? 'BOSS DEFEATED'
+            : 'VICTORY'
           : 'DEFEAT';
       const p = document.createElement('p');
+      // Boss Battle (owner, 18/12/2026): the line says who was the boss.
       p.textContent = watching
         ? `${won.def.displayName} won the battle.`
-        : winner === 'player'
-          ? `You beat ${scene.dummyFighter.def.displayName}.`
-          : `${scene.dummyFighter.def.displayName} won.`;
+        : bossAs === 'boss'
+          ? winner === 'player'
+            ? bossHeroes
+              ? 'Your boss crushed both heroes.'
+              : `Your boss crushed ${scene.dummyFighter.def.displayName}.`
+            : 'The heroes brought your boss down.'
+          : winner === 'player'
+            ? `You beat ${scene.dummyFighter.def.displayName}.`
+            : `${scene.dummyFighter.def.displayName} won.`;
       // The winner's victory line and the loser's defeat line, when the administrator wrote them (plan Phase 6).
       const loser = winner === 'player' ? scene.dummyFighter : scene.playerFighter;
       const quote = [

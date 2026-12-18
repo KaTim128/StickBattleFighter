@@ -1,3 +1,4 @@
+import { BOSS_TRAITS, bossRulesFor } from '../data/modes/boss-rules';
 import { CharacterPicker, type PickerFighter } from './character-picker';
 
 /**
@@ -6,10 +7,16 @@ import { CharacterPicker, type PickerFighter } from './character-picker';
  * hands the choice to `start`.
  */
 export interface BossSetup {
+  /** Who is the boss (owner, 18/12/2026): the computer (you fight it) or you. */
+  readonly role: 'fight' | 'boss';
+  /** Fighting the boss: the boss. Being the boss: the first hero you face. */
   readonly boss: string;
+  /** Your fighter (the boss itself when `role` is 'boss'). */
   readonly fighter: string;
-  /** The AI partner's fighter id; empty = the player faces the boss alone. */
+  /** Fighting the boss: the AI partner, empty = alone. Being the boss: a second hero, empty = one hero. */
   readonly ally: string;
+  /** Being the boss: the opponent is a boss too (boss against boss, one on one). */
+  readonly rival: boolean;
   readonly arena: string;
   readonly difficulty: string;
 }
@@ -32,6 +39,8 @@ export class BossScreen {
   private readonly picker: CharacterPicker;
   private host: Host | null = null;
   private pick: Record<Slot, string> = { boss: '', fighter: '', ally: '' };
+  private role: 'fight' | 'boss' = 'fight';
+  private rival = false;
   private target: Slot = 'boss';
   private arenaAt = 0;
   private difficultyAt = 0;
@@ -65,6 +74,8 @@ export class BossScreen {
     const others = ids.filter((id) => id !== fighter);
     const boss = others[Math.floor(Math.random() * others.length)] ?? fighter;
     this.pick = { boss, fighter, ally: '' };
+    this.role = 'fight';
+    this.rival = false;
     this.arenaAt = Math.max(
       0,
       host.arenas.findIndex((a) => a.id === host.last.arena),
@@ -102,7 +113,10 @@ export class BossScreen {
   private slot(which: Slot, label: string): HTMLElement {
     const host = this.host!;
     const id = this.pick[which];
-    const tile = this.btn(`bs-slot bs-${which}`, '', () => {
+    // Whoever is the boss gets the boss frame (owner, 18/12/2026: boss characters stand out from regular fighters).
+    const isBoss =
+      (which === 'boss' && (this.role === 'fight' || this.rival)) || (which === 'fighter' && this.role === 'boss');
+    const tile = this.btn(`bs-slot bs-${which}${isBoss ? ' bs-isboss' : ''}`, '', () => {
       this.target = which;
       this.picker.open(host.fighters, host.portraits, id || host.fighters[0]!.id);
     });
@@ -119,10 +133,52 @@ export class BossScreen {
     const tag = document.createElement('small');
     tag.textContent = label;
     const name = document.createElement('b');
-    name.textContent = id ? this.nameOf(id) : 'None (alone)';
+    name.textContent = id
+      ? this.nameOf(id)
+      : which === 'ally' && this.role === 'boss'
+        ? 'None (one hero)'
+        : 'None (alone)';
     text.append(tag, name);
     tile.append(text);
     return tile;
+  }
+
+  /**
+   * What playing this boss means, before the fight (owner, 18/12/2026): its boss figures and the strengths and weaknesses every boss shares. Read from the same
+   * rules the fight applies (`bossRulesFor`, `BOSS_TRAITS`), so the card never disagrees with the game.
+   */
+  private traits(id: string): HTMLElement {
+    const r = bossRulesFor(id);
+    const t = BOSS_TRAITS;
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    const box = document.createElement('div');
+    box.className = 'bs-traits';
+    const list = (cls: string, title: string, lines: string[]) => {
+      const ul = document.createElement('ul');
+      ul.className = cls;
+      const h = document.createElement('li');
+      h.className = 'bs-traits-h';
+      h.textContent = title;
+      ul.append(h, ...lines.map((l) => Object.assign(document.createElement('li'), { textContent: l })));
+      return ul;
+    };
+    box.append(
+      list('bs-pros', 'BOSS STRENGTHS', [
+        `Health ×${r.healthMultiplier}${t.extraFoeHealth > 0 ? `, +${pct(t.extraFoeHealth)} per extra opponent` : ''}`,
+        'Never knocked down by ordinary blows',
+        `Takes ${pct(t.knockbackTaken)} of a push, stuns last ${pct(t.stunTaken)}`,
+        `Hits push ${pct(t.knockbackDealt)} as hard; ${r.sizeMultiplier}× size`,
+        'Its own abilities and ultimate',
+      ]),
+      list('bs-cons', 'BOSS WEAKNESSES', [
+        `Moves at ${pct(r.speedMultiplier)} speed, turns and dodges at ${pct(t.agility)}`,
+        `Swings and casts at ${pct(t.pace)} speed`,
+        `Ability cooldowns ×${r.cooldownMultiplier}`,
+        `A missed heavy blow leaves it open ${t.whiffRecoveryS} s`,
+        'A big body is easy to hit',
+      ]),
+    );
+    return box;
   }
 
   private draw(): void {
@@ -144,23 +200,62 @@ export class BossScreen {
     });
     head.append(title, arena, diff);
 
+    // Who is the boss (owner, 18/12/2026): the computer, or you.
+    const roles = document.createElement('div');
+    roles.className = 'bs-roles';
+    for (const [id, text] of [
+      ['fight', 'Fight the boss'],
+      ['boss', 'Be the boss'],
+    ] as const) {
+      const b = this.btn(`ui-btn bs-role${this.role === id ? ' on' : ''}`, text, () => {
+        if (this.role === id) return;
+        this.role = id;
+        this.rival = false;
+        this.pick.ally = '';
+        this.draw();
+      });
+      b.dataset.role = id;
+      b.setAttribute('aria-pressed', String(this.role === id));
+      roles.append(b);
+    }
+
     const body = document.createElement('div');
     body.className = 'bs-body';
     const bossBox = document.createElement('div');
     bossBox.className = 'bs-bossbox';
-    const bossTile = this.slot('boss', 'THE BOSS');
-    bossBox.append(bossTile);
     const side = document.createElement('div');
     side.className = 'bs-side';
-    const ally = this.slot('ally', 'AI PARTNER (OPTIONAL)');
-    side.append(this.slot('fighter', 'YOU'), ally);
-    if (this.pick.ally)
-      side.append(
-        this.btn('ui-btn bs-noally', 'Fight alone', () => {
-          this.pick.ally = '';
-          this.draw();
-        }),
-      );
+    const you = this.role === 'boss';
+    const bossId = you ? this.pick.fighter : this.pick.boss;
+    if (you) {
+      bossBox.append(this.slot('fighter', 'YOU · THE BOSS'), this.traits(bossId));
+      side.append(this.slot('boss', this.rival ? 'RIVAL BOSS' : 'HERO'));
+      if (!this.rival) side.append(this.slot('ally', 'SECOND HERO (OPTIONAL)'));
+      if (this.pick.ally)
+        side.append(
+          this.btn('ui-btn bs-noally', 'One hero only', () => {
+            this.pick.ally = '';
+            this.draw();
+          }),
+        );
+      const rival = this.btn(`ui-btn bs-rival${this.rival ? ' on' : ''}`, 'Boss vs boss', () => {
+        this.rival = !this.rival;
+        this.pick.ally = '';
+        this.draw();
+      });
+      rival.setAttribute('aria-pressed', String(this.rival));
+      side.append(rival);
+    } else {
+      bossBox.append(this.slot('boss', 'THE BOSS'), this.traits(bossId));
+      side.append(this.slot('fighter', 'YOU'), this.slot('ally', 'AI PARTNER (OPTIONAL)'));
+      if (this.pick.ally)
+        side.append(
+          this.btn('ui-btn bs-noally', 'Fight alone', () => {
+            this.pick.ally = '';
+            this.draw();
+          }),
+        );
+    }
     body.append(bossBox, side);
 
     const foot = document.createElement('div');
@@ -168,23 +263,28 @@ export class BossScreen {
     foot.append(
       this.btn('ui-btn bs-back', 'Back', () => this.close()),
       this.btn('ui-btn bs-random', 'Random boss', () => {
-        const ids = host.fighters.map((f) => f.id).filter((id) => id !== this.pick.fighter && id !== this.pick.ally);
-        this.pick.boss = ids[Math.floor(Math.random() * ids.length)] ?? this.pick.boss;
+        const slot: Slot = you ? 'fighter' : 'boss';
+        const ids = host.fighters
+          .map((f) => f.id)
+          .filter((id) => id !== this.pick.fighter && id !== this.pick.ally && id !== this.pick.boss);
+        this.pick[slot] = ids[Math.floor(Math.random() * ids.length)] ?? this.pick[slot];
         this.draw();
       }),
       this.btn('ui-btn bs-go', 'FIGHT', () => {
         const p = this.pick;
         this.close();
         host.start({
+          role: this.role,
           boss: p.boss,
           fighter: p.fighter,
-          ally: p.ally,
+          ally: this.rival ? '' : p.ally,
+          rival: this.role === 'boss' && this.rival,
           arena: host.arenas[this.arenaAt]!.id,
           difficulty: host.difficulties[this.difficultyAt]!.id,
         });
       }),
     );
-    card.append(head, body, foot);
+    card.append(head, roles, body, foot);
     this.root.replaceChildren(card);
   }
 }

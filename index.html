@@ -107,15 +107,25 @@
       .bs-bossbox { background: rgba(239, 68, 68, 0.14); box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.55); }
       .bs-side { background: rgba(59, 130, 246, 0.14); box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.55); }
       .bs-slot { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.25); background: #0b0f16; color: #fff; cursor: pointer; text-align: left; }
-      .bs-boss { min-height: 84px; border-color: #ef4444; }
-      .bs-boss img { width: 72px; height: 72px; }
       .bs-slot img { width: 40px; height: 40px; flex: none; }
       .bs-text { display: flex; flex-direction: column; }
       .bs-text small { font: 800 10px system-ui, sans-serif; letter-spacing: 0.08em; opacity: 0.75; }
       .bs-text b { font: 800 14px system-ui, sans-serif; }
+      .bs-roles { display: flex; gap: 6px; }
+      .bs-roles .bs-role { flex: 1 1 0; }
+      .bs-role.on, .bs-rival.on { background: #b91c1c; border-color: #fca5a5; color: #fff; }
+      .bs-traits { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .bs-traits ul { margin: 0; padding: 6px 8px; list-style: none; border-radius: 8px; background: rgba(0, 0, 0, 0.35); font: 11px/1.35 system-ui, sans-serif; }
+      .bs-traits li + li { margin-top: 2px; }
+      .bs-traits .bs-traits-h { font: 800 10px system-ui, sans-serif; letter-spacing: 0.08em; margin-bottom: 3px; }
+      .bs-pros .bs-traits-h { color: #fca5a5; }
+      .bs-cons .bs-traits-h { color: #93c5fd; }
+      .bs-isboss { min-height: 84px; border-color: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.45); }
+      .bs-isboss img { width: 72px; height: 72px; }
+      .bs-isboss .bs-text small { color: #fca5a5; }
       .bs-foot { display: flex; gap: 8px; justify-content: flex-end; }
       .bs-foot .bs-go { min-width: 120px; }
-      @media (max-width: 640px), (max-height: 420px) { .bs-body { grid-template-columns: 1fr; } .bs-boss img { width: 48px; height: 48px; } .bs-boss { min-height: 56px; } }
+      @media (max-width: 640px), (max-height: 420px) { .bs-body { grid-template-columns: 1fr; } .bs-isboss img { width: 48px; height: 48px; } .bs-isboss { min-height: 56px; } .bs-traits ul { font-size: 10px; padding: 4px 6px; } .bs-traits li + li { margin-top: 0; } }
       .fv-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(5, 8, 14, 0.82); }
       .fv-screen[hidden] { display: none; }
       .fv-card { width: min(900px, calc(100vw - 16px)); max-height: calc(100vh - 12px); overflow-y: auto; padding: 10px 12px; border-radius: 12px; background: #11161f; border: 2px solid var(--ui-border-gold, #c9a24a); color: #f2f5fa; font: 13px system-ui, sans-serif; display: flex; flex-direction: column; gap: 8px; }

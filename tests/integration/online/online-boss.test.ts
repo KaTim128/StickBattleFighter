@@ -122,7 +122,8 @@ describe('online Boss Battle fight', () => {
     for (let i = 0; i < 60; i++) {
       for (const s of sim.advance(0.5)) {
         const st = s.fighters[2]!.state;
-        if (st === 'knockdown' || st === 'stunned' || st === 'gettingUp') fell = true;
+        // A boss is never floored (owner, 18/12/2026). It may be briefly stunned now: a stun ability, or its own missed heavy blow.
+        if (st === 'knockdown' || st === 'gettingUp') fell = true;
         if (Math.hypot(s.fighters[1]!.x - first.fighters[1]!.x, s.fighters[1]!.y - first.fighters[1]!.y) > 0.5)
           partnerMoved = true;
       }
@@ -154,7 +155,7 @@ describe('online Boss Battle fight', () => {
       expect(near(scene.squad[0]!, server.fighters[mate]!), `seat ${seat} sees its partner`).toBeLessThan(0.6);
       expect(near(scene.dummyFighter, server.fighters[boss]!), `seat ${seat} sees the boss`).toBeLessThan(0.6);
       expect(scene.squad).toHaveLength(1); // no second foe
-      expect(scene.dummyFighter.combatant.neverFalls).toBe(true);
+      expect(scene.dummyFighter.combatant.bossGuard).not.toBeNull();
       scenes.clear();
     }
   }, 120_000);
