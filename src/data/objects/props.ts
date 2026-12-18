@@ -725,6 +725,60 @@ export const PROP_KINDS = {
     climbable: true,
   },
   /**
+   * Tokyo Streets street furniture (owner, 18/12/2026): a glowing drinks machine, a lamp post, a lit sign board and a concrete road barrier. Cover and steps up
+   * on the street's pavements and road; none can be thrown.
+   */
+  'neon-vending': {
+    climbable: true,
+    label: 'Neon vending machine',
+    w: 0.9,
+    d: 0.75,
+    h: 1.9,
+    solid: true,
+    material: 'glass',
+    massKg: 250,
+    durability: 260,
+    movable: false,
+    throwable: false,
+  },
+  'street-lamp': {
+    label: 'Street lamp',
+    w: 0.3,
+    d: 0.3,
+    h: 3.8,
+    solid: true,
+    material: 'metal',
+    massKg: 180,
+    durability: null,
+    movable: false,
+    throwable: false,
+  },
+  'sign-stand': {
+    label: 'Lit sign board',
+    w: 0.9,
+    d: 0.3,
+    h: 1.25,
+    solid: true,
+    material: 'metal',
+    massKg: 30,
+    durability: 70,
+    movable: true,
+    throwable: false,
+  },
+  'road-barrier': {
+    climbable: true,
+    label: 'Road barrier',
+    w: 1.8,
+    d: 0.5,
+    h: 0.8,
+    solid: true,
+    material: 'stone',
+    massKg: 420,
+    durability: 420,
+    movable: false,
+    throwable: false,
+  },
+  /**
    * The Tutorial Zone's training kit (owner, 18/12/2026: "blocks and pillars that look like the flooring theme for throwing"). The pillar and the big block are
    * the slate concrete of the zone's floor with its yellow safety paint; only the strongest lifters (and Psion's Toss) can carry them. The foam block and the
    * sandbag are light enough for anyone to throw.

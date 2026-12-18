@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { ARENA_LABELS, ARENA_SHOWN } from '../../../src/data/arenas/arena-flags';
+import { TOKYO_STREETS as T, TOKYO_ROAD_NORTH_M, TOKYO_ROAD_SOUTH_M } from '../../../src/data/arenas/tokyo-streets';
+import { AMBIENCES } from '../../../src/data/audio/ambiences';
+import { footprint, kindOf } from '../../../src/data/objects/props';
+
+describe('Tokyo Streets (owner, 18/12/2026)', () => {
+  it('is the arena called TOKYO STREETS, a neon night street with its own rain ambience', () => {
+    expect(T.name).toBe('Tokyo Streets');
+    expect(T.look.neonStreet).toBe(true);
+    expect(AMBIENCES[T.ambience!]).toBeDefined();
+    expect(ARENA_SHOWN['tokyo-streets']).toBe(1);
+    expect(ARENA_LABELS['tokyo-streets']).toBe('Tokyo Streets');
+  });
+
+  it('keeps every prop inside the street, off the starts and off the middle of the road', () => {
+    const boxes = T.props.map((p) => {
+      const { w, d } = footprint(p);
+      return { p, f: { x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - d / 2, y1: p.y + d / 2 } };
+    });
+    for (const { p, f } of boxes) {
+      expect(f.x0, p.kind).toBeGreaterThanOrEqual(0);
+      expect(f.y0, p.kind).toBeGreaterThanOrEqual(0);
+      expect(f.x1, p.kind).toBeLessThanOrEqual(T.widthM);
+      expect(f.y1, p.kind).toBeLessThanOrEqual(T.heightM);
+      for (const s of [T.playerStart, T.dummyStart]) {
+        const near = s.x > f.x0 - 2.4 && s.x < f.x1 + 2.4 && s.y > f.y0 - 2.4 && s.y < f.y1 + 2.4;
+        expect(near, `${p.kind} at ${p.x},${p.y} crowds a start`).toBe(false);
+      }
+      // The fighting lane down the middle of the road stays open.
+      expect(f.y1 < 7.4 || f.y0 > 12.6 || !kindOf(p.kind).solid, `${p.kind} at ${p.x},${p.y} blocks the lane`).toBe(
+        true,
+      );
+    }
+  });
+
+  it('puts solid cover on both pavements and at the road edges, and every kind in the street collides', () => {
+    const solid = T.props.filter((p) => kindOf(p.kind).solid);
+    expect(solid).toHaveLength(T.props.length);
+    expect(T.props.filter((p) => p.y < TOKYO_ROAD_NORTH_M).length).toBeGreaterThanOrEqual(6);
+    expect(T.props.filter((p) => p.y > TOKYO_ROAD_SOUTH_M).length).toBeGreaterThanOrEqual(6);
+    expect(T.props.filter((p) => p.kind === 'road-barrier').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('starts the two fighters on the open road, ten metres apart', () => {
+    for (const s of [T.playerStart, T.dummyStart]) {
+      expect(s.y).toBeGreaterThan(TOKYO_ROAD_NORTH_M + 3);
+      expect(s.y).toBeLessThan(TOKYO_ROAD_SOUTH_M - 3);
+    }
+    expect(Math.hypot(T.dummyStart.x - T.playerStart.x, T.dummyStart.y - T.playerStart.y)).toBeGreaterThanOrEqual(9);
+  });
+});

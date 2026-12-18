@@ -5455,6 +5455,7 @@ export class FightArenaScene implements ArenaScene {
     }
     this.renderProps();
     this.renderWalls();
+    this.view.update?.(frameDtS);
     this.renderFireLight();
     this.renderAbilityFx(frameDtS);
     // Walls behind a fighter never fade and stay behind them in depth; only walls in front fade (shared rules).

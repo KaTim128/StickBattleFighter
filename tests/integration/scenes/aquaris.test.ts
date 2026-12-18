@@ -13,7 +13,12 @@ import { initPhysics } from '../../../src/physics/physics-world';
 const STEP = 1 / 60;
 
 /** Aquaris in the real fight scene against a chosen opponent (rendered every frame so the water drawing runs too). */
-async function setup(opponent = 'training-dummy', gap = 6, y = 13, props: typeof TRAINING_YARD.props = TRAINING_YARD.props) {
+async function setup(
+  opponent = 'training-dummy',
+  gap = 6,
+  y = 13,
+  props: typeof TRAINING_YARD.props = TRAINING_YARD.props,
+) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
     { ...TRAINING_YARD, props, playerStart: { x: 10, y }, dummyStart: { x: 10 + gap, y } },
@@ -324,7 +329,9 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
     });
 
     it('still hits a foe the pillar does not shadow (off to the side of it)', async () => {
-      const { foe, run, release, hpLost, scenes } = await setup('training-dummy', 7, 13, [{ kind: 'training-pillar', x: 14, y: 10 }]);
+      const { foe, run, release, hpLost, scenes } = await setup('training-dummy', 7, 13, [
+        { kind: 'training-pillar', x: 14, y: 10 },
+      ]);
       release(KIT.ult, { x: foe.x, y: foe.y });
       run(1.5);
       expect(hpLost()).toBeGreaterThan(0);
@@ -337,9 +344,9 @@ describe('Aquaris (owner, 16/12/2026): the water martial artist', () => {
       run(0.3);
       const x0 = foe.x;
       const real = abilities.fighters.bind(abilities);
-      const spy = vi.spyOn(abilities, 'fighters').mockImplementation(() =>
-        real().map((t) => ({ ...t, dodging: t.id === foe.name })),
-      );
+      const spy = vi
+        .spyOn(abilities, 'fighters')
+        .mockImplementation(() => real().map((t) => ({ ...t, dodging: t.id === foe.name })));
       run(0.5);
       spy.mockRestore();
       expect(hpLost()).toBe(0);

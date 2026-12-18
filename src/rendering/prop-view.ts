@@ -1033,6 +1033,77 @@ function drawKind(
       g.circle(c.x, c.y, 0.07).stroke({ width: 0.02, color: 0xf2f5fa, alpha: 0.8 });
       break;
     }
+    case 'neon-vending': {
+      // A dark cabinet with a glowing front: a violet sign strip on top, lit rows of drinks behind glass and a pink edge light.
+      isoBlock(g, x0, y0, x1, y1, 0, h, { colour: 0x1c1830 });
+      const f = face.left(y1);
+      faceQuad(g, f, x0 - 0.04, h - 0.3, x1 + 0.04, h - 0.04).fill({ color: 0xb06bff, alpha: 0.22 });
+      faceQuad(g, f, x0 + 0.04, h - 0.26, x1 - 0.04, h - 0.08).fill(0xe3c9ff);
+      faceQuad(g, f, x0 + 0.06, 0.42, x0 + w * 0.7, h - 0.38).fill(0xfff1d8);
+      const cans = [0xff5a8a, 0x5ac8ff, 0xffd24a, 0x7be0a0, 0xc79bff];
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 4; c++) {
+          const u = x0 + 0.1 + c * ((w * 0.7 - 0.12) / 4);
+          const v = 0.48 + r * ((h - 0.92) / 5);
+          faceQuad(g, f, u, v, u + 0.1, v + 0.2).fill(cans[(r * 2 + c) % cans.length]!);
+        }
+      }
+      faceQuad(g, f, x1 - w * 0.22, 1.0, x1 - 0.06, 1.5).fill(0x30294a);
+      faceQuad(g, f, x1 - w * 0.2, 1.05, x1 - 0.08, 1.12).fill(0x7be0a0);
+      faceQuad(g, f, x0 + 0.06, 0.16, x0 + w * 0.7, 0.34).fill(0x0c0a18);
+      faceQuad(g, f, x1 - 0.05, 0.1, x1 - 0.02, h - 0.1).fill({ color: 0xff5ab4, alpha: 0.9 });
+      // The glow it throws on the ground and the air in front of it.
+      const base = iso((x0 + x1) / 2, y1 + 0.2, 0);
+      g.ellipse(base.x, base.y, 0.95, 0.42).fill({ color: 0xc58bff, alpha: 0.14 });
+      g.ellipse(base.x, base.y, 0.55, 0.24).fill({ color: 0xffe6ff, alpha: 0.12 });
+      break;
+    }
+    case 'street-lamp': {
+      // A slim black post on a round foot, curving over into a lamp head that throws a warm pool of light.
+      isoBlock(g, x0 - 0.08, y0 - 0.08, x1 + 0.08, y1 + 0.08, 0, 0.22, { colour: 0x2a2a36 });
+      isoBlock(g, -0.05, -0.05, 0.05, 0.05, 0.22, h - 0.2, { colour: 0x14141c });
+      isoBlock(g, -0.05, -0.05, 0.42, 0.05, h - 0.26, h - 0.16, { colour: 0x14141c });
+      const head = iso(0.38, 0, h - 0.3);
+      g.circle(head.x, head.y, 0.55).fill({ color: 0xffb36b, alpha: 0.08 });
+      g.circle(head.x, head.y, 0.32).fill({ color: 0xffc98a, alpha: 0.16 });
+      g.ellipse(head.x, head.y, 0.17, 0.08).fill(0xfff0d0);
+      const pool = iso(0.38, 0, 0);
+      g.ellipse(pool.x, pool.y, 1.5, 0.7).fill({ color: 0xffb36b, alpha: 0.09 });
+      g.ellipse(pool.x, pool.y, 0.8, 0.36).fill({ color: 0xffd9a8, alpha: 0.1 });
+      break;
+    }
+    case 'sign-stand': {
+      // An A-frame board with a lit panel and pink edge tubes: a bar or noodle shop's pavement sign.
+      isoBlock(g, x0, y0, x1, y1, 0, h, { colour: 0x16121f });
+      const f = face.left(y1);
+      faceQuad(g, f, x0 - 0.04, 0.1, x1 + 0.04, h - 0.06).fill({ color: 0xff5ab4, alpha: 0.2 });
+      faceQuad(g, f, x0 + 0.05, 0.18, x1 - 0.05, h - 0.12).fill(0x2b1a4a);
+      faceQuad(g, f, x0 + 0.08, h - 0.2, x1 - 0.08, h - 0.15).fill(0xff8ad0);
+      faceQuad(g, f, x0 + 0.08, 0.2, x1 - 0.08, 0.25).fill(0x7be0ff);
+      for (let k = 0; k < 4; k++) {
+        const u0 = x0 + 0.12 + k * ((w - 0.3) / 4);
+        faceQuad(g, f, u0, 0.38 + (k % 2) * 0.12, u0 + 0.1, 0.72).fill({
+          color: k % 2 ? 0xffe27a : 0xff9ad8,
+          alpha: 0.95,
+        });
+      }
+      break;
+    }
+    case 'road-barrier': {
+      // A concrete jersey barrier with a sloped foot, a red and white reflector band and a small amber light.
+      isoBlock(g, x0, y0, x1, y1, 0, 0.3, { colour: 0x6c6a78 });
+      isoBlock(g, x0 + 0.06, y0 + 0.06, x1 - 0.06, y1 - 0.06, 0.3, h, { colour: 0x7c7a88 });
+      const f = face.left(y1 - 0.06);
+      for (let u = x0 + 0.1; u < x1 - 0.3; u += 0.4) {
+        faceQuad(g, f, u, 0.42, u + 0.2, 0.62).fill(0xd8d6e0);
+        faceQuad(g, f, u + 0.2, 0.42, u + 0.4, 0.62).fill(0xc2394a);
+      }
+      speckle(g, f, x0, 0.05, x1, h - 0.02, 40, 1210, 0x4a4856, 0xb6b4c2);
+      const lamp = iso(x0 + 0.2, y0 + 0.2, h + 0.04);
+      g.circle(lamp.x, lamp.y, 0.14).fill({ color: 0xffb04a, alpha: 0.25 });
+      g.circle(lamp.x, lamp.y, 0.05).fill(0xffd28a);
+      break;
+    }
     case 'sandbag': {
       // A filled canvas bag: a soft body, a stitched seam round its middle and a tied end.
       isoBlock(g, x0 + 0.02, y0 + 0.02, x1 - 0.02, y1 - 0.02, 0, h, { colour: 0xb39b67, edge: 0.18 });

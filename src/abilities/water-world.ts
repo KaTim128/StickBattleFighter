@@ -536,7 +536,14 @@ export class WaterWorld {
     const tick = t.tickLeftS <= 0;
     if (tick) t.tickLeftS += d.tickS;
     for (const f of host.fighters()) {
-      if (!f.hittable || this.friendly(f, t.casterId, host) || f.dodging || !this.inside(t, f) || this.shielded(t, f, host)) continue;
+      if (
+        !f.hittable ||
+        this.friendly(f, t.casterId, host) ||
+        f.dodging ||
+        !this.inside(t, f) ||
+        this.shielded(t, f, host)
+      )
+        continue;
       now.add(f.id);
       if (tick && !end) this.hit(host, t.casterId, f.id, t.def.payload, t.dir, t.def.look?.hitFlash, t.def.id, t.def);
       if (!end) host.drive(f.id, { x: t.dir.x * d.carryMps, y: t.dir.y * d.carryMps }, 0);

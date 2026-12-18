@@ -10,6 +10,7 @@ import { drawPrism } from './prism';
 import { FLOOR_MATRIX, iso } from './projection';
 import { buildPropView, propFootOffset } from './prop-view';
 import { buildSkyline } from './skyline-view';
+import { buildTokyo } from './tokyo-view';
 import type { WallRect } from './wall-occlusion';
 import { YSortLayer } from './y-sort-layer';
 
@@ -32,6 +33,8 @@ export interface ArenaView {
   readonly occluderRects: readonly (WallRect | null)[];
   /** How tall each occluder's wall is, metres (the reach it can hide someone over). */
   readonly occluderHeights: readonly number[];
+  /** Moves what animates on its own (Tokyo Streets' rain, ripples and flickering signs) by the real frame time; absent for arenas with nothing moving. */
+  readonly update?: (dtS: number) => void;
   destroy(): void;
 }
 
@@ -336,6 +339,10 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   // A daytime sky and city behind everything (cosmetic only).
   if (look.daylight) world.addChildAt(buildSkyline(arena), 0);
 
+  // Tokyo Streets (owner, 18/12/2026): a night city behind the walls, lit shopfronts on them, a wet road and rain.
+  const tokyo = look.neonStreet ? buildTokyo(arena) : null;
+  if (tokyo) world.addChildAt(tokyo.backdrop, 0);
+
   // The base floor (skipped when a floor zone already covers the whole room: no double overdraw).
   const covered = (arena.floorZones ?? []).some((z) => !z.polygon && z.x0 <= 0 && z.y0 <= 0 && z.x1 >= w && z.y1 >= h);
   // (The Colosseum's sandy ground reaches right under its wall, so the dark square box floor would only show as dark corners.)
@@ -418,6 +425,8 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   // The Colosseum's own dressing: sand, dust and cracks on the stone (its walls follow below).
   const colosseum = arena.round ? buildColosseum(arena.round) : null;
   if (colosseum) floorLayer.addChild(colosseum.floor);
+
+  if (tokyo) floorLayer.addChild(tokyo.floor);
 
   // Rugs and other floor decals lie under everything that stands.
   for (const p of arena.props) if (kindOf(p.kind).decal) floorLayer.addChild(buildPropView(p));
@@ -559,6 +568,8 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     isoBlock(frontRise, w, -t, w + t, h, TALL_WALL_M - FRONT_RAIL_M, TALL_WALL_M, rail);
   }
 
+  if (tokyo) world.addChildAt(tokyo.facades, world.getChildIndex(backRise) + 1);
+
   // A Graphics cannot hold children, so the Colosseum's wall layers sit in the world beside the others.
   if (colosseum) world.addChildAt(colosseum.back, world.getChildIndex(backRise) + 1);
 
@@ -567,6 +578,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   world.addChild(front); // the low front ledges draw over everything standing inside the room
   if (colosseum) world.addChild(colosseum.front);
   world.addChild(frontRise);
+  if (tokyo) world.addChild(tokyo.rain); // the rain falls over everything in the street
   const props = new Map<number, Container>();
   arena.props.forEach((p, i) => {
     if (kindOf(p.kind).decal) return;
@@ -639,6 +651,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     occluders,
     occluderRects,
     occluderHeights,
+    ...(tokyo ? { update: tokyo.update } : {}),
     destroy() {
       for (const d of doors.values()) d.destroy();
       actors.destroy();

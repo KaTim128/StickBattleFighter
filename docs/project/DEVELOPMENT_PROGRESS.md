@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 18/12/2026: Tokyo Streets and Ocean's Wrath cover (TD-314, TD-313, protocol 75)
+- **Done:** Aquaris's ultimate is shadowed by pillars, tall objects and other furniture and slipped by a dodge. New arena TOKYO STREETS (wet neon road with reflections, puddles and ripples, lit Japanese shopfronts and signs, night city, rain, flicker, four new solid prop kinds, rain ambience), selectable everywhere arenas are listed, hideable by the administrator. Files: `water-world.ts`, `ability-world.ts`, `scene-abilities.ts`, `aquaris.ts`, `tokyo-streets.ts`, `tokyo-facades.ts`, `tokyo-view.ts`, `arena-view.ts`, `props.ts`, `prop-view.ts`, `ambiences.ts`, `arena-flags.ts`, `bootstrap.ts`, `fight-arena-scene.ts`, `version.ts`. Tests: `aquaris.test.ts` (+3), `tokyo-streets` unit (4) and scene (3).
+- Not checked: phones and real GPUs; Tokyo Streets online; an arena thumbnail (no arena picker has one).
+
 ## Batch 18/12/2026: 4 vs 4 performance (TD-312, protocol 74)
 - **Done:** nav map rebuilt on the fight clock instead of once per AI fighter (`refreshNav`), wall fader samples bodies only when needed, empty Graphics no longer cleared each frame (`graphics-wipe.ts`), particle free-slot cursor and in-place ember fill. Server tick p95 6.99 → 3.20 ms, client step p95 4.3 → 0.92 ms, heap flat over 3 minutes. Files: `fight-arena-scene.ts`, `occlusion-fader.ts`, `graphics-wipe.ts`, `stickman-view.ts`, `fighter-bars.ts`, `ability-vfx.ts`, `version.ts`. Tests: `crowd-nav.test.ts`, `occlusion-fader.test.ts` (+1), `graphics-wipe.test.ts`; probes `crowd-perf` and `redraw-audit`.
 - Not checked: real phones or GPUs (headless frame rates are software WebGL); two real players online.

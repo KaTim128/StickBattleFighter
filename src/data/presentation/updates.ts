@@ -15,6 +15,21 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-18-tokyo-streets',
+    date: '18/12/2026',
+    title: 'New arena: Tokyo Streets',
+    items: [
+      'Fight on a neon Tokyo street at midnight in the rain, with lit shopfronts, glowing signs and a wet road that reflects the purple and pink lights.',
+      'Vending machines, lamp posts, sign boards and road barriers give you cover and block the way.',
+    ],
+  },
+  {
+    id: '2026-12-18-ocean-cover',
+    date: '18/12/2026',
+    title: "Ocean's Wrath can be avoided",
+    items: ["Hide behind a pillar, a tall object or any furniture, or dodge, and Aquaris's great wave misses you."],
+  },
+  {
     id: '2026-12-18-4v4-performance',
     date: '18/12/2026',
     title: 'Smoother 4 vs 4',

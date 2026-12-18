@@ -50,6 +50,11 @@ export interface ArenaLayout {
     readonly daylight?: boolean;
     /** The floor that carries on beyond the arena over the whole view (owner, 02/12/2026): sky round the Office tower, or sand round the Colosseum. */
     readonly ground?: 'sky' | 'sand';
+    /**
+     * A neon night street in light rain (Tokyo Streets, owner, 18/12/2026): lit Japanese shopfronts and signs along the back walls, a wet reflective road, puddles
+     * with ripples, falling rain and a dark city beyond. Drawn and animated by `src/rendering/tokyo-view.ts`; purely visual.
+     */
+    readonly neonStreet?: boolean;
   };
   /**
    * Full-height glass on the back (north and west) outer walls: floor-to-ceiling panes in slim frames over the low rim, with solid cream

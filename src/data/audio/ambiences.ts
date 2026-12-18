@@ -161,7 +161,51 @@ const HOUSE_NIGHT: AmbienceDef = {
   ],
 };
 
+/**
+ * TOKYO STREETS (owner, 18/12/2026): a quiet midnight street in light rain: a soft steady hiss of rain on tarmac, a lower wash of distant city, now and then a
+ * swell as the shower thickens, the faint buzz of neon signs and the odd electrical tick. No people, traffic or music.
+ */
+const TOKYO_RAIN: AmbienceDef = {
+  id: 'tokyo-rain',
+  title: 'Tokyo street in the rain',
+  level: 0.85,
+  reverb: { seconds: 1.6, wet: 0.28 },
+  beds: [
+    {
+      kind: 'noise',
+      colour: 'white',
+      filter: 'highpass',
+      freqHz: 3200,
+      gain: 0.07,
+      swell: { everyS: [8, 16], depth: 0.35 },
+    },
+    {
+      kind: 'noise',
+      colour: 'pink',
+      filter: 'bandpass',
+      freqHz: 1500,
+      q: 0.5,
+      gain: 0.1,
+      swell: { everyS: [10, 20], depth: 0.3 },
+    },
+    {
+      kind: 'noise',
+      colour: 'brown',
+      filter: 'lowpass',
+      freqHz: 260,
+      gain: 0.14,
+      swell: { everyS: [12, 24], depth: 0.25 },
+    },
+    { kind: 'hum', freqsHz: [100, 200, 300], gain: 0.012 },
+  ],
+  events: [
+    { id: 'tick', everyS: [6, 16], gain: 0.2 },
+    { id: 'flicker', everyS: [14, 32], gain: 0.22 },
+  ],
+};
+
 export const AMBIENCES: Readonly<Record<string, AmbienceDef>> = {
+  [TOKYO_RAIN.id]: TOKYO_RAIN,
   [OFFICE_EMPTY.id]: OFFICE_EMPTY,
   [HOUSE_NIGHT.id]: HOUSE_NIGHT,
 };

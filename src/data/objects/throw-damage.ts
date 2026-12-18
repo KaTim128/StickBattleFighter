@@ -124,6 +124,10 @@ export const THROW_PROPS: Record<string, ThrowPropDef> = {
   sandbag: { category: 'small', base: 28, min: 22, max: 30 }, // Sandbag, 14 kg
   barrel: { category: 'medium', base: 125, min: 100, max: 150 }, // Barrel, 32 kg
   amphora: { category: 'small', base: 30, min: 24, max: 30 }, // Amphora, 9 kg
+  'neon-vending': { category: 'big', base: 193, min: 170, max: 241 }, // Neon vending machine, 250 kg
+  'street-lamp': { category: 'big', base: 185, min: 170, max: 231 }, // Street lamp, 180 kg
+  'sign-stand': { category: 'medium', base: 122, min: 100, max: 150 }, // A-frame sign, 30 kg
+  'road-barrier': { category: 'big', base: 206, min: 170, max: 250 }, // Road barrier, 420 kg
   platform: { category: 'big', base: 170, min: 170, max: 170 }, // Parkour pad: fixed to the floor, never thrown
 };
 

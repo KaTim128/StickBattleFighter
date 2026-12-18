@@ -47,6 +47,7 @@ import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { GREYBOX_COLOURS } from '../data/arenas/greybox-arena';
 import { OFFICE } from '../data/arenas/office';
+import { TOKYO_STREETS } from '../data/arenas/tokyo-streets';
 import { TUTORIAL_ZONE } from '../data/arenas/tutorial-zone';
 import { AMBIENCES } from '../data/audio/ambiences';
 import { BATTLE_MUSIC, COUNTDOWN_WORD_SLICES, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CLICK } from '../data/audio/music';
@@ -281,6 +282,7 @@ const MENU_ARENAS = [
   { id: 'office', name: 'Office' },
   { id: 'training-yard', name: 'Tutorial Zone' },
   { id: 'house', name: 'The House' },
+  { id: 'tokyo-streets', name: 'Tokyo Streets' },
 ] as const;
 
 /** Playable fighters for the main menu: every built-in fighter made from a template. */
@@ -516,7 +518,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
                     ? HOUSE_FIGHT
                     : sceneName === 'colosseum'
                       ? COLOSSEUM
-                      : OFFICE,
+                      : sceneName === 'tokyo-streets'
+                        ? TOKYO_STREETS
+                        : OFFICE,
               params.get('playerAt'),
               params.get('dummyAt'),
             ),
