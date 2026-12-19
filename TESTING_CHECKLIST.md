@@ -1195,3 +1195,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Boulder Snare: one boulder is drawn behind the trapped fighter and one in front, overlapping the legs, whichever way they face. Automated: `ground-snare-depth.test.ts`.
 - [ ] Boulder Snare: when it traps a foe, mounds and stone fingers wrap round their legs (near ones in front, far ones behind); loose furniture in the circle slides out to both sides as the ground erupts. Automated: `quarrion.test.ts` (furniture slide).
 - [ ] Boulder Snare: light furniture under a rising boulder breaks; heavy furniture does not. Automated: `quarrion.test.ts`.
+- [ ] Props in every arena show panel seams and trim like the barrels; Tokyo lamp arms hang over the road from both pavements. Automated: `prop-finish.test.ts`.

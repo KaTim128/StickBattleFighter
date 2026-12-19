@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-19-prop-finish-lamps',
+    date: '19/12/2026',
+    title: 'Furniture finish and street lamps',
+    items: [
+      "Furniture and scenery in every arena now share the barrels' finish: panel seams, dark trim lines at the top and foot, and sheen on the lit edges.",
+      'Tokyo Streets lamp posts now reach over the road from both pavements, with their light pool and reflection under the lamp head.',
+    ],
+  },
+  {
     id: '2026-12-19-ground-snare-wrap',
     date: '19/12/2026',
     title: 'Ground Snare wraps its prey',

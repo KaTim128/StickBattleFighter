@@ -1,4 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
+import { TOKYO_ROAD_NORTH_M, TOKYO_ROAD_SOUTH_M } from '../data/arenas/tokyo-streets';
 import { footprint, kindOf, PROP_KINDS, type PropPlacement } from '../data/objects/props';
 import type { FurnitureDef } from '../modes/hide-seek/house-types';
 import { drawBarrel } from './barrel-view';
@@ -1056,12 +1057,16 @@ function drawKind(
       // A slim black post on a round foot, curving over into a lamp head that throws a warm pool of light.
       isoBlock(g, x0 - 0.08, y0 - 0.08, x1 + 0.08, y1 + 0.08, 0, 0.22, { colour: 0x2a2a36 });
       isoBlock(g, -0.05, -0.05, 0.05, 0.05, 0.22, h - 0.2, { colour: 0x14141c });
-      isoBlock(g, -0.05, -0.05, 0.42, 0.05, h - 0.26, h - 0.16, { colour: 0x14141c });
-      const head = iso(0.38, 0, h - 0.3);
+      // The arm reaches over the road, not along the pavement (owner, 19/12/2026): toward the middle of the street from whichever pavement the post stands on.
+      const toRoad = p.y < (TOKYO_ROAD_NORTH_M + TOKYO_ROAD_SOUTH_M) / 2 ? 1 : -1;
+      isoBlock(g, -0.05, toRoad > 0 ? -0.05 : -0.42, 0.05, toRoad > 0 ? 0.42 : 0.05, h - 0.26, h - 0.16, {
+        colour: 0x14141c,
+      });
+      const head = iso(0, toRoad * 0.38, h - 0.3);
       g.circle(head.x, head.y, 0.55).fill({ color: 0xffb36b, alpha: 0.08 });
       g.circle(head.x, head.y, 0.32).fill({ color: 0xffc98a, alpha: 0.16 });
       g.ellipse(head.x, head.y, 0.17, 0.08).fill(0xfff0d0);
-      const pool = iso(0.38, 0, 0);
+      const pool = iso(0, toRoad * 0.38, 0);
       g.ellipse(pool.x, pool.y, 1.5, 0.7).fill({ color: 0xffb36b, alpha: 0.09 });
       g.ellipse(pool.x, pool.y, 0.8, 0.36).fill({ color: 0xffd9a8, alpha: 0.1 });
       break;

@@ -179,8 +179,20 @@ export function buildTokyo(arena: ArenaLayout): TokyoView {
   };
   for (const rf of reflections) fromSign(rf);
   for (const p of arena.props) {
-    if (p.kind === 'street-lamp') addStreak(p.x + 0.1, p.x + 0.6, p.y + 0.2, p.y + 6.5, 0xffb36b, 0.8, 'y', null);
-    else if (p.kind === 'neon-vending')
+    if (p.kind === 'street-lamp') {
+      // The lamp hangs over the road, so its streak runs out across the road from its own pavement.
+      const south = p.y > (TOKYO_ROAD_NORTH_M + TOKYO_ROAD_SOUTH_M) / 2;
+      addStreak(
+        p.x - 0.2,
+        p.x + 0.3,
+        south ? p.y - 6.5 : p.y + 0.2,
+        south ? p.y - 0.2 : p.y + 6.5,
+        0xffb36b,
+        0.8,
+        'y',
+        null,
+      );
+    } else if (p.kind === 'neon-vending')
       addStreak(p.x - 0.4, p.x + 0.4, p.y + 0.3, p.y + 3.8, NEON.violet, 0.7, 'y', null);
     else if (p.kind === 'sign-stand') addStreak(p.x - 0.3, p.x + 0.3, p.y + 0.2, p.y + 3, NEON.pink, 0.5, 'y', null);
   }

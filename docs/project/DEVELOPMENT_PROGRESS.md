@@ -1736,3 +1736,7 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 ### 19/12/2026: Ground Snare far boulder draws in front of furniture behind it (presentation only)
 - Done: the far boulder (and far half of the wrap) now sorts a hair behind the trapped fighter instead of at its own, further-back floor spot, so tall furniture behind it (shelf, vending machine, cubicle panel) no longer hides it; the near boulder still sorts just in front of the fighter. `SNARE_FRONT_BIAS` is now 0.02 and biases are computed from the fighter's depth.
 - Tests: `ground-snare-depth.test.ts` rewritten around effective depth; browser check in the Office (far boulder now over the cubicle panel behind it). Not checked on the exact shelf and vending machine spot in the report, nor on a phone.
+
+### 19/12/2026: Shared prop finish and Tokyo lamp direction (presentation only, no protocol change)
+- Done: `isoBlock` surfaces now add barrel-style panel seams, dark trim lines at head and foot of each side, for every material except glass, plants and paper (small blocks stay clean). Tokyo street lamps: arm, head, light pool and reflection streak face the road from whichever pavement they stand on.
+- Tests: `tests/unit/rendering/prop-finish.test.ts`. Browser check (desktop) of Office and Tokyo; Colosseum and Training Yard use the same shared code but were only looked at before the change. Not checked on a phone.

@@ -159,6 +159,25 @@ function surface(g: Graphics, x0: number, y0: number, x1: number, y1: number, z0
       .moveTo(p.x, p.y)
       .lineTo(q.x, q.y)
       .stroke({ width, color: colour, alpha: alpha * a, cap: 'round' });
+  // Shared finish (owner 19/12/2026: every prop looks like the barrels): panel seams like stave joints,
+  // a dark trim line at the foot and head of each side, and a soft sheen on the lit edge.
+  if (h > 0.2) {
+    const seams = Math.max(0, Math.min(6, Math.round(w / 0.24) - 1));
+    for (let i = 1; i <= seams; i++) {
+      const x = x0 + (w * i) / (seams + 1);
+      line(pt(x, y1, z0 + 0.03), pt(x, y1, z1 - 0.03), 0.008, 0x000000, 0.2);
+      line(pt(x + 0.012, y1, z0 + 0.03), pt(x + 0.012, y1, z1 - 0.03), 0.005, 0xffffff, 0.08);
+    }
+    const dseams = Math.max(0, Math.min(4, Math.round(d / 0.24) - 1));
+    for (let i = 1; i <= dseams; i++) {
+      const y = y0 + (d * i) / (dseams + 1);
+      line(pt(x1, y, z0 + 0.03), pt(x1, y, z1 - 0.03), 0.008, 0x000000, 0.16);
+    }
+    for (const zt of [z0 + 0.035, z1 - 0.035]) {
+      line(pt(x0, y1, zt), pt(x1, y1, zt), 0.012, 0x000000, 0.22);
+      line(pt(x1, y0, zt), pt(x1, y1, zt), 0.01, 0x000000, 0.18);
+    }
+  }
   if (m === 'wood') {
     // Grain running along each face, gently wavy, with the odd knot.
     const rows = Math.max(2, Math.round(h / 0.09));
