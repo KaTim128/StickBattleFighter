@@ -25,6 +25,8 @@ export const SNARE_HALF_D_M = 0.5;
 export const SNARE_HALF_W_M = 1.1;
 export const SNARE_CLOSED_M = 1.05;
 const SNARE_PULL_MPS = 12;
+/** How fast loose furniture slides out of a Ground Snare's circle while the ground erupts. */
+const SNARE_SWEEP_MPS = 2.6;
 export const ROCK_BURST_S = 0.35;
 /** How long a pillar or fist stays up before it sinks again. */
 export const PILLAR_STAND_S = 0.7;
@@ -942,6 +944,7 @@ export class StoneWorld {
     const d = h.spec;
     h.ageS += dtS;
     h.phaseS += dtS;
+    if (h.phase === 'warn' || h.phase === 'close') this.sweepFurniture(h, host);
     if (h.phase === 'warn' && h.phaseS >= d.warnS) {
       h.phase = 'close';
       h.phaseS = 0;
@@ -1028,6 +1031,21 @@ export class StoneWorld {
       }
     } else if (h.phase === 'break' && h.phaseS >= CRUMBLE_S) return true;
     return false;
+  }
+
+  /**
+   * Owner, 19/12/2026: as the ground erupts, loose furniture in the affected circle slides out to both sides, each piece away from the middle along the line the
+   * boulders close on, so the earth seems to heave it aside. Heavy or fixed furniture stays (the host decides); fighters are not touched here.
+   */
+  private sweepFurniture(h: StoneHands, host: AbilityHost): void {
+    const R = h.spec.radiusM;
+    const angleRad = Math.atan2(h.axisY, h.axisX);
+    for (const side of [-1, 1])
+      host.shove?.(
+        { x: h.x + h.axisX * side * R * 0.5, y: h.y + h.axisY * side * R * 0.5, halfD: R * 0.5, halfW: R, angleRad },
+        { x: h.axisX * side, y: h.axisY * side },
+        SNARE_SWEEP_MPS,
+      );
   }
 
   /** Carry a caught body to the centre between the boulders in `inS` seconds (at a capped speed). */

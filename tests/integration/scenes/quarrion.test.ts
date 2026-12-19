@@ -395,6 +395,32 @@ describe('Brock (owner, 11/12/2026): the earthbender', () => {
       scenes.clear();
     });
 
+    it('loose furniture inside the circle slides out to both sides as the ground erupts (owner, 19/12/2026)', async () => {
+      // Brock stands left of the foe on one row, so the boulders close along the column through the foe: one chair-sized crate each side of him.
+      const arena: Partial<ArenaLayout> = {
+        props: [
+          { kind: 'crate', x: 16, y: 12.3 },
+          { kind: 'crate', x: 16, y: 13.7 },
+        ],
+      };
+      const { run, stone, foe, release, scenes, scene } = await setup('training-dummy', 6, 13, arena);
+      const crates = () => scene.props!.props.filter((p) => p.placement.kind === 'crate');
+      const before = crates().map((c) => ({ x: c.pose.x, y: c.pose.y }));
+      release(KIT.a5!, { x: foe.x, y: foe.y });
+      run(0.5);
+      const h = stone.hands[0]!;
+      run(1.0);
+      const after = crates().map((c) => ({ x: c.pose.x, y: c.pose.y }));
+      // Each piece moved away from the middle along the closing axis, the two in opposite directions.
+      const along = (p: { x: number; y: number }, q: { x: number; y: number }) =>
+        (p.x - q.x) * h.axisX + (p.y - q.y) * h.axisY;
+      const [a, b] = [along(after[0]!, before[0]!), along(after[1]!, before[1]!)];
+      expect(Math.abs(a)).toBeGreaterThan(0.3);
+      expect(Math.abs(b)).toBeGreaterThan(0.3);
+      expect(Math.sign(a)).toBe(-Math.sign(b));
+      scenes.clear();
+    });
+
     it('the two boulders stand on opposite sides of the spot (across the line from Brock), and the caught foe is drawn to the middle between them', async () => {
       const { run, stone, foe, me, release, scenes } = await setup('training-dummy', 6);
       release(KIT.a5!, { x: foe.x, y: foe.y });

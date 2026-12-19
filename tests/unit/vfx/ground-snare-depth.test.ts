@@ -35,8 +35,16 @@ describe('Ground Snare layering', () => {
     [-0.7071, 0.7071],
     [0, -1],
   ])('puts the nearer boulder in front and the farther behind (axis %f, %f)', (ax, ay) => {
-    const spots = snareLayers(ax, ay);
-    expect(spots).toHaveLength(2);
+    // The first two layers are the boulders; the wrap round the feet follows (a front and a back layer at the centre).
+    const all = snareLayers(ax, ay);
+    expect(all).toHaveLength(4);
+    const spots = all.slice(0, 2);
+    expect(
+      all
+        .slice(2)
+        .map((w) => Math.sign(w.bias))
+        .sort(),
+    ).toEqual([-1, 1]);
     const [a, b] = spots as [Spot, Spot];
     expect(Math.sign(a.bias)).toBe(-Math.sign(b.bias));
     const front = a.bias > 0 ? a : b;
@@ -45,7 +53,7 @@ describe('Ground Snare layering', () => {
   });
 
   it('draws each boulder in its own layer at its own spot, on opposite sides of the centre', () => {
-    const [a, b] = snareLayers(0, 1) as [Spot, Spot];
+    const [a, b] = snareLayers(0, 1).slice(0, 2) as [Spot, Spot];
     expect(a.y + b.y).toBeCloseTo(20);
     expect(a.y).not.toBeCloseTo(b.y);
   });

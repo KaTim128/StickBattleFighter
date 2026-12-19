@@ -739,6 +739,46 @@ function drawFist(f: Graphics, P: Project, layer: StoneLayer, fist: StoneFist, t
 /** How far the nearer boulder of a Ground Snare is pushed in front of the fighter's depth (the other the same amount behind it). */
 const SNARE_FRONT_BIAS = 0.35;
 
+/** A low mound of earth and stone (a dome of a few facets) rising from the floor at (x, y): the ground heaving up round a trapped fighter. */
+function mound(g: Graphics, P: Project, x: number, y: number, r: number, h: number, seed: number): void {
+  const n = 7;
+  const ring = (z: number, k: number): Point[] =>
+    Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2 + seed;
+      const jag = 0.8 + 0.35 * Math.abs(Math.sin(seed * 5 + i * 2.3));
+      return P(x + Math.cos(a) * r * k * jag, y + Math.sin(a) * r * k * jag, z);
+    });
+  const base = ring(0, 1);
+  const top = ring(h, 0.45);
+  g.poly(base.flatMap((p) => [p.x, p.y])).fill({ color: DARK, alpha: 0.9 });
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    g.poly([base[i]!, base[j]!, top[j]!, top[i]!].flatMap((p) => [p.x, p.y]))
+      .fill({ color: i % 2 ? SIDE_A : SIDE_B })
+      .stroke({ width: 0.02, color: OUTLINE, alpha: 0.7 });
+  }
+  g.poly(top.flatMap((p) => [p.x, p.y])).fill({ color: TOP });
+}
+
+/** A stone finger rising from a boulder and curling in toward the trapped fighter: wide at the root, a point at the tip, kept low so it hugs the legs. */
+function finger(g: Graphics, P: Project, from: Point, to: Point, rootH: number, tipH: number, wide: number): void {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const sx = (-dy / len) * wide;
+  const sy = (dx / len) * wide;
+  const root0 = P(from.x - sx, from.y - sy, 0);
+  const root1 = P(from.x + sx, from.y + sy, 0);
+  const rootTop = P(from.x, from.y, rootH);
+  const mid = P((from.x + to.x) / 2, (from.y + to.y) / 2, (rootH + tipH) / 2 + 0.12);
+  const tip = P(to.x, to.y, tipH);
+  g.poly([root0, mid, tip, rootTop].flatMap((p) => [p.x, p.y])).fill({ color: SIDE_B });
+  g.poly([root1, mid, tip, rootTop].flatMap((p) => [p.x, p.y]))
+    .fill({ color: SIDE_A })
+    .stroke({ width: 0.02, color: OUTLINE, alpha: 0.7 });
+  g.poly([rootTop, mid, tip].flatMap((p) => [p.x, p.y])).fill({ color: TOP, alpha: 0.85 });
+}
+
 function drawHands(f: Graphics, P: Project, layer: StoneLayer, hd: StoneHands, t: number): void {
   const d = hd.spec;
   const R = d.radiusM;
@@ -780,6 +820,43 @@ function drawHands(f: Graphics, P: Project, layer: StoneLayer, hd: StoneHands, t
       Math.max(0.08, (hh * 0.8) / 1.3),
       31 + side,
     );
+  }
+  // Owner, 19/12/2026: once the boulders have closed on someone the earth wraps round them. A ring of mounds heaves up round the feet and each boulder curls
+  // two stone fingers in round the legs; whatever lies nearer the camera than the fighter is drawn in front of them, the rest behind, so they are enclosed.
+  const wrap = hd.phase === 'hold' ? 1 : hd.phase === 'close' ? clamp01((1 - open) * 1.2) : 0;
+  if (wrap > 0.02) {
+    const frontLayer = layer({ x: hd.x, y: hd.y }, SNARE_FRONT_BIAS);
+    const backLayer = layer({ x: hd.x, y: hd.y }, -SNARE_FRONT_BIAS);
+    const centreDepth = P(hd.x, hd.y, 0).y;
+    const lumps = 12;
+    for (let i = 0; i < lumps; i++) {
+      const a = (i / lumps) * Math.PI * 2 + 0.3;
+      const x = hd.x + Math.cos(a) * 0.62;
+      const y = hd.y + Math.sin(a) * 0.62;
+      const wob = 0.8 + 0.4 * Math.abs(Math.sin(i * 3.1));
+      mound(P(x, y, 0).y >= centreDepth ? frontLayer : backLayer, P, x, y, 0.2 * wob, 0.3 * wrap * wob, i * 1.7);
+    }
+    const across = { x: -axis.y, y: axis.x };
+    for (const side of [-1, 1]) {
+      const root = {
+        x: hd.x + axis.x * side * (SNARE_CLOSED_M - SNARE_HALF_D_M * 0.9),
+        y: hd.y + axis.y * side * (SNARE_CLOSED_M - SNARE_HALF_D_M * 0.9),
+      };
+      const mine = side === nearer ? frontLayer : backLayer;
+      for (const lateral of [-1, 1])
+        finger(
+          mine,
+          P,
+          { x: root.x + across.x * lateral * 0.5, y: root.y + across.y * lateral * 0.5 },
+          {
+            x: hd.x + across.x * lateral * 0.42 + axis.x * side * 0.16,
+            y: hd.y + across.y * lateral * 0.42 + axis.y * side * 0.16,
+          },
+          0.55 * wrap,
+          0.5 * wrap,
+          0.13,
+        );
+    }
   }
   if (broken > 0) {
     const g = layer({ x: hd.x, y: hd.y }, SNARE_FRONT_BIAS);

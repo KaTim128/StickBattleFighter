@@ -1724,3 +1724,7 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 ### 18/12/2026: Ground Snare layering (presentation only, no protocol change)
 - Done: the two boulders of Quarrion's Boulder Snare are separate depth-sorted solids at their own floor spots; the one nearer the camera is drawn in front of the trapped fighter (over the lower body), the other behind, for any facing (`stone-vfx.ts` `SNARE_FRONT_BIAS`). Hit area, timing and damage untouched.
 - Tests: `tests/unit/vfx/ground-snare-depth.test.ts`; browser check in the Office (front boulder over the dummy's legs, back one behind its head). Not checked on a phone.
+
+### 19/12/2026: Ground Snare wraps and sweeps furniture (protocol 79)
+- Done: once the boulders close on a caught fighter, a ring of earth mounds heaves up round the feet and each boulder curls two stone fingers in round the legs (near half drawn in front of the fighter, far half behind). While the ground erupts (warn and close phases) loose furniture in the circle slides out to both sides along the closing axis (`sweepFurniture`, `SNARE_SWEEP_MPS` 2.6 via the host's existing `shove`; heavy or fixed pieces stay). Damage, hold time and the boulders' solids are unchanged. Furniture motion is simulation, so protocol 78 to 79.
+- Tests: `quarrion.test.ts` new case (two crates either side slide apart; fails without the sweep). Browser check in the Office (wrap visible; the far boulder was hidden behind a cubicle wall in that view). Not checked on a phone or online with two players.

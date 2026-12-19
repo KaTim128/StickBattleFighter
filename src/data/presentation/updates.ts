@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-19-ground-snare-wrap',
+    date: '19/12/2026',
+    title: 'Ground Snare wraps its prey',
+    items: [
+      "Quarrion's Boulder Snare now wraps the trapped fighter in heaving earth and stone fingers, with one boulder in front of them and one behind.",
+      "Loose furniture in the snare's circle slides out to both sides as the ground erupts.",
+    ],
+  },
+  {
     id: '2026-12-18-mode-pictures-ai-loadouts',
     date: '18/12/2026',
     title: 'New mode pictures, smarter AI loadouts and a tidier fight screen',
