@@ -407,9 +407,9 @@ describe('Brock (owner, 11/12/2026): the earthbender', () => {
       const crates = () => scene.props!.props.filter((p) => p.placement.kind === 'crate');
       const before = crates().map((c) => ({ x: c.pose.x, y: c.pose.y }));
       release(KIT.a5!, { x: foe.x, y: foe.y });
-      run(0.5);
       const h = stone.hands[0]!;
-      run(1.0);
+      // Early in the eruption, before the rising boulders have reached them (they break light furniture under them).
+      run(0.3);
       const after = crates().map((c) => ({ x: c.pose.x, y: c.pose.y }));
       // Each piece moved away from the middle along the closing axis, the two in opposite directions.
       const along = (p: { x: number; y: number }, q: { x: number; y: number }) =>
@@ -418,6 +418,23 @@ describe('Brock (owner, 11/12/2026): the earthbender', () => {
       expect(Math.abs(a)).toBeGreaterThan(0.3);
       expect(Math.abs(b)).toBeGreaterThan(0.3);
       expect(Math.sign(a)).toBe(-Math.sign(b));
+      scenes.clear();
+    });
+
+    it('light furniture under a boulder is broken, heavy furniture is left standing (owner, 19/12/2026)', async () => {
+      // The foe stands at (16, 13) and the boulders close along the column through him, so (16, 14.6) is where one comes down while it closes.
+      const arena: Partial<ArenaLayout> = {
+        props: [
+          { kind: 'crate', x: 16, y: 14.0 },
+          { kind: 'cabinet', x: 16, y: 11.6 },
+        ],
+      };
+      const { run, foe, release, scenes, scene } = await setup('training-dummy', 6, 13, arena);
+      release(KIT.a5!, { x: foe.x, y: foe.y });
+      run(1.4);
+      const find = (kind: string) => scene.props!.props.find((p) => p.placement.kind === kind)!;
+      expect(find('crate').broken).toBe(true);
+      expect(find('cabinet').broken).toBe(false);
       scenes.clear();
     });
 

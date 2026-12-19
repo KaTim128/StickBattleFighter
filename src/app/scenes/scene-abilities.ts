@@ -763,6 +763,20 @@ export class SceneAbilities implements AbilityHost {
     );
   }
 
+  crushFurniture(
+    box: { x: number; y: number; halfD: number; halfW: number; angleRad: number },
+    casterId: string,
+  ): void {
+    const c = Math.cos(box.angleRad);
+    const s = Math.sin(box.angleRad);
+    this.props?.crush((r) => {
+      const px = (r.x0 + r.x1) / 2 - box.x;
+      const py = (r.y0 + r.y1) / 2 - box.y;
+      const reach = Math.max(r.x1 - r.x0, r.y1 - r.y0) / 2;
+      return Math.abs(px * c + py * s) <= box.halfD + reach && Math.abs(-px * s + py * c) <= box.halfW + reach;
+    }, casterId);
+  }
+
   steer(casterId: string, fresh: boolean): Vec2 | null {
     const f = this.byName(casterId);
     return f ? this.steerSource(f, fresh) : null;

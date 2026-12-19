@@ -443,6 +443,20 @@ export class ArenaProps {
     return stays;
   }
 
+  /**
+   * Heavy stone comes down on furniture (Brock's Boulder Snare): every prop touching it that is light enough to be shoved (movable, at most `SHOVE_FULL_KG`)
+   * is broken outright; heavier or fixed furniture is left standing. Returns how many broke.
+   */
+  crush(touches: (rect: ArenaProp['rect']) => boolean, by: string): number {
+    if (this.frozen) return 0;
+    let broke = 0;
+    for (const prop of this.props) {
+      if (!prop.hittable || !prop.kind.movable || prop.kind.massKg > SHOVE_FULL_KG || !touches(prop.rect)) continue;
+      if (this.applyHit(prop, { blow: 'strike', damage: 1e6, strength: 0, direction: { x: 0, y: 1 }, by })) broke++;
+    }
+    return broke;
+  }
+
   /** True while time is stopped: blows are held, not applied (see `freeze`). */
   private frozen = false;
   private readonly held: { prop: ArenaProp; hit: PropHit }[] = [];

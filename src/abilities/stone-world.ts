@@ -945,6 +945,7 @@ export class StoneWorld {
     h.ageS += dtS;
     h.phaseS += dtS;
     if (h.phase === 'warn' || h.phase === 'close') this.sweepFurniture(h, host);
+    if ((h.phase === 'warn' && h.phaseS >= d.warnS * 0.5) || h.phase === 'close') this.crushUnderBoulders(h, host);
     if (h.phase === 'warn' && h.phaseS >= d.warnS) {
       h.phase = 'close';
       h.phaseS = 0;
@@ -1045,6 +1046,24 @@ export class StoneWorld {
         { x: h.x + h.axisX * side * R * 0.5, y: h.y + h.axisY * side * R * 0.5, halfD: R * 0.5, halfW: R, angleRad },
         { x: h.axisX * side, y: h.axisY * side },
         SNARE_SWEEP_MPS,
+      );
+  }
+
+  /** Light furniture under either boulder, as it rises and closes, is broken (the stone is the heavier thing); heavy or fixed furniture stands. */
+  private crushUnderBoulders(h: StoneHands, host: AbilityHost): void {
+    const open = h.phase === 'close' ? 1 - Math.min(1, h.phaseS / h.spec.closeS) : 1;
+    const reach = h.spec.radiusM * 0.95 * open + SNARE_CLOSED_M * (1 - open);
+    const angleRad = Math.atan2(h.axisY, h.axisX);
+    for (const side of [-1, 1])
+      host.crushFurniture?.(
+        {
+          x: h.x + h.axisX * side * reach,
+          y: h.y + h.axisY * side * reach,
+          halfD: SNARE_HALF_D_M,
+          halfW: SNARE_HALF_W_M,
+          angleRad,
+        },
+        h.casterId,
       );
   }
 

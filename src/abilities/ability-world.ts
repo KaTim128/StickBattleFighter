@@ -120,6 +120,11 @@ export interface AbilityHost {
     dir: Vec2,
     speedMps: number,
   ): { x: number; y: number; r: number }[];
+  /** Heavy stone lands on furniture inside the oriented box: every light, loose prop touching it breaks; heavy or fixed ones stand. Optional. */
+  crushFurniture?(
+    box: { x: number; y: number; halfD: number; halfW: number; angleRad: number },
+    casterId: string,
+  ): void;
   /** Where a caster stands now. */
   position(casterId: string): Vec2;
   /** Drive a caster's body this step (dash or leap), or release it (null). Height lifts it off the floor. */
