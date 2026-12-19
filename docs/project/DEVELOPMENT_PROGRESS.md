@@ -1732,3 +1732,7 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 ### 19/12/2026: Ground Snare breaks light furniture under the boulders (protocol 80)
 - Done: owner circled a boulder overlapping furniture. From halfway through the warning until the boulders close, every light loose prop (movable, at most 40 kg, same rule as the shove) touching either boulder's footprint is broken outright (`ArenaProps.crush`, host `crushFurniture`, `stone-world` `crushUnderBoulders`); heavy or fixed furniture stands. Simulation change, protocol 79 to 80.
 - Tests: `quarrion.test.ts` (crate under a boulder breaks, cabinet stands; fails without the crush); the slide test now reads the slide early in the eruption. Not checked in a browser or online.
+
+### 19/12/2026: Ground Snare far boulder draws in front of furniture behind it (presentation only)
+- Done: the far boulder (and far half of the wrap) now sorts a hair behind the trapped fighter instead of at its own, further-back floor spot, so tall furniture behind it (shelf, vending machine, cubicle panel) no longer hides it; the near boulder still sorts just in front of the fighter. `SNARE_FRONT_BIAS` is now 0.02 and biases are computed from the fighter's depth.
+- Tests: `ground-snare-depth.test.ts` rewritten around effective depth; browser check in the Office (far boulder now over the cubicle panel behind it). Not checked on the exact shelf and vending machine spot in the report, nor on a phone.

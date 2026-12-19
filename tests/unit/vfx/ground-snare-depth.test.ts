@@ -45,11 +45,14 @@ describe('Ground Snare layering', () => {
         .map((w) => Math.sign(w.bias))
         .sort(),
     ).toEqual([-1, 1]);
-    const [a, b] = spots as [Spot, Spot];
-    expect(Math.sign(a.bias)).toBe(-Math.sign(b.bias));
-    const front = a.bias > 0 ? a : b;
-    const back = a.bias > 0 ? b : a;
-    expect(iso(front.x, front.y, 0).y).toBeGreaterThanOrEqual(iso(back.x, back.y, 0).y);
+    // Effective depth = the spot's own depth plus the bias. The fighter stands at the centre (10, 10): one boulder sorts just in front of him and the other just
+    // behind him, however far apart they stand, so the far one also draws over furniture behind it.
+    const depth = (w: Spot) => iso(w.x, w.y, 0).y + w.bias;
+    const mid = iso(10, 10, 0).y;
+    const [lo, hi] = spots.map(depth).sort((x, y) => x - y) as [number, number];
+    expect(lo).toBeLessThan(mid);
+    expect(lo).toBeGreaterThan(mid - 0.05);
+    expect(hi).toBeGreaterThan(mid);
   });
 
   it('draws each boulder in its own layer at its own spot, on opposite sides of the centre', () => {

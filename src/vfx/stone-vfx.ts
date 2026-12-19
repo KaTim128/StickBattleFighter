@@ -736,8 +736,11 @@ function drawFist(f: Graphics, P: Project, layer: StoneLayer, fist: StoneFist, t
     );
 }
 
-/** How far the nearer boulder of a Ground Snare is pushed in front of the fighter's depth (the other the same amount behind it). */
-const SNARE_FRONT_BIAS = 0.35;
+/**
+ * A Ground Snare sandwiches the trapped fighter: its near half sorts just in front of the fighter's depth and its far half just behind it, however far the
+ * boulders stand from him. The far half therefore also draws over furniture that stands behind it (owner, 19/12/2026) instead of hiding behind a tall shelf.
+ */
+const SNARE_FRONT_BIAS = 0.02;
 
 /** A low mound of earth and stone (a dome of a few facets) rising from the floor at (x, y): the ground heaving up round a trapped fighter. */
 function mound(g: Graphics, P: Project, x: number, y: number, r: number, h: number, seed: number): void {
@@ -810,16 +813,11 @@ function drawHands(f: Graphics, P: Project, layer: StoneLayer, hd: StoneHands, t
     const hh = (1.9 * rise - broken * 1.2) * (1 - broken * 0.5);
     if (hh <= 0.05) continue;
     const at = centre(side);
-    rockWall(
-      layer(at, side === nearer ? SNARE_FRONT_BIAS : -SNARE_FRONT_BIAS),
-      P,
-      at,
-      axis,
-      SNARE_HALF_D_M,
-      SNARE_HALF_W_M,
-      Math.max(0.08, (hh * 0.8) / 1.3),
-      31 + side,
-    );
+    // Bias that puts this boulder's depth at the fighter's own (the trapped fighter stands at the centre), a hair in front or behind.
+    const own = P(at.x, at.y, 0).y;
+    const mid = P(hd.x, hd.y, 0).y;
+    const bias = side === nearer ? Math.max(0, mid + SNARE_FRONT_BIAS - own) : mid - SNARE_FRONT_BIAS - own;
+    rockWall(layer(at, bias), P, at, axis, SNARE_HALF_D_M, SNARE_HALF_W_M, Math.max(0.08, (hh * 0.8) / 1.3), 31 + side);
   }
   // Owner, 19/12/2026: once the boulders have closed on someone the earth wraps round them. A ring of mounds heaves up round the feet and each boulder curls
   // two stone fingers in round the legs; whatever lies nearer the camera than the fighter is drawn in front of them, the rest behind, so they are enclosed.
