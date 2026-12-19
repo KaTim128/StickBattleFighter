@@ -110,7 +110,7 @@ export function isoBlock(
       const [u0, u1] = at(0.88);
       g.poly(flat([u0, u1, t1, t0])).fill({ color: 0xffffff, alpha: sheen * a });
     }
-    surface(g, x0, y0, x1, y1, z0, z1, a);
+    surface(g, x0, y0, x1, y1, z0, z1, a, look.colour);
   }
   if (edgeA > 0) {
     g.poly(flat(left)).stroke({ width: 0.022, color: EDGE, alpha: edgeA });
@@ -148,7 +148,17 @@ export function isoBlock(
 }
 
 /** Material detail on a block's two visible sides and top (inside `withMaterial`). */
-function surface(g: Graphics, x0: number, y0: number, x1: number, y1: number, z0: number, z1: number, a: number): void {
+function surface(
+  g: Graphics,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  z0: number,
+  z1: number,
+  a: number,
+  colour: number,
+): void {
   const m = material;
   if (!m || m === 'glass' || m === 'plant' || m === 'paper') return;
   const w = x1 - x0;
@@ -161,12 +171,14 @@ function surface(g: Graphics, x0: number, y0: number, x1: number, y1: number, z0
       .stroke({ width, color: colour, alpha: alpha * a, cap: 'round' });
   // Shared finish (owner 19/12/2026: every prop looks like the barrels): panel seams like stave joints,
   // a dark trim line at the foot and head of each side, and a soft sheen on the lit edge.
+  // Dark surfaces (the night street, the training hall) need a bright edge on each seam to read at all.
+  const dark = ((colour >> 16) & 255) * 0.3 + ((colour >> 8) & 255) * 0.55 + (colour & 255) * 0.15 < 70;
   if (h > 0.2) {
     const seams = Math.max(0, Math.min(60, Math.round(w / (w > 1.6 ? 1.2 : 0.24)) - 1));
     for (let i = 1; i <= seams; i++) {
       const x = x0 + (w * i) / (seams + 1);
       line(pt(x, y1, z0 + 0.03), pt(x, y1, z1 - 0.03), 0.008, 0x000000, 0.2);
-      line(pt(x + 0.012, y1, z0 + 0.03), pt(x + 0.012, y1, z1 - 0.03), 0.005, 0xffffff, 0.08);
+      line(pt(x + 0.012, y1, z0 + 0.03), pt(x + 0.012, y1, z1 - 0.03), 0.006, 0xffffff, dark ? 0.24 : 0.08);
     }
     const dseams = Math.max(0, Math.min(60, Math.round(d / (d > 1.6 ? 1.2 : 0.24)) - 1));
     for (let i = 1; i <= dseams; i++) {
@@ -175,6 +187,7 @@ function surface(g: Graphics, x0: number, y0: number, x1: number, y1: number, z0
     }
     for (const zt of [z0 + 0.035, z1 - 0.035]) {
       line(pt(x0, y1, zt), pt(x1, y1, zt), 0.012, 0x000000, 0.22);
+      if (dark) line(pt(x0, y1, zt + 0.014), pt(x1, y1, zt + 0.014), 0.008, 0xffffff, 0.2);
       line(pt(x1, y0, zt), pt(x1, y1, zt), 0.01, 0x000000, 0.18);
     }
   }
@@ -246,6 +259,22 @@ export function isoShadow(g: Graphics, x0: number, y0: number, x1: number, y1: n
       ]),
     ).fill({ color: 0x1a120a, alpha });
   }
+  return g;
+}
+
+/** A soft cast shadow for a round object (vase, pot, post): a long ellipse that falls down and to the right like the box shadow. */
+export function isoRoundShadow(g: Graphics, radiusM: number, heightM: number): Graphics {
+  const reach = Math.min(0.9, 0.12 + heightM * 0.35);
+  const c = pt(0, 0, 0);
+  for (const [grow, alpha] of [
+    [reach, 0.07],
+    [reach * 0.6, 0.08],
+    [reach * 0.25, 0.1],
+  ] as const)
+    g.ellipse(c.x + grow * 0.6, c.y + grow * 0.35, radiusM + grow * 0.7, (radiusM + grow * 0.25) * ISO_T).fill({
+      color: 0x1a120a,
+      alpha,
+    });
   return g;
 }
 

@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { isoBlock, isoCylinder, withMaterial } from '../../../src/rendering/iso-draw';
+import { isoBlock, isoCylinder, isoRoundShadow, isoShadow, withMaterial } from '../../../src/rendering/iso-draw';
 
 /** How many drawing calls a builder makes, using a chainable stand-in for Graphics. */
 const count = (build: (g: Graphics) => void): number => {
@@ -48,5 +48,10 @@ describe('shared prop finish (barrel-level detail)', () => {
     const short = count((g) => withMaterial('stone', () => isoBlock(g, 0, 0, 1.2, 0.3, 0, 3, { colour: 0xc8c0b0 })));
     const long = count((g) => withMaterial('stone', () => isoBlock(g, 0, 0, 24, 0.3, 0, 3, { colour: 0xc8c0b0 })));
     expect(long).toBeGreaterThan(short * 1.5);
+  });
+
+  it('gives round props an elliptical cast shadow in place of the box one', () => {
+    expect(count((g) => isoRoundShadow(g, 0.2, 0.9))).toBe(6);
+    expect(count((g) => isoShadow(g, -0.2, -0.2, 0.2, 0.2, 0.9))).toBe(6);
   });
 });

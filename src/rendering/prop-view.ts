@@ -6,7 +6,7 @@ import { drawBarrel } from './barrel-view';
 import { drawBookshelf } from './bookshelf-view';
 import { type CarState, carLook, drawCar, drawCarFire } from './car-view';
 import { drawHouseRug, drawInto } from './house-furniture';
-import { face, faceQuad, isoBlock, isoCylinder, isoShadow, shade, withMaterial } from './iso-draw';
+import { face, faceQuad, isoBlock, isoCylinder, isoRoundShadow, isoShadow, shade, withMaterial } from './iso-draw';
 import { ISO_T, iso } from './projection';
 
 /**
@@ -246,6 +246,15 @@ export function carAnimator(node: Container): ((s: CarState, timeS: number) => v
   return animators.get(node);
 }
 
+/** Round props cast an elliptical shadow of this radius (m) instead of the box one. */
+const ROUND_SHADOW_M: Readonly<Record<string, number>> = {
+  plant: 0.2,
+  amphora: 0.2,
+  'street-lamp': 0.17,
+  'fire-extinguisher': 0.09,
+  'column-piece': 0.44,
+};
+
 export function buildPropView(p: PropPlacement): Container {
   const { w, d, h } = footprint(p);
   const z = p.elevationM ?? 0;
@@ -291,7 +300,11 @@ export function buildPropView(p: PropPlacement): Container {
     root.position.set(p.x, p.y);
     return root;
   }
-  if (z === 0 && p.kind !== 'barrel') isoShadow(g, x0, y0, x1, y1, h);
+  if (z === 0 && p.kind !== 'barrel') {
+    const round = ROUND_SHADOW_M[p.kind];
+    if (round) isoRoundShadow(g, round, h);
+    else isoShadow(g, x0, y0, x1, y1, h);
+  }
   // Every block of this prop is finished in its own material (premium style, owner 13/11/2026).
   withMaterial(kind.material, () => drawKind(g, p, x0, y0, x1, y1, w, d, h, z));
   if (p.kind === 'parked-car') {
@@ -777,7 +790,7 @@ function drawKind(
       break;
     case 'column-piece': {
       // A cracked marble drum lying where it fell.
-      isoCylinder(g, 0, 0, 0, 0.44, h, 0xe9e1cf);
+      isoCylinder(g, 0, 0, 0, 0.44, h, 0xcdbd98);
       const t = iso(0, 0, h);
       g.moveTo(t.x - 0.3, t.y - 0.02)
         .lineTo(t.x - 0.05, t.y + 0.07)
@@ -1072,13 +1085,17 @@ function drawKind(
     }
     case 'street-lamp': {
       // A slim black post on a round foot, curving over into a lamp head that throws a warm pool of light.
-      isoBlock(g, x0 - 0.08, y0 - 0.08, x1 + 0.08, y1 + 0.08, 0, 0.22, { colour: 0x2a2a36 });
-      isoBlock(g, -0.05, -0.05, 0.05, 0.05, 0.22, h - 0.2, { colour: 0x14141c });
+      isoCylinder(g, 0, 0, 0, 0.17, 0.12, 0x4a4d5c);
+      isoCylinder(g, 0, 0, 0.12, 0.11, 0.14, 0x4a4d5c);
+      isoCylinder(g, 0, 0, 0.26, 0.055, h - 0.46, 0x585c6e);
+      isoCylinder(g, 0, 0, 0.9, 0.075, 0.06, 0x3a3d4a);
+      isoCylinder(g, 0, 0, h - 0.34, 0.07, 0.08, 0x3a3d4a);
       // The arm reaches over the road, not along the pavement (owner, 19/12/2026): toward the middle of the street from whichever pavement the post stands on.
       const toRoad = p.y < (TOKYO_ROAD_NORTH_M + TOKYO_ROAD_SOUTH_M) / 2 ? 1 : -1;
-      isoBlock(g, -0.05, toRoad > 0 ? -0.05 : -0.42, 0.05, toRoad > 0 ? 0.42 : 0.05, h - 0.26, h - 0.16, {
-        colour: 0x14141c,
+      isoBlock(g, -0.04, toRoad > 0 ? -0.04 : -0.42, 0.04, toRoad > 0 ? 0.42 : 0.04, h - 0.26, h - 0.17, {
+        colour: 0x585c6e,
       });
+      isoBlock(g, -0.1, toRoad * 0.38 - 0.1, 0.1, toRoad * 0.38 + 0.1, h - 0.32, h - 0.24, { colour: 0x3a3d4a });
       const head = iso(0, toRoad * 0.38, h - 0.3);
       g.circle(head.x, head.y, 0.55).fill({ color: 0xffb36b, alpha: 0.08 });
       g.circle(head.x, head.y, 0.32).fill({ color: 0xffc98a, alpha: 0.16 });
