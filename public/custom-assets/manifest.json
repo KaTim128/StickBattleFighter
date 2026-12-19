@@ -1,15 +1,30 @@
 {
   "version": 1,
   "images": {
+    "mode:4v4": {
+      "file": "109b67eefdb490391b8bbc27d98274bcab93b047f6b92bdb705bf7b43b4e11e4.jpg",
+      "type": "image/jpeg",
+      "bytes": 117344
+    },
     "mode:battle": {
       "file": "424346ec082894cd237211ab100d14868592beaef608cec47b9d82461285327b.jpg",
       "type": "image/jpeg",
       "bytes": 29948
     },
+    "mode:boss": {
+      "file": "68240f506db243357f43e02167bf89ef8d8ccf5c7cd4a3b730630ef5ce094039.jpg",
+      "type": "image/jpeg",
+      "bytes": 93425
+    },
     "mode:more": {
       "file": "424346ec082894cd237211ab100d14868592beaef608cec47b9d82461285327b.jpg",
       "type": "image/jpeg",
       "bytes": 29948
+    },
+    "mode:tutorial": {
+      "file": "816fe2d70527320899128179883f1dcee9183072a426bba6737b8a0e49140981.jpg",
+      "type": "image/jpeg",
+      "bytes": 183810
     }
   },
   "sounds": {}
