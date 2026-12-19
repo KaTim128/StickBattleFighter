@@ -1,11 +1,21 @@
-import { Graphics } from 'pixi.js';
+import type { Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { isoBlock, withMaterial } from '../../../src/rendering/iso-draw';
+import { isoBlock, isoCylinder, withMaterial } from '../../../src/rendering/iso-draw';
 
+/** How many drawing calls a builder makes, using a chainable stand-in for Graphics. */
 const count = (build: (g: Graphics) => void): number => {
-  const g = new Graphics();
-  build(g);
-  return g.context.instructions.length;
+  let calls = 0;
+  const g: object = new Proxy(
+    {},
+    {
+      get: () => () => {
+        calls++;
+        return g;
+      },
+    },
+  );
+  build(g as Graphics);
+  return calls;
 };
 
 describe('shared prop finish (barrel-level detail)', () => {
@@ -13,7 +23,7 @@ describe('shared prop finish (barrel-level detail)', () => {
     const plain = count((g) => isoBlock(g, 0, 0, 1.2, 0.6, 0, 0.9, { colour: 0x8a5a2e }));
     for (const m of ['wood', 'metal', 'stone', 'fabric', 'plastic'] as const) {
       const finished = count((g) => withMaterial(m, () => isoBlock(g, 0, 0, 1.2, 0.6, 0, 0.9, { colour: 0x8a5a2e })));
-      expect(finished).toBeGreaterThan(plain + 8);
+      expect(finished).toBeGreaterThan(plain * 1.2);
     }
   });
 
@@ -22,7 +32,21 @@ describe('shared prop finish (barrel-level detail)', () => {
     expect(count((g) => withMaterial('glass', () => isoBlock(g, 0, 0, 1.2, 0.6, 0, 0.9, { colour: 0x88aacc })))).toBe(
       plain,
     );
-    const tiny = count((g) => withMaterial('metal', () => isoBlock(g, 0, 0, 0.1, 0.1, 0, 0.1, { colour: 0x888888 })));
-    expect(tiny).toBeLessThan(plain + 8);
+    const small = (m: 'metal' | null) =>
+      count((g) => withMaterial(m, () => isoBlock(g, 0, 0, 0.1, 0.1, 0, 0.1, { colour: 0x888888 })));
+    // No seams or trim on a block under 0.2 m tall: the material's own detail is all it gets.
+    expect(small('metal') - small(null)).toBeLessThan(
+      count((g) => withMaterial('metal', () => isoBlock(g, 0, 0, 1.2, 0.6, 0, 0.9, { colour: 0x888888 }))) - plain,
+    );
+  });
+
+  it('draws cylinders (vases, pots, bins) with banded curved shading', () => {
+    expect(count((g) => isoCylinder(g, 0, 0, 0, 0.2, 0.5, 0xb5653a))).toBeGreaterThan(20);
+  });
+
+  it('panels a long wall into regular sections', () => {
+    const short = count((g) => withMaterial('stone', () => isoBlock(g, 0, 0, 1.2, 0.3, 0, 3, { colour: 0xc8c0b0 })));
+    const long = count((g) => withMaterial('stone', () => isoBlock(g, 0, 0, 24, 0.3, 0, 3, { colour: 0xc8c0b0 })));
+    expect(long).toBeGreaterThan(short * 1.5);
   });
 });

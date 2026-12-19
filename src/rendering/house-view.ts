@@ -4,7 +4,7 @@ import { FLOOR_HEIGHT_M, type HouseWorld } from '../modes/hide-seek/world';
 import { drawDoorFrame, drawDoorLeaf } from './door-draw';
 import { BRICK_AGED, floorDecor, PLASTER_AGED, wallDetails } from './house-decor';
 import { aged, drawHouseFurniture, drawHouseRug } from './house-furniture';
-import { isoBlock, shade } from './iso-draw';
+import { isoBlock, shade, withMaterial } from './iso-draw';
 import { OcclusionFader } from './occlusion-fader';
 import { ISO_C, ISO_T, iso } from './projection';
 import { YSortLayer } from './y-sort-layer';
@@ -180,7 +180,9 @@ function wallChunks(w: WallDef, heightM: number, colour: number, exterior: boole
       ? { x0: w.x0 + a, y0: w.y0, x1: w.x0 + b, y1: w.y1 }
       : { x0: w.x0, y0: w.y0 + a, x1: w.x1, y1: w.y0 + b };
     const g = new Graphics();
-    isoBlock(g, rect.x0, rect.y0, rect.x1, rect.y1, 0, heightM, { colour, top: shade(colour, 1.12), edge: 0.3 });
+    withMaterial('stone', () =>
+      isoBlock(g, rect.x0, rect.y0, rect.x1, rect.y1, 0, heightM, { colour, top: shade(colour, 1.12), edge: 0.3 }),
+    );
     wallDetails(g, rect, heightM, alongX, exterior);
     out.push({ g, rect });
   }

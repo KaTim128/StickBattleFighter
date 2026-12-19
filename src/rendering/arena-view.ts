@@ -5,7 +5,7 @@ import { kindOf } from '../data/objects/props';
 import { buildColosseum } from './colosseum-view';
 import { DoorView } from './door-view';
 import { buildGround } from './ground-view';
-import { face, faceQuad, isoBlock, shade } from './iso-draw';
+import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
 import { drawPrism } from './prism';
 import { FLOOR_MATRIX, iso } from './projection';
 import { buildPropView, propFootOffset } from './prop-view';
@@ -438,8 +438,12 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   const backM = look.cutawayM ?? BACK_WALL_M;
   const cutaway = look.cutawayM !== undefined;
   if (!arena.round) {
-    isoBlock(walls, -t, -t, w + t, 0, 0, backM, { colour: look.wall, top: look.wallEdge, edge: 0.4 });
-    isoBlock(walls, -t, 0, 0, h + t, 0, backM, { colour: look.wall, top: look.wallEdge, edge: 0.4 });
+    withMaterial('stone', () =>
+      isoBlock(walls, -t, -t, w + t, 0, 0, backM, { colour: look.wall, top: look.wallEdge, edge: 0.4 }),
+    );
+    withMaterial('stone', () =>
+      isoBlock(walls, -t, 0, 0, h + t, 0, backM, { colour: look.wall, top: look.wallEdge, edge: 0.4 }),
+    );
     for (const win of cutaway ? [] : (arena.windows ?? [])) {
       const at = face.left(0);
       faceQuad(walls, at, win.x0, 0.9, win.x1, 2.0)
@@ -505,8 +509,12 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   world.addChild(walls);
   const front = new Graphics();
   if (!arena.round) {
-    isoBlock(front, -t, h, w + t, h + t, 0, FRONT_LEDGE_M, { colour: look.wall, top: look.wallEdge, edge: 0.4 });
-    isoBlock(front, w, -t, w + t, h, 0, FRONT_LEDGE_M, { colour: look.wall, top: look.wallEdge, edge: 0.4 });
+    withMaterial('stone', () =>
+      isoBlock(front, -t, h, w + t, h + t, 0, FRONT_LEDGE_M, { colour: look.wall, top: look.wallEdge, edge: 0.4 }),
+    );
+    withMaterial('stone', () =>
+      isoBlock(front, w, -t, w + t, h, 0, FRONT_LEDGE_M, { colour: look.wall, top: look.wallEdge, edge: 0.4 }),
+    );
   }
 
   // The upper walls: the back walls extend upwards behind the room; the front walls rise over it.
@@ -558,8 +566,8 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     isoBlock(frontRise, east - half, -t, east + half, south - half, top - BAND_M, top + 0.04, band);
   }
   if (!arena.round && !cutaway) {
-    isoBlock(backRise, -t, -t, w + t, 0, BACK_WALL_M, TALL_WALL_M, wallLook);
-    isoBlock(backRise, -t, 0, 0, h + t, BACK_WALL_M, TALL_WALL_M, wallLook);
+    withMaterial('stone', () => isoBlock(backRise, -t, -t, w + t, 0, BACK_WALL_M, TALL_WALL_M, wallLook));
+    withMaterial('stone', () => isoBlock(backRise, -t, 0, 0, h + t, BACK_WALL_M, TALL_WALL_M, wallLook));
     const glass = { colour: look.wall, top: look.wallEdge, edge: 0.6, alpha: FRONT_RISE_ALPHA };
     isoBlock(frontRise, -t, h, w + t, h + t, FRONT_LEDGE_M, TALL_WALL_M, glass);
     isoBlock(frontRise, w, -t, w + t, h, FRONT_LEDGE_M, TALL_WALL_M, glass);

@@ -924,8 +924,25 @@ function drawKind(
       // A terracotta jar standing on a solid foot: the belly rests on it, the neck on the belly, the rim on the neck.
       isoCylinder(g, 0, 0, 0, 0.11, 0.18, 0xa85a32);
       const body = iso(0, 0, 0.42);
-      g.ellipse(body.x, body.y, 0.22, 0.27).fill(0xb5653a);
-      g.ellipse(body.x - 0.07, body.y - 0.05, 0.09, 0.14).fill({ color: 0xd08454, alpha: 0.6 });
+      g.ellipse(body.x + 0.05, body.y + 0.27, 0.3, 0.09).fill({ color: 0x0a0806, alpha: 0.2 });
+      // Curved bands lit from the upper left, like the barrel staves, inside the belly outline.
+      for (let i = 0; i < 8; i++) {
+        const s0 = Math.sin(-Math.PI / 2 + (Math.PI * i) / 8);
+        const s1 = Math.sin(-Math.PI / 2 + (Math.PI * (i + 1)) / 8);
+        const k = ((s0 + s1) / 2 + 0.45) / 1.45;
+        const arc = (s: number): number => 0.27 * Math.sqrt(Math.max(0, 1 - s * s));
+        g.poly([
+          body.x + 0.22 * s0,
+          body.y - arc(s0),
+          body.x + 0.22 * s1,
+          body.y - arc(s1),
+          body.x + 0.22 * s1,
+          body.y + arc(s1),
+          body.x + 0.22 * s0,
+          body.y + arc(s0),
+        ]).fill(shade(0xb5653a, Math.min(1.12, Math.max(0.5, 0.62 + 0.5 * (1 - k * k)))));
+      }
+      g.ellipse(body.x, body.y, 0.22, 0.27).stroke({ width: 0.02, color: 0x3a2010, alpha: 0.7 });
       const neck = iso(0, 0, 0.72);
       g.rect(neck.x - 0.08, neck.y - 0.14, 0.16, 0.28).fill(0xa85a32);
       const rim = iso(0, 0, 0.9);

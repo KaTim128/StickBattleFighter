@@ -162,13 +162,13 @@ function surface(g: Graphics, x0: number, y0: number, x1: number, y1: number, z0
   // Shared finish (owner 19/12/2026: every prop looks like the barrels): panel seams like stave joints,
   // a dark trim line at the foot and head of each side, and a soft sheen on the lit edge.
   if (h > 0.2) {
-    const seams = Math.max(0, Math.min(6, Math.round(w / 0.24) - 1));
+    const seams = Math.max(0, Math.min(60, Math.round(w / (w > 1.6 ? 1.2 : 0.24)) - 1));
     for (let i = 1; i <= seams; i++) {
       const x = x0 + (w * i) / (seams + 1);
       line(pt(x, y1, z0 + 0.03), pt(x, y1, z1 - 0.03), 0.008, 0x000000, 0.2);
       line(pt(x + 0.012, y1, z0 + 0.03), pt(x + 0.012, y1, z1 - 0.03), 0.005, 0xffffff, 0.08);
     }
-    const dseams = Math.max(0, Math.min(4, Math.round(d / 0.24) - 1));
+    const dseams = Math.max(0, Math.min(60, Math.round(d / (d > 1.6 ? 1.2 : 0.24)) - 1));
     for (let i = 1; i <= dseams; i++) {
       const y = y0 + (d * i) / (dseams + 1);
       line(pt(x1, y, z0 + 0.03), pt(x1, y, z1 - 0.03), 0.008, 0x000000, 0.16);
@@ -287,16 +287,48 @@ export function isoCylinder(
   // A floor circle of radius r projects to an ellipse r wide and r·T tall.
   const rx = r;
   const ry = r * ISO_T;
+  const lit = (k: number): number => Math.min(1.12, Math.max(0.5, 0.62 + 0.5 * (1 - ((k + 0.45) / 1.45) ** 2)));
+  g.ellipse(b.x + 0.04, b.y + 0.02, rx * 1.25, ry * 1.25).fill({ color: 0x0a0806, alpha: 0.18 * alpha });
+  g.ellipse(b.x, b.y, rx, ry).fill({ color: shade(colour, 0.6), alpha });
+  // Shared barrel finish: curved bands lit from the upper left, a dark seam between neighbours,
+  // trim rings near the foot and rim, and a bright rim.
+  const bands = Math.max(5, Math.min(9, Math.round(r / 0.04)));
+  for (let i = 0; i < bands; i++) {
+    const s0 = Math.sin(-Math.PI / 2 + (Math.PI * i) / bands);
+    const s1 = Math.sin(-Math.PI / 2 + (Math.PI * (i + 1)) / bands);
+    const arc = (s: number): number => ry * Math.sqrt(Math.max(0, 1 - s * s));
+    g.poly([
+      b.x + rx * s0,
+      t.y + arc(s0),
+      b.x + rx * s1,
+      t.y + arc(s1),
+      b.x + rx * s1,
+      b.y + arc(s1),
+      b.x + rx * s0,
+      b.y + arc(s0),
+    ]).fill({ color: shade(colour, lit((s0 + s1) / 2) * (0.96 + (0.08 * ((i * 7) % 3)) / 2)), alpha });
+    if (i > 0)
+      g.moveTo(b.x + rx * s0, t.y + arc(s0))
+        .lineTo(b.x + rx * s0, b.y + arc(s0))
+        .stroke({ width: 0.008, color: 0x000000, alpha: 0.18 * alpha });
+  }
+  if (h > 0.12 && alpha > 0.6)
+    for (const k of [0.06, 0.94]) {
+      const y = b.y + (t.y - b.y) * k;
+      g.ellipse(b.x, y, rx, ry).stroke({ width: 0.012, color: 0x000000, alpha: 0.22 * alpha });
+    }
   g.moveTo(b.x - rx, b.y)
     .lineTo(t.x - rx, t.y)
+    .moveTo(b.x + rx, b.y)
     .lineTo(t.x + rx, t.y)
-    .lineTo(b.x + rx, b.y)
-    .closePath()
-    .fill({ color: shade(colour, 0.82), alpha });
-  g.ellipse(b.x, b.y, rx, ry).fill({ color: shade(colour, 0.82), alpha });
-  g.rect(t.x - rx, t.y, rx * 0.7, b.y - t.y).fill({ color: shade(colour, 0.98), alpha }); // lit side
+    .stroke({ width: 0.018, color: EDGE, alpha: 0.5 * alpha });
   g.ellipse(t.x, t.y, rx, ry)
     .fill({ color: shade(colour, 1.1), alpha })
-    .stroke({ width: 0.015, color: EDGE, alpha: 0.4 * alpha });
+    .stroke({ width: 0.018, color: EDGE, alpha: 0.55 * alpha });
+  g.ellipse(t.x - rx * 0.12, t.y - ry * 0.08, rx * 0.7, ry * 0.7).stroke({
+    width: 0.01,
+    color: 0xffffff,
+    alpha: 0.22 * alpha,
+  });
   return g;
 }
