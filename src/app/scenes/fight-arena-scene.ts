@@ -4019,6 +4019,17 @@ export class FightArenaScene implements ArenaScene {
     return true;
   }
 
+  /**
+   * Open Zone Change Opponent (owner, 20/12/2026): a new opponent replaces the old one on the spot, in the same arena with nothing reloaded. The old one's
+   * summons, shots and held props go with it (`replaceFighter`); the new one starts fresh and is set down the usual starting gap from the player, facing
+   * them, on clear floor (the countdown's rule), never on top of them. Local fights only: online, the server decides where everyone stands.
+   */
+  switchOpponent(id: string, loadout?: Loadout): boolean {
+    if (!this.replaceFighter('opponent', id, loadout)) return false;
+    this.squareUp();
+    return true;
+  }
+
   /** Tags made so far (tests and the HUD's swap flash). */
   tags = 0;
 

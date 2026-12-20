@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-20-open-zone-change-opponent',
+    date: '20/12/2026',
+    title: 'Change your Open Zone opponent',
+    items: [
+      'In Open Zone, CHANGE next to the OPPONENT switch (or Change Opponent in Settings) lets you pick a new opponent without leaving the fight.',
+      'Tap a fighter, then Confirm; Cancel keeps the one you have. The new opponent appears a short distance away, facing you.',
+    ],
+  },
+  {
     id: '2026-12-20-necro-reborn-lamp-posts',
     date: '20/12/2026',
     title: 'Necro reborn and breakable lamp posts',

@@ -32,6 +32,8 @@ export class SettingsPanel {
       fighterSettings?: () => void;
       changeCharacter?: () => void /** Change Character shows only while this is true (Open Zone, owner 02/12/2026). */;
       canChangeCharacter?: () => boolean;
+      /** Open Zone (owner, 20/12/2026): pick a different opponent; shown only while `canChangeCharacter` is true. */
+      changeOpponent?: () => void;
     } = {},
     /** Escape cancels an ability being aimed instead (owner, 12/11/2026); true when it did. */
     private readonly escapeTaken: () => boolean = () => false,
@@ -89,6 +91,7 @@ export class SettingsPanel {
         <div class="settings-actions">
           <button type="button" class="settings-name-save">Change name</button>
           <button type="button" class="settings-change-character" hidden>Change Character</button>
+          <button type="button" class="settings-change-opponent" hidden>Change Opponent</button>
           <button type="button" class="settings-fighter-keys">Change Fighter Keybinds</button>
           <button type="button" class="settings-lobby" hidden>Back to Lobby</button>
           <button type="button" class="settings-creator" hidden>Back to Fighter Creator</button>
@@ -101,9 +104,17 @@ export class SettingsPanel {
     const keys = this.root.querySelector<HTMLButtonElement>('.settings-fighter-keys')!;
     const change = this.root.querySelector<HTMLButtonElement>('.settings-change-character')!;
     change.hidden = true;
+    const changeOpp = this.root.querySelector<HTMLButtonElement>('.settings-change-opponent')!;
+    changeOpp.hidden = true;
     this.refreshChange = (): void => {
-      change.hidden = !actions.changeCharacter || !(actions.canChangeCharacter?.() ?? true);
+      const allowed = actions.canChangeCharacter?.() ?? true;
+      change.hidden = !actions.changeCharacter || !allowed;
+      changeOpp.hidden = !actions.changeOpponent || !allowed;
     };
+    changeOpp.addEventListener('click', () => {
+      this.setOpen(false);
+      actions.changeOpponent?.();
+    });
     change.addEventListener('click', () => {
       this.setOpen(false);
       actions.changeCharacter?.();

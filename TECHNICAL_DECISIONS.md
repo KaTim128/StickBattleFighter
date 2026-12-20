@@ -2547,3 +2547,13 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: reusing Vesper's `cape` (rejected: it carries Vesper's collar, formal dress and bat form).
 - Status: ACCEPTED. Checked by desktop screenshots only (select screen, walk, run, punch, casting). Not checked: phones, other camera angles, clashes, ultimate, the strip in other fighters' frames.
 
+## TD-340: Open Zone Change Opponent (owner 20/12/2026)
+- Context: the owner asked for a way to switch the Open Zone opponent during a fight without going back through the menus: pick, confirm or cancel, no arena reload, a sensible spawn distance, the old opponent removed cleanly, only in Open Zone, and usable on a phone.
+- Decision:
+  - `FightArenaScene.switchOpponent(id)` reuses `replaceFighter('opponent', ...)` (already used by online Open Zone swaps: it clears the old fighter's summons, shots, levitated props and move calls, and the new one starts fresh with its own brain) and then runs `squareUp()`, the countdown's rule: the new opponent is set down the arena's start gap (7.5 m by default) from the player on clear floor, facing them. Local fights only; online, the server places everyone.
+  - `CharacterPicker` gained a `confirm` mode (tap highlights, Confirm applies, Cancel or ✕ changes nothing) and a title. The opponent picker lists the training dummy and every menu fighter; the current opponent is disabled. The fight is paused while it is open.
+  - Entry points: a CHANGE pill beside the OPPONENT switch in the top bar (a plain click, so the lifting finger never lands on a tile; its touch area meets the switch's without overlapping) and "Change Opponent" in Settings. Both exist only in a local Open Zone fight (`?practice`, no `mode`, no tutorial, not online, not a match). The OPPONENT switch keeps its setting across the swap. The settings gear is hidden while a picker is open (it covered the picker's close button on phones).
+  - A portrait missing for the new opponent is drawn on demand for the top bar.
+- No simulation rule changed (no protocol bump): online play is untouched.
+- Status: ACCEPTED. Tests: `tests/integration/scenes/character-switch.test.ts` (distance, facing, fresh HP, one opponent entity, switch kept, minions removed; the distance check fails without `squareUp`), e2e `tests/e2e/open-zone-change-opponent.spec.ts` (desktop and mobile Chromium passed). Not checked: real phones and tablets, Safari.
+

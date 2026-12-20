@@ -178,6 +178,10 @@
       .cp-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 8px; border: 2px solid var(--tile, #888); background: #0e121a; color: #fff; font: 700 11px system-ui, sans-serif; cursor: pointer; }
       .cp-tile img { width: 64px; height: 64px; image-rendering: auto; }
       .cp-tile.current { opacity: 0.45; cursor: default; }
+      /* Confirm mode (Open Zone Change Opponent, owner 20/12/2026): the picked fighter glows; Cancel and Confirm sit under the grid, touch-sized. */
+      .cp-tile.picked { box-shadow: 0 0 0 3px #ffd23f, 0 0 14px rgba(255, 210, 63, 0.6); transform: translateY(-1px); }
+      .cp-actions { position: sticky; bottom: -12px; display: flex; justify-content: flex-end; gap: 10px; margin: 10px -12px -12px; padding: 10px 12px; background: #151a24; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+      .cp-actions .ui-btn { min-height: 44px; min-width: 112px; }
       .time-stop-veil {
         position: fixed; inset: 0; pointer-events: none; z-index: 4; --flare: 0;
         background: radial-gradient(circle at 50% 50%, rgba(255, 224, 140, calc(var(--flare) * 0.55)) 0, rgba(47, 123, 255, calc(var(--flare) * 0.25)) 60%, rgba(11, 42, 90, 0) 100%);
@@ -570,6 +574,13 @@
       .th-switch.on .th-switch-knob { transform: translateX(16px); }
       .th-switch-state { min-width: 22px; text-align: left; color: #8d93a0; }
       .th-switch.on .th-switch-state { color: #7ee08c; }
+      /* Open Zone Change Opponent (owner, 20/12/2026): a pill beside the OPPONENT switch, with the same touch area. */
+      .th-opp-row { display: flex; align-items: center; gap: 22px; margin-top: 3px; }
+      /* The two touch areas meet but never overlap: the switch reaches 14 px right, CHANGE 8 px left, 22 px apart. */
+      .th-opp-row .th-switch { margin-top: 0; }
+      .th-change { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 5px; padding: 4px 10px; min-height: 28px; border-radius: 16px; border: 1px solid rgba(255, 207, 158, 0.6); background: rgba(10, 12, 18, 0.82); color: #ffcf9e; font: 800 10px system-ui, sans-serif; letter-spacing: 0.12em; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+      .th-change::after { content: ''; position: absolute; inset: -10px -8px; }
+      .th-change:hover { background: rgba(40, 30, 18, 0.9); }
       @keyframes th-pop { from { transform: scale(1.35); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
       /* Touch screens: the controls hint is for keyboards; only an error message is shown there. */
       @media (pointer: coarse) {
@@ -1182,6 +1193,8 @@
       .admin-console[hidden] { display: none; }
       /* The console is wide now and would sit under the settings gear in the corner, so the gear and the ability note button step aside while it is open. */
       body:has(.admin-console:not([hidden])) .settings-button, body:has(.admin-console:not([hidden])) .ability-info-button { display: none; }
+      /* A fighter picker (Change Character, Change Opponent) has its own close button; the gear would sit on top of it on a phone (owner, 20/12/2026). */
+      body:has(.char-picker:not([hidden])) .settings-button, body:has(.char-picker:not([hidden])) .ability-info-button { display: none; }
       .ac-head { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); letter-spacing: 0.1em; }
       .ac-brand { font: 900 14px system-ui, sans-serif; letter-spacing: 0.18em; color: #ff8a3d; }
       .ac-headspace { flex: 1 1 auto; }
@@ -1808,7 +1821,7 @@
         --ui-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         --ui-font-head: 'Arial Black', Impact, system-ui, sans-serif;
       }
-      .ui-btn, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn) {
+      .ui-btn, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn) {
         --btn-bg: linear-gradient(#2a3342, #181e29);
         --btn-fg: var(--ui-text);
         --btn-edge: var(--ui-border-gold);
@@ -1819,12 +1832,12 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 3px 0 rgba(0, 0, 0, 0.55);
         cursor: pointer; transition: transform 0.06s linear, filter 0.12s linear, box-shadow 0.06s linear;
       }
-      .ui-btn:hover:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
-      .ui-btn:active:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):active:not(:disabled) {
+      .ui-btn:hover:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
+      .ui-btn:active:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):active:not(:disabled) {
         transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35), 0 1px 0 rgba(0, 0, 0, 0.55); filter: brightness(0.94);
       }
-      .ui-btn:disabled, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
-      .ui-btn:focus-visible, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+      .ui-btn:disabled, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
+      .ui-btn:focus-visible, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
       /* Variants. */
       .ui-btn--primary, :is(.fe-go, .tn-fight, .tn-skip-all) { --btn-bg: linear-gradient(#ffa866, #e86f1f); --btn-fg: #1b120a; --btn-edge: #ffd9a8; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
       .ui-btn--secondary { --btn-bg: linear-gradient(#5a3fb0, #3a2680); --btn-edge: #b9a2ff; }

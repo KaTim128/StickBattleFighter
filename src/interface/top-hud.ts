@@ -218,6 +218,7 @@ export class TopHud {
   private readonly timer: HTMLDivElement;
   private readonly centre: HTMLDivElement;
   private oppSwitch: HTMLButtonElement | null = null;
+  private oppRow: HTMLDivElement | null = null;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -242,11 +243,14 @@ export class TopHud {
 
   /**
    * The Open Zone opponent switch (owner, 02/12/2026): an on/off switch in the middle of the top bar, between the two health bars. ON, the opponent moves and
-   * fights back; OFF, it stands still and passive. Pass null to remove it (every other fight has none).
+   * fights back; OFF, it stands still and passive. With `change`, a CHANGE button beside it opens the opponent picker. Pass null to remove it (every
+   * other fight has none).
    */
-  setOpponentSwitch(cfg: { get(): boolean; set(on: boolean): void } | null): void {
+  setOpponentSwitch(cfg: { get(): boolean; set(on: boolean): void; change?: () => void } | null): void {
     this.oppSwitch?.remove();
     this.oppSwitch = null;
+    this.oppRow?.remove();
+    this.oppRow = null;
     if (!cfg) return;
     const b = document.createElement('button');
     b.type = 'button';
@@ -276,8 +280,23 @@ export class TopHud {
       paint();
     });
     paint();
-    this.centre.append(b);
     this.oppSwitch = b;
+    if (!cfg.change) {
+      this.centre.append(b);
+      return;
+    }
+    // Change Opponent (owner, 20/12/2026): opens the opponent picker. A plain click, not pointer-down, so the lifting finger never lands on a tile.
+    const change = document.createElement('button');
+    change.type = 'button';
+    change.className = 'th-change';
+    change.textContent = 'CHANGE';
+    change.setAttribute('aria-label', 'Change opponent');
+    change.addEventListener('click', () => cfg.change?.());
+    const row = document.createElement('div');
+    row.className = 'th-opp-row';
+    row.append(b, change);
+    this.centre.append(row);
+    this.oppRow = row;
   }
 
   /** Rendered faces for the two fighters. */

@@ -1795,3 +1795,8 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 - Checked by desktop screenshots: select screen, walk, run, punch, casting. Not checked: phones, clash, ultimate, lamp-post breaking and carrying in a browser.
 - Next: Open Zone opponent switch; selection responsiveness; graphics/performance settings; roster texture audit; Dr. Puncture; Kahrok and Stacey's bat (owner to prioritise).
 
+### 20/12/2026: Open Zone Change Opponent (TD-340)
+- CHANGE button beside the OPPONENT switch and a Settings entry open a confirm-mode picker; the opponent is swapped in place and set down the start gap from the player. Files: `fight-arena-scene.ts` (`switchOpponent`), `character-picker.ts` (confirm mode), `top-hud.ts`, `settings-panel.ts`, `bootstrap.ts`, `index.html`; tests `character-switch.test.ts`, e2e `open-zone-change-opponent.spec.ts`.
+- Verified: integration tests; e2e on desktop-chromium and mobile-chromium; screenshots at 1280x720 and 667x375 (HUD, picker, after the swap). Not verified: real devices.
+- Next (owner order, "one by one downwards"): selection responsiveness; graphics and performance settings; roster detail pass; Dr. Puncture; Kahrok and Stacey's bat.
+

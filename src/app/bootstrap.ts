@@ -777,7 +777,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // Open Zone: the opponent on/off switch in the middle of the top bar (owner, 02/12/2026); it takes effect at once.
   if (scene instanceof FightArenaScene && params.has('practice') && !params.has('tutorial') && !scene.match) {
     const fight = scene;
-    topHud.setOpponentSwitch({ get: () => fight.fightBack, set: (on) => fight.setOpponentActive(on) });
+    topHud.setOpponentSwitch({
+      get: () => fight.fightBack,
+      set: (on) => fight.setOpponentActive(on),
+      // Change Opponent (owner, 20/12/2026): only in a local Open Zone fight; online the other side is a person.
+      ...(onlineInfo ? {} : { change: () => openOpponentPicker() }),
+    });
   }
   const showcase = new UltimateShowcase(document.body);
   const sound = new SoundBoard();
@@ -1373,6 +1378,15 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           : undefined,
       // ...and only in a real Open Zone fight, never in the Settings opened from a menu or title screen (owner, 02/12/2026).
       canChangeCharacter: () => (params.has('practice') || onlineInfo?.mode === 'open') && !front.isOpen,
+      changeOpponent:
+        scene instanceof FightArenaScene &&
+        params.has('practice') &&
+        !onlineInfo &&
+        !params.has('mode') &&
+        !params.has('tutorial') &&
+        !scene.match
+          ? () => openOpponentPicker()
+          : undefined,
     },
     () => {
       // Escape while aiming cancels the aim (owner, 12/11/2026) rather than opening the settings.
@@ -1393,6 +1407,42 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       portraitById,
       scene.playerFighter.def.id,
     );
+  }
+  // Open Zone Change Opponent (owner, 20/12/2026): the training dummy or any fighter; pick, then Confirm (Cancel changes nothing). The fight pauses while it is open.
+  const opponentPicker = new CharacterPicker(
+    document.body,
+    (id) => switchOpponent(id),
+    (open) => setPaused('opponent-picker', open),
+    { title: 'Change opponent', confirm: true },
+  );
+  opponentPicker.root.classList.add('opponent-picker');
+  function openOpponentPicker(): void {
+    if (!(scene instanceof FightArenaScene)) return;
+    const colours = new Map(menuFighters().map((f) => [f.id, f.colour] as const));
+    opponentPicker.open(
+      menuOpponents().map((o) => ({ id: o.id, name: o.name, colour: colours.get(o.id) ?? '#9aa3b2' })),
+      portraitById,
+      scene.dummyFighter.def.id,
+    );
+  }
+  /** Replace the opponent in place: same arena, nothing reloaded; it keeps the OPPONENT switch's setting and starts the usual distance away. */
+  function switchOpponent(id: string): void {
+    if (!(scene instanceof FightArenaScene)) return;
+    if (!scene.switchOpponent(id)) return;
+    const fight = scene;
+    const show = (): void => {
+      const left = portraitById.get(fight.playerFighter.def.id);
+      const right = portraitById.get(id);
+      if (left && right && fight.dummyFighter.def.id === id) topHud.setPortraits(left, right);
+    };
+    if (portraitById.has(id)) show();
+    else
+      void renderPortraits(app, [fight.dummyFighter.def])
+        .then(([url]) => {
+          if (url) portraitById.set(id, url);
+          show();
+        })
+        .catch((error: unknown) => console.warn('[opponent] could not draw the portrait', error));
   }
   /** Swap the player's fighter in place (O1): the scene disposes the old one; the HUD, keys and abilities follow it. */
   function switchPlayerCharacter(id: string): void {
