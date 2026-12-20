@@ -135,8 +135,14 @@ export class SceneSummons {
    * A hunting zombie of Zombie Survival (owner, 09/12/2026): a real fighter of `owner`'s team set down at `spot` that stays until it is knocked out or its own lifetime (`ZOMBIE_RULES.lifeS`) runs out. It runs on the same
    * shared engine as every minion, and goes for the nearest enemy anywhere on the map.
    */
-  spawnHunter(owner: FighterEntity, character: string, spot: Vec2): FighterEntity {
-    const def = this.host.loadDef(character);
+  spawnHunter(
+    owner: FighterEntity,
+    character: string,
+    spot: Vec2,
+    tune?: (def: FighterDef) => FighterDef,
+  ): FighterEntity {
+    const plain = this.host.loadDef(character);
+    const def = tune ? tune(plain) : plain;
     const f = new FighterEntity(`zombie-${++this.made}`, def, spot, false);
     f.team = owner.team;
     f.summon = { owner, leftS: ZOMBIE_RULES.lifeS!, persistent: true, hunt: true, fuseS: null, burst: false };

@@ -93,7 +93,7 @@ import { recordParkourBest } from '../modes/parkour/best';
 import { COURSES, courseArena, courseById } from '../modes/parkour/course';
 import { FALL_PENALTY_S } from '../modes/parkour/run';
 import { MODES } from '../modes/registry';
-import { FINAL_WAVE, HORDE_SCALE } from '../modes/survival/waves';
+import { FINAL_WAVE, HORDE_SCALE, HORDE_TUNING } from '../modes/survival/waves';
 import { aiTeam } from '../modes/team/team-battle';
 import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo, onOutdatedClient } from '../online/online-client';
 import { OnlineSession } from '../online/online-session';
@@ -565,6 +565,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             horde: survivalRun
               ? {
                   scale: HORDE_SCALE[params.get('difficulty') ?? DEFAULT_DIFFICULTY] ?? 1,
+                  tuning: HORDE_TUNING[params.get('difficulty') ?? DEFAULT_DIFFICULTY],
                   finalWave: params.get('waves') === 'endless' ? null : FINAL_WAVE,
                 }
               : undefined,

@@ -1785,3 +1785,6 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 
 ### 20/12/2026: blind themes, Lights Out, fog AI, boots (TD-337)
 - Implemented and unit-tested; boots checked by screenshots (Kenshiro, Bohemeth running). Veil colours and blackout flicker are unit-tested only, not yet seen in a browser. Pending from the same brief: arena Select button, Open Zone opponent switch, selection responsiveness.
+
+### 20/12/2026: TD-338
+- Arena Select confirmation, harder Hard/Expert zombies and less healing, Kenshiro lamellar tassets, Gutrot fist and shoulder. Playwright arena-selection and battle specs pass on desktop-chromium only; mobile projects not run. No Expert run was played, so the difficulty values are untuned guesses.

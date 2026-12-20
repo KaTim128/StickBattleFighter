@@ -1627,16 +1627,32 @@ export class FrontEnd {
       }
       frame.append(img);
       card.append(frame, el('span', 'fe-arena-name', a.name));
+      // Clicking an arena only highlights it; the Select button confirms (owner, 20/12/2026), so a stray tap never starts a fight.
       card.addEventListener('click', () => {
         this.choice.arena = a.id;
-        const go = this.afterArena;
-        this.afterArena = null;
-        go?.();
+        for (const c of grid.querySelectorAll<HTMLElement>('.fe-arena-card')) {
+          const on = c === card;
+          c.classList.toggle('selected', on);
+          c.setAttribute('aria-selected', String(on));
+        }
       });
+      card.setAttribute('aria-selected', String(a.id === picked));
       grid.append(card);
     }
     const actions = el('div', 'fe-sel-actions fe-arena-actions');
-    actions.append(button('fe-back', 'Back', () => this.back()));
+    let confirmed = false;
+    const confirm = button('fe-go fe-fight fe-arena-select', 'SELECT', () => {
+      // One confirmation only: a double tap must not start the next step twice.
+      if (confirmed) return;
+      confirmed = true;
+      const go = this.afterArena;
+      this.afterArena = null;
+      go?.();
+    });
+    actions.append(
+      button('fe-back', 'Back', () => this.back()),
+      confirm,
+    );
     sec.append(head, grid, actions);
   }
 

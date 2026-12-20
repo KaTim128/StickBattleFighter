@@ -2869,26 +2869,57 @@ export class PremiumModel {
     const t = this.skin.tassets;
     if (!t) return;
     const { w } = this.st;
+    // Kusazuri (owner, 20/12/2026: no plain rectangle): a skirt of laced lamellar plates. Each plate is a slightly overlapping band with a lit top edge, a shadowed lower
+    // lip and a gold lacing cord down the middle, the hem is scalloped, and the whole skirt is lit toward the light and darker on the far leg.
+    const out = this.c(this.P.outline);
     const flap = (leg: readonly Point[], far: boolean) => {
       const knee = leg[1]!;
       const tipX = s.pelvis.x + (knee.x - s.pelvis.x) * 0.78;
       const tipY = s.pelvis.y + (knee.y - s.pelvis.y) * 0.78;
       const half = w * 1.5;
-      const pts = [
-        s.pelvis.x - half,
-        s.pelvis.y - w * 0.2,
-        s.pelvis.x + half,
-        s.pelvis.y - w * 0.2,
-        tipX + half * 0.9,
-        tipY,
-        tipX - half * 0.9,
-        tipY + w * 0.1,
-      ];
-      g.poly(pts).fill(this.c(far ? t.shade : t.cloth));
-      g.poly(pts).stroke({ width: this.ow * 0.22, color: this.c(this.P.outline), join: 'round' });
-      g.moveTo(tipX - half * 0.9, tipY + w * 0.1)
-        .lineTo(tipX + half * 0.9, tipY)
-        .stroke({ width: w * 0.14, color: this.c(t.trim) });
+      const topY = s.pelvis.y - w * 0.2;
+      const plates = 4;
+      const cloth = far ? t.shade : t.cloth;
+      // Plate edges run from a narrow waist to a wider hem; each edge is a straight line between the two ends.
+      const edge = (k: number): { l: Point; r: Point } => {
+        const cx = s.pelvis.x + (tipX - s.pelvis.x) * k;
+        const cy = topY + (tipY + w * 0.1 - topY) * k;
+        const hw = half * (1 + 0.1 * k) * (1 - 0.08 * (1 - k));
+        return { l: { x: cx - hw, y: cy }, r: { x: cx + hw, y: cy } };
+      };
+      for (let i = 0; i < plates; i++) {
+        const e0 = edge(i / plates);
+        const e1 = edge((i + 1) / plates + (i < plates - 1 ? 0.035 : 0));
+        const quad = [e0.l.x, e0.l.y, e0.r.x, e0.r.y, e1.r.x, e1.r.y, e1.l.x, e1.l.y];
+        g.poly(quad).fill(this.c(i % 2 === 0 ? cloth : toward(cloth, 0x000000, 0.18)));
+        // Lit top edge and a dark lower lip give each plate its own thickness.
+        g.poly([e0.l.x, e0.l.y, e0.r.x, e0.r.y, e0.r.x, e0.r.y + w * 0.12, e0.l.x, e0.l.y + w * 0.12]).fill({
+          color: this.c(toward(cloth, 0xffffff, 0.3)),
+          alpha: far ? 0.25 : 0.5,
+        });
+        g.poly([e1.l.x, e1.l.y - w * 0.12, e1.r.x, e1.r.y - w * 0.12, e1.r.x, e1.r.y, e1.l.x, e1.l.y]).fill({
+          color: 0x000000,
+          alpha: 0.28,
+        });
+        g.poly(quad).stroke({ width: this.ow * 0.16, color: out, join: 'round' });
+        // The lacing cord: a vertical gold line and a knot at the middle of the plate.
+        const mx = (e0.l.x + e0.r.x) / 2;
+        const my = (e0.l.y + e1.l.y) / 2;
+        g.moveTo(mx, e0.l.y + w * 0.1)
+          .lineTo(mx, e1.l.y - w * 0.04)
+          .stroke({ width: w * 0.07, color: this.c(t.trim), alpha: far ? 0.6 : 0.95 });
+        g.circle(mx, my, w * 0.09).fill(this.c(t.trim));
+      }
+      // The scalloped hem and its gold trim.
+      const hem = edge(1);
+      const bumps = 5;
+      g.moveTo(hem.l.x, hem.l.y);
+      for (let i = 0; i < bumps; i++) {
+        const x0 = hem.l.x + ((hem.r.x - hem.l.x) * i) / bumps;
+        const x1 = hem.l.x + ((hem.r.x - hem.l.x) * (i + 1)) / bumps;
+        g.quadraticCurveTo((x0 + x1) / 2, hem.l.y + w * 0.3, x1, hem.l.y);
+      }
+      g.stroke({ width: w * 0.12, color: this.c(t.trim), alpha: far ? 0.7 : 1, join: 'round' });
     };
     flap(s.legBack, true);
     flap(s.legFront, false);
@@ -3546,7 +3577,7 @@ export class PremiumModel {
         });
     } else if (!far && gear.shoulder === 'bone') {
       this.bonePauldron(g, sh);
-    } else if (gear.joints) {
+    } else if (gear.joints && !plain) {
       // A brute's shoulder is a big round ball (Titan's reference); a mannequin's a small joint.
       this.joint(g, m > 1.2 ? capC : sh, m > 1.2 ? w * 0.66 : w * 0.36, far);
     }
@@ -3818,6 +3849,40 @@ export class PremiumModel {
   }
 
   /** A clenched fist: a rounded block with knuckles (glowing with heat on fire skins). */
+  /**
+   * A heavy build's fist (owner, 20/12/2026: shading and texture only, no knuckles or fingers): a shadowed underside and a lit top give it volume, and layered rot
+   * blotches, a soft mid-tone patch and a few fine pores break up the flat colour.
+   */
+  private heavyFist(g: Graphics, c: Point, u: ReturnType<typeof frame>, r: number, base: number, far: boolean): void {
+    const dark = this.c(toward(base, 0x000000, 0.5));
+    const mid = this.c(toward(base, 0x000000, 0.22));
+    const lit = this.c(toward(base, 0xffffff, 0.3));
+    const at = (a: number, b: number): Point => ({
+      x: c.x + u.ux * r * a + u.nx * r * b,
+      y: c.y + u.uy * r * a + u.ny * r * b,
+    });
+    const side = this.litSide(c, { x: c.x + u.ux, y: c.y + u.uy });
+    oval(g, at(0, -side * 0.3), u.ux, u.uy, r * 1.05, r * 0.62, dark, far ? 0.35 : 0.5);
+    oval(g, at(0.05, side * 0.08), u.ux, u.uy, r * 0.85, r * 0.55, mid, far ? 0.3 : 0.45);
+    oval(g, at(-0.08, side * 0.32), u.ux, u.uy, r * 0.7, r * 0.4, lit, far ? 0.25 : 0.5);
+    // Mottled, rotten skin: overlapping dark blotches of different sizes.
+    blotch(g, at(-0.35, 0.2), u.ux, u.uy, r * 0.3, r * 0.22, dark, far ? 0.35 : 0.55);
+    blotch(g, at(0.4, -0.25), u.ux, u.uy, r * 0.22, r * 0.18, dark, far ? 0.3 : 0.45);
+    blotch(g, at(0.1, 0.45), u.ux, u.uy, r * 0.16, r * 0.12, mid, far ? 0.4 : 0.6);
+    // Fine pores and speckles.
+    for (const [a, b, k] of [
+      [-0.55, -0.1, 0.05],
+      [0.0, 0.1, 0.04],
+      [0.5, 0.15, 0.05],
+      [-0.2, -0.45, 0.04],
+      [0.3, -0.5, 0.04],
+      [0.7, -0.05, 0.035],
+    ] as const) {
+      const p = at(a, b);
+      g.circle(p.x, p.y, r * k).fill({ color: dark, alpha: far ? 0.3 : 0.5 });
+    }
+  }
+
   private fist(g: Graphics, fire: Graphics, el: Point, hand: Point, far: boolean): void {
     const w = this.st.w;
     const u = frame(el, hand);
@@ -3832,7 +3897,10 @@ export class PremiumModel {
       });
     oval(g, c, u.ux, u.uy, r * 1.1 + this.ow * 0.28, r + this.ow * 0.28, this.c(this.P.outline));
     oval(g, c, u.ux, u.uy, r * 1.1, r, this.c(far ? toward(handColour, 0x000000, 0.2) : handColour));
-    if (this.skin.heavyBuild) return;
+    if (this.skin.heavyBuild) {
+      this.heavyFist(g, c, u, r, handColour, far);
+      return;
+    }
     oval(
       g,
       { x: c.x + this.lx * r * 0.3, y: c.y + this.ly * r * 0.3 },

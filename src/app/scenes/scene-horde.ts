@@ -1,4 +1,11 @@
-import { HordeDirector, type HordePhase, type RunLength, type ZombieKind } from '../../modes/survival/waves';
+import type { FighterDef } from '../../data/fighters/fighter-def';
+import {
+  HordeDirector,
+  type HordePhase,
+  type HordeTuning,
+  type RunLength,
+  type ZombieKind,
+} from '../../modes/survival/waves';
 import type { FighterEntity } from './fighter-entity';
 
 type Vec2 = { x: number; y: number };
@@ -19,6 +26,15 @@ export interface HordeHost {
 export const SPAWN_MIN_M = 9;
 /** Health the player gets back when a wave is cleared (a share of the maximum). */
 export const SECOND_WIND = 0.3;
+/** A zombie of this Difficulty: more health and a harder hit (Normal and below are unchanged). */
+export function tuneZombie(def: FighterDef, t: HordeTuning): FighterDef {
+  if (t.hp === 1 && t.power === 1) return def;
+  return {
+    ...def,
+    stats: { ...def.stats, maxHp: Math.round(def.stats.maxHp * t.hp), power: def.stats.power * t.power },
+  };
+}
+
 /** Zombie names by kind (the character ids). */
 export const ZOMBIE_CHARACTER: Readonly<Record<ZombieKind, string>> = {
   walker: 'zombie-walker',

@@ -2529,3 +2529,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - AI: `avoidHazards` ignores poison fog for melee-focused designs (meleeBias >= 0.6 and far preferred range <= 3.5 m), because the fog only chips and slows; ranged fighters still keep out. Simulation change: `PROTOCOL_VERSION` 82.
 - Feet: boots were laid out on the screen axes while offset along the shin, so a shin swung back flattened them into bars and flipped the toe. They are now built in `footFrame`, which turns with the shin past 0.6 rad. Upright shins draw exactly as before. Presentation only; `STRIP_RENDERER_VERSION` 8.
 - Not done in this batch: arena Select button, Open Zone opponent switch, selection responsiveness (still pending).
+
+## TD-338: Arena Select button, harder Zombie Survival, Kenshiro tassets, Gutrot fist (owner 20/12/2026)
+- Arena cards only highlight (`selected`, `aria-selected`); a separate SELECT button confirms once (a double tap cannot start twice) and then runs the step the fighter select asked for. Online lobby rules are unchanged (the lobby has its own fighter pick, no arena screen).
+- Zombie Survival: `HORDE_TUNING` per difficulty. Hard: zombies 1.35x health, 1.2x power, second wind 18% (was 30%). Expert: 1.8x health, 1.45x power, 8%. Easy and Normal unchanged. Applied at spawn through `tuneZombie` (health and Power only). Simulation change, so covered by protocol 82.
+- Kenshiro's tassets are four laced lamellar plates per leg with lit tops, shadowed lips, gold cords and a scalloped hem instead of one flat quad. Gutrot loses the shoulder joint ball and gets a shaded, textured fist (volume shading, rot blotches and pores; no knuckles or fingers). `STRIP_RENDERER_VERSION` 9.
+- Status: ACCEPTED. Pending from the same messages: Open Zone opponent switching, selection responsiveness, graphics and performance settings with battle-start measurements, Dr. Puncture.

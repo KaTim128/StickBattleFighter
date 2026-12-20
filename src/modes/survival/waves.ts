@@ -28,6 +28,28 @@ export interface WaveSpec {
 }
 
 /** The counts of a wave: more of everything each time, runners from wave 2, brutes from wave 3. */
+/**
+ * What each Difficulty adds on top of the bigger waves (owner, 20/12/2026: Hard and Expert were too easy): tougher and harder-hitting zombies, and a smaller breather
+ * between waves. Easy and Normal are exactly as before.
+ */
+export interface HordeTuning {
+  /** Multiplier on a zombie's maximum health. */
+  readonly hp: number;
+  /** Multiplier on a zombie's damage (Power). */
+  readonly power: number;
+  /** Share of the player's maximum health the second wind restores after a wave. */
+  readonly secondWind: number;
+}
+
+export const HORDE_TUNING: Readonly<Record<string, HordeTuning>> = {
+  easy: { hp: 1, power: 1, secondWind: 0.3 },
+  normal: { hp: 1, power: 1, secondWind: 0.3 },
+  hard: { hp: 1.35, power: 1.2, secondWind: 0.18 },
+  expert: { hp: 1.8, power: 1.45, secondWind: 0.08 },
+};
+
+export const DEFAULT_HORDE_TUNING: HordeTuning = HORDE_TUNING.normal!;
+
 export function waveCounts(wave: number, scale = 1): Record<ZombieKind, number> {
   const walkers = Math.round((3 + wave * 1.7) * scale);
   const runners = wave >= 2 ? Math.round((wave - 1) * 1.2 * scale) : 0;

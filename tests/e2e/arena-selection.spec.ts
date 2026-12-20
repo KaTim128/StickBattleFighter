@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { slow } from './slow';
 
 /**
@@ -22,8 +22,10 @@ async function open(page: Page): Promise<string[]> {
 /** Every card shows a decoded picture and the grid stays inside the screen. */
 async function expectCards(page: Page): Promise<void> {
   const cards = page.locator('.fe-arena-card');
-  await expect(cards).toHaveCount(4); // the House is admin-only
-  await expect(page.locator('.fe-arena-card.has-picture')).toHaveCount(4, { timeout: slow(30_000) });
+  // The House is admin-only; every other arena (Tokyo Streets joined the four, 18/12/2026) shows a picture.
+  await expect.poll(async () => cards.count()).toBeGreaterThanOrEqual(5);
+  const total = await cards.count();
+  await expect(page.locator('.fe-arena-card.has-picture')).toHaveCount(total, { timeout: slow(30_000) });
   const widths = await page
     .locator('.fe-arena-img')
     .evaluateAll((l) => l.map((i) => (i as HTMLImageElement).naturalWidth));
@@ -50,10 +52,34 @@ test('Open Zone: fighter, then arena picture cards; the card picked is the arena
   await page.screenshot({ path: `test-results/arena-select-${testInfo.project.name}.png` });
   await Promise.all([
     page.waitForURL(/scene=tokyo-streets/),
-    front.locator('.fe-arena-card[data-arena="tokyo-streets"]').click(),
+    pickArena(page, front.locator('.fe-arena-card[data-arena="tokyo-streets"]')),
   ]);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   expect(errors).toEqual([]);
+});
+
+test('an arena card only highlights it; only Select confirms, and the highlight can change first', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(slow(120_000));
+  await open(page);
+  const front = page.locator('.front-end');
+  await front.locator('[data-nav="practice"]').click();
+  await front.locator('[data-practice="open-zone"]').click();
+  await front.locator('.fe-enter').click();
+  await expect(front.locator('[data-screen="arena"]')).toBeVisible();
+  const first = front.locator('.fe-arena-card').first();
+  const second = front.locator('.fe-arena-card').nth(1);
+  await second.click();
+  await expect(second).toHaveClass(/selected/);
+  await first.click();
+  await expect(first).toHaveClass(/selected/);
+  await expect(second).not.toHaveClass(/selected/);
+  await page.waitForTimeout(400);
+  expect(page.url()).not.toContain('scene='); // nothing started
+  await expect(front.locator('[data-screen="arena"]')).toBeVisible();
+  await Promise.all([page.waitForURL(/scene=/), front.locator('.fe-arena-select').click()]);
 });
 
 test('Back from the arena cards returns to the fighter select', async ({ page }, testInfo) => {
@@ -83,7 +109,14 @@ test('Zombie Survival: the same arena cards (no mode picture among them) and the
   await page.screenshot({ path: `test-results/arena-zombie-${testInfo.project.name}.png` });
   await Promise.all([
     page.waitForURL(/mode=survival.*scene=colosseum|scene=colosseum.*mode=survival/),
-    front.locator('.fe-arena-card[data-arena="colosseum"]').click(),
+    pickArena(page, front.locator('.fe-arena-card[data-arena="colosseum"]')),
   ]);
   expect(errors).toEqual([]);
 });
+
+/** An arena card only highlights; the Select button confirms (owner, 20/12/2026). */
+async function pickArena(page: Page, card: Locator): Promise<void> {
+  await card.click();
+  await expect(card).toHaveClass(/selected/);
+  await page.locator('.fe-arena-select').click();
+}

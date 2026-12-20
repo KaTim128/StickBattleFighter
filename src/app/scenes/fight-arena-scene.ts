@@ -128,6 +128,7 @@ import type { HudFighter, HudMove, TopHudState } from '../../interface/top-hud';
 import { bossDef } from '../../modes/boss/boss';
 import type { CourseDef } from '../../modes/parkour/course';
 import { type ParkourEvent, ParkourRun } from '../../modes/parkour/run';
+import { DEFAULT_HORDE_TUNING, type HordeTuning } from '../../modes/survival/waves';
 import { decideByScore, type SideRecord } from '../../modes/tournament/match-score';
 import type { OnlineView } from '../../online/online-session';
 import { easeToward, type FightSnapshot, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
@@ -163,7 +164,7 @@ import { INVISIBLE_TELL_M } from './invisible';
 import { SceneAbilities } from './scene-abilities';
 import { type ClashBanner, type ClashHudState, SceneClash } from './scene-clash';
 import { SceneClimbing } from './scene-climbing';
-import { type HordeHudState, SceneHorde, SECOND_WIND, ZOMBIE_CHARACTER } from './scene-horde';
+import { type HordeHudState, SceneHorde, SECOND_WIND, tuneZombie, ZOMBIE_CHARACTER } from './scene-horde';
 import { SceneSummons } from './scene-summons';
 import { SceneTeams, type TeamHudState } from './scene-teams';
 
@@ -462,6 +463,8 @@ export class FightArenaScene implements ArenaScene {
   private wallPieces: { node: Container; rect: WallRect }[] = [];
   /** Zombie Survival's wave runner, or null in every other mode. */
   readonly horde: SceneHorde | null = null;
+  /** Share of maximum health the player gets back between zombie waves (Difficulty). */
+  private hordeWind = SECOND_WIND;
   /** Parkour's run (clock, checkpoints, falls), or null in every other mode. */
   readonly course: ParkourRun | null = null;
   /** Parkour events (checkpoint, fall, finish) waiting for the HUD and sounds. */
@@ -610,7 +613,12 @@ export class FightArenaScene implements ArenaScene {
        * Zombie Survival (owner, 09/12/2026): waves of zombies hunt the player in this arena. The opponent slot is parked (nobody to fight but the horde), nobody gets back up,
        * and `scale` (from the difficulty) sets how many zombies come.
        */
-      horde?: { scale: number /** Waves to clear, or null for Endless (default 10). */; finalWave?: number | null };
+      horde?: {
+        scale: number /** Waves to clear, or null for Endless (default 10). */;
+        finalWave?: number | null;
+        /** Difficulty tuning of the zombies and the breather between waves (defaults to Normal). */
+        tuning?: HordeTuning;
+      };
       /** Parkour (owner, 09/12/2026): a course of platforms over a pit; the same parking, no respawns, and a falling player goes back to the last checkpoint. */
       course?: CourseDef;
       /**
@@ -705,11 +713,16 @@ export class FightArenaScene implements ArenaScene {
     );
     this.dummyFighter = new FighterEntity('dummy', opponent.def, squadStarts?.foe ?? arena.dummyStart, false);
     this.dummyFighter.team = 'opponent';
+    const hordeTuning = cast.horde?.tuning ?? DEFAULT_HORDE_TUNING;
+    this.hordeWind = hordeTuning.secondWind;
     this.horde = cast.horde
       ? new SceneHorde(
           {
             player: this.playerFighter,
-            spawn: (kind, at) => this.summons.spawnHunter(this.dummyFighter, ZOMBIE_CHARACTER[kind], at),
+            spawn: (kind, at) =>
+              this.summons.spawnHunter(this.dummyFighter, ZOMBIE_CHARACTER[kind], at, (def) =>
+                tuneZombie(def, hordeTuning),
+              ),
             isFree: (at, r) => (this.physics?.isFree(at, r) ?? false) && this.onFloor(at, r),
             arenaSize: () => ({ w: this.arena.widthM, h: this.arena.heightM }),
             random: () => this.rng(),
@@ -1519,7 +1532,7 @@ export class FightArenaScene implements ArenaScene {
   private secondWind(): void {
     const c = this.playerFighter.combatant;
     if (c.isKo) return;
-    c.heal(c.stats.maxHp * SECOND_WIND);
+    c.heal(c.stats.maxHp * this.hordeWind);
     c.refillStamina();
   }
 
