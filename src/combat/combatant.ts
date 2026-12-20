@@ -772,12 +772,17 @@ export class Combatant {
   }
 
   /** Blind for `seconds` (a longer blind replaces a shorter one; never stacks). */
-  blind(seconds: number, light = false): void {
+  blind(seconds: number, light = false, from: string | null = null): void {
     if (this.koAgeS >= 0) return;
     this.status.apply('blind', seconds);
+    // Presentation only: whose blind this is, so the veil can wear that fighter's colours.
+    this.blindSource = from;
     // A flash of light (Blinding Light): the same blindness, but the view whites out.
     if (light) this.status.apply('glare', seconds);
   }
+
+  /** The fighter id that blinded this one last (presentation only: the veil's colours). */
+  blindSource: string | null = null;
 
   /** Seconds the blindness is a glare of light (the white-out), or 0. */
   get glareLeftS(): number {

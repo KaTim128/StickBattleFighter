@@ -198,6 +198,8 @@ export interface PlayerState {
   blindS: number;
   /** Seconds of that blindness that are a flash of light (Blinding Light): the view whites out. */
   glareS: number;
+  /** Fighter id whose blind this is (the veil wears that fighter's colours), or null. */
+  blindFrom: string | null;
   /** Seconds of ink left over the middle of the view (Ink Dragon). */
   splatS: number;
   /** Seconds of darkness left (an enemy's Hunting Frenzy): only a small circle round them shows. */
@@ -1627,6 +1629,7 @@ export class FightArenaScene implements ArenaScene {
       lifting: f.liftS > 0,
       blindS: f.combatant.blindLeftS,
       glareS: f.combatant.glareLeftS,
+      blindFrom: f.combatant.blindSource,
       splatS: f.combatant.inkSplatLeftS,
       darkS: f.combatant.darkLeftS,
       sightM: f.combatant.sightM,

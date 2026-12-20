@@ -27,6 +27,20 @@ export function inTheDark(darkS: number, spectating: boolean): boolean {
   return darkS > 0 && !spectating;
 }
 
+/** Opacity steps of the bulb flickering back on over the last 0.6 s of a blackout (owner, 20/12/2026), 0.1 s each, from the end backwards. */
+const BULB_FLICKER = [1.0, 0.3, 0.0, 0.55, 0.15, 0.9] as const;
+
+/**
+ * How black the screen is while the lights are out: full for most of it, then the bulb flickers back on, ending clear.
+ * Pure so it can be tested; the CSS transition smooths each step.
+ */
+export function lightsOutLevel(darkS: number): number {
+  if (darkS <= 0) return 0;
+  if (darkS >= 0.6) return 1;
+  const step = Math.min(BULB_FLICKER.length - 1, Math.floor(darkS / 0.1));
+  return 1 - BULB_FLICKER[step]!;
+}
+
 /**
  * Lights out (owner, 12/11/2026, Shroud's Hunting Frenzy). Purely presentation; the game state
  * comes from the scene.
@@ -77,9 +91,9 @@ export class VisionVeil {
    * @param nightS seconds of the player's own night vision left (0 = none)
    */
   update(darkS: number, at: { x: number; y: number } | null, radiusPx: number, nightS: number): void {
-    const level = Math.min(1, darkS / 0.5);
-    this.dark.classList.toggle('on', level > 0 && at !== null);
-    if (level > 0 && at) {
+    const level = lightsOutLevel(darkS);
+    this.dark.classList.toggle('on', darkS > 0 && at !== null);
+    if (darkS > 0 && at) {
       this.dark.style.opacity = level.toFixed(2);
       this.dark.style.setProperty('--x', `${at.x.toFixed(0)}px`);
       this.dark.style.setProperty('--y', `${at.y.toFixed(0)}px`);

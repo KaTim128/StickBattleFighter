@@ -1782,3 +1782,6 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 
 ### 20/12/2026: Inferno model refinement (TD-336)
 - Slimmer drawn build (BULK 1.38), new four-tongue flame crown, strip cache 7. Checked by screenshots: select screen, roster tile, punch, run. Not checked: ability poses, clash, ultimate, knockdown, victory/defeat, phones. In-game idle clip unchanged.
+
+### 20/12/2026: blind themes, Lights Out, fog AI, boots (TD-337)
+- Implemented and unit-tested; boots checked by screenshots (Kenshiro, Bohemeth running). Veil colours and blackout flicker are unit-tested only, not yet seen in a browser. Pending from the same brief: arena Select button, Open Zone opponent switch, selection responsiveness.

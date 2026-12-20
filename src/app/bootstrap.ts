@@ -66,6 +66,7 @@ import { browserStorage, SettingsState } from '../input/settings-store';
 import { attachTouchControls, showDodgeReady, showStickAiming, showUtilityAction } from '../input/touch-controls';
 import { AbilityHud } from '../interface/ability-hud';
 import { AimHint } from '../interface/aim-hint';
+import { type BlindPalette, blindPalette } from '../interface/blind-theme';
 import { BlindVeil, InkSplatVeil } from '../interface/blind-veil';
 import { CharacterPicker } from '../interface/character-picker';
 import { ChatPanel } from '../interface/chat-panel';
@@ -453,6 +454,21 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // The fighter this page plays has its own key layout, saved for the player's profile (Phase 1 A3).
   settings.activate(playerName, params.get('character') ?? DEFAULT_CAST.player);
   const blindVeil = new BlindVeil(document.body);
+  // Whose blind it is decides the veil's colours (one palette per fighter, derived from its own colour once).
+  const blindPalettes = new Map<string, BlindPalette | null>();
+  const blindPaletteFor = (id: string | null): BlindPalette | null => {
+    if (id === null) return null;
+    let p = blindPalettes.get(id);
+    if (p === undefined) {
+      try {
+        p = blindPalette(loadCharacter(id, tunedLibrary()).def.look.limb);
+      } catch {
+        p = null; // an unknown id keeps the default violet veil
+      }
+      blindPalettes.set(id, p);
+    }
+    return p;
+  };
   const inkSplatVeil = new InkSplatVeil(document.body);
   const timeStopVeil = new TimeStopVeil(document.body);
   const visionVeil = new VisionVeil(document.body);
@@ -982,7 +998,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         showDodgeReady(document.body, debug.player.dodgeReady);
         showStickAiming(document.body, debug.player.beamAiming);
         const seen = viewAfflictions(debug.player, scene.match?.spectate === true);
-        blindVeil.update(seen.blindS, seen.glareS);
+        blindVeil.update(seen.blindS, seen.glareS, blindPaletteFor(seen.blindFrom));
         inkSplatVeil.update(seen.splatS ?? 0);
         timeStopVeil.update(scene.timeStopView.active, scene.timeStopView.resumeS);
         {

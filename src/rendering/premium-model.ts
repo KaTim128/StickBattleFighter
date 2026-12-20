@@ -1,6 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { Point, solveSkeleton } from '../animation/skeleton';
 import { arcPath } from './arc-path';
+import { footFrame } from './foot-frame';
 import { drawInkBack, drawInkPool, drawInkSurface } from './ink-creature';
 import {
   drawBeastClaws,
@@ -3909,7 +3910,7 @@ export class PremiumModel {
   private stiletto(g: Graphics, ankle: Point, v: { ux: number; uy: number }, far: boolean): void {
     const w = this.st.w;
     const heel = this.skin.heelM ?? 0;
-    const fx = Math.abs(v.uy) > 0.35 ? 1 : Math.sign(v.ux) || 1;
+    const fx = 1; // the toe always points forward
     // The ankle stands `heel` above the floor: everything below it follows the shin's own direction, so the foot stays on the floor line when she stands and
     // tips with the leg when she kicks.
     const at = (ax: number, ay: number, drop: number): Point => ({
@@ -3960,38 +3961,31 @@ export class PremiumModel {
     }
     const bare = this.skin.gear.feet === 'bare';
     const w = this.st.w * (this.skin.heavyBuild ? 1.25 : 1);
-    // The foot points "forward" (+x in the fighter's frame), turned with the shin a little.
-    const fx = Math.abs(v.uy) > 0.35 ? 1 : Math.sign(v.ux) || 1;
-    const sole = { x: ankle.x + v.ux * w * 0.3, y: ankle.y + v.uy * w * 0.3 };
-    const toe = { x: sole.x + fx * w * (bare ? 1.05 : 1.3), y: sole.y + w * 0.06 };
-    const heel = { x: sole.x - fx * w * (bare ? 0.3 : 0.36), y: sole.y + w * 0.04 };
-    const top = { x: ankle.x - v.ux * w * (bare ? 0.1 : 0.3), y: ankle.y - v.uy * w * (bare ? 0.1 : 0.3) };
+    // The foot is built in the shin's own frame (`footFrame`), so it keeps its shape and its toe forward through a whole stride.
+    const at = footFrame(ankle, v.ux, v.uy);
+    const soleB = w * 0.3;
+    const toe = at(w * (bare ? 1.05 : 1.3), soleB + w * 0.06);
+    const heel = at(-w * (bare ? 0.3 : 0.36), soleB + w * 0.04);
+    const topB = -w * (bare ? 0.1 : 0.3);
+    const top = at(0, topB);
     const outline = this.c(bare ? this.P.outline : this.P.armourEdge);
-    const shape = (grow: number) => [
-      top.x - fx * (w * 0.34 + grow),
-      top.y - grow,
-      top.x + fx * (w * 0.38 + grow),
-      top.y - grow,
-      toe.x + fx * grow,
-      toe.y - w * (bare ? 0.22 : 0.3) - grow,
-      toe.x + fx * grow,
-      toe.y + grow,
-      heel.x - fx * grow,
-      heel.y + grow,
-    ];
+    const shape = (grow: number) =>
+      [
+        at(-(w * 0.34 + grow), topB - grow),
+        at(w * 0.38 + grow, topB - grow),
+        at(w * (bare ? 1.05 : 1.3) + grow, soleB + w * 0.06 - w * (bare ? 0.22 : 0.3) - grow),
+        at(w * (bare ? 1.05 : 1.3) + grow, soleB + w * 0.06 + grow),
+        at(-w * (bare ? 0.3 : 0.36) - grow, soleB + w * 0.04 + grow),
+      ].flatMap((p) => [p.x, p.y]);
     const base = bare ? this.P.skin : this.P.armour;
     const lit = bare ? this.P.skinLit : this.P.armourLit;
     g.poly(shape(w * 0.2)).fill(outline);
     g.poly(shape(0)).fill(this.c(far ? toward(base, 0x000000, 0.3) : base));
     // Lit upper (and a glowing sole line on fire skins).
-    g.poly([
-      top.x - fx * w * 0.14,
-      top.y + w * 0.05,
-      top.x + fx * w * 0.34,
-      top.y + w * 0.05,
-      toe.x - fx * w * 0.2,
-      toe.y - w * 0.18,
-    ]).fill({
+    const l0 = at(-w * 0.14, topB + w * 0.05);
+    const l1 = at(w * 0.34, topB + w * 0.05);
+    const l2 = at(w * (bare ? 1.05 : 1.3) - w * 0.2, soleB + w * 0.06 - w * 0.18);
+    g.poly([l0.x, l0.y, l1.x, l1.y, l2.x, l2.y]).fill({
       color: this.c(lit),
       alpha: far ? 0.35 : 0.7,
     });

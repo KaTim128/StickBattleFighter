@@ -46,6 +46,9 @@ export interface Vec2 {
  * Something the opponent has put down or set going that hurts to stand in or cross: a warning ring about to burst, a lingering
  * cloud or fog, an armed mine, a beam, a shot in flight. Everything here is visible on screen to a player too.
  */
+/** A design whose far preferred range is within this (metres) and that leans on melee counts as melee-focused. */
+export const MELEE_FOCUSED_MAX_RANGE_M = 3.5;
+
 export interface Hazard {
   readonly kind: 'zone' | 'fog' | 'mine' | 'beam' | 'shot';
   readonly x: number;
@@ -400,7 +403,9 @@ export class FighterBrain {
    * the better tiers also refuse to walk into one. Easy never notices them.
    */
   private avoidHazards(v: BrainView, out: BrainOutput): BrainOutput {
-    const hs = v.hazards;
+    // A close-range fighter treats a poison fog as ground to fight on, not a wall: it only chips and slows, and its foe stands inside it (Plague Bloom, owner 20/12/2026).
+    const meleeFocused = v.design.meleeBias >= 0.6 && v.design.preferredRangeM[1] <= MELEE_FOCUSED_MAX_RANGE_M;
+    const hs = meleeFocused ? v.hazards?.filter((h) => h.kind !== 'fog') : v.hazards;
     const sense = v.difficulty.hazardSense;
     if (!hs || hs.length === 0 || sense <= 0) {
       this.hazardSeenS = -1;

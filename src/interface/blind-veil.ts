@@ -4,11 +4,14 @@
  * again in its last half second. Purely presentation; the game state comes from the scene.
  */
 /** Seconds before the end of a flash blind when the full white-out gives way to the bright haze (the blind lasts 2.5 s). */
+import type { BlindPalette } from './blind-theme';
+
 export const BLIND_FLASH_END_S = 2.0;
 
 export class BlindVeil {
   private readonly el: HTMLDivElement;
   private shown = -1;
+  private tint = '';
 
   constructor(parent: HTMLElement) {
     this.el = document.createElement('div');
@@ -18,13 +21,22 @@ export class BlindVeil {
   }
 
   /** Seconds of blindness left (0 = clear). Cheap: the DOM is touched only when the level changes. */
-  update(blindS: number, glareS = 0): void {
+  update(blindS: number, glareS = 0, palette: BlindPalette | null = null): void {
     // Blinding Light: the flash whites the whole view out at once, then it thins to a bright haze (still hiding what is far from the middle).
     const flash = glareS > 0 && glareS > BLIND_FLASH_END_S;
     const level = flash ? 1 : Math.round(Math.min(1, blindS / 0.5) * 20) / 20;
+    const tint = palette ? palette.mid : '';
     const key = glareS > 0 ? level + 2 : level;
-    if (key === this.shown) return;
+    if (key === this.shown && tint === this.tint) return;
     this.shown = key;
+    this.tint = tint;
+    if (palette && glareS <= 0) {
+      this.el.style.setProperty('--bv-mid', palette.mid);
+      this.el.style.setProperty('--bv-edge', palette.edge);
+    } else {
+      this.el.style.removeProperty('--bv-mid');
+      this.el.style.removeProperty('--bv-edge');
+    }
     this.el.style.opacity = String(level);
     this.el.classList.toggle('on', level > 0);
     this.el.classList.toggle('light', glareS > 0);

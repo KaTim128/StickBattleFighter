@@ -505,7 +505,7 @@ export class SceneAbilities implements AbilityHost {
     // Soul Drain: the target is blinded for a while.
     // Only a chance roll uses the dice, so abilities without one keep every seeded fight exactly as it was.
     if (landed && payload.blindS && (payload.blindChance === undefined || this.random() < payload.blindChance))
-      target.combatant.blind(payload.blindS, payload.blindLight === true);
+      target.combatant.blind(payload.blindS, payload.blindLight === true, attacker.def.id);
     if (landed && payload.lockout) target.combatant.lockout(payload.lockout.durationS);
     if (landed && payload.inkSplatS) target.combatant.inkSplat(payload.inkSplatS);
     // Wand of Misfortune: one random ability (the ultimate included) is sealed for exactly the stated time; never two at once.

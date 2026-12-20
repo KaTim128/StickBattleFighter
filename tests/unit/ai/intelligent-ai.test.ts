@@ -290,4 +290,23 @@ describe('intelligent AI (Batch 4)', () => {
     }
     expect(most).toBeLessThanOrEqual(2);
   });
+
+  // Owner 20/12/2026 (Plague Bloom): melee-focused fighters and minions walk into a poison fog instead of stopping at its edge.
+  it('a poison fog: a melee-focused fighter keeps closing in through its edge, a ranged one still keeps out', () => {
+    const fog = [{ kind: 'fog' as const, x: 3, y: 0, radiusM: 4, leftS: Number.POSITIVE_INFINITY }];
+    const act = (design: string, withFog: boolean) => {
+      const v = { ...view({ design, target: { x: 7, y: 0 }, difficulty: 'expert' }), abilities: [] };
+      v.self = { ...v.self, x: -1.2, y: 0 }; // just outside the fog's edge (3 - 4 = -1), the step ahead lands inside it
+      return run(new FighterBrain(), withFog ? { ...v, hazards: fog } : v, 12);
+    };
+    for (const id of ['gutrot-ai', 'bohemeth-ai', 'rampage-ai']) {
+      const withFog = act(id, true);
+      const plain = act(id, false);
+      expect(withFog.move).toEqual(plain.move);
+      expect(withFog.move.x).toBeGreaterThan(0.5);
+    }
+    const ranged = act('necro-ai', true);
+    const rangedPlain = act('necro-ai', false);
+    expect(ranged.move).not.toEqual(rangedPlain.move);
+  });
 });

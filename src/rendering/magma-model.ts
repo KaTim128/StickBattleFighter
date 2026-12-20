@@ -1,6 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { Point, solveSkeleton } from '../animation/skeleton';
 import { arcPath } from './arc-path';
+import { footFrame } from './foot-frame';
 import { shadedBall } from './shaded-ball';
 
 /**
@@ -445,36 +446,27 @@ export class MagmaModel {
   private boot(g: Graphics, fire: Graphics, knee: Point, ankle: Point, far: boolean): void {
     const w = this.st.w;
     const v = frame(knee, ankle);
-    // The foot points "forward" (+x in his frame), turned with the shin a little.
-    const fx = Math.abs(v.uy) > 0.35 ? 1 : Math.sign(v.ux) || 1;
-    const sole = { x: ankle.x + v.ux * w * 0.3, y: ankle.y + v.uy * w * 0.3 };
-    const toe = { x: sole.x + fx * w * 1.3, y: sole.y + w * 0.06 };
-    const heel = { x: sole.x - fx * w * 0.36, y: sole.y + w * 0.04 };
-    const top = { x: ankle.x - v.ux * w * 0.3, y: ankle.y - v.uy * w * 0.3 };
+    // The foot is built in the shin's own frame (`footFrame`), so it keeps its shape and its toe forward through a whole stride.
+    const at = footFrame(ankle, v.ux, v.uy);
+    const soleB = w * 0.3;
+    const toe = at(w * 1.3, soleB + w * 0.06);
+    const heel = at(-w * 0.36, soleB + w * 0.04);
     const outline = this.c(MAGMA.armourEdge);
-    const shape = (grow: number) => [
-      top.x - fx * (w * 0.34 + grow),
-      top.y - grow,
-      top.x + fx * (w * 0.38 + grow),
-      top.y - grow,
-      toe.x + fx * grow,
-      toe.y - w * 0.3 - grow,
-      toe.x + fx * grow,
-      toe.y + grow,
-      heel.x - fx * grow,
-      heel.y + grow,
-    ];
+    const shape = (grow: number) =>
+      [
+        at(-(w * 0.34 + grow), -w * 0.3 - grow),
+        at(w * 0.38 + grow, -w * 0.3 - grow),
+        at(w * 1.3 + grow, soleB + w * 0.06 - w * 0.3 - grow),
+        at(w * 1.3 + grow, soleB + w * 0.06 + grow),
+        at(-w * 0.36 - grow, soleB + w * 0.04 + grow),
+      ].flatMap((p) => [p.x, p.y]);
     g.poly(shape(w * 0.2)).fill(outline);
     g.poly(shape(0)).fill(this.c(far ? toward(this.c(MAGMA.armour), 0x000000, 0.3) : this.c(MAGMA.armour)));
     // Lit upper and a glowing sole line.
-    g.poly([
-      top.x - fx * w * 0.14,
-      top.y + w * 0.05,
-      top.x + fx * w * 0.34,
-      top.y + w * 0.05,
-      toe.x - fx * w * 0.2,
-      toe.y - w * 0.25,
-    ]).fill({
+    const l0 = at(-w * 0.14, -w * 0.3 + w * 0.05);
+    const l1 = at(w * 0.34, -w * 0.3 + w * 0.05);
+    const l2 = at(w * 1.3 - w * 0.2, soleB + w * 0.06 - w * 0.25);
+    g.poly([l0.x, l0.y, l1.x, l1.y, l2.x, l2.y]).fill({
       color: this.c(MAGMA.armourLit),
       alpha: far ? 0.35 : 0.7,
     });

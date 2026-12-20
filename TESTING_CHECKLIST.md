@@ -1214,3 +1214,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Nobody can jump into or through a wrecked trailer or truck; Aerion can clear one. Automated: `jump-through-scenery.test.ts`.
 - [ ] Gutrot (select screen, walk, run, jump, punch): one bulky silhouette, small belly pouch and fists, no joint circles or triangles (TD-335). Unit: `tests/unit/rendering/solid-body.test.ts` joint discs off for heavy builds only. Owner check: phones, other camera angles.
 - [ ] Inferno (select screen, roster tile, idle, walk, run, punch): leaner build, one smooth flame crown, tile matches the model (TD-336). Owner check: all ability poses, clash, ultimate, phones.
+- [ ] Blind veil colours per fighter (Aquaris, Necro, Inkmaster), Shroud blackout with bulb flicker, Vexoris Plague Bloom melee minions walk into the fog, running boots keep their shape (TD-337). Owner checks: real devices, online (no veil online), other camera angles.
