@@ -2557,3 +2557,14 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - No simulation rule changed (no protocol bump): online play is untouched.
 - Status: ACCEPTED. Tests: `tests/integration/scenes/character-switch.test.ts` (distance, facing, fresh HP, one opponent entity, switch kept, minions removed; the distance check fails without `squareUp`), e2e `tests/e2e/open-zone-change-opponent.spec.ts` (desktop and mobile Chromium passed). Not checked: real phones and tablets, Safari.
 
+## TD-341: Faster selection screens, arena pictures one at a time and kept (owner 20/12/2026)
+- Context: the owner asked for faster mode, fighter and arena selection. Measured in this container (Chromium with software WebGL, 1280x720 and 667x375): Title to Practice about 1.0 s (only right after load; 0.2 s once the page settles), Practice to fighter select 0.35 to 0.43 s, a fighter pick 15 ms of script once its stance is drawn, and **fighter select to the Arena screen 4.0 to 4.4 s**, one 3.9 to 4.0 s long task: all six arena pictures were drawn and read back in one go as the screen opened.
+- Profile: per arena, the read-back waited for the graphics card to finish (Colosseum about 0.8 s, Ruined City about 0.7 s, here in software); Ruined City also costs about 0.6 s to build and about 1 s to prepare its shapes on the CPU, on every device.
+- Decision:
+  - `renderArenaThumbnail` draws one arena in three steps with a pause between them (build, draw to a texture, read back after the graphics card has had frames to finish), and encodes with `toBlob` off the main thread.
+  - `ArenaPictures` (`src/app/arena-pictures.ts`) shows pictures kept from an earlier visit first, then draws the missing arenas one at a time. It starts in idle time once fighter select's stances are drawn, and when the Arena screen opens it draws the picked arena next. Each arena is drawn at most once per page.
+  - The pictures are kept in the strips' IndexedDB store (`getPicture` / `putPicture`), keyed by arena id, a hash of the layout and `THUMB_RENDERER_VERSION`; an edited arena is a cache miss.
+- Result (same container): fighter select to the Arena screen 0.50 to 0.73 s (was 4.0 to 4.4 s); a later visit draws no pictures at all. The longest single step left is Ruined City's own build on its first draw (about 1 s here); it is paid once per device and arena version.
+- Alternatives: pre-rendered picture files at build time (needs a browser in the build, and the pictures would go stale with arena edits); drawing on the Arena screen only, one per frame (still freezes on the screen for each heavy arena).
+- Presentation only, no protocol bump.
+- Status: ACCEPTED. Tests: `tests/unit/app/arena-pictures.test.ts`, e2e `arena-selection.spec.ts` (screen open time, second visit draws nothing). Not checked: real phones and Safari; GPU timings on real hardware are expected to be far lower than in this software-rendered container.

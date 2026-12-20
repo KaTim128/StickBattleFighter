@@ -1800,3 +1800,7 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 - Verified: integration tests; e2e on desktop-chromium and mobile-chromium; screenshots at 1280x720 and 667x375 (HUD, picker, after the swap). Not verified: real devices.
 - Next (owner order, "one by one downwards"): selection responsiveness; graphics and performance settings; roster detail pass; Dr. Puncture; Kahrok and Stacey's bat.
 
+### 20/12/2026: Faster selection screens (TD-341)
+- Measured first (software WebGL container): fighter select to the Arena screen took 4.0 to 4.4 s (all six arena pictures drawn at once). Now 0.50 to 0.73 s, and a later visit reads every picture from the cache. Other steps measured fine (fighter pick about 15 ms of script once drawn).
+- Files: `src/rendering/arena-thumbnails.ts`, `src/rendering/strip-cache.ts`, `src/app/arena-pictures.ts` (new), `src/app/bootstrap.ts`, `src/interface/front-end.ts` (`selectedArena`); tests `tests/unit/app/arena-pictures.test.ts`, e2e `arena-selection.spec.ts`.
+- Known: Ruined City's first picture still costs about 1 s of CPU here (its arena build). Next, per owner order: graphics and performance settings (arena detail can lower it).

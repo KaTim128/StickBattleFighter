@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-20-faster-selection',
+    date: '20/12/2026',
+    title: 'Faster arena selection',
+    items: [
+      'The Arena screen now opens straight away instead of pausing while the arena pictures are drawn.',
+      'Arena pictures are prepared while you pick your fighter and kept for your next visit.',
+    ],
+  },
+  {
     id: '2026-12-20-open-zone-change-opponent',
     date: '20/12/2026',
     title: 'Change your Open Zone opponent',

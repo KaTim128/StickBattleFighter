@@ -106,3 +106,37 @@ export async function putStrip(key: string | null, strip: IdleStrip): Promise<vo
     db.close();
   }
 }
+
+/** A cached picture (for example an arena card) as a fresh object URL, or null. Same store as the strips, keys never collide (they start with the kind). */
+export async function getPicture(key: string | null): Promise<string | null> {
+  if (key === null) return null;
+  const db = await open();
+  if (!db) return null;
+  try {
+    const value = await new Promise<unknown>((resolve) => {
+      const r = db.transaction(STORE, 'readonly').objectStore(STORE).get(key);
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => resolve(null);
+    });
+    if (value instanceof Blob && typeof URL.createObjectURL === 'function') return URL.createObjectURL(value);
+    return typeof value === 'string' && value !== '' ? value : null;
+  } catch {
+    return null;
+  } finally {
+    db.close();
+  }
+}
+
+/** Keep a picture (a blob, or a data URL when the browser could not make one). */
+export async function putPicture(key: string | null, picture: Blob | string): Promise<void> {
+  if (key === null) return;
+  const db = await open();
+  if (!db) return;
+  try {
+    db.transaction(STORE, 'readwrite').objectStore(STORE).put(picture, key);
+  } catch {
+    // a full or blocked store only means a slower next visit
+  } finally {
+    db.close();
+  }
+}

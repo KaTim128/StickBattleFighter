@@ -101,7 +101,7 @@ import type { ClientMessage } from '../online/protocol';
 import { layoutForSeat, remoteSeats, seatCount, teamOfSeat } from '../online/seats';
 import { initPhysics } from '../physics/physics-world';
 import { loadPlayerName, savePlayerName } from '../progression/player-name';
-import { renderArenaThumbnails } from '../rendering/arena-thumbnails';
+import { arenaThumbKey, renderArenaThumbnail } from '../rendering/arena-thumbnails';
 import { DebugOverlay } from '../rendering/debug-overlay';
 import { isLiteTier, readTierSignals, STRIP_FULL, STRIP_LITE } from '../rendering/device-tier';
 import { graphicsQuality, resolveGraphics, setGraphicsQuality } from '../rendering/graphics-quality';
@@ -109,8 +109,9 @@ import { createTextureLoader } from '../rendering/pixi-assets';
 import { renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
 import { createRenderSurface } from '../rendering/renderer';
-import { getStrips, putStrip, stripKey } from '../rendering/strip-cache';
+import { getPicture, getStrips, putPicture, putStrip, stripKey } from '../rendering/strip-cache';
 import { TUTORIAL_NUMBERS, TutorialRun } from '../tutorial/tutorial';
+import { ArenaPictures } from './arena-pictures';
 import { fighterSettingsHost } from './fighter-settings';
 import type { ArenaScene } from './scenes/arena-scene';
 import { EngineCheckScene } from './scenes/engine-check-scene';
@@ -162,6 +163,9 @@ export interface EngineDebugInfo {
     selectStripsMs?: number;
     firstStripMs?: number;
     stripsFromCache?: number;
+    /** Arena card pictures drawn on this page, and those read back from the picture cache instead. */
+    arenaPicturesDrawn?: number;
+    arenaPicturesCached?: number;
   };
   /** The tutorial step on screen (`done` at the end), when the tutorial runs. */
   tutorial?: string;
@@ -1661,38 +1665,35 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   });
   onOutdatedClient(() => updater.markOutdated());
   updater.watchVisibility(document);
-  /**
-   * The arena cards' pictures (owner, 18/12/2026): the game's own arena views, one empty picture per arena, drawn once
-   * the first time the Arena screen opens.
-   */
-  let arenaPicturesDrawn = false;
-  async function drawArenaPictures(): Promise<void> {
-    if (arenaPicturesDrawn) return;
-    arenaPicturesDrawn = true;
-    try {
-      // Let the screen paint first: the pictures cost a moment of GPU work.
-      await new Promise((r) => requestAnimationFrame(() => r(null)));
-      const layouts: readonly (readonly [string, ArenaLayout])[] = [
-        ['colosseum', COLOSSEUM],
-        ['office', OFFICE],
-        ['training-yard', TUTORIAL_ZONE],
-        ['house', HOUSE_FIGHT],
-        ['tokyo-streets', TOKYO_STREETS],
-        ['ruined-city', RUINED_CITY],
-      ];
-      const pictures = renderArenaThumbnails(
-        app,
-        layouts.map(([, l]) => l),
-      );
-      for (const [id, layout] of layouts) {
-        const url = pictures.get(layout.id);
-        if (url) front.setArenaThumbnail(id, url);
-      }
-    } catch (e) {
-      arenaPicturesDrawn = false; // the cards keep their plain look; the next visit tries again
-      console.error('arena pictures failed', e);
-    }
-  }
+  // The arena cards' pictures (owner, 18/12/2026): the game's own arena views, one empty picture per arena. Drawn one at a time, from the
+  // picture cache first, starting while the player is on fighter select (owner, 20/12/2026: faster selection screens; `ArenaPictures`).
+  const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+  const arenaPictures = new ArenaPictures<ArenaLayout>(
+    [COLOSSEUM, OFFICE, TUTORIAL_ZONE, HOUSE_FIGHT, TOKYO_STREETS, RUINED_CITY],
+    {
+      // The cards are keyed by the menu's arena ids; the Training Yard's layout is the Tutorial Zone.
+      idOf: (layout) => (layout === TUTORIAL_ZONE ? 'training-yard' : layout.id),
+      keyOf: arenaThumbKey,
+      cached: async (key) => {
+        const url = await getPicture(key);
+        if (url) debug.timings.arenaPicturesCached = (debug.timings.arenaPicturesCached ?? 0) + 1;
+        return url;
+      },
+      draw: (layout) => {
+        debug.timings.arenaPicturesDrawn = (debug.timings.arenaPicturesDrawn ?? 0) + 1;
+        return renderArenaThumbnail(app, layout, nextFrame);
+      },
+      keep: putPicture,
+      toUrl: (picture) => (typeof picture === 'string' ? picture : URL.createObjectURL(picture)),
+      show: (id, url) => front.setArenaThumbnail(id, url),
+      // On the Arena screen the next picture follows a frame later; elsewhere it waits for idle time, so picking a fighter never stutters.
+      rest: () =>
+        front.current !== 'arena' && typeof requestIdleCallback === 'function'
+          ? new Promise<void>((r) => requestIdleCallback(() => r(), { timeout: 2000 })).then(nextFrame)
+          : nextFrame(),
+      onError: (e) => console.error('arena picture failed', e),
+    },
+  );
   const front = new FrontEnd(document.body, {
     beforeOnline: () => updater.ensureCurrent(),
     fighters: menuFighters(),
@@ -1726,9 +1727,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     onScreen: (screen) => {
       musicDirector.setDuck('menu', screen === 'select' ? 0.4 : 1);
       // The stances are only on fighter select: drawn the first time it opens.
-      if (screen === 'select') void drawStances();
-      // The arena pictures are drawn the first time the Arena screen opens.
-      if (screen === 'arena') void drawArenaPictures();
+      if (screen === 'select') void drawStances().then(() => arenaPictures.prepare());
+      if (screen === 'arena') void arenaPictures.showNow(front.selectedArena);
     },
     loreText: (key, fallback) => lore.text(key, fallback),
     buttonEdit: {

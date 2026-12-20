@@ -716,6 +716,11 @@ export class FrontEnd {
   }
 
   /** The chosen arena, or the first one still offered when the chosen one has been hidden since. */
+  /** The arena now picked on the Arena screen (drawn first). */
+  get selectedArena(): string {
+    return this.pickedArena();
+  }
+
   private pickedArena(): string {
     const list = this.arenaList();
     return list.some((a) => a.id === this.choice.arena) ? this.choice.arena : (list[0]?.id ?? this.choice.arena);

@@ -120,3 +120,47 @@ async function pickArena(page: Page, card: Locator): Promise<void> {
   await expect(card).toHaveClass(/selected/);
   await page.locator('.fe-arena-select').click();
 }
+
+/** The page's own counters (test hooks): arena pictures drawn on this page and those read from the picture cache. */
+function pictureCounts(page: Page): Promise<{ drawn: number; cached: number }> {
+  return page.evaluate(() => {
+    const t = (
+      window as unknown as {
+        __stickmanDebug?: { timings: { arenaPicturesDrawn?: number; arenaPicturesCached?: number } };
+      }
+    ).__stickmanDebug?.timings;
+    return { drawn: t?.arenaPicturesDrawn ?? 0, cached: t?.arenaPicturesCached ?? 0 };
+  });
+}
+
+test('faster selection screens: the Arena screen opens at once, and a later visit reuses the kept pictures (owner, 20/12/2026)', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(slow(180_000));
+  await page.addInitScript(() => localStorage.setItem('stickman-arena.test-hooks', '1'));
+  const errors = await open(page);
+  const front = page.locator('.front-end');
+  await front.locator('[data-nav="practice"]').click();
+  await front.locator('[data-practice="open-zone"]').click();
+  await expect(front.locator('[data-screen="select"]')).toBeVisible();
+  // Before: all six arenas were drawn in one go as the Arena screen opened, freezing the page for about 4 s here. Now the screen answers at once.
+  const started = Date.now();
+  await front.locator('.fe-enter').click();
+  await expect(front.locator('[data-screen="arena"]')).toBeVisible();
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect(Date.now() - started).toBeLessThan(slow(2_000));
+  await expectCards(page);
+  const first = await pictureCounts(page);
+  expect(first.drawn + first.cached).toBe((await front.locator('.fe-arena-card').count()) + 1); // + the House, admin-only, drawn all the same
+  // A second visit (a new page load) shows every picture from the cache and draws none.
+  await page.reload();
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  await front.locator('[data-nav="practice"]').click();
+  await front.locator('[data-practice="open-zone"]').click();
+  await front.locator('.fe-enter').click();
+  await expect(front.locator('[data-screen="arena"]')).toBeVisible();
+  await expectCards(page);
+  expect(await pictureCounts(page)).toEqual({ drawn: 0, cached: first.drawn + first.cached });
+  expect(errors).toEqual([]);
+});
