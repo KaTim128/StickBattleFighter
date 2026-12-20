@@ -344,7 +344,13 @@ export function isoCylinder(
   if (h > 0.12 && alpha > 0.6)
     for (const k of [0.06, 0.94]) {
       const y = b.y + (t.y - b.y) * k;
-      g.ellipse(b.x, y, rx, ry).stroke({ width: 0.012, color: 0x000000, alpha: 0.22 * alpha });
+      // Front half only: the back half of a ring would show through the solid body.
+      g.moveTo(b.x - rx, y);
+      for (let i = 1; i <= 12; i++) {
+        const a = (Math.PI * i) / 12;
+        g.lineTo(b.x - rx * Math.cos(a), y + ry * Math.sin(a));
+      }
+      g.stroke({ width: 0.012, color: 0x000000, alpha: 0.22 * alpha });
     }
   g.moveTo(b.x - rx, b.y)
     .lineTo(t.x - rx, t.y)

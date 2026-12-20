@@ -54,4 +54,25 @@ describe('shared prop finish (barrel-level detail)', () => {
     expect(count((g) => isoRoundShadow(g, 0.2, 0.9))).toBe(6);
     expect(count((g) => isoShadow(g, -0.2, -0.2, 0.2, 0.2, 0.9))).toBe(6);
   });
+
+  it('draws no full ellipse across the body of a cylinder (its back half would show through)', () => {
+    const ellipses: number[] = [];
+    const g: object = new Proxy(
+      {},
+      {
+        get:
+          (_t, name) =>
+          (...args: number[]) => {
+            if (name === 'ellipse') ellipses.push(args[1] as number);
+            return g;
+          },
+      },
+    );
+    isoCylinder(g as Graphics, 0, 0, 0, 0.44, 0.9, 0xcdbd98);
+    const ys = ellipses.slice().sort((a, b) => a - b);
+    const top = ys[0] as number;
+    const bottom = ys[ys.length - 1] as number;
+    // Only the shadow/base discs near the floor and the lid at the top: nothing in between.
+    expect(ellipses.filter((y) => y > top + 0.05 && y < bottom - 0.12)).toEqual([]);
+  });
 });
