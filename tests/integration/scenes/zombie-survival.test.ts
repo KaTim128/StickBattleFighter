@@ -116,17 +116,21 @@ describe('Zombie Survival (real fight engine)', () => {
   it('Ruined City: the player walks up the rubble steps onto the raised deck and zombies still hunt them there (owner, 20/12/2026)', async () => {
     const { intents, scene, scenes, run, runUntil } = await setup('inferno', RUINED_CITY);
     const p = scene.playerFighter;
-    p.placeAt({ x: 62, y: 12 });
+    p.placeAt({ x: 80.2, y: 12 });
+    // One hop onto the first step (let go of the stick over it so it lands there), then simply walk up: each further step is no more than a 0.4 m step.
     intents.setMove('t', { x: 1, y: 0 });
-    for (let i = 0; i < 12 && p.x <= 72; i++) {
-      intents.pressJump(); // each step is one hop: a jump reaches what walking cannot
-      run(0.6);
-    }
+    intents.pressJump();
+    runUntil(() => p.x > 81.3, 2);
+    intents.setMove('t', { x: 0, y: 0 });
+    runUntil(() => !p.airborne, 2);
+    expect(p.hop.floorM, 'did not land on the first step').toBeCloseTo(0.35, 2);
+    intents.setMove('t', { x: 1, y: 0 });
+    runUntil(() => p.x > 87, 4);
     intents.setMove('t', { x: 0, y: 0 });
     run(0.5);
-    expect(p.x, 'stuck below the steps').toBeGreaterThan(70);
+    expect(p.x, 'stuck below the steps').toBeGreaterThan(85);
     expect(p.hop.floorM, 'not standing on the deck').toBeGreaterThanOrEqual(1.3);
-    p.placeAt({ x: 74.5, y: 16.6 }); // near the deck's front edge, where the street meets it
+    p.placeAt({ x: 90, y: 19.6 }); // near the deck's front edge, where the street meets it
     p.hop = { heightM: 1.4, verticalSpeedMps: 0, floorM: 1.4 };
     run(0.2);
     expect(p.hop.floorM, 'not on the deck').toBeGreaterThanOrEqual(1.3);

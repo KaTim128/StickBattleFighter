@@ -8,6 +8,7 @@ import { type CarState, carLook, drawCar, drawCarFire } from './car-view';
 import { drawHouseRug, drawInto } from './house-furniture';
 import { face, faceQuad, isoBlock, isoCylinder, isoRoundShadow, isoShadow, shade, withMaterial } from './iso-draw';
 import { ISO_T, iso } from './projection';
+import { drawTyreFlat, drawTyreStack, drawTyreUpright } from './tyre-view';
 
 /**
  * Office and test props in the 2.5D style (TD-045, owner-approved mockups): bevelled blocks lit
@@ -253,6 +254,8 @@ const ROUND_SHADOW_M: Readonly<Record<string, number>> = {
   'street-lamp': 0.17,
   'fire-extinguisher': 0.09,
   'column-piece': 0.44,
+  tyre: 0.5,
+  'tyre-stack': 0.5,
   tree: 1.1,
   'dead-tree': 0.5,
 };
@@ -1262,6 +1265,15 @@ function drawKind(
       }
       break;
     }
+    case 'tyre':
+      drawTyreFlat(g, 0, 0, 0, 0.47, h, 700 + Math.round(p.x * 7 + p.y * 13));
+      break;
+    case 'tyre-stack':
+      drawTyreStack(g, 3, 0.47, h / 3, 710 + Math.round(p.x * 7 + p.y * 13));
+      break;
+    case 'tyre-upright':
+      drawTyreUpright(g, h / 2, Math.min(w, d), w >= d, 720 + Math.round(p.x * 7 + p.y * 13));
+      break;
     case 'railing': {
       // Rusted posts and two rails, bent and missing in places.
       const r = texRng(5500 + Math.round(p.x * 3 + p.y * 7));

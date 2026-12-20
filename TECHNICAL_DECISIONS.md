@@ -2442,3 +2442,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: `SceneClash` is the match's single clash controller (per-pair triggers, one active pair, shared reset and cooldown). Slow motion scales the scene's simulation step (so cooldowns and stuns slow together and stay consistent) and the animation/particle step, but not the clash's own clock, the camera or shake; the exchange cadence is multiplied by the scale. Presentation-only otherwise: no protocol change.
 - Alternatives: slowing only presentation (rejected: the simulation would run ahead of what is shown); slowing the mash window too (rejected: a clash would last 8 s or more).
 - Trade-offs: online play has no clash, so synchronising one is a separate feature. Status: ACCEPTED.
+
+## TD-322: Ruined City v2, open layout, buildings outside the walls, designed platforms only (owner 20/12/2026)
+- Context: the first layout put buildings inside the playable area with hidden collision, so a fighter near a facade looked as if standing on it, and the street felt like a narrow alley.
+- Decision: the arena is 112 x 72 m. Tall scenery blocks (`RUINED_BLOCKS`) stand outside the walls and never occlude actors; the inside has only low collapsed shells on the south and east. Only five designed `platform` props are climbable (step height at most 0.35 m); `overturned-car` and `rubble-pile` are `climbable: false`. New prop kinds `tyre`, `tyre-stack`, `tyre-upright` use shared `isoCylinder` shading and the normal y-sorted prop path, with throw-damage entries.
+- Alternatives: keeping buildings inside with a fade (rejected: still reads as walkable); a height map (rejected: engine change).
+- Trade-offs: zombies cannot climb, railings stay decoration, not offered online (no protocol change). Status: ACCEPTED.

@@ -6,7 +6,6 @@ import {
   RUINED_BLOCKS,
   RUINED_CITY_HEIGHT_M,
   RUINED_CITY_WIDTH_M,
-  WEST_STREET,
 } from '../data/arenas/ruined-city';
 import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
 import { iso, isoBounds } from './projection';
@@ -327,18 +326,15 @@ function buildFloor(w: number, h: number): Container {
       paint.moveTo(x, y).lineTo(x + 2.2, y);
     }
   paint.stroke({ width: 0.14, ...faded(0xe8e4d8, 0.5) });
-  // The cross street and the west street: a dashed centre line each.
-  for (const cx of [(CROSS_STREET.x0 + CROSS_STREET.x1) / 2, (WEST_STREET.x0 + WEST_STREET.x1) / 2])
+  // The cross street: a dashed centre line.
+  for (const cx of [(CROSS_STREET.x0 + CROSS_STREET.x1) / 2])
     for (let y = 0; y < h; y += 4) {
       if ((y > AVENUE.y0 - 2 && y < AVENUE.y1 + 2) || r() < 0.25) continue;
       paint.moveTo(cx, y).lineTo(cx, y + 2.2);
     }
   paint.stroke({ width: 0.14, ...faded(0xe8e4d8, 0.5) });
   // Zebra crossings on the cross street's mouths and stop lines.
-  for (const [x0, x1] of [
-    [CROSS_STREET.x0, CROSS_STREET.x1],
-    [WEST_STREET.x0, WEST_STREET.x1],
-  ] as const)
+  for (const [x0, x1] of [[CROSS_STREET.x0, CROSS_STREET.x1]] as const)
     for (const y0 of [AVENUE.y0 - 2.4, AVENUE.y1 + 0.6])
       for (let x = x0 + 0.5; x < x1 - 0.3; x += 0.9) {
         if (r() < 0.18) continue;
@@ -366,10 +362,10 @@ function buildFloor(w: number, h: number): Container {
     holes.ellipse(x, y, rx + 0.08, rx * 0.7 + 0.06).stroke({ width: 0.04, color: 0x8a8a86, alpha: 0.4 });
   }
   for (const [x, y] of [
-    [36, 28],
-    [64, 33],
-    [49, 15],
-    [18, 45],
+    [36, 34],
+    [76, 38],
+    [56, 16],
+    [20, 40],
   ] as const) {
     holes.circle(x, y, 0.42).fill(0x4f504d).stroke({ width: 0.05, color: 0x2a2a28 });
     holes.circle(x, y, 0.28).stroke({ width: 0.03, color: 0x2a2a28, alpha: 0.7 });
@@ -405,8 +401,6 @@ function buildDecor(w: number, h: number): Container {
     [CROSS_STREET.x1, 0, CROSS_STREET.x1, AVENUE.y0],
     [CROSS_STREET.x0, AVENUE.y1, CROSS_STREET.x0, h],
     [CROSS_STREET.x1, AVENUE.y1, CROSS_STREET.x1, h],
-    [WEST_STREET.x0, 0, WEST_STREET.x0, AVENUE.y0],
-    [WEST_STREET.x1, 0, WEST_STREET.x1, AVENUE.y0],
   ];
   for (const [x0, y0, x1, y1] of kerbs) {
     const len = Math.hypot(x1 - x0, y1 - y0);

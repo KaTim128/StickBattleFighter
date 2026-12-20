@@ -25,6 +25,16 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-20-ruined-city-open',
+    date: '20/12/2026',
+    title: 'Ruined City: wide open arena',
+    items: [
+      'The Ruined City is now much wider and open, with the abandoned buildings standing behind the arena edges so they never hide the fight.',
+      'Five broken platforms (a deck, a raised road, a collapsed stair, a rooftop fragment and a slab) can be hopped onto; buildings, wrecks and rubble cannot be climbed.',
+      'New worn tyres (lying, stacked and standing) join the barrels, crates and wrecks, drawn and sorted like the other furniture.',
+    ],
+  },
+  {
     id: '2026-12-20-ruined-city',
     date: '20/12/2026',
     title: 'Ruined City: new Zombie Survival arena',

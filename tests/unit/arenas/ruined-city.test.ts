@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA_LABELS, ARENA_SHOWN } from '../../../src/data/arenas/arena-flags';
-import { DECK, DECK_HEIGHT_M, DECK_STEP_M, RUINED_CITY as R } from '../../../src/data/arenas/ruined-city';
+import {
+  DECK,
+  DECK_HEIGHT_M,
+  DECK_STEP_M,
+  RUINED_CITY as R,
+  RUINED_BLOCKS,
+} from '../../../src/data/arenas/ruined-city';
 import { AMBIENCES } from '../../../src/data/audio/ambiences';
 import { footprint, kindOf } from '../../../src/data/objects/props';
 
@@ -29,17 +35,54 @@ describe('Ruined City (owner, 20/12/2026): the open daytime Zombie Survival stre
     }
   });
 
+  it('is wide and open: no alley, the buildings stand outside the walls and the middle of the map is clear', () => {
+    // Tall city blocks are scenery beyond the north and west walls: none of them reaches into the playable ground.
+    for (const b of RUINED_BLOCKS) expect(b.x1 <= 0 || b.y1 <= 0, `block ${b.x0},${b.y0}`).toBe(true);
+    expect(R.interiorWalls?.every((w) => w.heightM !== undefined && !w.hidden)).toBe(true);
+    // Every solid prop leaves the central crossing open (a fight needs room).
+    for (const p of R.props) {
+      if (!kindOf(p.kind).solid) continue;
+      const { w, d } = footprint(p);
+      const inCrossing = Math.abs(p.x - 56) < w / 2 + 6 && Math.abs(p.y - 36) < d / 2 + 6;
+      expect(inCrossing, `${p.kind} at ${p.x},${p.y} fills the crossing`).toBe(false);
+    }
+  });
+
+  it('only the designed platforms can be climbed: every platform is reachable by 0.35 m hops, scenery is not climbable', () => {
+    const plats = R.props
+      .filter((p) => p.kind === 'platform')
+      .map((p) => {
+        const { w, d } = footprint(p);
+        return { x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - d / 2, y1: p.y + d / 2, top: p.h ?? kindOf('platform').h };
+      });
+    expect(plats.length).toBeGreaterThanOrEqual(10);
+    const touching = (a: (typeof plats)[number], b: (typeof plats)[number]) =>
+      a.x0 <= b.x1 + 0.05 && b.x0 <= a.x1 + 0.05 && a.y0 <= b.y1 + 0.05 && b.y0 <= a.y1 + 0.05;
+    const reached = new Set(plats.filter((p) => p.top <= DECK_STEP_M + 1e-6));
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const p of plats)
+        if (!reached.has(p) && [...reached].some((q) => touching(p, q) && p.top - q.top <= DECK_STEP_M + 1e-6)) {
+          reached.add(p);
+          grew = true;
+        }
+    }
+    expect(plats.filter((p) => !reached.has(p))).toEqual([]);
+    // Four different heights to fight at.
+    expect(new Set(plats.map((p) => p.top.toFixed(2))).size).toBeGreaterThanOrEqual(4);
+    for (const kind of ['overturned-car', 'rubble-pile', 'tree', 'dead-tree', 'bush'] as const)
+      expect(kindOf(kind).climbable, kind).not.toBe(true);
+  });
+
   it('offers an elevated deck reached by steps no taller than the climb limit', () => {
     expect(DECK_HEIGHT_M).toBeGreaterThanOrEqual(1);
     expect(DECK_STEP_M).toBeLessThanOrEqual(0.4);
     const tops = R.props
       .filter(
-        (p) => p.kind === 'platform' && p.x >= DECK.x0 - 6 && p.x <= DECK.x1 && p.y >= DECK.y0 - 3 && p.y <= DECK.y1,
+        (p) =>
+          p.kind === 'platform' && p.x >= DECK.x0 - 4 && p.x <= DECK.x1 && p.y >= DECK.y0 - 1 && p.y <= DECK.y1 + 3,
       )
-      .map((p) => (p.elevationM ?? 0) + (p.h ?? kindOf('platform').h));
-    const sorted = [...new Set(tops.map((t) => Math.round(t * 100) / 100))].sort((a, b) => a - b);
-    expect(sorted[0]).toBeLessThanOrEqual(DECK_STEP_M + 1e-6);
-    expect(sorted.at(-1)).toBeGreaterThanOrEqual(DECK_HEIGHT_M - 1e-6);
-    for (let i = 1; i < sorted.length; i++) expect(sorted[i]! - sorted[i - 1]!).toBeLessThanOrEqual(DECK_STEP_M + 1e-6);
+      .map((p) => p.h ?? kindOf('platform').h);
+    expect(Math.max(...tops)).toBeGreaterThanOrEqual(DECK_HEIGHT_M - 1e-6);
   });
 });
