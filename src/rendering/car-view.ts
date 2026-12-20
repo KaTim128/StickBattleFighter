@@ -71,13 +71,14 @@ const DENTS: readonly { u: number; v: number; ru: number; rv: number }[] = [
 ];
 const DENT_COUNT = [0, 2, 5, 8] as const;
 
-export function drawCar(g: Graphics, w: number, d: number, look: CarLook): void {
+/** `paint` repaints the body (the Ruined City's dusty, rusted wrecks); absent, the street's own deep violet. */
+export function drawCar(g: Graphics, w: number, d: number, look: CarLook, paint: number = PAINT): void {
   const x0 = -w / 2;
   const x1 = w / 2;
   const y0 = -d / 2;
   const y1 = d / 2;
   const { stage, wrecked, exploded } = look;
-  const base = wrecked ? 0x2a2630 : PAINT;
+  const base = wrecked ? 0x2a2630 : paint;
   const roofTop = exploded ? 1.12 : stage >= 3 ? 1.3 : 1.42;
   const side = face.left(y1);
   const front = face.right(x1);

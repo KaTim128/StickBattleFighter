@@ -9,6 +9,7 @@ import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
 import { drawPrism } from './prism';
 import { FLOOR_MATRIX, iso } from './projection';
 import { buildPropView, propFootOffset } from './prop-view';
+import { buildRuinedCity } from './ruined-city-view';
 import { buildSkyline } from './skyline-view';
 import { buildTokyo } from './tokyo-view';
 import type { WallRect } from './wall-occlusion';
@@ -342,6 +343,9 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   // Tokyo Streets (owner, 18/12/2026): a night city behind the walls, lit shopfronts on them, a wet road and rain.
   const tokyo = look.neonStreet ? buildTokyo(arena) : null;
   if (tokyo) world.addChildAt(tokyo.backdrop, 0);
+  // The Ruined City (owner, 20/12/2026): a muted daytime sky and far city, ruined buildings, a cracked road and creeping grass.
+  const ruined = look.ruinedCity ? buildRuinedCity(arena) : null;
+  if (ruined) world.addChildAt(ruined.backdrop, 0);
 
   // The base floor (skipped when a floor zone already covers the whole room: no double overdraw).
   const covered = (arena.floorZones ?? []).some((z) => !z.polygon && z.x0 <= 0 && z.y0 <= 0 && z.x1 >= w && z.y1 >= h);
@@ -427,6 +431,10 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   if (colosseum) floorLayer.addChild(colosseum.floor);
 
   if (tokyo) floorLayer.addChild(tokyo.floor);
+  if (ruined) {
+    floorLayer.addChild(ruined.floor);
+    world.addChildAt(ruined.decor, world.getChildIndex(floorLayer) + 1);
+  }
 
   // Rugs and other floor decals lie under everything that stands.
   for (const p of arena.props) if (kindOf(p.kind).decal) floorLayer.addChild(buildPropView(p));
@@ -577,6 +585,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   }
 
   if (tokyo) world.addChildAt(tokyo.facades, world.getChildIndex(backRise) + 1);
+  if (ruined) world.addChildAt(ruined.buildings, world.getChildIndex(backRise) + 1);
 
   // A Graphics cannot hold children, so the Colosseum's wall layers sit in the world beside the others.
   if (colosseum) world.addChildAt(colosseum.back, world.getChildIndex(backRise) + 1);
@@ -607,7 +616,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     }
     for (const b of wallBlocks(
       r,
-      arena.round ? 0xe3cf9f : 0xf4f0ea,
+      arena.round ? 0xe3cf9f : look.ruinedCity ? 0xaaa597 : 0xf4f0ea,
       r.colour ?? wallColour(arena, r),
       r.heightM,
       arena.doors,

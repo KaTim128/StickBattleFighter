@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
 import { OFFICE } from '../../../src/data/arenas/office';
+import { RUINED_CITY } from '../../../src/data/arenas/ruined-city';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
@@ -111,4 +112,31 @@ describe('Zombie Survival (real fight engine)', () => {
     }
     scenes.clear();
   });
+
+  it('Ruined City: the player walks up the rubble steps onto the raised deck and zombies still hunt them there (owner, 20/12/2026)', async () => {
+    const { intents, scene, scenes, run, runUntil } = await setup('inferno', RUINED_CITY);
+    const p = scene.playerFighter;
+    p.placeAt({ x: 62, y: 12 });
+    intents.setMove('t', { x: 1, y: 0 });
+    for (let i = 0; i < 12 && p.x <= 72; i++) {
+      intents.pressJump(); // each step is one hop: a jump reaches what walking cannot
+      run(0.6);
+    }
+    intents.setMove('t', { x: 0, y: 0 });
+    run(0.5);
+    expect(p.x, 'stuck below the steps').toBeGreaterThan(70);
+    expect(p.hop.floorM, 'not standing on the deck').toBeGreaterThanOrEqual(1.3);
+    p.placeAt({ x: 74.5, y: 16.6 }); // near the deck's front edge, where the street meets it
+    p.hop = { heightM: 1.4, verticalSpeedMps: 0, floorM: 1.4 };
+    run(0.2);
+    expect(p.hop.floorM, 'not on the deck').toBeGreaterThanOrEqual(1.3);
+    const nearest = () => Math.min(...scene.summonStates.map((z) => Math.hypot(z.x - p.x, z.y - p.y)));
+    let best = Infinity;
+    for (let i = 0; i < 60 && best > 3.5; i++) {
+      run(1);
+      if (scene.summonStates.length > 0) best = Math.min(best, nearest());
+    }
+    expect(best, 'zombies never reached the deck').toBeLessThanOrEqual(3.5);
+    scenes.clear();
+  }, 60000);
 });

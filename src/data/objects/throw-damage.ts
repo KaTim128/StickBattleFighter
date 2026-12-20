@@ -129,6 +129,12 @@ export const THROW_PROPS: Record<string, ThrowPropDef> = {
   'sign-stand': { category: 'medium', base: 122, min: 100, max: 150 }, // A-frame sign, 30 kg
   'road-barrier': { category: 'big', base: 206, min: 170, max: 250 }, // Road barrier, 420 kg
   'parked-car': { category: 'big', base: 245, min: 196, max: 250 }, // Parked car, 1300 kg
+  tree: { category: 'big', base: 245, min: 196, max: 250 }, // Tree: rooted, never thrown
+  'dead-tree': { category: 'big', base: 230, min: 184, max: 250 }, // Dead tree: rooted, never thrown
+  bush: { category: 'small', base: 12, min: 10, max: 15 }, // Bush: rooted, never thrown
+  'overturned-car': { category: 'big', base: 250, min: 200, max: 250 }, // Overturned car, 1200 kg: never thrown
+  'rubble-pile': { category: 'big', base: 230, min: 184, max: 250 }, // Rubble pile: never thrown
+  railing: { category: 'big', base: 190, min: 170, max: 240 }, // Railing: fixed, never thrown
   platform: { category: 'big', base: 170, min: 170, max: 170 }, // Parkour pad: fixed to the floor, never thrown
 };
 

@@ -47,6 +47,7 @@ import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { GREYBOX_COLOURS } from '../data/arenas/greybox-arena';
 import { OFFICE } from '../data/arenas/office';
+import { RUINED_CITY } from '../data/arenas/ruined-city';
 import { TOKYO_STREETS } from '../data/arenas/tokyo-streets';
 import { TUTORIAL_ZONE } from '../data/arenas/tutorial-zone';
 import { AMBIENCES } from '../data/audio/ambiences';
@@ -290,6 +291,7 @@ const MENU_ARENAS = [
   { id: 'training-yard', name: 'Tutorial Zone' },
   { id: 'house', name: 'The House' },
   { id: 'tokyo-streets', name: 'Tokyo Streets' },
+  { id: 'ruined-city', name: 'Ruined City' },
 ] as const;
 
 /** Playable fighters for the main menu: every built-in fighter made from a template. */
@@ -527,7 +529,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
                       ? COLOSSEUM
                       : sceneName === 'tokyo-streets'
                         ? TOKYO_STREETS
-                        : OFFICE,
+                        : sceneName === 'ruined-city'
+                          ? RUINED_CITY
+                          : OFFICE,
               params.get('playerAt'),
               params.get('dummyAt'),
             ),
@@ -1603,6 +1607,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         ['training-yard', TUTORIAL_ZONE],
         ['house', HOUSE_FIGHT],
         ['tokyo-streets', TOKYO_STREETS],
+        ['ruined-city', RUINED_CITY],
       ];
       const pictures = renderArenaThumbnails(
         app,

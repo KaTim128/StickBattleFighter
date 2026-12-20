@@ -1196,3 +1196,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Boulder Snare: when it traps a foe, mounds and stone fingers wrap round their legs (near ones in front, far ones behind); loose furniture in the circle slides out to both sides as the ground erupts. Automated: `quarrion.test.ts` (furniture slide).
 - [ ] Boulder Snare: light furniture under a rising boulder breaks; heavy furniture does not. Automated: `quarrion.test.ts`.
 - [ ] Props in every arena show panel seams and trim like the barrels; Tokyo lamp arms hang over the road from both pavements. Automated: `prop-finish.test.ts`.
+- [ ] Ruined City (Zombie Survival, arena picker): large daytime street of ruined buildings, weeds, trees, wrecks; hop up the rubble steps onto the raised deck; zombies reach its street edge; daytime wind ambience. Automated: `ruined-city.test.ts`, `zombie-survival.test.ts` (Ruined City).

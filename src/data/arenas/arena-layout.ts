@@ -55,6 +55,11 @@ export interface ArenaLayout {
      * with ripples, falling rain and a dark city beyond. Drawn and animated by `src/rendering/tokyo-view.ts`; purely visual.
      */
     readonly neonStreet?: boolean;
+    /**
+     * A muted daytime street of an abandoned city taken back by nature (the Ruined City, owner, 20/12/2026): a pale hazy sky, tall ruined buildings, a cracked road
+     * with faded paint and grass through every crack. Drawn by `src/rendering/ruined-city-view.ts`; purely visual.
+     */
+    readonly ruinedCity?: boolean;
   };
   /**
    * Full-height glass on the back (north and west) outer walls: floor-to-ceiling panes in slim frames over the low rim, with solid cream

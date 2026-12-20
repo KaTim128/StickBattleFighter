@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-20-ruined-city',
+    date: '20/12/2026',
+    title: 'Ruined City: new Zombie Survival arena',
+    items: [
+      'A large daytime abandoned street: ruined buildings, cracked asphalt, weeds, trees, wrecked and overturned cars, rubble and roadblocks.',
+      'Hop up the rubble steps onto a broken-building deck to fight the horde from above.',
+    ],
+  },
+  {
     id: '2026-12-19-prop-finish-lamps',
     date: '19/12/2026',
     title: 'Furniture finish and street lamps',

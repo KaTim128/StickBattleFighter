@@ -9,6 +9,7 @@ export const ARENA_SHOWN: Record<string, number> = {
   'training-yard': 1,
   house: 1,
   'tokyo-streets': 1,
+  'ruined-city': 1,
 };
 
 /** The names the admin panel shows for each arena's switch. */
@@ -18,4 +19,5 @@ export const ARENA_LABELS: Readonly<Record<string, string>> = {
   'training-yard': 'Tutorial Zone',
   house: 'The House',
   'tokyo-streets': 'Tokyo Streets',
+  'ruined-city': 'Ruined City',
 };

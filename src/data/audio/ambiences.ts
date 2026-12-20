@@ -204,8 +204,51 @@ const TOKYO_RAIN: AmbienceDef = {
   ],
 };
 
+/**
+ * RUINED CITY (owner, 20/12/2026): an abandoned city street by day. Open air, so a light wind moving between broken buildings, a low distant rumble of
+ * settling concrete and, now and then, a metal creak or a stone thump. No people, traffic or music.
+ */
+const RUINED_DAY: AmbienceDef = {
+  id: 'ruined-day',
+  title: 'Abandoned city by day',
+  level: 0.8,
+  reverb: { seconds: 2.2, wet: 0.22 },
+  beds: [
+    {
+      kind: 'noise',
+      colour: 'pink',
+      filter: 'bandpass',
+      freqHz: 700,
+      q: 0.4,
+      gain: 0.09,
+      swell: { everyS: [6, 14], depth: 0.55 },
+    },
+    {
+      kind: 'noise',
+      colour: 'white',
+      filter: 'highpass',
+      freqHz: 4200,
+      gain: 0.02,
+      swell: { everyS: [9, 20], depth: 0.6 },
+    },
+    {
+      kind: 'noise',
+      colour: 'brown',
+      filter: 'lowpass',
+      freqHz: 180,
+      gain: 0.1,
+      swell: { everyS: [14, 28], depth: 0.2 },
+    },
+  ],
+  events: [
+    { id: 'creak', everyS: [9, 22], gain: 0.22 },
+    { id: 'thump', everyS: [18, 40], gain: 0.16 },
+  ],
+};
+
 export const AMBIENCES: Readonly<Record<string, AmbienceDef>> = {
   [TOKYO_RAIN.id]: TOKYO_RAIN,
   [OFFICE_EMPTY.id]: OFFICE_EMPTY,
   [HOUSE_NIGHT.id]: HOUSE_NIGHT,
+  [RUINED_DAY.id]: RUINED_DAY,
 };

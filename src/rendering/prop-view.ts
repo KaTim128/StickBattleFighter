@@ -253,6 +253,8 @@ const ROUND_SHADOW_M: Readonly<Record<string, number>> = {
   'street-lamp': 0.17,
   'fire-extinguisher': 0.09,
   'column-piece': 0.44,
+  tree: 1.1,
+  'dead-tree': 0.5,
 };
 
 export function buildPropView(p: PropPlacement): Container {
@@ -319,7 +321,7 @@ export function buildPropView(p: PropPlacement): Container {
         shown = look;
         g.clear();
         isoShadow(g, x0, y0, x1, y1, h);
-        withMaterial(kind.material, () => drawCar(g, w, d, look));
+        withMaterial(kind.material, () => drawCar(g, w, d, look, p.tint));
       }
       if (s.burning || s.wrecked || firing) firing = drawCarFire(fire, s, timeS);
     });
@@ -1138,7 +1140,7 @@ function drawKind(
       break;
     }
     case 'parked-car':
-      drawCar(g, w, d, carLook({ hpFraction: 1, wrecked: false, exploded: false }));
+      drawCar(g, w, d, carLook({ hpFraction: 1, wrecked: false, exploded: false }), p.tint);
       break;
     case 'sandbag': {
       // A filled canvas bag: a soft body, a stitched seam round its middle and a tied end.
@@ -1157,6 +1159,130 @@ function drawKind(
       break;
     }
     // The house's pieces are drawn from the house's own art before this switch is reached.
+    case 'tree':
+    case 'dead-tree': {
+      const dead = p.kind === 'dead-tree';
+      const r = texRng(5000 + Math.round(p.x * 7 + p.y * 13));
+      const bark = dead ? 0x4b4035 : 0x5a4328;
+      isoCylinder(g, 0, 0, 0, dead ? 0.2 : 0.26, h * 0.5, bark);
+      isoCylinder(g, 0, 0, h * 0.5, dead ? 0.13 : 0.18, h * 0.22, shade(bark, 0.94));
+      const crown = iso(0, 0, h * 0.72);
+      if (dead) {
+        // Bare, broken limbs.
+        for (let i = 0; i < 7; i++) {
+          const a = -Math.PI * 0.95 + (i / 6) * Math.PI * 0.9;
+          const len = 0.7 + r() * 0.9;
+          const mid = { x: crown.x + Math.cos(a) * len * 0.5, y: crown.y + Math.sin(a) * len * 0.7 - 0.2 };
+          const tip = { x: crown.x + Math.cos(a) * len, y: crown.y + Math.sin(a) * len * 0.9 - 0.15 - r() * 0.35 };
+          g.moveTo(crown.x, crown.y + 0.2)
+            .quadraticCurveTo(mid.x, mid.y, tip.x, tip.y)
+            .stroke({ width: 0.075 - i * 0.004, color: bark, cap: 'round' });
+          g.moveTo(mid.x, mid.y)
+            .lineTo(mid.x + (r() - 0.5) * 0.5, mid.y - 0.3 - r() * 0.2)
+            .stroke({ width: 0.03, color: bark, cap: 'round' });
+        }
+      } else {
+        // A broad canopy of overlapping leaf clumps: dark underneath, sunlit on the upper left, a few yellowing leaves.
+        const greens = [0x2f5a2d, 0x3d7036, 0x4f8442, 0x66a050];
+        for (let i = 0; i < 26; i++) {
+          const a = r() * Math.PI * 2;
+          const rad = Math.sqrt(r()) * 1.35;
+          const cx = crown.x + Math.cos(a) * rad;
+          const cy = crown.y + Math.sin(a) * rad * 0.62 - (1 - rad / 1.35) * 0.5;
+          const lit = Math.max(
+            0,
+            Math.min(
+              3,
+              Math.floor(((-Math.cos(a) * 0.6 - Math.sin(a) * 0.4) * 0.5 + 0.5) * 4 + r() * 0.8 - (rad / 1.35) * 0.3),
+            ),
+          );
+          const colour = r() < 0.08 ? 0x9a9a3c : greens[lit]!;
+          g.ellipse(cx, cy, 0.38 + r() * 0.22, 0.28 + r() * 0.16).fill(colour);
+          g.ellipse(cx, cy, 0.38, 0.28).stroke({ width: 0.012, color: 0x1d3a1c, alpha: 0.35 });
+        }
+      }
+      break;
+    }
+    case 'bush': {
+      const r = texRng(5200 + Math.round(p.x * 11 + p.y * 3));
+      const greens = [0x35602f, 0x477a38, 0x5a9145, 0x7a9a4a];
+      for (let i = 0; i < 16; i++) {
+        const q = iso((r() - 0.5) * w * 0.8, (r() - 0.5) * d * 0.8, 0.12 + r() * (h - 0.2));
+        g.ellipse(q.x, q.y, 0.22 + r() * 0.16, 0.16 + r() * 0.1).fill(greens[Math.floor(r() * greens.length)]!);
+      }
+      for (let i = 0; i < 7; i++) {
+        const q = iso((r() - 0.5) * w, (r() - 0.5) * d * 0.6, 0.05);
+        g.moveTo(q.x, q.y)
+          .lineTo(q.x + (r() - 0.5) * 0.12, q.y - 0.22 - r() * 0.2)
+          .stroke({ width: 0.02, color: 0x8a8a4a });
+      }
+      break;
+    }
+    case 'overturned-car': {
+      // Lying on its roof: the wheels point at the sky, the underside is rust and grime, the windows are smashed.
+      const body = { colour: 0x6f5f4e, edge: 0.55 } as const;
+      isoBlock(g, x0 + 0.15, y0 + 0.1, x1 - 0.15, y1 - 0.1, 0.05, h, body);
+      isoBlock(g, x0 + 0.5, y0 + 0.2, x1 - 0.5, y1 - 0.2, 0, 0.1, { colour: 0x2a2a2e });
+      const f = face.left(y1 - 0.1);
+      faceQuad(g, f, x0 + 0.7, 0.18, x1 - 0.7, 0.55).fill(0x23282c); // smashed window openings
+      for (let i = 0; i < 4; i++) {
+        const u = x0 + 0.9 + i * ((w - 1.8) / 3);
+        g.moveTo(f(u, 0.2).x, f(u, 0.2).y)
+          .lineTo(f(u + 0.25, 0.5).x, f(u + 0.25, 0.5).y)
+          .stroke({ width: 0.012, color: 0xcfd8dc, alpha: 0.6 });
+      }
+      streaks(g, face.top(h), x0 + 0.3, y0 + 0.2, x1 - 0.3, y1 - 0.2, 14, 5301, 0x5a2a14, 0.5);
+      grime(g, f, x0 + 0.2, x1 - 0.2, h, 5302);
+      for (const wx of [x0 + 0.75, x1 - 0.75]) {
+        const wp = iso(wx, y1 - 0.2, h + 0.02);
+        g.ellipse(wp.x, wp.y, 0.34, 0.2).fill(0x1c1c20).stroke({ width: 0.02, color: 0x0a0a0c });
+        g.ellipse(wp.x, wp.y, 0.16, 0.09).fill(0x6a6a72);
+      }
+      moss(g, f, x0 + w * 0.3, 0.12, 0.5, 5303);
+      break;
+    }
+    case 'rubble-pile': {
+      const r = texRng(5400 + Math.round(p.x * 5 + p.y * 9));
+      for (let i = 0; i < 9; i++) {
+        const bw = 0.35 + r() * 0.55;
+        const bd = 0.3 + r() * 0.45;
+        const bx = x0 + 0.1 + r() * (w - bw - 0.2);
+        const by = y0 + 0.1 + r() * (d - bd - 0.2);
+        const bh = 0.15 + r() * (h - 0.15) * (1 - (Math.abs(bx + bw / 2) / (w / 2)) * 0.5);
+        withMaterial('stone', () =>
+          isoBlock(g, bx, by, bx + bw, by + bd, 0, bh, { colour: r() < 0.5 ? 0x8d8a83 : 0xa39f94, edge: 0.5 }),
+        );
+      }
+      speckle(g, face.top(h * 0.6), x0, y0, x1, y1, 30, 5410, 0x4a463f, 0xd8d2c0);
+      for (let i = 0; i < 6; i++) {
+        const q = iso(x0 + r() * w, y0 + r() * d, 0.12);
+        g.moveTo(q.x, q.y)
+          .lineTo(q.x + (r() - 0.5) * 0.1, q.y - 0.2 - r() * 0.15)
+          .stroke({ width: 0.02, color: 0x7d9a4a });
+      }
+      break;
+    }
+    case 'railing': {
+      // Rusted posts and two rails, bent and missing in places.
+      const r = texRng(5500 + Math.round(p.x * 3 + p.y * 7));
+      const posts = Math.max(2, Math.round(w / 0.55));
+      for (let i = 0; i <= posts; i++) {
+        const x = x0 + (w * i) / posts;
+        const lean = (r() - 0.5) * 0.12;
+        const a = iso(x, 0, 0);
+        const b = iso(x, 0, h * (0.8 + r() * 0.2));
+        g.moveTo(a.x, a.y)
+          .lineTo(b.x + lean, b.y)
+          .stroke({ width: 0.05, color: 0x4a3a30, cap: 'round' });
+      }
+      for (const z of [h * 0.95, h * 0.55]) {
+        if (r() < 0.2) continue;
+        const a = iso(x0, 0, z);
+        const b = iso(x1, 0, z + (r() - 0.5) * 0.15);
+        g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.04, color: 0x6a4a36, cap: 'round' });
+      }
+      break;
+    }
     case 'house-chair':
     case 'house-armchair':
     case 'house-sofa':
