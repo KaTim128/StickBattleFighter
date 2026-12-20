@@ -2502,3 +2502,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: `drawPartVolume` shades one part at a time and the models call it straight after drawing that part (`shade` hook in default, premium and magma paths), so anything drawn later (torso, near limbs, coats, robes) covers the shading beneath it. The whole-body `drawVolume` is removed. The additive `fire` layer was ruled out as the cause by experiment.
 - Alternatives: lowering shading opacity (rejected: still shows through); masking back limbs (rejected: costs more and is a workaround, not the source).
 - Trade-offs: a few more draw calls per part; phone cost unmeasured. Verified on desktop in idle and punch poses only; other poses and transformations are unchecked. Status: ACCEPTED.
+
+## TD-333: Gutrot without circles, Necro's hood made readable (owner 20/12/2026)
+- Context: Gutrot read as cluttered with circles (camouflage blotch discs, soft joint discs from the volume shading, and an outlined ring where each limb's two segments overlapped). Necro's dark hood vanished against dark arenas.
+- Decision: the slime blotches are removed from Gutrot's skin (and the `patch` colour); `drawPartVolume` takes a `joints` flag that is off for heavy builds; heavy-build arms and legs draw both segment outlines first, then both fills, so one limb has one silhouette. Necro's cowl gets a lit crown and front edge, a deeper opening with a lit lip and recess (still no eyes, mouth or bones), and a draped mantle (`cowlMantle`) joining the hood to the neck and shoulders.
+- Alternatives: hiding circles only in idle (rejected: they are in the model). Trade-offs: presentation only, no simulation or protocol change. Status: ACCEPTED.

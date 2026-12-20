@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 20/12/2026: Gutrot clean-up and Necro hood (TD-333)
+- Done: Gutrot's blotch circles, joint discs and ringed limb joins removed; Necro's hood has a lit crown/edge, a deeper faceless opening and a shoulder mantle. Files: `premium-model.ts`, `body-volume.ts`, `stickman-view.ts`; test `solid-body.test.ts`.
+- Verified (desktop, close-up screenshots): idle, walk, run, jump and punch for both fighters. Not verified: ability poses (the key presses did not visibly trigger casts in my script), select-screen tiles after the change, other camera angles, phones.
+
 ## Batch 20/12/2026: Zombie Survival length (10 Waves or Endless)
 - Done: the survival select screen has a Length choice next to Difficulty; `?waves=endless` starts Endless (`HordeDirector` takes `finalWave: number | null`, null never wins, the HUD shows `WAVE n`, the result card reports the wave reached). Files: `waves.ts`, `scene-horde.ts`, `fight-arena-scene.ts`, `run-hud.ts`, `front-end.ts`, `bootstrap.ts`; tests in `tests/unit/modes/waves.test.ts`.
 - Verified: unit tests; browser load of an Endless run showed `WAVE 1` with no console errors. Not verified: the select-screen click path, a full Endless run past wave 10, phones.

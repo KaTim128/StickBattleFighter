@@ -85,6 +85,8 @@ export function drawPartVolume(
   headRadius: number,
   /** 1 = standard; High graphics passes more (stronger shade and highlight, plus a rim light on the shadow side). */
   boost = 1,
+  /** False for a hugely heavy build (Gutrot): the soft joint discs read as stray circles on a body that large, so only the long form shading stays. */
+  joints = true,
 ): void {
   const lx = LIGHT_X * facing;
   if (part === 'head') {
@@ -149,7 +151,7 @@ export function drawPartVolume(
         .lineTo(q.x - nx * b * 0.8, q.y - ny * b * 0.8)
         .stroke({ width: Math.min(a, b) * 2 * 0.1, color: 0xffd9a0, alpha: 0.12, cap: 'round' });
   }
-  if (torso) return;
+  if (torso || !joints) return;
   // A crease where the limb bends (elbow, knee): darker on the inside of the bend.
   if (pts.length === 3) {
     const m = pts[1]!;

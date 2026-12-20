@@ -3,11 +3,22 @@ import { idlePose, idleStyleFor } from '../../../src/animation/greybox-motion';
 import { loadCharacter } from '../../../src/characters/load';
 
 const calls: (string | number)[] = [];
+const joints: unknown[] = [];
 vi.mock('../../../src/rendering/body-volume', async (orig) => {
   const real = await orig<typeof import('../../../src/rendering/body-volume')>();
   return {
     ...real,
-    drawPartVolume: (_g: unknown, _s: unknown, part: unknown) => {
+    drawPartVolume: (
+      _g: unknown,
+      _s: unknown,
+      part: unknown,
+      _f: unknown,
+      _w: unknown,
+      _h: unknown,
+      _b: unknown,
+      j: unknown,
+    ) => {
+      joints.push(j);
       calls.push(typeof part === 'string' ? part : (part as unknown[]).length);
     },
   };
@@ -43,4 +54,29 @@ describe('solid bodies: shading follows draw order', () => {
       expect(calls.slice(torso + 1).filter((c) => c === 3).length).toBeLessThanOrEqual(3);
     });
   }
+});
+
+/** Owner, 20/12/2026: Gutrot looked cluttered with outlined and shaded circles at every joint; a heavy build keeps its form shading but draws no joint discs. */
+describe('Gutrot: no joint circles', () => {
+  const draw = (id: string): void => {
+    const def = loadCharacter(id).def;
+    const v = new StickmanView(
+      def.bones,
+      def.look,
+      def.effects.head ?? 'round',
+      def.effects.body ?? 'solid',
+      1,
+      def.effects.held ?? null,
+    );
+    v.draw(idlePose(0, def.bones, idleStyleFor(undefined)), 1, 0);
+  };
+  it('turns the joint discs off for Gutrot only', () => {
+    joints.length = 0;
+    draw('gutrot');
+    expect(joints.length).toBeGreaterThan(0);
+    expect(joints.every((j) => j === false)).toBe(true);
+    joints.length = 0;
+    draw('kenshiro');
+    expect(joints.every((j) => j === true)).toBe(true);
+  });
 });

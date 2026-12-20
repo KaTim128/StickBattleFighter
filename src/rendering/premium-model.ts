@@ -110,10 +110,10 @@ export interface PremiumSkin {
   /** No legs at all (Half Dead): the body ends in a torn, ragged stump at the hips. */
   readonly noLegs?: boolean;
   /**
-   * Gutrot's slimed look (owner, 10/12/2026, from the reference sheet): camouflage blotches of `patch` over the dark body, a ragged fur collar and loincloth,
+   * Gutrot's slimed look (owner, 10/12/2026, from the reference sheet): a clean solid body (no blotch circles), a ragged fur collar and loincloth,
    * and a slime cap with drips on the head (`drip`). The head stays featureless.
    */
-  readonly slimed?: { readonly patch: number; readonly drip: number; readonly fur: number };
+  readonly slimed?: { readonly drip: number; readonly fur: number };
   /**
    * A cheerleader's outfit (Crazella, owner 11/12/2026): a crop top, a pleated skirt, two high ponytails tied with ribbons, and a soft chest. The ponytails
    * and the chest follow the body with a spring (`SECONDARY_MOTION`, an admin setting); the head stays plain and featureless like every fighter's.
@@ -310,7 +310,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'brute',
     belly: { size: 0.95, exposed: 0xa34a48, torn: 0x2a1c1a },
     heavyBuild: true,
-    slimed: { patch: 0x9aa892, drip: 0xa7b89a, fur: 0x6a7765 },
+    slimed: { drip: 0xa7b89a, fur: 0x6a7765 },
   },
   // Brock (owner, 10/12/2026): a medium earthbender in stone-plate armour: rough grey-brown plates on the shoulders, forearms, shins and knees over a dusty skin, with
   // cracks worn into the stone. A plain featureless head like every fighter's.
@@ -3324,10 +3324,10 @@ export class PremiumModel {
    * A painted skin segment: outline, mid tone, shadow side, lit side, and a warm rim of fire-light
    * on the shadow edge. `far` darkens it (the limb on the far side of the body).
    */
-  private flesh(g: Graphics, p: Point, q: Point, ra: number, rb: number, far: boolean): void {
+  private flesh(g: Graphics, p: Point, q: Point, ra: number, rb: number, far: boolean, outlined = true): void {
     const o = this.ow * 0.32;
     const base = this.c(far ? this.P.skinBack : this.P.skin);
-    capsule(g, p, q, ra + o, rb + o, this.c(this.P.outline));
+    if (outlined) capsule(g, p, q, ra + o, rb + o, this.c(this.P.outline));
     capsule(g, p, q, ra, rb, base);
     const side = this.litSide(p, q);
     band(
@@ -3444,30 +3444,36 @@ export class PremiumModel {
     });
   }
 
+  /** Both segments' outlines first, so a heavy limb has one silhouette with no outlined ring where the two meet. */
+  private limbOutline(g: Graphics, a: [Point, Point, number, number], b: [Point, Point, number, number]): void {
+    const o = this.ow * 0.32;
+    const col = this.c(this.P.outline);
+    capsule(g, a[0], a[1], a[2] + o, a[3] + o, col);
+    capsule(g, b[0], b[1], b[2] + o, b[3] + o, col);
+  }
+
   private arm(g: Graphics, fire: Graphics, pts: readonly Point[], far: boolean): void {
     const [sh, el, hand] = pts as [Point, Point, Point];
     const w = this.st.w;
     const m = this.skin.muscle;
     const gear = this.skin.gear;
+    const solid = this.skin.heavyBuild === true;
+    if (solid)
+      this.limbOutline(g, [sh, el, w * (0.5 + 0.16 * Math.min(1.4, m)), w * 0.47], [el, hand, w * 0.52, w * 0.4]);
     // Upper arm with the biceps/triceps mass and a deltoid cap over the shoulder.
-    this.flesh(g, sh, el, w * (0.5 + 0.16 * Math.min(1.4, m)), w * 0.47, far);
+    this.flesh(g, sh, el, w * (0.5 + 0.16 * Math.min(1.4, m)), w * 0.47, far, !solid);
     const u = frame(sh, el);
     const _bi = lerp(sh, el, 0.45);
     const _front = this.litSide(sh, el);
     const plain = this.skin.heavyBuild === true;
     // Forearm, tapering to the wrist; bracers or wraps over its lower part; a flared sleeve cuff
     // on a robe or cloak.
-    this.flesh(g, el, hand, w * 0.52, w * 0.4, far);
+    this.flesh(g, el, hand, w * 0.52, w * 0.4, far, !solid);
     if (gear.bracers)
       this.plate(g, fire, lerp(el, hand, 0.35), lerp(el, hand, 0.92), w * 0.5, w * 0.44, far, true, true);
     if (this.skin.garment) this.cuff(g, el, hand, far);
     if (this.skin.robe) this.robeSleeve(g, sh, el, hand, far);
     if (this.skin.fire.veins) this.vein(fire, lerp(sh, el, 0.15), lerp(sh, el, 0.85), far ? 3 : 1, far);
-    if (this.skin.slimed && !far) {
-      const pc = this.c(this.skin.slimed.patch);
-      oval(g, lerp(sh, el, 0.35), u.ux, u.uy, u.l * 0.2, w * 0.34, pc, 0.9);
-      oval(g, lerp(el, hand, 0.55), u.ux, u.uy, u.l * 0.14, w * 0.26, pc, 0.9);
-    }
     if (!plain && !this.skin.robe) this.joint(g, el, w * 0.3, far);
     // The shoulder: an armour guard, a bone pauldron, a mannequin joint, or a deltoid cap.
     const capR = w * 0.55;
@@ -3803,9 +3809,11 @@ export class PremiumModel {
     const _m = this.skin.muscle;
     const gear = this.skin.gear;
     const trousers = gear.legs === 'trousers';
+    const solid = this.skin.heavyBuild === true;
+    if (solid) this.limbOutline(g, [hip, knee, w * 0.8, w * 0.55], [knee, ankle, w * 0.58, w * 0.42]);
     // Thigh with the quadriceps mass toward the front (cloth over it for trousers).
     if (trousers) this.trouserPlate(g, fire, hip, knee, w * 0.74, w * 0.56, far);
-    else this.flesh(g, hip, knee, w * 0.8, w * 0.55, far);
+    else this.flesh(g, hip, knee, w * 0.8, w * 0.55, far, !solid);
     const u = frame(hip, knee);
     const _quad = lerp(hip, knee, 0.5);
     const _fwd = u.nx >= 0 ? 1 : -1; // toward +x (the front)
@@ -3813,7 +3821,7 @@ export class PremiumModel {
       this.plate(g, fire, lerp(hip, knee, -0.05), lerp(hip, knee, 0.24), w * 0.84, w * 0.78, far, false, true);
     // Shin with the calf behind.
     if (trousers) this.trouserPlate(g, fire, knee, lerp(knee, ankle, 0.92), w * 0.54, w * 0.46, far);
-    else this.flesh(g, knee, ankle, w * 0.58, w * 0.42, far);
+    else this.flesh(g, knee, ankle, w * 0.58, w * 0.42, far, !solid);
     const v = frame(knee, ankle);
     const _calf = lerp(knee, ankle, 0.32);
     const _back = v.nx >= 0 ? -1 : 1;
@@ -3822,11 +3830,6 @@ export class PremiumModel {
       g.moveTo(knee.x - v.nx * w * 0.2, knee.y - v.ny * w * 0.2)
         .lineTo(lerp(knee, ankle, 0.25).x, lerp(knee, ankle, 0.25).y)
         .stroke({ width: w * 0.08, color: this.c(this.P.armourEdge), alpha: 0.6, cap: 'round' });
-    }
-    if (this.skin.slimed && !far) {
-      const pc = this.c(this.skin.slimed.patch);
-      oval(g, lerp(hip, knee, 0.6), u.ux, u.uy, u.l * 0.22, w * 0.36, pc, 0.9);
-      oval(g, lerp(knee, ankle, 0.6), v.ux, v.uy, v.l * 0.2, w * 0.28, pc, 0.9);
     }
     if (gear.shinGuards)
       this.plate(g, fire, lerp(knee, ankle, 0.5), lerp(knee, ankle, 0.9), w * 0.5, w * 0.45, far, true, true);
@@ -4402,16 +4405,6 @@ export class PremiumModel {
     shadeBand(0.15, 1, -side, this.c(this.P.skinShade), 0.8);
     shadeBand(0.05, 0.7, side, this.c(this.P.skinLit), 0.55);
     shadeBand(0.85, 0.98, -side, this.c(this.P.rim), 0.5);
-    if (this.skin.slimed) {
-      const pc = this.c(this.skin.slimed.patch);
-      for (const [k, n, a, b] of [
-        [0.85, 0.3, 0.8, 0.5],
-        [0.55, -0.1, 0.75, 0.45],
-        [0.3, 0.1, 0.7, 0.4],
-        [0.95, -0.35, 0.4, 0.25],
-      ] as const)
-        oval(g, at(k, n), u.ux, u.uy, w * a, w * b, pc, 0.9);
-    }
     const chestC = lerp(base, top, 0.78);
     if (brute && !this.skin.heavyBuild) this.bruteDefinition(g, at, w);
     if (this.skin.chestPanel !== undefined && !this.st.profile) {
@@ -4533,30 +4526,6 @@ export class PremiumModel {
         this.c(this.P.skinLit),
         0.7,
       );
-      if (this.skin.slimed) {
-        const pc = this.c(this.skin.slimed.patch);
-        oval(
-          g,
-          { x: c.x + nx * rx * 0.1 + u.ux * ry * 0.25, y: c.y + ny * rx * 0.1 + u.uy * ry * 0.25 },
-          nx,
-          ny,
-          rx * 0.55,
-          ry * 0.5,
-          pc,
-          0.92,
-        );
-        oval(
-          g,
-          { x: c.x - nx * rx * 0.2 - u.ux * ry * 0.4, y: c.y - ny * rx * 0.2 - u.uy * ry * 0.4 },
-          nx,
-          ny,
-          rx * 0.32,
-          ry * 0.26,
-          pc,
-          0.85,
-        );
-        oval(g, at(0.82, 0.25), u.ux, u.uy, w * 0.55, w * 0.3, pc, 0.85);
-      }
       // A heavy build stays one clean mass: the open wound and tears read as stray red shapes beside the hands.
       if (!this.skin.heavyBuild) {
         const wound = { x: c.x + nx * rx * 0.2 - u.ux * ry * 0.12, y: c.y + ny * rx * 0.2 - u.uy * ry * 0.12 };
@@ -4622,7 +4591,6 @@ export class PremiumModel {
     const w = this.st.w;
     const fur = this.c(sl.fur);
     const edge = this.c(this.P.outline);
-    const patch = this.c(sl.patch);
     // Collar: a jagged ruff round the base of the neck, from behind the nape over both shoulders.
     const f = frame(s.pelvis, s.chest);
     const side = f.nx >= 0 ? 1 : -1;
@@ -4646,10 +4614,6 @@ export class PremiumModel {
     g.poly(pts)
       .fill(fur)
       .stroke({ width: this.ow * 0.2, color: edge, join: 'round' });
-    for (const t of [0.2, 0.5, 0.8]) {
-      const across = (t * 2 - 1) * 1.5 * w;
-      g.circle(c0.x + f.nx * side * across, c0.y + f.ny * side * across, w * 0.2).fill({ color: patch, alpha: 0.9 });
-    }
     // Loincloth: torn strips hanging from the hips in front of both thighs.
     const hip = s.pelvis;
     const len = Math.hypot(s.legFront[1]!.x - s.legFront[0]!.x, s.legFront[1]!.y - s.legFront[0]!.y) * 0.8;
@@ -4664,8 +4628,6 @@ export class PremiumModel {
         .fill(fur)
         .stroke({ width: this.ow * 0.1, color: edge, join: 'round' });
     }
-    g.circle(hip.x - spread * 0.4, hip.y + len * 0.4, w * 0.22).fill({ color: patch, alpha: 0.9 });
-    g.circle(hip.x + spread * 0.5, hip.y + len * 0.3, w * 0.18).fill({ color: patch, alpha: 0.9 });
   }
 
   /** The slime cap on Gutrot's featureless head: a glossy cap with long drips running down the face (see `PremiumSkin.slimed`). */
@@ -4692,7 +4654,6 @@ export class PremiumModel {
       pts.push(x + r * 0.08, base + dl, x - r * 0.08, base + dl * 0.8);
     }
     g.poly(pts).fill(col);
-    g.circle(cx - r * 0.3, cy - r * 0.45, r * 0.14).fill({ color: 0xffffff, alpha: 0.45 });
   }
 
   /**
@@ -4734,6 +4695,39 @@ export class PremiumModel {
     }
   }
 
+  /** Necro's hood mantle: a draped cowl over the shoulders under the hood, so the head joins the neck and shoulders instead of floating. */
+  private cowlMantle(g: Graphics, s: Skel): void {
+    const w = this.st.w;
+    const f = frame(s.pelvis, s.chest);
+    const c = lerp(s.chest, s.neck, 0.45);
+    const at = (across: number, up: number): [number, number] => [
+      c.x + f.nx * across * w + f.ux * up * w,
+      c.y + f.ny * across * w + f.uy * up * w,
+    ];
+    const pts = [
+      at(-1.6, -0.5),
+      at(-1.15, 0.45),
+      at(-0.4, 0.8),
+      at(0.4, 0.8),
+      at(1.15, 0.45),
+      at(1.6, -0.5),
+      at(0.9, -1.15),
+      at(-0.9, -1.15),
+    ].flat();
+    g.poly(pts)
+      .fill(this.c(this.P.armour))
+      .stroke({ width: this.ow * 0.3, color: this.c(this.P.outline), join: 'round' });
+    const [x0, y0] = at(-1.15, 0.45);
+    const [x1, y1] = at(-0.4, 0.8);
+    const [x2, y2] = at(0.4, 0.8);
+    const [x3, y3] = at(1.15, 0.45);
+    g.moveTo(x0, y0)
+      .lineTo(x1, y1)
+      .lineTo(x2, y2)
+      .lineTo(x3, y3)
+      .stroke({ width: w * 0.12, color: this.c(this.P.armourLit), alpha: 0.9, cap: 'round', join: 'round' });
+  }
+
   /**
    * A hood over the head: a peaked cowl with folds, a lit crown and a rim light. `cowl` hides a dark
    * void with two glowing eyes; `mask` shows a white mask with dark eye hollows in the opening.
@@ -4743,6 +4737,7 @@ export class PremiumModel {
     const w = this.st.w;
     const h = s.head;
     this.neck(g, s);
+    if (style === 'cowl') this.cowlMantle(g, s);
     const shape: [number, number][] = [
       [0.95, -0.55],
       [0.55, -1.05],
@@ -4794,10 +4789,22 @@ export class PremiumModel {
         .quadraticCurveTo(h.x + 1.1 * r, h.y + 0.1 * r, h.x + 0.95 * r, h.y + 0.62 * r)
         .stroke({ width: r * 0.06, color: this.P.seam, alpha: 0.75, cap: 'round' });
     if (style === 'cowl') {
-      // Owner, 13/11/2026: Necro has no eyes; the hood holds only darkness.
-      const oc = { x: h.x + 0.5 * r, y: h.y + 0.1 * r };
-      oval(g, oc, 0.3, 1, r * 0.68, r * 0.46, this.c(this.P.outline));
-      oval(g, oc, 0.3, 1, r * 0.6, r * 0.38, this.c(0x060408));
+      // The hood's lit crown and front edge, so its shape reads against a dark arena.
+      g.moveTo(h.x - 0.98 * r, h.y - 1.42 * r)
+        .lineTo(h.x - 0.25 * r, h.y - 1.22 * r)
+        .lineTo(h.x + 0.55 * r, h.y - 1.02 * r)
+        .lineTo(h.x + 0.93 * r, h.y - 0.55 * r)
+        .stroke({ width: r * 0.11, color: this.c(this.P.rim), alpha: 0.8, cap: 'round', join: 'round' });
+      g.moveTo(h.x + 0.97 * r, h.y + 0.62 * r)
+        .lineTo(h.x + 0.55 * r, h.y + 1.08 * r)
+        .stroke({ width: r * 0.08, color: this.c(this.P.rim), alpha: 0.55, cap: 'round' });
+      // Owner, 13/11/2026: Necro has no eyes; the hood holds only darkness. A deep opening set into the hood with a lit lip
+      // round it and a shadowed recess, so it reads as a hood with nothing under it (no face, no bones).
+      const oc = { x: h.x + 0.45 * r, y: h.y + 0.12 * r };
+      oval(g, oc, 0.3, 1, r * 0.82, r * 0.6, this.c(this.P.outline));
+      oval(g, oc, 0.3, 1, r * 0.74, r * 0.52, this.c(this.P.rim), 0.75);
+      oval(g, { x: oc.x - 0.03 * r, y: oc.y + 0.03 * r }, 0.3, 1, r * 0.68, r * 0.46, this.c(0x0a060f));
+      oval(g, { x: oc.x - 0.12 * r, y: oc.y + 0.03 * r }, 0.3, 1, r * 0.5, r * 0.34, this.c(0x020104));
       return;
     }
     this.maskInHood(g, fire, h, r, w);
