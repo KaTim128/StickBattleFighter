@@ -1,0 +1,563 @@
+import type { Graphics } from 'pixi.js';
+import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
+import { iso } from './projection';
+import {
+  chip,
+  collapsePit,
+  type Fracture,
+  growFracture,
+  type Mapper,
+  mossPatch,
+  paintFractures,
+  seeded,
+  tuft,
+  vineHang,
+} from './ruined-detail';
+
+/**
+ * Ruined City wreckage (owner, 20/12/2026): a crushed, burnt-out truck or car, and the remains of a partly collapsed building. Both are scenery drawn once into
+ * the prop's own container, y-sorted with the actors like every other prop, and solid over exactly their footprint (the colliders come from the prop data).
+ * Original designs; origin = centre of the footprint on the floor.
+ */
+
+const RUST = 0x7a4527;
+const SOOT = 0x1a1815;
+const CONCRETE = [0x9d998d, 0x8f8b80, 0xa8a398, 0x84807a];
+
+type P = { x: number; y: number };
+
+/** The long axis runs along x when the footprint is wider than deep, else along y; `a` is along it (front at +a), `b` across it. */
+class Frame {
+  readonly alongX: boolean;
+  constructor(
+    readonly g: Graphics,
+    w: number,
+    d: number,
+  ) {
+    this.alongX = w >= d;
+  }
+  pt = (a: number, b: number, z: number): P => (this.alongX ? iso(a, b, z) : iso(b, a, z));
+  box(a0: number, a1: number, b0: number, b1: number, z0: number, z1: number, colour: number, edge = 0.5): void {
+    if (this.alongX) isoBlock(this.g, a0, b0, a1, b1, z0, z1, { colour, edge });
+    else isoBlock(this.g, b0, a0, b1, a1, z0, z1, { colour, edge });
+  }
+  /** The long side facing the camera: u runs along `a`, v is up; `b` is the plane's cross position. */
+  side = (b: number): Mapper => (this.alongX ? face.left(b) : face.right(b));
+  /** The end facing the camera (the front, +a): u runs across, v is up. */
+  end = (a: number): Mapper => (this.alongX ? face.right(a) : face.left(a));
+  poly(pts: P[], colour: number, alpha = 1): void {
+    this.g.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color: colour, alpha });
+  }
+}
+
+function glassShards(g: Graphics, at: Mapper, u0: number, v0: number, u1: number, v1: number, r: () => number): void {
+  faceQuad(g, at, u0, v0, u1, v1).fill({ color: 0x0b0e12, alpha: 0.96 });
+  // A starburst of cracks from the impact, and a few teeth of glass left in the frame.
+  const cu = u0 + (u1 - u0) * (0.3 + r() * 0.4);
+  const cv = v0 + (v1 - v0) * (0.3 + r() * 0.4);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + r();
+    const l = 0.1 + r() * 0.25;
+    const p0 = at(cu, cv);
+    const p1 = at(
+      Math.max(u0, Math.min(u1, cu + Math.cos(a) * l)),
+      Math.max(v0, Math.min(v1, cv + Math.sin(a) * l * 0.6)),
+    );
+    g.moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).stroke({ width: 0.009, color: 0xdfe9ee, alpha: 0.7 });
+  }
+  for (let k = 0; k < 4; k++) {
+    const u = u0 + ((k + r() * 0.6) / 4) * (u1 - u0);
+    const a = at(u, v1);
+    const b = at(u + 0.07, v1);
+    const c = at(u + 0.035, v1 - 0.05 - r() * 0.07);
+    g.poly([a.x, a.y, b.x, b.y, c.x, c.y]).fill({ color: 0xb9c9d2, alpha: 0.8 });
+  }
+}
+
+function wheel(g: Graphics, at: Mapper, u: number, flat: boolean, missing: boolean, r: () => number): void {
+  const ring = (cu: number, cv: number, ru: number, rv: number, colour: number, alpha = 1): void => {
+    const pts: number[] = [];
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const p = at(cu + Math.cos(a) * ru, cv + Math.sin(a) * rv);
+      pts.push(p.x, p.y);
+    }
+    g.poly(pts).fill({ color: colour, alpha });
+  };
+  if (missing) {
+    // No wheel: a bare hub and a drip of rust on the ground.
+    ring(u, 0.28, 0.1, 0.1, 0x2a2724);
+    ring(u, 0.28, 0.05, 0.05, RUST);
+    return;
+  }
+  const rad = flat ? 0.3 : 0.44;
+  const cv = flat ? 0.27 : 0.43;
+  ring(u, cv, rad + 0.05, rad * (flat ? 0.78 : 1) + 0.05, 0x050505, 0.7); // the arch's soot
+  ring(u, cv, rad, rad * (flat ? 0.78 : 1), 0x151515);
+  ring(u, cv, rad * 0.55, rad * 0.55 * (flat ? 0.8 : 1), 0x8a5a38); // a rusted rim
+  ring(u, cv, rad * 0.18, rad * 0.18, 0x25231f);
+  if (flat) {
+    const p = at(u + r() * 0.1, 0.02);
+    g.ellipse(p.x, p.y, 0.3, 0.05).fill({ color: 0x0a0a0a, alpha: 0.5 });
+  }
+}
+
+/** A crushed, burnt-out and rusting truck or car: caved roof, smashed glass, torn panels, bent bumper, flat and missing wheels, debris round it. */
+export function drawWreckedVehicle(
+  g: Graphics,
+  w: number,
+  d: number,
+  truck: boolean,
+  paint: number,
+  seed: number,
+): void {
+  withMaterial('metal', () => {
+    const r = seeded(seed);
+    const f = new Frame(g, w, d);
+    const L = f.alongX ? w : d;
+    const W = f.alongX ? d : w;
+    const hb = W / 2 - 0.14;
+    const body = shade(paint, 0.9);
+    const burnt = 0x34302b;
+    const a0 = -L / 2 + 0.1;
+    const a1 = L / 2 - 0.1;
+    const edgeB = W / 2; // the footprint's visible side, where the wheels stand
+    const sideAt = f.side(edgeB - 0.12);
+    const sideWheels = f.side(edgeB);
+
+    // Ground shadow staining and oil.
+    const sc = f.pt(0, 0, 0);
+    g.ellipse(sc.x, sc.y + 0.05, (L / 2) * 0.9, W * 0.38).fill({ color: 0x000000, alpha: 0.18 });
+
+    // Chassis rails.
+    f.box(a0, a1, -hb + 0.1, hb - 0.1, 0.25, 0.5, 0x1d1b18, 0.4);
+
+    // Wheels first: they sit under the body's lower edge.
+    const axles = truck ? [a0 + 0.9, a0 + 2.2, a1 - 0.95] : [a0 + 0.85, a1 - 0.85];
+    const states = axles.map((_, i) => ({ flat: r() < 0.6, missing: i === axles.length - 1 && r() < 0.7 }));
+    for (const [i, u] of axles.entries()) wheel(g, sideWheels, u, states[i]!.flat, states[i]!.missing, r);
+
+    if (truck) {
+      const cabA0 = a1 - 1.7;
+      // The cargo box: buckled, its roof caved in over the middle.
+      f.box(a0, cabA0 - 0.1, -hb, hb, 0.5, 2.2, shade(body, 0.95));
+      const mid0 = a0 + (cabA0 - a0) * 0.3;
+      const mid1 = a0 + (cabA0 - a0) * 0.72;
+      f.poly([f.pt(mid0, -hb, 2.2), f.pt(mid1, -hb, 2.2), f.pt(mid1, hb, 1.7), f.pt(mid0, hb, 1.6)], 0x22201b, 0.5); // the caved roof
+      f.poly(
+        [f.pt(mid0, -hb, 2.2), f.pt(mid0, hb, 1.6), f.pt(mid0 + 0.05, hb, 1.62), f.pt(mid0 + 0.05, -hb, 2.2)],
+        0xe5dccb,
+        0.35,
+      );
+      // A torn side panel: a dark opening with ribs and hanging, curled metal.
+      const tu0 = a0 + 0.7;
+      const tu1 = a0 + 2.3;
+      const rag = (u: number, v: number, jit: number): P => sideAt(u + (r() - 0.5) * jit, v + (r() - 0.5) * jit * 0.6);
+      f.poly(
+        [rag(tu0, 0.8, 0.1), rag(tu1, 0.7, 0.15), rag(tu1 - 0.2, 1.9, 0.15), rag(tu0 + 0.1, 2.05, 0.1)],
+        0x0c0b09,
+        0.95,
+      );
+      for (let u = tu0 + 0.3; u < tu1 - 0.1; u += 0.4) {
+        const p0 = sideAt(u, 0.8);
+        const p1 = sideAt(u, 2.0);
+        g.moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).stroke({ width: 0.03, color: 0x4a3a2a, alpha: 0.9 });
+      }
+      const flap = [sideAt(tu1, 0.72), sideAt(tu1 + 0.35, 0.95), sideAt(tu1 + 0.1, 1.5), sideAt(tu1 - 0.02, 1.3)];
+      f.poly(flap, shade(body, 1.1));
+      // Rust streaks and dents down the cargo side.
+      for (let i = 0; i < 9; i++) {
+        const u = a0 + 0.3 + r() * (cabA0 - a0 - 0.7);
+        const p0 = sideAt(u, 0.55 + r() * 1.4);
+        const p1 = sideAt(u + (r() - 0.5) * 0.05, 0.55 + r() * 0.3);
+        g.moveTo(p0.x, p0.y)
+          .lineTo(p1.x, p1.y)
+          .stroke({ width: 0.02 + r() * 0.03, color: RUST, alpha: 0.5 });
+      }
+      for (let i = 0; i < 5; i++) {
+        const u = a0 + 0.4 + r() * (cabA0 - a0 - 0.9);
+        const v = 0.7 + r() * 1.2;
+        const dent = [sideAt(u, v), sideAt(u + 0.35, v + 0.05), sideAt(u + 0.3, v + 0.28), sideAt(u + 0.02, v + 0.2)];
+        f.poly(dent, 0x000000, 0.22);
+      }
+
+      // The cab: crushed, the roof flattened toward one side.
+      f.box(cabA0, a1 - 0.45, -hb, hb, 0.5, 1.75, body);
+      f.poly(
+        [f.pt(cabA0, -hb, 1.75), f.pt(a1 - 0.45, -hb, 1.75), f.pt(a1 - 0.45, hb, 1.52), f.pt(cabA0, hb, 1.45)],
+        shade(body, 0.62),
+        0.5,
+      ); // roof pressed down on the near side
+      glassShards(g, sideAt, cabA0 + 0.3, 1.0, a1 - 0.8, 1.45, r);
+      // The bonnet, buckled and thrown up.
+      f.box(a1 - 0.45, a1, -hb + 0.05, hb - 0.05, 0.5, 1.0, burnt);
+      f.poly(
+        [
+          f.pt(a1 - 0.45, -hb + 0.1, 1.0),
+          f.pt(a1 - 0.05, -hb + 0.1, 1.05),
+          f.pt(a1 - 0.1, hb - 0.2, 1.55),
+          f.pt(a1 - 0.5, hb - 0.2, 1.5),
+        ],
+        shade(body, 1.05),
+        0.95,
+      );
+      // Windscreen on the front face.
+      const endF = f.end(a1);
+      glassShards(g, endF, -hb + 0.2, 1.05, hb - 0.2, 1.65, r);
+      // The grille, bumper bent and hanging at one end.
+      faceQuad(g, endF, -hb + 0.15, 0.55, hb - 0.15, 0.95).fill(0x0d0c0a);
+      for (let u = -hb + 0.3; u < hb - 0.2; u += 0.14) {
+        const p0 = endF(u, 0.58);
+        const p1 = endF(u, 0.92);
+        g.moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).stroke({ width: 0.012, color: 0x55524b, alpha: 0.8 });
+      }
+      f.poly([endF(-hb, 0.3), endF(hb - 0.4, 0.3), endF(hb - 0.4, 0.52), endF(-hb, 0.46)], 0x6a6761);
+      f.poly([endF(hb - 0.4, 0.3), endF(hb + 0.02, 0.12), endF(hb + 0.02, 0.3), endF(hb - 0.4, 0.52)], 0x55524b);
+    } else {
+      // A crushed car: low body, a caved cabin, doors gone.
+      f.box(a0, a1, -hb, hb, 0.4, 0.85, body);
+      f.box(a0 + 1.1, a1 - 1.1, -hb + 0.1, hb - 0.1, 0.85, 1.28, shade(body, 0.9));
+      f.poly(
+        [
+          f.pt(a0 + 1.1, -hb + 0.1, 1.28),
+          f.pt(a1 - 1.1, -hb + 0.1, 1.28),
+          f.pt(a1 - 1.1, hb - 0.1, 1.05),
+          f.pt(a0 + 1.1, hb - 0.1, 1.0),
+        ],
+        shade(body, 0.7),
+        0.9,
+      );
+      glassShards(g, f.side(hb - 0.1), a0 + 1.3, 0.9, a1 - 1.3, 1.22, r);
+      const endF = f.end(a1);
+      glassShards(g, endF, -hb + 0.25, 0.9, hb - 0.25, 1.2, r);
+      // Hood thrown open and a hanging door.
+      f.poly(
+        [
+          f.pt(a1 - 1.1, -hb + 0.1, 0.85),
+          f.pt(a1, -hb + 0.1, 0.85),
+          f.pt(a1 - 0.1, hb - 0.1, 1.35),
+          f.pt(a1 - 1.0, hb - 0.1, 1.3),
+        ],
+        shade(body, 1.1),
+        0.95,
+      );
+      faceQuad(g, sideAt, a0 + 1.6, 0.45, a0 + 2.4, 0.82).fill({ color: 0x0c0b09, alpha: 0.9 }); // the door is gone
+      for (let i = 0; i < 6; i++) {
+        const u = a0 + 0.3 + r() * (L - 0.8);
+        const p0 = sideAt(u, 0.45 + r() * 0.35);
+        g.moveTo(p0.x, p0.y)
+          .lineTo(p0.x + (r() - 0.5) * 0.03, p0.y + 0.1 + r() * 0.2)
+          .stroke({ width: 0.025, color: RUST, alpha: 0.55 });
+      }
+    }
+
+    // Scorch and soot over the front, grime at the foot and moss creeping up from the ground.
+    g.ellipse(f.pt(a1 - 0.4, 0, 0.9).x, f.pt(a1 - 0.4, 0, 0.9).y, 0.6, 0.35).fill({ color: SOOT, alpha: 0.28 });
+    mossPatch(g, sideAt, a0 + L * 0.3, 0.14, 0.8, r);
+    mossPatch(g, sideAt, a0 + L * 0.7, 0.14, 0.6, r);
+    // Vines over the roof and down the side, grass round the wheels.
+    const vtop = truck ? 2.2 : 1.25;
+    for (let i = 0; i < 3; i++) vineHang(g, sideAt, a0 + 0.6 + r() * (L * 0.5), vtop, 0.5 + r() * 0.6, r);
+    for (let i = 0; i < 12; i++) {
+      const u = a0 + r() * L;
+      tuft(g, f.pt(u, edgeB - 0.05 + r() * 0.1, 0), 0.7 + r() * 0.6, r);
+    }
+    // Debris on the ground: glass glitter, torn sheet metal, chips.
+    for (let i = 0; i < 6; i++) {
+      const pa = a0 + r() * L;
+      const pb = -hb + r() * (W - 0.3);
+      const q0 = f.pt(pa, pb, 0.01);
+      const q1 = f.pt(pa + 0.3 + r() * 0.3, pb + (r() - 0.5) * 0.3, 0.01);
+      const q2 = f.pt(pa + 0.25, pb + 0.2, 0.01);
+      g.poly([q0.x, q0.y, q1.x, q1.y, q2.x, q2.y]).fill({
+        color: r() < 0.5 ? shade(body, 1.05) : 0x6a625a,
+        alpha: 0.95,
+      });
+    }
+    for (let i = 0; i < 16; i++) {
+      const q = f.pt(a0 + r() * L, -hb + r() * (W - 0.2), 0.01);
+      g.circle(q.x, q.y, 0.012 + r() * 0.012).fill({ color: 0xcfe6ee, alpha: 0.75 });
+    }
+    for (let i = 0; i < 8; i++) {
+      const q = f.pt(a0 + r() * L, -hb + r() * (W - 0.2), 0);
+      chip(g, (u, v) => ({ x: q.x + u * 0.5, y: q.y + v * 0.3 }), 0, 0, 0.06 + r() * 0.08, r);
+    }
+  });
+}
+
+type Item = { key: number; draw: () => void };
+
+/** A steel I-beam from p0 to p1 (screen points), rusted, with a lighter flange; `droop` bends it down in the middle. */
+function beam(g: Graphics, p0: P, p1: P, droop: number): void {
+  const m = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 + droop };
+  for (const [w, c, a, dy] of [
+    [0.13, 0x2a1d14, 0.55, 0.05],
+    [0.09, 0x6b4a34, 1, 0],
+    [0.03, 0xb98a5a, 0.75, -0.025],
+  ] as const) {
+    g.moveTo(p0.x, p0.y + dy)
+      .quadraticCurveTo(m.x, m.y + dy, p1.x, p1.y + dy)
+      .stroke({ width: w, color: c, alpha: a, cap: 'butt' });
+  }
+}
+
+/**
+ * The remains of a partly collapsed building: a cracked floor slab with holes broken through it, broken concrete walls of stepped, ragged height with rebar
+ * sticking out, steel beams leaning and sagging, fallen floor slabs, heaps of rubble all round the edge, and plants and vines growing through it.
+ */
+export function drawCollapsedBuilding(
+  g: Graphics,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  h: number,
+  seed: number,
+): void {
+  withMaterial('stone', () => {
+    const r = seeded(seed);
+    const w = x1 - x0;
+    const d = y1 - y0;
+    const items: Item[] = [];
+    const add = (cx: number, cy: number, draw: () => void): void => {
+      items.push({ key: cx + cy, draw });
+    };
+    const top: Mapper = (u, v) => iso(u, v, 0.22);
+
+    // ---- The broken floor: a slab, fractured, with holes where it has fallen through.
+    isoBlock(g, x0, y0, x1, y1, 0, 0.22, { colour: 0x8c887d, noAo: true, edge: 0.4 });
+    const fr: Fracture[] = [];
+    const bounds = { x0: x0 + 0.1, y0: y0 + 0.1, x1: x1 - 0.1, y1: y1 - 0.1 };
+    for (let i = 0; i < Math.round((w * d) / 7); i++)
+      growFracture(
+        r,
+        fr,
+        bounds,
+        x0 + r() * w,
+        y0 + r() * d,
+        r() * 6.28,
+        6 + Math.floor(r() * 8),
+        0.4 + r() * 0.3,
+        0.05 + r() * 0.04,
+      );
+    paintFractures(g, top, fr);
+    const holes = Math.max(1, Math.round((w * d) / 40));
+    for (let i = 0; i < holes; i++) {
+      const rx = 0.7 + r() * 0.8;
+      collapsePit(
+        g,
+        top,
+        {
+          x: x0 + 1.4 + r() * Math.max(0.1, w - 2.8),
+          y: y0 + 1.2 + r() * Math.max(0.1, d - 2.4),
+          rx,
+          ry: rx * 0.8,
+          seed: seed + i * 13,
+        },
+        0.8,
+      );
+    }
+    for (let i = 0; i < Math.round(w * d * 0.5); i++) mossPatch(g, top, x0 + r() * w, y0 + r() * d, 0.4 + r() * 0.6, r);
+
+    // ---- Wall remains: stepped columns of concrete, different heights, with gaps where the wall has gone.
+    const column = (cx0: number, cy0: number, cx1: number, cy1: number, ch: number): void => {
+      add((cx0 + cx1) / 2, (cy0 + cy1) / 2, () => {
+        const tone = CONCRETE[Math.floor(r() * CONCRETE.length)]!;
+        isoBlock(g, cx0, cy0, cx1, cy1, 0.22, 0.22 + ch, { colour: tone, edge: 0.5 });
+        const L = face.left(cy1);
+        const R = face.right(cx1);
+        const lw = cx1 - cx0;
+        const rw = cy1 - cy0;
+        // Formwork lines, a long crack, stains and pitting.
+        for (const [at, u0, u1] of [
+          [L, cx0, cx1],
+          [R, cy0, cy1],
+        ] as const) {
+          for (let v = 0.6; v < ch; v += 0.55 + r() * 0.3) {
+            const p0 = at(u0, 0.22 + v);
+            const p1 = at(u1, 0.22 + v + (r() - 0.5) * 0.05);
+            g.moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).stroke({ width: 0.01, color: 0x3a3832, alpha: 0.45 });
+          }
+          const uc = u0 + (u1 - u0) * (0.2 + r() * 0.6);
+          let cu = uc;
+          let cv = 0.22 + ch * 0.9;
+          const q = at(cu, cv);
+          g.moveTo(q.x, q.y);
+          for (let i = 0; i < 6; i++) {
+            cu += (r() - 0.5) * 0.18;
+            cv -= (ch * 0.7) / 6;
+            const p = at(cu, cv);
+            g.lineTo(p.x, p.y);
+          }
+          g.stroke({ width: 0.014, color: 0x1e1d19, alpha: 0.7, join: 'round' });
+          for (let i = 0; i < Math.round((u1 - u0) * ch * 10) + 3; i++) {
+            const p = at(u0 + r() * (u1 - u0), 0.26 + r() * ch);
+            g.circle(p.x, p.y, 0.006 + r() * 0.012).fill({ color: r() < 0.5 ? 0x2c2a25 : 0xd8d2c0, alpha: 0.35 });
+          }
+        }
+        // A dark stain running down from the broken top.
+        for (let i = 0; i < 2; i++) {
+          const u = cx0 + r() * lw;
+          const p0 = L(u, 0.22 + ch);
+          const p1 = L(u + (r() - 0.5) * 0.05, 0.22 + ch * (0.3 + r() * 0.3));
+          g.moveTo(p0.x, p0.y)
+            .lineTo(p1.x, p1.y)
+            .stroke({ width: 0.04 + r() * 0.05, color: 0x1f1d19, alpha: 0.18 });
+        }
+        // The broken top: a torn, lighter edge and rebar bent out of it.
+        const tp = [iso(cx0, cy1, 0.22 + ch), iso(cx1, cy1, 0.22 + ch), iso(cx1, cy0, 0.22 + ch)];
+        g.moveTo(tp[0]!.x, tp[0]!.y)
+          .lineTo(tp[1]!.x, tp[1]!.y)
+          .lineTo(tp[2]!.x, tp[2]!.y)
+          .stroke({ width: 0.03, color: 0xe6e0d0, alpha: 0.4, join: 'round' });
+        const bars = 2 + Math.floor((lw + rw) * 2);
+        for (let i = 0; i < bars; i++) {
+          const bx = cx0 + 0.06 + r() * Math.max(0.05, lw - 0.12);
+          const by = cy0 + 0.06 + r() * Math.max(0.05, rw - 0.12);
+          const b0 = iso(bx, by, 0.22 + ch);
+          const b1 = iso(bx + (r() - 0.5) * 0.3, by, 0.22 + ch + 0.2 + r() * 0.3);
+          const b2 = iso(bx + (r() - 0.5) * 0.5, by, 0.22 + ch + 0.35 + r() * 0.3);
+          g.moveTo(b0.x, b0.y)
+            .quadraticCurveTo(b1.x, b1.y, b2.x, b2.y)
+            .stroke({ width: 0.02, color: RUST, cap: 'round' });
+        }
+        // Vines over the top and down the face, moss at the foot.
+        if (r() < 0.8) vineHang(g, L, cx0 + r() * lw, 0.22 + ch, Math.min(ch * 0.9, 0.5 + r() * 1.0), r);
+        if (r() < 0.5) vineHang(g, R, cy0 + r() * rw, 0.22 + ch, Math.min(ch * 0.9, 0.4 + r() * 0.8), r);
+        mossPatch(g, L, cx0 + lw * 0.5, 0.3, 0.6, r);
+      });
+    };
+    const t = 0.38;
+    const run = (along: 'x' | 'y', fixed: number, from: number, to: number, hmax: number): void => {
+      let p = from;
+      while (p < to - 0.2) {
+        const len = Math.min(to - p, 0.5 + r() * 1.1);
+        if (r() < 0.2) {
+          p += len; // a gap: this part of the wall has fallen
+          continue;
+        }
+        const ch = Math.max(0.35, hmax * (0.3 + r() * 0.7));
+        if (along === 'x') column(p, fixed, p + len, fixed + t, ch);
+        else column(fixed, p, fixed + t, p + len, ch);
+        p += len;
+      }
+    };
+    run('x', y0 + 0.05, x0 + 0.1, x1 - 0.1, h); // the back wall: the tallest
+    run('y', x0 + 0.05, y0 + 0.5, y1 - 0.1, h * 0.85); // the side wall
+    run('y', x1 - t - 0.05, y0 + 0.5, y1 - 0.1, h * 0.6);
+    // Inner partitions, lower.
+    const parts = Math.max(1, Math.round(w / 9));
+    for (let i = 0; i < parts; i++) {
+      const px = x0 + 1.5 + r() * Math.max(0.1, w - 3);
+      run('y', px, y0 + 0.6, y0 + 0.6 + Math.min(d - 1.4, 1.6 + r() * 2), h * 0.55);
+    }
+    // The front edge: only stubs, so the wreck is open to the street.
+    run('x', y1 - t - 0.05, x0 + 0.2, x1 - 0.2, 0.5);
+
+    // ---- Steel beams: some leaning from the floor to a wall top, one sagging across a gap.
+    const nBeams = 2 + Math.floor(w / 12);
+    for (let i = 0; i < nBeams; i++) {
+      const bx = x0 + 1 + r() * Math.max(0.1, w - 2);
+      const by = y0 + 1 + r() * Math.max(0.1, d - 2);
+      const lean = (r() - 0.5) * 2.4;
+      add(bx, by, () => {
+        beam(
+          g,
+          iso(bx, by, 0.22),
+          iso(Math.max(x0 + 0.2, Math.min(x1 - 0.2, bx + lean)), by - 0.4, 0.22 + h * (0.55 + r() * 0.35)),
+          0,
+        );
+      });
+    }
+    add(x0 + w * 0.5, y0 + d * 0.4, () => {
+      const ax = x0 + 1 + r() * Math.max(0.1, w * 0.3);
+      beam(g, iso(ax, y0 + 1, 0.22 + h * 0.7), iso(ax + 2.5, y0 + 1, 0.22 + h * 0.45), 0.12);
+    });
+
+    // ---- Fallen floor slabs, leaning on the rubble.
+    const slabs = Math.max(1, Math.round(w / 10));
+    for (let i = 0; i < slabs; i++) {
+      const sx = x0 + 1 + r() * Math.max(0.1, w - 3.6);
+      const sy = y0 + 1.5 + r() * Math.max(0.1, d - 3.6);
+      add(sx + 1.6, sy + 1.6, () => {
+        const sw = 1.6 + r() * 1.2;
+        const sd = 1.2 + r() * 0.8;
+        const lift = 0.5 + r() * 0.4;
+        const q = [
+          iso(sx, sy + sd, 0.25),
+          iso(sx + sw, sy + sd, 0.25),
+          iso(sx + sw, sy, 0.25 + lift),
+          iso(sx, sy, 0.25 + lift),
+        ];
+        const thick = [
+          iso(sx, sy + sd, 0.1),
+          iso(sx + sw, sy + sd, 0.1),
+          iso(sx + sw, sy + sd, 0.25),
+          iso(sx, sy + sd, 0.25),
+        ];
+        g.poly(thick.flatMap((p) => [p.x, p.y])).fill(0x5d5a52);
+        g.poly(q.flatMap((p) => [p.x, p.y])).fill(0xa9a497);
+        g.poly(q.flatMap((p) => [p.x, p.y])).stroke({ width: 0.015, color: 0x3a3832, alpha: 0.7 });
+        for (let k = 0; k < 4; k++) {
+          const a = iso(sx + r() * sw, sy + sd - r() * sd * 0.2, 0.25 + lift * 0.1);
+          g.moveTo(a.x, a.y)
+            .lineTo(a.x + (r() - 0.5) * 0.15, a.y - 0.1 - r() * 0.15)
+            .stroke({ width: 0.02, color: RUST });
+        }
+        const c0 = iso(sx + sw * 0.2, sy + sd * 0.6, 0.25 + lift * 0.4);
+        g.moveTo(c0.x, c0.y)
+          .lineTo(c0.x + 0.3, c0.y - 0.12)
+          .lineTo(c0.x + 0.5, c0.y + 0.03)
+          .stroke({ width: 0.016, color: 0x1e1d19, alpha: 0.7 });
+      });
+    }
+
+    // ---- Rubble: heaps along the whole front and sides so the ruin is closed to walkers, loose pieces inside.
+    const heap = (cx: number, cy: number, size: number): void => {
+      add(cx, cy, () => {
+        const n = 4 + Math.floor(size * 3);
+        for (let i = 0; i < n; i++) {
+          const bw = 0.3 + r() * 0.55 * size;
+          const bd = 0.3 + r() * 0.45 * size;
+          const bx = Math.max(x0, Math.min(x1 - bw, cx + (r() - 0.5) * size * 1.3 - bw / 2));
+          const by = Math.max(y0, Math.min(y1 - bd, cy + (r() - 0.5) * size * 0.9 - bd / 2));
+          const bh = 0.18 + r() * 0.55 * size * (1 - Math.hypot(bx - cx, by - cy) * 0.4);
+          isoBlock(g, bx, by, bx + bw, by + bd, 0.2, 0.2 + Math.max(0.12, bh), {
+            colour: CONCRETE[Math.floor(r() * CONCRETE.length)]!,
+            edge: 0.55,
+          });
+        }
+        for (let i = 0; i < 3; i++)
+          tuft(g, iso(cx + (r() - 0.5) * size, cy + (r() - 0.5) * size * 0.6, 0.7), 0.8 + r() * 0.6, r);
+        // A twisted bar poking out of the heap.
+        const b0 = iso(cx, cy, 0.5);
+        g.moveTo(b0.x, b0.y)
+          .quadraticCurveTo(b0.x + 0.15, b0.y - 0.3, b0.x + 0.35 * (r() - 0.5), b0.y - 0.55)
+          .stroke({ width: 0.02, color: RUST, cap: 'round' });
+      });
+    };
+    for (let p = x0 + 0.8; p < x1 - 0.5; p += 1.6 + r()) heap(p, y1 - 0.6, 0.9 + r() * 0.6); // the front
+    for (let p = y0 + 1; p < y1 - 1; p += 1.8 + r()) heap(x1 - 0.6, p, 0.8 + r() * 0.5); // the east side
+    for (let p = y0 + 1; p < y1 - 1; p += 2.2 + r()) heap(x0 + 0.5, p, 0.7 + r() * 0.4);
+    for (let i = 0; i < Math.round(w * d * 0.12); i++)
+      heap(x0 + 1 + r() * (w - 2), y0 + 1 + r() * (d - 2), 0.6 + r() * 0.5);
+
+    // ---- A shrub taking over the floor.
+    for (let i = 0; i < Math.max(1, Math.round(w / 9)); i++) {
+      const bx = x0 + 1.5 + r() * Math.max(0.1, w - 3);
+      const by = y0 + 1.5 + r() * Math.max(0.1, d - 3);
+      add(bx, by, () => {
+        const c = iso(bx, by, 0.22);
+        for (const [dx, dy, rad, col] of [
+          [-0.25, 0.05, 0.3, 0x3f6a35],
+          [0.22, 0.02, 0.32, 0x55823f],
+          [0, -0.2, 0.34, 0x4a7a3a],
+          [0.05, 0.1, 0.22, 0x6c9448],
+        ] as const)
+          g.ellipse(c.x + dx, c.y - 0.3 + dy, rad, rad * 0.8).fill({ color: col, alpha: 0.96 });
+      });
+    }
+
+    for (const it of items.sort((a, b) => a.key - b.key)) it.draw();
+  });
+}

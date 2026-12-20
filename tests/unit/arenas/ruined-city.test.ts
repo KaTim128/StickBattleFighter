@@ -38,7 +38,17 @@ describe('Ruined City (owner, 20/12/2026): the open daytime Zombie Survival stre
   it('is wide and open: no alley, the buildings stand outside the walls and the middle of the map is clear', () => {
     // Tall city blocks are scenery beyond the north and west walls: none of them reaches into the playable ground.
     for (const b of RUINED_BLOCKS) expect(b.x1 <= 0 || b.y1 <= 0, `block ${b.x0},${b.y0}`).toBe(true);
-    expect(R.interiorWalls?.every((w) => w.heightM !== undefined && !w.hidden)).toBe(true);
+    // The edges are closed by solid collapsed-building ruins (props, so they draw and collide like the other wreckage), not by plain walls.
+    expect(R.interiorWalls ?? []).toHaveLength(0);
+    const ruins = R.props.filter((p) => p.kind === 'collapsed-building');
+    expect(ruins.length).toBeGreaterThanOrEqual(10);
+    for (const p of ruins) {
+      expect(kindOf(p.kind).solid).toBe(true);
+      expect(kindOf(p.kind).climbable).toBe(false);
+      expect(Math.max(footprint(p).w, footprint(p).d)).toBeLessThanOrEqual(8.01); // so only the covering piece fades
+    }
+    expect(R.props.filter((p) => p.kind === 'wrecked-truck')).not.toHaveLength(0);
+    expect(R.props.some((p) => p.kind === 'parked-car')).toBe(false);
     // Every solid prop leaves the central crossing open (a fight needs room).
     for (const p of R.props) {
       if (!kindOf(p.kind).solid) continue;

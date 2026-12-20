@@ -134,6 +134,9 @@ export const THROW_PROPS: Record<string, ThrowPropDef> = {
   bush: { category: 'small', base: 12, min: 10, max: 15 }, // Bush: rooted, never thrown
   'overturned-car': { category: 'big', base: 250, min: 200, max: 250 }, // Overturned car, 1200 kg: never thrown
   'rubble-pile': { category: 'big', base: 230, min: 184, max: 250 }, // Rubble pile: never thrown
+  'wrecked-truck': { category: 'big', base: 250, min: 200, max: 250 }, // Wrecked truck, 6500 kg: never thrown
+  'wrecked-car': { category: 'big', base: 250, min: 200, max: 250 }, // Wrecked car, 1100 kg: never thrown
+  'collapsed-building': { category: 'big', base: 250, min: 200, max: 250 }, // Collapsed building: never thrown
   tyre: { category: 'small', base: 22, min: 17, max: 28 }, // Worn tyre, 9 kg
   'tyre-upright': { category: 'small', base: 23, min: 18, max: 29 }, // Standing tyre, 9 kg
   'tyre-stack': { category: 'medium', base: 118, min: 100, max: 140 }, // Stack of three tyres, 27 kg

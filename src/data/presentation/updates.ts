@@ -25,6 +25,15 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-20-ruined-city-wrecks',
+    date: '20/12/2026',
+    title: 'Ruined City: wrecked trucks and collapsed buildings',
+    items: [
+      'The parked vehicles are now crushed, burnt-out wrecks: caved roofs, smashed glass, torn panels, flat and missing wheels, with weeds and vines growing over them.',
+      'The plain wall blocks at the edges are now the ruins of collapsed buildings: broken concrete columns, exposed steel beams, fallen floor slabs, rubble and overgrowth.',
+    ],
+  },
+  {
     id: '2026-12-20-ruined-city-decay',
     date: '20/12/2026',
     title: 'Ruined City: a destroyed, overgrown city',

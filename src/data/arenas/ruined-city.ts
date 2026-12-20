@@ -1,11 +1,11 @@
 import type { PropPlacement } from '../objects/props';
-import type { ArenaLayout, FloorZone, WallRect } from './arena-layout';
+import type { ArenaLayout, FloorZone } from './arena-layout';
 
 /**
  * THE RUINED CITY (owner, 20/12/2026, reworked the same day): the Zombie Survival arena. A wide, open, daytime city square of an abandoned city slowly taken
  * back by nature: a broad avenue crossing a broad cross street in the middle, with wide paved ground on every side, no alleys. Tall ruined buildings stand
  * OUTSIDE the walls along the back (north and west), so they give the city its depth but can never be walked on, hide a fighter or block the camera; low
- * collapsed shells close the south and east. The open ground is dressed with wrecked and overturned cars, tyres, barrels, rubble, road blocks, broken street
+ * collapsed-building ruins (solid props) close the south and east. The open ground is dressed with wrecked and overturned cars, tyres, barrels, rubble, road blocks, broken street
  * lights, trees, bushes and weeds. Five broken-structure platforms (a collapsed office deck, a raised road section, a rubble stair, a rooftop fragment and a
  * broken slab) give different heights; only these can be climbed. `src/rendering/ruined-city-view.ts` draws the buildings, sky and weathering.
  */
@@ -129,8 +129,8 @@ const PROPS: readonly PropPlacement[] = [
   { kind: 'street-lamp', x: 68, y: 24.4 },
   { kind: 'street-lamp', x: 78, y: 24.4 },
   { kind: 'sign-stand', x: 41, y: 24.6 },
-  { kind: 'parked-car', x: 34, y: 17, tint: 0x8a8576 },
-  { kind: 'parked-car', x: 70, y: 13, rotated: true, tint: 0x5f6b55 },
+  { kind: 'wrecked-car', x: 34, y: 17, tint: 0x8a8576 },
+  { kind: 'wrecked-truck', x: 70, y: 13, tint: 0x5f6b55 },
   { kind: 'overturned-car', x: 26, y: 10, rotated: true },
   { kind: 'crate', x: 61, y: 14 },
   { kind: 'crate', x: 62.1, y: 14.5 },
@@ -144,11 +144,11 @@ const PROPS: readonly PropPlacement[] = [
   { kind: 'bin', x: 29, y: 20 },
 
   // ---- The avenue and the crossing: wrecks and road blocks at the edges and corners leave the middle wide open.
-  { kind: 'parked-car', x: 18, y: 28.6, rotated: true, tint: 0x8a8576 },
-  { kind: 'parked-car', x: 36, y: 43.4, rotated: true, tint: 0x7a5a48 },
+  { kind: 'wrecked-car', x: 18, y: 28.6, rotated: true, tint: 0x8a8576 },
+  { kind: 'wrecked-car', x: 36, y: 43.4, rotated: true, tint: 0x7a5a48 },
   { kind: 'overturned-car', x: 78, y: 32, rotated: true },
-  { kind: 'parked-car', x: 96, y: 28.6, rotated: true, tint: 0x5f6b55 },
-  { kind: 'parked-car', x: 82, y: 43.6, rotated: true, tint: 0x8c7c52 },
+  { kind: 'wrecked-truck', x: 94, y: 28.6, tint: 0x7a6a4a },
+  { kind: 'wrecked-car', x: 82, y: 43.6, rotated: true, tint: 0x8c7c52 },
   { kind: 'road-barrier', x: 29, y: 31 },
   { kind: 'road-barrier', x: 31, y: 31 },
   { kind: 'road-barrier', x: 69.5, y: 38, rotated: true },
@@ -187,7 +187,7 @@ const PROPS: readonly PropPlacement[] = [
   { kind: 'street-lamp', x: 84, y: 47.6 },
   { kind: 'street-lamp', x: 12, y: 47.6 },
   { kind: 'overturned-car', x: 52, y: 62, rotated: false },
-  { kind: 'parked-car', x: 66, y: 58, rotated: true, tint: 0x7a5a48 },
+  { kind: 'wrecked-car', x: 66, y: 58, rotated: true, tint: 0x7a5a48 },
   { kind: 'rubble-pile', x: 48, y: 56 },
   { kind: 'rubble-pile', x: 38, y: 66 },
   { kind: 'rubble', x: 70, y: 64 },
@@ -202,17 +202,39 @@ const PROPS: readonly PropPlacement[] = [
   { kind: 'road-barrier', x: 52, y: 49.6 },
 ];
 
+/** The tall city blocks on the back sides stand outside the arena, drawn by the arena view (`RUINED_BLOCKS`). */
 /**
- * The low collapsed shells that close the south and east are ordinary interior walls (they fade away when they would hide a fighter). The tall city
- * blocks on the back sides are NOT here: they stand outside the arena, drawn by the arena view (`RUINED_BLOCKS`).
+ * The five collapsed buildings along the south and east edges: footprint (metres) of each. They are solid props, cut into pieces of at most 8 m along their
+ * length so that when one covers a fighter only that piece fades, not the whole ruin.
  */
-const WALLS: readonly WallRect[] = [
-  { x0: 0, y0: 66, x1: 24, y1: 72, colour: 0x8a8378, heightM: 2.4 },
-  { x0: 44, y0: 67, x1: 70, y1: 72, colour: 0x857d72, heightM: 2.2 },
-  { x0: 90, y0: 66, x1: 112, y1: 72, colour: 0x8a8378, heightM: 2.6 },
-  { x0: 106, y0: 22, x1: 112, y1: 36, colour: 0x857d72, heightM: 2.4 },
-  { x0: 106, y0: 50, x1: 112, y1: 62, colour: 0x8a8378, heightM: 2.2 },
+const WRECK_FOOTPRINTS: readonly (readonly [number, number, number, number])[] = [
+  [0, 66, 24, 72],
+  [44, 67, 70, 72],
+  [90, 66, 112, 72],
+  [106, 22, 112, 36],
+  [106, 50, 112, 62],
 ];
+const WRECKS: readonly PropPlacement[] = WRECK_FOOTPRINTS.flatMap(([x0, y0, x1, y1]) => {
+  const alongX = x1 - x0 >= y1 - y0;
+  const length = alongX ? x1 - x0 : y1 - y0;
+  const pieces = Math.ceil(length / 8);
+  return Array.from({ length: pieces }, (_, i) => {
+    const a0 = (length * i) / pieces;
+    const a1 = (length * (i + 1)) / pieces;
+    const px0 = alongX ? x0 + a0 : x0;
+    const px1 = alongX ? x0 + a1 : x1;
+    const py0 = alongX ? y0 : y0 + a0;
+    const py1 = alongX ? y1 : y0 + a1;
+    return {
+      kind: 'collapsed-building' as const,
+      x: (px0 + px1) / 2,
+      y: (py0 + py1) / 2,
+      w: px1 - px0,
+      d: py1 - py0,
+      h: 2.4,
+    };
+  });
+});
 
 /** The tall blocks the view draws outside the walls: footprint, height and the look of each (metres). They are scenery only. */
 export const RUINED_BLOCKS: readonly {
@@ -268,8 +290,7 @@ export const RUINED_CITY: ArenaLayout = {
   widthM: RUINED_CITY_WIDTH_M,
   heightM: RUINED_CITY_HEIGHT_M,
   wallThicknessM: 0.5,
-  props: PROPS,
-  interiorWalls: WALLS,
+  props: [...PROPS, ...WRECKS],
   // The player starts at the crossing; the parked opponent slot is out of the way.
   playerStart: { x: 56, y: 36 },
   dummyStart: { x: 56, y: 14 },
