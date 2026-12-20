@@ -1,4 +1,5 @@
 import { accentColour } from './accent-colour';
+import { onKeyTap } from './key-tap';
 
 /**
  * Top HUD (PRS-10, owner-adopted presentation targets): both fighters at a glance across the top
@@ -269,7 +270,8 @@ export class TopHud {
       b.classList.toggle('on', on);
       state.textContent = on ? 'ON' : 'OFF';
     };
-    b.addEventListener('click', () => {
+    // Flips the instant a finger lands (owner, 20/12/2026: hard to change); a slow or sliding tap no longer misses.
+    onKeyTap(b, () => {
       cfg.set(!cfg.get());
       paint();
     });

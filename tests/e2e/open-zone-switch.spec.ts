@@ -50,6 +50,18 @@ test('Open Zone: the opponent switch sits in the top bar and flips the opponent 
   await sw.click();
   expect(await fightBack()).toBe(false);
 
+  // Easy to hit (owner, 20/12/2026): it flips the moment a finger lands, even a few pixels outside the drawn switch.
+  const cy = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width + 9, cy);
+  await page.mouse.down();
+  await expect(sw).toHaveAttribute('aria-checked', 'true'); // before the finger lifts
+  await page.mouse.up();
+  expect(await fightBack()).toBe(true);
+  await page.mouse.move(box.x + box.width / 2, box.y - 9);
+  await page.mouse.down();
+  await page.mouse.up();
+  expect(await fightBack()).toBe(false);
+
   // Not in a tournament match or any other mode.
   await page.goto('/?character=inferno&opponent=shroud&play=&mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
