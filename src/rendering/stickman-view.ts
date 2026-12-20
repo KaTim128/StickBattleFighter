@@ -1505,9 +1505,8 @@ export class StickmanView {
   /**
    * Necro's bone staff (owner, 12/11/2026), in the roster's clean style (CHARACTER_STYLE_QA S1–S7):
    * held in the rear (left) hand. At rest it stands upright and planted beside him as a support;
-   * it rises with his hand (never hanging) and follows his arm in staff strikes. A smooth, tapered
-   * bone shaft with two violet grip wraps, topped by a skull cradled in two curved bone prongs;
-   * the skull's eye sockets glow purple while he works magic.
+   * it rises with his hand (never hanging) and follows his arm in staff strikes. The premium staff
+   * is drawn by `cursedStaff`: a thick knotted bone shaft crowned by a skull in purple flame.
    */
   private drawStaff(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const D = StickmanView.DEATH;
@@ -1539,7 +1538,7 @@ export class StickmanView {
       // The left hand closes round the shaft: a gloved fist drawn over it, knuckles across.
       const nx = -uy;
       const ny = ux;
-      const r = 0.05;
+      const r = 0.058;
       g.ellipse(hand.x, hand.y, r * 1.25 + o, r + o).fill(0x050308);
       g.ellipse(hand.x, hand.y, r * 1.25, r).fill(0x1d1426);
       g.ellipse(hand.x - r * 0.3, hand.y - r * 0.35, r * 0.6, r * 0.4).fill({ color: 0x3a2a4f, alpha: 0.7 });
@@ -1608,127 +1607,181 @@ export class StickmanView {
   }
 
   /**
-   * Redesign, Mage of Death (owner, 13/11/2026): a gnarled blackwood staff carved with
-   * cursed violet runes, bound in dark cloth at the grip, its head a horned skull on a collar of
-   * black iron thorns. At rest it stays dark; while staff magic is used the runes, the sockets and
-   * a sickly-green and violet aura flare up.
+   * Necro's staff (owner reference, 20/12/2026: "recreate and fix it even the staff"): a tall, thick shaft of dark knotted bone, gnarled with
+   * bulging knots and a twisting groove, bound once in violet cloth at the grip, crowned by a large horned skull cradled in bone claws and
+   * wreathed in purple flame that always burns and flares while he works magic. The sockets glow violet at rest and blaze in magic.
    */
   private cursedStaff(g: Graphics, butt: Point, top: Point, ux: number, uy: number, LENGTH: number, o: number): void {
-    const wood = 0x221829;
-    const woodLit = 0x43324f;
-    const edge = 0x040206;
-    const violet = 0x7b3fc4;
-    const green = 0x9dee6e;
+    const bone = 0x4a3c3e;
+    const boneLit = 0x7a6a66;
+    const boneShade = 0x241a1e;
+    const edge = 0x07040a;
+    const violet = 0x9b4dff;
+    const pale = 0xe2c8ff;
     const m = this.magic;
-    const pulse = 0.8 + 0.2 * Math.sin(this.clockS * 5);
+    const t = this.clockS;
+    const pulse = 0.8 + 0.2 * Math.sin(t * 5);
     const nx = -uy;
     const ny = ux;
     const at = (k: number, side = 0): Point => ({
       x: butt.x + ux * LENGTH * k + nx * side,
       y: butt.y + uy * LENGTH * k + ny * side,
     });
-    // The shaft, slightly crooked: a gentle S through two knots.
-    const shaft = [butt, at(0.35, 0.012), at(0.7, -0.012), top];
-    const widths = [0.035, 0.045, 0.042, 0.05];
+    // The shaft: a thick, crooked bone, slimmer at the foot and swelling under the head.
+    const bend = [0, 0.014, -0.016, 0.012, -0.01, 0];
+    const ks = [0, 0.2, 0.42, 0.63, 0.82, 1];
+    const shaft = ks.map((k, i) => at(k, bend[i]!));
+    const widths = [0.05, 0.058, 0.062, 0.064, 0.07, 0.08];
+    const KNOTS = [
+      [0.2, 0.012, 1],
+      [0.42, -0.014, 1.15],
+      [0.63, 0.014, 1.05],
+      [0.82, -0.012, 1.2],
+    ] as const;
+    for (const [k, side, size] of KNOTS) {
+      const c = at(k, side);
+      g.ellipse(c.x, c.y, 0.026 * size * 1.5 + o, 0.026 * size * 1.5 + o).fill(edge);
+    }
     taper(
       g,
       shaft,
       widths.map((x) => x + o * 2),
       edge,
     );
-    taper(g, shaft, widths, wood);
-    celShade(g, shaft, widths, wood, false);
-    // Knots in the wood.
-    for (const k of [0.35, 0.7]) {
-      const c = at(k, k < 0.5 ? 0.012 : -0.012);
-      g.circle(c.x + nx * 0.02, c.y + ny * 0.02, 0.022 + o).fill(edge);
-      g.circle(c.x + nx * 0.02, c.y + ny * 0.02, 0.022).fill(wood);
-      g.circle(c.x + nx * 0.015, c.y + ny * 0.015, 0.009).fill({ color: woodLit, alpha: 0.8 });
+    for (const [k, side, size] of KNOTS) {
+      const c = at(k, side);
+      g.ellipse(c.x, c.y, 0.026 * size * 1.5, 0.026 * size * 1.5).fill(bone);
     }
-    // Cursed runes carved down the upper shaft: dim violet notches that glow green with magic.
-    for (let i = 0; i < 6; i++) {
-      const k = 0.48 + i * 0.075;
-      const c = at(k);
-      const w = i % 2 ? 0.014 : -0.014;
-      g.moveTo(c.x - nx * w - ux * 0.015, c.y - ny * w - uy * 0.015)
-        .lineTo(c.x + nx * w + ux * 0.015, c.y + ny * w + uy * 0.015)
-        .stroke({ width: 0.009, color: violet, alpha: 0.55, cap: 'round' });
-      if (m > 0.05) {
-        this.fire.circle(c.x, c.y, 0.028).fill({ color: green, alpha: 0.35 * m * pulse });
-      }
+    taper(g, shaft, widths, bone);
+    celShade(g, shaft, widths, bone, false);
+    // A twisting groove winding up the shaft, and a lit ridge on the side toward the light.
+    const groove: number[] = [];
+    for (let i = 0; i <= 28; i++) {
+      const k = 0.04 + (i / 28) * 0.9;
+      const p = at(k, Math.sin(k * 26) * 0.018 + bend[Math.min(5, Math.round(k * 5))]! * 0.5);
+      groove.push(p.x, p.y);
     }
-    // Dark cloth bindings round the grip, with a trailing tie.
-    for (const k of [0.36, 0.5]) {
-      const c = at(k);
-      const h = 0.03;
+    g.moveTo(groove[0]!, groove[1]!);
+    for (let i = 2; i < groove.length; i += 2) g.lineTo(groove[i]!, groove[i + 1]!);
+    g.stroke({ width: 0.009, color: boneShade, alpha: 0.85, cap: 'round', join: 'round' });
+    const ridgeA = at(0.06, 0.014);
+    const ridgeB = at(0.94, 0.02);
+    g.moveTo(ridgeA.x, ridgeA.y)
+      .lineTo(ridgeB.x, ridgeB.y)
+      .stroke({ width: 0.008, color: boneLit, alpha: 0.5, cap: 'round' });
+    // Bulging knots: swellings of the bone itself (drawn into the shaft's silhouette), each with a lit crown and a shaded underside.
+    for (const [k, side, size] of KNOTS) {
+      const c = at(k, side);
+      const r = 0.026 * size;
+      g.ellipse(c.x - r * 0.3, c.y - r * 0.35, r * 0.7, r * 0.38).fill({ color: boneLit, alpha: 0.55 });
+      g.ellipse(c.x + r * 0.3, c.y + r * 0.35, r * 0.7, r * 0.3).fill({ color: boneShade, alpha: 0.6 });
+    }
+    // Violet runes notched into the upper shaft: dim at rest, glowing in magic.
+    for (let i = 0; i < 4; i++) {
+      const c = at(0.54 + i * 0.055);
+      const w = i % 2 ? 0.016 : -0.016;
+      g.moveTo(c.x - nx * w - ux * 0.012, c.y - ny * w - uy * 0.012)
+        .lineTo(c.x + nx * w + ux * 0.012, c.y + ny * w + uy * 0.012)
+        .stroke({ width: 0.008, color: violet, alpha: 0.5 + 0.4 * m, cap: 'round' });
+      if (m > 0.05) this.fire.circle(c.x, c.y, 0.026).fill({ color: violet, alpha: 0.35 * m * pulse });
+    }
+    // One violet cloth binding at the grip, with a short trailing tie.
+    {
+      const c = at(0.5);
+      const h = 0.04;
+      const half = 0.046;
       g.poly([
-        c.x + nx * 0.04 - ux * h,
-        c.y + ny * 0.04 - uy * h,
-        c.x + nx * 0.04 + ux * h,
-        c.y + ny * 0.04 + uy * h,
-        c.x - nx * 0.04 + ux * h,
-        c.y - ny * 0.04 + uy * h,
-        c.x - nx * 0.04 - ux * h,
-        c.y - ny * 0.04 - uy * h,
-      ]).fill(0x2e1a42);
+        c.x + nx * half - ux * h,
+        c.y + ny * half - uy * h,
+        c.x + nx * half + ux * h,
+        c.y + ny * half + uy * h,
+        c.x - nx * half + ux * h,
+        c.y - ny * half + uy * h,
+        c.x - nx * half - ux * h,
+        c.y - ny * half - uy * h,
+      ])
+        .fill(0x2e1546)
+        .stroke({ width: o, color: edge, join: 'round' });
+      for (const d of [-0.018, 0.018]) {
+        g.moveTo(c.x + nx * half + ux * d, c.y + ny * half + uy * d)
+          .lineTo(c.x - nx * half + ux * d, c.y - ny * half + uy * d)
+          .stroke({ width: 0.006, color: 0x5a2f86, alpha: 0.9 });
+      }
+      const sway = Math.sin(t * 3) * 0.02;
+      g.moveTo(c.x - nx * half, c.y - ny * half)
+        .quadraticCurveTo(
+          c.x - nx * 0.09 - ux * 0.05 + sway,
+          c.y - ny * 0.09 - uy * 0.05,
+          c.x - nx * 0.08 - ux * 0.14 + sway,
+          c.y - ny * 0.08 - uy * 0.14,
+        )
+        .stroke({ width: 0.018, color: 0x2e1546, cap: 'round' });
     }
-    // A collar of black iron thorns curling up round the skull.
-    const head = { x: top.x + ux * 0.12, y: top.y + uy * 0.12 };
-    for (const side of [-1, -0.5, 0.5, 1]) {
-      const p0 = { x: top.x + nx * side * 0.025, y: top.y + ny * side * 0.025 };
-      const p1 = { x: top.x + ux * 0.07 + nx * side * 0.1, y: top.y + uy * 0.07 + ny * side * 0.1 };
+    const r = 0.155;
+    const head = { x: top.x + ux * r * 0.85, y: top.y + uy * r * 0.85 };
+    const flare = 0.85 + 0.35 * m;
+    // The flames behind the skull: deep purple tongues rising from round it, a brighter core inside each.
+    this.skullFlames(g, head, r, flare, 1);
+    // Bone claws curling up from the shaft's head to cradle the skull.
+    for (const side of [-1, -0.45, 0.45, 1]) {
+      const p0 = { x: top.x + nx * side * 0.03, y: top.y + ny * side * 0.03 };
+      const p1 = { x: top.x + ux * 0.06 + nx * side * 0.13, y: top.y + uy * 0.06 + ny * side * 0.13 };
       const p2 = {
-        x: top.x + ux * (0.16 + 0.05 * Math.abs(side)) + nx * side * 0.12,
-        y: top.y + uy * (0.16 + 0.05 * Math.abs(side)) + ny * side * 0.12,
+        x: top.x + ux * (0.15 + 0.07 * Math.abs(side)) + nx * side * 0.16,
+        y: top.y + uy * (0.15 + 0.07 * Math.abs(side)) + ny * side * 0.16,
       };
-      const thorn = [p0, p1, p2];
-      const tw = [0.026, 0.018, 0.004];
+      const claw = [p0, p1, p2];
+      const tw = [0.032, 0.022, 0.005];
       taper(
         g,
-        thorn,
+        claw,
         tw.map((x) => x + o * 2),
         edge,
       );
-      taper(g, thorn, tw, 0x2a2430);
+      taper(g, claw, tw, Math.abs(side) > 0.6 ? boneShade : bone);
     }
-    // The aura behind the skull: barely there at rest, a sickly-green and violet flare in magic.
-    this.fire.circle(head.x, head.y, 0.24).fill({ color: violet, alpha: 0.06 + 0.2 * m * pulse });
-    if (m > 0.05) {
-      this.fire.circle(head.x, head.y, 0.32).fill({ color: green, alpha: 0.16 * m * pulse });
-      this.fire.circle(head.x, head.y, 0.19).fill({ color: green, alpha: 0.3 * m * pulse });
-      // Cursed wisps curling up off the skull.
-      for (let i = 0; i < 4; i++) {
-        const ph = (this.clockS * 0.8 + i / 4) % 1;
-        const wx = head.x + Math.sin(ph * 6 + i * 2) * 0.06;
-        const wy = head.y - 0.12 - ph * 0.35;
-        this.fire
-          .circle(wx, wy, 0.025 * (1 - ph) + 0.008)
-          .fill({ color: i % 2 ? green : violet, alpha: 0.7 * m * (1 - ph) });
-      }
-    }
-    // The skull, turned three-quarters toward where he faces (owner, 13/11/2026): the cranium's
-    // back in shadow, the face to the front with a near socket and a smaller far one, both slanting
-    // down to the nose in a scowl, a cracked brow, and the jaw and teeth set forward.
-    const r = 0.12;
-    const bone = 0xcfc6b0;
-    const boneShade = 0x8f8572;
+    // The glow round the head: always a soft violet halo, stronger in magic.
+    this.fire.circle(head.x, head.y - r * 0.6, r * 2.2).fill({ color: violet, alpha: (0.07 + 0.15 * m) * pulse });
+    // The skull, turned three-quarters toward where he faces: the cranium's back in shadow, two horns
+    // sweeping back, scowling sockets, a cracked brow, the jaw and teeth set forward.
+    const skull = 0xcabfae;
+    const skullShade = 0x7d7262;
     const cy = head.y - r * 0.1;
+    for (const [dx, k] of [
+      [-0.55, 0.85],
+      [-0.2, 1],
+    ] as const) {
+      const base = { x: head.x + dx * r, y: cy - r * 0.62 };
+      const horn = [
+        base,
+        { x: base.x - r * 0.55 * k, y: base.y - r * 0.55 * k },
+        { x: base.x - r * 1.05 * k, y: base.y - r * 0.25 * k },
+      ];
+      const hw = [r * 0.3, r * 0.2, r * 0.03];
+      taper(
+        g,
+        horn,
+        hw.map((x) => x + o * 2),
+        edge,
+      );
+      taper(g, horn, hw, dx < -0.4 ? skullShade : 0xb5ab98);
+    }
     const jaw = { x: head.x + r * 0.32, y: cy + r * 0.72, w: r * 0.95, h: r * 0.62 };
     g.circle(head.x, cy, r + o).fill(edge);
     g.roundRect(jaw.x - jaw.w / 2 - o, jaw.y - jaw.h / 2 - o, jaw.w + o * 2, jaw.h + o * 2, r * 0.25).fill(edge);
-    g.circle(head.x, cy, r).fill(bone);
-    g.roundRect(jaw.x - jaw.w / 2, jaw.y - jaw.h / 2, jaw.w, jaw.h, r * 0.22).fill(bone);
-    // The side and back of the cranium turned away, in shadow, with the cheekbone's edge.
-    g.ellipse(head.x - r * 0.42, cy + r * 0.12, r * 0.5, r * 0.78).fill({ color: boneShade, alpha: 0.55 });
+    g.circle(head.x, cy, r).fill(skull);
+    g.roundRect(jaw.x - jaw.w / 2, jaw.y - jaw.h / 2, jaw.w, jaw.h, r * 0.22).fill(skull);
+    g.ellipse(head.x - r * 0.42, cy + r * 0.12, r * 0.5, r * 0.78).fill({ color: skullShade, alpha: 0.6 });
+    // The flame's violet light washing over the crown.
+    g.ellipse(head.x, cy - r * 0.55, r * 0.8, r * 0.4).fill({ color: 0x9b6ad8, alpha: 0.3 });
     g.moveTo(head.x - r * 0.05, cy + r * 0.25)
-      .quadraticCurveTo(head.x + r * 0.05, cy + r * 0.55, head.x + r * 0.0, cy + r * 0.75)
+      .quadraticCurveTo(head.x + r * 0.05, cy + r * 0.55, head.x, cy + r * 0.75)
       .stroke({ width: o * 0.6, color: edge, alpha: 0.7, cap: 'round' });
-    g.ellipse(head.x + r * 0.1, cy - r * 0.55, r * 0.4, r * 0.2).fill({ color: 0xffffff, alpha: 0.35 });
+    g.ellipse(head.x + r * 0.1, cy - r * 0.55, r * 0.4, r * 0.2).fill({ color: 0xffffff, alpha: 0.3 });
     g.moveTo(head.x + r * 0.05, cy - r)
       .lineTo(head.x + r * 0.25, cy - r * 0.62)
       .lineTo(head.x + r * 0.15, cy - r * 0.38)
       .stroke({ width: o * 0.7, color: edge, cap: 'round' });
-    const glow = m > 0.05;
     const nose = head.x + r * 0.62;
     // [centre x, scale, which way the nose is]: the near socket full size, the far one foreshortened.
     for (const [sx, k2, dir] of [
@@ -1747,11 +1800,10 @@ export class StickmanView {
         sy + r * 0.18,
       ];
       g.poly(sock).fill(0x07050a);
-      if (glow) {
-        this.fire.circle(sx, sy + r * 0.05, r * 0.5 * k2).fill({ color: green, alpha: 0.35 * m * pulse });
-        this.fire.circle(sx, sy + r * 0.05, r * 0.12 * k2).fill({ color: green, alpha: 0.95 * m });
-        this.fire.circle(sx, sy + r * 0.05, r * 0.05 * k2).fill({ color: 0xf0ffe0, alpha: 0.9 * m });
-      }
+      const lit = 0.45 + 0.55 * m;
+      this.fire.circle(sx, sy + r * 0.05, r * 0.45 * k2).fill({ color: violet, alpha: 0.4 * lit * pulse });
+      g.circle(sx, sy + r * 0.05, r * 0.11 * k2).fill({ color: violet, alpha: 0.6 + 0.4 * m });
+      this.fire.circle(sx, sy + r * 0.05, r * 0.05 * k2).fill({ color: pale, alpha: 0.6 + 0.4 * m });
     }
     g.poly([nose - r * 0.06, cy + r * 0.46, nose + r * 0.08, cy + r * 0.48, nose + r * 0.02, cy + r * 0.64]).fill(
       0x07050a,
@@ -1763,6 +1815,71 @@ export class StickmanView {
       g.moveTo(jaw.x + tx * r * 1.2, jaw.y - r * 0.1)
         .lineTo(jaw.x + tx * r * 1.2, jaw.y + r * 0.2)
         .stroke({ width: o * 0.5, color: edge });
+    }
+    // Small front licks of flame over the skull's crown, and embers rising off it.
+    this.skullFlames(this.fire, head, r, flare, 0.55);
+    for (let i = 0; i < 4; i++) {
+      const ph = (t * 0.7 + i / 4) % 1;
+      const ex = head.x + Math.sin(ph * 6 + i * 2) * r * 0.5;
+      const ey = head.y - r * 1.4 - ph * r * 2.6 * flare;
+      this.fire
+        .circle(ex, ey, r * (0.1 * (1 - ph) + 0.03))
+        .fill({ color: i % 2 ? pale : violet, alpha: 0.8 * (1 - ph) });
+    }
+  }
+
+  /**
+   * Purple flame round the staff's skull: five tongues rising upward from round the cranium that sway and flicker, each layered deep to bright.
+   * `scale` 1 draws the full flame behind the skull; a smaller scale on the glow layer gives softer licks in front of it.
+   */
+  private skullFlames(g: Graphics, head: Point, r: number, flare: number, scale: number): void {
+    const t = this.clockS;
+    const front = scale < 1;
+    const layers = front
+      ? ([[0xc58bff, 0.45, 0.6]] as const)
+      : ([
+          [0x3a0f6e, 1, 1],
+          [0x7a2fd6, 0.92, 0.72],
+          [0xc58bff, 0.9, 0.42],
+        ] as const);
+    for (const [colour, alpha, k] of layers) {
+      // The body of the fire: a rounded mass the skull sits in.
+      if (!front) g.ellipse(head.x, head.y - r * 0.45 * k, r * 1.6 * k, r * 1.5 * k).fill({ color: colour, alpha });
+      for (const [dx, h, w, ph] of [
+        [-1.2, 1.9, 0.62, 0.4],
+        [-0.62, 2.5, 0.72, 1.7],
+        [0.0, 2.9, 0.8, 3.1],
+        [0.62, 2.4, 0.7, 4.4],
+        [1.15, 1.7, 0.56, 5.6],
+      ] as const) {
+        const sway = Math.sin(t * 6.5 + ph) * r * 0.25;
+        const flick = (1 + 0.18 * Math.sin(t * 11 + ph * 2)) * flare * scale;
+        const bw = w * r * k;
+        const bx = head.x + dx * r * (front ? 0.6 : 0.85) * k;
+        const by = head.y - r * (front ? 0.6 : 0.2);
+        const tipX = bx + sway * 1.8 - r * 0.2;
+        const tipY = by - h * r * flick * (0.55 + 0.45 * k);
+        // Full, rounded sides that pinch to a curling tip.
+        g.moveTo(bx - bw, by)
+          .bezierCurveTo(
+            bx - bw * 1.2,
+            by - h * r * 0.35 * flick,
+            tipX - bw * 0.5 + sway,
+            tipY + h * r * 0.35,
+            tipX,
+            tipY,
+          )
+          .bezierCurveTo(
+            tipX + bw * 0.4 + sway,
+            tipY + h * r * 0.4,
+            bx + bw * 1.2,
+            by - h * r * 0.3 * flick,
+            bx + bw,
+            by,
+          )
+          .closePath()
+          .fill({ color: colour, alpha });
+      }
     }
   }
 
@@ -1805,9 +1922,9 @@ export class StickmanView {
     const m = this.magic;
     if (m < 0.03) return;
     const D = StickmanView.DEATH;
-    // Mage of Death proposal: darker cursed violet with sickly-green motes, never pale or bright.
+    // Mage of Death: cursed violet with pale violet motes (owner reference, 20/12/2026: all purple, no green).
     const soul = this.premium ? 0x5a1f9a : D.soul;
-    const core = this.premium ? 0x9dee6e : D.soulCore;
+    const core = this.premium ? 0xc58bff : D.soulCore;
     const f = this.fire;
     const r = this.bones.headRadius;
     f.ellipse(s.head.x + r * 0.42, s.head.y, r * 0.65, r * 0.85).fill({ color: soul, alpha: 0.35 * m });

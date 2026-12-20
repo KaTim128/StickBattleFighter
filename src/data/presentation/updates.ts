@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-20-necro-reborn-lamp-posts',
+    date: '20/12/2026',
+    title: 'Necro reborn and breakable lamp posts',
+    items: [
+      'Necro has a new look: a tall pointed black hood with a violet glow, a wide purple cloak with a torn, glowing hem, a brooch and a belt.',
+      "Necro's staff is a thick knotted bone staff topped by a large skull burning in purple flame.",
+      'Lamp posts can be broken by hitting them, and picked up and thrown.',
+    ],
+  },
+  {
     id: '2026-12-20-survival-length-solid-bodies',
     date: '20/12/2026',
     title: 'Endless Zombie Survival and solid fighters',

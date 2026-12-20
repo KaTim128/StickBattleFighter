@@ -1788,3 +1788,10 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 
 ### 20/12/2026: TD-338
 - Arena Select confirmation, harder Hard/Expert zombies and less healing, Kenshiro lamellar tassets, Gutrot fist and shoulder. Playwright arena-selection and battle specs pass on desktop-chromium only; mobile projects not run. No Expert run was played, so the difficulty values are untuned guesses.
+
+### 20/12/2026: Necro rebuild and lamp posts (TD-339)
+- Necro redrawn from the owner's reference: pointed hood with violet rim light, wide purple death cloak with a torn glowing hem, brooch, belt, tattered robe, thick knotted bone staff with a large skull in purple flame. Strip cache 10. Files: `premium-model.ts`, `stickman-view.ts`, `strip-cache.ts`; test `tests/unit/rendering/necro-look.test.ts`.
+- Lamp posts breakable (durability 150) and carriable, protocol 83: `props.ts`, `throw-damage.ts`, `version.ts`; test `tests/unit/arenas/lamp-posts.test.ts`.
+- Checked by desktop screenshots: select screen, walk, run, punch, casting. Not checked: phones, clash, ultimate, lamp-post breaking and carrying in a browser.
+- Next: Open Zone opponent switch; selection responsiveness; graphics/performance settings; roster texture audit; Dr. Puncture; Kahrok and Stacey's bat (owner to prioritise).
+

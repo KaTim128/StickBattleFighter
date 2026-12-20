@@ -146,6 +146,11 @@ export interface PremiumSkin {
    * head (Vesper, owner 02/12/2026: a formal vampire, not Aerion's wings).
    */
   readonly cape?: { readonly cloth: number; readonly shade: number; readonly lining: number; readonly collar: boolean };
+  /**
+   * Necro's death cloak (owner reference, 20/12/2026): a wide cape from the shoulders behind him, deep purple with a darker inside and a glowing
+   * violet edge, ending in a torn hem that stirs as he moves; a glowing brooch closes it at the throat and a buckled belt crosses the robe.
+   */
+  readonly deathCloak?: { readonly cloth: number; readonly inside: number; readonly glow: number };
   /** Messy kelp-like hair: long wavy green strands round the head that sway with movement (Rawa). */
   readonly hair?: { readonly colour: number; readonly shade: number; readonly strands: number };
   /** Layered feathered wings from the shoulder blades (Aerion). */
@@ -480,29 +485,28 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'brute',
     noLegs: true,
   },
-  // Death mage: ash-violet skin, violet-black armour with glowing violet seams, a soul core, violet
-  // veins and glowing hands; a robe falling from the sash; a hood with two glowing eyes.
+  // Death mage: a deep-black hooded robe with a torn hem, a wide purple death cloak and an empty hood.
   robe: {
-    // Mage of Death (owner, 13/11/2026): deep black and dark purple, cursed-violet seams with a thin
-    // sickly-green core, kept dark and sinister rather than bright.
+    // Mage of Death (owner reference, 20/12/2026): a deep-black hooded robe lit only by violet rim light, a wide purple cloak with a torn,
+    // glowing hem, a brooch at the throat and a belt; no glowing core or veins, and no green.
     palette: {
       outline: 0x050308,
       skin: 0x1d1426,
       skinLit: 0x3a2a4f,
       skinShade: 0x0c0812,
       skinBack: 0x150e1c,
-      rim: 0x8c62c0,
+      rim: 0xa66bff,
       armour: 0x16101d,
       armourLit: 0x352845,
       armourEdge: 0x050308,
       seam: 0x7b3fc4,
-      lava: 0xa9e07c,
+      lava: 0xd6b4ff,
       glow: 0x5a1f9a,
     },
     bulk: 1.35,
     muscle: 0,
     gear: {
-      shoulder: 'guard',
+      shoulder: 'none',
       bracers: true,
       legs: 'none',
       kneeGuards: false,
@@ -510,8 +514,9 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       feet: 'boots',
       belt: true,
     },
-    fire: { core: true, veins: true, fists: true },
-    garment: { hem: 'robe', trim: 0x6a34a8, cloth: [0x1f1229, 0x3b2350, 0x0d0712] },
+    fire: { core: false, veins: false, fists: false },
+    garment: { hem: 'tattered', trim: 0x8a3fe0, cloth: [0x140b1c, 0x2d1a3d, 0x07040b] },
+    deathCloak: { cloth: 0x4a2278, inside: 0x12081c, glow: 0xa66bff },
     head: 'cowl',
   },
   // Masked stalker: a black bodysuit with a crimson rim light, black leather armour with crimson
@@ -1490,6 +1495,7 @@ export class PremiumModel {
     if (this.skin.clockDisc) this.clockDisc(g, fire, s);
     if (this.skin.fragments) this.fragments(g, fire, s, false);
     if (this.skin.cape) this.cape(g, s);
+    if (this.skin.deathCloak) this.deathCloakBack(g, s);
     if (this.skin.wings) this.wings(g, fire, s);
     const creature = this.skin.ink === 'beast' || this.skin.ink === 'clone';
     if (creature) {
@@ -1529,6 +1535,7 @@ export class PremiumModel {
       this.garment(g, s);
       this.torso(g, fire, s);
       st.shade?.('torso');
+      if (this.skin.deathCloak) this.deathCloakFront(g, fire, s);
     } else {
       this.torso(g, fire, s);
       st.shade?.('torso');
@@ -4805,11 +4812,186 @@ export class PremiumModel {
   }
 
   /**
-   * Necro's hood (owner, 20/12/2026: a structured hood, not a slanted oval): a peaked crown that falls to a draped back, a thick front lip, and a hollow that faces
-   * straight forward as an upright arch with depth (a lit lip, then shadow deepening inward). It is empty: no eyes, mouth or bones.
+   * Necro's death cloak (owner reference, 20/12/2026), drawn behind the body: a wide cape hung from both shoulders that falls to the ankles,
+   * spreading out behind him and a little ahead of his chest, deep purple with its darker inside showing near the body, long folds, and a torn,
+   * stirring hem. A violet glow runs along every outer edge so the silhouette reads against a dark arena.
+   */
+  private deathCloakBack(g: Graphics, s: Skel): void {
+    const dc = this.skin.deathCloak;
+    if (!dc) return;
+    const { w, hemY, trail } = this.coatFrame(s);
+    const H = Math.max(0.3, Math.hypot(s.neck.x - s.pelvis.x, s.neck.y - s.pelvis.y));
+    const t = this.st.t;
+    const ax = s.neck.x;
+    const ay = s.neck.y + 0.02 * H;
+    const hem = hemY + 0.12 * H;
+    const back = 0.55 * H + trail * 1.6;
+    const ahead = 0.46 * H - trail * 0.3;
+    const ripple = (i: number) => Math.sin(t * 3.2 + i * 1.9) * 0.03 * H;
+    // The outline: from the front shoulder down the front edge, along a torn hem to the back, and up the back edge.
+    const edge: number[] = [
+      ax + 0.1 * H,
+      ay - 0.04 * H,
+      ax + 0.3 * H,
+      ay + 0.14 * H,
+      ax + ahead + ripple(0),
+      ay + 0.7 * H,
+      ax + ahead + 0.04 * H + ripple(1),
+      hem - 0.06 * H,
+    ];
+    const n = 9;
+    const x0 = ax + ahead + 0.04 * H;
+    const x1 = ax - back;
+    for (let k = 1; k < n * 2; k++) {
+      const f = k / (n * 2);
+      const tear = k % 2 === 1 ? (0.1 + 0.07 * Math.sin(k * 2.3)) * H + ripple(k) : -0.01 * H;
+      edge.push(x0 + (x1 - x0) * f, hem - 0.06 * H + 0.1 * H * f + tear);
+    }
+    edge.push(
+      x1 + ripple(3),
+      hem + 0.04 * H,
+      ax - back * 0.72 + ripple(4),
+      ay + 0.55 * H,
+      ax - 0.3 * H,
+      ay + 0.1 * H,
+      ax - 0.1 * H,
+      ay - 0.05 * H,
+    );
+    g.poly(edge)
+      .fill(this.c(this.P.outline))
+      .stroke({ width: this.ow * 0.6, color: this.c(this.P.outline), join: 'round' });
+    g.poly(edge).fill(this.c(dc.cloth));
+    // The darker inside of the cloak, seen past the body between the folds.
+    const inner = [
+      ax + 0.05 * H,
+      ay + 0.1 * H,
+      ax + ahead * 0.6,
+      ay + 0.75 * H,
+      ax + ahead * 0.55,
+      hem - 0.15 * H,
+      ax - back * 0.55,
+      hem - 0.05 * H,
+      ax - back * 0.5,
+      ay + 0.6 * H,
+      ax - 0.15 * H,
+      ay + 0.15 * H,
+    ];
+    g.poly(inner).fill({ color: this.c(dc.inside), alpha: 0.9 });
+    // Long folds from the shoulders to the hem, each a shadow groove with a lit crest beside it.
+    for (let i = 0; i < 4; i++) {
+      const f = (i + 0.5) / 4;
+      const top = { x: ax + (0.2 - 0.45 * f) * H, y: ay + 0.12 * H };
+      const bot = { x: x0 + (x1 - x0) * (0.12 + 0.8 * f), y: hem - 0.04 * H + 0.1 * H * f };
+      const mid = { x: (top.x + bot.x) / 2 + ripple(i + 5), y: (top.y + bot.y) / 2 };
+      g.moveTo(top.x, top.y)
+        .quadraticCurveTo(mid.x, mid.y, bot.x, bot.y)
+        .stroke({ width: w * 0.22, color: this.c(dc.inside), alpha: 0.75, cap: 'round' });
+      g.moveTo(top.x + w * 0.25, top.y)
+        .quadraticCurveTo(mid.x + w * 0.25, mid.y, bot.x + w * 0.25, bot.y)
+        .stroke({ width: w * 0.1, color: this.c(toward(dc.cloth, 0xffffff, 0.18)), alpha: 0.6, cap: 'round' });
+    }
+    // The glowing violet edge: a soft wide band, then a bright thin line.
+    const traced = (width: number, alpha: number, colour: number) => {
+      g.moveTo(edge[0]!, edge[1]!);
+      for (let i = 2; i < edge.length; i += 2) g.lineTo(edge[i]!, edge[i + 1]!);
+      g.closePath().stroke({ width, color: colour, alpha, join: 'round' });
+    };
+    traced(w * 0.55, 0.28, this.c(dc.glow));
+    traced(w * 0.16, 0.95, this.c(toward(dc.glow, 0xffffff, 0.3)));
+  }
+
+  /**
+   * Necro's front details (owner reference, 20/12/2026): a dark leather belt with a silver buckle set with a violet stone across the robe at the
+   * waist, and two straps of the cloak falling from the shoulders over the chest, glowing at their edges.
+   */
+  private deathCloakFront(g: Graphics, fire: Graphics, s: Skel): void {
+    const dc = this.skin.deathCloak;
+    if (!dc) return;
+    const w = this.st.w;
+    const f = frame(s.pelvis, s.chest);
+    const at = (along: number, across: number): Point => ({
+      x: s.pelvis.x + (s.chest.x - s.pelvis.x) * along + f.nx * across * w,
+      y: s.pelvis.y + (s.chest.y - s.pelvis.y) * along + f.ny * across * w,
+    });
+    // The cloak's front edges hanging from the shoulders down over the chest.
+    for (const side of [-1, 1]) {
+      const a = at(1.12, side * 0.95);
+      const b = at(0.55, side * 1.15);
+      const c = at(0.15, side * 1.05);
+      g.moveTo(a.x, a.y)
+        .quadraticCurveTo(b.x, b.y, c.x, c.y)
+        .stroke({ width: w * 0.5, color: this.c(this.P.outline), cap: 'round' });
+      g.moveTo(a.x, a.y)
+        .quadraticCurveTo(b.x, b.y, c.x, c.y)
+        .stroke({ width: w * 0.34, color: this.c(dc.cloth), cap: 'round' });
+      g.moveTo(a.x, a.y)
+        .quadraticCurveTo(b.x, b.y, c.x, c.y)
+        .stroke({ width: w * 0.08, color: this.c(dc.glow), alpha: 0.85, cap: 'round' });
+    }
+    // The belt: a dark band round the waist with a lit upper edge, and a square silver buckle with a violet stone.
+    const l = at(0.08, -1.05);
+    const r = at(0.08, 1.05);
+    g.moveTo(l.x, l.y)
+      .lineTo(r.x, r.y)
+      .stroke({ width: w * 0.62, color: this.c(this.P.outline), cap: 'butt' });
+    g.moveTo(l.x, l.y)
+      .lineTo(r.x, r.y)
+      .stroke({ width: w * 0.46, color: this.c(0x231629), cap: 'butt' });
+    const lt = at(0.13, -1.0);
+    const rt = at(0.13, 1.0);
+    g.moveTo(lt.x, lt.y)
+      .lineTo(rt.x, rt.y)
+      .stroke({ width: w * 0.08, color: this.c(0x4a3557), alpha: 0.9, cap: 'butt' });
+    const bk = at(0.08, 0.15);
+    const bs = w * 0.36;
+    g.roundRect(
+      bk.x - bs - this.ow * 0.2,
+      bk.y - bs - this.ow * 0.2,
+      (bs + this.ow * 0.2) * 2,
+      (bs + this.ow * 0.2) * 2,
+      bs * 0.3,
+    ).fill(this.c(this.P.outline));
+    g.roundRect(bk.x - bs, bk.y - bs, bs * 2, bs * 2, bs * 0.3).fill(this.c(0x9a93a6));
+    g.roundRect(bk.x - bs * 0.6, bk.y - bs * 0.6, bs * 1.2, bs * 1.2, bs * 0.2).fill(this.c(0x3a3346));
+    g.circle(bk.x, bk.y, bs * 0.38).fill(this.c(dc.glow));
+    g.circle(bk.x - bs * 0.12, bk.y - bs * 0.14, bs * 0.13).fill({ color: 0xffffff, alpha: 0.7 });
+    fire.circle(bk.x, bk.y, bs * 0.9).fill({ color: dc.glow, alpha: 0.25 });
+  }
+
+  /** The brooch that closes Necro's cloak at the throat: a silver setting round a glowing violet gem, drawn over the hood's mantle. */
+  private cloakBrooch(g: Graphics, fire: Graphics, s: Skel): void {
+    const dc = this.skin.deathCloak;
+    if (!dc) return;
+    const w = this.st.w;
+    const f = frame(s.pelvis, s.chest);
+    const c0 = lerp(s.chest, s.neck, 0.35);
+    const c = { x: c0.x + f.nx * w * 0.55, y: c0.y + f.ny * w * 0.55 };
+    const r = w * 0.5;
+    const diamond = (k: number): number[] => [
+      c.x,
+      c.y - r * k,
+      c.x + r * k * 0.8,
+      c.y,
+      c.x,
+      c.y + r * k,
+      c.x - r * k * 0.8,
+      c.y,
+    ];
+    g.poly(diamond(1.25)).fill(this.c(this.P.outline));
+    g.poly(diamond(1.05)).fill(this.c(0xa29bb0));
+    g.poly(diamond(0.62)).fill(this.c(toward(dc.glow, 0x000000, 0.2)));
+    g.poly([c.x, c.y - r * 0.62, c.x + r * 0.5, c.y, c.x, c.y]).fill({ color: 0xffffff, alpha: 0.35 });
+    fire.circle(c.x, c.y, r * 1.6).fill({ color: dc.glow, alpha: 0.3 });
+    fire.circle(c.x, c.y, r * 0.5).fill({ color: 0xf0e2ff, alpha: 0.7 });
+  }
+
+  /**
+   * Necro's hood (owner reference, 20/12/2026): a large deep-black hood rising to a tall point that sweeps back, falling in a heavy drape behind
+   * the neck, with a thick front lip round a hollow that faces forward. Violet rim light runs along the crown and the front lip, and the hollow is
+   * empty darkness deepening inward: no eyes, mouth or bones.
    */
   private cowlHood(g: Graphics, s: Skel): void {
-    const r = this.st.headRadius * 0.98;
+    const r = this.st.headRadius * 1.1;
     const h = s.head;
     const at = (x: number, y: number): Point => ({ x: h.x + x * r, y: h.y + y * r });
     const cubic = (a: Point, b: Point, c: Point, d: Point, out: number[]): void => {
@@ -4822,56 +5004,77 @@ export class PremiumModel {
         );
       }
     };
+    // The tip stirs a little as he moves.
+    const sway = Math.sin(this.st.t * 2.4) * 0.06 - this.st.motion * 0.18;
+    const tip: [number, number] = [-0.85 + sway, -2.2];
     const hood = (grow: number): number[] => {
       const out: number[] = [];
       const o = grow / r;
       const q = (x: number, y: number): Point => at(x + Math.sign(x) * o, y + Math.sign(y) * o);
-      out.push(q(-1.1, 1.1).x, q(-1.1, 1.1).y);
-      cubic(q(-1.1, 1.1), q(-1.4, 0.3), q(-1.25, -0.7), q(-0.55, -1.2), out); // the back, up to the crown
-      cubic(q(-0.55, -1.2), q(-0.35, -1.4), q(-0.2, -1.55), q(-0.05, -1.65), out); // a subtle peak at the upper centre
-      cubic(q(-0.05, -1.65), q(0.2, -1.52), q(0.55, -1.3), q(0.8, -0.95), out); // down the front of the crown
-      cubic(q(0.8, -0.95), q(0.92, -0.8), q(1.0, -0.7), q(1.0, -0.6), out); // to the brow
-      cubic(q(1.0, -0.6), q(1.22, -0.2), q(1.17, 0.4), q(0.85, 0.95), out); // the front lip, down to the chin
-      cubic(q(0.85, 0.95), q(0.6, 1.3), q(-0.3, 1.35), q(-1.1, 1.1), out); // under the chin, back to the drape
+      out.push(q(-1.25, 1.2).x, q(-1.25, 1.2).y);
+      cubic(q(-1.25, 1.2), q(-1.55, 0.35), q(-1.4, -0.65), q(-1.0, -1.3), out); // the back, up to the crown
+      cubic(q(-1.0, -1.3), q(-0.9, -1.6), q(-0.9, -1.9), q(...tip), out); // up into the swept-back point
+      cubic(q(...tip), q(-0.45, -1.95), q(0.3, -1.6), q(0.85, -1.0), out); // down the front of the crown
+      cubic(q(0.85, -1.0), q(0.97, -0.85), q(1.06, -0.72), q(1.06, -0.6), out); // to the brow
+      cubic(q(1.06, -0.6), q(1.3, -0.2), q(1.24, 0.42), q(0.9, 1.0), out); // the front lip, down to the chin
+      cubic(q(0.9, 1.0), q(0.6, 1.38), q(-0.35, 1.42), q(-1.25, 1.2), out); // under the chin, back to the drape
       return out;
     };
     g.poly(hood(this.ow * 0.4)).fill(this.c(this.P.outline));
     g.poly(hood(0)).fill(this.c(this.P.armour));
-    // Fold shading: darker toward the back, a lit crown and front edge so the shape reads against a dark arena.
-    g.poly([
-      ...[at(-1.1, 1.1), at(-1.3, 0.2), at(-1.1, -0.8), at(-0.4, -1.35), at(-0.35, -0.2), at(-0.5, 0.9)].flatMap(
-        (p) => [p.x, p.y],
-      ),
-    ]).fill({ color: this.c(this.P.armourEdge), alpha: 0.6 });
+    // Fold shading: darker toward the back.
+    g.poly(
+      [at(-1.25, 1.2), at(-1.45, 0.2), at(-1.2, -0.9), at(-0.8, -1.6), at(-0.45, -0.3), at(-0.55, 1.0)].flatMap((p) => [
+        p.x,
+        p.y,
+      ]),
+    ).fill({ color: this.c(this.P.armourEdge), alpha: 0.65 });
     for (const k of [0.3, 0.6]) {
-      const a = at(-0.2 - k * 0.7, -1.1 + k * 0.2);
-      const b = at(-0.55 - k * 0.4, 1.0);
+      const a = at(-0.3 - k * 0.7, -1.2 + k * 0.2);
+      const b = at(-0.6 - k * 0.45, 1.1);
       g.moveTo(a.x, a.y)
-        .quadraticCurveTo(h.x - (0.75 + k * 0.5) * r, h.y, b.x, b.y)
-        .stroke({ width: r * 0.06, color: this.c(this.P.armourEdge), alpha: 0.75, cap: 'round' });
+        .quadraticCurveTo(h.x - (0.8 + k * 0.5) * r, h.y, b.x, b.y)
+        .stroke({ width: r * 0.06, color: this.c(this.P.armourLit), alpha: 0.55, cap: 'round' });
     }
-    const peak = at(-0.05, -1.65);
-    g.moveTo(at(-0.55, -1.2).x, at(-0.55, -1.2).y)
-      .quadraticCurveTo(at(-0.3, -1.45).x, at(-0.3, -1.45).y, peak.x, peak.y)
-      .quadraticCurveTo(at(0.5, -1.4).x, at(0.5, -1.4).y, at(0.9, -0.8).x, at(0.9, -0.8).y)
-      .stroke({ width: r * 0.12, color: this.c(this.P.rim), alpha: 0.8, cap: 'round', join: 'round' });
-    // The hollow: an upright arch set in the front of the hood. Thick lit lip, then shadow deepening toward the back of the hood.
+    // Violet rim light along the crown, over the point and down the front: a soft wide band and a bright line.
+    const crown = (): Graphics => {
+      const pts: number[] = [];
+      const p0 = at(-1.0, -1.3);
+      pts.push(p0.x, p0.y);
+      cubic(at(-1.0, -1.3), at(-0.9, -1.6), at(-0.9, -1.9), at(...tip), pts);
+      cubic(at(...tip), at(-0.45, -1.95), at(0.3, -1.6), at(0.85, -1.0), pts);
+      cubic(at(0.85, -1.0), at(0.97, -0.85), at(1.06, -0.72), at(1.06, -0.6), pts);
+      cubic(at(1.06, -0.6), at(1.3, -0.2), at(1.24, 0.42), at(0.9, 1.0), pts);
+      g.moveTo(pts[0]!, pts[1]!);
+      for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i]!, pts[i + 1]!);
+      return g;
+    };
+    crown().stroke({ width: r * 0.22, color: this.c(this.P.rim), alpha: 0.3, cap: 'round', join: 'round' });
+    crown().stroke({
+      width: r * 0.07,
+      color: this.c(toward(this.P.rim, 0xffffff, 0.35)),
+      alpha: 0.95,
+      cap: 'round',
+      join: 'round',
+    });
+    // The hollow: an upright arch in the front of the hood. A violet-lit lip, then shadow deepening inward.
     const arch = (cx: number, cy: number, rx: number, ry: number, colour: number, alpha = 1): void => {
       const pts: number[] = [];
       for (let k = 0; k < 24; k++) {
         const th = (k / 24) * Math.PI * 2;
         const sn = Math.sin(th);
-        // Rounded crown, a little narrower at the bottom, so it reads as a hood opening and not an egg.
-        const taper = sn > 0 ? 1 - 0.16 * sn : 1 - 0.06 * -sn;
-        pts.push(h.x + (cx + Math.cos(th) * rx * taper) * r, h.y + (cy + sn * ry) * r);
+        // A pointed crown to the opening, narrower at the bottom, so it reads as a hood opening and not an egg.
+        const taper = sn > 0 ? 1 - 0.16 * sn : 1 - 0.2 * -sn;
+        const peak = sn < 0 ? -0.18 * sn ** 4 : 0;
+        pts.push(h.x + (cx + Math.cos(th) * rx * taper) * r, h.y + (cy + sn * ry + peak) * r);
       }
       g.poly(pts).fill({ color: colour, alpha });
     };
-    arch(0.47, 0.0, 0.6, 0.97, this.c(this.P.outline));
-    arch(0.47, 0.0, 0.55, 0.92, this.c(this.P.rim), 0.7);
-    arch(0.46, 0.01, 0.49, 0.86, this.c(0x0b0710));
-    arch(0.4, 0.02, 0.4, 0.74, this.c(0x050309));
-    arch(0.33, 0.03, 0.28, 0.56, this.c(0x010003));
+    arch(0.5, 0.0, 0.62, 1.0, this.c(this.P.outline));
+    arch(0.5, 0.0, 0.57, 0.95, this.c(this.P.rim), 0.75);
+    arch(0.49, 0.01, 0.5, 0.88, this.c(0x0b0710));
+    arch(0.43, 0.02, 0.41, 0.76, this.c(0x050309));
+    arch(0.36, 0.03, 0.29, 0.58, this.c(0x010003));
   }
 
   /** Necro's hood mantle: a draped cowl over the shoulders under the hood, so the head joins the neck and shoulders instead of floating. */
@@ -4919,6 +5122,7 @@ export class PremiumModel {
     if (style === 'cowl') {
       this.cowlMantle(g, s);
       this.cowlHood(g, s);
+      this.cloakBrooch(g, fire, s);
       return;
     }
     const shape: [number, number][] = [

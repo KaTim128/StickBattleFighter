@@ -932,10 +932,11 @@ export const PROP_KINDS = {
     solid: true,
     material: 'metal',
     massKg: 180,
-    durability: null,
+    durability: 150, // breaks when hit (owner, 20/12/2026); metal takes 45 % of a blow
     movable: false,
     throwable: false,
     climbable: false,
+    carriable: true, // the fighters strong enough to lift furniture can carry it (owner, 20/12/2026)
   },
   'fallen-lamp': {
     label: 'Fallen street lamp',
@@ -945,10 +946,11 @@ export const PROP_KINDS = {
     solid: true,
     material: 'metal',
     massKg: 180,
-    durability: null,
+    durability: 150, // breaks when hit (owner, 20/12/2026); metal takes 45 % of a blow
     movable: false,
     throwable: false,
     climbable: false,
+    carriable: true, // the fighters strong enough to lift furniture can carry it (owner, 20/12/2026)
   },
   'ruined-sign': {
     label: 'Broken signboard',
