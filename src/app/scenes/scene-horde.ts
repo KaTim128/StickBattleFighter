@@ -1,4 +1,4 @@
-import { FINAL_WAVE, HordeDirector, type HordePhase, type ZombieKind } from '../../modes/survival/waves';
+import { HordeDirector, type HordePhase, type RunLength, type ZombieKind } from '../../modes/survival/waves';
 import type { FighterEntity } from './fighter-entity';
 
 type Vec2 = { x: number; y: number };
@@ -30,7 +30,8 @@ export const ZOMBIE_CHARACTER: Readonly<Record<ZombieKind, string>> = {
 export interface HordeHudState {
   readonly phase: HordePhase;
   readonly wave: number;
-  readonly finalWave: number;
+  /** `null` in Endless. */
+  readonly finalWave: number | null;
   readonly kills: number;
   /** Zombies left to put down this wave (alive plus still to come). */
   readonly remaining: number;
@@ -53,8 +54,9 @@ export class SceneHorde {
   constructor(
     private readonly host: HordeHost,
     scale: number,
+    finalWave?: RunLength,
   ) {
-    this.director = new HordeDirector(scale, () => host.random());
+    this.director = new HordeDirector(scale, () => host.random(), finalWave);
   }
 
   get aliveCount(): number {
@@ -111,8 +113,8 @@ export class SceneHorde {
     const d = this.director;
     return {
       phase: d.phase,
-      wave: d.phase === 'won' ? FINAL_WAVE : d.wave,
-      finalWave: FINAL_WAVE,
+      wave: d.phase === 'won' && d.finalWave !== null ? d.finalWave : d.wave,
+      finalWave: d.finalWave,
       kills: d.kills,
       remaining: d.remaining(this.aliveCount),
       calmS: Math.max(0, d.calmS),

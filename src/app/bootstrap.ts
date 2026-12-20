@@ -92,7 +92,7 @@ import { recordParkourBest } from '../modes/parkour/best';
 import { COURSES, courseArena, courseById } from '../modes/parkour/course';
 import { FALL_PENALTY_S } from '../modes/parkour/run';
 import { MODES } from '../modes/registry';
-import { HORDE_SCALE } from '../modes/survival/waves';
+import { FINAL_WAVE, HORDE_SCALE } from '../modes/survival/waves';
 import { aiTeam } from '../modes/team/team-battle';
 import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo, onOutdatedClient } from '../online/online-client';
 import { OnlineSession } from '../online/online-session';
@@ -547,7 +547,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
             // The opponent slot is parked in the solo modes; the zombies come from the wave runner.
             ...(survivalRun || parkourCourse ? { opponent: 'zombie-walker' } : {}),
             horde: survivalRun
-              ? { scale: HORDE_SCALE[params.get('difficulty') ?? DEFAULT_DIFFICULTY] ?? 1 }
+              ? {
+                  scale: HORDE_SCALE[params.get('difficulty') ?? DEFAULT_DIFFICULTY] ?? 1,
+                  finalWave: params.get('waves') === 'endless' ? null : FINAL_WAVE,
+                }
               : undefined,
             course: parkourCourse ?? undefined,
             // Computer fighters draw their own four abilities; online the room's loadouts rule, and the tutorial keeps Inferno's standard four.
@@ -1751,6 +1754,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       next.set('character', setup.fighter);
       if (setup.arena !== 'office') next.set('scene', setup.arena);
       next.set('difficulty', setup.difficulty);
+      if (setup.endless) next.set('waves', 'endless');
       if (params.has('mute')) next.set('mute', '');
       next.set('play', '');
       window.location.search = next.toString();
@@ -2068,7 +2072,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (z && (z.phase === 'won' || z.phase === 'lost')) {
         window.clearInterval(watch);
         show(z.phase === 'won' ? 'SURVIVED' : 'OVERRUN', z.phase === 'won', [
-          z.phase === 'won' ? `You cleared all ${z.finalWave} waves.` : `You fell on wave ${z.wave} of ${z.finalWave}.`,
+          z.phase === 'won'
+            ? `You cleared all ${z.finalWave} waves.`
+            : z.finalWave === null
+              ? `You lasted to wave ${z.wave} in Endless.`
+              : `You fell on wave ${z.wave} of ${z.finalWave}.`,
           `${z.kills} zombies put down.`,
         ]);
       }

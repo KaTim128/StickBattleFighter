@@ -132,6 +132,8 @@ export interface SurvivalSetup {
   readonly fighter: string;
   readonly arena: string;
   readonly difficulty: string;
+  /** Endless: waves keep coming until the player falls (default: clear 10 waves). */
+  readonly endless: boolean;
 }
 
 export interface ParkourSetup {
@@ -224,6 +226,8 @@ export class FrontEnd {
     fighter: string;
     arena: string;
     difficulty: string;
+    /** Zombie Survival: Endless instead of 10 waves. */
+    endless: boolean;
     size: number;
     opponent: string;
     spectate: boolean;
@@ -264,6 +268,7 @@ export class FrontEnd {
       difficulty: o.difficulties.find((d) => d.id === 'easy')?.id ?? o.initial.difficulty,
       opponent: o.opponents[0]?.id ?? '',
       spectate: false,
+      endless: false,
       course: o.courses[0]?.id ?? '',
       fightBack: false, // Open Zone always starts with the OPPONENT switch off (owner, 04/12/2026)
       dummyActive: false,
@@ -1450,6 +1455,21 @@ export class FrontEnd {
           true,
         ),
       );
+    if (this.selectFor === 'survival')
+      bar.append(
+        dropdownField(
+          'Length',
+          'length',
+          [
+            { id: 'waves', name: '10 Waves' },
+            { id: 'endless', name: 'Endless' },
+          ],
+          () => (this.choice.endless ? 'endless' : 'waves'),
+          (v) => {
+            this.choice.endless = v === 'endless';
+          },
+        ),
+      );
     // Difficulty first, then the Spectate switch (owner, 03/12/2026).
     if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
     let squadPicks: { foes: [string, string] } | null = null;
@@ -1508,6 +1528,7 @@ export class FrontEnd {
                   fighter: this.choice.fighter,
                   arena: this.pickedArena(),
                   difficulty: this.choice.difficulty,
+                  endless: this.choice.endless,
                 }),
               ),
             )

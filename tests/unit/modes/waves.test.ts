@@ -76,4 +76,37 @@ describe('zombie waves', () => {
     expect(d.phase).toBe('lost');
     expect(d.step(1, 0)).toEqual([]);
   });
+
+  it('Endless never wins: waves keep coming past the final wave and stay capped', () => {
+    const d = new HordeDirector(1, rng, null);
+    let alive = 0;
+    let peak = 0;
+    for (let i = 0; i < 60000 && d.wave <= FINAL_WAVE + 3; i++) {
+      const out = d.step(0.1, alive);
+      alive += out.length;
+      peak = Math.max(peak, alive);
+      if (alive > 0 && i % 2 === 0) {
+        alive--;
+        d.onKill();
+      }
+    }
+    expect(d.wave).toBeGreaterThan(FINAL_WAVE);
+    expect(d.phase).not.toBe('won');
+    expect(peak).toBeLessThanOrEqual(22);
+    expect(waveCounts(FINAL_WAVE + 5).walker).toBeGreaterThan(waveCounts(FINAL_WAVE).walker);
+  });
+
+  it('a shorter run length wins on that wave', () => {
+    const d = new HordeDirector(1, rng, 2);
+    let alive = 0;
+    for (let i = 0; i < 20000 && d.phase !== 'won'; i++) {
+      alive += d.step(0.1, alive).length;
+      if (alive > 0) {
+        alive--;
+        d.onKill();
+      }
+    }
+    expect(d.phase).toBe('won');
+    expect(d.wave).toBe(2);
+  });
 });

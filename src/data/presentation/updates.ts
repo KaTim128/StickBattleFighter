@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-20-survival-length-solid-bodies',
+    date: '20/12/2026',
+    title: 'Endless Zombie Survival and solid fighters',
+    items: [
+      'Zombie Survival now lets you pick 10 Waves or Endless, next to the difficulty.',
+      'Endless keeps sending bigger waves until you fall, and shows the wave you reached.',
+      'Fighters no longer look see-through: shading is drawn part by part, so limbs and outfits cover what is behind them.',
+    ],
+  },
+  {
     id: '2026-12-20-clash-slow-motion',
     date: '20/12/2026',
     title: 'Clashes in slow motion',

@@ -608,7 +608,7 @@ export class FightArenaScene implements ArenaScene {
        * Zombie Survival (owner, 09/12/2026): waves of zombies hunt the player in this arena. The opponent slot is parked (nobody to fight but the horde), nobody gets back up,
        * and `scale` (from the difficulty) sets how many zombies come.
        */
-      horde?: { scale: number };
+      horde?: { scale: number /** Waves to clear, or null for Endless (default 10). */; finalWave?: number | null };
       /** Parkour (owner, 09/12/2026): a course of platforms over a pit; the same parking, no respawns, and a falling player goes back to the last checkpoint. */
       course?: CourseDef;
       /**
@@ -714,6 +714,7 @@ export class FightArenaScene implements ArenaScene {
             secondWind: () => this.secondWind(),
           },
           cast.horde.scale,
+          cast.horde.finalWave,
         )
       : null;
     if (cast.teams && this.match) {

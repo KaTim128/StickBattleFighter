@@ -7,6 +7,9 @@ export type ZombieKind = 'walker' | 'runner' | 'brute';
 
 /** Waves to clear to win. */
 export const FINAL_WAVE = 10;
+/** Run length: a number of waves to clear, or `null` for Endless (waves keep growing until the player falls). */
+export type RunLength = number | null;
+
 /** Seconds of calm before the first wave and between waves. */
 export const FIRST_WAVE_DELAY_S = 4;
 export const INTERMISSION_S = 6;
@@ -74,6 +77,8 @@ export class HordeDirector {
   constructor(
     private readonly scale: number,
     private readonly random: () => number,
+    /** Waves to clear to win; `null` is Endless, which never ends in a win. */
+    readonly finalWave: RunLength = FINAL_WAVE,
   ) {}
 
   /** Zombies still to come in this wave (not yet sent). */
@@ -117,7 +122,7 @@ export class HordeDirector {
     }
     if (this.spawnTimerS < 0) this.spawnTimerS = 0;
     if (this.next >= spec.queue.length && alive + out.length === 0) {
-      if (this.wave >= FINAL_WAVE) this.phase = 'won';
+      if (this.finalWave !== null && this.wave >= this.finalWave) this.phase = 'won';
       else {
         this.wave++;
         this.phase = 'calm';

@@ -115,7 +115,7 @@ export class RunHud {
 
   survival(s: HordeHudState): void {
     this.bar.hidden = true;
-    this.set(0, `WAVE ${Math.min(s.wave, s.finalWave)}/${s.finalWave}`);
+    this.set(0, s.finalWave === null ? `WAVE ${s.wave}` : `WAVE ${Math.min(s.wave, s.finalWave)}/${s.finalWave}`);
     this.set(
       1,
       s.phase === 'calm'
@@ -131,7 +131,7 @@ export class RunHud {
     this.set(3, '');
     if (s.phase === 'wave' && s.wave !== this.lastWave) {
       this.lastWave = s.wave;
-      this.toast(`WAVE ${s.wave}`, s.wave === s.finalWave ? 'The final wave' : '', 'bad', 1700);
+      this.toast(`WAVE ${s.wave}`, s.finalWave !== null && s.wave === s.finalWave ? 'The final wave' : '', 'bad', 1700);
     }
     if (s.phase === 'calm' && this.lastPhase === 'wave' && s.cleared)
       this.toast('WAVE CLEARED', '+30% health, stamina restored', 'good', 2200);
