@@ -19,7 +19,9 @@ export const UPDATES: readonly UpdateNote[] = [
     date: '20/12/2026',
     title: 'Endless Zombie Survival and solid fighters',
     items: [
-      'Gutrot is cleaner: the stray circles on his body and joints are gone.',
+      "Inferno's flame is shorter and fuller.",
+      "Necro's hood is a proper hood with a forward-facing hollow, and Gutrot has a new zombie head and skin.",
+      'Nobody can jump through a wrecked trailer or truck any more.',
       "Necro's hood is easier to see: a lit edge, a deeper faceless opening and a mantle over the shoulders.",
       'Zombie Survival now lets you pick 10 Waves or Endless, next to the difficulty.',
       'Endless keeps sending bigger waves until you fall, and shows the wave you reached.',

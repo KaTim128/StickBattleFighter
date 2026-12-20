@@ -270,8 +270,6 @@ export class StickmanView {
   private readonly magma: MagmaModel | null;
   /** The premium redesign for fighters with a skin (owner, 13/11/2026: replaces the old look). */
   private readonly premium: PremiumModel | null;
-  /** A hugely heavy build keeps its form shading without the joint discs (see `drawPartVolume`). */
-  private readonly jointDiscs: boolean;
 
   private readonly head: HeadStyle;
   constructor(
@@ -291,7 +289,6 @@ export class StickmanView {
     const baseSkin = PREMIUM_SKINS[bodyStyle];
     const skin = baseSkin && customised(baseSkin, look);
     const glow = look.glow;
-    this.jointDiscs = skin?.heavyBuild !== true;
     this.premium = skin
       ? new PremiumModel(
           glow === undefined
@@ -623,7 +620,7 @@ export class StickmanView {
     const boost = quality === 'high' ? 1.5 : 1;
     const shade: ((part: VolumePart) => void) | undefined =
       !fiery && !bony && flame < 0.01 && quality !== 'low'
-        ? (part) => drawPartVolume(g, s, part, facing, w, this.bones.headRadius, boost, this.jointDiscs)
+        ? (part) => drawPartVolume(g, s, part, facing, w, this.bones.headRadius, boost)
         : undefined;
     const drawPart = ([pts, rawColour, profile]: (typeof limbs)[number], i: number): void => {
       if (bony) {

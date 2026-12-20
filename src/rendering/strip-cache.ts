@@ -8,7 +8,7 @@ import type { IdleStrip } from './portraits';
  */
 
 /** Bump when the strip drawing itself changes in a way the fighter's data does not show. */
-export const STRIP_RENDERER_VERSION = 4; // 4: feet planted on the soles and deeper Inferno shading (20/12/2026). 3: strips stored as PNG blobs, not data URLs (plan 1C). 2 was bumped for: Magix moustache face, slimmer Titan, no abs, Bohemeth arms (a drawing change does not change the fighter data hash)
+export const STRIP_RENDERER_VERSION = 5; // 5: per-part shading, no ghosted limbs; Gutrot and Necro redrawn (20/12/2026). 4: feet planted on the soles and deeper Inferno shading (20/12/2026). 3: strips stored as PNG blobs, not data URLs (plan 1C). 2 was bumped for: Magix moustache face, slimmer Titan, no abs, Bohemeth arms (a drawing change does not change the fighter data hash)
 
 const DB_NAME = 'stickman-arena-strips';
 const STORE = 'strips';

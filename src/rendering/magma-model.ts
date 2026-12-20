@@ -664,9 +664,9 @@ export class MagmaModel {
   private crest(fire: Graphics, h: Point, r: number): void {
     const t = this.st.t;
     const sweep = 0.3 + this.st.motion * 0.9;
-    fire.circle(h.x - r * 0.15, h.y - r * 1.0, r * 1.5).fill({ color: this.c(0xff6a1a), alpha: 0.1 });
-    fire.circle(h.x - r * 0.15, h.y - r * 1.1, r * 1.0).fill({ color: this.c(0xffa030), alpha: 0.1 });
-    const tongues = 7;
+    fire.circle(h.x - r * 0.1, h.y - r * 0.8, r * 1.3).fill({ color: this.c(0xff6a1a), alpha: 0.1 });
+    fire.circle(h.x - r * 0.1, h.y - r * 0.9, r * 0.85).fill({ color: this.c(0xffa030), alpha: 0.1 });
+    const tongues = 5;
     const layers = [
       { colour: this.c(0xd8260c), alpha: 0.62, len: 1, wid: 1 },
       { colour: this.c(0xff6a14), alpha: 0.72, len: 0.82, wid: 0.74 },
@@ -676,14 +676,14 @@ export class MagmaModel {
     // Back tongues first so the front ones overlap them.
     for (let i = tongues - 1; i >= 0; i--) {
       const k = i / (tongues - 1); // 0 front of the crown .. 1 back
-      const bx = h.x + r * (0.6 - k * 1.3);
-      const by = h.y - r * (0.72 + 0.18 * Math.sin(k * Math.PI));
-      const baseLen = r * (1.5 + 0.9 * Math.sin(k * Math.PI * 0.9 + 0.3)) * (i % 2 ? 0.88 : 1);
+      const bx = h.x + r * (0.5 - k * 1.05);
+      const by = h.y - r * (0.62 + 0.14 * Math.sin(k * Math.PI));
+      const baseLen = r * (1.05 + 0.5 * Math.sin(k * Math.PI * 0.9 + 0.3)) * (i % 2 ? 0.88 : 1);
       const lean = -Math.PI / 2 - sweep * (0.35 + k * 0.9);
       const phase = i * 2.3;
       for (const L of layers) {
         const len = baseLen * L.len * (1 + Math.sin(t * 7 + phase) * 0.07);
-        const wid = r * 0.42 * L.wid * (0.85 + 0.3 * Math.sin(k * Math.PI));
+        const wid = r * 0.62 * L.wid * (0.85 + 0.3 * Math.sin(k * Math.PI));
         this.flameTongue(fire, bx, by, lean, len, wid, t * 6 + phase, L.colour, L.alpha, L === layers[0]);
       }
     }
@@ -692,7 +692,7 @@ export class MagmaModel {
       fire
         .circle(
           h.x - r * (0.2 + k * 0.9 + sweep * k * 0.6) + Math.sin(i * 4 + t * 3) * r * 0.35,
-          h.y - r * (1.4 + k * 2.4),
+          h.y - r * (1.2 + k * 1.3),
           r * 0.075 * (1 - k * 0.6),
         )
         .fill({ color: this.c(0xffc050), alpha: (1 - k) * 0.9 });

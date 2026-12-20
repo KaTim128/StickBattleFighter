@@ -12,6 +12,24 @@ import { ledgeVaultTop } from '../../physics/parkour-movement';
 import type { PhysicsWorld } from '../../physics/physics-world';
 import type { FighterEntity } from './fighter-entity';
 
+/** A solid piece of furniture or scenery: `standable` when its top can be walked on. */
+interface SolidPiece extends ClimbSurface {
+  readonly standable: boolean;
+}
+
+/** The point just outside the piece's nearest side, `clearM` from it. */
+function nearestEdge(s: ClimbSurface, x: number, y: number, clearM: number): { x: number; y: number } {
+  const left = x - s.x0;
+  const right = s.x1 - x;
+  const up = y - s.y0;
+  const down = s.y1 - y;
+  const m = Math.min(left, right, up, down);
+  if (m === left) return { x: s.x0 - clearM, y };
+  if (m === right) return { x: s.x1 + clearM, y };
+  if (m === up) return { x, y: s.y0 - clearM };
+  return { x, y: s.y1 + clearM };
+}
+
 /**
  * Standing on furniture and landings (jumping onto furniture only: no ledge grabs or climbing since 02/12/2026) in the fight scene (owner, 12/11/2026; no fall damage since 20/11/2026). The
  * rules live in `src/physics/climbing.ts`; this keeps them in step with the props and bodies.
@@ -20,7 +38,7 @@ export class SceneClimbing {
   /** Climbable tops this step (reused, rebuilt each step from the standing props). */
   private readonly tops: ClimbSurface[] = [];
   /** Every standing solid prop's footprint and height (what a fighter above furniture can bump into). */
-  private readonly solids: ClimbSurface[] = [];
+  private readonly solids: SolidPiece[] = [];
 
   constructor(
     private readonly props: ArenaProps | null,
@@ -40,9 +58,10 @@ export class SceneClimbing {
       const r = p.rect;
       // A piece lying on its side is only as tall as its shortest side, and offers no top to climb.
       const topM = p.toppled ? Math.min(p.size.w, p.size.d, p.size.h) : p.size.h;
-      const s = { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, topM };
+      const standable = p.kind.climbable === true && !p.toppled;
+      const s = { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, topM, standable };
       this.solids.push(s);
-      if (p.kind.climbable && !p.toppled) this.tops.push(s);
+      if (standable) this.tops.push(s);
     }
   }
 
@@ -122,9 +141,18 @@ export class SceneClimbing {
     const step = !f.airborne && (f.hop.floorM ?? 0) > 0 ? CLIMBING.stepHeightM : 0.02;
     for (const s of this.solids) {
       if (s.topM <= f.hop.heightM + step) continue;
-      const now = distanceTo(s, f.curr.x, f.curr.y) < r;
-      const before = distanceTo(s, f.prev.x, f.prev.y) < r;
-      if (!now || before) continue;
+      const dNow = distanceTo(s, f.curr.x, f.curr.y);
+      if (dNow <= 0 && !s.standable) {
+        // Dropping onto the top of a piece nobody can stand on (a trailer, a truck): slid off its nearest side, never down inside it.
+        const out = nearestEdge(s, f.curr.x, f.curr.y, r + 0.05);
+        f.body.setTranslation(out, true);
+        f.curr.x = out.x;
+        f.curr.y = out.y;
+        return;
+      }
+      const dBefore = distanceTo(s, f.prev.x, f.prev.y);
+      // Blocked on entering, and also when already touching the side (a jump taken against a wall) and pressing deeper: the body is only let out or along.
+      if (dNow >= r || dNow >= dBefore - 1e-4) continue;
       // Blocked by its side: stay where it was this step.
       f.body.setTranslation({ x: f.prev.x, y: f.prev.y }, true);
       Object.assign(f.curr, f.prev);
