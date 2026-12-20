@@ -1,12 +1,13 @@
 import type { Graphics } from 'pixi.js';
 import { shrub } from './foliage';
-import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
+import { face, faceQuad, isoBlock, isoCylinder, shade, withMaterial } from './iso-draw';
 import { iso } from './projection';
 import {
   chip,
   collapsePit,
   type Fracture,
   growFracture,
+  identityMap,
   type Mapper,
   mossPatch,
   paintFractures,
@@ -555,4 +556,181 @@ export function drawCollapsedBuilding(
 
     for (const it of items.sort((a, b) => a.key - b.key)) it.draw();
   });
+}
+
+const IRON = 0x585c6e;
+const IRON_DARK = 0x3a3d4a;
+
+/** A metal pole from screen point a to b as a lit tube: dark outline, body, a highlight. */
+function pole(g: Graphics, a: P, b: P, width: number, colour = IRON): void {
+  g.moveTo(a.x, a.y)
+    .lineTo(b.x, b.y)
+    .stroke({ width: width * 1.25, color: IRON_DARK, cap: 'round' });
+  g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width, color: colour, cap: 'round' });
+  g.moveTo(a.x - width * 0.2, a.y)
+    .lineTo(b.x - width * 0.2, b.y)
+    .stroke({ width: width * 0.25, color: shade(colour, 1.5), alpha: 0.5, cap: 'round' });
+}
+
+/** Rust streaks and scabs along a pole. */
+function rustPole(g: Graphics, a: P, b: P, r: () => number): void {
+  for (let i = 0; i < 4; i++) {
+    const t = r();
+    const x = a.x + (b.x - a.x) * t;
+    const y = a.y + (b.y - a.y) * t;
+    g.ellipse(x, y, 0.03 + r() * 0.03, 0.02).fill({ color: RUST, alpha: 0.8 });
+  }
+}
+
+/**
+ * A street lamp still standing on the pavement but ruined (owner, 20/12/2026): leaning post, its arm bent down toward the road (`toRoad`: +y or -y), the head
+ * cracked and dangling by its wires with no light. Origin = the foot.
+ */
+export function drawRuinedLamp(g: Graphics, h: number, towardPlusY: boolean, seed: number): void {
+  const r = seeded(seed);
+  const dir = towardPlusY ? 1 : -1;
+  const foot = iso(0, 0, 0);
+  isoCylinder(g, 0, 0, 0, 0.17, 0.12, IRON_DARK);
+  const lean = (r() - 0.5) * 0.12;
+  const top = { x: foot.x + lean, y: iso(0, 0, h - 0.35).y };
+  pole(g, { x: foot.x, y: foot.y - 0.12 }, top, 0.1);
+  rustPole(g, foot, top, r);
+  // The arm: bent over and sagging.
+  const elbow = iso(lean, dir * 0.28, h - 0.18);
+  const end = iso(lean, dir * 0.55, h - 0.5);
+  pole(g, top, elbow, 0.07);
+  pole(g, elbow, end, 0.06);
+  // The head hangs, tilted, one side smashed, glass gone, wires dangling.
+  g.poly([end.x - 0.12, end.y, end.x + 0.1, end.y + 0.03, end.x + 0.07, end.y + 0.1, end.x - 0.1, end.y + 0.08]).fill(
+    IRON_DARK,
+  );
+  g.poly([end.x - 0.1, end.y + 0.07, end.x + 0.05, end.y + 0.1, end.x - 0.02, end.y + 0.16]).fill(0x14151c);
+  g.moveTo(end.x + 0.02, end.y + 0.1)
+    .quadraticCurveTo(end.x + 0.08, end.y + 0.3, end.x - 0.02, end.y + 0.42)
+    .stroke({ width: 0.012, color: 0x111111 });
+  // A pale scar where the paint has gone, and ivy twisting up the post.
+  g.moveTo(foot.x, foot.y - 0.4)
+    .lineTo(foot.x, foot.y - 0.9)
+    .stroke({ width: 0.03, color: 0x8a7a66, alpha: 0.6 });
+}
+
+/**
+ * A street lamp that has come down (owner, 20/12/2026): it lies along the kerb, the pole kinked and bent in two places, the foot plate torn off its bolts with
+ * concrete still on them, the head crushed and its cable trailing. Footprint long on x; origin = centre.
+ */
+export function drawFallenLamp(g: Graphics, w: number, d: number, seed: number): void {
+  const r = seeded(seed);
+  const x0 = -w / 2;
+  const y = (r() - 0.5) * d * 0.4;
+  // The foot, end-on to the camera side: a round plate, torn bolts and a lump of concrete.
+  const f = iso(x0 + 0.1, y, 0.1);
+  g.ellipse(f.x, f.y + 0.03, 0.24, 0.13).fill(0x3a3d4a);
+  g.ellipse(f.x, f.y, 0.2, 0.1).fill(0x585c6e);
+  for (const a of [0.8, 2.4, 4.0, 5.5])
+    g.circle(f.x + Math.cos(a) * 0.14, f.y + Math.sin(a) * 0.07, 0.025).fill(0xb0b0b8);
+  chip(g, identityMap, f.x - 0.18, f.y + 0.06, 0.1, r);
+  // The pole: three straight lengths kinked at two bends.
+  const a = iso(x0 + 0.2, y, 0.12);
+  const b = iso(x0 + w * 0.42, y + 0.1, 0.1);
+  const c = iso(x0 + w * 0.75, y - 0.12, 0.14);
+  const e = iso(x0 + w - 0.25, y + 0.05, 0.1);
+  pole(g, a, b, 0.11);
+  pole(g, b, c, 0.1);
+  pole(g, c, e, 0.08);
+  for (const k of [b, c]) g.circle(k.x, k.y, 0.07).fill({ color: IRON_DARK, alpha: 0.9 });
+  rustPole(g, a, c, r);
+  // The head: a crushed housing with a shattered glass and a cable trailing.
+  g.poly([e.x - 0.04, e.y - 0.1, e.x + 0.3, e.y - 0.05, e.x + 0.28, e.y + 0.12, e.x, e.y + 0.14]).fill(IRON_DARK);
+  g.poly([e.x + 0.02, e.y - 0.06, e.x + 0.2, e.y - 0.03, e.x + 0.12, e.y + 0.06]).fill(0x20222c);
+  for (let i = 0; i < 6; i++)
+    g.poly([
+      e.x + 0.2 + r() * 0.5,
+      e.y + 0.1 + r() * 0.1,
+      e.x + 0.26 + r() * 0.5,
+      e.y + 0.08 + r() * 0.1,
+      e.x + 0.23 + r() * 0.5,
+      e.y + 0.14,
+    ]).fill({
+      color: 0xbfd6dd,
+      alpha: 0.55,
+    });
+  g.moveTo(e.x + 0.1, e.y + 0.1)
+    .bezierCurveTo(e.x + 0.4, e.y + 0.3, e.x + 0.7, e.y, e.x + 1.0, e.y + 0.2)
+    .stroke({ width: 0.015, color: 0x111111 });
+  // Weeds and a bit of ivy around the foot, and dust.
+  tuft(g, iso(x0 + 0.5, y + 0.15, 0.05), 0.9, r);
+  tuft(g, iso(x0 + w * 0.6, y + 0.18, 0.05), 0.7, r);
+}
+
+/**
+ * A roadside signboard ruined (owner, 20/12/2026): two posts, one snapped and one bent over, the board hanging crooked from a single bolt, a corner broken off, a
+ * crack across it, faded peeling paint and rust, moss on the lower edge. Faces the camera along x; origin = centre of the foot.
+ */
+export function drawRuinedSign(g: Graphics, w: number, h: number, seed: number): void {
+  const r = seeded(seed);
+  const l = iso(-w * 0.38, 0, 0);
+  const rt = iso(w * 0.38, 0, 0);
+  const lTop = iso(-w * 0.4, 0, h * 0.95);
+  // The left post stands but leans; the right one is snapped low and its top lies bent across the ground.
+  pole(g, l, { x: lTop.x - 0.1, y: lTop.y }, 0.07);
+  const rBreak = iso(w * 0.38, 0, h * 0.35);
+  pole(g, rt, rBreak, 0.07);
+  g.poly([rBreak.x - 0.05, rBreak.y, rBreak.x - 0.02, rBreak.y - 0.1, rBreak.x + 0.05, rBreak.y - 0.02]).fill(0x9a8a6a);
+  const fallen = iso(w * 0.48, 0.25, 0.05);
+  pole(g, { x: fallen.x - 0.5, y: fallen.y - 0.05 }, fallen, 0.06);
+  // The board: hung from the left post by one bolt, swung crooked.
+  const cx = lTop.x + w * 0.38;
+  const cy = lTop.y + h * 0.3;
+  const tilt = 0.22 + r() * 0.1;
+  const hw = w * 0.42;
+  const hh = h * 0.24;
+  const corner = (sx: number, sy: number): P => ({
+    x: cx + sx * hw * Math.cos(tilt) - sy * hh * Math.sin(tilt),
+    y: cy + sx * hw * Math.sin(tilt) + sy * hh * Math.cos(tilt),
+  });
+  const A = corner(-1, -1);
+  const B = corner(1, -1);
+  const C = corner(1, 1);
+  const D = corner(-1, 1);
+  // The lower-right corner is broken off in a jagged bite.
+  const bite1 = { x: C.x - (C.x - B.x) * 0.3, y: C.y - (C.y - B.y) * 0.3 };
+  const bite2 = { x: C.x - (C.x - D.x) * 0.28, y: C.y - (C.y - D.y) * 0.28 };
+  const bite3 = { x: (bite1.x + bite2.x) / 2 + 0.05, y: (bite1.y + bite2.y) / 2 - 0.06 };
+  const board = [A, B, bite1, bite3, { x: bite3.x - 0.06, y: bite3.y + 0.03 }, bite2, D];
+  g.poly(board.flatMap((q) => [q.x + 0.04, q.y + 0.05])).fill({ color: 0x000000, alpha: 0.25 });
+  g.poly(board.flatMap((q) => [q.x, q.y]))
+    .fill(0x6b7c86)
+    .stroke({ width: 0.03, color: 0x3c474e });
+  // Faded face, peeling paint patches and lettering stubs.
+  const face = [corner(-0.86, -0.7), corner(0.86, -0.7), corner(0.86, 0.15), corner(-0.86, 0.15)];
+  g.poly(face.flatMap((q) => [q.x, q.y])).fill({ color: 0xc9c3a8, alpha: 0.85 });
+  for (let i = 0; i < 4; i++) {
+    const t0 = corner(-0.7 + i * 0.4, -0.45);
+    const t1 = corner(-0.45 + i * 0.4, -0.45);
+    g.moveTo(t0.x, t0.y).lineTo(t1.x, t1.y).stroke({ width: 0.05, color: 0x7a2f2a, alpha: 0.7 });
+  }
+  for (let i = 0; i < 5; i++) {
+    const q = corner(-0.8 + r() * 1.6, -0.75 + r() * 1.5);
+    g.ellipse(q.x, q.y, 0.05 + r() * 0.08, 0.03 + r() * 0.04).fill({ color: 0x6b7c86, alpha: 0.9 });
+  }
+  // A long crack and rust running down from the bolt.
+  const k0 = corner(-0.1, -1);
+  const k1 = corner(0.1, -0.2);
+  const k2 = corner(-0.15, 0.3);
+  const k3 = corner(0.2, 1);
+  g.moveTo(k0.x, k0.y)
+    .lineTo(k1.x, k1.y)
+    .lineTo(k2.x, k2.y)
+    .lineTo(k3.x, k3.y)
+    .stroke({ width: 0.016, color: 0x1a1d20 });
+  g.moveTo(A.x + 0.05, A.y + 0.04)
+    .lineTo(A.x + 0.07, A.y + 0.4)
+    .stroke({ width: 0.04, color: RUST, alpha: 0.5 });
+  g.circle(A.x + 0.05, A.y + 0.04, 0.03).fill(0xb0a090);
+  // Moss on the lower edge and ivy hanging from the post.
+  for (let i = 0; i < 5; i++) {
+    const q = corner(-0.9 + r() * 1.5, 0.9);
+    g.ellipse(q.x, q.y, 0.07, 0.03).fill({ color: 0x4f7a3a, alpha: 0.85 });
+  }
+  tuft(g, rt, 0.8, r);
 }

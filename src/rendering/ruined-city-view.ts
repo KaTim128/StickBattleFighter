@@ -15,6 +15,7 @@ import {
   tuft as detailTuft,
   type Fracture,
   growFracture,
+  growVine,
   identityMap,
   mossPatch,
   type Pit,
@@ -42,7 +43,6 @@ export interface RuinedCityView {
 const CONCRETE_TONES = [0xa7a297, 0x9b968b, 0xb2ada0, 0x8f8b82];
 const BRICK_TONES = [0x9a6f5c, 0x8c6553, 0xa57a64];
 const GLASS = 0x4a5c66;
-const VINE = [0x3f6a35, 0x55823f, 0x2f5a2d];
 
 type At = (u: number, v: number) => { x: number; y: number };
 
@@ -209,24 +209,7 @@ function vines(g: Graphics, at: At, u0: number, u1: number, top: number, r: () =
     const u = u0 + 0.3 + r() * (u1 - u0 - 0.6);
     const fromTop = r() < 0.4;
     const len = 2.5 + r() * (fromTop ? 5 : 7);
-    const z0 = fromTop ? top : 0;
-    const dir = fromTop ? -1 : 1;
-    const colour = VINE[Math.floor(r() * VINE.length)]!;
-    let prev = at(u, z0);
-    g.moveTo(prev.x, prev.y);
-    const n = 9;
-    for (let s = 1; s <= n; s++) {
-      const p = at(u + Math.sin(s * 1.3 + i) * 0.22, z0 + (dir * (len * s)) / n);
-      g.lineTo(p.x, p.y);
-      prev = p;
-    }
-    g.stroke({ width: 0.05, color: shade(colour, 0.75), cap: 'round' });
-    // Leaves along the vine.
-    for (let s = 1; s <= n; s++) {
-      const p = at(u + Math.sin(s * 1.3 + i) * 0.22 + (r() - 0.5) * 0.4, z0 + (dir * (len * s)) / n);
-      g.ellipse(p.x, p.y, 0.1 + r() * 0.08, 0.07 + r() * 0.05).fill(colour);
-      if (r() < 0.5) g.ellipse(p.x + 0.12, p.y + 0.06, 0.08, 0.05).fill(shade(colour, 1.2));
-    }
+    growVine(g, at, u, fromTop ? top : 0, len, fromTop ? -1 : 1, r, 0.06);
   }
 }
 

@@ -73,6 +73,7 @@ function limb(
   depth: number,
   bark: number,
   dry: Pt[],
+  keepTips = 0.35,
 ): void {
   let a = angle;
   let px = x;
@@ -95,7 +96,7 @@ function limb(
     py = ny;
   }
   if (depth <= 0 || width < 0.018) {
-    if (r() < 0.35) dry.push({ x: px, y: py });
+    if (r() < keepTips) dry.push({ x: px, y: py });
     return;
   }
   if (r() < 0.16) {
@@ -117,7 +118,7 @@ function limb(
   const forks = r() < 0.75 ? 2 : 3;
   for (let k = 0; k < forks; k++) {
     const spread = (k - (forks - 1) / 2) * (0.55 + r() * 0.5) + (r() - 0.5) * 0.25;
-    limb(g, r, px, py, a + spread, len * (0.62 + r() * 0.14), width * 0.62, depth - 1, bark, dry);
+    limb(g, r, px, py, a + spread, len * (0.62 + r() * 0.14), width * 0.62, depth - 1, bark, dry, keepTips);
   }
 }
 
@@ -126,37 +127,96 @@ interface Pt {
   y: number;
 }
 
-/** A living tree: a trunk with roots and boughs, and a canopy of clustered, pointed leaves. */
+/**
+ * A thick, tapering trunk that flares into roots at the foot and leans a little: a smooth polygon from the base to the fork, shaded dark on the right, with bark
+ * furrows and a knot (owner, 20/12/2026: trunks need natural thickness, not thin poles). Returns the point where it forks.
+ */
+function trunk(g: Graphics, r: Rng, h: number, w0: number, w1: number, bark: number): Pt {
+  const base = iso(0, 0, 0);
+  const lean = (r() - 0.5) * 0.3;
+  const top = { x: base.x + lean, y: iso(0, 0, h).y };
+  const bow = (r() - 0.5) * 0.18;
+  const steps = 6;
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const cx = base.x + lean * t + Math.sin(t * Math.PI) * bow;
+    const cy = base.y + (top.y - base.y) * t;
+    // Wide flare at the foot, a swelling just under the fork, narrow between.
+    const flare = Math.max(0, 1 - t * 6) * w0 * 0.55;
+    const w = w0 + (w1 - w0) * t + flare + Math.sin(t * 9 + r()) * 0.012;
+    left.push({ x: cx - w, y: cy });
+    right.push({ x: cx + w, y: cy });
+  }
+  // Roots creeping out over the ground.
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI * (0.05 + (i / 4) * 0.9) + (r() - 0.5) * 0.3;
+    const ex = Math.cos(a) * (0.42 + r() * 0.28);
+    g.moveTo(base.x + Math.cos(a) * w0 * 0.5, base.y - 0.08)
+      .quadraticCurveTo(base.x + ex * 0.6, base.y + 0.02, base.x + ex, base.y + 0.1 + Math.abs(Math.sin(a)) * 0.04)
+      .stroke({ width: 0.12 - i * 0.008, color: shade(bark, 0.8), cap: 'round' });
+  }
+  const outline = [...left, ...right.reverse()];
+  g.poly(outline.flatMap((p) => [p.x, p.y])).fill(bark);
+  // The shaded side, then a sunlit strip on the left.
+  const rr = outline.slice(left.length);
+  const shaded = [...left.map((p, i) => ({ x: (p.x + rr[rr.length - 1 - i]!.x) / 2 + 0.05, y: p.y })), ...rr];
+  g.poly(shaded.flatMap((p) => [p.x, p.y])).fill({ color: 0x000000, alpha: 0.26 });
+  g.poly([
+    ...left.slice(0, 5).flatMap((p) => [p.x, p.y]),
+    ...left
+      .slice(0, 5)
+      .reverse()
+      .flatMap((p) => [p.x + 0.07, p.y]),
+  ]).fill({
+    color: shade(bark, 1.5),
+    alpha: 0.35,
+  });
+  // Bark furrows following the trunk.
+  for (let i = 0; i < 7; i++) {
+    const k = (i + 0.5) / 7;
+    const t0 = r() * 0.3;
+    const t1 = 0.4 + r() * 0.55;
+    const at = (t: number): Pt => {
+      const li = Math.min(steps - 1, Math.floor(t * steps));
+      const f = t * steps - li;
+      const a = left[li]!;
+      const b = left[li + 1]!;
+      const c = right[right.length - 1 - li]!;
+      const d = right[right.length - 2 - li]!;
+      const lx = a.x + (b.x - a.x) * f;
+      const rx = c.x + (d.x - c.x) * f;
+      return { x: lx + (rx - lx) * k, y: a.y + (b.y - a.y) * f };
+    };
+    const p0 = at(t0);
+    const p1 = at(t1);
+    g.moveTo(p0.x, p0.y)
+      .lineTo(p1.x, p1.y)
+      .stroke({ width: 0.012, color: shade(bark, 0.5), alpha: 0.75 });
+  }
+  const knot = { x: base.x + lean * 0.4, y: base.y + (top.y - base.y) * 0.35 };
+  g.ellipse(knot.x - 0.03, knot.y, 0.04, 0.06).fill(shade(bark, 0.4));
+  return top;
+}
+
+/** A living tree: a thick trunk with roots, forking boughs of real thickness, and a canopy of clustered, pointed leaves on their tips. */
 export function drawLeafyTree(g: Graphics, h: number, seed: number): void {
   const r = seeded(seed);
   const bark = 0x5a4328;
-  isoCylinder(g, 0, 0, 0, 0.26, h * 0.5, bark);
-  isoCylinder(g, 0, 0, h * 0.5, 0.18, h * 0.22, shade(bark, 0.94));
-  for (let i = 0; i < 3; i++) {
-    const a = -0.4 + i * 1.7 + r() * 0.3;
-    g.moveTo(0, -0.02)
-      .quadraticCurveTo(Math.cos(a) * 0.22, 0.02, Math.cos(a) * 0.4, 0.06)
-      .stroke({ width: 0.09, color: shade(bark, 0.85), cap: 'round' });
-  }
-  const crown = iso(0, 0, h * 0.7);
-  // Boughs fanning out under the leaves.
+  const fork = trunk(g, r, h * 0.52, 0.2, 0.15, bark);
+  // Boughs: thick limbs that fork again, their tips carrying the leaf clusters.
   const tips: Pt[] = [];
-  for (let i = 0; i < 6; i++) {
-    const a = -Math.PI * 0.95 + (i / 5) * Math.PI * 0.9 + (r() - 0.5) * 0.2;
-    const len = 0.55 + r() * 0.55;
-    const tx = crown.x + Math.cos(a) * len * 1.3;
-    const ty = crown.y + Math.sin(a) * len * 0.8 - 0.1;
-    g.moveTo(crown.x, crown.y + 0.25)
-      .quadraticCurveTo(crown.x + Math.cos(a) * len * 0.5, crown.y + Math.sin(a) * len * 0.4 - 0.1, tx, ty)
-      .stroke({ width: 0.07, color: shade(bark, 0.9), cap: 'round' });
-    tips.push({ x: tx, y: ty });
+  const n = 4;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.72 + (r() - 0.5) * 0.3;
+    limb(g, r, fork.x, fork.y + 0.04, a, 0.8 + r() * 0.35, 0.13, 2, bark, tips, 0.9);
   }
-  // The canopy, back to front: a shadowed under-layer, then clusters at the bough tips, then sunlit leaves over the top.
-  const cy = crown.y - 0.35;
-  leafMass(g, crown.x, cy + 0.35, 1.35, 0.7, 150, 0.27, r, 0.02);
-  for (const t of tips) leafMass(g, t.x, t.y - 0.05, 0.5, 0.36, 60, 0.25, r);
-  leafMass(g, crown.x, cy, 1.25, 0.68, 230, 0.27, r);
-  leafMass(g, crown.x - 0.25, cy - 0.3, 0.85, 0.42, 130, 0.24, r, 0.08);
+  const crown = { x: fork.x, y: fork.y - 0.7 };
+  leafMass(g, crown.x, crown.y + 0.25, 1.35, 0.68, 150, 0.27, r, 0.02);
+  for (const t of tips) leafMass(g, t.x, t.y - 0.02, 0.5, 0.36, 46, 0.25, r);
+  leafMass(g, crown.x, crown.y - 0.05, 1.2, 0.62, 190, 0.27, r);
+  leafMass(g, crown.x - 0.25, crown.y - 0.32, 0.8, 0.4, 110, 0.24, r, 0.08);
 }
 
 /** A dead tree: a gnarled trunk that forks into crooked limbs and twigs, with stubs, roots, a knot, peeling bark and a few dry leaves. */

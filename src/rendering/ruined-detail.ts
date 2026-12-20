@@ -1,4 +1,5 @@
 import type { Graphics } from 'pixi.js';
+import { shade } from './iso-draw';
 
 /**
  * Shared "destroyed and reclaimed" surface detail for the Ruined City (owner, 20/12/2026): branching fractures with dark recessed interiors and lit chipped lips,
@@ -275,26 +276,96 @@ export function collapsePit(g: Graphics, map: Mapper, pit: Pit, depth = 1): void
   }
 }
 
-/** A vine hanging down a face from (u, v), wandering, with leaves along it. */
-export function vineHang(g: Graphics, at: Mapper, u: number, v: number, length: number, r: () => number): void {
+const VINE_LEAF = [0x2f5a2d, 0x3d7036, 0x4f8442, 0x66a050, 0x7a9a3a];
+
+/** One pointed vine leaf on a short stalk at screen point (x, y), angled by `a`. */
+function vineLeaf(g: Graphics, x: number, y: number, a: number, len: number, colour: number): void {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const sx = x + c * len * 0.25;
+  const sy = y + s * len * 0.25;
+  const wd = len * 0.3;
+  const tx = x + c * len;
+  const ty = y + s * len;
+  const mx = x + c * len * 0.6;
+  const my = y + s * len * 0.6;
+  g.moveTo(x, y)
+    .lineTo(sx, sy)
+    .stroke({ width: len * 0.07, color: shade(colour, 0.6), cap: 'round' });
+  g.moveTo(sx, sy)
+    .quadraticCurveTo(mx - s * wd, my + c * wd, tx, ty)
+    .quadraticCurveTo(mx + s * wd, my - c * wd, sx, sy)
+    .fill(colour);
+}
+
+/**
+ * A creeping vine (owner, 20/12/2026: natural curves, branching, varied thickness, leaves, attached at real points). It grows from (u, v) on a face along `dir`
+ * (+1 climbing, -1 hanging) as a smooth, wandering, tapering stem: dark underside stroke then a lighter one, side shoots that branch off and thin out, small curling
+ * tendrils, and pointed leaves on short stalks, alternating sides, varied in size and colour. A woody knot marks where it takes hold.
+ */
+export function growVine(
+  g: Graphics,
+  at: Mapper,
+  u: number,
+  v: number,
+  length: number,
+  dir: 1 | -1,
+  r: () => number,
+  width = 0.036,
+  depth = 2,
+): void {
+  const n = Math.max(4, Math.round(length / 0.22));
+  const pts: Pt[] = [];
   let cu = u;
-  let cv = v;
-  const pts: Pt[] = [at(cu, cv)];
-  const n = Math.max(3, Math.round(length / 0.08));
+  let drift = (r() - 0.5) * 0.12;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    pts.push(at(cu, v + dir * length * t));
+    drift += (r() - 0.5) * 0.08;
+    cu += drift * 0.5 + Math.sin(i * 1.1 + u * 3) * 0.04;
+  }
+  const base = VINE_LEAF[Math.floor(r() * VINE_LEAF.length)]!;
+  // The stem, segment by segment, thinning toward the tip.
   for (let i = 0; i < n; i++) {
-    cu += (r() - 0.5) * 0.04;
-    cv -= length / n;
-    pts.push(at(cu, cv));
+    const w = width * (1 - (i / n) * 0.7);
+    const p0 = pts[i]!;
+    const p1 = pts[i + 1]!;
+    const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 };
+    const nx = pts[Math.min(n, i + 2)]!;
+    const q = { x: (p1.x + nx.x) / 2, y: (p1.y + nx.y) / 2 };
+    g.moveTo(mid.x, mid.y)
+      .quadraticCurveTo(p1.x, p1.y, q.x, q.y)
+      .stroke({ width: w * 1.3, color: 0x2a3a1e, cap: 'round' });
+    g.moveTo(mid.x, mid.y)
+      .quadraticCurveTo(p1.x, p1.y, q.x, q.y)
+      .stroke({ width: w * 0.75, color: shade(0x4a5a2c, 1 + r() * 0.25), cap: 'round' });
   }
-  g.moveTo(pts[0]!.x, pts[0]!.y);
-  for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
-  g.stroke({ width: 0.016, color: 0x2f5a2d, alpha: 0.95, join: 'round' });
-  for (const [i, p] of pts.entries()) {
-    if (i % 2 === 1 || r() < 0.3) continue;
-    const side = r() < 0.5 ? -1 : 1;
-    g.ellipse(p.x + side * 0.03, p.y, 0.028, 0.016).fill({
-      color: [0x3f6a35, 0x55823f, 0x6c9448][Math.floor(r() * 3)]!,
-      alpha: 0.95,
-    });
+  g.circle(pts[0]!.x, pts[0]!.y, width * 0.9).fill(0x3a2e20);
+  // Leaves, alternating sides, and the occasional shoot.
+  for (let i = 1; i <= n; i++) {
+    const p = pts[i]!;
+    const prev = pts[i - 1]!;
+    const along = Math.atan2(p.y - prev.y, p.x - prev.x);
+    const side = i % 2 ? 1 : -1;
+    const size = (0.07 + r() * 0.06) * (1 - (i / n) * 0.35);
+    const colour = r() < 0.12 ? 0x8a9a3c : shade(base, 0.85 + r() * 0.4);
+    vineLeaf(g, p.x, p.y, along + side * (0.9 + r() * 0.6), size * 1.6, colour);
+    if (r() < 0.4) vineLeaf(g, p.x, p.y, along - side * (1 + r() * 0.5), size * 1.3, shade(colour, 1.1));
+    if (depth > 0 && i > 1 && i < n - 1 && r() < 0.3) {
+      const sub = length * (0.25 + r() * 0.2);
+      // A shoot leaves sideways first, then follows the main direction.
+      const hu = u + (cu - u) * (i / n) + side * 0.1;
+      growVine(g, at, hu, v + dir * length * (i / n), sub, dir, r, width * 0.55, depth - 1);
+    }
   }
+  // A curling tendril at the tip.
+  const tip = pts[n]!;
+  g.moveTo(tip.x, tip.y)
+    .quadraticCurveTo(tip.x + (r() - 0.5) * 0.12, tip.y + dir * -0.07, tip.x + (r() - 0.5) * 0.05, tip.y + dir * -0.02)
+    .stroke({ width: width * 0.3, color: base, cap: 'round' });
+}
+
+/** A vine hanging down a face from (u, v). */
+export function vineHang(g: Graphics, at: Mapper, u: number, v: number, length: number, r: () => number): void {
+  growVine(g, at, u, v, length, -1, r);
 }

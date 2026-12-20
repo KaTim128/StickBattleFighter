@@ -34,6 +34,17 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-20-ruined-streetscape',
+    date: '20/12/2026',
+    title: 'A more convincing ruined street',
+    items: [
+      'Trees have thick, tapering trunks with roots and forking boughs, and leaves gather on the branch tips.',
+      'Vines wind, branch and thin out, with leaves on short stalks, on the buildings, platforms and wrecks.',
+      'Street lamps stand on the pavements with bent arms and dead lights; the ones that fell lie bent near the kerb.',
+      'Roadside signs are weathered and broken: cracked boards hanging crooked from bent posts.',
+    ],
+  },
+  {
     id: '2026-12-20-real-foliage',
     date: '20/12/2026',
     title: 'Real leaves and properly dead trees',

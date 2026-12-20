@@ -11,7 +11,13 @@ import { drawHouseRug, drawInto } from './house-furniture';
 import { face, faceQuad, isoBlock, isoCylinder, isoRoundShadow, isoShadow, shade, withMaterial } from './iso-draw';
 import { ISO_T, iso } from './projection';
 import { drawTyreFlat, drawTyreStack, drawTyreUpright } from './tyre-view';
-import { drawCollapsedBuilding, drawWreckedVehicle } from './wreck-view';
+import {
+  drawCollapsedBuilding,
+  drawFallenLamp,
+  drawRuinedLamp,
+  drawRuinedSign,
+  drawWreckedVehicle,
+} from './wreck-view';
 
 /**
  * Office and test props in the 2.5D style (TD-045, owner-approved mockups): bevelled blocks lit
@@ -1211,6 +1217,15 @@ function drawKind(
         p.tint ?? 0x6a6f5c,
         5600 + Math.round(p.x * 7 + p.y * 11),
       );
+      break;
+    case 'ruined-lamp':
+      drawRuinedLamp(g, h, p.rotated === true, 5800 + Math.round(p.x * 3 + p.y * 7));
+      break;
+    case 'fallen-lamp':
+      drawFallenLamp(g, w, d, 5900 + Math.round(p.x * 5 + p.y * 3));
+      break;
+    case 'ruined-sign':
+      drawRuinedSign(g, w, h, 6000 + Math.round(p.x * 5 + p.y * 3));
       break;
     case 'collapsed-building':
       drawCollapsedBuilding(g, x0, y0, x1, y1, h, 5700 + Math.round(p.x * 3 + p.y * 5));

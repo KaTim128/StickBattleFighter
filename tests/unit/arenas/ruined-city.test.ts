@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA_LABELS, ARENA_SHOWN } from '../../../src/data/arenas/arena-flags';
 import {
+  AVENUE,
+  CROSS_STREET,
   DECK,
   DECK_HEIGHT_M,
   DECK_STEP_M,
@@ -94,5 +96,23 @@ describe('Ruined City (owner, 20/12/2026): the open daytime Zombie Survival stre
       )
       .map((p) => p.h ?? kindOf('platform').h);
     expect(Math.max(...tops)).toBeGreaterThanOrEqual(DECK_HEIGHT_M - 1e-6);
+  });
+
+  it('keeps standing street lamps, signs and trees off the roads (owner, 20/12/2026); only fallen lamps rest near the kerb', () => {
+    const onRoad = (x: number, y: number): boolean =>
+      (y > AVENUE.y0 && y < AVENUE.y1) || (x > CROSS_STREET.x0 && x < CROSS_STREET.x1);
+    const upright = ['street-lamp', 'ruined-lamp', 'ruined-sign', 'sign-stand', 'tree', 'dead-tree', 'bush'];
+    // Platforms of the designed raised road section are road too, but nothing stands there except a lamp at its edge.
+    const offenders = R.props
+      .filter((q) => upright.includes(q.kind) && !(q.x < 34 && q.y > 54) && onRoad(q.x, q.y))
+      .map((q) => `${q.kind} ${q.x},${q.y}`);
+    expect(offenders).toEqual([]);
+    const fallen = R.props.filter((p) => p.kind === 'fallen-lamp');
+    expect(fallen.length).toBeGreaterThanOrEqual(2);
+    for (const p of fallen) {
+      const toKerb = Math.min(Math.abs(p.y - AVENUE.y0), Math.abs(p.y - AVENUE.y1));
+      expect(toKerb).toBeLessThan(2);
+    }
+    expect(R.props.some((p) => p.kind === 'ruined-sign')).toBe(true);
   });
 });
