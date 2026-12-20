@@ -9,6 +9,18 @@ import {
 } from '../data/arenas/ruined-city';
 import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
 import { iso, isoBounds } from './projection';
+import {
+  chip,
+  collapsePit,
+  tuft as detailTuft,
+  type Fracture,
+  growFracture,
+  identityMap,
+  mossPatch,
+  type Pit,
+  paintFractures,
+  seeded,
+} from './ruined-detail';
 import { rng } from './tokyo-facades';
 
 /**
@@ -279,27 +291,93 @@ function buildBuildings(): Container {
   return root;
 }
 
-function crackLine(g: Graphics, x: number, y: number, r: () => number, steps: number, step: number): void {
-  let a = r() * Math.PI * 2;
-  g.moveTo(x, y);
-  let px = x;
-  let py = y;
-  for (let i = 0; i < steps; i++) {
-    a += (r() - 0.5) * 1.1;
-    px += Math.cos(a) * step * (0.6 + r() * 0.8);
-    py += Math.sin(a) * step * (0.6 + r() * 0.8);
-    g.lineTo(px, py);
-    // A side branch now and then.
-    if (r() < 0.14) {
-      const bx = px + Math.cos(a + 1.1) * step * 1.2;
-      const by = py + Math.sin(a + 1.1) * step * 1.2;
-      g.moveTo(px, py).lineTo(bx, by).moveTo(px, py);
+/** Where the ground is broken: the fracture network and the collapsed pits, planned once and shared by the floor and the grass that grows in it. */
+export interface GroundPlan {
+  readonly fractures: readonly Fracture[];
+  readonly pits: readonly Pit[];
+}
+
+export function planGround(arena: ArenaLayout, w: number, h: number): GroundPlan {
+  const r = seeded(4471);
+  const solid = arena.props
+    .filter((p) => p.kind === 'platform')
+    .map((p) => ({ x: p.x, y: p.y, w: p.w ?? 1, d: p.d ?? 1 }));
+  const covered = (x: number, y: number, pad = 0): boolean =>
+    solid.some((q) => Math.abs(x - q.x) < q.w / 2 + pad && Math.abs(y - q.y) < q.d / 2 + pad);
+  const start = arena.playerStart;
+  const pits: Pit[] = [];
+  for (let tries = 0; tries < 400 && pits.length < 26; tries++) {
+    const x = 3 + r() * (w - 6);
+    const y = 3 + r() * (h - 6);
+    const rx = 1.2 + r() ** 1.3 * 2.6;
+    if (covered(x, y, rx + 0.6) || Math.hypot(x - start.x, y - start.y) < 3) continue;
+    if (pits.some((q) => Math.hypot(q.x - x, q.y - y) < (q.rx + rx) * 1.6 + 1)) continue;
+    pits.push({ x, y, rx, ry: rx * (0.65 + r() * 0.25), seed: 900 + pits.length * 31 });
+  }
+  const fractures: Fracture[] = [];
+  const bounds = { x0: 0.3, y0: 0.3, x1: w - 0.3, y1: h - 0.3 };
+  // Long structural fractures that run across whole streets.
+  for (let i = 0; i < 8; i++) {
+    growFracture(
+      r,
+      fractures,
+      bounds,
+      r() * w,
+      r() * h,
+      r() * 6.28,
+      10 + Math.floor(r() * 14),
+      0.7 + r() * 0.6,
+      0.09 + r() * 0.06,
+    );
+  }
+  // Mid-size networks, and a scatter of small crazing.
+  for (let i = 0; i < 40; i++)
+    growFracture(
+      r,
+      fractures,
+      bounds,
+      r() * w,
+      r() * h,
+      r() * 6.28,
+      6 + Math.floor(r() * 9),
+      0.4 + r() * 0.4,
+      0.07 + r() * 0.05,
+    );
+  for (let i = 0; i < 110; i++)
+    growFracture(
+      r,
+      fractures,
+      bounds,
+      r() * w,
+      r() * h,
+      r() * 6.28,
+      3 + Math.floor(r() * 5),
+      0.3 + r() * 0.25,
+      0.035 + r() * 0.03,
+    );
+  // Every collapse is ringed by radiating cracks.
+  for (const q of pits) {
+    const n = 4 + Math.floor(q.rx * 2.5);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + r() * 0.5;
+      growFracture(
+        r,
+        fractures,
+        bounds,
+        q.x + Math.cos(a) * q.rx,
+        q.y + Math.sin(a) * q.ry,
+        a,
+        4 + Math.floor(r() * 7),
+        0.4 + r() * 0.4,
+        0.04 + r() * 0.04,
+      );
     }
   }
+  return { fractures: fractures.filter((f) => !covered((f.ax + f.bx) / 2, (f.ay + f.by) / 2)), pits };
 }
 
 /** Road paint, cracks, potholes and stains, in floor metres. */
-function buildFloor(w: number, h: number): Container {
+function buildFloor(w: number, h: number, plan: GroundPlan): Container {
   const root = new Container();
   root.label = 'ruined-floor';
   const r = rng(1220);
@@ -343,13 +421,64 @@ function buildFloor(w: number, h: number): Container {
   paint.fill({ color: 0xe8e4d8, alpha: 0.42 });
   root.addChild(paint);
 
-  // Cracks: long ones across the roads, short ones everywhere.
+  // Paving seams and uneven sections: slabs that have settled or heaved, with a lit lip and a shadow.
+  const seams = new Graphics();
+  const roadAt = (x: number, y: number): boolean =>
+    (y > AVENUE.y0 && y < AVENUE.y1) || (x > CROSS_STREET.x0 && x < CROSS_STREET.x1);
+  for (let x = 1.6; x < w; x += 3.2)
+    for (let y = 0; y < h; y += 1.4) {
+      if (roadAt(x, y + 0.7) || r() < 0.3) continue;
+      seams.moveTo(x, y).lineTo(x + (r() - 0.5) * 0.12, y + 1.4);
+    }
+  for (let y = 1.6; y < h; y += 3.2)
+    for (let x = 0; x < w; x += 1.4) {
+      if (roadAt(x + 0.7, y) || r() < 0.3) continue;
+      seams.moveTo(x, y).lineTo(x + 1.4, y + (r() - 0.5) * 0.12);
+    }
+  seams.stroke({ width: 0.04, color: 0x24231f, alpha: 0.42 });
+  for (let i = 0; i < 120; i++) {
+    const cx = r() * w;
+    const cy = r() * h;
+    const sw = 0.8 + r() * 1.8;
+    const sd = 0.8 + r() * 1.5;
+    seams
+      .poly([cx - sw / 2, cy + sd / 2, cx + sw / 2, cy + sd / 2, cx + sw / 2, cy - sd / 2], false)
+      .stroke({ width: 0.05, color: 0x14130f, alpha: 0.25, join: 'round' });
+    seams
+      .poly([cx - sw / 2, cy + sd / 2, cx - sw / 2, cy - sd / 2, cx + sw / 2, cy - sd / 2], false)
+      .stroke({ width: 0.03, color: 0xf0ebdc, alpha: 0.22, join: 'round' });
+  }
+  root.addChild(seams);
+
+  // Fractures: dark recessed grooves with chipped, lighter lips.
   const cracks = new Graphics();
-  for (let i = 0; i < 46; i++) crackLine(cracks, r() * w, r() * h, r, 7 + Math.floor(r() * 12), 0.8 + r() * 0.8);
-  cracks.stroke({ width: 0.05, color: 0x2c2c2a, alpha: 0.55 });
-  for (let i = 0; i < 80; i++) crackLine(cracks, r() * w, r() * h, r, 3 + Math.floor(r() * 4), 0.5);
-  cracks.stroke({ width: 0.03, color: 0x2c2c2a, alpha: 0.4 });
+  paintFractures(cracks, identityMap, plan.fractures);
   root.addChild(cracks);
+
+  // Damp and moss gather along the larger fractures.
+  const damp = new Graphics();
+  const rm = seeded(77);
+  for (const f of plan.fractures)
+    if (f.w > 0.05 && rm() < 0.3)
+      mossPatch(damp, identityMap, (f.ax + f.bx) / 2, (f.ay + f.by) / 2, 0.5 + rm() * 0.9, rm);
+  root.addChild(damp);
+
+  // Collapsed sections: the surface has fallen in, showing the layers beneath.
+  const pitG = new Graphics();
+  for (const q of plan.pits) collapsePit(pitG, identityMap, q);
+  root.addChild(pitG);
+
+  // Rubble and chips scattered over the ground, clustered round the collapses.
+  const debris = new Graphics();
+  const rd = seeded(5);
+  for (let i = 0; i < 900; i++) chip(debris, identityMap, rd() * w, rd() * h, 0.03 + rd() * 0.08, rd);
+  for (const q of plan.pits)
+    for (let i = 0; i < 14 + q.rx * 10; i++) {
+      const a = rd() * 6.28;
+      const d = q.rx * (1.1 + rd() * 0.9);
+      chip(debris, identityMap, q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * 0.8, 0.04 + rd() * 0.1, rd);
+    }
+  root.addChild(debris);
 
   // Potholes and sunken patches of dark asphalt, and a few manhole covers.
   const holes = new Graphics();
@@ -375,7 +504,7 @@ function buildFloor(w: number, h: number): Container {
 }
 
 /** Tufts of grass and weeds standing along the kerbs and cracks, the odd flower, and leaf litter. */
-function buildDecor(w: number, h: number): Container {
+function buildDecor(w: number, h: number, plan: GroundPlan): Container {
   const root = new Container();
   root.label = 'ruined-decor';
   const r = rng(808);
@@ -418,6 +547,18 @@ function buildDecor(w: number, h: number): Container {
     if (onAvenue && r() < 0.8) continue; // keep the fighting ground mostly clear
     tuft(x, y, 0.5 + r() * 0.8);
   }
+  // Grass and weeds growing straight out of the fractures, and thick round every collapse.
+  const rg = seeded(31);
+  for (const f of plan.fractures) {
+    if (f.w < 0.035 || rg() > 0.22) continue;
+    detailTuft(g, iso((f.ax + f.bx) / 2, (f.ay + f.by) / 2, 0), 0.6 + rg() * 0.9, rg);
+  }
+  for (const q of plan.pits)
+    for (let i = 0; i < 6 + q.rx * 7; i++) {
+      const a = rg() * 6.28;
+      const d = q.rx * (0.95 + rg() * 0.35);
+      detailTuft(g, iso(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * 0.8, 0), 0.9 + rg() * 1.1, rg);
+    }
   // Leaf litter and dead grass: small flat flecks on the ground.
   const litter = new Graphics();
   for (let i = 0; i < 260; i++) {
@@ -433,10 +574,11 @@ function buildDecor(w: number, h: number): Container {
 export function buildRuinedCity(arena: ArenaLayout): RuinedCityView {
   const w = arena.widthM || RUINED_CITY_WIDTH_M;
   const h = arena.heightM || RUINED_CITY_HEIGHT_M;
+  const plan = planGround(arena, w, h);
   return {
     backdrop: buildBackdrop(w, h),
-    floor: buildFloor(w, h),
-    decor: buildDecor(w, h),
+    floor: buildFloor(w, h, plan),
+    decor: buildDecor(w, h, plan),
     buildings: buildBuildings(),
   };
 }

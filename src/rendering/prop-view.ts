@@ -4,6 +4,7 @@ import { footprint, kindOf, PROP_KINDS, type PropPlacement } from '../data/objec
 import type { FurnitureDef } from '../modes/hide-seek/house-types';
 import { drawBarrel } from './barrel-view';
 import { drawBookshelf } from './bookshelf-view';
+import { drawBrokenSlab } from './broken-slab';
 import { type CarState, carLook, drawCar, drawCarFire } from './car-view';
 import { drawHouseRug, drawInto } from './house-furniture';
 import { face, faceQuad, isoBlock, isoCylinder, isoRoundShadow, isoShadow, shade, withMaterial } from './iso-draw';
@@ -852,6 +853,10 @@ function drawKind(
     case 'platform': {
       // A parkour slab: the course's own colour, a lighter rim round the top so its edge reads at a glance, and a darker footing.
       const tint = p.tint ?? 0x8a8f99;
+      if (p.broken) {
+        drawBrokenSlab(g, x0, y0, x1, y1, h, tint, Math.round(p.x * 131 + p.y * 17));
+        break;
+      }
       isoBlock(g, x0, y0, x1, y1, 0, h, { colour: tint });
       isoBlock(g, x0 - 0.04, y0 - 0.04, x1 + 0.04, y1 + 0.04, h - 0.06, h, { colour: shade(tint, 1.35), noAo: true });
       break;

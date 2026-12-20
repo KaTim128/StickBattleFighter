@@ -1028,6 +1028,8 @@ export interface PropPlacement {
   readonly facing?: 'n' | 's' | 'e' | 'w';
   /** The colour of a parkour platform (0xRRGGBB). */
   readonly tint?: number;
+  /** A platform drawn as a surviving piece of a destroyed building (broken edges, layers, overgrowth) instead of a clean slab. Looks only; the footprint is the same. */
+  readonly broken?: boolean;
   /** Override width (e.g. long glass partitions or table runs). */
   readonly w?: number;
   /** Height above the floor it sits at (e.g. 0.75 for items on a desk). */

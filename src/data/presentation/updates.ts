@@ -25,6 +25,16 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-20-ruined-city-decay',
+    date: '20/12/2026',
+    title: 'Ruined City: a destroyed, overgrown city',
+    items: [
+      'The ground is now deeply fractured: branching cracks with dark recessed insides and chipped edges, heaved paving, and collapsed sections showing broken slabs, rubble and bent rebar.',
+      'The platforms are drawn as surviving pieces of broken buildings: layered cut faces, missing chunks, rusted reinforcement, chipped edges and cracked, mossy tops.',
+      'Grass grows out of the cracks and round every collapse, with moss on the damp concrete and vines creeping over the broken edges.',
+    ],
+  },
+  {
     id: '2026-12-20-ruined-city-open',
     date: '20/12/2026',
     title: 'Ruined City: wide open arena',

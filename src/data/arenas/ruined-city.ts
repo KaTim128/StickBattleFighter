@@ -35,6 +35,7 @@ const step = (x0: number, y0: number, x1: number, y1: number, level: number): Pr
   d: y1 - y0,
   h: level * DECK_STEP_M,
   tint: RUBBLE_TINT,
+  broken: true,
 });
 
 /** A slab of broken floor or road at height `h`. */
@@ -46,6 +47,7 @@ const slab = (x0: number, y0: number, x1: number, y1: number, h: number, tint = 
   d: y1 - y0,
   h,
   tint,
+  broken: true,
 });
 
 const PROPS: readonly PropPlacement[] = [
