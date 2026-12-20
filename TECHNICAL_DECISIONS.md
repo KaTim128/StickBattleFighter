@@ -2485,3 +2485,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: the rig plants the lowest ankle on the floor line while every model draws its boot below the ankle, so shins and ankles looked sunk into the ground and the soles under it.
 - Decision: `StickmanView` raises the standing figure by `ANKLE_CLEARANCE_M` (0.06 m) and the pose shadow with it, so the soles rest on the floor and the ankle is clear. The skeleton's own floor contract (and its tests) are untouched, leg lengths and poses unchanged; the figure stands 0.06 m taller. Torn bodies are exempt. Inferno's model also gets a core shadow, soft light, specular streak, cooled-lava cracks and a glossy shaded head.
 - Alternatives: lifting inside `solveSkeleton` (rejected: it breaks the skeleton's floor and stance contract). Trade-offs: a few extra strokes per limb for Inferno; phone cost unmeasured. Status: ACCEPTED.
+
+## TD-330: Zombie Survival co-op, design (owner request 20/12/2026) (PROPOSED)
+- Context: Zombie Survival is single player; online snapshots carry only the seat fighters, so 20+ zombies and bosses cannot be synchronised today.
+- Decision (proposed): new online mode `coop` (2 to 4 humans, one team). The server owns the `HordeDirector`; snapshots gain a compact, delta-coded zombie list that phones draw as non-simulating replicas; hits and deaths are decided on the server. Scaling, spawn weights, bosses and the new zombies are data. Full design and open owner questions: `docs/design/ZOMBIE_COOP_DESIGN.md`.
+- Alternatives: run the horde on every phone (rejected: it cannot agree on who is alive); lock-step simulation (rejected: the existing model is server-corrected prediction).
+- Status: PROPOSED. Nothing is implemented; four owner decisions are open (section 10 of the design).
