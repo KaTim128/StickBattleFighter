@@ -771,11 +771,13 @@ export function drawWreckedTrailer(g: Graphics, w: number, d: number, paint: num
     f.box(a0 + 0.6, a0 + 1.0, hb - 0.7, hb - 0.12, 0, 0.06, 0x2a2824, 0.4); // a sunk foot plate
     f.box(a0, a0 + 0.9, -hb + 0.5, hb - 0.5, 0.88, 0.97, 0x3a352e, 0.4); // the kingpin plate, bare
 
-    // Tandem axles of dual wheels under the rear, then a lone spare near the middle.
-    const axles = [a1 - 1.15, a1 - 2.35, a1 - 3.55];
+    // Two axles under the rear, each wheel tucked into a dark wheel arch under the box with a mudguard, so they read as part of the trailer (owner, 20/12/2026: no
+    // loose-looking tyres). One tyre is soft and sagging; none are missing or doubled.
+    const axles = [a1 - 1.3, a1 - 2.6];
     for (const [i, u] of axles.entries()) {
-      wheel(g, sideWheels, u, i !== 1 || r() < 0.5, i === 2 && r() < 0.35, r);
-      wheel(g, sideWheels, u + 0.04, true, i === 2 && r() < 0.5, r);
+      faceQuad(g, sideWheels, u - 0.62, 0.38, u + 0.62, floorZ + 0.02).fill(0x0c0b0a);
+      wheel(g, sideWheels, u, i === 1, false, r);
+      faceQuad(g, sideWheels, u - 0.6, 0.86, u + 0.6, 0.97).fill(shade(body, 0.6));
     }
 
     // The box.
@@ -908,7 +910,7 @@ export function drawWreckedTrailer(g: Graphics, w: number, d: number, paint: num
     faceQuad(g, endF, hb - 0.3, 0.78, hb - 0.05, 0.98).fill(0x2a0e0c);
     faceQuad(g, endF, -0.3, 0.78, 0.2, 0.95).fill(0xcfc9b0);
     // Mud flaps behind the wheels.
-    for (const u of axles) faceQuad(g, sideWheels, u + 0.5, 0.15, u + 0.52, 0.55).fill(0x1c1b19);
+    for (const u of axles) faceQuad(g, sideWheels, u + 0.58, 0.1, u + 0.62, 0.7).fill(0x1c1b19);
     // Hanging cables and hoses between the cab-end legs.
     const c0 = sideAt(a0 + 0.2, floorZ);
     g.moveTo(c0.x, c0.y)
