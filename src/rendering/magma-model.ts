@@ -58,7 +58,7 @@ export interface MagmaDrawState {
 }
 
 /** How much bulkier than the rig's limb line the body is drawn. */
-const BULK = 1.5;
+const BULK = 1.38;
 
 const toward = (colour: number, target: number, k: number): number => {
   if (k <= 0) return colour;
@@ -657,87 +657,69 @@ export class MagmaModel {
   }
 
   /**
-   * Flowing flame for hair (owner, 20/12/2026: natural, layered, smooth, no sharp spikes). Tongues rise from the crown on S-curved centre lines that sway and trail
-   * back with speed, each a smooth teardrop that swells and then rounds off at the tip. Four layers per tongue (deep red, orange, yellow, white-hot core) get
-   * shorter and narrower inward, with a glowing edge and a soft halo behind the head, and embers drift upward.
+   * The head flame (owner, 20/12/2026: a designed fire silhouette, not a pile): one smooth crown of four flowing tongues that rises from a continuous base hugging the top of the
+   * head, with controlled heights (tallest just behind centre), curved sides and rounded tips. Four layers (deep red, orange, yellow, white-hot core) are the same outline scaled
+   * toward the crown, so the silhouette stays consistent while each tip sways and flickers on its own phase. It trails back with speed; a halo glows behind and embers drift up.
    */
   private crest(fire: Graphics, h: Point, r: number): void {
     const t = this.st.t;
-    const sweep = 0.3 + this.st.motion * 0.9;
+    const sweep = 0.25 + this.st.motion * 0.85;
     fire.circle(h.x - r * 0.1, h.y - r * 0.8, r * 1.3).fill({ color: this.c(0xff6a1a), alpha: 0.1 });
     fire.circle(h.x - r * 0.1, h.y - r * 0.9, r * 0.85).fill({ color: this.c(0xffa030), alpha: 0.1 });
-    const tongues = 5;
-    const layers = [
-      { colour: this.c(0xd8260c), alpha: 0.62, len: 1, wid: 1 },
-      { colour: this.c(0xff6a14), alpha: 0.72, len: 0.82, wid: 0.74 },
-      { colour: this.c(0xffb02a), alpha: 0.82, len: 0.62, wid: 0.5 },
-      { colour: this.c(0xfff0b0), alpha: 0.9, len: 0.4, wid: 0.28 },
-    ];
-    // Back tongues first so the front ones overlap them.
-    for (let i = tongues - 1; i >= 0; i--) {
-      const k = i / (tongues - 1); // 0 front of the crown .. 1 back
-      const bx = h.x + r * (0.5 - k * 1.05);
-      const by = h.y - r * (0.62 + 0.14 * Math.sin(k * Math.PI));
-      const baseLen = r * (1.05 + 0.5 * Math.sin(k * Math.PI * 0.9 + 0.3)) * (i % 2 ? 0.88 : 1);
-      const lean = -Math.PI / 2 - sweep * (0.35 + k * 0.9);
-      const phase = i * 2.3;
-      for (const L of layers) {
-        const len = baseLen * L.len * (1 + Math.sin(t * 7 + phase) * 0.07);
-        const wid = r * 0.62 * L.wid * (0.85 + 0.3 * Math.sin(k * Math.PI));
-        this.flameTongue(fire, bx, by, lean, len, wid, t * 6 + phase, L.colour, L.alpha, L === layers[0]);
+    const heights = [0.95, 1.4, 1.7, 1.2];
+    const tips = heights.length;
+    const centre = { x: h.x - r * 0.05, y: h.y - r * 0.55 };
+    // Valleys sit on the crown; tips rise above them and lean back with speed and a gentle sway.
+    const valley = (k: number): Point => {
+      const a = Math.PI * (1.12 + 0.76 * k);
+      return { x: h.x + Math.cos(a) * r * 1.02, y: h.y - r * 0.05 + Math.sin(a) * r * 1.02 };
+    };
+    const tip = (i: number): Point => {
+      const k = (i + 0.5) / tips;
+      const base = valley(k);
+      const sway = Math.sin(t * 6.5 + i * 1.9) * 0.1 + Math.sin(t * 11 + i * 3.1) * 0.04;
+      const grow = 1 + Math.sin(t * 7 + i * 2.3) * 0.07;
+      const ang = -Math.PI / 2 - sweep * (0.25 + k * 0.7) + sway;
+      return { x: base.x + Math.cos(ang) * r * heights[i]! * grow, y: base.y + Math.sin(ang) * r * heights[i]! * grow };
+    };
+    const path = (g: Graphics, scale: number): void => {
+      const sc = (p: Point): Point => ({
+        x: centre.x + (p.x - centre.x) * scale,
+        y: centre.y + (p.y - centre.y) * scale,
+      });
+      g.moveTo(sc(valley(0)).x, sc(valley(0)).y);
+      for (let i = 0; i < tips; i++) {
+        const v0 = sc(valley(i / tips));
+        const v1 = sc(valley((i + 1) / tips));
+        const tp = sc(tip(i));
+        // Both sides bow outward so the tongue swells, then closes in a soft rounded tip.
+        const bow = r * 0.3 * scale;
+        g.quadraticCurveTo((v0.x + tp.x) / 2 - bow, (v0.y + tp.y) / 2 - bow * 0.2, tp.x, tp.y);
+        g.quadraticCurveTo((tp.x + v1.x) / 2 + bow, (tp.y + v1.y) / 2 - bow * 0.2, v1.x, v1.y);
       }
+      g.closePath();
+    };
+    const layers: readonly (readonly [number, number, number])[] = [
+      [0xd8260c, 0.66, 1],
+      [0xff6a14, 0.78, 0.8],
+      [0xffb02a, 0.86, 0.6],
+      [0xfff0b0, 0.92, 0.38],
+    ];
+    for (const [colour, alpha, scale] of layers) {
+      path(fire, scale);
+      fire.fill({ color: this.c(colour), alpha });
     }
+    path(fire, 1);
+    fire.stroke({ width: r * 0.06, color: this.c(0xffc060), alpha: 0.35, join: 'round' });
     for (let i = 0; i < 6; i++) {
       const k = (t * 0.7 + i / 6) % 1;
       fire
         .circle(
           h.x - r * (0.2 + k * 0.9 + sweep * k * 0.6) + Math.sin(i * 4 + t * 3) * r * 0.35,
-          h.y - r * (1.2 + k * 1.3),
+          h.y - r * (1.6 + k * 1.3),
           r * 0.075 * (1 - k * 0.6),
         )
         .fill({ color: this.c(0xffc050), alpha: (1 - k) * 0.9 });
     }
-  }
-
-  /** One smooth flame tongue from (x, y) along `angle`: an S-curved centre line, a teardrop width that swells and rounds off at the tip. */
-  private flameTongue(
-    fire: Graphics,
-    x: number,
-    y: number,
-    angle: number,
-    len: number,
-    width: number,
-    wave: number,
-    colour: number,
-    alpha: number,
-    edge: boolean,
-  ): void {
-    const n = 12;
-    const left: Point[] = [];
-    const right: Point[] = [];
-    let px = x;
-    let py = y;
-    let a = angle;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n;
-      a = angle + Math.sin(u * 5.2 - wave) * 0.42 * u + Math.sin(u * 2.4 + wave * 0.6) * 0.12;
-      if (i > 0) {
-        px += Math.cos(a) * (len / n);
-        py += Math.sin(a) * (len / n);
-      }
-      // Swells just above the root, then narrows to a rounded tip.
-      const prof = Math.sin(Math.PI * Math.min(1, 0.18 + u * 0.82)) ** 0.8 * (1 - u * 0.15);
-      const hw = width * Math.max(0.05, u > 0.86 ? prof * Math.sqrt((1 - u) / 0.14) : prof);
-      const nx = -Math.sin(a);
-      const ny = Math.cos(a);
-      left.push({ x: px + nx * hw, y: py + ny * hw });
-      right.push({ x: px - nx * hw, y: py - ny * hw });
-    }
-    const pts = [...left, ...right.reverse()];
-    fire.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color: colour, alpha });
-    if (edge)
-      fire
-        .poly(pts.flatMap((p) => [p.x, p.y]))
-        .stroke({ width: width * 0.12, color: this.c(0xffc060), alpha: 0.35, join: 'round' });
   }
 }

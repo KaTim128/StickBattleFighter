@@ -1779,3 +1779,6 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 ### 20/12/2026: Gutrot rebuild (TD-335)
 - Heavy-build limbs drawn as single silhouettes, no joint discs, rot blotches, dark fists/boots/trousers, belly pouch (0.95) with sway; strip cache version 6. Fixed a lint error in `tests/unit/modes/coop.test.ts`.
 - Checked by screenshots (select screen, walk, punch). Not checked: ability poses, front/back angles, phones. Performance and audio brief not started.
+
+### 20/12/2026: Inferno model refinement (TD-336)
+- Slimmer drawn build (BULK 1.38), new four-tongue flame crown, strip cache 7. Checked by screenshots: select screen, roster tile, punch, run. Not checked: ability poses, clash, ultimate, knockdown, victory/defeat, phones. In-game idle clip unchanged.
