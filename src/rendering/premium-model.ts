@@ -1305,6 +1305,8 @@ export interface PremiumDrawState {
   readonly tint?: { readonly colour: number; readonly k: number };
   /** Draws the fighter's own head style (skins with `head: 'own'`), after the body, before the near arm. */
   readonly drawHead?: () => void;
+  /** Called right after each body part is drawn, so its form shading is covered by every part and garment drawn after it (no shading ghosting through the body). */
+  readonly shade?: (part: readonly Point[] | 'torso' | 'head') => void;
   /** 0..1 how far the wings are spread (0 folded against the back); winged skins only. */
   readonly wingSpread?: number;
   /** 0..1 how hard the wings beat (momentum, flight). */
@@ -1480,29 +1482,42 @@ export class PremiumModel {
     }
     if (this.skin.ink === 'beast') drawBeastTail(g, fire, s, this.inkState());
     this.arm(g, fire, s.armBack, true);
-    if (s.armBack2) this.arm(g, fire, s.armBack2, true);
+    st.shade?.(s.armBack);
+    if (s.armBack2) {
+      this.arm(g, fire, s.armBack2, true);
+      st.shade?.(s.armBack2);
+    }
     if (this.skin.gauntlets) this.gauntlet(g, fire, s.armBack, true);
     const coated = this.skin.garment?.hem === 'coat';
     // An open coat wraps the legs: its back tail and lining first (behind both legs), the front panels and belt last.
     if (coated) this.coatBack(g, s);
     this.leg(g, fire, s.legBack, true);
+    st.shade?.(s.legBack);
     if (coated) {
       this.leg(g, fire, s.legFront, false);
+      st.shade?.(s.legFront);
       this.torso(g, fire, s);
+      st.shade?.('torso');
       this.coatFront(g, s);
     } else if (this.skin.robe) {
       this.leg(g, fire, s.legFront, false);
+      st.shade?.(s.legFront);
       this.robeSkirt(g, s);
       this.torso(g, fire, s);
+      st.shade?.('torso');
       this.robeBody(g, s);
     } else if (this.skin.garment) {
       // A long garment hangs over both legs, under the torso.
       this.leg(g, fire, s.legFront, false);
+      st.shade?.(s.legFront);
       this.garment(g, s);
       this.torso(g, fire, s);
+      st.shade?.('torso');
     } else {
       this.torso(g, fire, s);
+      st.shade?.('torso');
       this.leg(g, fire, s.legFront, false);
+      st.shade?.(s.legFront);
       if (this.skin.tassets) this.tassets(g, s);
       if (this.skin.cheer) this.cheerOutfit(g, s);
     }
@@ -1534,8 +1549,12 @@ export class PremiumModel {
       if (this.st.shout) this.shoutMouth(g, fire, s);
     }
     if (this.skin.slimed) this.rags(g, s);
-    if (s.armFront2) this.arm(g, fire, s.armFront2, false);
+    if (s.armFront2) {
+      this.arm(g, fire, s.armFront2, false);
+      st.shade?.(s.armFront2);
+    }
     this.arm(g, fire, s.armFront, false);
+    st.shade?.(s.armFront);
     if (lateHead) this.head(g, fire, s, 'brute');
     if (this.skin.slimed) this.slimeCap(g, s);
     if (this.skin.cape) this.formalDress(g, s);

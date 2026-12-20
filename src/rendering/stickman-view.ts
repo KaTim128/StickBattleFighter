@@ -4,7 +4,7 @@ import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
 import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
-import { castPoseShadow, drawVolume } from './body-volume';
+import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
 import { graphicsQuality } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
@@ -616,6 +616,12 @@ export class StickmanView {
     const muscled = this.bodyStyle === 'muscle';
     const robed = this.bodyStyle === 'robe';
     const bony = this.bodyStyle === 'bones';
+    // Form shading is drawn part by part, right after each part, so nearer parts and garments drawn later cover it (no ghosting through the body).
+    const boost = quality === 'high' ? 1.5 : 1;
+    const shade: ((part: VolumePart) => void) | undefined =
+      !fiery && !bony && flame < 0.01 && quality !== 'low'
+        ? (part) => drawPartVolume(g, s, part, facing, w, this.bones.headRadius, boost)
+        : undefined;
     const drawPart = ([pts, rawColour, profile]: (typeof limbs)[number], i: number): void => {
       if (bony) {
         // A skeleton (owner, 12/11/2026): bare bones with knobbly joints and a ribcage.
@@ -694,6 +700,7 @@ export class StickmanView {
         motion: this.motion,
         blue: this.blueFire,
         detail: quality === 'high',
+        shade,
       });
       if (flame > 0.01) drawHead();
     } else if (this.premium) {
@@ -712,7 +719,11 @@ export class StickmanView {
             : this.rage > 0 && (muscled || this.bodyStyle === 'cheer')
               ? { colour: BRUTE.rage, k: this.rage * (muscled ? 0.3 : 0.26) }
               : undefined,
-        drawHead,
+        drawHead: () => {
+          drawHead();
+          shade?.('head');
+        },
+        shade,
         bodyWidthK: (1 + 0.6 * this.turn) * (this.gunOne ? 0.82 : 1),
         profile: this.gunOne,
         eyeGlow: this.eyeGlow,
@@ -729,13 +740,19 @@ export class StickmanView {
         batForm: this.batForm,
       });
     } else {
-      for (const i of muscled ? [0, 1, 3, 2] : [0, 1, 2, 3]) drawPart(limbs[i]!, i);
-      if (flame <= 0.01) drawHead();
+      const shadeOf = (i: number): void => shade?.(i === 2 ? 'torso' : limbs[i]![0]);
+      for (const i of muscled ? [0, 1, 3, 2] : [0, 1, 2, 3]) {
+        drawPart(limbs[i]!, i);
+        shadeOf(i);
+      }
+      if (flame <= 0.01) {
+        drawHead();
+        shade?.('head');
+      }
       drawPart(limbs[4]!, 4);
+      shadeOf(4);
       if (flame > 0.01) drawHead();
     }
-    if (!fiery && !bony && flame < 0.01 && quality !== 'low')
-      drawVolume(g, s, facing, w, this.bones.headRadius, quality === 'high' ? 1.5 : 1);
     if (fiery && flame < 0.5) this.bodyTongues(s, t, w);
     this.drawStatus(s, t);
     if (this.legTrap > 0.01) this.drawLegTrap(s, this.legTrap);

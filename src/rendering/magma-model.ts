@@ -53,6 +53,8 @@ export interface MagmaDrawState {
   readonly blue?: number;
   /** High graphics: the surface texture (lava cracks, gloss highlights). */
   readonly detail?: boolean;
+  /** Called right after each part is drawn: its form shading is covered by the parts drawn after it. */
+  readonly shade?: (part: readonly Point[] | 'torso' | 'head') => void;
 }
 
 /** How much bulkier than the rig's limb line the body is drawn. */
@@ -167,11 +169,17 @@ export class MagmaModel {
     this.lx = -0.55 * st.facing;
     this.ly = -0.83;
     this.arm(g, fire, s.armBack, true);
+    st.shade?.(s.armBack);
     this.leg(g, fire, s.legBack, true);
+    st.shade?.(s.legBack);
     this.torso(g, fire, s);
+    st.shade?.('torso');
     this.leg(g, fire, s.legFront, false);
+    st.shade?.(s.legFront);
     this.head(g, fire, s);
+    st.shade?.('head');
     this.arm(g, fire, s.armFront, false);
+    st.shade?.(s.armFront);
   }
 
   // ---------------------------------------------------------------- colour helpers

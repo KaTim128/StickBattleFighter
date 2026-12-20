@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 20/12/2026: Solid bodies, no see-through limbs (TD-332)
+- Done: shading is drawn per part right after each part, replacing the whole-body post-pass that ghosted back limbs through bodies and outfits. Files: `body-volume.ts`, `stickman-view.ts`, `premium-model.ts`, `magma-model.ts`; test `tests/unit/rendering/solid-body.test.ts`.
+- Verified: before/after screenshots for Bohemeth, Kenshiro, Rampage, Vesper and a 25-fighter contact sheet (idle/punch pose, desktop). Not verified: walking, running, jumping, casting, clash, knockdown, transformations, phones.
+
 ## Batch 18/12/2026: Tokyo Streets fight start gap
 - Done: the countdown re-spaced the two fighters to the default 7.5 m, ignoring the arena's 12 m starts; Tokyo Streets now sets `fightStartGapM: 12` (local fights; online already uses the server's starts). Scene test measures more than 11 m after the intro.
 

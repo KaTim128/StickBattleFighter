@@ -63,17 +63,23 @@ export function castPoseShadow(
   g.ellipse(h.x, h.y, widthM * 0.95, widthM * 0.55).fill({ color: 0x120c06, alpha });
 }
 
-interface Limb {
-  readonly pts: readonly P[];
-  /** Width at each point, as a multiple of the limb width. */
-  readonly k: readonly number[];
-  readonly torso: boolean;
-}
+/** Width at each point of a limb, as a multiple of the limb width. */
+const ARM_K = [1.2, 0.92, 0.72] as const;
+const LEG_K = [1.4, 1.02, 0.78] as const;
+const TORSO_K = [1.55, 2.15, 0.85] as const;
 
-/** Form shading over the finished body. `facing` mirrors the light so it always comes from the upper left of the screen. */
-export function drawVolume(
+/** A body part to shade: a limb (its three joints), the torso or the head. */
+export type VolumePart = readonly P[] | 'torso' | 'head';
+
+/**
+ * Form shading of ONE part, drawn right after that part (and before whatever is drawn over it) so that a nearer limb, the torso or a garment drawn later covers it. Drawing all
+ * the shading in one pass over the finished body made the shading of far limbs and of hidden parts show through the near ones, so fighters looked see-through (owner, 20/12/2026).
+ * `facing` mirrors the light so it always comes from the upper left of the screen.
+ */
+export function drawPartVolume(
   g: Graphics,
   s: VolumeSkeleton,
+  part: VolumePart,
   facing: number,
   widthM: number,
   headRadius: number,
@@ -81,86 +87,86 @@ export function drawVolume(
   boost = 1,
 ): void {
   const lx = LIGHT_X * facing;
-  const limbs: Limb[] = [
-    { pts: s.legBack, k: [1.4, 1.02, 0.78], torso: false },
-    { pts: s.armBack, k: [1.2, 0.92, 0.72], torso: false },
-    { pts: [s.pelvis, s.chest, s.neck], k: [1.55, 2.15, 0.85], torso: true },
-    { pts: s.legFront, k: [1.4, 1.02, 0.78], torso: false },
-    { pts: s.armFront, k: [1.2, 0.92, 0.72], torso: false },
-  ];
-  for (const { pts, k, torso } of limbs) {
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const p = pts[i]!;
-      const q = pts[i + 1]!;
-      const dx = q.x - p.x;
-      const dy = q.y - p.y;
-      const l = Math.hypot(dx, dy) || 1;
-      let nx = -dy / l;
-      let ny = dx / l;
-      if (nx * lx + ny * LIGHT_Y < 0) {
-        nx = -nx;
-        ny = -ny;
-      }
-      const a = (k[i] ?? 1) * widthM * 0.5;
-      const b = (k[i + 1] ?? 1) * widthM * 0.5;
-      // Core shadow on the side away from the light, with a softer wider band beneath it.
-      for (const [off, wk, al] of [
-        [-0.45, 0.7, 0.16 * boost],
-        [-0.62, 0.38, 0.26 * boost],
-      ] as const)
-        g.moveTo(p.x + nx * a * off, p.y + ny * a * off)
-          .lineTo(q.x + nx * b * off, q.y + ny * b * off)
-          .stroke({ width: Math.min(a, b) * 2 * wk, color: 0x000000, alpha: al, cap: 'round' });
-      // A thin highlight on the lit edge, brighter on the torso's shoulder side.
-      g.moveTo(p.x + nx * a * 0.52, p.y + ny * a * 0.52)
-        .lineTo(q.x + nx * b * 0.52, q.y + ny * b * 0.52)
-        .stroke({
-          width: Math.min(a, b) * 2 * 0.16,
-          color: 0xffffff,
-          alpha: (torso ? 0.22 : 0.13) * boost,
-          cap: 'round',
-        });
-      if (boost > 1)
-        // High graphics: a faint warm rim of bounced light on the shadow side, so the part reads as a round solid lit from two directions.
-        g.moveTo(p.x - nx * a * 0.8, p.y - ny * a * 0.8)
-          .lineTo(q.x - nx * b * 0.8, q.y - ny * b * 0.8)
-          .stroke({ width: Math.min(a, b) * 2 * 0.1, color: 0xffd9a0, alpha: 0.12, cap: 'round' });
-    }
-    // A crease where the limb bends (elbow, knee): darker on the inside of the bend.
-    if (!torso && pts.length === 3) {
-      const m = pts[1]!;
-      g.circle(m.x - lx * widthM * 0.08, m.y - LIGHT_Y * widthM * 0.08, widthM * 0.42).fill({
-        color: 0x000000,
-        alpha: 0.11,
-      });
-      g.circle(m.x + lx * widthM * 0.12, m.y + LIGHT_Y * widthM * 0.12, widthM * 0.12).fill({
-        color: 0xffffff,
-        alpha: 0.14,
-      });
-    }
-  }
-  // Rounded shoulders and hips: a soft sphere highlight where the limbs root into the torso, so they read as connected.
-  for (const j of [s.armFront[0]!, s.armBack[0]!, s.legFront[0]!, s.legBack[0]!]) {
-    g.circle(j.x, j.y, widthM * 0.56).fill({ color: 0x000000, alpha: 0.07 });
-    g.circle(j.x + lx * widthM * 0.16, j.y + LIGHT_Y * widthM * 0.16, widthM * 0.22).fill({
-      color: 0xffffff,
-      alpha: 0.13,
+  if (part === 'head') {
+    // A shadow it casts under the chin onto the neck and shoulders, then a rounded crescent of shade and a soft highlight.
+    const h = s.head;
+    g.ellipse(s.neck.x - lx * 0.02, s.neck.y + 0.01, headRadius * 0.95, headRadius * 0.34).fill({
+      color: 0x000000,
+      alpha: 0.2,
     });
-  }
-  // The head: a shadow it casts under the chin onto the neck and shoulders, then a rounded crescent of shade and a soft highlight.
-  const h = s.head;
-  g.ellipse(s.neck.x - lx * 0.02, s.neck.y + 0.01, headRadius * 0.95, headRadius * 0.34).fill({
-    color: 0x000000,
-    alpha: 0.2,
-  });
-  g.ellipse(h.x - lx * headRadius * 0.22, h.y - LIGHT_Y * headRadius * 0.22, headRadius * 0.78, headRadius * 0.78).fill(
-    {
+    g.ellipse(
+      h.x - lx * headRadius * 0.22,
+      h.y - LIGHT_Y * headRadius * 0.22,
+      headRadius * 0.78,
+      headRadius * 0.78,
+    ).fill({
       color: 0x000000,
       alpha: 0.16,
-    },
-  );
-  g.circle(h.x + lx * headRadius * 0.42, h.y + LIGHT_Y * headRadius * 0.42, headRadius * 0.3).fill({
+    });
+    g.circle(h.x + lx * headRadius * 0.42, h.y + LIGHT_Y * headRadius * 0.42, headRadius * 0.3).fill({
+      color: 0xffffff,
+      alpha: 0.2,
+    });
+    return;
+  }
+  const torso = part === 'torso';
+  const pts: readonly P[] = torso ? [s.pelvis, s.chest, s.neck] : part;
+  const k: readonly number[] = torso ? TORSO_K : pts === s.legFront || pts === s.legBack ? LEG_K : ARM_K;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const p = pts[i]!;
+    const q = pts[i + 1]!;
+    const dx = q.x - p.x;
+    const dy = q.y - p.y;
+    const l = Math.hypot(dx, dy) || 1;
+    let nx = -dy / l;
+    let ny = dx / l;
+    if (nx * lx + ny * LIGHT_Y < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const a = (k[i] ?? 1) * widthM * 0.5;
+    const b = (k[i + 1] ?? 1) * widthM * 0.5;
+    // Core shadow on the side away from the light, with a softer wider band beneath it.
+    for (const [off, wk, al] of [
+      [-0.45, 0.7, 0.16 * boost],
+      [-0.62, 0.38, 0.26 * boost],
+    ] as const)
+      g.moveTo(p.x + nx * a * off, p.y + ny * a * off)
+        .lineTo(q.x + nx * b * off, q.y + ny * b * off)
+        .stroke({ width: Math.min(a, b) * 2 * wk, color: 0x000000, alpha: al, cap: 'round' });
+    // A thin highlight on the lit edge, brighter on the torso's shoulder side.
+    g.moveTo(p.x + nx * a * 0.52, p.y + ny * a * 0.52)
+      .lineTo(q.x + nx * b * 0.52, q.y + ny * b * 0.52)
+      .stroke({
+        width: Math.min(a, b) * 2 * 0.16,
+        color: 0xffffff,
+        alpha: (torso ? 0.22 : 0.13) * boost,
+        cap: 'round',
+      });
+    if (boost > 1)
+      // High graphics: a faint warm rim of bounced light on the shadow side, so the part reads as a round solid lit from two directions.
+      g.moveTo(p.x - nx * a * 0.8, p.y - ny * a * 0.8)
+        .lineTo(q.x - nx * b * 0.8, q.y - ny * b * 0.8)
+        .stroke({ width: Math.min(a, b) * 2 * 0.1, color: 0xffd9a0, alpha: 0.12, cap: 'round' });
+  }
+  if (torso) return;
+  // A crease where the limb bends (elbow, knee): darker on the inside of the bend.
+  if (pts.length === 3) {
+    const m = pts[1]!;
+    g.circle(m.x - lx * widthM * 0.08, m.y - LIGHT_Y * widthM * 0.08, widthM * 0.42).fill({
+      color: 0x000000,
+      alpha: 0.11,
+    });
+    g.circle(m.x + lx * widthM * 0.12, m.y + LIGHT_Y * widthM * 0.12, widthM * 0.12).fill({
+      color: 0xffffff,
+      alpha: 0.14,
+    });
+  }
+  // A rounded shoulder or hip where the limb roots into the torso.
+  const j = pts[0]!;
+  g.circle(j.x, j.y, widthM * 0.56).fill({ color: 0x000000, alpha: 0.07 });
+  g.circle(j.x + lx * widthM * 0.16, j.y + LIGHT_Y * widthM * 0.16, widthM * 0.22).fill({
     color: 0xffffff,
-    alpha: 0.2,
+    alpha: 0.13,
   });
 }
