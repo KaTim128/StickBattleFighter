@@ -15,6 +15,11 @@ import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
 /** A body style's skin with a custom fighter's parts and body colour laid over it (unchanged when it has neither: every built-in fighter). */
 /** How far the torn edge of a legless body hangs above the floor, metres. */
 const TORN_FLOOR_CLEARANCE_M = 0.02;
+/**
+ * How high the ankle joint stands above the floor, metres (owner, 20/12/2026: calves and ankles looked sunk into the floor; only the feet and the soles should touch it).
+ * Every model draws its boot from the ankle down, so lifting the standing figure by the sole depth plants the sole on the floor line; leg lengths and poses are unchanged.
+ */
+const ANKLE_CLEARANCE_M = 0.06;
 
 function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
   if (!look.parts && look.skinColour === undefined && !look.featureless) return base;
@@ -503,7 +508,7 @@ export class StickmanView {
         s,
         facing,
         this.look.limbWidthM,
-        Math.max(0, heightM - this.floorM) / this.size,
+        Math.max(0, heightM - this.floorM) / this.size + ANKLE_CLEARANCE_M,
         0.3 * shrink,
       );
     this.drawAura();
@@ -538,7 +543,8 @@ export class StickmanView {
       this.figure.pivot.set(0, 0);
       // A torn-in-half body (no legs) lies on the floor: the figure drops by the height its hips would have stood at, leaving the torn edge just above the ground.
       const dropM = this.premium?.torsoOnly ? -s.pelvis.y - TORN_FLOOR_CLEARANCE_M : 0;
-      this.figure.y = -heightM / this.size - (this.premium?.heelM ?? 0) + dropM; // the hop height is real metres, not scaled with the body; heels raise the whole figure
+      this.figure.y =
+        -heightM / this.size - (this.premium?.heelM ?? 0) - (this.premium?.torsoOnly ? 0 : ANKLE_CLEARANCE_M) + dropM; // the hop height is real metres, not scaled with the body; heels raise the whole figure
       // Falling backwards, away from the facing direction.
       this.figure.rotation = -facing * tiltRad;
     }

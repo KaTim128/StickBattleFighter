@@ -224,6 +224,29 @@ export class MagmaModel {
     );
     band(g, p, q, ra, rb, side, 0.1, 0.75, this.c(MAGMA.skinLit), far ? 0.35 : 0.7);
     band(g, p, q, ra, rb, -side, 0.84, 0.98, this.c(MAGMA.rim), far ? 0.25 : 0.55);
+    // Deeper volume: a dark core shadow, a broad soft light, a narrow specular streak and cooled crack lines (owner, 20/12/2026: "more 3D, textured, shadowed").
+    band(g, p, q, ra, rb, -side, 0.5, 0.86, 0x3a0d04, far ? 0.3 : 0.38);
+    band(g, p, q, ra, rb, side, 0.02, 0.4, this.c(MAGMA.skinLit), far ? 0.12 : 0.3);
+    if (!far) band(g, p, q, ra, rb, side, 0.34, 0.5, 0xfff0c8, 0.34);
+    this.cracks(g, p, q, ra, rb, side, far);
+  }
+
+  /** Cooled-lava crack texture: short dark fissures across a limb, fixed per segment so they stay put as it moves. */
+  private cracks(g: Graphics, p: Point, q: Point, ra: number, rb: number, side: number, far: boolean): void {
+    const { nx, ny, ux, uy, l } = frame(p, q);
+    const n = Math.max(1, Math.round(l / (this.st.w * 1.7)));
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n;
+      const r = ra + (rb - ra) * k;
+      const sgn = i % 2 === 0 ? side : -side;
+      const cx = p.x + (q.x - p.x) * k + nx * r * 0.35 * sgn;
+      const cy = p.y + (q.y - p.y) * k + ny * r * 0.35 * sgn;
+      const len = r * 0.7;
+      g.moveTo(cx - ux * len * 0.5 - nx * r * 0.25, cy - uy * len * 0.5 - ny * r * 0.25)
+        .lineTo(cx + nx * r * 0.1, cy + ny * r * 0.1)
+        .lineTo(cx + ux * len * 0.5 - nx * r * 0.2, cy + uy * len * 0.5 - ny * r * 0.2)
+        .stroke({ width: this.st.w * 0.07, color: 0x2a0c04, alpha: far ? 0.25 : 0.45, cap: 'round', join: 'round' });
+    }
   }
 
   /** An armour plate along p→q (charcoal with a lit edge and a glowing seam). */
@@ -598,6 +621,24 @@ export class MagmaModel {
       this.lx,
       this.ly,
     );
+    // Volume: the head shades the neck below it, a deeper core shadow on the far side, a glossy highlight and a few cooled cracks.
+    g.ellipse(s.neck.x, s.neck.y + r * 0.02, r * 0.8, r * 0.3).fill({ color: 0x2a0c04, alpha: 0.4 });
+    g.ellipse(h.x - this.lx * r * 0.34, h.y - r * 0.05 - this.ly * r * 0.34, r * 0.62, r * 0.7).fill({
+      color: 0x3a0d04,
+      alpha: 0.16,
+    });
+    g.ellipse(h.x + this.lx * r * 0.45, h.y - r * 0.05 + this.ly * r * 0.45, r * 0.26, r * 0.17).fill({
+      color: 0xfff3d4,
+      alpha: 0.5,
+    });
+    for (const a of [0.9, 2.3, 4.0]) {
+      const cx = h.x + Math.cos(a) * r * 0.55;
+      const cy = h.y - r * 0.05 + Math.sin(a) * r * 0.55;
+      g.moveTo(cx, cy)
+        .lineTo(cx + Math.cos(a + 0.7) * r * 0.22, cy + Math.sin(a + 0.7) * r * 0.22)
+        .lineTo(cx + Math.cos(a - 0.2) * r * 0.36, cy + Math.sin(a - 0.2) * r * 0.36)
+        .stroke({ width: w * 0.06, color: 0x2a0c04, alpha: 0.4, cap: 'round', join: 'round' });
+    }
     this.crest(fire, h, r);
   }
 
