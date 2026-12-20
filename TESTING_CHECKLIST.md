@@ -1212,3 +1212,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Gutrot looks as he did before the outline changes (owner, 20/12/2026), with no triangular collar or loincloth.
 - [ ] Inferno's flame is short and full (about 1.5 head radii), layered, not spiky, and stays that size in every pose; Necro's hood is a peaked hood with a forward upright arch. Check select screen and play. Automated: `jump-through-scenery.test.ts` for the scenery rule; the three looks are visual checks only.
 - [ ] Nobody can jump into or through a wrecked trailer or truck; Aerion can clear one. Automated: `jump-through-scenery.test.ts`.
+- [ ] Gutrot (select screen, walk, run, jump, punch): one bulky silhouette, small belly pouch and fists, no joint circles or triangles (TD-335). Unit: `tests/unit/rendering/solid-body.test.ts` joint discs off for heavy builds only. Owner check: phones, other camera angles.

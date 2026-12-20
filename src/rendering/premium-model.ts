@@ -291,6 +291,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       armour: 0x3c4036,
       armourLit: 0x5d6354,
       armourEdge: 0x10130e,
+      hand: 0x373d36,
       seam: null,
       lava: null,
       glow: null,
@@ -300,10 +301,10 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     gear: {
       shoulder: 'none',
       bracers: false,
-      legs: 'none',
+      legs: 'trousers',
       kneeGuards: false,
       shinGuards: false,
-      feet: 'bare',
+      feet: 'boots',
       belt: false,
     },
     fire: { core: false, veins: false, fists: false },
@@ -1398,6 +1399,20 @@ function sleeveQuad(g: Graphics, p: Point, q: Point, ra: number, rb: number, col
 const MASK_TILT = 0.34;
 /** The widest build whose outline grows with its bulk: broader fighters keep this outline so every outline looks the same. */
 const OUTLINE_BULK_CAP = 1.15;
+
+/** An irregular rot patch (Gutrot): a blob with an uneven edge instead of a clean oval, so skin damage never reads as a circle. Same arguments as `oval`. */
+function blotch(g: Graphics, c: Point, ux: number, uy: number, a: number, b: number, colour: number, alpha = 1): void {
+  const pts: number[] = [];
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    const th = (i / n) * Math.PI * 2;
+    const k = 0.72 + 0.28 * Math.abs(Math.sin(i * 2.7 + a * 40));
+    const ca = Math.cos(th) * a * k;
+    const sb = Math.sin(th) * b * k;
+    pts.push(c.x + ux * ca - uy * sb, c.y + uy * ca + ux * sb);
+  }
+  g.poly(pts).fill({ color: colour, alpha });
+}
 
 function oval(g: Graphics, c: Point, ux: number, uy: number, a: number, b: number, colour: number, alpha = 1): void {
   const pts: number[] = [];
@@ -3323,10 +3338,10 @@ export class PremiumModel {
    * A painted skin segment: outline, mid tone, shadow side, lit side, and a warm rim of fire-light
    * on the shadow edge. `far` darkens it (the limb on the far side of the body).
    */
-  private flesh(g: Graphics, p: Point, q: Point, ra: number, rb: number, far: boolean): void {
+  private flesh(g: Graphics, p: Point, q: Point, ra: number, rb: number, far: boolean, outlined = true): void {
     const o = this.ow * 0.32;
     const base = this.c(far ? this.P.skinBack : this.P.skin);
-    capsule(g, p, q, ra + o, rb + o, this.c(this.P.outline));
+    if (outlined) capsule(g, p, q, ra + o, rb + o, this.c(this.P.outline));
     capsule(g, p, q, ra, rb, base);
     const side = this.litSide(p, q);
     band(
@@ -3443,20 +3458,63 @@ export class PremiumModel {
     });
   }
 
+  /** Both segments' outlines first, so a heavy limb has one silhouette with no outlined ring where the two meet. */
+  private limbOutline(g: Graphics, a: [Point, Point, number, number], b: [Point, Point, number, number]): void {
+    const o = this.ow * 0.32;
+    const col = this.c(this.P.outline);
+    capsule(g, a[0], a[1], a[2] + o, a[3] + o, col);
+    capsule(g, b[0], b[1], b[2] + o, b[3] + o, col);
+  }
+
+  /**
+   * Heavy build elbow: a filled knuckle of flesh that joins upper arm and forearm without an outlined ring, a fold crease on the inner side, and stitched scars and rot
+   * patches along the arm so it reads as torn, mottled skin (owner 20/12/2026).
+   */
+  private heavyElbow(g: Graphics, sh: Point, el: Point, hand: Point, far: boolean): void {
+    const w = this.st.w;
+    const base = this.c(far ? this.P.skinBack : this.P.skin);
+    const shade = this.c(far ? toward(this.P.skinShade, 0x000000, 0.25) : this.P.skinShade);
+    const ink = this.c(this.P.outline);
+    const u = frame(sh, el);
+    const f = frame(el, hand);
+    const side = this.litSide(sh, el);
+    g.circle(el.x, el.y, w * 0.46).fill(base);
+    // Fold crease on the inside of the bend.
+    const cx = el.x - side * (u.uy + f.uy) * w * 0.12;
+    const cy = el.y + side * (u.ux + f.ux) * w * 0.12;
+    g.moveTo(cx - u.ux * w * 0.3, cy - u.uy * w * 0.3)
+      .quadraticCurveTo(cx, cy, cx + f.ux * w * 0.3, cy + f.uy * w * 0.3)
+      .stroke({ width: w * 0.09, color: ink, alpha: far ? 0.5 : 0.8 });
+    if (far) return;
+    // A stitched scar across the upper arm and rotten patches on the forearm.
+    const sc = lerp(sh, el, 0.62);
+    for (let i = -1; i <= 1; i++) {
+      const o = i * w * 0.2;
+      g.moveTo(sc.x + u.ux * o - u.uy * w * 0.17, sc.y + u.uy * o + u.ux * w * 0.17)
+        .lineTo(sc.x + u.ux * o + u.uy * w * 0.17, sc.y + u.uy * o - u.ux * w * 0.17)
+        .stroke({ width: w * 0.06, color: ink, alpha: 0.7 });
+    }
+    blotch(g, lerp(el, hand, 0.3), f.ux, f.uy, f.l * 0.12, w * 0.2, shade, 0.6);
+    blotch(g, lerp(sh, el, 0.2), u.ux, u.uy, u.l * 0.1, w * 0.18, shade, 0.5);
+  }
+
   private arm(g: Graphics, fire: Graphics, pts: readonly Point[], far: boolean): void {
     const [sh, el, hand] = pts as [Point, Point, Point];
     const w = this.st.w;
     const m = this.skin.muscle;
     const gear = this.skin.gear;
+    const solid = this.skin.heavyBuild === true;
+    if (solid)
+      this.limbOutline(g, [sh, el, w * (0.5 + 0.16 * Math.min(1.4, m)), w * 0.47], [el, hand, w * 0.52, w * 0.4]);
     // Upper arm with the biceps/triceps mass and a deltoid cap over the shoulder.
-    this.flesh(g, sh, el, w * (0.5 + 0.16 * Math.min(1.4, m)), w * 0.47, far);
+    this.flesh(g, sh, el, w * (0.5 + 0.16 * Math.min(1.4, m)), w * 0.47, far, !solid);
     const u = frame(sh, el);
     const _bi = lerp(sh, el, 0.45);
     const _front = this.litSide(sh, el);
     const plain = this.skin.heavyBuild === true;
     // Forearm, tapering to the wrist; bracers or wraps over its lower part; a flared sleeve cuff
     // on a robe or cloak.
-    this.flesh(g, el, hand, w * 0.52, w * 0.4, far);
+    this.flesh(g, el, hand, w * 0.52, w * 0.4, far, !solid);
     if (gear.bracers)
       this.plate(g, fire, lerp(el, hand, 0.35), lerp(el, hand, 0.92), w * 0.5, w * 0.44, far, true, true);
     if (this.skin.garment) this.cuff(g, el, hand, far);
@@ -3464,9 +3522,10 @@ export class PremiumModel {
     if (this.skin.fire.veins) this.vein(fire, lerp(sh, el, 0.15), lerp(sh, el, 0.85), far ? 3 : 1, far);
     if (this.skin.slimed && !far) {
       const pc = this.c(this.skin.slimed.patch);
-      oval(g, lerp(sh, el, 0.35), u.ux, u.uy, u.l * 0.2, w * 0.34, pc, 0.9);
-      oval(g, lerp(el, hand, 0.55), u.ux, u.uy, u.l * 0.14, w * 0.26, pc, 0.9);
+      blotch(g, lerp(sh, el, 0.35), u.ux, u.uy, u.l * 0.2, w * 0.34, pc, 0.9);
+      blotch(g, lerp(el, hand, 0.55), u.ux, u.uy, u.l * 0.14, w * 0.26, pc, 0.9);
     }
+    if (solid) this.heavyElbow(g, sh, el, hand, far);
     if (!plain && !this.skin.robe) this.joint(g, el, w * 0.3, far);
     // The shoulder: an armour guard, a bone pauldron, a mannequin joint, or a deltoid cap.
     const capR = w * 0.55;
@@ -3762,7 +3821,7 @@ export class PremiumModel {
     const w = this.st.w;
     const u = frame(el, hand);
     const c = { x: hand.x + u.ux * w * 0.35, y: hand.y + u.uy * w * 0.35 };
-    const r = w * 0.62 * (this.skin.muscle > 1.2 ? 0.85 : 1);
+    const r = w * 0.62 * (this.skin.heavyBuild ? 0.95 : this.skin.muscle > 1.2 ? 0.85 : 1);
     const handColour = this.P.hand ?? this.P.skin;
     const glowing = this.skin.fire.fists && this.P.glow !== null && this.P.lava !== null;
     if (glowing)
@@ -3824,8 +3883,8 @@ export class PremiumModel {
     }
     if (this.skin.slimed && !far) {
       const pc = this.c(this.skin.slimed.patch);
-      oval(g, lerp(hip, knee, 0.6), u.ux, u.uy, u.l * 0.22, w * 0.36, pc, 0.9);
-      oval(g, lerp(knee, ankle, 0.6), v.ux, v.uy, v.l * 0.2, w * 0.28, pc, 0.9);
+      blotch(g, lerp(hip, knee, 0.6), u.ux, u.uy, u.l * 0.22, w * 0.36, pc, 0.9);
+      blotch(g, lerp(knee, ankle, 0.6), v.ux, v.uy, v.l * 0.2, w * 0.28, pc, 0.9);
     }
     if (gear.shinGuards)
       this.plate(g, fire, lerp(knee, ankle, 0.5), lerp(knee, ankle, 0.9), w * 0.5, w * 0.45, far, true, true);
@@ -3894,13 +3953,13 @@ export class PremiumModel {
 
   /** A foot pointing forward along the floor from the ankle: a boot, or a bare/mannequin foot. */
   private boot(g: Graphics, fire: Graphics, knee: Point, ankle: Point, far: boolean): void {
-    const w = this.st.w;
     const v = frame(knee, ankle);
     if (this.skin.cheer) {
       this.stiletto(g, ankle, v, far);
       return;
     }
     const bare = this.skin.gear.feet === 'bare';
+    const w = this.st.w * (this.skin.heavyBuild ? 1.25 : 1);
     // The foot points "forward" (+x in the fighter's frame), turned with the shin a little.
     const fx = Math.abs(v.uy) > 0.35 ? 1 : Math.sign(v.ux) || 1;
     const sole = { x: ankle.x + v.ux * w * 0.3, y: ankle.y + v.uy * w * 0.3 };
@@ -4321,7 +4380,11 @@ export class PremiumModel {
     // The belly is part of the body, not a ball stuck on it: its outline goes down first, under the torso's fill, so the two share one silhouette with no line between them.
     const bellyShape = this.skin.belly
       ? {
-          c: at(this.skin.heavyBuild ? 0.3 : 0.2, (this.skin.heavyBuild ? 0.8 : 0.62) * this.skin.belly.size),
+          c: at(
+            (this.skin.heavyBuild ? 0.3 : 0.2) -
+              (this.skin.heavyBuild ? Math.sin(this.st.t * 9) * 0.04 * this.st.motion : 0),
+            (this.skin.heavyBuild ? 0.95 : 0.62) * this.skin.belly.size,
+          ),
           rx: w * 1.1 * this.skin.belly.size,
           ry: w * 0.95 * this.skin.belly.size,
         }
@@ -4409,7 +4472,7 @@ export class PremiumModel {
         [0.3, 0.1, 0.7, 0.4],
         [0.95, -0.35, 0.4, 0.25],
       ] as const)
-        oval(g, at(k, n), u.ux, u.uy, w * a, w * b, pc, 0.9);
+        blotch(g, at(k, n), u.ux, u.uy, w * a, w * b, pc, 0.9);
     }
     const chestC = lerp(base, top, 0.78);
     if (brute && !this.skin.heavyBuild) this.bruteDefinition(g, at, w);
@@ -4534,7 +4597,7 @@ export class PremiumModel {
       );
       if (this.skin.slimed) {
         const pc = this.c(this.skin.slimed.patch);
-        oval(
+        blotch(
           g,
           { x: c.x + nx * rx * 0.1 + u.ux * ry * 0.25, y: c.y + ny * rx * 0.1 + u.uy * ry * 0.25 },
           nx,
@@ -4544,7 +4607,7 @@ export class PremiumModel {
           pc,
           0.92,
         );
-        oval(
+        blotch(
           g,
           { x: c.x - nx * rx * 0.2 - u.ux * ry * 0.4, y: c.y - ny * rx * 0.2 - u.uy * ry * 0.4 },
           nx,
@@ -4554,7 +4617,7 @@ export class PremiumModel {
           pc,
           0.85,
         );
-        oval(g, at(0.82, 0.25), u.ux, u.uy, w * 0.55, w * 0.3, pc, 0.85);
+        blotch(g, at(0.82, 0.25), u.ux, u.uy, w * 0.55, w * 0.3, pc, 0.85);
       }
       // A heavy build stays one clean mass: the open wound and tears read as stray red shapes beside the hands.
       if (!this.skin.heavyBuild) {

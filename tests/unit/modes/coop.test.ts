@@ -38,7 +38,10 @@ describe('co-op zombie kinds', () => {
   });
   it('wave 1 only ever sends walkers', () => {
     let n = 0;
-    const rnd = () => (n = (n * 7 + 3) % 11) / 11;
+    const rnd = () => {
+      n = (n * 7 + 3) % 11;
+      return n / 11;
+    };
     for (let i = 0; i < 50; i++) expect(pickKind(1, {}, rnd)).toBe('walker');
   });
   it('a kind at its cap is skipped (never more than two tongues)', () => {

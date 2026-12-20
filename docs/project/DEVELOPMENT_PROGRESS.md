@@ -1775,3 +1775,7 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 - 20/12/2026: Graphics quality setting (TD-331): `src/rendering/graphics-quality.ts`, Settings > Graphics tab, High adds boost/rim light/contact shadow/Inferno texture. Desktop screenshots of Low, Standard and High and of the panel only; phone cost and a phone-size layout check not done. Zombie co-op design written (TD-330, proposed, awaiting four owner decisions).
 
 - 20/12/2026 Zombie co-op (TD-330, owner approved the four defaults): built step 1 (pure rules: `src/data/modes/coop-rules.ts`, `src/modes/survival/coop.ts`: scaling, weighted kinds with per-kind caps, wave bosses, target choice, down/revive/out lives, spectate) and part of step 2 (Crawler and Charger zombie characters, data only: `zombie-crawler`, `zombie-charger`). Tests: `tests/unit/modes/coop.test.ts`, `tests/unit/characters/coop-zombies.test.ts`. NOT built yet: Tongue Zombie (tether), Brute slam telegraph, bosses, the `coop` online mode, server horde, snapshot zombie list, client replicas, lobby and HUD. Next task: Tongue Zombie ability, then the server step.
+
+### 20/12/2026: Gutrot rebuild (TD-335)
+- Heavy-build limbs drawn as single silhouettes, no joint discs, rot blotches, dark fists/boots/trousers, belly pouch (0.95) with sway; strip cache version 6. Fixed a lint error in `tests/unit/modes/coop.test.ts`.
+- Checked by screenshots (select screen, walk, punch). Not checked: ability poses, front/back angles, phones. Performance and audio brief not started.

@@ -3,11 +3,13 @@ import { idlePose, idleStyleFor } from '../../../src/animation/greybox-motion';
 import { loadCharacter } from '../../../src/characters/load';
 
 const calls: (string | number)[] = [];
+const joints: unknown[] = [];
 vi.mock('../../../src/rendering/body-volume', async (orig) => {
   const real = await orig<typeof import('../../../src/rendering/body-volume')>();
   return {
     ...real,
-    drawPartVolume: (_g: unknown, _s: unknown, part: unknown) => {
+    drawPartVolume: (_g: unknown, _s: unknown, part: unknown, ...rest: unknown[]) => {
+      joints.push(rest[4]);
       calls.push(typeof part === 'string' ? part : (part as unknown[]).length);
     },
   };
@@ -23,6 +25,7 @@ const { StickmanView } = await import('../../../src/rendering/stickman-view');
 describe('solid bodies: shading follows draw order', () => {
   beforeEach(() => {
     calls.length = 0;
+    joints.length = 0;
   });
   for (const id of ['rampage', 'kenshiro', 'bohemeth', 'vesper']) {
     it(`${id}: back limbs, torso, front leg, head, then the front arm`, () => {
@@ -41,6 +44,26 @@ describe('solid bodies: shading follows draw order', () => {
       expect(calls.lastIndexOf(3)).toBeGreaterThan(torso); // the front arm is shaded after it
       // No limb of the far side is shaded after the torso except the near leg and arm: at most two limbs (front leg, front arm, plus a second front arm) follow it.
       expect(calls.slice(torso + 1).filter((c) => c === 3).length).toBeLessThanOrEqual(3);
+    });
+  }
+  // Owner 20/12/2026: Gutrot is one bulky silhouette, so the per-joint discs are off for heavy builds only.
+  for (const [id, expected] of [
+    ['gutrot', false],
+    ['kenshiro', true],
+  ] as const) {
+    it(`${id}: joint discs ${expected ? 'drawn' : 'not drawn'}`, () => {
+      const def = loadCharacter(id).def;
+      const v = new StickmanView(
+        def.bones,
+        def.look,
+        def.effects.head ?? 'round',
+        def.effects.body ?? 'solid',
+        1,
+        def.effects.held ?? null,
+      );
+      v.draw(idlePose(0, def.bones, idleStyleFor(undefined)), 1, 0);
+      expect(joints.length).toBeGreaterThan(0);
+      expect(joints.every((j) => (j ?? true) === expected)).toBe(true);
     });
   }
 });
