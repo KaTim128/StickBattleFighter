@@ -1,0 +1,40 @@
+{
+  "id": "zombie-charger-moveset",
+  "starters": {
+    "tap": "charger-ram"
+  },
+  "moves": [
+    {
+      "id": "charger-ram",
+      "displayName": "Ram",
+      "animationState": "HeavyPunch",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.8,
+      "activeS": 0.5,
+      "recoveryS": 1.2,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.2,
+        "radiusM": 0.75
+      },
+      "damage": 55,
+      "strength": 1100,
+      "knockbackMps": 9,
+      "lungeMps": 9,
+      "moveFactor": 0.35,
+      "impact": "knuckle-heavy",
+      "shake": 0.2,
+      "zoomPunch": 0.02,
+      "requires": ["canPunch"],
+      "sfx": "hit-titan-hammer-jab",
+      "status": {
+        "infection": {
+          "durationS": 6,
+          "attackFactor": 0.94
+        }
+      }
+    }
+  ]
+}

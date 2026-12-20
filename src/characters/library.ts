@@ -241,6 +241,17 @@ import zombieBruteCharacter from '../data/characters/zombie-brute/character.json
 import zombieBruteEffects from '../data/characters/zombie-brute/effects.json';
 import zombieBruteMoveset from '../data/characters/zombie-brute/moveset.json';
 import zombieBruteStats from '../data/characters/zombie-brute/stats.json';
+import zombieChargerAi from '../data/characters/zombie-charger/ai.json';
+import zombieChargerCharacter from '../data/characters/zombie-charger/character.json';
+import zombieChargerEffects from '../data/characters/zombie-charger/effects.json';
+import zombieChargerMoveset from '../data/characters/zombie-charger/moveset.json';
+import zombieChargerStats from '../data/characters/zombie-charger/stats.json';
+import zombieCrawlerAi from '../data/characters/zombie-crawler/ai.json';
+import zombieCrawlerAnimation from '../data/characters/zombie-crawler/animation-profile.json';
+import zombieCrawlerCharacter from '../data/characters/zombie-crawler/character.json';
+import zombieCrawlerEffects from '../data/characters/zombie-crawler/effects.json';
+import zombieCrawlerMoveset from '../data/characters/zombie-crawler/moveset.json';
+import zombieCrawlerStats from '../data/characters/zombie-crawler/stats.json';
 import zombieRunnerAi from '../data/characters/zombie-runner/ai.json';
 import zombieRunnerAnimation from '../data/characters/zombie-runner/animation-profile.json';
 import zombieRunnerCharacter from '../data/characters/zombie-runner/character.json';
@@ -313,6 +324,8 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     zombieWalkerCharacter,
     zombieRunnerCharacter,
     zombieBruteCharacter,
+    zombieCrawlerCharacter,
+    zombieChargerCharacter,
     dummyCharacter,
   ]),
   animation: byId<AnimationProfile>([
@@ -330,6 +343,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     ripperAnimation,
     zombieAnimation,
     zombieRunnerAnimation,
+    zombieCrawlerAnimation,
     necroAnimation,
     shroudAnimation,
     vexorisAnimation,
@@ -392,6 +406,8 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     zombieWalkerMoveset,
     zombieRunnerMoveset,
     zombieBruteMoveset,
+    zombieCrawlerMoveset,
+    zombieChargerMoveset,
   ]),
   stats: byId<StatsProfile>([
     baseStats,
@@ -432,6 +448,8 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     zombieWalkerStats,
     zombieRunnerStats,
     zombieBruteStats,
+    zombieCrawlerStats,
+    zombieChargerStats,
     dummyStats,
   ]),
   effects: byId<EffectsProfile>([
@@ -473,6 +491,8 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     zombieWalkerEffects,
     zombieRunnerEffects,
     zombieBruteEffects,
+    zombieCrawlerEffects,
+    zombieChargerEffects,
   ]),
   audio: byId<AudioProfile>([
     defaultAudio,
@@ -510,6 +530,8 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     zombieWalkerAi,
     zombieRunnerAi,
     zombieBruteAi,
+    zombieCrawlerAi,
+    zombieChargerAi,
     infernoAi,
     rampageAi,
     goliathAi,

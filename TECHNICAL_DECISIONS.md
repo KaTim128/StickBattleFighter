@@ -2490,7 +2490,7 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: Zombie Survival is single player; online snapshots carry only the seat fighters, so 20+ zombies and bosses cannot be synchronised today.
 - Decision (proposed): new online mode `coop` (2 to 4 humans, one team). The server owns the `HordeDirector`; snapshots gain a compact, delta-coded zombie list that phones draw as non-simulating replicas; hits and deaths are decided on the server. Scaling, spawn weights, bosses and the new zombies are data. Full design and open owner questions: `docs/design/ZOMBIE_COOP_DESIGN.md`.
 - Alternatives: run the horde on every phone (rejected: it cannot agree on who is alive); lock-step simulation (rejected: the existing model is server-corrected prediction).
-- Status: PROPOSED. Nothing is implemented; four owner decisions are open (section 10 of the design).
+- Status: ACCEPTED (owner approved the four proposed defaults on 20/12/2026: revive rule, boss reuse with one new final boss, lower cap on weaker phones, Colosseum / Tokyo Streets / House first). Build in progress: pure rules and the Crawler and Charger exist; the online mode does not.
 
 ## TD-331: Graphics quality setting (owner 20/12/2026)
 - Context: the owner wants players to be able to turn on better, more 3D graphics on mobile and desktop.

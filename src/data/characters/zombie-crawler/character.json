@@ -1,0 +1,67 @@
+{
+  "id": "zombie-crawler",
+  "template": "base-stickman",
+  "displayName": "Crawler",
+  "description": "Half a zombie dragging itself along the ground, fast and low, clawing at ankles.",
+  "characterType": "summon",
+  "element": "none",
+  "combatStyle": "blade",
+  "profiles": {
+    "animation": "zombie-crawler-animation",
+    "moveset": "zombie-crawler-moveset",
+    "stats": "zombie-crawler-stats",
+    "effects": "zombie-crawler-effects",
+    "audio": "default-audio",
+    "ai": "zombie-crawler-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.5,
+      "neck": 0.08,
+      "headRadius": 0.16,
+      "upperArm": 0.28,
+      "foreArm": 0.26,
+      "thigh": 0.4,
+      "shin": 0.4
+    },
+    "colour": "#7d8a72",
+    "colourBack": "#5b6652",
+    "outline": "#1d2a17",
+    "limbWidthM": 0.075,
+    "outlineWidthM": 0.035,
+    "scale": 0.7
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": true,
+    "canUsePunchClash": true,
+    "staggersTargets": false,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": false,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": true
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Zombie Survival only."
+  },
+  "abilityKit": null
+}
