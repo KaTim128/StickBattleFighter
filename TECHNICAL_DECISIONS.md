@@ -2460,3 +2460,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: new immovable, non-climbable kinds `wrecked-truck`, `wrecked-car` and `collapsed-building` (`wreck-view.ts`, original code-drawn art, no assets). Vehicles draw along whichever axis is longer, so rotation cannot misplace wheels. The five edge ruins are solid props cut into pieces of at most 8 m, because the occlusion fader fades a whole prop and a 26 m ruin would otherwise ghost entirely. Collision is the prop footprint; the Ruined City no longer has interior walls. Throw-damage entries added (never thrown).
 - Alternatives: wall blocks with decoration (rejected: walls fade as a unit and cannot sort among actors); fixing `drawCar` for rotation (Tokyo Streets' cars are untouched).
 - Trade-offs: the ruin's silhouette is smaller than its collider in places (rubble heaps line the front and sides to read as a barrier). Status: ACCEPTED.
+
+## TD-325: Foliage drawn from leaves and branches (owner 20/12/2026)
+- Context: trees and bushes were overlapping green ellipses and the dead tree a pole with straight spokes.
+- Decision: `foliage.ts` draws pointed leaves (with midribs, lit from the upper left, a few yellowing) in clusters on boughs, bushes as dense leaf masses with stems and berries, and dead trees as a tapering trunk with roots, bark ridges, peeling bark and a knot, forking recursively into crooked limbs with snapped stubs and a few dry leaves. `prop-view.ts` and the collapsed-building shrub use it. Drawn once per prop; same collision as before.
+- Trade-offs: about 600 small polygons per tree (once, cached in the prop's Graphics); phone cost unmeasured. Status: ACCEPTED.

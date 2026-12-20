@@ -25,6 +25,15 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-20-real-foliage',
+    date: '20/12/2026',
+    title: 'Real leaves and properly dead trees',
+    items: [
+      'Trees and bushes are now made of hundreds of small pointed leaves instead of green blobs.',
+      'Dead trees are gnarled and bare: the trunk forks into crooked limbs and twigs, with snapped stubs, peeling bark, roots and a few dry leaves.',
+    ],
+  },
+  {
     id: '2026-12-20-ruined-city-wrecks',
     date: '20/12/2026',
     title: 'Ruined City: wrecked trucks and collapsed buildings',

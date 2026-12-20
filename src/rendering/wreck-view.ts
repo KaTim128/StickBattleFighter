@@ -1,4 +1,5 @@
 import type { Graphics } from 'pixi.js';
+import { shrub } from './foliage';
 import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
 import { iso } from './projection';
 import {
@@ -548,13 +549,7 @@ export function drawCollapsedBuilding(
       const by = y0 + 1.5 + r() * Math.max(0.1, d - 3);
       add(bx, by, () => {
         const c = iso(bx, by, 0.22);
-        for (const [dx, dy, rad, col] of [
-          [-0.25, 0.05, 0.3, 0x3f6a35],
-          [0.22, 0.02, 0.32, 0x55823f],
-          [0, -0.2, 0.34, 0x4a7a3a],
-          [0.05, 0.1, 0.22, 0x6c9448],
-        ] as const)
-          g.ellipse(c.x + dx, c.y - 0.3 + dy, rad, rad * 0.8).fill({ color: col, alpha: 0.96 });
+        shrub(g, c.x, c.y - 0.3, 0.9, r);
       });
     }
 

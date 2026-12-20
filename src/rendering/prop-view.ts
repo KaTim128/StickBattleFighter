@@ -6,6 +6,7 @@ import { drawBarrel } from './barrel-view';
 import { drawBookshelf } from './bookshelf-view';
 import { drawBrokenSlab } from './broken-slab';
 import { type CarState, carLook, drawCar, drawCarFire } from './car-view';
+import { drawBush, drawDeadTree, drawLeafyTree } from './foliage';
 import { drawHouseRug, drawInto } from './house-furniture';
 import { face, faceQuad, isoBlock, isoCylinder, isoRoundShadow, isoShadow, shade, withMaterial } from './iso-draw';
 import { ISO_T, iso } from './projection';
@@ -1169,64 +1170,14 @@ function drawKind(
     }
     // The house's pieces are drawn from the house's own art before this switch is reached.
     case 'tree':
-    case 'dead-tree': {
-      const dead = p.kind === 'dead-tree';
-      const r = texRng(5000 + Math.round(p.x * 7 + p.y * 13));
-      const bark = dead ? 0x4b4035 : 0x5a4328;
-      isoCylinder(g, 0, 0, 0, dead ? 0.2 : 0.26, h * 0.5, bark);
-      isoCylinder(g, 0, 0, h * 0.5, dead ? 0.13 : 0.18, h * 0.22, shade(bark, 0.94));
-      const crown = iso(0, 0, h * 0.72);
-      if (dead) {
-        // Bare, broken limbs.
-        for (let i = 0; i < 7; i++) {
-          const a = -Math.PI * 0.95 + (i / 6) * Math.PI * 0.9;
-          const len = 0.7 + r() * 0.9;
-          const mid = { x: crown.x + Math.cos(a) * len * 0.5, y: crown.y + Math.sin(a) * len * 0.7 - 0.2 };
-          const tip = { x: crown.x + Math.cos(a) * len, y: crown.y + Math.sin(a) * len * 0.9 - 0.15 - r() * 0.35 };
-          g.moveTo(crown.x, crown.y + 0.2)
-            .quadraticCurveTo(mid.x, mid.y, tip.x, tip.y)
-            .stroke({ width: 0.075 - i * 0.004, color: bark, cap: 'round' });
-          g.moveTo(mid.x, mid.y)
-            .lineTo(mid.x + (r() - 0.5) * 0.5, mid.y - 0.3 - r() * 0.2)
-            .stroke({ width: 0.03, color: bark, cap: 'round' });
-        }
-      } else {
-        // A broad canopy of overlapping leaf clumps: dark underneath, sunlit on the upper left, a few yellowing leaves.
-        const greens = [0x2f5a2d, 0x3d7036, 0x4f8442, 0x66a050];
-        for (let i = 0; i < 26; i++) {
-          const a = r() * Math.PI * 2;
-          const rad = Math.sqrt(r()) * 1.35;
-          const cx = crown.x + Math.cos(a) * rad;
-          const cy = crown.y + Math.sin(a) * rad * 0.62 - (1 - rad / 1.35) * 0.5;
-          const lit = Math.max(
-            0,
-            Math.min(
-              3,
-              Math.floor(((-Math.cos(a) * 0.6 - Math.sin(a) * 0.4) * 0.5 + 0.5) * 4 + r() * 0.8 - (rad / 1.35) * 0.3),
-            ),
-          );
-          const colour = r() < 0.08 ? 0x9a9a3c : greens[lit]!;
-          g.ellipse(cx, cy, 0.38 + r() * 0.22, 0.28 + r() * 0.16).fill(colour);
-          g.ellipse(cx, cy, 0.38, 0.28).stroke({ width: 0.012, color: 0x1d3a1c, alpha: 0.35 });
-        }
-      }
+      drawLeafyTree(g, h, 5000 + Math.round(p.x * 7 + p.y * 13));
       break;
-    }
-    case 'bush': {
-      const r = texRng(5200 + Math.round(p.x * 11 + p.y * 3));
-      const greens = [0x35602f, 0x477a38, 0x5a9145, 0x7a9a4a];
-      for (let i = 0; i < 16; i++) {
-        const q = iso((r() - 0.5) * w * 0.8, (r() - 0.5) * d * 0.8, 0.12 + r() * (h - 0.2));
-        g.ellipse(q.x, q.y, 0.22 + r() * 0.16, 0.16 + r() * 0.1).fill(greens[Math.floor(r() * greens.length)]!);
-      }
-      for (let i = 0; i < 7; i++) {
-        const q = iso((r() - 0.5) * w, (r() - 0.5) * d * 0.6, 0.05);
-        g.moveTo(q.x, q.y)
-          .lineTo(q.x + (r() - 0.5) * 0.12, q.y - 0.22 - r() * 0.2)
-          .stroke({ width: 0.02, color: 0x8a8a4a });
-      }
+    case 'dead-tree':
+      drawDeadTree(g, h, 5000 + Math.round(p.x * 7 + p.y * 13));
       break;
-    }
+    case 'bush':
+      drawBush(g, w, d, h, 5200 + Math.round(p.x * 11 + p.y * 3));
+      break;
     case 'overturned-car': {
       // Lying on its roof: the wheels point at the sky, the underside is rust and grime, the windows are smashed.
       const body = { colour: 0x6f5f4e, edge: 0.55 } as const;
