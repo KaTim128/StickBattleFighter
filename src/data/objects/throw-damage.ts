@@ -137,6 +137,7 @@ export const THROW_PROPS: Record<string, ThrowPropDef> = {
   'ruined-lamp': { category: 'big', base: 250, min: 200, max: 250 }, // Broken street lamp: bolted down, never thrown
   'fallen-lamp': { category: 'big', base: 250, min: 200, max: 250 }, // Fallen street lamp: never thrown
   'ruined-sign': { category: 'big', base: 250, min: 200, max: 250 }, // Broken signboard: never thrown
+  'wrecked-trailer': { category: 'big', base: 250, min: 200, max: 250 }, // Wrecked trailer, 4200 kg: never thrown
   'wrecked-truck': { category: 'big', base: 250, min: 200, max: 250 }, // Wrecked truck, 6500 kg: never thrown
   'wrecked-car': { category: 'big', base: 250, min: 200, max: 250 }, // Wrecked car, 1100 kg: never thrown
   'collapsed-building': { category: 'big', base: 250, min: 200, max: 250 }, // Collapsed building: never thrown

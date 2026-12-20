@@ -963,6 +963,19 @@ export const PROP_KINDS = {
     throwable: false,
     climbable: false,
   },
+  'wrecked-trailer': {
+    label: 'Wrecked trailer',
+    w: 8.6,
+    d: 2.6,
+    h: 3,
+    solid: true,
+    material: 'metal',
+    massKg: 4200,
+    durability: null,
+    movable: false,
+    throwable: false,
+    climbable: false, // scenery: only the designed platforms can be climbed
+  },
   'wrecked-truck': {
     label: 'Wrecked truck',
     w: 5.8,

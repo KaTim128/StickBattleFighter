@@ -34,6 +34,16 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-20-depth-look',
+    date: '20/12/2026',
+    title: '2.5D fighters, trailers and fairer see-through',
+    items: [
+      'Every fighter now has form shading, a pose shadow on the ground and rounded joints; Inferno has flowing, layered flame hair.',
+      'Ruined City trees have solid, tapering boughs, ivy on the trunk and a dead limb; the abandoned lorry bodies are now wrecked box trailers.',
+      'Platforms and furniture only turn see-through when they really cover a fighter; standing on one never fades it.',
+    ],
+  },
+  {
     id: '2026-12-20-ruined-streetscape',
     date: '20/12/2026',
     title: 'A more convincing ruined street',

@@ -2,6 +2,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { OCCLUDED_ALPHA, OcclusionFader } from '../../../src/rendering/occlusion-fader';
+import { iso } from '../../../src/rendering/projection';
 
 function box(x: number, y: number, w: number, h: number, z: number): Container {
   const c = new Container();
@@ -110,7 +111,6 @@ import {
   wallHides,
   wallOutline,
 } from '../../../src/rendering/occlusion-fader';
-import { iso } from '../../../src/rendering/projection';
 
 describe('wall fading from the real screen shape', () => {
   /** A 1.9 m stickman standing at (x, y) as drawn: a column of points from the feet up to the head (arms by the sides). */
@@ -244,5 +244,44 @@ describe('drawn body points on demand', () => {
     };
     expect(run({ x0: 4, y0: 9, x1: 16, y1: 9.3 })).toBe(0); // a wall north of him: behind
     expect(run({ x0: 10.5, y0: 10.5, x1: 11, y1: 11 })).toBeGreaterThan(0); // in front of him
+  });
+});
+
+describe('platforms and furniture fade only on real visual obstruction (owner, 20/12/2026)', () => {
+  const rect = { x0: 10, y0: 10, x1: 14, y1: 12 };
+  const settle = (
+    fader: OcclusionFader,
+    v: Container,
+    at: { x: number; y: number },
+    floorM: number,
+    pts: { x: number; y: number }[],
+  ) => {
+    for (let i = 0; i < 30; i++) fader.update([{ node: v, depth: () => v.zIndex, at, floorM, points: pts }], 0.05);
+  };
+
+  it('a fighter standing on a platform never makes it transparent', () => {
+    const fader = new OcclusionFader();
+    const slab = box(0, 0, 10, 10, 20);
+    fader.add(slab, undefined, undefined, { rect, topM: 0.7 });
+    const fighter = box(0, 0, 1, 2, 5);
+    // On top of it: inside its footprint, floor at its top, drawn over its top face.
+    settle(fader, fighter, { x: 12, y: 11 }, 0.7, [{ x: 5, y: 3 }]);
+    expect(slab.alpha).toBe(1);
+    // Beside it with the body clear of its outline: still solid.
+    settle(fader, fighter, { x: 9, y: 11 }, 0, [{ x: 500, y: 500 }]);
+    expect(slab.alpha).toBe(1);
+  });
+
+  it('fades when its drawn outline covers the fighter standing behind it, and returns when they walk clear', () => {
+    const fader = new OcclusionFader();
+    const slab = box(0, 0, 10, 10, 20);
+    fader.add(slab, undefined, undefined, { rect: { x0: 10, y0: 10, x1: 14, y1: 12 }, topM: 2 });
+    const fighter = box(0, 0, 1, 2, 5);
+    // A fighter one metre north-west of the slab, drawn straight under its raised face.
+    const behind = { x: 9.5, y: 9.5 };
+    settle(fader, fighter, behind, 0, [iso(12, 11, 1)]);
+    expect(slab.alpha).toBeCloseTo(OCCLUDED_ALPHA, 2);
+    settle(fader, fighter, behind, 0, [{ x: 500, y: 500 }]);
+    expect(slab.alpha).toBe(1);
   });
 });

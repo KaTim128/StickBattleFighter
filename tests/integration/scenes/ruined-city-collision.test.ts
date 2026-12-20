@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
 import { RUINED_CITY } from '../../../src/data/arenas/ruined-city';
+import { footprint, kindOf } from '../../../src/data/objects/props';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
@@ -81,4 +82,33 @@ describe('Ruined City collision and elevation', () => {
     },
     60_000,
   );
+
+  it('no fighter can walk into the footprint of any solid scenery prop (trailers, wrecks, lamps, signs, trees)', async () => {
+    const { intents, scene, scenes, run } = await setup();
+    const p = scene.playerFighter;
+    const solid = RUINED_CITY.props.filter((q) => {
+      const k = kindOf(q.kind);
+      return k.solid && k.movable === false && k.climbable === false;
+    });
+    const trapped: string[] = [];
+    for (const q of solid) {
+      const { w, d } = footprint(q);
+      const x0 = q.x - w / 2;
+      const x1 = q.x + w / 2;
+      const y0 = q.y - d / 2;
+      const y1 = q.y + d / 2;
+      // Walk in from the south side (the camera's side, where it would visibly clip).
+      const from = { x: q.x, y: y1 + 1.2 };
+      if (!(from.y < RUINED_CITY.heightM - 1)) continue;
+      p.placeAt(from);
+      run(0.1);
+      if (Math.abs(p.x - from.x) > 0.5 || Math.abs(p.y - from.y) > 0.5) continue; // the spot is taken by something else
+      run(1.2, () => intents.setMove('t', { x: 0, y: -1 }));
+      intents.setMove('t', { x: 0, y: 0 });
+      const inside = p.x > x0 + 0.05 && p.x < x1 - 0.05 && p.y > y0 + 0.05 && p.y < y1 - 0.05;
+      if (inside) trapped.push(`${q.kind} ${q.x},${q.y} -> ${p.x.toFixed(2)},${p.y.toFixed(2)}`);
+    }
+    expect(trapped).toEqual([]);
+    scenes.clear();
+  }, 240_000);
 });

@@ -734,3 +734,201 @@ export function drawRuinedSign(g: Graphics, w: number, h: number, seed: number):
   }
   tuft(g, rt, 0.8, r);
 }
+
+const TRAILER_PAINTS = [0xc8cdc9, 0x8fa5b4, 0x9db38f, 0xb9a98e];
+
+/**
+ * A wrecked box trailer (owner, 20/12/2026: a real truck trailer, not a generic container): corrugated, dented and rusting side panels with a faded stripe and
+ * a peeling logo, a caved and torn roof with the hoops showing, two rear doors (one hanging off its hinges, one buckled) on the end facing the camera, a bumper
+ * bar and dead tail lights, tandem axles of dual wheels (flat, half sunk or missing), mud flaps, landing legs and the bare kingpin plate at the front, overgrown.
+ * The footprint's long axis runs along x (or y when rotated); the doors are on the +a end. Origin = centre of the footprint on the floor.
+ */
+export function drawWreckedTrailer(g: Graphics, w: number, d: number, paint: number, seed: number): void {
+  withMaterial('metal', () => {
+    const r = seeded(seed);
+    const f = new Frame(g, w, d);
+    const L = f.alongX ? w : d;
+    const W = f.alongX ? d : w;
+    const hb = W / 2 - 0.12;
+    const a0 = -L / 2 + 0.05;
+    const a1 = L / 2 - 0.05;
+    const floorZ = 0.95;
+    const topZ = 2.85;
+    const body = shade(paint, 0.92);
+    const edgeB = W / 2;
+    const sideAt = f.side(hb);
+    const sideWheels = f.side(edgeB);
+    const endF = f.end(a1);
+
+    const sc = f.pt(0, 0, 0);
+    g.ellipse(sc.x, sc.y + 0.05, (L / 2) * 0.95, W * 0.4).fill({ color: 0x000000, alpha: 0.2 });
+
+    // Chassis: two I-beams, cross members, landing legs at the front, the kingpin plate.
+    f.box(a0, a1, -hb + 0.25, -hb + 0.45, 0.5, floorZ, 0x1c1a17, 0.4);
+    f.box(a0, a1, hb - 0.45, hb - 0.25, 0.5, floorZ, 0x1c1a17, 0.4);
+    for (let u = a0 + 0.6; u < a1; u += 1.5) f.box(u, u + 0.12, -hb + 0.3, hb - 0.3, 0.55, 0.72, 0x23201c, 0.4);
+    for (const b of [-hb + 0.45, hb - 0.55]) f.box(a0 + 0.7, a0 + 0.9, b, b + 0.12, 0, 0.9, 0x6b5d4a, 0.5); // landing legs
+    f.box(a0 + 0.6, a0 + 1.0, hb - 0.7, hb - 0.12, 0, 0.06, 0x2a2824, 0.4); // a sunk foot plate
+    f.box(a0, a0 + 0.9, -hb + 0.5, hb - 0.5, 0.88, 0.97, 0x3a352e, 0.4); // the kingpin plate, bare
+
+    // Tandem axles of dual wheels under the rear, then a lone spare near the middle.
+    const axles = [a1 - 1.15, a1 - 2.35, a1 - 3.55];
+    for (const [i, u] of axles.entries()) {
+      wheel(g, sideWheels, u, i !== 1 || r() < 0.5, i === 2 && r() < 0.35, r);
+      wheel(g, sideWheels, u + 0.04, true, i === 2 && r() < 0.5, r);
+    }
+
+    // The box.
+    f.box(a0, a1, -hb, hb, floorZ, topZ, body, 0.55);
+    // Corrugation: vertical ribs, a light and a dark line each.
+    for (let u = a0 + 0.2; u < a1 - 0.1; u += 0.32) {
+      const p0 = sideAt(u, floorZ + 0.1);
+      const p1 = sideAt(u, topZ - 0.1);
+      g.moveTo(p0.x, p0.y)
+        .lineTo(p1.x, p1.y)
+        .stroke({ width: 0.016, color: shade(body, 0.62), alpha: 0.75 });
+      g.moveTo(p0.x + 0.05, p0.y)
+        .lineTo(p1.x + 0.05, p1.y)
+        .stroke({ width: 0.01, color: shade(body, 1.25), alpha: 0.5 });
+    }
+    // Top and bottom rails, a faded stripe and a half-peeled logo panel.
+    faceQuad(g, sideAt, a0, topZ - 0.14, a1, topZ).fill(shade(body, 0.7));
+    faceQuad(g, sideAt, a0, floorZ, a1, floorZ + 0.14).fill(shade(body, 0.7));
+    faceQuad(g, sideAt, a0, 1.75, a1, 1.95).fill({ color: 0x8a2f26, alpha: 0.6 });
+    faceQuad(g, sideAt, a0 + 1.4, 2.05, a0 + 4.4, 2.6).fill({ color: 0xf0ece0, alpha: 0.55 });
+    for (let i = 0; i < 7; i++) {
+      const u = a0 + 1.6 + i * 0.4;
+      faceQuad(g, sideAt, u, 2.2 + (i % 2) * 0.08, u + 0.22, 2.42).fill({ color: 0x7a2f26, alpha: 0.5 });
+    }
+    // The panel's torn corner: bare, rusted steel where the paint came away.
+    f.poly(
+      [
+        sideAt(a0 + 3.4, 2.08),
+        sideAt(a0 + 4.4, 2.08),
+        sideAt(a0 + 4.4, 2.58),
+        sideAt(a0 + 3.9, 2.5),
+        sideAt(a0 + 3.6, 2.3),
+      ],
+      RUST,
+      0.55,
+    );
+    // Big dents and rust streaks, a long scrape.
+    for (let i = 0; i < 6; i++) {
+      const u = a0 + 0.5 + r() * (L - 1.6);
+      const v = floorZ + 0.3 + r() * 1.2;
+      f.poly(
+        [sideAt(u, v), sideAt(u + 0.5, v + 0.05), sideAt(u + 0.42, v + 0.4), sideAt(u + 0.04, v + 0.3)],
+        0x000000,
+        0.2,
+      );
+    }
+    for (let i = 0; i < 14; i++) {
+      const u = a0 + 0.3 + r() * (L - 0.6);
+      const p0 = sideAt(u, topZ - 0.15);
+      const p1 = sideAt(u + (r() - 0.5) * 0.05, topZ - 0.5 - r() * 1.0);
+      g.moveTo(p0.x, p0.y)
+        .lineTo(p1.x, p1.y)
+        .stroke({ width: 0.02 + r() * 0.03, color: RUST, alpha: 0.45 });
+    }
+
+    // The roof: caved over the middle, a torn opening with hoops showing.
+    const roofTop = f.pt;
+    f.poly(
+      [roofTop(a0, -hb, topZ), roofTop(a1, -hb, topZ), roofTop(a1, hb, topZ), roofTop(a0, hb, topZ)],
+      shade(body, 1.08),
+    );
+    const m0 = a0 + L * 0.3;
+    const m1 = a0 + L * 0.62;
+    f.poly(
+      [
+        roofTop(m0, -hb + 0.2, topZ),
+        roofTop(m1, -hb + 0.1, topZ),
+        roofTop(m1 - 0.2, hb - 0.2, topZ - 0.3),
+        roofTop(m0 + 0.1, hb - 0.15, topZ - 0.35),
+      ],
+      0x0b0a09,
+      0.92,
+    );
+    for (let u = m0 + 0.35; u < m1 - 0.1; u += 0.5) {
+      const p0 = roofTop(u, -hb + 0.15, topZ - 0.02);
+      const p1 = roofTop(u - 0.05, hb - 0.2, topZ - 0.3);
+      g.moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).stroke({ width: 0.035, color: 0x6a4a34, alpha: 0.95 });
+    }
+    const flap = [
+      roofTop(m1 - 0.05, -hb + 0.1, topZ),
+      roofTop(m1 + 0.5, -hb + 0.3, topZ + 0.25),
+      roofTop(m1 + 0.4, hb - 0.4, topZ + 0.1),
+      roofTop(m1 - 0.1, hb - 0.2, topZ - 0.15),
+    ];
+    f.poly(flap, shade(body, 1.2), 0.95);
+    for (let u = a0 + 0.4; u < a1; u += 0.9) {
+      const p0 = roofTop(u, -hb, topZ);
+      const p1 = roofTop(u, hb, topZ);
+      g.moveTo(p0.x, p0.y)
+        .lineTo(p1.x, p1.y)
+        .stroke({ width: 0.012, color: shade(body, 0.7), alpha: 0.5 });
+    }
+
+    // The rear end with its doors, facing the camera.
+    faceQuad(g, endF, -hb, floorZ, hb, topZ).fill(shade(body, 0.8));
+    faceQuad(g, endF, -hb + 0.04, floorZ + 0.12, 0.02, topZ - 0.12).fill(shade(body, 0.95)); // the closed leaf, buckled
+    faceQuad(g, endF, 0.04, floorZ + 0.12, hb - 0.04, topZ - 0.12).fill(0x0a0908); // the open side: dark inside
+    // Crates inside and a bar of light through the roof tear.
+    faceQuad(g, endF, 0.25, floorZ + 0.12, 0.9, floorZ + 0.75).fill({ color: 0x6a5a3e, alpha: 0.9 });
+    faceQuad(g, endF, 0.55, floorZ + 0.75, 0.95, floorZ + 1.15).fill({ color: 0x594b33, alpha: 0.9 });
+    for (const u of [-hb * 0.7, -hb * 0.35]) {
+      const p0 = endF(u, floorZ + 0.15);
+      const p1 = endF(u, topZ - 0.15);
+      g.moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).stroke({ width: 0.03, color: 0x8a8d90, alpha: 0.9 }); // locking bars
+    }
+    // The other door swung wide off its hinges: a slab out in front, dented, hanging at an angle.
+    const hinge = hb;
+    f.poly(
+      [
+        f.pt(a1, hinge, floorZ + 0.12),
+        f.pt(a1 + 0.35, hinge + 0.3, floorZ + 0.05),
+        f.pt(a1 + 0.35, hinge + 0.3, topZ - 0.3),
+        f.pt(a1, hinge, topZ - 0.12),
+      ],
+      shade(body, 1.05),
+    );
+    f.poly(
+      [
+        f.pt(a1 + 0.05, hinge + 0.05, floorZ + 0.4),
+        f.pt(a1 + 0.3, hinge + 0.27, floorZ + 0.35),
+        f.pt(a1 + 0.3, hinge + 0.27, floorZ + 0.9),
+        f.pt(a1 + 0.05, hinge + 0.05, floorZ + 0.95),
+      ],
+      0x000000,
+      0.25,
+    );
+    // Bumper bar, tail lights, a plate.
+    f.box(a1 - 0.05, a1 + 0.14, -hb, hb, 0.5, 0.72, 0x45433f, 0.5);
+    faceQuad(g, endF, -hb + 0.05, 0.78, -hb + 0.3, 0.98).fill(0x6a1a14);
+    faceQuad(g, endF, hb - 0.3, 0.78, hb - 0.05, 0.98).fill(0x2a0e0c);
+    faceQuad(g, endF, -0.3, 0.78, 0.2, 0.95).fill(0xcfc9b0);
+    // Mud flaps behind the wheels.
+    for (const u of axles) faceQuad(g, sideWheels, u + 0.5, 0.15, u + 0.52, 0.55).fill(0x1c1b19);
+    // Hanging cables and hoses between the cab-end legs.
+    const c0 = sideAt(a0 + 0.2, floorZ);
+    g.moveTo(c0.x, c0.y)
+      .bezierCurveTo(c0.x - 0.2, c0.y + 0.5, c0.x - 0.1, c0.y + 0.7, c0.x - 0.3, c0.y + 0.85)
+      .stroke({ width: 0.025, color: 0x151515 });
+
+    // The ground: oil, moss and vines, grass round the wheels, debris.
+    mossPatch(g, sideAt, a0 + L * 0.25, floorZ + 0.05, 0.9, r);
+    mossPatch(g, sideAt, a0 + L * 0.7, floorZ + 0.05, 0.7, r);
+    for (let i = 0; i < 4; i++) vineHang(g, sideAt, a0 + 0.6 + r() * (L - 1.2), topZ, 0.8 + r() * 1.1, r);
+    for (let i = 0; i < 16; i++) tuft(g, f.pt(a0 + r() * L, edgeB - 0.05 + r() * 0.12, 0), 0.7 + r() * 0.6, r);
+    for (let i = 0; i < 4; i++) {
+      const c = f.pt(a0 + 0.6 + r() * (L - 1.2), -hb + r() * (W - 0.4), topZ);
+      shrub(g, c.x, c.y - 0.1, 0.5, r);
+    }
+    for (let i = 0; i < 7; i++) {
+      const q = f.pt(a1 + 0.2 + r() * 0.9, -hb + r() * W, 0);
+      chip(g, (u, v) => ({ x: q.x + u * 0.5, y: q.y + v * 0.3 }), 0, 0, 0.06 + r() * 0.08, r);
+    }
+  });
+}
+
+export { TRAILER_PAINTS };

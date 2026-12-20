@@ -16,7 +16,9 @@ import {
   drawFallenLamp,
   drawRuinedLamp,
   drawRuinedSign,
+  drawWreckedTrailer,
   drawWreckedVehicle,
+  TRAILER_PAINTS,
 } from './wreck-view';
 
 /**
@@ -1226,6 +1228,15 @@ function drawKind(
       break;
     case 'ruined-sign':
       drawRuinedSign(g, w, h, 6000 + Math.round(p.x * 5 + p.y * 3));
+      break;
+    case 'wrecked-trailer':
+      drawWreckedTrailer(
+        g,
+        w,
+        d,
+        p.tint ?? TRAILER_PAINTS[Math.abs(Math.round(p.x * 3 + p.y)) % TRAILER_PAINTS.length]!,
+        6100 + Math.round(p.x * 3 + p.y * 7),
+      );
       break;
     case 'collapsed-building':
       drawCollapsedBuilding(g, x0, y0, x1, y1, h, 5700 + Math.round(p.x * 3 + p.y * 5));

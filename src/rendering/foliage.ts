@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import { isoCylinder, shade } from './iso-draw';
 import { iso } from './projection';
-import { seeded } from './ruined-detail';
+import { growVine, seeded } from './ruined-detail';
 
 /**
  * Trees, dead trees and bushes drawn from real leaves and branches (owner, 20/12/2026: "real leaves, not green oval shapes; wilted trees must look wilted").
@@ -85,13 +85,37 @@ function limb(
     const nx = px + Math.cos(a) * l;
     const ny = py + Math.sin(a) * l * 0.85;
     const w0 = width * (1 - (i / parts) * 0.35);
-    g.moveTo(px, py)
-      .lineTo(nx, ny)
-      .stroke({ width: w0 * 1.25, color: shade(bark, 0.55), cap: 'round' });
-    g.moveTo(px, py).lineTo(nx, ny).stroke({ width: w0, color: bark, cap: 'round' });
-    g.moveTo(px - w0 * 0.18, py)
-      .lineTo(nx - w0 * 0.18, ny)
-      .stroke({ width: Math.max(0.006, w0 * 0.22), color: shade(bark, 1.5), alpha: 0.55, cap: 'round' });
+    // A solid, tapering piece of limb: a polygon wider at the root than at the far end, dark on its lower side and lit along the top, so it reads as round.
+    const w1 = width * (1 - ((i + 1) / parts) * 0.35);
+    const dx = nx - px;
+    const dy = ny - py;
+    const ln = Math.hypot(dx, dy) || 1;
+    const ox = -dy / ln;
+    const oy = dx / ln;
+    g.poly([
+      px + ox * w0 * 0.62,
+      py + oy * w0 * 0.62,
+      nx + ox * w1 * 0.62,
+      ny + oy * w1 * 0.62,
+      nx - ox * w1 * 0.62,
+      ny - oy * w1 * 0.62,
+      px - ox * w0 * 0.62,
+      py - oy * w0 * 0.62,
+    ]).fill(shade(bark, 0.55));
+    g.circle(px, py, w0 * 0.62).fill(shade(bark, 0.55));
+    g.poly([
+      px + ox * w0 * 0.5,
+      py + oy * w0 * 0.5,
+      nx + ox * w1 * 0.5,
+      ny + oy * w1 * 0.5,
+      nx - ox * w1 * 0.1,
+      ny - oy * w1 * 0.1,
+      px - ox * w0 * 0.1,
+      py - oy * w0 * 0.1,
+    ]).fill(bark);
+    g.moveTo(px - ox * w0 * 0.28, py - oy * w0 * 0.28)
+      .lineTo(nx - ox * w1 * 0.28, ny - oy * w1 * 0.28)
+      .stroke({ width: Math.max(0.006, w0 * 0.2), color: shade(bark, 1.5), alpha: 0.5, cap: 'round' });
     px = nx;
     py = ny;
   }
@@ -210,8 +234,12 @@ export function drawLeafyTree(g: Graphics, h: number, seed: number): void {
   const n = 4;
   for (let i = 0; i < n; i++) {
     const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.72 + (r() - 0.5) * 0.3;
-    limb(g, r, fork.x, fork.y + 0.04, a, 0.8 + r() * 0.35, 0.13, 2, bark, tips, 0.9);
+    // One bough has died: bare, its leaves gone.
+    limb(g, r, fork.x, fork.y + 0.04, a, 0.8 + r() * 0.35, 0.13, 2, bark, i === 0 ? [] : tips, 0.9);
   }
+  // Ivy has crept up the trunk, wrapping it and hanging off the boughs.
+  for (let i = 0; i < 2; i++)
+    growVine(g, (u, v) => ({ x: u, y: -v }), (i ? 0.1 : -0.11) + fork.x * 0, 0.05, h * 0.42, 1, r, 0.03, 1);
   const crown = { x: fork.x, y: fork.y - 0.7 };
   leafMass(g, crown.x, crown.y + 0.25, 1.35, 0.68, 150, 0.27, r, 0.02);
   for (const t of tips) leafMass(g, t.x, t.y - 0.02, 0.5, 0.36, 46, 0.25, r);

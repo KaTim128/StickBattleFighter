@@ -118,7 +118,8 @@ export class OcclusionFader {
       depth: () => node.zIndex,
       ...(rect ? { rect, outline: wallOutline(rect, wallHeightM ?? TALL_WALL_M) } : {}),
       ...(wallHeightM !== undefined ? { wallHeightM } : {}),
-      ...(furniture ? { furniture } : {}),
+      // Furniture, platforms and big props are judged exactly like walls (owner, 20/12/2026): they fade only when their drawn outline really covers the figure.
+      ...(furniture ? { furniture, outline: wallOutline(furniture.rect, furniture.topM) } : {}),
     });
     if (occludedAlpha !== undefined) this.own.set(node, occludedAlpha);
   }
@@ -218,6 +219,9 @@ export function furnitureHides(
   floorM: number,
 ): boolean {
   if (floorM >= f.topM - 0.15) return false;
+  // Standing on or inside the footprint is never being hidden by it.
+  if (at.x > f.rect.x0 - 0.05 && at.x < f.rect.x1 + 0.05 && at.y > f.rect.y0 - 0.05 && at.y < f.rect.y1 + 0.05)
+    return false;
   const R = 0.45; // about a body's half width
   const lo = Math.max(f.rect.x0 - R - at.x, f.rect.y0 - R - at.y);
   const hi = Math.min(f.rect.x1 + R - at.x, f.rect.y1 + R - at.y);

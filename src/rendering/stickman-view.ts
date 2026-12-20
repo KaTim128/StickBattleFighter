@@ -4,6 +4,7 @@ import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
 import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
+import { castPoseShadow, drawVolume } from './body-volume';
 import { wipe } from './graphics-wipe';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
@@ -495,6 +496,16 @@ export class StickmanView {
         .stroke({ color: colour, width: strong ? 0.07 : 0.055, alpha: (strong ? 0.95 : 0.8) * shrink });
     }
 
+    // The pose itself falls on the floor (2.5D): fainter the higher the figure is.
+    if (!blob)
+      castPoseShadow(
+        this.shadow,
+        s,
+        facing,
+        this.look.limbWidthM,
+        Math.max(0, heightM - this.floorM) / this.size,
+        0.3 * shrink,
+      );
     this.drawAura();
     // A spin shows as the body turning edge-on and round again (the figure's width follows the cosine of the turn).
     this.figure.scale.x = facing * spinWidth(this.spinAngle);
@@ -709,6 +720,7 @@ export class StickmanView {
       drawPart(limbs[4]!, 4);
       if (flame > 0.01) drawHead();
     }
+    if (!fiery && !bony && flame < 0.01) drawVolume(g, s, facing, w, this.bones.headRadius);
     if (fiery && flame < 0.5) this.bodyTongues(s, t, w);
     this.drawStatus(s, t);
     if (this.legTrap > 0.01) this.drawLegTrap(s, this.legTrap);
