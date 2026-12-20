@@ -131,7 +131,8 @@ export class PunchClash {
     }
   }
 
-  update(dtS: number): ClashStep {
+  /** `pace` < 1 slows the exchange (slow motion): the same mash window, fewer and slower beats. */
+  update(dtS: number, pace = 1): ClashStep {
     if (this.phase === 'done') return { exchanges: 0, result: null };
     this.t += dtS;
     if (this.phase === 'intro') {
@@ -161,7 +162,7 @@ export class PunchClash {
     const exRate = this.final
       ? CLASH.exchangeRateFinal
       : CLASH.exchangeRateStart + (CLASH.exchangeRateEnd - CLASH.exchangeRateStart) * k;
-    this.exchangeAcc += exRate * dtS;
+    this.exchangeAcc += exRate * pace * dtS;
     let exchanges = 0;
     while (this.exchangeAcc >= 1) {
       this.exchangeAcc -= 1;

@@ -2436,3 +2436,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: a data-driven `ruined-city` layout (`src/data/arenas/ruined-city.ts`) drawn by a themed view (`ruined-city-view.ts`, `look.ruinedCity`) following the Tokyo Streets pattern; six new data-driven prop kinds; the deck is ordinary `platform` props at 0.35 m steps, so the existing hop mechanics apply. A daytime `ruined-day` ambience was added.
 - Alternatives: a ramp with new walkable-height physics (rejected: engine change for one arena); zombies spawning on the deck (rejected: summons have no height).
 - Trade-offs: zombies cannot climb, so the deck is fought from its street edge; railings are decoration. Not offered online (no protocol change). Status: ACCEPTED.
+
+## TD-321: Match-wide clash controller and scene slow motion (owner 20/12/2026)
+- Context: the Punch Clash only ever involved the player's fighter and its main opponent, paused the rest of the scene and had no slow motion.
+- Decision: `SceneClash` is the match's single clash controller (per-pair triggers, one active pair, shared reset and cooldown). Slow motion scales the scene's simulation step (so cooldowns and stuns slow together and stay consistent) and the animation/particle step, but not the clash's own clock, the camera or shake; the exchange cadence is multiplied by the scale. Presentation-only otherwise: no protocol change.
+- Alternatives: slowing only presentation (rejected: the simulation would run ahead of what is shown); slowing the mash window too (rejected: a clash would last 8 s or more).
+- Trade-offs: online play has no clash, so synchronising one is a separate feature. Status: ACCEPTED.

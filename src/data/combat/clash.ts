@@ -37,6 +37,21 @@ export const CLASH = {
   /** Hold the cinematic framing this long after the finish before gliding back. */
   outroS: 0.6,
 
+  // ---- Slow motion (owner, 20/12/2026): the whole scene (every fighter, minion, particle and animation) runs at this fraction of normal speed while a clash
+  // plays. The clash's own mash window stays in real time, so the fight is as long and as fair as before; only the look slows. Each scale eases in and out.
+  slowMo: {
+    introScale: 0.6,
+    mashScale: 0.5,
+    finalScale: 0.32,
+    /** The decisive blow and the moment after it. */
+    finishScale: 0.28,
+    /** How fast the scale closes on a slower target, and how fast it recovers (per second). */
+    easeInPerS: 7,
+    easeOutPerS: 3,
+  },
+  /** A tiny freeze on each head-on collision (an impact frame), seconds. */
+  beatHitstopS: 0.025,
+
   // ---- Finisher, scaled by the power gap (0 = barely won, 1 = total domination).
   finishDamage: { min: 80, max: 260 },
   finishKnockbackMps: { min: 7, max: 13 },

@@ -9,12 +9,14 @@ import type { FighterEntity } from './fighter-entity';
 export interface ClashHost {
   readonly player: FighterEntity;
   readonly opponent: FighterEntity;
-  /** The opponent's mashing speed, presses per second (from its data). */
-  readonly opponentMashRate: number;
-  /** How strongly the player's fighter wins a clash (strength, weight and martial art): every mash press counts this much. */
-  readonly playerClashFactor: () => number;
-  /** The player side's mashing speed when the AI plays it (a watched battle), else null. */
-  readonly playerAiMashRate: () => number | null;
+  /** A fighter's mashing speed when the AI mashes for it, presses per second (its data, clash strength and the difficulty). */
+  mashRateOf(f: FighterEntity): number;
+  /** How strongly this fighter wins a clash (strength, weight and martial art): every mash press counts this much. */
+  clashFactorOf(f: FighterEntity): number;
+  /** Does a person mash for this fighter (the player, outside a watched battle)? Everyone else is mashed for by the AI. */
+  isMashedByPlayer(f: FighterEntity): boolean;
+  /** May this fighter clash at all (a real fighter, not a minion or a zombie)? */
+  canClash(f: FighterEntity): boolean;
   random(): number;
   /** Mash presses the player made this step (Button 1 taps). */
   takeMashPresses(): number;
@@ -82,18 +84,34 @@ export interface ClashBanner {
 /** Phase lengths the finisher clip is played over. */
 const FINISHER_TIMING = { windupS: 0.17, activeS: 0.1, recoveryS: 0.34 } as const;
 
+/** The two fighters of the one clash that is running: side 'a' is the player when they are in it. */
+export interface ClashPair {
+  readonly a: FighterEntity;
+  readonly b: FighterEntity;
+}
+
+/**
+ * The match's one clash controller (owner, 20/12/2026): any two opposing fighters can clash (the player's pair or two AI fighters in a team battle), but
+ * only ONE clash runs at a time across the whole match. While it runs, no other pair can start one, their exchange streaks reset when it ends and they
+ * must build a fresh exchange (the shared cooldown), so two clashes never overlap and no fighter is ever in two.
+ */
 export class SceneClash {
-  readonly trigger = new ClashTrigger();
   clash: PunchClash | null = null;
+  pair: ClashPair | null = null;
   beat: ClashBeat | null = null;
   banner: ClashBanner | null = null;
   lastResult: ClashResult | null = null;
+  /** Every opposing pair's exchange so far (each with its own sustained-exchange count). */
+  private readonly watches: { a: FighterEntity; b: FighterEntity; trigger: ClashTrigger }[] = [];
   private beats = 0;
   private outroS = 0;
+  /** The whole scene's speed while a clash plays (1 = normal): eased, never jumped. */
+  private scale = 1;
   private focusAt: { x: number; y: number } = { x: 0, y: 0 };
   private lastShortSideM: number = CLASH.cameraStartShortSideM;
-  /** Where each fighter is held during the clash. */
+  /** Where each fighter is held during the clash, and where each came from (they glide in). */
   private spots: { a: { x: number; y: number }; b: { x: number; y: number } } | null = null;
+  private from: { a: { x: number; y: number }; b: { x: number; y: number } } | null = null;
 
   constructor(private readonly host: ClashHost) {}
 
@@ -101,25 +119,60 @@ export class SceneClash {
     return this.clash !== null;
   }
 
-  /** A melee contact (hit or block) — feeds the trigger. */
-  contact(by: FighterEntity, timeS: number): void {
-    if (this.clash) return;
-    this.trigger.record(by === this.host.player ? 'a' : 'b', timeS);
+  /** The whole scene's time scale now (1 normally; lower while a clash plays, easing back afterwards). */
+  get timeScale(): number {
+    return this.scale;
   }
 
-  /** Check the trigger; start a clash if the exchange has been sustained. */
+  /** Is this fighter locked in the running clash (the scene must not move or act for it)? */
+  holds(f: FighterEntity): boolean {
+    return this.pair !== null && (this.pair.a === f || this.pair.b === f);
+  }
+
+  /** Which side of the running clash this fighter is on. */
+  sideOf(f: FighterEntity): ClashSide | null {
+    if (!this.pair) return null;
+    return this.pair.a === f ? 'a' : this.pair.b === f ? 'b' : null;
+  }
+
+  /** A melee contact (hit or block) by `by` on `victim`: feeds that pair's own trigger. */
+  contact(by: FighterEntity, victim: FighterEntity, timeS: number): void {
+    if (this.clash || by === victim || !this.host.canClash(by) || !this.host.canClash(victim)) return;
+    let w = this.watches.find((x) => (x.a === by && x.b === victim) || (x.a === victim && x.b === by));
+    if (!w) {
+      // The player's fighter is always side 'a'; otherwise the first to strike.
+      const [a, b] = victim === this.host.player ? [victim, by] : [by, victim];
+      w = { a, b, trigger: new ClashTrigger() };
+      this.watches.push(w);
+    }
+    w.trigger.record(w.a === by ? 'a' : 'b', timeS);
+  }
+
+  /** Check every pair's trigger; start the first ready clash (and only if none is running). */
   maybeStart(timeS: number): boolean {
-    const { player: a, opponent: b } = this.host;
-    if (this.clash || !this.eligible(a) || !this.eligible(b)) return false;
-    if (!this.trigger.ready(timeS, Math.hypot(a.x - b.x, a.y - b.y))) return false;
-    this.start();
-    return true;
+    if (this.clash) return false;
+    for (let i = this.watches.length - 1; i >= 0; i--) {
+      const w = this.watches[i]!;
+      if (w.a.combatant.isKo || w.b.combatant.isKo) this.watches.splice(i, 1);
+    }
+    for (const w of this.watches) {
+      if (!this.eligible(w.a) || !this.eligible(w.b)) continue;
+      if (!w.trigger.ready(timeS, Math.hypot(w.a.x - w.b.x, w.a.y - w.b.y))) continue;
+      this.start(w.a, w.b);
+      return true;
+    }
+    return false;
   }
 
-  /** Start a clash now (also the Practice/test entry point). */
-  start(): void {
-    const { player: a, opponent: b } = this.host;
-    this.clash = new PunchClash(this.host.opponentMashRate, () => this.host.random(), this.host.playerAiMashRate());
+  /** Start a clash now between two fighters (default: the player and the opponent; also the Practice/test entry point). Ignored while one is running. */
+  start(a: FighterEntity = this.host.player, b: FighterEntity = this.host.opponent): void {
+    if (this.clash) return;
+    this.pair = { a, b };
+    this.clash = new PunchClash(
+      this.host.mashRateOf(b),
+      () => this.host.random(),
+      this.host.isMashedByPlayer(a) ? null : this.host.mashRateOf(a),
+    );
     this.beats = 0;
     this.beat = null;
     this.banner = null;
@@ -134,6 +187,7 @@ export class SceneClash {
       a: { x: mid.x - across.x * half, y: mid.y - across.y * half },
       b: { x: mid.x + across.x * half, y: mid.y + across.y * half },
     };
+    this.from = { a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y } };
     a.faceToward(this.spots.b.x - this.spots.a.x, this.spots.b.y - this.spots.a.y);
     b.faceToward(this.spots.a.x - this.spots.b.x, this.spots.a.y - this.spots.b.y);
     for (const f of [a, b]) {
@@ -145,39 +199,69 @@ export class SceneClash {
     this.host.shake(0.3, 0.04);
   }
 
-  /** One fixed step while a clash runs. Returns true while it owns the fighters. */
+  /** True if any pair's sustained exchange would start a clash now at this distance (tests and the cooldown check). */
+  ready(timeS: number, distanceM: number): boolean {
+    return this.watches.some((w) => w.trigger.ready(timeS, distanceM));
+  }
+
+  /** The clash ended (or was cut short): every pair forgets its streak and the shared cooldown starts. */
+  private ended(timeS: number): void {
+    for (const w of this.watches) w.trigger.ended(timeS);
+    this.clash = null;
+    this.pair = null;
+    this.spots = null;
+    this.from = null;
+  }
+
+  /** Where the scene's speed should be heading right now. */
+  private targetScale(): number {
+    const m = CLASH.slowMo;
+    const c = this.clash;
+    if (c) return c.phase === 'intro' ? m.introScale : c.final ? m.finalScale : m.mashScale;
+    return this.outroS > 0 ? m.finishScale : 1;
+  }
+
+  /**
+   * One step of REAL time (the clash and its slow motion run on the wall clock, so the mash window is as long as ever; the scene's own steps are scaled by
+   * `timeScale`). Returns true while the clash owns its two fighters.
+   */
   step(stepS: number, timeS: number): boolean {
     if (this.banner) this.banner.ageS += stepS;
     if (this.banner && this.banner.ageS > 1.6) this.banner = null;
     if (this.beat) this.beat.t += stepS;
-    if (!this.clash) {
-      this.outroS = Math.max(0, this.outroS - stepS);
-      return false;
-    }
-    const { player: a, opponent: b } = this.host;
+    if (!this.clash) this.outroS = Math.max(0, this.outroS - stepS);
+    const target = this.targetScale();
+    const rate = target < this.scale ? CLASH.slowMo.easeInPerS : CLASH.slowMo.easeOutPerS;
+    this.scale += (target - this.scale) * Math.min(1, rate * stepS);
+    if (Math.abs(this.scale - target) < 0.005) this.scale = target;
+    const pair = this.pair;
+    if (!this.clash || !pair) return false;
+    const { a, b } = pair;
     if (a.combatant.isKo || b.combatant.isKo) {
       // Someone burned out mid-clash: end it with no finisher.
-      this.clash = null;
-      this.spots = null;
-      this.trigger.ended(timeS);
+      this.ended(timeS);
       for (const f of [a, b]) f.combatant.clearInvulnerability();
       return false;
     }
-    // Hold both fighters on their spots.
-    if (this.spots) {
-      for (const [f, at] of [
-        [a, this.spots.a],
-        [b, this.spots.b],
+    // Hold both fighters on their spots: they glide in over the lock-up (never snapping), then stay put.
+    if (this.spots && this.from) {
+      const k = this.clash.phase === 'intro' ? Math.min(1, this.clash.t / CLASH.introS) : 1;
+      const ease = k * k * (3 - 2 * k);
+      for (const [f, at, was] of [
+        [a, this.spots.a, this.from.a],
+        [b, this.spots.b, this.from.b],
       ] as const) {
-        f.body?.setTranslation(at, true);
+        f.body?.setTranslation({ x: was.x + (at.x - was.x) * ease, y: was.y + (at.y - was.y) * ease }, true);
         f.body?.setLinvel({ x: 0, y: 0 }, true);
       }
     }
-    const presses = this.host.takeMashPresses();
-    const weight = this.host.playerClashFactor();
-    for (let i = 0; i < presses; i++) this.clash.press('a', weight);
-    const out = this.clash.update(stepS);
-    const interval = 1 / this.rate();
+    if (this.host.isMashedByPlayer(a)) {
+      const presses = this.host.takeMashPresses();
+      const weight = this.host.clashFactorOf(a);
+      for (let i = 0; i < presses; i++) this.clash.press('a', weight);
+    }
+    const out = this.clash.update(stepS, this.scale);
+    const interval = 1 / (this.rate() * this.scale);
     for (let i = 0; i < out.exchanges; i++) this.exchange(interval);
     if (out.result) this.finish(out.result, timeS);
     return true;
@@ -237,7 +321,8 @@ export class SceneClash {
   private exchange(intervalS: number): void {
     const c = this.clash;
     if (!c) return;
-    const { player: a, opponent: b } = this.host;
+    if (!this.pair) return;
+    const { a, b } = this.pair;
     this.beats++;
     const by: ClashSide | 'both' = this.beats % 4 === 0 ? 'both' : this.beats % 2 === 0 ? 'a' : 'b';
     this.beat = { by, t: 0, intervalS, index: this.beats };
@@ -270,14 +355,14 @@ export class SceneClash {
     else if (this.beats % 3 === 0) this.host.characterSound(striker, 'lightPunch', gain);
     else this.host.characterSound(defender, 'block', gain);
     this.host.shake(0.07 + 0.16 * i, by === 'both' ? 0.01 + 0.015 * i : 0);
+    if (by === 'both') this.host.hitstop(CLASH.beatHitstopS); // an impact frame where the fists meet
   }
 
   private finish(result: ClashResult, timeS: number): void {
-    const { player: a, opponent: b } = this.host;
-    this.clash = null;
-    this.spots = null;
+    if (!this.pair) return;
+    const { a, b } = this.pair;
     this.lastResult = result;
-    this.trigger.ended(timeS);
+    this.ended(timeS);
     this.outroS = CLASH.outroS;
     for (const f of [a, b]) f.combatant.clearInvulnerability();
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };

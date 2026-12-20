@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-20-clash-slow-motion',
+    date: '20/12/2026',
+    title: 'Clashes in slow motion',
+    items: [
+      'Punch Clashes now play in slow motion across the whole arena, then ease back to normal speed.',
+      'Only one clash can run at a time, even in team battles where any two opposing fighters can clash.',
+      'Fighters glide into the lock-up face to face instead of snapping into place.',
+    ],
+  },
+  {
     id: '2026-12-20-ruined-city',
     date: '20/12/2026',
     title: 'Ruined City: new Zombie Survival arena',

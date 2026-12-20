@@ -780,15 +780,16 @@ export class FightArenaScene implements ArenaScene {
       get opponent() {
         return scene.dummyFighter;
       },
-      get opponentMashRate() {
-        const d = scene.dummyFighter.def;
-        return d.ai.clashMashRate * clashFactor(d) * scene.difficulty.clashMash;
+      mashRateOf: (f) => {
+        const d = f.def;
+        // The difficulty only ever strengthens the foes of the player's side.
+        return (
+          d.ai.clashMashRate * clashFactor(d) * (f.team === this.playerFighter.team ? 1 : this.difficulty.clashMash)
+        );
       },
-      playerClashFactor: () => clashFactor(this.playerFighter.def),
-      playerAiMashRate: () => {
-        const d = this.playerFighter.def;
-        return this.match?.spectate ? d.ai.clashMashRate * clashFactor(d) : null;
-      },
+      clashFactorOf: (f) => clashFactor(f.def),
+      isMashedByPlayer: (f) => f === this.playerFighter && !this.match?.spectate,
+      canClash: (f) => !f.summon && !this.horde,
       random: () => this.rng(),
       takeMashPresses: () => {
         // During a clash Button 1 is the mash button; other buttons do nothing.
@@ -1934,13 +1935,18 @@ export class FightArenaScene implements ArenaScene {
     this.shake.punch(strength * 0.08);
   }
 
-  update(stepS: number): void {
+  update(realStepS: number): void {
     if (!this.physics) return;
     // Hit-stop: the whole fight freezes for a few frames on impact (PRS-3).
     if (this.hitstopS > 0) {
-      this.hitstopS = Math.max(0, this.hitstopS - stepS);
+      this.hitstopS = Math.max(0, this.hitstopS - realStepS);
+      // A clash's own clock never stops for an impact frame: its mash window is the same length however many beats freeze the picture.
+      if (this.clashes.active) this.clashes.step(realStepS, this.simTimeS);
       return;
     }
+    // Clash slow motion (owner, 20/12/2026): everything in the scene (fighters, minions, abilities, physics) advances by the scaled step, so cooldowns, stuns
+    // and statuses slow together and stay in step with each other. The clash itself and its mash window run on the real step.
+    const stepS = realStepS * this.clashes.timeScale;
 
     this.simTimeS += stepS;
     if (!this.intro && !this.matchResult) this.combatS += stepS;
@@ -2048,28 +2054,34 @@ export class FightArenaScene implements ArenaScene {
         // Nothing pressed during the hold is saved up for the first frame of the fight.
         this.dropPlayerInputs();
       }
-    } else if (this.stopOwner || !this.clashes.step(stepS, this.simTimeS)) {
+    } else {
       // Time Stop: only the one who stopped time acts; everyone else is held (their inputs and AI do not run).
       const stopped = this.stopOwner !== null;
+      if (!stopped) this.clashes.step(realStepS, this.simTimeS);
       // Watching an AI battle (Tournament spectator mode): the AI plays both sides.
       if (this.match?.spectate) {
         this.dropPlayerInputs(); // a spectator controls neither fighter
-        if (!this.isFrozen(this.playerFighter))
+        if (!this.isFrozen(this.playerFighter) && !this.clashes.holds(this.playerFighter))
           this.controlAi(this.playerFighter, stepS, this.nearestFoe(this.playerFighter));
-      } else if (!this.isFrozen(this.playerFighter)) this.controlPlayer(this.playerFighter, stepS);
-      else this.dropPlayerInputs();
+      } else if (!this.isFrozen(this.playerFighter) && !this.clashes.holds(this.playerFighter))
+        this.controlPlayer(this.playerFighter, stepS);
+      else if (!this.clashes.holds(this.playerFighter)) this.dropPlayerInputs();
       this.trackLastAction();
       // A fighter opponent (one with an ability kit) is played by the fighter AI; the training
       // dummy keeps its own behaviour (owner, 13/11/2026).
       if (this.humanOpponent) {
         const them = this.humanOpponent;
-        if (!this.isFrozen(this.dummyFighter)) this.asHuman(them, () => this.controlPlayer(this.dummyFighter, stepS));
+        if (this.clashes.holds(this.dummyFighter)) {
+          /* locked in the clash: the clash itself moves it */
+        } else if (!this.isFrozen(this.dummyFighter))
+          this.asHuman(them, () => this.controlPlayer(this.dummyFighter, stepS));
         else this.asHuman(them, () => this.dropPlayerInputs(this.dummyFighter));
-      } else if (!this.solo && !this.isFrozen(this.dummyFighter)) {
+      } else if (!this.solo && !this.isFrozen(this.dummyFighter) && !this.clashes.holds(this.dummyFighter)) {
         if (this.dummyFighter.caster) this.controlAi(this.dummyFighter, stepS, this.nearestFoe(this.dummyFighter));
         else this.controlDummy(this.dummyFighter, stepS);
       }
       for (const m of this.squad) {
+        if (this.clashes.holds(m)) continue; // locked in the clash
         const human = this.humanOf(m);
         if (!human) {
           if (!this.isFrozen(m)) this.controlAi(m, stepS, this.nearestFoe(m));
@@ -4605,7 +4617,7 @@ export class FightArenaScene implements ArenaScene {
     if (s.groundBounce && !guarded && target.combatant.state !== 'ko') {
       target.hop = { heightM: Math.max(0.02, target.hop.heightM), verticalSpeedMps: 3.6 }; // bounced off the floor
     }
-    if (s.melee) this.clashes.contact(attacker, this.simTimeS); // a sustained exchange becomes a Punch Clash
+    if (s.melee) this.clashes.contact(attacker, target, this.simTimeS); // a sustained exchange becomes a Punch Clash
 
     if (result.outcome === 'parried') {
       if (s.melee) {
@@ -5449,6 +5461,9 @@ export class FightArenaScene implements ArenaScene {
 
   render(alpha: number, frameDtS: number): void {
     if (!this.view || !this.camera) return;
+    // Clash slow motion: animation, particles and effects slow with the simulation; the camera and shake stay on the real clock so the framing stays smooth.
+    const realDtS = frameDtS;
+    frameDtS *= this.clashes.timeScale;
     const positions = this.fighters.map((f) => this.renderFighter(f, alpha, frameDtS));
     this.drawWarmupRings(frameDtS);
     const me = positions[0] as { x: number; y: number };
@@ -5503,7 +5518,7 @@ export class FightArenaScene implements ArenaScene {
           ]
         : [],
     );
-    this.occlusion?.update(viewers, frameDtS);
+    this.occlusion?.update(viewers, realDtS);
 
     // Frame the player and the dummy (aiming at torsos), then apply impact shake.
     const { width, height } = this.viewport();
@@ -5515,12 +5530,12 @@ export class FightArenaScene implements ArenaScene {
     const cam = this.camera.update(
       iso(me.x, me.y, 0.8),
       others.map((o) => iso(o.x, o.y, 0.8)),
-      frameDtS,
+      realDtS,
       width,
       height,
       focus ? { ...focus, ...iso(focus.x, focus.y, 0.9) } : null,
     );
-    const shake = this.shake.update(frameDtS);
+    const shake = this.shake.update(realDtS);
     let scale = cam.scale * shake.zoom;
     let cx = cam.x + shake.offsetX;
     let cy = cam.y + shake.offsetY;
@@ -5535,7 +5550,7 @@ export class FightArenaScene implements ArenaScene {
       // Parkour framing: pull back and look ahead at ledges, gaps and in the air (see `parkour-camera.ts`); fights keep their own camera.
       const f = this.playerFighter;
       const v = f.body?.linvel() ?? { x: 0, y: 0 };
-      const adj = this.parkourCamera.update(this.course.course.pads, f, v, f.airborne, frameDtS);
+      const adj = this.parkourCamera.update(this.course.course.pads, f, v, f.airborne, realDtS);
       const look = iso(adj.look.x, adj.look.y, 0);
       scale /= adj.zoomFactor;
       cx += look.x;
@@ -7148,7 +7163,8 @@ export class FightArenaScene implements ArenaScene {
     const c = this.clashes.clash;
     if (!c) return pose;
     const beat = this.clashes.beat;
-    const side = f === this.playerFighter ? 'a' : 'b';
+    const side = this.clashes.sideOf(f);
+    if (!side) return pose;
     if (c.phase === 'intro' || !beat) return blockPose(pose);
     if (beat.by !== side && beat.by !== 'both') return blockPose(pose);
     // The Animation Profile's ClashLoop clips alternate beat by beat.

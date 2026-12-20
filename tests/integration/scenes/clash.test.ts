@@ -110,6 +110,7 @@ describe('Punch Clash in the arena (owner, 11/11/2026)', () => {
     const gap0 = scene.dummy.x - scene.player.x;
     run(0.4);
     expect(scene.clashes.lastResult?.winner).toBeNull();
+    run(0.8); // the throw-back plays out in slow motion
     expect(scene.clashHud.banner?.text).toBe('STALEMATE!');
     expect(scene.dummy.hp).toBe(1000);
     expect(scene.player.hp).toBe(1000);
@@ -121,16 +122,16 @@ describe('Punch Clash in the arena (owner, 11/11/2026)', () => {
     const { scene, scenes, run } = await setup();
     scene.startClash();
     scene.drainSounds();
-    run(CLASH.introS + 1);
+    run(CLASH.introS + 1.8); // the beats play in slow motion, so a little longer
     const early = scene.drainSoundCues();
     expect(early.length).toBeGreaterThanOrEqual(3);
-    run(CLASH.mashS - 1 - 0.3);
+    run(CLASH.mashS - 1.8 - 0.3);
     const late = scene.drainSoundCues();
     const avg = (xs: { gain: number }[]) => xs.reduce((s, x) => s + x.gain, 0) / xs.length;
     expect(avg(late)).toBeGreaterThan(avg(early));
     run(0.6);
     expect(scene.clashes.active).toBe(false);
-    expect(scene.clashes.trigger.ready(1e9, 1)).toBe(false); // contacts were cleared
+    expect(scene.clashes.ready(1e9, 1)).toBe(false); // contacts were cleared
     scenes.clear();
   });
 });
