@@ -5464,7 +5464,10 @@ export class FightArenaScene implements ArenaScene {
     // Clash slow motion: animation, particles and effects slow with the simulation; the camera and shake stay on the real clock so the framing stays smooth.
     const realDtS = frameDtS;
     frameDtS *= this.clashes.timeScale;
-    const positions = this.fighters.map((f) => this.renderFighter(f, alpha, frameDtS));
+    // The two clashers animate in real time; everyone and everything else is slowed (owner, 20/12/2026).
+    const positions = this.fighters.map((f) =>
+      this.renderFighter(f, alpha, this.clashes.holds(f) ? realDtS : frameDtS),
+    );
     this.drawWarmupRings(frameDtS);
     const me = positions[0] as { x: number; y: number };
     // The camera frames the player and the other fighter; in Zombie Survival, the player and the few zombies closest to them.

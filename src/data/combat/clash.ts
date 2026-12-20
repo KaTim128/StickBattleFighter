@@ -24,9 +24,9 @@ export const CLASH = {
   /** Distance between the fighters during the clash, metres. */
   gapM: 1.05,
   /** Exchanges (punch/block/deflect) per second: from start to end, and in the final stretch. */
-  exchangeRateStart: 4,
-  exchangeRateEnd: 9,
-  exchangeRateFinal: 15,
+  exchangeRateStart: 6,
+  exchangeRateEnd: 11,
+  exchangeRateFinal: 18,
   /** Scores within this fraction of each other are a stalemate (owner: about 5%). */
   tieFraction: 0.05,
 
@@ -37,14 +37,14 @@ export const CLASH = {
   /** Hold the cinematic framing this long after the finish before gliding back. */
   outroS: 0.6,
 
-  // ---- Slow motion (owner, 20/12/2026): the whole scene (every fighter, minion, particle and animation) runs at this fraction of normal speed while a clash
-  // plays. The clash's own mash window stays in real time, so the fight is as long and as fair as before; only the look slows. Each scale eases in and out.
+  // ---- Slow motion (owner, 20/12/2026): everything EXCEPT the two clashers (every other fighter, minion, particle and animation) runs at this fraction of normal speed while a clash
+  // plays. The clashers, their punches and the mash window stay in real time (owner, 20/12/2026), so the contrast is clear and the fight stays fast and fair. Each scale eases in and out.
   slowMo: {
-    introScale: 0.6,
-    mashScale: 0.5,
-    finalScale: 0.32,
+    introScale: 0.45,
+    mashScale: 0.22,
+    finalScale: 0.14,
     /** The decisive blow and the moment after it. */
-    finishScale: 0.28,
+    finishScale: 0.2,
     /** How fast the scale closes on a slower target, and how fast it recovers (per second). */
     easeInPerS: 7,
     easeOutPerS: 3,

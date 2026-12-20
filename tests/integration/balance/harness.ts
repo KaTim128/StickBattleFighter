@@ -87,7 +87,10 @@ export async function measureFight(
   let dodged = 0;
   let blocked = 0;
   let longestCombo = 0;
+  // Clash slow motion is presentation: the clock the balance numbers use counts a clash's real seconds, as when there was no slow motion.
+  let slowedS = 0;
   for (let i = 0; i < 400 / STEP && !scene.matchResult; i++) {
+    slowedS += STEP * (1 - scene.clashes.timeScale);
     scenes.update(STEP);
     for (const e of scene.drainEvents()) {
       if (e.kind === 'combo') longestCombo = Math.max(longestCombo, e.amount);
@@ -108,7 +111,7 @@ export async function measureFight(
     a,
     b,
     seed,
-    durationS: r?.atS ?? 400,
+    durationS: r ? r.atS + slowedS : 400,
     winner: r?.winner === 'player' ? 'a' : 'b',
     by: r?.by ?? 'time',
     damageToA: Math.max(0, pMax - pHp),

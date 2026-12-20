@@ -98,8 +98,8 @@ describe('one clash at a time, in slow motion (owner, 20/12/2026)', () => {
     ally.attackCooldownS = 10;
     run(1);
     const slowed = 10 - ally.attackCooldownS;
-    expect(slowed).toBeLessThan(0.75); // a real second passed, but the scene ran at about half speed
-    expect(slowed).toBeGreaterThan(0.2);
+    expect(slowed).toBeLessThan(0.45); // a real second passed, but everything outside the clash crawled
+    expect(slowed).toBeGreaterThan(0.08);
     // The real mash window: the clash ends on time, whatever the slow motion.
     run(CLASH.mashS - 0.8 - 1 + 0.15);
     expect(scene.clashes.lastResult).not.toBeNull();
@@ -109,9 +109,28 @@ describe('one clash at a time, in slow motion (owner, 20/12/2026)', () => {
     for (let i = 1; i < scales.length; i++) expect(Math.abs(scales[i]! - scales[i - 1]!)).toBeLessThan(0.05);
     expect(scene.clashes.timeScale).toBe(1);
     const clock = () => (scene as unknown as { simTimeS: number }).simTimeS;
+    const frozen = () => (scene as unknown as { hitstopS: number }).hitstopS > 0;
     const t0 = clock();
+    let live = 0;
+    run(1, () => {
+      if (!frozen()) live += STEP;
+    });
+    // Normal pace again: every frame that is not an impact freeze advances the simulation by a whole step.
+    expect(clock() - t0).toBeGreaterThan(live * 0.95);
+    scenes.clear();
+  }, 60_000);
+
+  it('the two clashers stay in real time: punches keep their full cadence while the rest of the scene crawls', async () => {
+    const { scene, scenes, run } = await setup();
+    run(0.3);
+    scene.startClash();
+    run(CLASH.introS + 0.6);
+    expect(scene.clashes.timeScale).toBeLessThan(0.4); // the scene is slow...
+    const index = () => scene.clashes.beat?.index ?? 0;
+    const before = index();
     run(1);
-    expect(clock() - t0).toBeGreaterThan(0.8); // normal pace again (a few frames go to the impact freezes of the AI's own fighting)
+    // ...yet the exchanges still come at the clash's own rate (never divided by the slow motion).
+    expect(index() - before).toBeGreaterThanOrEqual(Math.floor(CLASH.exchangeRateStart * 0.8));
     scenes.clear();
   }, 60_000);
 

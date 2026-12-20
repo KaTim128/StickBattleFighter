@@ -260,8 +260,9 @@ export class SceneClash {
       const weight = this.host.clashFactorOf(a);
       for (let i = 0; i < presses; i++) this.clash.press('a', weight);
     }
-    const out = this.clash.update(stepS, this.scale);
-    const interval = 1 / (this.rate() * this.scale);
+    // The two clashers fight in REAL time (owner, 20/12/2026): the exchange cadence and the mash clock never slow; only the rest of the scene does.
+    const out = this.clash.update(stepS, 1);
+    const interval = 1 / this.rate();
     for (let i = 0; i < out.exchanges; i++) this.exchange(interval);
     if (out.result) this.finish(out.result, timeS);
     return true;

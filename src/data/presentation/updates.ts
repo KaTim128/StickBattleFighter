@@ -25,6 +25,15 @@ export const UPDATES: readonly UpdateNote[] = [
     ],
   },
   {
+    id: '2026-12-20-clash-real-time',
+    date: '20/12/2026',
+    title: 'Clashes: only the clashers keep full speed',
+    items: [
+      'During a Punch Clash the two clashing fighters now move, punch and animate at full speed while everything else in the arena crawls in slow motion.',
+      'Clash punches come faster (6 up to 18 exchanges a second) and the slow motion is stronger, so the contrast is clear.',
+    ],
+  },
+  {
     id: '2026-12-20-real-foliage',
     date: '20/12/2026',
     title: 'Real leaves and properly dead trees',

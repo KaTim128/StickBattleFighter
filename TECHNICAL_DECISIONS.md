@@ -2465,3 +2465,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: trees and bushes were overlapping green ellipses and the dead tree a pole with straight spokes.
 - Decision: `foliage.ts` draws pointed leaves (with midribs, lit from the upper left, a few yellowing) in clusters on boughs, bushes as dense leaf masses with stems and berries, and dead trees as a tapering trunk with roots, bark ridges, peeling bark and a knot, forking recursively into crooked limbs with snapped stubs and a few dry leaves. `prop-view.ts` and the collapsed-building shrub use it. Drawn once per prop; same collision as before.
 - Trade-offs: about 600 small polygons per tree (once, cached in the prop's Graphics); phone cost unmeasured. Status: ACCEPTED.
+
+## TD-326: Clashers in real time, the rest of the scene in slow motion (owner 20/12/2026; amends TD-321)
+- Context: TD-321 slowed the whole scene and also paced the clash's own exchanges by the slow-motion scale, so the two clashers' punches and animation crawled with everyone else.
+- Decision: the clash is updated with pace 1 (exchange interval = 1 / rate), the two held fighters animate on the real frame time (`clashes.holds(f)`), and every other fighter, effect and the simulation step keep the scaled time. Scales are stronger (intro 0.45, mash 0.22, final 0.14, finish 0.2) and the exchange rates higher (6, 11, 18 per second).
+- Trade-offs: particles and sparks stay on the slowed clock; online still has no clash. Status: ACCEPTED.
