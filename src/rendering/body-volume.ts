@@ -71,7 +71,15 @@ interface Limb {
 }
 
 /** Form shading over the finished body. `facing` mirrors the light so it always comes from the upper left of the screen. */
-export function drawVolume(g: Graphics, s: VolumeSkeleton, facing: number, widthM: number, headRadius: number): void {
+export function drawVolume(
+  g: Graphics,
+  s: VolumeSkeleton,
+  facing: number,
+  widthM: number,
+  headRadius: number,
+  /** 1 = standard; High graphics passes more (stronger shade and highlight, plus a rim light on the shadow side). */
+  boost = 1,
+): void {
   const lx = LIGHT_X * facing;
   const limbs: Limb[] = [
     { pts: s.legBack, k: [1.4, 1.02, 0.78], torso: false },
@@ -97,8 +105,8 @@ export function drawVolume(g: Graphics, s: VolumeSkeleton, facing: number, width
       const b = (k[i + 1] ?? 1) * widthM * 0.5;
       // Core shadow on the side away from the light, with a softer wider band beneath it.
       for (const [off, wk, al] of [
-        [-0.45, 0.7, 0.16],
-        [-0.62, 0.38, 0.26],
+        [-0.45, 0.7, 0.16 * boost],
+        [-0.62, 0.38, 0.26 * boost],
       ] as const)
         g.moveTo(p.x + nx * a * off, p.y + ny * a * off)
           .lineTo(q.x + nx * b * off, q.y + ny * b * off)
@@ -106,7 +114,17 @@ export function drawVolume(g: Graphics, s: VolumeSkeleton, facing: number, width
       // A thin highlight on the lit edge, brighter on the torso's shoulder side.
       g.moveTo(p.x + nx * a * 0.52, p.y + ny * a * 0.52)
         .lineTo(q.x + nx * b * 0.52, q.y + ny * b * 0.52)
-        .stroke({ width: Math.min(a, b) * 2 * 0.16, color: 0xffffff, alpha: torso ? 0.22 : 0.13, cap: 'round' });
+        .stroke({
+          width: Math.min(a, b) * 2 * 0.16,
+          color: 0xffffff,
+          alpha: (torso ? 0.22 : 0.13) * boost,
+          cap: 'round',
+        });
+      if (boost > 1)
+        // High graphics: a faint warm rim of bounced light on the shadow side, so the part reads as a round solid lit from two directions.
+        g.moveTo(p.x - nx * a * 0.8, p.y - ny * a * 0.8)
+          .lineTo(q.x - nx * b * 0.8, q.y - ny * b * 0.8)
+          .stroke({ width: Math.min(a, b) * 2 * 0.1, color: 0xffd9a0, alpha: 0.12, cap: 'round' });
     }
     // A crease where the limb bends (elbow, knee): darker on the inside of the bend.
     if (!torso && pts.length === 3) {

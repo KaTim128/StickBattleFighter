@@ -2491,3 +2491,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision (proposed): new online mode `coop` (2 to 4 humans, one team). The server owns the `HordeDirector`; snapshots gain a compact, delta-coded zombie list that phones draw as non-simulating replicas; hits and deaths are decided on the server. Scaling, spawn weights, bosses and the new zombies are data. Full design and open owner questions: `docs/design/ZOMBIE_COOP_DESIGN.md`.
 - Alternatives: run the horde on every phone (rejected: it cannot agree on who is alive); lock-step simulation (rejected: the existing model is server-corrected prediction).
 - Status: PROPOSED. Nothing is implemented; four owner decisions are open (section 10 of the design).
+
+## TD-331: Graphics quality setting (owner 20/12/2026)
+- Context: the owner wants players to be able to turn on better, more 3D graphics on mobile and desktop.
+- Decision: Settings gets a Graphics tab (Auto, Low, Standard, High). It is stored with the other local settings and read by the fighter renderer through `graphics-quality.ts`; it never touches the simulation, so players on different settings share one fight and no protocol bump is needed. Low: flat fighters, no pose shadow. Standard: form shading and pose shadow. High: 1.5x shading, a warm rim light, a tight contact shadow, darker pose shadow and Inferno's lava cracks and gloss. Auto is Standard on lite-tier devices (phones, tablets, 4 cores or fewer) and High elsewhere. Select-screen strips are cached per quality (the key carries it; renderer version 4).
+- Trade-offs: High draws more strokes per fighter; phone cost unmeasured. Only fighters are affected so far; arena and effects quality are not tied to it. Status: ACCEPTED.

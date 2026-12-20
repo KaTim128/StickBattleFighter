@@ -103,6 +103,7 @@ import { loadPlayerName, savePlayerName } from '../progression/player-name';
 import { renderArenaThumbnails } from '../rendering/arena-thumbnails';
 import { DebugOverlay } from '../rendering/debug-overlay';
 import { isLiteTier, readTierSignals, STRIP_FULL, STRIP_LITE } from '../rendering/device-tier';
+import { graphicsQuality, resolveGraphics, setGraphicsQuality } from '../rendering/graphics-quality';
 import { createTextureLoader } from '../rendering/pixi-assets';
 import { renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
@@ -2319,7 +2320,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     stripQueue = stripQueue.then(async () => {
       const defs = todo.map((id) => resolveCharacter(id, tunedLibrary()));
       const keys = defs.map((d, i) =>
-        stripKey(`${todo[i]!}@${stripSize.cellH}x${stripSize.frames}`, { def: d, stance: SELECT_STANCES[d.id] }),
+        stripKey(`${todo[i]!}@${stripSize.cellH}x${stripSize.frames}`, {
+          def: d,
+          stance: SELECT_STANCES[d.id],
+          graphics: graphicsQuality(),
+        }),
       );
       const cached = await getStrips(keys);
       const missing: number[] = [];
@@ -2399,8 +2404,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // (owner, 13/11/2026); asked again on any input if it was ever lost.
   if (fullscreenWanted) keepFullscreen();
   if (touchDevice) showHomeScreenHint();
+  const applyGraphics = (): void =>
+    setGraphicsQuality(resolveGraphics(settings.current.graphics, isLiteTier(readTierSignals(params))));
+  applyGraphics();
   settings.onChange(() => {
     applyAudio();
+    applyGraphics();
     status.textContent = readyStatus();
   });
 

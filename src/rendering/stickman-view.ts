@@ -5,6 +5,7 @@ import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
 import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
 import { castPoseShadow, drawVolume } from './body-volume';
+import { graphicsQuality } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
@@ -502,15 +503,21 @@ export class StickmanView {
     }
 
     // The pose itself falls on the floor (2.5D): fainter the higher the figure is.
-    if (!blob)
+    const quality = graphicsQuality();
+    if (!blob && quality !== 'low')
       castPoseShadow(
         this.shadow,
         s,
         facing,
         this.look.limbWidthM,
         Math.max(0, heightM - this.floorM) / this.size + ANKLE_CLEARANCE_M,
-        0.3 * shrink,
+        (quality === 'high' ? 0.4 : 0.3) * shrink,
       );
+    // High graphics: a tight dark contact shadow right under the feet, so the figure sits on the ground rather than hovering over a soft shadow.
+    if (!blob && quality === 'high' && shrink > 0.05)
+      this.shadow
+        .ellipse(0.05, 0.03, this.look.limbWidthM * 2.6, this.look.limbWidthM * 0.9)
+        .fill({ color: 0x000000, alpha: 0.3 * shrink });
     this.drawAura();
     // A spin shows as the body turning edge-on and round again (the figure's width follows the cosine of the turn).
     this.figure.scale.x = facing * spinWidth(this.spinAngle);
@@ -686,6 +693,7 @@ export class StickmanView {
         headRadius: this.bones.headRadius,
         motion: this.motion,
         blue: this.blueFire,
+        detail: quality === 'high',
       });
       if (flame > 0.01) drawHead();
     } else if (this.premium) {
@@ -726,7 +734,8 @@ export class StickmanView {
       drawPart(limbs[4]!, 4);
       if (flame > 0.01) drawHead();
     }
-    if (!fiery && !bony && flame < 0.01) drawVolume(g, s, facing, w, this.bones.headRadius);
+    if (!fiery && !bony && flame < 0.01 && quality !== 'low')
+      drawVolume(g, s, facing, w, this.bones.headRadius, quality === 'high' ? 1.5 : 1);
     if (fiery && flame < 0.5) this.bodyTongues(s, t, w);
     this.drawStatus(s, t);
     if (this.legTrap > 0.01) this.drawLegTrap(s, this.legTrap);

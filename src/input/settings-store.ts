@@ -1,3 +1,4 @@
+import { type GraphicsChoice, parseGraphicsChoice } from '../rendering/graphics-quality';
 import type { Bindings } from './bindings';
 import { DEFAULT_CONTROLS, type FighterControls, type FighterControlsStore, type HoldRules } from './fighter-controls';
 
@@ -15,6 +16,8 @@ export interface PlayerSettings {
    * 16/11/2026); the saved value and default stay.
    */
   touchScale: number;
+  /** Graphics quality: auto, low, standard or high (presentation only). */
+  graphics: GraphicsChoice;
 }
 
 export const TOUCH_SCALE_RANGE = { min: 0.8, max: 1.3 } as const;
@@ -32,6 +35,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   musicVolume: 0.8,
   sfxVolume: 0.8,
   touchScale: 1,
+  graphics: 'auto',
 };
 
 const volume = (v: unknown, fallback: number): number =>
@@ -62,6 +66,7 @@ export function loadSettings(storage: SettingsStorage | null): PlayerSettings {
       typeof r.touchScale === 'number' && Number.isFinite(r.touchScale)
         ? Math.min(TOUCH_SCALE_RANGE.max, Math.max(TOUCH_SCALE_RANGE.min, r.touchScale))
         : 1,
+    graphics: parseGraphicsChoice(r.graphics),
   };
 }
 

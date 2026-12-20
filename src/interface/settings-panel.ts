@@ -1,6 +1,7 @@
 import type { SettingsState } from '../input/settings-store';
 import { isTypingTarget } from '../input/typing';
 import type { NameCheck } from '../progression/player-name';
+import { parseGraphicsChoice } from '../rendering/graphics-quality';
 import { nameKeypad } from './name-keypad';
 
 /**
@@ -57,6 +58,7 @@ export class SettingsPanel {
         </div>
         <div class="settings-tabs" role="tablist">
           <button type="button" role="tab" data-tab="audio" class="active">Audio</button>
+          <button type="button" role="tab" data-tab="graphics">Graphics</button>
           <button type="button" role="tab" data-tab="profile" hidden>Profile</button>
         </div>
         <section data-pane="audio">
@@ -68,6 +70,15 @@ export class SettingsPanel {
             <input type="range" min="0" max="100" step="1" data-volume="sfxVolume" />
             <output></output>
           </label>
+        </section>
+        <section data-pane="graphics" hidden>
+          <div class="settings-graphics" role="radiogroup" aria-label="Graphics quality">
+            <button type="button" role="radio" data-graphics="auto">Auto</button>
+            <button type="button" role="radio" data-graphics="low">Low</button>
+            <button type="button" role="radio" data-graphics="standard">Standard</button>
+            <button type="button" role="radio" data-graphics="high">High (3D look)</button>
+          </div>
+          <p class="settings-graphics-note">High adds stronger shading, rim light, grounding shadows and surface detail so fighters look more 3D. Low is the lightest for slow phones. Auto picks Standard on phones and High on computers. It changes only how things are drawn, never the fight.</p>
         </section>
         <section data-pane="profile" hidden>
           <div class="settings-name">Player name
@@ -139,6 +150,13 @@ export class SettingsPanel {
       const key = input.dataset.volume as 'musicVolume' | 'sfxVolume';
       input.addEventListener('input', () => {
         this.settings.update({ [key]: Number(input.value) / 100 });
+        this.refreshVolumes();
+      });
+    }
+
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-graphics]')) {
+      b.addEventListener('click', () => {
+        this.settings.update({ graphics: parseGraphicsChoice(b.dataset.graphics) });
         this.refreshVolumes();
       });
     }
@@ -224,6 +242,8 @@ export class SettingsPanel {
 
   private refreshVolumes(): void {
     const s = this.settings.current;
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-graphics]'))
+      b.setAttribute('aria-checked', String(b.dataset.graphics === s.graphics));
     for (const input of this.root.querySelectorAll<HTMLInputElement>('[data-volume]')) {
       const v = s[input.dataset.volume as 'musicVolume' | 'sfxVolume'];
       input.value = String(Math.round(v * 100));

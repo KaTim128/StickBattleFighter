@@ -41,6 +41,7 @@ export const UPDATES: readonly UpdateNote[] = [
       'Every fighter now has form shading, a pose shadow on the ground and rounded joints; Inferno has flowing, layered flame hair.',
       'Ruined City trees have solid, tapering boughs, ivy on the trunk and a dead limb; the abandoned lorry bodies are now wrecked box trailers.',
       'Platforms and furniture only turn see-through when they really cover a fighter; standing on one never fades it.',
+      'New Settings > Graphics: Auto, Low, Standard or High (the most 3D look) on phones and computers.',
       'Fighters now stand on the soles of their feet with the ankles clear of the floor, and Inferno has deeper shading and lava-crack texture.',
     ],
   },
