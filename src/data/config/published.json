@@ -92,7 +92,7 @@
       "abilities": {
         "a1": {
           "payload.burn.durationS": 3,
-          "payload.damage": 80
+          "payload.damage": 70
         },
         "a2": {
           "delivery.distanceM": 6,
@@ -101,10 +101,11 @@
         },
         "a3": {
           "delivery.ramp.maxFactor": 1.5,
-          "delivery.rangeM": 9
+          "delivery.rangeM": 9,
+          "payload.damage": 15
         },
         "a4": {
-          "payload.damage": 100
+          "payload.damage": 90
         },
         "ult": {
           "delivery.abilityDamageFactor": 1.8,
@@ -178,6 +179,28 @@
     "psion": {
       "stats": {
         "multipliers.clashPower": 0.75
+      }
+    },
+    "puncture": {
+      "abilities": {
+        "a1": {
+          "description": "Flicks a hair-thin needle up to 10 metres. It hits for 34 damage and pins a nerve in the leg: the target moves 55% slower, and is slower to use abilities, for 10 seconds. It can be dodged.",
+          "payload.slow.durationS": 10
+        },
+        "a2": {
+          "description": "Draws a syringe of nerve paralytic and drives the needle into the nerve above the elbow. Hits for 60 damage within 1.7 metres and numbs the arm: for 6 seconds the target deals 45% less damage.",
+          "payload.damage": 60
+        },
+        "a3": {
+          "payload.disrupt.durationS": 5
+        },
+        "a5": {
+          "description": "Throws a fan of 5 needles at once up to 9 metres, each for 25 damage.",
+          "payload.damage": 25
+        }
+      },
+      "definition": {
+        "displayName": "Dr. X"
       }
     },
     "quarrion": {
@@ -266,11 +289,15 @@
     },
     "voltar": {
       "abilities": {
+        "a1": {
+          "payload.damage": 45
+        },
         "a2": {
           "payload.stunS": 1
         },
         "a5": {
-          "castS": 1.5
+          "castS": 1,
+          "payload.damage": 20
         }
       },
       "stats": {
