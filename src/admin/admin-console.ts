@@ -380,15 +380,20 @@ export class AdminConsole {
     if (scrolls) this.restoreScrolls(scrolls);
   }
 
-  /** The scroll offsets of the page body and of every scrolling list inside it, in document order. */
-  private scrollPlaces(): { body: number; lists: number[] } {
+  /**
+   * The scroll offsets of the page, of the whole page column and of every scrolling list inside it, in document order. On a phone the page column
+   * (`.ac-main`) is what scrolls, not the body (owner, 21/12/2026: deleting a picture threw the admin back to the top).
+   */
+  private scrollPlaces(): { main: number; body: number; lists: number[] } {
     return {
+      main: this.main.scrollTop,
       body: this.body.scrollTop,
       lists: [...this.body.querySelectorAll<HTMLElement>('.ac-scroll, .cm-list')].map((e) => e.scrollTop),
     };
   }
 
-  private restoreScrolls(at: { body: number; lists: number[] }): void {
+  private restoreScrolls(at: { main: number; body: number; lists: number[] }): void {
+    this.main.scrollTop = at.main;
     this.body.scrollTop = at.body;
     this.body.querySelectorAll<HTMLElement>('.ac-scroll, .cm-list').forEach((e, i) => {
       e.scrollTop = at.lists[i] ?? 0;
@@ -438,6 +443,7 @@ export class AdminConsole {
     this.main.classList.toggle('ac-has-cats', this.ws === 'config');
     this.body.replaceChildren();
     this.body.scrollTop = 0;
+    this.main.scrollTop = 0; // on a phone the page column scrolls; a redraw that keeps the place restores it afterwards
     if (this.changesOpen) {
       this.changesPane();
       return;

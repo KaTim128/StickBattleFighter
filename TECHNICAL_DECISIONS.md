@@ -2571,3 +2571,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 
 ## TD-342: Gutrot's belly sticks out a little less (owner 20/12/2026)
 - Decision: `rotten` skin belly size 0.95 to 0.92 and the heavy-build forward offset 0.95 to 0.8 of the size, so the belly protrudes about 15% less. Torso, limbs and thickness untouched. `STRIP_RENDERER_VERSION` 11. Presentation only, no protocol bump. Checked by before/after screenshots; guard test `tests/unit/rendering/gutrot-look.test.ts`. Status: ACCEPTED.
+
+## TD-343: Admin redraws keep the page column's scroll position (owner 21/12/2026)
+- Context: deleting (or restoring) an admin picture threw the page back to the top. Reproduced at 667x375: the element that scrolls on a phone is the page column `.ac-main` (scrollTop 1345 became 0), while the place-keeping redraw (`render(true)`) only remembered the body and the lists.
+- Decision: `scrollPlaces`/`restoreScrolls` also remember and restore `.ac-main`; a normal page change (`go`) resets it to the top. Fixes every keep-place redraw (Local Save, restore, discard, lore), not only pictures. Presentation only.
+- Status: ACCEPTED. Regression: e2e `admin-images.spec.ts` (fails without the fix). Not checked: real phones.

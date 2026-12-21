@@ -1807,3 +1807,6 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 
 ### 20/12/2026: Gutrot belly trim (TD-342)
 - Belly protrudes about 15% less; heavy zombie build kept. Files: `premium-model.ts`, `strip-cache.ts` (v11), test `gutrot-look.test.ts`. Verified by before/after screenshot.
+
+### 21/12/2026: Admin image delete keeps the scroll position (TD-343)
+- Root cause: on a phone `.ac-main` scrolls, and keep-place redraws did not remember it. Fixed in `admin-console.ts`; regression test in `admin-images.spec.ts`.

@@ -15,6 +15,12 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-admin-keeps-place',
+    date: '21/12/2026',
+    title: 'Admin Panel keeps its place',
+    items: ['Deleting or restoring a picture in the Admin Panel no longer jumps back to the top of the page.'],
+  },
+  {
     id: '2026-12-20-gutrot-belly',
     date: '20/12/2026',
     title: 'Gutrot: a slightly smaller belly',

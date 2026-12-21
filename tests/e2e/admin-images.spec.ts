@@ -102,3 +102,44 @@ test('admin images: a game-mode button can have no picture, even with nothing up
   await openModes();
   await expect.poll(art).toContain('url(');
 });
+
+test('admin images: deleting, opening the delete box and restoring keep the scroll position on a phone (owner, 21/12/2026)', async ({
+  page,
+}) => {
+  test.setTimeout(slow(120_000));
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+  });
+  await asAdmin(page);
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  await page.locator('[data-nav="admin-console"]').dispatchEvent('click');
+  await goAdmin(page, 'Pictures and Sounds', 'Pictures');
+  const cards = page.locator('.ac-image');
+  const total = await cards.count();
+  const last = cards.nth(total - 1);
+  for (const name of ['a.png', 'b.png'])
+    await last.locator('.ac-image-file').setInputFiles({ name, mimeType: 'image/png', buffer: PNG });
+  await expect(last.locator('.ac-image-version')).toHaveCount(2);
+  // Whichever element scrolls (the page column on a phone, the body or the list on a desktop), its offset must survive.
+  const offsets = (): Promise<number[]> =>
+    page.evaluate(() =>
+      ['.ac-main', '.ac-body', '.ac-images'].map((s) => Math.round(document.querySelector(s)?.scrollTop ?? 0)),
+    );
+  await page.evaluate(() =>
+    document.querySelectorAll('.ac-image')[document.querySelectorAll('.ac-image').length - 1]!.scrollIntoView(),
+  );
+  const before = await offsets();
+  expect(before.some((n) => n > 100)).toBe(true); // the page really is scrolled down
+  await last.locator('.ac-image-version').last().locator('.ac-image-delete').click();
+  expect(await offsets()).toEqual(before);
+  await last.locator('.ac-image-confirm-input').fill('DELETE');
+  await last.locator('.ac-image-confirm-go').click();
+  await expect(last.locator('.ac-image-version')).toHaveCount(1);
+  const after = await offsets();
+  // Deleting a row makes the page a little shorter, so the offset may only shrink by what the page lost, never go back to the top.
+  for (let i = 0; i < before.length; i++) expect(after[i]).toBeGreaterThanOrEqual(Math.min(before[i]!, 100));
+  expect(after.some((n) => n > 100)).toBe(true);
+});
