@@ -165,31 +165,37 @@ const heavyClub: AbilityDef = {
 };
 
 /** The fifth normal ability: sits on the bench by default and takes the place of the one in its `slot`. */
-const huntersMight: AbilityDef = {
-  id: 'huntersMight',
-  name: "Hunter's Might",
-  label: 'MIGHT',
+const acupunctureStep: AbilityDef = {
+  id: 'acupunctureStep',
+  name: 'Acupuncture Side Dodge',
+  label: 'STEP',
   description:
-    'A war cry. For {delivery.durationS|secs} he moves {delivery.speedFactor|up}% faster, takes {delivery.damageTakenFactor|down}% less damage and deals {delivery.outgoingDamageFactor|up}% more.',
-  icon: 'hunters-might',
+    'Drops low and slides round the side of the nearest opponent within {delivery.rangeM|metres}, two fingers out for their pressure points. Slipping under blows as he goes, a finger that reaches them hits for {payload.damage} damage, stuns for {payload.stunS|secs} and scrambles their steering for {payload.disrupt.durationS|secs}. If he never gets close enough nothing lands and he just carries on past.',
+  icon: 'pressure-step',
   slot: 'a2',
-  staminaCost: 30,
-  cooldownS: 22,
-  castS: 0.6,
-  recoveryS: 0.4,
-  aimRangeM: 0,
-  moveFactor: 0.2,
+  staminaCost: 25,
+  cooldownS: 12,
+  castS: 0.22,
+  recoveryS: 0.35,
+  aimRangeM: 6,
+  moveFactor: 0,
   interruptible: true,
-  payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
-  delivery: {
-    type: 'buff',
-    durationS: 8,
-    speedFactor: 1.12,
-    damageTakenFactor: 0.82,
-    outgoingDamageFactor: 1.25,
+  payload: {
+    damage: 32,
+    knockbackMps: 1,
+    heavy: false,
+    strength: 160,
+    impact: 'knuckle-light',
+    precise: true,
+    noFlinch: true,
+    stunS: 0.5,
+    stunImmuneS: 4,
+    disrupt: { durationS: 2.5 },
   },
-  vfx: 'hunters-might',
-  sfx: { cast: 'hunter-roar', release: 'might-surge', impact: 'might-echo' },
+  delivery: { type: 'sideStep', rangeM: 6, dashS: 0.55, speedMps: 15, sideM: 1.4, reachM: 0.9, evadeS: 0.45 },
+  castItem: 'fingers',
+  vfx: 'pressure-step',
+  sfx: { cast: 'tomahawk-draw', release: 'step-slide', impact: 'pressure-hit' },
   look: PLAINS_LOOK,
 };
 
@@ -253,7 +259,7 @@ export const KAHROK_KIT: AbilityKit = {
   a2: huntersNet,
   a3: spearThrow,
   a4: heavyClub,
-  a5: huntersMight,
+  a5: acupunctureStep,
   ult: callOfTheAncients,
   charge: chargeFor('callOfTheAncients'),
 };

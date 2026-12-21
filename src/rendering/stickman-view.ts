@@ -1,4 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
+import type { AbilityDef } from '../abilities/ability-def';
 import type { BoneLengths, Point, Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
@@ -250,7 +251,7 @@ export class StickmanView {
   /** Where the body stands in the arena, metres (the scene sets it each frame): soft parts such as ponytails follow its acceleration. */
   readonly worldAt = { x: 0, y: 0 };
   /** An item drawn in the front hand only while an ability that names it is cast (Heartbreaker's bat); replaces what she normally holds. */
-  castItem: 'bat' | 'siegeCannon' | 'repulsors' | 'tomahawk' | 'net' | 'spear' | 'club' | 'syringe' | null = null;
+  castItem: NonNullable<AbilityDef['castItem']> | null = null;
   /** How far the cast has charged, 0..1 (Siege Protocol's cannon unfolds and glows as it builds). */
   castCharge = 0;
   weaponStrike: { kind: 'finale' | 'hammer'; k: number } | null = null;
@@ -2625,6 +2626,10 @@ export class StickmanView {
     }
     if (this.castItem === 'spear') {
       this.drawSpearHeld(g, s, o);
+      return;
+    }
+    if (this.castItem === 'fingers') {
+      this.drawNeedleFingers(g, s, o);
       return;
     }
     if (this.castItem === 'syringe') {

@@ -191,58 +191,60 @@ const SHAPES: Record<string, CastShape> = {
   // body; Hunter's Might: both arms flung wide in a roar; Call of the Ancients: the club held high to the sky.
   returningTomahawk: {
     windup: {
-      lean: deg(8),
+      lean: deg(16),
       head: deg(-4),
       armFront: limb(170, 110),
       armBack: limb(70, 30),
-      legFront: limb(22, -30),
-      legBack: limb(-18, -40),
+      legFront: limb(36, -44),
+      legBack: limb(-30, -52),
     },
     release: {
-      lean: deg(-14),
+      lean: deg(-26),
       head: deg(2),
       armFront: limb(84, 6),
       armBack: limb(120, 30),
-      legFront: limb(30, -28),
-      legBack: limb(-22, -36),
+      legFront: limb(50, -30),
+      legBack: limb(-34, -44),
     },
     settle: 0.4,
   },
   huntersNet: {
     windup: {
-      lean: deg(10),
+      lean: deg(20),
       head: deg(0),
       armFront: limb(40, 80),
       armBack: limb(160, 60),
-      legFront: limb(16, -30),
-      legBack: limb(-16, -40),
+      legFront: limb(26, -50),
+      legBack: limb(-30, -58),
     },
     release: {
-      lean: deg(-18),
+      lean: deg(-30),
       head: deg(4),
       armFront: limb(96, 4),
       armBack: limb(70, 20),
-      legFront: limb(30, -26),
-      legBack: limb(-24, -36),
+      legFront: limb(52, -32),
+      legBack: limb(-36, -50),
     },
     settle: 0.4,
   },
+  // Spear Throw: the spear raised high over the head in the throwing hand, the free arm pointing at the target and the weight on the back leg; then it is
+  // thrown overhead and forward, the body driving through with the front foot stepping in.
   spearThrow: {
     windup: {
-      lean: deg(14),
-      head: deg(-2),
-      armFront: limb(-30, 20),
-      armBack: limb(80, 40),
-      legFront: limb(26, -24),
-      legBack: limb(-20, -36),
+      lean: deg(20),
+      head: deg(-8),
+      armFront: limb(168, 78),
+      armBack: limb(84, 14),
+      legFront: limb(22, -40),
+      legBack: limb(-34, -56),
     },
     release: {
-      lean: deg(-20),
-      head: deg(4),
-      armFront: limb(100, 2),
-      armBack: limb(60, 40),
-      legFront: limb(36, -20),
-      legBack: limb(-26, -34),
+      lean: deg(-36),
+      head: deg(8),
+      armFront: limb(104, 2),
+      armBack: limb(-40, 50),
+      legFront: limb(60, -36),
+      legBack: limb(-42, -54),
     },
     settle: 0.45,
   },
@@ -265,25 +267,28 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.5,
   },
-  huntersMight: {
+  // Acupuncture Side Dodge (Kahrok): sunk right down over the front knee with both fingers drawn back, then driven sideways in a long low lunge, the near
+  // fingers stabbing out at the pressure point, the far arm swept back for balance, the torso twisted into the move.
+  acupunctureStep: {
     windup: {
-      lean: deg(6),
-      head: deg(-8),
-      armFront: limb(120, 70),
-      armBack: limb(120, 70),
-      legFront: limb(18, -30),
-      legBack: limb(-18, -40),
+      lean: deg(-18),
+      head: deg(-6),
+      armFront: limb(40, 100),
+      armBack: limb(30, 110),
+      legFront: limb(40, -80),
+      legBack: limb(-28, -96),
     },
     release: {
-      lean: deg(-4),
-      head: deg(-12),
-      armFront: limb(165, 10),
-      armBack: limb(165, 10),
-      legFront: limb(22, -26),
-      legBack: limb(-22, -36),
+      lean: deg(-34),
+      head: deg(10),
+      armFront: limb(92, 2),
+      armBack: limb(-48, 40),
+      legFront: limb(52, -34),
+      legBack: limb(-34, -60),
     },
-    settle: 0.5,
+    settle: 0.4,
   },
+
   callOfTheAncients: {
     windup: {
       lean: deg(8),
@@ -331,16 +336,16 @@ const SHAPES: Record<string, CastShape> = {
       head: deg(4),
       armFront: limb(50, 100),
       armBack: limb(20, 126),
-      legFront: limb(24, -44),
-      legBack: limb(-14, -70),
+      legFront: limb(34, -62),
+      legBack: limb(-30, -84),
     },
     release: {
-      lean: deg(-30),
+      lean: deg(-38),
       head: deg(10),
       armFront: limb(70, 4),
       armBack: limb(-20, 80),
-      legFront: limb(36, -32),
-      legBack: limb(-20, -76),
+      legFront: limb(56, -30),
+      legBack: limb(-34, -66),
     },
     settle: 0.35,
   },
@@ -358,8 +363,8 @@ const SHAPES: Record<string, CastShape> = {
       head: deg(12),
       armFront: limb(44, 6),
       armBack: limb(28, 110),
-      legFront: limb(40, -44),
-      legBack: limb(-22, -86),
+      legFront: limb(58, -40),
+      legBack: limb(-36, -78),
     },
     settle: 0.35,
   },
@@ -3431,6 +3436,26 @@ export function kamawFlurryPose(
     return blendPose(guard, stripLegs(target), ease(k));
   }
   if (fl.blow < 0) return blendPose(base, { ...base, ...set.wind }, ease(Math.min(1, fl.ageS / set.windS) * 0.9));
+  // Whirling Club: the body is turning the whole time (the scene spins it), so the club-out pose is held between the blows, and after the third he staggers
+  // out of the spin: knees buckled, weight swaying front to back, the club dragging low, before he finds his balance.
+  if (abilityId === 'heavyClub') {
+    const spinning = { ...base, ...set.blows[Math.min(fl.blow, 1)]! };
+    if (fl.blow < 2) return spinning;
+    const final = { ...base, ...set.blows[2]! };
+    const r = Math.min(1, fl.sinceS / 0.5);
+    const sway = Math.sin(fl.sinceS * 13) * (1 - r) * deg(10);
+    const stagger: Pose = {
+      ...base,
+      lean: deg(10) + sway,
+      head: deg(-6),
+      armFront: limb(40, 40),
+      armBack: limb(30, 44),
+      legFront: limb(30, -70),
+      legBack: limb(-36, -76),
+    };
+    if (fl.sinceS < 0.12) return blendPose(final, stagger, ease(fl.sinceS / 0.12));
+    return stagger;
+  }
   const k = 1 - Math.min(1, Math.max(0, fl.sinceS / set.hold(fl.blow)));
   // The barrage cycles its two arms for as long as it runs; every other flurry has one entry per blow.
   const at = abilityId === 'relentlessBarrage' ? fl.blow % set.blows.length : Math.min(fl.blow, set.blows.length - 1);

@@ -33,8 +33,8 @@ export const CONFIG_PAGES: readonly ConfigPage[] = [
   {
     id: 'general',
     label: 'General',
-    blurb: 'Which game modes and arenas are available, and how soft parts such as ponytails move.',
-    has: idStarts('modes.', 'arenas.', 'motion.'),
+    blurb: 'Which game modes, arenas and fighters are available, and how soft parts such as ponytails move.',
+    has: (s) => idStarts('modes.', 'arenas.', 'motion.')(s) || /^fighters\.[^.]+\.inPool$/.test(s.id),
   },
   {
     id: 'combat',

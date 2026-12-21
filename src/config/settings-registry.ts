@@ -1,11 +1,12 @@
 import { BUILT_IN_LIBRARY } from '../characters/library';
-import { adminCharacters } from '../characters/roster';
+import { adminCharacters, allPlayableFighters } from '../characters/roster';
 import { ARENA_LABELS, ARENA_SHOWN } from '../data/arenas/arena-flags';
 import { CLASH } from '../data/combat/clash';
 import { CLASH_CONTEXTS, CLASH_MODEL, CLASH_STYLES, CLASH_TRAITS } from '../data/combat/clash-model';
 import { ELECTRIC_STUN } from '../data/combat/electric-stun';
 import { SECONDARY_MOTION } from '../data/combat/secondary-motion';
 import { THROWING } from '../data/combat/throwing';
+import { FIGHTER_POOL } from '../data/fighters/pool-flags';
 import {
   FINISHER_MAX_S,
   FINISHER_MIN_S,
@@ -296,7 +297,23 @@ const buttonSettings = (): SettingDef[] =>
     }),
   );
 
+/** One switch per playable fighter (owner, 21/12/2026): 1 keeps it in the pool, 0 removes it from pickers, random draws and tournaments. */
+const POOL_FIGHTERS = allPlayableFighters(BUILT_IN_LIBRARY);
+for (const c of POOL_FIGHTERS) FIGHTER_POOL[c.id] ??= 1;
+
 export const SETTINGS: readonly SettingDef[] = [
+  ...POOL_FIGHTERS.map((c) =>
+    def(
+      `fighters.${c.id}.inPool`,
+      'Fighter pool',
+      `${c.displayName}: in the pool (1) or removed (0)`,
+      FIGHTER_POOL,
+      c.id,
+      0,
+      1,
+      1,
+    ),
+  ),
   ...Object.keys(MODE_ENABLED).map((id) =>
     def(`modes.${id}.enabled`, 'Game modes', `${MODE_LABELS[id] ?? id}: on (1) or off (0)`, MODE_ENABLED, id, 0, 1, 1),
   ),

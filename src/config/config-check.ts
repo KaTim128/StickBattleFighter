@@ -1,7 +1,7 @@
 import { ABILITY_KITS } from '../abilities/kits';
 import { BUILT_IN_LIBRARY } from '../characters/library';
 import { kitWithOverrides, type OverrideSlot, withOverrides } from '../characters/overrides';
-import { playableFighters } from '../characters/roster';
+import { allPlayableFighters, playableFighters } from '../characters/roster';
 import type { CharacterLibrary } from '../characters/schema';
 import { ARENA_SHOWN } from '../data/arenas/arena-flags';
 import { validateThrowTuning } from '../data/objects/throw-damage';
@@ -69,6 +69,12 @@ export function checkConfig(c: GameConfig): string[] {
   const arenaIds = Object.keys(ARENA_SHOWN);
   if (arenaIds.every((id) => (c.settings[`arenas.${id}.shown`] ?? 1) < 0.5))
     errors.push('At least one arena must stay shown.');
+  if ((c.settings[`fighters.${REQUIRED_FIGHTER}.inPool`] ?? 1) < 0.5)
+    errors.push('The tutorial fighter must stay in the fighter pool.');
+  const stillIn = allPlayableFighters(BUILT_IN_LIBRARY).filter(
+    (f) => (c.settings[`fighters.${f.id}.inPool`] ?? 1) >= 0.5,
+  );
+  if (stillIn.length < 2) errors.push('At least two fighters must stay in the pool.');
   if (Object.keys(c.settings).some((id) => id.startsWith('throw.')))
     errors.push(...validateThrowTuning(throwTuningWith(c.settings)));
   return errors;

@@ -453,24 +453,24 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   hunter: {
     palette: {
       outline: 0x3a2412,
-      skin: 0xc89868,
-      skinLit: 0xe2bc8c,
-      skinShade: 0x9a7048,
-      skinBack: 0xb08658,
-      rim: 0xfff0d0,
+      skin: 0xa9703f,
+      skinLit: 0xc98f58,
+      skinShade: 0x7b4b27,
+      skinBack: 0x935c33,
+      rim: 0xffe6c0,
       armour: 0x6b4a2a,
       armourLit: 0x8f6a40,
       armourEdge: 0x2a170c,
       seam: null,
       lava: null,
       glow: null,
-      hand: 0xc89868,
+      hand: 0xa9703f,
     },
     bulk: 1.28,
     muscle: 0.9,
     gear: {
       shoulder: 'bone',
-      bracers: true,
+      bracers: false,
       legs: 'trunks',
       kneeGuards: false,
       shinGuards: false,
@@ -2671,9 +2671,50 @@ export class PremiumModel {
     ];
     g.poly(pts).fill(this.c(colour));
     g.poly(pts).stroke({ width: this.ow * 0.2, color: this.c(this.P.outline), join: 'round' });
+    // Barbs: short slanted strokes either side of the quill, and a darker band at the tip, so the vane reads as layered plumage.
+    const barb = this.c(toward(colour, 0x000000, 0.3));
+    for (let i = 1; i <= 4; i++) {
+      const k = i / 5;
+      const px = base.x + (tip.x - base.x) * k;
+      const py = base.y + (tip.y - base.y) * k;
+      const half = wd * (0.85 - Math.abs(k - 0.45) * 0.9);
+      for (const sd of [-1, 1])
+        g.moveTo(px, py)
+          .lineTo(px + nx * half * sd + dx * wd * 0.35, py + ny * half * sd + dy * wd * 0.35)
+          .stroke({ width: this.ow * 0.1, color: barb, alpha: 0.45, cap: 'round' });
+    }
+    g.poly([
+      mid.x + nx * wd * 0.2,
+      mid.y + ny * wd * 0.2,
+      tip.x,
+      tip.y,
+      mid.x - nx * wd * 0.2,
+      mid.y - ny * wd * 0.2,
+    ]).fill({ color: this.c(toward(colour, 0x000000, 0.22)), alpha: 0.35 });
     g.moveTo(base.x, base.y)
       .lineTo(tip.x, tip.y)
       .stroke({ width: wd * 0.18, color: this.c(toward(colour, 0x000000, 0.35)), alpha: 0.7, cap: 'round' });
+  }
+
+  /** A leather wrap bound round a limb between two fractions of its length: a dark-edged band with criss-cross binding. */
+  private wrapBand(g: Graphics, p: Point, q: Point, from: number, to: number, wd: number, far: boolean): void {
+    const a = lerp(p, q, from);
+    const b = lerp(p, q, to);
+    const u = frame(a, b);
+    const leather = far ? 0x5a3c20 : 0x80562f;
+    capsule(g, a, b, wd + this.ow * 0.2, wd + this.ow * 0.2, this.c(this.P.outline));
+    capsule(g, a, b, wd, wd, this.c(leather));
+    capsule(g, a, b, wd * 0.8, wd * 0.8, this.c(far ? 0x6c4a28 : 0xa07040), 0.55);
+    const turns = 3;
+    for (let i = 0; i < turns; i++) {
+      const k = (i + 0.5) / turns;
+      const c = lerp(a, b, k);
+      const lean = u.l / turns;
+      for (const sd of [-1, 1])
+        g.moveTo(c.x + u.nx * wd * 0.9 * sd - u.ux * lean * 0.5, c.y + u.ny * wd * 0.9 * sd - u.uy * lean * 0.5)
+          .lineTo(c.x - u.nx * wd * 0.9 * sd + u.ux * lean * 0.5, c.y - u.ny * wd * 0.9 * sd + u.uy * lean * 0.5)
+          .stroke({ width: this.ow * 0.14, color: this.c(0x3a2412), alpha: 0.75, cap: 'round' });
+    }
   }
 
   /** Kahrok's headband (red, with two tails streaming behind) and the fan of feathers at the back of his head. */
@@ -2683,10 +2724,15 @@ export class PremiumModel {
     const { headRadius: r, w, motion } = this.st;
     const h = s.head;
     // Feathers fan up and back behind the head, alternating red, white and tan.
-    for (let i = 0; i < 7; i++) {
-      const a = -Math.PI / 2 - 0.15 - i * 0.26;
-      const base = { x: h.x + Math.cos(a) * r * 0.8, y: h.y + Math.sin(a) * r * 0.8 };
-      this.feather(g, base, a - 0.1 * motion, r * (2.0 - i * 0.07), r * 0.3, t.feathers[i % 3]!, r * 0.14);
+    // Two layers: a darker row behind, longer, and the brighter row in front of it, so the fan has depth.
+    for (const layer of [0, 1]) {
+      for (let i = 0; i < 7; i++) {
+        const a = -Math.PI / 2 - 0.05 - i * 0.27 - layer * 0.13;
+        const base = { x: h.x + Math.cos(a) * r * 0.8, y: h.y + Math.sin(a) * r * 0.8 };
+        const len = r * (2.3 - i * 0.12 - layer * 0.35);
+        const col = layer === 0 ? toward(t.feathers[(i + 1) % 3]!, 0x000000, 0.28) : t.feathers[i % 3]!;
+        this.feather(g, base, a - 0.1 * motion, len, r * 0.33, col, r * 0.14);
+      }
     }
     // The headband across the brow with its tails.
     const front = h.x + r * 0.98;
@@ -2714,40 +2760,75 @@ export class PremiumModel {
     }
   }
 
-  /** The feather mantle: two overlapping rows of feathers fanned over both shoulders, longer outside, darker in the back row. */
+  /**
+   * The feather mantle: three overlapping rows of feathers fanned over both shoulders (back row darkest and longest, front row lightest and shortest,
+   * so each row casts its shade on the one below), a collar of short feathers at the throat, a leather cross-strap down the chest and a red-gold medallion.
+   */
   private mantle(g: Graphics, s: Skel): void {
     const t = this.skin.tribal;
     if (!t) return;
     const { w, motion } = this.st;
     const u = frame(s.pelvis, s.chest);
-    const half = w * 2.3 * (this.st.bodyWidthK ?? 1);
+    const half = w * 2.5 * (this.st.bodyWidthK ?? 1);
     const base = lerp(s.chest, s.pelvis, 0.02);
-    for (const row of [0, 1]) {
-      const n = 6;
-      for (let i = 0; i < n; i++) {
-        const k = (i + 0.5) / n; // 0 at the neck, 1 at the shoulder tip
+    const rows = [
+      { colour: toward(t.mantleShade, 0x000000, 0.25), n: 7, lenK: 1.0, drop: 0.0, spread: 0.18 },
+      { colour: t.mantleShade, n: 7, lenK: 0.82, drop: 0.2, spread: 0.12 },
+      { colour: t.mantle, n: 6, lenK: 0.62, drop: 0.38, spread: 0.06 },
+    ];
+    // The cross-strap is under the feathers: it runs from each shoulder to the opposite hip.
+    const low = lerp(s.chest, s.pelvis, 0.8);
+    const hipL = { x: low.x - u.nx * w * 0.9, y: low.y - u.ny * w * 0.9 };
+    const hipR = { x: low.x + u.nx * w * 0.9, y: low.y + u.ny * w * 0.9 };
+    for (const hip of [hipL, hipR]) {
+      g.moveTo(base.x, base.y)
+        .lineTo(hip.x, hip.y)
+        .stroke({ width: w * 0.36, color: this.c(this.P.outline), cap: 'round' });
+      g.moveTo(base.x, base.y)
+        .lineTo(hip.x, hip.y)
+        .stroke({ width: w * 0.22, color: this.c(0x8a5a30), cap: 'round' });
+    }
+    for (const row of rows) {
+      for (let i = 0; i < row.n; i++) {
+        const k = (i + 0.5) / row.n; // 0 at the neck, 1 at the shoulder tip
         for (const side of [-1, 1]) {
           const bx = base.x + u.nx * side * half * k;
-          const by = base.y + u.ny * side * half * k;
-          // Pointing down and out; the outer feathers lie flatter.
+          const by = base.y + u.ny * side * half * k + w * row.drop * 0.5;
+          // Pointing down and out; the outer feathers lie flatter and flick with movement.
           const down = Math.atan2(-u.uy, -u.ux);
-          const ang = down + side * (0.25 + k * 0.7 + row * 0.12) * (u.nx >= 0 ? 1 : -1) * 1;
-          const len = w * (2.7 + k * 1.7 - row * 0.5);
+          const ang = down + side * (0.2 + k * 0.78 + row.spread) * (u.nx >= 0 ? 1 : -1);
+          const len = w * (3.2 + k * 2.2) * row.lenK;
           this.feather(
             g,
-            { x: bx, y: by + row * w * 0.2 },
-            ang + 0.06 * Math.sin(this.st.t * 5 + i) * motion,
+            { x: bx, y: by },
+            ang + 0.07 * Math.sin(this.st.t * 5 + i + row.drop * 9) * motion,
             len,
-            w * 0.85,
-            row === 0 ? t.mantle : t.mantleShade,
+            w * 0.8,
+            i % 3 === 1 ? toward(row.colour, t.feathers[0], 0.35) : row.colour,
             w * 0.1,
           );
         }
       }
     }
-    // A leather cord and a red bead at the throat.
-    g.circle(base.x, base.y - w * 0.1, w * 0.18).fill(this.c(t.clothTrim));
-    g.circle(base.x, base.y - w * 0.1, w * 0.18).stroke({ width: this.ow * 0.14, color: this.c(this.P.outline) });
+    // A collar of short upright feathers round the throat.
+    for (let i = 0; i < 5; i++) {
+      const k = (i - 2) / 2.4;
+      this.feather(
+        g,
+        { x: base.x + u.nx * k * w * 0.9, y: base.y + u.ny * k * w * 0.9 - w * 0.1 },
+        -Math.PI / 2 + k * 0.7,
+        w * 1.2,
+        w * 0.42,
+        t.mantle,
+        w * 0.04,
+      );
+    }
+    // The medallion where the straps cross: a red stone in a gold-brown setting.
+    const mc = { x: base.x, y: base.y + w * 0.55 };
+    g.circle(mc.x, mc.y, w * 0.46).fill(this.c(this.P.outline));
+    g.circle(mc.x, mc.y, w * 0.36).fill(this.c(0xa8742f));
+    g.circle(mc.x, mc.y, w * 0.22).fill(this.c(t.clothTrim));
+    g.circle(mc.x - w * 0.07, mc.y - w * 0.07, w * 0.07).fill({ color: 0xffffff, alpha: 0.55 });
   }
 
   /** The loincloth: a tan front flap with a red chevron and a pointed hem, and a shorter back flap, swinging with the legs. */
@@ -2798,6 +2879,30 @@ export class PremiumModel {
     };
     flap(waist.x - w * 0.55, w * 0.85, w * 3.1, sway * 0.6 - w * 0.2 * motion, false);
     flap(waist.x + w * 0.35, w * 1.0, w * 4.3, sway, true);
+    // The waist wrap: a thick twisted rope band with a small feather fan hanging from its knot.
+    const half = w * 1.45;
+    g.moveTo(waist.x - half, waist.y)
+      .lineTo(waist.x + half, waist.y)
+      .stroke({ width: w * 0.78, color: out, cap: 'round' });
+    g.moveTo(waist.x - half, waist.y)
+      .lineTo(waist.x + half, waist.y)
+      .stroke({ width: w * 0.58, color: this.c(0x9a6a38), cap: 'round' });
+    for (let i = 0; i < 7; i++) {
+      const x = waist.x - half + ((i + 0.5) / 7) * half * 2;
+      g.moveTo(x - w * 0.14, waist.y + w * 0.26)
+        .lineTo(x + w * 0.14, waist.y - w * 0.26)
+        .stroke({ width: this.ow * 0.14, color: this.c(0x4a2e16), alpha: 0.8, cap: 'round' });
+    }
+    for (let i = 0; i < 3; i++)
+      this.feather(
+        g,
+        { x: waist.x + w * 0.35, y: waist.y + w * 0.2 },
+        Math.PI / 2 + (i - 1) * 0.5,
+        w * 1.5,
+        w * 0.4,
+        t.feathers[i]!,
+        w * 0.04,
+      );
   }
 
   /** The crystal crown: five sharp points rising from the head. */
@@ -3933,6 +4038,10 @@ export class PremiumModel {
     }
     if (gear.bracers)
       this.plate(g, fire, lerp(el, hand, 0.35), lerp(el, hand, 0.92), w * 0.5, w * 0.44, far, true, true);
+    if (this.skin.tribal) {
+      this.wrapBand(g, el, hand, 0.3, 0.84, w * 0.56, far);
+      this.wrapBand(g, sh, el, 0.5, 0.74, w * 0.6, far);
+    }
     if (this.skin.garment) this.cuff(g, el, hand, far);
     if (this.skin.robe) this.robeSleeve(g, sh, el, hand, far);
     if (this.skin.fire.veins) this.vein(fire, lerp(sh, el, 0.15), lerp(sh, el, 0.85), far ? 3 : 1, far);
@@ -4341,6 +4450,7 @@ export class PremiumModel {
     }
     if (gear.shinGuards)
       this.plate(g, fire, lerp(knee, ankle, 0.5), lerp(knee, ankle, 0.9), w * 0.5, w * 0.45, far, true, true);
+    if (this.skin.tribal) this.wrapBand(g, knee, ankle, 0.62, 0.92, w * 0.5, far);
     if (this.skin.fire.veins) this.vein(fire, lerp(hip, knee, 0.42), lerp(hip, knee, 0.92), far ? 7 : 5, far);
     if (gear.kneeGuards) {
       const kr = w * 0.4;

@@ -1,3 +1,4 @@
+import { fighterInPool } from '../data/fighters/pool-flags';
 import type { CharacterDefinition, CharacterLibrary } from './schema';
 
 /**
@@ -14,7 +15,8 @@ import type { CharacterDefinition, CharacterLibrary } from './schema';
  */
 export const RETIRED_FIGHTERS: ReadonlySet<string> = new Set(['sickle-wielder']);
 
-export function playableFighters(lib: CharacterLibrary): CharacterDefinition[] {
+/** Every playable fighter, including any the admin has taken out of the pool (the Admin Panel needs them to switch them back on). */
+export function allPlayableFighters(lib: CharacterLibrary): CharacterDefinition[] {
   return Object.values(lib.characters).filter(
     (c) =>
       c.template !== undefined &&
@@ -26,8 +28,13 @@ export function playableFighters(lib: CharacterLibrary): CharacterDefinition[] {
   );
 }
 
+/** The fighters players can pick, draw at random or meet in a tournament: the playable ones the admin has not removed from the pool. */
+export function playableFighters(lib: CharacterLibrary): CharacterDefinition[] {
+  return allPlayableFighters(lib).filter((c) => fighterInPool(c.id));
+}
+
 export function adminCharacters(lib: CharacterLibrary): CharacterDefinition[] {
-  const main = playableFighters(lib);
+  const main = allPlayableFighters(lib);
   const others = Object.values(lib.characters).filter(
     (c) => c.template !== undefined && !main.includes(c) && !RETIRED_FIGHTERS.has(c.id) && !c.id.startsWith('custom-'),
   );

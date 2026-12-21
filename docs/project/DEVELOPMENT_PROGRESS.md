@@ -1835,3 +1835,9 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 - Done: cast-held weapons and flight art, thrown net, bare-handed Kahrok clips, rampaging distinct bison (own model, 400 HP, 12 s, preparation phase), syringe for Dead Arm, upward Critical Point pose. Protocol 87.
 - Verified by eye from the gameplay camera: spear and net in hand, bison silhouette, preparation and charge. Not verified: tomahawk and syringe close-ups at the exact cast frames, bison hit reactions against moving opponents, multiplayer.
 - Not done: the all-roster texture pass (task 105), a Puncture-specific dodge/knockdown set, Puncture finisher redesign.
+
+### 21/12/2026: Acupuncture Side Dodge, fighter pool toggle, darker bison (TD-349)
+- Done: `sideStep` delivery and Kahrok's Acupuncture Side Dodge (replaces Hunter's Might), admin fighter-pool toggle, darker bison with tapered legs and red eyes, wider Kahrok throw stances. Protocol 88.
+- Verified: unit tests (`acupuncture-step`, `fighter-pool`); in the browser Kahrok slid to the dummy's flank, damaged it (1000 to 946) and the cooldown started. Not verified: online sync, the hit pose by eye, the fighter pool toggle in the admin UI.
+- Not done: Puncture footwork/combination/syringe-closing overhaul and its own dodge/knockdown sets, club retrieve animation, all-roster texture pass (task 105).
+- 21/12/2026 (later): Kahrok spear is thrown overhead; Whirling Club spins the whole body three times (one turn per blow) then staggers to regain balance (`kahrok-club.test.ts`). Kahrok's look: even brown skin, wraps on shoulders/forearms/shins, rope belt with feather fan, two-layer headdress, three-row mantle with medallion (strip renderer 14). Verified by eye from the gameplay camera: spear windup, club first swing, wraps, belt, headdress. Not verified: the third club spin and the stagger in the browser (the dummy is knocked out of reach, ending the flurry early), the mantle at other angles.

@@ -6857,6 +6857,12 @@ export class FightArenaScene implements ArenaScene {
         // Pusaran Sabit: three quick turns, then he plants for the slash.
         const a = kamawSpin.ageS;
         f.view.spinAngle = a > 0.1 && a < 1.25 ? ((a - 0.1) / 1.15) * 3 * Math.PI * 2 : 0;
+      } else if (kamawSpin && f.caster?.cast?.def.id === 'heavyClub') {
+        // Whirling Club: three full turns of the whole body with the club, each one finishing as its blow lands; then he stops and finds his balance.
+        const a = kamawSpin.ageS;
+        const turn = a < 0.5 ? 0 : a < 1.05 ? 1 : 2;
+        const from = 0.05 + turn * 0.55;
+        f.view.spinAngle = a > from && a < from + 0.35 ? ((a - from) / 0.35) * Math.PI * 2 : 0;
       } else if (kamawSpin && f.caster?.cast?.def.id === 'crescentExecution') {
         // Crescent Execution: a full turn one way, then a full turn back.
         const a = kamawSpin.ageS;

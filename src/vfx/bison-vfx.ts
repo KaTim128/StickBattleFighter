@@ -15,11 +15,11 @@ type Local = readonly [number, number, number?]; // forward, height, side (metre
  * haunches (the weight shifts back) for a beat and drives forward. In the charge the shoulders roll, the front legs stamp, the head swings low, and after a heavy blow the
  * speed dips and the head tosses up before it builds again.
  */
-const DARK = 0x35200e;
-const SHADE = 0x543413;
-const FUR = 0x7e5420;
-const GOLD = 0xa87830;
-const LIT = 0xd6a645;
+const DARK = 0x1c1108;
+const SHADE = 0x2e1c0d;
+const FUR = 0x452912;
+const GOLD = 0x56361a;
+const LIT = 0x7a5428;
 const MANE = 0x3a2210;
 const HORN = 0xe3d7b2;
 const HORN_TIP = 0x7a6a48;
@@ -150,32 +150,63 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       kneeFw = (fw + fx) / 2 + (front ? 0.14 : -0.16);
       kneeZ = hipZ * 0.5 + fz * 0.5;
     }
+    // A real leg: a heavy thigh/forearm muscle mass that tapers to the knee (hock), a narrow cannon bone, a fur-tufted fetlock, and a cloven hoof planted flat.
     const hip = [fw, hipZ, side] as const;
     const knee = [kneeFw, kneeZ, side] as const;
-    const foot = [fx, fz, side] as const;
-    const w = front ? [0.9, 0.78, 0.6] : [0.62, 0.48, 0.38];
+    const fetlockZ = fz + 0.2;
+    const fetlock = [fx + 0.02, fetlockZ, side] as const;
     const col = near ? SHADE : DARK;
-    rib([hip, knee, foot], w, col);
+    const hi = near ? FUR : SHADE;
     if (front) {
-      // A shaggy boot of fur round the knee, and the dark hoof.
+      // Upper arm: a thick muscle swelling from the shoulder, narrowing to the knee; then the thin cannon.
+      rib([hip, [(fw + kneeFw) / 2 + 0.05, (hipZ + kneeZ) / 2 + 0.05, side], knee], [0.55, 1.0, 0.34], col);
       rib(
         [
-          [kneeFw - 0.05, kneeZ + 0.28, side],
-          [kneeFw, kneeZ - 0.02, side],
-          [fx, fz + 0.12, side],
+          [fw - 0.05, hipZ + 0.15, side],
+          [(fw + kneeFw) / 2 + 0.1, (hipZ + kneeZ) / 2 + 0.05, side],
         ],
-        [0.98, 0.94, 0.72],
-        near ? SHADE : DARK,
-      );
+        [0.3, 0.55],
+        hi,
+        alpha * 0.75,
+      ); // the lit muscle
+      rib([knee, [(kneeFw + fx) / 2, (kneeZ + fetlockZ) / 2, side], fetlock], [0.3, 0.2, 0.24], col);
+      g.circle(L(kneeFw, kneeZ, side).x, L(kneeFw, kneeZ, side).y, 0.16 * Z).fill({ color: DARK, alpha }); // the knee joint
+      rib(
+        [
+          [kneeFw - 0.1, kneeZ + 0.12, side],
+          [kneeFw - 0.02, kneeZ - 0.12, side],
+        ],
+        [0.12, 0.2],
+        MANE,
+        alpha,
+      ); // knee fur
+    } else {
+      // Hind leg: thigh muscle, a sharp hock bent backwards, a thin cannon.
+      const hock = [kneeFw - 0.18, kneeZ, side] as const;
+      rib([hip, [(fw + hock[0]) / 2, (hipZ + kneeZ) / 2 + 0.05, side], hock], [0.62, 0.7, 0.3], col);
+      rib([hock, [(hock[0] + fx) / 2 + 0.06, (kneeZ + fetlockZ) / 2, side], fetlock], [0.26, 0.17, 0.2], col);
+      g.circle(L(hock[0], hock[1], side).x, L(hock[0], hock[1], side).y, 0.13 * Z).fill({ color: DARK, alpha });
     }
+    // The fetlock tuft and the cloven hoof: two dark toes spread slightly, flat on the ground.
     rib(
       [
-        [fx, fz + 0.1, side],
-        [fx + 0.1, fz, side],
+        [fx, fz + 0.3, side],
+        [fx + 0.02, fz + 0.16, side],
       ],
-      [0.3, 0.34],
-      0x1a120a,
+      [0.28, 0.2],
+      MANE,
+      alpha,
     );
+    for (const d of [-0.05, 0.05])
+      rib(
+        [
+          [fx + 0.02, fz + 0.16, side + d],
+          [fx + 0.1, fz + 0.02, side + d],
+        ],
+        [0.16, 0.2],
+        0x120a05,
+        alpha,
+      );
   };
   // Far legs first (they sit behind the body), then the body, then the near legs.
   hoof(0.9, false, true, 0.35);
@@ -288,7 +319,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       [0.95, 1.2, 0.36],
     ],
     [0.025, 0.045, 0.01],
-    0xe2cfa4,
+    0x9a8460,
     alpha * 0.85,
   );
   rib(
@@ -298,7 +329,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       [0.7, 1.15, 0.36],
     ],
     [0.025, 0.04, 0.01],
-    0xe2cfa4,
+    0x9a8460,
     alpha * 0.8,
   );
   rib(
@@ -307,7 +338,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       [-0.2, 1.1, 0.36],
     ],
     [0.025, 0.01],
-    0xe2cfa4,
+    0x9a8460,
     alpha * 0.7,
   );
   // The shaggy mane: dark tufts over the hump and down the chest to the head.
@@ -445,11 +476,35 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       alpha,
     );
   }
-  // The eye and nostril; breath streams from the nose while it paws.
-  const eye = L(hf + 0.5, hz + 0.3, nearSide * 0.38);
-  g.circle(eye.x, eye.y, 0.075 * Z).fill({ color: 0xd2301a, alpha: 0.35 * alpha });
-  g.circle(eye.x, eye.y, 0.05 * Z).fill({ color: 0x120a04, alpha });
-  g.circle(eye.x + 0.015, eye.y - 0.015, 0.016 * Z).fill({ color: 0xfff1d0, alpha });
+  // The eyes: narrowed, glaring red slits under a heavy brow, with a soft red glow just round them (not the whole face), looking down the line of the charge.
+  for (const sd of [-1, 1]) {
+    const eye = L(hf + 0.5, hz + 0.3, sd * 0.38);
+    const glow = 0.5 + 0.2 * Math.sin(t * 5);
+    g.circle(eye.x, eye.y, 0.13 * Z).fill({ color: 0xff2a10, alpha: 0.18 * alpha * (pawing || running ? 1.3 : 1) });
+    g.circle(eye.x, eye.y, 0.085 * Z).fill({ color: 0xff2a10, alpha: 0.3 * alpha * glow });
+    const slit = [
+      { x: eye.x - 0.075 * Z, y: eye.y - 0.012 * Z },
+      { x: eye.x + 0.01 * Z, y: eye.y - 0.045 * Z },
+      { x: eye.x + 0.075 * Z, y: eye.y + 0.01 * Z },
+      { x: eye.x - 0.005 * Z, y: eye.y + 0.03 * Z },
+    ];
+    g.poly(slit.flatMap((q) => [q.x, q.y])).fill({ color: 0x080302, alpha });
+    g.poly([
+      eye.x - 0.05 * Z,
+      eye.y - 0.004 * Z,
+      eye.x + 0.01 * Z,
+      eye.y - 0.028 * Z,
+      eye.x + 0.055 * Z,
+      eye.y + 0.004 * Z,
+      eye.x,
+      eye.y + 0.016 * Z,
+    ]).fill({ color: 0xff3a1a, alpha });
+    g.circle(eye.x + 0.01 * Z, eye.y - 0.002 * Z, 0.012 * Z).fill({ color: 0xffd0b0, alpha });
+    // A hard brow shadow slanting down towards the nose so the stare reads angry and focused.
+    g.moveTo(eye.x - 0.1 * Z, eye.y - 0.075 * Z)
+      .lineTo(eye.x + 0.09 * Z, eye.y - 0.02 * Z)
+      .stroke({ width: 0.05 * Z, color: 0x0c0603, alpha, cap: 'round' });
+  }
   const nose = L(hf + 0.78, hz - 0.08, nearSide * 0.2);
   g.circle(nose.x, nose.y, 0.035 * Z).fill({ color: 0x1a120a, alpha });
   if (pawing) {

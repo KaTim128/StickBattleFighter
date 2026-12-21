@@ -714,7 +714,7 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Quickdraw Execution: finish a hurt target in range. Gravehook Launch: leap over distance onto a target in the open.
   // Empat Tetak: a close-in run of four bleeding swipes, best from middle range.
   // Half Dead: throw the torso at a target at middle range; it crawls on if it misses.
-  huntersMight: { role: 'buff', minM: 0, maxM: 8, weight: 1.1 },
+  acupunctureStep: { role: 'gapClose', minM: 1.5, maxM: 6, weight: 1.1 },
   halfDead: { role: 'burst', minM: 2, maxM: 7, weight: 1 },
   empatTetak: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },
   // Bloodfang Rend: a short dash into four claws, only worth it when the target is close but not already in reach.

@@ -137,10 +137,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 14, '#ffe9c2', 0.18),
     `<g filter="url(#ds)"><path d="M10 42 L30 18" stroke="#2a1608" stroke-width="5" stroke-linecap="round"/><path d="M10 42 L30 18" stroke="#8a5a30" stroke-width="3" stroke-linecap="round"/><path d="M26 22 C26 10 36 4 42 8 C46 14 42 24 34 28 Z" fill="#8a5a30" stroke="#2a1608" stroke-width="1.8" stroke-linejoin="round"/></g><path d="M30 12 L34 16 M36 10 L38 16" stroke="#3b2814" stroke-width="1.6" stroke-linecap="round"/><path d="M6 14 L12 18 M4 24 L12 24" stroke="#ffe9c2" stroke-width="2" stroke-linecap="round"/>`,
   ),
-  'hunters-might': icon(
+  'pressure-step': icon(
     'plains',
     rays(24, 24, 14, '#ffe9c2', 0.18),
-    `<g filter="url(#ds)"><circle cx="24" cy="14" r="6" fill="#b98a5e" stroke="#2a1608" stroke-width="1.6"/><path d="M12 42 C12 26 18 21 24 21 C30 21 36 26 36 42 Z" fill="#8a5a30" stroke="#2a1608" stroke-width="1.8"/></g><path d="M6 26 L14 20 M42 26 L34 20 M8 36 L16 32 M40 36 L32 32" stroke="#ffd27a" stroke-width="2.4" stroke-linecap="round"/><path d="M20 12 H28" stroke="#2a1608" stroke-width="2" stroke-linecap="round"/>`,
+    `<g filter="url(#ds)"><circle cx="30" cy="14" r="6" fill="#b98a5e" stroke="#2a1608" stroke-width="1.6"/><path d="M26 22 L18 40 M30 22 L40 36" stroke="#2a1608" stroke-width="5" stroke-linecap="round"/><path d="M26 22 L18 40 M30 22 L40 36" stroke="#b98a5e" stroke-width="3" stroke-linecap="round"/></g><path d="M6 20 H22 M4 28 H16" stroke="#ffe9c2" stroke-width="2.4" stroke-linecap="round"/><path d="M34 22 L46 18 M34 25 L46 24" stroke="#ffd27a" stroke-width="2.2" stroke-linecap="round"/>`,
   ),
   'call-of-the-ancients': icon(
     'plains',

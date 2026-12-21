@@ -2613,3 +2613,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - **Alternatives:** a bison-only delivery (rejected: the bull delivery fits with two options); recolouring the ink bull (rejected by the owner).
 - **Trade-offs:** protocol 87 because the bison's simulation changed. Held weapons are presentation only.
 - **Status:** accepted.
+
+## TD-349: Side dodge delivery, fighter pool setting, darker bison (owner 21/12/2026, protocol 88)
+- **Context:** the owner asked for an Acupuncture Side Dodge for Kahrok, an admin toggle to remove fighters from the pool, and a darker, more menacing bison.
+- **Decision:** new `SideStepDelivery` (`sideStep`): `AbilityWorld.stepSideStep` drives the caster round the opponent's flank through `host.drive` only (no teleport, walls block), strikes once within `reachM`, a miss deals nothing; it grants `evadeS` invulnerability as a movement delivery. It replaces Hunter's Might in Kahrok's fifth slot (the only free slot). `fighters.<id>.inPool` settings (`data/fighters/pool-flags.ts`, registry group "Fighter pool") filter `playableFighters`; `adminCharacters` still lists every fighter. `config-check` refuses removing the tutorial fighter or leaving fewer than two fighters.
+- **Alternatives:** a teleport behind the target (rejected by the owner brief); a sixth slot (the layout has five actions).
+- **Trade-offs:** protocol 88 (new delivery, config settings). Hunter's Might is gone from Kahrok.
+- **Status:** accepted.

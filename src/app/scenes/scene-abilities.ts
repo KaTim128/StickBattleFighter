@@ -78,6 +78,7 @@ const MOVEMENT_DELIVERIES: ReadonlySet<string> = new Set([
   'assault',
   'judgement',
   'shadowStep',
+  'sideStep',
 ]);
 
 export class SceneAbilities implements AbilityHost {
@@ -295,6 +296,7 @@ export class SceneAbilities implements AbilityHost {
         f.combatant.grantInvulnerability(def.delivery.roll.invulnerableS); // Tactical Roll
       if (def.delivery.type === 'leap')
         f.combatant.grantInvulnerability(leapForm(def.delivery, f.buff?.empowersLeap === true).airS + 0.1); // airborne: untouchable
+      if (def.delivery.type === 'sideStep') f.combatant.grantInvulnerability(def.delivery.evadeS); // slips under blows while he slides round the flank
       if (def.delivery.type === 'shadowStep') f.combatant.grantInvulnerability(def.delivery.evadeS); // slips under blows for the dash only
       if (def.delivery.type === 'judgement')
         f.combatant.grantInvulnerability(

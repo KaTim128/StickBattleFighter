@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-side-dodge-pool',
+    date: '21/12/2026',
+    title: 'Acupuncture Side Dodge, a darker Ancient Bison, fighter pool toggle',
+    items: [
+      "Kahrok's fifth ability is now Acupuncture Side Dodge: he drops low, slides round the opponent's flank and strikes pressure points with his fingers if he connects. A miss deals nothing, and walls and furniture still block him. It replaces Hunter's Might.",
+      'The Ancient Bison is darker and heavier: deep earthy brown fur, muscular tapered legs with joints and hooves, and narrowed glowing red eyes.',
+      'Kahrok throws the spear overhead, and Whirling Club now spins his whole body three times with the club, then he staggers to regain his balance before returning to his stance.',
+      "Kahrok's look follows his concept art more closely: a richer, even brown skin on his arms and legs, leather wraps on his shoulders, forearms and shins, a rope waist band with a feather fan, and a deeper two-layer feather headdress and shoulder mantle.",
+      'Admins can remove any fighter from the fighter pool in Game Config (Fighter pool); removed fighters leave the select screens but stay in the admin.',
+    ],
+  },
+  {
     id: '2026-12-21-kahrok-bison-weapons',
     date: '21/12/2026',
     title: "Kahrok's weapons and the Ancient Bison, Dr. Puncture's syringe",

@@ -132,12 +132,11 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   'club-raise': [noise('bandpass', 500, 900, 0.35, 0.2, 1.2, 0, { attack: 0.15 }), tone('sine', 110, 150, 0.3, 0.12)],
   'club-whoosh': [noise('bandpass', 800, 400, 0.22, 0.4, 1.5, 0, { attack: 0.04 }), tone('sine', 220, 90, 0.2, 0.2)],
   'club-crush': [tone('sine', 100, 40, 0.5, 0.6), noise('lowpass', 900, 200, 0.3, 0.5, 1, 0, { attack: 0.002 })],
-  'hunter-roar': [tone('sawtooth', 140, 90, 0.7, 0.3), noise('bandpass', 600, 300, 0.7, 0.25, 1, 0, { attack: 0.1 })],
-  'might-surge': [
-    tone('triangle', 200, 520, 0.5, 0.22),
-    noise('highpass', 2000, 4500, 0.4, 0.2, 1, 0, { attack: 0.1 }),
+  'pressure-hit': [
+    tone('square', 900, 380, 0.08, 0.3),
+    noise('bandpass', 2600, 1200, 0.1, 0.25, 3, 0, { attack: 0.001 }),
   ],
-  'might-echo': [tone('sine', 300, 200, 0.4, 0.15)],
+  'step-slide': [noise('bandpass', 1800, 700, 0.25, 0.3, 2, 0, { attack: 0.01 }), tone('sine', 300, 140, 0.18, 0.12)],
   'ancients-horn': [
     tone('sawtooth', 120, 150, 1.0, 0.35),
     tone('triangle', 180, 220, 1.0, 0.18),

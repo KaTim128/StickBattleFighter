@@ -1148,6 +1148,23 @@ export interface ShadowStepDelivery {
   readonly executeBelowHp: number;
 }
 
+/**
+ * Acupuncture Side Dodge (Kahrok): he drops low and slides round the SIDE of the nearest opponent within `rangeM` (never straight through them), driven along the
+ * floor like any other movement so walls and furniture stop him, with two fingers out. The pressure-point strike registers only if he actually gets within
+ * `reachM` of the opponent's body while moving (the opponent is followed as they move); a miss deals nothing and he simply carries on past. He slips under blows for
+ * `evadeS`, and the whole move ends after `dashS`.
+ */
+export interface SideStepDelivery {
+  readonly type: 'sideStep';
+  readonly rangeM: number;
+  readonly dashS: number;
+  readonly speedMps: number;
+  /** How far to the side of the opponent's centre he runs (beyond the body), metres. */
+  readonly sideM: number;
+  readonly reachM: number;
+  readonly evadeS: number;
+}
+
 /** A close, heavy blow straight ahead at release (Crushing Strike): hits fighters, furniture and doors in reach. */
 export interface StrikeDelivery {
   readonly type: 'strike';
@@ -1738,6 +1755,7 @@ export interface TideDelivery {
 }
 
 export type Delivery =
+  | SideStepDelivery
   | ShadowStepDelivery
   | SurfDelivery
   | PillarsDelivery
@@ -1977,7 +1995,16 @@ export interface AbilityDef {
   readonly payload: AbilityPayload;
   readonly delivery: Delivery;
   /** An item drawn in her front hand only while this ability is cast, in place of what she normally holds (Crazella's bat in Heartbreaker). */
-  readonly castItem?: 'bat' | 'siegeCannon' | 'repulsors' | 'tomahawk' | 'net' | 'spear' | 'club' | 'syringe';
+  readonly castItem?:
+    | 'bat'
+    | 'siegeCannon'
+    | 'repulsors'
+    | 'tomahawk'
+    | 'net'
+    | 'spear'
+    | 'club'
+    | 'syringe'
+    | 'fingers';
   /** Presentation hooks (REQ-ABL-1): VFX profile and sound-effect ids fired on cast events. */
   readonly vfx: string;
   readonly sfx: { readonly cast: string; readonly release: string; readonly impact: string };
