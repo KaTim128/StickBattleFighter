@@ -15,6 +15,12 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-20-gutrot-belly',
+    date: '20/12/2026',
+    title: 'Gutrot: a slightly smaller belly',
+    items: ['Gutrot is still big and heavy, but his belly sticks out a little less.'],
+  },
+  {
     id: '2026-12-20-faster-selection',
     date: '20/12/2026',
     title: 'Faster arena selection',

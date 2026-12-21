@@ -315,7 +315,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-    belly: { size: 0.95, exposed: 0xa34a48, torn: 0x2a1c1a },
+    belly: { size: 0.92, exposed: 0xa34a48, torn: 0x2a1c1a },
     heavyBuild: true,
     slimed: { patch: 0x9aa892, drip: 0xa7b89a },
   },
@@ -4452,7 +4452,7 @@ export class PremiumModel {
           c: at(
             (this.skin.heavyBuild ? 0.3 : 0.2) -
               (this.skin.heavyBuild ? Math.sin(this.st.t * 9) * 0.04 * this.st.motion : 0),
-            (this.skin.heavyBuild ? 0.95 : 0.62) * this.skin.belly.size,
+            (this.skin.heavyBuild ? 0.8 : 0.62) * this.skin.belly.size,
           ),
           rx: w * 1.1 * this.skin.belly.size,
           ry: w * 0.95 * this.skin.belly.size,

@@ -1804,3 +1804,6 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 - Measured first (software WebGL container): fighter select to the Arena screen took 4.0 to 4.4 s (all six arena pictures drawn at once). Now 0.50 to 0.73 s, and a later visit reads every picture from the cache. Other steps measured fine (fighter pick about 15 ms of script once drawn).
 - Files: `src/rendering/arena-thumbnails.ts`, `src/rendering/strip-cache.ts`, `src/app/arena-pictures.ts` (new), `src/app/bootstrap.ts`, `src/interface/front-end.ts` (`selectedArena`); tests `tests/unit/app/arena-pictures.test.ts`, e2e `arena-selection.spec.ts`.
 - Known: Ruined City's first picture still costs about 1 s of CPU here (its arena build). Next, per owner order: graphics and performance settings (arena detail can lower it).
+
+### 20/12/2026: Gutrot belly trim (TD-342)
+- Belly protrudes about 15% less; heavy zombie build kept. Files: `premium-model.ts`, `strip-cache.ts` (v11), test `gutrot-look.test.ts`. Verified by before/after screenshot.

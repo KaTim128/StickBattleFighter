@@ -2568,3 +2568,6 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: pre-rendered picture files at build time (needs a browser in the build, and the pictures would go stale with arena edits); drawing on the Arena screen only, one per frame (still freezes on the screen for each heavy arena).
 - Presentation only, no protocol bump.
 - Status: ACCEPTED. Tests: `tests/unit/app/arena-pictures.test.ts`, e2e `arena-selection.spec.ts` (screen open time, second visit draws nothing). Not checked: real phones and Safari; GPU timings on real hardware are expected to be far lower than in this software-rendered container.
+
+## TD-342: Gutrot's belly sticks out a little less (owner 20/12/2026)
+- Decision: `rotten` skin belly size 0.95 to 0.92 and the heavy-build forward offset 0.95 to 0.8 of the size, so the belly protrudes about 15% less. Torso, limbs and thickness untouched. `STRIP_RENDERER_VERSION` 11. Presentation only, no protocol bump. Checked by before/after screenshots; guard test `tests/unit/rendering/gutrot-look.test.ts`. Status: ACCEPTED.
