@@ -1810,3 +1810,8 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 
 ### 21/12/2026: Admin image delete keeps the scroll position (TD-343)
 - Root cause: on a phone `.ac-main` scrolls, and keep-place redraws did not remember it. Fixed in `admin-console.ts`; regression test in `admin-images.spec.ts`.
+
+### 21/12/2026: Fighters stay out of solid objects (TD-344)
+- Screenshot cause reproduced: a carried car drew opaque over fighters beside the carrier. Fixed with `OcclusionFader.setCarried`. Sweeps also found a clash lock-up that moved fighters into solids: fixed in `scene-clash.ts` (`lockUpCentre`, `ClashHost.spotFree`). `PROTOCOL_VERSION` 83 to 84.
+- Open (brief overlaps, not fixed): Rampage v Titan Tokyo car 0.13 m; Crazella/Reson v Titan Office printer 0.20 m; Quarrion v Titan Ruined City platform up to 0.84 m for 1 to 3 frames from an unidentified instant displacement.
+- Tests: new `solid-penetration.test.ts` (4 cases), fader unit test. Removed the temporary trace test.

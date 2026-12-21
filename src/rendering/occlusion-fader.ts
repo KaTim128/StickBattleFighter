@@ -100,6 +100,18 @@ export class OcclusionFader {
     else this.exempt.delete(node);
   }
 
+  private readonly carried = new Map<Container, Container>();
+
+  /**
+   * An object carried overhead (owner, 21/12/2026: a carried car hid the fighters beside its carrier). It stays solid for the one carrying it, so it still
+   * reads as held, but fades like any prop in front of everybody else it covers on screen. Its drawn bounds decide, not its resting footprint: it is not
+   * where it was placed. `null` puts it back to normal.
+   */
+  setCarried(node: Container, carrier: Container | null): void {
+    if (carrier) this.carried.set(node, carrier);
+    else this.carried.delete(node);
+  }
+
   /** `occludedAlpha` overrides how see-through this one gets (tall furniture fades less than a wall). */
   /** These nodes are see-through whatever stands behind them (the front walls of the room the player is in). */
   setForced(nodes: ReadonlySet<Container>): void {
@@ -158,7 +170,7 @@ export class OcclusionFader {
           }
           return body;
         };
-        return { box, bodyOf, depth: v.depth(), at: v.at, floorM: v.floorM ?? 0 };
+        return { node: v.node, box, bodyOf, depth: v.depth(), at: v.at, floorM: v.floorM ?? 0 };
       });
     const step = dtS / FADE_S;
     for (const t of this.targets) {
@@ -174,7 +186,15 @@ export class OcclusionFader {
           this.shapes.set(node, local);
         }
         const b = placed(node, local);
+        const carrier = this.carried.get(node);
         for (const v of boxes) {
+          if (carrier) {
+            if (v.node !== carrier && depth > v.depth && overlaps(b, v.box)) {
+              blocking = true;
+              break;
+            }
+            continue;
+          }
           // A wall behind the viewer (north or west of it) cannot hide it, whatever its depth key says.
           if (t.rect && v.at && isBehindViewer(t.rect, v.at)) continue;
           if (t.furniture && v.at && !furnitureHides(t.furniture, v.at, v.floorM)) continue;

@@ -284,4 +284,23 @@ describe('platforms and furniture fade only on real visual obstruction (owner, 2
     settle(fader, fighter, behind, 0, [{ x: 500, y: 500 }]);
     expect(slab.alpha).toBe(1);
   });
+
+  /** Owner, 21/12/2026: a car held overhead hid every fighter beside the carrier. It stays solid for its carrier only. */
+  it('a carried prop fades for another fighter it covers, but never for its own carrier', () => {
+    const fader = new OcclusionFader();
+    const car = box(0, 0, 6, 4, 10);
+    const carrier = box(2, 1, 1, 2, 5);
+    const bystander = box(3, 1, 1, 2, 5);
+    fader.add(car);
+    fader.setCarried(car, carrier);
+    const views = [
+      { node: carrier, depth: () => carrier.zIndex },
+      { node: bystander, depth: () => bystander.zIndex },
+    ];
+    for (let i = 0; i < 30; i++) fader.update(views, 0.05);
+    expect(car.alpha).toBeCloseTo(OCCLUDED_ALPHA, 2);
+    fader.update([views[0]!], 0.05);
+    for (let i = 0; i < 30; i++) fader.update([views[0]!], 0.05);
+    expect(car.alpha).toBe(1);
+  });
 });

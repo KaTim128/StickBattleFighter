@@ -841,6 +841,7 @@ export class FightArenaScene implements ArenaScene {
       hitstop: (seconds) => {
         this.hitstopS = Math.max(this.hitstopS, seconds);
       },
+      spotFree: (at, r) => this.physics?.isFree(at, r) ?? true,
       lockUp: (f) => {
         f.combo.interrupt();
         this.abilities?.interrupt(f, true);
@@ -5834,7 +5835,11 @@ export class FightArenaScene implements ArenaScene {
         tumbleLift = over > 0 ? Math.sin(over) * h : 0;
         node.position.y = at.y - tumbleLift;
       } else node.pivot.x = 0;
-      this.occlusion?.setExempt(node, prop.held !== null || prop.flight !== null);
+      // Thrown, it is never faded; carried, it stays solid only for its own carrier and fades over anyone else it covers.
+      this.occlusion?.setExempt(node, prop.flight !== null);
+      const carrierView =
+        prop.held !== null && prop.carrier !== null ? this.fighters[prop.carrier]?.view?.root : undefined;
+      this.occlusion?.setCarried(node, carrierView ?? null);
       const lift = prop.held?.heightM ?? prop.looseFall?.heightM ?? null;
       if (lift === null && this.grounded.has(prop.index)) node.pivot.y = 0; // replanted furniture
       if (lift !== null) {

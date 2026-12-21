@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-solid-objects',
+    date: '21/12/2026',
+    title: 'Fighters stay out of solid objects',
+    items: [
+      'A clash that starts beside a car or wall no longer pulls the fighters into it.',
+      'A car carried overhead now turns see-through for fighters it covers instead of hiding them.',
+    ],
+  },
+  {
     id: '2026-12-21-admin-keeps-place',
     date: '21/12/2026',
     title: 'Admin Panel keeps its place',

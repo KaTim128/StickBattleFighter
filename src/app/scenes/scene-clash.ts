@@ -43,6 +43,8 @@ export interface ClashHost {
   hitstop(seconds: number): void;
   /** Interrupt attacks and ability casts and put the fighter on its guard footing. */
   lockUp(f: FighterEntity): void;
+  /** True if a fighter body of `radiusM` can stand at `at` clear of walls and planted furniture. */
+  spotFree(at: { x: number; y: number }, radiusM: number): boolean;
 }
 
 /** One exchange beat, for the animation: who punches (or both: fists collide). */
@@ -164,6 +166,33 @@ export class SceneClash {
     return false;
   }
 
+  /**
+   * The point the two fighters lock up around: their midpoint, or the nearest point on a widening ring where both
+   * lock-up spots are clear of solids (a clash must never glide a fighter into a car or a wall). Side by side on
+   * screen (2.5D view, TD-045), along the world direction `across`.
+   */
+  private lockUpCentre(
+    a: FighterEntity,
+    b: FighterEntity,
+    across: { x: number; y: number },
+    half: number,
+  ): { x: number; y: number } {
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const fits = (c: { x: number; y: number }) =>
+      this.host.spotFree({ x: c.x - across.x * half, y: c.y - across.y * half }, a.def.body.footRadiusM) &&
+      this.host.spotFree({ x: c.x + across.x * half, y: c.y + across.y * half }, b.def.body.footRadiusM);
+    if (fits(mid)) return mid;
+    for (let ring = 1; ring <= 12; ring++) {
+      const r = ring * 0.3;
+      for (let k = 0; k < 8 + ring * 2; k++) {
+        const ang = (k / (8 + ring * 2)) * Math.PI * 2;
+        const c = { x: mid.x + Math.cos(ang) * r, y: mid.y + Math.sin(ang) * r };
+        if (fits(c)) return c;
+      }
+    }
+    return mid;
+  }
+
   /** Start a clash now between two fighters (default: the player and the opponent; also the Practice/test entry point). Ignored while one is running. */
   start(a: FighterEntity = this.host.player, b: FighterEntity = this.host.opponent): void {
     if (this.clash) return;
@@ -178,11 +207,10 @@ export class SceneClash {
     this.banner = null;
     this.outroS = 0;
     // Lock up face to face, level, at clash distance.
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    // Side by side on screen (2.5D view, TD-045): along the world direction that runs straight across it.
     const across = { x: Math.SQRT1_2, y: -Math.SQRT1_2 };
     const aLeft = a.x - a.y <= b.x - b.y;
     const half = (CLASH.gapM / 2) * (aLeft ? 1 : -1);
+    const mid = this.lockUpCentre(a, b, across, half);
     this.spots = {
       a: { x: mid.x - across.x * half, y: mid.y - across.y * half },
       b: { x: mid.x + across.x * half, y: mid.y + across.y * half },
