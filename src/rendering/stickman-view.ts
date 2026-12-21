@@ -716,6 +716,7 @@ export class StickmanView {
         headRadius: this.bones.headRadius,
         motion: this.motion,
         bodyAt: this.worldAt,
+        liftM: this.liftM,
         tint:
           this.aged > 0
             ? { colour: 0xcfc8b0, k: this.aged * 0.55 }
@@ -2403,26 +2404,26 @@ export class StickmanView {
     const skin = 0xf1e7da;
     const edge = 0x1a2230;
     // Curled fingers: a small knuckle block just past the wrist.
-    g.circle(hand.x + ux * 0.03, hand.y + uy * 0.03, 0.062 + o).fill(edge);
-    g.circle(hand.x + ux * 0.03, hand.y + uy * 0.03, 0.062).fill(skin);
+    g.circle(hand.x + ux * 0.02, hand.y + uy * 0.02, 0.045 + o).fill(edge);
+    g.circle(hand.x + ux * 0.02, hand.y + uy * 0.02, 0.045).fill(skin);
     // Two extended fingers side by side, tight together.
-    for (const side of [-0.026, 0.026]) {
-      const bx = hand.x + ux * 0.04 + nx * side;
-      const by = hand.y + uy * 0.04 + ny * side;
-      const len = side < 0 ? 0.24 : 0.27;
+    for (const side of [-0.016, 0.016]) {
+      const bx = hand.x + ux * 0.03 + nx * side;
+      const by = hand.y + uy * 0.03 + ny * side;
+      const len = side < 0 ? 0.09 : 0.1;
       const tx = bx + ux * len;
       const ty = by + uy * len;
       g.moveTo(bx, by)
         .lineTo(tx, ty)
-        .stroke({ width: 0.04 + o * 2, color: edge, cap: 'round' });
-      g.moveTo(bx, by).lineTo(tx, ty).stroke({ width: 0.04, color: skin, cap: 'round' });
+        .stroke({ width: 0.026 + o * 2, color: edge, cap: 'round' });
+      g.moveTo(bx, by).lineTo(tx, ty).stroke({ width: 0.026, color: skin, cap: 'round' });
     }
     // Thumb folded across the curled fingers, and the faint glint at the tips.
-    g.moveTo(hand.x - nx * 0.02, hand.y - ny * 0.02)
-      .lineTo(hand.x + ux * 0.07 + nx * 0.03, hand.y + uy * 0.07 + ny * 0.03)
-      .stroke({ width: 0.035, color: skin, cap: 'round' });
+    g.moveTo(hand.x - nx * 0.015, hand.y - ny * 0.015)
+      .lineTo(hand.x + ux * 0.05 + nx * 0.025, hand.y + uy * 0.05 + ny * 0.025)
+      .stroke({ width: 0.024, color: skin, cap: 'round' });
     const glint = 0.5 + 0.5 * Math.sin(this.clockS * 3.2);
-    g.circle(hand.x + ux * 0.31, hand.y + uy * 0.31, 0.022 + 0.01 * glint).fill({
+    g.circle(hand.x + ux * 0.14, hand.y + uy * 0.14, 0.014 + 0.006 * glint).fill({
       color: 0x7fe0c8,
       alpha: 0.45 + 0.4 * glint,
     });

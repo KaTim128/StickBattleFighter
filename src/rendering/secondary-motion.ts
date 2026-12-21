@@ -64,8 +64,11 @@ export class SecondaryMotion {
   private py = 0;
   private vx = 0;
   private vy = 0;
+  private pl = 0;
+  private vl = 0;
 
-  update(tS: number, x: number, y: number): void {
+  /** `liftM` is the hop height: a jump or a landing jolts the chest even though the body's floor position barely moves. */
+  update(tS: number, x: number, y: number, liftM = 0): void {
     if (this.lastT === null || tS < this.lastT || tS - this.lastT > 0.5) {
       // First frame, a clock that ran back, or a long gap: start at rest.
       this.lastT = tS;
@@ -73,6 +76,8 @@ export class SecondaryMotion {
       this.py = y;
       this.vx = 0;
       this.vy = 0;
+      this.pl = liftM;
+      this.vl = 0;
       for (const p of this.ponytails) Object.assign(p, newSpring());
       Object.assign(this.chest, newSpring());
       return;
@@ -85,12 +90,17 @@ export class SecondaryMotion {
       Object.assign(this.chest, newSpring());
       this.px = x;
       this.py = y;
+      this.pl = liftM;
       return;
     }
     const nvx = (x - this.px) / dt;
     const nvy = (y - this.py) / dt;
     const ax = Math.max(-60, Math.min(60, (nvx - this.vx) / dt));
     const ay = Math.max(-60, Math.min(60, (nvy - this.vy) / dt));
+    const nvl = (liftM - this.pl) / dt;
+    const al = Math.max(-60, Math.min(60, (nvl - this.vl) / dt));
+    this.pl = liftM;
+    this.vl = nvl;
     this.px = x;
     this.py = y;
     this.vx = nvx;
@@ -98,6 +108,7 @@ export class SecondaryMotion {
     // Ponytails swing mostly sideways and trail the run; the chest bobs up and down.
     stepSpring(this.ponytails[0], ax, ay, dt, 0.018);
     stepSpring(this.ponytails[1], ax, ay, dt, 0.014);
-    stepSpring(this.chest, 0, ay, dt, 0.012);
+    // Screen y points down, so an upward hop acceleration is a negative y acceleration; the chest also sways a little sideways.
+    stepSpring(this.chest, ax * 0.5, ay - al, dt, 0.04);
   }
 }

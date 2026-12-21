@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-stacey-bust',
+    date: '21/12/2026',
+    title: 'Stacey and Dr. Puncture touch-ups',
+    items: [
+      "Stacey's chest is larger and now bounces when she jumps, lands and changes direction.",
+      "Dr. Puncture's two-finger hand is smaller and more natural.",
+    ],
+  },
+  {
     id: '2026-12-21-dr-puncture',
     date: '21/12/2026',
     title: 'New fighter: Dr. Puncture',

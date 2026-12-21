@@ -1386,6 +1386,8 @@ export interface PremiumDrawState {
   readonly bodyWidthK?: number;
   /** Where the body stands in the arena, metres: the soft parts (ponytails, chest) follow how it accelerates. */
   readonly bodyAt?: { readonly x: number; readonly y: number };
+  /** Hop height in metres, so a jump can jolt the soft parts. */
+  readonly liftM?: number;
   /** Seen purely from the side (a one-armed gunslinger shot): the front-facing chest panel (the white shirt) is not drawn. */
   readonly profile?: boolean;
 }
@@ -1529,7 +1531,7 @@ export class PremiumModel {
     this.ow = st.w * Math.min(this.skin.bulk, OUTLINE_BULK_CAP);
     this.lx = -0.55 * st.facing;
     this.ly = -0.83;
-    if (this.skin.cheer && st.bodyAt) this.soft.update(st.t, st.bodyAt.x, st.bodyAt.y);
+    if (this.skin.cheer && st.bodyAt) this.soft.update(st.t, st.bodyAt.x, st.bodyAt.y, st.liftM ?? 0);
     if ((st.batForm ?? 0) > 0.5 && this.skin.cape) {
       this.batShape(g, s);
       return;
@@ -3076,12 +3078,19 @@ export class PremiumModel {
       .stroke({ width: w * 0.16, color: this.c(c.trim) });
     const bust = lerp(hemTop, top, 0.62);
     const fx = Math.abs(this.st.bodyWidthK ?? 1) * 0.1;
-    g.ellipse(bust.x + w * (0.75 + fx), bust.y + bob, w * 0.62, w * 0.55)
-      .fill(this.c(c.top))
-      .stroke({ width: this.ow * 0.18, color: out });
-    g.moveTo(bust.x + w * 0.5, bust.y + bob - w * 0.2)
-      .quadraticCurveTo(bust.x + w * 0.9, bust.y + bob - w * 0.3, bust.x + w * 1.2, bust.y + bob)
-      .stroke({ width: w * 0.1, color: this.c(c.trim), alpha: 0.7 });
+    // The bust sits inside the shirt (owner, 21/12/2026): filled with the top's own colour, no outline of its own, only a soft shade underneath and a highlight,
+    // and it still follows the chest spring.
+    const chestSway = this.soft.chest.x * w * 0.5;
+    const squash = 1 + this.soft.chest.y * 0.25;
+    const bx = bust.x + w * (1.1 + fx) + chestSway;
+    const by = bust.y + bob + w * 0.12;
+    const rx = (w * 1.3) / squash;
+    const ry = w * 1.15 * squash;
+    g.ellipse(bx, by + w * 0.12, rx, ry).fill({ color: this.c(c.topShade), alpha: 0.55 });
+    g.ellipse(bx, by, rx, ry).fill(this.c(c.top));
+    g.moveTo(bx - rx * 0.1, by - ry * 0.55)
+      .quadraticCurveTo(bx + rx * 0.45, by - ry * 0.7, bx + rx * 0.75, by - ry * 0.15)
+      .stroke({ width: w * 0.1, color: this.c(c.trim), alpha: 0.55 });
   }
 
   /**

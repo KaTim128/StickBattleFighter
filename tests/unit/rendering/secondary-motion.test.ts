@@ -42,3 +42,17 @@ describe('secondary motion', () => {
     expect(m.ponytails[0].x).toBe(0);
   });
 });
+
+describe('a hop jolts the chest', () => {
+  it('moves the chest when only the hop height changes', () => {
+    const m = new SecondaryMotion();
+    m.update(0, 0, 0, 0);
+    let peak = 0;
+    for (let i = 1; i <= 30; i++) {
+      const t = i / 60;
+      m.update(t, 0, 0, Math.max(0, 6.8 * t - 10 * t * t));
+      peak = Math.max(peak, Math.abs(m.chest.y));
+    }
+    expect(peak).toBeGreaterThan(0.01);
+  });
+});
