@@ -24,6 +24,13 @@
         "multipliers.clashPower": 0.9
       }
     },
+    "bohemeth": {
+      "abilities": {
+        "ult": {
+          "delivery.durationS": 20
+        }
+      }
+    },
     "chronos": {
       "stats": {
         "defence": 1.13,
@@ -52,6 +59,7 @@
         "displayName": "Stacey"
       },
       "stats": {
+        "maxHp": 900,
         "multipliers.clashPower": 0.74
       }
     },
@@ -76,6 +84,11 @@
       }
     },
     "gunsmith": {
+      "abilities": {
+        "ult": {
+          "payload.damage": 4
+        }
+      },
       "stats": {
         "multipliers.clashPower": 0.8
       }
@@ -171,7 +184,7 @@
         }
       },
       "stats": {
-        "defence": 1.23,
+        "defence": 1.1,
         "maxHp": 900,
         "power": 1.19
       }
@@ -208,6 +221,9 @@
         "a3": {
           "payload.damage": 60
         }
+      },
+      "stats": {
+        "maxHp": 1100
       }
     },
     "rampage": {
@@ -234,7 +250,7 @@
       },
       "stats": {
         "defence": 1.3,
-        "maxHp": 1300,
+        "maxHp": 1200,
         "multipliers.clashPower": 1.1,
         "objects.maxLiftKg": 70,
         "objects.throwPower": 1.9,
@@ -276,6 +292,11 @@
         "power": 1.24
       }
     },
+    "vesper": {
+      "stats": {
+        "maxHp": 980
+      }
+    },
     "vexoris": {
       "abilities": {
         "ult": {
@@ -298,10 +319,15 @@
         "a5": {
           "castS": 1,
           "payload.damage": 20
+        },
+        "ult": {
+          "delivery.attackSpeedFactor": 1.3,
+          "delivery.speedFactor": 1.3,
+          "description": "Overcharges his body for 8 seconds: he runs 30% faster, his punches and kicks are 12% quicker and crackle with lightning for a little extra damage, and Flashstep can chain up to 2 more dashes. Thunder Circuit still needs its full charge. Press the ultimate again while Overdrive lasts to end it with Lightning Execution."
         }
       },
       "stats": {
-        "power": 1.03
+        "power": 1.07
       }
     }
   },
@@ -314,7 +340,8 @@
     "modes.hide-seek.enabled": 0,
     "modes.parkour.enabled": 0,
     "tournament.overtimeDamageRampPerS": 0.05,
-    "tournament.overtimeS": 120
+    "tournament.overtimeS": 120,
+    "zombies.lifeS": 120
   },
   "version": 1
 }
