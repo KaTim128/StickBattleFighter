@@ -22,7 +22,7 @@ export const UPDATES: readonly UpdateNote[] = [
       'Kahrok, the hunter, joins the roster with a club, a returning tomahawk, a rope net, a spear and a stampede ultimate.',
       "Dr. Puncture's taps no longer knock back and can paralyse; his heavy poke hits much harder; his hand outline is thinner.",
       "Stacey's bat now has rusty nails.",
-      "Kahrok wears a red headband, a feather headdress and mantle, and spins a stone war club in both hands for three harder and harder swings. Vesper's skin is now white.",
+      'Kahrok wears a red headband, a feather headdress and mantle, and spins a stone war club in both hands for three harder and harder swings. Vesper has white skin with a black and red suit and a collar that no longer covers his face.',
     ],
   },
   {

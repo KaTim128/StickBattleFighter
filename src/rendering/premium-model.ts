@@ -206,6 +206,8 @@ export interface PremiumSkin {
   readonly holsters?: { readonly leather: number; readonly metal: number };
   /** Lightning that flickers round the hands and feet all the time, and in forks when he moves or is electrified (Voltar). */
   readonly storm?: { readonly bolt: number; readonly fork: number };
+  /** The torso is cloth of this colour instead of skin (a suit top: Vesper). */
+  readonly torsoCloth?: number;
   /** A tribal hunter's dress (Kahrok): a red headband with a feather headdress, a feather mantle over the shoulders and a patterned loincloth. */
   readonly tribal?: {
     readonly band: number;
@@ -884,6 +886,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'own',
     garment: { hem: 'coat', trim: 0xd1263a, cloth: [0x1a1018, 0x3a2632, 0x0a0508] },
     cape: { cloth: 0x0b0709, shade: 0x040203, lining: 0xa8101c, collar: true },
+    torsoCloth: 0x14101a,
   },
   // Rawa (02/12/2026, owner spec 6.2): a swamp Silat fighter with long drooping kelp-like green hair, moss and grass clothing: a tattered grass-and-moss wrap over
   // a short jerkin, bare wrapped forearms and feet; muted greyish-green swamp skin (owner redesign, 02/12/2026: not bright green, not plain grey). His curved sabit is held by the view.
@@ -3488,12 +3491,12 @@ export class PremiumModel {
       ? [
           nx + 0.04 * H,
           ny + 0.1 * H,
-          nx + 0.3 * H,
-          ny - 0.3 * H,
-          nx + 0.16 * H,
-          ny + 0.0 * H,
+          nx + 0.24 * H,
+          ny - 0.1 * H,
+          nx + 0.15 * H,
+          ny + 0.04 * H,
           nx + 0.17 * H,
-          ny + 0.08 * H,
+          ny + 0.1 * H,
         ]
       : [
           nx - 0.02 * H,
@@ -3506,7 +3509,7 @@ export class PremiumModel {
           ny + 0.06 * H,
         ];
     const inner = front
-      ? [nx + 0.08 * H, ny + 0.08 * H, nx + 0.27 * H, ny - 0.24 * H, nx + 0.15 * H, ny + 0.02 * H]
+      ? [nx + 0.08 * H, ny + 0.09 * H, nx + 0.22 * H, ny - 0.07 * H, nx + 0.14 * H, ny + 0.05 * H]
       : [nx - 0.04 * H, ny + 0.09 * H, nx - 0.28 * H, ny - 0.28 * H, nx - 0.04 * H, ny + 0.0 * H];
     g.poly(outer).fill({ color: this.c(cape.cloth), alpha: 1 });
     g.poly(inner).fill({ color: this.c(cape.lining), alpha: 1 });
@@ -3851,6 +3854,29 @@ export class PremiumModel {
     // Forearm, tapering to the wrist; bracers or wraps over its lower part; a flared sleeve cuff
     // on a robe or cloak.
     this.flesh(g, el, hand, w * 0.52, w * 0.4, far, !solid);
+    if (this.skin.torsoCloth !== undefined) {
+      // A suit sleeve from the shoulder to just short of the cuff: black cloth with a lit fold, so only the hands and face stay bare.
+      const wrist = lerp(el, hand, 0.74);
+      const cloth = this.c(far ? toward(this.skin.torsoCloth, 0x000000, 0.35) : this.skin.torsoCloth);
+      const o = w * 0.26;
+      capsule(g, sh, el, w * 0.58 + o, w * 0.5 + o, this.c(this.P.outline));
+      capsule(g, el, wrist, w * 0.5 + o, w * 0.42 + o, this.c(this.P.outline));
+      capsule(g, sh, el, w * 0.58, w * 0.5, cloth);
+      capsule(g, el, wrist, w * 0.5, w * 0.42, cloth);
+      band(g, sh, el, w * 0.58, w * 0.5, this.litSide(sh, el), 0.2, 0.8, this.c(this.P.armourLit), far ? 0.25 : 0.55);
+      band(
+        g,
+        el,
+        wrist,
+        w * 0.5,
+        w * 0.42,
+        this.litSide(el, wrist),
+        0.2,
+        0.8,
+        this.c(this.P.armourLit),
+        far ? 0.25 : 0.55,
+      );
+    }
     if (gear.bracers)
       this.plate(g, fire, lerp(el, hand, 0.35), lerp(el, hand, 0.92), w * 0.5, w * 0.44, far, true, true);
     if (this.skin.garment) this.cuff(g, el, hand, far);
@@ -4766,7 +4792,20 @@ export class PremiumModel {
         this.c(this.P.outline),
       );
     g.poly(outline(this.ow * 0.32)).fill(this.c(this.P.outline));
-    g.poly(outline(0)).fill(this.c(this.P.skin));
+    g.poly(outline(0)).fill(this.c(this.skin.torsoCloth ?? this.P.skin));
+    if (this.skin.torsoCloth !== undefined) {
+      // A tailored suit top: a red waistcoat V down the front with a lit lapel edge, so the chest reads as black and red cloth, not bare skin.
+      const neckTop = lerp(base, top, 0.97);
+      const vest = lerp(base, top, 0.22);
+      const f = u.nx >= 0 ? 1 : -1;
+      g.poly([neckTop.x - f * w * 0.55, neckTop.y, neckTop.x + f * w * 0.55, neckTop.y, vest.x, vest.y]).fill(
+        this.c(0xa8101c),
+      );
+      g.moveTo(neckTop.x - f * w * 0.55, neckTop.y)
+        .lineTo(vest.x, vest.y)
+        .lineTo(neckTop.x + f * w * 0.55, neckTop.y)
+        .stroke({ width: w * 0.1, color: this.c(0xd1263a), alpha: 0.8, join: 'round', cap: 'round' });
+    }
     if (this.skin.noLegs) {
       // The torn face: dark raw flesh just inside the ragged edge, a few pale rib tips poking out of it and ragged strands hanging below it.
       const flesh = TORN_TEETH.map(([across, depth]) => {
@@ -4827,9 +4866,11 @@ export class PremiumModel {
       }
       g.poly(pts).fill({ color: colour, alpha });
     };
-    shadeBand(0.15, 1, -side, this.c(this.P.skinShade), 0.8);
-    shadeBand(0.05, 0.7, side, this.c(this.P.skinLit), 0.55);
-    shadeBand(0.85, 0.98, -side, this.c(this.P.rim), 0.5);
+    // Suit cloth is shaded with its own darker and lighter tones; the skin's pale ones would wash it grey.
+    const cloth = this.skin.torsoCloth;
+    shadeBand(0.15, 1, -side, this.c(cloth === undefined ? this.P.skinShade : toward(cloth, 0x000000, 0.5)), 0.8);
+    shadeBand(0.05, 0.7, side, this.c(cloth === undefined ? this.P.skinLit : toward(cloth, 0xffffff, 0.12)), 0.55);
+    if (cloth === undefined) shadeBand(0.85, 0.98, -side, this.c(this.P.rim), 0.5);
     if (this.skin.slimed) {
       const pc = this.c(this.skin.slimed.patch);
       for (const [k, n, a, b] of [
@@ -4857,7 +4898,7 @@ export class PremiumModel {
         alpha: 0.6,
       });
     }
-    if (m > 0) {
+    if (m > 0 && this.skin.torsoCloth === undefined) {
       // Chest: two pectoral masses under the shoulders, split down the middle.
       const k2 = Math.min(1.3, m);
       for (const [off, k] of [
