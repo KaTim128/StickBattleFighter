@@ -28,7 +28,7 @@
       "stats": {
         "defence": 1.13,
         "maxHp": 900,
-        "power": 1.15
+        "power": 1.12
       }
     },
     "crazella": {
@@ -147,6 +147,9 @@
         "a4": {
           "payload.damage": 50
         }
+      },
+      "stats": {
+        "maxHp": 920
       }
     },
     "necro": {
