@@ -62,6 +62,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.prowl',
   'proc.idle.reacher',
   'proc.idle.acupuncture',
+  'proc.idle.hunter',
   'proc.walk',
   'proc.run',
   'proc.air.rise',
@@ -3031,6 +3032,99 @@ const STRIKES = {
       armBack: limb(28, 104),
       legFront: limb(62, -6),
       legBack: limb(-14, -66),
+    },
+  ),
+
+  // ---- Kahrok's own (owner, 21/12/2026: a hunter): the club comes round in wide, heavy arcs from a low planted stance: an overhand chop, a backswing, a crushing
+  // sideways arc, a two-handed overhead smash for the heavy and a club drop for the aerial.
+  'kahrok.swing': strike(
+    {
+      lean: deg(8),
+      head: deg(-2),
+      armFront: limb(165, 70),
+      armBack: limb(40, 80),
+      legFront: limb(22, -40),
+      legBack: limb(-22, -50),
+    },
+    {
+      lean: deg(-18),
+      head: deg(10),
+      armFront: limb(80, 14),
+      armBack: limb(60, 70),
+      legFront: limb(30, -34),
+      legBack: limb(-26, -48),
+    },
+  ),
+  'kahrok.backswing': strike(
+    {
+      lean: deg(-10),
+      head: deg(2),
+      armFront: limb(20, 60),
+      armBack: limb(40, 80),
+      legFront: limb(20, -40),
+      legBack: limb(-22, -50),
+    },
+    {
+      lean: deg(-16),
+      head: deg(8),
+      armFront: limb(120, 20),
+      armBack: limb(50, 70),
+      legFront: limb(30, -36),
+      legBack: limb(-26, -48),
+    },
+  ),
+  'kahrok.crush': strike(
+    {
+      lean: deg(14),
+      head: deg(-4),
+      armFront: limb(-20, 100),
+      armBack: limb(60, 70),
+      legFront: limb(24, -44),
+      legBack: limb(-22, -54),
+    },
+    {
+      lean: deg(-24),
+      head: deg(14),
+      armFront: limb(110, 12),
+      armBack: limb(40, 80),
+      legFront: limb(34, -34),
+      legBack: limb(-28, -50),
+    },
+  ),
+  'kahrok.smash': strike(
+    {
+      lean: deg(18),
+      head: deg(-12),
+      armFront: limb(178, 30),
+      armBack: limb(170, 40),
+      legFront: limb(26, -46),
+      legBack: limb(-24, -60),
+    },
+    {
+      lean: deg(-40),
+      head: deg(26),
+      armFront: limb(62, 18),
+      armBack: limb(58, 24),
+      legFront: limb(44, -60),
+      legBack: limb(-28, -64),
+    },
+  ),
+  'kahrok.drop': strike(
+    {
+      lean: deg(6),
+      head: deg(-4),
+      armFront: limb(170, 40),
+      armBack: limb(160, 50),
+      legFront: limb(30, -70),
+      legBack: limb(-10, -90),
+    },
+    {
+      lean: deg(-28),
+      head: deg(14),
+      armFront: limb(60, 20),
+      armBack: limb(60, 30),
+      legFront: limb(50, -20),
+      legBack: limb(-20, -60),
     },
   ),
 

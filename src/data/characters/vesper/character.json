@@ -24,8 +24,8 @@
       "thigh": 0.41,
       "shin": 0.41
     },
-    "colour": "#0d0c11",
-    "colourBack": "#08070b",
+    "colour": "#f2f2f6",
+    "colourBack": "#d8d8e2",
     "outline": "#050306",
     "limbWidthM": 0.082,
     "outlineWidthM": 0.033

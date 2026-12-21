@@ -113,6 +113,13 @@ import inkCharacter from '../data/characters/inkmaster/character.json';
 import inkEffects from '../data/characters/inkmaster/effects.json';
 import inkMoveset from '../data/characters/inkmaster/moveset.json';
 import inkStats from '../data/characters/inkmaster/stats.json';
+import kahrokAi from '../data/characters/kahrok/ai.json';
+import kahrokAnimation from '../data/characters/kahrok/animation-profile.json';
+import kahrokAudio from '../data/characters/kahrok/audio.json';
+import kahrokCharacter from '../data/characters/kahrok/character.json';
+import kahrokEffects from '../data/characters/kahrok/effects.json';
+import kahrokMoveset from '../data/characters/kahrok/moveset.json';
+import kahrokStats from '../data/characters/kahrok/stats.json';
 import kenshiroAi from '../data/characters/kenshiro/ai.json';
 import kenshiroAnimation from '../data/characters/kenshiro/animation-profile.json';
 import kenshiroAudio from '../data/characters/kenshiro/audio.json';
@@ -301,6 +308,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionCharacter,
     crazellaCharacter,
     punctureCharacter,
+    kahrokCharacter,
     aquarisCharacter,
     gutrotPouncerCharacter,
     halfDeadCharacter,
@@ -348,6 +356,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionAnimation,
     crazellaAnimation,
     punctureAnimation,
+    kahrokAnimation,
     aquarisAnimation,
     ripperAnimation,
     zombieAnimation,
@@ -385,6 +394,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionMoveset,
     crazellaMoveset,
     punctureMoveset,
+    kahrokMoveset,
     aquarisMoveset,
     gutrotPouncerMoveset,
     halfDeadMoveset,
@@ -428,6 +438,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionStats,
     crazellaStats,
     punctureStats,
+    kahrokStats,
     aquarisStats,
     gutrotPouncerStats,
     halfDeadStats,
@@ -472,6 +483,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionEffects,
     crazellaEffects,
     punctureEffects,
+    kahrokEffects,
     aquarisEffects,
     gutrotPouncerEffects,
     halfDeadEffects,
@@ -515,6 +527,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionAudio,
     crazellaAudio,
     punctureAudio,
+    kahrokAudio,
     aquarisAudio,
     necroAudio,
     shroudAudio,
@@ -552,6 +565,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionAi,
     crazellaAi,
     punctureAi,
+    kahrokAi,
     aquarisAi,
     gutrotPouncerAi,
     halfDeadAi,

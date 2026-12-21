@@ -173,6 +173,8 @@ export interface MoveDef {
     readonly bleed?: boolean;
     /** The bleeding also deals this much damage per second while it lasts (Kamaw's sickle). */
     readonly bleedDps?: number;
+    /** A chance on each landed hit to paralyse the target for `durationS` (Dr. Puncture's finger taps): it cuts an attack short, like Static. */
+    readonly paralyse?: { readonly chance: number; readonly durationS: number };
     /** Toxicity stacks the target gets when this hit lands (Vexoris, TD-115); once per hit. */
     readonly poison?: number;
     /** Infection (zombies): a stack lasting `durationS`, each stack leaving the target `attackFactor` of its damage. */
@@ -352,6 +354,7 @@ export const BODY_STYLES = [
   'stone',
   'cheer',
   'doctor',
+  'hunter',
   'tide',
 ] as const;
 export type BodyStyle = (typeof BODY_STYLES)[number];
@@ -369,6 +372,7 @@ export const HELD_ITEMS = [
   'sickle',
   'pompoms',
   'needle-fingers',
+  'club',
 ] as const;
 export type HeldItem = (typeof HELD_ITEMS)[number];
 

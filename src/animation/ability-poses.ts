@@ -186,6 +186,123 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
+  // Kahrok (owner, 21/12/2026): a heavy hunter. Tomahawk: an overhand throw from behind the ear; Hunter's Net: a whirl of the rope arm out to the side then a
+  // wide fling; Spear Throw: the arm drawn far back, then a long forward throw; Heavy Club: the club raised high over the head and brought down with the whole
+  // body; Hunter's Might: both arms flung wide in a roar; Call of the Ancients: the club held high to the sky.
+  returningTomahawk: {
+    windup: {
+      lean: deg(8),
+      head: deg(-4),
+      armFront: limb(170, 110),
+      armBack: limb(70, 30),
+      legFront: limb(22, -30),
+      legBack: limb(-18, -40),
+    },
+    release: {
+      lean: deg(-14),
+      head: deg(2),
+      armFront: limb(84, 6),
+      armBack: limb(120, 30),
+      legFront: limb(30, -28),
+      legBack: limb(-22, -36),
+    },
+    settle: 0.4,
+  },
+  huntersNet: {
+    windup: {
+      lean: deg(10),
+      head: deg(0),
+      armFront: limb(40, 80),
+      armBack: limb(160, 60),
+      legFront: limb(16, -30),
+      legBack: limb(-16, -40),
+    },
+    release: {
+      lean: deg(-18),
+      head: deg(4),
+      armFront: limb(96, 4),
+      armBack: limb(70, 20),
+      legFront: limb(30, -26),
+      legBack: limb(-24, -36),
+    },
+    settle: 0.4,
+  },
+  spearThrow: {
+    windup: {
+      lean: deg(14),
+      head: deg(-2),
+      armFront: limb(-30, 20),
+      armBack: limb(80, 40),
+      legFront: limb(26, -24),
+      legBack: limb(-20, -36),
+    },
+    release: {
+      lean: deg(-20),
+      head: deg(4),
+      armFront: limb(100, 2),
+      armBack: limb(60, 40),
+      legFront: limb(36, -20),
+      legBack: limb(-26, -34),
+    },
+    settle: 0.45,
+  },
+  heavyClub: {
+    windup: {
+      lean: deg(12),
+      head: deg(-4),
+      armFront: limb(175, 40),
+      armBack: limb(165, 50),
+      legFront: limb(18, -34),
+      legBack: limb(-16, -44),
+    },
+    release: {
+      lean: deg(-28),
+      head: deg(10),
+      armFront: limb(50, 20),
+      armBack: limb(60, 30),
+      legFront: limb(34, -30),
+      legBack: limb(-26, -40),
+    },
+    settle: 0.5,
+  },
+  huntersMight: {
+    windup: {
+      lean: deg(6),
+      head: deg(-8),
+      armFront: limb(120, 70),
+      armBack: limb(120, 70),
+      legFront: limb(18, -30),
+      legBack: limb(-18, -40),
+    },
+    release: {
+      lean: deg(-4),
+      head: deg(-12),
+      armFront: limb(165, 10),
+      armBack: limb(165, 10),
+      legFront: limb(22, -26),
+      legBack: limb(-22, -36),
+    },
+    settle: 0.5,
+  },
+  callOfTheAncients: {
+    windup: {
+      lean: deg(8),
+      head: deg(-6),
+      armFront: limb(165, 20),
+      armBack: limb(60, 60),
+      legFront: limb(20, -30),
+      legBack: limb(-20, -40),
+    },
+    release: {
+      lean: deg(-6),
+      head: deg(-12),
+      armFront: limb(178, 5),
+      armBack: limb(150, 20),
+      legFront: limb(24, -26),
+      legBack: limb(-24, -36),
+    },
+    settle: 0.6,
+  },
   // Dr. Puncture (owner, 21/12/2026): needle work. Nerve Pin: the poking hand drawn back to the ear, then flicked out; Dead Arm: the far hand cocked, the near
   // fingers driven to the elbow height; Forced Reflex: a low tap, the body dropping over the front foot; Critical Point: a long still chamber with the fingers
   // level at the eye, then one exact thrust; Needle Fan: both hands sweep out wide; the poke stance's low legs and forward lean hold throughout.
@@ -3055,6 +3172,35 @@ export function kamawFlurryPose(
       wind: { lean: deg(-50), armFront: limb(20, 80) },
       windS: 0.42,
       hold: () => 0.3,
+    },
+    // Whirling Club (Kahrok): both hands on the haft, the club swung round in a flat circle, each turn wider and harder, the last a full-weight smash.
+    heavyClub: {
+      blows: [
+        {
+          lean: deg(-24),
+          armFront: limb(96, 10),
+          armBack: limb(88, 16),
+          legFront: limb(30, -30),
+          legBack: limb(-24, -40),
+        },
+        {
+          lean: deg(-34),
+          armFront: limb(104, 8),
+          armBack: limb(96, 12),
+          legFront: limb(36, -30),
+          legBack: limb(-30, -42),
+        },
+        {
+          lean: deg(-52),
+          armFront: limb(62, 10),
+          armBack: limb(54, 20),
+          legFront: limb(48, -44),
+          legBack: limb(-38, -52),
+        },
+      ],
+      wind: { lean: deg(-12), armFront: limb(170, 40), armBack: limb(160, 50) },
+      windS: 0.3,
+      hold: (b) => (b === 2 ? 0.45 : 0.4),
     },
     crescentExecution: {
       blows: [

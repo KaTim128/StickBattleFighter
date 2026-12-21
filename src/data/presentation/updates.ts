@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-kahrok',
+    date: '21/12/2026',
+    title: 'New fighter Kahrok, Puncture taps, nailed bat',
+    items: [
+      'Kahrok, the hunter, joins the roster with a club, a returning tomahawk, a rope net, a spear and a stampede ultimate.',
+      "Dr. Puncture's taps no longer knock back and can paralyse; his heavy poke hits much harder; his hand outline is thinner.",
+      "Stacey's bat now has rusty nails.",
+      "Kahrok wears a red headband, a feather headdress and mantle, and spins a stone war club in both hands for three harder and harder swings. Vesper's skin is now white.",
+    ],
+  },
+  {
     id: '2026-12-21-stacey-bust',
     date: '21/12/2026',
     title: 'Stacey and Dr. Puncture touch-ups',

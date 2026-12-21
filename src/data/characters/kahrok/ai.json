@@ -1,0 +1,8 @@
+{
+  "id": "kahrok-ai",
+  "attackEveryS": 0.8,
+  "aggression": 0.7,
+  "clashMashRate": 5.0,
+  "settleDecelMps2": 13,
+  "reactionS": 0.2
+}

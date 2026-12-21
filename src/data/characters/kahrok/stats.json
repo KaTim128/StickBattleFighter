@@ -1,0 +1,39 @@
+{
+  "id": "kahrok-stats",
+  "maxHp": 1000,
+  "maxStamina": 100,
+  "staminaRegenPerS": 30,
+  "staminaRegenDelayS": 0.7,
+  "movement": {
+    "maxSpeedMps": 5.1,
+    "accelMps2": 86,
+    "decelMps2": 78,
+    "jumpSpeedMps": 6.8,
+    "gravityMps2": 20
+  },
+  "body": {
+    "footRadiusM": 0.36,
+    "massKg": 82
+  },
+  "power": 1.0,
+  "defence": 1.2,
+  "critChance": 0.1,
+  "critMultiplier": 1.7,
+  "knockbackResistance": 0.15,
+  "multipliers": {
+    "attackSpeed": 0.9,
+    "punchDamage": 1,
+    "kickDamage": 1.0,
+    "aerialDamage": 1,
+    "knockback": 1.0,
+    "movementSpeed": 1.0,
+    "jumpForce": 1.0,
+    "clashPower": 1,
+    "specialCharge": 1
+  },
+  "hitStunResistance": 0.35,
+  "objects": {
+    "maxLiftKg": 80,
+    "throwPower": 1.3
+  }
+}

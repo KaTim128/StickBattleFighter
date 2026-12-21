@@ -60,6 +60,8 @@ export interface AttackDef {
   readonly bleed?: boolean;
   /** Bleeding damage per second (Kamaw). */
   readonly bleedDps?: number;
+  /** Chance to paralyse the target for `durationS` when this hit lands (Dr. Puncture). */
+  readonly paralyse?: { readonly chance: number; readonly durationS: number };
   /** Toxicity stacks the target gets when this hit lands (Vexoris). */
   readonly poison?: number;
   /** Infection the target gets when this hit lands (zombies): a stack lasting `durationS`, each stack leaving it `attackFactor` of its damage. */

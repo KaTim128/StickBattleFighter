@@ -29,7 +29,8 @@ type Theme =
   | 'ink'
   | 'love'
   | 'water'
-  | 'clinic';
+  | 'clinic'
+  | 'plains';
 
 /** Backdrop colours per element: core, mid, edge. */
 const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
@@ -37,6 +38,7 @@ const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
   earth: ['#f3e3c2', '#8c6a45', '#22170c'],
   love: ['#ffe0ee', '#e0357f', '#2a0414'],
   clinic: ['#e6fff9', '#2fbfa5', '#06201e'],
+  plains: ['#fff1d6', '#b9824a', '#2a1608'],
   water: ['#e6fbff', '#1f8fe6', '#04203f'],
   soul: ['#ecdcff', '#7a35d0', '#170622'],
   blood: ['#ffb0a8', '#b3121c', '#1a0204'],
@@ -114,6 +116,47 @@ const bat = (x: number, y: number, k: number, rot = 0, fill = '#1a0610'): string
   `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="M0 -3 L-2 -8 L0 -6 L2 -8 Z M0 -4 C-4 -8 -11 -6 -15 -1 C-11 -2 -9 -1 -8 2 C-6 0 -3 0 -2 3 L0 6 L2 3 C3 0 6 0 8 2 C9 -1 11 -2 15 -1 C11 -6 4 -8 0 -4 Z" fill="${fill}" stroke="#ff8a9a" stroke-width="0.9" stroke-linejoin="round"/></g>`;
 
 export const ABILITY_ICONS: Readonly<Record<string, string>> = {
+  // ---- Kahrok (21/12/2026): plains tan and leather brown with bone white.
+  'returning-tomahawk': icon(
+    'plains',
+    rays(24, 24, 14, '#ffe9c2', 0.18),
+    `<g filter="url(#ds)"><path d="M10 40 L30 14" stroke="#2a1608" stroke-width="4.4" stroke-linecap="round"/><path d="M10 40 L30 14" stroke="#b9824a" stroke-width="2.4" stroke-linecap="round"/><path d="M26 8 C38 8 44 16 40 26 C36 20 30 18 26 18 Z" fill="#c9ced8" stroke="#2a1608" stroke-width="1.6" stroke-linejoin="round"/></g><path d="M8 20 C4 28 10 36 18 36" stroke="#ffe9c2" stroke-width="2" fill="none" stroke-dasharray="3 3" stroke-linecap="round"/><path d="M18 36 L14 32 M18 36 L22 33" stroke="#ffe9c2" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  'hunters-net': icon(
+    'plains',
+    rays(24, 24, 14, '#ffe9c2', 0.18),
+    `<g filter="url(#ds)"><path d="M6 10 L42 10 L40 40 L8 40 Z" fill="none" stroke="#6b4a2a" stroke-width="2.6" stroke-linejoin="round"/></g><path d="M6 10 L40 40 M42 10 L8 40 M16 10 L26 40 M32 10 L22 40 M6 25 H42" stroke="#b98a58" stroke-width="1.6" stroke-linecap="round"/><circle cx="24" cy="25" r="2.6" fill="#3b2814"/><circle cx="14" cy="17" r="2" fill="#3b2814"/><circle cx="34" cy="17" r="2" fill="#3b2814"/><circle cx="14" cy="33" r="2" fill="#3b2814"/><circle cx="34" cy="33" r="2" fill="#3b2814"/>`,
+  ),
+  'spear-throw': icon(
+    'plains',
+    rays(24, 24, 14, '#ffe9c2', 0.18),
+    `<g filter="url(#ds)"><path d="M4 42 L38 8" stroke="#2a1608" stroke-width="4.2" stroke-linecap="round"/><path d="M4 42 L38 8" stroke="#b9824a" stroke-width="2.2" stroke-linecap="round"/><path d="M36 6 L46 2 L42 12 Z" fill="#dfe3ea" stroke="#2a1608" stroke-width="1.4" stroke-linejoin="round"/></g><path d="M6 34 L14 26 M10 40 L18 32" stroke="#ffe9c2" stroke-width="2" stroke-linecap="round" opacity=".7"/>`,
+  ),
+  'heavy-club': icon(
+    'plains',
+    rays(24, 24, 14, '#ffe9c2', 0.18),
+    `<g filter="url(#ds)"><path d="M10 42 L30 18" stroke="#2a1608" stroke-width="5" stroke-linecap="round"/><path d="M10 42 L30 18" stroke="#8a5a30" stroke-width="3" stroke-linecap="round"/><path d="M26 22 C26 10 36 4 42 8 C46 14 42 24 34 28 Z" fill="#8a5a30" stroke="#2a1608" stroke-width="1.8" stroke-linejoin="round"/></g><path d="M30 12 L34 16 M36 10 L38 16" stroke="#3b2814" stroke-width="1.6" stroke-linecap="round"/><path d="M6 14 L12 18 M4 24 L12 24" stroke="#ffe9c2" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  'hunters-might': icon(
+    'plains',
+    rays(24, 24, 14, '#ffe9c2', 0.18),
+    `<g filter="url(#ds)"><circle cx="24" cy="14" r="6" fill="#b98a5e" stroke="#2a1608" stroke-width="1.6"/><path d="M12 42 C12 26 18 21 24 21 C30 21 36 26 36 42 Z" fill="#8a5a30" stroke="#2a1608" stroke-width="1.8"/></g><path d="M6 26 L14 20 M42 26 L34 20 M8 36 L16 32 M40 36 L32 32" stroke="#ffd27a" stroke-width="2.4" stroke-linecap="round"/><path d="M20 12 H28" stroke="#2a1608" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  'call-of-the-ancients': icon(
+    'plains',
+    rays(24, 24, 14, '#ffe9c2', 0.18),
+    `<g filter="url(#ds)"><path d="M6 34 C6 22 14 16 24 16 C34 16 42 22 42 34 L42 40 L34 40 L34 34 L16 34 L16 40 L6 40 Z" fill="#4a3020" stroke="#1f1208" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 18 C2 16 2 8 8 6 M40 18 C46 16 46 8 40 6" fill="none" stroke="#f1e6d0" stroke-width="3" stroke-linecap="round"/></g><circle cx="16" cy="25" r="2" fill="#ffd27a"/><path d="M14 20 C20 14 28 14 34 20" stroke="#8a6140" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  ),
+  'kahrok-club': icon(
+    'plains',
+    rays(24, 24, 14, '#ffe9c2', 0.18),
+    `<g filter="url(#ds)"><path d="M8 40 L28 20" stroke="#2a1608" stroke-width="4.6" stroke-linecap="round"/><path d="M8 40 L28 20" stroke="#8a5a30" stroke-width="2.6" stroke-linecap="round"/><path d="M24 24 C24 12 34 8 40 12 C44 18 40 26 32 30 Z" fill="#8a5a30" stroke="#2a1608" stroke-width="1.8" stroke-linejoin="round"/></g>`,
+  ),
+  'kahrok-smash': icon(
+    'plains',
+    rays(24, 24, 14, '#ffe9c2', 0.18),
+    `<g filter="url(#ds)"><path d="M8 44 L24 16" stroke="#2a1608" stroke-width="5" stroke-linecap="round"/><path d="M8 44 L24 16" stroke="#8a5a30" stroke-width="3" stroke-linecap="round"/><path d="M18 18 C16 6 28 0 36 4 C42 10 38 22 28 26 Z" fill="#8a5a30" stroke="#2a1608" stroke-width="1.8" stroke-linejoin="round"/></g><path d="M34 34 L44 40 M30 40 L36 46 M40 28 L47 30" stroke="#ffd27a" stroke-width="2.2" stroke-linecap="round"/>`,
+  ),
   // ---- Dr. Puncture (21/12/2026): clinic teal, white and a red pressure point.
   'nerve-pin': icon(
     'clinic',

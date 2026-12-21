@@ -577,6 +577,22 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
       ],
     };
   },
+
+  // 26 Kahrok: the ground shakes, dust rolls in from the side, a heavy beat of hooves thunders over the loser, then the dust settles and the body fades in it.
+  stampede: (i, n) => {
+    const hit = ease(span(i.k, 0.35, 0.5));
+    const settle = ease(span(i.k, 0.6, 0.95));
+    return {
+      tint: { colour: 0x8a6a48, amount: 0.05 + hit * 0.3 },
+      stretchY: 1 - hit * 0.05 + settle * 0.03,
+      alpha: 1 - ease(span(i.k, 0.75, 0.97)),
+      shake: i.k > 0.1 && i.k < 0.55 && Math.floor(i.k * 100) % 5 === 0 ? 0.3 : 0,
+      dust: [
+        dust(ringPoints(i.foot, 0.4 + i.k * 2.2, 14, 0.12), [0xb9824a, 0x8a6a48, 0xe8c48a], i.k < 0.8 ? n(54) : 0),
+        dust([i.at(0.1), i.at(0.4)], [0xe8c48a, 0xffffff], i.k >= 0.35 && i.k < 0.55 ? n(30) : 0),
+      ],
+    };
+  },
 };
 
 /** Limits on how far a finisher may squash or stretch the loser's figure. */

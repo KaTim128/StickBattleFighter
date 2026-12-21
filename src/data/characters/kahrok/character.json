@@ -1,0 +1,65 @@
+{
+  "id": "kahrok",
+  "template": "base-stickman",
+  "displayName": "Kahrok",
+  "description": "Kahrok hunts the way his people always have: with patience, a rope net, a spear and a club that has outlasted three generations. He fights close and heavy, trading speed for a blow that ends the argument, and when the hunt turns desperate he calls on the Ancients, a great bison older than the plains themselves, to run his quarry down.",
+  "characterType": "fighter",
+  "element": "none",
+  "combatStyle": "hunter",
+  "profiles": {
+    "animation": "kahrok-animation",
+    "moveset": "kahrok-moveset",
+    "stats": "kahrok-stats",
+    "effects": "kahrok-effects",
+    "audio": "kahrok-audio",
+    "ai": "kahrok-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.52,
+      "neck": 0.075,
+      "headRadius": 0.15,
+      "upperArm": 0.31,
+      "foreArm": 0.29,
+      "thigh": 0.4,
+      "shin": 0.4
+    },
+    "colour": "#c89868",
+    "colourBack": "#a87c52",
+    "outline": "#3a2412",
+    "limbWidthM": 0.085,
+    "outlineWidthM": 0.034
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": true,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": false
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Starter fighter."
+  },
+  "abilityKit": "kahrok-kit"
+}

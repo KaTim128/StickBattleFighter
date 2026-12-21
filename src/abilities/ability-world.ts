@@ -220,6 +220,8 @@ export interface Projectile {
   /** Flies this many times the delivery's speed (a quicker second throw). */
   speedFactor?: number;
   damageFactor?: number;
+  /** On its way back to the caster (a returning axe). */
+  back?: boolean;
   /** Knocks down whatever it hits (the last shot of a Repulsion Blaster). */
   heavy?: boolean;
   /** Recent positions for the trail (newest last). */
@@ -2431,6 +2433,18 @@ export class AbilityWorld {
       const d = p.def.delivery;
       if (d.type !== 'projectile') continue;
       const step = d.speedMps * (p.speedFactor ?? 1) * dtS;
+      if (p.back) {
+        // A returning axe homes on whoever threw it; it is gone if they are, or once it is back in their hands.
+        const owner = host.fighters().find((o) => o.id === p.casterId);
+        if (!owner || Math.hypot(owner.x - p.x, owner.y - p.y) < 0.6) {
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+        const ox = owner.x - p.x;
+        const oy = owner.y - p.y;
+        const ol = Math.hypot(ox, oy) || 1;
+        p.dir = { x: ox / ol, y: oy / ol };
+      }
       if (d.arcRad && p.arcPerM === undefined) {
         // A curved throw: start turned out to one side by half the arc, then bend back round onto the target (or the end of the range).
         let dist = d.maxRangeM;
@@ -2503,7 +2517,12 @@ export class AbilityWorld {
         if (d.heart) this.hearts.push({ casterId: p.casterId, targetId: f.id, def: p.def, ageS: 0, x: f.x, y: f.y });
         if (d.passThrough) this.streakThrough(p.casterId, p.def, f, p.dir, d.passThrough.exitM, host);
         if (d.lift) this.startLift(p, f, host);
-        done = true;
+        if (d.returning && !p.back) {
+          // The axe turns for home instead of ending, and bites again on the way.
+          p.back = true;
+          p.damageFactor = d.returning.returnFactor;
+          p.travelledM = 0;
+        } else done = true;
         break;
       }
       // A standing stone wall (Brock's) takes the shot and wears down.
@@ -2571,6 +2590,12 @@ export class AbilityWorld {
         // Past the edge of the field: the object breaks apart there, never beyond.
         this.projectiles.splice(i, 1);
         host.emit({ kind: 'fizzle', ability: p.def.id, look: p.def.look, vfx: p.def.vfx, sfx: null, x: p.x, y: p.y });
+        continue;
+      }
+      if (p.travelledM >= d.maxRangeM && d.returning && !p.back) {
+        p.back = true;
+        p.damageFactor = d.returning.returnFactor;
+        p.travelledM = 0;
         continue;
       }
       if (p.travelledM >= d.maxRangeM) {
@@ -5189,7 +5214,7 @@ export class AbilityWorld {
           kind: 'impact',
           ability: pr.def.id,
           look: pr.def.look,
-          vfx: d.style === 'vines' ? 'vine-lock' : 'prison-lock',
+          vfx: d.style === 'vines' ? 'vine-lock' : d.style === 'net' ? 'net-lock' : 'prison-lock',
           sfx: pr.def.sfx.impact,
           x: target.x,
           y: target.y,
@@ -5200,8 +5225,8 @@ export class AbilityWorld {
           kind: 'impact',
           ability: pr.def.id,
           look: pr.def.look,
-          vfx: d.style === 'vines' ? 'vine-release' : 'prison-shatter',
-          sfx: d.style === 'vines' ? 'vine-grow' : 'prison-shatter',
+          vfx: d.style === 'vines' ? 'vine-release' : d.style === 'net' ? 'net-release' : 'prison-shatter',
+          sfx: d.style === 'vines' ? 'vine-grow' : d.style === 'net' ? 'net-snare' : 'prison-shatter',
           x: target.x,
           y: target.y,
           radiusM: 1.3,

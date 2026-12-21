@@ -342,6 +342,11 @@ const BULL_SCALE = 0.84;
 
 function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
   const spec = b.spec;
+  // Kahrok's Ancient Bison is the same charging beast in a shaggy brown coat, rising out of dust instead of an ink pool.
+  const bison = spec.style === 'bison';
+  const BODY = bison ? 0x4a3020 : BLACK;
+  const BODY2 = bison ? 0x6b4a30 : INK;
+  const BODY_LIT = bison ? 0x8a6140 : INK_LIT;
   const hx = Math.cos(b.heading);
   const hy = Math.sin(b.heading);
   // How much of the bull there is: it wells up out of its pool, and dissolves at the end.
@@ -394,9 +399,10 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
 
   // The burst of ink it rises from: an irregular black pool spreading over the ground, with radial streaks and flung drops.
   const burstK = b.phase === 'form' ? ease(clamp01(b.phaseS / (spec.formS * 0.8))) : 1;
-  const poolA =
-    (b.phase === 'form' ? 0.95 : b.phase === 'paw' ? 0.85 : 0.55 * (1 - fadeOut)) *
-    (b.phase === 'fade' ? 1 - fadeOut : 1);
+  const poolA = bison
+    ? 0
+    : (b.phase === 'form' ? 0.95 : b.phase === 'paw' ? 0.85 : 0.55 * (1 - fadeOut)) *
+      (b.phase === 'fade' ? 1 - fadeOut : 1);
   if (poolA > 0.02) {
     const R = 2.6 * S * burstK;
     const ring: Point[] = [];
@@ -406,8 +412,8 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       ring.push(P(b.home.x + Math.cos(a) * r, b.home.y + Math.sin(a) * r, 0.02));
     }
     const round = smoothPath([...ring, ring[0]!, ring[1]!], new Array(ring.length + 2).fill(0.1), 4).pts;
-    f.poly(round.flatMap((p) => [p.x, p.y])).fill({ color: BLACK, alpha: poolA * 0.35 });
-    g.poly(round.flatMap((p) => [p.x, p.y])).fill({ color: BLACK, alpha: poolA * 0.8 });
+    f.poly(round.flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: poolA * 0.35 });
+    g.poly(round.flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: poolA * 0.8 });
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + noise(i) * 0.5;
       const r0 = R * 0.5;
@@ -420,7 +426,7 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
           P(b.home.x + Math.cos(a) * r1, b.home.y + Math.sin(a) * r1, 0.03),
         ],
         [0.12, 0.08, 0.01],
-        BLACK,
+        BODY,
         poolA * 0.85,
       );
     }
@@ -432,12 +438,12 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       const p = b.trail[Math.min(b.trail.length - 1, i * 2)]!;
       const k = i / 10;
       const q = P(p.x + (noise(i * 5.1) - 0.5) * 0.7, p.y + (noise(i * 2.9) - 0.5) * 0.7, 0.1 + k * 0.5);
-      g.circle(q.x, q.y, 0.1 + k * 0.28).fill({ color: i % 3 === 0 ? BLACK : 0x7a6f62, alpha: 0.35 * (1 - k) * alpha });
+      g.circle(q.x, q.y, 0.1 + k * 0.28).fill({ color: i % 3 === 0 ? BODY : 0x7a6f62, alpha: 0.35 * (1 - k) * alpha });
     }
   }
   // The shadow.
   const sh = P(b.x, b.y, 0);
-  f.ellipse(sh.x, sh.y, 1.1 * S, 0.4 * S).fill({ color: BLACK, alpha: 0.3 * alpha });
+  f.ellipse(sh.x, sh.y, 1.1 * S, 0.4 * S).fill({ color: BODY, alpha: 0.3 * alpha });
 
   // Legs: a gallop cycle while charging, a scraping front hoof while it paws, still otherwise.
   const hips: ReadonlyArray<{ fw: number; side: number; front: boolean; offs: number }> = [
@@ -469,8 +475,8 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
     const hoof: Local = [foot[0], foot[1], h.side];
     // A thigh/shoulder mass where the leg joins, so no gap can show between the leg and the body.
     const top = L(h.fw, hipZ - 0.15, h.side);
-    g.ellipse(top.x, top.y, 0.3 * S, 0.26 * S).fill({ color: near ? BLACK : INK, alpha });
-    stroke([hip, knee, hoof], [0.5, 0.3, 0.2], near ? BLACK : INK, alpha * (near ? 1 : 0.85));
+    g.ellipse(top.x, top.y, 0.3 * S, 0.26 * S).fill({ color: near ? BODY : BODY2, alpha });
+    stroke([hip, knee, hoof], [0.5, 0.3, 0.2], near ? BODY : BODY2, alpha * (near ? 1 : 0.85));
     // The hoof: a small cloven wedge.
     const hp = L(foot[0], foot[1], h.side);
     g.poly([
@@ -483,7 +489,7 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       hp.x - 0.06 * S,
       hp.y - 0.07 * S,
     ]).fill({
-      color: BLACK,
+      color: BODY,
       alpha,
     });
   };
@@ -505,7 +511,7 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       [rf + 0.9, rz + 0.46 + 0.24 * headLow, side * 0.4],
     ];
     const w = [0.36, 0.32, 0.22, 0.12, 0.02];
-    stroke(pts, w, BLACK, a);
+    stroke(pts, w, BODY, a);
     stroke(
       pts.map((p) => [p[0], p[1] + 0.045, p[2]] as Local),
       w.map((x) => x * 0.18),
@@ -517,12 +523,12 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       const ring = [L(p[0] - 0.02, p[1] + w[i]! * 0.5, p[2] ?? 0), L(p[0] + 0.02, p[1] - w[i]! * 0.5, p[2] ?? 0)];
       g.moveTo(ring[0]!.x, ring[0]!.y)
         .lineTo(ring[1]!.x, ring[1]!.y)
-        .stroke({ width: 0.012, color: INK_LIT, alpha: 0.7 * a });
+        .stroke({ width: 0.012, color: BODY_LIT, alpha: 0.7 * a });
     }
     // The root boss: a swelling of horn where it meets the head.
     const root = L(rf, rz - 0.02, side * 0.12);
-    g.ellipse(root.x, root.y, 0.17 * S, 0.14 * S).fill({ color: BLACK, alpha: a });
-    g.ellipse(root.x - 0.02, root.y - 0.03, 0.09 * S, 0.06 * S).fill({ color: INK_LIT, alpha: 0.55 * a });
+    g.ellipse(root.x, root.y, 0.17 * S, 0.14 * S).fill({ color: BODY, alpha: a });
+    g.ellipse(root.x - 0.02, root.y - 0.03, 0.09 * S, 0.06 * S).fill({ color: BODY_LIT, alpha: 0.55 * a });
   };
   horn(-1, alpha * 0.8);
   const tailSwing = Math.sin(t * 3 + b.gait) * 0.22 * (charging ? 1.5 : 1);
@@ -534,12 +540,12 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       [-1.75, 0.3, tailSwing * 1.3],
     ],
     [0.14, 0.1, 0.07, 0.01],
-    BLACK,
+    BODY,
   );
   // The tuft at the tail's end: a wet brush flick.
   const tip = L(-1.75, 0.3, tailSwing * 1.3);
   g.poly([tip.x, tip.y, tip.x - 0.08, tip.y + 0.2, tip.x + 0.04, tip.y + 0.26, tip.x + 0.1, tip.y + 0.12]).fill({
-    color: BLACK,
+    color: BODY,
     alpha,
   });
 
@@ -560,14 +566,14 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       [-1.32, 0.95],
     ],
     1,
-    BLACK,
+    BODY,
     alpha,
     0.06,
   );
   // Uneven density: washes of lighter ink in patches, dry-brush streaks along the flanks, and a pale rim over the hump.
   for (let i = 0; i < 6; i++) {
     const c = L(-0.9 + noise(i * 3.1) * 2.1, 0.8 + noise(i * 1.7) * 0.7);
-    g.ellipse(c.x, c.y, 0.2 + noise(i) * 0.2, 0.1 + noise(i * 2) * 0.1).fill({ color: INK_LIT, alpha: 0.28 * alpha });
+    g.ellipse(c.x, c.y, 0.2 + noise(i) * 0.2, 0.1 + noise(i * 2) * 0.1).fill({ color: BODY_LIT, alpha: 0.28 * alpha });
   }
   for (let i = 0; i < 7; i++) {
     const z = 0.78 + i * 0.13 + heave;
@@ -580,7 +586,7 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
         [f0 + 1.9, z + 0.02],
       ],
       [0.015, 0.035, 0.03, 0.005],
-      INK_LIT,
+      BODY_LIT,
       (0.4 + noise(i * 9) * 0.35) * alpha,
     );
   }
@@ -610,7 +616,7 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
           ] as Local,
       ),
       [0.07, 0.065, 0.05, 0.035, 0.02, 0.006],
-      INK_LIT,
+      BODY_LIT,
       0.6 * alpha,
     );
   }
@@ -630,7 +636,7 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       [headF - 0.28, headZ + 0.1],
     ],
     60,
-    BLACK,
+    BODY,
     alpha,
     0.035,
   );
@@ -641,7 +647,7 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       [headF + 0.6, headZ + 0.14],
     ],
     [0.02, 0.035, 0.01],
-    INK_LIT,
+    BODY_LIT,
     0.7 * alpha,
   );
   // The heavy brow: a thick ridge across the top of the skull that both horns grow from, so the pair is one joined piece with the head.
@@ -652,13 +658,13 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       [headF + 0.04, headZ + 0.28, 0.3],
     ],
     [0.2, 0.26, 0.2],
-    BLACK,
+    BODY,
     alpha,
   );
   // Short ears under the horns, and a coarse mane of jagged brush tufts down the neck and over the hump.
   for (const sd of [-1, 1]) {
     const e = L(headF - 0.12, headZ + 0.36, sd * 0.3);
-    g.poly([e.x, e.y, e.x - 0.1 * S, e.y - 0.2 * S, e.x + 0.07 * S, e.y - 0.05 * S]).fill({ color: BLACK, alpha });
+    g.poly([e.x, e.y, e.x - 0.1 * S, e.y - 0.2 * S, e.x + 0.07 * S, e.y - 0.05 * S]).fill({ color: BODY, alpha });
   }
   for (let i = 0; i < 9; i++) {
     const u = i / 8;
@@ -673,11 +679,11 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
       tuft.y - flick * S,
       tuft.x + 0.05 * S,
       tuft.y,
-    ]).fill({ color: BLACK, alpha });
+    ]).fill({ color: BODY, alpha });
   }
   // The nostril and a steaming snort while it readies itself.
   const nose = L(headF + 0.66, headZ - 0.1);
-  g.ellipse(nose.x, nose.y, 0.03, 0.02).fill({ color: INK_LIT, alpha });
+  g.ellipse(nose.x, nose.y, 0.03, 0.02).fill({ color: BODY_LIT, alpha });
   if (pawing || phase === 'form') {
     for (let i = 0; i < 4; i++) {
       const k = (t * 1.3 + i * 0.25) % 1;
@@ -694,12 +700,12 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
   g.poly([e0.x, e0.y, e3.x, e3.y - 0.015, e2.x, e2.y, e1.x, e1.y]).fill({ color: 0xeaf3ff, alpha });
   g.moveTo(e1.x - 0.02, e1.y - 0.04)
     .lineTo(e0.x + 0.03, e0.y + 0.02)
-    .stroke({ width: 0.03, color: BLACK, alpha, cap: 'round' });
+    .stroke({ width: 0.03, color: BODY, alpha, cap: 'round' });
   horn(1, alpha);
 
   // Ink flecks thrown off it and, when it is dissolving, a scatter of drops.
-  splatter(g, L(0, 1.0), 1.4, (t * 0.6) % 1, b.x * 3.1, charging ? 8 : 4);
-  if (fadeOut > 0.02) splatter(g, L(0, 1.0), 2.6, fadeOut, b.x * 5.3 + b.y, 24);
+  if (!bison) splatter(g, L(0, 1.0), 1.4, (t * 0.6) % 1, b.x * 3.1, charging ? 8 : 4);
+  if (!bison && fadeOut > 0.02) splatter(g, L(0, 1.0), 2.6, fadeOut, b.x * 5.3 + b.y, 24);
   // The ram: the horns bursting into a great splash of ink where they landed.
   if (b.phase === 'ram' && b.burstAt) {
     const k = clamp01(b.phaseS / BULL_BURST_S);
@@ -715,7 +721,7 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
           { x: c.x + Math.cos(a) * r1, y: c.y + Math.sin(a) * r1 * ISO_T * 1.4 },
         ],
         [0.1, 0.07, 0.012],
-        BLACK,
+        BODY,
         0.9 * (1 - k),
       );
     }

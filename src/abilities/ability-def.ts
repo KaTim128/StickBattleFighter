@@ -276,6 +276,11 @@ export interface ProjectileDelivery {
   readonly radiusM: number;
   readonly maxRangeM: number;
   /**
+   * A thrown axe that comes back (Kahrok's Returning Tomahawk): when it hits something, or reaches the end of its range, it turns and flies back to the
+   * caster, and a fighter it meets on the way back is hit again for `returnFactor` of the damage. It ends on a second hit, or when it reaches the caster.
+   */
+  readonly returning?: { readonly returnFactor: number };
+  /**
    * Sweet Kiss (Crazella): a shot that finds its target turns into a horned heart that clings to it, and exactly `fuseS` seconds later it bursts,
    * whatever the target does meanwhile (it cannot be shaken off, and the burst cannot be dodged). It hurts the clinging target with `blast` and every
    * other enemy within `radiusM` of it for `blast.damage` as well.
@@ -903,7 +908,7 @@ export interface LegTrapDelivery {
   readonly reactS: number;
   readonly holdS: number;
   /** What closes round the legs: crystal formations (Prismor's, the default) or swamp vines (Rawa's Belit Akar). Presentation only. */
-  readonly style?: 'crystal' | 'vines';
+  readonly style?: 'crystal' | 'vines' | 'net';
 }
 
 /**
@@ -1443,6 +1448,8 @@ export interface SerpentDelivery {
  */
 export interface BullDelivery {
   readonly type: 'bull';
+  /** Drawn as black ink (the default, Kurojin) or as a shaggy brown bison (Kahrok's Call of the Ancients). */
+  readonly style?: 'ink' | 'bison';
   readonly formS: number;
   readonly pawS: number;
   readonly speedMps: number;

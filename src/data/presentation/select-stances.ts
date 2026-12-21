@@ -186,6 +186,22 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.0,
     breath: { lean: 0.8, pelvis: 0.008, hands: 0.012 },
   },
+  // Kahrok (owner, 21/12/2026): a wide, low hunter's crouch, the club gripped in the near hand across the body, the far hand open for balance.
+  kahrok: {
+    title: 'The Long Hunt',
+    style: 'Hunter: nets the legs, throws the spear and the axe, and ends it with the club or the Ancients',
+    pelvis: 0.66,
+    leadFoot: 0.46,
+    rearFoot: -0.3,
+    lean: -6,
+    head: 3,
+    front: { x: 0.85, y: 0.9 },
+    back: { x: 0.4, y: 0.6, elbowOut: true },
+    turn: 0.5,
+    shoulderSpread: 1.15,
+    scale: 1.05,
+    breath: { lean: 1.1, pelvis: 0.014, hands: 0.02 },
+  },
   // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
   goliath: {
     title: 'The Dummy That Hits Back',

@@ -2599,3 +2599,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - **Alternatives:** reuse an existing boxing idle (rejected: generic stance); a new passive engine (rejected: the mastery family already fits).
 - **Trade-offs:** hand and coat are procedural vector art; the texture pass comes last by owner order. Simulation data changed, so `PROTOCOL_VERSION` is 85.
 - **Status:** accepted. Open: eyeball check of attacks and ultimate.
+
+## TD-347: Kahrok, Puncture tap paralysis and Stacey's nailed bat (owner 21/12/2026, protocol 86)
+- **Context:** the owner asked for Kahrok (hunter with tomahawk, net, spear, club and a bison stampede), then Dr. Puncture taps that never knock back but may paralyse, a heavy puncture hit, and a nailed bat for Stacey.
+- **Decision:** data-driven fighter `kahrok` (kit `kahrok-kit`, AI `kahrok-ai`), body style `hunter`, held item `club`, idle style `hunter`, finisher `stampede`. Engine additions: returning projectile (`returning.returnFactor`), `net` leg trap style, `bison` bull style, and `status.paralyse {chance, durationS}` on moves resolved in the scene by a shared `paralyse()` (the same interrupt-then-stun path Electric uses). Puncture taps: `knockbackMps` 0, 30% for 1.5 s; heavy `poke-thrust` 60 damage.
+- **Alternatives:** a Kahrok-only stampede delivery (rejected: the bull delivery fits with a style); a separate paralysis engine (rejected: stun already exists).
+- **Trade-offs:** Kahrok's stats were tuned against the balance test (never loosened): hp 1000, stamina 100/30, mass 82. Protocol 86 because simulation data changed.
+- **Status:** accepted.

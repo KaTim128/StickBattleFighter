@@ -241,6 +241,8 @@ export class StickmanView {
   legTrap = 0;
   /** The leg trap is swamp vines (Rawa's Belit Akar) rather than crystal. */
   legTrapVines = false;
+  /** The leg trap is a hunter's rope net (Kahrok's Hunter's Net). */
+  legTrapNet = false;
   /** Shard Blade's two transformed strikes: the crystal piercing punch (`finale`) and the crystal hammer slam (`hammer`), and how far through (0..1). */
   /** Ink Spear: how far the brush has grown into a spear (0..1). */
   spearForm = 0;
@@ -460,7 +462,9 @@ export class StickmanView {
         ? this.gripHilt(solved)
         : this.held === 'brush'
           ? this.gripHilt(solved, BRUSH_TILT_RAD, 0.3)
-          : solved;
+          : this.held === 'club'
+            ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
+            : solved;
     // While the figure spins its width follows the cosine of the turn (see `figure.scale.x` below); every point read back off it must shrink the same way, or a chain
     // or a hand effect hangs where the hand would be if it were not turning (Rawa's Pusaran Sabit chain came loose from his hand).
     this.last = {
@@ -2421,8 +2425,8 @@ export class StickmanView {
     for (const f of tips)
       g.moveTo(f.bx, f.by)
         .lineTo(f.tx, f.ty)
-        .stroke({ width: fingerW + o * 2, color: edge, cap: 'round' });
-    g.circle(palmX, palmY, palmR + o).fill(edge);
+        .stroke({ width: fingerW + o, color: edge, cap: 'round' });
+    g.circle(palmX, palmY, palmR + o * 0.5).fill(edge);
     g.circle(palmX, palmY, palmR).fill(skin);
     for (const f of tips) g.moveTo(f.bx, f.by).lineTo(f.tx, f.ty).stroke({ width: fingerW, color: skin, cap: 'round' });
     // The curled fingers and thumb: one small knuckle bump on the palm, not a protruding shape.
@@ -2484,6 +2488,25 @@ export class StickmanView {
     g.moveTo(grip.x, grip.y)
       .lineTo(hand.x + ux * 0.2, hand.y + uy * 0.2)
       .stroke({ width: 0.085, color: 0xff3d8b, cap: 'round' });
+    // The nails (owner, 21/12/2026): a ring of rusty nails hammered through the barrel, points out on both sides, heads set in the wood.
+    const px = -uy;
+    const py = ux;
+    for (let i = 0; i < 6; i++) {
+      const k = 0.52 + i * 0.075;
+      const bx = hand.x + ux * k;
+      const by = hand.y + uy * k;
+      const side = i % 2 === 0 ? 1 : -1;
+      const len = 0.075;
+      const nx = bx + px * side * (0.065 + len);
+      const ny = by + py * side * (0.065 + len);
+      g.moveTo(bx + px * side * 0.05, by + py * side * 0.05)
+        .lineTo(nx, ny)
+        .stroke({ width: 0.036 + o, color: 0x1c1410, cap: 'round' });
+      g.moveTo(bx + px * side * 0.05, by + py * side * 0.05)
+        .lineTo(nx, ny)
+        .stroke({ width: 0.022, color: 0xb9b2a8, cap: 'round' });
+      g.circle(bx, by, 0.022).fill(0x7a5a3a);
+    }
   }
 
   /**
@@ -2587,6 +2610,10 @@ export class StickmanView {
     }
     if (this.held === 'needle-fingers') {
       this.drawNeedleFingers(g, s, o);
+      return;
+    }
+    if (this.held === 'club') {
+      this.drawClub(g, s, o);
       return;
     }
     if (this.held === 'shield-sword') {
@@ -2762,6 +2789,10 @@ export class StickmanView {
   private drawLegTrap(s: ReturnType<typeof solveSkeleton>, form: number): void {
     const g = this.status;
     const w = this.look.limbWidthM;
+    if (this.legTrapNet) {
+      this.drawLegNet(s, form);
+      return;
+    }
     if (this.legTrapVines) {
       this.drawLegVines(s, form);
       return;
@@ -2814,6 +2845,106 @@ export class StickmanView {
    * Belit Akar: swamp vines climb out of the ground and spiral up each shin, thickening and tightening as `form` rises to 1. Each vine is a polyline
    * wound round the leg (a sine across the shin), dark green with a lighter lit edge and a few small leaves; a dark knot at the floor marks where they root.
    */
+  /** Kahrok's club: a long knotted wooden haft with a heavy studded head, gripped in the near hand along the forearm. */
+  private drawClub(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const [, elbow, hand] = s.armFront;
+    const dx = hand.x - elbow.x;
+    const dy = hand.y - elbow.y;
+    const l = Math.hypot(dx, dy) || 1;
+    const ux = dx / l;
+    const uy = dy / l;
+    const px = -uy;
+    const py = ux;
+    const at = (along: number, across = 0): { x: number; y: number } => ({
+      x: hand.x + ux * along + px * across,
+      y: hand.y + uy * along + py * across,
+    });
+    const OUT = 0x1c0f07;
+    // A tapered wooden haft, thin at the grip and thick under the head, with a pommel knob.
+    const haft = [at(-0.14, -0.034), at(0.5, -0.062), at(0.5, 0.062), at(-0.14, 0.034)];
+    const haftPts = haft.flatMap((q) => [q.x, q.y]);
+    g.poly(haftPts).fill(OUT);
+    g.poly(haftPts).stroke({ width: 0.03 + o * 2, color: OUT, join: 'round' });
+    g.poly(haftPts).fill(0x7a4e2a);
+    g.moveTo(at(-0.12, -0.012).x, at(-0.12, -0.012).y)
+      .lineTo(at(0.5, -0.03).x, at(0.5, -0.03).y)
+      .stroke({ width: 0.016, color: 0xa87a4a, alpha: 0.8, cap: 'round' });
+    g.circle(at(-0.16).x, at(-0.16).y, 0.05).fill(OUT);
+    g.circle(at(-0.16).x, at(-0.16).y, 0.036).fill(0x5e3a1c);
+    // Red and tan leather wraps round the grip.
+    for (let i = 0; i < 4; i++) {
+      const k = -0.08 + i * 0.07;
+      g.moveTo(at(k, -0.045).x, at(k, -0.045).y)
+        .lineTo(at(k + 0.035, 0.045).x, at(k + 0.035, 0.045).y)
+        .stroke({ width: 0.03, color: i % 2 === 0 ? 0xb3261c : 0xc9a06a, cap: 'butt' });
+    }
+    // The stone head: a big chipped, irregular lump of grey rock, wide and heavy, set across the end of the haft.
+    const stone = [
+      at(0.4, -0.1),
+      at(0.52, -0.17),
+      at(0.72, -0.19),
+      at(0.9, -0.14),
+      at(0.97, -0.02),
+      at(0.92, 0.12),
+      at(0.76, 0.19),
+      at(0.55, 0.17),
+      at(0.42, 0.1),
+    ];
+    const sp = stone.flatMap((q) => [q.x, q.y]);
+    g.poly(sp).fill(OUT);
+    g.poly(sp).stroke({ width: 0.035 + o * 2, color: OUT, join: 'round' });
+    g.poly(sp).fill(0x8d8a84);
+    // Lit upper facets, a shaded underside, a crack and chips: it is rock, not a ball.
+    const lit = [at(0.44, -0.09), at(0.53, -0.15), at(0.72, -0.17), at(0.88, -0.12), at(0.7, -0.04), at(0.52, -0.04)];
+    g.poly(lit.flatMap((q) => [q.x, q.y])).fill({ color: 0xc4c1b8, alpha: 0.9 });
+    const dark = [at(0.5, 0.07), at(0.7, 0.04), at(0.93, 0.1), at(0.76, 0.18), at(0.56, 0.16)];
+    g.poly(dark.flatMap((q) => [q.x, q.y])).fill({ color: 0x4f4d49, alpha: 0.85 });
+    g.moveTo(at(0.62, -0.1).x, at(0.62, -0.1).y)
+      .lineTo(at(0.7, 0.0).x, at(0.7, 0.0).y)
+      .lineTo(at(0.66, 0.1).x, at(0.66, 0.1).y)
+      .stroke({ width: 0.012, color: 0x2e2c29, cap: 'round' });
+    // Rawhide lashing binds the stone to the haft: red cord wraps with a hanging tassel.
+    for (let i = 0; i < 4; i++) {
+      const k = 0.38 + i * 0.04;
+      g.moveTo(at(k, -0.1).x, at(k, -0.1).y)
+        .lineTo(at(k + 0.025, 0.1).x, at(k + 0.025, 0.1).y)
+        .stroke({ width: 0.026, color: i % 2 === 0 ? 0xb3261c : 0xc9a06a, cap: 'butt' });
+    }
+    g.moveTo(at(0.4, 0.09).x, at(0.4, 0.09).y)
+      .lineTo(at(0.3, 0.18).x, at(0.3, 0.18).y)
+      .stroke({ width: 0.03, color: 0xb3261c, cap: 'round' });
+  }
+
+  /** A rope net wrapped round both legs: criss-crossing cords with a knot at each crossing. */
+  private drawLegNet(s: ReturnType<typeof solveSkeleton>, form: number): void {
+    const g = this.status;
+    const w = this.look.limbWidthM;
+    for (const leg of [s.legBack, s.legFront]) {
+      const knee = leg[1]!;
+      const foot = leg[2]!;
+      const dx = knee.x - foot.x;
+      const dy = knee.y - foot.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy;
+      const ny = ux;
+      const reach = len * 1.1 * form;
+      const half = w * 1.5;
+      const rows = 5;
+      for (let r = 0; r < rows; r++) {
+        const a = (r / rows) * reach;
+        const b = ((r + 1) / rows) * reach;
+        for (const sgn of [-1, 1]) {
+          g.moveTo(foot.x + ux * a + nx * half * sgn, foot.y + uy * a + ny * half * sgn)
+            .lineTo(foot.x + ux * b - nx * half * sgn, foot.y + uy * b - ny * half * sgn)
+            .stroke({ width: w * 0.3, color: 0x6b4a2a, alpha: 0.95 * form, cap: 'round' });
+        }
+        g.circle(foot.x + ux * b, foot.y + uy * b, w * 0.26).fill({ color: 0x3b2814, alpha: 0.95 * form });
+      }
+    }
+  }
+
   private drawLegVines(s: ReturnType<typeof solveSkeleton>, form: number): void {
     const g = this.status;
     const w = this.look.limbWidthM;

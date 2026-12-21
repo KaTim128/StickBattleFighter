@@ -52,6 +52,11 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
     rules: { healthMultiplier: 0.9 },
     traits: { agility: 1.15 },
   },
+  kahrok: {
+    strength: 'A hunter for a boss: heavy blows that break a guard',
+    weakness: 'Slow to recover: every swing leaves him open longer',
+    traits: { knockbackDealt: 1.2, whiffRecoveryS: 1.3 },
+  },
   geargrind: {
     strength: 'Machine armour and fast-recharging gadgets',
     weakness: 'Clunky: the worst at turning and braking',

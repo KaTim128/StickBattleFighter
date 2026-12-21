@@ -4717,19 +4717,24 @@ export class FightArenaScene implements ArenaScene {
     ac.electricDamage += dealt;
     if (target.combatant.isKo || target.combatant.electricImmuneS > 0) return;
     if (this.rng() < electricStage(ac.electricDamage).chance) {
-      // Paralysis (owner, 02/12/2026): it cuts the target's attack short midway, it does not merely stop a new one. A normal attack or ability that is under
-      // way (wind-up, strike, dash, burst...) is cancelled; an ultimate that has begun is not (it keeps its own rules).
-      const t = target;
-      const casting = t.caster?.cast?.def.slot === 'ult' || this.abilities?.world.drivingDef(t.name)?.slot === 'ult';
-      t.combo.interrupt();
-      t.scriptedAttack = null;
-      if (!casting && this.abilities) {
-        t.caster?.interrupt(true);
-        this.abilities.world.cancel(t.name, this.abilities);
-      }
-      t.combatant.stun(ELECTRIC_STUN.stunS);
-      t.combatant.electricImmuneS = ELECTRIC_STUN.chainImmunityS;
+      this.paralyse(target, ELECTRIC_STUN.stunS);
+      target.combatant.electricImmuneS = ELECTRIC_STUN.chainImmunityS;
     }
+  }
+
+  /**
+   * Paralysis (owner, 02/12/2026): it cuts the target's attack short midway, it does not merely stop a new one. A normal attack or ability that is under
+   * way (wind-up, strike, dash, burst...) is cancelled; an ultimate that has begun is not (it keeps its own rules).
+   */
+  private paralyse(t: FighterEntity, durationS: number): void {
+    const casting = t.caster?.cast?.def.slot === 'ult' || this.abilities?.world.drivingDef(t.name)?.slot === 'ult';
+    t.combo.interrupt();
+    t.scriptedAttack = null;
+    if (!casting && this.abilities) {
+      t.caster?.interrupt(true);
+      this.abilities.world.cancel(t.name, this.abilities);
+    }
+    t.combatant.stun(durationS);
   }
 
   /** Record a landed blow for the fallback score (T1). */
@@ -5063,6 +5068,8 @@ export class FightArenaScene implements ArenaScene {
         if (a.sweep) attacker.sweepHit.add(target.name);
         if (frenzy?.meleeBleed || a.bleed) target.combatant.bleed(a.bleedDps ?? 0);
         if (a.poison) target.combatant.poison(a.poison);
+        if (a.paralyse && !target.combatant.isKo && this.rng() < a.paralyse.chance)
+          this.paralyse(target, a.paralyse.durationS);
         if (a.infection)
           target.combatant.infect(a.infection.durationS, a.infection.attackFactor, a.infection.defenceFactor);
       }
@@ -6769,7 +6776,10 @@ export class FightArenaScene implements ArenaScene {
           : prisonD?.type === 'legTrap'
             ? Math.min(0.9, (prison.ageS / prisonD.reactS) * 0.9)
             : 0;
-      if (prisonD) f.view.legTrapVines = prisonD.type === 'legTrap' && prisonD.style === 'vines';
+      if (prisonD) {
+        f.view.legTrapVines = prisonD.type === 'legTrap' && prisonD.style === 'vines';
+        f.view.legTrapNet = prisonD.type === 'legTrap' && prisonD.style === 'net';
+      }
       f.view.legTrap += (legTarget - f.view.legTrap) * smoothing(legTarget > f.view.legTrap ? 12 : 30, frameDtS);
       // The Sovereign forms in stages: crystal gathers during the wind-up, the suit snaps whole when the buff begins.
       const sovereignCast = cast?.def.id === 'crystalSovereign' && f.caster ? cast : null;

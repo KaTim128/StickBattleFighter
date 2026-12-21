@@ -101,6 +101,50 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     tone('sine', 100, 38, 0.7, 0.6),
     noise('highpass', 3000, 6000, 0.7, 0.3, 1, 0.1),
   ],
+  // ---------------------------------------------------------------- Kahrok: wood, rope, hide and hooves
+  'tomahawk-draw': [
+    noise('bandpass', 1800, 900, 0.1, 0.25, 1.6, 0, { attack: 0.01 }),
+    tone('triangle', 420, 260, 0.1, 0.18),
+  ],
+  'tomahawk-spin': [
+    noise('bandpass', 1400, 2600, 0.45, 0.3, 2.2, 0, { attack: 0.05 }),
+    tone('sine', 300, 520, 0.4, 0.1),
+  ],
+  'tomahawk-bite': [
+    tone('square', 700, 220, 0.1, 0.3),
+    noise('bandpass', 2200, 900, 0.08, 0.4, 2.4, 0, { attack: 0.002 }),
+  ],
+  'rope-whirl': [noise('bandpass', 700, 1500, 0.4, 0.25, 1.4, 0, { attack: 0.1 }), tone('sine', 180, 260, 0.35, 0.1)],
+  'net-snare': [
+    noise('highpass', 2500, 4800, 0.2, 0.35, 1.1, 0, { attack: 0.01 }),
+    tone('triangle', 240, 110, 0.25, 0.25),
+  ],
+  'net-tangle': [noise('bandpass', 1200, 600, 0.3, 0.3, 1.3, 0, { attack: 0.02 }), tone('sine', 130, 80, 0.3, 0.2)],
+  'spear-draw': [
+    noise('highpass', 3000, 5000, 0.14, 0.2, 1.2, 0, { attack: 0.01 }),
+    tone('triangle', 520, 380, 0.12, 0.12),
+  ],
+  'spear-fly': [noise('bandpass', 3000, 5200, 0.3, 0.35, 2, 0, { attack: 0.02 }), tone('sine', 1100, 1800, 0.25, 0.1)],
+  'spear-pierce': [
+    tone('sawtooth', 380, 120, 0.16, 0.3),
+    noise('bandpass', 1500, 600, 0.12, 0.45, 2, 0, { attack: 0.002 }),
+  ],
+  'club-raise': [noise('bandpass', 500, 900, 0.35, 0.2, 1.2, 0, { attack: 0.15 }), tone('sine', 110, 150, 0.3, 0.12)],
+  'club-whoosh': [noise('bandpass', 800, 400, 0.22, 0.4, 1.5, 0, { attack: 0.04 }), tone('sine', 220, 90, 0.2, 0.2)],
+  'club-crush': [tone('sine', 100, 40, 0.5, 0.6), noise('lowpass', 900, 200, 0.3, 0.5, 1, 0, { attack: 0.002 })],
+  'hunter-roar': [tone('sawtooth', 140, 90, 0.7, 0.3), noise('bandpass', 600, 300, 0.7, 0.25, 1, 0, { attack: 0.1 })],
+  'might-surge': [
+    tone('triangle', 200, 520, 0.5, 0.22),
+    noise('highpass', 2000, 4500, 0.4, 0.2, 1, 0, { attack: 0.1 }),
+  ],
+  'might-echo': [tone('sine', 300, 200, 0.4, 0.15)],
+  'ancients-horn': [
+    tone('sawtooth', 120, 150, 1.0, 0.35),
+    tone('triangle', 180, 220, 1.0, 0.18),
+    noise('bandpass', 500, 300, 0.9, 0.15, 1, 0, { attack: 0.3 }),
+  ],
+  'bison-stampede': [noise('lowpass', 300, 120, 0.9, 0.45, 1, 0, { attack: 0.3 }), tone('sine', 70, 55, 0.9, 0.35)],
+  'bison-ram': [tone('sine', 90, 35, 0.6, 0.7), noise('lowpass', 1200, 150, 0.4, 0.6, 1, 0, { attack: 0.002 })],
   // ---------------------------------------------------------------- Dr. Puncture: thin, dry, clinical
   'needle-draw': [
     noise('highpass', 5200, 7800, 0.12, 0.2, 1.4, 0, { attack: 0.01 }),

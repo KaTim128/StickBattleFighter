@@ -1,0 +1,18 @@
+{
+  "id": "kahrok-effects",
+  "punchImpact": "impact-light",
+  "kickImpact": "impact-heel",
+  "heavyImpact": "impact-heavy",
+  "blockImpact": "block-guard",
+  "limbTrail": null,
+  "aura": null,
+  "clash": "clash-white",
+  "finisher": "finisher-white",
+  "disintegration": "dust-grey",
+  "flashColour": "#e0b070",
+  "shakeScale": 1.0,
+  "hitstopScale": 1.0,
+  "head": "round",
+  "body": "hunter",
+  "held": "club"
+}

@@ -586,6 +586,28 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a2', 'a3'],
     ],
   },
+  'kahrok-ai': {
+    style:
+      'Patient hunter: softens a target at range with the returning axe and the spear, nets its legs when it closes in, and finishes with the club; calls the Ancients when the target is hurt.',
+    preferredRangeM: [1.6, 6],
+    movement: 'direct',
+    meleeBias: 0.55,
+    heavyBias: 0.3,
+    defence: 'block',
+    retreatBelowHp: 0,
+    hitAndRunS: 0,
+    tactics: {
+      a1: { role: 'poke', minM: 2.5, maxM: 8, weight: 1.4 },
+      a2: { role: 'control', minM: 1.5, maxM: 6, weight: 1.2 },
+      a3: { role: 'poke', minM: 5, maxM: 13, weight: 1.5 },
+      a4: { role: 'burst', minM: 0, maxM: 2.2, weight: 1.6 },
+      ult: { role: 'burst', minM: 3, maxM: 11, weight: 1.2, when: { targetHpBelow: 0.75 } },
+    },
+    combos: [
+      ['a2', 'a4'],
+      ['a1', 'a3'],
+    ],
+  },
   // Brock: a medium earthbender who controls the ground. He walls the enemy off, snipes with cannon rocks, stamps a line of slabs at range, marks the floor with
   // the fist, snares whoever stands still and quakes the arena when hurt.
   'quarrion-ai': {
@@ -692,6 +714,7 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Quickdraw Execution: finish a hurt target in range. Gravehook Launch: leap over distance onto a target in the open.
   // Empat Tetak: a close-in run of four bleeding swipes, best from middle range.
   // Half Dead: throw the torso at a target at middle range; it crawls on if it misses.
+  huntersMight: { role: 'buff', minM: 0, maxM: 8, weight: 1.1 },
   halfDead: { role: 'burst', minM: 2, maxM: 7, weight: 1 },
   empatTetak: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },
   // Bloodfang Rend: a short dash into four claws, only worth it when the target is close but not already in reach.

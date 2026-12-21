@@ -23,7 +23,7 @@
       },
       "damage": 14,
       "strength": 200,
-      "knockbackMps": 1.0,
+      "knockbackMps": 0,
       "lungeMps": 0.9,
       "moveFactor": 0.45,
       "impact": "knuckle-light",
@@ -32,6 +32,12 @@
       "requires": ["canPunch"],
       "next": {
         "tap": "poke-cross"
+      },
+      "status": {
+        "paralyse": {
+          "chance": 0.3,
+          "durationS": 1.5
+        }
       }
     },
     {
@@ -51,7 +57,7 @@
       },
       "damage": 16,
       "strength": 200,
-      "knockbackMps": 1.2,
+      "knockbackMps": 0,
       "lungeMps": 1.0,
       "moveFactor": 0.4,
       "impact": "knuckle-light",
@@ -60,6 +66,12 @@
       "requires": ["canPunch"],
       "next": {
         "tap": "poke-hook"
+      },
+      "status": {
+        "paralyse": {
+          "chance": 0.3,
+          "durationS": 1.5
+        }
       }
     },
     {
@@ -79,13 +91,19 @@
       },
       "damage": 21,
       "strength": 200,
-      "knockbackMps": 2.2,
+      "knockbackMps": 0,
       "lungeMps": 0.9,
       "moveFactor": 0.35,
       "impact": "knuckle-heavy",
       "shake": 0.18,
       "zoomPunch": 0.02,
-      "requires": ["canPunch"]
+      "requires": ["canPunch"],
+      "status": {
+        "paralyse": {
+          "chance": 0.3,
+          "durationS": 1.5
+        }
+      }
     },
     {
       "id": "poke-thrust",
@@ -94,7 +112,7 @@
       "category": "punch",
       "heavy": true,
       "aerial": false,
-      "startupS": 0.38,
+      "startupS": 0.42,
       "activeS": 0.08,
       "recoveryS": 0.55,
       "cancelAt": 1,
@@ -102,7 +120,7 @@
         "reachM": 1.55,
         "radiusM": 0.45
       },
-      "damage": 36,
+      "damage": 60,
       "strength": 900,
       "knockbackMps": 6,
       "lungeMps": 1.8,

@@ -1,0 +1,15 @@
+{
+  "id": "kahrok-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.hunter",
+    "FightingStance": "proc.idle.hunter",
+    "Turn": "proc.idle.hunter",
+    "Jab": "kahrok.swing",
+    "StraightPunch": "kahrok.backswing",
+    "Hook": "kahrok.crush",
+    "HeavyPunch": "kahrok.smash",
+    "HeavyAttack": "kahrok.smash",
+    "DownwardAerialKick": "kahrok.drop"
+  }
+}

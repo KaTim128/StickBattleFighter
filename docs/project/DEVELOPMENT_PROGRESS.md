@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 21/12/2026: Kahrok, Puncture taps, nailed bat (TD-347, protocol 86)
+- Added Kahrok (data, kit, AI, hunter model, club, rope net, returning tomahawk, bison stampede, finisher, 18 sounds, icons). Puncture taps: no knockback, 30% paralyse for 1.5 s; heavy 60 damage; thinner hand outline. Stacey's bat has six nails. Fixed the net drawing crystal spikes over its rope (missing return).
+- Verified: unit suites; browser screenshots of Kahrok idle, net and club (no console errors). Not seen by eye: spear, Hunter's Might, stampede, Stacey's nailed bat in a cast.
+- Not started: the all-roster texture pass (skirt layering, shading), which is the next task.
+
 ## Batch 21/12/2026: Dr. Puncture (TD-346, protocol 85)
 - New fighter with acupuncture poke stance, coat and mask, five-ability kit plus ultimate, AI, boss profile, finisher, select stance, icons and sounds. Unit suite 2217 passed. Browser: idle and walk screenshot only. Next: Kahrok and Stacey's bat, then the texture pass.
 

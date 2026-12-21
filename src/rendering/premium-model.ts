@@ -206,6 +206,15 @@ export interface PremiumSkin {
   readonly holsters?: { readonly leather: number; readonly metal: number };
   /** Lightning that flickers round the hands and feet all the time, and in forks when he moves or is electrified (Voltar). */
   readonly storm?: { readonly bolt: number; readonly fork: number };
+  /** A tribal hunter's dress (Kahrok): a red headband with a feather headdress, a feather mantle over the shoulders and a patterned loincloth. */
+  readonly tribal?: {
+    readonly band: number;
+    readonly feathers: readonly [number, number, number];
+    readonly mantle: number;
+    readonly mantleShade: number;
+    readonly cloth: number;
+    readonly clothTrim: number;
+  };
   /** A crystal crown of sharp points on the head (Prismor). */
   readonly crown?: { readonly body: number; readonly glow: number };
   /** Hovers this far above the floor when standing (render only; Aerion), metres. */
@@ -437,6 +446,45 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'own',
     garment: { hem: 'coat', trim: 0x9ad6c8, cloth: [0xf4f6f8, 0xffffff, 0xc3cad4] },
     surgeon: { mask: 0xdff1f0, maskShade: 0xa9c9c8, mirror: 0xdde6ee, band: 0x2b3342 },
+  },
+  // Kahrok (owner, 21/12/2026): a broad, weathered hunter. Sun-tanned skin, leather wraps and a leather loin belt, bone shoulder guards, bare broad feet.
+  hunter: {
+    palette: {
+      outline: 0x3a2412,
+      skin: 0xc89868,
+      skinLit: 0xe2bc8c,
+      skinShade: 0x9a7048,
+      skinBack: 0xb08658,
+      rim: 0xfff0d0,
+      armour: 0x6b4a2a,
+      armourLit: 0x8f6a40,
+      armourEdge: 0x2a170c,
+      seam: null,
+      lava: null,
+      glow: null,
+      hand: 0xc89868,
+    },
+    bulk: 1.28,
+    muscle: 0.9,
+    gear: {
+      shoulder: 'bone',
+      bracers: true,
+      legs: 'trunks',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'boots',
+      belt: true,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'own',
+    tribal: {
+      band: 0xc4281f,
+      feathers: [0xb3261c, 0xf1e6d0, 0xc9a06a],
+      mantle: 0xe6cfa0,
+      mantleShade: 0xa88650,
+      cloth: 0xe6cfa0,
+      clothTrim: 0xb3261c,
+    },
   },
   // The runner of the zombie horde (owner 10/12/2026): a lean blue zombie with a bare plain head (no robe, so it never reads as Necro).
   ghoul: {
@@ -808,10 +856,10 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   vampire: {
     palette: {
       outline: 0x050306,
-      skin: 0x0d0c11,
-      skinLit: 0x2c2a36,
-      skinShade: 0x050407,
-      skinBack: 0x08070b,
+      skin: 0xf2f2f6,
+      skinLit: 0xffffff,
+      skinShade: 0xc2c4d2,
+      skinBack: 0xdcdce6,
       rim: 0xff6070,
       armour: 0x0c0a10,
       armourLit: 0x2a2230,
@@ -819,7 +867,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       seam: 0xd1263a,
       lava: 0xff9aa5,
       glow: 0xd1263a,
-      hand: 0x0d0c11,
+      hand: 0xf2f2f6,
     },
     bulk: 0.95,
     muscle: 0.25,
@@ -1589,6 +1637,8 @@ export class PremiumModel {
       st.shade?.(s.legFront);
       if (this.skin.tassets) this.tassets(g, s);
       if (this.skin.cheer) this.cheerOutfit(g, s);
+      if (this.skin.tribal) this.loincloth(g, s);
+      if (this.skin.tribal) this.mantle(g, s);
     }
     const hs = this.skin.head;
     // A heavy build's head is drawn after the arms so a shoulder or fist never hides it.
@@ -1607,6 +1657,7 @@ export class PremiumModel {
       if (this.skin.hair) this.kelpHair(g, s);
       if (this.skin.psyEye !== undefined) this.psyEye(g, fire, s);
       if (this.skin.crown) this.crown(g, fire, s);
+      if (this.skin.tribal) this.headdress(g, s);
       if (this.skin.ink === 'master') drawInkmasterHead(g, s, this.inkState());
       if (this.skin.magic === 'magician') drawMagixHead(g, s, this.inkState());
       if (this.skin.magic === 'rabbit') drawRabbitHead(g, s, this.inkState());
@@ -2593,6 +2644,157 @@ export class PremiumModel {
       }
     });
     void g;
+  }
+
+  /** A single feather: a leaf from `base` along `ang`, bowed to one side, with a dark outline, a lit quill and a darker tip. */
+  private feather(g: Graphics, base: Point, ang: number, len: number, wd: number, colour: number, bow: number): void {
+    const dx = Math.cos(ang);
+    const dy = Math.sin(ang);
+    const nx = -dy;
+    const ny = dx;
+    const mid = { x: base.x + dx * len * 0.5 + nx * bow, y: base.y + dy * len * 0.5 + ny * bow };
+    const tip = { x: base.x + dx * len + nx * bow * 1.6, y: base.y + dy * len + ny * bow * 1.6 };
+    const pts = [
+      base.x + nx * wd * 0.4,
+      base.y + ny * wd * 0.4,
+      mid.x + nx * wd,
+      mid.y + ny * wd,
+      tip.x,
+      tip.y,
+      mid.x - nx * wd,
+      mid.y - ny * wd,
+      base.x - nx * wd * 0.4,
+      base.y - ny * wd * 0.4,
+    ];
+    g.poly(pts).fill(this.c(colour));
+    g.poly(pts).stroke({ width: this.ow * 0.2, color: this.c(this.P.outline), join: 'round' });
+    g.moveTo(base.x, base.y)
+      .lineTo(tip.x, tip.y)
+      .stroke({ width: wd * 0.18, color: this.c(toward(colour, 0x000000, 0.35)), alpha: 0.7, cap: 'round' });
+  }
+
+  /** Kahrok's headband (red, with two tails streaming behind) and the fan of feathers at the back of his head. */
+  private headdress(g: Graphics, s: Skel): void {
+    const t = this.skin.tribal;
+    if (!t) return;
+    const { headRadius: r, w, motion } = this.st;
+    const h = s.head;
+    // Feathers fan up and back behind the head, alternating red, white and tan.
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI / 2 - 0.15 - i * 0.26;
+      const base = { x: h.x + Math.cos(a) * r * 0.8, y: h.y + Math.sin(a) * r * 0.8 };
+      this.feather(g, base, a - 0.1 * motion, r * (2.0 - i * 0.07), r * 0.3, t.feathers[i % 3]!, r * 0.14);
+    }
+    // The headband across the brow with its tails.
+    const front = h.x + r * 0.98;
+    const back = h.x - r * 0.98;
+    const y = h.y - r * 0.22;
+    g.moveTo(back, y)
+      .lineTo(front, y)
+      .stroke({ width: r * 0.42, color: this.c(this.P.outline), cap: 'round' });
+    g.moveTo(back, y)
+      .lineTo(front, y)
+      .stroke({ width: r * 0.3, color: this.c(t.band), cap: 'round' });
+    g.moveTo(h.x - r * 0.2, y - r * 0.08)
+      .lineTo(front - r * 0.1, y - r * 0.08)
+      .stroke({ width: r * 0.06, color: this.c(toward(t.band, 0xffffff, 0.35)), alpha: 0.8, cap: 'round' });
+    for (const k of [0, 1]) {
+      const sway = Math.sin(this.st.t * 7 + k) * r * 0.08 * (0.4 + motion);
+      g.moveTo(back, y)
+        .quadraticCurveTo(
+          back - r * 0.7,
+          y + r * (0.3 + k * 0.35),
+          back - r * (1.2 + k * 0.3) + sway,
+          y + r * (0.6 + k * 0.7),
+        )
+        .stroke({ width: r * 0.22, color: this.c(t.band), cap: 'round' });
+    }
+  }
+
+  /** The feather mantle: two overlapping rows of feathers fanned over both shoulders, longer outside, darker in the back row. */
+  private mantle(g: Graphics, s: Skel): void {
+    const t = this.skin.tribal;
+    if (!t) return;
+    const { w, motion } = this.st;
+    const u = frame(s.pelvis, s.chest);
+    const half = w * 2.3 * (this.st.bodyWidthK ?? 1);
+    const base = lerp(s.chest, s.pelvis, 0.02);
+    for (const row of [0, 1]) {
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        const k = (i + 0.5) / n; // 0 at the neck, 1 at the shoulder tip
+        for (const side of [-1, 1]) {
+          const bx = base.x + u.nx * side * half * k;
+          const by = base.y + u.ny * side * half * k;
+          // Pointing down and out; the outer feathers lie flatter.
+          const down = Math.atan2(-u.uy, -u.ux);
+          const ang = down + side * (0.25 + k * 0.7 + row * 0.12) * (u.nx >= 0 ? 1 : -1) * 1;
+          const len = w * (2.7 + k * 1.7 - row * 0.5);
+          this.feather(
+            g,
+            { x: bx, y: by + row * w * 0.2 },
+            ang + 0.06 * Math.sin(this.st.t * 5 + i) * motion,
+            len,
+            w * 0.85,
+            row === 0 ? t.mantle : t.mantleShade,
+            w * 0.1,
+          );
+        }
+      }
+    }
+    // A leather cord and a red bead at the throat.
+    g.circle(base.x, base.y - w * 0.1, w * 0.18).fill(this.c(t.clothTrim));
+    g.circle(base.x, base.y - w * 0.1, w * 0.18).stroke({ width: this.ow * 0.14, color: this.c(this.P.outline) });
+  }
+
+  /** The loincloth: a tan front flap with a red chevron and a pointed hem, and a shorter back flap, swinging with the legs. */
+  private loincloth(g: Graphics, s: Skel): void {
+    const t = this.skin.tribal;
+    if (!t) return;
+    const { w, motion } = this.st;
+    const out = this.c(this.P.outline);
+    const waist = lerp(s.pelvis, s.chest, 0.1);
+    const sway = (s.legFront[1]!.x - s.legBack[1]!.x) * 0.22;
+    const flap = (x0: number, half: number, drop: number, shift: number, trim: boolean): void => {
+      const tipY = waist.y + drop;
+      const pts = [
+        x0 - half,
+        waist.y,
+        x0 + half,
+        waist.y,
+        x0 + half * 1.15 + shift,
+        tipY - drop * 0.18,
+        x0 + shift,
+        tipY,
+        x0 - half * 1.15 + shift,
+        tipY - drop * 0.18,
+      ];
+      g.poly(pts).fill(this.c(t.cloth));
+      if (trim) {
+        // A red chevron and a red hem, so it reads as woven cloth, not a plain rectangle.
+        const cy = waist.y + drop * 0.42;
+        g.poly([
+          x0 - half,
+          cy - drop * 0.12,
+          x0,
+          cy + drop * 0.16,
+          x0 + half,
+          cy - drop * 0.12,
+          x0 + half,
+          cy,
+          x0,
+          cy + drop * 0.28,
+          x0 - half,
+          cy,
+        ]).fill(this.c(t.clothTrim));
+        g.moveTo(x0 - half * 0.1, waist.y + drop * 0.05)
+          .lineTo(x0 - half * 0.1 + shift * 0.4, waist.y + drop * 0.34)
+          .stroke({ width: w * 0.08, color: this.c(this.P.armourEdge), alpha: 0.5 });
+      }
+      g.poly(pts).stroke({ width: this.ow * 0.2, color: out, join: 'round' });
+    };
+    flap(waist.x - w * 0.55, w * 0.85, w * 3.1, sway * 0.6 - w * 0.2 * motion, false);
+    flap(waist.x + w * 0.35, w * 1.0, w * 4.3, sway, true);
   }
 
   /** The crystal crown: five sharp points rising from the head. */

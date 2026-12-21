@@ -10,6 +10,7 @@ import { GUTROT_KIT } from '../data/abilities/gutrot';
 import { INFERNO_KIT } from '../data/abilities/inferno';
 import { INK_CLONE_BOW_KIT, INK_MONSTER_KIT } from '../data/abilities/ink-summons';
 import { INKMASTER_KIT } from '../data/abilities/inkmaster';
+import { KAHROK_KIT } from '../data/abilities/kahrok';
 import { KENSHIRO_KIT } from '../data/abilities/kenshiro';
 import { MAGIX_KIT } from '../data/abilities/magix';
 import { NECRO_KIT } from '../data/abilities/necro';
@@ -36,6 +37,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'quarrion-kit': QUARRION_KIT,
   'crazella-kit': CRAZELLA_KIT,
   'puncture-kit': PUNCTURE_KIT,
+  'kahrok-kit': KAHROK_KIT,
   'aquaris-kit': AQUARIS_KIT,
   'necro-kit': NECRO_KIT,
   'shroud-kit': SHROUD_KIT,
