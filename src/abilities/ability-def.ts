@@ -1450,6 +1450,14 @@ export interface BullDelivery {
   readonly type: 'bull';
   /** Drawn as black ink (the default, Kurojin) or as a shaggy brown bison (Kahrok's Call of the Ancients). */
   readonly style?: 'ink' | 'bison';
+  /** How much bigger than the Ink Bull it is drawn (the Ancient Bison is 3). Absent means 1. */
+  readonly scale?: number;
+  /**
+   * A bull that never stops at its first hit (the Ancient Bison): it keeps charging through every opponent, each one hit again no sooner than
+   * `rehitS`, slows a beat after each blow (`recoverFactor` of its speed), turns off walls and furniture instead of bursting against them, and
+   * only goes after `durationS` of charging (counted from the start of the charge, not the rise).
+   */
+  readonly rampage?: { readonly rehitS: number; readonly recoverFactor: number };
   readonly formS: number;
   readonly pawS: number;
   readonly speedMps: number;
@@ -1814,6 +1822,8 @@ export interface MagicLook {
     readonly jar?: boolean;
     /** Drawn as the spinning chained sickle blade itself (Kamaw's Hook and Drag): the chain is drawn back to his hand. */
     readonly sickle?: boolean;
+    /** Drawn as the thrown weapon itself, tumbling or pointing the way it flies (Kahrok's tomahawk and spear). */
+    readonly thrown?: 'tomahawk' | 'spear';
     /** Drawn as a small bullet with a short tracer streak, this long in metres (Gunsmith's guns). */
     readonly bullet?: number;
     /** Drawn as a spinning tornado funnel instead of a streaming bolt (Aerion's Tornado Surge). */
@@ -1967,7 +1977,7 @@ export interface AbilityDef {
   readonly payload: AbilityPayload;
   readonly delivery: Delivery;
   /** An item drawn in her front hand only while this ability is cast, in place of what she normally holds (Crazella's bat in Heartbreaker). */
-  readonly castItem?: 'bat' | 'siegeCannon' | 'repulsors';
+  readonly castItem?: 'bat' | 'siegeCannon' | 'repulsors' | 'tomahawk' | 'net' | 'spear' | 'club' | 'syringe';
   /** Presentation hooks (REQ-ABL-1): VFX profile and sound-effect ids fired on cast events. */
   readonly vfx: string;
   readonly sfx: { readonly cast: string; readonly release: string; readonly impact: string };

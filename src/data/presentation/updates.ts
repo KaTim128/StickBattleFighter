@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-kahrok-bison-weapons',
+    date: '21/12/2026',
+    title: "Kahrok's weapons and the Ancient Bison, Dr. Puncture's syringe",
+    items: [
+      'Kahrok fights bare-handed with a tribal combination; his war club is no longer his default weapon and only appears when he casts Whirling Club.',
+      'The tomahawk, spear and net are drawn in his hand as he throws them, then fly as the real weapon: the tomahawk tumbles and spins back, the spear points the way it flies, and the net opens out as it travels to its target.',
+      'The Ancient Bison is its own animal: a huge shoulder hump, shaggy mane, big low head with short horns and red war-paint. It prepares (head down, knees bent, hoof scraping, then a crouch) before it charges.',
+      'The bison has 400 health, stays for its whole charge time and keeps charging through every opponent it hits, shouldering off walls instead of bursting.',
+      'Dr. Puncture draws a syringe for Dead Arm, and Critical Point now sinks low and rises into an upward thrust.',
+    ],
+  },
+  {
     id: '2026-12-21-detail-pass-1',
     date: '21/12/2026',
     title: 'Detail pass: Vesper, Stacey, Dr. Puncture',

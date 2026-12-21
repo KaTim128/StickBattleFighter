@@ -75,6 +75,8 @@ export interface Bull {
   targetId: string | null;
   /** Fighters it has already swept past (a dodged charge does not hit the same one twice). */
   readonly passed: Set<string>;
+  /** A rampaging bull (the Ancient Bison): when it last struck each fighter, in its own age (seconds). */
+  readonly struckAt: Map<string, number>;
   /** Where the horns landed, or null. */
   burstAt: Vec2 | null;
   /** Where it rose from. */
@@ -230,6 +232,7 @@ export class InkWorld {
           phaseS: 0,
           targetId: foe?.id ?? null,
           passed: new Set(),
+          struckAt: new Map(),
           burstAt: null,
           home,
           trail: [{ ...home }],
@@ -328,7 +331,7 @@ export class InkWorld {
           casterId: b.casterId,
           x: b.x,
           y: b.y,
-          radiusM: Math.max(0.7, b.spec.radiusM),
+          radiusM: Math.max(0.7, b.spec.radiusM * (b.spec.rampage ? 0.7 : 1)),
           hp: b.hp,
         });
     return out;
@@ -552,7 +555,8 @@ export class InkWorld {
         if (b.phaseS >= INK_FADE_S) this.bulls.splice(i, 1);
         continue;
       }
-      if (!this.casterStanding(b.casterId, host) || b.ageS > spec.durationS) {
+      const activeS = spec.rampage ? b.ageS - spec.formS - spec.pawS : b.ageS;
+      if (!this.casterStanding(b.casterId, host) || activeS > spec.durationS) {
         this.bullFade(b, host);
         continue;
       }
@@ -643,13 +647,13 @@ export class InkWorld {
       const dist = Math.hypot(target.x - b.x, target.y - b.y);
       const ahead = Math.cos(angleDiff(b.heading, Math.atan2(target.y - b.y, target.x - b.x))) > 0.2;
       // Inside the commit distance, or once it has gone past, it holds its line: it cannot turn on a sixpence.
-      if (dist > spec.commitM && ahead) {
+      if (dist > spec.commitM && (ahead || spec.rampage)) {
         const rate = spec.turnRadPerS * (1.15 - 0.5 * (b.speed / spec.speedMps));
         turned = clampTurn(angleDiff(b.heading, Math.atan2(target.y - b.y, target.x - b.x)), rate * dtS);
         b.heading += turned;
       }
       // Once it has run past its opponent it loses interest, slows and scatters.
-      if (!ahead && dist > 1.8 && b.phaseS > 0.5) {
+      if (!spec.rampage && !ahead && dist > 1.8 && b.phaseS > 0.5) {
         b.phase = 'slow';
         b.phaseS = 0;
         return;
@@ -662,10 +666,31 @@ export class InkWorld {
     for (const f of host.fighters()) {
       if (!f.hittable || this.friendly(f, b.casterId, host) || b.passed.has(f.id)) continue;
       if (Math.hypot(f.x - b.x, f.y - b.y) > spec.radiusM + f.radiusM) continue;
+      if (spec.rampage && b.ageS - (b.struckAt.get(f.id) ?? -1e9) < spec.rampage.rehitS) continue;
       const dir = { x: Math.cos(b.heading), y: Math.sin(b.heading) };
       const landed = host.hitFighter(b.casterId, f.id, b.def.payload, dir, b.def.look?.hitFlash);
-      if (!landed) {
+      if (spec.rampage)
+        b.struckAt.set(f.id, b.ageS); // a dodged pass counts too: it cannot re-hit the same instant
+      else if (!landed) {
         b.passed.add(f.id); // dodged (or guarded): it thunders past
+        continue;
+      }
+      if (!landed) continue;
+      if (spec.rampage) {
+        // The blow rocks it: it loses pace for a beat, then builds up again, and carries on through whoever is next.
+        b.speed *= spec.rampage.recoverFactor;
+        host.emit({
+          kind: 'impact',
+          ability: b.def.id,
+          look: b.def.look,
+          vfx: b.def.vfx,
+          sfx: b.def.sfx.impact,
+          x: f.x,
+          y: f.y,
+          radiusM: 2.6,
+          dirX: dir.x,
+          dirY: dir.y,
+        });
         continue;
       }
       b.burstAt = { x: f.x, y: f.y };
@@ -685,7 +710,7 @@ export class InkWorld {
       });
       return;
     }
-    if (b.phaseS >= spec.chargeS) {
+    if (!spec.rampage && b.phaseS >= spec.chargeS) {
       b.phase = 'slow';
       b.phaseS = 0;
     }
@@ -703,6 +728,24 @@ export class InkWorld {
         to.y < BULL_MARGIN_M ||
         to.x > bounds.w - BULL_MARGIN_M ||
         to.y > bounds.h - BULL_MARGIN_M);
+    if ((out || host.blocked(from, to) !== null) && b.spec.rampage) {
+      // A rampaging bull shoulders off the obstacle: it loses pace, swings away from it and charges on.
+      b.speed *= 0.35;
+      b.heading += Math.PI * 0.6;
+      host.emit({
+        kind: 'impact',
+        ability: b.def.id,
+        look: b.def.look,
+        vfx: 'ink-splash',
+        sfx: b.def.sfx.impact,
+        x: b.x,
+        y: b.y,
+        radiusM: 1.8,
+        dirX: Math.cos(b.heading),
+        dirY: Math.sin(b.heading),
+      });
+      return true;
+    }
     if (out || host.blocked(from, to) !== null) {
       b.phase = 'ram';
       b.phaseS = 0;

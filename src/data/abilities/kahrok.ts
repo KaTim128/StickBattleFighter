@@ -16,6 +16,15 @@ const PLAINS_LOOK: MagicLook = {
   hitFlash: 0xf3d9a8,
 };
 
+const TOMAHAWK_LOOK: MagicLook = {
+  ...PLAINS_LOOK,
+  flight: { trailPerS: 0, sparksPerS: 0, shimmer: false, thrown: 'tomahawk' },
+};
+const SPEAR_LOOK: MagicLook = {
+  ...PLAINS_LOOK,
+  flight: { trailPerS: 0, sparksPerS: 0, shimmer: false, thrown: 'spear' },
+};
+
 const returningTomahawk: AbilityDef = {
   id: 'returningTomahawk',
   name: 'Returning Tomahawk',
@@ -35,7 +44,8 @@ const returningTomahawk: AbilityDef = {
   delivery: { type: 'projectile', speedMps: 19, radiusM: 0.32, maxRangeM: 8, returning: { returnFactor: 0.7 } },
   vfx: 'returning-tomahawk',
   sfx: { cast: 'tomahawk-draw', release: 'tomahawk-spin', impact: 'tomahawk-bite' },
-  look: PLAINS_LOOK,
+  look: TOMAHAWK_LOOK,
+  castItem: 'tomahawk',
 };
 
 const huntersNet: AbilityDef = {
@@ -55,6 +65,7 @@ const huntersNet: AbilityDef = {
   interruptible: true,
   payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
   delivery: { type: 'legTrap', rangeM: 7, reactS: 0.45, holdS: 2.6, style: 'net' },
+  castItem: 'net',
   vfx: 'hunters-net',
   sfx: { cast: 'rope-whirl', release: 'net-snare', impact: 'net-tangle' },
   look: PLAINS_LOOK,
@@ -79,7 +90,8 @@ const spearThrow: AbilityDef = {
   delivery: { type: 'projectile', speedMps: 34, radiusM: 0.2, maxRangeM: 14 },
   vfx: 'spear-throw',
   sfx: { cast: 'spear-draw', release: 'spear-fly', impact: 'spear-pierce' },
-  look: PLAINS_LOOK,
+  look: SPEAR_LOOK,
+  castItem: 'spear',
 };
 
 const heavyClub: AbilityDef = {
@@ -143,6 +155,7 @@ const heavyClub: AbilityDef = {
       },
     ],
   },
+  castItem: 'club',
   vfx: 'heavy-club',
   sfx: { cast: 'club-raise', release: 'club-whoosh', impact: 'club-crush' },
   look: {
@@ -185,7 +198,7 @@ const callOfTheAncients: AbilityDef = {
   name: 'Call of the Ancients',
   label: 'ULT',
   description:
-    'Raises his club and calls the Ancients. A great bison tears up out of the plains in front of him, lowers its head, paws the ground, then charges the nearest opponent, curving after them but only so fast, so a sidestep or a dodge throws it off. If its horns land it hits for {payload.damage} damage and hurls the target away. It can be struck down before it lands.',
+    'Raises his arms and calls the Ancients. A colossal bison tears up out of the plains in front of him, lowers its head, paws the ground, then charges, curving after the nearest opponent but only so fast, so a sidestep or a dodge throws it off. Every opponent its horns land on takes {payload.damage} damage and is hurled away, and it does not stop: it shoulders through the next one and charges on for {delivery.durationS|secs}. It has {delivery.hp} health and can be struck down.',
   icon: 'call-of-the-ancients',
   slot: 'ult',
   staminaCost: 0,
@@ -207,10 +220,12 @@ const callOfTheAncients: AbilityDef = {
     commitM: 2.4,
     chargeS: 2.8,
     slowS: 0.9,
-    durationS: 9,
-    spawnM: 3.4,
-    radiusM: 0.95,
-    hp: 220,
+    durationS: 12,
+    scale: 1,
+    rampage: { rehitS: 1.1, recoverFactor: 0.6 },
+    spawnM: 4,
+    radiusM: 1.4,
+    hp: 400,
   },
   vfx: 'call-of-the-ancients',
   sfx: { cast: 'ancients-horn', release: 'bison-stampede', impact: 'bison-ram' },

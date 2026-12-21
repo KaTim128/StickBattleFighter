@@ -2606,3 +2606,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - **Alternatives:** a Kahrok-only stampede delivery (rejected: the bull delivery fits with a style); a separate paralysis engine (rejected: stun already exists).
 - **Trade-offs:** Kahrok's stats were tuned against the balance test (never loosened): hp 1000, stamina 100/30, mass 82. Protocol 86 because simulation data changed.
 - **Status:** accepted.
+
+## TD-348: Cast-held weapons, rampaging Ancient Bison, syringe (owner 21/12/2026, protocol 87)
+- **Context:** the owner wanted Kahrok and Dr. Puncture to have their own weapons and animations, and the Ancient Bison to be a distinct, tanky bison that never stops at its first hit.
+- **Decision:** `AbilityDef.castItem` gained `tomahawk | net | spear | club | syringe`, drawn by `stickman-view` only during the cast through shared art in `rendering/thrown-weapons.ts` (the same drawing is used in flight via `MagicLook.flight.thrown`). The net in flight is a `nets` vfx input built from forming prisons. `BullDelivery` gained `rampage {rehitS, recoverFactor}` and `scale`: a rampaging bull keeps charging after a hit (re-hit gap per fighter, speed dip), turns off obstacles, and its duration counts from the start of the charge. The Bison has its own model in `vfx/bison-vfx.ts` (hp 400, 12 s, scale 1, hit radius 1.5 m); Kurojin's bull is unchanged. The earlier "three times the bull" size was withdrawn by the owner the same day.
+- **Alternatives:** a bison-only delivery (rejected: the bull delivery fits with two options); recolouring the ink bull (rejected by the owner).
+- **Trade-offs:** protocol 87 because the bison's simulation changed. Held weapons are presentation only.
+- **Status:** accepted.

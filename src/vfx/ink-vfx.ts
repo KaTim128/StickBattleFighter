@@ -12,6 +12,7 @@ import {
 } from '../abilities/ink-world';
 import { smoothPath } from '../rendering/ink-parts';
 import { ISO_T } from '../rendering/projection';
+import { drawBison } from './bison-vfx';
 import { drawBatVortex } from './creature-vfx';
 
 type Point = { x: number; y: number };
@@ -344,9 +345,9 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
   const spec = b.spec;
   // Kahrok's Ancient Bison is the same charging beast in a shaggy brown coat, rising out of dust instead of an ink pool.
   const bison = spec.style === 'bison';
-  const BODY = bison ? 0x4a3020 : BLACK;
-  const BODY2 = bison ? 0x6b4a30 : INK;
-  const BODY_LIT = bison ? 0x8a6140 : INK_LIT;
+  const BODY = bison ? 0x8a5a20 : BLACK;
+  const BODY2 = bison ? 0xc08a30 : INK;
+  const BODY_LIT = bison ? 0xeebd5a : INK_LIT;
   const hx = Math.cos(b.heading);
   const hy = Math.sin(b.heading);
   // How much of the bull there is: it wells up out of its pool, and dissolves at the end.
@@ -356,7 +357,7 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
   const alpha = Math.min(1, 0.15 + rise) * (1 - fadeOut);
   const sink = (1 - rise) * 1.1;
   // A little smaller than first drawn (still heavy and bulky): everything is placed through this scale.
-  const S = BULL_SCALE;
+  const S = BULL_SCALE * (spec.scale ?? 1);
   // The gallop's rhythm: the whole body bobs and pitches with each stride, the head and neck dipping a beat behind.
   const running = b.phase === 'charge' || b.phase === 'slow' || b.phase === 'ram';
   const stride = running ? b.gait * 2 : 0;
@@ -1177,5 +1178,12 @@ export function drawInk(
     }
   }
   // Kurojin's bull is gone the moment its horns land or its charge runs out (owner, 26/11/2026): no stationary bull is left standing, slowing or fading.
-  for (const b of ink.bulls) if (b.phase === 'form' || b.phase === 'paw' || b.phase === 'charge') bull(f, g, P, b, t);
+  for (const b of ink.bulls) {
+    if (b.spec.style === 'bison') {
+      // The Ancient Bison is its own animal (bison-vfx.ts), and stays on the field the whole time, fading only when its time is up.
+      drawBison(f, g, P, b, t);
+      continue;
+    }
+    if (b.phase === 'form' || b.phase === 'paw' || b.phase === 'charge') bull(f, g, P, b, t);
+  }
 }

@@ -8,7 +8,7 @@
   "moves": [
     {
       "id": "club-swing",
-      "displayName": "Club swing",
+      "displayName": "Palm strike",
       "animationState": "Jab",
       "category": "punch",
       "heavy": false,
@@ -36,7 +36,7 @@
     },
     {
       "id": "club-backswing",
-      "displayName": "Backswing",
+      "displayName": "Back-fist",
       "animationState": "StraightPunch",
       "category": "punch",
       "heavy": false,
@@ -64,7 +64,7 @@
     },
     {
       "id": "club-crush",
-      "displayName": "Crushing arc",
+      "displayName": "Elbow drive",
       "animationState": "Hook",
       "category": "punch",
       "heavy": false,
@@ -89,7 +89,7 @@
     },
     {
       "id": "club-smash",
-      "displayName": "Overhead smash",
+      "displayName": "Hammer fists",
       "animationState": "HeavyAttack",
       "category": "punch",
       "heavy": true,
@@ -114,7 +114,7 @@
     },
     {
       "id": "club-dive",
-      "displayName": "Club drop",
+      "displayName": "Knee drop",
       "animationState": "DownwardAerialKick",
       "category": "kick",
       "heavy": true,

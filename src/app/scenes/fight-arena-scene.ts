@@ -10,7 +10,7 @@ import {
   type MagicLook,
   type TossDelivery,
 } from '../../abilities/ability-def';
-import type { Parry } from '../../abilities/ability-world';
+import type { Parry, PrisonTrack } from '../../abilities/ability-world';
 import { berserkOf } from '../../abilities/berserk';
 import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
@@ -2471,6 +2471,20 @@ export class FightArenaScene implements ArenaScene {
   private readonly drainFx: { by: FighterEntity; target: FighterEntity; ageS: number; count: number }[] = [];
 
   /** Age the returning Soul Drain particles and drop the finished ones. */
+  /** Hunter's Nets still in the air: from the caster to the target while the net only opens (the leg wrap takes over once it holds). */
+  private thrownNets(prisons: readonly PrisonTrack[]): NonNullable<AbilityVfxInput['nets']> {
+    const out: NonNullable<AbilityVfxInput['nets']>[number][] = [];
+    for (const pr of prisons) {
+      const d = pr.def.delivery;
+      if (pr.phase !== 'form' || d.type !== 'legTrap' || d.style !== 'net') continue;
+      const a = this.fighters.find((f) => f.name === pr.casterId);
+      const b = this.fighters.find((f) => f.name === pr.targetId);
+      if (!a || !b) continue;
+      out.push({ x0: a.x, y0: a.y, x1: b.x, y1: b.y, k: Math.min(1, pr.ageS / d.reactS) });
+    }
+    return out;
+  }
+
   private liveDrains(dtS: number): { by: FighterEntity; target: FighterEntity; ageS: number; count: number }[] {
     for (let i = this.drainFx.length - 1; i >= 0; i--) {
       const d = this.drainFx[i]!;
@@ -6278,6 +6292,7 @@ export class FightArenaScene implements ArenaScene {
       clouds: world.clouds,
       grenades: world.grenades,
       funnels: world.funnels,
+      nets: this.thrownNets(world.prisons),
       cages: world.cages,
       fields,
       drains: this.liveDrains(frameDtS).map((d) => {

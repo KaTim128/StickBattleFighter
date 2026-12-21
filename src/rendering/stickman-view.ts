@@ -12,6 +12,7 @@ import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
 import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
+import { drawNet, drawSpear, drawSyringe, drawTomahawk } from './thrown-weapons';
 
 /** A body style's skin with a custom fighter's parts and body colour laid over it (unchanged when it has neither: every built-in fighter). */
 /** How far the torn edge of a legless body hangs above the floor, metres. */
@@ -249,7 +250,7 @@ export class StickmanView {
   /** Where the body stands in the arena, metres (the scene sets it each frame): soft parts such as ponytails follow its acceleration. */
   readonly worldAt = { x: 0, y: 0 };
   /** An item drawn in the front hand only while an ability that names it is cast (Heartbreaker's bat); replaces what she normally holds. */
-  castItem: 'bat' | 'siegeCannon' | 'repulsors' | null = null;
+  castItem: 'bat' | 'siegeCannon' | 'repulsors' | 'tomahawk' | 'net' | 'spear' | 'club' | 'syringe' | null = null;
   /** How far the cast has charged, 0..1 (Siege Protocol's cannon unfolds and glows as it builds). */
   castCharge = 0;
   weaponStrike: { kind: 'finale' | 'hammer'; k: number } | null = null;
@@ -462,7 +463,7 @@ export class StickmanView {
         ? this.gripHilt(solved)
         : this.held === 'brush'
           ? this.gripHilt(solved, BRUSH_TILT_RAD, 0.3)
-          : this.held === 'club'
+          : this.castItem === 'club'
             ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
             : solved;
     // While the figure spins its width follows the cosine of the turn (see `figure.scale.x` below); every point read back off it must shrink the same way, or a chain
@@ -764,7 +765,7 @@ export class StickmanView {
     if (fiery && flame < 0.5) this.bodyTongues(s, t, w);
     this.drawStatus(s, t);
     if (this.legTrap > 0.01) this.drawLegTrap(s, this.legTrap);
-    if (this.held && flame < 0.01) this.drawHeld(g, s, o);
+    if ((this.held || this.castItem) && flame < 0.01) this.drawHeld(g, s, o);
     this.drawSlash(s, this.slashClockS);
     // Necro's violet magic belongs to the staff: other casters show their power through their VFX.
     if (this.magic > 0 && this.held === 'staff') this.drawMagic(s);
@@ -2614,16 +2615,32 @@ export class StickmanView {
       this.drawRepulsors(g, s, o);
       return;
     }
+    if (this.castItem === 'club') {
+      this.drawClub(g, s, o);
+      return;
+    }
+    if (this.castItem === 'tomahawk') {
+      this.drawTomahawkHeld(g, s, o);
+      return;
+    }
+    if (this.castItem === 'spear') {
+      this.drawSpearHeld(g, s, o);
+      return;
+    }
+    if (this.castItem === 'syringe') {
+      this.drawSyringeHeld(g, s, o);
+      return;
+    }
+    if (this.castItem === 'net') {
+      this.drawNetHeld(g, s, o);
+      return;
+    }
     if (this.held === 'pompoms') {
       this.drawPompoms(g, s, o);
       return;
     }
     if (this.held === 'needle-fingers') {
       this.drawNeedleFingers(g, s, o);
-      return;
-    }
-    if (this.held === 'club') {
-      this.drawClub(g, s, o);
       return;
     }
     if (this.held === 'shield-sword') {
@@ -2856,6 +2873,39 @@ export class StickmanView {
    * wound round the leg (a sine across the shin), dark green with a lighter lit edge and a few small leaves; a dark knot at the floor marks where they root.
    */
   /** Kahrok's club: a long knotted wooden haft with a heavy studded head, gripped in the near hand along the forearm. */
+  /** The tomahawk in his throwing hand: a wrapped haft and a stone-and-steel head, held out along the forearm. */
+  private drawTomahawkHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const [, elbow, hand] = s.armFront;
+    const l = Math.hypot(hand.x - elbow.x, hand.y - elbow.y) || 1;
+    const ux = (hand.x - elbow.x) / l;
+    const uy = (hand.y - elbow.y) / l;
+    drawTomahawk(g, hand.x + ux * 0.14, hand.y + uy * 0.14, Math.atan2(uy, ux), 1, o);
+  }
+
+  /** The spear in his hand: a long wooden shaft with a red-wrapped grip and a pointed stone head, carried along the forearm. */
+  private drawSpearHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const [, elbow, hand] = s.armFront;
+    const l = Math.hypot(hand.x - elbow.x, hand.y - elbow.y) || 1;
+    const ux = (hand.x - elbow.x) / l;
+    const uy = (hand.y - elbow.y) / l;
+    drawSpear(g, hand.x + ux * 0.3, hand.y + uy * 0.3, Math.atan2(uy, ux), 1, o);
+  }
+
+  /** The syringe gripped in his fist, needle first along the forearm, as he draws it, holds it and drives it home. */
+  private drawSyringeHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const [, elbow, hand] = s.armFront;
+    const l = Math.hypot(hand.x - elbow.x, hand.y - elbow.y) || 1;
+    const ux = (hand.x - elbow.x) / l;
+    const uy = (hand.y - elbow.y) / l;
+    drawSyringe(g, hand.x + ux * 0.08, hand.y + uy * 0.08, Math.atan2(uy, ux), 1, o, 0.35);
+  }
+
+  /** The weighted net gathered in his hand before the throw: a bundle of rope mesh with stone weights hanging from it. */
+  private drawNetHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const [, , hand] = s.armFront;
+    drawNet(g, hand.x, hand.y - 0.03, 0.13, 0.2, 0, o);
+  }
+
   private drawClub(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const [, elbow, hand] = s.armFront;
     const dx = hand.x - elbow.x;

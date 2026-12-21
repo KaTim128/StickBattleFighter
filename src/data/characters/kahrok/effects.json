@@ -13,6 +13,5 @@
   "shakeScale": 1.0,
   "hitstopScale": 1.0,
   "head": "round",
-  "body": "hunter",
-  "held": "club"
+  "body": "hunter"
 }

@@ -51,7 +51,7 @@ const deadArm: AbilityDef = {
   name: 'Dead Arm',
   label: 'ARM',
   description:
-    'Two fingers jabbed into the nerve above the elbow. Hits for {payload.damage} damage within {delivery.reachM|metres} and numbs the arm: for {payload.decay.durationS|secs} the target deals {payload.decay.attackFactor|down}% less damage.',
+    'Draws a syringe of nerve paralytic and drives the needle into the nerve above the elbow. Hits for {payload.damage} damage within {delivery.reachM|metres} and numbs the arm: for {payload.decay.durationS|secs} the target deals {payload.decay.attackFactor|down}% less damage.',
   icon: 'dead-arm',
   slot: 'a2',
   staminaCost: 25,
@@ -71,6 +71,7 @@ const deadArm: AbilityDef = {
     decay: { durationS: 6, attackFactor: 0.55, defenceFactor: 1 },
   },
   delivery: { type: 'strike', reachM: 1.7, radiusM: 0.6 },
+  castItem: 'syringe',
   vfx: 'dead-arm',
   sfx: { cast: 'needle-draw', release: 'dead-arm-jab', impact: 'dead-arm-hit' },
   look: CLINIC_LOOK,
@@ -113,7 +114,7 @@ const criticalPoint: AbilityDef = {
   name: 'Critical Point',
   label: 'POINT',
   description:
-    'A slow, exact thrust at the one point that matters. Cannot be dodged. Hits within {delivery.reachM|metres} for {payload.damage} damage and knocks the target down, and a target below half health takes {payload.finisher.bonus|pct}% more.',
+    'He sinks low under the guard, then rises into one slow, exact upward thrust at the one point that matters. Cannot be dodged. Hits within {delivery.reachM|metres} for {payload.damage} damage and knocks the target down, and a target below half health takes {payload.finisher.bonus|pct}% more.',
   icon: 'critical-point',
   slot: 'a4',
   staminaCost: 35,

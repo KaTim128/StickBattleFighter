@@ -20,6 +20,7 @@ import { graphicsDetail } from '../rendering/graphics-quality';
 import { wipe } from '../rendering/graphics-wipe';
 import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
+import { drawNet, drawSpear, drawTomahawk } from '../rendering/thrown-weapons';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt } from './creature-vfx';
 import { drawCrystalWalls } from './crystal-wall-vfx';
@@ -162,6 +163,14 @@ export interface AbilityVfxInput {
     readonly y: number;
     readonly k: number;
     readonly palette: Palette | null;
+  }[];
+  /** Nets in the air (Kahrok's Hunter's Net): from his hand to the target, `k` 0 to 1 over the throw; it unfolds as it flies. */
+  readonly nets?: readonly {
+    readonly x0: number;
+    readonly y0: number;
+    readonly x1: number;
+    readonly y1: number;
+    readonly k: number;
   }[];
   /** Tornado funnels (Aerion's Tornado Surge): the shot in flight (small) and the one carrying a target up. */
   readonly funnels?: readonly {
@@ -2648,6 +2657,15 @@ export class AbilityVfx {
 
     this.creatures.draw(f, g, t);
 
+    for (const n of input.nets ?? []) {
+      const x = n.x0 + (n.x1 - n.x0) * n.k;
+      const y = n.y0 + (n.y1 - n.y0) * n.k;
+      const arc = Math.sin(n.k * Math.PI) * 0.9;
+      f.ellipse(x, y, 0.2 + 0.7 * n.k, 0.14 + 0.5 * n.k).fill({ color: 0x000000, alpha: 0.22 });
+      const c = P(x, y, 1.2 + arc * 0.5 - n.k * 0.5);
+      drawNet(g, c.x, c.y, 0.12, 0.85, n.k * 9, 0.01, Math.min(1, n.k * 1.6));
+    }
+
     // Fireballs: glow, body, white-hot core and a fading trail; a shadow on the floor.
     for (const p of input.projectiles) {
       const look = p.def.look;
@@ -3489,6 +3507,13 @@ export class AbilityVfx {
     f.circle(p.x, p.y, radius * 0.9).fill({ color: 0x000000, alpha: 0.25 });
     const bz = p.z ?? BOLT_HEIGHT_M;
     const c = P(p.x, p.y, bz);
+    if (look.flight?.thrown) {
+      // Kahrok's thrown weapons: the real tomahawk tumbling end over end (and turning back on its return), the real spear pointing the way it flies.
+      const sc = 1;
+      if (look.flight.thrown === 'tomahawk') drawTomahawk(g, c.x, c.y, t * 22 * (p.back ? -1 : 1), sc, 0.012);
+      else drawSpear(g, c.x, c.y, Math.atan2(p.dir.y * 0.5, p.dir.x), sc, 0.012);
+      return;
+    }
     if (look.flight?.jar) {
       this.flyingJar(g, c, p, pal, t);
       return;

@@ -1830,3 +1830,8 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 
 ### 21/12/2026: Graphics detail settings (TD-345)
 - Six per-category levels, Custom and Performance Mode wired to shadows, lighting, particles, Tokyo rain, canvas sharpness and ambient animation rate. Measured 139.6 vs 81.0 ms/frame (High vs Performance Mode, software WebGL). Not done: countdown-to-FIGHT lag investigation, preload and pooling.
+
+### 21/12/2026: Kahrok weapons, Ancient Bison, Puncture syringe (TD-348)
+- Done: cast-held weapons and flight art, thrown net, bare-handed Kahrok clips, rampaging distinct bison (own model, 400 HP, 12 s, preparation phase), syringe for Dead Arm, upward Critical Point pose. Protocol 87.
+- Verified by eye from the gameplay camera: spear and net in hand, bison silhouette, preparation and charge. Not verified: tomahawk and syringe close-ups at the exact cast frames, bison hit reactions against moving opponents, multiplayer.
+- Not done: the all-roster texture pass (task 105), a Puncture-specific dodge/knockdown set, Puncture finisher redesign.
