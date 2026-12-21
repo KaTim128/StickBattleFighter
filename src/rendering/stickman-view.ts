@@ -2403,27 +2403,37 @@ export class StickmanView {
     const ny = ux;
     const skin = 0xf1e7da;
     const edge = 0x1a2230;
-    // Curled fingers: a small knuckle block just past the wrist.
-    g.circle(hand.x + ux * 0.02, hand.y + uy * 0.02, 0.045 + o).fill(edge);
-    g.circle(hand.x + ux * 0.02, hand.y + uy * 0.02, 0.045).fill(skin);
-    // Two extended fingers side by side, tight together.
-    for (const side of [-0.016, 0.016]) {
-      const bx = hand.x + ux * 0.03 + nx * side;
-      const by = hand.y + uy * 0.03 + ny * side;
-      const len = side < 0 ? 0.09 : 0.1;
-      const tx = bx + ux * len;
-      const ty = by + uy * len;
-      g.moveTo(bx, by)
-        .lineTo(tx, ty)
-        .stroke({ width: 0.026 + o * 2, color: edge, cap: 'round' });
-      g.moveTo(bx, by).lineTo(tx, ty).stroke({ width: 0.026, color: skin, cap: 'round' });
-    }
-    // Thumb folded across the curled fingers, and the faint glint at the tips.
-    g.moveTo(hand.x - nx * 0.015, hand.y - ny * 0.015)
-      .lineTo(hand.x + ux * 0.05 + nx * 0.025, hand.y + uy * 0.05 + ny * 0.025)
-      .stroke({ width: 0.024, color: skin, cap: 'round' });
+    const limb = this.look.limbWidthM;
+    // Proportioned to the stickman's own limb line: a palm about as wide as the forearm and fingers a little longer than it, so the hand stays compact.
+    const palmR = limb * 0.62;
+    const palmX = hand.x + ux * palmR * 0.6;
+    const palmY = hand.y + uy * palmR * 0.6;
+    const fingerW = limb * 0.34;
+    const apart = fingerW * 0.62;
+    const tips = [0, 1].map((i) => {
+      const side = i === 0 ? -apart : apart;
+      const len = limb * (i === 0 ? 1.15 : 1.3);
+      // Rooted inside the palm so the fingers grow out of it with no joint.
+      const bx = palmX + nx * side;
+      const by = palmY + ny * side;
+      return { bx, by, tx: bx + ux * (palmR + len), ty: by + uy * (palmR + len) };
+    });
+    for (const f of tips)
+      g.moveTo(f.bx, f.by)
+        .lineTo(f.tx, f.ty)
+        .stroke({ width: fingerW + o * 2, color: edge, cap: 'round' });
+    g.circle(palmX, palmY, palmR + o).fill(edge);
+    g.circle(palmX, palmY, palmR).fill(skin);
+    for (const f of tips) g.moveTo(f.bx, f.by).lineTo(f.tx, f.ty).stroke({ width: fingerW, color: skin, cap: 'round' });
+    // The curled fingers and thumb: one small knuckle bump on the palm, not a protruding shape.
+    g.circle(
+      palmX - ux * palmR * 0.2 - nx * palmR * 0.45,
+      palmY - uy * palmR * 0.2 - ny * palmR * 0.45,
+      palmR * 0.38,
+    ).fill(0xdccdbd);
     const glint = 0.5 + 0.5 * Math.sin(this.clockS * 3.2);
-    g.circle(hand.x + ux * 0.14, hand.y + uy * 0.14, 0.014 + 0.006 * glint).fill({
+    const tip = tips[1]!;
+    g.circle(tip.tx + ux * 0.01, tip.ty + uy * 0.01, 0.01 + 0.005 * glint).fill({
       color: 0x7fe0c8,
       alpha: 0.45 + 0.4 * glint,
     });
