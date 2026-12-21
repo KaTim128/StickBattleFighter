@@ -190,6 +190,16 @@ export interface PremiumSkin {
   readonly magic?: 'magician' | 'rabbit';
   /** A second, lower pair of arms (the rig's `lowerArms` gives them their shoulders). */
   readonly fourArms?: boolean;
+  /**
+   * A surgeon's face covering (Dr. Puncture, owner 21/12/2026): a pale surgical mask over the nose and mouth with ear straps, and a round head mirror on a band
+   * across the forehead. The head stays plain and featureless otherwise.
+   */
+  readonly surgeon?: {
+    readonly mask: number;
+    readonly maskShade: number;
+    readonly mirror: number;
+    readonly band: number;
+  };
   /** Round glasses on the face (Gunsmith). */
   readonly glasses?: { readonly frame: number; readonly lens: number };
   /** Leather holsters with pistol grips on both hips (Gunsmith). */
@@ -393,6 +403,40 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       hairShade: 0xd99a2a,
       ribbon: 0xff2f7a,
     },
+  },
+  // Dr. Puncture (owner, 21/12/2026): a precise, unsettling acupuncturist. A long clean white lab coat over dark clinical trousers, a pale surgical mask with a head
+  // mirror, thin sleek limbs and pale hands.
+  doctor: {
+    palette: {
+      outline: 0x1a2230,
+      skin: 0xeadfd2,
+      skinLit: 0xfaf3ea,
+      skinShade: 0xb9ab9b,
+      skinBack: 0xcfc2b2,
+      rim: 0xf4f9ff,
+      armour: 0x2b3342,
+      armourLit: 0x434d62,
+      armourEdge: 0x141a26,
+      seam: null,
+      lava: null,
+      glow: 0x7fe0c8,
+      hand: 0xf1e7da,
+    },
+    bulk: 0.9,
+    muscle: 0.2,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'boots',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'own',
+    garment: { hem: 'coat', trim: 0x9ad6c8, cloth: [0xf4f6f8, 0xffffff, 0xc3cad4] },
+    surgeon: { mask: 0xdff1f0, maskShade: 0xa9c9c8, mirror: 0xdde6ee, band: 0x2b3342 },
   },
   // The runner of the zombie horde (owner 10/12/2026): a lean blue zombie with a bare plain head (no robe, so it never reads as Necro).
   ghoul: {
@@ -1594,6 +1638,7 @@ export class PremiumModel {
     if (this.skin.storm) this.stormSparks(g, fire, s);
     if (this.skin.holsters) this.holsters(g, s);
     if (this.skin.glasses) this.glasses(g, s);
+    if (this.skin.surgeon) this.surgeonFace(g, s);
     const wp = this.st.weapon;
     if (wp?.kind === 'fists') this.crystalFists(g, fire, s, wp.form);
     else if (wp?.kind === 'blades') this.shardBlades(g, fire, s, wp.form);
@@ -2387,6 +2432,47 @@ export class PremiumModel {
         .fill(this.c(h.metal))
         .stroke({ width: w * 0.035, color: ink });
     }
+  }
+
+  /** Dr. Puncture's surgical mask and head mirror: the mask covers the lower face from the nose to the chin with a strap to the ear; the mirror sits on a band. */
+  private surgeonFace(g: Graphics, s: Skel): void {
+    const sg = this.skin.surgeon;
+    if (!sg) return;
+    const r = this.st.headRadius;
+    const h = s.head;
+    // Strap to the ear, then the mask: a pale pad from the nose bridge down over the mouth to the chin, with two soft pleats.
+    g.moveTo(h.x + r * 0.2, h.y + r * 0.22)
+      .lineTo(h.x - r * 0.78, h.y + r * 0.1)
+      .stroke({ width: r * 0.08, color: this.c(sg.maskShade) });
+    g.poly([
+      h.x + r * 0.96,
+      h.y + r * 0.04,
+      h.x + r * 0.5,
+      h.y + r * 0.0,
+      h.x + r * 0.08,
+      h.y + r * 0.2,
+      h.x + r * 0.08,
+      h.y + r * 0.62,
+      h.x + r * 0.52,
+      h.y + r * 0.94,
+      h.x + r * 0.86,
+      h.y + r * 0.52,
+    ])
+      .fill(this.c(sg.mask))
+      .stroke({ width: r * 0.07, color: this.c(sg.maskShade), join: 'round' });
+    for (const k of [0.32, 0.56]) {
+      g.moveTo(h.x + r * 0.14, h.y + r * k)
+        .lineTo(h.x + r * 0.84, h.y + r * (k - 0.02))
+        .stroke({ width: r * 0.035, color: this.c(sg.maskShade), alpha: 0.8, cap: 'round' });
+    }
+    // Head band and the round mirror on the forehead.
+    g.moveTo(h.x - r * 0.9, h.y - r * 0.42)
+      .lineTo(h.x + r * 0.92, h.y - r * 0.5)
+      .stroke({ width: r * 0.12, color: this.c(sg.band), cap: 'round' });
+    g.circle(h.x + r * 0.5, h.y - r * 0.5, r * 0.26)
+      .fill(this.c(sg.mirror))
+      .stroke({ width: r * 0.06, color: this.c(sg.band) });
+    g.circle(h.x + r * 0.5, h.y - r * 0.5, r * 0.07).fill(this.c(sg.band));
   }
 
   /** Gunsmith's glasses: two rectangular lenses, spaced apart, with a bridge and an arm back to the ear, clearly visible on the face. */

@@ -148,6 +148,13 @@ import psionCharacter from '../data/characters/psion/character.json';
 import psionEffects from '../data/characters/psion/effects.json';
 import psionMoveset from '../data/characters/psion/moveset.json';
 import psionStats from '../data/characters/psion/stats.json';
+import punctureAi from '../data/characters/puncture/ai.json';
+import punctureAnimation from '../data/characters/puncture/animation-profile.json';
+import punctureAudio from '../data/characters/puncture/audio.json';
+import punctureCharacter from '../data/characters/puncture/character.json';
+import punctureEffects from '../data/characters/puncture/effects.json';
+import punctureMoveset from '../data/characters/puncture/moveset.json';
+import punctureStats from '../data/characters/puncture/stats.json';
 import quarrionAi from '../data/characters/quarrion/ai.json';
 import quarrionAnimation from '../data/characters/quarrion/animation-profile.json';
 import quarrionAudio from '../data/characters/quarrion/audio.json';
@@ -293,6 +300,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotCharacter,
     quarrionCharacter,
     crazellaCharacter,
+    punctureCharacter,
     aquarisCharacter,
     gutrotPouncerCharacter,
     halfDeadCharacter,
@@ -339,6 +347,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotAnimation,
     quarrionAnimation,
     crazellaAnimation,
+    punctureAnimation,
     aquarisAnimation,
     ripperAnimation,
     zombieAnimation,
@@ -375,6 +384,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotMoveset,
     quarrionMoveset,
     crazellaMoveset,
+    punctureMoveset,
     aquarisMoveset,
     gutrotPouncerMoveset,
     halfDeadMoveset,
@@ -417,6 +427,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotStats,
     quarrionStats,
     crazellaStats,
+    punctureStats,
     aquarisStats,
     gutrotPouncerStats,
     halfDeadStats,
@@ -460,6 +471,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotEffects,
     quarrionEffects,
     crazellaEffects,
+    punctureEffects,
     aquarisEffects,
     gutrotPouncerEffects,
     halfDeadEffects,
@@ -502,6 +514,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotAudio,
     quarrionAudio,
     crazellaAudio,
+    punctureAudio,
     aquarisAudio,
     necroAudio,
     shroudAudio,
@@ -538,6 +551,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotAi,
     quarrionAi,
     crazellaAi,
+    punctureAi,
     aquarisAi,
     gutrotPouncerAi,
     halfDeadAi,

@@ -61,6 +61,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.tide',
   'proc.idle.prowl',
   'proc.idle.reacher',
+  'proc.idle.acupuncture',
   'proc.walk',
   'proc.run',
   'proc.air.rise',
@@ -2936,6 +2937,100 @@ const STRIKES = {
       armBack: limb(34, 70),
       legFront: limb(30, -22),
       legBack: limb(-4, -60),
+    },
+  ),
+
+  // ---- Dr. Puncture's own (owner, 21/12/2026: an acupuncturist): every blow is a short, precise stab of the two held-out fingers from the crouched poke stance.
+  // The near arm is the needle (a quick straight jab), the far arm chambers by the ribs and darts out as a second probe, a hooked prick comes round from the
+  // side, the heavy blow is a deep lunging thrust with the whole body behind two fingers, and the kick is a low pinpoint heel jab.
+  'puncture.jab': strike(
+    {
+      lean: deg(-14),
+      head: deg(5),
+      armFront: limb(70, 60),
+      armBack: limb(28, 104),
+      legFront: limb(26, -40),
+      legBack: limb(-12, -64),
+    },
+    {
+      lean: deg(-24),
+      head: deg(8),
+      armFront: limb(86, 3),
+      armBack: limb(28, 104),
+      legFront: limb(30, -34),
+      legBack: limb(-14, -70),
+    },
+  ),
+  'puncture.cross': strike(
+    {
+      lean: deg(-10),
+      head: deg(4),
+      armFront: limb(70, 40),
+      armBack: limb(20, 120),
+      legFront: limb(24, -44),
+      legBack: limb(-16, -70),
+    },
+    {
+      lean: deg(-26),
+      head: deg(8),
+      armFront: limb(60, 70),
+      armBack: limb(90, 4),
+      legFront: limb(32, -36),
+      legBack: limb(-18, -76),
+    },
+  ),
+  'puncture.hook': strike(
+    {
+      lean: deg(-6),
+      head: deg(4),
+      armFront: limb(-10, 90),
+      armBack: limb(28, 104),
+      legFront: limb(26, -42),
+      legBack: limb(-12, -66),
+    },
+    {
+      lean: deg(-22),
+      head: deg(10),
+      armFront: limb(100, 30),
+      armBack: limb(28, 104),
+      legFront: limb(30, -38),
+      legBack: limb(-16, -72),
+    },
+  ),
+  'puncture.thrust': strike(
+    {
+      lean: deg(-4),
+      head: deg(2),
+      armFront: limb(40, 110),
+      armBack: limb(24, 120),
+      legFront: limb(18, -52),
+      legBack: limb(-26, -84),
+    },
+    {
+      lean: deg(-34),
+      head: deg(12),
+      armFront: limb(88, 2),
+      armBack: limb(-30, 70),
+      legFront: limb(38, -30),
+      legBack: limb(-24, -62),
+    },
+  ),
+  'puncture.kick': strike(
+    {
+      lean: deg(-12),
+      head: deg(4),
+      armFront: limb(80, 30),
+      armBack: limb(28, 104),
+      legFront: limb(14, -60),
+      legBack: limb(-14, -66),
+    },
+    {
+      lean: deg(-6),
+      head: deg(6),
+      armFront: limb(80, 30),
+      armBack: limb(28, 104),
+      legFront: limb(62, -6),
+      legBack: limb(-14, -66),
     },
   ),
 

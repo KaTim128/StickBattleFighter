@@ -5190,7 +5190,8 @@ export class FightArenaScene implements ArenaScene {
           passive?.id === 'focus' ||
           passive?.id === 'efficiency' ||
           passive?.id === 'resonance' ||
-          passive?.id === 'temporal')
+          passive?.id === 'temporal' ||
+          passive?.id === 'precision')
       )
         attacker.combatant.gainMastery(1, passive.maxStacks);
       if (!hitFighter) this.shake.addTrauma(a.trauma);

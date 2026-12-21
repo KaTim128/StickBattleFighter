@@ -457,7 +457,10 @@ export class SceneAbilities implements AbilityHost {
     const mastery = attacker.caster?.kit.passive?.mastery;
     // Finishing bonus: a target already nearly beaten takes more.
     damage *= finisherFactor(payload, target.combatant.hp / Math.max(1, target.combatant.stats.maxHp));
-    if ((payload.sword || payload.psi || payload.gadget || payload.sonic || payload.temporal) && mastery)
+    if (
+      (payload.sword || payload.psi || payload.gadget || payload.sonic || payload.temporal || payload.precise) &&
+      mastery
+    )
       damage *= attacker.combatant.swordFactor(mastery.threshold, mastery.damageFactor, mastery.windowS);
     // Vibration Punch: lighter bodies fly further than heavier ones.
     const byWeight = payload.knockbackByWeight;
@@ -499,7 +502,8 @@ export class SceneAbilities implements AbilityHost {
       (attacker.caster?.kit.passive?.id === 'focus' ||
         attacker.caster?.kit.passive?.id === 'efficiency' ||
         attacker.caster?.kit.passive?.id === 'resonance' ||
-        attacker.caster?.kit.passive?.id === 'temporal')
+        attacker.caster?.kit.passive?.id === 'temporal' ||
+        attacker.caster?.kit.passive?.id === 'precision')
     )
       attacker.combatant.gainMastery(1, attacker.caster.kit.passive.maxStacks);
     // Soul Drain: the target is blinded for a while.

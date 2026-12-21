@@ -145,7 +145,8 @@ export type IdleStyle =
   | 'cheer'
   | 'tide'
   | 'prowl'
-  | 'reacher';
+  | 'reacher'
+  | 'acupuncture';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
 export function idleStyleFor(clipId: string | undefined): IdleStyle {
@@ -177,6 +178,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.tide') return 'tide';
   if (clipId === 'proc.idle.prowl') return 'prowl';
   if (clipId === 'proc.idle.reacher') return 'reacher';
+  if (clipId === 'proc.idle.acupuncture') return 'acupuncture';
   return 'boxer';
 }
 
@@ -732,6 +734,61 @@ const CHEER_RUN: RunStyle = {
   pumpBack: { shoulder: 70, elbow: 80 },
 };
 
+/**
+ * ACUPUNCTURE (Dr. Puncture, owner 21/12/2026): a crouched, agile poke stance. The front leg is long and set well forward, ready to lunge; the back leg is bent
+ * low under the hips; the body leans forward over the front foot. The near arm reaches toward the opponent with the first two fingers together (drawn by the
+ * `needle-fingers` held item) aimed at the chest, the far hand is drawn back by the ribs, ready. Nothing bounces: a slow breath and a tiny searching drift of the
+ * fingertips, as if looking for a pressure point.
+ */
+export const ACUPUNCTURE_STANCE = { lean: -13, pelvisM: 0.61, leadFootX: 0.47, rearFootX: -0.2, head: 5 } as const;
+
+function acupunctureIdle(timeS: number, bones: BoneLengths): Pose {
+  const s = ACUPUNCTURE_STANCE;
+  const breath = Math.sin(timeS * TAU * 0.35);
+  const probe = Math.sin(timeS * TAU * 0.9);
+  const seek = Math.sin(timeS * TAU * 0.27 + 0.8);
+  return {
+    lean: deg(s.lean + breath * 0.8),
+    head: deg(s.head + seek * 1.5),
+    // Near arm reaching out and a little up at the chest, nearly straight; the far hand cocked back by the ribs.
+    armFront: { root: deg(84 + probe * 1.6 + seek * 2), bend: deg(10 + probe * 1.2) },
+    armBack: { root: deg(28 + breath * 2), bend: deg(104) },
+    legFront: legIk(s.leadFootX + seek * 0.006, s.pelvisM - breath * 0.004, bones.thigh, bones.shin),
+    legBack: legIk(s.rearFootX - seek * 0.006, s.pelvisM - breath * 0.004 - 0.004, bones.thigh, bones.shin),
+  };
+}
+
+/** Acupuncture walk: low, quick and quiet, the body kept leaning over the front foot and the poking hand held out all the way. */
+function acupunctureWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
+  return gaitPose(phase, bones, {
+    pelvisM: 0.64,
+    bob: 0.018,
+    leadX: 0.22,
+    rearX: -0.22,
+    reach: 0.2 * k,
+    lift: 0.05,
+    lean: -12,
+    sway: 1.5,
+    head: 4,
+    arms: { lead: { x: 0.72, y: 0.2 }, rear: { x: 0.2, y: 0.45 }, swingX: 0.04, swingY: 0.03 },
+  });
+}
+
+/** ACUPUNCTURE RUN: a low, leaning dash, the poking arm stretched forward like a lance. */
+const ACUPUNCTURE_RUN: RunStyle = {
+  pelvisM: 0.62,
+  bob: 0.03,
+  reachM: 0.36,
+  pushM: 0.38,
+  stance: 0.36,
+  swingLiftM: 0.36,
+  lean: -22,
+  drive: 4,
+  head: 4,
+  pumpFront: { shoulder: 82, elbow: 14 },
+  pumpBack: { shoulder: -30, elbow: 70 },
+};
+
 /** Kung-fu walk: upright and light, a flowing step with the knees only softly bent, the lead palm kept out and the rear hand at the guard, the arms bent and quiet. */
 function kungfuWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
@@ -803,6 +860,7 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'rotting') return rottingIdle(timeS, bones);
   if (style === 'kungfu') return kungfuIdle(timeS, bones);
   if (style === 'cheer') return cheerIdle(timeS, bones);
+  if (style === 'acupuncture') return acupunctureIdle(timeS, bones);
   if (style === 'tide') return tideIdle(timeS, bones);
   if (style === 'prowl') return prowlIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
@@ -996,6 +1054,7 @@ export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
   if (style === 'kungfu') return kungfuWalkPose(phase, bones, k);
   if (style === 'cheer') return cheerWalkPose(phase, bones, k);
+  if (style === 'acupuncture') return acupunctureWalkPose(phase, bones, k);
   if (style === 'prowl') return prowlGait(phase, bones, k, false);
   if (style === 'magician') {
     // A strut with a flourish: high light steps, chest out, the wand arm sweeping up and out with each stride.
@@ -1592,17 +1651,19 @@ const runStyleFor = (style: IdleStyle, sprint: boolean): RunStyle =>
                     ? sprint
                       ? HEAVY_SPRINT
                       : HEAVY_RUN
-                    : style === 'cheer'
-                      ? CHEER_RUN
-                      : style === 'kungfu'
-                        ? KUNGFU_RUN
-                        : style === 'stalker'
-                          ? STALKER_RUN
-                          : style === 'reacher'
-                            ? REACHER_RUN
-                            : sprint
-                              ? SPRINT_STYLE
-                              : RUN;
+                    : style === 'acupuncture'
+                      ? ACUPUNCTURE_RUN
+                      : style === 'cheer'
+                        ? CHEER_RUN
+                        : style === 'kungfu'
+                          ? KUNGFU_RUN
+                          : style === 'stalker'
+                            ? STALKER_RUN
+                            : style === 'reacher'
+                              ? REACHER_RUN
+                              : sprint
+                                ? SPRINT_STYLE
+                                : RUN;
 
 /** POWER RUN: the running cycle at a run. */
 export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {

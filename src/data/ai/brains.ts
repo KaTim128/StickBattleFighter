@@ -562,6 +562,30 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a2', 'a1'],
     ],
   },
+  // Dr. Puncture: a fast, fragile precision fighter. He keeps close, pins a leg to stop the target leaving, deadens the arm that hits hardest, jolts the steering and then
+  // lands the undodgeable Critical Point; the ultimate is used when the target is hurt and close.
+  'puncture-ai': {
+    style:
+      'Precision poker: pins the legs, numbs the arm, scrambles the steering, then one exact thrust that cannot be dodged; closes in for a run of jabs when the target is hurt.',
+    preferredRangeM: [1.2, 4],
+    movement: 'direct',
+    meleeBias: 0.65,
+    heavyBias: 0.2,
+    defence: 'dodge',
+    retreatBelowHp: 0,
+    hitAndRunS: 0,
+    tactics: {
+      a1: { role: 'poke', minM: 2.5, maxM: 10, weight: 1.5 },
+      a2: { role: 'burst', minM: 0, maxM: 1.9, weight: 1.4 },
+      a3: { role: 'control', minM: 0, maxM: 2, weight: 1.3 },
+      a4: { role: 'burst', minM: 0, maxM: 2.1, weight: 1.6 },
+      ult: { role: 'gapClose', minM: 0, maxM: 6, weight: 1.2, when: { targetHpBelow: 0.7 } },
+    },
+    combos: [
+      ['a1', 'a4'],
+      ['a2', 'a3'],
+    ],
+  },
   // Brock: a medium earthbender who controls the ground. He walls the enemy off, snipes with cannon rocks, stamps a line of slabs at range, marks the floor with
   // the fist, snares whoever stands still and quakes the arena when hurt.
   'quarrion-ai': {
@@ -712,6 +736,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   boulderSnare: { role: 'control', minM: 2, maxM: 7, weight: 1.3 },
   // Flying Handbag: thrown from mid range, the bleed doing the rest.
   flyingHandbag: { role: 'poke', minM: 3, maxM: 11, weight: 1.3 },
+  // Needle Fan: a spread of needles from mid range.
+  needleFan: { role: 'poke', minM: 2.5, maxM: 9, weight: 1.3 },
   risingCurrents: { role: 'control', minM: 2, maxM: 9, weight: 1.3 },
 };
 

@@ -2592,3 +2592,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Measured (this container, software WebGL, 1280x720, Tokyo Streets, Vesper v Titan): about 139.6 ms per frame at High, 81.0 ms in Performance Mode. A real GPU will be far faster; the ratio is the evidence, not the absolute numbers.
 - Not done: no new countdown-to-FIGHT stall was found or measured beyond the existing `whenCountdownOver` deferral of portrait drawing; no preload or pooling change. Presentation only, no protocol bump.
 - Status: ACCEPTED. Tests: `graphics-quality.test.ts`, e2e `graphics-settings.spec.ts` (desktop). Not checked: real phones, mobile-chromium.
+
+## TD-346: Dr. Puncture, the acupuncture fighter (owner 21/12/2026, protocol 85)
+- **Context:** the owner asked for two new fighters before any texture pass, with Dr. Puncture in a distinctive poke stance.
+- **Decision:** data-driven fighter `puncture` (kit `puncture-kit`, AI `puncture-ai`). New idle style `acupuncture` (lean forward, long front leg, low back leg, two-finger arm forward), body style `doctor` (coat, mask, head mirror), held item `needle-fingers`, passive `precision` plus payload flag `precise` using the mastery machinery, finisher style `pinned`, own sound recipes per ability.
+- **Alternatives:** reuse an existing boxing idle (rejected: generic stance); a new passive engine (rejected: the mastery family already fits).
+- **Trade-offs:** hand and coat are procedural vector art; the texture pass comes last by owner order. Simulation data changed, so `PROTOCOL_VERSION` is 85.
+- **Status:** accepted. Open: eyeball check of attacks and ultimate.

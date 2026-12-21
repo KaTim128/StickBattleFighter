@@ -351,6 +351,7 @@ export const BODY_STYLES = [
   'halfDead',
   'stone',
   'cheer',
+  'doctor',
   'tide',
 ] as const;
 export type BodyStyle = (typeof BODY_STYLES)[number];
@@ -367,6 +368,7 @@ export const HELD_ITEMS = [
   'pistols',
   'sickle',
   'pompoms',
+  'needle-fingers',
 ] as const;
 export type HeldItem = (typeof HELD_ITEMS)[number];
 

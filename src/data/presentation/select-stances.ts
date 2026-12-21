@@ -169,6 +169,23 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     breath: { lean: 1.2, pelvis: 0.016, hands: 0.03 },
     idle: { weight: 0.05, head: 3, shoulder: 2 },
   },
+  // Dr. Puncture (owner, 21/12/2026): the acupuncture poke stance. Front leg long and forward, back leg bent low, body leaning over the front foot, the near
+  // arm reaching at the opponent with two fingers together, the far hand cocked by the ribs.
+  puncture: {
+    title: 'The Patient Hand',
+    style: 'Acupuncturist: pins a nerve, deadens an arm, snaps a reflex and finds the one point that ends it',
+    pelvis: 0.62,
+    leadFoot: 0.5,
+    rearFoot: -0.22,
+    lean: -13,
+    head: 5,
+    front: { x: 1.0, y: 0.72 },
+    back: { x: 0.35, y: 0.5, elbowOut: false },
+    turn: 0.55,
+    shoulderSpread: 1,
+    scale: 1.0,
+    breath: { lean: 0.8, pelvis: 0.008, hands: 0.012 },
+  },
   // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
   goliath: {
     title: 'The Dummy That Hits Back',

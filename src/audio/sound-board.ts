@@ -555,6 +555,12 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { noise: { dur: 0.9, gain: 0.35, type: 'bandpass', freq: 900, freqEnd: 2600, q: 1.2, attack: 0.1, flutter: 9 } },
     { noise: { dur: 0.5, gain: 0.3, type: 'highpass', freq: 3000, freqEnd: 6000, q: 1, attack: 0.02, delay: 0.5 } },
   ],
+  // Dr. Puncture's finisher: a run of tiny dry ticks (needles going in), a held thin tone as the body locks, then a soft exhale.
+  'fin-pinned': [
+    { crackle: { dur: 0.6, gain: 0.3, count: 6 } },
+    { tone: { wave: 'sine', f0: 1800, f1: 1700, dur: 0.7, gain: 0.12, delay: 0.5 } },
+    { noise: { dur: 0.8, gain: 0.2, type: 'bandpass', freq: 1400, freqEnd: 500, q: 1, attack: 0.1, delay: 1.0 } },
+  ],
   // Crazella's finisher: a brittle glassy crack, then a soft shimmering burst.
   'fin-heartbreak': [
     { tone: { wave: 'triangle', f0: 880, f1: 440, dur: 0.5, gain: 0.35 } },

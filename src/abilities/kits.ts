@@ -15,6 +15,7 @@ import { MAGIX_KIT } from '../data/abilities/magix';
 import { NECRO_KIT } from '../data/abilities/necro';
 import { PRISMOR_KIT } from '../data/abilities/prismor';
 import { PSION_KIT } from '../data/abilities/psion';
+import { PUNCTURE_KIT } from '../data/abilities/puncture';
 import { QUARRION_KIT } from '../data/abilities/quarrion';
 import { RAMPAGE_KIT } from '../data/abilities/rampage';
 import { RAWA_KIT } from '../data/abilities/rawa';
@@ -34,6 +35,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'gutrot-kit': GUTROT_KIT,
   'quarrion-kit': QUARRION_KIT,
   'crazella-kit': CRAZELLA_KIT,
+  'puncture-kit': PUNCTURE_KIT,
   'aquaris-kit': AQUARIS_KIT,
   'necro-kit': NECRO_KIT,
   'shroud-kit': SHROUD_KIT,

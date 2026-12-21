@@ -1,0 +1,65 @@
+{
+  "id": "puncture",
+  "template": "base-stickman",
+  "displayName": "Dr. Puncture",
+  "description": "Dr. Puncture never raises his voice and never wastes a movement. Behind the mask he reads a body like a map: every nerve, every pressure point, every place where two fingers do the work of a hammer. He pins a limb, deadens an arm, snaps a reflex in the wrong direction and then, patiently, finds the one point that ends the argument. Calm hands, a crouched stance and a patient smile you cannot see.",
+  "characterType": "fighter",
+  "element": "none",
+  "combatStyle": "acupuncture",
+  "profiles": {
+    "animation": "puncture-animation",
+    "moveset": "puncture-moveset",
+    "stats": "puncture-stats",
+    "effects": "puncture-effects",
+    "audio": "puncture-audio",
+    "ai": "puncture-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.5,
+      "neck": 0.075,
+      "headRadius": 0.14,
+      "upperArm": 0.3,
+      "foreArm": 0.28,
+      "thigh": 0.4,
+      "shin": 0.4
+    },
+    "colour": "#eadfd2",
+    "colourBack": "#cfc2b2",
+    "outline": "#1a2230",
+    "limbWidthM": 0.065,
+    "outlineWidthM": 0.033
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": true,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": false
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Starter fighter."
+  },
+  "abilityKit": "puncture-kit"
+}

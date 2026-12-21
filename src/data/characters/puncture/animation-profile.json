@@ -1,0 +1,15 @@
+{
+  "id": "puncture-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.acupuncture",
+    "FightingStance": "proc.idle.acupuncture",
+    "Turn": "proc.idle.acupuncture",
+    "Jab": "puncture.jab",
+    "StraightPunch": "puncture.cross",
+    "Hook": "puncture.hook",
+    "HeavyPunch": "puncture.thrust",
+    "DownwardAerialKick": "puncture.kick",
+    "HeavyAttack": "puncture.thrust"
+  }
+}

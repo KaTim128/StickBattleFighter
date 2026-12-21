@@ -551,6 +551,32 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
       ],
     };
   },
+
+  // 25 Dr. Puncture: needle glints flash at pressure points along the body one by one, the body locks stiff and still, then goes limp and fades inside a ring of teal light.
+  pinned: (i, n) => {
+    const points = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
+    const done = points.filter((_, j) => i.k >= 0.06 + j * 0.07).length;
+    const lock = ease(span(i.k, 0.4, 0.5));
+    const limp = ease(span(i.k, 0.6, 0.9));
+    return {
+      tint: { colour: 0x7fe0c8, amount: 0.08 + lock * 0.4 },
+      stretchY: 1 + lock * 0.03 - limp * 0.06,
+      alpha: 1 - ease(span(i.k, 0.7, 0.95)),
+      shake: done > 0 && i.k < 0.5 && Math.floor(i.k * 100) % 7 === 0 ? 0.12 : 0,
+      dust: [
+        dust(
+          points.slice(0, done).map((f) => i.at(f)),
+          [0xffffff, 0xbff7ea, 0x2fbfa5],
+          i.k < 0.5 ? n(26) : 0,
+        ),
+        dust(
+          ringPoints(i.foot, 0.3 + limp * 1.1, 12, 0.05),
+          [0x7fe0c8, 0xe6fffa],
+          i.k >= 0.5 && i.k < 0.92 ? n(60) : 0,
+        ),
+      ],
+    };
+  },
 };
 
 /** Limits on how far a finisher may squash or stretch the loser's figure. */

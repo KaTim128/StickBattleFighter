@@ -13,6 +13,9 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 21/12/2026: Dr. Puncture (TD-346, protocol 85)
+- New fighter with acupuncture poke stance, coat and mask, five-ability kit plus ultimate, AI, boss profile, finisher, select stance, icons and sounds. Unit suite 2217 passed. Browser: idle and walk screenshot only. Next: Kahrok and Stacey's bat, then the texture pass.
+
 ## Batch 20/12/2026: Fighter redesigns, scenery jump fix, stale select strips (TD-334, protocol 81)
 - Done: Inferno flame shorter and fuller; Necro hood rebuilt with a forward arch; Gutrot zombie head and skin texture; jumps no longer pass into scenery; select strip cache version 5. Files: `magma-model.ts`, `premium-model.ts`, `scene-climbing.ts`, `strip-cache.ts`, `version.ts`; test `jump-through-scenery.test.ts`.
 - Verified (desktop screenshots): walk, run, jump and punch for all three, and the select screen for other fighters showed no skeleton lines. Not verified: ability poses, clashes, knockdowns, other viewing angles, phones, Gutrot's select tile after the redesign.

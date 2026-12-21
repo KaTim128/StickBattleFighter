@@ -2387,6 +2387,48 @@ export class StickmanView {
   }
 
   /**
+   * Dr. Puncture's poke hand (owner, 21/12/2026): on the near hand the index and middle finger are held out together, straight and parallel, pointing along the
+   * forearm like a single needle, with the other three fingers curled into the palm and the thumb folded over them; the far hand is a loose, ready fist. The
+   * fingertips glint very faintly (a pressure point being sought). Drawn over the plain round hand.
+   */
+  private drawNeedleFingers(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const [, elbow, hand] = s.armFront;
+    const dx = hand.x - elbow.x;
+    const dy = hand.y - elbow.y;
+    const l = Math.hypot(dx, dy) || 1;
+    const ux = dx / l;
+    const uy = dy / l;
+    const nx = -uy;
+    const ny = ux;
+    const skin = 0xf1e7da;
+    const edge = 0x1a2230;
+    // Curled fingers: a small knuckle block just past the wrist.
+    g.circle(hand.x + ux * 0.03, hand.y + uy * 0.03, 0.062 + o).fill(edge);
+    g.circle(hand.x + ux * 0.03, hand.y + uy * 0.03, 0.062).fill(skin);
+    // Two extended fingers side by side, tight together.
+    for (const side of [-0.026, 0.026]) {
+      const bx = hand.x + ux * 0.04 + nx * side;
+      const by = hand.y + uy * 0.04 + ny * side;
+      const len = side < 0 ? 0.24 : 0.27;
+      const tx = bx + ux * len;
+      const ty = by + uy * len;
+      g.moveTo(bx, by)
+        .lineTo(tx, ty)
+        .stroke({ width: 0.04 + o * 2, color: edge, cap: 'round' });
+      g.moveTo(bx, by).lineTo(tx, ty).stroke({ width: 0.04, color: skin, cap: 'round' });
+    }
+    // Thumb folded across the curled fingers, and the faint glint at the tips.
+    g.moveTo(hand.x - nx * 0.02, hand.y - ny * 0.02)
+      .lineTo(hand.x + ux * 0.07 + nx * 0.03, hand.y + uy * 0.07 + ny * 0.03)
+      .stroke({ width: 0.035, color: skin, cap: 'round' });
+    const glint = 0.5 + 0.5 * Math.sin(this.clockS * 3.2);
+    g.circle(hand.x + ux * 0.31, hand.y + uy * 0.31, 0.022 + 0.01 * glint).fill({
+      color: 0x7fe0c8,
+      alpha: 0.45 + 0.4 * glint,
+    });
+  }
+
+  /**
    * Crazella's pompoms (owner, 11/12/2026): a fluffy pink pompom in each hand, a ball of short streamers that shakes with the beat and with every step.
    * They are bright and cheerful on purpose; the bat of Heartbreaker replaces them only for that swing.
    */
@@ -2530,6 +2572,10 @@ export class StickmanView {
     }
     if (this.held === 'pompoms') {
       this.drawPompoms(g, s, o);
+      return;
+    }
+    if (this.held === 'needle-fingers') {
+      this.drawNeedleFingers(g, s, o);
       return;
     }
     if (this.held === 'shield-sword') {

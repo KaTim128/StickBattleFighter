@@ -68,6 +68,8 @@ export interface AbilityPayload {
    * flies further, a heavier one less, never below `minK` or above `maxK` of the base.
    */
   readonly knockbackByWeight?: { readonly refKg: number; readonly minK: number; readonly maxK: number };
+  /** A precise needle ability (Dr. Puncture): eligible for Anatomical Precision's enhancement. */
+  readonly precise?: boolean;
   /** A temporal ability (Chronos): eligible for Temporal Momentum's enhancement. */
   readonly temporal?: boolean;
   /**
@@ -2005,7 +2007,7 @@ export interface AbilityKit {
    * faster. All stacks lapse together when the time runs out.
    */
   readonly passive?: {
-    readonly id: 'momentum' | 'mastery' | 'focus' | 'efficiency' | 'resonance' | 'temporal' | 'berserk';
+    readonly id: 'momentum' | 'mastery' | 'focus' | 'efficiency' | 'resonance' | 'temporal' | 'berserk' | 'precision';
     readonly name: string;
     readonly description: string;
     readonly maxStacks: number;

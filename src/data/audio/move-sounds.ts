@@ -101,6 +101,53 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     tone('sine', 100, 38, 0.7, 0.6),
     noise('highpass', 3000, 6000, 0.7, 0.3, 1, 0.1),
   ],
+  // ---------------------------------------------------------------- Dr. Puncture: thin, dry, clinical
+  'needle-draw': [
+    noise('highpass', 5200, 7800, 0.12, 0.2, 1.4, 0, { attack: 0.01 }),
+    tone('triangle', 1800, 2600, 0.12, 0.1),
+  ],
+  'needle-fly': [
+    noise('bandpass', 4200, 6200, 0.18, 0.3, 2, 0, { attack: 0.01 }),
+    tone('sine', 2400, 3600, 0.16, 0.12),
+  ],
+  'needle-pin': [
+    tone('triangle', 1500, 700, 0.09, 0.3),
+    noise('bandpass', 3400, 1600, 0.08, 0.35, 2.4, 0, { attack: 0.002 }),
+  ],
+  'needle-rush': [
+    noise('bandpass', 2600, 5200, 0.5, 0.35, 1.4, 0, { attack: 0.05 }),
+    tone('sine', 300, 700, 0.5, 0.18),
+  ],
+  'reflex-snap': [
+    tone('square', 900, 300, 0.07, 0.25),
+    noise('bandpass', 2400, 900, 0.06, 0.4, 2.6, 0, { attack: 0.002 }),
+  ],
+  'point-charge': [tone('sine', 400, 1600, 0.6, 0.2), noise('highpass', 3000, 6000, 0.6, 0.1, 1.2, 0, { attack: 0.3 })],
+  'critical-hit': [
+    tone('triangle', 1200, 300, 0.22, 0.4),
+    noise('bandpass', 2000, 600, 0.14, 0.6, 2.4, 0, { attack: 0.002 }),
+    tone('sine', 90, 45, 0.3, 0.45),
+  ],
+  'dead-arm-jab': [
+    noise('bandpass', 2800, 1400, 0.1, 0.3, 2, 0, { attack: 0.005 }),
+    tone('triangle', 700, 300, 0.1, 0.2),
+  ],
+  'dead-arm-hit': [tone('sine', 260, 120, 0.2, 0.4), noise('bandpass', 1600, 700, 0.1, 0.4, 2.2, 0, { attack: 0.002 })],
+  'reflex-hit': [tone('square', 520, 180, 0.12, 0.3), tone('sine', 120, 60, 0.2, 0.35)],
+  'critical-thrust': [
+    noise('bandpass', 3200, 1200, 0.2, 0.4, 1.8, 0, { attack: 0.03 }),
+    tone('sine', 500, 1200, 0.2, 0.15),
+  ],
+  'fan-fly': [noise('highpass', 4200, 7000, 0.22, 0.35, 1.2, 0, { attack: 0.01 }), tone('sine', 2800, 4200, 0.2, 0.1)],
+  'fan-pin': [
+    tone('triangle', 1900, 900, 0.08, 0.25),
+    noise('bandpass', 3800, 2000, 0.06, 0.3, 2.6, 0, { attack: 0.002 }),
+  ],
+  'intervention-hit': [
+    tone('triangle', 1400, 400, 0.2, 0.4),
+    noise('bandpass', 2400, 800, 0.16, 0.5, 2.4, 0, { attack: 0.002 }),
+    tone('sine', 110, 50, 0.4, 0.5),
+  ],
   // ---------------------------------------------------------------- Crazella: bright, sweet and a little sharp
   'bat-draw': [
     noise('highpass', 2400, 5200, 0.22, 0.3, 1.2, 0, { attack: 0.02 }),

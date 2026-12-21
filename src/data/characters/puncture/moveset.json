@@ -1,0 +1,141 @@
+{
+  "id": "puncture-moveset",
+  "starters": {
+    "tap": "poke-jab",
+    "air-tap": "poke-dive",
+    "heavy": "poke-thrust"
+  },
+  "moves": [
+    {
+      "id": "poke-jab",
+      "displayName": "Two-finger jab",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.07,
+      "activeS": 0.05,
+      "recoveryS": 0.16,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.15,
+        "radiusM": 0.4
+      },
+      "damage": 14,
+      "strength": 200,
+      "knockbackMps": 1.0,
+      "lungeMps": 0.9,
+      "moveFactor": 0.45,
+      "impact": "knuckle-light",
+      "shake": 0.1,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "next": {
+        "tap": "poke-cross"
+      }
+    },
+    {
+      "id": "poke-cross",
+      "displayName": "Second probe",
+      "animationState": "StraightPunch",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.08,
+      "activeS": 0.06,
+      "recoveryS": 0.2,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.2,
+        "radiusM": 0.42
+      },
+      "damage": 16,
+      "strength": 200,
+      "knockbackMps": 1.2,
+      "lungeMps": 1.0,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.12,
+      "zoomPunch": 0.012,
+      "requires": ["canPunch"],
+      "next": {
+        "tap": "poke-hook"
+      }
+    },
+    {
+      "id": "poke-hook",
+      "displayName": "Hooked prick",
+      "animationState": "Hook",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.1,
+      "activeS": 0.07,
+      "recoveryS": 0.26,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.25,
+        "radiusM": 0.5
+      },
+      "damage": 21,
+      "strength": 200,
+      "knockbackMps": 2.2,
+      "lungeMps": 0.9,
+      "moveFactor": 0.35,
+      "impact": "knuckle-heavy",
+      "shake": 0.18,
+      "zoomPunch": 0.02,
+      "requires": ["canPunch"]
+    },
+    {
+      "id": "poke-thrust",
+      "displayName": "Pressure-point thrust",
+      "animationState": "HeavyAttack",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.38,
+      "activeS": 0.08,
+      "recoveryS": 0.55,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.55,
+        "radiusM": 0.45
+      },
+      "damage": 36,
+      "strength": 900,
+      "knockbackMps": 6,
+      "lungeMps": 1.8,
+      "moveFactor": 0.15,
+      "impact": "knuckle-heavy",
+      "shake": 0.4,
+      "zoomPunch": 0.04,
+      "requires": ["canPunch", "canUseCombos"]
+    },
+    {
+      "id": "poke-dive",
+      "displayName": "Heel needle",
+      "animationState": "DownwardAerialKick",
+      "category": "kick",
+      "heavy": true,
+      "aerial": true,
+      "startupS": 0.12,
+      "activeS": 0.14,
+      "recoveryS": 0.35,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.55
+      },
+      "damage": 30,
+      "strength": 900,
+      "knockbackMps": 5,
+      "lungeMps": 0,
+      "moveFactor": 0.6,
+      "impact": "kick",
+      "shake": 0.3,
+      "zoomPunch": 0.03,
+      "requires": ["canUseAerialKicks"]
+    }
+  ]
+}

@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-dr-puncture',
+    date: '21/12/2026',
+    title: 'New fighter: Dr. Puncture',
+    items: [
+      'Dr. Puncture is a fast precision fighter in a white coat and surgeon mask, crouched in an acupuncture poke stance with two fingers ready to pierce.',
+      'His kit pins legs, numbs arms, scrambles reflexes and lands one exact strike that cannot be dodged. His ultimate is a run of jabs ending in a heavy blow.',
+    ],
+  },
+  {
     id: '2026-12-21-graphics-detail',
     date: '21/12/2026',
     title: 'More graphics settings',

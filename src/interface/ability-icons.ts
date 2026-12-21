@@ -28,13 +28,15 @@ type Theme =
   | 'crystal'
   | 'ink'
   | 'love'
-  | 'water';
+  | 'water'
+  | 'clinic';
 
 /** Backdrop colours per element: core, mid, edge. */
 const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
   fire: ['#ffe9a3', '#e8540f', '#3a0802'],
   earth: ['#f3e3c2', '#8c6a45', '#22170c'],
   love: ['#ffe0ee', '#e0357f', '#2a0414'],
+  clinic: ['#e6fff9', '#2fbfa5', '#06201e'],
   water: ['#e6fbff', '#1f8fe6', '#04203f'],
   soul: ['#ecdcff', '#7a35d0', '#170622'],
   blood: ['#ffb0a8', '#b3121c', '#1a0204'],
@@ -112,6 +114,47 @@ const bat = (x: number, y: number, k: number, rot = 0, fill = '#1a0610'): string
   `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="M0 -3 L-2 -8 L0 -6 L2 -8 Z M0 -4 C-4 -8 -11 -6 -15 -1 C-11 -2 -9 -1 -8 2 C-6 0 -3 0 -2 3 L0 6 L2 3 C3 0 6 0 8 2 C9 -1 11 -2 15 -1 C11 -6 4 -8 0 -4 Z" fill="${fill}" stroke="#ff8a9a" stroke-width="0.9" stroke-linejoin="round"/></g>`;
 
 export const ABILITY_ICONS: Readonly<Record<string, string>> = {
+  // ---- Dr. Puncture (21/12/2026): clinic teal, white and a red pressure point.
+  'nerve-pin': icon(
+    'clinic',
+    rays(24, 24, 14, '#d8fff4', 0.18),
+    `<g filter="url(#ds)"><path d="M8 40 L38 10" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M8 40 L38 10" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/></g><circle cx="38" cy="10" r="4.2" fill="#ff5c6a" stroke="#5a0f1a" stroke-width="1.2"/><path d="M14 40 L22 30" stroke="#7fe0c8" stroke-width="1.6" stroke-dasharray="2 3" stroke-linecap="round"/>`,
+  ),
+  'dead-arm': icon(
+    'clinic',
+    rays(24, 24, 14, '#d8fff4', 0.18),
+    `<g filter="url(#ds)"><path d="M6 30 C14 26 22 28 30 24 L36 30 C28 36 16 36 6 38 Z" fill="#cfc2b2" stroke="#0f3d3a" stroke-width="1.6"/></g><path d="M40 8 L30 24" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M40 8 L30 24" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M8 20 L12 14 M14 18 L19 12" stroke="#9aa6b2" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  'forced-reflex': icon(
+    'clinic',
+    rays(24, 24, 14, '#d8fff4', 0.18),
+    `<g filter="url(#ds)"><path d="M10 12 C14 22 14 28 10 36" stroke="#eadfd2" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M10 36 C20 34 28 36 38 40" stroke="#eadfd2" stroke-width="6" fill="none" stroke-linecap="round"/></g><path d="M40 16 L16 30" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M40 16 L16 30" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M30 8 L34 4 M36 12 L42 10 M28 14 L30 8" stroke="#ffe27a" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  'critical-point': icon(
+    'clinic',
+    rays(24, 24, 14, '#d8fff4', 0.18),
+    `<g filter="url(#ds)"><circle cx="24" cy="12" r="5" fill="#eadfd2" stroke="#0f3d3a" stroke-width="1.4"/><path d="M15 40 C15 24 19 19 24 19 C29 19 33 24 33 40 Z" fill="#eef2f4" stroke="#0f3d3a" stroke-width="1.6"/></g><path d="M40 40 L25 26" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M40 40 L25 26" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><circle cx="24" cy="25" r="3.4" fill="#ff3d5a" stroke="#fff" stroke-width="1.2"/><circle cx="24" cy="25" r="7.5" fill="none" stroke="#ff3d5a" stroke-width="1.2" opacity=".7"/>`,
+  ),
+  'needle-fan': icon(
+    'clinic',
+    rays(24, 24, 14, '#d8fff4', 0.18),
+    `<g filter="url(#ds)"><path d="M8 40 L40 8" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M8 40 L40 8" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M8 40 L42 18" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M8 40 L42 18" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M8 40 L42 30" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M8 40 L42 30" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M8 40 L34 4" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M8 40 L34 4" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M8 40 L42 40" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M8 40 L42 40" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/></g>`,
+  ),
+  'critical-intervention': icon(
+    'clinic',
+    rays(24, 24, 14, '#d8fff4', 0.18),
+    `<g filter="url(#ds)"><circle cx="24" cy="12" r="5" fill="#eadfd2" stroke="#0f3d3a" stroke-width="1.4"/><path d="M15 40 C15 24 19 19 24 19 C29 19 33 24 33 40 Z" fill="#eef2f4" stroke="#0f3d3a" stroke-width="1.6"/></g><path d="M6 30 L22 24" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M6 30 L22 24" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M42 30 L26 24" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M42 30 L26 24" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M8 14 L21 20" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M8 14 L21 20" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M40 14 L27 20" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M40 14 L27 20" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M24 44 L24 30" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M24 44 L24 30" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="#ff3d5a" stroke="#fff" stroke-width="1.2"/>`,
+  ),
+  'puncture-poke': icon(
+    'clinic',
+    rays(24, 24, 14, '#d8fff4', 0.18),
+    `<g filter="url(#ds)"><path d="M6 30 C10 26 16 26 22 28 L22 36 C14 38 8 38 6 30 Z" fill="#f1e7da" stroke="#0f3d3a" stroke-width="1.6"/></g><path d="M22 29 L42 22 M22 33 L42 28" stroke="#0f3d3a" stroke-width="4.6" stroke-linecap="round"/><path d="M22 29 L42 22 M22 33 L42 28" stroke="#f1e7da" stroke-width="2.6" stroke-linecap="round"/>`,
+  ),
+  'puncture-thrust': icon(
+    'clinic',
+    rays(24, 24, 14, '#d8fff4', 0.18),
+    `<g filter="url(#ds)"><path d="M6 36 C10 30 18 28 26 30 L26 38 C16 42 8 42 6 36 Z" fill="#f1e7da" stroke="#0f3d3a" stroke-width="1.6"/></g><path d="M26 31 L44 16 M26 35 L44 22" stroke="#0f3d3a" stroke-width="4.6" stroke-linecap="round"/><path d="M26 31 L44 16 M26 35 L44 22" stroke="#f1e7da" stroke-width="2.6" stroke-linecap="round"/><path d="M36 6 L40 12 M44 8 L42 14" stroke="#7fe0c8" stroke-width="2" stroke-linecap="round"/>`,
+  ),
   // ---- Aquaris (16/12/2026): deep blue water with cyan light.
   surf: icon(
     'water',

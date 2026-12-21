@@ -29,6 +29,7 @@ export const FINISHER_STYLES = [
   'petrify', // 22 Brock: turned to grey stone by cracking ground, then crumbled to rubble
   'heartbreak', // 23 Crazella: flushes pink, cracks like a heart and bursts into a shower of petals
   'drown', // 24 Aquaris: a rising column of water lifts the loser, then bursts into spray
+  'pinned', // 25 Dr. Puncture: needle glints at pressure points one by one, the body locks stiff, then goes limp and fades in a teal ring
 ] as const;
 
 export type FinisherStyle = (typeof FINISHER_STYLES)[number];
@@ -91,6 +92,7 @@ export const FINISHERS: Record<string, FinisherSetting> = {
   quarrion: entry(22),
   crazella: entry(23),
   aquaris: entry(24),
+  puncture: entry(25),
 };
 
 /** The finisher of the winner `characterId` as it is now configured, or null when it has none or it is switched off. */

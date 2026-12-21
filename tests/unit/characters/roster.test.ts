@@ -26,6 +26,7 @@ describe('roster', () => {
       'necro',
       'prismor',
       'psion',
+      'puncture',
       'quarrion',
       'rampage',
       'rawa',
@@ -62,6 +63,7 @@ describe('roster', () => {
       'necro',
       'prismor',
       'psion',
+      'puncture',
       'quarrion',
       'rampage',
       'rawa',
@@ -73,7 +75,7 @@ describe('roster', () => {
     ])
       expect(ids).toContain(id);
     expect(ids).not.toContain('base-stickman'); // the shared template is not a fighter
-    expect(ids.slice(0, 24).sort()).toEqual([
+    expect(ids.slice(0, 25).sort()).toEqual([
       'aerion',
       'aquaris',
       'bohemeth',
@@ -90,6 +92,7 @@ describe('roster', () => {
       'necro',
       'prismor',
       'psion',
+      'puncture',
       'quarrion',
       'rampage',
       'rawa',

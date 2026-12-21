@@ -46,6 +46,12 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
     weakness: 'Overcommits: a missed heavy blow leaves her open far longer',
     traits: { agility: 1.3, whiffRecoveryS: 1.5 },
   },
+  puncture: {
+    strength: 'Pinpoint strikes: every hit lands clean and hard',
+    weakness: 'A fragile frame: less health',
+    rules: { healthMultiplier: 0.9 },
+    traits: { agility: 1.15 },
+  },
   geargrind: {
     strength: 'Machine armour and fast-recharging gadgets',
     weakness: 'Clunky: the worst at turning and braking',

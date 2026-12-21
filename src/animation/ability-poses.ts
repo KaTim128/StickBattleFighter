@@ -186,6 +186,123 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
+  // Dr. Puncture (owner, 21/12/2026): needle work. Nerve Pin: the poking hand drawn back to the ear, then flicked out; Dead Arm: the far hand cocked, the near
+  // fingers driven to the elbow height; Forced Reflex: a low tap, the body dropping over the front foot; Critical Point: a long still chamber with the fingers
+  // level at the eye, then one exact thrust; Needle Fan: both hands sweep out wide; the poke stance's low legs and forward lean hold throughout.
+  nervePin: {
+    windup: {
+      lean: deg(-10),
+      head: deg(4),
+      armFront: limb(120, 120),
+      armBack: limb(28, 104),
+      legFront: limb(26, -40),
+      legBack: limb(-14, -70),
+    },
+    release: {
+      lean: deg(-26),
+      head: deg(8),
+      armFront: limb(86, 2),
+      armBack: limb(28, 104),
+      legFront: limb(32, -34),
+      legBack: limb(-16, -74),
+    },
+    settle: 0.3,
+  },
+  deadArm: {
+    windup: {
+      lean: deg(-8),
+      head: deg(4),
+      armFront: limb(50, 100),
+      armBack: limb(20, 126),
+      legFront: limb(24, -44),
+      legBack: limb(-14, -70),
+    },
+    release: {
+      lean: deg(-30),
+      head: deg(10),
+      armFront: limb(70, 4),
+      armBack: limb(-20, 80),
+      legFront: limb(36, -32),
+      legBack: limb(-20, -76),
+    },
+    settle: 0.35,
+  },
+  forcedReflex: {
+    windup: {
+      lean: deg(-4),
+      head: deg(2),
+      armFront: limb(20, 90),
+      armBack: limb(28, 110),
+      legFront: limb(20, -52),
+      legBack: limb(-18, -80),
+    },
+    release: {
+      lean: deg(-36),
+      head: deg(12),
+      armFront: limb(44, 6),
+      armBack: limb(28, 110),
+      legFront: limb(40, -44),
+      legBack: limb(-22, -86),
+    },
+    settle: 0.35,
+  },
+  criticalPoint: {
+    windup: {
+      lean: deg(-6),
+      head: deg(2),
+      armFront: limb(100, 70),
+      armBack: limb(30, 120),
+      legFront: limb(16, -56),
+      legBack: limb(-26, -88),
+    },
+    release: {
+      lean: deg(-40),
+      head: deg(14),
+      armFront: limb(86, 1),
+      armBack: limb(-34, 74),
+      legFront: limb(42, -28),
+      legBack: limb(-26, -64),
+    },
+    settle: 0.5,
+  },
+  needleFan: {
+    windup: {
+      lean: deg(-4),
+      head: deg(2),
+      armFront: limb(-10, 90),
+      armBack: limb(20, 100),
+      legFront: limb(24, -44),
+      legBack: limb(-14, -70),
+    },
+    release: {
+      lean: deg(-18),
+      head: deg(8),
+      armFront: limb(100, 6),
+      armBack: limb(80, 14),
+      legFront: limb(30, -38),
+      legBack: limb(-16, -72),
+    },
+    settle: 0.3,
+  },
+  criticalIntervention: {
+    windup: {
+      lean: deg(-12),
+      head: deg(6),
+      armFront: limb(100, 80),
+      armBack: limb(36, 120),
+      legFront: limb(20, -52),
+      legBack: limb(-22, -84),
+    },
+    release: {
+      lean: deg(-22),
+      head: deg(8),
+      armFront: limb(86, 4),
+      armBack: limb(30, 110),
+      legFront: limb(30, -40),
+      legBack: limb(-18, -78),
+    },
+    settle: 0.5,
+  },
   // Sweet Kiss: a hand raised to the lips with the other flung out behind, then the kiss blown forward with the whole arm.
   sweetKiss: {
     windup: { lean: deg(6), head: deg(-6), armFront: limb(140, 130), armBack: limb(-40, 60), legFront: limb(20, -40) },
@@ -3056,6 +3173,65 @@ export function kamawFlurryPose(
       wind: { lean: deg(-30), armFront: limb(150, 40), armBack: limb(20, 90) },
       windS: 0.12,
       hold: (b) => (b === 3 ? 0.4 : 0.22),
+    },
+    // Critical Intervention (Dr. Puncture, owner 21/12/2026): seven exact jabs from the crouched poke stance, near hand and far hand alternating, the body
+    // leaning further in each time; the last is a deep lunging thrust with the whole body behind two fingers.
+    criticalIntervention: {
+      blows: [
+        {
+          lean: deg(-26),
+          armFront: limb(86, 3),
+          armBack: limb(28, 110),
+          legFront: limb(32, -36),
+          legBack: limb(-16, -76),
+        },
+        {
+          lean: deg(-28),
+          armFront: limb(50, 100),
+          armBack: limb(88, 4),
+          legFront: limb(32, -36),
+          legBack: limb(-16, -76),
+        },
+        {
+          lean: deg(-30),
+          armFront: limb(88, 2),
+          armBack: limb(28, 110),
+          legFront: limb(34, -34),
+          legBack: limb(-16, -76),
+        },
+        {
+          lean: deg(-30),
+          armFront: limb(50, 100),
+          armBack: limb(90, 3),
+          legFront: limb(34, -34),
+          legBack: limb(-16, -76),
+        },
+        {
+          lean: deg(-32),
+          armFront: limb(88, 2),
+          armBack: limb(28, 110),
+          legFront: limb(36, -32),
+          legBack: limb(-18, -78),
+        },
+        {
+          lean: deg(-32),
+          armFront: limb(50, 100),
+          armBack: limb(90, 3),
+          legFront: limb(36, -32),
+          legBack: limb(-18, -78),
+        },
+        {
+          lean: deg(-44),
+          head: deg(14),
+          armFront: limb(88, 1),
+          armBack: limb(-36, 70),
+          legFront: limb(46, -26),
+          legBack: limb(-28, -60),
+        },
+      ],
+      wind: { lean: deg(-14), armFront: limb(100, 80), armBack: limb(36, 120) },
+      windS: 0.2,
+      hold: (b) => (b === 6 ? 0.5 : 0.2),
     },
     // Showstopper (Stacey): the whole attack is a cartwheel: arms up and legs split, the heels sweeping over (the body itself turns, see the scene's roll).
     showstopper: {
