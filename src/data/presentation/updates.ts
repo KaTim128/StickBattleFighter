@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-detail-pass-1',
+    date: '21/12/2026',
+    title: 'Detail pass: Vesper, Stacey, Dr. Puncture',
+    items: [
+      "Vesper's tall collar now rises behind his head and never covers his face.",
+      'Stacey has a real flared, pleated skirt with a trim band; her legs stay under it when she runs, jumps and attacks.',
+      "Stacey's bust has form shading (shade, underbust crease, highlight).",
+      "Dr. Puncture's two fingers have soft shading so they read as separate fingers.",
+    ],
+  },
+  {
     id: '2026-12-21-kahrok',
     date: '21/12/2026',
     title: 'New fighter Kahrok, Puncture taps, nailed bat',

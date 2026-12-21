@@ -2429,6 +2429,16 @@ export class StickmanView {
     g.circle(palmX, palmY, palmR + o * 0.5).fill(edge);
     g.circle(palmX, palmY, palmR).fill(skin);
     for (const f of tips) g.moveTo(f.bx, f.by).lineTo(f.tx, f.ty).stroke({ width: fingerW, color: skin, cap: 'round' });
+    // Form shading, kept subtle: each finger has a soft shade down its far edge and a lit line along the near one, so the two read as separate rounded fingers; the palm has a shaded lower rim.
+    for (const f of tips) {
+      g.moveTo(f.bx - nx * fingerW * 0.26, f.by - ny * fingerW * 0.26)
+        .lineTo(f.tx - nx * fingerW * 0.26, f.ty - ny * fingerW * 0.26)
+        .stroke({ width: fingerW * 0.34, color: 0xb9a996, alpha: 0.55, cap: 'round' });
+      g.moveTo(f.bx + nx * fingerW * 0.2, f.by + ny * fingerW * 0.2)
+        .lineTo(f.tx + nx * fingerW * 0.2, f.ty + ny * fingerW * 0.2)
+        .stroke({ width: fingerW * 0.16, color: 0xffffff, alpha: 0.55, cap: 'round' });
+    }
+    g.circle(palmX - nx * palmR * 0.3, palmY - ny * palmR * 0.3, palmR * 0.62).fill({ color: 0xb9a996, alpha: 0.28 });
     // The curled fingers and thumb: one small knuckle bump on the palm, not a protruding shape.
     g.circle(
       palmX - ux * palmR * 0.2 - nx * palmR * 0.45,

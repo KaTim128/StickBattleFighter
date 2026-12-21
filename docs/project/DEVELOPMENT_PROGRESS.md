@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 21/12/2026: detail pass 1 (Vesper collar and suit, Stacey skirt, Puncture fingers)
+- Done and checked by eye from the gameplay camera (idle, run, jump, attack for Stacey; idle and run for Vesper; idle for Puncture): Vesper's collar is drawn behind the head and neck as an upright Dracula collar; Vesper's torso and sleeves are black cloth with a red waistcoat; Stacey's skirt is rebuilt from the thigh positions (no thigh outside it) with pleats, under-layer and trim; Puncture's fingers have subtle shading.
+- NOT done: the same material and shading audit for the other fighters (metal, leather and armour treatments, garment folds), and a 4v4 frame-time measurement. Next task: continue the pass fighter by fighter and record each.
+
 ## Batch 21/12/2026: Kahrok, Puncture taps, nailed bat (TD-347, protocol 86)
 - Added Kahrok (data, kit, AI, hunter model, club, rope net, returning tomahawk, bison stampede, finisher, 18 sounds, icons). Puncture taps: no knockback, 30% paralyse for 1.5 s; heavy 60 damage; thinner hand outline. Stacey's bat has six nails. Fixed the net drawing crystal spikes over its rope (missing return).
 - Verified: unit suites; browser screenshots of Kahrok idle, net and club (no console errors). Not seen by eye: spear, Hunter's Might, stampede, Stacey's nailed bat in a cast.

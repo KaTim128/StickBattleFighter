@@ -3234,32 +3234,75 @@ export class PremiumModel {
     if (!c) return;
     const { w, motion } = this.st;
     const out = this.c(this.P.outline);
-    // The skirt: from the waist to a hem swinging a little with whichever leg is forward; pleats are the scallops of the hem and the fold lines.
+    // The skirt (owner, 21/12/2026: a real skirt, and no thigh through it): it hangs from the waist over the top of both thighs, and its hem is built from where each thigh
+    // actually is, so a leg swung forward or back stays under the cloth in every walk, run, jump and attack. A darker under-layer sits behind the main layer, the pleats
+    // fall in alternating light and shade, and a white trim band follows the scalloped hem.
     const waist = lerp(s.pelvis, s.chest, 0.1);
-    const kneeMid = lerp(s.legFront[1]!, s.legBack[1]!, 0.5);
-    const hemC = lerp(waist, kneeMid, 0.62);
+    const reach = 0.8; // how far down each thigh the hem hangs
+    const hemPts = [lerp(s.legFront[0]!, s.legFront[1]!, reach), lerp(s.legBack[0]!, s.legBack[1]!, reach)].sort(
+      (a, b) => a.x - b.x,
+    );
+    const pL = hemPts[0]!;
+    const pR = hemPts[1]!;
     const waistHalf = w * 1.15;
-    const hemHalf = w * (2.3 + 0.9 * motion);
-    const sway = (s.legFront[1]!.x - s.legBack[1]!.x) * 0.18;
-    const pts: number[] = [waist.x - waistHalf, waist.y, waist.x + waistHalf, waist.y];
-    const n = 6;
-    for (let i = n; i >= 0; i--) {
-      const k = i / n;
-      const x = hemC.x + sway + (k * 2 - 1) * hemHalf;
-      const y = hemC.y + (i % 2 === 0 ? w * 0.28 : -w * 0.1);
-      pts.push(x, y);
+    const margin = Math.max(w * 1.25, (w * 2.1 - (pR.x - pL.x)) / 2);
+    const left = pL.x - margin;
+    const right = pR.x + margin;
+    const n = 7;
+    const hemAt = (k: number): { x: number; y: number } => {
+      const t = k / n;
+      const pleat = k % 2 === 0 ? w * 0.34 : -w * 0.04;
+      return { x: left + (right - left) * t, y: lerp(pL, pR, t).y + pleat + w * 0.2 };
+    };
+    const skirtPoly = (inset: number, drop: number): number[] => {
+      const out: number[] = [waist.x - waistHalf, waist.y, waist.x + waistHalf, waist.y];
+      for (let k = n; k >= 0; k--) {
+        const h = hemAt(k);
+        out.push(h.x - (h.x - (left + right) / 2) * inset, h.y + drop);
+      }
+      return out;
+    };
+    // The under-layer: a darker, slightly longer petticoat showing under the hem.
+    g.poly(skirtPoly(0.04, w * 0.22)).fill(this.c(c.skirtShade));
+    g.poly(skirtPoly(0, 0)).fill(this.c(c.skirt));
+    // Pleats: wedges from the waist to every other hem point, shaded; the lit side catches the light.
+    const lit = this.lx > 0 ? 1 : -1;
+    for (let k = 0; k < n; k += 2) {
+      const h0 = hemAt(k);
+      const h1 = hemAt(k + 1);
+      const wx0 = waist.x + ((k / n) * 2 - 1) * waistHalf;
+      const wx1 = waist.x + (((k + 1) / n) * 2 - 1) * waistHalf;
+      g.poly([wx0, waist.y, wx1, waist.y, h1.x, h1.y - w * 0.1, h0.x, h0.y]).fill({
+        color: this.c(c.skirtShade),
+        alpha: 0.38,
+      });
     }
-    g.poly(pts).fill(this.c(c.skirt));
-    g.poly(pts).stroke({ width: this.ow * 0.22, color: out, join: 'round' });
-    for (let i = 1; i < n; i += 2) {
-      const k = i / n;
-      g.moveTo(waist.x + (k * 2 - 1) * waistHalf, waist.y)
-        .lineTo(hemC.x + sway + (k * 2 - 1) * hemHalf, hemC.y + w * 0.1)
-        .stroke({ width: w * 0.12, color: this.c(c.skirtShade) });
+    for (let k = 1; k < n; k += 2) {
+      const h0 = hemAt(k);
+      const h1 = hemAt(k + 1);
+      const wx0 = waist.x + ((k / n) * 2 - 1) * waistHalf;
+      const wx1 = waist.x + (((k + 1) / n) * 2 - 1) * waistHalf;
+      const onLit = ((wx0 + wx1) / 2) * lit >= waist.x * lit;
+      if (onLit)
+        g.poly([wx0, waist.y, wx1, waist.y, h1.x, h1.y - w * 0.1, h0.x, h0.y]).fill({ color: 0xffffff, alpha: 0.12 });
     }
-    g.moveTo(hemC.x + sway - hemHalf, hemC.y + w * 0.1)
-      .lineTo(hemC.x + sway + hemHalf, hemC.y + w * 0.1)
-      .stroke({ width: w * 0.2, color: this.c(c.trim) });
+    for (let k = 1; k < n; k++) {
+      const h = hemAt(k);
+      g.moveTo(waist.x + ((k / n) * 2 - 1) * waistHalf, waist.y + w * 0.05)
+        .lineTo(h.x, h.y - w * 0.12)
+        .stroke({ width: w * 0.07, color: this.c(c.skirtShade), alpha: 0.7, cap: 'round' });
+    }
+    // The waistband, a soft shadow under the crop top, and the outline.
+    g.moveTo(waist.x - waistHalf, waist.y + w * 0.04)
+      .lineTo(waist.x + waistHalf, waist.y + w * 0.04)
+      .stroke({ width: w * 0.2, color: this.c(c.skirtShade) });
+    g.poly(skirtPoly(0, 0)).stroke({ width: this.ow * 0.22, color: out, join: 'round' });
+    // The white trim band along the scalloped hem.
+    const trimBand: number[] = [];
+    for (let k = 0; k <= n; k++) trimBand.push(hemAt(k).x, hemAt(k).y - w * 0.16);
+    for (let k = n; k >= 0; k--) trimBand.push(hemAt(k).x, hemAt(k).y);
+    g.poly(trimBand).fill(this.c(c.trim));
+    g.poly(trimBand).stroke({ width: this.ow * 0.12, color: out, alpha: 0.7, join: 'round' });
     // The crop top, a band over the chest with a trimmed hem, and the chest under it.
     const hemTop = lerp(s.pelvis, s.chest, 0.5);
     const top = lerp(s.pelvis, s.chest, 1);
@@ -3293,6 +3336,15 @@ export class PremiumModel {
     const ry = w * 1.15 * squash;
     g.ellipse(bx, by + w * 0.12, rx, ry).fill({ color: this.c(c.topShade), alpha: 0.55 });
     g.ellipse(bx, by, rx, ry).fill(this.c(c.top));
+    // Form shading (owner, 21/12/2026): the side away from the light and the underside fall into shade, a crease marks the underbust, and a soft highlight sits high on the lit side.
+    g.ellipse(bx - this.lx * rx * 0.3, by + ry * 0.28, rx * 0.78, ry * 0.72).fill({
+      color: this.c(c.topShade),
+      alpha: 0.5,
+    });
+    g.moveTo(bx - rx * 0.8, by + ry * 0.5)
+      .quadraticCurveTo(bx, by + ry * 1.12, bx + rx * 0.8, by + ry * 0.5)
+      .stroke({ width: w * 0.12, color: this.c(c.topShade), alpha: 0.85, cap: 'round' });
+    g.ellipse(bx + this.lx * rx * 0.32, by - ry * 0.34, rx * 0.3, ry * 0.2).fill({ color: 0xffffff, alpha: 0.42 });
     g.moveTo(bx - rx * 0.1, by - ry * 0.55)
       .quadraticCurveTo(bx + rx * 0.45, by - ry * 0.7, bx + rx * 0.75, by - ry * 0.15)
       .stroke({ width: w * 0.1, color: this.c(c.trim), alpha: 0.55 });
@@ -3475,42 +3527,46 @@ export class PremiumModel {
     black.push(...jag(ax - 0.1 * H - stream * 0.6, hem - 0.46 * H, ax + 0.1 * H, hem - 0.6 * H, 4, 0.14 * H, 0.4));
     g.poly(black).fill({ color: this.c(cape.cloth), alpha: 1 });
     g.poly(black).stroke({ width: w * 0.22, color: this.c(cape.shade), alpha: 1, join: 'round' });
-    if (cape.collar) this.collar(g, s, H, false);
+    if (cape.collar) this.collar(g, s, H);
   }
 
   /**
-   * The tall pointed collar (Vesper): black outside, red inside, flaring up and out beside the head; the back half is drawn behind the head, the
-   * front point over the chest.
+   * The upright Dracula collar (Vesper): black outside, red inside, rising from the back of the shoulders and the neckline to two points that lift up and a little
+   * outward beside the back and sides of the head. It is drawn before the head and neck, so they always cover it: it can never reach the chin or the face.
    */
-  private collar(g: Graphics, s: Skel, H: number, front: boolean): void {
+  private collar(g: Graphics, s: Skel, H: number): void {
     const cape = this.skin.cape;
     if (!cape) return;
     const nx = s.neck.x;
     const ny = s.neck.y;
-    const outer = front
-      ? [
-          nx + 0.04 * H,
-          ny + 0.1 * H,
-          nx + 0.24 * H,
-          ny - 0.1 * H,
-          nx + 0.15 * H,
-          ny + 0.04 * H,
-          nx + 0.17 * H,
-          ny + 0.1 * H,
-        ]
-      : [
-          nx - 0.02 * H,
-          ny + 0.12 * H,
-          nx - 0.34 * H,
-          ny - 0.36 * H,
-          nx - 0.02 * H,
-          ny - 0.02 * H,
-          nx + 0.1 * H,
-          ny + 0.06 * H,
-        ];
-    const inner = front
-      ? [nx + 0.08 * H, ny + 0.09 * H, nx + 0.22 * H, ny - 0.07 * H, nx + 0.14 * H, ny + 0.05 * H]
-      : [nx - 0.04 * H, ny + 0.09 * H, nx - 0.28 * H, ny - 0.28 * H, nx - 0.04 * H, ny + 0.0 * H];
+    const outer = [
+      nx - 0.16 * H,
+      ny + 0.16 * H, // back of the shoulder line
+      nx - 0.52 * H,
+      ny - 0.56 * H, // the back point, up and outward
+      nx - 0.1 * H,
+      ny - 0.08 * H, // the notch behind the neck
+      nx + 0.12 * H,
+      ny - 0.08 * H,
+      nx + 0.46 * H,
+      ny - 0.52 * H, // the side point, up and outward behind the head
+      nx + 0.2 * H,
+      ny + 0.16 * H,
+    ];
+    const inner = [
+      nx - 0.11 * H,
+      ny + 0.12 * H,
+      nx - 0.44 * H,
+      ny - 0.46 * H,
+      nx - 0.08 * H,
+      ny - 0.03 * H,
+      nx + 0.1 * H,
+      ny - 0.03 * H,
+      nx + 0.39 * H,
+      ny - 0.43 * H,
+      nx + 0.15 * H,
+      ny + 0.12 * H,
+    ];
     g.poly(outer).fill({ color: this.c(cape.cloth), alpha: 1 });
     g.poly(inner).fill({ color: this.c(cape.lining), alpha: 1 });
     g.poly(outer).stroke({ width: this.st.w * 0.2, color: this.c(cape.shade), alpha: 1, join: 'round' });
@@ -3566,8 +3622,6 @@ export class PremiumModel {
         .lineTo(b.x, b.y)
         .stroke({ width: this.st.w * 1.9, color: this.c(0xf4f0ea), alpha: 1, cap: 'butt' });
     }
-    // The collar's front point.
-    this.collar(g, s, H, true);
   }
 
   /**
