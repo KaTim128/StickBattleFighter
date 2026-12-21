@@ -4,6 +4,7 @@ import type { ArenaLayout, DoorSpec, FloorMark, Rect } from '../data/arenas/aren
 import { kindOf } from '../data/objects/props';
 import { buildColosseum } from './colosseum-view';
 import { DoorView } from './door-view';
+import { graphicsDetail, LOW_ANIMATION_STEP_S } from './graphics-quality';
 import { buildGround } from './ground-view';
 import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
 import { drawPrism } from './prism';
@@ -657,6 +658,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     // No wall is built over the doorway (owner, 17/12/2026): the door itself rises to the height of the wall around it (see `DoorView`).
   }
 
+  let ambientS = 0;
   return {
     world,
     actors,
@@ -668,7 +670,19 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     occluders,
     occluderRects,
     occluderHeights,
-    ...(tokyo ? { update: tokyo.update } : {}),
+    ...(tokyo
+      ? {
+          update: (dtS: number) => {
+            // Arena detail Low drops the rain; Animation Low moves the ambient scenery 15 times a second instead of every frame.
+            const { arenaDetail, animation } = graphicsDetail();
+            tokyo.rain.visible = arenaDetail !== 'low';
+            ambientS += dtS;
+            if (animation === 'low' && ambientS < LOW_ANIMATION_STEP_S) return;
+            tokyo.update(ambientS);
+            ambientS = 0;
+          },
+        }
+      : {}),
     destroy() {
       for (const d of doors.values()) d.destroy();
       actors.destroy();

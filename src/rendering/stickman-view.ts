@@ -5,7 +5,7 @@ import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
 import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
 import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
-import { graphicsQuality } from './graphics-quality';
+import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
@@ -506,18 +506,18 @@ export class StickmanView {
     }
 
     // The pose itself falls on the floor (2.5D): fainter the higher the figure is.
-    const quality = graphicsQuality();
-    if (!blob && quality !== 'low')
+    const { shadow: shadowLevel, lighting } = graphicsDetail();
+    if (!blob && shadowLevel !== 'low')
       castPoseShadow(
         this.shadow,
         s,
         facing,
         this.look.limbWidthM,
         Math.max(0, heightM - this.floorM) / this.size + ANKLE_CLEARANCE_M,
-        (quality === 'high' ? 0.4 : 0.3) * shrink,
+        (shadowLevel === 'high' ? 0.4 : 0.3) * shrink,
       );
     // High graphics: a tight dark contact shadow right under the feet, so the figure sits on the ground rather than hovering over a soft shadow.
-    if (!blob && quality === 'high' && shrink > 0.05)
+    if (!blob && shadowLevel === 'high' && shrink > 0.05)
       this.shadow
         .ellipse(0.05, 0.03, this.look.limbWidthM * 2.6, this.look.limbWidthM * 0.9)
         .fill({ color: 0x000000, alpha: 0.3 * shrink });
@@ -620,9 +620,9 @@ export class StickmanView {
     const robed = this.bodyStyle === 'robe';
     const bony = this.bodyStyle === 'bones';
     // Form shading is drawn part by part, right after each part, so nearer parts and garments drawn later cover it (no ghosting through the body).
-    const boost = quality === 'high' ? 1.5 : 1;
+    const boost = lighting === 'high' ? 1.5 : 1;
     const shade: ((part: VolumePart) => void) | undefined =
-      !fiery && !bony && flame < 0.01 && quality !== 'low'
+      !fiery && !bony && flame < 0.01 && lighting !== 'low'
         ? (part) => drawPartVolume(g, s, part, facing, w, this.bones.headRadius, boost, this.jointDiscs)
         : undefined;
     const drawPart = ([pts, rawColour, profile]: (typeof limbs)[number], i: number): void => {
@@ -702,7 +702,7 @@ export class StickmanView {
         headRadius: this.bones.headRadius,
         motion: this.motion,
         blue: this.blueFire,
-        detail: quality === 'high',
+        detail: graphicsDetail().texture === 'high',
         shade,
       });
       if (flame > 0.01) drawHead();

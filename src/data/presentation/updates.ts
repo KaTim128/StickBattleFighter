@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-graphics-detail',
+    date: '21/12/2026',
+    title: 'More graphics settings',
+    items: [
+      'Graphics now has a Custom choice: set Shadow, Lighting, Particles, Arena detail, Texture and Animation to Low, Standard or High one by one.',
+      'A Performance Mode switch drops everything to Low for slow devices.',
+    ],
+  },
+  {
     id: '2026-12-21-solid-objects',
     date: '21/12/2026',
     title: 'Fighters stay out of solid objects',

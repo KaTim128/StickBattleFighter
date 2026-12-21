@@ -1,7 +1,17 @@
 import type { SettingsState } from '../input/settings-store';
 import { isTypingTarget } from '../input/typing';
 import type { NameCheck } from '../progression/player-name';
-import { parseGraphicsChoice } from '../rendering/graphics-quality';
+import { type DetailKey, type DetailLevel, parseGraphicsChoice } from '../rendering/graphics-quality';
+
+const DETAIL_ROWS: readonly (readonly [DetailKey, string])[] = [
+  ['shadow', 'Shadow'],
+  ['lighting', 'Lighting'],
+  ['particles', 'Particles'],
+  ['arenaDetail', 'Arena detail'],
+  ['texture', 'Texture'],
+  ['animation', 'Animation'],
+];
+
 import { nameKeypad } from './name-keypad';
 
 /**
@@ -79,8 +89,13 @@ export class SettingsPanel {
             <button type="button" role="radio" data-graphics="low">Low</button>
             <button type="button" role="radio" data-graphics="standard">Standard</button>
             <button type="button" role="radio" data-graphics="high">High (3D look)</button>
+            <button type="button" role="radio" data-graphics="custom">Custom</button>
           </div>
-          <p class="settings-graphics-note">High adds stronger shading, rim light, grounding shadows and surface detail so fighters look more 3D. Low is the lightest for slow phones. Auto picks Standard on phones and High on computers. It changes only how things are drawn, never the fight.</p>
+          <div class="settings-detail" data-detail-rows hidden>
+            ${DETAIL_ROWS.map(([key, label]) => `<div class="settings-detail-row" role="radiogroup" aria-label="${label}"><span>${label}</span>${(['low', 'standard', 'high'] as const).map((l) => `<button type="button" role="radio" data-detail="${key}" data-level="${l}">${l === 'standard' ? 'Std' : l === 'low' ? 'Low' : 'High'}</button>`).join('')}</div>`).join('')}
+          </div>
+          <button type="button" class="settings-perf" role="switch" data-performance>Performance Mode: Off</button>
+          <p class="settings-graphics-note">High adds stronger shading, rim light, grounding shadows and surface detail so fighters look more 3D. Low is the lightest for slow phones. Auto picks Standard on phones and High on computers. Custom sets Shadow, Lighting, Particles, Arena detail, Texture and Animation one by one; Performance Mode forces everything Low. It changes only how things are drawn, never the fight.</p>
         </section>
         <section data-pane="profile" hidden>
           <div class="settings-name">Player name
@@ -165,6 +180,19 @@ export class SettingsPanel {
       });
     }
 
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-detail]')) {
+      b.addEventListener('click', () => {
+        const key = b.dataset.detail as DetailKey;
+        this.settings.update({
+          graphicsCustom: { ...this.settings.current.graphicsCustom, [key]: b.dataset.level as DetailLevel },
+        });
+        this.refreshVolumes();
+      });
+    }
+    this.root.querySelector<HTMLButtonElement>('[data-performance]')?.addEventListener('click', () => {
+      this.settings.update({ performanceMode: !this.settings.current.performanceMode });
+      this.refreshVolumes();
+    });
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-graphics]')) {
       b.addEventListener('click', () => {
         this.settings.update({ graphics: parseGraphicsChoice(b.dataset.graphics) });
@@ -255,6 +283,14 @@ export class SettingsPanel {
     const s = this.settings.current;
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-graphics]'))
       b.setAttribute('aria-checked', String(b.dataset.graphics === s.graphics));
+    this.root.querySelector<HTMLElement>('[data-detail-rows]')?.toggleAttribute('hidden', s.graphics !== 'custom');
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-detail]'))
+      b.setAttribute('aria-checked', String(s.graphicsCustom[b.dataset.detail as DetailKey] === b.dataset.level));
+    const perf = this.root.querySelector<HTMLButtonElement>('[data-performance]');
+    if (perf) {
+      perf.setAttribute('aria-checked', String(s.performanceMode));
+      perf.textContent = `Performance Mode: ${s.performanceMode ? 'On' : 'Off'}`;
+    }
     for (const input of this.root.querySelectorAll<HTMLInputElement>('[data-volume]')) {
       const v = s[input.dataset.volume as 'musicVolume' | 'sfxVolume'];
       input.value = String(Math.round(v * 100));

@@ -1,4 +1,10 @@
-import { type GraphicsChoice, parseGraphicsChoice } from '../rendering/graphics-quality';
+import {
+  type GraphicsChoice,
+  type GraphicsDetail,
+  parseDetail,
+  parseGraphicsChoice,
+  presetDetail,
+} from '../rendering/graphics-quality';
 import type { Bindings } from './bindings';
 import { DEFAULT_CONTROLS, type FighterControls, type FighterControlsStore, type HoldRules } from './fighter-controls';
 
@@ -18,6 +24,10 @@ export interface PlayerSettings {
   touchScale: number;
   /** Graphics quality: auto, low, standard or high (presentation only). */
   graphics: GraphicsChoice;
+  /** The six per-category levels used when `graphics` is `custom`. */
+  graphicsCustom: GraphicsDetail;
+  /** Performance Mode: everything Low, whatever else is chosen. */
+  performanceMode: boolean;
 }
 
 export const TOUCH_SCALE_RANGE = { min: 0.8, max: 1.3 } as const;
@@ -36,6 +46,8 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   sfxVolume: 0.8,
   touchScale: 1,
   graphics: 'auto',
+  graphicsCustom: presetDetail('standard'),
+  performanceMode: false,
 };
 
 const volume = (v: unknown, fallback: number): number =>
@@ -67,6 +79,8 @@ export function loadSettings(storage: SettingsStorage | null): PlayerSettings {
         ? Math.min(TOUCH_SCALE_RANGE.max, Math.max(TOUCH_SCALE_RANGE.min, r.touchScale))
         : 1,
     graphics: parseGraphicsChoice(r.graphics),
+    graphicsCustom: parseDetail(r.graphicsCustom),
+    performanceMode: r.performanceMode === true,
   };
 }
 

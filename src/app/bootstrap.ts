@@ -104,11 +104,18 @@ import { loadPlayerName, savePlayerName } from '../progression/player-name';
 import { arenaThumbKey, renderArenaThumbnail } from '../rendering/arena-thumbnails';
 import { DebugOverlay } from '../rendering/debug-overlay';
 import { isLiteTier, readTierSignals, STRIP_FULL, STRIP_LITE } from '../rendering/device-tier';
-import { graphicsQuality, resolveGraphics, setGraphicsQuality } from '../rendering/graphics-quality';
+import {
+  graphicsDetail,
+  resolveDetail,
+  resolveGraphics,
+  setGraphicsDetail,
+  setGraphicsQuality,
+  TEXTURE_SCALE,
+} from '../rendering/graphics-quality';
 import { createTextureLoader } from '../rendering/pixi-assets';
 import { renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
-import { createRenderSurface } from '../rendering/renderer';
+import { clampPixelRatio, createRenderSurface } from '../rendering/renderer';
 import { getPicture, getStrips, putPicture, putStrip, stripKey } from '../rendering/strip-cache';
 import { TUTORIAL_NUMBERS, TutorialRun } from '../tutorial/tutorial';
 import { ArenaPictures } from './arena-pictures';
@@ -2398,7 +2405,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         stripKey(`${todo[i]!}@${stripSize.cellH}x${stripSize.frames}`, {
           def: d,
           stance: SELECT_STANCES[d.id],
-          graphics: graphicsQuality(),
+          graphics: graphicsDetail(),
         }),
       );
       const cached = await getStrips(keys);
@@ -2479,8 +2486,19 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // (owner, 13/11/2026); asked again on any input if it was ever lost.
   if (fullscreenWanted) keepFullscreen();
   if (touchDevice) showHomeScreenHint();
-  const applyGraphics = (): void =>
-    setGraphicsQuality(resolveGraphics(settings.current.graphics, isLiteTier(readTierSignals(params))));
+  const applyGraphics = (): void => {
+    const lite = isLiteTier(readTierSignals(params));
+    const s = settings.current;
+    setGraphicsQuality(resolveGraphics(s.graphics, lite));
+    const detail = resolveDetail(s.graphics, s.graphicsCustom, lite, s.performanceMode);
+    setGraphicsDetail(detail);
+    // Texture: how sharp the whole picture is drawn, as a share of the screen's pixel ratio.
+    const resolution = clampPixelRatio(window.devicePixelRatio) * TEXTURE_SCALE[detail.texture];
+    if (Math.abs(app.renderer.resolution - resolution) > 0.01) {
+      app.renderer.resolution = resolution;
+      app.renderer.resize(app.screen.width, app.screen.height);
+    }
+  };
   applyGraphics();
   settings.onChange(() => {
     applyAudio();

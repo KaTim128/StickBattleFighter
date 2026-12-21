@@ -16,6 +16,7 @@ import type { MagixWorld } from '../abilities/magix-world';
 import type { StoneWorld } from '../abilities/stone-world';
 import type { WaterWorld } from '../abilities/water-world';
 import { arcPath } from '../rendering/arc-path';
+import { graphicsDetail } from '../rendering/graphics-quality';
 import { wipe } from '../rendering/graphics-wipe';
 import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
@@ -1393,7 +1394,11 @@ export class AbilityVfx {
   /** Where the search for a dead particle resumes: a scan from the start each time grew with every live particle (eight fighters casting at once). */
   private freeAt = 0;
 
+  /** Particles asked for so far, so Low can drop two of every three. */
+  private asked = 0;
+
   private free(): Particle | undefined {
+    if (graphicsDetail().particles === 'low' && ++this.asked % 3 !== 0) return undefined;
     const n = this.particles.length;
     for (let k = 0; k < n; k++) {
       const i = (this.freeAt + k) % n;

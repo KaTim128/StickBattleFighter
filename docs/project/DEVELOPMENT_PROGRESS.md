@@ -1815,3 +1815,6 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 - Screenshot cause reproduced: a carried car drew opaque over fighters beside the carrier. Fixed with `OcclusionFader.setCarried`. Sweeps also found a clash lock-up that moved fighters into solids: fixed in `scene-clash.ts` (`lockUpCentre`, `ClashHost.spotFree`). `PROTOCOL_VERSION` 83 to 84.
 - Open (brief overlaps, not fixed): Rampage v Titan Tokyo car 0.13 m; Crazella/Reson v Titan Office printer 0.20 m; Quarrion v Titan Ruined City platform up to 0.84 m for 1 to 3 frames from an unidentified instant displacement.
 - Tests: new `solid-penetration.test.ts` (4 cases), fader unit test. Removed the temporary trace test.
+
+### 21/12/2026: Graphics detail settings (TD-345)
+- Six per-category levels, Custom and Performance Mode wired to shadows, lighting, particles, Tokyo rain, canvas sharpness and ambient animation rate. Measured 139.6 vs 81.0 ms/frame (High vs Performance Mode, software WebGL). Not done: countdown-to-FIGHT lag investigation, preload and pooling.
