@@ -444,7 +444,7 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.3,
   },
-  criticalIntervention: {
+  xrayPrecision: {
     windup: {
       lean: deg(-12),
       head: deg(6),
@@ -3371,65 +3371,6 @@ export function kamawFlurryPose(
       wind: { lean: deg(-30), armFront: limb(150, 40), armBack: limb(20, 90) },
       windS: 0.12,
       hold: (b) => (b === 3 ? 0.4 : 0.22),
-    },
-    // Critical Intervention (Dr. Puncture, owner 21/12/2026): seven exact jabs from the crouched poke stance, near hand and far hand alternating, the body
-    // leaning further in each time; the last is a deep lunging thrust with the whole body behind two fingers.
-    criticalIntervention: {
-      blows: [
-        {
-          lean: deg(-26),
-          armFront: limb(86, 3),
-          armBack: limb(28, 110),
-          legFront: limb(32, -36),
-          legBack: limb(-16, -76),
-        },
-        {
-          lean: deg(-28),
-          armFront: limb(50, 100),
-          armBack: limb(88, 4),
-          legFront: limb(32, -36),
-          legBack: limb(-16, -76),
-        },
-        {
-          lean: deg(-30),
-          armFront: limb(88, 2),
-          armBack: limb(28, 110),
-          legFront: limb(34, -34),
-          legBack: limb(-16, -76),
-        },
-        {
-          lean: deg(-30),
-          armFront: limb(50, 100),
-          armBack: limb(90, 3),
-          legFront: limb(34, -34),
-          legBack: limb(-16, -76),
-        },
-        {
-          lean: deg(-32),
-          armFront: limb(88, 2),
-          armBack: limb(28, 110),
-          legFront: limb(36, -32),
-          legBack: limb(-18, -78),
-        },
-        {
-          lean: deg(-32),
-          armFront: limb(50, 100),
-          armBack: limb(90, 3),
-          legFront: limb(36, -32),
-          legBack: limb(-18, -78),
-        },
-        {
-          lean: deg(-44),
-          head: deg(14),
-          armFront: limb(88, 1),
-          armBack: limb(-36, 70),
-          legFront: limb(46, -26),
-          legBack: limb(-28, -60),
-        },
-      ],
-      wind: { lean: deg(-14), armFront: limb(100, 80), armBack: limb(36, 120) },
-      windS: 0.2,
-      hold: (b) => (b === 6 ? 0.5 : 0.2),
     },
     // Showstopper (Stacey): the whole attack is a cartwheel: arms up and legs split, the heels sweeping over (the body itself turns, see the scene's roll).
     showstopper: {

@@ -14,7 +14,7 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
 ## Batch 22/12/2026: Dr. Puncture lasting effects (brief sections 2 and 4)
-- Done: TD-360. Pending: X-Ray Precision; Nerve Strike and Pressure Point Combo (owner question).
+- Done: TD-360 and X-Ray Precision (TD-361, checked in a desktop browser). Pending: Nerve Strike and Pressure Point Combo (owner question).
 - Verified: scene tests. Not checked by eye or between two online players.
 - Owner check: published descriptions for Dead Arm and Needle Fan in the admin override the new text; clear them to show it.
 

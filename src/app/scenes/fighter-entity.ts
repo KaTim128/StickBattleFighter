@@ -97,6 +97,8 @@ export class FighterEntity {
   vanishAlpha = 1;
   /** A spectator's floor ring for a vanished fighter (drawn by the scene; null until first needed). */
   vanishRing: Graphics | null = null;
+  /** X-Ray Precision: the lit weak point drawn on this fighter. */
+  weakMark: Graphics | null = null;
   /** Mirror Act: this body is Magix wearing the opponent's shape; `original` is the magician it returns to. */
   mirror: { readonly original: FighterEntity } | null = null;
   /** The ability that started the buff: its cooldown (or the ultimate's recharge) waits until the buff ends. */
@@ -418,6 +420,8 @@ export class FighterEntity {
   detach(): void {
     this.vanishRing?.destroy();
     this.vanishRing = null;
+    this.weakMark?.destroy();
+    this.weakMark = null;
     this.view?.destroy();
     this.bars?.destroy();
     this.view = null;

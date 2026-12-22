@@ -1217,6 +1217,8 @@ export interface BuffDelivery {
    * +10 %, owner spec 5.5). It ends with the buff and never changes its timer.
    */
   readonly outgoingDamageFactor?: number;
+  /** X-Ray Precision: tap attacks from the side of the lit weak point do `1 + bonus` times the damage; the point moves every `shiftS`. */
+  readonly xray?: { readonly bonus: number; readonly arcRad: number; readonly shiftS: number };
   /** Multiplies the damage of the caster's abilities while it lasts (Death's Dominion). */
   readonly abilityDamageFactor?: number;
   /**

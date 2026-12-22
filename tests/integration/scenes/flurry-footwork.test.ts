@@ -42,10 +42,8 @@ describe('flurry footwork (owner, 22/12/2026)', () => {
     await initPhysics();
   });
 
-  for (const [player, slot] of [
-    ['kahrok', 'a4'],
-    ['puncture', 'ult'],
-  ] as const) {
+  // Dr. Puncture's ultimate was a flurry too until X-Ray Precision replaced it (owner, 22/12/2026).
+  for (const [player, slot] of [['kahrok', 'a4']] as const) {
     it(`${player}: the flurry runs in from a distance and connects`, async () => {
       const t = await setup(player, 4);
       t.me.caster!.fillMeter();

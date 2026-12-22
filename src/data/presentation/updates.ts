@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-puncture-xray',
+    date: '22/12/2026',
+    title: 'X-Ray Precision',
+    items: [
+      "Dr. Puncture's new ultimate shows the opponent's skeleton and lights one weak point at a time: tap from the lit side for much more damage.",
+    ],
+  },
+  {
     id: '2026-12-22-puncture-needles',
     date: '22/12/2026',
     title: 'Sharper needles for Dr. Puncture',
