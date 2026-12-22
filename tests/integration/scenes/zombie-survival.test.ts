@@ -7,6 +7,7 @@ import { RUINED_CITY } from '../../../src/data/arenas/ruined-city';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
+import { iso } from '../../../src/rendering/projection';
 
 const STEP = 1 / 60;
 
@@ -51,7 +52,7 @@ describe('Zombie Survival (real fight engine)', () => {
     }
     const first = zs[0]!;
     const p = scene.playerFighter;
-    expect(Math.hypot(first.x - p.x, first.y - p.y)).toBeGreaterThanOrEqual(9 - 0.01);
+    expect(Math.hypot(first.x - p.x, first.y - p.y)).toBeGreaterThanOrEqual(6 - 0.01); // nearer since the owner's refinement (22/12/2026)
     // They walk toward the player.
     const d0 = Math.hypot(first.x - p.x, first.y - p.y);
     run(3);
@@ -143,4 +144,40 @@ describe('Zombie Survival (real fight engine)', () => {
     expect(best, 'zombies never reached the deck').toBeLessThanOrEqual(3.5);
     scenes.clear();
   }, 60000);
+});
+
+describe('Zombie Survival refinement (owner, 22/12/2026)', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('a zombie never times out: it is still hunting long after the old twenty seconds', async () => {
+    const { scene, scenes, run, runUntil } = await setup('inferno');
+    runUntil(() => scene.summonStates.length >= 1, 10);
+    const name = scene.summonStates[0]!.name;
+    for (let i = 0; i < 45; i++) {
+      scene.playerFighter.combatant.reset();
+      run(1);
+    }
+    expect(scene.summonStates.map((z) => z.name)).toContain(name);
+    scenes.clear();
+  }, 60_000);
+
+  it('zombies arrive nearer than before, and move as soon as they appear', async () => {
+    const { scene, scenes, run, runUntil } = await setup('inferno', RUINED_CITY);
+    runUntil(() => scene.summonStates.length >= 1, 10);
+    const z = scene.summonStates[0]!;
+    const p = scene.playerFighter;
+    const from = { x: z.x, y: z.y };
+    const gap = Math.hypot(z.x - p.x, z.y - p.y);
+    expect(gap).toBeGreaterThanOrEqual(6 - 0.01);
+    // Out of sight: outside the 1280x720 view the camera has on the player.
+    const cam = scene.cameraState!;
+    const at = iso(z.x, z.y, 0.8);
+    expect(Math.abs(at.x - cam.x) > 640 / cam.scale || Math.abs(at.y - cam.y) > 360 / cam.scale).toBe(true);
+    run(0.5);
+    const now = scene.summonStates.find((s) => s.name === z.name)!;
+    expect(Math.hypot(now.x - from.x, now.y - from.y)).toBeGreaterThan(0.2);
+    scenes.clear();
+  }, 60_000);
 });

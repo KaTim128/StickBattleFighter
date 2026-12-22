@@ -66,7 +66,7 @@ import { blendPose, type Pose } from '../../animation/skeleton';
 import { addArenaColliders } from '../../arenas/arena-colliders';
 import { CameraShake } from '../../camera/camera-shake';
 import { fitRectToView } from '../../camera/fit-view';
-import { type CameraView, FollowCamera } from '../../camera/follow-camera';
+import { type CameraView, cameraScale, FollowCamera } from '../../camera/follow-camera';
 import { DEFAULT_FRAMING, TOUCH_FRAMING } from '../../camera/framing';
 import { ParkourCamera } from '../../camera/parkour-camera';
 import { finalAttackSpeed, finalMaxSpeedMps, finalMeleeDamageFactor, finalPower } from '../../characters/final-stats';
@@ -731,6 +731,7 @@ export class FightArenaScene implements ArenaScene {
             isFree: (at, r) => (this.physics?.isFree(at, r) ?? false) && this.onFloor(at, r),
             arenaSize: () => ({ w: this.arena.widthM, h: this.arena.heightM }),
             random: () => this.rng(),
+            onScreen: (at) => this.onScreen(at),
             secondWind: () => this.secondWind(),
           },
           cast.horde.scale,
@@ -1710,6 +1711,16 @@ export class FightArenaScene implements ArenaScene {
     if (!w) return null;
     const p = iso(x, y, z);
     return { x: w.position.x + p.x * w.scale.x, y: w.position.y + p.y * w.scale.y };
+  }
+
+  /** Whether a floor spot is inside the camera's view (with a metre to spare, so nothing appears half on the edge). */
+  private onScreen(at: { x: number; y: number }): boolean {
+    const camera = this.camera;
+    if (!camera) return false;
+    const { width, height } = this.viewport();
+    const scale = cameraScale(width, height, camera.shortSideM);
+    const p = iso(at.x, at.y, 0.8);
+    return Math.abs(p.x - camera.x) < width / scale / 2 + 1 && Math.abs(p.y - camera.y) < height / scale / 2 + 1;
   }
 
   /** The whole arena (walls and the tallest props included) in view units: camera limits and overview. */

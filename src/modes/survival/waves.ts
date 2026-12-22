@@ -39,13 +39,27 @@ export interface HordeTuning {
   readonly power: number;
   /** Share of the player's maximum health the second wind restores after a wave. */
   readonly secondWind: number;
+  /** How hard the zombies are to stagger (owner, 22/12/2026); absent: as any fighter. */
+  readonly control?: {
+    /** Share of a stun or flinch's length they suffer. */
+    readonly stunTaken: number;
+    /** Share of a blow's push they are moved. */
+    readonly knockbackTaken: number;
+    /** Seconds after a knockdown before another can floor them. */
+    readonly knockdownGapS: number;
+  };
 }
 
 export const HORDE_TUNING: Readonly<Record<string, HordeTuning>> = {
   easy: { hp: 1, power: 1, secondWind: 0.3 },
   normal: { hp: 1, power: 1, secondWind: 0.3 },
   hard: { hp: 1.35, power: 1.2, secondWind: 0.18 },
-  expert: { hp: 1.8, power: 1.45, secondWind: 0.08 },
+  expert: {
+    hp: 1.8,
+    power: 1.45,
+    secondWind: 0.08,
+    control: { stunTaken: 0.35, knockbackTaken: 0.4, knockdownGapS: 6 },
+  },
 };
 
 export const DEFAULT_HORDE_TUNING: HordeTuning = HORDE_TUNING.normal!;

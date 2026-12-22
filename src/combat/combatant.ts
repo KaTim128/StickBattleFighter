@@ -33,6 +33,8 @@ export interface CombatStats {
   readonly hitStunResistance?: number;
   /** False: a well-timed block is only a block, never a parry (character capability). */
   readonly canParry?: boolean;
+  /** Hard to stagger but not immune: its stuns and flinches are shortened, and it cannot be floored again within the gap. */
+  readonly steady?: { readonly stunTaken: number; readonly knockdownGapS: number };
   /** Body weight: heavier fighters recover from a dodge more slowly (owner, 11/11/2026). */
   readonly massKg?: number;
 }
@@ -207,6 +209,8 @@ export class Combatant {
   private guardAgeS = 0;
   private stunS = 0;
   private knockdownS = 0;
+  /** Time left before a `steady` fighter can be floored again. */
+  private steadyS = 0;
   /** Overtime (tournament T1): nothing heals while this is set. */
   healingLocked = false;
   private getUpS = 0;
@@ -448,7 +452,7 @@ export class Combatant {
   /** Stun this fighter (e.g. its attack was parried). */
   stun(seconds: number): void {
     this.guardUp = false;
-    this.stunS = Math.max(this.stunS, seconds * (this.bossGuard?.stunTaken ?? 1));
+    this.stunS = Math.max(this.stunS, seconds * (this.bossGuard?.stunTaken ?? this.stats.steady?.stunTaken ?? 1));
   }
 
   /** A boss's heavy blow hit nobody: it is left open this long (a plain stun, not shortened by its stun resistance). */
@@ -538,13 +542,17 @@ export class Combatant {
       // fall going or restart the get-up (B6).
     } else if (hit.heavy && this.knockdownImmune) {
       this.shrugS = SHRUG_S; // refuses to fall: no knockdown, no stun, just the recovery shrug
-    } else if (hit.heavy) {
+    } else if (hit.heavy && this.steadyS <= 0) {
+      this.steadyS = this.stats.steady?.knockdownGapS ?? 0;
       if (this.knockdownS === 0) {
         this.downS = 0; // a fresh fall (a hit while already down keeps the fall going)
         this.downFacing = hit.fallFacing ?? (hit.fromFront ? 'up' : 'down');
       }
       this.knockdownS = DEFENCE.heavyKnockdownS;
-    } else this.stunS = Math.max(this.stunS, DEFENCE.lightStunS * (1 - (this.stats.hitStunResistance ?? 0)));
+    } else {
+      const shortened = (1 - (this.stats.hitStunResistance ?? 0)) * (this.stats.steady?.stunTaken ?? 1);
+      this.stunS = Math.max(this.stunS, DEFENCE.lightStunS * shortened);
+    }
     return { outcome: crit ? 'crit' : 'hit', damage, knockbackScale: kbKeep, attackerStunS: 0 };
   }
 
@@ -952,6 +960,7 @@ export class Combatant {
     if (this.guardUp) this.guardAgeS += dtS;
     this.stunS = Math.max(0, this.stunS - dtS);
     this.shrugS = Math.max(0, this.shrugS - dtS);
+    this.steadyS = Math.max(0, this.steadyS - dtS);
     if (this.knockdownS > 0) {
       this.downS += dtS;
       this.knockdownS = Math.max(0, this.knockdownS - dtS);
@@ -1034,6 +1043,7 @@ export class Combatant {
     this.guardUp = false;
     this.stunS = 0;
     this.knockdownS = 0;
+    this.steadyS = 0;
     this.getUpS = 0;
     this.downS = 0;
     this.invulnS = DEFENCE.getUpInvulnS;

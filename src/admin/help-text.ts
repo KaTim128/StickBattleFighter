@@ -27,8 +27,6 @@ const FIXED: Readonly<Record<string, string>> = {
   'motion.damping': 'How quickly the swinging of soft parts settles down. A higher number stops the wobble sooner.',
   'motion.intensity':
     'How strongly soft parts react to movement. 0 means they stay still, 1 is as designed, 2 is exaggerated.',
-  'zombies.lifeS':
-    'How many seconds each zombie lasts in Zombie Survival before it falls apart on its own. Longer makes the waves harder; shorter makes them easier.',
   'throwing.reachM':
     'How far away (in metres) a fighter can grab an object. A bigger number makes picking things up easier.',
   'throwing.dropHoldS':

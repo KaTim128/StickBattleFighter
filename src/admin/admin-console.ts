@@ -892,7 +892,7 @@ export class AdminConsole {
     } else if (cat === 'modes') {
       if (v === 'menu') this.buttonsPane();
       else if (v === 'rules') {
-        this.settingsView('modes-rules', 'modes', (id) => id.startsWith('tournament.') || id.startsWith('zombies.'));
+        this.settingsView('modes-rules', 'modes', (id) => id.startsWith('tournament.'));
         this.tournamentReset();
       } else if (v === 'text') this.settingsView('modes-text', 'modes', (id) => id.startsWith('buttons.'));
       else this.settingsView('modes-switches', 'modes', (id) => id.startsWith('modes.'));

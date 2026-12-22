@@ -2684,3 +2684,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: the owner's refinement brief sections 6 and 7. Found on the way: published settings run Goliath's barrage for 6 s while its blows are scheduled over 8 s, so its heavy last blow never happened.
 - Decision: `FlurryHit.finisher` grows the last blow by the earlier blows that landed; the finisher is timed from the end of the flurry's set duration, not the blows' clock. Payback multiplier is `1 + tally / average tap` (no minimum, no ceiling), shown as `PAYBACK +N`. Berserker Awakening damage tiers 10/20/30/40/50%; attack speed unchanged; separate caps.
 - Trade-offs: with no ceiling, a big tally makes multi-hit payback very strong; it is bounded by the health he can lose during the 3 s stand. Protocol 93.
+
+## TD-359: Zombie Survival pressure (22/12/2026) — ACCEPTED
+
+- Context: the owner's refinement brief section 5. Supersedes the owner's 10/12/2026 zombie lifetime for Survival hunters; Gutrot's raised zombies keep their own times.
+- Decision: hunters have no lifetime, so `ZOMBIE_RULES` and the `zombies.lifeS` setting are removed (a published value for it is ignored). Spawns pick the nearest free spot outside the camera view, at least 6 m off; where all is visible, the farthest. Expert adds `HordeTuning.control`: shorter stuns, less push, a gap between knockdowns (`CombatStats.steady`).

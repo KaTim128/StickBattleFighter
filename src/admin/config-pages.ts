@@ -47,7 +47,7 @@ export const CONFIG_PAGES: readonly ConfigPage[] = [
     label: 'Match Rules',
     blurb:
       'How long a match lasts, what happens in overtime, and how long zombies live, and the Boss Battle size, health, speed and cooldowns.',
-    has: idStarts('tournament.', 'zombies.', 'boss.', 'scoreboard.'),
+    has: idStarts('tournament.', 'boss.', 'scoreboard.'),
   },
   {
     id: 'objects',

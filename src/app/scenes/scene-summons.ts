@@ -1,7 +1,6 @@
 import type { AbilityPayload, SummonSpec } from '../../abilities/ability-def';
 import type { FighterDef } from '../../data/fighters/fighter-def';
 import { FINISHER_DELAY_S, FINISHER_MAX_S, FINISHER_MIN_S, finisherFor } from '../../data/finishers/finishers';
-import { ZOMBIE_RULES } from '../../data/modes/zombie-rules';
 import { FighterEntity } from './fighter-entity';
 
 type Vec2 = { x: number; y: number };
@@ -132,7 +131,7 @@ export class SceneSummons {
   }
 
   /**
-   * A hunting zombie of Zombie Survival (owner, 09/12/2026): a real fighter of `owner`'s team set down at `spot` that stays until it is knocked out or its own lifetime (`ZOMBIE_RULES.lifeS`) runs out. It runs on the same
+   * A hunting zombie of Zombie Survival (owner, 09/12/2026): a real fighter of `owner`'s team set down at `spot` that stays until it is knocked out (owner, 22/12/2026: no lifetime on any difficulty). It runs on the same
    * shared engine as every minion, and goes for the nearest enemy anywhere on the map.
    */
   spawnHunter(
@@ -145,7 +144,7 @@ export class SceneSummons {
     const def = tune ? tune(plain) : plain;
     const f = new FighterEntity(`zombie-${++this.made}`, def, spot, false);
     f.team = owner.team;
-    f.summon = { owner, leftS: ZOMBIE_RULES.lifeS!, persistent: true, hunt: true, fuseS: null, burst: false };
+    f.summon = { owner, leftS: null, persistent: true, hunt: true, fuseS: null, burst: false };
     this.host.attach(f);
     this.list.push(f);
     this.host.risen(f);

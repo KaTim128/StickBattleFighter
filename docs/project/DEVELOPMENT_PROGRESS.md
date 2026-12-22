@@ -13,6 +13,9 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: Zombie Survival pressure (brief section 5)
+- Done: TD-359. Verified: scene and unit tests. Not checked on a phone screen or by playing a full run.
+
 ## Batch 22/12/2026: Goliath and Behemoth (brief sections 6-7)
 - Done: growing barrage finisher, additive payback, Awakening 50% damage (TD-358, protocol 93). Fixed: with the published 6 s barrage the finisher never landed.
 - Verified: scene and unit tests. Finisher size not checked by eye; balance with no payback ceiling not probed.

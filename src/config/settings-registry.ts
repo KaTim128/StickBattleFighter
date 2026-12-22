@@ -17,7 +17,6 @@ import {
 import { BOSS_OVERRIDES, BOSS_RULES, BOSS_TRAIT_OVERRIDES, BOSS_TRAITS } from '../data/modes/boss-rules';
 import { MODE_ENABLED } from '../data/modes/mode-flags';
 import { TOURNAMENT_RULES } from '../data/modes/tournament-rules';
-import { ZOMBIE_RULES } from '../data/modes/zombie-rules';
 import { PROP_KINDS } from '../data/objects/props';
 import {
   THROW_CATEGORIES,
@@ -404,7 +403,6 @@ export const SETTINGS: readonly SettingDef[] = [
     2,
     0.05,
   ),
-  def('zombies.lifeS', 'Zombies', 'Zombie lifetime in Zombie Survival (s)', ZOMBIE_RULES, 'lifeS', 5, 120, 1),
   def('clash.cooldownS', 'Punch Clash', 'Pause between clashes (s)', CLASH, 'cooldownS', 0, 120, 1),
   def('clash.mashS', 'Punch Clash', 'Button-mashing time (s)', CLASH, 'mashS', 2, 10, 0.5),
   ...clashModelSettings(),

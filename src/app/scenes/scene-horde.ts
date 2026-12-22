@@ -18,20 +18,33 @@ export interface HordeHost {
   isFree(at: Vec2, radiusM: number): boolean;
   arenaSize(): { w: number; h: number };
   random(): number;
+  /** Whether a spot is inside what the player can see. */
+  onScreen(at: Vec2): boolean;
   /** The player was healed by the second wind between waves. */
   secondWind(): void;
 }
 
-/** Zombies appear at least this far from the player, so a wave never starts in their face. */
-export const SPAWN_MIN_M = 9;
+/** Zombies never appear closer to the player than this, even out of sight. */
+export const SPAWN_MIN_M = 6;
 /** Health the player gets back when a wave is cleared (a share of the maximum). */
 export const SECOND_WIND = 0.3;
 /** A zombie of this Difficulty: more health and a harder hit (Normal and below are unchanged). */
 export function tuneZombie(def: FighterDef, t: HordeTuning): FighterDef {
-  if (t.hp === 1 && t.power === 1) return def;
+  const c = t.control;
+  if (t.hp === 1 && t.power === 1 && !c) return def;
   return {
     ...def,
-    stats: { ...def.stats, maxHp: Math.round(def.stats.maxHp * t.hp), power: def.stats.power * t.power },
+    stats: {
+      ...def.stats,
+      maxHp: Math.round(def.stats.maxHp * t.hp),
+      power: def.stats.power * t.power,
+      ...(c
+        ? {
+            knockbackResistance: 1 - (1 - def.stats.knockbackResistance) * c.knockbackTaken,
+            steady: { stunTaken: c.stunTaken, knockdownGapS: c.knockdownGapS },
+          }
+        : {}),
+    },
   };
 }
 
@@ -79,12 +92,15 @@ export class SceneHorde {
     return this.zombies.filter((z) => !z.combatant.isKo).length;
   }
 
-  /** A free spot far from the player, near the edge of the arena when it can (that is where zombies shamble in from). */
+  /**
+   * A free spot just out of the player's sight and as near as that allows (owner, 22/12/2026), so zombies arrive quickly without popping up in view.
+   * Where the whole arena is visible, the farthest free spot.
+   */
   private spawnSpot(radiusM: number): Vec2 | null {
     const { w, h } = this.host.arenaSize();
     const p = this.host.player;
     let best: { at: Vec2; score: number } | null = null;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 60; i++) {
       const at = {
         x: radiusM + this.host.random() * (w - 2 * radiusM),
         y: radiusM + this.host.random() * (h - 2 * radiusM),
@@ -92,9 +108,8 @@ export class SceneHorde {
       if (!this.host.isFree(at, radiusM)) continue;
       const d = Math.hypot(at.x - p.x, at.y - p.y);
       if (d < SPAWN_MIN_M) continue;
-      const edge = Math.min(at.x, w - at.x, at.y, h - at.y);
       const crowded = this.zombies.some((z) => !z.combatant.isKo && Math.hypot(z.x - at.x, z.y - at.y) < 1.2);
-      const score = (crowded ? -50 : 0) - edge + d * 0.2;
+      const score = (this.host.onScreen(at) ? -100 + d : -d) - (crowded ? 50 : 0);
       if (!best || score > best.score) best = { at, score };
     }
     return best?.at ?? null;
@@ -106,8 +121,6 @@ export class SceneHorde {
     for (const z of this.zombies) {
       if (z.combatant.isKo && !this.counted.has(z)) {
         this.counted.add(z);
-        // One that ran out its time crumbled by itself: it is gone, not put down.
-        if (z.summon && z.summon.leftS !== null && z.summon.leftS <= 0) continue;
         d.onKill();
       }
     }

@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-zombie-pressure',
+    date: '22/12/2026',
+    title: 'Zombies close in',
+    items: [
+      'Zombie Survival: zombies arrive much nearer, just out of view, and no longer crumble after a time limit.',
+      'On Expert they are far harder to stun or push, and one that has been floored cannot be floored again for a few seconds.',
+    ],
+  },
+  {
     id: '2026-12-22-titan-barrage-behemoth',
     date: '22/12/2026',
     title: 'Goliath and Bohemeth: bigger finishes',
