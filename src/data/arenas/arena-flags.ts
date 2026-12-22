@@ -10,6 +10,7 @@ export const ARENA_SHOWN: Record<string, number> = {
   house: 1,
   'tokyo-streets': 1,
   'ruined-city': 1,
+  'chain-cage': 1,
 };
 
 /** The names the admin panel shows for each arena's switch. */
@@ -20,4 +21,5 @@ export const ARENA_LABELS: Readonly<Record<string, string>> = {
   house: 'The House',
   'tokyo-streets': 'Tokyo Streets',
   'ruined-city': 'Ruined City',
+  'chain-cage': 'Chain Cage',
 };

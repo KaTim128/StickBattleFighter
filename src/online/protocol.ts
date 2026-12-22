@@ -10,7 +10,7 @@ export const ROOM_CODE_LENGTH = 5;
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const MAX_NAME_LENGTH = 10;
 /** Arenas an online match can use (never the training yard or the Hide and Seek house). */
-export const ONLINE_ARENAS = ['colosseum', 'office', 'house', 'tokyo-streets'] as const;
+export const ONLINE_ARENAS = ['colosseum', 'office', 'house', 'tokyo-streets', 'chain-cage'] as const;
 export type OnlineArena = (typeof ONLINE_ARENAS)[number];
 
 /** The modes a room can host (owner, 03/12/2026: Phase 2 adds 2 vs 2; Tag Team comes later). */

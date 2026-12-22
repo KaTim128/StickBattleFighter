@@ -139,6 +139,7 @@ import { PARKOUR_MOVEMENT, stepJumpBuffer } from '../../physics/parkour-movement
 import { PhysicsWorld } from '../../physics/physics-world';
 import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
 import { tiltedPoint } from '../../rendering/body-anchor';
+import { CAGE_MARGIN_M } from '../../rendering/cage-view';
 import { DebrisView } from '../../rendering/debris-view';
 import { wipe } from '../../rendering/graphics-wipe';
 import { OcclusionFader } from '../../rendering/occlusion-fader';
@@ -1730,7 +1731,9 @@ export class FightArenaScene implements ArenaScene {
   private viewBounds(): { minX: number; minY: number; maxX: number; maxY: number } {
     const t = this.arena.wallThicknessM;
     const tall = Math.max(2.4, tallestPropM(this.arena.props));
-    return isoBounds(-t, -t, this.arena.widthM + t, this.arena.heightM + t, 0, tall);
+    // A cage arena shows its hall and spectators too.
+    const margin = this.arena.look.cage ? CAGE_MARGIN_M : t;
+    return isoBounds(-margin, -margin, this.arena.widthM + margin, this.arena.heightM + margin, 0, tall);
   }
 
   async load(): Promise<void> {
@@ -5698,7 +5701,8 @@ export class FightArenaScene implements ArenaScene {
     let scale = cam.scale * shake.zoom;
     let cx = cam.x + shake.offsetX;
     let cy = cam.y + shake.offsetY;
-    if (this.overview) {
+    // The Chain Cage is small enough to be framed whole, spectators and all, from start to finish.
+    if (this.overview || (this.arena.look.cage && !focus)) {
       const b = this.viewBounds();
       const fit = fitRectToView(b.maxX - b.minX, b.maxY - b.minY, width, height, 8);
       scale = fit.scale;

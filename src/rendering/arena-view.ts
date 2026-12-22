@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { fromBoxFrame } from '../core/oriented-rect';
 import type { ArenaLayout, DoorSpec, FloorMark, Rect } from '../data/arenas/arena-layout';
 import { kindOf } from '../data/objects/props';
+import { buildCage } from './cage-view';
 import { buildColosseum } from './colosseum-view';
 import { DoorView } from './door-view';
 import { graphicsDetail, LOW_ANIMATION_STEP_S } from './graphics-quality';
@@ -348,6 +349,9 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   const ruined = look.ruinedCity ? buildRuinedCity(arena) : null;
   if (ruined) world.addChildAt(ruined.backdrop, 0);
 
+  const cage = look.cage ? buildCage(arena) : null;
+  if (cage) world.addChildAt(cage.back, 0);
+
   // The base floor (skipped when a floor zone already covers the whole room: no double overdraw).
   const covered = (arena.floorZones ?? []).some((z) => !z.polygon && z.x0 <= 0 && z.y0 <= 0 && z.x1 >= w && z.y1 >= h);
   // (The Colosseum's sandy ground reaches right under its wall, so the dark square box floor would only show as dark corners.)
@@ -431,6 +435,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   const colosseum = arena.round ? buildColosseum(arena.round) : null;
   if (colosseum) floorLayer.addChild(colosseum.floor);
 
+  if (cage) floorLayer.addChild(cage.floor);
   if (tokyo) floorLayer.addChild(tokyo.floor);
   if (ruined) {
     floorLayer.addChild(ruined.floor);
@@ -443,10 +448,12 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   // Outer walls: the two at the back (north, west) stand tall with windows; the two in front are
   // cut down to a low ledge so they never hide the fight.
   const walls = new Graphics();
+  // The Colosseum and the Chain Cage bring their own boundary.
+  const boxed = !arena.round && !cage;
   // A cut-away arena has one low height all round and no windows; every other arena keeps the tall back walls.
   const backM = look.cutawayM ?? BACK_WALL_M;
   const cutaway = look.cutawayM !== undefined;
-  if (!arena.round) {
+  if (boxed) {
     withMaterial('stone', () =>
       isoBlock(walls, -t, -t, w + t, 0, 0, backM, { colour: look.wall, top: look.wallEdge, edge: 0.4 }),
     );
@@ -469,7 +476,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     }
   }
   // Floor-to-ceiling glass on the back walls: slim white frames, a faint sunset tint and a reflection, over solid cream wall between panes.
-  if (arena.glass && !arena.round) {
+  if (arena.glass && boxed) {
     const top = arena.glass.heightM;
     const rail = 0xf3efe8;
     const drawWall = (
@@ -517,7 +524,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   }
   world.addChild(walls);
   const front = new Graphics();
-  if (!arena.round) {
+  if (boxed) {
     withMaterial('stone', () =>
       isoBlock(front, -t, h, w + t, h + t, 0, FRONT_LEDGE_M, { colour: look.wall, top: look.wallEdge, edge: 0.4 }),
     );
@@ -531,7 +538,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   world.addChildAt(backRise, world.getChildIndex(walls) + 1);
   const frontRise = new Graphics();
   const wallLook = { colour: look.wall, top: look.wallEdge, edge: 0.4 };
-  if (!arena.round && cutaway && arena.glass) {
+  if (boxed && cutaway && arena.glass) {
     // Glass over the low front rim (owner, 02/12/2026): the south and east outer walls rise to the height of the back walls in clear glass, so the house
     // reads as one enclosed building; faint enough that nothing behind it is hidden, with slim white frames like the back walls' glass.
     const top = arena.glass.heightM;
@@ -574,7 +581,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     isoBlock(frontRise, -t, south - half, east + half, south + half, top - BAND_M, top + 0.04, band);
     isoBlock(frontRise, east - half, -t, east + half, south - half, top - BAND_M, top + 0.04, band);
   }
-  if (!arena.round && !cutaway) {
+  if (boxed && !cutaway) {
     withMaterial('stone', () => isoBlock(backRise, -t, -t, w + t, 0, BACK_WALL_M, TALL_WALL_M, wallLook));
     withMaterial('stone', () => isoBlock(backRise, -t, 0, 0, h + t, BACK_WALL_M, TALL_WALL_M, wallLook));
     const glass = { colour: look.wall, top: look.wallEdge, edge: 0.6, alpha: FRONT_RISE_ALPHA };
@@ -595,6 +602,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   world.addChild(actors.container);
   world.addChild(front); // the low front ledges draw over everything standing inside the room
   if (colosseum) world.addChild(colosseum.front);
+  if (cage) world.addChild(cage.front);
   world.addChild(frontRise);
   if (tokyo) world.addChild(tokyo.rain); // the rain falls over everything in the street
   const props = new Map<number, Container>();

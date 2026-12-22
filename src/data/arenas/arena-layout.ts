@@ -60,6 +60,11 @@ export interface ArenaLayout {
      * with faded paint and grass through every crack. Drawn by `src/rendering/ruined-city-view.ts`; purely visual.
      */
     readonly ruinedCity?: boolean;
+    /**
+     * A chain-link cage in an underground hall with spectators (the Chain Cage, owner, 22/12/2026): it replaces the outer walls, and the camera frames
+     * the whole cage. Drawn by `src/rendering/cage-view.ts`; purely visual.
+     */
+    readonly cage?: boolean;
   };
   /**
    * Full-height glass on the back (north and west) outer walls: floor-to-ceiling panes in slim frames over the low rim, with solid cream

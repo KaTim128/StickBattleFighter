@@ -246,7 +246,42 @@ const RUINED_DAY: AmbienceDef = {
   ],
 };
 
+/** The Chain Cage (owner, 22/12/2026): a concrete hall below ground, a low hum of lamps, pipes knocking and a restless murmur round the cage. */
+const UNDERGROUND_HALL: AmbienceDef = {
+  id: 'underground-hall',
+  title: 'Underground fight hall',
+  level: 0.85,
+  reverb: { seconds: 3, wet: 0.4 },
+  beds: [
+    {
+      kind: 'noise',
+      colour: 'brown',
+      filter: 'lowpass',
+      freqHz: 260,
+      gain: 0.28,
+      swell: { everyS: [8, 15], depth: 0.3 },
+    },
+    {
+      kind: 'noise',
+      colour: 'pink',
+      filter: 'bandpass',
+      freqHz: 520,
+      q: 0.7,
+      gain: 0.09,
+      swell: { everyS: [3, 7], depth: 0.6 },
+    },
+    { kind: 'hum', freqsHz: [50, 100], gain: 0.025 },
+  ],
+  events: [
+    { id: 'knock', everyS: [9, 22], gain: 0.4 },
+    { id: 'thump', everyS: [8, 20], gain: 0.6 },
+    { id: 'creak', everyS: [16, 34], gain: 0.4 },
+    { id: 'flicker', everyS: [18, 40], gain: 0.2 },
+  ],
+};
+
 export const AMBIENCES: Readonly<Record<string, AmbienceDef>> = {
+  [UNDERGROUND_HALL.id]: UNDERGROUND_HALL,
   [TOKYO_RAIN.id]: TOKYO_RAIN,
   [OFFICE_EMPTY.id]: OFFICE_EMPTY,
   [HOUSE_NIGHT.id]: HOUSE_NIGHT,

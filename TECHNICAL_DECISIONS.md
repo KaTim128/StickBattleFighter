@@ -2707,3 +2707,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: owner brief sections 9 to 11; One Cut replaces Iaido Strike.
 - Decision: a `dash` with `finishSlash` (1.0 s wind-up, up to 1.8 m, then one cut of 2.4 m reach and 0.9 m radius, 130 damage, stops short of the first enemy, no bleed). The katana is drawn sheathed whenever the wearer has been at rest for 0.9 s (`StickmanView.sheathed`), placed by arm IK so it works with every pose. Select-screen stance unchanged. Protocol 96.
 - Numbers are the implementer's choice; the owner can tune them in the admin.
+
+## TD-363: Chain Cage arena (22/12/2026) — ACCEPTED
+
+- Context: owner brief section 13.
+- Decision: a 16 by 16 m arena with no props; `look.cage` swaps the outer walls for `src/rendering/cage-view.ts` (static shapes: hall, lamps, pipes, spectators, chain-link sides, the near two far fainter) and makes the camera frame the whole cage, except during a Punch Clash. Offered solo and online; starts mirrored, 12 m apart. Protocol 97.
+- Trade-off: the fixed whole-cage view makes fighters small on a phone.

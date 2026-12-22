@@ -13,6 +13,9 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: Chain Cage arena (brief section 13)
+- Done: TD-363. Checked in a desktop browser and an emulated 805x360 phone; 2v2 and 4v4 not checked by eye.
+
 ## Batch 22/12/2026: Kenshiro sheathed stance and One Cut (brief sections 9-11)
 - Done: TD-362. Checked in a desktop browser facing one way; other facing and phone not checked by eye.
 - Owner check: the published Iaido description for slot 1 in the admin now sits on One Cut; clear it.

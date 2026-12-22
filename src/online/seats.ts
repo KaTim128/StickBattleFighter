@@ -96,6 +96,19 @@ const ONLINE_STARTS: Readonly<Record<string, { duel: readonly [Pos, Pos]; squad:
       { x: 36, y: 14.2 },
     ],
   },
+  // The square cage: the sides face each other across its middle.
+  'chain-cage': {
+    duel: [
+      { x: 2, y: 8 },
+      { x: 14, y: 8 },
+    ],
+    squad: [
+      { x: 2, y: 6.8 },
+      { x: 2, y: 9.2 },
+      { x: 14, y: 6.8 },
+      { x: 14, y: 9.2 },
+    ],
+  },
   // The open floor of the living room.
   house: {
     duel: [

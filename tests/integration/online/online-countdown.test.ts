@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FIGHT_INTRO, FightArenaScene, WARMUP_RADIUS_M } from '../../../src/app/scenes/fight-arena-scene';
 import { HOUSE_FIGHT } from '../../../src/arenas/house-fight';
 import { SceneManager } from '../../../src/core/scene';
+import { CHAIN_CAGE } from '../../../src/data/arenas/chain-cage';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { OFFICE } from '../../../src/data/arenas/office';
 import { TOKYO_STREETS } from '../../../src/data/arenas/tokyo-streets';
@@ -27,7 +28,13 @@ const frame = (seq: number, over: Partial<InputFrame> = {}): InputFrame => ({
   press: [],
   ...over,
 });
-const LAYOUTS = { colosseum: COLOSSEUM, office: OFFICE, house: HOUSE_FIGHT, 'tokyo-streets': TOKYO_STREETS } as const;
+const LAYOUTS = {
+  colosseum: COLOSSEUM,
+  office: OFFICE,
+  house: HOUSE_FIGHT,
+  'tokyo-streets': TOKYO_STREETS,
+  'chain-cage': CHAIN_CAGE,
+} as const;
 
 const sceneOf = (sim: FightSim): FightArenaScene => (sim as unknown as { scene: FightArenaScene }).scene;
 

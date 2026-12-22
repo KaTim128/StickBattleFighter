@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-chain-cage',
+    date: '22/12/2026',
+    title: 'New arena: Chain Cage',
+    items: [
+      'A small square cage in an underground hall, with a crowd behind the fence. Nowhere to run, solo and online.',
+    ],
+  },
+  {
     id: '2026-12-22-one-cut',
     date: '22/12/2026',
     title: 'Kenshiro: One Cut',

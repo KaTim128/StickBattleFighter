@@ -44,6 +44,7 @@ import { GameLoop } from '../core/game-loop';
 import { SceneManager } from '../core/scene';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES, difficultyFor, WATCHED_AI_DIFFICULTY } from '../data/ai/difficulty';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
+import { CHAIN_CAGE } from '../data/arenas/chain-cage';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { GREYBOX_COLOURS } from '../data/arenas/greybox-arena';
 import { OFFICE } from '../data/arenas/office';
@@ -306,6 +307,7 @@ const MENU_ARENAS = [
   { id: 'house', name: 'The House' },
   { id: 'tokyo-streets', name: 'Tokyo Streets' },
   { id: 'ruined-city', name: 'Ruined City' },
+  { id: 'chain-cage', name: 'Chain Cage' },
 ] as const;
 
 /** Playable fighters for the main menu: every built-in fighter made from a template. */
@@ -561,7 +563,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
                         ? TOKYO_STREETS
                         : sceneName === 'ruined-city'
                           ? RUINED_CITY
-                          : OFFICE,
+                          : sceneName === 'chain-cage'
+                            ? CHAIN_CAGE
+                            : OFFICE,
               params.get('playerAt'),
               params.get('dummyAt'),
             ),
@@ -1689,7 +1693,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // picture cache first, starting while the player is on fighter select (owner, 20/12/2026: faster selection screens; `ArenaPictures`).
   const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
   const arenaPictures = new ArenaPictures<ArenaLayout>(
-    [COLOSSEUM, OFFICE, TUTORIAL_ZONE, HOUSE_FIGHT, TOKYO_STREETS, RUINED_CITY],
+    [COLOSSEUM, OFFICE, TUTORIAL_ZONE, HOUSE_FIGHT, TOKYO_STREETS, RUINED_CITY, CHAIN_CAGE],
     {
       // The cards are keyed by the menu's arena ids; the Training Yard's layout is the Tutorial Zone.
       idOf: (layout) => (layout === TUTORIAL_ZONE ? 'training-yard' : layout.id),

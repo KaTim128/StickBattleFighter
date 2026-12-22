@@ -6,6 +6,7 @@ import { useLocalConfig } from '../characters/overrides';
 import { applyPublishedSettings, publishedLibrary } from '../config/published-library';
 import { SceneManager } from '../core/scene';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
+import { CHAIN_CAGE } from '../data/arenas/chain-cage';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { OFFICE } from '../data/arenas/office';
 import { TOKYO_STREETS } from '../data/arenas/tokyo-streets';
@@ -71,6 +72,7 @@ const LAYOUTS: Readonly<Record<OnlineArena, ArenaLayout>> = {
   office: OFFICE,
   house: HOUSE_FIGHT,
   'tokyo-streets': TOKYO_STREETS,
+  'chain-cage': CHAIN_CAGE,
 };
 
 export class FightSim {
