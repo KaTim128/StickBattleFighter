@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import type { Beam, Projectile } from '../abilities/ability-world';
-import { iso } from '../rendering/projection';
+import { iso, isoAngle } from '../rendering/projection';
 
 type Point = { x: number; y: number };
 type Project = (x: number, y: number, z?: number) => Point;
@@ -414,7 +414,7 @@ function drawPylonLine(f: Graphics, g: Graphics, v: PylonView, t: number): void 
 export function gearProjectile(g: Graphics, P: Project, p: Projectile, t: number): boolean {
   const id = p.def.vfx;
   const c = P(p.x, p.y, p.z ?? 1.05);
-  const dir = Math.atan2(p.dir.y, p.dir.x);
+  const dir = isoAngle(p.dir);
   if (id === 'repulse-blaster') {
     const big = p.heavy === true;
     const r = (p.def.delivery.type === 'projectile' ? p.def.delivery.radiusM : 0.45) * (big ? 1.25 : 0.9);

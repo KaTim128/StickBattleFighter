@@ -45,7 +45,7 @@ function heroPose(def: FighterDef): Pose {
     cloak: { armFront: { root: rad(112), bend: rad(62) }, armBack: { root: rad(-30), bend: rad(60) }, lean: rad(-8) },
     solid: { armFront: { root: rad(55), bend: rad(110) }, armBack: { root: rad(30), bend: rad(120) } },
     // Kahrok: the tomahawk hand held out and low, so the upright blade stays clear of his face (owner, 22/12/2026).
-    hunter: { armFront: { root: rad(45), bend: rad(45) }, armBack: { root: rad(-25), bend: rad(110) } },
+    hunter: { armFront: { root: rad(45), bend: rad(52) }, armBack: { root: rad(-25), bend: rad(110) } },
     // Bohemeth: the upper pair raised and back, the lower pair low and forward, so the four fists do not hide the face.
     bohemeth: { armFront: { root: rad(78), bend: rad(80) }, armBack: { root: rad(-70), bend: rad(90) }, lean: rad(-4) },
   };
@@ -198,7 +198,7 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   tide: { deep: '#020c1c', mid: '#0b3a78', glow: '#3fb8ff', spark: '#e6fbff', frame: '#5fd0ff' },
   cheer: { deep: '#14040c', mid: '#6a1d44', glow: '#ff6fa8', spark: '#fff0f6', frame: '#ff9ec7', roomK: 1.2 },
   // Kahrok and Dr. Puncture (owner, 22/12/2026): coloured backdrops like every other fighter; earth for the hunter, clinic teal for the doctor.
-  hunter: { deep: '#140a03', mid: '#5a3414', glow: '#d98a3c', spark: '#ffe6c0', frame: '#e8a85a', roomK: 1.18 },
+  hunter: { deep: '#140a03', mid: '#5a3414', glow: '#d98a3c', spark: '#ffe6c0', frame: '#e8a85a', roomK: 1.28 },
   doctor: { deep: '#03100f', mid: '#0f3d3a', glow: '#2fbfa5', spark: '#d8fff4', frame: '#8ff0d8' },
   samurai: { deep: '#080204', mid: '#3a0a12', glow: '#d02438', spark: '#ffb0b8', frame: '#e5434f' },
 };

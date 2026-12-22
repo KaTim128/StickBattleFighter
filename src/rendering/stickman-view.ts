@@ -261,6 +261,8 @@ export class StickmanView {
   readonly worldAt = { x: 0, y: 0 };
   /** An item drawn in the front hand only while an ability that names it is cast (Heartbreaker's bat); replaces what she normally holds. */
   castItem: NonNullable<AbilityDef['castItem']> | null = null;
+  /** The weapon he just threw is still flying: the hand is drawn empty rather than with whatever he usually holds. */
+  handEmpty = false;
   /** How far the cast has charged, 0..1 (Siege Protocol's cannon unfolds and glows as it builds). */
   castCharge = 0;
   weaponStrike: { kind: 'finale' | 'hammer'; k: number } | null = null;
@@ -775,7 +777,7 @@ export class StickmanView {
     if (fiery && flame < 0.5) this.bodyTongues(s, t, w);
     this.drawStatus(s, t);
     if (this.legTrap > 0.01) this.drawLegTrap(s, this.legTrap);
-    if ((this.held || this.castItem) && flame < 0.01) this.drawHeld(g, s, o);
+    if ((this.held || this.castItem) && !this.handEmpty && flame < 0.01) this.drawHeld(g, s, o);
     this.drawSlash(s, this.slashClockS);
     // Necro's violet magic belongs to the staff: other casters show their power through their VFX.
     if (this.magic > 0 && this.held === 'staff') this.drawMagic(s);
@@ -2901,11 +2903,11 @@ export class StickmanView {
 
   /** The spear in his hand: a long wooden shaft with a red-wrapped grip and a pointed stone head, carried along the forearm. */
   private drawSpearHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
-    const [, elbow, hand] = s.armFront;
-    const l = Math.hypot(hand.x - elbow.x, hand.y - elbow.y) || 1;
-    const ux = (hand.x - elbow.x) / l;
-    const uy = (hand.y - elbow.y) / l;
-    drawSpear(g, hand.x + ux * 0.3, hand.y + uy * 0.3, Math.atan2(uy, ux), 1, o);
+    const [shoulder, , hand] = s.armFront;
+    // Held level and pointing at the target all through the throw; only the wind-up, with the hand drawn well back, lifts the point a little.
+    const tilt = -0.24 * Math.max(0, Math.min(1, (shoulder.x - hand.x - 0.18) / 0.18));
+    drawSpear(g, hand.x + Math.cos(tilt) * 0.22, hand.y + Math.sin(tilt) * 0.22, tilt, 1, o);
+    this.premium?.nearFist(g, this.fire, s);
   }
 
   /** The syringe gripped in his fist, needle first along the forearm, as he draws it, holds it and drives it home. */

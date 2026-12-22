@@ -19,7 +19,7 @@ import { arcPath } from '../rendering/arc-path';
 import { graphicsDetail } from '../rendering/graphics-quality';
 import { wipe } from '../rendering/graphics-wipe';
 import { drawKama } from '../rendering/kama-blade';
-import { ISO_T, iso } from '../rendering/projection';
+import { ISO_T, iso, isoAngle } from '../rendering/projection';
 import { drawBoomerang, drawNet, drawSpear, drawTomahawk } from '../rendering/thrown-weapons';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt } from './creature-vfx';
@@ -3512,7 +3512,7 @@ export class AbilityVfx {
       const sc = 1;
       if (look.flight.thrown === 'tomahawk') drawTomahawk(g, c.x, c.y, t * 22 * (p.back ? -1 : 1), sc, 0.012);
       else if (look.flight.thrown === 'boomerang') drawBoomerang(g, c.x, c.y, t * 26, sc * 1.1, 0.012);
-      else drawSpear(g, c.x, c.y, Math.atan2(p.dir.y * 0.5, p.dir.x), sc, 0.012);
+      else drawSpear(g, c.x, c.y, isoAngle(p.dir), sc, 0.012);
       return;
     }
     if (look.flight?.jar) {
@@ -3573,7 +3573,7 @@ export class AbilityVfx {
     }
     if (look.flight?.shard) {
       // A crystal shard: a long sharp diamond pointing the way it flies, a pale core streak, a glinting trail behind it.
-      const ang = Math.atan2(p.dir.y * ISO_T, p.dir.x);
+      const ang = isoAngle(p.dir);
       const L = 0.36;
       const W = 0.09;
       const spin = 0.85 + 0.15 * Math.sin(t * 30 + p.x * 7);
@@ -3607,7 +3607,7 @@ export class AbilityVfx {
     }
     if (look.flight?.wave) {
       // A sonic boom: three nested crescents of sound opening toward where it is going, with a bright leading edge.
-      const ang = Math.atan2(p.dir.y * ISO_T, p.dir.x);
+      const ang = isoAngle(p.dir);
       if (look.flight.crescent) {
         // Chrono Slash: one wide, thin crescent of time cutting across the way it travels, gold on its edge and blue behind it,
         // with a second fainter one trailing and a bright point at each tip.

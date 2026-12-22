@@ -15,6 +15,8 @@ const ease = (x: number): number => {
 };
 
 interface CastShape {
+  /** A first pose held before the wind-up proper (the spear throw's aim). */
+  aim?: Partial<Pose>;
   windup: Partial<Pose>;
   release: Partial<Pose>;
   /**
@@ -58,6 +60,8 @@ export type GrabPhase =
 const SLAM_DROP_S = 0.09;
 /** A smash shape raises the weapon for this much of the wind-up, then swings it over the top. */
 const SMASH_FROM = 0.6;
+/** The share of a cast that ends the aim, for a shape that has one. */
+const AIM_UNTIL = 0.3;
 /** A follow-up punch snaps in over this long, ending at its own time. */
 const FOLLOW_SNAP_S = 0.08;
 
@@ -234,32 +238,41 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Spear Throw, swung like a badminton smash: the spear cocked behind the head with the elbow high and the free arm pointing up at the target, the back
-  // arched; the arm then whips up and over the top with the chest coming through, lets the spear go high in front, and follows through down across the body.
+  // Spear Throw, after the owner's four-pose reference (22/12/2026): AIM with the spear held level beside the head and the free hand pointing at the
+  // target in a wide stance; WIND-UP with the hand drawn further back and the chest open; RELEASE with the arm whipped over the top to straight out in
+  // front; FOLLOW-THROUGH hunched over, the throwing arm hanging and the rear foot stepping through.
   spearThrow: {
+    aim: {
+      lean: deg(4),
+      head: deg(0),
+      armFront: limb(260, -100),
+      armBack: limb(95, 0),
+      legFront: limb(34, -24),
+      legBack: limb(-34, -14),
+    },
     windup: {
-      lean: deg(20),
-      head: deg(-10),
-      armFront: limb(172, 96),
-      armBack: limb(132, 12),
-      legFront: limb(22, -40),
-      legBack: limb(-34, -56),
+      lean: deg(14),
+      head: deg(-4),
+      armFront: limb(278, -90),
+      armBack: limb(104, 8),
+      legFront: limb(38, -30),
+      legBack: limb(-36, -22),
     },
     smash: {
-      lean: deg(-12),
+      lean: deg(-14),
       head: deg(0),
-      armFront: limb(140, 6),
-      armBack: limb(70, 50),
-      legFront: limb(44, -36),
-      legBack: limb(-40, -54),
+      armFront: limb(98, 6),
+      armBack: limb(-20, 55),
+      legFront: limb(40, -30),
+      legBack: limb(-44, -30),
     },
     release: {
-      lean: deg(-40),
-      head: deg(8),
-      armFront: limb(44, 10),
-      armBack: limb(-40, 60),
-      legFront: limb(60, -36),
-      legBack: limb(-42, -54),
+      lean: deg(-26),
+      head: deg(6),
+      armFront: limb(22, 18),
+      armBack: limb(-48, 30),
+      legFront: limb(-16, -22),
+      legBack: limb(34, -72),
     },
     settle: 0.45,
   },
@@ -2572,6 +2585,12 @@ export function abilityPose(
   if (phase === 'windup') {
     if (smash && progress > SMASH_FROM)
       return blendPose(windup, smash, ((progress - SMASH_FROM) / (1 - SMASH_FROM)) ** 2);
+    if (shape.aim) {
+      const aim = { ...base, ...shape.aim };
+      return progress < AIM_UNTIL
+        ? blendPose(base, aim, ease(progress / (AIM_UNTIL * 0.7)))
+        : blendPose(aim, windup, ease((progress - AIM_UNTIL) / (SMASH_FROM - AIM_UNTIL)));
+    }
     const pose = blendPose(base, windup, ease(progress * 1.6));
     if (!shape.tremble) return pose;
     // Building power: a fast, growing shudder through the body.

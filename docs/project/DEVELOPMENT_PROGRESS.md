@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: Kahrok spear throw, headband, card (brief section 1 and follow-up)
+- Done: four-pose spear throw from the owner's reference; spear drawn level in the hand; empty hand while a thrown weapon flies; `isoAngle` fixes spears, shards, sound waves and two Geargrind shots that pointed off their path; new headband; roster card framing. Strip cache 17. No simulation change.
+- Browser checked: throw frames facing both ways, select screen. Not checked: online two-client, real phone.
+- Next: Call of the Ancients horn and arrival, then the remaining brief sections.
+
 ## Batch 22/12/2026: Kahrok grip, chest feathers, roster cards (brief section 8 and the tomahawk brief)
 - Done: tomahawk gripped upright; the outer half of the feather mantle removed; coloured backdrops for Kahrok and Dr. Puncture; more room in the Necro, Stacey and Kahrok cards. Strip cache version 16.
 - Follow-up requests, same day: tomahawk held further out so the blade clears his face (stance and roster card); kneel swapped (near knee down, far leg bent in front); new rope belt and stitched, fringed hide flaps.

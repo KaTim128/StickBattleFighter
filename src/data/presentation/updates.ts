@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-kahrok-spear-throw',
+    date: '22/12/2026',
+    title: "Kahrok's new spear throw",
+    items: [
+      'Kahrok aims with the spear level beside his head, draws back, throws overhead and follows through.',
+      'Flying spears, shards and sound waves now always point the way they travel.',
+      'His headband wraps round his head with a woven pattern, a knot and two tails, and his roster card shows the whole tomahawk.',
+    ],
+  },
+  {
     id: '2026-12-22-kahrok-grip-and-portraits',
     date: '22/12/2026',
     title: 'Kahrok grips the tomahawk, tidier roster cards',

@@ -6987,6 +6987,7 @@ export class FightArenaScene implements ArenaScene {
     // A thrown weapon (spear, boomerang) has left the hand once it is released: only the one in the air is drawn.
     const thrown = cc?.phase === 'recovery' && cc.def.delivery.type === 'projectile';
     f.view.castItem = (thrown ? null : cc?.def.castItem) ?? (f.thrownCatchS > 0 ? f.caughtItem : null);
+    f.view.handEmpty = thrown && cc.def.castItem !== undefined;
     f.view.castCharge = cc ? (cc.phase === 'windup' ? Math.min(1, cc.t / Math.max(0.01, cc.def.castS)) : 1) : 0;
     f.spearForm += ((f.heldWeapon === 'spear' ? 1 : 0) - f.spearForm) * smoothing(9, frameDtS);
     f.view.spearForm = f.spearForm < 0.01 ? 0 : f.spearForm;

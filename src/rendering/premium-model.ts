@@ -2780,30 +2780,80 @@ export class PremiumModel {
         this.feather(g, base, a - 0.1 * motion, len, r * 0.33, col, r * 0.14);
       }
     }
-    // The headband across the brow with its tails.
-    const front = h.x + r * 0.98;
-    const back = h.x - r * 0.98;
-    const y = h.y - r * 0.22;
-    g.moveTo(back, y)
-      .lineTo(front, y)
-      .stroke({ width: r * 0.42, color: this.c(this.P.outline), cap: 'round' });
-    g.moveTo(back, y)
-      .lineTo(front, y)
-      .stroke({ width: r * 0.3, color: this.c(t.band), cap: 'round' });
-    g.moveTo(h.x - r * 0.2, y - r * 0.08)
-      .lineTo(front - r * 0.1, y - r * 0.08)
-      .stroke({ width: r * 0.06, color: this.c(toward(t.band, 0xffffff, 0.35)), alpha: 0.8, cap: 'round' });
+    this.headband(g, h, r, t.band);
+  }
+
+  /**
+   * The headband (owner, 22/12/2026: make it look good): a cloth band that curves round the head like it is tied there, shaded along its lower edge and
+   * lit along its upper one, with a woven cream zigzag, a knot at the back and two tapered tails with notched ends streaming behind.
+   */
+  private headband(g: Graphics, h: Point, r: number, colour: number): void {
+    const out = this.c(this.P.outline);
+    const red = this.c(colour);
+    const dark = this.c(toward(colour, 0x000000, 0.35));
+    const lit = this.c(toward(colour, 0xffffff, 0.4));
+    const motion = this.st.motion;
+    const front = h.x + r * 0.99;
+    const back = h.x - r * 0.97;
+    const top = h.y - r * 0.44;
+    const thick = r * 0.38;
+    const sag = r * 0.2;
+    const knot = { x: back + r * 0.02, y: top + thick * 0.5 };
+    // The tails first, so the knot lies over their roots.
     for (const k of [0, 1]) {
-      const sway = Math.sin(this.st.t * 7 + k) * r * 0.08 * (0.4 + motion);
-      g.moveTo(back, y)
-        .quadraticCurveTo(
-          back - r * 0.7,
-          y + r * (0.3 + k * 0.35),
-          back - r * (1.2 + k * 0.3) + sway,
-          y + r * (0.6 + k * 0.7),
-        )
-        .stroke({ width: r * 0.22, color: this.c(t.band), cap: 'round' });
+      const sway = Math.sin(this.st.t * 7 + k * 2) * r * 0.09 * (0.4 + motion);
+      const end = {
+        x: knot.x - r * (1.05 + k * 0.2 + 0.3 * motion),
+        y: knot.y + r * (0.38 + k * 0.55 - 0.25 * motion) + sway,
+      };
+      const u = frame(knot, end);
+      const wide = r * 0.17;
+      const tail = [
+        knot.x + u.nx * wide * 0.45,
+        knot.y + u.ny * wide * 0.45,
+        end.x + u.nx * wide,
+        end.y + u.ny * wide,
+        lerp(end, knot, 0.2).x,
+        lerp(end, knot, 0.2).y,
+        end.x - u.nx * wide,
+        end.y - u.ny * wide,
+        knot.x - u.nx * wide * 0.45,
+        knot.y - u.ny * wide * 0.45,
+      ];
+      g.poly(tail).fill(k === 0 ? dark : red);
+      g.poly(tail).stroke({ width: r * 0.07, color: out, join: 'round' });
     }
+    const band = (): Graphics =>
+      g
+        .moveTo(back, top)
+        .quadraticCurveTo(h.x, top + sag, front, top)
+        .lineTo(front, top + thick)
+        .quadraticCurveTo(h.x, top + thick + sag, back, top + thick)
+        .closePath();
+    band().fill(red);
+    g.moveTo(back, top + thick * 0.82)
+      .quadraticCurveTo(h.x, top + thick * 0.82 + sag, front, top + thick * 0.82)
+      .stroke({ width: thick * 0.28, color: dark });
+    g.moveTo(back + r * 0.1, top + thick * 0.17)
+      .quadraticCurveTo(h.x, top + thick * 0.17 + sag, front - r * 0.1, top + thick * 0.17)
+      .stroke({ width: r * 0.06, color: lit, alpha: 0.85, cap: 'round' });
+    // The woven zigzag, following the curve of the band.
+    const at = (k: number, level: number): Point => ({
+      x: back + (front - back) * k,
+      y: top + thick * level + 2 * k * (1 - k) * sag,
+    });
+    for (let i = 0; i <= 10; i++) {
+      const p = at(0.1 + i * 0.08, i % 2 === 0 ? 0.66 : 0.36);
+      if (i === 0) g.moveTo(p.x, p.y);
+      else g.lineTo(p.x, p.y);
+    }
+    g.stroke({ width: r * 0.055, color: this.c(0xf1e2bc), join: 'miter' });
+    band().stroke({ width: r * 0.09, color: out, join: 'round' });
+    g.circle(knot.x, knot.y, r * 0.2).fill(red);
+    g.circle(knot.x, knot.y, r * 0.2).stroke({ width: r * 0.08, color: out });
+    g.moveTo(knot.x - r * 0.12, knot.y - r * 0.05)
+      .quadraticCurveTo(knot.x + r * 0.02, knot.y, knot.x + r * 0.06, knot.y + r * 0.13)
+      .stroke({ width: r * 0.06, color: dark, cap: 'round' });
   }
 
   /**

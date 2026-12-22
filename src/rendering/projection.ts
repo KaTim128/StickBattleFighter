@@ -26,6 +26,12 @@ export function iso(x: number, y: number, z = 0): ScreenPoint {
   return { x: (x - y) * ISO_C, y: (x + y) * ISO_C * ISO_T - z };
 }
 
+/** The angle on screen of a direction along the floor: what a flying spear or shard must point along so it never flies sideways. */
+export function isoAngle(dir: { readonly x: number; readonly y: number }): number {
+  const d = iso(dir.x, dir.y);
+  return Math.atan2(d.y, d.x);
+}
+
 /** View-space point on the floor (z = 0) back to the world. */
 export function isoToWorld(sx: number, sy: number): ScreenPoint {
   const a = sx / ISO_C; // x − y
