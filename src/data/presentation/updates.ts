@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-team-fight-shake',
+    date: '22/12/2026',
+    title: 'Steadier camera in team fights',
+    items: [
+      'In 2 vs 2 and 4 vs 4, taps and heavy attacks no longer shake the screen.',
+      'Only big impacts such as ultimates shake it, more gently, and several at once do not pile up.',
+    ],
+  },
+  {
     id: '2026-12-22-kahrok-horn-and-arrival',
     date: '22/12/2026',
     title: 'The horn calls the bison in',

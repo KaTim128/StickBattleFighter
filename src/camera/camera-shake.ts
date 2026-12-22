@@ -28,7 +28,15 @@ const wave = (t: number, seed: number): number =>
   (Math.sin(t * 37.1 + seed) * 0.6 + Math.sin(t * 61.7 + seed * 2.3) * 0.3 + Math.sin(t * 97.3 + seed * 5.1) * 0.1) /
   1.0;
 
+/**
+ * A crowded fight (2 vs 2, 4 vs 4; owner, 22/12/2026: less shaking): only a major impact (`minTrauma` or more) moves the view, softened by `scale`,
+ * never above `cap`, and blows landing together do not add up. Only a big zoom punch (`minPunch`) pushes in.
+ */
+export const CALM_SHAKE = { minTrauma: 0.45, scale: 0.65, cap: 0.55, minPunch: 0.08 } as const;
+
 export class CameraShake {
+  /** Set for a crowded fight: see `CALM_SHAKE`. */
+  calm = false;
   private traumaLevel = 0;
   private punchLevel = 0;
   private timeS = 0;
@@ -41,11 +49,14 @@ export class CameraShake {
 
   /** Add trauma from an impact (e.g. 0.2 light hit, 0.6 heavy hit, 1 ultimate). Capped at 1. */
   addTrauma(amount: number): void {
-    this.traumaLevel = Math.min(1, this.traumaLevel + Math.max(0, amount));
+    if (!this.calm) this.traumaLevel = Math.min(1, this.traumaLevel + Math.max(0, amount));
+    else if (amount >= CALM_SHAKE.minTrauma)
+      this.traumaLevel = Math.max(this.traumaLevel, Math.min(CALM_SHAKE.cap, amount * CALM_SHAKE.scale));
   }
 
   /** Brief zoom-in, as a fraction (0.05 = 5% closer). Stronger punches replace weaker ones. */
   punch(amount: number): void {
+    if (this.calm && amount < CALM_SHAKE.minPunch) return;
     this.punchLevel = Math.max(this.punchLevel, Math.max(0, amount));
   }
 

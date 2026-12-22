@@ -665,6 +665,7 @@ export class FightArenaScene implements ArenaScene {
     this.humanSquad = cast.squad && cast.match ? (cast.humanSquad ?? null) : null;
     this.humanCrowd = cast.squad?.more && cast.match ? (cast.humanCrowd ?? null) : null;
     this.match = cast.match ?? null;
+    this.shake.calm = cast.squad !== undefined && this.match !== null;
     this.bossSides = {
       player: cast.boss === 'player' || cast.boss === 'both',
       opponent: cast.boss === true || cast.boss === 'both',
@@ -4827,7 +4828,8 @@ export class FightArenaScene implements ArenaScene {
       // A boss's blows land with more weight (BossTraits.impactScale).
       const weight = attacker.combatant.bossGuard ? BOSS_TRAITS.impactScale : 1;
       if (!s.noFlinch) this.hitstopS = Math.max(this.hitstopS, profile.hitstopS * fx.hitstopScale * weight);
-      this.shake.addTrauma(profile.shake * fx.shakeScale * weight);
+      // In a crowded fight a tap or heavy attack never moves the camera (their sparks, flash and recoil stay).
+      if (!(this.shake.calm && s.melee)) this.shake.addTrauma(profile.shake * fx.shakeScale * weight);
     }
     // The look of the contact comes from the attacker's Effects Profile (TD-039).
     const effectId = guarded

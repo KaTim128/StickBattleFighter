@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: team-fight camera shake (brief section 12)
+- Done: `CameraShake.calm` for 2v2 and 4v4 (and the two-on-one boss fight): melee adds nothing, only impacts of 0.45 or more, softened, capped, not stacked. Presentation only.
+- Verified: unit test, online 2v2 and 4v4 tests. Not checked by eye in a live team fight.
+- Also: four outdated browser tests brought up to the current rules (CI had been red since 11/12).
+
 ## Batch 22/12/2026: Call of the Ancients horn and arrival
 - Done: horn item and blow pose; the bison enters from beyond the nearest edge with clear floor and fades in (`beast-arrival.ts`, `BullDelivery.arrive`). Cast 0.8 to 1.1 s and entrance 0.8 to 1.1 s, so opponents get 0.6 s more warning than before; charge, damage, HP and duration unchanged. Protocol 92.
 - Verified: unit test from all four edges, online server test, browser frames facing both ways. Not checked: two real devices, sound by ear.
