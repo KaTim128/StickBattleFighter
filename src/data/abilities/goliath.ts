@@ -21,6 +21,17 @@ const BARRAGE_BLOWS = 32;
 const BARRAGE_GAP_S = 0.25;
 export const BARRAGE_DURATION_S = 8;
 /**
+ * The finishing uppercut grows with every earlier punch of the barrage that landed (owner, 22/12/2026); a punch that misses adds nothing. Each one adds
+ * this share of its own damage, shove and height.
+ */
+const BARRAGE_FINISHER = {
+  damagePerLanded: 0.15,
+  knockbackPerLanded: 0.08,
+  liftPerLanded: 0.03,
+  radiusPerLandedM: 0.07,
+} as const;
+
+/**
  * Every sixth blow (and the last) is the one that can become an uppercut and stagger; the punches between only hurt, so the victim is never locked down for
  * the whole barrage and can dodge, block or walk away between the heavier blows (ability audit, 03/12/2026).
  */
@@ -29,6 +40,7 @@ const barrageHits: FlurryHit[] = Array.from({ length: BARRAGE_BLOWS }, (_, i) =>
   const heavier = last || i % 6 === 5;
   return {
     atS: BARRAGE_GAP_S * (i + 1) - 0.05,
+    ...(last ? { finisher: BARRAGE_FINISHER } : {}),
     // All round him: whoever is inside his reach is hit, in front, to a side or behind (owner, 04/12/2026).
     shape: 'circle' as const,
     reachM: 1.6,
@@ -39,7 +51,8 @@ const barrageHits: FlurryHit[] = Array.from({ length: BARRAGE_BLOWS }, (_, i) =>
     ...(heavier
       ? {
           uppercut: {
-            closeM: 1.4,
+            // The finishing blow is an uppercut on anyone it can reach.
+            closeM: last ? 1.6 : 1.4,
             damageFactor: last ? 2 : 1.8,
             knockbackFactor: 0.5,
             lift: { liftS: 0.45, liftM: 0.9, fallDamage: 0 },
@@ -94,7 +107,7 @@ const hitMeIfYouDare: AbilityDef = {
   name: 'Hit Me If You Dare',
   label: 'DARE',
   description:
-    'Stands straight and still for {delivery.durationS|secs}, taking only {delivery.damageTakenFactor|pct}% of every hit and never staggered, knocked down or interrupted. Then for {delivery.retaliation.paybackS|secs} he moves {delivery.retaliation.paybackSpeedFactor|up}% faster and each blow he lands deals twice the damage he took, and never less than his usual punch.',
+    'Stands straight and still for {delivery.durationS|secs}, taking only {delivery.damageTakenFactor|pct}% of every hit and never staggered, knocked down or interrupted. Then for {delivery.retaliation.paybackS|secs} he moves {delivery.retaliation.paybackSpeedFactor|up}% faster and all the damage he took is added to his punch: an ordinary punch deals its own damage plus the whole of it, lighter and heavier blows in proportion.',
   icon: 'hit-me-if-you-dare',
   slot: 'a2',
   staminaCost: 20,
@@ -111,7 +124,7 @@ const hitMeIfYouDare: AbilityDef = {
     unflinching: true,
     speedFactor: 1,
     damageTakenFactor: 0.05, // he blocks 95% of everything for the three seconds (owner 03/12/2026)
-    retaliation: { paybackFactor: 2, paybackS: 8, paybackSpeedFactor: 1.2 },
+    retaliation: { paybackFactor: 1, paybackS: 8, paybackSpeedFactor: 1.2 },
   },
   vfx: 'hit-me-if-you-dare',
   sfx: { cast: 'rampage-grunt', release: 'goliath-dare-stand', impact: 'goliath-dare-return' },
@@ -266,7 +279,7 @@ const relentlessBarrage: AbilityDef = {
   name: "Who's the Dummy Now?",
   label: 'BARRAGE',
   description:
-    "For {delivery.durationS|secs}, walks at {delivery.moveSpeedMps} metres per second wherever he is steered, standing in a boxer's guard when not moving. Whenever an enemy is within reach, in front of him, to a side or behind, he turns to face them and throws alternating punches without pause (nothing is thrown at empty air). With an enemy close, an uppercut joins every sixth punch, hitting harder and throwing the enemy up; the punches between hurt without staggering. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a heavy finisher.",
+    "For {delivery.durationS|secs}, walks at {delivery.moveSpeedMps} metres per second wherever he is steered, standing in a boxer's guard when not moving. Whenever an enemy is within reach, in front of him, to a side or behind, he turns to face them and throws alternating punches without pause (nothing is thrown at empty air). With an enemy close, an uppercut joins every sixth punch, hitting harder and throwing the enemy up; the punches between hurt without staggering. Nothing can interrupt or stagger him, but he can still be hurt. The last blow is a finishing uppercut that hits harder, throws higher and farther for every earlier punch that landed; misses add nothing.",
   icon: 'relentless-barrage',
   slot: 'ult',
   staminaCost: 0,

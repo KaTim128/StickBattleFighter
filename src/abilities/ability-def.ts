@@ -1021,6 +1021,13 @@ export interface FlurryHit {
     readonly knockbackFactor: number;
     readonly lift: { readonly liftS: number; readonly liftM: number; readonly fallDamage: number };
   };
+  /** The blow grows with every earlier blow of this flurry that landed: each adds these shares of its damage, shove and lift, and metres to its burst. */
+  readonly finisher?: {
+    readonly damagePerLanded: number;
+    readonly knockbackPerLanded: number;
+    readonly liftPerLanded: number;
+    readonly radiusPerLandedM: number;
+  };
   /**
    * Hurts but does not stagger or push (the blow's payload `noFlinch`): a long barrage of light blows must not stunlock its victim, who can still act between
    * them (the audit's Goliath v Goliath run held a fighter stunned for the whole eight seconds).

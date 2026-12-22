@@ -424,6 +424,8 @@ interface FlurryAction {
   sinceHitS: number;
   /** The blow that just landed was an uppercut (an enemy was close, see `FlurryHit.uppercut`). */
   lastUpper: boolean;
+  /** How many blows so far hit someone (a `FlurryHit.finisher` grows with them). */
+  landed: number;
   /** Time the blows' clock has run: it stops while no enemy is in reach of an `engageM` flurry (otherwise equal to `ageS`). */
   blowS: number;
   /** For the animation: an enemy is in reach, and he is walking. */
@@ -806,6 +808,8 @@ const GRENADE_STICK_MAX_Z_M = 1.9;
 const GRENADE_ARM_K = 0.12;
 
 /** A heavy flurry's step into a blow starts this long before it lands, and only while there is this much room in front of the target. */
+/** How long before a flurry ends its finisher lands, seconds. */
+const FLURRY_FINISHER_LEAD_S = 0.05;
 const FLURRY_STEP_BEFORE_S = 0.2;
 const FLURRY_STEP_CLEAR_M = 0.5;
 /** How fast a steered flurry can turn to follow its caster's steering, radians per second. */
@@ -1658,6 +1662,7 @@ export class AbilityWorld {
           ageS: 0,
           dir,
           face: dir,
+          landed: 0,
           next: 0,
           leapLeftM: 0,
           lastHit: -1,
@@ -3378,12 +3383,19 @@ export class AbilityWorld {
       } else a.face = a.dir; // steering already turns at its own limited rate
       host.face?.(a.casterId, a.face);
     }
-    while (a.next < d.hits.length && a.blowS >= d.hits[a.next]!.atS) {
-      const blow = d.hits[a.next]!;
-      this.flurryBlow(a, blow, host);
-      a.lastHit = a.next;
-      a.sinceHitS = 0;
-      a.next++;
+    // A finisher is not on the blows' clock: it ends the flurry however long it has been set to last, even after time spent chasing.
+    const last = d.hits.length - 1;
+    const finisher = d.hits[last]?.finisher ? d.hits[last] : undefined;
+    const endsAtS = d.durationS - FLURRY_FINISHER_LEAD_S;
+    while (
+      a.next < (finisher ? last : d.hits.length) &&
+      a.blowS >= d.hits[a.next]!.atS &&
+      (!finisher || a.ageS < endsAtS)
+    )
+      this.landFlurryBlow(a, a.next, host);
+    if (finisher && a.next <= last && a.ageS >= endsAtS) {
+      if (a.engaged) this.landFlurryBlow(a, last, host);
+      a.next = d.hits.length;
     }
     // The leap that leads into a blow: faster for the time it needs to cover its distance.
     let speed = d.moveSpeedMps;
@@ -3425,6 +3437,15 @@ export class AbilityWorld {
     return a.ageS >= d.durationS;
   }
 
+  private landFlurryBlow(a: FlurryAction, index: number, host: AbilityHost): void {
+    const d = a.def.delivery;
+    if (d.type !== 'flurry') return;
+    this.flurryBlow(a, d.hits[index]!, host);
+    a.lastHit = index;
+    a.sinceHitS = 0;
+    a.next = index + 1;
+  }
+
   private flurryBlow(a: FlurryAction, h: FlurryHit, host: AbilityHost): void {
     const me = host.position(a.casterId);
     // A tracking flurry throws every blow the way he faces now (towards the enemy), not the way he was last steered.
@@ -3442,9 +3463,12 @@ export class AbilityWorld {
             Math.hypot(f.x - me.x, f.y - me.y) <= up.closeM + f.radiusM,
         );
     a.lastUpper = upper;
-    const damageFactor = upper && up ? up.damageFactor : h.damageFactor;
-    const knockbackFactor = upper && up ? up.knockbackFactor : h.knockbackFactor;
-    const lift = upper && up ? up.lift : h.lift;
+    const grown = h.finisher;
+    const grow = (perLanded: number | undefined) => 1 + (perLanded ?? 0) * a.landed;
+    const damageFactor = (upper && up ? up.damageFactor : h.damageFactor) * grow(grown?.damagePerLanded);
+    const knockbackFactor = (upper && up ? up.knockbackFactor : h.knockbackFactor) * grow(grown?.knockbackPerLanded);
+    const baseLift = upper && up ? up.lift : h.lift;
+    const lift = baseLift && grown ? { ...baseLift, liftM: baseLift.liftM * grow(grown.liftPerLanded) } : baseLift;
     const payload = {
       ...a.def.payload,
       damage: a.def.payload.damage * damageFactor,
@@ -3478,9 +3502,10 @@ export class AbilityWorld {
         sfx: h.sfx ?? a.def.sfx.impact,
         x: f.x,
         y: f.y,
-        radiusM: upper ? 0.95 : 0.7,
+        radiusM: (upper ? 0.95 : 0.7) + (grown?.radiusPerLandedM ?? 0) * a.landed,
       });
     }
+    if (any) a.landed++;
     // Furniture and doors in the way take the blow too; a miss still swishes.
     host.hitEnvironment(
       a.casterId,

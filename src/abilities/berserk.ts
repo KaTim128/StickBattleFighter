@@ -21,17 +21,17 @@ export const BERSERKER_RAGE: readonly BerserkTier[] = [
   { minHpFrac: -1, damage: 0.55, attackSpeed: 0.4 },
 ];
 
-/** Berserker Awakening (the ultimate, while it lasts): +10% at full health to +30% under 10%, never more. */
+/** Berserker Awakening (the ultimate, while it lasts): +10% at full health to +50% damage and +30% attack speed under 10%, never more. */
 export const BERSERKER_AWAKENING: readonly BerserkTier[] = [
   { minHpFrac: 0.75, damage: 0.1, attackSpeed: 0.1 },
-  { minHpFrac: 0.5, damage: 0.15, attackSpeed: 0.15 },
-  { minHpFrac: 0.25, damage: 0.2, attackSpeed: 0.2 },
-  { minHpFrac: 0.1, damage: 0.25, attackSpeed: 0.25 },
-  { minHpFrac: -1, damage: 0.3, attackSpeed: 0.3 },
+  { minHpFrac: 0.5, damage: 0.2, attackSpeed: 0.15 },
+  { minHpFrac: 0.25, damage: 0.3, attackSpeed: 0.2 },
+  { minHpFrac: 0.1, damage: 0.4, attackSpeed: 0.25 },
+  { minHpFrac: -1, damage: 0.5, attackSpeed: 0.3 },
 ];
 
-/** The most the ultimate can ever add, whatever its table says. */
-export const AWAKENING_CAP = 0.3;
+/** The most the ultimate can ever add, whatever its table says (owner, 22/12/2026: its power raised from 30% to 50%). */
+export const AWAKENING_CAP = { damage: 0.5, attackSpeed: 0.3 } as const;
 
 export function tierAt(tiers: readonly BerserkTier[], hpFrac: number): BerserkTier {
   return tiers.find((t) => hpFrac >= t.minHpFrac) ?? tiers[tiers.length - 1]!;
@@ -45,7 +45,7 @@ export interface BerserkFactors {
 }
 
 /**
- * The two sources add together (1 + rage + awakening), never multiply: at most 1.85 damage and 1.70 speed, and the ultimate's own part is capped at +30%.
+ * The two sources add together (1 + rage + awakening), never multiply: at most 2.05 damage and 1.70 speed, and the ultimate's own part is capped (`AWAKENING_CAP`).
  * `rage` / `awakening` are the tier tables in force (undefined: that source is off).
  */
 export function berserkFactors(
@@ -56,8 +56,8 @@ export function berserkFactors(
   const r = rage ? tierAt(rage, hpFrac) : null;
   const a = awakening ? tierAt(awakening, hpFrac) : null;
   return {
-    damage: 1 + (r?.damage ?? 0) + Math.min(AWAKENING_CAP, a?.damage ?? 0),
-    attackSpeed: 1 + (r?.attackSpeed ?? 0) + Math.min(AWAKENING_CAP, a?.attackSpeed ?? 0),
+    damage: 1 + (r?.damage ?? 0) + Math.min(AWAKENING_CAP.damage, a?.damage ?? 0),
+    attackSpeed: 1 + (r?.attackSpeed ?? 0) + Math.min(AWAKENING_CAP.attackSpeed, a?.attackSpeed ?? 0),
   };
 }
 

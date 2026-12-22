@@ -242,7 +242,7 @@ export const BOHEMETH_KIT: AbilityKit = {
     name: 'Berserker Awakening',
     label: 'ULT',
     description:
-      'Raises all four arms, clenches his fists and sets all four ablaze, wrapped in a crimson aura that burns fiercer as his health falls. For {delivery.durationS|secs} he grows {delivery.sizeFactor|up}% bigger and every blow knocks back harder, while his damage and attack speed rise by {delivery.hpScaling.0.damage|pct}% while healthy, then {delivery.hpScaling.1.damage|pct}%, {delivery.hpScaling.2.damage|pct}%, {delivery.hpScaling.3.damage|pct}% and at most {delivery.hpScaling.4.damage|pct}% as his health falls below three quarters, a half, a quarter and a tenth. It adds to Berserker Rage and never gives more than {delivery.hpScaling.4.damage|pct}%. He lifts and hurls heavy objects better than anyone, and Ground Smash carries him almost across the arena.',
+      'Raises all four arms, clenches his fists and sets all four ablaze, wrapped in a crimson aura that burns fiercer as his health falls. For {delivery.durationS|secs} he grows {delivery.sizeFactor|up}% bigger and every blow knocks back harder, while his damage rises by {delivery.hpScaling.0.damage|pct}% while healthy, then {delivery.hpScaling.1.damage|pct}%, {delivery.hpScaling.2.damage|pct}%, {delivery.hpScaling.3.damage|pct}% and at most {delivery.hpScaling.4.damage|pct}% as his health falls below three quarters, a half, a quarter and a tenth, and his attack speed by {delivery.hpScaling.0.attackSpeed|pct}% up to {delivery.hpScaling.4.attackSpeed|pct}%. It adds to Berserker Rage. He lifts and hurls heavy objects better than anyone, and Ground Smash carries him almost across the arena.',
     icon: 'fiery-fists',
     slot: 'ult',
     staminaCost: 0,

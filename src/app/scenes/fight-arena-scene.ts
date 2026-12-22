@@ -300,8 +300,6 @@ const COUNTER_SWING_S = 0.4;
 /** Unbreakable Instinct: how fast the caught fighter is pulled onto the catcher's hand, and how much of the catcher's arm reach the counter punches stand at. */
 const CATCH_DRAW_MPS = 9;
 const CATCH_STRIKE_REACH = 0.9;
-/** The most Hit Me If You Dare's payback can multiply his damage by. */
-const PAYBACK_MAX_FACTOR = 8;
 /** A body burned by fire chars to this before it crumbles to ash. */
 const CHARCOAL = 0x2a1c14;
 /** Every fighter killed by fire crumbles into embers and ash (Effects library id). */
@@ -5390,7 +5388,7 @@ export class FightArenaScene implements ArenaScene {
     }
   }
 
-  /** Goliath's average basic punch: the damage of each move in his tap chain (the floor for Hit Me If You Dare's payback). */
+  /** Goliath's average basic punch: the damage of each move in his tap chain (what Hit Me If You Dare's payback is spread over). */
   private averageTapDamage(f: FighterEntity): number {
     const moves = f.def.moves;
     let id: string | undefined = f.def.starters.tap;
@@ -5405,15 +5403,15 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /**
-   * Hit Me If You Dare ends (owner, 03/12/2026): for the next few seconds every blow he lands carries twice the health he really lost, and never
-   * less than his usual punch. The tally is damage dealt, so it is compared with his average tap damage; the result is a multiplier on his damage.
+   * Hit Me If You Dare ends: for the next few seconds his blows carry the health he really lost (owner, 22/12/2026: every attack counts, with no
+   * minimum). The tally is damage, so it is spread over his average tap: that punch deals its own damage plus the whole tally, others in proportion.
    */
   private startPayback(f: FighterEntity): (BuffEffect & { leftS: number }) | null {
     const r = f.buff?.retaliation;
     if (!r) return null;
     let took = 0;
     for (const v of f.retaliationLog.values()) took += v;
-    const factor = Math.min(PAYBACK_MAX_FACTOR, Math.max(1, (took * r.paybackFactor) / this.averageTapDamage(f)));
+    const factor = 1 + (took * r.paybackFactor) / this.averageTapDamage(f);
     const def = f.buffSourceId && f.caster ? f.caster.slotOf(f.buffSourceId) : null;
     const source = def && f.caster ? f.caster.def(def) : null;
     if (source)
@@ -5433,7 +5431,7 @@ export class FightArenaScene implements ArenaScene {
       speedFactor: r.paybackSpeedFactor ?? 1,
       damageTakenFactor: 1,
       outgoingDamageFactor: factor,
-      label: `PAYBACK x${factor.toFixed(1)}`,
+      label: `PAYBACK +${Math.round(took * r.paybackFactor)}`,
       leftS: r.paybackS,
     };
   }

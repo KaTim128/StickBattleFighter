@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-titan-barrage-behemoth',
+    date: '22/12/2026',
+    title: 'Goliath and Bohemeth: bigger finishes',
+    items: [
+      "Goliath's barrage ends in an uppercut that grows with every punch that landed: more damage, more height, a longer shove. Misses add nothing.",
+      'That final uppercut now always happens at the end of the barrage, even when the barrage is set shorter than eight seconds.',
+      'Hit Me If You Dare adds all the damage he took to his punches, however small; the label shows the amount.',
+      "Bohemeth's Berserker Awakening now raises damage by up to 50% (was 30%).",
+    ],
+  },
+  {
     id: '2026-12-22-team-fight-shake',
     date: '22/12/2026',
     title: 'Steadier camera in team fights',

@@ -206,6 +206,45 @@ describe('Goliath', () => {
     near.scenes.clear();
   }, 60_000);
 
+  it('the barrage finisher is an uppercut that grows with the punches that landed, and not with misses (owner, 22/12/2026)', async () => {
+    /** Runs the barrage with the dummy held `gapM` away until just before the last blow, then in reach; returns what that last blow took. */
+    const finisher = async (gapM: number) => {
+      const t = await setup(1.1, [], 'training-dummy', false);
+      t.me().caster!.fillMeter();
+      t.cast('ult');
+      t.runUntil(() => t.me().caster?.cast?.def.id !== 'relentlessBarrage', 2);
+      const hold = (m: number) => t.foe().placeAt({ x: t.me().x + m, y: t.me().y });
+      // The flurry itself says how old it is (it stops in hit-stop, so the test's seconds would not line up).
+      const flurry = () =>
+        (
+          t.scene.abilities!.world as unknown as {
+            actions: { kind: string; ageS: number; def: { delivery: { durationS: number } } }[];
+          }
+        ).actions.find((x) => x.kind === 'flurry');
+      const nearEnd = () => {
+        const f = flurry();
+        return !f || f.ageS >= f.def.delivery.durationS - 0.3;
+      };
+      for (let i = 0; i < 1200 && !nearEnd(); i++) {
+        t.foe().combatant.hp = t.foe().combatant.stats.maxHp;
+        hold(gapM);
+        t.run(STEP);
+      }
+      t.foe().combatant.hp = t.foe().combatant.stats.maxHp;
+      for (let i = 0; i < 120 && flurry(); i++) {
+        hold(1.0);
+        t.run(STEP);
+      }
+      const took = t.foe().combatant.stats.maxHp - t.foe().combatant.hp;
+      t.scenes.clear();
+      return took;
+    };
+    const landed = await finisher(1.0);
+    const missed = await finisher(1.97); // close enough that he keeps punching, too far for a punch to reach
+    expect(missed).toBeGreaterThan(0);
+    expect(landed).toBeGreaterThan(missed * 2);
+  }, 60_000);
+
   it('Unbreakable Instinct: catches the punch, holds the puncher helpless, then answers with three strikes and a throw worth over twice the punch', async () => {
     const plain = await setup(1.1);
     plain.scene.dummyAttacks = true;
@@ -245,12 +284,12 @@ describe('Goliath', () => {
     t.scenes.clear();
   }, 60_000);
 
-  it('Hit Me If You Dare: blocks 95% for three seconds, then eight seconds of blows, 20% faster, worth twice what he took, never less than his punch', async () => {
+  it('Hit Me If You Dare: blocks 95% for three seconds, then eight seconds of blows, 20% faster, carrying all he took (owner, 22/12/2026), with no minimum', async () => {
     const d = GOLIATH_KIT.a2.delivery;
     if (d.type !== 'buff' || !d.retaliation) throw new Error('a buff with a payback');
     expect(d.durationS).toBe(3);
     expect(d.damageTakenFactor).toBeCloseTo(0.05, 6);
-    expect(d.retaliation).toEqual({ paybackFactor: 2, paybackS: 8, paybackSpeedFactor: 1.2 });
+    expect(d.retaliation).toEqual({ paybackFactor: 1, paybackS: 8, paybackSpeedFactor: 1.2 });
 
     // Nobody attacks: the payback is just his normal damage.
     const quiet = await setup(1.1);
@@ -263,7 +302,7 @@ describe('Goliath', () => {
     expect(quiet.me().combatant.hp).toBe(quiet.me().combatant.stats.maxHp);
     quiet.scenes.clear();
 
-    // Attacked: he takes about 5% of the blows, and the payback never drops below his usual punch.
+    // Attacked: he takes about 5% of the blows, and every bit of it is added, however small.
     const t = await setup(1.1);
     t.cast('a2');
     t.run(0.3);
@@ -272,8 +311,10 @@ describe('Goliath', () => {
     t.scene.dummyAttacks = false;
     const lost = t.me().combatant.stats.maxHp - t.me().combatant.hp;
     expect(lost).toBeGreaterThanOrEqual(0);
+    expect(lost).toBeGreaterThan(0);
     t.run(0.7);
-    expect(t.me().buff?.outgoingDamageFactor).toBeGreaterThanOrEqual(1);
+    expect(t.me().buff?.outgoingDamageFactor).toBeGreaterThan(1);
+    expect(t.me().buff?.label).toBe(`PAYBACK +${Math.round(lost)}`);
     expect(t.me().retaliationLog.size).toBe(0);
     t.scenes.clear();
   }, 60_000);

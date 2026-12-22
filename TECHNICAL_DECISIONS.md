@@ -2678,3 +2678,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: keep the rise and only fade it in (rejected: it would still appear inside the arena); enter from far behind the caster (rejected: the run can be longer than the arena, so it would have to teleport or sprint absurdly).
 - Trade-offs: furniture against the entry edge is run through during the entrance; a slightly longer warning than before.
 - Status: accepted (owner request).
+
+## TD-358: Grown finisher, additive payback, Awakening 50% (22/12/2026) — ACCEPTED
+
+- Context: the owner's refinement brief sections 6 and 7. Found on the way: published settings run Goliath's barrage for 6 s while its blows are scheduled over 8 s, so its heavy last blow never happened.
+- Decision: `FlurryHit.finisher` grows the last blow by the earlier blows that landed; the finisher is timed from the end of the flurry's set duration, not the blows' clock. Payback multiplier is `1 + tally / average tap` (no minimum, no ceiling), shown as `PAYBACK +N`. Berserker Awakening damage tiers 10/20/30/40/50%; attack speed unchanged; separate caps.
+- Trade-offs: with no ceiling, a big tally makes multi-hit payback very strong; it is bounded by the health he can lose during the 3 s stand. Protocol 93.

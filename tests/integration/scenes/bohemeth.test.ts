@@ -486,10 +486,10 @@ describe('Bohemeth', () => {
     cast('ult');
     runUntil(() => me().buff?.fireFists === true, 3);
     near(at(1), 1.1, 1.1);
-    near(at(0.74), 1.25, 1.23);
-    near(at(0.49), 1.45, 1.38);
-    near(at(0.24), 1.65, 1.55);
-    near(at(0.05), 1.85, 1.7); // 55% + 30% damage, 40% + 30% speed: the ultimate never adds more than 30%
+    near(at(0.74), 1.3, 1.23);
+    near(at(0.49), 1.55, 1.38);
+    near(at(0.24), 1.8, 1.55);
+    near(at(0.05), 2.05, 1.7); // 55% + 50% damage, 40% + 30% speed: the ultimate's own caps (owner, 22/12/2026)
     near(at(1), 1.1, 1.1);
     expect(JSON.stringify(me().combatant.stats)).toBe(baseStats);
     scenes.clear();
