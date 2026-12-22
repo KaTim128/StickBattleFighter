@@ -54,16 +54,32 @@ async function game(label, twoPlayers) {
   s(a, { t: 'ready', ready: true });
   if (b) s(b, { t: 'ready', ready: true });
   await w(300);
-  check(`${label}: the lobby view carries the boss`, a.room?.boss === 'rampage' && a.room?.bots === 'boss', `${a.errors}`);
+  check(
+    `${label}: the lobby view carries the boss`,
+    a.room?.boss === 'rampage' && a.room?.bots === 'boss',
+    `${a.errors}`,
+  );
   s(a, { t: 'start' });
   await w(1500);
   const seats = a.start?.seats ?? [];
-  check(`${label}: the start message says boss, with four seats`, a.start?.boss === true && seats.length === 4, `${a.errors}`);
+  check(
+    `${label}: the start message says boss, with four seats`,
+    a.start?.boss === true && seats.length === 4,
+    `${a.errors}`,
+  );
   check(`${label}: seat 2 is the boss`, seats[2]?.fighter === 'rampage' && seats[2]?.bot === true);
-  check(`${label}: seat 1 is ${twoPlayers ? 'the second player' : 'an AI partner'}`, twoPlayers ? !seats[1]?.bot : seats[1]?.bot === true && !!seats[1]?.fighter);
+  check(
+    `${label}: seat 1 is ${twoPlayers ? 'the second player' : 'an AI partner'}`,
+    twoPlayers ? !seats[1]?.bot : seats[1]?.bot === true && !!seats[1]?.fighter,
+  );
   // The server holds the countdown until every human seat has sent its first controls (its phone has loaded the arena): the second player's stand-in does.
   let seq = 0;
-  const idle = b ? setInterval(() => s(b, { t: 'input', frame: { seq: ++seq, mx: 0, my: 0, melee: false, sprint: false, press: [] } }), 200) : null;
+  const idle = b
+    ? setInterval(
+        () => s(b, { t: 'input', frame: { seq: ++seq, mx: 0, my: 0, melee: false, sprint: false, press: [] } }),
+        200,
+      )
+    : null;
   const info = {
     code,
     token: a.token,
@@ -93,13 +109,22 @@ async function game(label, twoPlayers) {
     const i = JSON.parse(v);
     localStorage.setItem('stickman-arena.online-room.v1', JSON.stringify({ code: i.code, token: i.token, host: true }));
   }, JSON.stringify(info));
-  await p.goto(`${page}?character=${info.mine}&opponent=${info.theirs}&mode=boss&ally=${info.ally}&scene=colosseum&online=&mute=&play=`);
+  await p.goto(
+    `${page}?character=${info.mine}&opponent=${info.theirs}&mode=boss&ally=${info.ally}&scene=colosseum&online=&mute=&play=`,
+  );
   const read = () =>
     p.evaluate(() => {
       const sc = window.__stickmanDebug?.sceneRef;
       if (!sc || sc.squad.length < 1) return null;
       const at = (f) => [Math.round(f.x * 10) / 10, Math.round(f.y * 10) / 10];
-      return { t: sc.simTimeS, squad: sc.squad.length, me: at(sc.playerFighter), ally: at(sc.squad[0]), boss: at(sc.dummyFighter), neverFalls: sc.dummyFighter.combatant.neverFalls };
+      return {
+        t: sc.simTimeS,
+        squad: sc.squad.length,
+        me: at(sc.playerFighter),
+        ally: at(sc.squad[0]),
+        boss: at(sc.dummyFighter),
+        neverFalls: sc.dummyFighter.combatant.neverFalls,
+      };
     });
   let first = null;
   for (let i = 0; i < 120; i++) {
