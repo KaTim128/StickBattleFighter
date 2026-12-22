@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-kahrok-grip-and-portraits',
+    date: '22/12/2026',
+    title: 'Kahrok grips the tomahawk, tidier roster cards',
+    items: [
+      'Kahrok holds his tomahawk upright in his hand, and it follows the hand as he moves and swings.',
+      'On the select screen he holds it further out, so the blade never touches his face.',
+      'He now kneels on his near knee with the far leg bent in front, and has a new twisted rope belt and a stitched, fringed hide cover.',
+      'The two large pale feathers across his chest are gone.',
+      'Kahrok and Dr. X have coloured roster cards, and Necro, Stacey and Kahrok sit at the same size as the others.',
+    ],
+  },
+  {
     id: '2026-12-22-admin-fighter-page',
     date: '22/12/2026',
     title: 'One page per fighter in the Admin Console',

@@ -44,6 +44,8 @@ function heroPose(def: FighterDef): Pose {
     robe: { armFront: { root: rad(95), bend: rad(35) }, armBack: { root: rad(28), bend: rad(62) } },
     cloak: { armFront: { root: rad(112), bend: rad(62) }, armBack: { root: rad(-30), bend: rad(60) }, lean: rad(-8) },
     solid: { armFront: { root: rad(55), bend: rad(110) }, armBack: { root: rad(30), bend: rad(120) } },
+    // Kahrok: the tomahawk hand held out and low, so the upright blade stays clear of his face (owner, 22/12/2026).
+    hunter: { armFront: { root: rad(45), bend: rad(45) }, armBack: { root: rad(-25), bend: rad(110) } },
     // Bohemeth: the upper pair raised and back, the lower pair low and forward, so the four fists do not hide the face.
     bohemeth: { armFront: { root: rad(78), bend: rad(80) }, armBack: { root: rad(-70), bend: rad(90) }, lean: rad(-4) },
   };
@@ -79,7 +81,9 @@ function makeView(def: FighterDef): StickmanView {
 
 function placeFighter(def: FighterDef): Slot {
   const view = makeView(def);
-  const premium = lookFor(def.effects.body) !== undefined;
+  const look = lookFor(def.effects.body);
+  const premium = look !== undefined;
+  const roomK = look?.roomK ?? 1;
   // Bigger rigs get a bigger window; a four-armed fighter's second pair of arms needs a wider one to fit the way the others' do.
   // A wide, bulky build (Gutrot's belly and shoulders) needs a wider window too, or it fills the frame (owner, 11/12/2026).
   const skin = def.effects.body ? PREMIUM_SKINS[def.effects.body] : undefined;
@@ -92,7 +96,7 @@ function placeFighter(def: FighterDef): Slot {
   // Centre on this fighter's own head (heights and stances differ), with the shoulders below it.
   const head = solveSkeleton(pose, def.bones).head;
   return premium
-    ? { view, cx: head.x + 0.02, cy: head.y + 0.24 * bodyK, frameM: 1.25 * bodyK }
+    ? { view, cx: head.x + 0.02, cy: head.y + 0.24 * bodyK * roomK, frameM: 1.25 * bodyK * roomK }
     : { view, cx: head.x + 0.08, cy: head.y + 0.2, frameM: FRAME_M };
 }
 
@@ -155,11 +159,13 @@ interface PremiumLook {
   readonly glow: string;
   readonly spark: string;
   readonly frame: string;
+  /** Extra room round a figure that would otherwise crowd the card (hood and staff, pom-poms, headdress); 1 where none is needed. */
+  readonly roomK?: number;
 }
 const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   magma: { deep: '#120403', mid: '#5a1306', glow: '#ff6a1a', spark: '#ffc24a', frame: '#ffb347' },
   muscle: { deep: '#05080d', mid: '#16263c', glow: '#3aa8ff', spark: '#cfeaff', frame: '#7fd4ff' },
-  robe: { deep: '#030205', mid: '#180a24', glow: '#4f1d85', spark: '#a8e08a', frame: '#7b3fc4' },
+  robe: { deep: '#030205', mid: '#180a24', glow: '#4f1d85', spark: '#a8e08a', frame: '#7b3fc4', roomK: 1.24 },
   cloak: { deep: '#040304', mid: '#2a0608', glow: '#c0141e', spark: '#ff8a8a', frame: '#e5242e' },
   solid: { deep: '#0b0d12', mid: '#2b3240', glow: '#ffb000', spark: '#fff0b0', frame: '#ffc83a' },
   soldier: { deep: '#050a04', mid: '#14310c', glow: '#4fd81c', spark: '#d5ff9a', frame: '#7dff3a' },
@@ -190,7 +196,10 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   // Crazella (11/12/2026): a hot pink stage backdrop with a soft rose spotlight.
   // Aquaris (16/12/2026): a deep ocean backdrop with cyan light.
   tide: { deep: '#020c1c', mid: '#0b3a78', glow: '#3fb8ff', spark: '#e6fbff', frame: '#5fd0ff' },
-  cheer: { deep: '#14040c', mid: '#6a1d44', glow: '#ff6fa8', spark: '#fff0f6', frame: '#ff9ec7' },
+  cheer: { deep: '#14040c', mid: '#6a1d44', glow: '#ff6fa8', spark: '#fff0f6', frame: '#ff9ec7', roomK: 1.2 },
+  // Kahrok and Dr. Puncture (owner, 22/12/2026): coloured backdrops like every other fighter; earth for the hunter, clinic teal for the doctor.
+  hunter: { deep: '#140a03', mid: '#5a3414', glow: '#d98a3c', spark: '#ffe6c0', frame: '#e8a85a', roomK: 1.18 },
+  doctor: { deep: '#03100f', mid: '#0f3d3a', glow: '#2fbfa5', spark: '#d8fff4', frame: '#8ff0d8' },
   samurai: { deep: '#080204', mid: '#3a0a12', glow: '#d02438', spark: '#ffb0b8', frame: '#e5434f' },
 };
 

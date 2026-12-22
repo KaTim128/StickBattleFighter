@@ -24,6 +24,30 @@ const rot = (cx: number, cy: number, a: number, x: number, y: number): [number, 
   return [cx + x * c - y * s, cy + x * s + y * c];
 };
 
+/** How far a held tomahawk's haft turns up from the line of the forearm, and how far up the haft from the grip its drawing is centred. */
+const GRIP_TURN_RAD = 1.35;
+const GRIP_FROM_CENTRE_M = 0.17;
+
+/**
+ * Where a held tomahawk is drawn (owner, 22/12/2026): the haft crosses the fist (which sits `fistM` beyond the wrist) with the head up, and turns with
+ * the forearm, so it stays gripped through every pose and swing.
+ */
+export function heldTomahawk(
+  elbow: { readonly x: number; readonly y: number },
+  hand: { readonly x: number; readonly y: number },
+  fistM: number,
+): { x: number; y: number; angle: number } {
+  const l = Math.hypot(hand.x - elbow.x, hand.y - elbow.y) || 1;
+  const ux = (hand.x - elbow.x) / l;
+  const uy = (hand.y - elbow.y) / l;
+  const angle = Math.atan2(uy, ux) - GRIP_TURN_RAD;
+  return {
+    x: hand.x + ux * fistM + Math.cos(angle) * GRIP_FROM_CENTRE_M,
+    y: hand.y + uy * fistM + Math.sin(angle) * GRIP_FROM_CENTRE_M,
+    angle,
+  };
+}
+
 /** A tomahawk: a wrapped wooden haft with a bearded steel blade and a stone poll on one side. `a` is the haft direction (the head is at +x). */
 export function drawTomahawk(g: Graphics, cx: number, cy: number, a: number, k: number, o: number): void {
   const pt = (x: number, y: number): [number, number] => rot(cx, cy, a, x * k, y * k);

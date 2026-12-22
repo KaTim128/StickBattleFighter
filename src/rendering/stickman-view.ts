@@ -13,7 +13,16 @@ import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
 import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
-import { drawBoomerang, drawClub, drawNet, drawSpear, drawSyringe, drawTomahawk, weaponLine } from './thrown-weapons';
+import {
+  drawBoomerang,
+  drawClub,
+  drawNet,
+  drawSpear,
+  drawSyringe,
+  drawTomahawk,
+  heldTomahawk,
+  weaponLine,
+} from './thrown-weapons';
 
 /** A body style's skin with a custom fighter's parts and body colour laid over it (unchanged when it has neither: every built-in fighter). */
 /** How far the torn edge of a legless body hangs above the floor, metres. */
@@ -2882,13 +2891,12 @@ export class StickmanView {
    * Belit Akar: swamp vines climb out of the ground and spiral up each shin, thickening and tightening as `form` rises to 1. Each vine is a polyline
    * wound round the leg (a sine across the shin), dark green with a lighter lit edge and a few small leaves; a dark knot at the floor marks where they root.
    */
-  /** The tomahawk in his throwing hand: a wrapped haft and a stone-and-steel head, held out along the forearm. */
+  /** The tomahawk in his hand, gripped upright (`heldTomahawk`), with the fist drawn again over the haft. */
   private drawTomahawkHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const [, elbow, hand] = s.armFront;
-    const l = Math.hypot(hand.x - elbow.x, hand.y - elbow.y) || 1;
-    const ux = (hand.x - elbow.x) / l;
-    const uy = (hand.y - elbow.y) / l;
-    drawTomahawk(g, hand.x + ux * 0.14, hand.y + uy * 0.14, Math.atan2(uy, ux), 1, o);
+    const at = heldTomahawk(elbow, hand, this.look.limbWidthM * 0.35);
+    drawTomahawk(g, at.x, at.y, at.angle, 1, o);
+    this.premium?.nearFist(g, this.fire, s);
   }
 
   /** The spear in his hand: a long wooden shaft with a red-wrapped grip and a pointed stone head, carried along the forearm. */

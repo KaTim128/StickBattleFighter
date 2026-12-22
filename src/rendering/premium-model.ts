@@ -2808,8 +2808,9 @@ export class PremiumModel {
 
   /**
    * The feather mantle: three overlapping rows of feathers fanned over both shoulders (back row darkest and longest, front row lightest and shortest,
-   * so each row casts its shade on the one below), and a small red-gold medallion at the throat. (No feather collar: short fanned feathers there read as a stack
-   * of rings under the chin, owner 21/12/2026.)
+   * so each row casts its shade on the one below), and a small red-gold medallion at the throat. The fan stops under the shoulder guards: its outer half
+   * stuck out across the chest as two big pale pieces (owner, 22/12/2026). No feather collar either: short fanned feathers there read as a stack of rings
+   * under the chin (owner, 21/12/2026).
    */
   private mantle(g: Graphics, s: Skel): void {
     const t = this.skin.tribal;
@@ -2824,7 +2825,7 @@ export class PremiumModel {
       { colour: t.mantle, n: 6, lenK: 0.62, drop: 0.38, spread: 0.06 },
     ];
     for (const row of rows) {
-      for (let i = 0; i < row.n; i++) {
+      for (let i = 0; i < row.n / 2; i++) {
         const k = (i + 0.5) / row.n; // 0 at the neck, 1 at the shoulder tip
         for (const side of [-1, 1]) {
           const bx = base.x + u.nx * side * half * k;
@@ -2852,68 +2853,153 @@ export class PremiumModel {
     g.circle(mc.x, mc.y, w * 0.14).fill(this.c(t.clothTrim));
   }
 
-  /** The loincloth: a tan front flap with a red chevron and a pointed hem, and a shorter back flap, swinging with the legs. */
+  /**
+   * The loincloth: a stitched and fringed tan front flap with a two-tone chevron, a shorter back flap, both swinging with the legs, held by a twisted
+   * two-strand rope knotted at the hip with two frayed tails (owner, 22/12/2026: nicer ropes and cover).
+   */
   private loincloth(g: Graphics, s: Skel): void {
     const t = this.skin.tribal;
     if (!t) return;
     const { w, motion } = this.st;
-    const out = this.c(this.P.outline);
     const waist = lerp(s.pelvis, s.chest, 0.1);
     const sway = (s.legFront[1]!.x - s.legBack[1]!.x) * 0.22;
-    const flap = (x0: number, half: number, drop: number, shift: number, trim: boolean): void => {
-      const tipY = waist.y + drop;
-      const pts = [
-        x0 - half,
-        waist.y,
-        x0 + half,
-        waist.y,
-        x0 + half * 1.15 + shift,
-        tipY - drop * 0.18,
-        x0 + shift,
-        tipY,
-        x0 - half * 1.15 + shift,
-        tipY - drop * 0.18,
-      ];
-      g.poly(pts).fill(this.c(t.cloth));
-      if (trim) {
-        // A red chevron and a red hem, so it reads as woven cloth, not a plain rectangle.
-        const cy = waist.y + drop * 0.42;
-        g.poly([
-          x0 - half,
-          cy - drop * 0.12,
-          x0,
-          cy + drop * 0.16,
-          x0 + half,
-          cy - drop * 0.12,
-          x0 + half,
-          cy,
-          x0,
-          cy + drop * 0.28,
-          x0 - half,
-          cy,
-        ]).fill(this.c(t.clothTrim));
-        g.moveTo(x0 - half * 0.1, waist.y + drop * 0.05)
-          .lineTo(x0 - half * 0.1 + shift * 0.4, waist.y + drop * 0.34)
-          .stroke({ width: w * 0.08, color: this.c(this.P.armourEdge), alpha: 0.5 });
-      }
-      g.poly(pts).stroke({ width: this.ow * 0.2, color: out, join: 'round' });
-    };
-    flap(waist.x - w * 0.55, w * 0.85, w * 3.1, sway * 0.6 - w * 0.2 * motion, false);
-    flap(waist.x + w * 0.35, w * 1.0, w * 4.3, sway, true);
-    // The waist wrap: a thick twisted rope band with a small feather fan hanging from its knot.
-    const half = w * 1.45;
-    g.moveTo(waist.x - half, waist.y)
-      .lineTo(waist.x + half, waist.y)
-      .stroke({ width: w * 0.78, color: out, cap: 'round' });
-    g.moveTo(waist.x - half, waist.y)
-      .lineTo(waist.x + half, waist.y)
-      .stroke({ width: w * 0.58, color: this.c(0x9a6a38), cap: 'round' });
-    for (let i = 0; i < 7; i++) {
-      const x = waist.x - half + ((i + 0.5) / 7) * half * 2;
-      g.moveTo(x - w * 0.14, waist.y + w * 0.26)
-        .lineTo(x + w * 0.14, waist.y - w * 0.26)
-        .stroke({ width: this.ow * 0.14, color: this.c(0x4a2e16), alpha: 0.8, cap: 'round' });
+    this.hideFlap(g, waist.x - w * 0.55, waist.y, w * 0.85, w * 3.1, sway * 0.6 - w * 0.2 * motion, false);
+    this.hideFlap(g, waist.x + w * 0.35, waist.y, w * 1.0, w * 4.3, sway, true);
+    this.ropeBelt(g, waist, w * 1.5, sway * 0.3 - w * 0.25 * motion);
+  }
+
+  /** One hide flap hanging from the waist: a shaded side, a stitched border and a fringed hem; the front one carries the pattern. */
+  private hideFlap(g: Graphics, x: number, y: number, half: number, drop: number, shift: number, front: boolean): void {
+    const t = this.skin.tribal!;
+    const w = this.st.w;
+    const out = this.c(this.P.outline);
+    const cloth = front ? t.cloth : toward(t.cloth, 0x000000, 0.18);
+    const tipY = y + drop;
+    const sideY = tipY - drop * 0.18;
+    const pts = [
+      x - half,
+      y,
+      x + half,
+      y,
+      x + half * 1.15 + shift,
+      sideY,
+      x + shift,
+      tipY,
+      x - half * 1.15 + shift,
+      sideY,
+    ];
+    // The fringe first, so the hide's edge lies over the roots of the strands.
+    for (let i = 0; i <= 8; i++) {
+      const k = i / 4 - 1; // -1..1 across the hem
+      const fx = x + shift + k * half * 1.08;
+      const fy = tipY - drop * 0.18 * Math.abs(k);
+      g.moveTo(fx, fy - w * 0.1)
+        .lineTo(fx + shift * 0.12 + k * w * 0.12, fy + w * 0.55)
+        .stroke({ width: w * 0.2, color: out, cap: 'round' });
+      g.moveTo(fx, fy - w * 0.1)
+        .lineTo(fx + shift * 0.12 + k * w * 0.12, fy + w * 0.55)
+        .stroke({ width: w * 0.1, color: this.c(i % 3 === 1 ? 0x8a5a2a : cloth), cap: 'round' });
     }
+    g.poly(pts).fill(this.c(cloth));
+    g.poly([
+      x - half,
+      y,
+      x - half * 0.35,
+      y,
+      x - half * 0.4 + shift,
+      tipY - drop * 0.07,
+      x - half * 1.15 + shift,
+      sideY,
+    ]).fill({
+      color: this.c(toward(cloth, 0x6a4018, 0.5)),
+      alpha: 0.45,
+    });
+    if (front) {
+      const chevron = (at: number, thick: number, colour: number): void => {
+        const cy = y + drop * at;
+        const cx = x + shift * at;
+        g.poly([
+          cx - half * 0.92,
+          cy - drop * 0.12,
+          cx,
+          cy + drop * 0.1,
+          cx + half * 0.92,
+          cy - drop * 0.12,
+          cx + half * 0.92,
+          cy - drop * 0.12 + thick,
+          cx,
+          cy + drop * 0.1 + thick,
+          cx - half * 0.92,
+          cy - drop * 0.12 + thick,
+        ]).fill(this.c(colour));
+      };
+      chevron(0.36, drop * 0.1, t.clothTrim);
+      chevron(0.53, drop * 0.04, 0x4a2a14);
+      // A diamond mark between the waist and the first chevron.
+      const dy = y + drop * 0.2;
+      const dx = x + shift * 0.2;
+      g.poly([dx, dy - w * 0.34, dx + w * 0.26, dy, dx, dy + w * 0.34, dx - w * 0.26, dy]).fill(this.c(t.clothTrim));
+      g.circle(dx, dy, w * 0.1).fill(this.c(t.cloth));
+    }
+    // Stitches just inside each side edge.
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const k = 0.14 + i * 0.15;
+        const sx = x + side * half * (0.76 + 0.12 * k) + shift * k;
+        g.moveTo(sx, y + (sideY - y) * k)
+          .lineTo(sx + shift * 0.05, y + (sideY - y) * k + drop * 0.06)
+          .stroke({ width: w * 0.08, color: this.c(0x6a4018), alpha: 0.9, cap: 'round' });
+      }
+    }
+    g.poly(pts).stroke({ width: this.ow * 0.2, color: out, join: 'round' });
+  }
+
+  /** The rope round the waist: two strands twisted together, a knot at the front of the hip and two frayed tails swinging from it. */
+  private ropeBelt(g: Graphics, waist: Point, half: number, swing: number): void {
+    const w = this.st.w;
+    const out = this.c(this.P.outline);
+    const rope = this.c(0xb98a52);
+    const lit = this.c(0xe0b878);
+    const groove = this.c(0x5a3a1c);
+    const knot = { x: waist.x + half * 0.55, y: waist.y + w * 0.08 };
+    for (const [spread, len] of [
+      [-0.25, 2.1],
+      [0.35, 1.6],
+    ] as const) {
+      const end = { x: knot.x + w * spread + swing, y: knot.y + w * len };
+      const mid = { x: knot.x + w * spread * 0.3, y: knot.y + w * len * 0.55 };
+      for (const [width, color] of [
+        [w * 0.36, out],
+        [w * 0.22, rope],
+      ] as const)
+        g.moveTo(knot.x, knot.y).quadraticCurveTo(mid.x, mid.y, end.x, end.y).stroke({ width, color, cap: 'round' });
+      for (const f of [-1, 0, 1])
+        g.moveTo(end.x, end.y)
+          .lineTo(end.x + f * w * 0.18 + swing * 0.2, end.y + w * 0.34)
+          .stroke({ width: w * 0.08, color: lit, cap: 'round' });
+    }
+    g.moveTo(waist.x - half, waist.y)
+      .lineTo(waist.x + half, waist.y)
+      .stroke({ width: w * 0.8, color: out, cap: 'round' });
+    g.moveTo(waist.x - half, waist.y)
+      .lineTo(waist.x + half, waist.y)
+      .stroke({ width: w * 0.6, color: rope, cap: 'round' });
+    // The twist: slanted grooves with a lit ridge beside each, curved like the lay of a rope.
+    for (let i = 0; i < 9; i++) {
+      const x = waist.x - half + ((i + 0.3) / 9) * half * 2;
+      g.moveTo(x - w * 0.12, waist.y + w * 0.27)
+        .quadraticCurveTo(x + w * 0.16, waist.y + w * 0.08, x + w * 0.18, waist.y - w * 0.27)
+        .stroke({ width: w * 0.09, color: groove, cap: 'round' });
+      g.moveTo(x + w * 0.02, waist.y + w * 0.14)
+        .lineTo(x + w * 0.16, waist.y - w * 0.14)
+        .stroke({ width: w * 0.08, color: lit, alpha: 0.85, cap: 'round' });
+    }
+    g.circle(knot.x, knot.y, w * 0.46).fill(out);
+    g.circle(knot.x, knot.y, w * 0.35).fill(rope);
+    g.moveTo(knot.x - w * 0.24, knot.y - w * 0.16)
+      .quadraticCurveTo(knot.x + w * 0.1, knot.y, knot.x + w * 0.2, knot.y + w * 0.24)
+      .stroke({ width: w * 0.09, color: groove, cap: 'round' });
+    g.circle(knot.x - w * 0.08, knot.y - w * 0.14, w * 0.09).fill(lit);
   }
 
   /** The crystal crown: five sharp points rising from the head. */
@@ -4386,6 +4472,12 @@ export class PremiumModel {
       const p = at(a, b);
       g.circle(p.x, p.y, r * k).fill({ color: dark, alpha: far ? 0.3 : 0.5 });
     }
+  }
+
+  /** The near fist drawn again over something it holds, so the thing sits inside the hand. Call after `draw`, in the same frame. */
+  nearFist(g: Graphics, fire: Graphics, s: Skel): void {
+    const [, elbow, hand] = s.armFront;
+    this.fist(g, fire, elbow as Point, hand as Point, false);
   }
 
   private fist(g: Graphics, fire: Graphics, el: Point, hand: Point, far: boolean): void {

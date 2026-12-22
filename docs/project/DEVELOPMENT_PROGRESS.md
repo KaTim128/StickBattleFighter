@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: Kahrok grip, chest feathers, roster cards (brief section 8 and the tomahawk brief)
+- Done: tomahawk gripped upright; the outer half of the feather mantle removed; coloured backdrops for Kahrok and Dr. Puncture; more room in the Necro, Stacey and Kahrok cards. Strip cache version 16.
+- Follow-up requests, same day: tomahawk held further out so the blade clears his face (stance and roster card); kneel swapped (near knee down, far leg bent in front); new rope belt and stitched, fringed hide flaps.
+- Browser checked: select screen (desktop and 805x360); training yard idle and tap attack facing both ways. Not checked: every ability animation frame by frame, a real phone.
+- Next: brief sections 1-7 and 9-13, and the bison detail brief.
+
 ## Batch 22/12/2026: admin fighter page (TD-356, sections 7-10)
 - Done: one page per fighter with persistent section tabs; typed values survive section changes; save and publish paths unchanged.
 - Checked: desktop-chromium browser tests of the admin screens at desktop and phone sizes. Not checked: a real phone, a real Public Save.

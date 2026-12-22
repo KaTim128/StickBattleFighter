@@ -191,11 +191,13 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     title: 'The Long Hunt',
     style: 'Hunter: nets the legs, throws the spear and the axe, and ends it with the club or the Ancients',
     pelvis: 0.6,
-    leadFoot: 0.46,
-    rearFoot: -0.3,
+    // The near knee is on the ground and the far leg is bent in front (owner, 22/12/2026).
+    leadFoot: -0.3,
+    rearFoot: 0.46,
     lean: -22,
     head: 14,
-    front: { x: 0.68, y: 0.42 },
+    // The near hand well out in front and low enough that the upright tomahawk's blade stays clear of his face (owner, 22/12/2026).
+    front: { x: 1.0, y: 0.62 },
     // The far hand rests on the raised knee.
     back: { x: 0.28, y: 0.92 },
     turn: 0.5,
