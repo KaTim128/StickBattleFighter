@@ -209,6 +209,8 @@ export function kitWithOverrides(
         continue;
       }
       if (typeof v === 'number' && (!Number.isFinite(v) || v < 0 || v > ABILITY_LIMIT)) continue;
+      // A value saved for the ability this one replaced is left out rather than giving the new one the old effect.
+      if (out[slot]!.retiredFields?.some((r) => path === r || path.startsWith(`${r}.`))) continue;
       if (path === 'buttonScale' && typeof v === 'number' && (v < BUTTON_SCALE.min || v > BUTTON_SCALE.max)) continue;
       setPath(def, path, v);
     }

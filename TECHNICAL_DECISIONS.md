@@ -2689,3 +2689,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 
 - Context: the owner's refinement brief section 5. Supersedes the owner's 10/12/2026 zombie lifetime for Survival hunters; Gutrot's raised zombies keep their own times.
 - Decision: hunters have no lifetime, so `ZOMBIE_RULES` and the `zombies.lifeS` setting are removed (a published value for it is ignored). Spawns pick the nearest free spot outside the camera view, at least 6 m off; where all is visible, the farthest. Expert adds `HordeTuning.control`: shorter stuns, less push, a gap between knockdowns (`CombatStats.steady`).
+
+## TD-360: Dr. Puncture's lasting effects (22/12/2026) — ACCEPTED
+
+- Context: the owner's refinement brief sections 2 and 4.
+- Decision: payload fields `paralyseS` (stun that adds up), `sealStrikesS` (status `nervelock`, stops the combo controller each step, never renewed while running), `numbs` (status `numb`, 1% per dose to move and attack speed, at most 20%) and `deadens` (the caster-side count in `AbilityCaster.armHit`; one of a1-a4 is off for the match). `AbilityDef.retiredFields` drops admin values saved for a replaced ability. Protocol 94.
+- Open: the brief's "Nerve Strike" dash and "Pressure Point Combo" do not exist in the kit; awaiting the owner's answer on whether they replace Nerve Pin and Critical Point.

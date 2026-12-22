@@ -386,7 +386,7 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.35,
   },
-  forcedReflex: {
+  nerveLock: {
     windup: {
       lean: deg(-4),
       head: deg(2),

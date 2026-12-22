@@ -4249,12 +4249,20 @@ export class FightArenaScene implements ArenaScene {
     // What the feet stand on: the floor or the top of a piece of furniture.
     if (this.climbing) f.hop.floorM = this.climbing.floorFor(f);
     const air = f.airborne;
-    if (!c.canAct) f.combo.interrupt();
+    // Nerve Lock (Dr. Puncture): a tap or heavy attack never gets going; this covers the player, the AI and minions alike.
+    if (!c.canAct || c.strikesSealedLeftS > 0) f.combo.interrupt();
+    if (f.notice) {
+      f.notice.leftS -= stepS;
+      if (f.notice.leftS <= 0) f.notice = null;
+    }
     this.abilities?.stepCaster(f, stepS);
     const cast = f.caster?.cast ?? null;
 
     // A frenzy buff plays the fighter's strikes faster (Hunting Frenzy: attack speed).
-    const ev = f.combo.update(stepS * finalAttackSpeed(f.buff, berserkOf(f)) * f.combatant.abilityPace, air);
+    const ev = f.combo.update(
+      stepS * finalAttackSpeed(f.buff, berserkOf(f)) * f.combatant.abilityPace * (1 - f.combatant.numbShare),
+      air,
+    );
     const attack = f.combo.attack;
     const tuning = f.def.movement;
     const v = body.linvel();
@@ -7229,12 +7237,19 @@ export class FightArenaScene implements ArenaScene {
     f.bars?.setTag(
       unseen
         ? null
-        : (f.buff?.label ??
-            (sealed
-              ? `LOCKED ${sealed.leftS.toFixed(1)}s`
-              : c.lockedOut
-                ? `DAZZLED ${c.lockoutLeftS.toFixed(1)}s`
-                : null)),
+        : (f.notice?.text ??
+            f.buff?.label ??
+            (c.paralysedLeftS > 0
+              ? `PARALYSED ${c.paralysedLeftS.toFixed(1)}s`
+              : c.strikesSealedLeftS > 0
+                ? `NERVE LOCK ${c.strikesSealedLeftS.toFixed(1)}s`
+                : sealed
+                  ? `LOCKED ${sealed.leftS.toFixed(1)}s`
+                  : c.lockedOut
+                    ? `DAZZLED ${c.lockoutLeftS.toFixed(1)}s`
+                    : c.numbShare > 0
+                      ? `SLOWED ${Math.round(c.numbShare * 100)}%`
+                      : null)),
     );
     f.bars?.draw(
       at.x,

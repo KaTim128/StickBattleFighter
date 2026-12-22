@@ -548,6 +548,17 @@ export class SceneAbilities implements AbilityHost {
     if (landed && payload.mute) target.combatant.mute(payload.mute.durationS);
     if (landed && payload.shatter) target.combatant.shatter(payload.shatter.durationS, payload.shatter.defenceFactor);
     if (landed && payload.disrupt) target.combatant.disrupt(payload.disrupt.durationS);
+    if (landed && payload.paralyseS) target.combatant.paralyse(payload.paralyseS);
+    if (landed && payload.sealStrikesS) target.combatant.sealStrikes(payload.sealStrikesS);
+    if (landed && payload.numbs) target.combatant.numb();
+    if (landed && payload.deadens && target.caster) {
+      const { afterHits } = payload.deadens;
+      const before = target.notice;
+      const { hits, lost } = target.caster.armHit(afterHits, () => this.random());
+      if (lost) target.notice = { text: `${target.caster.def(lost).name.toUpperCase()} LOST`, leftS: 3 };
+      else if (hits < afterHits) target.notice = { text: `DEAD ARM ${hits}/${afterHits}`, leftS: 2 };
+      else target.notice = before;
+    }
     // Curse of Decay: weaker blows and weaker defence for a while.
     if (landed && payload.decay) {
       const d = payload.decay;

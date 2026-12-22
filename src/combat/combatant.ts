@@ -8,7 +8,7 @@
  * PROVISIONAL baselines pending the owner's stat decision (OQ-05, TD-030).
  */
 
-import { BLEED, type DotSink, StatusEffects } from './status-effects';
+import { BLEED, type DotSink, NUMB, StatusEffects } from './status-effects';
 
 export interface CombatStats {
   readonly maxHp: number;
@@ -211,6 +211,7 @@ export class Combatant {
   private knockdownS = 0;
   /** Time left before a `steady` fighter can be floored again. */
   private steadyS = 0;
+  private paralysedS = 0;
   /** Overtime (tournament T1): nothing heals while this is set. */
   healingLocked = false;
   private getUpS = 0;
@@ -453,6 +454,39 @@ export class Combatant {
   stun(seconds: number): void {
     this.guardUp = false;
     this.stunS = Math.max(this.stunS, seconds * (this.bossGuard?.stunTaken ?? this.stats.steady?.stunTaken ?? 1));
+  }
+
+  /** Needle paralysis (Dr. Puncture): unlike other stuns, each one adds to the time left. */
+  paralyse(seconds: number): void {
+    if (this.isKo || seconds <= 0) return;
+    this.guardUp = false;
+    this.stunS += seconds * (this.bossGuard?.stunTaken ?? this.stats.steady?.stunTaken ?? 1);
+    this.paralysedS = this.stunS;
+  }
+
+  get paralysedLeftS(): number {
+    return Math.min(this.paralysedS, this.stunS);
+  }
+
+  /** Nerve Lock: no tap or heavy attacks for `seconds`. It cannot be renewed while it runs, so it never becomes permanent. */
+  sealStrikes(seconds: number): void {
+    if (this.koAgeS >= 0 || this.status.has('nervelock')) return;
+    this.status.apply('nervelock', seconds);
+  }
+
+  get strikesSealedLeftS(): number {
+    return this.status.leftS('nervelock');
+  }
+
+  /** One more dose of Dr. Puncture's syringe: a little slower to move and to strike, for the rest of the match. */
+  numb(): void {
+    if (this.koAgeS >= 0) return;
+    this.status.apply('numb', Number.MAX_SAFE_INTEGER, { speedFactor: 1 - NUMB.perDose });
+  }
+
+  /** The share of speed the doses have taken (0.03 = 3%). */
+  get numbShare(): number {
+    return this.status.stacks('numb') * NUMB.perDose;
   }
 
   /** A boss's heavy blow hit nobody: it is left open this long (a plain stun, not shortened by its stun resistance). */
@@ -959,6 +993,7 @@ export class Combatant {
     }
     if (this.guardUp) this.guardAgeS += dtS;
     this.stunS = Math.max(0, this.stunS - dtS);
+    this.paralysedS = Math.max(0, this.paralysedS - dtS);
     this.shrugS = Math.max(0, this.shrugS - dtS);
     this.steadyS = Math.max(0, this.steadyS - dtS);
     if (this.knockdownS > 0) {
@@ -1044,6 +1079,7 @@ export class Combatant {
     this.stunS = 0;
     this.knockdownS = 0;
     this.steadyS = 0;
+    this.paralysedS = 0;
     this.getUpS = 0;
     this.downS = 0;
     this.invulnS = DEFENCE.getUpInvulnS;

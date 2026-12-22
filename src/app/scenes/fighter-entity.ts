@@ -106,6 +106,8 @@ export class FighterEntity {
   lastLandS = -99;
   /** Seconds left of the shield flare after a block (PRS-5). */
   shieldS = 0;
+  /** A short message over the health bar (Dead Arm's count and the ability it took). */
+  notice: { text: string; leftS: number } | null = null;
   /** Hit Me If You Dare: the health this fighter really lost to each attacker (by name) while the stance is up. */
   retaliationLog = new Map<string, number>();
   /** Unbreakable Instinct: seconds left holding a caught fist (the catcher), or held by one (the puncher), and who is on the other end. */

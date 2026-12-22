@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: Dr. Puncture lasting effects (brief sections 2 and 4)
+- Done: TD-360. Pending: X-Ray Precision; Nerve Strike and Pressure Point Combo (owner question).
+- Verified: scene tests. Not checked by eye or between two online players.
+- Owner check: published descriptions for Dead Arm and Needle Fan in the admin override the new text; clear them to show it.
+
 ## Batch 22/12/2026: Zombie Survival pressure (brief section 5)
 - Done: TD-359. Verified: scene and unit tests. Not checked on a phone screen or by playing a full run.
 

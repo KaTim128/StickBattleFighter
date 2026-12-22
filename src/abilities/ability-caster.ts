@@ -98,6 +98,9 @@ export class AbilityCaster {
   private active: ActiveCast | null = null;
   /** The one ability a Wand of Misfortune has locked, and for how long more. Never more than one; it never touches a cooldown. */
   private lockedSlot: { slot: AbilitySlot; leftS: number } | null = null;
+  /** Dead Arm: syringe hits taken so far, and the ability they have switched off for the rest of the match. */
+  private armHits = 0;
+  private deadSlot: AbilitySlot | null = null;
 
   constructor(readonly kit: AbilityKit) {
     for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
@@ -153,6 +156,20 @@ export class AbilityCaster {
     this.lockedSlot = { slot, leftS: seconds };
     if (this.active?.def.slot === slot) this.active = null; // a cast of that ability in progress is cut off
     return true;
+  }
+
+  /**
+   * A syringe hit on the arm (Dr. Puncture's Dead Arm). The `after`th switches off one regular ability, never the ultimate, for the rest of the match.
+   * Returns how many hits have landed and the ability lost on this one, if any.
+   */
+  armHit(after: number, random: () => number): { hits: number; lost: AbilitySlot | null } {
+    if (this.deadSlot) return { hits: after, lost: null };
+    this.armHits++;
+    if (this.armHits < after) return { hits: this.armHits, lost: null };
+    const regular = (['a1', 'a2', 'a3', 'a4'] as const).filter((s) => this.kit[s]);
+    this.deadSlot = regular[Math.floor(random() * regular.length)] ?? 'a1';
+    if (this.active?.def.slot === this.deadSlot) this.active = null;
+    return { hits: after, lost: this.deadSlot };
   }
 
   /** Take over another caster's cooldown clocks as they stand now (Mirror Act: the copy uses the opponent's own cooldowns). */
@@ -222,6 +239,7 @@ export class AbilityCaster {
     const def = this.def(slot);
     if (this.disabled(slot)) return 'disabled';
     if (this.lockedSlot?.slot === slot) return 'locked';
+    if (this.deadSlot === slot) return 'disabled';
     if (this.active || !ctx.canAct) return 'busy';
     if (ctx.airborne) return 'airborne';
     if (this.pending.has(slot) || (this.cooldowns.get(slot) ?? 0) > 0) return 'cooldown';
@@ -289,6 +307,8 @@ export class AbilityCaster {
     for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
     this.pending.clear();
     this.bat = false;
+    this.armHits = 0;
+    this.deadSlot = null;
     this.stash = [];
     this.cooldownScale = 1;
     this.meterValue = 0;

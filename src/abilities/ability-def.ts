@@ -77,6 +77,14 @@ export interface AbilityPayload {
    * never stuns and never cancels an attack.
    */
   readonly disrupt?: { readonly durationS: number };
+  /** Needle paralysis: each hit adds this much to the time the target is paralysed. */
+  readonly paralyseS?: number;
+  /** Nerve Lock: the target cannot make tap or heavy attacks for this long. */
+  readonly sealStrikesS?: number;
+  /** A syringe dose: the target is a little slower for the rest of the match (`NUMB`). */
+  readonly numbs?: boolean;
+  /** Dead Arm: after this many landed hits one of the target's regular abilities is switched off for the match. */
+  readonly deadens?: { readonly afterHits: number };
   /** Slows the target's movement by `speedFactor` and its ability use (wind-ups and cooldowns) for `durationS` (Chronos's Afterimage). */
   readonly slow?: { readonly durationS: number; readonly speedFactor: number; readonly delayS?: number };
   /**
@@ -1958,6 +1966,8 @@ export interface AbilityDef {
   readonly icon?: string;
   /** Size of its touch button as a multiple of the usual size (admin, 13/12/2026); absent = 1. */
   readonly buttonScale?: number;
+  /** Saved admin values under these paths belonged to the ability this one replaced, and are ignored. */
+  readonly retiredFields?: readonly string[];
   readonly slot: AbilitySlot;
   /**
    * Where this ability sits in its kit when it is moved to another button by the loadout (B14); the AI

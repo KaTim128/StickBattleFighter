@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-puncture-needles',
+    date: '22/12/2026',
+    title: 'Sharper needles for Dr. Puncture',
+    items: [
+      'Every needle of Needle Fan that lands paralyses, and the times add up.',
+      'Dead Arm slows its victim a little for the rest of the match with each dose, and the third takes one of their abilities (never the ultimate).',
+      'Nerve Lock replaces Forced Reflex: no tap or heavy attacks for a while, though the victim can still move, guard and use abilities.',
+    ],
+  },
+  {
     id: '2026-12-22-zombie-pressure',
     date: '22/12/2026',
     title: 'Zombies close in',

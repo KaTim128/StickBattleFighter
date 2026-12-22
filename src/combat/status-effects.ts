@@ -26,7 +26,9 @@ export type StatusId =
   | 'slow'
   | 'aging'
   | 'trap'
-  | 'bind';
+  | 'bind'
+  | 'numb'
+  | 'nervelock';
 
 /** How a new application meets one already running. */
 export type StatusStacking =
@@ -74,6 +76,9 @@ export const BLEED = { damageTakenFactor: 1.1, durationS: 6 } as const;
  */
 export const INFECTION_MAX_STACKS = 6;
 
+/** Dr. Puncture's syringe (owner, 22/12/2026): each dose takes this share of movement and attack speed for the rest of the match, up to `maxStacks`. */
+export const NUMB = { perDose: 0.01, maxStacks: 20 } as const;
+
 /** Poison fog damage lands in lumps this far apart (seconds): rapid and repeated, never one big hit. */
 export const FOG_TICK_S = 0.2;
 
@@ -97,6 +102,9 @@ export const STATUS_DEFS: Record<StatusId, StatusDef> = {
   trap: { stacking: 'strongest', tickIntervalS: 0 },
   // Ink Serpent: bound. No abilities, attacks, jumps or dodges, but walking is free. Its own timer, so nothing renews it early.
   bind: { stacking: 'strongest', tickIntervalS: 0 },
+  numb: { stacking: 'stack', maxStacks: NUMB.maxStacks, tickIntervalS: 0 },
+  // Nerve Lock: no tap or heavy attacks; everything else is free. Never renewed while it runs.
+  nervelock: { stacking: 'strongest', tickIntervalS: 0 },
   decay: { stacking: 'strongest', tickIntervalS: 0 },
   dark: { stacking: 'strongest', tickIntervalS: 0 },
   // Vexoris's Plague Bloom fog: renewed every step while inside it, so it lapses a moment after leaving.
