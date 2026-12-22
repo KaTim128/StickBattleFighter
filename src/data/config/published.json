@@ -222,7 +222,7 @@
         }
       },
       "definition": {
-        "displayName": "Dr. X"
+        "displayName": "Dr. Punchure"
       }
     },
     "quarrion": {
@@ -344,13 +344,10 @@
     "arenas.house.shown": 0,
     "electric.chainImmunityS": 3,
     "electric.stunS": 0.5,
-    "fighters.kahrok.inPool": 0,
-    "fighters.puncture.inPool": 0,
     "modes.hide-seek.enabled": 0,
     "modes.parkour.enabled": 0,
     "tournament.overtimeDamageRampPerS": 0.05,
-    "tournament.overtimeS": 120,
-    "zombies.lifeS": 120
+    "tournament.overtimeS": 120
   },
   "version": 1
 }
