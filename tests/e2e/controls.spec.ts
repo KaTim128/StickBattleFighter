@@ -68,10 +68,16 @@ test('the dodge (L) goes the way the keys point, and straight back from the faci
   const screenX = (s: { x: number; y: number }) => s.x - s.y; // iso: right on screen is +(x − y)
   const still = () =>
     expect.poll(async () => (await hook(page)).player.speed, { timeout: slow(15_000) }).toBeLessThan(0.05); // game time runs slow on a CI browser
+  // Pressed again until it takes: straight after a dodge the next one is still recharging (in game time, slow on a CI browser).
   const dodge = async () => {
-    await page.keyboard.press('KeyL');
     await expect
-      .poll(async () => (await hook(page)).player.state, { timeout: slow(3000), intervals: [10] })
+      .poll(
+        async () => {
+          await page.keyboard.press('KeyL');
+          return (await hook(page)).player.state;
+        },
+        { timeout: slow(8000), intervals: [50] },
+      )
       .toBe('dodging');
   };
   const over = () =>
