@@ -96,7 +96,7 @@ test('General Settings: Esc opens it; only global settings; no Fullscreen, Fire 
   await page.keyboard.press('Escape');
   const settings = page.locator('.settings-panel:not(.fighter-controls)');
   await expect(settings).toBeVisible();
-  await expect(settings.locator('[data-tab]')).toHaveText(['Audio', 'Profile']); // no Controls tab
+  await expect(settings.locator('[data-tab]')).toHaveText(['Audio', 'Graphics', 'Profile']); // no Controls tab
   await expect(settings.locator('.settings-fullscreen')).toHaveCount(0);
   await expect(settings.locator('[data-touch-scale]')).toHaveCount(0);
   await expect(settings).not.toContainText(/fire beam/i);

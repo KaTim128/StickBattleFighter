@@ -59,29 +59,42 @@ test('L dodges (owner, 12/11/2026); the browser menu never opens over the game',
   expect(errors).toEqual([]);
 });
 
-test('the dodge (L) always goes straight back from the facing, even with a movement key held (owner, 12/11/2026)', async ({
+test('the dodge (L) goes the way the keys point, and straight back from the facing with nothing held (owner, 22/12/2026)', async ({
   page,
 }) => {
   const errors: string[] = [];
   // The dummy out of lock-on range (REQ-CTL-22), so the walk alone sets the facing.
   await open(page, errors, 'scene=training-yard&playerAt=10,10&dummyAt=29,19');
   const screenX = (s: { x: number; y: number }) => s.x - s.y; // iso: right on screen is +(x − y)
+  const still = () =>
+    expect.poll(async () => (await hook(page)).player.speed, { timeout: slow(15_000) }).toBeLessThan(0.05); // game time runs slow on a CI browser
+  const dodge = async () => {
+    await page.keyboard.press('KeyL');
+    await expect
+      .poll(async () => (await hook(page)).player.state, { timeout: slow(3000), intervals: [10] })
+      .toBe('dodging');
+  };
+  const over = () =>
+    expect.poll(async () => (await hook(page)).player.state, { timeout: slow(3000) }).not.toBe('dodging');
   // Walk right a moment so the fighter faces right, then stop.
   await page.keyboard.down('KeyD');
   await page.waitForTimeout(250);
   await page.keyboard.up('KeyD');
-  await expect.poll(async () => (await hook(page)).player.speed, { timeout: slow(15_000) }).toBeLessThan(0.05); // game time runs slow on a CI browser
+  await still();
   const before = await hook(page);
-  // Hold "right" (toward the facing) and dodge: it still steps back, to the left, still facing right.
-  await page.keyboard.down('KeyD');
-  await page.keyboard.press('KeyL');
-  await expect
-    .poll(async () => (await hook(page)).player.state, { timeout: slow(3000), intervals: [10] })
-    .toBe('dodging');
+  // Nothing held: a step back, to the left, still facing right.
+  await dodge();
   expect((await hook(page)).player.facing).toBe(before.player.facing);
+  await over();
+  await still();
+  const back = await hook(page);
+  expect(screenX(back.player)).toBeLessThan(screenX(before.player) - 1);
+  // "Right" held: the dodge goes right.
+  await page.keyboard.down('KeyD');
+  await dodge();
   await page.keyboard.up('KeyD');
-  await expect.poll(async () => (await hook(page)).player.state, { timeout: slow(3000) }).not.toBe('dodging');
-  expect(screenX((await hook(page)).player)).toBeLessThan(screenX(before.player) - 1);
+  await over();
+  expect(screenX((await hook(page)).player)).toBeGreaterThan(screenX(back.player) + 1);
   expect(errors).toEqual([]);
 });
 

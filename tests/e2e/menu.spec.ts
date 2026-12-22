@@ -22,7 +22,7 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
   // 18 fighters, the skeleton warrior, the dummy, Inkmaster's three summons and the rabbit (it was 20 before Voltar, Gunsmith, Sickle Wielder
   // and Bohemeth joined the roster; the count had not been updated, so this failed on the code before 01/12/2026 too).
   // Vesper and Rawa (02/12/2026) make it 20 fighters: 26 cards in all. Chronos (TD-221) makes 27; this count had not been updated since, so CI failed.
-  await expect(menu.locator('[data-fighter]')).toHaveCount(37); // every roster fighter plus the zombies and minions (Gutrot, Brock, Crazella, Aquaris and the rest were added since the old count of 30)
+  await expect(menu.locator('[data-fighter]')).toHaveCount(41); // every roster fighter (Kahrok and Dr. Puncture among them) plus the zombies and minions
   for (const id of [
     'inferno',
     'rampage',
@@ -136,9 +136,12 @@ test('fighter settings: the arena is not drawn behind the menu, and is drawn aga
   await expect.poll(frames, { timeout: slow(20_000) }).toBeGreaterThan(loopBefore + 10);
   expect(await drawn()).toBe(before);
   // PLAY with the same choices closes the menu over the same fight, which is drawn again.
+  // If PLAY loads the page afresh the counter starts again from nothing, so only a page that stayed is compared with the old count.
+  await page.evaluate(() => Object.assign(window, { samePage: true }));
   await page.locator('.main-menu .mm-play').click();
   await expect(page.locator('.main-menu')).toBeHidden();
-  await expect.poll(drawn, { timeout: slow(20_000) }).toBeGreaterThan(before + 3);
+  const since = (await page.evaluate(() => 'samePage' in window)) ? before : 0;
+  await expect.poll(drawn, { timeout: slow(20_000) }).toBeGreaterThan(since + 3);
 });
 
 test('opponent and difficulty pickers: dummy and Normal by default; picking Shroud on Hard starts that fight', async ({
