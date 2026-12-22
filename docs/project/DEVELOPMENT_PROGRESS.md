@@ -13,6 +13,9 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## 22/12/2026: CI and deploy status
+- 8206281: Pages and Worker deploys succeeded, `/api/version` shows protocol 97. CI: the unit job was cancelled at its 15-minute limit (limit raised to 30); desktop e2e `countdown-timing` fails on the CI runner (gaps off by about 2 s), passes nowhere else checked today; not changed.
+
 ## Batch 22/12/2026: Ancient Bison visual refinement
 - Done: thinner outlines, shoulder and haunch muscle, layered fur, chest and foreleg hair, horn boss and growth rings, muzzle, mouth and hoof detail (`src/vfx/bison-vfx.ts`). Behaviour and collision unchanged.
 - Checked: before/after renders at several headings; drawing cost 0.34 -> 0.78 ms per frame in Node on this container, only while the ultimate is out. Not checked: motion by eye, a real phone.
