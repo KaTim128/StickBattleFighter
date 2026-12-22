@@ -1176,8 +1176,8 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Iaido Draw: weight low over the hip, hand on the hilt; then the whole body flows forward through the cut.
-  iaidoDraw: {
+  // One Cut: weight low over the hip for the charge; then the whole body flows forward through the cut.
+  oneCut: {
     windup: { lean: deg(-18), head: deg(8), armFront: limb(10, 70), armBack: limb(-20, 90), ...CROUCH },
     release: {
       lean: deg(-40),

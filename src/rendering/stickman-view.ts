@@ -100,6 +100,8 @@ const KNIFE_TILT_RAD = (50 * Math.PI) / 180;
 /** The katana's line is the lead forearm tilted this far up (counter-clockwise on screen), and its length, metres. */
 const KATANA_TILT_RAD = (-40 * Math.PI) / 180;
 const KATANA_LENGTH_M = 0.95;
+/** The line of a sheathed katana: the handle forward and up from the hip, the scabbard the other way. */
+const SHEATH_DIR = { x: 0.88, y: -0.475 } as const;
 /** Inkmaster's brush: held across the body, the bristles up and forward (counter-clockwise on screen). */
 const BRUSH_TILT_RAD = (-52 * Math.PI) / 180;
 
@@ -136,6 +138,9 @@ export class StickmanView {
   private readonly auraGlow = new Graphics();
   /** X-Ray Precision (0..1): the body darkens to a silhouette and its bones show through, following every pose. */
   xray = 0;
+  /** A katana wearer at rest: the sword is in its sheath. */
+  sheathed = false;
+  private sheathAt: { mouth: { x: number; y: number }; ease: number } | null = null;
   private readonly xrayBones = new Graphics();
   private auraT = 0;
   private readonly body = new Graphics();
@@ -477,7 +482,9 @@ export class StickmanView {
     // A katana is always held in both hands: the rear hand follows the lead hand onto the hilt.
     const s =
       this.held === 'katana'
-        ? this.gripHilt(solved)
+        ? this.sheathed
+          ? this.sheathGrip(solved)
+          : this.gripHilt(solved)
         : this.held === 'brush'
           ? this.gripHilt(solved, BRUSH_TILT_RAD, 0.3)
           : this.castItem === 'club'
@@ -1434,8 +1441,29 @@ export class StickmanView {
     const sn = Math.sin(tiltRad);
     const ux = (fx / len) * c - (fy / len) * sn;
     const uy = (fx / len) * sn + (fy / len) * c;
-    const shoulder = s.armBack[0];
-    const target = { x: h.x - ux * gapM, y: h.y - uy * gapM };
+    return { ...s, armBack: this.reachArm(s.armBack[0], { x: h.x - ux * gapM, y: h.y - uy * gapM }) } as ReturnType<
+      typeof solveSkeleton
+    >;
+  }
+
+  /**
+   * Kenshiro at rest in the iaido stance (owner, 22/12/2026): the sword stays in its sheath across the waist, the lead hand on the handle and the other on
+   * the mouth of the sheath. Now and then the thumb eases the blade out a finger's width.
+   */
+  private sheathGrip(s: ReturnType<typeof solveSkeleton>): ReturnType<typeof solveSkeleton> {
+    const mouth = { x: s.pelvis.x + 0.13, y: s.pelvis.y - 0.04 };
+    const ease = Math.max(0, Math.sin(this.clockS * 1.4)) ** 24 * 0.04;
+    const at = (k: number) => ({ x: mouth.x + SHEATH_DIR.x * k, y: mouth.y + SHEATH_DIR.y * k });
+    this.sheathAt = { mouth, ease };
+    return {
+      ...s,
+      armFront: this.reachArm(s.armFront[0], at(0.15 + ease)),
+      armBack: this.reachArm(s.armBack[0], at(-0.03)),
+    } as ReturnType<typeof solveSkeleton>;
+  }
+
+  /** The arm from `shoulder` with its hand at `target` (or as near as it reaches), elbow down. */
+  private reachArm(shoulder: { x: number; y: number }, target: { x: number; y: number }) {
     const l1 = this.bones.upperArm;
     const l2 = this.bones.foreArm;
     let dx = target.x - shoulder.x;
@@ -1457,7 +1485,35 @@ export class StickmanView {
     const ny = dx / Math.max(d, 1e-6);
     const sign = ny > 0 ? 1 : -1; // pick the normal that points down the screen
     const elbow = { x: mx + nx * hh * sign, y: my + ny * hh * sign };
-    return { ...s, armBack: [shoulder, elbow, hand] } as ReturnType<typeof solveSkeleton>;
+    return [shoulder, elbow, hand] as const;
+  }
+
+  /** The sheathed katana: the scabbard runs back and down from the hip, the wrapped handle forward and up from its mouth. */
+  private drawSheathedKatana(g: Graphics, o: number): void {
+    const sheath = this.sheathAt;
+    if (!sheath) return;
+    const { mouth, ease } = sheath;
+    const at = (k: number) => ({ x: mouth.x + SHEATH_DIR.x * k, y: mouth.y + SHEATH_DIR.y * k });
+    const stroke = (from: number, to: number, width: number, color: number) => {
+      const a = at(from);
+      const b = at(to);
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width, color, cap: 'round' });
+    };
+    stroke(-KATANA_LENGTH_M, 0, 0.05 + o * 2, 0x000000);
+    stroke(-KATANA_LENGTH_M, 0, 0.04, 0x17141a);
+    stroke(-KATANA_LENGTH_M * 0.95, -0.08, 0.01, 0x8b8794);
+    stroke(-KATANA_LENGTH_M, -KATANA_LENGTH_M + 0.06, 0.048, 0xc9a34a);
+    stroke(0, ease, 0.03, 0xdfe6ee);
+    stroke(ease, ease + 0.26, 0.05 + o * 2, 0x0a0204);
+    stroke(ease, ease + 0.26, 0.04, 0x3a0c14);
+    for (let k = 0; k < 4; k++) stroke(ease + 0.05 + k * 0.055, ease + 0.07 + k * 0.055, 0.04, 0xb8202e);
+    const guard = at(ease);
+    g.circle(guard.x, guard.y, 0.048).fill(0x1a0a0c);
+    g.circle(guard.x, guard.y, 0.048).stroke({ width: 0.012, color: 0xc9a34a });
+    for (const grip of [at(0.15 + ease), at(-0.03)]) {
+      g.circle(grip.x, grip.y, 0.04).fill(0x1b1315);
+      g.circle(grip.x, grip.y, 0.04).stroke({ width: 0.01, color: 0x0a0204 });
+    }
   }
 
   /**
@@ -2755,7 +2811,10 @@ export class StickmanView {
       return;
     }
     if (this.held === 'katana') {
-      this.drawKatana(g, s, o);
+      if (this.sheathed) {
+        this.bladeTip = null;
+        this.drawSheathedKatana(g, o);
+      } else this.drawKatana(g, s, o);
       return;
     }
     if (this.held === 'brush') {

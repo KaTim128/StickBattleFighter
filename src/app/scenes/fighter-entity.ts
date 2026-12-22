@@ -99,6 +99,8 @@ export class FighterEntity {
   vanishRing: Graphics | null = null;
   /** X-Ray Precision: the lit weak point drawn on this fighter. */
   weakMark: Graphics | null = null;
+  /** A drawn sword stays out this long after its last use before it goes back in its sheath. */
+  drawnS = 0;
   /** Mirror Act: this body is Magix wearing the opponent's shape; `original` is the magician it returns to. */
   mirror: { readonly original: FighterEntity } | null = null;
   /** The ability that started the buff: its cooldown (or the ultimate's recharge) waits until the buff ends. */

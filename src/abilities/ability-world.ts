@@ -4494,7 +4494,20 @@ export class AbilityWorld {
     // A dash with no hit radius (Vapour Step) is a reposition: it hits nobody and nothing on the way.
     if (d.hitRadiusM <= 0) {
       a.remainingS -= dtS;
-      if (a.remainingS <= 0) return true;
+      const cut = d.finishSlash;
+      // One Cut: it stops short of the first enemy in its line, never passing through, and cuts once.
+      const reached =
+        cut !== undefined &&
+        host.fighters().some((f) => {
+          if (this.friendly(f, a.casterId, host) || !f.hittable) return false;
+          const ahead = (f.x - at.x) * a.dir.x + (f.y - at.y) * a.dir.y;
+          const aside = Math.abs((f.x - at.x) * a.dir.y - (f.y - at.y) * a.dir.x);
+          return ahead >= 0 && ahead <= cut.reachM * 0.6 && aside <= cut.radiusM + f.radiusM;
+        });
+      if (reached || a.remainingS <= 0) {
+        if (cut) this.strikeBlow(a.casterId, a.def, { type: 'strike', ...cut }, a.dir, host, 0);
+        return true;
+      }
       host.drive(a.casterId, { x: a.dir.x * d.speedMps, y: a.dir.y * d.speedMps }, 0);
       return false;
     }

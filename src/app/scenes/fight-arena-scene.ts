@@ -375,6 +375,8 @@ const PROP_SOUNDS: Partial<Record<Material, { hit: string; break: string }>> = {
   plant: { hit: 'hit-soft', break: 'break-soft' },
 };
 /** How fast WASD slides the ultimate's landing spot while aiming, m/s. */
+/** How long after its last strike a sword stays drawn. */
+const SHEATH_AFTER_S = 0.9;
 /** Target speed under WASD or the joystick when an ability's data sets none (Inferno's leap, owner 11/11/2026). */
 const DEFAULT_AIM_SPEED_MPS = 7;
 /** An AI pushing without moving this long (s) is stuck; it then slides aside for AI_UNSTICK_S. */
@@ -7060,6 +7062,13 @@ export class FightArenaScene implements ArenaScene {
     const thrown = cc?.phase === 'recovery' && cc.def.delivery.type === 'projectile';
     f.view.castItem = (thrown ? null : cc?.def.castItem) ?? (f.thrownCatchS > 0 ? f.caughtItem : null);
     f.view.handEmpty = thrown && cc.def.castItem !== undefined;
+    // Iaido (owner, 22/12/2026): sheathed at rest, through the charge of One Cut and again once its finish has been held.
+    if (cc?.def.delivery.type === 'dash' && cc.def.delivery.finishSlash)
+      f.drawnS = cc.phase === 'windup' || cc.t > cc.def.recoveryS * 0.65 ? 0 : SHEATH_AFTER_S;
+    else if (f.combo.attack || cc || c.state !== 'free' || f.airborne || this.clashes.holds(f))
+      f.drawnS = SHEATH_AFTER_S;
+    else f.drawnS = Math.max(0, f.drawnS - frameDtS);
+    f.view.sheathed = f.drawnS <= 0;
     f.view.castCharge = cc ? (cc.phase === 'windup' ? Math.min(1, cc.t / Math.max(0.01, cc.def.castS)) : 1) : 0;
     f.spearForm += ((f.heldWeapon === 'spear' ? 1 : 0) - f.spearForm) * smoothing(9, frameDtS);
     f.view.spearForm = f.spearForm < 0.01 ? 0 : f.spearForm;

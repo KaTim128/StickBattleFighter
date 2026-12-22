@@ -388,6 +388,8 @@ export interface DashDelivery {
    * a solid wall (or the first enemy, with `collision`) stops it.
    */
   readonly untilBlocked?: boolean;
+  /** One Cut: the dash itself hits nothing; on reaching an enemy (or its end) one horizontal cut lands over this reach and width. */
+  readonly finishSlash?: { readonly reachM: number; readonly radiusM: number };
   /** Dashes directly away from where the caster aims (Vapour Step). */
   readonly backwards?: boolean;
   /** Leaves this cloud at the starting position (Vapour Step's mist); a dash with no hit radius hits nobody on the way. */

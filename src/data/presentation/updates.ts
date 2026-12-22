@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-one-cut',
+    date: '22/12/2026',
+    title: 'Kenshiro: One Cut',
+    items: [
+      'Kenshiro now waits with the katana sheathed, one hand on the handle.',
+      'One Cut replaces Iaido Strike: a one second charge, a short step in and one long horizontal cut, then the sword goes back.',
+    ],
+  },
+  {
     id: '2026-12-22-puncture-xray',
     date: '22/12/2026',
     title: 'X-Ray Precision',

@@ -2701,3 +2701,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: owner brief section 3; it replaces Critical Intervention.
 - Decision: a 10 s self-buff (`BuffDelivery.xray`). One side of the body is lit, moving every 1.6 s in a fixed order (`src/combat/weak-point.ts`); a tap from within that arc does double damage. Heavies and abilities are unchanged. The scene draws the arc and the point, `StickmanView.xray` draws silhouette and bones from the solved skeleton. Protocol 95.
 - Trade-off: a weak point is a side to strike from, because the top-down combat has no body-height hitboxes. The AI does not aim for it on purpose.
+
+## TD-362: One Cut and the sheathed stance (22/12/2026) — ACCEPTED
+
+- Context: owner brief sections 9 to 11; One Cut replaces Iaido Strike.
+- Decision: a `dash` with `finishSlash` (1.0 s wind-up, up to 1.8 m, then one cut of 2.4 m reach and 0.9 m radius, 130 damage, stops short of the first enemy, no bleed). The katana is drawn sheathed whenever the wearer has been at rest for 0.9 s (`StickmanView.sheathed`), placed by arm IK so it works with every pose. Select-screen stance unchanged. Protocol 96.
+- Numbers are the implementer's choice; the owner can tune them in the admin.

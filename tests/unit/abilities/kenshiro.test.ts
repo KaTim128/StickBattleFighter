@@ -72,9 +72,9 @@ describe('Kenshiro kit', () => {
     expect(f.payload.damage).toBe(0);
   });
 
-  it('the four equipped abilities are Iaido Strike, Perfect Parry, Blade Tempest and Shadow Step; Sliding Slice is gone', () => {
+  it('the four equipped abilities are One Cut, Perfect Parry, Blade Tempest and Shadow Step; Sliding Slice is gone', () => {
     expect([KENSHIRO_KIT.a1, KENSHIRO_KIT.a2, KENSHIRO_KIT.a3, KENSHIRO_KIT.a4].map((x) => x.id)).toEqual([
-      'iaidoDraw',
+      'oneCut',
       'perfectParry',
       'bladeTempest',
       'shadowStep',
@@ -82,22 +82,16 @@ describe('Kenshiro kit', () => {
     expect([KENSHIRO_KIT.a1, KENSHIRO_KIT.a4, KENSHIRO_KIT.a5!].some((x) => x.id === 'slidingSlice')).toBe(false);
   });
 
-  it('Iaido Strike: one standing cut, 100 damage and a bleed, a long thin reach, no knockback and no movement', () => {
-    const a = arena({ x: 3.5, y: 0 });
-    const far = { id: 'foe2', x: 7, y: 0, radiusM: 0.3, hittable: true };
-    const fighters = a.host.fighters();
-    a.host.fighters = () => [...fighters, far];
-    a.world.release('me', KENSHIRO_KIT.a1, { x: 6, y: 0 }, a.host);
-    run(a, 0.6);
-    expect(a.hits.filter((h) => h.target === 'foe')).toHaveLength(1);
-    expect(a.hits.filter((h) => h.target === 'foe2')).toHaveLength(0); // beyond its reach
-    expect(a.me.x).toBeLessThan(0.5);
-    const p = KENSHIRO_KIT.a1.payload;
-    expect(p.damage).toBe(100);
-    expect(p.bleed).toBe(true);
-    expect(p.bleedDps).toBeGreaterThan(0);
-    expect(p.knockbackMps).toBe(0);
-    expect(KENSHIRO_KIT.a1.delivery.type).toBe('strike');
+  // Iaido Strike (a standing 100 damage cut with a bleed) was replaced by One Cut (owner, 22/12/2026).
+  it('One Cut: a one second charge, a short step and one cut that reaches further than the heavy attack', () => {
+    const c = KENSHIRO_KIT.a1;
+    const d = c.delivery;
+    if (d.type !== 'dash' || !d.finishSlash) throw new Error('One Cut steps in and cuts');
+    expect(c.castS).toBe(1);
+    expect(d.hitRadiusM).toBe(0);
+    expect(d.finishSlash.reachM).toBeGreaterThan(1.8);
+    expect(c.payload.bleed).toBeUndefined();
+    expect(c.payload.knockbackMps).toBeGreaterThan(0);
   });
 
   it('Blade Tempest hits every opponent standing in front of him, each cut its own hit', () => {
