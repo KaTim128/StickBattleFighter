@@ -1243,3 +1243,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] X-Ray Precision (owner 22/12/2026): skeleton and lit point show on every opponent; only taps from the lit side hit harder; it ends after 10 s, at a KO and on a new round; readable on phone and online. Automated: `puncture-xray.test.ts`.
 - [ ] Kenshiro (owner 22/12/2026): sheathed at rest and walking, both facings; One Cut charges 1 s, cannot be re-pressed, one hit, no pass-through, resheathes; heavy unchanged. Automated: `one-cut.test.ts`.
 - [ ] Chain Cage (owner 22/12/2026): 1v1, 2v2 and 4v4 on desktop and a real phone; nobody leaves the cage; fence never hides the fight; playable online. Automated: `chain-cage.test.ts`, `online-countdown.test.ts`.
+- [ ] Ancient Bison coat (owner 22/12/2026): fur, horns and hooves read well pawing and charging, facing both ways, and stay smooth on a real phone. Automated: `bison-volume.test.ts`.

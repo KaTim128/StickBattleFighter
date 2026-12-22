@@ -45,6 +45,38 @@ const widthAt = (fw: number): number => {
   }
   return 0.4;
 };
+/** The trunk's centre height, half height and half width at `fw` along the spine. */
+const sectionAt = (fw: number): readonly [number, number, number] => {
+  for (let i = 0; i < PROFILE.length - 1; i++) {
+    const [f0, c0, h0, w0] = PROFILE[i]!;
+    const [f1, c1, h1, w1] = PROFILE[i + 1]!;
+    if (fw < f0 || fw > f1) continue;
+    const u = (fw - f0) / (f1 - f0);
+    return [c0 + (c1 - c0) * u, h0 + (h1 - h0) * u, w0 + (w1 - w0) * u];
+  }
+  return [1.1, 0.4, 0.4];
+};
+/**
+ * The coat (owner, 22/12/2026: fur in layers that lie the way a coat grows). Locks rooted on the hide, laid out once: rows from the spine down to the belly,
+ * each pointing back and down, short and sleek over the rump, long and ragged over the hump and shoulders.
+ */
+const FUR_LOCKS: readonly { fw: number; around: number; long: number; wide: number; colour: number }[] = [
+  0.18, 0.52, 0.9, 1.3, 1.72, 2.1,
+].flatMap((around, row) =>
+  Array.from({ length: 14 }, (_, i) => {
+    const jitter = ((row * 7 + i * 13) % 10) / 10;
+    const fw = -1.22 + i * 0.175 + (row % 2) * 0.08 + (jitter - 0.5) * 0.07;
+    const shaggy = fw > 0.05 ? 1 : 0;
+    const tones = row < 2 ? [LIT, GOLD] : row < 4 ? [GOLD, FUR] : [FUR, DARK];
+    return {
+      fw,
+      around: around + (jitter - 0.5) * 0.18,
+      long: 0.16 + shaggy * 0.14 + jitter * 0.08,
+      wide: 0.055 + shaggy * 0.03,
+      colour: tones[(i + row) % 2]!,
+    };
+  }),
+);
 /** Unit circle, sampled once: every ellipse outline is this scaled and turned. */
 const ROUND: readonly number[] = Array.from({ length: 16 }, (_, k) => [
   Math.cos((k / 16) * Math.PI * 2),
@@ -262,14 +294,35 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
     parts.push({
       at,
       draw: () => {
-        for (const [f0, z0, r] of balls) solid(f0, z0, side, r + 0.04, r + 0.04, r + 0.04, DARK);
+        for (const [f0, z0, r] of balls) solid(f0, z0, side, r + 0.026, r + 0.026, r + 0.026, DARK);
         for (const [f0, z0, r] of balls) solid(f0, z0, side, r, r, r, z0 > kneeZ + 0.1 ? (near ? FUR : SHADE) : SHADE);
         // A lit swell of muscle high on the near limbs, and shaggy hair at the knee.
         if (near) solid(joints[0]![0], joints[0]![1] - 0.08, side, 0.2, 0.2, 0.2, GOLD, alpha * 0.8);
-        if (front) solid(kneeFw - 0.04, kneeZ, side, 0.18, 0.17, 0.16, MANE);
+        // The forelegs wear long hair from elbow to knee; it swings with the leg.
+        if (front) {
+          solid(kneeFw - 0.04, kneeZ, side, 0.18, 0.17, 0.16, MANE);
+          for (let i = 0; i < 4; i++) {
+            const u = i / 3;
+            const at0 = joints[0]![0] + (kneeFw - joints[0]![0]) * u;
+            const z0 = hipZ - (hipZ - kneeZ) * u;
+            rib(
+              [
+                [at0 - 0.1, z0 + 0.06, side],
+                [at0 - 0.24, z0 - 0.1, side * 1.05],
+                [at0 - 0.3, z0 - 0.24, side],
+              ],
+              [0.14, 0.09, 0.01],
+              i % 2 ? MANE : FUR,
+              alpha * 0.95,
+            );
+          }
+        }
         // The fetlock tuft and the cloven hoof, flat on the ground.
         solid(fx + 0.01, fz + 0.2, side, 0.14, 0.13, 0.1, MANE);
-        for (const d of [-0.06, 0.06]) solid(fx + 0.08, fz + 0.07, side + d, 0.12, 0.07, 0.08, 0x120a05);
+        for (const d of [-0.06, 0.06]) {
+          solid(fx + 0.08, fz + 0.07, side + d, 0.12, 0.07, 0.08, 0x120a05);
+          solid(fx + 0.1, fz + 0.11, side + d, 0.07, 0.035, 0.028, 0x4a3b2c); // the light on the horny rim
+        }
       },
     });
   };
@@ -296,12 +349,43 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   parts.push({
     at: bodyDepth,
     draw: () => {
-      for (const [fw, c, h, w] of trunk) solid(fw, c, 0, 0.36, w + 0.05, h + 0.05, DARK);
+      for (const [fw, c, h, w] of trunk) solid(fw, c, 0, 0.345, w + 0.032, h + 0.032, DARK);
       for (const [fw, c, h, w] of trunk) solid(fw, c, 0, 0.32, w, h, FUR);
       for (const [fw, c, h, w] of trunk) solid(fw, c - h * 0.45, 0, 0.24, w * 0.8, h * 0.42, SHADE); // the belly in shadow
       for (const [fw, c, h, w] of trunk) solid(fw, c + h * 0.42, 0, 0.2, w * 0.6, h * 0.45, GOLD); // light along the back
       for (const [fw, c, h, w] of trunk)
         if (fw > 0 && fw < 1) solid(fw, c + h * 0.6, 0, 0.14, w * 0.35, h * 0.28, LIT, alpha * 0.85); // the hump
+      // The muscle under the hide: the shoulder and the haunch stand out, with a shadowed crease behind the shoulder.
+      for (const sd of [-1, 1]) {
+        if (facing(0, sd) < 0.15) continue;
+        solid(0.55, 1.22, sd * 0.47, 0.4, 0.17, 0.42, GOLD, alpha * 0.45);
+        solid(-0.95, 1.14, sd * 0.38, 0.34, 0.15, 0.3, GOLD, alpha * 0.4);
+        rib(
+          [
+            [0.18, 1.72, sd * 0.4],
+            [0.05, 1.25, sd * 0.6],
+            [0.22, 0.75, sd * 0.52],
+          ],
+          [0.02, 0.1, 0.02],
+          DARK,
+          alpha * 0.45,
+        );
+      }
+      // The coat, lock by lock, on whatever hide is turned to the camera.
+      for (const lock of FUR_LOCKS) {
+        const [c, h, w] = sectionAt(lock.fw);
+        const out = Math.sin(lock.around);
+        const rise = Math.cos(lock.around);
+        for (const sd of [-1, 1]) {
+          if ((hx - hy) * sd * out * Math.SQRT1_2 + rise * 0.55 < 0.12) continue;
+          const side = sd * w * out;
+          const z = c + h * rise;
+          const root = L(lock.fw, z + lock.wide * out, side);
+          const under = L(lock.fw + lock.wide, z - lock.wide * out, side);
+          const tip = L(lock.fw - lock.long, z - lock.long * 0.45 * out, side * 1.05);
+          g.poly([root.x, root.y, under.x, under.y, tip.x, tip.y]).fill({ color: lock.colour, alpha: alpha * 0.85 });
+        }
+      }
       // Red war-paint and old scars on whichever flank is turned to the camera.
       for (const sd of [-1, 1]) {
         const seen = facing(0, sd);
@@ -335,6 +419,23 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
             alpha * 0.8 * clamp01(seen * 1.6),
           );
       }
+      // The long hair hanging from the chest and the throat.
+      for (let i = 0; i < 6; i++) {
+        const fw = 0.62 + i * 0.13;
+        const [c, h] = sectionAt(Math.min(fw, 1.25));
+        const swing = running ? Math.sin(stride * 2 + i * 1.3) * 0.08 : Math.sin(t * 2.4 + i) * 0.02;
+        for (const sd of [-0.16, 0.16])
+          rib(
+            [
+              [fw + 0.05, c - h * 0.65, sd],
+              [fw - 0.08 + swing, c - h * 0.95, sd * 1.15],
+              [fw - 0.24 + swing * 1.6, c - h - 0.08 - (i % 3) * 0.05, sd],
+            ],
+            [0.2, 0.11, 0.01],
+            i % 2 ? MANE : FUR,
+            alpha * 0.95,
+          );
+      }
       // The shaggy mane: dark tufts rooted in the hump.
       for (let i = 0; i < 9; i++) {
         const u = i / 8;
@@ -351,6 +452,17 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
           [0.26, 0.15, 0.01],
           MANE,
           alpha,
+        );
+        // A second, lighter layer of hair over the roots.
+        rib(
+          [
+            [fw + 0.05, top - 0.12, 0],
+            [fw - 0.06 + sway, top + 0.02, 0],
+            [fw - 0.2 + sway, top + 0.08 - (i % 2) * 0.05, 0],
+          ],
+          [0.1, 0.06, 0.01],
+          GOLD,
+          alpha * 0.75,
         );
       }
     },
@@ -400,6 +512,9 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   skull.sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
   const horn = (sd: number): void => {
     const o = sd * 0.34;
+    // The bony boss the horn grows from, so it sits in the skull rather than on it.
+    solid(hf + 0.2, hz + 0.4, o * 0.82, 0.14, 0.13, 0.13, DARK);
+    solid(hf + 0.21, hz + 0.42, o * 0.9, 0.11, 0.1, 0.1, 0x6b5a3c);
     // The horn: a thick base on the side of the head, sweeping out, up and in to a dark tip.
     rib(
       [
@@ -421,6 +536,31 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       HORN_TIP,
       alpha,
     );
+    // A shaded underside and the growth rings near the root.
+    rib(
+      [
+        [hf + 0.22, hz + 0.34, o * 1.05],
+        [hf + 0.22, hz + 0.45, o * 1.85],
+        [hf + 0.38, hz + 0.78, o * 1.68],
+      ],
+      [0.05, 0.04, 0.01],
+      HORN_TIP,
+      alpha * 0.8,
+    );
+    for (const [z0, out] of [
+      [0.45, 1.3],
+      [0.47, 1.55],
+      [0.54, 1.82],
+    ] as const)
+      rib(
+        [
+          [hf + 0.12, hz + z0 + 0.04, o * out],
+          [hf + 0.29, hz + z0 - 0.04, o * out],
+        ],
+        [0.025, 0.025],
+        0x8d7b56,
+        alpha * 0.85,
+      );
     rib(
       [
         [hf - 0.02, hz + 0.32, o * 0.8],
@@ -459,11 +599,38 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
     draw: () => {
       // The horn and eye on the far side go behind the skull.
       for (const sd of [-1, 1]) if (facing(0, sd) < -0.25) horn(sd);
-      for (const [fw, c, h, w] of skull) solid(fw, c, 0, 0.2, w + 0.045, h + 0.045, DARK);
+      for (const [fw, c, h, w] of skull) solid(fw, c, 0, 0.19, w + 0.028, h + 0.028, DARK);
       for (const [fw, c, h, w] of skull) solid(fw, c, 0, 0.17, w, h, FUR);
       for (const [fw, c, h, w] of skull) solid(fw, c - h * 0.45, 0, 0.12, w * 0.75, h * 0.4, SHADE);
       for (const [fw, c, h, w] of skull)
         if (fw > hf - 0.1 && fw < hf + 0.5) solid(fw, c + h * 0.5, 0, 0.1, w * 0.5, h * 0.35, GOLD, alpha * 0.8);
+      // Coarse hair over the brow and cheeks, and a paler muzzle with the line of the mouth.
+      for (const sd of [-1, 1]) {
+        if (facing(0.3, sd) < 0) continue;
+        for (let i = 0; i < 5; i++) {
+          const fw = hf - 0.05 + i * 0.09;
+          rib(
+            [
+              [fw + 0.05, hz + 0.3 - i * 0.04, sd * 0.3],
+              [fw - 0.08, hz + 0.1 - i * 0.05, sd * 0.36],
+              [fw - 0.2, hz - 0.08 - i * 0.04, sd * 0.33],
+            ],
+            [0.09, 0.06, 0.01],
+            i % 2 ? GOLD : MANE,
+            alpha * 0.85,
+          );
+        }
+        solid(hf + 0.6, hz - 0.14, sd * 0.1, 0.13, 0.12, 0.1, 0x6e5136, alpha * 0.9);
+        rib(
+          [
+            [hf + 0.45, hz - 0.3, sd * 0.2],
+            [hf + 0.66, hz - 0.27, sd * 0.19],
+            [hf + 0.82, hz - 0.23, sd * 0.08],
+          ],
+          [0.02, 0.035, 0.015],
+          DARK,
+        );
+      }
       // Forelock and beard.
       solid(hf + 0.22, hz + 0.48, 0, 0.2, 0.24, 0.14, MANE);
       rib(

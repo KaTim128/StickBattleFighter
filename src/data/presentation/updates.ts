@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-bison-coat',
+    date: '22/12/2026',
+    title: 'Ancient Bison: a shaggier beast',
+    items: [
+      'Layered fur, long hair on the chest and forelegs, stronger shoulders and haunches, ridged horns and more detailed hooves and face.',
+    ],
+  },
+  {
     id: '2026-12-22-chain-cage',
     date: '22/12/2026',
     title: 'New arena: Chain Cage',

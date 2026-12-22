@@ -49,4 +49,30 @@ describe('Ancient Bison volume', () => {
   it('has a solid body at every heading', () => {
     for (let i = 0; i < 32; i++) expect(trunkIsPainted((i / 32) * Math.PI * 2), `heading ${i}`).toBe(true);
   });
+
+  it('draws the coat with only real points, pawing and charging, at every heading', () => {
+    const bad: string[] = [];
+    let shapes = 0;
+    const g: unknown = new Proxy(
+      {},
+      {
+        get: (_, name) => (arg: unknown) => {
+          if (name === 'poly') {
+            shapes++;
+            if (!(arg as number[]).every(Number.isFinite)) bad.push('poly');
+          }
+          return g;
+        },
+      },
+    );
+    const def = KAHROK_KIT.ult;
+    for (const phase of ['paw', 'charge'])
+      for (let i = 0; i < 16; i++) {
+        const bull = { def, spec: def.delivery, x: 3, y: 4, heading: (i / 16) * Math.PI * 2, speed: 9, lean: 0.2 };
+        const state = { ...bull, gait: 2, ageS: 3, phase, phaseS: 0.5, leapM: 0, shown: 1, trail: [] };
+        drawBison(g as Graphics, g as Graphics, iso, state as unknown as Bull, 1);
+      }
+    expect(bad).toEqual([]);
+    expect(shapes).toBeGreaterThan(1000);
+  });
 });

@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: Ancient Bison visual refinement
+- Done: thinner outlines, shoulder and haunch muscle, layered fur, chest and foreleg hair, horn boss and growth rings, muzzle, mouth and hoof detail (`src/vfx/bison-vfx.ts`). Behaviour and collision unchanged.
+- Checked: before/after renders at several headings; drawing cost 0.34 -> 0.78 ms per frame in Node on this container, only while the ultimate is out. Not checked: motion by eye, a real phone.
+
 ## Batch 22/12/2026: Chain Cage arena (brief section 13)
 - Done: TD-363. Checked in a desktop browser and an emulated 805x360 phone; 2v2 and 4v4 not checked by eye.
 
