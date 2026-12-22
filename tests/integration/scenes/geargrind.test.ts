@@ -2,9 +2,11 @@ import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
+import { GEARGRIND_KIT } from '../../../src/data/abilities/geargrind';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
+import { tunedKit } from '../../support/tuned-kit';
 
 const STEP = 1 / 60;
 
@@ -135,7 +137,9 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Lase
     const pylons = scene.abilities!.world.pylons;
     expect(pylons.pylons).toHaveLength(2);
     const b = scene.abilities!.world.pylons.pylons;
-    for (const p of b) expect(p.maxHp).toBe(80);
+    // The built-in durability, or the owner's admin value once one is published.
+    const durability = (tunedKit('geargrind', GEARGRIND_KIT).ult!.delivery as { hp: number }).hp;
+    for (const p of b) expect(p.maxHp).toBe(durability);
     const [p0, p1] = b;
     const gap = Math.hypot(p0!.x - p1!.x, p0!.y - p1!.y);
     expect(gap, 'apart, but not far').toBeGreaterThan(3);
@@ -144,9 +148,9 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Lase
     run(8);
     expect(foe.combatant.hp, 'the lasers reach the opponent').toBeLessThan(foeHp - 40);
     expect(pylons.pylons.length, 'both still standing').toBe(2);
-    // A blow from the opponent destroys a pylon (80 durability).
+    // A blow from the opponent for its full durability destroys a pylon.
     const target = pylons.pylons[0]!;
-    pylons.hurt(target, 80, scene.abilities!);
+    pylons.hurt(target, durability, scene.abilities!);
     run(0.1);
     expect(pylons.pylons).not.toContain(target);
     run(12);

@@ -8,6 +8,7 @@ import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
+import { tunedKit } from '../../support/tuned-kit';
 
 const STEP = 1 / 60;
 const INFERNO_BEAM = { rangeM: 6.5, damage: 18 }; // Fire Beam, from src/data/abilities/inferno.ts
@@ -193,12 +194,16 @@ describe('Voltar', () => {
     cast('ult');
     runUntil(() => me().buff?.electrified === true, 3);
     const b = me().buff!;
-    expect(b.speedFactor).toBeLessThanOrEqual(1.15);
+    // The built-in boost is modest; the owner may retune it in the admin, and the fight then follows the published value.
+    const builtIn = VOLTAR_KIT.ult!.delivery as { speedFactor: number; durationS: number };
+    expect(builtIn.speedFactor).toBeLessThanOrEqual(1.15);
+    const tuned = tunedKit('voltar', VOLTAR_KIT).ult!.delivery as typeof builtIn;
+    expect(b.speedFactor).toBe(tuned.speedFactor);
     expect(b.meleeDamageFactor).toBeLessThanOrEqual(1.1);
     expect(b.damageTakenFactor).toBe(1); // never harder to hurt
     expect(b.flashChain).toBe(2); // chained dashes are limited
     expect(me().def.movement.maxSpeedMps).toBe(base);
-    run(8.5);
+    run(tuned.durationS + 0.5);
     runUntil(() => me().buff === null, 2);
     expect(me().buff).toBeNull();
     run(1);

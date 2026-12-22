@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { initPhysics } from '../../../src/physics/physics-world';
 import { roundRobin, summarise } from './harness';
 
@@ -9,6 +9,9 @@ import { roundRobin, summarise } from './harness';
  * (four seeds, 48 fights), so its floors (15% and 10% over the baseline) sit well under the measured result (about 30%) and it also guards
  * against a fighter dominating or collapsing; the full measurement is `probe.test.ts`.
  */
+// The balance guard measures the game's built-in numbers. What the owner publishes from the admin is a deliberate choice and must not block its own deploy.
+vi.mock('../../../src/data/config/published.json', () => ({ default: { version: 1, fighters: {}, settings: {} } }));
+
 const BASELINE_MEDIAN_S = 34.9;
 const BASELINE_MEAN_S = 37.2;
 

@@ -12,7 +12,12 @@ import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
+import { tunedKit } from '../../support/tuned-kit';
+
 const STEP = 1 / 60;
+
+/** How long the Awakening lasts today: the owner can retune it in the admin. */
+const AWAKENING_S = (tunedKit('bohemeth', BOHEMETH_KIT).ult!.delivery as { durationS: number }).durationS;
 
 /** Bohemeth in the real fight scene against a chosen opponent. */
 async function setup(
@@ -328,7 +333,7 @@ describe('Bohemeth', () => {
     expect(me().growth).toBeCloseTo(1.05, 2);
     expect(me().buff?.knockbackFactor).toBeGreaterThan(1.3);
     expect(me().buff?.empowersLeap).toBe(true);
-    run(12);
+    run(AWAKENING_S);
     runUntil(() => me().buff === null, 3);
     run(1.5);
     expect(me().growth).toBe(1); // size and stats go back
@@ -435,7 +440,7 @@ describe('Bohemeth', () => {
     }, 60_000);
   });
 
-  it('Berserker Awakening: flames on all four fists for 12 s, bonuses scale with health and are gone afterwards', async () => {
+  it('Berserker Awakening: flames on all four fists for its duration, bonuses scale with health and are gone afterwards', async () => {
     const { scene, scenes, run, runUntil, cast, me } = await setup();
     const base = berserkOf(me());
     expect(base?.damage).toBe(1); // Rage adds nothing at full health
@@ -446,7 +451,7 @@ describe('Bohemeth', () => {
     expect(berserkOf(me())).toEqual({ damage: 1.1, attackSpeed: 1.1 });
     run(1);
     expect(me().view!.fireFists).toBeGreaterThan(0.5);
-    run(11.5);
+    run(AWAKENING_S - 0.5);
     runUntil(() => me().buff === null, 2);
     expect(me().buff).toBeNull();
     expect(berserkOf(me())).toEqual(base); // back to the base value
