@@ -5,7 +5,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * Kahrok's kit (owner, 21/12/2026): a heavy hunter who fights with the tools of the hunt. A sharp boomerang that only comes back from a clean throw, a rope net that
  * holds a target's legs, a thrown spear that pierces from far away and a club that ends fights; the Acupuncture Side Dodge sits on the bench as the
  * fifth ability. His tap combo is a tomahawk that bleeds what it cuts. His
- * ultimate, Call of the Ancients, calls a great bison out of the plains to trample whoever he is hunting. The passive, Hunter's Patience, rewards landing
+ * ultimate, Call of the Ancients, blows a horn that calls a great bison in from beyond the arena to trample whoever he is hunting. The passive, Hunter's Patience, rewards landing
  * his marked throws and blows: four of them make the next one hit harder. Everything is data (the admin panel edits any number and the descriptions
  * follow). All numbers PROVISIONAL (OQ-05).
  */
@@ -213,12 +213,12 @@ const callOfTheAncients: AbilityDef = {
   name: 'Call of the Ancients',
   label: 'ULT',
   description:
-    'Raises his arms and calls the Ancients. A colossal bison tears up out of the plains in front of him, lowers its head, paws the ground, then charges, curving after the nearest opponent but only so fast, so a sidestep or a dodge throws it off. Every opponent its horns land on takes {payload.damage} damage and is hurled away, and it does not stop: it shoulders through the next one and charges on for {delivery.durationS|secs}. It has {delivery.hp} health and can be struck down.',
+    'Raises his tribal horn and blows the call of the Ancients. A colossal bison gallops in from beyond the edge of the arena, lowers its head, paws the ground, then charges, curving after the nearest opponent but only so fast, so a sidestep or a dodge throws it off. Every opponent its horns land on takes {payload.damage} damage and is hurled away, and it does not stop: it shoulders through the next one and charges on for {delivery.durationS|secs}. It has {delivery.hp} health and can be struck down.',
   icon: 'call-of-the-ancients',
   slot: 'ult',
   staminaCost: 0,
   cooldownS: 1,
-  castS: 0.8,
+  castS: 1.1,
   recoveryS: 0.5,
   aimRangeM: 12,
   moveFactor: 0.1,
@@ -228,7 +228,7 @@ const callOfTheAncients: AbilityDef = {
     type: 'bull',
     style: 'bison',
     leap: { lengthM: 3.4, heightM: 1.25 },
-    formS: 0.8,
+    formS: 1.1,
     pawS: 0.9,
     speedMps: 14,
     accelMps2: 22,
@@ -240,9 +240,11 @@ const callOfTheAncients: AbilityDef = {
     scale: 1,
     rampage: { rehitS: 1.1, recoverFactor: 0.6 },
     spawnM: 4,
+    arrive: { outsideM: 5, insideM: 2.4 },
     radiusM: 1.4,
     hp: 400,
   },
+  castItem: 'horn',
   vfx: 'call-of-the-ancients',
   sfx: { cast: 'ancients-horn', release: 'bison-stampede', impact: 'bison-ram' },
   look: {

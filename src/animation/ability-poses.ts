@@ -317,24 +317,33 @@ const SHAPES: Record<string, CastShape> = {
     settle: 0.4,
   },
 
+  // Call of the Ancients (owner, 22/12/2026): the horn is brought up, set to the lips and blown with the head thrown back and the chest full.
   callOfTheAncients: {
+    aim: {
+      lean: deg(2),
+      head: deg(2),
+      armFront: limb(48, 108),
+      armBack: limb(14, 40),
+      legFront: limb(18, -22),
+      legBack: limb(-20, -28),
+    },
     windup: {
-      lean: deg(8),
-      head: deg(-6),
-      armFront: limb(165, 20),
-      armBack: limb(60, 60),
-      legFront: limb(20, -30),
-      legBack: limb(-20, -40),
+      lean: deg(12),
+      head: deg(-12),
+      armFront: limb(58, 118),
+      armBack: limb(-28, 36),
+      legFront: limb(24, -26),
+      legBack: limb(-26, -34),
     },
     release: {
-      lean: deg(-6),
-      head: deg(-12),
-      armFront: limb(178, 5),
-      armBack: limb(150, 20),
-      legFront: limb(24, -26),
-      legBack: limb(-24, -36),
+      lean: deg(-4),
+      head: deg(-2),
+      armFront: limb(36, 76),
+      armBack: limb(-10, 30),
+      legFront: limb(22, -26),
+      legBack: limb(-22, -34),
     },
-    settle: 0.6,
+    settle: 0.5,
   },
   // Dr. Puncture (owner, 21/12/2026): needle work. Nerve Pin: the poking hand drawn back to the ear, then flicked out; Dead Arm: the far hand cocked, the near
   // fingers driven to the elbow height; Forced Reflex: a low tap, the body dropping over the front foot; Critical Point: a long still chamber with the fingers

@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: Call of the Ancients horn and arrival
+- Done: horn item and blow pose; the bison enters from beyond the nearest edge with clear floor and fades in (`beast-arrival.ts`, `BullDelivery.arrive`). Cast 0.8 to 1.1 s and entrance 0.8 to 1.1 s, so opponents get 0.6 s more warning than before; charge, damage, HP and duration unchanged. Protocol 92.
+- Verified: unit test from all four edges, online server test, browser frames facing both ways. Not checked: two real devices, sound by ear.
+- Next: the remaining brief sections (Dr. Puncture, zombies, Goliath and Behemoth, Kenshiro, team-fight shake, Chain Cage arena, bison detail).
+
 ## Batch 22/12/2026: Kahrok spear throw, headband, card (brief section 1 and follow-up)
 - Done: four-pose spear throw from the owner's reference; spear drawn level in the hand; empty hand while a thrown weapon flies; `isoAngle` fixes spears, shards, sound waves and two Geargrind shots that pointed off their path; new headband; roster card framing. Strip cache 17. No simulation change.
 - Browser checked: throw frames facing both ways, select screen. Not checked: online two-client, real phone.

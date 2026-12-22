@@ -1498,6 +1498,11 @@ export interface BullDelivery {
   readonly durationS: number;
   /** How far in front of the caster it rises, metres. */
   readonly spawnM: number;
+  /**
+   * It does not rise from the ground: during `formS` it gallops in from `outsideM` beyond the nearest edge of the map to `insideM` inside it, fading
+   * into view as it crosses, then paws and charges as usual (the Ancient Bison, owner 22/12/2026). `spawnM` is only used if the map has no edges.
+   */
+  readonly arrive?: { readonly outsideM: number; readonly insideM: number };
   /** How wide the horns' ram is (the body's reach), metres. */
   readonly radiusM: number;
   /** It has finite health: opponents can strike it down before its horns land (spec 5.5). */
@@ -2008,6 +2013,7 @@ export interface AbilityDef {
   readonly delivery: Delivery;
   /** An item drawn in her front hand only while this ability is cast, in place of what she normally holds (Crazella's bat in Heartbreaker). */
   readonly castItem?:
+    | 'horn'
     | 'boomerang'
     | 'bat'
     | 'siegeCannon'

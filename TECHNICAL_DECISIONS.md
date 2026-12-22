@@ -2671,3 +2671,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: removing the fighter lists under other categories (kept: they are entry points to the one page, and the Clash ranking lives beside one of them); a second editor component (rejected: two editors to keep in step).
 - Trade-offs: a section with many groups keeps the existing group pager.
 - Status: ACCEPTED.
+
+## TD-357: A summoned beast can arrive from beyond the map (22/12/2026)
+- Context: the owner wants the Ancient Bison to charge in from outside the arena and never come up out of the floor.
+- Decision: `BullDelivery.arrive` (metres outside and inside the edge). During the existing forming time the beast runs in through the edge nearest the caster that has clear floor, harmless, ignoring furniture; `Bull.shown` (how much of it is inside) is the only thing the view fades by. Paw, charge and damage are unchanged. Both online sides simulate it from the same shared code (protocol 92).
+- Alternatives: keep the rise and only fade it in (rejected: it would still appear inside the arena); enter from far behind the caster (rejected: the run can be longer than the arena, so it would have to teleport or sprint absurdly).
+- Trade-offs: furniture against the entry edge is run through during the entrance; a slightly longer warning than before.
+- Status: accepted (owner request).

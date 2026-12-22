@@ -16,6 +16,7 @@ import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
 import {
   drawBoomerang,
   drawClub,
+  drawHorn,
   drawNet,
   drawSpear,
   drawSyringe,
@@ -2625,6 +2626,11 @@ export class StickmanView {
     }
     if (this.castItem === 'repulsors') {
       this.drawRepulsors(g, s, o);
+      return;
+    }
+    if (this.castItem === 'horn') {
+      drawHorn(g, s.armFront[2].x, s.armFront[2].y, this.castCharge, o);
+      this.premium?.nearFist(g, this.fire, s);
       return;
     }
     if (this.castItem === 'club') {

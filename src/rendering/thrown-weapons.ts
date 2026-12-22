@@ -88,6 +88,53 @@ export function drawTomahawk(g: Graphics, cx: number, cy: number, a: number, k: 
   g.circle(...pt(0.1, 0.0), 0.034 * k).fill(RED); // the red binding where the head meets the haft
 }
 
+/**
+ * Kahrok's tribal horn, held at (cx, cy): a curved, banded animal horn whose mouthpiece reaches back to his lips and whose wide bell lifts forward.
+ * Once it is at his lips (`blow` 0..1, the cast's progress) rings of sound roll out of the bell.
+ */
+export function drawHorn(g: Graphics, cx: number, cy: number, blow: number, o: number): void {
+  const mouth = { x: cx - 0.17, y: cy - 0.08 };
+  const belly = { x: cx + 0.18, y: cy + 0.17 };
+  const bell = { x: cx + 0.52, y: cy - 0.24 };
+  const left: number[] = [];
+  const right: [number, number][] = [];
+  const at = (k: number) => ({
+    x: (1 - k) ** 2 * mouth.x + 2 * k * (1 - k) * belly.x + k * k * bell.x,
+    y: (1 - k) ** 2 * mouth.y + 2 * k * (1 - k) * belly.y + k * k * bell.y,
+  });
+  const edge = (k: number, side: number): [number, number] => {
+    const p = at(k);
+    const a = at(Math.max(0, k - 0.05));
+    const b = at(Math.min(1, k + 0.05));
+    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const half = 0.02 + 0.085 * k * k;
+    return [p.x - ((b.y - a.y) / l) * half * side, p.y + ((b.x - a.x) / l) * half * side];
+  };
+  for (let i = 0; i <= 10; i++) {
+    left.push(...edge(i / 10, 1));
+    right.push(edge(i / 10, -1));
+  }
+  const shape = [...left, ...right.reverse().flat()];
+  g.poly(shape).fill(0xe8d9ae);
+  g.poly(shape).stroke({ width: weaponLine(o), color: OUT, join: 'round' });
+  for (const [k, colour] of [
+    [0.3, TAN],
+    [0.55, RED],
+    [0.88, TAN],
+  ] as const)
+    g.moveTo(...edge(k, 1.05))
+      .lineTo(...edge(k, -1.05))
+      .stroke({ width: 0.026, color: colour, cap: 'round' });
+  if (blow < 0.3 || blow >= 1) return;
+  for (let i = 0; i < 3; i++) {
+    const k = (blow * 4 + i / 3) % 1;
+    const r = 0.08 + k * 0.34;
+    g.moveTo(bell.x + Math.cos(-1.5) * r, bell.y + Math.sin(-1.5) * r)
+      .arc(bell.x, bell.y, r, -1.5, 0.3)
+      .stroke({ width: 0.022, color: 0xffe2a8, alpha: (1 - k) * 0.85, cap: 'round' });
+  }
+}
+
 /** A spear: a long wooden shaft with a red-wrapped grip, feathers near the butt and a pointed stone head lashed on. `a` is the way it points (the tip is at +x). */
 export function drawSpear(g: Graphics, cx: number, cy: number, a: number, k: number, o: number): void {
   const pt = (x: number, y: number): [number, number] => rot(cx, cy, a, x * k, y * k);

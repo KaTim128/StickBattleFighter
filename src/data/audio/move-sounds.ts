@@ -142,10 +142,13 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('bandpass', 2600, 1200, 0.1, 0.25, 3, 0, { attack: 0.001 }),
   ],
   'step-slide': [noise('bandpass', 1800, 700, 0.25, 0.3, 2, 0, { attack: 0.01 }), tone('sine', 300, 140, 0.18, 0.12)],
+  // The horn sounds once it has reached his lips: a low blast that swells and lifts into a higher second note, with breath behind it.
   'ancients-horn': [
-    tone('sawtooth', 120, 150, 1.0, 0.35),
-    tone('triangle', 180, 220, 1.0, 0.18),
-    noise('bandpass', 500, 300, 0.9, 0.15, 1, 0, { attack: 0.3 }),
+    tone('sawtooth', 116, 124, 0.5, 0.32, 0.35),
+    tone('triangle', 232, 248, 0.5, 0.2, 0.35),
+    tone('sawtooth', 155, 150, 0.75, 0.38, 0.8),
+    tone('triangle', 310, 300, 0.75, 0.2, 0.8),
+    noise('bandpass', 520, 380, 1.1, 0.14, 1, 0.35, { attack: 0.15 }),
   ],
   'bison-stampede': [noise('lowpass', 300, 120, 0.9, 0.45, 1, 0, { attack: 0.3 }), tone('sine', 70, 55, 0.9, 0.35)],
   'bison-ram': [tone('sine', 90, 35, 0.6, 0.7), noise('lowpass', 1200, 150, 0.4, 0.6, 1, 0, { attack: 0.002 })],

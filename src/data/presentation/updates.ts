@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-kahrok-horn-and-arrival',
+    date: '22/12/2026',
+    title: 'The horn calls the bison in',
+    items: [
+      'Kahrok raises his tribal horn and blows it before the Call of the Ancients.',
+      'The Ancient Bison now gallops in from beyond the edge of the arena, fading into view as it crosses, instead of rising where it stands.',
+      'Once inside it paws the ground and charges as before, with the same damage.',
+    ],
+  },
+  {
     id: '2026-12-22-kahrok-spear-throw',
     date: '22/12/2026',
     title: "Kahrok's new spear throw",

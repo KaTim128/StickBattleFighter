@@ -7,6 +7,7 @@ import type {
   VortexDelivery,
 } from './ability-def';
 import type { AbilityHost, AbilityTarget } from './ability-world';
+import { beastEntry } from './beast-arrival';
 
 type Vec2 = { x: number; y: number };
 
@@ -29,6 +30,8 @@ const LEAP_PROBES_M = [0, -0.55, 0.55] as const;
 const BULL_MARGIN_M = 1.0;
 /** After its horns land the bull holds as a bursting splash of ink this long. */
 export const BULL_BURST_S = 0.55;
+/** Half the length of an arriving beast, metres: it is unseen while wholly outside the edge and solid once wholly inside. */
+const ARRIVE_HALF_BODY_M = 1.6;
 /** How long the ink trail behind the bull is, metres. */
 export const BULL_TRAIL_M = 5;
 /** A bitten target's wrap and a missed bite both leave the serpent this long before it may bite again. */
@@ -91,8 +94,12 @@ export interface Bull {
   /** The waypoint it is making for round something it cannot leap (null: straight at its target), and how old that answer is. */
   route: Vec2 | null;
   routeAgeS: number;
-  /** Where it rose from. */
+  /** Where it rose from (or, for one that arrived from beyond the map, where it stopped inside the edge). */
   readonly home: Vec2;
+  /** Galloping in from beyond the map (`BullDelivery.arrive`): the way in; null for one that rose where it stands. */
+  readonly arrive: Vec2 | null;
+  /** 0..1 how much of it has crossed into the map: it is drawn that faded until it is all inside. */
+  shown: number;
   /** Where its body has been, newest first: dust and ink follow this path behind it. */
   readonly trail: Vec2[];
 }
@@ -225,7 +232,18 @@ export class InkWorld {
         const want = d.spawnM;
         const block = host.blocked(at, { x: at.x + dir.x * want, y: at.y + dir.y * want });
         const reach = block === null ? want : Math.max(1, want * block - 0.6);
-        const home = { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
+        const size = host.bounds?.();
+        const entry =
+          d.arrive && size
+            ? beastEntry(at, size, d.arrive.insideM, (from, to) => host.blocked(from, to) !== null)
+            : null;
+        const home = entry?.to ?? { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
+        const from = entry
+          ? {
+              x: home.x - entry.inward.x * (d.arrive!.insideM + d.arrive!.outsideM),
+              y: home.y - entry.inward.y * (d.arrive!.insideM + d.arrive!.outsideM),
+            }
+          : home;
         const foe = this.nearestEnemy(casterId, home, 30, host);
         this.bulls.push({
           id: `ink-bull-${++this.creatureSeq}`,
@@ -233,9 +251,15 @@ export class InkWorld {
           casterId,
           def,
           spec: d,
-          x: home.x,
-          y: home.y,
-          heading: foe ? Math.atan2(foe.y - home.y, foe.x - home.x) : Math.atan2(dir.y, dir.x),
+          x: from.x,
+          y: from.y,
+          heading: entry
+            ? Math.atan2(entry.inward.y, entry.inward.x)
+            : foe
+              ? Math.atan2(foe.y - home.y, foe.x - home.x)
+              : Math.atan2(dir.y, dir.x),
+          arrive: entry?.inward ?? null,
+          shown: entry ? 0 : 1,
           speed: 0,
           lean: 0,
           gait: 0,
@@ -250,7 +274,7 @@ export class InkWorld {
           route: null,
           routeAgeS: ROUTE_EVERY_S,
           home,
-          trail: [{ ...home }],
+          trail: [{ ...from }],
         });
         return true;
       }
@@ -582,9 +606,13 @@ export class InkWorld {
         b.targetId = target?.id ?? null;
       }
       if (b.phase === 'form') {
+        if (b.arrive && spec.arrive) this.gallopIn(b, dtS);
         if (b.phaseS >= spec.formS) {
           b.phase = 'paw';
           b.phaseS = 0;
+          b.speed = 0;
+          b.shown = 1;
+          if (b.arrive) continue; // it ran in: nothing bursts up out of the floor
           host.emit({
             kind: 'impact',
             ability: b.def.id,
@@ -631,6 +659,21 @@ export class InkWorld {
         }
       }
     }
+  }
+
+  /** The run in from beyond the edge, easing off to a stop inside it; harmless until the charge proper. */
+  private gallopIn(b: Bull, dtS: number): void {
+    const { outsideM, insideM } = b.spec.arrive!;
+    const way = outsideM + insideM;
+    const k = Math.min(1, b.phaseS / b.spec.formS);
+    const depth = -outsideM + way * k * (2 - k);
+    b.x = b.home.x + b.arrive!.x * (depth - insideM);
+    b.y = b.home.y + b.arrive!.y * (depth - insideM);
+    b.speed = (2 * way * (1 - k)) / b.spec.formS;
+    b.gait += b.speed * dtS * 2.2;
+    b.shown = Math.max(0, Math.min(1, (depth + ARRIVE_HALF_BODY_M) / (2 * ARRIVE_HALF_BODY_M)));
+    b.trail.unshift({ x: b.x, y: b.y });
+    b.trail.length = Math.min(b.trail.length, 24);
   }
 
   /** It scatters into ink where it stands (a miss that has run its course, a wall, or its caster going down). */

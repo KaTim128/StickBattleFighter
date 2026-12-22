@@ -74,13 +74,12 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   const Z = spec.scale ?? 1;
   const hx = Math.cos(b.heading);
   const hy = Math.sin(b.heading);
-  const rise = b.phase === 'form' ? ease(clamp01(b.phaseS / spec.formS)) : 1;
+  // It runs in from beyond the map and fades into view as it crosses the edge; it is never drawn coming up through the floor.
   const fade = b.phase === 'fade' ? clamp01(b.phaseS / 0.8) : 0;
-  const alpha = Math.min(1, 0.2 + rise) * (1 - fade);
+  const alpha = b.shown * (1 - fade);
   if (alpha <= 0.02) return;
-  const sink = (1 - rise) * 1.3 * Z;
   const pawing = b.phase === 'paw';
-  const running = b.phase === 'charge' || b.phase === 'slow';
+  const running = b.phase === 'charge' || b.phase === 'slow' || b.phase === 'form';
   const sp = running ? clamp01(b.speed / spec.speedMps) : 0;
   const prep = pawing ? clamp01(b.phaseS / spec.pawS) : running ? 1 : 0;
   // Coil: in the last third of the paw it sinks back onto its haunches, ready to drive off.
@@ -113,7 +112,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       lift;
     const lean = b.lean * 0.3 * z - b.lean * 0.1 * fw;
     const side = side0 * Z + lean;
-    return { x: b.x + hx * fw - hy * side, y: b.y + hy * fw + hx * side, z: Math.max(0, z - sink) };
+    return { x: b.x + hx * fw - hy * side, y: b.y + hy * fw + hx * side, z: Math.max(0, z) };
   };
   const L = (fw: number, z: number, side = 0): Point => {
     const w = W(fw, z, side);
@@ -128,17 +127,13 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       colour,
       a,
     );
-  // The burst of dust it rises from, and dust kicked behind it as it runs.
-  if (b.phase === 'form' || pawing) {
-    const k = b.phase === 'form' ? ease(clamp01(b.phaseS / spec.formS)) : 1;
+  // Dust scraped up while it paws the ground, and kicked behind it as it runs.
+  if (pawing) {
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2 + i * 0.7;
-      const r = (1.1 + (i % 3) * 0.45) * Z * k;
-      const q = P(b.home.x + Math.cos(a) * r, b.home.y + Math.sin(a) * r, 0.05 + ((i * 37) % 10) * 0.03);
-      g.circle(q.x, q.y, (0.22 + (i % 4) * 0.07) * Z).fill({
-        color: 0xb59a6e,
-        alpha: 0.4 * (1 - (b.phase === 'form' ? 0 : 0.4)) * alpha,
-      });
+      const r = (1.1 + (i % 3) * 0.45) * Z;
+      const q = P(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r, 0.05 + ((i * 37) % 10) * 0.03);
+      g.circle(q.x, q.y, (0.22 + (i % 4) * 0.07) * Z).fill({ color: 0xb59a6e, alpha: 0.24 * alpha });
     }
   }
   if (running && b.speed > 1) {
