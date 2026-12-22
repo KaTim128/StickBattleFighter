@@ -63,6 +63,15 @@
         "multipliers.clashPower": 0.74
       }
     },
+    "geargrind": {
+      "abilities": {
+        "ult": {
+          "delivery.hp": 50,
+          "description": "Calls down 2 attack pylons near the middle of the arena, a few metres apart, that stand for 16 seconds. Each one charges for 4 seconds, turning toward the nearest opponent, then fires one huge laser along that line with only a split second of warning. It passes through walls and furniture and hurts everyone it crosses for 90. A pylon has 50 durability: shots and blows destroy it, and it stops firing.",
+          "payload.damage": 90
+        }
+      }
+    },
     "goliath": {
       "abilities": {
         "a4": {
