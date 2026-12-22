@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { createTournament } from '../../src/modes/tournament/tournament';
+import { createTournament, playerMatch, recordResult } from '../../src/modes/tournament/tournament';
 import { settleStage } from '../../src/modes/tournament/tournament-flow';
+import { asAdmin, goAdmin } from './front';
 import { slow } from './slow';
 
 /** Persistent per-fighter records (owner, 09/12/2026): the PARTICIPANTS button on the draw lists wins, losses, tournaments and the ranking. */
@@ -43,4 +44,42 @@ test('participants on the draw: stats, shared ranks and zero-record newcomers', 
   await expect(row('inferno').nth(3)).toHaveText('0'); // no record yet
   await page.locator('.tn-board-close').click();
   await expect(page.locator('.tn-board')).toHaveCount(0);
+});
+
+/** Owner (22/12/2026): the board shows the tournament under way, and the admin's resets say which scoreboard they clear. */
+test('participants show live results, and the admin can reset this device or prepare a public reset', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'the viewport is set here');
+  await page.setViewportSize({ width: 805, height: 360 });
+  const state = createTournament(4, { fighter: 'inferno', name: 'You' }, POOL, () => 0.4);
+  settleStage(state);
+  const mine = playerMatch(state)!;
+  recordResult(state, mine.id, 'p', 'played');
+  await asAdmin(page);
+  await page.addInitScript(
+    (saved) => {
+      localStorage.setItem('stickman-arena.tournament.v1', saved);
+    },
+    JSON.stringify({ state, arena: 'office', difficulty: 'normal' }),
+  );
+  await page.goto('/?mode=tournament&mute&play');
+  await page.locator('.tn-participants').click();
+  const mineRow = page.locator('.tn-board-row[data-fighter="inferno"] td');
+  await expect(mineRow.nth(5)).toHaveText('1', { timeout: slow(60_000) }); // wins, before the tournament is over
+  await expect(page.locator('.tn-board-row[data-fighter="inferno"] .tn-board-now')).toContainText('In:');
+
+  await page.goto('/?home&mute&play');
+  await goAdmin(page, 'Game Configuration', 'Game modes', 'Rules');
+  await page.locator('.ac-reset-local').click();
+  await expect(page.getByRole('dialog').filter({ hasText: 'LOCAL reset' })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset this device' }).last().click();
+  await page.locator('.ac-reset-public').click();
+  await expect(page.locator('.gd-message')).toContainText('EVERY player');
+  await page.getByRole('button', { name: 'Prepare public reset' }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem('stickman-arena.local-settings.v1') ?? JSON.stringify(localStorage)),
+    )
+    .toContain('scoreboard.publicReset');
 });

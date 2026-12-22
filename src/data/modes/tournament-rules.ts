@@ -16,6 +16,8 @@ export const TOURNAMENT_RULES = {
   overtimeAiAggression: 0.95,
   /** Seconds after overtime ends before the score is used if the match somehow has no result. */
   fallbackAfterS: 0,
+  /** Raised by the admin's public scoreboard reset: a browser that sees a higher number than before clears its own standings once. */
+  publicScoreboardReset: 0,
 } as const;
 
 export type TournamentRules = typeof TOURNAMENT_RULES;

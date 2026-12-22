@@ -306,7 +306,7 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
       ctx.openMenu('title');
     },
   });
-  screen.stats = loadStats();
+  screen.readStats = loadStats;
   screen.roster = ctx.roster;
   screen.names = ctx.names;
   screen.setLatest(latestResult(saved, ctx.params, ctx.names));

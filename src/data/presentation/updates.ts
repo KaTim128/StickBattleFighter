@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-tournament-standings',
+    date: '22/12/2026',
+    title: 'Tournament standings stay current',
+    items: [
+      'The Participants board now counts the tournament you are playing, match by match, and shows how far each fighter is.',
+    ],
+  },
+  {
     id: '2026-12-22-bison-solid-and-leaping',
     date: '22/12/2026',
     title: 'The Ancient Bison: solid, and it jumps',

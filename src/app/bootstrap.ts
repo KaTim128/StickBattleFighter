@@ -38,7 +38,7 @@ import { ConfigStore } from '../config/config-store';
 import { ConfigPublisher, LorePublisher } from '../config/publish-client';
 import { PUBLISHED_CONFIG } from '../config/published';
 import { applyPublishedSettings } from '../config/published-library';
-import { SETTINGS } from '../config/settings-registry';
+import { PUBLIC_RESET_ID, SETTINGS } from '../config/settings-registry';
 import { FpsMeter } from '../core/fps-meter';
 import { GameLoop } from '../core/game-loop';
 import { SceneManager } from '../core/scene';
@@ -95,6 +95,7 @@ import { FALL_PENALTY_S } from '../modes/parkour/run';
 import { MODES } from '../modes/registry';
 import { FINAL_WAVE, HORDE_SCALE, HORDE_TUNING } from '../modes/survival/waves';
 import { aiTeam } from '../modes/team/team-battle';
+import { applyPublicReset } from '../modes/tournament/tournament-reset';
 import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo, onOutdatedClient } from '../online/online-client';
 import { OnlineSession } from '../online/online-session';
 import type { ClientMessage } from '../online/protocol';
@@ -395,6 +396,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   } else {
     configStore.pruneLocal(); // local values the public config now has (a Public Save that has deployed) are redundant
     configStore.applyToGame();
+    applyPublicReset(PUBLISHED_CONFIG.settings[PUBLIC_RESET_ID] ?? 0);
   }
 
   // 3 vs 3 (owner, 13/11/2026): `?mode=3v3&team=a,b,c&foes=x,y,z` plays a tag-team fight.

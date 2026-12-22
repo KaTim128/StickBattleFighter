@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: tournament standings and resets (TD-355, sections 13-15)
+- Done: live standings on the Participants board; LOCAL and PUBLIC scoreboard resets with a device backup.
+- Checked: unit and desktop browser tests; the reset panel read at 667x375. A real Public Save of the reset was not exercised.
+- Next: admin fighter editing (sections 7-10).
+
 ## Batch 22/12/2026: Ancient Bison (TD-354, protocol 91)
 - Done: rebuilt as a volume from every heading; leaps small furniture; path-finds round large obstacles.
 - Browser checked (Office, desktop): charges solid and keeps reaching the dummy through the cubicles. The leap itself is covered by tests; it was not captured on screen.

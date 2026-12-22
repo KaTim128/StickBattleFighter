@@ -10,15 +10,14 @@ import { type BuilderOptions, BuilderPane } from '../builder/builder-pane';
 import { GeneratorPane } from '../builder/generator/generator-pane';
 import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
-import { SETTINGS } from '../config/settings-registry';
+import { PUBLIC_RESET_ID, SETTINGS } from '../config/settings-registry';
 import { type ButtonStatus, MENU_BUTTONS, type MenuButton, STATE_LABEL } from '../data/presentation/menu-buttons';
 import { type FighterConfigHost, type PanelFocus, renderConfigPanel } from '../interface/fighter-config';
 import { gameConfirm } from '../interface/game-dialog';
 import { infoButton } from '../interface/info-button';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
 import type { LoreChange, LoreStore } from '../lore/lore-store';
-import { resetTournamentStats } from '../modes/tournament/tournament-stats';
-import { clearHistory } from '../modes/tournament/tournament-store';
+import { hasScoreboardBackup, resetScoreboard, restoreScoreboard } from '../modes/tournament/tournament-reset';
 import { type ChangeTarget, changeTarget } from './change-jump';
 import { ClashLabPane, type ClashSubject } from './clash-lab';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
@@ -757,32 +756,74 @@ export class AdminConsole {
     m.render(this.body, { key, scope: this.scopeOf(cat, only) });
   }
 
-  /** The one intentional reset of the tournament record: statistics and the who-met-whom count that keeps opponents varied (owner, 14/12/2026). */
+  /**
+   * The only resets of the tournament scoreboard (statistics, history and who has met whom): this device only, or every player's through the public
+   * config (owner, 22/12/2026). The admin console is the only place with either button.
+   */
   private tournamentReset(): void {
-    const box = el('div', 'ac-row ac-item');
-    box.append(
+    const local = el('div', 'ac-row ac-item');
+    local.append(
       el(
         'span',
         'ac-grow',
-        'Tournament history: statistics and who has met whom. Each pair of fighters can meet in two tournaments, then the draw gives them other opponents. Only this reset clears it.',
+        'LOCAL scoreboard reset: this device only. Clears tournament standings, history and who has met whom (each pair meets in at most two tournaments). Other players keep theirs.',
       ),
       btn(
-        'Reset tournament history',
+        'Reset this device',
         () => {
           void gameConfirm(
-            'Reset the tournament history on this device? Every fighter’s tournament statistics and the record of who has met whom are cleared. This cannot be undone.',
-            { title: 'Reset tournament history', confirmLabel: 'Reset', danger: true },
+            'LOCAL reset. Only this device’s tournament standings, history and matchup record are cleared. Other players are not affected. A backup is kept here.',
+            { title: 'Reset this device’s scoreboard', confirmLabel: 'Reset this device', danger: true },
           ).then((ok) => {
             if (!ok) return;
-            resetTournamentStats();
-            clearHistory();
-            this.say('Tournament history reset on this device.');
+            resetScoreboard();
+            this.say('Scoreboard reset on this device only.');
+            this.render();
           });
         },
-        'ac-btn ac-danger',
+        'ac-btn ac-danger ac-reset-local',
       ),
     );
-    this.body.append(box);
+    if (hasScoreboardBackup())
+      local.append(
+        btn(
+          'Restore last reset',
+          () => {
+            if (restoreScoreboard()) this.say('The scoreboard from before the last reset is back on this device.');
+            this.render();
+          },
+          'ac-btn ac-reset-restore',
+        ),
+      );
+    this.body.append(local);
+    const manager = this.configManager();
+    const store = this.o.config?.store;
+    if (!manager || !store) return;
+    const all = el('div', 'ac-row ac-item');
+    all.append(
+      el(
+        'span',
+        'ac-grow',
+        'PUBLIC scoreboard reset: every player. It takes effect only after you publish it; each device then clears its standings the next time the game loads.',
+      ),
+      btn(
+        'Reset for everyone',
+        () => {
+          void gameConfirm(
+            'PUBLIC reset. After you publish, EVERY player’s tournament standings, history and matchup record are cleared on their devices. Each device keeps a backup. Nothing happens until you publish.',
+            { title: 'Reset the public scoreboard', confirmLabel: 'Prepare public reset', danger: true },
+          ).then((ok) => {
+            if (!ok) return;
+            const next = (store.latestPublic().settings[PUBLIC_RESET_ID] ?? 0) + 1;
+            store.saveLocalSettings({ ...store.local().settings, [PUBLIC_RESET_ID]: next }, 'Public scoreboard reset');
+            this.say('Public reset prepared. Publish it to apply it to every player.');
+            this.goVia('publish', 'pubconfig');
+          });
+        },
+        'ac-btn ac-danger ac-reset-public',
+      ),
+    );
+    this.body.append(all);
   }
 
   private configCategory(cat: CategoryId): void {

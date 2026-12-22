@@ -49,6 +49,9 @@ export interface SettingDef {
   readonly key: string;
 }
 
+/** Not under `tournament.`: it is set by the reset button, never typed into the rules form. */
+export const PUBLIC_RESET_ID = 'scoreboard.publicReset';
+
 const def = (
   id: string,
   group: string,
@@ -329,6 +332,16 @@ export const SETTINGS: readonly SettingDef[] = [
     30,
     600,
     5,
+  ),
+  def(
+    PUBLIC_RESET_ID,
+    'Matches',
+    'Public scoreboard reset number',
+    TOURNAMENT_RULES,
+    'publicScoreboardReset',
+    0,
+    100000,
+    1,
   ),
   def('tournament.overtimeS', 'Matches', 'Overtime length (s)', TOURNAMENT_RULES, 'overtimeS', 5, 300, 5),
   def(

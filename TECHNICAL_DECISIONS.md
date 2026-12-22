@@ -2657,3 +2657,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: patching the flat shapes per heading (rejected by the owner: no visual workarounds); giving the bison a physics body (rejected: it is kinematic and a body would shove fighters and furniture).
 - Trade-offs: one extra walking map, rebuilt at most every 2 s and only while a bison hunts. Cubicle walls (1.3 m) count as walls and are gone round, not jumped.
 - Status: ACCEPTED.
+
+## TD-355: Live tournament standings and the two scoreboard resets (owner, 22/12/2026)
+- Context: the Participants board only counted finished tournaments, and the admin asked for a local and a public reset. Standings are stored in each player's browser; there is no server scoreboard.
+- Decisions: the board adds the decided matches of the tournament under way, read from its own results (nothing copied or saved), with a "Now" column. A public reset is a number in the public config (`scoreboard.publicReset`), published through the existing Public Save; each browser that sees a higher number clears its standings, history and matchup record once. Every reset keeps a backup on the device, and counted tournament ids are kept so none is counted twice.
+- Alternatives: a server-side shared scoreboard (not asked for; needs accounts to be trustworthy, REQ-BE).
+- Trade-offs: a player offline or on an old page keeps old standings until the game reloads; a tournament still being played survives a reset and counts when it finishes.
+- Status: ACCEPTED.

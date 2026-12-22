@@ -10,7 +10,7 @@ import {
   type TournamentState,
 } from '../modes/tournament/tournament';
 import type { TournamentRecord } from '../modes/tournament/tournament-flow';
-import { emptyBook, ranking, type StatsBook } from '../modes/tournament/tournament-stats';
+import { emptyBook, liveBook, progressOf, ranking, type StatsBook } from '../modes/tournament/tournament-stats';
 import { switchButton } from './ui-controls';
 
 /**
@@ -69,7 +69,8 @@ export class TournamentScreen {
   /** Auto-play all fights one after another (a switch under the draw), and the note counting down to the next battle. */
   autoplayOn = false;
   /** Lifetime tournament statistics (the leaderboard and the played counter). */
-  stats: StatsBook = emptyBook();
+  /** The stored record, read afresh each time the board is drawn so it is never stale. */
+  readStats: () => StatsBook = emptyBook;
   /** Current display name of every fighter id, so a rename in the admin panel shows here even for a saved tournament. */
   names: Readonly<Record<string, string>> = {};
   private boardOpen = false;
@@ -154,7 +155,6 @@ export class TournamentScreen {
     this.fit();
   }
 
-  /** The participants leaderboard: portraits and statistics, best first (wins, finals, semi-finals, quarter-finals, matches). */
   /** The name to show for a fighter id: the current display name, never the stored id or an older name. */
   private nameOf(fighter: string): string {
     return this.names[fighter] ?? fighter;
@@ -167,6 +167,7 @@ export class TournamentScreen {
     return e.isPlayer ? e.name.replace(/\([^)]*\)$/, `(${live})`) : live;
   }
 
+  /** The participants leaderboard: portraits and statistics, best first (wins, finals, semi-finals, quarter-finals, matches). */
   private board(state: TournamentState, history: readonly TournamentRecord[]): HTMLElement {
     const panel = el('div', 'tn-board');
     panel.setAttribute('role', 'dialog');
@@ -174,10 +175,22 @@ export class TournamentScreen {
     panel.appendChild(el('h2', 'tn-board-title', 'PARTICIPANTS'));
     const table = el('table', 'tn-board-table');
     const head = el('tr', 'tn-board-head');
-    for (const h of ['Rank', '', 'Fighter', 'Tournaments', 'Titles', 'Wins', 'Losses', 'Top 2', 'Top 4', 'Top 8'])
+    for (const h of [
+      'Rank',
+      '',
+      'Fighter',
+      'Tournaments',
+      'Titles',
+      'Wins',
+      'Losses',
+      'Top 2',
+      'Top 4',
+      'Top 8',
+      'Now',
+    ])
       head.appendChild(el('th', '', h));
     table.appendChild(head);
-    for (const row of ranking(this.stats, this.roster)) {
+    for (const row of ranking(liveBook(this.readStats(), state), this.roster)) {
       const tr = el('tr', 'tn-board-row');
       tr.dataset.fighter = row.fighter;
       const face = el('td', 'tn-board-face');
@@ -188,6 +201,7 @@ export class TournamentScreen {
         face,
         el('td', 'tn-board-name', this.nameOf(row.fighter)),
         ...[s.participations, s.wins, s.matchW, s.matchL, s.top2, s.top4, s.top8].map((n) => el('td', '', String(n))),
+        el('td', 'tn-board-now', progressOf(state, row.fighter)),
       );
       table.appendChild(tr);
     }

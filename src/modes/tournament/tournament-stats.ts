@@ -1,4 +1,4 @@
-import { fightersInRound, type TournamentState } from './tournament';
+import { fightersInRound, stageName, type TournamentState } from './tournament';
 
 /**
  * Tournament statistics per fighter (owner 08/12/2026), kept in this browser. A finished
@@ -126,9 +126,41 @@ export function applyTournament(book: StatsBook, state: TournamentState): boolea
   return true;
 }
 
+/**
+ * The standings as they are now: the stored record plus the matches already decided in the tournament under way. Read straight from that tournament's own
+ * results each time (nothing is copied or saved); once it has a champion it is in the stored record and is not added again.
+ */
+export function liveBook(book: StatsBook, state: TournamentState): StatsBook {
+  if (state.champion) return book;
+  const fighters = { ...book.fighters };
+  for (const [fighter, d] of tournamentDelta(state)) {
+    const s = fighters[fighter] ?? emptyStats();
+    fighters[fighter] = { ...s, matchW: s.matchW + d.matchW, matchL: s.matchL + d.matchL };
+  }
+  return { ...book, fighters };
+}
+
+/** How far a fighter is in this tournament ("Champion", "In: Top 4", "Out: Top 8"), or a dash when it is not in it. */
+export function progressOf(state: TournamentState, fighter: string): string {
+  let best: { round: number; text: string } | null = null;
+  for (const e of state.entrants) {
+    if (e.fighter !== fighter) continue;
+    if (state.champion === e.id) return 'Champion';
+    const last = state.rounds
+      .flat()
+      .filter((m) => m.a === e.id || m.b === e.id)
+      .at(-1);
+    if (!last) continue;
+    const out = last.winner !== null && last.winner !== undefined && last.winner !== e.id;
+    const text = `${out ? 'Out' : 'In'}: ${stageName(fightersInRound(state, last.round))}`;
+    if (!best || last.round > best.round) best = { round: last.round, text };
+  }
+  return best?.text ?? '-';
+}
+
 /** A fighter's standing, lower is better: wins, then finals, semi-finals, quarter-finals, match record. */
 export function rankScore(s: FighterStats | undefined): number | null {
-  if (!s || s.participations === 0) return null;
+  if (!s || (s.participations === 0 && s.matchW + s.matchL === 0)) return null;
   return -(s.wins * 1e9 + s.top2 * 1e7 + s.top4 * 1e5 + s.top8 * 1e3 + (s.matchW - s.matchL));
 }
 
@@ -197,7 +229,11 @@ export function recordTournamentStats(state: TournamentState): boolean {
   return true;
 }
 
-/** An administrator's intentional reset: clears every fighter's statistics and who has met whom (the only thing that does). */
+/**
+ * An administrator's intentional reset: clears every fighter's statistics and who has met whom (the only thing that does). The ids of tournaments already
+ * counted are kept, so a finished tournament cannot be counted a second time.
+ */
 export function resetTournamentStats(): void {
-  store()?.removeItem(KEY);
+  const { recorded } = loadStats();
+  store()?.setItem(KEY, JSON.stringify({ ...emptyBook(), recorded }));
 }
