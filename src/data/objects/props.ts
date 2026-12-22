@@ -59,6 +59,11 @@ export interface PropKind {
   readonly explosive?: boolean;
 }
 
+/** What a charging beast can clear in one leap (owner, 22/12/2026): no taller and no wider than this. Lamp posts lying flat count however long they are. */
+export const HURDLE = { maxHeightM: 1.2, maxSpanM: 1.3 } as const;
+export const isHurdle = (kind: PropKind): boolean =>
+  kind.shotsPassOver === true || (kind.h <= HURDLE.maxHeightM && Math.max(kind.w, kind.d) <= HURDLE.maxSpanM);
+
 /**
  * A burning car's end (owner, 18/12/2026): the fire runs for `fuseS`, then the car explodes once. Everything standing within `radiusM` is hurt by `maxDamage`
  * at the centre down to `minDamage` at the edge, and thrown away from it at `maxKnockbackMps` down to `minKnockbackMps`. Fighters only: one blast, one

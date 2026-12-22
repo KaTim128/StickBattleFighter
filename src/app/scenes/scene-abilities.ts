@@ -117,6 +117,13 @@ export class SceneAbilities implements AbilityHost {
   /** Sound ids not yet played (the sound board drains them every frame). */
   private readonly sounds: string[] = [];
 
+  /** The next waypoint of a leaping beast round what it cannot clear. */
+  routeSource?: (from: Vec2, to: Vec2) => Vec2 | null;
+
+  route(from: Vec2, to: Vec2): Vec2 | null {
+    return this.routeSource?.(from, to) ?? null;
+  }
+
   constructor(
     private readonly fightersOf: () => readonly FighterEntity[],
     private readonly strike: StrikeFn,
@@ -753,6 +760,10 @@ export class SceneAbilities implements AbilityHost {
 
   blocked(from: Vec2, to: Vec2, furniture = true, shot = false): number | null {
     return this.physics.castWorldRay(from, to, furniture, shot)?.fraction ?? null;
+  }
+
+  blockedLeaping(from: Vec2, to: Vec2): number | null {
+    return this.physics.castWorldRay(from, to, true, false, true)?.fraction ?? null;
   }
 
   shove(

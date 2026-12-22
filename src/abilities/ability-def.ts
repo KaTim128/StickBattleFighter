@@ -1477,6 +1477,8 @@ export interface BullDelivery {
   readonly type: 'bull';
   /** Drawn as black ink (the default, Kurojin) or as a shaggy brown bison (Kahrok's Call of the Ancients). */
   readonly style?: 'ink' | 'bison';
+  /** It leaps small furniture in its way: the ground it covers in one leap and how high it goes (metres). */
+  readonly leap?: { readonly lengthM: number; readonly heightM: number };
   /** How much bigger than the Ink Bull it is drawn (the Ancient Bison is 3). Absent means 1. */
   readonly scale?: number;
   /**

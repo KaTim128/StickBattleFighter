@@ -5,6 +5,7 @@ import { smoothPath } from '../rendering/ink-parts';
 type Point = { x: number; y: number };
 type Project = (x: number, y: number, z?: number) => Point;
 type Local = readonly [number, number, number?]; // forward, height, side (metres, in the bison's own frame)
+type Solid = { x: number; y: number; z: number };
 
 /**
  * Kahrok's Ancient Bison (owner, 21/12/2026). Its own animal, not the ink bull recoloured: a huge shoulder hump with the whole weight of the body piled
@@ -24,6 +25,31 @@ const MANE = 0x3a2210;
 const HORN = 0xe3d7b2;
 const HORN_TIP = 0x7a6a48;
 const PAINT = 0xb3261c;
+/** The trunk's cross-sections along the spine: forward, centre height, half height, half width. */
+const PROFILE: readonly (readonly [number, number, number, number])[] = [
+  [-1.4, 1.05, 0.26, 0.3],
+  [-1.2, 1.06, 0.38, 0.42],
+  [-0.85, 1.04, 0.48, 0.5],
+  [-0.4, 1.06, 0.55, 0.55],
+  [0.1, 1.18, 0.7, 0.6],
+  [0.45, 1.3, 0.85, 0.62],
+  [0.8, 1.28, 0.82, 0.6],
+  [1.05, 1.18, 0.72, 0.55],
+  [1.25, 1.12, 0.55, 0.47],
+];
+const widthAt = (fw: number): number => {
+  for (let i = 0; i < PROFILE.length - 1; i++) {
+    const [f0, , , w0] = PROFILE[i]!;
+    const [f1, , , w1] = PROFILE[i + 1]!;
+    if (fw >= f0 && fw <= f1) return w0 + ((w1 - w0) * (fw - f0)) / (f1 - f0);
+  }
+  return 0.4;
+};
+/** Unit circle, sampled once: every ellipse outline is this scaled and turned. */
+const ROUND: readonly number[] = Array.from({ length: 16 }, (_, k) => [
+  Math.cos((k / 16) * Math.PI * 2),
+  Math.sin((k / 16) * Math.PI * 2),
+]).flat();
 const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
 const ease = (k: number): number => k * k * (3 - 2 * k);
 
@@ -62,11 +88,17 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   // Head and front end go down as it prepares; after a heavy blow in the charge (speed dipping) the head tosses up.
   const recoil = running && sp < 0.8 && b.ageS > spec.formS + spec.pawS + 1 ? (0.8 - sp) * 1.2 : 0;
   const stride = running ? b.gait * 0.9 : 0;
+  // Over something small: the whole animal arcs up and down, nose first up then down, with its legs gathered under it.
+  const air = spec.leap && b.leapM > 0 ? clamp01(1 - b.leapM / spec.leap.lengthM) : 0;
+  const tuck = Math.sin(air * Math.PI);
+  const lift = tuck * (spec.leap?.heightM ?? 0);
+  const tip = Math.sin(air * Math.PI * 2) * 0.22;
   const bob = running ? Math.sin(stride * 2) * 0.07 * sp : pawing ? Math.sin(t * 5) * 0.02 : Math.sin(t * 2) * 0.015;
   const roll = running ? Math.sin(stride * 2 + 0.6) * 0.06 * sp : 0; // the hump rolls over the shoulders
   const dip = ease(clamp01(prep * 2)) * 0.22 * (1 - coil * 0.8); // front end drops as the head lowers
   const settle = coil * 0.2; // sinks onto the haunches
-  const L = (fw0: number, z0: number, side0 = 0): Point => {
+  /** A point of the bison's own frame as a place in the world (with the front-end dip, the lean into a corner and the rise out of the ground). */
+  const W = (fw0: number, z0: number, side0 = 0): Solid => {
     const fw = fw0 * Z * 0.8 + (pawing ? -coil * 0.18 : 0);
     // Pitch: the forehand sinks (dip) in proportion to how far forward the point is, the rump rises a touch.
     const z =
@@ -75,17 +107,19 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
         (fw0 < -0.4 ? dip * 0.35 : 0) -
         settle * (fw0 < 0 ? 1 : 0.3) +
         bob +
-        roll * fw0) *
-      Z;
+        roll * fw0 +
+        tip * fw0) *
+        Z +
+      lift;
     const lean = b.lean * 0.3 * z - b.lean * 0.1 * fw;
     const side = side0 * Z + lean;
-    return P(b.x + hx * fw - hy * side, b.y + hy * fw + hx * side, Math.max(0, z - sink));
+    return { x: b.x + hx * fw - hy * side, y: b.y + hy * fw + hx * side, z: Math.max(0, z - sink) };
   };
-  const blob = (ctrl: readonly Local[], colour: number, a = alpha): void => {
-    const pts = ctrl.map((c) => L(c[0], c[1], c[2] ?? 0));
-    const { pts: sm } = smoothPath([...pts, pts[0]!, pts[1]!, pts[2]!], new Array(pts.length + 3).fill(0.1), 6);
-    g.poly(sm.flatMap((p) => [p.x, p.y])).fill({ color: colour, alpha: a });
+  const L = (fw: number, z: number, side = 0): Point => {
+    const w = W(fw, z, side);
+    return P(w.x, w.y, w.z);
   };
+  /** A tapering ribbon through points of the body's frame (horns, tail, beard, mane tufts, war-paint). */
   const rib = (ctrl: readonly Local[], widths: readonly number[], colour: number, a = alpha): void =>
     strip(
       g,
@@ -94,7 +128,6 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       colour,
       a,
     );
-
   // The burst of dust it rises from, and dust kicked behind it as it runs.
   if (b.phase === 'form' || pawing) {
     const k = b.phase === 'form' ? ease(clamp01(b.phaseS / spec.formS)) : 1;
@@ -119,17 +152,65 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   const sh = P(b.x, b.y, 0);
   f.ellipse(sh.x, sh.y, 1.5 * Z, 0.55 * Z).fill({ color: 0x000000, alpha: 0.3 * alpha });
 
-  // Which side is nearer the camera decides which legs are drawn behind the body.
-  const nearSide = hx >= 0 ? 1 : -1;
-  const hoof = (fw: number, near: boolean, front: boolean, offs: number): void => {
-    const side = (near ? nearSide : -nearSide) * 0.4;
+  // Everything solid is built from 3D ellipsoids, so it has the same volume from every side (owner, 22/12/2026: flat cross-sections vanished when seen edge-on).
+  // The camera-facing silhouette of each is worked out from the projection itself.
+  const zero = P(b.x, b.y, 0);
+  const axis = (x: number, y: number, z: number): Point => {
+    const q = P(b.x + x, b.y + y, z);
+    return { x: q.x - zero.x, y: q.y - zero.y };
+  };
+  const forward = axis(hx, hy, 0);
+  const across = axis(-hy, hx, 0);
+  const up = axis(0, 0, 1);
+  /** One ellipsoid: centre in the body's frame, radii along the spine, across it and upright. */
+  const solid = (
+    fw: number,
+    z: number,
+    side: number,
+    rf: number,
+    rs: number,
+    rz: number,
+    colour: number,
+    a = alpha,
+  ) => {
+    const c = L(fw, z, side);
+    const xs = (rf * forward.x * Z) ** 2 + (rs * across.x * Z) ** 2 + (rz * up.x * Z) ** 2;
+    const ys = (rf * forward.y * Z) ** 2 + (rs * across.y * Z) ** 2 + (rz * up.y * Z) ** 2;
+    const xy =
+      rf * rf * forward.x * forward.y * Z * Z + rs * rs * across.x * across.y * Z * Z + rz * rz * up.x * up.y * Z * Z;
+    const mid = (xs + ys) / 2;
+    const spread = Math.hypot((xs - ys) / 2, xy);
+    const major = Math.sqrt(mid + spread);
+    const minor = Math.sqrt(Math.max(0, mid - spread));
+    const turn = Math.atan2(2 * xy, xs - ys) / 2;
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    const pts: number[] = [];
+    for (let k = 0; k < ROUND.length; k += 2) {
+      const u = ROUND[k]! * major;
+      const v = ROUND[k + 1]! * minor;
+      pts.push(c.x + u * cos - v * sin, c.y + u * sin + v * cos);
+    }
+    g.poly(pts).fill({ color: colour, alpha: a });
+  };
+  /** How near the camera a point of the body is: parts are painted back to front by this. */
+  const depth = (fw: number, z: number, side = 0): number => {
+    const w = W(fw, z, side);
+    return w.x + w.y + w.z * 0.7;
+  };
+  /** Whether a surface facing this way (forward, side) is turned towards the camera: 1 full on, -1 away. */
+  const facing = (fw: number, side: number): number => (hx * fw - hy * side + hy * fw + hx * side) * Math.SQRT1_2;
+  const parts: { at: number; draw: () => void }[] = [];
+  const bodyDepth = depth(0, 1.1);
+
+  const leg = (fw: number, side: number, front: boolean, offs: number, paws: boolean): void => {
     const hipZ = front ? 1.05 : 1.0;
     let fx = fw;
     let fz = 0;
     let kneeFw = fw + (front ? 0.06 : -0.1);
     let kneeZ = hipZ * 0.5;
     if (pawing && front) {
-      if (near) {
+      if (paws) {
         // One front hoof dragged back across the ground, again and again; the other knee is bent under the weight.
         const s = (t * 2.6) % 1;
         const back = s < 0.5 ? -0.6 * (s / 0.5) : -0.6 * (1 - (s - 0.5) / 0.5);
@@ -150,307 +231,184 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       kneeFw = (fw + fx) / 2 + (front ? 0.14 : -0.16);
       kneeZ = hipZ * 0.5 + fz * 0.5;
     }
-    // One continuous limb from the body down: the shoulder blade / haunch is a rounded muscle mass rooted well inside the torso (so there is no seam), swelling into the
-    // upper arm or thigh, narrowing at the knee or hock, then a thin cannon bone and a fetlock. Each piece is laid over a darker, slightly wider copy of itself so the
-    // limb has one smooth outline, and the near leg takes the body's fur colour near the top and darkens toward the hoof.
-    const fetlockZ = fz + 0.2;
-    const fetlock = [fx + 0.02, fetlockZ, side] as const;
-    const upper = near ? FUR : DARK;
-    const lower = near ? SHADE : DARK;
-    const lit = near ? GOLD : SHADE;
-    const limb = (ctrl: readonly Local[], widths: readonly number[], colour: number, a = alpha): void => {
-      rib(
-        ctrl,
-        widths.map((w) => w * 1.16 + 0.03),
-        DARK,
-        a,
-      );
-      rib(ctrl, widths, colour, a);
-    };
-    if (front) {
-      // Shoulder and upper arm: the blade sits high on the ribs, the muscle bulges at the elbow end, then drops to a flat knee.
-      const elbow: Local = [(fw + kneeFw) / 2 + 0.06, (hipZ + kneeZ) / 2 + 0.04, side];
-      limb(
-        [[fw - 0.12, hipZ + 0.45, side], [fw - 0.02, hipZ + 0.1, side], elbow, [kneeFw, kneeZ + 0.05, side]],
-        [0.95, 1.02, 0.72, 0.38],
-        upper,
-      );
-      limb(
-        [[kneeFw, kneeZ + 0.06, side], [(kneeFw + fx) / 2, (kneeZ + fetlockZ) / 2, side], fetlock],
-        [0.34, 0.2, 0.25],
-        lower,
-      );
-      rib(
-        [
-          [fw - 0.08, hipZ + 0.36, side],
-          [fw + 0.04, hipZ + 0.04, side],
-          [elbow[0] + 0.02, elbow[1] + 0.06, side],
-        ],
-        [0.3, 0.42, 0.22],
-        lit,
-        alpha * 0.7,
-      );
-      g.circle(L(kneeFw, kneeZ, side).x, L(kneeFw, kneeZ, side).y, 0.17 * Z).fill({ color: lower, alpha });
-      rib(
-        [
-          [kneeFw - 0.1, kneeZ + 0.12, side],
-          [kneeFw - 0.02, kneeZ - 0.12, side],
-        ],
-        [0.12, 0.2],
-        MANE,
-        alpha,
-      ); // knee fur
-    } else {
-      // Haunch: a big rounded thigh, the stifle thrust forward, the hock bent sharply back, then a long thin cannon.
-      const stifle: Local = [fw + 0.28, hipZ - 0.12, side];
-      const hock: Local = [kneeFw - 0.18, kneeZ, side];
-      limb(
-        [
-          [fw + 0.05, hipZ + 0.5, side],
-          [fw + 0.02, hipZ + 0.1, side],
-          stifle,
-          [(stifle[0] + hock[0]) / 2, kneeZ + 0.2, side],
-          hock,
-        ],
-        [1.05, 1.08, 0.72, 0.5, 0.3],
-        upper,
-      );
-      limb([hock, [(hock[0] + fx) / 2 + 0.06, (kneeZ + fetlockZ) / 2, side], fetlock], [0.28, 0.17, 0.22], lower);
-      rib(
-        [
-          [fw + 0.02, hipZ + 0.44, side],
-          [fw - 0.04, hipZ + 0.05, side],
-          [stifle[0] - 0.05, stifle[1] - 0.05, side],
-        ],
-        [0.34, 0.5, 0.24],
-        lit,
-        alpha * 0.7,
-      );
-      g.circle(L(hock[0], hock[1], side).x, L(hock[0], hock[1], side).y, 0.14 * Z).fill({ color: lower, alpha });
+    if (tuck > 0) {
+      // In the air the forelegs fold under the chest and the hind legs trail, then reach down again to land.
+      fx += ((front ? fw + 0.45 : fw - 0.45) - fx) * tuck;
+      fz += (0.55 - fz) * tuck;
+      kneeFw += ((front ? fw + 0.5 : fw - 0.12) - kneeFw) * tuck;
+      kneeZ += ((front ? 0.72 : 0.68) - kneeZ) * tuck;
     }
-    // The fetlock tuft and the cloven hoof: two dark toes spread slightly, flat on the ground.
-    rib(
-      [
-        [fx, fz + 0.3, side],
-        [fx + 0.02, fz + 0.16, side],
-      ],
-      [0.28, 0.2],
-      MANE,
-      alpha,
-    );
-    for (const d of [-0.05, 0.05])
-      rib(
-        [
-          [fx + 0.02, fz + 0.16, side + d],
-          [fx + 0.1, fz + 0.02, side + d],
-        ],
-        [0.16, 0.2],
-        0x120a05,
-        alpha,
-      );
-  };
-  // Far legs first (they sit behind the body), then the body, then the near legs.
-  hoof(0.9, false, true, 0.35);
-  hoof(-1.0, false, false, Math.PI * 0.7 + 0.35);
-  // The body is a real volume (owner, 21/12/2026: it read as a flat shape from the front): cross-sections along the spine, each an ellipse across the body,
-  // filled as one silhouette, then shaded underneath and lit along the back, so it looks like the same animal from the side, the front or behind. The profile is
-  // a bison's: a small rump, a deep barrel, the huge hump over the shoulders, and a deep chest dropping in front of the forelegs.
-  const lathe = (
-    rings: readonly { fw: number; c: number; h: number; w: number }[],
-    grow: number,
-    colour: number,
-    from: number,
-    to: number,
-    a = alpha,
-  ): void => {
-    for (const r of rings) {
-      const pts: number[] = [];
-      for (let k = 0; k <= 12; k++) {
-        const ang = from + ((to - from) * k) / 12;
-        const q = L(r.fw, r.c + (r.h + grow) * Math.sin(ang), (r.w + grow) * Math.cos(ang));
-        pts.push(q.x, q.y);
+    // Joints from the shoulder or haunch down to the fetlock: (forward, height, thickness). One tapering limb, so nothing comes apart as it moves.
+    const joints: readonly (readonly [number, number, number])[] = front
+      ? [
+          [fw - 0.05, hipZ + 0.1, 0.3],
+          [(fw + kneeFw) / 2 + 0.05, (hipZ + kneeZ) / 2 + 0.04, 0.24],
+          [kneeFw, kneeZ, 0.15],
+          [fx + 0.02, fz + 0.18, 0.11],
+        ]
+      : [
+          [fw + 0.05, hipZ + 0.08, 0.33],
+          [fw + 0.24, hipZ - 0.18, 0.23],
+          [kneeFw - 0.18, kneeZ, 0.14],
+          [fx + 0.02, fz + 0.18, 0.1],
+        ];
+    const balls: [number, number, number][] = [];
+    for (let i = 0; i < joints.length - 1; i++) {
+      const [f0, z0, r0] = joints[i]!;
+      const [f1, z1, r1] = joints[i + 1]!;
+      const n = Math.max(2, Math.ceil(Math.hypot(f1 - f0, z1 - z0) / (r1 * 0.6)));
+      for (let k = 0; k <= n; k++) {
+        const u = k / n;
+        balls.push([f0 + (f1 - f0) * u, z0 + (z1 - z0) * u, r0 + (r1 - r0) * u]);
       }
-      g.poly(pts).fill({ color: colour, alpha: a });
     }
+    const at = depth(fw, hipZ * 0.6, side);
+    const near = at >= bodyDepth;
+    parts.push({
+      at,
+      draw: () => {
+        for (const [f0, z0, r] of balls) solid(f0, z0, side, r + 0.04, r + 0.04, r + 0.04, DARK);
+        for (const [f0, z0, r] of balls) solid(f0, z0, side, r, r, r, z0 > kneeZ + 0.1 ? (near ? FUR : SHADE) : SHADE);
+        // A lit swell of muscle high on the near limbs, and shaggy hair at the knee.
+        if (near) solid(joints[0]![0], joints[0]![1] - 0.08, side, 0.2, 0.2, 0.2, GOLD, alpha * 0.8);
+        if (front) solid(kneeFw - 0.04, kneeZ, side, 0.18, 0.17, 0.16, MANE);
+        // The fetlock tuft and the cloven hoof, flat on the ground.
+        solid(fx + 0.01, fz + 0.2, side, 0.14, 0.13, 0.1, MANE);
+        for (const d of [-0.06, 0.06]) solid(fx + 0.08, fz + 0.07, side + d, 0.12, 0.07, 0.08, 0x120a05);
+      },
+    });
   };
-  const PROFILE: readonly (readonly [number, number, number, number])[] = [
-    // forward, centre height, half height, half width
-    [-1.5, 1.05, 0.26, 0.3],
-    [-1.3, 1.06, 0.38, 0.42],
-    [-0.9, 1.04, 0.48, 0.5],
-    [-0.4, 1.06, 0.55, 0.55],
-    [0.1, 1.18, 0.7, 0.6],
-    [0.45, 1.3, 0.85, 0.62],
-    [0.8, 1.28, 0.82, 0.6],
-    [1.1, 1.18, 0.72, 0.55],
-    [1.35, 1.12, 0.55, 0.47],
-  ];
-  const ringsBody: { fw: number; c: number; h: number; w: number }[] = [];
+  // The hoof nearer the camera is the one that scrapes the ground.
+  const pawSide = hx - hy >= 0 ? 1 : -1;
+  for (const side of [-0.4, 0.4]) {
+    const near = side * pawSide > 0;
+    leg(0.9, side, true, near ? 0 : 0.35, near);
+    leg(-1.0, side, false, Math.PI * 0.7 + (near ? 0 : 0.35), false);
+  }
+
+  // The trunk: a small rump, a deep barrel, the huge hump over the shoulders and a deep chest dropping in front of the forelegs.
+  const trunk: [number, number, number, number][] = [];
   for (let i = 0; i < PROFILE.length - 1; i++) {
     const [f0, c0, h0, w0] = PROFILE[i]!;
     const [f1, c1, h1, w1] = PROFILE[i + 1]!;
-    for (let k = 0; k < 6; k++) {
-      const u = k / 6;
-      ringsBody.push({ fw: f0 + (f1 - f0) * u, c: c0 + (c1 - c0) * u, h: h0 + (h1 - h0) * u, w: w0 + (w1 - w0) * u });
+    for (let k = 0; k < 3; k++) {
+      const u = k / 3;
+      trunk.push([f0 + (f1 - f0) * u, c0 + (c1 - c0) * u, h0 + (h1 - h0) * u, w0 + (w1 - w0) * u]);
     }
   }
-  const lastP = PROFILE[PROFILE.length - 1]!;
-  ringsBody.push({ fw: lastP[0], c: lastP[1], h: lastP[2], w: lastP[3] });
-  const FULL = Math.PI * 2;
-  lathe(ringsBody, 0.06, DARK, 0, FULL); // the outline
-  lathe(ringsBody, 0, FUR, 0, FULL);
-  lathe(ringsBody, -0.06, SHADE, Math.PI * 1.15, Math.PI * 1.85); // the belly in shadow
-  lathe(ringsBody, -0.16, GOLD, Math.PI * 0.3, Math.PI * 0.7); // light along the back
-  lathe(
-    ringsBody.filter((r) => r.fw > -0.1 && r.fw < 1.0),
-    -0.3,
-    LIT,
-    Math.PI * 0.4,
-    Math.PI * 0.6,
-    alpha * 0.85,
-  ); // the hump catches the most light
-  const widthAt = (fw: number): number => {
-    for (let i = 0; i < PROFILE.length - 1; i++) {
-      const [f0, , , w0] = PROFILE[i]!;
-      const [f1, , , w1] = PROFILE[i + 1]!;
-      if (fw >= f0 && fw <= f1) return w0 + ((w1 - w0) * (fw - f0)) / (f1 - f0);
-    }
-    return 0.4;
-  };
-  // The red war-paint and old scars on the flank nearer the camera, laid on the surface of the body.
-  for (let i = 0; i < 3; i++) {
-    const x0 = -0.8 + i * 0.45;
-    const sd = nearSide * widthAt(x0) * 0.97;
-    rib(
-      [
-        [x0, 1.45, sd],
-        [x0 + 0.16, 1.15, sd],
-        [x0 + 0.08, 0.85, sd],
-      ],
-      [0.02, 0.12, 0.01],
-      PAINT,
-      alpha * 0.9,
-    );
-  }
-  for (const [x0, z0] of [
-    [0.55, 1.75],
-    [0.35, 1.7],
-  ] as const) {
-    const sd = nearSide * widthAt(x0) * 0.95;
-    rib(
-      [
-        [x0, z0, sd],
-        [x0 + 0.2, z0 - 0.3, sd],
-        [x0 + 0.38, z0 - 0.62, sd],
-      ],
-      [0.025, 0.045, 0.01],
-      0x9a8460,
-      alpha * 0.8,
-    );
-  }
-  // The shaggy mane: dark tufts over the hump and down the chest to the head.
-  for (let i = 0; i < 9; i++) {
-    const u = i / 8;
-    const fw = -0.2 + u * 1.5;
-    const top = 1.72 + Math.sin(u * Math.PI) * 0.5 - u * 0.15;
-    const sway = running ? Math.sin(stride * 2 + i) * 0.06 : Math.sin(t * 3 + i) * 0.02;
-    rib(
-      [
-        [fw - 0.12, top - 0.18, 0],
-        [fw + sway, top + 0.1, 0],
-        [fw + 0.14 + sway, top + 0.3 + (i % 2) * 0.1, 0],
-      ],
-      [0.24, 0.14, 0.01],
-      MANE,
-      alpha,
-    );
-  }
-  rib(
-    [
-      [0.9, 1.5, 0],
-      [1.25, 1.2, 0],
-      [1.4, 0.8, 0],
-    ],
-    [0.55, 0.5, 0.22],
-    MANE,
-    alpha,
-  ); // the chest bib
+  trunk.push([...PROFILE[PROFILE.length - 1]!]);
+  trunk.sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
+  parts.push({
+    at: bodyDepth,
+    draw: () => {
+      for (const [fw, c, h, w] of trunk) solid(fw, c, 0, 0.36, w + 0.05, h + 0.05, DARK);
+      for (const [fw, c, h, w] of trunk) solid(fw, c, 0, 0.32, w, h, FUR);
+      for (const [fw, c, h, w] of trunk) solid(fw, c - h * 0.45, 0, 0.24, w * 0.8, h * 0.42, SHADE); // the belly in shadow
+      for (const [fw, c, h, w] of trunk) solid(fw, c + h * 0.42, 0, 0.2, w * 0.6, h * 0.45, GOLD); // light along the back
+      for (const [fw, c, h, w] of trunk)
+        if (fw > 0 && fw < 1) solid(fw, c + h * 0.6, 0, 0.14, w * 0.35, h * 0.28, LIT, alpha * 0.85); // the hump
+      // Red war-paint and old scars on whichever flank is turned to the camera.
+      for (const sd of [-1, 1]) {
+        const seen = facing(0, sd);
+        if (seen < 0.25) continue;
+        const flank = (fw: number): number => sd * widthAt(fw) * 0.97;
+        for (let i = 0; i < 3; i++) {
+          const x0 = -0.8 + i * 0.45;
+          rib(
+            [
+              [x0, 1.45, flank(x0)],
+              [x0 + 0.16, 1.15, flank(x0)],
+              [x0 + 0.08, 0.85, flank(x0)],
+            ],
+            [0.02, 0.12, 0.01],
+            PAINT,
+            alpha * 0.9 * clamp01(seen * 1.6),
+          );
+        }
+        for (const [x0, z0] of [
+          [0.55, 1.75],
+          [0.35, 1.7],
+        ] as const)
+          rib(
+            [
+              [x0, z0, flank(x0) * 0.95],
+              [x0 + 0.2, z0 - 0.3, flank(x0) * 0.95],
+              [x0 + 0.38, z0 - 0.62, flank(x0) * 0.95],
+            ],
+            [0.025, 0.045, 0.01],
+            0x9a8460,
+            alpha * 0.8 * clamp01(seen * 1.6),
+          );
+      }
+      // The shaggy mane: dark tufts rooted in the hump.
+      for (let i = 0; i < 9; i++) {
+        const u = i / 8;
+        const fw = -0.2 + u * 1.5;
+        const top = 1.72 + Math.sin(u * Math.PI) * 0.45 - u * 0.15;
+        const sway = running ? Math.sin(stride * 2 + i) * 0.06 : Math.sin(t * 3 + i) * 0.02;
+        solid(fw, top - 0.2, 0, 0.18, 0.2, 0.16, MANE);
+        rib(
+          [
+            [fw - 0.1, top - 0.24, 0],
+            [fw + sway, top + 0.06, 0],
+            [fw + 0.14 + sway, top + 0.24 + (i % 2) * 0.1, 0],
+          ],
+          [0.26, 0.15, 0.01],
+          MANE,
+          alpha,
+        );
+      }
+    },
+  });
   // The tail: a thin cord with a tuft, flicking.
-  rib(
-    [
-      [-1.52, 1.25, 0],
-      [-1.75, 1.0, 0],
-      [-1.7 + Math.sin(t * 6) * 0.08, 0.6, 0],
-    ],
-    [0.08, 0.07, 0.02],
-    DARK,
-    alpha,
-  );
-  g.circle(L(-1.7 + Math.sin(t * 6) * 0.08, 0.55).x, L(-1.7, 0.55).y, 0.09 * Z).fill({ color: MANE, alpha });
+  parts.push({
+    at: depth(-1.65, 0.9),
+    draw: () => {
+      const flick = Math.sin(t * 6) * 0.08;
+      rib(
+        [
+          [-1.5, 1.25, 0],
+          [-1.75, 1.0, 0],
+          [-1.7 + flick, 0.6, 0],
+        ],
+        [0.09, 0.07, 0.03],
+        DARK,
+        alpha,
+      );
+      solid(-1.7 + flick, 0.55, 0, 0.09, 0.09, 0.13, MANE);
+    },
+  });
 
-  // The head, carried low and forward: a broad forehead, deep muzzle, beard, ear, eye and short horns curving up and in.
+  // The head, carried low and forward: a thick neck sunk into the chest, a broad forehead, a deep blunt muzzle, beard, ears, eyes and short horns.
   const toss = recoil * 0.6;
   const headLow = 0.28 + (1 - ease(clamp01(prep * 1.4))) * 0.4 - toss; // lowered while it prepares and charges
   const hz = 1.0 + headLow * 0.1 + toss * 0.7;
   const hf = 1.45 + (pawing ? coil * -0.1 : 0);
   const sway = running ? Math.sin(stride * 2 + 0.3) * 0.05 : pawing ? Math.sin(t * 7) * 0.03 : 0;
-  // The head as a volume too: a thick neck sunk into the chest, a broad flat forehead and a deep, blunt muzzle, carried low.
-  const headRings: { fw: number; c: number; h: number; w: number }[] = [];
   const HEAD: readonly (readonly [number, number, number, number])[] = [
     [1.25, 1.25, 0.48, 0.42],
     [hf - 0.05, hz + 0.2 + sway, 0.38, 0.38],
     [hf + 0.25, hz + 0.16 + sway, 0.36, 0.34],
     [hf + 0.52, hz - 0.02, 0.27, 0.27],
-    [hf + 0.7, hz - 0.12, 0.2, 0.22],
+    [hf + 0.68, hz - 0.12, 0.2, 0.22],
   ];
+  const skull: [number, number, number, number][] = [];
   for (let i = 0; i < HEAD.length - 1; i++) {
     const [f0, c0, h0, w0] = HEAD[i]!;
     const [f1, c1, h1, w1] = HEAD[i + 1]!;
     for (let k = 0; k < 3; k++) {
       const u = k / 3;
-      headRings.push({ fw: f0 + (f1 - f0) * u, c: c0 + (c1 - c0) * u, h: h0 + (h1 - h0) * u, w: w0 + (w1 - w0) * u });
+      skull.push([f0 + (f1 - f0) * u, c0 + (c1 - c0) * u, h0 + (h1 - h0) * u, w0 + (w1 - w0) * u]);
     }
   }
-  const lastH = HEAD[HEAD.length - 1]!;
-  headRings.push({ fw: lastH[0], c: lastH[1], h: lastH[2], w: lastH[3] });
-  lathe(headRings, 0.05, DARK, 0, FULL);
-  lathe(headRings, 0, FUR, 0, FULL);
-  lathe(headRings, -0.05, SHADE, Math.PI * 1.2, Math.PI * 1.8);
-  lathe(headRings.slice(2, 9), -0.12, GOLD, Math.PI * 0.35, Math.PI * 0.65, alpha * 0.8);
-  // The broad dark nose with its nostrils.
-  const nose = L(hf + 0.8, hz - 0.14, 0);
-  g.ellipse(nose.x, nose.y, 0.2 * Z, 0.13 * Z).fill({ color: 0x120a05, alpha });
-  for (const sd of [-1, 1]) {
-    const n = L(hf + 0.82, hz - 0.12, sd * 0.09);
-    g.circle(n.x, n.y, 0.035 * Z).fill({ color: 0x000000, alpha });
-  }
-  rib(
-    [
-      [hf + 0.1, hz + 0.5, 0],
-      [hf + 0.35, hz + 0.58, 0],
-      [hf + 0.5, hz + 0.4, 0],
-    ],
-    [0.3, 0.34, 0.08],
-    MANE,
-    alpha,
-  ); // the forelock
-  rib(
-    [
-      [hf + 0.3, hz - 0.28, 0],
-      [hf + 0.5, hz - 0.55, 0],
-      [hf + 0.55, hz - 0.72, 0],
-    ],
-    [0.34, 0.26, 0.03],
-    MANE,
-    alpha,
-  ); // the beard
-  for (const sd of [-1, 1]) {
-    const near = sd === nearSide;
-    const o = near ? 0.34 : -0.34;
+  skull.push([...HEAD[HEAD.length - 1]!]);
+  skull.sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
+  const horn = (sd: number): void => {
+    const o = sd * 0.34;
     // The horn: a thick base on the side of the head, sweeping out, up and in to a dark tip.
     rib(
       [
-        [hf + 0.2, hz + 0.4, o],
+        [hf + 0.2, hz + 0.38, o * 0.8],
         [hf + 0.2, hz + 0.5, o * 1.9],
         [hf + 0.38, hz + 0.85, o * 1.7],
         [hf + 0.55, hz + 1.0, o * 1.0],
@@ -468,46 +426,75 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       HORN_TIP,
       alpha,
     );
-    // The ear tucked behind the horn.
     rib(
       [
-        [hf - 0.04, hz + 0.34, o],
+        [hf - 0.02, hz + 0.32, o * 0.8],
         [hf - 0.18, hz + 0.3, o * 1.5],
       ],
-      [0.14, 0.04],
+      [0.15, 0.04],
       DARK,
       alpha,
-    );
-  }
-  // The eyes: narrowed, glaring red slits under a heavy brow, with a soft red glow just round them (not the whole face), looking down the line of the charge.
-  for (const sd of [-1, 1]) {
-    const eye = L(hf + 0.45, hz + 0.22, sd * 0.33);
+    ); // the ear
+  };
+  const eye = (sd: number): void => {
+    const q = L(hf + 0.45, hz + 0.22, sd * 0.33);
     const glow = 0.5 + 0.2 * Math.sin(t * 5);
-    g.circle(eye.x, eye.y, 0.13 * Z).fill({ color: 0xff2a10, alpha: 0.18 * alpha * (pawing || running ? 1.3 : 1) });
-    g.circle(eye.x, eye.y, 0.085 * Z).fill({ color: 0xff2a10, alpha: 0.3 * alpha * glow });
-    const slit = [
-      { x: eye.x - 0.075 * Z, y: eye.y - 0.012 * Z },
-      { x: eye.x + 0.01 * Z, y: eye.y - 0.045 * Z },
-      { x: eye.x + 0.075 * Z, y: eye.y + 0.01 * Z },
-      { x: eye.x - 0.005 * Z, y: eye.y + 0.03 * Z },
-    ];
-    g.poly(slit.flatMap((q) => [q.x, q.y])).fill({ color: 0x080302, alpha });
+    g.circle(q.x, q.y, 0.13 * Z).fill({ color: 0xff2a10, alpha: 0.18 * alpha * (pawing || running ? 1.3 : 1) });
+    g.circle(q.x, q.y, 0.085 * Z).fill({ color: 0xff2a10, alpha: 0.3 * alpha * glow });
     g.poly([
-      eye.x - 0.05 * Z,
-      eye.y - 0.004 * Z,
-      eye.x + 0.01 * Z,
-      eye.y - 0.028 * Z,
-      eye.x + 0.055 * Z,
-      eye.y + 0.004 * Z,
-      eye.x,
-      eye.y + 0.016 * Z,
-    ]).fill({ color: 0xff3a1a, alpha });
-    g.circle(eye.x + 0.01 * Z, eye.y - 0.002 * Z, 0.012 * Z).fill({ color: 0xffd0b0, alpha });
+      q.x - 0.075 * Z,
+      q.y - 0.012 * Z,
+      q.x + 0.01 * Z,
+      q.y - 0.045 * Z,
+      q.x + 0.075 * Z,
+      q.y + 0.01 * Z,
+      q.x - 0.005 * Z,
+      q.y + 0.03 * Z,
+    ]).fill({ color: 0x080302, alpha });
+    g.circle(q.x, q.y - 0.004 * Z, 0.028 * Z).fill({ color: 0xff3a1a, alpha });
+    g.circle(q.x + 0.01 * Z, q.y - 0.002 * Z, 0.012 * Z).fill({ color: 0xffd0b0, alpha });
     // A hard brow shadow slanting down towards the nose so the stare reads angry and focused.
-    g.moveTo(eye.x - 0.1 * Z, eye.y - 0.075 * Z)
-      .lineTo(eye.x + 0.09 * Z, eye.y - 0.02 * Z)
+    g.moveTo(q.x - 0.1 * Z, q.y - 0.075 * Z)
+      .lineTo(q.x + 0.09 * Z, q.y - 0.02 * Z)
       .stroke({ width: 0.05 * Z, color: 0x0c0603, alpha, cap: 'round' });
-  }
+  };
+  const nose = L(hf + 0.8, hz - 0.14, 0);
+  parts.push({
+    at: depth(hf + 0.25, hz),
+    draw: () => {
+      // The horn and eye on the far side go behind the skull.
+      for (const sd of [-1, 1]) if (facing(0, sd) < -0.25) horn(sd);
+      for (const [fw, c, h, w] of skull) solid(fw, c, 0, 0.2, w + 0.045, h + 0.045, DARK);
+      for (const [fw, c, h, w] of skull) solid(fw, c, 0, 0.17, w, h, FUR);
+      for (const [fw, c, h, w] of skull) solid(fw, c - h * 0.45, 0, 0.12, w * 0.75, h * 0.4, SHADE);
+      for (const [fw, c, h, w] of skull)
+        if (fw > hf - 0.1 && fw < hf + 0.5) solid(fw, c + h * 0.5, 0, 0.1, w * 0.5, h * 0.35, GOLD, alpha * 0.8);
+      // Forelock and beard.
+      solid(hf + 0.22, hz + 0.48, 0, 0.2, 0.24, 0.14, MANE);
+      rib(
+        [
+          [hf + 0.3, hz - 0.28, 0],
+          [hf + 0.5, hz - 0.55, 0],
+          [hf + 0.55, hz - 0.72, 0],
+        ],
+        [0.34, 0.26, 0.03],
+        MANE,
+        alpha,
+      );
+      // The broad dark nose and its nostrils, only while the face is turned our way.
+      if (facing(1, 0) > -0.5) {
+        solid(hf + 0.76, hz - 0.14, 0, 0.12, 0.2, 0.14, 0x120a05);
+        for (const sd of [-1, 1]) solid(hf + 0.87, hz - 0.11, sd * 0.09, 0.03, 0.04, 0.04, 0x000000);
+      }
+      for (const sd of [-1, 1]) {
+        if (facing(0, sd) >= -0.25) horn(sd);
+        if (facing(0.5, sd * 0.87) > 0.05) eye(sd);
+      }
+    },
+  });
+  parts.sort((p, q) => p.at - q.at);
+  for (const part of parts) part.draw();
+
   if (pawing) {
     for (let i = 0; i < 4; i++) {
       const s = (t * 1.6 + i / 4) % 1;
@@ -517,6 +504,4 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       });
     }
   }
-  hoof(0.9, true, true, 0);
-  hoof(-1.0, true, false, Math.PI * 0.7);
 }

@@ -164,6 +164,8 @@ export class PhysicsWorld {
     massKg: number;
     angleRad?: number;
     low?: boolean;
+    /** Small enough to be leapt over (`castWorldRay`'s `leap`). */
+    hurdle?: boolean;
   }): RapierModule.RigidBody {
     const RAPIER = rapier();
     const body = this.world.createRigidBody(
@@ -184,6 +186,7 @@ export class PhysicsWorld {
       body,
     );
     if (spec.low) this.lowBodies.add(body.handle);
+    if (spec.hurdle) this.hurdleBodies.add(body.handle);
     return body;
   }
 
@@ -214,6 +217,7 @@ export class PhysicsWorld {
   /** Remove any body and its colliders (a broken prop, expired debris). */
   removeBody(body: RapierModule.RigidBody): void {
     this.lowBodies.delete(body.handle);
+    this.hurdleBodies.delete(body.handle);
     this.world.removeRigidBody(body);
   }
 
@@ -221,6 +225,9 @@ export class PhysicsWorld {
   private readonly lowBodies = new Set<number>();
   private readonly overLow = (collider: RapierModule.Collider): boolean =>
     !this.lowBodies.has(collider.parent()?.handle ?? -1);
+  private readonly hurdleBodies = new Set<number>();
+  private readonly overHurdles = (collider: RapierModule.Collider): boolean =>
+    !this.hurdleBodies.has(collider.parent()?.handle ?? -1);
 
   /**
    * First wall, door or furniture collider along a segment (fighters and debris
@@ -233,6 +240,8 @@ export class PhysicsWorld {
     furniture = true,
     /** True: a shot in flight, which passes over anything lying flat on the ground (`addPropBody`'s `low`). */
     shot = false,
+    /** True: something leaping, which clears anything small (`addPropBody`'s `hurdle`). */
+    leap = false,
   ): { fraction: number; body: RapierModule.RigidBody | null } | null {
     const RAPIER = rapier();
     const ray = new RAPIER.Ray(from, { x: to.x - from.x, y: to.y - from.y });
@@ -245,7 +254,7 @@ export class PhysicsWorld {
       groups(0xffff, filter),
       undefined,
       undefined,
-      shot ? this.overLow : undefined,
+      leap ? this.overHurdles : shot ? this.overLow : undefined,
     );
     if (!hit) return null;
     return { fraction: hit.timeOfImpact, body: hit.collider.parent() };
@@ -255,7 +264,7 @@ export class PhysicsWorld {
    * True if a circle of `radiusM` at `at` overlaps no wall, door or furniture (somewhere a summoned
    * minion can stand, owner 12/11/2026).
    */
-  isFree(at: Vec2, radiusM: number, furniture = true): boolean {
+  isFree(at: Vec2, radiusM: number, furniture = true, leap = false): boolean {
     const RAPIER = rapier();
     const hit = this.world.intersectionWithShape(
       at,
@@ -263,6 +272,9 @@ export class PhysicsWorld {
       new RAPIER.Ball(radiusM),
       undefined,
       groups(0xffff, GROUP.WORLD | (furniture ? GROUP.FURNITURE : 0)),
+      undefined,
+      undefined,
+      leap ? this.overHurdles : undefined,
     );
     return hit === null || hit === undefined;
   }

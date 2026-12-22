@@ -2650,3 +2650,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decisions: the player's held direction steers the dodge (computer fighters unchanged). A flurry that tracks now runs in even when it is not steered (Whirling Club and Doctor Puncture's finger flurry stood still from a distance), and `stepMps` gives a short step into each blow. A prop kind marked `shotsPassOver` is excluded from shot ray casts only, so bodies and blows still meet it. The spear's swing sits in the wind-up (`smash` pose) because the weapon leaves the hand at release. Kahrok's weapons take half the fighter's outline width.
 - Trade-offs: flat furniture is a per-kind flag, not computed from height, so only the fallen lamp post changes.
 - Status: ACCEPTED.
+
+## TD-354: Ancient Bison volume, leaping and path-finding (owner, 22/12/2026, protocol 91)
+- Context: seen end-on or from some headings the bison broke into flat slivers and gaps (its cross-sections were only 2D across the body); the owner also asked for it to jump small objects without getting stuck.
+- Decisions: the body, head and legs are 3D ellipsoids whose outlines are computed from the projection, painted back to front, so it has bulk from every side. Furniture no taller than 1.2 m and no wider than 1.3 m (and the flat lamp post) is marked as leapable (`HURDLE`); a ray that ignores those decides when to leap (`leap` in the delivery data). Larger things are routed round with an A* walking map that treats small furniture as open, with a sharper turn and slower pace in the corners.
+- Alternatives: patching the flat shapes per heading (rejected by the owner: no visual workarounds); giving the bison a physics body (rejected: it is kinematic and a body would shove fighters and furniture).
+- Trade-offs: one extra walking map, rebuilt at most every 2 s and only while a bison hunts. Cubicle walls (1.3 m) count as walls and are gone round, not jumped.
+- Status: ACCEPTED.

@@ -19,7 +19,14 @@ type Vec2 = { x: number; y: number };
 /** The serpent's body is this many metres long, drawn along its recent path. */
 export const SERPENT_LENGTH_M = 3.4;
 /** The bull never comes closer than this to the edge of the map, metres. */
-export const BULL_MARGIN_M = 1.0;
+export /** How far ahead, and how far to each side of its spine, a leaping beast looks for something in its way. */
+const LEAP_LOOK_M = 1.5;
+/** How often it re-plans its way round obstacles, how much sharper it turns while doing so, and its pace through the corners (share of full). */
+const ROUTE_EVERY_S = 0.3;
+const ROUTE_TURN = 3;
+const ROUTE_PACE = 0.6;
+const LEAP_PROBES_M = [0, -0.55, 0.55] as const;
+const BULL_MARGIN_M = 1.0;
 /** After its horns land the bull holds as a bursting splash of ink this long. */
 export const BULL_BURST_S = 0.55;
 /** How long the ink trail behind the bull is, metres. */
@@ -79,6 +86,11 @@ export interface Bull {
   readonly struckAt: Map<string, number>;
   /** Where the horns landed, or null. */
   burstAt: Vec2 | null;
+  /** Ground still to cover in the leap over something small, or 0 when its feet are down. */
+  leapM: number;
+  /** The waypoint it is making for round something it cannot leap (null: straight at its target), and how old that answer is. */
+  route: Vec2 | null;
+  routeAgeS: number;
   /** Where it rose from. */
   readonly home: Vec2;
   /** Where its body has been, newest first: dust and ink follow this path behind it. */
@@ -234,6 +246,9 @@ export class InkWorld {
           passed: new Set(),
           struckAt: new Map(),
           burstAt: null,
+          leapM: 0,
+          route: null,
+          routeAgeS: ROUTE_EVERY_S,
           home,
           trail: [{ ...home }],
         });
@@ -643,11 +658,23 @@ export class InkWorld {
     const spec = b.spec;
     b.speed = Math.min(spec.speedMps, b.speed + spec.accelMps2 * dtS);
     let turned = 0;
-    if (target) {
+    b.routeAgeS += dtS;
+    if (b.spec.leap && target && b.leapM <= 0 && b.routeAgeS >= ROUTE_EVERY_S) {
+      b.routeAgeS = 0;
+      b.route = host.route?.({ x: b.x, y: b.y }, { x: target.x, y: target.y }) ?? null;
+    }
+    if (target && b.route && b.leapM <= 0) {
+      // Round a wall: it eases off and swings hard onto the way through, then picks up speed again in the open.
+      b.speed = Math.min(b.speed, spec.speedMps * ROUTE_PACE);
+      const want = Math.atan2(b.route.y - b.y, b.route.x - b.x);
+      turned = clampTurn(angleDiff(b.heading, want), spec.turnRadPerS * ROUTE_TURN * dtS);
+      b.heading += turned;
+    } else if (target) {
       const dist = Math.hypot(target.x - b.x, target.y - b.y);
       const ahead = Math.cos(angleDiff(b.heading, Math.atan2(target.y - b.y, target.x - b.x))) > 0.2;
       // Inside the commit distance, or once it has gone past, it holds its line: it cannot turn on a sixpence.
-      if (dist > spec.commitM && (ahead || spec.rampage)) {
+      // In mid-leap it holds its line, and takes up the chase again when it lands.
+      if (dist > spec.commitM && (ahead || spec.rampage) && b.leapM <= 0) {
         const rate = spec.turnRadPerS * (1.15 - 0.5 * (b.speed / spec.speedMps));
         turned = clampTurn(angleDiff(b.heading, Math.atan2(target.y - b.y, target.x - b.x)), rate * dtS);
         b.heading += turned;
@@ -716,6 +743,23 @@ export class InkWorld {
     }
   }
 
+  /** Something small enough to leap lies just ahead (across the width of its chest), with nothing big behind it. */
+  private hurdleAhead(b: Bull, host: AbilityHost): boolean {
+    if (!host.blockedLeaping) return false;
+    const hx = Math.cos(b.heading);
+    const hy = Math.sin(b.heading);
+    let small = false;
+    for (const side of LEAP_PROBES_M) {
+      const at = { x: b.x - hy * side, y: b.y + hx * side };
+      const to = { x: at.x + hx * LEAP_LOOK_M, y: at.y + hy * LEAP_LOOK_M };
+      if (host.blocked(at, to) === null) continue;
+      const land = b.spec.leap!.lengthM;
+      if (host.blockedLeaping(at, { x: at.x + hx * land, y: at.y + hy * land }) !== null) return false;
+      small = true;
+    }
+    return small;
+  }
+
   /** Move along its heading; false if it ran into a wall or furniture (it splashes against it) or the edge of the map. */
   private bullMove(b: Bull, dtS: number, host: AbilityHost): boolean {
     if (b.speed <= 0) return true;
@@ -728,10 +772,15 @@ export class InkWorld {
         to.y < BULL_MARGIN_M ||
         to.x > bounds.w - BULL_MARGIN_M ||
         to.y > bounds.h - BULL_MARGIN_M);
-    if ((out || host.blocked(from, to) !== null) && b.spec.rampage) {
+    const leap = b.spec.leap;
+    if (leap && b.leapM <= 0 && this.hurdleAhead(b, host)) b.leapM = leap.lengthM;
+    const hit = b.leapM > 0 ? (host.blockedLeaping ?? host.blocked).call(host, from, to) : host.blocked(from, to);
+    if ((out || hit !== null) && b.spec.rampage) {
+      b.leapM = 0;
       // A rampaging bull shoulders off the obstacle: it loses pace, swings away from it and charges on.
       b.speed *= 0.35;
-      b.heading += Math.PI * 0.6;
+      b.heading = b.route ? Math.atan2(b.route.y - b.y, b.route.x - b.x) : b.heading + Math.PI * 0.6;
+      b.routeAgeS = ROUTE_EVERY_S;
       host.emit({
         kind: 'impact',
         ability: b.def.id,
@@ -746,7 +795,7 @@ export class InkWorld {
       });
       return true;
     }
-    if (out || host.blocked(from, to) !== null) {
+    if (out || hit !== null) {
       b.phase = 'ram';
       b.phaseS = 0;
       b.speed = 0;
@@ -765,6 +814,7 @@ export class InkWorld {
       return false;
     }
     b.gait += b.speed * dtS * 2.2;
+    b.leapM = Math.max(0, b.leapM - b.speed * dtS);
     b.x = to.x;
     b.y = to.y;
     b.trail.unshift({ x: b.x, y: b.y });

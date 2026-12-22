@@ -4,6 +4,7 @@ import { THROWING } from '../data/combat/throwing';
 import {
   CAR_EXPLOSION,
   footprint,
+  isHurdle,
   kindOf,
   MATERIAL_TOUGHNESS,
   type Material,
@@ -367,6 +368,7 @@ export class ArenaProps {
         halfExtents: { x: f.w / 2, y: f.d / 2 },
         massKg: kind.massKg,
         low: kind.shotsPassOver,
+        hurdle: isHurdle(kind),
       });
       floor.push(new ArenaProp(index, p, kind, body, null, { x: 0, y: 0 }));
     });
@@ -927,6 +929,7 @@ export class ArenaProps {
       massKg: prop.kind.massKg,
       angleRad: at.angle,
       low: prop.kind.shotsPassOver,
+      hurdle: isHurdle(prop.kind),
     });
     prop.roll = restingRoll(prop.roll);
     prop.rollVel = 0;

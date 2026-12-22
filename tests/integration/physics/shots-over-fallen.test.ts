@@ -32,3 +32,21 @@ describe('shots over flat furniture', () => {
     expect(t.world.castWorldRay(t.from, t.to, true, true)).not.toBeNull();
   });
 });
+
+/** Owner (22/12/2026): a leaping beast clears small furniture only. */
+describe('leaping furniture', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('a leap passes over small furniture and is stopped by the rest', () => {
+    for (const hurdle of [true, false]) {
+      const world = new PhysicsWorld();
+      world.addPropBody({ position: { x: 10, y: 10 }, halfExtents: { x: 0.4, y: 0.4 }, massKg: 30, hurdle });
+      world.step(1 / 60);
+      const ray = world.castWorldRay({ x: 5, y: 10 }, { x: 15, y: 10 }, true, false, true);
+      expect(ray === null).toBe(hurdle);
+      expect(world.castWorldRay({ x: 5, y: 10 }, { x: 15, y: 10 })).not.toBeNull();
+    }
+  });
+});

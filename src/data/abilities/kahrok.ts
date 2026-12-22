@@ -227,6 +227,7 @@ const callOfTheAncients: AbilityDef = {
   delivery: {
     type: 'bull',
     style: 'bison',
+    leap: { lengthM: 3.4, heightM: 1.25 },
     formS: 0.8,
     pawS: 0.9,
     speedMps: 14,

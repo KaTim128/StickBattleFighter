@@ -334,6 +334,7 @@ function burstFromProfile(x: number, y: number, dir: { x: number; y: number }, p
 /** The AI's walking map: cell size, clearance round walls and furniture, refresh period (REQ-AI-5). */
 const NAV_CELL_M = 0.5;
 const NAV_CLEARANCE_M = 0.3;
+const LEAP_CLEARANCE_M = 0.55;
 /**
  * Hits are refused when a wall stands between the two fighters within this distance, metres (owner, 17/12/2026: it was 4.5 m, so a wide ability such as a
  * smash ring, a whirl or a falling-light circle still reached a fighter on the far side of a wall; it now covers the widest area ability, 7.5 m, with margin).
@@ -493,6 +494,9 @@ export class FightArenaScene implements ArenaScene {
   /** How the AI opponents play (owner, 13/11/2026; REQ-AI-4). */
   readonly difficulty: Difficulty;
   private nav: NavGrid | null = null;
+  /** The walking map of something that leaps small furniture and has a broad body (the Ancient Bison); built when first asked for. */
+  private leapNav: NavGrid | null = null;
+  private leapNavBuiltAtS = 0;
   /** Fight time when the walking map was last rebuilt. */
   private navBuiltAtS = 0;
   /** Desk items that fell to the floor and now depth-sort as floor objects. */
@@ -1753,6 +1757,7 @@ export class FightArenaScene implements ArenaScene {
       this.walls,
     );
     this.abilities.random = () => this.rng();
+    this.abilities.routeSource = (from, to) => this.leapRoute(from, to);
     this.abilities.boundsSource = () => ({ w: this.arena.widthM, h: this.arena.heightM });
     this.abilities.steerSource = (f, fresh) => this.beamSteer(f, fresh);
     this.abilities.moveSource = (f) => this.steeringOf(f);
@@ -3498,6 +3503,18 @@ export class FightArenaScene implements ArenaScene {
     this.nav.rebuild((at) => this.navBlocked(at));
   }
 
+  /** The next waypoint of a leaping beast round walls and large obstacles, or null while the straight line is clear (or there is no way). */
+  private leapRoute(from: { x: number; y: number }, to: { x: number; y: number }): { x: number; y: number } | null {
+    if (!this.physics) return null;
+    if (!this.leapNav || this.simTimeS - this.leapNavBuiltAtS >= NAV_REFRESH_S) {
+      this.leapNav ??= new NavGrid(this.arena.widthM, this.arena.heightM, NAV_CELL_M);
+      this.leapNavBuiltAtS = this.simTimeS;
+      this.leapNav.rebuild((at) => this.navBlocked(at, true));
+    }
+    if (this.leapNav.clearLine(from, to)) return null;
+    return this.leapNav.path(from, to)?.[0] ?? null;
+  }
+
   /** A hunter's next waypoint toward `to` (the walking map is kept fresh as furniture moves and breaks). */
   private routeStep(f: FighterEntity, to: { x: number; y: number }, stepS: number): { x: number; y: number } | null {
     this.refreshNav();
@@ -4414,9 +4431,9 @@ export class FightArenaScene implements ArenaScene {
    * Can the AI not walk here? Walls and furniture block it; a closed door does not: walking into one swings it open, so its doorway is a way through (it used to
    * seal every room of the House, and an AI whose foe stood in the next room just pounded the wall).
    */
-  private navBlocked(at: { x: number; y: number }): boolean {
+  private navBlocked(at: { x: number; y: number }, leaping = false): boolean {
     const physics = this.physics;
-    if (!physics || physics.isFree(at, NAV_CLEARANCE_M)) return false;
+    if (!physics || physics.isFree(at, leaping ? LEAP_CLEARANCE_M : NAV_CLEARANCE_M, true, leaping)) return false;
     for (const d of this.arena.doors ?? []) {
       // The door's own frame (a door can be turned): across its span, and a little either side of its leaf.
       const p = toBoxFrame(d, at.x, at.y);

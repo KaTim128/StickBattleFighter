@@ -180,6 +180,10 @@ export interface AbilityHost {
   standable?(at: Vec2, furniture?: boolean): boolean;
   /** The size of the arena floor, metres (a flying creature stays inside it). Optional (unbounded when absent). */
   bounds?(): { readonly w: number; readonly h: number };
+  /** Like `blocked`, for something leaping: small furniture does not count. */
+  blockedLeaping?(from: Vec2, to: Vec2): number | null;
+  /** The next waypoint of something leaping round walls and large obstacles, or null to head straight there. */
+  route?(from: Vec2, to: Vec2): Vec2 | null;
   /** Is the caster holding an object, fully lifted? (Spin Cycle's object form.) Optional. */
   carryingObject?(casterId: string): boolean;
   /** Swing the caster's held object to this spot and height; `null` ends the swing (the object goes back to its usual hold point). Optional. */

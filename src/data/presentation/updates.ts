@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-bison-solid-and-leaping',
+    date: '22/12/2026',
+    title: 'The Ancient Bison: solid, and it jumps',
+    items: [
+      'The Ancient Bison keeps its bulk whichever way it charges.',
+      'It jumps over small things such as barrels, crates and chairs without losing its target.',
+      'It finds its way round walls and large obstacles instead of grinding against them.',
+    ],
+  },
+  {
     id: '2026-12-22-dodge-spear-weapons',
     date: '22/12/2026',
     title: 'Dodge where you steer, spear smash, sharper weapons',

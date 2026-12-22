@@ -3,6 +3,7 @@ import type { AbilityPayload } from '../../../src/abilities/ability-def';
 import { type AbilityHost, AbilityWorld } from '../../../src/abilities/ability-world';
 import { INKMASTER_KIT } from '../../../src/data/abilities/inkmaster';
 import { KAHROK_KIT } from '../../../src/data/abilities/kahrok';
+import { isHurdle, PROP_KINDS } from '../../../src/data/objects/props';
 
 /** Kahrok's Ancient Bison (owner brief 21/12/2026): three times the Ink Bull, 400 HP, 12 s, and it never stops at a hit. */
 function arena(foes: { x: number; y: number }[]) {
@@ -70,5 +71,49 @@ describe('Ancient Bison', () => {
     run(a, 8);
     const times = a.hits.map((h) => h.at);
     for (let i = 1; i < times.length; i++) expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(1.1 - 1e-6);
+  });
+});
+
+/** Owner (22/12/2026): the bison jumps over small objects and keeps after its target; large ones and walls still turn it. */
+describe('Ancient Bison leaps', () => {
+  /** Something 0.7 m deep across its path at x = 6, which a leap either clears or does not. */
+  const obstacle = (small: boolean) => {
+    const a = arena([{ x: 14, y: 0 }]);
+    const ray = (from: { x: number }, to: { x: number }): number | null => {
+      if (from.x >= 6 && from.x <= 6.7) return 0;
+      return from.x < 6 && to.x >= 6 ? (6 - from.x) / (to.x - from.x) : null;
+    };
+    a.host.blocked = ray;
+    a.host.blockedLeaping = small ? () => null : ray;
+    a.world.release('me', KAHROK_KIT.ult, { x: 3, y: 0 }, a.host);
+    let leapt = false;
+    let turned = 0;
+    let farthest = 0;
+    for (let i = 0; i < 300; i++) {
+      run(a, 1 / 60);
+      const b = a.world.ink.bulls[0]!;
+      leapt ||= b.leapM > 0;
+      if (b.x < 8) turned = Math.max(turned, Math.abs(b.heading));
+      farthest = Math.max(farthest, b.x);
+    }
+    return { a, leapt, turned, farthest };
+  };
+  it('clears something small without turning aside, and reaches what it is hunting', () => {
+    const r = obstacle(true);
+    expect(r.leapt).toBe(true);
+    expect(r.turned).toBeLessThan(0.05);
+    expect(r.a.hits.length).toBeGreaterThan(0);
+    expect(r.a.world.ink.bulls[0]?.leapM).toBeGreaterThanOrEqual(0);
+  });
+  it('does not leap something large: it shoulders off it and stays on its own side', () => {
+    const r = obstacle(false);
+    expect(r.leapt).toBe(false);
+    expect(r.farthest).toBeLessThan(6);
+  });
+  it('counts barrels, crates and chairs as leapable, and not cars, pillars or cabinets taller than a leap', () => {
+    for (const k of ['barrel', 'crate', 'house-chair', 'amphora', 'fallen-lamp'] as const)
+      expect(isHurdle(PROP_KINDS[k]), k).toBe(true);
+    for (const k of ['parked-car', 'pillar', 'cabinet', 'collapsed-building', 'tree'] as const)
+      expect(isHurdle(PROP_KINDS[k]), k).toBe(false);
   });
 });
