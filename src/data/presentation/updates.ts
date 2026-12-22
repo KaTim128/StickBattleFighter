@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-admin-fighter-page',
+    date: '22/12/2026',
+    title: 'One page per fighter in the Admin Console',
+    items: [
+      'Edit fighter now opens that fighter’s own page, with sections for appearance, stats, abilities, ultimate, moves, buttons, text and AI.',
+      'Changing section keeps the same fighter and what you have typed.',
+    ],
+  },
+  {
     id: '2026-12-22-tournament-standings',
     date: '22/12/2026',
     title: 'Tournament standings stay current',

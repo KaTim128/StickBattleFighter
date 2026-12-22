@@ -104,7 +104,8 @@ for (const [w, h, label] of [
     await page.goto('/?mute');
     await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
     const stats = await editFighter(page, 'Character statistics', 'chronos');
-    await expect(stats.locator('.fc-tabs')).toBeHidden(); // one tab only: no tab bar
+    // The fighter's own page (owner, 22/12/2026), open at the section the admin came from.
+    await expect(stats.locator('.fc-tabs button[data-tab="stats"]')).toHaveClass(/active/);
     for (const key of ['maxHp', 'maxStamina', 'power', 'defence', 'movement.maxSpeedMps', 'body.massKg']) {
       await expect(stats.locator(`[data-key="stats:${key}"]`)).toBeVisible();
     }

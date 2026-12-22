@@ -2664,3 +2664,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: a server-side shared scoreboard (not asked for; needs accounts to be trustworthy, REQ-BE).
 - Trade-offs: a player offline or on an old page keeps old standings until the game reloads; a tournament still being played survives a reset and counts when it finishes.
 - Status: ACCEPTED.
+
+## TD-356: One page per fighter in the Admin Console (owner, 22/12/2026)
+- Context: "Edit fighter" led to a half-step screen with the Game Configuration categories still on top and only the tabs of the category the admin came from, so editing one fighter meant going back to the list and into another category.
+- Decisions: every fighter list opens the same page. While it is open the categories are hidden; its own section tabs (`src/admin/fighter-page.ts`) switch in place, each ability setting appearing in exactly one section. The panel renderer gained `views` (its sections cut by the host) and a `typed` store so unsaved values survive a section change or a trip to Lore and Back. Saving, validation and publishing are unchanged. An ability opened from the ability directory still opens on its own.
+- Alternatives: removing the fighter lists under other categories (kept: they are entry points to the one page, and the Clash ranking lives beside one of them); a second editor component (rejected: two editors to keep in step).
+- Trade-offs: a section with many groups keeps the existing group pager.
+- Status: ACCEPTED.

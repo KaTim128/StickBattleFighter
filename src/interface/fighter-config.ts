@@ -48,6 +48,17 @@ export interface ConfigTab {
   readonly groups: readonly ConfigGroup[];
 }
 
+/** A section of the panel cut its own way: some groups (and some of their fields) of one of the host's tabs, under its own name. */
+export interface FighterView {
+  readonly id: string;
+  readonly label: string;
+  readonly tab: ConfigTab['id'];
+  readonly groups?: (g: ConfigGroup) => boolean;
+  readonly fields?: (f: ConfigField) => boolean;
+  /** Something shown above the fields (a link to where the rest of this subject is edited). */
+  readonly extra?: () => HTMLElement;
+}
+
 export interface FighterConfigHost {
   tabs(fighterId: string): readonly ConfigTab[];
   /** Check and keep the values; returns what is wrong (empty when saved). */
@@ -73,6 +84,12 @@ export interface PanelFocus {
   readonly startKey?: string;
   /** The text of the buttons (the console says "Back to the list" and "Save locally"). */
   readonly closeLabel?: string;
+  /** Show these sections instead of the host's tabs; all of them share one set of typed values. */
+  readonly views?: readonly FighterView[];
+  /** Told which section is open, so a redraw can come back to it. */
+  readonly onView?: (id: string) => void;
+  /** Typed but not yet saved values, held by the caller so they survive the panel being rebuilt (a trip to another page and back). */
+  readonly typed?: Record<string, string | number | boolean>;
   /**
    * Stay on this screen after a Local Save (owner, 15/12/2026): the panel keeps its tab, section, scroll and typed values and only says it saved. Called
    * after the save (`reset`: after a reset, when the panel needs redrawing from the values now in force). Without it, saving closes the panel.
@@ -83,7 +100,8 @@ export interface PanelFocus {
 export function renderConfigPanel(
   host: FighterConfigHost,
   fighterId: string,
-  startTab: ConfigTab['id'],
+  /** A tab id, or a view id when `focus.views` is given. */
+  startTab: string,
   /** `note` says what was saved, for the screen the panel returns to (plan 1D: the save outcome is visible). */
   onClose: (saved: boolean, note?: string) => void,
   focus: PanelFocus = {},
@@ -92,11 +110,25 @@ export function renderConfigPanel(
   panel.className = 'fc-panel';
   const all = host.tabs(fighterId);
   // `values` starts from every field, so a save keeps what the focus hides unchanged.
-  const tabs = all
-    .filter((t) => !focus.tabs || focus.tabs.includes(t.id))
-    .map((t) => (focus.groups ? { ...t, groups: t.groups.filter(focus.groups) } : t));
+  const views: readonly FighterView[] =
+    focus.views ??
+    all
+      .filter((t) => !focus.tabs || focus.tabs.includes(t.id))
+      .map((t) => ({ id: t.id, label: t.label, tab: t.id, ...(focus.groups ? { groups: focus.groups } : {}) }));
+  const tabs = views.map((v) => ({
+    id: v.id,
+    label: v.label,
+    tab: v.tab,
+    extra: v.extra,
+    groups: (all.find((t) => t.id === v.tab)?.groups ?? [])
+      .filter((g) => !v.groups || v.groups(g))
+      .map((g) => (v.fields ? { ...g, fields: g.fields.filter(v.fields) } : g))
+      .filter((g) => !v.fields || g.fields.length > 0),
+  }));
   const values: Record<string, string | number | boolean> = {};
   for (const t of all) for (const g of t.groups) for (const f of g.fields) values[f.key] = f.value;
+
+  Object.assign(values, focus.typed);
 
   const bar = document.createElement('div');
   bar.className = 'fc-tabs';
@@ -107,22 +139,34 @@ export function renderConfigPanel(
   message.className = 'fc-message';
   message.setAttribute('role', 'status');
 
+  const keep = (e: Event): void => {
+    const key = (e.target as HTMLElement).dataset.key;
+    if (focus.typed && key !== undefined && key in values) focus.typed[key] = values[key]!;
+  };
+  body.addEventListener('input', keep);
+  body.addEventListener('change', keep);
+  const forget = (): void => {
+    for (const key of Object.keys(focus.typed ?? {})) delete focus.typed![key];
+  };
+
   const pageAt = new Map<string, number>();
   let sectionAt = focus.startSection ?? '';
-  const show = (id: ConfigTab['id']): void => {
+  const show = (id: string): void => {
     panel.dataset.tab = id;
+    focus.onView?.(id);
     for (const b of bar.querySelectorAll<HTMLElement>('button')) b.classList.toggle('active', b.dataset.tab === id);
     body.replaceChildren();
     const tab = tabs.find((t) => t.id === id) ?? tabs[0];
     if (!tab) return;
-    body.classList.toggle('fc-stats', tab.id === 'stats' || tab.id === 'appearance' || tab.id === 'other');
+    body.classList.toggle('fc-stats', tab.tab === 'stats' || tab.tab === 'appearance' || tab.tab === 'other');
     const scope = document.createElement('div');
     scope.className = 'fc-scope';
     const badge = document.createElement('span');
     badge.className = 'ac-badge ac-scope ac-one';
     badge.textContent = 'This fighter only';
-    scope.append(badge, infoButton(FIGHTER_HELP[tab.id], tab.label));
+    scope.append(badge, infoButton(FIGHTER_HELP[tab.tab], tab.label));
     body.append(scope);
+    if (tab.extra) body.append(tab.extra());
     // One ability at a time: its settings are split by section so related ones sit together (words, timing, effects and knockdown, mechanics).
     const sectioned = focus.sections === true && tab.groups.length === 1;
     const sectionNames = sectioned ? [...new Set(tab.groups[0]!.fields.map((f) => f.section ?? 'Basics'))] : [];
@@ -216,12 +260,14 @@ export function renderConfigPanel(
   const close = button('fc-close', focus.closeLabel ?? 'Close', () => onClose(false));
   const reset = button('fc-reset', 'Reset to public', () => {
     host.reset(fighterId);
+    forget();
     if (focus.onSaved) focus.onSaved('reset', 'Reset to the public settings.');
     else onClose(true, 'Reset to the public settings.');
   });
   const save = button('fc-save', 'Local Save', () => {
     const errors = host.save(fighterId, values);
     if (errors.length === 0) {
+      forget();
       if (focus.onSaved) {
         message.classList.remove('error');
         message.textContent =
@@ -297,6 +343,8 @@ function fieldRow(f: ConfigField, values: Record<string, string | number | boole
   if (f.kind === 'picture') return pictureRow(f);
   const row = document.createElement('label');
   row.className = 'fc-field';
+  // What has been typed wins over the saved value, so changing section and coming back keeps it.
+  const shown = values[f.key] ?? f.value;
   if (f.wide) row.classList.add('wide');
   if (f.changed) row.classList.add('changed');
   const name = document.createElement('span');
@@ -307,14 +355,14 @@ function fieldRow(f: ConfigField, values: Record<string, string | number | boole
   input.dataset.key = f.key;
   if (f.kind === 'bool') {
     input.type = 'checkbox';
-    input.checked = Boolean(f.value);
+    input.checked = Boolean(shown);
     input.addEventListener('change', () => {
       values[f.key] = input.checked;
     });
   } else if (f.kind === 'number') {
     input.type = 'number';
     input.inputMode = 'decimal';
-    input.value = String(f.value);
+    input.value = String(shown);
     if (f.min !== undefined) input.min = String(f.min);
     if (f.max !== undefined) input.max = String(f.max);
     input.step = String(f.step ?? 'any');
@@ -326,7 +374,7 @@ function fieldRow(f: ConfigField, values: Record<string, string | number | boole
     const area = document.createElement('textarea');
     area.dataset.key = f.key;
     area.rows = 4;
-    area.value = String(f.value);
+    area.value = String(shown);
     area.addEventListener('input', () => {
       values[f.key] = area.value;
     });
@@ -334,7 +382,7 @@ function fieldRow(f: ConfigField, values: Record<string, string | number | boole
     return row;
   } else {
     input.type = f.kind === 'colour' ? 'color' : 'text';
-    input.value = String(f.value);
+    input.value = String(shown);
     input.addEventListener('input', () => {
       values[f.key] = input.value;
     });
@@ -353,7 +401,11 @@ function button(cls: string, text: string, onClick: () => void): HTMLButtonEleme
 }
 
 /** The groups of a long tab as chips (the open one marked), so any of them is one click away. */
-function groupNav(tab: ConfigTab, at: number, go: (i: number) => void): HTMLElement {
+function groupNav(
+  tab: { readonly label: string; readonly groups: readonly ConfigGroup[] },
+  at: number,
+  go: (i: number) => void,
+): HTMLElement {
   const nav = document.createElement('nav');
   nav.className = 'fc-groupnav';
   nav.setAttribute('aria-label', `${tab.label} sections`);

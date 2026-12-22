@@ -12,7 +12,12 @@ import { checkConfig } from '../config/config-check';
 import type { DocPublisher, LorePublisher } from '../config/publish-client';
 import { PUBLIC_RESET_ID, SETTINGS } from '../config/settings-registry';
 import { type ButtonStatus, MENU_BUTTONS, type MenuButton, STATE_LABEL } from '../data/presentation/menu-buttons';
-import { type FighterConfigHost, type PanelFocus, renderConfigPanel } from '../interface/fighter-config';
+import {
+  type FighterConfigHost,
+  type FighterView,
+  type PanelFocus,
+  renderConfigPanel,
+} from '../interface/fighter-config';
 import { gameConfirm } from '../interface/game-dialog';
 import { infoButton } from '../interface/info-button';
 import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
@@ -40,6 +45,7 @@ import {
   ROSTER_GROUPS,
   rosterGroupOf,
 } from './directory';
+import { FIGHTER_SECTIONS, type FighterSection } from './fighter-page';
 import { CATEGORY_HELP, WORKSPACE_HELP } from './help-text';
 import { PublishGate, TokenBox } from './publish-gate';
 import {
@@ -157,9 +163,16 @@ export class AdminConsole {
   /** The view inside a category with several (Fighters, Clash ranking...). */
   private view = '';
   /** Where Back leads: the places the admin came from when a shortcut or a hit jumped across sections. */
-  private readonly trail: { ws: WorkspaceId; tab: AdminTab; view: string }[] = [];
+  private readonly trail: { ws: WorkspaceId; tab: AdminTab; view: string; editing?: AdminConsole['editing'] }[] = [];
   /** The fighter (and ability) being edited in the embedded editor, instead of the directory. */
-  private editing: { fighter: string; name: string; slot?: string; jump?: string } | null = null;
+  private editing: {
+    fighter: string;
+    name: string;
+    slot?: string;
+    section?: string;
+    typed?: Record<string, string | number | boolean>;
+    jump?: string;
+  } | null = null;
   /** The change list ("What I changed") is showing in place of the page. */
   private changesOpen = false;
   private abilityQuery = '';
@@ -344,7 +357,7 @@ export class AdminConsole {
   private goVia(ws: WorkspaceId, tab?: AdminTab, view = ''): void {
     void this.mayLeave().then((ok) => {
       if (!ok) return;
-      this.trail.push({ ws: this.ws, tab: this.tab, view: this.view });
+      this.trail.push({ ws: this.ws, tab: this.tab, view: this.view, editing: this.editing });
       this.showWorkspace(ws, tab, view);
     });
   }
@@ -352,7 +365,11 @@ export class AdminConsole {
   private back(): void {
     void this.mayLeave().then((ok) => {
       const to = this.trail.pop();
-      if (ok && to) this.showWorkspace(to.ws, to.tab, to.view);
+      if (!ok || !to) return;
+      this.showWorkspace(to.ws, to.tab, to.view);
+      if (!to.editing) return;
+      this.editing = to.editing; // back to the same fighter, on the same section
+      this.render();
     });
   }
 
@@ -430,7 +447,9 @@ export class AdminConsole {
     }
     // The pages of a section: a column of categories for Game Configuration, a row of chips for the others.
     this.sub.replaceChildren();
-    this.sub.hidden = !(space && space.tabs.length > 1);
+    // A fighter's own page is a screen of its own: the categories step aside until the admin goes back to the list.
+    const onFighter = this.ws === 'config' && this.editing !== null && !this.changesOpen;
+    this.sub.hidden = onFighter || !(space && space.tabs.length > 1);
     this.sub.classList.toggle('ac-cats', this.ws === 'config');
     if (space && space.tabs.length > 1)
       for (const [id, label] of space.tabs) {
@@ -439,7 +458,7 @@ export class AdminConsole {
         if (id === this.tab) b.setAttribute('aria-current', 'page');
         this.sub.append(b);
       }
-    this.main.classList.toggle('ac-has-cats', this.ws === 'config');
+    this.main.classList.toggle('ac-has-cats', this.ws === 'config' && !onFighter);
     this.body.replaceChildren();
     this.body.scrollTop = 0;
     this.main.scrollTop = 0; // on a phone the page column scrolls; a redraw that keeps the place restores it afterwards
@@ -910,29 +929,42 @@ export class AdminConsole {
     this.render();
   }
 
-  private editorFocus(
-    cat: CategoryId,
-    slot?: string,
-  ): { tab: 'appearance' | 'stats' | 'moves' | 'other'; focus: PanelFocus } {
-    const tag = slot === 'a5' ? 'ALTERNATE' : slot === 'ult' ? 'ULTIMATE' : slot?.toUpperCase();
-    if (cat === 'stats') return { tab: 'stats', focus: { tabs: ['stats'] } };
-    if (cat === 'ai')
-      return { tab: 'other', focus: { tabs: ['other'], groups: (g) => g.title.startsWith('Opponent') } };
-    if (cat === 'combat')
-      return { tab: 'moves', focus: { tabs: ['moves'], groups: (g) => g.title.startsWith('Move:') } };
-    if (cat === 'abilities' || cat === 'behaviour')
+  /**
+   * One ability from the ability directory opens on its own; a fighter opens on their page, at the section that matches where the admin came from.
+   */
+  private editorFocus(cat: CategoryId, slot?: string): { tab: string; focus: PanelFocus } {
+    if (slot) {
+      const tag = slot === 'a5' ? 'ALTERNATE' : slot === 'ult' ? 'ULTIMATE' : slot.toUpperCase();
       return {
         tab: 'moves',
         focus: {
           tabs: ['moves'],
-          ...(tag ? { groups: (g) => g.tag === tag, sections: true } : {}),
+          groups: (g) => g.tag === tag,
+          sections: true,
           ...(cat === 'behaviour' ? { startSection: ABILITY_SECTIONS.effects } : {}),
         },
       };
+    }
+    const from: Partial<Record<CategoryId, FighterSection>> = { stats: 'stats', ai: 'ai', combat: 'moves' };
+    const lore: FighterView['extra'] = () =>
+      btn('Biography and story text (Lore) ›', () => this.goVia('lore', 'lore'), 'ac-btn ac-link ac-to-lore');
     return {
-      tab: 'appearance',
-      focus: { tabs: ['appearance', 'other'], groups: (g) => !g.title.startsWith('Opponent') },
+      tab: this.editing?.section ?? from[cat] ?? 'appearance',
+      focus: {
+        typed: this.typedValues(),
+        views: FIGHTER_SECTIONS.map((v) => (v.id === 'text' ? { ...v, extra: lore } : v)),
+        onView: (id) => {
+          if (this.editing) this.editing = { ...this.editing, section: id };
+        },
+      },
     };
+  }
+
+  /** What has been typed on the open fighter's page and not saved yet: it goes with the page until the admin returns to the list. */
+  private typedValues(): Record<string, string | number | boolean> {
+    if (!this.editing) return {};
+    this.editing.typed ??= {};
+    return this.editing.typed;
   }
 
   private editorPane(cat: CategoryId): void {
@@ -951,9 +983,8 @@ export class AdminConsole {
       return;
     }
     const jump = e.jump;
-    const { tab, focus } = jump
-      ? { tab: 'stats' as const, focus: { startKey: jump } as PanelFocus }
-      : this.editorFocus(cat, e.slot);
+    const opened = this.editorFocus(cat, e.slot);
+    const { tab, focus } = jump ? { tab: opened.tab, focus: { ...opened.focus, startKey: jump } } : opened;
     this.body.append(
       renderConfigPanel(
         host,

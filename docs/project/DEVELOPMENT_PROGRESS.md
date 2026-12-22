@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: admin fighter page (TD-356, sections 7-10)
+- Done: one page per fighter with persistent section tabs; typed values survive section changes; save and publish paths unchanged.
+- Checked: desktop-chromium browser tests of the admin screens at desktop and phone sizes. Not checked: a real phone, a real Public Save.
+- Next: owner's combined brief of 22/12/2026 (arrow, Dr. Puncture, zombies, Goliath, Behemoth, portraits, Kenshiro, team-mode shake, Chain Cage Arena), the bison detail brief, and Kahrok's tomahawk grip and chest feathers.
+
 ## Batch 22/12/2026: tournament standings and resets (TD-355, sections 13-15)
 - Done: live standings on the Participants board; LOCAL and PUBLIC scoreboard resets with a device backup.
 - Checked: unit and desktop browser tests; the reset panel read at 667x375. A real Public Save of the reset was not exercised.
