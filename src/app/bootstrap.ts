@@ -1287,10 +1287,20 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   let teamFrame: (() => void) | null = null;
   let onPortraits: ((urls: ReadonlyMap<string, string>) => void) | null = null;
   /** 3 vs 3: a new fight with this team against a fresh random AI team. */
-  const goToTeamFight = (team: readonly string[], arena: string, difficulty: string): void => {
+  const goToTeamFight = (
+    team: readonly string[],
+    arena: string,
+    difficulty: string,
+    against?: readonly string[],
+  ): void => {
     goFullscreen();
-    const roster = menuFighters().map((f) => f.id);
-    const foes = aiTeam(roster, Math.random);
+    const foes =
+      against?.length === 3
+        ? against
+        : aiTeam(
+            menuFighters().map((f) => f.id),
+            Math.random,
+          );
     const next = new URLSearchParams();
     next.set('mode', '3v3');
     next.set('team', team.join(','));
@@ -1308,7 +1318,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     fighter: string,
     arena: string,
     difficulty: string,
-    picks?: { ally?: string; foes?: readonly [string, string] },
+    picks?: { ally?: string; foes?: readonly [string, string]; watch?: boolean },
   ): void => {
     goFullscreen();
     const pool = menuFighters().map((f) => f.id);
@@ -1319,6 +1329,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     next.set('ally', picks?.ally ?? pick());
     next.set('opponent', picks?.foes?.[0] ?? pick());
     next.set('foe', picks?.foes?.[1] ?? pick());
+    if (picks?.watch) next.set('watch', '');
     if (arena !== 'office') next.set('scene', arena);
     next.set('difficulty', difficulty);
     if (params.has('mute')) next.set('mute', '');
@@ -1851,7 +1862,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       next.set('play', '');
       window.location.search = next.toString();
     },
-    startTeam: (setup) => goToTeamFight(setup.team, setup.arena, setup.difficulty),
+    startTeam: (setup) => goToTeamFight(setup.team, setup.arena, setup.difficulty, setup.foes),
     startBattle: (setup) => {
       goFullscreen();
       const next = new URLSearchParams();
@@ -2015,21 +2026,21 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       h.textContent = winner === 'player' ? 'VICTORY' : 'DEFEAT';
       const p = document.createElement('p');
       const watching = params.has('watch');
-      if (fourVsFour && watching) h.textContent = winner === 'player' ? 'BLUE TEAM WINS' : 'RED TEAM WINS';
+      if (!bossAlly && watching) h.textContent = winner === 'player' ? 'BLUE TEAM WINS' : 'RED TEAM WINS';
       if (bossAlly) h.textContent = winner === 'player' ? 'BOSS DEFEATED' : 'DEFEAT';
       p.textContent = bossAlly
         ? winner === 'player'
           ? 'You and your partner took the boss down!'
           : 'The boss won. Try again.'
-        : fourVsFour
-          ? watching
-            ? 'The spectated 4 vs 4 is over.'
-            : winner === 'player'
+        : watching
+          ? `The spectated ${fourVsFour ? '4 vs 4' : '2 vs 2'} is over.`
+          : fourVsFour
+            ? winner === 'player'
               ? 'Your team won!'
               : 'Your team was beaten. Try again.'
-          : winner === 'player'
-            ? 'You and your partner won!'
-            : 'Your pair was beaten. Try again.';
+            : winner === 'player'
+              ? 'You and your partner won!'
+              : 'Your pair was beaten. Try again.';
       const row = document.createElement('div');
       row.className = 'fe-row';
       const again = rematchButton();

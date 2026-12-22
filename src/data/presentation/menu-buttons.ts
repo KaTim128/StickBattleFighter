@@ -39,7 +39,7 @@ export const MODE_TEXT: Readonly<Record<string, { name: string; text: string }>>
   },
   '3v3': {
     name: 'Tag Team',
-    text: 'Pick three from a pool of five and tag-team against an opposing team.',
+    text: 'Pick your three and tag-team against an opposing team.',
   },
   'hide-seek': {
     name: 'Hide and Seek Nightmare',

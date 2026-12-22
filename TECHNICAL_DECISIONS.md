@@ -2639,3 +2639,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - **Context:** three Public Saves in a row did not deploy: five tests still expected built-in numbers the owner had retuned.
 - **Decision:** scene tests that depend on a tunable number read it through `tests/support/tuned-kit.ts`; the fight-length balance guard runs on the built-in data only (the published config is mocked empty there), with unchanged thresholds. Design limits (such as a modest Overdrive) are asserted on the built-in kit.
 - **Trade-off:** the balance guard no longer measures the owner's live tuning. With the tuning of 22/12/2026, Titan won 81% of the sampled AI fights (the built-in limit is below 80%).
+
+## TD-352: Team setups are saved in the browser and change only when the player changes them (22/12/2026)
+- **Context:** every fight is its own page load, so 4 vs 4 re-drafted all eight fighters and forgot Spectate, 2 vs 2 had no Spectate, and Tag Team re-rolled its pool and opponents.
+- **Decision:** one `SetupMemory` (`src/interface/setup-memory.ts`, localStorage) holds the 2 vs 2 watch/random flags, partner and opponents, the Tag Team three and their opponents, and the whole 4 vs 4 setup. Re-rolls happen only from New random teams, New opponents and Randomise. A fighter removed from the roster is replaced on its own. Tag Team and the partner screen list the whole roster (supersedes the pool of five, spec SUP-36); `draftPool` is removed.
+- **Status:** accepted (owner request).

@@ -3,13 +3,12 @@
  * fighters, one in the arena at a time. A Tag swaps in the next standing teammate; resting
  * teammates slowly get health back; a knocked-out fighter is replaced by the next teammate after a
  * short beat; a team loses when all three are down. At the time limit the team with the larger
- * share of its total health left wins. The player picks three from a random pool of five.
+ * share of its total health left wins. The player picks any three from the roster.
  *
  * Pure rules and numbers; the fight scene applies them (src/app/scenes/scene-teams.ts).
  */
 export const TEAM = {
   size: 3,
-  poolSize: 5,
   /** Seconds between tags (each side). */
   tagCooldownS: 4,
   /** The incoming fighter cannot be hit for this long (a fair entrance). */
@@ -57,24 +56,6 @@ export function aiWantsTag(members: readonly Member[], active: number): number |
     if (best === null || m.hpFrac > members[best]!.hpFrac) best = i;
   });
   return best;
-}
-
-/**
- * The pool of five to pick from (REQ-MOD-2). With fewer than five fighters in the roster, every
- * fighter appears and the rest are repeats, at most one more of each (owner, 13/11/2026).
- */
-export function draftPool(roster: readonly string[], rand: () => number): string[] {
-  const shuffled = <T>(xs: readonly T[]): T[] => {
-    const out = [...xs];
-    for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [out[i], out[j]] = [out[j]!, out[i]!];
-    }
-    return out;
-  };
-  if (roster.length >= TEAM.poolSize) return shuffled(roster).slice(0, TEAM.poolSize);
-  const extra = shuffled(roster).slice(0, TEAM.poolSize - roster.length);
-  return shuffled([...roster, ...extra]);
 }
 
 /** The AI's team: three fighters at random from the roster (repeats allowed when the roster is small). */

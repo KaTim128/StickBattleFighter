@@ -29,9 +29,7 @@
       "impact": "knuckle-light",
       "shake": 0.1,
       "zoomPunch": 0.01,
-      "requires": [
-        "canPunch"
-      ],
+      "requires": ["canPunch"],
       "next": {
         "tap": "club-backswing"
       },
@@ -61,9 +59,7 @@
       "impact": "knuckle-light",
       "shake": 0.12,
       "zoomPunch": 0.012,
-      "requires": [
-        "canPunch"
-      ],
+      "requires": ["canPunch"],
       "next": {
         "tap": "club-crush"
       },
@@ -93,9 +89,7 @@
       "impact": "knuckle-light",
       "shake": 0.18,
       "zoomPunch": 0.02,
-      "requires": [
-        "canPunch"
-      ],
+      "requires": ["canPunch"],
       "bleed": true,
       "bleedDps": 4
     },
@@ -122,10 +116,7 @@
       "impact": "knuckle-heavy",
       "shake": 0.4,
       "zoomPunch": 0.04,
-      "requires": [
-        "canPunch",
-        "canUseCombos"
-      ],
+      "requires": ["canPunch", "canUseCombos"],
       "bleed": true,
       "bleedDps": 4
     },
@@ -152,9 +143,7 @@
       "impact": "kick",
       "shake": 0.3,
       "zoomPunch": 0.03,
-      "requires": [
-        "canUseAerialKicks"
-      ]
+      "requires": ["canUseAerialKicks"]
     }
   ]
 }

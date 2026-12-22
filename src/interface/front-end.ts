@@ -16,8 +16,9 @@ import { images, pictureFor, registerBuiltIn } from '../assets/image-store';
 import { displayedRating, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
 import { layoutOf, MODE_TEXT } from '../data/presentation/menu-buttons';
 import { LATEST_UPDATE, UPDATES } from '../data/presentation/updates';
+import { browserStorage } from '../input/settings-store';
 import { MODES, modeEnabled, visibleModes } from '../modes/registry';
-import { draftPool } from '../modes/team/team-battle';
+import { aiTeam, TEAM } from '../modes/team/team-battle';
 import type { OnlineFightInfo } from '../online/online-client';
 import type { NameCheck } from '../progression/player-name';
 import { nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
@@ -32,6 +33,7 @@ import { TOURNAMENT_SIZES } from './main-menu';
 import { nameKeypad } from './name-keypad';
 import { OnlineLobby } from './online-lobby';
 import { quitGame } from './quit-game';
+import { SetupMemory, stillOffered } from './setup-memory';
 import { choiceRow, pickerButton, switchButton } from './ui-controls';
 
 /**
@@ -67,6 +69,8 @@ export interface StanceStrip {
 /** 3 vs 3 (owner, 13/11/2026): the player's three, in order; the AI's team is drawn at random. */
 export interface TeamSetup {
   readonly team: readonly string[];
+  /** The opposing three, kept until the player asks for new ones. */
+  readonly foes: readonly string[];
   readonly arena: string;
   readonly difficulty: string;
 }
@@ -188,6 +192,7 @@ export interface FrontEndOptions {
     difficulty: string;
     ally?: string;
     foes?: readonly [string, string];
+    watch?: boolean;
   }): void;
   startTutorial(): void;
   /** Hide and Seek Nightmare (Phase 2): its own page. */
@@ -421,12 +426,16 @@ export class FrontEnd {
     this.show('select');
   }
 
+  private rosterIds(): string[] {
+    return this.o.fighters.map((f) => f.id);
+  }
+
+  /** Tag Team: the whole roster to pick from; your three and theirs stay as they were until you change them. */
   private openTagPick(): void {
-    this.pool = draftPool(
-      this.o.fighters.map((f) => f.id),
-      Math.random,
-    );
-    this.picks = [];
+    const offered = this.rosterIds();
+    this.picks = this.setups.value.tagTeam.filter((id) => offered.includes(id));
+    if (!stillOffered(this.setups.value.tagFoes, offered, TEAM.size))
+      this.setups.save({ tagFoes: aiTeam(offered, Math.random) });
     this.teamFor = 'tag';
     this.show('team');
   }
@@ -923,9 +932,10 @@ export class FrontEnd {
     row.append(b);
   }
 
-  /** 3 vs 3: the pool of five on offer, and the player's picks (pool indices, in order). */
-  private pool: string[] = [];
-  private picks: number[] = [];
+  /** The team screen's picks (fighter ids, in order) and how far its roster is scrolled. */
+  private picks: string[] = [];
+  private poolScroll = 0;
+  private readonly setups = new SetupMemory(browserStorage());
   private readonly fourSetup: FourVsFourScreen;
   private readonly bossSetup: BossScreen;
 
@@ -959,45 +969,55 @@ export class FrontEnd {
       arenas: this.arenaList(),
       difficulties: this.o.difficulties,
       last: { fighter: this.choice.fighter, arena: this.pickedArena(), difficulty: this.choice.difficulty },
+      saved: this.setups.value.four,
+      save: (four) => this.setups.save({ four }),
       start: (setup) => this.o.startFourVFour(setup),
       onOpenChange: () => {},
     });
   }
 
-  /** The Team screen serves Tag Team (pick three of five) and 2 vs 2 (pick your partner, one of three). */
+  /** The Team screen serves Tag Team (pick your three) and 2 vs 2 (pick your partner), both from the whole roster. */
   private teamFor: 'tag' | 'partner' = 'tag';
-  private partnerPool: string[] = [];
   private partnerFoes: [string, string] = ['', ''];
+
+  private face(id: string): HTMLElement {
+    const img = document.createElement('img');
+    img.className = 'fe-team-face';
+    img.alt = this.names.get(id) ?? id;
+    img.dataset.face = id;
+    const url = this.portraits.get(id);
+    if (url) img.src = url;
+    return img;
+  }
 
   private buildTeam(sec: HTMLElement): void {
     const partner = this.teamFor === 'partner';
-    const ids = partner ? this.partnerPool : this.pool;
-    const max = partner ? 1 : 3;
+    const max = partner ? 1 : TEAM.size;
     sec.append(el('h2', 'fe-h fe-screen-title', partner ? '2 VS 2 · PICK YOUR PARTNER' : 'TAG TEAM · PICK YOUR TEAM'));
     sec.append(
       el(
         'p',
         'fe-team-hint',
         partner
-          ? 'Pick one of three fighters to fight beside you. Your partner and you fight two opponents, all four in the arena at once.'
+          ? 'Pick the fighter beside you. Your pair fights two opponents, all four in the arena at once.'
           : 'Pick three fighters, in the order they fight. In the fight, Tag swaps in your next teammate; resting fighters slowly recover. Knock out all three of theirs to win.',
       ),
     );
     const pool = el('div', 'fe-team-pool');
-    ids.forEach((id, i) => {
-      const f = this.o.fighters.find((x) => x.id === id);
+    for (const f of this.o.fighters) {
       const tile = button('fe-tile', '', () => {
-        const at = this.picks.indexOf(i);
+        const at = this.picks.indexOf(f.id);
         if (at >= 0) this.picks.splice(at, 1);
-        else if (partner) this.picks = [i];
-        else if (this.picks.length < max) this.picks.push(i);
+        else if (partner) this.picks = [f.id];
+        else if (this.picks.length < max) this.picks.push(f.id);
+        this.setups.save(partner ? { ally: this.picks[0] ?? null } : { tagTeam: this.picks });
+        this.poolScroll = pool.scrollTop;
         this.show('team');
       });
-      tile.dataset.pool = String(i);
       tile.classList.add('fe-team-tile');
-      tile.dataset.fighter = id;
-      if (f) tile.style.setProperty('--tile', accentColour(f.colour));
-      const order = this.picks.indexOf(i);
+      tile.dataset.fighter = f.id;
+      tile.style.setProperty('--tile', accentColour(f.colour));
+      const order = this.picks.indexOf(f.id);
       if (order >= 0) {
         tile.classList.add('selected');
         tile.append(el('span', 'fe-pick', String(order + 1)));
@@ -1005,28 +1025,38 @@ export class FrontEnd {
       const img = document.createElement('img');
       img.className = 'fe-tile-face';
       img.alt = '';
-      img.dataset.face = id;
-      const url = this.portraits.get(id);
+      img.dataset.face = f.id;
+      const url = this.portraits.get(f.id);
       if (url) img.src = url;
-      tile.append(img, el('span', 'fe-tile-name', this.names.get(id) ?? f?.name ?? id));
+      tile.append(img, el('span', 'fe-tile-name', this.names.get(f.id) ?? f.name));
       pool.append(tile);
+    }
+    const scroll = this.poolScroll;
+    requestAnimationFrame(() => {
+      pool.scrollTop = scroll;
     });
     const row = el('div', 'fe-team-row');
     row.append(el('span', '', partner ? 'YOUR PARTNER' : 'YOUR TEAM'));
     for (let k = 0; k < max; k++) {
       const slot = el('span', 'fe-team-slot');
-      const id = this.picks[k] !== undefined ? ids[this.picks[k]!] : undefined;
-      if (id) {
-        const img = document.createElement('img');
-        img.className = 'fe-team-face';
-        img.alt = this.names.get(id) ?? id;
-        const url = this.portraits.get(id);
-        if (url) img.src = url;
-        slot.append(img);
-      }
+      const id = this.picks[k];
+      if (id) slot.append(this.face(id));
       row.append(slot);
     }
-    row.append(el('span', '', partner ? 'vs the two opponents you chose' : 'vs a random opposing team'));
+    row.append(el('span', '', 'VS'));
+    for (const id of partner ? this.partnerFoes : this.setups.value.tagFoes) {
+      const slot = el('span', 'fe-team-slot fe-team-foe');
+      slot.dataset.foe = id;
+      slot.append(this.face(id));
+      row.append(slot);
+    }
+    if (!partner)
+      row.append(
+        button('fe-chip fe-team-reroll', 'New opponents', () => {
+          this.setups.save({ tagFoes: aiTeam(this.rosterIds(), Math.random) });
+          this.show('team');
+        }),
+      );
     const bar = el('div', 'fe-sel-bar');
     if (!partner)
       bar.append(
@@ -1057,13 +1087,15 @@ export class FrontEnd {
           fighter: this.choice.fighter,
           arena: this.pickedArena(),
           difficulty: this.choice.difficulty,
-          ally: ids[this.picks[0]!]!,
+          ally: this.picks[0]!,
           foes: this.partnerFoes,
+          watch: this.setups.value.watch2v2,
         });
         return;
       }
       this.o.startTeam({
-        team: this.picks.map((i) => this.pool[i]!),
+        team: [...this.picks],
+        foes: this.setups.value.tagFoes,
         arena: this.pickedArena(),
         difficulty: this.choice.difficulty,
       });
@@ -1428,7 +1460,7 @@ export class FrontEnd {
               this.refresh();
               return;
             }
-            paintSecond();
+            this.refresh();
           },
         ),
         second,
@@ -1477,50 +1509,7 @@ export class FrontEnd {
       );
     // Difficulty first, then the Spectate switch (owner, 03/12/2026).
     if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
-    let squadPicks: { foes: [string, string] } | null = null;
-    if (this.selectFor === 'squad') {
-      const box = el('div', 'fe-squad');
-      bar.append(box);
-      const ids = this.o.fighters.map((f) => f.id);
-      const nameOf = (id: string): string => this.names.get(id) ?? this.o.fighters.find((f) => f.id === id)?.name ?? id;
-      // Any fighter may appear on either side, twice, or be your own (owner, 18/12/2026: duplicates are allowed in team battles).
-      const anyFoe = (): string => ids[Math.floor(Math.random() * ids.length)] ?? ids[0]!;
-      const picks = { foes: [anyFoe(), anyFoe()] as [string, string] };
-      const choose = el('div', 'fe-squad-choose');
-      let randomPicks = true;
-      const toggle = el('div', 'fe-chips fe-squad-toggle');
-      const box1 = switchButton({
-        label: 'Random picks',
-        get: () => randomPicks,
-        set: (on) => {
-          randomPicks = on;
-          choose.hidden = on;
-          squadPicks = on ? null : picks;
-        },
-      });
-      box1.dataset.squadRandom = '';
-      toggle.append(box1);
-      box.append(toggle);
-      const everyone = ids.map((id) => ({ id, name: nameOf(id) }));
-      choose.append(
-        dropdownField(
-          'Opponent 1',
-          'foe1',
-          everyone,
-          () => picks.foes[0],
-          (v) => (picks.foes[0] = v),
-        ),
-        dropdownField(
-          'Opponent 2',
-          'foe2',
-          everyone,
-          () => picks.foes[1],
-          (v) => (picks.foes[1] = v),
-        ),
-      );
-      choose.hidden = true;
-      box.append(choose);
-    }
+    if (this.selectFor === 'squad') this.buildSquadOptions(bar);
     const actions = el('div', 'fe-sel-actions');
     actions.append(
       button('fe-back', 'Back', () => this.back()),
@@ -1556,26 +1545,8 @@ export class FrontEnd {
               : this.selectFor === 'tournament'
                 ? button('fe-go fe-fight', 'FIGHT', () => this.o.startTournament({ ...this.choice }))
                 : this.selectFor === 'squad'
-                  ? button('fe-go fe-fight', 'FIGHT', () =>
-                      this.chooseArena(() => {
-                        // Random picks: straight into the fight. Chosen picks: the partner is picked on its own screen, like the Tag Team one.
-                        if (!squadPicks) {
-                          this.o.startSquad({
-                            fighter: this.choice.fighter,
-                            arena: this.pickedArena(),
-                            difficulty: this.choice.difficulty,
-                          });
-                          return;
-                        }
-                        this.partnerPool = this.o.fighters
-                          .map((f) => f.id)
-                          .sort(() => Math.random() - 0.5)
-                          .slice(0, 3);
-                        this.partnerFoes = squadPicks.foes;
-                        this.picks = [];
-                        this.teamFor = 'partner';
-                        this.show('team');
-                      }),
+                  ? button('fe-go fe-fight fe-squad-go', this.setups.value.watch2v2 ? 'WATCH' : 'FIGHT', () =>
+                      this.chooseArena(() => this.startSquadSetup()),
                     )
                   : button('fe-go fe-fight fe-enter', 'ENTER', () =>
                       this.chooseArena(() =>
@@ -1592,6 +1563,111 @@ export class FrontEnd {
     );
     bar.append(actions);
     sec.append(head, info, stage, roster, bar);
+  }
+
+  /** 2 vs 2 on the select screen: fight or watch, and random or chosen teams. */
+  private buildSquadOptions(bar: HTMLElement): void {
+    const box = el('div', 'fe-squad');
+    const offered = this.rosterIds();
+    const everyone = offered.map((id) => ({
+      id,
+      name: this.names.get(id) ?? this.o.fighters.find((f) => f.id === id)?.name ?? id,
+    }));
+    bar.append(
+      dropdownField(
+        'Mode',
+        'squadmode',
+        [
+          { id: 'fight', name: 'Fight' },
+          { id: 'watch', name: 'Spectate' },
+        ],
+        () => (this.setups.value.watch2v2 ? 'watch' : 'fight'),
+        (v) => {
+          this.setups.save({ watch2v2: v === 'watch' });
+          // Watching the AI play: default to Expert, like 1 vs 1 and 4 vs 4.
+          if (v === 'watch' && this.o.difficulties.some((d) => d.id === 'expert')) this.choice.difficulty = 'expert';
+          this.refresh();
+        },
+      ),
+      box,
+    );
+    const random = this.setups.value.random2v2;
+    const toggle = el('div', 'fe-chips fe-squad-toggle');
+    const chip = switchButton({
+      label: 'Random picks',
+      get: () => this.setups.value.random2v2,
+      set: (on) => {
+        this.setups.save({ random2v2: on });
+        this.refresh();
+      },
+    });
+    chip.dataset.squadRandom = '';
+    toggle.append(chip);
+    box.append(toggle);
+    if (random) {
+      if (this.setups.value.foes2v2)
+        box.append(
+          button('fe-chip fe-squad-reroll', 'New random teams', () => {
+            this.setups.save({ foes2v2: null, ally: null });
+            this.refresh();
+          }),
+        );
+      return;
+    }
+    const foes = this.squadFoes();
+    const choose = el('div', 'fe-squad-choose');
+    for (const at of [0, 1] as const)
+      choose.append(
+        dropdownField(
+          `Opponent ${at + 1}`,
+          `foe${at + 1}`,
+          everyone,
+          () => this.squadFoes()[at],
+          (v) => {
+            const next: [string, string] = [...this.squadFoes()];
+            next[at] = v;
+            this.setups.save({ foes2v2: next });
+          },
+        ),
+      );
+    this.setups.save({ foes2v2: foes });
+    box.append(choose);
+  }
+
+  /** The 2 vs 2 opponents as they stand: the saved pair while both are still on offer, otherwise a new random pair (duplicates allowed). */
+  private squadFoes(): [string, string] {
+    const offered = this.rosterIds();
+    const saved = this.setups.value.foes2v2;
+    if (saved?.every((id) => offered.includes(id))) return [saved[0], saved[1]];
+    const any = (): string => offered[Math.floor(Math.random() * offered.length)]!;
+    const foes: [string, string] = [any(), any()];
+    this.setups.save({ foes2v2: foes });
+    return foes;
+  }
+
+  /** Random picks go straight to the fight with the same teams as last time; chosen picks go on to the partner screen. */
+  private startSquadSetup(): void {
+    const offered = this.rosterIds();
+    const foes = this.squadFoes();
+    const saved = this.setups.value.ally;
+    const ally = saved && offered.includes(saved) ? saved : null;
+    if (this.setups.value.random2v2) {
+      const partner = ally ?? offered[Math.floor(Math.random() * offered.length)]!;
+      this.setups.save({ ally: partner });
+      this.o.startSquad({
+        fighter: this.choice.fighter,
+        arena: this.pickedArena(),
+        difficulty: this.choice.difficulty,
+        ally: partner,
+        foes,
+        watch: this.setups.value.watch2v2,
+      });
+      return;
+    }
+    this.partnerFoes = foes;
+    this.picks = ally ? [ally] : [];
+    this.teamFor = 'partner';
+    this.show('team');
   }
 
   /**

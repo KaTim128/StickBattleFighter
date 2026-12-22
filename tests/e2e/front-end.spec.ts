@@ -1,6 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { typeOnKeypad } from './front';
 import { slow } from './slow';
+
+/** The owner can switch a mode off in the admin; the screens then follow the published setting. */
+const PARKOUR_ON =
+  (JSON.parse(readFileSync('src/data/config/published.json', 'utf8')) as { settings: Record<string, number> }).settings[
+    'modes.parkour.enabled'
+  ] !== 0;
 
 /**
  * The player's journey (owner, 13/11/2026: "Main Menu, Player Identification and Interface
@@ -95,7 +102,7 @@ test('title → name → Game Modes → fighter select → tournament, with the 
   await expect(modes).not.toContainText(/ladder/i);
   await modes.locator('[data-gm="more"]').click();
   const more = front.locator('[data-screen="more"]');
-  await expect(more.locator('.fe-mode')).toHaveCount(6); // 2 vs 2, 4 vs 4, Boss Battle, Tag Team, Parkour and Zombie Survival; Hide and Seek is admin-only (spec 7.1)
+  await expect(more.locator('.fe-mode')).toHaveCount(PARKOUR_ON ? 6 : 5); // 2 vs 2, 4 vs 4, Boss Battle, Tag Team, Parkour (the admin can switch it off) and Zombie Survival; Hide and Seek is admin-only (spec 7.1)
   await expect(more.locator('[data-gm="2v2"]')).toContainText('2 vs 2'); // four fighters at once, apart from Tag Team (owner, 30/11/2026)
   await expect(more.locator('[data-gm="3v3"]')).not.toHaveClass(/locked/); // Tag Team is playable (owner, 13/11/2026)
   await expect(more.locator('[data-gm="3v3"]')).toContainText('Tag Team'); // renamed from 3 vs 3 (owner)
@@ -270,9 +277,7 @@ test('Practice: the tutorial teaches step by step; the Open Zone tries any fight
   expect(errors).toEqual([]);
 });
 
-test('3 vs 3: pick three from the pool of five, fight, tag in a teammate, leave back to the main menu', async ({
-  page,
-}, testInfo) => {
+test('3 vs 3: pick any three, fight, tag in a teammate, leave back to the main menu', async ({ page }, testInfo) => {
   test.setTimeout(slow(150_000));
   const errors = await launch(page);
   await page.evaluate(() => {
@@ -286,10 +291,11 @@ test('3 vs 3: pick three from the pool of five, fight, tag in a teammate, leave 
   await front.locator('[data-gm="more"]').click();
   await front.locator('[data-gm="3v3"]').click();
   const team = front.locator('[data-screen="team"]');
-  await expect(team.locator('[data-pool]')).toHaveCount(5); // a random pool of five
+  expect(await team.locator('.fe-team-tile').count()).toBeGreaterThan(10); // the whole roster (owner, 22/12/2026)
+  await expect(team.locator('.fe-team-foe')).toHaveCount(3);
   const fight = team.locator('.fe-team-fight');
   await expect(fight).toBeDisabled();
-  for (const i of [0, 1, 2]) await team.locator(`[data-pool="${i}"]`).click();
+  for (const id of ['inferno', 'necro', 'shroud']) await team.locator(`.fe-team-tile[data-fighter="${id}"]`).click();
   await expect(team.locator('.fe-pick')).toHaveText(['1', '2', '3']);
   await Promise.all([page.waitForURL(/mode=3v3/), fight.click()]);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
@@ -475,7 +481,7 @@ test('Game Modes hub: Tournament on the left, Battle and Other Game Modes on the
   await modes.locator('[data-gm="more"]').click();
   const more = front.locator('[data-screen="more"]');
   await expect(more).toBeVisible();
-  for (const id of ['2v2', '3v3', 'parkour', 'survival']) {
+  for (const id of ['2v2', '3v3', ...(PARKOUR_ON ? ['parkour'] : []), 'survival']) {
     const card = more.locator(`[data-gm="${id}"]`);
     await expect(card.locator('.fe-mode-name')).not.toBeEmpty();
     await expect(card.locator('.fe-mode-text')).toBeVisible();

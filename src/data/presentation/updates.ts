@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-teams-and-spectate',
+    date: '22/12/2026',
+    title: 'Watch 2 vs 2, pick any teammate, teams that stay put',
+    items: [
+      '2 vs 2 can now be watched: choose Spectate on the select screen.',
+      'Spectate and your teams are remembered: the next 4 vs 4 or 2 vs 2 keeps your choice and the same fighters until you change them.',
+      'Tag Team and the 2 vs 2 partner screen now offer the whole roster instead of a few random fighters.',
+      'Tag Team shows the three opponents, and they stay the same until you press New opponents.',
+    ],
+  },
+  {
     id: '2026-12-21-boomerang-tomahawk-reach',
     date: '21/12/2026',
     title: 'Sharp Boomerang, tomahawk combo, hits that must touch',

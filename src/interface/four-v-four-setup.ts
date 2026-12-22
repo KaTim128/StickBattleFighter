@@ -1,4 +1,5 @@
 import { CharacterPicker, type PickerFighter } from './character-picker';
+import type { FourSetup } from './setup-memory';
 
 /**
  * 4 vs 4 team setup (owner, 17/12/2026): your team (blue) against theirs (red), four fighters a side. Fight (you play the first blue slot, the rest are AI)
@@ -22,6 +23,9 @@ interface Host {
   readonly difficulties: readonly { id: string; name: string }[];
   /** The fighter, arena and difficulty chosen last, as the starting point. */
   readonly last: { fighter: string; arena: string; difficulty: string };
+  /** The setup as it was left (null: never set up), and where each change is kept. */
+  readonly saved: FourSetup | null;
+  save(setup: FourSetup): void;
   start(setup: FourVsFourSetup): void;
   onOpenChange(open: boolean): void;
 }
@@ -71,17 +75,29 @@ export class FourVsFourScreen {
   open(host: Host): void {
     this.host = host;
     const ids = host.fighters.map((f) => f.id);
-    this.slots = draftEight(ids, Math.random);
-    if (ids.includes(host.last.fighter))
-      this.slots = [host.last.fighter, ...this.slots.filter((s) => s !== host.last.fighter)].slice(0, 8);
-    while (this.slots.length < 8) this.slots.push(ids[this.slots.length % ids.length]!);
-    this.arenaAt = Math.max(
-      0,
-      host.arenas.findIndex((a) => a.id === 'colosseum'),
-    );
+    const saved = host.saved;
+    if (saved) {
+      // Kept as it was left; only a fighter no longer on offer is replaced.
+      this.slots = saved.slots.map((id) => (ids.includes(id) ? id : ids[Math.floor(Math.random() * ids.length)]!));
+    } else {
+      this.slots = draftEight(ids, Math.random);
+      if (ids.includes(host.last.fighter))
+        this.slots = [host.last.fighter, ...this.slots.filter((s) => s !== host.last.fighter)].slice(0, 8);
+      while (this.slots.length < 8) this.slots.push(ids[this.slots.length % ids.length]!);
+    }
+    this.watch = saved?.watch ?? false;
+    const arena = host.arenas.findIndex((a) => a.id === saved?.arena);
+    this.arenaAt =
+      arena >= 0
+        ? arena
+        : Math.max(
+            0,
+            host.arenas.findIndex((a) => a.id === 'colosseum'),
+          );
+    const wanted = saved?.difficulty || host.last.difficulty;
     this.difficultyAt = Math.max(
       0,
-      host.difficulties.findIndex((d) => d.id === host.last.difficulty),
+      host.difficulties.findIndex((d) => d.id === wanted),
     );
     this.root.hidden = false;
     host.onOpenChange(true);
@@ -202,6 +218,12 @@ export class FourVsFourScreen {
         });
       }),
     );
+    host.save({
+      watch: this.watch,
+      slots: [...this.slots],
+      arena: host.arenas[this.arenaAt]?.id ?? '',
+      difficulty: host.difficulties[this.difficultyAt]?.id ?? '',
+    });
     card.append(head, teams, foot);
     this.root.replaceChildren(card);
   }

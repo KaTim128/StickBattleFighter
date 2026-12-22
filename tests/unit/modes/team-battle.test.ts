@@ -1,22 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../../../src/combat/combatant';
-import { aiTeam, aiWantsTag, draftPool, nextStanding, teamHealth, wiped } from '../../../src/modes/team/team-battle';
+import { aiTeam, aiWantsTag, nextStanding, teamHealth, wiped } from '../../../src/modes/team/team-battle';
 
 const ROSTER = ['inferno', 'rampage', 'necro', 'shroud'];
 const m = (hpFrac: number, ko = false) => ({ hpFrac, ko });
 
 /** 3 vs 3 tag team rules (owner, 13/11/2026). */
 describe('3 vs 3 tag team', () => {
-  it('the pool of five has every fighter and one repeat when there are only four', () => {
-    for (let seed = 1; seed < 20; seed++) {
-      const pool = draftPool(ROSTER, seededRandom(seed));
-      expect(pool).toHaveLength(5);
-      for (const f of ROSTER) expect(pool).toContain(f);
-      const counts = ROSTER.map((f) => pool.filter((p) => p === f).length);
-      expect(Math.max(...counts)).toBe(2);
-    }
-  });
-
   it('the AI team has three fighters from the roster', () => {
     const t = aiTeam(ROSTER, seededRandom(5));
     expect(t).toHaveLength(3);
