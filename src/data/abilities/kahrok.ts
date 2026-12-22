@@ -132,6 +132,7 @@ const heavyClub: AbilityDef = {
     steered: false,
     tracks: { trackM: 6 },
     closeInM: 1.0,
+    stepMps: 1.6,
     hits: [
       {
         atS: 0.4,

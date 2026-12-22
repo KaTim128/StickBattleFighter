@@ -751,8 +751,8 @@ export class SceneAbilities implements AbilityHost {
     );
   }
 
-  blocked(from: Vec2, to: Vec2, furniture = true): number | null {
-    return this.physics.castWorldRay(from, to, furniture)?.fraction ?? null;
+  blocked(from: Vec2, to: Vec2, furniture = true, shot = false): number | null {
+    return this.physics.castWorldRay(from, to, furniture, shot)?.fraction ?? null;
   }
 
   shove(

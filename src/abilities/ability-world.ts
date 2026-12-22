@@ -108,8 +108,8 @@ export interface AbilityHost {
    * `halfD` deep and `halfW` wide (half extents, metres). Optional.
    */
   solid?(id: string, box: { x: number; y: number; halfD: number; halfW: number; angleRad: number } | null): void;
-  /** Fraction 0..1 along the segment where a wall, door or furniture blocks it, or null. `furniture` false: only walls and doors count. */
-  blocked(from: Vec2, to: Vec2, furniture?: boolean): number | null;
+  /** Fraction 0..1 along the segment where a wall, door or furniture blocks it, or null. `furniture` false: only walls and doors count. `shot`: a projectile in flight, which passes over furniture lying flat. */
+  blocked(from: Vec2, to: Vec2, furniture?: boolean, shot?: boolean): number | null;
   /**
    * Brock's Ground Wall meets furniture: every prop inside the oriented box (`x`,`y` centre, `halfD` along `angleRad`, `halfW` across) is shoved
    * along `dir`. Light ones are carried along at `speedMps`; the ones too heavy to carry (or fixed) stay and come back as centre and radius, so the
@@ -801,6 +801,9 @@ const GRENADE_STICK_MAX_Z_M = 1.9;
 /** Out of the hand, a grenade ignores bodies for this long a flight (it cannot stick to its own thrower's side). */
 const GRENADE_ARM_K = 0.12;
 
+/** A heavy flurry's step into a blow starts this long before it lands, and only while there is this much room in front of the target. */
+const FLURRY_STEP_BEFORE_S = 0.2;
+const FLURRY_STEP_CLEAR_M = 0.5;
 /** How fast a steered flurry can turn to follow its caster's steering, radians per second. */
 /** How far a tracking flurry looks for an enemy to face, metres from his feet. */
 const FLURRY_TRACK_M = 6;
@@ -1423,7 +1426,7 @@ export class AbilityWorld {
         // Where it aims, within range and short of any wall in the way.
         const want = Math.min(def.aimRangeM, Math.hypot(aim.x - at.x, aim.y - at.y));
         const end = { x: at.x + dir.x * want, y: at.y + dir.y * want };
-        const block = host.blocked(at, end);
+        const block = host.blocked(at, end, true, true);
         const reach = block === null ? want : Math.max(0, want * block - 0.3);
         this.spawnCloud(casterId, def, { x: at.x + dir.x * reach, y: at.y + dir.y * reach }, d, host);
         break;
@@ -1753,7 +1756,7 @@ export class AbilityWorld {
         // Lobbed to where it aims, within range and short of any wall in the way.
         const want = Math.min(def.aimRangeM, Math.hypot(aim.x - at.x, aim.y - at.y));
         const end = { x: at.x + dir.x * want, y: at.y + dir.y * want };
-        const block = host.blocked(at, end);
+        const block = host.blocked(at, end, true, true);
         const reach = block === null ? want : Math.max(0.4, want * block - 0.3);
         const to = { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
         this.grenades.push({
@@ -1798,7 +1801,7 @@ export class AbilityWorld {
         if (d.atTarget) {
           const want = Math.min(def.aimRangeM, Math.hypot(aim.x - at.x, aim.y - at.y));
           const end = { x: at.x + dir.x * want, y: at.y + dir.y * want };
-          const block = host.blocked(at, end);
+          const block = host.blocked(at, end, true, true);
           const reach = block === null ? want : Math.max(0, want * block - 0.3);
           spot = { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
         }
@@ -2227,7 +2230,7 @@ export class AbilityWorld {
         const form = leapForm(d, empowered);
         const want = Math.min(form.maxRangeM, Math.hypot(aim.x - at.x, aim.y - at.y));
         const end = { x: at.x + dir.x * want, y: at.y + dir.y * want };
-        const block = d.hail ? null : host.blocked(at, end); // the storm falls where it was aimed, whatever stands between
+        const block = d.hail ? null : host.blocked(at, end, true, true); // the storm falls where it was aimed, whatever stands between
         const reach = block === null ? want : Math.max(0, want * block - 0.5);
         const to = { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
         const telegraph: Telegraph = {
@@ -2649,13 +2652,13 @@ export class AbilityWorld {
         }
       }
       if (!done) {
-        const block = host.blocked(from, to);
+        const block = host.blocked(from, to, true, true);
         if (block !== null) {
           const at = { x: from.x + (to.x - from.x) * block, y: from.y + (to.y - from.y) * block };
           if (p.bouncesLeft && p.bouncesLeft > 0) {
             // Ricochet: bounce off whichever face it hit (the one it cannot move through), keep going from the contact point.
-            const xBlocked = host.blocked(from, { x: to.x, y: from.y }) !== null;
-            const yBlocked = host.blocked(from, { x: from.x, y: to.y }) !== null;
+            const xBlocked = host.blocked(from, { x: to.x, y: from.y }, true, true) !== null;
+            const yBlocked = host.blocked(from, { x: from.x, y: to.y }, true, true) !== null;
             const flipX = xBlocked || !yBlocked;
             const flipY = yBlocked || !xBlocked;
             p.dir = { x: flipX ? -p.dir.x : p.dir.x, y: flipY ? -p.dir.y : p.dir.y };
@@ -2748,7 +2751,7 @@ export class AbilityWorld {
     const at = host.position(b.casterId);
     const from = { x: at.x + b.dir.x * BEAM_MUZZLE_M, y: at.y + b.dir.y * BEAM_MUZZLE_M };
     const far = { x: from.x + b.dir.x * d.rangeM, y: from.y + b.dir.y * d.rangeM };
-    const block = host.blocked(from, far, true);
+    const block = host.blocked(from, far, true, true);
     const reach = d.rangeM * (block ?? 1);
     b.from = from;
     b.to = { x: from.x + b.dir.x * reach, y: from.y + b.dir.y * reach };
@@ -3342,7 +3345,7 @@ export class AbilityWorld {
     }
     // Facing: towards the nearest enemy he can see (wherever it stands, even behind him), else the way he is steered.
     let foe: { x: number; y: number; radiusM: number } | null = null;
-    if (d.steered) {
+    if (d.steered || d.tracks) {
       let want = a.dir;
       if (d.tracks) {
         const reach = d.tracks.trackM ?? FLURRY_TRACK_M;
@@ -3399,6 +3402,20 @@ export class AbilityWorld {
         way = gap > 1e-3 ? { x: (foe.x - meNow.x) / gap, y: (foe.y - meNow.y) / gap } : a.face;
         if (gap <= d.closeInM + foe.radiusM) speed = 0;
       } else speed = 0;
+    }
+    // A heavy swing never plants him: with nothing left to close on he shifts with the stick, or takes a short step into the next blow.
+    if (d.stepMps !== undefined && speed === 0) {
+      const m = host.moveInput?.(a.casterId);
+      const len = m ? Math.hypot(m.x, m.y) : 0;
+      const next = d.hits[a.next];
+      const clear = !foe || Math.hypot(foe.x - meNow.x, foe.y - meNow.y) > foe.radiusM + FLURRY_STEP_CLEAR_M;
+      if (m && len > 0.2) {
+        way = { x: m.x / len, y: m.y / len };
+        speed = d.stepMps;
+      } else if (clear && next && next.atS - a.blowS < FLURRY_STEP_BEFORE_S) {
+        way = a.face;
+        speed = d.stepMps;
+      }
     }
     host.drive(a.casterId, speed > 0 ? { x: way.x * speed, y: way.y * speed } : { x: 0, y: 0 }, 0);
     return a.ageS >= d.durationS;
@@ -5726,7 +5743,7 @@ export class AbilityWorld {
       dr.fireInS -= dtS;
       if (dr.fireInS > 0) continue;
       const foe = this.nearestEnemy(dr.casterId, dr, d.rangeM, host);
-      if (!foe || host.blocked({ x: dr.x, y: dr.y }, foe) !== null) continue;
+      if (!foe || host.blocked({ x: dr.x, y: dr.y }, foe, true, true) !== null) continue;
       dr.fireInS = d.intervalS;
       const dir = norm({ x: foe.x - dr.x, y: foe.y - dr.y });
       dr.aimX = dir.x;

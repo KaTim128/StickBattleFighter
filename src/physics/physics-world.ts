@@ -158,7 +158,13 @@ export class PhysicsWorld {
    * into it does not shove it; a blow wakes it with `setPropAwake` so it slides,
    * spins and collides by its mass, and it is planted again once it settles.
    */
-  addPropBody(spec: { position: Vec2; halfExtents: Vec2; massKg: number; angleRad?: number }): RapierModule.RigidBody {
+  addPropBody(spec: {
+    position: Vec2;
+    halfExtents: Vec2;
+    massKg: number;
+    angleRad?: number;
+    low?: boolean;
+  }): RapierModule.RigidBody {
     const RAPIER = rapier();
     const body = this.world.createRigidBody(
       RAPIER.RigidBodyDesc.fixed()
@@ -177,6 +183,7 @@ export class PhysicsWorld {
         .setCollisionGroups(groups(GROUP.FURNITURE, 0xffff)),
       body,
     );
+    if (spec.low) this.lowBodies.add(body.handle);
     return body;
   }
 
@@ -206,8 +213,14 @@ export class PhysicsWorld {
 
   /** Remove any body and its colliders (a broken prop, expired debris). */
   removeBody(body: RapierModule.RigidBody): void {
+    this.lowBodies.delete(body.handle);
     this.world.removeRigidBody(body);
   }
+
+  /** Bodies of furniture lying flat on the ground: they block bodies and blows, but shots fly over them. */
+  private readonly lowBodies = new Set<number>();
+  private readonly overLow = (collider: RapierModule.Collider): boolean =>
+    !this.lowBodies.has(collider.parent()?.handle ?? -1);
 
   /**
    * First wall, door or furniture collider along a segment (fighters and debris
@@ -218,11 +231,22 @@ export class PhysicsWorld {
     to: Vec2,
     /** False: only walls and doors stop it (a throw flies over furniture). */
     furniture = true,
+    /** True: a shot in flight, which passes over anything lying flat on the ground (`addPropBody`'s `low`). */
+    shot = false,
   ): { fraction: number; body: RapierModule.RigidBody | null } | null {
     const RAPIER = rapier();
     const ray = new RAPIER.Ray(from, { x: to.x - from.x, y: to.y - from.y });
     const filter = GROUP.WORLD | (furniture ? GROUP.FURNITURE : 0);
-    const hit = this.world.castRay(ray, 1, true, undefined, groups(0xffff, filter));
+    const hit = this.world.castRay(
+      ray,
+      1,
+      true,
+      undefined,
+      groups(0xffff, filter),
+      undefined,
+      undefined,
+      shot ? this.overLow : undefined,
+    );
     if (!hit) return null;
     return { fraction: hit.timeOfImpact, body: hit.collider.parent() };
   }

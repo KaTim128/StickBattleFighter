@@ -258,6 +258,8 @@ const WALL_KICK_BAND_M = 0.6;
 const OPPONENT_CORRECT_RATE = 14;
 /** Starting an attack turns toward an opponent within this distance (soft lock, TD-016). */
 const SOFT_LOCK_M = 2.8;
+/** A stick or key push past this steers the dodge; anything smaller is no direction at all. */
+const DODGE_STEER_MIN = 0.2;
 /** A fighter knocked into a breakable wall chips it by this much per unit of slam (mass × speed). */
 const WALL_SLAM_PER_STRENGTH = 0.1;
 /** A burning object thrown by a fire fighter sets whoever it hits alight (TD-047). */
@@ -2198,7 +2200,7 @@ export class FightArenaScene implements ArenaScene {
       this.intents.consumeHeavy();
       if (c.state === 'guarding') c.setGuard(false);
       f.meleeTracking = false;
-      if (this.intents.consumeDodge() && f.liftS <= 0 && !air && c.tryDodge()) this.startBackDodge(f);
+      if (this.intents.consumeDodge() && f.liftS <= 0 && !air && c.tryDodge()) this.startDodge(f, this.intents.move);
       if (f.liftS > 0) {
         // Still heaving it up: rooted, no jump or dodge until it is overhead.
         f.liftS = Math.max(0, f.liftS - stepS);
@@ -2301,13 +2303,13 @@ export class FightArenaScene implements ArenaScene {
       return;
     }
 
-    // Dodge (the dodge key, right click or the DODGE button, never the stick): a quick invulnerable back-step, cancelling an attack (not
-    // an ability already cast).
+    // Dodge (the dodge key, right click or the DODGE button, never the stick alone): a quick invulnerable step the way the stick or keys point,
+    // cancelling an attack (not an ability already cast).
     // A press that comes a touch early is buffered and fires the moment it can (B16).
     if (this.intents.bufferedDodge(stepS) && !air && !f.caster?.cast && f.landHoldS === 0 && c.tryDodge()) {
       this.intents.clearDodgeBuffer();
       f.combo.interrupt();
-      this.startBackDodge(f);
+      this.startDodge(f, this.intents.move);
     }
 
     const jump =
@@ -2325,12 +2327,16 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /**
-   * Dodges go straight back from where the fighter faces, whatever the movement keys or stick say
-   * (owner, 12/11/2026, REQ-CTL-20), and the facing does not change during the dodge; but with a
-   * projectile or thrown object flying at the fighter, the dodge sidesteps out of its path to the
-   * nearer side (owner, 13/11/2026; `dodgeDirection`).
+   * A player's dodge goes the way the stick or movement keys point (owner, 22/12/2026, REQ-CTL-20). With nothing held, and for the computer, it is the
+   * back-step from the facing; or, with a projectile or thrown object flying at the fighter, a sidestep out of its path to the nearer side (owner,
+   * 13/11/2026; `dodgeDirection`). The facing does not change during a dodge.
    */
-  private startBackDodge(f: FighterEntity): void {
+  private startDodge(f: FighterEntity, held?: { x: number; y: number }): void {
+    const push = held ? Math.hypot(held.x, held.y) : 0;
+    if (held && push > DODGE_STEER_MIN) {
+      Object.assign(f.dodgeDir, { x: held.x / push, y: held.y / push });
+      return;
+    }
     const shots: IncomingShot[] = [];
     for (const p of this.abilities?.world.projectiles ?? []) {
       const d = p.def.delivery;
@@ -3393,7 +3399,7 @@ export class FightArenaScene implements ArenaScene {
     let to = aim;
     if (want > 0.05 && !d.hail) {
       // (Hailing Light falls where it was aimed, whatever stands in between.)
-      const hit = this.physics.castWorldRay(from, aim);
+      const hit = this.physics.castWorldRay(from, aim, true, true);
       if (hit) {
         const reach = Math.max(0, want * hit.fraction - 0.5);
         to = { x: from.x + ((aim.x - from.x) / want) * reach, y: from.y + ((aim.y - from.y) / want) * reach };
@@ -3697,7 +3703,7 @@ export class FightArenaScene implements ArenaScene {
     const passive = !this.fightBack && !this.match && f.team !== this.playerFighter.team;
     if (!passive && out.dodge && !f.airborne && !caster?.cast && c.tryDodge()) {
       f.combo.interrupt();
-      this.startBackDodge(f);
+      this.startDodge(f);
     }
     c.setGuard(out.guard && f.def.capabilities.canBlock && !f.combo.attack && !caster?.cast);
     // Never stuck (owner, 13/11/2026): pushing against furniture, a wall or a body without moving,

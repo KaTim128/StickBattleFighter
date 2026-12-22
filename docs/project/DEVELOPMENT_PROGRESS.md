@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: combat and weapon fixes (TD-353)
+- Done: directional dodge; Whirling Club and finger flurry run in; spear smash; finer weapon outlines and new club; Kahrok select pose; shots over the fallen lamp post. Spear and club swing and the select pose checked in the browser; dodge and lamp post by tests only.
+- Next: Ancient Bison solid rendering and hopping small objects (section 2); tournament scoreboard (13-15); admin fighter editing (7-10).
+
 ## Batch 22/12/2026: team setups and Spectate (TD-352)
 - Done: 2 vs 2 Spectate; 4 vs 4 and 2 vs 2 keep Spectate and teams; full-roster Tag Team and partner picks; Tag opponents kept until re-rolled. Unit tests and Playwright (desktop and phone) passed; screens checked at 805×360.
 - Also fixed: three Public Saves had not deployed because tests pinned built-in numbers (TD-351).

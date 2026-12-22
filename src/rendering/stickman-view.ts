@@ -13,7 +13,7 @@ import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
 import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
-import { drawBoomerang, drawNet, drawSpear, drawSyringe, drawTomahawk } from './thrown-weapons';
+import { drawBoomerang, drawClub, drawNet, drawSpear, drawSyringe, drawTomahawk, weaponLine } from './thrown-weapons';
 
 /** A body style's skin with a custom fighter's parts and body colour laid over it (unchanged when it has neither: every built-in fighter). */
 /** How far the torn edge of a legless body hangs above the floor, metres. */
@@ -2882,7 +2882,6 @@ export class StickmanView {
    * Belit Akar: swamp vines climb out of the ground and spiral up each shin, thickening and tightening as `form` rises to 1. Each vine is a polyline
    * wound round the leg (a sine across the shin), dark green with a lighter lit edge and a few small leaves; a dark knot at the floor marks where they root.
    */
-  /** Kahrok's club: a long knotted wooden haft with a heavy studded head, gripped in the near hand along the forearm. */
   /** The tomahawk in his throwing hand: a wrapped haft and a stone-and-steel head, held out along the forearm. */
   private drawTomahawkHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const [, elbow, hand] = s.armFront;
@@ -2916,73 +2915,10 @@ export class StickmanView {
     drawNet(g, hand.x, hand.y - 0.03, 0.13, 0.2, 0, o);
   }
 
+  /** Kahrok's club, gripped in the near hand along the forearm. */
   private drawClub(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const [, elbow, hand] = s.armFront;
-    const dx = hand.x - elbow.x;
-    const dy = hand.y - elbow.y;
-    const l = Math.hypot(dx, dy) || 1;
-    const ux = dx / l;
-    const uy = dy / l;
-    const px = -uy;
-    const py = ux;
-    const at = (along: number, across = 0): { x: number; y: number } => ({
-      x: hand.x + ux * along + px * across,
-      y: hand.y + uy * along + py * across,
-    });
-    const OUT = 0x1c0f07;
-    // A tapered wooden haft, thin at the grip and thick under the head, with a pommel knob.
-    const haft = [at(-0.14, -0.034), at(0.5, -0.062), at(0.5, 0.062), at(-0.14, 0.034)];
-    const haftPts = haft.flatMap((q) => [q.x, q.y]);
-    g.poly(haftPts).fill(OUT);
-    g.poly(haftPts).stroke({ width: 0.03 + o * 2, color: OUT, join: 'round' });
-    g.poly(haftPts).fill(0x7a4e2a);
-    g.moveTo(at(-0.12, -0.012).x, at(-0.12, -0.012).y)
-      .lineTo(at(0.5, -0.03).x, at(0.5, -0.03).y)
-      .stroke({ width: 0.016, color: 0xa87a4a, alpha: 0.8, cap: 'round' });
-    g.circle(at(-0.16).x, at(-0.16).y, 0.05).fill(OUT);
-    g.circle(at(-0.16).x, at(-0.16).y, 0.036).fill(0x5e3a1c);
-    // Red and tan leather wraps round the grip.
-    for (let i = 0; i < 4; i++) {
-      const k = -0.08 + i * 0.07;
-      g.moveTo(at(k, -0.045).x, at(k, -0.045).y)
-        .lineTo(at(k + 0.035, 0.045).x, at(k + 0.035, 0.045).y)
-        .stroke({ width: 0.03, color: i % 2 === 0 ? 0xb3261c : 0xc9a06a, cap: 'butt' });
-    }
-    // The stone head: a big chipped, irregular lump of grey rock, wide and heavy, set across the end of the haft.
-    const stone = [
-      at(0.4, -0.1),
-      at(0.52, -0.17),
-      at(0.72, -0.19),
-      at(0.9, -0.14),
-      at(0.97, -0.02),
-      at(0.92, 0.12),
-      at(0.76, 0.19),
-      at(0.55, 0.17),
-      at(0.42, 0.1),
-    ];
-    const sp = stone.flatMap((q) => [q.x, q.y]);
-    g.poly(sp).fill(OUT);
-    g.poly(sp).stroke({ width: 0.035 + o * 2, color: OUT, join: 'round' });
-    g.poly(sp).fill(0x8d8a84);
-    // Lit upper facets, a shaded underside, a crack and chips: it is rock, not a ball.
-    const lit = [at(0.44, -0.09), at(0.53, -0.15), at(0.72, -0.17), at(0.88, -0.12), at(0.7, -0.04), at(0.52, -0.04)];
-    g.poly(lit.flatMap((q) => [q.x, q.y])).fill({ color: 0xc4c1b8, alpha: 0.9 });
-    const dark = [at(0.5, 0.07), at(0.7, 0.04), at(0.93, 0.1), at(0.76, 0.18), at(0.56, 0.16)];
-    g.poly(dark.flatMap((q) => [q.x, q.y])).fill({ color: 0x4f4d49, alpha: 0.85 });
-    g.moveTo(at(0.62, -0.1).x, at(0.62, -0.1).y)
-      .lineTo(at(0.7, 0.0).x, at(0.7, 0.0).y)
-      .lineTo(at(0.66, 0.1).x, at(0.66, 0.1).y)
-      .stroke({ width: 0.012, color: 0x2e2c29, cap: 'round' });
-    // Rawhide lashing binds the stone to the haft: red cord wraps with a hanging tassel.
-    for (let i = 0; i < 4; i++) {
-      const k = 0.38 + i * 0.04;
-      g.moveTo(at(k, -0.1).x, at(k, -0.1).y)
-        .lineTo(at(k + 0.025, 0.1).x, at(k + 0.025, 0.1).y)
-        .stroke({ width: 0.026, color: i % 2 === 0 ? 0xb3261c : 0xc9a06a, cap: 'butt' });
-    }
-    g.moveTo(at(0.4, 0.09).x, at(0.4, 0.09).y)
-      .lineTo(at(0.3, 0.18).x, at(0.3, 0.18).y)
-      .stroke({ width: 0.03, color: 0xb3261c, cap: 'round' });
+    drawClub(g, hand.x, hand.y, Math.atan2(hand.y - elbow.y, hand.x - elbow.x), weaponLine(o));
   }
 
   /** A rope net wrapped round both legs: criss-crossing cords with a knot at each crossing. */

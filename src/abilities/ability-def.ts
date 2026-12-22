@@ -1047,6 +1047,8 @@ export interface FlurryDelivery {
    * caster's and the enemy's radii aside), so the blows land on a moving opponent and he never runs past it (Rawa's Empat Tetak, owner 16/12/2026).
    */
   readonly closeInM?: number;
+  /** Small footwork while it swings: the speed he shifts with the stick, or steps into a blow, once he is not running in. */
+  readonly stepMps?: number;
   /**
    * Nothing the enemy does staggers, flinches, pushes or floors the caster while it runs (Goliath's ultimate): he still takes every point of
    * damage, so it is not invulnerability.

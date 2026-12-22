@@ -250,7 +250,7 @@ describe('Phase 5 combat in the arena', () => {
     scenes.clear();
   });
 
-  it('dodge always steps straight back from the facing, ignoring movement input, with the same distance every time (owner, 12/11/2026)', async () => {
+  it('dodge follows the held direction, or steps straight back with none, facing kept and the same distance (owner, 22/12/2026)', async () => {
     const { intents, scene, scenes, run, runUntil } = await setup();
     scene.respawnDummy({ x: 29, y: 19 }); // out of sight range, so the fighter faces the way it moves
     intents.setMove('t', { x: 1, y: 0 }); // face +x
@@ -273,15 +273,16 @@ describe('Phase 5 combat in the arena', () => {
       run(0.3);
       return { dx: scene.player.x - from.x, dy: scene.player.y - from.y };
     };
-    const sideways = dodge({ x: 0, y: 1 }); // holding "down" does not steer it
-    const forward = dodge({ x: 1, y: 0 }); // holding "toward" does not reverse it
+    // Sideways both ways: stepping toward the far opponent would bring it into sight and the target lock would turn him afterwards.
+    const down = dodge({ x: 0, y: 1 });
+    const up = dodge({ x: 0, y: -1 });
     const still = dodge({ x: 0, y: 0 });
-    for (const d of [sideways, forward, still]) {
-      expect(d.dx).toBeLessThan(-1.8); // backwards, away from the facing (+x)
-      expect(Math.abs(d.dy)).toBeLessThan(0.15);
-    }
-    expect(Math.abs(sideways.dx - still.dx)).toBeLessThan(0.15); // consistent distance
-    expect(Math.abs(forward.dx - still.dx)).toBeLessThan(0.15);
+    expect(down.dy).toBeGreaterThan(1.8);
+    expect(up.dy).toBeLessThan(-1.8);
+    expect(Math.abs(down.dx)).toBeLessThan(0.3);
+    expect(still.dx).toBeLessThan(-1.8); // nothing held: backwards, away from the facing (+x)
+    expect(Math.abs(still.dy)).toBeLessThan(0.15);
+    expect(Math.abs(down.dy + still.dx)).toBeLessThan(0.4); // consistent distance
     scenes.clear();
   });
 

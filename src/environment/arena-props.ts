@@ -366,6 +366,7 @@ export class ArenaProps {
         position: { x: p.x, y: p.y },
         halfExtents: { x: f.w / 2, y: f.d / 2 },
         massKg: kind.massKg,
+        low: kind.shotsPassOver,
       });
       floor.push(new ArenaProp(index, p, kind, body, null, { x: 0, y: 0 }));
     });
@@ -925,6 +926,7 @@ export class ArenaProps {
       halfExtents: { x: w / 2, y: d / 2 },
       massKg: prop.kind.massKg,
       angleRad: at.angle,
+      low: prop.kind.shotsPassOver,
     });
     prop.roll = restingRoll(prop.roll);
     prop.rollVel = 0;

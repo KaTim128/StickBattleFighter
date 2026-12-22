@@ -15,6 +15,19 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-dodge-spear-weapons',
+    date: '22/12/2026',
+    title: 'Dodge where you steer, spear smash, sharper weapons',
+    items: [
+      'Dodge now goes the way your joystick or movement keys point. With nothing held it is still the step back.',
+      "Kahrok's spear is swung overhead like a badminton smash before it leaves his hand.",
+      'Whirling Club now runs in at the opponent and keeps stepping while it swings.',
+      "Kahrok's tomahawk, spear and boomerang have finer outlines and clearer edges, and the club has a new faceted stone head.",
+      "On the select screen Kahrok's back hand rests on his knee.",
+      'Shots fly over the fallen lamp post; it still blocks fighters and blows.',
+    ],
+  },
+  {
     id: '2026-12-22-teams-and-spectate',
     date: '22/12/2026',
     title: 'Watch 2 vs 2, pick any teammate, teams that stay put',

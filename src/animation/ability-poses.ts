@@ -17,6 +17,11 @@ const ease = (x: number): number => {
 interface CastShape {
   windup: Partial<Pose>;
   release: Partial<Pose>;
+  /**
+   * An overhead smash: after the arm is raised, the last part of the wind-up swings it over the top to this pose, where the weapon leaves the hand;
+   * the release is then the downward follow-through.
+   */
+  smash?: Partial<Pose>;
   /** Fraction of the recovery spent easing back to the stance (at the end). */
   settle: number;
   /** Held while a leap carries the fighter through the air (then the release is the landing slam). */
@@ -51,6 +56,8 @@ export type GrabPhase =
 
 /** The slam snaps down this fast (seconds), is held, and the last part of the recovery eases out. */
 const SLAM_DROP_S = 0.09;
+/** A smash shape raises the weapon for this much of the wind-up, then swings it over the top. */
+const SMASH_FROM = 0.6;
 /** A follow-up punch snaps in over this long, ending at its own time. */
 const FOLLOW_SNAP_S = 0.08;
 
@@ -227,22 +234,30 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Spear Throw: the spear raised high over the head in the throwing hand, the free arm pointing at the target and the weight on the back leg; then it is
-  // thrown overhead and forward, the body driving through with the front foot stepping in.
+  // Spear Throw, swung like a badminton smash: the spear cocked behind the head with the elbow high and the free arm pointing up at the target, the back
+  // arched; the arm then whips up and over the top with the chest coming through, lets the spear go high in front, and follows through down across the body.
   spearThrow: {
     windup: {
       lean: deg(20),
-      head: deg(-8),
-      armFront: limb(168, 78),
-      armBack: limb(84, 14),
+      head: deg(-10),
+      armFront: limb(172, 96),
+      armBack: limb(132, 12),
       legFront: limb(22, -40),
       legBack: limb(-34, -56),
     },
+    smash: {
+      lean: deg(-12),
+      head: deg(0),
+      armFront: limb(140, 6),
+      armBack: limb(70, 50),
+      legFront: limb(44, -36),
+      legBack: limb(-40, -54),
+    },
     release: {
-      lean: deg(-36),
+      lean: deg(-40),
       head: deg(8),
-      armFront: limb(104, 2),
-      armBack: limb(-40, 50),
+      armFront: limb(44, 10),
+      armBack: limb(-40, 60),
       legFront: limb(60, -36),
       legBack: limb(-42, -54),
     },
@@ -2553,7 +2568,10 @@ export function abilityPose(
   const shape = SHAPES[abilityId];
   if (!shape) return base;
   const windup = { ...base, ...shape.windup };
+  const smash = shape.smash ? { ...base, ...shape.smash } : null;
   if (phase === 'windup') {
+    if (smash && progress > SMASH_FROM)
+      return blendPose(windup, smash, ((progress - SMASH_FROM) / (1 - SMASH_FROM)) ** 2);
     const pose = blendPose(base, windup, ease(progress * 1.6));
     if (!shape.tremble) return pose;
     // Building power: a fast, growing shudder through the body.
@@ -2565,7 +2583,7 @@ export function abilityPose(
   const release = { ...base, ...(shape.run && shape.after ? shape.after : shape.release) };
   // Snap into the release quickly, hold it, then ease back to the stance.
   const settleFrom = 1 - shape.settle;
-  if (progress < 0.12) return blendPose(windup, release, ease(progress / 0.12));
+  if (progress < 0.12) return blendPose(smash ?? windup, release, ease(progress / 0.12));
   if (progress < settleFrom) return release;
   return blendPose(release, base, ease((progress - settleFrom) / shape.settle));
 }

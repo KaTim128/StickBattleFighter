@@ -2644,3 +2644,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - **Context:** every fight is its own page load, so 4 vs 4 re-drafted all eight fighters and forgot Spectate, 2 vs 2 had no Spectate, and Tag Team re-rolled its pool and opponents.
 - **Decision:** one `SetupMemory` (`src/interface/setup-memory.ts`, localStorage) holds the 2 vs 2 watch/random flags, partner and opponents, the Tag Team three and their opponents, and the whole 4 vs 4 setup. Re-rolls happen only from New random teams, New opponents and Randomise. A fighter removed from the roster is replaced on its own. Tag Team and the partner screen list the whole roster (supersedes the pool of five, spec SUP-36); `draftPool` is removed.
 - **Status:** accepted (owner request).
+
+## TD-353: Directional dodge, flurry footwork, shots over flat furniture (owner, 22/12/2026, protocol 90)
+- Context: the owner asked for the dodge to follow the joystick (replacing the 12/11/2026 always-backwards rule, SUP-37), a club swing that moves, a badminton-smash spear, finer weapon outlines and shots that clear the fallen lamp post.
+- Decisions: the player's held direction steers the dodge (computer fighters unchanged). A flurry that tracks now runs in even when it is not steered (Whirling Club and Doctor Puncture's finger flurry stood still from a distance), and `stepMps` gives a short step into each blow. A prop kind marked `shotsPassOver` is excluded from shot ray casts only, so bodies and blows still meet it. The spear's swing sits in the wind-up (`smash` pose) because the weapon leaves the hand at release. Kahrok's weapons take half the fighter's outline width.
+- Trade-offs: flat furniture is a per-kind flag, not computed from height, so only the fallen lamp post changes.
+- Status: ACCEPTED.

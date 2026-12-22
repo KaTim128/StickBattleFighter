@@ -51,6 +51,8 @@ export interface PropKind {
    * whatever they weigh (owner, 25/11/2026: pillars and the like can be carried). The throw stays capped by `THROWING`.
    */
   readonly carriable?: boolean;
+  /** Lies flat on the ground: it still blocks bodies and blows, but projectiles fly over it. */
+  readonly shotsPassOver?: boolean;
   /** At zero durability it becomes a standing wreck instead of breaking into pieces and vanishing (a car). */
   readonly wrecks?: boolean;
   /** Fire that takes hold keeps burning until it explodes (`CAR_EXPLOSION`); a blow never ignites one that is already a dead wreck. */
@@ -940,6 +942,7 @@ export const PROP_KINDS = {
   },
   'fallen-lamp': {
     label: 'Fallen street lamp',
+    shotsPassOver: true,
     w: 4.4,
     d: 0.6,
     h: 0.45,
