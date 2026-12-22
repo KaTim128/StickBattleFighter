@@ -2699,5 +2699,5 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 ## TD-361: X-Ray Precision (22/12/2026) — ACCEPTED
 
 - Context: owner brief section 3; it replaces Critical Intervention.
-- Decision: a 10 s self-buff (`BuffDelivery.xray`). One side of the body is lit, moving every 1.6 s in a fixed order (`src/combat/weak-point.ts`); a tap from within that arc does double damage. Heavies and abilities are unchanged. The scene draws the arc and the point, `StickmanView.xray` draws silhouette and bones from the solved skeleton. Protocol 94.
+- Decision: a 10 s self-buff (`BuffDelivery.xray`). One side of the body is lit, moving every 1.6 s in a fixed order (`src/combat/weak-point.ts`); a tap from within that arc does double damage. Heavies and abilities are unchanged. The scene draws the arc and the point, `StickmanView.xray` draws silhouette and bones from the solved skeleton. Protocol 95.
 - Trade-off: a weak point is a side to strike from, because the top-down combat has no body-height hitboxes. The AI does not aim for it on purpose.
