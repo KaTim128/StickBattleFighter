@@ -13,7 +13,7 @@ import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
 import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
-import { drawNet, drawSpear, drawSyringe, drawTomahawk } from './thrown-weapons';
+import { drawBoomerang, drawNet, drawSpear, drawSyringe, drawTomahawk } from './thrown-weapons';
 
 /** A body style's skin with a custom fighter's parts and body colour laid over it (unchanged when it has neither: every built-in fighter). */
 /** How far the torn edge of a legless body hangs above the floor, metres. */
@@ -2620,7 +2620,12 @@ export class StickmanView {
       this.drawClub(g, s, o);
       return;
     }
-    if (this.castItem === 'tomahawk') {
+    if (this.castItem === 'boomerang') {
+      const [, elbow, hand] = s.armFront;
+      drawBoomerang(g, hand.x, hand.y, Math.atan2(hand.y - elbow.y, hand.x - elbow.x), 1, o);
+      return;
+    }
+    if (this.castItem === 'tomahawk' || (this.castItem === null && this.held === 'tomahawk')) {
       this.drawTomahawkHeld(g, s, o);
       return;
     }

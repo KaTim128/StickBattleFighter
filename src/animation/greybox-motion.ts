@@ -773,8 +773,9 @@ function hunterIdle(timeS: number, bones: BoneLengths): Pose {
   return {
     lean: deg(s.lean + breath * 1.1),
     head: deg(s.head + sway * 1.5),
-    armFront: { root: deg(70 + breath * 2), bend: deg(78 + sway * 3) },
-    armBack: { root: deg(30 + breath * 2.5), bend: deg(70) },
+    armFront: { root: deg(38 + breath * 2), bend: deg(84 + sway * 3) },
+    // Low and a little forward, elbow soft: a folded arm in front of the chest reads end-on from above as a stack of rings (owner, 21/12/2026).
+    armBack: { root: deg(22 + breath * 2.5), bend: deg(28 + sway * 2) },
     legFront: legIk(s.leadFootX + sway * 0.008, s.pelvisM - breath * 0.006, bones.thigh, bones.shin),
     legBack: legIk(s.rearFootX - sway * 0.008, s.pelvisM - breath * 0.006 - 0.004, bones.thigh, bones.shin),
   };
@@ -792,7 +793,7 @@ function hunterWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
     lean: -7,
     sway: 2,
     head: 3,
-    arms: { lead: { x: 0.45, y: 0.1 }, rear: { x: 0.2, y: 0.4 }, swingX: 0.05, swingY: 0.04 },
+    arms: { lead: { x: 0.45, y: 0.1 }, rear: { x: 0.2, y: 0.2 }, swingX: 0.05, swingY: 0.04 },
   });
 }
 

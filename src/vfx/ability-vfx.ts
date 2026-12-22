@@ -20,7 +20,7 @@ import { graphicsDetail } from '../rendering/graphics-quality';
 import { wipe } from '../rendering/graphics-wipe';
 import { drawKama } from '../rendering/kama-blade';
 import { ISO_T, iso } from '../rendering/projection';
-import { drawNet, drawSpear, drawTomahawk } from '../rendering/thrown-weapons';
+import { drawBoomerang, drawNet, drawSpear, drawTomahawk } from '../rendering/thrown-weapons';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt } from './creature-vfx';
 import { drawCrystalWalls } from './crystal-wall-vfx';
@@ -3511,6 +3511,7 @@ export class AbilityVfx {
       // Kahrok's thrown weapons: the real tomahawk tumbling end over end (and turning back on its return), the real spear pointing the way it flies.
       const sc = 1;
       if (look.flight.thrown === 'tomahawk') drawTomahawk(g, c.x, c.y, t * 22 * (p.back ? -1 : 1), sc, 0.012);
+      else if (look.flight.thrown === 'boomerang') drawBoomerang(g, c.x, c.y, t * 26, sc * 1.1, 0.012);
       else drawSpear(g, c.x, c.y, Math.atan2(p.dir.y * 0.5, p.dir.x), sc, 0.012);
       return;
     }

@@ -18,7 +18,7 @@
       "recoveryS": 0.16,
       "cancelAt": 0.3,
       "hitbox": {
-        "reachM": 1.15,
+        "reachM": 0.82,
         "radiusM": 0.4
       },
       "damage": 14,
@@ -52,7 +52,7 @@
       "recoveryS": 0.2,
       "cancelAt": 0.3,
       "hitbox": {
-        "reachM": 1.2,
+        "reachM": 0.86,
         "radiusM": 0.42
       },
       "damage": 16,
@@ -86,7 +86,7 @@
       "recoveryS": 0.26,
       "cancelAt": 0.3,
       "hitbox": {
-        "reachM": 1.25,
+        "reachM": 0.8,
         "radiusM": 0.5
       },
       "damage": 21,
@@ -117,7 +117,7 @@
       "recoveryS": 0.55,
       "cancelAt": 1,
       "hitbox": {
-        "reachM": 1.55,
+        "reachM": 0.95,
         "radiusM": 0.45
       },
       "damage": 60,
@@ -142,7 +142,7 @@
       "recoveryS": 0.35,
       "cancelAt": 1,
       "hitbox": {
-        "reachM": 1.0,
+        "reachM": 0.9,
         "radiusM": 0.55
       },
       "damage": 30,

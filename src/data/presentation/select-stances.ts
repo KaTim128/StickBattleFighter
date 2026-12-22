@@ -196,7 +196,7 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     lean: -6,
     head: 3,
     front: { x: 0.85, y: 0.9 },
-    back: { x: 0.4, y: 0.6, elbowOut: true },
+    back: { x: 0.35, y: 0.3, elbowOut: true },
     turn: 0.5,
     shoulderSpread: 1.15,
     scale: 1.05,

@@ -449,7 +449,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     garment: { hem: 'coat', trim: 0x9ad6c8, cloth: [0xf4f6f8, 0xffffff, 0xc3cad4] },
     surgeon: { mask: 0xdff1f0, maskShade: 0xa9c9c8, mirror: 0xdde6ee, band: 0x2b3342 },
   },
-  // Kahrok (owner, 21/12/2026): a broad, weathered hunter. Sun-tanned skin, leather wraps and a leather loin belt, bone shoulder guards, bare broad feet.
+  // Kahrok (owner, 21/12/2026): a broad, weathered hunter. Sun-tanned skin, leather wraps and a leather loin belt, a feathered leather guard on each shoulder
+  // (no bone pauldron: its ribbed cap read as a stack of rings at the throat, owner 21/12/2026), bare broad feet.
   hunter: {
     palette: {
       outline: 0x3a2412,
@@ -469,7 +470,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     bulk: 1.28,
     muscle: 0.9,
     gear: {
-      shoulder: 'bone',
+      shoulder: 'none',
       bracers: false,
       legs: 'trunks',
       kneeGuards: false,
@@ -2701,6 +2702,8 @@ export class PremiumModel {
     const a = lerp(p, q, from);
     const b = lerp(p, q, to);
     const u = frame(a, b);
+    // A limb pointing at the camera is too short on screen to show a band: its capsules would only stack into rings round the hand (owner, 21/12/2026).
+    if (Math.hypot(q.x - p.x, q.y - p.y) < wd * 3) return;
     const leather = far ? 0x5a3c20 : 0x80562f;
     capsule(g, a, b, wd + this.ow * 0.2, wd + this.ow * 0.2, this.c(this.P.outline));
     capsule(g, a, b, wd, wd, this.c(leather));
@@ -2715,6 +2718,49 @@ export class PremiumModel {
           .lineTo(c.x - u.nx * wd * 0.9 * sd + u.ux * lean * 0.5, c.y - u.ny * wd * 0.9 * sd + u.uy * lean * 0.5)
           .stroke({ width: this.ow * 0.14, color: this.c(0x3a2412), alpha: 0.75, cap: 'round' });
     }
+  }
+
+  /**
+   * A feather pauldron on the shoulder (Kahrok, owner 21/12/2026): one fitted leather guard over the joint, rounded over the shoulder and narrowing down
+   * the upper arm, with a row of feathers hanging from its hem. No rings or joint ball (owner: too many circles), so it reads as one piece of armour.
+   */
+  private featherPauldron(g: Graphics, sh: Point, el: Point, far: boolean): void {
+    const t = this.skin.tribal;
+    if (!t) return;
+    const { w, motion } = this.st;
+    const u = frame(sh, el);
+    // An upper arm pointing at the camera hides under the feather mantle: a guard drawn end-on would only add rings at the throat (owner, 21/12/2026).
+    if (u.l < w * 1.6) return;
+    const down = Math.atan2(u.uy, u.ux);
+    // One row of feathers hanging from under the guard's lower edge, fanned a little across the arm.
+    const hem = lerp(sh, el, 0.42);
+    const n = 4;
+    for (let i = 0; i < n; i++) {
+      const k = (i - (n - 1) / 2) / ((n - 1) / 2); // -1..1 across the arm
+      const base = { x: hem.x + u.nx * k * w * 0.5, y: hem.y + u.ny * k * w * 0.5 };
+      const shade = far ? toward(t.mantle, 0x000000, 0.3) : t.mantle;
+      const col = i === 1 ? toward(shade, t.feathers[0], 0.45) : shade;
+      this.feather(
+        g,
+        base,
+        down + k * 0.28 + 0.05 * Math.sin(this.st.t * 5 + i) * motion,
+        w * 1.7,
+        w * 0.48,
+        col,
+        w * 0.05,
+      );
+    }
+    // The fitted leather guard: rounded over the top of the shoulder, narrowing down the upper arm to the feathered hem. One flat piece, no stripes.
+    const top = w * 0.7;
+    const pts: number[] = [];
+    for (let j = 0; j <= 8; j++) {
+      const a = down + Math.PI / 2 + (Math.PI * j) / 8; // the half of the circle away from the elbow
+      pts.push(sh.x + Math.cos(a) * top, sh.y + Math.sin(a) * top);
+    }
+    const end = lerp(sh, el, 0.46);
+    pts.push(end.x + u.nx * w * 0.5, end.y + u.ny * w * 0.5, end.x - u.nx * w * 0.5, end.y - u.ny * w * 0.5);
+    g.poly(pts).fill(this.c(far ? 0x4a301a : 0x7a512c));
+    g.poly(pts).stroke({ width: w * 0.12, color: this.c(this.P.outline), join: 'round' });
   }
 
   /** Kahrok's headband (red, with two tails streaming behind) and the fan of feathers at the back of his head. */
@@ -2762,7 +2808,8 @@ export class PremiumModel {
 
   /**
    * The feather mantle: three overlapping rows of feathers fanned over both shoulders (back row darkest and longest, front row lightest and shortest,
-   * so each row casts its shade on the one below), a collar of short feathers at the throat, a leather cross-strap down the chest and a red-gold medallion.
+   * so each row casts its shade on the one below), and a small red-gold medallion at the throat. (No feather collar: short fanned feathers there read as a stack
+   * of rings under the chin, owner 21/12/2026.)
    */
   private mantle(g: Graphics, s: Skel): void {
     const t = this.skin.tribal;
@@ -2776,18 +2823,6 @@ export class PremiumModel {
       { colour: t.mantleShade, n: 7, lenK: 0.82, drop: 0.2, spread: 0.12 },
       { colour: t.mantle, n: 6, lenK: 0.62, drop: 0.38, spread: 0.06 },
     ];
-    // The cross-strap is under the feathers: it runs from each shoulder to the opposite hip.
-    const low = lerp(s.chest, s.pelvis, 0.8);
-    const hipL = { x: low.x - u.nx * w * 0.9, y: low.y - u.ny * w * 0.9 };
-    const hipR = { x: low.x + u.nx * w * 0.9, y: low.y + u.ny * w * 0.9 };
-    for (const hip of [hipL, hipR]) {
-      g.moveTo(base.x, base.y)
-        .lineTo(hip.x, hip.y)
-        .stroke({ width: w * 0.36, color: this.c(this.P.outline), cap: 'round' });
-      g.moveTo(base.x, base.y)
-        .lineTo(hip.x, hip.y)
-        .stroke({ width: w * 0.22, color: this.c(0x8a5a30), cap: 'round' });
-    }
     for (const row of rows) {
       for (let i = 0; i < row.n; i++) {
         const k = (i + 0.5) / row.n; // 0 at the neck, 1 at the shoulder tip
@@ -2810,25 +2845,11 @@ export class PremiumModel {
         }
       }
     }
-    // A collar of short upright feathers round the throat.
-    for (let i = 0; i < 5; i++) {
-      const k = (i - 2) / 2.4;
-      this.feather(
-        g,
-        { x: base.x + u.nx * k * w * 0.9, y: base.y + u.ny * k * w * 0.9 - w * 0.1 },
-        -Math.PI / 2 + k * 0.7,
-        w * 1.2,
-        w * 0.42,
-        t.mantle,
-        w * 0.04,
-      );
-    }
     // The medallion where the straps cross: a red stone in a gold-brown setting.
-    const mc = { x: base.x, y: base.y + w * 0.55 };
-    g.circle(mc.x, mc.y, w * 0.46).fill(this.c(this.P.outline));
-    g.circle(mc.x, mc.y, w * 0.36).fill(this.c(0xa8742f));
-    g.circle(mc.x, mc.y, w * 0.22).fill(this.c(t.clothTrim));
-    g.circle(mc.x - w * 0.07, mc.y - w * 0.07, w * 0.07).fill({ color: 0xffffff, alpha: 0.55 });
+    const mc = { x: base.x, y: base.y + w * 0.3 };
+    g.circle(mc.x, mc.y, w * 0.32).fill(this.c(this.P.outline));
+    g.circle(mc.x, mc.y, w * 0.24).fill(this.c(0xa8742f));
+    g.circle(mc.x, mc.y, w * 0.14).fill(this.c(t.clothTrim));
   }
 
   /** The loincloth: a tan front flap with a red chevron and a pointed hem, and a shorter back flap, swinging with the legs. */
@@ -2893,16 +2914,6 @@ export class PremiumModel {
         .lineTo(x + w * 0.14, waist.y - w * 0.26)
         .stroke({ width: this.ow * 0.14, color: this.c(0x4a2e16), alpha: 0.8, cap: 'round' });
     }
-    for (let i = 0; i < 3; i++)
-      this.feather(
-        g,
-        { x: waist.x + w * 0.35, y: waist.y + w * 0.2 },
-        Math.PI / 2 + (i - 1) * 0.5,
-        w * 1.5,
-        w * 0.4,
-        t.feathers[i]!,
-        w * 0.04,
-      );
   }
 
   /** The crystal crown: five sharp points rising from the head. */
@@ -4040,7 +4051,7 @@ export class PremiumModel {
       this.plate(g, fire, lerp(el, hand, 0.35), lerp(el, hand, 0.92), w * 0.5, w * 0.44, far, true, true);
     if (this.skin.tribal) {
       this.wrapBand(g, el, hand, 0.3, 0.84, w * 0.56, far);
-      this.wrapBand(g, sh, el, 0.5, 0.74, w * 0.6, far);
+      this.featherPauldron(g, sh, el, far);
     }
     if (this.skin.garment) this.cuff(g, el, hand, far);
     if (this.skin.robe) this.robeSleeve(g, sh, el, hand, far);
@@ -4051,7 +4062,7 @@ export class PremiumModel {
       blotch(g, lerp(el, hand, 0.55), u.ux, u.uy, u.l * 0.14, w * 0.26, pc, 0.9);
     }
     if (solid) this.heavyElbow(g, sh, el, hand, far);
-    if (!plain && !this.skin.robe) this.joint(g, el, w * 0.3, far);
+    if (!plain && !this.skin.robe && !this.skin.tribal) this.joint(g, el, w * 0.3, far);
     // The shoulder: an armour guard, a bone pauldron, a mannequin joint, or a deltoid cap.
     const capR = w * 0.55;
     const capC = lerp(sh, el, 0.12);
@@ -4070,7 +4081,8 @@ export class PremiumModel {
         });
     } else if (!far && gear.shoulder === 'bone') {
       this.bonePauldron(g, sh);
-    } else if (gear.joints && !plain) {
+    } else if (gear.joints && !plain && !this.skin.tribal) {
+      // (Kahrok's leather shoulder guard covers the joint, so no ball is drawn over it.)
       // A brute's shoulder is a big round ball (Titan's reference); a mannequin's a small joint.
       this.joint(g, m > 1.2 ? capC : sh, m > 1.2 ? w * 0.66 : w * 0.36, far);
     }

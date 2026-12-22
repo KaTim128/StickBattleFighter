@@ -58,7 +58,7 @@ const deadArm: AbilityDef = {
   cooldownS: 11,
   castS: 0.25,
   recoveryS: 0.3,
-  aimRangeM: 1.8,
+  aimRangeM: 1.1,
   moveFactor: 0.35,
   interruptible: true,
   payload: {
@@ -70,7 +70,7 @@ const deadArm: AbilityDef = {
     precise: true,
     decay: { durationS: 6, attackFactor: 0.55, defenceFactor: 1 },
   },
-  delivery: { type: 'strike', reachM: 1.7, radiusM: 0.6 },
+  delivery: { type: 'strike', reachM: 0.75, radiusM: 0.3 },
   castItem: 'syringe',
   vfx: 'dead-arm',
   sfx: { cast: 'needle-draw', release: 'dead-arm-jab', impact: 'dead-arm-hit' },
@@ -89,7 +89,7 @@ const forcedReflex: AbilityDef = {
   cooldownS: 13,
   castS: 0.28,
   recoveryS: 0.3,
-  aimRangeM: 1.9,
+  aimRangeM: 1.0,
   moveFactor: 0.3,
   interruptible: true,
   payload: {
@@ -103,7 +103,7 @@ const forcedReflex: AbilityDef = {
     stunImmuneS: 4,
     disrupt: { durationS: 3 },
   },
-  delivery: { type: 'strike', reachM: 1.8, radiusM: 0.6 },
+  delivery: { type: 'strike', reachM: 0.7, radiusM: 0.3 },
   vfx: 'forced-reflex',
   sfx: { cast: 'needle-draw', release: 'reflex-snap', impact: 'reflex-hit' },
   look: CLINIC_LOOK,
@@ -121,7 +121,7 @@ const criticalPoint: AbilityDef = {
   cooldownS: 17,
   castS: 0.65,
   recoveryS: 0.5,
-  aimRangeM: 2,
+  aimRangeM: 1.05,
   moveFactor: 0.1,
   interruptible: true,
   payload: {
@@ -135,7 +135,7 @@ const criticalPoint: AbilityDef = {
     interrupts: true,
     finisher: { belowHp: 0.5, bonus: 0.6 },
   },
-  delivery: { type: 'strike', reachM: 1.9, radiusM: 0.55 },
+  delivery: { type: 'strike', reachM: 0.75, radiusM: 0.3 },
   vfx: 'critical-point',
   sfx: { cast: 'point-charge', release: 'critical-thrust', impact: 'critical-hit' },
   look: {
@@ -204,12 +204,12 @@ const criticalIntervention: AbilityDef = {
     moveSpeedMps: 6,
     steered: false,
     tracks: { trackM: 7 },
-    closeInM: 1.0,
+    closeInM: 0.8,
     hits: [
       {
         atS: 0.15,
         shape: 'cone',
-        reachM: 1.9,
+        reachM: 1.0,
         halfArcRad: 0.8,
         damageFactor: 1,
         knockbackFactor: 0.3,
@@ -219,7 +219,7 @@ const criticalIntervention: AbilityDef = {
       {
         atS: 0.45,
         shape: 'cone',
-        reachM: 1.9,
+        reachM: 1.0,
         halfArcRad: 0.8,
         damageFactor: 1,
         knockbackFactor: 0.3,
@@ -229,7 +229,7 @@ const criticalIntervention: AbilityDef = {
       {
         atS: 0.75,
         shape: 'cone',
-        reachM: 1.9,
+        reachM: 1.0,
         halfArcRad: 0.8,
         damageFactor: 1,
         knockbackFactor: 0.3,
@@ -239,7 +239,7 @@ const criticalIntervention: AbilityDef = {
       {
         atS: 1.05,
         shape: 'cone',
-        reachM: 1.9,
+        reachM: 1.0,
         halfArcRad: 0.8,
         damageFactor: 1.1,
         knockbackFactor: 0.3,
@@ -249,7 +249,7 @@ const criticalIntervention: AbilityDef = {
       {
         atS: 1.35,
         shape: 'cone',
-        reachM: 1.9,
+        reachM: 1.0,
         halfArcRad: 0.8,
         damageFactor: 1.1,
         knockbackFactor: 0.3,
@@ -259,7 +259,7 @@ const criticalIntervention: AbilityDef = {
       {
         atS: 1.65,
         shape: 'cone',
-        reachM: 1.9,
+        reachM: 1.0,
         halfArcRad: 0.8,
         damageFactor: 1.2,
         knockbackFactor: 0.3,
@@ -269,7 +269,7 @@ const criticalIntervention: AbilityDef = {
       {
         atS: 2.05,
         shape: 'cone',
-        reachM: 2.1,
+        reachM: 1.1,
         halfArcRad: 0.9,
         damageFactor: 3,
         knockbackFactor: 6,

@@ -373,6 +373,7 @@ export const HELD_ITEMS = [
   'pompoms',
   'needle-fingers',
   'club',
+  'tomahawk',
 ] as const;
 export type HeldItem = (typeof HELD_ITEMS)[number];
 

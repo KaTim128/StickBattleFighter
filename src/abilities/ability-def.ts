@@ -279,7 +279,15 @@ export interface ProjectileDelivery {
    * A thrown axe that comes back (Kahrok's Returning Tomahawk): when it hits something, or reaches the end of its range, it turns and flies back to the
    * caster, and a fighter it meets on the way back is hit again for `returnFactor` of the damage. It ends on a second hit, or when it reaches the caster.
    */
-  readonly returning?: { readonly returnFactor: number };
+  readonly returning?: {
+    readonly returnFactor: number;
+    /**
+     * A boomerang (Kahrok's Sharp Boomerang, owner 21/12/2026): it comes back only from a clean flight. If it hits a fighter (blocked or not) or an enemy's
+     * blow knocks it out of the air, it is gone and the ability's full cooldown runs; if it reaches the end of its range untouched it flies back, and once
+     * caught the ability is ready again after `catchCooldownS`.
+     */
+    readonly cleanOnly?: { readonly catchCooldownS: number };
+  };
   /**
    * Sweet Kiss (Crazella): a shot that finds its target turns into a horned heart that clings to it, and exactly `fuseS` seconds later it bursts,
    * whatever the target does meanwhile (it cannot be shaken off, and the burst cannot be dodged). It hurts the clinging target with `blast` and every
@@ -1841,7 +1849,7 @@ export interface MagicLook {
     /** Drawn as the spinning chained sickle blade itself (Kamaw's Hook and Drag): the chain is drawn back to his hand. */
     readonly sickle?: boolean;
     /** Drawn as the thrown weapon itself, tumbling or pointing the way it flies (Kahrok's tomahawk and spear). */
-    readonly thrown?: 'tomahawk' | 'spear';
+    readonly thrown?: 'tomahawk' | 'spear' | 'boomerang';
     /** Drawn as a small bullet with a short tracer streak, this long in metres (Gunsmith's guns). */
     readonly bullet?: number;
     /** Drawn as a spinning tornado funnel instead of a streaming bolt (Aerion's Tornado Surge). */
@@ -1996,6 +2004,7 @@ export interface AbilityDef {
   readonly delivery: Delivery;
   /** An item drawn in her front hand only while this ability is cast, in place of what she normally holds (Crazella's bat in Heartbreaker). */
   readonly castItem?:
+    | 'boomerang'
     | 'bat'
     | 'siegeCannon'
     | 'repulsors'

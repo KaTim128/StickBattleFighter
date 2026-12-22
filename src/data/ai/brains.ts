@@ -588,7 +588,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   },
   'kahrok-ai': {
     style:
-      'Patient hunter: softens a target at range with the returning axe and the spear, nets its legs when it closes in, and finishes with the club; calls the Ancients when the target is hurt.',
+      'Patient hunter: softens a target at range with the boomerang and the spear, nets its legs when it closes in, and finishes with the club; calls the Ancients when the target is hurt.',
     preferredRangeM: [1.6, 6],
     movement: 'direct',
     meleeBias: 0.55,

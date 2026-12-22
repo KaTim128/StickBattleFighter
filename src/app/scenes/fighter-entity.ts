@@ -1,6 +1,7 @@
 import type { RigidBody } from '@dimforge/rapier2d';
 import type { Container, Graphics } from 'pixi.js';
 import { AbilityCaster } from '../../abilities/ability-caster';
+import type { AbilityDef } from '../../abilities/ability-def';
 import { BeamTracker } from '../../ai/beam-tracker';
 import { StickmanAnimator } from '../../animation/animator';
 import type { Clip, StrikeClip } from '../../animation/clips';
@@ -226,6 +227,9 @@ export class FighterEntity {
   hoverNow = 0;
   /** Shard Blade: his crystal swords last while `weaponLeftS` runs; their moveset has taken over his unarmed taps. */
   heldWeapon: 'blades' | 'spear' | 'longsword' | null = null;
+  /** Presentation: a thrown weapon just caught on its way back (Sharp Boomerang) shows in the hand for `thrownCatchS` more seconds. */
+  caughtItem: NonNullable<AbilityDef['castItem']> | null = null;
+  thrownCatchS = 0;
   /** Presentation: how fully the Ink Spear has grown from the brush (0..1). */
   spearForm = 0;
   weaponLeftS = 0;

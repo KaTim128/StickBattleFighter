@@ -102,17 +102,22 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('highpass', 3000, 6000, 0.7, 0.3, 1, 0.1),
   ],
   // ---------------------------------------------------------------- Kahrok: wood, rope, hide and hooves
-  'tomahawk-draw': [
+  'step-crouch': [
     noise('bandpass', 1800, 900, 0.1, 0.25, 1.6, 0, { attack: 0.01 }),
     tone('triangle', 420, 260, 0.1, 0.18),
   ],
-  'tomahawk-spin': [
-    noise('bandpass', 1400, 2600, 0.45, 0.3, 2.2, 0, { attack: 0.05 }),
-    tone('sine', 300, 520, 0.4, 0.1),
+  // A dry flick of the wrist, a rising whirr as the boomerang spins away, and a thin bone edge biting.
+  'boomerang-draw': [
+    noise('highpass', 2400, 3600, 0.08, 0.22, 1.4, 0, { attack: 0.005 }),
+    tone('triangle', 640, 380, 0.08, 0.12),
   ],
-  'tomahawk-bite': [
-    tone('square', 700, 220, 0.1, 0.3),
-    noise('bandpass', 2200, 900, 0.08, 0.4, 2.4, 0, { attack: 0.002 }),
+  'boomerang-whirr': [
+    noise('bandpass', 1100, 2400, 0.6, 0.3, 3, 0, { attack: 0.04, flutter: 14 }),
+    tone('sine', 240, 420, 0.55, 0.08),
+  ],
+  'boomerang-slice': [
+    noise('highpass', 4200, 2400, 0.12, 0.42, 1.8, 0, { attack: 0.001 }),
+    tone('sawtooth', 900, 300, 0.09, 0.2),
   ],
   'rope-whirl': [noise('bandpass', 700, 1500, 0.4, 0.25, 1.4, 0, { attack: 0.1 }), tone('sine', 180, 260, 0.35, 0.1)],
   'net-snare': [

@@ -5026,6 +5026,14 @@ export class FightArenaScene implements ArenaScene {
     const dir = { x: attacker.aim.x, y: attacker.aim.y };
     const p = body.translation();
     const capsule = hitCapsule(p, dir, a);
+    // A blow can knock an enemy boomerang out of the air (owner, 21/12/2026: it does not come back then).
+    if (!again && this.abilities)
+      this.abilities.world.interceptShots(
+        attacker.name,
+        { x: p.x + dir.x * a.reachM * 0.6, y: p.y + dir.y * a.reachM * 0.6 },
+        a.reachM * 0.6,
+        this.abilities,
+      );
     // A contact move reaches walls, doors and furniture only with its fist, as it reaches bodies.
     const box = blowBox(capsule, a);
     let connected = false;
@@ -6951,8 +6959,11 @@ export class FightArenaScene implements ArenaScene {
     f.view.guard = c.state === 'guarding' ? 1 : 0;
     f.view.shieldFlare = f.shieldS / SHIELD_FLARE_S;
     f.view.stunned = c.state === 'stunned';
-    f.view.castItem = f.caster?.cast?.def.castItem ?? null;
+    f.thrownCatchS = Math.max(0, f.thrownCatchS - frameDtS);
     const cc = f.caster?.cast;
+    // A thrown weapon (spear, boomerang) has left the hand once it is released: only the one in the air is drawn.
+    const thrown = cc?.phase === 'recovery' && cc.def.delivery.type === 'projectile';
+    f.view.castItem = (thrown ? null : cc?.def.castItem) ?? (f.thrownCatchS > 0 ? f.caughtItem : null);
     f.view.castCharge = cc ? (cc.phase === 'windup' ? Math.min(1, cc.t / Math.max(0.01, cc.def.castS)) : 1) : 0;
     f.spearForm += ((f.heldWeapon === 'spear' ? 1 : 0) - f.spearForm) * smoothing(9, frameDtS);
     f.view.spearForm = f.spearForm < 0.01 ? 0 : f.spearForm;

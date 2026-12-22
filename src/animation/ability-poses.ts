@@ -186,27 +186,27 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.4,
   },
-  // Kahrok (owner, 21/12/2026): a heavy hunter. Tomahawk: an overhand throw from behind the ear; Hunter's Net: a whirl of the rope arm out to the side then a
+  // Kahrok (owner, 21/12/2026): a heavy hunter. Sharp Boomerang: a flat side-arm whip across the body; Hunter's Net: a whirl of the rope arm out to the side then a
   // wide fling; Spear Throw: the arm drawn far back, then a long forward throw; Heavy Club: the club raised high over the head and brought down with the whole
-  // body; Hunter's Might: both arms flung wide in a roar; Call of the Ancients: the club held high to the sky.
-  returningTomahawk: {
+  // body; Acupuncture Side Dodge: a low slide, two fingers out; Call of the Ancients: the club held high to the sky.
+  sharpBoomerang: {
     windup: {
-      lean: deg(16),
-      head: deg(-4),
-      armFront: limb(170, 110),
-      armBack: limb(70, 30),
-      legFront: limb(36, -44),
-      legBack: limb(-30, -52),
+      lean: deg(10),
+      head: deg(-2),
+      armFront: limb(138, 128),
+      armBack: limb(60, 40),
+      legFront: limb(30, -36),
+      legBack: limb(-34, -50),
     },
     release: {
-      lean: deg(-26),
-      head: deg(2),
-      armFront: limb(84, 6),
-      armBack: limb(120, 30),
-      legFront: limb(50, -30),
-      legBack: limb(-34, -44),
+      lean: deg(-14),
+      head: deg(4),
+      armFront: limb(78, -18),
+      armBack: limb(130, 40),
+      legFront: limb(46, -28),
+      legBack: limb(-30, -40),
     },
-    settle: 0.4,
+    settle: 0.35,
   },
   huntersNet: {
     windup: {

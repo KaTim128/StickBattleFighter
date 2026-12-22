@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-21-boomerang-tomahawk-reach',
+    date: '21/12/2026',
+    title: 'Sharp Boomerang, tomahawk combo, hits that must touch',
+    items: [
+      "Kahrok's first ability is now Sharp Boomerang: a hooked, bone-edged boomerang that spins out and curves back to his hand if it meets nothing. If it hits, is blocked or is struck out of the air, it is lost and the full cooldown runs; a clean catch makes it ready again almost at once.",
+      'Kahrok holds a tomahawk by default and his tap combo is now four tomahawk blows (chop, backhand rip, rising hack, war-cry cleave). Every cut makes the target bleed.',
+      "Doctor Puncture's finger pokes, syringe, knee tap and upward thrust, and Kahrok's tomahawk and club, now only land when they actually reach the opponent's body.",
+      "Kahrok's shoulders are cleaner: the ringed bone caps are gone, replaced by a fitted leather guard with a row of feathers, and his off hand now rests low instead of folded under his chin.",
+      'The Ancient Bison is rebuilt as one solid animal: a broad shoulder hump, a thick neck, a heavy head and a compact rear, with no second body showing through.',
+    ],
+  },
+  {
     id: '2026-12-21-side-dodge-pool',
     date: '21/12/2026',
     title: 'Acupuncture Side Dodge, a darker Ancient Bison, fighter pool toggle',

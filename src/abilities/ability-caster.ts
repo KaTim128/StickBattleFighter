@@ -175,6 +175,17 @@ export class AbilityCaster {
     return this.pending.get(slot) ?? this.cooldowns.get(slot) ?? 0;
   }
 
+  /**
+   * The ability with this id is ready again `seconds` after it finishes, instead of after its full cooldown (a boomerang caught on its return). Applies to
+   * a cooldown still waiting for the ability to finish, or one already running if it is longer.
+   */
+  readyAfter(abilityId: string, seconds: number): void {
+    const slot = this.slotOf(abilityId);
+    if (!slot) return;
+    if (this.pending.has(slot)) this.pending.set(slot, seconds);
+    else if ((this.cooldowns.get(slot) ?? 0) > seconds) this.cooldowns.set(slot, seconds);
+  }
+
   /** Is this slot's ability still being executed (its cooldown, and the ultimate's recharge, have not begun)? */
   executing(slot: AbilitySlot): boolean {
     return this.pending.has(slot);

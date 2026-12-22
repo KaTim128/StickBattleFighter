@@ -765,6 +765,8 @@ const KNEE_CONTACT_M = 0.35;
 const KNEE_LUNGE_MPS = 7;
 
 const TRAIL_SPACING_M = 0.45;
+/** How much further than its outward range a returning weapon may fly on its way home before it gives up. */
+const RETURN_RANGE_FACTOR = 3;
 const TRAIL_POINTS = 8;
 /**
  * Where a gun's muzzle is in the world: out along the aim by its on-screen reach (the isometric view shortens a world metre by `shown`), at
@@ -882,6 +884,10 @@ export class AbilityWorld {
   readonly clouds: Cloud[] = [];
   readonly grenades: Grenade[] = [];
   readonly parries: Parry[] = [];
+  /** Boomerangs caught by their thrower this step, waiting for the scene to shorten the cooldown (`takeCatches`). */
+  private readonly catches: { casterId: string; abilityId: string; cooldownS: number; item: AbilityDef['castItem'] }[] =
+    [];
+  private readonly caught: { abilityId: string; cooldownS: number; item: AbilityDef['castItem'] }[] = [];
   readonly prisons: PrisonTrack[] = [];
   readonly slideTrail: SlideMark[] = [];
   /** Inkmaster's living ink: serpent, dragon, cyclone and the Masterpiece ritual. */
@@ -2458,6 +2464,52 @@ export class AbilityWorld {
     this.updateMarks(dtS, host);
   }
 
+  /**
+   * The boomerangs this caster caught since the last call (each is reported once). The returned list is reused by the next call, so read it straight
+   * away.
+   */
+  takeCatches(casterId: string): readonly { abilityId: string; cooldownS: number; item: AbilityDef['castItem'] }[] {
+    const out = this.caught;
+    out.length = 0;
+    for (let i = this.catches.length - 1; i >= 0; i--) {
+      const c = this.catches[i]!;
+      if (c.casterId !== casterId) continue;
+      out.push(c);
+      this.catches.splice(i, 1);
+    }
+    return out;
+  }
+
+  /**
+   * A melee blow from `attackerId` swept the circle at `at`: an enemy boomerang in flight inside it is knocked out of the air (it does not return, and its
+   * thrower's full cooldown runs). Returns how many were stopped.
+   */
+  interceptShots(attackerId: string, at: Vec2, radiusM: number, host: AbilityHost): number {
+    let n = 0;
+    const attacker = host.fighters().find((f) => f.id === attackerId);
+    if (!attacker) return 0;
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i]!;
+      const d = p.def.delivery;
+      if (d.type !== 'projectile' || !d.returning?.cleanOnly) continue;
+      if (this.friendly(attacker, p.casterId, host)) continue;
+      if (Math.hypot(p.x - at.x, p.y - at.y) > radiusM + d.radiusM) continue;
+      this.projectiles.splice(i, 1);
+      host.emit({
+        kind: 'impact',
+        ability: p.def.id,
+        look: p.def.look,
+        vfx: p.def.vfx,
+        sfx: p.def.sfx.impact,
+        x: p.x,
+        y: p.y,
+        radiusM: 0.4,
+      });
+      n++;
+    }
+    return n;
+  }
+
   private updateProjectiles(dtS: number, host: AbilityHost): void {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i]!;
@@ -2469,6 +2521,25 @@ export class AbilityWorld {
         const owner = host.fighters().find((o) => o.id === p.casterId);
         if (!owner || Math.hypot(owner.x - p.x, owner.y - p.y) < 0.6) {
           this.projectiles.splice(i, 1);
+          // A boomerang caught after a clean flight is ready again almost at once.
+          if (owner && d.returning?.cleanOnly) {
+            this.catches.push({
+              casterId: p.casterId,
+              abilityId: p.def.id,
+              cooldownS: d.returning.cleanOnly.catchCooldownS,
+              item: p.def.castItem,
+            });
+            host.emit({
+              kind: 'impact',
+              ability: p.def.id,
+              look: p.def.look,
+              vfx: 'boomerang-catch',
+              sfx: null,
+              x: owner.x,
+              y: owner.y,
+              radiusM: 0.3,
+            });
+          }
           continue;
         }
         const ox = owner.x - p.x;
@@ -2548,8 +2619,8 @@ export class AbilityWorld {
         if (d.heart) this.hearts.push({ casterId: p.casterId, targetId: f.id, def: p.def, ageS: 0, x: f.x, y: f.y });
         if (d.passThrough) this.streakThrough(p.casterId, p.def, f, p.dir, d.passThrough.exitM, host);
         if (d.lift) this.startLift(p, f, host);
-        if (d.returning && !p.back) {
-          // The axe turns for home instead of ending, and bites again on the way.
+        if (d.returning && !p.back && !d.returning.cleanOnly) {
+          // The axe turns for home instead of ending, and bites again on the way (a boomerang that hits someone is spent).
           p.back = true;
           p.damageFactor = d.returning.returnFactor;
           p.travelledM = 0;
@@ -2629,7 +2700,8 @@ export class AbilityWorld {
         p.travelledM = 0;
         continue;
       }
-      if (p.travelledM >= d.maxRangeM) {
+      // On its way home a returning weapon flies until it reaches the hand (it homes on him), with a generous limit so it can never circle forever.
+      if (p.travelledM >= (p.back ? d.maxRangeM * RETURN_RANGE_FACTOR : d.maxRangeM)) {
         this.projectiles.splice(i, 1);
         // A jar that lands on the floor still shatters and splashes (VX1); anything else just fades out.
         if (d.cloud) this.impact(p, { x: p.x, y: p.y }, host);

@@ -60,6 +60,8 @@ export type StrikeFn = (
 ) => boolean;
 
 const MAX_FX_LOG = 60;
+/** Presentation: how long a caught boomerang shows in the hand before it is put away. */
+const CATCH_SHOW_S = 0.35;
 
 /**
  * Connects the shared ability framework to a fight scene: casting from player
@@ -289,6 +291,11 @@ export class SceneAbilities implements AbilityHost {
     if (f.buff && f.buffSourceId) ongoing.add(f.buffSourceId);
     // Chronos's Afterimage slows a target's ability use: its wind-ups and its cooldowns run slower for a moment.
     this.steerCharge(f, stepS);
+    for (const c of this.world.takeCatches(f.name)) {
+      caster.readyAfter(c.abilityId, c.cooldownS);
+      f.caughtItem = c.item ?? null;
+      f.thrownCatchS = CATCH_SHOW_S;
+    }
     const ev = caster.update(stepS * f.combatant.abilityPace, this.world.driving(f.name), ongoing);
     if (ev.released) {
       const def = ev.released;

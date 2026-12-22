@@ -2620,3 +2620,17 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - **Alternatives:** a teleport behind the target (rejected by the owner brief); a sixth slot (the layout has five actions).
 - **Trade-offs:** protocol 88 (new delivery, config settings). Hunter's Might is gone from Kahrok.
 - **Status:** accepted.
+
+## TD-350: Sharp Boomerang return rules, tomahawk melee with bleed, contact-fitted reach (owner 21/12/2026, protocol 89)
+- **Context:** the owner asked for Kahrok's returning tomahawk to become a sharp boomerang that returns only from a clean flight (no return after a hit, a block or a mid-air interception; ready again 1 s after a clean catch; the normal cooldown otherwise; never reusable while out), for his tap attack to be a held tomahawk that makes the target bleed, for his shoulders to lose the stacked circles, and for both new fighters' attacks to register only when they reach the opponent's body.
+- **Decision:**
+  - `ProjectileDelivery.returning.cleanOnly: { catchCooldownS }`: a hit or a block (the host reports both as connected) ends the projectile; a dodge lets it fly on. On reaching its thrower it is caught: `AbilityWorld.takeCatches` reports it once and the scene calls the new `AbilityCaster.readyAfter(id, s)`, which shortens the held (pending) cooldown to `catchCooldownS`. `holdsCooldown` keeps the cooldown pending while it flies, so it cannot be thrown twice.
+  - `AbilityWorld.interceptShots(attacker, at, radius)`: a melee blow that meets an enemy `cleanOnly` projectile in its reach knocks it down (called from `resolveHit`).
+  - Bug fix: a returning projectile's way home was counted against its outward range, so it vanished just short of the thrower's hand. On the way back it now flies up to 3× its range while homing (`RETURN_RANGE_FACTOR`). Regression test in `sharp-boomerang.test.ts`.
+  - A thrown weapon (`projectile` delivery) leaves the hand at release (the view draws no cast item during recovery), and a caught one shows in the hand briefly (`FighterEntity.caughtItem` / `thrownCatchS`). Regression test in `kahrok-weapons.test.ts`.
+  - Kahrok's moveset: four tomahawk blows with `bleed`, `held: 'tomahawk'` (new `HELD_ITEMS` entry).
+  - Contact-fitted reach: Puncture's pokes, strikes and flurry and Kahrok's tomahawk and club use the engine's touch formulas (melee: `reachM + width/2 + body radius`; strike: `reachM + radiusM + body radius`; flurry: `reachM + body radius`) sized to the drawn arm plus instrument. `touch-reach.test.ts` checks a hit at touching distance and a miss one step further.
+  - Kahrok's look: `gear.shoulder` 'none' (the bone pauldron drew the ringed cap), a fitted leather shoulder guard with one feather row (skipped when the upper arm faces the camera), no feather collar, wraps skipped on a limb seen end-on, and an idle with the off hand low.
+- **Alternatives:** a separate boomerang delivery (rejected: the returning projectile already homes, collides and holds its cooldown); keeping the long reach and adding a step-in to strikes (more mechanics than the request needs).
+- **Trade-offs:** protocol 89. Puncture and Kahrok now have to close in further than before; the AI aim ranges were lowered to match.
+- **Status:** accepted.

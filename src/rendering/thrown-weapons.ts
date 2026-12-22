@@ -223,3 +223,37 @@ export function drawSyringe(g: Graphics, cx: number, cy: number, a: number, k: n
     .lineTo(...pt(-0.21, 0.11))
     .stroke({ width: 0.022 * k, color: STEEL, cap: 'round' });
 }
+
+/**
+ * Kahrok's sharp boomerang (owner, 21/12/2026): a hooked V of dark polished wood, the two arms swept back with honed bone edges along the leading side, red
+ * binding at the elbow. Spun about its elbow in flight. `a` is the direction the elbow points.
+ */
+export function drawBoomerang(g: Graphics, cx: number, cy: number, a: number, k: number, o: number): void {
+  const pt = (x: number, y: number): [number, number] => rot(cx, cy, a, x * k, y * k);
+  const arm = (side: number): number[] =>
+    [
+      pt(0.06, 0),
+      pt(-0.02, side * 0.08),
+      pt(-0.16, side * 0.2),
+      pt(-0.3, side * 0.27),
+      pt(-0.33, side * 0.24),
+      pt(-0.2, side * 0.13),
+      pt(-0.06, side * 0.03),
+    ].flat();
+  for (const side of [-1, 1]) {
+    const shape = arm(side);
+    g.poly(shape).stroke({ width: 0.02 + o * 2, color: OUT, join: 'round' });
+    g.poly(shape).fill(WOOD);
+    // The honed edge: a pale sliver along the leading side of each arm.
+    g.moveTo(...pt(0.04, side * 0.01))
+      .lineTo(...pt(-0.15, side * 0.19))
+      .lineTo(...pt(-0.3, side * 0.26))
+      .stroke({ width: 0.018 * k, color: STONE_LIT, cap: 'round' });
+    g.moveTo(...pt(-0.06, side * 0.05))
+      .lineTo(...pt(-0.22, side * 0.18))
+      .stroke({ width: 0.012 * k, color: WOOD_LIT, alpha: 0.7, cap: 'round' });
+  }
+  // The red binding at the elbow.
+  g.circle(...pt(0.0, 0), 0.04 * k).fill(RED);
+  g.circle(...pt(0.0, 0), 0.04 * k).stroke({ width: 0.012, color: OUT });
+}

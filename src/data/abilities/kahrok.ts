@@ -2,8 +2,9 @@ import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-
 import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
- * Kahrok's kit (owner, 21/12/2026): a heavy hunter who fights with the tools of the hunt. A tomahawk that comes back to the hand, a rope net that holds a
- * target's legs, a thrown spear that pierces from far away and a club that ends fights; Hunter's Might sits on the bench as the fifth ability. His
+ * Kahrok's kit (owner, 21/12/2026): a heavy hunter who fights with the tools of the hunt. A sharp boomerang that only comes back from a clean throw, a rope net that
+ * holds a target's legs, a thrown spear that pierces from far away and a club that ends fights; the Acupuncture Side Dodge sits on the bench as the
+ * fifth ability. His tap combo is a tomahawk that bleeds what it cuts. His
  * ultimate, Call of the Ancients, calls a great bison out of the plains to trample whoever he is hunting. The passive, Hunter's Patience, rewards landing
  * his marked throws and blows: four of them make the next one hit harder. Everything is data (the admin panel edits any number and the descriptions
  * follow). All numbers PROVISIONAL (OQ-05).
@@ -16,22 +17,22 @@ const PLAINS_LOOK: MagicLook = {
   hitFlash: 0xf3d9a8,
 };
 
-const TOMAHAWK_LOOK: MagicLook = {
+const BOOMERANG_LOOK: MagicLook = {
   ...PLAINS_LOOK,
-  flight: { trailPerS: 0, sparksPerS: 0, shimmer: false, thrown: 'tomahawk' },
+  flight: { trailPerS: 0, sparksPerS: 0, shimmer: false, thrown: 'boomerang' },
 };
 const SPEAR_LOOK: MagicLook = {
   ...PLAINS_LOOK,
   flight: { trailPerS: 0, sparksPerS: 0, shimmer: false, thrown: 'spear' },
 };
 
-const returningTomahawk: AbilityDef = {
-  id: 'returningTomahawk',
-  name: 'Returning Tomahawk',
-  label: 'AXE',
+const sharpBoomerang: AbilityDef = {
+  id: 'sharpBoomerang',
+  name: 'Sharp Boomerang',
+  label: 'RANG',
   description:
-    'Throws a spinning tomahawk up to {delivery.maxRangeM|metres}. It hits for {payload.damage} damage, then turns and flies back to him, biting again for {delivery.returning.returnFactor|pct}% of that if it meets a target on the way. A tomahawk that misses still returns. It can be dodged.',
-  icon: 'returning-tomahawk',
+    'Whips a hooked, bone-edged boomerang out to {delivery.maxRangeM|metres}. It slices for {payload.damage} damage and drops where it hits. Blocked or struck out of the air, it is lost too. If it meets nothing it curves back and he catches it, ready to throw again after {delivery.returning.cleanOnly.catchCooldownS|secs}; a lost boomerang waits the full cooldown. It can be dodged.',
+  icon: 'sharp-boomerang',
   slot: 'a1',
   staminaCost: 20,
   cooldownS: 8,
@@ -40,12 +41,19 @@ const returningTomahawk: AbilityDef = {
   aimRangeM: 8,
   moveFactor: 0.4,
   interruptible: true,
+  holdsCooldown: true,
   payload: { damage: 36, knockbackMps: 3, heavy: false, strength: 160, impact: 'knuckle-light', precise: true },
-  delivery: { type: 'projectile', speedMps: 19, radiusM: 0.32, maxRangeM: 8, returning: { returnFactor: 0.7 } },
-  vfx: 'returning-tomahawk',
-  sfx: { cast: 'tomahawk-draw', release: 'tomahawk-spin', impact: 'tomahawk-bite' },
-  look: TOMAHAWK_LOOK,
-  castItem: 'tomahawk',
+  delivery: {
+    type: 'projectile',
+    speedMps: 18,
+    radiusM: 0.34,
+    maxRangeM: 8,
+    returning: { returnFactor: 0.7, cleanOnly: { catchCooldownS: 1 } },
+  },
+  vfx: 'sharp-boomerang',
+  sfx: { cast: 'boomerang-draw', release: 'boomerang-whirr', impact: 'boomerang-slice' },
+  look: BOOMERANG_LOOK,
+  castItem: 'boomerang',
 };
 
 const huntersNet: AbilityDef = {
@@ -106,7 +114,7 @@ const heavyClub: AbilityDef = {
   cooldownS: 17,
   castS: 0.35,
   recoveryS: 0.5,
-  aimRangeM: 2.1,
+  aimRangeM: 1.4,
   moveFactor: 0.15,
   interruptible: true,
   payload: {
@@ -123,12 +131,12 @@ const heavyClub: AbilityDef = {
     moveSpeedMps: 4,
     steered: false,
     tracks: { trackM: 6 },
-    closeInM: 1.3,
+    closeInM: 1.0,
     hits: [
       {
         atS: 0.4,
         shape: 'circle',
-        reachM: 2.1,
+        reachM: 1.4,
         damageFactor: 0.55,
         knockbackFactor: 0.5,
         noFlinch: true,
@@ -137,7 +145,7 @@ const heavyClub: AbilityDef = {
       {
         atS: 0.95,
         shape: 'circle',
-        reachM: 2.1,
+        reachM: 1.4,
         damageFactor: 1,
         knockbackFactor: 1,
         noFlinch: true,
@@ -146,7 +154,7 @@ const heavyClub: AbilityDef = {
       {
         atS: 1.5,
         shape: 'circle',
-        reachM: 2.1,
+        reachM: 1.4,
         damageFactor: 1.8,
         knockbackFactor: 1.8,
         heavy: true,
@@ -195,7 +203,7 @@ const acupunctureStep: AbilityDef = {
   delivery: { type: 'sideStep', rangeM: 6, dashS: 0.55, speedMps: 15, sideM: 1.4, reachM: 0.9, evadeS: 0.45 },
   castItem: 'fingers',
   vfx: 'pressure-step',
-  sfx: { cast: 'tomahawk-draw', release: 'step-slide', impact: 'pressure-hit' },
+  sfx: { cast: 'step-crouch', release: 'step-slide', impact: 'pressure-hit' },
   look: PLAINS_LOOK,
 };
 
@@ -255,7 +263,7 @@ export const KAHROK_KIT: AbilityKit = {
     speedPerStack: 0,
     mastery: { threshold: 4, damageFactor: 1.35, windowS: 6 },
   },
-  a1: returningTomahawk,
+  a1: sharpBoomerang,
   a2: huntersNet,
   a3: spearThrow,
   a4: heavyClub,

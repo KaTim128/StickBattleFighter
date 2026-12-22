@@ -117,10 +117,10 @@ const bat = (x: number, y: number, k: number, rot = 0, fill = '#1a0610'): string
 
 export const ABILITY_ICONS: Readonly<Record<string, string>> = {
   // ---- Kahrok (21/12/2026): plains tan and leather brown with bone white.
-  'returning-tomahawk': icon(
+  'sharp-boomerang': icon(
     'plains',
     rays(24, 24, 14, '#ffe9c2', 0.18),
-    `<g filter="url(#ds)"><path d="M10 40 L30 14" stroke="#2a1608" stroke-width="4.4" stroke-linecap="round"/><path d="M10 40 L30 14" stroke="#b9824a" stroke-width="2.4" stroke-linecap="round"/><path d="M26 8 C38 8 44 16 40 26 C36 20 30 18 26 18 Z" fill="#c9ced8" stroke="#2a1608" stroke-width="1.6" stroke-linejoin="round"/></g><path d="M8 20 C4 28 10 36 18 36" stroke="#ffe9c2" stroke-width="2" fill="none" stroke-dasharray="3 3" stroke-linecap="round"/><path d="M18 36 L14 32 M18 36 L22 33" stroke="#ffe9c2" stroke-width="2" stroke-linecap="round"/>`,
+    `<g filter="url(#ds)"><path d="M24 12 L10 34 L14 36 L24 20 L34 36 L38 34 Z" fill="#5a3418" stroke="#1c0e05" stroke-width="1.8" stroke-linejoin="round"/><path d="M23 13 L10 33 M25 13 L38 33" stroke="#e6e0d0" stroke-width="1.6" stroke-linecap="round"/><circle cx="24" cy="15" r="2.4" fill="#b3261e" stroke="#1c0e05" stroke-width=".8"/></g><path d="M8 14 C14 6 34 6 40 14" stroke="#ffe9c2" stroke-width="2" fill="none" stroke-dasharray="3 3" stroke-linecap="round"/><path d="M40 14 L35 13 M40 14 L39 9" stroke="#ffe9c2" stroke-width="2" stroke-linecap="round"/>`,
   ),
   'hunters-net': icon(
     'plains',

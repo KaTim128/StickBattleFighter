@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: Sharp Boomerang, tomahawk, contact reach, bison rebuild (TD-350, protocol 89)
+- Changed: Returning Tomahawk is now Sharp Boomerang (returns only from a clean flight); the tomahawk is Kahrok's held tap weapon with bleed and its own swing clips; Puncture's and Kahrok's close attacks use contact-fitted reach; the shoulder ring stack is removed; the Ancient Bison body and head are volumetric.
+- Not browser-verified: boomerang catch, online sync with two real players.
+
 ## Batch 21/12/2026: detail pass 1 (Vesper collar and suit, Stacey skirt, Puncture fingers)
 - Done and checked by eye from the gameplay camera (idle, run, jump, attack for Stacey; idle and run for Vesper; idle for Puncture): Vesper's collar is drawn behind the head and neck as an upright Dracula collar; Vesper's torso and sleeves are black cloth with a red waistcoat; Stacey's skirt is rebuilt from the thigh positions (no thigh outside it) with pleats, under-layer and trim; Puncture's fingers have subtle shading.
 - NOT done: the same material and shading audit for the other fighters (metal, leather and armour treatments, garment folds), and a 4v4 frame-time measurement. Next task: continue the pass fighter by fighter and record each.

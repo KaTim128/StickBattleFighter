@@ -122,7 +122,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   // Which side is nearer the camera decides which legs are drawn behind the body.
   const nearSide = hx >= 0 ? 1 : -1;
   const hoof = (fw: number, near: boolean, front: boolean, offs: number): void => {
-    const side = (near ? nearSide : -nearSide) * 0.34;
+    const side = (near ? nearSide : -nearSide) * 0.4;
     const hipZ = front ? 1.05 : 1.0;
     let fx = fw;
     let fz = 0;
@@ -150,27 +150,47 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       kneeFw = (fw + fx) / 2 + (front ? 0.14 : -0.16);
       kneeZ = hipZ * 0.5 + fz * 0.5;
     }
-    // A real leg: a heavy thigh/forearm muscle mass that tapers to the knee (hock), a narrow cannon bone, a fur-tufted fetlock, and a cloven hoof planted flat.
-    const hip = [fw, hipZ, side] as const;
-    const knee = [kneeFw, kneeZ, side] as const;
+    // One continuous limb from the body down: the shoulder blade / haunch is a rounded muscle mass rooted well inside the torso (so there is no seam), swelling into the
+    // upper arm or thigh, narrowing at the knee or hock, then a thin cannon bone and a fetlock. Each piece is laid over a darker, slightly wider copy of itself so the
+    // limb has one smooth outline, and the near leg takes the body's fur colour near the top and darkens toward the hoof.
     const fetlockZ = fz + 0.2;
     const fetlock = [fx + 0.02, fetlockZ, side] as const;
-    const col = near ? SHADE : DARK;
-    const hi = near ? FUR : SHADE;
+    const upper = near ? FUR : DARK;
+    const lower = near ? SHADE : DARK;
+    const lit = near ? GOLD : SHADE;
+    const limb = (ctrl: readonly Local[], widths: readonly number[], colour: number, a = alpha): void => {
+      rib(
+        ctrl,
+        widths.map((w) => w * 1.16 + 0.03),
+        DARK,
+        a,
+      );
+      rib(ctrl, widths, colour, a);
+    };
     if (front) {
-      // Upper arm: a thick muscle swelling from the shoulder, narrowing to the knee; then the thin cannon.
-      rib([hip, [(fw + kneeFw) / 2 + 0.05, (hipZ + kneeZ) / 2 + 0.05, side], knee], [0.55, 1.0, 0.34], col);
+      // Shoulder and upper arm: the blade sits high on the ribs, the muscle bulges at the elbow end, then drops to a flat knee.
+      const elbow: Local = [(fw + kneeFw) / 2 + 0.06, (hipZ + kneeZ) / 2 + 0.04, side];
+      limb(
+        [[fw - 0.12, hipZ + 0.45, side], [fw - 0.02, hipZ + 0.1, side], elbow, [kneeFw, kneeZ + 0.05, side]],
+        [0.95, 1.02, 0.72, 0.38],
+        upper,
+      );
+      limb(
+        [[kneeFw, kneeZ + 0.06, side], [(kneeFw + fx) / 2, (kneeZ + fetlockZ) / 2, side], fetlock],
+        [0.34, 0.2, 0.25],
+        lower,
+      );
       rib(
         [
-          [fw - 0.05, hipZ + 0.15, side],
-          [(fw + kneeFw) / 2 + 0.1, (hipZ + kneeZ) / 2 + 0.05, side],
+          [fw - 0.08, hipZ + 0.36, side],
+          [fw + 0.04, hipZ + 0.04, side],
+          [elbow[0] + 0.02, elbow[1] + 0.06, side],
         ],
-        [0.3, 0.55],
-        hi,
-        alpha * 0.75,
-      ); // the lit muscle
-      rib([knee, [(kneeFw + fx) / 2, (kneeZ + fetlockZ) / 2, side], fetlock], [0.3, 0.2, 0.24], col);
-      g.circle(L(kneeFw, kneeZ, side).x, L(kneeFw, kneeZ, side).y, 0.16 * Z).fill({ color: DARK, alpha }); // the knee joint
+        [0.3, 0.42, 0.22],
+        lit,
+        alpha * 0.7,
+      );
+      g.circle(L(kneeFw, kneeZ, side).x, L(kneeFw, kneeZ, side).y, 0.17 * Z).fill({ color: lower, alpha });
       rib(
         [
           [kneeFw - 0.1, kneeZ + 0.12, side],
@@ -181,11 +201,32 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
         alpha,
       ); // knee fur
     } else {
-      // Hind leg: thigh muscle, a sharp hock bent backwards, a thin cannon.
-      const hock = [kneeFw - 0.18, kneeZ, side] as const;
-      rib([hip, [(fw + hock[0]) / 2, (hipZ + kneeZ) / 2 + 0.05, side], hock], [0.62, 0.7, 0.3], col);
-      rib([hock, [(hock[0] + fx) / 2 + 0.06, (kneeZ + fetlockZ) / 2, side], fetlock], [0.26, 0.17, 0.2], col);
-      g.circle(L(hock[0], hock[1], side).x, L(hock[0], hock[1], side).y, 0.13 * Z).fill({ color: DARK, alpha });
+      // Haunch: a big rounded thigh, the stifle thrust forward, the hock bent sharply back, then a long thin cannon.
+      const stifle: Local = [fw + 0.28, hipZ - 0.12, side];
+      const hock: Local = [kneeFw - 0.18, kneeZ, side];
+      limb(
+        [
+          [fw + 0.05, hipZ + 0.5, side],
+          [fw + 0.02, hipZ + 0.1, side],
+          stifle,
+          [(stifle[0] + hock[0]) / 2, kneeZ + 0.2, side],
+          hock,
+        ],
+        [1.05, 1.08, 0.72, 0.5, 0.3],
+        upper,
+      );
+      limb([hock, [(hock[0] + fx) / 2 + 0.06, (kneeZ + fetlockZ) / 2, side], fetlock], [0.28, 0.17, 0.22], lower);
+      rib(
+        [
+          [fw + 0.02, hipZ + 0.44, side],
+          [fw - 0.04, hipZ + 0.05, side],
+          [stifle[0] - 0.05, stifle[1] - 0.05, side],
+        ],
+        [0.34, 0.5, 0.24],
+        lit,
+        alpha * 0.7,
+      );
+      g.circle(L(hock[0], hock[1], side).x, L(hock[0], hock[1], side).y, 0.14 * Z).fill({ color: lower, alpha });
     }
     // The fetlock tuft and the cloven hoof: two dark toes spread slightly, flat on the ground.
     rib(
@@ -211,136 +252,102 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   // Far legs first (they sit behind the body), then the body, then the near legs.
   hoof(0.9, false, true, 0.35);
   hoof(-1.0, false, false, Math.PI * 0.7 + 0.35);
-  // The body: the dark under-shape, the fur over it, golden light along the top. The shoulders and hump carry the weight; the rump is smaller.
-  blob(
-    [
-      [-1.5, 0.9],
-      [-1.45, 1.35],
-      [-0.8, 1.55],
-      [-0.1, 1.75],
-      [0.45, 2.2],
-      [0.95, 2.05],
-      [1.4, 1.65],
-      [1.55, 1.0],
-      [1.15, 0.42],
-      [0.2, 0.4],
-      [-0.7, 0.45],
-      [-1.4, 0.6],
-    ],
-    DARK,
-    alpha,
-  );
-  blob(
-    [
-      [-1.45, 0.95],
-      [-1.4, 1.3],
-      [-0.8, 1.5],
-      [-0.05, 1.7],
-      [0.45, 2.15],
-      [0.92, 2.0],
-      [1.34, 1.62],
-      [1.46, 1.04],
-      [1.08, 0.5],
-      [0.2, 0.48],
-      [-0.7, 0.55],
-      [-1.35, 0.68],
-    ],
-    FUR,
-    alpha,
-  );
-  blob(
-    [
-      [-1.1, 1.3],
-      [-0.3, 1.55],
-      [0.4, 2.08],
-      [0.9, 1.95],
-      [0.5, 1.6],
-      [-0.4, 1.34],
-    ],
-    GOLD,
-    alpha * 0.9,
-  );
-  blob(
-    [
-      [0.0, 1.7],
-      [0.45, 2.1],
-      [0.85, 1.95],
-      [0.5, 1.82],
-      [0.1, 1.68],
-    ],
+  // The body is a real volume (owner, 21/12/2026: it read as a flat shape from the front): cross-sections along the spine, each an ellipse across the body,
+  // filled as one silhouette, then shaded underneath and lit along the back, so it looks like the same animal from the side, the front or behind. The profile is
+  // a bison's: a small rump, a deep barrel, the huge hump over the shoulders, and a deep chest dropping in front of the forelegs.
+  const lathe = (
+    rings: readonly { fw: number; c: number; h: number; w: number }[],
+    grow: number,
+    colour: number,
+    from: number,
+    to: number,
+    a = alpha,
+  ): void => {
+    for (const r of rings) {
+      const pts: number[] = [];
+      for (let k = 0; k <= 12; k++) {
+        const ang = from + ((to - from) * k) / 12;
+        const q = L(r.fw, r.c + (r.h + grow) * Math.sin(ang), (r.w + grow) * Math.cos(ang));
+        pts.push(q.x, q.y);
+      }
+      g.poly(pts).fill({ color: colour, alpha: a });
+    }
+  };
+  const PROFILE: readonly (readonly [number, number, number, number])[] = [
+    // forward, centre height, half height, half width
+    [-1.5, 1.05, 0.26, 0.3],
+    [-1.3, 1.06, 0.38, 0.42],
+    [-0.9, 1.04, 0.48, 0.5],
+    [-0.4, 1.06, 0.55, 0.55],
+    [0.1, 1.18, 0.7, 0.6],
+    [0.45, 1.3, 0.85, 0.62],
+    [0.8, 1.28, 0.82, 0.6],
+    [1.1, 1.18, 0.72, 0.55],
+    [1.35, 1.12, 0.55, 0.47],
+  ];
+  const ringsBody: { fw: number; c: number; h: number; w: number }[] = [];
+  for (let i = 0; i < PROFILE.length - 1; i++) {
+    const [f0, c0, h0, w0] = PROFILE[i]!;
+    const [f1, c1, h1, w1] = PROFILE[i + 1]!;
+    for (let k = 0; k < 6; k++) {
+      const u = k / 6;
+      ringsBody.push({ fw: f0 + (f1 - f0) * u, c: c0 + (c1 - c0) * u, h: h0 + (h1 - h0) * u, w: w0 + (w1 - w0) * u });
+    }
+  }
+  const lastP = PROFILE[PROFILE.length - 1]!;
+  ringsBody.push({ fw: lastP[0], c: lastP[1], h: lastP[2], w: lastP[3] });
+  const FULL = Math.PI * 2;
+  lathe(ringsBody, 0.06, DARK, 0, FULL); // the outline
+  lathe(ringsBody, 0, FUR, 0, FULL);
+  lathe(ringsBody, -0.06, SHADE, Math.PI * 1.15, Math.PI * 1.85); // the belly in shadow
+  lathe(ringsBody, -0.16, GOLD, Math.PI * 0.3, Math.PI * 0.7); // light along the back
+  lathe(
+    ringsBody.filter((r) => r.fw > -0.1 && r.fw < 1.0),
+    -0.3,
     LIT,
+    Math.PI * 0.4,
+    Math.PI * 0.6,
     alpha * 0.85,
-  );
-  // The belly shade.
-  blob(
-    [
-      [-1.2, 0.7],
-      [0.2, 0.5],
-      [1.0, 0.55],
-      [0.6, 0.85],
-      [-0.5, 0.88],
-    ],
-    DARK,
-    alpha * 0.55,
-  );
-  // The red war-paint: three slanting slashes across the flank.
+  ); // the hump catches the most light
+  const widthAt = (fw: number): number => {
+    for (let i = 0; i < PROFILE.length - 1; i++) {
+      const [f0, , , w0] = PROFILE[i]!;
+      const [f1, , , w1] = PROFILE[i + 1]!;
+      if (fw >= f0 && fw <= f1) return w0 + ((w1 - w0) * (fw - f0)) / (f1 - f0);
+    }
+    return 0.4;
+  };
+  // The red war-paint and old scars on the flank nearer the camera, laid on the surface of the body.
   for (let i = 0; i < 3; i++) {
-    const x0 = -0.9 + i * 0.5;
+    const x0 = -0.8 + i * 0.45;
+    const sd = nearSide * widthAt(x0) * 0.97;
     rib(
       [
-        [x0, 1.52 - i * 0.02, 0.34],
-        [x0 + 0.18, 1.2, 0.34],
-        [x0 + 0.1, 0.92, 0.34],
+        [x0, 1.45, sd],
+        [x0 + 0.16, 1.15, sd],
+        [x0 + 0.08, 0.85, sd],
       ],
       [0.02, 0.12, 0.01],
       PAINT,
       alpha * 0.9,
     );
   }
-  // Matted fur streaks along the flank, and old war scars: pale healed gashes across the shoulder and ribs.
-  for (let i = 0; i < 12; i++) {
-    const x0 = -1.2 + i * 0.2;
-    const z0 = 0.8 + ((i * 7) % 5) * 0.14;
+  for (const [x0, z0] of [
+    [0.55, 1.75],
+    [0.35, 1.7],
+  ] as const) {
+    const sd = nearSide * widthAt(x0) * 0.95;
     rib(
       [
-        [x0, z0 + 0.3, 0.36],
-        [x0 + 0.14, z0 + 0.1, 0.36],
-        [x0 + 0.1, z0 - 0.12, 0.36],
+        [x0, z0, sd],
+        [x0 + 0.2, z0 - 0.3, sd],
+        [x0 + 0.38, z0 - 0.62, sd],
       ],
-      [0.03, 0.06, 0.01],
-      i % 3 === 0 ? LIT : DARK,
-      alpha * 0.7,
+      [0.025, 0.045, 0.01],
+      0x9a8460,
+      alpha * 0.8,
     );
   }
-  rib(
-    [
-      [0.55, 1.85, 0.36],
-      [0.75, 1.55, 0.36],
-      [0.95, 1.2, 0.36],
-    ],
-    [0.025, 0.045, 0.01],
-    0x9a8460,
-    alpha * 0.85,
-  );
-  rib(
-    [
-      [0.35, 1.8, 0.36],
-      [0.55, 1.5, 0.36],
-      [0.7, 1.15, 0.36],
-    ],
-    [0.025, 0.04, 0.01],
-    0x9a8460,
-    alpha * 0.8,
-  );
-  rib(
-    [
-      [-0.4, 1.3, 0.36],
-      [-0.2, 1.1, 0.36],
-    ],
-    [0.025, 0.01],
-    0x9a8460,
-    alpha * 0.7,
-  );
   // The shaggy mane: dark tufts over the hump and down the chest to the head.
   for (let i = 0; i < 9; i++) {
     const u = i / 8;
@@ -387,40 +394,36 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   const hz = 1.0 + headLow * 0.1 + toss * 0.7;
   const hf = 1.45 + (pawing ? coil * -0.1 : 0);
   const sway = running ? Math.sin(stride * 2 + 0.3) * 0.05 : pawing ? Math.sin(t * 7) * 0.03 : 0;
-  rib(
-    [
-      [1.1, 1.55],
-      [1.35, 1.3],
-      [hf + 0.2, hz + 0.25 + sway],
-    ],
-    [0.8, 0.75, 0.7],
-    FUR,
-    alpha,
-  ); // the neck
-  blob(
-    [
-      [hf - 0.1, hz + 0.55 + sway],
-      [hf + 0.35, hz + 0.6 + sway],
-      [hf + 0.75, hz + 0.25],
-      [hf + 0.8, hz - 0.1],
-      [hf + 0.4, hz - 0.35],
-      [hf - 0.1, hz - 0.2],
-    ],
-    SHADE,
-    alpha,
-  );
-  blob(
-    [
-      [hf - 0.05, hz + 0.5 + sway],
-      [hf + 0.35, hz + 0.54 + sway],
-      [hf + 0.68, hz + 0.22],
-      [hf + 0.72, hz - 0.06],
-      [hf + 0.38, hz - 0.28],
-      [hf - 0.04, hz - 0.12],
-    ],
-    FUR,
-    alpha,
-  );
+  // The head as a volume too: a thick neck sunk into the chest, a broad flat forehead and a deep, blunt muzzle, carried low.
+  const headRings: { fw: number; c: number; h: number; w: number }[] = [];
+  const HEAD: readonly (readonly [number, number, number, number])[] = [
+    [1.25, 1.25, 0.48, 0.42],
+    [hf - 0.05, hz + 0.2 + sway, 0.38, 0.38],
+    [hf + 0.25, hz + 0.16 + sway, 0.36, 0.34],
+    [hf + 0.52, hz - 0.02, 0.27, 0.27],
+    [hf + 0.7, hz - 0.12, 0.2, 0.22],
+  ];
+  for (let i = 0; i < HEAD.length - 1; i++) {
+    const [f0, c0, h0, w0] = HEAD[i]!;
+    const [f1, c1, h1, w1] = HEAD[i + 1]!;
+    for (let k = 0; k < 3; k++) {
+      const u = k / 3;
+      headRings.push({ fw: f0 + (f1 - f0) * u, c: c0 + (c1 - c0) * u, h: h0 + (h1 - h0) * u, w: w0 + (w1 - w0) * u });
+    }
+  }
+  const lastH = HEAD[HEAD.length - 1]!;
+  headRings.push({ fw: lastH[0], c: lastH[1], h: lastH[2], w: lastH[3] });
+  lathe(headRings, 0.05, DARK, 0, FULL);
+  lathe(headRings, 0, FUR, 0, FULL);
+  lathe(headRings, -0.05, SHADE, Math.PI * 1.2, Math.PI * 1.8);
+  lathe(headRings.slice(2, 9), -0.12, GOLD, Math.PI * 0.35, Math.PI * 0.65, alpha * 0.8);
+  // The broad dark nose with its nostrils.
+  const nose = L(hf + 0.8, hz - 0.14, 0);
+  g.ellipse(nose.x, nose.y, 0.2 * Z, 0.13 * Z).fill({ color: 0x120a05, alpha });
+  for (const sd of [-1, 1]) {
+    const n = L(hf + 0.82, hz - 0.12, sd * 0.09);
+    g.circle(n.x, n.y, 0.035 * Z).fill({ color: 0x000000, alpha });
+  }
   rib(
     [
       [hf + 0.1, hz + 0.5, 0],
@@ -478,7 +481,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   }
   // The eyes: narrowed, glaring red slits under a heavy brow, with a soft red glow just round them (not the whole face), looking down the line of the charge.
   for (const sd of [-1, 1]) {
-    const eye = L(hf + 0.5, hz + 0.3, sd * 0.38);
+    const eye = L(hf + 0.45, hz + 0.22, sd * 0.33);
     const glow = 0.5 + 0.2 * Math.sin(t * 5);
     g.circle(eye.x, eye.y, 0.13 * Z).fill({ color: 0xff2a10, alpha: 0.18 * alpha * (pawing || running ? 1.3 : 1) });
     g.circle(eye.x, eye.y, 0.085 * Z).fill({ color: 0xff2a10, alpha: 0.3 * alpha * glow });
@@ -505,8 +508,6 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       .lineTo(eye.x + 0.09 * Z, eye.y - 0.02 * Z)
       .stroke({ width: 0.05 * Z, color: 0x0c0603, alpha, cap: 'round' });
   }
-  const nose = L(hf + 0.78, hz - 0.08, nearSide * 0.2);
-  g.circle(nose.x, nose.y, 0.035 * Z).fill({ color: 0x1a120a, alpha });
   if (pawing) {
     for (let i = 0; i < 4; i++) {
       const s = (t * 1.6 + i / 4) % 1;
