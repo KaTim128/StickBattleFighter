@@ -95,7 +95,6 @@ import {
 } from '../../combat/combatant';
 import { dodgeDirection, type IncomingShot } from '../../combat/dodge-direction';
 import type { CombatEvent } from '../../combat/events';
-import { onWeakPoint, weakPointAngle } from '../../combat/weak-point';
 import { toBoxFrame } from '../../core/oriented-rect';
 import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
 import { SHARD_BLADE_MOVESET } from '../../data/abilities/shard-blade';
@@ -2024,6 +2023,7 @@ export class FightArenaScene implements ArenaScene {
       f.witherS = f.combatant.isKo ? 0 : Math.max(0, f.witherS - stepS);
       if (f.witherS <= 0) f.witherFactor = 1;
       if (f.caster) f.caster.recoveryScale = f.witherS > 0 ? f.witherFactor : 1;
+      f.combatant.dodgeRate = f.buff?.dodgeFactor ?? 1;
       if (f.caster) f.caster.frozen = f.combatant.lockedOut; // Blinding Light: cooldowns and the ultimate meter stand still
       // Vesper's bat kit follows the buff, however it ends (time, a blow, a KO).
       f.caster?.setBat(!!f.buff?.batForm && !f.combatant.isKo);
@@ -4256,7 +4256,7 @@ export class FightArenaScene implements ArenaScene {
     if (this.climbing) f.hop.floorM = this.climbing.floorFor(f);
     const air = f.airborne;
     // Nerve Lock (Dr. Puncture): a tap or heavy attack never gets going; this covers the player, the AI and minions alike.
-    if (!c.canAct || c.strikesSealedLeftS > 0) f.combo.interrupt();
+    if (!c.canAct || c.strikesSealedLeftS > 0 || c.netted) f.combo.interrupt();
     if (f.notice) {
       f.notice.leftS -= stepS;
       if (f.notice.leftS <= 0) f.notice = null;
@@ -4289,7 +4289,7 @@ export class FightArenaScene implements ArenaScene {
     } else if (c.state === 'dodging') {
       // Fast off the mark, easing to a stop: speed falls linearly over the dodge, averaging
       // dodgeSpeedMps, so every dodge covers the same distance and ends without a slide.
-      const speed = DEFENCE.dodgeSpeedMps * 2 * (1 - c.dodgeProgress);
+      const speed = DEFENCE.dodgeSpeedMps * c.dodgeRate * 2 * (1 - c.dodgeProgress);
       next = { x: f.dodgeDir.x * speed, y: f.dodgeDir.y * speed };
     } else if (!c.canAct) {
       // Stunned, knocked down or KO: slide to a stop (further while flying from a heavy blow).
@@ -4495,50 +4495,6 @@ export class FightArenaScene implements ArenaScene {
    * `dir` scales the knockback velocity (melee uses facing plus a little sideways).
    * Returns true if the hit connected (anything but a dodge or an ignored hit).
    */
-  /** The lit side of an X-Ray Precision in progress, or null when this fighter has none. */
-  private weakAngleOf(f: FighterEntity): number | null {
-    const buff = f.buff;
-    return buff?.xray ? weakPointAngle(buff.durationS - buff.leftS, buff.xray.shiftS) : null;
-  }
-
-  /** X-Ray Precision on screen: whoever it is used against shows its skeleton, and the lit side is marked on the floor and the body. */
-  private drawXray(f: FighterEntity, at: { x: number; y: number }, hidden: boolean): void {
-    const by = f.combatant.isKo || hidden ? undefined : this.fighters.find((o) => o.buff?.xray && o.team !== f.team);
-    const buff = by?.buff;
-    // It fades in as it starts and out as it ends.
-    const strength = buff ? Math.max(0, Math.min(1, (buff.durationS - buff.leftS) / 0.35, buff.leftS / 0.5)) : 0;
-    if (f.view) f.view.xray = strength;
-    if (!by || !buff?.xray || strength <= 0 || !this.overlay) {
-      if (f.weakMark) f.weakMark.visible = false;
-      return;
-    }
-    if (!f.weakMark) {
-      f.weakMark = new Graphics();
-      this.overlay.addChild(f.weakMark);
-    }
-    const g = f.weakMark.clear();
-    f.weakMark.visible = true;
-    const angle = this.weakAngleOf(by)!;
-    const arc = buff.xray.arcRad;
-    const point = (a: number, r: number, z = 0) => {
-      const o = iso(Math.cos(a) * r, Math.sin(a) * r, z);
-      return { x: at.x + o.x, y: at.y + o.y };
-    };
-    const beat = 0.5 + 0.5 * Math.sin(this.simTimeS * 8);
-    // The arc on the floor: stand inside it to strike the point.
-    const first = point(angle - arc, 0.75);
-    g.moveTo(first.x, first.y);
-    for (let i = 1; i <= 8; i++) {
-      const p = point(angle - arc + (arc * 2 * i) / 8, 0.75);
-      g.lineTo(p.x, p.y);
-    }
-    g.stroke({ width: 0.09, color: 0xffd34d, alpha: (0.55 + 0.35 * beat) * strength, cap: 'round' });
-    const mark = point(angle, 0.3, headTop(f) * 0.6);
-    g.circle(mark.x, mark.y, 0.2 + 0.05 * beat).fill({ color: 0xff5a36, alpha: 0.28 * strength });
-    g.circle(mark.x, mark.y, 0.09).fill({ color: 0xfff1b0, alpha: 0.95 * strength });
-    g.circle(mark.x, mark.y, 0.16).stroke({ width: 0.03, color: 0xffd34d, alpha: strength });
-  }
-
   private applyStrike(
     attacker: FighterEntity,
     target: FighterEntity,
@@ -4634,17 +4590,11 @@ export class FightArenaScene implements ArenaScene {
     const hpBefore = target.combatant.hp;
     const wasDown = target.combatant.state === 'knockdown';
     const alreadyDown = target.combatant.state === 'knockdown' || target.combatant.state === 'gettingUp'; // before this blow can knock him down
-    // X-Ray Precision: a tap that reaches the body from the lit side strikes the weak point.
-    const xray = s.melee && !s.heavy ? attacker.buff?.xray : undefined;
-    const weakBonus =
-      xray && onWeakPoint(attacker.x - target.x, attacker.y - target.y, this.weakAngleOf(attacker)!, xray.arcRad)
-        ? xray.bonus
-        : 0;
     const result = target.combatant.receive(
       {
         baseDamage:
           s.damage *
-          (1 + weakBonus) *
+          (s.heavy && s.melee ? (attacker.buff?.heavyDamageFactor ?? 1) : 1) *
           markFactor *
           (this.match && !this.teams ? this.overtimeFactor() : 1) *
           (attacker.buff?.outgoingDamageFactor ?? 1),
@@ -4691,7 +4641,6 @@ export class FightArenaScene implements ArenaScene {
       this.acidCone(target, spit);
     }
     if (result.outcome === 'ignored') return false;
-    if (weakBonus > 0 && target.combatant.hp < hpBefore) target.notice = { text: 'WEAK POINT!', leftS: 0.7 };
     // Mechanical Upgrade: his shoulder launchers took a share of that blow (they wear down; he is given the share back).
     if (!target.combatant.isKo && this.abilities) {
       const shared = this.abilities.world.launcherShare(target.name, hpBefore - target.combatant.hp);
@@ -7298,7 +7247,6 @@ export class FightArenaScene implements ArenaScene {
     if (vanished && unseen) f.vanishAlpha = 0; // never a fading ghost for a viewer who must not see him
     if (f.vanishAlpha < 0.995) f.view.root.alpha = Math.min(f.view.root.alpha, f.vanishAlpha);
     this.drawVanishRing(f, at, vanished && !!this.match?.spectate);
-    this.drawXray(f, at, unseen);
     // The tag over the bar: the stat Lucky Hat raised, or the seal on his abilities and its time left.
     const sealed = f.caster?.locked;
     f.bars?.setTag(

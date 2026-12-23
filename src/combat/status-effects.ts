@@ -26,6 +26,7 @@ export type StatusId =
   | 'slow'
   | 'aging'
   | 'trap'
+  | 'net'
   | 'bind'
   | 'numb'
   | 'nervelock';
@@ -100,6 +101,8 @@ export const STATUS_DEFS: Record<StatusId, StatusDef> = {
   aging: { stacking: 'strongest', tickIntervalS: 0.5 },
   // Prismor's Crystal Prison: the legs held in crystal for an exact time (nothing refreshes it or cuts it short but the end).
   trap: { stacking: 'strongest', tickIntervalS: 0 },
+  // Kahrok's net, on top of the trap: no guard and no tap or heavy attacks either, but every ability stays open.
+  net: { stacking: 'strongest', tickIntervalS: 0 },
   // Ink Serpent: bound. No abilities, attacks, jumps or dodges, but walking is free. Its own timer, so nothing renews it early.
   bind: { stacking: 'strongest', tickIntervalS: 0 },
   numb: { stacking: 'stack', maxStacks: NUMB.maxStacks, tickIntervalS: 0 },

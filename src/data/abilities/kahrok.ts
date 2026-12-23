@@ -61,7 +61,7 @@ const huntersNet: AbilityDef = {
   name: "Hunter's Net",
   label: 'NET',
   description:
-    'Hurls a weighted rope net at the nearest opponent within {delivery.rangeM|metres}. For a moment it only opens: an opponent that jumps, leaps or is launched in that moment is missed. One that stays on the ground is caught, and the net holds both legs for {delivery.holdS|secs}: no walking, jumping, dodging or movement abilities, but other abilities still work and the opponent can still be hurt.',
+    'Hurls a weighted rope net at the nearest opponent within {delivery.rangeM|metres}. For a moment it only opens: an opponent that jumps, leaps or is launched in that moment is missed. One that stays on the ground is caught, and the net holds it for {delivery.holdS|secs}: no walking, running, jumping, dodging, guarding or normal attacks. Abilities and the ultimate still work, though the net keeps the opponent where it is.',
   icon: 'hunters-net',
   slot: 'a2',
   staminaCost: 28,

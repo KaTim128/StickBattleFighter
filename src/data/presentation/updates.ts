@@ -15,6 +15,23 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-puncture-agile',
+    date: '22/12/2026',
+    title: 'Dr. Puncture: always on the move',
+    items: [
+      'Nerve Pin, Dead Arm and Nerve Lock now dart in; Critical Point flickers round the target and stuns with its last blow.',
+      'New ultimate, Adrenaline Point: faster dodges and harder heavy attacks for a while.',
+    ],
+  },
+  {
+    id: '2026-12-22-hunters-net',
+    date: '22/12/2026',
+    title: "Hunter's Net",
+    items: [
+      'A netted fighter can no longer guard or make normal attacks, and can now use every ability and the ultimate.',
+    ],
+  },
+  {
     id: '2026-12-22-bison-coat',
     date: '22/12/2026',
     title: 'Ancient Bison: a shaggier beast',

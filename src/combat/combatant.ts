@@ -228,6 +228,8 @@ export class Combatant {
   private dodgeCooldownS = 0;
   /** Dodges in the current chain (0 when rested) and time since the last one. */
   private dodgeChain = 0;
+  /** How much faster dodges go and come back right now (a buff); set by the fight each step. */
+  dodgeRate = 1;
   private lastDodgeCooldownS = 1;
   /** Seconds the dodge has been ready (off cooldown) since the last one. */
   private sinceDodgeReadyS = Number.POSITIVE_INFINITY;
@@ -309,7 +311,7 @@ export class Combatant {
 
   /** Raise or lower the guard (ignored while unable to act). */
   setGuard(want: boolean): void {
-    if (want && !this.guardUp && this.canAct) {
+    if (want && !this.guardUp && this.canAct && !this.netted) {
       this.guardUp = true;
       this.guardAgeS = 0;
     } else if (!want || !this.canAct) {
@@ -357,7 +359,9 @@ export class Combatant {
 
   /** Full cooldown after starting a dodge (its own duration plus the weight-based wait). */
   get dodgeCooldownTotalS(): number {
-    return DEFENCE.dodgeDurationS + dodgeCooldownFor(this.stats.massKg ?? 70) / (this.stats.avoid ?? 1);
+    return (
+      (DEFENCE.dodgeDurationS + dodgeCooldownFor(this.stats.massKg ?? 70) / (this.stats.avoid ?? 1)) / this.dodgeRate
+    );
   }
 
   /** Seconds until the next dodge is allowed (HUD). */
@@ -873,9 +877,22 @@ export class Combatant {
 
   /** Resonance Break: no abilities for `seconds`. */
   /** Crystal Prison: both legs held in crystal for exactly `seconds` (0 frees them). No walking, jumping, dodging or flying; damage still lands. */
-  trapLegs(seconds: number): void {
-    if (seconds <= 0 || this.koAgeS >= 0) this.status.clear('trap');
-    else this.status.apply('trap', seconds);
+  trapLegs(seconds: number, netted = false): void {
+    if (seconds <= 0 || this.koAgeS >= 0) {
+      this.status.clear('trap');
+      this.status.clear('net');
+      return;
+    }
+    this.status.apply('trap', seconds);
+    if (netted) {
+      this.status.apply('net', seconds);
+      this.guardUp = false;
+    }
+  }
+
+  /** Caught in Kahrok's net: held, unable to guard or make normal attacks, free to use abilities. */
+  get netted(): boolean {
+    return this.status.has('net');
   }
 
   /** Ink Serpent: wrapped for exactly `seconds` (0 frees). Abilities, attacks, jumps and dodges are refused; walking is not. */

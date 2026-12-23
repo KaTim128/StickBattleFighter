@@ -284,6 +284,7 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.stabs': s('Number of strikes', 1, 30, 1),
     'delivery.stabIntervalS': s('Seconds between strikes', 0.02, 2, 0.02),
     'delivery.finalFactor': s('Last strike damage (multiplier)', 0.5, 10, 0.1),
+    'delivery.finalStunS': s('Stun from the last strike (s)', 0, 5, 0.1),
     'delivery.approachSpeedMps': s('Rush speed (m/s)', 1, 100, 1),
   },
   attackDrone: {
@@ -347,6 +348,8 @@ export const MECHANIC_SPECIFIC: Readonly<Record<string, Readonly<Record<string, 
     speedFactor: s('Speed while it lasts (multiplier)', 0.1, 3, 0.05),
     damageTakenFactor: s('Damage taken while it lasts (multiplier)', 0.05, 3, 0.05),
     outgoingDamageFactor: s('Damage dealt while it lasts (multiplier)', 0.1, 5, 0.05),
+    dodgeFactor: s('Dodge speed and recharge (multiplier)', 0.5, 3, 0.05),
+    heavyDamageFactor: s('Heavy attack damage (multiplier)', 0.1, 5, 0.05),
   },
   summon: {
     count: s('Summoned each time', 1, 20, 1),

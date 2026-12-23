@@ -444,7 +444,7 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.3,
   },
-  xrayPrecision: {
+  adrenalinePoint: {
     windup: {
       lean: deg(-12),
       head: deg(6),

@@ -58,7 +58,8 @@ describe('touch attacks register only on contact (owner, 21/12/2026)', () => {
     close.intents.pressAbility('a2');
     close.run(1);
     expect(close.lost()).toBeGreaterThan(0);
-    const away = await setup('puncture', 1.6);
+    // He now darts up to 2 m before jabbing (owner, 22/12/2026), so the miss is measured from beyond the dart and the needle together.
+    const away = await setup('puncture', 4);
     away.intents.pressAbility('a2');
     away.run(1);
     expect(away.lost()).toBe(0);

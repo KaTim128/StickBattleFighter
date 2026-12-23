@@ -165,7 +165,7 @@ export interface AbilityHost {
   /** Mirror Act: the caster becomes a copy of its nearest opponent (see the scene); false if there is nobody to copy. Optional. */
   mirror?(casterId: string, spec: MirrorDelivery): boolean;
   /** Hold a fighter's legs in crystal for `seconds` (0 frees them): no walking, jumping, dodging or flying, and a flier is dragged down. Optional. */
-  trap?(targetId: string, seconds: number): void;
+  trap?(targetId: string, seconds: number, netted?: boolean): void;
   /** A gentle current: add this velocity to a fighter's own movement for this step only (Ink Cyclone; they can still walk or dodge out). Optional. */
   nudge?(targetId: string, velocity: Vec2): void;
   /** What Crystal Prison needs to know about a fighter: its height off the floor, whether it flies, and how long its legs are still held. Optional. */
@@ -4892,6 +4892,7 @@ export class AbilityWorld {
       const payload = last
         ? {
             ...a.def.payload,
+            ...(d.finalStunS ? { paralyseS: d.finalStunS } : {}),
             damage: Math.round(a.def.payload.damage * d.finalFactor!),
             knockbackMps: a.def.payload.knockbackMps * d.finalFactor!,
           }
@@ -5420,7 +5421,7 @@ export class AbilityWorld {
           continue;
         }
         pr.phase = 'held';
-        host.trap?.(pr.targetId, d.holdS);
+        host.trap?.(pr.targetId, d.holdS, d.style === 'net');
         host.emit({
           kind: 'impact',
           ability: pr.def.id,

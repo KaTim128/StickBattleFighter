@@ -2713,3 +2713,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: owner brief section 13.
 - Decision: a 16 by 16 m arena with no props; `look.cage` swaps the outer walls for `src/rendering/cage-view.ts` (static shapes: hall, lamps, pipes, spectators, chain-link sides, the near two far fainter) and makes the camera frame the whole cage, except during a Punch Clash. Offered solo and online; starts mirrored, 12 m apart. Protocol 97.
 - Trade-off: the fixed whole-cage view makes fighters small on a phone.
+
+## TD-364: Dr. Puncture stays mobile; the net gets its own status (22/12/2026) — ACCEPTED
+
+- Context: owner, 22/12/2026.
+- Decision: Nerve Pin, Dead Arm and Nerve Lock are short dashes ending in one strike; Critical Point is an `assault` with `zigzag` and a new `finalStunS`, and can now be dodged. X-Ray Precision (TD-361) is replaced by Adrenaline Point, a buff with new `dodgeFactor` and `heavyDamageFactor` fields. `retiredDescriptions` hides saved admin texts written for the old behaviour without editing published data. Dodge skill 1.25, speed 6.1 m/s. Hunter's Net adds a `net` status over `trap`: no guard or normal attacks, every ability allowed, the body stays pinned (a travelling ability is cast in place). Crystals and vines are unchanged. Protocol 98.

@@ -52,7 +52,7 @@ export const ULTIMATE_POWER = {
   exBoyfriend: 1.3,
   oceansWrath: 1.3,
   // Critical Intervention 1.3: a 2.4 s run of seven exact jabs and a floor-ing thrust (about 190 damage) that needs him to close in; any hit that interrupts him ends it.
-  xrayPrecision: 1.3,
+  adrenalinePoint: 1.3,
   callOfTheAncients: 1.2,
 } as const;
 

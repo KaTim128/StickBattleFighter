@@ -762,6 +762,8 @@ export interface AssaultDelivery {
   readonly stabSfx?: readonly string[];
   /** The last stab's damage and knockback are this many times the others' (a finishing slash). Default 1. */
   readonly finalFactor?: number;
+  /** The last stab also stuns for this long (Critical Point). */
+  readonly finalStunS?: number;
   /**
    * Voltage Rush (Voltar): before every blow he streaks to a different spot `radiusM` round the target (leaving an afterimage that lasts
    * `lifeS`), so the blows come from different directions.
@@ -1219,8 +1221,10 @@ export interface BuffDelivery {
    * +10 %, owner spec 5.5). It ends with the buff and never changes its timer.
    */
   readonly outgoingDamageFactor?: number;
-  /** X-Ray Precision: tap attacks from the side of the lit weak point do `1 + bonus` times the damage; the point moves every `shiftS`. */
-  readonly xray?: { readonly bonus: number; readonly arcRad: number; readonly shiftS: number };
+  /** Dodges cover ground and come back this many times faster while it lasts (1.3 = 30% faster). */
+  readonly dodgeFactor?: number;
+  /** Multiplies the damage of heavy attacks while it lasts. */
+  readonly heavyDamageFactor?: number;
   /** Multiplies the damage of the caster's abilities while it lasts (Death's Dominion). */
   readonly abilityDamageFactor?: number;
   /**
@@ -1970,6 +1974,8 @@ export interface AbilityDef {
   readonly icon?: string;
   /** Size of its touch button as a multiple of the usual size (admin, 13/12/2026); absent = 1. */
   readonly buttonScale?: number;
+  /** Saved description texts written for how this ability used to work: they are ignored, so the built-in text shows. */
+  readonly retiredDescriptions?: readonly string[];
   /** Saved admin values under these paths belonged to the ability this one replaced, and are ignored. */
   readonly retiredFields?: readonly string[];
   readonly slot: AbilitySlot;

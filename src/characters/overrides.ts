@@ -205,6 +205,7 @@ export function kitWithOverrides(
     for (const [path, v] of Object.entries(fields)) {
       if (typeof v === 'string') {
         // only the name, the short label and the description are text; a description is plain words (no {slots}, those belong to the built-in text)
+        if (path === 'description' && out[slot]!.retiredDescriptions?.includes(v)) continue;
         if (path in ABILITY_TEXT_FIELDS) setPath(def, path, path === 'description' ? v.replace(/[{}]/g, '') : v);
         continue;
       }

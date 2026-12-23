@@ -155,7 +155,7 @@ export class SceneAbilities implements AbilityHost {
     // Ink Serpent: wrapped, so no abilities at all (walking is still free).
     if (c.bound) return 'bound';
     // Crystal Prison: legs held in crystal, so no ability that moves the body.
-    if (c.trapped && MOVEMENT_DELIVERIES.has(caster.def(slot).delivery.type)) return 'trapped';
+    if (c.trapped && !c.netted && MOVEMENT_DELIVERIES.has(caster.def(slot).delivery.type)) return 'trapped';
     // Human Sickle Beyblade: the ultimate button again while it spins winds it down (it is the designated ending action).
     if (slot === 'ult' && this.world.endWhirl(f.name)) return null;
     // The finisher (Voltar's Lightning Execution): the ultimate button again while Overdrive still runs. It ends Overdrive and costs nothing.
@@ -934,13 +934,15 @@ export class SceneAbilities implements AbilityHost {
     f.combo.resetMoveset();
   }
 
-  trap(targetId: string, seconds: number): void {
+  trap(targetId: string, seconds: number, netted = false): void {
     const f = this.byName(targetId);
     if (!f) return;
-    f.combatant.trapLegs(seconds);
+    f.combatant.trapLegs(seconds, netted);
     if (seconds > 0) {
       // Held where it stands: whatever it was doing with its legs stops (a charge, a dash, a leap).
-      this.world.cancel(f.name, this);
+      // The net only holds: an ability being used goes on, unless it is one that travels.
+      const cast = f.caster?.cast;
+      if (!netted || (cast && MOVEMENT_DELIVERIES.has(cast.def.delivery.type))) this.world.cancel(f.name, this);
       f.combo.interrupt();
     }
   }

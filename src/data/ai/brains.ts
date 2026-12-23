@@ -566,20 +566,20 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   // lands the undodgeable Critical Point; the ultimate is used when the target is hurt and close.
   'puncture-ai': {
     style:
-      'Precision poker: pins the legs, numbs the arm, scrambles the steering, then one exact thrust that cannot be dodged; closes in for a run of jabs when the target is hurt.',
+      'Darting precision fighter: flicks in and out, dodges often, slows and numbs, then flickers round with Critical Point; takes Adrenaline Point when a fight is on.',
     preferredRangeM: [1.2, 4],
     movement: 'direct',
     meleeBias: 0.65,
     heavyBias: 0.2,
     defence: 'dodge',
     retreatBelowHp: 0,
-    hitAndRunS: 0,
+    hitAndRunS: 0.5,
     tactics: {
-      a1: { role: 'poke', minM: 2.5, maxM: 10, weight: 1.5 },
-      a2: { role: 'burst', minM: 0, maxM: 1.9, weight: 1.4 },
-      a3: { role: 'control', minM: 0, maxM: 2, weight: 1.3 },
-      a4: { role: 'burst', minM: 0, maxM: 2.1, weight: 1.6 },
-      ult: { role: 'gapClose', minM: 0, maxM: 6, weight: 1.2, when: { targetHpBelow: 0.7 } },
+      a1: { role: 'gapClose', minM: 1, maxM: 3.5, weight: 1.5 },
+      a2: { role: 'burst', minM: 0, maxM: 2.6, weight: 1.4 },
+      a3: { role: 'control', minM: 0, maxM: 2.5, weight: 1.3 },
+      a4: { role: 'burst', minM: 0, maxM: 3.5, weight: 1.6 },
+      ult: { role: 'buff', minM: 0, maxM: 6, weight: 1.2 },
     },
     combos: [
       ['a1', 'a4'],

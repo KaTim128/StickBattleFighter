@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 22/12/2026: Dr. Puncture agility and the net (TD-364)
+- Done: see TD-364. Owner's Public Save 48c7294 merged.
+- Open: the owner also described a "Nerve Strike" (sidestep, then the target may strike itself); not built until they say which ability it replaces.
+- Not checked: the new moves by eye, balance, real phones, two devices online.
+
 ## 22/12/2026: CI and deploy status
 - 8206281: Pages and Worker deploys succeeded, `/api/version` shows protocol 97. CI: the unit job was cancelled at its 15-minute limit (limit raised to 30); desktop e2e `countdown-timing` fails on the CI runner (gaps off by about 2 s) and passes in this cloud container (22/12/2026); not changed.
 

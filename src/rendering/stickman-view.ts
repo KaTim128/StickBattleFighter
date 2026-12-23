@@ -136,12 +136,9 @@ export class StickmanView {
    */
   aura: { colour: number; strength: number; fury?: number; outline?: boolean } | null = null;
   private readonly auraGlow = new Graphics();
-  /** X-Ray Precision (0..1): the body darkens to a silhouette and its bones show through, following every pose. */
-  xray = 0;
   /** A katana wearer at rest: the sword is in its sheath. */
   sheathed = false;
   private sheathAt: { mouth: { x: number; y: number }; ease: number } | null = null;
-  private readonly xrayBones = new Graphics();
   private auraT = 0;
   private readonly body = new Graphics();
   private readonly figure = new Container();
@@ -331,7 +328,6 @@ export class StickmanView {
       this.fire,
       this.fireCore,
       this.status,
-      this.xrayBones,
       this.slashLayer,
       this.burnMask,
     );
@@ -790,7 +786,6 @@ export class StickmanView {
     this.drawStatus(s, t);
     if (this.legTrap > 0.01) this.drawLegTrap(s, this.legTrap);
     if ((this.held || this.castItem) && !this.handEmpty && flame < 0.01) this.drawHeld(g, s, o);
-    this.drawXrayBones(s);
     this.drawSlash(s, this.slashClockS);
     // Necro's violet magic belongs to the staff: other casters show their power through their VFX.
     if (this.magic > 0 && this.held === 'staff') this.drawMagic(s);
@@ -841,59 +836,6 @@ export class StickmanView {
    * fist are recorded every frame; the ribbon between them follows the arm and fades in a fraction of a second.
    * Each slash is its own streak, and the last is wider, longer-lived and edged brighter.
    */
-  private drawXrayBones(s: ReturnType<typeof solveSkeleton>): void {
-    const g = wipe(this.xrayBones);
-    const k = this.xray;
-    if (k <= 0.01) return;
-    const limbs = [s.armBack, s.legBack, s.legFront, s.armFront];
-    const spine = [s.pelvis, s.chest, s.neck];
-    const path = (points: readonly { x: number; y: number }[], width: number, color: number, alpha: number) => {
-      g.moveTo(points[0]!.x, points[0]!.y);
-      for (let i = 1; i < points.length; i++) g.lineTo(points[i]!.x, points[i]!.y);
-      g.stroke({ width, color, alpha: alpha * k, cap: 'round', join: 'round' });
-    };
-    // A coloured rim, the dark silhouette inside it, then the bones.
-    for (const [width, color, alpha] of [
-      [0.2, 0x36e0ff, 0.35],
-      [0.15, 0x061626, 0.88],
-    ] as const) {
-      for (const limb of limbs) path(limb, width, color, alpha);
-      path(spine, width * 1.9, color, alpha);
-      g.circle(s.head.x, s.head.y, 0.14 + width / 4).fill({ color, alpha: alpha * k });
-    }
-    for (const limb of limbs) {
-      path(limb, 0.035, 0xe8fbff, 0.95);
-      for (const joint of limb) g.circle(joint.x, joint.y, 0.035).fill({ color: 0xffffff, alpha: k });
-    }
-    path(spine, 0.04, 0xe8fbff, 0.95);
-    // Ribs and pelvis.
-    const up = { x: s.neck.x - s.pelvis.x, y: s.neck.y - s.pelvis.y };
-    const len = Math.hypot(up.x, up.y) || 1;
-    const side = { x: -up.y / len, y: up.x / len };
-    for (const [t, half] of [
-      [0.5, 0.1],
-      [0.64, 0.12],
-      [0.78, 0.11],
-      [0.06, 0.09],
-    ] as const) {
-      const c = { x: s.pelvis.x + up.x * t, y: s.pelvis.y + up.y * t };
-      path(
-        [
-          { x: c.x - side.x * half, y: c.y - side.y * half },
-          { x: c.x + side.x * half, y: c.y + side.y * half },
-        ],
-        0.025,
-        0xe8fbff,
-        0.9,
-      );
-    }
-    // The skull: cranium, eye sockets and jaw.
-    g.circle(s.head.x, s.head.y, 0.11).fill({ color: 0xe8fbff, alpha: 0.92 * k });
-    g.circle(s.head.x - 0.042, s.head.y - 0.005, 0.028).fill({ color: 0x061626, alpha: k });
-    g.circle(s.head.x + 0.042, s.head.y - 0.005, 0.028).fill({ color: 0x061626, alpha: k });
-    g.rect(s.head.x - 0.05, s.head.y + 0.065, 0.1, 0.045).fill({ color: 0xe8fbff, alpha: 0.9 * k });
-  }
-
   private drawSlash(s: ReturnType<typeof solveSkeleton>, t: number): void {
     const g = wipe(this.slashLayer);
     if (this.jar > 0.01) this.drawJar(g, s);

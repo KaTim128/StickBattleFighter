@@ -97,8 +97,6 @@ export class FighterEntity {
   vanishAlpha = 1;
   /** A spectator's floor ring for a vanished fighter (drawn by the scene; null until first needed). */
   vanishRing: Graphics | null = null;
-  /** X-Ray Precision: the lit weak point drawn on this fighter. */
-  weakMark: Graphics | null = null;
   /** A drawn sword stays out this long after its last use before it goes back in its sheath. */
   drawnS = 0;
   /** Mirror Act: this body is Magix wearing the opponent's shape; `original` is the magician it returns to. */
@@ -422,8 +420,6 @@ export class FighterEntity {
   detach(): void {
     this.vanishRing?.destroy();
     this.vanishRing = null;
-    this.weakMark?.destroy();
-    this.weakMark = null;
     this.view?.destroy();
     this.bars?.destroy();
     this.view = null;
