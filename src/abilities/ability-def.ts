@@ -765,6 +765,11 @@ export interface AssaultDelivery {
   /** The last stab also stuns for this long (Critical Point). */
   readonly finalStunS?: number;
   /**
+   * Critical Point's illusion (TD-374): a blow that lands leaves the target seeing four of him, a quarter turn apart `radiusM` from where it stood, for
+   * `durationS`. The ability's button then swaps him with one of the false ones, at most once every `swapCdS`.
+   */
+  readonly illusion?: { readonly durationS: number; readonly radiusM: number; readonly swapCdS: number };
+  /**
    * Voltage Rush (Voltar): before every blow he streaks to a different spot `radiusM` round the target (leaving an afterimage that lasts
    * `lifeS`), so the blows come from different directions.
    */

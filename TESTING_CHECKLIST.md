@@ -1257,3 +1257,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Knock down a fighter who is carrying an object: it lands beside them, not inside anyone. Automated: `solid-penetration.test.ts`.
 - [ ] Dr. Pulse (owner 23/12/2026): the name shows everywhere; Needle Fan is on button 3, Nerve Lock can be swapped in.
 - [ ] Countdown on a slow phone (TD-373): 3, 2, 1, FIGHT about a second apart, none skipped.
+- [ ] Critical Point illusion (TD-374): the injected player sees four Dr. Pulses; fakes vanish when struck and hurt nobody; SWAP on a second press; others see one. Check on a phone and with two devices online.

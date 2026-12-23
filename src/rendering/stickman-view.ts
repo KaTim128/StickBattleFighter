@@ -117,6 +117,56 @@ export function spinWidth(angle: number): number {
   return c < 0 ? -w : w;
 }
 
+/** The presentation fields a mirrored figure copies (`mirrorFrom`). */
+const MIRRORED = [
+  'turn',
+  'shoulderSpread',
+  'heldSwing',
+  'gunMg',
+  'gunMgDir',
+  'gunKind',
+  'gunOne',
+  'gunAim',
+  'sickleOut',
+  'chainShown',
+  'chainWrap',
+  'bowDraw',
+  'stunned',
+  'bound',
+  'jar',
+  'grenade',
+  'batForm',
+  'floorM',
+  'blobShadow',
+  'wingSpread',
+  'plating',
+  'upgrade',
+  'weapon',
+  'crystalArmour',
+  'fireFists',
+  'volt',
+  'legTrap',
+  'legTrapVines',
+  'legTrapNet',
+  'spearForm',
+  'castItem',
+  'handEmpty',
+  'castCharge',
+  'weaponStrike',
+  'shout',
+  'focus',
+  'spinAngle',
+  'wingFlap',
+  'eyeGlow',
+  'motion',
+  'sheathed',
+  'guard',
+  'shieldFlare',
+  'aura',
+  'rage',
+  'dark',
+] as const satisfies readonly (keyof StickmanView)[];
+
 export class StickmanView {
   private last: {
     s: ReturnType<typeof solveSkeleton>;
@@ -452,6 +502,13 @@ export class StickmanView {
   }
 
   /** How long one straight arm is in the rig's own metres (shoulder to hand). */
+  /** Take on everything that decides how `source` looks this frame (the false images of an illusion mirror the real figure). */
+  mirrorFrom(source: StickmanView): void {
+    const to = this as unknown as Record<string, unknown>;
+    for (const key of MIRRORED) to[key] = source[key];
+    this.root.alpha = source.root.alpha;
+  }
+
   get armReachM(): number {
     return this.bones.upperArm + this.bones.foreArm;
   }

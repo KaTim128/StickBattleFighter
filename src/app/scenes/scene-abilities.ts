@@ -21,6 +21,7 @@ import {
 } from '../../abilities/ability-world';
 import type { FloorShape } from '../../abilities/beast-arrival';
 import { berserkOf } from '../../abilities/berserk';
+import { parseImageId } from '../../abilities/illusion';
 import type { FallFacing } from '../../combat/combatant';
 import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
 import { INK_SPEAR_MOVESET } from '../../data/abilities/ink-spear';
@@ -170,6 +171,13 @@ export class SceneAbilities implements AbilityHost {
       if (Math.hypot(at.x - f.x, at.y - f.y) > 0.05) f.faceToward(at.x - f.x, at.y - f.y);
       this.emit({ kind: 'cast', ability: finisher.id, vfx: finisher.vfx, sfx: finisher.sfx.cast, x: f.x, y: f.y });
       return null;
+    }
+    // Critical Point's button again while its illusion stands: swap places with one of the false images (TD-374).
+    const held = caster.def(slot).delivery;
+    if (held.type === 'assault' && held.illusion && this.world.illusionOf(f.name)) {
+      if (!c.canAct || f.combo.attack) return 'busy';
+      const v = f.body?.linvel();
+      if (this.world.swapIllusion(f.name, v && Math.hypot(v.x, v.y) > 0.5 ? v : null, this)) return null;
     }
     const block = caster.check(slot, {
       canAct: (c.canAct || this.startableWhileDown(f, slot)) && !f.combo.attack,
@@ -391,18 +399,23 @@ export class SceneAbilities implements AbilityHost {
     const ctx = { canAct: f.combatant.canAct && !f.combo.attack, stamina: f.combatant.stamina, airborne: f.airborne };
     const slots = (['a1', 'a2', 'a3', 'a4', 'ult'] as const).map((slot) => {
       const def = caster.def(slot);
+      const d = def.delivery;
+      const ill = d.type === 'assault' && d.illusion ? this.world.illusionOf(f.name) : null;
+      // While there is a fake to swap with, the button is SWAP, with the short wait between swaps as its countdown.
+      const swap =
+        ill && ill.fakes.length > 0 ? { ill, everyS: d.type === 'assault' ? (d.illusion?.swapCdS ?? 0) : 0 } : null;
       return {
         slot,
         id: def.id,
         description: def.description ?? '',
-        label: def.label,
+        label: swap ? 'SWAP' : def.label,
         icon: def.icon,
         buttonScale: def.buttonScale ?? 1,
         name: def.name,
-        cooldownS: caster.cooldown(slot),
-        cooldownMaxS: def.cooldownS,
+        cooldownS: swap ? swap.ill.swapCdS : caster.cooldown(slot),
+        cooldownMaxS: swap ? swap.everyS : def.cooldownS,
         staminaCost: slot === 'ult' ? 0 : def.staminaCost,
-        block: caster.check(slot, ctx),
+        block: swap ? null : caster.check(slot, ctx),
         disabled: caster.disabled(slot),
         lockedS: caster.locked?.slot === slot ? caster.locked.leftS : 0,
       };
@@ -418,15 +431,17 @@ export class SceneAbilities implements AbilityHost {
 
   /** Soft lock (CONTROL_SCHEME §2): the nearest opponent within the ability's range, else straight ahead. */
   aimFor(f: FighterEntity, def: AbilityDef): Vec2 {
-    let best: FighterEntity | null = null;
+    let best: { x: number; y: number } | null = null;
     // Blinded: no aim help at all; in the dark, only someone inside its circle of sight (owner, 13/11/2026).
     let bestD = f.combatant.blinded ? -1 : Math.min(def.aimRangeM, f.combatant.sightM);
     for (const o of this.fightersOf()) {
       if (o === f || o.combatant.isKo || o.team === f.team) continue;
-      const d = Math.hypot(o.x - f.x, o.y - f.y);
-      if (d <= bestD) {
-        best = o;
-        bestD = d;
+      for (const at of this.seenAt(f, o)) {
+        const d = Math.hypot(at.x - f.x, at.y - f.y);
+        if (d <= bestD) {
+          best = at;
+          bestD = d;
+        }
       }
     }
     if (best) return { x: best.x, y: best.y };
@@ -437,8 +452,11 @@ export class SceneAbilities implements AbilityHost {
 
   // ---- AbilityHost
 
+  /** What one fighter takes another to be standing: the one spot, or the images of an illusion (TD-374). Set by the scene. */
+  seenAt: (viewer: FighterEntity, target: FighterEntity) => readonly { x: number; y: number }[] = (_, t) => [t];
+
   fighters(): readonly AbilityTarget[] {
-    return this.fightersOf().map((f) => ({
+    const real = this.fightersOf().map((f) => ({
       id: f.name,
       x: f.x,
       y: f.y,
@@ -452,11 +470,12 @@ export class SceneAbilities implements AbilityHost {
       facing: { x: f.aim.x, y: f.aim.y },
       dodging: f.combatant.state === 'dodging',
     }));
+    return this.world.illusions.length === 0 ? real : [...real, ...this.world.imageTargets(real)];
   }
 
   sees(casterId: string, targetId: string): boolean {
     const f = this.byName(casterId);
-    const o = this.byName(targetId);
+    const o = this.byName(parseImageId(targetId)?.casterId ?? targetId);
     if (!f || !o) return false;
     const gap = Math.hypot(o.x - f.x, o.y - f.y);
     // Disappearing Act: someone who has vanished is only found from very close.

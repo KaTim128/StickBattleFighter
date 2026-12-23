@@ -337,13 +337,9 @@ export class FighterEntity {
     return this.curr.y;
   }
 
-  attach(physics: PhysicsWorld, actors: YSortLayer, overlay: Container): void {
-    this.body = physics.addCharacterBody({
-      position: this.spawn,
-      radiusM: this.def.body.footRadiusM,
-      massKg: this.def.body.massKg,
-    });
-    this.view = new StickmanView(
+  /** A new drawing of this fighter: its own, and the false images of an illusion. */
+  createView(): StickmanView {
+    return new StickmanView(
       this.def.bones,
       this.def.look,
       // Flame styles need the fire-effects capability; other styles (a brute's head, muscle) always show.
@@ -356,6 +352,15 @@ export class FighterEntity {
       this.def.sizeScale ?? 1,
       this.def.effects.held ?? null,
     );
+  }
+
+  attach(physics: PhysicsWorld, actors: YSortLayer, overlay: Container): void {
+    this.body = physics.addCharacterBody({
+      position: this.spawn,
+      radiusM: this.def.body.footRadiusM,
+      massKg: this.def.body.massKg,
+    });
+    this.view = this.createView();
     actors.add(this.view.root, 0);
     this.bars = new FighterBars(this.showStamina);
     overlay.addChild(this.bars.node);

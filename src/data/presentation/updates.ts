@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-critical-point-illusion',
+    date: '23/12/2026',
+    title: 'Critical Point illusion',
+    items: [
+      'When Critical Point lands, the injected player sees four of Dr. Pulse for 5 seconds. Only one is real, and a fake vanishes when struck.',
+      'Press the button again to trade places with a fake.',
+    ],
+  },
+  {
     id: '2026-12-23-countdown-clock',
     date: '23/12/2026',
     title: 'Steady countdown',

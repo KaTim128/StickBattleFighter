@@ -191,6 +191,25 @@
         backdrop-filter: grayscale(0.8) sepia(0.35) hue-rotate(185deg) contrast(1.08);
         background-color: rgba(30, 60, 120, 0.12);
       }
+      /* Critical Point's illusion (TD-374): the injected player's arena sways and its colours drift. The HUD and controls are separate and stay still. */
+      .illusion-dazed canvas { animation: illusion-sway 2.3s ease-in-out infinite; }
+      @keyframes illusion-sway {
+        0%, 100% { transform: scale(1.03) skew(0deg, 0deg); filter: hue-rotate(0deg) saturate(1.15); }
+        25% { transform: scale(1.05) skew(1.2deg, -0.5deg); filter: hue-rotate(14deg) saturate(1.35); }
+        50% { transform: scale(1.03) skew(-0.3deg, 0.7deg); filter: hue-rotate(-8deg) saturate(1.2); }
+        75% { transform: scale(1.055) skew(-1.2deg, -0.3deg); filter: hue-rotate(-16deg) saturate(1.35); }
+      }
+      .illusion-veil {
+        position: fixed; inset: 0; pointer-events: none; z-index: 4; display: none;
+        background: repeating-radial-gradient(circle at 50% 50%, rgba(80, 220, 200, 0) 0 46px, rgba(120, 90, 220, 0.07) 60px, rgba(80, 220, 200, 0.06) 74px, rgba(80, 220, 200, 0) 92px),
+          radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(30, 12, 60, 0.45) 100%);
+      }
+      .illusion-veil.dazed { display: block; animation: illusion-pulse 1.4s ease-in-out infinite; }
+      @keyframes illusion-pulse { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.12); opacity: 1; } }
+      /* Touch screens skip the colour drift (it costs a phone too much); reduced motion keeps the tint and the ring still. */
+      body.touch-mode .illusion-dazed canvas { animation-name: illusion-sway-light; }
+      @keyframes illusion-sway-light { 0%, 100% { transform: scale(1.03); } 25% { transform: scale(1.04) skew(1deg, -0.4deg); } 75% { transform: scale(1.04) skew(-1deg, 0.3deg); } }
+      @media (prefers-reduced-motion: reduce) { .illusion-dazed canvas, .illusion-veil.dazed { animation: none; } }
       /* Lights out (owner, 12/11/2026, Hunting Frenzy): the darkened player sees only a small circle. */
       .dark-veil {
         position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 5; display: none;

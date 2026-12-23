@@ -80,6 +80,7 @@ import { FightIntro } from '../interface/fight-intro';
 import { FighterControlsPanel } from '../interface/fighter-controls';
 import { fighterSheet } from '../interface/fighter-sheet';
 import { FrontEnd } from '../interface/front-end';
+import { IllusionVeil } from '../interface/illusion-veil';
 import { keepLandscape, showHomeScreenHint } from '../interface/landscape';
 import {
   enterFullscreen,
@@ -496,6 +497,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   };
   const inkSplatVeil = new InkSplatVeil(document.body);
   const timeStopVeil = new TimeStopVeil(document.body);
+  const illusionVeil = new IllusionVeil(document.body, container);
   const visionVeil = new VisionVeil(document.body);
   const aimHint = new AimHint(document.body);
   const fightIntro = new FightIntro(document.body);
@@ -1044,6 +1046,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         blindVeil.update(seen.blindS, seen.glareS, blindPaletteFor(seen.blindFrom));
         inkSplatVeil.update(seen.splatS ?? 0);
         timeStopVeil.update(scene.timeStopView.active, scene.timeStopView.resumeS);
+        illusionVeil.update(scene.illusionDazeS);
         {
           // Lights out: the circle the player can still see, centred on their body, in screen pixels.
           const p = seen;

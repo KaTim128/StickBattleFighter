@@ -1,3 +1,4 @@
+import type { IllusionSnap } from '../abilities/illusion';
 import type { PropSnap } from '../environment/arena-props';
 import type { PlayerIntents } from '../input/intents';
 import { NetInput } from './net-input';
@@ -20,6 +21,8 @@ export interface OnlineView {
   readonly others: readonly FighterSnap[];
   /** The server has applied every frame you sent: your fighter has no network delay to excuse a gap to the server's copy. */
   readonly caughtUp: boolean;
+  /** Critical Point illusions, their `c` and `v` counted as this screen counts fighters (0 you, then `others`). */
+  readonly illusions: readonly IllusionSnap[];
   /** How far the server's copy of you may trail your predicted one before it is eased back (grows with the measured round trip). */
   readonly deadzoneM: number;
   /** The one-way trip, seconds (half the measured round trip, at most 0.4): how stale the server's remaining stun and knockdown times are on arrival. */
@@ -190,6 +193,10 @@ export class OnlineSession {
         deadzoneM: this.rttS > 0 ? lagDeadzoneM(this.rttS) : LAG_DEADZONE_M,
         latencyS: Math.min(0.4, this.rttS / 2),
         others: this.remoteSeatList.flatMap((o) => last.fighters[o] ?? []),
+        illusions: (last.ill ?? []).map((i) => {
+          const local = (seat: number) => (seat === this.seat ? 0 : 1 + this.remoteSeatList.indexOf(seat));
+          return { ...i, c: local(i.c), v: local(i.v) };
+        }),
         timeS: last.timeS,
         props: [...this.pendingProps.values()],
         broken: this.pendingBroken,

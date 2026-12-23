@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Critical Point illusion (TD-374)
+- Done: clones, teleport swap, popping, victim-only distortion, computer opponent fooled, online sync. New tests in `puncture-illusion.test.ts`; checked in the browser from the fooled side.
+- Not checked: a real phone, two devices online, frame rate with the extra figures.
+
 ## Batch 23/12/2026: countdown keeps to the clock (TD-373)
 - Done: fixed the cause of the countdown browser test failing on slow CI runners. Real phones untested.
 

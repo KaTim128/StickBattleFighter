@@ -1,3 +1,4 @@
+import type { IllusionSnap } from '../abilities/illusion';
 import type { PropSnap } from '../environment/arena-props';
 
 /**
@@ -40,6 +41,8 @@ export interface FightSnapshot {
   readonly fighters: readonly FighterSnap[];
   /** The last input number the server applied for each seat (the client drops its older pending inputs). */
   readonly acked: readonly number[];
+  /** Critical Point illusions under way (TD-374); absent when there is none. */
+  readonly ill?: readonly IllusionSnap[];
   /**
    * Tag Team only, in fight-seat order: which member of each side's team is in the arena, and each member's health (the bench rests and a KO is replaced by
    * the server alone, so every phone shows the same team strips).

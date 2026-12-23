@@ -122,7 +122,7 @@ const criticalPoint: AbilityDef = {
   name: 'Critical Point',
   label: 'POINT',
   description:
-    'Flickers round the target striking {delivery.stabs} pressure points from different sides, {payload.damage} damage each. The last is {delivery.finalFactor} times as hard and stuns for {delivery.finalStunS|secs}. A target below half health takes {payload.finisher.bonus|pct}% more.',
+    'Flickers round the target striking {delivery.stabs} pressure points from different sides, {payload.damage} damage each. The last is {delivery.finalFactor} times as hard and stuns for {delivery.finalStunS|secs}. A target below half health takes {payload.finisher.bonus|pct}% more. The one injected then sees four of him for {delivery.illusion.durationS} seconds; only one is real, a struck fake vanishes, and pressing the button again trades his place with one.',
   icon: 'critical-point',
   slot: 'a4',
   staminaCost: 35,
@@ -152,6 +152,8 @@ const criticalPoint: AbilityDef = {
     stabIntervalS: 0.12,
     finalFactor: 2,
     finalStunS: 1,
+    retreat: { distanceM: 1.2, speedMps: 11 },
+    illusion: { durationS: 5, radiusM: 2.6, swapCdS: 0.6 },
     zigzag: { radiusM: 0.55, lifeS: 0.2 },
   },
   vfx: 'critical-point',
