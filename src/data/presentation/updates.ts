@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-illusion-surgery',
+    date: '23/12/2026',
+    title: 'Dr. Pulse: Illusion Surgery is his ultimate',
+    items: [
+      'Critical Point is now his ultimate, Illusion Surgery: after the injection he steps back and four of him dash in from the left and the right, all equally far from where you stood.',
+      'Adrenaline Point is now an ordinary ability, with a shorter and weaker boost.',
+      'His paralysis is much shorter, so there is time to recover and strike back.',
+    ],
+  },
+  {
     id: '2026-12-23-tournament-scoreboard',
     date: '23/12/2026',
     title: 'Tournament scoreboard',

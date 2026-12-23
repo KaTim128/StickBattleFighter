@@ -26,6 +26,10 @@ export interface Illusion {
   believed: number;
   /** Goes up with every teleport, so an online screen can move the caster at once instead of easing him across. */
   swaps: number;
+  /** While the figures dash in: how far the caster has swung off his line, radians. Every second figure swings the other way. */
+  skew: number;
+  /** The attack run is under way, so there is no swapping yet. */
+  dashing: boolean;
   /** Where a false image was just struck, for the puff it leaves (seconds since). */
   readonly pops: { x: number; y: number; ageS: number }[];
   /** The caster's side: an image belongs to it, so a team mode treats it as he is treated. */
@@ -51,9 +55,21 @@ export function quarterTurn(v: Point, k: number): Point {
   }
 }
 
+/**
+ * A direction or offset of the caster's as image `k` has it: turned `k` quarter turns, and for every second image swung the opposite way to his own
+ * (`skew`), so some close in from the left while the others come from the right. A turn, so the distance from the centre is the same for all four.
+ */
+export function turnImage(ill: Pick<Illusion, 'skew'>, v: Point, k: number): { x: number; y: number } {
+  const t = quarterTurn(v, k);
+  if (k % 2 === 0 || !ill.skew) return t;
+  const c = Math.cos(-2 * ill.skew);
+  const s = Math.sin(-2 * ill.skew);
+  return { x: t.x * c - t.y * s, y: t.x * s + t.y * c };
+}
+
 /** Where image `k` stands when the caster stands at `caster`. */
 export function imageAt(ill: Illusion, caster: Point, k: number): { x: number; y: number } {
-  const v = quarterTurn({ x: caster.x - ill.x, y: caster.y - ill.y }, k);
+  const v = turnImage(ill, { x: caster.x - ill.x, y: caster.y - ill.y }, k);
   return { x: ill.x + v.x, y: ill.y + v.y };
 }
 
@@ -118,4 +134,5 @@ export interface IllusionSnap {
   readonly dur: number;
   readonly fakes: readonly number[];
   readonly n: number;
+  readonly skew: number;
 }

@@ -29,6 +29,7 @@ import {
   quarterTurn,
   renumberAfterSwap,
   swapChoice,
+  turnImage,
 } from './illusion';
 import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
@@ -754,13 +755,16 @@ interface AssaultAction {
   /** Who it rushes at first, then whoever the chain (Voltage Rush) has moved on to. */
   targetId: string | null;
   dir: Vec2;
-  phase: 'approach' | 'stab' | 'retreat';
+  phase: 'approach' | 'stab' | 'retreat' | 'feint';
   /** Seconds in the current phase. */
   t: number;
   /** Stabs made so far. */
   stabs: number;
   /** Blows landed on each enemy so far (the chain spreads them out). */
   readonly struck: Map<string, number>;
+  /** The attack run: the line it swings about, the last place it steered for, and whether this dash's jab is spent. */
+  path?: { angle: number; radius: number; x: number; y: number };
+  jabbed?: boolean;
 }
 
 type Action =
@@ -981,7 +985,7 @@ export class AbilityWorld {
       if (!caster) continue;
       for (const k of ill.fakes) {
         const at = imageAt(ill, caster, k);
-        const facing = caster.facing && quarterTurn(caster.facing, k);
+        const facing = caster.facing && turnImage(ill, caster.facing, k);
         out.push({ ...caster, id: imageId(ill.casterId, k), x: at.x, y: at.y, ...(facing ? { facing } : {}) });
       }
     }
@@ -1000,7 +1004,7 @@ export class AbilityWorld {
   swapIllusion(casterId: string, want: Vec2 | null, host: AbilityHost): boolean {
     const ill = this.illusionOf(casterId);
     if (!ill || ill.fakes.length === 0) return false;
-    if (this.illusionsRemote || ill.swapCdS > 0) return true;
+    if (this.illusionsRemote || ill.swapCdS > 0 || ill.dashing) return true;
     const caster = host.fighters().find((f) => f.id === casterId);
     if (!caster) return false;
     const k = swapChoice(ill, caster, want, this.rng);
@@ -1052,6 +1056,8 @@ export class AbilityWorld {
       fakes: [1, 2, 3],
       believed: Math.floor(this.rng() * 4),
       swaps: 0,
+      skew: 0,
+      dashing: false,
       pops: [],
       team: caster.team,
     });
@@ -1063,6 +1069,9 @@ export class AbilityWorld {
     for (let i = this.illusions.length - 1; i >= 0; i--) {
       const ill = this.illusions[i]!;
       ill.leftS -= dtS;
+      // Set again below by an attack run still going.
+      ill.skew = 0;
+      ill.dashing = false;
       ill.swapCdS = Math.max(0, ill.swapCdS - dtS);
       for (let p = ill.pops.length - 1; p >= 0; p--) {
         const pop = ill.pops[p]!;
@@ -1262,12 +1271,14 @@ export class AbilityWorld {
    * A knife assault's state for the caster's animation: which stab (0, 1, 2) and how far through
    * it (0..1), or the retreat; null when none is under way.
    */
-  assaultOf(casterId: string): { phase: 'approach' | 'stab' | 'retreat'; stab: number; t: number } | null {
+  assaultOf(casterId: string): { phase: 'approach' | 'stab' | 'retreat' | 'feint'; stab: number; t: number } | null {
     const a = this.actions.find((x) => x.kind === 'assault' && x.casterId === casterId) as AssaultAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'assault') return null;
     if (a.phase === 'stab')
       return { phase: 'stab', stab: Math.max(0, a.stabs - 1), t: Math.min(1, a.t / d.stabIntervalS) };
+    if (a.phase === 'feint' && d.illusion)
+      return { phase: 'feint', stab: a.stabs, t: Math.min(1, a.t / d.illusion.dashS) };
     return { phase: a.phase, stab: 0, t: a.t };
   }
 
@@ -4996,17 +5007,81 @@ export class AbilityWorld {
       }
       return false;
     }
+    if (a.phase === 'feint') return this.stepFeint(a, dtS, host);
     // Retreat: straight back, away from the enemy.
     const r = d.retreat!;
     if (a.t >= r.distanceM / r.speedMps) {
       if (d.illusion) {
         const victim = a.targetId && a.struck.has(a.targetId) ? a.targetId : [...a.struck.keys()][0];
         if (victim) this.startIllusion(a.casterId, victim, d.illusion, host);
+        if (!this.illusionsRemote && d.illusion.dashes > 0 && this.illusionOf(a.casterId)) {
+          a.phase = 'feint';
+          a.t = 0;
+          a.stabs = 0; // counts the dashes from here
+          return false;
+        }
       }
       return true;
     }
     host.drive(a.casterId, { x: a.dir.x * r.speedMps, y: a.dir.y * r.speedMps }, 0);
     return false;
+  }
+
+  /**
+   * The illusion's attack run: he darts in toward the centre on a curve and springs back, to one side and then the other, and every figure does the same
+   * (see `turnImage`). Only he jabs, at the closest point, and only if the fooled fighter is there to be reached.
+   */
+  private stepFeint(a: AssaultAction, dtS: number, host: AbilityHost): boolean {
+    const d = a.def.delivery;
+    const spec = d.type === 'assault' ? d.illusion : undefined;
+    const ill = this.illusionOf(a.casterId);
+    if (d.type !== 'assault' || !spec || !ill) return true;
+    const at = host.position(a.casterId);
+    // The line the whole run swings about, and where it last asked him to be: steering from that, not from where the body is a step later, never overshoots.
+    a.path ??= {
+      angle: Math.atan2(at.y - ill.y, at.x - ill.x),
+      radius: Math.hypot(at.x - ill.x, at.y - ill.y),
+      x: at.x,
+      y: at.y,
+    };
+    const u = Math.min(1, a.t / spec.dashS);
+    const swing = Math.sin(Math.PI * u);
+    const skew = (a.stabs % 2 === 0 ? 1 : -1) * spec.sweepRad * swing;
+    const angle = a.path.angle + skew;
+    const radius = a.path.radius + (spec.closeM - a.path.radius) * swing;
+    const to = { x: ill.x + Math.cos(angle) * radius, y: ill.y + Math.sin(angle) * radius };
+    ill.skew = skew;
+    ill.dashing = true;
+    host.drive(a.casterId, { x: (to.x - a.path.x) / dtS, y: (to.y - a.path.y) / dtS }, 0);
+    a.path.x = to.x;
+    a.path.y = to.y;
+    a.dir = norm({ x: ill.x - at.x, y: ill.y - at.y });
+    host.face?.(a.casterId, a.dir);
+    if (u >= 0.5 && !a.jabbed) {
+      a.jabbed = true;
+      const foe = host.fighters().find((f) => f.id === ill.victimId);
+      if (foe?.hittable && Math.hypot(foe.x - at.x, foe.y - at.y) <= d.reachM + foe.radiusM + 0.4) {
+        const jab = { ...a.def.payload, damage: spec.jabDamage, noFlinch: true, interrupts: false };
+        if (this.hit(host, a.casterId, foe.id, jab, a.dir, a.def.look?.hitFlash))
+          host.emit({
+            kind: 'impact',
+            ability: a.def.id,
+            look: a.def.look,
+            vfx: a.def.vfx,
+            sfx: a.def.sfx.impact,
+            x: foe.x,
+            y: foe.y,
+            radiusM: 0.5,
+          });
+      }
+    }
+    if (u < 1) return false;
+    a.stabs++;
+    a.t = 0;
+    a.jabbed = false;
+    if (a.stabs < spec.dashes) return false;
+    host.drive(a.casterId, null, 0);
+    return true;
   }
 
   /** The enemy a Voltage Rush chains to from `from`: within `radiusM` of it, struck fewest times so far, then the nearest; null if there is none. */

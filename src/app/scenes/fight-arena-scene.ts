@@ -12,7 +12,7 @@ import {
 } from '../../abilities/ability-def';
 import type { Parry, PrisonTrack } from '../../abilities/ability-world';
 import { berserkOf } from '../../abilities/berserk';
-import { type Illusion, type IllusionSnap, imageAt, quarterTurn } from '../../abilities/illusion';
+import { type Illusion, type IllusionSnap, imageAt, turnImage } from '../../abilities/illusion';
 import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
 import { AI_LEAD_S, aimPoint, FighterBrain, type Hazard } from '../../ai/fighter-brain';
@@ -382,6 +382,7 @@ function illusionSnaps(illusions: readonly Illusion[], seats: readonly FighterEn
     dur: i.durationS,
     fakes: i.fakes,
     n: i.swaps,
+    skew: cm(i.skew),
   }));
 }
 const GROUND = { airborne: false, falling: false, forward: false } as const;
@@ -1365,6 +1366,8 @@ export class FightArenaScene implements ArenaScene {
         fakes: [...s.fakes],
         believed: 0,
         swaps: s.n,
+        skew: s.skew,
+        dashing: s.skew !== 0,
         pops,
         team: caster.team,
       });
@@ -3726,7 +3729,8 @@ export class FightArenaScene implements ArenaScene {
         }))
       : [];
     const pc = p.combatant.state;
-    const pv = quarterTurn(p.body?.linvel() ?? { x: 0, y: 0 }, turn);
+    const still = { x: 0, y: 0 };
+    const pv = turnImage(fooled ?? { skew: 0 }, p.body?.linvel() ?? still, turn);
     // A watched battle (both sides AI) plays sharp and stays close (owner, 13/11/2026).
     const diff = this.match?.spectate
       ? showmanship(this.difficulty, c.hp / c.stats.maxHp, p.combatant.hp / p.combatant.stats.maxHp)

@@ -45,8 +45,9 @@ describe("Dr. Puncture's needles", () => {
   it('each needle adds its paralysis to the time left', async () => {
     const t = await setup();
     for (let i = 0; i < 5; i++) t.hit('a3');
-    expect(t.foe.combatant.paralysedLeftS).toBeCloseTo(7.5, 5);
-    t.run(7.2);
+    // 0.3 s a needle since 23/12/2026 (it was 1.5 s, 7.5 s for the fan).
+    expect(t.foe.combatant.paralysedLeftS).toBeCloseTo(1.5, 5);
+    t.run(1.2);
     expect(t.foe.combatant.state).toBe('stunned');
     t.run(0.6);
     expect(t.foe.combatant.state).toBe('free');

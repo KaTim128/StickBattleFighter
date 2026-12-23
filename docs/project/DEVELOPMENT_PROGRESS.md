@@ -13,6 +13,15 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Illusion Surgery and shorter paralysis (TD-377)
+
+- Dr. Pulse's ultimate is Illusion Surgery (was the ability Critical Point): injection, step back, two dashes in from both sides by all four figures at one shared distance, only the real one jabbing. Adrenaline Point is now a weaker normal ability. Needle Fan paralysis 0.3 s a needle, last stab 0.6 s. Protocol 106.
+- Checked: puncture tests (3 runs), browser run of the fooled and own views at 805×360 without console errors. Not checked: real phones, two devices online.
+
+## Batch 23/12/2026: tournament skip, scoreboard, deploy order (TD-375, TD-376)
+
+- Your own tournament match can no longer be skipped. The fighter select has a Scoreboard button. The online server now deploys after the page.
+
 ## Batch 23/12/2026: Critical Point illusion (TD-374)
 - Done: clones, teleport swap, popping, victim-only distortion, computer opponent fooled, online sync. New tests in `puncture-illusion.test.ts`; checked in the browser from the fooled side.
 - Not checked: a real phone, two devices online, frame rate with the extra figures.

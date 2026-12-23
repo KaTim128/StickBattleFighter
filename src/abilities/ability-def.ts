@@ -768,7 +768,19 @@ export interface AssaultDelivery {
    * Critical Point's illusion (TD-374): a blow that lands leaves the target seeing four of him, a quarter turn apart `radiusM` from where it stood, for
    * `durationS`. The ability's button then swaps him with one of the false ones, at most once every `swapCdS`.
    */
-  readonly illusion?: { readonly durationS: number; readonly radiusM: number; readonly swapCdS: number };
+  readonly illusion?: {
+    readonly durationS: number;
+    readonly radiusM: number;
+    readonly swapCdS: number;
+    /** The attack run that opens it: this many dashes in and out, each `dashS` long, swinging `sweepRad` to one side and then the other. */
+    readonly dashes: number;
+    readonly dashS: number;
+    readonly sweepRad: number;
+    /** How close to the centre a dash comes, metres. */
+    readonly closeM: number;
+    /** The real one's jab at the closest point of each dash (no stun: the target can answer). */
+    readonly jabDamage: number;
+  };
   /**
    * Voltage Rush (Voltar): before every blow he streaks to a different spot `radiusM` round the target (leaving an afterimage that lasts
    * `lifeS`), so the blows come from different directions.

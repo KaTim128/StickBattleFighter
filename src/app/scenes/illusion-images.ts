@@ -1,5 +1,5 @@
 import { type Container, Graphics } from 'pixi.js';
-import { ILLUSION_POP_S, type Illusion, imageAt, quarterTurn } from '../../abilities/illusion';
+import { ILLUSION_POP_S, type Illusion, imageAt, turnImage } from '../../abilities/illusion';
 import type { Pose } from '../../animation/skeleton';
 import type { DodgeLook, StickmanView } from '../../rendering/stickman-view';
 import type { YSortLayer } from '../../rendering/y-sort-layer';
@@ -57,7 +57,7 @@ export class IllusionImages {
     ill.fakes.forEach((k, n) => {
       const view = this.spare(this.images, n, f);
       const at = imageAt(ill, drawn, k);
-      const aim = quarterTurn(f.aim, k);
+      const aim = turnImage(ill, f.aim, k);
       // Which way it faces on screen: the turned aim, read across the screen.
       const across = aim.x - aim.y;
       figures.push({ k, view, x: at.x, y: at.y, facing: Math.abs(across) < 0.05 ? f.facing : across > 0 ? 1 : -1 });

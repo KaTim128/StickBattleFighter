@@ -51,8 +51,8 @@ export const ULTIMATE_POWER = {
   // Ex Boyfriend 1.3: eight seconds of a whole second fighter on her side, so it is paid for with a full meter like the other summons.
   exBoyfriend: 1.3,
   oceansWrath: 1.3,
-  // Critical Intervention 1.3: a 2.4 s run of seven exact jabs and a floor-ing thrust (about 190 damage) that needs him to close in; any hit that interrupts him ends it.
-  adrenalinePoint: 1.3,
+  // Illusion Surgery 1.3 (the id is Critical Point's): about 150 damage that needs him to close in, then five seconds of deception.
+  criticalPoint: 1.3,
   callOfTheAncients: 1.2,
 } as const;
 

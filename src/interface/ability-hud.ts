@@ -169,7 +169,8 @@ function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): vo
     return;
   }
   const cooling = s.cooldownS > 0 && s.cooldownMaxS > 0 ? s.cooldownS / s.cooldownMaxS : 0;
-  const fill = isUlt ? Math.min(1, state.meter / state.meterMax) : 1 - cooling;
+  // An ultimate that offers a swap (Illusion Surgery) is usable whatever its meter says.
+  const fill = s.swap ? 1 - cooling : isUlt ? Math.min(1, state.meter / state.meterMax) : 1 - cooling;
   el.style.setProperty('--fill', `${(fill * 100).toFixed(1)}%`);
   el.classList.toggle('cooling', !isUlt && cooling > 0);
   el.classList.toggle('no-stamina', s.block === 'stamina');
@@ -195,11 +196,13 @@ function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): vo
     const text =
       s.block === 'locked'
         ? `🔒${(s.lockedS ?? 0).toFixed(1)}s` // Wand of Misfortune: the seal and its remaining time
-        : isUlt
-          ? `${Math.floor(state.meter)}%`
-          : s.cooldownS > 0
-            ? `${s.cooldownS.toFixed(1)}s`
-            : `${s.staminaCost} ST`;
+        : s.swap
+          ? 'SWAP'
+          : isUlt
+            ? `${Math.floor(state.meter)}%`
+            : s.cooldownS > 0
+              ? `${s.cooldownS.toFixed(1)}s`
+              : `${s.staminaCost} ST`;
     if (cost.textContent !== text) cost.textContent = text;
   }
   if (el.classList.contains('ability-button')) {
@@ -209,7 +212,7 @@ function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): vo
     } else if (isUlt) {
       // Over the ultimate's icon: a small READY when the meter is full.
       const tag = el.querySelector('.ab-ult');
-      const text = s.block === null ? 'READY' : '';
+      const text = s.swap ? 'SWAP' : s.block === null ? 'READY' : '';
       if (tag && tag.textContent !== text) tag.textContent = text;
     }
   }

@@ -60,12 +60,13 @@ describe('Dr. Puncture on the move', () => {
       t.scenes.clear();
     });
 
-  it('Critical Point strikes from several places and stuns with the last blow', async () => {
+  it("Illusion Surgery's opening strikes from several places and stuns with the last blow", async () => {
     const t = await setup(2);
     const hp = t.foe.combatant.hp;
     const spots = new Set<string>();
     let stunned = 0;
-    t.scene.abilities!.tryCast(t.me, 'a4');
+    t.me.caster!.fillMeter();
+    t.scene.abilities!.tryCast(t.me, 'ult');
     for (let i = 0; i < 70; i++) {
       t.run(STEP);
       spots.add(`${t.me.x.toFixed(1)},${t.me.y.toFixed(1)}`);
@@ -73,7 +74,9 @@ describe('Dr. Puncture on the move', () => {
     }
     expect(spots.size).toBeGreaterThan(5);
     expect(hp - t.foe.combatant.hp).toBeGreaterThan(60);
-    expect(stunned).toBeGreaterThan(0.8);
+    // Short since 23/12/2026: a brief opening, not a free combo. The 0.6 s adds to the hit-stun already running (it read about 1.2 s before).
+    expect(stunned).toBeGreaterThan(0.4);
+    expect(stunned).toBeLessThanOrEqual(0.9);
     t.scenes.clear();
   });
 
@@ -81,7 +84,7 @@ describe('Dr. Puncture on the move', () => {
   const blow = async (heavy: boolean, casts: number, waitS = 0) => {
     const t = await setup(0.8);
     for (let i = 0; i < casts; i++)
-      t.scene.abilities!.buff('player', PUNCTURE_KIT.ult.delivery as never, 'adrenalinePoint');
+      t.scene.abilities!.buff('player', PUNCTURE_KIT.a4.delivery as never, 'adrenalinePoint');
     if (waitS) {
       t.run(waitS);
       t.me.faceToward(t.foe.x - t.me.x, t.foe.y - t.me.y);
@@ -99,27 +102,27 @@ describe('Dr. Puncture on the move', () => {
     return dealt;
   };
 
-  it('under Adrenaline Point a heavy does 130 and a tap 40, in place of 60 and 14, never stacking', async () => {
+  it('under Adrenaline Point a heavy does 80 and a tap 24, in place of 60 and 14, never stacking', async () => {
     const heavy = await blow(true, 0);
     const tap = await blow(false, 0);
     // Health comes off in whole points, so the scaled figures are compared to within one.
     const near = (got: number, want: number) => expect(Math.abs(got - want)).toBeLessThanOrEqual(2);
-    near(await blow(true, 1), (heavy * 130) / 60);
-    near(await blow(false, 1), (tap * 40) / 14);
-    near(await blow(true, 3), (heavy * 130) / 60);
+    near(await blow(true, 1), (heavy * 80) / 60);
+    near(await blow(false, 1), (tap * 24) / 14);
+    near(await blow(true, 3), (heavy * 80) / 60);
   }, 60_000);
 
   it('the ordinary damage is back once it runs out', async () => {
-    expect(await blow(true, 1, 16)).toBe(await blow(true, 0, 16));
+    expect(await blow(true, 1, 7)).toBe(await blow(true, 0, 7));
   }, 60_000);
 
-  it('Adrenaline Point speeds the dodge for fifteen seconds', async () => {
+  it('Adrenaline Point speeds the dodge for six seconds', async () => {
     const t = await setup(2);
     const plain = t.me.combatant.dodgeCooldownTotalS;
-    t.scene.abilities!.buff('player', PUNCTURE_KIT.ult.delivery as never, 'adrenalinePoint');
+    t.scene.abilities!.buff('player', PUNCTURE_KIT.a4.delivery as never, 'adrenalinePoint');
     t.run(0.1);
-    expect(plain / t.me.combatant.dodgeCooldownTotalS).toBeCloseTo(1.3, 5);
-    t.run(16);
+    expect(plain / t.me.combatant.dodgeCooldownTotalS).toBeCloseTo(1.2, 5);
+    t.run(7);
     expect(t.me.combatant.dodgeCooldownTotalS).toBeCloseTo(plain, 5);
     t.scenes.clear();
   }, 60_000);

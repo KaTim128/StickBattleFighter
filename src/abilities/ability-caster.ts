@@ -70,6 +70,8 @@ export interface AbilitySlotState {
   readonly disabled?: boolean;
   /** Seconds this ability stays locked by a Wand of Misfortune (0 = not locked). */
   readonly lockedS?: number;
+  /** The button now trades places with a false image, whatever the meter or cooldown says (TD-377). */
+  readonly swap?: boolean;
 }
 
 export interface AbilityHudState {

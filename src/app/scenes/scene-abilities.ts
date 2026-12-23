@@ -416,6 +416,7 @@ export class SceneAbilities implements AbilityHost {
         cooldownMaxS: swap ? swap.everyS : def.cooldownS,
         staminaCost: slot === 'ult' ? 0 : def.staminaCost,
         block: swap ? null : caster.check(slot, ctx),
+        ...(swap ? { swap: true } : {}),
         disabled: caster.disabled(slot),
         lockedS: caster.locked?.slot === slot ? caster.locked.leftS : 0,
       };

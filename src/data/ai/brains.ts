@@ -563,10 +563,10 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     ],
   },
   // Dr. Puncture: a fast, fragile precision fighter. He keeps close, pins a leg to stop the target leaving, deadens the arm that hits hardest, jolts the steering and then
-  // lands the undodgeable Critical Point; the ultimate is used when the target is hurt and close.
+  // lands Illusion Surgery, his ultimate, when the target is close; Adrenaline Point is taken as a fight gets going.
   'puncture-ai': {
     style:
-      'Darting precision fighter: flicks in and out, dodges often, slows and numbs, then flickers round with Critical Point; takes Adrenaline Point when a fight is on.',
+      'Darting precision fighter: flicks in and out, dodges often, slows and numbs, takes Adrenaline Point when a fight is on, and finishes with Illusion Surgery.',
     preferredRangeM: [1.2, 4],
     movement: 'direct',
     meleeBias: 0.65,
@@ -578,11 +578,11 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a1: { role: 'gapClose', minM: 1, maxM: 3.5, weight: 1.5 },
       a2: { role: 'burst', minM: 0, maxM: 2.6, weight: 1.4 },
       a3: { role: 'poke', minM: 1.5, maxM: 8, weight: 1.3 },
-      a4: { role: 'burst', minM: 0, maxM: 3.5, weight: 1.6 },
-      ult: { role: 'buff', minM: 0, maxM: 6, weight: 1.2 },
+      a4: { role: 'buff', minM: 0, maxM: 6, weight: 1.1 },
+      ult: { role: 'burst', minM: 0, maxM: 3.5, weight: 1.6 },
     },
     combos: [
-      ['a1', 'a4'],
+      ['a1', 'ult'],
       ['a2', 'a3'],
     ],
   },

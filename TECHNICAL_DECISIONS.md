@@ -2793,3 +2793,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: the Pages workflow calls the Worker deploy after the page is live. Tests run once. Runs queue instead of cancelling each other.
 - Remaining gap: about a minute or two between the new page going live and the server following; a Worker redeploy also drops open online connections.
 - Alternative not taken: a server speaking two protocol versions, which would mean keeping two copies of the fight simulation.
+
+## TD-377: Illusion Surgery replaces Critical Point and Adrenaline Point's slots; shorter paralysis (23/12/2026) — ACCEPTED
+
+- Context: owner brief of 23/12/2026: the illusion is Dr. Pulse's ultimate, attacking from left and right at one shared distance; paralysis much shorter; Adrenaline Point "an ability type move not ultimate", not too strong.
+- Decision: `criticalPoint` moves to `ult` (name "Illusion Surgery"; the id stays, so poses, sounds and effects follow) with the meter and `ULTIMATE_POWER` 1.3. `adrenalinePoint` moves to a4 (30 stamina, 18 s cooldown, 6 s, dodge 1.2, tap 24, heavy 80). The ultimate opens with an attack run (`stepFeint`): two dashes in and out, each swinging to one side, and every second image turned the other way (`turnImage`, `Illusion.skew`), so all four stay equally far from the spot. Only the real one jabs. No swap during the run. Paralysis: Needle Fan 0.3 s a needle (was 1.5), last stab 0.6 s (was 1). Injection damage 22 a stab (was 18) and the below-half bonus 0.4 (was 0.6). Protocol 106.
+- Trade-offs: the name is our reading of "rename to illusion something"; it is one data field. A saved loadout naming the moved abilities falls back to the standard four. Paralysis still adds to a running hit-stun.
+
