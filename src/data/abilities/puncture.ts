@@ -54,7 +54,7 @@ const deadArm: AbilityDef = {
   name: 'Dead Arm',
   label: 'ARM',
   description:
-    'Slips in up to {delivery.distanceM|metres} and jabs a syringe into the nerve above the elbow. Hits for {payload.damage} damage and numbs the arm: for {payload.decay.durationS|secs} the target deals {payload.decay.attackFactor|down}% less damage. Each dose also slows its movement and attacks a little for the rest of the match, and after {payload.deadens.afterHits} hits one of its abilities (never the ultimate) is lost for the match.',
+    'Slips in up to {delivery.distanceM|metres} and jabs a syringe into the nerve above the elbow. Hits for {payload.damage} damage and numbs the arm: for {payload.decay.durationS|secs} the target deals {payload.decay.attackFactor|down}% less damage. Each dose also slows its movement a little more for the rest of the match, and after {payload.deadens.afterHits} hits one of its abilities (never the ultimate) is lost for the match.',
   retiredDescriptions: [
     'Draws a syringe of nerve paralytic and drives the needle into the nerve above the elbow. Hits for 60 damage within 1.7 metres and numbs the arm: for 6 seconds the target deals 45% less damage.',
   ],
@@ -154,7 +154,7 @@ const illusionSurgery: AbilityDef = {
   name: 'Illusion Surgery',
   label: 'ILLUSION',
   description:
-    'Flickers round the target striking {delivery.stabs} pressure points, {payload.damage} damage each; the last is {delivery.finalFactor} times as hard and stuns for {delivery.finalStunS|secs}. Then for {delivery.illusion.durationS|secs} the one injected sees four of him, closing in from both sides for {delivery.illusion.dashes} jabs of {delivery.illusion.jabDamage}. Only one is real and a struck fake vanishes. Press again to trade places with a fake.',
+    'Flickers round the target striking {delivery.stabs} pressure points, {payload.damage} damage each; the last is {delivery.finalFactor} times as hard and stuns for {delivery.finalStunS|secs}. Then for {delivery.illusion.durationS|secs} the one injected sees four of him, closing in from both sides for {delivery.illusion.dashes} jabs of {delivery.illusion.jabDamage}. Striking a fake costs {delivery.illusion.wrongDamage} health and a stun of {delivery.illusion.wrongStunS|secs}. Strike the real one and he fades from sight, out of reach, while the rest fight on. Press again to trade places with a fake.',
   icon: 'critical-point',
   slot: 'ult',
   staminaCost: 0,
@@ -194,6 +194,8 @@ const illusionSurgery: AbilityDef = {
       sweepRad: 0.5,
       closeM: 1.1,
       jabDamage: 20,
+      wrongDamage: 20,
+      wrongStunS: 1,
     },
     zigzag: { radiusM: 0.55, lifeS: 0.2 },
   },

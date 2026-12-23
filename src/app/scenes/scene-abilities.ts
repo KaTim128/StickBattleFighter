@@ -403,7 +403,9 @@ export class SceneAbilities implements AbilityHost {
       const ill = d.type === 'assault' && d.illusion ? this.world.illusionOf(f.name) : null;
       // While there is a fake to swap with, the button is SWAP, with the short wait between swaps as its countdown.
       const swap =
-        ill && ill.fakes.length > 0 ? { ill, everyS: d.type === 'assault' ? (d.illusion?.swapCdS ?? 0) : 0 } : null;
+        ill && ill.fakes.length > 0 && !ill.found
+          ? { ill, everyS: d.type === 'assault' ? (d.illusion?.swapCdS ?? 0) : 0 }
+          : null;
       return {
         slot,
         id: def.id,
@@ -482,6 +484,15 @@ export class SceneAbilities implements AbilityHost {
     // Disappearing Act: someone who has vanished is only found from very close.
     if (o.buff?.invisible && gap > INVISIBLE_TELL_M) return false;
     return !f.combatant.blinded && gap <= f.combatant.sightM;
+  }
+
+  /** A fooled fighter struck a false image (TD-378). Its own attack is cut short, as by any stun. */
+  punishGuess(targetId: string, damage: number, stunS: number): void {
+    const t = this.byName(targetId);
+    if (!t) return;
+    t.combo.interrupt();
+    t.scriptedAttack = null;
+    t.combatant.punish(damage, stunS);
   }
 
   hitFighter(casterId: string, targetId: string, payload: AbilityPayload, dir: Vec2, hitFlash?: number): boolean {

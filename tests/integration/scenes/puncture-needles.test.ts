@@ -58,7 +58,9 @@ describe("Dr. Puncture's needles", () => {
     const t = await setup();
     t.hit('a2');
     t.hit('a2');
-    expect(t.foe.combatant.numbShare).toBeCloseTo(0.02, 6);
+    // 5 % of movement speed a dose since 23/12/2026, adding up, and one dose a jab.
+    expect(t.foe.combatant.numbShare).toBeCloseTo(0.1, 6);
+    expect(t.foe.combatant.status.speedFactor).toBeCloseTo(0.9, 6);
     expect(t.foe.notice?.text).toBe('DEAD ARM 2/3');
     const slots = ['a1', 'a2', 'a3', 'a4'] as const;
     const ready = () =>
@@ -71,7 +73,7 @@ describe("Dr. Puncture's needles", () => {
     expect(ready()).toHaveLength(3);
     t.run(30);
     expect(ready()).toHaveLength(3);
-    expect(t.foe.combatant.numbShare).toBeGreaterThan(0.02);
+    expect(t.foe.combatant.numbShare).toBeCloseTo(0.45, 6);
     t.scenes.clear();
   }, 60_000);
 
@@ -98,5 +100,18 @@ describe("Dr. Puncture's needles", () => {
       puncture: { abilities: { a3: { 'payload.disrupt.durationS': 5 } } },
     });
     expect(kit.a3.payload.disrupt).toBeUndefined();
+  });
+
+  it('one syringe jab is one dose, however long the fighters stay touching', async () => {
+    const t = await setup();
+    const me = t.scene.playerFighter;
+    me.body!.setTranslation({ x: t.foe.x - 1.2, y: t.foe.y }, true);
+    t.run(0.1);
+    me.faceToward(t.foe.x - me.x, t.foe.y - me.y);
+    me.combatant.stamina = 100;
+    t.scene.abilities!.tryCast(me, 'a2');
+    t.run(2);
+    expect(t.foe.combatant.status.stacks('numb')).toBe(1);
+    t.scenes.clear();
   });
 });

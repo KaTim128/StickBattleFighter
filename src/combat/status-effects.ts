@@ -77,8 +77,11 @@ export const BLEED = { damageTakenFactor: 1.1, durationS: 6 } as const;
  */
 export const INFECTION_MAX_STACKS = 6;
 
-/** Dr. Puncture's syringe (owner, 22/12/2026): each dose takes this share of movement and attack speed for the rest of the match, up to `maxStacks`. */
-export const NUMB = { perDose: 0.01, maxStacks: 20 } as const;
+/**
+ * Dr. Puncture's syringe (owner, 22/12/2026; 23/12/2026): each dose takes this share of the movement speed for the rest of the match, the shares adding up
+ * (two doses take twice as much), up to `maxStacks` so nobody is ever held still.
+ */
+export const NUMB = { perDose: 0.05, maxStacks: 10 } as const;
 
 /** Poison fog damage lands in lumps this far apart (seconds): rapid and repeated, never one big hit. */
 export const FOG_TICK_S = 0.2;
@@ -237,7 +240,11 @@ export class StatusEffects<Id extends string = StatusId> {
   }
 
   get speedFactor(): number {
-    return this.product((i) => i.speedFactor ** i.stacks) * this.toxicity.speedFactor;
+    // Syringe doses add up; every other stacking effect compounds.
+    return (
+      this.product((i) => (i.id === 'numb' ? 1 - NUMB.perDose * i.stacks : i.speedFactor ** i.stacks)) *
+      this.toxicity.speedFactor
+    );
   }
 
   /** The smallest sight limit of any running effect (infinite when none limits it). */

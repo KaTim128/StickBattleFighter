@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { imageAt, quarterTurn } from '../../../src/abilities/illusion';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
+import { PUNCTURE_KIT } from '../../../src/data/abilities/puncture';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import type { OnlineView } from '../../../src/online/online-session';
@@ -302,5 +303,79 @@ describe('the illusion of Illusion Surgery', () => {
     expect(client.world.illusions).toHaveLength(0);
     server.scenes.clear();
     client.scenes.clear();
+  }, 60_000);
+
+  const blow = (t: Awaited<ReturnType<typeof setup>>, target: { x: number; y: number }, payload = {}) => {
+    const dir = { x: target.x - t.victim.x, y: target.y - t.victim.y };
+    const d = Math.hypot(dir.x, dir.y);
+    // The fooled fighter's own blow, through the same door every melee blow and ability hit goes through.
+    return (t.abilities as unknown as { strike(a: unknown, b: unknown, s: unknown): boolean }).strike(
+      t.victim,
+      t.caster,
+      {
+        damage: 30,
+        heavy: false,
+        knockbackMps: 0,
+        dir: { x: dir.x / d, y: dir.y / d },
+        melee: false,
+        impact: 'fire',
+        sure: true,
+        ...payload,
+      },
+    );
+  };
+
+  it('a right guess makes him fade instead of teleporting, costs the guesser nothing, and leaves the rest fighting and the sight distorted', async () => {
+    const t = await setup('inferno', 'puncture');
+    const ill = t.inject();
+    t.run(1.1); // past the injection's own stun
+    const hp = t.victim.combatant.hp;
+    const swaps = ill.swaps; // a computer Dr. Pulse may already have traded places of its own accord
+    const at = { x: t.caster.x, y: t.caster.y };
+    expect(blow(t, t.caster)).toBe(true);
+    t.run(STEP * 3);
+    expect(ill.found).toBe(true);
+    expect(ill.swaps).toBe(swaps);
+    expect(Math.hypot(t.caster.x - at.x, t.caster.y - at.y)).toBeLessThan(0.5); // no teleport
+    expect(t.victim.combatant.hp).toBe(hp);
+    expect(t.victim.combatant.canAct).toBe(true);
+    expect(t.fakes()).toHaveLength(3);
+    expect(t.scene.illusionDazeS).toBeGreaterThan(1);
+    t.run(0.6);
+    expect((t.caster as unknown as { view: { root: { alpha: number } } }).view.root.alpha).toBe(0);
+    // Out of each other's reach while he is faded.
+    const mine = t.caster.combatant.hp;
+    expect(blow(t, t.caster)).toBe(false);
+    expect(t.abilities.hitFighter(t.caster.name, t.victim.name, PUNCTURE_KIT.a1.payload, { x: 1, y: 0 })).toBe(false);
+    expect(t.caster.combatant.hp).toBe(mine);
+    expect(t.victim.combatant.hp).toBe(hp);
+    t.run(5);
+    expect(t.world.illusions).toHaveLength(0);
+    expect(blow(t, t.caster)).toBe(true); // he is back
+    t.scenes.clear();
+  }, 60_000);
+
+  it('a wrong guess costs 20 health and a second stunned, once for one sweep through several', async () => {
+    const t = await setup();
+    const ill = t.inject();
+    t.run(1.1);
+    const hp = t.victim.combatant.hp;
+    const k = [...ill.fakes]; // a copy: striking one takes it out of the list
+    t.world.strikeImage(ill, k[0]!, t.caster);
+    t.world.strikeImage(ill, k[0]!, t.caster);
+    t.run(STEP * 2);
+    expect(hp - t.victim.combatant.hp).toBe(20);
+    expect(t.victim.combatant.canAct).toBe(false);
+    t.run(0.9);
+    expect(t.victim.combatant.canAct).toBe(false);
+    t.run(0.3);
+    expect(t.victim.combatant.canAct).toBe(true);
+    expect(hp - t.victim.combatant.hp).toBe(20);
+    expect(t.fakes()).toHaveLength(2);
+    // The last fakes struck, the illusion has nothing left and ends early.
+    for (const left of [...ill.fakes]) t.world.strikeImage(ill, left, t.caster);
+    t.run(1);
+    expect(t.world.illusions).toHaveLength(0);
+    t.scenes.clear();
   }, 60_000);
 });

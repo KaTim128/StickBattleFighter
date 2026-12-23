@@ -383,8 +383,11 @@ function illusionSnaps(illusions: readonly Illusion[], seats: readonly FighterEn
     fakes: i.fakes,
     n: i.swaps,
     skew: cm(i.skew),
+    found: i.found,
   }));
 }
+/** How faint a caster found out in his own illusion looks to those who were not fooled. */
+const FOUND_ALPHA = 0.45;
 const GROUND = { airborne: false, falling: false, forward: false } as const;
 const CLASH_BEAT_TIMING = { windupS: 0.06, activeS: 0.07, recoveryS: 0.17 } as const;
 /** Sound for a prop being hit or breaking, by material (src/audio recipes). */
@@ -1352,6 +1355,7 @@ export class FightArenaScene implements ArenaScene {
       const spot = spots[s.c];
       if (spot && (had === null || swapped)) caster.placeAt(spot);
       const pops = had?.pops ?? [];
+      if (had && s.found && !had.found) pops.push({ x: caster.x, y: caster.y, ageS: 0 });
       // An image gone since the last word (and no swap to renumber them) was struck.
       if (had && !swapped)
         for (const k of had.fakes) if (!s.fakes.includes(k)) pops.push({ ...imageAt(had, caster, k), ageS: 0 });
@@ -1368,6 +1372,10 @@ export class FightArenaScene implements ArenaScene {
         swaps: s.n,
         skew: s.skew,
         dashing: s.skew !== 0,
+        found: s.found,
+        foundNow: false,
+        wrong: false,
+        penaltyCdS: 0,
         pops,
         team: caster.team,
       });
@@ -3669,7 +3677,8 @@ export class FightArenaScene implements ArenaScene {
     const ill = this.abilities?.world.illusionOf(target.name);
     if (!ill || ill.victimId !== viewer.name) return [target];
     if (!this.humanControlled(viewer)) return [imageAt(ill, target, ill.believed)];
-    return [target, ...ill.fakes.map((k) => imageAt(ill, target, k))];
+    const fakes = ill.fakes.map((k) => imageAt(ill, target, k));
+    return ill.found ? fakes : [target, ...fakes];
   }
 
   private controlAi(f: FighterEntity, stepS: number, target: FighterEntity = this.playerFighter): void {
@@ -4642,7 +4651,18 @@ export class FightArenaScene implements ArenaScene {
    * `dir` scales the knockback velocity (melee uses facing plus a little sideways).
    * Returns true if the hit connected (anything but a dodge or an ignored hit).
    */
-  private applyStrike(
+  private applyStrike(...args: Parameters<FightArenaScene['deliverStrike']>): boolean {
+    const [attacker, target] = args;
+    const world = this.abilities?.world;
+    // A caster found out in his own illusion has faded: he and the fooled fighter cannot reach each other (TD-378).
+    if (world?.veiled(attacker.name, target.name)) return false;
+    const at = { x: target.x, y: target.y };
+    const landed = this.deliverStrike(...args);
+    if (landed) world?.identify(attacker.name, target.name, at);
+    return landed;
+  }
+
+  private deliverStrike(
     attacker: FighterEntity,
     target: FighterEntity,
     s: {
@@ -7437,6 +7457,9 @@ export class FightArenaScene implements ArenaScene {
     f.vanishAlpha += ((vanished ? seenBy : 1) - f.vanishAlpha) * smoothing(10, frameDtS);
     if (vanished && unseen) f.vanishAlpha = 0; // never a fading ghost for a viewer who must not see him
     if (f.vanishAlpha < 0.995) f.view.root.alpha = Math.min(f.view.root.alpha, f.vanishAlpha);
+    // Found out in his illusion (TD-378): gone from the fooled screen (the images draw him fading), faint on every other so it reads that he is out of reach.
+    const faded = this.abilities?.world.illusionOf(f.name)?.found === true;
+    if (faded) f.view.root.alpha = fooling ? 0 : Math.min(f.view.root.alpha, FOUND_ALPHA);
     this.drawVanishRing(f, at, vanished && !!this.match?.spectate);
     // The tag over the bar: the stat Lucky Hat raised, or the seal on his abilities and its time left.
     const sealed = f.caster?.locked;

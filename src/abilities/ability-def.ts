@@ -780,6 +780,9 @@ export interface AssaultDelivery {
     readonly closeM: number;
     /** The real one's jab at the closest point of each dash (no stun: the target can answer). */
     readonly jabDamage: number;
+    /** What striking a false image costs the fooled fighter: health and a stun. */
+    readonly wrongDamage: number;
+    readonly wrongStunS: number;
   };
   /**
    * Voltage Rush (Voltar): before every blow he streaks to a different spot `radiusM` round the target (leaving an afterimage that lasts

@@ -6,11 +6,11 @@ describe("Dr. Puncture's finger taps", () => {
   const def = resolveCharacter('puncture', BUILT_IN_LIBRARY);
   const moves = Object.values(def.attacks);
 
-  it('never knock back and have a 30 % chance to paralyse for 1.5 s', () => {
+  it('never knock back and only now and then paralyse (5 %, owner 23/12/2026; it was 30 %)', () => {
     for (const id of ['poke-jab', 'poke-cross', 'poke-hook']) {
       const m = moves.find((a) => a.id === id)!;
       expect(m.knockbackSpeedMps).toBe(0);
-      expect(m.paralyse).toEqual({ chance: 0.3, durationS: 1.5 });
+      expect(m.paralyse).toEqual({ chance: 0.05, durationS: 1.5 });
     }
   });
 

@@ -20,6 +20,7 @@ import {
 import type { FloorShape } from './beast-arrival';
 import { CrystalWallWorld } from './crystal-wall-world';
 import {
+  findReal,
   ILLUSION_POP_S,
   type Illusion,
   imageAt,
@@ -180,6 +181,8 @@ export interface AbilityHost {
    * returns it, or null if there is none (the cast fizzles). Optional.
    */
   teleport?(casterId: string, to: Vec2): Vec2 | null;
+  /** A fooled fighter struck a false image: take the health and stun it. Optional. */
+  punishGuess?(targetId: string, damage: number, stunS: number): void;
   /** Keep a fighter helpless for this long (seized by a grab). Optional. */
   hold?(targetId: string, seconds: number): void;
   /** Put a telekinetic barrier round a caster: it absorbs `hp` damage over at most `durationS` seconds. Optional. */
@@ -994,7 +997,20 @@ export class AbilityWorld {
 
   /** The fooled fighter's attack reached false image `k`: it vanishes. */
   strikeImage(ill: Illusion, k: number, at: Vec2): void {
-    popImage(ill, k, at, this.rng);
+    if (popImage(ill, k, at, this.rng)) ill.wrong = true;
+  }
+
+  /** A blow of `attackerId`'s landed on `targetId`: a fooled fighter has found the real caster. */
+  identify(attackerId: string, targetId: string, at: Vec2): void {
+    const ill = this.illusionOf(targetId);
+    if (ill && ill.victimId === attackerId && !this.illusionsRemote) findReal(ill, at, this.rng);
+  }
+
+  /** A found caster has faded from the fooled fighter: neither can touch the other until the illusion ends. */
+  veiled(a: string, b: string): boolean {
+    for (const i of this.illusions)
+      if (i.found && ((i.casterId === a && i.victimId === b) || (i.casterId === b && i.victimId === a))) return true;
+    return false;
   }
 
   /**
@@ -1004,7 +1020,7 @@ export class AbilityWorld {
   swapIllusion(casterId: string, want: Vec2 | null, host: AbilityHost): boolean {
     const ill = this.illusionOf(casterId);
     if (!ill || ill.fakes.length === 0) return false;
-    if (this.illusionsRemote || ill.swapCdS > 0 || ill.dashing) return true;
+    if (this.illusionsRemote || ill.swapCdS > 0 || ill.dashing || ill.found) return true;
     const caster = host.fighters().find((f) => f.id === casterId);
     if (!caster) return false;
     const k = swapChoice(ill, caster, want, this.rng);
@@ -1058,6 +1074,10 @@ export class AbilityWorld {
       swaps: 0,
       skew: 0,
       dashing: false,
+      found: false,
+      foundNow: false,
+      wrong: false,
+      penaltyCdS: 0,
       pops: [],
       team: caster.team,
     });
@@ -1078,8 +1098,19 @@ export class AbilityWorld {
         pop.ageS += dtS;
         if (pop.ageS >= ILLUSION_POP_S) ill.pops.splice(p, 1);
       }
+      ill.penaltyCdS = Math.max(0, ill.penaltyCdS - dtS);
+      // A sweep that reached the real one as well was a right guess, so it costs nothing.
+      const spec = this.illusionDef(ill.casterId);
+      if (ill.wrong && !ill.foundNow && ill.penaltyCdS <= 0 && spec && !this.illusionsRemote) {
+        host.punishGuess?.(ill.victimId, spec.wrongDamage, spec.wrongStunS);
+        ill.penaltyCdS = spec.wrongStunS;
+      }
+      ill.wrong = false;
+      ill.foundNow = false;
       const up = (id: string) => all.some((f) => f.id === id && f.hittable);
-      if (ill.leftS <= 0 || !up(ill.casterId) || !up(ill.victimId)) this.illusions.splice(i, 1);
+      // With no false image left there is nothing to hide among (once the last one's puff is over).
+      const spent = ill.fakes.length === 0 && ill.pops.length === 0;
+      if (ill.leftS <= 0 || spent || !up(ill.casterId) || !up(ill.victimId)) this.illusions.splice(i, 1);
     }
   }
   /** A lifted target cannot be lifted again until this time (Floating Prison's anti-lock rule), world seconds. */

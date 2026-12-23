@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-illusion-guess',
+    date: '23/12/2026',
+    title: 'Dr. Pulse: guess the real one',
+    items: [
+      'Strike the real Dr. Pulse during Illusion Surgery and he fades away instead of swapping places. The others fight on and your sight stays dizzy.',
+      'Striking a false one now costs you a little health and a short stun.',
+      'His tap attacks paralyse far less often.',
+      'Each syringe jab slows you more noticeably, and the slow adds up for the rest of the match.',
+    ],
+  },
+  {
     id: '2026-12-23-illusion-surgery',
     date: '23/12/2026',
     title: 'Dr. Pulse: Illusion Surgery is his ultimate',

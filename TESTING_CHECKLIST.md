@@ -1268,3 +1268,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] After a full Needle Fan or the last stab, the target is free again quickly
 - [ ] Two real devices online: both of the above
 
+## Dr. Pulse: guessing and slows (TD-378)
+
+- [ ] Hitting the real one: he fades, no swap, no stun on you, dizziness stays, fakes keep going; neither can hit the other until it ends
+- [ ] Hitting a fake: it fades, you lose a little health and are stunned briefly
+- [ ] Tap attacks paralyse only now and then
+- [ ] Each syringe jab raises the SLOWED figure by one step
+- [ ] Two real devices online: the guess behaviour
+

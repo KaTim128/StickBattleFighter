@@ -460,6 +460,13 @@ export class Combatant {
     this.stunS = Math.max(this.stunS, seconds * (this.bossGuard?.stunTaken ?? this.stats.steady?.stunTaken ?? 1));
   }
 
+  /** A wrong guess at Dr. Puncture's illusion (TD-378): health straight off and a plain stun that does not add up. */
+  punish(damage: number, stunS: number): void {
+    if (this.isKo) return;
+    this.takeDot('wrong-guess', damage);
+    if (!this.isKo) this.stun(stunS);
+  }
+
   /** Needle paralysis (Dr. Puncture): unlike other stuns, each one adds to the time left. */
   paralyse(seconds: number): void {
     if (this.isKo || seconds <= 0) return;

@@ -30,6 +30,7 @@ const ECHO_M = 0.34;
 export class IllusionImages {
   private readonly images: StickmanView[] = [];
   private readonly echoes: StickmanView[] = [];
+  private readonly ghosts: StickmanView[] = [];
   private readonly puffs = new Graphics();
   private clockS = 0;
 
@@ -63,12 +64,15 @@ export class IllusionImages {
       figures.push({ k, view, x: at.x, y: at.y, facing: Math.abs(across) < 0.05 ? f.facing : across > 0 ? 1 : -1 });
     });
     for (let n = ill.fakes.length; n < this.images.length; n++) this.images[n]!.root.visible = false;
+    // A found caster is no longer one of the figures: the scene hides him, and his ghost fades below.
+    if (ill.found) figures.shift();
     figures.forEach((fig, n) => {
       const phase = (fig.x - ill.x) * 2.1 + (fig.y - ill.y) * 3.7;
       const t = this.clockS * 9 + phase;
       const at = this.project(fig.x + Math.sin(t) * SHIMMER_M, fig.y + Math.cos(t * 0.8) * SHIMMER_M);
       if (fig.k !== 0) this.copy(fig.view, real, at, fig.facing, drawn);
       else real.root.position.set(at.x, at.y);
+      if (ill.found) fig.view.root.alpha = 1; // the copy must not inherit the hidden real one's fade
       if (!echoes) return;
       const echo = this.spare(this.echoes, n, f);
       const drift = this.clockS * 2.3 + phase;
@@ -81,6 +85,13 @@ export class IllusionImages {
       );
       echo.root.alpha *= ECHO_ALPHA;
     });
+    // Every figure that goes (a struck image, or the real one found out) fades away where it stood, over its puff.
+    ill.pops.forEach((pop, n) => {
+      const ghost = this.spare(this.ghosts, n, f);
+      this.copy(ghost, real, this.project(pop.x, pop.y), f.facing, drawn);
+      ghost.root.alpha = 1 - pop.ageS / ILLUSION_POP_S;
+    });
+    for (let n = ill.pops.length; n < this.ghosts.length; n++) this.ghosts[n]!.root.visible = false;
     for (let n = echoes ? figures.length : 0; n < this.echoes.length; n++) this.echoes[n]!.root.visible = false;
     this.puffs.clear();
     for (const pop of ill.pops) {
@@ -95,6 +106,7 @@ export class IllusionImages {
   hide(): void {
     for (const v of this.images) v.root.visible = false;
     for (const v of this.echoes) v.root.visible = false;
+    for (const v of this.ghosts) v.root.visible = false;
     this.puffs.clear();
   }
 

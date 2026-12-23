@@ -3,6 +3,10 @@
  * injected fighter was, a quarter turn apart. Only the injected fighter is fooled: the images are targets for that fighter's attacks and aim alone, and
  * a screen elsewhere draws only the real one.
  *
+ * Finding the real one (owner, 23/12/2026, TD-378): a blow of the fooled fighter's that lands on him makes him fade away like a struck image. Until the
+ * illusion ends neither can touch the other, the images fight on and the sight stays distorted. Striking a false image instead costs the fooled fighter
+ * health and a stun.
+ *
  * Every image is the caster turned by quarter turns about a fixed centre, so all four move alike and nothing tells them apart. An image is named by its
  * number of quarter turns from the caster (1 to 3; 0 is the caster). Teleporting to image `k` renumbers the rest, so no figure on screen moves.
  */
@@ -30,6 +34,13 @@ export interface Illusion {
   skew: number;
   /** The attack run is under way, so there is no swapping yet. */
   dashing: boolean;
+  /** The fooled fighter has struck the real one, who has faded from its sight. */
+  found: boolean;
+  /** Set within one step: he was just found, or a false image was struck (settled at the next update). */
+  foundNow: boolean;
+  wrong: boolean;
+  /** Time before another false image costs the fooled fighter again, seconds (one sweep through several counts once). */
+  penaltyCdS: number;
   /** Where a false image was just struck, for the puff it leaves (seconds since). */
   readonly pops: { x: number; y: number; ageS: number }[];
   /** The caster's side: an image belongs to it, so a team mode treats it as he is treated. */
@@ -39,7 +50,7 @@ export interface Illusion {
 const PREFIX = 'illusion:';
 
 /** How long the puff of a struck image lasts, seconds. */
-export const ILLUSION_POP_S = 0.35;
+export const ILLUSION_POP_S = 0.45;
 
 /** `v` turned by `k` quarter turns. */
 export function quarterTurn(v: Point, k: number): Point {
@@ -88,11 +99,22 @@ export function popImage(ill: Illusion, k: number, at: Point, rng: () => number)
   if (i < 0) return false;
   ill.fakes.splice(i, 1);
   ill.pops.push({ x: at.x, y: at.y, ageS: 0 });
-  if (ill.believed === k) {
-    const left = [0, ...ill.fakes];
-    ill.believed = left[Math.floor(rng() * left.length)] ?? 0;
-  }
+  if (ill.believed === k) believeAnother(ill, rng);
   return true;
+}
+
+function believeAnother(ill: Illusion, rng: () => number): void {
+  const left = ill.found ? ill.fakes : [0, ...ill.fakes];
+  ill.believed = left[Math.floor(rng() * left.length)] ?? 0;
+}
+
+/** The fooled fighter struck the real one: he fades where he stands. */
+export function findReal(ill: Illusion, at: Point, rng: () => number): void {
+  if (ill.found) return;
+  ill.found = true;
+  ill.foundNow = true;
+  ill.pops.push({ x: at.x, y: at.y, ageS: 0 });
+  if (ill.believed === 0) believeAnother(ill, rng);
 }
 
 /**
@@ -135,4 +157,5 @@ export interface IllusionSnap {
   readonly fakes: readonly number[];
   readonly n: number;
   readonly skew: number;
+  readonly found: boolean;
 }
