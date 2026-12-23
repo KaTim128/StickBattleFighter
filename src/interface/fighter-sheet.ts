@@ -274,5 +274,5 @@ export function fighterSheet(
     for (const slot of ['a1', 'a2', 'a3', 'a4', 'ult'] as const) abilities.push(entry(kit[slot], slot));
     if (kit.a5) abilities.push(entry(kit.a5, 'alt', true));
   }
-  return { ratings: fighterRatings(def), abilities };
+  return { ratings: fighterRatings(def, Number.POSITIVE_INFINITY), abilities };
 }

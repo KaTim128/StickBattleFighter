@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: stat bars and Dr. Puncture speed (TD-369)
+- Done: see TD-369.
+- Checked: automated only (`stat-bars.test.ts`); the screen was not looked at in a browser.
+
 ## Batch 23/12/2026: desktop fullscreen setting (TD-368)
 - Done: see TD-368.
 - Checked: browser with a 1920×1080 screen and a 1100×560 window resized to 700×700 (menu and fight); admin Playwright specs (desktop).

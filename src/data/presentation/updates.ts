@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-stat-bars',
+    date: '23/12/2026',
+    title: 'Stat bars with more room',
+    items: [
+      'Fighter stat bars now have a higher ceiling, so no bar reads as maxed out and the fastest and toughest show their real figures.',
+      'Dr. Puncture is now only a little faster than Shroud.',
+    ],
+  },
+  {
     id: '2026-12-23-desktop-window',
     date: '23/12/2026',
     title: 'Play in a window on desktop',

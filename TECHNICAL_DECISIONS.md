@@ -2744,3 +2744,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: `display.desktopFullscreen` (default on) in the settings registry, so it is Local Saved and Public Saved like other settings. When off on a non-touch device the game asks for no fullscreen, and the shell lays its game frame out at the screen's size and scales it into the window (`desktop-window.ts`). The game inside sees the fullscreen viewport, so layout, HUD, menus and pointer positions are unchanged; the simulation is not touched.
 - Alternatives: restyling each screen for small windows (large, and would not look like fullscreen).
 - Trade-off: the picture is still drawn at screen size before being scaled down. A page opened without the shell is not scaled. A change takes effect at the next game screen.
+
+## TD-369: Stat bars to 150, uncapped on screen; Dr. Puncture 5.3 m/s (23/12/2026) — ACCEPTED
+
+- Context: owner, 23/12/2026.
+- Decision: screens ask `fighterRatings` without the 100 cap and draw bars against `RATING_BAR_MAX` (150); the fighter budget checks keep the cap, so balance figures are unchanged. Voltar, Aerion, Goliath and Gutrot now show their figures above 100. Dr. Puncture's top speed goes from 6.1 to 5.3 m/s (Shroud 5.2), replacing the faster value of TD-364. Protocol 102.

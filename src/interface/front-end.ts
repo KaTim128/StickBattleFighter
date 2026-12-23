@@ -13,7 +13,7 @@ import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
 import { shownArenas } from '../arenas/arena-visibility';
 import { images, pictureFor, registerBuiltIn } from '../assets/image-store';
-import { displayedRating, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
+import { displayedRating, RATING_KEYS, RATING_LABELS, ratingBarPercent } from '../characters/ratings';
 import { layoutOf, MODE_TEXT } from '../data/presentation/menu-buttons';
 import { LATEST_UPDATE, UPDATES } from '../data/presentation/updates';
 import { browserStorage } from '../input/settings-store';
@@ -1315,7 +1315,7 @@ export class FrontEnd {
         row.dataset.stat = k;
         const track = el('span', 'fe-stat-track');
         const fill = el('span', 'fe-stat-fill');
-        fill.style.width = `${v}%`;
+        fill.style.width = `${ratingBarPercent(v)}%`;
         track.append(fill);
         row.append(el('span', 'fe-stat-label', RATING_LABELS[k]), track, el('b', '', String(v)));
         stats.append(row);

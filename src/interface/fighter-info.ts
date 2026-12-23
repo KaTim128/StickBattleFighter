@@ -1,4 +1,4 @@
-import { displayedRating, RATING_KEYS, RATING_LABELS } from '../characters/ratings';
+import { displayedRating, RATING_KEYS, RATING_LABELS, ratingBarPercent } from '../characters/ratings';
 import { abilityIcon } from './ability-icons';
 import type { FighterSheet } from './fighter-sheet';
 
@@ -96,7 +96,7 @@ export function buildFighterInfo(sheet: FighterSheet): {
       requestAnimationFrame(() => {
         fills.forEach(({ el, value }, i) => {
           el.style.transitionDelay = `${i * 70}ms`;
-          el.style.width = `${value}%`;
+          el.style.width = `${ratingBarPercent(value)}%`;
         });
       }),
     );

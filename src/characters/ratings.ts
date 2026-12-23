@@ -38,10 +38,19 @@ export const RATING_LABELS: Readonly<Record<(typeof RATING_KEYS)[number], string
   avoidance: 'Avoidance',
 };
 
-/** Linear 0..100 between `lo` and `hi`, clamped. */
-const scale = (v: number, lo: number, hi: number): number => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+/** The scale a fighter's stat budget is measured on: 0 to 100. */
+export const BUDGET_CAP = 100;
+/** A full bar on the selection screen (owner, 23/12/2026): above anything a fighter reaches, so no bar reads as maxed out. */
+export const RATING_BAR_MAX = 150;
+/** How much of its bar a shown rating fills, percent. */
+export const ratingBarPercent = (shown: number): number => Math.min(100, (shown / RATING_BAR_MAX) * 100);
 
-export function fighterRatings(def: FighterDef): FighterRatings {
+/**
+ * The six ratings: linear between a low and a high mark (0 to 100). The budget keeps them capped at `BUDGET_CAP`; screens pass no cap, so a fighter beyond
+ * the high mark shows their real figure.
+ */
+export function fighterRatings(def: FighterDef, cap: number = BUDGET_CAP): FighterRatings {
+  const scale = (v: number, lo: number, hi: number): number => Math.max(0, Math.min(cap, ((v - lo) / (hi - lo)) * 100));
   const s = def.stats;
   const m = def.multipliers;
   const dodgeCycleS = DEFENCE.dodgeDurationS + dodgeCooldownFor(s.massKg ?? 70);
