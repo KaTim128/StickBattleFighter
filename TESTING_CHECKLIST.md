@@ -1258,34 +1258,26 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Knock down a fighter who is carrying an object: it lands beside them, not inside anyone. Automated: `solid-penetration.test.ts`.
 - [ ] Dr. Pulse (owner 23/12/2026): the name shows everywhere; Needle Fan is on button 3, Nerve Lock can be swapped in.
 - [ ] Countdown on a slow phone (TD-373): 3, 2, 1, FIGHT about a second apart, none skipped.
-- [ ] Critical Point illusion (TD-374): the injected player sees four Dr. Pulses; fakes vanish when struck and hurt nobody; SWAP on a second press; others see one. Check on a phone and with two devices online.
 
-## Dr. Pulse: Illusion Surgery (TD-377)
+## Dr. Pulse: Adrenaline Point, paralysis and slows (TD-377, TD-378)
 
-- [ ] The ultimate button casts it; after the injection he steps back and all four dash in twice, from both sides, staying equally far from the spot
-- [ ] Only the injected player sees four; the button reads SWAP and works once the dashes are over
 - [ ] Adrenaline Point is on an ordinary button, costs stamina and lasts a short while
-- [ ] After a full Needle Fan or the last stab, the target is free again quickly
-- [ ] Two real devices online: both of the above
-
-## Dr. Pulse: guessing and slows (TD-378)
-
-- [ ] Hitting the real one: he fades, no swap, no stun on you, dizziness stays, fakes keep going; neither can hit the other until it ends
-- [ ] Hitting a fake: it fades, you lose a little health and are stunned briefly
 - [ ] Tap attacks paralyse only now and then
 - [ ] Each syringe jab raises the SLOWED figure by one step
-- [ ] Two real devices online: the guess behaviour
 
 ## Fighter stats out of 100 (TD-379)
 
 - [ ] Select screen, fighter details and admin note: every stat from 10 to 90, bars out of 100
 
-## Illusion Surgery formation (TD-380)
+## Illusion Surgery, arena-wide (TD-381)
 
-- [ ] Two images and the real one, evenly spaced, none on top of the opponent
-- [ ] Images sort and fade against walls and furniture the same as the real one
-- [ ] Each arena: images hop low furniture and bend round walls; a fake can still be walked up to and hit
-- [ ] Online, on two devices: same positions on both screens
+- [ ] Casts from anywhere; about ten of him around the arena, standing, walking, running and charging; gone after 8 seconds
+- [ ] As the opponent: all look alike, none hurts you; hitting a fake fades it and stuns you for a second; another appears
+- [ ] Fakes get out of the way of a beam and of thrown shots, and do not get stuck on furniture in any arena
+- [ ] As Dr. Pulse: fakes are faint, the button reads SWAP and trades places
+- [ ] Hitting the real one: he fades from your sight and neither can hit the other until it ends
+- [ ] On a phone: smooth with all of them out
+- [ ] Two real devices online: same positions on both, same 8 seconds
 
 ## Floor effects in the right place
 

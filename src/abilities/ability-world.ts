@@ -20,21 +20,19 @@ import {
 import type { FloorShape } from './beast-arrival';
 import { CrystalWallWorld } from './crystal-wall-world';
 import {
-  bendRoundWalls,
-  figureTurn,
+  type DecoyWorld,
   findReal,
-  ILLUSION_CLEAR_M,
-  ILLUSION_FIGURES,
-  ILLUSION_FOLLOW_MPS,
   ILLUSION_POP_S,
   type Illusion,
-  imageAt,
   imageId,
+  newDecoy,
   parseImageId,
   popImage,
-  renumberAfterSwap,
+  spreadSpot,
+  stepDecoy,
+  stepFigures,
   swapChoice,
-  turnImage,
+  type Threat,
 } from './illusion';
 import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
@@ -54,14 +52,6 @@ export interface Vec2 {
   readonly y: number;
 }
 
-/** The four screen directions (up, right, down, left) as floor vectors: the arena is drawn turned an eighth of a turn. */
-const SCREEN_CARDINALS: readonly Vec2[] = [
-  { x: -Math.SQRT1_2, y: -Math.SQRT1_2 },
-  { x: Math.SQRT1_2, y: -Math.SQRT1_2 },
-  { x: Math.SQRT1_2, y: Math.SQRT1_2 },
-  { x: -Math.SQRT1_2, y: Math.SQRT1_2 },
-];
-
 export interface AbilityTarget {
   readonly id: string;
   readonly x: number;
@@ -80,8 +70,6 @@ export interface AbilityTarget {
   readonly canAct?: boolean;
   /** The way it faces (unit vector): what a guard or a screen held out in front of it needs. */
   readonly facing?: Vec2;
-  /** In the middle of a melee blow: an illusion's formation holds still for it. */
-  readonly attacking?: boolean;
   /** In the middle of a dodge: a wave rolling over it slips past (Ocean's Wrath). */
   readonly dodging?: boolean;
 }
@@ -187,12 +175,14 @@ export interface AbilityHost {
    * returns it, or null if there is none (the cast fizzles). Optional.
    */
   teleport?(casterId: string, to: Vec2): Vec2 | null;
-  /** A fooled fighter struck a false image: take the health and stun it. Optional. */
+  /** An enemy struck a false image: stun it. Optional. */
   punishGuess?(targetId: string, damage: number, stunS: number): void;
   /** May an illusion's image be here: clear floor, or furniture low enough to jump? Optional; without it anywhere will do. */
   imageSpot?(at: Vec2): boolean;
-  /** How high a body must be at a spot to pass over the furniture there, 0 on clear floor. Optional. */
-  liftAt?(at: Vec2): number;
+  /** How fast a fighter walks and runs, for its images to keep the same pace. Optional. */
+  pace?(id: string): { walkMps: number; runMps: number };
+  /** The arena's size, for spreading images about it. Optional. */
+  arenaSize?(): { w: number; h: number };
   /** Keep a fighter helpless for this long (seized by a grab). Optional. */
   hold?(targetId: string, seconds: number): void;
   /** Put a telekinetic barrier round a caster: it absorbs `hp` damage over at most `durationS` seconds. Optional. */
@@ -768,16 +758,13 @@ interface AssaultAction {
   /** Who it rushes at first, then whoever the chain (Voltage Rush) has moved on to. */
   targetId: string | null;
   dir: Vec2;
-  phase: 'approach' | 'stab' | 'retreat' | 'feint';
+  phase: 'approach' | 'stab' | 'retreat';
   /** Seconds in the current phase. */
   t: number;
   /** Stabs made so far. */
   stabs: number;
   /** Blows landed on each enemy so far (the chain spreads them out). */
   readonly struck: Map<string, number>;
-  /** The attack run: the line it swings about, the last place it steered for, and whether this dash's jab is spent. */
-  path?: { angle: number; radius: number; x: number; y: number };
-  jabbed?: boolean;
 }
 
 type Action =
@@ -919,9 +906,6 @@ const GRAB_SETTLE_M = 0.02;
 const GRAB_MAX_SPEED_MPS = 14;
 const GRAB_GAIN_PER_S = 16;
 
-/** The fastest a caster is eased back out when the fooled fighter walks into him, metres a second. */
-const CLEAR_PUSH_MPS = 6;
-
 export class AbilityWorld {
   readonly projectiles: Projectile[] = [];
   /** Temporal Echo marks waiting to snap their target back (Chronos). */
@@ -984,7 +968,7 @@ export class AbilityWorld {
   /** The dice of Crystal Arsenal and the scatter of Shard Volley and Crystal Groundstrike (seedable for tests). */
   constructor(private readonly rng: () => number = Math.random) {}
 
-  /** Critical Point's illusions under way (TD-374). */
+  /** Illusion Surgery, where it is up (TD-381). */
   readonly illusions: Illusion[] = [];
   /** An online screen: the server says where the illusions are, so none is made or changed here. */
   illusionsRemote = false;
@@ -993,53 +977,34 @@ export class AbilityWorld {
     return this.illusions.find((i) => i.casterId === casterId) ?? null;
   }
 
-  /** The false images as targets: `friendly` hides them from everyone but the fighter being fooled. */
+  /** The false images as targets: `friendly` hides them from the caster's own side. */
   imageTargets(real: readonly AbilityTarget[]): AbilityTarget[] {
     const out: AbilityTarget[] = [];
     for (const ill of this.illusions) {
       const caster = real.find((f) => f.id === ill.casterId);
       if (!caster) continue;
-      for (const k of ill.fakes) {
-        const at = imageAt(ill, caster, k);
-        const facing = caster.facing && turnImage(ill, caster.facing, k);
-        out.push({ ...caster, id: imageId(ill.casterId, k), x: at.x, y: at.y, ...(facing ? { facing } : {}) });
-      }
+      for (const d of ill.figures)
+        if (d.goneS === null)
+          out.push({ ...caster, id: imageId(ill.casterId, d.id), x: d.x, y: d.y, facing: { x: d.dx, y: d.dy } });
     }
     return out;
   }
 
-  /** The fooled fighter's attack reached false image `k`: it vanishes. */
-  strikeImage(ill: Illusion, k: number, at: Vec2): void {
-    if (popImage(ill, k, at, this.rng)) ill.wrong = true;
+  /** `attackerId`'s attack reached false image `k`: it vanishes, and the striker is stunned at the next update. */
+  strikeImage(ill: Illusion, k: number, attackerId: string): void {
+    if (!this.illusionsRemote && popImage(ill, k)) ill.wrong.push(attackerId);
   }
 
-  /** A blow of `attackerId`'s landed on `targetId`: a fooled fighter has found the real caster. */
-  identify(attackerId: string, targetId: string, at: Vec2): void {
+  /** A blow of `attackerId`'s landed on `targetId`: if that is a caster hiding among his images, he has been found. */
+  identify(attackerId: string, targetId: string): void {
     const ill = this.illusionOf(targetId);
-    if (ill && ill.victimId === attackerId && !this.illusionsRemote) findReal(ill, at, this.rng);
+    if (ill && !this.illusionsRemote) findReal(ill, attackerId);
   }
 
-  /**
-   * A caster may not walk into the fooled fighter while his illusion stands, so no figure has to: `v` with the part that would take him nearer than
-   * `ILLUSION_CLEAR_M` taken out, and pushed back out when he is already too near.
-   */
-  keepClear(casterId: string, at: Vec2, v: Vec2, dtS: number): Vec2 {
-    const ill = this.illusionOf(casterId);
-    if (!ill || ill.found) return v;
-    const dx = at.x - ill.vx;
-    const dy = at.y - ill.vy;
-    const d = Math.hypot(dx, dy);
-    if (d < 1e-3) return v;
-    const out = (v.x * dx + v.y * dy) / d;
-    const need = Math.min(CLEAR_PUSH_MPS, (ILLUSION_CLEAR_M - d) / dtS);
-    if (out >= need) return v;
-    return { x: v.x + (dx / d) * (need - out), y: v.y + (dy / d) * (need - out) };
-  }
-
-  /** A found caster has faded from the fooled fighter: neither can touch the other until the illusion ends. */
+  /** A found caster has faded from whoever found him: neither can touch the other until the illusion ends. */
   veiled(a: string, b: string): boolean {
     for (const i of this.illusions)
-      if (i.found && ((i.casterId === a && i.victimId === b) || (i.casterId === b && i.victimId === a))) return true;
+      if ((i.casterId === a && i.found.includes(b)) || (i.casterId === b && i.found.includes(a))) return true;
     return false;
   }
 
@@ -1049,120 +1014,141 @@ export class AbilityWorld {
    */
   swapIllusion(casterId: string, want: Vec2 | null, host: AbilityHost): boolean {
     const ill = this.illusionOf(casterId);
-    if (!ill || ill.fakes.length === 0) return false;
-    if (this.illusionsRemote || ill.swapCdS > 0 || ill.dashing || ill.found) return true;
+    if (!ill || !ill.figures.some((d) => d.goneS === null)) return false;
+    if (this.illusionsRemote || ill.swapCdS > 0) return true;
     const caster = host.fighters().find((f) => f.id === casterId);
     if (!caster) return false;
-    const k = swapChoice(ill, caster, want, this.rng);
-    if (k === null || !host.teleport?.(casterId, imageAt(ill, caster, k))) return true;
-    if (caster.facing) host.face?.(casterId, figureTurn(caster.facing, k));
-    renumberAfterSwap(ill, k);
-    ill.swapCdS = this.illusionDef(casterId)?.swapCdS ?? 0;
+    const d = swapChoice(ill, caster, want, this.rng);
+    if (!d) return true;
+    const from = { x: caster.x, y: caster.y };
+    if (!host.teleport?.(casterId, d)) return true;
+    host.face?.(casterId, { x: d.dx, y: d.dy });
+    // The place he left is taken by the image, so no figure on screen moves.
+    d.x = from.x;
+    d.y = from.y;
+    ill.swaps++;
+    ill.swapCdS = this.illusionSwapS.get(casterId) ?? 0;
     return true;
   }
 
-  private readonly illusionSpecs = new Map<string, NonNullable<AssaultDelivery['illusion']>>();
+  private readonly illusionSwapS = new Map<string, number>();
+  private readonly illusionStunS = new Map<string, number>();
 
-  private illusionDef(casterId: string): NonNullable<AssaultDelivery['illusion']> | undefined {
-    return this.illusionSpecs.get(casterId);
+  /** What the images of `casterId` move among: the floor, its enemies, and whatever of theirs is flying. */
+  private decoyWorld(casterId: string, team: Illusion['team'], host: AbilityHost): DecoyWorld {
+    const all = host.fighters().filter((f) => !parseImageId(f.id));
+    const enemy = (id: string) => {
+      if (id === casterId) return false;
+      const t = all.find((f) => f.id === id)?.team;
+      return team === undefined || t !== team;
+    };
+    const threats: Threat[] = [];
+    for (const b of this.beams) {
+      if (!enemy(b.casterId)) continue;
+      const d = b.def.delivery;
+      const halfM = d.type === 'beam' ? d.widthM / 2 : 0.3;
+      threats.push({ x0: b.from.x, y0: b.from.y, x1: b.to.x, y1: b.to.y, halfM });
+    }
+    for (const p of this.projectiles)
+      if (enemy(p.casterId))
+        threats.push({ x0: p.x, y0: p.y, x1: p.x + p.dir.x * 4, y1: p.y + p.dir.y * 4, halfM: 0.2 });
+    const caster = all.find((f) => f.id === casterId);
+    const size = host.arenaSize?.() ?? { w: (caster?.x ?? 0) + 12, h: (caster?.y ?? 0) + 12 };
+    const pace = host.pace?.(casterId) ?? { walkMps: 3, runMps: 5 };
+    return {
+      ...pace,
+      free: (p) => host.imageSpot?.(p) !== false,
+      anywhere: (rng) => ({ x: rng() * size.w, y: rng() * size.h }),
+      enemies: all.filter((f) => f.hittable && enemy(f.id)),
+      threats,
+      rng: this.rng,
+    };
   }
 
-  /** The injected fighter starts seeing four: the caster goes to one of the four places, picked in secret. */
+  /** The images burst out: two split from the caster himself, the rest all over the arena. */
   private startIllusion(
     casterId: string,
-    victimId: string,
-    spec: NonNullable<AssaultDelivery['illusion']>,
+    spec: Extract<AbilityDef['delivery'], { type: 'illusion' }>,
     host: AbilityHost,
   ): void {
-    const all = host.fighters();
-    const victim = all.find((f) => f.id === victimId);
-    const caster = all.find((f) => f.id === casterId);
-    if (this.illusionsRemote || !victim?.hittable || !caster) return;
-    const centre = { x: victim.x, y: victim.y };
-    const side = SCREEN_CARDINALS[Math.floor(this.rng() * SCREEN_CARDINALS.length)]!;
-    // All stand equally far out, pulled in together when a wall or furniture leaves less room for any (a figure inside a wall would give itself away).
-    let radius = spec.radiusM;
-    for (let k = 0; k < ILLUSION_FIGURES; k++) {
-      const c = figureTurn(side, k);
-      const end = { x: centre.x + c.x * spec.radiusM, y: centre.y + c.y * spec.radiusM };
-      const hit = host.blocked(centre, end);
-      if (hit !== null) radius = Math.min(radius, Math.max(ILLUSION_CLEAR_M, spec.radiusM * hit * 0.85));
-    }
-    if (!host.teleport?.(casterId, { x: centre.x + side.x * radius, y: centre.y + side.y * radius })) return;
-    host.face?.(casterId, { x: -side.x, y: -side.y });
+    const caster = host.fighters().find((f) => f.id === casterId);
+    if (this.illusionsRemote || !caster) return;
     const old = this.illusions.findIndex((i) => i.casterId === casterId);
     if (old >= 0) this.illusions.splice(old, 1);
-    this.illusionSpecs.set(casterId, spec);
+    const world = this.decoyWorld(casterId, caster.team, host);
+    const figures: Illusion['figures'] = [];
+    const count = Math.round(spec.count);
+    for (let id = 0; id < count; id++) {
+      const at = id < 2 ? caster : spreadSpot(world, [caster, ...figures], 2.5);
+      if (at) figures.push(newDecoy(id, at, world));
+    }
+    // The two beside him peel away to either side.
+    const turn = this.rng() * Math.PI * 2;
+    for (const d of figures.slice(0, 2)) {
+      const a = turn + d.id * Math.PI;
+      d.mode = 'run';
+      d.modeS = 0.9;
+      d.tx = d.x + Math.cos(a) * 4;
+      d.ty = d.y + Math.sin(a) * 4;
+    }
+    this.illusionSwapS.set(casterId, spec.swapCdS);
+    this.illusionStunS.set(casterId, spec.stunS);
     this.illusions.push({
       casterId,
-      victimId,
-      ...centre,
-      vx: centre.x,
-      vy: centre.y,
+      team: caster.team,
       leftS: spec.durationS,
       durationS: spec.durationS,
       swapCdS: spec.swapCdS,
-      fakes: Array.from({ length: ILLUSION_FIGURES - 1 }, (_, i) => i + 1),
-      believed: Math.floor(this.rng() * ILLUSION_FIGURES),
       swaps: 0,
-      skew: 0,
-      dashing: false,
-      found: false,
-      bend: Array.from({ length: ILLUSION_FIGURES }, () => 0),
-      seeds: Array.from({ length: ILLUSION_FIGURES }, (_, i) => i),
-      foundNow: false,
-      wrong: false,
-      penaltyCdS: 0,
+      figures,
+      nextId: count,
+      pending: [],
+      found: [],
+      foundNow: [],
+      wrong: [],
+      penaltyS: new Map(),
+      believed: new Map(),
       pops: [],
-      team: caster.team,
     });
   }
 
   private updateIllusions(dtS: number, host: AbilityHost): void {
     if (this.illusions.length === 0) return;
-    const all = host.fighters();
     for (let i = this.illusions.length - 1; i >= 0; i--) {
       const ill = this.illusions[i]!;
       ill.leftS -= dtS;
-      // Set again below by an attack run still going.
-      ill.skew = 0;
-      ill.dashing = false;
       ill.swapCdS = Math.max(0, ill.swapCdS - dtS);
       for (let p = ill.pops.length - 1; p >= 0; p--) {
         const pop = ill.pops[p]!;
         pop.ageS += dtS;
         if (pop.ageS >= ILLUSION_POP_S) ill.pops.splice(p, 1);
       }
-      // The formation goes where the fooled fighter goes, and bends round walls (an online screen is told both).
-      const victim = all.find((f) => f.id === ill.victimId);
-      const caster = all.find((f) => f.id === ill.casterId);
-      if (victim) {
-        ill.vx = victim.x;
-        ill.vy = victim.y;
+      if (this.illusionsRemote) {
+        // Between the server's words the figures carry on as they were going.
+        for (const d of ill.figures) {
+          d.x += d.vx * dtS;
+          d.y += d.vy * dtS;
+          d.ageS += dtS;
+          if (d.goneS !== null) d.goneS += dtS;
+        }
+        continue;
       }
-      if (victim && caster && !this.illusionsRemote) {
-        const hold = victim.attacking === true;
-        const gap = Math.hypot(victim.x - ill.x, victim.y - ill.y);
-        const step = !hold && gap > 1e-6 ? Math.min(1, (ILLUSION_FOLLOW_MPS * dtS) / gap) : 0;
-        ill.x += (victim.x - ill.x) * step;
-        ill.y += (victim.y - ill.y) * step;
-        bendRoundWalls(ill, caster, (p) => host.imageSpot?.(p) !== false, dtS);
+      stepFigures(ill, this.decoyWorld(ill.casterId, ill.team, host), dtS);
+      for (const [who, s] of ill.penaltyS) ill.penaltyS.set(who, s - dtS);
+      const stunS = this.illusionStunS.get(ill.casterId) ?? 0;
+      for (const who of ill.wrong) {
+        // A sweep that reached the real one as well was a right guess, so it costs nothing.
+        if (ill.foundNow.includes(who) || (ill.penaltyS.get(who) ?? 0) > 0) continue;
+        host.punishGuess?.(who, 0, stunS);
+        ill.penaltyS.set(who, stunS);
       }
-      ill.penaltyCdS = Math.max(0, ill.penaltyCdS - dtS);
-      // A sweep that reached the real one as well was a right guess, so it costs nothing.
-      const spec = this.illusionDef(ill.casterId);
-      if (ill.wrong && !ill.foundNow && ill.penaltyCdS <= 0 && spec && !this.illusionsRemote) {
-        host.punishGuess?.(ill.victimId, spec.wrongDamage, spec.wrongStunS);
-        ill.penaltyCdS = spec.wrongStunS;
-      }
-      ill.wrong = false;
-      ill.foundNow = false;
-      const up = (id: string) => all.some((f) => f.id === id && f.hittable);
-      // With no false image left there is nothing to hide among (once the last one's puff is over).
-      const spent = ill.fakes.length === 0 && ill.pops.length === 0;
-      if (ill.leftS <= 0 || spent || !up(ill.casterId) || !up(ill.victimId)) this.illusions.splice(i, 1);
+      ill.wrong.length = 0;
+      ill.foundNow.length = 0;
+      const up = host.fighters().some((f) => f.id === ill.casterId && f.hittable);
+      if (ill.leftS <= 0 || !up) this.illusions.splice(i, 1);
     }
   }
+
   /** A lifted target cannot be lifted again until this time (Floating Prison's anti-lock rule), world seconds. */
   private readonly liftImmuneUntilS = new Map<string, number>();
   /** Targets that were just stunned by an ability with `stunImmuneS`: no ability can stun them again until this time (simulation seconds). */
@@ -1352,14 +1338,12 @@ export class AbilityWorld {
    * A knife assault's state for the caster's animation: which stab (0, 1, 2) and how far through
    * it (0..1), or the retreat; null when none is under way.
    */
-  assaultOf(casterId: string): { phase: 'approach' | 'stab' | 'retreat' | 'feint'; stab: number; t: number } | null {
+  assaultOf(casterId: string): { phase: 'approach' | 'stab' | 'retreat'; stab: number; t: number } | null {
     const a = this.actions.find((x) => x.kind === 'assault' && x.casterId === casterId) as AssaultAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'assault') return null;
     if (a.phase === 'stab')
       return { phase: 'stab', stab: Math.max(0, a.stabs - 1), t: Math.min(1, a.t / d.stabIntervalS) };
-    if (a.phase === 'feint' && d.illusion)
-      return { phase: 'feint', stab: a.stabs, t: Math.min(1, a.t / d.illusion.dashS) };
     return { phase: a.phase, stab: 0, t: a.t };
   }
 
@@ -2243,6 +2227,9 @@ export class AbilityWorld {
         this.beams.push(beam);
         break;
       }
+      case 'illusion':
+        this.startIllusion(casterId, d, host);
+        break;
       case 'assault': {
         // Rush at the nearest enemy in range (or straight ahead), then stab, then maybe spring back.
         const foe = this.nearestEnemy(casterId, at, Math.max(def.aimRangeM, d.reachM), host);
@@ -3155,9 +3142,13 @@ export class AbilityWorld {
   /** The caster itself, or a fighter on its team (its summons, its summoner): never hit. */
   private friendly(f: AbilityTarget, casterId: string, host: AbilityHost): boolean {
     if (f.id === casterId) return true;
-    // A false image exists only for the fighter it fools; to everyone else it is not there.
+    // A false image is there only for the caster's enemies.
     const image = parseImageId(f.id);
-    if (image) return this.illusionOf(image.casterId)?.victimId !== casterId;
+    if (image) {
+      const ill = this.illusionOf(image.casterId);
+      if (!ill || image.casterId === casterId) return true;
+      return ill.team !== undefined && host.fighters().find((o) => o.id === casterId)?.team === ill.team;
+    }
     if (f.team === undefined) return false;
     return host.fighters().find((o) => o.id === casterId)?.team === f.team;
   }
@@ -3177,8 +3168,7 @@ export class AbilityWorld {
     const image = parseImageId(targetId);
     if (image) {
       const ill = this.illusionOf(image.casterId);
-      const at = host.fighters().find((f) => f.id === targetId);
-      if (ill && at) this.strikeImage(ill, image.k, at);
+      if (ill) this.strikeImage(ill, image.k, casterId);
       return false;
     }
     // Stun immunity: a stunned target gets a breather. The blow still hurts, but cannot stun until the immunity runs out.
@@ -5080,90 +5070,18 @@ export class AbilityWorld {
         }
         this.stab(a, from, host);
       } else if (a.stabs >= d.stabs && a.t >= d.stabIntervalS * 0.6) {
-        // With an illusion he only steps back from someone he has injected.
-        if (!d.retreat || (d.illusion && a.struck.size === 0)) return true;
+        if (!d.retreat) return true;
         a.phase = 'retreat';
         a.t = 0;
         a.dir = { x: -a.dir.x, y: -a.dir.y };
       }
       return false;
     }
-    if (a.phase === 'feint') return this.stepFeint(a, dtS, host);
     // Retreat: straight back, away from the enemy.
     const r = d.retreat!;
-    if (a.t >= r.distanceM / r.speedMps) {
-      if (d.illusion) {
-        const victim = a.targetId && a.struck.has(a.targetId) ? a.targetId : [...a.struck.keys()][0];
-        if (victim) this.startIllusion(a.casterId, victim, d.illusion, host);
-        if (!this.illusionsRemote && d.illusion.dashes > 0 && this.illusionOf(a.casterId)) {
-          a.phase = 'feint';
-          a.t = 0;
-          a.stabs = 0; // counts the dashes from here
-          return false;
-        }
-      }
-      return true;
-    }
+    if (a.t >= r.distanceM / r.speedMps) return true;
     host.drive(a.casterId, { x: a.dir.x * r.speedMps, y: a.dir.y * r.speedMps }, 0);
     return false;
-  }
-
-  /**
-   * The illusion's attack run: he darts in toward the centre on a curve and springs back, to one side and then the other, and every figure does the same
-   * (see `turnImage`). Only he jabs, at the closest point, and only if the fooled fighter is there to be reached.
-   */
-  private stepFeint(a: AssaultAction, dtS: number, host: AbilityHost): boolean {
-    const d = a.def.delivery;
-    const spec = d.type === 'assault' ? d.illusion : undefined;
-    const ill = this.illusionOf(a.casterId);
-    if (d.type !== 'assault' || !spec || !ill) return true;
-    const at = host.position(a.casterId);
-    // The line the whole run swings about, and where it last asked him to be: steering from that, not from where the body is a step later, never overshoots.
-    a.path ??= {
-      angle: Math.atan2(at.y - ill.y, at.x - ill.x),
-      radius: Math.hypot(at.x - ill.x, at.y - ill.y),
-      x: at.x,
-      y: at.y,
-    };
-    const u = Math.min(1, a.t / spec.dashS);
-    const swing = Math.sin(Math.PI * u);
-    const skew = (a.stabs % 2 === 0 ? 1 : -1) * spec.sweepRad * swing;
-    const angle = a.path.angle + skew;
-    const radius = a.path.radius + (spec.closeM - a.path.radius) * swing;
-    const to = { x: ill.x + Math.cos(angle) * radius, y: ill.y + Math.sin(angle) * radius };
-    ill.skew = skew;
-    ill.dashing = true;
-    // He jumps what is in the way, as his images are seen to (TD-380).
-    host.drive(a.casterId, { x: (to.x - a.path.x) / dtS, y: (to.y - a.path.y) / dtS }, host.liftAt?.(to) ?? 0);
-    a.path.x = to.x;
-    a.path.y = to.y;
-    a.dir = norm({ x: ill.x - at.x, y: ill.y - at.y });
-    host.face?.(a.casterId, a.dir);
-    if (u >= 0.5 && !a.jabbed) {
-      a.jabbed = true;
-      const foe = host.fighters().find((f) => f.id === ill.victimId);
-      if (foe?.hittable && Math.hypot(foe.x - at.x, foe.y - at.y) <= d.reachM + foe.radiusM + 0.6) {
-        const jab = { ...a.def.payload, damage: spec.jabDamage, knockbackMps: 0, noFlinch: true, interrupts: false };
-        if (this.hit(host, a.casterId, foe.id, jab, a.dir, a.def.look?.hitFlash))
-          host.emit({
-            kind: 'impact',
-            ability: a.def.id,
-            look: a.def.look,
-            vfx: a.def.vfx,
-            sfx: a.def.sfx.impact,
-            x: foe.x,
-            y: foe.y,
-            radiusM: 0.5,
-          });
-      }
-    }
-    if (u < 1) return false;
-    a.stabs++;
-    a.t = 0;
-    a.jabbed = false;
-    if (a.stabs < spec.dashes) return false;
-    host.drive(a.casterId, null, 0);
-    return true;
   }
 
   /** The enemy a Voltage Rush chains to from `from`: within `radiusM` of it, struck fewest times so far, then the nearest; null if there is none. */

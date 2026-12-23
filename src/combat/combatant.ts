@@ -460,7 +460,7 @@ export class Combatant {
     this.stunS = Math.max(this.stunS, seconds * (this.bossGuard?.stunTaken ?? this.stats.steady?.stunTaken ?? 1));
   }
 
-  /** A wrong guess at Dr. Puncture's illusion (TD-378): health straight off and a plain stun that does not add up. */
+  /** Striking a false Dr. Pulse (TD-381): a plain stun that does not add up, with any health cost straight off. */
   punish(damage: number, stunS: number): void {
     if (this.isKo) return;
     this.takeDot('wrong-guess', damage);

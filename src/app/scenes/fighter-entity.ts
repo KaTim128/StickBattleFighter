@@ -31,6 +31,7 @@ export class FighterEntity {
   readonly combatant: Combatant;
   readonly combo: MoveController;
   readonly animator: StickmanAnimator;
+  private readonly idleStyle: ReturnType<typeof idleStyleFor>;
   /** Abilities and the ultimate meter (null for fighters without a kit, e.g. the training dummy). */
   readonly caster: AbilityCaster | null;
   /** Velocity forced by a dash or leap this step, or null. */
@@ -309,7 +310,8 @@ export class FighterEntity {
     this.combatant = new Combatant(def.stats);
     this.combo = new MoveController(def.moves, def.starters, seededRandom(name.length * 7919 + 17));
     const idle = def.animation.clips.Idle[0];
-    this.animator = new StickmanAnimator(def.bones, idleStyleFor(idle?.kind === 'procedural' ? idle.id : undefined));
+    this.idleStyle = idleStyleFor(idle?.kind === 'procedural' ? idle.id : undefined);
+    this.animator = new StickmanAnimator(def.bones, this.idleStyle);
     this.caster = def.abilities ? new AbilityCaster(def.abilities) : null;
   }
 
@@ -335,6 +337,11 @@ export class FighterEntity {
 
   get y(): number {
     return this.curr.y;
+  }
+
+  /** A fresh animation of this fighter's own stance and gait (the false images of an illusion). */
+  createAnimator(): StickmanAnimator {
+    return new StickmanAnimator(this.def.bones, this.idleStyle);
   }
 
   /** A new drawing of this fighter: its own, and the false images of an illusion. */

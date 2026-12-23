@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Illusion Surgery arena-wide (TD-381, protocol 109)
+
+- Ten independent decoys for 8 s, 1 s stun for striking one, beam and shot avoidance, visible to Dr. Pulse's side. Old stab opening removed.
+- Files: `abilities/illusion.ts`, `ability-world.ts`, `ability-def.ts`, `data/abilities/puncture.ts`, `scenes/illusion-images.ts`, `fight-arena-scene.ts`, `scene-abilities.ts`; tests `illusion-decoys`, `puncture-illusion`, `puncture-illusion-arenas`.
+- Known limits: phone frame rate with ten figures and two-device online play not checked.
+
 ## Batch 23/12/2026: floor shadows misplaced
 
 - Bug: effects drew screen positions on the floor layer, which takes map metres. Fixed in the bison, ink, creature, gear, magix and ability effects; regression test `bison-shadow.test.ts` (bison only).

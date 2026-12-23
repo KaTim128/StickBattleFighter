@@ -12,7 +12,7 @@ import {
 } from '../../abilities/ability-def';
 import type { Parry, PrisonTrack } from '../../abilities/ability-world';
 import { berserkOf } from '../../abilities/berserk';
-import { type Illusion, type IllusionSnap, imageAt, turnImage } from '../../abilities/illusion';
+import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abilities/illusion';
 import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
 import { AI_LEAD_S, aimPoint, FighterBrain, type Hazard } from '../../ai/fighter-brain';
@@ -367,7 +367,7 @@ const TEAM_OWN_GOLD = 0xffd23f;
 /** Ability slots the fighter AI may use, in order. */
 const AI_SLOTS = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
 /** A computer-controlled caster swaps places within its illusion about this often a second (TD-374). */
-const AI_SWAP_PER_S = 0.9;
+const AI_SWAP_PER_S = 0.35;
 
 /** The illusions for the online snapshot, naming fighters by fight seat. */
 function illusionSnaps(illusions: readonly Illusion[], seats: readonly FighterEntity[]): IllusionSnap[] {
@@ -375,27 +375,19 @@ function illusionSnaps(illusions: readonly Illusion[], seats: readonly FighterEn
   const cm = (v: number) => Math.round(v * 100) / 100;
   return illusions.map((i) => ({
     c: seat(i.casterId),
-    v: seat(i.victimId),
-    x: cm(i.x),
-    y: cm(i.y),
     left: cm(i.leftS),
     dur: i.durationS,
-    fakes: i.fakes,
     n: i.swaps,
-    skew: cm(i.skew),
-    found: i.found,
-    bend: i.bend.map(cm),
-    seeds: i.seeds,
+    found: i.found.map(seat),
+    d: i.figures.map((d) => [d.id, d.x, d.y, d.vx, d.vy, d.dx, d.dy, d.goneS ?? -1].map(cm)),
   }));
 }
 const NO_FIGURES: readonly never[] = [];
 /** An illusion's image: its footprint, and the tallest furniture it jumps rather than goes round, metres. */
 const IMAGE_RADIUS_M = 0.3;
 const IMAGE_JUMP_M = 1.2;
-const IMAGE_OVER_M = 0.35;
-/** How far round its next step the real one looks for something to jump. */
-const IMAGE_LOOK_M = 0.7;
-/** How faint a caster found out in his own illusion looks to those who were not fooled. */
+/** How strongly a figure is drawn for the caster's own side, who are meant to tell it from him; and a caster found out, to those who did not find him. */
+const OWN_IMAGE_ALPHA = 0.55;
 const FOUND_ALPHA = 0.45;
 const GROUND = { airborne: false, falling: false, forward: false } as const;
 const CLASH_BEAT_TIMING = { windupS: 0.06, activeS: 0.07, recoveryS: 0.17 } as const;
@@ -1357,40 +1349,41 @@ export class FightArenaScene implements ArenaScene {
     const next: Illusion[] = [];
     for (const s of view.illusions) {
       const caster = seats[s.c];
-      const victim = seats[s.v];
-      if (!caster || !victim) continue;
+      if (!caster) continue;
       const had = world.illusionOf(caster.name);
-      const swapped = had !== null && had.swaps !== s.n;
       const spot = spots[s.c];
-      if (spot && (had === null || swapped)) caster.placeAt(spot);
+      if (had && had.swaps !== s.n && spot) caster.placeAt(spot);
+      const figures: Illusion['figures'] = s.d.map((d) => {
+        const [id = 0, x = 0, y = 0, vx = 0, vy = 0, dx = 1, dy = 0, gone = -1] = d;
+        const before = had?.figures.find((o) => o.id === id);
+        return {
+          ...{ id, x, y, vx, vy, dx, dy },
+          goneS: gone < 0 ? null : gone,
+          ageS: before?.ageS ?? 0,
+          // Only the server moves them: nothing below is read on this screen.
+          ...{ mode: 'stand', modeS: 0, tx: x, ty: y, stuckS: 0, side: 1 },
+        };
+      });
       const pops = had?.pops ?? [];
-      if (had && s.found && !had.found) pops.push({ x: caster.x, y: caster.y, ageS: 0 });
-      // An image gone since the last word (and no swap to renumber them) was struck.
-      if (had && !swapped)
-        for (const k of had.fakes) if (!s.fakes.includes(k)) pops.push({ ...imageAt(had, caster, k), ageS: 0 });
+      // A standing figure gone without fading was struck (a swap moves one, it never removes it).
+      for (const d of had?.figures ?? [])
+        if (d.goneS === null && !figures.some((o) => o.id === d.id)) pops.push({ x: d.x, y: d.y, ageS: 0 });
       next.push({
         casterId: caster.name,
-        victimId: victim.name,
-        x: s.x,
-        y: s.y,
-        vx: victim.x,
-        vy: victim.y,
+        team: caster.team,
         leftS: s.left,
         durationS: s.dur,
         swapCdS: 0,
-        fakes: [...s.fakes],
-        believed: 0,
         swaps: s.n,
-        skew: s.skew,
-        dashing: s.skew !== 0,
-        found: s.found,
-        bend: [...s.bend],
-        seeds: [...s.seeds],
-        foundNow: false,
-        wrong: false,
-        penaltyCdS: 0,
+        figures,
+        nextId: 0,
+        pending: [],
+        found: s.found.flatMap((n) => seats[n]?.name ?? []),
+        foundNow: [],
+        wrong: [],
+        penaltyS: new Map(),
+        believed: new Map(),
         pops,
-        team: caster.team,
       });
     }
     world.illusions.length = 0;
@@ -1895,10 +1888,7 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.summonRoom = (f, spec) => this.summons.room(f, spec);
     this.abilities.teleportSource = (f, to) => this.teleportTo(f, to);
     this.abilities.imageSpotSource = (at) => this.imageSpot(at);
-    this.abilities.liftSource = (at) => {
-      const top = this.climbing?.heightAt(at.x, at.y, IMAGE_LOOK_M) ?? 0;
-      return top > 0 && top <= IMAGE_JUMP_M ? top + IMAGE_OVER_M : 0;
-    };
+    this.abilities.arenaSizeSource = () => ({ w: this.arena.widthM, h: this.arena.heightM });
     this.abilities.tossTarget = (f, rangeM) => this.tossCandidate(f, rangeM) !== null;
     this.abilities.tossSource = (f, spec) => this.telekineticToss(f, spec);
     this.abilities.onDrain = (by, target, healed) => {
@@ -2097,14 +2087,9 @@ export class FightArenaScene implements ArenaScene {
     return [...this.illusionImages.values()].flatMap((i) => i.standing);
   }
 
-  /** Is this view one of an illusion's figures, the real one among them? */
+  /** Is this view one of an illusion's images? */
   private illusionFigure(view: StickmanView): boolean {
-    const illusions = this.abilities?.world.illusions;
-    if (!illusions?.length) return false;
-    return (
-      this.imageFigures().some((i) => i.view === view) ||
-      illusions.some((ill) => this.fighters.some((f) => f.name === ill.casterId && f.view === view))
-    );
+    return this.imageFigures().some((i) => i.view === view);
   }
 
   /** Put the dummy back on its feet at a spot, at rest and healthy (Practice Zone respawn, REQ-MOD-5; tests). */
@@ -3722,16 +3707,23 @@ export class FightArenaScene implements ArenaScene {
     return (f === this.playerFighter && !this.match?.spectate) || this.humanOf(f) !== null;
   }
 
+  /** Is `viewer` one of those `ill` is there to fool: not the caster, and not on his side? */
+  private fooledBy(ill: Illusion, viewer: FighterEntity): boolean {
+    return viewer.name !== ill.casterId && (ill.team === undefined || viewer.team !== ill.team);
+  }
+
   /**
-   * Where `viewer` takes `target` to be (TD-374): where it is, or, under Critical Point's illusion, every standing image for a person and the one image a
+   * Where `viewer` takes `target` to be (TD-374): where it is, or, among Illusion Surgery's images, every standing one for a person and the one a
    * computer-controlled fighter has picked.
    */
   private seenAt(viewer: FighterEntity, target: FighterEntity): readonly { x: number; y: number }[] {
     const ill = this.abilities?.world.illusionOf(target.name);
-    if (!ill || ill.victimId !== viewer.name) return [target];
-    if (!this.humanControlled(viewer)) return [imageAt(ill, target, ill.believed)];
-    const fakes = ill.fakes.map((k) => imageAt(ill, target, k));
-    return ill.found ? fakes : [target, ...fakes];
+    if (!ill || !this.fooledBy(ill, viewer)) return [target];
+    if (!this.humanControlled(viewer)) {
+      const k = ill.believed.get(viewer.name)?.k ?? -1;
+      return [figureOf(ill, k) ?? target];
+    }
+    return ill.found.includes(viewer.name) ? ill.figures : [target, ...ill.figures];
   }
 
   private controlAi(f: FighterEntity, stepS: number, target: FighterEntity = this.playerFighter): void {
@@ -3747,16 +3739,17 @@ export class FightArenaScene implements ArenaScene {
     const brain = f.brain;
     // Keep the walking map fresh (furniture moves and breaks), and the route to the target.
     this.refreshNav();
-    // Under an illusion the computer goes for the figure it believes in, and moves as it sees that figure move.
+    // Among an illusion's images the computer goes for the one it believes in, and moves as it sees that one move.
     const fooled = this.abilities?.world.illusionOf(p.name);
-    const turn = fooled && fooled.victimId === f.name ? fooled.believed : 0;
-    const at = turn && fooled ? imageAt(fooled, p, turn) : p;
+    const decoy =
+      fooled && this.fooledBy(fooled, f) ? figureOf(fooled, believe(fooled, f.name, this.rng, stepS)) : null;
+    const at = decoy ?? p;
     this.followRoute(f, at, stepS);
     // Its own illusion standing, it swaps places now and then.
     const swapSlot = this.abilities?.world.illusionOf(f.name)
       ? AI_SLOTS.find((slot) => {
           const d = f.caster?.def(slot).delivery;
-          return d?.type === 'assault' && d.illusion !== undefined;
+          return d?.type === 'illusion';
         })
       : undefined;
     if (swapSlot && this.rng() < stepS * AI_SWAP_PER_S) this.abilities?.tryCast(f, swapSlot);
@@ -3792,7 +3785,7 @@ export class FightArenaScene implements ArenaScene {
       : [];
     const pc = p.combatant.state;
     const still = { x: 0, y: 0 };
-    const pv = turnImage(fooled ?? { skew: 0 }, p.body?.linvel() ?? still, turn);
+    const pv = decoy ? { x: decoy.vx, y: decoy.vy } : (p.body?.linvel() ?? still);
     // A watched battle (both sides AI) plays sharp and stays close (owner, 13/11/2026).
     const diff = this.match?.spectate
       ? showmanship(this.difficulty, c.hp / c.stats.maxHp, p.combatant.hp / p.combatant.stats.maxHp)
@@ -4569,8 +4562,6 @@ export class FightArenaScene implements ArenaScene {
       if (!c.isKo) next = { x: next.x + f.current.x, y: next.y + f.current.y };
       f.current = null;
     }
-    // His own illusion keeps him out of the fooled fighter's face (TD-380).
-    if (this.abilities) next = this.abilities.world.keepClear(f.name, f, next, stepS);
     body.setLinvel(next, true);
 
     // Parkour: a jump pressed just before landing is remembered and fires on touch-down (0.10 s buffer). A press that spends the double jump is not buffered.
@@ -4711,9 +4702,8 @@ export class FightArenaScene implements ArenaScene {
     const world = this.abilities?.world;
     // A caster found out in his own illusion has faded: he and the fooled fighter cannot reach each other (TD-378).
     if (world?.veiled(attacker.name, target.name)) return false;
-    const at = { x: target.x, y: target.y };
     const landed = this.deliverStrike(...args);
-    if (landed) world?.identify(attacker.name, target.name, at);
+    if (landed) world?.identify(attacker.name, target.name);
     return landed;
   }
 
@@ -5327,14 +5317,13 @@ export class FightArenaScene implements ArenaScene {
       body.setLinvel({ x: v.x + dir.x * a.lungeMps, y: v.y + dir.y * a.lungeMps }, true);
     }
 
-    // A blow from a fooled fighter dispels any false image it touches (nothing else comes of it).
+    // An enemy's blow dispels any false image it touches, and stuns the striker (TD-381).
     for (const ill of this.abilities?.world.illusions ?? []) {
-      const caster = ill.victimId === attacker.name ? this.fighters.find((f) => f.name === ill.casterId) : undefined;
-      if (!caster) continue;
-      for (const k of [...ill.fakes]) {
-        const at = imageAt(ill, caster, k);
-        if (!blowTouches(capsule, a, at.x, at.y, caster.def.body.footRadiusM)) continue;
-        this.abilities?.world.strikeImage(ill, k, at);
+      const caster = this.fighters.find((f) => f.name === ill.casterId);
+      if (!caster || !this.fooledBy(ill, attacker)) continue;
+      for (const d of [...ill.figures]) {
+        if (d.goneS !== null || !blowTouches(capsule, a, d.x, d.y, caster.def.body.footRadiusM)) continue;
+        this.abilities?.world.strikeImage(ill, d.id, attacker.name);
         reachedFighter = true;
       }
     }
@@ -5827,11 +5816,11 @@ export class FightArenaScene implements ArenaScene {
           ? // 4 vs 4: everyone still standing is framed, so the whole fight stays in view.
             positions.slice(1).filter((_, i) => !this.fighters[i + 1]?.combatant.isKo)
           : [positions[1] as { x: number; y: number }];
-    // Under an illusion the camera holds all the figures, so where it looks says nothing about which is real.
+    // Fooled by an illusion, the camera stays with the player: framing the real one would point him out.
     this.fighters.forEach((f, i) => {
-      const ill = this.foolingPlayer(f);
-      if (!ill) this.illusionImages.get(f.name)?.hide();
-      else if (others.includes(positions[i]!)) others.push(...ill.fakes.map((k) => imageAt(ill, positions[i]!, k)));
+      if (!this.foolingPlayer(f)) return;
+      const n = others.indexOf(positions[i]!);
+      if (n >= 0) others.splice(n, 1, me);
     });
 
     for (const door of this.doors) {
@@ -6870,7 +6859,8 @@ export class FightArenaScene implements ArenaScene {
       c.state !== 'free' ||
       c.hp < f.calmHp ||
       f.carrying !== null ||
-      (f === this.playerFighter && this.targeting !== null);
+      (f === this.playerFighter && this.targeting !== null) ||
+      (this.abilities?.world.illusionOf(f.name) ?? null) !== null;
     f.calmS = fighting ? 0 : f.calmS + frameDtS;
     f.calmHp = c.hp;
     const charging = f.driveVelocity !== null && f.caster?.cast?.def.delivery.type === 'dash';
@@ -7468,27 +7458,8 @@ export class FightArenaScene implements ArenaScene {
     f.view.worldAt.x = x;
     f.view.worldAt.y = y;
     f.view.draw(pose, f.facing, drawnHeight, f.tilt, flash, flashColour, dodge);
-    // Critical Point's illusion (TD-374), only on the fooled player's own screen.
+    this.drawIllusion(f, { pose, heightM: drawnHeight }, frameDtS);
     const fooling = this.foolingPlayer(f);
-    if (fooling && this.view) {
-      let images = this.illusionImages.get(f.name);
-      if (!images) {
-        images = new IllusionImages(
-          this.view.actors,
-          this.overlay!,
-          (px, py) => iso(px, py),
-          (px, py) => this.climbing?.heightAt(px, py, IMAGE_RADIUS_M) ?? 0,
-        );
-        this.illusionImages.set(f.name, images);
-      }
-      images.tick(frameDtS);
-      images.draw(
-        fooling,
-        f,
-        { x, y, pose, heightM: drawnHeight, tiltRad: f.tilt, flash, flashColour, dodge },
-        !(typeof document !== 'undefined' && document.body.classList.contains('touch-mode')),
-      );
-    }
     // Disappearing Act (owner, 15/12/2026): what this screen shows of a vanished fighter depends on who is looking (see below). Nothing that
     // shows where he is (dust, trails, footsteps, the tag and bars over him) is drawn for a viewer who must not see him.
     // Nor anything that would pick out the real one of four: no dust, limb effects, tag or bars.
@@ -7508,8 +7479,7 @@ export class FightArenaScene implements ArenaScene {
         });
     }
     const at = iso(x, y);
-    // (The fooled screen has already placed the real figure, shimmering like its images.)
-    if (!fooling) f.view.root.position.set(at.x, at.y);
+    f.view.root.position.set(at.x, at.y);
     const vel = f.body?.linvel();
     f.view.motion = vel ? Math.min(1, Math.hypot(vel.x, vel.y) / Math.max(1, f.def.movement.maxSpeedMps)) : 0;
     this.koDissolve(f, x, y, drawnHeight, frameDtS);
@@ -7531,8 +7501,11 @@ export class FightArenaScene implements ArenaScene {
     if (vanished && unseen) f.vanishAlpha = 0; // never a fading ghost for a viewer who must not see him
     if (f.vanishAlpha < 0.995) f.view.root.alpha = Math.min(f.view.root.alpha, f.vanishAlpha);
     // Found out in his illusion (TD-378): gone from the fooled screen (the images draw him fading), faint on every other so it reads that he is out of reach.
-    const faded = this.abilities?.world.illusionOf(f.name)?.found === true;
-    if (faded) f.view.root.alpha = fooling ? 0 : Math.min(f.view.root.alpha, FOUND_ALPHA);
+    const found = this.abilities?.world.illusionOf(f.name)?.found;
+    if (found?.length) {
+      const gone = fooling !== null && found.includes(this.playerFighter.name);
+      f.view.root.alpha = gone ? 0 : Math.min(f.view.root.alpha, fooling ? 1 : FOUND_ALPHA);
+    }
     this.drawVanishRing(f, at, vanished && !!this.match?.spectate);
     // The tag over the bar: the stat Lucky Hat raised, or the seal on his abilities and its time left.
     const sealed = f.caster?.locked;
@@ -7574,20 +7547,56 @@ export class FightArenaScene implements ArenaScene {
     return this.onlineClient && f !== this.playerFighter;
   }
 
-  /** The illusion `f` has cast on the player of this screen, if any. Spectators and everyone else see the fight as it is. */
+  /** The images of `f`'s illusion: drawn alike for those it fools, faintly for its own side and spectators, and faded out when it ends. */
+  private drawIllusion(f: FighterEntity, drawn: { pose: Pose; heightM: number }, frameDtS: number): void {
+    if (!this.view) return;
+    const ill = this.abilities?.world.illusionOf(f.name);
+    let images = this.illusionImages.get(f.name);
+    if (!ill) {
+      images?.fadeOut(f, frameDtS);
+      return;
+    }
+    if (!images) {
+      images = new IllusionImages(
+        this.view.actors,
+        this.overlay!,
+        (px, py) => iso(px, py),
+        (px, py) => this.climbing?.heightAt(px, py, IMAGE_RADIUS_M) ?? 0,
+      );
+      this.illusionImages.set(f.name, images);
+    }
+    const pace = this.abilities!.pace(f.name);
+    const attack = f.combo.attack;
+    const progress = f.combo.progress;
+    images.draw(
+      ill,
+      f,
+      {
+        heightM: drawn.heightM,
+        ...pace,
+        strike: attack
+          ? (pose) => strikePose(pose, f.strikeClip(attack.animationState, f.combo.variant), progress, attack)
+          : null,
+      },
+      this.foolingPlayer(f) ? 1 : OWN_IMAGE_ALPHA,
+      frameDtS,
+    );
+  }
+
+  /** The illusion `f` is fooling this screen's player with, if any. Spectators, the caster's own side and everyone else are not fooled. */
   private foolingPlayer(f: FighterEntity): Illusion | null {
     if (this.match?.spectate) return null;
     const ill = this.abilities?.world.illusionOf(f.name);
-    return ill && ill.victimId === this.playerFighter.name ? ill : null;
+    return ill && this.fooledBy(ill, this.playerFighter) ? ill : null;
   }
 
   /** How long the player's own sight is still distorted by an illusion, seconds (0 when it is not). */
   get illusionDazeS(): number {
     if (this.match?.spectate) return 0;
-    return this.abilities?.world.illusions.find((i) => i.victimId === this.playerFighter.name)?.leftS ?? 0;
+    return this.abilities?.world.illusions.find((i) => this.fooledBy(i, this.playerFighter))?.leftS ?? 0;
   }
 
-  /** The false images drawn for each caster who has fooled this screen's player. */
+  /** The false images drawn for each caster. */
   private readonly illusionImages = new Map<string, IllusionImages>();
 
   /** A spectator's only sign of a vanished fighter: a small ring on the floor under him. */

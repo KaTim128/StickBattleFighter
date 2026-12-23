@@ -22,6 +22,7 @@ import {
 import type { FloorShape } from '../../abilities/beast-arrival';
 import { berserkOf } from '../../abilities/berserk';
 import { parseImageId } from '../../abilities/illusion';
+import { finalMaxSpeedMps } from '../../characters/final-stats';
 import type { FallFacing } from '../../combat/combatant';
 import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
 import { INK_SPEAR_MOVESET } from '../../data/abilities/ink-spear';
@@ -101,8 +102,8 @@ export class SceneAbilities implements AbilityHost {
   standableSource: (at: Vec2, furniture?: boolean) => boolean = () => true;
   /** May an illusion's image be here (TD-380)? Set by the scene, which knows the floor and the furniture. */
   imageSpotSource: (at: Vec2) => boolean = () => true;
-  /** The lift that carries a body over the furniture at a spot (set by the scene). */
-  liftSource: (at: Vec2) => number = () => 0;
+  /** The arena's size, for spreading an illusion's images about it (set by the scene). */
+  arenaSizeSource: () => { w: number; h: number } = () => ({ w: 20, h: 20 });
   /** Mirror Act: turns the caster into a copy of its opponent (set by the scene, which owns the fighters). */
   mirrorSource: (f: FighterEntity, spec: MirrorDelivery) => boolean = () => false;
   /** Raises a caster's minions (set by the scene, which owns the fighters). */
@@ -176,9 +177,9 @@ export class SceneAbilities implements AbilityHost {
       this.emit({ kind: 'cast', ability: finisher.id, vfx: finisher.vfx, sfx: finisher.sfx.cast, x: f.x, y: f.y });
       return null;
     }
-    // Critical Point's button again while its illusion stands: swap places with one of the false images (TD-374).
+    // Illusion Surgery's button again while it is up: swap places with one of the false images (TD-374).
     const held = caster.def(slot).delivery;
-    if (held.type === 'assault' && held.illusion && this.world.illusionOf(f.name)) {
+    if (held.type === 'illusion' && this.world.illusionOf(f.name)) {
       if (!c.canAct || f.combo.attack) return 'busy';
       const v = f.body?.linvel();
       if (this.world.swapIllusion(f.name, v && Math.hypot(v.x, v.y) > 0.5 ? v : null, this)) return null;
@@ -404,12 +405,9 @@ export class SceneAbilities implements AbilityHost {
     const slots = (['a1', 'a2', 'a3', 'a4', 'ult'] as const).map((slot) => {
       const def = caster.def(slot);
       const d = def.delivery;
-      const ill = d.type === 'assault' && d.illusion ? this.world.illusionOf(f.name) : null;
+      const ill = d.type === 'illusion' ? this.world.illusionOf(f.name) : null;
       // While there is a fake to swap with, the button is SWAP, with the short wait between swaps as its countdown.
-      const swap =
-        ill && ill.fakes.length > 0 && !ill.found
-          ? { ill, everyS: d.type === 'assault' ? (d.illusion?.swapCdS ?? 0) : 0 }
-          : null;
+      const swap = d.type === 'illusion' && ill && ill.figures.length > 0 ? { ill, everyS: d.swapCdS } : null;
       return {
         slot,
         id: def.id,
@@ -476,7 +474,6 @@ export class SceneAbilities implements AbilityHost {
       canAct: f.combatant.canAct,
       facing: { x: f.aim.x, y: f.aim.y },
       dodging: f.combatant.state === 'dodging',
-      attacking: !!f.combo.attack,
     }));
     return this.world.illusions.length === 0 ? real : [...real, ...this.world.imageTargets(real)];
   }
@@ -492,6 +489,24 @@ export class SceneAbilities implements AbilityHost {
   }
 
   /** A fooled fighter struck a false image (TD-378). Its own attack is cut short, as by any stun. */
+  pace(id: string): { walkMps: number; runMps: number } {
+    const f = this.byName(id);
+    if (!f) return { walkMps: 3, runMps: 5 };
+    const { status } = f.combatant;
+    return {
+      walkMps: finalMaxSpeedMps(f.def, false, f.buff, status),
+      runMps: finalMaxSpeedMps(f.def, true, f.buff, status),
+    };
+  }
+
+  imageSpot(at: Vec2): boolean {
+    return this.imageSpotSource(at);
+  }
+
+  arenaSize(): { w: number; h: number } {
+    return this.arenaSizeSource();
+  }
+
   punishGuess(targetId: string, damage: number, stunS: number): void {
     const t = this.byName(targetId);
     if (!t) return;
@@ -673,14 +688,6 @@ export class SceneAbilities implements AbilityHost {
   teleport(casterId: string, to: Vec2): Vec2 | null {
     const f = this.byName(casterId);
     return f ? this.teleportSource(f, to) : null;
-  }
-
-  imageSpot(at: Vec2): boolean {
-    return this.imageSpotSource(at);
-  }
-
-  liftAt(at: Vec2): number {
-    return this.liftSource(at);
   }
 
   carryingObject(casterId: string): boolean {

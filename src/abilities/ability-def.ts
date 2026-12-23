@@ -748,6 +748,18 @@ export function beamRampFactor(ramp: BeamDelivery['ramp'], contactS: number): nu
  * a real hit with the payload (direct damage, bleeding, a flinch), with its own knife motion and
  * blood. With `retreat`, he then springs straight back, away from the enemy (Bloodfade).
  */
+/**
+ * Illusion Surgery (TD-381): `count` false images of the caster loose in the arena for `durationS`. They never hurt anyone; an enemy's blow that reaches
+ * one stuns the striker for `stunS`. The ability's button then trades the caster's place with one of them, at most once every `swapCdS`.
+ */
+export interface IllusionDelivery {
+  readonly type: 'illusion';
+  readonly count: number;
+  readonly durationS: number;
+  readonly stunS: number;
+  readonly swapCdS: number;
+}
+
 export interface AssaultDelivery {
   readonly type: 'assault';
   readonly approachSpeedMps: number;
@@ -764,26 +776,6 @@ export interface AssaultDelivery {
   readonly finalFactor?: number;
   /** The last stab also stuns for this long (Critical Point). */
   readonly finalStunS?: number;
-  /**
-   * Critical Point's illusion (TD-374): a blow that lands leaves the target seeing four of him, a quarter turn apart `radiusM` from where it stood, for
-   * `durationS`. The ability's button then swaps him with one of the false ones, at most once every `swapCdS`.
-   */
-  readonly illusion?: {
-    readonly durationS: number;
-    readonly radiusM: number;
-    readonly swapCdS: number;
-    /** The attack run that opens it: this many dashes in and out, each `dashS` long, swinging `sweepRad` to one side and then the other. */
-    readonly dashes: number;
-    readonly dashS: number;
-    readonly sweepRad: number;
-    /** How close to the centre a dash comes, metres. */
-    readonly closeM: number;
-    /** The real one's jab at the closest point of each dash (no stun: the target can answer). */
-    readonly jabDamage: number;
-    /** What striking a false image costs the fooled fighter: health and a stun. */
-    readonly wrongDamage: number;
-    readonly wrongStunS: number;
-  };
   /**
    * Voltage Rush (Voltar): before every blow he streaks to a different spot `radiusM` round the target (leaving an afterimage that lasts
    * `lifeS`), so the blows come from different directions.
@@ -1866,6 +1858,7 @@ export type Delivery =
   | GrabDelivery
   | TossDelivery
   | AssaultDelivery
+  | IllusionDelivery
   | SpinDelivery
   | FlurryDelivery
   | BarrageDelivery;

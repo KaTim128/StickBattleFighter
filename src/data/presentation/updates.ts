@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-illusion-arena',
+    date: '23/12/2026',
+    title: 'Illusion Surgery fills the arena',
+    items: [
+      'Dr. Pulse’s ultimate now puts many false copies of him around the whole arena. They stand, wander, run and charge through you, and dodge beams, but never hurt anyone.',
+      'Striking a fake stuns you briefly and another takes its place.',
+      'Dr. Pulse sees the fakes too, drawn faintly, and can still trade places with one.',
+      'The old opening stabs and dash jabs are gone.',
+    ],
+  },
+  {
     id: '2026-12-23-floor-shadows',
     date: '23/12/2026',
     title: 'Shadows under their owners',

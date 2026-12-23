@@ -60,26 +60,6 @@ describe('Dr. Puncture on the move', () => {
       t.scenes.clear();
     });
 
-  it("Illusion Surgery's opening strikes from several places and stuns with the last blow", async () => {
-    const t = await setup(2);
-    const hp = t.foe.combatant.hp;
-    const spots = new Set<string>();
-    let stunned = 0;
-    t.me.caster!.fillMeter();
-    t.scene.abilities!.tryCast(t.me, 'ult');
-    for (let i = 0; i < 70; i++) {
-      t.run(STEP);
-      spots.add(`${t.me.x.toFixed(1)},${t.me.y.toFixed(1)}`);
-      stunned = Math.max(stunned, t.foe.combatant.paralysedLeftS);
-    }
-    expect(spots.size).toBeGreaterThan(5);
-    expect(hp - t.foe.combatant.hp).toBeGreaterThan(60);
-    // Short since 23/12/2026: a brief opening, not a free combo. The 0.6 s adds to the hit-stun already running (it read about 1.2 s before).
-    expect(stunned).toBeGreaterThan(0.4);
-    expect(stunned).toBeLessThanOrEqual(0.9);
-    t.scenes.clear();
-  });
-
   /** What one blow takes off the dummy: a fresh fight each time, so the dice fall the same way. */
   const blow = async (heavy: boolean, casts: number, waitS = 0) => {
     const t = await setup(0.8);

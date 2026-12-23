@@ -369,6 +369,12 @@ export const MECHANIC_SPECIFIC: Readonly<Record<string, Readonly<Record<string, 
     widthM: s('Beam width (m)', 0.05, 6, 0.05),
     tickS: s('Seconds between damage ticks', 0.02, 2, 0.02),
   },
+  illusion: {
+    count: s('False images', 1, 16, 1),
+    durationS: s('Illusion lasts (s)', 1, 30, 0.5),
+    stunS: s('Stun for striking a fake (s)', 0, 5, 0.1),
+    swapCdS: s('Wait between swaps (s)', 0.1, 5, 0.1),
+  },
   assault: {
     stabs: s('Number of strikes', 1, 30, 1),
     stabIntervalS: s('Seconds between strikes', 0.02, 2, 0.02),

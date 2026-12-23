@@ -2901,7 +2901,7 @@ export function barragePose(base: Pose, st: BarragePoseState): Pose {
 
 /** A knife assault under way (AbilityWorld.assaultOf). */
 export interface AssaultState {
-  readonly phase: 'approach' | 'stab' | 'retreat' | 'feint';
+  readonly phase: 'approach' | 'stab' | 'retreat';
   readonly stab: number;
   readonly t: number;
 }
@@ -2993,12 +2993,6 @@ function sequenceCut(
 /** Overlays a knife assault on the cast pose: each stab its own motion, then the backward spring. */
 export function assaultPose(base: Pose, a: AssaultState, abilityId?: string): Pose {
   if (a.phase === 'retreat') return blendPose(base, { ...base, ...RETREAT }, ease(a.t / 0.08));
-  if (a.phase === 'feint') {
-    // The dash in and out: cocked on the way in, the needle driven home at the closest point, drawn back on the way out.
-    const jab = STABS[a.stab % STABS.length]!;
-    const cocked = blendPose(base, { ...base, ...jab.cock }, ease(Math.min(1, a.t * 4)));
-    return blendPose(cocked, { ...base, ...jab.strike }, Math.max(0, Math.sin(Math.PI * a.t)) ** 3);
-  }
   if (a.phase !== 'stab') return base;
   if (abilityId === 'rendingFlurry') return flurryPose(base, a);
   if (abilityId === 'bladeTempest') return swordCut(base, a, 0);
