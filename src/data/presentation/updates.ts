@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-tournament-scoreboard',
+    date: '23/12/2026',
+    title: 'Tournament scoreboard',
+    items: [
+      'The tournament fighter select has a Scoreboard button with the latest standings, including matches already decided in a tournament under way.',
+    ],
+  },
+  {
     id: '2026-12-23-tournament-own-fight',
     date: '23/12/2026',
     title: 'Tournament: your fight cannot be skipped',

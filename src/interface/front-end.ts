@@ -19,6 +19,8 @@ import { LATEST_UPDATE, UPDATES } from '../data/presentation/updates';
 import { browserStorage } from '../input/settings-store';
 import { MODES, modeEnabled, visibleModes } from '../modes/registry';
 import { aiTeam, TEAM } from '../modes/team/team-battle';
+import { liveBook, loadStats } from '../modes/tournament/tournament-stats';
+import { loadTournament } from '../modes/tournament/tournament-store';
 import type { OnlineFightInfo } from '../online/online-client';
 import type { NameCheck } from '../progression/player-name';
 import { nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
@@ -34,6 +36,7 @@ import { nameKeypad } from './name-keypad';
 import { OnlineLobby } from './online-lobby';
 import { quitGame } from './quit-game';
 import { SetupMemory, stillOffered } from './setup-memory';
+import { tournamentBoard } from './tournament-board';
 import { choiceRow, pickerButton, switchButton } from './ui-controls';
 
 /**
@@ -384,6 +387,7 @@ export class FrontEnd {
     // Picking another fighter rebuilds the select screen: the roster stays exactly where the player had scrolled it.
     this.keptRosterScroll =
       this.screen === screen ? (this.root.querySelector<HTMLElement>('.fe-roster')?.scrollTop ?? null) : null;
+    if (this.screen !== screen) this.root.querySelector('.tn-board')?.remove();
     this.screen = screen;
     for (const [s, sec] of this.screens) sec.hidden = s !== screen;
     const sec = this.screens.get(screen)!;
@@ -482,7 +486,9 @@ export class FrontEnd {
   }
 
   private back(): void {
-    if (this.onlinePick) this.finishOnlinePick(null);
+    const board = this.root.querySelector('.tn-board');
+    if (board) board.remove();
+    else if (this.onlinePick) this.finishOnlinePick(null);
     else if (this.screen === 'arena') this.show('select');
     else if (this.screen === 'select') this.show(this.selectFor === 'practice' ? 'practice' : 'modes');
     else if (this.screen === 'team')
@@ -1513,6 +1519,9 @@ export class FrontEnd {
     const actions = el('div', 'fe-sel-actions');
     actions.append(
       button('fe-back', 'Back', () => this.back()),
+      ...(this.selectFor === 'tournament'
+        ? [button('fe-back fe-scoreboard', 'Scoreboard', () => this.openScoreboard())]
+        : []),
       this.selectFor === 'online'
         ? button('fe-go fe-fight fe-select-ok', 'SELECT', () => this.finishOnlinePick(this.choice.fighter))
         : this.selectFor === 'survival'
@@ -1756,6 +1765,35 @@ export class FrontEnd {
     sw.dataset.spectate = '';
     wrap.append(sw);
     return wrap;
+  }
+
+  /** The tournament scoreboard over fighter select: finished tournaments plus the matches already decided in one under way. */
+  private openScoreboard(): void {
+    this.root.querySelector('.tn-board')?.remove();
+    const saved = loadTournament();
+    const stored = loadStats();
+    const board: HTMLElement = tournamentBoard({
+      title: 'SCOREBOARD',
+      book: saved ? liveBook(stored, saved.state) : stored,
+      roster: this.o.fighters.map((f) => f.id),
+      name: (id) => this.names.get(id) ?? id,
+      face: (id) => this.scoreboardFace(id),
+      ...(saved && !saved.state.champion ? { state: saved.state } : {}),
+      close: () => board.remove(),
+    });
+    this.root.appendChild(board);
+  }
+
+  private scoreboardFace(id: string): HTMLElement {
+    const box = el('span', 'tn-face');
+    const url = this.portraits.get(id);
+    if (url) {
+      const img = el('img', '');
+      img.src = url;
+      img.alt = '';
+      box.appendChild(img);
+    }
+    return box;
   }
 
   /** The lore screen: the fighter's portrait beside the whole story, over the fighter screen (Close returns to it). */

@@ -1012,6 +1012,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Owner check: PARTICIPANTS and seed badges on a real phone; two tournaments in a row changing the seeds.
 
 - [ ] Admin > Lore & Content > Images: upload a picture to a game-mode button, restore an older one, Delete only enables after typing DELETE; the mode card and menu background follow (desktop and phone, no layout break).
+- [ ] Tournament fighter select: Scoreboard opens the latest standings and Close returns; fits on a real phone.
 - [ ] Tournament, your own fight waiting: no Skip button (TD-375, replaces the 09/12/2026 behaviour); after you fight it, Skip settles the rest.
 - [ ] Top 16 draw on a phone: names and portraits readable, pairs not touching.
 - [ ] Gear Grind: one launcher behind his head; wire and launcher stay attached when he is knocked down; opponents get time to stand between rockets.

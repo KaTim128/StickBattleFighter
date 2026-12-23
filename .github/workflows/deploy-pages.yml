@@ -16,9 +16,10 @@ permissions:
   pages: write
   id-token: write
 
+# A newer push waits for the run in progress (never cancels it): cancelling between the two jobs below would leave the page newer than the server.
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -53,3 +54,12 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # The online server is updated only once the new page is live (owner, 23/12/2026): the old version stays playable while this run builds and tests, and a
+  # failed build changes neither.
+  worker:
+    needs: deploy
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-worker.yml
+    secrets: inherit

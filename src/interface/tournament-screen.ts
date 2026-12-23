@@ -10,7 +10,8 @@ import {
   type TournamentState,
 } from '../modes/tournament/tournament';
 import type { TournamentRecord } from '../modes/tournament/tournament-flow';
-import { emptyBook, liveBook, progressOf, ranking, type StatsBook } from '../modes/tournament/tournament-stats';
+import { emptyBook, liveBook, type StatsBook } from '../modes/tournament/tournament-stats';
+import { tournamentBoard } from './tournament-board';
 import { switchButton } from './ui-controls';
 
 /**
@@ -167,54 +168,20 @@ export class TournamentScreen {
     return e.isPlayer ? e.name.replace(/\([^)]*\)$/, `(${live})`) : live;
   }
 
-  /** The participants leaderboard: portraits and statistics, best first (wins, finals, semi-finals, quarter-finals, matches). */
+  /** The participants leaderboard, with how far each has got in this tournament. */
   private board(state: TournamentState, history: readonly TournamentRecord[]): HTMLElement {
-    const panel = el('div', 'tn-board');
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Participants');
-    panel.appendChild(el('h2', 'tn-board-title', 'PARTICIPANTS'));
-    const table = el('table', 'tn-board-table');
-    const head = el('tr', 'tn-board-head');
-    for (const h of [
-      'Rank',
-      '',
-      'Fighter',
-      'Tournaments',
-      'Titles',
-      'Wins',
-      'Losses',
-      'Top 2',
-      'Top 4',
-      'Top 8',
-      'Now',
-    ])
-      head.appendChild(el('th', '', h));
-    table.appendChild(head);
-    for (const row of ranking(liveBook(this.readStats(), state), this.roster)) {
-      const tr = el('tr', 'tn-board-row');
-      tr.dataset.fighter = row.fighter;
-      const face = el('td', 'tn-board-face');
-      face.appendChild(this.face(row.fighter));
-      const s = row.stats;
-      tr.append(
-        el('td', 'tn-board-rank', `${row.rank}${row.tied ? '=' : ''}`),
-        face,
-        el('td', 'tn-board-name', this.nameOf(row.fighter)),
-        ...[s.participations, s.wins, s.matchW, s.matchL, s.top2, s.top4, s.top8].map((n) => el('td', '', String(n))),
-        el('td', 'tn-board-now', progressOf(state, row.fighter)),
-      );
-      table.appendChild(tr);
-    }
-    const scroll = el('div', 'tn-board-scroll');
-    scroll.appendChild(table);
-    panel.appendChild(scroll);
-    panel.appendChild(
-      button('tn-board-close', 'Close', () => {
+    return tournamentBoard({
+      title: 'PARTICIPANTS',
+      book: liveBook(this.readStats(), state),
+      roster: this.roster,
+      name: (fighter) => this.nameOf(fighter),
+      face: (fighter) => this.face(fighter),
+      state,
+      close: () => {
         this.boardOpen = false;
         this.show(state, history);
-      }),
-    );
-    return panel;
+      },
+    });
   }
 
   private fitBox: { fit: HTMLElement; bracket: HTMLElement } | null = null;

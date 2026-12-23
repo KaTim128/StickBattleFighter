@@ -86,7 +86,7 @@ See [`backend/worker/README.md`](backend/worker/README.md) for secrets (`ADMIN_T
 ## Deployment
 
 - **Game (GitHub Pages):** `.github/workflows/deploy-pages.yml` builds and publishes on every push to the deploy branch.
-- **Worker:** `.github/workflows/deploy-worker.yml` redeploys the server when published config or server code changes (needs the `CLOUDFLARE_API_TOKEN` repository secret).
+- **Worker:** the Pages workflow runs `.github/workflows/deploy-worker.yml` right after the new page is live, so the old version stays playable while an update builds (needs the `CLOUDFLARE_API_TOKEN` repository secret).
 - **CI:** `.github/workflows/ci.yml` runs lint, type checks, tests and the build.
 
 ## Documentation

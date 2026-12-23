@@ -1,19 +1,11 @@
-# Redeploys the online rooms Worker (TD-188) when the game code or the published config changes (owner approval 08/12/2026: standing approval to deploy the
-# Worker after each green change). The Worker runs the same fight code and the same published config as the page, and online play refuses a page whose
-# build differs (`src/online/version.ts`), so a Public Save or a code change must reach both. One-time setup by the owner: add the repository secret
-# CLOUDFLARE_API_TOKEN (a Cloudflare API token with "Edit Cloudflare Workers"). Without it this workflow stops with a message and deploys nothing.
+# Redeploys the online rooms Worker (TD-188; owner approval 08/12/2026: standing approval to deploy the Worker after each green change). The Worker runs the
+# same fight code and published config as the page, and online play refuses a page whose build differs (`src/online/version.ts`), so both must change
+# together: the Pages workflow calls this one right after the new page is live (TD-376). It can also be started by hand. One-time setup by the owner: add the
+# repository secret CLOUDFLARE_API_TOKEN (a Cloudflare API token with "Edit Cloudflare Workers").
 name: Deploy online Worker
 
 on:
-  push:
-    branches:
-      - ccr-6b7ad8fe-whr1i5
-    paths:
-      - "src/**"
-      - "backend/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/deploy-worker.yml"
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -41,7 +33,9 @@ jobs:
             exit 1
           fi
       - run: npm ci
-      - run: npm test
+      # Called from the Pages run, the tests have just passed on this commit; started by hand, they have not.
+      - if: github.event_name == 'workflow_dispatch'
+        run: npm test
       - run: npm ci
         working-directory: backend/worker
       - run: npm run build

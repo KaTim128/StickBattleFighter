@@ -2786,3 +2786,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: owner, 23/12/2026: a player in fight mode must not be able to skip their fight and lose. Replaces the 09/12/2026 rule that Skip settled it too.
 - Decision: no Skip button while the player's match is pending, and `skipBattles` itself leaves it alone. Spectating (the player's fighter is AI-played) keeps Skip.
 - Unchanged: leaving a fight from Settings still settles it on the performance score.
+
+## TD-376: The online server deploys after the page (23/12/2026) — ACCEPTED
+
+- Context: the page and the Worker deployed separately and finished minutes apart; when the Pages build failed, the Worker moved to a new protocol alone and online play was refused. Owner: multiplayer should stay playable on the old version while an update deploys.
+- Decision: the Pages workflow calls the Worker deploy after the page is live. Tests run once. Runs queue instead of cancelling each other.
+- Remaining gap: about a minute or two between the new page going live and the server following; a Worker redeploy also drops open online connections.
+- Alternative not taken: a server speaking two protocol versions, which would mean keeping two copies of the fight simulation.

@@ -352,3 +352,35 @@ test('tournament: the Auto-play toggle starts the next battle in draw order by i
     screen.locator('.tn-autoplay-box').click(),
   ]);
 });
+
+test('tournament: the Scoreboard button on fighter select shows the latest standings', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one run is enough');
+  test.setTimeout(slow(120_000));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    sessionStorage.setItem('stickman-arena.no-shell', '1');
+    localStorage.setItem('stickman-arena.player-name.v1', 'Tester');
+    // The owner's published scoreboard reset runs once on a new browser; this one has already had it.
+    localStorage.setItem('stickman-arena.tournament-public-reset.v1', '1');
+    localStorage.setItem(
+      'stickman-arena.tournament-stats.v1',
+      JSON.stringify({
+        version: 1,
+        played: 1,
+        recorded: ['one'],
+        fighters: { necro: { participations: 1, wins: 1, matchW: 2, matchL: 0, top2: 1, top4: 1, top8: 1 } },
+      }),
+    );
+  });
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  await page.locator('.fe-item-label:visible', { hasText: 'Game Modes' }).click();
+  await page.locator('.fe-mode:visible', { hasText: 'Tournament' }).first().click();
+  await page.locator('.fe-scoreboard').click();
+  const top = page.locator('.tn-board-row').first();
+  await expect(top).toHaveAttribute('data-fighter', 'necro');
+  await expect(top.locator('td').nth(4)).toHaveText('1'); // titles
+  await page.locator('.tn-board-close').click();
+  await expect(page.locator('.tn-board')).toHaveCount(0);
+  await expect(page.locator('.fe-scoreboard')).toBeVisible();
+});
