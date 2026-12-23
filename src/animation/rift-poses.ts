@@ -2,7 +2,7 @@ import type { Limb, Pose } from './skeleton';
 
 /**
  * Riftwalker's own animations (TD-383). Every ability is its own short sequence of key poses, none shared with another fighter or with each
- * other: the trapdoor wheel of Infinite Drop, the raised arm and fall of Rift Emergence and the uppercut he comes up with, the floor circle of
+ * other: the trapdoor wheel of Infinite Drop, the crossed-arm descent of Rift Emergence and the uppercut he comes up with, the floor circle of
  * Dimensional Return, the backpedal and lunge of Reverse Dimension, the hopping side thrust of Dimensional Kick and the drawn pane of Dimensional
  * Reflect.
  */
@@ -43,6 +43,17 @@ function sample(base: Pose, track: Track, k: number): Pose {
 const DEEP: Partial<Pose> = { legFront: limb(60, -105), legBack: limb(-30, -80) };
 const WIDE: Partial<Pose> = { legFront: limb(38, -34), legBack: limb(-38, -18) };
 const KNEEL: Partial<Pose> = { legFront: limb(80, -100), legBack: limb(-8, -120) };
+
+/** Forearms crossed in front of the chest, legs together: how he goes into the portal at his feet. */
+const CROSSED: Partial<Pose> = {
+  lean: deg(-4),
+  head: deg(8),
+  // The two forearms lie across each other at chest height: one up and back, one up and forward.
+  armFront: limb(56, 190),
+  armBack: limb(8, 128),
+  legFront: limb(6, -5),
+  legBack: limb(-6, -5),
+};
 
 const CASTS: Record<string, { windup: Track; release: Track }> = {
   // Infinite Drop: the arms part, one to the ceiling and one to the floor, then roll over each other like a wheel as the loop takes hold.
@@ -142,15 +153,15 @@ const CASTS: Record<string, { windup: Track; release: Track }> = {
       [1, null],
     ],
   },
-  // Rift Emergence: one arm goes up as the portal opens under his feet; the fall itself is `riftDivePose`.
+  // Rift Emergence: the forearms fold across his chest as the portal opens under his feet, and stay there all the way down (`riftDivePose`).
   riftEmergence: {
     windup: [
       [0, null],
-      [1, { lean: deg(2), head: deg(-18), armFront: limb(172, 6), armBack: limb(-30, 40), ...WIDE }],
+      [1, CROSSED],
     ],
     release: [
-      [0, { lean: deg(2), head: deg(-18), armFront: limb(172, 6), armBack: limb(-30, 40), ...WIDE }],
-      [1, null],
+      [0, CROSSED],
+      [1, CROSSED],
     ],
   },
 };
@@ -221,26 +232,14 @@ export function riftArrivePose(base: Pose, timeS: number): Pose {
   return mix(low, base, ease((timeS - 0.1) / 0.32));
 }
 
-/** Into the portal at his feet: the arm raised over it, then the body drawn straight and narrow as it takes him. `k` = how far through, 0..1. */
+/** Into the portal at his feet: arms crossing over his chest, then held so until he is gone. `k` = how far through, 0..1. */
 export function riftDivePose(base: Pose, k: number): Pose {
-  const raised: Pose = {
-    ...base,
-    lean: deg(2),
-    head: deg(-18),
-    armFront: limb(172, 6),
-    armBack: limb(-30, 40),
-    ...WIDE,
-  };
-  const straight: Pose = {
-    ...base,
-    lean: deg(0),
-    head: deg(20),
-    armFront: limb(176, 2),
-    armBack: limb(-8, 6),
-    legFront: limb(6, -4),
-    legBack: limb(-6, -4),
-  };
-  return k < 0.35 ? mix(base, raised, ease(k / 0.2)) : mix(raised, straight, ease((k - 0.35) / 0.4));
+  return mix(base, { ...base, ...CROSSED }, ease(k / 0.25));
+}
+
+/** Out of the exit: from the crossed arms into `blow` as `k` goes from 0 to 1. */
+export function riftFromPortalPose(base: Pose, blow: Pose, k: number): Pose {
+  return mix({ ...base, ...CROSSED }, blow, ease(k));
 }
 
 /** Out of the exit fist first: coiled low in the portal, then the whole body driving up behind the punch. `untilS` = seconds until it lands. */

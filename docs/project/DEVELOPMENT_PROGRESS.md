@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Riftwalker's gateways (TD-391, protocol 115)
+
+- New layered gateways, crossed-arm descent, entrance seals, exit fades in as he climbs out and closes after him. Gameplay unchanged.
+- Checked in a desktop browser with the clock held at chosen moments. Not checked: at full speed by a person, a phone (frame rate with the added detail), two devices online.
+
 ## Batch 23/12/2026: Riftwalker Infinite Drop and Rift Emergence (TD-390, protocol 114)
 
 - Infinite Drop is the ultimate: eight loops, ever faster, then a slam. Rift Emergence replaces it in the first slot. Dimensional Onslaught removed (SUP-44).

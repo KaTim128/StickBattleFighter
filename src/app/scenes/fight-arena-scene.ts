@@ -7638,6 +7638,10 @@ export class FightArenaScene implements ArenaScene {
     f.view.worldAt.y = y;
     const rifts = this.abilities?.world.rift;
     const inRift = rifts ? riftBody(rifts, f.name, x, y) : null;
+    if (inRift?.at) {
+      f.view.worldAt.x = inRift.at.x;
+      f.view.worldAt.y = inRift.at.y;
+    }
     // On an online screen nothing drives the body here, so the fall's height comes from the portal itself.
     const riftLift = inRift && rifts?.remote ? inRift.liftM : 0;
     f.view.portalClip(inRift?.clip ?? null);
@@ -7676,7 +7680,7 @@ export class FightArenaScene implements ArenaScene {
           count: 10,
         });
     }
-    const at = iso(x, y);
+    const at = iso(inRift?.at?.x ?? x, inRift?.at?.y ?? y);
     f.view.root.position.set(at.x, at.y);
     const vel = f.body?.linvel();
     f.view.motion = vel ? Math.min(1, Math.hypot(vel.x, vel.y) / Math.max(1, f.def.movement.maxSpeedMps)) : 0;
@@ -7705,6 +7709,7 @@ export class FightArenaScene implements ArenaScene {
       f.view.root.alpha = gone ? 0 : Math.min(f.view.root.alpha, fooling ? 1 : FOUND_ALPHA);
     }
     if (inRift?.hidden) f.view.root.alpha = 0;
+    else if (inRift && inRift.alpha < 1) f.view.root.alpha = Math.min(f.view.root.alpha, inRift.alpha);
     this.drawVanishRing(f, at, vanished && !!this.match?.spectate);
     // The tag over the bar: the stat Lucky Hat raised, or the seal on his abilities and its time left.
     const sealed = f.caster?.locked;
@@ -7731,7 +7736,12 @@ export class FightArenaScene implements ArenaScene {
       c.hp / c.stats.maxHp,
       c.stamina / c.stats.maxStamina,
       // 2 vs 2 keeps health in the top HUD only: no small bars over the fighters' heads.
-      !c.isKo && !fooling && !inRift?.hidden && f.vanishAlpha > 0.5 && this.squad.length === 0,
+      !c.isKo &&
+        !fooling &&
+        !inRift?.hidden &&
+        (inRift?.alpha ?? 1) >= 1 &&
+        f.vanishAlpha > 0.5 &&
+        this.squad.length === 0,
     );
     return { x, y };
   }

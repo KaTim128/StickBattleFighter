@@ -1327,3 +1327,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Owner: phone play — is the exit easy to steer with the joystick, and is it fair to play against?
 - [ ] Owner: two devices online — the opponent must not see the exit.
 
+## Riftwalker's gateways (TD-391)
+
+- [x] Arms crossed, sinks without jumping; exit starts faint, rises and turns solid; no jump to the landing spot (`rift-emergence.test.ts`).
+- [x] Entrance sealing and exit seen in a desktop browser.
+- [ ] Owner: watch it at full speed on a phone; does it look fluid and keep the frame rate?
+

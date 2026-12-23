@@ -203,11 +203,30 @@ function dropHeight(r: DropRift): number {
   return r.heightM * Math.max(0, 1 - r.t / DROP_SLAM_S);
 }
 
+/** How deep Rift Emergence takes him: far enough that nothing of him shows above the floor. */
+export const EMERGE_SINK_M = 2.1;
+
+/** Seconds since he began to come up out of the exit (the warning and the drive up to his blow), or -1 when he is not coming out. */
+function comingOutS(r: Pick<EmergeRift, 'phase' | 't'>): number {
+  if (r.phase === 'rise') return r.t;
+  return r.phase === 'strike' ? EMERGE_RISE_S + r.t : -1;
+}
+
 /** Where Rift Emergence's caster is against the floor: sinking into the entrance, or rising out of the exit. */
 export function emergeHeight(r: Pick<EmergeRift, 'phase' | 't' | 'enterS'>): number {
-  if (r.phase === 'enter') return -DROP_SINK_M * Math.min(1, Math.max(0, (r.t / r.enterS - 0.35) / 0.65)) ** 2;
-  if (r.phase === 'strike') return -DROP_SINK_M * (1 - Math.min(1, r.t / EMERGE_HIT_S)) ** 2;
-  return 0;
+  if (r.phase === 'enter') return -EMERGE_SINK_M * Math.min(1, Math.max(0, (r.t / r.enterS - 0.3) / 0.7)) ** 1.6;
+  const up = comingOutS(r);
+  if (up < 0) return 0;
+  const u = Math.min(1, up / (EMERGE_RISE_S + EMERGE_HIT_S));
+  return u >= 1 ? 0 : -EMERGE_SINK_M * (1 - u) ** 1.5;
+}
+
+/** How solid he and the exit are as he comes out, faint at first and whole once he is out. */
+export function emergeFade(r: Pick<EmergeRift, 'phase' | 't'>): number {
+  const up = comingOutS(r);
+  if (up < 0) return 1;
+  const k = Math.min(1, up / (EMERGE_RISE_S + EMERGE_HIT_S + 0.05));
+  return 0.35 + 0.65 * k * k * (3 - 2 * k);
 }
 
 /** How far along a→b the segment crosses the mirror's entrance from in front, 0..1, or null. */
@@ -643,7 +662,12 @@ export class RiftWorld {
       return;
     }
     if (r.phase === 'rise') {
-      if (r.t < EMERGE_RISE_S) return;
+      if (r.t < EMERGE_RISE_S) {
+        const near = this.emergeTarget(r, d.reachM, host);
+        if (near) host.face?.(r.casterId, norm(near.x - r.bx, near.y - r.by));
+        host.drive(r.casterId, { x: 0, y: 0 }, emergeHeight(r));
+        return;
+      }
       const to = { x: r.bx, y: r.by };
       const foe = this.emergeTarget(r, d.reachM, host);
       host.teleport?.(r.casterId, to);
@@ -662,6 +686,7 @@ export class RiftWorld {
       host.face?.(r.casterId, { x: r.dx, y: r.dy });
       r.phase = 'strike';
       r.t = 0;
+      host.drive(r.casterId, { x: 0, y: 0 }, emergeHeight(r));
       this.fx(host, def, 'rift-out', 'rift-warp', to, 1.2);
       return;
     }

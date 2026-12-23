@@ -2880,3 +2880,11 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - The exit is steered with the movement input, shown as the nearest valid spot: on the floor, out of walls, beside furniture that is not `isFragile`, and under furniture only if all of it is. Fragile pieces take the uppercut's damage through `ArenaProps`.
 - The exit is hidden from the other side by the screen that draws it. The online snapshot still carries it, so a modified client could read it.
 - Protocol 114. Numbers PROVISIONAL (OQ-05); balance not measured.
+
+## TD-391: Rift Emergence gateways and descent (23/12/2026) — ACCEPTED
+
+- Context: owner brief, presentation only. Timing, exit spot, damage and cooldown are unchanged.
+- Decision: the gateways are drawn by `vfx/rift-gateway.ts` (floor layer plus a near rim in front of him). He crosses his forearms and sinks 2.1 m. As he comes out he is drawn at the exit portal, rising and fading from 0.35 to full over about 0.35 s, then closes the gap to where he lands over 0.12 s. The sim drives his height during the rise, so online screens see the same climb (protocol 115).
+- On the spot he went down, the exit waits for the entrance to seal before showing; the countdown dial is there from the start.
+- Trade-off: during the 0.18 s rise he is drawn at the portal while his body (untouchable then) stands at the landing spot.
+

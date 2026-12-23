@@ -79,6 +79,37 @@ describe('Rift Emergence (TD-390)', () => {
     await initPhysics();
   });
 
+  // TD-391: how it looks. The timing, spot and damage are the tests above and below.
+  it('goes down with arms crossed, and comes out of a faint exit that grows solid as he rises', async () => {
+    const t = await setup({ gap: 8 });
+    t.dive();
+    const body = () => riftBody(t.world.rift, t.me.name, t.me.x, t.me.y);
+    const sinking: number[] = [];
+    const rising: { alpha: number; liftM: number; x: number }[] = [];
+    for (let i = 0; i < 260; i++) {
+      t.run(STEP);
+      const r = t.exit();
+      if (r?.phase === 'enter') sinking.push(body().liftM);
+      // Steered off to the side, so the exit is somewhere he is not standing.
+      t.intents.setMove('test', r?.phase === 'inside' && r.cy > 11 ? { x: 0, y: -1 } : { x: 0, y: 0 });
+      if (r?.phase === 'rise' || r?.phase === 'strike') {
+        const b = body();
+        rising.push({ alpha: b.alpha, liftM: b.liftM, x: b.at?.y ?? t.me.y });
+        if (r.phase === 'rise') expect(b.at).toEqual({ x: r.bx, y: r.by });
+      }
+    }
+    expect(sinking).toEqual([...sinking].sort((a, b) => b - a));
+    expect(rising[0]!.alpha).toBeLessThan(0.45);
+    expect(rising[0]!.liftM).toBeLessThan(-1.5);
+    for (let i = 1; i < rising.length; i++) {
+      expect(rising[i]!.alpha).toBeGreaterThanOrEqual(rising[i - 1]!.alpha);
+      expect(rising[i]!.liftM).toBeGreaterThanOrEqual(rising[i - 1]!.liftM);
+      // No jump from the portal to where he lands.
+      expect(Math.abs(rising[i]!.x - rising[i - 1]!.x)).toBeLessThan(0.5);
+    }
+    expect(rising.at(-1)).toMatchObject({ alpha: 1, liftM: 0 });
+  });
+
   it('keeps him inside for two and a half seconds, then he comes out where the exit was left', async () => {
     const t = await setup({ gap: 8 });
     t.dive();

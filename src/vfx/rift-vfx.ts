@@ -1,6 +1,14 @@
 import type { Graphics } from 'pixi.js';
-import type { DropRift, EmergeRift, JabRift, Rift, RiftWorld } from '../abilities/rift-world';
+import {
+  type DropRift,
+  type EmergeRift,
+  emergeFade,
+  type JabRift,
+  type Rift,
+  type RiftWorld,
+} from '../abilities/rift-world';
 import { iso } from '../rendering/projection';
+import { drawGateway, drawGatewayFront } from './rift-gateway';
 
 /**
  * Riftwalker's portals, drawn from the rift list every frame (TD-383): electric cyan rings, a bright blue swirling inside and small white glints.
@@ -178,35 +186,72 @@ function drawDrop(input: RiftDrawInput, r: DropRift, open: number): void {
   trail(input.solid(r, 0.7), r, hard);
 }
 
+/** Rift Emergence's gateways are this wide (radius, metres). */
+const GATE_M = 0.78;
+/** The entrance takes this long to seal behind him, and the exit this long into the blow before it starts to. */
+const SEAL_S = 0.55;
+const EXIT_HOLD_S = 0.14;
+/** How solid the exit is while it is still being steered. */
+const CHOOSING_ALPHA = 0.5;
+
+const smooth = (k: number): number => {
+  const c = clamp01(k);
+  return c * c * (3 - 2 * c);
+};
+
+/** A gateway on the floor with its near rim in front of whoever is in it. */
+function gateway(input: RiftDrawInput, at: { x: number; y: number }, open: number, alpha: number, hot: number): void {
+  drawGateway(input.floor, at.x, at.y, GATE_M, open, input.timeS, alpha, hot);
+  drawGatewayFront(input.solid(at, 0.2), at.x, at.y, GATE_M, open, input.timeS, alpha);
+}
+
 function drawEmerge(input: RiftDrawInput, r: EmergeRift): void {
   const entrance = { x: r.ax, y: r.ay };
   const exit = { x: r.bx, y: r.by };
   if (r.phase === 'enter') {
-    flat(input, entrance, 0.75, r.t / 0.15, 0.6);
+    gateway(input, entrance, smooth(r.t / 0.18), 1, 0.5);
     return;
   }
   if (r.phase === 'inside') {
-    flat(input, entrance, 0.75, 1 - r.t / 0.25);
+    // He is through: it draws shut, and one faint ripple runs out from where it was.
+    gateway(input, entrance, 1 - smooth(r.t / SEAL_S), 1, 0.4);
+    const after = (r.t - SEAL_S * 0.75) / 0.35;
+    if (after > 0 && after < 1)
+      input.floor
+        .circle(r.ax, r.ay, 0.08 + after * 0.6)
+        .stroke({ width: 0.03 * (1 - after), color: RIFT_CYAN, alpha: 0.6 * (1 - after) });
     if (input.hides(r.casterId)) return;
-    flat(input, exit, 0.7, r.t / 0.15, 0.5);
-    warp(input.floor, r.bx, r.by, 0.7, 0.7, input.timeS, 0.55);
-    // The time left to choose, running out round the rim, and light standing up out of it.
-    homeDial(input.floor, exit, 0.62, 1 - r.t / r.durationS, input.timeS);
-    fallStreaks(input.solid(exit, 0.5), exit, 0.6, 0.9, input.timeS, 0.8, 0.1);
+    // Still on the spot he went down, the exit waits for the entrance to seal, so the closing is seen; steered away, it opens at once.
+    const apart = clamp01(Math.hypot(r.bx - r.ax, r.by - r.ay) / (GATE_M * 2));
+    drawGateway(
+      input.floor,
+      exit.x,
+      exit.y,
+      GATE_M,
+      smooth((r.t - SEAL_S * (1 - apart)) / 0.25),
+      input.timeS,
+      CHOOSING_ALPHA,
+      0,
+    );
+    // The time left to choose, running out round the rim.
+    homeDial(input.floor, exit, 0.7, 1 - r.t / r.durationS, input.timeS);
     return;
   }
   if (r.phase === 'rise') {
-    flat(input, exit, 0.8, 1, 1);
-    warp(input.floor, r.bx, r.by, 0.8, 0.8, input.timeS, 1);
+    // Faint at first, then as solid as he is. A screen that had not seen it lets it in over a few frames.
+    const seen = input.hides(r.casterId) ? clamp01(r.t / 0.07) : 1;
+    gateway(input, exit, 1, Math.max(CHOOSING_ALPHA, emergeFade(r)) * seen, 0.6);
+    warp(input.floor, r.bx, r.by, GATE_M, GATE_M, input.timeS, emergeFade(r));
     return;
   }
   if (r.phase !== 'strike') return;
-  flat(input, exit, 0.8, 1 - (r.t - 0.15) / 0.25, 1);
-  const burst = clamp01(1 - r.t / 0.35);
+  const fade = emergeFade(r);
+  gateway(input, exit, 1 - smooth((r.t - EXIT_HOLD_S) / (0.4 - EXIT_HOLD_S)), Math.max(CHOOSING_ALPHA, fade), 1);
+  const burst = clamp01(1 - r.t / 0.35) * fade;
   for (let i = 0; i < 10; i++) {
     const a = i * 0.628;
-    const from = iso(r.bx + Math.cos(a) * 0.45, r.by + Math.sin(a) * 0.3, 0.1);
-    const to = iso(r.bx + Math.cos(a) * 0.7, r.by + Math.sin(a) * 0.45, 0.5 + (i % 3) * 0.5);
+    const from = iso(r.bx + Math.cos(a) * 0.5, r.by + Math.sin(a) * 0.35, 0.1);
+    const to = iso(r.bx + Math.cos(a) * 0.8, r.by + Math.sin(a) * 0.55, 0.5 + (i % 3) * 0.5);
     input
       .solid(exit, 0.6)
       .moveTo(from.x, from.y)

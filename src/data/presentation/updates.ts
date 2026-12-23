@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-rift-gateways',
+    date: '23/12/2026',
+    title: "Riftwalker's gateways",
+    items: [
+      'He goes down into his portal with his arms crossed, and it draws shut behind him.',
+      'The exit opens faint, then grows solid with him as he climbs out, and closes after him.',
+      'Both portals have a torn glowing rim, turning rings, a deep well, a swirl and motes pulled into the middle.',
+    ],
+  },
+  {
     id: '2026-12-23-rift-emergence-infinite-drop',
     date: '23/12/2026',
     title: 'Riftwalker: Rift Emergence and a new ultimate',
