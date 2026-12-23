@@ -1189,6 +1189,39 @@ function hoverGait(phase: number, bones: BoneLengths, style: IdleStyle, speed: n
   };
 }
 
+/** Share of each step cycle a foot is on the floor while the samurai walks. */
+const SAMURAI_STANCE_SHARE = 0.56;
+
+/**
+ * THE SAMURAI'S WALK (owner, 23/12/2026: "a composed, experienced samurai rather than a generic stickman ... avoid stiff legs, sliding
+ * feet, exaggerated bouncing"). A planted foot goes back under the hips at one steady speed, exactly the speed the ground passes, so it does
+ * not slide; the free foot passes low and sets down softly ahead. The hips stay level, the back upright and the arms still.
+ * Phase 0.25 = the lead foot setting down, as in the other walks.
+ */
+function samuraiWalkPose(phase: number, bones: BoneLengths, k: number): Pose {
+  const q = (((phase - 0.25) % 1) + 1) % 1;
+  // Half the ground covered while one foot is down.
+  const half = (WALK_STRIDE_M * k * SAMURAI_STANCE_SHARE) / 2;
+  const foot = (at: number): { x: number; lift: number } => {
+    if (at < SAMURAI_STANCE_SHARE) return { x: half - 2 * half * (at / SAMURAI_STANCE_SHARE), lift: 0 };
+    const u = (at - SAMURAI_STANCE_SHARE) / (1 - SAMURAI_STANCE_SHARE);
+    return { x: -half + 2 * half * smooth(u), lift: 0.055 * Math.sin(Math.PI * u) };
+  };
+  const lead = foot(q);
+  const rear = foot((q + 0.5) % 1);
+  // Level hips: only the smallest rise as one leg passes the other.
+  // A longer step sinks the hips a little, so the legs still reach.
+  const pelvisM = 0.75 - 0.11 * (k - 1) + 0.012 * Math.cos(2 * TAU * (q - SAMURAI_STANCE_SHARE / 2));
+  return {
+    lean: deg(-3),
+    head: deg(2),
+    armFront: armIk(0.3, 0.4, bones.upperArm, bones.foreArm),
+    armBack: armIk(0.22, 0.44, bones.upperArm, bones.foreArm),
+    legFront: legIk(lead.x + 0.02, pelvisM - lead.lift, bones.thigh, bones.shin),
+    legBack: legIk(rear.x - 0.02, pelvisM - rear.lift, bones.thigh, bones.shin),
+  };
+}
+
 /**
  * CONFIDENT WALK (owner, 11/11/2026: "strong and confident", replacing the
  * crouched guard-up shuffle, SUP-06): tall hips, chest up and nearly upright,
@@ -1324,22 +1357,7 @@ export function walkPose(
       arms: { lead: { x: 0.28, y: 0.44 }, rear: { x: -0.04, y: 0.46 }, swingX: 0.08, swingY: 0.02 },
     });
   }
-  if (style === 'samurai') {
-    // Suriashi: a gliding, level walk, the hips steady and low, the feet barely leaving the floor, the sword held still in
-    // front of the belly the whole way.
-    return gaitPose(phase, bones, {
-      pelvisM: 0.68,
-      bob: 0.004,
-      leadX: 0.1,
-      rearX: -0.12,
-      reach: 0.19 * k,
-      lift: 0.025,
-      lean: -3,
-      sway: 0.4,
-      head: 2,
-      arms: { lead: { x: 0.3, y: 0.4 }, rear: { x: 0.22, y: 0.44 }, swingX: 0.0, swingY: 0.0 },
-    });
-  }
+  if (style === 'samurai') return samuraiWalkPose(phase, bones, k);
   if (style === 'stalker') {
     // A creeping prowl: bent over, knees soft, feet kept low, the knife hand low in front barely
     // moving while the free arm swings loose and limp.

@@ -2858,3 +2858,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: background tracks are ordinary custom-sound ids (`music-*`), so upload, publish and reset work unchanged; an arena without its own track plays the default. The gallery (`assets/gallery.ts`) keeps a content-named copy of every upload in this browser; using one goes through the slot's own upload. No Cooldowns is a device setting shown to the administrator only, never online or in a tournament.
 - Limits: the gallery is per browser; arenas have no picture slot; published files are not listed in the gallery.
 
+## TD-388: The scabbard is worn, the sword is what moves (23/12/2026) — ACCEPTED
+
+- Decision: the saya is drawn from the pelvis and waist lean on every frame, separately from the sword; `drawT` carries the sword between scabbard and hands. Presentation only: no timing, reach or damage change, no protocol bump.
+- The three tap-cut wind-ups are cocked in front of the body (owner: the blade must not move back while swinging). This supersedes the 21/11/2026 "from behind him" swing path. The third cut (id still `low-sweep`) is a deep downward cut; the crouched sweep read badly (owner, 23/12/2026).
+- Alternative kept out: one drawing per state (the old one, and why the scabbard vanished once the sword was out).

@@ -1453,6 +1453,8 @@ export interface PremiumDrawState {
   readonly tint?: { readonly colour: number; readonly k: number };
   /** Draws the fighter's own head style (skins with `head: 'own'`), after the body, before the near arm. */
   readonly drawHead?: () => void;
+  /** Something worn on the body (a scabbard on the hip): drawn after the body and the far limbs, under the near arm. */
+  readonly beforeNearArm?: () => void;
   readonly riftCharge?: number;
   readonly riftRipple?: number;
   readonly riftEntries?: readonly RiftLimbEntry[];
@@ -1732,6 +1734,7 @@ export class PremiumModel {
       this.arm(g, fire, s.armFront2, false);
       st.shade?.(s.armFront2);
     }
+    st.beforeNearArm?.();
     this.arm(g, fire, s.armFront, false);
     if (this.skin.riftSuit) drawRiftArm(g, fire, s.armFront, false, this.riftState());
     st.shade?.(s.armFront);

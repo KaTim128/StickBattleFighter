@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-kenshiro-saya-walk',
+    date: '23/12/2026',
+    title: "Kenshiro's scabbard and walk",
+    items: [
+      'Kenshiro keeps his scabbard on his hip in every move, with the sword in it or in his hands.',
+      'He now draws the sword out of it and slides it back in, instead of it jumping between the two.',
+      'A calmer samurai walk: level hips, still hands and feet that do not slide.',
+      'His three sword cuts no longer wind up behind his back: the blade only travels forward, and the third is now a deep downward cut.',
+      'The sound and gallery cards in the Admin Panel have more room between their controls.',
+    ],
+  },
+  {
     id: '2026-12-23-countdown-music-grabs',
     date: '23/12/2026',
     title: 'Countdown voice, arena music, grabs and Nocturne Cage',

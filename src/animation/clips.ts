@@ -286,21 +286,23 @@ const STRIKES = {
   // ---- Kenshiro's sword clips (owner 21/11/2026): one katana held in both hands, only the lead arm is posed (the view puts
   // the rear hand on the hilt). Each cut is its own motion; none is shared with another fighter.
   // The tap combo (owner, 21/11/2026): three lateral sword swings across the fighting plane, never a thrust toward the camera.
-  // Each travels from behind him through the opponent to the front, at its own height, with the body turning into it.
-  // 1. High swing: the blade starts raised above the shoulder and is brought through at head height in a wide arc, the chest turning.
+  // Each travels forward through the opponent at its own height, with the body turning into it. Owner, 23/12/2026 ("why is it moving back when
+  // swinging?"): no wind-up takes the sword behind him; each is cocked in front of the body, so the blade only ever goes forward.
+  // 1. High swing: the blade starts upright before the face and is brought down through head height, the chest turning.
   'kenshiro.slash-1': strike(
-    { lean: deg(10), head: deg(-6), armFront: limb(150, 50), legFront: limb(22, -28), legBack: limb(-26, -22) },
+    { lean: deg(2), head: deg(-4), armFront: limb(96, 40), legFront: limb(22, -28), legBack: limb(-26, -22) },
     { lean: deg(-26), head: deg(10), armFront: limb(96, 2), legFront: limb(42, -36), legBack: limb(-36, -12) },
   ),
-  // 2. Mid-height diagonal swing: from low behind the hip, up and across the body on a rising diagonal, standing tall.
+  // 2. Mid-height diagonal swing: from low in front, up and across the body on a rising diagonal, standing tall.
   'kenshiro.slash-2': strike(
-    { lean: deg(-14), head: deg(4), armFront: limb(-82, 50), legFront: limb(40, -36), legBack: limb(-34, -12) },
+    { lean: deg(-14), head: deg(4), armFront: limb(22, 20), legFront: limb(40, -36), legBack: limb(-34, -12) },
     { lean: deg(16), head: deg(-4), armFront: limb(72, 4), legFront: limb(30, -34), legBack: limb(-42, -22) },
   ),
-  // 3. Low sweeping strike: sunk into a deep step, the blade drawn back low behind the hip and swept forward along the floor.
+  // 3. Finishing cut: the blade lifted high in front and cut down through to knee height as he steps deep. The back leans into the cut, never
+  // back (owner, 23/12/2026: the old crouched sweep, leaning back with the sword at his waist, looked wrong).
   'kenshiro.low-sweep': strike(
-    { lean: deg(22), head: deg(8), armFront: limb(-72, 40), legFront: limb(44, -80), legBack: limb(-34, -70) },
-    { lean: deg(36), head: deg(14), armFront: limb(30, 2), legFront: limb(62, -86), legBack: limb(-52, -50) },
+    { lean: deg(-4), head: deg(0), armFront: limb(122, 24), legFront: limb(30, -34), legBack: limb(-28, -16) },
+    { lean: deg(-30), head: deg(12), armFront: limb(48, 2), legFront: limb(52, -50), legBack: limb(-44, -10) },
   ),
   // Heavy: a slow, deliberate overhead slice from a high stance, the blade drawn back behind the head, held, then dropped through the target in a deep step.
   'kenshiro.overhead': strike(

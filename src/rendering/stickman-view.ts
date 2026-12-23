@@ -15,6 +15,7 @@ import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
 import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
+import { drawSaya, type SayaFrame, sayaFrame } from './saya';
 import {
   drawBoomerang,
   drawClub,
@@ -102,8 +103,11 @@ const KNIFE_TILT_RAD = (50 * Math.PI) / 180;
 /** The katana's line is the lead forearm tilted this far up (counter-clockwise on screen), and its length, metres. */
 const KATANA_TILT_RAD = (-40 * Math.PI) / 180;
 const KATANA_LENGTH_M = 0.95;
-/** The line of a sheathed katana: the handle forward and up from the hip, the scabbard the other way. */
-const SHEATH_DIR = { x: 0.88, y: -0.475 } as const;
+/** Drawing the katana is a flick; putting it away is unhurried. Seconds for the whole motion. */
+const KATANA_DRAW_S = 0.1;
+const KATANA_SHEATHE_S = 0.5;
+/** How far the hand pulls the sword out along the scabbard before swinging it clear, metres. */
+const KATANA_PULL_M = 0.45;
 /** Inkmaster's brush: held across the body, the bristles up and forward (counter-clockwise on screen). */
 const BRUSH_TILT_RAD = (-52 * Math.PI) / 180;
 
@@ -161,6 +165,7 @@ const MIRRORED = [
   'eyeGlow',
   'motion',
   'sheathed',
+  'drawT',
   'guard',
   'shieldFlare',
   'aura',
@@ -190,7 +195,12 @@ export class StickmanView {
   private readonly auraGlow = new Graphics();
   /** A katana wearer at rest: the sword is in its sheath. */
   sheathed = false;
-  private sheathAt: { mouth: { x: number; y: number }; ease: number } | null = null;
+  /** Where the sword is on its way: 1 in the scabbard, 0 out in both hands. It follows `sheathed` over a short draw or sheathing motion. */
+  drawT = 0;
+  private drawClockS: number | null = null;
+  private saya: SayaFrame | null = null;
+  /** How far the sword stands out of the scabbard while it is in it, metres. */
+  private sayaPullM = 0;
   private auraT = 0;
   private readonly body = new Graphics();
   private readonly figure = new Container();
@@ -543,9 +553,7 @@ export class StickmanView {
     // A katana is always held in both hands: the rear hand follows the lead hand onto the hilt.
     const s =
       this.held === 'katana'
-        ? this.sheathed
-          ? this.sheathGrip(solved)
-          : this.gripHilt(solved)
+        ? this.katanaPose(solved)
         : this.held === 'brush'
           ? this.gripHilt(solved, BRUSH_TILT_RAD, 0.3)
           : this.castItem === 'club'
@@ -817,6 +825,7 @@ export class StickmanView {
           drawHead();
           shade?.('head');
         },
+        beforeNearArm: this.held === 'katana' ? () => this.drawWornSaya(g, s, o) : undefined,
         shade,
         bodyWidthK: (1 + 0.6 * this.turn) * (this.gunOne ? 0.82 : 1),
         profile: this.gunOne,
@@ -846,6 +855,7 @@ export class StickmanView {
         drawHead();
         shade?.('head');
       }
+      if (this.held === 'katana') this.drawWornSaya(g, s, o);
       drawPart(limbs[4]!, 4);
       shadeOf(4);
       if (flame > 0.01) drawHead();
@@ -1456,20 +1466,68 @@ export class StickmanView {
     >;
   }
 
+  /** The sword is in the hands only while they are free for it; otherwise it waits in the scabbard. */
+  private get swordInHand(): boolean {
+    return !this.handEmpty && this.castItem === null;
+  }
+
+  private stepDraw(): void {
+    const now = this.clockS;
+    const target = this.sheathed ? 1 : 0;
+    if (this.drawClockS === null) this.drawT = target;
+    else {
+      const dt = Math.min(0.1, Math.max(0, now - this.drawClockS));
+      this.drawT =
+        target > this.drawT
+          ? Math.min(target, this.drawT + dt / KATANA_SHEATHE_S)
+          : Math.max(target, this.drawT - dt / KATANA_DRAW_S);
+    }
+    this.drawClockS = now;
+  }
+
   /**
-   * Kenshiro at rest in the iaido stance (owner, 22/12/2026): the sword stays in its sheath across the waist, the lead hand on the handle and the other on
-   * the mouth of the sheath. Now and then the thumb eases the blade out a finger's width.
+   * The arms for wherever the sword is. In the scabbard: the rear hand holds its mouth and the lead hand the handle. Drawing: the lead hand
+   * first pulls straight out along the scabbard, then both move into the pose. Sheathing runs the same way backwards.
    */
-  private sheathGrip(s: ReturnType<typeof solveSkeleton>): ReturnType<typeof solveSkeleton> {
-    const mouth = { x: s.pelvis.x + 0.13, y: s.pelvis.y - 0.04 };
-    const ease = Math.max(0, Math.sin(this.clockS * 1.4)) ** 24 * 0.04;
-    const at = (k: number) => ({ x: mouth.x + SHEATH_DIR.x * k, y: mouth.y + SHEATH_DIR.y * k });
-    this.sheathAt = { mouth, ease };
+  private katanaPose(solved: ReturnType<typeof solveSkeleton>): ReturnType<typeof solveSkeleton> {
+    this.stepDraw();
+    const saya = sayaFrame(solved.pelvis, solved.chest, KATANA_LENGTH_M);
+    this.saya = saya;
+    this.sayaPullM = 0;
+    if (!this.swordInHand) return this.gripHilt(solved);
+    const t = this.drawT;
+    if (t <= 0) return this.gripHilt(solved);
+    const along = (k: number) => ({ x: saya.mouth.x + saya.dir.x * k, y: saya.mouth.y + saya.dir.y * k });
+    const onSaya = (pullM: number) =>
+      ({
+        ...solved,
+        armFront: this.reachArm(solved.armFront[0], along(0.15 + pullM)),
+        armBack: this.reachArm(solved.armBack[0], along(-0.03)),
+      }) as ReturnType<typeof solveSkeleton>;
+    if (t >= 0.5) {
+      // Resting, the thumb now and then pushes the guard a little clear of the mouth.
+      const click = t >= 1 ? Math.max(0, Math.sin(this.clockS * 1.4)) ** 24 * 0.04 : 0;
+      this.sayaPullM = click + (1 - t) * 2 * KATANA_PULL_M;
+      return onSaya(this.sayaPullM);
+    }
+    const u = 1 - t * 2;
+    const from = onSaya(KATANA_PULL_M);
+    const to = this.gripHilt(solved);
+    const mix = (a: readonly Point[], b: readonly Point[]) =>
+      a.map((p, i) => ({ x: p.x + (b[i]!.x - p.x) * u, y: p.y + (b[i]!.y - p.y) * u }));
     return {
-      ...s,
-      armFront: this.reachArm(s.armFront[0], at(0.15 + ease)),
-      armBack: this.reachArm(s.armBack[0], at(-0.03)),
-    } as ReturnType<typeof solveSkeleton>;
+      ...solved,
+      armFront: mix(from.armFront, to.armFront),
+      armBack: mix(from.armBack, to.armBack),
+    } as unknown as ReturnType<typeof solveSkeleton>;
+  }
+
+  /** The scabbard on his hip, and the handle in it whenever the sword is not out in his hands. */
+  private drawWornSaya(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const saya = this.saya;
+    if (!saya) return;
+    drawSaya(g, saya, KATANA_LENGTH_M, o, this.clockS);
+    if (!this.swordInHand) this.drawHiltInSaya(g, saya, 0);
   }
 
   /** The arm from `shoulder` with its hand at `target` (or as near as it reaches), elbow down. */
@@ -1498,32 +1556,54 @@ export class StickmanView {
     return [shoulder, elbow, hand] as const;
   }
 
-  /** The sheathed katana: the scabbard runs back and down from the hip, the wrapped handle forward and up from its mouth. */
-  private drawSheathedKatana(g: Graphics, o: number): void {
-    const sheath = this.sheathAt;
-    if (!sheath) return;
-    const { mouth, ease } = sheath;
-    const at = (k: number) => ({ x: mouth.x + SHEATH_DIR.x * k, y: mouth.y + SHEATH_DIR.y * k });
+  /** The handle standing out of the scabbard, `pullM` metres of blade showing as it is drawn or put away. */
+  private drawHiltInSaya(g: Graphics, saya: SayaFrame, pullM: number): void {
+    const at = (k: number) => ({ x: saya.mouth.x + saya.dir.x * k, y: saya.mouth.y + saya.dir.y * k });
     const stroke = (from: number, to: number, width: number, color: number) => {
       const a = at(from);
       const b = at(to);
       g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width, color, cap: 'round' });
     };
-    stroke(-KATANA_LENGTH_M, 0, 0.05 + o * 2, 0x000000);
-    stroke(-KATANA_LENGTH_M, 0, 0.04, 0x17141a);
-    stroke(-KATANA_LENGTH_M * 0.95, -0.08, 0.01, 0x8b8794);
-    stroke(-KATANA_LENGTH_M, -KATANA_LENGTH_M + 0.06, 0.048, 0xc9a34a);
-    stroke(0, ease, 0.03, 0xdfe6ee);
-    stroke(ease, ease + 0.26, 0.05 + o * 2, 0x0a0204);
-    stroke(ease, ease + 0.26, 0.04, 0x3a0c14);
-    for (let k = 0; k < 4; k++) stroke(ease + 0.05 + k * 0.055, ease + 0.07 + k * 0.055, 0.04, 0xb8202e);
-    const guard = at(ease);
+    if (pullM > 0.001) stroke(0, pullM, 0.03, 0xdfe6ee);
+    stroke(pullM, pullM + 0.26, 0.064, 0x0a0204);
+    stroke(pullM, pullM + 0.26, 0.04, 0x3a0c14);
+    for (let k = 0; k < 4; k++) stroke(pullM + 0.05 + k * 0.055, pullM + 0.07 + k * 0.055, 0.04, 0xb8202e);
+    const guard = at(pullM);
     g.circle(guard.x, guard.y, 0.048).fill(0x1a0a0c);
     g.circle(guard.x, guard.y, 0.048).stroke({ width: 0.012, color: 0xc9a34a });
-    for (const grip of [at(0.15 + ease), at(-0.03)]) {
-      g.circle(grip.x, grip.y, 0.04).fill(0x1b1315);
-      g.circle(grip.x, grip.y, 0.04).stroke({ width: 0.01, color: 0x0a0204 });
+  }
+
+  private drawFist(g: Graphics, p: Point): void {
+    g.circle(p.x, p.y, 0.04).fill(0x1b1315);
+    g.circle(p.x, p.y, 0.04).stroke({ width: 0.01, color: 0x0a0204 });
+  }
+
+  /** The sword this frame: in the scabbard, half way out, swinging clear, or in both hands. */
+  private drawSword(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const saya = this.saya;
+    if (!saya || this.drawT <= 0) {
+      this.drawKatana(g, s, o);
+      return;
     }
+    this.bladeTip = null;
+    if (this.drawT >= 0.5) {
+      this.drawHiltInSaya(g, saya, this.sayaPullM);
+      this.drawFist(g, s.armFront[2]);
+      this.drawFist(g, s.armBack[2]);
+      return;
+    }
+    // Swinging clear: the blade turns from the scabbard's line into the line of the hands and reaches its full length.
+    const u = 1 - this.drawT * 2;
+    const front = s.armFront[2];
+    const rear = s.armBack[2];
+    const inSaya = Math.atan2(-saya.dir.y, -saya.dir.x);
+    const inHands = Math.atan2(front.y - rear.y, front.x - rear.x);
+    // Always forward (under and out from the scabbard), never back over the shoulder.
+    let sweep = Math.atan2(Math.sin(inHands - inSaya), Math.cos(inHands - inSaya));
+    if (sweep > 0) sweep -= Math.PI * 2;
+    const angle = inSaya + sweep * u;
+    this.drawKatana(g, s, o, { angle, lengthM: 0.6 + (KATANA_LENGTH_M - 0.6) * u, hands: u });
+    this.bladeTip = null;
   }
 
   /**
@@ -1531,7 +1611,13 @@ export class StickmanView {
    * lead hand, a round gold-rimmed guard sits just beyond it, and a long, slim, slightly curved blade carries on in the line of
    * the hands. A subtle crimson glow runs along the blade under Focus Stance.
    */
-  private drawKatana(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+  private drawKatana(
+    g: Graphics,
+    s: ReturnType<typeof solveSkeleton>,
+    o: number,
+    /** While it is being drawn: the blade's own angle and length, and how far the rear hand has got to the hilt (0..1). */
+    drawing?: { readonly angle: number; readonly lengthM: number; readonly hands: number },
+  ): void {
     const [, e, front] = s.armFront;
     const rear = s.armBack[2];
     const fx = front.x - rear.x;
@@ -1541,14 +1627,16 @@ export class StickmanView {
     const ax = fl > 0.03 ? fx / fl : front.x - e.x;
     const ay = fl > 0.03 ? fy / fl : front.y - e.y;
     const al = Math.hypot(ax, ay) || 1;
-    const ux = ax / al;
-    const uy = ay / al;
+    const ux = drawing ? Math.cos(drawing.angle) : ax / al;
+    const uy = drawing ? Math.sin(drawing.angle) : ay / al;
     const nx = -uy;
     const ny = ux;
-    const len = KATANA_LENGTH_M;
+    const len = drawing?.lengthM ?? KATANA_LENGTH_M;
     const at = (k: number, side: number) => ({ x: front.x + ux * k + nx * side, y: front.y + uy * k + ny * side });
     // Hilt: from just behind the rear hand through the lead hand.
-    const pommel = { x: rear.x - ux * 0.05, y: rear.y - uy * 0.05 };
+    const k = drawing?.hands ?? 1;
+    const short = { x: front.x - ux * 0.2, y: front.y - uy * 0.2 };
+    const pommel = { x: short.x + (rear.x - ux * 0.05 - short.x) * k, y: short.y + (rear.y - uy * 0.05 - short.y) * k };
     g.moveTo(pommel.x, pommel.y)
       .lineTo(at(0.03, 0).x, at(0.03, 0).y)
       .stroke({ width: 0.05 + o * 2, color: 0x0a0204, cap: 'round' });
@@ -2821,10 +2909,7 @@ export class StickmanView {
       return;
     }
     if (this.held === 'katana') {
-      if (this.sheathed) {
-        this.bladeTip = null;
-        this.drawSheathedKatana(g, o);
-      } else this.drawKatana(g, s, o);
+      this.drawSword(g, s, o);
       return;
     }
     if (this.held === 'brush') {

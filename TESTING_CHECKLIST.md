@@ -1308,3 +1308,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Nocturne Cage: walk out for one blow, then safe
 - [ ] No Cooldowns (admin): ultimate ready at once; hidden online, in tournaments and for players
 
+## Kenshiro saya and walk (TD-388)
+- [ ] The scabbard is on his hip at rest, walking, running, jumping, dodging, in every attack and the ultimate, facing both ways
+- [ ] The sword visibly comes out of it and goes back in
+- [ ] The walk looks calm: no sliding feet or bouncing

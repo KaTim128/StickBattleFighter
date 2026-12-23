@@ -256,7 +256,7 @@ describe('Kenshiro combo, heavy and Sword Mastery', () => {
     knockbackResistance: 0,
   };
 
-  it("a slower three-slash tap (high swing, rising mid diagonal, low sweep) that hits harder than other fighters' taps, and a slow overhead slice heavy", () => {
+  it("a slower three-slash tap (high swing, rising mid diagonal, deep finishing cut) that hits harder than other fighters' taps, and a slow overhead slice heavy", () => {
     const chain: string[] = [];
     let id: string | undefined = set.starters.tap;
     while (id && !chain.includes(id)) {

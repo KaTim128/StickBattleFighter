@@ -67,3 +67,62 @@ describe('One Cut', () => {
     expect(t.lost()).toBe(0);
   }, 60_000);
 });
+
+/** Owner, 23/12/2026: the scabbard must never vanish, whichever attack, combo, heavy or ultimate he is using. */
+describe("Kenshiro's scabbard in a fight", () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  const MOUTH_FITTING = 0xc9ced8;
+  const worn = (view: object) =>
+    (
+      view as { body: { context: { instructions: { data: { style?: { color?: number } } }[] } } }
+    ).body.context.instructions.some((i) => i.data.style?.color === MOUTH_FITTING);
+
+  it.each(['a1', 'a2', 'a3', 'a4', 'ult', 'melee', 'heavy', 'jump'] as const)(
+    'stays drawn on every frame of %s',
+    async (what) => {
+      const t = await setup(2.2);
+      t.scene.abilities!.freeFighter = t.me.name;
+      t.run(0.1);
+      const intents = (t.scene as unknown as { intents: PlayerIntents }).intents;
+      if (what === 'melee') intents.pressMelee();
+      else if (what === 'heavy') intents.pressHeavy();
+      else if (what === 'jump') intents.pressJump();
+      else expect(t.scene.abilities!.tryCast(t.me, what)).toBeNull(); // null = it was cast
+      let missing = 0;
+      for (let i = 0; i < 360; i++) {
+        if (what === 'melee' && i % 12 === 0 && i < 120) intents.pressMelee();
+        t.run(STEP);
+        if (!worn(t.me.view!)) missing++;
+      }
+      expect(missing).toBe(0);
+    },
+    60_000,
+  );
+
+  /** Owner, 23/12/2026: "why is it moving back when swinging?" The draw and all three tap cuts stay in front of him. */
+  it('never takes the sword behind him while drawing and cutting the three-hit combo', async () => {
+    const t = await setup(1.4);
+    const view = t.me.view!;
+    view.clockOverrideS = 0;
+    const seen = view as unknown as {
+      bladeTip: { tip: { x: number; y: number } } | null;
+      last: { s: { armFront: { x: number }[] } };
+    };
+    const intents = (t.scene as unknown as { intents: PlayerIntents }).intents;
+    let hindmostHand = 1;
+    let hindmostTip = 1;
+    for (let i = 0; i < 110; i++) {
+      if (i % 14 === 0 && i < 60) intents.pressMelee();
+      view.clockOverrideS += STEP;
+      t.run(STEP);
+      const hand = seen.last.s.armFront[2]!;
+      hindmostHand = Math.min(hindmostHand, hand.x);
+      if (seen.bladeTip) hindmostTip = Math.min(hindmostTip, seen.bladeTip.tip.x - hand.x);
+    }
+    expect(hindmostHand).toBeGreaterThan(0); // the lead hand never goes back past the body
+    expect(hindmostTip).toBeGreaterThan(-0.15); // the blade stands up at most, it never points back
+  }, 60_000);
+});

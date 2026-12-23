@@ -13,6 +13,15 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Kenshiro saya and walk, admin card spacing (TD-388)
+
+- The scabbard is worn (`rendering/saya.ts`): drawn under the near arm in every pose, attack, ability and ultimate. The sword is drawn out of it (0.1 s) and slid back (0.5 s).
+- Owner follow-up: the three tap cuts and the draw no longer take the sword behind him (chamber poses in `clips.ts`; hit timing and reach unchanged; regression test in `one-cut.test.ts`).
+- New samurai walk (planted feet move at ground speed, level hips). Run and idle unchanged apart from the scabbard. Strip renderer version 18.
+- Admin sound and gallery cards: more space, fixed button sizes, dark dropdown.
+- Checked: unit and scene tests (scabbard on every frame of each ability, attacks, jump); a browser sheet of poses; a real fight (run, slash, re-sheathe); admin screenshots in landscape and portrait.
+- Not checked: real phones; the draw watched at full speed by a person.
+
 ## Batch 23/12/2026: countdown, arena music, gallery, grabs, Nocturne Cage, startup lag, No Cooldowns (TD-385 to TD-387, protocol 112)
 
 - Grabs: victims are released on every way a grab ends; they cannot jump, walk or act while held; Chronos rewinds out. Gutrot's victim is now held for the whole infection.
