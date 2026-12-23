@@ -627,6 +627,8 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-39 | Owner 09/12/2026: the tournament's Skip also settles the player's own fight. | A player's own waiting fight cannot be skipped: no Skip button until it is fought; spectating keeps Skip (REQ-MOD-8, TD-375). | 23/12/2026 |
 | SUP-40 | Ratings ran 0 to 100 (shown with a floor of 10, and without a cap on screens, on bars whose full length was 150). | Ratings run 10 to 90 on bars out of 100, on a curve that never reaches either end (REQ-ABL-16, TD-379). | 23/12/2026 |
 | SUP-41 | Nocturne Cage pulled fighters in and threw them; a Gutrot infection left its victim free to move and fight. | Nocturne Cage never moves anyone: walking out gives one parting blow, then nothing. A grabbed fighter (Gutrot, Behemoth, Titan) is held until the grab ends; only Chronos's Rewind Time breaks it (TD-385). | 23/12/2026 |
+| SUP-42 | SUP-41, Nocturne Cage half: the cage never moved anyone and leaving cost one parting blow. | Owner reverted it: Nocturne Cage pulls gently toward its centre again and its collapse throws fighters back, as before SUP-41. The grab rules of SUP-41 stand. | 23/12/2026 |
+| SUP-43 | The Ancient Bison turned after its target all through its charge. | It commits to one shown curve with only a slight correction, can be sidestepped, dodged or jumped, and after a miss runs on, slows, walks round and lines up again (TD-389). | 23/12/2026 |
 
 ## 23. Change log
 
@@ -722,3 +724,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 23/12/2026 | Owner: a player cannot skip their own tournament fight (REQ-MOD-8, SUP-39, TD-375). | Master Developer |
 | 23/12/2026 | Owner: fighter stats are 10 to 90 on bars out of 100, and harder to raise the higher they are (REQ-ABL-16, SUP-40, TD-379). | Master Developer |
 | 23/12/2026 | Owner: grabs hold their victim, Nocturne Cage is escapable, every arena has music, an admin asset gallery and a No Cooldowns switch (SUP-41, TD-385 to TD-387). | Master Developer |
+| 23/12/2026 | Owner: Nocturne Cage reverted to its pulling form (SUP-42); the Ancient Bison charges a predictable curve (SUP-43, TD-389). | Master Developer |

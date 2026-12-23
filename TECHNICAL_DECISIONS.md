@@ -2863,3 +2863,11 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: the saya is drawn from the pelvis and waist lean on every frame, separately from the sword; `drawT` carries the sword between scabbard and hands. Presentation only: no timing, reach or damage change, no protocol bump.
 - The three tap-cut wind-ups are cocked in front of the body (owner: the blade must not move back while swinging). This supersedes the 21/11/2026 "from behind him" swing path. The third cut (id still `low-sweep`) is a deep downward cut; the crouched sweep read badly (owner, 23/12/2026).
 - Alternative kept out: one drawing per state (the old one, and why the scabbard vanished once the sword was out).
+
+## TD-389: The Ancient Bison charges a committed curve; Nocturne Cage reverted (23/12/2026) — ACCEPTED
+
+- Context: the bison steered after its target all charge long, so it could hardly be dodged (owner).
+- Decision: `BullDelivery.curve`. During the wind-up it plans one arc through the target, fixes it for the last 0.45 s and draws it on the floor. Running, it corrects at most about 10 degrees, never in the first 0.35 s; past the mark it holds the arc, slows, walks round and winds up again. Feet 0.7 m up clear the horns. Walls and the arena edge end the run instead of bouncing it. Kurojin's ink bull has no `curve` and is unchanged.
+- Alternative kept out: only lowering the turn rate, which still follows the target and gives nothing to read.
+- Trade-off: about three charges in its 12 s, so fewer hits than before; damage is unchanged and not re-balanced.
+- Nocturne Cage: the owner reverted its half of SUP-41 (SUP-42). Protocol 113.

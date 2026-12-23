@@ -85,9 +85,11 @@ export interface Bull {
   gait: number;
   ageS: number;
   /** Rises from a burst of ink, paws the ground and snorts, charges, rams (a hit) or slows (a miss), then scatters into ink. */
-  phase: 'form' | 'paw' | 'charge' | 'ram' | 'slow' | 'fade';
+  phase: 'form' | 'paw' | 'charge' | 'ram' | 'slow' | 'turn' | 'fade';
   phaseS: number;
   targetId: string | null;
+  /** Its curved charge (the Ancient Bison): the planned arc, how far along it is, and what it has corrected. */
+  readonly arc: ChargeArc;
   /** Fighters it has already swept past (a dodged charge does not hit the same one twice). */
   readonly passed: Set<string>;
   /** A rampaging bull (the Ancient Bison): when it last struck each fighter, in its own age (seconds). */
@@ -111,6 +113,40 @@ export interface Bull {
   readonly trail: Vec2[];
 }
 
+export interface ChargeArc {
+  /** Which way the arc bulges (+1 or -1), chosen as the head goes down. */
+  side: number;
+  /** Radians of turn per metre run. */
+  curvature: number;
+  /** Metres from the start to the mark, and metres run so far. */
+  markM: number;
+  runM: number;
+  correctedRad: number;
+  /** The path is fixed and drawn on the floor. */
+  locked: boolean;
+  /** Seconds since it went past the mark. */
+  pastS: number;
+}
+
+export const newArc = (): ChargeArc => ({
+  side: 0,
+  curvature: 0,
+  markM: 0,
+  runM: 0,
+  correctedRad: 0,
+  locked: false,
+  pastS: 0,
+});
+
+/** A mark this close still gets a run-up's worth of arc. */
+const MIN_CHORD_M = 4;
+/** How fast it swings its body onto the planned line while its head is down, rad/s. */
+const LINE_UP_RAD_PER_S = 4;
+/** Turning round: at least and at most this long, and how squarely it must face its mark before its head goes down. */
+const TURN_MIN_S = 0.35;
+const TURN_MAX_S = 2.5;
+const TURN_FACING_RAD = 0.25;
+
 export interface Vortex {
   readonly casterId: string;
   readonly def: AbilityDef;
@@ -122,9 +158,6 @@ export interface Vortex {
   collapsed: boolean;
   /** Seconds since the collapse (0 before). */
   collapseS: number;
-  /** A cage (see `VortexDelivery.cage`): who is inside it now, and who has got out for good. */
-  readonly caught: Set<string>;
-  readonly escaped: Set<string>;
 }
 
 /** A stick figure being brushed onto the floor (Ink Clone): quick strokes, then the clone rises from its pool. */
@@ -252,6 +285,7 @@ export class InkWorld {
         const foe = this.nearestEnemy(casterId, home, 30, host);
         this.bulls.push({
           id: `ink-bull-${++this.creatureSeq}`,
+          arc: newArc(),
           hp: d.hp,
           casterId,
           def,
@@ -299,8 +333,6 @@ export class InkWorld {
           sinceTickS: 0,
           collapsed: false,
           collapseS: 0,
-          caught: new Set(),
-          escaped: new Set(),
         });
         return true;
       }
@@ -371,7 +403,10 @@ export class InkWorld {
           hp: s.hp,
         });
     for (const b of this.bulls)
-      if ((b.phase === 'paw' || b.phase === 'charge') && b.hp > 0)
+      if (
+        (b.phase === 'paw' || b.phase === 'charge' || (b.spec.curve && (b.phase === 'slow' || b.phase === 'turn'))) &&
+        b.hp > 0
+      )
         out.push({
           id: b.id,
           kind: 'bull',
@@ -633,8 +668,10 @@ export class InkWorld {
           });
         }
       } else if (b.phase === 'paw') {
-        // Head down, one hoof scraping the ground; it squares up to the opponent while it gets ready.
-        if (target) b.heading += clampTurn(angleDiff(b.heading, Math.atan2(target.y - b.y, target.x - b.x)), 3 * dtS);
+        // Head down, one hoof scraping the ground; it squares up to the opponent (or to the start of its arc) while it gets ready.
+        if (spec.curve) this.lineUp(b, target ?? null, dtS, host);
+        else if (target)
+          b.heading += clampTurn(angleDiff(b.heading, Math.atan2(target.y - b.y, target.x - b.x)), 3 * dtS);
         if (b.phaseS >= spec.pawS) {
           b.phase = 'charge';
           b.phaseS = 0;
@@ -652,12 +689,19 @@ export class InkWorld {
           });
         }
       } else if (b.phase === 'charge') {
-        this.chargeStep(b, target ?? null, dtS, host);
+        if (spec.curve) this.arcStep(b, target ?? null, dtS, host);
+        else this.chargeStep(b, target ?? null, dtS, host);
       } else if (b.phase === 'slow') {
         b.speed = Math.max(0, b.speed - (spec.speedMps / spec.slowS) * dtS);
         b.lean *= 0.9;
+        if (spec.curve) b.heading += b.arc.curvature * b.speed * dtS; // still on its arc: it never doubles back at a run
         this.bullMove(b, dtS, host);
-        if (b.phaseS >= spec.slowS) this.bullFade(b, host);
+        if (b.phaseS >= spec.slowS) {
+          if (!spec.curve) this.bullFade(b, host);
+          else if (b.phase === 'slow') this.turnRound(b);
+        }
+      } else if (b.phase === 'turn') {
+        this.turnStep(b, target ?? null, dtS, host);
       } else if (b.phase === 'ram') {
         b.speed = 0;
         b.lean = 0;
@@ -736,12 +780,143 @@ export class InkWorld {
         return;
       }
     }
-    // The body leans into the corner in proportion to how hard it is turning.
-    const maxTurn = spec.turnRadPerS * 0.65 * dtS || 1;
-    b.lean += (Math.max(-1, Math.min(1, turned / maxTurn)) - b.lean) * Math.min(1, dtS * 8);
+    this.leanInto(b, turned, dtS);
     if (!this.bullMove(b, dtS, host)) return;
+    this.hornsStrike(b, host);
+    if (b.phase === 'charge' && !spec.rampage && b.phaseS >= spec.chargeS) {
+      b.phase = 'slow';
+      b.phaseS = 0;
+    }
+  }
+
+  /** The body leans into the corner in proportion to how hard it is turning. */
+  private leanInto(b: Bull, turned: number, dtS: number): void {
+    const maxTurn = b.spec.turnRadPerS * 0.65 * dtS || 1;
+    b.lean += (Math.max(-1, Math.min(1, turned / maxTurn)) - b.lean) * Math.min(1, dtS * 8);
+  }
+
+  /**
+   * The arc from here through `target`: it sets out `bendRad` off the straight line (less when the arc would be tighter than it can run) and
+   * swings back through the mark.
+   */
+  private planArc(b: Bull, target: Vec2): { heading: number; curvature: number; markM: number } {
+    const c = b.spec.curve!;
+    const chord = Math.max(MIN_CHORD_M, Math.hypot(target.x - b.x, target.y - b.y));
+    const bend = Math.max(0.05, Math.min(c.bendRad, Math.asin(Math.min(1, chord / (2 * c.minRadiusM)))));
+    return {
+      heading: Math.atan2(target.y - b.y, target.x - b.x) - b.arc.side * bend,
+      curvature: (b.arc.side * 2 * Math.sin(bend)) / chord,
+      markM: (chord * bend) / Math.sin(bend),
+    };
+  }
+
+  /** The wind-up of a curved charge: it swings onto the start of its arc, then fixes it so it can be read and dodged. */
+  private lineUp(b: Bull, target: AbilityTarget | null, dtS: number, host: AbilityHost): void {
+    const c = b.spec.curve!;
+    const arc = b.arc;
+    if (arc.locked || !target) return;
+    if (arc.side === 0) {
+      // Bulge toward the open middle of the floor, so the arc is not run into the boundary.
+      const floor = host.bounds?.();
+      const mid = floor ? floorCentre(floor) : null;
+      const cross = mid ? (target.x - b.x) * (mid.y - b.y) - (target.y - b.y) * (mid.x - b.x) : 0;
+      arc.side = cross > 0 ? -1 : 1;
+    }
+    const plan = this.planArc(b, target);
+    const lock = b.phaseS >= b.spec.pawS - c.lockS;
+    b.heading = lock
+      ? plan.heading
+      : b.heading + clampTurn(angleDiff(b.heading, plan.heading), LINE_UP_RAD_PER_S * dtS);
+    if (!lock) return;
+    arc.locked = true;
+    arc.curvature = plan.curvature;
+    arc.markM = plan.markM;
+  }
+
+  /**
+   * A curved charge: the fixed arc, with only a small, late-limited correction for an opponent who has moved. Past the mark it holds the same
+   * arc, then slows and walks round.
+   */
+  private arcStep(b: Bull, target: AbilityTarget | null, dtS: number, host: AbilityHost): void {
+    const spec = b.spec;
+    const c = spec.curve!;
+    const arc = b.arc;
+    b.speed = Math.min(spec.speedMps, b.speed + spec.accelMps2 * dtS);
+    const step = b.speed * dtS;
+    let turned = arc.curvature * step;
+    // In mid-leap it corrects nothing: it can only follow the curve it left the floor on.
+    if (b.leapM <= 0) {
+      if (target && arc.pastS === 0 && b.phaseS > c.commitS && arc.correctedRad < c.correctRad) {
+        const dist = Math.hypot(target.x - b.x, target.y - b.y);
+        if (dist > spec.commitM) {
+          // What the arc it is on would see from here if the mark had not moved; only the difference is corrected.
+          const onArc = Math.asin(Math.max(-1, Math.min(1, (arc.curvature * dist) / 2)));
+          const off = angleDiff(b.heading + onArc, Math.atan2(target.y - b.y, target.x - b.x));
+          const fix = clampTurn(off, Math.min(c.correctRadPerS * dtS, c.correctRad - arc.correctedRad));
+          arc.correctedRad += Math.abs(fix);
+          turned += fix;
+        }
+      }
+    }
+    b.heading += turned;
+    this.leanInto(b, turned, dtS);
+    if (!this.bullMove(b, dtS, host)) return;
+    arc.runM += step;
+    this.hornsStrike(b, host);
+    const behind =
+      target !== null &&
+      b.phaseS > c.commitS &&
+      Math.cos(angleDiff(b.heading, Math.atan2(target.y - b.y, target.x - b.x))) < 0.2;
+    if (arc.pastS > 0 || behind || arc.runM >= arc.markM) arc.pastS += dtS;
+    if (b.phase === 'charge' && (arc.pastS >= c.followS || b.phaseS >= spec.chargeS)) {
+      b.phase = 'slow';
+      b.phaseS = 0;
+    }
+  }
+
+  /** Stop and come about: the next charge is planned afresh. */
+  private turnRound(b: Bull): void {
+    b.phase = 'turn';
+    b.phaseS = 0;
+    b.speed = 0;
+    b.leapM = 0;
+    b.lean = 0;
+    b.route = null;
+    b.routeAgeS = ROUTE_EVERY_S;
+    Object.assign(b.arc, newArc());
+  }
+
+  /** It walks round to face its opponent (finding a way past anything tall), then puts its head down again. */
+  private turnStep(b: Bull, target: AbilityTarget | null, dtS: number, host: AbilityHost): void {
+    const spec = b.spec;
+    if (!target) return;
+    b.routeAgeS += dtS;
+    if (b.routeAgeS >= ROUTE_EVERY_S) {
+      b.routeAgeS = 0;
+      b.route = host.route?.({ x: b.x, y: b.y }, { x: target.x, y: target.y }) ?? null;
+    }
+    const at = b.route ?? target;
+    const off = angleDiff(b.heading, Math.atan2(at.y - b.y, at.x - b.x));
+    b.heading += clampTurn(off, spec.turnRadPerS * (b.route ? ROUTE_TURN : 1) * dtS);
+    // It walks only to get a clear line or a run-up; otherwise it comes about where it stands.
+    const far = Math.hypot(target.x - b.x, target.y - b.y) > MIN_CHORD_M;
+    b.speed = b.route ? spec.curve!.walkMps : far ? spec.curve!.walkMps * 0.5 : 0;
+    this.bullMove(b, dtS, host);
+    const ready = !b.route && Math.abs(off) <= TURN_FACING_RAD && b.phaseS >= TURN_MIN_S;
+    if (ready || (!b.route && b.phaseS >= TURN_MAX_S)) {
+      b.phase = 'paw';
+      b.phaseS = 0;
+      b.speed = 0;
+      b.passed.clear();
+    }
+  }
+
+  /** The horns land on whoever they reach on the way. */
+  private hornsStrike(b: Bull, host: AbilityHost): void {
+    const spec = b.spec;
     for (const f of host.fighters()) {
       if (!f.hittable || this.friendly(f, b.casterId, host) || b.passed.has(f.id)) continue;
+      if (spec.curve && (f.feetM ?? 0) >= spec.curve.jumpOverM) continue; // jumped clean over the horns
       if (Math.hypot(f.x - b.x, f.y - b.y) > spec.radiusM + f.radiusM) continue;
       if (spec.rampage && b.ageS - (b.struckAt.get(f.id) ?? -1e9) < spec.rampage.rehitS) continue;
       const dir = { x: Math.cos(b.heading), y: Math.sin(b.heading) };
@@ -787,10 +962,6 @@ export class InkWorld {
       });
       return;
     }
-    if (!spec.rampage && b.phaseS >= spec.chargeS) {
-      b.phase = 'slow';
-      b.phaseS = 0;
-    }
   }
 
   /** Its way ahead is stopped here: a rampaging beast goes through fragile things. */
@@ -830,6 +1001,11 @@ export class InkWorld {
     const to = { x: b.x + Math.cos(b.heading) * b.speed * dtS, y: b.y + Math.sin(b.heading) * b.speed * dtS };
     const floor = host.bounds?.();
     const out = floor !== undefined && !onFloor(floor, to, b.spec.arrive?.edgeM ?? BULL_MARGIN_M);
+    if (out && b.spec.curve) {
+      // The boundary ends the run: it pulls up and comes about.
+      if (b.phase !== 'turn') this.turnRound(b);
+      return false;
+    }
     if (out && b.spec.rampage) {
       // At the boundary it wheels back onto the floor: it never climbs the wall or runs off the edge.
       const centre = floorCentre(floor);
@@ -854,10 +1030,15 @@ export class InkWorld {
       b.leapM > 0 ? (host.blockedLeaping ?? host.blocked).call(host, from, to) : this.bullBlocked(b, host, from, to);
     if (hit !== null && b.spec.rampage) {
       b.leapM = 0;
-      // A rampaging bull shoulders off the obstacle: it loses pace, swings away from it and charges on.
-      b.speed *= 0.35;
-      b.heading = b.route ? Math.atan2(b.route.y - b.y, b.route.x - b.x) : b.heading + Math.PI * 0.6;
-      b.routeAgeS = ROUTE_EVERY_S;
+      // Walking round, it simply does not step into the thing.
+      if (b.phase === 'turn') return false;
+      if (b.spec.curve) this.turnRound(b);
+      else {
+        // A rampaging bull shoulders off the obstacle: it loses pace, swings away from it and charges on.
+        b.speed *= 0.35;
+        b.heading = b.route ? Math.atan2(b.route.y - b.y, b.route.x - b.x) : b.heading + Math.PI * 0.6;
+        b.routeAgeS = ROUTE_EVERY_S;
+      }
       host.emit({
         kind: 'impact',
         ability: b.def.id,
@@ -870,7 +1051,7 @@ export class InkWorld {
         dirX: Math.cos(b.heading),
         dirY: Math.sin(b.heading),
       });
-      return true;
+      return !b.spec.curve;
     }
     if (out || hit !== null) {
       b.phase = 'ram';
@@ -925,25 +1106,9 @@ export class InkWorld {
         const dx = v.x - f.x;
         const dy = v.y - f.y;
         const dist = Math.hypot(dx, dy);
-        if (spec.cage) {
-          if (v.escaped.has(f.id)) continue;
-          // The ring drawn on the floor is the boundary: their middle is either inside it or out.
-          if (dist > spec.radiusM) {
-            if (v.caught.delete(f.id)) {
-              v.escaped.add(f.id);
-              if (standing) {
-                const parting = { ...v.def.payload, damage: spec.cage.escapeDamage };
-                host.hitFighter(v.casterId, f.id, parting, norm({ x: -dx, y: -dy }), v.def.look?.hitFlash);
-              }
-            }
-            continue;
-          }
-          v.caught.add(f.id);
-        } else {
-          if (dist > spec.radiusM + f.radiusM) continue;
-          // A current toward the centre, weaker than walking: it eases off at the centre so nobody is held there.
-          if (dist > 0.4) host.nudge?.(f.id, { x: (dx / dist) * spec.pullMps, y: (dy / dist) * spec.pullMps });
-        }
+        if (dist > spec.radiusM + f.radiusM) continue;
+        // A current toward the centre, weaker than walking: it eases off at the centre so nobody is held there.
+        if (dist > 0.4) host.nudge?.(f.id, { x: (dx / dist) * spec.pullMps, y: (dy / dist) * spec.pullMps });
         if (tick && standing)
           host.hitFighter(v.casterId, f.id, v.def.payload, norm({ x: -dx, y: -dy }), v.def.look?.hitFlash);
       }
@@ -976,8 +1141,7 @@ export class InkWorld {
     for (const f of host.fighters()) {
       if (!f.hittable || this.friendly(f, v.casterId, host)) continue;
       const dist = Math.hypot(f.x - v.x, f.y - v.y);
-      // A cage's collapse reaches only those still in it.
-      if (spec.cage ? dist > spec.radiusM || v.escaped.has(f.id) : dist > spec.collapseRadiusM + f.radiusM) continue;
+      if (dist > spec.collapseRadiusM + f.radiusM) continue;
       host.hitFighter(v.casterId, f.id, burst, norm({ x: f.x - v.x, y: f.y - v.y }), v.def.look?.hitFlash);
     }
   }

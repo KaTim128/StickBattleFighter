@@ -93,7 +93,8 @@ describe.each(FLOORS)('Ancient Bison on the %s floor', (_name, floor) => {
         ];
     let steps = 0;
     while (a.world.ink.bulls.length > 0 && a.bull().phase !== 'fade' && steps < 16 * 60) {
-      Object.assign(a.foe, spots[Math.floor(steps / 150) % spots.length]!);
+      // Long enough at each spot for a whole charge: it commits to a curve and no longer follows (owner, 23/12/2026).
+      Object.assign(a.foe, spots[Math.floor(steps / 330) % spots.length]!);
       a.step();
       if (a.world.ink.bulls.length > 0) expect(onFloor(floor, a.bull(), edgeM - 1e-6)).toBe(true);
       steps++;

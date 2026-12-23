@@ -73,6 +73,8 @@ export interface AbilityTarget {
   readonly facing?: Vec2;
   /** In the middle of a dodge: a wave rolling over it slips past (Ocean's Wrath). */
   readonly dodging?: boolean;
+  /** How high its feet are off the floor, metres (a jump clears a charging beast's horns). */
+  readonly feetM?: number;
 }
 
 export type FxKind = 'cast' | 'release' | 'impact' | 'telegraph' | 'fizzle' | 'drain';

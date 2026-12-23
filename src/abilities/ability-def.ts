@@ -1588,6 +1588,30 @@ export interface SerpentDelivery {
 }
 
 /**
+ * The Ancient Bison's charge (owner, 23/12/2026: a beast, not a homing missile). It picks one wide arc through where its opponent stands, shows
+ * it while its head is down, and runs it; it may correct only a little, and after the mark it holds the arc, slows, walks round and lines up again.
+ */
+export interface CurvedCharge {
+  /** How far off the straight line it sets out, radians; it swings back through the mark. */
+  readonly bendRad: number;
+  /** The tightest the arc may be. */
+  readonly minRadiusM: number;
+  /** The last part of the wind-up: the path is fixed and drawn on the floor. */
+  readonly lockS: number;
+  /** For this long after setting off it corrects nothing. */
+  readonly commitS: number;
+  readonly correctRadPerS: number;
+  /** The most it may correct in one charge, radians. */
+  readonly correctRad: number;
+  /** Past the mark it holds the arc this long before slowing. */
+  readonly followS: number;
+  /** Its walk while turning round. */
+  readonly walkMps: number;
+  /** Feet this high clear its horns. */
+  readonly jumpOverM: number;
+}
+
+/**
  * Ink Bull (Inkmaster): a bull of black brush-painted ink bursts up out of the ground `spawnM` in front of the caster (`formS`), lowers
  * its head, paws the ground and snorts (`pawS`), then charges the nearest opponent: it builds to `speedMps` at `accelMps2`, and curves
  * toward them no faster than `turnRadPerS` (less at full speed, and not at all inside `commitM`), so it can be sidestepped or dodged.
@@ -1608,6 +1632,8 @@ export interface BullDelivery {
    * only goes after `durationS` of charging (counted from the start of the charge, not the rise).
    */
   readonly rampage?: { readonly rehitS: number; readonly recoverFactor: number };
+  /** A predictable curved charge (the Ancient Bison). Without it a bull steers after its opponent. */
+  readonly curve?: CurvedCharge;
   readonly formS: number;
   readonly pawS: number;
   readonly speedMps: number;
@@ -1646,11 +1672,6 @@ export interface VortexDelivery {
   readonly collapseKnockbackMps: number;
   /** How far ahead of the caster it forms at most (metres). */
   readonly placeM: number;
-  /**
-   * Nocturne Cage (owner, 23/12/2026): a cage that never moves anyone. It hurts while they stand inside; crossing out costs `escapeDamage` once,
-   * and that cage cannot touch them again. Its collapse reaches only those still inside.
-   */
-  readonly cage?: { readonly escapeDamage: number };
 }
 
 /**

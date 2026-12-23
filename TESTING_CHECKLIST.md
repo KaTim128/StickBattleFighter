@@ -1312,3 +1312,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] The scabbard is on his hip at rest, walking, running, jumping, dodging, in every attack and the ultimate, facing both ways
 - [ ] The sword visibly comes out of it and goes back in
 - [ ] The walk looks calm: no sliding feet or bouncing
+
+## Bison curved charge, Nocturne Cage revert (TD-389)
+
+- [x] The path is fixed and drawn before the run; a sidestep or jump avoids it; after a miss it slows, turns and winds up again (`bison-curve.test.ts`).
+- [x] Warning arrows seen in a desktop browser.
+- [ ] Owner: play against it on a phone; is it dodgeable but still threatening?

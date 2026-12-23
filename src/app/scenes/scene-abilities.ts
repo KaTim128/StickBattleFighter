@@ -501,6 +501,7 @@ export class SceneAbilities implements AbilityHost {
       canAct: f.combatant.canAct,
       facing: { x: f.aim.x, y: f.aim.y },
       dodging: f.combatant.state === 'dodging',
+      feetM: f.hop.heightM,
     }));
     return this.world.illusions.length === 0 ? real : [...real, ...this.world.imageTargets(real)];
   }

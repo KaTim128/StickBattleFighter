@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-bison-curve-cage',
+    date: '23/12/2026',
+    title: 'A bison you can dodge, and the old Nocturne Cage',
+    items: [
+      "Kahrok's bison now picks one wide curve, shows it on the floor while its head is down, and barely corrects once it is running.",
+      'Step off the line, dodge or jump it. After a miss it runs on, slows, walks round and lines up again.',
+      'Nocturne Cage is back to how it was: it pulls gently and its collapse throws you.',
+    ],
+  },
+  {
     id: '2026-12-23-kenshiro-saya-walk',
     date: '23/12/2026',
     title: "Kenshiro's scabbard and walk",

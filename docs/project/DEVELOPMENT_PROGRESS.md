@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: bison curved charge, Nocturne Cage revert (TD-389, protocol 113)
+
+- Ancient Bison: committed, telegraphed curve; miss then slow, walk round, wind up (`ink-world.ts`, `bison-vfx.ts`, `kahrok.ts`). Balance not re-run.
+- Nocturne Cage: pulls and throws again (SUP-42); its no-pull test removed with the behaviour.
+- Next: Riftwalker brief (Infinite Drop ultimate, Rift Emergence ability).
+
 ## Batch 23/12/2026: Kenshiro saya and walk, admin card spacing (TD-388)
 
 - The scabbard is worn (`rendering/saya.ts`): drawn under the near arm in every pose, attack, ability and ultimate. The sword is drawn out of it (0.1 s) and slid back (0.5 s).

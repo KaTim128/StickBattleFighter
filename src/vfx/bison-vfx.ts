@@ -120,6 +120,35 @@ export function floorOval(
   return points;
 }
 
+/** Where it is about to run: arrowheads along its arc, on the floor, while its head is down (owner, 23/12/2026). */
+const WARN = { colour: 0xffb347, fromM: 1.8, stepM: 1.1, pastM: 3, halfM: 0.7, depthM: 0.45 } as const;
+
+function warnPath(f: Graphics, b: Bull, alpha: number): void {
+  const { curvature, markM } = b.arc;
+  for (let s = WARN.fromM; s <= markM + WARN.pastM; s += WARN.stepM) {
+    const h = b.heading + curvature * s;
+    // A point of an arc: the chord to it has the mean of the two headings.
+    const mid = b.heading + (curvature * s) / 2;
+    const half = (curvature * s) / 2;
+    const chord = Math.abs(half) < 1e-4 ? s : (s * Math.sin(half)) / half;
+    const x = b.x + Math.cos(mid) * chord;
+    const y = b.y + Math.sin(mid) * chord;
+    const hx = Math.cos(h);
+    const hy = Math.sin(h);
+    const back = { x: x - hx * WARN.depthM, y: y - hy * WARN.depthM };
+    f.poly([
+      x,
+      y,
+      back.x - hy * WARN.halfM,
+      back.y + hx * WARN.halfM,
+      back.x + hx * 0.2,
+      back.y + hy * 0.2,
+      back.x + hy * WARN.halfM,
+      back.y - hx * WARN.halfM,
+    ]).fill({ color: WARN.colour, alpha: (s > markM ? 0.28 : 0.55) * alpha });
+  }
+}
+
 export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
   const spec = b.spec;
   const Z = spec.scale ?? 1;
@@ -130,13 +159,14 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   const alpha = b.shown * (1 - fade);
   if (alpha <= 0.02) return;
   const pawing = b.phase === 'paw';
-  const running = b.phase === 'charge' || b.phase === 'slow' || b.phase === 'form';
+  const running = b.phase === 'charge' || b.phase === 'slow' || b.phase === 'form' || b.phase === 'turn';
   const sp = running ? clamp01(b.speed / spec.speedMps) : 0;
-  const prep = pawing ? clamp01(b.phaseS / spec.pawS) : running ? 1 : 0;
+  const prep = pawing ? clamp01(b.phaseS / spec.pawS) : b.phase === 'turn' ? 0.2 : running ? 1 : 0; // head up as it walks round
   // Coil: in the last third of the paw it sinks back onto its haunches, ready to drive off.
   const coil = pawing ? ease(clamp01((prep - 0.62) / 0.38)) : 0;
   // Head and front end go down as it prepares; after a heavy blow in the charge (speed dipping) the head tosses up.
-  const recoil = running && sp < 0.8 && b.ageS > spec.formS + spec.pawS + 1 ? (0.8 - sp) * 1.2 : 0;
+  const recoil =
+    running && b.phase !== 'turn' && sp < 0.8 && b.ageS > spec.formS + spec.pawS + 1 ? (0.8 - sp) * 1.2 : 0;
   const stride = running ? b.gait * 0.9 : 0;
   // Over something small: the whole animal arcs up and down, nose first up then down, with its legs gathered under it.
   const air = spec.leap && b.leapM > 0 ? clamp01(1 - b.leapM / b.leapSpanM) : 0;
@@ -198,6 +228,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       g.circle(q.x, q.y, (0.2 + k * 0.5) * Z).fill({ color: 0xb59a6e, alpha: 0.4 * (1 - k) * alpha });
     }
   }
+  if (pawing && b.arc.locked) warnPath(f, b, alpha);
   // Its shadow lies under it, stretched the way it faces (the floor layer is drawn in map metres, not screen places).
   f.poly(floorOval(b.x, b.y, hx, hy, 1.5 * Z, 0.65 * Z)).fill({ color: 0x000000, alpha: 0.3 * alpha });
 

@@ -69,7 +69,17 @@ describe('Ancient Bison volume', () => {
     for (const phase of ['paw', 'charge'])
       for (let i = 0; i < 16; i++) {
         const bull = { def, spec: def.delivery, x: 3, y: 4, heading: (i / 16) * Math.PI * 2, speed: 9, lean: 0.2 };
-        const state = { ...bull, gait: 2, ageS: 3, phase, phaseS: 0.5, leapM: 0, shown: 1, trail: [] };
+        const state = {
+          ...bull,
+          gait: 2,
+          ageS: 3,
+          phase,
+          phaseS: 0.5,
+          leapM: 0,
+          shown: 1,
+          trail: [],
+          arc: { locked: true, curvature: 0.1, markM: 8 },
+        };
         drawBison(g as Graphics, g as Graphics, iso, state as unknown as Bull, 1);
       }
     expect(bad).toEqual([]);

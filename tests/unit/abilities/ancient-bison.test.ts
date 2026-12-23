@@ -50,19 +50,19 @@ describe('Ancient Bison', () => {
     expect(d.hp).toBe(400);
     expect(d.durationS).toBe(12);
   });
-  it('keeps charging after a hit, through several opponents, and only goes when its 12 seconds are up', () => {
+  it('keeps going after a hit, through both opponents in its way, and only goes when its 12 seconds are up', () => {
     const a = arena([
       { x: 8, y: 0 },
-      { x: 14, y: 1 },
+      { x: 8.7, y: 0.2 },
     ]);
     a.world.release('me', KAHROK_KIT.ult, { x: 8, y: 0 }, a.host);
+    const working = () => expect(['paw', 'charge', 'slow', 'turn']).toContain(a.world.ink.bulls[0]?.phase); // not 'ram', not 'fade'
     run(a, 3.5);
-    expect(a.hits.length).toBeGreaterThan(0);
-    expect(a.world.ink.bulls[0]?.phase).toBe('charge'); // not 'ram', not 'fade'
-    expect(new Set(a.hits.map((h) => h.target)).size).toBeGreaterThan(1);
-    run(a, 8); // 11.5 s in: the charge has had about 9.8 s of its 12
-    expect(a.world.ink.bulls[0]?.phase).toBe('charge');
-    run(a, 3.5); // past 12 s of charging
+    expect(new Set(a.hits.map((h) => h.target)).size).toBe(2);
+    working();
+    run(a, 8); // 11.5 s in: it has had about 9.5 s of its 12
+    working();
+    run(a, 3.5); // past 12 s
     expect(a.world.ink.bulls.length === 0 || a.world.ink.bulls[0]?.phase === 'fade').toBe(true);
   });
   it('hits the same opponent again only after the re-hit gap', () => {
@@ -98,10 +98,10 @@ describe('Ancient Bison leaps', () => {
     }
     return { a, leapt, turned, farthest };
   };
-  it('clears something small without turning aside, and reaches what it is hunting', () => {
+  it('clears something small on its way, and reaches what it is hunting', () => {
     const r = obstacle(true);
     expect(r.leapt).toBe(true);
-    expect(r.turned).toBeLessThan(0.05);
+    expect(r.turned).toBeLessThan(0.8); // only its own arc: it does not turn aside for the thing
     expect(r.a.hits.length).toBeGreaterThan(0);
     expect(r.a.world.ink.bulls[0]?.leapM).toBeGreaterThanOrEqual(0);
   });
