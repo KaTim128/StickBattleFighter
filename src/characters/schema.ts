@@ -141,6 +141,8 @@ export interface MoveDef {
   readonly hitbox: { readonly reachM: number; readonly radiusM: number };
   /** Counts only when the fist touches the body (see AttackDef.contact). */
   readonly contact?: boolean;
+  /** A blow thrown through a portal (see AttackDef.portalM). */
+  readonly portalM?: number;
   /** The blow stays live through its active window, each target hit once (see AttackDef.sweep). */
   readonly sweep?: boolean;
   /** A short pressurised water jet along the blow (see AttackDef.jet). */

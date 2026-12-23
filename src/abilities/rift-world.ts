@@ -118,7 +118,20 @@ export interface StormRift extends Base {
   next: number;
 }
 
-export type Rift = ArriveRift | DropRift | HomeRift | ReverseRift | KickRift | MirrorRift | StormRift;
+/** The small portal of a Doorway strike: the fist comes out of it at `x,y`, fixed when the attack began. */
+export interface JabRift extends Base {
+  readonly kind: 'jab';
+  /** Where the fist lands, and the portal it comes out of. */
+  readonly x: number;
+  readonly y: number;
+  readonly px: number;
+  readonly py: number;
+  /** Seconds into the attack when the fist arrives, and when the portal has closed. */
+  readonly atS: number;
+  readonly endS: number;
+}
+
+export type Rift = JabRift | ArriveRift | DropRift | HomeRift | ReverseRift | KickRift | MirrorRift | StormRift;
 
 /** A copy of the list with every fighter it names run through `rename`: the server sends seats, each screen reads them back as its own fighters. */
 export function renameRifts(list: readonly Rift[], rename: (id: string) => string): Rift[] {
@@ -135,12 +148,26 @@ export function renameRifts(list: readonly Rift[], rename: (id: string) => strin
 
 /** How long a blow's portal and limb stay after it lands. */
 export const STRIKE_LINGER_S = 0.25;
+/** How long before it lands a blow starts through its portals. */
+export const STRIKE_THRUST_S = 0.1;
+
+/**
+ * How far through its portals an ultimate blow is, 0..1, `untilS` before it lands (negative after). His own limb going in and the same limb coming out
+ * beside the target both follow this, so they are never out of step.
+ */
+export function strikeReach(untilS: number): number {
+  if (untilS > STRIKE_THRUST_S) return 0;
+  if (untilS > 0) return 1 - untilS / STRIKE_THRUST_S;
+  return Math.max(0, Math.min(1, 1 - (-untilS - 0.08) / 0.15));
+}
 const DROP_CLOSE_S = 0.35;
 /** A body this far into the floor portal has gone through it. */
 export const DROP_SINK_M = 1.6;
 const MIRROR_EXIT_ANGLE_RAD = Math.PI * 0.55;
 const STORM_END_S = 0.45;
 const ARRIVE_S = 0.45;
+/** The attack id the Doorway strike's portal is filed under (it is a blow, not an ability). */
+export const JAB_PORTAL_ID = 'rift-doorway';
 
 const norm = (x: number, y: number): Vec2 => {
   const l = Math.hypot(x, y);
@@ -190,6 +217,37 @@ export class RiftWorld {
     return (this.list.find((r) => r.kind === kind && r.casterId === casterId) as Extract<Rift, { kind: K }>) ?? null;
   }
 
+  jabOf(casterId: string): JabRift | null {
+    return this.of('jab', casterId);
+  }
+
+  /** Open the Doorway strike's portal beside `spot`, on the side of it seen from `from`. The server's on an online screen. */
+  openJab(casterId: string, from: Vec2, spot: Vec2, atS: number, endS: number): void {
+    if (this.remote) return;
+    this.closeJab(casterId);
+    const dir = norm(spot.x - from.x, spot.y - from.y);
+    const side = turn(dir, Math.PI * 0.6);
+    this.list.push({
+      kind: 'jab',
+      casterId,
+      abilityId: JAB_PORTAL_ID,
+      t: 0,
+      x: spot.x,
+      y: spot.y,
+      px: spot.x + side.x * 0.75,
+      py: spot.y + side.y * 0.75,
+      atS,
+      endS,
+    });
+  }
+
+  /** The attack was broken off: its portal shuts with it. */
+  closeJab(casterId: string): void {
+    if (this.remote) return;
+    const jab = this.jabOf(casterId);
+    if (jab) this.drop(jab);
+  }
+
   homeOf(casterId: string): HomeRift | null {
     return this.of('home', casterId);
   }
@@ -217,7 +275,7 @@ export class RiftWorld {
   /** Ability ids of this caster still being carried out (their cooldown waits). */
   runningIds(casterId: string): string[] {
     const out: string[] = [];
-    for (const r of this.list) if (r.casterId === casterId) out.push(r.abilityId);
+    for (const r of this.list) if (r.casterId === casterId && r.kind !== 'jab') out.push(r.abilityId);
     return out;
   }
 
@@ -403,6 +461,10 @@ export class RiftWorld {
       }
       const def = this.defs.get(r.abilityId);
       const caster = this.fighter(host, r.casterId);
+      if (r.kind === 'jab') {
+        if (r.t >= r.endS || !caster || (caster.hp ?? 1) <= 0) this.drop(r);
+        continue;
+      }
       if (!def || !caster || (caster.hp ?? 1) <= 0) {
         this.end(r);
         continue;

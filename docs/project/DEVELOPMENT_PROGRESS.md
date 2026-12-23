@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Riftwalker martial arts and limb portals (TD-384, protocol 111)
+
+- Brock's proportions, own stances, movement, reactions and attack strings, Doorway strike, limbs through portals in the ultimate.
+- Files: `animation/rift-motion.ts`, `rift-poses.ts`, `greybox-motion.ts`, `clips.ts`, `rift-world.ts`, `rift-view.ts`, `rift-vfx.ts`, `rift-parts.ts`, `fight-arena-scene.ts`, riftwalker data; tests in `riftwalker.test.ts`.
+- Checked: browser screenshots of attacks, dodge, hit, knockdown and the ultimate (desktop size, software rendering).
+- Not checked: motion seen live at full speed, victory and defeat on screen, real phones, 4 v 4 frame rate, two-device online. Numbers are provisional.
+
 ## Batch 23/12/2026: Riftwalker (TD-383, protocol 110)
 
 - New fighter: five abilities and Dimensional Onslaught, outfit from the owner's reference sheet, own poses and portal shapes per ability, synthesised sounds, finisher, AI, online snapshot.

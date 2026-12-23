@@ -1,4 +1,5 @@
 import type { Graphics } from 'pixi.js';
+import type { RiftLimbEntry } from '../animation/rift-poses';
 import type { Point, solveSkeleton } from '../animation/skeleton';
 import { arcPath } from './arc-path';
 import { footFrame } from './foot-frame';
@@ -15,6 +16,7 @@ import { drawMagixHead, drawRabbitHead } from './magix-parts';
 import {
   drawRiftArm,
   drawRiftAura,
+  drawRiftEntry,
   drawRiftHead,
   drawRiftJacket,
   drawRiftLeg,
@@ -1383,8 +1385,9 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       lava: 0xbfe8ff,
       glow: 0x12f0ff,
     },
-    bulk: 1.4,
-    muscle: 0.2,
+    // Brock's thickness and build exactly (owner, 23/12/2026).
+    bulk: 1.3,
+    muscle: 1.2,
     gear: {
       shoulder: 'none',
       bracers: false,
@@ -1450,6 +1453,9 @@ export interface PremiumDrawState {
   readonly tint?: { readonly colour: number; readonly k: number };
   /** Draws the fighter's own head style (skins with `head: 'own'`), after the body, before the near arm. */
   readonly drawHead?: () => void;
+  readonly riftCharge?: number;
+  readonly riftRipple?: number;
+  readonly riftEntries?: readonly RiftLimbEntry[];
   /** Called right after each body part is drawn, so its form shading is covered by every part and garment drawn after it (no shading ghosting through the body). */
   readonly shade?: (part: readonly Point[] | 'torso' | 'head') => void;
   /** 0..1 how far the wings are spread (0 folded against the back); winged skins only. */
@@ -1645,7 +1651,7 @@ export class PremiumModel {
     }
     if (this.skin.ink === 'beast') drawBeastTail(g, fire, s, this.inkState());
     this.arm(g, fire, s.armBack, true);
-    if (this.skin.riftSuit) drawRiftArm(g, s.armBack, true, this.riftState());
+    if (this.skin.riftSuit) drawRiftArm(g, fire, s.armBack, true, this.riftState());
     st.shade?.(s.armBack);
     if (s.armBack2) {
       this.arm(g, fire, s.armBack2, true);
@@ -1727,7 +1733,7 @@ export class PremiumModel {
       st.shade?.(s.armFront2);
     }
     this.arm(g, fire, s.armFront, false);
-    if (this.skin.riftSuit) drawRiftArm(g, s.armFront, false, this.riftState());
+    if (this.skin.riftSuit) drawRiftArm(g, fire, s.armFront, false, this.riftState());
     st.shade?.(s.armFront);
     if (lateHead) this.head(g, fire, s, 'brute');
     if (this.skin.slimed) this.slimeCap(g, s);
@@ -1755,6 +1761,7 @@ export class PremiumModel {
     if (this.skin.wear) this.weathering(g, s);
     if (this.skin.handGlow !== undefined) this.handGlow(fire, s);
     if (this.skin.fragments) this.fragments(g, fire, s, true);
+    if (this.skin.riftSuit) for (const e of st.riftEntries ?? []) drawRiftEntry(g, fire, s, e, this.riftState());
   }
 
   /**
@@ -1893,8 +1900,8 @@ export class PremiumModel {
   }
 
   private riftState(): RiftPartsState {
-    const { t, w, headRadius } = this.st;
-    return { t, w, headRadius, c: (colour) => this.c(colour) };
+    const { t, w, headRadius, riftCharge = 0, riftRipple = 0 } = this.st;
+    return { t, w, headRadius, charge: riftCharge, ripple: riftRipple, c: (colour) => this.c(colour) };
   }
 
   private inkState(): { t: number; w: number; headRadius: number; facing: 1 | -1 } {

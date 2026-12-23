@@ -1,5 +1,6 @@
 import type { RiftStrikeMove } from '../abilities/ability-def';
-import type { Limb, Pose } from './skeleton';
+import { STRIKE_THRUST_S, strikeReach } from '../abilities/rift-world';
+import type { BoneLengths, Limb, Pose } from './skeleton';
 
 /**
  * Riftwalker's own animations (TD-383). Every ability is its own short sequence of key poses, none shared with another fighter or with each
@@ -240,12 +241,58 @@ const STRIKES: Record<RiftStrikeMove, { chamber: Partial<Pose>; out: Partial<Pos
   },
 };
 
-/** `untilS` = seconds until the blow lands (negative once it has): the limb chambers, snaps out, holds and comes back. */
+/** `untilS` = seconds until the blow lands (negative once it has): the limb chambers, goes into its portal, holds and comes back. */
 export function riftStrikePose(base: Pose, move: RiftStrikeMove, untilS: number): Pose {
   const shape = STRIKES[move];
   const chamber = { ...base, ...shape.chamber };
   const out = { ...base, ...shape.out };
-  if (untilS > 0.1) return mix(base, chamber, ease((0.4 - untilS) / 0.25));
-  if (untilS > 0) return mix(chamber, out, ease(1 - untilS / 0.1));
-  return mix(out, base, ease((-untilS - 0.1) / 0.15));
+  if (untilS > STRIKE_THRUST_S) return mix(base, chamber, ease((0.4 - untilS) / 0.25));
+  if (untilS > 0) return mix(chamber, out, strikeReach(untilS));
+  return mix(base, out, strikeReach(untilS));
+}
+
+export type RiftLimb = 'armFront' | 'armBack' | 'legFront' | 'legBack';
+
+/** The portal at his side that a limb goes into: which limb, where its end reaches (metres from that limb's shoulder or hip) and how open it is. */
+export interface RiftLimbEntry {
+  readonly limb: RiftLimb;
+  readonly dx: number;
+  readonly dy: number;
+  readonly open: number;
+  /** How far the limb is through, 0..1. */
+  readonly reach: number;
+}
+
+const STRIKE_LIMBS: Record<RiftStrikeMove, readonly RiftLimb[]> = {
+  straight: ['armFront'],
+  hook: ['armBack'],
+  uppercut: ['armFront'],
+  cross: ['armBack'],
+  sideKick: ['legFront'],
+  roundhouse: ['legBack'],
+  highKick: ['legFront'],
+  backKick: ['legBack'],
+  axeKick: ['legFront'],
+  slam: ['armFront', 'armBack'],
+};
+
+/** Where the portals beside him stand for this blow: each opens just before its limb goes in and shuts once the limb is back. */
+export function riftLimbEntries(move: RiftStrikeMove, untilS: number, bones: BoneLengths): RiftLimbEntry[] {
+  const open = untilS > 0.24 ? 0 : untilS > -0.2 ? Math.min(1, (0.24 - untilS) / 0.12) : 1 - (-untilS - 0.2) / 0.12;
+  if (open <= 0) return [];
+  const shape = STRIKES[move].out;
+  return STRIKE_LIMBS[move].map((limb) => {
+    const l = shape[limb] ?? { root: 0, bend: 0 };
+    const arm = limb === 'armFront' || limb === 'armBack';
+    const upper = l.root + (arm ? (shape.lean ?? 0) : 0);
+    const a = arm ? bones.upperArm : bones.thigh;
+    const b = arm ? bones.foreArm : bones.shin;
+    return {
+      limb,
+      dx: Math.sin(upper) * a + Math.sin(upper + l.bend) * b,
+      dy: Math.cos(upper) * a + Math.cos(upper + l.bend) * b,
+      open,
+      reach: strikeReach(untilS),
+    };
+  });
 }

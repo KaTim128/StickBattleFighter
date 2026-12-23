@@ -1285,6 +1285,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 
 ## Riftwalker (TD-383)
+- [ ] (TD-384) Same size as Brock; ready, relaxed, walk, back-step, run, dodge, hit, knockdown, get-up, victory and defeat look his own
+- [ ] (TD-384) Jab, backhand, cross, spinning kick; moving in gives thrust kick and uppercut; jump kick comes down
+- [ ] (TD-384) Heavy punches through a portal from a distance; stepping off the ring avoids it
+- [ ] (TD-384) Onslaught: each blow's arm or leg goes into a portal beside him as it comes out at the target
 
 - [ ] Looks like the reference sheet on the select screen and in a fight; every ability animates differently
 - [ ] Infinite Drop: stand on the ring to be caught, four falls, then let go; step off the ring to avoid it

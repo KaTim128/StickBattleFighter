@@ -213,6 +213,7 @@ export function resolveMoves(
       ...(m.contact ? { contact: true } : {}),
       ...(m.sweep ? { sweep: true } : {}),
       ...(m.jet ? { jet: true } : {}),
+      ...(m.portalM ? { portalM: m.portalM } : {}),
       damage: m.damage * damageMult,
       heavy: m.heavy,
       strength: m.strength,

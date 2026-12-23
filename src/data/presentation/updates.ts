@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-riftwalker-martial-arts',
+    date: '23/12/2026',
+    title: 'Riftwalker fights like a martial artist',
+    items: [
+      'He is now the same build as Brock, with his own stances, footwork, reactions and attacks.',
+      'Tap strings a jab, backhand, cross and spinning kick. Tap while moving in for a thrust kick and uppercut.',
+      'His heavy attack is now a punch through a portal opened beside the opponent. Step off the ring to avoid it.',
+      'In his ultimate you can see each arm and leg go into a portal beside him and come out at the target.',
+    ],
+  },
+  {
     id: '2026-12-23-riftwalker',
     date: '23/12/2026',
     title: 'Riftwalker joins the roster',

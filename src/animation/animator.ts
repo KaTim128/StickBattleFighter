@@ -37,6 +37,8 @@ export interface MotionInput {
   sprinting?: boolean;
   /** Out of the fight long enough (3 s) to stand relaxed instead of in the fighting stance. */
   relaxed?: boolean;
+  /** Moving away from where the fighter faces (styles with a backward gait use it). */
+  backwards?: boolean;
 }
 
 /**
@@ -74,7 +76,8 @@ export class StickmanAnimator {
     const stride =
       walkStrideAt(motion.speedMps) +
       (strideAt(Math.max(motion.speedMps, RUN_FULL_MPS)) - walkStrideAt(motion.speedMps)) * this.runWeight;
-    this.walkPhase = (this.walkPhase + (motion.speedMps * dtS) / stride) % 1;
+    const backwards = motion.backwards === true && this.idleStyle === 'rift';
+    this.walkPhase = (this.walkPhase + ((backwards ? -1 : 1) * motion.speedMps * dtS) / stride + 1) % 1;
     // A footfall at the start and middle of each cycle (footstep sounds).
     if (
       this.idleStyle !== 'psychic' &&
@@ -107,7 +110,7 @@ export class StickmanAnimator {
       sprintPose(this.walkPhase, this.bones, this.idleStyle),
       this.sprintWeight,
     );
-    const walking = walkPose(this.walkPhase, this.bones, this.idleStyle, walkStrideAt(motion.speedMps));
+    const walking = walkPose(this.walkPhase, this.bones, this.idleStyle, walkStrideAt(motion.speedMps), backwards);
     const gait = blendPose(walking, running, this.runWeight);
     const standing = blendPose(
       idlePose(this.timeS, this.bones, this.idleStyle),

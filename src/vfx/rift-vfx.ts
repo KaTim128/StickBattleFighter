@@ -1,5 +1,14 @@
 import type { Graphics } from 'pixi.js';
-import { DROP_SINK_M, type Rift, type RiftWorld, STRIKE_LINGER_S, type StormStrike } from '../abilities/rift-world';
+import {
+  DROP_SINK_M,
+  type JabRift,
+  type Rift,
+  type RiftWorld,
+  STRIKE_LINGER_S,
+  STRIKE_THRUST_S,
+  type StormStrike,
+  strikeReach,
+} from '../abilities/rift-world';
 import { iso } from '../rendering/projection';
 
 /**
@@ -227,14 +236,17 @@ function flat(input: RiftDrawInput, at: { x: number; y: number }, r: number, ope
   drawPortal(input.floor, at.x, at.y, r, r, open, input.timeS, hot);
 }
 
+/** His own limb out in the open: rimmed with energy and trimmed like his suit, so it reads against any floor. */
 function limbLine(g: Graphics, pts: { x: number; y: number }[], look: RiftLimbLook): void {
-  for (const [width, color] of [
-    [look.widthM + 0.07, look.outline],
-    [look.widthM, look.colour],
+  for (const [width, color, alpha] of [
+    [look.widthM + 0.15, RIFT_CYAN, 0.55],
+    [look.widthM + 0.07, look.outline, 1],
+    [look.widthM, look.colour, 1],
+    [look.widthM * 0.22, RIFT_CYAN, 0.9],
   ] as const) {
     g.moveTo(pts[0]!.x, pts[0]!.y);
     for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
-    g.stroke({ width, color, cap: 'round', join: 'round' });
+    g.stroke({ width, color, alpha, cap: 'round', join: 'round' });
   }
 }
 
@@ -259,7 +271,7 @@ function drawStrike(input: RiftDrawInput, s: StormStrike, t: number, look: RiftL
     jagged(input.solid(portal, -0.2), p.x, p.y, radius, open, input.timeS);
   }
   // It lunges out over the last tenth of a second, holds a moment, and draws back.
-  const out = before > 0.1 ? 0 : before > 0 ? 1 - before / 0.1 : clamp01(1 - (t - s.atS - 0.08) / 0.15);
+  const out = strikeReach(before);
   if (out <= 0 || open <= 0) return;
   const from = iso(portal.x, portal.y, s.pz);
   const to = slam ? iso(s.x, s.y, 0.9) : iso(s.x, s.y, Math.max(0.25, s.move === 'uppercut' ? 1.45 : s.pz));
@@ -268,8 +280,17 @@ function drawStrike(input: RiftDrawInput, s: StormStrike, t: number, look: RiftL
   const bend = slam ? 0 : s.move === 'hook' || s.move === 'roundhouse' ? 0.42 : s.move === 'uppercut' ? -0.3 : 0.14;
   const mid = { x: (from.x + end.x) / 2, y: (from.y + end.y) / 2 - bend * out };
   const g = input.solid(portal, 1.5);
+  // Space buckles round the mouth as the limb breaks out of it.
+  if (before > -0.12) {
+    const k = clamp01((STRIKE_THRUST_S - before) / 0.22);
+    g.ellipse(from.x, from.y, radius * (0.7 + k), radius * (1 + k)).stroke({
+      width: 0.03,
+      color: WHITE,
+      alpha: 0.7 * (1 - k),
+    });
+  }
   const size = slam ? 1.9 : 1;
-  const limb = { ...look, widthM: look.widthM * (kick ? 1.2 : 1) * size };
+  const limb = { ...look, widthM: look.widthM * (kick ? 1.6 : 1.35) * size };
   limbLine(g, [from, mid, end], limb);
   if (kick) {
     // A foot: a short heel-to-toe bar across the end of the shin.
@@ -280,8 +301,31 @@ function drawStrike(input: RiftDrawInput, s: StormStrike, t: number, look: RiftL
   } else {
     g.circle(end.x, end.y, limb.widthM * 0.85 + 0.035).fill({ color: look.outline });
     g.circle(end.x, end.y, limb.widthM * 0.85).fill({ color: look.colour });
+    g.circle(end.x, end.y, limb.widthM * 0.85).stroke({ width: 0.025, color: RIFT_CYAN, alpha: 0.9 });
   }
   g.circle(end.x, end.y, 0.2 * size).stroke({ width: 0.03, color: RIFT_CYAN, alpha: 0.7 * out });
+}
+
+/** The Doorway strike: a small upright portal beside the spot, and the gloved fist and forearm coming out of it. */
+function drawJab(input: RiftDrawInput, r: JabRift): void {
+  const before = r.atS - r.t;
+  const open = clamp01(Math.min(r.t / 0.14, (r.endS - r.t) / 0.16));
+  const hot = before > 0 ? clamp01(1 - before / r.atS) : 0;
+  const mouth = { x: r.px, y: r.py };
+  if (before > 0)
+    input.floor.circle(r.x, r.y, 0.55).stroke({ width: 0.035, color: RIFT_CYAN, alpha: 0.25 + 0.55 * hot });
+  upright(input, mouth, 1.2, 0.4, open, hot);
+  const out = before > 0.09 ? 0 : before > 0 ? 1 - before / 0.09 : clamp01(1 - (r.t - r.atS - 0.1) / 0.14);
+  if (out <= 0 || open <= 0) return;
+  const look = input.look(r.casterId);
+  const from = iso(r.px, r.py, 1.2);
+  const to = iso(r.x, r.y, 1.15);
+  const end = { x: from.x + (to.x - from.x) * out, y: from.y + (to.y - from.y) * out };
+  const g = input.solid(mouth, 1.5);
+  limbLine(g, [from, end], look);
+  g.circle(end.x, end.y, look.widthM * 0.75 + 0.035).fill({ color: look.outline });
+  g.circle(end.x, end.y, look.widthM * 0.75).fill({ color: look.colour });
+  g.circle(end.x, end.y, look.widthM * 1.35).stroke({ width: 0.03, color: RIFT_CYAN, alpha: 0.85 * out });
 }
 
 function drawOne(input: RiftDrawInput, r: Rift): void {
@@ -347,6 +391,10 @@ function drawOne(input: RiftDrawInput, r: Rift): void {
       .moveTo(a.x, a.y)
       .lineTo(b.x, b.y)
       .stroke({ width: 0.07, color: RIFT_CYAN, alpha: 0.5 * k, cap: 'round' });
+    return;
+  }
+  if (r.kind === 'jab') {
+    drawJab(input, r);
     return;
   }
   const look = input.look(r.casterId);

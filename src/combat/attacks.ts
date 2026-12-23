@@ -80,6 +80,11 @@ export interface AttackDef {
   readonly sweep?: boolean;
   /** A short jet of pressurised water shoots from the hands along the blow (Aquaris, owner 16/12/2026); presentation only. */
   readonly jet?: boolean;
+  /**
+   * The blow is thrown through a portal (Riftwalker's Doorway strike): it lands where the opponent stood when it began, up to this far away, and only
+   * there, so stepping away avoids it.
+   */
+  readonly portalM?: number;
 }
 
 /**

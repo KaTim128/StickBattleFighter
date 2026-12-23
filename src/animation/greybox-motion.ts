@@ -1,4 +1,4 @@
-import { armIk, type BoneLengths, legIk, type Pose } from './skeleton';
+import { armIk, type BoneLengths, blendPose, legIk, type Pose } from './skeleton';
 
 /**
  * GREYBOX idle, walk and airborne motion for the Phase 2 test stickman.
@@ -861,6 +861,50 @@ function kungfuWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   });
 }
 
+/**
+ * Riftwalker's walk: he stays in his guard and glides, hips level. Going back he sits onto the rear leg with the lead palm held further out, the steps
+ * shorter.
+ */
+function riftWalkPose(phase: number, bones: BoneLengths, k: number, backwards: boolean): Pose {
+  return gaitPose(phase, bones, {
+    pelvisM: backwards ? 0.71 : 0.73,
+    bob: 0.01,
+    leadX: backwards ? 0.24 : 0.2,
+    rearX: backwards ? -0.2 : -0.24,
+    reach: (backwards ? 0.15 : 0.21) * k,
+    lift: backwards ? 0.04 : 0.065,
+    lean: backwards ? 4 : -9,
+    sway: 1.5,
+    head: backwards ? -2 : 5,
+    arms: backwards
+      ? { lead: { x: 0.7, y: 0.0 }, rear: { x: 0.24, y: 0.14 }, swingX: 0.02, swingY: 0.02 }
+      : { lead: { x: 0.56, y: 0.14 }, rear: { x: 0.14, y: 0.32 }, swingX: 0.04, swingY: 0.02 },
+  });
+}
+
+/** Riftwalker's run: a long, level stride, leant well forward with both arms swept back behind him; sprinting, further still. */
+function riftRunPose(phase: number, bones: BoneLengths, sprint: boolean): Pose {
+  const p = runningPose(phase, bones, {
+    pelvisM: 0.69,
+    bob: 0.022,
+    reachM: sprint ? 0.46 : 0.4,
+    pushM: sprint ? 0.46 : 0.4,
+    stance: 0.34,
+    swingLiftM: 0.42,
+    lean: sprint ? -34 : -24,
+    drive: 2,
+    head: sprint ? 22 : 16,
+    pumpFront: { shoulder: 20, elbow: 30 },
+    pumpBack: { shoulder: -20, elbow: 30 },
+  });
+  const sway = Math.sin(phase * TAU);
+  return {
+    ...p,
+    armFront: { root: deg((sprint ? -64 : -38) + sway * 9), bend: deg(24) },
+    armBack: { root: deg((sprint ? -92 : -68) - sway * 9), bend: deg(14) },
+  };
+}
+
 /** Kung-fu run: a tall, springy stride (knees not deeply bent), the arms pumping short and bent with the palms loosely open. */
 const KUNGFU_RUN: RunStyle = {
   pelvisM: 0.7,
@@ -897,18 +941,55 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
  * TIDE (Aquaris, owner 16/12/2026: tai chi water martial arts): a low, wide bow stance with the knees bent. The weight rolls slowly from foot to foot like a
  * swell and both arms are rounded in front of the chest as if holding a ball of water, the hands turning in slow circles.
  */
-/** Riftwalker: upright and light, the lead hand open ahead turning small circles, the other low behind him. */
+/**
+ * Riftwalker's ready stance (owner, 23/12/2026): low and athletic, feet staggered, knees bent, side on to the opponent, the lead hand out ahead reading
+ * the distance and the other held close to the body. A slow breath, and the lead hand turns a small circle now and then.
+ */
 function riftIdle(timeS: number, bones: BoneLengths): Pose {
-  const breath = Math.sin(timeS * TAU * 0.32);
-  const turn = Math.cos(timeS * TAU * 0.6);
+  const breath = Math.sin(timeS * TAU * 0.42);
+  const feel = Math.max(0, Math.sin(timeS * TAU * 0.19)) ** 6;
+  const circle = timeS * TAU * 1.1;
   return {
-    lean: deg(1 + breath),
-    head: deg(-2),
-    armFront: { root: deg(72 + turn * 5), bend: deg(34 + breath * 8) },
-    armBack: { root: deg(-28 - breath * 3), bend: deg(36 - turn * 4) },
-    legFront: legIk(0.24, 0.78 - breath * 0.006, bones.thigh, bones.shin),
-    legBack: legIk(-0.3, 0.776 - breath * 0.006, bones.thigh, bones.shin),
+    lean: deg(-9 + breath * 0.8),
+    head: deg(5),
+    armFront: armIk(
+      0.68 + feel * Math.cos(circle) * 0.05,
+      0.08 - breath * 0.01 + feel * Math.sin(circle) * 0.05,
+      bones.upperArm,
+      bones.foreArm,
+    ),
+    armBack: armIk(0.14, 0.34 - breath * 0.008, bones.upperArm, bones.foreArm),
+    legFront: legIk(0.36, 0.66 - breath * 0.007, bones.thigh, bones.shin),
+    legBack: legIk(-0.38, 0.66 - breath * 0.007, bones.thigh, bones.shin),
   };
+}
+
+/**
+ * Out of the fight: upright and sure of himself, shoulders loose, body a little turned. Every few seconds he does one small thing in turn: looks over
+ * his shoulder at a door behind him, or raises a hand and turns it as if testing where the next one could open.
+ */
+function riftRelaxed(timeS: number, bones: BoneLengths): Pose {
+  const breath = Math.sin(timeS * TAU * 0.26);
+  const cycle = 4.6;
+  const at = timeS % cycle;
+  const act = at > 3 ? Math.sin(((at - 3) / (cycle - 3)) * Math.PI) ** 2 : 0;
+  const hand = Math.floor(timeS / cycle) % 2 === 0;
+  const circle = timeS * TAU * 1.4;
+  const base: Pose = {
+    lean: deg(1.5 + breath * 0.6),
+    head: deg(-3),
+    armFront: { root: deg(12 + breath * 1.5), bend: deg(20) },
+    armBack: { root: deg(-16 - breath * 1.5), bend: deg(16) },
+    legFront: legIk(0.14, 0.8 - breath * 0.004, bones.thigh, bones.shin),
+    legBack: legIk(-0.18, 0.795 - breath * 0.004, bones.thigh, bones.shin),
+  };
+  const gesture: Pose = hand
+    ? {
+        ...base,
+        armFront: armIk(0.46 + Math.cos(circle) * 0.06, 0.1 + Math.sin(circle) * 0.06, bones.upperArm, bones.foreArm),
+      }
+    : { ...base, lean: deg(9), head: deg(-16), armBack: { root: deg(-48), bend: deg(30) } };
+  return blendPose(base, gesture, act);
 }
 
 function tideIdle(timeS: number, bones: BoneLengths): Pose {
@@ -1115,7 +1196,13 @@ function hoverGait(phase: number, bones: BoneLengths, style: IdleStyle, speed: n
  * with a little chest roll on each step. The guard comes back up the moment
  * the fighter stops (idle stance) or attacks.
  */
-export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer', strideM = WALK_STRIDE_M): Pose {
+export function walkPose(
+  phase: number,
+  bones: BoneLengths,
+  style: IdleStyle = 'boxer',
+  strideM = WALK_STRIDE_M,
+  backwards = false,
+): Pose {
   if (style === 'reacher') return walkPose(phase, bones, 'stalker', strideM);
   // A longer stride (a brisk walk) reaches further with each step, within what a walk can do.
   const k = Math.min(1.45, Math.max(1, strideM / WALK_STRIDE_M));
@@ -1125,6 +1212,7 @@ export function walkPose(phase: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
   if (style === 'kungfu') return kungfuWalkPose(phase, bones, k);
+  if (style === 'rift') return riftWalkPose(phase, bones, k, backwards);
   if (style === 'cheer') return cheerWalkPose(phase, bones, k);
   if (style === 'acupuncture') return acupunctureWalkPose(phase, bones, k);
   if (style === 'hunter') return hunterWalkPose(phase, bones, k);
@@ -1325,6 +1413,7 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
   )
     return idlePose(timeS, bones, style);
   if (style === 'samurai') return samuraiIdle(timeS, bones, 1);
+  if (style === 'rift') return riftRelaxed(timeS, bones);
   const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.3);
   const shift = Math.sin(timeS * TAU * 0.11);
   const legs = bones.thigh + bones.shin;
@@ -1745,6 +1834,7 @@ export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'b
   if (style === 'psychic' || style === 'aerial') return hoverGait(phase, bones, style, 0.7);
   if (style === 'fourarm') return fourArmGait(runningPose(phase, bones, runStyleFor(style, false)), phase, 0.7);
   if (style === 'crawler') return crawlerGait(phase, bones, 1, true);
+  if (style === 'rift') return riftRunPose(phase, bones, false);
   if (style === 'prowl') return prowlGait(phase, bones, 1, true);
   return runningPose(phase, bones, runStyleFor(style, false));
 }
@@ -1754,6 +1844,7 @@ export function sprintPose(phase: number, bones: BoneLengths, style: IdleStyle =
   if (style === 'psychic' || style === 'aerial') return hoverGait(phase, bones, style, 1);
   if (style === 'fourarm') return fourArmGait(runningPose(phase, bones, runStyleFor(style, true)), phase, 1);
   if (style === 'crawler') return crawlerGait(phase, bones, 1.2, true);
+  if (style === 'rift') return riftRunPose(phase, bones, true);
   if (style === 'prowl') return prowlGait(phase, bones, 1.2, true);
   return runningPose(phase, bones, runStyleFor(style, true));
 }

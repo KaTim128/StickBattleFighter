@@ -1,6 +1,13 @@
-import { DROP_SINK_M, type RiftWorld } from '../../abilities/rift-world';
-import { riftArrivePose, riftBackPunchPose, riftBackpedalPose, riftStrikePose } from '../../animation/rift-poses';
-import type { Pose } from '../../animation/skeleton';
+import { DROP_SINK_M, type RiftWorld, type StormRift, type StormStrike } from '../../abilities/rift-world';
+import {
+  type RiftLimbEntry,
+  riftArrivePose,
+  riftBackPunchPose,
+  riftBackpedalPose,
+  riftLimbEntries,
+  riftStrikePose,
+} from '../../animation/rift-poses';
+import type { BoneLengths, Pose } from '../../animation/skeleton';
 import { iso } from '../../rendering/projection';
 
 /** How a fighter is shown while a portal has hold of him (TD-383). */
@@ -37,11 +44,23 @@ export function riftBody(world: RiftWorld, name: string, x: number, y: number): 
   return WHOLE;
 }
 
+/** The blow his body is carrying out: the earliest one not yet over (the next one's portal may already be open beside the target). */
+function stormBlow(storm: StormRift): StormStrike | undefined {
+  return storm.strikes.find((s) => s.atS - storm.t > -0.22) ?? storm.strikes[storm.strikes.length - 1];
+}
+
+/** The portals beside him that his limbs are going into right now. */
+export function riftCasterEntries(world: RiftWorld, name: string, bones: BoneLengths): RiftLimbEntry[] {
+  const storm = world.stormOf(name);
+  const s = storm && stormBlow(storm);
+  return storm && s ? riftLimbEntries(s.move, s.atS - storm.t, bones) : [];
+}
+
 /** Riftwalker's pose from what his portals are doing (a blow going through one, stepping in or out); `base` otherwise. */
 export function riftCasterPose(world: RiftWorld, name: string, base: Pose): Pose {
   const storm = world.stormOf(name);
   if (storm) {
-    const s = storm.strikes[storm.strikes.length - 1];
+    const s = stormBlow(storm);
     return s ? riftStrikePose(base, s.move, s.atS - storm.t) : base;
   }
   for (const r of world.list) {

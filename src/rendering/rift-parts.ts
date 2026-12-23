@@ -1,4 +1,5 @@
 import type { Graphics } from 'pixi.js';
+import type { RiftLimbEntry } from '../animation/rift-poses';
 import type { Point, SolvedSkeleton } from '../animation/skeleton';
 
 /**
@@ -11,6 +12,10 @@ export interface RiftPartsState {
   /** The model's limb width, metres. */
   readonly w: number;
   readonly headRadius: number;
+  /** A portal forming round the lead wrist, 0..1. */
+  readonly charge: number;
+  /** Space rippling round him as he dodges, 0..1. */
+  readonly ripple: number;
   /** Tint and hit flash applied to a colour. */
   readonly c: (colour: number) => number;
 }
@@ -69,6 +74,14 @@ export function drawRiftAura(fire: Graphics, s: SolvedSkeleton, st: RiftPartsSta
     }
     fire.circle(s.head.x, s.head.y, st.headRadius + width * 0.3).fill({ color: BLUE, alpha: alpha * pulse });
   }
+  // Slipping away: two thin ellipses of bent space left where he was.
+  if (st.ripple > 0.02)
+    for (const k of [1, 2]) {
+      const x = s.chest.x - k * 0.24;
+      fire
+        .ellipse(x, s.chest.y + 0.12, 0.2 + k * 0.05, 0.5 + k * 0.08)
+        .stroke({ width: 0.035, color: k === 1 ? CYAN : BLUE, alpha: (0.6 / k) * st.ripple });
+    }
 }
 
 /** The flared trouser leg over the shin, its two cyan lines and the shoe's. */
@@ -80,10 +93,10 @@ export function drawRiftLeg(g: Graphics, pts: readonly Point[], far: boolean, st
   shape(
     g,
     [
-      at(knee, ankle, -0.06, w * 0.52),
-      at(knee, ankle, 0.92, w * 0.82),
+      at(knee, ankle, -0.06, w * 0.46),
+      at(knee, ankle, 0.92, w * 0.62),
       at(knee, ankle, 0.86, -w * 0.82),
-      at(knee, ankle, -0.06, -w * 0.52),
+      at(knee, ankle, -0.06, -w * 0.46),
     ],
     c(shade(BLACK, far)),
     c(EDGE),
@@ -102,7 +115,13 @@ export function drawRiftLeg(g: Graphics, pts: readonly Point[], far: boolean, st
 }
 
 /** Shoulder pad, ringed bracer and black glove. */
-export function drawRiftArm(g: Graphics, pts: readonly Point[], far: boolean, st: RiftPartsState): void {
+export function drawRiftArm(
+  g: Graphics,
+  fire: Graphics,
+  pts: readonly Point[],
+  far: boolean,
+  st: RiftPartsState,
+): void {
   const [sh, el, hand] = pts as [Point, Point, Point];
   const { w, c } = st;
   const cyan = c(shade(CYAN, far));
@@ -131,6 +150,19 @@ export function drawRiftArm(g: Graphics, pts: readonly Point[], far: boolean, st
   g.circle(ring.x, ring.y, w * 0.33).stroke({ width: w * 0.15, color: cyan });
   g.circle(hand.x, hand.y, w * 0.54).fill(c(shade(GLOVE, far)));
   g.circle(hand.x, hand.y, w * 0.54).stroke({ width: w * 0.12, color: c(EDGE) });
+  // A little energy always turning at the wrist.
+  const wrist = lerp(el, hand, 0.86);
+  const spin = st.t * 4 + (far ? Math.PI : 0);
+  fire
+    .moveTo(wrist.x + Math.cos(spin) * w * 0.9, wrist.y + Math.sin(spin) * w * 0.9)
+    .arc(wrist.x, wrist.y, w * 0.9, spin, spin + Math.PI * 1.1)
+    .stroke({ width: w * 0.16, color: CYAN, alpha: far ? 0.3 : 0.55, cap: 'round' });
+  // Preparing a portal: a ring grows round the lead wrist.
+  if (!far && st.charge > 0.02) {
+    const r = w * (0.9 + st.charge * 1.9);
+    fire.circle(wrist.x, wrist.y, r).stroke({ width: w * 0.3, color: CYAN, alpha: 0.85 * st.charge });
+    fire.circle(wrist.x, wrist.y, r * 0.68).stroke({ width: w * 0.14, color: PALE, alpha: 0.7 * st.charge });
+  }
 }
 
 /** The jacket over the torso: tails from the belt, the belt and its diamond, the chest ring and the high collar. */
@@ -206,7 +238,7 @@ export function drawRiftJacket(g: Graphics, s: SolvedSkeleton, st: RiftPartsStat
 /** The black head and the one jagged streak of light down the front of it. */
 export function drawRiftHead(g: Graphics, fire: Graphics, s: SolvedSkeleton, st: RiftPartsState): void {
   const { c, headRadius: base } = st;
-  const r = base * 1.12;
+  const r = base * 1.02;
   const h = s.head;
   g.circle(h.x, h.y, r).fill(c(0x0a0d15));
   g.circle(h.x, h.y, r).stroke({ width: r * 0.12, color: c(EDGE) });
@@ -227,4 +259,48 @@ export function drawRiftHead(g: Graphics, fire: Graphics, s: SolvedSkeleton, st:
   g.poly(flat).fill(c(CYAN));
   stripe(g, crack[1]!, crack[2]!, r * 0.09, c(PALE));
   fire.poly(flat).stroke({ width: r * 0.3, color: CYAN, alpha: 0.18 + 0.07 * Math.sin(st.t * 5), join: 'round' });
+}
+
+/**
+ * A portal at his side that a fist or foot is going into (his ultimate). Drawn over him, solid, so whatever reaches past its face is gone: the same limb
+ * comes out beside the target at the same moment.
+ */
+export function drawRiftEntry(
+  g: Graphics,
+  fire: Graphics,
+  s: SolvedSkeleton,
+  e: RiftLimbEntry,
+  st: RiftPartsState,
+): void {
+  const { w, c } = st;
+  const root = s[e.limb][0];
+  const x = root.x + e.dx * 0.93;
+  const y = root.y + e.dy * 0.93;
+  const big = e.limb === 'legFront' || e.limb === 'legBack' ? 1.25 : 1;
+  // Turned to face the limb: tall for a blow going forward or back, flat for one going up or down.
+  const sideways = Math.abs(e.dx) >= Math.abs(e.dy);
+  const rx = w * (sideways ? 1.15 : 2) * big * e.open;
+  const ry = w * (sideways ? 2 : 1.15) * big * e.open;
+  g.ellipse(x, y, rx, ry).fill(c(0x04122c));
+  for (let arm = 0; arm < 3; arm++) {
+    const start = st.t * 9 + (arm * Math.PI * 2) / 3;
+    for (let i = 0; i <= 6; i++) {
+      const u = i / 6;
+      const a = start + u * 2.6;
+      const r = 0.9 - u * 0.75;
+      const px = x + Math.cos(a) * rx * r;
+      const py = y + Math.sin(a) * ry * r;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.stroke({ width: w * 0.2 * e.open, color: arm === 0 ? CYAN : BLUE, alpha: 0.9, cap: 'round' });
+  }
+  g.ellipse(x, y, rx, ry).stroke({ width: w * 0.34, color: CYAN });
+  g.ellipse(x, y, rx * 0.82, ry * 0.82).stroke({ width: w * 0.1, color: PALE, alpha: 0.8 });
+  fire.ellipse(x, y, rx * 1.25, ry * 1.25).stroke({ width: w * 0.3, color: BLUE, alpha: 0.35 * e.open });
+  // Space ripples as the limb passes through.
+  if (e.reach > 0 && e.reach < 1)
+    fire
+      .ellipse(x, y, rx * (1.2 + e.reach * 0.7), ry * (1.2 + e.reach * 0.7))
+      .stroke({ width: w * 0.14, color: PALE, alpha: 0.8 * (1 - e.reach) });
 }

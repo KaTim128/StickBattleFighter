@@ -1,15 +1,20 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { renameRifts } from '../../../src/abilities/rift-world';
+import { renameRifts, strikeReach } from '../../../src/abilities/rift-world';
+import { idlePose, relaxedPose, runPose, walkPose } from '../../../src/animation/greybox-motion';
+import { riftBlockPose, riftDodgePose } from '../../../src/animation/rift-motion';
 import {
   isRiftCast,
   riftArrivePose,
   riftBackPunchPose,
   riftBackpedalPose,
   riftCastPose,
+  riftLimbEntries,
 } from '../../../src/animation/rift-poses';
 import type { Pose } from '../../../src/animation/skeleton';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
+import { resolveCharacter } from '../../../src/characters/resolve';
 import { SceneManager } from '../../../src/core/scene';
 import { RIFTWALKER_KIT } from '../../../src/data/abilities/riftwalker';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
@@ -304,5 +309,87 @@ describe('Riftwalker’s animations are his own', () => {
     expect(riftBackPunchPose(stance, 0).armBack.root).toBeGreaterThan(1.5);
     expect(riftArrivePose(stance, 0).lean).toBeLessThan(-0.4);
     expect(riftArrivePose(stance, 1)).toEqual(stance);
+  });
+});
+
+describe('Riftwalker the martial artist (TD-383)', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  it('is built to Brock’s proportions', () => {
+    const rig = (id: string) => resolveCharacter(id, BUILT_IN_LIBRARY);
+    expect(rig('riftwalker').bones).toEqual(rig('quarrion').bones);
+    expect(rig('riftwalker').look.limbWidthM).toBe(rig('quarrion').look.limbWidthM);
+  });
+
+  it('strings jab, backhand, cross and spinning kick; moving in gives the thrust kick and uppercut', () => {
+    const def = resolveCharacter('riftwalker', BUILT_IN_LIBRARY);
+    const chain = (first: string) => {
+      const out: string[] = [];
+      for (let id: string | undefined = first; id; id = def.moves[id]!.next.tap)
+        out.push(def.moves[id]!.animationState);
+      return out;
+    };
+    expect(chain(def.starters.tap!)).toEqual(['Jab', 'Hook', 'StraightPunch', 'SpinningKick']);
+    expect(chain(def.starters['tap-forward']!)).toEqual(['FrontKick', 'Uppercut', 'StraightPunch', 'SpinningKick']);
+    const clips = Object.values(def.moves).map((m) => {
+      const clip = def.animation.clips[m.animationState][0]!;
+      return JSON.stringify(clip);
+    });
+    expect(new Set(clips).size).toBe(clips.length);
+  });
+
+  it('the Doorway strike reaches through a portal without stepping in', async () => {
+    const t = await setup(3);
+    const at = { x: t.me.x, y: t.me.y };
+    t.intents.pressHeavy();
+    t.run(0.2);
+    expect(t.world.rift.jabOf(t.me.name)).toMatchObject({ x: t.foe.x, y: t.foe.y });
+    expect(t.lost()).toBe(0);
+    t.run(1);
+    expect(t.lost()).toBeGreaterThan(0);
+    expect(Math.hypot(t.me.x - at.x, t.me.y - at.y)).toBeLessThan(0.3);
+    expect(t.world.rift.list).toHaveLength(0);
+  });
+
+  it('the Doorway strike misses someone who steps off the spot', async () => {
+    const t = await setup(3);
+    t.intents.pressHeavy();
+    t.run(0.2);
+    t.move(t.foe, t.foe.x, t.foe.y + 1.8);
+    t.run(1);
+    expect(t.lost()).toBe(0);
+  });
+
+  it('stands, walks, runs, guards and dodges in his own way', () => {
+    const bones = resolveCharacter('riftwalker', BUILT_IN_LIBRARY).bones;
+    for (const pose of [idlePose, relaxedPose]) expect(pose(1, bones, 'rift')).not.toEqual(pose(1, bones, 'boxer'));
+    expect(walkPose(0.2, bones, 'rift')).not.toEqual(walkPose(0.2, bones, 'boxer'));
+    expect(walkPose(0.2, bones, 'rift', undefined, true)).not.toEqual(walkPose(0.2, bones, 'rift'));
+    expect(runPose(0.2, bones, 'rift')).not.toEqual(runPose(0.2, bones, 'boxer'));
+    const base = idlePose(0, bones, 'rift');
+    const shapes = [riftBlockPose(base), ...[1, 0, -1].map((f) => riftDodgePose(base, f))];
+    expect(new Set(shapes.map((s) => JSON.stringify(s))).size).toBe(4);
+  });
+});
+
+describe('Riftwalker’s limbs go through portals in his ultimate (TD-383)', () => {
+  const bones = resolveCharacter('riftwalker', BUILT_IN_LIBRARY).bones;
+
+  it('a punch opens a portal beside his shoulder and a kick one by his legs, forward of him for a straight blow', () => {
+    const [punch] = riftLimbEntries('straight', 0, bones);
+    expect(punch).toMatchObject({ limb: 'armFront', open: 1, reach: 1 });
+    expect(punch!.dx).toBeGreaterThan(0.4);
+    expect(riftLimbEntries('sideKick', 0, bones)[0]!.limb).toBe('legFront');
+    expect(riftLimbEntries('slam', 0, bones).map((e) => e.limb)).toEqual(['armFront', 'armBack']);
+  });
+
+  it('opens just before the limb goes in, moves with the limb beside the target, and shuts after', () => {
+    expect(riftLimbEntries('straight', 0.3, bones)).toEqual([]);
+    expect(riftLimbEntries('straight', 0.15, bones)[0]).toMatchObject({ reach: 0 });
+    for (const untilS of [0.05, -0.05, -0.15])
+      expect(riftLimbEntries('straight', untilS, bones)[0]!.reach).toBe(strikeReach(untilS));
+    expect(riftLimbEntries('straight', -0.4, bones)).toEqual([]);
   });
 });

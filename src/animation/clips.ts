@@ -3315,41 +3315,75 @@ const STRIKES = {
     },
   ),
 
-  // ---- Riftwalker (TD-383): long, open lines, the hand or heel leading as if pushing through a doorway.
+  // ---- Riftwalker (TD-383): precise, turning martial arts; every blow has its own gathering, strike and recovery shape.
+  // Light: straight from the guard with almost no wind-up, the rear hand staying home.
   'riftwalker.door-jab': strike(
-    { lean: deg(2), armFront: limb(40, 130), armBack: limb(-30, 60) },
-    { lean: deg(-16), head: deg(6), armFront: limb(98, 2), armBack: limb(-52, 40) },
+    { lean: deg(-6), armFront: limb(52, 112), armBack: limb(30, 126) },
+    { lean: deg(-13), head: deg(6), armFront: limb(96, 2), armBack: limb(24, 132) },
   ),
+  // Backhand: the lead arm folds across the chest, then whips out flat with the body opening.
+  'riftwalker.backhand': strike(
+    { lean: deg(-16), head: deg(12), armFront: limb(34, 148), armBack: limb(-40, 52), legFront: limb(30, -48) },
+    { lean: deg(10), head: deg(-6), armFront: limb(112, -4), armBack: limb(-78, 18), legFront: limb(40, -34) },
+  ),
+  // Heavy cross: the shoulders wind right back, then drive through the rear hand with the rear leg straightening.
   'riftwalker.threshold-cross': strike(
-    { lean: deg(8), armBack: limb(10, 140), armFront: limb(70, 60) },
-    { lean: deg(-24), head: deg(10), armBack: limb(94, 6), armFront: limb(-40, 70), legBack: limb(-34, -16) },
+    { lean: deg(12), head: deg(-6), armBack: limb(-52, 128), armFront: limb(88, 34), legBack: limb(-20, -52) },
+    { lean: deg(-30), head: deg(16), armBack: limb(97, 0), armFront: limb(-46, 96), legBack: limb(-46, -4) },
+    { lean: deg(2), armBack: limb(4, 118), armFront: limb(76, 60) },
   ),
-  'riftwalker.side-hook': strike(
-    { lean: deg(6), armFront: limb(-70, 80), armBack: limb(40, 120) },
-    { lean: deg(-14), head: deg(8), armFront: limb(96, 64), armBack: limb(20, 110) },
+  // Forward thrust kick: the knee comes up to the chest, then the heel drives straight ahead.
+  'riftwalker.thrust-kick': strike(
+    { lean: deg(8), armFront: limb(58, 92), armBack: limb(-34, 66), legFront: limb(118, -136) },
+    { lean: deg(24), head: deg(-12), armFront: limb(30, 70), armBack: limb(-72, 24), legFront: limb(98, -2) },
   ),
-  'riftwalker.gate-kick': strike(
-    { lean: deg(14), armFront: limb(50, 100), armBack: limb(-40, 60), legBack: limb(50, -118) },
-    { lean: deg(34), head: deg(-18), armFront: limb(-30, 40), armBack: limb(-80, 20), legBack: limb(104, -8) },
-  ),
-  'riftwalker.lintel-axe': strike(
-    { lean: deg(20), armFront: limb(70, 70), armBack: limb(-60, 30), legFront: limb(156, -8) },
-    { lean: deg(-12), head: deg(10), armFront: limb(30, 60), armBack: limb(-30, 50), legFront: limb(46, -10) },
-  ),
-  'riftwalker.trapdoor': strike(
+  // Rising uppercut: down over bent knees, then up through the whole body with the fist leading.
+  'riftwalker.rising-uppercut': strike(
     {
-      lean: deg(6),
-      armFront: limb(120, 40),
-      armBack: limb(-120, -40),
-      legFront: limb(86, -110),
-      legBack: limb(10, -96),
+      lean: deg(-28),
+      head: deg(18),
+      armBack: limb(-30, 92),
+      armFront: limb(66, 96),
+      legFront: limb(64, -106),
+      legBack: limb(-18, -86),
     },
     {
+      lean: deg(10),
+      head: deg(-16),
+      armBack: limb(152, 34),
+      armFront: limb(8, 112),
+      legFront: limb(20, -12),
+      legBack: limb(-30, -18),
+    },
+  ),
+  // Spinning side kick (the figure turns through the wind-up): knee tucked behind, then the leg locks out sideways with the body laid back.
+  'riftwalker.gate-kick': strike(
+    { lean: deg(-4), armFront: limb(84, 96), armBack: limb(60, 104), legBack: limb(62, -138) },
+    { lean: deg(46), head: deg(-26), armFront: limb(-36, 46), armBack: limb(-92, 16), legBack: limb(112, -2) },
+    { lean: deg(-18), armFront: limb(-50, 70), armBack: limb(96, 60), legBack: limb(-30, -60) },
+  ),
+  // The punch through his own small door: the rear hand is loaded at the hip and sent into the portal in front of him.
+  'riftwalker.portal-punch': strike(
+    { lean: deg(9), head: deg(-4), armBack: limb(-46, 112), armFront: limb(86, 8) },
+    { lean: deg(-20), head: deg(10), armBack: limb(91, 0), armFront: limb(20, 118), legBack: limb(-40, -10) },
+    { lean: deg(0), armFront: limb(92, 26), armBack: limb(-10, 100) },
+  ),
+  // Jumping downward kick: both knees up, then one heel stabbing straight down.
+  'riftwalker.trapdoor': strike(
+    {
       lean: deg(-6),
+      armFront: limb(96, 54),
+      armBack: limb(-108, -30),
+      legFront: limb(100, -130),
+      legBack: limb(40, -122),
+    },
+    {
+      lean: deg(14),
+      head: deg(24),
       armFront: limb(150, 20),
-      armBack: limb(-150, -20),
-      legFront: limb(8, -2),
-      legBack: limb(-14, -100),
+      armBack: limb(-118, -20),
+      legFront: limb(30, -2),
+      legBack: limb(70, -130),
     },
   ),
 

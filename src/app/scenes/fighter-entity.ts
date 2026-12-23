@@ -31,7 +31,7 @@ export class FighterEntity {
   readonly combatant: Combatant;
   readonly combo: MoveController;
   readonly animator: StickmanAnimator;
-  private readonly idleStyle: ReturnType<typeof idleStyleFor>;
+  readonly idleStyle: ReturnType<typeof idleStyleFor>;
   /** Abilities and the ultimate meter (null for fighters without a kit, e.g. the training dummy). */
   readonly caster: AbilityCaster | null;
   /** Velocity forced by a dash or leap this step, or null. */
@@ -300,6 +300,10 @@ export class FighterEntity {
   tilt = 0;
   reactWeight = 0;
   lastReaction: 'block' | 'flinch' | 'dash' | null = null;
+  /** The Doorway strike under way: where its fist will come out (null once it has landed or with none running). */
+  portalSpot: { x: number; y: number } | null = null;
+  /** Seconds since this fighter's side won (the victory pose). */
+  wonS = 0;
   jumps = 0;
   hits = 0;
 

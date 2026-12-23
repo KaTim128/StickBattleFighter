@@ -64,6 +64,19 @@ import {
   throwPose,
   tuckPose,
 } from '../../animation/reaction-poses';
+import {
+  RIFT_KNEEL_S,
+  riftBlockPose,
+  riftDefeatPose,
+  riftDodgePose,
+  riftDownPose,
+  riftFallPose,
+  riftFlinchPose,
+  riftLandPose,
+  riftRisePose,
+  riftVictoryPose,
+} from '../../animation/rift-motion';
+import { isRiftCast } from '../../animation/rift-poses';
 import { blendPose, type Pose } from '../../animation/skeleton';
 import { addArenaColliders } from '../../arenas/arena-colliders';
 import { CameraShake } from '../../camera/camera-shake';
@@ -167,7 +180,7 @@ import type { ArenaScene, Viewport } from './arena-scene';
 import { FighterEntity } from './fighter-entity';
 import { IllusionImages } from './illusion-images';
 import { INVISIBLE_TELL_M } from './invisible';
-import { riftBody, riftCasterPose } from './rift-view';
+import { riftBody, riftCasterEntries, riftCasterPose } from './rift-view';
 import { SceneAbilities } from './scene-abilities';
 import { type ClashBanner, type ClashHudState, SceneClash } from './scene-clash';
 import { SceneClimbing } from './scene-climbing';
@@ -393,6 +406,7 @@ const IMAGE_JUMP_M = 1.2;
 /** How strongly a figure is drawn for the caster's own side, who are meant to tell it from him; and a caster found out, to those who did not find him. */
 const OWN_IMAGE_ALPHA = 0.55;
 const FOUND_ALPHA = 0.45;
+const NO_RIFT_ENTRIES: readonly never[] = [];
 const GROUND = { airborne: false, falling: false, forward: false } as const;
 const CLASH_BEAT_TIMING = { windupS: 0.06, activeS: 0.07, recoveryS: 0.17 } as const;
 /** Sound for a prop being hit or breaking, by material (src/audio recipes). */
@@ -4064,7 +4078,10 @@ export class FightArenaScene implements ArenaScene {
     } else if (f.buff?.batForm) {
       // the bat's only attacks are its two abilities
     } else if (out.heavy) f.combo.pressHeavy(GROUND);
-    else if (out.melee) f.combo.press(GROUND);
+    else if (out.melee)
+      f.combo.press(
+        f.idleStyle === 'rift' ? { ...GROUND, forward: move.x * f.aim.x + move.y * f.aim.y > 0.7 } : GROUND,
+      );
     f.sprinting = out.sprint || !!f.buff?.batForm;
     this.stepFighter(f, stepS, move, out.jump || this.aiShouldHurdle(f, move));
   }
@@ -4495,6 +4512,7 @@ export class FightArenaScene implements ArenaScene {
       air,
     );
     const attack = f.combo.attack;
+    this.stepDoorway(f);
     const tuning = f.def.movement;
     const v = body.linvel();
 
@@ -5301,14 +5319,56 @@ export class FightArenaScene implements ArenaScene {
     return tiltedPoint(f, h);
   }
 
+  /**
+   * A blow thrown through a portal (Riftwalker's Doorway strike): the spot is taken as the attack begins (the opponent ahead within reach, in sight),
+   * the portal opens beside it, and the fist comes out there however the opponent has moved since. Breaking the attack off shuts it.
+   */
+  private stepDoorway(f: FighterEntity): void {
+    const a = f.combo.attack;
+    const rift = this.abilities?.world.rift;
+    if (!a?.portalM || !f.body) {
+      if (f.portalSpot) rift?.closeJab(f.name);
+      f.portalSpot = null;
+      return;
+    }
+    const total = attackDuration(a);
+    if (f.portalSpot || f.combo.progress * total >= a.windupS) return;
+    const from = f.body.translation();
+    let spot = { x: from.x + f.aim.x * a.portalM * 0.6, y: from.y + f.aim.y * a.portalM * 0.6 };
+    let best = a.portalM;
+    const blind = f.combatant.blindLeftS > 0;
+    for (const o of this.fighters) {
+      if (blind || o.team === f.team || !o.body || o.combatant.isKo) continue;
+      const at = o.body.translation();
+      const d = Math.hypot(at.x - from.x, at.y - from.y);
+      const ahead = ((at.x - from.x) * f.aim.x + (at.y - from.y) * f.aim.y) / (d || 1);
+      if (d <= best && ahead > 0.3) {
+        best = d;
+        spot = { x: at.x, y: at.y };
+      }
+    }
+    const wall = this.abilities?.blocked(from, spot, true) ?? null;
+    if (wall !== null) spot = { x: from.x + (spot.x - from.x) * wall, y: from.y + (spot.y - from.y) * wall };
+    f.portalSpot = spot;
+    rift?.openJab(f.name, from, spot, a.windupS, total);
+  }
+
   private resolveHit(attacker: FighterEntity, blow: AttackDef, again = false): void {
     // Lucky Hat's range boost lengthens the reach of his blows while it lasts.
-    const a = attacker.buff?.rangeFactor ? { ...blow, reachM: blow.reachM * attacker.buff.rangeFactor } : blow;
+    const ranged = attacker.buff?.rangeFactor ? { ...blow, reachM: blow.reachM * attacker.buff.rangeFactor } : blow;
     const body = attacker.body;
     if (!body) return;
-    const dir = { x: attacker.aim.x, y: attacker.aim.y };
     const p = body.translation();
-    const capsule = hitCapsule(p, dir, a);
+    // A portal blow counts only where its fist comes out, and knocks away from the caster.
+    const spot = blow.portalM ? attacker.portalSpot : null;
+    const a = spot ? { ...ranged, contact: true } : ranged;
+    const away = spot ? Math.hypot(spot.x - p.x, spot.y - p.y) || 1 : 1;
+    const dir = spot
+      ? { x: (spot.x - p.x) / away, y: (spot.y - p.y) / away }
+      : { x: attacker.aim.x, y: attacker.aim.y };
+    const capsule = spot
+      ? { ax: spot.x, ay: spot.y, bx: spot.x, by: spot.y, radius: a.hitRadiusM }
+      : hitCapsule(p, dir, a);
     // A blow can knock an enemy boomerang out of the air (owner, 21/12/2026: it does not come back then).
     if (!again && this.abilities)
       this.abilities.world.interceptShots(
@@ -6220,7 +6280,8 @@ export class FightArenaScene implements ArenaScene {
     const falling = f.airborne && f.hop.verticalSpeedMps < 0 && plain;
     const target = falling ? Math.min(1, Math.max(0, (fallen - 0.9) / 0.9)) : 0;
     f.fallWeight += (target - f.fallWeight) * smoothing(falling ? 10 : 30, frameDtS);
-    if (f.fallWeight > 0.01) out = blendPose(out, fallPose(out), f.fallWeight);
+    const rifter = f.idleStyle === 'rift';
+    if (f.fallWeight > 0.01) out = blendPose(out, rifter ? riftFallPose(out) : fallPose(out), f.fallWeight);
     if (f.airborne && plain && f.body) {
       // Reading the jump (owner, 10/12/2026): the body stretches into a fast or long jump on the way up, and reaches for the landing as it comes down.
       const v = f.body.linvel();
@@ -6244,7 +6305,7 @@ export class FightArenaScene implements ArenaScene {
       const w = dip.ageS < downS ? dip.ageS / downS : hold > 0 ? 1 : Math.max(0, 1 - (dip.ageS - downS) / upS);
       if (hold > 0) dip.ageS = downS; // the rise starts when the hold ends
       if (w <= 0) f.landDip = null;
-      else out = blendPose(out, landSquatPose(out), dip.depth * w * w * (3 - 2 * w));
+      else out = blendPose(out, (rifter ? riftLandPose : landSquatPose)(out), dip.depth * w * w * (3 - 2 * w));
     }
     return out;
   }
@@ -6906,7 +6967,9 @@ export class FightArenaScene implements ArenaScene {
       // Walk unless sprinting (Shift) or driven by a charge (owner, 12/11/2026).
       sprinting: f.sprinting || charging,
       relaxed: f.calmS >= RELAX_AFTER_S,
+      backwards: v.x * f.aim.x + v.y * f.aim.y < -0.4 * Math.hypot(v.x, v.y),
     });
+    const rifter = f.idleStyle === 'rift';
     const attack = f.combo.attack;
     if (attack) pose = strikePose(pose, f.strikeClip(attack.animationState, f.combo.variant), f.combo.progress, attack);
     // The poison jar comes out of the coat pocket part-way through the heavy's wind-up and is gone at the smash.
@@ -7017,19 +7080,29 @@ export class FightArenaScene implements ArenaScene {
     if (reaction) f.lastReaction = reaction;
     f.reactWeight += ((reaction ? 1 : 0) - f.reactWeight) * smoothing(reaction === 'flinch' ? 30 : 18, frameDtS);
     if (f.lastReaction && f.reactWeight > 0.01) {
-      const fn = f.lastReaction === 'block' ? blockPose : flinchPose;
+      const fn =
+        f.lastReaction === 'block' ? (rifter ? riftBlockPose : blockPose) : rifter ? riftFlinchPose : flinchPose;
       pose = blendPose(pose, fn(pose), f.reactWeight);
     }
     // Falling, lying and getting up are keyed animations (owner, 11/11/2026); tilt is smoothed so a KO from any pose blends in.
     let lift = 0;
     let tiltTarget = 0;
-    const frame = down
-      ? knockdownFrame(pose, c.downTimeS, c.downFacing)
-      : c.state === 'gettingUp'
-        ? getUpFrame(pose, c.getUpProgress, c.downFacing)
-        : null;
+    // Riftwalker knocked out drops to one knee before he falls.
+    const kneeling = rifter && c.state === 'ko' && c.downTimeS < RIFT_KNEEL_S;
+    if (kneeling) pose = riftDefeatPose(pose, c.downTimeS / 0.3);
+    const fallTimeS = rifter && c.state === 'ko' ? c.downTimeS - RIFT_KNEEL_S : c.downTimeS;
+    const frame =
+      down && !kneeling
+        ? knockdownFrame(pose, fallTimeS, c.downFacing)
+        : c.state === 'gettingUp'
+          ? getUpFrame(pose, c.getUpProgress, c.downFacing)
+          : null;
     if (frame) {
-      pose = frame.pose;
+      pose = !rifter
+        ? frame.pose
+        : c.state === 'gettingUp'
+          ? riftRisePose(frame.pose, c.getUpProgress)
+          : riftDownPose(frame.pose, fallTimeS, c.downFacing);
       tiltTarget = frame.tiltRad;
       lift = frame.liftM;
     }
@@ -7057,6 +7130,10 @@ export class FightArenaScene implements ArenaScene {
       tiltTarget = (out.x >= 0 ? -1 : 1) * f.facing * (Math.PI / 2) * 0.92 * spun.hold;
     }
     f.tilt += (tiltTarget - f.tilt) * smoothing(frame || spun ? 40 : 12, frameDtS);
+    if (rifter && this.matchResult?.winner === f.team && c.state === 'free' && !f.combo.attack) {
+      f.wonS += frameDtS;
+      pose = riftVictoryPose(pose, f.def.bones, f.wonS);
+    } else f.wonS = 0;
 
     // Hit flash: white for a few frames, fading out at the end.
     let flash = f.flashS > 0 ? Math.min(1, f.flashS / 0.04) : 0;
@@ -7279,7 +7356,8 @@ export class FightArenaScene implements ArenaScene {
         const sx = (f.dodgeDir.x - f.dodgeDir.y) * ISO_C; // the dash on screen
         const sy = (f.dodgeDir.x + f.dodgeDir.y) * ISO_C * ISO_T;
         const amount = Math.min(1, p / 0.12, (1 - p) / 0.3);
-        pose = blendPose(pose, quickDodgePose(pose), amount);
+        const forward = f.dodgeDir.x * f.aim.x + f.dodgeDir.y * f.aim.y;
+        pose = blendPose(pose, rifter ? riftDodgePose(pose, forward) : quickDodgePose(pose), amount);
         dodge.dash = { amount, dirX: sx, dirY: sy };
       }
     }
@@ -7496,7 +7574,23 @@ export class FightArenaScene implements ArenaScene {
     // On an online screen nothing drives the body here, so the fall's height comes from the portal itself.
     const riftLift = inRift && rifts?.remote ? inRift.liftM : 0;
     f.view.portalClip(inRift?.clip ?? null);
-    f.view.draw(pose, f.facing, drawnHeight + riftLift, f.tilt, flash, flashColour, dodge);
+    // His spinning kick turns his back on the foe through the middle of the wind-up.
+    let facing = f.facing;
+    const swing = f.combo.attack;
+    if (rifter && swing) {
+      const wound = (f.combo.progress * attackDuration(swing)) / swing.windupS;
+      if (swing.animationState === 'SpinningKick' && wound > 0.2 && wound < 0.75) facing = f.facing === 1 ? -1 : 1;
+    }
+    const preparing = f.caster?.cast;
+    f.view.riftCharge = swing?.portalM
+      ? Math.min(1, (f.combo.progress * attackDuration(swing)) / swing.windupS)
+      : preparing && preparing.phase === 'windup' && isRiftCast(preparing.def.id)
+        ? f.caster!.phaseProgress
+        : 0;
+    f.view.riftEntries =
+      rifter && this.abilities ? riftCasterEntries(this.abilities.world.rift, f.name, f.def.bones) : NO_RIFT_ENTRIES;
+    f.view.riftRipple = rifter && c.state === 'dodging' ? Math.sin(c.dodgeProgress * Math.PI) : 0;
+    f.view.draw(pose, facing, drawnHeight + riftLift, f.tilt, flash, flashColour, dodge);
     this.drawIllusion(f, { pose, heightM: drawnHeight }, frameDtS);
     const fooling = this.foolingPlayer(f);
     // Disappearing Act (owner, 15/12/2026): what this screen shows of a vanished fighter depends on who is looking (see below). Nothing that
