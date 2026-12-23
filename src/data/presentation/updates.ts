@@ -18,7 +18,9 @@ export const UPDATES: readonly UpdateNote[] = [
     id: '2026-12-23-desktop-window',
     date: '23/12/2026',
     title: 'Play in a window on desktop',
-    items: ['An admin can now keep desktop play in the browser window: the whole game, menus included, is scaled to fit it.'],
+    items: [
+      'An admin can now keep desktop play in the browser window: the whole game, menus included, is scaled to fit it.',
+    ],
   },
   {
     id: '2026-12-23-bison-camera-needles',
