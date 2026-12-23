@@ -1,3 +1,5 @@
+import { layoutFrame } from './desktop-window';
+
 /**
  * The fullscreen shell (owner, 13/11/2026: "fullscreen must stay on across every mode, without
  * another tap"). Every fight, tournament step and practice session is its own page, and a browser
@@ -27,7 +29,11 @@ export function mountShell(doc: Document, win: Window): HTMLIFrameElement {
   frame.title = 'Stickman Arena';
   frame.allow = 'fullscreen; autoplay; screen-wake-lock';
   frame.setAttribute('allowfullscreen', '');
-  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#11151c';
+  frame.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;border:0;display:block;background:#11151c';
+  // Windowed desktop play is scaled here (the frame outlives every game page).
+  doc.body.style.overflow = 'hidden';
+  doc.body.style.background = '#05070a';
+  win.addEventListener('resize', () => layoutFrame(frame, win));
   frame.src = win.location.pathname + win.location.search + win.location.hash;
   frame.addEventListener('load', () => {
     try {

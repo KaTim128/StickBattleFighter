@@ -2737,3 +2737,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: owner, 23/12/2026.
 - Decision: the bison's treatment of a prop comes from its data: `isFragile` (destructible with 90 HP or less, crates, barrels) is smashed without losing pace; `isHurdle` (up to 1.5 m high, not furniture, not a huge slab) is leapt, the leap stretching when the usual 4.2 m would land on it; anything else turns it. This replaces the earlier "leaps small furniture" (TD-365). Fighter collision was measured (about 950 approaches per mode across the arenas, and AI stuck probes) and left unchanged: fighters stop at footprints; what looked like walking into cars was the 30 % see-through fade, so pieces 1.5 m or longer now fade only to 60 %. The camera shows 8.5 to 13 m on the short side (15 on touch) instead of 11 to 17 (22), and the Chain Cage follows its fighters like other arenas. Needle Fan has its own `flight.needle` drawing.
 - Trade-off: the closer camera can leave a far opponent off screen, more often than before. Protocol 101.
+
+## TD-368: Desktop fullscreen is an admin setting; windowed play scales the shell's frame (23/12/2026) — ACCEPTED
+
+- Context: owner, 23/12/2026.
+- Decision: `display.desktopFullscreen` (default on) in the settings registry, so it is Local Saved and Public Saved like other settings. When off on a non-touch device the game asks for no fullscreen, and the shell lays its game frame out at the screen's size and scales it into the window (`desktop-window.ts`). The game inside sees the fullscreen viewport, so layout, HUD, menus and pointer positions are unchanged; the simulation is not touched.
+- Alternatives: restyling each screen for small windows (large, and would not look like fullscreen).
+- Trade-off: the picture is still drawn at screen size before being scaled down. A page opened without the shell is not scaled. A change takes effect at the next game screen.

@@ -387,12 +387,18 @@ export class ConfigManager {
     return g;
   }
 
-  private input(s: SettingDef, compact = false): HTMLInputElement {
-    const input = el('input', 'ac-input ac-num');
-    input.type = 'number';
-    input.min = String(s.min);
-    input.max = String(s.max);
-    input.step = String(s.step);
+  private input(s: SettingDef, compact = false): HTMLInputElement | HTMLSelectElement {
+    let input: HTMLInputElement | HTMLSelectElement;
+    if (s.options) {
+      input = el('select', 'ac-input');
+      for (const o of s.options) input.append(new Option(o.label, String(o.value)));
+    } else {
+      input = el('input', 'ac-input ac-num');
+      input.type = 'number';
+      input.min = String(s.min);
+      input.max = String(s.max);
+      input.step = String(s.step);
+    }
     input.value = this.shown(s.id);
     input.dataset.setting = s.id;
     input.title = `${s.label} (built-in ${SETTING_DEFAULTS[s.id]}, allowed ${s.min} to ${s.max})`;
@@ -416,7 +422,11 @@ export class ConfigManager {
       name,
       infoButton(settingHelp(s), s.label),
       this.input(s),
-      el('span', 'ac-small cm-built', `built-in ${SETTING_DEFAULTS[s.id]}`),
+      el(
+        'span',
+        'ac-small cm-built',
+        `built-in ${s.options?.find((o) => o.value === SETTING_DEFAULTS[s.id])?.label ?? SETTING_DEFAULTS[s.id]}`,
+      ),
     );
     return row;
   }

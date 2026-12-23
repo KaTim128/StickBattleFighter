@@ -54,6 +54,7 @@ import { TUTORIAL_ZONE } from '../data/arenas/tutorial-zone';
 import { AMBIENCES } from '../data/audio/ambiences';
 import { BATTLE_MUSIC, COUNTDOWN_WORD_SLICES, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CLICK } from '../data/audio/music';
 import publishedLore from '../data/lore/published.json';
+import { DISPLAY } from '../data/presentation/display';
 import { type ButtonProbes, buttonStatus, MENU_BUTTONS } from '../data/presentation/menu-buttons';
 import { SELECT_STANCES } from '../data/presentation/select-stances';
 import { TUTORIAL_FIGHTER, TUTORIAL_YARD } from '../data/tutorial-fighter';
@@ -79,7 +80,14 @@ import { FighterControlsPanel } from '../interface/fighter-controls';
 import { fighterSheet } from '../interface/fighter-sheet';
 import { FrontEnd } from '../interface/front-end';
 import { keepLandscape, showHomeScreenHint } from '../interface/landscape';
-import { enterFullscreen, keepFullscreen, MainMenu, type MenuFighter, type MenuOpponent } from '../interface/main-menu';
+import {
+  enterFullscreen,
+  exitFullscreen,
+  keepFullscreen,
+  MainMenu,
+  type MenuFighter,
+  type MenuOpponent,
+} from '../interface/main-menu';
 import { formatTime, MEDAL_LABEL, RunHud } from '../interface/run-hud';
 import { SettingsPanel } from '../interface/settings-panel';
 import { needsTapToPlay, showTapToPlay } from '../interface/tap-to-play';
@@ -121,6 +129,7 @@ import { clampPixelRatio, createRenderSurface } from '../rendering/renderer';
 import { getPicture, getStrips, putPicture, putStrip, stripKey } from '../rendering/strip-cache';
 import { TUTORIAL_NUMBERS, TutorialRun } from '../tutorial/tutorial';
 import { ArenaPictures } from './arena-pictures';
+import { setWindowed } from './desktop-window';
 import { fighterSettingsHost } from './fighter-settings';
 import type { ArenaScene } from './scenes/arena-scene';
 import { EngineCheckScene } from './scenes/engine-check-scene';
@@ -814,7 +823,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const automated = typeof navigator !== 'undefined' && navigator.webdriver === true;
   // Fullscreen from the first input on every device (owner, 13/11/2026); automated browsers stay
   // windowed unless a test asks (`?fullscreen`), so their screenshots keep the page's own size.
-  const fullscreenWanted = !automated || params.has('fullscreen');
+  // Desktop can be set to stay in the window instead, the whole game scaled to fit it (owner, 23/12/2026).
+  const windowed = !touchDevice && DISPLAY.desktopFullscreen === 0;
+  setWindowed(windowed);
+  if (windowed) exitFullscreen();
+  const fullscreenWanted = !windowed && (!automated || params.has('fullscreen'));
   const goFullscreen = (): void => {
     if (fullscreenWanted) enterFullscreen();
   };

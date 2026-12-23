@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: desktop fullscreen setting (TD-368)
+- Done: see TD-368.
+- Checked: browser with a 1920×1080 screen and a 1100×560 window resized to 700×700 (menu and fight); admin Playwright specs (desktop).
+- Not checked: clicking through every screen while scaled, real desktop monitors, Safari and Firefox.
+- Next: mobile performance and heat.
+
 ## Batch 23/12/2026: bison jumping, camera, needles, see-through (TD-367)
 - Done: see TD-367.
 - Checked: browser (805×360 emulation) camera in the Chain Cage, needles in flight, the bison airborne over a wrecked car in Ruined City; fighter walking and AI navigation around solid objects measured, no penetration of cars, platforms or furniture.

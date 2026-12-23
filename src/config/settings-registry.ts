@@ -27,6 +27,7 @@ import {
   type ThrowFactorId,
   type ThrowTuning,
 } from '../data/objects/throw-damage';
+import { DISPLAY } from '../data/presentation/display';
 import { BUTTON_LAYOUT, LAYOUT_LIMITS, MENU_BUTTONS } from '../data/presentation/menu-buttons';
 
 /**
@@ -43,6 +44,8 @@ export interface SettingDef {
   readonly min: number;
   readonly max: number;
   readonly step: number;
+  /** A choice between named values, drawn as a list instead of a number box. */
+  readonly options?: readonly { readonly label: string; readonly value: number }[];
   /** The data object and the field in it. */
   readonly target: Record<string, unknown>;
   readonly key: string;
@@ -316,6 +319,22 @@ export const SETTINGS: readonly SettingDef[] = [
       1,
     ),
   ),
+  {
+    ...def(
+      'display.desktopFullscreen',
+      'Display',
+      'Desktop: gameplay goes fullscreen',
+      DISPLAY,
+      'desktopFullscreen',
+      0,
+      1,
+      1,
+    ),
+    options: [
+      { label: 'Enabled', value: 1 },
+      { label: 'Disabled (stays in the window, scaled to fit)', value: 0 },
+    ],
+  },
   ...Object.keys(MODE_ENABLED).map((id) =>
     def(`modes.${id}.enabled`, 'Game modes', `${MODE_LABELS[id] ?? id}: on (1) or off (0)`, MODE_ENABLED, id, 0, 1, 1),
   ),

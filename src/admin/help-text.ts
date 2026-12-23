@@ -91,6 +91,8 @@ export function settingHelp(s: SettingDef): string {
   const fixed = FIXED[s.id];
   if (fixed) return fixed;
   const [a, b, c, d] = s.id.split('.');
+  if (a === 'display')
+    return 'Desktop only. Enabled: the game fills the screen. Disabled: it stays in the browser window and the whole game is scaled to fit. Phones are not changed.';
   if (a === 'modes') return MODE_NOTE;
   if (a === 'throw' && b === 'cat') return CATEGORY_FIELD[d ?? ''] ?? 'A damage limit for this size of object.';
   if (a === 'throw' && b === 'factor') {
