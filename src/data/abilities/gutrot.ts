@@ -163,7 +163,7 @@ const vigorousInfection: AbilityDef = {
   name: 'Vigorous Infection',
   label: 'INFECT',
   description:
-    'Grabs an enemy within {delivery.reachM|metres} and bites it every {delivery.infection.biteEveryS|secs} for up to {delivery.infection.durationS|secs}. Each bite deals {payload.damage} damage at once, infects the victim (every infection stack for {payload.infection.durationS|secs} leaves them {payload.infection.attackFactor|down}% less damage and {payload.infection.defenceFactor|down}% less defence, up to six stacks) wears its defence down and makes the acid chip damage worse, starting at {delivery.infection.chipDps} health a second and growing by {delivery.infection.chipStepDps} per bite up to {delivery.infection.chipMaxDps}. The grip breaks if the victim deals {delivery.infection.breakDamage} damage to him, and the enemy can fight back while held.',
+    'Grabs an enemy within {delivery.reachM|metres} and bites it every {delivery.infection.biteEveryS|secs} for up to {delivery.infection.durationS|secs}. Each bite deals {payload.damage} damage at once, infects the victim (every infection stack for {payload.infection.durationS|secs} leaves them {payload.infection.attackFactor|down}% less damage and {payload.infection.defenceFactor|down}% less defence, up to six stacks) wears its defence down and makes the acid chip damage worse, starting at {delivery.infection.chipDps} health a second and growing by {delivery.infection.chipStepDps} per bite up to {delivery.infection.chipMaxDps}. The victim is held helpless until it ends. The grip breaks early if Gutrot takes {delivery.infection.breakDamage} damage, or is stunned or knocked down.',
   icon: 'vigorous-infection',
   slot: 'a4',
   staminaCost: 32,

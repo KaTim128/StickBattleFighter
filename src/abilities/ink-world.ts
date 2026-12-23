@@ -122,6 +122,9 @@ export interface Vortex {
   collapsed: boolean;
   /** Seconds since the collapse (0 before). */
   collapseS: number;
+  /** A cage (see `VortexDelivery.cage`): who is inside it now, and who has got out for good. */
+  readonly caught: Set<string>;
+  readonly escaped: Set<string>;
 }
 
 /** A stick figure being brushed onto the floor (Ink Clone): quick strokes, then the clone rises from its pool. */
@@ -296,6 +299,8 @@ export class InkWorld {
           sinceTickS: 0,
           collapsed: false,
           collapseS: 0,
+          caught: new Set(),
+          escaped: new Set(),
         });
         return true;
       }
@@ -920,9 +925,25 @@ export class InkWorld {
         const dx = v.x - f.x;
         const dy = v.y - f.y;
         const dist = Math.hypot(dx, dy);
-        if (dist > spec.radiusM + f.radiusM) continue;
-        // A current toward the centre, weaker than walking: it eases off at the centre so nobody is held there.
-        if (dist > 0.4) host.nudge?.(f.id, { x: (dx / dist) * spec.pullMps, y: (dy / dist) * spec.pullMps });
+        if (spec.cage) {
+          if (v.escaped.has(f.id)) continue;
+          // The ring drawn on the floor is the boundary: their middle is either inside it or out.
+          if (dist > spec.radiusM) {
+            if (v.caught.delete(f.id)) {
+              v.escaped.add(f.id);
+              if (standing) {
+                const parting = { ...v.def.payload, damage: spec.cage.escapeDamage };
+                host.hitFighter(v.casterId, f.id, parting, norm({ x: -dx, y: -dy }), v.def.look?.hitFlash);
+              }
+            }
+            continue;
+          }
+          v.caught.add(f.id);
+        } else {
+          if (dist > spec.radiusM + f.radiusM) continue;
+          // A current toward the centre, weaker than walking: it eases off at the centre so nobody is held there.
+          if (dist > 0.4) host.nudge?.(f.id, { x: (dx / dist) * spec.pullMps, y: (dy / dist) * spec.pullMps });
+        }
         if (tick && standing)
           host.hitFighter(v.casterId, f.id, v.def.payload, norm({ x: -dx, y: -dy }), v.def.look?.hitFlash);
       }
@@ -955,7 +976,8 @@ export class InkWorld {
     for (const f of host.fighters()) {
       if (!f.hittable || this.friendly(f, v.casterId, host)) continue;
       const dist = Math.hypot(f.x - v.x, f.y - v.y);
-      if (dist > spec.collapseRadiusM + f.radiusM) continue;
+      // A cage's collapse reaches only those still in it.
+      if (spec.cage ? dist > spec.radiusM || v.escaped.has(f.id) : dist > spec.collapseRadiusM + f.radiusM) continue;
       host.hitFighter(v.casterId, f.id, burst, norm({ x: f.x - v.x, y: f.y - v.y }), v.def.look?.hitFlash);
     }
   }

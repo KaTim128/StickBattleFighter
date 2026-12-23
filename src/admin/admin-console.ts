@@ -46,6 +46,7 @@ import {
   rosterGroupOf,
 } from './directory';
 import { FIGHTER_SECTIONS, type FighterSection } from './fighter-page';
+import { backgroundAudio, collectDrafts, galleryPane, gallerySelect } from './gallery-pane';
 import { CATEGORY_HELP, WORKSPACE_HELP } from './help-text';
 import { PublishGate, TokenBox } from './publish-gate';
 import {
@@ -471,6 +472,7 @@ export class AdminConsole {
     else if (this.tab === 'lore') this.lorePane();
     else if (this.tab === 'images') this.imagesPane();
     else if (this.tab === 'audio') this.audioPane();
+    else if (this.tab === 'gallery') this.galleryTab();
     else this.publishingPane(this.tab);
   }
 
@@ -1321,6 +1323,8 @@ export class AdminConsole {
             'ac-btn ac-image-default',
           ),
         );
+      const pick = gallerySelect('picture', slot.id, (change) => void this.imageDo(change));
+      if (pick) actions.append(pick);
       card.append(head, actions);
       // The history, newest first: bring any back, or delete it for good (the word DELETE must be typed).
       if (state.history.length) {
@@ -1396,6 +1400,8 @@ export class AdminConsole {
       void board.warmCustom().then(() => board.play(id, 1, custom));
     };
     const list = el('div', 'ac-scroll ac-sounds');
+    const fromGallery = (change: () => Promise<string>): void => void this.soundDo(change);
+    list.append(backgroundAudio(fromGallery));
     for (const group of soundCatalogue()) {
       if (group.rows.length === 0) continue;
       const details = el('details', 'ac-sound-group');
@@ -1430,6 +1436,8 @@ export class AdminConsole {
           btn('Play', () => preview(row.id, true), 'ac-btn ac-sound-play'),
           btn(custom ? 'Replace' : 'Upload', () => file.click(), 'ac-btn ac-sound-upload'),
         );
+        const pick = gallerySelect('sound', row.id, fromGallery);
+        if (pick) actions.append(pick);
         if (custom) {
           const vol = el('input', 'ac-sound-volume');
           vol.type = 'range';
@@ -1456,6 +1464,27 @@ export class AdminConsole {
       list.append(details);
     }
     this.body.append(list);
+  }
+
+  private galleryNote = '';
+  private draftsCollected = false;
+
+  private galleryTab(): void {
+    galleryPane(this.body, this.galleryNote, (change) => void this.galleryDo(change));
+    if (this.draftsCollected) return;
+    this.draftsCollected = true;
+    void collectDrafts().then(() => {
+      if (this.tab === 'gallery') this.render(true);
+    });
+  }
+
+  private async galleryDo(change: () => Promise<string>): Promise<void> {
+    try {
+      this.galleryNote = await change();
+    } catch (e) {
+      this.galleryNote = e instanceof Error ? e.message : 'That did not work.';
+    }
+    this.render(true);
   }
 
   private async soundDo(run: () => Promise<string>): Promise<void> {

@@ -919,7 +919,9 @@ export class FightArenaScene implements ArenaScene {
   private readonly bossSides: { readonly player: boolean; readonly opponent: boolean };
 
   /** The fight intro running (seconds since it began), or null once combat is on. */
-  private intro: { t: number; serverClock: boolean } | null = null;
+  private intro: { t: number; serverClock: boolean; held?: boolean } | null = null;
+  /** The player's abilities and ultimate never wait (an administrator's testing switch; offline only). */
+  noCooldowns = false;
 
   /**
    * Start the 3, 2, 1, FIGHT countdown: combat is locked until FIGHT (every fight but the tutorial).
@@ -930,6 +932,18 @@ export class FightArenaScene implements ArenaScene {
   startIntro(opts: { fixedStarts?: boolean; serverClock?: boolean } = {}): void {
     this.intro = { t: 0, serverClock: opts.serverClock === true };
     if (!this.squadStarts && !opts.fixedStarts) this.squareUp();
+  }
+
+  /**
+   * Hold the countdown before its first number, fighters locked, while the voice and the fight's pictures are still loading (owner, 23/12/2026:
+   * the 3 was silent when the count began before the clip had arrived). Online the server holds the clock, so this does nothing there.
+   */
+  holdIntro(): void {
+    if (this.intro && !this.intro.serverClock) this.intro.held = true;
+  }
+
+  releaseIntro(): void {
+    if (this.intro) this.intro.held = false;
   }
 
   /**
@@ -978,7 +992,7 @@ export class FightArenaScene implements ArenaScene {
    */
   catchUpCountdown(lostS: number): void {
     const i = this.intro;
-    if (!i || i.serverClock) return;
+    if (!i || i.serverClock || i.held) return;
     const F = FIGHT_INTRO;
     const next = [F.threeAtS, F.twoAtS, F.oneAtS, F.fightAtS, F.combatAtS].find((at) => at > i.t);
     if (next !== undefined) i.t = Math.min(i.t + lostS, next);
@@ -2239,7 +2253,7 @@ export class FightArenaScene implements ArenaScene {
     if (this.intro) {
       // The countdown (owner, 13/11/2026): both fighters stand still and nothing can be done until
       // the voice says FIGHT. Inputs pressed meanwhile are dropped, not queued.
-      if (!this.intro.serverClock) this.intro.t += stepS;
+      if (!this.intro.serverClock && !this.intro.held) this.intro.t += stepS;
       this.dropPlayerInputs();
       for (const f of this.fighters) this.stepFighter(f, stepS, this.warmupMove(f), false);
       this.holdWarmupRadius();
@@ -3763,6 +3777,11 @@ export class FightArenaScene implements ArenaScene {
       const to = this.teams.aiTagChoice(side);
       if (to !== null && this.rng() < stepS * 1.2 && this.teams.tryTag(side, this.canTag(f), to)) return;
     }
+    // Gripped: the only thing left is a Rewind out of it, for a fighter who has one ready.
+    if (this.abilities?.world.seizedBy(f.name) && f.caster) {
+      const rewind = ABILITY_SLOTS.find((s) => f.caster?.def(s).delivery.type === 'rewindTime');
+      if (rewind) this.abilities.tryCast(f, rewind);
+    }
     const p = this.aiPickTarget(f, target, stepS);
     const c = f.combatant;
     if (!f.brain) f.brain = new FighterBrain();
@@ -4253,7 +4272,7 @@ export class FightArenaScene implements ArenaScene {
     if (!side) return;
     const hpFrac = copy.combatant.isKo ? 0 : copy.combatant.hp / Math.max(1, copy.combatant.stats.maxHp);
     this.summons.clearOwnedBy(copy);
-    this.abilities?.world.clearOf(copy.name);
+    this.abilities?.world.clearOf(copy.name, this.abilities);
     copy.mirror = null;
     const at = { x: copy.x, y: copy.y };
     this.swapIn(side, original);
@@ -4295,7 +4314,7 @@ export class FightArenaScene implements ArenaScene {
     const loaded = withLoadout(loadCharacter(id, this.library), loadout);
     // What the old fighter had going: summons, shots, clouds, drawn ink, a prop held by his mind.
     this.summons.clearOwnedBy(out);
-    this.abilities?.world.clearOf(out.name);
+    this.abilities?.world.clearOf(out.name, this.abilities);
     for (let i = this.levitations.length - 1; i >= 0; i--) {
       const l = this.levitations[i]!;
       if (l.f !== out) continue;
@@ -4617,6 +4636,9 @@ export class FightArenaScene implements ArenaScene {
       f.jumpBufferS = jb.bufferS;
       jump = jump || jb.fire;
     }
+    if (jump && this.abilities?.world.seizedBy(f.name)) jump = false;
+    if (f === this.playerFighter && this.abilities)
+      this.abilities.freeFighter = this.noCooldowns && !this.match?.spectate ? f.name : null; // held: no jumping out of a grip
     if (jump && canStartJump(f.hop)) {
       // From the ground, or just after stepping off an edge (coyote time, B11).
       f.jumps++;

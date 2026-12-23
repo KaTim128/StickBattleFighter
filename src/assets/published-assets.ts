@@ -7,10 +7,20 @@ import { images } from './image-store';
  * addresses) and the sounds (as files) to the stores, which keep them under whatever an administrator has drafted on this device. A missing manifest, an
  * offline site or a broken file just leaves the built-in pictures and sounds; it never stops the game from starting.
  */
-export async function loadPublishedAssets(
+export function loadPublishedAssets(
   baseUrl: string = import.meta.env.BASE_URL,
   fetchImpl: typeof fetch = (u, i) => fetch(u, i),
 ): Promise<void> {
+  loading = load(baseUrl, fetchImpl);
+  return loading;
+}
+
+let loading: Promise<void> = Promise.resolve();
+
+/** Resolves once the public pictures and sounds asked for at start-up have arrived (or failed to). */
+export const publishedAssets = (): Promise<void> => loading;
+
+async function load(baseUrl: string, fetchImpl: typeof fetch): Promise<void> {
   const dir = `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}${ASSET_URL_DIR}`;
   try {
     const res = await fetchImpl(`${dir}/manifest.json`, { cache: 'no-cache' });

@@ -28,6 +28,8 @@ export interface PlayerSettings {
   graphicsCustom: GraphicsDetail;
   /** Performance Mode: everything Low, whatever else is chosen. */
   performanceMode: boolean;
+  /** Testing switch shown to the administrator only: no ability or ultimate waits in offline fights. */
+  noCooldowns: boolean;
 }
 
 export const TOUCH_SCALE_RANGE = { min: 0.8, max: 1.3 } as const;
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   graphics: 'auto',
   graphicsCustom: presetDetail('standard'),
   performanceMode: false,
+  noCooldowns: false,
 };
 
 const volume = (v: unknown, fallback: number): number =>
@@ -81,6 +84,7 @@ export function loadSettings(storage: SettingsStorage | null): PlayerSettings {
     graphics: parseGraphicsChoice(r.graphics),
     graphicsCustom: parseDetail(r.graphicsCustom),
     performanceMode: r.performanceMode === true,
+    noCooldowns: r.noCooldowns === true,
   };
 }
 

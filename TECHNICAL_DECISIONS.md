@@ -2839,3 +2839,22 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: bones and limb thickness equal Brock's. His poses are style `rift` (`greybox-motion.ts`, `rift-motion.ts`) and his own strike clips. The five actions stay: tap chain jab, backhand, cross, spinning side kick; tap while moving in gives thrust kick then uppercut; jump and tap a downward kick; heavy is the new Doorway strike (replaces the axe kick). A move with `portalM` picks its spot at the start of the wind-up and hits only there; its portal is a `jab` record in the rift list. In the ultimate the portal at his side and the limb beside the target follow one curve (`strikeReach`).
 - Choices where the brief was silent: no forward-dash button (dodge stays backwards and sideways, sprint covers the rush); Doorway numbers provisional; the Doorway strike can be avoided by moving off the floor ring.
 - Trade-offs: poses are hand-keyed, not motion captured. The portal beside him is drawn over his body, so it can cover part of the torso.
+
+## TD-385: Grabs own their victim until they end; Nocturne Cage is escapable (23/12/2026) — ACCEPTED (protocol 112)
+
+- Context: owner brief: victims of Gutrot, Behemoth and Titan teleported, stuck or slid after a grab; only Chronos may escape; Nocturne Cage must not move anyone.
+- Root cause: a Spin Cycle that broke off released only the grabber, leaving the victim's forced velocity set; other early exits returned without releasing.
+- Decision: every exit of a grab goes through one release (`AbilityWorld.letGo`); `seizedBy` blocks jump and casting; Rewind Time breaks the grab (`rewindOutOfGrab`). Gutrot's infection holds its victim. Vortex deliveries with `cage` never pull; leaving costs `escapeDamage` once and that cage cannot touch the fighter again.
+- Trade-offs: in 1 v 1 the Gutrot victim has no counterplay for the whole infection. Nocturne Cage is much weaker. Numbers are provisional.
+
+## TD-386: The countdown waits for its voice; heavy drawing waits for a menu (23/12/2026) — ACCEPTED
+
+- Context: the "3" was silent when the clip had not decoded; fights stuttered as the start circles faded.
+- Decision: offline, the intro is held before its first number until the clip and this fight's portraits are ready (at most 4 s); online no controls are sent until then, so the server holds its count. All other portraits are drawn the first time a menu opens over the fight.
+- Trade-off: the first menu opened in a fight may show faces a moment late.
+
+## TD-387: Background Audio, asset gallery, No Cooldowns (23/12/2026) — ACCEPTED
+
+- Decision: background tracks are ordinary custom-sound ids (`music-*`), so upload, publish and reset work unchanged; an arena without its own track plays the default. The gallery (`assets/gallery.ts`) keeps a content-named copy of every upload in this browser; using one goes through the slot's own upload. No Cooldowns is a device setting shown to the administrator only, never online or in a tournament.
+- Limits: the gallery is per browser; arenas have no picture slot; published files are not listed in the gallery.
+

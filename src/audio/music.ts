@@ -42,15 +42,29 @@ export class AudioClip {
   private buffer: AudioBuffer | null = null;
   private loading: Promise<AudioBuffer | null> | null = null;
 
+  private bytes: Promise<ArrayBuffer> | null = null;
+
   constructor(readonly def: AudioTrackDef) {}
+
+  /** Fetch the file ahead of time (no audio context needed), so decoding it later takes a moment rather than a download. */
+  prefetch(): Promise<void> {
+    return this.fetchBytes().then(
+      () => undefined,
+      () => undefined,
+    );
+  }
+
+  private fetchBytes(): Promise<ArrayBuffer> {
+    this.bytes ??= fetch(trackUrl(this.def, canPlayType)).then((r) => {
+      if (!r.ok) throw new Error(`audio ${r.status}`);
+      return r.arrayBuffer();
+    });
+    return this.bytes;
+  }
 
   /** Fetch and decode once (later calls share the same load). */
   load(ctx: BaseAudioContext): Promise<AudioBuffer | null> {
-    this.loading ??= fetch(trackUrl(this.def, canPlayType))
-      .then((r) => {
-        if (!r.ok) throw new Error(`audio ${r.status}`);
-        return r.arrayBuffer();
-      })
+    this.loading ??= this.fetchBytes()
       .then((data) => ctx.decodeAudioData(data))
       .then((b) => {
         this.buffer = b;

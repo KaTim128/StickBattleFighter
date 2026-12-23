@@ -13,6 +13,15 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: countdown, arena music, gallery, grabs, Nocturne Cage, startup lag, No Cooldowns (TD-385 to TD-387, protocol 112)
+
+- Grabs: victims are released on every way a grab ends; they cannot jump, walk or act while held; Chronos rewinds out. Gutrot's victim is now held for the whole infection.
+- Nocturne Cage: no pull or throw; walking out gives one parting blow.
+- Countdown held until the voice is ready; other fighters' portraits are drawn when a menu first opens, not as the fight starts.
+- Default battle music in every arena; Background Audio and a Gallery in the Admin Console; an admin-only No Cooldowns switch (offline).
+- Checked: browser run of the countdown and music; frame times before and after (software rendering, 4 v 4); gallery e2e on desktop and mobile emulation; screenshots.
+- Not checked: real phones, Safari, hearing the audio, two-device online. The "snaps back to the grip spot" report was not reproduced offline.
+
 ## Batch 23/12/2026: Riftwalker selection pose
 
 - New select stance with a wrist portal (`select-stances.ts`, `portraits.ts`); checked by screenshot at 805×360. Not checked on a real phone.

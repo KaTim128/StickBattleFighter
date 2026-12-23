@@ -186,6 +186,10 @@ export interface AbilityHost {
   pace?(id: string): { walkMps: number; runMps: number };
   /** The arena's size, for spreading images about it. Optional. */
   arenaSize?(): { w: number; h: number };
+  /** A grab ended without its blow (let go, broken or escaped): the held fighter gets their own control back. Optional. */
+  unhold?(targetId: string): void;
+  /** Stop a fighter's own cast at once (their grab was broken out of). Optional. */
+  abortCast?(casterId: string): void;
   /** Keep a fighter helpless for this long (seized by a grab). Optional. */
   hold?(targetId: string, seconds: number): void;
   /** Put a telekinetic barrier round a caster: it absorbs `hp` damage over at most `durationS` seconds. Optional. */
@@ -2313,8 +2317,12 @@ export class AbilityWorld {
           break;
         }
         this.grabOutcomes.set(casterId, { state: 'hold' });
-        // Vigorous Infection never makes its victim helpless: they are kept in place but can still hit back.
-        if (!d.infection) host.hold?.(best.id, d.devour ? d.devour.pullS + d.devour.drainS + 0.3 : d.liftS + 0.5);
+        this.markSeized(best);
+        // Every grab holds its victim helpless until it ends (owner, 23/12/2026); Vigorous Infection included.
+        host.hold?.(
+          best.id,
+          d.infection ? d.infection.durationS + 0.2 : d.devour ? d.devour.pullS + d.devour.drainS + 0.3 : d.liftS + 0.5,
+        );
         this.actions.push({ kind: 'grab', casterId, targetId: best.id, def, dir, ageS: 0 });
         break;
       }
@@ -2388,6 +2396,7 @@ export class AbilityWorld {
         const turns = spinTurns(d, best.massKg ?? 70);
         const spinS = turns * d.turnS * SPIN_RAMP;
         host.hold?.(best.id, d.clap.dazeS + d.grabS + spinS + 0.4);
+        if (best) this.markSeized(best);
         this.actions.push({
           kind: 'spin',
           casterId,
@@ -2554,8 +2563,8 @@ export class AbilityWorld {
       if ('def' in own && spare?.(own.def)) continue;
       if (this.actions[i]!.kind === 'lift' || this.actions[i]!.kind === 'fling') continue; // a tornado, or a body already in flight, carries on without him
       const gone = this.actions[i]!;
-      if (gone.kind === 'spin' && gone.targetId) host.drive(gone.targetId, null, 0); // the swung fighter is dropped
-      if (gone.kind === 'grab') host.drive(gone.targetId, null, 0); // the seized fighter is let go where it stands
+      if (gone.kind === 'spin' && gone.targetId) this.letGo(gone.targetId, host); // the swung fighter is dropped
+      if (gone.kind === 'grab') this.letGo(gone.targetId, host); // the seized fighter is let go where it stands
       if (gone.kind === 'spin' && gone.variant === 'object') host.swingHeld?.(casterId, null, 0);
       this.actions.splice(i, 1);
       host.drive(casterId, null, 0);
@@ -2640,7 +2649,12 @@ export class AbilityWorld {
   }
 
   /** Everything this caster has set going (shots, clouds, mines, beams, marks, the ink it drew...) ends now. */
-  clearOf(casterId: string): void {
+  clearOf(casterId: string, host?: AbilityHost): void {
+    // Whoever this caster holds is let go first, or they would be driven on with nothing left to stop it.
+    if (host)
+      for (const a of this.actions)
+        if (a.casterId === casterId && (a.kind === 'grab' || a.kind === 'spin') && a.targetId)
+          this.letGo(a.targetId, host);
     for (const value of Object.values(this)) {
       if (!Array.isArray(value)) continue;
       for (let i = value.length - 1; i >= 0; i--) {
@@ -3221,8 +3235,10 @@ export class AbilityWorld {
     if (landed && payload.pull) {
       for (let i = this.actions.length - 1; i >= 0; i--) {
         const a = this.actions[i]!;
-        if ((a.kind === 'pull' || a.kind === 'grab' || a.kind === 'lift') && a.targetId === targetId)
+        if ((a.kind === 'pull' || a.kind === 'grab' || a.kind === 'lift') && a.targetId === targetId) {
+          if (a.kind === 'grab') this.letGo(targetId, host);
           this.actions.splice(i, 1);
+        }
       }
       this.actions.push({
         kind: 'pull',
@@ -3339,6 +3355,13 @@ export class AbilityWorld {
         const at = this.actions.indexOf(a);
         if (at >= 0) this.actions.splice(at, 1);
         if (a.kind === 'dash') this.slideThorns(a, host);
+        // A swing that ended without throwing anyone leaves its victim free (a throw takes over from here).
+        if (
+          a.kind === 'spin' &&
+          a.targetId &&
+          !this.actions.some((x) => x.kind === 'fling' && x.targetId === a.targetId)
+        )
+          host.drive(a.targetId, null, 0);
         host.drive(
           a.kind === 'pull' || a.kind === 'grab' || a.kind === 'lift' || a.kind === 'fling' ? a.targetId : a.casterId,
           null,
@@ -3830,7 +3853,7 @@ export class AbilityWorld {
 
   /**
    * Vigorous Infection: the target is kept in front of the biter, which bites every `biteEveryS`; each bite lands its payload at once and raises the acid chip damage
-   * (a wound that costs health every second and is refreshed by the next bite). The grab ends on time, when the target falls, when it has hurt the biter for
+   * (a wound that costs health every second and is refreshed by the next bite). The grab ends on time, when the target falls, when the biter has taken
    * `breakDamage`, or when the biter is stunned or knocked down; the chip then runs out within a moment.
    */
   private stepInfection(
@@ -3848,7 +3871,7 @@ export class AbilityWorld {
     }
     const broken = (caster.hp !== undefined && caster.hp <= a.casterHp0 - inf.breakDamage) || caster.canAct === false;
     if (a.ageS >= inf.durationS || !target.hittable || broken) {
-      host.drive(a.targetId, null, 0);
+      this.letGo(a.targetId, host);
       this.grabOutcomes.set(a.casterId, { state: 'slam', sinceS: 0 });
       return true;
     }
@@ -3890,7 +3913,10 @@ export class AbilityWorld {
     a.ageS += dtS;
     const target = host.fighters().find((f) => f.id === a.targetId);
     const caster = host.fighters().find((f) => f.id === a.casterId);
-    if (!target || !caster?.hittable) return true; // the grabber fell: the target drops
+    if (!target || !caster?.hittable) {
+      this.letGo(a.targetId, host); // the grabber fell: the target drops
+      return true;
+    }
     // Keep the target held just in front of the caster, rising overhead.
     // A small gap off the grabber's body, so the two circles never touch: held exactly at the sum of
     // the radii they pushed each other apart every step and the target jittered (master plan B9).
@@ -4502,7 +4528,10 @@ export class AbilityWorld {
     const d = a.def.delivery;
     if (d.type !== 'spin') return true;
     const caster = host.fighters().find((f) => f.id === a.casterId);
-    if (!caster?.hittable) return true; // the swinger fell: the swung one drops (cancel() clears the rest)
+    if (!caster?.hittable) {
+      if (a.targetId) this.letGo(a.targetId, host); // the swinger fell: the swung one drops
+      return true;
+    }
     a.t += dtS;
     a.elapsedS += dtS;
     const me = { x: caster.x, y: caster.y };
@@ -4556,7 +4585,10 @@ export class AbilityWorld {
       return true;
     }
     const target = host.fighters().find((f) => f.id === a.targetId);
-    if (!target?.hittable || !a.targetId) return true; // gone: nothing left to swing
+    if (!target?.hittable || !a.targetId) {
+      if (a.targetId) this.letGo(a.targetId, host); // gone: nothing left to swing
+      return true;
+    }
     // The swing holds together or lets go: if the swung body is not where it was put (blocked by a wall or something solid) or the swinger himself has been
     // carried off, nothing keeps driving them round the map.
     if (a.lastSpot) {
@@ -4564,7 +4596,7 @@ export class AbilityWorld {
       a.offS = off > SPIN_BREAK_OFF_M ? a.offS + dtS : 0;
     }
     if (a.offS > SPIN_BREAK_OFF_S || Math.hypot(caster.x - a.startX, caster.y - a.startY) > SPIN_BREAK_SWINGER_M) {
-      host.drive(a.targetId, null, 0);
+      this.letGo(a.targetId, host);
       return true;
     }
     const front = caster.radiusM + target.radiusM + GRAB_HOLD_GAP_M;
@@ -4647,6 +4679,88 @@ export class AbilityWorld {
       lastX: target.x,
       lastY: target.y,
       blocked: false,
+    });
+    return true;
+  }
+
+  /** Where (and how healthy) each seized fighter was when it was taken hold of: what a Rewind out of the grab goes back to. */
+  private readonly seizedAt = new Map<string, { x: number; y: number; hp: number }>();
+
+  private markSeized(victim: AbilityTarget): void {
+    this.seizedAt.set(victim.id, { x: victim.x, y: victim.y, hp: victim.hp ?? 0 });
+  }
+
+  /** Stop forcing a held fighter's movement and give them their control back. */
+  private letGo(targetId: string, host: AbilityHost): void {
+    host.drive(targetId, null, 0);
+    host.unhold?.(targetId);
+  }
+
+  /** Is this fighter in someone's grip right now (seized or being swung; a body already thrown is not)? */
+  seizedBy(targetId: string): string | null {
+    const a = this.actions.find(
+      (x) => (x.kind === 'grab' || (x.kind === 'spin' && x.variant === 'opponent')) && x.targetId === targetId,
+    );
+    return a?.casterId ?? null;
+  }
+
+  /** Break the grip on this fighter: the grabber's sequence ends where it is and both move freely again. */
+  private breakGrab(targetId: string, host: AbilityHost): void {
+    for (let i = this.actions.length - 1; i >= 0; i--) {
+      const a = this.actions[i]!;
+      if (!((a.kind === 'grab' || a.kind === 'spin') && a.targetId === targetId)) continue;
+      this.actions.splice(i, 1);
+      this.grabOutcomes.delete(a.casterId);
+      host.abortCast?.(a.casterId);
+      host.drive(a.casterId, null, 0);
+      this.letGo(targetId, host);
+    }
+  }
+
+  /**
+   * Rewind Time used while grabbed (Chronos, the only way out of a grip): the grab breaks and time runs back to the moment he was taken hold of,
+   * restoring the usual share of what the grip cost him.
+   */
+  rewindOutOfGrab(casterId: string, def: AbilityDef, host: AbilityHost): boolean {
+    const d = def.delivery;
+    const from = this.seizedAt.get(casterId);
+    if (d.type !== 'rewindTime' || !from || !this.seizedBy(casterId)) return false;
+    this.breakGrab(casterId, host);
+    const here = host.position(casterId);
+    const hp = host.fighters().find((f) => f.id === casterId)?.hp ?? from.hp;
+    host.heal?.(casterId, Math.round(Math.max(0, from.hp - hp) * d.healFactor));
+    host.teleport?.(casterId, from);
+    host.emit({
+      kind: 'impact',
+      ability: def.id,
+      look: def.look,
+      vfx: 'rewind-from',
+      sfx: def.sfx.impact,
+      x: here.x,
+      y: here.y,
+      radiusM: 1,
+    });
+    host.emit({
+      kind: 'impact',
+      ability: def.id,
+      look: def.look,
+      vfx: 'rewind-to',
+      sfx: null,
+      x: from.x,
+      y: from.y,
+      radiusM: 1,
+    });
+    this.rewinds.splice(0, this.rewinds.length, ...this.rewinds.filter((r) => r.casterId !== casterId));
+    this.rewinds.push({
+      casterId,
+      def,
+      origin: { x: from.x, y: from.y },
+      ageS: d.durationS,
+      received: 0,
+      path: [{ x: from.x, y: from.y }, here],
+      sinceSampleS: 0,
+      replayLeftS: 0.7,
+      replayTotalS: 0.7,
     });
     return true;
   }
@@ -5810,6 +5924,7 @@ export class AbilityWorld {
         continue;
       }
       r.path.push({ x: here.x, y: here.y });
+      this.breakGrab(r.casterId, host); // time runs back even out of a grip taken since the cast
       host.teleport?.(r.casterId, r.origin);
       host.emit({
         kind: 'impact',

@@ -626,6 +626,7 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-GUT-1 | Gutrot with glowing yellow-green eyes, a drawn zombie face (the 10/12/2026 redesign brief), and new fighters designed with no reference to the roster. | Gutrot has a plain, featureless head like every fighter (no eyes, mouth, teeth or expressions) and is Bohemeth's height (not taller than Titan), his size coming from width and mass. Every new fighter (Stickman Builder, AI Stickman Generator) is built from existing roster fighters, keeps their construction, outline, shading and proportions, and has a plain featureless head. Owner, 10/12/2026 (TD-254); confirms SUP-18. | 10/12/2026 |
 | SUP-39 | Owner 09/12/2026: the tournament's Skip also settles the player's own fight. | A player's own waiting fight cannot be skipped: no Skip button until it is fought; spectating keeps Skip (REQ-MOD-8, TD-375). | 23/12/2026 |
 | SUP-40 | Ratings ran 0 to 100 (shown with a floor of 10, and without a cap on screens, on bars whose full length was 150). | Ratings run 10 to 90 on bars out of 100, on a curve that never reaches either end (REQ-ABL-16, TD-379). | 23/12/2026 |
+| SUP-41 | Nocturne Cage pulled fighters in and threw them; a Gutrot infection left its victim free to move and fight. | Nocturne Cage never moves anyone: walking out gives one parting blow, then nothing. A grabbed fighter (Gutrot, Behemoth, Titan) is held until the grab ends; only Chronos's Rewind Time breaks it (TD-385). | 23/12/2026 |
 
 ## 23. Change log
 
@@ -720,3 +721,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 22/12/2026 | Owner: the dodge goes the way the stick or keys point (REQ-CTL-20, SUP-37). | Master Developer |
 | 23/12/2026 | Owner: a player cannot skip their own tournament fight (REQ-MOD-8, SUP-39, TD-375). | Master Developer |
 | 23/12/2026 | Owner: fighter stats are 10 to 90 on bars out of 100, and harder to raise the higher they are (REQ-ABL-16, SUP-40, TD-379). | Master Developer |
+| 23/12/2026 | Owner: grabs hold their victim, Nocturne Cage is escapable, every arena has music, an admin asset gallery and a No Cooldowns switch (SUP-41, TD-385 to TD-387). | Master Developer |

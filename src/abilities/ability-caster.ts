@@ -97,6 +97,8 @@ export class AbilityCaster {
   /** Blinding Light: cooldowns and the ultimate meter stand still while true (set each step by the scene). */
   frozen = false;
   private meterValue = 0;
+  /** "No cooldowns" (owner, 23/12/2026; an administrator's testing switch): nothing waits to recharge and the ultimate is always charged. */
+  private freed = false;
   private active: ActiveCast | null = null;
   /** The one ability a Wand of Misfortune has locked, and for how long more. Never more than one; it never touches a cooldown. */
   private lockedSlot: { slot: AbilitySlot; leftS: number } | null = null;
@@ -106,6 +108,15 @@ export class AbilityCaster {
 
   constructor(readonly kit: AbilityKit) {
     for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
+  }
+
+  /** Switch "No cooldowns" on or off. An ability still being carried out cannot be cast on top of itself; stamina and locks still apply. */
+  setFree(on: boolean): void {
+    if (on === this.freed) return;
+    this.freed = on;
+    if (!on) return;
+    for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
+    if (!this.pending.has('ult')) this.fillMeter();
   }
 
   /** Bat form (Vesper, Addendum 3.3): a1 and a2 are the bat kit's abilities with their own cooldowns, every other button is disabled. */
@@ -330,9 +341,9 @@ export class AbilityCaster {
       const stillCasting = this.active?.def.slot === slot;
       if (stillCasting || ongoing?.has(this.def(slot).id)) continue;
       this.pending.delete(slot);
-      this.cooldowns.set(slot, full);
+      this.cooldowns.set(slot, this.freed ? 0 : full);
       // Whatever the ultimate's own blows earned while it ran does not carry over: it has to be charged afresh before it can be used again.
-      if (slot === 'ult') this.meterValue = 0;
+      if (slot === 'ult') this.meterValue = this.freed ? this.kit.charge.max : 0;
     }
     if (!this.frozen)
       for (const s of ABILITY_SLOTS)

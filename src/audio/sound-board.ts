@@ -1134,6 +1134,7 @@ export class SoundBoard {
   warmCustom(): Promise<void> {
     const jobs: Promise<void>[] = [];
     for (const id of customSounds().playableIds()) {
+      if (id.startsWith('music-')) continue; // background tracks are decoded by their own loops
       const c = customSounds().get(id);
       if (c) jobs.push(this.startDecode(c.blob));
     }
@@ -1189,7 +1190,8 @@ export class SoundBoard {
   playClipSlice(buffer: AudioBuffer | null, startS: number, durS: number, gain = 1): boolean {
     const ctx = this.ctx;
     const out = this.out;
-    if (!ctx || !out || !buffer || this.muted) return false;
+    // A context the browser has not unblocked keeps its clock stopped: words queued on it would all sound at once later.
+    if (!ctx || !out || !buffer || this.muted || ctx.state === 'suspended') return false;
     const dur = Math.max(0.05, Math.min(durS, buffer.duration - startS));
     const at = ctx.currentTime + 0.005;
     const src = ctx.createBufferSource();

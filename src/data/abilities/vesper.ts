@@ -5,8 +5,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * Vesper's kit (owner plan 02/12/2026; ability names from the earlier draft, mechanics from the later one; Umbral Flight rules in TD-184): a
  * vampire stickman of bats and speed. Nightwing Volley sends a fan of bats along the aim; Vampiric Devour seizes the prey, drags it in and bites the neck, healing him for all
  * of the damage actually dealt; Umbral Flight turns him into a very fast bat for for exactly 6 seconds, drawn much smaller, in which only Echolocation and Blood Sucker work (the bat kit, Addendum 3.3) and one blow
- * that gets through ends it; Nocturne Cage is a bat vortex that
- * drags and hurts anyone in it and collapses in a burst; Bloodfang Rend is a dash into rapid claws (the fifth ability); the ultimate, Bat
+ * that gets through ends it; Nocturne Cage is a bat tornado that
+ * hurts anyone who stays in it and never moves them; Bloodfang Rend is a dash into rapid claws (the fifth ability); the ultimate, Bat
  * Tempest, is four swarms thrown from a fixed spot. Values are PROVISIONAL (OQ-05): they must pass
  * the full-roster balance matrix (spec 5.2).
  */
@@ -173,13 +173,13 @@ export const VESPER_KIT: AbilityKit = {
     sfx: { cast: 'wing-beat', release: 'wing-glide', impact: 'flight-bite' },
     look: { palette: BAT, impact: bite(1.6, 0.1), hitFlash: 0xff8a9a },
   },
-  // A4 (F): Nocturne Cage. A vortex of bats that drags and hurts, then collapses.
+  // A4 (F): Nocturne Cage. A tornado of bats that hurts whoever stays inside, then collapses; it never moves anyone.
   a4: {
     id: 'nocturneCage',
     name: 'Nocturne Cage',
     label: 'CAGE',
     description:
-      'Calls a vortex of bats a few metres ahead. For {delivery.durationS|secs} it hurts everyone inside and pulls them gently toward its centre, then it collapses in a burst that throws them back. Walking or dodging out frees them, and it can only hold one opponent for a single cast.',
+      'Calls a tornado of bats a few metres ahead. For {delivery.durationS|secs} it hurts everyone inside, then collapses in a last burst on whoever is still there. It never moves them: walking or dodging out frees them for {delivery.cage.escapeDamage} parting damage, and that cage cannot touch them again.',
     icon: 'nocturne-cage',
     slot: 'a4',
     staminaCost: 34,
@@ -195,11 +195,12 @@ export const VESPER_KIT: AbilityKit = {
       radiusM: 2.3,
       durationS: 3.2,
       tickS: 0.5,
-      pullMps: 2.6,
+      pullMps: 0,
       collapseDamage: 75,
-      collapseRadiusM: 2.9,
-      collapseKnockbackMps: 9,
+      collapseRadiusM: 2.3,
+      collapseKnockbackMps: 0,
       placeM: 5,
+      cage: { escapeDamage: 35 },
     },
     vfx: 'nocturne-cage',
     sfx: { cast: 'cage-gather', release: 'cage-swarm', impact: 'cage-collapse' },

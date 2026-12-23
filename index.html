@@ -1117,6 +1117,17 @@
       .be-bar input[type='range'] { width: 100%; }
       .be-bar .be-state { flex: 1 1 100%; font-size: 12px; opacity: 0.85; }
       .be-bar .be-state b { color: #ff8a3d; }
+      /* Sound and gallery cards (owner, 23/12/2026): the name, the player and the buttons each on their own line with air between them. */
+      .ac-item.ac-sound, .ac-item.ac-gallery-item { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px 2px; }
+      .ac-sound > .ac-row, .ac-gallery-item > .ac-row { width: 100%; gap: 12px; }
+      .ac-sound-group > summary { padding: 10px 0; }
+      .ac-gallery-thumb { display: block; max-width: 160px; max-height: 96px; object-fit: contain; }
+      .ac-gallery audio, .ac-background-audio audio { display: block; width: 100%; max-width: 360px; height: 40px; }
+      .ac-item > .ac-row > .ac-btn.ac-sound-upload, .ac-item > .ac-row > .ac-btn.ac-sound-play, .ac-item > .ac-row > .ac-btn.ac-sound-default,
+      .ac-item > .ac-row > .ac-btn.ac-sound-reset, .ac-item > .ac-row > .ac-btn.ac-gallery-remove, .ac-item > .ac-row > a.ac-gallery-download { flex: 0 0 auto; min-width: 130px; min-height: 44px; }
+      .ac-gallery-slot, .ac-gallery-pick { min-height: 44px; max-width: 100%; padding: 0 12px; color: inherit; background: #1c1f27; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 10px; }
+      .ac-gallery-pick { min-width: 180px; }
+      a.ac-gallery-download { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
       .ac-item[data-button] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
       .ac-item[data-button] > strong { flex: 1 1 100%; }
       .ac-state-saved { border-color: #ff8a3d; color: #ffb27a; }

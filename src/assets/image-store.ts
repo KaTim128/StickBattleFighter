@@ -141,6 +141,8 @@ export class ImageStore {
   private book: ImageBook = { version: 1, slots: {} };
   private readonly urls = new Map<string, string>();
   private published = new Map<string, string>();
+  /** Told of every picture uploaded (the gallery keeps a copy). */
+  keep: (file: Blob & { name?: string }) => void = () => {};
   private publishedBlank = new Set<string>();
 
   constructor(
@@ -208,6 +210,11 @@ export class ImageStore {
     return active ? this.blobs.get(blobKey(slot, active)) : null;
   }
 
+  /** The file of any version in a slot's history. */
+  versionBlob(slot: string, versionId: string): Promise<Blob | null> {
+    return this.blobs.get(blobKey(slot, versionId));
+  }
+
   /** The url of any version in the history (for previews); loads it on demand. */
   async previewUrl(slot: string, versionId: string): Promise<string | null> {
     const blob = await this.blobs.get(blobKey(slot, versionId));
@@ -257,6 +264,7 @@ export class ImageStore {
     }
     this.save();
     await this.show(slot);
+    this.keep(file);
     this.announce();
     return version;
   }

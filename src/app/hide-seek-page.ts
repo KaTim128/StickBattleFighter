@@ -1,6 +1,7 @@
 import type { Application } from 'pixi.js';
+import { HOUSE_MUSIC_SLOT, SlotClip } from '../audio/background-music';
 import { HideSeekAudio } from '../audio/hide-seek-audio';
-import { AudioClip, MusicLoop } from '../audio/music';
+import { MusicLoop } from '../audio/music';
 import { MusicDirector } from '../audio/music-director';
 import { SoundBoard } from '../audio/sound-board';
 import { GameLoop } from '../core/game-loop';
@@ -69,7 +70,7 @@ export async function bootstrapHideSeek(elements: { container: HTMLElement; stat
   const houseMusic = new MusicDirector(() =>
     sound.context && sound.musicBus ? { ctx: sound.context, out: sound.musicBus } : null,
   );
-  houseMusic.register('house', new MusicLoop(new AudioClip(HIDE_SEEK_MUSIC)));
+  houseMusic.register('house', new MusicLoop(new SlotClip([HOUSE_MUSIC_SLOT], HIDE_SEEK_MUSIC)));
   houseMusic.setMuted(sound.muted);
   houseMusic.attachPageLifecycle(window);
   const audio = new HideSeekAudio();

@@ -134,6 +134,9 @@ export class SceneAbilities implements AbilityHost {
     return this.routeSource?.(from, to) ?? null;
   }
 
+  /** The fighter whose abilities never wait ("No cooldowns"), or null. */
+  freeFighter: string | null = null;
+
   constructor(
     private readonly fightersOf: () => readonly FighterEntity[],
     private readonly strike: StrikeFn,
@@ -193,8 +196,10 @@ export class SceneAbilities implements AbilityHost {
       this.world.rift.useHome(f.name, this);
       return null;
     }
+    // Rewind Time is the one ability that works from inside a grip: it is how Chronos gets out.
+    const escaping = caster.def(slot).delivery.type === 'rewindTime' && this.world.seizedBy(f.name) !== null;
     const block = caster.check(slot, {
-      canAct: (c.canAct || this.startableWhileDown(f, slot)) && !f.combo.attack,
+      canAct: escaping || ((c.canAct || this.startableWhileDown(f, slot)) && !f.combo.attack),
       stamina: c.stamina,
       airborne: f.airborne,
     });
@@ -220,6 +225,11 @@ export class SceneAbilities implements AbilityHost {
     if (slot !== 'ult' && !c.spendStamina(def.staminaCost)) return 'stamina';
     c.setGuard(false);
     caster.start(slot);
+    if (escaping) {
+      caster.interrupt(true); // no wind-up and no strike: the rewind itself is the escape
+      this.world.rewindOutOfGrab(f.name, def, this);
+      return null;
+    }
     if (aimAt) this.aimOverrides.set(f.name, aimAt);
     // Face the aimed spot (or the soft-locked target) as the wind-up begins.
     const aim = aimAt ?? this.aimFor(f, def);
@@ -331,6 +341,7 @@ export class SceneAbilities implements AbilityHost {
       f.caughtItem = c.item ?? null;
       f.thrownCatchS = CATCH_SHOW_S;
     }
+    caster.setFree(f.name === this.freeFighter);
     const ev = caster.update(stepS * f.combatant.abilityPace, this.world.driving(f.name), ongoing);
     if (ev.released) {
       const def = ev.released;
@@ -767,6 +778,16 @@ export class SceneAbilities implements AbilityHost {
     f.combo.interrupt();
     f.combatant.setGuard(false);
     f.combatant.stun(seconds);
+  }
+
+  unhold(targetId: string): void {
+    this.byName(targetId)?.combatant.endHold();
+  }
+
+  abortCast(casterId: string): void {
+    const f = this.byName(casterId);
+    if (!f?.caster?.interrupt(true)) return;
+    this.aimOverrides.delete(casterId);
   }
 
   summon(casterId: string, spec: SummonSpec): void {

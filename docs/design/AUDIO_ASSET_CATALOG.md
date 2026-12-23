@@ -25,7 +25,7 @@ Fighter combat audio and Hide and Seek ambience are kept in separate sections. N
 
 | File | Role | Source (from `assets/ASSET_REGISTER.md`) | Status |
 |---|---|---|---|
-| `assets/audio/music-battle-japanese-boss.{ogg,mp3}` | Battle music (office) | Owner-supplied | In use |
+| `assets/audio/music-battle-japanese-boss.{ogg,mp3}` | Battle music: the default for every arena; replaceable under Admin › Sounds › Background Audio (`music-arena`, or `music-arena-<id>` for one arena) | Owner-supplied | In use |
 | `assets/audio/music-menu-pulse-epic.{ogg,mp3}` | Menu music | Owner-supplied | In use |
 | `assets/audio/sfx-countdown-fight.{ogg,mp3}` | "3, 2, 1, Fight!" countdown | Owner-supplied (freesound_community), trimmed | In use; owner to confirm licence |
 | `assets/audio/sfx-ui-click.{ogg,mp3}` | Interface click | Owner-supplied | In use |

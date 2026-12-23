@@ -57,6 +57,8 @@ export class CustomSounds {
   private book: SoundBook = { version: 1, sounds: {} };
   private readonly files = new Map<string, Blob>();
   private published = new Map<string, { entry: SoundEntry; blob: Blob }>();
+  /** Told of every sound uploaded (the gallery keeps a copy). */
+  keep: (file: Blob & { name?: string }) => void = () => {};
 
   constructor(
     private readonly blobs: BlobBackend,
@@ -131,6 +133,7 @@ export class CustomSounds {
       volume: 1,
     };
     this.save();
+    this.keep(file);
     this.announce();
   }
 

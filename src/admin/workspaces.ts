@@ -4,7 +4,7 @@
  */
 import type { CategoryId } from './config-pages';
 
-export type AdminTab = CategoryId | 'lore' | 'images' | 'audio' | 'pubconfig' | 'publore' | 'pubassets';
+export type AdminTab = CategoryId | 'lore' | 'images' | 'audio' | 'gallery' | 'pubconfig' | 'publore' | 'pubassets';
 export type WorkspaceId = 'dashboard' | 'config' | 'lore' | 'assets' | 'publish';
 
 export interface Workspace {
@@ -69,6 +69,7 @@ export const WORKSPACES: readonly Workspace[] = [
     tabs: [
       ['images', 'Pictures'],
       ['audio', 'Sounds'],
+      ['gallery', 'Gallery'],
     ],
   },
   {

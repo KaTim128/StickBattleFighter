@@ -1299,3 +1299,12 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Onslaught: refused up close; each blow can be stepped away from; knocking him down stops it; slam shakes the screen
 - [ ] On a phone: smooth, including in 4 v 4
 - [ ] Two real devices online: same portals at the same moment
+
+## Countdown, music, gallery, grabs (TD-385 to TD-387)
+- [ ] 3, 2, 1 and FIGHT heard once each, in step, on a phone and a computer; no stutter when the start circles fade
+- [ ] Every arena plays music; leaving the match stops it
+- [ ] Gallery: import, listen, view, use for a slot, download; still there after a refresh
+- [ ] Gutrot, Behemoth and Titan grabs: no sliding or snapping afterwards; Chronos rewinds out; also with two devices online
+- [ ] Nocturne Cage: walk out for one blow, then safe
+- [ ] No Cooldowns (admin): ultimate ready at once; hidden online, in tournaments and for players
+

@@ -11,9 +11,11 @@ import { registerCustomShapes } from '../animation/ability-poses';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
 import { startImages } from '../assets/apply-images';
 import { AssetPublisher } from '../assets/asset-publisher';
+import { keepInGallery } from '../assets/gallery';
 import { images } from '../assets/image-store';
 import { loadPublishedAssets } from '../assets/published-assets';
 import { AmbiencePlayer } from '../audio/ambience';
+import { arenaClip, MENU_MUSIC_SLOT, SlotClip } from '../audio/background-music';
 import { customSounds, SOUNDS_CHANGED } from '../audio/custom-sounds';
 import { AudioClip, MusicLoop, musicFor } from '../audio/music';
 import { MusicDirector } from '../audio/music-director';
@@ -47,6 +49,7 @@ import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { CHAIN_CAGE } from '../data/arenas/chain-cage';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { GREYBOX_COLOURS } from '../data/arenas/greybox-arena';
+import { MENU_ARENAS } from '../data/arenas/menu-arenas';
 import { OFFICE } from '../data/arenas/office';
 import { RUINED_CITY } from '../data/arenas/ruined-city';
 import { TOKYO_STREETS } from '../data/arenas/tokyo-streets';
@@ -311,15 +314,6 @@ function castFromParams(params: URLSearchParams): { player?: string; opponent?: 
  * Arenas on the main menu: the Colosseum (round; built 25/11/2026) is first and the default, then the Office, then the Tutorial Zone
  * (the old training yard). A bare `?scene`-less URL still opens the Office, the engine's own default (tests and tools rely on it).
  */
-const MENU_ARENAS = [
-  { id: 'colosseum', name: 'Colosseum' },
-  { id: 'office', name: 'Office' },
-  { id: 'training-yard', name: 'Tutorial Zone' },
-  { id: 'house', name: 'The House' },
-  { id: 'tokyo-streets', name: 'Tokyo Streets' },
-  { id: 'ruined-city', name: 'Ruined City' },
-  { id: 'chain-cage', name: 'Chain Cage' },
-] as const;
 
 /** Playable fighters for the main menu: every built-in fighter made from a template. */
 /** Lore lookup used by the menu text (set by `bootstrap` once the lore store exists; the built-in text until then). */
@@ -355,6 +349,10 @@ function menuOpponents(): MenuOpponent[] {
 }
 
 /** Browser tests set this storage flag to reach the live scene in a production build. */
+/** The longest the countdown waits for its voice and pictures before starting anyway, ms. */
+const COUNTDOWN_WAIT_MAX_MS = 4000;
+/** How long a browser's audio is given to start before the count stops waiting for it (it may need a tap), ms. */
+const COUNTDOWN_RESUME_WAIT_MS = 600;
 const TEST_HOOKS_KEY = 'stickman-arena.test-hooks';
 function testHooksOn(): boolean {
   try {
@@ -380,6 +378,8 @@ function reloadedIntoScreen(): boolean {
 
 export async function bootstrap({ container, status, debugPanel }: BootstrapElements): Promise<void> {
   if (reloadedIntoScreen()) return;
+  images().keep = keepInGallery;
+  customSounds().keep = keepInGallery;
   await startImages(); // the administrator's pictures (mode buttons, menu background) before any screen is built
   await customSounds()
     .load()
@@ -512,6 +512,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     if (countdownOn()) afterIntro.push(job);
     else job();
   };
+  /** False while this fight's countdown is waiting for its voice; online, no controls are sent until then, which holds the server's count too. */
+  let countdownReady = false;
+  /** Drawing left until a menu is opened over a fight. */
+  let onFirstScreen: (() => void) | null = null;
   let lastControlsMs = performance.now();
   const desktop = new DesktopInput(intents, {
     bindings: () => settings.bindings,
@@ -840,9 +844,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   music.play(ambienceDef);
   // Battle music (owner, 12/11/2026): the map's own track loops from FIGHT! for the whole fight.
   // `?music=<id>` picks any, `?music=none` turns it off; automated browsers skip it like the ambience.
-  const musicId =
-    params.get('music') ?? (scene instanceof FightArenaScene && !automated ? scene.arena.music : undefined);
-  const musicDef = musicId ? BATTLE_MUSIC[musicId] : undefined;
+  // Every arena has battle music: its own where it has one, the default otherwise (owner, 23/12/2026).
+  const wanted = params.get('music');
+  const picked = wanted ? BATTLE_MUSIC[wanted] : undefined;
+  const battleClip = wanted
+    ? picked && new AudioClip(picked)
+    : scene instanceof FightArenaScene && !automated
+      ? arenaClip(scene.arena)
+      : undefined;
   const countdown = new AudioClip(FIGHT_COUNTDOWN);
   // Menu music (owner, 13/11/2026): on the title screen and every menu, looping; it gives way to
   // the battle music in a fight. Browsers only allow sound after the first tap or key.
@@ -851,8 +860,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const musicDirector = new MusicDirector(() =>
     sound.context && sound.musicBus ? { ctx: sound.context, out: sound.musicBus } : null,
   );
-  musicDirector.register('menu', new MusicLoop(new AudioClip(MENU_MUSIC)));
-  if (musicDef) musicDirector.register('battle', new MusicLoop(new AudioClip(musicDef)));
+  musicDirector.register('menu', new MusicLoop(new SlotClip([MENU_MUSIC_SLOT], MENU_MUSIC)));
+  if (battleClip) musicDirector.register('battle', new MusicLoop(battleClip));
   musicDirector.setMuted(sound.muted);
   musicDirector.attachPageLifecycle(window);
   const click = new AudioClip(UI_CLICK);
@@ -883,7 +892,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // A page reached from the game itself (Play, a tournament step) tries to start its sound at once:
   // the browser allows it where the player has already interacted with the game; otherwise it
   // waits for the first tap or key as before.
-  if (!automated && (params.has('play') || params.get('mode') === 'tournament')) {
+  if (!automated && (params.has('play') || params.has('mode'))) {
     sound.unlock();
     if (sound.context && sound.musicBus) {
       music.attach(sound.context, sound.musicBus);
@@ -990,7 +999,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const loop = new GameLoop({
     update(stepS) {
       scenes.update(stepS);
-      online?.step(stepS);
+      if (countdownReady) online?.step(stepS);
       physicsSteps++;
     },
     lostTime(droppedS) {
@@ -1209,6 +1218,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     const now = pausedBy.size > 0;
     showCombatControls();
     updateMenuMusic();
+    if (now && onFirstScreen) {
+      const draw = onFirstScreen;
+      onFirstScreen = null;
+      whenCountdownOver(draw);
+    }
     if (was === now) return;
     desktop.releaseAll();
     intents.clear();
@@ -1401,6 +1415,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     const id = settings.activeFighter;
     if (id) openFighterControls(id);
   };
+  // "No cooldowns" (owner, 23/12/2026): the administrator's testing switch. Never online (the server runs those fights) or in a tournament.
+  const canFreeCooldowns = (): boolean => !onlineInfo && params.get('mode') !== 'tournament' && isAdminName(playerName);
+  const applyCooldownSwitch = (): void => {
+    if (scene instanceof FightArenaScene) scene.noCooldowns = canFreeCooldowns() && settings.current.noCooldowns;
+  };
+  settings.onChange(applyCooldownSwitch);
+  applyCooldownSwitch();
   const settingsPanel = new SettingsPanel(
     document.body,
     settings,
@@ -1440,6 +1461,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         !scene.match
           ? () => openOpponentPicker()
           : undefined,
+      canSwitchCooldowns: canFreeCooldowns,
     },
     () => {
       // Escape while aiming cancels the aim (owner, 12/11/2026) rather than opening the settings.
@@ -2398,6 +2420,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     !params.has('nointro')
   )
     scene.startIntro();
+  // The count begins once its voice and this fight's faces are ready, so the 3 is heard and nothing heavy is drawn during it (owner, 23/12/2026).
+  const counting = scene instanceof FightArenaScene && scene.introState !== null;
+  if (counting && !onlineInfo) scene.holdIntro();
   // Portraits are the fighters themselves, drawn by the game's own renderer (owner, 12/11/2026).
   // All in one GPU read-back, once the page is idle, so the first moments of a fight never stall.
   const PORTRAIT_SLICE = 8;
@@ -2525,9 +2550,34 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       console.warn('[portraits] could not render the fighters of this fight', error);
     }
   };
-  setTimeout(() => void drawFightPortraits(), 0);
-  // Held back until the countdown is over: this is the page's heaviest drawing (every fighter read back from the GPU).
-  if (typeof requestIdleCallback === 'function')
+  const fightFaces = new Promise<void>((done) => setTimeout(() => void drawFightPortraits().finally(done), 0));
+  if (counting) {
+    const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+    const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
+    const voice = async (): Promise<void> => {
+      const ctx = sound.context;
+      if (!ctx) return countdown.prefetch();
+      // A browser that still wants a tap never settles `resume`: it is not waited on for long.
+      await Promise.race([ctx.resume().catch(() => undefined), pause(COUNTDOWN_RESUME_WAIT_MS)]);
+      if (battleClip) void battleClip.load(ctx); // decoded now rather than on FIGHT
+      await countdown.load(ctx);
+    };
+    const ready = async (): Promise<void> => {
+      await Promise.all([voice(), fightFaces]);
+      await frame();
+      await frame();
+    };
+    // Whatever fails or stalls, the fight still starts.
+    void Promise.race([ready(), pause(COUNTDOWN_WAIT_MAX_MS)])
+      .catch(() => undefined)
+      .then(() => {
+        countdownReady = true;
+        if (scene instanceof FightArenaScene) scene.releaseIntro();
+      });
+    // Every other fighter's face is drawn only when a screen that shows them opens: read back during a fight, it froze it just as the circles
+    // faded (owner, 23/12/2026).
+    onFirstScreen = () => void drawPortraits();
+  } else if (typeof requestIdleCallback === 'function')
     requestIdleCallback(() => whenCountdownOver(() => void drawPortraits()), { timeout: 1500 });
   else setTimeout(() => whenCountdownOver(() => void drawPortraits()), 300);
   // Fullscreen from the very first tap, click or key, on the title screen and everywhere after

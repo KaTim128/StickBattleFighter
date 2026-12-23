@@ -23,6 +23,7 @@ const ALL_TABS: AdminTab[] = [
   'lore',
   'images',
   'audio',
+  'gallery',
   'pubconfig',
   'publore',
   'pubassets',

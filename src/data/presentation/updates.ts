@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-countdown-music-grabs',
+    date: '23/12/2026',
+    title: 'Countdown voice, arena music, grabs and Nocturne Cage',
+    items: [
+      'The count waits for its voice, so the three, two, one and fight are all heard, and the start of a fight no longer stutters.',
+      'Every arena now has battle music.',
+      'A grabbed fighter stays held until the grab ends and no longer slides or gets stuck afterwards. Only Chronos can rewind out of a grab.',
+      'Nocturne Cage no longer drags or throws anyone. Walk out to escape it for one parting blow.',
+    ],
+  },
+  {
     id: '2026-12-23-riftwalker-select-pose',
     date: '23/12/2026',
     title: 'Riftwalker has a new selection pose',

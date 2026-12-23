@@ -1480,7 +1480,7 @@ export interface GrabDelivery {
   /**
    * Vigorous Infection (Gutrot, owner 10/12/2026): the target is seized and held in front of the caster for up to `durationS`. The caster bites every
    * `biteEveryS`: each bite deals the payload at once and raises the acid chip damage by `chipStepDps` (up to `chipMaxDps`), which ticks every second until the
-   * grab ends. The target can still fight back: the grab breaks when it deals `breakDamage` to the caster, or when the caster is stunned or knocked down.
+   * grab ends. The target is held helpless; the grab breaks when the caster takes `breakDamage`, or is stunned or knocked down.
    */
   readonly infection?: {
     readonly durationS: number;
@@ -1646,6 +1646,11 @@ export interface VortexDelivery {
   readonly collapseKnockbackMps: number;
   /** How far ahead of the caster it forms at most (metres). */
   readonly placeM: number;
+  /**
+   * Nocturne Cage (owner, 23/12/2026): a cage that never moves anyone. It hurts while they stand inside; crossing out costs `escapeDamage` once,
+   * and that cage cannot touch them again. Its collapse reaches only those still inside.
+   */
+  readonly cage?: { readonly escapeDamage: number };
 }
 
 /**

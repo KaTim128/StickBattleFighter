@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
  * training yard).
  */
 describe('arena order', () => {
-  const src = readFileSync('src/app/bootstrap.ts', 'utf8');
+  const src = readFileSync('src/data/arenas/menu-arenas.ts', 'utf8');
   it('lists the Colosseum first, then the Office, then the Tutorial Zone', () => {
     const block = src.slice(
       src.indexOf('const MENU_ARENAS'),

@@ -44,6 +44,8 @@ export class SettingsPanel {
       canChangeCharacter?: () => boolean;
       /** Open Zone (owner, 20/12/2026): pick a different opponent; shown only while `canChangeCharacter` is true. */
       changeOpponent?: () => void;
+      /** Offline fights: whether to offer the "No cooldowns" switch (the administrator only), asked each time the panel opens. */
+      canSwitchCooldowns?: () => boolean;
     } = {},
     /** Escape cancels an ability being aimed instead (owner, 12/11/2026); true when it did. */
     private readonly escapeTaken: () => boolean = () => false,
@@ -107,6 +109,7 @@ export class SettingsPanel {
           <button type="button" class="settings-name-save">Change name</button>
           <button type="button" class="settings-change-character" hidden>Change Character</button>
           <button type="button" class="settings-change-opponent" hidden>Change Opponent</button>
+          <button type="button" class="settings-no-cooldowns" role="switch" hidden>No Cooldowns: Off</button>
           <button type="button" class="settings-fighter-keys">Change Fighter Keybinds</button>
           <button type="button" class="settings-lobby" hidden>Back to Lobby</button>
           <button type="button" class="settings-creator" hidden>Back to Fighter Creator</button>
@@ -121,7 +124,19 @@ export class SettingsPanel {
     change.hidden = true;
     const changeOpp = this.root.querySelector<HTMLButtonElement>('.settings-change-opponent')!;
     changeOpp.hidden = true;
+    const free = this.root.querySelector<HTMLButtonElement>('.settings-no-cooldowns')!;
+    const showFree = (): void => {
+      const on = this.settings.current.noCooldowns;
+      free.setAttribute('aria-checked', String(on));
+      free.textContent = `No Cooldowns: ${on ? 'On' : 'Off'}`;
+    };
+    free.addEventListener('click', () => {
+      this.settings.update({ noCooldowns: !this.settings.current.noCooldowns });
+      showFree();
+    });
     this.refreshChange = (): void => {
+      free.hidden = !(actions.canSwitchCooldowns?.() ?? false);
+      showFree();
       const allowed = actions.canChangeCharacter?.() ?? true;
       change.hidden = !actions.changeCharacter || !allowed;
       changeOpp.hidden = !actions.changeOpponent || !allowed;

@@ -128,6 +128,9 @@ export type CombatState = 'free' | 'guarding' | 'dodging' | 'stunned' | 'knockdo
 /** How long the shrug that replaces a knockdown shows (Unshakable Stance), seconds. */
 export const SHRUG_S = 0.4;
 
+/** How long a released grip leaves its victim catching themselves, seconds. */
+const HOLD_RELEASE_S = 0.15;
+
 export class Combatant {
   hp: number;
   stamina: number;
@@ -458,6 +461,11 @@ export class Combatant {
   stun(seconds: number): void {
     this.guardUp = false;
     this.stunS = Math.max(this.stunS, seconds * (this.bossGuard?.stunTaken ?? this.stats.steady?.stunTaken ?? 1));
+  }
+
+  /** A grip let go: whatever was left of the helplessness it gave ends almost at once. */
+  endHold(): void {
+    this.stunS = Math.min(this.stunS, HOLD_RELEASE_S);
   }
 
   /** Striking a false Dr. Pulse (TD-381): a plain stun that does not add up, with any health cost straight off. */
