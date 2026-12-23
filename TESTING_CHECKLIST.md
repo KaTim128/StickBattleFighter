@@ -1287,3 +1287,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Each arena: images hop low furniture and bend round walls; a fake can still be walked up to and hit
 - [ ] Online, on two devices: same positions on both screens
 
+## Floor effects in the right place
+
+- [ ] Bison, ink bull, Geargrind sentries, bat swarm: shadow or ring lies under the thing itself
+

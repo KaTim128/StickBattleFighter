@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: floor shadows misplaced
+
+- Bug: effects drew screen positions on the floor layer, which takes map metres. Fixed in the bison, ink, creature, gear, magix and ability effects; regression test `bison-shadow.test.ts` (bison only).
+
 ## Batch 23/12/2026: illusion formation (TD-380, protocol 108)
 
 - Formation follows the fooled fighter, keeps 1.05 m clear, hops furniture, bends round walls. Browser-checked in the office arena only; other arenas and two-device online not checked.

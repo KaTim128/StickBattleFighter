@@ -95,21 +95,19 @@ export function drawPylons(
     const charge = v.laser === 'aim' ? v.laserK : v.laser === 'fire' ? 1 : 0;
     const glow =
       v.laser === 'fire' ? 1 : v.laser === 'aim' ? 0.2 + 0.8 * charge * charge : 0.15 + 0.06 * Math.sin(t * 2 + v.x);
-    const ground = iso(v.x, v.y, 0);
     // Light comes from the upper left: the shadow falls toward the lower right, longer for the tall tower.
-    const sh = iso(v.x + 0.7, v.y + 0.5, 0);
-    f.ellipse(sh.x, sh.y, 1.0 * (1 - fall * 0.6), 0.38 * (1 - fall * 0.6)).fill({
+    f.circle(v.x + 0.7, v.y + 0.5, 0.75 * (1 - fall * 0.6)).fill({
       color: 0x000000,
       alpha: 0.28 * (1 - fall),
     });
-    f.ellipse(ground.x, ground.y, 0.8, 0.3).fill({ color: 0x000000, alpha: 0.2 * (1 - fall) });
+    f.circle(v.x, v.y, 0.6).fill({ color: 0x000000, alpha: 0.2 * (1 - fall) });
     // Core light spilling onto the floor, growing with the charge.
     if (fall < 0.3) {
-      f.ellipse(ground.x, ground.y, 1.0 + 1.6 * glow, 0.42 + 0.7 * glow).fill({
+      f.circle(v.x, v.y, 0.75 + 1.2 * glow).fill({
         color: CORE_HOT,
         alpha: 0.05 + 0.13 * glow,
       });
-      f.ellipse(ground.x, ground.y, 0.6 + 0.8 * glow, 0.25 + 0.35 * glow).fill({
+      f.circle(v.x, v.y, 0.45 + 0.6 * glow).fill({
         color: 0xffd9a0,
         alpha: 0.06 + 0.1 * glow,
       });
@@ -372,10 +370,8 @@ function drawPylonLine(f: Graphics, g: Graphics, v: PylonView, t: number): void 
       const a = Math.max(0.4, s);
       const b = Math.min(len, s + 0.8);
       if (b <= a) continue;
-      const p = iso(v.x + ux * a, v.y + uy * a, 0.02);
-      const q = iso(v.x + ux * b, v.y + uy * b, 0.02);
-      f.moveTo(p.x, p.y)
-        .lineTo(q.x, q.y)
+      f.moveTo(v.x + ux * a, v.y + uy * a)
+        .lineTo(v.x + ux * b, v.y + uy * b)
         .stroke({ width: 0.05 + 0.05 * lk, color: 0xffb455, alpha: 0.6 + 0.4 * lk, cap: 'round' });
     }
     return;
@@ -500,10 +496,8 @@ export function drawSiegeCharge(f: Graphics, g: Graphics, c: SiegeCharge, t: num
     const a = Math.max(0, s);
     const b = Math.min(len, s + dash);
     if (b <= a) continue;
-    const p = iso(c.x + ux * a, c.y + uy * a, 0.02);
-    const q = iso(c.x + ux * b, c.y + uy * b, 0.02);
-    f.moveTo(p.x, p.y)
-      .lineTo(q.x, q.y)
+    f.moveTo(c.x + ux * a, c.y + uy * a)
+      .lineTo(c.x + ux * b, c.y + uy * b)
       .stroke({ width: 0.04 + 0.05 * c.k, color: 0xffb455, alpha: 0.25 + 0.55 * c.k, cap: 'round' });
   }
   // The muzzle swells with the charge.

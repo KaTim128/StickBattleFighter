@@ -101,6 +101,25 @@ function strip(g: Graphics, pts: readonly Point[], widths: readonly number[], co
   g.poly([...left, ...right.reverse()].flatMap((p) => [p.x, p.y])).fill({ color: colour, alpha });
 }
 
+/** An oval on the floor, in map metres, `halfLength` along the heading and `halfWidth` across it: points for the floor layer. */
+export function floorOval(
+  x: number,
+  y: number,
+  hx: number,
+  hy: number,
+  halfLength: number,
+  halfWidth: number,
+): number[] {
+  const points: number[] = [];
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const along = Math.cos(a) * halfLength;
+    const across = Math.sin(a) * halfWidth;
+    points.push(x + hx * along - hy * across, y + hy * along + hx * across);
+  }
+  return points;
+}
+
 export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
   const spec = b.spec;
   const Z = spec.scale ?? 1;
@@ -179,8 +198,8 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       g.circle(q.x, q.y, (0.2 + k * 0.5) * Z).fill({ color: 0xb59a6e, alpha: 0.4 * (1 - k) * alpha });
     }
   }
-  const sh = P(b.x, b.y, 0);
-  f.ellipse(sh.x, sh.y, 1.5 * Z, 0.55 * Z).fill({ color: 0x000000, alpha: 0.3 * alpha });
+  // Its shadow lies under it, stretched the way it faces (the floor layer is drawn in map metres, not screen places).
+  f.poly(floorOval(b.x, b.y, hx, hy, 1.5 * Z, 0.65 * Z)).fill({ color: 0x000000, alpha: 0.3 * alpha });
 
   // Everything solid is built from 3D ellipsoids, so it has the same volume from every side (owner, 22/12/2026: flat cross-sections vanished when seen edge-on).
   // The camera-facing silhouette of each is worked out from the projection itself.

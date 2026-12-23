@@ -43,7 +43,7 @@ function card(f: Graphics, g: Graphics, P: Project, c: Card): void {
     const tp = c.trail[i]!;
     const p = P(tp.x, tp.y, HEIGHT_M);
     const a = 0.55 * (1 - i / c.trail.length);
-    f.circle(p.x, p.y, 0.04 * (1 - i / 8)).fill({ color: c.heavy ? GOLD : VIOLET, alpha: a });
+    g.circle(p.x, p.y, 0.04 * (1 - i / 8)).fill({ color: c.heavy ? GOLD : VIOLET, alpha: a });
   }
 }
 
@@ -59,7 +59,7 @@ function thrown(f: Graphics, g: Graphics, P: Project, th: Thrown, t: number): vo
     const guard = P(th.x - ux * 0.2, th.y - uy * 0.2, HEIGHT_M);
     g.circle(guard.x, guard.y, 0.045).fill(GOLD);
     const glow = P(th.x, th.y, HEIGHT_M);
-    f.circle(glow.x, glow.y, 0.25).fill({ color: VIOLET, alpha: 0.25 });
+    g.circle(glow.x, glow.y, 0.25).fill({ color: VIOLET, alpha: 0.25 });
     return;
   }
   const z = th.landed ? 0.18 : HEIGHT_M + Math.sin(Math.min(1, th.ageS / 0.6) * Math.PI) * 0.8;
@@ -68,7 +68,7 @@ function thrown(f: Graphics, g: Graphics, P: Project, th: Thrown, t: number): vo
     const k = Math.min(1, th.burstS / BOMB_BURST_S);
     const r = th.spec.bomb.radiusM * (0.3 + 0.7 * k);
     const c = P(th.x, th.y, 0.1);
-    f.circle(c.x, c.y, r).fill({ color: 0xffd1ec, alpha: 0.4 * (1 - k) });
+    g.circle(c.x, c.y, r).fill({ color: 0xffd1ec, alpha: 0.4 * (1 - k) });
     g.circle(c.x, c.y, r).stroke({ width: 0.05, color: GOLD, alpha: 1 - k });
     return;
   }
@@ -76,7 +76,7 @@ function thrown(f: Graphics, g: Graphics, P: Project, th: Thrown, t: number): vo
   g.circle(p.x - 0.05, p.y - 0.06, 0.05).fill({ color: 0x6a6a78, alpha: 0.9 });
   const hurry = th.landed ? 1 - Math.max(0, th.fuseS) / th.spec.bomb.fuseS : 0;
   const blink = Math.sin(t * (12 + hurry * 30)) > 0 ? 1 : 0.3;
-  f.circle(p.x + 0.04, p.y - 0.22, 0.07 + 0.05 * blink).fill({ color: 0xff7a3a, alpha: 0.8 * blink });
+  g.circle(p.x + 0.04, p.y - 0.22, 0.07 + 0.05 * blink).fill({ color: 0xff7a3a, alpha: 0.8 * blink });
 }
 
 /** The dust of Mirror Act: grey-violet puffs swelling round him, with confetti thrown through them. */
@@ -93,7 +93,7 @@ function dust(f: Graphics, g: Graphics, P: Project, d: Dust, t: number): void {
   for (let i = 0; i < 14; i++) {
     const a = i * 2.4 + t * 2;
     const rr = 0.3 + k * 1.4;
-    f.circle(c.x + Math.cos(a) * rr, c.y + Math.sin(a) * rr * 0.7 - k * 0.4, 0.03).fill({
+    g.circle(c.x + Math.cos(a) * rr, c.y + Math.sin(a) * rr * 0.7 - k * 0.4, 0.03).fill({
       color: [RED, GOLD, VIOLET, 0x7ad7ff][i % 4]!,
       alpha: 0.9 * fade,
     });

@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-floor-shadows',
+    date: '23/12/2026',
+    title: 'Shadows under their owners',
+    items: [
+      'The Ancient Bison’s shadow now lies under the bison instead of somewhere else on the floor.',
+      'The same fault is fixed for the ink bull, the Geargrind sentries, the bat swarm’s ring and a few smoke and glow effects.',
+    ],
+  },
+  {
     id: '2026-12-23-illusion-formation',
     date: '23/12/2026',
     title: 'Dr. Pulse illusions keep their distance',

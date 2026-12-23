@@ -2848,7 +2848,7 @@ export class AbilityVfx {
     const w0 = P(-hx * 0.62, hy, 0.38);
     const w1 = P(-hx * 0.13, hy, 0.56);
     g.rect(w0.x, w1.y, w1.x - w0.x, w0.y - w1.y).fill({ color: live ? pal.bright : 0x6b4a3a, alpha: glow });
-    f.circle((w0.x + w1.x) / 2, (w0.y + w1.y) / 2, 0.4).fill({ color: pal.hot, alpha: 0.18 * glow });
+    g.circle((w0.x + w1.x) / 2, (w0.y + w1.y) / 2, 0.4).fill({ color: pal.hot, alpha: 0.18 * glow });
     // A cooling fan on the side face that spins while it runs.
     const fan = P(hx, 0, 0.42);
     g.ellipse(fan.x, fan.y, 0.14, 0.17).fill(0x0c0d10);
@@ -2867,7 +2867,7 @@ export class AbilityVfx {
       const puffs = en.k < 0.5 ? 4 : 2;
       for (let i = 0; i < puffs; i++) {
         const u = (t * 0.9 + i / puffs) % 1;
-        f.circle(stack.x + Math.sin(t * 3 + i) * 0.05 + u * 0.1, stack.y - 0.34 - u * 0.7, 0.05 + 0.1 * u).fill({
+        g.circle(stack.x + Math.sin(t * 3 + i) * 0.05 + u * 0.1, stack.y - 0.34 - u * 0.7, 0.05 + 0.1 * u).fill({
           color: en.k < 0.5 ? 0x3c3c42 : 0x777780,
           alpha: 0.5 * (1 - u),
         });
@@ -2975,15 +2975,15 @@ export class AbilityVfx {
     for (let i = 1; i <= 9; i++) {
       const back = i * 0.17;
       const q = P(-0.4 - back, Math.sin(t * 9 + i) * 0.03 * i);
-      f.circle(q.x, q.y, 0.07 + i * 0.03).fill({ color: i < 3 ? 0x8a8f9a : 0x555a64, alpha: 0.42 * (1 - i / 10) });
+      g.circle(q.x, q.y, 0.07 + i * 0.03).fill({ color: i < 3 ? 0x8a8f9a : 0x555a64, alpha: 0.42 * (1 - i / 10) });
     }
     // Flame: a wide hot glow, then orange, yellow and white-hot cores, longer and steadier as it speeds up.
     const len = (1.0 + 0.6 * speedK) * flick;
-    f.circle(P(-0.6, 0).x, P(-0.6, 0).y, 0.2).fill({ color: pal.hot, alpha: 0.14 });
-    poly(f, [P(-0.36, -R * 0.85), P(-0.36 - len, 0), P(-0.36, R * 0.85)], pal.deep, 0.75);
-    poly(f, [P(-0.36, -R * 0.7), P(-0.36 - len * 0.78, 0), P(-0.36, R * 0.7)], pal.hot, 0.9);
-    poly(f, [P(-0.36, -R * 0.5), P(-0.36 - len * 0.55, 0), P(-0.36, R * 0.5)], pal.bright, 0.95);
-    poly(f, [P(-0.36, -R * 0.25), P(-0.36 - len * 0.3, 0), P(-0.36, R * 0.25)], pal.core, 1);
+    g.circle(P(-0.6, 0).x, P(-0.6, 0).y, 0.2).fill({ color: pal.hot, alpha: 0.14 });
+    poly(g, [P(-0.36, -R * 0.85), P(-0.36 - len, 0), P(-0.36, R * 0.85)], pal.deep, 0.75);
+    poly(g, [P(-0.36, -R * 0.7), P(-0.36 - len * 0.78, 0), P(-0.36, R * 0.7)], pal.hot, 0.9);
+    poly(g, [P(-0.36, -R * 0.5), P(-0.36 - len * 0.55, 0), P(-0.36, R * 0.5)], pal.bright, 0.95);
+    poly(g, [P(-0.36, -R * 0.25), P(-0.36 - len * 0.3, 0), P(-0.36, R * 0.25)], pal.core, 1);
     // Rear fins (swept), behind the body so the cylinder overlaps their roots.
     for (const sd of [-1, 1]) {
       poly(g, [P(-0.1, sd * R), P(-0.38, sd * R * 2.5), P(-0.38, sd * R * 1.9), P(-0.3, sd * R)], 0x2f343d);
@@ -3060,7 +3060,7 @@ export class AbilityVfx {
       g.poly(flat(stub)).fill(0x2d3138);
       for (let i = 0; i < 3; i++) {
         const u = (t * 0.7 + i / 3) % 1;
-        f.circle(P(0.2 + u * 0.5, Math.sin(t * 4 + i) * 0.05).x, P(0.2 + u * 0.5, 0).y, 0.05 + 0.08 * u).fill({
+        g.circle(P(0.2 + u * 0.5, Math.sin(t * 4 + i) * 0.05).x, P(0.2 + u * 0.5, 0).y, 0.05 + 0.08 * u).fill({
           color: 0x3c3c42,
           alpha: 0.5 * (1 - u),
         });
@@ -3105,7 +3105,7 @@ export class AbilityVfx {
     const heat = 0.2 + 0.8 * ln.charge;
     g.ellipse(mouth.x, mouth.y, r * 0.8, r * 0.38).fill({ color: pal.hot, alpha: 0.35 + 0.55 * heat });
     g.ellipse(mouth.x, mouth.y, r * 0.4, r * 0.2).fill({ color: pal.core, alpha: 0.4 + 0.5 * heat });
-    f.circle(mouth.x, mouth.y, 0.14 + 0.12 * ln.charge).fill({ color: pal.bright, alpha: 0.16 + 0.22 * ln.charge });
+    g.circle(mouth.x, mouth.y, 0.14 + 0.12 * ln.charge).fill({ color: pal.bright, alpha: 0.16 + 0.22 * ln.charge });
     // Status light on the side: green while healthy, amber then red as it is worn down.
     const light = ln.k > 0.6 ? 0x6bd36b : ln.k > 0.3 ? 0xe8c24a : 0xe0503a;
     g.circle(P(0.05, r * 0.2).x, P(0.05, r * 0.2).y, 0.02).fill({ color: light, alpha: 0.6 + 0.4 * Math.sin(t * 6) });
@@ -3116,7 +3116,7 @@ export class AbilityVfx {
     });
     // Heat shimmer above the bore as it charges.
     if (ln.charge > 0.6)
-      f.circle(mouth.x + Math.sin(t * 20) * 0.02, mouth.y - 0.08 - ((t * 0.6) % 0.2), 0.04).fill({
+      g.circle(mouth.x + Math.sin(t * 20) * 0.02, mouth.y - 0.08 - ((t * 0.6) % 0.2), 0.04).fill({
         color: pal.bright,
         alpha: 0.35 * ln.charge,
       });

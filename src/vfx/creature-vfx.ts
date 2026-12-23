@@ -146,8 +146,7 @@ export function drawBatSwarm(
   radiusM: number,
 ): void {
   const seed = (((Math.sin(p.dir.x * 12.9898 + p.dir.y * 78.233) * 43758.5453) % 1) + 1) % 1;
-  const ground = iso(p.x, p.y, 0);
-  f.ellipse(ground.x, ground.y, radiusM, radiusM * ISO_T * 2)
+  f.circle(p.x, p.y, radiusM)
     .fill({ color: pal.deep, alpha: 0.22 })
     .stroke({ width: 0.04, color: pal.bright, alpha: 0.55 });
   const count = 22;

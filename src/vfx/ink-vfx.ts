@@ -12,7 +12,7 @@ import {
 } from '../abilities/ink-world';
 import { smoothPath } from '../rendering/ink-parts';
 import { ISO_T } from '../rendering/projection';
-import { drawBison } from './bison-vfx';
+import { drawBison, floorOval } from './bison-vfx';
 import { drawBatVortex } from './creature-vfx';
 
 type Point = { x: number; y: number };
@@ -407,13 +407,15 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
   if (poolA > 0.02) {
     const R = 2.6 * S * burstK;
     const ring: Point[] = [];
+    const pool: Point[] = []; // the same ring in map metres, for the floor layer
     for (let i = 0; i < 28; i++) {
       const a = (i / 28) * Math.PI * 2;
       const r = R * (0.72 + noise(i * 3.7) * 0.32) * (0.9 + 0.1 * Math.sin(t * 2 + i));
-      ring.push(P(b.home.x + Math.cos(a) * r, b.home.y + Math.sin(a) * r, 0.02));
+      pool.push({ x: b.home.x + Math.cos(a) * r, y: b.home.y + Math.sin(a) * r });
+      ring.push(P(pool[i]!.x, pool[i]!.y, 0.02));
     }
     const round = smoothPath([...ring, ring[0]!, ring[1]!], new Array(ring.length + 2).fill(0.1), 4).pts;
-    f.poly(round.flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: poolA * 0.35 });
+    f.poly(pool.flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: poolA * 0.35 });
     g.poly(round.flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: poolA * 0.8 });
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + noise(i) * 0.5;
@@ -443,8 +445,10 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
     }
   }
   // The shadow.
-  const sh = P(b.x, b.y, 0);
-  f.ellipse(sh.x, sh.y, 1.1 * S, 0.4 * S).fill({ color: BODY, alpha: 0.3 * alpha });
+  f.poly(floorOval(b.x, b.y, Math.cos(b.heading), Math.sin(b.heading), 1.1 * S, 0.5 * S)).fill({
+    color: BODY,
+    alpha: 0.3 * alpha,
+  });
 
   // Legs: a gallop cycle while charging, a scraping front hoof while it paws, still otherwise.
   const hips: ReadonlyArray<{ fw: number; side: number; front: boolean; offs: number }> = [
