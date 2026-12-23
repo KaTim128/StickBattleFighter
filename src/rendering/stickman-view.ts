@@ -5,6 +5,7 @@ import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
 import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
+import { drawBodyNet } from './body-net';
 import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
@@ -258,7 +259,7 @@ export class StickmanView {
   legTrap = 0;
   /** The leg trap is swamp vines (Rawa's Belit Akar) rather than crystal. */
   legTrapVines = false;
-  /** The leg trap is a hunter's rope net (Kahrok's Hunter's Net). */
+  /** The trap is a hunter's rope net (Kahrok's Hunter's Net), thrown over the whole body. */
   legTrapNet = false;
   /** Shard Blade's two transformed strikes: the crystal piercing punch (`finale`) and the crystal hammer slam (`hammer`), and how far through (0..1). */
   /** Ink Spear: how far the brush has grown into a spear (0..1). */
@@ -2903,7 +2904,7 @@ export class StickmanView {
     const g = this.status;
     const w = this.look.limbWidthM;
     if (this.legTrapNet) {
-      this.drawLegNet(s, form);
+      drawBodyNet(g, s, this.bones.headRadius, w, form);
       return;
     }
     if (this.legTrapVines) {
@@ -2997,35 +2998,6 @@ export class StickmanView {
   }
 
   /** A rope net wrapped round both legs: criss-crossing cords with a knot at each crossing. */
-  private drawLegNet(s: ReturnType<typeof solveSkeleton>, form: number): void {
-    const g = this.status;
-    const w = this.look.limbWidthM;
-    for (const leg of [s.legBack, s.legFront]) {
-      const knee = leg[1]!;
-      const foot = leg[2]!;
-      const dx = knee.x - foot.x;
-      const dy = knee.y - foot.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const ux = dx / len;
-      const uy = dy / len;
-      const nx = -uy;
-      const ny = ux;
-      const reach = len * 1.1 * form;
-      const half = w * 1.5;
-      const rows = 5;
-      for (let r = 0; r < rows; r++) {
-        const a = (r / rows) * reach;
-        const b = ((r + 1) / rows) * reach;
-        for (const sgn of [-1, 1]) {
-          g.moveTo(foot.x + ux * a + nx * half * sgn, foot.y + uy * a + ny * half * sgn)
-            .lineTo(foot.x + ux * b - nx * half * sgn, foot.y + uy * b - ny * half * sgn)
-            .stroke({ width: w * 0.3, color: 0x6b4a2a, alpha: 0.95 * form, cap: 'round' });
-        }
-        g.circle(foot.x + ux * b, foot.y + uy * b, w * 0.26).fill({ color: 0x3b2814, alpha: 0.95 * form });
-      }
-    }
-  }
-
   private drawLegVines(s: ReturnType<typeof solveSkeleton>, form: number): void {
     const g = this.status;
     const w = this.look.limbWidthM;

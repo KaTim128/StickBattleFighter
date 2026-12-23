@@ -8,7 +8,7 @@ import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
-/** Dr. Puncture stays on the move (owner, 22/12/2026): darting abilities, and an ultimate that sharpens his dodge and heavy attacks. */
+/** Dr. Puncture stays on the move (owner, 22/12/2026): darting abilities, and an ultimate that sharpens his dodge and his blows (set damage, owner 23/12/2026). */
 const STEP = 1 / 60;
 
 async function setup(gapM: number) {
@@ -71,28 +71,51 @@ describe('Dr. Puncture on the move', () => {
     t.scenes.clear();
   });
 
-  it('Adrenaline Point speeds the dodge and adds to heavy attacks for fifteen seconds', async () => {
-    const heavy = async (buffed: boolean) => {
-      const t = await setup(0.8);
-      if (buffed) t.scene.abilities!.buff('player', PUNCTURE_KIT.ult.delivery as never, 'adrenalinePoint');
-      const hp = t.foe.combatant.hp;
-      let notCrit = 0;
-      t.me.combo.pressHeavy({ airborne: false, falling: false, forward: false });
-      for (let i = 0; i < 90 && notCrit === 0; i++) {
-        t.run(STEP);
-        notCrit = hp - t.foe.combatant.hp;
-      }
-      const cooldown = t.me.combatant.dodgeCooldownTotalS;
-      t.run(16);
-      const after = t.me.combatant.dodgeCooldownTotalS;
-      t.scenes.clear();
-      return { dealt: notCrit, cooldown, after };
-    };
-    const plain = await heavy(false);
-    const rush = await heavy(true);
-    expect(rush.dealt / plain.dealt).toBeCloseTo(1.4, 1);
-    expect(plain.cooldown / rush.cooldown).toBeCloseTo(1.3, 5);
-    expect(rush.after).toBeCloseTo(plain.cooldown, 5);
+  /** What one blow takes off the dummy: a fresh fight each time, so the dice fall the same way. */
+  const blow = async (heavy: boolean, casts: number, waitS = 0) => {
+    const t = await setup(0.8);
+    for (let i = 0; i < casts; i++)
+      t.scene.abilities!.buff('player', PUNCTURE_KIT.ult.delivery as never, 'adrenalinePoint');
+    if (waitS) {
+      t.run(waitS);
+      t.me.faceToward(t.foe.x - t.me.x, t.foe.y - t.me.y);
+    }
+    const hp = t.foe.combatant.hp;
+    const state = { airborne: false, falling: false, forward: false };
+    if (heavy) t.me.combo.pressHeavy(state);
+    else t.me.combo.press(state);
+    let dealt = 0;
+    for (let i = 0; i < 90 && dealt === 0; i++) {
+      t.run(STEP);
+      dealt = hp - t.foe.combatant.hp;
+    }
+    t.scenes.clear();
+    return dealt;
+  };
+
+  it('under Adrenaline Point a heavy does 130 and a tap 40, in place of 60 and 14, never stacking', async () => {
+    const heavy = await blow(true, 0);
+    const tap = await blow(false, 0);
+    // Health comes off in whole points, so the scaled figures are compared to within one.
+    const near = (got: number, want: number) => expect(Math.abs(got - want)).toBeLessThanOrEqual(2);
+    near(await blow(true, 1), (heavy * 130) / 60);
+    near(await blow(false, 1), (tap * 40) / 14);
+    near(await blow(true, 3), (heavy * 130) / 60);
+  }, 60_000);
+
+  it('the ordinary damage is back once it runs out', async () => {
+    expect(await blow(true, 1, 16)).toBe(await blow(true, 0, 16));
+  }, 60_000);
+
+  it('Adrenaline Point speeds the dodge for fifteen seconds', async () => {
+    const t = await setup(2);
+    const plain = t.me.combatant.dodgeCooldownTotalS;
+    t.scene.abilities!.buff('player', PUNCTURE_KIT.ult.delivery as never, 'adrenalinePoint');
+    t.run(0.1);
+    expect(plain / t.me.combatant.dodgeCooldownTotalS).toBeCloseTo(1.3, 5);
+    t.run(16);
+    expect(t.me.combatant.dodgeCooldownTotalS).toBeCloseTo(plain, 5);
+    t.scenes.clear();
   }, 60_000);
 
   it('texts saved for how Nerve Pin used to work are not shown; a new one is', () => {

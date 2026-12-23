@@ -2725,3 +2725,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: the ability host's `bounds()` is now a `FloorShape` (box, plus the circle of a round arena). `arrive` is `{ edgeM, runM }`: the bison appears `edgeM` inside the floor, fading in, and runs in; a rampage that meets that margin wheels back toward the centre. The drawing fades the body's rock and dip out toward the ground so the hooves stay planted. Its leap over small furniture (owner, 22/12/2026) is kept.
 - Chain Cage: `cage-crowd.ts` (pure layout and poses; a blow that shakes the camera hard sets the crowd off), `cage-view.ts` (ring, crowd, boss room), `cage-surroundings.ts` (walls, floor, decks carried `REACH_M` past the framed hall so no screen shape shows an end). Scenery only: no collision, and the framing box is unchanged except for height (`CAGE_WALL_M`). Spectators share two shapes and move only by transforms.
 - Trade-off: the taller framing makes the ring a little smaller on a phone. Software-GL frame rate on an 805×360 emulation: Chain Cage 16, Tokyo Streets 20, Colosseum 8 (indicative only, not a device measurement).
+
+## TD-366: Ultimate hit damage, a whole-body net, and an immediate countdown fade (23/12/2026) — ACCEPTED
+
+- Context: owner, 23/12/2026.
+- Decision: a buff may set `heavyDamage` and `tapDamage` (Adrenaline Point: 130 and 40), replacing `heavyDamageFactor`. They are read where the blow is built, so they cannot stack and end with the buff; power, defence and criticals still apply as to any attack. The net is drawn by `body-net.ts` over the fighter's own skeleton, so it follows every pose. The warm-up circles start dissolving on the FIGHT call (`fightAtS`), not when combat unlocks; combat timing is unchanged. The deferred portrait render, which froze the page just as the fight began, now draws eight fighters per frame.
+- Trade-off: the menus' portraits finish in a few frames instead of one. Protocol 100.

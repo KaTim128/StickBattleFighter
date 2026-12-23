@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-net-damage-countdown',
+    date: '23/12/2026',
+    title: 'Net, Adrenaline Point and the fight start',
+    items: [
+      "Kahrok's net now drapes over the whole body of whoever it catches.",
+      'During Adrenaline Point, Dr. Puncture hits far harder with tap and heavy attacks.',
+      'The warm-up circles fade as soon as the countdown ends, with a smoother start to the fight.',
+    ],
+  },
+  {
     id: '2026-12-23-chain-cage-crowd',
     date: '23/12/2026',
     title: 'Chain Cage: fight night',

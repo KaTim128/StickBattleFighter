@@ -1223,8 +1223,10 @@ export interface BuffDelivery {
   readonly outgoingDamageFactor?: number;
   /** Dodges cover ground and come back this many times faster while it lasts (1.3 = 30% faster). */
   readonly dodgeFactor?: number;
-  /** Multiplies the damage of heavy attacks while it lasts. */
-  readonly heavyDamageFactor?: number;
+  /** While it lasts every heavy attack that lands does this damage, in place of the move's own. */
+  readonly heavyDamage?: number;
+  /** The same for every tap attack. */
+  readonly tapDamage?: number;
   /** Multiplies the damage of the caster's abilities while it lasts (Death's Dominion). */
   readonly abilityDamageFactor?: number;
   /**

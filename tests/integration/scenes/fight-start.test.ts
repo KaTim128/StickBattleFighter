@@ -182,11 +182,13 @@ describe('warming up during the countdown', () => {
     const active = () => (scene as unknown as { warmupFade: unknown }).warmupFade;
     expect(active()).toBeNull(); // still counting down: the circles are the live ones, not dissolving
     intents.setMove('t', { x: 1, y: 0 });
-    run(FIGHT_INTRO.combatAtS + 0.05); // the countdown ends and combat is on
-    expect(scene.introState).toBeNull();
-    expect(active()).not.toBeNull(); // the circles are dissolving...
-    run(WARMUP_FADE_S + 0.1);
-    expect(active()).toBeNull(); // ...and gone
+    const left = () => (active() as { leftS: number }).leftS;
+    run(FIGHT_INTRO.fightAtS - 0.2 + 0.05); // the count is over: FIGHT is called
+    expect(scene.introState?.phase).toBe('fight');
+    expect(left()).toBeLessThan(WARMUP_FADE_S); // the circles are dissolving at once, not after the hold...
+    run(FIGHT_INTRO.combatAtS - FIGHT_INTRO.fightAtS);
+    expect(scene.introState).toBeNull(); // ...combat starts when it always did...
+    expect(left()).toBe(0); // ...and they are gone by then
     expect(ring).toBeDefined();
     const x1 = p.x;
     run(1.5);

@@ -198,7 +198,7 @@ const adrenalinePoint: AbilityDef = {
   name: 'Adrenaline Point',
   label: 'RUSH',
   description:
-    'A needle into his own pressure point, without stopping: for {delivery.durationS|secs} his dodges are {delivery.dodgeFactor|up}% faster and come back that much sooner, and his heavy attacks hit {delivery.heavyDamageFactor|up}% harder.',
+    'A needle into his own pressure point, without stopping: for {delivery.durationS|secs} his dodges are {delivery.dodgeFactor|up}% faster and come back that much sooner, each tap attack that lands does {delivery.tapDamage} damage and each heavy attack {delivery.heavyDamage}.',
   icon: 'critical-intervention',
   slot: 'ult',
   staminaCost: 0,
@@ -216,7 +216,8 @@ const adrenalinePoint: AbilityDef = {
     speedFactor: 1,
     damageTakenFactor: 1,
     dodgeFactor: 1.3,
-    heavyDamageFactor: 1.4,
+    tapDamage: 40,
+    heavyDamage: 130,
   },
   vfx: 'critical-intervention',
   sfx: { cast: 'needle-draw', release: 'needle-rush', impact: 'intervention-hit' },

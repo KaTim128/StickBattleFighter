@@ -401,6 +401,8 @@ export const WARMUP_RADIUS_M = 2.2;
 export const WARMUP_GAP_M = 0.5;
 /** How long the circles take to dissolve once combat is on, seconds. */
 export const WARMUP_FADE_S = 0.45;
+/** The circles' slow pulse while the count runs. */
+const warmupGlow = (t: number): number => 0.55 + 0.25 * Math.sin(t * 5);
 export const FIGHT_INTRO = {
   threeAtS: COUNTDOWN_LEAD_S,
   twoAtS: COUNTDOWN_LEAD_S + COUNTDOWN_STEP_S,
@@ -578,7 +580,7 @@ export class FightArenaScene implements ArenaScene {
   private view: ArenaView | null = null;
   private overlay: Container | null = null;
   private warmupRing: Graphics | null = null;
-  /** The circles dissolving after the countdown (null when none is showing). */
+  /** The circles dissolving from the FIGHT call on (null until then; kept, spent, until the next countdown). */
   private warmupFade: { leftS: number; rings: { a: { x: number; y: number }; r: number }[] } | null = null;
   /** Validation reports for the fighters in this scene (shown when a character fell back). */
   readonly characters: { readonly player: LoadedCharacter; readonly opponent: LoadedCharacter };
@@ -995,6 +997,15 @@ export class FightArenaScene implements ArenaScene {
     }
   }
 
+  /** Start the circles dissolving, once; they stay gone until the next countdown. */
+  private releaseWarmupRings(): void {
+    if (this.warmupFade || this.match?.spectate) return;
+    this.warmupFade = {
+      leftS: WARMUP_FADE_S,
+      rings: [...this.warmupAnchor].map(([f, a]) => ({ a, r: this.warmupRadiusOf(f) })),
+    };
+  }
+
   /** The glowing outline of each human's warm-up radius, drawn on the floor while the countdown runs. */
   private drawWarmupRings(frameDtS: number): void {
     if (!this.view) return;
@@ -1008,19 +1019,16 @@ export class FightArenaScene implements ArenaScene {
     // Each circle: [centre, radius, brightness, pulse].
     const rings: { a: { x: number; y: number }; r: number; k: number }[] = [];
     let glow = 1;
-    if (this.intro && !this.match?.spectate) {
-      glow = 0.55 + 0.25 * Math.sin(this.intro.t * 5);
+    const fade = this.warmupFade;
+    if (fade) {
+      // Dissolving: from the brightness it had, the light drops away at once and each circle swells a little as it lets go.
+      fade.leftS = Math.max(0, fade.leftS - frameDtS);
+      const t = 1 - fade.leftS / WARMUP_FADE_S;
+      glow = warmupGlow(FIGHT_INTRO.fightAtS);
+      if (t < 1) for (const q of fade.rings) rings.push({ a: q.a, r: q.r * (1 + 0.25 * t), k: (1 - t) * (1 - t) });
+    } else if (this.intro && !this.match?.spectate) {
+      glow = warmupGlow(this.intro.t);
       for (const [f, a] of this.warmupAnchor) rings.push({ a, r: this.warmupRadiusOf(f), k: 1 });
-    } else if (this.warmupFade) {
-      // Dissolving: the light fades and each circle swells a little as it lets go.
-      const fade = this.warmupFade;
-      fade.leftS -= frameDtS;
-      if (fade.leftS <= 0) this.warmupFade = null;
-      else {
-        const t = 1 - fade.leftS / WARMUP_FADE_S;
-        glow = 0.8;
-        for (const q of fade.rings) rings.push({ a: q.a, r: q.r * (1 + 0.25 * t), k: (1 - t) * (1 - t) });
-      }
     }
     for (const { a, r, k } of rings) {
       const ring = () => {
@@ -2083,14 +2091,11 @@ export class FightArenaScene implements ArenaScene {
       this.dropPlayerInputs();
       for (const f of this.fighters) this.stepFighter(f, stepS, this.warmupMove(f), false);
       this.holdWarmupRadius();
+      // The circles start to go the moment the count is over, on the FIGHT call (owner, 23/12/2026), not after the hold that follows it.
+      if (this.intro.t >= FIGHT_INTRO.fightAtS) this.releaseWarmupRings();
+      else this.warmupFade = null;
       if (this.intro.t >= FIGHT_INTRO.combatAtS) {
         this.intro = null;
-        // The circles drop away with a short fade as the restrictions end (see drawWarmupRings).
-        if (!this.match?.spectate)
-          this.warmupFade = {
-            leftS: WARMUP_FADE_S,
-            rings: [...this.warmupAnchor].map(([f, a]) => ({ a, r: this.warmupRadiusOf(f) })),
-          };
         this.warmupAnchor.clear();
         // Nothing pressed during the hold is saved up for the first frame of the fight.
         this.dropPlayerInputs();
@@ -4594,7 +4599,6 @@ export class FightArenaScene implements ArenaScene {
       {
         baseDamage:
           s.damage *
-          (s.heavy && s.melee ? (attacker.buff?.heavyDamageFactor ?? 1) : 1) *
           markFactor *
           (this.match && !this.teams ? this.overtimeFactor() : 1) *
           (attacker.buff?.outgoingDamageFactor ?? 1),
@@ -5121,8 +5125,10 @@ export class FightArenaScene implements ArenaScene {
       const kl = Math.hypot(kx, ky) || 1;
       // A frenzy buff (Hunting Frenzy, owner 12/11/2026) sharpens the knife.
       const frenzy = attacker.buff;
+      // A buff may set what a tap or heavy attack does outright: read fresh for each blow, so it cannot stack and ends with the buff.
+      const set = a.heavy ? frenzy?.heavyDamage : frenzy?.tapDamage;
       const strike = {
-        damage: a.damage * finalMeleeDamageFactor(frenzy, berserkOf(attacker)),
+        damage: (set ?? a.damage) * finalMeleeDamageFactor(frenzy, berserkOf(attacker)),
         heavy: a.heavy,
         knockbackMps: a.knockbackSpeedMps,
         melee: true,

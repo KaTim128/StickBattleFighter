@@ -2375,6 +2375,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     scene.startIntro();
   // Portraits are the fighters themselves, drawn by the game's own renderer (owner, 12/11/2026).
   // All in one GPU read-back, once the page is idle, so the first moments of a fight never stall.
+  const PORTRAIT_SLICE = 8;
   const drawPortraits = async (): Promise<void> => {
     try {
       const fighters = adminFighters(); // every card in the Admin Panel needs its portrait
@@ -2382,7 +2383,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (scene instanceof FightArenaScene)
         defs.push(scene.playerFighter.def, scene.dummyFighter.def, ...scene.squad.map((m) => m.def));
       performance.mark('portraits-start');
-      const urls = await renderPortraits(app, defs);
+      // A few at a time with a frame between: every card at once froze the page just as the fight began (owner, 23/12/2026).
+      const urls: string[] = [];
+      for (let i = 0; i < defs.length; i += PORTRAIT_SLICE) {
+        if (i > 0) await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+        urls.push(...(await renderPortraits(app, defs.slice(i, i + PORTRAIT_SLICE))));
+      }
       performance.mark('portraits-end');
       debug.timings.portraitsMs = performance.measure('portraits', 'portraits-start', 'portraits-end').duration;
       fighters.forEach((f, i) => {
@@ -2495,7 +2501,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     }
   };
   setTimeout(() => void drawFightPortraits(), 0);
-  // Held back until the countdown is over: this is the biggest single stall the page makes (every fighter read back from the GPU).
+  // Held back until the countdown is over: this is the page's heaviest drawing (every fighter read back from the GPU).
   if (typeof requestIdleCallback === 'function')
     requestIdleCallback(() => whenCountdownOver(() => void drawPortraits()), { timeout: 1500 });
   else setTimeout(() => whenCountdownOver(() => void drawPortraits()), 300);
