@@ -7,7 +7,7 @@ import type {
   VortexDelivery,
 } from './ability-def';
 import type { AbilityHost, AbilityTarget } from './ability-world';
-import { beastEntry } from './beast-arrival';
+import { beastEntry, floorCentre, onFloor } from './beast-arrival';
 
 type Vec2 = { x: number; y: number };
 
@@ -28,10 +28,10 @@ const ROUTE_TURN = 3;
 const ROUTE_PACE = 0.6;
 const LEAP_PROBES_M = [0, -0.55, 0.55] as const;
 const BULL_MARGIN_M = 1.0;
+/** How long an arriving beast takes to fade into view. */
+const ARRIVE_FADE_S = 0.45;
 /** After its horns land the bull holds as a bursting splash of ink this long. */
 export const BULL_BURST_S = 0.55;
-/** Half the length of an arriving beast, metres: it is unseen while wholly outside the edge and solid once wholly inside. */
-const ARRIVE_HALF_BODY_M = 1.6;
 /** How long the ink trail behind the bull is, metres. */
 export const BULL_TRAIL_M = 5;
 /** A bitten target's wrap and a missed bite both leave the serpent this long before it may bite again. */
@@ -94,9 +94,9 @@ export interface Bull {
   /** The waypoint it is making for round something it cannot leap (null: straight at its target), and how old that answer is. */
   route: Vec2 | null;
   routeAgeS: number;
-  /** Where it rose from (or, for one that arrived from beyond the map, where it stopped inside the edge). */
+  /** Where it rose from, or where an arriving one stopped. */
   readonly home: Vec2;
-  /** Galloping in from beyond the map (`BullDelivery.arrive`): the way in; null for one that rose where it stands. */
+  /** Galloping in from the floor's edge (`BullDelivery.arrive`): the way in; null for one that rose where it stands. */
   readonly arrive: Vec2 | null;
   /** 0..1 how much of it has crossed into the map: it is drawn that faded until it is all inside. */
   shown: number;
@@ -235,15 +235,10 @@ export class InkWorld {
         const size = host.bounds?.();
         const entry =
           d.arrive && size
-            ? beastEntry(at, size, d.arrive.insideM, (from, to) => host.blocked(from, to) !== null)
+            ? beastEntry(at, size, d.arrive.edgeM, d.arrive.runM, (from, to) => host.blocked(from, to) !== null)
             : null;
         const home = entry?.to ?? { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
-        const from = entry
-          ? {
-              x: home.x - entry.inward.x * (d.arrive!.insideM + d.arrive!.outsideM),
-              y: home.y - entry.inward.y * (d.arrive!.insideM + d.arrive!.outsideM),
-            }
-          : home;
+        const from = entry?.from ?? home;
         const foe = this.nearestEnemy(casterId, home, 30, host);
         this.bulls.push({
           id: `ink-bull-${++this.creatureSeq}`,
@@ -661,17 +656,16 @@ export class InkWorld {
     }
   }
 
-  /** The run in from beyond the edge, easing off to a stop inside it; harmless until the charge proper. */
+  /** The run in from the floor's edge, easing off to a stop; harmless until the charge proper. */
   private gallopIn(b: Bull, dtS: number): void {
-    const { outsideM, insideM } = b.spec.arrive!;
-    const way = outsideM + insideM;
+    const { runM } = b.spec.arrive!;
     const k = Math.min(1, b.phaseS / b.spec.formS);
-    const depth = -outsideM + way * k * (2 - k);
-    b.x = b.home.x + b.arrive!.x * (depth - insideM);
-    b.y = b.home.y + b.arrive!.y * (depth - insideM);
-    b.speed = (2 * way * (1 - k)) / b.spec.formS;
+    const gone = runM * k * (2 - k);
+    b.x = b.home.x + b.arrive!.x * (gone - runM);
+    b.y = b.home.y + b.arrive!.y * (gone - runM);
+    b.speed = (2 * runM * (1 - k)) / b.spec.formS;
     b.gait += b.speed * dtS * 2.2;
-    b.shown = Math.max(0, Math.min(1, (depth + ARRIVE_HALF_BODY_M) / (2 * ARRIVE_HALF_BODY_M)));
+    b.shown = Math.min(1, b.phaseS / ARRIVE_FADE_S);
     b.trail.unshift({ x: b.x, y: b.y });
     b.trail.length = Math.min(b.trail.length, 24);
   }
@@ -808,17 +802,22 @@ export class InkWorld {
     if (b.speed <= 0) return true;
     const from = { x: b.x, y: b.y };
     const to = { x: b.x + Math.cos(b.heading) * b.speed * dtS, y: b.y + Math.sin(b.heading) * b.speed * dtS };
-    const bounds = host.bounds?.();
-    const out =
-      bounds !== undefined &&
-      (to.x < BULL_MARGIN_M ||
-        to.y < BULL_MARGIN_M ||
-        to.x > bounds.w - BULL_MARGIN_M ||
-        to.y > bounds.h - BULL_MARGIN_M);
+    const floor = host.bounds?.();
+    const out = floor !== undefined && !onFloor(floor, to, b.spec.arrive?.edgeM ?? BULL_MARGIN_M);
+    if (out && b.spec.rampage) {
+      // At the boundary it wheels back onto the floor: it never climbs the wall or runs off the edge.
+      const centre = floorCentre(floor);
+      b.leapM = 0;
+      b.speed *= 0.5;
+      b.heading = Math.atan2(centre.y - b.y, centre.x - b.x);
+      b.routeAgeS = 0;
+      b.route = null;
+      return true;
+    }
     const leap = b.spec.leap;
     if (leap && b.leapM <= 0 && this.hurdleAhead(b, host)) b.leapM = leap.lengthM;
     const hit = b.leapM > 0 ? (host.blockedLeaping ?? host.blocked).call(host, from, to) : host.blocked(from, to);
-    if ((out || hit !== null) && b.spec.rampage) {
+    if (hit !== null && b.spec.rampage) {
       b.leapM = 0;
       // A rampaging bull shoulders off the obstacle: it loses pace, swings away from it and charges on.
       b.speed *= 0.35;

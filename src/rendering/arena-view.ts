@@ -37,7 +37,7 @@ export interface ArenaView {
   /** How tall each occluder's wall is, metres (the reach it can hide someone over). */
   readonly occluderHeights: readonly number[];
   /** Moves what animates on its own (Tokyo Streets' rain, ripples and flickering signs) by the real frame time; absent for arenas with nothing moving. */
-  readonly update?: (dtS: number) => void;
+  readonly update?: (dtS: number, shake?: number) => void;
   destroy(): void;
 }
 
@@ -691,10 +691,13 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
           },
         }
       : {}),
+    // The Chain Cage's crowd.
+    ...(cage ? { update: cage.update } : {}),
     destroy() {
       for (const d of doors.values()) d.destroy();
       actors.destroy();
       world.destroy({ children: true });
+      cage?.destroy();
     },
   };
 }

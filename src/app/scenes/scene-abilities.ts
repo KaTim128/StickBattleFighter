@@ -19,6 +19,7 @@ import {
   AbilityWorld,
   type Vec2,
 } from '../../abilities/ability-world';
+import type { FloorShape } from '../../abilities/beast-arrival';
 import { berserkOf } from '../../abilities/berserk';
 import type { FallFacing } from '../../combat/combatant';
 import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
@@ -975,9 +976,9 @@ export class SceneAbilities implements AbilityHost {
   }
 
   /** The arena floor's size (set by the scene). */
-  boundsSource: () => { w: number; h: number } = () => ({ w: Number.POSITIVE_INFINITY, h: Number.POSITIVE_INFINITY });
+  boundsSource: () => FloorShape = () => ({ w: Number.POSITIVE_INFINITY, h: Number.POSITIVE_INFINITY });
 
-  bounds(): { w: number; h: number } {
+  bounds(): FloorShape {
     return this.boundsSource();
   }
 

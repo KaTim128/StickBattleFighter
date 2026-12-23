@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Ancient Bison floor position and the Chain Cage venue (TD-365)
+- Done: see TD-365.
+- Checked: screenshots of the Chain Cage at 1280×720, 805×360, 1600×640 and 390×844; the bison in the Chain Cage (desktop and phone) and the Colosseum (desktop). Frame rate measured in software GL only.
+- Not checked: the crowd and the bison in motion by eye, 2v2 and 4v4, a real phone, two devices online.
+
 ## Batch 22/12/2026: Dr. Puncture agility and the net (TD-364)
 - Done: see TD-364. Owner's Public Save 48c7294 merged.
 - Open: the owner also described a "Nerve Strike" (sidestep, then the target may strike itself); not built until they say which ability it replaces.

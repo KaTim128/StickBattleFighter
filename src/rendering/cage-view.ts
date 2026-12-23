@@ -1,16 +1,33 @@
 /**
- * The Chain Cage's look (owner, 22/12/2026): a dim underground concrete hall with pipes and lamps, a worn floor lit in the middle, a chain-link fence
- * with posts, reinforced corners and a gate on all four sides, and stickman spectators behind it. Built once from plain shapes: nothing moves, nothing
- * collides, nothing is allocated per frame.
+ * The Chain Cage's look (owner, 22 and 23/12/2026): an underground fight club. A two-storey concrete and steel hall with chains, pipes and lamps, an
+ * upper floor, the boss's private room above the ring, a crowd that cheers (`cage-crowd.ts`), a worn floor lit in the middle, and a chain-link fence
+ * with posts, reinforced corners and a gate on all four sides. All of it is scenery: nothing collides. Built once from plain shapes; only the crowd
+ * moves, by their transforms, and nothing is allocated per frame.
  */
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, GraphicsContext } from 'pixi.js';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
+import {
+  BOSS_ROOM,
+  CAGE_MARGIN_M,
+  type CrowdPose,
+  crowdPose,
+  crowdSpots,
+  GALLERY_Z_M,
+  nextHype,
+  outerSpots,
+  type Spot,
+  scatter,
+} from './cage-crowd';
+import { chain, type P3, quad, seg } from './cage-draw';
+import { drawDecks, drawHall, drawOuterFloor, drawRails } from './cage-surroundings';
 import { iso } from './projection';
+
+export { CAGE_MARGIN_M };
 
 /** The fence's height, metres. */
 export const CAGE_HEIGHT_M = 2.6;
-/** How far beyond the fence the hall's floor and the spectators reach: the camera frames this much. */
-export const CAGE_MARGIN_M = 2.8;
+/** The hall's far walls, metres: the camera frames this high. */
+export const CAGE_WALL_M = 6.6;
 /** The mesh is kept open (diamonds this wide) so it never turns into a solid or flickering sheet at small sizes. */
 const MESH_M = 0.75;
 /** The two near sides are far fainter than the far ones, so the fence never hides the fight. */
@@ -76,114 +93,218 @@ function gate(g: Graphics, size: number): void {
   line(g, at, x1 - 0.35, 1.0, x1 - 0.15, 1.0).stroke({ width: 0.1, color: 0xd8d4c4, cap: 'round' });
 }
 
-/** One spectator standing at a floor spot; `pose` picks the arms and the height. */
-function spectator(g: Graphics, x: number, y: number, pose: number, alpha: number): void {
-  const foot = iso(x, y, 0);
-  const tall = 1.35 + (pose % 3) * 0.13;
-  const colour = [0x8d8894, 0x6f7786, 0x7d6f6a, 0x66707a][pose % 4]!;
-  const p = (dx: number, z: number) => ({ x: foot.x + dx, y: foot.y - z });
-  const path = (...points: { x: number; y: number }[]) => {
-    g.moveTo(points[0]!.x, points[0]!.y);
-    for (const q of points.slice(1)) g.lineTo(q.x, q.y);
-    g.stroke({ width: 0.11, color: colour, alpha, cap: 'round', join: 'round' });
-  };
-  const hip = tall * 0.45;
-  const shoulder = tall * 0.78;
-  path(p(-0.17, 0), p(0, hip), p(0.17, 0));
-  path(p(0, hip), p(0, shoulder));
-  const arms = pose % 5;
-  if (arms === 0)
-    path(p(-0.3, tall + 0.2), p(-0.2, shoulder), p(0, shoulder - 0.05), p(0.2, shoulder), p(0.3, tall + 0.2));
-  else if (arms === 1) path(p(-0.22, hip), p(0, shoulder), p(0.28, shoulder + 0.05), p(0.3, tall + 0.18));
-  else if (arms === 2) path(p(-0.24, shoulder - 0.18), p(0, shoulder - 0.3), p(0.24, shoulder - 0.18));
-  else path(p(-0.26, hip + 0.05), p(0, shoulder), p(0.26, hip + 0.05));
-  const head = p(0, tall);
-  g.circle(head.x, head.y, 0.17).fill({ color: colour, alpha });
+/** The boss's private room, high in the upper right: a steel box braced off the wall, red-lit behind a long window. */
+function bossRoom(g: Graphics): void {
+  const o = CAGE_MARGIN_M;
+  const { fromM: a, toM: b, edgeM, topM: top } = BOSS_ROOM;
+  const f = -edgeM;
+  const z = GALLERY_Z_M;
+  const face = (u0: number, z0: number, u1: number, z1: number): number[] =>
+    quad([
+      [u0, f, z0],
+      [u1, f, z0],
+      [u1, f, z1],
+      [u0, f, z1],
+    ]);
+  // Heavy braces back to the wall, so it is plainly held up.
+  for (const u of [a + 0.3, (a + b) / 2, b - 0.3]) {
+    seg(g, [u, -o, z - 1.6], [u, f - 0.15, z - 0.35], 0.22, 0x45474e);
+    seg(g, [u, -o, z - 0.35], [u, f - 0.15, z - 0.35], 0.22, 0x45474e);
+  }
+  // Floor slab, side, roof and the front wall.
+  g.poly(face(a, z - 0.4, b, z)).fill(0x4d4a50);
+  g.poly(
+    quad([
+      [a, -o, z - 0.4],
+      [a, f, z - 0.4],
+      [a, f, top],
+      [a, -o, top],
+    ]),
+  ).fill(0x17151a);
+  g.poly(
+    quad([
+      [a, -o, top],
+      [b, -o, top],
+      [b, f, top],
+      [a, f, top],
+    ]),
+  ).fill(0x3f4047);
+  g.poly(face(a, z, b, top)).fill(0x222026);
+  // The window: dark, with a low red glow.
+  const w0 = a + 0.45;
+  const w1 = b - 0.45;
+  const sill = z + 0.55;
+  const head = top - 0.55;
+  g.poly(face(w0, sill, w1, head)).fill(0x3a0c0e);
+  g.poly(face(w0, sill, w1, sill + 1.5)).fill({ color: 0xc2271f, alpha: 0.3 });
+  g.poly(face(w0, sill, w1, sill + 0.8)).fill({ color: 0xf0452a, alpha: 0.3 });
+  // Inside: the boss in a high-backed chair with a lit cigar, a guard at either shoulder with folded arms.
+  const mid = (w0 + w1) / 2;
+  const at = (u: number, h: number) => iso(u, f, h);
+  g.poly(face(mid - 0.55, sill, mid + 0.55, sill + 1.45)).fill(0x3b0f12);
+  for (const [u, tall, wide] of [
+    [mid - 1.55, 1.55, 0.3],
+    [mid + 1.55, 1.55, 0.3],
+    [mid, 1.2, 0.42],
+  ] as const) {
+    const base = at(u, sill);
+    const neck = at(u, sill + tall - 0.3);
+    g.poly([
+      base.x - wide,
+      base.y,
+      base.x + wide,
+      base.y,
+      neck.x + wide * 1.15,
+      neck.y,
+      neck.x - wide * 1.15,
+      neck.y,
+    ]).fill(0x050405);
+    const skull = at(u, sill + tall);
+    g.circle(skull.x, skull.y, 0.24).fill(0x050405);
+    // Eyes catching the light.
+    for (const dx of [-0.08, 0.08]) g.circle(skull.x + dx, skull.y - 0.02, 0.032).fill(0xff5a3c);
+  }
+  const cigar = at(mid + 0.4, sill + 0.75);
+  g.circle(cigar.x, cigar.y, 0.05).fill(0xffb45e);
+  g.circle(cigar.x, cigar.y, 0.16).fill({ color: 0xff8a3c, alpha: 0.25 });
+  // Window frame and bars.
+  for (let u = w0; u <= w1 + 0.01; u += (w1 - w0) / 4) seg(g, [u, f, sill], [u, f, head], 0.08, 0x5b5e66);
+  for (const h of [sill, head]) seg(g, [w0, f, h], [w1, f, h], 0.14, 0x6d7078);
+  // Hazard stripes under the floor, a rusted trim round the top, a vent and two red lamps.
+  for (let u = a; u < b - 0.3; u += 0.6)
+    g.poly(
+      quad([
+        [u, f, z - 0.38],
+        [u + 0.3, f, z - 0.38],
+        [u + 0.5, f, z - 0.02],
+        [u + 0.2, f, z - 0.02],
+      ]),
+    ).fill(0xc9962c);
+  seg(g, [a, f, top], [b, f, top], 0.2, 0x7a4a2c);
+  for (let k = 0; k < 4; k++)
+    seg(g, [a + 0.5 + k * 0.22, f, top - 0.42], [a + 0.5 + k * 0.22, f, top - 0.14], 0.08, 0x55575e);
+  for (const u of [a + 0.2, b - 0.2]) {
+    const lamp = at(u, head);
+    g.circle(lamp.x, lamp.y, 0.5).fill({ color: 0xff3b2a, alpha: 0.12 });
+    g.circle(lamp.x, lamp.y, 0.11).fill(0xff5a3c);
+  }
+}
+
+/** Shared shapes for the whole crowd (tinted per person): a body standing on (0, 0), and one arm hanging from its shoulder. */
+function crowdShapes(): { body: GraphicsContext; arm: GraphicsContext } {
+  const pen = { width: 0.12, color: 0xffffff, cap: 'round', join: 'round' } as const;
+  const body = new GraphicsContext()
+    .moveTo(-0.17, 0)
+    .lineTo(0, -0.62)
+    .lineTo(0.17, 0)
+    .stroke(pen)
+    .moveTo(0, -0.62)
+    .lineTo(0, -1.14)
+    .stroke({ ...pen, width: 0.17 })
+    .circle(0, -1.39, 0.18)
+    .fill(0xffffff);
+  const arm = new GraphicsContext()
+    .moveTo(0, 0)
+    .lineTo(0.13, 0.25)
+    .lineTo(0.14, 0.52)
+    .stroke({ ...pen, width: 0.1 });
+  return { body, arm };
+}
+
+const CROWD_COLOURS = [0x827d8b, 0x687183, 0x7a6862, 0x5d6b74, 0x75604e, 0x6a596e] as const;
+
+interface Spectator {
+  readonly seed: number;
+  readonly root: Container;
+  readonly left: Graphics;
+  readonly right: Graphics;
+  readonly footY: number;
+}
+
+function spectator(spot: Spot, shapes: { body: GraphicsContext; arm: GraphicsContext }): Spectator {
+  const foot = iso(spot.x, spot.y, spot.z);
+  const root = new Container();
+  root.label = `spectator-${spot.stand}`;
+  const body = new Graphics(shapes.body);
+  const left = new Graphics(shapes.arm);
+  const right = new Graphics(shapes.arm);
+  left.position.set(-0.03, -1.1);
+  right.position.set(0.03, -1.1);
+  left.scale.x = -1;
+  root.addChild(body, left, right);
+  root.position.set(foot.x, foot.y);
+  root.scale.set(0.92 + scatter(spot.seed + 41) * 0.22);
+  const tint = CROWD_COLOURS[Math.floor(scatter(spot.seed + 43) * CROWD_COLOURS.length)]!;
+  body.tint = left.tint = right.tint = tint;
+  root.alpha = { back: 0.85, gallery: 0.9, catwalk: 0.6, near: 0.42 }[spot.stand];
+  return { seed: spot.seed, root, left, right, footY: foot.y };
 }
 
 export interface CageView {
-  /** The hall, its far spectators and the far sides: behind everything that stands in the ring. */
+  /** The hall, the upper floor, the boss room, the far crowd and the far sides: behind everything that stands in the ring. */
   readonly back: Container;
   /** Stains and the centre light, in floor metres. */
   readonly floor: Container;
   /** The near sides and their spectators: over the fighters, and faint. */
   readonly front: Container;
+  /** Moves the crowd; `shake` is how hard the camera is shaking from what just happened in the ring. */
+  update(dtS: number, shake?: number): void;
+  /** Frees the crowd's shared shapes (after the world has been destroyed). */
+  destroy(): void;
 }
 
 export function buildCage(arena: ArenaLayout): CageView {
   const size = arena.widthM;
-  const out = CAGE_MARGIN_M;
+  const shapes = crowdShapes();
+  const spots = [...crowdSpots(size), ...outerSpots(size)];
+  const people: Spectator[] = [];
+  /** One stand's people, those further from the viewer first. */
+  const seat = (stand: Spot['stand']): Container => {
+    const group = new Container();
+    group.label = `cage-crowd-${stand}`;
+    for (const spot of spots.filter((s) => s.stand === stand).sort((a, b) => a.x + a.y - (b.x + b.y))) {
+      const one = spectator(spot, shapes);
+      people.push(one);
+      group.addChild(one.root);
+    }
+    return group;
+  };
+  const drawn = (draw: (g: Graphics) => void): Graphics => {
+    const g = new Graphics();
+    draw(g);
+    return g;
+  };
 
   const back = new Container();
   back.label = 'cage-back';
-  const hall = new Graphics();
-  const quad = (points: readonly (readonly [number, number, number])[]) =>
-    points.flatMap(([x, y, z]) => {
-      const q = iso(x, y, z);
-      return [q.x, q.y];
-    });
-  // The hall floor round the cage, then its two far walls with pipes and lamps.
-  hall
-    .poly(
-      quad([
-        [-out, -out, 0],
-        [size + out, -out, 0],
-        [size + out, size + out, 0],
-        [-out, size + out, 0],
-      ]),
-    )
-    .fill(0x1b191c);
-  hall
-    .poly(
-      quad([
-        [-out, -out, 0],
-        [size + out, -out, 0],
-        [size + out, -out, 4],
-        [-out, -out, 4],
-      ]),
-    )
-    .fill(0x262329);
-  hall
-    .poly(
-      quad([
-        [-out, -out, 0],
-        [-out, size + out, 0],
-        [-out, size + out, 4],
-        [-out, -out, 4],
-      ]),
-    )
-    .fill(0x1f1d22);
-  for (const [z, colour] of [
-    [3.5, 0x57453a],
-    [3.1, 0x3d4a4e],
-  ] as const) {
-    const a = iso(-out, size + out, z);
-    const b = iso(-out, -out, z);
-    const c = iso(size + out, -out, z);
-    hall.moveTo(a.x, a.y).lineTo(b.x, b.y).lineTo(c.x, c.y).stroke({ width: 0.16, color: colour });
-  }
-  for (let u = 2; u < size; u += 4.6) {
-    for (const lamp of [iso(u, -out, 2.5), iso(-out, u, 2.5)]) {
-      hall.circle(lamp.x, lamp.y, 0.55).fill({ color: 0xffb45e, alpha: 0.1 });
-      hall.circle(lamp.x, lamp.y, 0.14).fill({ color: 0xffd9a0, alpha: 0.9 });
-    }
-  }
-  back.addChild(hall);
-
-  const crowd = new Graphics();
-  // Two loose rows behind each far side, uneven on purpose.
-  for (let i = 0; i < 18; i++) {
-    const u = 0.6 + i * ((size - 1.2) / 17) + ((i * 7) % 5) * 0.08;
-    const depth = i % 2 === 0 ? 1.1 : 2.2;
-    spectator(crowd, u, -depth, i, 0.75);
-    spectator(crowd, -depth, u, i + 3, 0.7);
-  }
-  back.addChild(crowd);
-  const far = new Graphics();
-  fence(far, [0, 0], [size, 0], false);
-  fence(far, [0, 0], [0, size], false);
-  gate(far, size);
-  back.addChild(far);
+  back.addChild(
+    drawn((g) => {
+      drawHall(g, size);
+      drawOuterFloor(g, size);
+      drawDecks(g, size);
+      // Chains from the roof, clear of the people.
+      for (const [x, y, long] of [
+        [3.2, -2.6, 1.3],
+        [8.4, -2.6, 0.9],
+        [-2.6, 5.1, 1.2],
+        [-2.6, 11.6, 0.8],
+      ] as const)
+        chain(g, x, y, CAGE_WALL_M, long);
+    }),
+    seat('catwalk'),
+    seat('gallery'),
+    drawn((g) => {
+      drawRails(g, size);
+      bossRoom(g);
+      for (const x of [BOSS_ROOM.fromM - 0.1, BOSS_ROOM.toM + 0.1]) chain(g, x, -BOSS_ROOM.edgeM, CAGE_WALL_M, 2.4);
+    }),
+    seat('back'),
+    drawn((g) => {
+      fence(g, [0, 0], [size, 0], false);
+      fence(g, [0, 0], [0, size], false);
+      gate(g, size);
+    }),
+  );
 
   const floor = new Container();
   floor.label = 'cage-floor';
@@ -210,14 +331,32 @@ export function buildCage(arena: ArenaLayout): CageView {
 
   const front = new Container();
   front.label = 'cage-front';
-  const near = new Graphics();
-  for (let i = 0; i < 9; i++) {
-    const u = 1 + i * ((size - 2) / 8);
-    spectator(near, u, size + 1.9, i + 1, 0.38);
-    spectator(near, size + 1.9, u, i + 2, 0.38);
-  }
-  fence(near, [0, size], [size, size], true);
-  fence(near, [size, 0], [size, size], true);
-  front.addChild(near);
-  return { back, floor, front };
+  front.addChild(
+    drawn((g) => {
+      fence(g, [0, size], [size, size], true);
+      fence(g, [size, 0], [size, size], true);
+    }),
+    seat('near'),
+  );
+
+  let time = 0;
+  let hype = 0;
+  const pose: CrowdPose = { armL: 0, armR: 0, jump: 0, sway: 0 };
+  const update = (dtS: number, shake = 0): void => {
+    time += dtS;
+    hype = nextHype(hype, shake, dtS);
+    for (const p of people) {
+      crowdPose(p.seed, time, hype, pose);
+      p.root.y = p.footY - pose.jump;
+      p.root.skew.x = pose.sway;
+      p.left.rotation = pose.armL;
+      p.right.rotation = -pose.armR;
+    }
+  };
+  update(0);
+  const destroy = (): void => {
+    shapes.body.destroy();
+    shapes.arm.destroy();
+  };
+  return { back, floor, front, update, destroy };
 }

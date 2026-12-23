@@ -15,6 +15,21 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-chain-cage-crowd',
+    date: '23/12/2026',
+    title: 'Chain Cage: fight night',
+    items: [
+      'A crowd that cheers, jumps and waves, and goes wild at big hits.',
+      "An upper floor, a catwalk and the boss's private room, with the hall filling the whole screen.",
+    ],
+  },
+  {
+    id: '2026-12-23-bison-floor',
+    date: '23/12/2026',
+    title: 'Ancient Bison stays on the floor',
+    items: ['The bison now arrives on the arena floor and never goes over the walls or fence.'],
+  },
+  {
     id: '2026-12-22-puncture-agile',
     date: '22/12/2026',
     title: 'Dr. Puncture: always on the move',

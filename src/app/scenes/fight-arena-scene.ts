@@ -138,7 +138,7 @@ import { PARKOUR_MOVEMENT, stepJumpBuffer } from '../../physics/parkour-movement
 import { PhysicsWorld } from '../../physics/physics-world';
 import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
 import { tiltedPoint } from '../../rendering/body-anchor';
-import { CAGE_MARGIN_M } from '../../rendering/cage-view';
+import { CAGE_MARGIN_M, CAGE_WALL_M } from '../../rendering/cage-view';
 import { DebrisView } from '../../rendering/debris-view';
 import { wipe } from '../../rendering/graphics-wipe';
 import { OcclusionFader } from '../../rendering/occlusion-fader';
@@ -1729,7 +1729,7 @@ export class FightArenaScene implements ArenaScene {
   /** The whole arena (walls and the tallest props included) in view units: camera limits and overview. */
   private viewBounds(): { minX: number; minY: number; maxX: number; maxY: number } {
     const t = this.arena.wallThicknessM;
-    const tall = Math.max(2.4, tallestPropM(this.arena.props));
+    const tall = this.arena.look.cage ? CAGE_WALL_M : Math.max(2.4, tallestPropM(this.arena.props));
     // A cage arena shows its hall and spectators too.
     const margin = this.arena.look.cage ? CAGE_MARGIN_M : t;
     return isoBounds(-margin, -margin, this.arena.widthM + margin, this.arena.heightM + margin, 0, tall);
@@ -1773,7 +1773,7 @@ export class FightArenaScene implements ArenaScene {
     );
     this.abilities.random = () => this.rng();
     this.abilities.routeSource = (from, to) => this.leapRoute(from, to);
-    this.abilities.boundsSource = () => ({ w: this.arena.widthM, h: this.arena.heightM });
+    this.abilities.boundsSource = () => ({ w: this.arena.widthM, h: this.arena.heightM, round: this.arena.round });
     this.abilities.steerSource = (f, fresh) => this.beamSteer(f, fresh);
     this.abilities.moveSource = (f) => this.steeringOf(f);
     this.abilities.releaseAimSource = (f, def) => this.aiBeamAim(f, def);
@@ -5601,7 +5601,7 @@ export class FightArenaScene implements ArenaScene {
     }
     this.renderProps();
     this.renderWalls();
-    this.view.update?.(frameDtS);
+    this.view.update?.(frameDtS, this.shake.trauma);
     this.renderFireLight();
     this.renderAbilityFx(frameDtS);
     // Walls behind a fighter never fade and stay behind them in depth; only walls in front fade (shared rules).

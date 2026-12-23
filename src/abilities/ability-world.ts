@@ -16,6 +16,7 @@ import {
   type TeleportDelivery,
   type TossDelivery,
 } from './ability-def';
+import type { FloorShape } from './beast-arrival';
 import { CrystalWallWorld } from './crystal-wall-world';
 import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
@@ -179,7 +180,7 @@ export interface AbilityHost {
   /** Can a body stand here (inside the arena, clear of walls and furniture)? Optional (everywhere counts when absent). */
   standable?(at: Vec2, furniture?: boolean): boolean;
   /** The size of the arena floor, metres (a flying creature stays inside it). Optional (unbounded when absent). */
-  bounds?(): { readonly w: number; readonly h: number };
+  bounds?(): FloorShape;
   /** Like `blocked`, for something leaping: small furniture does not count. */
   blockedLeaping?(from: Vec2, to: Vec2): number | null;
   /** The next waypoint of something leaping round walls and large obstacles, or null to head straight there. */

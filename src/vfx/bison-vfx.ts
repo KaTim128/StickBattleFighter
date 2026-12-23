@@ -106,7 +106,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   const Z = spec.scale ?? 1;
   const hx = Math.cos(b.heading);
   const hy = Math.sin(b.heading);
-  // It runs in from beyond the map and fades into view as it crosses the edge; it is never drawn coming up through the floor.
+  // It fades into view at the floor's edge and runs in; it is never drawn coming up through the floor.
   const fade = b.phase === 'fade' ? clamp01(b.phaseS / 0.8) : 0;
   const alpha = b.shown * (1 - fade);
   if (alpha <= 0.02) return;
@@ -128,18 +128,21 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   const roll = running ? Math.sin(stride * 2 + 0.6) * 0.06 * sp : 0; // the hump rolls over the shoulders
   const dip = ease(clamp01(prep * 2)) * 0.22 * (1 - coil * 0.8); // front end drops as the head lowers
   const settle = coil * 0.2; // sinks onto the haunches
-  /** A point of the bison's own frame as a place in the world (with the front-end dip, the lean into a corner and the rise out of the ground). */
+  /** A point of the bison's own frame as a place in the world (with the front-end dip and the lean into a corner). */
   const W = (fw0: number, z0: number, side0 = 0): Solid => {
     const fw = fw0 * Z * 0.8 + (pawing ? -coil * 0.18 : 0);
     // Pitch: the forehand sinks (dip) in proportion to how far forward the point is, the rump rises a touch.
+    // The body's own movement fades out towards the floor, so the hooves stay planted however the trunk rocks; only a leap lifts them.
+    const carried = clamp01(z0 / 0.6);
     const z =
-      (z0 -
-        dip * Math.max(0, fw0 + 0.3) * 0.7 +
-        (fw0 < -0.4 ? dip * 0.35 : 0) -
-        settle * (fw0 < 0 ? 1 : 0.3) +
-        bob +
-        roll * fw0 +
-        tip * fw0) *
+      (z0 +
+        carried *
+          ((fw0 < -0.4 ? dip * 0.35 : 0) -
+            dip * Math.max(0, fw0 + 0.3) * 0.7 -
+            settle * (fw0 < 0 ? 1 : 0.3) +
+            bob +
+            roll * fw0 +
+            tip * fw0)) *
         Z +
       lift;
     const lean = b.lean * 0.3 * z - b.lean * 0.1 * fw;

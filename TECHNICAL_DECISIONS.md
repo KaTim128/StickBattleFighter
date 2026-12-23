@@ -2718,3 +2718,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 
 - Context: owner, 22/12/2026.
 - Decision: Nerve Pin, Dead Arm and Nerve Lock are short dashes ending in one strike; Critical Point is an `assault` with `zigzag` and a new `finalStunS`, and can now be dodged. X-Ray Precision (TD-361) is replaced by Adrenaline Point, a buff with new `dodgeFactor` and `heavyDamageFactor` fields. `retiredDescriptions` hides saved admin texts written for the old behaviour without editing published data. Dodge skill 1.25, speed 6.1 m/s. Hunter's Net adds a `net` status over `trap`: no guard or normal attacks, every ability allowed, the body stays pinned (a travelling ability is cast in place). Crystals and vines are unchanged. Protocol 98.
+
+## TD-365: Ancient Bison stays on the floor; the Chain Cage becomes a venue (23/12/2026) — ACCEPTED
+
+- Context: owner, 23/12/2026. The entrance from beyond the map (owner, 22/12/2026, superseded) put the bison on the Chain Cage's fence and the Colosseum's stands, because it started 5 m past the boundary of the arena's box.
+- Decision: the ability host's `bounds()` is now a `FloorShape` (box, plus the circle of a round arena). `arrive` is `{ edgeM, runM }`: the bison appears `edgeM` inside the floor, fading in, and runs in; a rampage that meets that margin wheels back toward the centre. The drawing fades the body's rock and dip out toward the ground so the hooves stay planted. Its leap over small furniture (owner, 22/12/2026) is kept.
+- Chain Cage: `cage-crowd.ts` (pure layout and poses; a blow that shakes the camera hard sets the crowd off), `cage-view.ts` (ring, crowd, boss room), `cage-surroundings.ts` (walls, floor, decks carried `REACH_M` past the framed hall so no screen shape shows an end). Scenery only: no collision, and the framing box is unchanged except for height (`CAGE_WALL_M`). Spectators share two shapes and move only by transforms.
+- Trade-off: the taller framing makes the ring a little smaller on a phone. Software-GL frame rate on an 805×360 emulation: Chain Cage 16, Tokyo Streets 20, Colosseum 8 (indicative only, not a device measurement).
