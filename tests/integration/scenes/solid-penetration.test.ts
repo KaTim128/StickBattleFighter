@@ -16,6 +16,17 @@ const STEP = 1 / 60;
 /** How far into a solid a fighter's centre may be, metres: the foot radius is the fighter's own skin, so the centre may not cross the face. */
 const SKIN_M = 0.04;
 
+/** The fight rolls dice (crits, AI choices): a fixed seed makes each of these fights the same one every run. */
+function seedRandom(seed: number): void {
+  let s = seed;
+  vi.spyOn(Math, 'random').mockImplementation(() => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  });
+}
+
 describe('fighters never end up inside a solid prop', () => {
   vi.setConfig({ testTimeout: 240_000 });
   beforeAll(async () => {
@@ -27,7 +38,9 @@ describe('fighters never end up inside a solid prop', () => {
     b: string,
     layout: ArenaLayout,
     seconds: number,
+    seed = 1,
   ): Promise<{ worst: number; where: string }> {
+    seedRandom(seed);
     const scene = new FightArenaScene(
       layout,
       new Container(),
@@ -87,6 +100,12 @@ describe('fighters never end up inside a solid prop', () => {
       const { worst, where } = await fight(a, b, beside(), 70);
       expect(worst, where).toBeLessThanOrEqual(SKIN_M);
     });
+
+  /** Seed 3: Titan was knocked down holding a sign board, which landed on them (5 cm inside it). */
+  it('an object dropped by a knocked-down carrier lands beside them', async () => {
+    const { worst, where } = await fight('rampage', 'vesper', beside(), 25, 3);
+    expect(worst, where).toBeLessThanOrEqual(SKIN_M);
+  });
 
   /** The clash lock-up glides both fighters to a midpoint spot; with a car beside them that spot used to be inside it. */
   it('a clash started right against the parked car locks up clear of it', async () => {

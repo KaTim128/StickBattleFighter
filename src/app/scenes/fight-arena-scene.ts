@@ -2829,6 +2829,7 @@ export class FightArenaScene implements ArenaScene {
     f.spinHold = false;
     f.interactTracking = false;
     if (!prop || !this.props || prop.broken) return;
+    this.moveClearOfCarrier(f, prop);
     this.props.release(
       prop,
       { x: f.aim.x * forwardMps, y: f.aim.y * forwardMps },
@@ -2836,6 +2837,32 @@ export class FightArenaScene implements ArenaScene {
       0,
       false,
     );
+  }
+
+  /**
+   * A dropped object comes down beside whoever held it, not inside them or anyone else (a knocked-down carrier used to end up standing in it): in front if
+   * there is room, else behind, else to a side.
+   */
+  private moveClearOfCarrier(f: FighterEntity, prop: ArenaProp): void {
+    const { w, d } = prop.size;
+    const reachM = f.def.body.footRadiusM + Math.hypot(w, d) / 2;
+    const { x, y } = f.aim;
+    for (const [dx, dy] of [
+      [x, y],
+      [-x, -y],
+      [-y, x],
+      [y, -x],
+    ] as const) {
+      const at = { x: f.x + dx * reachM, y: f.y + dy * reachM };
+      if (!this.physics?.isFree(at, Math.max(w, d) / 2)) continue;
+      const onSomeone = this.fighters.some((g) => {
+        const r = g.def.body.footRadiusM;
+        return !g.combatant.isKo && Math.abs(g.x - at.x) < w / 2 + r && Math.abs(g.y - at.y) < d / 2 + r;
+      });
+      if (onSomeone) continue;
+      this.props?.carry(prop, { ...at, heightM: THROWING.holdHeightM });
+      return;
+    }
   }
 
   /** Thrown objects hit fighters they fly into (not the thrower), once each. */

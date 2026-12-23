@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: dropped objects (TD-371)
+- Done: fixed the chance failure that stopped a Worker deploy (see TD-371).
+- Known: other scene tests may still roll unseeded dice.
+
 ## Batch 23/12/2026: mobile performance (TD-370)
 - Done: off-screen culling and the touch frame cap; figures in TD-370.
 - Checked: unit tests; browser with phone emulation (no skipped object overlapped the screen in Ruined City, Office, Tokyo Streets). Real phones not tested.

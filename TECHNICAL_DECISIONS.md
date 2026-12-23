@@ -2756,3 +2756,8 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: `ViewCuller` sets `renderable` on arena props and occluders outside the view (outline measured once, margin 160 screen px); `GameLoop.maxRenderHz` is 60 on touch devices. The simulation, visuals, resolution and effects are unchanged.
 - Measured per frame, before → after: Ruined City ≈2.68M → 0.95M triangles, 179 → 30 draw calls; Boss Battle 170k → 116k (object layer only measure), 291 → 143–201 draw calls; Colosseum 311k → 244k, 60 → 35. 4 vs 4 in the Colosseum hardly changes (≈1.0M triangles, 90 draws): its cost is the fighters' and effects' vector shapes being rebuilt each frame.
 - Not done: heat and frame rate on a real phone are unmeasured; caching fighter shapes (the 4 vs 4 cost) is a larger renderer change.
+
+## TD-371: A dropped object comes down clear of fighters (23/12/2026) — ACCEPTED
+
+- Context: the Worker deploy of TD-369 failed on `solid-penetration.test.ts`. The fight rolls `Math.random`, so the test played a different fight each run; with a fixed seed it reproduces: a knocked-down carrier's sign board was released over their own body.
+- Decision: `dropCarried` first moves the object in front, behind or beside the carrier, clear of solids and of every standing fighter; if nowhere is clear it falls where it was held. The test now seeds its fights and has a case for this (it failed before the fix). Protocol 103.
