@@ -18,7 +18,9 @@ export const UPDATES: readonly UpdateNote[] = [
     id: '2026-12-23-dropped-objects',
     date: '23/12/2026',
     title: 'Dropped objects land beside you',
-    items: ['A fighter knocked down while carrying something no longer drops it onto themselves: it lands beside them, clear of everyone.'],
+    items: [
+      'A fighter knocked down while carrying something no longer drops it onto themselves: it lands beside them, clear of everyone.',
+    ],
   },
   {
     id: '2026-12-23-cooler-phones',

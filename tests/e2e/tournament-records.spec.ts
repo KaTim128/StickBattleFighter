@@ -23,10 +23,12 @@ test('participants on the draw: stats, shared ranks and zero-record newcomers', 
       rampage: { ...zero, participations: 3, wins: 1, top2: 2, top4: 3, matchW: 5, matchL: 2 },
     },
   };
+  // These records count as newer than any public scoreboard reset the owner publishes, so a reset does not clear them.
   await page.addInitScript(
     ([saved, stats]) => {
       localStorage.setItem('stickman-arena.tournament.v1', saved!);
       localStorage.setItem('stickman-arena.tournament-stats.v1', stats!);
+      localStorage.setItem('stickman-arena.tournament-public-reset.v1', String(Number.MAX_SAFE_INTEGER));
     },
     [JSON.stringify({ state, arena: 'office', difficulty: 'normal' }), JSON.stringify(book)],
   );

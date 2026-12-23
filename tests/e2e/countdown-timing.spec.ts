@@ -11,6 +11,9 @@ test('3, 2, 1 and FIGHT are shown one second apart with no stall between them', 
   test.setTimeout(slow(90_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  // The countdown runs on simulation steps, which fall behind the clock below 12 drawn frames a second. A CI runner has no graphics card, so the window is
+  // kept small enough for it to stay above that; what is checked (equal steps, no stall) does not depend on the window.
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.addInitScript(() => {
     const w = window as unknown as { __words: [number, string][] };
     w.__words = [];
@@ -38,6 +41,9 @@ test('3, 2, 1 and FIGHT are shown one second apart with no stall between them', 
   const words = await page.evaluate(() => (window as unknown as { __words: [number, string][] }).__words);
   expect(words.map((x) => x[1])).toEqual(['3', '2', '1', 'FIGHT']);
   const gaps = [1, 2, 3].map((i) => words[i]![0] - words[i - 1]![0]);
-  for (const g of gaps) expect(Math.abs(g - 1000)).toBeLessThan(200);
+  const seen = `gaps ${gaps.map((g) => g.toFixed(0)).join(', ')} ms; frames drawn ${await page.evaluate(
+    () => (window as unknown as { __stickmanDebug?: { arenaFramesDrawn: number } }).__stickmanDebug?.arenaFramesDrawn,
+  )}`;
+  for (const g of gaps) expect(Math.abs(g - 1000), seen).toBeLessThan(200);
   expect(errors).toEqual([]);
 });

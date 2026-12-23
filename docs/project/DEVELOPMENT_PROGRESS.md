@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: CI repairs
+- Fixed: lint format error in `updates.ts`; `menu.spec.ts` still expected 100-point stat bars (TD-369); `tournament-records.spec.ts` seeded records that the owner's public scoreboard reset rightly cleared; `countdown-timing.spec.ts` ran in a window too large for a runner without a graphics card (countdown steps slow below 12 fps).
+- Checked here: lint, typecheck, build and those browser tests. The countdown fix is confirmed only once CI passes.
+- Known: `tournament-16-layout.spec.ts` is flaky on CI (passes on retry). The whole browser suite was not run before the earlier 23/12/2026 pushes.
+
 ## Batch 23/12/2026: dropped objects (TD-371)
 - Done: fixed the chance failure that stopped a Worker deploy (see TD-371).
 - Known: other scene tests may still roll unseeded dice.

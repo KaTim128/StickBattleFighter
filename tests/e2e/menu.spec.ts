@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ratingBarPercent } from '../../src/characters/ratings';
 import { asAdmin, openAdminPanel } from './front';
 import { slow } from './slow';
 
@@ -81,7 +82,10 @@ test('fighter details: stat bars fill, abilities explain themselves, Back keeps 
   const hp = details.locator('.mm-d-stat[data-stat="hp"] .mm-d-fill');
   const target = Number(await hp.getAttribute('data-value'));
   expect(target).toBeGreaterThan(0);
-  await expect.poll(async () => hp.evaluate((el) => el.style.width)).toBe(`${target}%`);
+  // A full bar is `RATING_BAR_MAX`, not 100 (owner, 23/12/2026), so no fighter reads as maxed out.
+  await expect
+    .poll(async () => hp.evaluate((el) => Number.parseFloat(el.style.width)))
+    .toBeCloseTo(ratingBarPercent(target), 3);
   // Six entries: the combo, four abilities and the ultimate; one opens at a time with the how-to for this device.
   await expect(details.locator('.mm-d-ab-btn')).toHaveCount(8); // combo, heavy attack, four abilities, the ultimate and the fifth ability as an alternative (B14)
   const curse = details.locator('.mm-d-ab-btn[data-ability="a3"]');
