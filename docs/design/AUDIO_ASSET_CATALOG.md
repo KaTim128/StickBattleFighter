@@ -235,4 +235,4 @@ The owner supplied eight clips and the Hide and Seek background track; the Pixab
 
 ## Riftwalker (23/12/2026)
 
-All synthesised in the project (no recorded files): per ability `rift-open-<drop|home|back|kick|mirror|storm>` and `rift-hit-<…>`, shared `rift-charge`, `rift-close`, `rift-warp`, `rift-shockwave`; melee `hit-rift-*`; finisher `fin-doorway`. Not yet heard on a real phone.
+All synthesised in the project (no recorded files): per ability `rift-open-<drop|home|back|kick|mirror|storm>` and `rift-hit-<drop|home|back|kick|mirror|storm>` (`drop` is Rift Emergence; `storm` is Infinite Drop), shared `rift-charge`, `rift-close`, `rift-warp`, `rift-shockwave`; melee `hit-rift-*`; finisher `fin-doorway`. Not yet heard on a real phone.

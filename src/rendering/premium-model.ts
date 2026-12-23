@@ -1,5 +1,4 @@
 import type { Graphics } from 'pixi.js';
-import type { RiftLimbEntry } from '../animation/rift-poses';
 import type { Point, solveSkeleton } from '../animation/skeleton';
 import { arcPath } from './arc-path';
 import { footFrame } from './foot-frame';
@@ -16,7 +15,6 @@ import { drawMagixHead, drawRabbitHead } from './magix-parts';
 import {
   drawRiftArm,
   drawRiftAura,
-  drawRiftEntry,
   drawRiftHead,
   drawRiftJacket,
   drawRiftLeg,
@@ -1457,7 +1455,6 @@ export interface PremiumDrawState {
   readonly beforeNearArm?: () => void;
   readonly riftCharge?: number;
   readonly riftRipple?: number;
-  readonly riftEntries?: readonly RiftLimbEntry[];
   /** Called right after each body part is drawn, so its form shading is covered by every part and garment drawn after it (no shading ghosting through the body). */
   readonly shade?: (part: readonly Point[] | 'torso' | 'head') => void;
   /** 0..1 how far the wings are spread (0 folded against the back); winged skins only. */
@@ -1764,7 +1761,6 @@ export class PremiumModel {
     if (this.skin.wear) this.weathering(g, s);
     if (this.skin.handGlow !== undefined) this.handGlow(fire, s);
     if (this.skin.fragments) this.fragments(g, fire, s, true);
-    if (this.skin.riftSuit) for (const e of st.riftEntries ?? []) drawRiftEntry(g, fire, s, e, this.riftState());
   }
 
   /**

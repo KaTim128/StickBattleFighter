@@ -248,6 +248,8 @@ export class Combatant {
     this.dotTaken += dealt;
     return dealt;
   };
+  /** Out of the fight altogether (Rift Emergence): nothing lands, not even a sure hit, and damage over time waits. */
+  sheltered = false;
   /** Multiplies damage taken (a durability buff such as Rampage Mode sets 0.85). */
   damageTakenScale = 1;
   /** Unshakable Stance (Goliath): a floored blow only makes him shrug; `shrugS` is the seconds of that shrug left (the recovery pose). */
@@ -347,7 +349,7 @@ export class Combatant {
 
   /** Hits pass through right now (a dodge's protection, getting up, a respawn). */
   get invulnerable(): boolean {
-    return this.invulnS > 0;
+    return this.sheltered || this.invulnS > 0;
   }
 
   /** 0..1 how far through the current dodge cooldown (1 = ready; HUD). */
@@ -397,6 +399,7 @@ export class Combatant {
 
   /** Set on fire: damage over time; a new burn refreshes the timer and keeps the stronger rate. */
   ignite(dps: number, durationS: number): void {
+    if (this.sheltered) return;
     if (this.isKo) return;
     this.status.apply('burn', durationS, { dps });
   }
@@ -470,7 +473,7 @@ export class Combatant {
 
   /** Striking a false Dr. Pulse (TD-381): a plain stun that does not add up, with any health cost straight off. */
   punish(damage: number, stunS: number): void {
-    if (this.isKo) return;
+    if (this.isKo || this.sheltered) return;
     this.takeDot('wrong-guess', damage);
     if (!this.isKo) this.stun(stunS);
   }
@@ -518,6 +521,7 @@ export class Combatant {
   receive(hit: IncomingHit, critChance = 0, critMultiplier = 1): HitResult {
     const none = (outcome: HitOutcome): HitResult => ({ outcome, damage: 0, knockbackScale: 0, attackerStunS: 0 });
     if (this.isKo) return none('ignored');
+    if (this.sheltered) return none('dodged');
     if (this.invulnS > 0 && !hit.sure) return none('dodged');
 
     let raw =
@@ -1056,7 +1060,7 @@ export class Combatant {
 
   /** Damage over time from a burn; a KO by it clears the effects and remembers a burn did it. */
   private takeDot(id: string, amount: number): number {
-    if (this.isKo) return 0;
+    if (this.isKo || this.sheltered) return 0;
     const damage = Math.min(this.hp, amount * this.status.damageTakenFactor);
     this.loseHp(damage);
     if (this.hp <= 0) {

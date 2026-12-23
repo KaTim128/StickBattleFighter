@@ -215,10 +215,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 14, '#22e6ff', 0.18),
     `<g filter="url(#ds)"><ellipse cx="16" cy="26" rx="6" ry="13" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="16" cy="26" rx="3.3" ry="7.2" fill="none" stroke="#1668ff" stroke-width="1.4"/><ellipse cx="32" cy="16" rx="9" ry="6" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="32" cy="16" rx="5.0" ry="3.3" fill="none" stroke="#1668ff" stroke-width="1.4"/><path d="M3 26 L13 26" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9 22 L13 26 L9 30" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 16 L43 30" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M43 24 L43 30 L37 30" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`,
   ),
-  'dimensional-onslaught': icon(
+  'rift-emergence': icon(
     'rift',
     rays(24, 24, 14, '#22e6ff', 0.18),
-    `<g filter="url(#ds)"><ellipse cx="10" cy="14" rx="5" ry="8" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="10" cy="14" rx="2.8" ry="4.4" fill="none" stroke="#1668ff" stroke-width="1.4"/><ellipse cx="38" cy="14" rx="5" ry="8" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="38" cy="14" rx="2.8" ry="4.4" fill="none" stroke="#1668ff" stroke-width="1.4"/><ellipse cx="24" cy="39" rx="11" ry="5" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="24" cy="39" rx="6.1" ry="2.8" fill="none" stroke="#1668ff" stroke-width="1.4"/><circle cx="17" cy="19" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/><circle cx="31" cy="19" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/><circle cx="24" cy="30" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/></g>`,
+    `<g filter="url(#ds)"><ellipse cx="24" cy="38" rx="15" ry="6" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="24" cy="38" rx="8" ry="3.2" fill="none" stroke="#1668ff" stroke-width="1.4"/><path d="M24 38 V22" stroke="#eaffff" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M24 24 L30 16 L31 8 M24 25 L17 29" stroke="#eaffff" stroke-width="2.8" stroke-linecap="round" fill="none"/><circle cx="21" cy="17" r="3.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/><circle cx="31" cy="7" r="3" fill="#eaffff"/></g>`,
   ),
   'rift-jab': icon(
     'rift',

@@ -1,13 +1,12 @@
-import { DROP_SINK_M, type RiftWorld, type StormRift, type StormStrike } from '../../abilities/rift-world';
+import { DROP_SINK_M, EMERGE_HIT_S, emergeHeight, type RiftWorld } from '../../abilities/rift-world';
 import {
-  type RiftLimbEntry,
   riftArrivePose,
   riftBackPunchPose,
   riftBackpedalPose,
-  riftLimbEntries,
-  riftStrikePose,
+  riftDivePose,
+  riftUppercutPose,
 } from '../../animation/rift-poses';
-import type { BoneLengths, Pose } from '../../animation/skeleton';
+import type { Pose } from '../../animation/skeleton';
 import { iso } from '../../rendering/projection';
 
 /** How a fighter is shown while a portal has hold of him (TD-383). */
@@ -23,11 +22,20 @@ export interface RiftBody {
 const FAR = 30;
 const WHOLE: RiftBody = { hidden: false, liftM: 0, clip: null };
 
+const BELOW_FLOOR = { minX: -FAR, maxX: FAR, minY: -FAR, maxY: 0.05 };
+
 export function riftBody(world: RiftWorld, name: string, x: number, y: number): RiftBody {
   for (const r of world.list) {
-    if (r.kind === 'drop' && r.target === name && r.phase === 'fall')
+    if (r.kind === 'drop' && r.target === name && r.phase !== 'open' && r.phase !== 'close')
       // Out of the portal overhead and into the one in the floor: nothing shows above the one or below the other.
       return { hidden: r.z <= -DROP_SINK_M, liftM: r.z, clip: { minX: -FAR, maxX: FAR, minY: -r.heightM, maxY: 0.05 } };
+    if (r.kind === 'emerge') {
+      if (r.launched.includes(name)) return { ...WHOLE, liftM: r.z };
+      if (r.casterId !== name || r.phase === 'air') continue;
+      if (r.phase === 'inside' || r.phase === 'rise') return { ...WHOLE, hidden: true };
+      const liftM = emergeHeight(r);
+      return { hidden: liftM <= -DROP_SINK_M, liftM, clip: liftM < 0 ? BELOW_FLOOR : null };
+    }
     if (r.kind === 'kick' && r.target === name && r.phase === 'through') return { ...WHOLE, hidden: true };
     if (r.kind !== 'reverse' || r.casterId !== name) continue;
     if (r.phase === 'gone') return { ...WHOLE, hidden: true };
@@ -44,28 +52,17 @@ export function riftBody(world: RiftWorld, name: string, x: number, y: number): 
   return WHOLE;
 }
 
-/** The blow his body is carrying out: the earliest one not yet over (the next one's portal may already be open beside the target). */
-function stormBlow(storm: StormRift): StormStrike | undefined {
-  return storm.strikes.find((s) => s.atS - storm.t > -0.22) ?? storm.strikes[storm.strikes.length - 1];
-}
-
-/** The portals beside him that his limbs are going into right now. */
-export function riftCasterEntries(world: RiftWorld, name: string, bones: BoneLengths): RiftLimbEntry[] {
-  const storm = world.stormOf(name);
-  const s = storm && stormBlow(storm);
-  return storm && s ? riftLimbEntries(s.move, s.atS - storm.t, bones) : [];
-}
-
-/** Riftwalker's pose from what his portals are doing (a blow going through one, stepping in or out); `base` otherwise. */
+/** Riftwalker's pose from what his portals are doing (dropping into one, coming out, stepping in or out); `base` otherwise. */
 export function riftCasterPose(world: RiftWorld, name: string, base: Pose): Pose {
-  const storm = world.stormOf(name);
-  if (storm) {
-    const s = stormBlow(storm);
-    return s ? riftStrikePose(base, s.move, s.atS - storm.t) : base;
-  }
   for (const r of world.list) {
     if (r.casterId !== name) continue;
     if (r.kind === 'arrive') return riftArrivePose(base, r.t);
+    if (r.kind === 'emerge') {
+      if (r.phase === 'enter') return riftDivePose(base, r.t / r.enterS);
+      if (r.phase !== 'strike') continue;
+      const untilS = EMERGE_HIT_S - r.t;
+      return r.blow === 'punch' ? riftBackPunchPose(base, untilS) : riftUppercutPose(base, untilS);
+    }
     if (r.kind !== 'reverse') continue;
     if (r.phase === 'walk') return riftBackpedalPose(base, r.t);
     if (r.phase === 'punch') return riftBackPunchPose(base, Math.max(0, 0.3 - r.t));

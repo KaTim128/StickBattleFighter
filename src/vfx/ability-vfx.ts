@@ -383,7 +383,12 @@ export interface AbilityVfxInput {
   /** Brock's stone: the wall, the cannon rocks, the slab line, the fist, the snaring hands and the quake. */
   readonly stone?: StoneWorld;
   /** Riftwalker's portals, and the colours of whoever's limbs come out of them. */
-  readonly rift?: { readonly world: RiftWorld; readonly look: (casterId: string) => RiftLimbLook };
+  readonly rift?: {
+    readonly world: RiftWorld;
+    readonly look: (casterId: string) => RiftLimbLook;
+    /** True when this screen must not be shown where `casterId` means to come out (Rift Emergence). */
+    readonly hides: (casterId: string) => boolean;
+  };
   /** Aquaris's water: the surf, the vortex rings (where warded fighters stand), the pillars and the wave. */
   readonly water?: {
     readonly world: WaterWorld;
@@ -2374,7 +2379,13 @@ export class AbilityVfx {
     if (input.hearts?.length) drawHearts(g, P, input.hearts, t);
     if (input.rift)
       drawRifts(
-        { floor: f, solid: (at, bias = 0) => this.mineLayer(at, g, bias), timeS: t, look: input.rift.look },
+        {
+          floor: f,
+          solid: (at, bias = 0) => this.mineLayer(at, g, bias),
+          timeS: t,
+          look: input.rift.look,
+          hides: input.rift.hides,
+        },
         input.rift.world,
       );
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));

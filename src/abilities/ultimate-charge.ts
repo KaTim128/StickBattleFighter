@@ -54,8 +54,8 @@ export const ULTIMATE_POWER = {
   // Illusion Surgery 1.3 (the id is Critical Point's): about 150 damage that needs him to close in, then five seconds of deception.
   criticalPoint: 1.3,
   callOfTheAncients: 1.2,
-  // Dimensional Onslaught 1.3: ten telegraphed blows from range, but he stands open the whole time and any flinch ends it.
-  dimensionalOnslaught: 1.3,
+  // Infinite Drop 1.3: once caught the whole loop and slam are certain, but the floor portal can be walked off before it takes anyone.
+  infiniteDrop: 1.3,
 } as const;
 
 export type UltimateId = keyof typeof ULTIMATE_POWER;

@@ -28,6 +28,7 @@ import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longswor
 import { INK_SPEAR_MOVESET } from '../../data/abilities/ink-spear';
 import { SHARD_BLADE_MOVESET } from '../../data/abilities/shard-blade';
 import type { ImpactId } from '../../data/combat/impacts';
+import { isFragile } from '../../data/objects/props';
 import type { ArenaProps } from '../../environment/arena-props';
 import { type BreakableDoor, circleTouchesRect } from '../../environment/breakable-door';
 import type { BreakableWalls } from '../../environment/breakable-wall';
@@ -86,6 +87,8 @@ const MOVEMENT_DELIVERIES: ReadonlySet<string> = new Set([
   'sideStep',
 ]);
 
+/** How much room the body coming out of Rift Emergence's exit takes among the furniture, metres. */
+const EXIT_CLEAR_M = 0.5;
 /** The longest a portal ever keeps a fighter out of sight, seconds (the veil is lifted by the portal itself). */
 const VEIL_MAX_S = 2;
 
@@ -215,8 +218,8 @@ export class SceneAbilities implements AbilityHost {
       this.onBlocked?.(f, 'condition');
       return 'condition';
     }
-    // Dimensional Onslaught needs room to set its portals up: refused, meter kept, when nobody is far enough off (or near enough).
-    if (this.world.rift.stormRefused(f.name, def, this)) {
+    // Infinite Drop needs someone to open its portals under: refused, meter kept, when nobody is near enough.
+    if (this.world.rift.dropRefused(f.name, def, this)) {
       this.onBlocked?.(f, 'condition');
       return 'condition';
     }
@@ -542,6 +545,32 @@ export class SceneAbilities implements AbilityHost {
     // Inside a portal nothing reaches him: a swing already on its way passes through.
     if (on) f.combatant.grantInvulnerability(VEIL_MAX_S);
     else f.combatant.clearInvulnerability();
+  }
+
+  shelter(casterId: string, on: boolean): void {
+    const f = this.byName(casterId);
+    if (!f) return;
+    f.riftVeiled = on;
+    f.combatant.sheltered = on;
+    if (f.body) this.physics.setIntangible(f.body, on);
+  }
+
+  furnitureAt(at: Vec2): 'none' | 'fragile' | 'solid' {
+    let found: 'none' | 'fragile' = 'none';
+    for (const p of this.props?.props ?? []) {
+      if (p.broken || !p.kind.solid || !circleTouchesRect(at, EXIT_CLEAR_M, p.rect)) continue;
+      if (!isFragile(p.placement.kind)) return 'solid';
+      found = 'fragile';
+    }
+    return found;
+  }
+
+  punchFurniture(at: Vec2, dir: Vec2, casterId: string, damage: number): void {
+    this.props?.hitWhere(
+      (r) => circleTouchesRect(at, EXIT_CLEAR_M, r),
+      { blow: 'strike', damage, strength: 340, direction: dir, by: casterId },
+      (p) => isFragile(p.placement.kind),
+    );
   }
 
   punishGuess(targetId: string, damage: number, stunS: number): void {

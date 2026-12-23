@@ -13,6 +13,14 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Riftwalker Infinite Drop and Rift Emergence (TD-390, protocol 114)
+
+- Infinite Drop is the ultimate: eight loops, ever faster, then a slam. Rift Emergence replaces it in the first slot. Dimensional Onslaught removed (SUP-44).
+- Files: `abilities/rift-world.ts`, `data/abilities/riftwalker.ts`, `combat/combatant.ts` (`sheltered`), `app/scenes/` (controls, AI sight, camera, furniture), `vfx/rift-vfx.ts`, `animation/rift-poses.ts`.
+- Tests: `rift-emergence.test.ts` (new), `riftwalker.test.ts` (rewritten for the new kit; the Onslaught tests went with it).
+- Checked in a desktop browser: entrance, exit portal, uppercut, loops 1 and 6, slam.
+- Not checked: balance, real phones, sound by ear, two-device online, the punch from behind on screen.
+
 ## Batch 23/12/2026: bison curved charge, Nocturne Cage revert (TD-389, protocol 113)
 
 - Ancient Bison: committed, telegraphed curve; miss then slow, walk round, wind up (`ink-world.ts`, `bison-vfx.ts`, `kahrok.ts`). Balance not re-run.

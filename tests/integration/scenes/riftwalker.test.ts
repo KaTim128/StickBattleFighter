@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { renameRifts, strikeReach } from '../../../src/abilities/rift-world';
+import { type DropRift, renameRifts } from '../../../src/abilities/rift-world';
 import { idlePose, relaxedPose, runPose, walkPose } from '../../../src/animation/greybox-motion';
 import { riftBlockPose, riftDodgePose } from '../../../src/animation/rift-motion';
 import {
@@ -9,7 +9,7 @@ import {
   riftBackPunchPose,
   riftBackpedalPose,
   riftCastPose,
-  riftLimbEntries,
+  riftUppercutPose,
 } from '../../../src/animation/rift-poses';
 import type { Pose } from '../../../src/animation/skeleton';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
@@ -67,30 +67,83 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
     await initPhysics();
   });
 
-  it('Infinite Drop takes a target who stays put through exactly four falls, then lets them go on the ground', async () => {
-    const t = await setup(5);
-    const spy: number[] = [];
-    t.cast('a1');
-    for (let i = 0; i < 300; i++) {
+  const drop = (t: Awaited<ReturnType<typeof setup>>) =>
+    t.world.rift.list.find((x): x is DropRift => x.kind === 'drop');
+  const dive = kit.ult.delivery as { loops: number; landing: { damage: number } };
+
+  /** Run the whole ultimate, noting when each loop registered and how far the body moved between steps. */
+  async function loopThrough(opponent = 'training-dummy') {
+    const t = await setup(5, opponent);
+    const loops: number[] = [];
+    const times: number[] = [];
+    const hurt: number[] = [];
+    const heights: number[] = [];
+    let hp = t.foe.combatant.hp;
+    let began = 0;
+    /** How high the body was on the first step after the slam (its own jumps later are its own business). */
+    let landedAt = Number.NaN;
+    // A computer opponent walks: keep it standing on the spot until the portals have taken it.
+    const spot = { x: t.foe.x, y: t.foe.y };
+    t.cast('ult');
+    for (let i = 0; i < 400; i++) {
+      if (i < 90 && !drop(t)?.target) t.move(t.foe, spot.x, spot.y);
       t.run(STEP);
-      const r = t.world.rift.list.find((x) => x.kind === 'drop');
-      if (r?.kind === 'drop' && r.phase === 'fall' && spy.at(-1) !== r.loops) spy.push(r.loops);
+      const r = drop(t);
+      if (r?.phase === 'fall' && began === 0) began = i * STEP;
+      if (r && (r.phase === 'fall' || r.phase === 'slam') && r.loops > (loops.at(-1) ?? 0)) {
+        loops.push(r.loops);
+        times.push(i * STEP);
+      }
+      if (r?.target) heights.push(t.foe.abilityLift);
+      if (r?.phase === 'close' && loops.length > 0 && Number.isNaN(landedAt)) landedAt = t.foe.abilityLift;
+      if (t.foe.combatant.hp < hp) hurt.push(hp - t.foe.combatant.hp);
+      hp = t.foe.combatant.hp;
     }
-    expect(spy).toEqual([0, 1, 2, 3, 4]); // four trips through, then the last fall out
-    const d = kit.a1.delivery as { loops: number; landing: { damage: number } };
-    expect(d.loops).toBe(4);
-    expect(t.lost()).toBeGreaterThan(d.landing.damage + 3 * kit.a1.payload.damage * 0.5);
+    return { t, loops, times: [began, ...times], hurt, heights, landedAt };
+  }
+
+  it('Infinite Drop loops a target who stays put exactly eight times, each faster than the last, then slams them', async () => {
+    const { t, loops, times, hurt, heights } = await loopThrough();
+    expect(dive.loops).toBe(8);
+    expect(loops).toEqual([1, 2, 3, 4, 5, 6, 7, 8]); // every one registered once, none skipped or repeated
+    const gaps = times.slice(1).map((at, i) => at - times[i]!);
+    for (let i = 1; i < gaps.length; i++) expect(gaps[i]!).toBeLessThanOrEqual(gaps[i - 1]! + 1e-9);
+    expect(gaps).toHaveLength(8);
+    expect(gaps.at(-1)!).toBeLessThan(gaps[0]! / 3.5); // the last loops are far quicker than the first
+    expect(hurt).toHaveLength(9); // eight loops and the floor
+    expect(hurt.at(-1)!).toBeGreaterThan(hurt[0]! * 4);
+    // They sink into the floor portal from where they stood: no jump to the top before the first fall.
+    expect(heights[0]!).toBeLessThanOrEqual(0);
+    expect(heights[0]!).toBeGreaterThan(-0.2);
     expect(t.world.rift.list).toHaveLength(0);
     expect(t.foe.abilityLift).toBe(0);
   });
 
+  it('Infinite Drop does the same to a heavy fighter', async () => {
+    for (const heavy of ['gutrot', 'bohemeth', 'rampage']) {
+      const { loops, landedAt } = await loopThrough(heavy);
+      expect(loops, heavy).toHaveLength(8);
+      expect(landedAt, heavy).toBe(0);
+    }
+  });
+
   it('Infinite Drop misses someone who leaves the floor portal in time', async () => {
     const t = await setup(5);
-    t.cast('a1');
-    t.run(kit.a1.castS + 0.1);
+    t.cast('ult');
+    t.run(kit.ult.castS + 0.1);
     t.move(t.foe, 14, 16);
-    t.run(1.2);
+    t.run(1.5);
     expect(t.lost()).toBe(0);
+    expect(t.world.rift.list).toHaveLength(0);
+  });
+
+  it('Infinite Drop keeps its meter when nobody is near enough to open it under', async () => {
+    const t = await setup(5);
+    t.move(t.foe, 22, 13);
+    t.move(t.me, 4, 13);
+    t.cast('ult');
+    t.run(0.5);
+    expect(t.me.caster!.meterFull).toBe(true);
     expect(t.world.rift.list).toHaveLength(0);
   });
 
@@ -214,70 +267,12 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
     expect(t.lost()).toBeGreaterThan(0);
   });
 
-  it('Dimensional Onslaught is refused up close and keeps its meter', async () => {
-    const t = await setup(2);
-    t.cast('ult');
-    t.run(0.5);
-    expect(t.me.caster!.meterFull).toBe(true);
-    expect(t.world.rift.list).toHaveLength(0);
-    expect(t.lost()).toBe(0);
-  });
-
-  it('Dimensional Onslaught strikes a target who stands still ten times over six seconds while he stays put', async () => {
-    const t = await setup(6);
-    const at = { x: t.me.x, y: t.me.y };
-    let hits = 0;
-    let hp = t.foe.combatant.hp;
-    let stunned = 0;
-    t.cast('ult');
-    for (let i = 0; i < 60 * 8; i++) {
-      t.run(STEP);
-      if (t.foe.combatant.hp < hp) hits++;
-      hp = t.foe.combatant.hp;
-      if (t.foe.combatant.state === 'stunned') stunned++;
-      expect(Math.hypot(t.me.x - at.x, t.me.y - at.y)).toBeLessThan(0.2);
-    }
-    expect(hits).toBe(10);
-    expect(stunned).toBe(0); // never pinned between the blows
-    expect(t.world.rift.list).toHaveLength(0);
-  });
-
-  it('a blow is aimed where the target stood when its portal opened: moving off avoids it', async () => {
-    const t = await setup(6);
-    t.cast('ult');
-    let seen = 0;
-    for (let i = 0; i < 60 * 8; i++) {
-      t.run(STEP);
-      const storm = t.world.rift.stormOf(t.me.name);
-      if (storm && storm.next > seen) {
-        seen = storm.next;
-        // Step to the other of two spots as each portal opens.
-        t.move(t.foe, 15, seen % 2 === 0 ? 13 : 16);
-      }
-    }
-    expect(seen).toBe(10);
-    expect(t.lost()).toBe(0);
-  });
-
-  it('a knockdown on him shuts every portal of the Onslaught', async () => {
-    const t = await setup(6);
-    t.cast('ult');
-    t.run(1.5);
-    expect(t.world.rift.stormOf(t.me.name)).not.toBeNull();
-    t.scene.abilities!.punishGuess(t.me.name, 10, 1);
-    t.run(0.1);
-    expect(t.world.rift.list).toHaveLength(0);
-    const hp = t.foe.combatant.hp;
-    t.run(5);
-    expect(t.foe.combatant.hp).toBe(hp);
-  });
-
   it('the portals travel to the other screen by seat and come back as that screen’s fighters', async () => {
     const t = await setup(6);
     t.cast('ult');
-    t.run(1.5);
+    t.run(2);
     const snap = t.scene.onlineSnapshot(1, [0, 0]);
-    expect(snap.rift?.[0]).toMatchObject({ kind: 'storm', casterId: '0', target: '1' });
+    expect(snap.rift?.[0]).toMatchObject({ kind: 'drop', casterId: '0', target: '1' });
     const back = renameRifts(JSON.parse(JSON.stringify(snap.rift)), (n) => [t.me.name, t.foe.name][Number(n)]!);
     expect(back[0]).toMatchObject({ casterId: t.me.name, target: t.foe.name });
   });
@@ -309,6 +304,7 @@ describe('Riftwalker’s animations are his own', () => {
     expect(riftBackPunchPose(stance, 0).armBack.root).toBeGreaterThan(1.5);
     expect(riftArrivePose(stance, 0).lean).toBeLessThan(-0.4);
     expect(riftArrivePose(stance, 1)).toEqual(stance);
+    expect(riftUppercutPose(stance, 0).armFront.root).toBeGreaterThan(2.8); // fist straight up
   });
 });
 
@@ -371,25 +367,5 @@ describe('Riftwalker the martial artist (TD-383)', () => {
     const base = idlePose(0, bones, 'rift');
     const shapes = [riftBlockPose(base), ...[1, 0, -1].map((f) => riftDodgePose(base, f))];
     expect(new Set(shapes.map((s) => JSON.stringify(s))).size).toBe(4);
-  });
-});
-
-describe('Riftwalker’s limbs go through portals in his ultimate (TD-383)', () => {
-  const bones = resolveCharacter('riftwalker', BUILT_IN_LIBRARY).bones;
-
-  it('a punch opens a portal beside his shoulder and a kick one by his legs, forward of him for a straight blow', () => {
-    const [punch] = riftLimbEntries('straight', 0, bones);
-    expect(punch).toMatchObject({ limb: 'armFront', open: 1, reach: 1 });
-    expect(punch!.dx).toBeGreaterThan(0.4);
-    expect(riftLimbEntries('sideKick', 0, bones)[0]!.limb).toBe('legFront');
-    expect(riftLimbEntries('slam', 0, bones).map((e) => e.limb)).toEqual(['armFront', 'armBack']);
-  });
-
-  it('opens just before the limb goes in, moves with the limb beside the target, and shuts after', () => {
-    expect(riftLimbEntries('straight', 0.3, bones)).toEqual([]);
-    expect(riftLimbEntries('straight', 0.15, bones)[0]).toMatchObject({ reach: 0 });
-    for (const untilS of [0.05, -0.05, -0.15])
-      expect(riftLimbEntries('straight', untilS, bones)[0]!.reach).toBe(strikeReach(untilS));
-    expect(riftLimbEntries('straight', -0.4, bones)).toEqual([]);
   });
 });

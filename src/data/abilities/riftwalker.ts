@@ -1,11 +1,11 @@
-import type { AbilityDef, AbilityKit, MagicLook, RiftStrikeMove, RiftStrikeSpec } from '../../abilities/ability-def';
+import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-def';
 import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
- * Riftwalker's kit (TD-383): a portal specialist. A pair of portals that drops an opponent through itself, a portal left behind to step back to, a walk
- * backwards out of the world and a punch from behind, a kick that sends people through a door and out of another, and a mirror that sends shots back. His
- * ultimate, Dimensional Onslaught, strikes from where he stands: his own fists and feet come out of portals round the target. The fifth ability is the
- * mirror. All numbers PROVISIONAL (OQ-05).
+ * Riftwalker's kit (TD-383, TD-390): a portal specialist. A drop into his own portal to come up where he likes with a blow, a portal left behind to
+ * step back to, a walk backwards out of the world and a punch from behind, a kick that sends people through a door and out of another, and a mirror
+ * that sends shots back. His ultimate, Infinite Drop, loops an opponent through a pair of portals eight times and slams them into the floor. The
+ * fifth ability is the mirror. All numbers PROVISIONAL (OQ-05).
  */
 const RIFT = { deep: 0x04204f, hot: 0x1668ff, bright: 0x22e6ff, core: 0xeaffff } as const;
 
@@ -15,31 +15,32 @@ const RIFT_LOOK: MagicLook = {
   hitFlash: 0x9df3ff,
 };
 
-const infiniteDrop: AbilityDef = {
-  id: 'infiniteDrop',
-  name: 'Infinite Drop',
-  label: 'DROP',
+const riftEmergence: AbilityDef = {
+  id: 'riftEmergence',
+  name: 'Rift Emergence',
+  label: 'DIVE',
   description:
-    'Opens a portal under the nearest opponent within {delivery.rangeM|metres} and another above. After {delivery.openS|secs} anyone still on the floor portal falls in, and drops through both {delivery.loops} times for {payload.damage} damage a fall before being thrown out onto the ground. Walking or dodging off it in time escapes it; once falling there is no way out.',
-  icon: 'infinite-drop',
+    'Drops into a portal at his feet and is out of the fight, untouchable, for {delivery.durationS|secs} while the movement controls steer the exit, which the opponent cannot see. He comes out of it with an uppercut for {payload.damage} damage that launches, or from behind them with a punch for {delivery.punch.damage}. Weak furniture over the exit is punched through; heavy furniture moves the exit beside it.',
+  icon: 'rift-emergence',
   slot: 'a1',
-  staminaCost: 30,
-  cooldownS: 16,
-  castS: 0.35,
+  staminaCost: 35,
+  cooldownS: 18,
+  castS: 0.05,
   recoveryS: 0.3,
-  aimRangeM: 8,
-  moveFactor: 0.2,
-  interruptible: true,
-  payload: { damage: 14, knockbackMps: 0, heavy: false, strength: 100, noFlinch: true, sure: true },
+  aimRangeM: 10,
+  moveFactor: 0,
+  interruptible: false,
+  holdsCooldown: true,
+  payload: { damage: 52, knockbackMps: 1, heavy: true, strength: 340, impact: 'knuckle-heavy' },
   delivery: {
-    type: 'riftDrop',
-    rangeM: 8,
-    openS: 0.65,
-    radiusM: 0.75,
-    loops: 4,
-    loopS: 0.45,
-    heightM: 2.4,
-    landing: { damage: 30, knockbackMps: 1, heavy: true, strength: 320, impact: 'knuckle-heavy', sure: true },
+    type: 'riftEmerge',
+    enterS: 0.45,
+    durationS: 2.5,
+    portalMps: 10,
+    reachM: 1.4,
+    liftM: 1.8,
+    liftS: 0.75,
+    punch: { damage: 62, knockbackMps: 9, heavy: true, strength: 360, impact: 'knuckle-heavy' },
   },
   vfx: 'rift-cast',
   sfx: { cast: 'rift-charge', release: 'rift-open-drop', impact: 'rift-hit-drop' },
@@ -151,61 +152,32 @@ const dimensionalReflect: AbilityDef = {
   look: RIFT_LOOK,
 };
 
-/** One blow of the Onslaught: when it lands, where its portal opens (turned from the line back to him, degrees) and how high. */
-function blow(move: RiftStrikeMove, atS: number, angleDeg: number, heightM: number, damage: number): RiftStrikeSpec {
-  return {
-    move,
-    atS,
-    warnS: 0.4,
-    angleRad: (angleDeg * Math.PI) / 180,
-    heightM,
-    reachM: 0.75,
-    // No flinch: a blow that lands never pins them in place for the next one.
-    payload: { damage, knockbackMps: 0.5, heavy: false, strength: 180, impact: 'knuckle-light', noFlinch: true },
-  };
-}
-
-const dimensionalOnslaught: AbilityDef = {
-  id: 'dimensionalOnslaught',
-  name: 'Dimensional Onslaught',
+const infiniteDrop: AbilityDef = {
+  id: 'infiniteDrop',
+  name: 'Infinite Drop',
   label: 'ULT',
   description:
-    'Stands where he is and strikes through portals round an opponent at least {delivery.minM|metres} away: punches and kicks from every side, each portal glowing before its blow, aimed where they stood when it opened. It ends with a fist from overhead for {delivery.finish.payload.damage} damage and a knockdown. A flinch or knockdown on him shuts every portal.',
-  icon: 'dimensional-onslaught',
+    'Opens a portal under the nearest opponent within {delivery.rangeM|metres} and another above. After {delivery.openS|secs} anyone still on the floor portal falls in and loops through the pair {delivery.loops} times, faster every time, for {payload.damage} damage a loop. Then he shuts the floor portal and they hit the ground for {delivery.landing.damage}. Walking or dodging off it in time escapes it; once falling there is no way out.',
+  icon: 'infinite-drop',
   slot: 'ult',
   staminaCost: 0,
   cooldownS: 1,
   castS: 0.6,
   recoveryS: 0.4,
-  aimRangeM: 12,
+  aimRangeM: 10,
   moveFactor: 0,
   interruptible: true,
-  payload: { damage: 24, knockbackMps: 0.5, heavy: false, strength: 180 },
+  payload: { damage: 20, knockbackMps: 0, heavy: false, strength: 100, noFlinch: true, sure: true },
   delivery: {
-    type: 'riftStorm',
-    minM: 3.5,
-    rangeM: 12,
-    portalM: 1.15,
-    strikes: [
-      blow('straight', 0.6, 0, 1.3, 22),
-      blow('hook', 1.15, 90, 1.4, 22),
-      blow('roundhouse', 1.6, 180, 1.2, 28),
-      blow('uppercut', 2.3, 30, 0.4, 24),
-      blow('sideKick', 2.75, -90, 1, 28),
-      blow('highKick', 3.25, 50, 1.55, 28),
-      blow('cross', 3.9, -130, 1.3, 24),
-      blow('backKick', 4.4, 150, 0.9, 28),
-      blow('axeKick', 4.95, -30, 2.1, 30),
-    ],
-    finish: {
-      move: 'slam',
-      atS: 6,
-      warnS: 0.75,
-      angleRad: 0,
-      heightM: 3.1,
-      reachM: 1.1,
-      payload: { damage: 90, knockbackMps: 4, heavy: true, strength: 500, impact: 'knuckle-heavy' },
-    },
+    type: 'riftDrop',
+    rangeM: 10,
+    openS: 0.65,
+    radiusM: 0.9,
+    loops: 8,
+    firstLoopsPerS: 1.1,
+    lastLoopsPerS: 9,
+    heightM: 2.4,
+    landing: { damage: 130, knockbackMps: 9, heavy: true, strength: 520, impact: 'knuckle-heavy', sure: true },
   },
   vfx: 'rift-cast',
   sfx: { cast: 'rift-charge', release: 'rift-open-storm', impact: 'rift-hit-storm' },
@@ -215,11 +187,11 @@ const dimensionalOnslaught: AbilityDef = {
 export const RIFTWALKER_KIT: AbilityKit = {
   comboIcon: 'rift-jab',
   heavyIcon: 'rift-heavy',
-  a1: infiniteDrop,
+  a1: riftEmergence,
   a2: dimensionalReturn,
   a3: reverseDimension,
   a4: dimensionalKick,
   a5: dimensionalReflect,
-  ult: dimensionalOnslaught,
-  charge: chargeFor('dimensionalOnslaught'),
+  ult: infiniteDrop,
+  charge: chargeFor('infiniteDrop'),
 };

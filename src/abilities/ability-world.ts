@@ -180,6 +180,12 @@ export interface AbilityHost {
   teleport?(casterId: string, to: Vec2): Vec2 | null;
   /** Take a fighter out of the world for a moment (inside a portal: unseen and untouchable), or bring it back. Optional. */
   veil?(targetId: string, on: boolean): void;
+  /** Rift Emergence: out of the fight entirely (unseen, untouchable by anything, no body to walk into, no damage over time). */
+  shelter?(casterId: string, on: boolean): void;
+  /** What furniture stands at this spot: none, only pieces weak enough to punch through, or something heavy or unbreakable. */
+  furnitureAt?(at: Vec2): 'none' | 'fragile' | 'solid';
+  /** A blow from underneath into the weak furniture at this spot. */
+  punchFurniture?(at: Vec2, dir: Vec2, casterId: string, damage: number): void;
   /** An enemy struck a false image: stun it. Optional. */
   punishGuess?(targetId: string, damage: number, stunS: number): void;
   /** May an illusion's image be here: clear floor, or furniture low enough to jump? Optional; without it anywhere will do. */
@@ -2153,7 +2159,7 @@ export class AbilityWorld {
       case 'riftReverse':
       case 'riftKick':
       case 'riftMirror':
-      case 'riftStorm':
+      case 'riftEmerge':
         this.rift.release(casterId, def, aim, host);
         break;
       case 'serpent':

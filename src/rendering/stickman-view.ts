@@ -1,6 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
 import type { AbilityDef } from '../abilities/ability-def';
-import type { RiftLimbEntry } from '../animation/rift-poses';
 import type { BoneLengths, Point, Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
@@ -302,8 +301,6 @@ export class StickmanView {
   /** Riftwalker: a portal forming round his lead wrist (0..1), and the ripple of space he leaves as he dodges. */
   riftCharge = 0;
   riftRipple = 0;
-  /** The portals beside him his limbs are going into. */
-  riftEntries: readonly RiftLimbEntry[] = [];
   /** Height of the surface the figure stands on (a platform or a desk top): the shadow lies on it, so a fighter standing there is not seen floating above its shadow. */
   floorM = 0;
   /** Parkour: draw the high-contrast jump shadow (`blob-shadow.ts`) while airborne, instead of the soft contact shadow. */
@@ -843,7 +840,6 @@ export class StickmanView {
         batForm: this.batForm,
         riftCharge: this.riftCharge,
         riftRipple: this.riftRipple,
-        riftEntries: this.riftEntries,
       });
     } else {
       const shadeOf = (i: number): void => shade?.(i === 2 ? 'torso' : limbs[i]![0]);

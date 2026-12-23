@@ -1,14 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import {
-  DROP_SINK_M,
-  type JabRift,
-  type Rift,
-  type RiftWorld,
-  STRIKE_LINGER_S,
-  STRIKE_THRUST_S,
-  type StormStrike,
-  strikeReach,
-} from '../abilities/rift-world';
+import type { DropRift, EmergeRift, JabRift, Rift, RiftWorld } from '../abilities/rift-world';
 import { iso } from '../rendering/projection';
 
 /**
@@ -33,10 +24,11 @@ export interface RiftDrawInput {
   readonly solid: (at: { x: number; y: number }, bias?: number) => Graphics;
   readonly timeS: number;
   readonly look: (casterId: string) => RiftLimbLook;
+  /** True when this screen must not be shown where `casterId` means to come out (Rift Emergence). */
+  readonly hides: (casterId: string) => boolean;
 }
 
 const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
-const KICKS = new Set(['sideKick', 'roundhouse', 'highKick', 'backKick', 'axeKick']);
 
 /**
  * One portal centred on screen at (x, y), `rx` by `ry`, turned flat or upright by those two. `open` 0..1 grows it; `hot` brightens it as something
@@ -89,7 +81,7 @@ export function drawPortal(
   }
 }
 
-/** Infinite Drop: light pouring down the shaft between the two portals. */
+/** Infinite Drop: light pouring down the shaft between the two portals, thicker and faster as the loops build (`hard` 0..1). */
 function fallStreaks(
   g: Graphics,
   r: { x: number; y: number },
@@ -97,17 +89,129 @@ function fallStreaks(
   heightM: number,
   timeS: number,
   k: number,
+  hard: number,
 ) {
-  for (let i = 0; i < 9; i++) {
+  const count = 7 + Math.round(hard * 14);
+  for (let i = 0; i < count; i++) {
     const a = i * 2.4;
-    const u = (timeS * 1.6 + i * 0.37) % 1;
+    const u = (timeS * (1.4 + hard * 2.6) + i * 0.37) % 1;
     const x = r.x + Math.cos(a) * radiusM * 0.8;
     const y = r.y + Math.sin(a) * radiusM * 0.4;
     const top = iso(x, y, heightM * (1 - u));
-    const tail = iso(x, y, Math.min(heightM, heightM * (1 - u) + 0.45));
+    const tail = iso(x, y, Math.min(heightM, heightM * (1 - u) + 0.35 + hard * 0.9));
     g.moveTo(tail.x, tail.y)
       .lineTo(top.x, top.y)
-      .stroke({ width: 0.035, color: i % 3 === 0 ? WHITE : RIFT_CYAN, alpha: 0.6 * k, cap: 'round' });
+      .stroke({
+        width: 0.03 + hard * 0.025,
+        color: i % 3 === 0 ? WHITE : RIFT_CYAN,
+        alpha: (0.5 + hard * 0.4) * k,
+        cap: 'round',
+      });
+  }
+}
+
+/** Both mouths of the loop bending out of shape: wobbling rings that grow wilder with the speed. */
+function warp(g: Graphics, x: number, y: number, rx: number, ry: number, timeS: number, hard: number): void {
+  if (hard <= 0) return;
+  for (let ring = 0; ring < 1 + Math.round(hard * 2); ring++) {
+    const grow = 1.18 + ring * 0.22;
+    for (let i = 0; i <= 24; i++) {
+      const a = (i * Math.PI) / 12;
+      const s = grow * (1 + Math.sin(a * 5 + timeS * (14 + ring * 5)) * 0.14 * hard);
+      const px = x + Math.cos(a) * rx * s;
+      const py = y + Math.sin(a) * ry * s;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.stroke({ width: 0.03, color: ring === 0 ? WHITE : RIFT_CYAN, alpha: (0.75 - ring * 0.2) * hard });
+  }
+}
+
+/** The after-image drawn out above the falling body: longer and brighter every loop. */
+function trail(g: Graphics, r: DropRift, hard: number): void {
+  const long = 0.35 + hard * 1.5;
+  for (let i = -2; i <= 2; i++) {
+    const x = r.x + i * 0.13;
+    const low = Math.max(0, r.z + 0.5 + Math.abs(i) * 0.15);
+    const high = Math.min(r.heightM, low + long * (1 - Math.abs(i) * 0.18));
+    if (high <= low) continue;
+    const a = iso(x, r.y, low);
+    const b = iso(x, r.y, high);
+    g.moveTo(a.x, a.y)
+      .lineTo(b.x, b.y)
+      .stroke({
+        width: 0.07 - Math.abs(i) * 0.012,
+        color: i === 0 ? WHITE : RIFT_CYAN,
+        alpha: 0.25 + hard * 0.5,
+        cap: 'round',
+      });
+  }
+}
+
+function drawDrop(input: RiftDrawInput, r: DropRift, open: number): void {
+  const shut = r.phase === 'close' ? clamp01(1 - r.t / 0.35) : 1;
+  const growing = r.phase === 'open' ? open : 1;
+  const hard = r.loops / r.of;
+  const falling = r.phase === 'sink' || r.phase === 'fall';
+  // The floor portal shuts after the last loop, so they land on solid ground.
+  const floorOpen = r.phase === 'slam' || r.phase === 'close' ? clamp01(1 - (r.phase === 'slam' ? r.t / 0.07 : 1)) : 1;
+  flat(input, r, r.radiusM + 0.1 + hard * 0.15, growing * floorOpen, r.phase === 'open' ? 0.8 : hard);
+  const p = iso(r.x, r.y, r.heightM);
+  const top = input.solid(r, 1);
+  drawPortal(top, p.x, p.y, r.radiusM, r.radiusM * 0.5, growing * shut, input.timeS * (1 + hard * 2), hard);
+  if (r.phase === 'close') {
+    // Broken floor where they hit.
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + 0.3;
+      const far = 0.8 + (i % 3) * 0.45 + r.t * 2;
+      input.floor
+        .moveTo(r.x + Math.cos(a) * 0.35, r.y + Math.sin(a) * 0.35)
+        .lineTo(r.x + Math.cos(a) * far, r.y + Math.sin(a) * far)
+        .stroke({ width: 0.07 * shut, color: i % 2 === 0 ? WHITE : RIFT_CYAN, alpha: shut, cap: 'round' });
+    }
+    return;
+  }
+  fallStreaks(input.solid(r, 0.5), r, r.radiusM, r.heightM, input.timeS, growing * shut, hard);
+  if (!falling) return;
+  warp(top, p.x, p.y, r.radiusM, r.radiusM * 0.5, input.timeS, hard);
+  warp(input.floor, r.x, r.y, r.radiusM + 0.1, r.radiusM + 0.1, input.timeS, hard);
+  trail(input.solid(r, 0.7), r, hard);
+}
+
+function drawEmerge(input: RiftDrawInput, r: EmergeRift): void {
+  const entrance = { x: r.ax, y: r.ay };
+  const exit = { x: r.bx, y: r.by };
+  if (r.phase === 'enter') {
+    flat(input, entrance, 0.75, r.t / 0.15, 0.6);
+    return;
+  }
+  if (r.phase === 'inside') {
+    flat(input, entrance, 0.75, 1 - r.t / 0.25);
+    if (input.hides(r.casterId)) return;
+    flat(input, exit, 0.7, r.t / 0.15, 0.5);
+    warp(input.floor, r.bx, r.by, 0.7, 0.7, input.timeS, 0.55);
+    // The time left to choose, running out round the rim, and light standing up out of it.
+    homeDial(input.floor, exit, 0.62, 1 - r.t / r.durationS, input.timeS);
+    fallStreaks(input.solid(exit, 0.5), exit, 0.6, 0.9, input.timeS, 0.8, 0.1);
+    return;
+  }
+  if (r.phase === 'rise') {
+    flat(input, exit, 0.8, 1, 1);
+    warp(input.floor, r.bx, r.by, 0.8, 0.8, input.timeS, 1);
+    return;
+  }
+  if (r.phase !== 'strike') return;
+  flat(input, exit, 0.8, 1 - (r.t - 0.15) / 0.25, 1);
+  const burst = clamp01(1 - r.t / 0.35);
+  for (let i = 0; i < 10; i++) {
+    const a = i * 0.628;
+    const from = iso(r.bx + Math.cos(a) * 0.45, r.by + Math.sin(a) * 0.3, 0.1);
+    const to = iso(r.bx + Math.cos(a) * 0.7, r.by + Math.sin(a) * 0.45, 0.5 + (i % 3) * 0.5);
+    input
+      .solid(exit, 0.6)
+      .moveTo(from.x, from.y)
+      .lineTo(to.x, to.y)
+      .stroke({ width: 0.06 * burst, color: i % 2 === 0 ? WHITE : RIFT_CYAN, alpha: burst, cap: 'round' });
   }
 }
 
@@ -209,21 +313,6 @@ function pane(input: RiftDrawInput, at: { x: number; y: number }, r: number, ope
     .stroke({ width: 0.06 + 0.04 * hot, color: WHITE, alpha: 0.55 + 0.35 * hot, cap: 'round' });
 }
 
-/** The Onslaught's portals: small and torn, a jagged rim turning round each. */
-function jagged(g: Graphics, x: number, y: number, r: number, open: number, timeS: number): void {
-  const k = clamp01(open);
-  if (k <= 0) return;
-  for (let i = 0; i <= 16; i++) {
-    const a = (i * Math.PI) / 8 + timeS * 3;
-    const s = i % 2 === 0 ? 1.45 : 1.08;
-    const px = x + Math.cos(a) * r * 0.62 * s * k;
-    const py = y + Math.sin(a) * r * s * k;
-    if (i === 0) g.moveTo(px, py);
-    else g.lineTo(px, py);
-  }
-  g.stroke({ width: 0.035, color: WHITE, alpha: 0.75 });
-}
-
 /** An upright portal standing on the floor spot, its centre `z` up. */
 function upright(input: RiftDrawInput, at: { x: number; y: number }, z: number, r: number, open: number, hot = 0) {
   const p = iso(at.x, at.y, z);
@@ -248,62 +337,6 @@ function limbLine(g: Graphics, pts: { x: number; y: number }[], look: RiftLimbLo
     for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
     g.stroke({ width, color, alpha, cap: 'round', join: 'round' });
   }
-}
-
-/** The arm or leg reaching out of a strike's portal toward the spot it was aimed at. */
-function drawStrike(input: RiftDrawInput, s: StormStrike, t: number, look: RiftLimbLook): void {
-  const slam = s.move === 'slam';
-  const before = s.atS - t;
-  const open = Math.min((t - (s.atS - s.warnS)) / 0.14, (s.atS + STRIKE_LINGER_S - t) / 0.14);
-  const hot = before > 0 ? clamp01(1 - before / s.warnS) : 0;
-  const portal = { x: s.px, y: s.py };
-  const radius = slam ? 1.15 : 0.5;
-  // The floor ring shows where it will land, so there is something to step out of.
-  if (before > 0) {
-    input.floor.circle(s.x, s.y, slam ? 1.1 : 0.75).stroke({ width: 0.04, color: RIFT_CYAN, alpha: 0.25 + 0.55 * hot });
-  }
-  if (slam) {
-    const p = iso(s.x, s.y, s.pz);
-    drawPortal(input.solid(portal, 2), p.x, p.y, radius, radius * 0.5, open, input.timeS, hot);
-  } else {
-    upright(input, portal, s.pz, radius, open, hot);
-    const p = iso(portal.x, portal.y, s.pz);
-    jagged(input.solid(portal, -0.2), p.x, p.y, radius, open, input.timeS);
-  }
-  // It lunges out over the last tenth of a second, holds a moment, and draws back.
-  const out = strikeReach(before);
-  if (out <= 0 || open <= 0) return;
-  const from = iso(portal.x, portal.y, s.pz);
-  const to = slam ? iso(s.x, s.y, 0.9) : iso(s.x, s.y, Math.max(0.25, s.move === 'uppercut' ? 1.45 : s.pz));
-  const end = { x: from.x + (to.x - from.x) * out, y: from.y + (to.y - from.y) * out };
-  const kick = KICKS.has(s.move);
-  const bend = slam ? 0 : s.move === 'hook' || s.move === 'roundhouse' ? 0.42 : s.move === 'uppercut' ? -0.3 : 0.14;
-  const mid = { x: (from.x + end.x) / 2, y: (from.y + end.y) / 2 - bend * out };
-  const g = input.solid(portal, 1.5);
-  // Space buckles round the mouth as the limb breaks out of it.
-  if (before > -0.12) {
-    const k = clamp01((STRIKE_THRUST_S - before) / 0.22);
-    g.ellipse(from.x, from.y, radius * (0.7 + k), radius * (1 + k)).stroke({
-      width: 0.03,
-      color: WHITE,
-      alpha: 0.7 * (1 - k),
-    });
-  }
-  const size = slam ? 1.9 : 1;
-  const limb = { ...look, widthM: look.widthM * (kick ? 1.6 : 1.35) * size };
-  limbLine(g, [from, mid, end], limb);
-  if (kick) {
-    // A foot: a short heel-to-toe bar across the end of the shin.
-    const dx = end.x - mid.x;
-    const dy = end.y - mid.y;
-    const l = Math.hypot(dx, dy) || 1;
-    limbLine(g, [end, { x: end.x + (-dy / l) * 0.2, y: end.y + (dx / l) * 0.2 }], limb);
-  } else {
-    g.circle(end.x, end.y, limb.widthM * 0.85 + 0.035).fill({ color: look.outline });
-    g.circle(end.x, end.y, limb.widthM * 0.85).fill({ color: look.colour });
-    g.circle(end.x, end.y, limb.widthM * 0.85).stroke({ width: 0.025, color: RIFT_CYAN, alpha: 0.9 });
-  }
-  g.circle(end.x, end.y, 0.2 * size).stroke({ width: 0.03, color: RIFT_CYAN, alpha: 0.7 * out });
 }
 
 /** The Doorway strike: a small upright portal beside the spot, and the gloved fist and forearm coming out of it. */
@@ -343,21 +376,11 @@ function drawOne(input: RiftDrawInput, r: Rift): void {
     return;
   }
   if (r.kind === 'drop') {
-    const shut = r.phase === 'close' ? clamp01(1 - r.t / 0.35) : 1;
-    const growing = r.phase === 'open' ? open : 1;
-    // The floor portal shuts for the last fall, so they land on solid ground.
-    const lastFall = r.phase === 'fall' && r.z >= 0 && r.loops >= 4;
-    flat(
-      input,
-      r,
-      r.radiusM + 0.1,
-      growing * shut * (lastFall ? clamp01(1 - r.t / 0.2) : 1),
-      r.phase === 'open' ? 0.8 : 0,
-    );
-    const p = iso(r.x, r.y, r.heightM);
-    drawPortal(input.solid(r, 1), p.x, p.y, r.radiusM, r.radiusM * 0.5, growing * shut, input.timeS);
-    fallStreaks(input.solid(r, 0.5), r, r.radiusM, r.heightM, input.timeS, growing * shut);
-    if (r.phase === 'fall' && r.z < -DROP_SINK_M * 0.3) flat(input, r, r.radiusM + 0.25, 1, 1);
+    drawDrop(input, r, open);
+    return;
+  }
+  if (r.kind === 'emerge') {
+    drawEmerge(input, r);
     return;
   }
   if (r.kind === 'reverse') {
@@ -393,12 +416,7 @@ function drawOne(input: RiftDrawInput, r: Rift): void {
       .stroke({ width: 0.07, color: RIFT_CYAN, alpha: 0.5 * k, cap: 'round' });
     return;
   }
-  if (r.kind === 'jab') {
-    drawJab(input, r);
-    return;
-  }
-  const look = input.look(r.casterId);
-  for (const s of r.strikes) drawStrike(input, s, r.t, look);
+  drawJab(input, r);
 }
 
 export function drawRifts(input: RiftDrawInput, world: RiftWorld): void {

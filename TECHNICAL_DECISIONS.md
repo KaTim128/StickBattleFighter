@@ -2871,3 +2871,12 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternative kept out: only lowering the turn rate, which still follows the target and gives nothing to read.
 - Trade-off: about three charges in its 12 s, so fewer hits than before; damage is unchanged and not re-balanced.
 - Nocturne Cage: the owner reverted its half of SUP-41 (SUP-42). Protocol 113.
+
+## TD-390: Riftwalker — Infinite Drop as ultimate, Rift Emergence (23/12/2026) — ACCEPTED
+
+- Context: owner brief. Five actions stay five, so Dimensional Onslaught and its limb-through-portal drawing are removed (SUP-44).
+- Infinite Drop: the target sinks into the floor portal, then falls on one path whose speed rises evenly from 1.1 to 9 loops a second, so exactly eight loops register and each is shorter than the last. The floor portal then shuts for the slam. The open portal can still be walked off before it takes anyone.
+- Rift Emergence: a new `Combatant.sheltered` state rather than invulnerability frames, because sure hits and damage over time get through those. The body becomes a sensor, abilities treat it as not hittable and the AI does not see it. Inside lasts 2.5 s (the brief also said 3 s; 2.5 s used).
+- The exit is steered with the movement input, shown as the nearest valid spot: on the floor, out of walls, beside furniture that is not `isFragile`, and under furniture only if all of it is. Fragile pieces take the uppercut's damage through `ArenaProps`.
+- The exit is hidden from the other side by the screen that draws it. The online snapshot still carries it, so a modified client could read it.
+- Protocol 114. Numbers PROVISIONAL (OQ-05); balance not measured.

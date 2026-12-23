@@ -1,11 +1,12 @@
-import type { AbilityDef, AbilityPayload, RiftStrikeMove } from './ability-def';
+import type { AbilityDef, AbilityPayload } from './ability-def';
 import type { AbilityHost, AbilityTarget, Beam, Projectile } from './ability-world';
+import { onFloor } from './beast-arrival';
 
 type Vec2 = { x: number; y: number };
 
 /**
- * Riftwalker's portals (TD-383): Infinite Drop, Dimensional Return, Reverse Dimension, Dimensional Kick, Dimensional Reflect and the Dimensional
- * Onslaught ultimate. Each effect under way is one plain record, so the server can send the list as it stands and every screen draws the same portals
+ * Riftwalker's portals (TD-383, TD-390): Rift Emergence, Dimensional Return, Reverse Dimension, Dimensional Kick, Dimensional Reflect and the Infinite
+ * Drop ultimate. Each effect under way is one plain record, so the server can send the list as it stands and every screen draws the same portals
  * at the same moment (`remote`). Nothing here rolls a die.
  */
 interface Base {
@@ -15,18 +16,47 @@ interface Base {
   t: number;
 }
 
-/** A pair of portals, floor and overhead, at one spot: it warns, takes whoever is standing on it, drops them through `loops` times and lets them go. */
+/** A pair of portals, floor and overhead, at one spot: it warns, takes whoever is standing on it, loops them through ever faster and slams them down. */
 export interface DropRift extends Base {
   readonly kind: 'drop';
   readonly x: number;
   readonly y: number;
   readonly radiusM: number;
   readonly heightM: number;
-  phase: 'open' | 'fall' | 'close';
+  /** How many loops there are, and how fast the first and last go (loops a second): kept here so every screen can draw the fall itself. */
+  readonly of: number;
+  readonly firstLoopsPerS: number;
+  readonly lastLoopsPerS: number;
+  phase: 'open' | 'sink' | 'fall' | 'slam' | 'close';
   target: string | null;
   /** Completed trips through the pair. */
   loops: number;
-  /** The fallen body's height off the floor (negative: part way into the floor portal). */
+  /** The falling body's height off the floor (negative: part way into the floor portal). */
+  z: number;
+}
+
+/** Rift Emergence: the portal at his feet, the exit being steered, and coming out of it. */
+export interface EmergeRift extends Base {
+  readonly kind: 'emerge';
+  /** The entrance, under where he stood. */
+  readonly ax: number;
+  readonly ay: number;
+  /** Where the player is steering to, and the nearest place he can really come out (the portal that is shown). */
+  cx: number;
+  cy: number;
+  bx: number;
+  by: number;
+  /** How long the fall into the entrance and the time inside last, kept here so every screen can draw them. */
+  readonly enterS: number;
+  readonly durationS: number;
+  phase: 'enter' | 'inside' | 'rise' | 'strike' | 'air';
+  blow: 'uppercut' | 'punch';
+  /** The way his blow goes. */
+  dx: number;
+  dy: number;
+  struck: boolean;
+  /** Whoever the uppercut threw up, and how high they are. */
+  launched: string[];
   z: number;
 }
 
@@ -95,29 +125,6 @@ export interface MirrorRift extends Base {
   ey: number;
 }
 
-export interface StormStrike {
-  readonly move: RiftStrikeMove;
-  /** Where the target stood when the portal opened: the blow lands there, wherever they are now. */
-  readonly x: number;
-  readonly y: number;
-  /** The portal it comes out of. */
-  readonly px: number;
-  readonly py: number;
-  readonly pz: number;
-  /** When it lands, seconds into the ultimate, and the warning before that. */
-  readonly atS: number;
-  readonly warnS: number;
-  done: boolean;
-}
-
-export interface StormRift extends Base {
-  readonly kind: 'storm';
-  readonly target: string;
-  /** Blows started (their portals open), the last one or two of which are still in sight. */
-  strikes: StormStrike[];
-  next: number;
-}
-
 /** The small portal of a Doorway strike: the fist comes out of it at `x,y`, fixed when the attack began. */
 export interface JabRift extends Base {
   readonly kind: 'jab';
@@ -131,7 +138,7 @@ export interface JabRift extends Base {
   readonly endS: number;
 }
 
-export type Rift = JabRift | ArriveRift | DropRift | HomeRift | ReverseRift | KickRift | MirrorRift | StormRift;
+export type Rift = JabRift | ArriveRift | DropRift | EmergeRift | HomeRift | ReverseRift | KickRift | MirrorRift;
 
 /** A copy of the list with every fighter it names run through `rename`: the server sends seats, each screen reads them back as its own fighters. */
 export function renameRifts(list: readonly Rift[], rename: (id: string) => string): Rift[] {
@@ -140,31 +147,25 @@ export function renameRifts(list: readonly Rift[], rename: (id: string) => strin
     if (r.kind === 'drop') return { ...r, casterId, target: r.target === null ? null : rename(r.target) };
     if (r.kind === 'reverse') return { ...r, casterId, targetId: rename(r.targetId) };
     if (r.kind === 'kick') return { ...r, casterId, target: rename(r.target) };
-    if (r.kind === 'storm')
-      return { ...r, casterId, target: rename(r.target), strikes: r.strikes.map((s) => ({ ...s })) };
+    if (r.kind === 'emerge') return { ...r, casterId, launched: r.launched.map(rename) };
     return { ...r, casterId };
   });
 }
 
-/** How long a blow's portal and limb stay after it lands. */
-export const STRIKE_LINGER_S = 0.25;
-/** How long before it lands a blow starts through its portals. */
-export const STRIKE_THRUST_S = 0.1;
-
-/**
- * How far through its portals an ultimate blow is, 0..1, `untilS` before it lands (negative after). His own limb going in and the same limb coming out
- * beside the target both follow this, so they are never out of step.
- */
-export function strikeReach(untilS: number): number {
-  if (untilS > STRIKE_THRUST_S) return 0;
-  if (untilS > 0) return 1 - untilS / STRIKE_THRUST_S;
-  return Math.max(0, Math.min(1, 1 - (-untilS - 0.08) / 0.15));
-}
 const DROP_CLOSE_S = 0.35;
 /** A body this far into the floor portal has gone through it. */
 export const DROP_SINK_M = 1.6;
 const MIRROR_EXIT_ANGLE_RAD = Math.PI * 0.55;
-const STORM_END_S = 0.45;
+/** The last plunge onto the shut floor, after the eighth loop. */
+const DROP_SLAM_S = 0.1;
+/** Rift Emergence: the exit shows to everyone this long before he is out of it, the blow lands this far into coming out, and the pose lasts this long. */
+export const EMERGE_RISE_S = 0.18;
+export const EMERGE_HIT_S = 0.12;
+export const EMERGE_STRIKE_S = 0.4;
+/** The exit portal keeps this far in from the edge of the floor. */
+const EMERGE_MARGIN_M = 0.55;
+/** A foe this far round from where they face (cosine) has the exit behind them. */
+const BEHIND_COS = -0.4;
 const ARRIVE_S = 0.45;
 /** The attack id the Doorway strike's portal is filed under (it is a blow, not an ability). */
 export const JAB_PORTAL_ID = 'rift-doorway';
@@ -177,6 +178,37 @@ const turn = (v: Vec2, a: number): Vec2 => ({
   x: v.x * Math.cos(a) - v.y * Math.sin(a),
   y: v.x * Math.sin(a) + v.y * Math.cos(a),
 });
+
+type DropTiming = Pick<DropRift, 'heightM' | 'firstLoopsPerS' | 'lastLoopsPerS' | 'of'>;
+
+/** Seconds to sink from standing into the floor portal, reaching the first loop's speed as they go under. */
+export const dropSinkS = (r: DropTiming): number => (2 * DROP_SINK_M) / (r.firstLoopsPerS * (r.heightM + DROP_SINK_M));
+
+/** Loops fallen (whole and part) `t` seconds into the loop: the speed rises evenly from the first loop's to the last's. */
+export function dropLoopsAt(r: DropTiming, t: number): number {
+  const accel = (r.lastLoopsPerS ** 2 - r.firstLoopsPerS ** 2) / (2 * r.of);
+  const all = (2 * r.of) / (r.firstLoopsPerS + r.lastLoopsPerS);
+  const s = Math.min(t, all);
+  return r.firstLoopsPerS * s + (accel * s * s) / 2;
+}
+
+/** The body's height `r.t` seconds into its current phase. */
+function dropHeight(r: DropRift): number {
+  const span = r.heightM + DROP_SINK_M;
+  if (r.phase === 'sink') return -DROP_SINK_M * Math.min(1, r.t / dropSinkS(r)) ** 2;
+  if (r.phase === 'fall') {
+    const p = dropLoopsAt(r, r.t);
+    return p >= r.of ? -DROP_SINK_M : r.heightM - span * (p - Math.floor(p));
+  }
+  return r.heightM * Math.max(0, 1 - r.t / DROP_SLAM_S);
+}
+
+/** Where Rift Emergence's caster is against the floor: sinking into the entrance, or rising out of the exit. */
+export function emergeHeight(r: Pick<EmergeRift, 'phase' | 't' | 'enterS'>): number {
+  if (r.phase === 'enter') return -DROP_SINK_M * Math.min(1, Math.max(0, (r.t / r.enterS - 0.35) / 0.65)) ** 2;
+  if (r.phase === 'strike') return -DROP_SINK_M * (1 - Math.min(1, r.t / EMERGE_HIT_S)) ** 2;
+  return 0;
+}
 
 /** How far along a→b the segment crosses the mirror's entrance from in front, 0..1, or null. */
 export function mirrorCrossing(m: MirrorRift, from: Vec2, to: Vec2): number | null {
@@ -252,8 +284,8 @@ export class RiftWorld {
     return this.of('home', casterId);
   }
 
-  stormOf(casterId: string): StormRift | null {
-    return this.of('storm', casterId);
+  emergeOf(casterId: string): EmergeRift | null {
+    return this.of('emerge', casterId);
   }
 
   reverseOf(casterId: string): ReverseRift | null {
@@ -266,7 +298,7 @@ export class RiftWorld {
       (x) =>
         x.casterId === casterId &&
         ((x.kind === 'reverse' && x.phase !== 'done') ||
-          x.kind === 'storm' ||
+          (x.kind === 'emerge' && x.phase !== 'air') ||
           (x.kind === 'kick' && x.phase === 'through')),
     );
     return r ? (this.defs.get(r.abilityId) ?? null) : null;
@@ -279,14 +311,11 @@ export class RiftWorld {
     return out;
   }
 
-  /** May the ultimate be set up: an enemy far enough off, and not too far. */
-  stormRefused(casterId: string, def: AbilityDef, host: AbilityHost): boolean {
+  /** May the ultimate be opened: an enemy near enough to open it under. */
+  dropRefused(casterId: string, def: AbilityDef, host: AbilityHost): boolean {
     const d = def.delivery;
-    if (d.type !== 'riftStorm') return false;
-    const foe = this.nearest(casterId, host.position(casterId), d.rangeM, host);
-    if (!foe) return true;
-    const at = host.position(casterId);
-    return Math.hypot(foe.x - at.x, foe.y - at.y) < d.minM;
+    if (d.type !== 'riftDrop' || def.slot !== 'ult') return false;
+    return !this.nearest(casterId, host.position(casterId), d.rangeM, host);
   }
 
   /** Step back to the personal portal; false when he has none. */
@@ -313,7 +342,7 @@ export class RiftWorld {
       d.type !== 'riftReverse' &&
       d.type !== 'riftKick' &&
       d.type !== 'riftMirror' &&
-      d.type !== 'riftStorm'
+      d.type !== 'riftEmerge'
     )
       return false;
     this.host = host;
@@ -338,6 +367,9 @@ export class RiftWorld {
         y: spot.y,
         radiusM: d.radiusM,
         heightM: d.heightM,
+        of: d.loops,
+        firstLoopsPerS: d.firstLoopsPerS,
+        lastLoopsPerS: d.lastLoopsPerS,
         phase: 'open',
         target: null,
         loops: 0,
@@ -386,13 +418,27 @@ export class RiftWorld {
       this.hpWas.set(casterId, this.fighter(host, casterId)?.hp ?? 0);
       this.fx(host, def, 'rift-in', def.sfx.release, { x: at.x + dir.x * d.aheadM, y: at.y + dir.y * d.aheadM }, 0.9);
     } else {
-      const foe = this.nearest(casterId, at, d.rangeM, host);
-      if (!foe) {
-        this.fx(host, def, 'rift-out', 'rift-close', at, 0.8);
-        return true;
-      }
-      this.list.push({ ...base, kind: 'storm', target: foe.id, strikes: [], next: 0 });
-      this.fx(host, def, 'rift-in', def.sfx.release, at, 1.2);
+      this.list.push({
+        ...base,
+        kind: 'emerge',
+        ax: at.x,
+        ay: at.y,
+        cx: at.x,
+        cy: at.y,
+        bx: at.x,
+        by: at.y,
+        enterS: d.enterS,
+        durationS: d.durationS,
+        phase: 'enter',
+        blow: 'uppercut',
+        dx: dir.x,
+        dy: dir.y,
+        struck: false,
+        launched: [],
+        z: 0,
+      });
+      host.shelter?.(casterId, true);
+      this.fx(host, def, 'rift-in', def.sfx.release, at, 1);
     }
     return true;
   }
@@ -457,6 +503,7 @@ export class RiftWorld {
       // An online screen only runs the clocks between the server's words.
       if (this.remote) {
         if (r.kind === 'home' || r.kind === 'mirror') r.leftS = Math.max(0, r.leftS - dtS);
+        if (r.kind === 'drop' && r.target) r.z = dropHeight(r);
         continue;
       }
       const def = this.defs.get(r.abilityId);
@@ -481,7 +528,7 @@ export class RiftWorld {
       else if (r.kind === 'reverse') this.stepReverse(r, def, caster, host);
       else if (r.kind === 'kick') this.stepKick(r, def, host);
       else if (r.kind === 'mirror') this.stepMirror(r, dtS, def, caster, host);
-      else this.stepStorm(r, def, caster, host);
+      else this.stepEmerge(r, dtS, def, caster, host);
     }
   }
 
@@ -505,7 +552,7 @@ export class RiftWorld {
         r.phase = 'close';
         return;
       }
-      r.phase = 'fall';
+      r.phase = 'sink';
       r.target = caught.id;
       this.fx(host, def, 'rift-in', 'rift-warp', r, d.radiusM);
       return;
@@ -520,31 +567,182 @@ export class RiftWorld {
       return;
     }
     host.hold?.(target.id, 0.2);
-    const pull = { x: (r.x - target.x) * 12, y: (r.y - target.y) * 12 };
-    const span = d.heightM + DROP_SINK_M;
-    if (r.loops < d.loops) {
-      // Falling ever faster from the overhead portal into the one in the floor.
-      const u = Math.min(1, r.t / d.loopS);
-      r.z = d.heightM - span * u * u;
-      host.drive(target.id, pull, r.z);
-      if (u < 1) return;
-      r.t = 0;
-      r.loops++;
-      this.hit(host, r.casterId, target.id, def.payload, { x: 0, y: 0 }, def.look?.hitFlash, def.id, def);
-      this.fx(host, def, 'rift-through', 'rift-warp', r, d.radiusM);
-      return;
+    // Drawn gently to the middle of the portal as they go under, then held there.
+    const pull = { x: (r.x - target.x) * 8, y: (r.y - target.y) * 8 };
+    if (r.phase === 'sink' && r.t >= dropSinkS(r)) {
+      r.t -= dropSinkS(r);
+      r.phase = 'fall';
     }
-    // The floor portal has shut: one last fall from above, onto solid ground.
-    const u = Math.min(1, r.t / d.loopS);
-    r.z = d.heightM * (1 - u * u);
+    if (r.phase === 'fall') {
+      const done = Math.min(r.of, Math.floor(dropLoopsAt(r, r.t) + 1e-9));
+      while (r.loops < done) {
+        r.loops++;
+        this.hit(host, r.casterId, target.id, def.payload, { x: 0, y: 0 }, def.look?.hitFlash, def.id, def);
+        this.fx(host, def, 'rift-through', 'rift-warp', r, d.radiusM * (1 + (r.loops / r.of) * 0.9));
+      }
+      if (r.loops >= r.of) {
+        // The eighth loop is done: the floor portal shuts and there is ground under them again.
+        r.t = 0;
+        r.phase = 'slam';
+      }
+    }
+    r.z = dropHeight(r);
     host.drive(target.id, pull, r.z);
-    if (u < 1) return;
+    if (r.phase !== 'slam' || r.t < DROP_SLAM_S) return;
     host.drive(target.id, null, 0);
     r.target = null;
-    this.hit(host, r.casterId, target.id, d.landing, { x: 0, y: 1 }, def.look?.hitFlash, def.id, def);
-    this.fx(host, def, def.sfx.impact, def.sfx.impact, r, 1.2);
+    const at = host.position(r.casterId);
+    this.hit(host, r.casterId, target.id, d.landing, norm(r.x - at.x, r.y - at.y), def.look?.hitFlash, def.id, def);
+    this.fx(host, def, 'rift-shockwave', 'rift-shockwave', r, 2.6);
+    this.fx(host, def, def.sfx.impact, def.sfx.impact, r, 1.4);
     r.t = 0;
     r.phase = 'close';
+  }
+
+  /**
+   * The nearest place to `p` he can come out: on the floor, out of the walls, beside anything heavy or unbreakable, and under furniture only if every
+   * piece there is weak enough to punch through. Null when there is nowhere near.
+   */
+  exitSpot(p: Vec2, host: AbilityHost): Vec2 | null {
+    for (let ring = 0; ring <= 14; ring++) {
+      const steps = ring === 0 ? 1 : 16;
+      for (let k = 0; k < steps; k++) {
+        const a = (k / steps) * Math.PI * 2;
+        const q = { x: p.x + Math.cos(a) * ring * 0.2, y: p.y + Math.sin(a) * ring * 0.2 };
+        if (host.bounds && !onFloor(host.bounds(), q, EMERGE_MARGIN_M)) continue;
+        if (host.standable && !host.standable(q, false)) continue;
+        const under = host.furnitureAt?.(q) ?? 'none';
+        if (under === 'solid' || (under === 'none' && host.standable && !host.standable(q, true))) continue;
+        return q;
+      }
+    }
+    return null;
+  }
+
+  private stepEmerge(r: EmergeRift, dtS: number, def: AbilityDef, caster: AbilityTarget, host: AbilityHost): void {
+    const d = def.delivery;
+    if (d.type !== 'riftEmerge') return;
+    if (r.phase === 'enter') {
+      host.drive(r.casterId, { x: 0, y: 0 }, emergeHeight(r));
+      if (r.t < d.enterS) return;
+      r.phase = 'inside';
+      r.t = 0;
+      host.drive(r.casterId, null, 0);
+      this.fx(host, def, 'rift-out', 'rift-close', { x: r.ax, y: r.ay }, 0.8);
+      return;
+    }
+    if (r.phase === 'inside') {
+      this.steerExit(r, dtS, d.portalMps, host);
+      if (r.t < d.durationS - 1e-9) return;
+      r.phase = 'rise';
+      r.t = 0;
+      const to = { x: r.bx, y: r.by };
+      // Weak furniture over the exit takes the blow from underneath.
+      host.punchFurniture?.(to, { x: r.dx, y: r.dy }, r.casterId, def.payload.damage);
+      this.fx(host, def, 'rift-warn', 'rift-charge', to, d.reachM);
+      return;
+    }
+    if (r.phase === 'rise') {
+      if (r.t < EMERGE_RISE_S) return;
+      const to = { x: r.bx, y: r.by };
+      const foe = this.emergeTarget(r, d.reachM, host);
+      host.teleport?.(r.casterId, to);
+      host.shelter?.(r.casterId, false);
+      r.blow = 'uppercut';
+      if (foe) {
+        const gap = Math.hypot(to.x - foe.x, to.y - foe.y);
+        const faces = foe.facing ? norm(foe.facing.x, foe.facing.y) : null;
+        if (faces && gap > 0.35 && ((to.x - foe.x) * faces.x + (to.y - foe.y) * faces.y) / gap < BEHIND_COS)
+          r.blow = 'punch';
+        const here = host.position(r.casterId);
+        const way = norm(foe.x - here.x, foe.y - here.y);
+        r.dx = way.x;
+        r.dy = way.y;
+      }
+      host.face?.(r.casterId, { x: r.dx, y: r.dy });
+      r.phase = 'strike';
+      r.t = 0;
+      this.fx(host, def, 'rift-out', 'rift-warp', to, 1.2);
+      return;
+    }
+    if (r.phase === 'strike') {
+      host.face?.(r.casterId, { x: r.dx, y: r.dy });
+      // Up out of the floor behind the blow, and then he has his feet again.
+      if (r.t < EMERGE_HIT_S) host.drive(r.casterId, { x: 0, y: 0 }, emergeHeight(r));
+      else if (!r.struck) host.drive(r.casterId, null, 0);
+      if (!r.struck && r.t >= EMERGE_HIT_S) {
+        r.struck = true;
+        this.strikeOut(r, def, caster, host);
+      }
+      this.stepLaunched(r, d.liftM, d.liftS, host);
+      if (r.t >= EMERGE_STRIKE_S) {
+        r.phase = 'air';
+        r.t = 0;
+      }
+      return;
+    }
+    this.stepLaunched(r, d.liftM, d.liftS, host);
+  }
+
+  private steerExit(r: EmergeRift, dtS: number, speedMps: number, host: AbilityHost): void {
+    const input = host.moveInput?.(r.casterId);
+    const push = input ? Math.hypot(input.x, input.y) : 0;
+    if (!input || push < 0.05) return;
+    const step = (Math.min(1, push) * speedMps * dtS) / push;
+    const floor = host.bounds?.();
+    const fits = (p: Vec2) => !floor || onFloor(floor, p, EMERGE_MARGIN_M);
+    const to = { x: r.cx + input.x * step, y: r.cy + input.y * step };
+    // Along the edge of the floor the portal slides rather than sticks.
+    const next = [to, { x: to.x, y: r.cy }, { x: r.cx, y: to.y }].find(fits);
+    if (!next) return;
+    r.cx = next.x;
+    r.cy = next.y;
+    const spot = this.exitSpot(next, host);
+    if (!spot) return;
+    r.bx = spot.x;
+    r.by = spot.y;
+  }
+
+  private emergeTarget(r: EmergeRift, reachM: number, host: AbilityHost): AbilityTarget | null {
+    let best: AbilityTarget | null = null;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const f of host.fighters()) {
+      if (this.friendly(f, r.casterId, host) || !f.hittable) continue;
+      const gap = Math.hypot(f.x - r.bx, f.y - r.by);
+      if (gap <= reachM + f.radiusM && gap < bestD) {
+        best = f;
+        bestD = gap;
+      }
+    }
+    return best;
+  }
+
+  /** The blow itself, measured round the exit portal the player chose. */
+  private strikeOut(r: EmergeRift, def: AbilityDef, caster: AbilityTarget, host: AbilityHost): void {
+    const d = def.delivery;
+    if (d.type !== 'riftEmerge') return;
+    const payload = r.blow === 'punch' ? d.punch : def.payload;
+    for (const f of host.fighters()) {
+      if (this.friendly(f, r.casterId, host) || !f.hittable || f.dodging) continue;
+      if (Math.hypot(f.x - r.bx, f.y - r.by) > d.reachM + f.radiusM) continue;
+      const dir = norm(f.x - caster.x, f.y - caster.y);
+      if (!this.hit(host, r.casterId, f.id, payload, dir, def.look?.hitFlash, def.id, def)) continue;
+      this.fx(host, def, def.sfx.impact, def.sfx.impact, f, 1.1);
+      if (r.blow === 'uppercut') {
+        r.launched.push(f.id);
+        host.hold?.(f.id, d.liftS + 0.1);
+      }
+    }
+  }
+
+  /** Whoever the uppercut threw up rises and falls back. */
+  private stepLaunched(r: EmergeRift, liftM: number, liftS: number, host: AbilityHost): void {
+    if (!r.struck) return;
+    const u = Math.min(1, Math.max(0, r.t + (r.phase === 'air' ? EMERGE_STRIKE_S : 0) - EMERGE_HIT_S) / liftS);
+    r.z = liftM * 4 * u * (1 - u);
+    for (const id of r.launched) host.drive(id, u >= 1 ? null : { x: 0, y: 0 }, u >= 1 ? 0 : r.z);
+    if (u >= 1) r.launched = [];
+    if (r.phase === 'air' && r.launched.length === 0) this.drop(r);
   }
 
   private stepReverse(r: ReverseRift, def: AbilityDef, caster: AbilityTarget, host: AbilityHost): void {
@@ -645,63 +843,6 @@ export class RiftWorld {
     }
   }
 
-  private stepStorm(r: StormRift, def: AbilityDef, caster: AbilityTarget, host: AbilityHost): void {
-    const d = def.delivery;
-    if (d.type !== 'riftStorm') return;
-    // Reaching him and breaking his stance is the answer to it: a flinch, stun or knockdown shuts every portal.
-    if (caster.canAct === false) {
-      this.fx(host, def, 'rift-out', 'rift-close', caster, 1.2);
-      this.end(r);
-      return;
-    }
-    const all = d.strikes.length;
-    while (r.next <= all) {
-      const spec = r.next < all ? d.strikes[r.next]! : d.finish;
-      if (r.t < spec.atS - spec.warnS) break;
-      r.next++;
-      const foe = this.fighter(host, r.target);
-      if (!foe?.hittable) continue;
-      // The portal's place is fixed now, from where the target is now: it never follows them afterwards.
-      const toCaster = norm(caster.x - foe.x, caster.y - foe.y);
-      const from = turn(toCaster, spec.angleRad);
-      const out = spec.move === 'slam' ? 0 : d.portalM;
-      const strike: StormStrike = {
-        move: spec.move,
-        x: foe.x,
-        y: foe.y,
-        px: foe.x + from.x * out,
-        py: foe.y + from.y * out,
-        pz: spec.heightM,
-        atS: spec.atS,
-        warnS: spec.warnS,
-        done: false,
-      };
-      r.strikes.push(strike);
-      this.fx(host, def, 'rift-warn', def.sfx.release, strike, spec.reachM);
-    }
-    for (const s of r.strikes) {
-      if (s.done || r.t < s.atS) continue;
-      s.done = true;
-      const slam = s.move === 'slam';
-      const spec = slam ? d.finish : d.strikes.find((x) => x.atS === s.atS)!;
-      let landed = false;
-      for (const f of host.fighters()) {
-        if (this.friendly(f, r.casterId, host) || !f.hittable || f.dodging) continue;
-        if (Math.hypot(f.x - s.x, f.y - s.y) > spec.reachM) continue;
-        const dir = slam ? norm(f.x - caster.x, f.y - caster.y) : norm(s.x - s.px, s.y - s.py);
-        landed = this.hit(host, r.casterId, f.id, spec.payload, dir, def.look?.hitFlash, def.id, def) || landed;
-      }
-      if (slam) this.fx(host, def, 'rift-shockwave', 'rift-shockwave', s, spec.reachM * 2.2);
-      else if (landed) this.fx(host, def, 'rift-through', def.sfx.impact, s, 0.5);
-    }
-    const linger = r.strikes.filter((s) => r.t < s.atS + STRIKE_LINGER_S);
-    if (linger.length !== r.strikes.length) r.strikes = linger;
-    if (r.t >= d.finish.atS + STORM_END_S) {
-      this.fx(host, def, 'rift-out', 'rift-close', caster, 1);
-      this.end(r);
-    }
-  }
-
   /**
    * A shot about to fly from `from` to `to`: an enemy's mirror in the way takes it and sends the same shot, now the mirror owner's, out of the exit
    * toward its nearest enemy. True when it was taken. One shot in, one shot out.
@@ -759,7 +900,7 @@ export class RiftWorld {
   /** The caster was interrupted: what still depends on him shuts. The personal portal and a fall already under way carry on. */
   cancel(casterId: string): void {
     for (const r of [...this.list])
-      if (r.casterId === casterId && (r.kind === 'reverse' || r.kind === 'storm' || r.kind === 'mirror')) this.end(r);
+      if (r.casterId === casterId && (r.kind === 'reverse' || r.kind === 'mirror')) this.end(r);
   }
 
   /** The caster is down or gone: everything of his shuts, and anyone held by it is let go. */
@@ -777,6 +918,16 @@ export class RiftWorld {
       if (r.kind === 'kick' && r.phase === 'through') {
         h.veil?.(r.target, false);
         h.hold?.(r.target, 0);
+      }
+      if (r.kind === 'emerge') {
+        if (r.phase === 'enter' || r.phase === 'inside' || r.phase === 'rise') {
+          h.drive(r.casterId, null, 0);
+          h.shelter?.(r.casterId, false);
+        }
+        for (const id of r.launched) {
+          h.drive(id, null, 0);
+          h.hold?.(id, 0);
+        }
       }
       if (r.kind === 'reverse') {
         if (r.phase === 'walk') h.drive(r.casterId, null, 0);

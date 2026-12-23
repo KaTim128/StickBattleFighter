@@ -34,6 +34,8 @@ export class FighterEntity {
   readonly idleStyle: ReturnType<typeof idleStyleFor>;
   /** Abilities and the ultimate meter (null for fighters without a kit, e.g. the training dummy). */
   readonly caster: AbilityCaster | null;
+  /** The world its body is in, while attached. */
+  private physics: PhysicsWorld | null = null;
   /** Velocity forced by a dash or leap this step, or null. */
   driveVelocity: { x: number; y: number } | null = null;
   /** A gentle current added to this step's movement (Ink Cyclone), cleared once applied. */
@@ -368,6 +370,7 @@ export class FighterEntity {
   }
 
   attach(physics: PhysicsWorld, actors: YSortLayer, overlay: Container): void {
+    this.physics = physics;
     this.body = physics.addCharacterBody({
       position: this.spawn,
       radiusM: this.def.body.footRadiusM,
@@ -390,6 +393,8 @@ export class FighterEntity {
     this.driveVelocity = null;
     this.abilityLift = 0;
     this.riftVeiled = false;
+    this.combatant.sheltered = false;
+    if (this.body) this.physics?.setIntangible(this.body, false);
     this.hop = { heightM: 0, verticalSpeedMps: 0 };
     this.prevHop = 0;
     this.fallPeakM = 0;

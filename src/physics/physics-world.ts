@@ -212,6 +212,11 @@ export class PhysicsWorld {
     for (let i = 0; i < body.numColliders(); i++) body.collider(i).setCollisionGroups(groups(GROUP.FIGHTER, filter));
   }
 
+  /** A body out of the fight for the moment (Rift Emergence): nothing collides with it and nothing is pushed by it. */
+  setIntangible(body: RapierModule.RigidBody, on: boolean): void {
+    for (let i = 0; i < body.numColliders(); i++) body.collider(i).setSensor(on);
+  }
+
   setPropAwake(body: RapierModule.RigidBody, awake: boolean): void {
     const RAPIER = rapier();
     body.setBodyType(awake ? RAPIER.RigidBodyType.Dynamic : RAPIER.RigidBodyType.Fixed, true);

@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-rift-emergence-infinite-drop',
+    date: '23/12/2026',
+    title: 'Riftwalker: Rift Emergence and a new ultimate',
+    items: [
+      'Infinite Drop is now his ultimate: eight loops through two portals, faster every time, then the floor closes and they hit it hard.',
+      'New ability, Rift Emergence: he drops into his own portal where nothing can touch him, you steer the exit, and he bursts out with an uppercut or a punch in the back.',
+      'Only your side sees the exit. Weak furniture over it gets punched through; heavy furniture pushes it to the side.',
+      'Dimensional Onslaught has been retired.',
+    ],
+  },
+  {
     id: '2026-12-23-bison-curve-cage',
     date: '23/12/2026',
     title: 'A bison you can dodge, and the old Nocturne Cage',

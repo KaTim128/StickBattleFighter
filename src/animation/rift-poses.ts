@@ -1,11 +1,10 @@
-import type { RiftStrikeMove } from '../abilities/ability-def';
-import { STRIKE_THRUST_S, strikeReach } from '../abilities/rift-world';
-import type { BoneLengths, Limb, Pose } from './skeleton';
+import type { Limb, Pose } from './skeleton';
 
 /**
  * Riftwalker's own animations (TD-383). Every ability is its own short sequence of key poses, none shared with another fighter or with each
- * other: the trapdoor wheel of Infinite Drop, the floor circle of Dimensional Return, the backpedal and lunge of Reverse Dimension, the hopping
- * side thrust of Dimensional Kick, the drawn pane of Dimensional Reflect and the gathering stance and limb-for-limb blows of the Onslaught.
+ * other: the trapdoor wheel of Infinite Drop, the raised arm and fall of Rift Emergence and the uppercut he comes up with, the floor circle of
+ * Dimensional Return, the backpedal and lunge of Reverse Dimension, the hopping side thrust of Dimensional Kick and the drawn pane of Dimensional
+ * Reflect.
  */
 const deg = (d: number): number => (d * Math.PI) / 180;
 const limb = (root: number, bend: number): Limb => ({ root: deg(root), bend: deg(bend) });
@@ -143,17 +142,15 @@ const CASTS: Record<string, { windup: Track; release: Track }> = {
       [1, null],
     ],
   },
-  // Dimensional Onslaught: fists drawn in and crossed, a shudder of gathering energy, then both arms thrown wide.
-  dimensionalOnslaught: {
+  // Rift Emergence: one arm goes up as the portal opens under his feet; the fall itself is `riftDivePose`.
+  riftEmergence: {
     windup: [
       [0, null],
-      [0.3, { lean: deg(-20), head: deg(18), armFront: limb(40, 140), armBack: limb(30, 150), ...DEEP }],
-      [0.65, { lean: deg(-24), head: deg(22), armFront: limb(56, 132), armBack: limb(46, 142), ...DEEP }],
-      [1, { lean: deg(12), head: deg(-22), armFront: limb(112, 6), armBack: limb(-112, -6), ...WIDE }],
+      [1, { lean: deg(2), head: deg(-18), armFront: limb(172, 6), armBack: limb(-30, 40), ...WIDE }],
     ],
     release: [
-      [0, { lean: deg(12), head: deg(-22), armFront: limb(112, 6), armBack: limb(-112, -6), ...WIDE }],
-      [1, { lean: deg(2), head: deg(-4), armFront: limb(70, 80), armBack: limb(-20, 100), ...WIDE }],
+      [0, { lean: deg(2), head: deg(-18), armFront: limb(172, 6), armBack: limb(-30, 40), ...WIDE }],
+      [1, null],
     ],
   },
 };
@@ -224,75 +221,47 @@ export function riftArrivePose(base: Pose, timeS: number): Pose {
   return mix(low, base, ease((timeS - 0.1) / 0.32));
 }
 
-/** What his own body does while a blow of his goes through a portal: the same limb, thrown the same way. */
-const STRIKES: Record<RiftStrikeMove, { chamber: Partial<Pose>; out: Partial<Pose> }> = {
-  straight: { chamber: { armFront: limb(30, 140) }, out: { lean: deg(-14), armFront: limb(92, 2) } },
-  hook: { chamber: { armBack: limb(-60, 90) }, out: { lean: deg(-10), armBack: limb(88, 70) } },
-  uppercut: { chamber: { lean: deg(-18), armFront: limb(-10, 90) }, out: { lean: deg(8), armFront: limb(140, 50) } },
-  cross: { chamber: { armBack: limb(20, 140) }, out: { lean: deg(-22), armBack: limb(96, 4) } },
-  sideKick: { chamber: { lean: deg(16), legFront: limb(80, -115) }, out: { lean: deg(32), legFront: limb(92, -4) } },
-  roundhouse: { chamber: { lean: deg(12), legBack: limb(40, -110) }, out: { lean: deg(24), legBack: limb(100, -20) } },
-  highKick: { chamber: { lean: deg(14), legFront: limb(90, -100) }, out: { lean: deg(28), legFront: limb(138, -6) } },
-  backKick: { chamber: { lean: deg(-12), legBack: limb(30, -100) }, out: { lean: deg(-34), legBack: limb(-92, -6) } },
-  axeKick: { chamber: { lean: deg(16), legFront: limb(150, -10) }, out: { lean: deg(-6), legFront: limb(50, -8) } },
-  slam: {
-    chamber: { lean: deg(20), head: deg(-20), armFront: limb(175, 40), armBack: limb(20, 110) },
-    out: { lean: deg(-38), head: deg(20), armFront: limb(30, 4), armBack: limb(-40, 70), legFront: limb(50, -95) },
-  },
-};
-
-/** `untilS` = seconds until the blow lands (negative once it has): the limb chambers, goes into its portal, holds and comes back. */
-export function riftStrikePose(base: Pose, move: RiftStrikeMove, untilS: number): Pose {
-  const shape = STRIKES[move];
-  const chamber = { ...base, ...shape.chamber };
-  const out = { ...base, ...shape.out };
-  if (untilS > STRIKE_THRUST_S) return mix(base, chamber, ease((0.4 - untilS) / 0.25));
-  if (untilS > 0) return mix(chamber, out, strikeReach(untilS));
-  return mix(base, out, strikeReach(untilS));
+/** Into the portal at his feet: the arm raised over it, then the body drawn straight and narrow as it takes him. `k` = how far through, 0..1. */
+export function riftDivePose(base: Pose, k: number): Pose {
+  const raised: Pose = {
+    ...base,
+    lean: deg(2),
+    head: deg(-18),
+    armFront: limb(172, 6),
+    armBack: limb(-30, 40),
+    ...WIDE,
+  };
+  const straight: Pose = {
+    ...base,
+    lean: deg(0),
+    head: deg(20),
+    armFront: limb(176, 2),
+    armBack: limb(-8, 6),
+    legFront: limb(6, -4),
+    legBack: limb(-6, -4),
+  };
+  return k < 0.35 ? mix(base, raised, ease(k / 0.2)) : mix(raised, straight, ease((k - 0.35) / 0.4));
 }
 
-export type RiftLimb = 'armFront' | 'armBack' | 'legFront' | 'legBack';
-
-/** The portal at his side that a limb goes into: which limb, where its end reaches (metres from that limb's shoulder or hip) and how open it is. */
-export interface RiftLimbEntry {
-  readonly limb: RiftLimb;
-  readonly dx: number;
-  readonly dy: number;
-  readonly open: number;
-  /** How far the limb is through, 0..1. */
-  readonly reach: number;
-}
-
-const STRIKE_LIMBS: Record<RiftStrikeMove, readonly RiftLimb[]> = {
-  straight: ['armFront'],
-  hook: ['armBack'],
-  uppercut: ['armFront'],
-  cross: ['armBack'],
-  sideKick: ['legFront'],
-  roundhouse: ['legBack'],
-  highKick: ['legFront'],
-  backKick: ['legBack'],
-  axeKick: ['legFront'],
-  slam: ['armFront', 'armBack'],
-};
-
-/** Where the portals beside him stand for this blow: each opens just before its limb goes in and shuts once the limb is back. */
-export function riftLimbEntries(move: RiftStrikeMove, untilS: number, bones: BoneLengths): RiftLimbEntry[] {
-  const open = untilS > 0.24 ? 0 : untilS > -0.2 ? Math.min(1, (0.24 - untilS) / 0.12) : 1 - (-untilS - 0.2) / 0.12;
-  if (open <= 0) return [];
-  const shape = STRIKES[move].out;
-  return STRIKE_LIMBS[move].map((limb) => {
-    const l = shape[limb] ?? { root: 0, bend: 0 };
-    const arm = limb === 'armFront' || limb === 'armBack';
-    const upper = l.root + (arm ? (shape.lean ?? 0) : 0);
-    const a = arm ? bones.upperArm : bones.thigh;
-    const b = arm ? bones.foreArm : bones.shin;
-    return {
-      limb,
-      dx: Math.sin(upper) * a + Math.sin(upper + l.bend) * b,
-      dy: Math.cos(upper) * a + Math.cos(upper + l.bend) * b,
-      open,
-      reach: strikeReach(untilS),
-    };
-  });
+/** Out of the exit fist first: coiled low in the portal, then the whole body driving up behind the punch. `untilS` = seconds until it lands. */
+export function riftUppercutPose(base: Pose, untilS: number): Pose {
+  const coil: Pose = {
+    ...base,
+    lean: deg(-22),
+    head: deg(16),
+    armFront: limb(-20, 100),
+    armBack: limb(40, 120),
+    ...DEEP,
+  };
+  const drive: Pose = {
+    ...base,
+    lean: deg(10),
+    head: deg(-24),
+    armFront: limb(174, 8),
+    armBack: limb(-36, 70),
+    legFront: limb(34, -60),
+    legBack: limb(-14, -8),
+  };
+  if (untilS > 0) return mix(coil, drive, ease(1 - untilS / 0.12));
+  return mix(drive, base, ease((-untilS - 0.14) / 0.14));
 }

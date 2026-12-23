@@ -1,5 +1,4 @@
 import type { Graphics } from 'pixi.js';
-import type { RiftLimbEntry } from '../animation/rift-poses';
 import type { Point, SolvedSkeleton } from '../animation/skeleton';
 
 /**
@@ -259,48 +258,4 @@ export function drawRiftHead(g: Graphics, fire: Graphics, s: SolvedSkeleton, st:
   g.poly(flat).fill(c(CYAN));
   stripe(g, crack[1]!, crack[2]!, r * 0.09, c(PALE));
   fire.poly(flat).stroke({ width: r * 0.3, color: CYAN, alpha: 0.18 + 0.07 * Math.sin(st.t * 5), join: 'round' });
-}
-
-/**
- * A portal at his side that a fist or foot is going into (his ultimate). Drawn over him, solid, so whatever reaches past its face is gone: the same limb
- * comes out beside the target at the same moment.
- */
-export function drawRiftEntry(
-  g: Graphics,
-  fire: Graphics,
-  s: SolvedSkeleton,
-  e: RiftLimbEntry,
-  st: RiftPartsState,
-): void {
-  const { w, c } = st;
-  const root = s[e.limb][0];
-  const x = root.x + e.dx * 0.93;
-  const y = root.y + e.dy * 0.93;
-  const big = e.limb === 'legFront' || e.limb === 'legBack' ? 1.25 : 1;
-  // Turned to face the limb: tall for a blow going forward or back, flat for one going up or down.
-  const sideways = Math.abs(e.dx) >= Math.abs(e.dy);
-  const rx = w * (sideways ? 1.15 : 2) * big * e.open;
-  const ry = w * (sideways ? 2 : 1.15) * big * e.open;
-  g.ellipse(x, y, rx, ry).fill(c(0x04122c));
-  for (let arm = 0; arm < 3; arm++) {
-    const start = st.t * 9 + (arm * Math.PI * 2) / 3;
-    for (let i = 0; i <= 6; i++) {
-      const u = i / 6;
-      const a = start + u * 2.6;
-      const r = 0.9 - u * 0.75;
-      const px = x + Math.cos(a) * rx * r;
-      const py = y + Math.sin(a) * ry * r;
-      if (i === 0) g.moveTo(px, py);
-      else g.lineTo(px, py);
-    }
-    g.stroke({ width: w * 0.2 * e.open, color: arm === 0 ? CYAN : BLUE, alpha: 0.9, cap: 'round' });
-  }
-  g.ellipse(x, y, rx, ry).stroke({ width: w * 0.34, color: CYAN });
-  g.ellipse(x, y, rx * 0.82, ry * 0.82).stroke({ width: w * 0.1, color: PALE, alpha: 0.8 });
-  fire.ellipse(x, y, rx * 1.25, ry * 1.25).stroke({ width: w * 0.3, color: BLUE, alpha: 0.35 * e.open });
-  // Space ripples as the limb passes through.
-  if (e.reach > 0 && e.reach < 1)
-    fire
-      .ellipse(x, y, rx * (1.2 + e.reach * 0.7), ry * (1.2 + e.reach * 0.7))
-      .stroke({ width: w * 0.14, color: PALE, alpha: 0.8 * (1 - e.reach) });
 }

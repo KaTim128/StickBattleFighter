@@ -180,7 +180,7 @@ import type { ArenaScene, Viewport } from './arena-scene';
 import { FighterEntity } from './fighter-entity';
 import { IllusionImages } from './illusion-images';
 import { INVISIBLE_TELL_M } from './invisible';
-import { riftBody, riftCasterEntries, riftCasterPose } from './rift-view';
+import { riftBody, riftCasterPose } from './rift-view';
 import { SceneAbilities } from './scene-abilities';
 import { type ClashBanner, type ClashHudState, SceneClash } from './scene-clash';
 import { SceneClimbing } from './scene-climbing';
@@ -406,7 +406,6 @@ const IMAGE_JUMP_M = 1.2;
 /** How strongly a figure is drawn for the caster's own side, who are meant to tell it from him; and a caster found out, to those who did not find him. */
 const OWN_IMAGE_ALPHA = 0.55;
 const FOUND_ALPHA = 0.45;
-const NO_RIFT_ENTRIES: readonly never[] = [];
 const GROUND = { airborne: false, falling: false, forward: false } as const;
 const CLASH_BEAT_TIMING = { windupS: 0.06, activeS: 0.07, recoveryS: 0.17 } as const;
 /** Sound for a prop being hit or breaking, by material (src/audio recipes). */
@@ -2379,6 +2378,25 @@ export class FightArenaScene implements ArenaScene {
         return;
     }
     const c = f.combatant;
+    // Inside Rift Emergence's portal there is nothing to do but steer the exit (the ability reads the movement input itself).
+    if (this.insidePortal(f)) {
+      this.intents.consumeMeleeEdges();
+      while (this.intents.consumeAbility()) {
+        /* dropped */
+      }
+      while (this.intents.consumeInteract()) {
+        /* dropped */
+      }
+      this.intents.consumeDodge();
+      this.intents.consumeJump();
+      this.intents.consumeHeavy();
+      this.intents.consumeAimCancel();
+      if (c.state === 'guarding') c.setGuard(false);
+      f.meleeTracking = false;
+      f.sprinting = false;
+      this.stepFighter(f, stepS, { x: 0, y: 0 }, false);
+      return;
+    }
     const air = f.airborne;
     const jumpFromUtility = this.stepInteract(f, stepS);
     if (f.carrying) {
@@ -3184,7 +3202,22 @@ export class FightArenaScene implements ArenaScene {
    * Where a fighter steers a flurry or a spin: the player's movement keys or stick (never a lock-on), a computer-controlled fighter's way to
    * the nearest enemy it can see. Null when nothing is held.
    */
+  /** In Rift Emergence and not yet out: the body takes no controls. */
+  private insidePortal(f: FighterEntity): boolean {
+    const exit = this.abilities?.world.rift.emergeOf(f.name);
+    return !!exit && exit.phase !== 'strike' && exit.phase !== 'air';
+  }
+
   private steeringOf(f: FighterEntity): { x: number; y: number } | null {
+    const exit = this.abilities?.world.rift.emergeOf(f.name);
+    if (exit) {
+      // The exit portal: a person steers it with the movement controls; the computer brings it up just behind its opponent.
+      const human = f === this.playerFighter && !this.match?.spectate ? this.intents : this.humanOf(f);
+      if (human) return { x: human.move.x, y: human.move.y };
+      const foe = this.nearestSeenEnemy(f);
+      if (!foe) return null;
+      return { x: foe.x - foe.aim.x * 0.9 - exit.cx, y: foe.y - foe.aim.y * 0.9 - exit.cy };
+    }
     if (f === this.playerFighter && !this.match?.spectate) {
       const m = this.intents.move;
       return Math.hypot(m.x, m.y) > 0.15 ? { x: m.x, y: m.y } : null;
@@ -3199,7 +3232,7 @@ export class FightArenaScene implements ArenaScene {
     let best: FighterEntity | null = null;
     let bestD = f.combatant.sightM;
     for (const o of this.fighters) {
-      if (o.team === f.team || o.combatant.isKo) continue;
+      if (o.team === f.team || o.combatant.isKo || o.combatant.sheltered) continue;
       const d = Math.hypot(o.x - f.x, o.y - f.y);
       if (d < bestD) {
         best = o;
@@ -3777,6 +3810,11 @@ export class FightArenaScene implements ArenaScene {
       const to = this.teams.aiTagChoice(side);
       if (to !== null && this.rng() < stepS * 1.2 && this.teams.tryTag(side, this.canTag(f), to)) return;
     }
+    if (this.insidePortal(f)) {
+      f.sprinting = false;
+      this.stepFighter(f, stepS, { x: 0, y: 0 }, false);
+      return;
+    }
     // Gripped: the only thing left is a Rewind out of it, for a fighter who has one ready.
     if (this.abilities?.world.seizedBy(f.name) && f.caster) {
       const rewind = ABILITY_SLOTS.find((s) => f.caster?.def(s).delivery.type === 'rewindTime');
@@ -3812,6 +3850,7 @@ export class FightArenaScene implements ArenaScene {
     // Disappearing Act: an invisible target is only noticed from very close (the shimmer), otherwise the AI loses track of it.
     const sees =
       !p.combatant.isKo &&
+      !p.combatant.sheltered &&
       !c.blinded &&
       Math.hypot(p.x - f.x, p.y - f.y) <= c.sightM &&
       (!p.buff?.invisible || Math.hypot(p.x - f.x, p.y - f.y) <= INVISIBLE_TELL_M);
@@ -5986,8 +6025,11 @@ export class FightArenaScene implements ArenaScene {
       typeof document !== 'undefined' && document.body.classList.contains('touch-mode')
         ? TOUCH_FRAMING
         : DEFAULT_FRAMING;
+    const dive = this.abilities?.world.rift.emergeOf(this.playerFighter.name);
+    const steering = dive && dive.phase === 'inside' && !this.match?.spectate ? dive : null;
     const cam = this.camera.update(
-      iso(me.x, me.y, 0.8),
+      // While the player steers Rift Emergence's exit, the view follows the portal rather than the spot left behind.
+      iso(steering?.bx ?? me.x, steering?.by ?? me.y, 0.8),
       others.map((o) => iso(o.x, o.y, 0.8)),
       realDtS,
       width,
@@ -6653,6 +6695,9 @@ export class FightArenaScene implements ArenaScene {
       rift: this.abilities
         ? {
             world: this.abilities.world.rift,
+            // Rift Emergence's exit is secret from the other side until he comes out of it.
+            hides: (id) =>
+              !this.match?.spectate && (this.fighterByName(id) ?? this.playerFighter).team !== this.playerFighter.team,
             look: (id) => {
               const { look } = (this.fighterByName(id) ?? this.playerFighter).def;
               return { colour: look.limb, outline: look.outline, widthM: look.limbWidthM };
@@ -7609,8 +7654,6 @@ export class FightArenaScene implements ArenaScene {
       : preparing && preparing.phase === 'windup' && isRiftCast(preparing.def.id)
         ? f.caster!.phaseProgress
         : 0;
-    f.view.riftEntries =
-      rifter && this.abilities ? riftCasterEntries(this.abilities.world.rift, f.name, f.def.bones) : NO_RIFT_ENTRIES;
     f.view.riftRipple = rifter && c.state === 'dodging' ? Math.sin(c.dodgeProgress * Math.PI) : 0;
     f.view.draw(pose, facing, drawnHeight + riftLift, f.tilt, flash, flashColour, dodge);
     this.drawIllusion(f, { pose, heightM: drawnHeight }, frameDtS);
@@ -7688,7 +7731,7 @@ export class FightArenaScene implements ArenaScene {
       c.hp / c.stats.maxHp,
       c.stamina / c.stats.maxStamina,
       // 2 vs 2 keeps health in the top HUD only: no small bars over the fighters' heads.
-      !c.isKo && !fooling && f.vanishAlpha > 0.5 && this.squad.length === 0,
+      !c.isKo && !fooling && !inRift?.hidden && f.vanishAlpha > 0.5 && this.squad.length === 0,
     );
     return { x, y };
   }

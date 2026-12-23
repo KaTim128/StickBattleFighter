@@ -1318,3 +1318,12 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] The path is fixed and drawn before the run; a sidestep or jump avoids it; after a miss it slows, turns and winds up again (`bison-curve.test.ts`).
 - [x] Warning arrows seen in a desktop browser.
 - [ ] Owner: play against it on a phone; is it dodgeable but still threatening?
+
+## Riftwalker: Infinite Drop and Rift Emergence (TD-390)
+
+- [x] Eight loops, each faster, then the slam; also against Gutrot, Behemoth and Titan (`riftwalker.test.ts`).
+- [x] Nothing from eight different fighters reaches him inside the portal; he can be hurt once out (`rift-emergence.test.ts`).
+- [x] Exit steerable for the whole 2.5 s, beside heavy furniture, through weak furniture, on the floor.
+- [ ] Owner: phone play — is the exit easy to steer with the joystick, and is it fair to play against?
+- [ ] Owner: two devices online — the opponent must not see the exit.
+
