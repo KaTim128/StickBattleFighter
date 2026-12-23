@@ -927,6 +927,18 @@ export class FightArenaScene implements ArenaScene {
     o.faceToward(p.x - o.x, p.y - o.y);
   }
 
+  /**
+   * The countdown keeps to the clock when frames are slow (TD-373): time the simulation had to drop is added to it, but never past the next word, so
+   * no number is skipped. Online the server's clock runs it.
+   */
+  catchUpCountdown(lostS: number): void {
+    const i = this.intro;
+    if (!i || i.serverClock) return;
+    const F = FIGHT_INTRO;
+    const next = [F.threeAtS, F.twoAtS, F.oneAtS, F.fightAtS, F.combatAtS].find((at) => at > i.t);
+    if (next !== undefined) i.t = Math.min(i.t + lostS, next);
+  }
+
   /** Where the intro is, for the presentation (null once the fight is on). */
   get introState(): { t: number; phase: IntroPhase } | null {
     const i = this.intro;

@@ -15,6 +15,12 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-countdown-clock',
+    date: '23/12/2026',
+    title: 'Steady countdown',
+    items: ['The 3, 2, 1 countdown keeps to one second a number on slower devices instead of dragging.'],
+  },
+  {
     id: '2026-12-23-dr-pulse',
     date: '23/12/2026',
     title: 'Dr. Pulse',

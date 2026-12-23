@@ -11,8 +11,8 @@ test('3, 2, 1 and FIGHT are shown one second apart with no stall between them', 
   test.setTimeout(slow(90_000));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  // The countdown runs on simulation steps, which fall behind the clock below 12 drawn frames a second. A CI runner has no graphics card, so the window is
-  // kept small enough for it to stay above that; what is checked (equal steps, no stall) does not depend on the window.
+  // A CI runner has no graphics card and draws slowly, above all in the first seconds; the countdown keeps to the clock through long frames (TD-373). The
+  // window is kept small so that a word is never later than a frame or so.
   await page.setViewportSize({ width: 640, height: 360 });
   await page.addInitScript(() => {
     const w = window as unknown as { __words: [number, string][] };

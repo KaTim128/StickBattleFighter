@@ -196,4 +196,45 @@ describe('warming up during the countdown', () => {
     intents.setMove('t', { x: 0, y: 0 });
     scenes.clear();
   }, 30_000);
+
+  it('the countdown makes up time lost to long frames without skipping a number (TD-373)', async () => {
+    const scene = new FightArenaScene(
+      TRAINING_YARD,
+      new Container(),
+      new PlayerIntents(),
+      () => ({ width: 1280, height: 720 }),
+      false,
+      { player: 'inferno', opponent: 'rampage' },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    scene.startIntro();
+    const phase = () => scene.introState!.phase;
+    scene.catchUpCountdown(FIGHT_INTRO.threeAtS + 5); // a long load before "3": it starts at once, at "3"
+    expect(phase()).toBe('three');
+    scene.catchUpCountdown(0.4);
+    expect(scene.introState!.t).toBeCloseTo(FIGHT_INTRO.threeAtS + 0.4, 6);
+    scene.catchUpCountdown(5);
+    expect(phase()).toBe('two');
+    scene.catchUpCountdown(5);
+    expect(phase()).toBe('one');
+    scene.catchUpCountdown(5);
+    expect(phase()).toBe('fight');
+    scenes.clear();
+
+    // Online the server's clock runs the countdown, so this device adds nothing to it.
+    const online = new FightArenaScene(
+      TRAINING_YARD,
+      new Container(),
+      new PlayerIntents(),
+      () => ({ width: 1280, height: 720 }),
+      false,
+      { player: 'inferno', opponent: 'rampage' },
+    );
+    await scenes.switchTo(() => online);
+    online.startIntro({ fixedStarts: true, serverClock: true });
+    online.catchUpCountdown(5);
+    expect(online.introState!.t).toBe(0);
+    scenes.clear();
+  }, 30_000);
 });

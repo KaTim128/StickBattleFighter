@@ -2767,3 +2767,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: owner, 23/12/2026: "rename Dr. Pulse, needle fan should be in the ability slot"; Adrenaline Point stands for the "Total Nervous System Override" of the earlier brief.
 - Decision: display name only (the id stays `puncture`, so saves, records and settings carry over). Needle Fan takes slot 3; Nerve Lock moves to the fifth slot. In `published.json`, on the owner's instruction, the misspelt name override is removed, the Needle Fan values move from `a5` to `a3`, and the already-ignored Nerve Lock value is dropped. The old Needle Fan description is retired so the screen shows the current one. Protocol 104.
 - Choice made without the owner naming it: slot 3 (Nerve Lock's) is the one Needle Fan takes.
+
+## TD-373: The offline countdown keeps to the clock through long frames (23/12/2026) — ACCEPTED
+
+- Context: the countdown counts simulation steps, and the loop drops the time a frame longer than five steps (about 83 ms) took. Slow first frames stretched "3, 2, 1"; CI's countdown test failed on slow runners (gaps up to 1.4 s).
+- Decision: the loop reports dropped time (`lostTime`), and the offline countdown adds it, never past the next word. Combat still drops it, so nothing jumps during a fight. Online is unchanged (server clock), so no protocol bump.
+- Alternative not taken: loosening the test's 200 ms limit.

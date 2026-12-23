@@ -983,11 +983,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
 
   let physicsSteps = 0;
   let lastFrameMs: number | null = null;
+  // When the countdown's current word went up: only time since then is made up, not the time it took to draw the word itself (TD-373).
+  let countWordShownMs = 0;
   const loop = new GameLoop({
     update(stepS) {
       scenes.update(stepS);
       online?.step(stepS);
       physicsSteps++;
+    },
+    lostTime(droppedS) {
+      if (scene instanceof FightArenaScene)
+        scene.catchUpCountdown(Math.min(droppedS, (performance.now() - countWordShownMs) / 1000));
     },
     render(alpha) {
       const now = performance.now();
@@ -1074,6 +1080,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         // If the clip has not loaded yet, a synthesised hit marks FIGHT instead.
         // One clock (owner, 13/12/2026): each word is cut from the clip and started on the frame its text appears.
         const began = fightIntro.update(scene.introState);
+        if (began) countWordShownMs = performance.now();
         if (afterIntro.length > 0 && !countdownOn()) for (const job of afterIntro.splice(0)) job();
         if (began && began !== 'done' && began !== 'lead-in') {
           const slice = COUNTDOWN_WORD_SLICES[began];

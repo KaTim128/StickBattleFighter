@@ -25,6 +25,23 @@ function manualScheduler() {
 }
 
 describe('GameLoop', () => {
+  it('reports the time a long frame could not step, and nothing for an ordinary one (TD-373)', () => {
+    const { scheduler, tick } = manualScheduler();
+    const lost: number[] = [];
+    const loop = new GameLoop(
+      { update: () => {}, render: () => {}, lostTime: (s) => lost.push(s) },
+      { stepS: 0.01, maxStepsPerFrame: 5 },
+      scheduler,
+    );
+    loop.start();
+    tick(0);
+    tick(40);
+    expect(lost).toEqual([]);
+    tick(340); // 300 ms in one frame: 50 ms is stepped, the rest is reported
+    expect(lost).toHaveLength(1);
+    expect(lost[0]).toBeCloseTo(0.25, 6);
+  });
+
   it('runs fixed updates then one render per frame, and stops cleanly', () => {
     const { scheduler, tick } = manualScheduler();
     const log: string[] = [];

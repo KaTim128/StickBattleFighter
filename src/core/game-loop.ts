@@ -5,6 +5,8 @@ export interface GameLoopCallbacks {
   update(stepS: number): void;
   /** Draw a frame; `alpha` is the interpolation factor between the last two steps. */
   render(alpha: number): void;
+  /** Real time the simulation did not get because a frame was too long to be stepped in full. Only for things that must keep to the clock. */
+  lostTime?(droppedS: number): void;
 }
 
 /** Scheduler seam so the loop can be driven by tests instead of the browser. */
@@ -76,8 +78,9 @@ export class GameLoop {
     const elapsedS = this.lastTimeMs === null ? 0 : ((timeMs - this.lastTimeMs) / 1000) * this.timeScale;
     this.lastTimeMs = timeMs;
 
-    const { steps, alpha } = this.accumulator.advance(elapsedS);
+    const { steps, alpha, droppedS } = this.accumulator.advance(elapsedS);
     for (let i = 0; i < steps; i++) this.callbacks.update(this.accumulator.stepS);
+    if (droppedS > 0) this.callbacks.lostTime?.(droppedS);
     if (this.renderDue(timeMs)) this.callbacks.render(alpha);
 
     if (this.handle !== null) this.handle = this.scheduler.request(this.frame);
