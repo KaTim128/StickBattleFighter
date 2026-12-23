@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-riftwalker-select-pose',
+    date: '23/12/2026',
+    title: 'Riftwalker has a new selection pose',
+    items: [
+      'On the fighter select screen he now drops into a low fighting stance, one arm reaching out with a portal turning round its wrist.',
+    ],
+  },
+  {
     id: '2026-12-23-riftwalker-martial-arts',
     date: '23/12/2026',
     title: 'Riftwalker fights like a martial artist',

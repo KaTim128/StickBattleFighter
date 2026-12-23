@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Riftwalker selection pose
+
+- New select stance with a wrist portal (`select-stances.ts`, `portraits.ts`); checked by screenshot at 805×360. Not checked on a real phone.
+
 ## Batch 23/12/2026: Riftwalker martial arts and limb portals (TD-384, protocol 111)
 
 - Brock's proportions, own stances, movement, reactions and attack strings, Doorway strike, limbs through portals in the ultimate.
