@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { SceneManager } from '../../../src/core/scene';
+import { PUNCTURE_KIT } from '../../../src/data/abilities/puncture';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
@@ -17,6 +18,9 @@ const STEP = 1 / 60;
 const SLOTS = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
 const FIGHT_S = Number(process.env.FUZZ_FIGHT_S ?? 14);
 const MAX_HELD_S = 6; // longest a fighter may stay stunned, down or getting up without a break in a row
+// Needle paralysis alone adds up by design (a full fan is 7.5 s), so it has its own limit: it must run out before the next fan can be thrown, or it could be
+// chained for ever. Its seconds do not count against MAX_HELD_S.
+const MAX_PARALYSED_S = PUNCTURE_KIT.a3.cooldownS;
 const MAX_CAST_S = 16; // the longest cast (an eight-second ultimate with its windup and recovery) plus slack
 
 const ids = Object.values(BUILT_IN_LIBRARY.characters)
@@ -65,10 +69,13 @@ async function fight(a: string, b: string, seed: number): Promise<string[]> {
   );
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);
+  // The abilities' own dice (needle spread, the illusion's places) are unseeded in a real match, so the audit seeds them or its runs would differ.
+  (scene.abilities!.world as unknown as { rng: () => number }).rng = rng(seed * 31 + 7);
   const ra = rng(seed);
   const rb = rng(seed * 7919 + 13);
   const problems: string[] = [];
   const held = new Map<string, number>();
+  const paralysed = new Map<string, number>();
   const casting = new Map<string, { id: string; s: number }>();
   const total = Math.round(FIGHT_S / STEP);
   for (let i = 0; i < total && problems.length < 3; i++) {
@@ -93,7 +100,12 @@ async function fight(a: string, b: string, seed: number): Promise<string[]> {
       const key = `${k}`;
       // Time Stop freezes everyone else for its whole length by design: that is not a stun that failed to end, so those seconds pause the count.
       const frozenByTime = scene.timeStopView.active;
-      held.set(key, affected && !frozenByTime ? (held.get(key) ?? 0) + STEP : frozenByTime ? (held.get(key) ?? 0) : 0);
+      const byNeedles = c.paralysedLeftS > 0;
+      if (!frozenByTime) paralysed.set(key, byNeedles ? (paralysed.get(key) ?? 0) + STEP : 0);
+      if ((paralysed.get(key) ?? 0) > MAX_PARALYSED_S)
+        problems.push(`${who}: paralysed for over ${MAX_PARALYSED_S}s at ${(i * STEP).toFixed(1)}s`);
+      if (!affected) held.set(key, 0);
+      else if (!frozenByTime && !byNeedles) held.set(key, (held.get(key) ?? 0) + STEP);
       if ((held.get(key) ?? 0) > MAX_HELD_S)
         problems.push(`${who}: held ${c.state} for over ${MAX_HELD_S}s at ${(i * STEP).toFixed(1)}s`);
       const cast = f.caster?.cast;

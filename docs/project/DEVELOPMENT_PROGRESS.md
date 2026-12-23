@@ -16,6 +16,7 @@ Persistent record of project state. Update after every meaningful piece of work 
 ## Batch 23/12/2026: Critical Point illusion (TD-374)
 - Done: clones, teleport swap, popping, victim-only distortion, computer opponent fooled, online sync. New tests in `puncture-illusion.test.ts`; checked in the browser from the fooled side.
 - Not checked: a real phone, two devices online, frame rate with the extra figures.
+- Follow-up: the Pages build failed on a random `ability-fuzz` result (the audit did not seed the abilities' dice, and a full Needle Fan paralyses 7.5 s against a 6 s cap). Dice seeded; paralysis now has its own cap of one fan cooldown (10 s).
 
 ## Batch 23/12/2026: countdown keeps to the clock (TD-373)
 - Done: fixed the cause of the countdown browser test failing on slow CI runners. Real phones untested.
