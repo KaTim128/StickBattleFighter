@@ -2761,3 +2761,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 
 - Context: the Worker deploy of TD-369 failed on `solid-penetration.test.ts`. The fight rolls `Math.random`, so the test played a different fight each run; with a fixed seed it reproduces: a knocked-down carrier's sign board was released over their own body.
 - Decision: `dropCarried` first moves the object in front, behind or beside the carrier, clear of solids and of every standing fighter; if nowhere is clear it falls where it was held. The test now seeds its fights and has a case for this (it failed before the fix). Protocol 103.
+
+## TD-372: Dr. Puncture renamed Dr. Pulse; Needle Fan is standard, Nerve Lock the spare (23/12/2026) — ACCEPTED
+
+- Context: owner, 23/12/2026: "rename Dr. Pulse, needle fan should be in the ability slot"; Adrenaline Point stands for the "Total Nervous System Override" of the earlier brief.
+- Decision: display name only (the id stays `puncture`, so saves, records and settings carry over). Needle Fan takes slot 3; Nerve Lock moves to the fifth slot. In `published.json`, on the owner's instruction, the misspelt name override is removed, the Needle Fan values move from `a5` to `a3`, and the already-ignored Nerve Lock value is dropped. The old Needle Fan description is retired so the screen shows the current one. Protocol 104.
+- Choice made without the owner naming it: slot 3 (Nerve Lock's) is the one Needle Fan takes.

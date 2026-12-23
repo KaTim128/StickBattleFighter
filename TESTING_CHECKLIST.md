@@ -1255,3 +1255,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Stat bars (owner 23/12/2026): on the selection and details screens no stat reads 100 and no bar is full; Dr. Puncture feels only slightly faster than Shroud. Automated: `stat-bars.test.ts`.
 - [ ] Phone heat (owner 23/12/2026): on a real phone play 4 vs 4 and a Boss Battle for 5 minutes and compare warmth and smoothness with before; on Ruined City and Office watch the screen edges for objects appearing late. Automated: `view-culler.test.ts`, `render-cap.test.ts`.
 - [ ] Knock down a fighter who is carrying an object: it lands beside them, not inside anyone. Automated: `solid-penetration.test.ts`.
+- [ ] Dr. Pulse (owner 23/12/2026): the name shows everywhere; Needle Fan is on button 3, Nerve Lock can be swapped in.

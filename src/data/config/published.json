@@ -219,15 +219,9 @@
           "payload.damage": 60
         },
         "a3": {
-          "payload.disrupt.durationS": 5
-        },
-        "a5": {
           "description": "Throws a fan of 5 needles at once up to 9 metres, each for 25 damage.",
           "payload.damage": 25
         }
-      },
-      "definition": {
-        "displayName": "Dr. Punchure"
       }
     },
     "quarrion": {

@@ -1,5 +1,6 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { type Loadout, loadoutAfterSwap } from '../../../src/abilities/loadout';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { kitWithOverrides } from '../../../src/characters/overrides';
 import { SceneManager } from '../../../src/core/scene';
@@ -11,14 +12,14 @@ import { initPhysics } from '../../../src/physics/physics-world';
 /** Dr. Puncture stays on the move (owner, 22/12/2026): darting abilities, and an ultimate that sharpens his dodge and his blows (set damage, owner 23/12/2026). */
 const STEP = 1 / 60;
 
-async function setup(gapM: number) {
+async function setup(gapM: number, loadout?: Loadout) {
   const scene = new FightArenaScene(
     { ...TRAINING_YARD, playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gapM, y: 13 } },
     new Container(),
     new PlayerIntents(),
     () => ({ width: 1280, height: 720 }),
     false,
-    { player: 'puncture', opponent: 'inferno', fightBack: false },
+    { player: 'puncture', opponent: 'inferno', fightBack: false, loadouts: loadout && { player: loadout } },
   );
   const scenes = new SceneManager();
   await scenes.switchTo(() => scene);
@@ -41,9 +42,14 @@ describe('Dr. Puncture on the move', () => {
     await initPhysics();
   });
 
-  for (const slot of ['a1', 'a2', 'a3'] as const)
-    it(`${PUNCTURE_KIT[slot].name} dashes in, strikes and is over in under half a second`, async () => {
-      const t = await setup(2);
+  // Nerve Lock is the benched fifth ability, so it is put on the third button to be cast.
+  for (const [name, slot, loadout] of [
+    [PUNCTURE_KIT.a1.name, 'a1', undefined],
+    [PUNCTURE_KIT.a2.name, 'a2', undefined],
+    [PUNCTURE_KIT.a5!.name, 'a3', loadoutAfterSwap(PUNCTURE_KIT, 'a3')],
+  ] as const)
+    it(`${name} dashes in, strikes and is over in under half a second`, async () => {
+      const t = await setup(2, loadout);
       const from = t.me.x;
       const hp = t.foe.combatant.hp;
       t.scene.abilities!.tryCast(t.me, slot);

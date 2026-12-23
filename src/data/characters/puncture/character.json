@@ -1,8 +1,8 @@
 {
   "id": "puncture",
   "template": "base-stickman",
-  "displayName": "Dr. Puncture",
-  "description": "Dr. Puncture never raises his voice and never wastes a movement. Behind the mask he reads a body like a map: every nerve, every pressure point, every place where two fingers do the work of a hammer. He pins a limb, deadens an arm, snaps a reflex in the wrong direction and then, patiently, finds the one point that ends the argument. Calm hands, a crouched stance and a patient smile you cannot see.",
+  "displayName": "Dr. Pulse",
+  "description": "Dr. Pulse never raises his voice and never wastes a movement. Behind the mask he reads a body like a map: every nerve, every pressure point, every place where two fingers do the work of a hammer. He pins a limb, deadens an arm, snaps a reflex in the wrong direction and then, patiently, finds the one point that ends the argument. Calm hands, a crouched stance and a patient smile you cannot see.",
   "characterType": "fighter",
   "element": "none",
   "combatStyle": "acupuncture",

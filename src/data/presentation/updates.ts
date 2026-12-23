@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-dr-pulse',
+    date: '23/12/2026',
+    title: 'Dr. Pulse',
+    items: [
+      'Dr. Puncture is now called Dr. Pulse.',
+      'Needle Fan is one of his four standard abilities; Nerve Lock is now the spare you can swap in.',
+    ],
+  },
+  {
     id: '2026-12-23-dropped-objects',
     date: '23/12/2026',
     title: 'Dropped objects land beside you',

@@ -577,7 +577,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     tactics: {
       a1: { role: 'gapClose', minM: 1, maxM: 3.5, weight: 1.5 },
       a2: { role: 'burst', minM: 0, maxM: 2.6, weight: 1.4 },
-      a3: { role: 'control', minM: 0, maxM: 2.5, weight: 1.3 },
+      a3: { role: 'poke', minM: 1.5, maxM: 8, weight: 1.3 },
       a4: { role: 'burst', minM: 0, maxM: 3.5, weight: 1.6 },
       ult: { role: 'buff', minM: 0, maxM: 6, weight: 1.2 },
     },
@@ -759,8 +759,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   boulderSnare: { role: 'control', minM: 2, maxM: 7, weight: 1.3 },
   // Flying Handbag: thrown from mid range, the bleed doing the rest.
   flyingHandbag: { role: 'poke', minM: 3, maxM: 11, weight: 1.3 },
-  // Needle Fan: a spread of needles from mid range.
-  needleFan: { role: 'poke', minM: 2.5, maxM: 9, weight: 1.3 },
+  // Nerve Lock: close in and seal the target's strikes.
+  nerveLock: { role: 'control', minM: 0, maxM: 2.5, weight: 1.3 },
   risingCurrents: { role: 'control', minM: 2, maxM: 9, weight: 1.3 },
 };
 

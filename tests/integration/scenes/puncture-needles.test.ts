@@ -44,7 +44,7 @@ describe("Dr. Puncture's needles", () => {
 
   it('each needle adds its paralysis to the time left', async () => {
     const t = await setup();
-    for (let i = 0; i < 5; i++) t.hit('a5');
+    for (let i = 0; i < 5; i++) t.hit('a3');
     expect(t.foe.combatant.paralysedLeftS).toBeCloseTo(7.5, 5);
     t.run(7.2);
     expect(t.foe.combatant.state).toBe('stunned');
@@ -76,9 +76,9 @@ describe("Dr. Puncture's needles", () => {
 
   it('Nerve Lock stops taps and heavy attacks for eight seconds and cannot be renewed', async () => {
     const t = await setup();
-    t.hit('a3');
+    t.hit('a5');
     t.run(1); // the hit's own flinch passes
-    t.hit('a3');
+    t.hit('a5');
     expect(t.foe.combatant.strikesSealedLeftS).toBeLessThan(7.2);
     t.run(1);
     t.foe.combo.press({ airborne: false, falling: false, forward: false });
@@ -92,7 +92,7 @@ describe("Dr. Puncture's needles", () => {
     t.scenes.clear();
   }, 60_000);
 
-  it('a value saved for the replaced third ability does not give Nerve Lock the old steering scramble', () => {
+  it('a value saved for the replaced third ability does not give its successor the old steering scramble', () => {
     const kit = kitWithOverrides('puncture', PUNCTURE_KIT, {
       puncture: { abilities: { a3: { 'payload.disrupt.durationS': 5 } } },
     });

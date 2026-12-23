@@ -85,6 +85,7 @@ const deadArm: AbilityDef = {
   look: CLINIC_LOOK,
 };
 
+/** The fifth normal ability: sits on the bench by default and takes the place of the one in its `slot`. */
 const nerveLock: AbilityDef = {
   id: 'nerveLock',
   name: 'Nerve Lock',
@@ -164,15 +165,18 @@ const criticalPoint: AbilityDef = {
 /** A needle is about as long as his hand, metres. */
 const NEEDLE_M = 0.2;
 
-/** The fifth normal ability: sits on the bench by default and takes the place of the one in its `slot`. */
 const needleFan: AbilityDef = {
   id: 'needleFan',
   name: 'Needle Fan',
   label: 'FAN',
   description:
     'Without breaking stride, throws a fan of {delivery.fan.count} fine needles at once up to {delivery.maxRangeM|metres}, each for {payload.damage} damage. Every needle that lands paralyses the target for {payload.paralyseS|secs}, and the times add up.',
+  // Text the owner's admin saved before the needles paralysed: ignored, so the screen says what the ability does now.
+  retiredDescriptions: ['Throws a fan of 5 needles at once up to 9 metres, each for 25 damage.'],
   icon: 'needle-fan',
-  slot: 'a2',
+  // Needle Fan holds the slot Nerve Lock had: a value saved for the old steering scramble there must not give it one.
+  retiredFields: ['payload.disrupt'],
+  slot: 'a3',
   staminaCost: 30,
   cooldownS: 10,
   castS: 0.12,
@@ -242,9 +246,9 @@ export const PUNCTURE_KIT: AbilityKit = {
   },
   a1: nervePin,
   a2: deadArm,
-  a3: nerveLock,
+  a3: needleFan,
   a4: criticalPoint,
-  a5: needleFan,
+  a5: nerveLock,
   ult: adrenalinePoint,
   charge: chargeFor('adrenalinePoint'),
 };
