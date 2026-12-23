@@ -1276,3 +1276,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Each syringe jab raises the SLOWED figure by one step
 - [ ] Two real devices online: the guess behaviour
 
+## Fighter stats out of 100 (TD-379)
+
+- [ ] Select screen, fighter details and admin note: every stat from 10 to 90, bars out of 100
+

@@ -106,11 +106,8 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       // The six ratings the menu shows (Avoidance has no single stored number: it comes from the dodge cooldown and hit-stun resistance).
       let ratingsNote = '';
       try {
-        const r = fighterRatings(
-          loadCharacter(id, withOverrides(BUILT_IN_LIBRARY).library).def,
-          Number.POSITIVE_INFINITY,
-        );
-        ratingsNote = `Ratings now: ${RATING_KEYS.map((k) => `${RATING_LABELS[k]} ${Math.round(r[k])}`).join(' · ')}. Avoidance is worked out from the dodge cooldown and hit-stun resistance, so it follows the stats below.`;
+        const r = fighterRatings(loadCharacter(id, withOverrides(BUILT_IN_LIBRARY).library).def);
+        ratingsNote = `Ratings now (10 to 90 out of 100): ${RATING_KEYS.map((k) => `${RATING_LABELS[k]} ${Math.round(r[k])}`).join(' · ')}. Avoidance is worked out from the dodge cooldown and hit-stun resistance, so it follows the stats below.`;
         // Clash (owner, 08/12/2026): how easily this fighter wins a Punch Clash, worked out by the game's own formula from the strength, weight and parry fields below.
         const lib = withOverrides(BUILT_IN_LIBRARY).library;
         const ranked = rankClash(playableFighters(lib).map((c) => clashEntry(loadCharacter(c.id, lib).def)));

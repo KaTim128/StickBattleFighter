@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-stat-scale',
+    date: '23/12/2026',
+    title: 'Fighter stats out of 100',
+    items: [
+      'Every stat bar is now out of one hundred, and every fighter sits between ten and ninety.',
+      'Very high stats are squeezed toward the top, so each further point is much harder to reach. How fighters play has not changed.',
+    ],
+  },
+  {
     id: '2026-12-23-illusion-guess',
     date: '23/12/2026',
     title: 'Dr. Pulse: guess the real one',

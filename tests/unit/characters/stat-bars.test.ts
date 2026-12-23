@@ -10,14 +10,15 @@ import { fighterSheet } from '../../../src/interface/fighter-sheet';
 /** Owner, 23/12/2026: no fighter reads 100 or fills a stat bar, and Dr. Puncture is only a little faster than Shroud. */
 describe('selection screen stat bars', () => {
   const lib = publishedLibrary();
-  it('show every fighter below a full bar, with no stat of 100', () => {
+  it('are out of 100, and every fighter, published values included, sits from 10 to 90', () => {
+    expect(RATING_BAR_MAX).toBe(100);
     for (const c of allPlayableFighters(lib)) {
       const ratings = fighterSheet(resolveCharacter(c.id, lib), 'desktop', DEFAULT_BINDINGS).ratings;
       for (const k of RATING_KEYS) {
         const shown = displayedRating(ratings[k]);
-        expect(shown, `${c.id} ${k}`).not.toBe(100);
-        expect(shown, `${c.id} ${k}`).toBeLessThan(RATING_BAR_MAX);
-        expect(ratingBarPercent(shown)).toBeLessThan(100);
+        expect(shown, `${c.id} ${k}`).toBeGreaterThanOrEqual(10);
+        expect(shown, `${c.id} ${k}`).toBeLessThanOrEqual(90);
+        expect(ratingBarPercent(shown)).toBeCloseTo(shown, 6);
       }
     }
   });

@@ -82,7 +82,7 @@ test('fighter details: stat bars fill, abilities explain themselves, Back keeps 
   const hp = details.locator('.mm-d-stat[data-stat="hp"] .mm-d-fill');
   const target = Number(await hp.getAttribute('data-value'));
   expect(target).toBeGreaterThan(0);
-  // A full bar is `RATING_BAR_MAX`, not 100 (owner, 23/12/2026), so no fighter reads as maxed out.
+  // The bar is out of 100 (owner, 23/12/2026) and no rating passes 90, so no fighter reads as maxed out.
   await expect
     .poll(async () => hp.evaluate((el) => Number.parseFloat(el.style.width)))
     .toBeCloseTo(ratingBarPercent(target), 3);

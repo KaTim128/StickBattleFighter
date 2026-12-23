@@ -13,6 +13,10 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: stats out of 100 (TD-379)
+
+- Ratings 10 to 90 on bars out of 100 via a saturating curve; combat numbers unchanged, so no protocol bump. Open: owner decision on Goliath's published values.
+
 ## Batch 23/12/2026: guessing the real one, tap paralysis 5 %, syringe slow 5 % (TD-378)
 
 - Right guess: he fades, no teleport, out of reach both ways until it ends. Wrong guess: 20 health and 1 s stun (new). Taps paralyse at 5 %. Dead Arm doses take 5 % movement each, additive, cap 50 %. Protocol 107.

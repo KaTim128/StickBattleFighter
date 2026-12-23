@@ -2806,3 +2806,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: a landed blow or ability hit from the fooled fighter sets `Illusion.found`. Until the illusion ends the pair cannot touch each other (`veiled`, checked where every hit is applied), he cannot swap, and every figure that goes fades over 0.45 s. A struck fake sets `wrong`; it is settled at the next step so a sweep that also reached the real one is free, and at most once per stun length. The illusion ends early when no fake is left. Taps 30 % → 5 % (1.5 s unchanged). `NUMB` 1 % → 5 % of movement, additive, capped at ten doses (50 %). Protocol 107.
 - Trade-offs: a faded Dr. Pulse cannot hurt the fooled fighter either, so a right guess buys safety from him for the rest of the ultimate. The right-guess blow still does its own damage. The wrong-guess cost was not in the game before. Others see a faded Dr. Pulse faintly.
 
+## TD-379: Ratings from 10 to 90 on bars out of 100 (23/12/2026) — ACCEPTED
+
+- Context: owner brief: bars out of 100, fighters between 10 and 90, recalculated proportionally, hard to go higher.
+- Decision: the real combat numbers are unchanged. Each raw score (place between a stat's two marks) goes through `ratingFromScore`: unchanged from 25 to 70; above, `90 - 20 e^-((score-70)/40)`; below, `10 + 15 e^((score-25)/15)`. So 75 needs a score of 82, 85 needs 125, 89 needs 190, and 90 is never passed. Order between fighters is preserved.
+- Trade-offs: the curve limits what is shown, not the combat numbers an administrator can enter. The published values make Goliath high in four stats at once; that is the owner's data and was not edited.
+
