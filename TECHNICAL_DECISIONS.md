@@ -2749,3 +2749,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 
 - Context: owner, 23/12/2026.
 - Decision: screens ask `fighterRatings` without the 100 cap and draw bars against `RATING_BAR_MAX` (150); the fighter budget checks keep the cap, so balance figures are unchanged. Voltar, Aerion, Goliath and Gutrot now show their figures above 100. Dr. Puncture's top speed goes from 6.1 to 5.3 m/s (Shroud 5.2), replacing the faster value of TD-364. Protocol 102.
+
+## TD-370: Cull off-screen arena objects; 60 fps drawing cap on touch devices (23/12/2026) — ACCEPTED
+
+- Context: owner brief on phone heat. Measured (Chromium, phone emulation 805×360 at 2×, software graphics): the arena drew every object, on screen or not; the loop drew once per display refresh, so 90/120 Hz phones drew 90/120 frames a second.
+- Decision: `ViewCuller` sets `renderable` on arena props and occluders outside the view (outline measured once, margin 160 screen px); `GameLoop.maxRenderHz` is 60 on touch devices. The simulation, visuals, resolution and effects are unchanged.
+- Measured per frame, before → after: Ruined City ≈2.68M → 0.95M triangles, 179 → 30 draw calls; Boss Battle 170k → 116k (object layer only measure), 291 → 143–201 draw calls; Colosseum 311k → 244k, 60 → 35. 4 vs 4 in the Colosseum hardly changes (≈1.0M triangles, 90 draws): its cost is the fighters' and effects' vector shapes being rebuilt each frame.
+- Not done: heat and frame rate on a real phone are unmeasured; caching fighter shapes (the 4 vs 4 cost) is a larger renderer change.

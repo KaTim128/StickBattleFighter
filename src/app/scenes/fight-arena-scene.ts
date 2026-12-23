@@ -118,6 +118,7 @@ import { BOSS_AURA_COLOUR, BOSS_TRAITS, bossTraitsFor } from '../../data/modes/b
 import { TOURNAMENT_RULES } from '../../data/modes/tournament-rules';
 import { CAR_EXPLOSION, footprint, type Material, PROP_KINDS } from '../../data/objects/props';
 import { throwDamage, throwKnocksDown } from '../../data/objects/throw-damage';
+import { CULL_MARGIN_PX } from '../../data/presentation/performance';
 import type { ArenaProp, PropBlast, PropSnap } from '../../environment/arena-props';
 import { ArenaProps, type PropState } from '../../environment/arena-props';
 import { BreakableDoor, circleTouchesRect } from '../../environment/breakable-door';
@@ -145,6 +146,7 @@ import { BULKY_ALPHA, BULKY_SPAN_M, OcclusionFader } from '../../rendering/occlu
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
 import { carAnimator, tallestPropM } from '../../rendering/prop-view';
 import type { DodgeLook } from '../../rendering/stickman-view';
+import { ViewCuller, type ViewRect } from '../../rendering/view-culler';
 import { drawWallDamage } from '../../rendering/wall-damage';
 import { BackWallDepth, type PropPiece, type WallRect } from '../../rendering/wall-occlusion';
 import {
@@ -578,6 +580,9 @@ export class FightArenaScene implements ArenaScene {
   /** Why the player's last ability press did not cast (HUD feedback), or null. */
   lastAbilityBlock: CastBlock | null = null;
   private view: ArenaView | null = null;
+  /** Skips drawing arena objects that are off screen (TD-370). */
+  private culler: ViewCuller | null = null;
+  private readonly cullRect: ViewRect = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
   private overlay: Container | null = null;
   private warmupRing: Graphics | null = null;
   /** The circles dissolving from the FIGHT call on (null until then; kept, spent, until the next countdown). */
@@ -5675,6 +5680,14 @@ export class FightArenaScene implements ArenaScene {
     }
     this.view.world.scale.set(scale);
     this.view.world.position.set(width / 2 - cx * scale, height / 2 - cy * scale);
+    this.culler ??= new ViewCuller(new Set([...this.view.props.values(), ...this.view.occluders]));
+    const reach = CULL_MARGIN_PX / scale;
+    const rect = this.cullRect;
+    rect.minX = cx - width / 2 / scale - reach;
+    rect.maxX = cx + width / 2 / scale + reach;
+    rect.minY = cy - height / 2 / scale - reach;
+    rect.maxY = cy + height / 2 / scale + reach;
+    this.culler.apply(rect);
     this.cameraState = {
       ...cam,
       x: cx,
@@ -7592,6 +7605,7 @@ export class FightArenaScene implements ArenaScene {
     this.view?.destroy();
     this.physics?.dispose();
     this.view = null;
+    this.culler = null;
     this.overlay = null;
     this.physics = null;
     this.camera = null;

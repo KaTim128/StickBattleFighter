@@ -56,6 +56,7 @@ import { BATTLE_MUSIC, COUNTDOWN_WORD_SLICES, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CL
 import publishedLore from '../data/lore/published.json';
 import { DISPLAY } from '../data/presentation/display';
 import { type ButtonProbes, buttonStatus, MENU_BUTTONS } from '../data/presentation/menu-buttons';
+import { TOUCH_MAX_RENDER_HZ } from '../data/presentation/performance';
 import { SELECT_STANCES } from '../data/presentation/select-stances';
 import { TUTORIAL_FIGHTER, TUTORIAL_YARD } from '../data/tutorial-fighter';
 import { codeLabel } from '../input/bindings';
@@ -1173,6 +1174,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   debug.setTimeScale = (scale: number) => {
     loop.timeScale = Math.min(1, Math.max(0, scale));
   };
+  if (touchDevice) loop.maxRenderHz = TOUCH_MAX_RENDER_HZ;
   loop.start();
 
   // Combat controls only during a fight (owner, 13/11/2026): never on the menu, fighter pages,

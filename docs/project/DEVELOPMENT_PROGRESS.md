@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: mobile performance (TD-370)
+- Done: off-screen culling and the touch frame cap; figures in TD-370.
+- Checked: unit tests; browser with phone emulation (no skipped object overlapped the screen in Ruined City, Office, Tokyo Streets). Real phones not tested.
+- Known: CI's `countdown-timing.spec.ts` fails on software-graphics runners (predates this batch).
+- Next: measure on the owner's phone; if 4 vs 4 is still hot, cache fighter shapes.
+
 ## Batch 23/12/2026: stat bars and Dr. Puncture speed (TD-369)
 - Done: see TD-369.
 - Checked: automated only (`stat-bars.test.ts`); the screen was not looked at in a browser.

@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-cooler-phones',
+    date: '23/12/2026',
+    title: 'Lighter on phones',
+    items: [
+      'Objects that are off screen are no longer drawn, which saves the most in Ruined City and Boss Battles.',
+      'Phones and tablets draw at most 60 frames a second, so fast screens no longer work twice as hard.',
+    ],
+  },
+  {
     id: '2026-12-23-stat-bars',
     date: '23/12/2026',
     title: 'Stat bars with more room',
