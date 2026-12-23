@@ -23,6 +23,15 @@ const ECHO_ALPHA = 0.22;
 const SHIMMER_M = 0.05;
 const ECHO_M = 0.34;
 
+/** The weave every figure does: how far round and in and out it drifts. */
+const WEAVE_M = 0.12;
+/** Every figure hops now and then, each on its own beat: one hop in each stretch this long, lasting this long, this high. */
+const HOP_EVERY_S = 1.7;
+const HOP_S = 0.45;
+const HOP_M = 0.55;
+/** How high over furniture a figure passing it goes, above its top. */
+const HOP_OVER_M = 0.25;
+
 /**
  * What the fooled player's screen draws for Critical Point's illusion (TD-374): the false images, a faint drifting double of every figure and the puff of
  * a struck image. Real and false are treated alike: the shimmer depends only on where a figure stands. Other screens never use this.
@@ -33,11 +42,15 @@ export class IllusionImages {
   private readonly ghosts: StickmanView[] = [];
   private readonly puffs = new Graphics();
   private clockS = 0;
+  /** This frame's images: the scene sorts and sees past them exactly as it does a fighter. */
+  readonly standing: { view: StickmanView; x: number; y: number }[] = [];
 
   constructor(
     private readonly actors: YSortLayer,
     overlay: Container,
     private readonly project: (x: number, y: number) => { x: number; y: number },
+    /** The height of the furniture at a spot, so a figure there is seen jumping it. */
+    private readonly heightAt: (x: number, y: number) => number,
   ) {
     overlay.addChild(this.puffs);
   }
@@ -52,6 +65,7 @@ export class IllusionImages {
   draw(ill: Illusion, f: FighterEntity, drawn: DrawnFigure, echoes: boolean): void {
     const real = f.view;
     if (!real) return;
+    this.standing.length = 0;
     const figures: { k: number; view: StickmanView; x: number; y: number; facing: 1 | -1 }[] = [
       { k: 0, view: real, x: drawn.x, y: drawn.y, facing: f.facing },
     ];
@@ -67,11 +81,23 @@ export class IllusionImages {
     // A found caster is no longer one of the figures: the scene hides him, and his ghost fades below.
     if (ill.found) figures.shift();
     figures.forEach((fig, n) => {
-      const phase = (fig.x - ill.x) * 2.1 + (fig.y - ill.y) * 3.7;
+      const seed = ill.seeds[fig.k] ?? fig.k;
+      const phase = seed * 1.7;
+      // All of them weave and hop alike, the real one too (only as drawn), so neither a jump nor a detour picks him out.
+      const beat = (this.clockS + seed * 0.43) % HOP_EVERY_S;
+      const hop = beat < HOP_S ? Math.sin((beat / HOP_S) * Math.PI) * HOP_M : 0;
+      const top = this.heightAt(fig.x, fig.y);
+      const posed: DrawnFigure = { ...drawn, heightM: Math.max(drawn.heightM + hop, top > 0 ? top + HOP_OVER_M : 0) };
+      const x = fig.x + Math.sin(this.clockS * 2.6 + phase) * WEAVE_M;
+      const y = fig.y + Math.cos(this.clockS * 1.9 + phase * 2) * WEAVE_M;
       const t = this.clockS * 9 + phase;
-      const at = this.project(fig.x + Math.sin(t) * SHIMMER_M, fig.y + Math.cos(t * 0.8) * SHIMMER_M);
-      if (fig.k !== 0) this.copy(fig.view, real, at, fig.facing, drawn);
-      else real.root.position.set(at.x, at.y);
+      const at = this.project(x + Math.sin(t) * SHIMMER_M, y + Math.cos(t * 0.8) * SHIMMER_M);
+      if (fig.k !== 0) this.copy(fig.view, real, at, fig.facing, posed);
+      else {
+        real.root.position.set(at.x, at.y);
+        real.draw(posed.pose, fig.facing, posed.heightM, posed.tiltRad, posed.flash, posed.flashColour, posed.dodge);
+      }
+      if (fig.k !== 0) this.standing.push({ view: fig.view, x: fig.x, y: fig.y });
       if (ill.found) fig.view.root.alpha = 1; // the copy must not inherit the hidden real one's fade
       if (!echoes) return;
       const echo = this.spare(this.echoes, n, f);
@@ -79,9 +105,9 @@ export class IllusionImages {
       this.copy(
         echo,
         real,
-        this.project(fig.x + Math.cos(drift) * ECHO_M, fig.y + Math.sin(drift) * ECHO_M),
+        this.project(x + Math.cos(drift) * ECHO_M, y + Math.sin(drift) * ECHO_M),
         fig.facing,
-        drawn,
+        posed,
       );
       echo.root.alpha *= ECHO_ALPHA;
     });
@@ -104,6 +130,7 @@ export class IllusionImages {
   }
 
   hide(): void {
+    this.standing.length = 0;
     for (const v of this.images) v.root.visible = false;
     for (const v of this.echoes) v.root.visible = false;
     for (const v of this.ghosts) v.root.visible = false;

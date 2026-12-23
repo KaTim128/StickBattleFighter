@@ -146,7 +146,7 @@ import { wipe } from '../../rendering/graphics-wipe';
 import { BULKY_ALPHA, BULKY_SPAN_M, OcclusionFader } from '../../rendering/occlusion-fader';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
 import { carAnimator, tallestPropM } from '../../rendering/prop-view';
-import type { DodgeLook } from '../../rendering/stickman-view';
+import type { DodgeLook, StickmanView } from '../../rendering/stickman-view';
 import { ViewCuller, type ViewRect } from '../../rendering/view-culler';
 import { drawWallDamage } from '../../rendering/wall-damage';
 import { BackWallDepth, type PropPiece, type WallRect } from '../../rendering/wall-occlusion';
@@ -384,8 +384,17 @@ function illusionSnaps(illusions: readonly Illusion[], seats: readonly FighterEn
     n: i.swaps,
     skew: cm(i.skew),
     found: i.found,
+    bend: i.bend.map(cm),
+    seeds: i.seeds,
   }));
 }
+const NO_FIGURES: readonly never[] = [];
+/** An illusion's image: its footprint, and the tallest furniture it jumps rather than goes round, metres. */
+const IMAGE_RADIUS_M = 0.3;
+const IMAGE_JUMP_M = 1.2;
+const IMAGE_OVER_M = 0.35;
+/** How far round its next step the real one looks for something to jump. */
+const IMAGE_LOOK_M = 0.7;
 /** How faint a caster found out in his own illusion looks to those who were not fooled. */
 const FOUND_ALPHA = 0.45;
 const GROUND = { airborne: false, falling: false, forward: false } as const;
@@ -1364,6 +1373,8 @@ export class FightArenaScene implements ArenaScene {
         victimId: victim.name,
         x: s.x,
         y: s.y,
+        vx: victim.x,
+        vy: victim.y,
         leftS: s.left,
         durationS: s.dur,
         swapCdS: 0,
@@ -1373,6 +1384,8 @@ export class FightArenaScene implements ArenaScene {
         skew: s.skew,
         dashing: s.skew !== 0,
         found: s.found,
+        bend: [...s.bend],
+        seeds: [...s.seeds],
         foundNow: false,
         wrong: false,
         penaltyCdS: 0,
@@ -1881,6 +1894,11 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.mirrorSource = (f, spec) => this.beginMirror(f, spec);
     this.abilities.summonRoom = (f, spec) => this.summons.room(f, spec);
     this.abilities.teleportSource = (f, to) => this.teleportTo(f, to);
+    this.abilities.imageSpotSource = (at) => this.imageSpot(at);
+    this.abilities.liftSource = (at) => {
+      const top = this.climbing?.heightAt(at.x, at.y, IMAGE_LOOK_M) ?? 0;
+      return top > 0 && top <= IMAGE_JUMP_M ? top + IMAGE_OVER_M : 0;
+    };
     this.abilities.tossTarget = (f, rangeM) => this.tossCandidate(f, rangeM) !== null;
     this.abilities.tossSource = (f, spec) => this.telekineticToss(f, spec);
     this.abilities.onDrain = (by, target, healed) => {
@@ -2045,9 +2063,9 @@ export class FightArenaScene implements ArenaScene {
       });
     }
     const near = 0.35;
-    for (const f of this.fighters) {
-      const node = f.view?.root;
-      if (!node) continue;
+    const images = this.imageFigures();
+    for (const f of [...this.fighters.flatMap((o) => (o.view ? [{ view: o.view, x: o.x, y: o.y }] : [])), ...images]) {
+      const node = f.view.root;
       const key = view.actors.keyOf(node);
       let need = 0;
       for (const w of this.widePropCache) {
@@ -2058,8 +2076,35 @@ export class FightArenaScene implements ArenaScene {
         if (inFront && key <= pk + 0.002) need = Math.max(need, pk - key + 0.01);
         else if (behind && key >= pk - 0.002) need = Math.min(need, pk - key - 0.01);
       }
+      // A figure of an illusion passing over furniture is drawn over it, not behind it.
+      if (this.illusionFigure(f.view)) {
+        for (let i = 0; i < this.arena.props.length; i++) {
+          const piece = view.props.get(i);
+          if (!piece || piece.destroyed || !piece.visible) continue;
+          const p = this.arena.props[i]!;
+          const size = footprint(p);
+          if (Math.abs(f.x - p.x) > size.w / 2 || Math.abs(f.y - p.y) > size.d / 2) continue;
+          need = Math.max(need, view.actors.keyOf(piece) - key + 0.01);
+        }
+      }
       view.actors.setBias(node, need);
     }
+  }
+
+  /** Every illusion image drawn this frame. */
+  private imageFigures(): readonly { view: StickmanView; x: number; y: number }[] {
+    if (this.illusionImages.size === 0) return NO_FIGURES;
+    return [...this.illusionImages.values()].flatMap((i) => i.standing);
+  }
+
+  /** Is this view one of an illusion's figures, the real one among them? */
+  private illusionFigure(view: StickmanView): boolean {
+    const illusions = this.abilities?.world.illusions;
+    if (!illusions?.length) return false;
+    return (
+      this.imageFigures().some((i) => i.view === view) ||
+      illusions.some((ill) => this.fighters.some((f) => f.name === ill.casterId && f.view === view))
+    );
   }
 
   /** Put the dummy back on its feet at a spot, at rest and healthy (Practice Zone respawn, REQ-MOD-5; tests). */
@@ -3410,6 +3455,14 @@ export class FightArenaScene implements ArenaScene {
    * inside walls or furniture, always inside the map). Returns where it landed, or null if no spot
    * is free nearby (the cast fizzles).
    */
+  /** Where an illusion's image may be: on the floor, clear or over furniture low enough to jump; never in a wall or something tall. */
+  private imageSpot(at: { x: number; y: number }): boolean {
+    if (!this.onFloor(at, IMAGE_RADIUS_M)) return false;
+    if (this.physics?.isFree(at, IMAGE_RADIUS_M) !== false) return true;
+    const top = this.climbing?.heightAt(at.x, at.y, IMAGE_RADIUS_M) ?? 0;
+    return top > 0 && top <= IMAGE_JUMP_M;
+  }
+
   private teleportTo(f: FighterEntity, to: { x: number; y: number }): { x: number; y: number } | null {
     const p = this.freeSpotNear(f, to);
     if (!p) return null;
@@ -4516,6 +4569,8 @@ export class FightArenaScene implements ArenaScene {
       if (!c.isKo) next = { x: next.x + f.current.x, y: next.y + f.current.y };
       f.current = null;
     }
+    // His own illusion keeps him out of the fooled fighter's face (TD-380).
+    if (this.abilities) next = this.abilities.world.keepClear(f.name, f, next, stepS);
     body.setLinvel(next, true);
 
     // Parkour: a jump pressed just before landing is remembered and fires on touch-down (0.10 s buffer). A press that spends the double jump is not buffered.
@@ -5794,7 +5849,10 @@ export class FightArenaScene implements ArenaScene {
     this.backWalls.apply(
       this.view.actors,
       this.wallPieces.filter((w) => !w.node.destroyed && w.node.visible),
-      this.fighters.flatMap((f) => (f.view ? [{ x: f.x, y: f.y, z: f.view.root.zIndex }] : [])),
+      [
+        ...this.fighters.flatMap((f) => (f.view ? [{ x: f.x, y: f.y, z: f.view.root.zIndex }] : [])),
+        ...this.imageFigures().map((i) => ({ x: i.x, y: i.y, z: i.view.root.zIndex })),
+      ],
       undefined,
       this.standingProps(),
     );
@@ -5815,6 +5873,16 @@ export class FightArenaScene implements ArenaScene {
           ]
         : [],
     );
+    // Furniture fades for an illusion's images too, or only the real one would be seen through it.
+    for (const i of this.imageFigures())
+      viewers.push({
+        node: i.view.root,
+        depth: () => i.view.root.zIndex,
+        at: { x: i.x, y: i.y },
+        floorM: this.climbing?.heightAt(i.x, i.y, IMAGE_RADIUS_M) ?? 0,
+        body: i.view.bodyExtentM(),
+        pointsOf: () => i.view.bodyPoints() ?? [],
+      });
     this.occlusion?.update(viewers, realDtS);
 
     // Frame the player and the dummy (aiming at torsos), then apply impact shake.
@@ -7405,7 +7473,12 @@ export class FightArenaScene implements ArenaScene {
     if (fooling && this.view) {
       let images = this.illusionImages.get(f.name);
       if (!images) {
-        images = new IllusionImages(this.view.actors, this.overlay!, (px, py) => iso(px, py));
+        images = new IllusionImages(
+          this.view.actors,
+          this.overlay!,
+          (px, py) => iso(px, py),
+          (px, py) => this.climbing?.heightAt(px, py, IMAGE_RADIUS_M) ?? 0,
+        );
         this.illusionImages.set(f.name, images);
       }
       images.tick(frameDtS);

@@ -1280,3 +1280,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [ ] Select screen, fighter details and admin note: every stat from 10 to 90, bars out of 100
 
+## Illusion Surgery formation (TD-380)
+
+- [ ] Two images and the real one, evenly spaced, none on top of the opponent
+- [ ] Images sort and fade against walls and furniture the same as the real one
+- [ ] Each arena: images hop low furniture and bend round walls; a fake can still be walked up to and hit
+- [ ] Online, on two devices: same positions on both screens
+

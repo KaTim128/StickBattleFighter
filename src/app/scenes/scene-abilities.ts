@@ -99,6 +99,10 @@ export class SceneAbilities implements AbilityHost {
   teleportSource: (f: FighterEntity, to: Vec2) => Vec2 | null = () => null;
   /** Can a body stand at this spot (inside the arena, clear of walls and furniture)? Set by the scene, which owns the physics. */
   standableSource: (at: Vec2, furniture?: boolean) => boolean = () => true;
+  /** May an illusion's image be here (TD-380)? Set by the scene, which knows the floor and the furniture. */
+  imageSpotSource: (at: Vec2) => boolean = () => true;
+  /** The lift that carries a body over the furniture at a spot (set by the scene). */
+  liftSource: (at: Vec2) => number = () => 0;
   /** Mirror Act: turns the caster into a copy of its opponent (set by the scene, which owns the fighters). */
   mirrorSource: (f: FighterEntity, spec: MirrorDelivery) => boolean = () => false;
   /** Raises a caster's minions (set by the scene, which owns the fighters). */
@@ -472,6 +476,7 @@ export class SceneAbilities implements AbilityHost {
       canAct: f.combatant.canAct,
       facing: { x: f.aim.x, y: f.aim.y },
       dodging: f.combatant.state === 'dodging',
+      attacking: !!f.combo.attack,
     }));
     return this.world.illusions.length === 0 ? real : [...real, ...this.world.imageTargets(real)];
   }
@@ -668,6 +673,14 @@ export class SceneAbilities implements AbilityHost {
   teleport(casterId: string, to: Vec2): Vec2 | null {
     const f = this.byName(casterId);
     return f ? this.teleportSource(f, to) : null;
+  }
+
+  imageSpot(at: Vec2): boolean {
+    return this.imageSpotSource(at);
+  }
+
+  liftAt(at: Vec2): number {
+    return this.liftSource(at);
   }
 
   carryingObject(casterId: string): boolean {

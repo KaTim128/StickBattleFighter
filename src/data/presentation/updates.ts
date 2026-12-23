@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-illusion-formation',
+    date: '23/12/2026',
+    title: 'Dr. Pulse illusions keep their distance',
+    items: [
+      'The fooled fighter now sees three of Dr. Pulse rather than four, evenly spread round them.',
+      'The formation follows that fighter, stays as far out as the real one, and no longer piles on top of them.',
+      'The illusions now pass behind and in front of walls and furniture just as a fighter does.',
+      'Illusions hop over low furniture and bend round walls, and the real one hops too, so it gives nothing away.',
+    ],
+  },
+  {
     id: '2026-12-23-stat-scale',
     date: '23/12/2026',
     title: 'Fighter stats out of 100',

@@ -65,6 +65,13 @@ export class SceneClimbing {
     }
   }
 
+  /** The height of the tallest standing piece within `radiusM` of a spot, 0 when there is none. */
+  heightAt(x: number, y: number, radiusM: number): number {
+    let top = 0;
+    for (const s of this.solids) if (s.topM > top && distanceTo(s, x, y) <= radiusM) top = s.topM;
+    return top;
+  }
+
   get surfaces(): readonly ClimbSurface[] {
     return this.tops;
   }

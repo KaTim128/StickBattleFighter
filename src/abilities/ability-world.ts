@@ -20,14 +20,18 @@ import {
 import type { FloorShape } from './beast-arrival';
 import { CrystalWallWorld } from './crystal-wall-world';
 import {
+  bendRoundWalls,
+  figureTurn,
   findReal,
+  ILLUSION_CLEAR_M,
+  ILLUSION_FIGURES,
+  ILLUSION_FOLLOW_MPS,
   ILLUSION_POP_S,
   type Illusion,
   imageAt,
   imageId,
   parseImageId,
   popImage,
-  quarterTurn,
   renumberAfterSwap,
   swapChoice,
   turnImage,
@@ -76,6 +80,8 @@ export interface AbilityTarget {
   readonly canAct?: boolean;
   /** The way it faces (unit vector): what a guard or a screen held out in front of it needs. */
   readonly facing?: Vec2;
+  /** In the middle of a melee blow: an illusion's formation holds still for it. */
+  readonly attacking?: boolean;
   /** In the middle of a dodge: a wave rolling over it slips past (Ocean's Wrath). */
   readonly dodging?: boolean;
 }
@@ -183,6 +189,10 @@ export interface AbilityHost {
   teleport?(casterId: string, to: Vec2): Vec2 | null;
   /** A fooled fighter struck a false image: take the health and stun it. Optional. */
   punishGuess?(targetId: string, damage: number, stunS: number): void;
+  /** May an illusion's image be here: clear floor, or furniture low enough to jump? Optional; without it anywhere will do. */
+  imageSpot?(at: Vec2): boolean;
+  /** How high a body must be at a spot to pass over the furniture there, 0 on clear floor. Optional. */
+  liftAt?(at: Vec2): number;
   /** Keep a fighter helpless for this long (seized by a grab). Optional. */
   hold?(targetId: string, seconds: number): void;
   /** Put a telekinetic barrier round a caster: it absorbs `hp` damage over at most `durationS` seconds. Optional. */
@@ -909,6 +919,9 @@ const GRAB_SETTLE_M = 0.02;
 const GRAB_MAX_SPEED_MPS = 14;
 const GRAB_GAIN_PER_S = 16;
 
+/** The fastest a caster is eased back out when the fooled fighter walks into him, metres a second. */
+const CLEAR_PUSH_MPS = 6;
+
 export class AbilityWorld {
   readonly projectiles: Projectile[] = [];
   /** Temporal Echo marks waiting to snap their target back (Chronos). */
@@ -1006,6 +1019,23 @@ export class AbilityWorld {
     if (ill && ill.victimId === attackerId && !this.illusionsRemote) findReal(ill, at, this.rng);
   }
 
+  /**
+   * A caster may not walk into the fooled fighter while his illusion stands, so no figure has to: `v` with the part that would take him nearer than
+   * `ILLUSION_CLEAR_M` taken out, and pushed back out when he is already too near.
+   */
+  keepClear(casterId: string, at: Vec2, v: Vec2, dtS: number): Vec2 {
+    const ill = this.illusionOf(casterId);
+    if (!ill || ill.found) return v;
+    const dx = at.x - ill.vx;
+    const dy = at.y - ill.vy;
+    const d = Math.hypot(dx, dy);
+    if (d < 1e-3) return v;
+    const out = (v.x * dx + v.y * dy) / d;
+    const need = Math.min(CLEAR_PUSH_MPS, (ILLUSION_CLEAR_M - d) / dtS);
+    if (out >= need) return v;
+    return { x: v.x + (dx / d) * (need - out), y: v.y + (dy / d) * (need - out) };
+  }
+
   /** A found caster has faded from the fooled fighter: neither can touch the other until the illusion ends. */
   veiled(a: string, b: string): boolean {
     for (const i of this.illusions)
@@ -1025,7 +1055,7 @@ export class AbilityWorld {
     if (!caster) return false;
     const k = swapChoice(ill, caster, want, this.rng);
     if (k === null || !host.teleport?.(casterId, imageAt(ill, caster, k))) return true;
-    if (caster.facing) host.face?.(casterId, quarterTurn(caster.facing, k));
+    if (caster.facing) host.face?.(casterId, figureTurn(caster.facing, k));
     renumberAfterSwap(ill, k);
     ill.swapCdS = this.illusionDef(casterId)?.swapCdS ?? 0;
     return true;
@@ -1049,14 +1079,15 @@ export class AbilityWorld {
     const caster = all.find((f) => f.id === casterId);
     if (this.illusionsRemote || !victim?.hittable || !caster) return;
     const centre = { x: victim.x, y: victim.y };
-    // The four stand equally far out, pulled in together when a wall or furniture leaves less room on any side (a figure inside a wall would give itself away).
+    const side = SCREEN_CARDINALS[Math.floor(this.rng() * SCREEN_CARDINALS.length)]!;
+    // All stand equally far out, pulled in together when a wall or furniture leaves less room for any (a figure inside a wall would give itself away).
     let radius = spec.radiusM;
-    for (const c of SCREEN_CARDINALS) {
+    for (let k = 0; k < ILLUSION_FIGURES; k++) {
+      const c = figureTurn(side, k);
       const end = { x: centre.x + c.x * spec.radiusM, y: centre.y + c.y * spec.radiusM };
       const hit = host.blocked(centre, end);
-      if (hit !== null) radius = Math.min(radius, Math.max(1.2, spec.radiusM * hit * 0.85));
+      if (hit !== null) radius = Math.min(radius, Math.max(ILLUSION_CLEAR_M, spec.radiusM * hit * 0.85));
     }
-    const side = SCREEN_CARDINALS[Math.floor(this.rng() * SCREEN_CARDINALS.length)]!;
     if (!host.teleport?.(casterId, { x: centre.x + side.x * radius, y: centre.y + side.y * radius })) return;
     host.face?.(casterId, { x: -side.x, y: -side.y });
     const old = this.illusions.findIndex((i) => i.casterId === casterId);
@@ -1066,15 +1097,19 @@ export class AbilityWorld {
       casterId,
       victimId,
       ...centre,
+      vx: centre.x,
+      vy: centre.y,
       leftS: spec.durationS,
       durationS: spec.durationS,
       swapCdS: spec.swapCdS,
-      fakes: [1, 2, 3],
-      believed: Math.floor(this.rng() * 4),
+      fakes: Array.from({ length: ILLUSION_FIGURES - 1 }, (_, i) => i + 1),
+      believed: Math.floor(this.rng() * ILLUSION_FIGURES),
       swaps: 0,
       skew: 0,
       dashing: false,
       found: false,
+      bend: Array.from({ length: ILLUSION_FIGURES }, () => 0),
+      seeds: Array.from({ length: ILLUSION_FIGURES }, (_, i) => i),
       foundNow: false,
       wrong: false,
       penaltyCdS: 0,
@@ -1097,6 +1132,21 @@ export class AbilityWorld {
         const pop = ill.pops[p]!;
         pop.ageS += dtS;
         if (pop.ageS >= ILLUSION_POP_S) ill.pops.splice(p, 1);
+      }
+      // The formation goes where the fooled fighter goes, and bends round walls (an online screen is told both).
+      const victim = all.find((f) => f.id === ill.victimId);
+      const caster = all.find((f) => f.id === ill.casterId);
+      if (victim) {
+        ill.vx = victim.x;
+        ill.vy = victim.y;
+      }
+      if (victim && caster && !this.illusionsRemote) {
+        const hold = victim.attacking === true;
+        const gap = Math.hypot(victim.x - ill.x, victim.y - ill.y);
+        const step = !hold && gap > 1e-6 ? Math.min(1, (ILLUSION_FOLLOW_MPS * dtS) / gap) : 0;
+        ill.x += (victim.x - ill.x) * step;
+        ill.y += (victim.y - ill.y) * step;
+        bendRoundWalls(ill, caster, (p) => host.imageSpot?.(p) !== false, dtS);
       }
       ill.penaltyCdS = Math.max(0, ill.penaltyCdS - dtS);
       // A sweep that reached the real one as well was a right guess, so it costs nothing.
@@ -5083,7 +5133,8 @@ export class AbilityWorld {
     const to = { x: ill.x + Math.cos(angle) * radius, y: ill.y + Math.sin(angle) * radius };
     ill.skew = skew;
     ill.dashing = true;
-    host.drive(a.casterId, { x: (to.x - a.path.x) / dtS, y: (to.y - a.path.y) / dtS }, 0);
+    // He jumps what is in the way, as his images are seen to (TD-380).
+    host.drive(a.casterId, { x: (to.x - a.path.x) / dtS, y: (to.y - a.path.y) / dtS }, host.liftAt?.(to) ?? 0);
     a.path.x = to.x;
     a.path.y = to.y;
     a.dir = norm({ x: ill.x - at.x, y: ill.y - at.y });
@@ -5091,8 +5142,8 @@ export class AbilityWorld {
     if (u >= 0.5 && !a.jabbed) {
       a.jabbed = true;
       const foe = host.fighters().find((f) => f.id === ill.victimId);
-      if (foe?.hittable && Math.hypot(foe.x - at.x, foe.y - at.y) <= d.reachM + foe.radiusM + 0.4) {
-        const jab = { ...a.def.payload, damage: spec.jabDamage, noFlinch: true, interrupts: false };
+      if (foe?.hittable && Math.hypot(foe.x - at.x, foe.y - at.y) <= d.reachM + foe.radiusM + 0.6) {
+        const jab = { ...a.def.payload, damage: spec.jabDamage, knockbackMps: 0, noFlinch: true, interrupts: false };
         if (this.hit(host, a.casterId, foe.id, jab, a.dir, a.def.look?.hitFlash))
           host.emit({
             kind: 'impact',

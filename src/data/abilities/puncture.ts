@@ -154,7 +154,7 @@ const illusionSurgery: AbilityDef = {
   name: 'Illusion Surgery',
   label: 'ILLUSION',
   description:
-    'Flickers round the target striking {delivery.stabs} pressure points, {payload.damage} damage each; the last is {delivery.finalFactor} times as hard and stuns for {delivery.finalStunS|secs}. Then for {delivery.illusion.durationS|secs} the one injected sees four of him, closing in from both sides for {delivery.illusion.dashes} jabs of {delivery.illusion.jabDamage}. Striking a fake costs {delivery.illusion.wrongDamage} health and a stun of {delivery.illusion.wrongStunS|secs}. Strike the real one and he fades from sight, out of reach, while the rest fight on. Press again to trade places with a fake.',
+    'Flickers round the target striking {delivery.stabs} pressure points, {payload.damage} damage each; the last is {delivery.finalFactor} times as hard and stuns for {delivery.finalStunS|secs}. Then for {delivery.illusion.durationS|secs} the one injected sees three of him, closing in from both sides for {delivery.illusion.dashes} jabs of {delivery.illusion.jabDamage}. Striking a fake costs {delivery.illusion.wrongDamage} health and a stun of {delivery.illusion.wrongStunS|secs}. Strike the real one and he fades from sight, out of reach, while the rest fight on. Press again to trade places with a fake.',
   icon: 'critical-point',
   slot: 'ult',
   staminaCost: 0,
@@ -192,7 +192,7 @@ const illusionSurgery: AbilityDef = {
       dashes: 2,
       dashS: 0.5,
       sweepRad: 0.5,
-      closeM: 1.1,
+      closeM: 1.35,
       jabDamage: 20,
       wrongDamage: 20,
       wrongStunS: 1,
