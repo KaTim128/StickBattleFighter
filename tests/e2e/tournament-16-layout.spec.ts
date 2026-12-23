@@ -49,8 +49,9 @@ for (const size of [
     expect(actions.height, 'actions are one slim row').toBeLessThan(size.height * 0.2);
     expect(fit.y + fit.height).toBeLessThanOrEqual(actions.y + 1);
     expect(actions.y + actions.height).toBeLessThanOrEqual(size.height + 1);
-    // Every action stays on screen and tappable: Fight, Skip, Participants, Main Menu (Skip must never go missing).
-    for (const cls of ['.tn-fight', '.tn-skip-all', '.tn-participants', '.tn-leave']) {
+    // Every action stays on screen and tappable: Fight, Participants, Main Menu. There is no Skip while your own fight waits (TD-375).
+    await expect(screen.locator('.tn-skip-all')).toHaveCount(0);
+    for (const cls of ['.tn-fight', '.tn-participants', '.tn-leave']) {
       const box = (await screen.locator(cls).boundingBox())!;
       expect(box, `${cls} is shown`).not.toBeNull();
       expect(box.x, `${cls} inside the screen`).toBeGreaterThanOrEqual(0);

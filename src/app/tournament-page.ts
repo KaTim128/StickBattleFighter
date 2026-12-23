@@ -272,12 +272,7 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
       skipping = true;
       // Owner 26/11/2026: Skip names the stage's winners at once (Top 16 shows Top 8 straight away), so each
       // skipped battle is settled instantly from its fixed match seed rather than fought out.
-      void skipBattles(
-        saved.state,
-        async (_a, _b, seed) => (seededRandom(seed)() < 0.5 ? 'a' : 'b'),
-        undefined,
-        true,
-      ).finally(() => {
+      void skipBattles(saved.state, async (_a, _b, seed) => (seededRandom(seed)() < 0.5 ? 'a' : 'b')).finally(() => {
         skipping = false;
         commit(saved);
         screen.setLatest(null);

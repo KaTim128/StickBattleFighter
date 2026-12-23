@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-tournament-own-fight',
+    date: '23/12/2026',
+    title: 'Tournament: your fight cannot be skipped',
+    items: [
+      'While your own match is waiting there is no Skip button, so you can no longer lose it without playing. Skip returns once you have fought, and stays when you spectate.',
+    ],
+  },
+  {
     id: '2026-12-23-critical-point-illusion',
     date: '23/12/2026',
     title: 'Critical Point illusion',

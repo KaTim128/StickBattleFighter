@@ -44,10 +44,9 @@ export async function skipBattles(
   state: TournamentState,
   fight: FightSimulator,
   onProgress?: (done: number, total: number) => void,
-  /** Owner 09/12/2026: Skip also settles the player's own fight, so nobody has to watch it to skip the stage. */
-  includePlayer = false,
 ): Promise<void> {
-  const mine = includePlayer ? playerMatch(state) : null;
+  // A fight the player has to fight is never settled for them (owner, 23/12/2026); a followed, AI-played one is.
+  const mine = state.entrants.find((e) => e.isPlayer)?.ai ? playerMatch(state) : null;
   const open = mine ? [...openAiMatches(state), mine] : openAiMatches(state);
   let done = 0;
   for (const m of open) {

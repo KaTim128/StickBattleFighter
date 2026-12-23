@@ -208,15 +208,24 @@ describe('tournament flow between stages', () => {
     expect(t.stage).toBe(1);
   });
 
-  it("Skip with includePlayer settles the player's own fight too, without watching it", async () => {
+  it("Skip never settles the player's own fight: they cannot skip it and lose", async () => {
     const { settleStage, skipBattles } = await import('../../../src/modes/tournament/tournament-flow');
     const t = createTournament(16, PLAYER, POOL, seeded(9));
     settleStage(t);
-    expect(playerMatch(t)).not.toBeNull();
-    await skipBattles(t, firstWins, undefined, true);
-    expect(t.stage).toBe(1); // the whole stage, player's fight included, is done
-    const done = t.rounds[0]!.every((m) => m.winner);
-    expect(done).toBe(true);
+    const mine = playerMatch(t)!;
+    await skipBattles(t, firstWins);
+    expect(mine.winner).toBeNull();
+    expect(t.stage).toBe(0); // the stage waits for that fight
+  });
+
+  it('Skip settles a followed (AI-played) fight too', async () => {
+    const { settleStage, skipBattles } = await import('../../../src/modes/tournament/tournament-flow');
+    const made = createTournament(16, PLAYER, POOL, seeded(9));
+    const t = { ...made, entrants: made.entrants.map((e) => (e.isPlayer ? { ...e, ai: true } : e)) };
+    settleStage(t);
+    await skipBattles(t, firstWins);
+    expect(t.stage).toBe(1);
+    expect(t.rounds[0]!.every((m) => m.winner)).toBe(true);
   });
 
   it('a knocked-out player can still watch or skip until a champion is crowned', async () => {

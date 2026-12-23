@@ -112,8 +112,8 @@ export class TournamentScreen {
           el('p', 'tn-note', `${watching ? 'Following' : 'Your match'}: ${this.label(me)} vs ${this.label(them)}`),
         );
         actions.appendChild(button('tn-fight', watching ? 'WATCH' : 'FIGHT', () => this.actions.fight()));
-        // Skip settles this stage's fights, including this one (owner 09/12/2026).
-        actions.appendChild(button('tn-skip-all', 'Skip', () => this.actions.skipAll()));
+        // Your own fight cannot be skipped away: it is fought (owner, 23/12/2026). Following a fighter the AI plays, Skip settles this one too.
+        if (watching) actions.appendChild(button('tn-skip-all', 'Skip', () => this.actions.skipAll()));
       } else {
         const open = openAiMatches(state);
         if (out) actions.appendChild(el('p', 'tn-note', `You are out (${playerPlacement(state)}). Follow the rest:`));

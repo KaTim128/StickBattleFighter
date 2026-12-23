@@ -49,7 +49,7 @@ describe('live tournament standings', () => {
     while (!state.champion) {
       const m = playerMatch(state);
       if (m) recordResult(state, m.id, 'p', 'played');
-      else await skipBattles(state, async () => 'a', undefined, true);
+      else await skipBattles(state, async () => 'a');
     }
     recordTournamentStats(state);
     expect(liveBook(loadStats(), state)).toEqual(loadStats());

@@ -2780,3 +2780,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: no clone bodies. An illusion is the caster turned by quarter turns about the injection spot, so the images mirror him for free and have no collision. The images are extra targets that `friendly` hides from everyone but the victim, so every ability delivery and auto-aim treats all four alike; melee tests them directly. A hit on an image removes it and does nothing else. Teleporting renumbers the images so no figure moves. The victim's screen alone draws them, hides the real one's bars, tag and dust, frames all four and sways the arena. A computer victim picks one figure to believe in. Online the server owns the illusion (snapshot `ill`, protocol 105).
 - Choices made without the owner naming them: the button teleports on a second press (toward the held direction, else random; 0.6 s between swaps); Pulse steps back 1.2 m; the figures stand 2.6 m out, closer near walls; a computer Pulse swaps about once a second; no illusion if no blow lands.
 - Known limits: Pulse's own attack effects come from the real figure, so attacking can reveal him; after walking, an image can pass through furniture or a wall, which shows it is false; an online client is sent the real position.
+
+## TD-375: A player's own tournament fight cannot be skipped (23/12/2026) — ACCEPTED
+
+- Context: owner, 23/12/2026: a player in fight mode must not be able to skip their fight and lose. Replaces the 09/12/2026 rule that Skip settled it too.
+- Decision: no Skip button while the player's match is pending, and `skipBattles` itself leaves it alone. Spectating (the player's fighter is AI-played) keeps Skip.
+- Unchanged: leaving a fight from Settings still settles it on the performance score.
