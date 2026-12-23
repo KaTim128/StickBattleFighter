@@ -144,6 +144,11 @@
         "multipliers.clashPower": 0.85
       }
     },
+    "kahrok": {
+      "stats": {
+        "multipliers.clashPower": 1.08
+      }
+    },
     "kenshiro": {
       "abilities": {
         "a1": {
@@ -346,6 +351,7 @@
     "electric.stunS": 0.5,
     "modes.hide-seek.enabled": 0,
     "modes.parkour.enabled": 0,
+    "scoreboard.publicReset": 1,
     "tournament.overtimeDamageRampPerS": 0.05,
     "tournament.overtimeS": 120
   },
