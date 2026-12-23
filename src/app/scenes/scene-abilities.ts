@@ -775,7 +775,15 @@ export class SceneAbilities implements AbilityHost {
   }
 
   blockedLeaping(from: Vec2, to: Vec2): number | null {
-    return this.physics.castWorldRay(from, to, true, false, true)?.fraction ?? null;
+    return this.physics.castWorldRay(from, to, true, false, 'leap')?.fraction ?? null;
+  }
+
+  blockedCharging(from: Vec2, to: Vec2): number | null {
+    return this.physics.castWorldRay(from, to, true, false, 'charge')?.fraction ?? null;
+  }
+
+  smashFragile(at: Vec2, radiusM: number, dir: Vec2, casterId: string): void {
+    this.props?.smash((r) => circleTouchesRect(at, radiusM, r), dir, casterId);
   }
 
   shove(

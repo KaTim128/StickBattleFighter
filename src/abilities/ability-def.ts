@@ -1886,6 +1886,8 @@ export interface MagicLook {
     readonly thrown?: 'tomahawk' | 'spear' | 'boomerang';
     /** Drawn as a small bullet with a short tracer streak, this long in metres (Gunsmith's guns). */
     readonly bullet?: number;
+    /** Drawn as a fine steel needle this long in metres, about a hand's length (Dr. Puncture's Needle Fan). */
+    readonly needle?: number;
     /** Drawn as a spinning tornado funnel instead of a streaming bolt (Aerion's Tornado Surge). */
     readonly tornado?: boolean;
     /** Drawn as a spinning chunk of debris (Psion's Mindstorm). */

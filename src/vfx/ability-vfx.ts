@@ -497,6 +497,26 @@ function hash01(n: number): number {
 
 const CHAIN_HEIGHT_M = 1.05;
 
+/** A fine steel needle pointing the way it flies: a thin shaft to a bright point, and a small coloured grip at the tail. No glow, no flame. */
+function drawNeedle(
+  g: Graphics,
+  tip: { x: number; y: number },
+  dir: { x: number; y: number },
+  lengthM: number,
+  pal: { readonly bright: number },
+): void {
+  // The world direction as it appears on screen (the isometric view).
+  const sx = dir.x - dir.y;
+  const sy = (dir.x + dir.y) * ISO_T;
+  const sl = Math.hypot(sx, sy) || 1;
+  const tail = { x: tip.x - (sx / sl) * lengthM, y: tip.y - (sy / sl) * lengthM };
+  const hub = { x: tip.x - (sx / sl) * lengthM * 0.72, y: tip.y - (sy / sl) * lengthM * 0.72 };
+  g.moveTo(tail.x, tail.y).lineTo(tip.x, tip.y).stroke({ width: 0.028, color: 0x26343a, alpha: 0.8, cap: 'round' });
+  g.moveTo(tail.x, tail.y).lineTo(tip.x, tip.y).stroke({ width: 0.014, color: 0xdfe9ee, cap: 'round' });
+  g.moveTo(tail.x, tail.y).lineTo(hub.x, hub.y).stroke({ width: 0.034, color: pal.bright, cap: 'round' });
+  g.circle(tip.x, tip.y, 0.008).fill({ color: 0xffffff });
+}
+
 /** How high the sky it falls from is, metres. */
 const HAIL_SKY_M = 7;
 
@@ -602,7 +622,7 @@ export class AbilityVfx {
     }
     for (const p of input.projectiles) {
       const look = p.def.look;
-      if (look?.flight?.bullet) continue; // a bullet draws its own thin tracer: no glowing particle trail
+      if (look?.flight?.bullet || look?.flight?.needle) continue; // a bullet and a needle are drawn bare: no glowing particle trail
       if (look?.flight) this.flightTrail(p, look, dtS);
       else this.emitAt(p.x, p.y, BOLT_HEIGHT_M, 2, 0.6, 0.3, 0.09);
     }
@@ -3557,6 +3577,10 @@ export class AbilityVfx {
         .lineTo(c.x, c.y)
         .stroke({ width: 0.016, color: pal.core, alpha: 1, cap: 'round' });
       g.circle(c.x, c.y, 0.02).fill({ color: 0xffffff, alpha: 1 });
+      return;
+    }
+    if (look.flight?.needle) {
+      drawNeedle(g, c, p.dir, look.flight.needle, pal);
       return;
     }
     if (look.flight?.wand) {

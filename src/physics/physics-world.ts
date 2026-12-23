@@ -164,8 +164,10 @@ export class PhysicsWorld {
     massKg: number;
     angleRad?: number;
     low?: boolean;
-    /** Small enough to be leapt over (`castWorldRay`'s `leap`). */
+    /** Low enough to be leapt over (`castWorldRay`'s `beast`). */
     hurdle?: boolean;
+    /** Smashed through by a charge (`castWorldRay`'s `beast`). */
+    fragile?: boolean;
   }): RapierModule.RigidBody {
     const RAPIER = rapier();
     const body = this.world.createRigidBody(
@@ -187,6 +189,7 @@ export class PhysicsWorld {
     );
     if (spec.low) this.lowBodies.add(body.handle);
     if (spec.hurdle) this.hurdleBodies.add(body.handle);
+    if (spec.fragile) this.fragileBodies.add(body.handle);
     return body;
   }
 
@@ -218,6 +221,7 @@ export class PhysicsWorld {
   removeBody(body: RapierModule.RigidBody): void {
     this.lowBodies.delete(body.handle);
     this.hurdleBodies.delete(body.handle);
+    this.fragileBodies.delete(body.handle);
     this.world.removeRigidBody(body);
   }
 
@@ -226,8 +230,13 @@ export class PhysicsWorld {
   private readonly overLow = (collider: RapierModule.Collider): boolean =>
     !this.lowBodies.has(collider.parent()?.handle ?? -1);
   private readonly hurdleBodies = new Set<number>();
-  private readonly overHurdles = (collider: RapierModule.Collider): boolean =>
-    !this.hurdleBodies.has(collider.parent()?.handle ?? -1);
+  private readonly fragileBodies = new Set<number>();
+  private readonly overHurdles = (collider: RapierModule.Collider): boolean => {
+    const handle = collider.parent()?.handle ?? -1;
+    return !this.hurdleBodies.has(handle) && !this.fragileBodies.has(handle);
+  };
+  private readonly throughFragile = (collider: RapierModule.Collider): boolean =>
+    !this.fragileBodies.has(collider.parent()?.handle ?? -1);
 
   /**
    * First wall, door or furniture collider along a segment (fighters and debris
@@ -240,8 +249,8 @@ export class PhysicsWorld {
     furniture = true,
     /** True: a shot in flight, which passes over anything lying flat on the ground (`addPropBody`'s `low`). */
     shot = false,
-    /** True: something leaping, which clears anything small (`addPropBody`'s `hurdle`). */
-    leap = false,
+    /** A charging beast: it goes through anything `fragile`; leaping, it also clears anything `hurdle` (see `addPropBody`). */
+    beast?: 'charge' | 'leap',
   ): { fraction: number; body: RapierModule.RigidBody | null } | null {
     const RAPIER = rapier();
     const ray = new RAPIER.Ray(from, { x: to.x - from.x, y: to.y - from.y });
@@ -254,7 +263,7 @@ export class PhysicsWorld {
       groups(0xffff, filter),
       undefined,
       undefined,
-      leap ? this.overHurdles : shot ? this.overLow : undefined,
+      beast === 'leap' ? this.overHurdles : beast === 'charge' ? this.throughFragile : shot ? this.overLow : undefined,
     );
     if (!hit) return null;
     return { fraction: hit.timeOfImpact, body: hit.collider.parent() };

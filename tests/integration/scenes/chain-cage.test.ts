@@ -8,7 +8,7 @@ import { PlayerIntents } from '../../../src/input/intents';
 import { withOnlineStarts } from '../../../src/online/seats';
 import { initPhysics } from '../../../src/physics/physics-world';
 
-/** The Chain Cage (owner brief 22/12/2026 section 13): small and square, closed on all sides, framed whole, and fair to start in. */
+/** The Chain Cage (owner brief 22/12/2026 section 13): small and square, closed on all sides, followed by the camera like any arena, and fair to start in. */
 const STEP = 1 / 60;
 
 describe('Chain Cage', () => {
@@ -58,6 +58,33 @@ describe('Chain Cage', () => {
       expect(y).toBeGreaterThan(0);
       expect(y).toBeLessThan(CHAIN_CAGE.heightM);
     }
+    scenes.clear();
+  }, 60_000);
+});
+
+/** Owner, 23/12/2026: the camera stays in on the fighters; it no longer frames the whole venue. */
+describe('Chain Cage camera', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+  it('is far closer than a fit of the whole venue', async () => {
+    const scene = new FightArenaScene(
+      CHAIN_CAGE,
+      new Container(),
+      new PlayerIntents(),
+      () => ({ width: 1280, height: 720 }),
+      false,
+      { player: 'inferno', opponent: 'training-dummy', fightBack: false },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    for (let i = 0; i < 240; i++) {
+      scenes.update(STEP);
+      scenes.render(1, STEP);
+    }
+    const inner = scene as unknown as { cameraState: { scale: number }; viewBounds(): { minY: number; maxY: number } };
+    const b = inner.viewBounds();
+    expect(inner.cameraState.scale).toBeGreaterThan((720 / (b.maxY - b.minY)) * 1.5);
     scenes.clear();
   }, 60_000);
 });

@@ -23,7 +23,7 @@ describe('Ancient Bison round a wall', () => {
     let hits = 0;
     let bumps = 0;
     const ray = (a: { x: number; y: number }, b: { x: number; y: number }, leap: boolean) =>
-      world.castWorldRay(a, b, true, false, leap)?.fraction ?? null;
+      world.castWorldRay(a, b, true, false, leap ? 'leap' : undefined)?.fraction ?? null;
     const host: AbilityHost = {
       fighters: () => [me, foe],
       hitFighter: (_c, _t, _p: AbilityPayload) => ++hits > 0,

@@ -27,6 +27,11 @@ const ROUTE_EVERY_S = 0.3;
 const ROUTE_TURN = 3;
 const ROUTE_PACE = 0.6;
 const LEAP_PROBES_M = [0, -0.55, 0.55] as const;
+/** Extra ground a leap may stretch to when its usual length would come down on the thing (a car met end-on), metres. */
+const LEAP_STRETCH_M = [0, 1.3, 2.6] as const;
+/** A rampaging beast breaks fragile things this far ahead of its middle, and this far round that point. */
+const SMASH_AHEAD_M = 0.8;
+const SMASH_RADIUS_M = 0.9;
 const BULL_MARGIN_M = 1.0;
 /** How long an arriving beast takes to fade into view. */
 const ARRIVE_FADE_S = 0.45;
@@ -91,6 +96,8 @@ export interface Bull {
   burstAt: Vec2 | null;
   /** Ground still to cover in the leap over something small, or 0 when its feet are down. */
   leapM: number;
+  /** The whole length of the leap it is in (or was last in), so the arc can be drawn. */
+  leapSpanM: number;
   /** The waypoint it is making for round something it cannot leap (null: straight at its target), and how old that answer is. */
   route: Vec2 | null;
   routeAgeS: number;
@@ -266,6 +273,7 @@ export class InkWorld {
           struckAt: new Map(),
           burstAt: null,
           leapM: 0,
+          leapSpanM: 0,
           route: null,
           routeAgeS: ROUTE_EVERY_S,
           home,
@@ -780,21 +788,34 @@ export class InkWorld {
     }
   }
 
-  /** Something small enough to leap lies just ahead (across the width of its chest), with nothing big behind it. */
-  private hurdleAhead(b: Bull, host: AbilityHost): boolean {
-    if (!host.blockedLeaping) return false;
+  /** Its way ahead is stopped here: a rampaging beast goes through fragile things. */
+  private bullBlocked(b: Bull, host: AbilityHost, from: Vec2, to: Vec2): number | null {
+    return b.spec.rampage && host.blockedCharging ? host.blockedCharging(from, to) : host.blocked(from, to);
+  }
+
+  /** How far to leap when something low enough lies just ahead (across the width of its chest) with room to land beyond it; 0 when not. */
+  private hurdleAhead(b: Bull, host: AbilityHost): number {
+    if (!host.blockedLeaping) return 0;
     const hx = Math.cos(b.heading);
     const hy = Math.sin(b.heading);
-    let small = false;
-    for (const side of LEAP_PROBES_M) {
-      const at = { x: b.x - hy * side, y: b.y + hx * side };
-      const to = { x: at.x + hx * LEAP_LOOK_M, y: at.y + hy * LEAP_LOOK_M };
-      if (host.blocked(at, to) === null) continue;
-      const land = b.spec.leap!.lengthM;
-      if (host.blockedLeaping(at, { x: at.x + hx * land, y: at.y + hy * land }) !== null) return false;
-      small = true;
+    const sides = LEAP_PROBES_M.map((side) => ({ x: b.x - hy * side, y: b.y + hx * side }));
+    const low = sides.filter(
+      (at) => this.bullBlocked(b, host, at, { x: at.x + hx * LEAP_LOOK_M, y: at.y + hy * LEAP_LOOK_M }) !== null,
+    );
+    if (low.length === 0) return 0;
+    for (const stretch of LEAP_STRETCH_M) {
+      const land = b.spec.leap!.lengthM + stretch;
+      const clear = low.every((at) => {
+        const spot = { x: at.x + hx * land, y: at.y + hy * land };
+        // Nothing tall on the way, and never down on top of the thing itself.
+        return (
+          host.blockedLeaping!(at, spot) === null &&
+          this.bullBlocked(b, host, spot, { x: spot.x + hx * 0.1, y: spot.y + hy * 0.1 }) === null
+        );
+      });
+      if (clear) return land;
     }
-    return small;
+    return 0;
   }
 
   /** Move along its heading; false if it ran into a wall or furniture (it splashes against it) or the edge of the map. */
@@ -814,9 +835,18 @@ export class InkWorld {
       b.route = null;
       return true;
     }
+    if (b.spec.rampage) {
+      const dir = { x: Math.cos(b.heading), y: Math.sin(b.heading) };
+      const head = { x: b.x + dir.x * SMASH_AHEAD_M, y: b.y + dir.y * SMASH_AHEAD_M };
+      host.smashFragile?.(head, SMASH_RADIUS_M, dir, b.casterId);
+    }
     const leap = b.spec.leap;
-    if (leap && b.leapM <= 0 && this.hurdleAhead(b, host)) b.leapM = leap.lengthM;
-    const hit = b.leapM > 0 ? (host.blockedLeaping ?? host.blocked).call(host, from, to) : host.blocked(from, to);
+    if (leap && b.leapM <= 0) {
+      b.leapM = this.hurdleAhead(b, host);
+      if (b.leapM > 0) b.leapSpanM = b.leapM;
+    }
+    const hit =
+      b.leapM > 0 ? (host.blockedLeaping ?? host.blocked).call(host, from, to) : this.bullBlocked(b, host, from, to);
     if (hit !== null && b.spec.rampage) {
       b.leapM = 0;
       // A rampaging bull shoulders off the obstacle: it loses pace, swings away from it and charges on.

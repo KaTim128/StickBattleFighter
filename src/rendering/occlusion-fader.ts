@@ -12,6 +12,13 @@ import { isBehindViewer } from './wall-occlusion';
  * works for moving furniture too. Presentation only.
  */
 export const OCCLUDED_ALPHA = 0.3;
+/**
+ * A large solid thing (a car, a platform, a long table) stays this opaque in front of a fighter (owner, 23/12/2026): any fainter and a fighter behind it
+ * looks as if they had walked into it.
+ */
+export const BULKY_ALPHA = 0.6;
+/** Footprint length from which a piece counts as large, metres. */
+export const BULKY_SPAN_M = 1.5;
 /** Seconds to fade fully in or out. */
 export const FADE_S = 0.2;
 

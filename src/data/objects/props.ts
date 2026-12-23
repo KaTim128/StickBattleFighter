@@ -59,10 +59,55 @@ export interface PropKind {
   readonly explosive?: boolean;
 }
 
-/** What a charging beast can clear in one leap (owner, 22/12/2026): no taller and no wider than this. Lamp posts lying flat count however long they are. */
-export const HURDLE = { maxHeightM: 1.2, maxSpanM: 1.3 } as const;
-export const isHurdle = (kind: PropKind): boolean =>
-  kind.shotsPassOver === true || (kind.h <= HURDLE.maxHeightM && Math.max(kind.w, kind.d) <= HURDLE.maxSpanM);
+/**
+ * What a charging beast does about an object (owner, 23/12/2026). It smashes the fragile ones without breaking stride, leaps any other low one it can land
+ * beyond (cars included), and goes round or shoulders off furniture, tall things and big slabs.
+ */
+export const HURDLE = { maxHeightM: 1.5, maxSpanM: 5 } as const;
+/** Breakable with this much durability or less is smashed by a charge. */
+export const FRAGILE_MAX_DURABILITY = 90;
+/** Wooden boxes and casks splinter under a charge although they outlast a few punches. */
+const SPLINTERS: ReadonlySet<string> = new Set(['crate', 'training-crate', 'barrel']);
+/** Furniture is never leapt. */
+const FURNITURE: ReadonlySet<string> = new Set([
+  'desk',
+  'meeting-table',
+  'executive-desk',
+  'office-chair',
+  'boss-chair',
+  'visitor-chair',
+  'cabinet',
+  'drawer-unit',
+  'bookshelf',
+  'kitchen-counter',
+  'snack-shelf',
+  'vending-machine',
+  'neon-vending',
+  'phone-booth',
+  'cubicle-panel',
+  'glass-partition',
+  'water-dispenser',
+  'printer',
+  'sofa',
+  'house-chair',
+  'house-armchair',
+  'house-sofa',
+  'house-table',
+  'house-small-table',
+  'house-lamp',
+  'house-chest',
+  'house-storage',
+  'house-counter',
+]);
+export const isFragile = (name: string): boolean => {
+  const durability = PROP_KINDS[name as PropKindId].durability;
+  return durability !== null && (durability <= FRAGILE_MAX_DURABILITY || SPLINTERS.has(name));
+};
+export const isHurdle = (name: string): boolean => {
+  const kind: PropKind = PROP_KINDS[name as PropKindId];
+  if (isFragile(name) || FURNITURE.has(name)) return false;
+  return kind.shotsPassOver === true || (kind.h <= HURDLE.maxHeightM && Math.max(kind.w, kind.d) <= HURDLE.maxSpanM);
+};
 
 /**
  * A burning car's end (owner, 18/12/2026): the fire runs for `fuseS`, then the car explodes once. Everything standing within `radiusM` is hurt by `maxDamage`

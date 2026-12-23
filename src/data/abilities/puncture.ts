@@ -161,6 +161,9 @@ const criticalPoint: AbilityDef = {
   },
 };
 
+/** A needle is about as long as his hand, metres. */
+const NEEDLE_M = 0.2;
+
 /** The fifth normal ability: sits on the bench by default and takes the place of the one in its `slot`. */
 const needleFan: AbilityDef = {
   id: 'needleFan',
@@ -190,7 +193,7 @@ const needleFan: AbilityDef = {
   delivery: { type: 'projectile', speedMps: 26, radiusM: 0.22, maxRangeM: 9, fan: { count: 5, spreadRad: 0.5 } },
   vfx: 'needle-fan',
   sfx: { cast: 'needle-draw', release: 'fan-fly', impact: 'fan-pin' },
-  look: CLINIC_LOOK,
+  look: { ...CLINIC_LOOK, flight: { trailPerS: 0, sparksPerS: 0, shimmer: false, needle: NEEDLE_M } },
 };
 
 const adrenalinePoint: AbilityDef = {

@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-bison-camera-needles',
+    date: '23/12/2026',
+    title: 'Bison jumps, closer camera, real needles',
+    items: [
+      'The Ancient Bison jumps over cars and other low obstacles, smashes straight through fragile things, and goes round furniture and tall things.',
+      'The camera stays in closer on the fighters, the Chain Cage included.',
+      'Needle Fan throws hand-sized needles.',
+      'Cars and other large objects stay more solid when you are behind them.',
+    ],
+  },
+  {
     id: '2026-12-23-net-damage-countdown',
     date: '23/12/2026',
     title: 'Net, Adrenaline Point and the fight start',

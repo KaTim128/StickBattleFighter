@@ -111,6 +111,10 @@ export interface AbilityHost {
   solid?(id: string, box: { x: number; y: number; halfD: number; halfW: number; angleRad: number } | null): void;
   /** Fraction 0..1 along the segment where a wall, door or furniture blocks it, or null. `furniture` false: only walls and doors count. `shot`: a projectile in flight, which passes over furniture lying flat. */
   blocked(from: Vec2, to: Vec2, furniture?: boolean, shot?: boolean): number | null;
+  /** As `blocked` for a charging beast, which goes through anything fragile. */
+  blockedCharging?(from: Vec2, to: Vec2): number | null;
+  /** Break every fragile object a charging beast touches. */
+  smashFragile?(at: Vec2, radiusM: number, dir: Vec2, casterId: string): void;
   /**
    * Brock's Ground Wall meets furniture: every prop inside the oriented box (`x`,`y` centre, `halfD` along `angleRad`, `halfW` across) is shoved
    * along `dir`. Light ones are carried along at `speedMps`; the ones too heavy to carry (or fixed) stay and come back as centre and radius, so the

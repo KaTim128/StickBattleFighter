@@ -3,7 +3,7 @@ import type { AbilityPayload } from '../../../src/abilities/ability-def';
 import { type AbilityHost, AbilityWorld } from '../../../src/abilities/ability-world';
 import { INKMASTER_KIT } from '../../../src/data/abilities/inkmaster';
 import { KAHROK_KIT } from '../../../src/data/abilities/kahrok';
-import { isHurdle, PROP_KINDS } from '../../../src/data/objects/props';
+import { isFragile, isHurdle } from '../../../src/data/objects/props';
 
 /** Kahrok's Ancient Bison (owner brief 21/12/2026): three times the Ink Bull, 400 HP, 12 s, and it never stops at a hit. */
 function arena(foes: { x: number; y: number }[]) {
@@ -110,10 +110,17 @@ describe('Ancient Bison leaps', () => {
     expect(r.leapt).toBe(false);
     expect(r.farthest).toBeLessThan(6);
   });
-  it('counts barrels, crates and chairs as leapable, and not cars, pillars or cabinets taller than a leap', () => {
-    for (const k of ['barrel', 'crate', 'house-chair', 'amphora', 'fallen-lamp'] as const)
-      expect(isHurdle(PROP_KINDS[k]), k).toBe(true);
-    for (const k of ['parked-car', 'pillar', 'cabinet', 'collapsed-building', 'tree'] as const)
-      expect(isHurdle(PROP_KINDS[k]), k).toBe(false);
+  // Owner, 23/12/2026: fragile things are charged through, other low things leapt (cars too); furniture and tall things are not.
+  it('smashes the fragile, leaps the low, and treats furniture and tall things as obstacles', () => {
+    for (const k of ['barrel', 'crate', 'house-chair', 'amphora', 'tyre'] as const) {
+      expect(isFragile(k), k).toBe(true);
+      expect(isHurdle(k), k).toBe(false);
+    }
+    for (const k of ['parked-car', 'wrecked-car', 'road-barrier', 'fallen-lamp', 'rubble-pile', 'tyre-stack'] as const)
+      expect(isHurdle(k), k).toBe(true);
+    for (const k of ['desk', 'sofa', 'cabinet', 'pillar', 'collapsed-building', 'wrecked-truck', 'tree'] as const) {
+      expect(isHurdle(k), k).toBe(false);
+      expect(isFragile(k), k).toBe(false);
+    }
   });
 });

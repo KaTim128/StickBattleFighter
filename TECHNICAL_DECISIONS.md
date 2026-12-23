@@ -2731,3 +2731,9 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Context: owner, 23/12/2026.
 - Decision: a buff may set `heavyDamage` and `tapDamage` (Adrenaline Point: 130 and 40), replacing `heavyDamageFactor`. They are read where the blow is built, so they cannot stack and end with the buff; power, defence and criticals still apply as to any attack. The net is drawn by `body-net.ts` over the fighter's own skeleton, so it follows every pose. The warm-up circles start dissolving on the FIGHT call (`fightAtS`), not when combat unlocks; combat timing is unchanged. The deferred portrait render, which froze the page just as the fight began, now draws eight fighters per frame.
 - Trade-off: the menus' portraits finish in a few frames instead of one. Protocol 100.
+
+## TD-367: Bison object classes, closer camera, needle drawing and a firmer see-through (23/12/2026) — ACCEPTED
+
+- Context: owner, 23/12/2026.
+- Decision: the bison's treatment of a prop comes from its data: `isFragile` (destructible with 90 HP or less, crates, barrels) is smashed without losing pace; `isHurdle` (up to 1.5 m high, not furniture, not a huge slab) is leapt, the leap stretching when the usual 4.2 m would land on it; anything else turns it. This replaces the earlier "leaps small furniture" (TD-365). Fighter collision was measured (about 950 approaches per mode across the arenas, and AI stuck probes) and left unchanged: fighters stop at footprints; what looked like walking into cars was the 30 % see-through fade, so pieces 1.5 m or longer now fade only to 60 %. The camera shows 8.5 to 13 m on the short side (15 on touch) instead of 11 to 17 (22), and the Chain Cage follows its fighters like other arenas. Needle Fan has its own `flight.needle` drawing.
+- Trade-off: the closer camera can leave a far opponent off screen, more often than before. Protocol 101.

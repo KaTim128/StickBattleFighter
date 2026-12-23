@@ -195,12 +195,19 @@ describe('office door (owner request, 11/11/2026)', () => {
     expect(scene.doorStates[0]!.broken).toBe(true);
     let prev = scene.cameraState!.x;
     let maxStep = 0;
-    runUntil(() => scene.player.x > DOOR.x1 + 2, 4);
+    // Frame by frame, on the walk in as well: the step is between neighbouring frames, never across the whole walk.
+    const measure = () => {
+      maxStep = Math.max(maxStep, Math.abs(scene.cameraState!.x - prev));
+      prev = scene.cameraState!.x;
+    };
+    runUntil(() => {
+      measure();
+      return scene.player.x > DOOR.x1 + 2;
+    }, 4);
     intents.setMove('t', { x: 0, y: 0 }); // stop inside the boss room (not run on into the far wall)
     for (let i = 0; i < 60; i++) {
       run(STEP);
-      maxStep = Math.max(maxStep, Math.abs(scene.cameraState!.x - prev));
-      prev = scene.cameraState!.x;
+      measure();
     }
     expect(scene.player.x).toBeGreaterThan(DOOR.x1 + 1.5);
     // Looking into the boss room: the camera has followed right (to the arena edge clamp) and the player is well in view.

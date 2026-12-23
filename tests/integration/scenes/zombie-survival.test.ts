@@ -43,6 +43,10 @@ describe('Zombie Survival (real fight engine)', () => {
     expect(scene.summonStates).toHaveLength(0);
     run(4.5);
     expect(scene.hordeHud?.phase).toBe('wave');
+    // Each one's distance is taken the frame it appears: they set off at once.
+    runUntil(() => scene.summonStates.length >= 1, 4);
+    const born = scene.summonStates[0]!;
+    expect(Math.hypot(born.x - scene.playerFighter.x, born.y - scene.playerFighter.y)).toBeGreaterThanOrEqual(6 - 0.1); // nearer since the owner's refinement (22/12/2026)
     runUntil(() => scene.summonStates.length >= 2, 4);
     const zs = scene.summonStates;
     expect(zs.length).toBeGreaterThanOrEqual(2);
@@ -52,7 +56,6 @@ describe('Zombie Survival (real fight engine)', () => {
     }
     const first = zs[0]!;
     const p = scene.playerFighter;
-    expect(Math.hypot(first.x - p.x, first.y - p.y)).toBeGreaterThanOrEqual(6 - 0.01); // nearer since the owner's refinement (22/12/2026)
     // They walk toward the player.
     const d0 = Math.hypot(first.x - p.x, first.y - p.y);
     run(3);

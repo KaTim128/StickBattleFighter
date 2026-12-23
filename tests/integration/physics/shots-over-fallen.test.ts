@@ -44,7 +44,7 @@ describe('leaping furniture', () => {
       const world = new PhysicsWorld();
       world.addPropBody({ position: { x: 10, y: 10 }, halfExtents: { x: 0.4, y: 0.4 }, massKg: 30, hurdle });
       world.step(1 / 60);
-      const ray = world.castWorldRay({ x: 5, y: 10 }, { x: 15, y: 10 }, true, false, true);
+      const ray = world.castWorldRay({ x: 5, y: 10 }, { x: 15, y: 10 }, true, false, 'leap');
       expect(ray === null).toBe(hurdle);
       expect(world.castWorldRay({ x: 5, y: 10 }, { x: 15, y: 10 })).not.toBeNull();
     }

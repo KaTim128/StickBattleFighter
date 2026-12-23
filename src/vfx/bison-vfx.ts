@@ -120,7 +120,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   const recoil = running && sp < 0.8 && b.ageS > spec.formS + spec.pawS + 1 ? (0.8 - sp) * 1.2 : 0;
   const stride = running ? b.gait * 0.9 : 0;
   // Over something small: the whole animal arcs up and down, nose first up then down, with its legs gathered under it.
-  const air = spec.leap && b.leapM > 0 ? clamp01(1 - b.leapM / spec.leap.lengthM) : 0;
+  const air = spec.leap && b.leapM > 0 ? clamp01(1 - b.leapM / b.leapSpanM) : 0;
   const tuck = Math.sin(air * Math.PI);
   const lift = tuck * (spec.leap?.heightM ?? 0);
   const tip = Math.sin(air * Math.PI * 2) * 0.22;

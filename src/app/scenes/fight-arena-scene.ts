@@ -141,7 +141,7 @@ import { tiltedPoint } from '../../rendering/body-anchor';
 import { CAGE_MARGIN_M, CAGE_WALL_M } from '../../rendering/cage-view';
 import { DebrisView } from '../../rendering/debris-view';
 import { wipe } from '../../rendering/graphics-wipe';
-import { OcclusionFader } from '../../rendering/occlusion-fader';
+import { BULKY_ALPHA, BULKY_SPAN_M, OcclusionFader } from '../../rendering/occlusion-fader';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
 import { carAnimator, tallestPropM } from '../../rendering/prop-view';
 import type { DodgeLook } from '../../rendering/stickman-view';
@@ -1835,7 +1835,7 @@ export class FightArenaScene implements ArenaScene {
       } else if (p) {
         const { w, d, h } = footprint(p);
         // Furniture fades only when it really stands in front of a fighter along the camera's line, never when a fighter is on or beside it.
-        this.occlusion.add(node, undefined, undefined, {
+        this.occlusion.add(node, Math.max(w, d) >= BULKY_SPAN_M ? BULKY_ALPHA : undefined, undefined, {
           rect: { x0: p.x - w / 2, y0: p.y - d / 2, x1: p.x + w / 2, y1: p.y + d / 2 },
           topM: h,
         });
@@ -5656,8 +5656,7 @@ export class FightArenaScene implements ArenaScene {
     let scale = cam.scale * shake.zoom;
     let cx = cam.x + shake.offsetX;
     let cy = cam.y + shake.offsetY;
-    // The Chain Cage is small enough to be framed whole, spectators and all, from start to finish.
-    if (this.overview || (this.arena.look.cage && !focus)) {
+    if (this.overview) {
       const b = this.viewBounds();
       const fit = fitRectToView(b.maxX - b.minX, b.maxY - b.minY, width, height, 8);
       scale = fit.scale;

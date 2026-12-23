@@ -4,6 +4,7 @@ import { THROWING } from '../data/combat/throwing';
 import {
   CAR_EXPLOSION,
   footprint,
+  isFragile,
   isHurdle,
   kindOf,
   MATERIAL_TOUGHNESS,
@@ -28,6 +29,10 @@ import { Debris } from './debris';
  *  - Items on a desk ride along with it, and fall to the floor when it breaks.
  */
 export type PropBlow = 'strike' | 'kick' | 'knockback';
+
+/** A charge's blow on something fragile: more than any such object can take, shoved like a heavy strike. */
+const SMASH_DAMAGE = 10_000;
+const SMASH_STRENGTH = 900;
 
 export interface PropHit {
   readonly blow: PropBlow;
@@ -368,7 +373,8 @@ export class ArenaProps {
         halfExtents: { x: f.w / 2, y: f.d / 2 },
         massKg: kind.massKg,
         low: kind.shotsPassOver,
-        hurdle: isHurdle(kind),
+        hurdle: isHurdle(p.kind),
+        fragile: isFragile(p.kind),
       });
       floor.push(new ArenaProp(index, p, kind, body, null, { x: 0, y: 0 }));
     });
@@ -385,11 +391,15 @@ export class ArenaProps {
   }
 
   /** A strike's hit area (a capsule, tested by the caller's shape test) against every standing prop. */
-  hitWhere(touches: (rect: ArenaProp['rect']) => boolean, hit: PropHit): PropHitResult {
+  hitWhere(
+    touches: (rect: ArenaProp['rect']) => boolean,
+    hit: PropHit,
+    only?: (prop: ArenaProp) => boolean,
+  ): PropHitResult {
     let n = 0;
     let broke = 0;
     for (const prop of this.props) {
-      if (!prop.hittable || !touches(prop.rect)) continue;
+      if (!prop.hittable || !touches(prop.rect) || (only && !only(prop))) continue;
       // Strikes land once per attack already; a sliding body touching for several steps is one blow.
       if (hit.blow === 'knockback' && !prop.canTakeHit(this.timeS)) continue;
       n++;
@@ -401,6 +411,13 @@ export class ArenaProps {
       if (this.applyHit(prop, hit)) broke++;
     }
     return { hit: n, broke };
+  }
+
+  /** A charging beast goes through every fragile object it touches: each breaks at once, with its usual pieces and sound. */
+  smash(touches: (rect: ArenaProp['rect']) => boolean, direction: Vec2, by: string): void {
+    this.hitWhere(touches, { blow: 'strike', damage: SMASH_DAMAGE, strength: SMASH_STRENGTH, direction, by }, (p) =>
+      isFragile(p.placement.kind),
+    );
   }
 
   /**
@@ -929,7 +946,8 @@ export class ArenaProps {
       massKg: prop.kind.massKg,
       angleRad: at.angle,
       low: prop.kind.shotsPassOver,
-      hurdle: isHurdle(prop.kind),
+      hurdle: isHurdle(prop.placement.kind),
+      fragile: isFragile(prop.placement.kind),
     });
     prop.roll = restingRoll(prop.roll);
     prop.rollVel = 0;

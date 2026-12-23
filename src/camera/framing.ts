@@ -21,23 +21,24 @@ export interface FramingOptions {
   readonly playerMarginM: number;
 }
 
+/** Owner, 23/12/2026: the camera stays in close on the fighter instead of pulling back to show everything. */
 export const DEFAULT_FRAMING: FramingOptions = {
-  minShortSideM: 11,
-  maxShortSideM: 17,
+  minShortSideM: 8.5,
+  maxShortSideM: 13,
   maxFrameDistanceM: 16,
   paddingM: { x: 2.2, y: 1.8 },
   playerMarginM: 1.6,
 };
 
 /**
- * On a phone the buttons cover the lower right and the HUD the top, so the other fighter is kept well inside the edges (more padding, and a little
- * more room to pull back) when the two start far apart, as in the Colosseum (owner, 17/12/2026). Close fights still use the closest zoom.
+ * On a phone the buttons cover the lower right and the HUD the top, so the other fighter is kept further inside the edges (more padding, and a little
+ * more room to pull back) than on a desktop (owner, 17/12/2026; brought in closer 23/12/2026). Close fights still use the closest zoom.
  */
 export const TOUCH_FRAMING: FramingOptions = {
   ...DEFAULT_FRAMING,
-  maxShortSideM: 22,
-  maxFrameDistanceM: 26,
-  paddingM: { x: 5.5, y: 4 },
+  maxShortSideM: 15,
+  maxFrameDistanceM: 18,
+  paddingM: { x: 3.5, y: 2.5 },
 };
 
 export interface FrameResult {

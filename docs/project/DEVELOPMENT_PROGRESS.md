@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: bison jumping, camera, needles, see-through (TD-367)
+- Done: see TD-367.
+- Checked: browser (805×360 emulation) camera in the Chain Cage, needles in flight, the bison airborne over a wrecked car in Ruined City; fighter walking and AI navigation around solid objects measured, no penetration of cars, platforms or furniture.
+- Known: dropping from a platform onto a barrel or office chair can overlap by up to about 0.32 m.
+- Not checked: a real phone, two devices online, motion by eye.
+- Next: admin desktop fullscreen setting with window scaling, then mobile performance and heat.
+
 ## Batch 23/12/2026: ultimate damage, whole-body net, countdown fade (TD-366)
 - Done: see TD-366.
 - Checked: browser (805×360 emulation) net on the dummy and the circles fading at the FIGHT call; countdown, front-end and menu Playwright specs (desktop) 18/18.
