@@ -1,3 +1,4 @@
+import { isRiftCast, riftCastPose } from './rift-poses';
 import { blendPose, type Limb, type Pose } from './skeleton';
 
 /**
@@ -2585,6 +2586,8 @@ export function abilityPose(
   driving = false,
   grab?: GrabPhase,
 ): Pose {
+  const rift = riftCastPose(base, abilityId, phase, progress);
+  if (rift) return rift;
   const ink = inkDrawingPose(base, abilityId, phase, progress);
   if (ink) return ink;
   const shape = SHAPES[abilityId];
@@ -3156,7 +3159,7 @@ export function surfPose(base: Pose, dashing: boolean): Pose {
 /** Abilities with an animation (tests check every kit ability has one). */
 export function hasAbilityPose(abilityId: string): boolean {
   if (INK_DRAWING[abilityId] || abilityId === 'inkSlash') return true;
-  return abilityId in SHAPES;
+  return abilityId in SHAPES || isRiftCast(abilityId);
 }
 
 /** 0 to 1 and back to 0 over [a, b]. */

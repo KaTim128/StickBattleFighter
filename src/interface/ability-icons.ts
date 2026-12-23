@@ -30,7 +30,8 @@ type Theme =
   | 'love'
   | 'water'
   | 'clinic'
-  | 'plains';
+  | 'plains'
+  | 'rift';
 
 /** Backdrop colours per element: core, mid, edge. */
 const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
@@ -39,6 +40,7 @@ const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
   love: ['#ffe0ee', '#e0357f', '#2a0414'],
   clinic: ['#e6fff9', '#2fbfa5', '#06201e'],
   plains: ['#fff1d6', '#b9824a', '#2a1608'],
+  rift: ['#eaffff', '#1668ff', '#031433'],
   water: ['#e6fbff', '#1f8fe6', '#04203f'],
   soul: ['#ecdcff', '#7a35d0', '#170622'],
   blood: ['#ffb0a8', '#b3121c', '#1a0204'],
@@ -187,6 +189,46 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     'clinic',
     rays(24, 24, 14, '#d8fff4', 0.18),
     `<g filter="url(#ds)"><circle cx="24" cy="12" r="5" fill="#eadfd2" stroke="#0f3d3a" stroke-width="1.4"/><path d="M15 40 C15 24 19 19 24 19 C29 19 33 24 33 40 Z" fill="#eef2f4" stroke="#0f3d3a" stroke-width="1.6"/></g><path d="M6 30 L22 24" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M6 30 L22 24" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M42 30 L26 24" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M42 30 L26 24" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M8 14 L21 20" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M8 14 L21 20" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M40 14 L27 20" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M40 14 L27 20" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M24 44 L24 30" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M24 44 L24 30" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="#ff3d5a" stroke="#fff" stroke-width="1.2"/>`,
+  ),
+  'infinite-drop': icon(
+    'rift',
+    rays(24, 24, 14, '#22e6ff', 0.18),
+    `<g filter="url(#ds)"><ellipse cx="24" cy="10" rx="13" ry="4.5" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="24" cy="10" rx="7.2" ry="2.5" fill="none" stroke="#1668ff" stroke-width="1.4"/><circle cx="24" cy="17" r="2.6" fill="#eaffff"/><path d="M24 20 v7 M24 27 l-3 5 M24 27 l3 5 M20 22 l8 0" stroke="#eaffff" stroke-width="2.2" stroke-linecap="round" fill="none"/><ellipse cx="24" cy="39" rx="13" ry="4.5" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="24" cy="39" rx="7.2" ry="2.5" fill="none" stroke="#1668ff" stroke-width="1.4"/></g>`,
+  ),
+  'dimensional-return': icon(
+    'rift',
+    rays(24, 24, 14, '#22e6ff', 0.18),
+    `<g filter="url(#ds)"><ellipse cx="24" cy="36" rx="15" ry="6" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="24" cy="36" rx="8.2" ry="3.3" fill="none" stroke="#1668ff" stroke-width="1.4"/><circle cx="24" cy="11" r="2.6" fill="#eaffff"/><path d="M24 14 v7 M24 21 l-3 5 M24 21 l3 5 M20 16 l8 0" stroke="#eaffff" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M36 16 C40 24 36 30 30 33" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M36 33 L30 33 L31 27" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+  ),
+  'reverse-dimension': icon(
+    'rift',
+    rays(24, 24, 14, '#22e6ff', 0.18),
+    `<g filter="url(#ds)"><ellipse cx="12" cy="24" rx="7" ry="14" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="12" cy="24" rx="3.9" ry="7.7" fill="none" stroke="#1668ff" stroke-width="1.4"/><ellipse cx="36" cy="24" rx="7" ry="14" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="36" cy="24" rx="3.9" ry="7.7" fill="none" stroke="#1668ff" stroke-width="1.4"/><circle cx="27" cy="24" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/><path d="M14 24 L22 24" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M19 20 L23 24 L19 28" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+  ),
+  'dimensional-kick': icon(
+    'rift',
+    rays(24, 24, 14, '#22e6ff', 0.18),
+    `<g filter="url(#ds)"><ellipse cx="36" cy="24" rx="7" ry="14" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="36" cy="24" rx="3.9" ry="7.7" fill="none" stroke="#1668ff" stroke-width="1.4"/><path d="M8 14 L18 26 L32 24" stroke="#eaffff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 24 L33 18" stroke="#eaffff" stroke-width="4" stroke-linecap="round"/></g>`,
+  ),
+  'dimensional-reflect': icon(
+    'rift',
+    rays(24, 24, 14, '#22e6ff', 0.18),
+    `<g filter="url(#ds)"><ellipse cx="16" cy="26" rx="6" ry="13" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="16" cy="26" rx="3.3" ry="7.2" fill="none" stroke="#1668ff" stroke-width="1.4"/><ellipse cx="32" cy="16" rx="9" ry="6" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="32" cy="16" rx="5.0" ry="3.3" fill="none" stroke="#1668ff" stroke-width="1.4"/><path d="M3 26 L13 26" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9 22 L13 26 L9 30" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 16 L43 30" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M43 24 L43 30 L37 30" stroke="#eaffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+  ),
+  'dimensional-onslaught': icon(
+    'rift',
+    rays(24, 24, 14, '#22e6ff', 0.18),
+    `<g filter="url(#ds)"><ellipse cx="10" cy="14" rx="5" ry="8" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="10" cy="14" rx="2.8" ry="4.4" fill="none" stroke="#1668ff" stroke-width="1.4"/><ellipse cx="38" cy="14" rx="5" ry="8" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="38" cy="14" rx="2.8" ry="4.4" fill="none" stroke="#1668ff" stroke-width="1.4"/><ellipse cx="24" cy="39" rx="11" ry="5" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="24" cy="39" rx="6.1" ry="2.8" fill="none" stroke="#1668ff" stroke-width="1.4"/><circle cx="17" cy="19" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/><circle cx="31" cy="19" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/><circle cx="24" cy="30" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/></g>`,
+  ),
+  'rift-jab': icon(
+    'rift',
+    rays(24, 24, 14, '#22e6ff', 0.18),
+    `<g filter="url(#ds)"><ellipse cx="34" cy="24" rx="8" ry="14" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="34" cy="24" rx="4.4" ry="7.7" fill="none" stroke="#1668ff" stroke-width="1.4"/><path d="M8 28 L28 24" stroke="#eaffff" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="24" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/></g>`,
+  ),
+  'rift-heavy': icon(
+    'rift',
+    rays(24, 24, 14, '#22e6ff', 0.18),
+    `<g filter="url(#ds)"><ellipse cx="24" cy="12" rx="14" ry="6" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="24" cy="12" rx="7.7" ry="3.3" fill="none" stroke="#1668ff" stroke-width="1.4"/><path d="M24 14 L24 32" stroke="#eaffff" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="36" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/></g>`,
   ),
   'puncture-poke': icon(
     'clinic',

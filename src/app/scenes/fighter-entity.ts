@@ -40,6 +40,8 @@ export class FighterEntity {
   current: { x: number; y: number } | null = null;
   /** Height off the floor during a leap, metres. */
   abilityLift = 0;
+  /** Inside a portal (Riftwalker): unseen and untouchable until he is out. */
+  riftVeiled = false;
   /** Highest point of the current fall (for fall damage on landing). */
   fallPeakM = 0;
   /** The height the current jump took off from (a ledge grab needs a real jump above it). */
@@ -383,6 +385,7 @@ export class FighterEntity {
     this.knockFlightS = 0;
     this.driveVelocity = null;
     this.abilityLift = 0;
+    this.riftVeiled = false;
     this.hop = { heightM: 0, verticalSpeedMps: 0 };
     this.prevHop = 0;
     this.fallPeakM = 0;

@@ -593,6 +593,31 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
       ],
     };
   },
+
+  // 27 Riftwalker: cyan rings open round the feet and climb; the body brightens, thins and is gone, and the rings snap shut.
+  doorway: (i, n) => {
+    const open = ease(span(i.k, 0.1, 0.45));
+    const pull = ease(span(i.k, 0.55, 0.9));
+    return {
+      tint: { colour: 0x22e6ff, amount: 0.08 + open * 0.45 },
+      stretchY: 1 + pull * 0.1,
+      stretchX: 1 - pull * 0.12,
+      alpha: 1 - ease(span(i.k, 0.65, 0.92)),
+      shake: i.k > 0.86 && i.k < 0.92 ? 0.25 : 0,
+      dust: [
+        dust(
+          ringPoints(i.foot, 0.95 - pull * 0.75, 16, 0.05, i.timeS * 3),
+          [0x22e6ff, 0x1668ff, 0xeaffff],
+          i.k < 0.93 ? n(60) : 0,
+        ),
+        dust(
+          ringPoints(i.foot, 0.55, 10, 0.2 + ((i.k * 3) % 1) * 1.6, -i.timeS * 4),
+          [0xeaffff, 0x22e6ff],
+          i.k > 0.3 && i.k < 0.8 ? n(30) : 0,
+        ),
+      ],
+    };
+  },
 };
 
 /** Limits on how far a finisher may squash or stretch the loser's figure. */

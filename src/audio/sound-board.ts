@@ -562,6 +562,11 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { noise: { dur: 0.8, gain: 0.2, type: 'bandpass', freq: 1400, freqEnd: 500, q: 1, attack: 0.1, delay: 1.0 } },
   ],
   // Kahrok's finisher: a deep rumble of hooves that builds, one heavy thud, then settling dust.
+  'fin-doorway': [
+    { tone: { wave: 'sine', f0: 240, f1: 880, dur: 1.0, gain: 0.18, attack: 0.3 } },
+    { noise: { dur: 0.7, gain: 0.22, type: 'bandpass', freq: 500, freqEnd: 2600, q: 2, attack: 0.2, delay: 0.6 } },
+    { tone: { wave: 'sine', f0: 1200, f1: 90, dur: 0.35, gain: 0.4, delay: 1.35 } },
+  ],
   'fin-stampede': [
     { noise: { dur: 1.0, gain: 0.4, type: 'lowpass', freq: 260, freqEnd: 90, q: 1, attack: 0.3, flutter: 12 } },
     { tone: { wave: 'sine', f0: 90, f1: 40, dur: 0.5, gain: 0.5, delay: 0.7 } },

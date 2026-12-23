@@ -1,4 +1,5 @@
 import type { IllusionSnap } from '../abilities/illusion';
+import { type Rift, renameRifts } from '../abilities/rift-world';
 import type { PropSnap } from '../environment/arena-props';
 import type { PlayerIntents } from '../input/intents';
 import { NetInput } from './net-input';
@@ -23,6 +24,8 @@ export interface OnlineView {
   readonly caughtUp: boolean;
   /** Illusion Surgery's illusions, their `c` and `found` counted as this screen counts fighters (0 you, then `others`). */
   readonly illusions: readonly IllusionSnap[];
+  /** Riftwalker's portals, fighters named the same way. */
+  readonly rifts: readonly Rift[];
   /** How far the server's copy of you may trail your predicted one before it is eased back (grows with the measured round trip). */
   readonly deadzoneM: number;
   /** The one-way trip, seconds (half the measured round trip, at most 0.4): how stale the server's remaining stun and knockdown times are on arrival. */
@@ -196,6 +199,10 @@ export class OnlineSession {
         illusions: (last.ill ?? []).map((i) => {
           const local = (seat: number) => (seat === this.seat ? 0 : 1 + this.remoteSeatList.indexOf(seat));
           return { ...i, c: local(i.c), found: i.found.map(local) };
+        }),
+        rifts: renameRifts(last.rift ?? [], (n) => {
+          const seat = Number(n);
+          return String(seat === this.seat ? 0 : 1 + this.remoteSeatList.indexOf(seat));
         }),
         timeS: last.timeS,
         props: [...this.pendingProps.values()],

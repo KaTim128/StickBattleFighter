@@ -1,4 +1,5 @@
 import type { IllusionSnap } from '../abilities/illusion';
+import type { Rift } from '../abilities/rift-world';
 import type { PropSnap } from '../environment/arena-props';
 
 /**
@@ -43,6 +44,8 @@ export interface FightSnapshot {
   readonly acked: readonly number[];
   /** Illusion Surgery's illusions under way (TD-381); absent when there is none. */
   readonly ill?: readonly IllusionSnap[];
+  /** Riftwalker's portals under way (TD-383), fighters named by fight seat; absent when there is none. */
+  readonly rift?: readonly Rift[];
   /**
    * Tag Team only, in fight-seat order: which member of each side's team is in the arena, and each member's health (the bench rests and a KO is replaced by
    * the server alone, so every phone shows the same team strips).

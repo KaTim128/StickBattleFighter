@@ -1,0 +1,17 @@
+{
+  "id": "riftwalker-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Jab": "riftwalker.door-jab",
+    "StraightPunch": "riftwalker.threshold-cross",
+    "Hook": "riftwalker.side-hook",
+    "HeavyPunch": "riftwalker.gate-kick",
+    "HeavyAttack": "riftwalker.lintel-axe",
+    "ClashFinisher": "riftwalker.gate-kick",
+    "ClashWin": "riftwalker.gate-kick",
+    "DownwardAerialKick": "riftwalker.trapdoor",
+    "Idle": "proc.idle.rift",
+    "FightingStance": "proc.idle.rift",
+    "Turn": "proc.idle.rift"
+  }
+}

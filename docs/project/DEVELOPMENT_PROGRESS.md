@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 23/12/2026: Riftwalker (TD-383, protocol 110)
+
+- New fighter: five abilities and Dimensional Onslaught, outfit from the owner's reference sheet, own poses and portal shapes per ability, synthesised sounds, finisher, AI, online snapshot.
+- Files: see TD-383; tests `tests/integration/scenes/riftwalker.test.ts`, roster/stance/finisher tests updated.
+- Checked: browser screenshots of every ability, the ultimate and the select screen (desktop size, software rendering); five computer-against-computer matches.
+- Not checked: real phones, frame rate in 4 v 4, two-device online, how it sounds. Numbers are provisional.
+
 ## Batch 23/12/2026: Illusion Surgery arena-wide (TD-381, protocol 109)
 
 - Ten independent decoys for 8 s, 1 s stun for striking one, beam and shot avoidance, visible to Dr. Pulse's side. Old stab opening removed.

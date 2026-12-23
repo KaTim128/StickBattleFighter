@@ -232,3 +232,7 @@ The owner supplied eight clips and the Hide and Seek background track; the Pixab
 
 ## Colosseum cheering removed (25/11/2026)
 - Owner: remove all crowd cheering. The recorded cheer file, the synthesised `cheer`, `distant-cheer` and `roar` events and the KO roar reaction are gone. The Colosseum keeps its murmur beds, applause, whistles, gasps and oohs.
+
+## Riftwalker (23/12/2026)
+
+All synthesised in the project (no recorded files): per ability `rift-open-<drop|home|back|kick|mirror|storm>` and `rift-hit-<…>`, shared `rift-charge`, `rift-close`, `rift-warp`, `rift-shockwave`; melee `hit-rift-*`; finisher `fin-doorway`. Not yet heard on a real phone.

@@ -147,7 +147,8 @@ export type IdleStyle =
   | 'prowl'
   | 'reacher'
   | 'acupuncture'
-  | 'hunter';
+  | 'hunter'
+  | 'rift';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
 export function idleStyleFor(clipId: string | undefined): IdleStyle {
@@ -181,6 +182,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.reacher') return 'reacher';
   if (clipId === 'proc.idle.acupuncture') return 'acupuncture';
   if (clipId === 'proc.idle.hunter') return 'hunter';
+  if (clipId === 'proc.idle.rift') return 'rift';
   return 'boxer';
 }
 
@@ -895,6 +897,20 @@ function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
  * TIDE (Aquaris, owner 16/12/2026: tai chi water martial arts): a low, wide bow stance with the knees bent. The weight rolls slowly from foot to foot like a
  * swell and both arms are rounded in front of the chest as if holding a ball of water, the hands turning in slow circles.
  */
+/** Riftwalker: upright and light, the lead hand open ahead turning small circles, the other low behind him. */
+function riftIdle(timeS: number, bones: BoneLengths): Pose {
+  const breath = Math.sin(timeS * TAU * 0.32);
+  const turn = Math.cos(timeS * TAU * 0.6);
+  return {
+    lean: deg(1 + breath),
+    head: deg(-2),
+    armFront: { root: deg(72 + turn * 5), bend: deg(34 + breath * 8) },
+    armBack: { root: deg(-28 - breath * 3), bend: deg(36 - turn * 4) },
+    legFront: legIk(0.24, 0.78 - breath * 0.006, bones.thigh, bones.shin),
+    legBack: legIk(-0.3, 0.776 - breath * 0.006, bones.thigh, bones.shin),
+  };
+}
+
 function tideIdle(timeS: number, bones: BoneLengths): Pose {
   const swell = Math.sin(timeS * TAU * 0.3);
   const circle = Math.cos(timeS * TAU * 0.3);
@@ -917,6 +933,7 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'acupuncture') return acupunctureIdle(timeS, bones);
   if (style === 'hunter') return hunterIdle(timeS, bones);
   if (style === 'tide') return tideIdle(timeS, bones);
+  if (style === 'rift') return riftIdle(timeS, bones);
   if (style === 'prowl') return prowlIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
   if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');

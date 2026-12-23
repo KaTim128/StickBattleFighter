@@ -63,6 +63,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.reacher',
   'proc.idle.acupuncture',
   'proc.idle.hunter',
+  'proc.idle.rift',
   'proc.walk',
   'proc.run',
   'proc.air.rise',
@@ -3311,6 +3312,44 @@ const STRIKES = {
       armBack: limb(60, 50),
       legFront: limb(30, -20),
       legBack: limb(-4, -58),
+    },
+  ),
+
+  // ---- Riftwalker (TD-383): long, open lines, the hand or heel leading as if pushing through a doorway.
+  'riftwalker.door-jab': strike(
+    { lean: deg(2), armFront: limb(40, 130), armBack: limb(-30, 60) },
+    { lean: deg(-16), head: deg(6), armFront: limb(98, 2), armBack: limb(-52, 40) },
+  ),
+  'riftwalker.threshold-cross': strike(
+    { lean: deg(8), armBack: limb(10, 140), armFront: limb(70, 60) },
+    { lean: deg(-24), head: deg(10), armBack: limb(94, 6), armFront: limb(-40, 70), legBack: limb(-34, -16) },
+  ),
+  'riftwalker.side-hook': strike(
+    { lean: deg(6), armFront: limb(-70, 80), armBack: limb(40, 120) },
+    { lean: deg(-14), head: deg(8), armFront: limb(96, 64), armBack: limb(20, 110) },
+  ),
+  'riftwalker.gate-kick': strike(
+    { lean: deg(14), armFront: limb(50, 100), armBack: limb(-40, 60), legBack: limb(50, -118) },
+    { lean: deg(34), head: deg(-18), armFront: limb(-30, 40), armBack: limb(-80, 20), legBack: limb(104, -8) },
+  ),
+  'riftwalker.lintel-axe': strike(
+    { lean: deg(20), armFront: limb(70, 70), armBack: limb(-60, 30), legFront: limb(156, -8) },
+    { lean: deg(-12), head: deg(10), armFront: limb(30, 60), armBack: limb(-30, 50), legFront: limb(46, -10) },
+  ),
+  'riftwalker.trapdoor': strike(
+    {
+      lean: deg(6),
+      armFront: limb(120, 40),
+      armBack: limb(-120, -40),
+      legFront: limb(86, -110),
+      legBack: limb(10, -96),
+    },
+    {
+      lean: deg(-6),
+      armFront: limb(150, 20),
+      armBack: limb(-150, -20),
+      legFront: limb(8, -2),
+      legBack: limb(-14, -100),
     },
   ),
 

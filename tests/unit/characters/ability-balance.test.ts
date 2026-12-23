@@ -51,6 +51,9 @@ function castDamage(a: AbilityDef): number {
     );
   if (d.type === 'buff' && d.spitBack)
     return 3 * (d.spitBack.payload.damage + (d.spitBack.payload.bleedDps ?? 0) * (d.spitBack.payload.bleedS ?? 0));
+  // Riftwalker: every fall of Infinite Drop and the landing; Dimensional Kick's kick and the launch out of the exit.
+  if (d.type === 'riftDrop') return a.payload.damage * d.loops + d.landing.damage;
+  if (d.type === 'riftKick') return a.payload.damage + d.launch.damage;
   if (d.type === 'grab' && d.infection) {
     const bites = Math.floor(d.infection.durationS / d.infection.biteEveryS);
     let chip = 0;

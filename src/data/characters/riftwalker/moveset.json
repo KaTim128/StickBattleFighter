@@ -1,0 +1,175 @@
+{
+  "id": "riftwalker-moveset",
+  "starters": {
+    "tap": "rift-jab",
+    "air-tap": "rift-fall",
+    "heavy": "rift-axe"
+  },
+  "moves": [
+    {
+      "id": "rift-jab",
+      "displayName": "Door jab",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.07,
+      "activeS": 0.06,
+      "recoveryS": 0.16,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.55
+      },
+      "damage": 18,
+      "strength": 200,
+      "knockbackMps": 1.4,
+      "lungeMps": 0.9,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.13,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-rift-jab",
+      "next": {
+        "tap": "rift-cross"
+      }
+    },
+    {
+      "id": "rift-cross",
+      "displayName": "Threshold cross",
+      "animationState": "StraightPunch",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.08,
+      "activeS": 0.06,
+      "recoveryS": 0.18,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.1,
+        "radiusM": 0.55
+      },
+      "damage": 20,
+      "strength": 230,
+      "knockbackMps": 1.8,
+      "lungeMps": 0.9,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.13,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-rift-cross",
+      "next": {
+        "tap": "rift-hook"
+      }
+    },
+    {
+      "id": "rift-hook",
+      "displayName": "Side-door hook",
+      "animationState": "Hook",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.1,
+      "activeS": 0.07,
+      "recoveryS": 0.2,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.65
+      },
+      "damage": 24,
+      "strength": 260,
+      "knockbackMps": 2.2,
+      "lungeMps": 0.7,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.13,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-rift-hook",
+      "next": {
+        "tap": "rift-turnkick"
+      }
+    },
+    {
+      "id": "rift-turnkick",
+      "displayName": "Turning gate kick",
+      "animationState": "HeavyPunch",
+      "category": "kick",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.2,
+      "activeS": 0.08,
+      "recoveryS": 0.32,
+      "cancelAt": 1.0,
+      "hitbox": {
+        "reachM": 1.5,
+        "radiusM": 0.65
+      },
+      "damage": 48,
+      "strength": 800,
+      "knockbackMps": 7,
+      "lungeMps": 0.6,
+      "moveFactor": 0.4,
+      "impact": "knuckle-heavy",
+      "shake": 0.35,
+      "zoomPunch": 0.035,
+      "requires": ["canPunch", "canUseCombos"],
+      "sfx": "hit-rift-turn"
+    },
+    {
+      "id": "rift-axe",
+      "displayName": "Lintel axe kick",
+      "animationState": "HeavyAttack",
+      "category": "kick",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.46,
+      "activeS": 0.1,
+      "recoveryS": 0.38,
+      "cancelAt": 1.0,
+      "hitbox": {
+        "reachM": 1.4,
+        "radiusM": 0.75
+      },
+      "damage": 62,
+      "strength": 900,
+      "knockbackMps": 8,
+      "lungeMps": 1.0,
+      "moveFactor": 0.4,
+      "impact": "knuckle-heavy",
+      "shake": 0.35,
+      "zoomPunch": 0.035,
+      "requires": ["canPunch", "canUseCombos"],
+      "sfx": "hit-rift-axe"
+    },
+    {
+      "id": "rift-fall",
+      "displayName": "Trapdoor stamp",
+      "animationState": "DownwardAerialKick",
+      "category": "kick",
+      "heavy": true,
+      "aerial": true,
+      "startupS": 0.14,
+      "activeS": 0.16,
+      "recoveryS": 0.4,
+      "cancelAt": 1.0,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.7
+      },
+      "damage": 36,
+      "strength": 1300,
+      "knockbackMps": 6,
+      "lungeMps": 0,
+      "moveFactor": 0.6,
+      "impact": "kick",
+      "shake": 0.35,
+      "zoomPunch": 0.035,
+      "requires": ["canUseAerialKicks"],
+      "sfx": "hit-rift-fall"
+    }
+  ]
+}

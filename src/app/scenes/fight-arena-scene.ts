@@ -15,6 +15,7 @@ import { berserkOf } from '../../abilities/berserk';
 import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abilities/illusion';
 import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
+import { renameRifts } from '../../abilities/rift-world';
 import { AI_LEAD_S, aimPoint, FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { shouldTargetGenerator, shouldTargetPylon } from '../../ai/generator-target';
 import { NavGrid } from '../../ai/nav-grid';
@@ -166,6 +167,7 @@ import type { ArenaScene, Viewport } from './arena-scene';
 import { FighterEntity } from './fighter-entity';
 import { IllusionImages } from './illusion-images';
 import { INVISIBLE_TELL_M } from './invisible';
+import { riftBody, riftCasterPose } from './rift-view';
 import { SceneAbilities } from './scene-abilities';
 import { type ClashBanner, type ClashHudState, SceneClash } from './scene-clash';
 import { SceneClimbing } from './scene-climbing';
@@ -368,6 +370,8 @@ const TEAM_OWN_GOLD = 0xffd23f;
 const AI_SLOTS = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
 /** A computer-controlled caster swaps places within its illusion about this often a second (TD-374). */
 const AI_SWAP_PER_S = 0.35;
+/** A computer Riftwalker hit with the enemy this close steps back to his portal, if that takes him farther off than this (TD-383). */
+const AI_HOME_PRESSED_M = 2.5;
 
 /** The illusions for the online snapshot, naming fighters by fight seat. */
 function illusionSnaps(illusions: readonly Illusion[], seats: readonly FighterEntity[]): IllusionSnap[] {
@@ -490,6 +494,8 @@ export class FightArenaScene implements ArenaScene {
   /** The shared ability framework in this arena (Phase 6). */
   abilities: SceneAbilities | null = null;
   private vfx: AbilityVfx | null = null;
+  /** Each computer fighter's health when it last decided, to tell that it has just been hurt. */
+  private readonly homeHpSeen = new Map<string, number>();
   /** Fades walls and tall props that stand in front of a fighter (owner, 11/11/2026). */
   occlusion: OcclusionFader | null = null;
   private readonly backWalls = new BackWallDepth();
@@ -1162,6 +1168,9 @@ export class FightArenaScene implements ArenaScene {
       ...(this.abilities && this.abilities.world.illusions.length > 0
         ? { ill: illusionSnaps(this.abilities.world.illusions, all) }
         : {}),
+      ...(this.abilities && this.abilities.world.rift.list.length > 0
+        ? { rift: renameRifts(this.abilities.world.rift.list, (id) => String(all.findIndex((f) => f.name === id))) }
+        : {}),
       ...(t
         ? {
             team: {
@@ -1263,7 +1272,10 @@ export class FightArenaScene implements ArenaScene {
 
   applyOnlineState(view: OnlineView, stepS: number): void {
     this.onlineClient = true;
-    if (this.abilities) this.abilities.world.illusionsRemote = true;
+    if (this.abilities) {
+      this.abilities.world.illusionsRemote = true;
+      this.abilities.world.rift.remote = true;
+    }
     if (this.props) this.props.replica = true; // the server decides wrecks and explosions; this phone draws them when told
     // The countdown runs on the server's clock: combat unlocks here when it does there.
     if (this.intro?.serverClock) this.intro.t = view.timeS;
@@ -1294,6 +1306,10 @@ export class FightArenaScene implements ArenaScene {
     mine.combatant.syncFromServer(view.me.hp, view.meStamina);
     this.adoptFinisher(mine, view.me.fin);
     if (view.fresh) this.adoptIllusions(view);
+    if (view.fresh && this.abilities) {
+      const seats = this.seatFighters();
+      this.abilities.world.rift.list = renameRifts(view.rifts, (n) => seats[Number(n)]?.name ?? '');
+    }
     const sinceSnapS = Math.max(0, view.timeS - this.lastSnapTimeS);
     if (view.fresh) this.lastSnapTimeS = view.timeS;
     if (view.fresh) mine.combatant.downFacing = view.me.fd ? 'down' : 'up';
@@ -3753,6 +3769,13 @@ export class FightArenaScene implements ArenaScene {
         })
       : undefined;
     if (swapSlot && this.rng() < stepS * AI_SWAP_PER_S) this.abilities?.tryCast(f, swapSlot);
+    // Its own portal standing and hurt at close quarters, it steps back through it.
+    if (f.combatant.hp < this.homeHpSeen.get(f.name)! && Math.hypot(p.x - f.x, p.y - f.y) < AI_HOME_PRESSED_M) {
+      const home = this.abilities?.world.rift.homeOf(f.name);
+      const slot = AI_SLOTS.find((s) => f.caster?.def(s).delivery.type === 'riftHome');
+      if (home && slot && Math.hypot(home.x - p.x, home.y - p.y) > AI_HOME_PRESSED_M) this.abilities?.tryCast(f, slot);
+    }
+    this.homeHpSeen.set(f.name, f.combatant.hp);
     // Disappearing Act: an invisible target is only noticed from very close (the shimmer), otherwise the AI loses track of it.
     const sees =
       !p.combatant.isKo &&
@@ -6544,6 +6567,15 @@ export class FightArenaScene implements ArenaScene {
         fuseS: h.def.delivery.type === 'projectile' && h.def.delivery.heart ? h.def.delivery.heart.fuseS : 1,
       })),
       stone: this.abilities?.world.stone,
+      rift: this.abilities
+        ? {
+            world: this.abilities.world.rift,
+            look: (id) => {
+              const { look } = (this.fighterByName(id) ?? this.playerFighter).def;
+              return { colour: look.limb, outline: look.outline, widthM: look.limbWidthM };
+            },
+          }
+        : undefined,
       crystalWalls: this.abilities?.world.crystalWalls,
       water: this.abilities
         ? {
@@ -6976,6 +7008,8 @@ export class FightArenaScene implements ArenaScene {
       f.throwFollowS = Math.max(0, f.throwFollowS - frameDtS);
       pose = blendPose(pose, throwPose(pose), Math.min(1, f.throwFollowS / 0.12));
     }
+    // His portals have the last word on his body: walking into one, or throwing a limb through one.
+    if (this.abilities) pose = riftCasterPose(this.abilities.world.rift, f.name, pose);
 
     // Reactions blend in and out smoothly.
     // Dodging plays the character's own Dodge clip below (roll or flame), not a reaction pose.
@@ -7457,13 +7491,18 @@ export class FightArenaScene implements ArenaScene {
     f.view.blobShadow = this.course !== null && f === this.playerFighter;
     f.view.worldAt.x = x;
     f.view.worldAt.y = y;
-    f.view.draw(pose, f.facing, drawnHeight, f.tilt, flash, flashColour, dodge);
+    const rifts = this.abilities?.world.rift;
+    const inRift = rifts ? riftBody(rifts, f.name, x, y) : null;
+    // On an online screen nothing drives the body here, so the fall's height comes from the portal itself.
+    const riftLift = inRift && rifts?.remote ? inRift.liftM : 0;
+    f.view.portalClip(inRift?.clip ?? null);
+    f.view.draw(pose, f.facing, drawnHeight + riftLift, f.tilt, flash, flashColour, dodge);
     this.drawIllusion(f, { pose, heightM: drawnHeight }, frameDtS);
     const fooling = this.foolingPlayer(f);
     // Disappearing Act (owner, 15/12/2026): what this screen shows of a vanished fighter depends on who is looking (see below). Nothing that
     // shows where he is (dust, trails, footsteps, the tag and bars over him) is drawn for a viewer who must not see him.
     // Nor anything that would pick out the real one of four: no dust, limb effects, tag or bars.
-    const unseen = this.vanishedFromViewer(f) || this.foolingPlayer(f) !== null;
+    const unseen = inRift?.hidden === true || this.vanishedFromViewer(f) || this.foolingPlayer(f) !== null;
     if (!unseen) this.limbEffects(f, x, y);
     const stepDust = f.def.effects.aura ? EFFECTS[f.def.effects.aura]?.stepDust : undefined;
     for (let n = f.animator.takeFootfalls(); n > 0; n--) {
@@ -7506,6 +7545,7 @@ export class FightArenaScene implements ArenaScene {
       const gone = fooling !== null && found.includes(this.playerFighter.name);
       f.view.root.alpha = gone ? 0 : Math.min(f.view.root.alpha, fooling ? 1 : FOUND_ALPHA);
     }
+    if (inRift?.hidden) f.view.root.alpha = 0;
     this.drawVanishRing(f, at, vanished && !!this.match?.spectate);
     // The tag over the bar: the stat Lucky Hat raised, or the seal on his abilities and its time left.
     const sealed = f.caster?.locked;

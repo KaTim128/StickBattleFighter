@@ -327,6 +327,7 @@ export const BODY_STYLES = [
   'bones',
   'cloak',
   'magma',
+  'rift',
   'soldier',
   'winged',
   'samurai',

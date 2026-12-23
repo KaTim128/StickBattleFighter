@@ -1283,3 +1283,15 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [ ] Bison, ink bull, Geargrind sentries, bat swarm: shadow or ring lies under the thing itself
 
+
+## Riftwalker (TD-383)
+
+- [ ] Looks like the reference sheet on the select screen and in a fight; every ability animates differently
+- [ ] Infinite Drop: stand on the ring to be caught, four falls, then let go; step off the ring to avoid it
+- [ ] Dimensional Return: Place, walk away, Use; portal closes by itself after its time; cooldown starts only then
+- [ ] Reverse Dimension: backs into the doorway, punches from behind; moving after he vanishes avoids it
+- [ ] Dimensional Kick: a hit sends the target out of the second portal; a miss does nothing
+- [ ] Dimensional Reflect (swap it in): fireballs, spears, boomerangs and beams come back
+- [ ] Onslaught: refused up close; each blow can be stepped away from; knocking him down stops it; slam shakes the screen
+- [ ] On a phone: smooth, including in 4 v 4
+- [ ] Two real devices online: same portals at the same moment

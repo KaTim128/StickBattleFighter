@@ -1,0 +1,65 @@
+{
+  "id": "riftwalker",
+  "template": "base-stickman",
+  "displayName": "Riftwalker",
+  "description": "Riftwalker treats distance as a suggestion. Where he opens a door, another opens somewhere else, and whatever goes in comes out: a fist, a kick, a fireball, an opponent. He fights calm and light on his feet, never quite where you are looking.",
+  "characterType": "fighter",
+  "element": "none",
+  "combatStyle": "portal",
+  "profiles": {
+    "animation": "riftwalker-animation",
+    "moveset": "riftwalker-moveset",
+    "stats": "riftwalker-stats",
+    "effects": "riftwalker-effects",
+    "audio": "riftwalker-audio",
+    "ai": "riftwalker-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.5,
+      "neck": 0.07,
+      "headRadius": 0.15,
+      "upperArm": 0.29,
+      "foreArm": 0.27,
+      "thigh": 0.41,
+      "shin": 0.41
+    },
+    "colour": "#121826",
+    "colourBack": "#0d121d",
+    "outline": "#05070d",
+    "limbWidthM": 0.082,
+    "outlineWidthM": 0.033
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": true,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": false
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Starter fighter."
+  },
+  "abilityKit": "riftwalker-kit"
+}

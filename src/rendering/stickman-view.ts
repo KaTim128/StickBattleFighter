@@ -204,6 +204,7 @@ export class StickmanView {
    */
   burnAway = 0;
   private readonly burnMask = new Graphics();
+  private readonly portalMask = new Graphics();
   /** 0..1 guarding (a faint shield in front); `shieldFlare` 0..1 flares it after a block (PRS-5). */
   guard = 0;
   shieldFlare = 0;
@@ -3517,6 +3518,23 @@ export class StickmanView {
       fists: [at(l.s.armFront[2]), at(l.s.armBack[2])],
       feet: [at(l.s.legFront[2]), at(l.s.legBack[2])],
     };
+  }
+
+  /** Show only this box round his feet (a body part way through a portal); null shows all of him. */
+  portalClip(box: { minX: number; maxX: number; minY: number; maxY: number } | null): void {
+    if (!box) {
+      if (this.root.mask) {
+        this.root.mask = null;
+        this.portalMask.clear().removeFromParent();
+      }
+      return;
+    }
+    if (!this.portalMask.parent) this.root.addChild(this.portalMask);
+    this.portalMask
+      .clear()
+      .rect(box.minX, box.minY, Math.max(0.001, box.maxX - box.minX), box.maxY - box.minY)
+      .fill(0xffffff);
+    this.root.mask = this.portalMask;
   }
 
   destroy(): void {

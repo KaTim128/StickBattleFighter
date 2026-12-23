@@ -586,6 +586,28 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a2', 'a3'],
     ],
   },
+  'riftwalker-ai': {
+    style:
+      'Portal fighter: drops and ambushes from middle range, kicks whoever closes in through a door, turns shots back, and rains blows from afar when the ultimate is ready.',
+    preferredRangeM: [2.5, 6],
+    movement: 'direct',
+    meleeBias: 0.45,
+    heavyBias: 0.3,
+    defence: 'block',
+    retreatBelowHp: 0,
+    hitAndRunS: 0,
+    tactics: {
+      a1: { role: 'control', minM: 2, maxM: 8, weight: 1.4 },
+      a2: { role: 'escape', minM: 0, maxM: 9, weight: 0.8 },
+      a3: { role: 'burst', minM: 2, maxM: 8, weight: 1.5 },
+      a4: { role: 'burst', minM: 0, maxM: 1.7, weight: 1.6 },
+      ult: { role: 'burst', minM: 4, maxM: 11, weight: 1.4 },
+    },
+    combos: [
+      ['a2', 'a3'],
+      ['a4', 'a1'],
+    ],
+  },
   'kahrok-ai': {
     style:
       'Patient hunter: softens a target at range with the boomerang and the spear, nets its legs when it closes in, and finishes with the club; calls the Ancients when the target is hurt.',
@@ -714,6 +736,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Quickdraw Execution: finish a hurt target in range. Gravehook Launch: leap over distance onto a target in the open.
   // Empat Tetak: a close-in run of four bleeding swipes, best from middle range.
   // Half Dead: throw the torso at a target at middle range; it crawls on if it misses.
+  // Riftwalker's mirror: held up when the opponent is far enough off to be shooting.
+  dimensionalReflect: { role: 'control', minM: 3, maxM: 12, weight: 0.9 },
   acupunctureStep: { role: 'gapClose', minM: 1.5, maxM: 6, weight: 1.1 },
   halfDead: { role: 'burst', minM: 2, maxM: 7, weight: 1 },
   empatTetak: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },

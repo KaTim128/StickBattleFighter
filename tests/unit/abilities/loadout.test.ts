@@ -38,6 +38,7 @@ const AI: Record<string, string> = {
   'aquaris-kit': 'aquaris-ai',
   'puncture-kit': 'puncture-ai',
   'kahrok-kit': 'kahrok-ai',
+  'riftwalker-kit': 'riftwalker-ai',
 };
 
 describe('five abilities, four equipped, any one on the bench (master plan B13, B14)', () => {

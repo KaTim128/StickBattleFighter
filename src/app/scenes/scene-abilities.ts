@@ -86,6 +86,9 @@ const MOVEMENT_DELIVERIES: ReadonlySet<string> = new Set([
   'sideStep',
 ]);
 
+/** The longest a portal ever keeps a fighter out of sight, seconds (the veil is lifted by the portal itself). */
+const VEIL_MAX_S = 2;
+
 export class SceneAbilities implements AbilityHost {
   readonly world = new AbilityWorld();
   /** Spots chosen by aiming (the ultimate), used at release instead of the soft lock. */
@@ -184,6 +187,12 @@ export class SceneAbilities implements AbilityHost {
       const v = f.body?.linvel();
       if (this.world.swapIllusion(f.name, v && Math.hypot(v.x, v.y) > 0.5 ? v : null, this)) return null;
     }
+    // Dimensional Return's button again while the portal stands: step back to it (no cost).
+    if (held.type === 'riftHome' && this.world.rift.homeOf(f.name)) {
+      if (!c.canAct || f.combo.attack || f.airborne) return 'busy';
+      this.world.rift.useHome(f.name, this);
+      return null;
+    }
     const block = caster.check(slot, {
       canAct: (c.canAct || this.startableWhileDown(f, slot)) && !f.combo.attack,
       stamina: c.stamina,
@@ -198,6 +207,11 @@ export class SceneAbilities implements AbilityHost {
     }
     // A start condition (Ability Studio): nearby enemy, own or enemy health. Refused before anything is spent.
     if (def.condition && !this.conditionHolds(f, def.condition)) {
+      this.onBlocked?.(f, 'condition');
+      return 'condition';
+    }
+    // Dimensional Onslaught needs room to set its portals up: refused, meter kept, when nobody is far enough off (or near enough).
+    if (this.world.rift.stormRefused(f.name, def, this)) {
       this.onBlocked?.(f, 'condition');
       return 'condition';
     }
@@ -408,19 +422,21 @@ export class SceneAbilities implements AbilityHost {
       const ill = d.type === 'illusion' ? this.world.illusionOf(f.name) : null;
       // While there is a fake to swap with, the button is SWAP, with the short wait between swaps as its countdown.
       const swap = d.type === 'illusion' && ill && ill.figures.length > 0 ? { ill, everyS: d.swapCdS } : null;
+      // While his personal portal stands, the button uses it, with the time it has left as its countdown.
+      const home = d.type === 'riftHome' ? this.world.rift.homeOf(f.name) : null;
       return {
         slot,
         id: def.id,
-        description: def.description ?? '',
-        label: swap ? 'SWAP' : def.label,
+        description: home ? 'Use Portal: steps back to the portal he left behind.' : (def.description ?? ''),
+        label: swap ? 'SWAP' : home ? 'USE' : def.label,
         icon: def.icon,
         buttonScale: def.buttonScale ?? 1,
-        name: def.name,
-        cooldownS: swap ? swap.ill.swapCdS : caster.cooldown(slot),
+        name: d.type === 'riftHome' ? (home ? 'Use Portal' : 'Place Portal') : def.name,
+        cooldownS: swap ? swap.ill.swapCdS : home ? 0 : caster.cooldown(slot),
         cooldownMaxS: swap ? swap.everyS : def.cooldownS,
         staminaCost: slot === 'ult' ? 0 : def.staminaCost,
-        block: swap ? null : caster.check(slot, ctx),
-        ...(swap ? { swap: true } : {}),
+        block: swap || home ? null : caster.check(slot, ctx),
+        ...(swap || home ? { swap: true } : {}),
         disabled: caster.disabled(slot),
         lockedS: caster.locked?.slot === slot ? caster.locked.leftS : 0,
       };
@@ -466,7 +482,7 @@ export class SceneAbilities implements AbilityHost {
       x: f.x,
       y: f.y,
       radiusM: f.def.body.footRadiusM,
-      hittable: !f.combatant.isKo && f.body !== null,
+      hittable: !f.combatant.isKo && f.body !== null && !f.riftVeiled,
       team: f.team,
       massKg: f.def.body.massKg,
       hp: f.combatant.hp,
@@ -505,6 +521,15 @@ export class SceneAbilities implements AbilityHost {
 
   arenaSize(): { w: number; h: number } {
     return this.arenaSizeSource();
+  }
+
+  veil(targetId: string, on: boolean): void {
+    const f = this.byName(targetId);
+    if (!f || f.riftVeiled === on) return;
+    f.riftVeiled = on;
+    // Inside a portal nothing reaches him: a swing already on its way passes through.
+    if (on) f.combatant.grantInvulnerability(VEIL_MAX_S);
+    else f.combatant.clearInvulnerability();
   }
 
   punishGuess(targetId: string, damage: number, stunS: number): void {

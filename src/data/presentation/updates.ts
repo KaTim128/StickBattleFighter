@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-23-riftwalker',
+    date: '23/12/2026',
+    title: 'Riftwalker joins the roster',
+    items: [
+      'A new fighter who fights through portals: black suit, cyan lightning across the face, ringed collar and bracers.',
+      'Infinite Drop traps an opponent in a loop of falls, Dimensional Return leaves a portal to step back to, and Reverse Dimension brings a punch from behind.',
+      'Dimensional Kick sends whoever it meets out of another portal. Dimensional Reflect, his spare ability, sends shots and beams back.',
+      'His ultimate, Dimensional Onslaught, throws his own arms and legs out of portals round the target, ending in a slam from above.',
+      'Every ability has its own animation and its own kind of portal.',
+    ],
+  },
+  {
     id: '2026-12-23-illusion-arena',
     date: '23/12/2026',
     title: 'Illusion Surgery fills the arena',

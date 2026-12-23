@@ -63,6 +63,12 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
     rules: { healthMultiplier: 1.1, cooldownMultiplier: 0.8, speedMultiplier: 0.87 },
     traits: { agility: 0.82 },
   },
+  riftwalker: {
+    strength: 'Portals that reload fast: hard to pin down',
+    weakness: 'Light: less health than any mountain of a boss',
+    rules: { healthMultiplier: 0.9, cooldownMultiplier: 0.82 },
+    traits: { agility: 1.12 },
+  },
   goliath: {
     strength: 'A mountain: the most health of any boss, barely pushed',
     weakness: 'The slowest swings of any boss',

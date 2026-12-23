@@ -503,6 +503,22 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.06,
     breath: { lean: 1.2, pelvis: 0.012, hands: 0.03 },
   },
+  // Riftwalker (TD-383): upright and easy, the near hand held out open as if about to part the air, the far one low behind.
+  riftwalker: {
+    title: 'The Open Door',
+    turn: 0.56,
+    style: 'Portal specialist: strikes from where you are not looking and sends your own shots back',
+    pelvis: 0.78,
+    leadFoot: 0.24,
+    rearFoot: -0.3,
+    lean: 2,
+    head: -2,
+    front: { x: 0.72, y: 1.22 },
+    back: { x: -0.36, y: 0.86 },
+    shoulderSpread: 1,
+    scale: 1,
+    breath: { lean: 0.9, pelvis: 0.009, hands: 0.02 },
+  },
   shroud: {
     title: 'The Unseen Blade',
     style: 'Stealth assassin: vanishes, ambushes and strikes from the dark',

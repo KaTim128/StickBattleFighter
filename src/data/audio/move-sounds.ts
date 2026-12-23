@@ -135,6 +135,47 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('bandpass', 1500, 600, 0.12, 0.45, 2, 0, { attack: 0.002 }),
   ],
   'club-raise': [noise('bandpass', 500, 900, 0.35, 0.2, 1.2, 0, { attack: 0.15 }), tone('sine', 110, 150, 0.3, 0.12)],
+  // Riftwalker (TD-383): a rising hum, a glassy opening, a sucked-through swoop, and weighted blows.
+  'rift-open-drop': [
+    tone('sine', 420, 880, 0.22, 0.2),
+    noise('bandpass', 1680, 3520, 0.18, 0.12, 3, 0, { attack: 0.03 }),
+  ],
+  'rift-open-home': [
+    tone('sine', 520, 1180, 0.22, 0.2),
+    noise('bandpass', 2080, 4720, 0.18, 0.12, 3, 0, { attack: 0.03 }),
+  ],
+  'rift-open-back': [
+    tone('sine', 300, 760, 0.22, 0.2),
+    noise('bandpass', 1200, 3040, 0.18, 0.12, 3, 0, { attack: 0.03 }),
+  ],
+  'rift-open-kick': [
+    tone('sine', 600, 1340, 0.22, 0.2),
+    noise('bandpass', 2400, 5360, 0.18, 0.12, 3, 0, { attack: 0.03 }),
+  ],
+  'rift-open-mirror': [
+    tone('sine', 760, 1520, 0.22, 0.2),
+    noise('bandpass', 3040, 6080, 0.18, 0.12, 3, 0, { attack: 0.03 }),
+  ],
+  'rift-open-storm': [
+    tone('sine', 180, 720, 0.22, 0.2),
+    noise('bandpass', 720, 2880, 0.18, 0.12, 3, 0, { attack: 0.03 }),
+  ],
+  'rift-hit-drop': [tone('sine', 240, 90, 0.2, 0.4), noise('bandpass', 1600, 300, 0.2, 0.22, 2)],
+  'rift-hit-home': [tone('sine', 880, 1320, 0.16, 0.2), noise('bandpass', 1900, 3600, 0.14, 0.14, 2)],
+  'rift-hit-back': [tone('sine', 150, 55, 0.24, 0.5), noise('lowpass', 900, 160, 0.16, 0.4)],
+  'rift-hit-kick': [tone('sine', 210, 60, 0.26, 0.48), noise('bandpass', 2200, 400, 0.18, 0.28, 1.2)],
+  'rift-hit-mirror': [tone('triangle', 1400, 700, 0.18, 0.22), noise('highpass', 2600, 4200, 0.08, 0.18)],
+  'rift-hit-storm': [tone('sine', 120, 42, 0.3, 0.52), noise('lowpass', 1500, 180, 0.22, 0.36)],
+  'rift-charge': [tone('sine', 220, 660, 0.3, 0.18), tone('triangle', 330, 990, 0.3, 0.08)],
+  'rift-close': [tone('sine', 900, 240, 0.24, 0.18), noise('lowpass', 1200, 200, 0.2, 0.14)],
+  'rift-warp': [noise('bandpass', 1600, 300, 0.26, 0.26, 2), tone('sine', 700, 180, 0.24, 0.18)],
+  'rift-shockwave': [tone('sine', 110, 34, 0.55, 0.6), noise('bandpass', 1800, 120, 0.45, 0.35, 0.9)],
+  'hit-rift-jab': [tone('triangle', 640, 320, 0.08, 0.22), noise('highpass', 1800, 3000, 0.05, 0.18)],
+  'hit-rift-cross': [tone('triangle', 520, 240, 0.1, 0.25), noise('highpass', 1500, 2600, 0.06, 0.2)],
+  'hit-rift-hook': [tone('triangle', 440, 180, 0.12, 0.28), noise('bandpass', 1400, 700, 0.08, 0.22, 1.4)],
+  'hit-rift-turn': [tone('sine', 200, 70, 0.2, 0.45), noise('bandpass', 2000, 500, 0.12, 0.25, 1.2)],
+  'hit-rift-axe': [tone('sine', 170, 50, 0.24, 0.5), noise('lowpass', 1400, 200, 0.16, 0.35)],
+  'hit-rift-fall': [tone('sine', 190, 60, 0.18, 0.4), noise('lowpass', 1100, 220, 0.12, 0.3)],
   'club-whoosh': [noise('bandpass', 800, 400, 0.22, 0.4, 1.5, 0, { attack: 0.04 }), tone('sine', 220, 90, 0.2, 0.2)],
   'club-crush': [tone('sine', 100, 40, 0.5, 0.6), noise('lowpass', 900, 200, 0.3, 0.5, 1, 0, { attack: 0.002 })],
   'pressure-hit': [

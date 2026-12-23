@@ -200,6 +200,8 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   // Kahrok and Dr. Puncture (owner, 22/12/2026): coloured backdrops like every other fighter; earth for the hunter, clinic teal for the doctor.
   hunter: { deep: '#140a03', mid: '#5a3414', glow: '#d98a3c', spark: '#ffe6c0', frame: '#e8a85a', roomK: 1.28 },
   doctor: { deep: '#03100f', mid: '#0f3d3a', glow: '#2fbfa5', spark: '#d8fff4', frame: '#8ff0d8' },
+  // Riftwalker (owner's reference sheet, 23/12/2026): a slate backdrop with electric cyan light.
+  rift: { deep: '#070b18', mid: '#1c2c52', glow: '#12f0ff', spark: '#bfe8ff', frame: '#3fb8ff' },
   samurai: { deep: '#080204', mid: '#3a0a12', glow: '#d02438', spark: '#ffb0b8', frame: '#e5434f' },
 };
 

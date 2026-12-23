@@ -760,6 +760,90 @@ export interface IllusionDelivery {
   readonly swapCdS: number;
 }
 
+export type RiftStrikeMove =
+  | 'straight'
+  | 'hook'
+  | 'uppercut'
+  | 'cross'
+  | 'sideKick'
+  | 'roundhouse'
+  | 'highKick'
+  | 'backKick'
+  | 'axeKick'
+  | 'slam';
+
+/** Infinite Drop (TD-383): a portal pair on the floor and overhead; whoever is still on it after `openS` falls through `loops` times. */
+export interface RiftDropDelivery {
+  readonly type: 'riftDrop';
+  readonly rangeM: number;
+  readonly openS: number;
+  readonly radiusM: number;
+  readonly loops: number;
+  readonly loopS: number;
+  readonly heightM: number;
+  readonly landing: AbilityPayload;
+}
+
+/** Dimensional Return (TD-383): a portal left where he stands, to step back to within `durationS`. */
+export interface RiftHomeDelivery {
+  readonly type: 'riftHome';
+  readonly durationS: number;
+}
+
+/** Reverse Dimension (TD-383): he backs into a portal and comes out behind the opponent with a punch. */
+export interface RiftReverseDelivery {
+  readonly type: 'riftReverse';
+  readonly rangeM: number;
+  readonly backM: number;
+  readonly walkS: number;
+  readonly hiddenS: number;
+  readonly behindM: number;
+  readonly windupS: number;
+  readonly reachM: number;
+}
+
+/** Dimensional Kick (TD-383): a kick that sends whoever it meets through a portal and out of another at speed. */
+export interface RiftKickDelivery {
+  readonly type: 'riftKick';
+  readonly reachM: number;
+  readonly throughS: number;
+  readonly exitM: number;
+  readonly launch: AbilityPayload;
+}
+
+/** Dimensional Reflect (TD-383): a portal in front that sends shots and beams out of a second one beside him. */
+export interface RiftMirrorDelivery {
+  readonly type: 'riftMirror';
+  readonly durationS: number;
+  readonly widthM: number;
+  readonly aheadM: number;
+  readonly sideM: number;
+  /** After something has been sent back it closes once nothing more has come for this long. */
+  readonly quietS: number;
+}
+
+export interface RiftStrikeSpec {
+  readonly move: RiftStrikeMove;
+  /** When it lands, seconds into the ultimate, and how long its portal glows first. */
+  readonly atS: number;
+  readonly warnS: number;
+  /** Where its portal opens round the target, turned from the line back to the caster (radians), and how high. */
+  readonly angleRad: number;
+  readonly heightM: number;
+  readonly reachM: number;
+  readonly payload: AbilityPayload;
+}
+
+/** Dimensional Onslaught (TD-383): he stands off and strikes through portals round the target; it needs `minM` of room. */
+export interface RiftStormDelivery {
+  readonly type: 'riftStorm';
+  readonly minM: number;
+  readonly rangeM: number;
+  readonly portalM: number;
+  readonly strikes: readonly RiftStrikeSpec[];
+  readonly finish: RiftStrikeSpec;
+}
+
 export interface AssaultDelivery {
   readonly type: 'assault';
   readonly approachSpeedMps: number;
@@ -1859,6 +1943,12 @@ export type Delivery =
   | TossDelivery
   | AssaultDelivery
   | IllusionDelivery
+  | RiftDropDelivery
+  | RiftHomeDelivery
+  | RiftReverseDelivery
+  | RiftKickDelivery
+  | RiftMirrorDelivery
+  | RiftStormDelivery
   | SpinDelivery
   | FlurryDelivery
   | BarrageDelivery;

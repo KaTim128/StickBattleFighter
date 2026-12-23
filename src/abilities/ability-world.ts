@@ -37,6 +37,7 @@ import {
 import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
 import { PylonWorld } from './pylon-world';
+import { RiftWorld } from './rift-world';
 import { StoneWorld } from './stone-world';
 import { WARD_RADIUS_M, WaterWorld } from './water-world';
 /**
@@ -175,6 +176,8 @@ export interface AbilityHost {
    * returns it, or null if there is none (the cast fizzles). Optional.
    */
   teleport?(casterId: string, to: Vec2): Vec2 | null;
+  /** Take a fighter out of the world for a moment (inside a portal: unseen and untouchable), or bring it back. Optional. */
+  veil?(targetId: string, on: boolean): void;
   /** An enemy struck a false image: stun it. Optional. */
   punishGuess?(targetId: string, damage: number, stunS: number): void;
   /** May an illusion's image be here: clear floor, or furniture low enough to jump? Optional; without it anywhere will do. */
@@ -240,7 +243,10 @@ export interface AbilityHost {
 }
 
 export interface Projectile {
-  readonly casterId: string;
+  /** Whose shot it is: a Dimensional Reflect hands it to the mirror's owner. */
+  casterId: string;
+  /** The mirror that last sent it back, so it is not caught twice by the same one. */
+  mirrored?: string;
   readonly def: AbilityDef;
   x: number;
   y: number;
@@ -265,7 +271,7 @@ export interface Projectile {
    * A circle the shot never leaves (Mindstorm, Addendum 6): it is destroyed when it crosses the edge, measured from the centre,
    * and it can only hurt a fighter whose centre is inside.
    */
-  readonly clip?: { readonly x: number; readonly y: number; readonly radiusM: number };
+  clip?: { readonly x: number; readonly y: number; readonly radiusM: number };
 }
 
 /** A continuous beam pouring from a caster (Fire Beam). Origin and end are refreshed every step. */
@@ -286,6 +292,8 @@ export interface Beam {
   landed: boolean;
   /** Seconds of unbroken contact per fighter (the damage build-up); dropped when contact breaks. */
   contact: Map<string, number>;
+  /** Turned by a Dimensional Reflect: the stretch that pours out of the exit, hurting for the mirror's owner. */
+  bounce?: { casterId: string; from: Vec2; to: Vec2 };
 }
 
 export interface FireZone {
@@ -955,6 +963,12 @@ export class AbilityWorld {
     () => this.rng(),
     (c, def, dir, f, spec, h) => this.beginLift(c, def, dir, f, { ...spec, immuneS: 0 }, h),
   );
+  /** Riftwalker's portals. */
+  readonly rift = new RiftWorld(
+    (c, at, r, h) => this.nearestEnemy(c, at, r, h),
+    (f, c, h) => this.friendly(f, c, h),
+    (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
+  );
   /** Prismor's Crystal Wall: a curved wall of solid crystal that nothing can hurt or move. */
   readonly crystalWalls = new CrystalWallWorld();
   /** Aquaris's water: Surf, Rising Currents and Ocean's Wrath. */
@@ -1238,6 +1252,7 @@ export class AbilityWorld {
     for (const id of this.stone.runningIds(casterId)) ids.add(id);
     for (const id of this.crystalWalls.runningIds(casterId)) ids.add(id);
     for (const id of this.water.runningIds(casterId)) ids.add(id);
+    for (const id of this.rift.runningIds(casterId)) ids.add(id);
     for (const id of this.pylons.runningIds(casterId)) ids.add(id);
     for (const t of this.telegraphs) if (t.casterId === casterId) ids.add(t.def.id);
     for (const m of this.marks) if (m.casterId === casterId) ids.add(m.def.id);
@@ -1310,6 +1325,8 @@ export class AbilityWorld {
 
   /** The ability whose driven sequence (beam, burst, dash, leap, spin...) this caster is running, or null. */
   drivingDef(casterId: string): AbilityDef | null {
+    const rift = this.rift.driving(casterId);
+    if (rift) return rift;
     // A beam holds its caster's cast open while it pours, so a hit can still end it (B4).
     const beam = this.beams.find((b) => b.casterId === casterId);
     if (beam) return beam.def;
@@ -2125,6 +2142,14 @@ export class AbilityWorld {
           });
         break;
       }
+      case 'riftDrop':
+      case 'riftHome':
+      case 'riftReverse':
+      case 'riftKick':
+      case 'riftMirror':
+      case 'riftStorm':
+        this.rift.release(casterId, def, aim, host);
+        break;
       case 'serpent':
       case 'bull':
       case 'vortex':
@@ -2511,6 +2536,7 @@ export class AbilityWorld {
     // Being hit or knocked out breaks a stalk (a mark already charged survives a flinch).
     this.cancelStalk(casterId, host);
     this.magix.cancel(casterId);
+    this.rift.cancel(casterId);
     for (let i = this.strikes.length - 1; i >= 0; i--)
       if (this.strikes[i]!.casterId === casterId) this.strikes.splice(i, 1);
     for (let i = this.flashChains.length - 1; i >= 0; i--)
@@ -2628,6 +2654,7 @@ export class AbilityWorld {
     this.stone.clearOf(casterId);
     this.crystalWalls.clearOf(casterId);
     this.water.clearOf(casterId);
+    this.rift.clearOf(casterId);
   }
 
   update(dtS: number, host: AbilityHost): void {
@@ -2678,6 +2705,7 @@ export class AbilityWorld {
     this.stone.update(dtS, host);
     this.crystalWalls.update(dtS, host);
     this.water.update(dtS, host);
+    this.rift.update(dtS, host);
     for (let i = this.slideTrail.length - 1; i >= 0; i--) {
       const m = this.slideTrail[i]!;
       m.ageS += dtS;
@@ -2793,6 +2821,7 @@ export class AbilityWorld {
       const from = { x: p.x, y: p.y };
       const to = { x: p.x + p.dir.x * step, y: p.y + p.dir.y * step };
       if (p.arcPerM) p.dir = rotate(p.dir, p.arcPerM * step);
+      if (this.rift.reflectShot(p, from, to, host)) continue;
 
       // An afterimage spends an enemy shot that reaches it (it is only an image: nothing passes through to hurt anyone).
       const image = this.decoys.find(
@@ -3037,6 +3066,7 @@ export class AbilityWorld {
       }
       if (d.turnRadPerS) this.steerBeam(b, d.turnRadPerS, dtS, host);
       this.aimBeam(b, host);
+      this.rift.reflectBeam(b, d.rangeM, host);
       b.sinceTickS += dtS;
       if (b.sinceTickS < d.tickS) continue;
       b.sinceTickS -= d.tickS;
@@ -3047,11 +3077,16 @@ export class AbilityWorld {
       const was = b.touching;
       b.touching = [];
       for (const f of host.fighters()) {
-        if (this.friendly(f, b.casterId, host) || !f.hittable) continue;
+        // A turned beam has a second stretch, out of the mirror's exit, which hurts for whoever turned it.
+        const turned = b.bounce && segmentDistance(b.bounce.from, b.bounce.to, f) <= d.widthM / 2 + f.radiusM;
+        const owner = turned && !this.friendly(f, b.bounce!.casterId, host) ? b.bounce!.casterId : b.casterId;
+        const reflected = owner !== b.casterId;
+        if (this.friendly(f, owner, host) || !f.hittable) continue;
         const warded = host.shotWarded?.(f.id) === true;
         if (
+          !reflected &&
           segmentDistance(b.from, b.to, f) >
-          (warded ? Math.max(d.widthM / 2 + f.radiusM, WARD_RADIUS_M) : d.widthM / 2 + f.radiusM)
+            (warded ? Math.max(d.widthM / 2 + f.radiusM, WARD_RADIUS_M) : d.widthM / 2 + f.radiusM)
         )
           continue;
         if (warded) {
@@ -3065,7 +3100,7 @@ export class AbilityWorld {
         const scaled = k === 1 ? at : { ...at, damage: Math.round(at.damage * k) };
         // A scream never stuns or interrupts anyone (owner, 25/11/2026): Fire Beam and Sonic Boom only hurt (and Sonic Boom pushes).
         const payload = d.scream ? { ...scaled, noFlinch: true } : scaled;
-        if (!this.hit(host, b.casterId, f.id, payload, b.dir, b.def.look?.hitFlash)) {
+        if (!this.hit(host, owner, f.id, payload, reflected ? this.bounceDir(b) : b.dir, b.def.look?.hitFlash)) {
           b.contact.delete(f.id);
           continue;
         }
@@ -3087,6 +3122,11 @@ export class AbilityWorld {
       // The end of the beam scorches whatever stopped it (sets furniture alight, chips doors and walls).
       host.hitEnvironment(b.casterId, b.to, 0.3, b.def.payload, b.dir, true);
     }
+  }
+
+  private bounceDir(b: Beam): Vec2 {
+    const { from, to } = b.bounce!;
+    return norm({ x: to.x - from.x, y: to.y - from.y });
   }
 
   /** The nearest hittable enemy of the caster within `rangeM` of `at`, or null. */

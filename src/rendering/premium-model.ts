@@ -12,6 +12,14 @@ import {
   drawInkmasterHead,
 } from './ink-parts';
 import { drawMagixHead, drawRabbitHead } from './magix-parts';
+import {
+  drawRiftArm,
+  drawRiftAura,
+  drawRiftHead,
+  drawRiftJacket,
+  drawRiftLeg,
+  type RiftPartsState,
+} from './rift-parts';
 import { SecondaryMotion } from './secondary-motion';
 import { shadedBall } from './shaded-ball';
 
@@ -101,6 +109,8 @@ export interface PremiumSkin {
   readonly head: 'crest' | 'brute' | 'cowl' | 'mask' | 'egg' | 'gasmask' | 'own';
   /** A light panel slanting across the chest (owner, 13/11/2026, Titan: grey body, white chest). */
   readonly chestPanel?: number;
+  /** Riftwalker's outfit and streaked head (rift-parts.ts). */
+  readonly riftSuit?: boolean;
   /** A round ball at the pelvis, like the mannequin joints (Titan). */
   readonly pelvisBall?: boolean;
   /**
@@ -1357,6 +1367,38 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'own',
   },
   // Training mannequin: a pale shell, ball joints, grey guards with hazard-yellow seams.
+  // Riftwalker (TD-383, owner's reference sheet): a black figure; the suit, rings, collar and cyan streak are drawn over it (`riftSuit`).
+  rift: {
+    palette: {
+      outline: 0x05070d,
+      skin: 0x121826,
+      skinLit: 0x3a4a66,
+      skinShade: 0x090d16,
+      skinBack: 0x0d121d,
+      rim: 0x1478ff,
+      armour: 0x121826,
+      armourLit: 0x3a4a66,
+      armourEdge: 0x05070d,
+      seam: 0x12f0ff,
+      lava: 0xbfe8ff,
+      glow: 0x12f0ff,
+    },
+    bulk: 1.4,
+    muscle: 0.2,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'none',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'boots',
+      belt: false,
+      joints: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    head: 'own',
+    riftSuit: true,
+  },
   solid: {
     palette: {
       outline: 0x2e333d,
@@ -1588,6 +1630,7 @@ export class PremiumModel {
       this.batShape(g, s);
       return;
     }
+    if (this.skin.riftSuit) drawRiftAura(fire, s, this.riftState());
     if (this.skin.halo) this.halo(g, fire, s);
     if (this.skin.backpack) this.backpack(g, fire, s);
     if (this.skin.clockDisc) this.clockDisc(g, fire, s);
@@ -1602,6 +1645,7 @@ export class PremiumModel {
     }
     if (this.skin.ink === 'beast') drawBeastTail(g, fire, s, this.inkState());
     this.arm(g, fire, s.armBack, true);
+    if (this.skin.riftSuit) drawRiftArm(g, s.armBack, true, this.riftState());
     st.shade?.(s.armBack);
     if (s.armBack2) {
       this.arm(g, fire, s.armBack2, true);
@@ -1612,6 +1656,7 @@ export class PremiumModel {
     // An open coat wraps the legs: its back tail and lining first (behind both legs), the front panels and belt last.
     if (coated) this.coatBack(g, s);
     this.leg(g, fire, s.legBack, true);
+    if (this.skin.riftSuit) drawRiftLeg(g, s.legBack, true, this.riftState());
     st.shade?.(s.legBack);
     if (coated) {
       this.leg(g, fire, s.legFront, false);
@@ -1638,6 +1683,10 @@ export class PremiumModel {
       this.torso(g, fire, s);
       st.shade?.('torso');
       this.leg(g, fire, s.legFront, false);
+      if (this.skin.riftSuit) {
+        drawRiftLeg(g, s.legFront, false, this.riftState());
+        drawRiftJacket(g, s, this.riftState());
+      }
       st.shade?.(s.legFront);
       if (this.skin.tassets) this.tassets(g, s);
       if (this.skin.cheer) this.cheerOutfit(g, s);
@@ -1656,6 +1705,7 @@ export class PremiumModel {
       this.neck(g, s);
       if (this.skin.robe) this.robeCollar(g, s);
       st.drawHead?.();
+      if (this.skin.riftSuit) drawRiftHead(g, fire, s, this.riftState());
       if (this.skin.cheer) this.ponytail(g, s, false);
       if (this.skin.helm) this.helm(g, s);
       if (this.skin.hair) this.kelpHair(g, s);
@@ -1677,6 +1727,7 @@ export class PremiumModel {
       st.shade?.(s.armFront2);
     }
     this.arm(g, fire, s.armFront, false);
+    if (this.skin.riftSuit) drawRiftArm(g, s.armFront, false, this.riftState());
     st.shade?.(s.armFront);
     if (lateHead) this.head(g, fire, s, 'brute');
     if (this.skin.slimed) this.slimeCap(g, s);
@@ -1839,6 +1890,11 @@ export class PremiumModel {
       patch(mix(knee, ankle, 0.55), 0.3, 0.22, 1.4, 0.7 * k);
       line(mix(knee, ankle, 0.2), mix(knee, ankle, 0.8), wear.scratch, 0.04, 0.5 * k);
     }
+  }
+
+  private riftState(): RiftPartsState {
+    const { t, w, headRadius } = this.st;
+    return { t, w, headRadius, c: (colour) => this.c(colour) };
   }
 
   private inkState(): { t: number; w: number; headRadius: number; facing: 1 | -1 } {

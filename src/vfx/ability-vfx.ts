@@ -13,6 +13,7 @@ import type {
 import type { CrystalWallWorld } from '../abilities/crystal-wall-world';
 import type { InkWorld } from '../abilities/ink-world';
 import type { MagixWorld } from '../abilities/magix-world';
+import type { RiftWorld } from '../abilities/rift-world';
 import type { StoneWorld } from '../abilities/stone-world';
 import type { WaterWorld } from '../abilities/water-world';
 import { arcPath } from '../rendering/arc-path';
@@ -28,6 +29,7 @@ import { drawPylons, drawSiegeCharge, gearProjectile, type PylonView, type Siege
 import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
+import { drawRifts, type RiftLimbLook } from './rift-vfx';
 import { drawStone } from './stone-vfx';
 import { drawWater, spawnWaterJet, spawnWaterSplash } from './water-vfx';
 
@@ -380,6 +382,8 @@ export interface AbilityVfxInput {
   readonly hearts?: readonly HeartView[];
   /** Brock's stone: the wall, the cannon rocks, the slab line, the fist, the snaring hands and the quake. */
   readonly stone?: StoneWorld;
+  /** Riftwalker's portals, and the colours of whoever's limbs come out of them. */
+  readonly rift?: { readonly world: RiftWorld; readonly look: (casterId: string) => RiftLimbLook };
   /** Aquaris's water: the surf, the vortex rings (where warded fighters stand), the pillars and the wave. */
   readonly water?: {
     readonly world: WaterWorld;
@@ -515,6 +519,13 @@ function drawNeedle(
   g.moveTo(tail.x, tail.y).lineTo(tip.x, tip.y).stroke({ width: 0.014, color: 0xdfe9ee, cap: 'round' });
   g.moveTo(tail.x, tail.y).lineTo(hub.x, hub.y).stroke({ width: 0.034, color: pal.bright, cap: 'round' });
   g.circle(tip.x, tip.y, 0.008).fill({ color: 0xffffff });
+}
+
+/** Every stretch of every beam to draw: a beam turned by a Dimensional Reflect has a second one, out of the exit. */
+function stretches(beams: readonly Beam[] | undefined): readonly Beam[] {
+  if (!beams) return [];
+  if (!beams.some((b) => b.bounce)) return beams;
+  return beams.flatMap((b) => (b.bounce ? [b, { ...b, from: b.bounce.from, to: b.bounce.to }] : [b]));
 }
 
 /** How high the sky it falls from is, metres. */
@@ -743,7 +754,7 @@ export class AbilityVfx {
         });
       }
     }
-    for (const b of input.beams ?? []) if (b.def.look?.beamStyle !== 'scream') this.beamParticles(b, dtS);
+    for (const b of stretches(input.beams)) if (b.def.look?.beamStyle !== 'scream') this.beamParticles(b, dtS);
     for (const c of input.clouds ?? []) this.cloudPuffs(c, dtS);
     for (const z of input.zones) if (this.rand() < 0.35) this.emitAt(z.x, z.y, 0.1, 1, 0.5, 0.25, 0.08);
     for (const b of input.burning)
@@ -2361,6 +2372,11 @@ export class AbilityVfx {
 
     if (input.magix) drawMagix(f, g, P, input.magix, t);
     if (input.hearts?.length) drawHearts(g, P, input.hearts, t);
+    if (input.rift)
+      drawRifts(
+        { floor: f, solid: (at, bias = 0) => this.mineLayer(at, g, bias), timeS: t, look: input.rift.look },
+        input.rift.world,
+      );
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     if (input.crystalWalls)
       drawCrystalWalls(f, P, input.crystalWalls, t, (at, bias = 0) => this.mineLayer(at, g, bias));
@@ -2486,7 +2502,7 @@ export class AbilityVfx {
 
     // Beams: a thick layered stream (glow, hot body, bright flow, white-hot core) with flowing
     // flame edges and heat shimmer above it; it fades in on release and out at the end.
-    for (const b of input.beams ?? []) {
+    for (const b of stretches(input.beams)) {
       const d = b.def.delivery;
       if (d.type !== 'beam') continue;
       const pal = b.def.look?.palette ?? FIRE;

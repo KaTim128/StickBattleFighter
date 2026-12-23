@@ -196,6 +196,13 @@ import resonCharacter from '../data/characters/reson/character.json';
 import resonEffects from '../data/characters/reson/effects.json';
 import resonMoveset from '../data/characters/reson/moveset.json';
 import resonStats from '../data/characters/reson/stats.json';
+import riftwalkerAi from '../data/characters/riftwalker/ai.json';
+import riftwalkerAnimation from '../data/characters/riftwalker/animation-profile.json';
+import riftwalkerAudio from '../data/characters/riftwalker/audio.json';
+import riftwalkerCharacter from '../data/characters/riftwalker/character.json';
+import riftwalkerEffects from '../data/characters/riftwalker/effects.json';
+import riftwalkerMoveset from '../data/characters/riftwalker/moveset.json';
+import riftwalkerStats from '../data/characters/riftwalker/stats.json';
 import defaultAi from '../data/characters/shared/ai-default.json';
 import defaultAnimation from '../data/characters/shared/animation-default.json';
 import boxingAnimation from '../data/characters/shared/animation-style-boxing.json';
@@ -315,6 +322,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotSwarmerCharacter,
     necroCharacter,
     shroudCharacter,
+    riftwalkerCharacter,
     vexorisCharacter,
     voltarCharacter,
     vesperCharacter,
@@ -364,6 +372,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     zombieCrawlerAnimation,
     necroAnimation,
     shroudAnimation,
+    riftwalkerAnimation,
     vexorisAnimation,
     voltarAnimation,
     vesperAnimation,
@@ -401,6 +410,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotSwarmerMoveset,
     necroMoveset,
     shroudMoveset,
+    riftwalkerMoveset,
     vexorisMoveset,
     voltarMoveset,
     vesperMoveset,
@@ -445,6 +455,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotSwarmerStats,
     necroStats,
     shroudStats,
+    riftwalkerStats,
     vexorisStats,
     voltarStats,
     vesperStats,
@@ -490,6 +501,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotSwarmerEffects,
     necroEffects,
     shroudEffects,
+    riftwalkerEffects,
     vexorisEffects,
     voltarEffects,
     vesperEffects,
@@ -531,6 +543,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     aquarisAudio,
     necroAudio,
     shroudAudio,
+    riftwalkerAudio,
     vexorisAudio,
     voltarAudio,
     vesperAudio,
@@ -572,6 +585,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     gutrotSwarmerAi,
     necroAi,
     shroudAi,
+    riftwalkerAi,
     vexorisAi,
     voltarAi,
     vesperAi,

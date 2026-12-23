@@ -31,6 +31,7 @@ export const FINISHER_STYLES = [
   'drown', // 24 Aquaris: a rising column of water lifts the loser, then bursts into spray
   'pinned', // 25 Dr. Puncture: needle glints at pressure points one by one, the body locks stiff, then goes limp and fades in a teal ring
   'stampede', // 26 Kahrok: the ground shakes and dust rolls in, a bison's shape thunders over the loser, then the dust settles
+  'doorway', // 27 Riftwalker: a portal opens under the loser, rings of cyan light climb them and they are drawn down and away
 ] as const;
 
 export type FinisherStyle = (typeof FINISHER_STYLES)[number];
@@ -95,6 +96,7 @@ export const FINISHERS: Record<string, FinisherSetting> = {
   aquaris: entry(24),
   puncture: entry(25),
   kahrok: entry(26),
+  riftwalker: entry(27),
 };
 
 /** The finisher of the winner `characterId` as it is now configured, or null when it has none or it is switched off. */
