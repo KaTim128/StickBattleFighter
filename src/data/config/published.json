@@ -144,6 +144,11 @@
         "multipliers.clashPower": 0.85
       }
     },
+    "kahrok": {
+      "stats": {
+        "multipliers.clashPower": 1.08
+      }
+    },
     "kenshiro": {
       "abilities": {
         "a1": {
