@@ -144,6 +144,11 @@
       }
     },
     "kahrok": {
+      "abilities": {
+        "a5": {
+          "delivery.lifeS": 15
+        }
+      },
       "stats": {
         "multipliers.clashPower": 1.08
       }
