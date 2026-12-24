@@ -117,6 +117,8 @@ export class FighterEntity {
   notice: { text: string; leftS: number } | null = null;
   /** Hit Me If You Dare: how many blows really hurt this fighter while the stance is up. */
   retaliationHits = 0;
+  /** Seconds this fighter's ultimate attack has been under way (0 = none): enemies who are down stay down for it. */
+  ultAttackS = 0;
   /** Unbreakable Instinct: seconds left holding a caught fist (the catcher), or held by one (the puncher), and who is on the other end. */
   catchS = 0;
   caughtS = 0;
@@ -433,6 +435,7 @@ export class FighterEntity {
     this.buff = null;
     this.combatant.damageTakenScale = 1;
     this.retaliationHits = 0;
+    this.ultAttackS = 0;
     this.spitGapS = 0;
     this.spitPoseS = 0;
     if (!this.summon) this.minionPose = null;

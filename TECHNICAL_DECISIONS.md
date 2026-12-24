@@ -2906,3 +2906,17 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: `AiController` interface; a brain design names its controller (`controller: 'portal'`). `PortalBrain` composes `FighterBrain` (given no abilities) for defence, hazards, routes and melee, and chooses abilities by delivery type, so loadouts work in any slot. The scene adds a `portal` observation only for it and asks it where to bring the dive's exit up. Difficulty changes reaction, mistakes, prediction, punishing and memory only.
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
+
+## TD-396: summoner and minion settings are signposted, not merged (24/12/2026) — ACCEPTED
+
+- Context: owner: warriors knock back although "knockback is 0", and two pages edit the minions. The push was a separate nudge on Kahrok's ability (and it compounded every step, a bug); the zeros shown were other fields.
+- Decision: each value keeps one home. The summoner's ability holds how the minion is called and used; the minion's page holds its body and attacks. Both pages say so and link to each other; a summoning ability's inert damage and knockback fields are hidden. The nudge tops the target up to the push speed instead of adding it each step.
+- Alternative: editing the summoner's values on the minion page too (two places for one value).
+- Trade-off: still two pages, now connected.
+
+## TD-395: an ultimate holds a fallen enemy down (24/12/2026) — ACCEPTED
+
+- Context: owner: an opponent already knocked down must not dodge or evade an ultimate. The escape was the get-up protection, followed by an ordinary dodge or walking off.
+- Decision: while an attacking ultimate is under way (`ultAttackS`), every enemy who is down has the knockdown timer held (`Combatant.holdDown`): no get-up, no invulnerability, no actions. One ultimate holds for at most 8 s. The matchup audit's 6 s held-too-long limit allows for those held seconds, as it already pauses for Time Stop. Rift Emergence's shelter is unaffected.
+- Alternative: only removing the get-up protection (they could still walk out of range).
+- Trade-off: a fallen enemy far from the ultimate is held too. Long-standing ultimates (pylons, masterpiece, cloud) and ones that do not strike are excluded.

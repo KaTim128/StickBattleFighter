@@ -45,6 +45,12 @@ const HIDDEN = /(^|\.)(look|palette|smokeColour|hitFlash)(\.|$)/;
 
 /** 1. An ability's own mechanics, by ability id then full path. */
 export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, SettingSpec>>>> = {
+  tribalSpearWarriors: {
+    'delivery.spear.shoveChance': s('Chance a warrior’s poke knocks the opponent back (0 = never)', 0, 1, 0.05),
+    'delivery.spear.shoveMps': s('Knockback from a warrior’s poke (m/s, 0 = none)', 0, 20, 0.1),
+    'delivery.spear.shoveS': s('How long that knockback pushes (s)', 0, 1, 0.01),
+    'delivery.spear.restS': s('Warrior’s pause between pokes (s)', 0.2, 10, 0.1),
+  },
   surf: {
     'delivery.durationS': s('Surf lasts at most (s)', 0.5, 8, 0.1),
     'delivery.orbitM': s('Distance kept from the opponent (m)', 1, 10, 0.1),

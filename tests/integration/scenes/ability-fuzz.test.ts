@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { FightArenaScene, ULT_HOLD_MAX_S } from '../../../src/app/scenes/fight-arena-scene';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { SceneManager } from '../../../src/core/scene';
 import { PUNCTURE_KIT } from '../../../src/data/abilities/puncture';
@@ -75,6 +75,8 @@ async function fight(a: string, b: string, seed: number): Promise<string[]> {
   const rb = rng(seed * 7919 + 13);
   const problems: string[] = [];
   const held = new Map<string, number>();
+  // Seconds of the current hold that an enemy's ultimate caused: staying down for it is by design, so the limit allows for them.
+  const heldByUlt = new Map<string, number>();
   const paralysed = new Map<string, number>();
   const casting = new Map<string, { id: string; s: number }>();
   const total = Math.round(FIGHT_S / STEP);
@@ -104,9 +106,12 @@ async function fight(a: string, b: string, seed: number): Promise<string[]> {
       if (!frozenByTime) paralysed.set(key, byNeedles ? (paralysed.get(key) ?? 0) + STEP : 0);
       if ((paralysed.get(key) ?? 0) > MAX_PARALYSED_S)
         problems.push(`${who}: paralysed for over ${MAX_PARALYSED_S}s at ${(i * STEP).toFixed(1)}s`);
+      const underUlt = fighters[1 - k]!.ultAttackS > 0 && c.state !== 'stunned';
+      if (!affected) heldByUlt.set(key, 0);
+      else if (underUlt) heldByUlt.set(key, Math.min(ULT_HOLD_MAX_S, (heldByUlt.get(key) ?? 0) + STEP));
       if (!affected) held.set(key, 0);
       else if (!frozenByTime && !byNeedles) held.set(key, (held.get(key) ?? 0) + STEP);
-      if ((held.get(key) ?? 0) > MAX_HELD_S)
+      if ((held.get(key) ?? 0) > MAX_HELD_S + (heldByUlt.get(key) ?? 0))
         problems.push(`${who}: held ${c.state} for over ${MAX_HELD_S}s at ${(i * STEP).toFixed(1)}s`);
       const cast = f.caster?.cast;
       const prev = casting.get(key);

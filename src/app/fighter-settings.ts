@@ -34,7 +34,7 @@ import {
 import { mergeOverrides } from '../config/game-config';
 import { publishedLibrary } from '../config/published-library';
 import { brainDesignFor } from '../data/ai/brains';
-import type { ConfigField, ConfigGroup, ConfigTab, FighterConfigHost } from '../interface/fighter-config';
+import type { ConfigField, ConfigGroup, ConfigLink, ConfigTab, FighterConfigHost } from '../interface/fighter-config';
 
 /**
  * The admin fighter settings behind the menu's fighter page (owner, 13/11/2026): which fields can be
@@ -48,6 +48,61 @@ const { words: WORDS, timing: TIMING, effects: EFFECTS, mechanics: MECHANICS } =
 
 const publicKit = (id: string, kitId: string | null | undefined) =>
   kitId && ABILITY_KITS[kitId] ? kitWithOverrides(id, ABILITY_KITS[kitId]!, publishedOverrides()) : undefined;
+
+/** A summoning ability whose own hit does nothing: its damage and knockback boxes would only mislead (they belong to the summoned minions). */
+function unusedPayload(a: AbilityDef, path: string): boolean {
+  const p = a.payload;
+  const inert = !p.damage && !p.knockbackMps && !p.stunS && !p.blindS && !p.burn && !p.lifesteal;
+  return path.startsWith('payload.') && a.delivery.type === 'summon' && inert;
+}
+
+const minionsOf = (a: AbilityDef): readonly string[] =>
+  a.delivery.type === 'summon' ? [...new Set(a.delivery.squad ?? [a.delivery.character])] : [];
+
+/** From a summoning ability to the pages of what it summons. */
+const minionLinks = (a: AbilityDef): ConfigLink[] =>
+  minionsOf(a).map((id) => ({
+    label: `${BUILT_IN_LIBRARY.characters[id]?.displayName ?? id} (${id}): health, speed, attack damage`,
+    fighter: id,
+    field: 'stats:maxHp',
+  }));
+
+/** On a minion's page: where the rest of its settings are kept, so nobody has to guess which page to change. */
+function minionSignposts(id: string): { note?: string; moveNote?: string; links?: ConfigLink[] } {
+  const char = BUILT_IN_LIBRARY.characters[id];
+  if (char?.characterType !== 'summon') return {};
+  const links: ConfigLink[] = [];
+  let pokes = false;
+  for (const owner of playableFighters(BUILT_IN_LIBRARY)) {
+    const kit = publicKit(owner.id, owner.abilityKit);
+    for (const slot of ABILITY_SLOTS) {
+      const a = kit?.[slot] as AbilityDef | undefined;
+      if (!a || !minionsOf(a).includes(id)) continue;
+      const spear = a.delivery.type === 'summon' && a.delivery.spear !== undefined;
+      pokes ||= spear;
+      links.push({
+        label: `${owner.displayName}: ${a.name} (${spear ? 'knockback, pause between pokes, ' : ''}how many, how long)`,
+        fighter: owner.id,
+        slot,
+        field: `ab:${slot}:${spear ? 'delivery.spear.shoveChance' : 'delivery.lifeS'}`,
+      });
+    }
+  }
+  if (!links.length) return {};
+  const twins = Object.values(BUILT_IN_LIBRARY.characters).filter(
+    (c) => c.id !== id && c.characterType === 'summon' && c.profiles.moveset === char.profiles.moveset,
+  );
+  const shared = twins.length
+    ? ` Its stats, attacks and AI are shared with ${twins.map((c) => c.id).join(', ')}, so change them on one of these pages only.`
+    : '';
+  return {
+    note: `This page holds the minion’s body and attacks. How it is summoned is set on the summoner’s ability.${shared}`,
+    moveNote: pokes
+      ? 'Knockback here is a push on every hit (0 = none). The poke’s chance to knock back is set on the summoner’s ability, not here.'
+      : undefined,
+    links,
+  };
+}
 
 export function fighterSettingsHost(onSaved: (fighterId: string) => void): FighterConfigHost {
   // The field behind each problem this host reports exactly (the panel matches every other message to a field by its name).
@@ -117,15 +172,19 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
       } catch {
         ratingsNote = '';
       }
+      const minion = minionSignposts(id);
       const statsTab: ConfigGroup = {
         title: 'Stats',
-        note: ratingsNote || undefined,
+        note: [minion.note, ratingsNote].filter(Boolean).join(' ') || undefined,
+        links: minion.links,
         fields: STAT_FIELDS.map(([p, label, lo, hi, step]) =>
           field(`stats:${p}`, label, 'number', getPath(stats, p), override.stats?.[p], [lo, hi, step]),
         ),
       };
       const moves: ConfigGroup[] = (moveset?.moves ?? []).map((m) => ({
         title: `Move: ${m.displayName ?? m.id}`,
+        note: minion.moveNote,
+        links: minion.links,
         fields: MOVE_FIELDS.map(([p, label, lo, hi, step]) =>
           field(`move:${m.id}:${p}`, label, 'number', getPath(m, p), override.moves?.[m.id]?.[p], [lo, hi, step]),
         ),
@@ -140,6 +199,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
               title: `${key}: ${a.name}`,
               tag: slot === 'a5' ? 'ALTERNATE' : slot === 'ult' ? 'ULTIMATE' : slot.toUpperCase(),
               note: a.description,
+              links: minionLinks(a),
               fields: [
                 // Words and look (owner, 13/12/2026: name, description, picture and the size of the touch button are all editable).
                 field(`ab:${slot}:name`, 'Name', 'text', a.name, changes.name, undefined, WORDS),
@@ -180,7 +240,7 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                   [BUTTON_SCALE.min, BUTTON_SCALE.max, BUTTON_SCALE.step],
                   WORDS,
                 ),
-                ...ABILITY_FIELDS.map(([p, label, lo, hi, step]) =>
+                ...ABILITY_FIELDS.filter(([p]) => !unusedPayload(a, p)).map(([p, label, lo, hi, step]) =>
                   field(
                     `ab:${slot}:${p}`,
                     label,
@@ -191,15 +251,19 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                     p.startsWith('payload.') ? EFFECTS : TIMING,
                   ),
                 ),
-                field(
-                  `ab:${slot}:payload.heavy`,
-                  'Effect: knocks down (heavy)',
-                  'bool',
-                  a.payload.heavy,
-                  changes['payload.heavy'],
-                  undefined,
-                  EFFECTS,
-                ),
+                ...(unusedPayload(a, 'payload.heavy')
+                  ? []
+                  : [
+                      field(
+                        `ab:${slot}:payload.heavy`,
+                        'Effect: knocks down (heavy)',
+                        'bool',
+                        a.payload.heavy,
+                        changes['payload.heavy'],
+                        undefined,
+                        EFFECTS,
+                      ),
+                    ]),
                 field(
                   `ab:${slot}:survivesKnockdown`,
                   'Allow Ability Activation While Knocked Down (the ability can be activated while its user is knocked down)',
@@ -210,17 +274,19 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
                   EFFECTS,
                 ),
                 // This ability's own mechanics (owner, 09/12/2026): each one named for what it does in THIS ability, with limits that fit it.
-                ...abilitySettings(a).map((m) =>
-                  field(
-                    `ab:${slot}:${m.path}`,
-                    m.named ? m.spec.label : `Mechanics: ${m.spec.label}`,
-                    typeof m.value === 'boolean' ? 'bool' : 'number',
-                    m.value,
-                    changes[m.path],
-                    typeof m.value === 'number' ? [m.spec.min, m.spec.max, m.spec.step] : undefined,
-                    MECHANICS,
+                ...abilitySettings(a)
+                  .filter((m) => !unusedPayload(a, m.path))
+                  .map((m) =>
+                    field(
+                      `ab:${slot}:${m.path}`,
+                      m.named ? m.spec.label : `Mechanics: ${m.spec.label}`,
+                      typeof m.value === 'boolean' ? 'bool' : 'number',
+                      m.value,
+                      changes[m.path],
+                      typeof m.value === 'number' ? [m.spec.min, m.spec.max, m.spec.step] : undefined,
+                      MECHANICS,
+                    ),
                   ),
-                ),
               ],
             };
           })

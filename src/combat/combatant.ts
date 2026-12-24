@@ -125,6 +125,8 @@ export interface HitResult {
 
 export type CombatState = 'free' | 'guarding' | 'dodging' | 'stunned' | 'knockdown' | 'gettingUp' | 'ko';
 
+/** What is kept on the floor timer while an ultimate holds a fallen fighter: longer than any simulation step. */
+const HOLD_DOWN_S = 0.1;
 /** How long the shrug that replaces a knockdown shows (Unshakable Stance), seconds. */
 export const SHRUG_S = 0.4;
 
@@ -646,6 +648,17 @@ export class Combatant {
     this.stunS = 0;
     this.knockdownS = 0;
     this.getUpS = 0;
+  }
+
+  /**
+   * An enemy's ultimate is under way (owner, 24/12/2026): a fighter who is down stays down until it is over, so no get-up protection, dodge or
+   * step takes them out of it. Someone already rising goes back down.
+   */
+  holdDown(): void {
+    if (this.isKo || (this.knockdownS === 0 && this.getUpS === 0)) return;
+    this.knockdownS = Math.max(this.knockdownS, HOLD_DOWN_S);
+    this.getUpS = 0;
+    this.invulnS = 0;
   }
 
   /** Up at once, from a knockdown or the get-up (Unshakable Stance starts while he is on the floor). */

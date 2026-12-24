@@ -33,12 +33,22 @@ export interface ConfigField {
   readonly changed?: boolean;
 }
 
+/** A button to another fighter's page or ability, where settings that belong with this group are kept. */
+export interface ConfigLink {
+  readonly label: string;
+  readonly fighter: string;
+  readonly slot?: string;
+  /** The field to open on. */
+  readonly field?: string;
+}
+
 export interface ConfigGroup {
   readonly title: string;
   /** A short badge on the card (A1 to A4, ALTERNATE, ULTIMATE). */
   readonly tag?: string;
   /** What this group is: an ability's description, or a line about the stats. */
   readonly note?: string;
+  readonly links?: readonly ConfigLink[];
   readonly fields: readonly ConfigField[];
 }
 
@@ -95,6 +105,8 @@ export interface PanelFocus {
    * after the save (`reset`: after a reset, when the panel needs redrawing from the values now in force). Without it, saving closes the panel.
    */
   readonly onSaved?: (kind: 'save' | 'reset', note: string) => void;
+  /** Follow a group's link; without it the links are not drawn. */
+  readonly onLink?: (link: ConfigLink) => void;
 }
 
 export function renderConfigPanel(
@@ -220,6 +232,16 @@ export function renderConfigPanel(
         note.textContent = g.note;
         box.append(note);
       }
+      const follow = focus.onLink;
+      if (follow)
+        for (const link of g.links ?? []) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ac-btn ac-link fc-link';
+          b.textContent = `${link.label} ›`;
+          b.addEventListener('click', () => follow(link));
+          box.append(b);
+        }
       const grid = document.createElement('div');
       grid.className = 'fc-fields';
       let section = '';

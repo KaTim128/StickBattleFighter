@@ -1350,3 +1350,13 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [x] Three hits taken give +30 per blow; none gives nothing (`goliath.test.ts`).
 - [ ] Owner: is 10 per hit with no limit about right?
+
+## Ultimate against a fallen fighter (TD-395)
+
+- [x] Held down, not dodgeable, rises afterwards; every damaging ultimate connects (`ult-knockdown.test.ts`).
+- [ ] Owner: play it; is the longer time on the floor acceptable?
+
+## Spear warrior nudge and admin signposts (TD-396)
+
+- [x] A nudge moves a still target under 1 m; ability and minion pages name the knockback and link to each other (`tribal-warriors.test.ts`, `spear-knockback.test.ts`).
+- [ ] Owner: is the short nudge the right strength?

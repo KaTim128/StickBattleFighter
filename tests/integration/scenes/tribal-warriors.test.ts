@@ -14,7 +14,7 @@ const move = KAHROK_KIT.a5!;
 if (move.delivery.type !== 'summon' || !move.delivery.spear) throw new Error('the fifth ability calls the warriors');
 const spec = move.delivery;
 
-async function setup({ gap = 5, opponent = 'training-dummy' } = {}) {
+async function setup({ gap = 5, opponent = 'training-dummy', fightBack = true } = {}) {
   const intents = new PlayerIntents();
   const arena: ArenaLayout = {
     ...TRAINING_YARD,
@@ -25,6 +25,7 @@ async function setup({ gap = 5, opponent = 'training-dummy' } = {}) {
   const scene = new FightArenaScene(arena, new Container(), intents, () => ({ width: 1280, height: 720 }), false, {
     player: 'kahrok',
     opponent,
+    fightBack,
     loadouts: { player: { equipped: ['sharpBoomerang', 'tribalSpearWarriors', 'spearThrow', 'heavyClub'] } },
   });
   const scenes = new SceneManager();
@@ -115,6 +116,23 @@ describe('Tribal Spear Warriors (TD-392)', { timeout: 40_000 }, () => {
     t.run(11);
     expect(pokes).toBeGreaterThan(5);
     expect(nudges).toBeLessThan(pokes * 0.6);
+  });
+
+  // Regression (owner, 24/12/2026): the nudge re-added its whole speed every step, so a "small shove" launched the target across the arena.
+  it('a nudge moves the opponent a small step, not across the arena', async () => {
+    const t = await setup({ gap: 8, fightBack: false });
+    t.call();
+    const world = t.scene as unknown as { summons: { list: { summon: { push?: unknown; spear?: unknown } }[] } };
+    const warrior = world.summons.list[0]!;
+    // Nothing else moves the target: no AI, and their own pokes never nudge.
+    for (const w of world.summons.list) w.summon.spear = { ...spec.spear!, shoveChance: 0 };
+    const x = t.foe.x;
+    const y = t.foe.y;
+    warrior.summon.push = { targetId: t.foe.name, x: spec.spear!.shoveMps, y: 0, leftS: spec.spear!.shoveS };
+    t.run(1);
+    const moved = Math.hypot(t.foe.x - x, t.foe.y - y);
+    expect(moved).toBeGreaterThan(0.2);
+    expect(moved).toBeLessThan(0.8);
   });
 
   it('leaves after twelve seconds with nothing left behind', async () => {

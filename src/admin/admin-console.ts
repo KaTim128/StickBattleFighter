@@ -13,6 +13,7 @@ import type { DocPublisher, LorePublisher } from '../config/publish-client';
 import { PUBLIC_RESET_ID, SETTINGS } from '../config/settings-registry';
 import { type ButtonStatus, MENU_BUTTONS, type MenuButton, STATE_LABEL } from '../data/presentation/menu-buttons';
 import {
+  type ConfigLink,
   type FighterConfigHost,
   type FighterView,
   type PanelFocus,
@@ -969,6 +970,27 @@ export class AdminConsole {
     return this.editing.typed;
   }
 
+  /** A link between two fighters' settings (a minion and the ability that summons it): open the other page on the field meant. */
+  private followLink(link: ConfigLink): void {
+    void this.mayLeave().then(async (ok) => {
+      const typed = Object.keys(this.editing?.typed ?? {}).length > 0;
+      if (ok && typed)
+        ok = await gameConfirm('What you typed on this page and did not save will be lost. Go to the other page?', {
+          title: 'Unsaved changes',
+          confirmLabel: 'Go there',
+        });
+      if (!ok) return;
+      const name = this.o.searchInputs?.().fighters.find((f) => f.id === link.fighter)?.name ?? link.fighter;
+      this.editing = {
+        fighter: link.fighter,
+        name,
+        ...(link.slot ? { slot: link.slot } : {}),
+        ...(link.field ? { jump: link.field } : {}),
+      };
+      this.render();
+    });
+  }
+
   private editorPane(cat: CategoryId): void {
     const e = this.editing!;
     const host = this.o.fighterHost;
@@ -1002,6 +1024,7 @@ export class AdminConsole {
         {
           ...focus,
           closeLabel: 'Back to the list',
+          onLink: (link) => this.followLink(link),
           // Saving keeps the admin on this very fighter, tab and scroll position; only a reset (new values) redraws it, in place.
           onSaved: (kind, note) => {
             this.searchIndex = null;

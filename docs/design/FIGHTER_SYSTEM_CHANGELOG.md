@@ -4,6 +4,8 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 24/12/2026 | Tribal Spear Warriors: the poke nudge no longer compounds into a launch; clearer admin names and links between the two settings pages (TD-396) | `fight-arena-scene.ts`, `fighter-settings.ts`, `ability-settings.ts` | Owner report: knock-back with "knockback 0" | `tribal-warriors.test.ts`, `spear-knockback.test.ts` |
+| 24/12/2026 | All fighters: while an enemy's attacking ultimate is under way, a fallen fighter stays down (at most 8 s), so it cannot be dodged (TD-395) | `combatant.ts`, `scene-abilities.ts`, `fight-arena-scene.ts` |
 | 24/12/2026 | Goliath: Hit Me If You Dare's payback is now 10 extra damage per blow for every hit taken (was all health lost, spread over his punch); owner request | `goliath.ts`, `ability-def.ts`, `fight-arena-scene.ts` |
 | 24/12/2026 | Riftwalker's computer player has its own controller (TD-394) | `src/ai/portal-brain.ts`, `fighter-brain.ts`, `brains.ts`, `fight-arena-scene.ts` |
 | 24/12/2026 | Kahrok: Tribal Spear Warriors replaces Acupuncture Side Dodge (TD-392); Riftwalker's select pose is relaxed (TD-393) | `data/abilities/kahrok.ts`, `data/characters/tribal-warrior*`, `scene-summons.ts`, `select-stances.ts` |

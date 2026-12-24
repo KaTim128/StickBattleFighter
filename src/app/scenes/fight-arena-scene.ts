@@ -274,6 +274,9 @@ export interface DoorState {
 }
 
 /** Parkour wall kick: how near a wall's side the feet must be, and how far below its top the body can be, metres. */
+/** The longest one ultimate keeps a fallen enemy down, seconds. */
+export const ULT_HOLD_MAX_S = 8;
+
 const WALL_KICK_REACH_M = 0.4;
 const WALL_KICK_BAND_M = 0.6;
 /** Online: how fast the opponent works off a gap to the server's copy (per second; about half of it goes in 50 ms, one server tick). */
@@ -1549,7 +1552,14 @@ export class FightArenaScene implements ArenaScene {
     route: (f, to, stepS) => this.routeStep(f, to, stepS),
     fightOver: () => this.matchResult !== null,
     nudge: (f, velocity) => {
-      f.current = { x: (f.current?.x ?? 0) + velocity.x, y: (f.current?.y ?? 0) + velocity.y };
+      // Top the body up to the push speed along its direction, never past it: adding the whole speed every step compounded into a launch.
+      const speed = Math.hypot(velocity.x, velocity.y);
+      const v = f.body?.linvel();
+      if (!v || speed === 0) return;
+      const ux = velocity.x / speed;
+      const uy = velocity.y / speed;
+      const add = Math.max(0, speed - Math.max(0, v.x * ux + v.y * uy));
+      f.current = { x: (f.current?.x ?? 0) + ux * add, y: (f.current?.y ?? 0) + uy * add };
     },
     spirit: (f, leaving) => {
       this.frameDust.push({
@@ -2216,6 +2226,9 @@ export class FightArenaScene implements ArenaScene {
         f.spitPoseS -= stepS;
         if (f.spitPoseS <= 0 && !f.summon) f.minionPose = null;
       }
+      // An enemy's ultimate keeps whoever is down on the floor, so it cannot be dodged (capped, in case one never reports its end).
+      if (f.ultAttackS > 0 && f.ultAttackS <= ULT_HOLD_MAX_S && !f.combatant.isKo)
+        for (const o of this.fighters) if (o.team !== f.team) o.combatant.holdDown();
       // A timed self-buff runs out (or ends at a KO).
       if (f.buff) {
         f.buff.leftS -= stepS;

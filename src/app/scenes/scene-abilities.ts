@@ -1,4 +1,4 @@
-import type { AbilityHudState, CastBlock } from '../../abilities/ability-caster';
+import type { AbilityCaster, AbilityHudState, CastBlock } from '../../abilities/ability-caster';
 import {
   ABILITY_SLOTS,
   type AbilityDef,
@@ -6,6 +6,7 @@ import {
   type AbilitySlot,
   type BuffEffect,
   type Burn,
+  type Delivery,
   finisherFactor,
   leapForm,
   type MirrorDelivery,
@@ -335,6 +336,7 @@ export class SceneAbilities implements AbilityHost {
     f.combatant.unflinching = f.buff?.unflinching === true || (castD?.type === 'buff' && castD.unflinching === true);
     // Cooldowns, and the ultimate's recharge, wait for everything an ability set going to finish (owner, 20/11/2026).
     const ongoing = this.world.executingIds(f.name);
+    f.ultAttackS = isUltAttack(caster, ongoing) ? f.ultAttackS + stepS : 0;
     if (f.buff && f.buffSourceId) ongoing.add(f.buffSourceId);
     // Chronos's Afterimage slows a target's ability use: its wind-ups and its cooldowns run slower for a moment.
     this.steerCharge(f, stepS);
@@ -1139,4 +1141,22 @@ export class SceneAbilities implements AbilityHost {
   private byName(name: string): FighterEntity | undefined {
     return this.fightersOf().find((f) => f.name === name);
   }
+}
+
+/** Ultimates that only strengthen, raise helpers or leave something standing for a long while: nothing to be pinned under. */
+const NOT_AN_ATTACK: ReadonlySet<Delivery['type']> = new Set([
+  'buff',
+  'summon',
+  'mirror',
+  'pylons',
+  'masterpiece',
+  'cloud',
+  'illusion',
+]);
+
+/** Is this caster's ultimate being performed or still striking? */
+function isUltAttack(caster: AbilityCaster, ongoing: ReadonlySet<string>): boolean {
+  const def = caster.def('ult');
+  if (NOT_AN_ATTACK.has(def.delivery.type)) return false;
+  return caster.cast?.def.id === def.id || ongoing.has(def.id);
 }

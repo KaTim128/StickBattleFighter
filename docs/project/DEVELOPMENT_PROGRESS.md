@@ -13,6 +13,18 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: spear warrior nudge fixed and made editable (TD-396)
+
+- Bug: the poke nudge re-added its speed every step and launched the target (measured 15.7 m on a still dummy). Now tops up to the set speed only.
+- Admin: Kahrok's ability names the settings "Chance a warrior's poke knocks the opponent back" and "Knockback from a warrior's poke"; its unused damage and knockback boxes are hidden; ability and minion pages link to each other.
+- Tests: `tribal-warriors.test.ts` (nudge distance), `spear-knockback.test.ts` (labels, links).
+
+## Batch 24/12/2026: no dodging an ultimate from the floor (TD-395, protocol 119)
+
+- A fallen fighter stays down while an enemy ultimate attacks (cast or still striking, 8 s cap). Buffs, summons, mirror, illusions, pylons, masterpiece and clouds do not hold.
+- Test: `tests/integration/scenes/ult-knockdown.test.ts` (hold, release, unchanged normal knockdown, every damaging ultimate connects).
+- Not checked: watched in a browser, balance, online on two devices.
+
 ## Batch 24/12/2026: Hit Me If You Dare counts hits (protocol 118)
 
 - Owner: each hit taken in the stand gives 10 extra damage to his blows in the payback (no cap). Added before power, so the number on screen scales with power and the target's defence.

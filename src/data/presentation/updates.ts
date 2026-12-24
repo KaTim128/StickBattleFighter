@@ -15,6 +15,20 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-spear-warrior-nudge',
+    date: '24/12/2026',
+    title: 'Spear warriors nudge instead of launching',
+    items: ['A warrior’s poke now pushes its target a short step, not across the arena.'],
+  },
+  {
+    id: '2026-12-24-no-dodging-ults-when-down',
+    date: '24/12/2026',
+    title: 'No escaping an ultimate from the floor',
+    items: [
+      'If you are knocked down while an enemy ultimate is attacking, you stay down until it is over: no getting up into safety, no dodging away.',
+    ],
+  },
+  {
     id: '2026-12-24-goliath-dare-per-hit',
     date: '24/12/2026',
     title: 'Hit Me If You Dare counts hits',
