@@ -233,6 +233,13 @@ import skeletonCharacter from '../data/characters/skeleton-warrior/character.jso
 import skeletonEffects from '../data/characters/skeleton-warrior/effects.json';
 import skeletonMoveset from '../data/characters/skeleton-warrior/moveset.json';
 import skeletonStats from '../data/characters/skeleton-warrior/stats.json';
+import sorcererAi from '../data/characters/sorcerer/ai.json';
+import sorcererAnimation from '../data/characters/sorcerer/animation-profile.json';
+import sorcererAudio from '../data/characters/sorcerer/audio.json';
+import sorcererCharacter from '../data/characters/sorcerer/character.json';
+import sorcererEffects from '../data/characters/sorcerer/effects.json';
+import sorcererMoveset from '../data/characters/sorcerer/moveset.json';
+import sorcererStats from '../data/characters/sorcerer/stats.json';
 import dummyAi from '../data/characters/training-dummy/ai.json';
 import dummyCharacter from '../data/characters/training-dummy/character.json';
 import dummyStats from '../data/characters/training-dummy/stats.json';
@@ -323,6 +330,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionCharacter,
     crazellaCharacter,
     punctureCharacter,
+    sorcererCharacter,
     kahrokCharacter,
     tribeCharacter,
     tribeOchreCharacter,
@@ -374,6 +382,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionAnimation,
     crazellaAnimation,
     punctureAnimation,
+    sorcererAnimation,
     kahrokAnimation,
     tribeAnimation,
     aquarisAnimation,
@@ -414,6 +423,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionMoveset,
     crazellaMoveset,
     punctureMoveset,
+    sorcererMoveset,
     kahrokMoveset,
     tribeMoveset,
     aquarisMoveset,
@@ -460,6 +470,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionStats,
     crazellaStats,
     punctureStats,
+    sorcererStats,
     kahrokStats,
     tribeStats,
     aquarisStats,
@@ -507,6 +518,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionEffects,
     crazellaEffects,
     punctureEffects,
+    sorcererEffects,
     kahrokEffects,
     tribeEffects,
     tribeOchreEffects,
@@ -554,6 +566,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionAudio,
     crazellaAudio,
     punctureAudio,
+    sorcererAudio,
     kahrokAudio,
     aquarisAudio,
     necroAudio,
@@ -593,6 +606,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     quarrionAi,
     crazellaAi,
     punctureAi,
+    sorcererAi,
     kahrokAi,
     tribeAi,
     aquarisAi,

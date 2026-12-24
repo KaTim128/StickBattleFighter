@@ -127,6 +127,7 @@ export type IdleStyle =
   | 'aerial'
   | 'pyro'
   | 'psychic'
+  | 'sorcerer'
   | 'mechanic'
   | 'sonic'
   | 'temporal'
@@ -161,6 +162,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.aerial') return 'aerial';
   if (clipId === 'proc.idle.pyro') return 'pyro';
   if (clipId === 'proc.idle.psychic') return 'psychic';
+  if (clipId === 'proc.idle.sorcerer') return 'sorcerer';
   if (clipId === 'proc.idle.mechanic') return 'mechanic';
   if (clipId === 'proc.idle.sonic') return 'sonic';
   if (clipId === 'proc.idle.temporal') return 'temporal';
@@ -746,6 +748,23 @@ const CHEER_RUN: RunStyle = {
  */
 export const ACUPUNCTURE_STANCE = { lean: -13, pelvisM: 0.61, leadFootX: 0.47, rearFootX: -0.2, head: 5 } as const;
 
+/**
+ * SORCERER (owner, 24/12/2026): upright and still under the cloak, feet close, the near hand held out palm-up at chest height as if carrying a light, the
+ * far arm hanging. Only a slow breath moves him, and the held hand lifts and settles.
+ */
+function sorcererIdle(timeS: number, bones: BoneLengths): Pose {
+  const breath = Math.sin(timeS * TAU * 0.24);
+  const lift = Math.sin(timeS * TAU * 0.4 + 0.7);
+  return {
+    lean: deg(-2 + breath * 0.8),
+    head: deg(5 + breath),
+    armFront: { root: deg(46 + lift * 4), bend: deg(70 - lift * 5) },
+    armBack: { root: deg(-8 + breath * 2), bend: deg(14) },
+    legFront: legIk(0.15, 0.84 - breath * 0.005, bones.thigh, bones.shin),
+    legBack: legIk(-0.13, 0.84 - breath * 0.005, bones.thigh, bones.shin),
+  };
+}
+
 function acupunctureIdle(timeS: number, bones: BoneLengths): Pose {
   const s = ACUPUNCTURE_STANCE;
   const breath = Math.sin(timeS * TAU * 0.35);
@@ -1012,6 +1031,7 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'kungfu') return kungfuIdle(timeS, bones);
   if (style === 'cheer') return cheerIdle(timeS, bones);
   if (style === 'acupuncture') return acupunctureIdle(timeS, bones);
+  if (style === 'sorcerer') return sorcererIdle(timeS, bones);
   if (style === 'hunter') return hunterIdle(timeS, bones);
   if (style === 'tide') return tideIdle(timeS, bones);
   if (style === 'rift') return riftIdle(timeS, bones);

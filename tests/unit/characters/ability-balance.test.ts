@@ -110,6 +110,12 @@ describe('ability balance', () => {
       };
       const taps = ms.moves.filter((m) => !m.heavy && !m.aerial).reduce((s, m) => s + m.damage, 0);
       const heavy = ms.moves.find((m) => m.id === ms.starters.heavy)!;
+      // The Sorcerer (owner, 24/12/2026): "its normal tap and heavy attacks should be deliberately weak"; his spells carry the damage.
+      if (c.id === 'sorcerer') {
+        expect(taps, 'sorcerer taps stay weak').toBeLessThan(30);
+        expect(heavy.damage, 'sorcerer heavy stays weak').toBeLessThan(30);
+        continue;
+      }
       expect(taps, `${c.id} taps`).toBeGreaterThanOrEqual(45);
       expect(taps, `${c.id} taps`).toBeLessThanOrEqual(115);
       expect(heavy.damage, `${c.id} heavy`).toBeGreaterThanOrEqual(34);

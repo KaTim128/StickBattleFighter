@@ -1,0 +1,66 @@
+{
+  "id": "sorcerer",
+  "template": "base-stickman",
+  "displayName": "Sorcerer",
+  "description": "Nobody has seen the face under the Sorcerer's hood. His hands are frail and he knows it, so he keeps the length of a room between himself and trouble and lets the air do the fighting: bolts, orbs, a gathering sphere, and at the last a star drawn down between his palms. Catch him and he is in danger. Give him space and you are.",
+  "characterType": "fighter",
+  "element": "none",
+  "combatStyle": "mage",
+  "profiles": {
+    "animation": "sorcerer-animation",
+    "moveset": "sorcerer-moveset",
+    "stats": "sorcerer-stats",
+    "effects": "sorcerer-effects",
+    "audio": "sorcerer-audio",
+    "ai": "sorcerer-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.54,
+      "neck": 0.08,
+      "headRadius": 0.145,
+      "upperArm": 0.3,
+      "foreArm": 0.28,
+      "thigh": 0.44,
+      "shin": 0.44
+    },
+    "colour": "#101528",
+    "colourBack": "#0a0d1a",
+    "outline": "#03040a",
+    "limbWidthM": 0.08,
+    "outlineWidthM": 0.03,
+    "spine": 0.55
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": true,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": false
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Starter fighter."
+  },
+  "abilityKit": "sorcerer-kit"
+}

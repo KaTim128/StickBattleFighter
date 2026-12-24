@@ -1,0 +1,14 @@
+{
+  "id": "sorcerer-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.sorcerer",
+    "FightingStance": "proc.idle.sorcerer",
+    "Turn": "proc.idle.sorcerer",
+    "Jab": "sorcerer.palm",
+    "Hook": "sorcerer.sweep",
+    "HeavyAttack": "sorcerer.impulse",
+    "HeavyPunch": "sorcerer.impulse",
+    "DownwardAerialKick": "sorcerer.heel"
+  }
+}

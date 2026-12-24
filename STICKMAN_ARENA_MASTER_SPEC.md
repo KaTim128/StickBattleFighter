@@ -734,5 +734,6 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 23/12/2026 | Owner: Riftwalker gets Rift Emergence and Infinite Drop becomes his ultimate; Dimensional Onslaught retired (SUP-44, TD-390). | Master Developer |
 | 24/12/2026 | Owner: Kahrok's Acupuncture Side Dodge is replaced by Tribal Spear Warriors (SUP-45, TD-392); Riftwalker's select pose is relaxed (TD-393). | Master Developer |
 | 24/12/2026 | Owner: a knockdown cancels Rawa's attacks (SUP-46, TD-398). | Master Developer |
+| 24/12/2026 | Owner: new fighter, the Sorcerer (ranged spellcaster, weak basic attacks, five abilities and an ultimate; a standalone fighter, not a Mimic form) (TD-405). | Master Developer |
 | 24/12/2026 | Owner: Blue Inferno reworked (SUP-47, TD-401). | Master Developer |
 | 24/12/2026 | Owner: Magix gets Grand Illusion; Dr. Pulse becomes a weakening specialist (SUP-48, SUP-49, TD-403, TD-404). | Master Developer |

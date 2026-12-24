@@ -30,6 +30,7 @@ import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } 
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
+import { drawRiftCircle, drawRuneRing, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
 import { drawStone } from './stone-vfx';
 import { drawWater, spawnWaterJet, spawnWaterSplash } from './water-vfx';
 
@@ -365,6 +366,9 @@ export interface AbilityVfxInput {
   readonly charges?: readonly ChargeFx[];
   readonly auras?: readonly AuraFx[];
   readonly trails?: readonly DashTrailFx[];
+  /** The Sorcerer's open circles of light, and the sphere over him (see `sorcerer-vfx.ts`). */
+  readonly riftCircles?: readonly RiftCircle[];
+  readonly skyOrbs?: readonly SkyOrb[];
   /** Continuous beams (Fire Beam). */
   readonly beams?: readonly Beam[];
   /** Kamaw's spinning sickles (Human Sickle Beyblade): where he is, how far round the blade has turned, and how far the spin has wound down (0..1). */
@@ -2452,6 +2456,9 @@ export class AbilityVfx {
       }
     }
 
+    for (const c of input.riftCircles ?? []) drawRiftCircle(g, iso, c, t);
+    for (const s of input.skyOrbs ?? []) drawSkyOrb(f, g, iso, s, t);
+
     // Fury auras: a pulsing glow on the floor under the fighter.
     for (const a of input.auras ?? []) {
       const pulse = 0.8 + 0.2 * Math.sin(t * 9);
@@ -3580,6 +3587,8 @@ export class AbilityVfx {
     }
     // Kamaw's thrown sickle is drawn on the end of its chain (see `steelChain`).
     if (look.flight?.sickle) return;
+    if (look.flight?.rune && p.def.delivery.type === 'projectile')
+      drawRuneRing(g, c.x, c.y, p.def.delivery.radiusM * 0.55, t, pal);
     // A tornado shot is drawn as its funnel (see `funnels`), not as a bolt.
     if (look.flight?.tornado) return;
     if (look.flight?.bullet) {

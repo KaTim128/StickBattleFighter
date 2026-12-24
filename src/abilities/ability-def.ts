@@ -361,6 +361,16 @@ export interface ProjectileDelivery {
   readonly arcRad?: number;
   /** Ricochet Shot: the bullet bounces off walls and furniture this many times before it ends. */
   readonly bounces?: number;
+  /**
+   * A charged shot (Charged Cataclysm): `castS` is the full charge. Pressing the button again after `minS` lets it go early; its damage, size and blast then
+   * run from `minFactor` of full up to full with the time charged.
+   */
+  readonly holdCharge?: {
+    readonly minS: number;
+    readonly minFactor: number;
+    /** An AI caster lets it go early once its foe is this close (metres). */
+    readonly aiReleaseWithinM: number;
+  };
   /** Explosive Rounds: on impact (a fighter or a wall) it bursts for `damageFactor` of its damage on everyone within `radiusM`. */
   readonly explode?: { readonly radiusM: number; readonly damageFactor: number; readonly knockbackMps: number };
   /** Tactical Roll: the caster also rolls `distanceM` at `speedMps` along his movement direction, untouchable for `invulnerableS`, firing as he goes. */
@@ -1984,6 +1994,10 @@ export interface MagicLook {
   readonly scarfChain?: boolean;
   /** The element's colours, darkest to hottest (fire: red, orange, amber, white-yellow). */
   readonly palette: { readonly deep: number; readonly hot: number; readonly bright: number; readonly core: number };
+  /** A circle of light held open in front of the caster through the wind-up and the beam (Arcane Rift). */
+  readonly portal?: { readonly radiusM: number };
+  /** A sphere that grows above the caster and is drawn down into his hands while he floats (Celestial Annihilation). Presentation only. */
+  readonly skyOrb?: { readonly radiusM: number; readonly heightM: number; readonly floatM: number };
   /** Wind-up: motes drawn in from the air to the casting hand while a core swells in the palm. */
   readonly charge?: {
     /** How far out the motes start, metres. */
@@ -2007,6 +2021,8 @@ export interface MagicLook {
     readonly thrown?: 'tomahawk' | 'spear' | 'boomerang';
     /** Drawn as a small bullet with a short tracer streak, this long in metres (Gunsmith's guns). */
     readonly bullet?: number;
+    /** A sphere ringed by a turning circle of small symbols (the Sorcerer's orbs). */
+    readonly rune?: boolean;
     /** Drawn as a fine steel needle this long in metres, about a hand's length (Dr. Puncture's Needle Fan). */
     readonly needle?: number;
     /** Drawn as a spinning tornado funnel instead of a streaming bolt (Aerion's Tornado Surge). */

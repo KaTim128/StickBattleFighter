@@ -293,6 +293,11 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.finalStunS': s('Stun from the last strike (s)', 0, 5, 0.1),
     'delivery.approachSpeedMps': s('Rush speed (m/s)', 1, 100, 1),
   },
+  chargedCataclysm: {
+    'delivery.holdCharge.minS': s('Shortest charge before it can be let go (s)', 0.1, 5, 0.1),
+    'delivery.holdCharge.minFactor': s('Strength of an early release (multiplier)', 0.1, 1, 0.05),
+    'delivery.holdCharge.aiReleaseWithinM': s('Computer lets go when the foe is within (m)', 0, 12, 0.5),
+  },
   attackDrone: {
     'delivery.durationS': s('Drone stays out (s)', 1, 60, 0.5),
     'delivery.hp': s('Drone durability (damage that destroys it)', 1, 500, 1),

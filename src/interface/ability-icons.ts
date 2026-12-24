@@ -230,6 +230,46 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 14, '#22e6ff', 0.18),
     `<g filter="url(#ds)"><ellipse cx="24" cy="12" rx="14" ry="6" fill="#04204f" stroke="#22e6ff" stroke-width="2.6"/><ellipse cx="24" cy="12" rx="7.7" ry="3.3" fill="none" stroke="#1668ff" stroke-width="1.4"/><path d="M24 14 L24 32" stroke="#eaffff" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="36" r="4.6" fill="#1b6fd8" stroke="#eaffff" stroke-width="1.6"/></g>`,
   ),
+  'arcane-bolt': icon(
+    'magic',
+    rays(24, 24, 16, '#8cc8ff', 0.22),
+    `<g filter="url(#ds)"><path d="M6 36 C12 31 18 31 24 33 L26 39 C18 42 10 42 6 36 Z" fill="#141a33" stroke="#d9ac4a" stroke-width="1.6"/><path d="M12 28 L28 18 M16 34 L32 24" stroke="#8cc8ff" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="33" cy="16" r="9" fill="#2f6bff" stroke="#f0f8ff" stroke-width="1.4"/><circle cx="30.3" cy="13.3" r="2.7" fill="#ffffff"/></g>`,
+  ),
+  'triple-orb': icon(
+    'magic',
+    rays(24, 24, 16, '#d3a8ff', 0.22),
+    `<g filter="url(#ds)"><circle cx="13" cy="33" r="6" fill="#8a46e8" stroke="#fbf2ff" stroke-width="1.4"/><circle cx="11.2" cy="31.2" r="1.8" fill="#ffffff"/><circle cx="24" cy="23" r="7" fill="#8a46e8" stroke="#fbf2ff" stroke-width="1.4"/><circle cx="21.9" cy="20.9" r="2.1" fill="#ffffff"/><circle cx="36" cy="12" r="8" fill="#8a46e8" stroke="#fbf2ff" stroke-width="1.4"/><circle cx="33.6" cy="9.6" r="2.4" fill="#ffffff"/></g>`,
+  ),
+  'charged-cataclysm': icon(
+    'magic',
+    rays(24, 24, 16, '#ffa8d0', 0.22),
+    `<g filter="url(#ds)"><circle cx="24" cy="23" r="13" fill="#e04a8c" stroke="#fff0f7" stroke-width="1.4"/><circle cx="20.1" cy="19.1" r="3.9" fill="#ffffff"/><path d="M6 40 C10 32 14 30 16 30 M42 40 C38 32 34 30 32 30 M8 8 L15 14 M40 8 L33 14" stroke="#ffa8d0" stroke-width="3" stroke-linecap="round" fill="none"/></g>`,
+  ),
+  'mystic-barrage': icon(
+    'magic',
+    rays(24, 24, 16, '#ffdc7a', 0.22),
+    `<g filter="url(#ds)"><path d="M6 36 C12 31 18 31 24 33 L26 39 C18 42 10 42 6 36 Z" fill="#141a33" stroke="#d9ac4a" stroke-width="1.6"/><circle cx="16" cy="22" r="3.4" fill="#e8a524" stroke="#fffbe8" stroke-width="1.4"/><circle cx="15.0" cy="21.0" r="1.0" fill="#ffffff"/><circle cx="26" cy="26" r="3.4" fill="#e8a524" stroke="#fffbe8" stroke-width="1.4"/><circle cx="25.0" cy="25.0" r="1.0" fill="#ffffff"/><circle cx="24" cy="14" r="3.4" fill="#e8a524" stroke="#fffbe8" stroke-width="1.4"/><circle cx="23.0" cy="13.0" r="1.0" fill="#ffffff"/><circle cx="34" cy="19" r="3.4" fill="#e8a524" stroke="#fffbe8" stroke-width="1.4"/><circle cx="33.0" cy="18.0" r="1.0" fill="#ffffff"/><circle cx="33" cy="32" r="3.4" fill="#e8a524" stroke="#fffbe8" stroke-width="1.4"/><circle cx="32.0" cy="31.0" r="1.0" fill="#ffffff"/><circle cx="40" cy="9" r="3.4" fill="#e8a524" stroke="#fffbe8" stroke-width="1.4"/><circle cx="39.0" cy="8.0" r="1.0" fill="#ffffff"/></g>`,
+  ),
+  'arcane-rift': icon(
+    'magic',
+    rays(24, 24, 16, '#7ff5e4', 0.22),
+    `<g filter="url(#ds)"><ellipse cx="15" cy="24" rx="8" ry="15" fill="#04403f" stroke="#7ff5e4" stroke-width="2.6"/><ellipse cx="15" cy="24" rx="4" ry="9" fill="none" stroke="#e0b552" stroke-width="1.4"/><path d="M16 24 L44 24" stroke="#14b8a6" stroke-width="10" stroke-linecap="round"/><path d="M16 24 L44 24" stroke="#effffc" stroke-width="4" stroke-linecap="round"/></g>`,
+  ),
+  'celestial-annihilation': icon(
+    'magic',
+    rays(24, 24, 16, '#fffbe8', 0.22),
+    `<g filter="url(#ds)"><circle cx="24" cy="18" r="15" fill="none" stroke="#ffdc7a" stroke-width="1.6" stroke-dasharray="3 3"/><circle cx="24" cy="18" r="10" fill="#e8a524" stroke="#fffbe8" stroke-width="1.4"/><circle cx="21.0" cy="15.0" r="3.0" fill="#ffffff"/><path d="M14 42 L19 31 M34 42 L29 31" stroke="#141a33" stroke-width="4.4" stroke-linecap="round"/><path d="M14 42 L19 31 M34 42 L29 31" stroke="#8cc8ff" stroke-width="2" stroke-linecap="round"/></g>`,
+  ),
+  'sorcerer-palm': icon(
+    'magic',
+    rays(24, 24, 16, '#8cc8ff', 0.22),
+    `<g filter="url(#ds)"><path d="M6 36 C12 31 18 31 24 33 L26 39 C18 42 10 42 6 36 Z" fill="#141a33" stroke="#d9ac4a" stroke-width="1.6"/><path d="M28 34 C34 32 40 28 42 22" stroke="#141a33" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="34" cy="18" r="4" fill="#2f6bff" stroke="#f0f8ff" stroke-width="1.4"/><circle cx="32.8" cy="16.8" r="1.2" fill="#ffffff"/></g>`,
+  ),
+  'sorcerer-impulse': icon(
+    'magic',
+    rays(24, 24, 16, '#d3a8ff', 0.22),
+    `<g filter="url(#ds)"><path d="M6 36 C12 31 18 31 24 33 L26 39 C18 42 10 42 6 36 Z" fill="#141a33" stroke="#d9ac4a" stroke-width="1.6"/><path d="M26 32 L38 22" stroke="#141a33" stroke-width="6" stroke-linecap="round"/><path d="M36 8 A18 18 0 0 1 44 30 M32 13 A12 12 0 0 1 39 27" stroke="#d3a8ff" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`,
+  ),
   'puncture-poke': icon(
     'clinic',
     rays(24, 24, 14, '#d8fff4', 0.18),

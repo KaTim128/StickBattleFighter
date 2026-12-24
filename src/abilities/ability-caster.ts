@@ -1,4 +1,5 @@
 import { ABILITY_SLOTS, type AbilityDef, type AbilityKit, type AbilitySlot } from './ability-def';
+import { chargedDef } from './hold-charge';
 
 /**
  * One fighter's abilities (REQ-ABL-1..3): cooldowns, the ultimate charge meter,
@@ -41,6 +42,8 @@ export interface ActiveCast {
   phase: CastPhase;
   /** Seconds into the current phase. */
   t: number;
+  /** A charged shot let go before it was full. */
+  letGo?: boolean;
 }
 
 export interface CastEvents {
@@ -201,6 +204,16 @@ export class AbilityCaster {
   syncWeakness(sealS: number, tax: number): void {
     this.sealS = sealS;
     this.taxFactor = tax;
+  }
+
+  /** The second press of a charged shot: let it go now, if it is winding up and has charged long enough. */
+  releaseCharge(slot: AbilitySlot): boolean {
+    const c = this.active;
+    if (!c || c.def.slot !== slot || c.phase !== 'windup') return false;
+    const d = c.def.delivery;
+    if (d.type !== 'projectile' || !d.holdCharge || c.t < d.holdCharge.minS) return false;
+    c.letGo = true;
+    return true;
   }
 
   /** The locked ability, if any. */
@@ -375,10 +388,11 @@ export class AbilityCaster {
     const c = this.active;
     if (!c) return events;
     c.t += dtS;
-    if (c.phase === 'windup' && c.t >= c.def.castS) {
-      events.released = c.def;
+    if (c.phase === 'windup' && (c.t >= c.def.castS || c.letGo)) {
+      const held = Math.min(c.t, c.def.castS);
+      events.released = chargedDef(c.def, held);
       c.phase = 'recovery';
-      c.t -= c.def.castS;
+      c.t = c.letGo ? 0 : c.t - c.def.castS;
     }
     if (c.phase === 'recovery' && driven) c.t = Math.min(c.t, c.def.recoveryS * 0.5);
     if (c.phase === 'recovery' && c.t >= c.def.recoveryS) {

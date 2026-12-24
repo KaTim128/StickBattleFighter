@@ -56,6 +56,8 @@ export const ULTIMATE_POWER = {
   callOfTheAncients: 1.2,
   // Infinite Drop 1.3: once caught the whole loop and slam are certain, but the floor portal can be walked off before it takes anyone.
   infiniteDrop: 1.3,
+  // Celestial Annihilation 1.4: the hardest single blast, but a long, loud wind-up that any hit breaks.
+  celestialAnnihilation: 1.4,
 } as const;
 
 export type UltimateId = keyof typeof ULTIMATE_POWER;

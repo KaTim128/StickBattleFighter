@@ -182,6 +182,7 @@ import {
   type LimbFlames,
 } from '../../vfx/ability-vfx';
 import { EFFECTS, type EffectDef } from '../../vfx/effects-library';
+import type { RiftCircle, SkyOrb } from '../../vfx/sorcerer-vfx';
 import type { ArenaScene, Viewport } from './arena-scene';
 import { FighterEntity } from './fighter-entity';
 import { GrandIllusionImages } from './grand-illusion-images';
@@ -4237,6 +4238,15 @@ export class FightArenaScene implements ArenaScene {
     }
     if (sees && !goal && caster?.cast && this.abilities)
       this.abilities.reaim(f, aimPoint({ x: f.x, y: f.y }, { x: p.x, y: p.y }, pv, diff.predictLead * AI_LEAD_S));
+    // A charged shot is not held while the foe closes in: let it go with what it has.
+    const charging = caster?.cast?.def;
+    if (
+      charging?.delivery.type === 'projectile' &&
+      charging.delivery.holdCharge &&
+      sees &&
+      Math.hypot(p.x - f.x, p.y - f.y) <= charging.delivery.holdCharge.aiReleaseWithinM
+    )
+      caster?.releaseCharge(charging.slot as AbilitySlot);
     // Aquaris's Surf (the half circle and the dash) is one move: no other attack is started until it ends.
     const ride = this.abilities?.world.water.rideOf(f.name);
     if (ride) {
@@ -6537,6 +6547,8 @@ export class FightArenaScene implements ArenaScene {
       this.shake.punch(0.06);
     }
     const charges: ChargeFx[] = [];
+    const riftCircles: RiftCircle[] = [];
+    const skyOrbs: SkyOrb[] = [];
     const fields: NonNullable<AbilityVfxInput['fields']>[number][] = [];
     const auras: AuraFx[] = [];
     const trails: DashTrailFx[] = [];
@@ -6580,6 +6592,22 @@ export class FightArenaScene implements ArenaScene {
       // Casts charging (Magic Attack VFX Standard): the element gathers to the hand, and around
       // the body for beams and leaps.
       const cast = f.caster?.cast;
+      if (cast && !c.isKo) {
+        const { portal, skyOrb, palette } = cast.def.look ?? {};
+        // The rift opens through the wind-up; the beam that follows it keeps it open (below).
+        if (portal && palette && cast.phase === 'windup')
+          riftCircles.push({
+            x: f.x,
+            y: f.y,
+            dirX: f.aim.x,
+            dirY: f.aim.y,
+            open: f.caster!.phaseProgress,
+            radiusM: portal.radiusM,
+            palette,
+          });
+        if (skyOrb && palette && cast.phase === 'windup')
+          skyOrbs.push({ x: f.x, y: f.y, progress: f.caster!.phaseProgress, orb: skyOrb, palette });
+      }
       // The charge-up sound is heard once per cast, when its wind-up starts (an event, not a loop).
       if (cast?.phase === 'windup' && cast.def.castS >= CHARGE_SOUND_MIN_S) {
         if (this.chargeHeard.get(f.name) !== cast) {
@@ -6829,7 +6857,22 @@ export class FightArenaScene implements ArenaScene {
     const limbFlames = this.frameFlames.splice(0, this.frameFlames.length);
     this.limbFlameStrength = limbFlames.reduce((m, l) => Math.max(m, l.strength), 0);
     this.resumeFlashS += frameDtS;
+    for (const b of world.beams) {
+      const portal = b.def.look?.portal;
+      if (portal)
+        riftCircles.push({
+          x: b.from.x,
+          y: b.from.y,
+          dirX: b.dir.x,
+          dirY: b.dir.y,
+          open: 1,
+          radiusM: portal.radiusM,
+          palette: b.def.look!.palette,
+        });
+    }
     this.vfx.update(frameDtS, {
+      riftCircles,
+      skyOrbs,
       magix: this.abilities?.world.magix,
       hearts: world.hearts.map((h) => ({
         x: h.x,
@@ -7539,6 +7582,13 @@ export class FightArenaScene implements ArenaScene {
       f.wingFlapNow += (flapTarget - f.wingFlapNow) * smoothing(7, frameDtS);
       f.view.wingSpread = f.wingSpreadNow;
       f.view.wingFlap = f.wingFlapNow;
+    }
+    // Celestial Annihilation: he floats up through the wind-up and settles as he recovers.
+    const floating = f.caster?.cast;
+    const float = floating?.def.look?.skyOrb;
+    if (floating && float && !c.isKo) {
+      const k = f.caster!.phaseProgress;
+      hoverLift += float.floatM * (floating.phase === 'windup' ? Math.min(1, k * 4) : 1 - k);
     }
     // Vesper is drawn as a bat in Umbral Flight, and for a moment in his ordinary dodge (no extra invulnerability, TD-184).
     f.view.batForm = f.buff?.batForm || (c.state === 'dodging' && f.def.effects?.dodgeForm === 'bat') ? 1 : 0;

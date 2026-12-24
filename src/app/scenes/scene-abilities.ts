@@ -193,8 +193,11 @@ export class SceneAbilities implements AbilityHost {
       this.emit({ kind: 'cast', ability: finisher.id, vfx: finisher.vfx, sfx: finisher.sfx.cast, x: f.x, y: f.y });
       return null;
     }
-    // Illusion Surgery's button again while it is up: swap places with one of the false images (TD-374).
     const held = caster.def(slot).delivery;
+    // A charged shot's button again: let it go with what it has gathered (no new cost).
+    if (held.type === 'projectile' && held.holdCharge && caster.cast?.def.slot === slot)
+      return caster.releaseCharge(slot) ? null : 'busy';
+    // Illusion Surgery's button again while it is up: swap places with one of the false images (TD-374).
     if (held.type === 'illusion' && this.world.illusionOf(f.name)) {
       if (!c.canAct || f.combo.attack) return 'busy';
       const v = f.body?.linvel();

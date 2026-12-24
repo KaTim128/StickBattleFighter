@@ -104,6 +104,12 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
     rules: { healthMultiplier: 0.9, damageMultiplier: 1.05 },
     traits: { pace: 1.12, whiffRecoveryS: 0.65, knockbackTaken: 1.4 },
   },
+  sorcerer: {
+    strength: 'Deep well of magic: spells return sooner',
+    weakness: 'Frail: less health and longer stuns when you get to him',
+    rules: { healthMultiplier: 0.8, cooldownMultiplier: 0.82 },
+    traits: { agility: 1.1, stunTaken: 1.4 },
+  },
   magix: {
     strength: 'Tricks on tap: nimble, with shorter cooldowns',
     weakness: 'A conjurer, not a brawler: less health and longer stuns',

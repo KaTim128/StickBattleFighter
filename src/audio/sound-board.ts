@@ -573,6 +573,12 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { noise: { dur: 0.8, gain: 0.22, type: 'bandpass', freq: 900, freqEnd: 400, q: 1, attack: 0.1, delay: 1.0 } },
   ],
   // Crazella's finisher: a brittle glassy crack, then a soft shimmering burst.
+  // The Sorcerer's finisher: a high chime gathering, a falling star, then a scatter of glassy sparks.
+  'fin-starfall': [
+    { tone: { wave: 'sine', f0: 660, f1: 1320, dur: 0.7, gain: 0.2, attack: 0.2 } },
+    { tone: { wave: 'triangle', f0: 1760, f1: 110, dur: 0.6, gain: 0.3, delay: 0.7 } },
+    { crackle: { dur: 0.7, gain: 0.3, count: 9 } },
+  ],
   'fin-heartbreak': [
     { tone: { wave: 'triangle', f0: 880, f1: 440, dur: 0.5, gain: 0.35 } },
     { crackle: { dur: 0.5, gain: 0.45, count: 10 } },

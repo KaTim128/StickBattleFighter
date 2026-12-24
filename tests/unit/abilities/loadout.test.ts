@@ -37,6 +37,7 @@ const AI: Record<string, string> = {
   'crazella-kit': 'crazella-ai',
   'aquaris-kit': 'aquaris-ai',
   'puncture-kit': 'puncture-ai',
+  'sorcerer-kit': 'sorcerer-ai',
   'kahrok-kit': 'kahrok-ai',
   'riftwalker-kit': 'riftwalker-ai',
 };

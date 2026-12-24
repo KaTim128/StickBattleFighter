@@ -1405,3 +1405,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Nerve Lock locks for 10 s without renewal; Dead Arm +40% once; a missed Nerve Lock leaves him open (scene: `puncture-needles.test.ts`)
 - [ ] Curved dashes strike (scene: `puncture-agile.test.ts`)
 - [ ] Human play-test of both against the roster on desktop, a real phone, each AI difficulty and two players online
+
+## Sorcerer (TD-405)
+- [ ] Each spell hits across the room; hands are weak; a hit breaks Cataclysm and the ultimate; a second press releases Cataclysm early (scene: `sorcerer.test.ts`)
+- [ ] The second press travels online (`online-sorcerer.test.ts`)
+- [ ] Human play-test: feel and balance against the roster, each AI difficulty, a real phone, two players online

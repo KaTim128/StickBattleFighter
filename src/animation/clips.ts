@@ -62,6 +62,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.prowl',
   'proc.idle.reacher',
   'proc.idle.acupuncture',
+  'proc.idle.sorcerer',
   'proc.idle.hunter',
   'proc.idle.rift',
   'proc.walk',
@@ -2953,6 +2954,79 @@ const STRIKES = {
   // ---- Dr. Puncture's own (owner, 21/12/2026: an acupuncturist): every blow is a short, precise stab of the two held-out fingers from the crouched poke stance.
   // The near arm is the needle (a quick straight jab), the far arm chambers by the ribs and darts out as a second probe, a hooked prick comes round from the
   // side, the heavy blow is a deep lunging thrust with the whole body behind two fingers, and the kick is a low pinpoint heel jab.
+  // The Sorcerer's hands are no weapons: an open-palm touch, a sleeve swept across, a two-handed push of light, and a stiff heel from the air.
+  'sorcerer.palm': strike(
+    {
+      lean: deg(-4),
+      head: deg(4),
+      armFront: limb(40, 100),
+      armBack: limb(0, 30),
+      legFront: limb(16, -24),
+      legBack: limb(-12, -30),
+    },
+    {
+      lean: deg(-12),
+      head: deg(6),
+      armFront: limb(82, 18),
+      armBack: limb(-6, 24),
+      legFront: limb(20, -22),
+      legBack: limb(-14, -36),
+    },
+  ),
+  'sorcerer.sweep': strike(
+    {
+      lean: deg(4),
+      head: deg(2),
+      armFront: limb(-20, 70),
+      armBack: limb(10, 40),
+      legFront: limb(14, -22),
+      legBack: limb(-12, -28),
+    },
+    {
+      lean: deg(-10),
+      head: deg(8),
+      armFront: limb(104, 24),
+      armBack: limb(-20, 30),
+      legFront: limb(22, -24),
+      legBack: limb(-16, -40),
+    },
+  ),
+  'sorcerer.impulse': strike(
+    {
+      lean: deg(10),
+      head: deg(0),
+      armFront: limb(30, 130),
+      armBack: limb(20, 140),
+      legFront: limb(12, -30),
+      legBack: limb(-20, -44),
+    },
+    {
+      lean: deg(-22),
+      head: deg(10),
+      armFront: limb(94, 6),
+      armBack: limb(86, 14),
+      legFront: limb(32, -30),
+      legBack: limb(-24, -44),
+    },
+  ),
+  'sorcerer.heel': strike(
+    {
+      lean: deg(14),
+      head: deg(-4),
+      armFront: limb(60, 60),
+      armBack: limb(-20, 40),
+      legFront: limb(70, -90),
+      legBack: limb(-20, -60),
+    },
+    {
+      lean: deg(22),
+      head: deg(-6),
+      armFront: limb(40, 50),
+      armBack: limb(-40, 30),
+      legFront: limb(40, -6),
+      legBack: limb(-26, -70),
+    },
+  ),
   'puncture.jab': strike(
     {
       lean: deg(-14),

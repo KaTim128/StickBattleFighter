@@ -837,6 +837,31 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('lowpass', 1800, 200, 0.5, 0.4, 0.8),
     tone('triangle', 800, 300, 0.25, 0.25),
   ],
+  // The Sorcerer: glassy rising tones for a gathering, a different voice for each spell and its own landing.
+  'sorc-gather': [tone('sine', 330, 660, 0.4, 0.2), tone('triangle', 990, 1480, 0.35, 0.08)],
+  'sorc-bolt': [tone('sawtooth', 880, 220, 0.22, 0.22), noise('highpass', 3000, 5000, 0.18, 0.18, 1)],
+  'sorc-bolt-hit': [tone('sine', 300, 70, 0.3, 0.55), noise('bandpass', 2600, 700, 0.25, 0.35, 1.2)],
+  'sorc-orb': [tone('sine', 520, 780, 0.2, 0.3), tone('triangle', 1040, 1300, 0.18, 0.12)],
+  'sorc-orb-hit': [tone('triangle', 700, 180, 0.22, 0.4), noise('bandpass', 1800, 600, 0.2, 0.25, 1.4)],
+  'sorc-cata': [tone('sine', 220, 70, 0.6, 0.5), noise('bandpass', 500, 2400, 0.5, 0.3, 1.2)],
+  'sorc-cata-hit': [tone('sine', 120, 30, 0.7, 0.75), noise('lowpass', 2400, 200, 0.6, 0.55, 0.8)],
+  'sorc-volley': [tone('triangle', 1200, 700, 0.09, 0.2), noise('highpass', 4000, 6000, 0.07, 0.12, 1)],
+  'sorc-volley-hit': [tone('triangle', 900, 400, 0.08, 0.25), noise('bandpass', 3000, 1500, 0.08, 0.2, 2)],
+  'sorc-rift': [
+    tone('sawtooth', 110, 165, 1.2, 0.25),
+    noise('bandpass', 900, 2600, 1.1, 0.22, 1.6, 0, { attack: 0.1 }),
+  ],
+  'sorc-rift-hit': [tone('square', 340, 300, 0.1, 0.14), noise('bandpass', 2200, 1800, 0.1, 0.2, 2)],
+  'sorc-star': [
+    tone('sine', 440, 80, 0.9, 0.45),
+    tone('triangle', 1320, 330, 0.8, 0.2),
+    noise('bandpass', 700, 3200, 0.7, 0.3, 1),
+  ],
+  'sorc-star-hit': [
+    tone('sine', 90, 24, 1.1, 0.85),
+    noise('lowpass', 3200, 150, 1.0, 0.65, 0.8),
+    tone('triangle', 1600, 500, 0.5, 0.25),
+  ],
   'psi-gather': [
     tone('sine', 140, 260, 0.45, 0.25),
     tone('triangle', 420, 520, 0.4, 0.14),

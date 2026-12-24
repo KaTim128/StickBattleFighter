@@ -571,6 +571,28 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a2', 'a1'],
     ],
   },
+  // The Sorcerer: keeps a room's length away, pokes with Arcane Bolt, charges only when there is time, and saves the ultimate for a foe that is not on top of him.
+  'sorcerer-ai': {
+    style: 'Ranged spellcaster: keeps his distance, picks the spell that fits the range and gives ground when pressed.',
+    preferredRangeM: [5, 8.5],
+    movement: 'kite',
+    meleeBias: 0.08,
+    heavyBias: 0.5,
+    defence: 'dodge',
+    retreatBelowHp: 0.5,
+    hitAndRunS: 1,
+    tactics: {
+      a1: { role: 'poke', minM: 2.5, maxM: 11, weight: 1.5 },
+      a2: { role: 'poke', minM: 2.5, maxM: 8, weight: 1.3 },
+      a3: { role: 'burst', minM: 5, maxM: 10, weight: 1.3 },
+      a4: { role: 'poke', minM: 2, maxM: 7.5, weight: 1.2 },
+      ult: { role: 'burst', minM: 4.5, maxM: 11, weight: 1.6 },
+    },
+    combos: [
+      ['a1', 'a2'],
+      ['a2', 'a4'],
+    ],
+  },
   // Dr. Pulse (puncture): a weakening specialist. He interrupts from range with Nerve Pin, puts Dead Arm on a foe that does not yet carry it, saves Nerve Lock
   // for a dash that can arrive and a foe not already locked, and stays on a locked foe; he comes in on a curve and dodges rather than trades.
   'puncture-ai': {
@@ -798,6 +820,7 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   flyingHandbag: { role: 'poke', minM: 3, maxM: 11, weight: 1.3 },
   // Nerve Lock: close in and seal the target's strikes.
   needleFan: { role: 'poke', minM: 1.5, maxM: 8, weight: 1.3 },
+  arcaneRift: { role: 'burst', minM: 3, maxM: 9, weight: 1.3 },
   risingCurrents: { role: 'control', minM: 2, maxM: 9, weight: 1.3 },
 };
 

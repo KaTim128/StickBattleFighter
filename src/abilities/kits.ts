@@ -24,6 +24,7 @@ import { RESON_KIT } from '../data/abilities/reson';
 import { RIFTWALKER_KIT } from '../data/abilities/riftwalker';
 import { SHROUD_KIT } from '../data/abilities/shroud';
 import { SICKLE_WIELDER_KIT } from '../data/abilities/sickle-wielder';
+import { SORCERER_KIT } from '../data/abilities/sorcerer';
 import { VESPER_KIT } from '../data/abilities/vesper';
 import { VEXORIS_KIT } from '../data/abilities/vexoris';
 import { VOLTAR_KIT } from '../data/abilities/voltar';
@@ -38,6 +39,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'quarrion-kit': QUARRION_KIT,
   'crazella-kit': CRAZELLA_KIT,
   'puncture-kit': PUNCTURE_KIT,
+  'sorcerer-kit': SORCERER_KIT,
   'kahrok-kit': KAHROK_KIT,
   'aquaris-kit': AQUARIS_KIT,
   'necro-kit': NECRO_KIT,

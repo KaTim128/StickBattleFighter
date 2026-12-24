@@ -2907,6 +2907,15 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
+## TD-405: The Sorcerer, and charged shots without hold input (24/12/2026) — ACCEPTED
+
+**Context:** Owner brief: a new ranged spellcaster whose charge spell grows the longer it is charged. Input and the online protocol carry button presses, not holds.
+
+**Decision:** A projectile may declare `holdCharge` (minS, minFactor, aiReleaseWithinM). The first press starts the wind-up, a second press after `minS` releases it, and `castS` releases it at full.
+`chargedDef` scales damage, knockback, size and blast. New presentation data `look.portal` (a circle held through wind-up and beam) and `look.skyOrb` (a sphere over the caster, with a float) are drawn by `sorcerer-vfx.ts`; none of it decides a hit.
+
+**Alternatives:** press-and-hold (would need a new held input on keyboard, touch and the wire). **Trade-off:** two presses instead of holding. Protocol 126.
+
 ## TD-404: Dr. Pulse as a weakening specialist (24/12/2026) — ACCEPTED
 
 **Context:** Owner brief: weaken, disrupt, exploit and follow up, with agile movement and no automatic invulnerability.

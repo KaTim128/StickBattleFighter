@@ -594,6 +594,23 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
     };
   },
 
+  // 28 Sorcerer: symbols turn in a ring underfoot, light pours down, the body brightens and breaks up into rising stars.
+  starfall: (i, n) => {
+    const charge = ease(span(i.k, 0.05, 0.45));
+    const burst = span(i.k, 0.55, 0.7);
+    return {
+      tint: { colour: 0xffdc7a, amount: 0.08 + charge * 0.6 },
+      stretchY: 1 + charge * 0.05,
+      alpha: 1 - ease(span(i.k, 0.6, 0.9)),
+      shake: i.k >= 0.55 && i.k < 0.6 ? 0.35 : 0,
+      dust: [
+        dust(ringPoints(i.foot, 0.8, 9, 0.05, i.timeS * 2), [0x8cc8ff, 0xffdc7a], i.k < 0.6 ? n(70) : 0),
+        dust([i.at(1), i.at(0.85)], [0xffffff, 0xffdc7a], i.k < 0.55 ? n(20 + charge * 60) : 0),
+        dust(bodyPoints(i.at, 6), [0xffffff, 0xf0f8ff, 0x8cc8ff, 0xffdc7a], burst > 0 && i.k < 0.85 ? n(420) : 0),
+      ],
+    };
+  },
+
   // 27 Riftwalker: cyan rings open round the feet and climb; the body brightens, thins and is gone, and the rings snap shut.
   doorway: (i, n) => {
     const open = ease(span(i.k, 0.1, 0.45));

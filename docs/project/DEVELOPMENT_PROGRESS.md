@@ -2,6 +2,11 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 24/12/2026: the Sorcerer
+
+New standalone fighter from the owner's brief (no Mimic). Weak basic attacks, five spells (Arcane Rift is the spare), Celestial Annihilation, own cloak, poses, effects, sounds, finisher, AI, boss profile, admin settings, online (protocol 126). TD-405; design sheet `docs/design/fighters/sorcerer.md`.
+Browser-checked on desktop and an emulated Pixel 7 (no console errors). Not checked: real phones, two real online players, an AI balance matrix.
+
 ## Batch 24/12/2026: Grand Illusion and the Dr. Pulse rework
 
 - **Done:** Magix's ultimate is Grand Illusion (TD-403); Mirror Act is removed. Dr. Pulse rework (TD-404): Nerve Pin thrown needle, Dead Arm +40% cooldowns, Nerve Lock 10 s ability lock (now standard; Needle Fan is spare), curved dashes, miss recovery, slip dodge, kick link, exploit passive, AI. His three saved admin entries were removed from `published.json` (owner's choice). Protocol 125.

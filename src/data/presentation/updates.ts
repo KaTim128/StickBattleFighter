@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-sorcerer',
+    date: '24/12/2026',
+    title: 'New fighter: the Sorcerer',
+    items: [
+      'A hooded ranged spellcaster. His hands are weak; his spells carry the damage, so keep your distance.',
+      'Arcane Bolt, Triple Orb, Charged Cataclysm and Mystic Barrage, with Arcane Rift to swap in. Press Charged Cataclysm again to let it go early.',
+      'His ultimate, Celestial Annihilation, gathers a sphere above him. It is slow and a hit breaks it, so watch for it and interrupt or get clear.',
+    ],
+  },
+  {
     id: '2026-12-24-grand-illusion-dr-pulse',
     date: '24/12/2026',
     title: 'Grand Illusion, and Dr. Pulse the weakener',

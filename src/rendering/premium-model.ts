@@ -11,6 +11,7 @@ import {
   drawCloneHead,
   drawInkmasterHead,
 } from './ink-parts';
+import { drawMageCloakBack, drawMageHood, drawMageRobeFront, type MageDraw, type MageRobe } from './mage-parts';
 import { drawMagixHead, drawRabbitHead } from './magix-parts';
 import {
   drawRiftArm,
@@ -38,7 +39,7 @@ import { shadedBall } from './shaded-ball';
  * Light comes from the top-left of the screen whichever way the fighter faces.
  */
 
-type Skel = ReturnType<typeof solveSkeleton>;
+export type Skel = ReturnType<typeof solveSkeleton>;
 
 export interface PremiumPalette {
   readonly outline: number;
@@ -161,6 +162,8 @@ export interface PremiumSkin {
    * violet edge, ending in a torn hem that stirs as he moves; a glowing brooch closes it at the throat and a buckled belt crosses the robe.
    */
   readonly deathCloak?: { readonly cloth: number; readonly inside: number; readonly glow: number };
+  /** The Sorcerer's flowing cloak, gilt fronts and hood (mage-parts.ts). */
+  readonly mageRobe?: MageRobe;
   /** Messy kelp-like hair: long wavy green strands round the head that sway with movement (Rawa). */
   readonly hair?: { readonly colour: number; readonly shade: number; readonly strands: number };
   /** Layered feathered wings from the shoulder blades (Aerion). */
@@ -644,6 +647,40 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     garment: { hem: 'tattered', trim: 0x8a3fe0, cloth: [0x140b1c, 0x2d1a3d, 0x07040b] },
     deathCloak: { cloth: 0x4a2278, inside: 0x12081c, glow: 0xa66bff },
     head: 'cowl',
+  },
+  // Sorcerer (owner, 24/12/2026, from his reference): a midnight-blue hooded cloak and long torn robe edged in gold, a teal stone at the throat, gilt
+  // bracers and soft light in his hands. The hood stays an empty dark: the head is featureless.
+  sorcerer: {
+    palette: {
+      outline: 0x04060f,
+      skin: 0x141a33,
+      skinLit: 0x2a3766,
+      skinShade: 0x090d1c,
+      skinBack: 0x0f1429,
+      rim: 0x8cc8ff,
+      armour: 0x0d1430,
+      armourLit: 0x24345e,
+      armourEdge: 0x040716,
+      seam: 0xd9ac4a,
+      lava: null,
+      glow: 0x2ee6d6,
+    },
+    bulk: 1.15,
+    muscle: 0,
+    gear: {
+      shoulder: 'none',
+      bracers: true,
+      legs: 'none',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'boots',
+      belt: true,
+    },
+    fire: { core: false, veins: false, fists: false },
+    garment: { hem: 'tattered', trim: 0xd9ac4a, cloth: [0x111a3c, 0x233463, 0x070b1c] },
+    mageRobe: { cloth: 0x16214c, inside: 0x03040b, trim: 0xd9ac4a, sash: 0x6e1f4e, gem: 0x2ee6d6 },
+    handGlow: 0x7fd8ff,
+    head: 'own',
   },
   // Masked stalker: a black bodysuit with a crimson rim light, black leather armour with crimson
   // seams and veins, a tattered black cloak from the belt, and the white mask under a hood.
@@ -1664,6 +1701,7 @@ export class PremiumModel {
     if (this.skin.fragments) this.fragments(g, fire, s, false);
     if (this.skin.cape) this.cape(g, s);
     if (this.skin.deathCloak) this.deathCloakBack(g, s);
+    if (this.skin.mageRobe) drawMageCloakBack(g, s, this.mageState(this.skin.mageRobe));
     if (this.skin.wings) this.wings(g, fire, s);
     const creature = this.skin.ink === 'beast' || this.skin.ink === 'clone';
     if (creature) {
@@ -1706,6 +1744,7 @@ export class PremiumModel {
       this.torso(g, fire, s);
       st.shade?.('torso');
       if (this.skin.deathCloak) this.deathCloakFront(g, fire, s);
+      if (this.skin.mageRobe) drawMageRobeFront(g, fire, s, this.mageState(this.skin.mageRobe));
     } else {
       this.torso(g, fire, s);
       st.shade?.('torso');
@@ -1740,6 +1779,7 @@ export class PremiumModel {
       if (this.skin.crown) this.crown(g, fire, s);
       if (this.skin.tribal) this.headdress(g, s);
       if (this.skin.ink === 'master') drawInkmasterHead(g, s, this.inkState());
+      if (this.skin.mageRobe) drawMageHood(g, s, this.mageState(this.skin.mageRobe));
       if (this.skin.magic === 'magician') drawMagixHead(g, s, this.inkState());
       if (this.skin.magic === 'rabbit') drawRabbitHead(g, s, this.inkState());
       if (this.skin.ink === 'clone') drawCloneHead(g, fire, s, this.inkState());
@@ -5862,6 +5902,11 @@ export class PremiumModel {
    * A hood over the head: a peaked cowl with folds, a lit crown and a rim light. `cowl` hides a dark
    * void with two glowing eyes; `mask` shows a white mask with dark eye hollows in the opening.
    */
+  private mageState(robe: MageRobe): MageDraw {
+    const { w, headRadius, t, motion } = this.st;
+    return { robe, outline: this.c(this.P.outline), w, ow: this.ow, headRadius, t, motion };
+  }
+
   private hooded(g: Graphics, fire: Graphics, s: Skel, style: 'cowl' | 'mask'): void {
     const r = this.st.headRadius * 1.15;
     const w = this.st.w;

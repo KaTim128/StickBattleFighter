@@ -77,6 +77,44 @@ export function registerCustomShapes(
 }
 
 const SHAPES: Record<string, CastShape> = {
+  // ---- Sorcerer: each spell has its own shape, so the cast can be read before it leaves.
+  // Arcane Bolt: the hand drawn back to the shoulder, then snapped out flat.
+  arcaneBolt: {
+    windup: { lean: deg(8), head: deg(2), armFront: limb(30, 130), armBack: limb(60, 20), legFront: limb(20, -22) },
+    release: { lean: deg(-16), head: deg(10), armFront: limb(92, 4), armBack: limb(-20, 24), legFront: limb(30, -26) },
+    settle: 0.4,
+  },
+  // Triple Orb: both hands raised over the shoulders, then cast forward together.
+  tripleOrb: {
+    windup: { lean: deg(6), head: deg(-6), armFront: limb(150, 40), armBack: limb(164, 34), legFront: limb(16, -20) },
+    release: { lean: deg(-10), head: deg(6), armFront: limb(112, 30), armBack: limb(128, 34), legFront: limb(24, -24) },
+    settle: 0.75,
+  },
+  // Charged Cataclysm: rooted wide, both hands cupped round the sphere at the hip, then heaved forward.
+  chargedCataclysm: {
+    windup: { lean: deg(6), head: deg(12), armFront: limb(52, 74), armBack: limb(34, 100), legFront: limb(36, -40) },
+    release: { lean: deg(-24), head: deg(14), armFront: limb(90, 10), armBack: limb(80, 22), legFront: limb(44, -30) },
+    settle: 0.45,
+  },
+  // Mystic Barrage: one hand raised high and flicked down the line, the other tucked behind the back.
+  mysticBarrage: {
+    windup: { lean: deg(4), head: deg(0), armFront: limb(160, 16), armBack: limb(-40, 80), legFront: limb(18, -20) },
+    release: { lean: deg(-8), head: deg(8), armFront: limb(100, 12), armBack: limb(-40, 80), legFront: limb(26, -24) },
+    settle: 0.85,
+  },
+  // Arcane Rift: both hands trace the circle, then brace behind it while the beam pours.
+  arcaneRift: {
+    windup: { lean: deg(0), head: deg(4), armFront: limb(120, 20), armBack: limb(50, 30), legFront: limb(30, -34) },
+    release: { lean: deg(-14), head: deg(10), armFront: limb(96, 20), armBack: limb(70, 30), legFront: limb(40, -36) },
+    settle: 0.3,
+  },
+  // Celestial Annihilation: arms to the sky with the head back, then both brought down and thrust out.
+  celestialAnnihilation: {
+    windup: { lean: deg(12), head: deg(-24), armFront: limb(168, 14), armBack: limb(184, 14), legFront: limb(8, -14) },
+    release: { lean: deg(-26), head: deg(14), armFront: limb(86, 6), armBack: limb(74, 12), legFront: limb(36, -24) },
+    settle: 0.5,
+  },
+
   // Fireball: the lead palm opens out to the side, drawing fire in from the air while the rear fist
   // pulls back to the hip; then the palm thrusts forward and the ball is hurled.
   fireball: {

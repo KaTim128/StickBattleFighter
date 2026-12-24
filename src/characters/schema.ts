@@ -349,6 +349,7 @@ export const BODY_STYLES = [
   'tribesman-ochre',
   'inkbeast',
   'magix',
+  'sorcerer',
   'rabbit',
   'bohemeth',
   'weathered',

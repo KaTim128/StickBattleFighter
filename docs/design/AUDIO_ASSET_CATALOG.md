@@ -4,6 +4,9 @@ Created in Phase 0 (17/11/2026) as an **inspection and plan only**: no audio was
 
 Fighter combat audio and Hide and Seek ambience are kept in separate sections. Nothing in the ambience section may be used for an attack, ability, combo or impact.
 
+## Sorcerer (24/12/2026)
+Synthesised recipes in `src/data/audio/move-sounds.ts`: `sorc-gather`, and a release and hit pair each for `sorc-bolt`, `sorc-orb`, `sorc-cata`, `sorc-volley`, `sorc-rift`, `sorc-star`; finisher `fin-starfall` in `sound-board.ts`.
+
 ## 1. How sound works today
 
 - **Combat sounds are synthesised, not recorded.** `src/audio/sound-board.ts` holds 91 named recipes (tones and filtered noise built in Web Audio at play time). An ability or move names a recipe id, and `SoundBoard.play(id)` plays it.
