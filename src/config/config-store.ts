@@ -5,7 +5,7 @@ import {
   cleanFighters,
   cleanSettings,
   configFromEntries,
-  emptyConfig,
+  type FlatEntry,
   flattenConfig,
   type GameConfig,
   mergeConfig,
@@ -33,7 +33,11 @@ export type ConfigStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export const LOCAL_SETTINGS_KEY = 'stickman-arena.settings-local.v1';
 export const CHECKPOINTS_KEY = 'stickman-arena.config-checkpoints.v1';
 export const MAX_CHECKPOINTS = 30;
+/** The changes held back from publishing ("Local Saves Only"): their keys. The values stay in the local layer, so there is never a second copy. */
+export const LOCAL_ONLY_KEY = 'stickman-arena.local-only.v1';
 export const PENDING_CONFIG_KEY = 'stickman-arena.pending-public-config.v1';
+
+const keyOf = (e: FlatEntry): string => `${e[0]}|${e[1]}|${e[2]}|${e[3]}`;
 
 export class ConfigStore {
   private readonly pending: PendingPublish<GameConfig>;
@@ -101,9 +105,63 @@ export class ConfigStore {
     return mergeConfig(this.published, this.local());
   }
 
-  /** Every value the local layer changes against the public config (the review list). */
-  localChanges(): ChangeRow[] {
+  /** Every value the local layer changes against the public config. */
+  private allChanges(): ChangeRow[] {
     return describeChanges(this.latestPublic(), this.effective());
+  }
+
+  /** The review list: the changes that can be published (not held in Local Saves Only). */
+  localChanges(): ChangeRow[] {
+    const held = this.heldKeys();
+    return this.allChanges().filter((r) => !held.has(r.key));
+  }
+
+  // ---- Local Saves Only: changes this browser keeps (and plays with) but never publishes
+
+  /** The held keys. One whose value is gone (reset) is forgotten, so a later change of that setting is not held by surprise. */
+  private heldKeys(): Set<string> {
+    const raw = this.read(LOCAL_ONLY_KEY);
+    if (!Array.isArray(raw) || !raw.length) return new Set();
+    const present = new Set(flattenConfig(this.local()).map(keyOf));
+    const held = new Set(raw.filter((k): k is string => typeof k === 'string' && present.has(k)));
+    if (held.size !== raw.length) this.write(LOCAL_ONLY_KEY, [...held]);
+    return held;
+  }
+
+  heldChanges(): ChangeRow[] {
+    const held = this.heldKeys();
+    return this.allChanges().filter((r) => held.has(r.key));
+  }
+
+  /** Move changes to Local Saves Only. */
+  hold(keys: readonly string[]): void {
+    this.write(LOCAL_ONLY_KEY, [...new Set([...this.heldKeys(), ...keys])]);
+  }
+
+  /** Put held changes back into the review list. Nothing is published. */
+  release(keys: readonly string[]): void {
+    const out = new Set(keys);
+    this.write(
+      LOCAL_ONLY_KEY,
+      [...this.heldKeys()].filter((k) => !out.has(k)),
+    );
+  }
+
+  private localPart(held: boolean): GameConfig {
+    const keys = this.heldKeys();
+    return configFromEntries(flattenConfig(this.local()).filter((e) => keys.has(keyOf(e)) === held));
+  }
+
+  /** The local layer as it may be published: without anything held. */
+  publishableLocal(): GameConfig {
+    return this.localPart(false);
+  }
+
+  /** Run something that rewrites the local layer (a preset) without losing the held values. */
+  preservingHeld(rewrite: () => void): void {
+    const held = this.localPart(true);
+    rewrite();
+    this.setLocal(mergeConfig(this.local(), held));
   }
 
   hasLocalChanges(): boolean {
@@ -169,21 +227,21 @@ export class ConfigStore {
     const cp = this.checkpoints().find((c) => c.id === id);
     if (!cp) return false;
     this.checkpoint('Before restoring a checkpoint');
-    this.setLocal(cp.config);
+    this.setLocal(mergeConfig(cp.config, this.localPart(true)));
     return true;
   }
 
   /** Load an earlier PUBLIC version as the local layer, so it can be tested and reviewed before it is published again. Nothing is published. */
   loadPublicVersion(version: GameConfig, label: string): void {
     this.checkpoint('Before loading a public version');
-    this.setLocal(localToReach(this.published, version));
+    this.setLocal(mergeConfig(localToReach(this.published, version), this.localPart(true)));
     this.checkpoint(`Loaded public version: ${label}`);
   }
 
-  /** Throw away every local change (the game goes back to the public config). The discarded state is kept as a checkpoint. */
+  /** Throw away every local change except those in Local Saves Only. The discarded state is kept as a checkpoint. */
   discardLocal(): void {
     this.checkpoint('Before discarding local changes');
-    this.setLocal(emptyConfig());
+    this.setLocal(this.localPart(true));
   }
 
   /**

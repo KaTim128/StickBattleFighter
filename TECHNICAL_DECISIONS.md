@@ -2907,6 +2907,13 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
+## TD-397: Local Saves Only is a mark on local changes, not a second store (24/12/2026) — ACCEPTED
+
+- Context: owner: keep chosen changes on the device, out of publishing, restorable.
+- Decision: the values stay where they are in the local layer; a list of held keys (`stickman-arena.local-only.v1`, `stickman-arena.lore-local-only.v1`) removes them from the review list and from the publishable layer (`publishableLocal`, `publishableEntries`). Moving is adding or removing a key, so nothing is copied or lost. A mark whose value is reset is forgotten.
+- Alternative: moving values into a separate document (duplication risk; the game would stop using them).
+- Trade-off: held values still apply in this browser's game.
+
 ## TD-396: summoner and minion settings are signposted, not merged (24/12/2026) — ACCEPTED
 
 - Context: owner: warriors knock back although "knockback is 0", and two pages edit the minions. The push was a separate nudge on Kahrok's ability (and it compounded every step, a bug); the zeros shown were other fields.

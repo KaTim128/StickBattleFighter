@@ -25,6 +25,7 @@ import { checkLore, cleanLore, type LoreDoc } from '../lore/lore-doc';
 import type { LoreChange, LoreStore } from '../lore/lore-store';
 import { hasScoreboardBackup, resetScoreboard, restoreScoreboard } from '../modes/tournament/tournament-reset';
 import { type ChangeTarget, changeTarget } from './change-jump';
+import { changePicker, newPickerState } from './change-picker';
 import { ClashLabPane, type ClashSubject } from './clash-lab';
 import { ConfigManager, type ConfigManagerOptions } from './config-manager';
 import { type CategoryId, categoryMap } from './config-pages';
@@ -49,6 +50,7 @@ import {
 import { FIGHTER_SECTIONS, type FighterSection } from './fighter-page';
 import { backgroundAudio, collectDrafts, galleryPane, gallerySelect } from './gallery-pane';
 import { CATEGORY_HELP, WORKSPACE_HELP } from './help-text';
+import { configItem, type SaveItem } from './local-saves';
 import { PublishGate, TokenBox } from './publish-gate';
 import {
   type AdminTab,
@@ -105,7 +107,10 @@ export interface AdminConsoleOptions {
     status(b: MenuButton): ButtonStatus;
     editOnMenu(id: string): void;
   };
-  readonly config?: Omit<ConfigManagerOptions, 'say' | 'rerender' | 'token' | 'openPublishing'>;
+  readonly config?: Omit<
+    ConfigManagerOptions,
+    'say' | 'rerender' | 'token' | 'openPublishing' | 'openLocalSaves' | 'heldCount'
+  >;
   /** Publishes the lore to GitHub through the Worker (owner 03/12/2026: no manual downloads). Without a server address the lore file can only be downloaded. */
   readonly lorePublisher: LorePublisher;
   /** The Stickman Builder pane (single-player custom fighters, TD-238). */
@@ -177,6 +182,10 @@ export class AdminConsole {
   } | null = null;
   /** The change list ("What I changed") is showing in place of the page. */
   private changesOpen = false;
+  /** The Local Saves Only list is showing in place of the page. */
+  private localSavesOpen = false;
+  private readonly heldPick = newPickerState();
+  private readonly lorePick = newPickerState();
   private abilityQuery = '';
   private abilityFighter = '';
   private abilityKind: AbilityKind | 'all' = 'all';
@@ -245,7 +254,7 @@ export class AdminConsole {
       say: (t) => this.say(t),
       rerender: () => this.render(true),
       hasChanges: () => this.changes().length > 0,
-      stateKey: () => JSON.stringify(this.o.lore.tempEntries()),
+      stateKey: () => JSON.stringify(this.o.lore.publishableEntries()),
       build: (current) => this.buildLore(current),
       label: (count) => `${count} lore text${count === 1 ? '' : 's'}`,
       onPublished: (next) => {
@@ -341,6 +350,7 @@ export class AdminConsole {
     this.view = view;
     this.editing = null;
     this.changesOpen = false;
+    this.localSavesOpen = false;
     this.say('');
     this.render();
   }
@@ -441,6 +451,7 @@ export class AdminConsole {
             this.changesOpen ? '‹ Close the change list' : `What I changed (${n})`,
             () => {
               this.changesOpen = !this.changesOpen;
+              this.localSavesOpen = false;
               this.render();
             },
             'ac-btn ac-changes-btn',
@@ -451,7 +462,7 @@ export class AdminConsole {
     this.sub.replaceChildren();
     // A fighter's own page is a screen of its own: the categories step aside until the admin goes back to the list.
     const onFighter = this.ws === 'config' && this.editing !== null && !this.changesOpen;
-    this.sub.hidden = onFighter || !(space && space.tabs.length > 1);
+    this.sub.hidden = onFighter || this.localSavesOpen || !(space && space.tabs.length > 1);
     this.sub.classList.toggle('ac-cats', this.ws === 'config');
     if (space && space.tabs.length > 1)
       for (const [id, label] of space.tabs) {
@@ -464,6 +475,10 @@ export class AdminConsole {
     this.body.replaceChildren();
     this.body.scrollTop = 0;
     this.main.scrollTop = 0; // on a phone the page column scrolls; a redraw that keeps the place restores it afterwards
+    if (this.localSavesOpen) {
+      this.localSavesPane();
+      return;
+    }
     if (this.changesOpen) {
       this.changesPane();
       return;
@@ -754,6 +769,8 @@ export class AdminConsole {
       say: (t) => this.say(t),
       rerender: () => this.render(true),
       openPublishing: () => this.goVia('publish', 'pubconfig'),
+      openLocalSaves: () => this.openLocalSaves(),
+      heldCount: () => this.heldItems().length,
     });
     return this.manager;
   }
@@ -1039,8 +1056,83 @@ export class AdminConsole {
 
   // ---- The change list: every value changed on this device, with a button to the exact setting
 
+  private openLocalSaves(): void {
+    // Opens showing everything: an earlier search or category would look like changes had vanished.
+    this.heldPick.query = '';
+    this.heldPick.category = 'All';
+    this.localSavesOpen = true;
+    this.changesOpen = false;
+    this.render();
+  }
+
+  private defaults(): Record<string, string> {
+    return Object.fromEntries(this.o.catalogue().map((e) => [e.key, e.fallback]));
+  }
+
+  /** A lore edit as a list row, named by its catalogue entry. */
+  private loreItem(c: LoreChange): SaveItem {
+    const entry = this.o.catalogue().find((e) => e.key === c.key);
+    const short = (t: string): string => (t.length > 80 ? `${t.slice(0, 80)}…` : t || '(empty)');
+    return {
+      id: `lore:${c.key}`,
+      scope: `Lore · ${entry?.group ?? c.key}`,
+      field: entry?.label ?? c.key,
+      from: short(c.from),
+      to: short(c.to),
+      category: 'Lore',
+    };
+  }
+
+  private heldItems(): SaveItem[] {
+    return [
+      ...(this.o.config?.store.heldChanges() ?? []).map(configItem),
+      ...this.o.lore.heldChanges(this.defaults()).map((c) => this.loreItem(c)),
+    ];
+  }
+
+  private localSavesPane(): void {
+    const head = el('div', 'ac-bar ac-review-head');
+    head.append(
+      el('h3', 'ac-h3 ac-grow', 'Local Saves Only'),
+      btn(
+        '‹ Back',
+        () => {
+          this.localSavesOpen = false;
+          this.render();
+        },
+        'ac-btn ac-back',
+      ),
+    );
+    this.body.append(
+      head,
+      el(
+        'p',
+        'ac-line ac-small',
+        'Kept on this device and used by the game here, but never published. Restoring puts a change back in Review Changes; nothing is published until you publish it there.',
+      ),
+      changePicker({
+        items: this.heldItems(),
+        state: this.heldPick,
+        action: 'Restore to Review Changes',
+        empty: 'Nothing is held here. In Review Changes, tick changes and press “Move to Local Saves Only”.',
+        filters: true,
+        onAction: (ids) => {
+          const keys = (source: string): string[] =>
+            ids.filter((id) => id.startsWith(`${source}:`)).map((id) => id.slice(source.length + 1));
+          this.o.config?.store.release(keys('config'));
+          this.o.lore.release(keys('lore'));
+          this.say(`${ids.length} change${ids.length === 1 ? '' : 's'} restored to Review Changes. Not published.`);
+          this.render(true);
+        },
+      }),
+    );
+  }
+
   private changesPane(): void {
     const rows = this.o.config?.store.localChanges() ?? [];
+    const held = this.heldItems().length;
+    if (held)
+      this.body.append(btn(`${held} more in Local Saves Only ›`, () => this.openLocalSaves(), 'ac-btn ac-local-only'));
     this.body.append(
       el(
         'p',
@@ -1795,7 +1887,8 @@ export class AdminConsole {
           `${p.name} · ${new Date(p.savedAt).toLocaleDateString('en-GB')} · ${Object.keys(p.lore).length} lore edits`,
         ),
         btn('Load', () => {
-          lore.loadPreset(p.id);
+          if (this.o.config) this.o.config.store.preservingHeld(() => lore.loadPreset(p.id));
+          else lore.loadPreset(p.id);
           this.o.onChange();
           this.say(`Loaded "${p.name}" as temporary edits.`);
         }),
@@ -1829,7 +1922,7 @@ export class AdminConsole {
     count: number;
     problems: string[];
   } {
-    const temp = this.o.lore.tempEntries();
+    const temp = this.o.lore.publishableEntries();
     const defaults = new Map(this.o.catalogue().map((e) => [e.key, e.fallback]));
     const next = cleanLore({ entries: { ...current.entries, ...temp } });
     const list = el('div', 'ac-scroll');
@@ -1929,17 +2022,36 @@ export class AdminConsole {
         'Saving a lore text on the Lore Management page keeps it on this device only. Publishing sends the reviewed texts to GitHub for every player.',
       ),
     );
-    const list = el('div', 'ac-scroll');
-    for (const c of changes) list.append(this.changeRow(c.key, c.from, c.to));
-    this.body.append(list);
+    const head = el('div', 'ac-bar ac-review-head');
+    head.append(
+      el('strong', 'ac-grow', `Review Changes (${changes.length})`),
+      btn(`Local Saves Only (${this.heldItems().length})`, () => this.openLocalSaves(), 'ac-btn ac-local-only'),
+    );
+    this.body.append(
+      head,
+      changePicker({
+        items: changes.map((c) => this.loreItem(c)),
+        state: this.lorePick,
+        action: 'Move to Local Saves Only',
+        empty: 'No lore edits to publish.',
+        onAction: (ids) => {
+          this.o.lore.hold(ids.map((id) => id.slice('lore:'.length)));
+          this.say(`${ids.length} lore edit${ids.length === 1 ? '' : 's'} moved to Local Saves Only.`);
+          this.render(true);
+        },
+      }),
+    );
     const discard = btn(
       'Discard all unpublished lore edits',
       () => {
-        void gameConfirm('Throw away every lore edit saved on this device that is not published?', {
-          title: 'Discard lore edits',
-          confirmLabel: 'Discard',
-          danger: true,
-        }).then((ok) => {
+        void gameConfirm(
+          'Throw away every lore edit saved on this device that is not published, except those in Local Saves Only?',
+          {
+            title: 'Discard lore edits',
+            confirmLabel: 'Discard',
+            danger: true,
+          },
+        ).then((ok) => {
           if (!ok) return;
           this.o.lore.resetTemp();
           this.o.onChange();

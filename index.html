@@ -1388,6 +1388,13 @@
       .ac-diff .ac-change:has(.ac-goto) { grid-template-columns: 1fr auto auto auto auto; }
       .ac-change .ac-goto { padding: 3px 8px; font-size: 11px; min-height: 28px; }
       .ac-changes-btn { margin-left: auto; }
+      .ac-picker { display: flex; flex-direction: column; gap: 6px; }
+      .ac-pick-search { width: 100%; max-width: 420px; }
+      .ac-pick-bar { justify-content: space-between; }
+      .ac-picker .ac-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+      .ac-diff .ac-pickrow { grid-template-columns: auto 1fr auto auto auto; cursor: pointer; align-items: center; }
+      .ac-pickrow input { width: 18px; height: 18px; accent-color: #ff8a3d; }
+      .ac-local-only { border-color: #ffb347; color: #ffd8b0; }
       .fc-link { align-self: flex-start; margin: 0 6px 6px 0; text-align: left; }
       .ac-changelist { max-height: 60vh; }
       .ac-num { flex: 0 0 88px; width: 88px; }
@@ -1546,6 +1553,11 @@
         .ac-item { padding: 10px 0; }
         .ac-change, .ac-diff .ac-change { font-size: 13px; line-height: 1.4; }
         .ac-diff .ac-change { grid-template-columns: 1fr; gap: 2px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+        .ac-diff .ac-pickrow { grid-template-columns: auto 1fr; column-gap: 10px; }
+        .ac-pickrow > :not(input) { grid-column: 2; }
+        .ac-pickrow input { width: 24px; height: 24px; grid-row: 1 / span 3; }
+        .ac-pick-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .ac-bar.ac-pick-cats > .ac-chip { flex: 0 0 auto; }
         .ac-diff-arrow { display: none; }
         .ac-review { padding: 12px; gap: 10px; border-radius: 12px; }
         .ac-check { align-items: flex-start; font-size: 14px; }

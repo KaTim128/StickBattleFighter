@@ -7,8 +7,10 @@ import { SETTING_DEFAULTS, SETTINGS, type SettingDef, throwTuningWith } from '..
 import { validateThrowTuning } from '../data/objects/throw-damage';
 import { gameConfirm } from '../interface/game-dialog';
 import { infoButton } from '../interface/info-button';
+import { changePicker, newPickerState } from './change-picker';
 import { type ConfigPage, type ConfigPageId, pagesFor, splitItemLabel } from './config-pages';
 import { PAGE_HELP, STEP_HELP, settingHelp } from './help-text';
+import { configItem } from './local-saves';
 import { PublishGate, type TokenBox } from './publish-gate';
 
 /**
@@ -32,6 +34,10 @@ export interface ConfigManagerOptions {
   rerender(): void;
   /** Go to the Publishing Centre (the one place that publishes). */
   openPublishing(): void;
+  /** Go to the Local Saves Only list. */
+  openLocalSaves(): void;
+  /** How many changes are held in Local Saves Only, lore included. */
+  heldCount(): number;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string): HTMLElementTagNameMap[K] {
@@ -75,6 +81,7 @@ export class ConfigManager {
   private readonly draft = new Map<string, string>();
   private readonly search = new Map<string, string>();
   private pickedFighter = '';
+  private readonly reviewPick = newPickerState();
 
   constructor(private readonly o: ConfigManagerOptions) {
     this.gate = new PublishGate<GameConfig>({
@@ -86,7 +93,7 @@ export class ConfigManager {
       hasChanges: () => this.store.localChanges().length > 0,
       stateKey: () => this.localKey(),
       build: (current) => {
-        const next = normalizeConfig(mergeConfig(current, this.store.local()));
+        const next = normalizeConfig(mergeConfig(current, this.store.publishableLocal()));
         const rows = describeChanges(current, next);
         const scopes = [...new Set(rows.map((x) => x.scope.split(' · ')[0]!))].slice(0, 3).join(', ');
         return {
@@ -114,7 +121,7 @@ export class ConfigManager {
   }
 
   private localKey(): string {
-    return serializeConfig(this.store.local());
+    return serializeConfig(this.store.publishableLocal());
   }
 
   /** How many typed values are waiting for a Local Save (the admin console asks before it closes or leaves). */
@@ -176,7 +183,7 @@ export class ConfigManager {
       el(
         'p',
         'ac-line ac-status',
-        `Published config (every player): ${pub} change${pub === 1 ? '' : 's'} from the built-in game. Saved on this device: ${local} change${local === 1 ? '' : 's'} not published yet.`,
+        `Published to GitHub (every player): ${pub} change${pub === 1 ? '' : 's'} from the built-in game. In Review Changes: ${local} change${local === 1 ? '' : 's'} not published yet. In Local Saves Only (never published): ${this.o.heldCount()}.`,
       ),
       el(
         'p',
@@ -467,13 +474,29 @@ export class ConfigManager {
   private reviewContent(): HTMLElement {
     const rows = this.store.localChanges();
     const d = el('div', 'cm-content');
+    const head = el('div', 'ac-bar ac-review-head');
+    const held = btn(`Local Saves Only (${this.o.heldCount()})`, () => this.o.openLocalSaves(), 'ac-btn ac-local-only');
+    head.append(el('strong', 'ac-grow', `Review Changes (${rows.length})`), held);
     d.append(
+      head,
       el(
         'p',
         'ac-line ac-small',
-        `Every value this browser changes against the public config (what the game on the web has now): ${rows.length}.`,
+        'What can be published: every value this browser changes against the public config. Tick changes and move them to Local Saves Only to keep them on this device and out of publishing.',
       ),
-      this.diffList(rows, 'No local changes: this browser plays the public config.'),
+      changePicker({
+        items: rows.map(configItem),
+        state: this.reviewPick,
+        action: 'Move to Local Saves Only',
+        empty: 'Nothing to publish: there are no changes in this list.',
+        onAction: (ids) => {
+          this.store.hold(ids.map((id) => id.slice('config:'.length)));
+          this.o.say(
+            `${ids.length} change${ids.length === 1 ? '' : 's'} moved to Local Saves Only. Still used on this device; not published.`,
+          );
+          this.o.rerender();
+        },
+      }),
     );
     if (this.draft.size)
       d.append(
@@ -544,7 +567,7 @@ export class ConfigManager {
         'Discard all local changes',
         () => {
           void gameConfirm(
-            'Discard every local change? This browser goes back to the public config (the changes stay in the checkpoint list).',
+            'Discard every local change except those in Local Saves Only? The discarded changes stay in the checkpoint list.',
             { title: 'Discard all local changes', confirmLabel: 'Discard all', danger: true },
           ).then((ok) => {
             if (!ok) return;

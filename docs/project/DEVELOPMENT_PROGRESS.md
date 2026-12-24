@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: Local Saves Only (TD-397)
+
+- Review Changes (game config and lore) has tick boxes and "Move to Local Saves Only"; the held list has search, category buttons and "Restore to Review Changes". Held changes stay on the device and in its game, and are left out of publishing.
+- Kept through reload, "Discard all", checkpoint restore, loading a public version and presets. "Reset to public" on a fighter still removes that fighter's values, held ones included.
+- Pictures and sounds are not covered (separate drafts).
+- Tests: `tests/unit/config/local-only.test.ts`, `tests/e2e/admin-local-saves.spec.ts` (desktop, 667x375). Not checked: a live Publish to GitHub, real phones.
+
 ## Batch 24/12/2026: spear warrior nudge fixed and made editable (TD-396)
 
 - Bug: the poke nudge re-added its speed every step and launched the target (measured 15.7 m on a still dummy). Now tops up to the set speed only.

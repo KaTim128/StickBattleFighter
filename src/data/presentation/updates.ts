@@ -15,6 +15,12 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-local-saves-only',
+    date: '24/12/2026',
+    title: 'Admin: Local Saves Only',
+    items: ['Admins can keep chosen changes on their device and out of publishing, and restore them when ready.'],
+  },
+  {
     id: '2026-12-24-spear-warrior-nudge',
     date: '24/12/2026',
     title: 'Spear warriors nudge instead of launching',

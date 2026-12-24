@@ -1360,3 +1360,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [x] A nudge moves a still target under 1 m; ability and minion pages name the knockback and link to each other (`tribal-warriors.test.ts`, `spear-knockback.test.ts`).
 - [ ] Owner: is the short nudge the right strength?
+
+## Local Saves Only (TD-397)
+
+- [x] Held changes leave Review Changes and publishing, survive reload, search and filter, restore (`local-only.test.ts`, `admin-local-saves.spec.ts`).
+- [ ] Owner: one live Publish to GitHub with something held, then check it is not in the published file.

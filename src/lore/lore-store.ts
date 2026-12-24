@@ -36,6 +36,8 @@ export interface LoreChange {
 const TEMP_KEY = 'stickman-arena.lore-temp.v1';
 const PENDING_KEY = 'stickman-arena.pending-public-lore.v1';
 const PRESETS_KEY = 'stickman-arena.lore-presets.v1';
+/** Lore edits held in "Local Saves Only": their keys. The text stays among the temporary edits. */
+const HELD_KEY = 'stickman-arena.lore-local-only.v1';
 export const FIGHTER_OVERRIDES_KEY = 'stickman-arena.fighter-overrides.v1';
 
 /** Only well-formed entries survive: a bad key or a non-string is dropped, text is trimmed and bounded (empty is kept). */
@@ -123,9 +125,9 @@ export class LoreStore {
     this.write(TEMP_KEY, this.temp);
   }
 
-  /** Reset every temporary lore edit. */
+  /** Reset every temporary lore edit, except those in Local Saves Only. */
   resetTemp(): void {
-    this.temp = {};
+    this.temp = this.heldTemp();
     this.write(TEMP_KEY, this.temp);
   }
 
@@ -142,17 +144,60 @@ export class LoreStore {
   }
 
   replaceTemp(entries: LoreEntries): void {
-    this.temp = cleanEntries(entries);
+    this.temp = { ...cleanEntries(entries), ...this.heldTemp() };
     this.write(TEMP_KEY, this.temp);
   }
 
-  /** Every temporary edit against what it replaces (for review before publishing). */
-  changes(defaults: LoreEntries): LoreChange[] {
+  /** Every temporary edit against what it replaces. */
+  private allChanges(defaults: LoreEntries): LoreChange[] {
     const published = this.pending.get() ?? {};
     return Object.keys(this.temp)
       .filter((key) => published[key] !== this.temp[key]) // already published, waiting for the site to rebuild
       .sort()
       .map((key) => ({ key, from: this.baseText(key, defaults[key] ?? ''), to: this.temp[key]! }));
+  }
+
+  /** The review list: the edits that can be published (not held in Local Saves Only). */
+  changes(defaults: LoreEntries): LoreChange[] {
+    const held = this.heldKeys();
+    return this.allChanges(defaults).filter((c) => !held.has(c.key));
+  }
+
+  // ---- Local Saves Only
+
+  private heldKeys(): Set<string> {
+    const raw = this.read(HELD_KEY, []);
+    if (!Array.isArray(raw)) return new Set();
+    const held = new Set(raw.filter((k): k is string => typeof k === 'string' && Object.hasOwn(this.temp, k)));
+    if (held.size !== raw.length) this.write(HELD_KEY, [...held]);
+    return held;
+  }
+
+  private heldTemp(): Record<string, string> {
+    return Object.fromEntries([...this.heldKeys()].map((k) => [k, this.temp[k]!]));
+  }
+
+  heldChanges(defaults: LoreEntries): LoreChange[] {
+    const held = this.heldKeys();
+    return this.allChanges(defaults).filter((c) => held.has(c.key));
+  }
+
+  hold(keys: readonly string[]): void {
+    this.write(HELD_KEY, [...new Set([...this.heldKeys(), ...keys])]);
+  }
+
+  release(keys: readonly string[]): void {
+    const out = new Set(keys);
+    this.write(
+      HELD_KEY,
+      [...this.heldKeys()].filter((k) => !out.has(k)),
+    );
+  }
+
+  /** The temporary edits as they may be published: without anything held. */
+  publishableEntries(): LoreEntries {
+    const held = this.heldKeys();
+    return Object.fromEntries(Object.entries(this.temp).filter(([k]) => !held.has(k)));
   }
 
   // ---- presets (statistics, abilities and lore together)

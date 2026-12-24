@@ -8,3 +8,5 @@
 - `publish-gate.ts`: the one Public Save gate (review, confirm, PUBLISH, token) used for both the game config and the lore (TD-196). Layout for phones is in `index.html` (`.admin-console` media queries).
 
 - `config-pages.ts` (pure page model for Game Configuration), `help-text.ts` (plain-language notes) and `workspaces.ts` (sidebar workspaces) drive the paged console (TD-267). `config-manager.ts` now shows one page at a time and keeps unsaved typing in a draft across pages.
+
+- `local-saves.ts` (categories and search, pure) and `change-picker.ts` (tick-box list) drive Review Changes and Local Saves Only (TD-397).
