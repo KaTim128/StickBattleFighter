@@ -48,7 +48,7 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(30_000) });
   await expect(page.locator('.main-menu')).toBeHidden(); // straight into the fight
   // Owner 13/11/2026: renamed from Braxon (formerly Rampage Buffer); the player's name beside it.
-  await expect(page.locator('.th-left .th-name')).toHaveText('addmen1280 · Titan');
+  await expect(page.locator('.th-left .th-name')).toHaveText('Admin · Titan');
   await page.locator('.settings-button').click();
   await page.locator('.settings-leave').click();
   await expect(page.locator('.front-end [data-screen="title"]')).toBeVisible(); // Leave goes to the title screen

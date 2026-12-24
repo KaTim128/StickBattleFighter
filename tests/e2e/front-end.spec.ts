@@ -135,14 +135,12 @@ test('title → name → Game Modes → fighter select → tournament, with the 
     await expect(select.locator('.fe-ab-board')).toBeHidden();
     await expect(select.locator(`.fe-model[data-model="${id}"].ready`)).toBeVisible({ timeout: slow(30_000) });
   }
-  // Defaults (owner, 08/12/2026): a 16-fighter bracket; Spectate switches the difficulty to Expert.
-  await expect(select.locator('[data-size]')).toHaveAttribute('data-value', '16');
+  // The bracket is fixed at 16, so there is no fighters option (owner, 24/12/2026); Spectate switches the difficulty to Expert (08/12/2026).
+  await expect(select.locator('[data-size]')).toHaveCount(0);
   await expect(select.locator('[data-difficulty]')).toHaveAttribute('data-value', 'easy');
   await select.locator('[data-spectate]').click();
   await expect(select.locator('[data-difficulty]')).toHaveAttribute('data-value', 'expert');
   await select.locator('[data-spectate]').click();
-  await select.locator('[data-size]').click();
-  await page.locator('.ui-sheet .ui-card[data-id="4"]').click();
   await Promise.all([page.waitForURL(/mode=tournament/), select.locator('.fe-fight').click()]);
   const screen = page.locator('.tournament');
   await expect(screen).toBeVisible({ timeout: slow(60_000) });
@@ -185,8 +183,9 @@ test('Settings from the title, change the name there; Quit says goodbye; the adm
   await expect(page.locator('.nk-field')).toHaveText('toolongnam');
   await typeOnKeypad(page, 'addmen1280');
   await page.locator('.nk-confirm').click();
-  await expect(panel.locator('.settings-name-message')).toHaveText('Saved: addmen1280');
-  await expect(panel.locator('.settings-name-input')).toHaveText('addmen1280');
+  // The admin's sign-in name is never shown (owner, 24/12/2026).
+  await expect(panel.locator('.settings-name-message')).toHaveText('Saved: Admin');
+  await expect(panel.locator('.settings-name-input')).toHaveText('Admin');
   await panel.locator('.settings-close').click();
   // The admin name shows the Admin Console (the Admin Panel is gone from the title); its Game Configuration section holds the fighter tools.
   await expect(title.locator('[data-nav="admin"]')).toHaveCount(0);
