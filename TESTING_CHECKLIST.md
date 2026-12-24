@@ -1394,3 +1394,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Turning blue knocks back and burns a close enemy, not a far one (unit: `blue-inferno.test.ts`)
 - [ ] While blue, Flame Detonation and Fire Beam reach visibly a little wider
 - [ ] Human play-test: the burst and the lost speed feel right
+
+## AI against Geargrind (TD-402)
+- [ ] Charged cannon: a near AI breaks the charge, a far one gets behind cover (scene: `ai-vs-geargrind.test.ts`)
+- [ ] Pylons are destroyed by the AI and a locked laser is avoided (scene)
+- [ ] Human play-test on Normal, Hard and Expert, including 4v4

@@ -14,7 +14,7 @@ import type { Parry, PrisonTrack } from '../../abilities/ability-world';
 import { berserkOf } from '../../abilities/berserk';
 import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abilities/illusion';
 import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
-import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
+import { PYLON_LEAVE_S, type Pylon } from '../../abilities/pylon-world';
 import { renameRifts } from '../../abilities/rift-world';
 import { AI_LEAD_S, aimPoint, type BrainView, FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { shouldTargetGenerator, shouldTargetPylon } from '../../ai/generator-target';
@@ -152,7 +152,7 @@ import { decideByScore, type SideRecord } from '../../modes/tournament/match-sco
 import type { OnlineView } from '../../online/online-session';
 import { easeToward, type FightSnapshot, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
 import { firmHoldS, landingDip } from '../../physics/climbing';
-import { canStartJump, stepHop, stepVelocity } from '../../physics/movement';
+import { canStartJump, SPRINT, stepHop, stepVelocity } from '../../physics/movement';
 import { PARKOUR_MOVEMENT, stepJumpBuffer } from '../../physics/parkour-movement';
 import { PhysicsWorld } from '../../physics/physics-world';
 import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
@@ -3966,8 +3966,8 @@ export class FightArenaScene implements ArenaScene {
       });
     if (goForEngine) this.aiOnGenerator.add(f.name);
     else this.aiOnGenerator.delete(f.name);
-    // Laser Pylons: its foe's pylons fire across the whole arena, so one in reach is cut down before it does more harm (see shouldTargetPylon).
-    const pylon = sees ? this.abilities?.world.pylons.nearestStanding(p.name, f) : null;
+    // Laser Pylons: an enemy's pylons fire across the whole arena, so one in reach is cut down before it does more harm (see shouldTargetPylon).
+    const pylon = sees ? this.nearestEnemyPylon(f) : null;
     const goForPylon =
       !goForEngine &&
       pylon !== null &&
@@ -4053,6 +4053,7 @@ export class FightArenaScene implements ArenaScene {
             }
           : null,
       hazards: this.hazardsAgainst(f),
+      chargedShot: sees ? this.chargedShotAgainst(f) : null,
       foeCast: this.foeCastOf(p),
       open: (x, y) => this.physics?.isFree({ x, y }, f.def.body.footRadiusM) !== false,
       foeFiring: this.abilities?.world.streamFiring(p.name) ?? false,
@@ -4074,7 +4075,7 @@ export class FightArenaScene implements ArenaScene {
     // A wall between it and its foe (the next room): nothing it throws can land, so it stops attacking the wall and walks the route to the door instead.
     // (Its own standing Ground Wall between them is cover, not an obstacle to walk round.)
     const ownCover = this.abilities?.world.stone.pushableWall(f.name, f.x, f.y) != null;
-    const walled = sees && !ownCover && this.wallBetween(f, p);
+    const walled = sees && !goal && !ownCover && !out.holdCover && this.wallBetween(f, p);
     if (walled && f.aiRoute) {
       out.melee = false;
       out.heavy = false;
@@ -4150,7 +4151,7 @@ export class FightArenaScene implements ArenaScene {
     }
     // Furniture (B9): heading for an object overrides the walk; a carrying AI does not also attack.
     const propPlay = this.aiProps(f, p, sees, stepS, diff);
-    if (propPlay.approach && !f.aiUnstick) move = propPlay.approach;
+    if (propPlay.approach && !f.aiUnstick && !out.holdCover) move = propPlay.approach;
     if (propPlay.carrying && f.carrying) {
       f.sprinting = false;
       // The same rules as the player's hands-full step: rooted while heaving it up, slowed once it is overhead.
@@ -5373,6 +5374,19 @@ export class FightArenaScene implements ArenaScene {
       return c !== undefined && c.team !== f.team;
     };
     const out: Hazard[] = [];
+    // A pylon's laser once its line has stopped turning, and while it burns.
+    for (const py of world.pylons.pylons) {
+      if (!foe(py.casterId) || py.laser === 'idle' || (py.laser === 'aim' && !py.locked)) continue;
+      out.push({
+        kind: 'laser',
+        x: py.x,
+        y: py.y,
+        radiusM: py.spec.widthM / 2,
+        leftS: py.laser === 'aim' ? Math.max(0, py.spec.telegraphS - py.laserS) : 0,
+        toX: py.endX,
+        toY: py.endY,
+      });
+    }
     for (const t of world.telegraphs)
       if (foe(t.casterId))
         out.push({ kind: 'zone', x: t.x, y: t.y, radiusM: t.radiusM, leftS: Math.max(0, t.durationS - t.ageS) });
@@ -5402,6 +5416,93 @@ export class FightArenaScene implements ArenaScene {
         });
     }
     return out;
+  }
+
+  /** The nearest standing pylon of any enemy. */
+  private nearestEnemyPylon(f: FighterEntity): Pylon | null {
+    const pylons = this.abilities?.world.pylons;
+    if (!pylons || pylons.pylons.length === 0) return null;
+    let best: Pylon | null = null;
+    for (const o of this.fighters) {
+      if (o.team === f.team) continue;
+      const py = pylons.nearestStanding(o.name, f);
+      if (py && (!best || Math.hypot(py.x - f.x, py.y - f.y) < Math.hypot(best.x - f.x, best.y - f.y))) best = py;
+    }
+    return best;
+  }
+
+  /** Where each AI last found shelter from a charged shot, and when it looked. */
+  private readonly aiCover = new Map<string, { spot: { x: number; y: number } | null; atS: number }>();
+
+  /** The nearest enemy charging an aimed shot (Siege Protocol), with what `f` can do about it. */
+  private chargedShotAgainst(f: FighterEntity): BrainView['chargedShot'] {
+    const physics = this.physics;
+    if (!physics) return null;
+    let from: FighterEntity | null = null;
+    let leftS = 0;
+    let halfM = 0;
+    for (const o of this.fighters) {
+      if (o.team === f.team || o.combatant.isKo) continue;
+      const cast = o.caster?.cast;
+      const d = cast?.def.delivery;
+      if (cast?.phase !== 'windup' || d?.type !== 'projectile' || !d.chargeAim) continue;
+      if (from && Math.hypot(o.x - f.x, o.y - f.y) >= Math.hypot(from.x - f.x, from.y - f.y)) continue;
+      from = o;
+      leftS = Math.max(0, cast.def.castS - cast.t);
+      halfM = d.radiusM * 0.7;
+    }
+    if (!from) {
+      this.aiCover.delete(f.name);
+      return null;
+    }
+    const foe = from;
+    // Shielded: the whole width of the shot is stopped before it gets there.
+    const shielded = (at: { x: number; y: number }): boolean => {
+      const l = Math.hypot(at.x - foe.x, at.y - foe.y) || 1;
+      const nx = -(at.y - foe.y) / l;
+      const ny = (at.x - foe.x) / l;
+      return [-halfM, 0, halfM].every(
+        (k) =>
+          physics.castWorldRay(
+            { x: foe.x + nx * k, y: foe.y + ny * k },
+            { x: at.x + nx * k, y: at.y + ny * k },
+            true,
+            true,
+          ) !== null,
+      );
+    };
+    const covered = shielded(f);
+    let memo = this.aiCover.get(f.name);
+    if (!covered && (!memo || (memo.spot ? !shielded(memo.spot) : this.simTimeS - memo.atS > 0.25))) {
+      memo = { spot: this.findCover(f, shielded), atS: this.simTimeS };
+      this.aiCover.set(f.name, memo);
+    }
+    return {
+      x: foe.x,
+      y: foe.y,
+      leftS,
+      speedMps: f.def.movement.maxSpeedMps * SPRINT.speedFactor,
+      covered,
+      coverSpot: covered ? null : (memo?.spot ?? null),
+    };
+  }
+
+  /** The closest shielded spot that can be run to in a straight line, searching outward in rings. */
+  private findCover(
+    f: FighterEntity,
+    shielded: (at: { x: number; y: number }) => boolean,
+  ): { x: number; y: number } | null {
+    const physics = this.physics!;
+    for (const r of [0.8, 1.6, 2.5, 3.5, 4.5, 6]) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const at = { x: f.x + Math.cos(a) * r, y: f.y + Math.sin(a) * r };
+        if (!physics.isFree(at, f.def.body.footRadiusM)) continue;
+        if (physics.castWorldRay(f, at, true) !== null || !shielded(at)) continue;
+        return at;
+      }
+    }
+    return null;
   }
 
   /** Is this fighter pouring a beam, firing a stream or winding up an ability a hit breaks (so hitting it stops the ability)? */

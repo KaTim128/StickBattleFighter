@@ -61,6 +61,10 @@ describe('shouldTargetPylon (owner, 13/12/2026: the AI knows a Laser Pylon can b
     expect(shouldTargetPylon({ ...base, foeX: 1.5 })).toBe(false);
     expect(shouldTargetPylon({ ...base, foeX: 1.5, alreadyTargeting: true })).toBe(true);
   });
+  it('cuts down a pylon within a few steps even with the foe in its face, and heads for a far one when the foe is not', () => {
+    expect(shouldTargetPylon({ ...base, foeX: 1.5, pylonX: 2, pylonY: 1 })).toBe(true);
+    expect(shouldTargetPylon({ ...base, foeX: 4, pylonX: 12 })).toBe(true);
+  });
   it('a pylon much farther than the foe is left for later', () => {
     expect(shouldTargetPylon({ ...base, foeX: 2, foeY: 0, pylonX: 9, pylonY: 5 })).toBe(false);
   });

@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: AI counter-play against Geargrind (TD-402)
+- **Done:** AI breaks or hides from a charged cannon shot; dodges pylon lasers; destroys pylons (no longer stops short to cast at them). Protocol 124.
+- **Files:** `src/ai/counter-play.ts` (new), `fighter-brain.ts`, `generator-target.ts`, `fight-arena-scene.ts`, tests `ai-vs-geargrind`, `counter-play`, `generator-target`.
+- **Verified:** scene tests; browser run (training yard, Expert): both pylons destroyed, no page errors.
+- **Not checked:** 4v4, online match, real phone, human play-test.
+- **Next:** owner play-test; visual overhaul phases 1-7 still await the owner.
+
 ## Batch 24/12/2026: Blue Inferno burst (TD-401)
 
 - Burning knockback as he turns blue; ability damage +80%, area +10%, cooldowns 30% shorter; no speed or punch bonus. Protocol 123.

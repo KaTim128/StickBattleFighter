@@ -1,6 +1,7 @@
 import type { AbilitySlot, Delivery } from '../abilities/ability-def';
 import type { AbilityTactic, BrainDesign } from '../data/ai/brains';
 import type { Difficulty } from '../data/ai/difficulty';
+import { type ChargedShot, planAgainstCharge } from './counter-play';
 import { FoeReader } from './foe-reader';
 
 /**
@@ -51,7 +52,7 @@ export interface Vec2 {
 export const MELEE_FOCUSED_MAX_RANGE_M = 3.5;
 
 export interface Hazard {
-  readonly kind: 'zone' | 'fog' | 'mine' | 'beam' | 'shot';
+  readonly kind: 'zone' | 'fog' | 'mine' | 'beam' | 'shot' | 'laser';
   readonly x: number;
   readonly y: number;
   /** Its radius, or half its width for a beam or shot. */
@@ -62,6 +63,9 @@ export interface Hazard {
   readonly toX?: number;
   readonly toY?: number;
 }
+
+/** A pylon's laser this close to firing is dodged, not walked out of. */
+const LASER_DODGE_AT_S = 0.15;
 
 export interface BrainView {
   readonly timeS: number;
@@ -121,6 +125,8 @@ export interface BrainView {
   } | null;
   /** Hazards from the opponent's side (A: hazard sense). Absent = none known. */
   readonly hazards?: readonly Hazard[];
+  /** An enemy is charging an aimed shot (Siege Protocol). */
+  readonly chargedShot?: ChargedShot | null;
   /** The opponent is mid-cast: how far its ability reaches and whether it is its ultimate (cast awareness). */
   readonly foeCast?: {
     readonly reachM: number;
@@ -197,6 +203,8 @@ export interface BrainOutput {
   dodge: boolean;
   guard: boolean;
   ability: { slot: AbilitySlot; at: Vec2 } | null;
+  /** Staying behind something: the scene's walk round walls and errands to furniture do not pull it out. */
+  holdCover?: boolean;
 }
 
 const CLIMB_AFTER_M = 0.5;
@@ -446,7 +454,45 @@ export class FighterBrain implements AiController {
   /** One decision, then the hazard sense: a smart opponent never walks into what the other side has set going. */
   think(v: BrainView): BrainOutput {
     if (v.difficulty.readSkill > 0) this.reader.observe(v);
-    return this.avoidHazards(v, this.keepRoom(v, this.decide(v)));
+    return this.avoidHazards(v, this.counterCharge(v, this.keepRoom(v, this.decide(v))));
+  }
+
+  /** A charged shot is answered (see `planAgainstCharge`): reach him, hide, or dodge. From Normal up, after its reaction time. */
+  private counterCharge(v: BrainView, out: BrainOutput): BrainOutput {
+    const c = v.chargedShot;
+    if (!c || v.difficulty.punishSkill < 0.3) {
+      this.chargeSeenS = -1;
+      return out;
+    }
+    if (this.chargeSeenS < 0) this.chargeSeenS = v.timeS;
+    const s = v.self;
+    if (!s.canAct || v.timeS - this.chargeSeenS < this.personal(v).reactionS) return out;
+    const plan = planAgainstCharge(s, v.meleeReachM, c);
+    const dx = c.x - s.x;
+    const dy = c.y - s.y;
+    const dist = Math.hypot(dx, dy) || 1e-6;
+    out.jump = false;
+    out.guard = false;
+    out.sprint = true;
+    if (plan.kind === 'rush') {
+      const near = dist <= v.meleeReachM;
+      out.move = near ? { x: 0, y: 0 } : { x: dx / dist, y: dy / dist };
+      if (near && !s.busy) out.melee = true;
+      return out;
+    }
+    out.melee = false;
+    out.heavy = false;
+    out.ability = null;
+    if (plan.kind === 'sidestep') {
+      out.move = { x: -dy / dist, y: dx / dist };
+      out.dodge = plan.dodge;
+      return out;
+    }
+    out.holdCover = true;
+    const to = plan.kind === 'hide' ? { x: plan.x - s.x, y: plan.y - s.y } : { x: 0, y: 0 };
+    const far = Math.hypot(to.x, to.y);
+    out.move = far > 0.2 ? { x: to.x / far, y: to.y / far } : { x: 0, y: 0 };
+    return out;
   }
 
   /**
@@ -522,6 +568,7 @@ export class FighterBrain implements AiController {
   }
 
   private hazardSeenS = -1;
+  private chargeSeenS = -1;
   private hazardBlind = false;
   private nextCastReadS = 0;
 
@@ -544,6 +591,7 @@ export class FighterBrain implements AiController {
     let py = 0;
     let threatened = false;
     let urgent = false;
+    let dodgeNow = false;
     const inside = (x: number, y: number): { x: number; y: number; soon: boolean } | null => {
       let ax = 0;
       let ay = 0;
@@ -552,7 +600,11 @@ export class FighterBrain implements AiController {
       for (const h of hs) {
         let cx = h.x;
         let cy = h.y;
-        if ((h.kind === 'beam' || h.kind === 'shot') && h.toX !== undefined && h.toY !== undefined) {
+        if (
+          (h.kind === 'beam' || h.kind === 'shot' || h.kind === 'laser') &&
+          h.toX !== undefined &&
+          h.toY !== undefined
+        ) {
           const sx = h.toX - h.x;
           const sy = h.toY - h.y;
           const len2 = sx * sx + sy * sy || 1;
@@ -566,7 +618,9 @@ export class FighterBrain implements AiController {
         // A ring that is not about to burst is only worth leaving once it nears; what lingers or flies is always worth it.
         if (h.kind === 'zone' && h.leftS > 1.6) continue;
         hit = true;
-        if (h.leftS < 0.8 || h.kind === 'beam' || h.kind === 'shot') soon = true;
+        if (h.leftS < 0.8 || h.kind === 'beam' || h.kind === 'shot' || h.kind === 'laser') soon = true;
+        // About to fire with no time left to walk clear: dodge through it.
+        if (h.kind === 'laser' && h.leftS <= LASER_DODGE_AT_S) dodgeNow = true;
         const away = d < 1e-3 ? { x: 1, y: 0 } : { x: (x - cx) / d, y: (y - cy) / d };
         ax += away.x * (margin - d + 0.3);
         ay += away.y * (margin - d + 0.3);
@@ -607,6 +661,7 @@ export class FighterBrain implements AiController {
     out.move = { x: px / l, y: py / l };
     out.sprint = true;
     out.jump = false;
+    if (dodgeNow) out.dodge = true;
     if (urgent) {
       out.melee = false;
       out.heavy = false;
@@ -791,7 +846,8 @@ export class FighterBrain implements AiController {
     }
 
     // Chase onto furniture after a player standing on it.
-    const route = v.route;
+    // (The walking route leads to the foe, not to a machine it has gone for instead.)
+    const route = t.structure ? null : v.route;
     let chase = toward;
     if (route) {
       const rx = route.x - s.x;
@@ -873,7 +929,8 @@ export class FighterBrain implements AiController {
     }
 
     // ---------------------------------------------------------------- abilities
-    if (!s.busy && !t.down && !handToHand && now >= this.nextAbilityS) {
+    // A machine is walked up to and struck: casting at it from a few metres off roots the caster, and much of a kit cannot wear it down.
+    if (!s.busy && !t.down && !handToHand && !t.structure && now >= this.nextAbilityS) {
       const pick = this.pickAbility(v, dist, punishing);
       if (pick) {
         const lead = diff.predictLead * AI_LEAD_S;

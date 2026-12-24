@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-ai-vs-geargrind',
+    date: '24/12/2026',
+    title: 'Computer opponents counter Geargrind',
+    items: [
+      'While his cannon charges, they rush in to break it, or get behind cover if he is too far.',
+      'They go after his pylons, strike them up close and get off the laser line before it fires.',
+      'Easy opponents still do neither.',
+    ],
+  },
+  {
     id: '2026-12-24-blue-inferno-burst',
     date: '24/12/2026',
     title: 'Blue Inferno bursts into life',

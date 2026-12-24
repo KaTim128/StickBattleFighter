@@ -2907,7 +2907,15 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
-## TD-401: Buffs can widen abilities; Blue Inferno opens with a burst (24/12/2026) — ACCEPTED
+## TD-402: AI counter-play against particular threats (24/12/2026) — ACCEPTED
+
+**Context:** The owner asked that the computer know how to fight specific opponents: break Geargrind's Siege Protocol charge or hide from it, destroy nearby Laser Pylons, and take cover from far ones and break them once close.
+
+**Decision:** Threats are read from ability data, not fighter names. Any enemy charging an aimed shot (`chargeAim`) is answered by `planAgainstCharge` (`src/ai/counter-play.ts`): rush, hide (real physics rays for cover), or sidestep and dodge. A pylon's locked and lit laser is a `laser` hazard. A pylon within 3 m is struck even with the foe in the AI's face; up to 14 m it is gone for otherwise. Against any foe machine the AI walks up and strikes instead of casting. Normal and above.
+
+**Trade-offs:** The pylon laser passes through walls and furniture by design, so cover cannot block it; the AI steps off the line instead of hiding. Other fighters' special threats still use the general hazard and cast reading.
+
+ Buffs can widen abilities; Blue Inferno opens with a burst (24/12/2026) — ACCEPTED
 
 **Context:** The owner asked for a burning knockback when Inferno turns blue, +10% ability radius, +80% ability damage, 30% shorter cooldowns and no speed bonus. The panel also showed "Knife damage +87%": the melee boost under a knife label, while a published override had set only the ability boost to 80% and pinned the old description.
 
