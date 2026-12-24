@@ -230,7 +230,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a2: { role: 'zone', minM: 3, maxM: 10, weight: 1.2 },
       a3: { role: 'burst', minM: 2.5, maxM: 10, weight: 1.2 },
       a4: { role: 'gapClose', minM: 3, maxM: 10, weight: 1.3 },
-      ult: { role: 'burst', minM: 0, maxM: 8, weight: 1.4 },
+      ult: { role: 'buff', minM: 0, maxM: 10, weight: 1.4 },
     },
     combos: [['a2', 'a3']],
   },
@@ -593,6 +593,25 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a2', 'a4'],
     ],
   },
+  // Mimic: a frail old man who picks the animal for the range. The cat and the eagle close a distance, the crocodile and the bear punish a foe who is near.
+  'mimic-ai': {
+    style: 'Shapeshifter: keeps off while he is an old man and picks the animal that suits the range.',
+    preferredRangeM: [2, 6],
+    movement: 'circle',
+    meleeBias: 0.3,
+    heavyBias: 0.4,
+    defence: 'dodge',
+    retreatBelowHp: 0.3,
+    hitAndRunS: 1,
+    tactics: {
+      a1: { role: 'gapClose', minM: 3, maxM: 7, weight: 1.4 },
+      a2: { role: 'gapClose', minM: 2.5, maxM: 6.5, weight: 1.5 },
+      a3: { role: 'burst', minM: 0.8, maxM: 3.8, weight: 1.3 },
+      a4: { role: 'gapClose', minM: 3.5, maxM: 8, weight: 1.3 },
+      ult: { role: 'burst', minM: 0, maxM: 12, weight: 1.5 },
+    },
+    combos: [],
+  },
   // Dr. Pulse (puncture): a weakening specialist. He interrupts from range with Nerve Pin, puts Dead Arm on a foe that does not yet carry it, saves Nerve Lock
   // for a dash that can arrive and a foe not already locked, and stays on a locked foe; he comes in on a curve and dodges rather than trades.
   'puncture-ai': {
@@ -612,7 +631,8 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a2: { role: 'burst', minM: 0.6, maxM: 2.8, weight: 1.3, untaxedBoost: 2.5 },
       a3: { role: 'gapClose', minM: 1, maxM: 3.6, weight: 1.5, when: { targetLocked: false } },
       a4: { role: 'buff', minM: 0, maxM: 6, weight: 1.1 },
-      ult: { role: 'burst', minM: 0, maxM: 3.5, weight: 1.6 },
+      // Puncture Point: thrown only from where the lunge arrives, and not at a foe whose abilities are already locked.
+      ult: { role: 'burst', minM: 1, maxM: 4.4, weight: 1.8, when: { targetLocked: false } },
     },
     combos: [
       ['a1', 'a3'],
@@ -821,6 +841,7 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Nerve Lock: close in and seal the target's strikes.
   needleFan: { role: 'poke', minM: 1.5, maxM: 8, weight: 1.3 },
   arcaneRift: { role: 'burst', minM: 3, maxM: 9, weight: 1.3 },
+  bearMaul: { role: 'burst', minM: 0.5, maxM: 2.6, weight: 1.4 },
   risingCurrents: { role: 'control', minM: 2, maxM: 9, weight: 1.3 },
 };
 

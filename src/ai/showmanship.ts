@@ -34,5 +34,6 @@ export function showmanship(base: Difficulty, selfHpFrac: number, targetHpFrac: 
     comboSkill: d.comboSkill * (1 - 0.8 * k),
     punishSkill: d.punishSkill * (1 - 0.85 * k),
     defendSkill: d.defendSkill * (1 - 0.6 * k),
+    timingSkill: d.timingSkill * (1 - 0.6 * k),
   };
 }

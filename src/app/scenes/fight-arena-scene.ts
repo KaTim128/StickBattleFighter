@@ -12,13 +12,13 @@ import {
 } from '../../abilities/ability-def';
 import type { Parry, PrisonTrack } from '../../abilities/ability-world';
 import { berserkOf } from '../../abilities/berserk';
-import { finishAtS, grandFromSnap, grandSnap, revealAtS, standingFigures } from '../../abilities/grand-illusion';
 import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abilities/illusion';
 import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S, type Pylon } from '../../abilities/pylon-world';
 import { renameRifts } from '../../abilities/rift-world';
 import { AI_LEAD_S, aimPoint, type BrainView, FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { shouldTargetGenerator, shouldTargetPylon } from '../../ai/generator-target';
+import { timingOf } from '../../ai/move-timing';
 import { NavGrid } from '../../ai/nav-grid';
 import { PortalBrain } from '../../ai/portal-brain';
 import { decideProp, PROP_SEEK_M } from '../../ai/prop-plan';
@@ -152,7 +152,7 @@ import { type ParkourEvent, ParkourRun } from '../../modes/parkour/run';
 import { DEFAULT_HORDE_TUNING, type HordeTuning } from '../../modes/survival/waves';
 import { decideByScore, type SideRecord } from '../../modes/tournament/match-score';
 import type { OnlineView } from '../../online/online-session';
-import { easeToward, type FightSnapshot, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
+import { easeToward, type FighterSnap, type FightSnapshot, roundSnap, SNAP_DISTANCE_M } from '../../online/snapshot';
 import { firmHoldS, landingDip } from '../../physics/climbing';
 import { canStartJump, SPRINT, stepHop, stepVelocity } from '../../physics/movement';
 import { PARKOUR_MOVEMENT, stepJumpBuffer } from '../../physics/parkour-movement';
@@ -184,8 +184,8 @@ import {
 import { EFFECTS, type EffectDef } from '../../vfx/effects-library';
 import type { RiftCircle, SkyOrb } from '../../vfx/sorcerer-vfx';
 import type { ArenaScene, Viewport } from './arena-scene';
+import { BeastFrames } from './beast-frame';
 import { FighterEntity } from './fighter-entity';
-import { GrandIllusionImages } from './grand-illusion-images';
 import { IllusionImages } from './illusion-images';
 import { INVISIBLE_TELL_M } from './invisible';
 import { riftBody, riftCasterPose } from './rift-view';
@@ -193,6 +193,7 @@ import { exploitFactor, SceneAbilities } from './scene-abilities';
 import { type ClashBanner, type ClashHudState, SceneClash } from './scene-clash';
 import { SceneClimbing } from './scene-climbing';
 import { type HordeHudState, SceneHorde, SECOND_WIND, tuneZombie, ZOMBIE_CHARACTER } from './scene-horde';
+import { shedPersona, stepPersona, wearPersona } from './scene-persona';
 import { SceneSummons, SPIRIT_IN_S } from './scene-summons';
 import { SceneTeams, type TeamHudState } from './scene-teams';
 
@@ -290,6 +291,8 @@ export const ULT_HOLD_MAX_S = 8;
 const WALL_KICK_REACH_M = 0.4;
 const WALL_KICK_BAND_M = 0.6;
 /** Online: how fast the opponent works off a gap to the server's copy (per second; about half of it goes in 50 ms, one server tick). */
+/** How long a shape taken on from this screen's own presses is trusted against a snapshot that does not have it yet, seconds. */
+const FORM_TRUST_S = 0.5;
 const OPPONENT_CORRECT_RATE = 14;
 /** Starting an attack turns toward an opponent within this distance (soft lock, TD-016). */
 const SOFT_LOCK_M = 2.8;
@@ -413,9 +416,6 @@ function illusionSnaps(illusions: readonly Illusion[], seats: readonly FighterEn
   }));
 }
 const NO_FIGURES: readonly never[] = [];
-/** Grand Illusion's finishing blow: the real magician's wind-up, strike and settle. */
-const GRAND_FINISH = { windupS: 0.55, activeS: 0.12, recoveryS: 0.23 } as const;
-const FINISHER_SETTLE_S = 0.35;
 /** An illusion's image: its footprint, and the tallest furniture it jumps rather than goes round, metres. */
 const IMAGE_RADIUS_M = 0.3;
 const IMAGE_JUMP_M = 1.2;
@@ -1194,9 +1194,11 @@ export class FightArenaScene implements ArenaScene {
         stamina: f.combatant.stamina,
         meter: f.caster?.meter ?? 0,
         ...(f.caster && f.caster.sealedLeftS > 0 ? { nl: Math.round(f.caster.sealedLeftS * 100) / 100 } : {}),
+        ...(f.caster?.sealedAll ? { nu: 1 as const } : {}),
         ...(f.caster && f.caster.cooldownTax > 1 ? { da: f.caster.cooldownTax } : {}),
         cs: f.combatant.timers,
         ...(f.combatant.downFacing === 'down' ? { fd: 1 as const } : {}),
+        ...this.formSnap(f),
         ...(f.finisher === undefined ? {} : { fin: f.finisher ?? '' }),
         state: f.combatant.state,
       });
@@ -1208,17 +1210,6 @@ export class FightArenaScene implements ArenaScene {
       timeS: this.simTimeS,
       fighters: all.map(of),
       acked,
-      ...(this.abilities && this.abilities.world.grand.list.length > 0
-        ? {
-            gi: this.abilities.world.grand.list.map((g) =>
-              grandSnap(
-                g,
-                all.findIndex((f) => f.name === g.casterId),
-                all.findIndex((f) => f.name === g.targetId),
-              ),
-            ),
-          }
-        : {}),
       ...(this.abilities && this.abilities.world.illusions.length > 0
         ? { ill: illusionSnaps(this.abilities.world.illusions, all) }
         : {}),
@@ -1236,6 +1227,41 @@ export class FightArenaScene implements ArenaScene {
           }
         : {}),
     };
+  }
+
+  /** What a snapshot says of Mimic's shape: the animal he is, or how much of a stolen persona is left. */
+  private formSnap(f: FighterEntity): Partial<Pick<FighterSnap, 'bs' | 'pe'>> {
+    const bs = this.abilities?.world.beast.snap(f.name);
+    return {
+      ...(bs ? { bs } : {}),
+      ...(f.persona
+        ? { pe: [Math.round(f.persona.leftS * 100) / 100, Math.round(f.combatant.barrierHp)] as const }
+        : {}),
+    };
+  }
+
+  /**
+   * Online client: the server decides who is in which shape. A shape this screen has just taken on from its own presses is left alone for a moment, as the
+   * snapshot may be from before the server saw them.
+   */
+  private adoptForms(f: FighterEntity, snap: FighterSnap): void {
+    const abilities = this.abilities;
+    if (!abilities) return;
+    if (snap.pe) {
+      const ult = f.caster?.kit.ult;
+      if (!f.persona && ult) this.takePersona(f, ult);
+      if (f.persona) {
+        f.persona.leftS = snap.pe[0];
+        f.combatant.barrierHp = Math.min(snap.pe[1], f.combatant.barrierMaxHp);
+      }
+    } else if (f.persona && f.persona.ageS > FORM_TRUST_S) this.endPersona(f);
+    const beast = abilities.world.beast;
+    const mine = beast.of(f.name);
+    if (snap.bs) {
+      const id = snap.bs[0];
+      const def = Object.values(f.caster?.kit ?? {}).find((d): d is AbilityDef => (d as AbilityDef)?.id === id);
+      if (def) beast.adopt(f.name, def, snap.bs, abilities);
+    } else if (mine && mine.ageS > FORM_TRUST_S) beast.end(f.name, abilities);
   }
 
   /** Online server: the furniture as last sent, by index, and as it started (the arena is identical on every phone, so only changes are sent). */
@@ -1328,7 +1354,6 @@ export class FightArenaScene implements ArenaScene {
     this.onlineClient = true;
     if (this.abilities) {
       this.abilities.world.illusionsRemote = true;
-      this.abilities.world.grand.remote = true;
       this.abilities.world.rift.remote = true;
     }
     if (this.props) this.props.replica = true; // the server decides wrecks and explosions; this phone draws them when told
@@ -1360,9 +1385,10 @@ export class FightArenaScene implements ArenaScene {
     }
     mine.combatant.syncFromServer(view.me.hp, view.meStamina);
     this.adoptFinisher(mine, view.me.fin);
-    if (view.fresh) mine.caster?.syncWeakness(view.me.nl ?? 0, view.me.da ?? 1);
+    if (view.fresh) mine.caster?.syncWeakness(view.me.nl ?? 0, view.me.da ?? 1, view.me.nu === 1);
+    // Like stamina, his own shape is only taken once the server has his inputs.
+    if (view.fresh && view.meStamina !== null) this.adoptForms(mine, view.me);
     if (view.fresh) this.adoptIllusions(view);
-    if (view.fresh) this.adoptGrandIllusions(view);
     if (view.fresh && this.abilities) {
       const seats = this.seatFighters();
       this.abilities.world.rift.list = renameRifts(view.rifts, (n) => seats[Number(n)]?.name ?? '');
@@ -1393,8 +1419,9 @@ export class FightArenaScene implements ArenaScene {
           c.y = dy;
         }
         foe.combatant.syncFromServer(snap.hp, snap.stamina);
+        this.adoptForms(foe, snap);
         this.adoptFinisher(foe, snap.fin);
-        foe.caster?.syncWeakness(snap.nl ?? 0, snap.da ?? 1);
+        foe.caster?.syncWeakness(snap.nl ?? 0, snap.da ?? 1, snap.nu === 1);
         foe.combatant.downFacing = snap.fd ? 'down' : 'up';
         if (snap.cs) foe.combatant.syncTimers(...snap.cs, view.latencyS, sinceSnapS);
         if (snap.meter !== undefined) foe.caster?.syncMeter(snap.meter);
@@ -1411,32 +1438,6 @@ export class FightArenaScene implements ArenaScene {
           c.y = 0;
         }
       }
-    });
-  }
-
-  /** Online: take the server's Grand Illusions as they are; the casters' own kits supply the timings. */
-  private adoptGrandIllusions(view: OnlineView): void {
-    const world = this.abilities?.world;
-    if (!world) return;
-    const seats = this.seatFighters();
-    world.grand.list = view.grands.flatMap((s) => {
-      const { caster, target, state } = grandFromSnap(s);
-      const f = seats[caster];
-      const def = f?.caster?.def('ult');
-      if (!f || def?.delivery.type !== 'grandIllusion') return [];
-      return [
-        {
-          ...state,
-          casterId: f.name,
-          targetId: seats[target]?.name ?? '',
-          def,
-          d: def.delivery,
-          aimed: 0,
-          struck: 0,
-          revealed: false,
-          finished: false,
-        },
-      ];
     });
   }
 
@@ -2004,6 +2005,7 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.moveSource = (f) => this.steeringOf(f);
     this.abilities.releaseAimSource = (f, def) => this.aiBeamAim(f, def);
     this.abilities.summonSource = (f, spec) => this.summons.spawn(f, spec);
+    this.abilities.personaSource = (f, def) => this.takePersona(f, def);
     this.abilities.summonRoom = (f, spec) => this.summons.room(f, spec);
     this.abilities.teleportSource = (f, to) => this.teleportTo(f, to);
     this.abilities.imageSpotSource = (at) => this.imageSpot(at);
@@ -2198,8 +2200,8 @@ export class FightArenaScene implements ArenaScene {
 
   /** Every illusion image drawn this frame. */
   private imageFigures(): readonly { view: StickmanView; x: number; y: number }[] {
-    if (this.illusionImages.size === 0 && this.grandImages.size === 0) return NO_FIGURES;
-    return [...this.illusionImages.values(), ...this.grandImages.values()].flatMap((i) => i.standing);
+    if (this.illusionImages.size === 0) return NO_FIGURES;
+    return [...this.illusionImages.values()].flatMap((i) => i.standing);
   }
 
   /** Is this view one of an illusion's images? */
@@ -2222,6 +2224,7 @@ export class FightArenaScene implements ArenaScene {
 
   update(realStepS: number): void {
     if (!this.physics) return;
+    this.applyRefits();
     // Hit-stop: the whole fight freezes for a few frames on impact (PRS-3).
     if (this.hitstopS > 0) {
       this.hitstopS = Math.max(0, this.hitstopS - realStepS);
@@ -2242,6 +2245,7 @@ export class FightArenaScene implements ArenaScene {
         f.scriptedAttack.t += stepS;
         if (f.scriptedAttack.t >= attackDuration(f.scriptedAttack.timing)) f.scriptedAttack = null;
       }
+      if ((f.persona || f.unmorph) && stepPersona(f, stepS)) this.endPersona(f);
       const wasKo = f.combatant.isKo;
       const burned = f.combatant.update(stepS);
       // Curse of Decay ran out: the rot flakes away from the body with a dry crumble.
@@ -2561,7 +2565,10 @@ export class FightArenaScene implements ArenaScene {
     }
 
     // Buttons 2–5: abilities and the ultimate (a leaping ultimate is aimed first).
-    const pressedSlot = this.intents.consumeAbility();
+    // Pressed while still getting up: it waits a moment, unless it is one that works from the floor.
+    const waiting = this.intents.nextAbility;
+    const rising = c.state === 'gettingUp' && !(waiting && this.abilities?.startableWhileDown(f, waiting));
+    const pressedSlot = this.intents.bufferedAbility(stepS, rising);
     // A firm landing squat finishes first; a switched-off button (Vesper's bat form) is dropped before anything, aiming included, can start.
     const slot = f.landHoldS > 0 || (pressedSlot && f.caster?.disabled(pressedSlot)) ? null : pressedSlot;
     if (slot && f.caster?.def(slot).delivery.type === 'leap') this.ultimatePress(f, slot);
@@ -2914,8 +2921,9 @@ export class FightArenaScene implements ArenaScene {
     const c = f.combatant;
     f.aiPropCooldownS = Math.max(0, f.aiPropCooldownS - stepS);
     f.aiPropApproachS = Math.max(0, f.aiPropApproachS - stepS);
-    if (f.carrying && (f.carrying.broken || !c.canAct || c.bound || f.buff?.batForm)) this.dropCarried(f, 0); // hit, wrapped or turned into a bat: it falls
-    if (f.buff?.batForm) return { approach: null, carrying: false }; // a bat neither fetches nor throws furniture
+    if (f.carrying && (f.carrying.broken || !c.canAct || c.bound || f.buff?.batForm || f.buff?.beast))
+      this.dropCarried(f, 0); // hit, wrapped or turned into a bat: it falls
+    if (f.buff?.batForm || f.buff?.beast) return { approach: null, carrying: false }; // a bat neither fetches nor throws furniture
     if (f.carrying) {
       f.aiHeldS += stepS;
       if (!f.spinHold) props.carry(f.carrying, this.holdPoint(f));
@@ -3887,11 +3895,6 @@ export class FightArenaScene implements ArenaScene {
    * computer-controlled fighter has picked.
    */
   private seenAt(viewer: FighterEntity, target: FighterEntity): readonly { x: number; y: number }[] {
-    const grand = this.abilities?.world.grand.of(target.name);
-    if (grand && target.riftVeiled) {
-      const figures = standingFigures(grand, grand.d);
-      if (figures.length > 0) return figures;
-    }
     const ill = this.abilities?.world.illusionOf(target.name);
     if (!ill || !this.fooledBy(ill, viewer)) return [target];
     if (!this.humanControlled(viewer)) {
@@ -3980,6 +3983,7 @@ export class FightArenaScene implements ArenaScene {
           ready: caster.check(slot, ctx) === null && (slot === 'ult' || c.stamina >= caster.def(slot).staminaCost),
           delivery: caster.def(slot).delivery.type,
           channel: isChannelled(caster.def(slot)),
+          timing: timingOf(caster.def(slot), isChannelled(caster.def(slot))),
           strike: strikeOf(caster.def(slot)),
           switchesWeapon: (() => {
             const d = caster.def(slot).delivery;
@@ -4108,6 +4112,7 @@ export class FightArenaScene implements ArenaScene {
       hazards: this.hazardsAgainst(f),
       chargedShot: sees ? this.chargedShotAgainst(f) : null,
       foeCast: this.foeCastOf(p),
+      otherFoes: this.otherFoesOf(f, p),
       open: (x, y) => this.physics?.isFree({ x, y }, f.def.body.footRadiusM) !== false,
       foeFiring: this.abilities?.world.streamFiring(p.name) ?? false,
       foeChannel: this.foeChannelling(p),
@@ -4321,6 +4326,57 @@ export class FightArenaScene implements ArenaScene {
     this.characterSound(incoming, 'jump', 0.7);
     this.tags++;
   }
+
+  /** Stolen Persona: copy the nearest enemy fighter (never a minion). The one copied is not touched. */
+  private takePersona(f: FighterEntity, def: AbilityDef): void {
+    const d = def.delivery;
+    if (d.type !== 'persona') return;
+    const foes = this.fighters.filter((o) => o.team !== f.team && !o.summon && !o.combatant.isKo);
+    const gap = (o: FighterEntity) => Math.hypot(o.x - f.x, o.y - f.y);
+    const foe = foes.sort((a, b) => gap(a) - gap(b))[0];
+    if (!foe) return;
+    wearPersona(f, foe.def, d);
+    this.refit(f);
+  }
+
+  private endPersona(f: FighterEntity): void {
+    // What the copy set going leaves with it: casts, holds, shots, fields, buffs and minions.
+    this.summons.clearOwnedBy(f);
+    if (this.abilities) {
+      this.abilities.world.clearOf(f.name, this.abilities);
+      this.abilities.buff(f.name, null);
+    }
+    f.driveVelocity = null;
+    f.abilityLift = 0;
+    shedPersona(f);
+    this.refit(f);
+  }
+
+  /**
+   * A fighter that changed shape (Stolen Persona) gets a body and a drawing to match. The change is asked for in the middle of a step, while that step still
+   * holds the old body, so it is made between steps.
+   */
+  private refit(f: FighterEntity): void {
+    this.toRefit.add(f);
+  }
+
+  private applyRefits(): void {
+    if (!this.physics || !this.view) return;
+    for (const f of this.toRefit) {
+      if (!f.body) continue;
+      const at = { x: f.x, y: f.y };
+      this.physics.removeBody(f.body);
+      f.body = this.physics.addCharacterBody({
+        position: at,
+        radiusM: f.def.body.footRadiusM,
+        massKg: f.def.body.massKg,
+      });
+      f.redraw(this.view.actors);
+    }
+    this.toRefit.clear();
+  }
+
+  private readonly toRefit = new Set<FighterEntity>();
 
   /** Magix's rabbit goes off: everyone of the other side within its radius is hurt and flung from it; the owner is not. */
   /** A pouncing minion's tackle or bite: a real hit credited to its summoner (a dodge avoids it). */
@@ -4969,7 +5025,8 @@ export class FightArenaScene implements ArenaScene {
           s.damage *
             markFactor *
             (this.match && !this.teams ? this.overtimeFactor() : 1) *
-            (attacker.buff?.outgoingDamageFactor ?? 1) +
+            (attacker.buff?.outgoingDamageFactor ?? 1) *
+            (attacker.persona?.damageFactor ?? 1) +
           (s.damage > 0 ? (attacker.buff?.outgoingDamageBonus ?? 0) : 0),
         // Curse of Decay weakens everything the cursed fighter deals (owner, 12/11/2026).
         attackerPower: finalPower(attacker.def, attacker.combatant.status),
@@ -5500,6 +5557,16 @@ export class FightArenaScene implements ArenaScene {
     return null;
   }
 
+  /** Every other enemy on its feet: in a team fight any of them can break a wind-up. */
+  private otherFoesOf(f: FighterEntity, target: FighterEntity): { x: number; y: number; attacking: boolean }[] {
+    const out: { x: number; y: number; attacking: boolean }[] = [];
+    for (const o of this.fighters) {
+      if (o === target || o.team === f.team || o.combatant.isKo || !o.combatant.canAct || this.isFrozen(o)) continue;
+      out.push({ x: o.x, y: o.y, attacking: o.combo.attack !== null });
+    }
+    return out;
+  }
+
   /** Is this fighter pouring a beam, firing a stream or winding up an ability a hit breaks (so hitting it stops the ability)? */
   private foeChannelling(p: FighterEntity): boolean {
     if (p.combatant.isKo) return false;
@@ -5623,16 +5690,6 @@ export class FightArenaScene implements ArenaScene {
       const v = body.linvel();
       body.setLinvel({ x: v.x + dir.x * a.lungeMps, y: v.y + dir.y * a.lungeMps }, true);
     }
-
-    // A blow that reaches one of Grand Illusion's waiting magicians dispels it.
-    if (
-      this.abilities?.world.grand.dispel(
-        attacker.name,
-        (x, y) => blowTouches(capsule, a, x, y, attacker.def.body.footRadiusM),
-        this.abilities,
-      )
-    )
-      reachedFighter = true;
 
     // An enemy's blow dispels any false image it touches, and stuns the striker (TD-381).
     for (const ill of this.abilities?.world.illusions ?? []) {
@@ -7119,7 +7176,8 @@ export class FightArenaScene implements ArenaScene {
       }),
       barriers: this.fighters.flatMap((f) => {
         const c = f.combatant;
-        if (c.barrierHp <= 0) return [];
+        // A stolen persona's shield is not drawn: a bubble would give away which of the two is the copy (owner brief: no illusion effects).
+        if (c.barrierHp <= 0 || f.persona) return [];
         const look = f.caster
           ? ABILITY_SLOTS.map((sl) => f.caster!.def(sl)).find((d) => d.delivery.type === 'barrier')?.look
           : undefined;
@@ -7142,6 +7200,12 @@ export class FightArenaScene implements ArenaScene {
         const c = this.fighterByName(p.casterId);
         return c ? [{ x: c.x, y: c.y, k: p.leftS / p.totalS, palette: p.def.look?.palette ?? null }] : [];
       }),
+      // Puncture Point: a nerve pulse runs through whoever has every ability locked.
+      disrupted: this.fighters.flatMap((f) =>
+        f.caster?.sealedAll && !f.combatant.isKo
+          ? [{ x: f.x, y: f.y, h: f.hop.heightM, leftS: f.caster.sealedLeftS }]
+          : [],
+      ),
       marks: world.marks.flatMap((m) => {
         const t = this.fighterByName(m.targetId);
         return t ? [{ x: t.x, y: t.y, phase: m.phase, ageS: m.ageS }] : [];
@@ -7858,24 +7922,15 @@ export class FightArenaScene implements ArenaScene {
       : preparing && preparing.phase === 'windup' && isRiftCast(preparing.def.id)
         ? f.caster!.phaseProgress
         : 0;
-    const finishing = this.abilities?.world.grand.of(f.name);
-    if (finishing && finishing.t >= revealAtS(finishing.d)) {
-      const { d } = finishing;
-      const k = (finishing.t - revealAtS(d)) / (finishAtS(d) - revealAtS(d) + FINISHER_SETTLE_S);
-      pose = strikePose(pose, CLIPS['magix.grand-finale'] as StrikeClip, Math.min(1, k), GRAND_FINISH);
-    }
     f.view.riftRipple = rifter && c.state === 'dodging' ? Math.sin(c.dodgeProgress * Math.PI) : 0;
+    f.view.beast = this.beastFrames.of(f, this.abilities?.world.beast.of(f.name) ?? null, frameDtS);
     f.view.draw(pose, facing, drawnHeight + riftLift, f.tilt, flash, flashColour, dodge);
     this.drawIllusion(f, { pose, heightM: drawnHeight }, frameDtS);
-    this.drawGrandIllusion(f, frameDtS);
     const fooling = this.foolingPlayer(f);
     // Disappearing Act (owner, 15/12/2026): what this screen shows of a vanished fighter depends on who is looking (see below). Nothing that
     // shows where he is (dust, trails, footsteps, the tag and bars over him) is drawn for a viewer who must not see him.
     // Nor anything that would pick out the real one of four: no dust, limb effects, tag or bars.
-    const grand = this.abilities?.world.grand.of(f.name);
-    const grandHidden = grand != null && grand.t < revealAtS(grand.d);
-    const unseen =
-      grandHidden || inRift?.hidden === true || this.vanishedFromViewer(f) || this.foolingPlayer(f) !== null;
+    const unseen = inRift?.hidden === true || this.vanishedFromViewer(f) || this.foolingPlayer(f) !== null;
     if (!unseen) this.limbEffects(f, x, y);
     const stepDust = f.def.effects.aura ? EFFECTS[f.def.effects.aura]?.stepDust : undefined;
     for (let n = f.animator.takeFootfalls(); n > 0; n--) {
@@ -7919,7 +7974,6 @@ export class FightArenaScene implements ArenaScene {
       f.view.root.alpha = gone ? 0 : Math.min(f.view.root.alpha, fooling ? 1 : FOUND_ALPHA);
     }
     if (inRift?.hidden) f.view.root.alpha = 0;
-    if (grandHidden) f.view.root.alpha = 0;
     if (f.summon?.spear && (f.summon.ageS ?? 0) < SPIRIT_IN_S)
       f.view.root.alpha = Math.min(f.view.root.alpha, (f.summon.ageS ?? 0) / SPIRIT_IN_S);
     else if (inRift && inRift.alpha < 1) f.view.root.alpha = Math.min(f.view.root.alpha, inRift.alpha);
@@ -7934,7 +7988,7 @@ export class FightArenaScene implements ArenaScene {
             (c.paralysedLeftS > 0
               ? `PARALYSED ${c.paralysedLeftS.toFixed(1)}s`
               : (f.caster?.sealedLeftS ?? 0) > 0
-                ? `NERVE LOCK ${f.caster!.sealedLeftS.toFixed(1)}s`
+                ? `${f.caster!.sealedAll ? 'ALL LOCKED' : 'NERVE LOCK'} ${f.caster!.sealedLeftS.toFixed(1)}s`
                 : sealed
                   ? `LOCKED ${sealed.leftS.toFixed(1)}s`
                   : c.lockedOut
@@ -7952,7 +8006,6 @@ export class FightArenaScene implements ArenaScene {
       !c.isKo &&
         !fooling &&
         !inRift?.hidden &&
-        !grandHidden &&
         (inRift?.alpha ?? 1) >= 1 &&
         f.vanishAlpha > 0.5 &&
         this.squad.length === 0,
@@ -7968,22 +8021,6 @@ export class FightArenaScene implements ArenaScene {
     if (f.buff?.invisible !== true || f.combatant.isKo) return false;
     if (this.match?.spectate) return true;
     return this.onlineClient && f !== this.playerFighter;
-  }
-
-  /** The false magicians of `f`'s Grand Illusion, while it runs. */
-  private drawGrandIllusion(f: FighterEntity, frameDtS: number): void {
-    if (!this.view) return;
-    const grand = this.abilities?.world.grand.of(f.name);
-    let images = this.grandImages.get(f.name);
-    if (!grand) {
-      images?.clear();
-      return;
-    }
-    if (!images) {
-      images = new GrandIllusionImages(this.view.actors, this.overlay!, (px, py) => iso(px, py));
-      this.grandImages.set(f.name, images);
-    }
-    images.draw(grand, grand.d, f, frameDtS);
   }
 
   /** The images of `f`'s illusion: drawn alike for those it fools, faintly for its own side and spectators, and faded out when it ends. */
@@ -8036,8 +8073,8 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** The false images drawn for each caster. */
-  private readonly grandImages = new Map<string, GrandIllusionImages>();
   private readonly illusionImages = new Map<string, IllusionImages>();
+  private readonly beastFrames = new BeastFrames();
 
   /** A spectator's only sign of a vanished fighter: a small ring on the floor under him. */
   private drawVanishRing(f: FighterEntity, at: { x: number; y: number }, on: boolean): void {
@@ -8349,7 +8386,6 @@ export class FightArenaScene implements ArenaScene {
     this.occlusion = null;
     this.vfx = null; // destroyed with the arena view
     this.illusionImages.clear();
-    this.grandImages.clear();
     this.fireLight = null; // destroyed with the arena view
     this.debrisView?.destroy();
     this.debrisView = null;

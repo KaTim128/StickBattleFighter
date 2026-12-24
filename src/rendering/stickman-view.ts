@@ -4,6 +4,7 @@ import type { BoneLengths, Point, Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
+import { type BeastDrawing, drawBeast } from './beast-view';
 import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
 import { drawBodyNet } from './body-net';
 import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
@@ -13,6 +14,8 @@ import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-prop
 import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
+import type { Shape } from './person-shapes';
+import { drawPerson } from './person-view';
 import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
 import { drawSaya, type SayaFrame, sayaFrame } from './saya';
 import {
@@ -107,6 +110,10 @@ const KATANA_DRAW_S = 0.1;
 const KATANA_SHEATHE_S = 0.5;
 /** How far the hand pulls the sword out along the scabbard before swinging it clear, metres. */
 const KATANA_PULL_M = 0.45;
+/** How much further Mimic's back is bent than the pose it is given, radians; and how long his stick is when swung, metres. */
+const ELDER_LEAN_RAD = 0.3;
+const CANE_SWING_M = 0.85;
+
 /** Inkmaster's brush: held across the body, the bristles up and forward (counter-clockwise on screen). */
 const BRUSH_TILT_RAD = (-52 * Math.PI) / 180;
 
@@ -140,6 +147,7 @@ const MIRRORED = [
   'jar',
   'grenade',
   'batForm',
+  'beast',
   'floorM',
   'blobShadow',
   'wingSpread',
@@ -298,6 +306,19 @@ export class StickmanView {
   grenade = 0;
   /** 1 while Vesper is a bat (Umbral Flight, or the bat dodge). */
   batForm = 0;
+  /** Mimic reshaped, or reshaping: this body is drawn in place of the stickman (null otherwise). */
+  beast: {
+    readonly person: {
+      readonly shape: Shape;
+      readonly heading: number;
+      readonly colour: number;
+      readonly alpha: number;
+    } | null;
+    readonly animal: BeastDrawing | null;
+    readonly shadow: number;
+  } | null = null;
+  private readonly beastLayer = new Graphics();
+  private readonly animalLayer = new Graphics();
   /** Riftwalker: a portal forming round his lead wrist (0..1), and the ripple of space he leaves as he dodges. */
   riftCharge = 0;
   riftRipple = 0;
@@ -400,7 +421,7 @@ export class StickmanView {
     );
     const scaled = new Container();
     scaled.scale.set(size);
-    scaled.addChild(this.shadow, this.trail, this.figure);
+    scaled.addChild(this.shadow, this.trail, this.figure, this.beastLayer, this.animalLayer);
     this.root.addChild(scaled);
     this.scaled = scaled;
     this.baseSize = size;
@@ -545,10 +566,19 @@ export class StickmanView {
     dodge: DodgeLook = {},
   ): void {
     this.liftM = heightM;
-    const solved =
+    const bent = this.premium?.bent === true;
+    const posed = bent ? { ...pose, lean: pose.lean - ELDER_LEAN_RAD } : pose;
+    let solved =
       this.turn > 0
-        ? turnSkeleton(solveSkeleton(pose, this.bones), this.bones, this.turn, this.shoulderSpread)
-        : solveSkeleton(pose, this.bones);
+        ? turnSkeleton(solveSkeleton(posed, this.bones), this.bones, this.turn, this.shoulderSpread)
+        : solveSkeleton(posed, this.bones);
+    // An old neck: the head is carried forward and low, off the line of the back.
+    if (bent)
+      solved = {
+        ...solved,
+        neck: { x: solved.neck.x + 0.05, y: solved.neck.y + 0.02 },
+        head: { x: solved.head.x + 0.12, y: solved.head.y + 0.07 },
+      };
     // A katana is always held in both hands: the rear hand follows the lead hand onto the hilt.
     const s =
       this.held === 'katana'
@@ -602,6 +632,20 @@ export class StickmanView {
         .stroke({ color: colour, width: strong ? 0.07 : 0.055, alpha: (strong ? 0.95 : 0.8) * shrink });
     }
 
+    this.beastLayer.clear();
+    this.shadow.scale.set(this.beast?.shadow ?? 1);
+    this.animalLayer.clear();
+    this.figure.visible = !this.beast;
+    if (this.beast) {
+      this.trail.clear();
+      const { person, animal } = this.beast;
+      const off = -heightM / this.size;
+      this.beastLayer.y = off;
+      if (person) drawPerson(this.beastLayer, person.shape, person.heading, person.colour, flash, person.alpha);
+      this.animalLayer.y = off;
+      if (animal) drawBeast(this.animalLayer, animal, flash);
+      return;
+    }
     // The pose itself falls on the floor (2.5D): fainter the higher the figure is.
     const { shadow: shadowLevel, lighting } = graphicsDetail();
     if (!blob && shadowLevel !== 'low')
@@ -1738,6 +1782,38 @@ export class StickmanView {
    * it rises with his hand (never hanging) and follows his arm in staff strikes. The premium staff
    * is drawn by `cursedStaff`: a thick knotted bone shaft crowned by a skull in purple flame.
    */
+  /** Mimic's walking stick: planted on the floor under his hand, and swung along the arm when he strikes with it. */
+  private drawCane(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const [, elbow, hand] = s.armFront;
+    const floorY = Math.max(s.legFront[2].y, s.legBack[2].y);
+    const k = Math.min(1, Math.max(0, this.heldSwing));
+    const fl = Math.hypot(hand.x - elbow.x, hand.y - elbow.y) || 1;
+    let ux = 0.1 * (1 - k) + ((hand.x - elbow.x) / fl) * k;
+    let uy = 1 - k + ((hand.y - elbow.y) / fl) * k;
+    const ul = Math.hypot(ux, uy) || 1;
+    ux /= ul;
+    uy /= ul;
+    const rest = Math.min(1.15, Math.max(0.4, (floorY - hand.y) / Math.max(0.5, uy)));
+    const length = rest * (1 - k) + CANE_SWING_M * k;
+    const tip = { x: hand.x + ux * length, y: hand.y + uy * length };
+    const top = { x: hand.x - ux * 0.07, y: hand.y - uy * 0.07 };
+    for (const [width, colour] of [
+      [0.052 + o, 0x140c06],
+      [0.052, 0x8a5a2e],
+    ] as const) {
+      g.moveTo(tip.x, tip.y).lineTo(top.x, top.y);
+      // The crook handle curls back over the hand.
+      g.quadraticCurveTo(top.x - ux * 0.12, top.y - uy * 0.12, top.x - uy * 0.11, top.y + ux * 0.11 - 0.02).stroke({
+        width,
+        color: colour,
+        cap: 'round',
+        join: 'round',
+      });
+    }
+    g.circle(tip.x, tip.y, 0.032).fill(0x2a2a2a);
+    this.premium?.nearFist(g, this.fire, s);
+  }
+
   private drawStaff(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const D = StickmanView.DEATH;
     const [, elbow, hand] = s.armBack;
@@ -2897,6 +2973,10 @@ export class StickmanView {
     if (this.held === 'sickle') {
       this.drawChainSickle(g, hand, ux, uy, o);
       if (this.chainWrap > 0.01) this.drawChainWrap(g, s, hand, o);
+      return;
+    }
+    if (this.held === 'cane') {
+      this.drawCane(g, s, o);
       return;
     }
     if (this.held === 'staff') {

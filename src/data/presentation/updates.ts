@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-mimic-puncture-point',
+    date: '24/12/2026',
+    title: 'New fighter: Mimic, and smarter opponents',
+    items: [
+      'Mimic is an old man with a cane who becomes a gorilla, panther, crocodile or eagle. Each form opens with its own attack, then you fight as the animal for a while. A bear is there to swap in.',
+      'His ultimate, Stolen Persona, turns him into a copy of his opponent, with their moves and a shield.',
+      "Dr. Pulse's new ultimate, Puncture Point, is a syringe lunge that locks every ability and the ultimate of whoever it hits.",
+      "Magix's Grand Illusion now sends a crowd of copies walking and running at you. Hitting a copy staggers you for a moment.",
+      'Computer fighters pick their moment: they save slow abilities and ultimates, such as the Bison summon, for when you cannot stop them.',
+    ],
+  },
+  {
     id: '2026-12-24-sorcerer',
     date: '24/12/2026',
     title: 'New fighter: the Sorcerer',

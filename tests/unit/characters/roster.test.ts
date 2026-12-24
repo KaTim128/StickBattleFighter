@@ -24,6 +24,7 @@ describe('roster', () => {
       'kahrok',
       'kenshiro',
       'magix',
+      'mimic',
       'necro',
       'prismor',
       'psion',
@@ -65,6 +66,7 @@ describe('roster', () => {
       'kahrok',
       'kenshiro',
       'magix',
+      'mimic',
       'necro',
       'prismor',
       'psion',
@@ -82,7 +84,7 @@ describe('roster', () => {
     ])
       expect(ids).toContain(id);
     expect(ids).not.toContain('base-stickman'); // the shared template is not a fighter
-    expect(ids.slice(0, 28).sort()).toEqual([
+    expect(ids.slice(0, 29).sort()).toEqual([
       'aerion',
       'aquaris',
       'bohemeth',
@@ -97,6 +99,7 @@ describe('roster', () => {
       'kahrok',
       'kenshiro',
       'magix',
+      'mimic',
       'necro',
       'prismor',
       'psion',

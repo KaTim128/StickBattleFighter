@@ -134,6 +134,13 @@ import magixCharacter from '../data/characters/magix/character.json';
 import magixEffects from '../data/characters/magix/effects.json';
 import magixMoveset from '../data/characters/magix/moveset.json';
 import magixStats from '../data/characters/magix/stats.json';
+import mimicAi from '../data/characters/mimic/ai.json';
+import mimicAnimation from '../data/characters/mimic/animation-profile.json';
+import mimicAudio from '../data/characters/mimic/audio.json';
+import mimicCharacter from '../data/characters/mimic/character.json';
+import mimicEffects from '../data/characters/mimic/effects.json';
+import mimicMoveset from '../data/characters/mimic/moveset.json';
+import mimicStats from '../data/characters/mimic/stats.json';
 import necroAi from '../data/characters/necro/ai.json';
 import necroAnimation from '../data/characters/necro/animation-profile.json';
 import necroAudio from '../data/characters/necro/audio.json';
@@ -331,6 +338,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaCharacter,
     punctureCharacter,
     sorcererCharacter,
+    mimicCharacter,
     kahrokCharacter,
     tribeCharacter,
     tribeOchreCharacter,
@@ -383,6 +391,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaAnimation,
     punctureAnimation,
     sorcererAnimation,
+    mimicAnimation,
     kahrokAnimation,
     tribeAnimation,
     aquarisAnimation,
@@ -424,6 +433,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaMoveset,
     punctureMoveset,
     sorcererMoveset,
+    mimicMoveset,
     kahrokMoveset,
     tribeMoveset,
     aquarisMoveset,
@@ -471,6 +481,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaStats,
     punctureStats,
     sorcererStats,
+    mimicStats,
     kahrokStats,
     tribeStats,
     aquarisStats,
@@ -519,6 +530,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaEffects,
     punctureEffects,
     sorcererEffects,
+    mimicEffects,
     kahrokEffects,
     tribeEffects,
     tribeOchreEffects,
@@ -567,6 +579,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaAudio,
     punctureAudio,
     sorcererAudio,
+    mimicAudio,
     kahrokAudio,
     aquarisAudio,
     necroAudio,
@@ -607,6 +620,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaAi,
     punctureAi,
     sorcererAi,
+    mimicAi,
     kahrokAi,
     tribeAi,
     aquarisAi,

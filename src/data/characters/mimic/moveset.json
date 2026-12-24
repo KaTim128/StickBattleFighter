@@ -1,0 +1,113 @@
+{
+  "id": "mimic-moveset",
+  "starters": {
+    "tap": "mimic-cane-tap",
+    "air-tap": "mimic-heel",
+    "heavy": "mimic-cane-chop"
+  },
+  "moves": [
+    {
+      "id": "mimic-cane-tap",
+      "displayName": "Stick rap",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.11,
+      "activeS": 0.06,
+      "recoveryS": 0.26,
+      "cancelAt": 0.55,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.4
+      },
+      "damage": 22,
+      "strength": 220,
+      "knockbackMps": 1.2,
+      "lungeMps": 0.6,
+      "moveFactor": 0.3,
+      "impact": "knuckle-light",
+      "shake": 0.08,
+      "zoomPunch": 0.015,
+      "requires": ["canPunch"],
+      "next": {
+        "tap": "mimic-cane-rap"
+      }
+    },
+    {
+      "id": "mimic-cane-rap",
+      "displayName": "Second rap",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.11,
+      "activeS": 0.06,
+      "recoveryS": 0.34,
+      "cancelAt": 0.55,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.4
+      },
+      "damage": 25,
+      "strength": 220,
+      "knockbackMps": 2,
+      "lungeMps": 0.6,
+      "moveFactor": 0.3,
+      "impact": "knuckle-light",
+      "shake": 0.08,
+      "zoomPunch": 0.015,
+      "requires": ["canPunch", "canUseCombos"]
+    },
+    {
+      "id": "mimic-cane-chop",
+      "displayName": "Stick chop",
+      "animationState": "HeavyAttack",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.46,
+      "activeS": 0.08,
+      "recoveryS": 0.5,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.15,
+        "radiusM": 0.55
+      },
+      "damage": 36,
+      "strength": 650,
+      "knockbackMps": 6,
+      "lungeMps": 0.6,
+      "moveFactor": 0.3,
+      "impact": "knuckle-heavy",
+      "shake": 0.2,
+      "zoomPunch": 0.015,
+      "requires": ["canPunch", "canUseCombos"]
+    },
+    {
+      "id": "mimic-heel",
+      "displayName": "Dropping heel",
+      "animationState": "DownwardAerialKick",
+      "category": "kick",
+      "heavy": true,
+      "aerial": true,
+      "startupS": 0.14,
+      "activeS": 0.14,
+      "recoveryS": 0.36,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 0.85,
+        "radiusM": 0.5
+      },
+      "damage": 14,
+      "strength": 500,
+      "knockbackMps": 3,
+      "lungeMps": 0,
+      "moveFactor": 0.3,
+      "impact": "kick",
+      "shake": 0.2,
+      "zoomPunch": 0.015,
+      "requires": ["canUseAerialKicks"]
+    }
+  ]
+}

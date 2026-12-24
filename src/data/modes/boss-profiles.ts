@@ -110,6 +110,12 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
     rules: { healthMultiplier: 0.8, cooldownMultiplier: 0.82 },
     traits: { agility: 1.1, stunTaken: 1.4 },
   },
+  mimic: {
+    strength: 'Old hand at every shape: his forms return sooner',
+    weakness: 'Frail: less health and longer stuns when caught as himself',
+    rules: { healthMultiplier: 0.85, cooldownMultiplier: 0.85 },
+    traits: { agility: 1.05, stunTaken: 1.3 },
+  },
   magix: {
     strength: 'Tricks on tap: nimble, with shorter cooldowns',
     weakness: 'A conjurer, not a brawler: less health and longer stuns',

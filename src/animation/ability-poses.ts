@@ -443,23 +443,24 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.35,
   },
-  criticalPoint: {
-    // He sinks right down under the opponent's guard, almost sitting on the back leg, the fingers drawn back at the hip, then rises into one exact upward thrust.
+  puncturePoint: {
+    // A focused stance: upright and still, the syringe drawn back beside his head and the free hand held out to mark the point, then a long lunge with the
+    // needle arm straight out at the height of the opponent's chest.
     windup: {
-      lean: deg(-22),
-      head: deg(-6),
-      armFront: limb(30, 80),
-      armBack: limb(24, 120),
-      legFront: limb(46, -86),
-      legBack: limb(-34, -104),
+      lean: deg(2),
+      head: deg(10),
+      armFront: limb(150, 120),
+      armBack: limb(84, 12),
+      legFront: limb(24, -30),
+      legBack: limb(-22, -40),
     },
     release: {
-      lean: deg(-12),
+      lean: deg(-30),
       head: deg(14),
-      armFront: limb(142, 1),
-      armBack: limb(-34, 74),
-      legFront: limb(30, -26),
-      legBack: limb(-18, -48),
+      armFront: limb(120, 2),
+      armBack: limb(-42, 40),
+      legFront: limb(62, -52),
+      legBack: limb(-44, -20),
     },
     settle: 0.5,
   },

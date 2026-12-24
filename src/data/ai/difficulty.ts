@@ -50,6 +50,11 @@ export interface Difficulty {
   readonly hazardSense: number;
   /** Cast awareness (0..1): how often it reads the opponent's wind-up and gives ground, or interrupts an ultimate under way. */
   readonly castAwareness: number;
+  /**
+   * Timing (0..1): how carefully it weighs an ability's wind-up against how soon a foe could reach it (`src/ai/move-timing.ts`). 0 = it casts whenever
+   * it can; 1 = it waits for a safe opening, makes room for its big moves and uses a knocked-down foe to set up.
+   */
+  readonly timingSkill: number;
   /** The least chance it wants of an ultimate connecting before it fires it (0 = whenever it is ready). */
   readonly ultPatience: number;
   /** It fires its ultimate only at a moment (an opening, a hurt foe, or when it is behind), never just because the foe is there. */
@@ -90,6 +95,7 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     adapts: false,
     hazardSense: 0.0,
     castAwareness: 0.0,
+    timingSkill: 0,
     ultPatience: 0.0,
     ultNeedsMoment: false,
     moveSkill: 0.1,
@@ -116,6 +122,7 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     adapts: false,
     hazardSense: 0.35,
     castAwareness: 0.25,
+    timingSkill: 0.3,
     ultPatience: 0.3,
     ultNeedsMoment: false,
     moveSkill: 0.4,
@@ -142,6 +149,7 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     adapts: true,
     hazardSense: 0.75,
     castAwareness: 0.6,
+    timingSkill: 0.7,
     ultPatience: 0.5,
     ultNeedsMoment: true,
     moveSkill: 0.7,
@@ -168,6 +176,7 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     adapts: true,
     hazardSense: 0.97,
     castAwareness: 0.9,
+    timingSkill: 1,
     ultPatience: 0.7,
     ultNeedsMoment: true,
     moveSkill: 1,

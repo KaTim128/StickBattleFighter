@@ -29,11 +29,28 @@ const SAFE_STRIKE = CLIPS['safe.strike'] as StrikeClip;
 
 export class FighterEntity {
   readonly combatant: Combatant;
-  readonly combo: MoveController;
-  readonly animator: StickmanAnimator;
-  readonly idleStyle: ReturnType<typeof idleStyleFor>;
+  combo!: MoveController;
+  animator!: StickmanAnimator;
+  idleStyle!: ReturnType<typeof idleStyleFor>;
   /** Abilities and the ultimate meter (null for fighters without a kit, e.g. the training dummy). */
-  readonly caster: AbilityCaster | null;
+  caster: AbilityCaster | null = null;
+  /** Who it is now: itself, or whoever Stolen Persona has copied. */
+  def: FighterDef;
+  /**
+   * Stolen Persona under way: itself put by (its caster keeps its meter and cooldowns), how long is left, and how much damage the copy deals. `morphS` is how far
+   * the reshaping has run (drawn); once `leftS` is gone it reshapes back over `morphS` again.
+   */
+  persona: {
+    readonly own: FighterDef;
+    readonly ownCaster: AbilityCaster | null;
+    readonly durationS: number;
+    readonly morphS: number;
+    readonly damageFactor: number;
+    leftS: number;
+    ageS: number;
+  } | null = null;
+  /** Reshaping back to itself after Stolen Persona: the copy it is leaving and how long that has run. */
+  unmorph: { readonly from: FighterDef; readonly morphS: number; ageS: number } | null = null;
   /** The world its body is in, while attached. */
   private physics: PhysicsWorld | null = null;
   /** Velocity forced by a dash or leap this step, or null. */
@@ -318,16 +335,34 @@ export class FighterEntity {
 
   constructor(
     readonly name: string,
-    readonly def: FighterDef,
+    def: FighterDef,
     readonly spawn: { readonly x: number; readonly y: number },
     readonly showStamina: boolean,
   ) {
+    this.def = def;
     this.combatant = new Combatant(def.stats);
-    this.combo = new MoveController(def.moves, def.starters, seededRandom(name.length * 7919 + 17));
+    this.wear(def);
+  }
+
+  /** Take on a fighter's moves, stance and abilities (its own at the start; a copy under Stolen Persona). Health and body stay its own. */
+  wear(def: FighterDef): void {
+    this.def = def;
+    this.combo = new MoveController(def.moves, def.starters, seededRandom(this.name.length * 7919 + 17));
     const idle = def.animation.clips.Idle[0];
     this.idleStyle = idleStyleFor(idle?.kind === 'procedural' ? idle.id : undefined);
     this.animator = new StickmanAnimator(def.bones, this.idleStyle);
     this.caster = def.abilities ? new AbilityCaster(def.abilities) : null;
+  }
+
+  /** Draw it afresh after `wear` (the old drawing is removed). */
+  redraw(actors: YSortLayer): void {
+    if (this.view) {
+      actors.remove(this.view.root);
+      this.view.root.destroy({ children: true });
+    }
+    this.view = this.createView();
+    this.view.setGrowth(this.growth);
+    actors.add(this.view.root, 0);
   }
 
   /** The clip the Animation Profile assigns to a state (varied looks pick by `variant`). */

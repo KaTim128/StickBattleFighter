@@ -128,6 +128,7 @@ export type IdleStyle =
   | 'pyro'
   | 'psychic'
   | 'sorcerer'
+  | 'elder'
   | 'mechanic'
   | 'sonic'
   | 'temporal'
@@ -163,6 +164,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.pyro') return 'pyro';
   if (clipId === 'proc.idle.psychic') return 'psychic';
   if (clipId === 'proc.idle.sorcerer') return 'sorcerer';
+  if (clipId === 'proc.idle.elder') return 'elder';
   if (clipId === 'proc.idle.mechanic') return 'mechanic';
   if (clipId === 'proc.idle.sonic') return 'sonic';
   if (clipId === 'proc.idle.temporal') return 'temporal';
@@ -765,6 +767,20 @@ function sorcererIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
+/** MIMIC as himself (owner brief 24/12/2026): weight on bent knees, the near hand out on his stick, a slow, slightly unsteady breath. */
+function elderIdle(timeS: number, bones: BoneLengths): Pose {
+  const breath = Math.sin(timeS * TAU * 0.22);
+  const tremble = Math.sin(timeS * TAU * 1.7) * Math.sin(timeS * TAU * 0.13);
+  return {
+    lean: deg(-6 + breath * 1.2),
+    head: deg(8 + breath),
+    armFront: { root: deg(36 + tremble), bend: deg(34) },
+    armBack: { root: deg(-20 + breath * 2), bend: deg(30) },
+    legFront: legIk(0.17, 0.79 - breath * 0.006, bones.thigh, bones.shin),
+    legBack: legIk(-0.12, 0.79 - breath * 0.006, bones.thigh, bones.shin),
+  };
+}
+
 function acupunctureIdle(timeS: number, bones: BoneLengths): Pose {
   const s = ACUPUNCTURE_STANCE;
   const breath = Math.sin(timeS * TAU * 0.35);
@@ -1032,6 +1048,7 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'cheer') return cheerIdle(timeS, bones);
   if (style === 'acupuncture') return acupunctureIdle(timeS, bones);
   if (style === 'sorcerer') return sorcererIdle(timeS, bones);
+  if (style === 'elder') return elderIdle(timeS, bones);
   if (style === 'hunter') return hunterIdle(timeS, bones);
   if (style === 'tide') return tideIdle(timeS, bones);
   if (style === 'rift') return riftIdle(timeS, bones);

@@ -1,6 +1,5 @@
 import type { ImpactId } from '../data/combat/impacts';
 import type { BerserkTier } from './berserk';
-import type { GrandTiming } from './grand-illusion';
 
 /**
  * Ability data (REQ-ABL-1..6, TD-032). Every fighter's three abilities and
@@ -81,7 +80,7 @@ export interface AbilityPayload {
   /** Needle paralysis: each hit adds this much to the time the target is paralysed. */
   readonly paralyseS?: number;
   /** Nerve Lock: every regular ability of the target is locked for this long (never the ultimate). A hit while it runs does not restart it. */
-  readonly lockAll?: { readonly durationS: number };
+  readonly lockAll?: { readonly durationS: number; readonly ultimate?: boolean };
   /** Dead Arm: the target's new ability cooldowns are this many times longer for the rest of the match. It does not stack. */
   readonly cooldownTax?: { readonly factor: number };
   /** Slows the target's movement by `speedFactor` and its ability use (wind-ups and cooldowns) for `durationS` (Chronos's Afterimage). */
@@ -1369,6 +1368,8 @@ export interface BuffDelivery {
    * that gets through ends it; otherwise it lasts exactly the buff's `durationS` (nothing refreshes or extends it).
    */
   readonly batForm?: { readonly sizeFactor: number };
+  /** One of Mimic's animal forms: the ability buttons are off while it lasts, and no furniture is handled. */
+  readonly beast?: BeastKind;
   /**
    * Vomit Spill (Gutrot, owner 10/12/2026): while the buff lasts, every blow an enemy lands on the caster makes him spit acid back at that enemy, in a
    * cone `rangeM` long and `coneRad` wide (the `payload`: direct damage, weakness, acid chip damage). The spit shows for `spitS`, and he spits no more
@@ -1727,22 +1728,6 @@ export interface LuckyHatDelivery {
   };
 }
 
-/**
- * Grand Illusion (Magix's ultimate, owner 24/12/2026): `strikes` false magicians ring the opponent and each lunges in turn with `jab`, then they vanish in
- * smoke and the real caster steps out for the finishing blow (the ability's own payload). The timing fields are read by `src/abilities/grand-illusion.ts`.
- */
-export interface GrandIllusionDelivery extends GrandTiming {
-  readonly type: 'grandIllusion';
-  /** The activation finds an opponent this far away, metres. */
-  readonly rangeM: number;
-  /** A lunge lands on whoever is within this of where it was aimed, metres. */
-  readonly strikeRadiusM: number;
-  readonly jab: AbilityPayload;
-  /** The finishing blow reaches this far in front of him, with this much room either side, metres. */
-  readonly finishReachM: number;
-  readonly finishRadiusM: number;
-}
-
 /** What a running buff does (the buff delivery without its summons). */
 export type BuffEffect = Omit<BuffDelivery, 'type' | 'summon' | 'shockwave' | 'launchers'>;
 
@@ -1921,7 +1906,72 @@ export interface TideDelivery {
   readonly finish: AbilityPayload;
 }
 
+/** The five animals Mimic turns into (owner brief 24/12/2026). */
+export type BeastKind = 'gorilla' | 'panther' | 'crocodile' | 'eagle' | 'bear';
+
+/**
+ * Mimic's animal transformations: the button reshapes him into the animal and it does its signature attack at once; the form lasts `durationS` from the press
+ * (the attack included), during which the player only moves and uses taps and heavies, then he reshapes back. One health pool throughout. The ability's payload
+ * is the main blow (a smash, the pounce, the bite, the dive, the maul).
+ */
+export interface ShiftDelivery {
+  readonly type: 'shift';
+  readonly beast: BeastKind;
+  readonly durationS: number;
+  /** Reshaping in, and back out. */
+  readonly morphS: number;
+  readonly revertS: number;
+  /** The animal's own pace, blows and dodge for the rest of the form. */
+  readonly speedFactor: number;
+  readonly tapDamage: number;
+  readonly heavyDamage: number;
+  readonly dodgeFactor: number;
+  /** The warning before the attack starts to travel (crouch, rear up). */
+  readonly windupS: number;
+  /** Longest travel, its speed, and how high it goes (a leap's arc, the eagle's climb; 0 = along the floor). */
+  readonly rangeM: number;
+  readonly speedMps: number;
+  readonly peakM: number;
+  /** How near the animal must be for its blow to connect (for the gorilla, the first ground ring). */
+  readonly radiusM: number;
+  /** Gorilla: ground smashes after landing, their spacing, and the last one's strength and size. */
+  readonly smashes?: {
+    readonly count: number;
+    readonly everyS: number;
+    readonly finalFactor: number;
+    readonly finalRadiusM: number;
+    readonly finalKnockbackMps: number;
+  };
+  /** Panther and crocodile: the grip after a hit, and the damage it does each tick. */
+  readonly grip?: {
+    readonly holdS: number;
+    readonly tickS: number;
+    readonly tickDamage: number;
+  };
+  /** Eagle: how long a light fighter is carried up. */
+  readonly carryS?: number;
+  /** Who can be taken off the floor: at most this body weight (kg). Heavier ones are bitten or struck where they stand. */
+  readonly liftMaxKg: number;
+  /** Standing again after the attack (a miss leaves the animal open for this long). */
+  readonly recoverS: number;
+}
+
+/**
+ * Stolen Persona (Mimic's ultimate): he reshapes into a copy of his opponent, with its look, moves and regular abilities (never its ultimate, health, cooldowns or
+ * status), deals `damageFactor` of the copied damage and wears a shield worth `shieldFraction` of his own maximum health. Ends after `durationS` or when he is
+ * knocked down. The opponent is untouched.
+ */
+export interface PersonaDelivery {
+  readonly type: 'persona';
+  readonly durationS: number;
+  readonly morphS: number;
+  readonly damageFactor: number;
+  readonly shieldFraction: number;
+}
+
 export type Delivery =
+  | ShiftDelivery
+  | PersonaDelivery
   | ShadowStepDelivery
   | SurfDelivery
   | PillarsDelivery
@@ -1934,7 +1984,6 @@ export type Delivery =
   | CataclysmDelivery
   | CardsDelivery
   | LuckyHatDelivery
-  | GrandIllusionDelivery
   | SerpentDelivery
   | BullDelivery
   | VortexDelivery

@@ -4,6 +4,9 @@ Created in Phase 0 (17/11/2026) as an **inspection and plan only**: no audio was
 
 Fighter combat audio and Hide and Seek ambience are kept in separate sections. Nothing in the ambience section may be used for an attack, ability, combo or impact.
 
+## Mimic and Puncture Point (24/12/2026)
+Synthesised recipes in `src/audio/sound-board.ts`: `mimic-shift-*` (one per animal), attack sounds for ape, cat, croc, eagle and bear, `mimic-persona`, `mimic-persona-take`, finisher `fin-manyfaces`. Puncture Point uses `point-charge`, `critical-thrust` and `critical-hit`.
+
 ## Sorcerer (24/12/2026)
 Synthesised recipes in `src/data/audio/move-sounds.ts`: `sorc-gather`, and a release and hit pair each for `sorc-bolt`, `sorc-orb`, `sorc-cata`, `sorc-volley`, `sorc-rift`, `sorc-star`; finisher `fin-starfall` in `sound-board.ts`.
 

@@ -33,6 +33,7 @@ export const FINISHER_STYLES = [
   'stampede', // 26 Kahrok: the ground shakes and dust rolls in, a bison's shape thunders over the loser, then the dust settles
   'doorway', // 27 Riftwalker: a portal opens under the loser, rings of cyan light climb them and they are drawn down and away
   'starfall', // 28 Sorcerer: a circle of symbols opens underfoot, motes of light stream down onto the loser, who brightens and breaks up into stars
+  'manyfaces', // 29 Mimic: the loser is wrenched through shapes not their own, then crumples small and is gone
 ] as const;
 
 export type FinisherStyle = (typeof FINISHER_STYLES)[number];
@@ -97,6 +98,7 @@ export const FINISHERS: Record<string, FinisherSetting> = {
   aquaris: entry(24),
   puncture: entry(25),
   sorcerer: entry(28),
+  mimic: entry(29),
   kahrok: entry(26),
   riftwalker: entry(27),
 };

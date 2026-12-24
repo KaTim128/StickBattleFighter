@@ -1,0 +1,13 @@
+{
+  "id": "mimic-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.elder",
+    "FightingStance": "proc.idle.elder",
+    "Turn": "proc.idle.elder",
+    "Jab": "mimic.cane-tap",
+    "HeavyAttack": "mimic.cane-chop",
+    "HeavyPunch": "mimic.cane-chop",
+    "DownwardAerialKick": "mimic.heel"
+  }
+}

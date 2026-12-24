@@ -33,7 +33,7 @@ describe('online: illusions and weakenings reach the snapshot', () => {
     run(0.1);
     scene.abilities!.tryCast(me, 'ult');
     run(1.5);
-    expect(last!.gi).toHaveLength(1);
+    expect(last!.ill).toHaveLength(1);
     sim.dispose();
   }, 60_000);
 });

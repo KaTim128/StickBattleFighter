@@ -173,29 +173,55 @@ const adrenalinePoint: AbilityDef = {
   look: CLINIC_LOOK,
 };
 
-/** His ultimate (owner, 23/12/2026). The id is the one it had as Critical Point, so its poses, sounds and effects stay with it. */
-const illusionSurgery: AbilityDef = {
-  id: 'criticalPoint',
-  name: 'Illusion Surgery',
-  label: 'ILLUSION',
+/** His ultimate (owner, 24/12/2026): one precise injection that shuts the target's abilities and ultimate off for a while. */
+const puncturePoint: AbilityDef = {
+  id: 'puncturePoint',
+  name: 'Puncture Point',
+  label: 'POINT',
   description:
-    'Fills the arena with {delivery.count} false images of him for {delivery.durationS|secs}. They stand, wander, run and charge straight through people, and get out of the way of beams, but never hurt anyone. An enemy who strikes one is stunned for {delivery.stunS|secs} and another takes its place. Strike the real one and he fades from your sight, out of reach, until it ends. Press again to trade places with a fake.',
+    'Takes aim with a specialised syringe, then lunges up to {delivery.distanceM|metres} and injects a pressure point in the upper body: {payload.damage} damage, and for {payload.lockAll.durationS|secs} the target cannot use any ability or their ultimate. Tap attacks, heavy attacks and movement still work. It can be dodged, and a miss does nothing and leaves him open for {delivery.whiffS|secs}.',
   icon: 'critical-point',
   slot: 'ult',
   staminaCost: 0,
-  cooldownS: 1,
-  castS: 0.1,
-  recoveryS: 0.15,
-  aimRangeM: 14,
-  moveFactor: 1,
+  cooldownS: 20,
+  castS: 0.5,
+  recoveryS: 0.35,
+  aimRangeM: 5,
+  moveFactor: 0.2,
   interruptible: true,
-  payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
-  delivery: { type: 'illusion', count: 10, durationS: 8, stunS: 1, swapCdS: 0.6 },
+  payload: {
+    damage: 150,
+    knockbackMps: 3,
+    heavy: false,
+    strength: 400,
+    impact: 'knuckle-heavy',
+    precise: true,
+    lockAll: { durationS: 12, ultimate: true },
+  },
+  delivery: {
+    type: 'dash',
+    distanceM: 4.8,
+    speedMps: 19,
+    hitRadiusM: 0,
+    arcRad: 0.35,
+    whiffS: 1,
+    finishSlash: { reachM: 0.95, radiusM: 0.4 },
+  },
+  castItem: 'syringe',
   vfx: 'critical-point',
   sfx: { cast: 'point-charge', release: 'critical-thrust', impact: 'critical-hit' },
   look: {
     ...CLINIC_LOOK,
-    impact: { flashM: 0.7, sparks: 12, motes: 8, ringM: 1.4, smoke: 0, groundFire: false, smokeColour: 0x3a6a62 },
+    impact: {
+      flashM: 0.6,
+      sparks: 10,
+      motes: 8,
+      ringM: 1.1,
+      smoke: 0,
+      groundFire: false,
+      smokeColour: 0x3a6a62,
+      shake: 0.2,
+    },
   },
 };
 
@@ -256,6 +282,6 @@ export const PUNCTURE_KIT: AbilityKit = {
   a3: nerveLock,
   a4: adrenalinePoint,
   a5: needleFan,
-  ult: illusionSurgery,
-  charge: chargeFor('criticalPoint'),
+  ult: puncturePoint,
+  charge: chargeFor('puncturePoint'),
 };

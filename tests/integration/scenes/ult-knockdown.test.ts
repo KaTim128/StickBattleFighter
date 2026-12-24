@@ -69,7 +69,7 @@ describe('an ultimate against a fighter who is down', { timeout: 120_000 }, () =
       for (const gap of [1.2, 3, 5]) {
         const t = await setup(id, gap);
         const spec = t.me.caster?.def('ult').delivery.type;
-        if (!spec || ['buff', 'summon', 'illusion', 'timeStop'].includes(spec)) break;
+        if (!spec || ['buff', 'summon', 'illusion', 'timeStop', 'persona'].includes(spec)) break;
         outcome = `${displayName} ${spec}`;
         t.floor();
         const floored = t.foe.combatant.hp;

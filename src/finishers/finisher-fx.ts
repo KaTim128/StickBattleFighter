@@ -594,6 +594,23 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
     };
   },
 
+  // 29 Mimic: the body is pulled tall, squashed wide and drawn thin, as if trying on shapes, then folds up into nothing.
+  manyfaces: (i, n) => {
+    const writhe = span(i.k, 0.05, 0.6);
+    const gone = ease(span(i.k, 0.62, 0.92));
+    const turn = Math.sin(writhe * Math.PI * 6);
+    return {
+      tint: { colour: 0xd8d0c0, amount: 0.15 + writhe * 0.5 },
+      stretchY: (1 + turn * 0.25) * (1 - gone * 0.8),
+      alpha: 1 - gone,
+      shake: i.k >= 0.6 && i.k < 0.66 ? 0.3 : 0,
+      dust: [
+        dust(ringPoints(i.foot, 0.7, 8, 0.05, -i.timeS * 2), [0x8a8278, 0xd8d0c0], i.k < 0.65 ? n(40) : 0),
+        dust(bodyPoints(i.at, 6), [0xd8d0c0, 0xffffff, 0x8a8278], gone > 0 && i.k < 0.9 ? n(300) : 0),
+      ],
+    };
+  },
+
   // 28 Sorcerer: symbols turn in a ring underfoot, light pours down, the body brightens and breaks up into rising stars.
   starfall: (i, n) => {
     const charge = ease(span(i.k, 0.05, 0.45));

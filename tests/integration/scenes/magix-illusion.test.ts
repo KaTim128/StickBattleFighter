@@ -2,13 +2,13 @@ import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
-import { PUNCTURE_KIT } from '../../../src/data/abilities/puncture';
+import { MAGIX_KIT } from '../../../src/data/abilities/magix';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import type { OnlineView } from '../../../src/online/online-session';
 import { initPhysics } from '../../../src/physics/physics-world';
 
-/** Illusion Surgery, his ultimate (owner brief 23/12/2026, TD-381): ten false Dr. Pulses loose in the arena that confuse and never hurt. */
+/** The illusion ultimate (TD-381; Magix's Grand Illusion since 24/12/2026, when Dr. Pulse took Puncture Point): ten false magicians loose in the arena that confuse and never hurt. */
 const STEP = 1 / 60;
 
 /** A seeded dice roll, so each run places him the same way. */
@@ -21,7 +21,7 @@ function dice(seed = 7): () => number {
 }
 
 /** `me` against `foe`, 2 m apart on open floor; the computer does not fight back. */
-async function setup(me = 'puncture', foe = 'inferno', gapM = 2) {
+async function setup(me = 'magix', foe = 'inferno', gapM = 2) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
     { ...TRAINING_YARD, playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gapM, y: 13 } },
@@ -43,8 +43,8 @@ async function setup(me = 'puncture', foe = 'inferno', gapM = 2) {
   const abilities = scene.abilities!;
   const world = abilities.world;
   (world as unknown as { rng: () => number }).rng = dice();
-  const caster = me === 'puncture' ? scene.playerFighter : scene.dummyFighter;
-  const victim = me === 'puncture' ? scene.dummyFighter : scene.playerFighter;
+  const caster = me === 'magix' ? scene.playerFighter : scene.dummyFighter;
+  const victim = me === 'magix' ? scene.dummyFighter : scene.playerFighter;
   caster.faceToward(victim.x - caster.x, victim.y - caster.y);
   caster.combatant.stamina = 100;
   caster.caster?.fillMeter();
@@ -58,7 +58,7 @@ async function setup(me = 'puncture', foe = 'inferno', gapM = 2) {
   return { scene, scenes, run, intents, abilities, world, caster, victim, cast, fakes };
 }
 
-describe('the illusion of Illusion Surgery', () => {
+describe('the illusion of Grand Illusion', () => {
   beforeAll(async () => {
     await initPhysics();
   });
@@ -75,7 +75,7 @@ describe('the illusion of Illusion Surgery', () => {
     );
 
   it('cast from anywhere, puts ten of him about the arena for exactly eight seconds, then fades them away', async () => {
-    const t = await setup('puncture', 'inferno', 9);
+    const t = await setup('magix', 'inferno', 9);
     const ill = t.cast();
     expect(ill.figures).toHaveLength(10);
     expect(ill.durationS).toBe(8);
@@ -95,7 +95,7 @@ describe('the illusion of Illusion Surgery', () => {
   }, 60_000);
 
   it('never hurts anyone: the opponent stands still through the whole of it', async () => {
-    const t = await setup('puncture', 'inferno', 3);
+    const t = await setup('magix', 'inferno', 3);
     const hp = t.victim.combatant.hp;
     t.cast();
     for (let i = 0; i < 8.5 / STEP; i++) {
@@ -107,7 +107,7 @@ describe('the illusion of Illusion Surgery', () => {
   }, 90_000);
 
   it('a blow on a fake dispels it and stuns the striker for one second, once, and another takes its place', async () => {
-    const t = await setup('puncture', 'inferno', 9);
+    const t = await setup('magix', 'inferno', 9);
     const ill = t.cast();
     t.run(0.5);
     const hp = t.victim.combatant.hp;
@@ -130,7 +130,7 @@ describe('the illusion of Illusion Surgery', () => {
   }, 60_000);
 
   it("the opponent's own melee swing reaches a fake standing in front of it", async () => {
-    const t = await setup('inferno', 'puncture', 9);
+    const t = await setup('inferno', 'magix', 9);
     const ill = t.cast();
     t.run(0.5);
     const me = t.scene.playerFighter;
@@ -157,7 +157,7 @@ describe('the illusion of Illusion Surgery', () => {
   }, 60_000);
 
   it("his own side's attacks do not see the images at all", async () => {
-    const t = await setup('puncture', 'inferno', 9);
+    const t = await setup('magix', 'inferno', 9);
     t.cast();
     const friendly = (t.world as unknown as { friendly(f: unknown, c: string, h: unknown): boolean }).friendly.bind(
       t.world,
@@ -169,7 +169,7 @@ describe('the illusion of Illusion Surgery', () => {
   }, 60_000);
 
   it('the fooled screen draws them like him and is distorted; his own screen draws them faintly and is not', async () => {
-    const fooled = await setup('inferno', 'puncture', 9);
+    const fooled = await setup('inferno', 'magix', 9);
     fooled.cast();
     fooled.run(1);
     expect(fooled.scene.illusionDazeS).toBeGreaterThan(6);
@@ -178,7 +178,7 @@ describe('the illusion of Illusion Surgery', () => {
     expect(Math.max(...theirs.map((i) => i.view.root.alpha))).toBe(1);
     fooled.scenes.clear();
 
-    const own = await setup('puncture', 'inferno', 9);
+    const own = await setup('magix', 'inferno', 9);
     own.cast();
     own.run(1);
     expect(own.scene.illusionDazeS).toBe(0);
@@ -189,7 +189,7 @@ describe('the illusion of Illusion Surgery', () => {
   }, 60_000);
 
   it('the button trades his place with a fake, then waits before it can again', async () => {
-    const t = await setup('puncture', 'inferno', 9);
+    const t = await setup('magix', 'inferno', 9);
     const ill = t.cast();
     t.run(0.8);
     const before = { x: t.caster.x, y: t.caster.y };
@@ -204,7 +204,7 @@ describe('the illusion of Illusion Surgery', () => {
   }, 60_000);
 
   it('a fooled computer opponent goes for the figure it believes in, and thinks again when that one goes', async () => {
-    const t = await setup('puncture', 'inferno', 9);
+    const t = await setup('magix', 'inferno', 9);
     const ill = t.cast();
     const d = ill.figures[3]!;
     ill.believed.set(t.victim.name, { k: d.id, s: 5 });
@@ -216,7 +216,7 @@ describe('the illusion of Illusion Surgery', () => {
   }, 60_000);
 
   it('striking the real one makes him fade from that enemy and put him out of reach, at no cost', async () => {
-    const t = await setup('puncture', 'inferno', 2);
+    const t = await setup('magix', 'inferno', 2);
     const ill = t.cast();
     t.run(0.3);
     const strike = () =>
@@ -240,7 +240,7 @@ describe('the illusion of Illusion Surgery', () => {
   }, 60_000);
 
   it('an online screen takes the images from the server and makes none of its own', async () => {
-    const server = await setup('inferno', 'puncture', 9);
+    const server = await setup('inferno', 'magix', 9);
     server.cast();
     server.run(0.5);
     const snap = server.scene.onlineSnapshot(1, [0, 0]);
@@ -248,7 +248,7 @@ describe('the illusion of Illusion Surgery', () => {
     expect(snap.ill![0]).toMatchObject({ c: 1, dur: 8, n: 0, found: [] });
     expect(snap.ill![0]!.d).toHaveLength(10);
 
-    const client = await setup('inferno', 'puncture', 9);
+    const client = await setup('inferno', 'magix', 9);
     const view = (illusions: OnlineView['illusions']): OnlineView => ({
       me: snap.fighters[0]!,
       meStamina: null,
@@ -257,7 +257,6 @@ describe('the illusion of Illusion Surgery', () => {
       latencyS: 0,
       others: [snap.fighters[1]!],
       illusions,
-      grands: [],
       rifts: [],
       timeS: 1,
       props: [],

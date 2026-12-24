@@ -183,6 +183,13 @@ export interface AbilityVfxInput {
     readonly size: number;
     readonly palette: Palette | null;
   }[];
+  /** Puncture Point: fighters with every ability locked (where, how high off the floor, and the seconds left). */
+  readonly disrupted?: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly h: number;
+    readonly leftS: number;
+  }[];
   /** Telekinetic barriers up (Psion's Psychic Barrier): where, how much is left (0..1), and seconds since the last hit. */
   readonly barriers?: readonly {
     readonly sonic?: boolean;
@@ -2026,6 +2033,25 @@ export class AbilityVfx {
         g.moveTo(c.x - 0.28, c.y - 0.28 * sgn)
           .lineTo(c.x + 0.28, c.y + 0.28 * sgn)
           .stroke({ width: 0.03, color: pal.core, alpha: 0.55 * pulse, cap: 'round' });
+      }
+    }
+
+    // Puncture Point: thin, broken arcs of current travelling down the body and out along the limbs. Kept small and dim so he stays readable.
+    for (const d of input.disrupted ?? []) {
+      const c = iso(d.x, d.y, d.h + 1.0);
+      const fade = Math.min(1, d.leftS / 0.5);
+      for (let i = 0; i < 3; i++) {
+        const ph = (t * 1.3 + i / 3) % 1;
+        const side = i % 2 === 0 ? 1 : -1;
+        const y = c.y - 0.7 + 1.3 * ph;
+        const reach = 0.16 + 0.22 * Math.sin(Math.PI * ph);
+        const jit = Math.sin(t * 40 + i * 7) * 0.05;
+        g.moveTo(c.x, y)
+          .lineTo(c.x + side * reach * 0.45, y - 0.08 + jit)
+          .lineTo(c.x + side * reach * 0.7, y + 0.05 - jit)
+          .lineTo(c.x + side * reach, y - 0.02)
+          .stroke({ width: 0.028, color: 0x8ff0dc, alpha: 0.75 * fade, cap: 'round' });
+        g.circle(c.x + side * reach, y - 0.02, 0.03).fill({ color: 0xe6fffa, alpha: 0.8 * fade });
       }
     }
 

@@ -121,6 +121,8 @@ export class SceneAbilities implements AbilityHost {
   arenaSizeSource: () => { w: number; h: number } = () => ({ w: 20, h: 20 });
   /** Raises a caster's minions (set by the scene, which owns the fighters). */
   summonSource: (f: FighterEntity, spec: SummonSpec) => void = () => {};
+  /** Stolen Persona: the scene copies the opponent (it owns the bodies and drawings). */
+  personaSource: (f: FighterEntity, def: AbilityDef) => void = () => {};
   /** How many more minions this fighter may raise right now (the scene counts the living ones). */
   summonRoom: (f: FighterEntity, spec: SummonSpec) => number = () => Number.POSITIVE_INFINITY;
   /** Where a fighter is steering its beam (set by the scene: player input or the AI's target). */
@@ -175,6 +177,7 @@ export class SceneAbilities implements AbilityHost {
     if (this.world.stopOf()) return 'busy';
     // Resonance Break: a muted fighter cannot use abilities (blows, blocks and dodges are unaffected).
     if (c.muted || c.lockedOut) return 'muted';
+    if (caster.sealedAll) return 'locked';
     // Ink Serpent: wrapped, so no abilities at all (walking is still free).
     if (c.bound) return 'bound';
     // Crystal Prison: legs held in crystal, so no ability that moves the body.
@@ -471,7 +474,7 @@ export class SceneAbilities implements AbilityHost {
         disabled: caster.disabled(slot),
         lockedS: Math.max(
           caster.locked?.slot === slot ? caster.locked.leftS : 0,
-          slot === 'ult' ? 0 : caster.sealedLeftS,
+          slot === 'ult' && !caster.sealedAll ? 0 : caster.sealedLeftS,
         ),
       };
     });
@@ -694,8 +697,11 @@ export class SceneAbilities implements AbilityHost {
     if (landed && payload.shatter) target.combatant.shatter(payload.shatter.durationS, payload.shatter.defenceFactor);
     if (landed && payload.disrupt) target.combatant.disrupt(payload.disrupt.durationS);
     if (landed && payload.paralyseS) target.combatant.paralyse(payload.paralyseS);
-    if (landed && payload.lockAll && target.caster?.sealAbilities(payload.lockAll.durationS))
-      target.notice = { text: 'ABILITIES LOCKED', leftS: 2 };
+    if (landed && payload.lockAll && target.caster?.sealAbilities(payload.lockAll.durationS, payload.lockAll.ultimate))
+      target.notice = {
+        text: payload.lockAll.ultimate ? 'PUNCTURED' : 'ABILITIES LOCKED',
+        leftS: payload.lockAll.ultimate ? 1.2 : 2,
+      };
     if (landed && payload.cooldownTax && target.caster?.taxCooldowns(payload.cooldownTax.factor))
       target.notice = { text: `DEAD ARM: COOLDOWNS +${Math.round((payload.cooldownTax.factor - 1) * 100)}%`, leftS: 3 };
     // Curse of Decay: weaker blows and weaker defence for a while.
@@ -829,6 +835,11 @@ export class SceneAbilities implements AbilityHost {
     f.combo.interrupt();
     f.combatant.setGuard(false);
     f.combatant.stun(seconds);
+  }
+
+  persona(casterId: string, def: AbilityDef): void {
+    const f = this.byName(casterId);
+    if (f) this.personaSource(f, def);
   }
 
   unhold(targetId: string): void {
@@ -1025,6 +1036,7 @@ export class SceneAbilities implements AbilityHost {
     if (!f) return;
     f.buff = buff ? { ...buff, leftS: buff.durationS } : null;
     f.buffSourceId = buff ? (abilityId ?? null) : null;
+    if (f.caster) f.caster.shifted = !!buff?.beast;
     f.caster?.setBat(!!buff?.batForm); // Vesper's bat form swaps a1/a2 for the bat kit and switches the other buttons off
     f.combatant.damageTakenScale = buff ? buff.damageTakenFactor : 1;
     // Hit Me If You Dare starts a fresh tally; Unshakable Stance: no knockdown, and up at once if he is already down.

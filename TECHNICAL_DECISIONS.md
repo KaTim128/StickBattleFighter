@@ -2907,6 +2907,32 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
+## TD-408: The AI weighs the wind-up before it commits (24/12/2026) — ACCEPTED
+
+**Context:** Owner brief: no blind casting; Kahrok must not blow the horn where he can be interrupted, and the same thinking applies to every fighter.
+
+**Decision:** `src/ai/move-timing.ts` reads each ability's wind-up, breakability, target need and reach from its data. The brains compare that with the soonest blow any visible enemy could land (distance, swing under way, knocked down, recovering, hazards underfoot; every enemy in team fights) and start only what the risk allows. `timingSkill` per difficulty (Easy 0, Normal 0.3, Hard 0.7, Expert 1) sets how strict that is. A held-back ultimate makes the fighter step away or favour a holding move; a foe on the floor or far off is the moment for a summon. Swings are read only after the tier's reaction time, and nothing hidden is used.
+
+**Evidence** (Expert, 252 seeded fights, before and after): long wind-ups broken 227 of 1127 (20%) to 128 of 1047 (12%); ultimates broken 37 of 397 to 27 of 380; total wins unchanged (104). Two against two, five one-minute fights: Kahrok's horn 3 to 19 times, never broken.
+
+**Alternatives:** per-fighter scripts (rejected: one shared rule covers new fighters from their data). **Trade-off:** some fighters use their ultimate less often, and win rates per fighter moved within small samples (Vesper 4 to 0 of 9 or fewer), so a balance matrix is still worth running.
+
+## TD-407: Puncture Point, and Grand Illusion as a crowd of copies (24/12/2026) — ACCEPTED
+
+**Context:** Owner briefs: Dr. Pulse's ultimate becomes a precise syringe lunge that locks every ability and the ultimate for 12 s; Magix's ultimate behaves like Dr. Pulse's old crowd of illusions.
+
+**Decision:** `lockAll` gains `ultimate`, so one seal can cover the ultimate too; the snapshot carries it (`nu`). Magix's `grandIllusion` uses the existing `illusion` delivery (10 copies, 8 s, a struck copy staggers 1 s and fades); the dedicated Grand Illusion code is removed.
+
+**Alternatives:** a separate status effect for the full lock (rejected: the seal already does it). **Trade-off:** the 12 s is fight time, so hit pauses do not count towards it.
+
+## TD-406: Mimic, a physical shapeshifter (24/12/2026) — ACCEPTED
+
+**Context:** Owner brief and poster: an old stickman with a cane, five animals and a stolen persona.
+
+**Decision:** A `shift` delivery runs each animal through morph, attack and free phases in `beast-world.ts` (server-run, sent as `bs`), and a `persona` delivery swaps the fighter's definition and caster for a copy of the foe's (`pe`). The animals are original drawings built the way Kahrok's bison is: solid rounded flesh over real bones, dark outline, shaded underside, lit back, fur locks (`beast-bodies.ts` data, `beast-skeleton.ts` bones, `beast-pose.ts` movement, `beast-view.ts` drawing). They turn in three dimensions, so every heading is drawn from the same body. No picture is used.
+
+**Alternatives:** five separate fighters or sprite sheets (rejected: online sync and turning on the spot); flat jointed shapes, and artwork cut from a reference sheet (both built and dropped: the owner found them ugly, then too realistic, and asked for the bison's look without the sheet). **Trade-off:** each animal costs about 1 ms a frame to draw here, so shapes of one tone share a fill (70 to 205 fills instead of up to 880).
+
 ## TD-405: The Sorcerer, and charged shots without hold input (24/12/2026) — ACCEPTED
 
 **Context:** Owner brief: a new ranged spellcaster whose charge spell grows the longer it is charged. Input and the online protocol carry button presses, not holds.

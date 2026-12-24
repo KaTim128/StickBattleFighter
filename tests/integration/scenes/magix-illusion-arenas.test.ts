@@ -27,7 +27,7 @@ const ARENAS: readonly ArenaLayout[] = [
   CHAIN_CAGE,
 ];
 
-describe('the images of Illusion Surgery in every arena', () => {
+describe('the images of Grand Illusion in every arena', () => {
   beforeAll(async () => {
     await initPhysics();
   });
@@ -41,7 +41,7 @@ describe('the images of Illusion Surgery in every arena', () => {
         new PlayerIntents(),
         () => ({ width: 1280, height: 720 }),
         false,
-        { player: 'puncture', opponent: 'inferno', fightBack: false },
+        { player: 'magix', opponent: 'inferno', fightBack: false },
       );
       const scenes = new SceneManager();
       await scenes.switchTo(() => scene);

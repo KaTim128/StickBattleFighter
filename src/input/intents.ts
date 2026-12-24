@@ -145,8 +145,33 @@ export class PlayerIntents {
     if (this.abilityQueue.length < 2) this.abilityQueue.push(slot);
   }
 
+  /** The press about to be taken. */
+  get nextAbility(): AbilityPress | null {
+    return this.abilityQueue[0] ?? null;
+  }
+
   consumeAbility(): AbilityPress | null {
     return this.abilityQueue.shift() ?? null;
+  }
+
+  private early: AbilityPress | null = null;
+  private earlyS = 0;
+
+  /**
+   * The ability pressed this step. `rising`: he is just getting up and cannot start it yet, so the press waits as long as an early dodge does. Online this
+   * also keeps a phone and the server together: without it a press in the last moments is refused on the one and accepted, a few frames later, on the other.
+   */
+  bufferedAbility(stepS: number, rising: boolean): AbilityPress | null {
+    const fresh = this.consumeAbility();
+    if (fresh) {
+      this.early = fresh;
+      this.earlyS = DODGE_BUFFER_S;
+    } else this.earlyS -= stepS;
+    if (this.earlyS <= 0) this.early = null;
+    if (rising) return null;
+    const slot = this.early;
+    this.early = null;
+    return slot;
   }
 
   // ---- Heavy Attack (owner, 12/11/2026): each fighter's own heavy blow. One press queued at most.
@@ -314,6 +339,7 @@ export class PlayerIntents {
     this.meleeEdges.length = 0;
     this.dodgeQueued = false;
     this.dodgeBufferS = 0;
+    this.early = null;
     this.aimCancelQueued = false;
     this.heavyQueued = false;
     this.beamTurnLeft = false;

@@ -280,80 +280,32 @@ describe('Magix', () => {
     expect(seen.size).toBeGreaterThanOrEqual(3);
   }, 120_000);
 
-  /** The foe's health lost over a whole Grand Illusion, and what was seen on the way. */
-  async function grandIllusion(gap: number, during?: (ctx: Awaited<ReturnType<typeof setup>>) => void) {
-    const ctx = await setup('training-dummy', gap);
-    const { scene, run, runUntil, cast, me, foe } = ctx;
+  it('Grand Illusion: many copies walk and run at the opponent; striking one staggers the striker for a second and it fades', async () => {
+    const { scene, scenes, run, cast, me, foe } = await setup('training-dummy', 6);
     scene.playerFighter.caster!.fillMeter();
+    const hp = foe().combatant.hp;
     cast('ult');
-    runUntil(() => scene.abilities!.world.grand.list.length > 0, 2);
-    const before = foe().combatant.hp;
-    const at = { x: foe().x, y: foe().y };
-    let hidden = false;
-    let hurtSteps = 0;
-    let last = before;
-    for (let i = 0; i < 6 / STEP && scene.abilities!.world.grand.list.length > 0; i++) {
-      during?.(ctx);
-      run(STEP);
-      hidden ||= me().riftVeiled;
-      if (foe().combatant.hp < last) hurtSteps++;
-      last = foe().combatant.hp;
-    }
-    const thrown = Math.hypot(foe().x - at.x, foe().y - at.y);
-    return { ...ctx, lost: before - foe().combatant.hp, hidden, hurtSteps, thrown };
-  }
-
-  it('Grand Illusion: five separate blows from the illusions, then the real one finishes and launches', async () => {
-    const r = await grandIllusion(4);
-    expect(r.hidden).toBe(true);
-    // Five illusion blows and the finisher, never two in one step (no overlapping hits).
-    expect(r.hurtSteps).toBe(6);
-    expect(r.lost).toBeGreaterThan(150);
-    expect(r.lost).toBeLessThan(320);
-    expect(r.thrown).toBeGreaterThan(1.5);
-    // He is himself again, free to act, and only now does the meter start over.
-    r.run(0.6);
-    expect(r.me().riftVeiled).toBe(false);
-    expect(r.me().driveVelocity).toBeNull();
-    expect(r.me().combatant.canAct).toBe(true);
-    expect(r.me().caster!.executing('ult')).toBe(false);
-    r.scenes.clear();
-  }, 60_000);
-
-  it('Grand Illusion: a waiting illusion struck away never attacks, and stepping clear avoids a lunge', async () => {
-    let dispelled = false;
-    const struck = await grandIllusion(4, ({ scene, me, foe }) => {
-      const grand = scene.abilities!.world.grand.list[0];
-      if (!grand || dispelled) return;
-      dispelled = scene.abilities!.world.grand.dispel(foe().name, () => true, scene.abilities!);
-      expect(me().name).toBe(grand.casterId);
-    });
-    expect(dispelled).toBe(true);
-    expect(struck.hurtSteps).toBe(5);
-    struck.scenes.clear();
-
-    // Moved well away just before every blow lands: nothing touches him.
-    const clear = await grandIllusion(4, ({ scene, foe }) => {
-      const g = scene.abilities!.world.grand.list[0];
-      if (!g) return;
-      const away = g.aimX + (g.aimX > 13 ? -4 : 4);
-      foe().body!.setTranslation({ x: away, y: g.aimY }, true);
-    });
-    expect(clear.lost).toBe(0);
-    clear.scenes.clear();
-  }, 60_000);
-
-  it('Grand Illusion ends cleanly when the caster is stopped half-way', async () => {
-    const { scene, scenes, run, runUntil, cast, me } = await setup('training-dummy', 4);
-    scene.playerFighter.caster!.fillMeter();
-    cast('ult');
-    runUntil(() => scene.abilities!.world.grand.list.length > 0, 2);
     run(0.5);
-    scene.abilities!.world.cancel(me().name, scene.abilities!);
-    run(0.2);
-    expect(scene.abilities!.world.grand.list).toHaveLength(0);
-    expect(me().riftVeiled).toBe(false);
-    expect(me().driveVelocity).toBeNull();
+    const world = scene.abilities!.world;
+    const ill = world.illusionOf(me().name)!;
+    expect(ill.figures).toHaveLength(10);
+    const modes = new Set<string>();
+    for (let i = 0; i < 90; i++) {
+      run(0.05);
+      for (const d of ill.figures) modes.add(d.mode);
+    }
+    expect(modes.has('walk')).toBe(true);
+    expect(modes.has('run') || modes.has('rush')).toBe(true);
+    const d = ill.figures.find((x) => x.goneS === null)!; // one still standing: some have already faded
+    world.strikeImage(ill, d.id, foe().name);
+    run(0.05);
+    expect(foe().combatant.canAct).toBe(false);
+    expect(ill.figures.some((x) => x.id === d.id)).toBe(false);
+    run(1.1);
+    expect(foe().combatant.canAct).toBe(true);
+    expect(foe().combatant.hp).toBe(hp); // the copies never hurt anyone
+    run(8);
+    expect(world.illusions).toHaveLength(0);
     scenes.clear();
   }, 60_000);
 });

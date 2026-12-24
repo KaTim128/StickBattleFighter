@@ -573,6 +573,71 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { noise: { dur: 0.8, gain: 0.22, type: 'bandpass', freq: 900, freqEnd: 400, q: 1, attack: 0.1, delay: 1.0 } },
   ],
   // Crazella's finisher: a brittle glassy crack, then a soft shimmering burst.
+  // Mimic (owner brief 24/12/2026): a wet creak of bone for each reshaping, then each animal's own voice and blow.
+  'mimic-shift-ape': [
+    { crackle: { dur: 0.3, gain: 0.3, count: 7 } },
+    { tone: { wave: 'sawtooth', f0: 70, f1: 130, dur: 0.35, gain: 0.22 } },
+  ],
+  'mimic-shift-cat': [
+    { crackle: { dur: 0.22, gain: 0.25, count: 6 } },
+    { noise: { dur: 0.3, gain: 0.25, type: 'highpass', freq: 3200, freqEnd: 5200, q: 1 } },
+  ],
+  'mimic-shift-croc': [
+    { crackle: { dur: 0.32, gain: 0.3, count: 10 } },
+    { noise: { dur: 0.35, gain: 0.2, type: 'bandpass', freq: 500, freqEnd: 250, q: 3 } },
+  ],
+  'mimic-shift-eagle': [
+    { crackle: { dur: 0.2, gain: 0.22, count: 5 } },
+    { noise: { dur: 0.35, gain: 0.3, type: 'bandpass', freq: 800, freqEnd: 2200, q: 1.5, attack: 0.08 } },
+  ],
+  'mimic-shift-bear': [
+    { crackle: { dur: 0.34, gain: 0.32, count: 8 } },
+    { tone: { wave: 'sawtooth', f0: 55, f1: 95, dur: 0.45, gain: 0.25 } },
+  ],
+  'mimic-ape-roar': [
+    { tone: { wave: 'sawtooth', f0: 190, f1: 90, dur: 0.45, gain: 0.3 } },
+    { crackle: { dur: 0.3, gain: 0.2, count: 12 } },
+  ],
+  'mimic-ape-slam': [
+    { tone: { wave: 'sine', f0: 100, f1: 34, dur: 0.35, gain: 0.55 } },
+    { noise: { dur: 0.25, gain: 0.35, type: 'lowpass', freq: 500, q: 0.7 } },
+  ],
+  'mimic-cat-pounce': [
+    { noise: { dur: 0.3, gain: 0.3, type: 'bandpass', freq: 1500, freqEnd: 3600, q: 2 } },
+    { tone: { wave: 'sawtooth', f0: 420, f1: 620, dur: 0.22, gain: 0.14 } },
+  ],
+  'mimic-cat-bite': [
+    { crackle: { dur: 0.16, gain: 0.45, count: 5 } },
+    { tone: { wave: 'sawtooth', f0: 210, f1: 150, dur: 0.3, gain: 0.2 } },
+  ],
+  'mimic-croc-lunge': [{ noise: { dur: 0.35, gain: 0.3, type: 'bandpass', freq: 350, freqEnd: 900, q: 2 } }],
+  'mimic-croc-clamp': [
+    { tone: { wave: 'square', f0: 260, f1: 60, dur: 0.12, gain: 0.4 } },
+    { crackle: { dur: 0.25, gain: 0.4, count: 8 } },
+  ],
+  'mimic-eagle-cry': [
+    { tone: { wave: 'triangle', f0: 2300, f1: 1500, dur: 0.45, gain: 0.25, attack: 0.03 } },
+    { tone: { wave: 'sawtooth', f0: 2350, f1: 1540, dur: 0.4, gain: 0.08 } },
+  ],
+  'mimic-eagle-strike': [
+    { noise: { dur: 0.18, gain: 0.45, type: 'highpass', freq: 1800, q: 1 } },
+    { tone: { wave: 'sine', f0: 150, f1: 50, dur: 0.25, gain: 0.4 } },
+  ],
+  'mimic-bear-roar': [
+    { tone: { wave: 'sawtooth', f0: 110, f1: 65, dur: 0.6, gain: 0.32, attack: 0.08 } },
+    { noise: { dur: 0.55, gain: 0.18, type: 'lowpass', freq: 900, q: 1 } },
+  ],
+  'mimic-bear-maul': [
+    { tone: { wave: 'sine', f0: 80, f1: 28, dur: 0.45, gain: 0.6 } },
+    { crackle: { dur: 0.3, gain: 0.35, count: 9 } },
+  ],
+  'mimic-persona': [{ crackle: { dur: 0.4, gain: 0.28, count: 11 } }],
+  'mimic-persona-take': [{ tone: { wave: 'sine', f0: 220, f1: 440, dur: 0.25, gain: 0.3 } }],
+  // Mimic's finisher: bones creaking through many shapes, then a soft collapse.
+  'fin-manyfaces': [
+    { crackle: { dur: 1.1, gain: 0.35, count: 20 } },
+    { tone: { wave: 'sine', f0: 300, f1: 60, dur: 0.5, gain: 0.35, delay: 1.1 } },
+  ],
   // The Sorcerer's finisher: a high chime gathering, a falling star, then a scatter of glassy sparks.
   'fin-starfall': [
     { tone: { wave: 'sine', f0: 660, f1: 1320, dur: 0.7, gain: 0.2, attack: 0.2 } },

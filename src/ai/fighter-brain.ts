@@ -3,6 +3,7 @@ import type { AbilityTactic, BrainDesign } from '../data/ai/brains';
 import type { Difficulty } from '../data/ai/difficulty';
 import { type ChargedShot, planAgainstCharge } from './counter-play';
 import { FoeReader } from './foe-reader';
+import { castRisk, type MoveTiming, riskAccepted, type Threat } from './move-timing';
 
 /**
  * Fighter AI (owner, 13/11/2026). One shared engine that plays each fighter by its OWN brain design
@@ -148,11 +149,15 @@ export interface BrainView {
   /** Brock's own standing Ground Wall (a blow of his shoves it forward): where it is and how far it can slide. Absent: none. */
   readonly ownWall?: { readonly x: number; readonly y: number; readonly pushM: number } | null;
   readonly canClimb: boolean;
+  /** The other enemies standing (team fights): any of them may break a wind-up. Absent: none. */
+  readonly otherFoes?: readonly { readonly x: number; readonly y: number; readonly attacking: boolean }[];
   /** `channel`: a long ability (a beam, a machine-gun stream, a wind-up that a hit breaks) that stops if its caster is hit. */
   readonly abilities: readonly {
     readonly slot: AbilitySlot;
     readonly ready: boolean;
     readonly channel?: boolean;
+    /** How long it leaves its caster open and what it needs (absent: not weighed). */
+    readonly timing?: MoveTiming;
     /** How the ability is delivered: a dedicated controller chooses by what an ability does, whichever slot it sits in. */
     readonly delivery?: Delivery['type'];
     /** Using it switches the weapon in hand while Crystal Sovereign's armour is up (Prismor's Shard Blade). */
@@ -235,6 +240,11 @@ const BASIC_ROTATION_S = 12;
 const PLANNER_PATIENCE_S = 20;
 /** An ultimate held back for its moment is still used after this many seconds, so it never sits unused for good. */
 const ULT_PATIENCE_S = 40;
+/** Making room for a big move: how long it slips away for, and how long before it may again. */
+const MAKE_ROOM_S = 0.9;
+const MAKE_ROOM_GAP_S = 5;
+/** About how long a knocked-down foe is out of the fight, seconds (fall and getting up). */
+const DOWN_FOR_S = 1.3;
 /** Death Mark: while it charges Shroud keeps between these distances from the opponent (outside its melee and most of its reach). */
 const MARK_SAFE_LO_M = 5.5;
 const MARK_SAFE_HI_M = 8;
@@ -319,6 +329,12 @@ export class FighterBrain implements AiController {
   private guardUntilS = 0;
   private retreatUntilS = 0;
   private commitUntilS = 0;
+  /** A big move is ready and only the danger holds it back: when that was last so, and when it may next step away to make room for it. */
+  private heldBackS = -10;
+  private nextRoomS = 0;
+  private roomUntilS = 0;
+  /** When the foe was seen to go down (-1: it is up). */
+  private downSinceS = -1;
   private brawl = false;
   private nextPhaseS = 0;
   private threatSeenS = -1;
@@ -933,7 +949,10 @@ export class FighterBrain implements AiController {
 
     // ---------------------------------------------------------------- abilities
     // A machine is walked up to and struck: casting at it from a few metres off roots the caster, and much of a kit cannot wear it down.
-    if (!s.busy && !t.down && !handToHand && !t.structure && now >= this.nextAbilityS) {
+    this.downSinceS = t.down ? (this.downSinceS < 0 ? now : this.downSinceS) : -1;
+    // A foe on the floor can be neither hit nor hit back: the time to call a beast, raise a wall or power up, for those who think of it.
+    const setUp = t.down && diff.timingSkill >= 0.5 && now - this.downSinceS >= diff.reactionS;
+    if (!s.busy && (!t.down || setUp) && !handToHand && !t.structure && now >= this.nextAbilityS) {
       const pick = this.pickAbility(v, dist, punishing);
       if (pick) {
         const lead = diff.predictLead * AI_LEAD_S;
@@ -953,6 +972,11 @@ export class FighterBrain implements AiController {
         return out;
       }
       this.nextAbilityS = now + 0.4 * diff.tempo;
+      // Its big move is ready but would be broken: it slips away for a moment to make the room it needs.
+      if (this.heldBackS === now && diff.timingSkill >= 0.7 && now >= this.nextRoomS && !v.forceEngage) {
+        this.roomUntilS = now + MAKE_ROOM_S;
+        this.nextRoomS = now + MAKE_ROOM_GAP_S;
+      }
     }
 
     // ---------------------------------------------------------------- melee
@@ -1053,6 +1077,11 @@ export class FighterBrain implements AiController {
     }
     // A fighter that exploits weakness does not slip back out while the foe's abilities are locked.
     const pressing = d.pressWeakened === true && t.locked === true;
+    if (now < this.roomUntilS && !t.down && !punishing && !v.forceEngage) {
+      out.move = away(1, 0.3);
+      out.sprint = true;
+      return out;
+    }
     if (now < this.retreatUntilS && !punishing && !pressing && !v.forceEngage && !t.structure) {
       out.move = away(1, 0.4); // hit and run: slip back out
       return out;
@@ -1347,6 +1376,47 @@ export class FighterBrain implements AiController {
     return Math.abs(score.longsword - score.blades) >= WEAPON_SWITCH_GAP ? want : null;
   }
 
+  /** How likely a foe is to reach it before this ability goes off, from what it has had time to see. */
+  private risk(v: BrainView, a: BrainView['abilities'][number], dist: number, punishing: boolean): number {
+    const t = v.target!;
+    const now = v.timeS;
+    if (!a.timing) return 0;
+    const skill = this.personal(v);
+    const down = t.down ? Math.max(0.35, DOWN_FOR_S - (now - this.downSinceS)) : 0;
+    const open = t.frozen ? 3 : t.helpless ? 0.6 : t.recovering || this.reader.whiffed(now) ? 0.35 : 0;
+    const threats: Threat[] = [
+      {
+        distM: dist,
+        // A swing is only read after its reaction time, like any other blow.
+        striking: t.attacking && (dist >= 2.4 || (this.threatSeenS >= 0 && now - this.threatSeenS >= skill.reactionS)),
+        incoming: v.foeFiring === true || (v.foeCast != null && dist <= v.foeCast.reachM + 0.5),
+        busyS: down > 0 ? down : punishing ? open : 0,
+      },
+    ];
+    for (const f of v.otherFoes ?? [])
+      threats.push({
+        distM: Math.hypot(f.x - v.self.x, f.y - v.self.y),
+        striking: f.attacking,
+        incoming: false,
+        busyS: 0,
+      });
+    // A mine about to blow or a warning ring underfoot spoils it as surely as a fist.
+    const doomed = v.hazards?.some(
+      (h) =>
+        h.toX === undefined && h.leftS < a.timing!.exposedS && Math.hypot(h.x - v.self.x, h.y - v.self.y) < h.radiusM,
+    );
+    return doomed && a.timing.breakable ? 1 : castRisk(a.timing, threats);
+  }
+
+  private accepts(v: BrainView, a: BrainView['abilities'][number], tac: AbilityTactic, dist: number): number {
+    const ult = a.slot === 'ult';
+    return riskAccepted(this.personal(v).timingSkill, {
+      ult,
+      trade: !ult && dist <= v.meleeReachM * 1.6 && (a.timing?.exposedS ?? 0) < 0.7 && tac.role !== 'zone',
+      waited: v.timeS - (this.lastUsed.get(a.slot) ?? 0) > (ult ? ULT_PATIENCE_S : PLANNER_PATIENCE_S),
+    });
+  }
+
   private pickAbility(
     v: BrainView,
     dist: number,
@@ -1365,7 +1435,9 @@ export class FighterBrain implements AiController {
       const next = this.comboNext;
       this.comboNext = null;
       const tac = d.tactics[next];
-      if (ready.some((a) => a.slot === next) && inBand(tac, 1.3)) return { slot: next, tactic: tac };
+      const a = ready.find((x) => x.slot === next);
+      if (a && !t.down && inBand(tac, 1.3) && this.risk(v, a, dist, punishing) <= this.accepts(v, a, tac, dist))
+        return { slot: next, tactic: tac };
     }
 
     let total = 0;
@@ -1380,8 +1452,30 @@ export class FighterBrain implements AiController {
         total += tac.weight * 6;
         continue;
       }
-      if (!inBand(tac, sloppy ? 1.5 : 1)) continue;
-      let w = tac.weight;
+      const timed = a.timing;
+      const care = sloppy ? 0 : diff.timingSkill;
+      // On a foe that is down only what needs no target can be started.
+      if (t.down && (!timed || timed.needsTarget)) continue;
+      const risk = this.risk(v, a, dist, punishing);
+      /** A long set-up with nobody able to stop it: that is its moment, wherever the foe stands. */
+      const safeSetUp =
+        care >= 0.5 &&
+        timed !== undefined &&
+        !timed.needsTarget &&
+        !timed.answersThreat &&
+        risk < 0.1 &&
+        (t.down || punishing || dist > 5);
+      if (!inBand(tac, sloppy ? 1.5 : safeSetUp ? 1.6 : 1) && !(safeSetUp && t.down)) continue;
+      // It cannot reach: a wasted cooldown.
+      if (care >= 0.3 && timed?.aroundM !== undefined && timed.needsTarget && dist > timed.aroundM + 0.6) continue;
+      if (care > 0 && risk > this.accepts(v, a, tac, dist)) {
+        if (a.slot === 'ult') this.heldBackS = now;
+        continue;
+      }
+      let w = tac.weight * (1 - 0.6 * care * risk);
+      if (safeSetUp) w *= 2;
+      // A foe in the middle of its dodge cannot be touched.
+      if (care >= 0.5 && t.dodging && timed?.needsTarget && timed.exposedS < 0.3) w *= 0.3;
       const when = tac.when;
       // Even a planner never sits on an ability for good: unused for long, it gets used.
       const plan = diff.cooldownPlanning && now - (this.lastUsed.get(a.slot) ?? 0) < PLANNER_PATIENCE_S;
@@ -1396,7 +1490,11 @@ export class FighterBrain implements AiController {
         return false;
       };
       if (when) {
-        if (when.targetHpBelow !== undefined && unmet(t.hpFrac < when.targetHpBelow, 1.6)) continue;
+        if (
+          when.targetHpBelow !== undefined &&
+          unmet(t.hpFrac < when.targetHpBelow || (safeSetUp && a.slot === 'ult'), 1.6)
+        )
+          continue;
         if (when.selfHpBelow !== undefined && unmet(v.self.hpFrac < when.selfHpBelow, 1.5)) continue;
         if (when.toxicityBelow !== undefined && unmet(t.toxicity < when.toxicityBelow, 1.6)) continue;
         if (when.targetCursed !== undefined && unmet(t.cursed === when.targetCursed, 1.8)) continue;
@@ -1409,14 +1507,19 @@ export class FighterBrain implements AiController {
       if (tac.untaxedBoost && !t.taxed) w *= tac.untaxedBoost;
       // A4: expect the ability to connect. Far off its band's centre or aimed at a quick mover it is a poor bet; a smart
       // planner saves it, others just use it less.
-      const chance = hitChance(tac, dist, t);
+      const chance = safeSetUp ? 1 : hitChance(tac, dist, t);
       if (diff.cooldownPlanning && chance < 0.3 && tac.role !== 'buff' && tac.role !== 'escape') continue;
       // The ultimate is its big moment: a smarter tier fires it only when it should connect and there is a reason (an opening,
       // a hurt foe, or it is losing), never just because the foe is standing there. It still never sits on it for good.
       if (a.slot === 'ult' && now - (this.lastUsed.get('ult') ?? 0) < ULT_PATIENCE_S) {
         if (chance < diff.ultPatience) continue;
         const moment =
-          punishing || t.helpless || t.hpFrac < 0.5 || this.phase === 'behind' || this.phase === 'critical';
+          safeSetUp ||
+          punishing ||
+          t.helpless ||
+          t.hpFrac < 0.5 ||
+          this.phase === 'behind' ||
+          this.phase === 'critical';
         if (diff.ultNeedsMoment && !moment) continue;
       }
       // A channelled ability stops when its caster is hit: a planner does not start one with a free foe at its shoulder, and a foe that
@@ -1460,6 +1563,13 @@ export class FighterBrain implements AiController {
       weighted.push({ slot: a.slot, tactic: tac, w });
       total += w;
     }
+    // With its big move held back only by the danger, what holds or throws the foe off comes first: that makes the opening.
+    if (this.heldBackS === now)
+      for (const c of weighted)
+        if (c.tactic.role === 'control') {
+          total += c.w * 0.6;
+          c.w *= 1.6;
+        }
     if (weighted.length === 0) return null;
     let r = v.random() * total;
     for (const c of weighted) {

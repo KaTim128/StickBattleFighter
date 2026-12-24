@@ -7,6 +7,7 @@ import {
   type Hazard,
   type Vec2,
 } from './fighter-brain';
+import { castRisk, riskAccepted } from './move-timing';
 
 /**
  * The dedicated controller of a portal fighter (TD-394, owner brief 24/12/2026). The shared `FighterBrain` is kept for the footwork it
@@ -50,6 +51,8 @@ export class PortalBrain implements AiController {
   private strollUntilS = 0;
   private nextStrollS = 3;
   private openSinceS = -1;
+  /** When the foe's swing or cast began (Infinity: none). */
+  private strikeSinceS = Number.POSITIVE_INFINITY;
   private threatSinceS = -1;
   private readyUltSinceS = -1;
   private lastKind: Kind | null = null;
@@ -223,6 +226,7 @@ export class PortalBrain implements AiController {
     const threat = this.shotThreat(v);
     this.threatSinceS = threat ? (this.threatSinceS < 0 ? now : this.threatSinceS) : -1;
     const open = t.helpless || t.down || (t.recovering === true && d.punishSkill >= 0.35) || sense?.foeRooted === true;
+    this.strikeSinceS = t.attacking ? Math.min(this.strikeSinceS, now) : Number.POSITIVE_INFINITY;
     this.openSinceS = open ? (this.openSinceS < 0 ? now : this.openSinceS) : -1;
     if (s.busy || sense?.driving) return;
     // The mirror answers a shot on its own clock, after the reaction time; nothing else is allowed to jump that queue.
@@ -310,6 +314,26 @@ export class PortalBrain implements AiController {
         }
       }
       if (score <= 0) continue;
+      if (a.timing && d.timingSkill > 0) {
+        // The same weighing of the wind-up as every other fighter: is there time to finish it?
+        const risk = castRisk(a.timing, [
+          {
+            distM: dist,
+            striking: t.attacking && !t.recovering && now - this.strikeSinceS >= d.reactionS,
+            incoming: v.foeFiring === true,
+            busyS: t.down ? 0.9 : seen ? (sense?.foeRooted || t.helpless ? 0.6 : 0.35) : 0,
+          },
+          ...(v.otherFoes ?? []).map((f) => ({
+            distM: Math.hypot(f.x - s.x, f.y - s.y),
+            striking: f.attacking,
+            incoming: false,
+            busyS: 0,
+          })),
+        ]);
+        const waited = kind === 'drop' && now - this.readyUltSinceS > 25;
+        if (risk > riskAccepted(d.timingSkill, { ult: kind === 'drop', trade: kind === 'kick', waited })) continue;
+        score -= risk * d.timingSkill * 0.6;
+      }
       // Variety and memory: the same trick twice running, or one that keeps being slipped or broken, is worth less.
       if (kind === this.lastKind && kind !== 'home') score -= 0.45;
       if (d.adapts && kind !== 'drop') {

@@ -12,7 +12,7 @@ import {
   type Threat,
 } from '../../../src/abilities/illusion';
 
-/** Illusion Surgery's images as agents (owner brief 23/12/2026, TD-381). */
+/** Grand Illusion's images as agents (owner brief 23/12/2026, TD-381). */
 const STEP = 1 / 60;
 
 function dice(seed = 7): () => number {
@@ -56,7 +56,7 @@ const illusion = (figures: Decoy[]): Illusion => ({
   pops: [],
 });
 
-describe('the images of Illusion Surgery', () => {
+describe('the images of Grand Illusion', () => {
   it('never leave the floor or walk into a wall, do many different things and keep moving', () => {
     const w = world();
     const ill = illusion(Array.from({ length: 10 }, (_, i) => newDecoy(i, { x: 4 + i, y: 15 }, w)));

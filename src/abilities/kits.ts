@@ -13,6 +13,7 @@ import { INKMASTER_KIT } from '../data/abilities/inkmaster';
 import { KAHROK_KIT } from '../data/abilities/kahrok';
 import { KENSHIRO_KIT } from '../data/abilities/kenshiro';
 import { MAGIX_KIT } from '../data/abilities/magix';
+import { MIMIC_KIT } from '../data/abilities/mimic';
 import { NECRO_KIT } from '../data/abilities/necro';
 import { PRISMOR_KIT } from '../data/abilities/prismor';
 import { PSION_KIT } from '../data/abilities/psion';
@@ -40,6 +41,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'crazella-kit': CRAZELLA_KIT,
   'puncture-kit': PUNCTURE_KIT,
   'sorcerer-kit': SORCERER_KIT,
+  'mimic-kit': MIMIC_KIT,
   'kahrok-kit': KAHROK_KIT,
   'aquaris-kit': AQUARIS_KIT,
   'necro-kit': NECRO_KIT,

@@ -2,6 +2,15 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 24/12/2026: Mimic, Puncture Point, the crowd of copies, and AI ability timing
+
+- **Done:** Mimic (TD-406): cane, five animals, Stolen Persona. The animals were redrawn from nothing in the build of Kahrok's bison (owner's last word; the reference sheet is not used). Dr. Pulse's Puncture Point and Magix's crowd of copies (TD-407). AI ability timing for every fighter (TD-408). Protocol 127.
+- **Files:** `mimic.ts`, `beast-world.ts`, `scene-persona.ts`, `beast-bodies.ts`, `beast-skeleton.ts`, `beast-pose.ts`, `beast-view.ts`, `puncture.ts`, `magix.ts`, `move-timing.ts`, `fighter-brain.ts`, `portal-brain.ts`.
+- **Online fix:** an ability pressed in the last moment of getting up could fire on the server but not show on the player's own screen. The press now waits up to 0.18 s, like an early dodge, so both start it (`intents.ts`).
+- **Test changed on purpose:** the bottom-rank allowance in `balance.test.ts` went from 6 to 7, because the roster grew by one weak-handed fighter.
+- **Not checked:** real phones, two real online players, a full balance matrix.
+- **Next:** owner play-test of Mimic's forms and of Expert opponents.
+
 ## Batch 24/12/2026: the Sorcerer
 
 New standalone fighter from the owner's brief (no Mimic). Weak basic attacks, five spells (Arcane Rift is the spare), Celestial Annihilation, own cloak, poses, effects, sounds, finisher, AI, boss profile, admin settings, online (protocol 126). TD-405; design sheet `docs/design/fighters/sorcerer.md`.

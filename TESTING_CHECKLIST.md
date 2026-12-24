@@ -1406,6 +1406,18 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Curved dashes strike (scene: `puncture-agile.test.ts`)
 - [ ] Human play-test of both against the roster on desktop, a real phone, each AI difficulty and two players online
 
+## Mimic (TD-406)
+- [ ] Each animal ability morphs, shows its attack, lasts 6 s and morphs back; shared health (`mimic.test.ts`)
+- [ ] Each animal stands, walks, runs, taps, strikes, lands and is knocked down in its own way (`beasts.test.ts`, browser)
+- [ ] The animals look like the bison's kin from every heading; the crocodile's mouth is shut at rest and opens to bite (`beasts.test.ts`, browser)
+- [ ] Expert Kahrok blows the horn over a downed, distant or recovering foe, not beside a free one; in 2 vs 2 he minds both enemies (`move-timing.test.ts`, `ability-timing.test.ts`)
+- [ ] Stolen Persona copies the foe, deals 90%, shields 20%, ends at 12 s or a knockdown, and never changes the foe (`mimic.test.ts`, `online-mimic.test.ts`)
+- [ ] Human play-test: feel, balance, each AI difficulty, a real phone, two players online
+
+## Puncture Point and the Magix crowd (TD-407)
+- [ ] A landed injection locks all abilities and the ultimate for 12 s; a dodged one does nothing (`puncture-point.test.ts`, `online-puncture-point.test.ts`)
+- [ ] Magix's copies walk and run in; a struck copy staggers and fades (`magix-illusion.test.ts`)
+
 ## Sorcerer (TD-405)
 - [ ] Each spell hits across the room; hands are weak; a hit breaks Cataclysm and the ultimate; a second press releases Cataclysm early (scene: `sorcerer.test.ts`)
 - [ ] The second press travels online (`online-sorcerer.test.ts`)

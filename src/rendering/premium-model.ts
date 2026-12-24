@@ -162,6 +162,8 @@ export interface PremiumSkin {
    * violet edge, ending in a torn hem that stirs as he moves; a glowing brooch closes it at the throat and a buckled belt crosses the robe.
    */
   readonly deathCloak?: { readonly cloth: number; readonly inside: number; readonly glow: number };
+  /** Mimic's age: a rounded, bent back behind the torso, the head carried forward of it, and a few thin white hairs. */
+  readonly elder?: { readonly hair: number };
   /** The Sorcerer's flowing cloak, gilt fronts and hood (mage-parts.ts). */
   readonly mageRobe?: MageRobe;
   /** Messy kelp-like hair: long wavy green strands round the head that sway with movement (Rawa). */
@@ -680,6 +682,37 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     garment: { hem: 'tattered', trim: 0xd9ac4a, cloth: [0x111a3c, 0x233463, 0x070b1c] },
     mageRobe: { cloth: 0x16214c, inside: 0x03040b, trim: 0xd9ac4a, sash: 0x6e1f4e, gem: 0x2ee6d6 },
     handGlow: 0x7fd8ff,
+    head: 'own',
+  },
+  // Mimic (owner brief 24/12/2026): a frail, bent old stickman in faded grey-brown. No face; a few white hairs.
+  elder: {
+    palette: {
+      outline: 0x0d0b0a,
+      skin: 0x5d5750,
+      skinLit: 0x8a8278,
+      skinShade: 0x37332f,
+      skinBack: 0x48433e,
+      rim: 0xd8d0c0,
+      armour: 0x4a3a2a,
+      armourLit: 0x6e5a42,
+      armourEdge: 0x1c140c,
+      seam: 0x8a7350,
+      lava: null,
+      glow: 0xd8d0c0,
+    },
+    bulk: 0.82,
+    muscle: 0,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'none',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'boots',
+      belt: true,
+    },
+    fire: { core: false, veins: false, fists: false },
+    elder: { hair: 0xe8e4da },
     head: 'own',
   },
   // Masked stalker: a black bodysuit with a crimson rim light, black leather armour with crimson
@@ -1702,6 +1735,7 @@ export class PremiumModel {
     if (this.skin.cape) this.cape(g, s);
     if (this.skin.deathCloak) this.deathCloakBack(g, s);
     if (this.skin.mageRobe) drawMageCloakBack(g, s, this.mageState(this.skin.mageRobe));
+    if (this.skin.elder) this.bentBack(g, s);
     if (this.skin.wings) this.wings(g, fire, s);
     const creature = this.skin.ink === 'beast' || this.skin.ink === 'clone';
     if (creature) {
@@ -1780,6 +1814,7 @@ export class PremiumModel {
       if (this.skin.tribal) this.headdress(g, s);
       if (this.skin.ink === 'master') drawInkmasterHead(g, s, this.inkState());
       if (this.skin.mageRobe) drawMageHood(g, s, this.mageState(this.skin.mageRobe));
+      if (this.skin.elder) this.wisps(g, s, this.skin.elder.hair);
       if (this.skin.magic === 'magician') drawMagixHead(g, s, this.inkState());
       if (this.skin.magic === 'rabbit') drawRabbitHead(g, s, this.inkState());
       if (this.skin.ink === 'clone') drawCloneHead(g, fire, s, this.inkState());
@@ -5902,6 +5937,38 @@ export class PremiumModel {
    * A hood over the head: a peaked cowl with folds, a lit crown and a rim light. `cowl` hides a dark
    * void with two glowing eyes; `mask` shows a white mask with dark eye hollows in the opening.
    */
+  /** The curve of an old spine: it bulges out behind the line from hips to neck. */
+  private bentBack(g: Graphics, s: Skel): void {
+    const w = this.st.w;
+    const mx = (s.pelvis.x + s.chest.x) / 2 - w * 3.2;
+    const my = (s.pelvis.y + s.chest.y) / 2 - w * 1.4;
+    for (const [width, colour] of [
+      [w * 1.9 + this.ow * 2, this.c(this.P.outline)],
+      [w * 1.9, this.c(this.P.skinBack)],
+    ] as const)
+      g.moveTo(s.pelvis.x, s.pelvis.y)
+        .quadraticCurveTo(mx, my, s.neck.x, s.neck.y)
+        .stroke({ width, color: colour, cap: 'round' });
+  }
+
+  private wisps(g: Graphics, s: Skel, colour: number): void {
+    const r = this.st.headRadius;
+    const { x, y } = s.head;
+    for (const [from, out, up] of [
+      [-0.3, -0.75, 1.35],
+      [-0.7, -1.3, 0.95],
+      [-0.9, -1.45, 0.4],
+      [0.1, -0.15, 1.45],
+    ] as const)
+      g.moveTo(x + from * r, y - r * 0.75)
+        .quadraticCurveTo(x + out * r * 0.8, y - up * r, x + out * r, y - up * r * 0.6)
+        .stroke({ width: 0.016, color: this.c(colour), cap: 'round' });
+  }
+
+  get bent(): boolean {
+    return !!this.skin.elder;
+  }
+
   private mageState(robe: MageRobe): MageDraw {
     const { w, headRadius, t, motion } = this.st;
     return { robe, outline: this.c(this.P.outline), w, ow: this.ow, headRadius, t, motion };

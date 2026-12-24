@@ -107,6 +107,8 @@ export class AbilityCaster {
   private lockedSlot: { slot: AbilitySlot; leftS: number } | null = null;
   /** Nerve Lock: every regular ability is locked while this runs. */
   private sealS = 0;
+  /** Puncture Point: the seal running now holds the ultimate too. */
+  private sealsUlt = false;
   /** Dead Arm: new cooldowns of the regular abilities are this many times longer (1 = untouched). */
   private taxFactor = 1;
 
@@ -125,6 +127,9 @@ export class AbilityCaster {
 
   /** Bat form (Vesper, Addendum 3.3): a1 and a2 are the bat kit's abilities with their own cooldowns, every other button is disabled. */
   private bat = false;
+  /** Mimic as an animal: every ability button is off. Stolen Persona: the copied kit has no ultimate. */
+  shifted = false;
+  noUlt = false;
   private stash: { slot: 'a1' | 'a2'; cooldown: number; pending: number | undefined }[] = [];
 
   get batForm(): boolean {
@@ -164,6 +169,7 @@ export class AbilityCaster {
 
   /** Is this button switched off right now (drawn greyed out and empty, and refused whatever the input)? */
   disabled(slot: AbilitySlot): boolean {
+    if (this.shifted || (this.noUlt && slot === 'ult')) return true;
     return this.bat && slot !== 'a1' && slot !== 'a2';
   }
 
@@ -175,12 +181,21 @@ export class AbilityCaster {
     return true;
   }
 
-  /** Lock every regular ability for `seconds`. Refused while already locked, so it can neither stack nor be renewed. The ultimate is untouched. */
-  sealAbilities(seconds: number): boolean {
-    if (this.sealS > 0 || seconds <= 0) return false;
+  /**
+   * Lock every regular ability for `seconds`, and the ultimate too when `ultimate` is set. Refused while already locked, so it can neither stack nor be
+   * renewed; only a lock of everything replaces one of the regular abilities alone.
+   */
+  sealAbilities(seconds: number, ultimate = false): boolean {
+    if (seconds <= 0 || (this.sealS > 0 && (this.sealsUlt || !ultimate))) return false;
     this.sealS = seconds;
-    if (this.active && this.active.def.slot !== 'ult') this.active = null;
+    this.sealsUlt = ultimate;
+    if (this.active && (ultimate || this.active.def.slot !== 'ult')) this.active = null;
     return true;
+  }
+
+  /** Is the ultimate locked along with the rest? Then no button does anything, second presses included. */
+  get sealedAll(): boolean {
+    return this.sealS > 0 && this.sealsUlt;
   }
 
   /** Make the regular abilities' cooldowns `factor` times longer for the rest of the match, those not yet running included. It does not stack. */
@@ -201,8 +216,9 @@ export class AbilityCaster {
   }
 
   /** Online client: take the server's word on both weakenings. */
-  syncWeakness(sealS: number, tax: number): void {
+  syncWeakness(sealS: number, tax: number, sealsUlt = false): void {
     this.sealS = sealS;
+    this.sealsUlt = sealsUlt;
     this.taxFactor = tax;
   }
 
@@ -278,7 +294,7 @@ export class AbilityCaster {
     const def = this.def(slot);
     if (this.disabled(slot)) return 'disabled';
     if (this.lockedSlot?.slot === slot) return 'locked';
-    if (slot !== 'ult' && this.sealS > 0) return 'locked';
+    if (this.sealS > 0 && (slot !== 'ult' || this.sealsUlt)) return 'locked';
     if (this.active || !ctx.canAct) return 'busy';
     if (ctx.airborne) return 'airborne';
     if (this.pending.has(slot) || (this.cooldowns.get(slot) ?? 0) > 0) return 'cooldown';

@@ -1,0 +1,216 @@
+import type { Beast, BeastPhase } from '../../abilities/beast-world';
+import type { FighterDef } from '../../data/fighters/fighter-def';
+import { BEAST_BODIES } from '../../data/presentation/beast-bodies';
+import {
+  type BeastAct,
+  type BeastAnim,
+  type BeastPose,
+  beastPose,
+  blendPose,
+  otherSideLeads,
+} from '../../rendering/beast-pose';
+import type { BeastDrawing } from '../../rendering/beast-view';
+import {
+  morphShape,
+  type PersonBuild,
+  type PersonPose,
+  personShape,
+  type Shape,
+  swollen,
+} from '../../rendering/person-shapes';
+import type { FighterEntity } from './fighter-entity';
+
+/** What to draw in place of the stickman while Mimic is reshaped, or reshaping (presentation only: it reads the sim and changes nothing). */
+export interface BeastFrame {
+  /** The person still showing: himself on the way in or out of an animal, or one person becoming another. */
+  readonly person: {
+    readonly shape: Shape;
+    readonly heading: number;
+    readonly colour: number;
+    readonly alpha: number;
+  } | null;
+  readonly animal: BeastDrawing | null;
+  /** Width of the shadow beside a stickman's. */
+  readonly shadow: number;
+}
+
+/** Mimic as himself: small, thin and bent. */
+const ELDER: PersonBuild = { heightK: 0.94, widthK: 0.85, hunch: 1 };
+/** Beyond this speed the animal is walking, m/s. */
+const WALKING_MPS = 0.4;
+/** Faster than this it gallops (an eagle glides), m/s. */
+const RUNNING_MPS = 3.4;
+/** Stride phase gained per metre covered, radians: a gallop takes longer strides. */
+const STRIDE_PER_M = 3.2;
+const RUN_STRIDE_PER_M = 2;
+/** How quickly it turns, falls, and eases from one pose into the next (per second). */
+const TURN_RATE = 14;
+const DOWN_RATE = 14;
+const BLEND_RATE = 22;
+const LAND_S = 0.24;
+/** The hide each animal's body takes on while it is still part man. */
+const HIDE = { gorilla: 0x4a4547, panther: 0x2c2934, crocodile: 0x5d5a40, eagle: 0x5c3a24, bear: 0x7a4c2a } as const;
+
+const buildOf = (def: FighterDef): PersonBuild => {
+  if (def.id === 'mimic') return ELDER;
+  const widthK = Math.min(2, Math.max(0.8, def.body.footRadiusM / 0.35));
+  return { heightK: 0.9 + widthK * 0.1, widthK, hunch: 0 };
+};
+
+const clamp = (k: number) => Math.min(1, Math.max(0, k));
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+
+function mixColour(a: number, b: number, k: number): number {
+  const ch = (shift: number) => Math.round(mix((a >> shift) & 255, (b >> shift) & 255, k)) << shift;
+  return ch(16) | ch(8) | ch(0);
+}
+
+/** What the fight says of the animal's body this frame, beyond the ability driving it. */
+interface Doing {
+  readonly moving: boolean;
+  readonly running: boolean;
+  readonly airborne: boolean;
+  /** 0 to 1 through the touch-down, or null. */
+  readonly landing: number | null;
+  /** The tap or heavy attack under way: how far through, and which. */
+  readonly attack: { readonly k: number; readonly heavy: boolean } | null;
+}
+
+function animOf(b: Beast, doing: Doing): { anim: BeastAnim; k: number } {
+  const d = b.d;
+  const phase: BeastPhase = b.phase;
+  if (phase === 'windup') return { anim: d.beast === 'bear' ? 'rear' : 'crouch', k: clamp(b.phaseS / d.windupS) };
+  if (phase === 'travel') return { anim: d.beast === 'eagle' ? 'dive' : 'leap', k: clamp(b.phaseS / b.travelS) };
+  if (phase === 'strike') {
+    const every = d.smashes?.everyS;
+    return every
+      ? { anim: 'smash', k: (b.phaseS % every) / every }
+      : { anim: 'strike', k: clamp(0.45 + b.phaseS * 1.8) };
+  }
+  if (phase === 'grip') return { anim: d.beast === 'crocodile' ? 'roll' : 'bite', k: (b.phaseS * 3) % 1 };
+  if (phase === 'carry') return { anim: 'dive', k: clamp(b.phaseS / (d.carryS ?? 0.5)) };
+  if (phase === 'recover') return { anim: 'land', k: clamp(b.phaseS / 0.35) };
+  if (doing.attack) return { anim: doing.attack.heavy ? 'strike' : 'swipe', k: doing.attack.k };
+  if (doing.airborne) return { anim: 'leap', k: 0.5 };
+  if (doing.landing !== null) return { anim: 'land', k: doing.landing };
+  if (doing.running) return { anim: 'run', k: 0 };
+  return { anim: doing.moving ? 'walk' : 'idle', k: 0 };
+}
+
+/** What is remembered of one animal between frames: its gait, its turning, how it stood last, and how far it is off its feet. */
+interface Memory {
+  stride: number;
+  heading: number | null;
+  /** Which side strikes: the one toward the viewer. */
+  lead: 1 | -1;
+  pose: BeastPose | null;
+  wasAloft: boolean;
+  landS: number;
+  down: number;
+  hurt: number;
+}
+
+/** The animals being drawn, one screen's worth. */
+export class BeastFrames {
+  private readonly memories = new Map<string, Memory>();
+  private clockS = 0;
+
+  step(dtS: number): void {
+    this.clockS += dtS;
+  }
+
+  private memory(name: string): Memory {
+    let m = this.memories.get(name);
+    if (!m) {
+      m = { stride: 0, heading: null, lead: 1, pose: null, wasAloft: false, landS: 0, down: 0, hurt: 0 };
+      this.memories.set(name, m);
+    }
+    return m;
+  }
+
+  /** How the animal holds itself this frame, eased from how it stood last frame. */
+  private pose(f: FighterEntity, beast: Beast, m: Memory, speed: number, dtS: number): BeastPose {
+    const c = f.combatant;
+    const aloft = f.airborne || beast.phase === 'travel' || beast.phase === 'carry';
+    if (m.wasAloft && !aloft) m.landS = LAND_S;
+    m.wasAloft = aloft;
+    m.landS = Math.max(0, m.landS - dtS);
+    const attack = f.combo.attack;
+    const act = animOf(beast, {
+      moving: speed > WALKING_MPS,
+      running: speed > RUNNING_MPS,
+      airborne: f.airborne,
+      landing: m.landS > 0 ? 1 - m.landS / LAND_S : null,
+      attack: attack ? { k: f.combo.progress, heavy: attack.heavy } : null,
+    });
+    m.hurt = c.state === 'stunned' ? Math.min(1, m.hurt + dtS * 16) : Math.max(0, m.hurt - dtS * 5);
+    const floored = c.state === 'knockdown' || c.state === 'ko' ? 1 : c.state === 'gettingUp' ? 1 - c.getUpProgress : 0;
+    m.down += (floored - m.down) * (1 - Math.exp(-DOWN_RATE * dtS));
+    const now: BeastAct = { ...act, stride: m.stride, t: this.clockS, hurt: m.hurt, down: m.down < 0.01 ? 0 : m.down };
+    const to = beastPose(beast.d.beast, now);
+    m.pose = m.pose ? blendPose(m.pose, to, 1 - Math.exp(-BLEND_RATE * dtS)) : to;
+    return m.pose;
+  }
+
+  /** What to draw for `f` this frame, or null when it is drawn as a stickman. */
+  of(f: FighterEntity, beast: Beast | null, dtS: number): BeastFrame | null {
+    const stolen = f.persona && f.persona.ageS < f.persona.morphS ? f.persona : null;
+    if (!beast && !stolen && !f.unmorph) {
+      this.memories.delete(f.name);
+      return null;
+    }
+    const m = this.memory(f.name);
+    const v = f.body?.linvel();
+    const speed = v ? Math.hypot(v.x, v.y) : 0;
+    m.stride = (m.stride + speed * (speed > RUNNING_MPS ? RUN_STRIDE_PER_M : STRIDE_PER_M) * dtS) % (Math.PI * 2);
+    const walk: PersonPose = { walking: speed > WALKING_MPS, stride: m.stride };
+    const aim = beast && beast.phase !== 'free' ? beast.dir : f.aim;
+    const wanted = Math.atan2(aim.y, aim.x);
+    const from = m.heading ?? wanted;
+    const gap = Math.atan2(Math.sin(wanted - from), Math.cos(wanted - from));
+    const heading = from + gap * (1 - Math.exp(-TURN_RATE * dtS));
+    m.heading = heading;
+    const own = f.def.look.limb;
+
+    if (!beast) {
+      // Stolen Persona: the old body swells or shrinks into the copy, and back.
+      const [before, after, k] = stolen
+        ? [stolen.own, f.def, stolen.ageS / stolen.morphS]
+        : [f.unmorph!.from, f.def, f.unmorph!.ageS / f.unmorph!.morphS];
+      const shape = morphShape(personShape(buildOf(before), walk), personShape(buildOf(after), walk), k);
+      return { person: { shape, heading, colour: own, alpha: 1 }, animal: null, shadow: 1 };
+    }
+
+    const kind = beast.d.beast;
+    const rig = BEAST_BODIES[kind];
+    // The paw it strikes with is the one the viewer can see; seen end-on it keeps the one it had.
+    const shown = Math.cos(heading) - Math.sin(heading);
+    const lead = Math.abs(shown) > 0.25 ? (shown > 0 ? 1 : -1) : m.lead;
+    if (lead !== m.lead && m.pose) m.pose = otherSideLeads(m.pose);
+    m.lead = lead;
+    const pose = this.pose(f, beast, m, speed, dtS);
+    const grown =
+      beast.phase === 'morph'
+        ? clamp(beast.phaseS / beast.d.morphS)
+        : beast.phase === 'revert'
+          ? 1 - clamp(beast.phaseS / beast.d.revertS)
+          : 1;
+    // His body swells and stoops, taking on the hide, and the animal comes out of it: upright and narrow at first, then dropping to its full length.
+    const out = clamp((grown - 0.3) / 0.45);
+    const settle = clamp((grown - 0.3) / 0.7);
+    const animal: BeastDrawing | null =
+      out > 0
+        ? { kind, pose, heading, lead, alpha: out, wide: mix(0.42, 1, settle), tall: mix(1.25, 1, settle) }
+        : null;
+    const person =
+      grown < 0.75
+        ? {
+            shape: swollen(personShape(ELDER, walk), 1 + grown * 1.9, clamp(grown * 1.4)),
+            heading,
+            colour: mixColour(own, HIDE[kind], clamp(grown * 1.8)),
+            alpha: 1 - clamp((grown - 0.5) / 0.25),
+          }
+        : null;
+    return { person, animal, shadow: mix(1, rig.shadow, grown) };
+  }
+}

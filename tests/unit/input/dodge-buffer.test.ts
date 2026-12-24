@@ -34,3 +34,23 @@ describe('dodge input buffer (B16)', () => {
     expect(i.bufferedDodge(STEP)).toBe(false);
   });
 });
+
+describe('ability pressed while getting up', () => {
+  it('waits, fires once when he is up, and is forgotten if he takes too long', () => {
+    const i = new PlayerIntents();
+    i.pressAbility('ult');
+    expect(i.bufferedAbility(STEP, true)).toBeNull();
+    expect(i.bufferedAbility(STEP, true)).toBeNull();
+    expect(i.bufferedAbility(STEP, false)).toBe('ult');
+    expect(i.bufferedAbility(STEP, false)).toBeNull();
+    i.pressAbility('a1');
+    for (let t = 0; t <= DODGE_BUFFER_S + STEP; t += STEP) i.bufferedAbility(STEP, true);
+    expect(i.bufferedAbility(STEP, false)).toBeNull();
+  });
+
+  it('is taken at once by a fighter on his feet', () => {
+    const i = new PlayerIntents();
+    i.pressAbility('a2');
+    expect(i.bufferedAbility(STEP, false)).toBe('a2');
+  });
+});

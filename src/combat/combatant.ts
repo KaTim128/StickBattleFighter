@@ -773,6 +773,12 @@ export class Combatant {
     this.barrierHitS = 9;
   }
 
+  /** Take the barrier away (Stolen Persona ending): no fragments. */
+  clearBarrier(): void {
+    this.barrierHp = 0;
+    this.barrierLeftS = 0;
+  }
+
   /** True once after the barrier broke or ran out (the fragments fly); resets on read. */
   takeBarrierBreak(): boolean {
     const b = this.barrierBreakPending;

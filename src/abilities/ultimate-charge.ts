@@ -16,7 +16,7 @@ import type { UltimateCharge } from './ability-def';
  * - Mindstorm 1.3: a 2.2 s field of eight flung objects and a 60 damage explosion, but he is rooted and exposed throughout.
  * - The Masterpiece 1.35: 3 s of drawing (exposed), then a 16 s monster of 450 health with four slow, telegraphed attacks that opponents can beat.
  * - Berserker Awakening 1.2: 12 s of up to 30% more damage and attack speed by how hurt he is (no defence), and his slow body and short moves stay as they were.
- * - Grand Illusion 1.3: up to five light blows and one heavy one, each avoidable, while the caster is out of reach for most of it.
+ * - Grand Illusion 1.3: no damage of its own; false images that stagger whoever strikes them (as Illusion Surgery).
  * - Rampage Mode 1.3: 8 s of 40% more defence, cooldowns 25% sooner, 15% faster and a shockwave.
  * - Relentless Barrage 1.3: 6 s of a blow every 0.25 s that nothing can interrupt, but he only walks at 30% speed and can still be hurt.
  * - Bat Tempest 1.3: four wide swarms thrown one after another; each can be dodged or sidestepped.
@@ -52,12 +52,14 @@ export const ULTIMATE_POWER = {
   exBoyfriend: 1.3,
   oceansWrath: 1.3,
   // Illusion Surgery 1.3 (the id is Critical Point's): about 150 damage that needs him to close in, then five seconds of deception.
-  criticalPoint: 1.3,
+  puncturePoint: 1.3,
   callOfTheAncients: 1.2,
   // Infinite Drop 1.3: once caught the whole loop and slam are certain, but the floor portal can be walked off before it takes anyone.
   infiniteDrop: 1.3,
   // Celestial Annihilation 1.4: the hardest single blast, but a long, loud wind-up that any hit breaks.
   celestialAnnihilation: 1.4,
+  // Stolen Persona 1.2: no damage itself; 12 s of the opponent's own moves at 90%, behind a shield.
+  stolenPersona: 1.2,
 } as const;
 
 export type UltimateId = keyof typeof ULTIMATE_POWER;

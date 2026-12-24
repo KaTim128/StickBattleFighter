@@ -175,6 +175,21 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
   },
   // Dr. Puncture (owner, 21/12/2026): the acupuncture poke stance. Front leg long and forward, back leg bent low, body leaning over the front foot, the near
   // arm reaching at the opponent with two fingers together, the far hand cocked by the ribs.
+  mimic: {
+    title: 'Every Skin but His Own',
+    style: 'Shapeshifter: a frail old man, until he is not',
+    pelvis: 0.82,
+    leadFoot: 0.18,
+    rearFoot: -0.14,
+    lean: -8,
+    head: 8,
+    // The near hand out on his stick, the other tucked at the small of his back.
+    front: { x: 0.36, y: -0.3 },
+    back: { x: -0.22, y: -0.34 },
+    turn: 0.55,
+    scale: 1,
+    breath: { lean: 1, pelvis: 0.006, hands: 0.008 },
+  },
   sorcerer: {
     title: 'The Hooded Star',
     style: 'Ranged spellcaster: frail hands, dangerous from across the room',

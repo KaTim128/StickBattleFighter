@@ -270,6 +270,46 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 16, '#d3a8ff', 0.22),
     `<g filter="url(#ds)"><path d="M6 36 C12 31 18 31 24 33 L26 39 C18 42 10 42 6 36 Z" fill="#141a33" stroke="#d9ac4a" stroke-width="1.6"/><path d="M26 32 L38 22" stroke="#141a33" stroke-width="6" stroke-linecap="round"/><path d="M36 8 A18 18 0 0 1 44 30 M32 13 A12 12 0 0 1 39 27" stroke="#d3a8ff" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`,
   ),
+  'cane-tap': icon(
+    'earth',
+    '',
+    `<g filter="url(#ds)" fill="none" stroke-linecap="round"><path d="M12 40 L32 16 C36 11 42 14 40 20" stroke="#1c1208" stroke-width="6"/><path d="M12 40 L32 16 C36 11 42 14 40 20" stroke="#a9743c" stroke-width="3.4"/><path d="M8 30 L14 33 M11 24 L16 29" stroke="#f2ead8" stroke-width="2"/></g>`,
+  ),
+  'cane-chop': icon(
+    'earth',
+    rays(24, 34, 14, '#f2ead8', 0.2),
+    `<g filter="url(#ds)" fill="none" stroke-linecap="round"><path d="M36 8 C28 14 20 24 16 34" stroke="#1c1208" stroke-width="6"/><path d="M36 8 C28 14 20 24 16 34" stroke="#a9743c" stroke-width="3.4"/><path d="M6 40 L42 40 M12 36 L8 31 M22 36 L24 30" stroke="#f2ead8" stroke-width="2.4"/></g>`,
+  ),
+  'primal-leap': icon(
+    'fire',
+    rays(24, 36, 16, '#ff8a70', 0.25),
+    `<g filter="url(#ds)"><path d="M10 30 C8 18 16 12 24 12 C32 12 40 18 38 30 L34 30 L33 22 L29 27 L19 27 L15 22 L14 30 Z" fill="#2b2a31" stroke="#0b0a10" stroke-width="1.6"/><circle cx="24" cy="17" r="6" fill="#3a3942" stroke="#0b0a10" stroke-width="1.4"/><circle cx="22" cy="17" r="1.3" fill="#ff5a4a"/><circle cx="26" cy="17" r="1.3" fill="#ff5a4a"/><path d="M6 38 L18 34 L24 40 L30 34 L42 38" stroke="#ffd0c0" stroke-width="2.6" fill="none"/></g>`,
+  ),
+  'predator-pounce': icon(
+    'magic',
+    rays(24, 24, 14, '#c79bff', 0.2),
+    `<g filter="url(#ds)"><path d="M10 14 L17 17 C21 15 27 15 31 17 L38 14 L36 24 C38 32 30 39 24 39 C18 39 10 32 12 24 Z" fill="#1b1822" stroke="#c79bff" stroke-width="1.4"/><path d="M16 24 L22 26 M32 24 L26 26" stroke="#e8d8ff" stroke-width="2.4" stroke-linecap="round"/><path d="M19 33 L21 37 L23 33 M25 33 L27 37 L29 33" fill="#fff"/></g>`,
+  ),
+  'chop-and-roll': icon(
+    'clinic',
+    rays(24, 24, 14, '#9ae6a8', 0.2),
+    `<g filter="url(#ds)"><path d="M6 22 C16 12 30 12 42 18 L40 23 L36 21 L33 26 L29 21 L25 26 L21 21 L17 26 L13 22 Z" fill="#35523f" stroke="#10210f" stroke-width="1.4"/><path d="M8 32 L13 29 L17 33 L21 29 L25 33 L29 29 L33 33 L37 29 L40 32 C30 40 18 40 8 32 Z" fill="#b4b88a" stroke="#10210f" stroke-width="1.4"/><circle cx="32" cy="16" r="2" fill="#d8ff6a"/></g>`,
+  ),
+  'falcon-dive': icon(
+    'earth',
+    rays(24, 20, 14, '#ffd75a', 0.22),
+    `<g filter="url(#ds)"><path d="M24 30 C16 26 8 18 4 8 C14 12 20 14 24 20 C28 14 34 12 44 8 C40 18 32 26 24 30 Z" fill="#3b2a1c" stroke="#ffd75a" stroke-width="1.4"/><circle cx="24" cy="30" r="5" fill="#efe6d2"/><path d="M22 33 L24 40 L26 33 Z" fill="#f2b632" stroke="#5a3a05" stroke-width="1"/></g>`,
+  ),
+  'bear-maul': icon(
+    'earth',
+    rays(24, 26, 16, '#ffb066', 0.22),
+    `<g filter="url(#ds)"><ellipse cx="24" cy="30" rx="12" ry="10" fill="#503525" stroke="#1d1008" stroke-width="1.6"/><circle cx="12" cy="18" r="4.4" fill="#503525"/><circle cx="20" cy="13" r="4.4" fill="#503525"/><circle cx="29" cy="13" r="4.4" fill="#503525"/><circle cx="37" cy="18" r="4.4" fill="#503525"/><path d="M11 13 L9 7 M20 8 L19 2 M29 8 L30 2 M38 13 L40 7" stroke="#e8dcc0" stroke-width="2.4" stroke-linecap="round"/></g>`,
+  ),
+  'stolen-persona': icon(
+    'magic',
+    rays(24, 24, 18, '#d8d0c0', 0.2),
+    `<g filter="url(#ds)"><circle cx="17" cy="16" r="6" fill="#5d5750" stroke="#f2ead8" stroke-width="1.4"/><path d="M17 22 C13 26 14 32 16 40 M17 26 L10 32 M10 30 L10 42" stroke="#d8d0c0" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="14" r="6" fill="#14121c" stroke="#c79bff" stroke-width="1.4"/><path d="M32 20 L32 32 L27 40 M32 32 L37 40 M32 24 L40 28" stroke="#c79bff" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,
+  ),
   'puncture-poke': icon(
     'clinic',
     rays(24, 24, 14, '#d8fff4', 0.18),

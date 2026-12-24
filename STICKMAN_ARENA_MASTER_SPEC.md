@@ -634,6 +634,8 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-47 | Blue Inferno: +87% ability and melee damage and 15% faster (TD-080, spec 5.5). | A burning knockback as he turns blue; ability damage +80%, ability area +10%, cooldowns 30% sooner; no speed or melee bonus (TD-401). | 24/12/2026 |
 | SUP-48 | Magix's ultimate is Mirror Act. | Grand Illusion (TD-403). | 24/12/2026 |
 | SUP-49 | Dr. Pulse: Nerve Pin is a darting strike, Dead Arm numbs and takes an ability after three doses, Nerve Lock (spare) stops taps and heavies for 8 s. | Nerve Pin is a ranged needle, Dead Arm makes cooldowns 40% longer for the match, Nerve Lock (standard) locks all regular abilities for 10 s; Needle Fan is spare (TD-404). | 24/12/2026 |
+| SUP-50 | Magix's ultimate is Grand Illusion as its own set piece (TD-403). | A crowd of ten copies that walk and run at the foe; a struck copy staggers the attacker for 1 s and fades (TD-407). | 24/12/2026 |
+| SUP-51 | Dr. Pulse's ultimate is Illusion Surgery. | Puncture Point: a syringe lunge that locks all abilities and the ultimate for 12 s (TD-407). | 24/12/2026 |
 | SUP-44 | Riftwalker: Infinite Drop was his first ability (four falls) and his ultimate was Dimensional Onslaught, blows through portals. | Infinite Drop is the ultimate (eight ever faster loops, then the floor portal shuts); the first ability is Rift Emergence; Dimensional Onslaught is removed (TD-390). | 23/12/2026 |
 
 ## 23. Change log
@@ -734,6 +736,9 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 23/12/2026 | Owner: Riftwalker gets Rift Emergence and Infinite Drop becomes his ultimate; Dimensional Onslaught retired (SUP-44, TD-390). | Master Developer |
 | 24/12/2026 | Owner: Kahrok's Acupuncture Side Dodge is replaced by Tribal Spear Warriors (SUP-45, TD-392); Riftwalker's select pose is relaxed (TD-393). | Master Developer |
 | 24/12/2026 | Owner: a knockdown cancels Rawa's attacks (SUP-46, TD-398). | Master Developer |
+| 24/12/2026 | Owner: Mimic, a shapeshifter with five animal forms and Stolen Persona, with natural animal animation; the animals are original and take Kahrok's bison as their reference (TD-406). | Master Developer |
+| 24/12/2026 | Owner: every AI brain weighs an ability's wind-up against the danger before it commits (TD-408). | Master Developer |
+| 24/12/2026 | Owner: Magix's ultimate becomes a crowd of copies; Dr. Pulse gets Puncture Point (SUP-50, SUP-51, TD-407). | Master Developer |
 | 24/12/2026 | Owner: new fighter, the Sorcerer (ranged spellcaster, weak basic attacks, five abilities and an ultimate; a standalone fighter, not a Mimic form) (TD-405). | Master Developer |
 | 24/12/2026 | Owner: Blue Inferno reworked (SUP-47, TD-401). | Master Developer |
 | 24/12/2026 | Owner: Magix gets Grand Illusion; Dr. Pulse becomes a weakening specialist (SUP-48, SUP-49, TD-403, TD-404). | Master Developer |

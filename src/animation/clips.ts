@@ -35,6 +35,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.boxer',
   'proc.idle.taekwondo',
   'proc.idle.mage',
+  'proc.idle.elder',
   'proc.idle.heavyweight',
   'proc.idle.stalker',
   'proc.idle.samurai',
@@ -2955,6 +2956,61 @@ const STRIKES = {
   // The near arm is the needle (a quick straight jab), the far arm chambers by the ribs and darts out as a second probe, a hooked prick comes round from the
   // side, the heavy blow is a deep lunging thrust with the whole body behind two fingers, and the kick is a low pinpoint heel jab.
   // The Sorcerer's hands are no weapons: an open-palm touch, a sleeve swept across, a two-handed push of light, and a stiff heel from the air.
+  // Mimic's stick: a quick rap from the wrist, and a great two-count chop from over his head.
+  'mimic.cane-tap': strike(
+    {
+      lean: deg(-4),
+      head: deg(4),
+      armFront: limb(70, 70),
+      armBack: limb(-20, 30),
+      legFront: limb(18, -28),
+      legBack: limb(-12, -30),
+    },
+    {
+      lean: deg(-12),
+      head: deg(6),
+      armFront: limb(74, 4),
+      armBack: limb(-30, 30),
+      legFront: limb(22, -26),
+      legBack: limb(-14, -34),
+    },
+  ),
+  'mimic.cane-chop': strike(
+    {
+      lean: deg(14),
+      head: deg(-6),
+      armFront: limb(168, 14),
+      armBack: limb(30, 50),
+      legFront: limb(16, -24),
+      legBack: limb(-14, -30),
+    },
+    {
+      lean: deg(-22),
+      head: deg(12),
+      armFront: limb(52, -4),
+      armBack: limb(-36, 40),
+      legFront: limb(30, -40),
+      legBack: limb(-18, -36),
+    },
+  ),
+  'mimic.heel': strike(
+    {
+      lean: deg(-8),
+      head: deg(8),
+      armFront: limb(120, 40),
+      armBack: limb(-60, 40),
+      legFront: limb(84, -70),
+      legBack: limb(-24, -74),
+    },
+    {
+      lean: deg(-18),
+      head: deg(12),
+      armFront: limb(46, 30),
+      armBack: limb(-80, 20),
+      legFront: limb(20, -6),
+      legBack: limb(-36, -90),
+    },
+  ),
   'sorcerer.palm': strike(
     {
       lean: deg(-4),

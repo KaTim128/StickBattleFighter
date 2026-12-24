@@ -17,8 +17,8 @@ import {
   type TossDelivery,
 } from './ability-def';
 import type { FloorShape } from './beast-arrival';
+import { BeastWorld } from './beast-world';
 import { CrystalWallWorld } from './crystal-wall-world';
-import { GrandIllusionWorld } from './grand-illusion-world';
 import {
   type DecoyWorld,
   findReal,
@@ -198,6 +198,8 @@ export interface AbilityHost {
   arenaSize?(): { w: number; h: number };
   /** A grab ended without its blow (let go, broken or escaped): the held fighter gets their own control back. Optional. */
   unhold?(targetId: string): void;
+  /** Stolen Persona: reshape the caster into a copy of its opponent. Optional. */
+  persona?(casterId: string, def: AbilityDef): void;
   /** Stop a fighter's own cast at once (their grab was broken out of). Optional. */
   abortCast?(casterId: string): void;
   /** Keep a fighter helpless for this long (seized by a grab). Optional. */
@@ -943,8 +945,6 @@ export class AbilityWorld {
     (c, at, r, h) => this.nearestEnemy(c, at, r, h),
     (f, c, h) => this.friendly(f, c, h),
   );
-  /** Magix's Grand Illusions under way. */
-  readonly grand = new GrandIllusionWorld(() => this.rng());
   /** Magix's props: the 52 cards, the hat's sword and bomb. */
   readonly magix = new MagixWorld(
     (c, at, r, h) => this.nearestEnemy(c, at, r, h),
@@ -966,6 +966,12 @@ export class AbilityWorld {
     (c, def, dir, f, spec, h) => this.beginLift(c, def, dir, f, { ...spec, immuneS: 0 }, h),
   );
   /** Riftwalker's portals. */
+  /** Mimic's animal forms. */
+  readonly beast = new BeastWorld(
+    (casterId, at, rangeM, host) => this.nearestEnemy(casterId, at, rangeM, host),
+    (f, casterId, host) => this.friendly(f, casterId, host),
+  );
+
   readonly rift = new RiftWorld(
     (c, at, r, h) => this.nearestEnemy(c, at, r, h),
     (f, c, h) => this.friendly(f, c, h),
@@ -1251,7 +1257,6 @@ export class AbilityWorld {
     }
     for (const id of this.ink.runningIds(casterId)) ids.add(id);
     for (const id of this.magix.runningIds(casterId)) ids.add(id);
-    for (const id of this.grand.runningIds(casterId)) ids.add(id);
     for (const id of this.stone.runningIds(casterId)) ids.add(id);
     for (const id of this.crystalWalls.runningIds(casterId)) ids.add(id);
     for (const id of this.water.runningIds(casterId)) ids.add(id);
@@ -1330,6 +1335,8 @@ export class AbilityWorld {
   drivingDef(casterId: string): AbilityDef | null {
     const rift = this.rift.driving(casterId);
     if (rift) return rift;
+    const beast = this.beast.driving(casterId);
+    if (beast) return beast;
     // A beam holds its caster's cast open while it pours, so a hit can still end it (B4).
     const beam = this.beams.find((b) => b.casterId === casterId);
     if (beam) return beam.def;
@@ -2138,6 +2145,12 @@ export class AbilityWorld {
       case 'riftEmerge':
         this.rift.release(casterId, def, aim, host);
         break;
+      case 'shift':
+        this.beast.start(casterId, def, aim, host);
+        break;
+      case 'persona':
+        host.persona?.(casterId, def);
+        break;
       case 'serpent':
       case 'bull':
       case 'vortex':
@@ -2159,10 +2172,6 @@ export class AbilityWorld {
       case 'stoneHands':
       case 'cataclysm':
         this.stone.release(casterId, def, aim, host);
-        break;
-      case 'grandIllusion':
-        if (!this.grand.start(casterId, def, d, host))
-          host.emit({ kind: 'fizzle', ability: def.id, look: def.look, vfx: def.vfx, sfx: null, x: at.x, y: at.y });
         break;
       case 'cards':
       case 'luckyHat': {
@@ -2554,8 +2563,8 @@ export class AbilityWorld {
     // Being hit or knocked out breaks a stalk (a mark already charged survives a flinch).
     this.cancelStalk(casterId, host);
     this.magix.cancel(casterId);
-    this.grand.cancel(casterId, host);
     this.rift.cancel(casterId);
+    this.beast.abort(casterId, host);
     for (let i = this.strikes.length - 1; i >= 0; i--)
       if (this.strikes[i]!.casterId === casterId) this.strikes.splice(i, 1);
     for (let i = this.flashChains.length - 1; i >= 0; i--)
@@ -2676,11 +2685,12 @@ export class AbilityWorld {
     }
     this.ink.clearOf(casterId);
     this.magix.clearOf(casterId);
-    if (host) this.grand.cancel(casterId, host);
     this.stone.clearOf(casterId);
     this.crystalWalls.clearOf(casterId);
     this.water.clearOf(casterId);
     this.rift.clearOf(casterId);
+    if (host) this.beast.end(casterId, host);
+    else this.beast.list = this.beast.list.filter((b) => b.casterId !== casterId);
   }
 
   update(dtS: number, host: AbilityHost): void {
@@ -2707,7 +2717,6 @@ export class AbilityWorld {
     }
     for (const g of this.grabOutcomes.values()) if (g.state === 'slam') g.sinceS += dtS;
     this.updateIllusions(dtS, host);
-    this.grand.update(dtS, host);
     this.updateProjectiles(dtS, host);
     this.updateHails(dtS, host);
     this.updateBeams(dtS, host);
@@ -2733,6 +2742,7 @@ export class AbilityWorld {
     this.crystalWalls.update(dtS, host);
     this.water.update(dtS, host);
     this.rift.update(dtS, host);
+    this.beast.update(dtS, host);
     for (let i = this.slideTrail.length - 1; i >= 0; i--) {
       const m = this.slideTrail[i]!;
       m.ageS += dtS;
