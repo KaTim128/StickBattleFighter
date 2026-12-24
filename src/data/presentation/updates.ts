@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-smarter-ai',
+    date: '24/12/2026',
+    title: 'Computer opponents read the fight',
+    items: [
+      'Harder opponents notice a wasted ultimate or a missed swing and punish it.',
+      'Expert steps in and out to draw your moves, steps aside from aimed attacks and stops backing into walls.',
+    ],
+  },
+  {
     id: '2026-12-24-tournament-sixteen',
     date: '24/12/2026',
     title: 'Tournaments are 16 fighters',

@@ -13,6 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: smarter AI that reads its opponent (TD-400)
+- **Changed:** `src/ai/foe-reader.ts` (new: remembers abilities seen used and their printed cooldowns, missed swings, spent dodges, habits), `src/ai/fighter-brain.ts` (baiting, sidestep or step back by ability shape, punishing spent big moves, waiting over a knocked-down foe, letting a leaping foe land, sliding off walls when backing up, ending long retreats), `difficulty.ts` (`readSkill`, `baitSkill`: Easy 0/0, Normal 0.1/0, Hard 0.6/0.15, Expert 1/0.8), the scene (feeds airborne, dodging, cast id/cooldown/area, free-space test; turns an AI dodge away from a wall).
+- **Measured** (same fighter both sides, 96 fights each, Office balance arena): Expert beats Normal 58/96 (before: 23/48), Hard beats Easy 84/96 (before: 36/48), Expert beats Hard 53/96 (before: 54/96).
+- **Known limit:** Expert is still only slightly stronger than Hard in mirror fights. Switching single behaviours off moved the result only within noise (45 to 55 of 96), except two that were worse and were changed or dropped (sliding off walls while strafing; trading blows instead of dodging).
+- **Not checked:** no human play-test; 4v4 frame time on real devices.
+
 ## Batch 24/12/2026: tournaments fixed at 16, admin line-up (TD-399)
 
 - Files: `entrant-picker.ts` (new), `front-end.ts`, `main-menu.ts`, `tournament-page.ts`, `bootstrap.ts`, `index.html`, `tournament.spec.ts`.

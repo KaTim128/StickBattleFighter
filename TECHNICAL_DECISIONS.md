@@ -2907,6 +2907,12 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
+## TD-400: The AI reads its opponent from what is visible (24/12/2026) — ACCEPTED
+- **Context:** owner brief: smarter AI on every level, Expert like a competitive player, no hidden information, no second controller.
+- **Decision:** one small memory (`FoeReader`) inside the existing `FighterBrain`. It sees the opponent's casts, swings, dodges and movement; cooldowns are estimated from the number printed on the ability, never read from the caster. Two new difficulty values gate it (`readSkill`, `baitSkill`). Difficulty still changes decisions only.
+- **Alternatives:** a separate expert controller (rejected: duplicates the engine); reading real cooldown timers (rejected by the owner brief).
+- **Trade-offs:** the estimate is wrong when a cooldown is changed mid-fight; that is what a player would also get wrong. Mirror-fight tests put Expert only slightly above Hard.
+
 ## TD-399: Tournaments are fixed at 16; the admin ticks the line-up (24/12/2026) — ACCEPTED
 
 - **Decision (owner):** the size choice is removed for everyone (`TOURNAMENT_SIZE`). For the admin name, Fight opens `entrant-picker.ts`; the player's fighter is locked in, exactly 16 must be ticked (or the whole roster if smaller), "Fill randomly" completes the field, and the last line-up is kept on the device.

@@ -2592,6 +2592,22 @@ export class FightArenaScene implements ArenaScene {
     Object.assign(f.dodgeDir, { x: dir.x, y: dir.y });
   }
 
+  /** An AI's dodge that would end in a wall or a desk is turned to the nearest open side. */
+  private steerDodgeClear(f: FighterEntity): void {
+    const physics = this.physics;
+    if (!physics) return;
+    const open = (d: { x: number; y: number }) =>
+      physics.isFree({ x: f.x + d.x * 1.2, y: f.y + d.y * 1.2 }, f.def.body.footRadiusM);
+    const { x, y } = f.dodgeDir;
+    if (open({ x, y })) return;
+    const to = [
+      { x: -y, y: x },
+      { x: y, y: -x },
+      { x: -x, y: -y },
+    ].find(open);
+    if (to) Object.assign(f.dodgeDir, to);
+  }
+
   /** Notice when the player starts a new attack or ability, for the top HUD's action name. */
   private trackLastAction(): void {
     const f = this.playerFighter;
@@ -4026,6 +4042,8 @@ export class FightArenaScene implements ArenaScene {
               attacking: !this.isFrozen(p) && (p.combo.attack !== null || (p.caster?.cast ?? null) !== null),
               cursed: p.combatant.decayLeftS > 0,
               maxHp: p.combatant.stats.maxHp,
+              airborne: p.airborne,
+              dodging: p.combatant.state === 'dodging',
               // In the recovery of a blow it has thrown (A3): past the active frames of its attack.
               recovering:
                 p.combo.attack !== null &&
@@ -4036,6 +4054,7 @@ export class FightArenaScene implements ArenaScene {
           : null,
       hazards: this.hazardsAgainst(f),
       foeCast: this.foeCastOf(p),
+      open: (x, y) => this.physics?.isFree({ x, y }, f.def.body.footRadiusM) !== false,
       foeFiring: this.abilities?.world.streamFiring(p.name) ?? false,
       foeChannel: this.foeChannelling(p),
       meleeReachM: this.aiMeleeReachM(f),
@@ -4077,6 +4096,7 @@ export class FightArenaScene implements ArenaScene {
     if (!passive && out.dodge && !f.airborne && !caster?.cast && c.tryDodge()) {
       f.combo.interrupt();
       this.startDodge(f);
+      this.steerDodgeClear(f);
     }
     c.setGuard(out.guard && f.def.capabilities.canBlock && !f.combo.attack && !caster?.cast);
     // Never stuck (owner, 13/11/2026): pushing against furniture, a wall or a body without moving,
@@ -5394,13 +5414,19 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** The opponent's cast under way, as a player can see it: how far it reaches and whether it is the ultimate. */
-  private foeCastOf(p: FighterEntity): { reachM: number; ult: boolean } | null {
+  private foeCastOf(p: FighterEntity): BrainView['foeCast'] {
     const cast = p.caster?.cast;
     if (!cast || this.isFrozen(p)) return null; // a frozen caster's wind-up is not going anywhere
     const d = cast.def.delivery;
     const reach =
       d.type === 'nova' ? d.radiusM + (d.atTarget ? cast.def.aimRangeM : 0) : Math.max(2.5, cast.def.aimRangeM);
-    return { reachM: reach, ult: cast.def.slot === 'ult' };
+    return {
+      reachM: reach,
+      ult: cast.def.slot === 'ult',
+      id: cast.def.id,
+      cooldownS: cast.def.cooldownS,
+      area: d.type === 'nova',
+    };
   }
 
   /** Where the AI closes to for its ordinary blows: the distance they really touch at (HD), 10 % inside it so they land. */

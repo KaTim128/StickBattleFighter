@@ -5,6 +5,7 @@
 
 ## Key interfaces
 - `FighterBrain.think(view): BrainOutput` (`fighter-brain.ts`): pure decisions for a fighter opponent: move, jump (also pulls up ledges), melee, heavy, an ability slot with an aim point.
+- `FoeReader` (`foe-reader.ts`, TD-400): what the AI has seen its opponent do (cooldowns estimated from printed values, missed swings, habits); `readSkill` and `baitSkill` gate its use.
 - `abilityBand(def)`: the distance band where an ability is worth using, from its delivery data.
 - The fight scene (`controlAi`) builds the view and applies the output through the player's own action paths (TD-061).
 - `NavGrid` (`nav-grid.ts`): A* path-finding round walls and furniture (REQ-AI-5); the scene rebuilds it every 2 s.

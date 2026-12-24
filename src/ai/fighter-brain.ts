@@ -1,6 +1,7 @@
 import type { AbilitySlot, Delivery } from '../abilities/ability-def';
 import type { AbilityTactic, BrainDesign } from '../data/ai/brains';
 import type { Difficulty } from '../data/ai/difficulty';
+import { FoeReader } from './foe-reader';
 
 /**
  * Fighter AI (owner, 13/11/2026). One shared engine that plays each fighter by its OWN brain design
@@ -104,6 +105,9 @@ export interface BrainView {
     /** Swinging or casting at the moment. */
     readonly attacking: boolean;
     readonly cursed: boolean;
+    /** Off the ground, or in its dodge, as seen on screen. */
+    readonly airborne?: boolean;
+    readonly dodging?: boolean;
     /** Its maximum health, as its health bar shows it (observable, A1). */
     readonly maxHp?: number;
     /** In the recovery of a blow it has already thrown: an opening (A3). */
@@ -118,7 +122,17 @@ export interface BrainView {
   /** Hazards from the opponent's side (A: hazard sense). Absent = none known. */
   readonly hazards?: readonly Hazard[];
   /** The opponent is mid-cast: how far its ability reaches and whether it is its ultimate (cast awareness). */
-  readonly foeCast?: { readonly reachM: number; readonly ult: boolean } | null;
+  readonly foeCast?: {
+    readonly reachM: number;
+    readonly ult: boolean;
+    /** Which ability it is and the cooldown printed on it (what a player who knows the fighter knows). */
+    readonly id?: string;
+    readonly cooldownS?: number;
+    /** It covers ground all round (step back from it) rather than a line (step aside). */
+    readonly area?: boolean;
+  } | null;
+  /** Is this spot free to step to (no wall or furniture)? Absent: unknown, so assumed free. */
+  open?(x: number, y: number): boolean;
   /** The opponent is firing a sustained stream of shots (a machine gun): keep moving, never stand in it. */
   readonly foeFiring?: boolean;
   readonly meleeReachM: number;
@@ -244,6 +258,18 @@ export function aimPoint(self: Vec2, foe: Vec2, foeVel: Vec2, leadS: number): Ve
   return cos < 0.7 ? { x: foe.x, y: foe.y } : ahead;
 }
 
+/** Backing off longer than this without a break, it turns and fights instead (no endless retreat). */
+const RETREAT_LIMIT_S = 3;
+/** How far ahead it looks for a wall before stepping back, metres. */
+const LOOK_BACK_M = 1.2;
+/** A bait: how long it steps in or shifts, then how long it draws back, and the pause before the next one. */
+const BAIT_IN_S = 0.45;
+const BAIT_OUT_S = 0.5;
+const BAIT_GAP_S = 6;
+
+type BaitKind = 'stepInOut' | 'sidestep' | 'drawBack';
+const BAITS: readonly BaitKind[] = ['stepInOut', 'sidestep', 'drawBack'];
+
 /** How long an unsighted AI still heads for where it last saw its target (seconds). */
 const UNSIGHTED_MEMORY_S = 4;
 /**
@@ -290,6 +316,12 @@ export class FighterBrain implements AiController {
   /** Unsighted: the way it is searching, until when. */
   private searchDir = { x: 1, y: 0 };
   private nextSearchTurnS = 0;
+  private readonly reader = new FoeReader();
+  private backingSinceS = -1;
+  private nextBaitS = 4;
+  private bait: { kind: BaitKind; startS: number } | null = null;
+  private sidestepUntilS = 0;
+  private lastBait: BaitKind | null = null;
   private threatHandled = false;
   private openingSeenS = -1;
   private comboNext: AbilitySlot | null = null;
@@ -413,7 +445,80 @@ export class FighterBrain implements AiController {
 
   /** One decision, then the hazard sense: a smart opponent never walks into what the other side has set going. */
   think(v: BrainView): BrainOutput {
-    return this.avoidHazards(v, this.decide(v));
+    if (v.difficulty.readSkill > 0) this.reader.observe(v);
+    return this.avoidHazards(v, this.keepRoom(v, this.decide(v)));
+  }
+
+  /**
+   * Stepping back into a wall or a desk goes nowhere: it slides along whichever side is open instead. Backing off for too long it stops running and
+   * turns to fight. Both only for those who move well enough to think about it.
+   */
+  private keepRoom(v: BrainView, out: BrainOutput): BrainOutput {
+    const t = v.target;
+    const len = Math.hypot(out.move.x, out.move.y);
+    if (!t || v.difficulty.moveSkill < 0.4 || len < 0.1) {
+      this.backingSinceS = -1;
+      return out;
+    }
+    const s = v.self;
+    const tx = t.x - s.x;
+    const ty = t.y - s.y;
+    const dist = Math.hypot(tx, ty) || 1;
+    const heading = (out.move.x * tx + out.move.y * ty) / (len * dist);
+    if (heading > -0.5) {
+      this.backingSinceS = -1;
+      return out;
+    }
+    if (this.backingSinceS < 0) this.backingSinceS = v.timeS;
+    else if (v.timeS - this.backingSinceS > RETREAT_LIMIT_S && s.mark !== 'stalk') {
+      // Enough running: it stops giving ground and circles, facing the foe (a keep-away fighter is not pushed into a brawl).
+      this.retreatUntilS = 0;
+      this.sidestepUntilS = v.timeS + 1.5;
+      this.backingSinceS = -1;
+    }
+    const open = (d: Vec2) => v.open?.(s.x + d.x * LOOK_BACK_M, s.y + d.y * LOOK_BACK_M) !== false;
+    if (open({ x: out.move.x / len, y: out.move.y / len })) return out;
+    const side = { x: -ty / dist, y: tx / dist };
+    const first = { x: side.x * this.strafe, y: side.y * this.strafe };
+    const other = { x: -first.x, y: -first.y };
+    if (open(first)) out.move = first;
+    else if (open(other)) {
+      this.strafe = -this.strafe;
+      out.move = other;
+    }
+    return out;
+  }
+
+  /**
+   * Baiting: now and then, at middle range against a foe with something to waste, it steps in and out, cuts across, or draws back, and is ready to
+   * answer whatever that pulls out. Never the same trick twice running.
+   */
+  private baiting(v: BrainView, toward: Vec2, dist: number): Vec2 | null {
+    const diff = v.difficulty;
+    const now = v.timeS;
+    if (this.bait) {
+      const age = now - this.bait.startS;
+      if (age >= BAIT_IN_S + BAIT_OUT_S || v.foeCast || v.target!.attacking) {
+        // It bit, or the trick is over: be ready to go in after it.
+        this.bait = null;
+        this.commitUntilS = now + 1.2;
+        return null;
+      }
+      const side = { x: -toward.y * this.strafe, y: toward.x * this.strafe };
+      const first = age < BAIT_IN_S;
+      if (this.bait.kind === 'stepInOut') return first ? toward : { x: -toward.x, y: -toward.y };
+      if (this.bait.kind === 'sidestep') return first ? side : { x: -side.x, y: -side.y };
+      return first ? { x: -toward.x, y: -toward.y } : toward;
+    }
+    if (diff.baitSkill <= 0 || now < this.nextBaitS || v.forceEngage || this.phase === 'critical') return null;
+    if (dist < v.meleeReachM * 1.4 || dist > v.meleeReachM * 4 || this.reader.pressing(now)) return null;
+    this.nextBaitS = now + BAIT_GAP_S * (0.7 + v.random() * 0.8);
+    if (v.random() >= diff.baitSkill) return null;
+    const choices = BAITS.filter((k) => k !== this.lastBait);
+    const kind = choices[Math.floor(v.random() * choices.length)]!;
+    this.bait = { kind, startS: now };
+    this.lastBait = kind;
+    return this.baiting(v, toward, dist);
   }
 
   private hazardSeenS = -1;
@@ -545,9 +650,17 @@ export class FighterBrain implements AiController {
     // also gets in to interrupt an ultimate (see `pickAbility`), and one that cannot be seen coming is simply taken.
     if (reacting && v.foeCast && diff.castAwareness > 0 && now >= this.nextCastReadS) {
       this.nextCastReadS = now + Math.max(0.35, diff.reactionS * 2);
-      if (dist < v.foeCast.reachM + 1 && v.random() < diff.castAwareness * (v.foeCast.ult ? 0.8 : 0.5)) {
-        if (!(v.foeCast.ult && diff.castAwareness >= 0.6 && dist < 3.2))
-          this.retreatUntilS = now + 0.7 + diff.reactionS;
+      // A move it has seen again and again is read more surely.
+      const known = diff.readSkill >= 0.6 && v.foeCast.id !== undefined && this.reader.leansOn(v.foeCast.id);
+      const sees = diff.castAwareness * (known ? 1 : v.foeCast.ult ? 0.8 : 0.5);
+      if (dist < v.foeCast.reachM + 1 && v.random() < sees) {
+        if (!(v.foeCast.ult && diff.castAwareness >= 0.6 && dist < 3.2)) {
+          // Something aimed down a line is stepped out of sideways; what covers the ground all round is backed away from.
+          if (diff.readSkill >= 0.6 && v.foeCast.area === false && v.random() < 0.7) {
+            this.strafe = v.random() < 0.5 ? -1 : 1;
+            this.sidestepUntilS = now + 0.45;
+          } else this.retreatUntilS = now + 0.7 + diff.reactionS;
+        }
       }
     }
 
@@ -599,7 +712,9 @@ export class FighterBrain implements AiController {
         // A2/A5: hurt and behind it defends harder; well ahead it can afford to trade.
         const care = this.phase === 'critical' ? 1.25 : this.phase === 'ahead' ? 0.85 : this.fragile ? 1.1 : 1;
         if (v.random() < Math.min(1, diff.defendSkill * care)) {
-          const block = d.defence === 'block' || (d.defence === 'mixed' && v.random() < 0.5);
+          // A reader keeps its dodge for what cannot be blocked: an ordinary swing is met with the guard by anyone who can raise it.
+          const plainSwing = !v.foeCast && diff.readSkill >= 0.6 && d.defence === 'mixed';
+          const block = plainSwing || d.defence === 'block' || (d.defence === 'mixed' && v.random() < 0.5);
           if (block) this.guardUntilS = now + 0.55;
           else out.dodge = true;
         }
@@ -636,7 +751,13 @@ export class FighterBrain implements AiController {
 
     // Seeing an opening takes its reaction time; spotting it at all takes skill.
     let punishing = false;
-    const opening = t.helpless || (diff.punishSkill >= 0.35 && t.recovering === true && dist <= v.meleeReachM * 2.2);
+    const read = diff.readSkill;
+    const missed = read >= 0.5 && this.reader.whiffed(now) && dist <= v.meleeReachM * 2.2;
+    const spent = read >= 0.5 && (this.reader.pressing(now) || this.reader.favouriteSpent(now));
+    const opening =
+      missed || t.helpless || (diff.punishSkill >= 0.35 && t.recovering === true && dist <= v.meleeReachM * 2.2);
+    // A foe that has wasted its big move, or keeps running, is gone after.
+    if (spent || (read >= 0.5 && this.reader.runsAway)) this.commitUntilS = Math.max(this.commitUntilS, now + 0.5);
     // A foe pouring a beam or stream is open to being hit, and a hit stops it: a smart tier closes in to break it.
     if (v.foeChannel && diff.castAwareness >= 0.3 && dist <= v.meleeReachM * 5) {
       if (this.channelSeenS < 0) this.channelSeenS = now;
@@ -842,8 +963,26 @@ export class FighterBrain implements AiController {
       x: -toward.x * k + side.x * sideK,
       y: -toward.y * k + side.y * sideK,
     });
+    if (now < this.sidestepUntilS) {
+      out.move = side;
+      out.sprint = true;
+      return out;
+    }
     if (t.down) {
-      out.move = away(0.3, 0.3); // give it room to get up, then meet it
+      // Give it room to get up; a reader waits just outside reach, ready for the moment it can be hit again.
+      const wait = reach * 1.2;
+      // With something ready that closes a gap, it makes the gap instead.
+      const charge = v.abilities.some((a) => a.ready && d.tactics[a.slot].role === 'gapClose');
+      if (diff.readSkill >= 0.6 && d.meleeBias >= 0.4 && !charge && !v.forceEngage)
+        out.move =
+          dist > wait + 0.3 ? chase : dist < wait - 0.3 ? away(0.6, 0.3) : { x: side.x * 0.4, y: side.y * 0.4 };
+      else out.move = away(0.3, 0.3);
+      return out;
+    }
+    // A foe that keeps leaping in is let land first: step across its path, then it is in recovery.
+    if (diff.readSkill >= 0.6 && this.reader.jumpsIn && t.airborne && t.attacking && dist < reach * 2.5) {
+      out.move = side;
+      out.sprint = true;
       return out;
     }
     // Time Stop (CH2): a frozen foe well inside reach is struck from where he stands, with no slipping back or sidestepping while the blows pour in;
@@ -855,6 +994,13 @@ export class FighterBrain implements AiController {
     if (now < this.retreatUntilS && !punishing && !v.forceEngage && !t.structure) {
       out.move = away(1, 0.4); // hit and run: slip back out
       return out;
+    }
+    if (!punishing && !t.structure) {
+      const trick = this.baiting(v, toward, dist);
+      if (trick) {
+        out.move = trick;
+        return out;
+      }
     }
     if (wantsClose) {
       out.move =
@@ -1221,6 +1367,17 @@ export class FighterBrain implements AiController {
       // Movement abilities (dashes, teleports) are used readily only by those who move well.
       if (tac.role === 'escape' || tac.role === 'gapClose') w *= 0.4 + 0.9 * diff.moveSkill;
       w *= 0.4 + 0.6 * chance;
+      if (diff.readSkill >= 0.5) {
+        // Its foe cannot dodge or answer just now: land the heavy stuff. Running foes are caught with what closes or holds them.
+        if (
+          (this.reader.pressing(now) || this.reader.dodgeSpent(now)) &&
+          (tac.role === 'burst' || tac.role === 'control')
+        )
+          w *= 1 + diff.readSkill;
+        if (this.reader.runsAway && (tac.role === 'gapClose' || tac.role === 'control')) w *= 1.6;
+        // Nowhere to go behind it: something that hits an area or holds it is very hard to leave.
+        if (cornered(v) && (tac.role === 'burst' || tac.role === 'control' || tac.role === 'zone')) w *= 1.4;
+      }
       // A5: how the fight is going shapes what it reaches for.
       if (this.phase === 'opening' && tac.role === 'burst') w *= 0.7;
       if ((this.phase === 'behind' || this.phase === 'critical') && tac.role === 'burst') w *= 1.3;
@@ -1240,6 +1397,15 @@ export class FighterBrain implements AiController {
     }
     return weighted[weighted.length - 1]!;
   }
+}
+
+/** Is there a wall or a piece of furniture just behind the foe, seen from here? */
+function cornered(v: BrainView): boolean {
+  const t = v.target!;
+  const dx = t.x - v.self.x;
+  const dy = t.y - v.self.y;
+  const d = Math.hypot(dx, dy) || 1;
+  return v.open?.(t.x + (dx / d) * LOOK_BACK_M, t.y + (dy / d) * LOOK_BACK_M) === false;
 }
 
 /** The fewest seconds between two changes of weapon, and how far ahead the other weapon must score to be worth the cast. */

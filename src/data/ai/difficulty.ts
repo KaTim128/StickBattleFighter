@@ -61,6 +61,13 @@ export interface Difficulty {
   readonly moveSkill: number;
   /** How hard the AI mashes in a Clash, as a multiple of its data's mash rate (owner spec 7.7: Easy..Expert scale it; no stat cheats elsewhere). */
   readonly clashMash: number;
+  /**
+   * Reading the opponent (0..1): remembers which abilities it has seen used, presses when a big one is spent or a swing misses, answers habits
+   * (jumping in, running away, leaning on one move), waits at its side as it gets up and uses a cornered foe. 0 = it lives in the moment.
+   */
+  readonly readSkill: number;
+  /** Baiting (0..1): how often it steps into a foe's range and out again, or shifts its ground, to draw a move out before answering. */
+  readonly baitSkill: number;
 }
 
 export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
@@ -87,6 +94,8 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     ultNeedsMoment: false,
     moveSkill: 0.1,
     clashMash: 0.7,
+    readSkill: 0,
+    baitSkill: 0,
   },
   normal: {
     id: 'normal',
@@ -111,6 +120,8 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     ultNeedsMoment: false,
     moveSkill: 0.4,
     clashMash: 0.9,
+    readSkill: 0.1,
+    baitSkill: 0,
   },
   hard: {
     id: 'hard',
@@ -135,6 +146,8 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     ultNeedsMoment: true,
     moveSkill: 0.7,
     clashMash: 1.05,
+    readSkill: 0.6,
+    baitSkill: 0.15,
   },
   expert: {
     id: 'expert',
@@ -159,6 +172,8 @@ export const DIFFICULTIES: Readonly<Record<DifficultyId, Difficulty>> = {
     ultNeedsMoment: true,
     moveSkill: 1,
     clashMash: 1.2,
+    readSkill: 1,
+    baitSkill: 0.8,
   },
 };
 

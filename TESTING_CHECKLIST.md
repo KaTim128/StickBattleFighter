@@ -1383,3 +1383,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [x] No size choice; Admin ticks 16 (own fighter locked), Start stays off until the field is full (`tournament.spec.ts`).
 - [ ] Owner: tick a line-up on your phone and start it.
+
+## AI reading the opponent (TD-400)
+- [ ] Expert sometimes steps in and out to draw a move, and not the same way twice running (unit: `combat-reading.test.ts`)
+- [ ] An AI backing up to a wall or desk slides along it; long retreats end in a fight (unit)
+- [ ] Human play-test: Expert punishes a wasted ultimate and feels beatable
+- [ ] 4v4 and tournament frame rate on a real phone
