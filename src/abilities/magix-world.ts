@@ -1,11 +1,10 @@
-import type { AbilityDef, BuffEffect, CardsDelivery, LuckyHatDelivery, MirrorDelivery } from './ability-def';
+import type { AbilityDef, BuffEffect, CardsDelivery, LuckyHatDelivery } from './ability-def';
 import type { AbilityHost, AbilityTarget } from './ability-world';
 
 type Vec2 = { x: number; y: number };
 
 /**
- * Magix's props of the trade (new fighter): the 52 cards, what comes out of the Lucky Hat (a thrown sword or a bomb) and the dust cloud of
- * Mirror Act. Simulated here and drawn from this state by the VFX layer; every hit goes through `AbilityHost.hitFighter`, so they obey the
+ * Magix's props of the trade (new fighter): the 52 cards and what comes out of the Lucky Hat (a thrown sword or a bomb). Simulated here and drawn from this state by the VFX layer; every hit goes through `AbilityHost.hitFighter`, so they obey the
  * shared combat rules. The rabbit is not here: it is a real minion (see `scene-summons.ts`), so it can be hit like anyone.
  */
 
@@ -63,17 +62,6 @@ export interface Thrown {
   spin: number;
 }
 
-/** The dust of Mirror Act: a cloud that hides the change, then the host makes the copy. */
-export interface Dust {
-  readonly casterId: string;
-  readonly def: AbilityDef;
-  readonly spec: MirrorDelivery;
-  x: number;
-  y: number;
-  ageS: number;
-  changed: boolean;
-}
-
 export type LuckyKind = 'speed' | 'damage' | 'defence' | 'range' | 'hp' | 'sword' | 'bomb' | 'misfortune';
 export const LUCKY_KINDS: readonly LuckyKind[] = [
   'speed',
@@ -115,7 +103,6 @@ export class MagixWorld {
   readonly cards: Card[] = [];
   readonly volleys: Volley[] = [];
   readonly thrown: Thrown[] = [];
-  readonly dusts: Dust[] = [];
   /** What the hat gave last (tests and the HUD tag), and how many times it has been used (so the caller can tell a fresh result). */
   lastLucky: LuckyKind | null = null;
   luckyCount = 0;
@@ -132,7 +119,6 @@ export class MagixWorld {
     const ids: string[] = [];
     for (const v of this.volleys) if (v.casterId === casterId) ids.push(v.def.id);
     for (const t of this.thrown) if (t.casterId === casterId) ids.push(t.def.id);
-    for (const d of this.dusts) if (d.casterId === casterId) ids.push(d.def.id);
     return ids;
   }
 
@@ -184,20 +170,6 @@ export class MagixWorld {
       });
       return true;
     }
-    if (d.type === 'mirror') {
-      this.dusts.push({ casterId, def, spec: d, x: at.x, y: at.y, ageS: 0, changed: false });
-      host.emit({
-        kind: 'release',
-        ability: def.id,
-        look: def.look,
-        vfx: def.vfx,
-        sfx: def.sfx.cast,
-        x: at.x,
-        y: at.y,
-        radiusM: 2.6,
-      });
-      return true;
-    }
     return false;
   }
 
@@ -214,7 +186,7 @@ export class MagixWorld {
 
   /** Everything this caster threw ends now. */
   clearOf(casterId: string): void {
-    for (const list of [this.cards, this.volleys, this.thrown, this.dusts] as { casterId: string }[][])
+    for (const list of [this.cards, this.volleys, this.thrown] as { casterId: string }[][])
       for (let i = list.length - 1; i >= 0; i--) if (list[i]?.casterId === casterId) list.splice(i, 1);
   }
 
@@ -222,7 +194,6 @@ export class MagixWorld {
     this.updateVolleys(dtS, host);
     this.updateCards(dtS, host);
     this.updateThrown(dtS, host);
-    this.updateDusts(dtS, host);
   }
 
   private updateVolleys(dtS: number, host: AbilityHost): void {
@@ -387,22 +358,6 @@ export class MagixWorld {
         y: t.y,
         radiusM: b.radiusM,
       });
-    }
-  }
-
-  private updateDusts(dtS: number, host: AbilityHost): void {
-    for (let i = this.dusts.length - 1; i >= 0; i--) {
-      const d = this.dusts[i]!;
-      d.ageS += dtS;
-      const p = host.position(d.casterId);
-      d.x = p.x;
-      d.y = p.y;
-      if (!d.changed && d.ageS >= d.spec.dustS * 0.5) {
-        d.changed = true;
-        // Hidden in the cloud, he becomes the opponent; with nobody to copy it simply clears.
-        host.mirror?.(d.casterId, d.spec);
-      }
-      if (d.ageS >= d.spec.dustS) this.dusts.splice(i, 1);
     }
   }
 }

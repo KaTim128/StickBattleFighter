@@ -81,7 +81,7 @@ async function fight(a: string, b: string, seed: number): Promise<string[]> {
   const casting = new Map<string, { id: string; s: number }>();
   const total = Math.round(FIGHT_S / STEP);
   for (let i = 0; i < total && problems.length < 3; i++) {
-    // Read them afresh: a swap (Mirror Act) replaces a fighter's entity mid-fight.
+    // Read them afresh: a swap (a tag) replaces a fighter's entity mid-fight.
     const fighters = [scene.playerFighter, scene.dummyFighter];
     drive(pa, 'a', ra, i, scene.playerFighter.caster);
     drive(pb, 'b', rb, i, scene.dummyFighter.caster);

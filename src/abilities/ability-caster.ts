@@ -102,9 +102,10 @@ export class AbilityCaster {
   private active: ActiveCast | null = null;
   /** The one ability a Wand of Misfortune has locked, and for how long more. Never more than one; it never touches a cooldown. */
   private lockedSlot: { slot: AbilitySlot; leftS: number } | null = null;
-  /** Dead Arm: syringe hits taken so far, and the ability they have switched off for the rest of the match. */
-  private armHits = 0;
-  private deadSlot: AbilitySlot | null = null;
+  /** Nerve Lock: every regular ability is locked while this runs. */
+  private sealS = 0;
+  /** Dead Arm: new cooldowns of the regular abilities are this many times longer (1 = untouched). */
+  private taxFactor = 1;
 
   constructor(readonly kit: AbilityKit) {
     for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
@@ -171,23 +172,35 @@ export class AbilityCaster {
     return true;
   }
 
-  /**
-   * A syringe hit on the arm (Dr. Puncture's Dead Arm). The `after`th switches off one regular ability, never the ultimate, for the rest of the match.
-   * Returns how many hits have landed and the ability lost on this one, if any.
-   */
-  armHit(after: number, random: () => number): { hits: number; lost: AbilitySlot | null } {
-    if (this.deadSlot) return { hits: after, lost: null };
-    this.armHits++;
-    if (this.armHits < after) return { hits: this.armHits, lost: null };
-    const regular = (['a1', 'a2', 'a3', 'a4'] as const).filter((s) => this.kit[s]);
-    this.deadSlot = regular[Math.floor(random() * regular.length)] ?? 'a1';
-    if (this.active?.def.slot === this.deadSlot) this.active = null;
-    return { hits: after, lost: this.deadSlot };
+  /** Lock every regular ability for `seconds`. Refused while already locked, so it can neither stack nor be renewed. The ultimate is untouched. */
+  sealAbilities(seconds: number): boolean {
+    if (this.sealS > 0 || seconds <= 0) return false;
+    this.sealS = seconds;
+    if (this.active && this.active.def.slot !== 'ult') this.active = null;
+    return true;
   }
 
-  /** Take over another caster's cooldown clocks as they stand now (Mirror Act: the copy uses the opponent's own cooldowns). */
-  copyCooldownsFrom(other: AbilityCaster): void {
-    for (const s of ABILITY_SLOTS) this.cooldowns.set(s, other.cooldowns.get(s) ?? 0);
+  /** Make the regular abilities' cooldowns `factor` times longer for the rest of the match, those not yet running included. It does not stack. */
+  taxCooldowns(factor: number): boolean {
+    if (this.taxFactor > 1 || factor <= 1) return false;
+    this.taxFactor = factor;
+    for (const [slot, full] of this.pending) if (slot !== 'ult') this.pending.set(slot, full * factor);
+    return true;
+  }
+
+  /** Seconds left of a Nerve Lock. */
+  get sealedLeftS(): number {
+    return this.sealS;
+  }
+
+  get cooldownTax(): number {
+    return this.taxFactor;
+  }
+
+  /** Online client: take the server's word on both weakenings. */
+  syncWeakness(sealS: number, tax: number): void {
+    this.sealS = sealS;
+    this.taxFactor = tax;
   }
 
   /** The locked ability, if any. */
@@ -252,7 +265,7 @@ export class AbilityCaster {
     const def = this.def(slot);
     if (this.disabled(slot)) return 'disabled';
     if (this.lockedSlot?.slot === slot) return 'locked';
-    if (this.deadSlot === slot) return 'disabled';
+    if (slot !== 'ult' && this.sealS > 0) return 'locked';
     if (this.active || !ctx.canAct) return 'busy';
     if (ctx.airborne) return 'airborne';
     if (this.pending.has(slot) || (this.cooldowns.get(slot) ?? 0) > 0) return 'cooldown';
@@ -273,7 +286,7 @@ export class AbilityCaster {
     const def = this.def(slot);
     this.active = { def, phase: 'windup', t: 0 };
     this.cooldowns.set(slot, 0);
-    this.pending.set(slot, def.cooldownS * (slot === 'ult' ? 1 : this.cooldownScale));
+    this.pending.set(slot, def.cooldownS * (slot === 'ult' ? 1 : this.cooldownScale * this.taxFactor));
     if (slot === 'ult') this.meterValue = 0;
     return def;
   }
@@ -320,8 +333,8 @@ export class AbilityCaster {
     for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
     this.pending.clear();
     this.bat = false;
-    this.armHits = 0;
-    this.deadSlot = null;
+    this.sealS = 0;
+    this.taxFactor = 1;
     this.stash = [];
     this.cooldownScale = 1;
     this.meterValue = 0;
@@ -348,6 +361,7 @@ export class AbilityCaster {
     if (!this.frozen)
       for (const s of ABILITY_SLOTS)
         this.cooldowns.set(s, Math.max(0, (this.cooldowns.get(s) ?? 0) - dtS * this.recoveryScale));
+    this.sealS = Math.max(0, this.sealS - dtS);
     // A lock runs out by itself, exactly on time, and leaves every cooldown as it was.
     if (this.lockedSlot) {
       this.lockedSlot.leftS -= dtS;

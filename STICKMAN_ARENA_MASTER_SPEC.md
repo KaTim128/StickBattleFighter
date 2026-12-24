@@ -632,6 +632,8 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-45 | Kahrok's fifth ability was Acupuncture Side Dodge (a low side slide that jabs on the way). | It is Tribal Spear Warriors: two smaller tribal warriors with stone-tipped spears who fight beside him for a short while (24/12/2026, TD-392). |
 | SUP-46 | Rawa's ultimate carried on through a knockdown and could be started from the floor (owner, 15/12/2026). | A knockdown cancels every Rawa attack, the ultimate included, and it cannot be started while down; the admin per-ability toggle can turn starting back on (24/12/2026, TD-398). | 24/12/2026 |
 | SUP-47 | Blue Inferno: +87% ability and melee damage and 15% faster (TD-080, spec 5.5). | A burning knockback as he turns blue; ability damage +80%, ability area +10%, cooldowns 30% sooner; no speed or melee bonus (TD-401). | 24/12/2026 |
+| SUP-48 | Magix's ultimate is Mirror Act. | Grand Illusion (TD-403). | 24/12/2026 |
+| SUP-49 | Dr. Pulse: Nerve Pin is a darting strike, Dead Arm numbs and takes an ability after three doses, Nerve Lock (spare) stops taps and heavies for 8 s. | Nerve Pin is a ranged needle, Dead Arm makes cooldowns 40% longer for the match, Nerve Lock (standard) locks all regular abilities for 10 s; Needle Fan is spare (TD-404). | 24/12/2026 |
 | SUP-44 | Riftwalker: Infinite Drop was his first ability (four falls) and his ultimate was Dimensional Onslaught, blows through portals. | Infinite Drop is the ultimate (eight ever faster loops, then the floor portal shuts); the first ability is Rift Emergence; Dimensional Onslaught is removed (TD-390). | 23/12/2026 |
 
 ## 23. Change log
@@ -733,3 +735,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 24/12/2026 | Owner: Kahrok's Acupuncture Side Dodge is replaced by Tribal Spear Warriors (SUP-45, TD-392); Riftwalker's select pose is relaxed (TD-393). | Master Developer |
 | 24/12/2026 | Owner: a knockdown cancels Rawa's attacks (SUP-46, TD-398). | Master Developer |
 | 24/12/2026 | Owner: Blue Inferno reworked (SUP-47, TD-401). | Master Developer |
+| 24/12/2026 | Owner: Magix gets Grand Illusion; Dr. Pulse becomes a weakening specialist (SUP-48, SUP-49, TD-403, TD-404). | Master Developer |

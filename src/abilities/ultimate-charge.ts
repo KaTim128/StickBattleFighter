@@ -16,7 +16,7 @@ import type { UltimateCharge } from './ability-def';
  * - Mindstorm 1.3: a 2.2 s field of eight flung objects and a 60 damage explosion, but he is rooted and exposed throughout.
  * - The Masterpiece 1.35: 3 s of drawing (exposed), then a 16 s monster of 450 health with four slow, telegraphed attacks that opponents can beat.
  * - Berserker Awakening 1.2: 12 s of up to 30% more damage and attack speed by how hurt he is (no defence), and his slow body and short moves stay as they were.
- * - Mirror Act 1.3: 12 s as a copy of the opponent at 90% damage, with a 20% shield, but only its normal abilities and a 0.9 s cloud of exposure.
+ * - Grand Illusion 1.3: up to five light blows and one heavy one, each avoidable, while the caster is out of reach for most of it.
  * - Rampage Mode 1.3: 8 s of 40% more defence, cooldowns 25% sooner, 15% faster and a shockwave.
  * - Relentless Barrage 1.3: 6 s of a blow every 0.25 s that nothing can interrupt, but he only walks at 30% speed and can still be hurt.
  * - Bat Tempest 1.3: four wide swarms thrown one after another; each can be dodged or sidestepped.
@@ -37,7 +37,7 @@ export const ULTIMATE_POWER = {
   timeStop: 1.5,
   crystalSovereign: 1.3,
   masterpiece: 1.35,
-  mirrorAct: 1.3,
+  grandIllusion: 1.3,
   berserkerAwakening: 1.2,
   voltOverdrive: 1.1,
   batTempest: 1.3,

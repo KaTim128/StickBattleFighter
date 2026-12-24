@@ -8,7 +8,7 @@
  * PROVISIONAL baselines pending the owner's stat decision (OQ-05, TD-030).
  */
 
-import { BLEED, type DotSink, NUMB, StatusEffects } from './status-effects';
+import { BLEED, type DotSink, StatusEffects } from './status-effects';
 
 export interface CombatStats {
   readonly maxHp: number;
@@ -492,28 +492,7 @@ export class Combatant {
     return Math.min(this.paralysedS, this.stunS);
   }
 
-  /** Nerve Lock: no tap or heavy attacks for `seconds`. It cannot be renewed while it runs, so it never becomes permanent. */
-  sealStrikes(seconds: number): void {
-    if (this.koAgeS >= 0 || this.status.has('nervelock')) return;
-    this.status.apply('nervelock', seconds);
-  }
-
-  get strikesSealedLeftS(): number {
-    return this.status.leftS('nervelock');
-  }
-
-  /** One more dose of Dr. Puncture's syringe: a little slower to move and to strike, for the rest of the match. */
-  numb(): void {
-    if (this.koAgeS >= 0) return;
-    this.status.apply('numb', Number.MAX_SAFE_INTEGER, { speedFactor: 1 - NUMB.perDose });
-  }
-
-  /** The share of speed the doses have taken (0.03 = 3%). */
-  get numbShare(): number {
-    return this.status.stacks('numb') * NUMB.perDose;
-  }
-
-  /** A boss's heavy blow hit nobody: it is left open this long (a plain stun, not shortened by its stun resistance). */
+  /** A blow that hit nobody (a boss's heavy, an over-reached dash): left open this long (a plain stun, not shortened by its stun resistance). */
   whiffed(seconds: number): void {
     if (this.isKo || seconds <= 0) return;
     this.guardUp = false;

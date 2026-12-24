@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { type Loadout, loadoutAfterSwap } from '../../../src/abilities/loadout';
+import type { Loadout } from '../../../src/abilities/loadout';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { kitWithOverrides } from '../../../src/characters/overrides';
 import { SceneManager } from '../../../src/core/scene';
@@ -9,7 +9,7 @@ import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
 
-/** Dr. Puncture stays on the move (owner, 22/12/2026): darting abilities, and an ultimate that sharpens his dodge and his blows (set damage, owner 23/12/2026). */
+/** Dr. Puncture stays on the move (owner, 22/12/2026): darting abilities (Nerve Pin is a thrown needle since 24/12/2026), and an ultimate that sharpens his dodge and his blows (set damage, owner 23/12/2026). */
 const STEP = 1 / 60;
 
 async function setup(gapM: number, loadout?: Loadout) {
@@ -42,23 +42,27 @@ describe('Dr. Puncture on the move', () => {
     await initPhysics();
   });
 
-  // Nerve Lock is the benched fifth ability, so it is put on the third button to be cast.
-  for (const [name, slot, loadout] of [
-    [PUNCTURE_KIT.a1.name, 'a1', undefined],
-    [PUNCTURE_KIT.a2.name, 'a2', undefined],
-    [PUNCTURE_KIT.a5!.name, 'a3', loadoutAfterSwap(PUNCTURE_KIT, 'a3')],
+  for (const [name, slot] of [
+    [PUNCTURE_KIT.a2.name, 'a2'],
+    [PUNCTURE_KIT.a3.name, 'a3'],
   ] as const)
-    it(`${name} dashes in, strikes and is over in under half a second`, async () => {
-      const t = await setup(2, loadout);
+    it(`${name} dashes in on a curve, strikes and is over in under three quarters of a second`, async () => {
+      const t = await setup(2);
       const from = t.me.x;
       const hp = t.foe.combatant.hp;
       t.scene.abilities!.tryCast(t.me, slot);
-      t.run(0.5);
-      expect(t.me.x - from).toBeGreaterThan(0.6);
+      let bow = 0;
+      for (let i = 0; i < 45; i++) {
+        t.run(STEP);
+        // He sets off to one side of the straight line (furniture may hold the body, so the heading is what is read).
+        bow = Math.max(bow, Math.abs(t.me.driveVelocity?.y ?? 0));
+      }
+      expect(t.me.x - from).toBeGreaterThan(0.4);
+      expect(bow).toBeGreaterThan(3);
       expect(t.foe.combatant.hp).toBeLessThan(hp);
       expect(t.me.caster!.cast).toBeNull();
       t.scenes.clear();
-    });
+    }, 60_000);
 
   /** What one blow takes off the dummy: a fresh fight each time, so the dice fall the same way. */
   const blow = async (heavy: boolean, casts: number, waitS = 0) => {
@@ -111,7 +115,7 @@ describe('Dr. Puncture on the move', () => {
     const old = PUNCTURE_KIT.a1.retiredDescriptions![0]!;
     const kit = (description: string) =>
       kitWithOverrides('puncture', PUNCTURE_KIT, { puncture: { abilities: { a1: { description } } } });
-    expect(kit(old).a1.description).toContain('Darts forward');
+    expect(kit(old).a1.description).toContain('Flicks a long needle');
     expect(kit('My own words').a1.description).toBe('My own words');
   });
 });

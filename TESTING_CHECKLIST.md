@@ -1399,3 +1399,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Charged cannon: a near AI breaks the charge, a far one gets behind cover (scene: `ai-vs-geargrind.test.ts`)
 - [ ] Pylons are destroyed by the AI and a locked laser is avoided (scene)
 - [ ] Human play-test on Normal, Hard and Expert, including 4v4
+
+## Grand Illusion and Dr. Pulse (TD-403, TD-404)
+- [ ] Grand Illusion: copies attack from several sides, a tapped copy vanishes, stepping clear avoids blows, the reveal launches (scene: `magix.test.ts`)
+- [ ] Nerve Lock locks for 10 s without renewal; Dead Arm +40% once; a missed Nerve Lock leaves him open (scene: `puncture-needles.test.ts`)
+- [ ] Curved dashes strike (scene: `puncture-agile.test.ts`)
+- [ ] Human play-test of both against the roster on desktop, a real phone, each AI difficulty and two players online

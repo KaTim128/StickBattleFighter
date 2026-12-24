@@ -1,3 +1,4 @@
+import type { GrandSnap } from '../abilities/grand-illusion';
 import type { IllusionSnap } from '../abilities/illusion';
 import type { Rift } from '../abilities/rift-world';
 import type { PropSnap } from '../environment/arena-props';
@@ -29,6 +30,10 @@ export interface FighterSnap {
   readonly fin?: string;
   /** 1 when the fall he is in (or last had) ends face down; absent for on the back (and from an older server). */
   readonly fd?: 1;
+  /** Nerve Lock: seconds left with the regular abilities locked; absent when free. */
+  readonly nl?: number;
+  /** Dead Arm: how many times longer its cooldowns now are; absent when untouched. */
+  readonly da?: number;
   /** Combat state name (idle, guarding, stunned, knockdown...), for drawing the right pose. */
   readonly state: string;
 }
@@ -44,6 +49,8 @@ export interface FightSnapshot {
   readonly acked: readonly number[];
   /** Illusion Surgery's illusions under way (TD-381); absent when there is none. */
   readonly ill?: readonly IllusionSnap[];
+  /** Grand Illusions under way; absent when there is none. */
+  readonly gi?: readonly GrandSnap[];
   /** Riftwalker's portals under way (TD-383), fighters named by fight seat; absent when there is none. */
   readonly rift?: readonly Rift[];
   /**

@@ -4,7 +4,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 /**
  * Magix's kit: the master illusionist. Misdirection and chaos rather than raw strength: vanish and strike from nowhere, a rabbit that blows
  * up in confetti, a spinning barrage of exactly 52 cards, Fatal Stitch (a knife on tied scarves that slings him in for a flying kick), a hat full of surprises (one outcome is the old Wand of Misfortune's curse) and one
- * ultimate, Mirror Act, where he becomes the opponent. His own stats are middling; every trick has a counter. Values are PROVISIONAL (OQ-05).
+ * ultimate, Grand Illusion (false magicians attack before the real one strikes). His own stats are middling; every trick has a counter. Values are PROVISIONAL (OQ-05).
  */
 const MAGIC = { deep: 0x1a0f2e, hot: 0x6a2fb0, bright: 0xd9a6ff, core: 0xfff4c2 } as const;
 const showy = (ringM: number, extra: { shake?: number } = {}) => ({
@@ -184,27 +184,41 @@ export const MAGIX_KIT: AbilityKit = {
     sfx: { cast: 'hat-rummage', release: 'hat-pop', impact: 'hat-reveal' },
     look: { palette: MAGIC, impact: showy(1.8), hitFlash: 0xffe08a },
   },
-  // ULT: Mirror Act. Confetti at his feet, a cloud of dust, and he steps out as the opponent.
+  // ULT: Grand Illusion (owner, 24/12/2026). False magicians ring the opponent and attack from every side, then the real one steps out to finish.
   ult: {
-    id: 'mirrorAct',
-    name: 'Mirror Act',
+    id: 'grandIllusion',
+    name: 'Grand Illusion',
     label: 'ULT',
     description:
-      'Throws confetti at the ground, and in the cloud of dust he becomes an exact copy of the opponent for {delivery.durationS|secs}: its look, weapons, moves and normal abilities (not its ultimate), under its own cooldowns, at {delivery.powerFactor|pct}% of its damage. A temporary shield worth {delivery.shieldFraction|pct}% of his maximum health soaks hits first and his real health is kept. After {delivery.durationS|secs}, or if he falls, the shield goes and he is Magix again with the health he really has. The opponent is never changed.',
-    icon: 'mirror-act',
+      '{delivery.strikes} false magicians ring the opponent and attack one after another from different sides, {delivery.jab.damage} damage a blow, while Magix hides among them. Step out of the way of a lunge to avoid it, or strike a waiting illusion to dispel it. The illusions vanish in smoke and the real Magix appears for a finishing blow of {payload.damage} damage that launches the opponent away.',
+    icon: 'grand-illusion',
     slot: 'ult',
     staminaCost: 0,
     cooldownS: 1,
-    castS: 0.5,
-    recoveryS: 0.5,
-    aimRangeM: 0,
+    castS: 0.7,
+    recoveryS: 0.3,
+    aimRangeM: 9,
     moveFactor: 0,
     interruptible: false,
-    payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
-    delivery: { type: 'mirror', dustS: 0.9, durationS: 12, shieldFraction: 0.2, powerFactor: 0.9 },
-    vfx: 'magix-mirror',
+    payload: { damage: 120, knockbackMps: 14, heavy: true, strength: 1000 },
+    delivery: {
+      type: 'grandIllusion',
+      rangeM: 9,
+      ringM: 2.2,
+      appearS: 0.45,
+      strikes: 5,
+      strikeGapS: 0.46,
+      lungeS: 0.3,
+      strikeRadiusM: 0.75,
+      jab: { damage: 24, knockbackMps: 0.6, heavy: false, strength: 200, noFlinch: true },
+      vanishGapS: 0.11,
+      revealS: 0.55,
+      finishReachM: 1.7,
+      finishRadiusM: 0.6,
+    },
+    vfx: 'magix-illusion',
     sfx: { cast: 'confetti-throw', release: 'mirror-dust', impact: 'mirror-shatter' },
     look: { palette: MAGIC, impact: showy(3, { shake: 0.3 }), hitFlash: 0xffffff },
   },
-  charge: chargeFor('mirrorAct'),
+  charge: chargeFor('grandIllusion'),
 };

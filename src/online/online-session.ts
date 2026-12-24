@@ -1,3 +1,4 @@
+import type { GrandSnap } from '../abilities/grand-illusion';
 import type { IllusionSnap } from '../abilities/illusion';
 import { type Rift, renameRifts } from '../abilities/rift-world';
 import type { PropSnap } from '../environment/arena-props';
@@ -24,6 +25,8 @@ export interface OnlineView {
   readonly caughtUp: boolean;
   /** Illusion Surgery's illusions, their `c` and `found` counted as this screen counts fighters (0 you, then `others`). */
   readonly illusions: readonly IllusionSnap[];
+  /** Grand Illusions, their caster and target seats counted the same way. */
+  readonly grands: readonly GrandSnap[];
   /** Riftwalker's portals, fighters named the same way. */
   readonly rifts: readonly Rift[];
   /** How far the server's copy of you may trail your predicted one before it is eased back (grows with the measured round trip). */
@@ -199,6 +202,10 @@ export class OnlineSession {
         illusions: (last.ill ?? []).map((i) => {
           const local = (seat: number) => (seat === this.seat ? 0 : 1 + this.remoteSeatList.indexOf(seat));
           return { ...i, c: local(i.c), found: i.found.map(local) };
+        }),
+        grands: (last.gi ?? []).map((g) => {
+          const local = (seat: number) => (seat === this.seat ? 0 : 1 + this.remoteSeatList.indexOf(seat));
+          return [local(g[0]!), local(g[1]!), ...g.slice(2)];
         }),
         rifts: renameRifts(last.rift ?? [], (n) => {
           const seat = Number(n);

@@ -63,6 +63,24 @@ export function quickDodgePose(base: Pose): Pose {
 }
 
 /**
+ * The slip (Dr. Pulse, owner 24/12/2026: "curving his body around incoming attacks"): through the dodge he first ducks low and folds forward under the blow,
+ * then arches back away from it on bent knees, hands kept up. Only a pose: the dodge it dresses is the ordinary one.
+ */
+export function slipDodgePose(base: Pose, progress: number): Pose {
+  const k = ease((progress - 0.25) / 0.5);
+  const between = (from: number, to: number): number => from + (to - from) * k;
+  return {
+    ...base,
+    lean: deg(between(-42, 34)),
+    head: deg(between(16, -20)),
+    armFront: limb(between(80, 62), between(104, 120)),
+    armBack: limb(between(34, 66), between(128, 110)),
+    legFront: limb(between(48, 30), between(-78, -30)),
+    legBack: limb(between(-20, -6), between(-92, -84)),
+  };
+}
+
+/**
  * Shroud's shade dodge (owner, 12/11/2026): he drops low and skitters backwards, bent double, the
  * knife held out in front and the free hand trailing near the floor.
  */

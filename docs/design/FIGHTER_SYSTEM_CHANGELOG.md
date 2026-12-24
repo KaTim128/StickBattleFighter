@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 24/12/2026 | Magix: Grand Illusion replaces Mirror Act (TD-403). Dr. Pulse becomes a weakening specialist: ranged Nerve Pin, Dead Arm cooldown tax (+40%), Nerve Lock ability lock (10 s) in the standard set, curved dashes, slip dodge, kick in the tap chain, exploit passive, new AI (TD-404). His saved admin values were removed at the owner's choice. Protocol 125 | `grand-illusion*.ts`, `puncture.ts`, `magix.ts`, `ability-caster.ts`, `ability-world.ts`, `fighter-brain.ts`, `brains.ts`, `published.json` | Owner | `magix.test.ts`, `puncture-needles.test.ts`, `puncture-agile.test.ts` |
 | 24/12/2026 | Inferno: Blue Inferno opens with a burning knockback (3.2 m); ability damage +80%, ability area +10%, cooldowns 30% shorter; no speed or punch bonus. The Charge line left every ability panel. Protocol 123 | `inferno.ts`, `widened.ts`, `scene-abilities.ts`, `fighter-sheet.ts`, `published.json` (old description removed) | Owner | `blue-inferno.test.ts` |
 | 24/12/2026 | Rawa: a knockdown cancels any attack in progress, ultimate included. Spear warriors' spears face forward. Protocol 121 | `rawa.ts`, `ability-world.ts`, `scene-abilities.ts`, `stickman-view.ts` | Owner | `knockdown-interrupts-ability.test.ts` |
 | 24/12/2026 | Riftwalker: Infinite Drop takes every opponent between the portals, including late arrivals. Protocol 120 | `rift-world.ts`, `rift-view.ts`, `riftwalker.ts` | Owner | `riftwalker.test.ts` |

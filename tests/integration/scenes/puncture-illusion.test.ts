@@ -257,6 +257,7 @@ describe('the illusion of Illusion Surgery', () => {
       latencyS: 0,
       others: [snap.fighters[1]!],
       illusions,
+      grands: [],
       rifts: [],
       timeS: 1,
       props: [],

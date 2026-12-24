@@ -78,6 +78,7 @@ export const PROCEDURAL_CLIPS = [
   // available to profiles); Inferno turns into a streaking flame.
   'proc.dodge.quick',
   'proc.dodge.roll',
+  'proc.dodge.slip',
   'proc.dodge.flame',
   // Shroud (owner, 12/11/2026): a low, skittering backward slide that trails dark smoke.
   'proc.dodge.shade',
@@ -3022,6 +3023,25 @@ const STRIKES = {
       armBack: limb(-30, 70),
       legFront: limb(38, -30),
       legBack: limb(-24, -62),
+    },
+  ),
+  // The kick inside his tap chain (owner, 24/12/2026): a quick side-on heel, the body bent away from the leg that reaches out.
+  'puncture.snap': strike(
+    {
+      lean: deg(4),
+      head: deg(-2),
+      armFront: limb(60, 90),
+      armBack: limb(24, 112),
+      legFront: limb(56, -108),
+      legBack: limb(-8, -44),
+    },
+    {
+      lean: deg(24),
+      head: deg(-12),
+      armFront: limb(40, 80),
+      armBack: limb(-24, 60),
+      legFront: limb(86, -4),
+      legBack: limb(-14, -30),
     },
   ),
   'puncture.kick': strike(

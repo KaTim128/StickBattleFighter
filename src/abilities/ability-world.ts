@@ -9,7 +9,6 @@ import {
   type CloudSpec,
   leapForm,
   type MagicLook,
-  type MirrorDelivery,
   payloadAt,
   type SpinDelivery,
   type StrikeDelivery,
@@ -19,6 +18,7 @@ import {
 } from './ability-def';
 import type { FloorShape } from './beast-arrival';
 import { CrystalWallWorld } from './crystal-wall-world';
+import { GrandIllusionWorld } from './grand-illusion-world';
 import {
   type DecoyWorld,
   findReal,
@@ -184,6 +184,8 @@ export interface AbilityHost {
   shelter?(casterId: string, on: boolean): void;
   /** What furniture stands at this spot: none, only pieces weak enough to punch through, or something heavy or unbreakable. */
   furnitureAt?(at: Vec2): 'none' | 'fragile' | 'solid';
+  /** An over-reached finishing cut: leave the caster open for this long. Optional. */
+  whiffed?(casterId: string, seconds: number): void;
   /** A blow from underneath into the weak furniture at this spot. */
   punchFurniture?(at: Vec2, dir: Vec2, casterId: string, damage: number): void;
   /** An enemy struck a false image: stun it. Optional. */
@@ -206,8 +208,6 @@ export interface AbilityHost {
   pin?(targetId: string, away: Vec2, seconds: number): void;
   /** Crystal Arsenal: the caster's fists turn to crystal for `durationS` seconds (replacing its unarmed moves). Optional. */
   arm?(casterId: string, durationS: number, weapon?: 'blades' | 'spear' | 'longsword', swapsTo?: 'longsword'): void;
-  /** Mirror Act: the caster becomes a copy of its nearest opponent (see the scene); false if there is nobody to copy. Optional. */
-  mirror?(casterId: string, spec: MirrorDelivery): boolean;
   /** Hold a fighter's legs in crystal for `seconds` (0 frees them): no walking, jumping, dodging or flying, and a flier is dragged down. Optional. */
   trap?(targetId: string, seconds: number, netted?: boolean): void;
   /** A gentle current: add this velocity to a fighter's own movement for this step only (Ink Cyclone; they can still walk or dodge out). Optional. */
@@ -606,6 +606,8 @@ interface DashAction {
   readonly casterId: string;
   readonly def: AbilityDef;
   readonly dir: Vec2;
+  /** An arcing dash's turn off its line at the start, radians (signed). */
+  bend?: number;
   remainingS: number;
   /** Time since the dash started. */
   ageS: number;
@@ -941,7 +943,9 @@ export class AbilityWorld {
     (c, at, r, h) => this.nearestEnemy(c, at, r, h),
     (f, c, h) => this.friendly(f, c, h),
   );
-  /** Magix's props: the 52 cards, the hat's sword and bomb, and Mirror Act's dust. */
+  /** Magix's Grand Illusions under way. */
+  readonly grand = new GrandIllusionWorld(() => this.rng());
+  /** Magix's props: the 52 cards, the hat's sword and bomb. */
   readonly magix = new MagixWorld(
     (c, at, r, h) => this.nearestEnemy(c, at, r, h),
     (f, c, h) => this.friendly(f, c, h),
@@ -1247,6 +1251,7 @@ export class AbilityWorld {
     }
     for (const id of this.ink.runningIds(casterId)) ids.add(id);
     for (const id of this.magix.runningIds(casterId)) ids.add(id);
+    for (const id of this.grand.runningIds(casterId)) ids.add(id);
     for (const id of this.stone.runningIds(casterId)) ids.add(id);
     for (const id of this.crystalWalls.runningIds(casterId)) ids.add(id);
     for (const id of this.water.runningIds(casterId)) ids.add(id);
@@ -2002,6 +2007,8 @@ export class AbilityWorld {
           casterId,
           def,
           dir: dashDir,
+          // An arcing dash bows toward the side its caster is steering, else either side.
+          ...(d.arcRad ? { bend: d.arcRad * this.bowSide(casterId, dashDir, host) } : {}),
           remainingS: d.distanceM / d.speedMps,
           ageS: 0,
           hit: new Set(),
@@ -2153,9 +2160,12 @@ export class AbilityWorld {
       case 'cataclysm':
         this.stone.release(casterId, def, aim, host);
         break;
+      case 'grandIllusion':
+        if (!this.grand.start(casterId, def, d, host))
+          host.emit({ kind: 'fizzle', ability: def.id, look: def.look, vfx: def.vfx, sfx: null, x: at.x, y: at.y });
+        break;
       case 'cards':
-      case 'luckyHat':
-      case 'mirror': {
+      case 'luckyHat': {
         const before = this.magix.luckyCount;
         this.magix.release(casterId, def, aim, host);
         // The former Wand of Misfortune, as one of the hat's outcomes: a glittering bolt that seals one random ability of what it hits.
@@ -2544,6 +2554,7 @@ export class AbilityWorld {
     // Being hit or knocked out breaks a stalk (a mark already charged survives a flinch).
     this.cancelStalk(casterId, host);
     this.magix.cancel(casterId);
+    this.grand.cancel(casterId, host);
     this.rift.cancel(casterId);
     for (let i = this.strikes.length - 1; i >= 0; i--)
       if (this.strikes[i]!.casterId === casterId) this.strikes.splice(i, 1);
@@ -2584,7 +2595,7 @@ export class AbilityWorld {
     dir: Vec2,
     host: AbilityHost,
     index: number,
-  ): void {
+  ): boolean {
     const at = host.position(casterId);
     if (def.vfx === 'ink-slash') this.ink.slash(at, dir, d.reachM, index);
     const reach = { x: at.x + dir.x * d.reachM, y: at.y + dir.y * d.reachM };
@@ -2619,6 +2630,7 @@ export class AbilityWorld {
         radiusM: 0.8,
       });
     }
+    return landed;
   }
 
   /** The follow-up blows of repeating strikes (Ink Slash): each turns to the nearest enemy in reach and swings again. */
@@ -2664,6 +2676,7 @@ export class AbilityWorld {
     }
     this.ink.clearOf(casterId);
     this.magix.clearOf(casterId);
+    if (host) this.grand.cancel(casterId, host);
     this.stone.clearOf(casterId);
     this.crystalWalls.clearOf(casterId);
     this.water.clearOf(casterId);
@@ -2694,6 +2707,7 @@ export class AbilityWorld {
     }
     for (const g of this.grabOutcomes.values()) if (g.state === 'slam') g.sinceS += dtS;
     this.updateIllusions(dtS, host);
+    this.grand.update(dtS, host);
     this.updateProjectiles(dtS, host);
     this.updateHails(dtS, host);
     this.updateBeams(dtS, host);
@@ -4829,6 +4843,13 @@ export class AbilityWorld {
     return true;
   }
 
+  private bowSide(casterId: string, dir: Vec2, host: AbilityHost): 1 | -1 {
+    const steer = host.moveInput?.(casterId);
+    const across = steer ? dir.x * steer.y - dir.y * steer.x : 0;
+    if (Math.abs(across) > 0.3) return across > 0 ? 1 : -1;
+    return this.rng() < 0.5 ? 1 : -1;
+  }
+
   private stepDash(a: DashAction, dtS: number, host: AbilityHost): boolean {
     const d = a.def.delivery;
     if (d.type !== 'dash') return true;
@@ -4875,20 +4896,36 @@ export class AbilityWorld {
     if (d.hitRadiusM <= 0) {
       a.remainingS -= dtS;
       const cut = d.finishSlash;
-      // One Cut: it stops short of the first enemy in its line, never passing through, and cuts once.
-      const reached =
-        cut !== undefined &&
-        host.fighters().some((f) => {
+      // An arcing dash heads off to one side and bends back by as much, ending on its line.
+      let heading = a.dir;
+      if (a.bend) {
+        const total = d.distanceM / d.speedMps;
+        const turn = a.bend * (2 * Math.min(1, Math.max(0, a.remainingS / total)) - 1);
+        heading = {
+          x: a.dir.x * Math.cos(turn) - a.dir.y * Math.sin(turn),
+          y: a.dir.x * Math.sin(turn) + a.dir.y * Math.cos(turn),
+        };
+      }
+      // One Cut: it stops short of the first enemy in its line, never passing through, and cuts once. Coming in on a curve, anyone near enough counts.
+      let met: AbilityTarget | undefined;
+      if (cut)
+        met = host.fighters().find((f) => {
           if (this.friendly(f, a.casterId, host) || !f.hittable) return false;
+          if (a.bend) return Math.hypot(f.x - at.x, f.y - at.y) <= cut.reachM * 0.75 + f.radiusM;
           const ahead = (f.x - at.x) * a.dir.x + (f.y - at.y) * a.dir.y;
           const aside = Math.abs((f.x - at.x) * a.dir.y - (f.y - at.y) * a.dir.x);
           return ahead >= 0 && ahead <= cut.reachM * 0.6 && aside <= cut.radiusM + f.radiusM;
         });
-      if (reached || a.remainingS <= 0) {
-        if (cut) this.strikeBlow(a.casterId, a.def, { type: 'strike', ...cut }, a.dir, host, 0);
+      if (met || a.remainingS <= 0) {
+        if (cut) {
+          const toward = met && a.bend ? norm({ x: met.x - at.x, y: met.y - at.y }) : heading;
+          host.face?.(a.casterId, toward);
+          const landed = this.strikeBlow(a.casterId, a.def, { type: 'strike', ...cut }, toward, host, 0);
+          if (!landed && d.whiffS) host.whiffed?.(a.casterId, d.whiffS);
+        }
         return true;
       }
-      host.drive(a.casterId, { x: a.dir.x * d.speedMps, y: a.dir.y * d.speedMps }, 0);
+      host.drive(a.casterId, { x: heading.x * d.speedMps, y: heading.y * d.speedMps }, 0);
       return false;
     }
     for (const f of host.fighters()) {

@@ -2,6 +2,12 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 24/12/2026: Grand Illusion and the Dr. Pulse rework
+
+- **Done:** Magix's ultimate is Grand Illusion (TD-403); Mirror Act is removed. Dr. Pulse rework (TD-404): Nerve Pin thrown needle, Dead Arm +40% cooldowns, Nerve Lock 10 s ability lock (now standard; Needle Fan is spare), curved dashes, miss recovery, slip dodge, kick link, exploit passive, AI. His three saved admin entries were removed from `published.json` (owner's choice). Protocol 125.
+- **Not changed:** Dr. Pulse's ultimate, Illusion Surgery. Magix's other five abilities, stats and art. Magix's AI changed only in when it uses the ultimate.
+- **Checks:** 3463 tests passed (8 skipped), typecheck, lint and build clean; desktop and emulated-phone screenshots of both fighters. Real phones and two real players online are owner checks. No balance matrix was run.
+
 ## Current status
 
 | Item | Value |

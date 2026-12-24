@@ -1,5 +1,6 @@
 import type { ImpactId } from '../data/combat/impacts';
 import type { BerserkTier } from './berserk';
+import type { GrandTiming } from './grand-illusion';
 
 /**
  * Ability data (REQ-ABL-1..6, TD-032). Every fighter's three abilities and
@@ -79,12 +80,10 @@ export interface AbilityPayload {
   readonly disrupt?: { readonly durationS: number };
   /** Needle paralysis: each hit adds this much to the time the target is paralysed. */
   readonly paralyseS?: number;
-  /** Nerve Lock: the target cannot make tap or heavy attacks for this long. */
-  readonly sealStrikesS?: number;
-  /** A syringe dose: the target is a little slower for the rest of the match (`NUMB`). */
-  readonly numbs?: boolean;
-  /** Dead Arm: after this many landed hits one of the target's regular abilities is switched off for the match. */
-  readonly deadens?: { readonly afterHits: number };
+  /** Nerve Lock: every regular ability of the target is locked for this long (never the ultimate). A hit while it runs does not restart it. */
+  readonly lockAll?: { readonly durationS: number };
+  /** Dead Arm: the target's new ability cooldowns are this many times longer for the rest of the match. It does not stack. */
+  readonly cooldownTax?: { readonly factor: number };
   /** Slows the target's movement by `speedFactor` and its ability use (wind-ups and cooldowns) for `durationS` (Chronos's Afterimage). */
   readonly slow?: { readonly durationS: number; readonly speedFactor: number; readonly delayS?: number };
   /**
@@ -390,6 +389,10 @@ export interface DashDelivery {
   readonly untilBlocked?: boolean;
   /** One Cut: the dash itself hits nothing; on reaching an enemy (or its end) one horizontal cut lands over this reach and width. */
   readonly finishSlash?: { readonly reachM: number; readonly radiusM: number };
+  /** The path bows to one side: it sets off this far off its line (radians) and bends back by as much, so it still arrives where it was aimed. */
+  readonly arcRad?: number;
+  /** A finishing cut that meets nobody leaves the caster over-reached and open for this long, seconds. */
+  readonly whiffS?: number;
   /** Dashes directly away from where the caster aims (Vapour Step). */
   readonly backwards?: boolean;
   /** Leaves this cloud at the starting position (Vapour Step's mist); a dash with no hit radius hits nobody on the way. */
@@ -1715,16 +1718,19 @@ export interface LuckyHatDelivery {
 }
 
 /**
- * Mirror Act (Magix's ultimate): confetti thrown at the floor bursts into a cloud of dust ( `dustS` ); as it clears he is an exact copy of
- * the opponent for `durationS`: its look, abilities (not its ultimate) and moves at `powerFactor` of its damage, with a temporary shield
- * of `shieldFraction` of his own maximum HP over his own real HP. Cooldowns are the opponent's own at that moment.
+ * Grand Illusion (Magix's ultimate, owner 24/12/2026): `strikes` false magicians ring the opponent and each lunges in turn with `jab`, then they vanish in
+ * smoke and the real caster steps out for the finishing blow (the ability's own payload). The timing fields are read by `src/abilities/grand-illusion.ts`.
  */
-export interface MirrorDelivery {
-  readonly type: 'mirror';
-  readonly dustS: number;
-  readonly durationS: number;
-  readonly shieldFraction: number;
-  readonly powerFactor: number;
+export interface GrandIllusionDelivery extends GrandTiming {
+  readonly type: 'grandIllusion';
+  /** The activation finds an opponent this far away, metres. */
+  readonly rangeM: number;
+  /** A lunge lands on whoever is within this of where it was aimed, metres. */
+  readonly strikeRadiusM: number;
+  readonly jab: AbilityPayload;
+  /** The finishing blow reaches this far in front of him, with this much room either side, metres. */
+  readonly finishReachM: number;
+  readonly finishRadiusM: number;
 }
 
 /** What a running buff does (the buff delivery without its summons). */
@@ -1918,7 +1924,7 @@ export type Delivery =
   | CataclysmDelivery
   | CardsDelivery
   | LuckyHatDelivery
-  | MirrorDelivery
+  | GrandIllusionDelivery
   | SerpentDelivery
   | BullDelivery
   | VortexDelivery
@@ -2226,5 +2232,7 @@ export interface AbilityKit {
     /** Berserker Rage (Bohemeth): bonus damage and attack speed by remaining health, always on (`berserk.ts`). */
     readonly berserk?: readonly BerserkTier[];
     readonly mastery?: { readonly threshold: number; readonly damageFactor: number; readonly windowS: number };
+    /** Exploit: everything he lands on a weakened target (abilities locked or slowed to recover, or moving slowed) does this many times the damage. */
+    readonly exploit?: number;
   };
 }

@@ -9,7 +9,6 @@ import {
   type Delivery,
   finisherFactor,
   leapForm,
-  type MirrorDelivery,
   type SummonSpec,
   type TossDelivery,
 } from '../../abilities/ability-def';
@@ -88,6 +87,15 @@ const MOVEMENT_DELIVERIES: ReadonlySet<string> = new Set([
   'shadowStep',
 ]);
 
+/** Anatomical Precision's edge: how much more `attacker` does to a `target` whose abilities are locked or slowed to recover, or who is slowed. */
+export function exploitFactor(attacker: FighterEntity, target: FighterEntity): number {
+  const bonus = attacker.caster?.kit.passive?.exploit;
+  if (!bonus) return 1;
+  const caster = target.caster;
+  const weakened = target.combatant.slowed || (caster !== null && (caster.sealedLeftS > 0 || caster.cooldownTax > 1));
+  return weakened ? bonus : 1;
+}
+
 /** How much room the body coming out of Rift Emergence's exit takes among the furniture, metres. */
 const EXIT_CLEAR_M = 0.5;
 /** The longest a portal ever keeps a fighter out of sight, seconds (the veil is lifted by the portal itself). */
@@ -111,8 +119,6 @@ export class SceneAbilities implements AbilityHost {
   imageSpotSource: (at: Vec2) => boolean = () => true;
   /** The arena's size, for spreading an illusion's images about it (set by the scene). */
   arenaSizeSource: () => { w: number; h: number } = () => ({ w: 20, h: 20 });
-  /** Mirror Act: turns the caster into a copy of its opponent (set by the scene, which owns the fighters). */
-  mirrorSource: (f: FighterEntity, spec: MirrorDelivery) => boolean = () => false;
   /** Raises a caster's minions (set by the scene, which owns the fighters). */
   summonSource: (f: FighterEntity, spec: SummonSpec) => void = () => {};
   /** How many more minions this fighter may raise right now (the scene counts the living ones). */
@@ -460,7 +466,10 @@ export class SceneAbilities implements AbilityHost {
         block: swap || home ? null : caster.check(slot, ctx),
         ...(swap || home ? { swap: true } : {}),
         disabled: caster.disabled(slot),
-        lockedS: caster.locked?.slot === slot ? caster.locked.leftS : 0,
+        lockedS: Math.max(
+          caster.locked?.slot === slot ? caster.locked.leftS : 0,
+          slot === 'ult' ? 0 : caster.sealedLeftS,
+        ),
       };
     });
     return {
@@ -563,6 +572,12 @@ export class SceneAbilities implements AbilityHost {
     if (f.body) this.physics.setIntangible(f.body, on);
   }
 
+  whiffed(casterId: string, seconds: number): void {
+    const f = this.byName(casterId);
+    if (!f) return;
+    f.combatant.whiffed(seconds);
+  }
+
   furnitureAt(at: Vec2): 'none' | 'fragile' | 'solid' {
     let found: 'none' | 'fragile' = 'none';
     for (const p of this.props?.props ?? []) {
@@ -604,6 +619,7 @@ export class SceneAbilities implements AbilityHost {
       mastery
     )
       damage *= attacker.combatant.swordFactor(mastery.threshold, mastery.damageFactor, mastery.windowS);
+    damage *= exploitFactor(attacker, target);
     // Vibration Punch: lighter bodies fly further than heavier ones.
     const byWeight = payload.knockbackByWeight;
     const knockback = byWeight
@@ -675,16 +691,10 @@ export class SceneAbilities implements AbilityHost {
     if (landed && payload.shatter) target.combatant.shatter(payload.shatter.durationS, payload.shatter.defenceFactor);
     if (landed && payload.disrupt) target.combatant.disrupt(payload.disrupt.durationS);
     if (landed && payload.paralyseS) target.combatant.paralyse(payload.paralyseS);
-    if (landed && payload.sealStrikesS) target.combatant.sealStrikes(payload.sealStrikesS);
-    if (landed && payload.numbs) target.combatant.numb();
-    if (landed && payload.deadens && target.caster) {
-      const { afterHits } = payload.deadens;
-      const before = target.notice;
-      const { hits, lost } = target.caster.armHit(afterHits, () => this.random());
-      if (lost) target.notice = { text: `${target.caster.def(lost).name.toUpperCase()} LOST`, leftS: 3 };
-      else if (hits < afterHits) target.notice = { text: `DEAD ARM ${hits}/${afterHits}`, leftS: 2 };
-      else target.notice = before;
-    }
+    if (landed && payload.lockAll && target.caster?.sealAbilities(payload.lockAll.durationS))
+      target.notice = { text: 'ABILITIES LOCKED', leftS: 2 };
+    if (landed && payload.cooldownTax && target.caster?.taxCooldowns(payload.cooldownTax.factor))
+      target.notice = { text: `DEAD ARM: COOLDOWNS +${Math.round((payload.cooldownTax.factor - 1) * 100)}%`, leftS: 3 };
     // Curse of Decay: weaker blows and weaker defence for a while.
     if (landed && payload.decay) {
       const d = payload.decay;
@@ -989,11 +999,6 @@ export class SceneAbilities implements AbilityHost {
     f.abilityLift = heightM;
   }
 
-  mirror(casterId: string, spec: MirrorDelivery): boolean {
-    const f = this.byName(casterId);
-    return f ? this.mirrorSource(f, spec) : false;
-  }
-
   /**
    * An attack of `attacker` landed on someone. Disappearing Act ends with it: the invisibility and the speed go together and he reappears
    * in a puff of smoke.
@@ -1155,7 +1160,6 @@ export class SceneAbilities implements AbilityHost {
 const NOT_AN_ATTACK: ReadonlySet<Delivery['type']> = new Set([
   'buff',
   'summon',
-  'mirror',
   'pylons',
   'masterpiece',
   'cloud',

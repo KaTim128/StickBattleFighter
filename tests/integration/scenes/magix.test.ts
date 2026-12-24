@@ -280,32 +280,80 @@ describe('Magix', () => {
     expect(seen.size).toBeGreaterThanOrEqual(3);
   }, 120_000);
 
-  it('Mirror Act: becomes an exact copy of the opponent for 12 s, then the magician returns with his real health', async () => {
-    const { scene, scenes, run, runUntil, cast, me, foe } = await setup('rampage', 6);
+  /** The foe's health lost over a whole Grand Illusion, and what was seen on the way. */
+  async function grandIllusion(gap: number, during?: (ctx: Awaited<ReturnType<typeof setup>>) => void) {
+    const ctx = await setup('training-dummy', gap);
+    const { scene, run, runUntil, cast, me, foe } = ctx;
     scene.playerFighter.caster!.fillMeter();
-    const original = me();
     cast('ult');
-    runUntil(() => me() !== original, 3);
-    expect(me()).not.toBe(original);
-    expect(me().def.id).toBe('rampage'); // looks, moves and abilities of the opponent
-    expect(me().combatant.barrierHp).toBeGreaterThan(0); // a temporary shield
-    expect(me().caster?.locked?.slot).toBe('ult'); // never the ultimate
-    // His real health fraction came across with him (whatever the fight had done to him by then).
-    expect(me().combatant.hp / me().combatant.stats.maxHp).toBeCloseTo(
-      original.combatant.hp / original.combatant.stats.maxHp,
-      1,
-    );
-    expect(foe().def.id).toBe('rampage'); // the opponent is untouched
-    expect(foe().combatant.hp).toBe(foe().combatant.stats.maxHp);
-    run(11);
-    expect(me()).not.toBe(original);
-    runUntil(() => me() === original, 3);
-    expect(me()).toBe(original); // 12 s later he is Magix again
-    expect(me().def.id).toBe('magix');
-    expect(me().combatant.hp).toBeGreaterThan(0);
-    expect(me().combatant.hp).toBeLessThanOrEqual(me().combatant.stats.maxHp);
-    expect(me().combatant.barrierHp).toBe(0); // the shield is gone
-    expect(me().buff).toBeNull();
+    runUntil(() => scene.abilities!.world.grand.list.length > 0, 2);
+    const before = foe().combatant.hp;
+    const at = { x: foe().x, y: foe().y };
+    let hidden = false;
+    let hurtSteps = 0;
+    let last = before;
+    for (let i = 0; i < 6 / STEP && scene.abilities!.world.grand.list.length > 0; i++) {
+      during?.(ctx);
+      run(STEP);
+      hidden ||= me().riftVeiled;
+      if (foe().combatant.hp < last) hurtSteps++;
+      last = foe().combatant.hp;
+    }
+    const thrown = Math.hypot(foe().x - at.x, foe().y - at.y);
+    return { ...ctx, lost: before - foe().combatant.hp, hidden, hurtSteps, thrown };
+  }
+
+  it('Grand Illusion: five separate blows from the illusions, then the real one finishes and launches', async () => {
+    const r = await grandIllusion(4);
+    expect(r.hidden).toBe(true);
+    // Five illusion blows and the finisher, never two in one step (no overlapping hits).
+    expect(r.hurtSteps).toBe(6);
+    expect(r.lost).toBeGreaterThan(150);
+    expect(r.lost).toBeLessThan(320);
+    expect(r.thrown).toBeGreaterThan(1.5);
+    // He is himself again, free to act, and only now does the meter start over.
+    r.run(0.6);
+    expect(r.me().riftVeiled).toBe(false);
+    expect(r.me().driveVelocity).toBeNull();
+    expect(r.me().combatant.canAct).toBe(true);
+    expect(r.me().caster!.executing('ult')).toBe(false);
+    r.scenes.clear();
+  }, 60_000);
+
+  it('Grand Illusion: a waiting illusion struck away never attacks, and stepping clear avoids a lunge', async () => {
+    let dispelled = false;
+    const struck = await grandIllusion(4, ({ scene, me, foe }) => {
+      const grand = scene.abilities!.world.grand.list[0];
+      if (!grand || dispelled) return;
+      dispelled = scene.abilities!.world.grand.dispel(foe().name, () => true, scene.abilities!);
+      expect(me().name).toBe(grand.casterId);
+    });
+    expect(dispelled).toBe(true);
+    expect(struck.hurtSteps).toBe(5);
+    struck.scenes.clear();
+
+    // Moved well away just before every blow lands: nothing touches him.
+    const clear = await grandIllusion(4, ({ scene, foe }) => {
+      const g = scene.abilities!.world.grand.list[0];
+      if (!g) return;
+      const away = g.aimX + (g.aimX > 13 ? -4 : 4);
+      foe().body!.setTranslation({ x: away, y: g.aimY }, true);
+    });
+    expect(clear.lost).toBe(0);
+    clear.scenes.clear();
+  }, 60_000);
+
+  it('Grand Illusion ends cleanly when the caster is stopped half-way', async () => {
+    const { scene, scenes, run, runUntil, cast, me } = await setup('training-dummy', 4);
+    scene.playerFighter.caster!.fillMeter();
+    cast('ult');
+    runUntil(() => scene.abilities!.world.grand.list.length > 0, 2);
+    run(0.5);
+    scene.abilities!.world.cancel(me().name, scene.abilities!);
+    run(0.2);
+    expect(scene.abilities!.world.grand.list).toHaveLength(0);
+    expect(me().riftVeiled).toBe(false);
+    expect(me().driveVelocity).toBeNull();
     scenes.clear();
   }, 60_000);
 });

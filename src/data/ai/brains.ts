@@ -37,7 +37,10 @@ export interface AbilityTactic {
     readonly targetCursed?: boolean;
     readonly targetHelpless?: boolean;
     readonly targetAttacking?: boolean;
+    readonly targetLocked?: boolean;
   };
+  /** A lasting cooldown penalty carrier (Dead Arm): this many times as wanted while the target is not yet under it. */
+  readonly untaxedBoost?: number;
 }
 
 export interface BrainDesign {
@@ -47,6 +50,10 @@ export interface BrainDesign {
   readonly controller?: 'portal';
   /** Where it likes to stand from its opponent, metres. */
   readonly preferredRangeM: readonly [number, number];
+  /** Comes in on a curve rather than straight: the most the way in is turned aside, radians (scaled by how well the tier moves). */
+  readonly weave?: number;
+  /** Stays on a foe whose abilities are locked instead of slipping back out. */
+  readonly pressWeakened?: boolean;
   /** How it moves at its range: straight in, circling, stalking in and out, or kiting away. */
   readonly movement: 'direct' | 'circle' | 'stalk' | 'kite';
   /** 0..1: how much it wants to fight with its fists or weapon when close. */
@@ -207,10 +214,10 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     ],
   },
   // Magix: a trickster. Keeps his distance, throws the rabbit and the cards, slings himself in on the scarf hook, vanishes to close in
-  // for a strike, and becomes the opponent with Mirror Act once the fight is on.
+  // for a strike, and opens Grand Illusion once the fight is on.
   'magix-ai': {
     style:
-      'Illusionist: rabbit and cards at range, a hat of surprises, vanish to strike, a hook to close in and Mirror Act to finish.',
+      'Illusionist: rabbit and cards at range, a hat of surprises, vanish to strike, a hook to close in and Grand Illusion to finish.',
     preferredRangeM: [3.5, 7],
     movement: 'circle',
     meleeBias: 0.35,
@@ -223,7 +230,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       a2: { role: 'zone', minM: 3, maxM: 10, weight: 1.2 },
       a3: { role: 'burst', minM: 2.5, maxM: 10, weight: 1.2 },
       a4: { role: 'gapClose', minM: 3, maxM: 10, weight: 1.3 },
-      ult: { role: 'summon', minM: 0, maxM: 10, weight: 1.2, when: { selfHpBelow: 0.95 } },
+      ult: { role: 'burst', minM: 0, maxM: 8, weight: 1.4 },
     },
     combos: [['a2', 'a3']],
   },
@@ -564,12 +571,14 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a2', 'a1'],
     ],
   },
-  // Dr. Puncture: a fast, fragile precision fighter. He keeps close, pins a leg to stop the target leaving, deadens the arm that hits hardest, jolts the steering and then
-  // lands Illusion Surgery, his ultimate, when the target is close; Adrenaline Point is taken as a fight gets going.
+  // Dr. Pulse (puncture): a weakening specialist. He interrupts from range with Nerve Pin, puts Dead Arm on a foe that does not yet carry it, saves Nerve Lock
+  // for a dash that can arrive and a foe not already locked, and stays on a locked foe; he comes in on a curve and dodges rather than trades.
   'puncture-ai': {
     style:
-      'Darting precision fighter: flicks in and out, dodges often, slows and numbs, takes Adrenaline Point when a fight is on, and finishes with Illusion Surgery.',
+      'Agile weakening specialist: comes in on a curve, interrupts from range, slows cooldowns with Dead Arm, locks abilities with Nerve Lock and presses the opening.',
     preferredRangeM: [1.2, 4],
+    weave: 0.9,
+    pressWeakened: true,
     movement: 'direct',
     meleeBias: 0.65,
     heavyBias: 0.2,
@@ -577,15 +586,16 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     retreatBelowHp: 0,
     hitAndRunS: 0.5,
     tactics: {
-      a1: { role: 'gapClose', minM: 1, maxM: 3.5, weight: 1.5 },
-      a2: { role: 'burst', minM: 0, maxM: 2.6, weight: 1.4 },
-      a3: { role: 'poke', minM: 1.5, maxM: 8, weight: 1.3 },
+      a1: { role: 'poke', minM: 2.5, maxM: 9, weight: 1.4 },
+      a2: { role: 'burst', minM: 0.6, maxM: 2.8, weight: 1.3, untaxedBoost: 2.5 },
+      a3: { role: 'gapClose', minM: 1, maxM: 3.6, weight: 1.5, when: { targetLocked: false } },
       a4: { role: 'buff', minM: 0, maxM: 6, weight: 1.1 },
       ult: { role: 'burst', minM: 0, maxM: 3.5, weight: 1.6 },
     },
     combos: [
-      ['a1', 'ult'],
-      ['a2', 'a3'],
+      ['a1', 'a3'],
+      ['a3', 'a2'],
+      ['a2', 'ult'],
     ],
   },
   'riftwalker-ai': {
@@ -787,7 +797,7 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Flying Handbag: thrown from mid range, the bleed doing the rest.
   flyingHandbag: { role: 'poke', minM: 3, maxM: 11, weight: 1.3 },
   // Nerve Lock: close in and seal the target's strikes.
-  nerveLock: { role: 'control', minM: 0, maxM: 2.5, weight: 1.3 },
+  needleFan: { role: 'poke', minM: 1.5, maxM: 8, weight: 1.3 },
   risingCurrents: { role: 'control', minM: 2, maxM: 9, weight: 1.3 },
 };
 

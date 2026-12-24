@@ -8,6 +8,8 @@
     "Jab": "puncture.jab",
     "StraightPunch": "puncture.cross",
     "Hook": "puncture.hook",
+    "FrontKick": "puncture.snap",
+    "Dodge": "proc.dodge.slip",
     "HeavyPunch": "puncture.thrust",
     "DownwardAerialKick": "puncture.kick",
     "HeavyAttack": "puncture.thrust"

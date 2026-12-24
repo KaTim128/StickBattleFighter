@@ -2907,6 +2907,22 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
+## TD-404: Dr. Pulse as a weakening specialist (24/12/2026) — ACCEPTED
+
+**Context:** Owner brief: weaken, disrupt, exploit and follow up, with agile movement and no automatic invulnerability.
+
+**Decision:** Two ability-data effects replace the old ones (`sealStrikesS`, `numbs`, `deadens`, now removed). `lockAll` locks every regular ability (never the ultimate) and is refused while it runs. `cooldownTax` multiplies later cooldowns for the match and does not stack. Both live in `AbilityCaster` and are sent in the snapshot (`nl`, `da`). Dashes may bow (`arcRad`) and a missed finishing dash may leave the caster open (`whiffS`). `passive.exploit` adds 12% against a target that is locked, taxed or slowed. The slip dodge and the kick are presentation and moveset data. AI settings (`weave`, `pressWeakened`, `untaxedBoost`, `when.targetLocked`) are data, not fighter checks.
+
+**Trade-offs:** A locked opponent keeps taps, heavies, dodge and its ultimate. Balance numbers are first values and need play-testing.
+
+## TD-403: Grand Illusion replaces Mirror Act (24/12/2026) — ACCEPTED
+
+**Context:** Owner asked for a new Magix ultimate: illusions attack from different sides, then the real one finishes.
+
+**Decision:** A pure timeline (`src/abilities/grand-illusion.ts`) drives both simulation and drawing, so the server sends only a small snapshot (`gi`). Each figure's blow is applied once, only near where the target stood when the lunge began, so overlapping copies cannot double up and stepping clear avoids it. A tap on a waiting figure removes it. Blows do not flinch, so the target can move throughout. Magix is untargetable until the reveal.
+
+**Trade-offs:** Mirror Act and its code are deleted; there is no toggle back.
+
 ## TD-402: AI counter-play against particular threats (24/12/2026) — ACCEPTED
 
 **Context:** The owner asked that the computer know how to fight specific opponents: break Geargrind's Siege Protocol charge or hide from it, destroy nearby Laser Pylons, and take cover from far ones and break them once close.

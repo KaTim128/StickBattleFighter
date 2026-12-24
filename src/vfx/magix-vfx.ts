@@ -1,12 +1,12 @@
 import type { Graphics } from 'pixi.js';
-import { BOMB_BURST_S, type Card, type Dust, type MagixWorld, type Thrown } from '../abilities/magix-world';
+import { BOMB_BURST_S, type Card, type MagixWorld, type Thrown } from '../abilities/magix-world';
 
 type Point = { x: number; y: number };
 type Project = (x: number, y: number, z?: number) => Point;
 
 /**
  * Magix's props, drawn from the magic world's state every frame: the 52 spinning playing cards with their glittering trails, the hat's
- * thrown sword and bomb, and the dust cloud of Mirror Act. Cheap by design: one small polygon per card and a short trail of dots, drawn
+ * thrown sword and bomb. Cheap by design: one small polygon per card and a short trail of dots, drawn
  * into the shared glow and body layers, so a full barrage of 52 stays smooth.
  */
 const CARD = 0xfaf6ee;
@@ -19,7 +19,6 @@ const HEIGHT_M = 0.85;
 export function drawMagix(f: Graphics, g: Graphics, P: Project, world: MagixWorld, t: number): void {
   for (const c of world.cards) card(f, g, P, c);
   for (const th of world.thrown) thrown(f, g, P, th, t);
-  for (const d of world.dusts) dust(f, g, P, d, t);
 }
 
 /** A card spinning edge-on and flat again as it flies: a rotated rectangle whose width follows the spin. */
@@ -77,25 +76,4 @@ function thrown(f: Graphics, g: Graphics, P: Project, th: Thrown, t: number): vo
   const hurry = th.landed ? 1 - Math.max(0, th.fuseS) / th.spec.bomb.fuseS : 0;
   const blink = Math.sin(t * (12 + hurry * 30)) > 0 ? 1 : 0.3;
   g.circle(p.x + 0.04, p.y - 0.22, 0.07 + 0.05 * blink).fill({ color: 0xff7a3a, alpha: 0.8 * blink });
-}
-
-/** The dust of Mirror Act: grey-violet puffs swelling round him, with confetti thrown through them. */
-function dust(f: Graphics, g: Graphics, P: Project, d: Dust, t: number): void {
-  const k = Math.min(1, d.ageS / d.spec.dustS);
-  const fade = k < 0.5 ? k / 0.5 : 1 - (k - 0.5) / 0.5;
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + t * 0.6;
-    const r = (0.5 + 0.9 * k) * (0.7 + 0.3 * Math.sin(i * 2.1));
-    const p = P(d.x + Math.cos(a) * r, d.y + Math.sin(a) * r * 0.9, 0.6 + 0.5 * Math.sin(i + t));
-    g.circle(p.x, p.y, 0.45 * (0.6 + k * 0.6)).fill({ color: i % 2 ? 0x5a4a78 : 0x8a7aa8, alpha: 0.55 * fade });
-  }
-  const c = P(d.x, d.y, 0.9);
-  for (let i = 0; i < 14; i++) {
-    const a = i * 2.4 + t * 2;
-    const rr = 0.3 + k * 1.4;
-    g.circle(c.x + Math.cos(a) * rr, c.y + Math.sin(a) * rr * 0.7 - k * 0.4, 0.03).fill({
-      color: [RED, GOLD, VIOLET, 0x7ad7ff][i % 4]!,
-      alpha: 0.9 * fade,
-    });
-  }
 }

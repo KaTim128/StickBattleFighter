@@ -55,7 +55,7 @@
         "reachM": 0.86,
         "radiusM": 0.42
       },
-      "damage": 16,
+      "damage": 13,
       "strength": 200,
       "knockbackMps": 0,
       "lungeMps": 1.0,
@@ -64,6 +64,40 @@
       "shake": 0.12,
       "zoomPunch": 0.012,
       "requires": ["canPunch"],
+      "next": {
+        "tap": "poke-kick"
+      },
+      "status": {
+        "paralyse": {
+          "chance": 0.05,
+          "durationS": 1.5
+        }
+      }
+    },
+    {
+      "id": "poke-kick",
+      "displayName": "Pinpoint heel",
+      "animationState": "FrontKick",
+      "category": "kick",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.09,
+      "activeS": 0.06,
+      "recoveryS": 0.21,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 0.95,
+        "radiusM": 0.45
+      },
+      "damage": 13,
+      "strength": 200,
+      "knockbackMps": 0,
+      "lungeMps": 1.0,
+      "moveFactor": 0.4,
+      "impact": "kick",
+      "shake": 0.12,
+      "zoomPunch": 0.012,
+      "requires": ["canKick"],
       "next": {
         "tap": "poke-hook"
       },
@@ -89,7 +123,7 @@
         "reachM": 0.8,
         "radiusM": 0.5
       },
-      "damage": 21,
+      "damage": 18,
       "strength": 200,
       "knockbackMps": 0,
       "lungeMps": 0.9,

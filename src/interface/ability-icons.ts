@@ -877,10 +877,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 16, '#fff4c2', 0.18),
     `<g filter="url(#ds)"><ellipse cx="24" cy="36" rx="17" ry="5" fill="#15151c" stroke="#3a3a48" stroke-width="1.2"/><path d="M12 36 L14 12 H34 L36 36 Z" fill="#15151c" stroke="#3a3a48" stroke-width="1.2"/><rect x="12.6" y="27" width="22.8" height="5.4" fill="#b3263a"/></g><path d="M20 12 C18 4 24 2 25 8 C26 2 32 4 29 12" fill="#f6f3ee" stroke="#3a3340" stroke-width="1.2"/><path d="M36 8 L37 11 L40 12 L37 13 L36 16 L35 13 L32 12 L35 11 Z" fill="#ffd86b"/>`,
   ),
-  'mirror-act': icon(
+  'grand-illusion': icon(
     'magic',
     rays(24, 24, 20, '#fff4c2', 0.28),
-    `<g filter="url(#ds)"><rect x="9" y="5" width="30" height="38" rx="4" fill="#d6e8ff" stroke="#e3b94a" stroke-width="2.4"/><path d="M15 38 L33 10" stroke="#fff" stroke-width="2.6" opacity=".7"/><circle cx="20" cy="18" r="4.2" fill="#15151c"/><path d="M20 22 V31 M20 25 L15 29 M20 25 L26 29" stroke="#15151c" stroke-width="2.4" stroke-linecap="round"/><circle cx="31" cy="21" r="3.6" fill="#7a3fc4" opacity=".75"/></g>`,
+    `<g filter="url(#ds)" stroke-linecap="round" fill="none"><g opacity=".6" stroke="#d9a6ff" stroke-width="2.4"><circle cx="11" cy="17" r="3.4" fill="#d9a6ff"/><path d="M11 21 V31 M11 24 L17 27 M11 31 L8 38 M11 31 L15 37"/><circle cx="37" cy="17" r="3.4" fill="#d9a6ff"/><path d="M37 21 V31 M37 24 L31 27 M37 31 L40 38 M37 31 L33 37"/></g><g stroke="#15151c" stroke-width="2.8"><circle cx="24" cy="16" r="4.2" fill="#15151c"/><path d="M24 20 V32 M24 24 L18 21 M24 24 L30 21 M24 32 L20 41 M24 32 L28 41"/></g></g><path d="M24 3 L26 8 L31 9 L26 11 L24 16 L22 11 L17 9 L22 8 Z" fill="#ffd86b" stroke="#fff4c2" stroke-width=".8"/>`,
   ),
   'magix-combo': icon(
     'magic',

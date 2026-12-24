@@ -211,22 +211,6 @@
         "multipliers.clashPower": 0.75
       }
     },
-    "puncture": {
-      "abilities": {
-        "a1": {
-          "description": "Flicks a hair-thin needle up to 10 metres. It hits for 34 damage and pins a nerve in the leg: the target moves 55% slower, and is slower to use abilities, for 10 seconds. It can be dodged.",
-          "payload.slow.durationS": 10
-        },
-        "a2": {
-          "description": "Draws a syringe of nerve paralytic and drives the needle into the nerve above the elbow. Hits for 60 damage within 1.7 metres and numbs the arm: for 6 seconds the target deals 45% less damage.",
-          "payload.damage": 60
-        },
-        "a3": {
-          "description": "Throws a fan of 5 needles at once up to 9 metres, each for 25 damage.",
-          "payload.damage": 25
-        }
-      }
-    },
     "quarrion": {
       "abilities": {
         "a3": {

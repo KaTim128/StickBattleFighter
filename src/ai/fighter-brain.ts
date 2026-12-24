@@ -109,6 +109,9 @@ export interface BrainView {
     /** Swinging or casting at the moment. */
     readonly attacking: boolean;
     readonly cursed: boolean;
+    /** Its abilities are locked (Nerve Lock), or its cooldowns already made longer (Dead Arm): both are shown over its head. */
+    readonly locked?: boolean;
+    readonly taxed?: boolean;
     /** Off the ground, or in its dodge, as seen on screen. */
     readonly airborne?: boolean;
     readonly dodging?: boolean;
@@ -1048,7 +1051,9 @@ export class FighterBrain implements AiController {
       if (dist > reach * FROZEN_SWING_K) out.move = chase;
       return out;
     }
-    if (now < this.retreatUntilS && !punishing && !v.forceEngage && !t.structure) {
+    // A fighter that exploits weakness does not slip back out while the foe's abilities are locked.
+    const pressing = d.pressWeakened === true && t.locked === true;
+    if (now < this.retreatUntilS && !punishing && !pressing && !v.forceEngage && !t.structure) {
       out.move = away(1, 0.4); // hit and run: slip back out
       return out;
     }
@@ -1059,14 +1064,20 @@ export class FighterBrain implements AiController {
         return out;
       }
     }
+    // A weaving fighter comes in on a curve: the way in is turned to its strafing side, which changes now and then.
+    const turn = dist > reach * 1.5 ? this.strafe * (d.weave ?? 0) * diff.moveSkill : 0;
+    const approach: Vec2 = {
+      x: chase.x * Math.cos(turn) - chase.y * Math.sin(turn),
+      y: chase.x * Math.sin(turn) + chase.y * Math.cos(turn),
+    };
     if (wantsClose) {
       out.move =
-        dist > reach * 0.85 ? chase : dist < reach * 0.45 ? away(0.6, 0.3) : { x: side.x * 0.35, y: side.y * 0.35 };
+        dist > reach * 0.85 ? approach : dist < reach * 0.45 ? away(0.6, 0.3) : { x: side.x * 0.35, y: side.y * 0.35 };
       out.sprint = dist > 9 - 5 * diff.moveSkill;
       return out;
     }
     if (dist > hi) {
-      out.move = chase;
+      out.move = approach;
       out.sprint = dist > hi + 8 - 5 * diff.moveSkill;
     } else if (dist < lo) out.move = away(1, 0.35);
     else
@@ -1391,8 +1402,11 @@ export class FighterBrain implements AiController {
         if (when.targetCursed !== undefined && unmet(t.cursed === when.targetCursed, 1.8)) continue;
         if (when.targetHelpless !== undefined && unmet(t.helpless, 2)) continue;
         if (when.targetAttacking !== undefined && unmet(t.attacking, 3)) continue;
+        if (when.targetLocked !== undefined && unmet((t.locked ?? false) === when.targetLocked, 1.4)) continue;
       }
       if (punishing && (tac.role === 'burst' || tac.role === 'control')) w *= 1.8;
+      // A weakening that is still to be applied is worth far more than the blow that carries it.
+      if (tac.untaxedBoost && !t.taxed) w *= tac.untaxedBoost;
       // A4: expect the ability to connect. Far off its band's centre or aimed at a quick mover it is a poor bet; a smart
       // planner saves it, others just use it less.
       const chance = hitChance(tac, dist, t);

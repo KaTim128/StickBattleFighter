@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-grand-illusion-dr-pulse',
+    date: '24/12/2026',
+    title: 'Grand Illusion, and Dr. Pulse the weakener',
+    items: [
+      'Magix has a new ultimate, Grand Illusion: copies of him attack from all round before the real one launches you. Hit a waiting copy or step clear to escape blows.',
+      'Dr. Pulse: Nerve Pin is now a long-range needle, Dead Arm makes your cooldowns longer for the rest of the match, and Nerve Lock locks your abilities for a while.',
+      'He comes in on curves, weaves under blows, kicks in his combos and does more to weakened opponents.',
+      'Nerve Lock is now in his standard set; Needle Fan is the spare.',
+    ],
+  },
+  {
     id: '2026-12-24-ai-vs-geargrind',
     date: '24/12/2026',
     title: 'Computer opponents counter Geargrind',
