@@ -2888,3 +2888,14 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - On the spot he went down, the exit waits for the entrance to seal before showing; the countdown dial is there from the start.
 - Trade-off: during the 0.18 s rise he is drawn at the portal while his body (untouchable then) stands at the landing spot.
 
+## TD-392: Tribal Spear Warriors (24/12/2026) — ACCEPTED
+
+- Context: owner brief; the outfit follows Kahrok's.
+- Decision: the warriors are summons like every other minion (real fighters on his team), two character files sharing one moveset, stats and AI. `SummonSpec` gains `squad`, `near: 'sides'` and `spear` (rest and shove settings); `SceneSummons.thinkSpear` picks separate marks and opposite flanks. Their poke is an ordinary move with `staggersTargets: false`, so it never flinches, interrupts or floors, can be blocked and hits once per thrust; a shove is applied as a short movement nudge. They vanish on their summoner's knockout or the end of the match, fade with spirit light on expiry, and can be knocked out.
+- Alternatives: a new projectile-like entity (no collision or AI reuse); strikes credited to Kahrok (would interrupt the target).
+- Trade-off: online, minions are still simulated per device.
+
+## TD-393: Riftwalker's relaxed select pose (24/12/2026) — ACCEPTED
+
+- Context: owner asked for a casual showcase pose instead of the fighting stance of TD-384.
+- Decision: a new stance in `select-stances.ts` and a looping idle portal drawn only when `riftShowcase` is set (select screen). Strip renderer version 19.

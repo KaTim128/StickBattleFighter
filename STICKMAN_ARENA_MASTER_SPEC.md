@@ -629,6 +629,7 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-41 | Nocturne Cage pulled fighters in and threw them; a Gutrot infection left its victim free to move and fight. | Nocturne Cage never moves anyone: walking out gives one parting blow, then nothing. A grabbed fighter (Gutrot, Behemoth, Titan) is held until the grab ends; only Chronos's Rewind Time breaks it (TD-385). | 23/12/2026 |
 | SUP-42 | SUP-41, Nocturne Cage half: the cage never moved anyone and leaving cost one parting blow. | Owner reverted it: Nocturne Cage pulls gently toward its centre again and its collapse throws fighters back, as before SUP-41. The grab rules of SUP-41 stand. | 23/12/2026 |
 | SUP-43 | The Ancient Bison turned after its target all through its charge. | It commits to one shown curve with only a slight correction, can be sidestepped, dodged or jumped, and after a miss runs on, slows, walks round and lines up again (TD-389). | 23/12/2026 |
+| SUP-45 | Kahrok's fifth ability was Acupuncture Side Dodge (a low side slide that jabs on the way). | It is Tribal Spear Warriors: two smaller tribal warriors with stone-tipped spears who fight beside him for a short while (24/12/2026, TD-392). |
 | SUP-44 | Riftwalker: Infinite Drop was his first ability (four falls) and his ultimate was Dimensional Onslaught, blows through portals. | Infinite Drop is the ultimate (eight ever faster loops, then the floor portal shuts); the first ability is Rift Emergence; Dimensional Onslaught is removed (TD-390). | 23/12/2026 |
 
 ## 23. Change log
@@ -727,3 +728,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 23/12/2026 | Owner: grabs hold their victim, Nocturne Cage is escapable, every arena has music, an admin asset gallery and a No Cooldowns switch (SUP-41, TD-385 to TD-387). | Master Developer |
 | 23/12/2026 | Owner: Nocturne Cage reverted to its pulling form (SUP-42); the Ancient Bison charges a predictable curve (SUP-43, TD-389). | Master Developer |
 | 23/12/2026 | Owner: Riftwalker gets Rift Emergence and Infinite Drop becomes his ultimate; Dimensional Onslaught retired (SUP-44, TD-390). | Master Developer |
+| 24/12/2026 | Owner: Kahrok's Acupuncture Side Dodge is replaced by Tribal Spear Warriors (SUP-45, TD-392); Riftwalker's select pose is relaxed (TD-393). | Master Developer |

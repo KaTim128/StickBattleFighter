@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-tribal-warriors-rift-pose',
+    date: '24/12/2026',
+    title: "Kahrok's spear warriors, Riftwalker's new pose",
+    items: [
+      'Kahrok has a new fifth ability, Tribal Spear Warriors: two young warriors in his colours who poke with long stone-tipped spears. Swap it in from the fighter select screen.',
+      'Acupuncture Side Dodge has been removed.',
+      'Riftwalker stands at ease on the select screen, playing with a little portal.',
+    ],
+  },
+  {
     id: '2026-12-23-rift-gateways',
     date: '23/12/2026',
     title: "Riftwalker's gateways",

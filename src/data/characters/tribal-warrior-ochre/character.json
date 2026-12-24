@@ -1,0 +1,67 @@
+{
+  "id": "tribal-warrior-ochre",
+  "template": "base-stickman",
+  "displayName": "Tribal Spear Warrior",
+  "description": "A young spear warrior of Kahrok's people, called to the hunt for a short while.",
+  "characterType": "summon",
+  "element": "none",
+  "combatStyle": "hunter",
+  "profiles": {
+    "animation": "tribal-warrior-animation",
+    "moveset": "tribal-warrior-moveset",
+    "stats": "tribal-warrior-stats",
+    "effects": "tribal-warrior-ochre-effects",
+    "audio": "default-audio",
+    "ai": "tribal-warrior-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.5,
+      "neck": 0.075,
+      "headRadius": 0.155,
+      "upperArm": 0.3,
+      "foreArm": 0.28,
+      "thigh": 0.4,
+      "shin": 0.4
+    },
+    "colour": "#c89868",
+    "colourBack": "#a87c52",
+    "outline": "#3a2412",
+    "limbWidthM": 0.08,
+    "outlineWidthM": 0.034,
+    "scale": 0.74
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": false,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": false,
+    "staggersTargets": false,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": false,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": true
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Summoned only."
+  },
+  "abilityKit": null
+}

@@ -494,8 +494,20 @@ export interface SummonSpec {
   /** Seconds before they crumble; null = they stay until killed (owner, 12/11/2026). */
   readonly lifeS: number | null;
   readonly maxAlive: number;
-  /** Where they rise: around the caster (default) or in a fan in front of the nearest enemy, 2.6–3.6 m off. */
-  readonly near?: 'caster' | 'enemy' | 'random';
+  /** Where they rise: around the caster (default), one each side of it, or in a fan in front of the nearest enemy, 2.6–3.6 m off. */
+  readonly near?: 'caster' | 'sides' | 'enemy' | 'random';
+  /** Who each one is, in turn (two warriors that do not look alike); absent, they are all `character`. */
+  readonly squad?: readonly string[];
+  /**
+   * Kahrok's Tribal Spear Warriors (TD-392): they fade in, hold their spear's length from their mark, come at it from different sides and rest between
+   * pokes. Now and then a poke that lands shoves the target a little, without a flinch. They go the moment their summoner falls or the fight ends.
+   */
+  readonly spear?: {
+    readonly restS: number;
+    readonly shoveChance: number;
+    readonly shoveMps: number;
+    readonly shoveS: number;
+  };
   /** Counts against its own cap, apart from other minions of the same fighter (Soul Drain's skeletons). */
   readonly tag?: string;
   /** They stay even if the summoner falls. */
@@ -1262,23 +1274,6 @@ export interface ShadowStepDelivery {
   readonly executeBelowHp: number;
 }
 
-/**
- * Acupuncture Side Dodge (Kahrok): he drops low and slides round the SIDE of the nearest opponent within `rangeM` (never straight through them), driven along the
- * floor like any other movement so walls and furniture stop him, with two fingers out. The pressure-point strike registers only if he actually gets within
- * `reachM` of the opponent's body while moving (the opponent is followed as they move); a miss deals nothing and he simply carries on past. He slips under blows for
- * `evadeS`, and the whole move ends after `dashS`.
- */
-export interface SideStepDelivery {
-  readonly type: 'sideStep';
-  readonly rangeM: number;
-  readonly dashS: number;
-  readonly speedMps: number;
-  /** How far to the side of the opponent's centre he runs (beyond the body), metres. */
-  readonly sideM: number;
-  readonly reachM: number;
-  readonly evadeS: number;
-}
-
 /** A close, heavy blow straight ahead at release (Crushing Strike): hits fighters, furniture and doors in reach. */
 export interface StrikeDelivery {
   readonly type: 'strike';
@@ -1908,7 +1903,6 @@ export interface TideDelivery {
 }
 
 export type Delivery =
-  | SideStepDelivery
   | ShadowStepDelivery
   | SurfDelivery
   | PillarsDelivery

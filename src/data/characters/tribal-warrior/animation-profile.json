@@ -1,0 +1,7 @@
+{
+  "id": "tribal-warrior-animation",
+  "extends": "base-stickman-animation",
+  "states": {
+    "Jab": "spear.poke"
+  }
+}

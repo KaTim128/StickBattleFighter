@@ -13,6 +13,15 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: Tribal Spear Warriors (TD-392, protocol 116) and Riftwalker's select pose (TD-393)
+
+- Kahrok's fifth ability is Tribal Spear Warriors; Acupuncture Side Dodge and its `sideStep` delivery are removed (SUP-45). Riftwalker has a relaxed select pose with an idle portal.
+- Files: `data/abilities/kahrok.ts`, `data/characters/tribal-warrior*`, `app/scenes/scene-summons.ts`, `fight-arena-scene.ts`, `rendering/` (premium-model, stickman-view, rift-parts, strip-cache), `animation/`, `data/presentation/select-stances.ts`.
+- Tests: `tests/integration/scenes/tribal-warriors.test.ts` (new); `acupuncture-step.test.ts` deleted with the ability.
+- Checked in a desktop browser: the warriors summoned and walking with their spears, the select pose.
+- Known limit: online, summons (these and every other minion) are simulated by each device and are not in the server's snapshots.
+- Not checked: balance by play, real phones, sound by ear, two devices online.
+
 ## Batch 23/12/2026: Riftwalker's gateways (TD-391, protocol 115)
 
 - New layered gateways, crossed-arm descent, entrance seals, exit fades in as he climbs out and closes after him. Gameplay unchanged.

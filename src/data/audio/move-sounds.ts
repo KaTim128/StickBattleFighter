@@ -102,10 +102,6 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('highpass', 3000, 6000, 0.7, 0.3, 1, 0.1),
   ],
   // ---------------------------------------------------------------- Kahrok: wood, rope, hide and hooves
-  'step-crouch': [
-    noise('bandpass', 1800, 900, 0.1, 0.25, 1.6, 0, { attack: 0.01 }),
-    tone('triangle', 420, 260, 0.1, 0.18),
-  ],
   // A dry flick of the wrist, a rising whirr as the boomerang spins away, and a thin bone edge biting.
   'boomerang-draw': [
     noise('highpass', 2400, 3600, 0.08, 0.22, 1.4, 0, { attack: 0.005 }),
@@ -125,6 +121,14 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     tone('triangle', 240, 110, 0.25, 0.25),
   ],
   'net-tangle': [noise('bandpass', 1200, 600, 0.3, 0.3, 1.3, 0, { attack: 0.02 }), tone('sine', 130, 80, 0.3, 0.2)],
+  'tribe-raise': [tone('triangle', 150, 240, 0.4, 0.3), noise('bandpass', 700, 1400, 0.35, 0.2, 2)],
+  'tribe-strike': [tone('sine', 120, 48, 0.3, 0.7), noise('lowpass', 900, 200, 0.22, 0.5, 1)],
+  'tribe-rise': [
+    tone('sine', 220, 330, 0.55, 0.22),
+    tone('sine', 330, 495, 0.55, 0.16, 0.06),
+    noise('highpass', 2600, 4200, 0.4, 0.12, 1),
+  ],
+  'spear-jab': [noise('bandpass', 2600, 3600, 0.1, 0.28, 3), tone('triangle', 420, 180, 0.08, 0.2)],
   'spear-draw': [
     noise('highpass', 3000, 5000, 0.14, 0.2, 1.2, 0, { attack: 0.01 }),
     tone('triangle', 520, 380, 0.12, 0.12),
@@ -178,11 +182,6 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   'hit-rift-fall': [tone('sine', 190, 60, 0.18, 0.4), noise('lowpass', 1100, 220, 0.12, 0.3)],
   'club-whoosh': [noise('bandpass', 800, 400, 0.22, 0.4, 1.5, 0, { attack: 0.04 }), tone('sine', 220, 90, 0.2, 0.2)],
   'club-crush': [tone('sine', 100, 40, 0.5, 0.6), noise('lowpass', 900, 200, 0.3, 0.5, 1, 0, { attack: 0.002 })],
-  'pressure-hit': [
-    tone('square', 900, 380, 0.08, 0.3),
-    noise('bandpass', 2600, 1200, 0.1, 0.25, 3, 0, { attack: 0.001 }),
-  ],
-  'step-slide': [noise('bandpass', 1800, 700, 0.25, 0.3, 2, 0, { attack: 0.01 }), tone('sine', 300, 140, 0.18, 0.12)],
   // The horn sounds once it has reached his lips: a low blast that swells and lifts into a higher second note, with breath behind it.
   'ancients-horn': [
     tone('sawtooth', 116, 124, 0.5, 0.32, 0.35),

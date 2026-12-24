@@ -40,7 +40,18 @@ export interface SummonHost {
   random(): number;
   /** The next step of the way round walls and furniture from a fighter toward a target, or null when the straight line is clear (Zombie Survival's hunters). */
   route(f: FighterEntity, to: Vec2, stepS: number): Vec2 | null;
+  /** True once the match is decided. */
+  fightOver(): boolean;
+  /** Add to a fighter's movement for this step: a shove with no flinch. */
+  nudge(f: FighterEntity, velocity: Vec2): void;
+  /** Spirit light where a tribal warrior appears or leaves. */
+  spirit(f: FighterEntity, leaving: boolean): void;
 }
+
+/** A tribal warrior fades in over this long. */
+export const SPIRIT_IN_S = 0.35;
+/** The angle each of a pair stands off the straight line to their mark, so they come at it from two sides. */
+const FLANK_RAD = 0.95;
 
 /** A KO'd or expired minion crumbles for this long, then is gone. */
 const CRUMBLE_S = 1.6;
@@ -91,6 +102,7 @@ export class SceneSummons {
       ? (pool[Math.floor(this.host.random() * pool.length)] ?? spec.character)
       : spec.character;
     const def = this.host.loadDef(character);
+    const defs = spec.squad?.map((id) => this.host.loadDef(id));
     const radius = def.body.footRadiusM;
     const enemy = spec.near === 'enemy' ? this.nearestEnemy(owner, Number.POSITIVE_INFINITY) : null;
     let raised = 0;
@@ -101,12 +113,14 @@ export class SceneSummons {
       const spot =
         spec.near === 'random'
           ? this.spotAnywhere(radius, placed)
-          : enemy
-            ? this.spotInFront(enemy, radius, i, spec.count)
-            : this.spotNear(owner, radius, i, spec.count);
+          : spec.near === 'sides'
+            ? (this.spotBeside(owner, radius, i) ?? this.spotNear(owner, radius, i, spec.count))
+            : enemy
+              ? this.spotInFront(enemy, radius, i, spec.count)
+              : this.spotNear(owner, radius, i, spec.count);
       if (!spot) continue;
       placed.push(spot);
-      const f = new FighterEntity(`${owner.name}-summon-${++this.made}`, def, spot, false);
+      const f = new FighterEntity(`${owner.name}-summon-${++this.made}`, defs?.[i % defs.length] ?? def, spot, false);
       f.team = owner.team;
       f.summon = {
         owner,
@@ -118,6 +132,7 @@ export class SceneSummons {
         burst: false,
         ...(spec.pounce ? { pounce: spec.pounce } : {}),
         ...(spec.crawl ? { crawl: spec.crawl } : {}),
+        ...(spec.spear ? { spear: spec.spear, ageS: 0 } : {}),
       };
       // Raised by an enemy: they face it; otherwise they face where the summoner looks.
       if (enemy) f.faceToward(enemy.x - spot.x, enemy.y - spot.y);
@@ -125,6 +140,7 @@ export class SceneSummons {
       this.host.attach(f);
       this.list.push(f);
       this.host.risen(f);
+      if (spec.spear) this.host.spirit(f, false);
       raised++;
     }
     return raised;
@@ -166,6 +182,18 @@ export class SceneSummons {
         .some((o) => !o.combatant.isKo && Math.hypot(o.x - at.x, o.y - at.y) < o.def.body.footRadiusM + radius + 0.3);
       if (apart.some((p) => Math.hypot(p.x - at.x, p.y - at.y) < gap)) continue;
       if (!crowded && this.host.isFree(at, radius)) return at;
+    }
+    return null;
+  }
+
+  /** One side of the summoner or the other (`i` even: its left), a step out, never inside anything. */
+  private spotBeside(owner: FighterEntity, radius: number, i: number): Vec2 | null {
+    const aim = Math.atan2(owner.aim.y, owner.aim.x);
+    const side = i % 2 === 0 ? -1 : 1;
+    for (const turn of [Math.PI / 2, Math.PI / 3, (2 * Math.PI) / 3]) {
+      const a = aim + side * turn;
+      const at = { x: owner.x + Math.cos(a) * 1.15, y: owner.y + Math.sin(a) * 1.15 };
+      if (this.host.blocked({ x: owner.x, y: owner.y }, at) === null && this.host.isFree(at, radius)) return at;
     }
     return null;
   }
@@ -235,6 +263,16 @@ export class SceneSummons {
       const f = this.list[i]!;
       const s = f.summon!;
       if (s.leftS !== null) s.leftS -= stepS;
+      if (s.spear) {
+        // Gone at once, not faded, when the one who called them falls or the fight is decided.
+        if (s.owner.combatant.isKo || this.host.fightOver()) {
+          this.remove(i);
+          continue;
+        }
+        s.ageS = (s.ageS ?? 0) + stepS;
+        if (!f.combatant.isKo && s.leftS !== null && s.leftS <= 0) this.host.spirit(f, true);
+        this.shoveOn(s, stepS);
+      }
       // Time's up, or its summoner fell (unless it stays until killed): it crumbles.
       const expired = s.leftS !== null && s.leftS <= 0;
       // The rabbit goes off when its fuse runs out or its time is up. Whoever knocks it out first defuses it: it pops harmlessly (owner, 17/12/2026).
@@ -260,6 +298,106 @@ export class SceneSummons {
     }
   }
 
+  private remove(i: number): void {
+    const f = this.list[i]!;
+    this.host.stopAbilities(f);
+    this.host.spirit(f, true);
+    this.host.detach(f);
+    this.list.splice(i, 1);
+  }
+
+  /** A warrior's poke landed: now and then it shoves the one it hit a little. */
+  poked(f: FighterEntity, target: FighterEntity): void {
+    const s = f.summon;
+    const spec = s?.spear;
+    if (!s || !spec || this.host.random() >= spec.shoveChance) return;
+    const dx = target.x - f.x;
+    const dy = target.y - f.y;
+    const d = Math.hypot(dx, dy) || 1;
+    s.push = { targetId: target.name, x: (dx / d) * spec.shoveMps, y: (dy / d) * spec.shoveMps, leftS: spec.shoveS };
+  }
+
+  private shoveOn(s: NonNullable<FighterEntity['summon']>, stepS: number): void {
+    const push = s.push;
+    if (!push) return;
+    const target = this.host.fighters().find((o) => o.name === push.targetId);
+    if (target && !target.combatant.isKo) this.host.nudge(target, { x: push.x, y: push.y });
+    push.leftS -= stepS;
+    if (push.leftS <= 0) s.push = undefined;
+  }
+
+  /**
+   * A tribal warrior: it picks a mark (the nearest, unless its partner has that one and another is about as near), walks to a spot a spear's length
+   * from it on its own side, steps back if crowded, and pokes with a rest between.
+   */
+  private thinkSpear(f: FighterEntity, stepS: number): void {
+    const s = f.summon!;
+    const c = f.combatant;
+    const still = { x: 0, y: 0 };
+    const partners = this.list.filter(
+      (o) => o !== f && o.summon?.owner === s.owner && o.summon.spear && !o.combatant.isKo,
+    );
+    const taken = new Set(partners.map((o) => o.summon!.markId));
+    let target: FighterEntity | null = null;
+    let best = Number.POSITIVE_INFINITY;
+    for (const o of this.host.fighters()) {
+      if (o.team === f.team || o.combatant.isKo || o.combatant.sheltered) continue;
+      const d = Math.hypot(o.x - f.x, o.y - f.y);
+      const score = d + (taken.has(o.name) ? 3 : 0) + (o.summon ? 1.5 : 0) - (o.name === s.markId ? 0.5 : 0);
+      if (d < Math.min(SIGHT_M, c.sightM) && score < best) {
+        best = score;
+        target = o;
+      }
+    }
+    if (c.blinded) target = null;
+    s.markId = target?.name;
+    let move: Vec2 = still;
+    if (!target) {
+      const dx = s.owner.x - f.x;
+      const dy = s.owner.y - f.y;
+      const d = Math.hypot(dx, dy);
+      if (d > FOLLOW_M) move = { x: (dx / d) * 0.7, y: (dy / d) * 0.7 };
+      this.host.step(f, stepS, move);
+      return;
+    }
+    const dx = target.x - f.x;
+    const dy = target.y - f.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const poke = f.def.moves[f.def.starters.tap ?? ''];
+    const reach = (poke?.reachM ?? 1.4) + target.def.body.footRadiusM;
+    const busy = f.combo.attack !== null;
+    if (c.canAct && !busy) f.faceToward(dx, dy);
+    // Its own side of the line from the summoner to the mark: the first of a pair to the left, the second to the right.
+    const sameMark = partners.find((o) => o.summon!.markId === target.name);
+    const side = sameMark && sameMark.name < f.name ? 1 : -1;
+    const from = Math.atan2(s.owner.y - target.y, s.owner.x - target.x) + side * FLANK_RAD;
+    const want = reach * 0.85;
+    const spot = { x: target.x + Math.cos(from) * want, y: target.y + Math.sin(from) * want };
+    const gx = spot.x - f.x;
+    const gy = spot.y - f.y;
+    const gap = Math.hypot(gx, gy);
+    if (d < want * 0.65) move = { x: -dx / d, y: -dy / d };
+    else if (d > reach * 0.95) {
+      const way = this.host.route(f, gap > 0.3 ? spot : target, stepS);
+      const wx = (way ? way.x : spot.x) - f.x;
+      const wy = (way ? way.y : spot.y) - f.y;
+      const wd = Math.hypot(wx, wy) || 1;
+      move = { x: wx / wd, y: wy / wd };
+    } else if (gap > 0.45 && f.attackCooldownS > 0) move = { x: (gx / gap) * 0.5, y: (gy / gap) * 0.5 };
+    // Never standing in one another.
+    for (const o of partners) {
+      const ox = f.x - o.x;
+      const oy = f.y - o.y;
+      const od = Math.hypot(ox, oy) || 1;
+      if (od < 0.8) move = { x: move.x + (ox / od) * 0.6, y: move.y + (oy / od) * 0.6 };
+    }
+    if (d <= reach && c.state === 'free' && !busy && f.attackCooldownS === 0) {
+      this.host.attack(f);
+      f.attackCooldownS = s.spear!.restS * (0.85 + this.host.random() * 0.3);
+    }
+    this.host.step(f, stepS, move);
+  }
+
   /** How long a knocked-out minion stays: long enough for the finisher of whoever put it down to play out. */
   private crumbleS(f: FighterEntity): number {
     const setting = f.finisher ? finisherFor(f.finisher) : null;
@@ -273,6 +411,10 @@ export class SceneSummons {
     const owner = f.summon!.owner;
     if (f.summon!.rabbit) {
       this.thinkRabbit(f, stepS);
+      return;
+    }
+    if (f.summon!.spear) {
+      this.thinkSpear(f, stepS);
       return;
     }
     if (this.thinkRoutine(f, stepS)) return;

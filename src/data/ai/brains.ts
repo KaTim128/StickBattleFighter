@@ -738,7 +738,7 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Half Dead: throw the torso at a target at middle range; it crawls on if it misses.
   // Riftwalker's mirror: held up when the opponent is far enough off to be shooting.
   dimensionalReflect: { role: 'control', minM: 3, maxM: 12, weight: 0.9 },
-  acupunctureStep: { role: 'gapClose', minM: 1.5, maxM: 6, weight: 1.1 },
+  tribalSpearWarriors: { role: 'summon', minM: 0, maxM: 10, weight: 1.1 },
   halfDead: { role: 'burst', minM: 2, maxM: 7, weight: 1 },
   empatTetak: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },
   // Bloodfang Rend: a short dash into four claws, only worth it when the target is close but not already in reach.

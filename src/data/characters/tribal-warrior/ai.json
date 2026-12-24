@@ -1,0 +1,8 @@
+{
+  "id": "tribal-warrior-ai",
+  "attackEveryS": 1.6,
+  "aggression": 0.5,
+  "clashMashRate": 3,
+  "settleDecelMps2": 18,
+  "reactionS": 0.35
+}

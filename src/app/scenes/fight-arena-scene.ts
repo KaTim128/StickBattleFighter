@@ -41,6 +41,7 @@ import {
   pushPose,
   repulsePose,
   shrugPose,
+  spearGuardPose,
   spinPose,
   stalkPose,
   surfPose,
@@ -185,7 +186,7 @@ import { SceneAbilities } from './scene-abilities';
 import { type ClashBanner, type ClashHudState, SceneClash } from './scene-clash';
 import { SceneClimbing } from './scene-climbing';
 import { type HordeHudState, SceneHorde, SECOND_WIND, tuneZombie, ZOMBIE_CHARACTER } from './scene-horde';
-import { SceneSummons } from './scene-summons';
+import { SceneSummons, SPIRIT_IN_S } from './scene-summons';
 import { SceneTeams, type TeamHudState } from './scene-teams';
 
 /** Live player state for the debug overlay and browser tests. */
@@ -1549,6 +1550,19 @@ export class FightArenaScene implements ArenaScene {
     strike: (f, target, payload, dir) => this.minionStrike(f, target, payload, dir),
     random: () => this.rng(),
     route: (f, to, stepS) => this.routeStep(f, to, stepS),
+    fightOver: () => this.matchResult !== null,
+    nudge: (f, velocity) => {
+      f.current = { x: (f.current?.x ?? 0) + velocity.x, y: (f.current?.y ?? 0) + velocity.y };
+    },
+    spirit: (f, leaving) => {
+      this.frameDust.push({
+        points: [0, 1, 2, 3].map((k) => ({ x: f.x + (k % 2 ? 0.2 : -0.2), y: f.y, z: 0.1 + k * 0.32 })),
+        colour: 0xe8c48a,
+        colours: leaving ? [0xe8c48a, 0xb9824a, 0xfff4de] : [0xfff4de, 0xffd27a, 0xc4281f],
+        onlyColours: true,
+        count: 14,
+      });
+    },
   });
 
   /** Parkour: where the camera should look beyond the player: the pad two steps further along the route, so the next jumps are always in view. */
@@ -5504,6 +5518,7 @@ export class FightArenaScene implements ArenaScene {
       if (this.applyStrike(attacker, target, { ...strike, dir: { x: kx / kl, y: ky / kl } })) {
         connected = true;
         hitFighter = true;
+        if (attacker.summon?.spear) this.summons.poked(attacker, target);
         if (a.sweep) attacker.sweepHit.add(target.name);
         if (frenzy?.meleeBleed || a.bleed) target.combatant.bleed(a.bleedDps ?? 0);
         if (a.poison) target.combatant.poison(a.poison);
@@ -7190,6 +7205,8 @@ export class FightArenaScene implements ArenaScene {
     const infection = !c.isKo && this.abilities ? this.abilities.world.infectionOf(f.name, this.abilities) : null;
     if (infection) pose = infectionPose(pose, infection);
     if (f.minionPose && !c.isKo) pose = minionPose(pose, f.minionPose, this.simTimeS);
+    // Both hands stay on a warrior's spear between pokes, standing or walking.
+    if (f.def.effects.held === 'tribal-spear' && !c.isKo && !f.combo.attack) pose = spearGuardPose(pose);
     // Spin Cycle (spec 5.5): the swung fighter hangs from the leg the swinger has taken, body flung out level with the floor, feet to the hand.
     const spun = !c.isKo && this.abilities ? this.abilities.world.spunBy(f.name, this.abilities) : null;
     if (spun) {
@@ -7709,6 +7726,8 @@ export class FightArenaScene implements ArenaScene {
       f.view.root.alpha = gone ? 0 : Math.min(f.view.root.alpha, fooling ? 1 : FOUND_ALPHA);
     }
     if (inRift?.hidden) f.view.root.alpha = 0;
+    if (f.summon?.spear && (f.summon.ageS ?? 0) < SPIRIT_IN_S)
+      f.view.root.alpha = Math.min(f.view.root.alpha, (f.summon.ageS ?? 0) / SPIRIT_IN_S);
     else if (inRift && inRift.alpha < 1) f.view.root.alpha = Math.min(f.view.root.alpha, inRift.alpha);
     this.drawVanishRing(f, at, vanished && !!this.match?.spectate);
     // The tag over the bar: the stat Lucky Hat raised, or the seal on his abilities and its time left.

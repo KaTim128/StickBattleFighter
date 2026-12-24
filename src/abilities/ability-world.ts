@@ -516,19 +516,6 @@ interface ShadowStepAction {
   t: number;
 }
 
-/** Acupuncture Side Dodge in progress: the slide round the opponent's flank and the one strike it may land. */
-interface SideStepAction {
-  readonly kind: 'sideStep';
-  readonly casterId: string;
-  readonly def: AbilityDef;
-  readonly targetId: string | null;
-  readonly dir: Vec2;
-  /** Which flank: 1 or -1 (the side he is already nearer to). */
-  side: 1 | -1;
-  t: number;
-  struck: boolean;
-}
-
 /** A Death Mark in progress (see `MarkDelivery`). */
 export interface DeathMark {
   readonly casterId: string;
@@ -798,7 +785,6 @@ type Action =
   | FlingAction
   | JudgementAction
   | ShadowStepAction
-  | SideStepAction
   | LiftAction
   | FistAction
   | WhirlAction
@@ -1976,23 +1962,6 @@ export class AbilityWorld {
           phase: all.length > 0 ? 'rush' : 'cut',
           t: 0,
           cuts: 0,
-        });
-        break;
-      }
-      case 'sideStep': {
-        const foe = this.nearestEnemy(casterId, at, d.rangeM, host);
-        const toFoe = foe ? norm({ x: foe.x - at.x, y: foe.y - at.y }) : dir;
-        // The flank he is already nearer to: the sign of the cross product of his heading with the aim, so the move curves, never doubles back.
-        const cross = foe ? toFoe.x * dir.y - toFoe.y * dir.x : 0;
-        this.actions.push({
-          kind: 'sideStep',
-          casterId,
-          def,
-          targetId: foe?.id ?? null,
-          dir: toFoe,
-          side: cross >= 0 ? 1 : -1,
-          t: 0,
-          struck: false,
         });
         break;
       }
@@ -3339,25 +3308,23 @@ export class AbilityWorld {
                 ? this.stepAssault(a, dtS, host)
                 : a.kind === 'judgement'
                   ? this.stepJudgement(a, dtS, host)
-                  : a.kind === 'sideStep'
-                    ? this.stepSideStep(a, dtS, host)
-                    : a.kind === 'shadowStep'
-                      ? this.stepShadowStep(a, dtS, host)
-                      : a.kind === 'barrage'
-                        ? this.stepBarrage(a, dtS, host)
-                        : a.kind === 'spin'
-                          ? this.stepSpin(a, dtS, host)
-                          : a.kind === 'fling'
-                            ? this.stepFling(a, dtS, host)
-                            : a.kind === 'lift'
-                              ? this.stepLift(a, dtS, host)
-                              : a.kind === 'fist'
-                                ? this.stepFist(a, dtS, host)
-                                : a.kind === 'flurry'
-                                  ? this.stepFlurry(a, dtS, host)
-                                  : a.kind === 'whirl'
-                                    ? this.stepWhirl(a, dtS, host)
-                                    : this.stepGrab(a, dtS, host);
+                  : a.kind === 'shadowStep'
+                    ? this.stepShadowStep(a, dtS, host)
+                    : a.kind === 'barrage'
+                      ? this.stepBarrage(a, dtS, host)
+                      : a.kind === 'spin'
+                        ? this.stepSpin(a, dtS, host)
+                        : a.kind === 'fling'
+                          ? this.stepFling(a, dtS, host)
+                          : a.kind === 'lift'
+                            ? this.stepLift(a, dtS, host)
+                            : a.kind === 'fist'
+                              ? this.stepFist(a, dtS, host)
+                              : a.kind === 'flurry'
+                                ? this.stepFlurry(a, dtS, host)
+                                : a.kind === 'whirl'
+                                  ? this.stepWhirl(a, dtS, host)
+                                  : this.stepGrab(a, dtS, host);
       if (finished) {
         // The action may have been removed meanwhile (a new pull on the same target).
         const at = this.actions.indexOf(a);
@@ -5126,53 +5093,6 @@ export class AbilityWorld {
       radiusM: kill ? 2 : 0.9,
     });
     return true;
-  }
-
-  /**
-   * Acupuncture Side Dodge: each step he heads for a point on the opponent's flank (their position plus the side vector, beyond their body), re-aimed at where they are
-   * NOW, so it works against a moving opponent. The strike lands once, the first time his fingers are within `reachM` of the body. Movement only goes through
-   * `host.drive`, so walls and furniture block it and he never teleports. After `dashS` the move ends wherever he is.
-   */
-  private stepSideStep(a: SideStepAction, dtS: number, host: AbilityHost): boolean {
-    const d = a.def.delivery;
-    if (d.type !== 'sideStep') return true;
-    a.t += dtS;
-    const me = host.position(a.casterId);
-    const foe = a.targetId ? host.fighters().find((f) => f.id === a.targetId) : undefined;
-    if (a.t >= d.dashS) {
-      host.drive(a.casterId, null, 0);
-      return true;
-    }
-    if (!foe?.hittable) {
-      host.drive(a.casterId, { x: a.dir.x * d.speedMps, y: a.dir.y * d.speedMps }, 0);
-      return false;
-    }
-    const to = norm({ x: foe.x - me.x, y: foe.y - me.y });
-    // The side vector, perpendicular to the line between them; he aims past the flank and slightly beyond the opponent, curving round rather than through.
-    const perp = { x: -to.y * a.side, y: to.x * a.side };
-    const gap = Math.hypot(foe.x - me.x, foe.y - me.y);
-    const wantAlong = a.t < d.dashS * 0.45 ? 0.2 : 1.4;
-    const heading = norm({
-      x: to.x * wantAlong + perp.x * (d.sideM / Math.max(0.5, gap)) * 1.6,
-      y: to.y * wantAlong + perp.y * (d.sideM / Math.max(0.5, gap)) * 1.6,
-    });
-    host.drive(a.casterId, { x: heading.x * d.speedMps, y: heading.y * d.speedMps }, 0);
-    host.face?.(a.casterId, to);
-    if (!a.struck && gap - foe.radiusM <= d.reachM) {
-      a.struck = true;
-      this.hit(host, a.casterId, foe.id, a.def.payload, to, a.def.look?.hitFlash);
-      host.emit({
-        kind: 'impact',
-        ability: a.def.id,
-        look: a.def.look,
-        vfx: a.def.vfx,
-        sfx: a.def.sfx.impact,
-        x: foe.x,
-        y: foe.y,
-        radiusM: 0.8,
-      });
-    }
-    return false;
   }
 
   private stepAssault(a: AssaultAction, dtS: number, host: AbilityHost): boolean {

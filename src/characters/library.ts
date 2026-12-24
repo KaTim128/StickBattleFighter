@@ -236,6 +236,14 @@ import skeletonStats from '../data/characters/skeleton-warrior/stats.json';
 import dummyAi from '../data/characters/training-dummy/ai.json';
 import dummyCharacter from '../data/characters/training-dummy/character.json';
 import dummyStats from '../data/characters/training-dummy/stats.json';
+import tribeAi from '../data/characters/tribal-warrior/ai.json';
+import tribeAnimation from '../data/characters/tribal-warrior/animation-profile.json';
+import tribeCharacter from '../data/characters/tribal-warrior/character.json';
+import tribeEffects from '../data/characters/tribal-warrior/effects.json';
+import tribeMoveset from '../data/characters/tribal-warrior/moveset.json';
+import tribeStats from '../data/characters/tribal-warrior/stats.json';
+import tribeOchreCharacter from '../data/characters/tribal-warrior-ochre/character.json';
+import tribeOchreEffects from '../data/characters/tribal-warrior-ochre/effects.json';
 import vesperAi from '../data/characters/vesper/ai.json';
 import vesperAnimation from '../data/characters/vesper/animation-profile.json';
 import vesperAudio from '../data/characters/vesper/audio.json';
@@ -316,6 +324,8 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaCharacter,
     punctureCharacter,
     kahrokCharacter,
+    tribeCharacter,
+    tribeOchreCharacter,
     aquarisCharacter,
     gutrotPouncerCharacter,
     halfDeadCharacter,
@@ -365,6 +375,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaAnimation,
     punctureAnimation,
     kahrokAnimation,
+    tribeAnimation,
     aquarisAnimation,
     ripperAnimation,
     zombieAnimation,
@@ -404,6 +415,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaMoveset,
     punctureMoveset,
     kahrokMoveset,
+    tribeMoveset,
     aquarisMoveset,
     gutrotPouncerMoveset,
     halfDeadMoveset,
@@ -449,6 +461,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaStats,
     punctureStats,
     kahrokStats,
+    tribeStats,
     aquarisStats,
     gutrotPouncerStats,
     halfDeadStats,
@@ -495,6 +508,8 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaEffects,
     punctureEffects,
     kahrokEffects,
+    tribeEffects,
+    tribeOchreEffects,
     aquarisEffects,
     gutrotPouncerEffects,
     halfDeadEffects,
@@ -579,6 +594,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     crazellaAi,
     punctureAi,
     kahrokAi,
+    tribeAi,
     aquarisAi,
     gutrotPouncerAi,
     halfDeadAi,

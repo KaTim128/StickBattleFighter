@@ -3,7 +3,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Kahrok's kit (owner, 21/12/2026): a heavy hunter who fights with the tools of the hunt. A sharp boomerang that only comes back from a clean throw, a rope net that
- * holds a target's legs, a thrown spear that pierces from far away and a club that ends fights; the Acupuncture Side Dodge sits on the bench as the
+ * holds a target's legs, a thrown spear that pierces from far away and a club that ends fights; Tribal Spear Warriors sits on the bench as the
  * fifth ability. His tap combo is a tomahawk that bleeds what it cuts. His
  * ultimate, Call of the Ancients, blows a horn that calls a great bison in into the arena to trample whoever he is hunting. The passive, Hunter's Patience, rewards landing
  * his marked throws and blows: four of them make the next one hit harder. Everything is data (the admin panel edits any number and the descriptions
@@ -174,37 +174,35 @@ const heavyClub: AbilityDef = {
 };
 
 /** The fifth normal ability: sits on the bench by default and takes the place of the one in its `slot`. */
-const acupunctureStep: AbilityDef = {
-  id: 'acupunctureStep',
-  name: 'Acupuncture Side Dodge',
-  label: 'STEP',
+const tribalSpearWarriors: AbilityDef = {
+  id: 'tribalSpearWarriors',
+  name: 'Tribal Spear Warriors',
+  label: 'TRIBE',
   description:
-    'Drops low and slides round the side of the nearest opponent within {delivery.rangeM|metres}, two fingers out for their pressure points. Slipping under blows as he goes, a finger that reaches them hits for {payload.damage} damage, stuns for {payload.stunS|secs} and scrambles their steering for {payload.disrupt.durationS|secs}. If he never gets close enough nothing lands and he just carries on past.',
-  icon: 'pressure-step',
+    'Strikes the ground with his tomahawk and calls two young spear warriors of his people to his sides for {delivery.lifeS|secs}. They close on opponents from different sides, poke with long stone-tipped spears and draw back before the next thrust. A poke is light, never knocks anyone down or staggers them, and now and then nudges them back. The warriors can be knocked out, and they leave at once if he falls.',
+  icon: 'tribal-spear-warriors',
   slot: 'a2',
-  staminaCost: 25,
-  cooldownS: 12,
-  castS: 0.22,
+  staminaCost: 35,
+  cooldownS: 22,
+  castS: 0.6,
   recoveryS: 0.35,
-  aimRangeM: 6,
+  aimRangeM: 10,
   moveFactor: 0,
   interruptible: true,
-  payload: {
-    damage: 32,
-    knockbackMps: 1,
-    heavy: false,
-    strength: 160,
-    impact: 'knuckle-light',
-    precise: true,
-    noFlinch: true,
-    stunS: 0.5,
-    stunImmuneS: 4,
-    disrupt: { durationS: 2.5 },
+  payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
+  delivery: {
+    type: 'summon',
+    character: 'tribal-warrior',
+    squad: ['tribal-warrior', 'tribal-warrior-ochre'],
+    count: 2,
+    lifeS: 12,
+    maxAlive: 2,
+    near: 'sides',
+    spear: { restS: 1.5, shoveChance: 0.25, shoveMps: 2.6, shoveS: 0.14 },
   },
-  delivery: { type: 'sideStep', rangeM: 6, dashS: 0.55, speedMps: 15, sideM: 1.4, reachM: 0.9, evadeS: 0.45 },
-  castItem: 'fingers',
-  vfx: 'pressure-step',
-  sfx: { cast: 'step-crouch', release: 'step-slide', impact: 'pressure-hit' },
+  castItem: 'tomahawk',
+  vfx: 'tribal-spear-warriors',
+  sfx: { cast: 'tribe-raise', release: 'tribe-strike', impact: 'tribe-rise' },
   look: PLAINS_LOOK,
 };
 
@@ -282,7 +280,7 @@ export const KAHROK_KIT: AbilityKit = {
   a2: huntersNet,
   a3: spearThrow,
   a4: heavyClub,
-  a5: acupunctureStep,
+  a5: tribalSpearWarriors,
   ult: callOfTheAncients,
   charge: chargeFor('callOfTheAncients'),
 };

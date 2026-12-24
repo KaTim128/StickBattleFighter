@@ -163,6 +163,13 @@ export class FighterEntity {
     burst: boolean;
     /** Gutrot's Ripper Pouncer minion: its settings, and where it is in its own routine (phase, seconds left in it, pounces made, health at the start of the step). */
     readonly pounce?: import('../../abilities/ability-def').SummonSpec['pounce'];
+    /** A tribal spear warrior: its settings, and seconds since it rose (it fades in over the first of them). */
+    readonly spear?: import('../../abilities/ability-def').SummonSpec['spear'];
+    ageS?: number;
+    /** The shove its last poke is still giving (who, which way, seconds left). */
+    push?: { targetId: string; x: number; y: number; leftS: number };
+    /** Who it is after. */
+    markId?: string;
     /** Gutrot's Half Dead minion: its settings. Its routine state lives in `ai` (`targetId` and the offset from it while it clings on, `bite` seconds to its next bite). */
     readonly crawl?: import('../../abilities/ability-def').SummonSpec['crawl'];
     ai?: {

@@ -200,7 +200,7 @@ const SHAPES: Record<string, CastShape> = {
   },
   // Kahrok (owner, 21/12/2026): a heavy hunter. Sharp Boomerang: a flat side-arm whip across the body; Hunter's Net: a whirl of the rope arm out to the side then a
   // wide fling; Spear Throw: the arm drawn far back, then a long forward throw; Heavy Club: the club raised high over the head and brought down with the whole
-  // body; Acupuncture Side Dodge: a low slide, two fingers out; Call of the Ancients: the club held high to the sky.
+  // body; Tribal Spear Warriors: the tomahawk struck into the ground; Call of the Ancients: the club held high to the sky.
   sharpBoomerang: {
     windup: {
       lean: deg(10),
@@ -296,24 +296,23 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.5,
   },
-  // Acupuncture Side Dodge (Kahrok): sunk right down over the front knee with both fingers drawn back, then driven sideways in a long low lunge, the near
-  // fingers stabbing out at the pressure point, the far arm swept back for balance, the torso twisted into the move.
-  acupunctureStep: {
+  // Tribal Spear Warriors (Kahrok): the tomahawk raised high, then driven down into the ground on one knee.
+  tribalSpearWarriors: {
     windup: {
-      lean: deg(-18),
-      head: deg(-6),
-      armFront: limb(40, 100),
-      armBack: limb(30, 110),
-      legFront: limb(40, -80),
-      legBack: limb(-28, -96),
+      lean: deg(12),
+      head: deg(-8),
+      armFront: limb(172, 34),
+      armBack: limb(30, 60),
+      legFront: limb(28, -30),
+      legBack: limb(-26, -22),
     },
     release: {
-      lean: deg(-34),
-      head: deg(10),
-      armFront: limb(92, 2),
-      armBack: limb(-48, 40),
-      legFront: limb(52, -34),
-      legBack: limb(-34, -60),
+      lean: deg(-44),
+      head: deg(18),
+      armFront: limb(52, 6),
+      armBack: limb(-34, 40),
+      legFront: limb(72, -104),
+      legBack: limb(-22, -84),
     },
     settle: 0.4,
   },
@@ -3582,6 +3581,11 @@ export function shrugPose(base: Pose, k: number): Pose {
 
 /** What a Gutrot minion is doing (the pouncer's crouch, leap and bite), or Gutrot himself spitting acid (Vomit Spill). */
 export type MinionPoseKind = 'crouch' | 'leap' | 'bite' | 'vomit' | 'fling' | 'crawl' | 'gnaw';
+
+/** A spear held ready in both hands: the back hand by the hip, the front hand out, the point a little up. */
+export function spearGuardPose(base: Pose): Pose {
+  return { ...base, armFront: limb(45, 55), armBack: limb(-30, 120) };
+}
 
 /**
  * Gutrot's minions' poses (owner, 10/12/2026). Crouch: coiled low over bent legs, both hands on the floor ahead. Leap: stretched out flat in the air, arms

@@ -1,0 +1,34 @@
+{
+  "id": "tribal-warrior-moveset",
+  "starters": {
+    "tap": "spear-poke"
+  },
+  "moves": [
+    {
+      "id": "spear-poke",
+      "displayName": "Spear poke",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.3,
+      "activeS": 0.1,
+      "recoveryS": 0.42,
+      "cancelAt": 0.9,
+      "hitbox": {
+        "reachM": 1.55,
+        "radiusM": 0.22
+      },
+      "damage": 8,
+      "strength": 40,
+      "knockbackMps": 0,
+      "lungeMps": 0.4,
+      "moveFactor": 0.15,
+      "impact": "knuckle-light",
+      "shake": 0,
+      "zoomPunch": 0,
+      "requires": ["canPunch"],
+      "sfx": "spear-jab"
+    }
+  ]
+}

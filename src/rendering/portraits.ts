@@ -373,6 +373,7 @@ export async function renderIdleStrips(
       view.turn = stance?.turn ?? 0;
       view.shoulderSpread = stance?.shoulderSpread ?? 1;
       view.riftCharge = (stance?.portal ?? 0) * (0.92 + 0.08 * Math.sin((4 * Math.PI * i) / frames));
+      view.riftShowcase = stance?.showcase ? i / frames : null;
       // The strip plays forward on a loop (owner, 13/11/2026: "the flame animated like fire"): the
       // body breathes in and out over the loop (it ends where it starts), while each frame is its
       // own moment at real speed, so the flames and glows keep burning forward, never in reverse.

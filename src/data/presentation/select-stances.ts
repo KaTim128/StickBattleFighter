@@ -23,6 +23,8 @@ export interface SelectStance {
   readonly head: number;
   /** A portal turning round the lead wrist, 0..1 (Riftwalker). */
   readonly portal?: number;
+  /** A small portal he idles over the lead hand, motes drifting round it (Riftwalker's select pose). */
+  readonly showcase?: boolean;
   /** Hangs this far above the floor (metres), bobbing a little (Psion floats). */
   readonly floatM?: number;
   /** Near hand (the knife hand). `elbowOut`: the elbow points forward instead of back (hands on hips). */
@@ -505,24 +507,24 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.06,
     breath: { lean: 1.2, pelvis: 0.012, hands: 0.03 },
   },
-  // Riftwalker (TD-384, owner: "make the pose look good"): his martial ready stance. Low on a wide staggered base and leaning in, the lead arm
-  // reaching out with a portal turning round its wrist, the other hand guarding by his chest.
+  // Riftwalker (TD-393, owner: "effortlessly cool", not a fighting stance): at ease with his weight back on one leg and the other foot forward,
+  // head tipped, one hand resting at his waist and the other held out loosely with a little portal idling over it.
   riftwalker: {
     title: 'The Open Door',
-    turn: 0.6,
+    turn: 0.62,
     style: 'Portal specialist: strikes from where you are not looking and sends your own shots back',
-    pelvis: 0.8,
-    leadFoot: 0.52,
-    rearFoot: -0.56,
-    lean: -10,
-    head: 5,
-    front: { x: 0.94, y: 0.02 },
-    back: { x: -0.66, y: 0.66 },
-    portal: 0.85,
-    backM: 0.12,
+    pelvis: 0.915,
+    leadFoot: 0.36,
+    rearFoot: -0.2,
+    lean: 10,
+    head: 15,
+    front: { x: 0.66, y: 0.46 },
+    back: { x: -0.16, y: 0.68 },
+    showcase: true,
+    backM: 0.3,
     scale: 1,
-    breath: { lean: 1.4, pelvis: 0.012, hands: 0.025 },
-    idle: { weight: 0.02, head: 2.5 },
+    breath: { lean: 1, pelvis: 0.006, hands: 0.022 },
+    idle: { weight: 0.012, head: 2 },
   },
   shroud: {
     title: 'The Unseen Blade',

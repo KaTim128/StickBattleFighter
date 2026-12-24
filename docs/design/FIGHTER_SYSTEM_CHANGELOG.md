@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 24/12/2026 | Kahrok: Tribal Spear Warriors replaces Acupuncture Side Dodge (TD-392); Riftwalker's select pose is relaxed (TD-393) | `data/abilities/kahrok.ts`, `data/characters/tribal-warrior*`, `scene-summons.ts`, `select-stances.ts` |
 | 23/12/2026 | Kenshiro's scabbard is worn in every pose; the sword is drawn from it and sheathed; calmer samurai walk (TD-388). Presentation only | `src/rendering/saya.ts`, `stickman-view.ts`, `premium-model.ts`, `src/animation/greybox-motion.ts`, `strip-cache.ts` | Owner | `kenshiro-saya.test.ts`, `one-cut.test.ts`, browser screenshots |
 | 23/12/2026 | Grabs hold their victim until they end and release on every exit; Chronos rewinds out; Gutrot holds through the infection; Nocturne Cage never pulls, one parting blow on leaving (TD-385). Admin No Cooldowns switch, offline (TD-387). Protocol 112 | `src/abilities/ability-world.ts`, `src/abilities/ink-world.ts`, `src/abilities/ability-caster.ts`, `src/data/abilities/vesper.ts` | Owner | `grab-control.test.ts`, `nocturne-cage.test.ts`, `no-cooldowns.test.ts` |
 | 23/12/2026 | Rift Emergence animation: crossed-arm descent, layered gateways, fading exit (TD-391). Protocol 115 | `src/vfx/rift-gateway.ts`, `src/vfx/rift-vfx.ts`, `src/app/scenes/rift-view.ts`, `src/animation/rift-poses.ts` | Owner | `rift-emergence.test.ts` |

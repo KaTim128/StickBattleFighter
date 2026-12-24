@@ -2445,6 +2445,11 @@ const STRIKES = {
     },
   ),
   // The ink clone's sword: a plain slash, a crossing slash and an overhead chop.
+  // A tribal warrior's spear poke: drawn back with both hands, driven forward off the front leg, then pulled back to the guard.
+  'spear.poke': strike(
+    { lean: deg(8), armFront: limb(20, 80), armBack: limb(-50, 140), legFront: limb(20, -20), legBack: limb(-22, -16) },
+    { lean: deg(-18), armFront: limb(82, 8), armBack: limb(-10, 116), legFront: limb(46, -46), legBack: limb(-30, -4) },
+  ),
   'inkclone.slash': strike(
     { lean: deg(6), armBack: limb(-10, 90), armFront: limb(30, 70) },
     { lean: deg(-16), armBack: limb(60, 40), armFront: limb(86, 10), legBack: limb(-24, -8) },

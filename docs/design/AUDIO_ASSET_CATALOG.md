@@ -236,3 +236,7 @@ The owner supplied eight clips and the Hide and Seek background track; the Pixab
 ## Riftwalker (23/12/2026)
 
 All synthesised in the project (no recorded files): per ability `rift-open-<drop|home|back|kick|mirror|storm>` and `rift-hit-<drop|home|back|kick|mirror|storm>` (`drop` is Rift Emergence; `storm` is Infinite Drop), shared `rift-charge`, `rift-close`, `rift-warp`, `rift-shockwave`; melee `hit-rift-*`; finisher `fin-doorway`. Not yet heard on a real phone.
+
+## Tribal Spear Warriors (24/12/2026)
+
+All synthesised in the project: `tribe-raise` (the tomahawk going up), `tribe-strike` (into the ground), `tribe-rise` (the warriors appearing), `spear-jab` (each thrust). Acupuncture Side Dodge's `step-crouch`, `step-slide` and `pressure-hit` are removed.

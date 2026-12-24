@@ -15,6 +15,8 @@ export interface RiftPartsState {
   readonly charge: number;
   /** Space rippling round him as he dodges, 0..1. */
   readonly ripple: number;
+  /** The select screen's idle portal: its place in the loop, 0..1. */
+  readonly showcase?: number | null;
   /** Tint and hit flash applied to a colour. */
   readonly c: (colour: number) => number;
 }
@@ -156,11 +158,59 @@ export function drawRiftArm(
     .moveTo(wrist.x + Math.cos(spin) * w * 0.9, wrist.y + Math.sin(spin) * w * 0.9)
     .arc(wrist.x, wrist.y, w * 0.9, spin, spin + Math.PI * 1.1)
     .stroke({ width: w * 0.16, color: CYAN, alpha: far ? 0.3 : 0.55, cap: 'round' });
+  if (!far && st.showcase !== null && st.showcase !== undefined)
+    drawShowcasePortal(fire, hand, hand.x < el.x ? -1 : 1, w, st.showcase);
   // Preparing a portal: a ring grows round the lead wrist.
   if (!far && st.charge > 0.02) {
     const r = w * (0.9 + st.charge * 1.9);
     fire.circle(wrist.x, wrist.y, r).stroke({ width: w * 0.3, color: CYAN, alpha: 0.85 * st.charge });
     fire.circle(wrist.x, wrist.y, r * 0.68).stroke({ width: w * 0.14, color: PALE, alpha: 0.7 * st.charge });
+  }
+}
+
+/**
+ * The little door he keeps open beside his hand on the select screen: a tilted oval of dark space, turning arcs, the space round it bent into
+ * broken rings, motes drifting from the hand up into it. Everything turns a whole number of times in `p` 0..1, so the strip loops without a jump.
+ */
+function drawShowcasePortal(fire: Graphics, hand: Point, ahead: 1 | -1, w: number, p: number): void {
+  const turn = p * Math.PI * 2;
+  // Out past his palm and a little above it, well clear of his head.
+  const at0 = { x: hand.x + ahead * w * 2.6, y: hand.y - w * 1.9 + Math.sin(turn) * w * 0.3 };
+  const rx = w * 1.55;
+  const ry = w * 2.25;
+  const oval = (a: number, k: number): Point => ({
+    x: at0.x + Math.cos(a) * rx * k + Math.sin(a) * ry * k * 0.22,
+    y: at0.y + Math.sin(a) * ry * k,
+  });
+  const arc = (from: number, sweep: number, k: number, width: number, color: number, alpha: number): void => {
+    const first = oval(from, k);
+    fire.moveTo(first.x, first.y);
+    for (let i = 1; i <= 10; i++) {
+      const q = oval(from + (sweep * i) / 10, k);
+      fire.lineTo(q.x, q.y);
+    }
+    fire.stroke({ width, color, alpha, cap: 'round' });
+  };
+  const rim = Array.from({ length: 24 }, (_, i) => oval((i / 24) * Math.PI * 2, 1));
+  fire.poly(rim.flatMap((q) => [q.x, q.y])).fill({ color: 0x050817, alpha: 0.92 });
+  arc(0, Math.PI * 2, 1, w * 0.34, CYAN, 0.9);
+  for (let i = 0; i < 3; i++) {
+    arc(turn * 2 + (i * Math.PI * 2) / 3, 1.3, 0.68, w * 0.18, PALE, 0.75);
+    arc(-turn + (i * Math.PI * 2) / 3, 0.9, 1.28, w * 0.13, CYAN, 0.45);
+    arc(turn + (i * Math.PI * 2) / 3 + 1, 0.45, 1.55, w * 0.09, PALE, 0.28);
+  }
+  fire.circle(at0.x, at0.y, w * (0.45 + 0.1 * Math.sin(turn * 2))).fill({ color: PALE, alpha: 0.55 });
+  // Motes rising from his palm into the door, and a few loose ones circling it.
+  for (let i = 0; i < 6; i++) {
+    const k = (p * 2 + i / 6) % 1;
+    const x = hand.x + (at0.x - hand.x) * k + Math.sin(k * Math.PI * 2 + i) * w * 0.8;
+    const y = hand.y + (at0.y - hand.y) * k;
+    fire.circle(x, y, w * 0.2 * Math.sin(k * Math.PI)).fill({ color: i % 2 ? PALE : CYAN, alpha: 0.9 });
+  }
+  for (let i = 0; i < 5; i++) {
+    const q = oval(turn + i * 1.26, 1.45 + 0.18 * Math.sin(turn + i * 2));
+    const d = w * (0.12 + 0.06 * (i % 3));
+    fire.poly([q.x, q.y - d * 1.6, q.x + d, q.y, q.x, q.y + d * 1.6, q.x - d, q.y]).fill({ color: CYAN, alpha: 0.8 });
   }
 }
 

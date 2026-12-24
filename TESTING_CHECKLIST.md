@@ -1333,3 +1333,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Entrance sealing and exit seen in a desktop browser.
 - [ ] Owner: watch it at full speed on a phone; does it look fluid and keep the frame rate?
 
+## Tribal Spear Warriors (TD-392) and Riftwalker's pose (TD-393)
+
+- [x] Two different warriors beside him, separate approach, light blows, no flinch or knockdown, occasional shove, twelve seconds, gone at once on his knockout (`tribal-warriors.test.ts`).
+- [x] Warriors and the select pose seen in a desktop browser.
+- [ ] Owner: play it on a phone and in 2v2 and 4v4; is the damage fair and the spear poke clear?
+- [ ] Owner: do the four new sounds fit?

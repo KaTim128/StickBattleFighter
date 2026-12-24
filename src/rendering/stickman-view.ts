@@ -301,6 +301,8 @@ export class StickmanView {
   /** Riftwalker: a portal forming round his lead wrist (0..1), and the ripple of space he leaves as he dodges. */
   riftCharge = 0;
   riftRipple = 0;
+  /** Riftwalker on the select screen: where in the loop (0..1) the little portal over his hand is; null elsewhere. */
+  riftShowcase: number | null = null;
   /** Height of the surface the figure stands on (a platform or a desk top): the shadow lies on it, so a fighter standing there is not seen floating above its shadow. */
   floorM = 0;
   /** Parkour: draw the high-contrast jump shadow (`blob-shadow.ts`) while airborne, instead of the soft contact shadow. */
@@ -840,6 +842,7 @@ export class StickmanView {
         batForm: this.batForm,
         riftCharge: this.riftCharge,
         riftRipple: this.riftRipple,
+        riftShowcase: this.riftShowcase,
       });
     } else {
       const shadeOf = (i: number): void => shade?.(i === 2 ? 'torso' : limbs[i]![0]);
@@ -2925,6 +2928,16 @@ export class StickmanView {
     }
     if (this.held === 'ink-sword') {
       this.bladeTip = drawInkSword(g, elbow, hand, o);
+      return;
+    }
+    if (this.held === 'tribal-spear') {
+      // Along the line of the two hands, held near level so it never swings off the back hand's side.
+      const [, , back] = s.armBack;
+      const way = this.last?.facing ?? 1;
+      const lift = Math.max(-0.35, Math.min(0.35, Math.atan2(hand.y - back.y, Math.abs(hand.x - back.x) + 1e-3)));
+      const a = way > 0 ? lift : Math.PI - lift;
+      const k = 1.4;
+      drawSpear(g, hand.x + Math.cos(a) * 0.3 * k, hand.y + Math.sin(a) * 0.3 * k, a, k, o);
       return;
     }
     if (this.held === 'ink-bow') {

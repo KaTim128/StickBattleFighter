@@ -226,6 +226,8 @@ export interface PremiumSkin {
     readonly mantleShade: number;
     readonly cloth: number;
     readonly clothTrim: number;
+    /** A young warrior: a band with three feathers and no feather mantle. */
+    readonly junior?: boolean;
   };
   /** A crystal crown of sharp points on the head (Prismor). */
   readonly crown?: { readonly body: number; readonly glow: number };
@@ -275,6 +277,62 @@ const TORN_TEETH: readonly (readonly [number, number])[] = [
   [0.8, 0.17],
   [1, 0.03],
 ];
+
+// Kahrok (owner, 21/12/2026): a broad, weathered hunter. Sun-tanned skin, leather wraps and a leather loin belt, a feathered leather guard on each shoulder
+// (no bone pauldron: its ribbed cap read as a stack of rings at the throat, owner 21/12/2026), bare broad feet.
+const HUNTER: PremiumSkin = {
+  palette: {
+    outline: 0x3a2412,
+    skin: 0xa9703f,
+    skinLit: 0xc98f58,
+    skinShade: 0x7b4b27,
+    skinBack: 0x935c33,
+    rim: 0xffe6c0,
+    armour: 0x6b4a2a,
+    armourLit: 0x8f6a40,
+    armourEdge: 0x2a170c,
+    seam: null,
+    lava: null,
+    glow: null,
+    hand: 0xa9703f,
+  },
+  bulk: 1.28,
+  muscle: 0.9,
+  gear: {
+    shoulder: 'none',
+    bracers: false,
+    legs: 'trunks',
+    kneeGuards: false,
+    shinGuards: false,
+    feet: 'boots',
+    belt: true,
+  },
+  fire: { core: false, veins: false, fists: false },
+  head: 'own',
+  tribal: {
+    band: 0xc4281f,
+    feathers: [0xb3261c, 0xf1e6d0, 0xc9a06a],
+    mantle: 0xe6cfa0,
+    mantleShade: 0xa88650,
+    cloth: 0xe6cfa0,
+    clothTrim: 0xb3261c,
+  },
+};
+
+/** Kahrok's young spear warriors wear his dress, leaner, with fewer feathers (owner, 23/12/2026: "their outfit theme should be like Kahrok's fit"). */
+function tribesman(
+  hunter: PremiumSkin,
+  band: number,
+  feathers: readonly [number, number, number],
+  clothTrim: number,
+): PremiumSkin {
+  return {
+    ...hunter,
+    bulk: 1.02,
+    muscle: 0.6,
+    tribal: { ...hunter.tribal!, band, feathers, clothTrim, junior: true },
+  };
+}
 
 export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   // Titan (owner, 13/11/2026: "recreate Titan exactly like the image"): a dark grey mannequin
@@ -459,46 +517,9 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     garment: { hem: 'coat', trim: 0x9ad6c8, cloth: [0xf4f6f8, 0xffffff, 0xc3cad4] },
     surgeon: { mask: 0xdff1f0, maskShade: 0xa9c9c8, mirror: 0xdde6ee, band: 0x2b3342 },
   },
-  // Kahrok (owner, 21/12/2026): a broad, weathered hunter. Sun-tanned skin, leather wraps and a leather loin belt, a feathered leather guard on each shoulder
-  // (no bone pauldron: its ribbed cap read as a stack of rings at the throat, owner 21/12/2026), bare broad feet.
-  hunter: {
-    palette: {
-      outline: 0x3a2412,
-      skin: 0xa9703f,
-      skinLit: 0xc98f58,
-      skinShade: 0x7b4b27,
-      skinBack: 0x935c33,
-      rim: 0xffe6c0,
-      armour: 0x6b4a2a,
-      armourLit: 0x8f6a40,
-      armourEdge: 0x2a170c,
-      seam: null,
-      lava: null,
-      glow: null,
-      hand: 0xa9703f,
-    },
-    bulk: 1.28,
-    muscle: 0.9,
-    gear: {
-      shoulder: 'none',
-      bracers: false,
-      legs: 'trunks',
-      kneeGuards: false,
-      shinGuards: false,
-      feet: 'boots',
-      belt: true,
-    },
-    fire: { core: false, veins: false, fists: false },
-    head: 'own',
-    tribal: {
-      band: 0xc4281f,
-      feathers: [0xb3261c, 0xf1e6d0, 0xc9a06a],
-      mantle: 0xe6cfa0,
-      mantleShade: 0xa88650,
-      cloth: 0xe6cfa0,
-      clothTrim: 0xb3261c,
-    },
-  },
+  hunter: HUNTER,
+  tribesman: tribesman(HUNTER, 0xc4281f, [0xb3261c, 0xf1e6d0, 0xc9a06a], 0xb3261c),
+  'tribesman-ochre': tribesman(HUNTER, 0xd08a1e, [0xd08a1e, 0x3f6f73, 0xf1e6d0], 0x3f6f73),
   // The runner of the zombie horde (owner 10/12/2026): a lean blue zombie with a bare plain head (no robe, so it never reads as Necro).
   ghoul: {
     palette: {
@@ -1455,6 +1476,7 @@ export interface PremiumDrawState {
   readonly beforeNearArm?: () => void;
   readonly riftCharge?: number;
   readonly riftRipple?: number;
+  readonly riftShowcase?: number | null;
   /** Called right after each body part is drawn, so its form shading is covered by every part and garment drawn after it (no shading ghosting through the body). */
   readonly shade?: (part: readonly Point[] | 'torso' | 'head') => void;
   /** 0..1 how far the wings are spread (0 folded against the back); winged skins only. */
@@ -1696,7 +1718,7 @@ export class PremiumModel {
       if (this.skin.tassets) this.tassets(g, s);
       if (this.skin.cheer) this.cheerOutfit(g, s);
       if (this.skin.tribal) this.loincloth(g, s);
-      if (this.skin.tribal) this.mantle(g, s);
+      if (this.skin.tribal && !this.skin.tribal.junior) this.mantle(g, s);
     }
     const hs = this.skin.head;
     // A heavy build's head is drawn after the arms so a shoulder or fist never hides it.
@@ -1899,8 +1921,16 @@ export class PremiumModel {
   }
 
   private riftState(): RiftPartsState {
-    const { t, w, headRadius, riftCharge = 0, riftRipple = 0 } = this.st;
-    return { t, w, headRadius, charge: riftCharge, ripple: riftRipple, c: (colour) => this.c(colour) };
+    const { t, w, headRadius, riftCharge = 0, riftRipple = 0, riftShowcase = null } = this.st;
+    return {
+      t,
+      w,
+      headRadius,
+      charge: riftCharge,
+      ripple: riftRipple,
+      showcase: riftShowcase,
+      c: (colour) => this.c(colour),
+    };
   }
 
   private inkState(): { t: number; w: number; headRadius: number; facing: 1 | -1 } {
@@ -2833,8 +2863,8 @@ export class PremiumModel {
     const h = s.head;
     // Feathers fan up and back behind the head, alternating red, white and tan.
     // Two layers: a darker row behind, longer, and the brighter row in front of it, so the fan has depth.
-    for (const layer of [0, 1]) {
-      for (let i = 0; i < 7; i++) {
+    for (const layer of t.junior ? [1] : [0, 1]) {
+      for (let i = 0; i < (t.junior ? 3 : 7); i++) {
         const a = -Math.PI / 2 - 0.05 - i * 0.27 - layer * 0.13;
         const base = { x: h.x + Math.cos(a) * r * 0.8, y: h.y + Math.sin(a) * r * 0.8 };
         const len = r * (2.3 - i * 0.12 - layer * 0.35);

@@ -345,6 +345,8 @@ export const BODY_STYLES = [
   'crystal',
   'ink',
   'inkclone',
+  'tribesman',
+  'tribesman-ochre',
   'inkbeast',
   'magix',
   'rabbit',
@@ -377,6 +379,7 @@ export const HELD_ITEMS = [
   'needle-fingers',
   'club',
   'tomahawk',
+  'tribal-spear',
 ] as const;
 export type HeldItem = (typeof HELD_ITEMS)[number];
 
