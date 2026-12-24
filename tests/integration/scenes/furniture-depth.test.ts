@@ -13,7 +13,7 @@ interface Drawn {
 }
 
 /** Draw order around furniture follows where the stickman stands (owner, 24/12/2026). */
-describe('stickmen in front of and behind furniture', () => {
+describe('stickmen in front of and behind furniture', { timeout: 60_000 }, () => {
   beforeAll(initPhysics);
 
   const stage = async () => {

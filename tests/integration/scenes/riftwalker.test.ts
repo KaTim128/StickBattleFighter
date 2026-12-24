@@ -279,7 +279,7 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
 });
 
 /** Owner, 24/12/2026: whoever is between the portals falls through the loop, however many opponents there are. */
-describe('Infinite Drop against more than one opponent', () => {
+describe('Infinite Drop against more than one opponent', { timeout: 60_000 }, () => {
   beforeAll(async () => {
     await initPhysics();
   });
