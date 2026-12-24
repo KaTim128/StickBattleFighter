@@ -20,11 +20,8 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
   await expect(menu).toBeVisible();
   // The fighter settings screen (the former Admin Panel) lists every character (owner, master plan 16/11/2026): the five fighters first,
   // then the skeleton warrior and the training dummy.
-  // 18 fighters, the skeleton warrior, the dummy, Inkmaster's three summons and the rabbit (it was 20 before Voltar, Gunsmith, Sickle Wielder
-  // and Bohemeth joined the roster; the count had not been updated, so this failed on the code before 01/12/2026 too).
-  // Vesper and Rawa (02/12/2026) make it 20 fighters: 26 cards in all. Chronos (TD-221) makes 27; this count had not been updated since, so CI failed.
-  // Kahrok's two Tribal Spear Warriors (TD-392) are listed with the other minions: 44.
-  await expect(menu.locator('[data-fighter]')).toHaveCount(44); // every roster fighter (Riftwalker the newest) plus the zombies and minions
+  // Every fighter plus the minions, zombies and dummy: raise it with each new character (the Sorcerer and Mimic made 46).
+  await expect(menu.locator('[data-fighter]')).toHaveCount(46);
   for (const id of [
     'inferno',
     'rampage',
@@ -37,6 +34,7 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
     'ink-monster',
     'skeleton-warrior',
     'chronos',
+    'mimic',
     'training-dummy',
   ])
     await expect(menu.locator(`[data-fighter="${id}"]`)).toHaveCount(1);
