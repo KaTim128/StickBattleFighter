@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-blue-inferno-burst',
+    date: '24/12/2026',
+    title: 'Blue Inferno bursts into life',
+    items: [
+      'Turning blue now throws out a burning shockwave that knocks back anyone close.',
+      'While blue, his abilities hit harder, reach wider and come back sooner. He no longer runs faster or punches harder.',
+      'Ability details no longer show how the ultimate charges.',
+    ],
+  },
+  {
     id: '2026-12-24-smarter-ai',
     date: '24/12/2026',
     title: 'Computer opponents read the fight',

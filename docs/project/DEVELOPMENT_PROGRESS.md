@@ -13,6 +13,13 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: Blue Inferno burst (TD-401)
+
+- Burning knockback as he turns blue; ability damage +80%, area +10%, cooldowns 30% shorter; no speed or punch bonus. Protocol 123.
+- Ability panels: the Charge line is gone for every fighter; melee bonuses read "Melee damage", not "Knife damage".
+- Checked in a browser (burst at 1280×720; panel at a phone size). Not checked: real phone, online match, balance.
+- Open: two slow tests (clash, Riftwalker heavy drop) can time out on GitHub; owner approval asked to raise their limits.
+
 ## Batch 24/12/2026: smarter AI that reads its opponent (TD-400)
 - **Changed:** `src/ai/foe-reader.ts` (new: remembers abilities seen used and their printed cooldowns, missed swings, spent dodges, habits), `src/ai/fighter-brain.ts` (baiting, sidestep or step back by ability shape, punishing spent big moves, waiting over a knocked-down foe, letting a leaping foe land, sliding off walls when backing up, ending long retreats), `difficulty.ts` (`readSkill`, `baitSkill`: Easy 0/0, Normal 0.1/0, Hard 0.6/0.15, Expert 1/0.8), the scene (feeds airborne, dodging, cast id/cooldown/area, free-space test; turns an AI dodge away from a wall).
 - **Measured** (same fighter both sides, 96 fights each, Office balance arena): Expert beats Normal 58/96 (before: 23/48), Hard beats Easy 84/96 (before: 36/48), Expert beats Hard 53/96 (before: 54/96).

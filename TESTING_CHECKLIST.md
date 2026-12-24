@@ -1389,3 +1389,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] An AI backing up to a wall or desk slides along it; long retreats end in a fight (unit)
 - [ ] Human play-test: Expert punishes a wasted ultimate and feels beatable
 - [ ] 4v4 and tournament frame rate on a real phone
+
+## Blue Inferno burst (TD-401)
+- [ ] Turning blue knocks back and burns a close enemy, not a far one (unit: `blue-inferno.test.ts`)
+- [ ] While blue, Flame Detonation and Fire Beam reach visibly a little wider
+- [ ] Human play-test: the burst and the lost speed feel right

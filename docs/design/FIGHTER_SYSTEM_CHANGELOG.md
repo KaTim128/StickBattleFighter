@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 24/12/2026 | Inferno: Blue Inferno opens with a burning knockback (3.2 m); ability damage +80%, ability area +10%, cooldowns 30% shorter; no speed or punch bonus. The Charge line left every ability panel. Protocol 123 | `inferno.ts`, `widened.ts`, `scene-abilities.ts`, `fighter-sheet.ts`, `published.json` (old description removed) | Owner | `blue-inferno.test.ts` |
 | 24/12/2026 | Rawa: a knockdown cancels any attack in progress, ultimate included. Spear warriors' spears face forward. Protocol 121 | `rawa.ts`, `ability-world.ts`, `scene-abilities.ts`, `stickman-view.ts` | Owner | `knockdown-interrupts-ability.test.ts` |
 | 24/12/2026 | Riftwalker: Infinite Drop takes every opponent between the portals, including late arrivals. Protocol 120 | `rift-world.ts`, `rift-view.ts`, `riftwalker.ts` | Owner | `riftwalker.test.ts` |
 | 24/12/2026 | Tribal Spear Warriors: the poke nudge no longer compounds into a launch; clearer admin names and links between the two settings pages (TD-396) | `fight-arena-scene.ts`, `fighter-settings.ts`, `ability-settings.ts` | Owner report: knock-back with "knockback 0" | `tribal-warriors.test.ts`, `spear-knockback.test.ts` |

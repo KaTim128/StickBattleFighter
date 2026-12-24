@@ -1311,6 +1311,8 @@ export interface BuffDelivery {
   readonly tapDamage?: number;
   /** Multiplies the damage of the caster's abilities while it lasts (Death's Dominion). */
   readonly abilityDamageFactor?: number;
+  /** Multiplies how wide the caster's abilities reach (blast, beam, trail and hit radii) while it lasts (Blue Inferno: 1.1). */
+  readonly abilityRadiusFactor?: number;
   /**
    * Mechanical Upgrade (Geargrind): shoulder launchers that last as long as the buff. Each has `hp` and takes `share` of the damage he takes
    * (the rest is his); every `intervalS` each living launcher fires a rocket at the nearest enemy within `rangeM`, marked on the ground for

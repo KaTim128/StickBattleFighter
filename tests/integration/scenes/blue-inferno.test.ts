@@ -1,5 +1,6 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { widened } from '../../../src/abilities/widened';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { finalMaxSpeedMps } from '../../../src/characters/final-stats';
 import { SceneManager } from '../../../src/core/scene';
@@ -73,7 +74,7 @@ describe('Blue Inferno', () => {
     scenes.clear();
   });
 
-  it('+70% ability damage and melee, cooldowns 30% sooner, +15% speed, and no defence bonus', async () => {
+  it('boosts ability damage, area and cooldowns only: no speed, punch or defence bonus', async () => {
     const { intents, scene, scenes, run } = await setup();
     const f = scene.playerFighter;
     f.caster!.fillMeter();
@@ -82,11 +83,11 @@ describe('Blue Inferno', () => {
     const b = f.buff!;
     const boost = ULT.delivery.type === 'buff' ? (ULT.delivery.abilityDamageFactor ?? 1) : 1;
     expect(b.abilityDamageFactor).toBe(boost); // 1.87 in the base data; a Public Save may retune it
-    const meleeBoost = ULT.delivery.type === 'buff' ? (ULT.delivery.meleeDamageFactor ?? boost) : boost;
-    expect(b.meleeDamageFactor).toBe(meleeBoost);
+    expect(b.abilityRadiusFactor).toBe(1.1);
+    expect(b.meleeDamageFactor).toBeUndefined();
     expect(b.cooldownFactor).toBe(0.7);
     expect(b.damageTakenFactor).toBe(1); // glass cannon: he takes normal damage
-    expect(finalMaxSpeedMps(f.def, false, b, f.combatant.status)).toBeCloseTo(f.def.movement.maxSpeedMps * 1.15, 5);
+    expect(finalMaxSpeedMps(f.def, false, b, f.combatant.status)).toBeCloseTo(f.def.movement.maxSpeedMps, 5);
     // A new ability cooldown starts 30% shorter while it lasts.
     intents.pressAbility('a1');
     run(STEP * 3);
@@ -94,7 +95,41 @@ describe('Blue Inferno', () => {
     scenes.clear();
   });
 
-  it('an ability thrown during it hits 70% harder (Fireball 70 becomes 119)', async () => {
+  it('turning blue throws back and burns an enemy close by, and leaves a far one alone', async () => {
+    for (const [x, hit] of [
+      [12, true],
+      [20, false],
+    ] as const) {
+      const { intents, scene, scenes, run } = await setup();
+      const f = scene.playerFighter;
+      scene.respawnDummy({ x, y: 13 });
+      scene.fightBack = false;
+      run(0.2);
+      const hp = scene.dummy.hp;
+      f.caster!.fillMeter();
+      intents.pressAbility('ult');
+      run(ULT.castS + 0.5);
+      expect(scene.dummy.hp < hp).toBe(hit);
+      expect(scene.dummyFighter.body!.translation().x > x + 1).toBe(hit);
+      if (hit) {
+        const after = scene.dummy.hp;
+        run(1);
+        expect(scene.dummy.hp).toBeLessThan(after); // the burn keeps going
+      }
+      scenes.clear();
+    }
+  });
+
+  it('Flame Detonation reaches 10% wider while he is blue', async () => {
+    const boom = INFERNO_KIT.a4;
+    if (boom.delivery.type !== 'nova') throw new Error('expected a nova');
+    const wide = widened(boom, 1.1);
+    expect(wide.delivery).toMatchObject({ radiusM: boom.delivery.radiusM * 1.1 });
+    expect(wide.payload).toBe(boom.payload);
+    expect(widened(boom, 1)).toBe(boom);
+  });
+
+  it('an ability thrown during it hits 80% harder', async () => {
     const { intents, scene, scenes, run } = await setup();
     const f = scene.playerFighter;
     scene.respawnDummy({ x: 14, y: 13 });
@@ -106,7 +141,7 @@ describe('Blue Inferno', () => {
     intents.pressAbility('a1');
     for (let i = 0; i < 90 && scene.dummy.hp === hp; i++) run(STEP);
     const dealt = hp - scene.dummy.hp;
-    expect(dealt).toBeGreaterThanOrEqual(Math.round(INFERNO_KIT.a1.payload.damage * 1.87) - 2);
+    expect(dealt).toBeGreaterThanOrEqual(Math.round(INFERNO_KIT.a1.payload.damage * 1.8) - 2);
     scenes.clear();
   });
 });

@@ -101,7 +101,14 @@ function abilityStats(a: AbilityDef): { label: string; value: string }[] {
     if (d.attackSpeedFactor && d.attackSpeedFactor !== 1)
       out.push({ label: 'Attack speed', value: `+${Math.round((d.attackSpeedFactor - 1) * 100)}%` });
     if (d.meleeDamageFactor && d.meleeDamageFactor !== 1)
-      out.push({ label: 'Knife damage', value: `+${Math.round((d.meleeDamageFactor - 1) * 100)}%` });
+      out.push({ label: 'Melee damage', value: `+${Math.round((d.meleeDamageFactor - 1) * 100)}%` });
+    if (d.abilityDamageFactor && d.abilityDamageFactor !== 1)
+      out.push({ label: 'Ability damage', value: `+${Math.round((d.abilityDamageFactor - 1) * 100)}%` });
+    if (d.abilityRadiusFactor && d.abilityRadiusFactor !== 1)
+      out.push({ label: 'Ability area', value: `+${Math.round((d.abilityRadiusFactor - 1) * 100)}%` });
+    if (d.cooldownFactor && d.cooldownFactor !== 1)
+      out.push({ label: 'Cooldowns', value: `${Math.round((1 - d.cooldownFactor) * 100)}% shorter` });
+    if (d.shockwave) out.push({ label: 'Burst', value: `${s1(d.shockwave.radiusM)} m radius, knocks back` });
     if (d.meleeBleed) out.push({ label: 'Cuts bleed', value: BLEED_TEXT });
     if (d.darkensFoes) out.push({ label: 'Enemy sight', value: `${s1(d.darkensFoes.visibleM)} m in the dark` });
     if (d.damageTakenFactor !== 1)
@@ -120,8 +127,7 @@ function abilityStats(a: AbilityDef): { label: string; value: string }[] {
   else if (d.type === 'dash')
     out.push({ label: 'Distance', value: d.untilBlocked ? 'until a wall stops him' : `${s1(d.distanceM)} m` });
   else if (d.type === 'nova') out.push({ label: 'Area', value: `${s1(d.radiusM)} m radius` });
-  if (a.slot === 'ult') out.push({ label: 'Charge', value: 'fills as you deal and take damage' });
-  else {
+  if (a.slot !== 'ult') {
     out.push({ label: 'Cooldown', value: `${s1(a.cooldownS)} s` });
     out.push({ label: 'Stamina', value: `${a.staminaCost}` });
   }

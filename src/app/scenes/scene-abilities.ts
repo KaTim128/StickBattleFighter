@@ -23,6 +23,7 @@ import {
 import type { FloorShape } from '../../abilities/beast-arrival';
 import { berserkOf } from '../../abilities/berserk';
 import { parseImageId } from '../../abilities/illusion';
+import { widened } from '../../abilities/widened';
 import { finalMaxSpeedMps } from '../../characters/final-stats';
 import type { FallFacing } from '../../combat/combatant';
 import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
@@ -367,7 +368,7 @@ export class SceneAbilities implements AbilityHost {
         ); // unseen until the blow lands
       const aim = this.aimOverrides.get(f.name) ?? this.releaseAimSource(f, def) ?? this.aimFor(f, def);
       this.aimOverrides.delete(f.name);
-      this.world.release(f.name, def, aim, this);
+      this.world.release(f.name, widened(def, f.buff?.abilityRadiusFactor ?? 1), aim, this);
     }
   }
 

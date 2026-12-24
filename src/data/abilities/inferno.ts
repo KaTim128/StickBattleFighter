@@ -226,17 +226,14 @@ export const INFERNO_KIT: AbilityKit = {
     },
   },
   // Owner, 17/11/2026 (TD-080): the dark-skinned, blue-flamed transformation is Inferno's ultimate.
-  // The owner proposed +20% damage, 25% faster cooldowns and +10% speed and asked for the numbers to be
-  // balanced. Measured (36 seeded Hard AI fights): with those numbers Inferno won 25% against 78% with the
-  // Eruption ultimate it replaces; +50% gave 33%, +70% gave 42%. Adopted: 10 s of +70% ability and melee
-  // damage, his other abilities back 30% sooner and 15% more speed. No defence bonus (unlike Rampage
-  // Mode): he takes normal damage, so a careful opponent can burst him down or run the window out.
+  // Owner, 24/12/2026 (TD-401): turning blue throws out a burning shockwave; while it lasts his abilities hit 80% harder and reach 10% wider,
+  // and his other abilities come back 30% sooner. No speed or punch bonus, and no defence bonus: a careful opponent can run the window out.
   ult: {
     id: 'blueFire',
     name: 'Blue Inferno',
     label: 'ULT',
     description:
-      'His flames turn blue and his skin goes dark for {delivery.durationS|secs}: his abilities and blows hit {delivery.abilityDamageFactor|up}% harder, his other abilities come back {delivery.cooldownFactor|down}% sooner and he is {delivery.speedFactor|up}% faster. He takes no less damage.',
+      'His flames turn blue in a burst of fire that burns and throws back everyone within {delivery.shockwave.radiusM|metres}. For {delivery.durationS|secs} his abilities hit {delivery.abilityDamageFactor|up}% harder and reach {delivery.abilityRadiusFactor|up}% wider, and his other abilities come back {delivery.cooldownFactor|down}% sooner. He takes no less damage.',
     icon: 'blue-fire',
     slot: 'ult',
     staminaCost: 0,
@@ -250,19 +247,31 @@ export const INFERNO_KIT: AbilityKit = {
     delivery: {
       type: 'buff',
       durationS: 10,
-      speedFactor: 1.15,
+      speedFactor: 1,
       damageTakenFactor: 1,
-      abilityDamageFactor: 1.87, // 1.7 +10 % (spec 5.5: Inferno's ultimate deals 10 % more damage)
-      meleeDamageFactor: 1.87,
+      abilityDamageFactor: 1.8,
+      abilityRadiusFactor: 1.1,
       cooldownFactor: 0.7,
       blueFlames: true,
+      // Dealt after the buff begins, so the 80% boost applies to it too.
+      shockwave: {
+        radiusM: 3.2,
+        payload: {
+          damage: 40,
+          knockbackMps: 14,
+          heavy: true,
+          strength: 600,
+          burn: { dps: 10, durationS: 2 },
+          impact: 'fire-heavy',
+        },
+      },
     },
     vfx: 'blue-fire',
     sfx: { cast: 'blue-gather', release: 'blue-ignite', impact: 'blue-surge' },
     look: {
       palette: BLUE_PALETTE,
       charge: { gatherRadiusM: 1.6, motesPerS: 150, coreMaxM: 0 },
-      impact: { flashM: 1.4, sparks: 50, motes: 80, ringM: 2, smoke: 10, groundFire: false, smokeColour: 0x101a30 },
+      impact: { flashM: 2, sparks: 60, motes: 90, ringM: 3.2, smoke: 10, groundFire: false, smokeColour: 0x101a30 },
     },
   },
   // OQ-04 (owner): a charge meter. A full combo (240) fills about 60%; you also gain from being hit.

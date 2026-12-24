@@ -2907,6 +2907,14 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
+## TD-401: Buffs can widen abilities; Blue Inferno opens with a burst (24/12/2026) — ACCEPTED
+
+**Context:** The owner asked for a burning knockback when Inferno turns blue, +10% ability radius, +80% ability damage, 30% shorter cooldowns and no speed bonus. The panel also showed "Knife damage +87%": the melee boost under a knife label, while a published override had set only the ability boost to 80% and pinned the old description.
+
+**Decision:** `BuffDelivery.abilityRadiusFactor` is applied where a cast is released (`widened()` scales blast, hit, trail radii, beam width and the impact art). The burst uses the existing buff `shockwave`. The melee bonus is removed. The pinned description was removed from `published.json` so the data template applies (the published 1.8 damage value stays).
+
+**Trade-offs:** The computer player's range checks use the unwidened radius. Base burst numbers (40 damage before the boost, 3.2 m, 14 m/s) are chosen, not owner-given, and not balance-measured.
+
 ## TD-400: The AI reads its opponent from what is visible (24/12/2026) — ACCEPTED
 - **Context:** owner brief: smarter AI on every level, Expert like a competitive player, no hidden information, no second controller.
 - **Decision:** one small memory (`FoeReader`) inside the existing `FighterBrain`. It sees the opponent's casts, swings, dodges and movement; cooldowns are estimated from the number printed on the ability, never read from the caster. Two new difficulty values gate it (`readSkill`, `baitSkill`). Difficulty still changes decisions only.
