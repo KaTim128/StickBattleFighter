@@ -284,38 +284,45 @@ describe('Goliath', () => {
     t.scenes.clear();
   }, 60_000);
 
-  it('Hit Me If You Dare: blocks 95% for three seconds, then eight seconds of blows, 20% faster, carrying all he took (owner, 22/12/2026), with no minimum', async () => {
+  it('Hit Me If You Dare: blocks 95% for three seconds, then eight seconds of blows, 20% faster, each 10 damage stronger for every hit he took (owner, 24/12/2026)', async () => {
     const d = GOLIATH_KIT.a2.delivery;
     if (d.type !== 'buff' || !d.retaliation) throw new Error('a buff with a payback');
     expect(d.durationS).toBe(3);
     expect(d.damageTakenFactor).toBeCloseTo(0.05, 6);
-    expect(d.retaliation).toEqual({ paybackFactor: 1, paybackS: 8, paybackSpeedFactor: 1.2 });
+    expect(d.retaliation).toEqual({ bonusPerHit: 10, paybackS: 8, paybackSpeedFactor: 1.2 });
 
     // Nobody attacks: the payback is just his normal damage.
     const quiet = await setup(1.1);
     quiet.cast('a2');
     quiet.run(3.6);
-    expect(quiet.me().buff?.outgoingDamageFactor).toBe(1);
+    expect(quiet.me().buff?.outgoingDamageBonus).toBe(0);
     expect(quiet.me().buff?.leftS).toBeGreaterThan(6.5);
     quiet.run(8);
     expect(quiet.me().buff).toBeNull();
     expect(quiet.me().combatant.hp).toBe(quiet.me().combatant.stats.maxHp);
     quiet.scenes.clear();
 
-    // Attacked: he takes about 5% of the blows, and every bit of it is added, however small.
+    // Attacked: three hits are worth 30, whatever they weighed, and each of his blows carries it.
     const t = await setup(1.1);
     t.cast('a2');
     t.run(0.3);
-    t.scene.dummyAttacks = true;
-    t.run(2.6);
-    t.scene.dummyAttacks = false;
-    const lost = t.me().combatant.stats.maxHp - t.me().combatant.hp;
-    expect(lost).toBeGreaterThanOrEqual(0);
-    expect(lost).toBeGreaterThan(0);
-    t.run(0.7);
-    expect(t.me().buff?.outgoingDamageFactor).toBeGreaterThan(1);
-    expect(t.me().buff?.label).toBe(`PAYBACK +${Math.round(lost)}`);
-    expect(t.me().retaliationLog.size).toBe(0);
+    // The fight's own strike path, which is where hits are counted.
+    const strikes = t.scene as unknown as { applyStrike(a: unknown, b: unknown, s: unknown): boolean };
+    for (let i = 0; i < 3; i++) {
+      strikes.applyStrike(t.foe(), t.me(), {
+        damage: 20,
+        heavy: false,
+        knockbackMps: 0,
+        dir: { x: -1, y: 0 },
+        melee: true,
+        impact: 'knuckle-light',
+      });
+      t.run(0.3);
+    }
+    t.runUntil(() => (t.me().buff?.outgoingDamageBonus ?? 0) > 0, 4);
+    expect(t.me().buff?.outgoingDamageBonus).toBe(30);
+    expect(t.me().buff?.label).toBe('PAYBACK +30');
+    expect(t.me().retaliationHits).toBe(0);
     t.scenes.clear();
   }, 60_000);
 

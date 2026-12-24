@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-goliath-dare-per-hit',
+    date: '24/12/2026',
+    title: 'Hit Me If You Dare counts hits',
+    items: [
+      'Every hit Goliath takes during the stand now adds 10 damage to each of his blows afterwards: three hits, 30 extra.',
+    ],
+  },
+  {
     id: '2026-12-24-riftwalker-ai',
     date: '24/12/2026',
     title: 'A smarter computer Riftwalker',

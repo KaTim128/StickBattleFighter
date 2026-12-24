@@ -115,8 +115,8 @@ export class FighterEntity {
   shieldS = 0;
   /** A short message over the health bar (Dead Arm's count and the ability it took). */
   notice: { text: string; leftS: number } | null = null;
-  /** Hit Me If You Dare: the health this fighter really lost to each attacker (by name) while the stance is up. */
-  retaliationLog = new Map<string, number>();
+  /** Hit Me If You Dare: how many blows really hurt this fighter while the stance is up. */
+  retaliationHits = 0;
   /** Unbreakable Instinct: seconds left holding a caught fist (the catcher), or held by one (the puncher), and who is on the other end. */
   catchS = 0;
   caughtS = 0;
@@ -432,7 +432,7 @@ export class FighterEntity {
     this.smokeS = 0;
     this.buff = null;
     this.combatant.damageTakenScale = 1;
-    this.retaliationLog.clear();
+    this.retaliationHits = 0;
     this.spitGapS = 0;
     this.spitPoseS = 0;
     if (!this.summon) this.minionPose = null;

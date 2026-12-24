@@ -107,7 +107,7 @@ const hitMeIfYouDare: AbilityDef = {
   name: 'Hit Me If You Dare',
   label: 'DARE',
   description:
-    'Stands straight and still for {delivery.durationS|secs}, taking only {delivery.damageTakenFactor|pct}% of every hit and never staggered, knocked down or interrupted. Then for {delivery.retaliation.paybackS|secs} he moves {delivery.retaliation.paybackSpeedFactor|up}% faster and all the damage he took is added to his punch: an ordinary punch deals its own damage plus the whole of it, lighter and heavier blows in proportion.',
+    'Stands straight and still for {delivery.durationS|secs}, taking only {delivery.damageTakenFactor|pct}% of every hit and never staggered, knocked down or interrupted. Then for {delivery.retaliation.paybackS|secs} he moves {delivery.retaliation.paybackSpeedFactor|up}% faster and each of his blows does {delivery.retaliation.bonusPerHit} extra damage for every hit he took.',
   icon: 'hit-me-if-you-dare',
   slot: 'a2',
   staminaCost: 20,
@@ -124,7 +124,7 @@ const hitMeIfYouDare: AbilityDef = {
     unflinching: true,
     speedFactor: 1,
     damageTakenFactor: 0.05, // he blocks 95% of everything for the three seconds (owner 03/12/2026)
-    retaliation: { paybackFactor: 1, paybackS: 8, paybackSpeedFactor: 1.2 },
+    retaliation: { bonusPerHit: 10, paybackS: 8, paybackSpeedFactor: 1.2 },
   },
   vfx: 'hit-me-if-you-dare',
   sfx: { cast: 'rampage-grunt', release: 'goliath-dare-stand', impact: 'goliath-dare-return' },

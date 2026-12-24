@@ -1301,6 +1301,8 @@ export interface BuffDelivery {
    * +10 %, owner spec 5.5). It ends with the buff and never changes its timer.
    */
   readonly outgoingDamageFactor?: number;
+  /** Flat damage added to every blow that does damage while it lasts, after the factors above. */
+  readonly outgoingDamageBonus?: number;
   /** Dodges cover ground and come back this many times faster while it lasts (1.3 = 30% faster). */
   readonly dodgeFactor?: number;
   /** While it lasts every heavy attack that lands does this damage, in place of the move's own. */
@@ -1413,12 +1415,11 @@ export interface BuffDelivery {
   /** The caster is drawn this much bigger while it lasts (Rampage Mode, owner 13/11/2026: 1.1). */
   readonly sizeFactor?: number;
   /**
-   * Hit Me If You Dare (Goliath, owner 03/12/2026): the health the caster really loses to enemies while it lasts (after defence, never blocked or
-   * dodged damage) is added up. When it ends he gets `paybackS` seconds in which every blow he lands hits for `paybackFactor` times that total, and
-   * never for less than his own average basic punch (so nobody attacking leaves him no worse than usual).
+   * Hit Me If You Dare (Goliath, owner 24/12/2026): every blow that really hurts the caster while it lasts is counted. When it ends he gets
+   * `paybackS` seconds in which every blow he lands does `bonusPerHit` extra damage for each one counted.
    */
   readonly retaliation?: {
-    readonly paybackFactor: number;
+    readonly bonusPerHit: number;
     readonly paybackS: number;
     readonly paybackSpeedFactor?: number;
   };

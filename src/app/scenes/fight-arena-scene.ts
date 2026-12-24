@@ -2222,7 +2222,7 @@ export class FightArenaScene implements ArenaScene {
         if (f.buff.healPerS && !f.combatant.isKo) f.combatant.heal(f.buff.healPerS * stepS); // Ability Studio: heal over time
         if (f.buff.leftS <= 0 || f.combatant.isKo) {
           if (f.mirror) mirrorEnds.push(f); // Mirror Act is over: the magician comes back (after this loop)
-          // Hit Me If You Dare ends: the three still seconds turn into five of payback (his blows carry what he took, doubled).
+          // Hit Me If You Dare ends: the still seconds turn into the payback (extra damage for every hit he took).
           const payback = f.buff.retaliation && !f.combatant.isKo ? this.startPayback(f) : null;
           if (payback)
             f.buff = payback; // the ability's cooldown still waits (`buffSourceId` stays) until the payback is over
@@ -2233,7 +2233,7 @@ export class FightArenaScene implements ArenaScene {
           }
           f.combatant.damageTakenScale = 1;
           f.combatant.knockdownImmune = false;
-          f.retaliationLog.clear();
+          f.retaliationHits = 0;
         }
       }
       // Crystal Fists last a few seconds; a KO or another ability ends them early. A hit does not.
@@ -4936,9 +4936,10 @@ export class FightArenaScene implements ArenaScene {
       {
         baseDamage:
           s.damage *
-          markFactor *
-          (this.match && !this.teams ? this.overtimeFactor() : 1) *
-          (attacker.buff?.outgoingDamageFactor ?? 1),
+            markFactor *
+            (this.match && !this.teams ? this.overtimeFactor() : 1) *
+            (attacker.buff?.outgoingDamageFactor ?? 1) +
+          (s.damage > 0 ? (attacker.buff?.outgoingDamageBonus ?? 0) : 0),
         // Curse of Decay weakens everything the cursed fighter deals (owner, 12/11/2026).
         attackerPower: finalPower(attacker.def, attacker.combatant.status),
         heavy: s.heavy,
@@ -4961,11 +4962,8 @@ export class FightArenaScene implements ArenaScene {
     // Rewind Time counts the hit points an enemy blow really removed from its caster (never the damage attempted, never his own).
     if (attacker !== target)
       this.abilities?.world.recordReceived(target.name, Math.max(0, hpBefore - target.combatant.hp));
-    // Hit Me If You Dare: the health he really lost (after defence; dodged and absorbed damage never counts), per attacker.
-    if (target.buff?.retaliation && attacker !== target) {
-      const lost = hpBefore - target.combatant.hp;
-      if (lost > 0) target.retaliationLog.set(attacker.name, (target.retaliationLog.get(attacker.name) ?? 0) + lost);
-    }
+    // Hit Me If You Dare: count each blow that really hurt him (dodged and absorbed damage never counts).
+    if (target.buff?.retaliation && attacker !== target && target.combatant.hp < hpBefore) target.retaliationHits++;
     // Vomit Spill: a blow that really hurt him makes him spit acid back at whoever struck it (a minion's blow too).
     const spit = target.buff?.spitBack;
     if (
@@ -5811,30 +5809,11 @@ export class FightArenaScene implements ArenaScene {
     }
   }
 
-  /** Goliath's average basic punch: the damage of each move in his tap chain (what Hit Me If You Dare's payback is spread over). */
-  private averageTapDamage(f: FighterEntity): number {
-    const moves = f.def.moves;
-    let id: string | undefined = f.def.starters.tap;
-    let sum = 0;
-    let n = 0;
-    while (id && moves[id] && n < 8) {
-      sum += moves[id]!.damage;
-      n++;
-      id = moves[id]!.next?.tap;
-    }
-    return n > 0 ? sum / n : 20;
-  }
-
-  /**
-   * Hit Me If You Dare ends: for the next few seconds his blows carry the health he really lost (owner, 22/12/2026: every attack counts, with no
-   * minimum). The tally is damage, so it is spread over his average tap: that punch deals its own damage plus the whole tally, others in proportion.
-   */
+  /** Hit Me If You Dare ends: for the next few seconds each of his blows does extra damage for every hit he took (owner, 24/12/2026). */
   private startPayback(f: FighterEntity): (BuffEffect & { leftS: number }) | null {
     const r = f.buff?.retaliation;
     if (!r) return null;
-    let took = 0;
-    for (const v of f.retaliationLog.values()) took += v;
-    const factor = 1 + (took * r.paybackFactor) / this.averageTapDamage(f);
+    const bonus = f.retaliationHits * r.bonusPerHit;
     const def = f.buffSourceId && f.caster ? f.caster.slotOf(f.buffSourceId) : null;
     const source = def && f.caster ? f.caster.def(def) : null;
     if (source)
@@ -5853,8 +5832,8 @@ export class FightArenaScene implements ArenaScene {
       durationS: r.paybackS,
       speedFactor: r.paybackSpeedFactor ?? 1,
       damageTakenFactor: 1,
-      outgoingDamageFactor: factor,
-      label: `PAYBACK +${Math.round(took * r.paybackFactor)}`,
+      outgoingDamageBonus: bonus,
+      label: `PAYBACK +${Math.round(bonus)}`,
       leftS: r.paybackS,
     };
   }

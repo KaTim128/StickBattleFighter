@@ -1010,7 +1010,7 @@ export class SceneAbilities implements AbilityHost {
     f.caster?.setBat(!!buff?.batForm); // Vesper's bat form swaps a1/a2 for the bat kit and switches the other buttons off
     f.combatant.damageTakenScale = buff ? buff.damageTakenFactor : 1;
     // Hit Me If You Dare starts a fresh tally; Unshakable Stance: no knockdown, and up at once if he is already down.
-    f.retaliationLog.clear();
+    f.retaliationHits = 0;
     f.combatant.knockdownImmune = !!buff?.unshakable;
     f.combatant.unflinching = !!buff?.unflinching;
     if (buff?.unshakable) f.combatant.standUp();

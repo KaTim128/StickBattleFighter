@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: Hit Me If You Dare counts hits (protocol 118)
+
+- Owner: each hit taken in the stand gives 10 extra damage to his blows in the payback (no cap). Added before power, so the number on screen scales with power and the target's defence.
+- Test: `tests/integration/scenes/goliath.test.ts`. Not checked: balance, phones.
+
 ## Batch 24/12/2026: Riftwalker's own AI controller (TD-394, protocol 117)
 
 - `src/ai/portal-brain.ts`: perception, combat state, ability choice and opponent memory; footwork and defence stay with the shared `FighterBrain`. Other fighters are unchanged.

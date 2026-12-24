@@ -1345,3 +1345,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Kick on a rush, behind-punch on a recovery, mirror only for shots, safe returns, ultimate only on a pinned foe, no casts while busy, escape from a crowd, variety, memory, difficulty (`portal-brain.test.ts`).
 - [x] Real fights on every difficulty and 2 vs 2 (`riftwalker-ai.test.ts`).
 - [ ] Owner: fight him on Expert and Easy; does he feel clever rather than random?
+
+## Hit Me If You Dare counts hits (24/12/2026)
+
+- [x] Three hits taken give +30 per blow; none gives nothing (`goliath.test.ts`).
+- [ ] Owner: is 10 per hit with no limit about right?

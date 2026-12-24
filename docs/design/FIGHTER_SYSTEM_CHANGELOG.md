@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 24/12/2026 | Goliath: Hit Me If You Dare's payback is now 10 extra damage per blow for every hit taken (was all health lost, spread over his punch); owner request | `goliath.ts`, `ability-def.ts`, `fight-arena-scene.ts` |
 | 24/12/2026 | Riftwalker's computer player has its own controller (TD-394) | `src/ai/portal-brain.ts`, `fighter-brain.ts`, `brains.ts`, `fight-arena-scene.ts` |
 | 24/12/2026 | Kahrok: Tribal Spear Warriors replaces Acupuncture Side Dodge (TD-392); Riftwalker's select pose is relaxed (TD-393) | `data/abilities/kahrok.ts`, `data/characters/tribal-warrior*`, `scene-summons.ts`, `select-stances.ts` |
 | 23/12/2026 | Kenshiro's scabbard is worn in every pose; the sword is drawn from it and sheathed; calmer samurai walk (TD-388). Presentation only | `src/rendering/saya.ts`, `stickman-view.ts`, `premium-model.ts`, `src/animation/greybox-motion.ts`, `strip-cache.ts` | Owner | `kenshiro-saya.test.ts`, `one-cut.test.ts`, browser screenshots |
