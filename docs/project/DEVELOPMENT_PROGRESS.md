@@ -13,6 +13,14 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: Riftwalker's own AI controller (TD-394, protocol 117)
+
+- `src/ai/portal-brain.ts`: perception, combat state, ability choice and opponent memory; footwork and defence stay with the shared `FighterBrain`. Other fighters are unchanged.
+- Tests: `tests/unit/ai/portal-brain.test.ts` (the brief's scenarios), `tests/integration/scenes/riftwalker-ai.test.ts` (all difficulties and 2 vs 2).
+- Measured AI against AI, 24 matches per difficulty (6 opponents): wins easy 8 (old 8), hard 9 (old 5), expert 8 (old 0). Small sample.
+- Known limit: Reverse Dimension is still often dodged or broken (its exit is fixed when he vanishes).
+- Not checked: watched play by a person, phones, two devices online.
+
 ## Batch 24/12/2026: Tribal Spear Warriors (TD-392, protocol 116) and Riftwalker's select pose (TD-393)
 
 - Kahrok's fifth ability is Tribal Spear Warriors; Acupuncture Side Dodge and its `sideStep` delivery are removed (SUP-45). Riftwalker has a relaxed select pose with an idle portal.

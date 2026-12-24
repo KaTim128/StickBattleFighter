@@ -1339,3 +1339,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Warriors and the select pose seen in a desktop browser.
 - [ ] Owner: play it on a phone and in 2v2 and 4v4; is the damage fair and the spear poke clear?
 - [ ] Owner: do the four new sounds fit?
+
+## Riftwalker AI (TD-394)
+
+- [x] Kick on a rush, behind-punch on a recovery, mirror only for shots, safe returns, ultimate only on a pinned foe, no casts while busy, escape from a crowd, variety, memory, difficulty (`portal-brain.test.ts`).
+- [x] Real fights on every difficulty and 2 vs 2 (`riftwalker-ai.test.ts`).
+- [ ] Owner: fight him on Expert and Easy; does he feel clever rather than random?

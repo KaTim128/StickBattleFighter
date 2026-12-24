@@ -2899,3 +2899,10 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 
 - Context: owner asked for a casual showcase pose instead of the fighting stance of TD-384.
 - Decision: a new stance in `select-stances.ts` and a looping idle portal drawn only when `riftShowcase` is set (select screen). Strip renderer version 19.
+
+## TD-394: a dedicated AI controller for Riftwalker (24/12/2026) — ACCEPTED
+
+- Context: owner brief: intelligent portal combat without rewriting the shared AI or giving unfair advantages.
+- Decision: `AiController` interface; a brain design names its controller (`controller: 'portal'`). `PortalBrain` composes `FighterBrain` (given no abilities) for defence, hazards, routes and melee, and chooses abilities by delivery type, so loadouts work in any slot. The scene adds a `portal` observation only for it and asks it where to bring the dive's exit up. Difficulty changes reaction, mistakes, prediction, punishing and memory only.
+- Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
+- Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.

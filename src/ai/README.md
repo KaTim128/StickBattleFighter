@@ -1,4 +1,6 @@
 # src/ai
+
+`portal-brain.ts` is the dedicated controller for a portal fighter (TD-394); a brain design selects it with `controller`.
 **Owner:** AI Specialist. Opponent decision making, navigation, perception, personalities, difficulty, training-dummy behaviour. Uses the same movement and combat systems as players.
 
 ## Key interfaces

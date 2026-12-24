@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-riftwalker-ai',
+    date: '24/12/2026',
+    title: 'A smarter computer Riftwalker',
+    items: [
+      'He chooses each portal move for the moment: a kick for a rush, a punch from behind on a missed attack, his return portal to get away, and the ultimate when you cannot walk off it.',
+      'He remembers what you slip past and changes his approach, and takes his time when nothing is happening.',
+    ],
+  },
+  {
     id: '2026-12-24-tribal-warriors-rift-pose',
     date: '24/12/2026',
     title: "Kahrok's spear warriors, Riftwalker's new pose",

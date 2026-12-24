@@ -1,4 +1,4 @@
-import type { AbilitySlot } from '../abilities/ability-def';
+import type { AbilitySlot, Delivery } from '../abilities/ability-def';
 import type { AbilityTactic, BrainDesign } from '../data/ai/brains';
 import type { Difficulty } from '../data/ai/difficulty';
 
@@ -130,6 +130,8 @@ export interface BrainView {
     readonly slot: AbilitySlot;
     readonly ready: boolean;
     readonly channel?: boolean;
+    /** How the ability is delivered: a dedicated controller chooses by what an ability does, whichever slot it sits in. */
+    readonly delivery?: Delivery['type'];
     /** Using it switches the weapon in hand while Crystal Sovereign's armour is up (Prismor's Shard Blade). */
     readonly switchesWeapon?: boolean;
     /** What a landed blow of this ability does and how far it reaches, how long its wind-up is, and whether it only sets a blow up (a teleport). */
@@ -140,6 +142,17 @@ export interface BrainView {
       readonly setup?: boolean;
     };
   }[];
+  /** What a dedicated portal controller also watches (absent for every other fighter). */
+  readonly portal?: {
+    /** His standing return portal. */
+    readonly home: Vec2 | null;
+    /** A portal move of his is still carrying him: nothing new starts. */
+    readonly driving: boolean;
+    /** The opponent cannot walk away just now (a rooted cast, held, stunned, down). */
+    readonly foeRooted: boolean;
+    /** The other enemies standing. */
+    readonly others: readonly Vec2[];
+  };
   /** The opponent is pouring a beam or firing a stream, or winding up an ability a hit breaks: hitting it stops the ability. */
   readonly foeChannel?: boolean;
   readonly profile: { readonly aggression: number; readonly attackEveryS: number; readonly reactionS: number };
@@ -150,6 +163,15 @@ export interface BrainView {
   /** The next waypoint toward the target when walls or furniture are in the way (REQ-AI-5). */
   readonly route: Vec2 | null;
   random(): number;
+}
+
+/** What the scene asks of any computer controller: this one, or a fighter's own (`portal-brain.ts`). */
+export interface AiController {
+  think(v: BrainView): BrainOutput;
+  readonly fightPhase: FightPhase;
+  readonly used: ReadonlySet<AbilitySlot>;
+  /** Where a dive's exit should come up, given the foe it is after. */
+  exitPoint?(foe: { x: number; y: number; vx: number; vy: number; aim: Vec2 }): Vec2;
 }
 
 export interface BrainOutput {
@@ -230,7 +252,7 @@ const UNSIGHTED_MEMORY_S = 4;
  */
 const BASIC_DUE_CHASE_M = 9;
 
-export class FighterBrain {
+export class FighterBrain implements AiController {
   private lastS = 0;
   private nextAbilityS = 1.2;
   private nextHeavyS = 2;

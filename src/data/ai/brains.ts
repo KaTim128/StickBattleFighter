@@ -43,6 +43,8 @@ export interface AbilityTactic {
 export interface BrainDesign {
   /** One line on how it fights (shown to the admin, used in docs). */
   readonly style: string;
+  /** A dedicated controller decides for this fighter instead of the shared brain's ability picking (`src/ai/portal-brain.ts`). */
+  readonly controller?: 'portal';
   /** Where it likes to stand from its opponent, metres. */
   readonly preferredRangeM: readonly [number, number];
   /** How it moves at its range: straight in, circling, stalking in and out, or kiting away. */
@@ -587,6 +589,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     ],
   },
   'riftwalker-ai': {
+    controller: 'portal',
     style:
       'Portal fighter: drops and ambushes from middle range, kicks whoever closes in through a door, turns shots back, and rains blows from afar when the ultimate is ready.',
     preferredRangeM: [2.5, 6],

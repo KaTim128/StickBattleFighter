@@ -16,9 +16,10 @@ import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abili
 import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S } from '../../abilities/pylon-world';
 import { renameRifts } from '../../abilities/rift-world';
-import { AI_LEAD_S, aimPoint, FighterBrain, type Hazard } from '../../ai/fighter-brain';
+import { AI_LEAD_S, aimPoint, type BrainView, FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { shouldTargetGenerator, shouldTargetPylon } from '../../ai/generator-target';
 import { NavGrid } from '../../ai/nav-grid';
+import { PortalBrain } from '../../ai/portal-brain';
 import { decideProp, PROP_SEEK_M } from '../../ai/prop-plan';
 import { showmanship } from '../../ai/showmanship';
 import { chooseTarget } from '../../ai/target-choice';
@@ -384,8 +385,6 @@ const TEAM_OWN_GOLD = 0xffd23f;
 const AI_SLOTS = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
 /** A computer-controlled caster swaps places within its illusion about this often a second (TD-374). */
 const AI_SWAP_PER_S = 0.35;
-/** A computer Riftwalker hit with the enemy this close steps back to his portal, if that takes him farther off than this (TD-383). */
-const AI_HOME_PRESSED_M = 2.5;
 
 /** The illusions for the online snapshot, naming fighters by fight seat. */
 function illusionSnaps(illusions: readonly Illusion[], seats: readonly FighterEntity[]): IllusionSnap[] {
@@ -508,8 +507,6 @@ export class FightArenaScene implements ArenaScene {
   /** The shared ability framework in this arena (Phase 6). */
   abilities: SceneAbilities | null = null;
   private vfx: AbilityVfx | null = null;
-  /** Each computer fighter's health when it last decided, to tell that it has just been hurt. */
-  private readonly homeHpSeen = new Map<string, number>();
   /** Fades walls and tall props that stand in front of a fighter (owner, 11/11/2026). */
   occlusion: OcclusionFader | null = null;
   private readonly backWalls = new BackWallDepth();
@@ -3230,7 +3227,12 @@ export class FightArenaScene implements ArenaScene {
       if (human) return { x: human.move.x, y: human.move.y };
       const foe = this.nearestSeenEnemy(f);
       if (!foe) return null;
-      return { x: foe.x - foe.aim.x * 0.9 - exit.cx, y: foe.y - foe.aim.y * 0.9 - exit.cy };
+      const v = foe.body?.linvel() ?? { x: 0, y: 0 };
+      const to = f.brain?.exitPoint?.({ x: foe.x, y: foe.y, vx: v.x, vy: v.y, aim: foe.aim }) ?? {
+        x: foe.x - foe.aim.x * 0.9,
+        y: foe.y - foe.aim.y * 0.9,
+      };
+      return { x: to.x - exit.cx, y: to.y - exit.cy };
     }
     if (f === this.playerFighter && !this.match?.spectate) {
       const m = this.intents.move;
@@ -3817,6 +3819,22 @@ export class FightArenaScene implements ArenaScene {
     return ill.found.includes(viewer.name) ? ill.figures : [target, ...ill.figures];
   }
 
+  /** What a portal fighter's controller watches beyond the usual: his return portal, whether a move still carries him, and the other enemies. */
+  private portalSense(f: FighterEntity, p: FighterEntity): NonNullable<BrainView['portal']> {
+    const world = this.abilities?.world;
+    const home = world?.rift.homeOf(f.name);
+    const cast = p.caster?.cast;
+    return {
+      home: home ? { x: home.x, y: home.y } : null,
+      driving: world?.driving(f.name) ?? false,
+      foeRooted:
+        p.combatant.state === 'stunned' ||
+        p.landHoldS > 0 ||
+        (cast !== null && cast !== undefined && cast.def.moveFactor === 0),
+      others: this.fighters.filter((o) => o !== p && o.team !== f.team && !o.combatant.isKo && !o.combatant.sheltered),
+    };
+  }
+
   private controlAi(f: FighterEntity, stepS: number, target: FighterEntity = this.playerFighter): void {
     // 3 vs 3: a hurt AI fighter tags out to a fresher teammate now and then.
     if (this.teams) {
@@ -3836,7 +3854,8 @@ export class FightArenaScene implements ArenaScene {
     }
     const p = this.aiPickTarget(f, target, stepS);
     const c = f.combatant;
-    if (!f.brain) f.brain = new FighterBrain();
+    const design = brainDesignFor(f.def.ai.designId ?? f.def.ai.id, f.def.abilities, f.def.ai.brain);
+    if (!f.brain) f.brain = design.controller === 'portal' ? new PortalBrain() : new FighterBrain();
     const brain = f.brain;
     // Keep the walking map fresh (furniture moves and breaks), and the route to the target.
     this.refreshNav();
@@ -3854,13 +3873,6 @@ export class FightArenaScene implements ArenaScene {
         })
       : undefined;
     if (swapSlot && this.rng() < stepS * AI_SWAP_PER_S) this.abilities?.tryCast(f, swapSlot);
-    // Its own portal standing and hurt at close quarters, it steps back through it.
-    if (f.combatant.hp < this.homeHpSeen.get(f.name)! && Math.hypot(p.x - f.x, p.y - f.y) < AI_HOME_PRESSED_M) {
-      const home = this.abilities?.world.rift.homeOf(f.name);
-      const slot = AI_SLOTS.find((s) => f.caster?.def(s).delivery.type === 'riftHome');
-      if (home && slot && Math.hypot(home.x - p.x, home.y - p.y) > AI_HOME_PRESSED_M) this.abilities?.tryCast(f, slot);
-    }
-    this.homeHpSeen.set(f.name, f.combatant.hp);
     // Disappearing Act: an invisible target is only noticed from very close (the shimmer), otherwise the AI loses track of it.
     const sees =
       !p.combatant.isKo &&
@@ -3884,6 +3896,7 @@ export class FightArenaScene implements ArenaScene {
       ? AI_SLOTS.map((slot) => ({
           slot,
           ready: caster.check(slot, ctx) === null && (slot === 'ult' || c.stamina >= caster.def(slot).staminaCost),
+          delivery: caster.def(slot).delivery.type,
           channel: isChannelled(caster.def(slot)),
           strike: strikeOf(caster.def(slot)),
           switchesWeapon: (() => {
@@ -4018,7 +4031,8 @@ export class FightArenaScene implements ArenaScene {
         ? { ...f.def.ai, aggression: Math.max(f.def.ai.aggression, TOURNAMENT_RULES.overtimeAiAggression) }
         : f.def.ai,
       forceEngage: this.overtimeOn,
-      design: brainDesignFor(f.def.ai.designId ?? f.def.ai.id, f.def.abilities, f.def.ai.brain),
+      design,
+      ...(design.controller === 'portal' ? { portal: this.portalSense(f, p) } : {}),
       difficulty: diff,
       route: f.aiRoute,
       random: () => this.rng(),

@@ -282,7 +282,7 @@ export class FighterEntity {
   /** AI attack timer (dummy only). */
   attackCooldownS = 0;
   /** The fighter AI driving this fighter when it is an AI opponent (created on first use). */
-  brain: import('../../ai/fighter-brain').FighterBrain | null = null;
+  brain: import('../../ai/fighter-brain').AiController | null = null;
   /** The AI's next waypoint round obstacles (null: the way is clear), and when it last planned. */
   aiRoute: { x: number; y: number } | null = null;
   aiRouteAgeS = Number.POSITIVE_INFINITY;
