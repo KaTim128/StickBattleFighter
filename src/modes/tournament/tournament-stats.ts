@@ -200,7 +200,6 @@ export function ranking(book: StatsBook, roster: readonly string[] = [], state?:
       score(a.stats) - score(b.stats) ||
       b.stats.matchW - a.stats.matchW ||
       a.reached - b.reached ||
-      0 ||
       a.stats.participations - b.stats.participations ||
       a.fighter.localeCompare(b.fighter),
   );

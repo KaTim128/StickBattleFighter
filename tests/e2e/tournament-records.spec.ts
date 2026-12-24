@@ -7,7 +7,7 @@ import { slow } from './slow';
 /** Persistent per-fighter records (owner, 09/12/2026): the PARTICIPANTS button on the draw lists wins, losses, tournaments and the ranking. */
 const POOL = ['inferno', 'rampage', 'goliath', 'necro'].map((f) => ({ fighter: f, name: f }));
 
-test('participants on the draw: stats, shared ranks and zero-record newcomers', async ({ page }, testInfo) => {
+test('participants on the draw: stats, one rank each and zero-record newcomers', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'the viewport is set here');
   await page.setViewportSize({ width: 805, height: 360 });
   const state = createTournament(4, { fighter: 'inferno', name: 'You' }, POOL, () => 0.4);
@@ -37,8 +37,9 @@ test('participants on the draw: stats, shared ranks and zero-record newcomers', 
   await page.locator('.tn-participants').click();
   const row = (f: string) => page.locator(`.tn-board-row[data-fighter="${f}"] td`);
   await expect(row('necro').first()).toHaveText('1');
-  await expect(row('goliath').first()).toHaveText('2=');
-  await expect(row('rampage').first()).toHaveText('2=');
+  // Equal records never share a rank (owner, 24/12/2026): the tie is broken, so one is 2nd and the other 3rd.
+  await expect(row('goliath').first()).toHaveText('2');
+  await expect(row('rampage').first()).toHaveText('3');
   await expect(row('necro').nth(3)).toHaveText('3'); // tournaments
   await expect(row('necro').nth(5)).toHaveText('6'); // wins
   await expect(row('necro').nth(6)).toHaveText('1'); // losses
