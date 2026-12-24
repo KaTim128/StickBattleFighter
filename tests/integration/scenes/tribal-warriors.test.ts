@@ -135,10 +135,12 @@ describe('Tribal Spear Warriors (TD-392)', { timeout: 40_000 }, () => {
     expect(moved).toBeLessThan(0.8);
   });
 
-  it('leaves after twelve seconds with nothing left behind', async () => {
+  it('leaves when its time is up with nothing left behind', async () => {
     const t = await setup({ gap: 8 });
     t.call();
-    t.run(spec.lifeS! - 1);
+    // The time in force, which the owner may publish over the kit's own (15 s on 24/12/2026). The test's loadout puts the move on button 2.
+    const lifeS = (t.me.caster!.def('a2').delivery as { lifeS: number }).lifeS;
+    t.run(lifeS - 1);
     expect(t.warriors()).toHaveLength(2);
     t.run(3);
     expect(t.warriors()).toHaveLength(0);
