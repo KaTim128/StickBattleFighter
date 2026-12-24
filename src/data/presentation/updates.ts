@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-tournament-sixteen',
+    date: '24/12/2026',
+    title: 'Tournaments are 16 fighters',
+    items: [
+      'Every tournament now has 16 fighters; the number-of-fighters choice is gone.',
+      'Administrators tick who takes part before the draw.',
+    ],
+  },
+  {
     id: '2026-12-24-rawa-depth-spears-ranks',
     date: '24/12/2026',
     title: 'Knockdowns stop Rawa, furniture depth, spears and ranks',

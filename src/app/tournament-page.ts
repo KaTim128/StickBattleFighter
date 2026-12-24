@@ -1,6 +1,7 @@
 import { displayName } from '../admin/local-access';
 import { seededRandom } from '../combat/combatant';
 import { WATCHED_AI_DIFFICULTY } from '../data/ai/difficulty';
+import { TOURNAMENT_SIZE } from '../interface/main-menu';
 import { TournamentScreen } from '../interface/tournament-screen';
 import {
   createTournament,
@@ -64,27 +65,36 @@ export function goToTitle(muted: boolean): void {
 
 /** Start a new tournament from the menu's choices and go to its bracket. */
 export function startTournament(
-  choice: { fighter: string; arena: string; difficulty: string; size: number; spectate?: boolean },
+  choice: {
+    fighter: string;
+    arena: string;
+    difficulty: string;
+    spectate?: boolean;
+    /** Only these fighters take part (the administrator's ticked line-up). */
+    entrants?: readonly string[];
+  },
   pool: readonly { fighter: string; name: string }[],
   muted: boolean,
   /** The player's registered name (owner, 13/11/2026): their identity in the draw, with their fighter. */
   playerName: string | null = null,
 ): void {
   const me = pool.find((p) => p.fighter === choice.fighter);
+  const lineUp = choice.entrants;
+  const field = lineUp ? pool.filter((p) => lineUp.includes(p.fighter)) : pool;
   const book = loadStats();
   const state = createTournament(
-    choice.size,
+    TOURNAMENT_SIZE,
     {
       fighter: choice.fighter,
       name: `${displayName(playerName ?? 'You')} (${me?.name ?? choice.fighter})`,
       spectate: choice.spectate === true,
     },
-    pool,
+    field,
     Math.random,
     {
       rank: (f) => rankScore(book.fighters[f]),
       meetings: (a, b) => meetingCount(book, a, b),
-      rivalries: rivalriesFor(book, 2 ** Math.ceil(Math.log2(Math.max(2, choice.size)))),
+      rivalries: rivalriesFor(book, TOURNAMENT_SIZE),
     },
   );
   settleStage(state); // a player with a bye goes straight to the battles

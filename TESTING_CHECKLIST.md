@@ -1378,3 +1378,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Spears point forward in both directions while fighting (screenshots).
 - [x] No two participants share a rank; the admin username is shown and sent as Admin (unit tests).
 - [ ] Owner: walk around furniture on a phone; look at the participants board after a tournament.
+
+## Tournament size and admin line-up (TD-399)
+
+- [x] No size choice; Admin ticks 16 (own fighter locked), Start stays off until the field is full (`tournament.spec.ts`).
+- [ ] Owner: tick a line-up on your phone and start it.

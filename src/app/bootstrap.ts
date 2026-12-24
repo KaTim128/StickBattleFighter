@@ -78,6 +78,7 @@ import { CharacterPicker } from '../interface/character-picker';
 import { ChatPanel } from '../interface/chat-panel';
 import { ClashHud } from '../interface/clash-hud';
 import { CombatText } from '../interface/combat-text';
+import { openEntrantPicker } from '../interface/entrant-picker';
 import { installFieldKeypad, keypadWanted } from '../interface/field-keypad';
 import { FightIntro } from '../interface/fight-intro';
 import { FighterControlsPanel } from '../interface/fighter-controls';
@@ -92,6 +93,7 @@ import {
   MainMenu,
   type MenuFighter,
   type MenuOpponent,
+  TOURNAMENT_SIZE,
 } from '../interface/main-menu';
 import { formatTime, MEDAL_LABEL, RunHud } from '../interface/run-hud';
 import { SettingsPanel } from '../interface/settings-panel';
@@ -1239,7 +1241,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     opponent: cast.opponent ?? DEFAULT_CAST.opponent,
     difficulty: difficultyFor(params.get('difficulty')).id,
     mode: (params.get('mode') === 'tournament' ? 'tournament' : 'practice') as 'practice' | 'tournament',
-    size: tournamentInProgress()?.state.entrants.length ?? 16,
   };
   const menu = new MainMenu(
     document.body,
@@ -1252,7 +1253,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       goFullscreen();
       if (choice.mode === 'tournament') {
         const pool = menuFighters().map((f) => ({ fighter: f.id, name: f.name }));
-        startTournament(choice, pool, params.has('mute'), playerName);
+        openEntrantPicker(document.body, {
+          fighters: pool.map((f) => ({ id: f.fighter, name: f.name })),
+          player: choice.fighter,
+          size: TOURNAMENT_SIZE,
+          face: (id) => portraitById.get(id),
+          onStart: (entrants) => startTournament({ ...choice, entrants }, pool, params.has('mute'), playerName),
+        });
         return;
       }
       const preview = menuFromConsole && isAdminName(playerName);
@@ -1775,7 +1782,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       fighter: currentChoice.fighter,
       arena: currentChoice.arena,
       difficulty: currentChoice.difficulty,
-      size: currentChoice.size,
     },
     presentation: (id) => SELECT_STANCES[id],
     sheetFor: (id) => {

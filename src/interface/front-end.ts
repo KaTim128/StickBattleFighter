@@ -29,10 +29,11 @@ import { abilityIcon } from './ability-icons';
 import { accentColour } from './accent-colour';
 import { BossScreen, type BossSetup } from './boss-setup';
 import { type ButtonEditHost, ButtonEditor } from './button-editor';
+import { openEntrantPicker } from './entrant-picker';
 import type { FighterSheet, SheetAbility } from './fighter-sheet';
 import { FourVsFourScreen, type FourVsFourSetup } from './four-v-four-setup';
 import type { MenuArena, MenuFighter, MenuOpponent } from './main-menu';
-import { TOURNAMENT_SIZES } from './main-menu';
+import { TOURNAMENT_SIZE } from './main-menu';
 import { nameKeypad } from './name-keypad';
 import { OnlineLobby } from './online-lobby';
 import { quitGame } from './quit-game';
@@ -131,7 +132,8 @@ export interface TournamentSetup {
   readonly fighter: string;
   readonly arena: string;
   readonly difficulty: string;
-  readonly size: number;
+  /** The administrator's ticked line-up; without it the field is drawn from everyone. */
+  readonly entrants?: readonly string[];
   /** Spectate from the start (T4): the picked fighter is played by the AI and every match is watched. */
   readonly spectate?: boolean;
 }
@@ -237,7 +239,6 @@ export class FrontEnd {
     difficulty: string;
     /** Zombie Survival: Endless instead of 10 waves. */
     endless: boolean;
-    size: number;
     opponent: string;
     spectate: boolean;
     /** Parkour: the course picked. */
@@ -1473,19 +1474,7 @@ export class FrontEnd {
         second,
       );
       paintSecond();
-    } else if (this.selectFor === 'tournament')
-      bar.append(
-        dropdownField(
-          'Fighters',
-          'size',
-          TOURNAMENT_SIZES.map((n) => ({ id: String(n), name: String(n) })),
-          () => String(this.choice.size),
-          (v) => {
-            this.choice.size = Number(v);
-          },
-          true,
-        ),
-      );
+    }
     if (this.selectFor !== 'online' && this.selectFor !== 'parkour')
       bar.append(
         dropdownField(
@@ -1553,7 +1542,7 @@ export class FrontEnd {
                   ),
                 )
               : this.selectFor === 'tournament'
-                ? button('fe-go fe-fight', 'FIGHT', () => this.o.startTournament({ ...this.choice }))
+                ? button('fe-go fe-fight', 'FIGHT', () => this.startTournamentSetup())
                 : this.selectFor === 'squad'
                   ? button('fe-go fe-fight fe-squad-go', this.setups.value.watch2v2 ? 'WATCH' : 'FIGHT', () =>
                       this.chooseArena(() => this.startSquadSetup()),
@@ -1573,6 +1562,21 @@ export class FrontEnd {
     );
     bar.append(actions);
     sec.append(head, info, stage, roster, bar);
+  }
+
+  /** Fight: the administrator ticks the line-up first (owner, 24/12/2026); everyone else goes straight to the draw. */
+  private startTournamentSetup(): void {
+    if (!this.o.isAdmin()) {
+      this.o.startTournament({ ...this.choice });
+      return;
+    }
+    openEntrantPicker(this.root, {
+      fighters: this.o.fighters.map((f) => ({ id: f.id, name: this.names.get(f.id) ?? f.name })),
+      player: this.choice.fighter,
+      size: TOURNAMENT_SIZE,
+      face: (id) => this.portraits.get(id),
+      onStart: (entrants) => this.o.startTournament({ ...this.choice, entrants }),
+    });
   }
 
   /** 2 vs 2 on the select screen: fight or watch, and random or chosen teams. */

@@ -13,7 +13,12 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
-## Batch 24/12/2026: Rawa knockdown cut, depth, spears, ranks, Admin name (TD-398)
+## Batch 24/12/2026: tournaments fixed at 16, admin line-up (TD-399)
+
+- Files: `entrant-picker.ts` (new), `front-end.ts`, `main-menu.ts`, `tournament-page.ts`, `bootstrap.ts`, `index.html`, `tournament.spec.ts`.
+- Checked: `tournament.spec.ts` 6 passed (desktop), picker screenshot at 805×360. Not checked on a real phone.
+
+ knockdown cut, depth, spears, ranks, Admin name (TD-398)
 
 - Changed: see TD-398. Spear: removed a double mirroring in `stickman-view.ts`. Protocol 121.
 - Tests: `furniture-depth.test.ts` (new), `admin-name.test.ts` (new), Rawa cases in `knockdown-interrupts-ability.test.ts`, rank case in `tournament-rivalry.test.ts`. Two tests of the superseded 15/12 Rawa rule were replaced.

@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { createTournament } from '../../src/modes/tournament/tournament';
+import { settleStage } from '../../src/modes/tournament/tournament-flow';
 import { asAdmin, openAdminPanel } from './front';
 import { slow, snap } from './slow';
 
@@ -32,7 +34,23 @@ async function knockOutOpponent(page: Page): Promise<void> {
   });
 }
 
-/** Tournament mode (owner, 13/11/2026): from the menu to the champion screen. */
+/** A 4-fighter draw, saved as if already started: the menus now always draw 16 (owner, 24/12/2026), which is too long a road for these flows. */
+async function openFourDraw(page: Page): Promise<void> {
+  const state = createTournament(
+    4,
+    { fighter: 'inferno', name: 'Admin (Inferno)' },
+    ['inferno', 'rampage', 'necro', 'shroud'].map((f) => ({ fighter: f, name: f })),
+    () => 0.4,
+  );
+  settleStage(state);
+  await page.evaluate(
+    (saved) => localStorage.setItem('stickman-arena.tournament.v1', saved),
+    JSON.stringify({ state, arena: 'office', difficulty: 'easy' }),
+  );
+  await page.goto('/?mode=tournament&mute&play');
+}
+
+/** Tournament mode (owner, 13/11/2026): from the draw to the champion screen. */
 test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champion screen', async ({
   page,
 }, testInfo) => {
@@ -47,17 +65,11 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await asAdmin(page);
   await page.goto('/?mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
-  await openAdminPanel(page);
-  const menu = page.locator('.main-menu');
-  await expect(menu).toBeVisible();
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem('stickman-arena.test-hooks', '1');
   });
-  await menu.locator('[data-mode="tournament"]').click();
-  await expect(menu.locator('[data-opponent]').first()).toBeHidden(); // a tournament draws its own opponents
-  await menu.locator('[data-size="4"]').click();
-  await Promise.all([page.waitForURL(/mode=tournament/), menu.locator('.mm-play').click()]);
+  await openFourDraw(page);
   const screen = page.locator('.tournament');
   await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(screen.locator('.tn-stage')).toHaveText(/Top 4/i);
@@ -78,7 +90,7 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await knockOutOpponent(page);
   await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(screen.locator('.tn-title')).toHaveText('TOURNAMENT CHAMPION');
-  await expect(screen.locator('.tn-champion-name')).toHaveText('addmen1280 (Inferno)'); // the player's name
+  await expect(screen.locator('.tn-champion-name')).toHaveText('Admin (Inferno)'); // the admin's username is never shown
   await expect(screen.locator('.tn-placement, .tn-record')).toHaveCount(0); // only CHAMPION and the name (owner, 09/12/2026)
   // The winner's card stays inside its own place: it never covers the Grand Final box or any round heading (owner, 02/12/2026).
   await expect(screen.locator('.tn-champ-slot .tn-champion')).toBeVisible();
@@ -128,8 +140,8 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   expect(errors).toEqual([]);
 });
 
-/** Start a tournament of `size` from the menu and win the player's first match. */
-async function startAndWinFirst(page: Page, size: number): Promise<void> {
+/** Start a tournament (a seeded draw of 4, or 16 from the menu through the admin's line-up screen) and win the player's first match. */
+async function startAndWinFirst(page: Page, size: 4 | 16): Promise<void> {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1'); // play the page itself, not the fullscreen shell
@@ -141,11 +153,20 @@ async function startAndWinFirst(page: Page, size: number): Promise<void> {
     localStorage.clear();
     localStorage.setItem('stickman-arena.test-hooks', '1');
   });
-  await openAdminPanel(page);
-  const menu = page.locator('.main-menu');
-  await menu.locator('[data-mode="tournament"]').click();
-  await menu.locator(`[data-size="${size}"]`).click();
-  await Promise.all([page.waitForURL(/mode=tournament/), menu.locator('.mm-play').click()]);
+  if (size === 4) await openFourDraw(page);
+  else {
+    await openAdminPanel(page);
+    const menu = page.locator('.main-menu');
+    await menu.locator('[data-mode="tournament"]').click();
+    await expect(menu.locator('[data-opponent]').first()).toBeHidden(); // a tournament draws its own opponents
+    await menu.locator('.mm-play').click();
+    const picker = page.locator('.tn-pick');
+    await expect(picker.locator('.tn-pick-start')).toBeDisabled(); // only the player's own fighter is ticked
+    await picker.locator('.tn-pick-fill').click();
+    await expect(picker.locator('.tn-pick-tile[aria-pressed="true"]')).toHaveCount(16);
+    await snap(page, { path: 'test-results/tournament-picker.png' });
+    await Promise.all([page.waitForURL(/mode=tournament/), picker.locator('.tn-pick-start').click()]);
+  }
   const screen = page.locator('.tournament');
   await expect(screen).toBeVisible({ timeout: slow(60_000) });
   await expect(page.locator('.ability-bar')).toBeHidden(); // no combat controls on the draw

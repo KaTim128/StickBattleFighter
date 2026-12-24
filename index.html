@@ -840,6 +840,17 @@
       .tn-board-table .tn-board-face .tn-face { display: inline-block; vertical-align: middle; }
       .tn-board-row:nth-child(even) { background: rgba(255, 255, 255, 0.04); }
       .tn-board-close { flex: none; min-height: 44px; padding: 0 28px; }
+      .tn-pick { z-index: 1000; }
+      .tn-pick-count { margin: 0; color: #9aa6bd; }
+      .tn-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+      .tn-pick-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-height: 92px; padding: 6px 4px; opacity: 0.55; }
+      .tn-pick-tile[aria-pressed='true'] { opacity: 1; outline: 3px solid var(--ui-gold, #f0c35a); }
+      .tn-pick-tile:disabled { cursor: default; }
+      .tn-pick-tile[aria-pressed='true']:disabled { opacity: 1; filter: none; color: inherit; }
+      .tn-pick-face { width: 56px; height: 64px; object-fit: contain; }
+      .tn-pick-name { font-size: 12px; }
+      .tn-pick-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+      .tn-pick-actions .ui-btn { min-height: 44px; padding: 0 20px; }
       .tn-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; }
       .tn-note { margin: 0; opacity: 0.9; text-align: center; }
       .tn-fight { padding: 12px 52px; border-radius: 12px; border: 0; background: #ff8a3d; color: #1b120a; font: 900 18px system-ui, sans-serif; letter-spacing: 0.14em; cursor: pointer; }

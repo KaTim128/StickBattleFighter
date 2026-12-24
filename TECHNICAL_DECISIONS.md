@@ -2907,7 +2907,13 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
-## TD-398: Knockdown cuts, prop depth, unique ranks and the admin display name (24/12/2026) — ACCEPTED
+## TD-399: Tournaments are fixed at 16; the admin ticks the line-up (24/12/2026) — ACCEPTED
+
+- **Decision (owner):** the size choice is removed for everyone (`TOURNAMENT_SIZE`). For the admin name, Fight opens `entrant-picker.ts`; the player's fighter is locked in, exactly 16 must be ticked (or the whole roster if smaller), "Fill randomly" completes the field, and the last line-up is kept on the device.
+- **Not changed:** `createTournament` still accepts any size (tests use 4 and 8); a tournament already under way resumes as it was.
+- **Tests:** the browser flows that chose 4 fighters now load a seeded 4-fighter draw.
+
+ Knockdown cuts, prop depth, unique ranks and the admin display name (24/12/2026) — ACCEPTED
 
 - **Rawa (owner):** every Rawa ability is `endsOnKnockdown`; `AbilityWorld.cutShort` drops the cut ability's projectiles, forming prisons and pulls. The ultimate loses `survivesKnockdown` (SUP-46).
 - **Depth (owner):** `depthAgainstProps` compares each figure with the live footprint of every solid piece near it in the same screen column, replacing the rule for wide fixed furniture only. Draw order only; no collision or damage change.

@@ -33,12 +33,10 @@ export interface MenuChoice {
   readonly difficulty: string;
   /** Game mode (owner, 13/11/2026): practice against one opponent, or a knockout tournament. */
   readonly mode: 'practice' | 'tournament';
-  /** Tournament size (fighters). */
-  readonly size: number;
 }
 
-/** Tournament sizes offered (the bracket supports more; owner: up to 16 for now). */
-export const TOURNAMENT_SIZES = [4, 8, 16] as const;
+/** Every tournament started from the menus has this many fighters (owner, 24/12/2026). */
+export const TOURNAMENT_SIZE = 16;
 
 /** An opponent the menu offers: the training dummy or a playable fighter run by the AI. */
 export interface MenuOpponent {
@@ -54,10 +52,8 @@ export class MainMenu {
     opponent: string;
     difficulty: string;
     mode: 'practice' | 'tournament';
-    size: number;
   };
   private readonly opponentBlock: HTMLElement[] = [];
-  private readonly sizeBlock: HTMLElement[] = [];
   private resumeButton: HTMLButtonElement | null = null;
   /** Show a fighter's (possibly edited) name on its card. */
   setFighterName(id: string, name: string): void {
@@ -162,24 +158,7 @@ export class MainMenu {
       });
       modeRow.appendChild(b);
     }
-    const sizeLabel = document.createElement('h2');
-    sizeLabel.textContent = 'Tournament size';
-    const sizeRow = document.createElement('div');
-    sizeRow.className = 'mm-arenas mm-opponents';
-    for (const n of TOURNAMENT_SIZES) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'mm-arena';
-      b.dataset.size = String(n);
-      b.textContent = `${n} fighters`;
-      b.addEventListener('click', () => {
-        this.choice.size = n;
-        this.refresh();
-      });
-      sizeRow.appendChild(b);
-    }
     this.opponentBlock.push(opponentLabel, opponentRow);
-    this.sizeBlock.push(sizeLabel, sizeRow);
     const difficultyLabel = document.createElement('h2');
     difficultyLabel.textContent = 'Opponent difficulty';
     const difficultyRow = document.createElement('div');
@@ -214,18 +193,7 @@ export class MainMenu {
     left.append(fighterLabel, fighterRow);
     const right = document.createElement('div');
     right.className = 'mm-col mm-col-right';
-    right.append(
-      arenaLabel,
-      arenaRow,
-      modeLabel,
-      modeRow,
-      opponentLabel,
-      opponentRow,
-      sizeLabel,
-      sizeRow,
-      difficultyLabel,
-      difficultyRow,
-    );
+    right.append(arenaLabel, arenaRow, modeLabel, modeRow, opponentLabel, opponentRow, difficultyLabel, difficultyRow);
     const bottom = document.createElement('div');
     bottom.className = 'mm-bottom';
     bottom.append(play);
@@ -370,11 +338,8 @@ export class MainMenu {
       c.classList.toggle('selected', c.dataset.difficulty === this.choice.difficulty);
     for (const c of this.root.querySelectorAll<HTMLElement>('[data-mode]'))
       c.classList.toggle('selected', c.dataset.mode === this.choice.mode);
-    for (const c of this.root.querySelectorAll<HTMLElement>('[data-size]'))
-      c.classList.toggle('selected', c.dataset.size === String(this.choice.size));
     // A tournament draws its own opponents; practice picks one.
     for (const e of this.opponentBlock) e.hidden = this.choice.mode === 'tournament';
-    for (const e of this.sizeBlock) e.hidden = this.choice.mode !== 'tournament';
   }
 }
 
