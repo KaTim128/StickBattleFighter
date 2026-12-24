@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 24/12/2026 | Riftwalker: Infinite Drop takes every opponent between the portals, including late arrivals. Protocol 120 | `rift-world.ts`, `rift-view.ts`, `riftwalker.ts` | Owner | `riftwalker.test.ts` |
 | 24/12/2026 | Tribal Spear Warriors: the poke nudge no longer compounds into a launch; clearer admin names and links between the two settings pages (TD-396) | `fight-arena-scene.ts`, `fighter-settings.ts`, `ability-settings.ts` | Owner report: knock-back with "knockback 0" | `tribal-warriors.test.ts`, `spear-knockback.test.ts` |
 | 24/12/2026 | All fighters: while an enemy's attacking ultimate is under way, a fallen fighter stays down (at most 8 s), so it cannot be dodged (TD-395) | `combatant.ts`, `scene-abilities.ts`, `fight-arena-scene.ts` |
 | 24/12/2026 | Goliath: Hit Me If You Dare's payback is now 10 extra damage per blow for every hit taken (was all health lost, spread over his punch); owner request | `goliath.ts`, `ability-def.ts`, `fight-arena-scene.ts` |

@@ -86,7 +86,7 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
     const spot = { x: t.foe.x, y: t.foe.y };
     t.cast('ult');
     for (let i = 0; i < 400; i++) {
-      if (i < 90 && !drop(t)?.target) t.move(t.foe, spot.x, spot.y);
+      if (i < 90 && !drop(t)?.targets.length) t.move(t.foe, spot.x, spot.y);
       t.run(STEP);
       const r = drop(t);
       if (r?.phase === 'fall' && began === 0) began = i * STEP;
@@ -94,7 +94,7 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
         loops.push(r.loops);
         times.push(i * STEP);
       }
-      if (r?.target) heights.push(t.foe.abilityLift);
+      if (r?.targets.length) heights.push(t.foe.abilityLift);
       if (r?.phase === 'close' && loops.length > 0 && Number.isNaN(landedAt)) landedAt = t.foe.abilityLift;
       if (t.foe.combatant.hp < hp) hurt.push(hp - t.foe.combatant.hp);
       hp = t.foe.combatant.hp;
@@ -272,9 +272,102 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
     t.cast('ult');
     t.run(2);
     const snap = t.scene.onlineSnapshot(1, [0, 0]);
-    expect(snap.rift?.[0]).toMatchObject({ kind: 'drop', casterId: '0', target: '1' });
+    expect(snap.rift?.[0]).toMatchObject({ kind: 'drop', casterId: '0', targets: ['1'] });
     const back = renameRifts(JSON.parse(JSON.stringify(snap.rift)), (n) => [t.me.name, t.foe.name][Number(n)]!);
-    expect(back[0]).toMatchObject({ casterId: t.me.name, target: t.foe.name });
+    expect(back[0]).toMatchObject({ casterId: t.me.name, targets: [t.foe.name] });
+  });
+});
+
+/** Owner, 24/12/2026: whoever is between the portals falls through the loop, however many opponents there are. */
+describe('Infinite Drop against more than one opponent', () => {
+  beforeAll(async () => {
+    await initPhysics();
+  });
+
+  /** A 2 vs 2 with both foes (and his ally) held where they are put, so only the portals decide who is taken. */
+  async function twoFoes(lateAtStep = 0) {
+    const intents = new PlayerIntents();
+    const scene = new FightArenaScene(
+      { ...TRAINING_YARD, playerStart: { x: 9, y: 13 }, dummyStart: { x: 14, y: 13 } },
+      new Container(),
+      intents,
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'riftwalker',
+        opponent: 'training-dummy',
+        match: { spectate: false },
+        squad: { ally: 'training-dummy', foe: 'training-dummy' },
+      },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    const run = () => {
+      scenes.update(STEP);
+      scenes.render(1, STEP);
+    };
+    scene.startIntro();
+    for (let i = 0; i < 600; i++) run();
+    const me = scene.playerFighter;
+    const all = [scene.dummyFighter, ...scene.squad];
+    const foes = all.filter((f) => f.team !== me.team);
+    const ally = all.find((f) => f.team === me.team)!;
+    const put = (f: typeof me, x: number, y: number) => {
+      f.body?.setTranslation({ x, y }, true);
+      Object.assign(f.curr, { x, y });
+      Object.assign(f.prev, { x, y });
+    };
+    const drop = () => scene.abilities!.world.rift.list.find((r): r is DropRift => r.kind === 'drop');
+    for (const f of [me, ...all]) f.combatant.reset();
+    put(me, 9, 13);
+    me.caster!.fillMeter();
+    intents.pressAbility('ult');
+    const most = new Set<string>();
+    /** Loops already fallen when each was taken, and their HP then: the computer fighters' own punches before and after are not the portals'. */
+    const taken = new Map<string, { loops: number; hp: number }>();
+    const fell = new Map<string, number>();
+    for (let i = 0; i < 700; i++) {
+      if (!drop()?.targets.length) {
+        put(foes[0]!, 14, 13);
+        put(ally, 14.2, 13);
+        put(foes[1]!, i < lateAtStep ? 14 : 14.4, i < lateAtStep ? 17 : 13);
+      } else if (i === lateAtStep) put(foes[1]!, drop()!.x, drop()!.y);
+      else if (i < lateAtStep) put(foes[1]!, 14, 17);
+      const was = new Map(foes.map((f) => [f.name, f.combatant.hp]));
+      const falling = drop()?.targets ?? [];
+      run();
+      for (const id of drop()?.targets ?? []) {
+        most.add(id);
+        if (!taken.has(id)) taken.set(id, { loops: drop()!.loops, hp: was.get(id)! });
+      }
+      for (const id of falling)
+        if (!drop()?.targets.includes(id))
+          fell.set(id, taken.get(id)!.hp - foes.find((f) => f.name === id)!.combatant.hp);
+    }
+    return { most, foes, taken, fell, list: scene.abilities!.world.rift.list, scenes };
+  }
+
+  it('takes both opponents standing on the portal, loops and slams each, and leaves his ally', async () => {
+    const t = await twoFoes();
+    expect([...t.most].sort()).toEqual(t.foes.map((f) => f.name).sort());
+    // Eight loops and the floor, each: his ally stood on the same portal and was never taken.
+    for (const f of t.foes) expect(t.fell.get(f.name)).toBeGreaterThan(200);
+    expect(t.list.filter((r) => r.kind === 'drop')).toEqual([]);
+    for (const f of t.foes) expect(f.abilityLift).toBe(0);
+    t.scenes.clear();
+  });
+
+  it('takes someone who steps between the portals while the loop is running, for the loops that are left', async () => {
+    const t = await twoFoes(180);
+    expect(t.most.size).toBe(2);
+    const [first, late] = t.foes.map((f) => f.name) as [string, string];
+    expect(t.taken.get(first)!.loops).toBe(0);
+    expect(t.taken.get(late)!.loops).toBeGreaterThan(0);
+    expect(t.taken.get(late)!.loops).toBeLessThan(8);
+    expect(t.fell.get(late)!).toBeGreaterThan(0);
+    expect(t.fell.get(late)!).toBeLessThan(t.fell.get(first)!);
+    for (const f of t.foes) expect(f.abilityLift).toBe(0);
+    t.scenes.clear();
   });
 });
 

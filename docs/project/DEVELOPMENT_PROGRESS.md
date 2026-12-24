@@ -13,6 +13,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: Infinite Drop takes every opponent
+
+- Owner: whoever is between the portals falls, however many. All opponents on the floor portal are caught, late arrivals join for the remaining loops and the slam; allies and dodgers are not taken. Protocol 120.
+- Files: `rift-world.ts` (`targets`), `rift-view.ts`, ability text. Tests: two new 2 vs 2 cases in `riftwalker.test.ts`. Not checked by eye in a browser.
+
 ## Batch 24/12/2026: Local Saves Only (TD-397)
 
 - Review Changes (game config and lore) has tick boxes and "Move to Local Saves Only"; the held list has search, category buttons and "Restore to Review Changes". Held changes stay on the device and in its game, and are left out of publishing.

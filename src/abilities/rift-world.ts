@@ -16,7 +16,7 @@ interface Base {
   t: number;
 }
 
-/** A pair of portals, floor and overhead, at one spot: it warns, takes whoever is standing on it, loops them through ever faster and slams them down. */
+/** A pair of portals, floor and overhead, at one spot: it warns, takes every enemy standing on it (and any who step in while it runs), loops them through ever faster and slams them down. */
 export interface DropRift extends Base {
   readonly kind: 'drop';
   readonly x: number;
@@ -28,10 +28,11 @@ export interface DropRift extends Base {
   readonly firstLoopsPerS: number;
   readonly lastLoopsPerS: number;
   phase: 'open' | 'sink' | 'fall' | 'slam' | 'close';
-  target: string | null;
+  /** Everyone falling, in the order they were taken. */
+  targets: string[];
   /** Completed trips through the pair. */
   loops: number;
-  /** The falling body's height off the floor (negative: part way into the floor portal). */
+  /** The falling bodies' height off the floor (negative: part way into the floor portal). */
   z: number;
 }
 
@@ -144,7 +145,7 @@ export type Rift = JabRift | ArriveRift | DropRift | EmergeRift | HomeRift | Rev
 export function renameRifts(list: readonly Rift[], rename: (id: string) => string): Rift[] {
   return list.map((r) => {
     const casterId = rename(r.casterId);
-    if (r.kind === 'drop') return { ...r, casterId, target: r.target === null ? null : rename(r.target) };
+    if (r.kind === 'drop') return { ...r, casterId, targets: r.targets.map(rename) };
     if (r.kind === 'reverse') return { ...r, casterId, targetId: rename(r.targetId) };
     if (r.kind === 'kick') return { ...r, casterId, target: rename(r.target) };
     if (r.kind === 'emerge') return { ...r, casterId, launched: r.launched.map(rename) };
@@ -390,7 +391,7 @@ export class RiftWorld {
         firstLoopsPerS: d.firstLoopsPerS,
         lastLoopsPerS: d.lastLoopsPerS,
         phase: 'open',
-        target: null,
+        targets: [],
         loops: 0,
         z: 0,
       });
@@ -522,7 +523,7 @@ export class RiftWorld {
       // An online screen only runs the clocks between the server's words.
       if (this.remote) {
         if (r.kind === 'home' || r.kind === 'mirror') r.leftS = Math.max(0, r.leftS - dtS);
-        if (r.kind === 'drop' && r.target) r.z = dropHeight(r);
+        if (r.kind === 'drop' && r.targets.length > 0) r.z = dropHeight(r);
         continue;
       }
       const def = this.defs.get(r.abilityId);
@@ -551,28 +552,34 @@ export class RiftWorld {
     }
   }
 
+  /** Every enemy standing on the floor portal who is not already falling. */
+  private onPortal(r: DropRift, radiusM: number, host: AbilityHost): AbilityTarget[] {
+    return host
+      .fighters()
+      .filter(
+        (f) =>
+          !this.friendly(f, r.casterId, host) &&
+          f.hittable &&
+          !f.dodging &&
+          !r.targets.includes(f.id) &&
+          Math.hypot(f.x - r.x, f.y - r.y) <= radiusM,
+      );
+  }
+
   private stepDrop(r: DropRift, def: AbilityDef, host: AbilityHost): void {
     const d = def.delivery;
     if (d.type !== 'riftDrop') return;
     if (r.phase === 'open') {
       if (r.t < d.openS) return;
-      // Only someone still standing on the floor portal falls in: walking or dodging off it in time is the way out.
-      const caught = host
-        .fighters()
-        .find(
-          (f) =>
-            !this.friendly(f, r.casterId, host) &&
-            f.hittable &&
-            !f.dodging &&
-            Math.hypot(f.x - r.x, f.y - r.y) <= d.radiusM,
-        );
+      // Only those still standing on the floor portal fall in: walking or dodging off it in time is the way out.
+      const caught = this.onPortal(r, d.radiusM, host);
       r.t = 0;
-      if (!caught) {
+      if (caught.length === 0) {
         r.phase = 'close';
         return;
       }
       r.phase = 'sink';
-      r.target = caught.id;
+      r.targets = caught.map((f) => f.id);
       this.fx(host, def, 'rift-in', 'rift-warp', r, d.radiusM);
       return;
     }
@@ -580,14 +587,19 @@ export class RiftWorld {
       if (r.t >= DROP_CLOSE_S) this.end(r);
       return;
     }
-    const target = r.target ? this.fighter(host, r.target) : undefined;
-    if (!target?.hittable) {
+    r.targets = r.targets.filter((id) => this.fighter(host, id)?.hittable);
+    if (r.targets.length === 0) {
       this.end(r);
       return;
     }
-    host.hold?.(target.id, 0.2);
-    // Drawn gently to the middle of the portal as they go under, then held there.
-    const pull = { x: (r.x - target.x) * 8, y: (r.y - target.y) * 8 };
+    // While the pair is open, stepping between the portals means falling with the rest, for the loops that are left.
+    if (r.phase !== 'slam') {
+      const late = this.onPortal(r, d.radiusM, host);
+      if (late.length > 0) {
+        r.targets = [...r.targets, ...late.map((f) => f.id)];
+        this.fx(host, def, 'rift-in', 'rift-warp', r, d.radiusM);
+      }
+    }
     if (r.phase === 'sink' && r.t >= dropSinkS(r)) {
       r.t -= dropSinkS(r);
       r.phase = 'fall';
@@ -596,7 +608,8 @@ export class RiftWorld {
       const done = Math.min(r.of, Math.floor(dropLoopsAt(r, r.t) + 1e-9));
       while (r.loops < done) {
         r.loops++;
-        this.hit(host, r.casterId, target.id, def.payload, { x: 0, y: 0 }, def.look?.hitFlash, def.id, def);
+        for (const id of r.targets)
+          this.hit(host, r.casterId, id, def.payload, { x: 0, y: 0 }, def.look?.hitFlash, def.id, def);
         this.fx(host, def, 'rift-through', 'rift-warp', r, d.radiusM * (1 + (r.loops / r.of) * 0.9));
       }
       if (r.loops >= r.of) {
@@ -606,12 +619,24 @@ export class RiftWorld {
       }
     }
     r.z = dropHeight(r);
-    host.drive(target.id, pull, r.z);
+    for (const [i, id] of r.targets.entries()) {
+      const target = this.fighter(host, id);
+      if (!target) continue;
+      host.hold?.(id, 0.2);
+      // Drawn gently to the middle of the portal as they go under; several fall side by side rather than through each other.
+      const a = (i / r.targets.length) * Math.PI * 2;
+      const spread = r.targets.length > 1 ? d.radiusM * 0.5 : 0;
+      const pull = { x: (r.x + Math.cos(a) * spread - target.x) * 8, y: (r.y + Math.sin(a) * spread - target.y) * 8 };
+      host.drive(id, pull, r.z);
+    }
     if (r.phase !== 'slam' || r.t < DROP_SLAM_S) return;
-    host.drive(target.id, null, 0);
-    r.target = null;
+    const fallen = r.targets;
+    r.targets = [];
     const at = host.position(r.casterId);
-    this.hit(host, r.casterId, target.id, d.landing, norm(r.x - at.x, r.y - at.y), def.look?.hitFlash, def.id, def);
+    for (const id of fallen) {
+      host.drive(id, null, 0);
+      this.hit(host, r.casterId, id, d.landing, norm(r.x - at.x, r.y - at.y), def.look?.hitFlash, def.id, def);
+    }
     this.fx(host, def, 'rift-shockwave', 'rift-shockwave', r, 2.6);
     this.fx(host, def, def.sfx.impact, def.sfx.impact, r, 1.4);
     r.t = 0;
@@ -936,10 +961,11 @@ export class RiftWorld {
   private end(r: Rift): void {
     const h = this.host;
     if (h && !this.remote) {
-      if (r.kind === 'drop' && r.target) {
-        h.drive(r.target, null, 0);
-        h.hold?.(r.target, 0);
-      }
+      if (r.kind === 'drop')
+        for (const id of r.targets) {
+          h.drive(id, null, 0);
+          h.hold?.(id, 0);
+        }
       if (r.kind === 'kick' && r.phase === 'through') {
         h.veil?.(r.target, false);
         h.hold?.(r.target, 0);

@@ -40,7 +40,7 @@ const BELOW_FLOOR = { minX: -FAR, maxX: FAR, minY: -FAR, maxY: 0.05 };
 
 export function riftBody(world: RiftWorld, name: string, x: number, y: number): RiftBody {
   for (const r of world.list) {
-    if (r.kind === 'drop' && r.target === name && r.phase !== 'open' && r.phase !== 'close')
+    if (r.kind === 'drop' && r.targets.includes(name) && r.phase !== 'open' && r.phase !== 'close')
       // Out of the portal overhead and into the one in the floor: nothing shows above the one or below the other.
       return {
         ...WHOLE,

@@ -773,7 +773,7 @@ export interface IllusionDelivery {
 }
 
 /**
- * Infinite Drop (TD-390): a portal under the opponent and one above; whoever is still on the floor portal after `openS` sinks into it and falls out of
+ * Infinite Drop (TD-390): a portal under the opponent and one above; every enemy still on the floor portal after `openS`, or who steps in while it runs, sinks into it and falls out of
  * the upper one `loops` times, ever faster, then the floor portal shuts and they hit the ground.
  */
 export interface RiftDropDelivery {

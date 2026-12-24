@@ -157,7 +157,7 @@ const infiniteDrop: AbilityDef = {
   name: 'Infinite Drop',
   label: 'ULT',
   description:
-    'Opens a portal under the nearest opponent within {delivery.rangeM|metres} and another above. After {delivery.openS|secs} anyone still on the floor portal falls in and loops through the pair {delivery.loops} times, faster every time, for {payload.damage} damage a loop. Then he shuts the floor portal and they hit the ground for {delivery.landing.damage}. Walking or dodging off it in time escapes it; once falling there is no way out.',
+    'Opens a portal under the nearest opponent within {delivery.rangeM|metres} and another above. After {delivery.openS|secs} every opponent still on the floor portal falls in, and anyone who steps in while it runs falls with them. They loop through the pair {delivery.loops} times, faster every time, for {payload.damage} damage a loop. Then he shuts the floor portal and each hits the ground for {delivery.landing.damage}. Walking or dodging off it in time escapes it; once falling there is no way out.',
   icon: 'infinite-drop',
   slot: 'ult',
   staminaCost: 0,

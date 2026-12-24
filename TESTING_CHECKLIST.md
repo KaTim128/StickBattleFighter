@@ -1365,3 +1365,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [x] Held changes leave Review Changes and publishing, survive reload, search and filter, restore (`local-only.test.ts`, `admin-local-saves.spec.ts`).
 - [ ] Owner: one live Publish to GitHub with something held, then check it is not in the published file.
+
+## Infinite Drop against several opponents
+
+- [x] Two on the portal both loop and are slammed; a late arrival joins; the ally is left (`riftwalker.test.ts`).
+- [ ] Owner: 2 vs 2 or 4 vs 4, look at several bodies falling together.

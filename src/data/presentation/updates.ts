@@ -15,6 +15,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-infinite-drop-everyone',
+    date: '24/12/2026',
+    title: 'Riftwalker: Infinite Drop takes everyone',
+    items: [
+      'Every opponent between the portals now falls through the loop, including anyone who steps in while it runs.',
+    ],
+  },
+  {
     id: '2026-12-24-local-saves-only',
     date: '24/12/2026',
     title: 'Admin: Local Saves Only',
