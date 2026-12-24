@@ -2931,11 +2931,10 @@ export class StickmanView {
       return;
     }
     if (this.held === 'tribal-spear') {
-      // Along the line of the two hands, held near level so it never swings off the back hand's side.
+      // Along the line of the two hands, held near level so it never swings off the back hand's side. Forward is always +x here: the figure itself
+      // is mirrored by facing, so turning the angle round as well pointed the spear backwards (owner, 24/12/2026).
       const [, , back] = s.armBack;
-      const way = this.last?.facing ?? 1;
-      const lift = Math.max(-0.35, Math.min(0.35, Math.atan2(hand.y - back.y, Math.abs(hand.x - back.x) + 1e-3)));
-      const a = way > 0 ? lift : Math.PI - lift;
+      const a = Math.max(-0.35, Math.min(0.35, Math.atan2(hand.y - back.y, Math.abs(hand.x - back.x) + 1e-3)));
       const k = 1.4;
       drawSpear(g, hand.x + Math.cos(a) * 0.3 * k, hand.y + Math.sin(a) * 0.3 * k, a, k, o);
       return;

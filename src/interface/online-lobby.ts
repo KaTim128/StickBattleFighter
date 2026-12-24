@@ -1,3 +1,4 @@
+import { displayName } from '../admin/local-access';
 import { publishedArenaShown } from '../arenas/arena-visibility';
 import { OnlineClient, type OnlineFightInfo } from '../online/online-client';
 import { BOT_LEVELS, type ClientMessage, isRoomCode, ONLINE_ARENAS, type RoomView } from '../online/protocol';
@@ -254,7 +255,7 @@ export class OnlineLobby {
   }
 
   private name(): string {
-    return this.o.playerName() ?? 'PLAYER';
+    return displayName(this.o.playerName() ?? 'PLAYER');
   }
 
   private render(): void {

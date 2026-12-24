@@ -13,6 +13,15 @@ Persistent record of project state. Update after every meaningful piece of work 
 | Runnable game | `npm run dev`: **training yard**, where a jointed greybox stickman walks and hops freely (keyboard or touch) with a follow camera. `?scene=engine-check` opens the physics test. No combat yet. |
 | Installed dependencies | pixi.js 8.22, @dimforge/rapier2d 0.21; dev: TypeScript 7.0.2, Vite 8.3.7, vite-plugin-wasm 3.6, Vitest 5.1, Playwright 1.63.0, Biome 2.6 |
 
+## Batch 24/12/2026: Rawa knockdown cut, depth, spears, ranks, Admin name (TD-398)
+
+- Changed: see TD-398. Spear: removed a double mirroring in `stickman-view.ts`. Protocol 121.
+- Tests: `furniture-depth.test.ts` (new), `admin-name.test.ts` (new), Rawa cases in `knockdown-interrupts-ability.test.ts`, rank case in `tournament-rivalry.test.ts`. Two tests of the superseded 15/12 Rawa rule were replaced.
+- Depth audit (positions around each piece, wrong before → after): Colosseum 74/270 → 1, Office 117/790 → 11.
+- Browser (Chromium, desktop): Colosseum front/behind, two spear warriors fighting, Rawa a1–a4 knocked down mid-cast, Admin on the title screen.
+- Not checked: phones, a live online match, a live tournament screen for the ranks.
+- Next: AI combat intelligence upgrade (owner brief), then the visual audit and visual overhaul phases (owner brief, section 10).
+
 ## Batch 24/12/2026: Infinite Drop takes every opponent
 
 - Owner: whoever is between the portals falls, however many. All opponents on the floor portal are caught, late arrivals join for the remaining loops and the slam; allies and dodgers are not taken. Protocol 120.

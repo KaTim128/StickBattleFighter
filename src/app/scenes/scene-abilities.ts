@@ -327,6 +327,13 @@ export class SceneAbilities implements AbilityHost {
         this.world.cancel(f.name, this);
       }
     }
+    // What such an ability has already let go of (a sabit still in the air, the haul after it) is cut off too, for as long as they are down.
+    if (f.combatant.state === 'knockdown' && !f.combatant.isKo) {
+      const cut = ABILITY_SLOTS.map((slot) => caster.def(slot)).filter(
+        (def) => def.endsOnKnockdown && !def.survivesKnockdown,
+      );
+      if (cut.length > 0) this.world.cutShort(f.name, new Set(cut.map((def) => def.id)), this);
+    }
     // A stalk (Death Mark) breaks when its caster attacks: a melee blow, or any ability but the mark itself.
     const stalking = this.world.markOf(f.name)?.phase === 'stalk';
     if (stalking && (f.combo.attack !== null || (caster.cast && caster.cast.def.delivery.type !== 'mark')))

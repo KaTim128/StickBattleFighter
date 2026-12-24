@@ -1,3 +1,4 @@
+import { displayName } from '../admin/local-access';
 import type { OnlineMode } from './seats';
 import type { FightSnapshot } from './snapshot';
 /**
@@ -228,7 +229,8 @@ export type Parsed<T> =
 export function cleanName(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const name = raw.replace(/\s+/g, ' ').trim();
-  return /^[A-Za-z0-9 ]{1,10}$/.test(name) ? name : null;
+  // The server hands this name to other players, so the admin's is replaced here too (an older page may still send it).
+  return /^[A-Za-z0-9 ]{1,10}$/.test(name) ? displayName(name) : null;
 }
 
 export function isRoomCode(raw: unknown): raw is string {

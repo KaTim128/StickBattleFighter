@@ -1,3 +1,4 @@
+import { displayName } from '../admin/local-access';
 import { seededRandom } from '../combat/combatant';
 import { WATCHED_AI_DIFFICULTY } from '../data/ai/difficulty';
 import { TournamentScreen } from '../interface/tournament-screen';
@@ -75,7 +76,7 @@ export function startTournament(
     choice.size,
     {
       fighter: choice.fighter,
-      name: `${playerName ?? 'You'} (${me?.name ?? choice.fighter})`,
+      name: `${displayName(playerName ?? 'You')} (${me?.name ?? choice.fighter})`,
       spectate: choice.spectate === true,
     },
     pool,

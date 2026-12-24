@@ -132,20 +132,18 @@ describe('ranking', () => {
     matchL: 0,
     ...over,
   });
-  it('ties share a rank, newcomers start at zero and sit last', () => {
+  it('no two share a rank: equal scores are split by matches won, then tournaments played, then name', () => {
     const book = emptyBook();
     book.fighters = {
-      b: s({ wins: 1, top2: 1, matchW: 3 }),
-      a: s({ wins: 1, top2: 1, matchW: 3 }),
-      c: s({ matchL: 1 }),
+      b: s({ participations: 5, wins: 1, top2: 1, matchW: 4, matchL: 2 }),
+      a: s({ participations: 5, wins: 1, top2: 1, matchW: 3, matchL: 1 }),
+      d: s({ participations: 3, matchW: 2, matchL: 2 }),
+      e: s({ participations: 2, matchW: 2, matchL: 2 }),
+      g: s({ participations: 2, matchW: 2, matchL: 2 }),
     };
-    const rows = ranking(book, ['a', 'b', 'c', 'new']);
-    expect(rows.map((r) => [r.fighter, r.rank, r.tied])).toEqual([
-      ['a', 1, true],
-      ['b', 1, true],
-      ['c', 3, false],
-      ['new', 4, false],
-    ]);
-    expect(rows[3]!.stats.participations).toBe(0);
+    const rows = ranking(book, ['a', 'b', 'd', 'e', 'g', 'new', 'newer']);
+    expect(rows.map((r) => r.fighter)).toEqual(['b', 'a', 'e', 'g', 'd', 'new', 'newer']);
+    expect(rows.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(rows.at(-1)!.stats.participations).toBe(0);
   });
 });

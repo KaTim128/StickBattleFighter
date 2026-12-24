@@ -1,3 +1,4 @@
+import { displayName, editableName } from '../admin/local-access';
 import type { SettingsState } from '../input/settings-store';
 import { isTypingTarget } from '../input/typing';
 import type { NameCheck } from '../progression/player-name';
@@ -242,17 +243,17 @@ export class SettingsPanel {
     tab.hidden = false;
     const field = this.root.querySelector<HTMLButtonElement>('.settings-name-input')!;
     const msg = this.root.querySelector<HTMLElement>('.settings-name-message')!;
-    field.textContent = profile.name() ?? '';
+    field.textContent = displayName(profile.name() ?? '');
     // The name is typed on the in-game keypad only (owner, 02/12/2026): the field is a button, never an input, so no phone keyboard can open.
     const edit = (): void =>
       this.keypad.open({
         title: 'PLAYER NAME',
-        initial: profile.name() ?? '',
+        initial: editableName(profile.name()),
         onConfirm: (raw) => {
           const r = profile.save(raw);
-          msg.textContent = r.ok ? `Saved: ${r.name}` : r.error;
+          msg.textContent = r.ok ? `Saved: ${displayName(r.name)}` : r.error;
           msg.dataset.kind = r.ok ? 'ok' : 'error';
-          if (r.ok) field.textContent = r.name;
+          if (r.ok) field.textContent = displayName(r.name);
           return r;
         },
       });
@@ -269,7 +270,7 @@ export class SettingsPanel {
       this.refreshChange();
       this.refreshVolumes();
       const field = this.root.querySelector<HTMLElement>('.settings-name-input');
-      if (field && this.profile) field.textContent = this.profile.name() ?? '';
+      if (field && this.profile) field.textContent = displayName(this.profile.name() ?? '');
       const msg = this.root.querySelector<HTMLElement>('.settings-name-message');
       if (msg) msg.textContent = '';
     }

@@ -144,6 +144,7 @@ import { finisherFrame } from '../../finishers/finisher-fx';
 import type { PlayerIntents } from '../../input/intents';
 import type { HudFighter, HudMove, TopHudState } from '../../interface/top-hud';
 import { bossDef } from '../../modes/boss/boss';
+import type { Rect } from '../../modes/hide-seek/house-types';
 import type { CourseDef } from '../../modes/parkour/course';
 import { type ParkourEvent, ParkourRun } from '../../modes/parkour/run';
 import { DEFAULT_HORDE_TUNING, type HordeTuning } from '../../modes/survival/waves';
@@ -158,6 +159,7 @@ import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
 import { tiltedPoint } from '../../rendering/body-anchor';
 import { CAGE_MARGIN_M, CAGE_WALL_M } from '../../rendering/cage-view';
 import { DebrisView } from '../../rendering/debris-view';
+import { longPieceKey } from '../../rendering/depth-sort';
 import { wipe } from '../../rendering/graphics-wipe';
 import { BULKY_ALPHA, BULKY_SPAN_M, OcclusionFader } from '../../rendering/occlusion-fader';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
@@ -275,6 +277,10 @@ export interface DoorState {
 
 /** Parkour wall kick: how near a wall's side the feet must be, and how far below its top the body can be, metres. */
 /** The longest one ultimate keeps a fallen enemy down, seconds. */
+/** Pieces further than this from a figure's feet cannot overlap it badly, so they never move its depth, metres. */
+const DEPTH_NEAR_M = 3;
+/** Half the width of a figure measured along x − y, which is what runs left to right on screen, metres. */
+const FIGURE_HALF_ACROSS_M = 0.6;
 export const ULT_HOLD_MAX_S = 8;
 
 const WALL_KICK_REACH_M = 0.4;
@@ -2087,61 +2093,57 @@ export class FightArenaScene implements ArenaScene {
     return this.standingPropCache.filter((q) => !q.node.destroyed && q.node.visible);
   }
 
-  /** The big fixed pieces (counters, desks, shelves, sofas) whose single depth key cannot order them against a fighter beside one end. */
-  private widePropCache: { node: Container; x0: number; y0: number; x1: number; y1: number }[] | null = null;
-
   /**
-   * Depth against wide furniture (owner, 02/12/2026: a stickman standing in front of the kitchen counter was drawn behind it). A wide piece
-   * has one depth key for its whole length, so a fighter in front of its near end can sort behind its far end. A fighter clearly south
-   * (or east) of such a piece is drawn over it, and one clearly north (or west) of it behind it, whatever the keys say.
+   * Depth against furniture and every other standing object (owner, 02/12/2026 and 24/12/2026). A piece has one depth key, taken from its nearest
+   * corner, so someone standing just in front of the west end of a block (or any piece, thrown and landed ones too) sorted behind it, and the other way
+   * about. Each frame every figure is compared with the footprint of each piece near it, where that piece is now: south or east of it is in front,
+   * north or west is behind, and standing on it is over it.
    */
-  private depthAgainstWideProps(): void {
+  private depthAgainstProps(): void {
     const view = this.view;
     if (!view) return;
-    if (!this.widePropCache) {
-      this.widePropCache = [];
-      this.arena.props.forEach((p, i) => {
-        const k = PROP_KINDS[p.kind];
-        const f = footprint(p);
-        const node = view.props.get(i);
-        if (
-          !node ||
-          !k.solid ||
-          k.movable ||
-          (k as { decal?: boolean }).decal ||
-          (p.elevationM ?? 0) > 0 ||
-          (f.w < 1.2 && f.d < 1.2)
-        )
-          return;
-        this.widePropCache!.push({ node, x0: p.x - f.w / 2, y0: p.y - f.d / 2, x1: p.x + f.w / 2, y1: p.y + f.d / 2 });
-      });
+    const pieces: (Rect & { key: number })[] = [];
+    for (const prop of this.props?.props ?? []) {
+      const node = view.props.get(prop.index);
+      if (!node || node.destroyed || !node.visible || prop.broken || prop.held || prop.flight) continue;
+      if (!prop.kind.solid || prop.placement.kind === 'platform') continue;
+      if ((prop.placement.elevationM ?? 0) > 0 && !this.grounded.has(prop.index)) continue; // on a desk: it sorts with its desk
+      const { x, y } = prop.pose;
+      const { w, d } = prop.size;
+      pieces.push({ x0: x - w / 2, y0: y - d / 2, x1: x + w / 2, y1: y + d / 2, key: view.actors.keyOf(node) });
     }
     const near = 0.35;
     const images = this.imageFigures();
-    for (const f of [...this.fighters.flatMap((o) => (o.view ? [{ view: o.view, x: o.x, y: o.y }] : [])), ...images]) {
+    const figures = [
+      ...this.fighters.flatMap((f) => (f.view ? [{ view: f.view, x: f.x, y: f.y, floorM: f.hop.floorM ?? 0 }] : [])),
+      ...images.map((i) => ({ ...i, floorM: 0 })),
+    ];
+    for (const f of figures) {
       const node = f.view.root;
       const key = view.actors.keyOf(node);
-      let need = 0;
-      for (const w of this.widePropCache) {
-        if (w.node.destroyed || !w.node.visible) continue;
-        const pk = view.actors.keyOf(w.node);
-        const inFront = (f.y > w.y1 && f.x > w.x0 - near) || (f.x > w.x1 && f.y > w.y0 - near);
-        const behind = (f.y < w.y0 && f.x < w.x1 + near) || (f.x < w.x0 && f.y < w.y1 + near);
-        if (inFront && key <= pk + 0.002) need = Math.max(need, pk - key + 0.01);
-        else if (behind && key >= pk - 0.002) need = Math.min(need, pk - key - 0.01);
+      /** The lowest piece it must be drawn under, and the highest it must be drawn over. */
+      let under = Number.POSITIVE_INFINITY;
+      let over = Number.NEGATIVE_INFINITY;
+      for (const w of pieces) {
+        const gap = Math.hypot(Math.max(w.x0 - f.x, 0, f.x - w.x1), Math.max(w.y0 - f.y, 0, f.y - w.y1));
+        // Only pieces in the same upright strip of the screen (the camera's diagonal) can cover the figure or be covered by it.
+        const across = f.x - f.y;
+        if (
+          gap > DEPTH_NEAR_M ||
+          across < w.x0 - w.y1 - FIGURE_HALF_ACROSS_M ||
+          across > w.x1 - w.y0 + FIGURE_HALF_ACROSS_M
+        )
+          continue;
+        const inFront = (f.y >= w.y1 && f.x > w.x0 - near) || (f.x >= w.x1 && f.y > w.y0 - near);
+        const behind = (f.y <= w.y0 && f.x < w.x1 + near) || (f.x <= w.x0 && f.y < w.y1 + near);
+        if (inFront || (gap === 0 && f.floorM > 0)) over = Math.max(over, w.key);
+        else if (behind) under = Math.min(under, w.key);
       }
       // A figure of an illusion passing over furniture is drawn over it, not behind it.
-      if (this.illusionFigure(f.view)) {
-        for (let i = 0; i < this.arena.props.length; i++) {
-          const piece = view.props.get(i);
-          if (!piece || piece.destroyed || !piece.visible) continue;
-          const p = this.arena.props[i]!;
-          const size = footprint(p);
-          if (Math.abs(f.x - p.x) > size.w / 2 || Math.abs(f.y - p.y) > size.d / 2) continue;
-          need = Math.max(need, view.actors.keyOf(piece) - key + 0.01);
-        }
-      }
-      view.actors.setBias(node, need);
+      if (this.illusionFigure(f.view))
+        for (const w of pieces)
+          if (f.x >= w.x0 && f.x <= w.x1 && f.y >= w.y0 && f.y <= w.y1) over = Math.max(over, w.key);
+      view.actors.setBias(node, longPieceKey(key, under, over) - key);
     }
   }
 
@@ -6010,7 +6012,7 @@ export class FightArenaScene implements ArenaScene {
       undefined,
       this.standingProps(),
     );
-    this.depthAgainstWideProps();
+    this.depthAgainstProps();
     this.view.actors.update();
     // Keep both fighters visible: fade whatever stands in front of them.
     const viewers = this.fighters.flatMap((f) =>

@@ -21,6 +21,7 @@ const puff = (ringM: number, shake: number) => ({
   smokeColour: 0x4a5444,
   shake,
 });
+// Every one of his attacks is cut off by a knockdown, at any point (owner, 24/12/2026; replaces the ultimate carrying on while down).
 const BLEED_DPS = 1.5;
 
 export const RAWA_KIT: AbilityKit = {
@@ -42,6 +43,7 @@ export const RAWA_KIT: AbilityKit = {
     aimRangeM: 8,
     moveFactor: 0,
     interruptible: true,
+    endsOnKnockdown: true,
     payload: {
       damage: 26,
       knockbackMps: 0.5,
@@ -92,6 +94,7 @@ export const RAWA_KIT: AbilityKit = {
     aimRangeM: 3,
     moveFactor: 0,
     interruptible: true,
+    endsOnKnockdown: true,
     payload: {
       damage: 23,
       knockbackMps: 1,
@@ -145,6 +148,7 @@ export const RAWA_KIT: AbilityKit = {
     aimRangeM: 7,
     moveFactor: 0.1,
     interruptible: true,
+    endsOnKnockdown: true,
     payload: {
       damage: 16,
       knockbackMps: 0,
@@ -190,6 +194,7 @@ export const RAWA_KIT: AbilityKit = {
     aimRangeM: 6.5,
     moveFactor: 0.3,
     interruptible: true,
+    endsOnKnockdown: true,
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
     delivery: { type: 'legTrap', rangeM: 6.5, reactS: 0.5, holdS: 4, style: 'vines' },
     vfx: 'belit-akar',
@@ -212,6 +217,7 @@ export const RAWA_KIT: AbilityKit = {
     aimRangeM: 5,
     moveFactor: 0,
     interruptible: true,
+    endsOnKnockdown: true,
     payload: {
       damage: 23,
       knockbackMps: 1.5,
@@ -289,8 +295,8 @@ export const RAWA_KIT: AbilityKit = {
     aimRangeM: 0,
     moveFactor: 0,
     interruptible: true,
+    endsOnKnockdown: true,
     breaksOnHit: true,
-    survivesKnockdown: true, // can be started while knocked down and is not stopped by one (owner, 15/12/2026)
     payload: { damage: 160, knockbackMps: 6, heavy: true, strength: 800, impact: 'knuckle-heavy', poison: 2 },
     delivery: { type: 'nova', radiusM: 5.5, telegraphS: 1.5, roots: { speedFactor: 0.12, chipDps: 3 } },
     vfx: 'raja-paya',

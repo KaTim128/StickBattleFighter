@@ -1,3 +1,4 @@
+import { hideAdminName } from '../../admin/local-access';
 import type { TournamentState } from './tournament';
 import type { TournamentRecord } from './tournament-flow';
 
@@ -30,7 +31,7 @@ export function loadTournament(): SavedTournament | null {
   const raw = store()?.getItem(KEY);
   if (!raw) return null;
   try {
-    const saved = JSON.parse(raw) as SavedTournament;
+    const saved = JSON.parse(hideAdminName(raw)) as SavedTournament;
     return saved?.state?.version === 1 && Array.isArray(saved.state.rounds) ? saved : null;
   } catch {
     return null; // unreadable: start again
@@ -48,7 +49,7 @@ export function clearTournament(): void {
 export function tournamentHistory(): TournamentRecord[] {
   try {
     const raw = store()?.getItem(HISTORY_KEY);
-    const list = raw ? (JSON.parse(raw) as TournamentRecord[]) : [];
+    const list = raw ? (JSON.parse(hideAdminName(raw)) as TournamentRecord[]) : [];
     return Array.isArray(list) ? list : [];
   } catch {
     return [];

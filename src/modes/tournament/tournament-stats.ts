@@ -164,31 +164,47 @@ export function rankScore(s: FighterStats | undefined): number | null {
   return -(s.wins * 1e9 + s.top2 * 1e7 + s.top4 * 1e5 + s.top8 * 1e3 + (s.matchW - s.matchL));
 }
 
-/** One row of the ranking: tied fighters share a rank number (1, 2, 2, 4), then fall in alphabetical order. */
+/** One row of the ranking. No two fighters share a rank (owner, 24/12/2026). */
 export interface RankRow {
   fighter: string;
   stats: FighterStats;
   rank: number;
-  tied: boolean;
 }
 
-/** The ranking of the whole roster: everyone with a record by performance, then fighters with no record yet (all tied at the end, zero records). */
-export function ranking(book: StatsBook, roster: readonly string[] = []): RankRow[] {
+/** How deep this fighter has got in the tournament shown: the smallest field reached (1 = champion), Infinity when not in it. */
+function reachedField(state: TournamentState, fighter: string): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (const e of state.entrants) {
+    if (e.fighter !== fighter) continue;
+    if (state.champion === e.id) return 1;
+    for (const m of state.rounds.flat())
+      if (m.a === e.id || m.b === e.id) best = Math.min(best, fightersInRound(state, m.round));
+  }
+  return best;
+}
+
+/**
+ * The ranking of the whole roster: by performance, then, between equal records, more matches won, further in the tournament shown, the same results from
+ * fewer tournaments, and last by name. Fighters with no record yet come after everyone who has one.
+ */
+export function ranking(book: StatsBook, roster: readonly string[] = [], state?: TournamentState): RankRow[] {
   const names = new Set([...roster, ...Object.keys(book.fighters)]);
-  const rows = [...names].map((fighter) => ({ fighter, stats: book.fighters[fighter] ?? emptyStats() }));
-  const score = (s: FighterStats): number => rankScore(s) ?? Number.POSITIVE_INFINITY;
-  rows.sort((a, b) => score(a.stats) - score(b.stats) || a.fighter.localeCompare(b.fighter));
-  const out: RankRow[] = [];
-  rows.forEach((r, i) => {
-    const prev = out[i - 1];
-    const same = prev !== undefined && score(prev.stats) === score(r.stats);
-    out.push({ ...r, rank: same ? prev.rank : i + 1, tied: false });
-    if (same) {
-      prev.tied = true;
-      out[i]!.tied = true;
-    }
-  });
-  return out;
+  const rows = [...names].map((fighter) => ({
+    fighter,
+    stats: book.fighters[fighter] ?? emptyStats(),
+    reached: state ? reachedField(state, fighter) : Number.POSITIVE_INFINITY,
+  }));
+  const score = (s: FighterStats): number => rankScore(s) ?? Number.MAX_VALUE;
+  rows.sort(
+    (a, b) =>
+      score(a.stats) - score(b.stats) ||
+      b.stats.matchW - a.stats.matchW ||
+      a.reached - b.reached ||
+      0 ||
+      a.stats.participations - b.stats.participations ||
+      a.fighter.localeCompare(b.fighter),
+  );
+  return rows.map(({ fighter, stats }, i) => ({ fighter, stats, rank: i + 1 }));
 }
 
 /** The pairs to repeat in the first round of a tournament with this many places in its bracket. */

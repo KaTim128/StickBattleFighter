@@ -1370,3 +1370,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [x] Two on the portal both loop and are slammed; a late arrival joins; the ally is left (`riftwalker.test.ts`).
 - [ ] Owner: 2 vs 2 or 4 vs 4, look at several bodies falling together.
+
+## Rawa knockdown, furniture depth, spears, ranks and the Admin name (TD-398)
+
+- [x] A knockdown cancels each Rawa attack; no later damage or movement (`knockdown-interrupts-ability.test.ts`).
+- [x] In front of and behind loose and fixed Colosseum pieces (`furniture-depth.test.ts`, screenshots).
+- [x] Spears point forward in both directions while fighting (screenshots).
+- [x] No two participants share a rank; the admin username is shown and sent as Admin (unit tests).
+- [ ] Owner: walk around furniture on a phone; look at the participants board after a tournament.

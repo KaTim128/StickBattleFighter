@@ -32,14 +32,14 @@ export function tournamentBoard(o: BoardOptions): HTMLElement {
   const columns = ['Rank', '', 'Fighter', 'Tournaments', 'Titles', 'Wins', 'Losses', 'Top 2', 'Top 4', 'Top 8'];
   for (const h of o.state ? [...columns, 'Now'] : columns) head.appendChild(el('th', '', h));
   table.appendChild(head);
-  for (const row of ranking(o.book, o.roster)) {
+  for (const row of ranking(o.book, o.roster, o.state)) {
     const tr = el('tr', 'tn-board-row');
     tr.dataset.fighter = row.fighter;
     const face = el('td', 'tn-board-face');
     face.appendChild(o.face(row.fighter));
     const s = row.stats;
     tr.append(
-      el('td', 'tn-board-rank', `${row.rank}${row.tied ? '=' : ''}`),
+      el('td', 'tn-board-rank', String(row.rank)),
       face,
       el('td', 'tn-board-name', o.name(row.fighter)),
       ...[s.participations, s.wins, s.matchW, s.matchL, s.top2, s.top4, s.top8].map((n) => el('td', '', String(n))),

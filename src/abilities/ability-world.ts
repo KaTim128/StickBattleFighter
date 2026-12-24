@@ -2517,6 +2517,28 @@ export class AbilityWorld {
     }
   }
 
+  /**
+   * A knockdown cuts off a fighter's `endsOnKnockdown` attacks, however far along (owner, 24/12/2026: Rawa): the weapon still in the air on its chain,
+   * the leap after it, the haul and the knee, a ring still warming up and vines still forming. What has already landed stays.
+   */
+  cutShort(casterId: string, ids: ReadonlySet<string>, host: AbilityHost): void {
+    const cut = (def: AbilityDef) => ids.has(def.id);
+    for (let i = this.projectiles.length - 1; i >= 0; i--)
+      if (this.projectiles[i]!.casterId === casterId && cut(this.projectiles[i]!.def)) this.projectiles.splice(i, 1);
+    for (let i = this.prisons.length - 1; i >= 0; i--) {
+      const p = this.prisons[i]!;
+      if (p.casterId === casterId && p.phase === 'form' && cut(p.def)) this.prisons.splice(i, 1);
+    }
+    for (let i = this.actions.length - 1; i >= 0; i--) {
+      const a = this.actions[i]!;
+      if (a.kind !== 'pull' || a.casterId !== casterId || !a.abilityId || !ids.has(a.abilityId)) continue;
+      this.actions.splice(i, 1);
+      host.drive(a.targetId, null, 0); // let go: the chain goes slack
+      host.drive(casterId, null, 0);
+    }
+    this.cancel(casterId, host, (def) => !cut(def));
+  }
+
   /** The caster was interrupted or KO'd: stop its dash, leap or beam and any ring still warming up. */
   cancel(casterId: string, host: AbilityHost, spare?: (def: AbilityDef) => boolean): void {
     // Being hit or knocked out breaks a stalk (a mark already charged survives a flinch).

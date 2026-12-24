@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-24-rawa-depth-spears-ranks',
+    date: '24/12/2026',
+    title: 'Knockdowns stop Rawa, furniture depth, spears and ranks',
+    items: [
+      'Knocking Rawa down now cancels the attack he is in the middle of, and his ultimate can no longer be started from the floor.',
+      'Stickmen are drawn in front of or behind furniture by where they stand, loose pieces included.',
+      'Tribal Spear Warriors always point their spears the way they face.',
+      'Tournament participants no longer share a rank.',
+      'An administrator’s account is shown as Admin.',
+    ],
+  },
+  {
     id: '2026-12-24-infinite-drop-everyone',
     date: '24/12/2026',
     title: 'Riftwalker: Infinite Drop takes everyone',

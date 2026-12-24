@@ -14,3 +14,21 @@ export const ADMIN_NAME = 'addmen1280';
 export function isAdminName(name: string | null): boolean {
   return name === ADMIN_NAME;
 }
+
+/** What an admin is called everywhere a name is shown or sent to other players. */
+export const ADMIN_DISPLAY_NAME = 'Admin';
+
+/** The name to show for this player (owner, 24/12/2026: the admin's own username is never shown). Everyone else keeps theirs. */
+export function displayName(name: string): string {
+  return isAdminName(name) ? ADMIN_DISPLAY_NAME : name;
+}
+
+/** Saved text that may still carry the admin username (tournament draws and results written before 24/12/2026). */
+export function hideAdminName(text: string): string {
+  return text.replaceAll(ADMIN_NAME, ADMIN_DISPLAY_NAME);
+}
+
+/** What a name field starts with: empty for the admin, whose username is typed again rather than shown. */
+export function editableName(name: string | null): string {
+  return name === null || isAdminName(name) ? '' : name;
+}

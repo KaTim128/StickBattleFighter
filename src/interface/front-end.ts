@@ -11,6 +11,7 @@ import tournamentCard from '../../assets/ui/mode-tournament.webp?url';
 import tutorialCard from '../../assets/ui/mode-tutorial.webp?url';
 import titleArt from '../../assets/ui/title-menu.webp?url';
 import type { NormalSlot } from '../abilities/loadout';
+import { displayName, editableName } from '../admin/local-access';
 import { shownArenas } from '../arenas/arena-visibility';
 import { images, pictureFor, registerBuiltIn } from '../assets/image-store';
 import { displayedRating, RATING_KEYS, RATING_LABELS, ratingBarPercent } from '../characters/ratings';
@@ -565,7 +566,7 @@ export class FrontEnd {
     const name = this.o.playerName();
     if (name) {
       const who = el('div', 'fe-player');
-      who.append(el('span', 'fe-player-label', 'PLAYER'), el('strong', '', name));
+      who.append(el('span', 'fe-player-label', 'PLAYER'), el('strong', '', displayName(name)));
       this.makeNameEditable(who);
       sec.append(who);
     }
@@ -658,7 +659,7 @@ export class FrontEnd {
     const open = (): void =>
       this.keypad.open({
         title: 'PLAYER NAME',
-        initial: this.o.playerName() ?? '',
+        initial: editableName(this.o.playerName()),
         onConfirm: (raw) => {
           const r = this.o.saveName(raw);
           if (r.ok) this.refresh();
@@ -682,7 +683,7 @@ export class FrontEnd {
     const input = el('button', 'fe-name-input');
     input.type = 'button';
     input.setAttribute('aria-label', 'Player name: tap to type');
-    let typed = this.o.playerName() ?? '';
+    let typed = editableName(this.o.playerName());
     const count = el('div', 'fe-name-count');
     const error = el('div', 'fe-name-error');
     error.setAttribute('role', 'alert');
@@ -1294,7 +1295,7 @@ export class FrontEnd {
       ),
     );
     const who = el('div', 'fe-who');
-    who.append(el('span', 'fe-player-label', 'PLAYER'), el('strong', '', this.o.playerName() ?? 'Player'));
+    who.append(el('span', 'fe-player-label', 'PLAYER'), el('strong', '', displayName(this.o.playerName() ?? 'Player')));
     this.makeNameEditable(who);
     // Keybinds for the fighter being looked at: in the header, tinted with that fighter's colour.
     const keys = button('fe-keys fe-keys-head', '', () => this.o.openFighterControls(this.choice.fighter));

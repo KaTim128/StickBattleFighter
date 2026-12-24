@@ -6,7 +6,7 @@ import { applyLoadout, loadoutAfterSwap } from '../abilities/loadout';
 import { LoadoutStore } from '../abilities/loadout-store';
 import { AdminConsole, creatorReturnTarget, type LoreCatalogueEntry } from '../admin/admin-console';
 import { categoryMap } from '../admin/config-pages';
-import { isAdminName } from '../admin/local-access';
+import { displayName, isAdminName } from '../admin/local-access';
 import { registerCustomShapes } from '../animation/ability-poses';
 import { HOUSE_FIGHT } from '../arenas/house-fight';
 import { startImages } from '../assets/apply-images';
@@ -1147,7 +1147,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         const hud = scene.topHud;
         topHud.update(
           playerName && !scene.match?.spectate
-            ? { ...hud, left: { ...hud.left, name: `${playerName} · ${hud.left.name}` } }
+            ? { ...hud, left: { ...hud.left, name: `${displayName(playerName)} · ${hud.left.name}` } }
             : hud,
         );
         if (scene.matchResult && !battleOver) {

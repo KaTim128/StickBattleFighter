@@ -2907,6 +2907,15 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
+## TD-398: Knockdown cuts, prop depth, unique ranks and the admin display name (24/12/2026) — ACCEPTED
+
+- **Rawa (owner):** every Rawa ability is `endsOnKnockdown`; `AbilityWorld.cutShort` drops the cut ability's projectiles, forming prisons and pulls. The ultimate loses `survivesKnockdown` (SUP-46).
+- **Depth (owner):** `depthAgainstProps` compares each figure with the live footprint of every solid piece near it in the same screen column, replacing the rule for wide fixed furniture only. Draw order only; no collision or damage change.
+- **Ranks (owner):** equal scores are split by match wins, then how far the current tournament was reached, then fewer participations, then name.
+- **Admin name (owner):** `displayName` shows and sends "Admin"; the server applies it too, and saved tournaments are rewritten on load. The admin name check is still a screen switch, not security (TD-065): the username is in the public code. A player who types "Admin" is shown the same.
+- **Alternatives:** a depth sort over all pieces and figures together (rejected: larger change to the shared layer for the few remaining cases).
+- **Limits:** a few spots among tightly packed pieces (office cubicle corners, one fallen column) can still sort wrongly.
+
 ## TD-397: Local Saves Only is a mark on local changes, not a second store (24/12/2026) — ACCEPTED
 
 - Context: owner: keep chosen changes on the device, out of publishing, restorable.
