@@ -231,7 +231,7 @@ export const RESON_KIT: AbilityKit = {
       finish: { damage: 150, knockbackMps: 11, heavy: true, strength: 1200, impact: 'knuckle-heavy', sonic: true },
     },
     vfx: 'shatterwave',
-    sfx: { cast: 'sonic-charge', release: 'shatter-start', impact: 'screech-hit' },
+    sfx: { cast: 'sonic-charge', release: 'shatter-start', impact: 'shatterwave-hit' },
     look: {
       palette: SONIC,
       impact: { flashM: 1.2, sparks: 16, motes: 12, ringM: 1.6, smoke: 0, groundFire: false, shake: 0.25, rings: 2 },

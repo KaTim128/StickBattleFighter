@@ -1159,6 +1159,11 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     tone('sine', 900, 150, 0.6, 0.3, 0.08),
     noise('bandpass', 4200, 1200, 0.4, 0.4, 1.2, 0.05),
   ],
+  'shatterwave-hit': [
+    tone('sine', 110, 34, 0.5, 0.7),
+    noise('lowpass', 1800, 220, 0.3, 0.6, 0.8),
+    tone('triangle', 620, 580, 0.6, 0.2, 0.04),
+  ],
   // Chronos's time: ticks, soft glassy chimes, reversed swells and delayed echoes.
   'hit-chronos-fist': [
     tone('sine', 140, 55, 0.35, 0.6),
