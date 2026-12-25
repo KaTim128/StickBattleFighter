@@ -103,7 +103,7 @@ import { needsTapToPlay, showTapToPlay } from '../interface/tap-to-play';
 import { TeamHud } from '../interface/team-hud';
 import { TeamRoster } from '../interface/team-roster';
 import { TimeStopVeil } from '../interface/time-stop-veil';
-import { type HudPlayer, TopHud, UltimateShowcase } from '../interface/top-hud';
+import { TopHud, UltimateShowcase } from '../interface/top-hud';
 import { TutorialOverlay } from '../interface/tutorial-overlay';
 import { inTheDark, VisionVeil, viewAfflictions } from '../interface/vision-veil';
 import { LoreStore } from '../lore/lore-store';
@@ -578,20 +578,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     onlineInfo && !onlineInfo.botSeats?.includes(remoteSeats(onlineInfo.seat, onlineSeats)[i] ?? -1)
       ? onlineRemotes?.[i]
       : undefined;
-  // 4 vs 4 online: the fight seats whose player has left the room for good; their bars go from the top of the screen.
-  const goneSeats = new Set<number>();
-  /** The real players' bars as this page shows them: by player name when there are several, without those who left. */
-  const realPlayers = (players: readonly HudPlayer[] | null | undefined): readonly HudPlayer[] | null => {
-    if (!players) return null;
-    const seatOf = (place: number): number =>
-      onlineInfo ? (place === 0 ? onlineInfo.seat : remoteSeats(onlineInfo.seat, onlineSeats)[place - 1]!) : place;
-    const here = players.filter((p) => p.place === 0 || !goneSeats.has(seatOf(p.place)));
-    if (here.length === 1) {
-      const own = playerName ? `${displayName(playerName)} · ` : '';
-      return here.map((p) => ({ ...p, name: own + p.name }));
-    }
-    return here.map((p) => ({ ...p, name: onlineInfo?.names?.[seatOf(p.place)] || p.name }));
-  };
   const optionalTextures = params.has('missingAssetTest') ? ['assets/does-not-exist.png'] : [];
   const scene: ArenaScene =
     sceneName === 'engine-check'
@@ -759,12 +745,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     const client = new OnlineClient({
       chat: (line) => chat.addLine(line),
       chatlog: (lines) => chat.setLog(lines),
-      room: (v) => {
-        if (onlineInfo.mode === '4v4' && v.phase === 'fight') {
-          goneSeats.clear();
-          for (let seat = 0; seat < onlineSeats; seat++)
-            if (!v.members.some((m) => m.id === `p${seat + 1}`)) goneSeats.add(seat);
-        }
+      room: () => {
         attempts = 0;
         lastSnapMs = performance.now();
         if (!note.classList.contains('final')) note.classList.remove('show');
@@ -848,7 +829,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const clashHud = new ClashHud(document.body);
   const topHud = new TopHud(document.body);
   const portraitById = new Map<string, string>();
-  topHud.setPortraitSource((id) => portraitById.get(id));
   const teamRoster = new TeamRoster(document.body, (id) => portraitById.get(id));
   // Zombie Survival and Parkour: their own pill, objective and banners over the shared fight HUD.
   const runHud = survivalRun || parkourCourse ? new RunHud(document.body) : null;
@@ -1209,9 +1189,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         teamRoster.update(scene.teamRoster);
         const hud = scene.topHud;
         topHud.update(
-          playerName && !scene.match?.spectate && !hud.leftMate // four names share the row in a team fight: the fighter's alone fits
+          playerName && !scene.match?.spectate && (!hud.leftMate || hud.crowd) // four names share the row in a 2 vs 2: the fighter's alone fits
             ? { ...hud, left: { ...hud.left, name: `${displayName(playerName)} · ${hud.left.name}` } }
-            : { ...hud, players: realPlayers(hud.players) },
+            : hud,
         );
         if (scene.matchResult && !battleOver) {
           // The battle is over: its music fades out and the menu music slowly returns.

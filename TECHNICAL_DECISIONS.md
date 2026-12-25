@@ -3362,8 +3362,8 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 
 **Trade-offs:** changing abilities during a fight empties the ultimate's charge and clears cooldowns, as changing character does. The five combat actions stay as they are (INV-9): the fifth ability is the reserve.
 
-## TD-439: 4 against 4 shows the real players' health bars (25/12/2026) — ACCEPTED
+## TD-439: 4 against 4 has your own bar at the top and nobody else's (25/12/2026) — ACCEPTED
 
-**Context (owner, 25/12/2026):** while fighting in 4 against 4, the top of the screen should show only human players; spectating keeps its bars.
+**Context (owner, 25/12/2026):** the top of the screen was crowded in 4 against 4. The first wish was a bar for every human player; the owner then settled on your own bar only, and none when spectating.
 
-**Decision:** `topHud.players` lists you and every fighter with a human's controls, by place in the fight. It is empty (null) for a spectator and from the moment your own fighter is out, because you are watching from then on; the four spectator bars then come back. Bars have one width, with the clock in the same row and your side first; a blue or red edge under the portrait tells the team. With several players the bars carry the players' names. A knocked-out player's bar stays, dimmed; a player who leaves the room loses theirs. More than four players are shown too, without portraits. The strips at the sides still list all eight fighters.
+**Decision:** `topHud.crowd` is `own` for a player and `none` for a spectator. The clock stays in the middle, and the strips at the sides show all eight fighters, friends and bots alike. Your bar stays, empty, once you are knocked out.

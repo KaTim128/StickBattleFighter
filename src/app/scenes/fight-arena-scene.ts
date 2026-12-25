@@ -1913,13 +1913,8 @@ export class FightArenaScene implements ArenaScene {
       lastAction: this.lastActionName,
       leftMate: mate('player'),
       rightMate: mate('opponent'),
-      // 4 vs 4: while you fight, only the real players; once you are out you watch the rest, with the spectator's bars.
-      players:
-        this.squad.length === 6 && !this.match?.spectate && !this.playerFighter.combatant.isKo
-          ? this.seatFighters().flatMap((f, place) =>
-              place === 0 || this.humanOf(f) ? [{ ...side(f), id: f.def.id, place, team: f.team }] : [],
-            )
-          : null,
+      // 4 vs 4: your own bar while you play, none for a spectator; the strips at the sides show all eight.
+      ...(this.squad.length === 6 ? { crowd: this.match?.spectate ? ('none' as const) : ('own' as const) } : {}),
     };
   }
 

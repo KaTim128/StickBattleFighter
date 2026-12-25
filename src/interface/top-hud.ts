@@ -45,15 +45,6 @@ export interface HudMove {
   readonly bright: string;
 }
 
-/** A real player's fighter in a 4 vs 4 (owner, 25/12/2026). */
-export interface HudPlayer extends HudFighter {
-  /** Which fighter it is, for its portrait. */
-  readonly id: string;
-  /** Its place in the fight as this screen counts it: 0 is you, then the others. It stays the same for the whole fight. */
-  readonly place: number;
-  readonly team: 'player' | 'opponent';
-}
-
 export interface TopHudState {
   readonly left: HudFighter;
   readonly right: HudFighter;
@@ -62,8 +53,8 @@ export interface TopHudState {
   /** 2 vs 2: each side's second fighter, drawn like the first (portrait, name, health) under it; absent in every other fight. */
   readonly leftMate?: HudFighter | null;
   readonly rightMate?: HudFighter | null;
-  /** 4 vs 4 while you are fighting: only the real players, your side first, in place of all the bars above. Null when watching and in every other fight. */
-  readonly players?: readonly HudPlayer[] | null;
+  /** 4 vs 4 (the strips at the sides show everyone): `own` shows only your bar at the top, `none` only the clock. Absent in every other fight. */
+  readonly crowd?: 'own' | 'none';
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -136,12 +127,9 @@ class Side {
   }
 
   private hasImage = false;
-  private face = '';
 
   /** The fighter's own rendered face. */
   setPortrait(url: string): void {
-    if (url === this.face) return;
-    this.face = url;
     const img = document.createElement('img');
     img.src = url;
     img.alt = '';
@@ -232,11 +220,6 @@ export class TopHud {
   private rightMate: Side | null = null;
   private readonly columns: { left: HTMLDivElement; right: HTMLDivElement };
   private matePortraits: [string, string] | null = null;
-  /** 4 vs 4: one bar for each real player, kept by place so each keeps its own bar when somebody leaves; two halves with the clock between them. */
-  private readonly playerBars = new Map<number, Side>();
-  private readonly playerRows: { left: HTMLDivElement; right: HTMLDivElement };
-  private playersShown = '';
-  private portraitOf: (id: string) => string | undefined = () => undefined;
   private readonly timer: HTMLDivElement;
   private readonly centre: HTMLDivElement;
   private oppSwitch: HTMLButtonElement | null = null;
@@ -259,9 +242,7 @@ export class TopHud {
       return c;
     };
     this.columns = { left: column(this.left), right: column(this.right) };
-    this.playerRows = { left: column(), right: column() };
-    for (const row of [this.playerRows.left, this.playerRows.right]) row.classList.add('th-prow');
-    this.root.append(this.columns.left, this.playerRows.left, centre, this.columns.right, this.playerRows.right);
+    this.root.append(this.columns.left, centre, this.columns.right);
     parent.appendChild(this.root);
   }
 
@@ -329,11 +310,6 @@ export class TopHud {
     this.right.setPortrait(right);
   }
 
-  /** Where a real player's face comes from in a 4 vs 4: the portraits arrive after the fight has begun. */
-  setPortraitSource(of: (id: string) => string | undefined): void {
-    this.portraitOf = of;
-  }
-
   /** Rendered faces for the 2 vs 2 team-mates. */
   setMatePortraits(left: string, right: string): void {
     this.matePortraits = [left, right];
@@ -341,49 +317,12 @@ export class TopHud {
     this.rightMate?.setPortrait(right);
   }
 
-  /** Only the real players, all with bars of one width: the first half left of the clock, the rest right of it. */
-  private updatePlayers(players: readonly HudPlayer[]): void {
-    const n = players.length;
-    const key = players.map((p) => `${p.place}${p.team}`).join();
-    if (key !== this.playersShown) {
-      this.playersShown = key;
-      this.root.classList.toggle('th-shared', n > 1);
-      this.root.classList.toggle('th-many', n > 2);
-      this.root.classList.toggle('th-crowd', n > 4);
-      const half = Math.ceil(n / 2);
-      const place = (list: readonly HudPlayer[], side: 'left' | 'right'): HTMLDivElement[] =>
-        list.map((p) => {
-          let bar = this.playerBars.get(p.place);
-          if (!bar) {
-            bar = new Side('');
-            this.playerBars.set(p.place, bar);
-          }
-          bar.root.className = `th-side th-player th-${side} ${p.team === 'player' ? 'th-ally' : 'th-foe'}`;
-          return bar.root;
-        });
-      this.playerRows.left.replaceChildren(...place(players.slice(0, half), 'left'));
-      this.playerRows.right.replaceChildren(...place(players.slice(half), 'right'));
-    }
-    for (const p of players) {
-      const bar = this.playerBars.get(p.place)!;
-      const face = this.portraitOf(p.id);
-      if (face) bar.setPortrait(face);
-      bar.root.classList.toggle('th-out', p.status.includes('ko'));
-      bar.update(p);
-    }
-  }
-
   update(s: TopHudState): void {
-    const players = s.players?.length ? s.players : null;
-    this.root.classList.toggle('th-players', !!players);
     setText(this.timer, formatTimer(s.timerS));
-    if (players) {
-      this.updatePlayers(players);
-      return;
-    }
-    this.playersShown = '';
-    this.root.classList.remove('th-shared', 'th-many', 'th-crowd');
-    this.left.update(s.left);
+    this.root.classList.toggle('th-own', s.crowd === 'own');
+    this.root.classList.toggle('th-none', s.crowd === 'none');
+    if (s.crowd !== 'none') this.left.update(s.left);
+    if (s.crowd) return;
     this.right.update(s.right);
     // 2 vs 2: four health bars and no stamina bars (the abilities' costs are on their buttons).
     const squad = !!(s.leftMate || s.rightMate);

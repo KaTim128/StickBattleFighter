@@ -143,7 +143,6 @@ export class OnlineLobby {
           ...(count === 8
             ? {
                 mode: '4v4' as const,
-                names: m.seats.map((x) => x.name),
                 ally: m.seats[mate!]?.fighter ?? '',
                 foe2: m.seats[foeB!]?.fighter ?? '',
                 more: {

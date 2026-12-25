@@ -6,8 +6,8 @@ Persistent record of project state. Update after every meaningful piece of work 
 
 - Done: `bootstrap.ts` (sharpness changes before a frame), `fight-arena-scene.ts` and `scene-climbing.ts` (dummy), `top-hud.ts` and `index.html` (labels), `loadout-editor.ts`, `ink-strokes.ts`. Protocol 136.
 - Measured: empty frames in a fight 2 before, 0 after, in 1 against 1 and 4 against 4. The old dummy stood at a desk for 24 s; the new one passes it.
-- 4 against 4: real players' bars only (`top-hud.ts`, `topHud.players`), checked for 1 to 8 players at phone, tablet and desktop size with stand-in players.
-- Not checked: a real phone; the 4 against 4 bars with real players online; Customize Abilities online between two players.
+- 4 against 4: only your own bar at the top, none when spectating (`top-hud.ts`, `topHud.crowd`).
+- Not checked: a real phone; Customize Abilities online between two players.
 - Next: owner's check on a phone.
 
 ## Batch 25/12/2026: instant select screens, lighter fights, drawn animals, Kurojin's ink (TD-434 to TD-437)

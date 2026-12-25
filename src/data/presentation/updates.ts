@@ -23,7 +23,7 @@ export const UPDATES: readonly UpdateNote[] = [
       'Open Zone has a Customize Abilities button on fighter select and in the settings during a fight. Your choice is kept for each fighter.',
       'The training dummy walks round furniture, hops over low pieces and no longer gets stuck.',
       'Fighter names and health numbers no longer overlap, on any screen size.',
-      'In 4 vs 4 the top of the screen shows only real players while you fight. The bots are still in the strips at the sides.',
+      'In 4 vs 4 only your own health bar is at the top. Everyone else is in the small bars at the sides, and spectating has no top bars.',
       "The thorns round the ink monster's circle are redrawn, and stand behind and in front of the fighters properly.",
     ],
   },

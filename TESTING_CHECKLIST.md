@@ -1563,5 +1563,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Abilities chosen on fighter select and again in the fight; health kept.
 - [x] Far thorns behind the fighters, near ones in front (seen in a browser).
 - [ ] Real phone. Two real players online.
-- [x] 4 against 4: one bar for each real player, one width, nothing overlapping, as players come and go; spectator bars when watching or knocked out (`player-bars.spec.ts`, `online-4v4.test.ts`).
-- [ ] The same with real players online.
+- [x] 4 against 4: your own bar only, none when spectating, all eight fighters in the side strips (`four-v-four.spec.ts`, `online-4v4.test.ts`).

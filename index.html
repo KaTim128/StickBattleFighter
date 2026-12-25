@@ -629,36 +629,12 @@
       @media (pointer: coarse) {
         #status:not([data-state='error']) { display: none; }
       }
-      /* 4 vs 4 while you fight (owner, 25/12/2026): one bar for each real player, all the same width; a blue or red edge on the portrait tells the side. */
-      .th-prow, .th-players .th-col { display: none; }
-      .th-players .th-col.th-prow { display: flex; }
-      .th-players .th-prow .th-side { flex: 1 1 0; min-width: 0; }
-      /* Two or more: every bar and the clock stand in one row, so the bars are all as wide as each other however many there are on a side. */
-      .th-shared.top-hud { display: flex; align-items: flex-start; }
-      .th-shared .th-centre { flex: none; }
-      .th-shared .th-col.th-prow { display: contents; }
-      .th-players .th-st { display: none; }
-      .th-player .th-portrait { border-bottom: 4px solid var(--team); }
-      .th-player .th-name { text-shadow: 0 2px 0 #000, 0 0 6px var(--team); }
-      .th-ally { --team: #3b82f6; }
-      .th-foe { --team: #ef4444; }
-      .th-out { opacity: 0.45; filter: grayscale(1); }
-      .th-many .th-side { gap: 6px; }
-      .th-many .th-portrait { width: 30px; height: 30px; }
-      .th-many .th-label { gap: 4px; padding: 0 4px; }
-      .th-many .th-name { padding: 0 2px; font-size: 12px; }
-      .th-many .th-hpnum { font-size: 10px; line-height: 14px; }
-      .th-many .th-bar { margin: 0 3px; }
-      .th-many .th-move { margin: 2px 3px 0; font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
-      :is(.th-many, .th-squad) .th-electric { margin: 0 3px; white-space: nowrap; }
-      :is(.th-many, .th-squad) .th-electric-bar { display: none; }
-      /* More than four real players: the faces are in the strips at the sides already, so the names get their room. */
-      .th-crowd .th-portrait { display: none; }
-      html.short .th-many .th-name { font-size: 9.5px; line-height: 14px; letter-spacing: 0; }
-      html.short .th-many .th-hpnum { font-size: 9px; letter-spacing: 0; }
-      html.short .th-many .th-label { gap: 2px; padding: 0 2px; }
-      html.short .th-many .th-portrait { width: 24px; height: 28px; }
-      html.short :is(.th-many, .th-squad) .th-electric { font-size: 8px; letter-spacing: 0; }
+      /* 4 vs 4 (owner, 25/12/2026): only your own bar at the top, and none when watching; the strips at the sides show all eight fighters. */
+      .th-own .th-col:last-child, .th-none .th-col { visibility: hidden; }
+      .th-own .th-st { display: none; }
+      .th-squad .th-electric { margin: 0 3px; white-space: nowrap; }
+      .th-squad .th-electric-bar { display: none; }
+      html.short .th-squad .th-electric { font-size: 8px; letter-spacing: 0; }
       html.narrow .top-hud { gap: 6px; }
       html.narrow .th-move.ult, html.short .th-move.ult { font-size: 17px; padding: 2px 12px; }
       html.narrow .th-move { font-size: 9px; }
