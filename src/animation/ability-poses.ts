@@ -1,3 +1,4 @@
+import { blowOf, bodyTurn, carryOn, deliver, planted, recover } from './body-mechanics';
 import { isRiftCast, riftCastPose } from './rift-poses';
 import { blendPose, type Limb, type Pose } from './skeleton';
 import { isSpellCast, spellCastPose } from './spell-poses';
@@ -50,6 +51,8 @@ interface CastShape {
    */
   followUp?: Partial<Pose>;
   followAtS?: number;
+  /** Down on one knee: the back shin lies along the floor. */
+  kneels?: boolean;
 }
 
 /** How a grab cast is going (see AbilityWorld.grabOutcome). */
@@ -64,6 +67,11 @@ const SLAM_DROP_S = 0.09;
 const SMASH_FROM = 0.6;
 /** The share of a cast that ends the aim, for a shape that has one. */
 const AIM_UNTIL = 0.3;
+/** The share of a wind-up by which the body has reached its cast pose, and of a release by which the power has left it. */
+const GATHERED = 0.62;
+const RELEASED = 0.12;
+/** How much holding any power back shakes the body, radians. */
+const STRAIN = 0.012;
 /** A follow-up punch snaps in over this long, ending at its own time. */
 const FOLLOW_SNAP_S = 0.08;
 
@@ -78,6 +86,305 @@ export function registerCustomShapes(
 }
 
 const SHAPES: Record<string, CastShape> = {
+  // ---- Aquaris: every cast is one circling, tai chi motion, the water going where the hands send it.
+  // Surf: sinks and scoops both hands back past the hip, then steps up onto the stream with one arm leading.
+  surf: {
+    windup: { lean: deg(-10), head: deg(6), armFront: limb(-20, 60), armBack: limb(-44, 40), ...CROUCH },
+    release: { lean: deg(-18), head: deg(10), armFront: limb(80, 14), armBack: limb(-40, 24), ...CROUCH },
+    settle: 0.4,
+  },
+  // Water Cannon: the palms turn round the gathering ball at the rear hip, then press it out together and stay braced against the stream.
+  waterCannon: {
+    windup: {
+      lean: deg(10),
+      head: deg(-2),
+      armFront: limb(24, 84),
+      armBack: limb(-22, 96),
+      legFront: limb(30, -34),
+      legBack: limb(-12, -46),
+    },
+    release: {
+      lean: deg(-16),
+      head: deg(12),
+      armFront: limb(100, 12),
+      armBack: limb(92, 24),
+      legFront: limb(44, -56),
+      legBack: limb(-34, -14),
+    },
+    settle: 0.2,
+  },
+  // Water Vortex: arms crossed in front as he sinks, then swept open round him, one high and one low, turning the water with them.
+  waterVortex: {
+    windup: { lean: deg(-12), head: deg(10), armFront: limb(36, 74), armBack: limb(62, 84), ...CROUCH },
+    release: {
+      lean: deg(4),
+      head: deg(-4),
+      armFront: limb(138, 18),
+      armBack: limb(-64, 22),
+      legFront: limb(24, -24),
+      legBack: limb(-22, -20),
+    },
+    settle: 0.55,
+  },
+  // Water Orb: the rear hand winds the ball up behind the shoulder over an open lead palm, then casts it overarm.
+  waterOrb: {
+    windup: {
+      lean: deg(14),
+      head: deg(-6),
+      armFront: limb(82, 24),
+      armBack: limb(-118, -44),
+      legFront: limb(30, -20),
+      legBack: limb(-14, -40),
+    },
+    release: {
+      lean: deg(-24),
+      head: deg(16),
+      armFront: limb(-24, 46),
+      armBack: limb(100, 12),
+      legFront: limb(42, -50),
+      legBack: limb(-36, -16),
+    },
+    settle: 0.6,
+  },
+  // Rising Currents: stoops to press both palms at the floor, then draws the water up out of it with rising hands.
+  risingCurrents: {
+    windup: { lean: deg(-34), head: deg(24), armFront: limb(52, 16), armBack: limb(36, 22), ...CROUCH },
+    release: {
+      lean: deg(10),
+      head: deg(-14),
+      armFront: limb(136, 30),
+      armBack: limb(122, 42),
+      legFront: limb(18, -14),
+      legBack: limb(-20, -12),
+    },
+    settle: 0.5,
+  },
+  // Ocean's Wrath: rises tall with both arms lifting the whole sea behind him, then throws it down and out over the arena.
+  oceansWrath: {
+    windup: {
+      lean: deg(16),
+      head: deg(-18),
+      armFront: limb(176, 20),
+      armBack: limb(-168, 26),
+      legFront: limb(20, -10),
+      legBack: limb(-16, -14),
+    },
+    release: {
+      lean: deg(-30),
+      head: deg(20),
+      armFront: limb(104, 8),
+      armBack: limb(94, 18),
+      legFront: limb(54, -70),
+      legBack: limb(-40, -14),
+    },
+    settle: 0.45,
+    tremble: 0.03,
+  },
+  // ---- Gutrot: a swollen, dragging weight that throws itself into everything it does.
+  // Ripper Pouncer: hunches and claws at the floor, then hauls the creature up out of it and flings a hand at the prey.
+  ripperPouncer: {
+    windup: { lean: deg(-40), head: deg(26), armFront: limb(48, 14), armBack: limb(30, 20), ...CROUCH },
+    release: {
+      lean: deg(-8),
+      head: deg(6),
+      armFront: limb(98, 12),
+      armBack: limb(-40, 60),
+      legFront: limb(32, -40),
+      legBack: limb(-28, -16),
+    },
+    settle: 0.5,
+  },
+  // Vomit Spill: doubles up over a heaving gut, then rears back with the belly thrust out and the arms hanging wide.
+  vomitSpill: {
+    windup: { lean: deg(-38), head: deg(30), armFront: limb(48, 92), armBack: limb(40, 98), ...CROUCH },
+    release: {
+      lean: deg(16),
+      head: deg(-20),
+      armFront: limb(44, 30),
+      armBack: limb(-46, 34),
+      legFront: limb(28, -26),
+      legBack: limb(-24, -20),
+    },
+    settle: 0.5,
+    tremble: 0.05,
+  },
+  // Flesh Explosion: clutches himself in as the body swells, then is thrown open by the blast.
+  fleshExplosion: {
+    windup: { lean: deg(-30), head: deg(26), armFront: limb(56, 108), armBack: limb(48, 112), ...CROUCH },
+    release: {
+      lean: deg(14),
+      head: deg(-18),
+      armFront: limb(120, 20),
+      armBack: limb(-104, 22),
+      legFront: limb(36, -30),
+      legBack: limb(-32, -24),
+    },
+    settle: 0.45,
+    tremble: 0.07,
+  },
+  // Vigorous Infection: both arms swung back wide, then a lurch forward to seize with both hands and bite.
+  vigorousInfection: {
+    windup: {
+      lean: deg(8),
+      head: deg(-6),
+      armFront: limb(-46, 46),
+      armBack: limb(-66, 40),
+      legFront: limb(26, -26),
+      legBack: limb(-14, -44),
+    },
+    release: {
+      lean: deg(-34),
+      head: deg(22),
+      armFront: limb(106, 18),
+      armBack: limb(98, 28),
+      legFront: limb(48, -60),
+      legBack: limb(-38, -12),
+    },
+    settle: 0.4,
+  },
+  // Zombie Swarm: fists clenched low as the breath goes in, then the head thrown back in a screech with both arms dragging the dead up.
+  zombieSwarm: {
+    windup: { lean: deg(-34), head: deg(28), armFront: limb(34, 60), armBack: limb(20, 66), ...CROUCH },
+    release: {
+      lean: deg(18),
+      head: deg(-26),
+      armFront: limb(140, 34),
+      armBack: limb(-128, -30),
+      legFront: limb(30, -26),
+      legBack: limb(-28, -20),
+    },
+    settle: 0.45,
+    tremble: 0.05,
+  },
+  // Half Dead: hefts the torso up behind the shoulder with both hands, then hurls it with the whole back.
+  halfDead: {
+    windup: {
+      lean: deg(18),
+      head: deg(-12),
+      armFront: limb(176, 60),
+      armBack: limb(188, 56),
+      legFront: limb(26, -20),
+      legBack: limb(-14, -44),
+    },
+    release: {
+      lean: deg(-36),
+      head: deg(24),
+      armFront: limb(96, 10),
+      armBack: limb(86, 16),
+      legFront: limb(50, -62),
+      legBack: limb(-38, -14),
+    },
+    settle: 0.5,
+  },
+  // ---- Voltar.
+  // Overdrive: curls in round the charge building in his chest, then snaps upright with both fists wrenched down and out.
+  voltOverdrive: {
+    windup: { lean: deg(-26), head: deg(24), armFront: limb(58, 112), armBack: limb(48, 118), ...CROUCH },
+    release: {
+      lean: deg(10),
+      head: deg(-20),
+      armFront: limb(48, 44),
+      armBack: limb(-50, 40),
+      legFront: limb(30, -26),
+      legBack: limb(-28, -18),
+    },
+    settle: 0.5,
+    tremble: 0.08,
+  },
+  // Lightning Execution: the rear hand raised to call the bolt down, the other marking the target; then the whole body drops with it.
+  lightningExecution: {
+    windup: {
+      lean: deg(12),
+      head: deg(-16),
+      armFront: limb(84, 10),
+      armBack: limb(178, 8),
+      legFront: limb(26, -20),
+      legBack: limb(-18, -28),
+    },
+    release: {
+      lean: deg(-34),
+      head: deg(22),
+      armFront: limb(-30, 40),
+      armBack: limb(72, 10),
+      legFront: limb(54, -76),
+      legBack: limb(-38, -22),
+    },
+    settle: 0.45,
+    tremble: 0.05,
+  },
+  // ---- Magix.
+  // A Rabbit: the wand circled up over the hat and tapped down towards the floor with a small bow, the free hand presenting.
+  aRabbit: {
+    windup: {
+      lean: deg(8),
+      head: deg(-6),
+      armFront: limb(158, 48),
+      armBack: limb(46, 88),
+      legFront: limb(14, -12),
+      legBack: limb(-14, -14),
+    },
+    release: {
+      lean: deg(-22),
+      head: deg(16),
+      armFront: limb(66, 12),
+      armBack: limb(-58, 26),
+      legFront: limb(32, -36),
+      legBack: limb(-28, -12),
+    },
+    settle: 0.55,
+  },
+  // Grand Illusion: arms gathered across the chest as the lights drop, then thrown wide to the audience, wand high.
+  grandIllusion: {
+    windup: { lean: deg(-18), head: deg(16), armFront: limb(54, 104), armBack: limb(64, 100), ...CROUCH },
+    release: {
+      lean: deg(10),
+      head: deg(-14),
+      armFront: limb(142, 12),
+      armBack: limb(-118, 16),
+      legFront: limb(22, -14),
+      legBack: limb(-22, -12),
+    },
+    settle: 0.5,
+  },
+  // ---- Kurojin's creatures of ink.
+  // Ink Arrow: the bow arm held out straight, the string hand drawn back to the jaw and let go.
+  inkArrow: {
+    windup: {
+      lean: deg(4),
+      armFront: limb(88, 4),
+      armBack: limb(-62, -112),
+      legFront: limb(26, -16),
+      legBack: limb(-22, -10),
+    },
+    release: {
+      lean: deg(0),
+      armFront: limb(92, 4),
+      armBack: limb(-84, -34),
+      legFront: limb(26, -16),
+      legBack: limb(-22, -10),
+    },
+    settle: 0.6,
+  },
+  // Ground Slam: both claws heaved overhead, then the whole weight brought down on the floor.
+  monsterSlam: {
+    windup: { lean: deg(18), head: deg(-16), armFront: limb(172, 26), armBack: limb(-176, 30), ...CROUCH },
+    release: { lean: deg(-52), head: deg(34), armFront: limb(56, 10), armBack: limb(48, 14), ...CROUCH },
+    settle: 0.4,
+  },
+  // Ink Breath: rears back with the claws drawn in, then drives the head forward and pours it out, claws braced low.
+  monsterBreath: {
+    windup: {
+      lean: deg(18),
+      head: deg(-26),
+      armFront: limb(58, 96),
+      armBack: limb(40, 102),
+      legFront: limb(26, -20),
+      legBack: limb(-14, -40),
+    },
+    release: { lean: deg(-32), head: deg(20), armFront: limb(34, 40), armBack: limb(-44, 44), ...CROUCH },
+    settle: 0.25,
+    tremble: 0.04,
+  },
   // Fireball: the lead palm opens out to the side, drawing fire in from the air while the rear fist
   // pulls back to the hip; then the palm thrusts forward and the ball is hurled.
   fireball: {
@@ -271,7 +578,7 @@ const SHAPES: Record<string, CastShape> = {
     release: {
       lean: deg(-26),
       head: deg(6),
-      armFront: limb(22, 18),
+      armFront: limb(32, 14),
       armBack: limb(-48, 30),
       legFront: limb(-16, -22),
       legBack: limb(34, -72),
@@ -1268,18 +1575,19 @@ const SHAPES: Record<string, CastShape> = {
       head: deg(6),
       armFront: limb(86, 8),
       armBack: limb(80, 14),
-      legFront: limb(54, -96),
-      legBack: limb(-44, -112),
+      legFront: limb(86, -92),
+      legBack: limb(-8, -88),
     },
     release: {
       lean: deg(8),
       head: deg(-2),
       armFront: limb(90, 4),
       armBack: limb(86, 6),
-      legFront: limb(54, -96),
-      legBack: limb(-44, -112),
+      legFront: limb(86, -92),
+      legBack: limb(-8, -88),
     },
     settle: 0.5,
+    kneels: true,
   },
   // Repulsion Blaster: both palms chambered at the hips; each blast throws one palm forward (see `repulsePose`).
   repulseBlaster: {
@@ -2520,6 +2828,12 @@ const SHAPES: Record<string, CastShape> = {
     settle: 0.35,
   },
 };
+// A cast drives off the floor like a blow does: no foot is left hanging unless the leg is what strikes.
+for (const [id, shape] of Object.entries(SHAPES)) {
+  const blow = blowOf(shape.windup, shape.release);
+  if (shape.kneels || blow === 'legFront' || blow === 'legBack') continue;
+  SHAPES[id] = { ...shape, windup: planted(shape.windup, 1), release: planted(shape.release, 1) };
+}
 
 /**
  * Pose for an ability cast. `airborne` is true while a leap carries the fighter
@@ -2596,7 +2910,9 @@ export function abilityPose(
   if (ink) return ink;
   const shape = SHAPES[abilityId];
   if (!shape) return base;
-  const windup = { ...base, ...shape.windup };
+  const blow = blowOf(shape.windup, shape.release);
+  const [back, out] = bodyTurn(blow, 0.6);
+  const windup: Pose = { ...base, ...back, ...shape.windup };
   const smash = shape.smash ? { ...base, ...shape.smash } : null;
   if (phase === 'windup') {
     if (smash && progress > SMASH_FROM)
@@ -2607,20 +2923,35 @@ export function abilityPose(
         ? blendPose(base, aim, ease(progress / (AIM_UNTIL * 0.7)))
         : blendPose(aim, windup, ease((progress - AIM_UNTIL) / (SMASH_FROM - AIM_UNTIL)));
     }
-    const pose = blendPose(base, windup, ease(progress * 1.6));
-    if (!shape.tremble) return pose;
-    // Building power: a fast, growing shudder through the body.
-    return { ...pose, lean: pose.lean + Math.sin(progress * 70) * shape.tremble * progress };
+    // Into the pose, then deeper into it for as long as the power gathers: it is never just held.
+    const pose =
+      progress < GATHERED
+        ? blendPose(base, windup, ease(progress / GATHERED))
+        : carryOn(base, windup, 0.12 * ease((progress - GATHERED) / (1 - GATHERED)));
+    // Building power: a fast, growing shudder through the body and the arms.
+    const strain = (shape.tremble ?? STRAIN) * progress * progress;
+    const shake = Math.sin(progress * 70) * strain;
+    const arm = Math.sin(progress * 83) * strain * 0.8;
+    return {
+      ...pose,
+      lean: pose.lean + shake,
+      armFront: { ...pose.armFront, root: pose.armFront.root + arm },
+      armBack: { ...pose.armBack, root: pose.armBack.root - arm },
+    };
   }
   if (shape.air && airborne) return { ...base, ...shape.air };
   if (grab && (shape.slam || shape.miss)) return grabPose(base, shape, windup, progress, grab);
   if (shape.run && driving) return { ...base, ...shape.run };
-  const release = { ...base, ...(shape.run && shape.after ? shape.after : shape.release) };
-  // Snap into the release quickly, hold it, then ease back to the stance.
-  const settleFrom = 1 - shape.settle;
-  if (progress < 0.12) return blendPose(smash ?? windup, release, ease(progress / 0.12));
-  if (progress < settleFrom) return release;
-  return blendPose(release, base, ease((progress - settleFrom) / shape.settle));
+  const release: Pose = { ...base, ...out, ...(shape.run && shape.after ? shape.after : shape.release) };
+  // Let go from the floor up, carried a little too far and drawn back into the held release, then folded home.
+  const settleFrom = Math.max(RELEASED, 1 - shape.settle);
+  const cocked = smash ?? windup;
+  if (progress < RELEASED) return deliver(cocked, release, progress / RELEASED, blow);
+  if (progress < settleFrom) {
+    const u = (progress - RELEASED) / Math.max(1e-6, settleFrom - RELEASED);
+    return carryOn(cocked, release, 0.09 * Math.sin(Math.PI * Math.min(1, u * 1.25)) ** 2);
+  }
+  return recover(release, base, (progress - settleFrom) / (1 - settleFrom), blow);
 }
 
 /**

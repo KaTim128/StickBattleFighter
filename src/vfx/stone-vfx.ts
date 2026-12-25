@@ -30,12 +30,14 @@ export type StoneLayer = (at: { x: number; y: number }, bias?: number) => Graphi
  * ringed warnings, pillars). Flat things (warning rings, cracks, shadows) go on the floor layer; solids are small prisms drawn among the fighters in depth order.
  */
 const OUTLINE = 0x1d1a16;
-const TOP = 0xb3a692;
-const SIDE_A = 0x8a7f70;
-const SIDE_B = 0x6a6054;
-const DARK = 0x3e372f;
+// Warm sandstone: sunlit cream on top, honey on the faces, umber where it turns from the light.
+const TOP = 0xdcc8a0;
+const LIT = 0xbca682;
+const SIDE_A = 0x978064;
+const SIDE_B = 0x6d5843;
+const DARK = 0x40322a;
 const GOLD = 0xe2c887;
-const DUST = 0x9b8f7c;
+const DUST = 0xc4ad88;
 
 const ease = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 const clamp01 = (k: number): number => Math.min(1, Math.max(0, k));
@@ -68,17 +70,28 @@ function boulder(
   // Underside: a darker, lower copy of the outline so the stone has weight.
   g.poly(verts.flatMap((q) => [q.x + r * 0.05, q.y + r * 0.12])).fill({ color: DARK });
   g.poly(flat).fill({ color: SIDE_B });
-  const palette = [DARK, SIDE_B, SIDE_A, 0x9b8e7a, TOP];
-  const hub = { x: c.x - r * 0.14, y: c.y - r * 0.18 };
+  const palette = [DARK, SIDE_B, SIDE_A, LIT, TOP];
+  // A broad face turned to the light, and a bevel of smaller faces falling away from it to the edge.
+  const hub = { x: c.x - r * 0.1, y: c.y - r * 0.14 };
+  const face = verts.map((v, i) => {
+    const k = 0.5 + 0.18 * jitter(look * 59 + 3, i);
+    return { x: hub.x + (v.x - c.x) * k, y: hub.y + (v.y - c.y) * k };
+  });
   for (let i = 0; i < n; i++) {
-    const v0 = verts[i]!;
-    const v1 = verts[(i + 1) % n]!;
+    const [v0, v1, f0, f1] = [verts[i]!, verts[(i + 1) % n]!, face[i]!, face[(i + 1) % n]!];
     const mid = (v0.a + v1.a) / 2;
     // Facing the light (up and to the left) is bright; away from it, dark. A little noise keeps neighbours from matching.
     const lit = -Math.cos(mid) * 0.55 - Math.sin(mid) * 0.8 + (jitter(look * 17 + 9, i) - 0.5) * 0.5;
     const pick = Math.min(palette.length - 1, Math.max(0, Math.floor(((lit + 1) / 2) * palette.length)));
-    g.poly([hub.x, hub.y, v0.x, v0.y, v1.x, v1.y]).fill({ color: palette[pick]! });
+    g.poly([f0.x, f0.y, v0.x, v0.y, v1.x, v1.y, f1.x, f1.y]).fill({ color: palette[pick]! });
   }
+  g.poly(face.flatMap((q) => [q.x, q.y])).fill({ color: LIT });
+  // The face is broken once across: the upper part catches the light, the lower one does not.
+  const from = Math.floor(jitter(look * 61 + 5, 1) * n);
+  g.poly([4, 5, 6, 7, 8].flatMap((q) => [face[(from + q) % n]!.x, face[(from + q) % n]!.y])).fill({
+    color: SIDE_A,
+    alpha: 0.7,
+  });
   // Hairline cracks running in from the edge, and pits and flecks across the face.
   for (let i = 0; i < 3; i++) {
     const v = verts[Math.floor(jitter(look * 19 + 2, i) * n)]!;
@@ -153,7 +166,7 @@ function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall, t: n
   if (rise < 1) puff(f, w.x, w.y, w.widthM * 0.4 * rise, 0.7 * (1 - rise));
   f.ellipse(w.x, w.y, w.widthM * 0.6, d.thicknessM * 0.9).fill({ color: 0x000000, alpha: 0.25 * rise });
   if (h <= 0.01) return;
-  // One uneven mass of rock (the same craggy build as Ground Step's walls), erupting out of broken ground and settling as it rises. Its own seed keeps its shape.
+  // One uneven mass of rock, erupting out of broken ground and settling as it rises. Its own seed keeps its shape.
   const px = -w.dirY;
   const py = w.dirX;
   const seed = seedOf(w.id);
@@ -169,26 +182,32 @@ function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall, t: n
       rise * (1 - crumble),
       seedOf(w.homeId),
     );
-  rockWall(g, P, { x: w.x, y: w.y }, dir, d.thicknessM / 2, w.widthM / 2, Math.max(0.05, (h / full) * 1.7), seed, {
-    n: Math.round(w.widthM * 4.4),
-    mountain: true,
-  });
-  // Loose crags and rubble banked against its foot tie the summits into one mass of bedrock emerging from the ground.
-  if (rise > 0.3)
-    for (let i = 0; i < 3; i++) {
-      const u = (i - 1) * 0.36 * w.widthM;
-      const back = i === 1 ? -0.12 : 0.1;
-      rockWall(
-        g,
-        P,
-        { x: w.x + dir.x * back + px * u, y: w.y + dir.y * back + py * u },
-        dir,
-        d.thicknessM * 0.42,
-        w.widthM * 0.14,
-        Math.max(0.05, (h / full) * 0.55),
-        seed + 40 + i,
-      );
-    }
+  // Two staggered rows of crags shoulder to shoulder, and low rubble banked against the near foot.
+  const n = Math.max(3, Math.round(w.widthM * 1.35));
+  const piece = (
+    row: number,
+    i: number,
+    tall: number,
+    wide: number,
+  ): { foot: Point; tip: Point; wide: number; seed: number } => {
+    const u = ((i + 0.5 + row * 0.5 + (jitter(seed, i + row * 20) - 0.5) * 0.3) / (n + 0.5) - 0.5) * w.widthM;
+    const a = (row - 0.5) * d.thicknessM * 0.7;
+    const [x, y] = [w.x + px * u + dir.x * a, w.y + py * u + dir.y * a];
+    const top = h * tall * (1.12 - 0.45 * Math.abs((2 * u) / w.widthM)) * (0.8 + 0.4 * jitter(seed, i + row * 20 + 9));
+    const lean = (jitter(seed, i + row * 20 + 5) - 0.4) * 0.3;
+    return { foot: P(x, y, 0), tip: P(x + px * lean, y + py * lean, top), wide, seed: seed + row * 31 + i };
+  };
+  [
+    ...Array.from({ length: n }, (_, i) => piece(0, i, 1.15, 1.05)),
+    ...Array.from({ length: n }, (_, i) => piece(1, i, 0.85, 0.95)),
+    piece(1.6, 0, 0.32, 0.6),
+    piece(1.6, n - 2, 0.26, 0.55),
+    piece(-0.6, 1, 0.3, 0.6),
+  ]
+    .sort((a, b) => a.foot.y - b.foot.y)
+    .forEach((c) => {
+      crag(g, c.foot, c.tip, c.wide, c.seed);
+    });
   if (hurt > 0) {
     const half = w.widthM / 2;
     const quad = [
@@ -336,7 +355,7 @@ function groundBreak(
 }
 
 /**
- * One wall of rock (owner, 12/12/2026: separate walls with gaps, each a natural uneven mountain, not a rectangular block). The wall's footprint is an
+ * One wall of rock (owner, 12/12/2026: natural and uneven, not a rectangular block). The wall's footprint is an
  * irregular oblong; across its width a jagged crest of peaks and notches (from its own seed, so it never flickers) rises, tapering inward from the foot, and
  * every stretch of crest between two peaks is its own facet with its own light, so the wall reads as broken, faceted rock. `k` is how far it has risen.
  */
@@ -349,8 +368,6 @@ function rockWall(
   halfAcross: number,
   k: number,
   seed: number,
-  /** `mountain`: several uneven summits and deep saddles between them (Ground Wall) instead of the single swell of a plain wall. */
-  opts: { n?: number; mountain?: boolean } = {},
 ): void {
   const px = -dir.y;
   const py = dir.x;
@@ -359,27 +376,17 @@ function rockWall(
     const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453;
     return v - Math.floor(v);
   };
-  const N = opts.n ?? 9;
-  const summits = opts.mountain
-    ? Array.from({ length: 4 }, (_, j) => ({
-        u: (j + 0.5 + (rnd(j + 500) - 0.5) * 0.5) / 4,
-        h: (j === 1 || j === 2 ? 1.25 : 0.85) * (0.8 + 0.4 * rnd(j + 510)),
-        w: 0.2 + 0.1 * rnd(j + 520),
-      }))
-    : [];
+  const N = 9;
   // Positions across the width (slightly uneven), each with a peak height and how far in from the foot it stands.
   const cols = Array.from({ length: N }, (_, i) => {
     const u = i / (N - 1);
     const b = -halfAcross + u * 2 * halfAcross + (i > 0 && i < N - 1 ? (rnd(i) - 0.5) * 0.22 : 0);
     const bulge = Math.sin(u * Math.PI) ** 0.7; // a mountain: tall in the middle, falling away to both ends
-    const range = summits.reduce((m, sm) => Math.max(m, sm.h * Math.max(0, 1 - Math.abs(u - sm.u) / sm.w)), 0);
-    const h = opts.mountain
-      ? (0.22 + range * 1.1) * (0.82 + 0.36 * rnd(i + 20)) * (i % 2 ? 0.92 : 1) * k
-      : (0.55 + 0.75 * bulge) * (0.62 + 0.55 * rnd(i + 20)) * k;
+    const h = (0.55 + 0.75 * bulge) * (0.62 + 0.55 * rnd(i + 20)) * k;
     return {
       b,
       h: Math.max(0.12 * k, h),
-      inA: halfAlong * (opts.mountain ? 0.35 + 0.5 * rnd(i + 40) : 0.1 + 0.4 * rnd(i + 40)),
+      inA: halfAlong * (0.1 + 0.4 * rnd(i + 40)),
       wobble: (rnd(i + 60) - 0.5) * 0.2,
     };
   });
@@ -421,17 +428,17 @@ function rockWall(
   for (let i = 0; i < N - 1; i++) {
     const a0 = apex(i);
     const a1 = apex(i + 1);
-    const lit = i % 3 === 0 ? TOP : i % 3 === 1 ? 0xa59883 : 0x9b8e7a;
+    const lit = i % 3 === 0 ? TOP : i % 3 === 1 ? 0xcbb68f : LIT;
     const farFace = [peak(far.side, i), peak(far.side, i + 1), a1, a0];
     const nearFace = [peak(near.side, i), peak(near.side, i + 1), a1, a0];
     g.poly(farFace.flatMap((q) => [q.x, q.y])).fill({ color: lit });
-    g.poly(nearFace.flatMap((q) => [q.x, q.y])).fill({ color: i % 2 ? SIDE_A : 0x857a68 });
+    g.poly(nearFace.flatMap((q) => [q.x, q.y])).fill({ color: i % 2 ? SIDE_A : 0x8a7459 });
     g.moveTo(a0.x, a0.y).lineTo(a1.x, a1.y).stroke({ width: 0.016, color: OUTLINE, alpha: 0.55, join: 'round' });
   }
   g.poly(near.pts.flatMap((q) => [q.x, q.y])).fill({ color: SIDE_A });
   // The near face is split into facets, one strip under each stretch of crest and each cut in two, lit from the upper left by the way it slopes: a
   // crest rising to the right faces the light. Neighbouring facets never share a shade, so the face reads as fractured, angular rock, not one flat plane.
-  const faceShade = [0x6f6558, SIDE_B, 0x80755f, SIDE_A, 0x9b8e7a];
+  const faceShade = [0x5b4838, SIDE_B, 0x826b51, SIDE_A, LIT];
   for (let i = 0; i < N - 1; i++) {
     const f0 = foot(near.side, i);
     const f1 = foot(near.side, i + 1);
@@ -582,26 +589,8 @@ function drawLine(f: Graphics, P: Project, layer: StoneLayer, l: StoneLine, t: n
     const c = { x: s.x + dir.x * surge, y: s.y + dir.y * surge };
     const Pl: Project = (x, y, z = 0) => P(x + dir.x * z * lean * rise, y + dir.y * z * lean * rise, z);
     const scale = scaleOf(s.index);
-    rockWall(g, Pl, c, dir, d.wallM * 0.5, d.widthM * 0.5, k * scale * 1.15, s.index + 1, {
-      n: Math.round(d.widthM * 4),
-      mountain: true,
-    });
-    // Secondary crags and rubble: a small spur on each flank at every join, and a ring of tiny rocks along the leading foot.
-    for (const side of [-1, 1]) {
-      rockWall(
-        g,
-        Pl,
-        {
-          x: c.x + dir.x * d.segM * 0.5 + px * side * d.widthM * 0.42,
-          y: c.y + dir.y * d.segM * 0.5 + py * side * d.widthM * 0.42,
-        },
-        dir,
-        d.wallM * 0.2,
-        d.widthM * 0.14,
-        k * scale * 0.7,
-        s.index * 5 + 20 + (side > 0 ? 1 : 0),
-      );
-    }
+    crags(g, Pl, c, dir, d.wallM * 0.42, d.widthM * 0.42, k * scale * 1.5, 9, s.index + 1);
+    // Rubble along the leading foot.
     for (let j = 0; j < 4; j++) {
       const u = (jitter(s.index * 3 + 1, j) - 0.5) * d.widthM * 1.1;
       const o = P(c.x + dir.x * (d.wallM * 0.5 + 0.1) + px * u, c.y + dir.y * (d.wallM * 0.5 + 0.1) + py * u, 0);
@@ -613,6 +602,86 @@ function drawLine(f: Graphics, P: Project, layer: StoneLayer, l: StoneLine, t: n
   }
 }
 
+/**
+ * One crag thrust up out of the floor from `foot` to `tip`, `w` wide: a broken point with a sunlit side, a dark side and a stepped ridge between them.
+ */
+function crag(g: Graphics, foot: Point, tip: Point, w: number, seed: number): void {
+  const rnd = (i: number): number => jitter(seed, i + 900);
+  const up = (k: number, across: number): Point => ({
+    x: foot.x + (tip.x - foot.x) * k + across * w,
+    y: foot.y + (tip.y - foot.y) * k,
+  });
+  const cut = 0.86 + 0.08 * rnd(1);
+  const left = [
+    up(0, -0.5),
+    up(0.34 + 0.1 * rnd(2), -0.44 + 0.06 * rnd(3)),
+    up(0.66 + 0.1 * rnd(4), -0.24 - 0.06 * rnd(5)),
+    up(cut, -0.13),
+  ];
+  const right = [up(1, 0.03), up(0.78, 0.19), up(0.5 + 0.1 * rnd(6), 0.27 + 0.08 * rnd(7)), up(0.24, 0.45), up(0, 0.5)];
+  const low = { x: foot.x + w * 0.06, y: foot.y + w * 0.16 };
+  const ridge = [
+    up(1, 0.03),
+    up(0.7, 0.02 + 0.1 * (rnd(8) - 0.5)),
+    up(0.42, 0.1 + 0.08 * (rnd(9) - 0.5)),
+    up(0.18, 0.02),
+    low,
+  ];
+  const flat = (...q: Point[]): number[] => q.flatMap((o) => [o.x, o.y]);
+  g.poly(flat(...left, ...right, low)).fill({ color: SIDE_A });
+  g.poly(flat(...right, ...[...ridge].reverse())).fill({ color: SIDE_B });
+  // Light along the upper left, a darker step low on the shaded side, and the foot in the shadow of the ground.
+  g.poly(flat(left[1]!, left[2]!, left[3]!, ridge[0]!, ridge[1]!, up(0.5, -0.1))).fill({
+    color: rnd(10) < 0.5 ? TOP : LIT,
+  });
+  g.poly(flat(ridge[2]!, right[2]!, right[3]!, right[4]!, low, ridge[3]!)).fill({ color: DARK, alpha: 0.45 });
+  g.poly(flat(up(0, -0.5), up(0.12, -0.48), up(0.16, 0), up(0.12, 0.47), up(0, 0.5), low)).fill({
+    color: DARK,
+    alpha: 0.4,
+  });
+  const crack = up(0.3 + 0.2 * rnd(11), -0.3);
+  g.moveTo(crack.x, crack.y)
+    .lineTo(crack.x + w * 0.16, crack.y + w * 0.1)
+    .lineTo(crack.x + w * 0.2, crack.y + w * 0.3)
+    .stroke({ width: 0.02, color: OUTLINE, alpha: 0.6, join: 'round' });
+  g.poly(flat(...left, ...right, low)).stroke({ width: 0.03, color: OUTLINE, alpha: 0.9, join: 'round' });
+}
+
+/** Crags standing together over an oblong of floor, the tallest in its middle, drawn from the back to the front. */
+function crags(
+  g: Graphics,
+  P: Project,
+  c: Point,
+  dir: Point,
+  halfAlong: number,
+  halfAcross: number,
+  h: number,
+  n: number,
+  seed: number,
+): void {
+  Array.from({ length: n }, (_, i) => {
+    const out = Math.sqrt((i + 0.35) / n);
+    const a = i * 2.4 + seed;
+    const [u, v] = [Math.cos(a) * out, Math.sin(a) * out];
+    const x = c.x + dir.x * u * halfAlong - dir.y * v * halfAcross;
+    const y = c.y + dir.y * u * halfAlong + dir.x * v * halfAcross;
+    return { x, y, u, v, out, foot: P(x, y, 0), i };
+  })
+    .sort((p, q) => p.foot.y - q.foot.y)
+    .forEach(({ x, y, u, v, out, foot, i }) => {
+      const tall = h * (1.08 - 0.62 * out) * (0.85 + 0.3 * jitter(seed, i + 40));
+      const lean = tall * 0.2;
+      const tip = P(x + (dir.x * u - dir.y * v) * lean, y + (dir.y * u + dir.x * v) * lean, tall);
+      crag(
+        g,
+        foot,
+        tip,
+        (0.5 + 0.22 * jitter(seed, i + 60)) * Math.min(1.5, 0.55 + h * 0.34) * (halfAcross / 0.9) ** 0.5,
+        seed * 7 + i,
+      );
+    });
+}
+
 /** An irregular chunk of rock (not a rounded box): a jittered polygon with a lit facet and a dark one, outlined. */
 function chunk(g: Graphics, cx: number, cy: number, w: number, h: number, seed: number, lit: number): void {
   const n = 7;
@@ -622,11 +691,15 @@ function chunk(g: Graphics, cx: number, cy: number, w: number, h: number, seed: 
     return { x: cx + Math.cos(a) * w * 0.5 * wob, y: cy + Math.sin(a) * h * 0.5 * wob };
   });
   const flat = pts.flatMap((q) => [q.x, q.y]);
-  g.poly(flat).fill({ color: SIDE_A });
-  const facet = [pts[0]!, pts[1]!, pts[2]!, { x: cx, y: cy }].flatMap((q) => [q.x, q.y]);
-  g.poly(facet).fill({ color: lit });
-  const shade = [pts[3]!, pts[4]!, pts[5]!, { x: cx, y: cy }].flatMap((q) => [q.x, q.y]);
-  g.poly(shade).fill({ color: SIDE_B });
+  // A front face set towards the light, its bevel lit above and dark below.
+  const face = pts.map((q) => ({ x: cx - w * 0.05 + (q.x - cx) * 0.62, y: cy - h * 0.07 + (q.y - cy) * 0.62 }));
+  g.poly(flat).fill({ color: SIDE_B });
+  for (let i = 0; i < n; i++) {
+    const [a, b, fa, fb] = [pts[i]!, pts[(i + 1) % n]!, face[i]!, face[(i + 1) % n]!];
+    const up = (cy - (a.y + b.y) / 2) / h - ((a.x + b.x) / 2 - cx) / w;
+    g.poly([a.x, a.y, b.x, b.y, fb.x, fb.y, fa.x, fa.y]).fill({ color: up > 0.22 ? TOP : up > -0.18 ? SIDE_A : DARK });
+  }
+  g.poly(face.flatMap((q) => [q.x, q.y])).fill({ color: lit });
   g.poly(flat).stroke({ width: 0.035, color: OUTLINE, alpha: 0.9, join: 'round' });
 }
 
@@ -679,15 +752,7 @@ function fistShape(
     const c = centre(z);
     const w = widthAt(z) * (1.05 + 0.2 * jitter(seed, i + 100));
     const side = (i % 2 ? 1 : -1) * w * 0.08;
-    chunk(
-      g,
-      c.x + side,
-      c.y,
-      w,
-      (top / pieces) * 2.1,
-      seed + 120 + i,
-      i % 3 === 0 ? TOP : i % 3 === 1 ? 0x9b8e7a : SIDE_A,
-    );
+    chunk(g, c.x + side, c.y, w, (top / pieces) * 2.1, seed + 120 + i, i % 3 === 0 ? TOP : i % 3 === 1 ? LIT : SIDE_A);
   }
   // Rubble heaped round the shoulder where the arm leaves the ground.
   for (let i = 0; i < 5; i++) {
@@ -705,9 +770,9 @@ function fistShape(
   for (let i = 0; i < 4; i++) {
     const kx = fist.x - r * 0.78 + i * r * 0.52;
     const lift = (1 - curl) * r * (0.45 + 0.12 * (i % 2));
-    chunk(g, kx, fist.y - r * 0.7 - lift, r * 0.62, r * 0.78, seed + 190 + i, i % 2 ? TOP : 0x9b8e7a);
+    chunk(g, kx, fist.y - r * 0.7 - lift, r * 0.62, r * 0.78, seed + 190 + i, i % 2 ? TOP : LIT);
   }
-  chunk(g, fist.x - r * 1.05, fist.y - r * 0.05, r * 0.72, r * 0.75, seed + 210, 0x9b8e7a);
+  chunk(g, fist.x - r * 1.05, fist.y - r * 0.05, r * 0.72, r * 0.75, seed + 210, LIT);
 }
 
 function drawFist(f: Graphics, P: Project, layer: StoneLayer, fist: StoneFist, t: number): void {
@@ -883,21 +948,11 @@ function drawPillar(f: Graphics, P: Project, layer: StoneLayer, p: StonePillar, 
   const g = layer({ x: p.x, y: p.y });
   puff(f, p.x, p.y, p.radiusM * (1 + 0.6 * clamp01(p.phaseS / 0.5)), 0.7 * (1 - clamp01(p.phaseS / PILLAR_STAND_S)));
   if (h > 0.05) {
-    // A spire of broken mountain rock: a tall craggy mass with a second, shorter outcrop leaning against it, rising out of upheaved, cracked ground.
+    // A spire of broken rock with shorter crags leaning out round its foot, rising out of upheaved, cracked ground.
     const seed = seedOf(`${p.x.toFixed(1)}${p.y.toFixed(1)}`);
     const jag = { x: Math.cos(seed), y: Math.sin(seed) };
     groundBreak(f, { x: p.x, y: p.y }, jag, p.radiusM * 0.9, p.radiusM * 0.9, clamp01(h / 2), seed);
-    rockWall(g, P, { x: p.x, y: p.y }, jag, p.radiusM * 0.8, p.radiusM * 0.85, Math.max(0.08, h / 1.3), seed);
-    rockWall(
-      g,
-      P,
-      { x: p.x + 0.25, y: p.y - 0.2 },
-      { x: -jag.y, y: jag.x },
-      p.radiusM * 0.45,
-      p.radiusM * 0.5,
-      Math.max(0.05, (h * 0.55) / 1.3),
-      seed + 7,
-    );
+    crags(g, P, { x: p.x, y: p.y }, jag, p.radiusM * 0.75, p.radiusM * 0.75, h, p.big ? 9 : 7, seed);
   }
 }
 

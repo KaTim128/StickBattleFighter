@@ -751,28 +751,42 @@ export function drawJet(
     }
   };
   if (burns(m)) {
-    // A roaring jet: the ragged fire itself, a hotter one inside it, and flames torn off its sides.
+    // A roaring jet: its light, flames torn off its sides, the ragged fire itself, a hotter one inside it, and sparks carried along.
     const reach = (k: number, wide: number, tones: VolumeTones, a: number, seed: number): void =>
       v.tube(ax, ay, ax + ux * (len + w * k), ay + uy * (len + w * k), wide, tones, a, seed, VOLUME.jet);
+    const at = (u: number, side: number): readonly [number, number] => [
+      ax + ux * len * u - uy * side * w,
+      ay + uy * len * u + ux * side * w,
+    ];
+    const lights = Math.max(2, Math.round(len / 1.6));
+    for (let i = 0; i < lights; i++) {
+      const [x, y] = at((i + 0.5) / lights, 0);
+      v.light(x, y, w * 4.2, pal, 0.16 * alpha);
+    }
     const n = Math.round((len / 0.8) * share());
     for (let i = 0; i < n; i++) {
-      const u = (i / n + t * 1.9) % 1;
       const side = i % 2 === 0 ? 1 : -1;
+      const [x, y] = at((i / n + t * 1.9) % 1, side * 0.5);
       v.flame(
-        ax + ux * len * u - uy * side * w * 0.45,
-        ay + uy * len * u + ux * side * w * 0.45,
-        w * 0.4,
-        w * (2.6 + 1.6 * rand(i)),
+        x,
+        y,
+        w * 0.42,
+        w * (2 + 1.4 * rand(i)),
         pal,
         alpha,
         i * 0.29,
-        leanOf(ux - uy * side * 0.42, uy + ux * side * 0.42),
-        0.15,
+        leanOf(ux - uy * side * 0.34, uy + ux * side * 0.34),
+        0.12,
       );
     }
-    reach(0.4, w * 1.15, pal, alpha, 0.3);
-    reach(0.2, w * 0.5, { deep: pal.hot, hot: pal.bright, core: pal.core }, alpha, 0.8);
-    drawBurst(v, bx, by, w * 3 * (0.94 + 0.08 * Math.sin(t * 31)), pal, 0.32 + 0.1 * Math.sin(t * 23), 0.4);
+    reach(0.6, w * 1.3, pal, alpha, 0.3);
+    reach(0.2, w * 0.62, { deep: pal.hot, hot: pal.bright, core: pal.core }, alpha, 0.8);
+    for (let i = 0; i < n; i++) {
+      const u = (rand(i + 40) + t * 2.3) % 1;
+      const [x, y] = at(u, (rand(i + 7) - 0.5) * (1.2 + 2.6 * u));
+      v.add(VOLUME.mote, x, y - 0.12 * u, 0.03, 0.055, pal, alpha * (1 - u * u), rand(i), 0, t * 6 + i);
+    }
+    drawBurst(v, bx, by, w * 2.5 * (0.94 + 0.08 * Math.sin(t * 31)), pal, 0.32 + 0.1 * Math.sin(t * 23), 0.4);
     return;
   }
   if (m === 'water') {

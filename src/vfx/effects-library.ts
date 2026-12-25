@@ -188,6 +188,16 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
     limbPalette: { deep: 0x1b1450, hot: 0x7b5cff, bright: 0x4aa8ff, core: 0xe9e2ff, matter: 'crystal' },
   },
   'crystal-hit': { sparks: { count: 10, speedMps: 5, colour: 0x9f8cff }, ring: { sizeM: 0.55, colour: 0x4aa8ff } },
+  // Prismor's blades: a spray of cut crystal; his heaviest blows split the floor as well.
+  'crystal-slash': {
+    sparks: { count: 14, speedMps: 7.5, colour: 0xd8d2ff },
+    ring: { sizeM: 0.9, colour: 0x8f84ff },
+  },
+  'crystal-quake': {
+    sparks: { count: 34, speedMps: 9.5, colour: 0xe9e2ff },
+    ring: { sizeM: 2.6, colour: 0x7b5cff },
+    dust: [0x7b5cff, 0x4aa8ff, 0xb8b2a6],
+  },
   'crystal-wave': {
     sparks: { count: 22, speedMps: 8, colour: 0xe9e2ff },
     ring: { sizeM: 1.8, colour: 0x7b5cff },

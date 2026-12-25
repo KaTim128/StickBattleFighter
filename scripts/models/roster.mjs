@@ -1,4 +1,6 @@
 /** Builds a fighter's 3D body from the look the game already stores for it (`PREMIUM_SKINS` in `src/rendering/premium-model.ts`). */
+
+import { crystalSuit } from './crystal-suit.mjs';
 import {
   arc,
   belt,
@@ -55,7 +57,7 @@ const MADE_OF = {
   sorcerer: ['cloth', 'leather'],
 };
 
-export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
+export function fighter(style, skin, look, bones, { helm = look.head, suit = false } = {}) {
   reseed(style.length * 7 + 3);
   const { palette: P, gear } = skin;
   const c = Object.fromEntries(
@@ -449,6 +451,7 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
     for (const v of m.v) cuts.set(cutOf(v), addv(cuts.get(cutOf(v)) ?? [0, 0, 0], v[1]));
     for (const v of m.v) v[1] = norm(addv(v[1], norm(cuts.get(cutOf(v))), 2.6));
   }
+  if (suit) crystalSuit(m, j, k, look.headRadiusM ?? bones.headRadius);
   return m.file({ rest: bones, build: k });
 }
 

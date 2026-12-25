@@ -1,4 +1,5 @@
-import type { Limb, Pose } from './skeleton';
+import { curveAt } from './curve';
+import { blendPose, type Limb, type Pose } from './skeleton';
 
 /** A short sequence of key poses played through one phase of a cast. */
 export const deg = (d: number): number => (d * Math.PI) / 180;
@@ -8,30 +9,31 @@ export const ease = (x: number): number => {
   return c * c * (3 - 2 * c);
 };
 
-export function mix(a: Pose, b: Pose, k: number): Pose {
-  const n = (x: number, y: number): number => x + (y - x) * k;
-  const l = (x: Limb, y: Limb): Limb => ({ root: n(x.root, y.root), bend: n(x.bend, y.bend) });
-  return {
-    ...a,
-    lean: n(a.lean, b.lean),
-    head: n(a.head, b.head),
-    armFront: l(a.armFront, b.armFront),
-    armBack: l(a.armBack, b.armBack),
-    legFront: l(a.legFront, b.legFront),
-    legBack: l(a.legBack, b.legBack),
-  };
-}
+export const mix = blendPose;
 
 /** Key poses at points 0..1 through a phase; null is the fighter's own stance. */
 export type Track = readonly (readonly [number, Partial<Pose> | null])[];
 
-/** The pose `k` of the way through a track, over the fighter's own stance. */
+/** The pose `k` of the way through a track, over the fighter's own stance: one motion through every key, not a stop at each. */
 export function sampleTrack(base: Pose, track: Track, k: number): Pose {
-  const full = (p: Partial<Pose> | null): Pose => (p ? { ...base, ...p } : base);
-  let [fromK, from] = track[0]!;
-  for (const [toK, to] of track) {
-    if (k <= toK) return toK === fromK ? full(to) : mix(full(from), full(to), ease((k - fromK) / (toK - fromK)));
-    [fromK, from] = [toK, to];
-  }
-  return full(from);
+  if (track.length === 1) return track[0]![1] ? { ...base, ...track[0]![1] } : base;
+  const at = track.map(([t]) => t);
+  const keys = track.map(([, p]) => (p ? { ...base, ...p } : base));
+  const n = (read: (p: Pose) => number): number => curveAt(at, keys.map(read), k);
+  const l = (name: 'armFront' | 'armBack' | 'legFront' | 'legBack'): Limb => ({
+    root: n((p) => p[name].root),
+    bend: n((p) => p[name].bend),
+  });
+  return {
+    ...base,
+    lean: n((p) => p.lean),
+    head: n((p) => p.head),
+    armFront: l('armFront'),
+    armBack: l('armBack'),
+    legFront: l('legFront'),
+    legBack: l('legBack'),
+    twist: n((p) => p.twist ?? 0),
+    hips: n((p) => p.hips ?? 0),
+    shiftM: n((p) => p.shiftM ?? 0),
+  };
 }

@@ -27,6 +27,7 @@ import { drawBoomerang, drawNet, drawSpear, drawTomahawk } from '../rendering/th
 import { BisonRack } from './bison-rack';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt } from './creature-vfx';
+import { type CrystalClump, drawCrystalClump, eruption, slideClump, sparRise } from './crystal-growth';
 import { drawCrystalWalls } from './crystal-wall-vfx';
 import {
   burns,
@@ -42,7 +43,19 @@ import {
   drawWall,
   matterOf,
 } from './element-fx';
-import { drawPylons, drawSiegeCharge, gearProjectile, type PylonView, type SiegeCharge } from './gear-vfx';
+import {
+  drawDrone,
+  drawPylons,
+  drawRocketFist,
+  drawShellWake,
+  drawSiegeCharge,
+  gearProjectile,
+  type PylonView,
+  type RocketFist,
+  type ShellWake,
+  type SiegeCharge,
+  WAKE_S,
+} from './gear-vfx';
 import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
@@ -53,6 +66,7 @@ import { SpellFx } from './spell-vfx';
 import { drawStone } from './stone-vfx';
 import { drawAging, drawEcho, drawHeld, drawTimeField } from './time-vfx';
 import { tonesOf, VOLUME, VolumeLayer, type VolumeTones } from './volume-layer';
+import { WaterFloor } from './water-floor';
 import { WaterSheets } from './water-sheet';
 import { drawWater, spawnWaterJet, spawnWaterSplash } from './water-vfx';
 
@@ -279,17 +293,8 @@ export interface AbilityVfxInput {
     readonly lifeS: number;
     readonly palette: Palette | null;
   }[];
-  /** Rocket fists out (Geargrind): from where the caster stands, along `dir`, `extentM` out. */
-  readonly fists?: readonly {
-    readonly x: number;
-    readonly y: number;
-    /** Shoulder height over the floor: the arm and the knuckles are at this height. */
-    readonly z: number;
-    readonly dirX: number;
-    readonly dirY: number;
-    readonly extentM: number;
-    readonly palette: Palette | null;
-  }[];
+  /** Rocket fists out (Geargrind). */
+  readonly fists?: readonly RocketFist[];
   /** Auto Repair engines (Geargrind): the box, the end of the wire at the owner's neck, how much durability is left (0..1), and whether the wire is cut. */
   readonly engines?: readonly {
     readonly x: number;
@@ -387,6 +392,7 @@ export interface AbilityVfxInput {
   readonly hails?: readonly HailBolt[];
   /** Glowing crystal patches under a Crystal Slide. */
   readonly slideTrail?: readonly {
+    readonly casterId: string;
     readonly x: number;
     readonly y: number;
     readonly ageS: number;
@@ -537,11 +543,10 @@ interface FlameRing {
 }
 /** A fireball flies at chest height. */
 const BOLT_HEIGHT_M = 1.0;
-/** Prismor's crystal eruptions by effect id: how many spikes, how tall (metres), and whether they stand in a ring round the edge. */
-const CRYSTAL_ERUPTIONS: Readonly<Record<string, { count: number; h: number; ring?: boolean }>> = {
-  'crystal-groundstrike': { count: 9, h: 1.45 },
-  'crystal-thorns': { count: 8, h: 0.6 },
-  'prison-lock': { count: 8, h: 0.7, ring: true },
+/** Prismor's crystal eruptions by effect id: how long the stones are, metres. */
+const CRYSTAL_ERUPTIONS: Readonly<Record<string, number>> = {
+  'crystal-groundstrike': 1.7,
+  'crystal-thorns': 1.35,
 };
 /** Grave Chains run at the staff's height. */
 /** A stable pseudo-random 0..1 from a number (lightning shapes hold for a flicker frame, then change). */
@@ -595,6 +600,7 @@ export class AbilityVfx {
   /** Gust Impact's wind cocoons where shots have landed. */
   private readonly cocoons: GustCocoon[] = [];
   private readonly scorches: Scorch[] = [];
+  private readonly shellWakes: ShellWake[] = [];
   private readonly flashes: {
     x: number;
     y: number;
@@ -642,7 +648,9 @@ export class AbilityVfx {
    * projection); the air layer sits above the y-sorted actors (drawn at projected points, TD-045).
    */
   attach(floor: Container, world: Container, actors: Container): void {
-    floor.addChild(this.floor, this.pool.root);
+    floor.addChild(this.floor);
+    if (this.wetFloor.mesh) floor.addChild(this.wetFloor.mesh);
+    floor.addChild(this.pool.root);
     world.addChildAt(this.rear.root, world.getChildIndex(actors));
     world.addChildAt(this.air, world.getChildIndex(actors) + 1);
     world.addChildAt(this.vol.root, world.getChildIndex(this.air) + 1);
@@ -671,6 +679,7 @@ export class AbilityVfx {
   }
 
   private readonly sheets = new WaterSheets();
+  private readonly wetFloor = new WaterFloor();
 
   /** The Ancient Bison's solid body, among the fighters. */
   private readonly bison = new BisonRack();
@@ -836,6 +845,7 @@ export class AbilityVfx {
     this.air.destroy();
     this.vol.destroy();
     this.pool.destroy();
+    this.wetFloor.destroy();
     this.rear.destroy();
   }
 
@@ -850,9 +860,16 @@ export class AbilityVfx {
     lean: number;
     hand: boolean;
     ageS: number;
-    /** A crystal spike (Prismor): faceted purple and blue, wider, rising faster and fading by shattering. */
-    crystal?: boolean;
   }[] = [];
+  /** Crystals an eruption has thrown up out of the floor (Prismor). */
+  private readonly crystals: CrystalClump[] = [];
+  /** The way the newest crystal slide went. */
+  private slid: { x: number; y: number } | null = null;
+
+  /** A blow that splits the floor and brings crystals up out of it, the tallest the way it went (Prismor's hammer). Only for show. */
+  breakGround(at: { x: number; y: number }, r: number, tall: number, dir: { x: number; y: number }): void {
+    this.crystals.push(...eruption(at, r, tall, dir, this.rand() * 90));
+  }
 
   private onFx(fx: AbilityFx): void {
     const r = fx.radiusM ?? 0.5;
@@ -873,21 +890,10 @@ export class AbilityVfx {
     }
     if (fx.kind === 'impact' && CRYSTAL_ERUPTIONS[fx.vfx]) {
       // Prismor's eruptions (Groundstrike zones, Slide thorns, a bursting guard, a Prison closing): crystal spikes jump out of the floor.
-      const e = CRYSTAL_ERUPTIONS[fx.vfx]!;
-      for (let i = 0; i < e.count; i++) {
-        const a = this.rand() * Math.PI * 2;
-        const d = e.ring ? r * (0.75 + this.rand() * 0.25) : Math.sqrt(this.rand()) * r * 0.9;
-        this.spikes.push({
-          x: fx.x + Math.cos(a) * d,
-          y: fx.y + Math.sin(a) * d,
-          h: e.h * (0.55 + this.rand() * 0.6),
-          lean: (this.rand() - 0.5) * 0.5 + (e.ring ? Math.cos(a) * 0.4 : 0),
-          hand: false,
-          crystal: true,
-          ageS: -this.rand() * 0.1,
-        });
-      }
-      if (this.spikes.length > 90) this.spikes.splice(0, this.spikes.length - 90);
+      const tall = CRYSTAL_ERUPTIONS[fx.vfx]!;
+      // Thorns burst on past the end of the slide that brought them; a strike of the ground throws them up all round.
+      const dir = fx.vfx === 'crystal-thorns' ? this.slid : null;
+      this.crystals.push(...eruption(fx, r, tall, dir, this.rand() * 90));
     }
     if (fx.kind === 'impact' && fx.vfx === 'vortex-splash') {
       spawnWaterSplash(fx.x, fx.y, fx.dirX ?? 0, fx.dirY ?? -1, 0.7 + (fx.radiusM ?? 1) * 0.5);
@@ -927,24 +933,26 @@ export class AbilityVfx {
     if (fx.kind === 'release' && fx.vfx === 'repulse-blaster' && fx.look) {
       // A Repulsion Blaster blast leaving the palm: a flash and a ring that grow with each of the three (the last is the knockdown).
       const n = fx.stab ?? 1;
+      const z = fx.z ?? 1.05;
       this.flashes.push({
         x: fx.x,
         y: fx.y,
-        z: fx.z ?? 1.05,
-        r: 0.3 + 0.18 * n,
+        z,
+        r: 0.4 + 0.16 * n,
         ageS: 0,
         colour: 0xeaf8ff,
-        lifeS: 0.09 + 0.03 * n,
+        lifeS: 0.16 + 0.04 * n,
+        pal: fx.look.palette,
       });
       this.rings.push({
         colour: 0x9fd8ff,
         x: fx.x,
         y: fx.y,
-        z: 0,
-        r0: 0.2,
-        r1: 0.7 + 0.3 * n,
+        z,
+        r0: 0.12,
+        r1: 0.4 + 0.2 * n,
         ageS: 0,
-        lifeS: 0.2 + 0.05 * n,
+        lifeS: 0.18 + 0.04 * n,
       });
       this.emitAt(fx.x, fx.y, fx.z ?? 1.05, 6 + 4 * n, 1.8 + 0.8 * n, 0.25, 0.08, fx.look.palette);
       return;
@@ -1694,6 +1702,11 @@ export class AbilityVfx {
       r.ageS += dtS;
       if (r.ageS >= r.lifeS) this.rings.splice(i, 1);
     }
+    for (let i = this.shellWakes.length - 1; i >= 0; i--) {
+      const w = this.shellWakes[i]!;
+      w.ageS += dtS;
+      if (w.ageS >= WAKE_S) this.shellWakes.splice(i, 1);
+    }
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const fl = this.flashes[i]!;
       fl.ageS += dtS;
@@ -1742,28 +1755,10 @@ export class AbilityVfx {
       }
       if (s.ageS < 0) continue;
       const rise = s.ageS < 0.12 ? s.ageS / 0.12 : s.ageS < 0.6 ? 1 : 1 - (s.ageS - 0.6) / 0.5;
-      f.circle(s.x, s.y, 0.22).fill({ color: s.crystal ? 0x1b1450 : 0x1a0d26, alpha: 0.45 * Math.min(1, rise + 0.3) });
+      f.circle(s.x, s.y, 0.22).fill({ color: 0x1a0d26, alpha: 0.45 * Math.min(1, rise + 0.3) });
       const base = P(s.x, s.y, 0);
       const h = s.h * rise;
       if (h < 0.02) continue;
-      if (s.crystal) {
-        const tones = { deep: 0x2a1f86, hot: 0x6f64ff, core: 0xe9e2ff };
-        const [reach, wide] = [h * 0.6, 0.1 + 0.07 * s.h];
-        this.shine(base.x + s.lean * h, base.y - h * 0.7, 0.5 * s.h + 0.2, 0x4aa8ff, rise);
-        vol.add(
-          VOLUME.shard,
-          base.x + (s.lean * h) / 2,
-          base.y - h * 0.44,
-          wide,
-          reach,
-          tones,
-          1,
-          s.x * 3.1,
-          0,
-          Math.atan(s.lean),
-        );
-        continue;
-      }
       if (!s.hand) {
         const tip = { x: base.x + s.lean * h, y: base.y - h };
         g.poly([base.x - 0.06, base.y, tip.x, tip.y, base.x + 0.06, base.y]).fill(0x2a241c);
@@ -1780,6 +1775,26 @@ export class AbilityVfx {
         }
       }
     }
+
+    // Prismor's crystals: what an eruption threw up, and what his slide left standing along its path, raked the way he went.
+    for (let i = this.crystals.length - 1; i >= 0; i--) {
+      const c = this.crystals[i]!;
+      c.ageS += dtS;
+      if (c.ageS >= c.lifeS) this.crystals.splice(i, 1);
+      else drawCrystalClump(f, this.mineLayer(c, g), c);
+    }
+    const trail = input.slideTrail ?? [];
+    trail.forEach((m, i) => {
+      const near = (o?: (typeof trail)[number]) => o?.casterId === m.casterId && Math.hypot(o.x - m.x, o.y - m.y) < 1;
+      const [next, last] = [trail[i + 1], trail[i - 1]];
+      const [a, b] = near(next) ? [m, next!] : near(last) ? [last!, m] : [m, m];
+      const l = Math.hypot(b.x - a.x, b.y - a.y);
+      if (l < 1e-3) return;
+      this.slid = { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+      const c = slideClump(m, this.slid);
+      drawCrystalClump(f, this.mineLayer(m, g), c);
+      pool.light(m.x, m.y, 0.7, { deep: 0x2a1f86, hot: 0x4aa8ff, core: 0xe9e2ff }, 0.35 * sparRise(m.ageS, m.lifeS));
+    });
 
     // Ultimate aiming: the maximum-range ring, a dotted arc to the spot and the landing zone.
     if (input.aim) {
@@ -1800,27 +1815,6 @@ export class AbilityVfx {
       f.circle(a.to.x, a.to.y, a.radiusM).fill({ color: FIRE.hot, alpha: 0.15 + 0.1 * pulse });
       f.circle(a.to.x, a.to.y, a.radiusM).stroke({ width: 0.08, color: 0xffd23f, alpha: 0.9 });
       f.circle(a.to.x, a.to.y, 0.35).fill({ color: 0xffffff, alpha: 0.7 * pulse });
-    }
-
-    // Crystal Slide: a glowing trail of crystal lying under the path, fading from the oldest end.
-    for (const m of input.slideTrail ?? []) {
-      const life = 1 - m.ageS / m.lifeS;
-      const pulse = 0.8 + 0.2 * Math.sin(t * 9 + m.x * 3);
-      f.circle(m.x, m.y, 0.42).fill({ color: 0x4aa8ff, alpha: 0.2 * life * pulse });
-      f.circle(m.x, m.y, 0.22).fill({ color: 0xe9e2ff, alpha: 0.28 * life });
-      const q = P(m.x, m.y, 0.02);
-      vol.add(
-        VOLUME.shard,
-        q.x,
-        q.y - 0.08 * life,
-        0.06,
-        0.16 * life,
-        { deep: 0x2a1f86, hot: 0x7b6cff, core: 0xe9e2ff },
-        life,
-        m.x * 3,
-        0,
-        Math.sin(m.x * 9) * 0.5,
-      );
     }
 
     // Telegraphs (REQ-ABL-6): a clear ring where it will land, filling as the moment approaches.
@@ -2333,27 +2327,7 @@ export class AbilityVfx {
         f.circle(p.x, p.y, 0.12 + 0.2 * near).stroke({ width: 0.03, color: pal.core, alpha: 0.5 * near });
       }
     }
-    // Rocket Fist: the fighter's own front arm reaches out (the rig stretches it), so only the knuckle hardware and the rocket flame are drawn here,
-    // at the hand: the same shoulder-height point the arm ends on.
-    for (const fs of input.fists ?? []) {
-      const pal = fs.palette ?? FIRE;
-      const a = iso(fs.x, fs.y, fs.z);
-      const b = iso(fs.x + fs.dirX * fs.extentM, fs.y + fs.dirY * fs.extentM, fs.z);
-      const ang = Math.atan2(b.y - a.y, b.x - a.x);
-      const tail = { x: b.x - Math.cos(ang) * 0.22, y: b.y - Math.sin(ang) * 0.22 };
-      f.poly([
-        tail.x,
-        tail.y,
-        tail.x - Math.cos(ang) * (0.35 + 0.1 * Math.sin(t * 40)),
-        tail.y - Math.sin(ang) * 0.35,
-        tail.x + 0.02,
-        tail.y + 0.06,
-      ]).fill({ color: pal.hot, alpha: 0.8 });
-      f.circle(b.x, b.y, 0.26).fill({ color: pal.bright, alpha: 0.35 });
-      g.circle(b.x, b.y, 0.17).fill(0x2a2e35);
-      g.circle(b.x, b.y, 0.13).fill(0x6d7684);
-      g.circle(b.x + Math.cos(ang) * 0.1, b.y + Math.sin(ang) * 0.1, 0.05).fill(pal.hot);
-    }
+    for (const fs of input.fists ?? []) drawRocketFist(g, vol, fs, t);
 
     // Auto Repair: a bolted steel engine on a base with a spinning fan, a glowing core window, hazard stripes, a smoking exhaust and a health bar;
     // a cable with a plug runs to the owner's neck (a cut cable hangs loose and sparks).
@@ -2363,30 +2337,9 @@ export class AbilityVfx {
     // The launcher is on his back: it is drawn in the fighters' depth sort just behind him, so his head and body cover its base.
     for (const ln of input.launchers ?? []) this.drawLauncher(f, this.mineLayer(ln, g, -0.05), ln, t);
 
-    // Combat drone: a small hovering disc with a turning rotor, a red-orange eye that tracks its target, and a thin
-    // cracking-up look as its durability falls.
-    for (const dr of input.drones ?? []) {
-      const pal = dr.palette ?? FIRE;
-      const shadow = iso(dr.x, dr.y, 0);
-      g.ellipse(shadow.x, shadow.y, 0.22, 0.09).fill({ color: 0x000000, alpha: 0.25 });
-      const c = iso(dr.x, dr.y, 1.45);
-      f.circle(c.x, c.y, 0.3).fill({ color: pal.hot, alpha: 0.14 });
-      g.ellipse(c.x, c.y, 0.2, 0.15).fill(0x14161a);
-      g.ellipse(c.x, c.y, 0.17, 0.12).fill(dr.k > 0.35 ? 0x4b525e : 0x6b4a3a);
-      g.rect(c.x - 0.1, c.y - 0.15, 0.2, 0.05).fill(0x2a2e35);
-      const spin = t * 30;
-      for (const sgn of [-1, 1])
-        g.moveTo(c.x - 0.3 * Math.cos(spin) * sgn, c.y - 0.2)
-          .lineTo(c.x + 0.3 * Math.cos(spin) * sgn, c.y - 0.2)
-          .stroke({ width: 0.03, color: 0xaab2bf, alpha: 0.55 });
-      g.circle(c.x + dr.aimX * 0.08, c.y + dr.aimY * 0.05, 0.045).fill(pal.hot);
-      f.circle(c.x + dr.aimX * 0.08, c.y + dr.aimY * 0.05, 0.1).fill({ color: pal.bright, alpha: 0.45 });
-      if (dr.k < 0.5)
-        f.circle(c.x - 0.1, c.y - 0.05, 0.05 + 0.04 * Math.sin(t * 20)).fill({ color: 0xffb455, alpha: 0.6 });
-    }
-
-    for (const c of input.siegeCharges ?? []) drawSiegeCharge(f, g, c, t);
-    if (input.pylons?.length) drawPylons(f, g, input.pylons, t, (at) => this.mineLayer(at, g));
+    for (const dr of input.drones ?? []) drawDrone(f, g, vol, dr, t);
+    for (const c of input.siegeCharges ?? []) drawSiegeCharge(f, vol, c, t);
+    if (input.pylons?.length) drawPylons(f, g, vol, input.pylons, t, (at) => this.mineLayer(at, g));
 
     // Floating Prison: a cage of turning rings round the lifted target.
     for (const cg of input.cages ?? []) {
@@ -2495,6 +2448,7 @@ export class AbilityVfx {
     if (input.crystalWalls)
       drawCrystalWalls(f, P, input.crystalWalls, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     this.sheets.begin();
+    this.wetFloor.begin();
     const actors = this.actorsLayer;
     if (input.sound) drawSound(f, g, vol, P, input.sound, t);
     if (input.water && actors)
@@ -2507,11 +2461,13 @@ export class AbilityVfx {
           sheet: (cols, at, bias, rush, clear) => this.sheets.lay(actors, cols, at, bias, t, rush, clear),
           air: vol,
           pool,
+          floor: this.wetFloor,
         },
         input.water.at,
         input.water.wards,
       );
     this.sheets.end();
+    this.wetFloor.end(t);
     this.bison.start();
     if (input.ink)
       drawInk(f, g, P, input.ink.world, t, input.ink.at, { back: this.inkBack, front: this.inkFront }, (b) =>
@@ -2717,8 +2673,13 @@ export class AbilityVfx {
         this.shine(a0.x + (a1.x - a0.x) * u, a0.y + (a1.y - a0.y) * u, w * 2.6, pal.hot, 0.6 * amount);
       }
       drawJet(vol, a0.x, a0.y, a1.x, a1.y, w * 0.6, pal, amount, t);
-      if (matterOf(pal) === 'water') drawBurst(vol, a0.x, a0.y, w * 0.9, pal, (t * 3.3) % 1, 0.7);
-      else this.core(a0.x, a0.y, w * 0.45, pal, t);
+      const matter = matterOf(pal);
+      if (matter === 'water') drawBurst(vol, a0.x, a0.y, w * 0.9, pal, (t * 3.3) % 1, 0.7);
+      else if (matter === 'fire') {
+        // It roars straight out of the palms: a flare of fire there, not a ball still being held.
+        this.shine(a0.x, a0.y, w * 2.2, pal.hot, amount);
+        drawBurst(vol, a0.x, a0.y, w * (0.72 + 0.08 * Math.sin(t * 37)), pal, 0.14 + 0.06 * Math.sin(t * 27), 0.7);
+      } else this.core(a0.x, a0.y, w * 0.45, pal, t);
     }
 
     // Human Sickle Beyblade: a pale ring on the floor marking the cutting radius, the sickle out at the end of its arm, and a few fading ghosts of it
@@ -2816,6 +2777,9 @@ export class AbilityVfx {
       this.core(c.x, c.y, radius, FIRE, t, p.dir);
     }
 
+    for (const p of input.projectiles) if (p.def.vfx === 'siege-protocol') this.trackShell(p);
+    for (const w of this.shellWakes) drawShellWake(vol, w);
+
     // Contact flashes: a white-hot star that shrinks away in a few frames.
     for (const fl of this.flashes) {
       const k = fl.ageS / fl.lifeS;
@@ -2900,6 +2864,15 @@ export class AbilityVfx {
     vol.end();
     pool.end();
     rear.end();
+  }
+
+  /** Remembers where a cannon shell was fired from and how far it has flown, so its wake outlives it. */
+  private trackShell(p: Projectile): void {
+    const x0 = p.x - p.dir.x * p.travelledM;
+    const y0 = p.y - p.dir.y * p.travelledM;
+    const w = this.shellWakes.find((o) => o.ageS < 0.2 && Math.hypot(o.x0 - x0, o.y0 - y0) < 0.6);
+    if (w) Object.assign(w, { x1: p.x, y1: p.y });
+    else this.shellWakes.push({ x0, y0, x1: p.x, y1: p.y, ageS: 0 });
   }
 
   /** The element on a striking fist or foot, streaming back from the way it moves. */

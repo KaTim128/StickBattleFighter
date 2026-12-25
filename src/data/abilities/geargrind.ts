@@ -56,7 +56,7 @@ export const GEARGRIND_KIT: AbilityKit = {
     name: 'Siege Protocol',
     label: 'SIEGE',
     description:
-      'Drops onto one knee and turns both forearms into a laser cannon, charging for {castS|secs}. While it charges he can swing his aim freely and a line shows where the shot will go. Then he fires one single shot that flies {delivery.maxRangeM|metres} across the arena, hurting the first opponent it meets for {payload.damage} and throwing them down hard. There is no second shot, he cannot aim once it has left, and a blow that lands during the charge breaks it.',
+      'Drops onto one knee and turns both forearms into a laser cannon, charging for {castS|secs}. While it charges the cannon follows the nearest opponent, he can swing his aim himself, and a line shows where the shot will go. Then he fires one single shot that flies {delivery.maxRangeM|metres} across the arena, hurting the first opponent it meets for {payload.damage} and throwing them down hard. There is no second shot, he cannot aim once it has left, and a blow that lands during the charge breaks it.',
     icon: 'siege-protocol',
     slot: 'a2',
     staminaCost: 34,
@@ -67,6 +67,7 @@ export const GEARGRIND_KIT: AbilityKit = {
     moveFactor: 0,
     interruptible: true,
     castItem: 'siegeCannon',
+    castItemStays: true,
     payload: { damage: 130, knockbackMps: 16, heavy: true, strength: 900, impact: 'knuckle-heavy', gadget: true },
     delivery: {
       type: 'projectile',
@@ -197,6 +198,7 @@ export const GEARGRIND_KIT: AbilityKit = {
     moveFactor: 0,
     interruptible: true,
     castItem: 'repulsors',
+    castItemStays: true,
     payload: { damage: 22, knockbackMps: 6, heavy: false, strength: 300, impact: 'knuckle-heavy', gadget: true },
     delivery: {
       type: 'projectile',

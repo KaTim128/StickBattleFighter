@@ -17,6 +17,7 @@ export interface WaterArt {
   ) => void;
   readonly air: VolumeLayer;
   readonly pool: VolumeLayer;
+  readonly floor: { add(x: number, y: number, r: number, full?: number): void };
 }
 
 /**
@@ -115,7 +116,7 @@ function drawRide(P: Project, art: WaterArt, r: SurfRide, at: Point | null, t: n
  */
 function drawWard(P: Project, art: WaterArt, at: Point, t: number): void {
   const R = WARD_RADIUS_M;
-  art.pool.add(VOLUME.splash, at.x, at.y, R * 1.35, R * 1.35, TONES, 0.5, 0.41, 0.05, -t * 1.5);
+  art.floor.add(at.x, at.y, R * 1.5);
   // The wall is laid in two halves so he stands inside it: the far half sorted behind him, the near half in front (owner, 16/12/2026).
   const from = P(at.x, at.y, 0);
   let spread = 0;
@@ -191,11 +192,12 @@ function drawSplash(P: Project, art: WaterArt, sp: Splash, t: number): boolean {
   return false;
 }
 
-/** The wet floor the cannon leaves: shining puddles that fade out over their last two seconds. */
-function drawWet(pool: VolumeLayer, w: WetPatch): void {
-  const fade = clamp01((w.spec.durationS - w.ageS) / 2);
-  const r = w.spec.radiusM * 1.45;
-  pool.add(VOLUME.splash, w.x, w.y, r, r, TONES, 0.4 * fade, w.x * 0.31 + w.y * 0.17, 0.02);
+/** The wet floor the cannon leaves: it spreads as it lands and draws in as it dries over its last two seconds. */
+function drawWet(art: WaterArt, w: WetPatch): void {
+  const full = clamp01(0.35 + w.ageS * 3) * clamp01((w.spec.durationS - w.ageS) / 2);
+  // Neighbouring patches differ a little, so the edge of the pool they make is not a row of scallops.
+  const vary = 1.35 + 0.3 * Math.sin(w.x * 5.1 + w.y * 3.7);
+  art.floor.add(w.x, w.y, w.spec.radiusM * vary, full);
 }
 
 const PILLAR_RISE_S = 0.3;
@@ -239,7 +241,7 @@ function drawPillar(f: Graphics, P: Project, art: WaterArt, p: Pillar, t: number
   const fall = left < 0.45 ? clamp01(left / 0.45) : 1;
   const h = Math.max(0.05, PILLAR_H_M * rise * fall * (1 + 0.05 * Math.sin(t * 7 + p.x)));
   const seed = p.x * 1.7 + p.y * 2.3;
-  art.pool.add(VOLUME.splash, p.x, p.y, r * 2.4, r * 2.4, TONES, 0.85 * fall, seed * 0.13, 0.25 * ease(since * 2));
+  art.floor.add(p.x, p.y, r * 2.2, ease(since * 2) * fall);
 
   // The column: wide at the foot, pinched at the neck, billowing out into a ragged crown that topples outward, leaning and wobbling as it churns.
   const rows = 16;
@@ -315,7 +317,7 @@ function drawTide(P: Project, art: WaterArt, w: Tide, t: number): void {
   // The water it leaves on the floor.
   for (let i = 0; i < 6; i++) {
     const q = at(back + (front - back) * (0.2 + 0.5 * ((i * 0.618) % 1)), -half + ((i + 0.5) / 6) * d.widthM);
-    art.pool.add(VOLUME.splash, q.x, q.y, 1.5, 1.5, TONES, 0.6, i * 0.29, 0.12);
+    art.floor.add(q.x, q.y, 1.7, 0.9);
   }
   // The wave itself (owner, 16/12/2026: a powerful ocean tide with a raised, curved back, a curling lip and flowing water). A real wave's cross-section runs
   // along its travel: a long swelling back that climbs in a curve to a crest, which throws a lip forward and curls it down over a hollow face. That
@@ -430,7 +432,7 @@ export function drawWater(
   }
   for (const id of [...wakes.keys()]) if (!live.has(id)) wakes.delete(id);
   for (const w of wards) drawWard(P, art, w, t);
-  for (const w of world.wets) drawWet(art.pool, w);
+  for (const w of world.wets) drawWet(art, w);
   for (const p of world.pillars) drawPillar(f, P, art, p, t);
   for (const w of world.tides) drawTide(P, art, w, t);
   for (let i = jets.length - 1; i >= 0; i--) if (drawJet(P, art, jets[i]!, t)) jets.splice(i, 1);

@@ -392,6 +392,9 @@ interface LiftAction {
 }
 
 /** A rocket fist flying out and back (see `FistDelivery`). */
+/** How long a rocket fist stays at full reach, seconds. */
+const FIST_HOLD_S = 0.12;
+
 interface FistAction {
   readonly kind: 'fist';
   readonly casterId: string;
@@ -1497,10 +1500,12 @@ export class AbilityWorld {
       : null;
   }
 
-  /** An extended rocket fist (Geargrind): its direction and how far out it is, or null when none is out. */
-  fistOf(casterId: string): { dirX: number; dirY: number; extentM: number; ageS: number } | null {
+  /** An extended rocket fist (Geargrind): its direction, how far out it is and how far through it all `k`, or null when none is out. */
+  fistOf(casterId: string): { ability: string; dirX: number; dirY: number; extentM: number; k: number } | null {
     const a = this.actions.find((x) => x.kind === 'fist' && x.casterId === casterId) as FistAction | undefined;
-    return a ? { dirX: a.dir.x, dirY: a.dir.y, extentM: a.extentM, ageS: a.ageS } : null;
+    if (a?.def.delivery.type !== 'fist') return null;
+    const k = Math.min(1, a.ageS / (a.def.delivery.outS + FIST_HOLD_S + a.def.delivery.backS));
+    return { ability: a.def.id, dirX: a.dir.x, dirY: a.dir.y, extentM: a.extentM, k };
   }
 
   /** How far through a Sky Dive's flight (0..1) the caster is, or null when not diving that way. */
@@ -5842,7 +5847,7 @@ export class AbilityWorld {
     const d = a.def.delivery;
     if (d.type !== 'fist') return true;
     a.ageS += dtS;
-    const hold = 0.12;
+    const hold = FIST_HOLD_S;
     const total = d.outS + hold + d.backS;
     const out = Math.min(1, a.ageS / d.outS);
     const back = a.ageS <= d.outS + hold ? 0 : Math.min(1, (a.ageS - d.outS - hold) / d.backS);

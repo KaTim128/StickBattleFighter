@@ -121,9 +121,10 @@ vec3 ramp(float h) {
 }
 /** Fire by how hot it is, painted in the same way: its darkest colour where it dies, its own, a lighter one, the core. */
 vec3 burn(float h) {
-  vec3 c = mix(mix(vDeep, vHot, 0.15), vHot, cut(0.17, h));
-  c = mix(c, mix(vHot, vCore, 0.6), cut(0.42, h));
-  return mix(c, mix(vCore, vec3(1.0), 0.45), cut(0.7, h));
+  vec3 c = mix(mix(vDeep, vHot, 0.3), vHot, cut(0.17, h));
+  c = mix(c, mix(vHot, vCore, 0.35), cut(0.36, h));
+  c = mix(c, mix(vHot, vCore, 0.75), cut(0.54, h));
+  return mix(c, mix(vCore, vec3(1.0), 0.45), cut(0.76, h));
 }
 /** How deep water thrown out of a point is at p. */
 float splashAt(vec2 p, float seed, float k) {
@@ -166,7 +167,7 @@ void main() {
   vec2 s = p + seed * 13.7;
   vec3 c = vHot; float a = 0.0, solid = 1.0;
   // The pen line round a piece is as wide as the one round the fighters. \`line\` is how many pixels inside its edge the point is; 0 for things with no line.
-  float metre = vLook.w / max(length(vec2(dFdx(p.x), dFdy(p.x))), 1e-5), pen = clamp(metre * 0.018, 0.8, max(0.8, min(7.0, metre * vLook.w / max(vLook.z, 1.0) * 0.13))), line = 0.0;
+  float metre = vLook.w / max(length(vec2(dFdx(p.x), dFdy(p.x))), 1e-5), pen = clamp(metre * 0.018, 0.8, max(0.8, min(7.0, metre * vLook.w / max(vLook.z, 1.0) * 0.13))), line = 0.0, warm = 0.0;
   if (kind == 0) {
     float ang = atan(p.y, p.x), edge = 0.93 + 0.07 * cos(ang * 7.0 + seed * 30.0) * (0.6 + 0.4 * sin(ang * 3.0 + seed * 9.0));
     if (r > edge) discard;
@@ -174,11 +175,11 @@ void main() {
     vec2 q = p / (0.6 + z) * 2.5 + seed * 40.0;
     float gap = cracks(q + (fbm(q * 1.4) - 0.5) * 0.8), glow = (1.0 - smoothstep(0.02, 0.04 + 0.12 * k, gap)) * smoothstep(0.3, 0.6, noise(q * 0.9 + t * 0.6) + k * 0.35);
     vec3 N = normalize(vec3(p + (vec2(noise(floor(q)), noise(floor(q) + 9.0)) - 0.5) * 0.7, z));
-    vec3 crust = mix(vDeep * 0.22, vDeep * 0.5 + 0.05, cut(0.5, dot(N, L)));
+    vec3 crust = mix(vDeep * 0.34, vDeep * 0.72 + 0.05, cut(0.5, dot(N, L)));
     c = mix(crust, mix(vHot, vCore, 0.35) * (0.75 + 0.4 * z), smoothstep(0.1, 1.0, k) * 0.9);
     c = mix(c, vHot, (1.0 - smoothstep(0.0, 0.3, gap)) * (0.25 + 0.45 * k));
     c = mix(c, mix(vCore, vec3(1.0), 0.3 * k), glow);
-    a = 1.0; line = inside(edge - r);
+    a = 1.0; line = inside(edge - r); warm = 0.7;
   } else if (kind == 1) {
     // A drawn puff: a rim of round lobes, lit on top, with a curl or two of shadow inside.
     float ang = atan(p.y, p.x) + 0.12 * sin(t * 0.9 + seed * 20.0), n = noise(s * 1.4 + vec2(t * 0.1, -t * 0.2));
@@ -211,7 +212,7 @@ void main() {
     h -= 1.6 * smoothstep(0.72, 1.0, y) + 1.2 * smoothstep(0.75, 1.0, abs(p.x));
     float foot = smoothstep(0.0, 0.2, y - p.x * p.x * 0.08 + (f.x - 0.5) * 0.15);
     if (h < 0.0) discard;
-    a = foot; line = inside(h);
+    a = foot; line = inside(h); warm = 1.0;
     c = burn(h * (1.05 - 0.45 * y) + 0.16 * (1.0 - y) * smoothstep(0.0, 0.25, h) - f.y * f.y * 0.16);
   } else if (kind == 4) {
     float along = (p.x * 0.5 + 0.5) * vLook.z;
@@ -304,10 +305,12 @@ void main() {
     float h = z * 0.8 + (n - 0.5) * 1.9 + dot(N, L) * 0.22 - k * 1.25 + 0.12;
     float left = smoothstep(0.0, 0.16, z + (n - 0.5) * 1.4 + 0.5 - hole);
     float l = dot(N, L);
-    vec3 smoke = mix(vec3(0.13, 0.11, 0.115), vec3(0.27, 0.24, 0.23), cut(0.35, l));
-    c = mix(smoke, burn(h), cut(-0.02, h));
+    vec3 smoke = mix(mix(vec3(0.24, 0.19, 0.18), vDeep, 0.12), mix(vec3(0.42, 0.36, 0.33), vHot, 0.1), cut(0.35, l));
+    // Rolling fire: hot folds broken by redder ones running out from the middle, never one blank sheet.
+    float fold = 1.0 - abs(2.0 * noise(q * 1.9 + w * 3.2 - p * k * 3.0 + 5.0) - 1.0);
+    c = mix(smoke, burn(min(h, 0.95) - fold * fold * 0.42), cut(-0.02, h));
     if (left < 0.5) discard;
-    a = 1.0; line = min(inside(1.0 - d), inside(left - 0.5));
+    a = 1.0; line = min(inside(1.0 - d), inside(left - 0.5)); warm = 0.35 + 0.65 * cut(-0.02, h);
   } else if (kind == 15) {
     float x = (1.0 - p.x) * vLook.z - 1.0, back = max(0.0, x) / max(0.5, 2.0 * vLook.z - 2.0);
     float y = p.y + (noise(vec2(x * 0.5 - t * 4.0, seed * 30.0)) - 0.5) * 1.1 * back;
@@ -316,17 +319,19 @@ void main() {
     float h = e * 1.05 + (f.x - 0.5) * (0.6 + 3.0 * back) - back * 0.55 + 0.08;
     h *= smoothstep(1.0, 0.86, back) * smoothstep(1.0, 0.8, abs(p.y));
     if (h < 0.02) discard;
-    a = 1.0; line = inside(h - 0.02);
+    a = 1.0; line = inside(h - 0.02); warm = 1.0;
     c = burn(h * (1.12 - 0.7 * back) - f.y * f.y * 0.18);
   } else if (kind == 16) {
-    float along = (p.x * 0.5 + 0.5) * 2.0 * vLook.z, ends = smoothstep(0.0, 0.8, along);
-    vec2 f = streams(vec2(p.y * 3.6 + seed * 37.0, along * 0.8), t * 7.5);
-    float y = p.y + (noise(vec2(along * 0.6 - t * 6.0, seed * 9.0)) - 0.5) * 0.3, e = 1.0 - abs(y) / (0.4 + 0.45 * ends);
-    float h = e * 1.1 + (f.x - 0.5) * 1.9 - 0.04;
-    h *= smoothstep(1.0, 0.8, abs(p.y)) * smoothstep(0.0, 0.5, (1.0 - p.x) * vLook.z + f.x * 0.3 - 0.1);
+    // Pouring fire: the middle runs ahead of the sides, so every lick is swept back off a bright heart that never breaks.
+    float along = (p.x * 0.5 + 0.5) * 2.0 * vLook.z, left = (1.0 - p.x) * vLook.z, off = seed * 37.0;
+    float y = p.y + (noise(vec2(along * 0.3 - t * 5.0, off)) - 0.5) * 0.22, d = abs(y), run = along + d * 1.7 - t * 11.0;
+    float big = noise(vec2(run * 0.55, y * 1.3 + off)), small = noise(vec2(run * 1.5 + 9.0, y * 3.0 + off * 1.7));
+    float wide = mix(0.42, 0.8, smoothstep(0.0, 3.0, along)) * mix(0.55, 1.0, smoothstep(0.0, 1.6, left));
+    float h = 1.0 - d / wide + (big - 0.5) * (0.35 + 0.95 * d) + (small - 0.5) * (0.12 + 0.5 * d);
+    h *= smoothstep(1.0, 0.82, abs(p.y)) * smoothstep(0.0, 0.35, along + 0.1);
     if (h < 0.02) discard;
-    a = 1.0; line = inside(h - 0.02);
-    c = burn(h * 0.9 - f.y * f.y * 0.2);
+    a = 1.0; line = inside(h - 0.02); warm = 1.0;
+    c = burn(h * 0.98 - 0.02);
   } else if (kind == 17) {
     float x = p.x * 0.5 + 0.5, beat = floor(t * 20.0 + seed * 7.0) * 3.7 + seed * 91.0;
     float path = jag(x, beat) * min(1.0, 9.0 * x * (1.0 - x)), from = 0.2 + 0.45 * hash(vec2(beat, 1.0));
@@ -389,8 +394,11 @@ void main() {
     // Water has no black line, only a hair of its own dark blue (owner, 25/12/2026).
     bool water = kind == 10 || kind >= 18;
     if (water) pen *= 0.4;
+    // Fire has no black line either: its edge is its own deep red (owner, 25/12/2026).
+    pen *= 1.0 - 0.45 * warm;
+    vec3 edge = mix(vDeep * 0.22 + vec3(0.02, 0.012, 0.03), mix(vDeep, vHot, 0.12), warm);
     float ink = (1.0 - smoothstep(pen - 0.6, pen + 0.6, line)) * smoothstep(0.3, 0.9, pen);
-    c = mix(c, water ? vDeep : vDeep * 0.22 + vec3(0.02, 0.012, 0.03), water ? ink * 0.8 : ink);
+    c = mix(c, water ? vDeep : edge, water ? ink * 0.8 : ink);
     a = max(a, ink * 0.95) * min(line, 1.0);
   }
   a *= alpha;

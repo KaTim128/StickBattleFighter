@@ -1954,142 +1954,236 @@ const ITEMS = {
     );
     ring(m, 2, [0.022, 0, 0], [1, 0, 0], 0.11, 0.012, glow(0x7fd6ff), { around: 18 });
   },
-  /** A crystal blade one metre long and one wide, growing from the fist: the game stretches it to each weapon. */
-  'crystal-blade': crystalShard,
-  /** The longsword: slot 0 its blade, slot 1 the hilt from the pommel (0) to the guard (1), slot 2 the guard. */
+  /** The blade a fist turns into, one metre long and one wide: the game stretches it. */
+  'crystal-blade': (m) => {
+    crystalBlade(m, [
+      [0, -0.26, 0.26, 0.24],
+      [0.1, -0.5, 0.4, 0.26],
+      [0.34, -0.4, 0.5, 0.22],
+      [0.7, -0.3, 0.32, 0.16],
+      [1, -0.004, 0.004, 0.004],
+    ]);
+  },
+  /** One of the twin swords, with the middle of its grip in the hand: slot 0 the blade from the guard on, slot 1 the hilt. */
+  'crystal-sword'(m) {
+    crystalBlade(m, [
+      [0, -0.03, 0.03, 0.017],
+      [0.07, -0.058, 0.048, 0.021],
+      [0.2, -0.05, 0.062, 0.02],
+      [0.46, -0.046, 0.05, 0.017],
+      [0.68, -0.052, 0.036, 0.013],
+      [0.88, -0.002, 0.004, 0.002],
+    ]);
+    crystalHilt(m, 0.075, 0.075, 0.1, 0.019);
+  },
+  /** The two-handed longsword: slot 0 the blade, slot 1 the hilt, the leading hand just behind its guard. */
   'crystal-longsword'(m) {
-    crystalShard(m);
-    turned(
+    crystalBlade(m, [
+      [0, -0.045, 0.045, 0.026],
+      [0.09, -0.095, 0.08, 0.034],
+      [0.3, -0.078, 0.102, 0.033],
+      [0.72, -0.075, 0.08, 0.028],
+      [1.12, -0.084, 0.06, 0.021],
+      [1.46, -0.003, 0.006, 0.003],
+    ]);
+    crystalHilt(m, 0.075, 0.36, 0.19, 0.022);
+  },
+  /** The war hammer: slot 0 its haft from the butt (0) to the head (1 m on), slot 1 the head, centred on the end of the haft and striking both ways. */
+  'crystal-hammer'(m) {
+    gem(
+      m,
+      0,
+      [
+        [0, 0.012],
+        [0.03, 0.042],
+        [0.075, 0.03],
+        [0.1, 0.021],
+        [0.4, 0.024],
+        [0.72, 0.024],
+        [0.8, 0.04],
+        [0.98, 0.05],
+      ],
+      crystalDeep,
+      { sides: 6 },
+    );
+    for (const x of [0.13, 0.17, 0.21, 0.5, 0.54, 0.58]) ring(m, 0, [x, 0, 0], [1, 0.2, 0], 0.026, 0.0085, crystalLit);
+    // Two cut blocks back to back, waisted where the haft goes through, each with a flat striking face.
+    const block = [
+      [0, 0.12],
+      [0.05, 0.15],
+      [0.11, 0.2],
+      [0.24, 0.225],
+      [0.3, 0.17],
+      [0.315, 0],
+    ];
+    for (const y of [1, -1]) gem(m, 1, block, crystal, { dir: [0, y, 0], sides: 8, squash: 0.82, turn: Math.PI / 8 });
+    for (const y of [1, -1]) {
+      const at = [0, y * 0.235, 0];
+      gem(
+        m,
+        1,
+        [
+          [-0.016, 0.232],
+          [0.016, 0.232],
+        ],
+        crystalLit,
+        { at, dir: [0, y, 0], sides: 8, squash: 0.82, turn: Math.PI / 8 },
+      );
+    }
+    // The glowing heart that shows through at the waist, and a spike standing out past the haft.
+    for (const z of [1, -1])
+      gem(
+        m,
+        1,
+        [
+          [0.1, 0.075],
+          [0.135, 0.05],
+          [0.155, 0],
+        ],
+        heart,
+        { dir: [0, 0, z], sides: 6, group: 'trim' },
+      );
+    gem(
       m,
       1,
       [
-        [0, 0],
-        [0.01, 0.02],
-        [0.06, 0.04],
-        [0.11, 0.024],
-        [0.14, 0.02],
-        [0.96, 0.021],
-      ],
-      crystal,
-      { around: 6 },
-    );
-    chipped(
-      m,
-      2,
-      [
-        [-0.03, -0.17],
-        [0.05, -0.21],
-        [0.05, 0],
-        [0.05, 0.21],
-        [-0.03, 0.17],
-        [-0.05, 0],
-      ],
-      [
-        [0, -0.08, 0.036],
-        [0, 0.08, 0.036],
+        [0.1, 0.095],
+        [0.17, 0.07],
+        [0.36, 0],
       ],
       crystalLit,
-      0.012,
+      { sides: 5 },
     );
-  },
-  /** The crystal war hammer's head, centred on the end of its shaft. */
-  'crystal-hammer'(m) {
-    chipped(
-      m,
-      0,
-      [
-        [-0.1, -0.42],
-        [0.22, -0.44],
-        [0.5, -0.34],
-        [0.63, 0],
-        [0.5, 0.34],
-        [0.22, 0.44],
-        [-0.1, 0.42],
-        [-0.16, 0],
-      ],
-      [
-        [0.06, -0.2, 0.2],
-        [0.36, -0.14, 0.17],
-        [0.36, 0.16, 0.17],
-        [0.06, 0.22, 0.2],
-      ],
-      (p, n) => (n[1] > 0.25 ? crystalLit(p) : crystal(p)),
-      0.07,
-    );
-  },
-  /** Crystal knuckles: a faceted plate over the fist with four spikes. */
-  'crystal-knuckles'(m) {
-    chipped(
-      m,
-      0,
-      [
-        [-0.06, -0.14],
-        [0.06, -0.16],
-        [0.12, -0.08],
-        [0.13, 0.07],
-        [0.06, 0.15],
-        [-0.06, 0.13],
-      ],
-      [
-        [0.02, -0.05, 0.095],
-        [0.03, 0.06, 0.095],
-      ],
-      crystal,
-      0.04,
-    );
-    for (const [y, l, z] of [
-      [-0.115, 0.34, 0.0],
-      [-0.04, 0.42, 0.045],
-      [0.04, 0.42, 0.045],
-      [0.115, 0.34, 0.0],
+    for (const [x, y, dx, dy, l] of [
+      [0.12, 0.12, 0.8, 0.6, 0.2],
+      [0.12, -0.12, 0.8, -0.6, 0.17],
+      [-0.12, 0.13, -0.8, 0.6, 0.15],
+      [-0.12, -0.13, -0.8, -0.6, 0.19],
     ])
-      chipped(
+      gem(
         m,
-        0,
+        1,
         [
-          [0.06, y - 0.034],
-          [0.08 + l, y * 0.3],
-          [0.06, y + 0.034],
+          [0, 0.06],
+          [l * 0.5, 0.045],
+          [l, 0],
         ],
-        [[0.1, y, 0.035 + z]],
-        crystalLit,
-        0.008,
+        crystal,
+        { at: [x, y, 0], dir: [dx, dy, 0], sides: 5 },
       );
   },
 };
 
-/** The faceted blade both crystal weapons share. */
-function crystalShard(m) {
+const crystalDeep = SURFACE.crystal(tone(0x4c3fb8));
+const heart = glow(0x9fe4ff);
+
+/** A cut stone: a turned shape with flat sides, every face lit as one plane. `profile` is [along, radius] from `at` toward `dir`. */
+function gem(
+  m,
+  slot,
+  profile,
+  paint,
+  { at = [0, 0, 0], dir = [1, 0, 0], sides = 6, squash = 1, turn = 0, group = 'trim' } = {},
+) {
+  const d = norm(dir);
+  const u = norm(cross(Math.abs(d[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1], d));
+  const w = cross(d, u);
+  const corner = (along, r, j) => {
+    const a = (j / sides) * Math.PI * 2 + turn;
+    return addv(addv(addv(at, d, along), u, Math.cos(a) * r), w, Math.sin(a) * r * squash);
+  };
+  for (let i = 0; i < profile.length - 1; i++)
+    for (let j = 0; j < sides; j++) {
+      const [[a0, r0], [a1, r1]] = [profile[i], profile[i + 1]];
+      const q = [corner(a0, r0, j), corner(a1, r1, j), corner(a1, r1, j + 1), corner(a0, r0, j + 1)];
+      facet(m, slot, r1 < 1e-4 ? [q[0], q[1], q[3]] : r0 < 1e-4 ? [q[0], q[1], q[2]] : q, paint, group);
+    }
+  // Its dark line: the same shape once more, a hair smaller, that only the pen sees.
+  m.lathe(
+    slot,
+    at,
+    d,
+    profile.map(([a, r]) => [a, Math.max(0, r * 0.97)]),
+    () => ({ colour: [0, 0, 0], mat: [1, 0, 0, 0] }),
+    {
+      group: 'ink',
+      around: sides * 2,
+      squash,
+    },
+  );
+}
+
+/** A two-edged blade of crystal in slot 0: pale ground edges, two flats to a ridge that wanders, and a seam of light down the middle. */
+function crystalBlade(m, stations) {
   blade(
     m,
     0,
-    [
-      [0, -0.3, 0.3, 0.32, 0.5],
-      [0.14, -0.5, 0.42, 0.34, 0.45],
-      [0.4, -0.42, 0.5, 0.3, 0.42],
-      [0.72, -0.33, 0.36, 0.22, 0.45],
-      [1, -0.01, 0.01, 0.01, 0.5],
-    ],
-    crystal,
+    stations.map(([x, hi, lo, t], i) => [x, hi, lo, t, i % 2 ? 0.36 : 0.56]),
+    (p, n) => (n[1] > 0 ? crystalLit(p, n) : crystal(p, n)),
     crystalLit,
     'both',
   );
-  for (const [x, y, l, z] of [
-    [0.05, -0.3, 0.3, 0.2],
-    [0.02, 0.3, 0.24, 0.22],
-  ])
-    chipped(
+  const last = stations.length - 1;
+  for (const z of [1, -1])
+    for (let i = 0; i < last; i++) {
+      const [p, q] = [stations[i], stations[i + 1]];
+      const at = (s, side) => [
+        s[0],
+        side * (s[2] - s[1]) * 0.045 * (s === stations[last] ? 0 : 1),
+        z * (s[3] + 0.0012),
+      ];
+      facet(m, 0, [at(p, -1), at(q, -1), at(q, 1), at(p, 1)], heart);
+    }
+}
+
+/** The hilt of a crystal sword in slot 1: the guard `guardX` ahead of the hand, the pommel `tail` behind it, swept quillons `reach` to each side. */
+function crystalHilt(m, guardX, tail, reach, r) {
+  gem(
+    m,
+    1,
+    [
+      [-tail, r],
+      [guardX, r * 1.1],
+    ],
+    crystalDeep,
+    { sides: 6 },
+  );
+  for (let x = -tail + 0.025; x < guardX - 0.02; x += 0.03)
+    ring(m, 1, [x, 0, 0], [1, 0.25, 0], r * 1.08, 0.006, crystal);
+  gem(
+    m,
+    1,
+    [
+      [-tail - 0.055, 0],
+      [-tail - 0.02, r * 1.9],
+      [-tail + 0.012, r * 1.1],
+    ],
+    crystalLit,
+    { sides: 6 },
+  );
+  for (const y of [1, -1])
+    gem(
       m,
-      0,
+      1,
       [
-        [x, y - 0.12],
-        [x + l, y * 2.1],
-        [x + 0.12, y + 0.12],
+        [-0.01, r * 1.5],
+        [reach * 0.55, r * 1.25],
+        [reach, 0],
       ],
-      [[x + 0.07, y, z]],
-      crystalLit,
-      0.03,
+      crystal,
+      { at: [guardX - 0.004, 0, 0], dir: [0.42, y, 0], sides: 5 },
     );
+  gem(
+    m,
+    1,
+    [
+      [-0.03, r * 1.2],
+      [0, r * 1.9],
+      [0.03, r * 1.2],
+    ],
+    heart,
+    { at: [guardX, 0, 0], sides: 6 },
+  );
 }
 
 /** The brush's and the ink spear's handle, butt (0) to socket (1): black-brown lacquer with gold bands. */

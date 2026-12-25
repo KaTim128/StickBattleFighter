@@ -35,8 +35,17 @@ export interface Pose {
    * flight phase of a run, when both feet are off the ground (owner, 11/11/2026). Default 0.
    */
   liftM?: number;
+  /** The shoulder line turned about the spine, -1..1: + brings the rear shoulder forward and takes the lead one back. Default 0. */
+  twist?: number;
+  /** The same for the hips. Default 0. */
+  hips?: number;
+  /** The body carried this far forward over its planted feet, metres (its weight goes into a blow, or back off it). Default 0. */
+  shiftM?: number;
   /** How far the feet hang from the ankles, toes down: 0 = flat on the floor, 1 = loose in the air. Default 0. */
   toes?: number;
+  /** How far each hand turns a grown weapon up from the line of its forearm, radians (`wield.ts`). Default `WRIST_REST_RAD` there. */
+  wristFront?: number;
+  wristBack?: number;
 }
 
 export interface BoneLengths {
@@ -76,6 +85,12 @@ export function lowerArmFrom(upper: Limb): Limb {
   return { root: upper.root * 0.5 + 0.3, bend: upper.bend * 0.6 + 0.35 };
 }
 
+/** How far a full turn carries a shoulder and a hip along the way it faces, as a share of the spine. */
+const SHOULDER_TURN = 0.24;
+const HIP_TURN = 0.12;
+/** A foot this near the lowest one, metres, is on the floor. */
+const PLANTED_M = 0.12;
+
 const along = (from: Point, angle: number, length: number): Point => ({
   x: from.x + Math.sin(angle) * length,
   y: from.y + Math.cos(angle) * length,
@@ -99,14 +114,28 @@ export function solveSkeleton(pose: Pose, bones: BoneLengths): SolvedSkeleton {
 
   // Arms hang from the shoulder relative to the torso's "down" direction.
   const torsoDown = pose.lean;
-  const arm = (l: Limb): [Point, Point, Point] => {
+  const ahead = (p: Point, m: number): Point => ({
+    x: p.x + Math.cos(pose.lean) * m,
+    y: p.y - Math.sin(pose.lean) * m,
+  });
+  const shoulder = bones.spine * SHOULDER_TURN * (pose.twist ?? 0);
+  const hip = bones.spine * HIP_TURN * (pose.hips ?? 0);
+  const arm = (l: Limb, turned: number): [Point, Point, Point] => {
+    const at = turned === 0 ? chest : ahead(chest, turned);
     const st = l.stretch ?? 1;
-    const elbow = along(chest, torsoDown + l.root, bones.upperArm * st);
-    return [chest, elbow, along(elbow, torsoDown + l.root + l.bend, bones.foreArm * st)];
+    const elbow = along(at, torsoDown + l.root, bones.upperArm * st);
+    return [at, elbow, along(elbow, torsoDown + l.root + l.bend, bones.foreArm * st)];
   };
-  const leg = (l: Limb): [Point, Point, Point] => {
-    const knee = along(pelvis, l.root, bones.thigh);
-    return [pelvis, knee, along(knee, l.root + l.bend, bones.shin)];
+  const drop = (l: Limb): number => Math.cos(l.root) * bones.thigh + Math.cos(l.root + l.bend) * bones.shin;
+  const lowest = Math.max(drop(pose.legFront), drop(pose.legBack));
+  const shift = pose.shiftM ?? 0;
+  const leg = (l: Limb, turned: number): [Point, Point, Point] => {
+    // The body goes forward over a planted foot, which stays where it was.
+    const under = drop(l);
+    const root = shift !== 0 && under > lowest - PLANTED_M ? l.root - shift / Math.max(0.3, under) : l.root;
+    const at = turned === 0 ? pelvis : { x: turned, y: 0 };
+    const knee = along(at, root, bones.thigh);
+    return [at, knee, along(knee, root + l.bend, bones.shin)];
   };
 
   // The lower pair of a four-armed rig hangs from a second shoulder line further down the torso.
@@ -121,10 +150,10 @@ export function solveSkeleton(pose: Pose, bones: BoneLengths): SolvedSkeleton {
     chest,
     neck,
     head,
-    armFront: arm(pose.armFront),
-    armBack: arm(pose.armBack),
-    legFront: leg(pose.legFront),
-    legBack: leg(pose.legBack),
+    armFront: arm(pose.armFront, -shoulder),
+    armBack: arm(pose.armBack, shoulder),
+    legFront: leg(pose.legFront, -hip),
+    legBack: leg(pose.legBack, hip),
     ...(shoulder2
       ? {
           armFront2: arm2(pose.armFront2 ?? lowerArmFrom(pose.armFront)),
@@ -136,13 +165,15 @@ export function solveSkeleton(pose: Pose, bones: BoneLengths): SolvedSkeleton {
   const lowestFoot = Math.max(solved.legFront[2].y, solved.legBack[2].y) + (pose.liftM ?? 0);
   const lift = (p: Point): void => {
     p.y -= lowestFoot;
+    p.x += shift;
   };
   if (shoulder2) lift(shoulder2);
   for (const p of [pelvis, chest, neck, head]) lift(p);
   const limbs = [solved.armFront, solved.armBack, solved.legFront, solved.legBack];
   if (solved.armFront2 && solved.armBack2) limbs.push(solved.armFront2, solved.armBack2);
   for (const limb of limbs) {
-    // pelvis/chest already lifted; they are shared references at index 0
+    // The pelvis and the chest are lifted already; a turned shoulder or hip is a point of its own.
+    if (limb[0] !== pelvis && limb[0] !== chest && limb[0] !== shoulder2) lift(limb[0]);
     lift(limb[1]);
     lift(limb[2]);
   }
@@ -150,6 +181,18 @@ export function solveSkeleton(pose: Pose, bones: BoneLengths): SolvedSkeleton {
 }
 
 /** Per-joint blend of two poses (REQ-ANI-6: blending is joint by joint). t = 0 → a, 1 → b. */
+/** What the hands do with their weapons on the way from `a` to `b`; a pose that does not say leaves them as the other has them. */
+export function wristsOf(a: Pose, b: Pose, at: (hand: 'armFront' | 'armBack') => number): Partial<Pose> {
+  const one = (p: number | undefined, q: number | undefined, k: number): number | undefined =>
+    p === undefined ? q : q === undefined ? p : p + (q - p) * k;
+  const front = one(a.wristFront, b.wristFront, at('armFront'));
+  const back = one(a.wristBack, b.wristBack, at('armBack'));
+  return {
+    ...(front !== undefined ? { wristFront: front } : {}),
+    ...(back !== undefined ? { wristBack: back } : {}),
+  };
+}
+
 export function blendPose(a: Pose, b: Pose, t: number): Pose {
   const m = (x: number, y: number): number => x + (y - x) * t;
   const limb = (p: Limb, q: Limb): Limb => ({ root: m(p.root, q.root), bend: m(p.bend, q.bend) });
@@ -167,7 +210,11 @@ export function blendPose(a: Pose, b: Pose, t: number): Pose {
         }
       : {}),
     ...(a.liftM || b.liftM ? { liftM: m(a.liftM ?? 0, b.liftM ?? 0) } : {}),
+    ...(a.twist || b.twist ? { twist: m(a.twist ?? 0, b.twist ?? 0) } : {}),
+    ...(a.hips || b.hips ? { hips: m(a.hips ?? 0, b.hips ?? 0) } : {}),
+    ...(a.shiftM || b.shiftM ? { shiftM: m(a.shiftM ?? 0, b.shiftM ?? 0) } : {}),
     ...(a.toes || b.toes ? { toes: m(a.toes ?? 0, b.toes ?? 0) } : {}),
+    ...wristsOf(a, b, () => t),
   };
 }
 

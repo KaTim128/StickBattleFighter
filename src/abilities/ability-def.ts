@@ -2339,6 +2339,8 @@ export interface AbilityDef {
     | 'club'
     | 'syringe'
     | 'fingers';
+  /** The item is part of his arms, not thrown: it stays out through the recovery and folds away at the end of it. */
+  readonly castItemStays?: boolean;
   /** Presentation hooks (REQ-ABL-1): VFX profile and sound-effect ids fired on cast events. */
   readonly vfx: string;
   readonly sfx: { readonly cast: string; readonly release: string; readonly impact: string };

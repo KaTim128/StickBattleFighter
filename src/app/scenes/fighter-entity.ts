@@ -4,6 +4,7 @@ import { AbilityCaster } from '../../abilities/ability-caster';
 import type { AbilityDef } from '../../abilities/ability-def';
 import { BeamTracker } from '../../ai/beam-tracker';
 import { StickmanAnimator } from '../../animation/animator';
+import { PoseHandover } from '../../animation/body-mechanics';
 import type { Clip, StrikeClip } from '../../animation/clips';
 import { CLIPS } from '../../animation/clips';
 import { idleStyleFor } from '../../animation/greybox-motion';
@@ -32,6 +33,8 @@ const SAFE_STRIKE = CLIPS['safe.strike'] as StrikeClip;
 export class FighterEntity {
   readonly combatant: Combatant;
   combo!: MoveController;
+  /** Runs each action's animation into the next one's. */
+  readonly handover = new PoseHandover();
   animator!: StickmanAnimator;
   idleStyle!: ReturnType<typeof idleStyleFor>;
   /** Abilities and the ultimate meter (null for fighters without a kit, e.g. the training dummy). */
@@ -108,6 +111,9 @@ export class FighterEntity {
   /** Hit flash time left, seconds, and the colour it flashes (the striker's Effects Profile). */
   flashS = 0;
   flashColour = 0xffffff;
+  /** Seconds since the last hit flash, and how strong this one is: under a steady beam the body only pulses, so it is never lost in white. */
+  sinceFlashS = 9;
+  flashPeak = 1;
   /** Recoil bounce time left after landing a blow, seconds. */
   recoilS = 0;
   /** Who the swing now in progress has already struck (a sweeping blow hits each target once). */

@@ -94,6 +94,21 @@ describe('Geargrind (owner, 11/12/2026): Repulsion Blaster, Siege Protocol, Lase
     scenes.clear();
   }, 60_000);
 
+  it('Siege Protocol: with nobody steering, the cannon follows the opponent and hits him where he is now (owner, 25/12/2026)', async () => {
+    const { scene, intents, run } = await setup(['rocketFist', 'siegeProtocol', 'repulseBlaster', 'attackDrone']);
+    const me = scene.playerFighter;
+    const foe = scene.dummyFighter;
+    me.combatant.stamina = 100;
+    const hp0 = foe.combatant.hp;
+    intents.pressAbility('a2');
+    run(0.5);
+    foe.placeAt({ x: me.x + 2, y: me.y + 3.5 });
+    run(1.2);
+    expect(scene.abilities!.chargeAngleOf(me)!).toBeCloseTo(Math.atan2(foe.y - me.y, foe.x - me.x), 1);
+    run(1.2);
+    expect(foe.combatant.hp).toBeLessThan(hp0);
+  });
+
   it('Siege Protocol: the aim turns freely (at a limited rate) while charging, the shot leaves along it, and it cannot be steered once released', async () => {
     const { scene, scenes, intents, run } = await setup([
       'rocketFist',

@@ -306,9 +306,11 @@ export class SceneAbilities implements AbilityHost {
     const at = this.aimOverrides.get(f.name);
     if (!at) return;
     const now = Math.atan2(at.y - f.y, at.x - f.x);
-    const want = this.steerSource(f, cast.t <= stepS);
+    // Nobody steering: it follows the nearest opponent he can see.
+    const foe = this.aimFor(f, cast.def);
+    const want = this.steerSource(f, cast.t <= stepS) ?? { x: foe.x - f.x, y: foe.y - f.y };
     let angle = now;
-    if (want && Math.hypot(want.x, want.y) > 1e-6) {
+    if (Math.hypot(want.x, want.y) > 1e-6) {
       let delta = Math.atan2(want.y, want.x) - now;
       delta = Math.atan2(Math.sin(delta), Math.cos(delta));
       const turn = d.chargeAim.turnRadPerS * stepS;

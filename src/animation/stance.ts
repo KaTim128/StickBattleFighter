@@ -1,5 +1,6 @@
 import type { StanceBeat } from '../data/presentation/select-acts';
 import type { SelectStance } from '../data/presentation/select-stances';
+import { curveAt } from './curve';
 import { armIk, type BoneLengths, type Limb, legIk, type Pose } from './skeleton';
 
 const rad = (d: number): number => (d * Math.PI) / 180;
@@ -48,34 +49,6 @@ export function stancePose(s: SelectStance, bones: BoneLengths, breath: number, 
   };
 }
 
-/**
- * A smooth curve through a loop of moments: it never stops between two of them on the way, and never overshoots one it turns back at (monotone cubic).
- */
-function through(at: readonly number[], v: readonly number[], phase: number): number {
-  const n = at.length;
-  let i = n - 1;
-  while (i > 0 && at[i]! > phase) i--;
-  const j = (i + 1) % n;
-  const gap = (k: number): number => (k + 1 < n ? at[k + 1]! : 1 + at[0]!) - at[k]!;
-  const slope = (k: number): number => (v[(k + 1) % n]! - v[k]!) / gap(k);
-  const tangent = (k: number): number => {
-    const [a, b] = [slope((k + n - 1) % n), slope(k)];
-    if (a * b <= 0) return 0;
-    const [g, h] = [gap((k + n - 1) % n), gap(k)];
-    const [w1, w2] = [2 * h + g, h + 2 * g];
-    return (w1 + w2) / (w1 / a + w2 / b);
-  };
-  const h = gap(i);
-  const k = (phase - at[i]!) / h;
-  const [k2, k3] = [k * k, k * k * k];
-  return (
-    (2 * k3 - 3 * k2 + 1) * v[i]! +
-    (k3 - 2 * k2 + k) * h * tangent(i) +
-    (3 * k2 - 2 * k3) * v[j]! +
-    (k3 - k2) * h * tangent(j)
-  );
-}
-
 /** The fighter `phase` (0..1) of the way through its select-screen routine: from its stance through each beat and back into the stance. */
 export function actPose(s: SelectStance, bones: BoneLengths, breath: number, phase: number): Pose {
   if (!s.beats?.length) return stancePose(s, bones, breath, phase);
@@ -84,10 +57,11 @@ export function actPose(s: SelectStance, bones: BoneLengths, breath: number, pha
   const poses = beats.map((b) => stancePose({ ...s, ...b, idle: b.at > 0 ? undefined : s.idle }, bones, breath, phase));
   const now = phase % 1;
   const along = (read: (i: number) => number): number =>
-    through(
+    curveAt(
       at,
       beats.map((_, i) => read(i)),
       now,
+      1,
     );
   // The arms swing on their joints, always round the front of the shoulder and never over it; the feet are placed afresh, so a planted one never slides.
   const arm = (read: (p: Pose) => Limb): Limb => ({

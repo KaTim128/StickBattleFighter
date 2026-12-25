@@ -1,4 +1,6 @@
+import { type Blow, blowOf, bodyTurn, carryOn, deliver, planted, recover } from './body-mechanics';
 import { blendPose, type Limb, type Pose } from './skeleton';
+import { wristTo } from './wield';
 
 /**
  * CLIP LIBRARY: the animation assets of this 2D engine (TD-022, TD-039).
@@ -101,6 +103,17 @@ const strike = (chamber: Partial<Pose>, hit: Partial<Pose>, prelude?: Partial<Po
   chamber,
   strike: hit,
   ...(prelude ? { prelude } : {}),
+});
+
+/** A pose with where the blade in each hand points, degrees (`wristTo`). */
+const held = (
+  pose: Partial<Pose> & Pick<Pose, 'armFront' | 'armBack'>,
+  front: number,
+  back: number,
+): Partial<Pose> => ({
+  ...pose,
+  wristFront: wristTo(pose.armFront, front),
+  wristBack: wristTo(pose.armBack, back),
 });
 
 /** Keyframed strikes. */
@@ -1615,178 +1628,293 @@ const STRIKES = {
     },
   ),
 
-  // ---- Prismor's Shard Blade (owner 22/11/2026): a four-blow dual-sword combo and a crystal hammer slam.
-  // Blade A: the right blade swept down across the body from high on the left.
+  // ---- Prismor's Shard Blade (owner 22/11/2026, swung properly 25/12/2026): a five-blow dual-sword combo and a two-handed hammer slam. `held` says where
+  // each blade points (`wristTo`): cocked behind the hand before a cut, past it after.
+  // Blade A: the front blade from over the shoulder, down and across in front of him.
   'prism.blade-a': strike(
-    {
-      lean: deg(-6),
-      head: deg(-4),
-      armFront: limb(150, 60),
-      armBack: limb(40, 100),
-      legFront: limb(26, -30),
-      legBack: limb(-30, -26),
-    },
-    {
-      lean: deg(14),
-      head: deg(-4),
-      armFront: limb(20, 20),
-      armBack: limb(70, 60),
-      legFront: limb(36, -34),
-      legBack: limb(-36, -22),
-    },
+    held(
+      {
+        lean: deg(10),
+        head: deg(-8),
+        armFront: limb(158, 62),
+        armBack: limb(24, 84),
+        legFront: limb(22, -36),
+        legBack: limb(-32, -30),
+      },
+      268,
+      128,
+    ),
+    held(
+      {
+        lean: deg(-22),
+        head: deg(10),
+        armFront: limb(52, 6),
+        armBack: limb(-46, 58),
+        legFront: limb(48, -48),
+        legBack: limb(-42, -14),
+      },
+      52,
+      66,
+    ),
   ),
-  // Blade B: the left blade swept back across from high on the right.
+  // Blade B: out of that, the rear blade swings up and across from behind the hip.
   'prism.blade-b': strike(
-    {
-      lean: deg(-8),
-      head: deg(-2),
-      armBack: limb(150, 60),
-      armFront: limb(40, 100),
-      legFront: limb(26, -30),
-      legBack: limb(-30, -26),
-    },
-    {
-      lean: deg(-12),
-      head: deg(-4),
-      armBack: limb(20, 20),
-      armFront: limb(70, 60),
-      legFront: limb(34, -34),
-      legBack: limb(-38, -24),
-    },
+    held(
+      {
+        lean: deg(-14),
+        head: deg(6),
+        armBack: limb(-58, 26),
+        armFront: limb(48, 40),
+        legFront: limb(44, -56),
+        legBack: limb(-36, -34),
+      },
+      96,
+      -96,
+    ),
+    held(
+      {
+        lean: deg(4),
+        head: deg(-4),
+        armBack: limb(122, 6),
+        armFront: limb(-34, 62),
+        legFront: limb(40, -30),
+        legBack: limb(-44, -18),
+      },
+      70,
+      146,
+    ),
   ),
-  // Crossing blades: both arms wide, then the two blades cross in front of the chest.
+  // Crossing blades: one high, one low, thrown wide open; then both shear shut in front of him.
   'prism.blade-cross': strike(
-    { lean: deg(4), armFront: limb(-40, 80), armBack: limb(40, 80), legFront: limb(26, -32), legBack: limb(-30, -28) },
-    {
-      lean: deg(-10),
-      head: deg(-4),
-      armFront: limb(70, 40),
-      armBack: limb(-60, 40),
-      legFront: limb(34, -36),
-      legBack: limb(-36, -24),
-    },
+    held(
+      {
+        lean: deg(12),
+        head: deg(-10),
+        armFront: limb(148, 48),
+        armBack: limb(-64, 30),
+        legFront: limb(20, -40),
+        legBack: limb(-34, -36),
+      },
+      252,
+      -84,
+    ),
+    held(
+      {
+        lean: deg(-20),
+        head: deg(8),
+        armFront: limb(70, 22),
+        armBack: limb(92, 14),
+        legFront: limb(50, -50),
+        legBack: limb(-44, -14),
+      },
+      54,
+      134,
+    ),
   ),
-  // Forward double thrust: both swords drawn back to the hip, then driven straight ahead together.
+  // Twin thrust: both hilts drawn back to the hips with the points already on him, then driven out together behind a long lunge.
   'prism.blade-thrust': strike(
-    { lean: deg(4), armFront: limb(-30, 70), armBack: limb(-50, 70), legFront: limb(24, -30), legBack: limb(-28, -26) },
-    {
-      lean: deg(-16),
-      head: deg(-6),
-      armFront: limb(86, 6),
-      armBack: limb(72, 12),
-      legFront: limb(40, -42),
-      legBack: limb(-38, -22),
-    },
+    held(
+      {
+        lean: deg(8),
+        head: deg(-6),
+        armFront: limb(-46, 124),
+        armBack: limb(-62, 132),
+        legFront: limb(18, -44),
+        legBack: limb(-30, -42),
+      },
+      84,
+      88,
+    ),
+    held(
+      {
+        lean: deg(-28),
+        head: deg(16),
+        armFront: limb(118, 2),
+        armBack: limb(106, 8),
+        legFront: limb(62, -60),
+        legBack: limb(-52, -8),
+      },
+      118,
+      112,
+    ),
   ),
-  // Blade punch: the back fist drawn back, then driven straight out as the hand turns into a blade.
+  // Blade punch: the back fist wound up past the hip, then driven straight out as the hand turns into a blade.
   'prism.blade-finale': strike(
-    { lean: deg(6), armBack: limb(-60, 40), armFront: limb(10, 80), legFront: limb(26, -30), legBack: limb(-30, -28) },
-    {
-      lean: deg(-22),
-      head: deg(-6),
-      armBack: limb(90, 4),
-      armFront: limb(30, 60),
-      legFront: limb(40, -40),
-      legBack: limb(-40, -22),
-    },
+    held(
+      {
+        lean: deg(12),
+        head: deg(-8),
+        armBack: limb(-66, 96),
+        armFront: limb(58, 34),
+        legFront: limb(20, -42),
+        legBack: limb(-36, -44),
+      },
+      112,
+      30,
+    ),
+    held(
+      {
+        lean: deg(-26),
+        head: deg(14),
+        armBack: limb(116, 2),
+        armFront: limb(-38, 60),
+        legFront: limb(60, -56),
+        legBack: limb(-52, -8),
+      },
+      64,
+      118,
+    ),
   ),
-  // Crystal hammer: both arms hauled high, then the front fist slammed down into a deep crouch.
+  // Crystal hammer: it grows between both hands held low before him, is heaved back over the shoulder until its weight pulls him upright, and comes down
+  // over the top with his whole body behind it. The rear hand slides along the haft (`secondHand`).
   'prism.hammer': strike(
-    {
-      lean: deg(14),
-      head: deg(-10),
-      armFront: limb(170, 40),
-      armBack: limb(170, 40),
-      legFront: limb(24, -34),
-      legBack: limb(-30, -30),
-    },
-    {
-      lean: deg(-40),
-      head: deg(16),
-      armFront: limb(40, 6),
-      armBack: limb(40, 6),
-      legFront: limb(60, -70),
-      legBack: limb(-46, -34),
-    },
+    held(
+      {
+        lean: deg(20),
+        head: deg(-14),
+        armFront: limb(150, 66),
+        armBack: limb(146, 60),
+        legFront: limb(14, -46),
+        legBack: limb(-38, -44),
+      },
+      262,
+      262,
+    ),
+    held(
+      {
+        lean: deg(-46),
+        head: deg(28),
+        armFront: limb(82, 4),
+        armBack: limb(66, 18),
+        legFront: limb(72, -84),
+        legBack: limb(-54, -10),
+      },
+      84,
+      84,
+    ),
+    held(
+      {
+        lean: deg(-14),
+        head: deg(6),
+        armFront: limb(34, 40),
+        armBack: limb(8, 56),
+        legFront: limb(34, -58),
+        legBack: limb(-30, -50),
+      },
+      108,
+      108,
+    ),
   ),
 
-  // ---- Prismor's Crystal Longsword (owner 16/12/2026): both hands on one long hilt, so every arm pose is a matched pair and the whole body
-  // carries the weight (wide stance, long wind-ups, the hips driving each cut).
-  // Falling cut: the hilt hauled up behind the right shoulder, then pulled down across the body with the weight stepping forward.
+  // ---- Prismor's Crystal Longsword (owner 16/12/2026; its arcs 25/12/2026): both hands on one long hilt, the whole body carrying the weight (wide stance,
+  // long wind-ups, the hips driving each cut).
+  // Falling cut: the sword hauled up and back over the shoulder, then pulled down across the body with the weight stepping forward.
   'prism.long-a': strike(
-    {
-      lean: deg(10),
-      head: deg(-8),
-      armFront: limb(165, 70),
-      armBack: limb(150, 80),
-      legFront: limb(20, -34),
-      legBack: limb(-34, -26),
-    },
-    {
-      lean: deg(-26),
-      head: deg(12),
-      armFront: limb(46, 8),
-      armBack: limb(34, 24),
-      legFront: limb(52, -58),
-      legBack: limb(-40, -16),
-    },
+    held(
+      {
+        lean: deg(16),
+        head: deg(-12),
+        armFront: limb(152, 58),
+        armBack: limb(146, 64),
+        legFront: limb(16, -38),
+        legBack: limb(-36, -36),
+      },
+      258,
+      258,
+    ),
+    held(
+      {
+        lean: deg(-28),
+        head: deg(14),
+        armFront: limb(82, 8),
+        armBack: limb(66, 24),
+        legFront: limb(58, -62),
+        legBack: limb(-48, -8),
+      },
+      88,
+      88,
+    ),
   ),
-  // Rising backhand cut: the blade dropped low on the far side with the shoulders turned, then swung up and across.
+  // Rising backhand cut: the blade dropped behind the rear hip with the shoulders turned, then swung up and through.
   'prism.long-b': strike(
-    {
-      lean: deg(-6),
-      head: deg(4),
-      armFront: limb(-34, 40),
-      armBack: limb(-50, 56),
-      legFront: limb(30, -40),
-      legBack: limb(-26, -34),
-    },
-    {
-      lean: deg(14),
-      head: deg(-10),
-      armFront: limb(150, 12),
-      armBack: limb(136, 30),
-      legFront: limb(40, -30),
-      legBack: limb(-46, -26),
-    },
+    held(
+      {
+        lean: deg(-18),
+        head: deg(8),
+        armFront: limb(-6, 34),
+        armBack: limb(-34, 30),
+        legFront: limb(46, -66),
+        legBack: limb(-36, -38),
+      },
+      -72,
+      -72,
+    ),
+    held(
+      {
+        lean: deg(10),
+        head: deg(-10),
+        armFront: limb(134, 8),
+        armBack: limb(120, 28),
+        legFront: limb(40, -26),
+        legBack: limb(-48, -18),
+      },
+      158,
+      158,
+    ),
   ),
   // Spinning cut: crouched with the blade drawn in tight, then both arms flung out level as the body turns a full circle (the turn is the view's).
   'prism.long-spin': strike(
-    {
-      lean: deg(-10),
-      head: deg(6),
-      armFront: limb(40, 96),
-      armBack: limb(24, 110),
-      legFront: limb(36, -64),
-      legBack: limb(-34, -56),
-    },
-    {
-      lean: deg(-4),
-      head: deg(0),
-      armFront: limb(92, 4),
-      armBack: limb(84, 8),
-      legFront: limb(30, -44),
-      legBack: limb(-36, -36),
-    },
+    held(
+      {
+        lean: deg(-10),
+        head: deg(6),
+        armFront: limb(30, 92),
+        armBack: limb(12, 104),
+        legFront: limb(40, -70),
+        legBack: limb(-38, -58),
+      },
+      196,
+      196,
+    ),
+    held(
+      {
+        lean: deg(-8),
+        head: deg(2),
+        armFront: limb(96, 4),
+        armBack: limb(88, 10),
+        legFront: limb(38, -52),
+        legBack: limb(-42, -34),
+      },
+      98,
+      98,
+    ),
   ),
-  // Sweeping cut: the blade wound all the way back behind the hip with the body coiled, then released in one long, low, wide arc.
+  // Sweeping cut: the blade wound all the way back behind the hip with the body coiled, then released in one long, wide arc.
   'prism.long-sweep': strike(
-    {
-      lean: deg(16),
-      head: deg(-12),
-      armFront: limb(-72, 54),
-      armBack: limb(-84, 64),
-      legFront: limb(14, -48),
-      legBack: limb(-44, -42),
-    },
-    {
-      lean: deg(-34),
-      head: deg(14),
-      armFront: limb(104, 2),
-      armBack: limb(96, 12),
-      legFront: limb(66, -62),
-      legBack: limb(-52, -12),
-    },
+    held(
+      {
+        lean: deg(18),
+        head: deg(-14),
+        armFront: limb(-34, 34),
+        armBack: limb(-62, 30),
+        legFront: limb(12, -52),
+        legBack: limb(-46, -50),
+      },
+      -104,
+      -104,
+    ),
+    held(
+      {
+        lean: deg(-32),
+        head: deg(18),
+        armFront: limb(120, 4),
+        armBack: limb(106, 16),
+        legFront: limb(68, -64),
+        legBack: limb(-56, -6),
+      },
+      128,
+      128,
+    ),
   ),
 
   // ---- Standard kicks (shared default: a plain, readable version of each).
@@ -3440,9 +3568,29 @@ const STRIKES = {
 
 export type StrikeClipId = keyof typeof STRIKES;
 
+/** A straight blow lands level with the shoulder: leaning in must not point the fist at the floor. Bent arms and real downward smashes keep their line. */
+const LEVEL = 1.5;
+const SMASH = 0.93;
+function levelled(strike: Partial<Pose>, blow: Blow): Partial<Pose> {
+  const arm = blow === 'both' ? strike.armFront : strike[blow];
+  if (!arm || Math.abs(arm.bend) > 0.45) return strike;
+  const points = (strike.lean ?? 0) + arm.root + arm.bend / 2;
+  if (points <= SMASH || points >= LEVEL) return strike;
+  const raise = (l: Limb): Limb => ({ ...l, root: l.root + (LEVEL - points) * 0.8 });
+  if (blow !== 'both') return { ...strike, [blow]: raise(arm) };
+  return { ...strike, armFront: raise(arm), ...(strike.armBack ? { armBack: raise(strike.armBack) } : {}) };
+}
+
+/** A clip with its fist aimed and its feet on the floor. Kicks stand on one leg as they were drawn. */
+function finished(clip: StrikeClip): StrikeClip {
+  const blow = blowOf(clip.chamber, clip.strike);
+  if (blow === 'legFront' || blow === 'legBack') return clip;
+  return { ...clip, chamber: planted(clip.chamber), strike: planted(levelled(clip.strike, blow)) };
+}
+
 /** Every clip by id. */
 export const CLIPS: Readonly<Record<string, Clip>> = {
-  ...STRIKES,
+  ...Object.fromEntries(Object.entries<StrikeClip>(STRIKES).map(([id, clip]) => [id, finished(clip)])),
   ...Object.fromEntries(PROCEDURAL_CLIPS.map((id) => [id, { kind: 'procedural', id } as ProceduralClip])),
 };
 
@@ -3450,9 +3598,27 @@ export function isClip(id: string): boolean {
   return id in CLIPS;
 }
 
+const blows = new WeakMap<StrikeClip, Blow>();
+/** The limb a clip strikes with. */
+function blowIn(clip: StrikeClip): Blow {
+  const known = blows.get(clip);
+  if (known) return known;
+  const blow = blowOf(clip.chamber, clip.strike);
+  blows.set(clip, blow);
+  return blow;
+}
+
+/** A wind-up this long is a tap; this much longer again has the whole body behind it. */
+const TAP_S = 0.09;
+const HEAVY_S = 0.3;
+/** Share of the wind-up after which the blow is on its way, and of the active time by which it is fully out. */
+const LAUNCH = 0.7;
+const LANDED = 0.22;
+
 /**
- * Pose for a strike clip at progress 0..1 of a move with these phase lengths,
- * layered on the pose the body would otherwise have (`base`).
+ * Pose for a strike clip at progress 0..1 of a move with these phase lengths, layered on the pose the body would otherwise have (`base`): cocked, held
+ * with the weight sinking into it, let go from the floor up so that it lands as the move becomes active, carried on through, and folded home.
+ * The move's own timing is only read here, never changed.
  */
 export function strikePose(
   base: Pose,
@@ -3461,21 +3627,31 @@ export function strikePose(
   timing: { readonly windupS: number; readonly activeS: number; readonly recoveryS: number },
 ): Pose {
   const total = timing.windupS + timing.activeS + timing.recoveryS;
-  const tWind = timing.windupS / total;
-  const tActive = timing.activeS / total;
-  const chamber = { ...base, ...clip.chamber };
-  const hit = { ...base, ...clip.strike };
-  if (clip.prelude && progress < tWind) {
-    const reach = { ...base, ...clip.prelude };
-    const split = tWind * 0.45;
-    return progress < split
-      ? blendPose(base, reach, ease(progress / split))
-      : blendPose(reach, chamber, ease((progress - split) / (tWind - split)));
+  const t = progress * total;
+  const weight = Math.min(1, Math.max(0, (timing.windupS - TAP_S) / HEAVY_S));
+  const blow = blowIn(clip);
+  const [back, out] = bodyTurn(blow, weight);
+  const chamber: Pose = { ...base, ...back, ...clip.chamber };
+  const hit: Pose = { ...base, ...out, ...clip.strike };
+  const launch = timing.windupS * LAUNCH;
+  const landed = timing.windupS + timing.activeS * LANDED;
+  const held = timing.windupS + timing.activeS + timing.recoveryS * 0.08;
+  const cocked = carryOn(base, chamber, 0.08 * weight);
+  if (t < launch) {
+    if (clip.prelude) {
+      const reach = { ...base, ...clip.prelude };
+      const split = launch * 0.45;
+      return t < split
+        ? blendPose(base, reach, ease(t / split))
+        : blendPose(reach, chamber, ease((t - split) / (launch - split)));
+    }
+    const set = launch * 0.72;
+    return t < set
+      ? blendPose(base, chamber, ease(t / set))
+      : blendPose(chamber, cocked, ease((t - set) / (launch - set)));
   }
-  if (progress < tWind) return blendPose(base, chamber, ease(progress / tWind));
-  if (progress < tWind + tActive) {
-    // Full extension in the first 40% of the active window: a snap, then hold.
-    return blendPose(chamber, hit, ease(((progress - tWind) / tActive) * 2.5));
-  }
-  return blendPose(hit, base, ease((progress - tWind - tActive) / (1 - tWind - tActive)));
+  if (t < landed) return deliver(clip.prelude ? chamber : cocked, hit, (t - launch) / (landed - launch), blow);
+  const through = carryOn(chamber, hit, 0.05 + 0.08 * weight);
+  if (t < held) return blendPose(hit, through, ease((t - landed) / (held - landed)));
+  return recover(through, base, (t - held) / (total - held), blow);
 }

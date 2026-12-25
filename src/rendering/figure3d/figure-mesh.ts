@@ -321,8 +321,13 @@ export class FigureMesh extends RenderContainer {
   /** Something worn, drawn with the body so that limbs in front of it cover it. */
   worn: PropMesh | null = null;
 
+  /** Change into another body on the same bones. */
+  wear(model: FigureModel): void {
+    this.model = model;
+  }
+
   constructor(
-    protected readonly model: FigureModel,
+    protected model: FigureModel,
     /** Flat ink art, or (animals) rounded by the light. */
     private readonly drawn = true,
   ) {

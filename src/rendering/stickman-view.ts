@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import type { AbilityDef } from '../abilities/ability-def';
 import type { BoneLengths, Point, Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
+import { hammerForm, secondHand, WRIST_REST_RAD } from '../animation/wield';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
 import { type BeastDrawing, drawBeast, standBeast } from './beast-view';
@@ -40,8 +41,9 @@ import { MagmaModel } from './magma-model';
 import { SHADOW } from './painted-light';
 import type { Part, Shape } from './person-shapes';
 import { drawPerson } from './person-view';
-import { PREMIUM_SKINS, type PremiumDrawState, PremiumModel, type PremiumSkin } from './premium-model';
+import { PREMIUM_SKINS, type PremiumDrawState, PremiumModel, type PremiumSkin, SUIT_CLOSES_AT } from './premium-model';
 import { drawSaya, type SayaFrame, sayaFrame } from './saya';
+import { drawSlashRibbon } from './slash-ribbon';
 import {
   drawBoomerang,
   drawClub,
@@ -221,6 +223,12 @@ const MIRRORED = [
   'rage',
   'dark',
 ] as const satisfies readonly (keyof StickmanView)[];
+
+/** A point of an arm as seen: metres beside the feet, and over the floor. */
+export interface ArmPoint {
+  readonly x: number;
+  readonly z: number;
+}
 
 export class StickmanView {
   private last: {
@@ -422,7 +430,7 @@ export class StickmanView {
   private readonly t0 = typeof performance === 'undefined' ? 0 : performance.now();
   /** Inferno's premium model (body style `magma`), drawn on the same rig. */
   private readonly magma: MagmaModel | null;
-  /** The real 3D body, when this look has one (TD-411). Low lighting keeps the flat drawing. */
+  /** The modelled body, when this look has one (TD-411); the flat drawing stands in until it has been fetched. */
   private solid: FigureMesh | null = null;
   /** The 3D body's own shadow on the floor. */
   private cast: FigureCast | null = null;
@@ -508,6 +516,16 @@ export class StickmanView {
     this.figure.addChildAt(this.fists, this.figure.getChildIndex(this.body) + 1);
     this.figure.addChildAt(this.rack, this.figure.getChildIndex(this.body) + 1);
     figureModel(PROPS);
+  }
+
+  /** Crystal Sovereign's armour is a body of its own, the same one with the suit on: he is in it from the moment the plates close round him. */
+  private dressSolid(): void {
+    const suit = this.premium?.suit;
+    if (!suit || !this.solid) return;
+    const worn = figureModel(suit); // asked for at once, so it is here before he needs it
+    const own = figureModel(this.bodyStyle);
+    const body = this.crystalArmour > SUIT_CLOSES_AT && worn ? worn : own;
+    if (body) this.solid.wear(body);
   }
 
   /** The solid bodies of the animals this fighter has turned into, by kind. */
@@ -663,12 +681,6 @@ export class StickmanView {
     return { near: s?.armFront[2] ?? zero, far: s?.armBack[2] ?? zero, head: this.headAt };
   }
 
-  /** How high the shoulders stand over the floor, in the rig's own metres. */
-  get shoulderRiseM(): number {
-    return this.bones.thigh + this.bones.shin + this.bones.spine + (this.premium?.heelM ?? 0);
-  }
-
-  /** How long one straight arm is in the rig's own metres (shoulder to hand). */
   /** Take on everything that decides how `source` looks this frame (the false images of an illusion mirror the real figure). */
   mirrorFrom(source: StickmanView): void {
     const to = this as unknown as Record<string, unknown>;
@@ -676,8 +688,22 @@ export class StickmanView {
     this.root.alpha = source.root.alpha;
   }
 
-  get armReachM(): number {
-    return this.bones.upperArm + this.bones.foreArm;
+  /** How high the shoulders stand over the floor, in the rig's own metres. */
+  get shoulderRiseM(): number {
+    return this.bones.thigh + this.bones.shin + this.bones.spine + (this.premium?.heelM ?? 0);
+  }
+
+  /** The bone lengths this figure is built on. */
+  get rigBones(): BoneLengths {
+    return this.bones;
+  }
+
+  /** The front arm as drawn: shoulder, elbow and hand, metres beside the feet and over the floor; null before the first frame. */
+  frontArm(): readonly [ArmPoint, ArmPoint, ArmPoint] | null {
+    const arm = this.last?.s.armFront;
+    if (!arm) return null;
+    const at = (p: Point): ArmPoint => this.shownAt(p);
+    return [at(arm[0]), at(arm[1]), at(arm[2])];
   }
 
   /**
@@ -717,7 +743,7 @@ export class StickmanView {
           ? this.gripHilt(solved, BRUSH_TILT_RAD, 0.3)
           : this.castItem === 'club'
             ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
-            : solved;
+            : this.crystalGrip(solved, pose);
     // While the figure spins its width follows the cosine of the turn (see `figure.scale.x` below); every point read back off it must shrink the same way, or a chain
     // or a hand effect hangs where the hand would be if it were not turning (Rawa's Pusaran Sabit chain came loose from his hand).
     this.last = {
@@ -966,6 +992,7 @@ export class StickmanView {
       else this.plainHead(g, s, limb, toward(limb, outline, 0.68), o);
     };
     this.attachModel();
+    this.dressSolid();
     // As a bat he is another creature altogether, still drawn flat.
     const solid = this.batForm < 0.5 ? this.solid : null;
     this.in3d = solid !== null;
@@ -974,14 +1001,19 @@ export class StickmanView {
     this.rack.begin({ t, facing });
     this.rackBehind.begin({ t, facing });
     if (this.fists) {
-      const crystals = (this.weapon?.form ?? 0) > 0.05 && this.weapon?.kind !== 'fists';
+      const crystals = (this.weapon?.form ?? 0) > 0.05;
       const grips = (this.held !== null && this.held !== 'pompoms' && this.held !== 'needle-fingers') || crystals;
       const holding = (grips || this.castItem !== null) && !this.handEmpty && flame < 0.01;
       this.fists.visible = this.in3d && holding;
       // The staff is in his far hand; everything else is in the near one, or in both.
       this.fists.near = this.held !== 'staff' || this.castItem !== null;
+      const hammer = this.weaponStrike?.kind === 'hammer' && hammerForm(this.weaponStrike.k) > 0.3;
       this.fists.far =
-        this.held === 'staff' || this.held === 'pistols' || this.held === 'katana' || this.held === 'brush' || crystals;
+        this.held === 'staff' ||
+        this.held === 'pistols' ||
+        this.held === 'katana' ||
+        this.held === 'brush' ||
+        (crystals && (this.weapon?.kind === 'longsword' || hammer));
     }
     if (this.cast) {
       this.cast.visible = this.in3d && shadowLevel !== 'low' && !blob;
@@ -1013,7 +1045,7 @@ export class StickmanView {
       });
       // What a move adds for a while (armour, crystal weapons, lightning, burning fists) goes on over the body.
       if (flame < 0.01)
-        this.premium?.drawAdded(g, this.under, this.fire, s, this.premiumState(facing, t, flash, flashColour, w));
+        this.premium?.drawAdded(g, this.under, this.fire, s, this.premiumState(pose, facing, t, flash, flashColour, w));
       if (this.held === 'katana') this.drawWornSaya(g, s, o);
       if (flame > 0.01) drawHead();
     } else if (this.magma) {
@@ -1038,7 +1070,7 @@ export class StickmanView {
       drawRabbit(g, t, this.motion, lit(skin), lit(skinShade), lit(line));
     } else if (this.premium) {
       this.premium.draw(g, this.fire, s, {
-        ...this.premiumState(facing, t, flash, flashColour, w),
+        ...this.premiumState(pose, facing, t, flash, flashColour, w),
         drawHead: () => {
           drawHead();
           shade?.('head');
@@ -1075,10 +1107,18 @@ export class StickmanView {
   }
 
   /** The solid model of a held item for this frame, or null when it is to be drawn flat. */
-  private readonly solidProp = (item: string): PropMesh | null => (this.in3d ? this.rack.take(item) : null);
+  private readonly solidProp = (item: string, behind = false): PropMesh | null =>
+    this.in3d ? (behind ? this.rackBehind : this.rack).take(item) : null;
 
   /** Everything about this moment that the premium drawing needs. */
-  private premiumState(facing: 1 | -1, t: number, flash: number, flashColour: number, w: number): PremiumDrawState {
+  private premiumState(
+    pose: Pose,
+    facing: 1 | -1,
+    t: number,
+    flash: number,
+    flashColour: number,
+    w: number,
+  ): PremiumDrawState {
     return {
       facing,
       t,
@@ -1097,6 +1137,7 @@ export class StickmanView {
       plating: this.plating,
       upgrade: this.upgrade,
       weapon: this.weapon,
+      wrists: [pose.wristFront ?? WRIST_REST_RAD, pose.wristBack ?? WRIST_REST_RAD],
       weaponStrike: this.weaponStrike,
       crystalArmour: this.crystalArmour,
       fireFists: this.fireFists,
@@ -1114,6 +1155,11 @@ export class StickmanView {
   /** The colour the whole body leans to: grey with stolen years, red with rage. */
   private bodyTint(muscled: boolean): { colour: number; k: number } | undefined {
     if (this.aged > 0) return { colour: 0xcfc8b0, k: this.aged * 0.55 };
+    // The armour closes round him in a flash of light that dies away.
+    if (this.crystalArmour > 0.02 && this.crystalArmour < 1) {
+      const near = 1 - Math.abs(this.crystalArmour - SUIT_CLOSES_AT) / (1 - SUIT_CLOSES_AT);
+      return { colour: 0xd8f0ff, k: 0.85 * Math.max(0, near) ** 1.5 };
+    }
     if (this.rage > 0 && (muscled || this.bodyStyle === 'cheer'))
       return { colour: BRUTE.rage, k: this.rage * (muscled ? 0.3 : 0.26) };
     return undefined;
@@ -1196,37 +1242,9 @@ export class StickmanView {
       while (to < this.slashTrail.length && this.slashTrail[to]!.k === this.slashTrail[from]!.k) to++;
       const cut = this.slashTrail.slice(from, to);
       from = to;
-      if (cut.length < 2) continue;
       const newest = cut[cut.length - 1]!;
       const fade = Math.max(0, 1 - (t - newest.t) / life(newest));
-      // One brush stroke along the blade's path: nothing where the cut began, full behind the blade, closing up as it fades.
-      const at = (u: number, x: 'x' | 'ix', y: 'y' | 'iy') => {
-        const n = Math.min(cut.length - 2, Math.floor(u));
-        const [a, b, c, d] = [cut[Math.max(0, n - 1)]!, cut[n]!, cut[n + 1]!, cut[Math.min(cut.length - 1, n + 2)]!];
-        const k = u - n;
-        const on = (h: number, i: number, j: number, l: number) =>
-          0.5 * (2 * i + (j - h) * k + (2 * h - 5 * i + 4 * j - l) * k * k + (3 * i - h - 3 * j + l) * k * k * k);
-        return { x: on(a[x], b[x], c[x], d[x]), y: on(a[y], b[y], c[y], d[y]) };
-      };
-      const STEPS = 14;
-      const stroke = (outer: number, inner: number) => {
-        const out: number[] = [];
-        const back: number[] = [];
-        for (let q = 0; q <= STEPS; q++) {
-          const u = (q / STEPS) * (cut.length - 1);
-          const tip = at(u, 'x', 'y');
-          const root = at(u, 'ix', 'iy');
-          const wide = (q / STEPS) ** 0.8 * (0.25 + 0.75 * fade) * (newest.last ? 1 : 0.8);
-          const [dx, dy] = [root.x - tip.x, root.y - tip.y];
-          out.push(tip.x - dx * outer * wide, tip.y - dy * outer * wide);
-          back.unshift(tip.x + dx * inner * wide, tip.y + dy * inner * wide);
-        }
-        return [...out, ...back];
-      };
-      g.poly(stroke(0.1, 0.9)).fill({ color: 0x140406, alpha: Math.min(1, fade * 2) });
-      g.poly(stroke(0.04, 0.8)).fill({ color: colour, alpha: Math.min(1, fade * 2) });
-      g.poly(stroke(0.02, 0.38)).fill({ color: edge, alpha: Math.min(1, fade * 2) });
-      g.poly(stroke(0, 0.14)).fill({ color: 0xffffff, alpha: Math.min(1, fade * 2) });
+      drawSlashRibbon(g, cut, fade, newest.last ? 1 : 0.8, { colour, edge, ink: 0x140406 });
     }
   }
 
@@ -1717,6 +1735,8 @@ export class StickmanView {
     s: ReturnType<typeof solveSkeleton>,
     tiltRad = KATANA_TILT_RAD,
     gapM = 0.26,
+    /** 0..1 how far the rear hand has come over to it. */
+    k = 1,
   ): ReturnType<typeof solveSkeleton> {
     const [, e, h] = s.armFront;
     const fx = h.x - e.x;
@@ -1726,9 +1746,21 @@ export class StickmanView {
     const sn = Math.sin(tiltRad);
     const ux = (fx / len) * c - (fy / len) * sn;
     const uy = (fx / len) * sn + (fy / len) * c;
-    return { ...s, armBack: this.reachArm(s.armBack[0], { x: h.x - ux * gapM, y: h.y - uy * gapM }) } as ReturnType<
-      typeof solveSkeleton
-    >;
+    const free = s.armBack[2];
+    const [x, y] = [h.x - ux * gapM, h.y - uy * gapM];
+    return {
+      ...s,
+      armBack: this.reachArm(s.armBack[0], { x: free.x + (x - free.x) * k, y: free.y + (y - free.y) * k }),
+    } as ReturnType<typeof solveSkeleton>;
+  }
+
+  /** Prismor's longsword and hammer take both hands: the rear one closes on the haft behind the leading one. */
+  private crystalGrip(s: ReturnType<typeof solveSkeleton>, pose: Pose): ReturnType<typeof solveSkeleton> {
+    const w = this.weapon;
+    if (!w) return s;
+    const hammer = this.weaponStrike?.kind === 'hammer' ? hammerForm(this.weaponStrike.k) : 0;
+    const grip = secondHand(w.kind, w.form, hammer);
+    return grip ? this.gripHilt(s, -(pose.wristFront ?? WRIST_REST_RAD), grip.gapM, grip.k) : s;
   }
 
   /** The sword is in the hands only while they are free for it; otherwise it waits in the scabbard. */
@@ -4082,20 +4114,22 @@ export class StickmanView {
   limbTips(): { fists: { x: number; y: number; z: number }[]; feet: { x: number; y: number; z: number }[] } {
     const l = this.last;
     if (!l) return { fists: [], feet: [] };
-    const c = Math.cos(l.rot);
-    const sn = Math.sin(l.rot);
-    const at = (p: Point) => {
-      const k = this.size;
-      const lx = p.x * l.facing * l.spinX * k;
-      const ly = p.y * k - l.heightM;
-      const x = lx * c - ly * sn;
-      const y = lx * sn + ly * c;
-      return { x, y: 0, z: -y };
-    };
+    const at = (p: Point) => ({ y: 0, ...this.shownAt(p) });
     return {
       fists: [at(l.s.armFront[2]), at(l.s.armBack[2])],
       feet: [at(l.s.legFront[2]), at(l.s.legBack[2])],
     };
+  }
+
+  /** Where a point of the solved skeleton is seen: metres beside his feet and over the floor. */
+  private shownAt(p: Point): ArmPoint {
+    const l = this.last;
+    if (!l) return { x: 0, z: 0 };
+    const k = this.size;
+    const lx = p.x * l.facing * l.spinX * k;
+    const ly = p.y * k - l.heightM;
+    const [c, sn] = [Math.cos(l.rot), Math.sin(l.rot)];
+    return { x: lx * c - ly * sn, z: -(lx * sn + ly * c) };
   }
 
   /** Show only this box round his feet (a body part way through a portal); null shows all of him. */

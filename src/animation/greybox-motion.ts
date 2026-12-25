@@ -987,7 +987,7 @@ function kungfuWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
     lean: -6,
     sway: 2,
     head: 2,
-    arms: { lead: { x: 0.28, y: 0.32 }, rear: { x: 0.14, y: 0.34 }, swingX: 0.05, swingY: 0.03 },
+    arms: { lead: { x: 0.28, y: 0.32 }, rear: { x: 0.14, y: 0.34 }, swingX: 0.12, swingY: 0.03, loose: 22, elbow: 40 },
   });
 }
 
@@ -1266,7 +1266,17 @@ interface ArmSwing {
   rear: { x: number; y: number };
   swingX: number;
   swingY: number;
+  /** Arms hanging free instead: this many degrees of swing either way, the elbow bending a little as the hand comes forward. */
+  loose?: number;
+  /** How bent a free-hanging elbow is at rest, degrees. */
+  elbow?: number;
 }
+
+/** An arm hanging from the shoulder and swinging `reach` degrees either way (`s` -1 behind .. 1 in front); the forearm trails (`late`) and folds as it comes forward. */
+const looseArm = (reach: number, elbow: number, s: number, late: number): Limb => ({
+  root: deg(reach * s - 2),
+  bend: deg(elbow + reach * 0.55 * late),
+});
 
 /**
  * A real stride, sampled by phase (0..1 per cycle = two steps). The caller
@@ -1306,13 +1316,23 @@ function gaitPose(
   // Up as the feet pass under the body, down at heel strike: a springy, proud bounce.
   const pelvisM = g.hips * (bones.thigh + bones.shin) + g.bob * Math.cos(2 * a) - (g.plant ?? 0) * Math.abs(s) ** 4;
   const arms = g.arms;
+  // The forearm follows the shoulder a moment later.
+  const late = Math.sin(a - 0.5);
   return {
     // The chest drives forward a touch at each heel strike, then rises again.
     lean: deg(g.lean - g.sway * Math.abs(s)),
     head: deg(g.head),
-    // Each fist swings opposite its leg, rising as it comes forward.
-    armFront: armIk(arms.lead.x - arms.swingX * s, arms.lead.y + arms.swingY * s, bones.upperArm, bones.foreArm),
-    armBack: armIk(arms.rear.x + arms.swingX * s, arms.rear.y - arms.swingY * s, bones.upperArm, bones.foreArm),
+    // Each fist swings opposite its leg, the shoulders turning with it.
+    twist: Math.min(0.45, arms.loose !== undefined ? 0.4 : arms.swingX * 2.6) * s,
+    hips: -Math.min(0.3, arms.loose !== undefined ? 0.25 : arms.swingX * 1.5) * s,
+    armFront:
+      arms.loose !== undefined
+        ? looseArm(arms.loose, arms.elbow ?? 22, -s, -late)
+        : armIk(arms.lead.x - arms.swingX * s, arms.lead.y + arms.swingY * late, bones.upperArm, bones.foreArm),
+    armBack:
+      arms.loose !== undefined
+        ? looseArm(arms.loose, arms.elbow ?? 22, s, late)
+        : armIk(arms.rear.x + arms.swingX * s, arms.rear.y - arms.swingY * late, bones.upperArm, bones.foreArm),
     legFront: legIk(leadFootX, pelvisM - leadLift, bones.thigh, bones.shin),
     legBack: legIk(rearFootX, pelvisM - rearLift, bones.thigh, bones.shin),
   };
@@ -1572,6 +1592,8 @@ export function walkPose(
       rear: { x: 0.03, y: arm * 0.86 },
       swingX: 0.17 * k,
       swingY: 0.03,
+      loose: 20 * k,
+      elbow: 55,
     },
   });
 }
@@ -1694,6 +1716,13 @@ interface RunStyle {
   pumpBack: { shoulder: number; elbow: number };
 }
 
+/** How far the shoulders turn with each stride (see `Pose.twist`) for every degree the arms swing. */
+const PUMP_TURN = 0.006;
+/** The forearm follows the upper arm by this share of a cycle. */
+const FOREARM_LAG = 0.05;
+/** How much further the elbow opens as the hand passes the hip on a run, degrees. */
+const RUN_ELBOW_OPENS = 14;
+
 const smooth = (u: number): number => {
   const c = Math.min(1, Math.max(0, u));
   return c * c * (3 - 2 * c);
@@ -1788,17 +1817,25 @@ function runningPose(phase: number, bones: BoneLengths, r: RunStyle, strideM: nu
   // Push-off (late stance) leans the chest into the stride.
   const pushing = (k: number) => (k < stance ? smooth(k / stance) : 1 - smooth((k - stance) / 0.14));
   const drive = Math.max(pushing(q), pushing(other));
-  // Arm pump: the lead fist is back when the lead foot lands, forward when the rear foot does.
+  // Arm pump: the lead fist is back when the lead foot lands, forward when the rear foot does. The shoulder drives it; the forearm follows a
+  // moment later, and the elbow opens as the hand passes the hip and closes again at either end.
   const arm = (k: number): Limb => {
     const t = 0.5 - 0.5 * Math.cos(TAU * k);
+    const late = 0.5 - 0.5 * Math.cos(TAU * (k - FOREARM_LAG));
     return {
       root: deg(r.pumpBack.shoulder + (r.pumpFront.shoulder - r.pumpBack.shoulder) * t),
-      bend: deg(r.pumpBack.elbow + (r.pumpFront.elbow - r.pumpBack.elbow) * t),
+      bend: deg(
+        r.pumpBack.elbow + (r.pumpFront.elbow - r.pumpBack.elbow) * late - RUN_ELBOW_OPENS * 4 * late * (1 - late),
+      ),
     };
   };
+  const turn = PUMP_TURN * (r.pumpFront.shoulder - r.pumpBack.shoulder) * Math.cos(TAU * q);
   return {
     lean: deg(r.lean - r.drive * drive),
     head: deg(r.head),
+    // The shoulders turn with the arms, against the legs.
+    twist: turn,
+    hips: -0.5 * turn,
     armFront: arm(q),
     armBack: arm(other),
     legFront: lead,
@@ -1818,8 +1855,8 @@ const RUN: RunStyle = {
   lean: -11,
   drive: 4,
   head: 5,
-  pumpFront: { shoulder: 62, elbow: 105 },
-  pumpBack: { shoulder: -38, elbow: 80 },
+  pumpFront: { shoulder: 52, elbow: 114 },
+  pumpBack: { shoulder: -46, elbow: 86 },
 };
 
 /** Sprinting (hold Shift): lower and leaning harder, longer bounding strides, heels kicked high, a bigger pump. */
@@ -1833,8 +1870,8 @@ const SPRINT_STYLE: RunStyle = {
   lean: -15,
   drive: 5,
   head: 7,
-  pumpFront: { shoulder: 75, elbow: 100 },
-  pumpBack: { shoulder: -50, elbow: 85 },
+  pumpFront: { shoulder: 70, elbow: 98 },
+  pumpBack: { shoulder: -58, elbow: 90 },
 };
 
 /**
@@ -1987,8 +2024,8 @@ const SONIC_RUN: RunStyle = {
   lean: -7,
   drive: 3,
   head: 0,
-  pumpFront: { shoulder: 80, elbow: 100 },
-  pumpBack: { shoulder: 60, elbow: 104 },
+  pumpFront: { shoulder: 58, elbow: 98 },
+  pumpBack: { shoulder: -34, elbow: 88 },
 };
 
 /** TEMPORAL RUN: smooth and precise, a long even stride with the device arm held out in front. */
@@ -2044,7 +2081,15 @@ const mixStyles = (a: RunStyle, b: RunStyle, t: number): RunStyle => {
 };
 
 /** Each style's run, and its sprint where that differs. A style not listed runs like the default fighter. */
+/** CALLIGRAPHER RUN: the same stride with the long brush held steady across the body instead of pumped. */
+const CALLIGRAPHER_RUN: RunStyle = {
+  ...RUN,
+  pumpFront: { shoulder: 36, elbow: 66 },
+  pumpBack: { shoulder: 10, elbow: 72 },
+};
+
 const RUN_STYLES: { readonly [K in IdleStyle]?: readonly [RunStyle, RunStyle?] } = {
+  calligrapher: [CALLIGRAPHER_RUN],
   storm: [STORM_RUN, STORM_SPRINT],
   crystal: [CRYSTAL_RUN],
   temporal: [TEMPORAL_RUN],

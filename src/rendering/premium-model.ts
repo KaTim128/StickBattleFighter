@@ -1,6 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { Point, solveSkeleton } from '../animation/skeleton';
 import { arcPath } from './arc-path';
+import { CrystalArms } from './crystal-arms';
 import {
   drawElderHead,
   drawElderLeg,
@@ -10,7 +11,6 @@ import {
   type ElderDraw,
 } from './elder-parts';
 import type { PropMesh } from './figure3d/figure-mesh';
-import { angleOf, HELD_ROLL_RAD, layAt } from './figure3d/held-items';
 import { footFrame } from './foot-frame';
 import { drawInkBack, drawInkPool, drawInkSurface } from './ink-creature';
 import {
@@ -218,6 +218,8 @@ export interface PremiumSkin {
   readonly soundGear?: { readonly plate: number; readonly glow: number };
   /** A bronze clock face behind the shoulders with turning hands and a ticking second hand (Chronos). */
   readonly clockDisc?: { readonly bronze: number; readonly cyan: number };
+  /** The baked body with this fighter's grown armour on (`assets/models`), worn while `crystalArmour` is up (Prismor). */
+  readonly suit?: string;
   /** A temporal device on the near forearm: a bronze dial with cyan hands and a glowing crystal (Chronos). */
   readonly dial?: { readonly bronze: number; readonly cyan: number };
   /** Inkmaster and his ink creatures: the master's head dressing, a clone's faceless head, or the beast's dragon head, tail, mane and claws. */
@@ -1169,6 +1171,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   // Prismor (owner 21/11/2026): a crystal weapon specialist in translucent purple and blue, with one oversized crystalline arm and a
   // crown of sharp points. No ice, no snow: faceted, glassy, internal light. Not Frostweld.
   crystal: {
+    suit: 'crystal-suit',
     palette: {
       outline: 0x120d38,
       skin: 0x5a4bbf,
@@ -1553,7 +1556,7 @@ export interface PremiumDrawState {
   /** Called right after each body part is drawn, so its form shading is covered by every part and garment drawn after it (no shading ghosting through the body). */
   readonly shade?: (part: readonly Point[] | 'torso' | 'head') => void;
   /** Gives a solid model of a thing a move puts in his hands, when the body itself is solid. */
-  readonly solid?: (item: string) => PropMesh | null;
+  readonly solid?: (item: string, behind?: boolean) => PropMesh | null;
   /** 0..1 how far the wings are spread (0 folded against the back); winged skins only. */
   readonly wingSpread?: number;
   /** 0..1 how hard the wings beat (momentum, flight). */
@@ -1566,6 +1569,8 @@ export interface PremiumDrawState {
   readonly upgrade?: number;
   /** A crystal weapon grown from his arms (Prismor): which one, and how fully formed (0..1). */
   readonly weapon?: { readonly kind: string; readonly form: number } | null;
+  /** How far each hand turns that weapon up from its forearm, radians. */
+  readonly wrists?: readonly [front: number, back: number];
   /** Shard Blade's crystal piercing punch (`finale`) or crystal hammer slam (`hammer`), and how far through it (0..1). */
   readonly weaponStrike?: { readonly kind: 'finale' | 'hammer'; readonly k: number } | null;
   /** 0..1 how fully the crystal armour has grown over his body (Prismor's Crystal Sovereign). */
@@ -1700,6 +1705,9 @@ function band(
   ]).fill({ color: colour, alpha });
 }
 
+/** How far Crystal Sovereign's armour has formed (0..1) when its plates close round him. */
+export const SUIT_CLOSES_AT = 0.55;
+
 export class PremiumModel {
   private readonly P: PremiumPalette;
 
@@ -1715,6 +1723,7 @@ export class PremiumModel {
   private st!: PremiumDrawState;
   /** Spring state of the soft parts (a cheerleader's ponytails and chest); advanced once per drawn frame. */
   private readonly soft = new SecondaryMotion();
+  private readonly crystalArms = new CrystalArms();
 
   /**
    * Draw the whole body. `g` is the body layer (normal blending), `fire` the additive glow layer.
@@ -1752,13 +1761,19 @@ export class PremiumModel {
   }
 
   private powers(g: Graphics, fire: Graphics, s: Skel): void {
-    if ((this.st.crystalArmour ?? 0) > 0.02) this.crystalArmourOverlay(g, fire, s);
+    const armour = this.st.crystalArmour ?? 0;
+    if (armour > 0.02) {
+      // On a solid body the suit is one too (`suit`); here is only the crystal rushing in to make it.
+      if (this.st.solid) this.gatheringCrystal(g, fire, s, armour);
+      else this.crystalArmourOverlay(g, fire, s);
+    }
     if ((this.st.fireFists ?? 0) > 0.02) this.fistFlames(g, fire, s);
     if (this.skin.storm) this.stormSparks(g, fire, s);
     const wp = this.st.weapon;
-    if (wp?.kind === 'fists') this.crystalFists(g, fire, s, wp.form);
-    else if (wp?.kind === 'blades') this.shardBlades(g, fire, s, wp.form);
-    else if (wp?.kind === 'longsword') this.crystalLongsword(g, fire, s, wp.form);
+    if (wp) {
+      const { weaponStrike: strike = null, wrists, solid, t } = this.st;
+      this.crystalArms.draw(g, fire, s, { ...wp, strike, wrists: wrists ?? [0, 0], solid, t });
+    }
     if ((this.st.plating ?? 0) > 0.02) this.platingOverlay(g, fire, s);
   }
 
@@ -2226,262 +2241,29 @@ export class PremiumModel {
     fire.poly(flat).fill({ color: glow, alpha: 0.12 });
   }
 
-  /**
-   * A crystal blade grown from `at` along `ang`: `len` long when full, `wid` wide. A dark silhouette, a lit face and a shaded face
-   * meeting on a pale spine, small barbs along the edges, a bright inner seam, and a glowing tip while it is still growing.
-   */
-  private crystalBlade(
-    g: Graphics,
-    fire: Graphics,
-    at: Point,
-    ang: number,
-    len: number,
-    wid: number,
-    form: number,
-    /** Lay the blade as part of this solid thing instead of a blade of its own. */
-    part?: PropMesh,
-  ): void {
-    const L = len * form;
-    if (L < 0.03) return;
-    const solid = part ?? this.st.solid?.('crystal-blade');
-    const { w, t } = this.st;
-    const ux = Math.cos(ang);
-    const uy = Math.sin(ang);
-    const q = (a: number, b: number): Point => ({ x: at.x + ux * a - uy * b, y: at.y + uy * a + ux * b });
-    const flat = (pts: Point[]) => pts.flatMap((p) => [p.x, p.y]);
-    const growing = (): void => {
-      // The growing tip glows while the blade is still forming.
-      if (form < 0.98)
-        fire
-          .circle(q(L, 0).x, q(L, 0).y, wid * (0.7 + (1 - form)))
-          .fill({ color: 0x9fd8ff, alpha: 0.5 * (1 - form) + 0.1 });
-    };
-    if (solid) {
-      solid.lay({ ...at, angle: ang, long: L, wide: wid, roll: HELD_ROLL_RAD });
-      growing();
-      return;
+  /** Splinters of crystal flying in from all round him as the armour forms, faster the nearer it is to closing. */
+  private gatheringCrystal(g: Graphics, fire: Graphics, s: Skel, k: number): void {
+    const u = k / SUIT_CLOSES_AT;
+    if (u >= 1) return;
+    const c = lerp(s.chest, s.pelvis, 0.5);
+    fire.ellipse(c.x, c.y, 0.42, 0.8).fill({ color: 0x7bc4ff, alpha: 0.3 * u });
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4;
+      const late = (i % 5) * 0.07;
+      const v = Math.min(1, Math.max(0, (u - late) / (1 - late)));
+      if (v <= 0 || v >= 1) continue;
+      const far = (1 - v * v) * (0.8 + 0.12 * (i % 4));
+      const on = { x: c.x + Math.cos(a) * 0.12, y: c.y + Math.sin(a * 1.7) * 0.62 };
+      const at = { x: on.x + Math.cos(a) * far, y: on.y + Math.sin(a) * far * 0.8 };
+      const way = Math.atan2(on.y - at.y, on.x - at.x) + (1 - v) * 1.4;
+      const [long, wide] = [0.09 + 0.05 * (i % 3), 0.028];
+      const [ux, uy] = [Math.cos(way), Math.sin(way)];
+      const [tx, ty] = [at.x + ux * long, at.y + uy * long];
+      const [bx, by] = [at.x - ux * long * 0.7, at.y - uy * long * 0.7];
+      const [lx, ly, rx, ry] = [at.x - uy * wide, at.y + ux * wide, at.x + uy * wide, at.y - ux * wide];
+      g.poly([tx, ty, lx, ly, bx, by]).fill(0x5a4ee0);
+      g.poly([tx, ty, rx, ry, bx, by]).fill(0xd8d2ff);
     }
-    const outline = [
-      q(0, -wid * 0.5),
-      q(L * 0.12, -wid * 0.66),
-      q(L * 0.55, -wid * 0.5),
-      q(L * 0.9, -wid * 0.16),
-      q(L, 0),
-      q(L * 0.9, wid * 0.16),
-      q(L * 0.55, wid * 0.5),
-      q(L * 0.12, wid * 0.66),
-      q(0, wid * 0.5),
-    ];
-    g.poly(flat(outline)).fill({ color: 0x120d38, alpha: 0.95 });
-    const spine = [q(0.01, 0), q(L * 0.12, 0), q(L * 0.55, 0), q(L * 0.9, 0), q(L, 0)];
-    // The lit face (upper) and the shaded face (lower).
-    g.poly(
-      flat([
-        q(0.01, -wid * 0.44),
-        q(L * 0.12, -wid * 0.6),
-        q(L * 0.55, -wid * 0.45),
-        q(L * 0.9, -wid * 0.13),
-        q(L * 0.98, 0),
-        ...spine.slice().reverse(),
-      ]),
-    ).fill({ color: 0x9f8cff, alpha: 0.95 });
-    g.poly(
-      flat([
-        q(0.01, wid * 0.44),
-        q(L * 0.12, wid * 0.6),
-        q(L * 0.55, wid * 0.45),
-        q(L * 0.9, wid * 0.13),
-        q(L * 0.98, 0),
-        ...spine.slice().reverse(),
-      ]),
-    ).fill({ color: 0x4338c9, alpha: 0.95 });
-    // A paler band down the lit face and a blue glow in the shade, so it reads as a thick, translucent crystal.
-    g.poly(
-      flat([
-        q(L * 0.1, -wid * 0.3),
-        q(L * 0.6, -wid * 0.28),
-        q(L * 0.88, -wid * 0.08),
-        q(L * 0.6, -wid * 0.06),
-        q(L * 0.1, -wid * 0.08),
-      ]),
-    ).fill({ color: 0xe9e2ff, alpha: 0.4 });
-    g.moveTo(spine[0]!.x, spine[0]!.y)
-      .lineTo(q(L * 0.97, 0).x, q(L * 0.97, 0).y)
-      .stroke({ width: w * 0.09, color: 0xe9e2ff, alpha: 0.85 });
-    g.poly(flat(outline)).stroke({ width: w * 0.1, color: 0x120d38, alpha: 0.9, join: 'round' });
-    // Barbs: small crystal teeth along both edges, longer toward the base.
-    for (const [a, side] of [
-      [0.3, -1],
-      [0.5, 1],
-      [0.7, -1],
-    ] as const) {
-      const base = q(L * a, side * wid * 0.45);
-      const tip = q(L * (a + 0.07), side * wid * (0.45 + 0.34 * (1 - a)));
-      const back = q(L * (a - 0.05), side * wid * 0.4);
-      g.poly([base.x, base.y, tip.x, tip.y, back.x, back.y]).fill({ color: 0xb9b0ff, alpha: 0.9 * form });
-    }
-    fire.poly(flat(outline)).fill({ color: 0x4aa8ff, alpha: 0.14 + 0.05 * Math.sin(t * 4) });
-    growing();
-  }
-
-  /** The direction a forearm points, radians. */
-  private armAngle(pts: readonly Point[]): number {
-    const [, el, hand] = pts as [Point, Point, Point];
-    return Math.atan2(hand.y - el.y, hand.x - el.x);
-  }
-
-  /**
-   * Crystal fists (Crystal Arsenal): each fist wears a faceted crystal knuckle plate with four sharp spikes pointing out past
-   * the knuckles along its forearm. They grow in over the first moments and hold while they last.
-   */
-  private crystalFists(g: Graphics, fire: Graphics, s: Skel, form: number): void {
-    const hands: [Point, number][] = [
-      [s.armFront[2]!, this.armAngle(s.armFront)],
-      [s.armBack[2]!, this.armAngle(s.armBack)],
-    ];
-    for (const [hand, ang] of hands) {
-      const solid = this.st.solid?.('crystal-knuckles');
-      if (solid) {
-        layAt(solid, hand, ang, form);
-        continue;
-      }
-      const ux = Math.cos(ang);
-      const uy = Math.sin(ang);
-      const nx = -uy;
-      const ny = ux;
-      const q = (a: number, b: number): Point => ({
-        x: hand.x + ux * a * form + nx * b * form,
-        y: hand.y + uy * a * form + ny * b * form,
-      });
-      // The knuckle plate: a dark edge, a violet body and a lit upper facet.
-      this.crystal(
-        g,
-        fire,
-        [q(-0.06, -0.14), q(0.06, -0.16), q(0.12, -0.08), q(0.13, 0.07), q(0.06, 0.15), q(-0.06, 0.13)],
-        0x6f64ff,
-        0x4aa8ff,
-        0.95,
-      );
-      this.crystal(g, fire, [q(0.02, -0.15), q(0.12, -0.08), q(0.1, -0.01)], 0xb9b0ff, 0xe9e2ff, 0.9);
-      // Four sharp knuckle spikes, longest in the middle.
-      for (const [b, len] of [
-        [-0.12, 0.34],
-        [-0.04, 0.42],
-        [0.04, 0.42],
-        [0.12, 0.34],
-      ] as const) {
-        this.crystal(g, fire, [q(0.08, b - 0.03), q(0.08 + len, b * 0.3), q(0.08, b + 0.03)], 0x9f8cff, 0x4aa8ff, 0.95);
-      }
-    }
-  }
-
-  /**
-   * Shard Blade (PR1-PR3): a crystal sword grows from each hand along the forearm. On the fifth hit the front sword fuses into a long
-   * crystal piercing punch, and on the heavy both swords merge into one massive crystal hammer (head at the far end of the shaft).
-   */
-  private shardBlades(g: Graphics, fire: Graphics, s: Skel, form: number): void {
-    const strike = this.st.weaponStrike;
-    const front = s.armFront[2]!;
-    const back = s.armBack[2]!;
-    const fa = this.armAngle(s.armFront);
-    const ba = this.armAngle(s.armBack);
-    if (strike?.kind === 'hammer') {
-      // The shaft grows from the front hand, the head swells at its end as the blow comes down.
-      const grow = Math.min(1, 0.4 + strike.k * 1.6);
-      this.crystalBlade(g, fire, front, fa, 1.25 * grow, 0.16, form);
-      const L = 1.25 * grow * form;
-      const ux = Math.cos(fa);
-      const uy = Math.sin(fa);
-      const hx = front.x + ux * L;
-      const hy = front.y + uy * L;
-      const q = (a: number, b: number): Point => ({ x: hx + ux * a - uy * b, y: hy + uy * a + ux * b });
-      const sz = form * grow;
-      const head = this.st.solid?.('crystal-hammer');
-      if (head) {
-        layAt(head, { x: hx, y: hy }, fa, sz);
-        this.crystalBlade(g, fire, back, ba, 0.45, 0.12, form * 0.6);
-        return;
-      }
-      this.crystal(
-        g,
-        fire,
-        [
-          q(-0.1 * sz, -0.42 * sz),
-          q(0.5 * sz, -0.34 * sz),
-          q(0.62 * sz, 0),
-          q(0.5 * sz, 0.34 * sz),
-          q(-0.1 * sz, 0.42 * sz),
-        ],
-        0x6f64ff,
-        0x4aa8ff,
-        0.96,
-      );
-      this.crystal(
-        g,
-        fire,
-        [q(0, -0.4 * sz), q(0.5 * sz, -0.32 * sz), q(0.48 * sz, -0.05 * sz), q(0, -0.1 * sz)],
-        0xb9b0ff,
-        0xe9e2ff,
-        0.92,
-      );
-      this.crystalBlade(g, fire, back, ba, 0.45, 0.12, form * 0.6);
-      return;
-    }
-    if (strike?.kind === 'finale') {
-      // The forearm turns into a long, narrow crystal that pierces forward; the back sword stays.
-      this.crystalBlade(g, fire, front, fa, 1.5, 0.13, Math.min(1, 0.5 + strike.k * 1.2) * form);
-      this.crystalBlade(g, fire, back, ba, 0.9, 0.18, form);
-      return;
-    }
-    this.crystalBlade(g, fire, back, ba, 0.9, 0.18, form);
-    this.crystalBlade(g, fire, front, fa, 0.95, 0.18, form);
-  }
-
-  /**
-   * Crystal Longsword (Sovereign): one long two-handed crystal blade gripped in both fists. The blade runs from the front hand along the
-   * average line of the two forearms (both hands are always on the same hilt, so it follows every swing, spin and sweep), with a crossguard
-   * over the front hand and a pommel behind the back hand. Longer, broader and darker at the edge than a dual sword, so it reads as the heavier weapon.
-   */
-  private crystalLongsword(g: Graphics, fire: Graphics, s: Skel, form: number): void {
-    const front = s.armFront[2]!;
-    const back = s.armBack[2]!;
-    const fa = this.armAngle(s.armFront);
-    const ba = this.armAngle(s.armBack);
-    // Circular mean of the two forearm directions.
-    const ang = Math.atan2(Math.sin(fa) + Math.sin(ba), Math.cos(fa) + Math.cos(ba));
-    const ux = Math.cos(ang);
-    const uy = Math.sin(ang);
-    const { w } = this.st;
-    const k = Math.max(0, Math.min(1, form));
-    // The hilt: from the pommel behind the back hand to the guard at the front hand.
-    const pommel = { x: back.x - ux * 0.16 * k, y: back.y - uy * 0.16 * k };
-    const solid = this.st.solid?.('crystal-longsword');
-    if (solid && k > 0.02) {
-      const guard = { x: front.x + ux * 0.07 * k, y: front.y + uy * 0.07 * k };
-      const hilt = Math.hypot(guard.x - pommel.x, guard.y - pommel.y);
-      solid
-        .lay({ ...pommel, angle: angleOf(pommel, guard), long: hilt, roll: HELD_ROLL_RAD }, 1)
-        .lay({ ...guard, angle: ang, long: k, wide: k, roll: HELD_ROLL_RAD }, 2);
-      this.crystalBlade(g, fire, guard, ang, 1.7, 0.27, k, solid);
-      return;
-    }
-    g.moveTo(pommel.x, pommel.y)
-      .lineTo(front.x, front.y)
-      .stroke({ width: w * 0.2, color: 0x3a2fa8, alpha: 0.95, cap: 'round' });
-    g.circle(pommel.x, pommel.y, w * 0.34 * k).fill({ color: 0x6f64ff, alpha: 0.95 });
-    g.circle(pommel.x, pommel.y, w * 0.34 * k).stroke({ width: w * 0.08, color: 0x120d38, alpha: 0.9 });
-    // The crossguard: a short crystal bar across the blade just past the front hand.
-    const gx = front.x + ux * 0.07 * k;
-    const gy = front.y + uy * 0.07 * k;
-    g.moveTo(gx - -uy * 0.2 * k, gy - ux * 0.2 * k)
-      .lineTo(gx + -uy * 0.2 * k, gy + ux * 0.2 * k)
-      .stroke({ width: w * 0.3, color: 0x120d38, alpha: 0.95, cap: 'round' });
-    g.moveTo(gx - -uy * 0.17 * k, gy - ux * 0.17 * k)
-      .lineTo(gx + -uy * 0.17 * k, gy + ux * 0.17 * k)
-      .stroke({ width: w * 0.16, color: 0xb9b0ff, alpha: 0.95, cap: 'round' });
-    this.crystalBlade(g, fire, { x: gx, y: gy }, ang, 1.7, 0.27, k);
-    g.circle(front.x, front.y, w * 0.55).fill({ color: 0x4338c9, alpha: 0.95 });
-    g.circle(back.x, back.y, w * 0.55).fill({ color: 0x4338c9, alpha: 0.95 });
   }
 
   /**
@@ -5995,6 +5777,10 @@ export class PremiumModel {
   /** How far a jaw that never quite closes hangs open (0..1). */
   get jawRest(): number {
     return this.skin.ink === 'beast' ? 0.75 : 0;
+  }
+
+  get suit(): string | undefined {
+    return this.skin.suit;
   }
 
   get bent(): boolean {

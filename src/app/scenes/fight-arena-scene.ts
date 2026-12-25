@@ -51,6 +51,7 @@ import {
   swoopPose,
 } from '../../animation/ability-poses';
 import { smoothing } from '../../animation/animator';
+import { type ArmName, armTo, shoulderOf } from '../../animation/arm-aim';
 import { CARTWHEEL_TURN_S, CARTWHEEL_TURNS, cartwheelRoll } from '../../animation/cartwheel';
 import { CLIPS, type StrikeClip, strikePose } from '../../animation/clips';
 import {
@@ -83,6 +84,7 @@ import {
 import { isRiftCast } from '../../animation/rift-poses';
 import { blendPose, type Pose } from '../../animation/skeleton';
 import { soundCasterPose } from '../../animation/sound-poses';
+import { isWielded, wieldPose } from '../../animation/wield';
 import { addArenaColliders } from '../../arenas/arena-colliders';
 import { CameraShake } from '../../camera/camera-shake';
 import { fitRectToView } from '../../camera/fit-view';
@@ -308,6 +310,8 @@ const SOFT_LOCK_M = 2.8;
 const DODGE_STEER_MIN = 0.2;
 /** A fighter knocked into a breakable wall chips it by this much per unit of slam (mass × speed). */
 const WALL_SLAM_PER_STRENGTH = 0.1;
+/** Hits closer together than this are one steady stream (a beam's ticks). */
+const STEADY_FLASH_S = 0.25;
 /** A burning object thrown by a fire fighter sets whoever it hits alight (TD-047). */
 const THROWN_FIRE_BURN = { dps: 12, durationS: 2 } as const;
 const KNOCK_FLIGHT_S = KNOCKBACK.flightS;
@@ -2309,6 +2313,7 @@ export class FightArenaScene implements ArenaScene {
       if (!wasKo && f.combatant.isKo) this.abilities?.interrupt(f, true); // burned out
       f.burnTextS = Math.max(0, f.burnTextS - stepS);
       f.flashS = Math.max(0, f.flashS - stepS);
+      f.sinceFlashS += stepS;
       f.shieldS = Math.max(0, f.shieldS - stepS);
       if (f.tether) {
         f.tether.leftS -= stepS;
@@ -3372,6 +3377,44 @@ export class FightArenaScene implements ArenaScene {
     }
     const foe = this.nearestSeenEnemy(f);
     return foe ? { x: foe.x - f.x, y: foe.y - f.y } : null;
+  }
+
+  /**
+   * Arms that must lie on the line of an attack (owner, 25/12/2026): the arm a rocket fist runs out of, and forearms that have become cannons. Worked out from
+   * where the shoulder is in this pose, so the hand or the muzzle points exactly the way the blow travels, whatever the distance or the slope on screen.
+   */
+  private aimedArms(f: FighterEntity, pose: Pose): Pose {
+    const v = f.view;
+    const world = this.abilities?.world;
+    if (!v || !world) return pose;
+    const size = f.def.sizeScale ?? 1;
+    /** A spot `m` metres off along a direction on the floor, `z` high, from his feet in his own rig's metres. */
+    const spot = (dir: { x: number; y: number }, m: number, z: number) => {
+      const p = iso(dir.x * m, dir.y * m, z);
+      return { x: Math.abs(p.x) / size, y: p.y / size };
+    };
+    const fist = world.fistOf(f.name);
+    if (fist) {
+      // Level with the shoulder it leaves from.
+      const z = -shoulderOf(pose, v.rigBones, 'armFront').y * size;
+      const at = spot({ x: fist.dirX, y: fist.dirY }, fist.extentM, z);
+      return armTo(pose, v.rigBones, 'armFront', at, Math.min(1, fist.extentM / 0.7));
+    }
+    const cast = f.caster?.cast;
+    if (!cast?.def.castItemStays || cast.def.delivery.type !== 'projectile') return pose;
+    const d = cast.def.delivery;
+    // Where the next shot will go: the steered line, or the opponent wherever he is now.
+    const locked = d.chargeAim && cast.phase === 'windup' ? this.abilities?.lockedAimOf(f.name) : null;
+    const live = world.burstAim(f.name) ? this.nearestSeenEnemy(f) : null;
+    const foe = locked ?? live;
+    const to = foe ? { x: foe.x - f.x, y: foe.y - f.y } : f.aim;
+    const l = Math.hypot(to.x, to.y) || 1;
+    const at = spot({ x: to.x / l, y: to.y / l }, Math.max(foe ? l : 4, 1.4), d.muzzle?.heightM ?? 1.05);
+    const left = (cast.def.recoveryS - cast.t) / 0.3;
+    const k = Math.min(1, cast.phase === 'windup' ? cast.t / 0.35 : left);
+    // A cannon arm is always on its line; a palm only as far as it is thrust out.
+    const out = (n: ArmName) => (d.chargeAim ? k : k * Math.max(0, 1 - pose[n].bend / 1.9));
+    return armTo(armTo(pose, v.rigBones, 'armFront', at, out('armFront')), v.rigBones, 'armBack', at, out('armBack'));
   }
 
   /** The nearest living enemy this fighter can see (not blinded, inside its sight). */
@@ -5318,6 +5361,8 @@ export class FightArenaScene implements ArenaScene {
         s.flashColour !== undefined ? Math.max(profile.flashS, 0.12) : profile.flashS,
       );
       target.flashColour = s.flashColour ?? colourOf(fx.flashColour);
+      target.flashPeak = target.sinceFlashS < STEADY_FLASH_S ? 0.35 : 1;
+      target.sinceFlashS = 0;
     }
     // A skeleton's blow neither freezes the fight nor shakes the screen (B5: no hit-reaction loops).
     if (attacker.def.capabilities.staggersTargets !== false) {
@@ -7150,13 +7195,12 @@ export class FightArenaScene implements ArenaScene {
       fists: this.fighters.flatMap((f) => {
         const fo = world.fistOf(f.name);
         if (!fo) return [];
-        const look = f.caster
-          ? ABILITY_SLOTS.map((sl) => f.caster!.def(sl)).find((d) => d.delivery.type === 'fist')?.look
-          : undefined;
-        const z = f.view ? f.view.shoulderRiseM * (f.def.sizeScale ?? 1) : 1.15;
-        return [
-          { x: f.x, y: f.y, z, dirX: fo.dirX, dirY: fo.dirY, extentM: fo.extentM, palette: look?.palette ?? null },
-        ];
+        const arm = f.view?.frontArm();
+        const put = (p: { x: number; z: number }) => besideOnScreen(f.x, f.y, p.x, p.z);
+        const chest = { x: f.x, y: f.y, z: 1.15 };
+        const [shoulder, elbow, hand] = arm ? [put(arm[0]), put(arm[1]), put(arm[2])] : [chest, chest, chest];
+        const z = shoulder.z;
+        return [{ x: f.x, y: f.y, z, elbow, hand, dirX: fo.dirX, dirY: fo.dirY, extentM: fo.extentM }];
       }),
       engines: world.repairs.flatMap((r) => {
         const owner = this.fighterByName(r.casterId);
@@ -7229,6 +7273,7 @@ export class FightArenaScene implements ArenaScene {
         // The shot stops at the first wall or piece of furniture, so the line does too.
         const block = this.abilities?.blocked(from, far, true) ?? null;
         const reach = b.maxRangeM * (block ?? 1);
+        const arm = f.view?.frontArm();
         return [
           {
             x: f.x,
@@ -7237,6 +7282,7 @@ export class FightArenaScene implements ArenaScene {
             dirY: uy,
             endX: from.x + ux * reach,
             endY: from.y + uy * reach,
+            hand: arm ? besideOnScreen(f.x, f.y, arm[2].x, arm[2].z) : { x: f.x, y: f.y, z: 1.05 },
             k: Math.min(1, cast.t / Math.max(0.01, cast.def.castS)),
             widthM: b.radiusM * 2,
           },
@@ -7373,6 +7419,7 @@ export class FightArenaScene implements ArenaScene {
       relaxed: f.calmS >= RELAX_AFTER_S,
       backwards: v.x * f.aim.x + v.y * f.aim.y < -0.4 * Math.hypot(v.x, v.y),
     });
+    if (isWielded(f.weaponKind) && !down) pose = wieldPose(pose, f.weaponKind, f.weaponForm);
     const rifter = f.idleStyle === 'rift';
     const attack = f.combo.attack;
     if (attack) pose = strikePose(pose, f.strikeClip(attack.animationState, f.combo.variant), f.combo.progress, attack);
@@ -7418,7 +7465,10 @@ export class FightArenaScene implements ArenaScene {
     f.view.tickSlash(frameDtS);
     const cast = f.caster?.cast;
     const locomotion = pose;
-    if (cast && f.caster) {
+    // A rocket fist outlasts its cast: he stays braced in the punch until it is back on his arm.
+    const fist = c.isKo ? null : (this.abilities?.world.fistOf(f.name) ?? null);
+    if (fist) pose = abilityPose(pose, fist.ability, 'recovery', fist.k, false, false);
+    else if (cast && f.caster) {
       pose = abilityPose(
         pose,
         this.poseId(f, cast.def),
@@ -7480,6 +7530,13 @@ export class FightArenaScene implements ArenaScene {
       pose = riftCasterPose(this.abilities.world.rift, f.name, pose);
       pose = soundCasterPose(this.abilities.world.sound, f.name, pose);
     }
+
+    // One action runs into the next: a combo flows on from where the last blow left the body.
+    pose = f.handover.next(
+      attack ? `${attack.id}|${f.combo.variant}` : cast ? `cast ${cast.def.id}` : f.scriptedAttack ? 'scripted' : '',
+      pose,
+      frameDtS,
+    );
 
     // Reactions blend in and out smoothly.
     // Dodging plays the character's own Dodge clip below (roll or flame), not a reaction pose.
@@ -7556,7 +7613,7 @@ export class FightArenaScene implements ArenaScene {
     } else f.wonS = 0;
 
     // Hit flash: white for a few frames, fading out at the end.
-    let flash = f.flashS > 0 ? Math.min(1, f.flashS / 0.04) : 0;
+    let flash = f.flashS > 0 ? Math.min(1, f.flashS / 0.04) * f.flashPeak : 0;
     let flashColour = f.flashColour;
     if (c.isKo && f.finisherTint) {
       flash = f.finisherTint.amount;
@@ -7615,12 +7672,19 @@ export class FightArenaScene implements ArenaScene {
       }
       f.view.weapon = f.weaponKind ? { kind: f.weaponKind, form: f.weaponForm } : null;
       const strikeId = f.combo.attack?.id;
+      const slammed = f.view.weaponStrike?.kind === 'hammer' ? f.view.weaponStrike.k : 1;
       f.view.weaponStrike =
         strikeId === 'shard-finale'
           ? { kind: 'finale', k: f.combo.progress }
           : strikeId === 'shard-hammer'
             ? { kind: 'hammer', k: f.combo.progress }
             : null;
+      if (strikeId === 'shard-hammer' && attack) {
+        // The head comes down: the floor splits under it whether or not anyone was there.
+        const lands = (attack.windupS + 0.03) / (attack.windupS + attack.activeS + attack.recoveryS);
+        if (slammed < lands && f.combo.progress >= lands)
+          this.vfx?.breakGround({ x: f.x + f.aim.x * 1.35, y: f.y + f.aim.y * 1.35 }, 0.75, 0.62, f.aim);
+      }
       // Crystal Prison: the crystal climbs both legs while it forms, and is solid once locked.
       const prison = this.abilities?.world.prisons.find((p) => p.targetId === f.name);
       const prisonD = prison?.def.delivery;
@@ -7805,7 +7869,7 @@ export class FightArenaScene implements ArenaScene {
     f.thrownCatchS = Math.max(0, f.thrownCatchS - frameDtS);
     const cc = f.caster?.cast;
     // A thrown weapon (spear, boomerang) has left the hand once it is released: only the one in the air is drawn.
-    const thrown = cc?.phase === 'recovery' && cc.def.delivery.type === 'projectile';
+    const thrown = cc?.phase === 'recovery' && cc.def.delivery.type === 'projectile' && !cc.def.castItemStays;
     f.view.castItem = (thrown ? null : cc?.def.castItem) ?? (f.thrownCatchS > 0 ? f.caughtItem : null);
     f.view.handEmpty = thrown && cc.def.castItem !== undefined;
     // Iaido (owner, 22/12/2026): sheathed at rest, through the charge of One Cut and again once its finish has been held.
@@ -7815,7 +7879,12 @@ export class FightArenaScene implements ArenaScene {
       f.drawnS = SHEATH_AFTER_S;
     else f.drawnS = Math.max(0, f.drawnS - frameDtS);
     f.view.sheathed = f.drawnS <= 0;
-    f.view.castCharge = cc ? (cc.phase === 'windup' ? Math.min(1, cc.t / Math.max(0.01, cc.def.castS)) : 1) : 0;
+    const spent = cc?.phase === 'recovery' && cc.def.castItemStays ? (cc.t / Math.max(0.01, cc.def.recoveryS)) ** 3 : 0;
+    f.view.castCharge = cc
+      ? cc.phase === 'windup'
+        ? Math.min(1, cc.t / Math.max(0.01, cc.def.castS))
+        : Math.max(0, 1 - spent)
+      : 0;
     f.spearForm += ((f.heldWeapon === 'spear' ? 1 : 0) - f.spearForm) * smoothing(9, frameDtS);
     f.view.spearForm = f.spearForm < 0.01 ? 0 : f.spearForm;
     f.view.bound = c.bound;
@@ -7919,18 +7988,6 @@ export class FightArenaScene implements ArenaScene {
       v.gunMg = Math.min(1, Math.max(0, v.gunMg + (swapOn ? 1 : -1) * frameDtS * (v.gunKind === 'sg' ? 2.6 : 1.7)));
       if (f.combatant.isKo) v.gunMg = 0;
       pose = gunSwapPose(pose, v.gunMg, v.gunMgDir);
-      // Rocket Fist: the real front arm reaches out along the punch and draws back (no second arm is drawn).
-      const fistOut = c.isKo ? null : this.abilities?.world.fistOf(f.name);
-      if (fistOut) {
-        const sc = iso(fistOut.dirX * fistOut.extentM, fistOut.dirY * fistOut.extentM);
-        const dir = iso(fistOut.dirX, fistOut.dirY);
-        const ang = Math.max(-1.2, Math.min(1.2, Math.atan2(dir.y, Math.abs(dir.x) + 1e-3)));
-        const reach = Math.hypot(sc.x, sc.y) / (f.def.sizeScale ?? 1);
-        pose = {
-          ...pose,
-          armFront: { root: Math.PI / 2 - ang - pose.lean, bend: 0, stretch: Math.max(1, reach / v.armReachM) },
-        };
-      }
       // Firing: the arms and guns turn to point where the shots go (the muzzle on the enemy), up or down the screen as well as ahead.
       const aim = c.isKo ? null : this.abilities?.world.burstAim(f.name);
       if (aim) {
@@ -7986,6 +8043,7 @@ export class FightArenaScene implements ArenaScene {
         }
       }
     }
+    if (!c.isKo) pose = this.aimedArms(f, pose);
     // Rampage Mode (owner, 13/11/2026): he swells 10% bigger over a moment, and back when it ends.
     // Vesper's bat is drawn much smaller (Addendum 3.2); presentation only, his hit body is unchanged.
     const growTo =

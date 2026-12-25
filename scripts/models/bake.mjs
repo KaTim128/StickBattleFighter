@@ -59,6 +59,17 @@ for (const [style, def] of wearers)
       style,
       OWN[style]?.(def) ?? fighter(style, PREMIUM_SKINS[style], { ...def.look, head: def.effects.head }, def.bones),
     );
+// Prismor in Crystal Sovereign's armour: his own body, darker so that the plates stand out, with the suit on.
+if (wanted('crystal-suit')) {
+  const { look, bones } = wearers.get('crystal');
+  const skin = PREMIUM_SKINS.crystal;
+  const gear = { ...skin.gear, kneeGuards: false, shinGuards: false, belt: false };
+  const palette = { ...skin.palette, skin: 0x352b8a, armour: 0x2c2478 };
+  bake(
+    'crystal-suit',
+    fighter('crystal', { ...skin, palette, gear, crown: undefined }, { ...look, head: 'own' }, bones, { suit: true }),
+  );
+}
 if (wanted('props')) bake('props', props());
 for (const [kind, body] of Object.entries(BEAST_BODIES))
   if (wanted(`beast-${kind}`)) bake(`beast-${kind}`, beast(kind, body).file());
