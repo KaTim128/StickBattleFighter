@@ -6,7 +6,7 @@ const start = async (page: Page, url: string): Promise<void> => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     sessionStorage.setItem('stickman-arena.no-shell', '1');
-    localStorage.setItem('stickman-arena.player-name.v1', 'A rather long name');
+    localStorage.setItem('stickman-arena.player-name.v1', 'Long Name1');
     localStorage.setItem('stickman-arena.test-hooks', '1');
   });
   await page.goto(url);

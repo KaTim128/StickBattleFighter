@@ -25,7 +25,8 @@ test('Custom detail rows and Performance Mode are chosen, applied, and kept afte
   const high = await sharp();
   await page.locator('[data-performance]').click();
   await expect(page.locator('[data-performance]')).toHaveText('Performance Mode: On');
-  expect(await sharp()).toBeLessThan(high);
+  // The canvas changes size with the next frame, so the picture never goes black in between (TD-438).
+  await expect.poll(sharp).toBeLessThan(high);
   await page.reload();
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('.settings-button').click();
