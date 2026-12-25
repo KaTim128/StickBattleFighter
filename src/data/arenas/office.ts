@@ -358,6 +358,20 @@ export const OFFICE: ArenaLayout = {
     wall: 0xe9e2d6,
     wallEdge: 0xfbf8f3,
     ground: 'sky',
+    light: {
+      glow: 0xe6f0ff,
+      middle: 0.7,
+      grain: 'wood',
+      pools: [
+        { at: [0.12, 0.06], reachM: 5, colour: 0xcfe6ff, power: 0.8 },
+        { at: [0.34, 0.06], reachM: 5, colour: 0xcfe6ff, power: 0.8 },
+        { at: [0.56, 0.06], reachM: 5, colour: 0xcfe6ff, power: 0.8 },
+        { at: [0.78, 0.06], reachM: 5, colour: 0xcfe6ff, power: 0.8 },
+      ],
+      key: [1.08, 1.06, 1.02],
+      fill: [0.96, 0.98, 1.04],
+      edge: [0.8, 0.84, 0.96],
+    },
   },
   floorZones: [
     // Main office: light-wood planks.

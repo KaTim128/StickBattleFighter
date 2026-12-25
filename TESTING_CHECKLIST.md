@@ -1449,6 +1449,14 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Eight Sorcerers in a 4v4: same script time per frame as before (25/12/2026)
 - [ ] Two real players online, and a real phone (owner check)
 
+## Arena light (TD-418)
+
+- [x] Tokyo Streets: dark fighters are easy to see on the road.
+- [x] Each arena has its own light colour and floor texture.
+- [x] Chain Cage: spectators are rounded and lit, cheer, and stay behind the fence.
+- [x] House: the master bedroom's corner is joined with fighters in the living room.
+- [ ] Real phone: frame rate and brightness.
+
 ## Animals (TD-417)
 
 - [x] Gorilla on all fours when moving; punches with either fist and smashes down on two feet; fists stop above the floor.

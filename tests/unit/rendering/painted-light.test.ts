@@ -57,7 +57,7 @@ describe('painted light (TD-416)', () => {
 
   it('keeps the light and shade of a floor inside its walls', () => {
     for (const [name, arena] of Object.entries({ OFFICE, COLOSSEUM, CHAIN_CAGE })) {
-      const { minX, minY, maxX, maxY } = buildFloorLight(arena, false).getLocalBounds();
+      const { minX, minY, maxX, maxY } = buildFloorLight(arena).getLocalBounds();
       expect(maxX - minX, name).toBeGreaterThan(5);
       expect(Math.min(minX, minY), name).toBeGreaterThanOrEqual(-0.01);
       expect(maxX, name).toBeLessThanOrEqual(arena.widthM + 0.01);

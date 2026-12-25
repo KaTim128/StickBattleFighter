@@ -111,6 +111,21 @@ export const TUTORIAL_ZONE: ArenaLayout = {
     floorLineSpacingM: 2,
     wall: 0x161c28,
     wallEdge: 0x1f7f9c,
+    light: {
+      glow: 0x4fc8ff,
+      middle: 1.1,
+      grain: 'tile',
+      pools: [
+        { at: [0.5, 0.5], reachM: 6, colour: 0x2fc4ff, power: 0.8 },
+        { at: [0.06, 0.1], reachM: 5, colour: 0x7a5cff, power: 0.8 },
+        { at: [0.94, 0.1], reachM: 5, colour: 0x2fc4ff, power: 0.7 },
+        { at: [0.06, 0.9], reachM: 5, colour: 0x2fc4ff, power: 0.7 },
+        { at: [0.94, 0.9], reachM: 5, colour: 0xffb030, power: 0.6 },
+      ],
+      key: [1.16, 1.14, 1.12],
+      fill: [1.02, 1.04, 1.1],
+      edge: [0.84, 0.9, 1.08],
+    },
   },
   floorZones: [
     // A yellow safety edge, then the dark sparring mat with a faint cyan grid inside it.

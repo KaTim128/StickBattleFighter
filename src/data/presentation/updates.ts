@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-arena-light',
+    date: '25/12/2026',
+    title: 'Every arena has its own light',
+    items: [
+      'Tokyo Streets is brighter, with pink, blue and amber light on a wet road.',
+      'Every arena has its own glow, shadows and floor texture.',
+      'The Chain Cage has a new, solid crowd in the shadows.',
+      'Walls in the House join properly at their corners.',
+    ],
+  },
+  {
     id: '2026-12-25-animal-attacks',
     date: '25/12/2026',
     title: 'Animals fight like animals',

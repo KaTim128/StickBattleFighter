@@ -288,6 +288,15 @@ export const HOUSE_FIGHT: ArenaLayout = {
     wallEdge: 0xffffff,
     cutawayM: 0.85,
     daylight: true,
+    light: {
+      glow: 0xffd9a0,
+      middle: 0.8,
+      grain: 'wood',
+      pools: [{ at: [0.5, 0.45], reachM: 7, colour: 0xffd08a, power: 0.5 }],
+      key: [1.07, 1.045, 0.98],
+      fill: [0.98, 0.96, 0.97],
+      edge: [0.86, 0.8, 0.84],
+    },
   },
   // Floor-to-ceiling glass on the garden side (the north and west walls): the bedrooms, the dressing room and the balcony.
   glass: {

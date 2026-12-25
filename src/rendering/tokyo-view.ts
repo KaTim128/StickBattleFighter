@@ -227,21 +227,6 @@ export function buildTokyo(arena: ArenaLayout): TokyoView {
   };
   const ripples = new Graphics();
   floor.addChild(ripples);
-  // Each lamp, machine and lit sign throws a pool of its own colour on the wet ground round it.
-  const pooled = new Graphics();
-  pooled.blendMode = 'add';
-  for (const p of arena.props) {
-    const [colour, reach] =
-      p.kind === 'street-lamp'
-        ? [0xff9a45, 4.6]
-        : p.kind === 'neon-vending'
-          ? [NEON.violet, 2.8]
-          : p.kind === 'sign-stand'
-            ? [NEON.pink, 2.2]
-            : [0, 0];
-    for (let i = 1; i <= 8 && reach; i++) pooled.circle(p.x, p.y, (reach * i) / 8).fill({ color: colour, alpha: 0.03 });
-  }
-  floor.addChild(pooled);
 
   // ---- Rain over everything, in view space.
   const rain = new Container();

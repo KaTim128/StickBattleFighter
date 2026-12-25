@@ -212,6 +212,18 @@ export const COLOSSEUM: ArenaLayout = {
     wall: 0xd9ac5c,
     wallEdge: 0xe9c680,
     ground: 'sand',
+    light: {
+      glow: 0xffc060,
+      middle: 1.2,
+      grain: 'sand',
+      pools: [
+        { at: [0.38, 0.36], reachM: 9, colour: 0xffb04a, power: 0.8 },
+        { at: [0.7, 0.68], reachM: 5, colour: 0xff8a3c, power: 0.45 },
+      ],
+      key: [1.12, 1.05, 0.93],
+      fill: [0.97, 0.93, 0.92],
+      edge: [0.82, 0.68, 0.62],
+    },
   },
   greybox: false,
   floorZones: [floor()],

@@ -1,4 +1,5 @@
 import { Filter, GlProgram, type PointData, UniformGroup } from 'pixi.js';
+import type { ArenaLight } from '../data/arenas/arena-layout';
 
 /**
  * The light over the whole view (TD-416): a warm key from the upper left that sinks into cooler air toward the edges, so the fight in the middle stands out
@@ -26,6 +27,7 @@ void main() {
 const FRAGMENT = `
 in vec2 vTextureCoord; in vec2 vScreen; in vec2 vTexel; in vec2 vView;
 uniform sampler2D uTexture; uniform vec3 uCamera; uniform vec4 uBends[${BENDS}];
+uniform vec3 uKey; uniform vec3 uFill; uniform vec3 uEdge;
 out vec4 finalColor;
 void main() {
   // Great spells bend the air: the picture is pushed outwards (or drawn in) along a ring.
@@ -44,17 +46,24 @@ void main() {
   // The light falls from the upper left of the view and the far corner sinks into cooler air, so the fight in the middle stands out from its surroundings.
   float open_ = 1.0 - smoothstep(0.55, 1.5, length(vView * vec2(0.8, 0.9)));
   float key = clamp(0.5 - dot(vView, vec2(0.32, 0.38)), 0.0, 1.0);
-  c *= mix(vec3(0.74, 0.74, 0.86), mix(vec3(0.95, 0.96, 1.02), vec3(1.08, 1.045, 0.985), key), open_);
+  c *= mix(uEdge, mix(uFill, uKey, key), open_);
   finalColor = vec4(clamp(c, 0.0, 1.0) * t.a, t.a);
 }`;
+
+/** Light for an arena with none of its own. */
+const PLAIN = { key: [1.08, 1.045, 0.985], fill: [0.95, 0.96, 1.02], edge: [0.74, 0.74, 0.86] } as const;
 
 export class SceneLightFilter extends Filter {
   private readonly camera: UniformGroup;
 
-  constructor() {
+  /** `light`: the arena's own (TD-418). */
+  constructor(light: Pick<ArenaLight, 'key' | 'fill' | 'edge'> = PLAIN) {
     const camera = new UniformGroup({
       uCamera: { value: new Float32Array([0, 0, 100]), type: 'vec3<f32>' },
       uBends: { value: new Float32Array(BENDS * 4), type: 'vec4<f32>', size: BENDS },
+      uKey: { value: new Float32Array(light.key), type: 'vec3<f32>' },
+      uFill: { value: new Float32Array(light.fill), type: 'vec3<f32>' },
+      uEdge: { value: new Float32Array(light.edge), type: 'vec3<f32>' },
     });
     super({
       glProgram: GlProgram.from({ vertex: VERTEX, fragment: FRAGMENT, name: 'scene-light' }),

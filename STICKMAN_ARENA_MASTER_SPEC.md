@@ -747,6 +747,7 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 24/12/2026 | Owner: every AI brain weighs an ability's wind-up against the danger before it commits (TD-408). | Master Developer |
 | 25/12/2026 | Owner: Kamaw is removed from the game entirely; fighters' 3D bodies must keep their original colours and details; Mimic is hunched and smaller, looking ahead (TD-412). | Master Developer |
 | 25/12/2026 | Owner: the Sorcerer glows from both hands on the selection screen, and each of his spells has its own cast, shot, trail and impact; no gameplay numbers change (TD-414). | Master Developer |
+| 25/12/2026 | Owner: Tokyo Streets brighter; each arena its own glow, shadows and textures; 3D spectators in the Chain Cage; wall corners joined (TD-418). | Master Developer |
 | 25/12/2026 | Owner: gorilla, bear and panther basic attacks; no clashes for animals; crocodile death roll; bison legs and jaw; Stacey's lower pompom behind her in Sweet Kiss (SUP-54, TD-417). | Master Developer |
 | 25/12/2026 | Owner: more contrast, colour, light, shadow and depth in the whole game without a global filter; lower hoods, each with its own style; darker outline; Shroud loses his mask; new portraits for Prismor and Stacey (SUP-52, SUP-53, TD-416). | Master Developer |
 | 25/12/2026 | Owner: held items become 3D with the original animation; portraits redrawn to look better; Dr. Pulse shows two sharp fingers in an acupuncture stance (TD-415). | Master Developer |

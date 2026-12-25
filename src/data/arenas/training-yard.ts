@@ -33,6 +33,18 @@ export const TRAINING_YARD: ArenaLayout = {
     floorLineSpacingM: 1,
     wall: GREYBOX_COLOURS.wall,
     wallEdge: GREYBOX_COLOURS.wallEdge,
+    light: {
+      glow: 0xcfe0ff,
+      middle: 1,
+      grain: 'concrete',
+      pools: [
+        { at: [0.25, 0.3], reachM: 6, colour: 0x8fc8ff, power: 0.6 },
+        { at: [0.75, 0.7], reachM: 6, colour: 0xffc27a, power: 0.5 },
+      ],
+      key: [1.08, 1.06, 1.03],
+      fill: [0.96, 0.97, 1.03],
+      edge: [0.78, 0.8, 0.92],
+    },
   },
   greybox: true,
 };

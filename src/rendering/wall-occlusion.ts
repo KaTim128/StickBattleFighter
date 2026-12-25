@@ -28,6 +28,21 @@ export function isBehindViewer(r: WallRect, at: { readonly x: number; readonly y
   return alongX ? r.y1 <= at.y + BEHIND_M : r.x1 <= at.x + BEHIND_M;
 }
 
+/**
+ * Can this wall piece not cover the person, seen from the south-east? True when it ends to their west or to their north. (Wider than `isBehindViewer`: the
+ * tip of a wall running past a corner counts too, so both walls of a corner are held back together and the corner stays joined; owner, 25/12/2026.)
+ */
+const cannotCover = (r: WallRect, at: { readonly x: number; readonly y: number }): boolean =>
+  r.x1 <= at.x || r.y1 <= at.y;
+
+/** A person this far to the side of a wall piece (metres of x - y) is nowhere near it on screen, so their depth is no matter to it. */
+const ASIDE_M = 3;
+const beside = (r: WallRect, at: { readonly x: number; readonly y: number }): boolean =>
+  at.x - at.y > r.x1 - r.y0 + ASIDE_M || at.x - at.y < r.x0 - r.y1 - ASIDE_M;
+
+/** Between held pieces, so they keep their own order among themselves. */
+const STEP = 1e-5;
+
 export interface DepthViewer {
   readonly x: number;
   readonly y: number;
@@ -84,14 +99,18 @@ export class BackWallDepth {
     this.held.clear();
     const lowest = new Map<Container, number>();
     const pushed = new Set<Container>();
-    for (const piece of pieces) {
-      if (skip?.has(piece.node)) continue;
-      const key = layer.keyOf(piece.node);
+    const byDepth = pieces
+      .filter((p) => !skip?.has(p.node))
+      .map((piece) => ({ piece, key: layer.keyOf(piece.node) }))
+      .sort((a, b) => a.key - b.key);
+    byDepth.forEach(({ piece, key }, i) => {
       // Held behind the people only when it is behind every one of them: a piece that is in front of someone must keep
       // its depth (and may fade for them), whatever it is behind for somebody else.
-      if (viewers.length === 0 || !viewers.every((v) => isBehindViewer(piece.rect, v))) continue;
-      const ceiling = Math.min(...viewers.map((v) => v.z)) - 0.01;
-      if (key <= ceiling) continue;
+      if (!viewers.every((v) => cannotCover(piece.rect, v))) return;
+      const near = viewers.filter((v) => !beside(piece.rect, v));
+      if (near.length === 0) return;
+      const ceiling = Math.min(...near.map((v) => v.z)) - 0.01 - (byDepth.length - i) * STEP;
+      if (key <= ceiling) return;
       layer.setBias(piece.node, ceiling - key);
       this.held.set(piece.node, layer);
       pushed.add(piece.node);
@@ -101,7 +120,7 @@ export class BackWallDepth {
         if (pk <= ceiling - 0.01) continue;
         lowest.set(prop.node, Math.min(lowest.get(prop.node) ?? 0, ceiling - 0.01 - pk));
       }
-    }
+    });
     // A wall that stays where it is (in front of the people) still hides the furniture that stands behind it (owner, 17/12/2026): that furniture is drawn
     // just behind the wall, however its own sort key compares (a long wall's single key can sit behind a tall prop that is really beyond it).
     for (const piece of pieces) {

@@ -3,6 +3,29 @@ import type { PropPlacement } from '../objects/props';
 /** Where a partner or second foe stands beside the usual start when an arena has no `squadStarts` (metres). */
 export const SQUAD_SPREAD_M = 2.4;
 
+/** Red, green and blue shares of the painted colour: 1 leaves it as it is. */
+export type Tint = readonly [number, number, number];
+
+/** How an arena is lit (owner, 25/12/2026, TD-418). Purely visual; drawn by `src/rendering/floor-light.ts` and `scene-light-filter.ts`. */
+export interface ArenaLight {
+  /** The colour of the light lying on the floor, and how strongly it gathers in the middle (1 = usual, 0 = none). */
+  readonly glow: number;
+  readonly middle: number;
+  /** What the floor is made of. */
+  readonly grain: 'wood' | 'sand' | 'asphalt' | 'concrete' | 'tile';
+  /** Pools of coloured light: where (0..1 of the width and height), how far they reach and how bright they are. */
+  readonly pools: readonly {
+    readonly at: readonly [number, number];
+    readonly reachM: number;
+    readonly colour: number;
+    readonly power: number;
+  }[];
+  /** The whole view: where the light falls, away from it, and out at the edges. */
+  readonly key: Tint;
+  readonly fill: Tint;
+  readonly edge: Tint;
+}
+
 /**
  * A playable arena as pure data (REQ-ARC-3). The floor spans
  * (0,0)–(widthM, heightM); walls sit just outside it. +x = right, +y = down.
@@ -65,6 +88,8 @@ export interface ArenaLayout {
      * the whole cage. Drawn by `src/rendering/cage-view.ts`; purely visual.
      */
     readonly cage?: boolean;
+    /** The arena's own light, glow and floor texture; without it, plain warm light. */
+    readonly light?: ArenaLight;
   };
   /**
    * Full-height glass on the back (north and west) outer walls: floor-to-ceiling panes in slim frames over the low rim, with solid cream

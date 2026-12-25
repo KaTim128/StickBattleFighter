@@ -4,7 +4,7 @@
  * with posts, reinforced corners and a gate on all four sides. All of it is scenery: nothing collides. Built once from plain shapes; only the crowd
  * moves, by their transforms, and nothing is allocated per frame.
  */
-import { Container, Graphics, GraphicsContext } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import type { ArenaLayout } from '../data/arenas/arena-layout';
 import {
   BOSS_ROOM,
@@ -18,6 +18,7 @@ import {
   type Spot,
   scatter,
 } from './cage-crowd';
+import { ARM_ANCHOR, BODY_ANCHOR, CROWD_LOOKS, CROWD_PX_PER_M, type CrowdArt, paintCrowd } from './cage-crowd-art';
 import { chain, type P3, quad, seg } from './cage-draw';
 import { drawDecks, drawHall, drawOuterFloor, drawRails } from './cage-surroundings';
 import { iso } from './projection';
@@ -190,72 +191,58 @@ function bossRoom(g: Graphics): void {
   }
 }
 
-/** Shared shapes for the whole crowd (tinted per person): a body standing on (0, 0), and one arm hanging from its shoulder. */
-function crowdShapes(): { body: GraphicsContext; arm: GraphicsContext } {
-  const pen = { width: 0.12, color: 0xffffff, cap: 'round', join: 'round' } as const;
-  const body = new GraphicsContext()
-    .moveTo(-0.17, 0)
-    .lineTo(0, -0.62)
-    .lineTo(0.17, 0)
-    .stroke(pen)
-    .moveTo(0, -0.62)
-    .lineTo(0, -1.14)
-    .stroke({ ...pen, width: 0.17 })
-    .circle(0, -1.39, 0.18)
-    .fill(0xffffff);
-  const arm = new GraphicsContext()
-    .moveTo(0, 0)
-    .lineTo(0.13, 0.25)
-    .lineTo(0.14, 0.52)
-    .stroke({ ...pen, width: 0.1 });
-  return { body, arm };
-}
-
-const CROWD_COLOURS = [0x8a7a9c, 0x5f7598, 0x93695a, 0x4f7280, 0x8d6844, 0x7d5682] as const;
+/** Further back and higher up they stand in less light; those on the near side are dark against the ring. */
+const STAND_LIGHT = { back: 0xe2e2e6, gallery: 0xb4b4ba, catwalk: 0x7c7c82, near: 0x6a6a70 } as const;
 
 interface Spectator {
   readonly seed: number;
   readonly root: Container;
-  readonly left: Graphics;
-  readonly right: Graphics;
+  readonly left: Sprite;
+  readonly right: Sprite;
   readonly footY: number;
 }
 
-function spectator(spot: Spot, shapes: { body: GraphicsContext; arm: GraphicsContext }): Spectator {
+function spectator(spot: Spot, art: CrowdArt): Spectator {
   const foot = iso(spot.x, spot.y, spot.z);
   const root = new Container();
   root.label = `spectator-${spot.stand}`;
-  const body = new Graphics(shapes.body);
-  const left = new Graphics(shapes.arm);
-  const right = new Graphics(shapes.arm);
-  left.position.set(-0.03, -1.1);
-  right.position.set(0.03, -1.1);
-  left.scale.x = -1;
-  root.addChild(body, left, right);
+  const look = Math.floor(scatter(spot.seed + 43) * CROWD_LOOKS);
+  const body = new Sprite({ texture: art.bodies[look]!, anchor: BODY_ANCHOR });
+  const left = new Sprite({ texture: art.arms[look]!, anchor: ARM_ANCHOR });
+  const right = new Sprite({ texture: art.arms[look]!, anchor: ARM_ANCHOR });
+  for (const part of [body, left, right]) {
+    part.scale.set(1 / CROWD_PX_PER_M);
+    part.tint = STAND_LIGHT[spot.stand];
+  }
+  left.position.set(-0.13, -1.09);
+  right.position.set(0.15, -1.07);
+  left.scale.x *= -1;
+  // The arm away from the viewer is behind the body.
+  root.addChild(left, body, right);
   root.position.set(foot.x, foot.y);
-  root.scale.set(0.92 + scatter(spot.seed + 41) * 0.22);
-  const tint = CROWD_COLOURS[Math.floor(scatter(spot.seed + 43) * CROWD_COLOURS.length)]!;
-  body.tint = left.tint = right.tint = tint;
-  root.alpha = { back: 0.85, gallery: 0.9, catwalk: 0.6, near: 0.42 }[spot.stand];
+  // They are drawn turned to their right: the far-right and near-left sides look the other way, at the ring.
+  const size = 0.92 + scatter(spot.seed + 41) * 0.22;
+  root.scale.set(spot.x > spot.y ? -size : size, size);
+  if (spot.stand === 'near') root.alpha = 0.72;
   return { seed: spot.seed, root, left, right, footY: foot.y };
 }
 
 export interface CageView {
   /** The hall, the upper floor, the boss room, the far crowd and the far sides: behind everything that stands in the ring. */
   readonly back: Container;
-  /** Stains and the centre light, in floor metres. */
+  /** Slabs and stains, in floor metres (the light on them is the arena's own). */
   readonly floor: Container;
   /** The near sides and their spectators: over the fighters, and faint. */
   readonly front: Container;
   /** Moves the crowd; `shake` is how hard the camera is shaking from what just happened in the ring. */
   update(dtS: number, shake?: number): void;
-  /** Frees the crowd's shared shapes (after the world has been destroyed). */
+  /** Frees the crowd's pictures (after the world has been destroyed). */
   destroy(): void;
 }
 
 export function buildCage(arena: ArenaLayout): CageView {
   const size = arena.widthM;
-  const shapes = crowdShapes();
+  const art = paintCrowd();
   const spots = [...crowdSpots(size), ...outerSpots(size)];
   const people: Spectator[] = [];
   /** One stand's people, those further from the viewer first. */
@@ -263,7 +250,7 @@ export function buildCage(arena: ArenaLayout): CageView {
     const group = new Container();
     group.label = `cage-crowd-${stand}`;
     for (const spot of spots.filter((s) => s.stand === stand).sort((a, b) => a.x + a.y - (b.x + b.y))) {
-      const one = spectator(spot, shapes);
+      const one = spectator(spot, art);
       people.push(one);
       group.addChild(one.root);
     }
@@ -319,18 +306,6 @@ export function buildCage(arena: ArenaLayout): CageView {
       .ellipse(x, y, 0.15 + (i % 5) * 0.14, 0.1 + (i % 3) * 0.09)
       .fill({ color: i % 4 === 0 ? 0x5a1f1c : 0x2b2927, alpha: 0.28 });
   }
-  // The lamps above pick out the middle; the corners stay dim.
-  for (const [r, a] of [
-    [9, 0.03],
-    [8, 0.035],
-    [7, 0.035],
-    [6, 0.04],
-    [5, 0.04],
-    [4, 0.045],
-    [3, 0.045],
-    [2, 0.04],
-  ] as const)
-    worn.circle(size / 2, size / 2, r).fill({ color: 0xffc67a, alpha: a });
   floor.addChild(worn);
 
   const front = new Container();
@@ -358,9 +333,5 @@ export function buildCage(arena: ArenaLayout): CageView {
     }
   };
   update(0);
-  const destroy = (): void => {
-    shapes.body.destroy();
-    shapes.arm.destroy();
-  };
-  return { back, floor, front, update, destroy };
+  return { back, floor, front, update, destroy: art.destroy };
 }

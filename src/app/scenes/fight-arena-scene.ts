@@ -6347,7 +6347,7 @@ export class FightArenaScene implements ArenaScene {
       return;
     }
     if (!this.sceneLight) {
-      this.sceneLight = new SceneLightFilter();
+      this.sceneLight = new SceneLightFilter(this.arena.look.light);
       world.filters = [this.sceneLight];
       world.filterArea = new Rectangle();
     }

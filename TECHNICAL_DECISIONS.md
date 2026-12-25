@@ -3133,3 +3133,16 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** moving the opponent's body in the simulation with the jaws (needs a path clear of walls and more online traffic for no gain in play).
 
 **Trade-offs:** opponents over 90 kg are still bitten and flung aside, not rolled. At Low lighting the flat pompom is still drawn over the waist. The simulation changed: protocol 132.
+
+## TD-418: Every arena has its own light; a solid crowd in the Chain Cage; joined wall corners (25/12/2026) — ACCEPTED
+
+**Context:** the owner found Tokyo Streets too dark, asked for each arena to have its own glow, details, shadows and textures, for the cage's spectators to be 3D without much detail, and for walls to be joined properly at their ends (House, marked-up picture).
+
+**Decision:**
+- `ArenaLayout.look.light`: glow colour, pools of coloured light, floor grain (wood, sand, asphalt, concrete, tile) and the tint of the view where the light falls, away from it and at its edges. `floor-light.ts` draws the floor once; `scene-light-filter.ts` takes the tints. Lamps, vending machines and signs shine on the floor in every arena (`PROP_GLOW`). Tokyo's road, pavements and walls are painted lighter.
+- The crowd (`cage-crowd-art.ts`): eight lit, rounded figures with clothes and headgear, in greys and dark greys only (owner: they must not draw the eye), painted once onto one sheet and shown as sprites.
+- Corners: `BackWallDepth` held one wall of a corner behind the fighters but not the other, so the far wall was drawn over the near one. Now every piece that cannot cover anyone is held back, in its own order.
+
+**Alternatives:** real 3D models for the crowd (about 200 skinned figures for scenery nobody looks at closely; too dear on phones).
+
+**Trade-offs:** at Low lighting the tint of the view is left out; floor light and textures stay. Drawing only: protocol stays 132.

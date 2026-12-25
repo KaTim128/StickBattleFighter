@@ -433,7 +433,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     world.addChildAt(ruined.decor, world.getChildIndex(floorLayer) + 1);
   }
 
-  floorLayer.addChild(buildFloorLight(arena, tokyo !== null));
+  floorLayer.addChild(buildFloorLight(arena));
 
   // Rugs and other floor decals lie under everything that stands.
   for (const p of arena.props) if (kindOf(p.kind).decal) floorLayer.addChild(buildPropView(p));

@@ -2,6 +2,10 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: arena light (TD-418)
+
+- Each arena has its own glow, pools of light, floor grain and view tint; Tokyo Streets is much lighter; the Chain Cage's crowd is solid and dressed; wall corners in the House are joined.
+
 ## Batch 25/12/2026: animals fight like animals (TD-417)
 
 - Gorilla, bear and panther have basic attacks of their own; no Punch Clash with an animal; the crocodile bites and spins with its opponent; the bison's legs and jaw are redrawn; Stacey's lower pompom is behind her in Sweet Kiss.
