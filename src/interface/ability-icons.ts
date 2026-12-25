@@ -305,6 +305,86 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 26, 16, '#ffb066', 0.22),
     `<g filter="url(#ds)"><ellipse cx="24" cy="30" rx="12" ry="10" fill="#503525" stroke="#1d1008" stroke-width="1.6"/><circle cx="12" cy="18" r="4.4" fill="#503525"/><circle cx="20" cy="13" r="4.4" fill="#503525"/><circle cx="29" cy="13" r="4.4" fill="#503525"/><circle cx="37" cy="18" r="4.4" fill="#503525"/><path d="M11 13 L9 7 M20 8 L19 2 M29 8 L30 2 M38 13 L40 7" stroke="#e8dcc0" stroke-width="2.4" stroke-linecap="round"/></g>`,
   ),
+  fistCrush: icon(
+    'fire',
+    rays(24, 24, 16, '#ff8a70', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 6 L15 20 M36 6 L33 20" stroke="#ffb7a4" stroke-width="3"/><rect x="8" y="17" width="14" height="13" rx="5" fill="#34323c" stroke="#0b0a10" stroke-width="1.6"/><rect x="26" y="17" width="14" height="13" rx="5" fill="#34323c" stroke="#0b0a10" stroke-width="1.6"/><path d="M11 30 V25 M15 30 V25 M19 30 V25 M29 30 V25 M33 30 V25 M37 30 V25" stroke="#0b0a10" stroke-width="1.2"/><path d="M4 41 L13 35 L19 41 L24 35 L29 41 L35 35 L44 41" stroke="#ffd0c0" stroke-width="2.6"/></g>`,
+  ),
+  primalCrash: icon(
+    'fire',
+    rays(24, 24, 16, '#ff8a70', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M7 34 C9 14 26 6 36 22" stroke="#ffb7a4" stroke-width="2.4" stroke-dasharray="4 4"/><path d="M29 20 L37 25 L40 16" stroke="#ffd0c0" stroke-width="3"/><circle cx="35" cy="32" r="6" fill="#34323c" stroke="#0b0a10" stroke-width="1.6"/><path d="M25 41 L45 41 M28 36 L23 32 M42 36 L46 31" stroke="#ffd0c0" stroke-width="2.4"/></g>`,
+  ),
+  haymaker: icon(
+    'fire',
+    rays(24, 24, 16, '#ff8a70', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 32 C10 10 32 6 40 18" stroke="#ffb7a4" stroke-width="6" opacity="0.55"/><path d="M8 38 C16 20 26 16 32 18" stroke="#2b2a31" stroke-width="8"/><rect x="28" y="12" width="15" height="14" rx="5" fill="#3f3d49" stroke="#0b0a10" stroke-width="1.6"/><path d="M43 30 L46 36 M37 31 L38 39 M31 31 L28 38" stroke="#ffd0c0" stroke-width="2.4"/></g>`,
+  ),
+  predatorRush: icon(
+    'magic',
+    rays(24, 24, 16, '#c79bff', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 34 H20 M4 27 H15 M4 41 H14" stroke="#c79bff" stroke-width="2"/><path d="M20 10 C25 18 26 26 22 36 M28 8 C34 17 35 27 30 38 M36 10 C42 18 43 27 39 36" stroke="#f4ecff" stroke-width="3.4"/></g>`,
+  ),
+  rendingClaws: icon(
+    'magic',
+    rays(24, 24, 16, '#c79bff', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10 8 L24 38 M18 6 L31 36 M26 6 L38 32" stroke="#f4ecff" stroke-width="3"/><path d="M38 10 L12 34 M41 18 L20 40" stroke="#9a5fe8" stroke-width="3"/></g>`,
+  ),
+  huntersLeap: icon(
+    'magic',
+    rays(24, 24, 16, '#c79bff', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 36 C12 4 36 4 42 30" stroke="#c79bff" stroke-width="2.6" stroke-dasharray="5 4"/><path d="M36 26 L42 34 L46 25" stroke="#c79bff" stroke-width="2.6"/><path d="M17 18 L21 32 M24 16 L26 32 M31 18 L31 31" stroke="#f4ecff" stroke-width="3.4"/></g>`,
+  ),
+  deathRoll: icon(
+    'clinic',
+    rays(24, 24, 16, '#9ae6a8', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M39 14 A17 17 0 1 0 41 28" stroke="#9ae6a8" stroke-width="3"/><path d="M33 13 L40 15 L42 7" stroke="#9ae6a8" stroke-width="3"/><path d="M12 22 L36 19 L34 23 L30 21 L27 25 L23 21 L20 25 L16 22 Z M12 27 L36 30 L33 27 L29 30 L26 26 L22 30 L19 26 L15 29 Z" fill="#3c5e48" stroke="#0e1d10" stroke-width="1.4"/></g>`,
+  ),
+  tailSweep: icon(
+    'clinic',
+    rays(24, 24, 16, '#9ae6a8', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 40 C6 16 28 6 42 16" stroke="#0e1d10" stroke-width="9"/><path d="M8 40 C6 16 28 6 42 16" stroke="#3c5e48" stroke-width="6"/><path d="M8 27 L2 25 M11 19 L6 14 M18 13 L15 6 M26 10 L26 3" stroke="#9ae6a8" stroke-width="2.4"/><path d="M20 38 C22 28 30 23 40 26" stroke="#eefff0" stroke-width="2" stroke-dasharray="4 4"/></g>`,
+  ),
+  predatorLunge: icon(
+    'clinic',
+    rays(24, 24, 16, '#9ae6a8', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 20 H12 M3 27 H10 M3 34 H12" stroke="#9ae6a8" stroke-width="2.2"/><path d="M13 20 L42 11 L44 17 L39 16 L36 21 L32 18 L28 23 L24 20 L16 25 Z M13 30 L42 39 L44 33 L39 34 L36 29 L32 32 L28 28 L24 31 L16 26 Z" fill="#3c5e48" stroke="#0e1d10" stroke-width="1.5"/></g>`,
+  ),
+  wingBlast: icon(
+    'earth',
+    rays(24, 24, 16, '#ffd75a', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 38 C4 20 10 10 22 6 C20 12 21 15 24 18 C19 19 18 22 19 26 C14 26 12 30 12 34 Z" fill="#4a3524" stroke="#ffd75a" stroke-width="1.4"/><path d="M26 16 C34 12 40 14 40 19 C40 23 35 23 34 20 M24 26 C36 24 44 26 44 31 C44 35 39 35 38 32 M20 36 H34" stroke="#fff8e0" stroke-width="2.6"/></g>`,
+  ),
+  aerialRake: icon(
+    'earth',
+    rays(24, 24, 16, '#ffd75a', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M24 5 V16 M24 16 C16 17 12 24 13 32 M24 16 C23 24 23 30 24 36 M24 16 C32 17 36 24 35 32" stroke="#5a3a05" stroke-width="6"/><path d="M24 5 V16 M24 16 C16 17 12 24 13 32 M24 16 C23 24 23 30 24 36 M24 16 C32 17 36 24 35 32" stroke="#f2b632" stroke-width="3.4"/><path d="M13 31 L16 39 M24 35 L24 44 M35 31 L32 39" stroke="#1c1208" stroke-width="3.2"/></g>`,
+  ),
+  skyReposition: icon(
+    'earth',
+    rays(24, 24, 16, '#ffd75a', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 40 C6 22 14 12 24 9 C38 6 42 22 34 36" stroke="#ffd75a" stroke-width="2.6" stroke-dasharray="5 4"/><path d="M28 32 L33 39 L39 32" stroke="#ffd75a" stroke-width="2.8"/><path d="M24 22 C19 19 14 15 12 9 C18 12 22 13 24 17 C26 13 30 12 36 9 C34 15 29 19 24 22 Z" fill="#4a3524" stroke="#fff8e0" stroke-width="1.4"/></g>`,
+  ),
+  crushingBite: icon(
+    'earth',
+    rays(24, 24, 16, '#ffb066', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 8 H42 V16 L38 25 L33 16 L28 22 L24 16 L20 22 L15 16 L10 25 L6 16 Z" fill="#fff4e4" stroke="#1d1008" stroke-width="1.6"/><path d="M6 41 H42 V34 L37 27 L32 34 L28 29 L24 34 L20 29 L16 34 L11 27 L6 34 Z" fill="#fff4e4" stroke="#1d1008" stroke-width="1.6"/></g>`,
+  ),
+  rampage: icon(
+    'earth',
+    rays(24, 24, 16, '#ffb066', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 16 H13 M2 24 H11 M3 32 H13" stroke="#ffb066" stroke-width="2.4"/><circle cx="20" cy="13" r="4" fill="#503525" stroke="#1d1008" stroke-width="1.4"/><circle cx="34" cy="11" r="4" fill="#503525" stroke="#1d1008" stroke-width="1.4"/><circle cx="28" cy="24" r="13" fill="#6a4731" stroke="#1d1008" stroke-width="1.6"/><ellipse cx="32" cy="29" rx="6.5" ry="5" fill="#a07a58" stroke="#1d1008" stroke-width="1.2"/><circle cx="35" cy="26.5" r="2" fill="#1d1008"/><path d="M23 19 L28 21 M37 18 L33 21" stroke="#1d1008" stroke-width="2.4"/></g>`,
+  ),
+  groundPound: icon(
+    'earth',
+    rays(24, 24, 16, '#ffb066', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><ellipse cx="15" cy="22" rx="8" ry="7" fill="#6a4731" stroke="#1d1008" stroke-width="1.6"/><ellipse cx="33" cy="22" rx="8" ry="7" fill="#6a4731" stroke="#1d1008" stroke-width="1.6"/><path d="M10 28 V33 M15 29 V34 M20 28 V33 M28 28 V33 M33 29 V34 M38 28 V33" stroke="#e8dcc0" stroke-width="2.4"/><path d="M15 4 V11 M33 4 V11" stroke="#ffb066" stroke-width="2.6"/><path d="M3 42 C12 35 36 35 45 42" stroke="#fff0e0" stroke-width="2.6"/></g>`,
+  ),
+  'form-end': icon(
+    'magic',
+    rays(24, 24, 16, '#d8d0c0', 0.2),
+    `<g filter="url(#ds)" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="22" cy="12" r="6" fill="#cdb294" stroke="#1c1208" stroke-width="1.4"/><path d="M24 17 L23 28" stroke="#c9c6c4" stroke-width="3"/><path d="M17 19 C11 26 11 34 13 41 H29 C31 33 30 25 25 19 Z" fill="#e4e8ea" stroke="#1c1208" stroke-width="1.4"/><path d="M13 33 H30 L31 42 H12 Z" fill="#46315a" stroke="#1c1208" stroke-width="1.4"/><path d="M35 20 V43" stroke="#6b5a45" stroke-width="3.4"/><circle cx="35" cy="20" r="3.2" fill="#6b5a45"/><path d="M27 25 H35" stroke="#cdb294" stroke-width="3"/></g>`,
+  ),
   'stolen-persona': icon(
     'magic',
     rays(24, 24, 18, '#d8d0c0', 0.2),

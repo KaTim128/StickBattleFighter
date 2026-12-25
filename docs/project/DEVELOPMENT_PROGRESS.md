@@ -2,6 +2,12 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: Mimic's animals fight with their own bodies (TD-410)
+
+- **Done:** a weak old man; five animals with their own health, 15 s, attacks and three abilities each; cooldowns shared between animals. Design sheet `docs/design/fighters/mimic.md`. Protocol 129.
+- **Tests:** `mimic.test.ts`, `online-mimic.test.ts`, `beasts.test.ts`, `balance.test.ts` (the old man has his own "weak on purpose" test).
+- **Not checked:** real phones, two real online players, a balance matrix.
+
 ## Batch 25/12/2026: the Sorcerer keeping people on the floor
 
 - Arcane Bolt's burst no longer floors (TD-409); online get-ups no longer flicker. Tests: `sorcerer.test.ts`, `combatant.test.ts`. Protocol 128.

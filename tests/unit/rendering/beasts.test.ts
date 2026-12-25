@@ -1,7 +1,9 @@
 import { Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import type { BeastKind } from '../../../src/abilities/ability-def';
+import type { BeastKind, BeastMove } from '../../../src/abilities/ability-def';
+import { MIMIC_KIT } from '../../../src/data/abilities/mimic';
 import { BEAST_BODIES } from '../../../src/data/presentation/beast-bodies';
+import type { MovePart } from '../../../src/rendering/beast-moves';
 import {
   type BeastAct,
   type BeastAnim,
@@ -15,21 +17,7 @@ import { drawBeast } from '../../../src/rendering/beast-view';
 
 /** Mimic's five animals: solid bodies built like Kahrok's bison, and how each of them moves (TD-406). */
 const KINDS = Object.keys(BEAST_BODIES) as BeastKind[];
-const ANIMS: BeastAnim[] = [
-  'idle',
-  'walk',
-  'run',
-  'crouch',
-  'leap',
-  'land',
-  'smash',
-  'bite',
-  'roll',
-  'dive',
-  'rear',
-  'swipe',
-  'strike',
-];
+const ANIMS: BeastAnim[] = ['idle', 'walk', 'run', 'leap', 'land', 'swipe', 'strike'];
 const act = (o: Partial<BeastAct> = {}): BeastAct => ({ anim: 'idle', k: 0, stride: 0, t: 0, hurt: 0, down: 0, ...o });
 
 function box(kind: BeastKind, a: BeastAct, heading = 0) {
@@ -85,6 +73,39 @@ describe.each(KINDS)('%s', (kind) => {
   it('leads with either side: changed over twice it is the same pose', () => {
     const p = beastPose(kind, act({ anim: 'swipe', k: 0.5 }));
     expect(otherSideLeads(otherSideLeads(p))).toEqual(p);
+  });
+});
+
+const PARTS: MovePart[] = ['windup', 'hop', 'travel', 'strike', 'grip', 'recover'];
+const MOVES = Object.entries(MIMIC_KIT.forms!).flatMap(([kind, f]) =>
+  [f!.a1, f!.a2, f!.a3].map((d) => [d.id as BeastMove, kind as BeastKind] as const),
+);
+
+describe('the fifteen abilities', () => {
+  const pose = (move: BeastMove, kind: BeastKind, part: MovePart, k: number) =>
+    act({ anim: 'move', move: { move, part, k, s: k * 0.4 }, k });
+
+  it.each(MOVES)('%s: a whole body in every part of it', (move, kind) => {
+    for (const part of PARTS)
+      for (const k of [0, 0.5, 1]) {
+        const b = box(kind, pose(move, kind, part, k), k * 6);
+        expect(Object.values(b).every(Number.isFinite)).toBe(true);
+        expect(Math.min(b.w, b.h)).toBeGreaterThan(0.3);
+      }
+  });
+
+  it.each(MOVES)('%s: the warning is not the blow', (move, kind) => {
+    const [warn, go] = [pose(move, kind, 'windup', 0.8), pose(move, kind, 'travel', 0.6)].map((a) =>
+      beastPose(kind, a),
+    );
+    const strike = beastPose(kind, pose(move, kind, 'strike', 0.4));
+    expect(JSON.stringify(warn)).not.toBe(JSON.stringify(go));
+    expect(JSON.stringify(warn)).not.toBe(JSON.stringify(strike));
+  });
+
+  it('no two are acted alike', () => {
+    const acted = MOVES.map(([m, k]) => PARTS.map((p) => JSON.stringify(beastPose(k, pose(m, k, p, 0.4)))).join());
+    expect(new Set(acted).size).toBe(15);
   });
 });
 

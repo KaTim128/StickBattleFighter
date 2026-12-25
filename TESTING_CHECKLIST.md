@@ -1406,8 +1406,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Curved dashes strike (scene: `puncture-agile.test.ts`)
 - [ ] Human play-test of both against the roster on desktop, a real phone, each AI difficulty and two players online
 
-## Mimic (TD-406)
-- [ ] Each animal ability morphs, shows its attack, lasts 6 s and morphs back; shared health (`mimic.test.ts`)
+## Mimic (TD-406, TD-410)
+- [ ] The old man is weak on purpose; each animal has its own health, 15 s, attacks and three abilities; losing its health or its time gives the old man back with his own (`mimic.test.ts`)
+- [ ] Ability cooldowns are shared between the animals and kept apart from his own (`mimic.test.ts`, `online-mimic.test.ts`)
 - [ ] Each animal stands, walks, runs, taps, strikes, lands and is knocked down in its own way (`beasts.test.ts`, browser)
 - [ ] The animals look like the bison's kin from every heading; the crocodile's mouth is shut at rest and opens to bite (`beasts.test.ts`, browser)
 - [ ] Expert Kahrok blows the horn over a downed, distant or recovering foe, not beside a free one; in 2 vs 2 he minds both enemies (`move-timing.test.ts`, `ability-timing.test.ts`)

@@ -1,4 +1,4 @@
-import type { AbilitySlot } from '../../abilities/ability-def';
+import type { AbilitySlot, BeastKind } from '../../abilities/ability-def';
 
 /**
  * Fighter AI brain designs (owner, 13/11/2026: "every stickman uses a unique AI brain designed
@@ -69,7 +69,14 @@ export interface BrainDesign {
   readonly tactics: Readonly<Record<AbilitySlot, AbilityTactic>>;
   /** Preferred chains: the second ability straight after the first lands. */
   readonly combos: readonly (readonly [AbilitySlot, AbilitySlot])[];
+  /** Mimic: how each animal fights while he wears it. */
+  readonly forms?: Readonly<Record<BeastKind, FormDesign>>;
 }
+
+/** An animal's own way of fighting: its three abilities, its range, and how it moves and defends. */
+export type FormDesign = Omit<BrainDesign, 'style' | 'controller' | 'forms' | 'tactics'> & {
+  readonly tactics: Readonly<Record<'a1' | 'a2' | 'a3', AbilityTactic>>;
+};
 
 export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   // Inferno: fire in every range. Pressures from mid range with fireballs and the beam, dashes in
@@ -593,24 +600,118 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a2', 'a4'],
     ],
   },
-  // Mimic: a frail old man who picks the animal for the range. The cat and the eagle close a distance, the crocodile and the bear punish a foe who is near.
+  // Mimic: a frail old man who keeps away and changes into the animal that suits the range; each animal then fights in its own way.
   'mimic-ai': {
-    style: 'Shapeshifter: keeps off while he is an old man and picks the animal that suits the range.',
-    preferredRangeM: [2, 6],
-    movement: 'circle',
-    meleeBias: 0.3,
+    style:
+      'Shapeshifter: keeps off while he is an old man, picks the animal that suits the range, and fights as that animal would.',
+    preferredRangeM: [4, 7],
+    movement: 'kite',
+    meleeBias: 0.15,
     heavyBias: 0.4,
     defence: 'dodge',
-    retreatBelowHp: 0.3,
-    hitAndRunS: 1,
+    retreatBelowHp: 0,
+    hitAndRunS: 0,
     tactics: {
-      a1: { role: 'gapClose', minM: 3, maxM: 7, weight: 1.4 },
-      a2: { role: 'gapClose', minM: 2.5, maxM: 6.5, weight: 1.5 },
-      a3: { role: 'burst', minM: 0.8, maxM: 3.8, weight: 1.3 },
-      a4: { role: 'gapClose', minM: 3.5, maxM: 8, weight: 1.3 },
+      a1: { role: 'buff', minM: 0, maxM: 7, weight: 1.4 },
+      a2: { role: 'buff', minM: 2, maxM: 10, weight: 1.4 },
+      a3: { role: 'buff', minM: 0, maxM: 4, weight: 1.3 },
+      a4: { role: 'buff', minM: 3, maxM: 12, weight: 1.2 },
       ult: { role: 'burst', minM: 0, maxM: 12, weight: 1.5 },
     },
     combos: [],
+    forms: {
+      // Close pressure and heavy blows; the leap for a foe who backs off.
+      gorilla: {
+        preferredRangeM: [0.8, 2.2],
+        movement: 'direct',
+        meleeBias: 0.85,
+        heavyBias: 0.6,
+        defence: 'mixed',
+        retreatBelowHp: 0,
+        hitAndRunS: 0,
+        tactics: {
+          a1: { role: 'burst', minM: 0, maxM: 2.5, weight: 1.3 },
+          a2: { role: 'gapClose', minM: 2.4, maxM: 6.2, weight: 1.5 },
+          a3: { role: 'burst', minM: 0.4, maxM: 2.4, weight: 1.4 },
+        },
+        combos: [
+          ['a1', 'a3'],
+          ['a2', 'a1'],
+        ],
+      },
+      // In on a curve, tear, and out again.
+      panther: {
+        preferredRangeM: [1.2, 3.6],
+        weave: 0.9,
+        movement: 'circle',
+        meleeBias: 0.7,
+        heavyBias: 0.15,
+        defence: 'dodge',
+        retreatBelowHp: 0.25,
+        hitAndRunS: 0.8,
+        tactics: {
+          a1: { role: 'gapClose', minM: 2, maxM: 6.5, weight: 1.4 },
+          a2: { role: 'burst', minM: 0, maxM: 1.9, weight: 1.5 },
+          a3: { role: 'gapClose', minM: 1.8, maxM: 5.2, weight: 1.3 },
+        },
+        combos: [
+          ['a1', 'a2'],
+          ['a3', 'a2'],
+        ],
+      },
+      // Slow, so it waits for whoever comes near and does not let go of them.
+      crocodile: {
+        preferredRangeM: [0.8, 2.4],
+        movement: 'stalk',
+        meleeBias: 0.8,
+        heavyBias: 0.55,
+        defence: 'block',
+        retreatBelowHp: 0,
+        hitAndRunS: 0,
+        tactics: {
+          a1: { role: 'burst', minM: 0, maxM: 2.8, weight: 1.5 },
+          a2: { role: 'burst', minM: 0, maxM: 2.4, weight: 1.1 },
+          a3: { role: 'gapClose', minM: 2.2, maxM: 5.6, weight: 1.4 },
+        },
+        combos: [['a3', 'a1']],
+      },
+      // Never where the blow falls: swoops through, wheels away, and blows back whoever gets close.
+      eagle: {
+        preferredRangeM: [3.2, 6],
+        weave: 0.8,
+        movement: 'circle',
+        meleeBias: 0.35,
+        heavyBias: 0.1,
+        defence: 'dodge',
+        retreatBelowHp: 0.4,
+        hitAndRunS: 1.4,
+        tactics: {
+          a1: { role: 'escape', minM: 0, maxM: 3, weight: 1.2 },
+          a2: { role: 'gapClose', minM: 2.4, maxM: 7.4, weight: 1.5 },
+          a3: { role: 'gapClose', minM: 1, maxM: 6.4, weight: 1.3 },
+        },
+        combos: [['a1', 'a2']],
+      },
+      // Straight in, through everything.
+      bear: {
+        preferredRangeM: [0.8, 2.2],
+        movement: 'direct',
+        meleeBias: 0.85,
+        heavyBias: 0.7,
+        defence: 'block',
+        retreatBelowHp: 0,
+        hitAndRunS: 0,
+        tactics: {
+          a1: { role: 'burst', minM: 0, maxM: 2.5, weight: 1.4 },
+          a2: { role: 'gapClose', minM: 2.6, maxM: 7, weight: 1.5 },
+          a3: { role: 'burst', minM: 0, maxM: 2.5, weight: 1.2 },
+        },
+        combos: [
+          ['a2', 'a1'],
+          ['a1', 'a3'],
+        ],
+      },
+    },
   },
   // Dr. Pulse (puncture): a weakening specialist. He interrupts from range with Nerve Pin, puts Dead Arm on a foe that does not yet carry it, saves Nerve Lock
   // for a dash that can arrive and a foe not already locked, and stays on a locked foe; he comes in on a curve and dodges rather than trades.
@@ -841,11 +942,31 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Nerve Lock: close in and seal the target's strikes.
   needleFan: { role: 'poke', minM: 1.5, maxM: 8, weight: 1.3 },
   arcaneRift: { role: 'burst', minM: 3, maxM: 9, weight: 1.3 },
-  bearMaul: { role: 'burst', minM: 0.5, maxM: 2.6, weight: 1.4 },
+  bearForm: { role: 'buff', minM: 0, maxM: 6, weight: 1.4 },
   risingCurrents: { role: 'control', minM: 2, maxM: 9, weight: 1.3 },
 };
 
 const designCache = new Map<string, BrainDesign>();
+const formCache = new WeakMap<BrainDesign, Map<BeastKind, BrainDesign>>();
+
+/** The design as he fights in this animal's shape. The fourth button only changes him back, so it has no tactic of its own worth rolling for. */
+export function asForm(design: BrainDesign, beast: BeastKind): BrainDesign {
+  const form = design.forms?.[beast];
+  if (!form) return design;
+  let known = formCache.get(design);
+  if (!known) {
+    known = new Map();
+    formCache.set(design, known);
+  }
+  let out = known.get(beast);
+  if (!out) {
+    const { style, tactics } = design;
+    const leave: AbilityTactic = { role: 'escape', minM: 0, maxM: 30, weight: 3 };
+    out = { ...form, style, tactics: { ...form.tactics, a4: leave, ult: tactics.ult } };
+    known.set(beast, out);
+  }
+  return out;
+}
 
 const TACTIC_SLOTS = ['a1', 'a2', 'a3', 'a4', 'ult'] as const;
 

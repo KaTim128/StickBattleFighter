@@ -96,6 +96,11 @@ export function exploitFactor(attacker: FighterEntity, target: FighterEntity): n
   return weakened ? bonus : 1;
 }
 
+/** What a fighter weighs now: an animal's body has its own weight. */
+export function massOf(f: FighterEntity): number {
+  return f.buff?.massKg ?? f.def.body.massKg;
+}
+
 /** How much room the body coming out of Rift Emergence's exit takes among the furniture, metres. */
 const EXIT_CLEAR_M = 0.5;
 /** The longest a portal ever keeps a fighter out of sight, seconds (the veil is lifted by the portal itself). */
@@ -259,12 +264,12 @@ export class SceneAbilities implements AbilityHost {
   /** Whether an ability's start condition holds for this caster right now (every set field must). */
   private conditionHolds(f: FighterEntity, cond: NonNullable<AbilityDef['condition']>): boolean {
     const foes = this.fightersOf().filter((o) => o.team !== f.team && !o.combatant.isKo);
-    if (cond.ownHpBelow !== undefined && f.combatant.hp / f.combatant.stats.maxHp > cond.ownHpBelow) return false;
+    if (cond.ownHpBelow !== undefined && f.combatant.health / f.combatant.healthMax > cond.ownHpBelow) return false;
     if (cond.enemyWithinM !== undefined && !foes.some((o) => Math.hypot(o.x - f.x, o.y - f.y) <= cond.enemyWithinM!))
       return false;
     if (
       cond.enemyHpBelow !== undefined &&
-      !foes.some((o) => o.combatant.hp / o.combatant.stats.maxHp <= cond.enemyHpBelow!)
+      !foes.some((o) => o.combatant.health / o.combatant.healthMax <= cond.enemyHpBelow!)
     )
       return false;
     return true;
@@ -373,6 +378,9 @@ export class SceneAbilities implements AbilityHost {
         f.combatant.grantInvulnerability(def.delivery.roll.invulnerableS); // Tactical Roll
       if (def.delivery.type === 'leap')
         f.combatant.grantInvulnerability(leapForm(def.delivery, f.buff?.empowersLeap === true).airS + 0.1); // airborne: untouchable
+      // Sky Reposition: out of reach while it springs away, and no longer.
+      if (def.delivery.type === 'beastMove' && def.delivery.hop)
+        f.combatant.grantInvulnerability(def.delivery.windupS + def.delivery.hop.safeS);
       if (def.delivery.type === 'shadowStep') f.combatant.grantInvulnerability(def.delivery.evadeS); // slips under blows for the dash only
       if (def.delivery.type === 'judgement')
         f.combatant.grantInvulnerability(
@@ -521,9 +529,9 @@ export class SceneAbilities implements AbilityHost {
       radiusM: f.def.body.footRadiusM,
       hittable: !f.combatant.isKo && f.body !== null && !f.riftVeiled,
       team: f.team,
-      massKg: f.def.body.massKg,
-      hp: f.combatant.hp,
-      maxHp: f.combatant.stats.maxHp,
+      massKg: massOf(f),
+      hp: f.combatant.health,
+      maxHp: f.combatant.healthMax,
       canAct: f.combatant.canAct,
       facing: { x: f.aim.x, y: f.aim.y },
       dodging: f.combatant.state === 'dodging',
@@ -619,7 +627,7 @@ export class SceneAbilities implements AbilityHost {
     // Sword Mastery (Kenshiro): enough stacks make the next sword ability stronger, every hit of it.
     const mastery = attacker.caster?.kit.passive?.mastery;
     // Finishing bonus: a target already nearly beaten takes more.
-    damage *= finisherFactor(payload, target.combatant.hp / Math.max(1, target.combatant.stats.maxHp));
+    damage *= finisherFactor(payload, target.combatant.health / Math.max(1, target.combatant.healthMax));
     if (
       (payload.sword || payload.psi || payload.gadget || payload.sonic || payload.temporal || payload.precise) &&
       mastery
@@ -630,9 +638,9 @@ export class SceneAbilities implements AbilityHost {
     const byWeight = payload.knockbackByWeight;
     const knockback = byWeight
       ? payload.knockbackMps *
-        Math.min(byWeight.maxK, Math.max(byWeight.minK, byWeight.refKg / Math.max(1, target.def.body.massKg)))
+        Math.min(byWeight.maxK, Math.max(byWeight.minK, byWeight.refKg / Math.max(1, massOf(target))))
       : payload.knockbackMps;
-    const hpBefore = target.combatant.hp;
+    const lostBefore = target.combatant.healthLost;
     const landed = this.strike(attacker, target, {
       damage,
       heavy: payload.heavy,
@@ -712,7 +720,7 @@ export class SceneAbilities implements AbilityHost {
     // Soul Drain (owner, 08/12/2026): every perHp of health the bolt really removes raises one skeleton at a random spot.
     if (landed && payload.soulSkeletons && !attacker.combatant.isKo) {
       const sk = payload.soulSkeletons;
-      attacker.soulHp += Math.max(0, hpBefore - target.combatant.hp);
+      attacker.soulHp += target.combatant.healthLost - lostBefore;
       while (attacker.soulHp >= sk.perHp) {
         attacker.soulHp -= sk.perHp;
         if (this.summonRoom(attacker, sk.summon) > 0) this.summonSource(attacker, sk.summon);
@@ -723,7 +731,7 @@ export class SceneAbilities implements AbilityHost {
     // Soul Drain (HL, N2): the caster takes back a share of the HP the blow actually removed; a blocked,
     // absorbed or missed blow removes none, so it heals none.
     if (landed && payload.lifesteal && !attacker.combatant.isKo) {
-      const healed = (hpBefore - target.combatant.hp) * payload.lifesteal;
+      const healed = (target.combatant.healthLost - lostBefore) * payload.lifesteal;
       attacker.combatant.heal(healed);
       if (healed > 0) this.onDrain?.(attacker, target, healed);
     }
@@ -840,6 +848,21 @@ export class SceneAbilities implements AbilityHost {
   persona(casterId: string, def: AbilityDef): void {
     const f = this.byName(casterId);
     if (f) this.personaSource(f, def);
+  }
+
+  wearBody(casterId: string, hp: number | null, max?: number): void {
+    const c = this.byName(casterId)?.combatant;
+    if (hp === null) c?.shedBody();
+    else c?.wearBody(hp, max);
+  }
+
+  bodyHealth(casterId: string): number | null {
+    const c = this.byName(casterId)?.combatant;
+    return c?.inBody ? c.health : null;
+  }
+
+  restForms(casterId: string, id: string, restS: number, factor: number): void {
+    this.byName(casterId)?.caster?.restForms(id, restS, factor);
   }
 
   unhold(targetId: string): void {
@@ -1036,7 +1059,7 @@ export class SceneAbilities implements AbilityHost {
     if (!f) return;
     f.buff = buff ? { ...buff, leftS: buff.durationS } : null;
     f.buffSourceId = buff ? (abilityId ?? null) : null;
-    if (f.caster) f.caster.shifted = !!buff?.beast;
+    f.caster?.setForm(buff?.beast ?? null);
     f.caster?.setBat(!!buff?.batForm); // Vesper's bat form swaps a1/a2 for the bat kit and switches the other buttons off
     f.combatant.damageTakenScale = buff ? buff.damageTakenFactor : 1;
     // Hit Me If You Dare starts a fresh tally; Unshakable Stance: no knockdown, and up at once if he is already down.

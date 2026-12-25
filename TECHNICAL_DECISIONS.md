@@ -2907,6 +2907,13 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
+## TD-410: Mimic's animals have their own body; his abilities belong to the form (25/12/2026) — ACCEPTED
+
+- **Context (owner):** the old man is weak; each animal has its own health, 15 s, attacks and three abilities, and cooldowns are shared between animals.
+- **Decision:** `Combatant` holds a second health pool while a form is worn (`wearBody`/`shedBody`); `AbilityCaster` keeps two cooldown sets, one for himself and one shared by all forms; `BeastWorld` runs each form and move as data (`beastMove`). The old man is left out of the equal-budget balance checks and has his own "weak on purpose" test; each animal's abilities are measured by the shared damage band.
+- **Alternatives:** one health pool (the earlier design, SUP); a separate fighter per animal (rejected: loses his own health and the shared cooldowns).
+- **Trade-off:** snapshots carry the form's health and cooldowns. Protocol 129.
+
 ## TD-409: A shot's burst floors only if the shot does (25/12/2026) — ACCEPTED
 
 **Context.** Owner: opponents of the Sorcerer could not get back up after Charged Cataclysm. The burst of an exploding shot was always a heavy blow, so Arcane Bolt (a light hit on a 4.5 s cooldown) floored everyone it touched and caught them again as they rose. Online, a fall that ended during the trip from the server left the screen's copy standing for a few frames before the get-up began.

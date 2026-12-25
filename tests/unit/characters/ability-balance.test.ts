@@ -65,6 +65,14 @@ function castDamage(a: AbilityDef): number {
     return a.payload.damage * bites + chip;
   }
   if (d.type === 'luckyHat') return (d.sword.damage + d.bomb.damage) / 7;
+  // Mimic's animals: every blow, claw and roll of the ability, on somebody who stays in it.
+  if (d.type === 'beastMove') {
+    const dealt = d.travel && d.travel.how !== 'land' ? a.payload.damage * (d.travel.againS === undefined ? 1 : 2) : 0;
+    const blows = (d.blows ?? []).reduce((s, b) => s + a.payload.damage * (b.factor ?? 1), 0);
+    const g = d.grip;
+    if (!g) return dealt + blows;
+    return a.payload.damage + g.tickDamage * Math.floor(g.holdS / g.tickS) + g.end.damage;
+  }
   if (a.payload.aging) return a.payload.damage + a.payload.aging.dps * a.payload.aging.durationS;
   return a.payload.damage;
 }
@@ -73,6 +81,12 @@ describe('ability balance', () => {
   const sums = FIGHTERS.map((c) => {
     const kit = ABILITY_KITS[c.abilityKit!]!;
     const abilities = [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5!];
+    // An old man who only changes shape (owner, 25/12/2026) is measured by what each animal does with its three abilities.
+    if (kit.forms) {
+      const animals = Object.values(kit.forms).map((f) => [f.a1, f.a2, f.a3]);
+      const dps = animals.map((l) => l.reduce((s, a) => s + castDamage(a) / a.cooldownS, 0));
+      return { id: c.id, kit, abilities: animals.flat(), dps: Math.max(...dps), least: Math.min(...dps) };
+    }
     return { id: c.id, kit, abilities, dps: abilities.reduce((s, a) => s + castDamage(a) / a.cooldownS, 0) };
   });
 
@@ -87,7 +101,7 @@ describe('ability balance', () => {
   it('no fighter is a pure damage dealer or a pure support: every kit sits in the same wide band', () => {
     // The weakest direct damage is made up by control and defence (barriers, lifts, plating, mute, slows), so the band is wide.
     for (const f of sums) {
-      expect(f.dps, f.id).toBeGreaterThanOrEqual(10);
+      expect('least' in f ? f.least : f.dps, f.id).toBeGreaterThanOrEqual(10);
       expect(f.dps, f.id).toBeLessThanOrEqual(95);
     }
   });
@@ -98,7 +112,7 @@ describe('ability balance', () => {
         f.abilities.some((a) => a.payload.damage > 0 || a.delivery.type === 'drone'),
         f.id,
       ).toBe(true);
-      expect(f.abilities.length).toBe(5);
+      expect(f.abilities.length).toBe(f.kit.forms ? 15 : 5);
     }
   });
 

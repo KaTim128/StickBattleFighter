@@ -66,11 +66,16 @@ export function filledKit(kit: AbilityKit): AbilityKit {
     const d = def as Partial<AbilityDef> | undefined;
     if (d?.description) out[slot] = { ...d, description: abilityText(d.description, d) };
   }
+  const fill = (d: AbilityDef): AbilityDef =>
+    d.description ? { ...d, description: abilityText(d.description, d) } : d;
   if (kit.batKit) {
-    const fill = (d: AbilityDef): AbilityDef =>
-      d.description ? { ...d, description: abilityText(d.description, d) } : d;
     out.batKit = { a1: fill(kit.batKit.a1), a2: fill(kit.batKit.a2) };
   }
+  if (kit.forms)
+    out.forms = Object.fromEntries(
+      Object.entries(kit.forms).map(([beast, m]) => [beast, { a1: fill(m.a1), a2: fill(m.a2), a3: fill(m.a3) }]),
+    );
+  if (kit.formEnd) out.formEnd = fill(kit.formEnd);
   const filled = out as unknown as AbilityKit;
   FILLED.set(kit, filled);
   return filled;

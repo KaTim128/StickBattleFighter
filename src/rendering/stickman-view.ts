@@ -8,13 +8,14 @@ import { type BeastDrawing, drawBeast } from './beast-view';
 import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
 import { drawBodyNet } from './body-net';
 import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
+import { drawGnarledStaff } from './elder-parts';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
 import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
-import type { Shape } from './person-shapes';
+import type { Part, Shape } from './person-shapes';
 import { drawPerson } from './person-view';
 import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
 import { drawSaya, type SayaFrame, sayaFrame } from './saya';
@@ -312,6 +313,7 @@ export class StickmanView {
       readonly shape: Shape;
       readonly heading: number;
       readonly colour: number;
+      readonly tints?: Partial<Record<Part, number>>;
       readonly alpha: number;
     } | null;
     readonly animal: BeastDrawing | null;
@@ -641,7 +643,8 @@ export class StickmanView {
       const { person, animal } = this.beast;
       const off = -heightM / this.size;
       this.beastLayer.y = off;
-      if (person) drawPerson(this.beastLayer, person.shape, person.heading, person.colour, flash, person.alpha);
+      if (person)
+        drawPerson(this.beastLayer, person.shape, person.heading, person.colour, flash, person.alpha, person.tints);
       this.animalLayer.y = off;
       if (animal) drawBeast(this.animalLayer, animal, flash);
       return;
@@ -1796,21 +1799,8 @@ export class StickmanView {
     const rest = Math.min(1.15, Math.max(0.4, (floorY - hand.y) / Math.max(0.5, uy)));
     const length = rest * (1 - k) + CANE_SWING_M * k;
     const tip = { x: hand.x + ux * length, y: hand.y + uy * length };
-    const top = { x: hand.x - ux * 0.07, y: hand.y - uy * 0.07 };
-    for (const [width, colour] of [
-      [0.052 + o, 0x140c06],
-      [0.052, 0x8a5a2e],
-    ] as const) {
-      g.moveTo(tip.x, tip.y).lineTo(top.x, top.y);
-      // The crook handle curls back over the hand.
-      g.quadraticCurveTo(top.x - ux * 0.12, top.y - uy * 0.12, top.x - uy * 0.11, top.y + ux * 0.11 - 0.02).stroke({
-        width,
-        color: colour,
-        cap: 'round',
-        join: 'round',
-      });
-    }
-    g.circle(tip.x, tip.y, 0.032).fill(0x2a2a2a);
+    const top = { x: hand.x - ux * 0.05, y: hand.y - uy * 0.05 };
+    drawGnarledStaff(g, top, tip, o);
     this.premium?.nearFist(g, this.fire, s);
   }
 

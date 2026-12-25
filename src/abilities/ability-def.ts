@@ -1368,8 +1368,11 @@ export interface BuffDelivery {
    * that gets through ends it; otherwise it lasts exactly the buff's `durationS` (nothing refreshes or extends it).
    */
   readonly batForm?: { readonly sizeFactor: number };
-  /** One of Mimic's animal forms: the ability buttons are off while it lasts, and no furniture is handled. */
+  /** One of Mimic's animal forms: the kit's `forms` take over the ability buttons while it lasts, and no furniture is handled. */
   readonly beast?: BeastKind;
+  /** The caster's body weight while it lasts, kg, and the share of a blow's push it takes (Mimic's animals). */
+  readonly massKg?: number;
+  readonly knockbackTaken?: number;
   /**
    * Vomit Spill (Gutrot, owner 10/12/2026): while the buff lasts, every blow an enemy lands on the caster makes him spit acid back at that enemy, in a
    * cone `rangeM` long and `coneRad` wide (the `payload`: direct damage, weakness, acid chip damage). The spit shows for `spitS`, and he spits no more
@@ -1910,50 +1913,117 @@ export interface TideDelivery {
 export type BeastKind = 'gorilla' | 'panther' | 'crocodile' | 'eagle' | 'bear';
 
 /**
- * Mimic's animal transformations: the button reshapes him into the animal and it does its signature attack at once; the form lasts `durationS` from the press
- * (the attack included), during which the player only moves and uses taps and heavies, then he reshapes back. One health pool throughout. The ability's payload
- * is the main blow (a smash, the pounce, the bite, the dive, the maul).
+ * Mimic's animal transformations (owner brief 25/12/2026): the button only reshapes him. As the animal he has that animal's own health, pace, weight, blows and
+ * three abilities for `durationS`, or until the animal is beaten; then he is the old man again, with the health he had. While he is still reshaping he is the
+ * old man in every way: a blow hurts him, and one that staggers him breaks the change.
  */
 export interface ShiftDelivery {
   readonly type: 'shift';
   readonly beast: BeastKind;
+  /** Counted from the moment he is the animal until he starts to change back. */
   readonly durationS: number;
+  /** The animal's own health, apart from his. */
+  readonly hp: number;
   /** Reshaping in, and back out. */
   readonly morphS: number;
   readonly revertS: number;
-  /** The animal's own pace, blows and dodge for the rest of the form. */
+  /** After any form ends, no other can be taken for this long; an animal beaten out of him takes `beatenFactor` times its cooldown to come back. */
+  readonly restS: number;
+  readonly beatenFactor: number;
+  /** Pace beside the old man's. */
   readonly speedFactor: number;
+  /** The basic attacks: what they do, how far they reach, how hard they push and how fast they come beside the old man's. */
   readonly tapDamage: number;
   readonly heavyDamage: number;
+  readonly reachFactor: number;
+  readonly knockbackFactor: number;
+  readonly attackSpeedFactor: number;
   readonly dodgeFactor: number;
-  /** The warning before the attack starts to travel (crouch, rear up). */
+  /** Its body: weight (who can lift or throw it), and the share of a blow's push it takes. */
+  readonly massKg: number;
+  readonly knockbackTaken: number;
+}
+
+/** What each of Mimic's animal abilities looks like (`beast-moves.ts` poses them), one per ability. */
+export type BeastMove =
+  | 'fistCrush'
+  | 'primalCrash'
+  | 'haymaker'
+  | 'predatorRush'
+  | 'rendingClaws'
+  | 'huntersLeap'
+  | 'deathRoll'
+  | 'tailSweep'
+  | 'predatorLunge'
+  | 'wingBlast'
+  | 'aerialRake'
+  | 'skyReposition'
+  | 'crushingBite'
+  | 'rampage'
+  | 'groundPound';
+
+/** One blow of an animal's strike: when it lands, the ground it covers and how it differs from the ability's payload. */
+export interface BeastBlow {
+  readonly atS: number;
+  /** Reach from `offsetM` ahead of the animal; `halfRad` limits it to a wedge that wide each side of the way it faces (absent: all round). */
+  readonly reachM: number;
+  readonly offsetM?: number;
+  readonly halfRad?: number;
+  readonly factor?: number;
+  readonly knockbackMps?: number;
+  readonly heavy?: boolean;
+  readonly stunS?: number;
+}
+
+/**
+ * An ability of one of Mimic's animals: a warning (`windupS`), perhaps a rush or leap (`travel`), a strike of one or more blows, perhaps a grip on whoever was
+ * caught, then a recovery. The way and length of a rush are fixed as it starts, so it can be dodged.
+ */
+export interface BeastMoveDelivery {
+  readonly type: 'beastMove';
+  readonly beast: BeastKind;
+  readonly move: BeastMove;
   readonly windupS: number;
-  /** Longest travel, its speed, and how high it goes (a leap's arc, the eagle's climb; 0 = along the floor). */
-  readonly rangeM: number;
-  readonly speedMps: number;
-  readonly peakM: number;
-  /** How near the animal must be for its blow to connect (for the gorilla, the first ground ring). */
-  readonly radiusM: number;
-  /** Gorilla: ground smashes after landing, their spacing, and the last one's strength and size. */
-  readonly smashes?: {
-    readonly count: number;
-    readonly everyS: number;
-    readonly finalFactor: number;
-    readonly finalRadiusM: number;
-    readonly finalKnockbackMps: number;
+  /** Circling the foe during the warning, m/s. */
+  readonly flankMps?: number;
+  /** An evasive spring away before the rush: untouchable for `safeS` of it. */
+  readonly hop?: { readonly s: number; readonly speedMps: number; readonly peakM: number; readonly safeS: number };
+  readonly travel?: {
+    readonly rangeM: number;
+    readonly speedMps: number;
+    readonly peakM: number;
+    /**
+     * `catch`: stops on the first foe it touches; `through`: strikes and carries on past; `over`: a leap over the foe that strikes on the way down; `land`: a
+     * leap that strikes where it lands.
+     */
+    readonly how: 'catch' | 'through' | 'over' | 'land';
+    /** How near a foe must be to be touched, and how far past it the rush carries. */
+    readonly touchM: number;
+    readonly pastM: number;
+    /** The second claw or talon, this long after the first touch. */
+    readonly againS?: number;
   };
-  /** Panther and crocodile: the grip after a hit, and the damage it does each tick. */
+  readonly blows?: readonly BeastBlow[];
+  /** How long the strike lasts, and how fast it presses forward meanwhile. */
+  readonly strikeS: number;
+  readonly advanceMps?: number;
+  /** Whoever was caught is held, hurt every `tickS`, then thrown down; anyone over `maxKg` cannot be lifted and takes `heavier` at once instead. */
   readonly grip?: {
     readonly holdS: number;
     readonly tickS: number;
     readonly tickDamage: number;
+    readonly liftM: number;
+    readonly maxKg: number;
+    readonly end: { readonly damage: number; readonly knockbackMps: number };
+    /** The blow a fighter too heavy to lift takes instead (absent: the strike's own blows); `aside` throws it to one side. */
+    readonly heavier?: { readonly damage: number; readonly knockbackMps: number; readonly aside?: boolean };
   };
-  /** Eagle: how long a light fighter is carried up. */
-  readonly carryS?: number;
-  /** Who can be taken off the floor: at most this body weight (kg). Heavier ones are bitten or struck where they stand. */
-  readonly liftMaxKg: number;
-  /** Standing again after the attack (a miss leaves the animal open for this long). */
   readonly recoverS: number;
+}
+
+/** Back to the old man before the form's time is up. */
+export interface UnshiftDelivery {
+  readonly type: 'unshift';
 }
 
 /**
@@ -1971,6 +2041,8 @@ export interface PersonaDelivery {
 
 export type Delivery =
   | ShiftDelivery
+  | BeastMoveDelivery
+  | UnshiftDelivery
   | PersonaDelivery
   | ShadowStepDelivery
   | SurfDelivery
@@ -2256,6 +2328,13 @@ export interface UltimateCharge {
   readonly perSecond: number;
 }
 
+/** The abilities of one animal form. */
+export interface FormKit {
+  readonly a1: AbilityDef;
+  readonly a2: AbilityDef;
+  readonly a3: AbilityDef;
+}
+
 export interface AbilityKit {
   readonly a1: AbilityDef;
   readonly a2: AbilityDef;
@@ -2276,6 +2355,11 @@ export interface AbilityKit {
    * The two abilities that replace slots a1 and a2 while the fighter is in bat form (Vesper, Addendum 3.3); every other slot is disabled then.
    */
   readonly batKit?: { readonly a1: AbilityDef; readonly a2: AbilityDef };
+  /**
+   * Mimic's animals: the three abilities each has on slots a1 to a3, on cooldowns every animal shares slot by slot, and the button that ends a form early (a4).
+   */
+  readonly forms?: Readonly<Record<BeastKind, FormKit>>;
+  readonly formEnd?: AbilityDef;
   readonly charge: UltimateCharge;
   /** The basic combo's picture on the fighter details screen (owner, 12/11/2026: unique per fighter). */
   readonly comboIcon?: string;

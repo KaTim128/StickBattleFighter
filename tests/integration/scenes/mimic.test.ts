@@ -1,7 +1,9 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { BeastKind } from '../../../src/abilities/ability-def';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import { SceneManager } from '../../../src/core/scene';
+import { MIMIC_KIT } from '../../../src/data/abilities/mimic';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
@@ -35,12 +37,39 @@ async function setup(opponent = 'training-dummy', gap = 4) {
     run(0.12);
   };
   const beast = () => scene.abilities!.world.beast.of(me().name);
-  /** The spare fifth ability, put straight into play. */
-  const castBear = () => {
-    scene.abilities!.world.release(me().name, me().caster!.kit.a5!, { x: foe().x, y: foe().y }, scene.abilities!);
-    run(0.12);
+  /** Become an animal and wait until the change is complete (the bear is the spare fifth ability, put straight into play). */
+  const become = (animal: BeastKind) => {
+    const { a1, a2, a3, a4, a5 } = MIMIC_KIT;
+    const def = [a1, a2, a3, a4, a5!].find((d) => d.delivery.type === 'shift' && d.delivery.beast === animal)!;
+    scene.abilities!.world.release(me().name, def, { x: foe().x, y: foe().y }, scene.abilities!);
+    for (let i = 0; i < 60 && beast()?.phase !== 'free'; i++) run(STEP);
+    expect(beast()?.phase).toBe('free');
   };
-  return { scene, scenes, run, me, foe, cast, castBear, beast };
+  const hit = (baseDamage: number, heavy = false) =>
+    me().combatant.receive({ baseDamage, attackerPower: 1, heavy, fromFront: true, critRoll: 1 });
+  /** Both on open floor, `gap` metres apart. */
+  const place = (gap: number) => {
+    scene.abilities!.teleport(me().name, { x: 8, y: 13 });
+    scene.abilities!.teleport(foe().name, { x: 8 + gap, y: 13 });
+    run(STEP);
+    me().faceToward(1, 0);
+  };
+  /** His stamina full and the foe held still, so only what is being measured happens. */
+  const still = () => {
+    const idle = {
+      move: { x: 0, y: 0 },
+      jump: false,
+      dodge: false,
+      guard: false,
+      ability: null,
+      heavy: false,
+      melee: false,
+      sprint: false,
+    };
+    (foe() as unknown as { brain: unknown }).brain = { think: () => idle };
+    me().combatant.stamina = me().combatant.stats.maxStamina;
+  };
+  return { scene, scenes, run, me, foe, cast, become, hit, place, still, beast };
 }
 
 describe('Mimic', () => {
@@ -48,61 +77,232 @@ describe('Mimic', () => {
     await initPhysics();
   });
 
-  for (const [slot, animal, gap] of [
-    ['a1', 'gorilla', 5],
-    ['a2', 'panther', 4],
-    ['a3', 'crocodile', 3],
-    ['a4', 'eagle', 5],
-    ['a5', 'bear', 1.8],
-  ] as const) {
-    it(`${animal}: reshapes at once, hurts with its attack, keeps one health pool and is himself again after 6 s`, async () => {
-      const t = await setup('training-dummy', gap);
-      t.me().combatant.stamina = t.me().combatant.stats.maxStamina;
-      t.me().combatant.hp -= 100;
+  const HEALTH = { gorilla: 350, crocodile: 250, panther: 200, eagle: 150, bear: 300 } as const;
+  const ANIMALS = Object.keys(HEALTH) as (keyof typeof HEALTH)[];
+
+  it('is an old man with 700 health who can only become an animal', async () => {
+    const t = await setup();
+    expect(t.me().combatant.stats.maxHp).toBe(700);
+    for (const slot of ['a1', 'a2', 'a3', 'a4'] as const)
+      expect(t.me().caster!.def(slot).delivery.type, slot).toBe('shift');
+    // None of an animal's abilities work on him.
+    t.scene.abilities!.world.release(
+      t.me().name,
+      MIMIC_KIT.forms!.gorilla!.a1,
+      { x: t.foe().x, y: t.foe().y },
+      t.scene.abilities!,
+    );
+    const hp = t.foe().combatant.hp;
+    t.run(1.5);
+    expect(t.beast()).toBeNull();
+    expect(t.foe().combatant.hp).toBe(hp);
+    t.scenes.clear();
+  }, 60_000);
+
+  it.each(ANIMALS)(
+    '%s: its own health, exactly 15 s, and the old man again with the health he had',
+    async (animal) => {
+      const t = await setup('training-dummy', 9);
+      t.still();
+      t.hit(100);
       const mine = t.me().combatant.hp;
-      const hp = t.foe().combatant.hp;
-      if (slot === 'a5') t.castBear();
-      else t.cast(slot);
-      expect(t.beast()?.d.beast).toBe(animal);
-      expect(t.me().buff?.beast).toBe(animal);
-      t.run(4);
-      expect(hp - t.foe().combatant.hp).toBeGreaterThan(60);
-      expect(t.beast()?.phase).toBe('free');
+      expect(mine).toBeLessThan(700);
+      t.run(0.5);
+      t.become(animal);
+      expect(t.me().combatant.health).toBe(HEALTH[animal]);
+      expect(t.me().combatant.healthMax).toBe(HEALTH[animal]);
+      t.hit(40);
+      expect(t.me().combatant.health).toBeLessThan(HEALTH[animal]);
       expect(t.me().combatant.hp).toBe(mine);
-      t.run(3.2);
+      let s = 0;
+      while (t.beast()?.phase !== 'revert' && s < 20) {
+        t.run(STEP);
+        s += STEP;
+      }
+      expect(s).toBeGreaterThan(15 - 3 * STEP);
+      expect(s).toBeLessThan(15 + 3 * STEP);
+      t.run(0.7);
       expect(t.beast()).toBeNull();
       expect(t.me().buff).toBeNull();
       expect(t.me().driveVelocity).toBeNull();
-      expect(t.me().combatant.hp).toBe(mine);
+      expect(t.me().combatant.health).toBe(mine);
+      // Another transformation starts at full health.
+      t.become(animal);
+      expect(t.me().combatant.health).toBe(HEALTH[animal]);
       t.scenes.clear();
-    }, 60_000);
-  }
+    },
+    60_000,
+  );
 
-  it('crocodile: a heavy fighter stays on the floor but takes the whole roll', async () => {
+  it('the 15 s run on through a knockdown', async () => {
+    const t = await setup('training-dummy', 9);
+    t.still();
+    t.become('gorilla');
+    t.run(5);
+    t.hit(30, true);
+    expect(t.me().combatant.state).toBe('knockdown');
+    t.run(9.8);
+    expect(t.beast()?.phase).toBe('free');
+    t.run(0.4);
+    expect(t.beast()?.phase ?? 'revert').toBe('revert');
+    t.scenes.clear();
+  }, 60_000);
+
+  it('an animal that is beaten leaves the old man standing with his own health, and what was left of the blow is lost', async () => {
+    const t = await setup('training-dummy', 9);
+    t.still();
+    t.become('eagle');
+    t.hit(2000);
+    expect(t.me().combatant.hp).toBe(700);
+    t.run(1);
+    expect(t.beast()).toBeNull();
+    expect(t.me().combatant.isKo).toBe(false);
+    expect(t.me().combatant.health).toBe(700);
+    // Not invulnerable now: the next blow is his.
+    t.run(1.5);
+    t.hit(50);
+    expect(t.me().combatant.hp).toBeLessThan(700);
+    t.scenes.clear();
+  }, 60_000);
+
+  it('a blow that floors him in the change breaks it: no escape and no protection', async () => {
+    const t = await setup('training-dummy', 9);
+    t.still();
+    t.cast('a1');
+    expect(t.beast()?.phase).toBe('morph');
+    t.hit(60, true);
+    expect(t.me().combatant.hp).toBeLessThan(700);
+    t.run(0.1);
+    expect(t.beast()).toBeNull();
+    expect(t.me().combatant.state).toBe('knockdown');
+    t.run(3);
+    t.cast('a2');
+    expect(t.beast(), 'and no other at once').toBeNull();
+    t.scenes.clear();
+  }, 60_000);
+
+  it('cannot be spammed: a rest between forms, a longer wait for the same one, longest once it was beaten', async () => {
+    const wait = async (beaten: boolean) => {
+      const t = await setup('training-dummy', 9);
+      t.still();
+      t.cast('a1');
+      t.run(1);
+      expect(t.beast()?.phase).toBe('free');
+      if (beaten) t.hit(2000);
+      else t.scene.abilities!.world.beast.leave(t.me().name, t.scene.abilities!);
+      t.run(0.6);
+      expect(t.beast()).toBeNull();
+      const left = { same: t.me().caster!.cooldown('a1'), other: t.me().caster!.cooldown('a2') };
+      t.scenes.clear();
+      return left;
+    };
+    const [left, beaten] = [await wait(false), await wait(true)];
+    expect(left.other).toBeGreaterThan(4);
+    expect(left.same).toBeGreaterThan(18);
+    expect(beaten.same).toBeGreaterThan(left.same * 1.4);
+  }, 60_000);
+
+  it('the animals share their cooldowns slot by slot, across a change and while he is himself', async () => {
+    const t = await setup('training-dummy', 9);
+    t.still();
+    t.cast('a1');
+    t.run(1);
+    t.cast('a3');
+    t.run(1.6);
+    const left = t.me().caster!.cooldown('a3');
+    expect(left).toBeGreaterThan(6);
+    expect(t.me().caster!.cooldown('a2')).toBe(0);
+    t.scene.abilities!.world.beast.leave(t.me().name, t.scene.abilities!);
+    t.run(0.6);
+    // As the old man the button is a transformation again, with a wait of its own.
+    expect(t.me().caster!.def('a3').id).toBe('crocodileForm');
+    t.become('panther');
+    const later = t.me().caster!.cooldown('a3');
+    expect(t.me().caster!.def('a3').id).toBe('huntersLeap');
+    expect(later).toBeGreaterThan(left - 2);
+    expect(later).toBeLessThan(left - 0.5);
+    t.scenes.clear();
+  }, 60_000);
+
+  describe.each(ANIMALS)('%s', (animal) => {
+    it.each(['a1', 'a2', 'a3'] as const)(
+      '%s: warns, connects in reach, misses out of reach, and lets go',
+      async (slot) => {
+        const def = MIMIC_KIT.forms![animal]![slot];
+        const use = async (gap: number) => {
+          const t = await setup('sorcerer', gap);
+          t.still();
+          t.become(animal);
+          t.place(gap);
+          const hp = t.foe().combatant.hp;
+          let warnedS = 0;
+          t.cast(slot);
+          for (let i = 0; i < 240; i++) {
+            if (t.foe().combatant.hp === hp) warnedS += STEP;
+            t.run(STEP);
+          }
+          expect(t.beast()?.phase).toBe('free');
+          expect(t.foe().driveVelocity).toBeNull();
+          expect(t.foe().abilityLift).toBe(0);
+          const lost = hp - t.foe().combatant.hp;
+          t.scenes.clear();
+          return { lost, warnedS };
+        };
+        const near = await use(Math.min(2, def.aimRangeM * 0.6));
+        expect(near.lost, 'in reach').toBeGreaterThan(20);
+        expect(near.warnedS, 'time to see it coming').toBeGreaterThan(0.15);
+        const far = await use(11);
+        expect(far.lost, 'out of reach').toBe(0);
+      },
+      60_000,
+    );
+  });
+
+  it('a grip is only for those it can lift: a heavy fighter stays on the floor and is flung aside', async () => {
     const roll = async (opponent: string) => {
-      const t = await setup(opponent, 3);
-      t.foe().brain = null;
+      const t = await setup(opponent, 2);
+      t.still();
+      t.become('crocodile');
+      t.place(2);
       const hp = t.foe().combatant.hp;
-      t.cast('a3');
+      t.cast('a1');
       let highest = 0;
+      let held = false;
       for (let i = 0; i < 200; i++) {
         t.run(STEP);
+        held ||= t.beast()?.phase === 'grip';
         if (t.beast()?.phase === 'grip') highest = Math.max(highest, t.foe().abilityLift);
       }
       t.scenes.clear();
-      return { lost: hp - t.foe().combatant.hp, highest };
+      return { lost: hp - t.foe().combatant.hp, highest, held };
     };
     const light = await roll('sorcerer');
     const heavy = await roll('training-dummy'); // 140 kg
-    expect(heavy.lost).toBeGreaterThan(60);
-    expect(heavy.highest).toBe(0);
     expect(light.highest).toBeGreaterThan(0.1);
     expect(light.lost).toBeGreaterThan(60);
+    expect(heavy.held).toBe(false);
+    expect(heavy.lost).toBeGreaterThan(60);
+  }, 60_000);
+
+  it('Sky Reposition is out of reach for a moment only', async () => {
+    const t = await setup('training-dummy', 4);
+    t.still();
+    t.become('eagle');
+    t.cast('a3');
+    let safe = 0;
+    for (let i = 0; i < 180; i++) {
+      t.run(STEP);
+      if (t.me().combatant.invulnerable) safe += STEP;
+    }
+    expect(safe).toBeGreaterThan(0.1);
+    expect(safe).toBeLessThan(0.6);
+    expect(t.me().abilityLift).toBe(0);
+    t.scenes.clear();
   }, 60_000);
 
   it('Stolen Persona: an exact copy behind a shield at 90% damage, and himself again after 12 s with his health', async () => {
     const t = await setup('inferno', 8);
-    t.foe().brain = null;
+    t.still();
     const own = t.me().def.id;
     t.me().combatant.hp -= 200;
     t.me().caster!.fillMeter();
@@ -169,12 +369,16 @@ describe('Mimic', () => {
         t.run(STEP);
       }
     };
-    apply({ bs: ['predatorPounce', 2, 7, 0, 0] }, 1);
+    apply({ bs: ['pantherForm', 2, 1, 0, 0, 120, -1], fc: [0, 9, 0, 0, 0, 3, 0] }, 1);
     expect(t.scene.abilities!.world.beast.of(foe.name)?.d.beast).toBe('panther');
     expect(foe.buff?.beast).toBe('panther');
+    expect(foe.combatant.health).toBe(120);
+    expect(foe.combatant.healthMax).toBe(200);
+    expect(foe.caster!.cooldown('a2')).toBeGreaterThan(1.5);
     apply({}, 0.2);
     expect(t.scene.abilities!.world.beast.of(foe.name)).toBeNull();
     expect(foe.buff).toBeNull();
+    expect(foe.combatant.health).toBe(700);
     apply({ pe: [8, 100] }, 1);
     expect(foe.persona).not.toBeNull();
     expect(foe.def.id).toBe('mimic');

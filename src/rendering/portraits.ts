@@ -177,7 +177,7 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   psychic: { deep: '#07040f', mid: '#1f1040', glow: '#8a4fe0', spark: '#e4d2ff', frame: '#c7a1ff' },
   // Inkmaster, Magix and Bohemeth join the premium portraits (owner, 25/11/2026: the same size and framing as the fighters before them).
   ink: { deep: '#040405', mid: '#1c1c24', glow: '#6d6d78', spark: '#f2eee3', frame: '#cfcabb' },
-  mimic: { deep: '#0c0a08', mid: '#3a2f22', glow: '#c99a4a', spark: '#f2ead8', frame: '#b89a6a' },
+  mimic: { deep: '#0b0712', mid: '#2f2140', glow: '#c99a4a', spark: '#f2ead8', frame: '#b89a6a' },
   sorcerer: { deep: '#05061a', mid: '#1c1f56', glow: '#2ee6d6', spark: '#ffdc7a', frame: '#e0b552' },
   magix: { deep: '#07040f', mid: '#2a1450', glow: '#b3263a', spark: '#ffe08a', frame: '#d9a6ff' },
   bohemeth: { deep: '#0a0402', mid: '#3a1a10', glow: '#e8540f', spark: '#ffc890', frame: '#c8855a' },

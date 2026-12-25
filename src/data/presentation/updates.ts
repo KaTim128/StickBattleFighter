@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-mimic-forms',
+    date: '25/12/2026',
+    title: 'Mimic: five full animal forms',
+    items: [
+      'As the old man Mimic is slow and weak, and his buttons turn him into an animal.',
+      'Each animal has its own health, speed, attacks and three abilities. When it falls or its time ends, the old man is back with the health he had.',
+      'Ability cooldowns are shared between the animals, so changing shape does not refill them.',
+    ],
+  },
+  {
     id: '2026-12-25-sorcerer-floor-fix',
     date: '25/12/2026',
     title: 'Getting back up from the Sorcerer',

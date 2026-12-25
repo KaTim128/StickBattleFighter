@@ -9,7 +9,19 @@ const PLAYABLE = Object.values(BUILT_IN_LIBRARY.characters)
   .map((c) => c.id);
 
 describe('fighter balance (owner, 12/11/2026: no fighter objectively stronger on combined stats)', () => {
-  const ratings = PLAYABLE.map((id) => ({ id, r: fighterRatings(loadCharacter(id).def) }));
+  const everyone = PLAYABLE.map((id) => ({ id, r: fighterRatings(loadCharacter(id).def) }));
+  // Owner, 25/12/2026: Mimic as himself is a frail old man, weak on purpose; his animals carry the fight. His own stats are held to that instead.
+  const ratings = everyone.filter((f) => f.id !== 'mimic');
+
+  it('Mimic as the old man is weak on purpose: none is slower, and below the mean overall', () => {
+    const old = everyone.find((f) => f.id === 'mimic')!;
+    const mean = ratings.reduce((s, f) => s + ratingTotal(f.r), 0) / ratings.length;
+    expect(ratingTotal(old.r)).toBeLessThan(mean * 0.85);
+    for (const f of ratings)
+      expect(loadCharacter(f.id).def.movement.maxSpeedMps).toBeGreaterThanOrEqual(
+        loadCharacter('mimic').def.movement.maxSpeedMps,
+      );
+  });
 
   it('has at least the three roster fighters, each rated 0–100 on all six stats', () => {
     expect(PLAYABLE).toEqual(expect.arrayContaining(['inferno', 'rampage', 'necro']));

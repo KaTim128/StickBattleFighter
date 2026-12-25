@@ -11,6 +11,7 @@ import {
   type TossDelivery,
 } from '../../abilities/ability-def';
 import type { Parry, PrisonTrack } from '../../abilities/ability-world';
+import type { Beast } from '../../abilities/beast-world';
 import { berserkOf } from '../../abilities/berserk';
 import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abilities/illusion';
 import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
@@ -117,7 +118,7 @@ import type { CombatEvent } from '../../combat/events';
 import { toBoxFrame } from '../../core/oriented-rect';
 import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
 import { SHARD_BLADE_MOVESET } from '../../data/abilities/shard-blade';
-import { brainDesignFor } from '../../data/ai/brains';
+import { asForm, brainDesignFor } from '../../data/ai/brains';
 import { type Difficulty, difficultyFor } from '../../data/ai/difficulty';
 import { type ArenaLayout, SQUAD_SPREAD_M } from '../../data/arenas/arena-layout';
 import { formationStarts } from '../../data/arenas/formation';
@@ -189,7 +190,7 @@ import { FighterEntity } from './fighter-entity';
 import { IllusionImages } from './illusion-images';
 import { INVISIBLE_TELL_M } from './invisible';
 import { riftBody, riftCasterPose } from './rift-view';
-import { exploitFactor, SceneAbilities } from './scene-abilities';
+import { exploitFactor, massOf, SceneAbilities } from './scene-abilities';
 import { type ClashBanner, type ClashHudState, SceneClash } from './scene-clash';
 import { SceneClimbing } from './scene-climbing';
 import { type HordeHudState, SceneHorde, SECOND_WIND, tuneZombie, ZOMBIE_CHARACTER } from './scene-horde';
@@ -1230,10 +1231,12 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** What a snapshot says of Mimic's shape: the animal he is, or how much of a stolen persona is left. */
-  private formSnap(f: FighterEntity): Partial<Pick<FighterSnap, 'bs' | 'pe'>> {
-    const bs = this.abilities?.world.beast.snap(f.name);
+  private formSnap(f: FighterEntity): Partial<Pick<FighterSnap, 'bs' | 'pe' | 'fc'>> {
+    const bs = this.abilities?.world.beast.snap(f.name, this.abilities);
+    const fc = f.caster?.formCooldowns;
     return {
       ...(bs ? { bs } : {}),
+      ...(fc?.some((s) => s > 0) ? { fc } : {}),
       ...(f.persona
         ? { pe: [Math.round(f.persona.leftS * 100) / 100, Math.round(f.combatant.barrierHp)] as const }
         : {}),
@@ -1259,9 +1262,13 @@ export class FightArenaScene implements ArenaScene {
     const mine = beast.of(f.name);
     if (snap.bs) {
       const id = snap.bs[0];
-      const def = Object.values(f.caster?.kit ?? {}).find((d): d is AbilityDef => (d as AbilityDef)?.id === id);
-      if (def) beast.adopt(f.name, def, snap.bs, abilities);
-    } else if (mine && mine.ageS > FORM_TRUST_S) beast.end(f.name, abilities);
+      const kit = f.caster?.kit;
+      const def = Object.values(kit ?? {}).find((d): d is AbilityDef => (d as AbilityDef)?.id === id);
+      const moves = def?.delivery.type === 'shift' ? kit?.forms?.[def.delivery.beast] : undefined;
+      if (def && moves) beast.adopt(f.name, def, [moves.a1, moves.a2, moves.a3], snap.bs, abilities);
+    } else if (mine && mine.sinceS > FORM_TRUST_S) beast.end(f.name, abilities);
+    // No form cooldowns sent means none is running there.
+    if (f.caster?.kit.forms && (!mine || mine.sinceS > FORM_TRUST_S)) f.caster.syncFormCooldowns(snap.fc ?? []);
   }
 
   /** Online server: the furniture as last sent, by index, and as it started (the arena is identical on every phone, so only changes are sent). */
@@ -1793,7 +1800,7 @@ export class FightArenaScene implements ArenaScene {
     return [this.playerFighter, this.dummyFighter, ...this.squad].map((f) => ({
       id: f.def.id,
       team: f.team,
-      hp: f.combatant.hp / Math.max(1, f.combatant.stats.maxHp),
+      hp: f.combatant.health / Math.max(1, f.combatant.healthMax),
       ko: f.combatant.isKo,
       own: f === this.playerFighter,
     }));
@@ -1812,8 +1819,8 @@ export class FightArenaScene implements ArenaScene {
       }
       return {
         name: f.def.displayName,
-        hp: c.hp,
-        maxHp: c.stats.maxHp,
+        hp: c.health,
+        maxHp: c.healthMax,
         stamina: c.stamina,
         maxStamina: c.stats.maxStamina,
         status,
@@ -2767,7 +2774,7 @@ export class FightArenaScene implements ArenaScene {
         id: o.name,
         isSummon: o.summon !== undefined && o.summon !== null,
         distM: Math.hypot(o.x - f.x, o.y - f.y),
-        hpFrac: o.combatant.hp / o.combatant.stats.maxHp,
+        hpFrac: o.combatant.health / o.combatant.healthMax,
       })),
       { reachM: this.aiMeleeReachM(f), currentId: f.aiTargetId, heldS: f.aiTargetS },
     );
@@ -3171,7 +3178,7 @@ export class FightArenaScene implements ArenaScene {
         const mass = prop.kind.massKg;
         const dir = { x: v.x / speed, y: v.y / speed };
         const fire = flight.fire;
-        const knocksDown = throwKnocksDown(prop.placement.kind, mass, target.def.body.massKg, THROWING.heavyFromKg);
+        const knocksDown = throwKnocksDown(prop.placement.kind, mass, massOf(target), THROWING.heavyFromKg);
         this.applyStrike(thrower, target, {
           damage: throwDamage(
             { kind: prop.placement.kind, massKg: mass, w: prop.kind.w, d: prop.kind.d, h: prop.kind.h },
@@ -3939,7 +3946,9 @@ export class FightArenaScene implements ArenaScene {
     }
     const p = this.aiPickTarget(f, target, stepS);
     const c = f.combatant;
-    const design = brainDesignFor(f.def.ai.designId ?? f.def.ai.id, f.def.abilities, f.def.ai.brain);
+    const own = brainDesignFor(f.def.ai.designId ?? f.def.ai.id, f.def.abilities, f.def.ai.brain);
+    const design = f.buff?.beast ? asForm(own, f.buff.beast) : own;
+    const form = this.abilities?.world.beast.of(f.name);
     if (!f.brain) f.brain = design.controller === 'portal' ? new PortalBrain() : new FighterBrain();
     const brain = f.brain;
     // Keep the walking map fresh (furniture moves and breaks), and the route to the target.
@@ -3980,7 +3989,10 @@ export class FightArenaScene implements ArenaScene {
     const abilities = caster
       ? AI_SLOTS.map((slot) => ({
           slot,
-          ready: caster.check(slot, ctx) === null && (slot === 'ult' || c.stamina >= caster.def(slot).staminaCost),
+          ready:
+            caster.check(slot, ctx) === null &&
+            (slot === 'ult' || c.stamina >= caster.def(slot).staminaCost) &&
+            (!form || worthInForm(form, caster.def(slot), c.health / c.healthMax, this.difficulty.timingSkill)),
           delivery: caster.def(slot).delivery.type,
           channel: isChannelled(caster.def(slot)),
           timing: timingOf(caster.def(slot), isChannelled(caster.def(slot))),
@@ -3996,7 +4008,7 @@ export class FightArenaScene implements ArenaScene {
     const pv = decoy ? { x: decoy.vx, y: decoy.vy } : (p.body?.linvel() ?? still);
     // A watched battle (both sides AI) plays sharp and stays close (owner, 13/11/2026).
     const diff = this.match?.spectate
-      ? showmanship(this.difficulty, c.hp / c.stats.maxHp, p.combatant.hp / p.combatant.stats.maxHp)
+      ? showmanship(this.difficulty, c.health / c.healthMax, p.combatant.health / p.combatant.healthMax)
       : this.difficulty;
     this.stepAiBeam(f, stepS, diff);
     // Auto Repair: its foe's generator is a target in its own right when cutting it is an advantage (see shouldTargetGenerator).
@@ -4014,8 +4026,8 @@ export class FightArenaScene implements ArenaScene {
         engineX: engine.x,
         engineY: engine.y,
         engineFrac: engine.hp / engineDef.engineHp,
-        foeHpFrac: p.combatant.hp / p.combatant.stats.maxHp,
-        selfHpFrac: c.hp / c.stats.maxHp,
+        foeHpFrac: p.combatant.health / p.combatant.healthMax,
+        selfHpFrac: c.health / c.healthMax,
         smartness: diff.punishSkill,
         alreadyTargeting: this.aiOnGenerator.has(f.name),
       });
@@ -4055,8 +4067,8 @@ export class FightArenaScene implements ArenaScene {
         airborne: f.airborne,
         canAct: c.canAct && f.landHoldS === 0,
         busy: f.combo.attack !== null || (caster?.cast ?? null) !== null,
-        hpFrac: c.hp / c.stats.maxHp,
-        maxHp: c.stats.maxHp,
+        hpFrac: c.health / c.healthMax,
+        maxHp: c.healthMax,
         mark: this.abilities?.world.markOf(f.name)?.phase ?? null,
         sovereign:
           f.buff?.sovereign && (f.heldWeapon === 'blades' || f.heldWeapon === 'longsword') && c.crystalArmourHp > 0
@@ -4090,7 +4102,7 @@ export class FightArenaScene implements ArenaScene {
               vx: pv.x,
               vy: pv.y,
               floorM: p.hop.floorM ?? 0,
-              hpFrac: p.combatant.hp / p.combatant.stats.maxHp,
+              hpFrac: p.combatant.health / p.combatant.healthMax,
               down: pc === 'knockdown' || pc === 'gettingUp',
               // Openings: stunned, blinded, or stuck in a landing squat.
               helpless: pc === 'stunned' || p.combatant.blinded || p.landHoldS > 0,
@@ -4098,7 +4110,7 @@ export class FightArenaScene implements ArenaScene {
               cursed: p.combatant.decayLeftS > 0,
               locked: (p.caster?.sealedLeftS ?? 0) > 0,
               taxed: (p.caster?.cooldownTax ?? 1) > 1,
-              maxHp: p.combatant.stats.maxHp,
+              maxHp: p.combatant.healthMax,
               airborne: p.airborne,
               dodging: p.combatant.state === 'dodging',
               // In the recovery of a blow it has thrown (A3): past the active frames of its attack.
@@ -5016,7 +5028,7 @@ export class FightArenaScene implements ArenaScene {
     }
     // A charged Death Mark triples the attacker's next landed blow (owner, 20/11/2026).
     const markFactor = this.abilities?.world.markFactor(attacker.name) ?? 1;
-    const hpBefore = target.combatant.hp;
+    const lostBefore = target.combatant.healthLost;
     const wasDown = target.combatant.state === 'knockdown';
     const alreadyDown = target.combatant.state === 'knockdown' || target.combatant.state === 'gettingUp'; // before this blow can knock him down
     const result = target.combatant.receive(
@@ -5042,25 +5054,20 @@ export class FightArenaScene implements ArenaScene {
       attacker.def.stats.critChance,
       attacker.def.stats.critMultiplier,
     );
+    /** What this blow really took off him. */
+    const lost = target.combatant.healthLost - lostBefore;
     // Who gets the credit if this is what finally floors the target (a minion's blow counts for whoever raised it): that fighter's finisher plays.
-    if (target.combatant.hp < hpBefore && attacker !== target) target.lastDamager = attacker.summon?.owner ?? attacker;
+    if (lost > 0 && attacker !== target) target.lastDamager = attacker.summon?.owner ?? attacker;
     // Harmonic Shield: part of what the barrier soaked is thrown back at the attacker (damage only, no flinch).
     const reflected = target.combatant.takeBarrierReflect();
     if (reflected > 0 && !attacker.combatant.isKo) attacker.combatant.takeUnguardedDamage(reflected);
     // Rewind Time counts the hit points an enemy blow really removed from its caster (never the damage attempted, never his own).
-    if (attacker !== target)
-      this.abilities?.world.recordReceived(target.name, Math.max(0, hpBefore - target.combatant.hp));
+    if (attacker !== target) this.abilities?.world.recordReceived(target.name, lost);
     // Hit Me If You Dare: count each blow that really hurt him (dodged and absorbed damage never counts).
-    if (target.buff?.retaliation && attacker !== target && target.combatant.hp < hpBefore) target.retaliationHits++;
+    if (target.buff?.retaliation && attacker !== target && lost > 0) target.retaliationHits++;
     // Vomit Spill: a blow that really hurt him makes him spit acid back at whoever struck it (a minion's blow too).
     const spit = target.buff?.spitBack;
-    if (
-      spit &&
-      attacker !== target &&
-      !target.combatant.isKo &&
-      target.combatant.hp < hpBefore &&
-      target.spitGapS <= 0
-    ) {
+    if (spit && attacker !== target && !target.combatant.isKo && lost > 0 && target.spitGapS <= 0) {
       target.faceToward(attacker.x - target.x, attacker.y - target.y);
       target.spitGapS = spit.gapS;
       target.spitPoseS = spit.spitS;
@@ -5070,15 +5077,13 @@ export class FightArenaScene implements ArenaScene {
     if (result.outcome === 'ignored') return false;
     // Mechanical Upgrade: his shoulder launchers took a share of that blow (they wear down; he is given the share back).
     if (!target.combatant.isKo && this.abilities) {
-      const shared = this.abilities.world.launcherShare(target.name, hpBefore - target.combatant.hp);
+      const shared = this.abilities.world.launcherShare(target.name, lost);
       if (shared > 0) target.combatant.heal(shared);
     }
-    this.tallyHit(attacker, target, hpBefore, wasDown, result.outcome);
+    this.tallyHit(attacker, target, lost, wasDown, result.outcome);
     // Soul Tether: damage a bound fighter deals to its binder is dealt back to it, one way (the return is unguarded, so it never loops).
-    if (attacker.tether?.by === target && attacker.tether.leftS > 0 && !attacker.combatant.isKo) {
-      const lost = hpBefore - target.combatant.hp;
-      if (lost > 0) attacker.combatant.takeUnguardedDamage(lost);
-    }
+    if (attacker.tether?.by === target && attacker.tether.leftS > 0 && !attacker.combatant.isKo && lost > 0)
+      attacker.combatant.takeUnguardedDamage(lost);
     // Magix's rabbit going off is not a knock-out: no "KO!" pops up over it.
     if (!(result.outcome === 'ko' && target.summon?.rabbit))
       this.events.push({
@@ -5179,6 +5184,7 @@ export class FightArenaScene implements ArenaScene {
             result.knockbackScale *
             (bossPush ?? 1) *
             (1 - (target.buff?.unshakable?.knockbackResist ?? 0)) *
+            (target.buff?.knockbackTaken ?? 1) *
             (alreadyDown ? KNOCKBACK.downedScale : 1),
         )
       : 0;
@@ -5230,7 +5236,7 @@ export class FightArenaScene implements ArenaScene {
   private tallyHit(
     attacker: FighterEntity,
     target: FighterEntity,
-    hpBefore: number,
+    lost: number,
     wasDown: boolean,
     outcome: HitOutcome,
   ): void {
@@ -5238,7 +5244,7 @@ export class FightArenaScene implements ArenaScene {
     const side = attacker === this.playerFighter ? 'player' : attacker === this.dummyFighter ? 'opponent' : null;
     if (!side) return;
     const t = this.tally[side];
-    t.damage += Math.max(0, hpBefore - target.combatant.hp);
+    t.damage += lost;
     t.hits++;
     t.firstHitS ??= this.combatS;
     if (!wasDown && target.combatant.state === 'knockdown') t.knockdowns++;
@@ -7985,6 +7991,7 @@ export class FightArenaScene implements ArenaScene {
         ? null
         : (f.notice?.text ??
             f.buff?.label ??
+            formTag(this.abilities?.world.beast.of(f.name)) ??
             (c.paralysedLeftS > 0
               ? `PARALYSED ${c.paralysedLeftS.toFixed(1)}s`
               : (f.caster?.sealedLeftS ?? 0) > 0
@@ -8000,7 +8007,7 @@ export class FightArenaScene implements ArenaScene {
     f.bars?.draw(
       at.x,
       at.y - heightM - headTop(f) * Math.cos(f.tilt),
-      c.hp / c.stats.maxHp,
+      c.health / c.healthMax,
       c.stamina / c.stats.maxStamina,
       // 2 vs 2 keeps health in the top HUD only: no small bars over the fighters' heads.
       !c.isKo &&
@@ -8407,7 +8414,28 @@ function strikeOf(def: AbilityDef): { damage: number; reachM: number; windupS: n
   if (def.delivery.type === 'teleport')
     return { damage: 0, reachM: def.delivery.maxRangeM, windupS: def.castS, setup: true };
   if (def.payload.damage <= 0 || def.aimRangeM <= 0) return undefined;
-  return { damage: def.payload.damage, reachM: def.aimRangeM, windupS: def.castS };
+  const own = def.delivery.type === 'beastMove' ? def.delivery.windupS : 0;
+  return { damage: def.payload.damage, reachM: def.aimRangeM, windupS: def.castS + own };
+}
+
+/** Over Mimic's head: the animal he is and how long it lasts. */
+function formTag(form: Beast | null | undefined): string | null {
+  if (!form || form.phase === 'morph' || form.phase === 'revert') return null;
+  return `${form.d.beast.toUpperCase()} ${Math.max(0, form.d.durationS - form.ageS).toFixed(1)}s`;
+}
+
+/** Changing back early is worth it only when the animal is nearly beaten and nearly out of time: it saves the longer wait of a beaten form. */
+const LEAVE_BELOW_HP = 0.15;
+const LEAVE_WITHIN_S = 3;
+
+/** Whether a computer player in an animal's shape should use this now: a skilled one starts nothing the form will not last long enough to land. */
+function worthInForm(form: Beast, def: AbilityDef, hpFrac: number, skill: number): boolean {
+  const leftS = form.d.durationS - form.ageS;
+  const d = def.delivery;
+  if (d.type === 'unshift') return skill >= 0.6 && hpFrac < LEAVE_BELOW_HP && leftS < LEAVE_WITHIN_S;
+  if (d.type !== 'beastMove' || skill < 0.5) return true;
+  const rushS = d.travel ? d.travel.rangeM / d.travel.speedMps : 0;
+  return leftS > d.windupS + (d.hop?.s ?? 0) + rushS + d.strikeS + (d.grip?.holdS ?? 0);
 }
 
 /** The hardest single blow of a fighter's hand-to-hand moves, light and heavy. */

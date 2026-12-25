@@ -38,6 +38,8 @@ export interface FighterSnap {
   readonly da?: number;
   /** Mimic's animal form; absent when he is not in one (or reshaping back). */
   readonly bs?: BeastSnap;
+  /** Mimic's form cooldowns (`AbilityCaster.formCooldowns`); absent when none is running. */
+  readonly fc?: readonly number[];
   /** Stolen Persona: [seconds of the copy left, shield health left]; absent when he is himself. */
   readonly pe?: readonly [number, number];
   /** Combat state name (idle, guarding, stunned, knockdown...), for drawing the right pose. */

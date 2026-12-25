@@ -772,12 +772,13 @@ function elderIdle(timeS: number, bones: BoneLengths): Pose {
   const breath = Math.sin(timeS * TAU * 0.22);
   const tremble = Math.sin(timeS * TAU * 1.7) * Math.sin(timeS * TAU * 0.13);
   return {
-    lean: deg(-6 + breath * 1.2),
-    head: deg(8 + breath),
-    armFront: { root: deg(36 + tremble), bend: deg(34) },
-    armBack: { root: deg(-20 + breath * 2), bend: deg(30) },
-    legFront: legIk(0.17, 0.79 - breath * 0.006, bones.thigh, bones.shin),
-    legBack: legIk(-0.12, 0.79 - breath * 0.006, bones.thigh, bones.shin),
+    lean: deg(-11 + breath * 1.2),
+    head: deg(11 + breath),
+    // Both hands, one over the other, on the head of the staff planted before him.
+    armFront: armIk(0.33 + tremble * 0.004, 0.4 + breath * 0.006, bones.upperArm, bones.foreArm),
+    armBack: armIk(0.36 + tremble * 0.004, 0.37 + breath * 0.006, bones.upperArm, bones.foreArm),
+    legFront: legIk(0.2, 0.78 - breath * 0.006, bones.thigh, bones.shin),
+    legBack: legIk(-0.17, 0.78 - breath * 0.006, bones.thigh, bones.shin),
   };
 }
 

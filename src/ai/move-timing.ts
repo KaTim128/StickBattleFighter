@@ -34,6 +34,8 @@ const SETUPS: ReadonlySet<Delivery['type']> = new Set([
   'illusion',
   'persona',
   'parry',
+  'shift',
+  'unshift',
 ]);
 const ANSWERS: ReadonlySet<Delivery['type']> = new Set([
   'parry',
@@ -53,6 +55,17 @@ const CHANNEL_WORTH_S = 0.8;
 
 export function timingOf(def: AbilityDef, channelled: boolean): MoveTiming {
   const d = def.delivery;
+  // Changing shape: only a blow that floors him breaks it, and staying a frail old man is the greater danger.
+  if (d.type === 'shift')
+    return { exposedS: def.castS + d.morphS, breakable: false, needsTarget: false, answersThreat: false };
+  if (d.type === 'beastMove')
+    return {
+      exposedS: def.castS + d.windupS,
+      breakable: def.momentum !== true,
+      needsTarget: true,
+      // A hop out of reach is the answer to a blow, not something a blow spoils.
+      answersThreat: d.hop !== undefined,
+    };
   return {
     exposedS: def.castS + (channelled ? CHANNEL_WORTH_S : 0),
     breakable: def.interruptible || channelled,

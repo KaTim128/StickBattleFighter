@@ -28,9 +28,12 @@ describe('online: Mimic', () => {
   it('sends the animal he is, and drops it once he is himself again', async () => {
     const t = await fight();
     t.press('a2');
-    t.run(1);
-    expect(t.snap().bs?.[0]).toBe('predatorPounce');
-    t.run(6);
+    t.run(1.2);
+    expect(t.snap().bs?.[0]).toBe('pantherForm');
+    expect(t.snap().bs?.[5]).toBe(200);
+    expect(t.snap().hp).toBe(700);
+    expect(t.snap().fc?.length).toBe(7);
+    t.run(16);
     expect(t.snap().bs).toBeUndefined();
     t.sim.dispose();
   }, 60_000);

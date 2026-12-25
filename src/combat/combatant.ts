@@ -197,13 +197,49 @@ export class Combatant {
    */
   serverHealth = false;
 
+  /**
+   * A second body with a health of its own (Mimic's animals). While it is on, everything that hurts is taken by it and his own health stays as it is; a blow
+   * that empties it ends it there, and what that blow had left over is lost.
+   */
+  private body: { hp: number; readonly max: number } | null = null;
+
+  wearBody(hp: number, max = hp): void {
+    if (!this.isKo) this.body = { hp, max };
+  }
+
+  shedBody(): void {
+    this.body = null;
+  }
+
+  get inBody(): boolean {
+    return this.body !== null;
+  }
+
+  /** The health of whatever body he is in now, and its full measure: what the bars show and an opponent sees. `hp` is always his own. */
+  get health(): number {
+    return this.body?.hp ?? this.hp;
+  }
+
+  get healthMax(): number {
+    return this.body?.max ?? this.stats.maxHp;
+  }
+
+  /** All the health ever taken off this fighter, whichever body he was in: the difference across a blow is what it really cost. */
+  healthLost = 0;
+
   /** Lose health (a hit, chip, burn), unless the server owns it. */
   private loseHp(amount: number, floor = 0): void {
     if (this.serverHealth) return;
-    this.hp = Math.max(floor, this.hp - amount);
+    const was = this.health;
+    const now = Math.max(floor, was - amount);
+    this.healthLost += Math.max(0, was - now);
+    if (!this.body) this.hp = now;
+    else if (now > 0) this.body.hp = now;
+    else this.body = null;
   }
 
   private enterKo(): void {
+    this.body = null;
     if (this.knockdownS === 0) this.downS = 0;
     this.koAgeS = 0;
     this.stunS = 0;
@@ -624,6 +660,7 @@ export class Combatant {
   expire(): void {
     if (this.hp === 0) return;
     this.expiredFlag = true;
+    this.body = null;
     this.hp = 0;
     this.guardUp = false;
     this.downS = 0;
@@ -1063,7 +1100,7 @@ export class Combatant {
   /** Damage over time from a burn; a KO by it clears the effects and remembers a burn did it. */
   private takeDot(id: string, amount: number): number {
     if (this.isKo || this.sheltered) return 0;
-    const damage = Math.min(this.hp, amount * this.status.damageTakenFactor);
+    const damage = Math.min(this.health, amount * this.status.damageTakenFactor);
     this.loseHp(damage);
     if (this.hp <= 0) {
       this.hp = 0;
@@ -1111,6 +1148,7 @@ export class Combatant {
     this.status.clearAll();
     this.slowQueued = null;
     this.decayEnded = false;
+    this.body = null;
     this.hp = this.stats.maxHp;
     this.stamina = this.stats.maxStamina;
     this.guardUp = false;

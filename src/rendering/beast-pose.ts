@@ -1,5 +1,6 @@
 import type { BeastKind } from '../abilities/ability-def';
 import { BEAST_BODIES, type BoneName } from '../data/presentation/beast-bodies';
+import { actMove, type MoveAct } from './beast-moves';
 
 /**
  * How Mimic's animals move (owner, 24/12/2026: each stalks, gallops, attacks, recovers, flinches and falls after its own nature). A pose is how far each bone is
@@ -11,21 +12,18 @@ export type BeastAnim =
   | 'idle'
   | 'walk'
   | 'run'
-  | 'crouch'
   | 'leap'
   | 'land'
-  | 'smash'
-  | 'bite'
-  | 'roll'
-  | 'dive'
-  | 'rear'
   | 'swipe'
-  | 'strike';
+  | 'strike'
+  /** An ability of its own: `move` says which and how far through. */
+  | 'move';
 
 export interface BeastAct {
   readonly anim: BeastAnim;
   /** How far through the action (0 to 1). */
   readonly k: number;
+  readonly move?: MoveAct;
   /** Stride phase (radians) and clock (seconds). */
   readonly stride: number;
   readonly t: number;
@@ -160,13 +158,8 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
         head: -heave * (run ? 0.09 : 0.05) + (kind === 'bear' ? 0.05 : 0),
       });
     }
-  } else if (anim === 'crouch') {
-    const c = ease(clamp(k * 1.4));
-    body.squash = 0.2 * c;
-    body.forward = -0.12 * c;
-    add(b, legs(-0.12 * c, 0.3 * c, -0.3 * c, 0.5 * c));
-    add(b, { chest: 0.08 * c, head: -0.1 * c, tail1: 0.1 * c });
-    if (kind === 'crocodile') gape = 0.25 + c * 0.9;
+  } else if (a.move) {
+    gape = Math.max(gape, actMove({ body, b, sway, stride, t }, a.move));
   } else if (anim === 'leap') {
     body.pitch = -0.28 + k * 0.5;
     body.stretch = 0.1 * Math.sin(k * Math.PI);
@@ -186,10 +179,10 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
     body.squash = 0.2 * c;
     add(b, legs(-0.22 * c, 0.4 * c, -0.2 * c, 0.35 * c));
     add(b, { head: 0.14 * c, chest: 0.06 * c });
-  } else if (anim === 'smash' || (anim === 'strike' && (kind === 'gorilla' || kind === 'bear')) || anim === 'rear') {
+  } else if (anim === 'strike' && (kind === 'gorilla' || kind === 'bear')) {
     // Up on the hind legs with both arms over the head, then the whole weight brought down.
-    const up = anim === 'rear' ? ease(clamp(k * 1.3)) : hammer(k, 0.5);
-    const hit = anim === 'rear' ? 0 : Math.sin(clamp((k - 0.56) / 0.4) * Math.PI);
+    const up = hammer(k, 0.5);
+    const hit = Math.sin(clamp((k - 0.56) / 0.4) * Math.PI);
     body.rear = -(kind === 'bear' ? 0.72 : 0.6) * up;
     body.squash = 0.16 * hit;
     body.forward = 0.1 * hit;
@@ -239,23 +232,6 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
       body.rear = both ? -0.34 * Math.max(back * 0.6, blow) : -0.12 * blow;
       gape = Math.max(gape, blow);
     }
-  } else if (anim === 'bite') {
-    // Forepaws pinning, the head worrying at the hold.
-    const tear = Math.sin(t * 20);
-    body.squash = 0.12;
-    body.forward = 0.08;
-    add(b, legs(-0.3, 0.15, -0.1, 0.2));
-    add(b, { chest: 0.12, head: 0.3 + tear * 0.09 });
-    gape = 0.35 + 0.3 * Math.sin(t * 13);
-  } else if (anim === 'roll') {
-    // The death roll: the whole length spun over and over, legs tucked and tail thrashing.
-    body.roll = (t * Math.PI * 3) % (Math.PI * 2);
-    body.up = 0.06 + 0.05 * Math.sin(t * 19);
-    add(b, legs(0.9, 0.3, 0.9, 0.3));
-    add(sway, { tail1: Math.sin(t * 14) * 0.3, tail2: Math.sin(t * 14 - 0.9) * 0.45, head: Math.sin(t * 17) * 0.12 });
-    gape = 0.1;
-  } else if (anim === 'dive') {
-    body.pitch = 0.3;
   }
 
   if (kind === 'panther' || kind === 'crocodile') {
@@ -264,11 +240,13 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
     const beat = anim === 'walk' || anim === 'run' ? stride : t * (cat ? 1.7 : 1.1);
     const far = cat ? 0.2 : anim === 'walk' || anim === 'run' ? 0.2 : 0.09;
     if (cat) add(b, { tail2: Math.sin(beat * 0.7) * 0.12, tail3: Math.sin(beat * 0.7 - 0.9) * 0.2 });
-    add(sway, {
-      tail1: Math.sin(beat) * far,
-      tail2: Math.sin(beat - 0.8) * far * 1.3,
-      tail3: Math.sin(beat - 1.6) * far * 1.8,
-    });
+    // An ability that uses the tail has it to itself.
+    if (sway.tail1 === undefined || !a.move)
+      add(sway, {
+        tail1: Math.sin(beat) * far,
+        tail2: Math.sin(beat - 0.8) * far * 1.3,
+        tail3: Math.sin(beat - 1.6) * far * 1.8,
+      });
   }
   // A jolt rocks it back with the head thrown up; a knockdown drops it onto its side, legs out and head down.
   add(b, { head: -0.32 * a.hurt, chest: -0.08 * a.hurt });
@@ -291,9 +269,9 @@ function eagle(a: BeastAct): BeastPose {
   const { anim, k, t } = a;
   const body: Carriage = { rear: 0, pitch: 0, roll: 0, turn: 0, forward: 0, up: 0, squash: 0, stretch: 0 };
   const e = strikeCurve(k);
-  const blow = Math.max(0, e);
+  const blow = anim === 'swipe' || anim === 'strike' ? Math.max(0, e) : 0;
   /** Wingbeats a second, how deep, and how far the wings are swept back. */
-  let [rate, depth, swept] = [1.5, 0.34, 0];
+  let [rate, depth] = [1.5, 0.34];
   let legsOut = -0.15;
   if (anim === 'walk') [rate, depth] = [2.4, 0.46];
   else if (anim === 'run') {
@@ -302,16 +280,6 @@ function eagle(a: BeastAct): BeastPose {
     [rate, depth] = beating ? [2, 0.4] : [0.6, 0.06];
     body.pitch = 0.1;
     legsOut = 0.7;
-  } else if (anim === 'crouch') {
-    // Climbing: deep beats, nose up.
-    [rate, depth] = [3.4, 0.6];
-    body.pitch = -0.3 * ease(clamp(k * 1.5));
-    body.up = 0.35 * k;
-    legsOut = 0.6;
-  } else if (anim === 'dive') {
-    [rate, depth, swept] = [0, 0, 1];
-    body.pitch = 0.62;
-    legsOut = -0.35;
   } else if (anim === 'land') {
     // Braking: wings thrown forward and beating hard.
     const c = 1 - clamp(k);
@@ -323,12 +291,11 @@ function eagle(a: BeastAct): BeastPose {
   const beat = Math.sin(phase) * depth;
   const trail = Math.sin(phase - 0.9) * depth;
   body.up += -Math.cos(phase) * depth * 0.12;
-  // Folded back along the body in a stoop.
-  const sway: Angles = { nw1: swept * 0.75, fw1: swept * 0.75, nw2: swept * 0.65, fw2: swept * 0.65 };
+  const sway: Angles = {};
   const bones: Angles = {
-    nw1: 0.22 + beat * 1.3 - swept * 0.1,
+    nw1: 0.22 + beat * 1.3,
     nw2: 0.06 + trail * 1.1,
-    fw1: 0.22 + beat * 1.3 - swept * 0.1,
+    fw1: 0.22 + beat * 1.3,
     fw2: 0.06 + trail * 1.1,
     tail1: Math.sin(t * 2.1) * 0.05 + body.pitch * 0.3,
     head: -body.pitch * 0.55,
@@ -342,7 +309,12 @@ function eagle(a: BeastAct): BeastPose {
     add(bones, { nf1: -0.45 * blow, nf2: -0.3 * blow, head: 0.25 * blow });
     if (anim === 'strike') add(bones, { nw1: 0.6 * blow, nw2: 0.35 * blow, fw1: 0.6 * blow, fw2: 0.35 * blow });
   }
-  bones.jaw = BEAST_BODIES.eagle.gape * Math.max(blow, a.hurt, anim === 'dive' ? 0.6 : 0);
+  let gape = Math.max(blow, a.hurt);
+  if (a.move) {
+    for (const name of Object.keys(body) as (keyof Carriage)[]) body[name] = 0;
+    gape = Math.max(a.hurt, actMove({ body, b: bones, sway, stride: a.stride, t }, a.move));
+  }
+  bones.jaw = BEAST_BODIES.eagle.gape * gape;
   add(bones, { head: -0.3 * a.hurt, nw1: 0.4 * a.hurt, fw1: 0.4 * a.hurt });
   body.pitch -= 0.25 * a.hurt;
   if (a.down > 0) {
@@ -354,8 +326,9 @@ function eagle(a: BeastAct): BeastPose {
     body.squash = 0.35 * d;
     body.pitch = body.pitch * (1 - d) + 0.12 * d;
   }
-  bones.ff1 = bones.nf1!;
-  bones.ff2 = bones.nf2!;
+  // Its feet go together unless it is striking with one at a time.
+  bones.ff1 ??= bones.nf1!;
+  bones.ff2 ??= bones.nf2!;
   return { bones, sway, body };
 }
 

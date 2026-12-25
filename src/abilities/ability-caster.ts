@@ -1,4 +1,4 @@
-import { ABILITY_SLOTS, type AbilityDef, type AbilityKit, type AbilitySlot } from './ability-def';
+import { ABILITY_SLOTS, type AbilityDef, type AbilityKit, type AbilitySlot, type BeastKind } from './ability-def';
 import { chargedDef } from './hold-charge';
 
 /**
@@ -86,13 +86,33 @@ export interface AbilityHudState {
   readonly meleeDisabled?: boolean;
 }
 
+/** The buttons a form's abilities sit on, and the old man's four that take a form. */
+const FORM_SLOTS = ['a1', 'a2', 'a3'] as const;
+const SHAPE_SLOTS = ['a1', 'a2', 'a3', 'a4'] as const;
+
+/** Every form cooldown as the online snapshot carries it: his four transformations, then the three ability timers all animals share. */
+export type FormCooldowns = readonly number[];
+
+/** Seconds left on each button, and the cooldowns still waiting for their ability to end. */
+interface Waits {
+  readonly cooldowns: Map<AbilitySlot, number>;
+  readonly pending: Map<AbilitySlot, number>;
+}
+const noWaits = (): Waits => ({ cooldowns: new Map(), pending: new Map() });
+
 export class AbilityCaster {
-  private readonly cooldowns = new Map<AbilitySlot, number>();
+  /** What the buttons now show. */
+  private here = noWaits();
+  private get cooldowns(): Map<AbilitySlot, number> {
+    return this.here.cooldowns;
+  }
   /**
    * Cooldowns waiting for their ability to finish (owner, 20/11/2026): one starts when the cast, and everything the
    * cast set going (a dash, a beam, a buff, a stalk), has fully ended, never before. The value is the full cooldown.
    */
-  private readonly pending = new Map<AbilitySlot, number>();
+  private get pending(): Map<AbilitySlot, number> {
+    return this.here.pending;
+  }
   /** New cooldowns of the non-ultimate abilities are multiplied by this (a buff; 1 normally). */
   cooldownScale = 1;
   /** How fast cooldowns recover (1 = normal; Wither Spores slows it). */
@@ -122,14 +142,20 @@ export class AbilityCaster {
     this.freed = on;
     if (!on) return;
     for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
+    this.away.cooldowns.clear();
     if (!this.pending.has('ult')) this.fillMeter();
   }
 
   /** Bat form (Vesper, Addendum 3.3): a1 and a2 are the bat kit's abilities with their own cooldowns, every other button is disabled. */
   private bat = false;
-  /** Mimic as an animal: every ability button is off. Stolen Persona: the copied kit has no ultimate. */
-  shifted = false;
+  /** Stolen Persona: the copied kit has no ultimate. */
   noUlt = false;
+  /**
+   * Mimic as an animal. His own cooldowns and the animals' are two sets, and whichever is not on the buttons is kept in `away` and goes on running. The
+   * animals have one set between them, so an ability used as one is still recovering, slot by slot, when he is the next.
+   */
+  private beast: BeastKind | null = null;
+  private away = noWaits();
   private stash: { slot: 'a1' | 'a2'; cooldown: number; pending: number | undefined }[] = [];
 
   get batForm(): boolean {
@@ -161,7 +187,81 @@ export class AbilityCaster {
     this.stash = [];
   }
 
+  get form(): BeastKind | null {
+    return this.beast;
+  }
+
+  /** Become an animal, or himself again (null). */
+  setForm(form: BeastKind | null): void {
+    const wanted = this.kit.forms ? form : null;
+    if (wanted === this.beast) return;
+    if (this.beast) this.settleForm();
+    if ((wanted === null) !== (this.beast === null)) this.swapSets();
+    this.beast = wanted;
+    // The button that took the form is now the one that ends it: a second press of it a moment too long must not.
+    if (wanted && this.kit.formEnd) this.cooldowns.set('a4', this.kit.formEnd.cooldownS);
+  }
+
+  /** Whatever the animal was still doing is over: its cooldown starts now, and it is not carried on by the old man. */
+  private settleForm(): void {
+    for (const slot of FORM_SLOTS) {
+      const full = this.pending.get(slot);
+      if (full !== undefined) this.cooldowns.set(slot, this.freed ? 0 : full);
+      this.pending.delete(slot);
+    }
+    this.pending.delete('a4');
+    if (this.active?.def.delivery.type === 'beastMove') this.active = null;
+  }
+
+  /** The ultimate is his alone, so its wait goes with whichever set is on the buttons. */
+  private swapSets(): void {
+    const { here, away } = this;
+    away.cooldowns.set('ult', here.cooldowns.get('ult') ?? 0);
+    const ult = here.pending.get('ult');
+    here.pending.delete('ult');
+    if (ult !== undefined) away.pending.set('ult', ult);
+    this.here = away;
+    this.away = here;
+  }
+
+  /** A form has just ended: no other for `restS`; the one that was `beaten` takes `factor` times its cooldown. Call it once he is himself again. */
+  restForms(id: string, restS: number, factor: number): void {
+    if (this.freed) return;
+    const own = this.slotOf(id);
+    for (const slot of SHAPE_SLOTS) {
+      const full = this.pending.get(slot);
+      if (slot === own && full !== undefined) this.pending.set(slot, Math.max(restS, full * factor));
+      else this.cooldowns.set(slot, Math.max(restS, this.cooldowns.get(slot) ?? 0));
+    }
+  }
+
+  /** Both sets of form cooldowns, for the snapshot (null: a fighter with no forms). */
+  get formCooldowns(): FormCooldowns | null {
+    if (!this.kit.forms) return null;
+    const left = (set: Waits, slot: AbilitySlot) =>
+      Math.round((set.pending.get(slot) ?? set.cooldowns.get(slot) ?? 0) * 10) / 10;
+    const [own, animal] = this.beast ? [this.away, this.here] : [this.here, this.away];
+    return [...SHAPE_SLOTS.map((s) => left(own, s)), ...FORM_SLOTS.map((s) => left(animal, s))];
+  }
+
+  /** Online client: the server's form cooldowns. One still waiting for its ability to end here is left to do so. */
+  syncFormCooldowns(all: FormCooldowns): void {
+    const [own, animal] = this.beast ? [this.away, this.here] : [this.here, this.away];
+    const put = (set: Waits, s: AbilitySlot, v: number) => {
+      // The snapshot is a moment old and rounded: only a real difference is taken.
+      if (!set.pending.has(s) && Math.abs((set.cooldowns.get(s) ?? 0) - v) > 0.4) set.cooldowns.set(s, v);
+    };
+    for (const [i, s] of SHAPE_SLOTS.entries()) put(own, s, all[i] ?? 0);
+    for (const [i, s] of FORM_SLOTS.entries()) put(animal, s, all[SHAPE_SLOTS.length + i] ?? 0);
+  }
+
   def(slot: AbilitySlot): AbilityDef {
+    const form = this.beast ? this.kit.forms?.[this.beast] : undefined;
+    if (form) {
+      if (slot === 'a1' || slot === 'a2' || slot === 'a3') return form[slot];
+      if (slot === 'a4' && this.kit.formEnd) return this.kit.formEnd;
+      return this.kit[slot];
+    }
     const bat = this.bat ? this.kit.batKit : undefined;
     if (bat && (slot === 'a1' || slot === 'a2')) return bat[slot];
     return this.kit[slot];
@@ -169,7 +269,7 @@ export class AbilityCaster {
 
   /** Is this button switched off right now (drawn greyed out and empty, and refused whatever the input)? */
   disabled(slot: AbilitySlot): boolean {
-    if (this.shifted || (this.noUlt && slot === 'ult')) return true;
+    if (slot === 'ult' && (this.noUlt || this.beast)) return true;
     return this.bat && slot !== 'a1' && slot !== 'a2';
   }
 
@@ -202,7 +302,8 @@ export class AbilityCaster {
   taxCooldowns(factor: number): boolean {
     if (this.taxFactor > 1 || factor <= 1) return false;
     this.taxFactor = factor;
-    for (const [slot, full] of this.pending) if (slot !== 'ult') this.pending.set(slot, full * factor);
+    for (const set of [this.pending, this.away.pending])
+      for (const [slot, full] of set) if (slot !== 'ult') set.set(slot, full * factor);
     return true;
   }
 
@@ -361,6 +462,8 @@ export class AbilityCaster {
   reset(): void {
     for (const s of ABILITY_SLOTS) this.cooldowns.set(s, 0);
     this.pending.clear();
+    this.away = noWaits();
+    this.beast = null;
     this.bat = false;
     this.sealS = 0;
     this.taxFactor = 1;
@@ -387,9 +490,10 @@ export class AbilityCaster {
       // Whatever the ultimate's own blows earned while it ran does not carry over: it has to be charged afresh before it can be used again.
       if (slot === 'ult') this.meterValue = this.freed ? this.kit.charge.max : 0;
     }
+    // The transformation he is in keeps its cooldown waiting until the form is over (`setForm` brings that set back).
     if (!this.frozen)
-      for (const s of ABILITY_SLOTS)
-        this.cooldowns.set(s, Math.max(0, (this.cooldowns.get(s) ?? 0) - dtS * this.recoveryScale));
+      for (const set of [this.cooldowns, this.away.cooldowns])
+        for (const [s, left] of set) set.set(s, Math.max(0, left - dtS * this.recoveryScale));
     this.sealS = Math.max(0, this.sealS - dtS);
     // A lock runs out by itself, exactly on time, and leaves every cooldown as it was.
     if (this.lockedSlot) {

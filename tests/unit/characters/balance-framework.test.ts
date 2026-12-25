@@ -27,7 +27,12 @@ describe('balance framework (docs/design/BALANCE_FRAMEWORK.md)', () => {
     const abilities = [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5!];
     const control = abilities.reduce((s, a) => s + controlSeconds(a) / a.cooldownS, 0);
     const def = loadCharacter(c.id).def;
-    return { id: c.id, control, ehp: def.stats.maxHp * def.stats.defence };
+    // Mimic's animals have health of their own (owner, 25/12/2026): about two forms fit in a fight, at the five's mean health.
+    const forms = [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5!].flatMap((a) =>
+      a.delivery.type === 'shift' ? [a.delivery.hp] : [],
+    );
+    const spare = forms.length ? (2 * forms.reduce((s, hp) => s + hp, 0)) / forms.length : 0;
+    return { id: c.id, control, ehp: def.stats.maxHp * def.stats.defence + spare };
   });
 
   it('control: no kit can keep an opponent controlled for more than 1.0 control seconds per cooldown second (summed over its abilities, so overlaps count twice)', () => {

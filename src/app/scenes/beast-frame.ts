@@ -1,6 +1,8 @@
-import type { Beast, BeastPhase } from '../../abilities/beast-world';
+import type { BeastMoveDelivery } from '../../abilities/ability-def';
+import type { Beast } from '../../abilities/beast-world';
 import type { FighterDef } from '../../data/fighters/fighter-def';
 import { BEAST_BODIES } from '../../data/presentation/beast-bodies';
+import type { MoveAct } from '../../rendering/beast-moves';
 import {
   type BeastAct,
   type BeastAnim,
@@ -12,6 +14,7 @@ import {
 import type { BeastDrawing } from '../../rendering/beast-view';
 import {
   morphShape,
+  type Part,
   type PersonBuild,
   type PersonPose,
   personShape,
@@ -27,6 +30,8 @@ export interface BeastFrame {
     readonly shape: Shape;
     readonly heading: number;
     readonly colour: number;
+    /** Parts in a colour of their own (his robe and trousers). */
+    readonly tints?: Partial<Record<Part, number>>;
     readonly alpha: number;
   } | null;
   readonly animal: BeastDrawing | null;
@@ -36,6 +41,9 @@ export interface BeastFrame {
 
 /** Mimic as himself: small, thin and bent. */
 const ELDER: PersonBuild = { heightK: 0.94, widthK: 0.85, hunch: 1 };
+/** His skin, and what he wears, on the way in and out of an animal. */
+const OLD_SKIN = 0xcdb294;
+const OLD_CLOTHES = { spine: 0xe2e6e8, foreL: 0xcfd5d9, foreR: 0xe2e6e8, hindL: 0x372742, hindR: 0x46315a } as const;
 /** Beyond this speed the animal is walking, m/s. */
 const WALKING_MPS = 0.4;
 /** Faster than this it gallops (an eagle glides), m/s. */
@@ -76,20 +84,26 @@ interface Doing {
   readonly attack: { readonly k: number; readonly heavy: boolean } | null;
 }
 
-function animOf(b: Beast, doing: Doing): { anim: BeastAnim; k: number } {
-  const d = b.d;
-  const phase: BeastPhase = b.phase;
-  if (phase === 'windup') return { anim: d.beast === 'bear' ? 'rear' : 'crouch', k: clamp(b.phaseS / d.windupS) };
-  if (phase === 'travel') return { anim: d.beast === 'eagle' ? 'dive' : 'leap', k: clamp(b.phaseS / b.travelS) };
-  if (phase === 'strike') {
-    const every = d.smashes?.everyS;
-    return every
-      ? { anim: 'smash', k: (b.phaseS % every) / every }
-      : { anim: 'strike', k: clamp(0.45 + b.phaseS * 1.8) };
-  }
-  if (phase === 'grip') return { anim: d.beast === 'crocodile' ? 'roll' : 'bite', k: (b.phaseS * 3) % 1 };
-  if (phase === 'carry') return { anim: 'dive', k: clamp(b.phaseS / (d.carryS ?? 0.5)) };
-  if (phase === 'recover') return { anim: 'land', k: clamp(b.phaseS / 0.35) };
+/** How long the part of an ability it is in lasts. */
+function partS(b: Beast, m: BeastMoveDelivery): number {
+  if (b.phase === 'windup') return m.windupS;
+  if (b.phase === 'hop') return m.hop?.s ?? 0;
+  if (b.phase === 'travel') return b.travelS;
+  if (b.phase === 'strike') return m.strikeS;
+  if (b.phase === 'grip') return m.grip?.holdS ?? 0;
+  return m.recoverS;
+}
+
+/** The ability it is making and how far through, or null. */
+function moveOf(b: Beast): MoveAct | null {
+  const m = b.move?.delivery;
+  if (m?.type !== 'beastMove' || b.phase === 'morph' || b.phase === 'free' || b.phase === 'revert') return null;
+  return { move: m.move, part: b.phase, k: clamp(b.phaseS / Math.max(0.01, partS(b, m))), s: b.phaseS };
+}
+
+function animOf(b: Beast, doing: Doing): { anim: BeastAnim; k: number; move?: MoveAct } {
+  const move = moveOf(b);
+  if (move) return { anim: 'move', k: move.k, move };
   if (doing.attack) return { anim: doing.attack.heavy ? 'strike' : 'swipe', k: doing.attack.k };
   if (doing.airborne) return { anim: 'leap', k: 0.5 };
   if (doing.landing !== null) return { anim: 'land', k: doing.landing };
@@ -131,7 +145,7 @@ export class BeastFrames {
   /** How the animal holds itself this frame, eased from how it stood last frame. */
   private pose(f: FighterEntity, beast: Beast, m: Memory, speed: number, dtS: number): BeastPose {
     const c = f.combatant;
-    const aloft = f.airborne || beast.phase === 'travel' || beast.phase === 'carry';
+    const aloft = f.airborne || beast.phase === 'travel' || beast.phase === 'hop';
     if (m.wasAloft && !aloft) m.landS = LAND_S;
     m.wasAloft = aloft;
     m.landS = Math.max(0, m.landS - dtS);
@@ -164,7 +178,7 @@ export class BeastFrames {
     const speed = v ? Math.hypot(v.x, v.y) : 0;
     m.stride = (m.stride + speed * (speed > RUNNING_MPS ? RUN_STRIDE_PER_M : STRIDE_PER_M) * dtS) % (Math.PI * 2);
     const walk: PersonPose = { walking: speed > WALKING_MPS, stride: m.stride };
-    const aim = beast && beast.phase !== 'free' ? beast.dir : f.aim;
+    const aim = beast?.move ? beast.dir : f.aim;
     const wanted = Math.atan2(aim.y, aim.x);
     const from = m.heading ?? wanted;
     const gap = Math.atan2(Math.sin(wanted - from), Math.cos(wanted - from));
@@ -207,7 +221,10 @@ export class BeastFrames {
         ? {
             shape: swollen(personShape(ELDER, walk), 1 + grown * 1.9, clamp(grown * 1.4)),
             heading,
-            colour: mixColour(own, HIDE[kind], clamp(grown * 1.8)),
+            colour: mixColour(OLD_SKIN, HIDE[kind], clamp(grown * 1.8)),
+            tints: Object.fromEntries(
+              Object.entries(OLD_CLOTHES).map(([part, c]) => [part, mixColour(c, HIDE[kind], clamp(grown * 1.5))]),
+            ),
             alpha: 1 - clamp((grown - 0.5) / 0.25),
           }
         : null;

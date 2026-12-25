@@ -1,6 +1,14 @@
 import type { Graphics } from 'pixi.js';
 import type { Point, solveSkeleton } from '../animation/skeleton';
 import { arcPath } from './arc-path';
+import {
+  drawElderHead,
+  drawElderLeg,
+  drawElderRobe,
+  drawElderSleeve,
+  type ElderClothes,
+  type ElderDraw,
+} from './elder-parts';
 import { footFrame } from './foot-frame';
 import { drawInkBack, drawInkPool, drawInkSurface } from './ink-creature';
 import {
@@ -162,8 +170,8 @@ export interface PremiumSkin {
    * violet edge, ending in a torn hem that stirs as he moves; a glowing brooch closes it at the throat and a buckled belt crosses the robe.
    */
   readonly deathCloak?: { readonly cloth: number; readonly inside: number; readonly glow: number };
-  /** Mimic's age: a rounded, bent back behind the torso, the head carried forward of it, and a few thin white hairs. */
-  readonly elder?: { readonly hair: number };
+  /** Mimic as himself: an old man's robe, trousers, sandals, brows and beard (elder-parts.ts). */
+  readonly elder?: ElderClothes;
   /** The Sorcerer's flowing cloak, gilt fronts and hood (mage-parts.ts). */
   readonly mageRobe?: MageRobe;
   /** Messy kelp-like hair: long wavy green strands round the head that sway with movement (Rawa). */
@@ -684,21 +692,21 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     handGlow: 0x7fd8ff,
     head: 'own',
   },
-  // Mimic (owner brief 24/12/2026): a frail, bent old stickman in faded grey-brown. No face; a few white hairs.
+  // Mimic (owner, 25/12/2026, from his reference picture): a bald, bent old man in a white robe and wide purple trousers.
   elder: {
     palette: {
-      outline: 0x0d0b0a,
-      skin: 0x5d5750,
-      skinLit: 0x8a8278,
-      skinShade: 0x37332f,
-      skinBack: 0x48433e,
-      rim: 0xd8d0c0,
-      armour: 0x4a3a2a,
-      armourLit: 0x6e5a42,
-      armourEdge: 0x1c140c,
-      seam: 0x8a7350,
+      outline: 0x0f0c0c,
+      skin: 0xcdb294,
+      skinLit: 0xe6cfb2,
+      skinShade: 0x9c8268,
+      skinBack: 0xa88e74,
+      rim: 0xf3e3cb,
+      armour: 0x46315a,
+      armourLit: 0x6a4f84,
+      armourEdge: 0x1b1226,
+      seam: null,
       lava: null,
-      glow: 0xd8d0c0,
+      glow: null,
     },
     bulk: 0.82,
     muscle: 0,
@@ -708,11 +716,24 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       legs: 'none',
       kneeGuards: false,
       shinGuards: false,
-      feet: 'boots',
-      belt: true,
+      feet: 'bare',
+      belt: false,
     },
     fire: { core: false, veins: false, fists: false },
-    elder: { hair: 0xe8e4da },
+    elder: {
+      robe: 0xe4e8ea,
+      robeShade: 0xa9afb6,
+      trousers: 0x46315a,
+      trousersShade: 0x241730,
+      trousersLit: 0x6a4f84,
+      sash: 0x271a36,
+      hair: 0xb9b8bc,
+      hairShade: 0x77757c,
+      gold: 0xd2a537,
+      sock: 0xdcdcd2,
+      sandal: 0x6d5f2c,
+      strap: 0x2b2b42,
+    },
     head: 'own',
   },
   // Masked stalker: a black bodysuit with a crimson rim light, black leather armour with crimson
@@ -1735,7 +1756,6 @@ export class PremiumModel {
     if (this.skin.cape) this.cape(g, s);
     if (this.skin.deathCloak) this.deathCloakBack(g, s);
     if (this.skin.mageRobe) drawMageCloakBack(g, s, this.mageState(this.skin.mageRobe));
-    if (this.skin.elder) this.bentBack(g, s);
     if (this.skin.wings) this.wings(g, fire, s);
     const creature = this.skin.ink === 'beast' || this.skin.ink === 'clone';
     if (creature) {
@@ -1779,6 +1799,9 @@ export class PremiumModel {
       st.shade?.('torso');
       if (this.skin.deathCloak) this.deathCloakFront(g, fire, s);
       if (this.skin.mageRobe) drawMageRobeFront(g, fire, s, this.mageState(this.skin.mageRobe));
+    } else if (this.skin.elder) {
+      this.leg(g, fire, s.legFront, false);
+      this.torso(g, fire, s);
     } else {
       this.torso(g, fire, s);
       st.shade?.('torso');
@@ -1814,7 +1837,7 @@ export class PremiumModel {
       if (this.skin.tribal) this.headdress(g, s);
       if (this.skin.ink === 'master') drawInkmasterHead(g, s, this.inkState());
       if (this.skin.mageRobe) drawMageHood(g, s, this.mageState(this.skin.mageRobe));
-      if (this.skin.elder) this.wisps(g, s, this.skin.elder.hair);
+      if (this.skin.elder) drawElderHead(g, s, this.elderState(this.skin.elder));
       if (this.skin.magic === 'magician') drawMagixHead(g, s, this.inkState());
       if (this.skin.magic === 'rabbit') drawRabbitHead(g, s, this.inkState());
       if (this.skin.ink === 'clone') drawCloneHead(g, fire, s, this.inkState());
@@ -4357,6 +4380,7 @@ export class PremiumModel {
       this.featherPauldron(g, sh, el, far);
     }
     if (this.skin.garment) this.cuff(g, el, hand, far);
+    if (this.skin.elder) drawElderSleeve(g, pts, far, this.elderState(this.skin.elder));
     if (this.skin.robe) this.robeSleeve(g, sh, el, hand, far);
     if (this.skin.fire.veins) this.vein(fire, lerp(sh, el, 0.15), lerp(sh, el, 0.85), far ? 3 : 1, far);
     if (this.skin.slimed && !far) {
@@ -4739,6 +4763,10 @@ export class PremiumModel {
 
   private leg(g: Graphics, fire: Graphics, pts: readonly Point[], far: boolean): void {
     if (this.skin.noLegs) return;
+    if (this.skin.elder) {
+      drawElderLeg(g, pts, far, this.elderState(this.skin.elder));
+      return;
+    }
     const [hip, knee, ankle] = pts as [Point, Point, Point];
     const w = this.st.w;
     const _m = this.skin.muscle;
@@ -5171,6 +5199,10 @@ export class PremiumModel {
    * a belt, a bone ribcage plate and a molten core.
    */
   private torso(g: Graphics, fire: Graphics, s: Skel): void {
+    if (this.skin.elder) {
+      drawElderRobe(g, s, this.elderState(this.skin.elder));
+      return;
+    }
     // Gutrot's torso is broader than the limb width alone gives: broad shoulders over a heavy trunk.
     const w = this.st.w * (this.st.bodyWidthK ?? 1) * (this.skin.heavyBuild ? 1.2 : 1);
     const m = this.skin.muscle;
@@ -5937,36 +5969,15 @@ export class PremiumModel {
    * A hood over the head: a peaked cowl with folds, a lit crown and a rim light. `cowl` hides a dark
    * void with two glowing eyes; `mask` shows a white mask with dark eye hollows in the opening.
    */
-  /** The curve of an old spine: it bulges out behind the line from hips to neck. */
-  private bentBack(g: Graphics, s: Skel): void {
-    const w = this.st.w;
-    const mx = (s.pelvis.x + s.chest.x) / 2 - w * 3.2;
-    const my = (s.pelvis.y + s.chest.y) / 2 - w * 1.4;
-    for (const [width, colour] of [
-      [w * 1.9 + this.ow * 2, this.c(this.P.outline)],
-      [w * 1.9, this.c(this.P.skinBack)],
-    ] as const)
-      g.moveTo(s.pelvis.x, s.pelvis.y)
-        .quadraticCurveTo(mx, my, s.neck.x, s.neck.y)
-        .stroke({ width, color: colour, cap: 'round' });
-  }
-
-  private wisps(g: Graphics, s: Skel, colour: number): void {
-    const r = this.st.headRadius;
-    const { x, y } = s.head;
-    for (const [from, out, up] of [
-      [-0.3, -0.75, 1.35],
-      [-0.7, -1.3, 0.95],
-      [-0.9, -1.45, 0.4],
-      [0.1, -0.15, 1.45],
-    ] as const)
-      g.moveTo(x + from * r, y - r * 0.75)
-        .quadraticCurveTo(x + out * r * 0.8, y - up * r, x + out * r, y - up * r * 0.6)
-        .stroke({ width: 0.016, color: this.c(colour), cap: 'round' });
-  }
-
   get bent(): boolean {
     return !!this.skin.elder;
+  }
+
+  private elderState(wear: ElderClothes): ElderDraw {
+    const { w, headRadius, t, motion } = this.st;
+    const dyed = Object.fromEntries(Object.entries(wear).map(([k, v]) => [k, this.c(v)])) as unknown as ElderClothes;
+    const [skin, skinShade, outline] = [this.c(this.P.skin), this.c(this.P.skinShade), this.c(this.P.outline)];
+    return { wear: dyed, skin, skinShade, outline, w, ow: this.ow, headRadius, t, motion };
   }
 
   private mageState(robe: MageRobe): MageDraw {

@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 25/12/2026 | Mimic: forms with their own health, 15 s and three abilities each; shared cooldowns; new old-man body (TD-410). Protocol 129 | `beast-world.ts`, `ability-caster.ts`, `combatant.ts`, `mimic.ts`, `beast-moves.ts`, `elder-parts.ts` | Owner | `mimic.test.ts`, `online-mimic.test.ts`, `beasts.test.ts` |
 | 25/12/2026 | Sorcerer: Arcane Bolt's burst no longer floors; online get-ups no longer flicker (TD-409). Protocol 128 | `ability-world.ts`, `combatant.ts` | Owner | `sorcerer.test.ts`, `combatant.test.ts` |
 | 24/12/2026 | New fighter: Mimic (five animal forms built like Kahrok's bison, with their own gaits and attacks; Stolen Persona) (TD-406). Magix's Grand Illusion becomes a crowd of copies; Dr. Pulse's ultimate is Puncture Point (TD-407). Protocol 127 | `mimic.ts`, `beast-*.ts`, `scene-persona.ts`, `puncture.ts`, `magix.ts` | Owner briefs | `mimic.test.ts`, `online-mimic.test.ts`, `beasts.test.ts`, `puncture-point.test.ts`, `magix-illusion.test.ts` |
 | 24/12/2026 | New fighter: Sorcerer, a ranged spellcaster with weak hands (five spells and Celestial Annihilation); charged shots that a second press releases (TD-405). Protocol 126 | `sorcerer.ts`, `characters/sorcerer/`, `hold-charge.ts`, `mage-parts.ts`, `sorcerer-vfx.ts` | Owner | `sorcerer.test.ts`, `online-sorcerer.test.ts` |

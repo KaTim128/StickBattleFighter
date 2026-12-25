@@ -610,6 +610,18 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { crackle: { dur: 0.16, gain: 0.45, count: 5 } },
     { tone: { wave: 'sawtooth', f0: 210, f1: 150, dur: 0.3, gain: 0.2 } },
   ],
+  'mimic-cat-claw': [
+    { noise: { dur: 0.12, gain: 0.42, type: 'highpass', freq: 2600, freqEnd: 1200, q: 1.4 } },
+    { crackle: { dur: 0.1, gain: 0.3, count: 4 } },
+  ],
+  'mimic-croc-tail': [
+    { noise: { dur: 0.32, gain: 0.4, type: 'bandpass', freq: 300, freqEnd: 1300, q: 1.2, attack: 0.1 } },
+    { tone: { wave: 'sine', f0: 120, f1: 45, dur: 0.22, gain: 0.35, delay: 0.14 } },
+  ],
+  'mimic-eagle-gust': [
+    { noise: { dur: 0.45, gain: 0.5, type: 'bandpass', freq: 1100, freqEnd: 260, q: 0.8, attack: 0.05 } },
+    { tone: { wave: 'sine', f0: 90, f1: 50, dur: 0.25, gain: 0.3 } },
+  ],
   'mimic-croc-lunge': [{ noise: { dur: 0.35, gain: 0.3, type: 'bandpass', freq: 350, freqEnd: 900, q: 2 } }],
   'mimic-croc-clamp': [
     { tone: { wave: 'square', f0: 260, f1: 60, dur: 0.12, gain: 0.4 } },

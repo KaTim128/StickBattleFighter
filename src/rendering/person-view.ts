@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { type Node, PARTS, type Shape } from './person-shapes';
+import { type Node, PARTS, type Part, type Shape } from './person-shapes';
 import { ISO_C, ISO_T } from './projection';
 
 /** Draws a body of `person-shapes.ts` as rounded volumes, turned the way it faces and projected, under one outline round the whole of it. */
@@ -44,6 +44,7 @@ export function drawPerson(
   colour: number,
   flash: number,
   alpha: number,
+  tints: Partial<Record<Part, number>> = {},
 ): void {
   const hx = Math.cos(heading);
   const hy = Math.sin(heading);
@@ -57,13 +58,19 @@ export function drawPerson(
       const w = world(f, side);
       return sum + w.x + w.y + z * 0.35;
     }, 0) / nodes.length;
-  const hide = flash > 0.01 ? towards(colour, 0xffffff, flash * 0.75) : colour;
+  const hideOf = (part: Part): number => {
+    const own = tints[part] ?? colour;
+    return flash > 0.01 ? towards(own, 0xffffff, flash * 0.75) : own;
+  };
   const parts = [...PARTS]
     .sort((a, b) => depth(shape[a]) - depth(shape[b]))
-    .map((part) => fill(shape[part]).map(([f, z, side, r]) => ({ ...at(f, z, side), r })));
+    .map((part) => ({
+      hide: hideOf(part),
+      spots: fill(shape[part]).map(([f, z, side, r]) => ({ ...at(f, z, side), r })),
+    }));
   // The outline goes under every part first, so no line is left where one joins another.
-  for (const spots of parts) band(g, spots, { dx: 0, dy: 0, r: 1 }, OUTLINE, 0.026);
-  for (const spots of parts)
+  for (const { spots } of parts) band(g, spots, { dx: 0, dy: 0, r: 1 }, OUTLINE, 0.026);
+  for (const { spots, hide } of parts)
     for (const tone of TONES)
       band(
         g,

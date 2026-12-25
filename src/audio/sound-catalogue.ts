@@ -40,7 +40,19 @@ export function soundCatalogue(): SoundGroup[] {
   const groups: SoundGroup[] = [];
   for (const [kitId, kit] of Object.entries(ABILITY_KITS)) {
     const rows = new Map<string, string[]>();
-    const defs = [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5, kit.ult, kit.finisher, kit.batKit?.a1, kit.batKit?.a2];
+    const defs = [
+      kit.a1,
+      kit.a2,
+      kit.a3,
+      kit.a4,
+      kit.a5,
+      kit.ult,
+      kit.finisher,
+      kit.batKit?.a1,
+      kit.batKit?.a2,
+      kit.formEnd,
+      ...Object.values(kit.forms ?? {}).flatMap((m) => [m.a1, m.a2, m.a3]),
+    ];
     for (const def of defs) {
       if (!def) continue;
       for (const key of ['cast', 'release', 'impact'] as const) {

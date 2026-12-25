@@ -200,6 +200,10 @@ export interface AbilityHost {
   unhold?(targetId: string): void;
   /** Stolen Persona: reshape the caster into a copy of its opponent. Optional. */
   persona?(casterId: string, def: AbilityDef): void;
+  /** Mimic's animals: put on a body with health of its own (null: take it off), how much of it is left (null: none), and rest the forms after one. Optional. */
+  wearBody?(casterId: string, hp: number | null, max?: number): void;
+  bodyHealth?(casterId: string): number | null;
+  restForms?(casterId: string, id: string, restS: number, factor: number): void;
   /** Stop a fighter's own cast at once (their grab was broken out of). Optional. */
   abortCast?(casterId: string): void;
   /** Keep a fighter helpless for this long (seized by a grab). Optional. */
@@ -1262,6 +1266,10 @@ export class AbilityWorld {
     for (const id of this.water.runningIds(casterId)) ids.add(id);
     for (const id of this.rift.runningIds(casterId)) ids.add(id);
     for (const id of this.pylons.runningIds(casterId)) ids.add(id);
+    // A form holds its own cooldown for as long as it lasts, and each animal ability while it is made.
+    const form = this.beast.of(casterId);
+    if (form && form.phase !== 'revert') ids.add(form.def.id);
+    if (form?.move) ids.add(form.move.id);
     for (const t of this.telegraphs) if (t.casterId === casterId) ids.add(t.def.id);
     for (const m of this.marks) if (m.casterId === casterId) ids.add(m.def.id);
     for (const p of this.parries) if (p.casterId === casterId) ids.add(p.def.id);
@@ -2146,7 +2154,13 @@ export class AbilityWorld {
         this.rift.release(casterId, def, aim, host);
         break;
       case 'shift':
-        this.beast.start(casterId, def, aim, host);
+        this.beast.start(casterId, def, dir, host);
+        break;
+      case 'beastMove':
+        this.beast.act(casterId, def, dir, host);
+        break;
+      case 'unshift':
+        this.beast.leave(casterId, host);
         break;
       case 'persona':
         host.persona?.(casterId, def);
