@@ -46,21 +46,27 @@ function drawRide(P: Project, art: WaterArt, r: SurfRide, at: Point | null, t: n
   wakes.set(r.casterId, trail);
   const dash = r.phase !== 'arc';
   // The stream behind him: water running over the floor, thinning toward its tail, wider during the dash.
-  for (let i = 1; i < trail.length; i++) {
-    const k = i / trail.length;
-    const [a, b] = [trail[i - 1]!, trail[i]!];
-    const [dx, dy] = [b.x - a.x, b.y - a.y];
-    art.pool.tube(
-      a.x - dx * 0.8,
-      a.y - dy * 0.8,
-      b.x + dx * 0.8,
-      b.y + dy * 0.8,
-      (dash ? 0.62 : 0.45) * k,
-      TONES,
-      0.8 * k,
-      0.3,
-      VOLUME.spout,
-    );
+  if (trail.length > 2) {
+    const lanes: SheetPoint[][] = [];
+    for (let l = 0; l <= 4; l++) {
+      const side = l / 2 - 1;
+      lanes.push(
+        trail.map((q, i) => {
+          const k = i / (trail.length - 1);
+          const [a, b] = [trail[Math.max(0, i - 1)]!, trail[Math.min(trail.length - 1, i + 1)]!];
+          const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          const off = side * (dash ? 0.62 : 0.45) * (0.25 + 0.75 * k) * (1 + 0.12 * Math.sin(t * 9 + i));
+          return {
+            x: q.x - ((b.y - a.y) / len) * off,
+            y: q.y + ((b.x - a.x) / len) * off,
+            z: 0.03 + 0.08 * (1 - side * side),
+            foam: 0.2 + 0.6 * side ** 4,
+            whole: Math.min(1, 0.15 + 1.6 * k) * (1.05 - 0.55 * side ** 4),
+          };
+        }),
+      );
+    }
+    art.sheet(lanes, trail[0]!, -0.5, -4, 0.85);
   }
   const prev = trail.length > 1 ? trail[trail.length - 2]! : at;
   const hl = Math.hypot(at.x - prev.x, at.y - prev.y);
@@ -69,15 +75,15 @@ function drawRide(P: Project, art: WaterArt, r: SurfRide, at: Point | null, t: n
   // The wave he rides: a low swell that rears up round the front of his feet and curls over, higher the faster he goes.
   const cols: SheetPoint[][] = [];
   for (let s = 0; s <= 18; s++) {
-    const a = (s / 18 - 0.5) * 2.7;
+    const a = (s / 18 - 0.5) * 2.3;
     const lead = Math.max(0, Math.cos(a));
     const [ca, sa] = [Math.cos(a), Math.sin(a)];
     const [ox, oy] = [ux * ca - uy * sa, ux * sa + uy * ca];
-    const tall = (0.06 + 0.24 * lead) * (0.8 + 0.5 * fast) * (1 + 0.14 * Math.sin(t * 9 + s * 1.3));
+    const tall = (0.04 + 0.3 * lead) * (0.8 + 0.5 * fast) * (1 + 0.14 * Math.sin(t * 9 + s * 1.3));
     const col: SheetPoint[] = [];
     for (let j = 0; j <= 7; j++) {
       const v = j / 7;
-      const out = 0.55 + 0.42 * Math.sin(v * 1.9) + 0.1 * v;
+      const out = 0.42 + 0.36 * Math.sin(v * 1.9) + 0.08 * v;
       col.push({
         x: at.x + ox * out - ux * 0.15,
         y: at.y + oy * out - uy * 0.15,
@@ -119,30 +125,30 @@ function drawWard(P: Project, art: WaterArt, at: Point, t: number): void {
     const low = P(at.x + Math.cos(ang) * R, at.y + Math.sin(ang) * R, 0).y - from.y;
     if (low > spread) [spread, nearest] = [low, ang];
   }
-  const rows = 9;
+  // Three ribbons of water wind up round him one above another, broad in the middle and torn at both ends, with clear air between them.
+  const rows = 14;
   for (const near of [false, true]) {
     const cols: SheetPoint[][] = [];
-    for (let s = 0; s <= 30; s++) {
-      const ang = nearest + (near ? 0 : Math.PI) + (s / 30 - 0.5) * Math.PI;
+    for (let s = 0; s <= 40; s++) {
+      const ang = nearest + (near ? 0 : Math.PI) + (s / 40 - 0.5) * Math.PI;
       const col: SheetPoint[] = [];
       for (let j = 0; j <= rows; j++) {
         const v = j / rows;
-        // Broad ridges of water climb as they turn, and the rim is thrown up in crests.
-        const ridge = Math.sin(ang * 2 - t * 4.5 + v * 7);
-        const rad = R * (1 + 0.05 * ridge + 0.1 * v * v - 0.05 * Math.sin(v * Math.PI));
-        const top = 1.75 + 0.3 * Math.sin(ang * 3 - t * 6) + 0.16 * Math.sin(ang * 7 + t * 9);
+        const wind = v * 3 - (ang - t * 5) / (Math.PI * 2) + 0.08 * Math.sin(ang * 3 + t * 3);
+        const lap = wind - Math.floor(wind);
+        const body = Math.sin(lap * Math.PI);
+        const rad = R * (0.92 + 0.16 * v + 0.09 * body);
         col.push({
           x: at.x + Math.cos(ang) * rad,
           y: at.y + Math.sin(ang) * rad,
-          z: 0.02 + top * v,
-          foam: 0.15 + 0.1 * Math.max(0, ridge) + 0.65 * v ** 6 + 0.45 * (1 - v) ** 6,
-          whole: Math.min(1, (1 - v) * 2.6 + 0.25),
+          z: 0.04 + 1.85 * v + 0.07 * Math.sin(ang * 2 - t * 5),
+          foam: 0.12 + 0.75 * lap ** 5,
+          whole: clamp01(body * 1.5 - 0.25) * Math.min(1, 0.4 + (1 - v) * 3) * Math.min(1, 0.4 + v * 5),
         });
       }
       cols.push(col);
     }
-    // In front it is clearer, so he is still seen through it.
-    art.sheet(cols, at, near ? spread * 0.9 : -spread * 0.9, near ? 1.6 : -1.6, near ? 0.5 : 0.72);
+    art.sheet(cols, at, near ? spread * 0.9 : -spread * 0.9, near ? 1.2 : -1.2, near ? 0.78 : 0.85);
   }
   for (let k = 0; k < 16; k++) {
     const ang = t * 2.6 + k * 0.45;
@@ -261,7 +267,7 @@ function drawPillar(f: Graphics, P: Project, art: WaterArt, p: Pillar, t: number
   art.sheet(cols, p, 0, 5.5, 0.9);
 
   // Water bursting out round the foot of it, and gouts thrown out that fall back.
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 4; i++) {
     const beat = (t * 1.5 + i * 0.29) % 1;
     const a = i * 2.4 + seed;
     const q = P(p.x + Math.cos(a) * r * 1.1, p.y + Math.sin(a) * r * 1.1, 0.25 + 0.3 * beat);
@@ -279,10 +285,10 @@ function drawPillar(f: Graphics, P: Project, art: WaterArt, p: Pillar, t: number
         p.y + Math.sin(ang) * (r * 0.3 + out * s),
         Math.max(0.05, peak * (1 - (2 * s - 1) ** 2) * fall),
       );
-    const [a, b] = [at(Math.max(0, head - 0.16)), at(head)];
+    const [a, b] = [at(Math.max(0, head - 0.05)), at(head)];
     const turn = Math.atan2(b.y - a.y, b.x - a.x);
-    const long = Math.max(0.3, Math.hypot(b.x - a.x, b.y - a.y) * 0.7);
-    art.air.add(VOLUME.spout, (a.x + b.x) / 2, (a.y + b.y) / 2, long, 0.17, TONES, 0.95 * fall, i * 0.31, 1, turn);
+    const size = 0.11 + 0.08 * ((i * 0.41) % 1);
+    art.air.add(VOLUME.liquid, b.x, b.y, size, size * 1.9, TONES, 0.95 * fall, i * 0.31, 0, turn + Math.PI / 2);
   }
   for (let i = 0; i < DROPS; i++) {
     const u = (t * 1.1 + i * 0.173 + seed * 0.07) % 1;

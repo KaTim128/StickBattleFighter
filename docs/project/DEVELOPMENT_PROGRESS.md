@@ -2,6 +2,13 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: effects, fighters and portraits in the drawn 2.5D style (TD-426)
+
+- Done: effects by material (`volume-layer.ts`, `element-fx.ts`, `water-vfx.ts`, `water-sheet.ts`); fighters and portraits in flat paint with hatching and pen lines.
+- Seen in fights: Aquaris (all six), Inferno, Voltar, Necro, Shroud, Vesper, Kahrok, Geargrind, DX07, Stacey; Goliath and Bohemeth in part.
+- Not checked: a real phone; the remaining fighters one by one.
+- Next: the remaining fighters' own effects (Chronos field and ghosts, Aerion shield, Kahrok net, Riftwalker, Magix, Rawa, Prismor and others), then the other animations.
+
 ## Batch 25/12/2026: textures and shading on the 2D stickmen (TD-425)
 
 Done: `DRAWN` in `figure-mesh.ts` (four tones and brushwork), `flat-colours.ts` removed, detailed bodies at Low lighting too, old man rebaked with a bigger head, finer outline for him and for bones. Next: ability effects by material (`src/vfx/element-fx.ts`).

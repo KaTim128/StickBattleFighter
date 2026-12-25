@@ -1510,6 +1510,13 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Colosseum, House, Tokyo Streets, Ruined City, Chain Cage and Tutorial Zone look the same painted and drawn live (side by side in the browser).
 - [ ] Owner, on the phone: play several fights in a row; the phone stays cooler and the fight smooth.
 
+## Effects drawn like the fighters (TD-426, 25/12/2026)
+
+- [x] Every material draws its own shapes; a wall of fire stays inside its blast radius. Automated: `element-fx`.
+- [x] Aquaris: orb is clear water, the beam has no orb and no black outline, wave, pillar, vortex and ride read as water.
+- [ ] Every other fighter's six abilities seen one by one in a fight.
+- [ ] Real phone: heat and frame rate with the new effects.
+
 ## Textures on the 2D stickmen (TD-425, 25/12/2026)
 
 - [x] Side by side at High and Low lighting: Mimic, both skeletons, Shroud, Kahrok, Necro, Sorcerer, Inferno. Same hoods, ribs and textures in both.

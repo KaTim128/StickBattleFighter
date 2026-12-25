@@ -375,7 +375,7 @@ export function drawBurst(
     v.add(VOLUME.blast, x, y - r * 0.2 * k, size, size, pal, Math.min(1, 3 - 3 * k), seed * 0.37, k);
     return;
   }
-  const n = Math.round((m === 'crystal' ? 9 : 11) * share());
+  const n = Math.round((m === 'crystal' ? 9 : m === 'stone' ? 6 : 11) * share());
   for (let i = 0; i < n; i++) {
     const a = seed * 5 + ((i + 0.5 * rand(seed + i)) / n) * TAU;
     const [ux, uy] = [Math.cos(a), Math.sin(a)];
@@ -399,12 +399,12 @@ export function drawBurst(
     else if (m === 'stone')
       v.add(
         VOLUME.rock,
-        x + ux * at,
-        y + uy * at + k * k * r * 0.3,
-        r * 0.12,
-        r * 0.12,
+        x + ux * at * 1.5,
+        y + (uy * 0.8 - 0.35) * at * 1.5 + k * k * r * 0.9,
+        r * (0.06 + 0.07 * rand(seed + i * 7)),
+        r * (0.06 + 0.07 * rand(seed + i * 7)),
         pal,
-        fade,
+        Math.min(1, 4 - 4 * k),
         i * 0.19,
         0,
         a + k * 5,
@@ -566,7 +566,7 @@ export function drawFleck(
       v.add(VOLUME.shard, x, y, size * 0.4, size, pal, fade, seed, 0, seed * 6 + k * 3);
       break;
     case 'stone':
-      v.add(VOLUME.rock, x, y, size * 0.75, size * 0.75, pal, fade, seed, 0, seed * 6 + k * 6);
+      v.add(VOLUME.rock, x, y, size * 0.45, size * 0.45, pal, fade, seed, 0, seed * 6 + k * 6);
       break;
     case 'water':
       if (seed < 0.5)
@@ -776,12 +776,8 @@ export function drawJet(
     return;
   }
   if (m === 'water') {
-    // A fire hose: a round spout, a faster one inside it, breaking into a crown of spray.
-    for (const [wide, seed] of [
-      [1.35, 0.3],
-      [0.8, 0.8],
-    ] as const)
-      v.tube(ax, ay, bx, by, w * wide, pal, alpha, seed, VOLUME.spout);
+    // A fire hose: one heavy spout, breaking into a crown of spray.
+    v.tube(ax, ay, bx, by, w * 1.35, pal, alpha, 0.3, VOLUME.spout);
     for (let i = 0; i < 2; i++) drawBurst(v, bx, by, w * 2.6, pal, (t * 3.1 + i * 0.5) % 1, 0.4 + i);
     return;
   }

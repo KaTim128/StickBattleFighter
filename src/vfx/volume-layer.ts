@@ -109,26 +109,29 @@ float cracks(vec2 p) {
 /** A jagged line, -1 to 1: sharp corners at three sizes. */
 float bend(float x, float s) { float i = floor(x); return mix(hash(vec2(i, s)), hash(vec2(i + 1.0, s)), x - i) - 0.5; }
 float jag(float x, float s) { return bend(x * 5.0, s) * 1.05 + bend(x * 13.0, s + 3.0) * 0.42 + bend(x * 31.0, s + 7.0) * 0.16; }
-/** Dark, body, hot, white: 0 to 1. */
+/** A cut edge between two flat paints: 0 below \`at\`, 1 above it, only as soft as the screen needs. */
+float cut(float at, float v) { float w = fwidth(v) * 0.75 + 1e-4; return smoothstep(at - w, at + w, v); }
+/** How many pixels inside a shape a point is, from any measure that is 0 on its edge. */
+float inside(float v) { return v / max(fwidth(v), 1e-5); }
+/** Four flat paints, 0 to 1: dark, body, hot, nearly white. */
 vec3 ramp(float h) {
-  vec3 c = mix(vDeep * 0.45, vDeep, smoothstep(0.0, 0.22, h));
-  c = mix(c, vHot, smoothstep(0.18, 0.45, h));
-  c = mix(c, mix(vHot, vCore, 0.6), smoothstep(0.45, 0.68, h));
-  return mix(c, mix(vCore, vec3(1.0), 0.35), smoothstep(0.68, 0.95, h));
+  vec3 c = mix(mix(vDeep, vHot, 0.12), vHot, cut(0.26, h));
+  c = mix(c, mix(vHot, vCore, 0.6), cut(0.52, h));
+  return mix(c, mix(vCore, vec3(1.0), 0.35), cut(0.76, h));
 }
-/** Fire by how hot it is: dark red where it dies, its own colour, then nearly white. */
+/** Fire by how hot it is, painted in the same way: its darkest colour where it dies, its own, a lighter one, the core. */
 vec3 burn(float h) {
-  vec3 c = mix(vDeep * vec3(0.5), vDeep, smoothstep(0.0, 0.14, h));
-  c = mix(c, vHot, smoothstep(0.1, 0.34, h));
-  c = mix(c, mix(vHot, vCore, 0.62), smoothstep(0.32, 0.6, h));
-  return mix(c, mix(vCore, vec3(1.0), 0.45), smoothstep(0.6, 0.95, h));
+  vec3 c = mix(mix(vDeep, vHot, 0.15), vHot, cut(0.17, h));
+  c = mix(c, mix(vHot, vCore, 0.6), cut(0.42, h));
+  return mix(c, mix(vCore, vec3(1.0), 0.45), cut(0.7, h));
 }
 /** How deep water thrown out of a point is at p. */
 float splashAt(vec2 p, float seed, float k) {
-  float r = length(p); vec2 q = p * (3.0 - 1.2 * k) + seed * 29.0 - p * k * 1.6;
-  float fingers = mix(0.5, noise(p / max(r, 1e-3) * 4.4 + p * 3.0 + seed * 50.0), smoothstep(0.05, 0.45, r));
-  float n = noise(q * 1.5) * 0.6 + noise(q * 3.6 + 4.0) * 0.4;
-  return ((0.28 + (0.4 + 0.5 * k) * fingers * 1.25 - r) * 1.25 + (n - 0.5) * (0.6 + 1.9 * k) - 0.4 * k * k) * smoothstep(1.0, 0.86, r);
+  float r = length(p); vec2 way = p / max(r, 1e-3);
+  // Long rounded fingers thrown out of a middle that empties, their ends letting go as drops.
+  float finger = mix(0.5, noise(way * 2.6 + seed * 50.0) * 0.55 + noise(way * 5.6 + seed * 90.0) * 0.45, smoothstep(0.05, 0.4, r)), reach = 0.62 - 0.34 * k + (0.18 + 0.82 * k) * (smoothstep(0.3, 0.72, finger) - 0.25);
+  float drops = noise(p * (5.2 - 2.0 * k) - way * k * 2.2 + seed * 29.0) - 0.5;
+  return reach - r + drops * (0.3 + 1.5 * k) * smoothstep(0.05, 0.5, r) - 0.35 * k * k * (1.4 - r) - 2.0 * smoothstep(0.8, 1.0, r);
 }
 /** How deep rushing water is at p: a is its length in half heights, k how much of a head and tail it has. */
 float spoutAt(vec2 p, float a, float seed, float k, float t) {
@@ -136,24 +139,22 @@ float spoutAt(vec2 p, float a, float seed, float k, float t) {
   float y = p.y + (noise(vec2(x * 0.7 - t * 5.0, seed * 30.0)) - 0.5) * (0.35 + 0.7 * back);
   float wide = (0.55 + 0.3 * noise(vec2(x * 0.9 + t * 9.0, seed * 17.0))) * (1.0 - 0.55 * back);
   float n = noise(vec2(x * 0.8 + t * 9.0, y * 3.4 + seed * 9.0)), d = mix(abs(y), length(vec2(min(x, 0.0), y)), k);
-  return (1.0 - d * d / (wide * wide) + (n - 0.5) * (0.6 + 2.4 * back) - back * 0.5) * smoothstep(1.0, 0.85, abs(p.y)) * smoothstep(1.0, 0.86, back)
-    * smoothstep(0.0, 0.5, (1.0 + p.x) * a) * mix(smoothstep(0.0, 0.4, (1.0 - p.x) * a), 1.0, k);
+  float h = 1.0 - d * d / (wide * wide) + (n - 0.5) * (0.6 + 2.4 * back) - back * 0.5 - smoothstep(0.7, 1.0, back);
+  return min(min(h, (1.0 - abs(p.y)) * 3.0), min((1.0 + p.x) * a * 2.5, (1.0 - p.x) * a * 2.5 + 9.0 * k));
 }
-/** Wet, by the slope of its face: rounded, dark where it turns away, highlights, foam where it is thin or churned. */
-vec3 wet(vec2 slope, vec3 L, float foam) {
-  vec3 N = normalize(vec3(-slope, 1.0));
-  float l = dot(N, L);
-  vec3 c = mix(vDeep, vHot, smoothstep(0.0, 0.6, l));
-  c = mix(c, mix(vHot, vCore, 0.6), smoothstep(0.55, 0.95, l) * 0.8);
-  c = mix(c, mix(vCore, vec3(1.0), 0.5), clamp(foam, 0.0, 1.0) * 0.8);
-  return c + vec3(0.8) * pow(max(0.0, dot(N, normalize(L + vec3(0.0, 0.0, 1.0)))), 50.0);
+/** Water painted flat: its own blue, a darker shape where it turns from the light, a lighter one where it faces it, and white foam lining its edge. */
+vec3 wet(vec2 slope, vec3 L, float rim, float foam) {
+  float l = dot(normalize(vec3(-slope, 1.0)), L);
+  vec3 c = mix(mix(vDeep, vHot, 0.4), vHot, cut(0.3, l));
+  c = mix(c, mix(vHot, vCore, 0.5), cut(0.8, l));
+  return mix(c, mix(vCore, vec3(1.0), 0.6), max(smoothstep(0.13, 0.11, rim), foam));
 }
 /** Fire streaming along -y through \`q\`: long, pointed and curling. x is the tongues, y the folds inside them. */
 vec2 streams(vec2 q, float speed) {
   vec2 w = vec2(noise(q * vec2(0.9, 0.7) - vec2(0.0, speed * 0.7)), noise(q * vec2(0.9, 0.7) + vec2(19.0, -speed * 0.8))) - 0.5;
-  vec2 u = q * vec2(1.25, 0.42) - vec2(0.0, speed) + w * vec2(1.5, 0.8);
-  float a = noise(u), b = noise(u * 2.2 + vec2(7.0, -speed * 0.6));
-  return vec2(a * 0.68 + b * 0.32, 1.0 - abs(2.0 * noise(u * vec2(2.4, 1.7) + w * 2.0 + 3.0) - 1.0));
+  vec2 u = q * vec2(1.15, 0.4) - vec2(0.0, speed) + w * vec2(1.5, 0.8);
+  float a = noise(u), b = noise(u * 2.0 + vec2(7.0, -speed * 0.6));
+  return vec2(a * 0.84 + b * 0.16, 1.0 - abs(2.0 * noise(u * vec2(1.5, 1.2) + w * 2.0 + 3.0) - 1.0));
 }
 void main() {
   int kind = int(vTurn.z + 0.5);
@@ -164,6 +165,8 @@ void main() {
   vec3 L = normalize(vec3(lit, 0.62));
   vec2 s = p + seed * 13.7;
   vec3 c = vHot; float a = 0.0, solid = 1.0;
+  // The pen line round a piece is as wide as the one round the fighters. \`line\` is how many pixels inside its edge the point is; 0 for things with no line.
+  float metre = vLook.w / max(length(vec2(dFdx(p.x), dFdy(p.x))), 1e-5), pen = clamp(metre * 0.018, 0.8, max(0.8, min(7.0, metre * vLook.w / max(vLook.z, 1.0) * 0.13))), line = 0.0;
   if (kind == 0) {
     float ang = atan(p.y, p.x), edge = 0.93 + 0.07 * cos(ang * 7.0 + seed * 30.0) * (0.6 + 0.4 * sin(ang * 3.0 + seed * 9.0));
     if (r > edge) discard;
@@ -171,22 +174,19 @@ void main() {
     vec2 q = p / (0.6 + z) * 2.5 + seed * 40.0;
     float gap = cracks(q + (fbm(q * 1.4) - 0.5) * 0.8), glow = (1.0 - smoothstep(0.02, 0.04 + 0.12 * k, gap)) * smoothstep(0.3, 0.6, noise(q * 0.9 + t * 0.6) + k * 0.35);
     vec3 N = normalize(vec3(p + (vec2(noise(floor(q)), noise(floor(q) + 9.0)) - 0.5) * 0.7, z));
-    float l = clamp(dot(N, L) * 0.7 + 0.35, 0.0, 1.0);
-    vec3 crust = mix(vDeep * 0.16, vDeep * 0.5, l) + vec3(0.07, 0.06, 0.055) * l;
+    vec3 crust = mix(vDeep * 0.22, vDeep * 0.5 + 0.05, cut(0.5, dot(N, L)));
     c = mix(crust, mix(vHot, vCore, 0.35) * (0.75 + 0.4 * z), smoothstep(0.1, 1.0, k) * 0.9);
     c = mix(c, vHot, (1.0 - smoothstep(0.0, 0.3, gap)) * (0.25 + 0.45 * k));
     c = mix(c, mix(vCore, vec3(1.0), 0.3 * k), glow);
-    a = smoothstep(0.0, 0.07, edge - r);
+    a = 1.0; line = inside(edge - r);
   } else if (kind == 1) {
-    vec2 q = s * 1.35 + vec2(t * 0.12, -t * 0.22);
-    float n = fbm(q), m = fbm(q + vec2(0.3, 0.0)), o = fbm(q + vec2(0.0, 0.3));
-    float body = 0.96 - r - 0.55 * k + (n - 0.5) * 0.95;
-    a = smoothstep(0.0, 0.5, body) * smoothstep(1.0, 0.65, r);
+    vec2 q = s * 1.5 + vec2(t * 0.12, -t * 0.22);
+    float n = noise(q) * 0.75 + noise(q * 2.3 + 5.0) * 0.25, m = noise(q + vec2(0.35, 0.0)), o = noise(q + vec2(0.0, 0.35)), body = 0.9 - r - 0.55 * k + (n - 0.5) * 0.8;
+    a = cut(0.0, body) * smoothstep(1.0, 0.92, r) * 0.82;
     if (a < 0.01) discard;
-    vec3 N = normalize(vec3(p * 0.95 - vec2(m - n, o - n) * 2.9, 0.75));
-    float l = clamp(dot(N, L) * 0.62 + 0.42, 0.0, 1.0);
-    c = mix(vDeep * 0.75, vHot, smoothstep(0.12, 0.62, l));
-    c = mix(c, vCore, smoothstep(0.66, 1.0, l) * 0.7);
+    float l = dot(normalize(vec3(p * 0.95 - (vec2(m, o) - noise(q)) * 2.4, 0.75)), L);
+    c = mix(mix(vDeep, vHot, 0.35), vHot, cut(0.35, l));
+    c = mix(c, mix(vHot, vCore, 0.45), cut(0.82, l));
   } else if (kind == 2) {
     if (r > 1.0) discard;
     float z = sqrt(1.0 - r * r);
@@ -195,11 +195,10 @@ void main() {
     vec2 q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p / (0.55 + z) * 1.7;
     float n = fbm(q + s * 0.3), v = 1.0 - abs(2.0 * fbm(q * 1.5 + n * 2.2 - t * 0.7) - 1.0);
     float rim = pow(1.0 - z, 2.0);
-    float heat = 0.1 + 0.3 * dot(N, L) + 0.5 * pow(v, 4.0) + 0.5 * pow(z, 7.0) + 0.4 * rim;
+    float heat = 0.1 + 0.3 * dot(N, L) + 0.4 * cut(0.62, v) + 0.5 * pow(z, 7.0) + 0.4 * rim;
     c = ramp(clamp(heat, 0.0, 1.0));
-    c += vCore * pow(max(0.0, dot(N, normalize(L + vec3(0, 0, 1)))), 40.0) * 0.8;
-    c = mix(c, vDeep * 0.35, smoothstep(0.9, 0.99, r));
-    a = smoothstep(1.0, 0.93, r);
+    c = mix(c, vec3(1.0), cut(0.97, dot(N, normalize(L + vec3(0, 0, 1)))) * 0.85);
+    a = 1.0; line = inside(1.0 - r);
   } else if (kind == 3) {
     float y = p.y * 0.5 + 0.5, up = y * 2.0 / vLook.z, off = seed * 37.0;
     float x = p.x - (noise(vec2(off, up * 0.45 - t * 1.7)) - 0.5) * 1.2 * y;
@@ -207,12 +206,11 @@ void main() {
     float tongue = noise(vec2(x * 4.4 + off * 3.0 + (f.x - 0.5) * 0.9, t * 1.3)), top = mix(0.2, 1.1, tongue * 1.35 - 0.15) * (1.0 - 0.7 * p.x * p.x);
     float e = 1.0 - abs(x) / (0.88 - 0.5 * y), v = 1.0 - y / top;
     float h = min(e * 1.2, v * 0.95) + (f.x - 0.5) * (0.6 + 1.7 * y) - 0.06 - k * 0.85;
-    h *= smoothstep(1.0, 0.85, y) * smoothstep(1.0, 0.8, abs(p.x));
+    h -= 1.6 * smoothstep(0.72, 1.0, y) + 1.2 * smoothstep(0.75, 1.0, abs(p.x));
     float foot = smoothstep(0.0, 0.2, y - p.x * p.x * 0.08 + (f.x - 0.5) * 0.15);
-    a = smoothstep(0.0, 0.24, h) * foot * (0.72 + 0.28 * smoothstep(0.1, 0.5, h));
-    if (a < 0.01) discard;
-    c = burn(h * (1.05 - 0.45 * y) + 0.16 * (1.0 - y) * smoothstep(0.0, 0.25, h) - f.y * f.y * 0.2);
-    solid = 0.78;
+    if (h < 0.0) discard;
+    a = foot; line = inside(h);
+    c = burn(h * (1.05 - 0.45 * y) + 0.16 * (1.0 - y) * smoothstep(0.0, 0.25, h) - f.y * f.y * 0.16);
   } else if (kind == 4) {
     float along = (p.x * 0.5 + 0.5) * vLook.z;
     float n = fbm(vec2(along * 0.8 - t * 5.0, p.y * 2.4 + seed * 7.0)), y = p.y + (n - 0.5) * 0.2, d = abs(y);
@@ -220,11 +218,9 @@ void main() {
     if (d > edge) discard;
     float z = sqrt(max(0.0, 1.0 - (d * d) / max(edge * edge, 1e-3)));
     float grain = smoothstep(0.35, 0.65, n);
-    c = mix(vDeep, vHot, smoothstep(0.05, 0.45, z + grain * 0.25));
-    c = mix(c, vCore, smoothstep(0.55, 0.98, z) * (0.7 + 0.3 * grain));
-    c += vHot * grain * 0.12;
-    a = smoothstep(0.0, 0.3, z);
-    solid = 0.88;
+    c = mix(mix(vDeep, vHot, 0.25), vHot, cut(0.5, z + grain * 0.25));
+    c = mix(c, mix(vHot, vCore, 0.8), cut(0.95, z + grain * 0.12));
+    a = 1.0; line = inside(edge - d);
   } else if (kind == 5) {
     float ang = atan(p.y, p.x), sides = 6.0 + floor(hash(vec2(seed, 3.0)) * 3.0);
     float cell = floor(ang / 6.2832 * sides + seed * 5.0), mid = (cell + 0.5 - seed * 5.0) / sides * 6.2832;
@@ -234,11 +230,10 @@ void main() {
     if (d > 1.0) discard;
     float top = step(d, 0.5 + 0.12 * hash(vec2(cell, 2.0)));
     vec3 N = normalize(mix(vec3(cos(mid), sin(mid), 0.55), vec3((hash(vec2(seed, 1.0)) - 0.5) * 0.6, 0.35, 1.0), top));
-    float l = clamp(dot(N, L) * 0.75 + 0.3, 0.0, 1.0) * (0.82 + 0.36 * fbm(s * 5.0));
-    c = mix(vDeep * 0.6, vHot, smoothstep(0.08, 0.6, l));
-    c = mix(c, vCore, smoothstep(0.7, 1.05, l) * 0.8);
-    c = mix(c, vDeep * 0.25, smoothstep(0.86, 0.93, d));
-    a = smoothstep(1.0, 0.95, d);
+    float l = dot(N, L) + (noise(s * 5.0) - 0.5) * 0.3;
+    c = mix(vDeep * 0.75, mix(vDeep, vHot, 0.75), cut(0.12, l));
+    c = mix(c, mix(vHot, vCore, 0.35), cut(0.7, l));
+    a = 1.0; line = inside(1.0 - d);
   } else if (kind == 6) {
     float x = p.x * 0.5 + 0.5, w = 0.9 * pow(x, 1.4) * smoothstep(1.0, 0.86, x), d = abs(p.y) / max(w, 1e-3);
     float halo = exp(-dot(p * vec2(1.2, 1.8), p * vec2(1.2, 1.8)) * 2.4);
@@ -258,27 +253,26 @@ void main() {
     float ridge = (hash(vec2(seed, 7.0)) - 0.5) * 0.5 * w;
     vec3 N = normalize(vec3(p.x < ridge ? -0.75 : 0.75, y > -0.35 ? 0.3 : -0.5, 0.6));
     float l = clamp(dot(N, L) * 0.6 + 0.42, 0.0, 1.0) + (fbm(s * vec2(5.0, 1.6)) - 0.5) * 0.35;
-    c = mix(vDeep, vHot, smoothstep(0.1, 0.55, l));
-    c = mix(c, vCore, smoothstep(0.55, 0.95, l));
+    c = mix(mix(vDeep, vHot, 0.35), vHot, cut(0.32, l));
+    c = mix(c, mix(vHot, vCore, 0.8), cut(0.66, l));
     c = mix(c, vec3(1.0), smoothstep(0.05, 0.0, abs(p.x - ridge)) * 0.55);
-    c = mix(c, vDeep * 0.3, smoothstep(0.84, 0.95, d));
-    a = 0.96;
+    a = 1.0; line = inside(1.0 - d);
   } else if (kind == 9) {
     float ang = atan(p.y, p.x), n = fbm(vec2(cos(ang), sin(ang)) * 3.2 + vec2(seed * 9.0, r * 3.0 - t * 2.2));
     float thick = 0.2 * (1.0 - 0.94 * k) * (0.7 + 0.6 * n), d = (r - 0.8) / thick;
     if (abs(d) > 1.0) discard;
     float z = sqrt(1.0 - d * d);
     vec3 N = normalize(vec3(p / max(r, 1e-3) * d, z));
-    c = ramp(clamp(0.02 + 0.4 * z + 0.4 * dot(N, L) + (n - 0.5) * 0.9, 0.0, 1.0));
-    a = smoothstep(0.0, 0.45, z);
-    solid = 0.72;
+    // A thin ring has no room for a dark side or an ink line: it is one bright stroke.
+    float thin = smoothstep(0.55, 0.85, k);
+    c = ramp(mix(clamp(0.02 + 0.4 * z + 0.4 * dot(N, L) + (n - 0.5) * 0.9, 0.0, 1.0), 0.72, thin));
+    a = 1.0; line = inside(1.0 - abs(d)); pen *= 0.6 * (1.0 - thin); if (thin > 0.5) line = 1e3;
   } else if (kind == 11) {
     float d = length(vec2(max(abs(p.x) * vLook.z - max(vLook.z - 1.0, 0.0), 0.0), p.y));
     if (d > 1.0) discard;
     float z = sqrt(1.0 - d * d);
     c = ramp(clamp(0.12 + 1.1 * z * z * z + 0.12 * p.y, 0.0, 1.0));
-    a = smoothstep(1.0, 0.7, d);
-    solid = 0.7;
+    a = 1.0; line = inside(1.0 - d) + pen * 0.4;
   } else if (kind == 12) {
     vec2 q = s + p * vLook.w * 2.1;
     float body = 1.0 - r - (fbm(q * 1.3) - 0.45) * 0.55;
@@ -300,17 +294,18 @@ void main() {
     float ang = atan(p.y, p.x);
     vec2 q = p * (2.6 - k * 1.1) + seed * 23.0;
     vec2 w = vec2(fbm(q + vec2(0.0, -t * 0.7)), fbm(q + vec2(11.0, t * 0.5))) - 0.5;
-    float n = fbm(q * 1.2 + w * 2.6 - p * k * 2.0), rays = noise(vec2(cos(ang), sin(ang)) * 3.2 + seed * 50.0);
+    float n = noise(q * 1.1 + w * 2.2 - p * k * 2.0), rays = noise(vec2(cos(ang), sin(ang)) * 3.2 + seed * 50.0);
     float edge = 0.62 + 0.3 * rays + (n - 0.5) * 0.5, d = r / edge;
     if (d > 1.0) discard;
     float z = sqrt(1.0 - d * d), hole = smoothstep(0.35, 1.0, k) * 1.15;
     vec3 N = normalize(vec3(p + w * 1.5, z + 0.25));
     float h = z * 0.8 + (n - 0.5) * 1.9 + dot(N, L) * 0.22 - k * 1.25 + 0.12;
     float left = smoothstep(0.0, 0.16, z + (n - 0.5) * 1.4 + 0.5 - hole);
-    vec3 smoke = mix(vec3(0.07, 0.06, 0.06), vec3(0.34, 0.3, 0.28), clamp(dot(N, L) * 0.8 + 0.2, 0.0, 1.0));
-    c = mix(smoke, burn(h), smoothstep(-0.12, 0.1, h));
-    a = smoothstep(0.0, 0.22, 1.0 - d) * left;
-    solid = 0.94;
+    float l = dot(N, L);
+    vec3 smoke = mix(vec3(0.13, 0.11, 0.115), vec3(0.27, 0.24, 0.23), cut(0.35, l));
+    c = mix(smoke, burn(h), cut(-0.02, h));
+    if (left < 0.5) discard;
+    a = 1.0; line = min(inside(1.0 - d), inside(left - 0.5));
   } else if (kind == 15) {
     float x = (1.0 - p.x) * vLook.z - 1.0, back = max(0.0, x) / max(0.5, 2.0 * vLook.z - 2.0);
     float y = p.y + (noise(vec2(x * 0.5 - t * 4.0, seed * 30.0)) - 0.5) * 1.1 * back;
@@ -318,20 +313,18 @@ void main() {
     float head = length(vec2(min(x, 0.0), y)), e = 1.0 - head / mix(0.74, 0.5, sqrt(back));
     float h = e * 1.05 + (f.x - 0.5) * (0.6 + 3.0 * back) - back * 0.55 + 0.08;
     h *= smoothstep(1.0, 0.86, back) * smoothstep(1.0, 0.8, abs(p.y));
-    a = smoothstep(0.02, 0.12, h);
-    if (a < 0.01) discard;
-    c = burn(h * (1.12 - 0.7 * back) - f.y * f.y * 0.22);
-    solid = 0.9;
+    if (h < 0.02) discard;
+    a = 1.0; line = inside(h - 0.02);
+    c = burn(h * (1.12 - 0.7 * back) - f.y * f.y * 0.18);
   } else if (kind == 16) {
     float along = (p.x * 0.5 + 0.5) * 2.0 * vLook.z, ends = smoothstep(0.0, 0.8, along);
     vec2 f = streams(vec2(p.y * 3.6 + seed * 37.0, along * 0.8), t * 7.5);
     float y = p.y + (noise(vec2(along * 0.6 - t * 6.0, seed * 9.0)) - 0.5) * 0.3, e = 1.0 - abs(y) / (0.4 + 0.45 * ends);
     float h = e * 1.1 + (f.x - 0.5) * 1.9 - 0.04;
     h *= smoothstep(1.0, 0.8, abs(p.y)) * smoothstep(0.0, 0.5, (1.0 - p.x) * vLook.z + f.x * 0.3 - 0.1);
-    a = smoothstep(0.02, 0.14, h);
-    if (a < 0.01) discard;
-    c = burn(h * 0.9 - f.y * f.y * 0.24);
-    solid = 0.9;
+    if (h < 0.02) discard;
+    a = 1.0; line = inside(h - 0.02);
+    c = burn(h * 0.9 - f.y * f.y * 0.2);
   } else if (kind == 17) {
     float x = p.x * 0.5 + 0.5, beat = floor(t * 20.0 + seed * 7.0) * 3.7 + seed * 91.0;
     float path = jag(x, beat) * min(1.0, 9.0 * x * (1.0 - x)), from = 0.2 + 0.45 * hash(vec2(beat, 1.0));
@@ -339,22 +332,25 @@ void main() {
     float d = abs(p.y - path) / (1.0 + 1.2 * k), side = 9.0;
     if (u > 0.0 && u < 1.0) side = abs(p.y - path - way * u * (0.5 + 0.3 * jag(x + 0.3, beat + 5.0))) + k * (0.6 * u + 6.0 * smoothstep(0.7, 1.0, u));
     float w = k * (0.75 + 0.5 * noise(vec2(x * 9.0, beat))), core = max(smoothstep(w, w * 0.35, d), smoothstep(w * 0.7, w * 0.2, side) * 0.9);
-    float halo = exp(-min(d, side * 1.3) / (k * 2.6)) * smoothstep(1.0, 0.6, abs(p.y)) * smoothstep(0.0, 0.06, x) * smoothstep(1.0, 0.94, x);
-    c = mix(mix(vDeep, vHot, smoothstep(0.05, 0.4, halo)), mix(vCore, vec3(1.0), 0.6), core);
-    a = max(core, halo * 0.75);
-    solid = 0.72 + 0.26 * core;
+    float near = min(d / max(w, 1e-4), side / max(w * 0.6, 1e-4)), glow = exp(-min(d, side * 1.3) / (k * 2.6)) * smoothstep(1.0, 0.6, abs(p.y)) * smoothstep(0.0, 0.06, x) * smoothstep(1.0, 0.94, x);
+    // A white bolt with a band of its colour and a dark line round it, over a faint glow.
+    float body = 1.0 - cut(2.1, near), dark = 1.0 - cut(2.9, near);
+    c = mix(vHot, mix(vDeep * 0.5, mix(vHot, mix(vCore, vec3(1.0), 0.7), 1.0 - cut(0.9, near)), body), dark);
+    a = max(dark, glow * 0.4);
+    solid = dark;
   } else if (kind == 18) {
     float h = splashAt(p, seed, k), e = 0.05;
     if (h < 0.004) discard;
     vec2 slope = vec2(splashAt(p + vec2(e, 0.0), seed, k) - h, splashAt(p + vec2(0.0, e), seed, k) - h) / e;
-    c = wet(slope * 0.5 * smoothstep(0.55, 0.1, h), L, smoothstep(0.14, 0.0, h) * 0.7 + smoothstep(0.6, 0.78, noise(p * 3.2 + vec2(noise(p * 6.0), seed * 11.0 - t))) * (1.0 - k) * 0.7);
-    a = smoothstep(0.0, 0.08, h) * 0.94;
+    a = 0.94; line = inside(h - 0.004);
+    c = wet(slope * 0.55 * smoothstep(0.75, 0.15, h), L, h * 1.5, 0.0);
   } else if (kind == 19) {
     float h = spoutAt(p, vLook.z, seed, k, t), e = 0.07;
     if (h < 0.004) discard;
     vec2 slope = vec2(spoutAt(p + vec2(e / vLook.z, 0.0), vLook.z, seed, k, t) - h, spoutAt(p + vec2(0.0, e), vLook.z, seed, k, t) - h) / e;
-    c = wet(slope * 0.5, L, smoothstep(0.6, 0.8, noise(vec2((1.0 - p.x) * vLook.z * 0.9 + t * 11.0, p.y * 6.0 + seed * 3.0))) * 0.75 + smoothstep(0.22, 0.0, h) * 0.6);
-    a = smoothstep(0.0, 0.12, h) * 0.94;
+    a = 0.94; line = inside(h - 0.004);
+    float current = noise(vec2((1.0 - p.x) * vLook.z * 0.45 + t * 8.0, p.y * 3.4 + seed * 3.0));
+    c = wet(slope * 0.55, L, h * 0.8, cut(0.72, current));
   } else if (kind == 20) {
     float ang = atan(p.y, p.x), edge = 0.86 + 0.035 * sin(ang * 3.0 + t * 7.0 + seed * 20.0) + 0.025 * sin(ang * 5.0 - t * 9.0) + 0.09 * (noise(vec2(cos(ang), sin(ang)) * 2.4 + vec2(t * 1.6, seed * 9.0)) - 0.5);
     float d = r / edge;
@@ -363,30 +359,37 @@ void main() {
     // Currents seen through the near face, wound round a turning core.
     vec2 q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p * (1.5 - 0.55 * z);
     float spin = atan(q.y, q.x) * 1.5 + length(q) * 6.0 - t * 5.0;
-    float flow = noise(vec2(spin, length(q) * 5.0)) * 0.6 + noise(q * 5.0 + t) * 0.4;
-    vec2 ripple = vec2(noise(p * 4.5 + vec2(t * 2.0, 0.0)), noise(p * 4.5 + vec2(9.0, t * 2.3))) - 0.5;
-    vec3 N = normalize(vec3(p + ripple * 0.5, z + 0.15));
-    float back = clamp(-dot(N.xy, L.xy) * 1.3 + 0.1, 0.0, 1.0), rim = pow(1.0 - z, 2.4);
-    c = mix(vDeep, vHot, 0.35 + 0.55 * smoothstep(0.3, 0.7, flow));
-    c = mix(c, vCore, back * back * 0.75 * (0.6 + 0.6 * flow));
-    c = mix(c, mix(vHot, vCore, 0.75), smoothstep(0.66, 0.78, flow) * 0.65);
-    c = mix(c, mix(vCore, vec3(1.0), 0.4), rim * 0.75);
-    vec2 cell = q * 2.7 + vec2(noise(q * 2.0 + t) * 0.8, -t * 1.1); float b = hash(floor(cell));
-    float bub = length(fract(cell) - 0.5 - (vec2(b, fract(b * 7.3)) - 0.5) * 0.6) / (0.05 + 0.13 * fract(b * 3.7));
-    c = mix(c, vec3(1.0), (smoothstep(1.0, 0.8, bub) - smoothstep(0.75, 0.5, bub) * 0.75) * step(0.45, b) * z * 0.6);
-    c += vec3(1.0) * smoothstep(0.972, 0.988, dot(normalize(vec3(p + ripple * 0.12, z)), normalize(L + vec3(0.0, 0.0, 0.5))));
-    a = smoothstep(1.0, 0.94, d) * mix(0.38, 0.92, clamp(max(rim * 1.3, smoothstep(0.55, 0.8, flow) * 0.8) + back * 0.25, 0.0, 1.0));
+    float flow = noise(vec2(spin, length(q) * 3.5)), l = dot(vec3(p, z), L), bright = 0.0;
+    c = mix(mix(vDeep, vHot, 0.45), mix(vHot, vCore, 0.15), cut(0.12, l + (flow - 0.5) * 0.3));
+    a = 0.6;
+    // Two pale currents, the light gathered along the far edge, a few bubbles and one crisp highlight.
+    bright = cut(0.68, flow) * 0.75;
+    bright = max(bright, cut(0.8, d) * cut(0.35, dot(p, -L.xy)) * 0.9);
+    vec2 cell = q * 2.2 + vec2(0.0, -t * 1.1); float b = hash(floor(cell));
+    float bub = length(fract(cell) - 0.5 - (vec2(b, fract(b * 7.3)) - 0.5) * 0.5) / (0.07 + 0.12 * fract(b * 3.7));
+    bright = max(bright, (1.0 - cut(1.0, bub)) * cut(0.6, bub) * step(0.5, b) * z);
+    vec2 g = mat2(0.78, 0.62, -0.62, 0.78) * (p - L.xy * 0.62) / vec2(0.1, 0.22);
+    bright = max(bright, 1.0 - cut(1.0, length(g)));
+    c = mix(c, mix(vCore, vec3(1.0), 0.65), bright);
+    a = mix(a, 0.95, bright);
+    line = inside(1.0 - d);
   } else {
     p = vec2(p.x / (0.62 - 0.34 * p.y), p.y); r = length(p);
     if (r > 1.0) discard;
     float z = sqrt(1.0 - r * r);
     vec3 N = normalize(vec3(p + (vec2(noise(s * 3.0 + t), noise(s * 3.0 - t)) - 0.5) * 0.35, z));
     float l = dot(N, L);
-    c = mix(vDeep * 0.55, vHot, smoothstep(-0.25, 0.7, l));
-    c = mix(c, vCore, smoothstep(0.35, 0.95, -dot(N.xy, L.xy) * 1.1) * 0.5);
-    c += vec3(0.9) * smoothstep(0.965, 0.992, dot(N, normalize(L + vec3(0, 0, 1))));
-    c = mix(c, vDeep * 0.6, smoothstep(0.86, 0.97, r) * 0.7);
-    a = smoothstep(1.0, 0.93, r) * 0.94;
+    c = mix(mix(vDeep, vHot, 0.35), vHot, cut(0.25, l));
+    c = mix(c, mix(vCore, vec3(1.0), 0.5), cut(0.93, dot(N, normalize(L + vec3(0, 0, 1)))));
+    a = 1.0; line = inside(1.0 - r);
+  }
+  if (line > 0.0) {
+    // Water has no black line, only a hair of its own dark blue (owner, 25/12/2026).
+    bool water = kind == 10 || kind >= 18;
+    if (water) pen *= 0.4;
+    float ink = (1.0 - smoothstep(pen - 0.6, pen + 0.6, line)) * smoothstep(0.3, 0.9, pen);
+    c = mix(c, water ? vDeep : vDeep * 0.22 + vec3(0.02, 0.012, 0.03), water ? ink * 0.8 : ink);
+    a = max(a, ink * 0.95) * min(line, 1.0);
   }
   a *= alpha;
   if (a < 0.004) discard;
@@ -416,7 +419,7 @@ export class VolumeLayer {
   private readonly uniforms = new UniformGroup({
     uTime: { value: 0, type: 'f32' },
   });
-  private readonly mesh: Mesh<MeshGeometry, Shader>;
+  private mesh: Mesh<MeshGeometry, Shader> | null = null;
   private n = 0;
 
   constructor() {
@@ -441,17 +444,22 @@ export class VolumeLayer {
       indexBuffer: new Uint16Array([0, 1, 2, 0, 2, 3]),
       instanceCount: 0,
     });
+  }
+
+  /** Built with the first thing drawn: compiling the shader needs the browser's canvas. */
+  private build(): Mesh<MeshGeometry, Shader> {
     program ??= GlProgram.from({
       vertex: VERTEX,
       fragment: FRAGMENT,
       name: 'vfx-volume',
       preferredFragmentPrecision: 'highp',
     });
-    this.mesh = new Mesh<MeshGeometry, Shader>({
+    const mesh = new Mesh<MeshGeometry, Shader>({
       geometry: this.geometry as MeshGeometry,
       shader: new Shader({ glProgram: program, resources: { volumeUniforms: this.uniforms } }),
     });
-    this.root.addChild(this.mesh);
+    this.root.addChild(mesh);
+    return mesh;
   }
 
   /** How many are in this frame. */
@@ -551,7 +559,8 @@ export class VolumeLayer {
 
   /** Hands the frame's bodies to the GPU. */
   end(): void {
-    this.mesh.visible = this.n > 0;
+    if (this.n > 0) this.mesh ??= this.build();
+    if (this.mesh) this.mesh.visible = this.n > 0;
     if (this.n === 0) return;
     this.geometry.instanceCount = this.n;
     this.buffer.update(this.n * FLOATS * 4);

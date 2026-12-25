@@ -43,31 +43,27 @@ float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
-/** The face of the water: long currents along the flow, chop on them. */
-float face(vec2 p) { return noise(p * vec2(1.5, 0.42)) * 0.62 + noise(p * vec2(3.6, 1.1) + 7.0) * 0.28 + noise(p * vec2(7.5, 3.4) + 3.0) * 0.1; }
-/** Drawn in a few painted tones with soft steps between them, like the fighters. */
-float tones(float v) { float s = v * 4.0; return (floor(s) + smoothstep(0.3, 0.7, fract(s))) / 4.0; }
+float cut(float at, float v) { float w = fwidth(v) * 0.75 + 1e-4; return smoothstep(at - w, at + w, v); }
 void main() {
   vec2 p = vFlow - vec2(0.0, uTime * uRush);
-  p.x += (noise(p * 0.5) - 0.5) * 0.8;
-  float h = face(p), e = 0.07;
-  vec2 slope = vec2(face(p + vec2(e, 0.0)) - h, face(p + vec2(0.0, e)) - h) / e;
-  float light = clamp(vLook.x * 1.05 - 0.12 + dot(slope, vec2(-0.3, 0.34)), 0.0, 1.0), k = tones(light);
-  vec3 c = mix(vec3(0.035, 0.17, 0.4), vec3(0.09, 0.4, 0.78), smoothstep(0.0, 0.5, k));
-  c = mix(c, vec3(0.33, 0.7, 0.95), smoothstep(0.5, 1.0, k) * 0.9);
-  // Light coming through it where it is thin, up toward its edges.
-  c = mix(c, vec3(0.28, 0.78, 0.9), (1.0 - vLook.z) * 0.35);
-  // Foam: lacy patches where it is churned, and thin lines drawn along the currents.
-  float lace = abs(noise(p * vec2(2.6, 1.5) + 11.0) - 0.5) * 1.5 + abs(noise(p * vec2(6.0, 4.0)) - 0.5) * 0.9;
-  float foam = 1.0 - smoothstep(0.0, 0.09, lace - (vLook.y - 0.3) * 1.1);
-  float line = 1.0 - smoothstep(0.0, 0.016, abs(fract(h * 3.5) - 0.5) / 3.5);
-  foam = max(foam, line * 0.4 * smoothstep(0.25, 0.7, light));
-  c = mix(c, vec3(0.93, 0.985, 1.0) * mix(0.72, 1.0, smoothstep(0.1, 0.6, light)), foam);
-  float torn = vLook.z * 1.5 - noise(p * vec2(3.4, 1.6) + 5.0) * 0.85;
-  // The ink edge round it.
-  c = mix(c, vec3(0.02, 0.09, 0.22), (1.0 - smoothstep(0.03, 0.12, torn)) * 0.85);
-  float a = smoothstep(0.0, 0.05, torn) * mix(uClear, 0.97, foam);
-  if (a < 0.01) discard;
+  p.x += (noise(p * 0.45) - 0.5) * 1.1;
+  // Broad currents: one bends the light, the edge of another is drawn as a line of foam.
+  float h = noise(p * vec2(1.25, 0.28)), light = vLook.x + (h - 0.5) * 0.75;
+  vec3 c = mix(vec3(0.05, 0.22, 0.5), vec3(0.11, 0.45, 0.84), cut(0.42, light));
+  c = mix(c, vec3(0.36, 0.74, 0.97), cut(0.86, light));
+  float current = noise(p * vec2(1.05, 0.2) + 21.0);
+  float line = (1.0 - smoothstep(1.2, 2.0, abs(current - 0.52) / max(fwidth(current), 1e-5))) * smoothstep(0.4, 0.45, h);
+  float lace = noise(p * vec2(1.7, 0.9) + 11.0);
+  float foam = max(line, cut(1.0, vLook.y * 1.25 + (lace - 0.5) * 0.9 + 0.12));
+  c = mix(c, mix(vec3(0.74, 0.88, 0.97), vec3(0.96, 0.99, 1.0), cut(0.4, light)), foam);
+  float torn = vLook.z * 1.5 - noise(vec2(vFlow.x * 1.5, vFlow.y * 0.8 - uTime * uRush) + 5.0) * 0.85;
+  if (torn < 0.0) discard;
+  float edge = torn / max(fwidth(torn), 1e-5), rim = 1.0 - smoothstep(4.5, 6.0, edge), ink = 1.0 - smoothstep(0.8, 1.8, edge);
+  // Foam along every torn edge, and only a hair of dark blue outside it.
+  c = mix(c, vec3(0.9, 0.97, 1.0), rim);
+  c = mix(c, vec3(0.06, 0.26, 0.55), ink * 0.8);
+  foam = max(foam, rim);
+  float a = min(edge, 1.0) * mix(uClear, 0.97, max(foam, ink));
   finalColor = vec4(c * a, a);
 }`;
 

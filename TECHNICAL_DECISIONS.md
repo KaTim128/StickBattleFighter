@@ -3244,3 +3244,17 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 - The old man's head is 18% bigger on its model (the skeleton, reach and hits do not change). He and all bones get a pen line of 13 mm instead of 24 mm.
 
 **Trade-offs:** replaces the flat fills of TD-424. Low lighting now draws the light bodies of TD-423. Drawing only: protocol stays 133.
+
+## TD-426: Ability effects by material, drawn like the fighters (25/12/2026) — ACCEPTED
+
+**Context:** the owner asked for a major quality upgrade of every ability, thinner flames and better water, then: fighters, portraits and abilities "should be in 2.5D not 3D", "not too realistic", in the style of the stickmen, and no thick outline on water.
+
+**Decision:**
+- One instanced shader layer (`VolumeLayer`) draws fire, jets, comets, blasts, bolts, smoke, rock, shards, rings, drops, splashes and spouts. `element-fx.ts` picks the shapes by `palette.matter`, so an ability's material is data, not a branch per fighter.
+- Large bodies of water (wave, pillar, vortex, ride) are curved sheets (`WaterSheets`) sorted among the fighters.
+- Style: two to four flat paints with cut edges, and one pen line of even width. Water has no black line: a hair of its own dark blue, and foam along its edges. Thin rings have no line.
+- Fighters use the same paints (`DRAWN` in `figure-mesh.ts`): three flat tones, hatching at the shadow's edge, scratches and threads. Portraits put that figure on its backdrop with a flat colour band, with no soft light or bloom.
+
+**Alternatives:** painted sprite sheets (large downloads, no recolouring); soft lit 3D effects (built first, rejected by the owner as too realistic).
+
+**Trade-offs:** replaces the brushed four tones of TD-425. Mimic's animals and the Ancient Bison keep solid shading. Drawing only: protocol stays 133.

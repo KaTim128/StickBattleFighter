@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-drawn-effects',
+    date: '25/12/2026',
+    title: 'Abilities drawn like the stickmen',
+    items: [
+      'Fighters and portraits are drawn in flat paint with cut shadows and pen lines, with every detail kept.',
+      'Fire, water, lightning, stone, crystal, smoke and poison are each drawn in their own way, in the same style as the fighters.',
+      'Flames are thinner with sharp tips. Water is clear and flowing, and the Vortex is made of spinning ribbons.',
+      'Nothing about damage, cooldowns or reach has changed.',
+    ],
+  },
+  {
     id: '2026-12-25-drawn-stickmen',
     date: '25/12/2026',
     title: 'The stickmen are 2D again',

@@ -76,3 +76,4 @@ Take the presentation from it, not the office layout.
 - Magic glows: bright core, dark edge, soft halo, light on the floor.
 - Hoods sit low and close to the head, and are dark and empty. Each hooded fighter has a cut of their own.
 - No filter over the whole picture for brightness or saturation. Numbers live in `src/rendering/painted-light.ts`.
+- Effects are drawn like the fighters: two to four flat paints with cut edges and one even pen line. Water has no black line, only its own dark blue and foam. Flames are thin and end in points (TD-426).
