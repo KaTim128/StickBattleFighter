@@ -32,7 +32,7 @@ const CAST_SOFT = [
   [0.003, 0.012, 0.2],
 ] as const;
 
-const vertex = (contour: string): string => `
+const vertex = (contour: string): string => `#version 300 es
 in vec4 aPlace; in vec4 aNormal; in vec4 aColour; in vec4 aMaterial; in vec4 aBones;
 uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix;
 uniform mat3 uFigure; uniform vec4 uBone[${BONES * 3}]; uniform vec4 uView; uniform vec4 uShape; uniform vec2 uSlice; uniform float uFlip;
@@ -81,7 +81,7 @@ void main() {
   gl_Position = vec4(at.xy, uSlice.x - clamp(v.z / 6.0, -0.5, 0.5) * uSlice.y, 1.0);
 }`;
 
-const fragment = (shading: string): string => `
+const fragment = (shading: string): string => `#version 300 es
 in vec3 vNormal; in vec4 vColour; in vec4 vMaterial; in float vHeight; in vec3 vRest;
 uniform vec4 uShape; uniform vec4 uTint; uniform vec4 uFlash; uniform vec4 uInk; uniform vec3 uEmber; uniform vec3 uHot; uniform vec4 uSkin; uniform float uFlip;
 out vec4 finalColor;
@@ -144,20 +144,26 @@ const DRAWN: Style = {
   vec3 m = vec3(n.x * uFlip, n.y, n.z);
   vec3 base = mix(vColour.rgb, uSkin.rgb * dot(vColour.rgb, vec3(0.6, 0.3, 0.1)) * 3.0, zone * uSkin.a);
   base = max(mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 1.2), 0.0);
-  // Brushwork fixed to its own surface: threads of cloth, pebbled leather, brushed metal, and broad dabs on skin and stone.
+  // Marks of the pen fixed to its own surface: threads of cloth, scratches on metal and leather, and a few dabs on skin and stone.
+  float fine = clamp(1.4 - 90.0 * max(length(dFdx(vRest)), length(dFdy(vRest))), 0.0, 1.0);
   float woven = smoothstep(0.62, 0.86, rough) * (1.0 - metal);
-  float thread = inkNoise(vRest * mix(vec3(60.0), mix(vec3(120.0, 26.0, 120.0), vec3(24.0, 170.0, 24.0), step(0.5, metal)), max(woven, step(0.5, metal)))) - 0.5;
-  float dab = inkNoise(vRest * vec3(17.0, 9.0, 17.0)) - 0.5;
-  base *= 1.0 + thread * (0.16 + 0.16 * woven) + dab * 0.16;
-  float turn = dot(m, vec3(-0.516, 0.654, 0.555)) + dab * 0.1 + thread * 0.05;
-  // Core shadow, shadow, its own colour, light: each a painted shape, with a soft wash under them.
-  vec3 c = base * mix(vec3(0.42, 0.36, 0.52), vec3(0.64, 0.57, 0.7), smoothstep(-0.42, -0.3, turn));
-  c = mix(c, base * 0.94, smoothstep(0.02, 0.12, turn));
-  c = mix(c, base * 1.13 + 0.015, smoothstep(0.5, 0.6, turn));
-  c = mix(c, mix(base * 1.22, vec3(1.0, 0.96, 0.86), 0.1 + 0.5 * metal), smoothstep(0.88, 0.94, turn));
-  c *= mix(0.86, 1.05, smoothstep(-0.8, 0.9, m.y)) * mix(0.84, 1.0, smoothstep(0.0, 0.5, vHeight));
-  // A thin cool edge of light on the side away from the lamp, so dark cloth keeps its shape.
-  c += (base * 0.5 + vec3(0.05, 0.06, 0.1)) * smoothstep(0.58, 0.72, 1.0 - n.z) * step(0.35, m.x);
+  float thread = inkNoise(vRest * mix(vec3(60.0), mix(vec3(120.0, 22.0, 120.0), vec3(24.0, 170.0, 24.0), step(0.5, metal)), max(woven, step(0.5, metal))));
+  float dab = inkNoise(vRest * vec3(13.0, 7.0, 13.0)) - 0.5;
+  float turn = dot(m, vec3(-0.556, 0.654, 0.513)) + dab * 0.14;
+  // Three flat paints with cut edges: shade, its own colour, light. Nothing blends from one to the next, so the body reads as a drawing with depth and not
+  // as a model under a lamp.
+  float edge = 0.012 + 0.6 * fwidth(turn);
+  float shade = 1.0 - smoothstep(-edge, edge, turn - 0.05), deep = 1.0 - smoothstep(-edge, edge, turn + 0.46), light = smoothstep(-edge, edge, turn - 0.8);
+  vec3 c = mix(base, base * vec3(0.55, 0.5, 0.66), shade);
+  c = mix(c, base * vec3(0.36, 0.31, 0.46), deep);
+  c = mix(c, mix(base * 1.2, vec3(1.0, 0.97, 0.88), 0.12 + 0.55 * metal), light);
+  c *= 1.0 + 0.16 * (smoothstep(0.62, 0.68, thread) - smoothstep(0.38, 0.32, thread)) * fine * (0.55 + 0.45 * woven);
+  // Hatching where the light runs out.
+  float hatch = abs(fract((vRest.x * uFlip * 0.7 + vRest.y + vRest.z * 0.5) * 26.0 + dab * 0.5) - 0.5);
+  c = mix(c, c * 0.68, smoothstep(0.2, 0.12, hatch) * fine * shade * (1.0 - deep) * smoothstep(-0.34, -0.1, turn) * 0.75);
+  // The pen goes round each form again on its dark side, heavy where it turns away.
+  float side = 0.5 + 0.5 * dot(normalize(m.xy + 1e-4), vec2(0.65, -0.76));
+  c = mix(c, INK, smoothstep(0.02, 0.0, n.z - 0.1 - 0.2 * side * side) * 0.88);
 `,
 };
 

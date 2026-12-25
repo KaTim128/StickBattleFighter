@@ -233,7 +233,7 @@ export async function renderPortraits(app: Application, defs: readonly FighterDe
         const premium = lookFor(defs[f0 + k]!.effects.body);
         if (ctx && premium) {
           premiumBackdrop(ctx, cell, premium);
-          lightFigure(ctx, canvas, k * pitch, cell, premium);
+          placeFigure(ctx, canvas, k * pitch, cell, premium);
           premiumFinish(ctx, cell, premium);
           urls.push(out.toDataURL('image/webp', 0.92));
         } else {
@@ -368,10 +368,10 @@ const layer = (size: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
 };
 
 /**
- * The fighter, lit for a portrait: a glow of his colour round him so that a dark body stands off the dark, a warm key light from the front, a rim of light
- * down his back, and the brightest parts of his power bleeding into the air. Softness comes from drawing small and stretching (canvas blur is missing in Safari).
+ * The fighter on his card, as the drawing he is in a fight (owner, 25/12/2026: portraits in 2.5D, never as a lit model): a flat band of his colour round the
+ * ink line, like a sticker, so a dark body stands off a dark card.
  */
-function lightFigure(
+function placeFigure(
   ctx: CanvasRenderingContext2D,
   sheet: HTMLCanvasElement,
   sx: number,
@@ -380,54 +380,19 @@ function lightFigure(
 ): void {
   const [figure, f] = layer(size);
   f.drawImage(sheet, sx, 0, size, size, 0, 0, size, size);
-  const shape = (colour: string): HTMLCanvasElement => {
-    const [c, g] = layer(size);
-    g.drawImage(figure, 0, 0);
-    g.globalCompositeOperation = 'source-in';
-    g.fillStyle = colour;
-    g.fillRect(0, 0, size, size);
-    return c;
-  };
-  const soft = (from: HTMLCanvasElement, small: number): HTMLCanvasElement => {
-    const [c, g] = layer(small);
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(from, 0, 0, small, small);
-    return c;
-  };
-  ctx.imageSmoothingQuality = 'high';
-  const halo = soft(shape(look.spark), 22);
-  ctx.globalAlpha = 0.24;
-  ctx.drawImage(halo, 0, 0, size, size);
+  const [band, g] = layer(size);
+  g.drawImage(figure, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = look.glow;
+  g.fillRect(0, 0, size, size);
+  const wide = size * 0.012;
+  ctx.globalAlpha = 0.5;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.drawImage(band, Math.cos(a) * wide, Math.sin(a) * wide);
+  }
   ctx.globalAlpha = 1;
-
-  // The rim: his shape less the same shape moved forward and down.
-  const rim = shape(look.spark);
-  const r = rim.getContext('2d')!;
-  r.globalCompositeOperation = 'destination-out';
-  r.drawImage(figure, size * 0.013, size * 0.008);
-
-  // The key light from the front, falling off toward his back: it sinks his back into shade and keeps white cloth and skin well under white.
-  f.globalCompositeOperation = 'soft-light';
-  const key = f.createLinearGradient(size, 0, size * 0.1, size * 0.9);
-  key.addColorStop(0, 'rgb(150, 146, 140)');
-  key.addColorStop(1, 'rgb(62, 62, 70)');
-  const [lit, l] = layer(size);
-  l.drawImage(figure, 0, 0);
-  l.globalCompositeOperation = 'source-in';
-  l.fillStyle = key;
-  l.fillRect(0, 0, size, size);
-  f.drawImage(lit, 0, 0);
-  f.globalCompositeOperation = 'source-atop';
-  f.globalAlpha = 0.5;
-  f.drawImage(rim, 0, 0);
-  f.globalAlpha = 1;
   ctx.drawImage(figure, 0, 0);
-
-  ctx.globalCompositeOperation = 'screen';
-  ctx.globalAlpha = 0.12;
-  ctx.drawImage(soft(figure, 34), 0, 0, size, size);
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
 }
 
 /** Over the fighter: the light falls away at the corners and under the name, inside a thin frame in the element's colour. */
