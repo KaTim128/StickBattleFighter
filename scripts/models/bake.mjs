@@ -9,6 +9,7 @@ import { inferno } from './inferno.mjs';
 import { props } from './props.mjs';
 import { rabbit } from './rabbit.mjs';
 import { fighter } from './roster.mjs';
+import { skeleton } from './skeleton.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const vite = await createServer({
@@ -33,9 +34,12 @@ for (const id of readdirSync(`${root}/src/data/characters`)) {
   if (!wearers.has(style)) wearers.set(style, def);
 }
 /** Bodies with their own hand-made model; all others are built from their stored look. */
-const OWN = { magma: (def) => inferno(def.bones), rabbit: (def) => rabbit(RABBIT_JOINTS).file({ rest: def.bones }) };
-/** Drawn the 2D way for now. */
-const FLAT = ['bones'];
+const OWN = {
+  magma: (def) => inferno(def.bones),
+  rabbit: (def) => rabbit(RABBIT_JOINTS).file({ rest: def.bones }),
+  bones: (def) => skeleton(def.bones, { bone: 0xd9ceb2, dark: 0x8a7653 }),
+  'bones-brute': (def) => skeleton(def.bones, { bone: 0xc4b8d8, dark: 0x6d5f8a, wide: 1.2, armour: 0x4a3d66 }),
+};
 const only = process.argv.slice(2);
 const wanted = (name) => !only.length || only.includes(name);
 function bake(style, file) {
@@ -50,7 +54,7 @@ function bake(style, file) {
   );
 }
 for (const [style, def] of wearers)
-  if (!FLAT.includes(style) && wanted(style))
+  if (wanted(style))
     bake(
       style,
       OWN[style]?.(def) ?? fighter(style, PREMIUM_SKINS[style], { ...def.look, head: def.effects.head }, def.bones),

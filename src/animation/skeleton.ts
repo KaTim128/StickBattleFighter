@@ -35,6 +35,8 @@ export interface Pose {
    * flight phase of a run, when both feet are off the ground (owner, 11/11/2026). Default 0.
    */
   liftM?: number;
+  /** How far the feet hang from the ankles, toes down: 0 = flat on the floor, 1 = loose in the air. Default 0. */
+  toes?: number;
 }
 
 export interface BoneLengths {
@@ -65,6 +67,8 @@ export interface SolvedSkeleton {
   legBack: [Point, Point, Point];
   armFront2?: [Point, Point, Point];
   armBack2?: [Point, Point, Point];
+  /** See `Pose.toes`. */
+  toes?: number;
 }
 
 /** The lower arm that follows an upper arm when a pose gives it no angles of its own: hanging lower and trailing a little behind it. */
@@ -112,6 +116,7 @@ export function solveSkeleton(pose: Pose, bones: BoneLengths): SolvedSkeleton {
     return [shoulder2!, elbow, along(elbow, torsoDown + l.root + l.bend, bones.foreArm * 0.95)];
   };
   const solved: SolvedSkeleton = {
+    ...(pose.toes ? { toes: pose.toes } : {}),
     pelvis,
     chest,
     neck,
@@ -162,6 +167,7 @@ export function blendPose(a: Pose, b: Pose, t: number): Pose {
         }
       : {}),
     ...(a.liftM || b.liftM ? { liftM: m(a.liftM ?? 0, b.liftM ?? 0) } : {}),
+    ...(a.toes || b.toes ? { toes: m(a.toes ?? 0, b.toes ?? 0) } : {}),
   };
 }
 

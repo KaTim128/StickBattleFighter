@@ -2096,8 +2096,8 @@ const SHAPES: Record<string, CastShape> = {
     tremble: deg(1.2),
     settle: 0.5,
   },
-  // ---- Magix's Reaper Hook (owner, 26/11/2026): the sleeve arm lifts a little and whips out sideways to throw the line; slung in, he is stretched out
-  // flat with the front leg driven at the opponent's chest; he lands in an upright flourish. The rest of him keeps the magician's poise.
+  // ---- Magix's Reaper Hook (owner, 26/11/2026): the sleeve arm lifts a little and whips out sideways to throw the line; hauled in by the line, he is laid back
+  // with the front leg driven at the opponent's chest; he lands in an upright flourish. The rest of him keeps the magician's poise.
   magixReaperHook: {
     windup: {
       lean: deg(-2),
@@ -2115,13 +2115,14 @@ const SHAPES: Record<string, CastShape> = {
       legFront: limb(34, -34),
       legBack: limb(-28, -30),
     },
+    // Hauled through the air by the line in his leading hand, laid back from it with the front heel driven out ahead.
     air: {
-      lean: deg(14),
-      head: deg(-4),
-      armFront: limb(-64, 30),
-      armBack: limb(-40, 40),
-      legFront: limb(100, -4),
-      legBack: limb(24, -86),
+      lean: deg(24),
+      head: deg(-16),
+      armFront: limb(92, 8),
+      armBack: limb(-52, 30),
+      legFront: limb(96, -4),
+      legBack: limb(38, -96),
     },
     settle: 0.5,
   },

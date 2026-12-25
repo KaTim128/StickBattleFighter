@@ -15,8 +15,6 @@ const FIGHTERS = readdirSync('src/data/characters').filter(
   (id) => !['README.md', 'shared', 'base-stickman', 'rabbit'].includes(id),
 );
 const MODELS = 'assets/models';
-/** Bodies still drawn the flat way, on purpose. */
-const FLAT = ['bones'];
 
 /** Every way this fighter stands, moves, strikes and casts. */
 function poses(id: string, def: FighterDef): [string, Pose][] {
@@ -87,8 +85,7 @@ describe('the 3D bodies keep the original fighting movements (owner, 25/12/2026)
     const styles = new Set([...FIGHTERS, 'rabbit'].map((id) => loadCharacter(id).def.effects.body ?? 'solid'));
     for (const style of styles) {
       const file = `${MODELS}/${style}.bin`;
-      expect(existsSync(file), style).toBe(!FLAT.includes(style));
-      if (FLAT.includes(style)) continue;
+      expect(existsSync(file), style).toBe(true);
       const raw = gunzipSync(readFileSync(file));
       const head = JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString());
       expect(head.bones, style).toEqual([...FIGURE_BONES]);

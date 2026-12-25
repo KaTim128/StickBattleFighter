@@ -1,4 +1,4 @@
-import { addv, cap, ell, lerp3, mix } from './solid.mjs';
+import { addv, cap, ell, lerp3, mix, smooth } from './solid.mjs';
 
 /** The bones every fighter's body hangs on, in the order the game poses them (`src/rendering/figure3d/figure-pose.ts`). N is the near side, F the far. */
 export const BONES = [
@@ -61,9 +61,9 @@ export function rest(bones, { shoulder = 0.175, hip = 0.085 } = {}) {
   };
 }
 
-/** An athletic stickman body without a head: the muscles under every fighter's own armour or clothes. `k` thickens it. */
-export function athlete(j, k = 1, paint = 0, muscle = 1) {
-  return muscle < 0 ? plain(j, k, paint) : muscled(j, k, paint, muscle);
+/** An athletic stickman body without a head: the muscles under every fighter's own armour or clothes. `k` thickens it, `arms` the arms and shoulders further. */
+export function athlete(j, k = 1, paint = 0, muscle = 1, arms = 1) {
+  return muscle < 0 ? plain(j, k, paint) : muscled(j, k, paint, muscle, arms);
 }
 
 /** A stickman's smooth body: rounded limbs and trunk with no muscles on them. */
@@ -88,33 +88,75 @@ function plain(j, k, paint) {
   return P;
 }
 
-function muscled(j, k, paint, muscle) {
+/** The finest mesh a bare belly needs for its muscle lines to come out clean. */
+export const BELLY_CELL = 0.0115;
+
+/**
+ * The stomach muscles of a bare, trained body (owner, 25/12/2026: "naturally defined, flatter, and integrated into the torso's actual body surface"):
+ * nothing is added to the belly, the lines between the muscles are pressed into it. One runs down the middle, three cross it, a curved one closes
+ * each side against the obliques, and two run down over the hips. `clip` shapes the body (see `Model.body`); `shade` darkens a paint along the lines.
+ */
+export function belly(j, k, muscle) {
+  if (muscle < 0.35) return { clip: undefined, shade: (paint) => paint };
+  const strength = mix(0.75, 1, Math.min(1, muscle));
+  const [top, low] = [j.chest[1] - 0.15, j.pelvis[1] + 0.02];
+  const line = (off, width) => Math.exp(-((off / width) ** 2));
+  const within = (y, from, to, soft) => smooth(from - soft, from, y) * (1 - smooth(to, to + soft, y));
+  /** 0 on the muscles, 1 at the bottom of a line between them. */
+  const lines = (x, y, z) => {
+    if (x < 0.02 || y < low - 0.03 || y > top + 0.03) return 0;
+    const side = Math.abs(z) / k;
+    const v = (top - y) / (top - low);
+    // The whole muscle narrows from the ribs to the hips.
+    const edge = 0.066 - 0.022 * Math.max(0, v) ** 1.5;
+    const middle = line(side, 0.0085) * within(v, 0, 0.72, 0.12);
+    const outer = line(side - edge, 0.012) * within(v, 0.02, 0.8, 0.12) * 0.75;
+    let across = 0;
+    for (const [at, deep] of [
+      [0.19, 1],
+      [0.38, 0.95],
+      [0.57, 0.8],
+    ])
+      across = Math.max(across, deep * line(v - at + (side / edge) ** 2 * 0.035, 0.026));
+    across *= 1 - smooth(edge * 0.8, edge * 1.1, side);
+    const hip = line(side - (0.1 - 0.16 * (v - 0.52)), 0.014) * within(v, 0.56, 0.92, 0.1) * 0.7;
+    return Math.max(middle, outer, across, hip) * smooth(0.02, 0.05, x);
+  };
+  return {
+    clip: (d, x, y, z) => (Math.abs(d) < 0.05 ? d + 0.0065 * strength * k * lines(x, y, z) : d),
+    shade: (paint) => (p, n, w) => {
+      const q = paint(p, n, w);
+      const dark = 1 - 0.3 * strength * lines(...p);
+      return dark > 0.995 ? q : { ...q, colour: q.colour.map((c) => c * dark) };
+    },
+  };
+}
+
+function muscled(j, k, paint, muscle, arms) {
   const c = j.chest;
   const h = j.pelvis;
   const at = (o, x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
   const r = (...v) => v.map((x) => x * k);
   /** Muscles stand out less on a softer body. */
   const m = (...v) => v.map((x) => x * k * mix(0.86, 1, Math.min(1, muscle)));
+  // Bigger arms need the chest, back and neck to carry them; the waist stays, so the trunk opens upward.
+  const up = mix(1, arms, 0.55);
+  const big = (...v) => v.map((x) => x * up);
   const P = [
-    ell(B.chest, at(c, 0, -0.09, 0), r(0.108, 0.14, 0.148), 0.05, paint),
+    ell(B.chest, at(c, 0, -0.09, 0), big(...r(0.108, 0.14, 0.148)), 0.05, paint),
     cap(B.chest, at(c, 0, -0.22, 0), at(c, 0, -0.26, 0), 0.092 * k, 0.09 * k, 0.06, paint),
     cap(B.pelvis, at(h, 0, 0.2, 0), at(h, 0, 0.08, 0), 0.09 * k, 0.094 * k, 0.06, paint),
     ell(B.pelvis, h, r(0.108, 0.088, 0.13), 0.06, paint),
-    cap(B.chest, at(c, 0, 0.02, 0), at(c, 0, 0.1, 0), 0.066 * k, 0.056 * k, 0.05, paint),
+    cap(B.chest, at(c, 0, 0.02, 0), at(c, 0, 0.1, 0), 0.066 * k * up, 0.056 * k * up, 0.05, paint),
   ];
   for (const z of [-1, 1]) {
     P.push(
-      ell(B.chest, at(c, 0.076 * k, -0.045, 0.07 * z * k), m(0.054, 0.058, 0.08), 0.024, paint),
-      ell(B.chest, at(c, -0.012, -0.14, 0.108 * z * k), m(0.07, 0.115, 0.05), 0.05, paint),
-      ell(B.chest, at(c, -0.07, -0.05, 0.075 * z), r(0.05, 0.088, 0.072), 0.04, paint),
-      cap(B.chest, at(c, 0, 0.05, 0), at(c, 0, 0, 0.14 * z), 0.054 * k, 0.05 * k, 0.05, paint),
+      ell(B.chest, at(c, 0.076 * k, -0.045, 0.07 * z * k), big(...m(0.054, 0.058, 0.08)), 0.034, paint),
+      ell(B.chest, at(c, -0.012, -0.14, 0.108 * z * k), big(...m(0.07, 0.115, 0.05)), 0.05, paint),
+      ell(B.chest, at(c, -0.07, -0.05, 0.075 * z), big(...r(0.05, 0.088, 0.072)), 0.04, paint),
+      cap(B.chest, at(c, 0, 0.05 * up, 0), at(c, 0, 0, 0.14 * z), 0.054 * k * up, 0.05 * k * up, 0.05, paint),
       ell(B.pelvis, at(h, -0.05, -0.02, 0.06 * z), r(0.07, 0.075, 0.07), 0.04, paint),
     );
-    // The belly's muscles show on a bare, trained body only.
-    if (muscle < 0.35) continue;
-    for (const y of [-0.19, -0.255])
-      P.push(ell(B.chest, at(c, 0.09 * k, y, 0.033 * z), m(0.022, 0.03, 0.031), 0.012, paint));
-    P.push(ell(B.pelvis, at(h, 0.09 * k, 0.17, 0.033 * z), m(0.022, 0.032, 0.03), 0.012, paint));
   }
   for (const s of [j.N, j.F]) {
     const b = (n) => B[n + s.k];
@@ -122,14 +164,26 @@ function muscled(j, k, paint, muscle) {
     const f = (t) => lerp3(s.elbow, s.hand, t);
     const t = (q) => lerp3(s.hip, s.knee, q);
     const c2 = (q) => lerp3(s.knee, s.ankle, q);
+    const [ra, ma] = [r, m].map(
+      (f) =>
+        (...v) =>
+          f(...v).map((x) => x * arms),
+    );
+    const ka = k * arms;
     P.push(
-      ell(b('ua'), s.shoulder, r(0.076, 0.08, 0.074), 0.025, paint),
-      cap(b('ua'), s.shoulder, s.elbow, 0.051 * k, 0.043 * k, 0.025, paint),
-      ell(b('ua'), addv(u(0.52), [1, 0, 0], 0.018), m(0.05, 0.062, 0.05), 0.03, paint),
-      ell(b('ua'), addv(u(0.45), [1, 0, 0], -0.018), m(0.047, 0.065, 0.048), 0.03, paint),
-      cap(b('fa'), s.elbow, s.hand, 0.05 * k, 0.036 * k, 0.02, paint),
-      ell(b('fa'), f(0.26), r(0.056, 0.07, 0.056), 0.04, paint),
-      ell(b('ha'), addv(s.hand, [0, -1, 0], 0.03), r(0.054, 0.052, 0.052), 0.02, paint),
+      ell(b('ua'), s.shoulder, ra(0.076, 0.08, 0.074), 0.025, paint),
+      cap(b('ua'), s.shoulder, s.elbow, 0.051 * ka, 0.043 * ka, 0.025, paint),
+      ell(b('ua'), addv(u(0.52), [1, 0, 0], 0.018), ma(0.05, 0.062, 0.05), 0.03, paint),
+      ell(b('ua'), addv(u(0.45), [1, 0, 0], -0.018), ma(0.047, 0.065, 0.048), 0.03, paint),
+      cap(b('fa'), s.elbow, s.hand, 0.05 * ka, 0.036 * ka, 0.02, paint),
+      ell(b('fa'), f(0.26), ra(0.056, 0.07, 0.056), 0.04, paint),
+      ell(
+        b('ha'),
+        addv(s.hand, [0, -1, 0], 0.03),
+        r(0.054, 0.052, 0.052).map((x) => x * mix(1, arms, 0.4)),
+        0.02,
+        paint,
+      ),
       cap(
         b('ha'),
         addv(s.hand, [0.045, -0.02, 0]),

@@ -1,15 +1,16 @@
 import {
   AIR_FALL_POSE,
   AIR_RISE_POSE,
+  floats,
+  hoverAirPose,
   type IdleStyle,
   idlePose,
   landingPose,
   RUN_FULL_MPS,
   relaxedPose,
   runAmount,
-  runPose,
+  runningGait,
   sprintAmount,
-  sprintPose,
   strideAt,
   walkPose,
   walkStrideAt,
@@ -25,6 +26,8 @@ export interface MotionInput {
   /** Current ground speed, m/s. */
   speedMps: number;
   maxSpeedMps: number;
+  /** How big the body is drawn (1 = as its bones are); its strides are as much longer. */
+  size?: number;
   /** Height of the jump hop, m (0 on the floor). */
   heightM: number;
   peakHeightM: number;
@@ -70,18 +73,19 @@ export class StickmanAnimator {
   /** Advance by a time step and return the pose to draw. */
   update(dtS: number, motion: MotionInput): Pose {
     this.timeS += dtS;
+    // A bigger body covers more ground with each step, a smaller one less.
+    const speedMps = motion.speedMps / (motion.size ?? 1);
     const before = this.walkPhase;
-    const runTarget = motion.sprinting === undefined ? runAmount(motion.speedMps) : motion.sprinting ? 1 : 0;
+    const runTarget = motion.sprinting === undefined ? runAmount(speedMps) : motion.sprinting ? 1 : 0;
     // The walk and the run keep their own strides: blend the cycle length by how much it runs.
-    const stride =
-      walkStrideAt(motion.speedMps) +
-      (strideAt(Math.max(motion.speedMps, RUN_FULL_MPS)) - walkStrideAt(motion.speedMps)) * this.runWeight;
+    const walkStride = walkStrideAt(speedMps);
+    const runStride = strideAt(Math.max(speedMps, RUN_FULL_MPS));
+    const stride = walkStride + (runStride - walkStride) * this.runWeight;
     const backwards = motion.backwards === true && this.idleStyle === 'rift';
-    this.walkPhase = (this.walkPhase + ((backwards ? -1 : 1) * motion.speedMps * dtS) / stride + 1) % 1;
+    this.walkPhase = (this.walkPhase + ((backwards ? -1 : 1) * speedMps * dtS) / stride + 1) % 1;
     // A footfall at the start and middle of each cycle (footstep sounds).
     if (
-      this.idleStyle !== 'psychic' &&
-      this.idleStyle !== 'aerial' &&
+      !floats(this.idleStyle) &&
       motion.speedMps > 0.5 &&
       (this.walkPhase < before || (before < 0.5 && this.walkPhase >= 0.5))
     )
@@ -94,7 +98,7 @@ export class StickmanAnimator {
     // Settling into the relaxed stand is slow and calm; snapping back to the guard is quick.
     const relaxTarget = motion.relaxed ? 1 : 0;
     this.relaxWeight += (relaxTarget - this.relaxWeight) * smoothing(relaxTarget > this.relaxWeight ? 2.5 : 12, dtS);
-    this.sprintWeight += (sprintAmount(motion.speedMps) - this.sprintWeight) * smoothing(8, dtS);
+    this.sprintWeight += (sprintAmount(speedMps) - this.sprintWeight) * smoothing(8, dtS);
     const airTarget = motion.peakHeightM > 0 ? Math.min(1, motion.heightM / (motion.peakHeightM * 0.4)) : 0;
     this.airWeight += (airTarget - this.airWeight) * smoothing(18, dtS);
 
@@ -105,12 +109,8 @@ export class StickmanAnimator {
     const riseTarget = (motion.verticalSpeedMps ?? 0) > 0 ? 1 : 0;
     this.riseWeight += (riseTarget - this.riseWeight) * smoothing(10, dtS);
 
-    const running = blendPose(
-      runPose(this.walkPhase, this.bones, this.idleStyle),
-      sprintPose(this.walkPhase, this.bones, this.idleStyle),
-      this.sprintWeight,
-    );
-    const walking = walkPose(this.walkPhase, this.bones, this.idleStyle, walkStrideAt(motion.speedMps), backwards);
+    const running = runningGait(this.walkPhase, this.bones, this.idleStyle, this.sprintWeight, runStride);
+    const walking = walkPose(this.walkPhase, this.bones, this.idleStyle, walkStride, backwards);
     const gait = blendPose(walking, running, this.runWeight);
     const standing = blendPose(
       idlePose(this.timeS, this.bones, this.idleStyle),
@@ -118,6 +118,11 @@ export class StickmanAnimator {
       this.relaxWeight,
     );
     const stance = blendPose(standing, gait, this.walkWeight);
+    if (floats(this.idleStyle)) {
+      // Nothing to land on: it sinks a little into its hover and rises out of it again.
+      const settled = blendPose(stance, hoverAirPose(0), this.landWeight * 0.5);
+      return blendPose(settled, hoverAirPose(this.riseWeight), this.airWeight);
+    }
     const grounded = blendPose(stance, landingPose(this.bones), this.landWeight * 0.8);
     const air = blendPose(AIR_FALL_POSE, AIR_RISE_POSE, this.riseWeight);
     return blendPose(grounded, air, this.airWeight);

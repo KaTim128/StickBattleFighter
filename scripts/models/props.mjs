@@ -1126,6 +1126,77 @@ const ITEMS = {
     );
     for (const x of [-0.012, 0.455]) ring(m, 0, [x, 0, 0], [1, 0, 0], 0.018, 0.0045, gold, { around: 12 });
   },
+  /** The skeletons' sword: violet obsidian with a pale edge on a bone hilt, gripped at the origin. */
+  'grave-blade'(m) {
+    turned(
+      m,
+      0,
+      [
+        [-0.12, 0],
+        [-0.12, 0.018],
+        [-0.1, 0.026],
+        [-0.08, 0.018],
+        [-0.02, 0.0165],
+        [0.05, 0.018],
+      ],
+      bone,
+    );
+    binding(m, 0, [-0.055, -0.03, -0.005, 0.02], 0.017, [SURFACE.leather(tone(0x3a2b22))], 0.009);
+    slab(
+      m,
+      0,
+      [
+        [0.045, -0.085],
+        [0.072, -0.07],
+        [0.076, 0],
+        [0.072, 0.07],
+        [0.045, 0.085],
+        [0.05, 0],
+      ],
+      0.018,
+      bone,
+    );
+    blade(
+      m,
+      0,
+      [
+        [0.07, -0.034, 0.034, 0.013, 0.5],
+        [0.3, -0.036, 0.034, 0.012, 0.5],
+        [0.48, -0.03, 0.028, 0.01, 0.5],
+        [0.62, -0.001, 0.001, 0.0005, 0.5],
+      ],
+      SURFACE.crystal(tone(0x4a3a78)),
+      SURFACE.crystal(tone(0xcdbcff)),
+      'upper',
+    );
+  },
+  /** The brute's round shield, seen face on: iron over bone, with a rim and a boss. */
+  'bone-shield'(m) {
+    const iron = SURFACE.plate(tone(0x54467a));
+    const rim = SURFACE.steel(tone(0x8f86a8));
+    m.lathe(
+      0,
+      [0, 0, 0],
+      [0, 0, 1],
+      [
+        [-0.03, 0.001],
+        [-0.03, 0.19],
+        [0.0, 0.2],
+        [0.012, 0.19],
+        [0.034, 0.11],
+        [0.042, 0.001],
+      ],
+      iron,
+      { around: 40 },
+    );
+    m.ring(0, [0, 0, 0.002], [0, 0, 1], 0.192, 0.012, rim, { around: 40 });
+    m.ring(0, [0, 0, 0.032], [0, 0, 1], 0.12, 0.006, rim, { around: 36 });
+    m.ball(0, [0, 0, 0.032], 0.05, bone, { rows: 10, around: 24 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      m.ball(0, [Math.cos(a) * 0.157, Math.sin(a) * 0.157, 0.02], 0.013, bone, { rows: 6, around: 12 });
+    }
+  },
   'ink-sword'(m) {
     turned(
       m,

@@ -136,47 +136,95 @@ describe('the animals together', () => {
 });
 
 describe('basic attacks and the death roll (owner, 25/12/2026)', () => {
-  const at = (kind: BeastKind, a: BeastAct, bone: 'nf2' | 'ff2', foot: readonly [number, number, number]) => {
+  const SOLES = {
+    gorilla: { nf2: [0.58, 0.02, 0.45], ff2: [0.58, 0.02, -0.45], nh2: [-0.4, 0.02, 0.31], fh2: [-0.4, 0.02, -0.31] },
+    bear: { nf2: [0.5, 0, 0.34], ff2: [0.5, 0, -0.34], nh2: [-0.56, 0, 0.31], fh2: [-0.56, 0, -0.31] },
+  } as const;
+  type Foot = keyof typeof SOLES.gorilla;
+  const FEET = Object.keys(SOLES.gorilla) as Foot[];
+  const foot = (kind: 'gorilla' | 'bear', a: Partial<BeastAct>, bone: Foot) => {
     const s = new Skeleton(BEAST_BODIES[kind]);
-    s.bend(beastPose(kind, a));
-    return s.at(bone, foot);
+    s.bend(beastPose(kind, act(a)));
+    return s.at(bone, SOLES[kind][bone]);
   };
+  const HIT = { swipe: 0.26, strike: 0.44 } as const;
 
-  it('the gorilla walks on all fours but punches and smashes standing on two feet', () => {
-    const rear = (a: Partial<BeastAct>) => beastPose('gorilla', act(a)).body.rear;
-    for (const anim of ['walk', 'run'] as const) expect(rear({ anim, stride: 1 })).toBe(0);
-    for (const anim of ['swipe', 'strike'] as const)
-      for (const k of [0, 0.3, 0.55, 0.9]) expect(rear({ anim, k })).toBeLessThan(-0.6);
-    expect(rear({ stood: 1 })).toBeLessThan(-0.6);
-    expect(rear({ stood: 0, t: 3 })).toBe(0);
+  describe.each(['gorilla', 'bear'] as const)('the %s fights like the real animal', (kind) => {
+    it('stands and walks with its weight on its feet, never sunk in the floor or hovering', () => {
+      for (const f of FEET) expect(foot(kind, { t: 3 }, f)[1]).toBeCloseTo(0, 1);
+      for (const [anim, down] of [
+        ['walk', 2],
+        ['run', 0],
+      ] as const)
+        for (let i = 0; i < 24; i++) {
+          const heights = FEET.map((f) => foot(kind, { anim, stride: (i / 24) * Math.PI * 2 }, f)[1]);
+          for (const h of heights) expect(h).toBeGreaterThan(-0.08);
+          expect(heights.filter((h) => h < 0.07).length).toBeGreaterThanOrEqual(down);
+        }
+    });
+
+    it.each(['swipe', 'strike'] as const)('%s: one arm swings, and it is out in front when the blow lands', (anim) => {
+      const hit = HIT[anim];
+      for (const close of [false, true]) {
+        const paw = (k: number) => foot(kind, { anim, k, hit, close }, 'nf2');
+        const back = Math.min(...[0.4, 0.5, 0.6, 0.7].map((k) => paw(k * hit)[0]));
+        const [reach, height] = paw(hit);
+        expect(reach).toBeGreaterThan(back + 0.5);
+        expect(reach).toBeGreaterThan(1);
+        expect(height).toBeGreaterThan(0.4);
+        expect(height).toBeLessThan(1.7);
+        // By the end it is back on the floor with the other three.
+        for (const f of FEET) expect(foot(kind, { anim, k: 1, hit, close }, f)[1]).toBeCloseTo(0, 1);
+      }
+    });
+
+    it('throws its whole body behind a blow, and more of it behind the heavy one', () => {
+      const wrung = (anim: 'swipe' | 'strike') => {
+        const at = (k: number) => beastPose(kind, act({ anim, k, hit: HIT[anim] })).sway.chest ?? 0;
+        const turns = Array.from({ length: 40 }, (_, i) => at(i / 40));
+        return Math.max(...turns) - Math.min(...turns);
+      };
+      expect(wrung('swipe')).toBeGreaterThan(0.5);
+      expect(wrung('strike')).toBeGreaterThan(wrung('swipe') * 1.25);
+    });
+
+    it('stays on its hind feet and off its hind end: a tap is thrown from all fours', () => {
+      for (let i = 0; i <= 20; i++) {
+        const p = beastPose(kind, act({ anim: 'swipe', k: i / 20, hit: HIT.swipe }));
+        expect(p.body.rear).toBeGreaterThan(-0.3);
+        for (const f of ['nh2', 'fh2'] as const)
+          expect(Math.abs(foot(kind, { anim: 'swipe', k: i / 20, hit: HIT.swipe }, f)[1])).toBeLessThan(0.12);
+      }
+    });
+
+    it('swings one arm and then the other', () => {
+      const swipe = (other: boolean) => beastPose(kind, act({ anim: 'swipe', k: 0.12, hit: HIT.swipe, other })).sway;
+      expect(swipe(false).nf1).toBeGreaterThan(0.3);
+      expect(swipe(true).ff1).toBeCloseTo(-swipe(false).nf1!);
+    });
+
+    it('brings the heavy down on someone right under it, and across at someone further off', () => {
+      const highest = (close: boolean) =>
+        Math.max(
+          ...Array.from(
+            { length: 20 },
+            (_, i) => foot(kind, { anim: 'strike', k: i / 40, hit: 0.44, close }, 'nf2')[1],
+          ),
+        );
+      expect(highest(true)).toBeGreaterThan(highest(false) + 0.1);
+    });
   });
 
-  it('his heavy brings both fists down from over his head and never to the floor', () => {
-    for (const [bone, side] of [
-      ['nf2', 0.45],
-      ['ff2', -0.45],
-    ] as const) {
-      const fist = [0.63, 0.1, side] as const;
-      const high = at('gorilla', act({ anim: 'strike', k: 0.38 }), bone, fist)[1];
-      const low = at('gorilla', act({ anim: 'strike', k: 0.58 }), bone, fist)[1];
-      expect(high - low).toBeGreaterThan(0.8);
-      expect(low).toBeGreaterThan(0.35);
-    }
+  it('the panther taps with one paw and then the other, and its heavy uses both', () => {
+    const sway = (a: Partial<BeastAct>) => beastPose('panther', act(a)).sway;
+    const [wound, through] = [0.28, 0.6].map((k) => sway({ anim: 'swipe', k }));
+    expect(wound!.nf1! * through!.nf1!).toBeLessThan(0); // right across, from one side to the other
+    expect(wound!.ff1 ?? 0).toBe(0);
+    expect(sway({ anim: 'swipe', k: 0.28, other: true }).ff1).toBeCloseTo(-wound!.nf1!);
+    const heavy = sway({ anim: 'strike', k: 0.28 });
+    expect(heavy.ff1).toBeCloseTo(-heavy.nf1!);
+    expect(heavy.nf1).toBeGreaterThan(0.5);
   });
-
-  it.each(['bear', 'panther'] as const)(
-    'the %s taps with one paw and then the other, and its heavy uses both',
-    (kind) => {
-      const sway = (a: Partial<BeastAct>) => beastPose(kind, act(a)).sway;
-      const [wound, through] = [0.28, 0.6].map((k) => sway({ anim: 'swipe', k }));
-      expect(wound!.nf1! * through!.nf1!).toBeLessThan(0); // right across, from one side to the other
-      expect(wound!.ff1 ?? 0).toBe(0);
-      expect(sway({ anim: 'swipe', k: 0.28, other: true }).ff1).toBeCloseTo(-wound!.nf1!);
-      const heavy = sway({ anim: 'strike', k: 0.28 });
-      expect(heavy.ff1).toBeCloseTo(-heavy.nf1!);
-      expect(heavy.nf1).toBeGreaterThan(0.5);
-    },
-  );
 
   it('a death roll turns right over again and again with its jaws round the body, and whoever is in them turns too', () => {
     const pose = (k: number) =>

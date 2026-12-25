@@ -176,7 +176,10 @@
       .cp-close { width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; cursor: pointer; }
       .cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
       .cp-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 8px; border: 2px solid var(--tile, #888); background: #0e121a; color: #fff; font: 700 11px system-ui, sans-serif; cursor: pointer; }
-      .cp-tile img { width: 64px; height: 64px; image-rendering: auto; }
+      .cp-face { display: block; flex: none; width: 64px; height: 64px; border-radius: 6px; }
+      .cp-face:empty { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tile, #888) 35%, transparent), transparent 72%); animation: cp-wait 1.1s ease-in-out infinite alternate; }
+      @keyframes cp-wait { from { opacity: 0.35; } to { opacity: 1; } }
+      .cp-face img { display: block; width: 100%; height: 100%; }
       .cp-tile.current { opacity: 0.45; cursor: default; }
       /* Confirm mode (Open Zone Change Opponent, owner 20/12/2026): the picked fighter glows; Cancel and Confirm sit under the grid, touch-sized. */
       .cp-tile.picked { box-shadow: 0 0 0 3px #ffd23f, 0 0 14px rgba(255, 210, 63, 0.6); transform: translateY(-1px); }

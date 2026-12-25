@@ -15,6 +15,29 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-gorilla-bear',
+    date: '25/12/2026',
+    title: 'Gorilla and bear fight like the real thing',
+    items: [
+      "Mimic's gorilla swings one long arm with his whole back behind it, and his heavy winds right up before it lands. He walks and bounds on his knuckles.",
+      "Mimic's bear swipes from the shoulder, rears up for the heavy, and rolls its weight from side to side as it walks.",
+      "Magix's Fatal Stitch now works with a wall, corner or pillar behind the opponent.",
+      'Change Character and Change Opponent show every fighter picture, even when opened during the countdown.',
+    ],
+  },
+  {
+    id: '2026-12-25-natural-running',
+    date: '25/12/2026',
+    title: 'Real running, bigger Titan, true skeletons',
+    items: [
+      'Every fighter on foot has a new run and sprint: the leg stretches to land and push off, the knee folds between, and planted feet stay put.',
+      'Aerion and Psion glide and hover instead of stepping in the air.',
+      'Titan is bulkier all over and wears his white emblem.',
+      'Skeleton Warriors and Brutes have round heads on real bone bodies, and grip their swords properly.',
+      'Weapons sit across the fist, stomach muscles are carved in, Rawa has real locks, and no stickman has eyes.',
+    ],
+  },
+  {
     id: '2026-12-25-animals-3d-routines',
     date: '25/12/2026',
     title: 'Solid 3D animals, and fighters that show off',

@@ -652,8 +652,8 @@ export interface LeapDelivery {
   /** How fast WASD or the joystick moves the landing spot while aiming (owner, 12/11/2026). */
   readonly aimSpeedMps?: number;
   /**
-   * Gravehook Launch (Sickle Wielder): a sickle is first thrown at the ground up to `throwRangeM` ahead and must embed (a wall or furniture in the way, and
-   * it fails with nothing moving: no teleport); `embedS` later a tether pulls him up and across in the leap, to land with the slice.
+   * Gravehook Launch (Sickle Wielder): a sickle is first thrown at the ground up to `throwRangeM` ahead and must embed (a wall or furniture in the way
+   * shortens the throw to the last clear floor before it: no teleport); `embedS` later a tether pulls him up and across in the leap, to land with the slice.
    */
   readonly anchor?: {
     readonly throwRangeM: number;

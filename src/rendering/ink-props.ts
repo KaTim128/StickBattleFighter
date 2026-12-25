@@ -115,7 +115,7 @@ export function drawInkDrips(g: Graphics, tip: Point, t: number): void {
 }
 
 /** How far an ink sword points up from the forearm. */
-export const INK_SWORD_LIFT_RAD = (30 * Math.PI) / 180;
+const INK_SWORD_LIFT_RAD = (30 * Math.PI) / 180;
 
 /** An ink sword: a slim black blade with a pale edge and a wrapped grip. */
 export function drawInkSword(g: Graphics, elbow: Point, hand: Point, o: number): { tip: Point; inner: Point } {

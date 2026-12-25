@@ -1,5 +1,6 @@
 import type { BeastMoveDelivery } from '../../abilities/ability-def';
 import type { Beast } from '../../abilities/beast-world';
+import { attackDuration } from '../../combat/attacks';
 import type { FighterDef } from '../../data/fighters/fighter-def';
 import { BEAST_BODIES } from '../../data/presentation/beast-bodies';
 import type { MoveAct } from '../../rendering/beast-moves';
@@ -12,6 +13,7 @@ import {
   otherSideLeads,
 } from '../../rendering/beast-pose';
 import type { BeastDrawing } from '../../rendering/beast-view';
+import { heavyStridePerM } from '../../rendering/heavy-beasts';
 import {
   morphShape,
   type Part,
@@ -56,9 +58,11 @@ const TURN_RATE = 14;
 const DOWN_RATE = 14;
 const BLEND_RATE = 22;
 const LAND_S = 0.24;
-/** A gorilla stays on his two feet this long after a blow, ready for the next, then drops back onto his knuckles. */
-const STAND_S = 0.9;
-const DROP_S = 0.3;
+/** A gorilla or bear swinging round on the spot faster than this steps round with its feet, radians a second; each radian is this much ground. */
+const STEPPING_RAD_S = 1.4;
+const STEP_ROUND_M = 0.5;
+/** Someone nearer than this is right under it: the heavy blow comes down on them instead of across. */
+const UNDER_M = 1.35;
 /** The hide each animal's body takes on while it is still part man. */
 const HIDE = { gorilla: 0x4a4547, panther: 0x2c2934, crocodile: 0x5d5a40, eagle: 0x5c3a24, bear: 0x7a4c2a } as const;
 
@@ -84,7 +88,13 @@ interface Doing {
   /** 0 to 1 through the touch-down, or null. */
   readonly landing: number | null;
   /** The tap or heavy attack under way: how far through, and which. */
-  readonly attack: { readonly k: number; readonly heavy: boolean; readonly other: boolean } | null;
+  readonly attack: {
+    readonly k: number;
+    readonly heavy: boolean;
+    readonly other: boolean;
+    readonly hit: number;
+    readonly close: boolean;
+  } | null;
 }
 
 /** How long the part of an ability it is in lasts. */
@@ -104,11 +114,13 @@ function moveOf(b: Beast): MoveAct | null {
   return { move: m.move, part: b.phase, k: clamp(b.phaseS / Math.max(0.01, partS(b, m))), s: b.phaseS };
 }
 
-function animOf(b: Beast, doing: Doing): { anim: BeastAnim; k: number; move?: MoveAct; other?: boolean } {
+function animOf(b: Beast, doing: Doing): Pick<BeastAct, 'anim' | 'k' | 'move' | 'other' | 'hit' | 'close'> {
   const move = moveOf(b);
   if (move) return { anim: 'move', k: move.k, move };
-  if (doing.attack)
-    return { anim: doing.attack.heavy ? 'strike' : 'swipe', k: doing.attack.k, other: doing.attack.other };
+  if (doing.attack) {
+    const { heavy, ...blow } = doing.attack;
+    return { anim: heavy ? 'strike' : 'swipe', ...blow };
+  }
   if (doing.airborne) return { anim: 'leap', k: 0.5 };
   if (doing.landing !== null) return { anim: 'land', k: doing.landing };
   if (doing.running) return { anim: 'run', k: 0 };
@@ -119,6 +131,8 @@ function animOf(b: Beast, doing: Doing): { anim: BeastAnim; k: number; move?: Mo
 interface Memory {
   stride: number;
   heading: number | null;
+  /** How fast it swung round last frame, radians a second. */
+  turned: number;
   /** Which side strikes: the one toward the viewer. */
   lead: 1 | -1;
   pose: BeastPose | null;
@@ -126,8 +140,8 @@ interface Memory {
   landS: number;
   down: number;
   hurt: number;
-  /** Seconds left standing after a gorilla's last punch. */
-  stoodS: number;
+  /** The heavy blow under way comes down on someone right under it (settled as it begins). */
+  close: boolean;
 }
 
 /** The animals being drawn, one screen's worth. */
@@ -142,35 +156,52 @@ export class BeastFrames {
   private memory(name: string): Memory {
     let m = this.memories.get(name);
     if (!m) {
-      m = { stride: 0, heading: null, lead: 1, pose: null, wasAloft: false, landS: 0, down: 0, hurt: 0, stoodS: 0 };
+      m = {
+        stride: 0,
+        heading: null,
+        turned: 0,
+        lead: 1,
+        pose: null,
+        wasAloft: false,
+        landS: 0,
+        down: 0,
+        hurt: 0,
+        close: false,
+      };
       this.memories.set(name, m);
     }
     return m;
   }
 
   /** How the animal holds itself this frame, eased from how it stood last frame. */
-  private pose(f: FighterEntity, beast: Beast, m: Memory, speed: number, dtS: number): BeastPose {
+  private pose(f: FighterEntity, beast: Beast, m: Memory, speed: number, foeM: number, dtS: number): BeastPose {
     const c = f.combatant;
     const aloft = f.airborne || beast.phase === 'travel' || beast.phase === 'hop';
     if (m.wasAloft && !aloft) m.landS = LAND_S;
     m.wasAloft = aloft;
     m.landS = Math.max(0, m.landS - dtS);
     const attack = f.combo.attack;
+    if (!attack || f.combo.progress < 0.08) m.close = foeM < UNDER_M;
     const act = animOf(beast, {
       moving: speed > WALKING_MPS,
       running: speed > RUNNING_MPS,
       airborne: f.airborne,
       landing: m.landS > 0 ? 1 - m.landS / LAND_S : null,
-      attack: attack ? { k: f.combo.progress, heavy: attack.heavy, other: f.combo.step % 2 === 0 } : null,
+      attack: attack
+        ? {
+            k: f.combo.progress,
+            heavy: attack.heavy,
+            other: f.combo.step % 2 === 0,
+            hit: attack.windupS / attackDuration(attack),
+            close: m.close,
+          }
+        : null,
     });
     m.hurt = c.state === 'stunned' ? Math.min(1, m.hurt + dtS * 16) : Math.max(0, m.hurt - dtS * 5);
     const floored = c.state === 'knockdown' || c.state === 'ko' ? 1 : c.state === 'gettingUp' ? 1 - c.getUpProgress : 0;
     m.down += (floored - m.down) * (1 - Math.exp(-DOWN_RATE * dtS));
-    m.stoodS = attack ? STAND_S : Math.max(0, m.stoodS - dtS);
-    const stood = clamp(m.stoodS / DROP_S);
     const now: BeastAct = {
       ...act,
-      stood,
       stride: m.stride,
       t: this.clockS,
       hurt: m.hurt,
@@ -181,8 +212,8 @@ export class BeastFrames {
     return m.pose;
   }
 
-  /** What to draw for `f` this frame, or null when it is drawn as a stickman. */
-  of(f: FighterEntity, beast: Beast | null, dtS: number): BeastFrame | null {
+  /** What to draw for `f` this frame, or null when it is drawn as a stickman. `foeM`: how far off its nearest foe is, metres. */
+  of(f: FighterEntity, beast: Beast | null, foeM: number, dtS: number): BeastFrame | null {
     const stolen = f.persona && f.persona.ageS < f.persona.morphS ? f.persona : null;
     if (!beast && !stolen && !f.unmorph) {
       this.memories.delete(f.name);
@@ -190,14 +221,22 @@ export class BeastFrames {
     }
     const m = this.memory(f.name);
     const v = f.body?.linvel();
-    const speed = v ? Math.hypot(v.x, v.y) : 0;
-    m.stride = (m.stride + speed * (speed > RUNNING_MPS ? RUN_STRIDE_PER_M : STRIDE_PER_M) * dtS) % (Math.PI * 2);
+    const going = v ? Math.hypot(v.x, v.y) : 0;
+    const beastKind = beast?.d.beast;
+    const heavy = beastKind === 'gorilla' || beastKind === 'bear' ? beastKind : null;
+    const turning = heavy && m.heading !== null ? Math.abs(m.turned) : 0;
+    const speed =
+      going < WALKING_MPS && turning > STEPPING_RAD_S ? Math.max(WALKING_MPS * 1.1, turning * STEP_ROUND_M) : going;
+    const run = speed > RUNNING_MPS;
+    const perM = heavy ? heavyStridePerM(heavy, run) : run ? RUN_STRIDE_PER_M : STRIDE_PER_M;
+    m.stride = (m.stride + speed * perM * dtS) % (Math.PI * 2);
     const walk: PersonPose = { walking: speed > WALKING_MPS, stride: m.stride };
     const aim = beast?.move ? beast.dir : f.aim;
     const wanted = Math.atan2(aim.y, aim.x);
     const from = m.heading ?? wanted;
     const gap = Math.atan2(Math.sin(wanted - from), Math.cos(wanted - from));
     const heading = from + gap * (1 - Math.exp(-TURN_RATE * dtS));
+    m.turned = dtS > 0 ? (heading - from) / dtS : 0;
     m.heading = heading;
     const own = f.def.look.limb;
 
@@ -217,7 +256,7 @@ export class BeastFrames {
     const lead = Math.abs(shown) > 0.25 ? (shown > 0 ? 1 : -1) : m.lead;
     if (lead !== m.lead && m.pose) m.pose = otherSideLeads(m.pose);
     m.lead = lead;
-    const pose = this.pose(f, beast, m, speed, dtS);
+    const pose = this.pose(f, beast, m, speed, foeM, dtS);
     const grown =
       beast.phase === 'morph'
         ? clamp(beast.phaseS / beast.d.morphS)

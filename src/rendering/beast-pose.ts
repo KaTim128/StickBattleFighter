@@ -1,6 +1,7 @@
 import type { BeastKind } from '../abilities/ability-def';
 import { BEAST_BODIES, type BoneName } from '../data/presentation/beast-bodies';
 import { actMove, type MoveAct } from './beast-moves';
+import { heavyPose } from './heavy-beasts';
 
 /**
  * How Mimic's animals move (owner, 24/12/2026: each stalks, gallops, attacks, recovers, flinches and falls after its own nature). A pose is how far each bone is
@@ -32,8 +33,9 @@ export interface BeastAct {
   readonly down: number;
   /** The blow is the other paw's turn: blows alternate. */
   readonly other?: boolean;
-  /** How far a gorilla is still up on his two feet between punches, 0 to 1. */
-  readonly stood?: number;
+  /** How far through the move its blow lands, and whether the foe is right under it. */
+  readonly hit?: number;
+  readonly close?: boolean;
 }
 
 /** The whole body: raised on its hind feet, pitched or rolled about its middle, moved (metres) and squashed onto its feet. */
@@ -103,58 +105,27 @@ const legs = (fore: number, foreLow: number, hind: number, hindLow: number): Ang
   fh2: hindLow * 0.9,
 });
 
-/** A gorilla up on his two feet with his fists raised, `up` of the way there. */
-const STOOD_REAR = -0.92;
-function standUp(body: Carriage, b: Angles, up: number): void {
-  body.rear += STOOD_REAR * up;
-  body.forward += 0.3 * up;
-  add(b, {
-    nf1: 0.1 * up,
-    ff1: 0.2 * up,
-    nf2: -1.35 * up,
-    ff2: -1.45 * up,
-    nh1: 0.62 * up,
-    fh1: 0.42 * up,
-    nh2: 0.3 * up,
-    fh2: 0.42 * up,
-    head: 0.66 * up,
-    chest: 0.14 * up,
-  });
-}
-
 function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
   const rig = BEAST_BODIES[kind];
-  const body: Carriage = { rear: 0, pitch: 0, roll: 0, turn: 0, forward: 0, up: 0, squash: 0, stretch: 0 };
-  const b: Angles = {};
-  const sway: Angles = {};
   const { anim, k, t, stride } = a;
+  // The gorilla and the bear stand, go and strike in ways of their own.
+  const mouth = { k: 0.08 };
+  const own = kind === 'gorilla' || kind === 'bear' ? heavyPose(kind, a, mouth) : null;
   const breath = Math.sin(t * (kind === 'panther' ? 2.6 : 1.9));
+  const body: Carriage = own?.body ?? { rear: 0, pitch: 0, roll: 0, turn: 0, forward: 0, up: 0, squash: 0, stretch: 0 };
+  const b: Angles = own?.bones ?? {};
+  const sway: Angles = own?.sway ?? {};
   /** How far the jaws open: 0 shut, 1 a full roar. */
-  let gape = kind === 'crocodile' ? 0.05 : 0.08;
+  let gape = kind === 'crocodile' ? 0.05 : mouth.k;
   const e = strikeCurve(k);
   const back = Math.max(0, -e) / 0.35;
   const blow = Math.max(0, e);
 
-  if (anim === 'idle') {
+  if (own) {
+    // Already posed, feet and all.
+  } else if (anim === 'idle') {
     add(b, { chest: breath * 0.012, head: -breath * 0.022 + Math.sin(t * 0.7) * 0.05 });
     body.squash = breath * 0.008;
-    const stood = a.stood ?? 0;
-    if (kind === 'gorilla' && stood > 0) standUp(body, b, ease(clamp(stood)));
-    else if (kind === 'gorilla') {
-      // Every so often he heaves his shoulders up and drums on his chest.
-      const drum = Math.sin(clamp((t % 7) / 1.3) * Math.PI);
-      if (t % 7 < 1.3) {
-        const beat = Math.sin(t * 26) * 0.16;
-        body.rear = -0.34 * drum;
-        add(b, {
-          nf1: (-0.75 + beat) * drum,
-          nf2: -0.95 * drum,
-          ff1: (-0.4 - beat) * drum,
-          ff2: 0.7 * drum,
-          head: -0.12 * drum,
-        });
-      }
-    }
   } else if (anim === 'walk' || anim === 'run') {
     const run = anim === 'run';
     add(b, gait(a, rig.step));
@@ -173,12 +144,6 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
       // The body swings from side to side over the crawling legs.
       add(sway, { chest: Math.sin(stride) * 0.13, head: -Math.sin(stride) * 0.12 });
       gape = 0.1;
-    } else {
-      // Heavy shoulders rolling over each knuckle or paw.
-      add(b, {
-        chest: heave * (run ? 0.09 : 0.035),
-        head: -heave * (run ? 0.09 : 0.05) + (kind === 'bear' ? 0.05 : 0),
-      });
     }
   } else if (a.move) {
     gape = Math.max(gape, actMove({ body, b, sway, stride, t }, a.move));
@@ -201,33 +166,6 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
     body.squash = 0.2 * c;
     add(b, legs(-0.22 * c, 0.4 * c, -0.2 * c, 0.35 * c));
     add(b, { head: 0.14 * c, chest: 0.06 * c });
-  } else if (kind === 'gorilla' && anim === 'swipe') {
-    // On his two feet: a straight punch from the shoulder, the other fist kept up, the whole trunk turning in behind it.
-    standUp(body, b, 1);
-    add(b, { nf1: 0.45 * back - 0.72 * blow, nf2: -0.2 * back + 1.32 * blow, ff1: 0.15 * blow, head: 0.04 * blow });
-    body.turn = 0.22 * back - 0.34 * blow;
-    body.forward += 0.24 * blow - 0.1 * back;
-    sway.nf1 = 0.16 * blow;
-    sway.head = 0.2 * blow;
-    gape = Math.max(gape, blow * 0.6);
-  } else if (kind === 'gorilla') {
-    // On his two feet: both fists right up over his head, then smashed down through whoever is in front of him. They stop at his waist, never the floor.
-    const up = k < 0.5 ? ease(clamp(k / 0.36)) : 0;
-    const down = k < 0.4 ? 0 : k < 0.55 ? ease((k - 0.4) / 0.15) : 1 - ease(clamp((k - 0.68) / 0.32));
-    standUp(body, b, 1);
-    const raised = up * (1 - down);
-    add(b, {
-      nf1: -2.05 * raised + 0.12 * down,
-      ff1: -2.05 * raised + 0.04 * down,
-      nf2: 0.95 * raised + 1.25 * down,
-      ff2: 0.95 * raised + 1.3 * down,
-      head: -0.2 * raised + 0.12 * down,
-      chest: -0.12 * raised + 0.12 * down,
-    });
-    body.rear += -0.1 * raised + 0.24 * down;
-    body.forward += -0.12 * raised + 0.24 * down;
-    body.squash = 0.06 * down;
-    gape = Math.max(gape, raised, down);
   } else if (anim === 'swipe' || anim === 'strike') {
     body.forward = blow * 0.3 - back * 0.1;
     if (kind === 'crocodile') {
@@ -250,7 +188,7 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
     } else {
       // Half up on the hind legs, claws spread: one paw raked across, or for a heavy blow both of them, flung wide and brought raking in together.
       const both = anim === 'strike';
-      const tall = kind === 'bear' ? 0.62 : 0.42;
+      const tall = 0.42;
       const up = ease(clamp(k / 0.24)) * (1 - ease(clamp((k - 0.68) / 0.32)));
       /** The rake itself: 0 with the claws flung wide and high, 1 with them right across and down. */
       const cut = ease(clamp((k - 0.28) / 0.3));

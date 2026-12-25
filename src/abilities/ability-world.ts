@@ -629,6 +629,9 @@ interface DashAction {
 
 /** A charge held up this long by something that will not give stops against it. */
 const CHARGE_STUCK_S = 0.12;
+/** A thrown hook bites into the floor this far short of whatever stops it, and needs at least this much line to pull on (metres). */
+const HOOK_CLEAR_M = 0.2;
+const HOOK_MIN_M = 0.6;
 
 interface LeapAction {
   readonly kind: 'leap';
@@ -2474,10 +2477,15 @@ export class AbilityWorld {
         // Land on the target (within range), short of any wall or furniture in the way.
         let anchorAt: Vec2 | undefined;
         if (d.anchor) {
-          // The hook goes into the ground ahead; if anything blocks the throw it fails and nothing moves (never a teleport).
+          // The hook goes into the ground ahead, past the aimed spot when there is room. A wall or furniture in the way (often right behind the
+          // enemy) only shortens the throw: it bites into the last clear floor before it. With no clear floor at all it fails and nothing moves.
           const wantA = Math.min(d.anchor.throwRangeM, Math.hypot(aim.x - at.x, aim.y - at.y) + (d.anchor.pastM ?? 0));
-          const A = { x: at.x + dir.x * wantA, y: at.y + dir.y * wantA };
-          if (wantA < 1 || host.blocked(at, A) !== null || (host.standable && !host.standable(A))) {
+          const hit = host.blocked(at, { x: at.x + dir.x * wantA, y: at.y + dir.y * wantA });
+          let lengthM = hit === null ? wantA : wantA * hit - HOOK_CLEAR_M;
+          const spot = (): Vec2 => ({ x: at.x + dir.x * lengthM, y: at.y + dir.y * lengthM });
+          while (lengthM >= HOOK_MIN_M && host.standable && !host.standable(spot())) lengthM -= HOOK_CLEAR_M;
+          const A = spot();
+          if (lengthM < HOOK_MIN_M) {
             host.emit({ kind: 'fizzle', ability: def.id, look: def.look, vfx: def.vfx, sfx: null, x: A.x, y: A.y });
             break;
           }

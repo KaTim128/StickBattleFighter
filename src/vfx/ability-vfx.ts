@@ -893,6 +893,10 @@ export class AbilityVfx {
       this.spellImpact(fx, fx.look, fx.look.spell);
       return;
     }
+    if (fx.kind === 'impact' && fx.vfx.endsWith('-embed') && fx.look) {
+      this.bladeBites(fx.x, fx.y, fx.look.palette);
+      return;
+    }
     if (fx.kind === 'impact' && fx.look?.impact) {
       this.magicImpact(fx, fx.look);
       return;
@@ -1170,6 +1174,33 @@ export class AbilityVfx {
    * smoke. Big blasts (ring 2 m or more) also send a ring of fire spreading across the floor and
    * a second shockwave.
    */
+  /** A thrown blade biting into the floor: grit and a few sparks kicked up from the point itself, and the mark it leaves. */
+  private bladeBites(x: number, y: number, pal: Palette): void {
+    for (let n = 0; n < 16; n++) {
+      const p = this.free();
+      if (!p) break;
+      const a = this.rand() * Math.PI * 2;
+      const steel = n < 6;
+      const sp = (steel ? 3.2 : 1.6) * (0.4 + this.rand() * 0.6);
+      Object.assign(p, {
+        live: true,
+        kind: steel ? 'spark' : 'dust',
+        colour: steel ? pal.core : this.rand() < 0.5 ? 0x8d7a62 : 0x5f5142,
+        x,
+        y,
+        z: 0.03,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        vz: 1.2 + this.rand() * (steel ? 2.6 : 1.4),
+        ageS: 0,
+        lifeS: 0.22 + this.rand() * 0.25,
+        size: steel ? 0.03 : 0.05 + this.rand() * 0.04,
+        pal,
+      });
+    }
+    this.scorches.push({ x, y, r: 0.16, ageS: 0 });
+  }
+
   private magicImpact(fx: AbilityFx, look: MagicLook): void {
     const im = look.impact!;
     const pal = look.palette;
@@ -3538,7 +3569,8 @@ export class AbilityVfx {
     const ny = ux;
     const reel = st.reel ?? 0;
     const fade = reel > 0.7 ? 1 - (reel - 0.7) / 0.3 : 1;
-    const slack = reel > 0 ? 0.06 + 0.1 * reel : st.blade === 'spin' ? 0.07 : 0.015;
+    // It is pulled tight while the knife holds in the floor, however much of it is already back up his sleeve.
+    const slack = st.blade === 'embedded' ? 0.012 : reel > 0 ? 0.06 + 0.1 * reel : st.blade === 'spin' ? 0.07 : 0.015;
     // The pieces are thin strips; as the line is drawn back into the sleeve (reeling in, or Magix being pulled along it) they get shorter and
     // gather, so the line visibly shrinks into the cuff rather than just ending sooner.
     const SECTION = 0.3 - 0.14 * Math.min(1, reel);
@@ -3599,7 +3631,7 @@ export class AbilityVfx {
     }
     // The knife on the end: a short, bright blade with a dark grip, pointing the way the line runs (stuck in the floor when it has bitten).
     const tip = at(1);
-    const ang = st.blade === 'embedded' ? Math.PI / 2 + 0.25 : Math.atan2(uy, ux);
+    const ang = st.blade === 'embedded' ? Math.PI / 2 + 0.3 * Math.sign(ux || 1) * -1 : Math.atan2(uy, ux);
     const kx = Math.cos(ang);
     const ky = Math.sin(ang);
     if (st.blade === 'spin' && reel === 0) {
@@ -3612,15 +3644,19 @@ export class AbilityVfx {
     g.moveTo(tip.x - kx * 0.1, tip.y - ky * 0.1)
       .lineTo(tip.x, tip.y)
       .stroke({ width: 0.05, color: 0x15151c, alpha: fade, cap: 'round' });
+    // Bitten into the floor, only the root of the blade shows.
+    const wideAt = 0.3;
+    const half = 0.05;
+    const point = st.blade === 'embedded' ? wideAt : 0.42;
     g.poly([
       tip.x,
       tip.y,
-      tip.x + kx * 0.3 - ky * 0.05,
-      tip.y + ky * 0.3 + kx * 0.05,
-      tip.x + kx * 0.42,
-      tip.y + ky * 0.42,
-      tip.x + kx * 0.3 + ky * 0.05,
-      tip.y + ky * 0.3 - kx * 0.05,
+      tip.x + kx * wideAt - ky * half,
+      tip.y + ky * wideAt + kx * half,
+      tip.x + kx * point,
+      tip.y + ky * point,
+      tip.x + kx * wideAt + ky * half,
+      tip.y + ky * wideAt - kx * half,
     ])
       .fill({ color: 0xe8ecf4, alpha: fade })
       .stroke({ width: 0.012, color: 0x15151c, alpha: fade, join: 'round' });

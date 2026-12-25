@@ -3177,3 +3177,30 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** drawing the chosen fighter live (a second renderer open on a menu, too dear on phones).
 
 **Trade-offs:** each strip takes about twice as long to draw the first time, then it is kept. Drawing only.
+
+## TD-422: Gorilla and bear by the real animal, Fatal Stitch against walls, picker portraits (25/12/2026) — ACCEPTED
+
+**Context:** the owner asked for the gorilla's and bear's tap, heavy and movement to follow the real animals (this replaces the two-footed punches and two-armed smashes of TD-417); reported that Fatal Stitch does not work; and that the Change Character and Change Opponent screens had missing pictures and collapsed cards.
+
+**Decision:**
+- `heavy-beasts.ts` owns the two animals' standing, going and striking. Soles are placed on the floor first and the legs solved to reach them, so a foot under weight stays put. Gaits are footfall tables; a blow is whole-body keys (gather, drawn, lands, through, rest) timed to the attack's own wind-up. A heavy comes down on someone right under the animal and sweeps at someone further off. The panther, crocodile, eagle and all fifteen animal abilities are untouched, as are damage, reach and timing.
+- An anchor thrown past its target stops at the last clear floor when something is in the way, instead of failing. It fails only with less than 0.6 m of line. A gameplay fix: protocol 133.
+- The pickers take each portrait as it is drawn, hold its place until then, and drawing starts at once when a picker opens during the countdown (it used to wait for a countdown the picker itself had paused).
+
+**Trade-offs:** none for hits; the drawn blow now meets the moment the fight already used.
+
+## TD-421: One running cycle, hovering, weapon grips and solid skeletons (25/12/2026) — ACCEPTED
+
+**Context:** the owner asked for natural running for every grounded fighter, true levitation for the floating ones, better abdominal muscles, a bulkier Titan with his white emblem, weapons held correctly, skeletons with a round head on a skeleton body, nothing behind the heel, and no eyes on any stickman.
+
+**Decision:**
+- One running cycle (`runningGait`) with per-style shares of the fighter's own leg: reach, push, fold, knee, lean. The planted foot travels back at ground speed; the stride grows from 2.2 m at a run to 3.0 m at a sprint. The rule "walk unless sprinting" stands.
+- `floats(style)` fighters use `hoverGait`, `hoverAirPose` and a soft settle. `Pose.toes` lets the feet hang.
+- `gripAngle` turns a hilt across the fist by the forearm's own angle: up from a level or hanging arm, forward from a raised guard, so a blade never lies over the face. A new `swordsman` stance serves the skeletons and the ink sword clone.
+- `scripts/models/skeleton.mjs` bakes `bones` and `bones-brute`; sword and shield are props. No body is drawn flat by choice any more.
+- The leg narrows into the foot (`ankleM`) and the sole is as long as the boot, so nothing shows behind the heel.
+- `eye` and `psyEye` are gone from `PremiumSkin`; Inkmaster's brow stroke, the ink clones' slits and Goliath's scratch across the face go too. The Ink Monster keeps its white eyes (a beast, approved earlier).
+
+**Alternatives:** motion-captured clips (would replace each fighter's own character and the procedural blending).
+
+**Trade-offs:** the fixed sums that pinned four fighters' old gaits are replaced by checks of what makes a gait right (no sliding, extension, fold, both legs alike). Drawing only: protocol stays 132.

@@ -1482,6 +1482,19 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Mimic's neck, Vesper's collar, the Ink Monster's eyes, tail and stance (browser, 25/12/2026)
 - [ ] Frame rate with the paper pass on a real phone (owner check)
 
+## Gorilla and bear, Fatal Stitch, pickers (TD-422)
+- [x] Feet stay on the floor, one arm swings and is in front as the blow lands, the heavy throws more of the body (`beasts.test.ts`)
+- [x] Gorilla tap and heavy, bear heavy landing in a real fight (browser, 25/12/2026)
+- [x] Fatal Stitch with a wall, corner or pillar behind the target (`magix.test.ts`)
+- [x] Every picker card is full size and gets its picture while open (`open-zone-change-opponent.spec.ts`; browser, phone size, 25/12/2026)
+
+## Running, hovering, grips, skeletons (TD-421)
+- [x] Planted feet never slide, legs extend and fold, both legs alike, floating fighters never step (`natural-walk.test.ts`)
+- [x] A hilt crosses the fist and stays clear of the face (`weapon-grip.test.ts`)
+- [x] Every body style has a 3D model (`figure3d.test.ts`)
+- [x] Titan and Psion moving in a real fight (browser, 25/12/2026)
+- [ ] Running and skeletons on a real phone (owner check)
+
 ## Solid animals, select-screen routines (TD-419, TD-420)
 - [x] Every fighter's animals have a model; the bison's joints stay sound at every speed and heading (`animal-models.test.ts`)
 - [x] Every routine loops without a jump and is its own (`select-stances.test.ts`)

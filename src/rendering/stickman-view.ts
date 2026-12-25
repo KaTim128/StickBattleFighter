@@ -16,6 +16,8 @@ import { figureModel } from './figure3d/figure-model';
 import { depthBeside } from './figure3d/figure-pose';
 import {
   angleOf,
+  GRIP_CROSS_RAD,
+  gripAngle,
   layAt,
   layBrush,
   layCane,
@@ -31,7 +33,7 @@ import { PROPS, PropRack } from './figure3d/prop-rack';
 import { drawRabbit } from './figure3d/rabbit-pose';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
-import { drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword, INK_SWORD_LIFT_RAD } from './ink-props';
+import { drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
 import { drawWand, drawWandGlint, WAND_LENGTH_M } from './magix-parts';
 import { MagmaModel } from './magma-model';
@@ -75,10 +77,9 @@ function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
   };
 }
 
-/** The head fields of a skin with every facial feature taken away (eyes, a mask's slits, a gas mask). */
+/** The head fields of a skin with every facial feature taken away (a mask's slits, a gas mask). */
 function featurelessHead(skin: PremiumSkin): Partial<PremiumSkin> {
-  const { eye: _eye, psyEye: _psyEye, ...rest } = skin;
-  return { ...rest, head: skin.head === 'stalker' || skin.head === 'gasmask' ? 'egg' : skin.head };
+  return { head: skin.head === 'stalker' || skin.head === 'gasmask' ? 'egg' : skin.head };
 }
 
 export interface StickmanLook {
@@ -889,7 +890,7 @@ export class StickmanView {
     // Back limbs first (darker), then torso, front limbs, head.
     const muscled = this.bodyStyle === 'muscle';
     const robed = this.bodyStyle === 'robe';
-    const bony = this.bodyStyle === 'bones';
+    const bony = this.bodyStyle === 'bones' || this.bodyStyle === 'bones-brute';
     // Form shading is drawn part by part, right after each part, so nearer parts and garments drawn later cover it (no ghosting through the body).
     const boost = lighting === 'high' ? 1.5 : 1;
     const shade: ((part: VolumePart) => void) | undefined =
@@ -3196,7 +3197,8 @@ export class StickmanView {
   }
 
   private drawHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
-    const [, elbow, hand] = s.armFront;
+    const [shoulder, elbow, hand] = s.armFront;
+    const held = (kind: keyof typeof GRIP_CROSS_RAD) => gripAngle(shoulder, elbow, hand, GRIP_CROSS_RAD[kind]);
     const dx = hand.x - elbow.x;
     const dy = hand.y - elbow.y;
     const l = Math.hypot(dx, dy) || 1;
@@ -3234,10 +3236,10 @@ export class StickmanView {
     if (this.castItem === 'boomerang') {
       const solid = this.solidProp('boomerang');
       if (solid) {
-        layAt(solid, hand, angleOf(elbow, hand));
+        layAt(solid, hand, held('boomerang'));
         return;
       }
-      drawBoomerang(g, hand.x, hand.y, Math.atan2(hand.y - elbow.y, hand.x - elbow.x), 1, o);
+      drawBoomerang(g, hand.x, hand.y, held('boomerang'), 1, o);
       return;
     }
     if (this.castItem === 'tomahawk' || (this.castItem === null && this.held === 'tomahawk')) {
@@ -3272,17 +3274,23 @@ export class StickmanView {
       // Skeletal Brute: a round bone-and-iron shield on the back arm (the sword is the grave blade below).
       const sh = s.armBack[2];
       const r = 0.2;
-      g.circle(sh.x + ux * 0.06, sh.y + uy * 0.06, r + o).fill(0x16101f);
-      g.circle(sh.x + ux * 0.06, sh.y + uy * 0.06, r).fill(0x4a3d66);
-      g.circle(sh.x + ux * 0.06, sh.y + uy * 0.06, r * 0.72).fill(0x6a5a8c);
-      g.circle(sh.x + ux * 0.06, sh.y + uy * 0.06, r * 0.22).fill(0xd9c8ff);
+      const solid = this.solidProp('bone-shield');
+      // Strapped along the forearm and turned a little, so its boss and rim stand out toward the blow.
+      solid?.lay({ x: sh.x + ux * 0.06, y: sh.y + uy * 0.06, angle: 0, yaw: 0.8, roll: 0.12 });
+      if (!solid) {
+        g.circle(sh.x + ux * 0.06, sh.y + uy * 0.06, r + o).fill(0x16101f);
+        g.circle(sh.x + ux * 0.06, sh.y + uy * 0.06, r).fill(0x4a3d66);
+        g.circle(sh.x + ux * 0.06, sh.y + uy * 0.06, r * 0.72).fill(0x6a5a8c);
+        g.circle(sh.x + ux * 0.06, sh.y + uy * 0.06, r * 0.22).fill(0xd9c8ff);
+      }
     }
     if (this.held === 'pistols') {
       this.drawPistols(g, s, o);
       return;
     }
     if (this.held === 'sickle') {
-      this.drawChainSickle(g, hand, ux, uy, o);
+      const a = held('sickle');
+      this.drawChainSickle(g, hand, Math.cos(a), Math.sin(a), o);
       if (this.chainWrap > 0.01) this.drawChainWrap(g, s, hand, o);
       return;
     }
@@ -3318,10 +3326,12 @@ export class StickmanView {
     }
     if (this.held === 'wand') {
       const solid = this.solidProp('wand');
+      const a = held('wand');
+      const [wx, wy] = [Math.cos(a), Math.sin(a)];
       const tip = solid
-        ? { x: hand.x + ux * WAND_LENGTH_M, y: hand.y + uy * WAND_LENGTH_M }
-        : drawWand(g, hand, ux, uy, o);
-      if (solid) layAt(solid, hand, Math.atan2(uy, ux));
+        ? { x: hand.x + wx * WAND_LENGTH_M, y: hand.y + wy * WAND_LENGTH_M }
+        : drawWand(g, hand, wx, wy, o);
+      if (solid) layAt(solid, hand, a);
       drawWandGlint(solid ? this.fire : g, tip, this.clockS);
       this.bladeTip = { tip, inner: hand };
       return;
@@ -3329,7 +3339,7 @@ export class StickmanView {
     if (this.held === 'ink-sword') {
       const solid = this.solidProp('ink-sword');
       if (solid) {
-        const angle = angleOf(elbow, hand) - INK_SWORD_LIFT_RAD;
+        const angle = held('blade');
         layAt(solid, hand, angle);
         this.bladeTip = {
           tip: { x: hand.x + Math.cos(angle) * 0.85, y: hand.y + Math.sin(angle) * 0.85 },
@@ -3362,7 +3372,15 @@ export class StickmanView {
     }
     // Grave blade: one clean tapered blade of dark violet obsidian with a pale cutting edge (it
     // stands out against the bones and carries Necro's colours), on a short rounded bone guard.
-    const tip = { x: hand.x + ux * 0.62, y: hand.y + uy * 0.62 };
+    const a = held('blade');
+    const [bx, by] = [Math.cos(a), Math.sin(a)];
+    const tip = { x: hand.x + bx * 0.62, y: hand.y + by * 0.62 };
+    const solid = this.solidProp('grave-blade');
+    if (solid) {
+      layAt(solid, hand, a);
+      this.bladeTip = { tip, inner: hand };
+      return;
+    }
     const blade = [hand, tip];
     const bw = [0.075, 0.012];
     const OBSIDIAN = 0x3a2d55;
@@ -3374,11 +3392,11 @@ export class StickmanView {
     );
     taper(g, blade, bw, OBSIDIAN);
     celShade(g, blade, bw, OBSIDIAN, false);
-    g.moveTo(hand.x + ux * 0.05, hand.y + uy * 0.05)
-      .lineTo(tip.x - ux * 0.04, tip.y - uy * 0.04)
+    g.moveTo(hand.x + bx * 0.05, hand.y + by * 0.05)
+      .lineTo(tip.x - bx * 0.04, tip.y - by * 0.04)
       .stroke({ width: 0.012, color: 0xd9c8ff, alpha: 0.85, cap: 'round' });
-    const gx = -uy * 0.07;
-    const gy = ux * 0.07;
+    const gx = -by * 0.07;
+    const gy = bx * 0.07;
     g.moveTo(hand.x + gx, hand.y + gy)
       .lineTo(hand.x - gx, hand.y - gy)
       .stroke({ width: 0.035 + o * 2, color: 0x6f6656, cap: 'round' })
@@ -3584,12 +3602,13 @@ export class StickmanView {
     else drawNet(g, hand.x, hand.y - 0.03, 0.13, 0.2, 0, o);
   }
 
-  /** Kahrok's club, gripped in the near hand along the forearm. */
+  /** Kahrok's club, gripped in the near hand. */
   private drawClub(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
-    const [, elbow, hand] = s.armFront;
+    const [shoulder, elbow, hand] = s.armFront;
+    const angle = gripAngle(shoulder, elbow, hand, GRIP_CROSS_RAD.club);
     const solid = this.solidProp('club');
-    if (solid) layAt(solid, hand, angleOf(elbow, hand));
-    else drawClub(g, hand.x, hand.y, angleOf(elbow, hand), weaponLine(o));
+    if (solid) layAt(solid, hand, angle);
+    else drawClub(g, hand.x, hand.y, angle, weaponLine(o));
   }
 
   /** A rope net wrapped round both legs: criss-crossing cords with a knot at each crossing. */

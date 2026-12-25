@@ -7,7 +7,7 @@
   "element": "none",
   "combatStyle": "blade",
   "profiles": {
-    "animation": "base-stickman-animation",
+    "animation": "skeleton-warrior-animation",
     "moveset": "skeleton-moveset",
     "stats": "skeleton-stats",
     "effects": "skeleton-effects",

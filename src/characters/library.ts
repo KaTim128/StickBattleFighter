@@ -224,11 +224,13 @@ import shroudEffects from '../data/characters/shroud/effects.json';
 import shroudMoveset from '../data/characters/shroud/moveset.json';
 import shroudStats from '../data/characters/shroud/stats.json';
 import skeletonBruteAi from '../data/characters/skeleton-brute/ai.json';
+import skeletonBruteAnimation from '../data/characters/skeleton-brute/animation-profile.json';
 import skeletonBruteCharacter from '../data/characters/skeleton-brute/character.json';
 import skeletonBruteEffects from '../data/characters/skeleton-brute/effects.json';
 import skeletonBruteMoveset from '../data/characters/skeleton-brute/moveset.json';
 import skeletonBruteStats from '../data/characters/skeleton-brute/stats.json';
 import skeletonAi from '../data/characters/skeleton-warrior/ai.json';
+import skeletonWarriorAnimation from '../data/characters/skeleton-warrior/animation-profile.json';
 import skeletonCharacter from '../data/characters/skeleton-warrior/character.json';
 import skeletonEffects from '../data/characters/skeleton-warrior/effects.json';
 import skeletonMoveset from '../data/characters/skeleton-warrior/moveset.json';
@@ -407,6 +409,8 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     magixAnimation,
     bohemethAnimation,
     rabbitAnimation,
+    skeletonBruteAnimation,
+    skeletonWarriorAnimation,
     inkSwordAnimation,
     inkBowAnimation,
     inkMonsterAnimation,

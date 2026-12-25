@@ -14,6 +14,46 @@ export const angleOf = (from: Point, to: Point): number => Math.atan2(to.y - fro
 const beyond = (p: Point, a: number, m: number): Point => ({ x: p.x + Math.cos(a) * m, y: p.y + Math.sin(a) * m });
 const apart = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y);
 
+/**
+ * The angle a hilt makes when a fist is closed round it (owner, 25/12/2026: "make sure that all stickmen who are holding a weapon are holding it
+ * correctly"): it crosses the palm, so it stands up from the forearm by `crossRad` instead of running along it like a longer arm. As the arm reaches
+ * out for a cut or a thrust the wrist lets it through, down to a third of that. A hanging arm keeps it crossed, the point ahead.
+ */
+export function gripAngle(shoulder: Point, elbow: Point, hand: Point, crossRad: number): number {
+  const arm = apart(shoulder, elbow) + apart(elbow, hand) || 1;
+  const straight = Math.min(1, Math.max(0, (apart(shoulder, hand) / arm - 0.8) / 0.18));
+  const ahead = Math.min(1, Math.max(0, (hand.x - shoulder.x) / arm));
+  const fore = angleOf(elbow, hand);
+  return fore - crossRad * wristTurn(fore) * (1 - 0.67 * straight * ahead);
+}
+
+/** How far the wrist turns a hilt by the forearm's own angle (radians; 0 = straight ahead, negative = upward). */
+const WRIST_TURNS = [
+  [-Math.PI, 1],
+  [-2.5, 0.9],
+  [-1.95, 0],
+  [-1.4, -0.55],
+  [-0.8, 0.35],
+  [0, 1],
+  [Math.PI, 1],
+] as const;
+
+/**
+ * Up from a level or a hanging arm, but forward, out over the guard, from an upright one, so a raised blade never lies back across the face. Pulled right
+ * back over the shoulder it is cocked again.
+ */
+function wristTurn(fore: number): number {
+  for (let i = 1; i < WRIST_TURNS.length; i++) {
+    const [a, from] = WRIST_TURNS[i - 1]!;
+    const [b, to] = WRIST_TURNS[i]!;
+    if (fore <= b) return from + ((to - from) * (fore - a)) / (b - a);
+  }
+  return 1;
+}
+
+/** How far each hilt stands up from the forearm in a bent arm. */
+export const GRIP_CROSS_RAD = { sickle: 1.25, wand: 0.8, blade: 1.05, club: 1.1, boomerang: 0.9 } as const;
+
 /** A one-piece item at a point, along an angle. */
 export const layAt = (mesh: PropMesh, at: Point, angle: number, size = 1, roll = HELD_ROLL_RAD): PropMesh =>
   mesh.lay({ x: at.x, y: at.y, angle, long: size, wide: size, roll });

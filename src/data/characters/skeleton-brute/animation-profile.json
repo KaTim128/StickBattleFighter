@@ -1,0 +1,8 @@
+{
+  "id": "skeleton-brute-animation",
+  "extends": "base-stickman-animation",
+  "states": {
+    "Idle": "proc.idle.swordsman",
+    "FightingStance": "proc.idle.swordsman"
+  }
+}

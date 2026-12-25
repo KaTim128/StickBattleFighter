@@ -1,4 +1,4 @@
-import { armIk, type BoneLengths, blendPose, legIk, type Pose } from './skeleton';
+import { armIk, type BoneLengths, blendPose, type Limb, legIk, type Pose } from './skeleton';
 
 /**
  * GREYBOX idle, walk and airborne motion for the Phase 2 test stickman.
@@ -151,7 +151,8 @@ export type IdleStyle =
   | 'reacher'
   | 'acupuncture'
   | 'hunter'
-  | 'rift';
+  | 'rift'
+  | 'swordsman';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
 export function idleStyleFor(clipId: string | undefined): IdleStyle {
@@ -189,6 +190,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.acupuncture') return 'acupuncture';
   if (clipId === 'proc.idle.hunter') return 'hunter';
   if (clipId === 'proc.idle.rift') return 'rift';
+  if (clipId === 'proc.idle.swordsman') return 'swordsman';
   return 'boxer';
 }
 
@@ -261,17 +263,17 @@ function karateIdle(timeS: number, bones: BoneLengths): Pose {
  * AERIAL (Aerion): weightless and tall, almost on his toes, the legs long and close, the rear foot trailing, the arms
  * held a little out from the body like wings settling, the head high; he drifts gently up and down and side to side.
  */
-function aerialIdle(timeS: number, bones: BoneLengths): Pose {
+function aerialIdle(timeS: number): Pose {
   const drift = Math.sin(timeS * TAU * 0.55);
   const sway = Math.sin(timeS * TAU * 0.27);
-  const legs = bones.thigh + bones.shin;
   return {
     lean: deg(-2 + sway * 1.5),
     head: deg(-3),
     armFront: { root: deg(58 + drift * 3), bend: deg(14) },
     armBack: { root: deg(-54 - drift * 3), bend: deg(12) },
-    legFront: legIk(0.12 + sway * 0.015, legs * 0.97 + drift * 0.01, bones.thigh, bones.shin),
-    legBack: legIk(-0.22, legs * 0.97 + drift * 0.01 - 0.07, bones.thigh, bones.shin),
+    legFront: { root: deg(9 + sway * 1.5), bend: deg(-15 - drift * 3) },
+    legBack: { root: deg(-5 - sway), bend: deg(-32 + drift * 4) },
+    toes: 0.85,
   };
 }
 
@@ -297,10 +299,9 @@ function pyroIdle(timeS: number, bones: BoneLengths): Pose {
  * the arms rest a little out from the body with the palms turned forward and open, the head tilted down as if listening.
  * He drifts on a slow breath and sways side to side.
  */
-function psychicIdle(timeS: number, bones: BoneLengths): Pose {
+function psychicIdle(timeS: number): Pose {
   const drift = Math.sin(timeS * TAU * 0.4);
   const sway = Math.sin(timeS * TAU * 0.22);
-  const legs = bones.thigh + bones.shin;
   return {
     lean: deg(-1 + sway * 1.5),
     head: deg(8),
@@ -308,8 +309,9 @@ function psychicIdle(timeS: number, bones: BoneLengths): Pose {
     // hands raised and open in front as if holding something up.
     armFront: { root: deg(74 + drift * 4), bend: deg(30) },
     armBack: { root: deg(52 - drift * 4), bend: deg(38) },
-    legFront: legIk(0.05 + sway * 0.02, legs * 0.8 + drift * 0.012, bones.thigh, bones.shin),
-    legBack: legIk(-0.1 - sway * 0.02, legs * 0.74 + drift * 0.012, bones.thigh, bones.shin),
+    legFront: { root: deg(16 + sway * 2), bend: deg(-30 - drift * 4) },
+    legBack: { root: deg(6 - sway * 2), bend: deg(-46 + drift * 4) },
+    toes: 0.85,
   };
 }
 
@@ -395,22 +397,35 @@ function crawlerIdle(timeS: number, bones: BoneLengths): Pose {
 }
 
 /** The predator's gait: wide, quick steps low to the ground, the body leaning further forward as he speeds up, the sickle hand held ready. */
-function crawlerGait(phase: number, bones: BoneLengths, k: number, run: boolean): Pose {
+function crawlerWalkPose(phase: number, bones: BoneLengths, k: number): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: run ? 0.52 : 0.5,
-    bob: run ? 0.035 : 0.015,
-    leadX: run ? 0.34 : 0.28,
-    rearX: run ? -0.38 : -0.32,
-    reach: (run ? 0.42 : 0.26) * k,
-    lift: run ? 0.2 : 0.09,
-    lean: run ? -46 : -36,
-    sway: run ? 3 : 2,
+    hips: 0.84,
+    bob: 0.015,
+    leadX: 0.05,
+    rearX: -0.05,
+    reach: 0.25 * k,
+    lift: 0.09,
+    lean: -36,
+    sway: 2,
     head: 0,
-    arms: run
-      ? { lead: { x: 0.3, y: 0.5 }, rear: { x: 0.08, y: 0.56 }, swingX: 0.2, swingY: 0.08 }
-      : { lead: { x: 0.36, y: 0.5 }, rear: { x: 0.1, y: 0.54 }, swingX: 0.1, swingY: 0.04 },
+    arms: { lead: { x: 0.36, y: 0.5 }, rear: { x: 0.1, y: 0.54 }, swingX: 0.1, swingY: 0.04 },
   });
 }
+
+/** CRAWLER RUN: the predator breaks out of its crouch into long, reaching strides, the body thrown far forward. */
+const CRAWLER_RUN: RunStyle = {
+  hips: 0.88,
+  bob: 0.045,
+  reach: 0.35,
+  push: 0.52,
+  fold: 108,
+  knee: 62,
+  lean: -40,
+  drive: 4,
+  head: 0,
+  pumpFront: { shoulder: 72, elbow: 62 },
+  pumpBack: { shoulder: -14, elbow: 58 },
+};
 
 /**
  * STORM (Voltar): a living lightning bolt at rest. Weight on the balls of the feet, leaning into the fight, both hands loose and ready at
@@ -621,7 +636,7 @@ function prowlIdle(timeS: number, bones: BoneLengths): Pose {
 /** The four-legged lope: hands and feet reaching out and pulling in turn, the back rising and falling with each bound. */
 function prowlGait(phase: number, bones: BoneLengths, k: number, run: boolean): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: run ? 0.42 : 0.44,
+    hips: run ? 0.525 : 0.55,
     bob: run ? 0.04 : 0.02,
     leadX: run ? 0.3 : 0.14,
     rearX: run ? -0.3 : -0.24,
@@ -659,21 +674,46 @@ function loomingIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
-/** Its stalk and its charge: heavy steps, the claws still out as it comes. */
-function loomingGait(phase: number, bones: BoneLengths, k: number, run: boolean): Pose {
+/** Its stalk: heavy steps, the claws still out as it comes. */
+function loomingWalkPose(phase: number, bones: BoneLengths, k: number): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: run ? 0.68 : 0.72,
-    bob: run ? 0.04 : 0.02,
-    leadX: 0.08,
-    rearX: -0.08,
-    reach: (run ? 0.42 : 0.28) * k,
-    lift: run ? 0.18 : 0.09,
-    lean: run ? -34 : -22,
+    hips: 0.9,
+    bob: 0.02,
+    leadX: 0.04,
+    rearX: -0.04,
+    reach: 0.26 * k,
+    lift: 0.09,
+    lean: -22,
     sway: 4,
-    head: run ? 14 : 6,
-    arms: { lead: { x: 0.14, y: 0.42 }, rear: { x: 0.38, y: -0.14 }, swingX: run ? 0.16 : 0.1, swingY: 0.06 },
+    head: 6,
+    arms: { lead: { x: 0.14, y: 0.42 }, rear: { x: 0.38, y: -0.14 }, swingX: 0.1, swingY: 0.06 },
     plant: 0.03,
   });
+}
+
+/** LOOMING RUN: its charge, long pounding strides bent low over them. */
+const LOOMING_RUN: RunStyle = {
+  hips: 0.918,
+  bob: 0.035,
+  reach: 0.31,
+  push: 0.46,
+  fold: 88,
+  knee: 50,
+  lean: -30,
+  drive: 4,
+  head: 14,
+  pumpFront: { shoulder: 40, elbow: 60 },
+  pumpBack: { shoulder: -20, elbow: 60 },
+};
+
+/** The charging monster's claws: one low and one raised over its shoulder, rocking with the strides. */
+function loomingArms(p: Pose, phase: number, bones: BoneLengths): Pose {
+  const s = Math.sin(phase * TAU);
+  return {
+    ...p,
+    armFront: armIk(0.14 - 0.16 * s, 0.42 + 0.06 * s, bones.upperArm, bones.foreArm),
+    armBack: armIk(0.38 + 0.16 * s, -0.14 - 0.06 * s, bones.upperArm, bones.foreArm),
+  };
 }
 
 /**
@@ -753,11 +793,11 @@ function cheerIdle(timeS: number, bones: BoneLengths): Pose {
 /** Cheer walk: a perky bounce on every step, the arms pumping high with the pompoms. */
 function cheerWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: 0.8,
+    hips: 0.95,
     bob: 0.03,
-    leadX: 0.17,
-    rearX: -0.19,
-    reach: 0.2 * k,
+    leadX: 0.02,
+    rearX: -0.02,
+    reach: 0.25 * k,
     lift: 0.07,
     lean: -3,
     sway: 4,
@@ -766,14 +806,29 @@ function cheerWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   });
 }
 
+/** ELDER RUN (Mimic): an old man's hurried trot, short steps kept close to the floor, bent over the stick he carries along. */
+const ELDER_RUN: RunStyle = {
+  hips: 0.93,
+  bob: 0.02,
+  reach: 0.25,
+  push: 0.36,
+  fold: 72,
+  knee: 36,
+  lean: -17,
+  drive: 2,
+  head: 3,
+  pumpFront: { shoulder: 52, elbow: 42 },
+  pumpBack: { shoulder: 6, elbow: 48 },
+};
+
 /** Cheer run: a bouncy sprint, the knees lifting high and the pompoms pumping overhead. */
 const CHEER_RUN: RunStyle = {
-  pelvisM: 0.74,
+  hips: 0.933,
   bob: 0.05,
-  reachM: 0.34,
-  pushM: 0.34,
-  stance: 0.4,
-  swingLiftM: 0.46,
+  reach: 0.28,
+  push: 0.44,
+  fold: 112,
+  knee: 64,
   lean: -8,
   drive: 3,
   head: 3,
@@ -861,11 +916,11 @@ function hunterIdle(timeS: number, bones: BoneLengths): Pose {
 /** Hunter walk: low, planted and heavy, the club held ready across the body. */
 function hunterWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: 0.68,
+    hips: 0.91,
     bob: 0.024,
-    leadX: 0.24,
-    rearX: -0.24,
-    reach: 0.2 * k,
+    leadX: 0.04,
+    rearX: -0.04,
+    reach: 0.24 * k,
     lift: 0.05,
     lean: -7,
     sway: 2,
@@ -876,12 +931,12 @@ function hunterWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
 
 /** HUNTER RUN: a heavy loping charge, the club carried forward. */
 const HUNTER_RUN: RunStyle = {
-  pelvisM: 0.66,
-  bob: 0.034,
-  reachM: 0.36,
-  pushM: 0.36,
-  stance: 0.38,
-  swingLiftM: 0.34,
+  hips: 0.918,
+  bob: 0.035,
+  reach: 0.31,
+  push: 0.46,
+  fold: 88,
+  knee: 48,
   lean: -14,
   drive: 3,
   head: 3,
@@ -892,11 +947,11 @@ const HUNTER_RUN: RunStyle = {
 /** Acupuncture walk: low, quick and quiet, the body kept leaning over the front foot and the poking hand held out all the way. */
 function acupunctureWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: 0.64,
+    hips: 0.89,
     bob: 0.018,
-    leadX: 0.22,
-    rearX: -0.22,
-    reach: 0.2 * k,
+    leadX: 0.05,
+    rearX: -0.05,
+    reach: 0.24 * k,
     lift: 0.05,
     lean: -12,
     sway: 1.5,
@@ -907,12 +962,12 @@ function acupunctureWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
 
 /** ACUPUNCTURE RUN: a low, leaning dash, the poking arm stretched forward like a lance. */
 const ACUPUNCTURE_RUN: RunStyle = {
-  pelvisM: 0.62,
+  hips: 0.913,
   bob: 0.03,
-  reachM: 0.36,
-  pushM: 0.38,
-  stance: 0.36,
-  swingLiftM: 0.36,
+  reach: 0.31,
+  push: 0.48,
+  fold: 96,
+  knee: 52,
   lean: -22,
   drive: 4,
   head: 4,
@@ -923,11 +978,11 @@ const ACUPUNCTURE_RUN: RunStyle = {
 /** Kung-fu walk: upright and light, a flowing step with the knees only softly bent, the lead palm kept out and the rear hand at the guard, the arms bent and quiet. */
 function kungfuWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: 0.77,
+    hips: 0.935,
     bob: 0.02,
-    leadX: 0.16,
-    rearX: -0.2,
-    reach: 0.2 * k,
+    leadX: 0.03,
+    rearX: -0.03,
+    reach: 0.24 * k,
     lift: 0.06,
     lean: -6,
     sway: 2,
@@ -942,11 +997,11 @@ function kungfuWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
  */
 function riftWalkPose(phase: number, bones: BoneLengths, k: number, backwards: boolean): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: backwards ? 0.71 : 0.73,
+    hips: backwards ? 0.87 : 0.91,
     bob: 0.01,
-    leadX: backwards ? 0.24 : 0.2,
-    rearX: backwards ? -0.2 : -0.24,
-    reach: (backwards ? 0.15 : 0.21) * k,
+    leadX: backwards ? 0.24 : 0.05,
+    rearX: backwards ? -0.2 : -0.05,
+    reach: (backwards ? 0.15 : 0.24) * k,
     lift: backwards ? 0.04 : 0.065,
     lean: backwards ? 4 : -9,
     sway: 1.5,
@@ -957,37 +1012,40 @@ function riftWalkPose(phase: number, bones: BoneLengths, k: number, backwards: b
   });
 }
 
-/** Riftwalker's run: a long, level stride, leant well forward with both arms swept back behind him; sprinting, further still. */
-function riftRunPose(phase: number, bones: BoneLengths, sprint: boolean): Pose {
-  const p = runningPose(phase, bones, {
-    pelvisM: 0.69,
-    bob: 0.022,
-    reachM: sprint ? 0.46 : 0.4,
-    pushM: sprint ? 0.46 : 0.4,
-    stance: 0.34,
-    swingLiftM: 0.42,
-    lean: sprint ? -34 : -24,
-    drive: 2,
-    head: sprint ? 22 : 16,
-    pumpFront: { shoulder: 20, elbow: 30 },
-    pumpBack: { shoulder: -20, elbow: 30 },
-  });
+/** RIFT RUN: a long, level stride, leant well forward; sprinting, further still. */
+const RIFT_RUN: RunStyle = {
+  hips: 0.918,
+  bob: 0.025,
+  reach: 0.31,
+  push: 0.48,
+  fold: 100,
+  knee: 52,
+  lean: -24,
+  drive: 2,
+  head: 16,
+  pumpFront: { shoulder: 20, elbow: 30 },
+  pumpBack: { shoulder: -20, elbow: 30 },
+};
+const RIFT_SPRINT: RunStyle = { ...RIFT_RUN, reach: 0.34, push: 0.5, fold: 112, knee: 60, lean: -34, head: 22 };
+
+/** Riftwalker runs with both arms swept back behind him, further the harder he sprints. */
+function riftArms(p: Pose, phase: number, sprint: number): Pose {
   const sway = Math.sin(phase * TAU);
   return {
     ...p,
-    armFront: { root: deg((sprint ? -64 : -38) + sway * 9), bend: deg(24) },
-    armBack: { root: deg((sprint ? -92 : -68) - sway * 9), bend: deg(14) },
+    armFront: { root: deg(-38 - 26 * sprint + sway * 9), bend: deg(24) },
+    armBack: { root: deg(-68 - 24 * sprint - sway * 9), bend: deg(14) },
   };
 }
 
 /** Kung-fu run: a tall, springy stride (knees not deeply bent), the arms pumping short and bent with the palms loosely open. */
 const KUNGFU_RUN: RunStyle = {
-  pelvisM: 0.7,
-  bob: 0.035,
-  reachM: 0.32,
-  pushM: 0.34,
-  stance: 0.38,
-  swingLiftM: 0.38,
+  hips: 0.935,
+  bob: 0.04,
+  reach: 0.28,
+  push: 0.45,
+  fold: 102,
+  knee: 54,
   lean: -12,
   drive: 4,
   head: 3,
@@ -998,12 +1056,12 @@ const KUNGFU_RUN: RunStyle = {
 /** Gutrot's shamble: each heavy foot dragged forward and dropped, the whole body sinking into it and rolling to the side, the arms swinging loose. */
 function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: 0.68,
+    hips: 0.92,
     bob: 0.012,
     plant: 0.05,
-    leadX: 0.08,
-    rearX: -0.1,
-    reach: 0.13 * k,
+    leadX: 0.04,
+    rearX: -0.04,
+    reach: 0.19 * k,
     lift: 0.025,
     lean: -10,
     sway: 7,
@@ -1080,6 +1138,28 @@ function tideIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
+/**
+ * SWORDSMAN (owner, 25/12/2026, the skeletons: "make sure the skeleton is holding the weapons correctly"): the sword hand held out at the waist with the
+ * forearm level, so the hilt crosses the fist and the blade stands up in front; the other arm bent before the chest, where a shield covers the body.
+ */
+function swordArms(sway: number): Pick<Pose, 'armFront' | 'armBack'> {
+  return {
+    armFront: { root: deg(17 + sway * 7), bend: deg(80 - sway * 3) },
+    armBack: { root: deg(38 - sway * 6), bend: deg(80 + sway * 2) },
+  };
+}
+
+function swordsmanIdle(timeS: number, bones: BoneLengths): Pose {
+  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.7);
+  return {
+    lean: deg(-6 - breath * 1.5),
+    head: deg(5),
+    ...swordArms(breath * 0.5),
+    legFront: legIk(0.25, 0.735 - breath * 0.012, bones.thigh, bones.shin),
+    legBack: legIk(-0.27, 0.735 - breath * 0.012, bones.thigh, bones.shin),
+  };
+}
+
 export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
   // The reacher stands and walks exactly like the stalker; only its run differs (both arms stretched forward).
   if (style === 'reacher') return idlePose(timeS, bones, 'stalker');
@@ -1090,6 +1170,7 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'sorcerer') return sorcererIdle(timeS, bones);
   if (style === 'elder') return elderIdle(timeS, bones);
   if (style === 'hunter') return hunterIdle(timeS, bones);
+  if (style === 'swordsman') return swordsmanIdle(timeS, bones);
   if (style === 'tide') return tideIdle(timeS, bones);
   if (style === 'rift') return riftIdle(timeS, bones);
   if (style === 'prowl') return prowlIdle(timeS, bones);
@@ -1108,10 +1189,10 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'gunslinger') return gunslingerIdle(timeS, bones);
   if (style === 'crawler') return crawlerIdle(timeS, bones);
   if (style === 'mechanic') return mechanicIdle(timeS, bones);
-  if (style === 'psychic') return psychicIdle(timeS, bones);
+  if (style === 'psychic') return psychicIdle(timeS);
   if (style === 'samurai') return samuraiIdle(timeS, bones);
   if (style === 'karate') return karateIdle(timeS, bones);
-  if (style === 'aerial') return aerialIdle(timeS, bones);
+  if (style === 'aerial') return aerialIdle(timeS);
   if (style === 'pyro') return pyroIdle(timeS, bones);
   if (style === 'stalker') return stalkerIdle(timeS, bones);
   if (style === 'mage') {
@@ -1199,7 +1280,8 @@ function gaitPose(
   phase: number,
   bones: BoneLengths,
   g: {
-    pelvisM: number;
+    /** Hip height as a share of the leg's own length: near 1 is a tall, open walk, lower a crouch. */
+    hips: number;
     bob: number;
     leadX: number;
     rearX: number;
@@ -1222,7 +1304,7 @@ function gaitPose(
   const leadLift = g.lift * Math.max(0, c);
   const rearLift = g.lift * Math.max(0, -c);
   // Up as the feet pass under the body, down at heel strike: a springy, proud bounce.
-  const pelvisM = g.pelvisM + g.bob * Math.cos(2 * a) - (g.plant ?? 0) * Math.abs(s) ** 4;
+  const pelvisM = g.hips * (bones.thigh + bones.shin) + g.bob * Math.cos(2 * a) - (g.plant ?? 0) * Math.abs(s) ** 4;
   const arms = g.arms;
   return {
     // The chest drives forward a touch at each heel strike, then rises again.
@@ -1237,33 +1319,47 @@ function gaitPose(
 }
 
 /**
- * HOVER (Psion, Aerion; owner 21/11/2026): they never walk. The legs hang loose and trail a little behind the body, swaying
- * slowly instead of stepping, the body leaning gently into the way it floats, the arms resting open. `phase` only drives
- * the slow sway (it advances with distance, so the motion follows how fast they float); `speed` 0..1 leans them further
- * into a fast glide. The vertical bobbing itself is the render lift (`hoverLift`), the same in every direction.
+ * HOVER (Psion, Aerion; owner 21/11/2026 and 25/12/2026: "smooth and intentional levitation ... do not use normal ground running"): they never
+ * walk. The body tips into the way it floats and the legs stream out behind it, long and loose with the toes down, further the faster it goes,
+ * swaying slowly against each other instead of stepping. `phase` only drives that sway (it advances with distance); `speed` 0..1 is how fast.
+ * The vertical bobbing itself is the render lift (`hoverLift`), the same in every direction.
  */
-function hoverGait(phase: number, bones: BoneLengths, style: IdleStyle, speed: number): Pose {
+function hoverGait(phase: number, style: IdleStyle, speed: number): Pose {
   const sway = Math.sin(phase * TAU);
-  const sway2 = Math.sin(phase * TAU + 1.3);
-  const legs = bones.thigh + bones.shin;
+  const late = Math.sin(phase * TAU - 1.1);
   const wingy = style === 'aerial';
   return {
-    lean: deg(-4 - speed * 9 + sway * 1.2),
-    head: deg(wingy ? -3 : 6),
-    armFront: { root: deg((wingy ? 30 : 30) + sway * 5), bend: deg((wingy ? 34 : 40) + sway2 * 6) },
-    armBack: { root: deg((wingy ? -34 : -14) - sway * 5 - speed * 12), bend: deg((wingy ? 32 : 46) - sway2 * 6) },
-    legFront: legIk(
-      0.04 - speed * 0.1 + sway * 0.05,
-      legs * (0.9 - speed * 0.03) + sway2 * 0.012,
-      bones.thigh,
-      bones.shin,
-    ),
-    legBack: legIk(
-      -0.12 - speed * 0.16 - sway * 0.05,
-      legs * (0.86 - speed * 0.04) - sway2 * 0.012,
-      bones.thigh,
-      bones.shin,
-    ),
+    lean: deg(-7 - speed * 17 + sway * 1.2),
+    head: deg(wingy ? -3 + speed * 8 : 6 + speed * 6),
+    // Aerion's arms sweep back along the wings as he speeds up; Psion keeps one hand out ahead, leading the way.
+    armFront: {
+      root: deg((wingy ? 30 - speed * 46 : 44 + speed * 22) + sway * 4),
+      bend: deg((wingy ? 34 : 34) + late * 5),
+    },
+    armBack: {
+      root: deg((wingy ? -34 - speed * 14 : -14 - speed * 22) - sway * 4),
+      bend: deg((wingy ? 30 : 44) - late * 5),
+    },
+    legFront: { root: deg(4 - speed * 19 + sway * 4), bend: deg(-16 - speed * 6 - late * 5) },
+    legBack: { root: deg(-10 - speed * 24 - sway * 4), bend: deg(-26 - speed * 8 + late * 6) },
+    toes: 0.9,
+  };
+}
+
+/** Who floats all the time: they glide instead of stepping, and rise and settle instead of jumping and landing on their feet. */
+export const floats = (style: IdleStyle): boolean => style === 'psychic' || style === 'aerial';
+
+/** A floating fighter higher in the air: drawn out long as it rises, opening up and gathering its legs a little as it sinks. */
+export function hoverAirPose(rise: number): Pose {
+  const m = (sink: number, up: number): number => deg(sink + (up - sink) * rise);
+  return {
+    lean: m(-3, -9),
+    head: m(8, -4),
+    armFront: { root: m(66, 24), bend: m(34, 20) },
+    armBack: { root: m(-58, -26), bend: m(30, 18) },
+    legFront: { root: m(20, -2), bend: m(-44, -10) },
+    legBack: { root: m(2, -10), bend: m(-50, -18) },
+    toes: 1,
   };
 }
 
@@ -1289,7 +1385,7 @@ function samuraiWalkPose(phase: number, bones: BoneLengths, k: number): Pose {
   const rear = foot((q + 0.5) % 1);
   // Level hips: only the smallest rise as one leg passes the other.
   // A longer step sinks the hips a little, so the legs still reach.
-  const pelvisM = 0.75 - 0.11 * (k - 1) + 0.012 * Math.cos(2 * TAU * (q - SAMURAI_STANCE_SHARE / 2));
+  const pelvisM = 0.77 - 0.1 * (k - 1) + 0.012 * Math.cos(2 * TAU * (q - SAMURAI_STANCE_SHARE / 2));
   return {
     lean: deg(-3),
     head: deg(2),
@@ -1317,7 +1413,9 @@ export function walkPose(
   if (style === 'reacher') return walkPose(phase, bones, 'stalker', strideM);
   // A longer stride (a brisk walk) reaches further with each step, within what a walk can do.
   const k = Math.min(1.45, Math.max(1, strideM / WALK_STRIDE_M));
-  if (style === 'psychic' || style === 'aerial') return hoverGait(phase, bones, style, 0);
+  if (floats(style)) return hoverGait(phase, style, 0);
+  if (style === 'swordsman')
+    return { ...walkPose(phase, bones, 'boxer', strideM), ...swordArms(Math.sin(phase * TAU)) };
   if (style === 'fourarm') return fourArmGait(heavyWalkPose(phase, bones, k), phase, 0);
   if (style === 'heavyweight') return heavyWalkPose(phase, bones, k);
   if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
@@ -1328,15 +1426,15 @@ export function walkPose(
   if (style === 'acupuncture') return acupunctureWalkPose(phase, bones, k);
   if (style === 'hunter') return hunterWalkPose(phase, bones, k);
   if (style === 'prowl') return prowlGait(phase, bones, k, false);
-  if (style === 'looming') return loomingGait(phase, bones, k, false);
+  if (style === 'looming') return loomingWalkPose(phase, bones, k);
   if (style === 'magician') {
     // A strut with a flourish: high light steps, chest out, the wand arm sweeping up and out with each stride.
     return gaitPose(phase, bones, {
-      pelvisM: 0.7,
+      hips: 0.93,
       bob: 0.028,
-      leadX: 0.24,
-      rearX: -0.26,
-      reach: 0.18 * k,
+      leadX: 0.03,
+      rearX: -0.03,
+      reach: 0.25 * k,
       lift: 0.09,
       lean: -3,
       sway: 1.5,
@@ -1347,11 +1445,11 @@ export function walkPose(
   if (style === 'calligrapher') {
     // Light, even steps like a dancer's, the brush arm trailing loosely, the other hand near the waist.
     return gaitPose(phase, bones, {
-      pelvisM: 0.68,
+      hips: 0.92,
       bob: 0.02,
-      leadX: 0.22,
-      rearX: -0.28,
-      reach: 0.17 * k,
+      leadX: 0.03,
+      rearX: -0.03,
+      reach: 0.24 * k,
       lift: 0.06,
       lean: -8,
       sway: 1,
@@ -1362,11 +1460,11 @@ export function walkPose(
   if (style === 'crystal') {
     // A heavy, unhurried tread: long planted steps, the chest out, the big arm swinging low and slow.
     return gaitPose(phase, bones, {
-      pelvisM: 0.8,
+      hips: 0.94,
       bob: 0.03,
-      leadX: 0.12,
-      rearX: -0.16,
-      reach: 0.14 * k,
+      leadX: 0.03,
+      rearX: -0.03,
+      reach: 0.23 * k,
       lift: 0.07,
       lean: -2,
       sway: 0.8,
@@ -1377,11 +1475,11 @@ export function walkPose(
   if (style === 'temporal') {
     // Even, exact steps like a metronome: upright, the feet set down neatly, the device arm held out, the other folded.
     return gaitPose(phase, bones, {
-      pelvisM: 0.82,
+      hips: 0.945,
       bob: 0.015,
-      leadX: 0.12,
-      rearX: -0.16,
-      reach: 0.14 * k,
+      leadX: 0.02,
+      rearX: -0.02,
+      reach: 0.24 * k,
       lift: 0.06,
       lean: -3,
       sway: 0.5,
@@ -1389,15 +1487,15 @@ export function walkPose(
       arms: { lead: { x: 0.3, y: 0.4 }, rear: { x: -0.04, y: 0.44 }, swingX: 0.07, swingY: 0.02 },
     });
   }
-  if (style === 'crawler') return crawlerGait(phase, bones, k, false);
+  if (style === 'crawler') return crawlerWalkPose(phase, bones, k);
   if (style === 'storm') {
     // Quick, light steps leaning forward, the hands held ready: he never plods.
     return gaitPose(phase, bones, {
-      pelvisM: 0.8,
+      hips: 0.92,
       bob: 0.03,
-      leadX: 0.16,
-      rearX: -0.2,
-      reach: 0.2 * k,
+      leadX: 0.03,
+      rearX: -0.03,
+      reach: 0.26 * k,
       lift: 0.12,
       lean: -9,
       sway: 1.6,
@@ -1408,11 +1506,11 @@ export function walkPose(
   if (style === 'sonic') {
     // A rhythmic stride on the beat: springy steps, the chest bobbing, both gauntlets held up in front.
     return gaitPose(phase, bones, {
-      pelvisM: 0.84,
+      hips: 0.945,
       bob: 0.04,
-      leadX: 0.14,
-      rearX: -0.18,
-      reach: 0.15 * k,
+      leadX: 0.02,
+      rearX: -0.02,
+      reach: 0.24 * k,
       lift: 0.1,
       lean: -2,
       sway: 1.4,
@@ -1424,11 +1522,11 @@ export function walkPose(
     // An upright industrial march (owner, 21/11/2026: not crouched): the legs nearly straight, lifted like pistons and set down
     // square, the torso held tall and still, the machine arm raised ready, the other swinging a little.
     return gaitPose(phase, bones, {
-      pelvisM: 0.84,
+      hips: 0.95,
       bob: 0.018,
-      leadX: 0.1,
-      rearX: -0.14,
-      reach: 0.14 * k,
+      leadX: 0.02,
+      rearX: -0.02,
+      reach: 0.23 * k,
       lift: 0.09,
       lean: -1,
       sway: 0.4,
@@ -1441,7 +1539,7 @@ export function walkPose(
     // A creeping prowl: bent over, knees soft, feet kept low, the knife hand low in front barely
     // moving while the free arm swings loose and limp.
     return gaitPose(phase, bones, {
-      pelvisM: 0.69,
+      hips: 0.89,
       bob: 0.01,
       leadX: 0.02,
       rearX: -0.04,
@@ -1458,10 +1556,9 @@ export function walkPose(
   // more upright posture"): hips high over nearly straight legs, the chest upright, the head level,
   // one foot always on the floor (low lift, no flight), and loose, nearly straight arms swinging
   // from the shoulders opposite the legs.
-  const legs = bones.thigh + bones.shin;
   const arm = bones.upperArm + bones.foreArm;
   return gaitPose(phase, bones, {
-    pelvisM: legs * 0.94,
+    hips: 0.94,
     bob: 0.015,
     leadX: 0.02,
     rearX: -0.02,
@@ -1539,11 +1636,11 @@ function heavyWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   // Owner, 12/11/2026: "reducing the excessive knee bending ... straighter legs"; then 26/11/2026: "a subtle knee bend while walking and
   // running" for Titan and Bohemeth. So the hips ride a little below full leg length (0.79 m for Rampage): the planted leg keeps a slight bend.
   return gaitPose(phase, bones, {
-    pelvisM: 0.771,
+    hips: 0.976,
     bob: 0.004,
     plant: 0.012,
-    leadX: 0.04,
-    rearX: -0.05,
+    leadX: 0.03,
+    rearX: -0.03,
     reach: 0.2 * k,
     lift: 0.04,
     lean: -10,
@@ -1559,12 +1656,12 @@ function heavyWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
  */
 function bruiserWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
-    pelvisM: 0.76,
+    hips: 0.962,
     bob: 0.003,
     plant: 0.022,
-    leadX: 0.05,
-    rearX: -0.06,
-    reach: 0.17 * k,
+    leadX: 0.04,
+    rearX: -0.04,
+    reach: 0.19 * k,
     lift: 0.035,
     lean: -3,
     sway: 4,
@@ -1574,18 +1671,17 @@ function bruiserWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   });
 }
 
-/** A running stride's shape (run and sprint share the cycle, with different strength). */
+/** A running stride's shape. Lengths are shares of the fighter's own leg, so long and short legs run with the same open, natural stride. */
 interface RunStyle {
-  /** Hip height at mid-stance and how far it rises into the flight, metres. */
-  pelvisM: number;
+  /** Hip height as the planted leg passes under the body, and how far the hips rise from there into the flight. */
+  hips: number;
   bob: number;
-  /** Where the foot lands ahead of the hips and where it pushes off behind, metres. */
-  reachM: number;
-  pushM: number;
-  /** Fraction of each leg's cycle spent on the ground (under 0.5 leaves a flight phase). */
-  stance: number;
-  /** How high the swinging foot rises: heel kicked up behind, then the knee driven through. */
-  swingLiftM: number;
+  /** Where the foot lands ahead of the hips and where it pushes off behind them. */
+  reach: number;
+  push: number;
+  /** The recovering leg, degrees: how far the knee folds as the heel comes up behind, and how high the thigh then drives in front. */
+  fold: number;
+  knee: number;
   lean: number;
   /** Extra forward lean at push-off, degrees. */
   drive: number;
@@ -1603,49 +1699,98 @@ const smooth = (u: number): number => {
   return c * c * (3 - 2 * c);
 };
 
-/**
- * One leg through a running cycle, `q` 0..1 from foot strike: on the ground the foot sweeps
- * back under the hips to push off behind; in the air the heel kicks up towards the seat, the
- * knee drives forward high, and the foot reaches out ahead to land. Returns the foot's
- * position ahead of the hips and its height off the ground.
- */
-const RUN_SWING_FACTOR = 0.72;
-const RUN_HIP_LIFT_M = 0.008;
+/** The heel comes up off the floor by this share of the leg as the foot rolls onto its toe to push off. */
+const HEEL_RISE = 0.07;
+/** The straightest a running leg gets, as a share of its length: nearly straight, never locked. */
+const RUN_EXTENSION = 0.98;
 
-function runFoot(q: number, r: RunStyle): { x: number; lift: number } {
-  if (q < r.stance) {
-    const u = q / r.stance;
-    return { x: r.reachM - (r.reachM + r.pushM) * u, lift: 0 };
-  }
-  const u = (q - r.stance) / (1 - r.stance);
-  // The foot lingers behind as the heel folds up, then whips through and forward.
-  const x = -r.pushM + (r.reachM + r.pushM) * smooth((u - 0.12) / 0.78);
-  // Lifts straight off the ground after toe-off (heel kicked up behind), then drops to land.
-  // Owner, 02/12/2026: runs were overly bent at the knee. The swinging heel rises less (a natural stride, not a high kick) and the hips ride higher (see RUN_HIP_LIFT_M), so the planted knee stays only slightly bent.
-  const lift = r.swingLiftM * RUN_SWING_FACTOR * Math.sin(Math.PI * u ** 0.7);
-  return { x, lift };
+/**
+ * The recovering leg from push-off (`u` 0) to landing (1), as [u, thigh share of `knee`, fold share of `fold`]: the heel folds up behind, the
+ * thigh swings through and drives high, then the shin swings out to land. The two ends come from the planted leg itself.
+ */
+const RECOVERY = [
+  [0.2, -0.34, 0.75],
+  [0.42, 0.3, 1],
+  [0.66, 1, 0.84],
+  [0.85, 0.86, 0.36],
+] as const;
+
+/** A smooth curve through points [u, value], arriving at both ends with the given slopes. */
+function curveThrough(pts: readonly (readonly [number, number])[], from: number, to: number, u: number): number {
+  let i = 0;
+  while (i < pts.length - 2 && u > pts[i + 1]![0]) i++;
+  const slope = (k: number): number =>
+    k === 0 ? from : k === pts.length - 1 ? to : (pts[k + 1]![1] - pts[k - 1]![1]) / (pts[k + 1]![0] - pts[k - 1]![0]);
+  const [u0, v0] = pts[i]!;
+  const [u1, v1] = pts[i + 1]!;
+  const w = u1 - u0;
+  const t = (u - u0) / w;
+  const [t2, t3] = [t * t, t * t * t];
+  return (
+    v0 * (2 * t3 - 3 * t2 + 1) +
+    slope(i) * w * (t3 - 2 * t2 + t) +
+    v1 * (3 * t2 - 2 * t3) +
+    slope(i + 1) * w * (t3 - t2)
+  );
 }
 
 /**
- * RUNNING CYCLE (owner, 11/11/2026: "it should have a better running movement", not a sped-up
- * walk): foot strike ahead, push-off behind, a flight phase with both feet off the ground, the
- * heel kicked up behind and the knee driven high, the chest leaning into it with an extra push
- * at each drive, and a strong elbows-bent arm pump (fists to the chin in front, past the hip
- * behind), each arm opposite its leg. Phase 0.25 = lead foot striking (matches the walk).
+ * RUNNING CYCLE (owner, 25/12/2026: "proper forward leg extension, backward leg push off, alternating knee flexion, natural foot placement,
+ * and realistic stride length"). The planted foot stays where it landed while the body passes over it (it goes back under the hips at exactly
+ * the speed of the ground, so it never slides), pushes off behind on a nearly straight leg, folds up under the seat, drives the knee through
+ * and reaches out to land. Between the two feet both are in the air. Each arm swings against its leg. Phase 0.25 = the lead foot landing, as
+ * in the walk. `strideM`: the ground one whole cycle covers.
  */
-function runningPose(phase: number, bones: BoneLengths, r: RunStyle): Pose {
-  const q = (((phase - 0.25) % 1) + 1) % 1; // lead leg: 0 at its foot strike
-  const lead = runFoot(q, r);
-  const rear = runFoot((q + 0.5) % 1, r);
-  // Hips lowest mid-stance, highest mid-flight (twice per cycle).
-  const pelvisM = r.pelvisM + RUN_HIP_LIFT_M + r.bob * (1 - Math.cos(TAU * 2 * (q - r.stance / 2))) * 0.5;
+function runningPose(phase: number, bones: BoneLengths, r: RunStyle, strideM: number): Pose {
+  const leg = bones.thigh + bones.shin;
+  const stance = Math.min(0.46, ((r.reach + r.push) * leg) / strideM);
+  const q = (((phase - 0.25) % 1) + 1) % 1; // lead leg: 0 as its foot lands
+  // Hips level over the planted foot, highest in the middle of each flight.
+  const hipsAt = (at: number): number =>
+    leg * (r.hips + r.bob * (0.5 - 0.5 * Math.cos(TAU * 2 * (at - stance / 2))) ** 2);
+  const planted = (at: number): Limb => {
+    const u = at / stance;
+    const x = leg * (r.reach - (r.reach + r.push) * u);
+    const y = hipsAt(at) - leg * HEEL_RISE * smooth((u - 0.5) / 0.5);
+    const k = Math.min(1, (RUN_EXTENSION * leg) / Math.hypot(x, y));
+    return legIk(x * k, y * k, bones.thigh, bones.shin);
+  };
+  const off = planted(stance);
+  const land = planted(0);
+  const step = 0.01;
+  const swing = 1 - stance;
+  const rate = (a: Limb, b: Limb, of: 'root' | 'bend'): number => ((b[of] - a[of]) / step) * swing;
+  const beforeOff = planted(stance - step);
+  const afterLand = planted(step);
+  const legAt = (at: number): Limb => {
+    if (at <= stance) return planted(at);
+    const u = (at - stance) / swing;
+    const through = (of: 'root' | 'bend', key: (k: (typeof RECOVERY)[number]) => number): number =>
+      curveThrough(
+        [[0, off[of]], ...RECOVERY.map((k) => [k[0], key(k)] as const), [1, land[of]]],
+        rate(beforeOff, off, of),
+        rate(land, afterLand, of),
+        u,
+      );
+    return {
+      root: through('root', (k) => deg(r.knee * k[1])),
+      bend: Math.min(
+        deg(-21),
+        through('bend', (k) => deg(-r.fold * k[2])),
+      ),
+    };
+  };
+  const other = (q + 0.5) % 1;
+  const lead = legAt(q);
+  const rear = legAt(other);
+  const hips = hipsAt(q);
+  const clearance = (l: Limb): number => hips - Math.cos(l.root) * bones.thigh - Math.cos(l.root + l.bend) * bones.shin;
   // Push-off (late stance) leans the chest into the stride.
-  const pushing = (k: number) => (k < r.stance ? smooth(k / r.stance) * (1 - smooth((k - r.stance * 0.85) / 0.1)) : 0);
-  const drive = Math.max(pushing(q), pushing((q + 0.5) % 1));
-  // Arm pump: the lead fist is back when the lead foot strikes, forward when the rear foot does.
-  const pump = (k: number) => smooth(0.5 - 0.5 * Math.cos(TAU * k));
-  const arm = (k: number) => {
-    const t = pump(k);
+  const pushing = (k: number) => (k < stance ? smooth(k / stance) : 1 - smooth((k - stance) / 0.14));
+  const drive = Math.max(pushing(q), pushing(other));
+  // Arm pump: the lead fist is back when the lead foot lands, forward when the rear foot does.
+  const arm = (k: number): Limb => {
+    const t = 0.5 - 0.5 * Math.cos(TAU * k);
     return {
       root: deg(r.pumpBack.shoulder + (r.pumpFront.shoulder - r.pumpBack.shoulder) * t),
       bend: deg(r.pumpBack.elbow + (r.pumpFront.elbow - r.pumpBack.elbow) * t),
@@ -1655,21 +1800,21 @@ function runningPose(phase: number, bones: BoneLengths, r: RunStyle): Pose {
     lean: deg(r.lean - r.drive * drive),
     head: deg(r.head),
     armFront: arm(q),
-    armBack: arm((q + 0.5) % 1),
-    legFront: legIk(lead.x, pelvisM - lead.lift, bones.thigh, bones.shin),
-    legBack: legIk(rear.x, pelvisM - rear.lift, bones.thigh, bones.shin),
-    // The solver grounds the lowest foot; give back its real height so the flight shows.
-    liftM: Math.min(lead.lift, rear.lift),
+    armBack: arm(other),
+    legFront: lead,
+    legBack: rear,
+    // The solver puts the lowest foot on the floor; give back its real height so the flight and the raised heel show.
+    liftM: Math.max(0, Math.min(clearance(lead), clearance(rear))),
   };
 }
 
 const RUN: RunStyle = {
-  pelvisM: 0.665,
+  hips: 0.933,
   bob: 0.035,
-  reachM: 0.34,
-  pushM: 0.36,
-  stance: 0.38,
-  swingLiftM: 0.42,
+  reach: 0.29,
+  push: 0.45,
+  fold: 100,
+  knee: 61,
   lean: -11,
   drive: 4,
   head: 5,
@@ -1679,12 +1824,12 @@ const RUN: RunStyle = {
 
 /** Sprinting (hold Shift): lower and leaning harder, longer bounding strides, heels kicked high, a bigger pump. */
 const SPRINT_STYLE: RunStyle = {
-  pelvisM: 0.65,
+  hips: 0.928,
   bob: 0.045,
-  reachM: 0.34,
-  pushM: 0.38,
-  stance: 0.32,
-  swingLiftM: 0.5,
+  reach: 0.3,
+  push: 0.48,
+  fold: 116,
+  knee: 68,
   lean: -15,
   drive: 5,
   head: 7,
@@ -1698,12 +1843,12 @@ const SPRINT_STYLE: RunStyle = {
  * into it, and a short, firm pump of clenched fists close to the body.
  */
 const HEAVY_RUN: RunStyle = {
-  pelvisM: 0.652,
-  bob: 0.015,
-  reachM: 0.3,
-  pushM: 0.32,
-  stance: 0.46,
-  swingLiftM: 0.26,
+  hips: 0.928,
+  bob: 0.022,
+  reach: 0.3,
+  push: 0.43,
+  fold: 78,
+  knee: 40,
   lean: -16,
   drive: 3,
   head: 9,
@@ -1716,12 +1861,12 @@ const HEAVY_RUN: RunStyle = {
  * fists pumping wide and low.
  */
 const BRUISER_RUN: RunStyle = {
-  pelvisM: 0.668,
-  bob: 0.017,
-  reachM: 0.29,
-  pushM: 0.3,
-  stance: 0.44,
-  swingLiftM: 0.24,
+  hips: 0.933,
+  bob: 0.022,
+  reach: 0.29,
+  push: 0.43,
+  fold: 76,
+  knee: 38,
   lean: -5, // owner, 03/12/2026: the upper body is not bent far forward
   drive: 2,
   head: 3,
@@ -1731,12 +1876,12 @@ const BRUISER_RUN: RunStyle = {
 
 /** Heavyweight sprint (and his charge): lower and leaning further, stronger drive, still grounded. */
 const HEAVY_SPRINT: RunStyle = {
-  pelvisM: 0.638,
-  bob: 0.02,
-  reachM: 0.32,
-  pushM: 0.36,
-  stance: 0.4,
-  swingLiftM: 0.32,
+  hips: 0.923,
+  bob: 0.028,
+  reach: 0.31,
+  push: 0.46,
+  fold: 90,
+  knee: 48,
   lean: -21,
   drive: 4,
   head: 13,
@@ -1749,12 +1894,12 @@ const HEAVY_SPRINT: RunStyle = {
  * arm held low and back, the free arm hanging and swinging.
  */
 const STALKER_RUN: RunStyle = {
-  pelvisM: 0.62,
-  bob: 0.03,
-  reachM: 0.36,
-  pushM: 0.38,
-  stance: 0.36,
-  swingLiftM: 0.4,
+  hips: 0.913,
+  bob: 0.032,
+  reach: 0.31,
+  push: 0.48,
+  fold: 104,
+  knee: 54,
   lean: -34,
   drive: 4,
   head: 0,
@@ -1771,12 +1916,12 @@ const REACHER_RUN: RunStyle = {
 
 /** SAMURAI RUN: upright and level, a long low stride, the sword carried steady in both hands in front of the body. */
 const SAMURAI_RUN: RunStyle = {
-  pelvisM: 0.66,
-  bob: 0.02,
-  reachM: 0.34,
-  pushM: 0.36,
-  stance: 0.42,
-  swingLiftM: 0.3,
+  hips: 0.933,
+  bob: 0.024,
+  reach: 0.29,
+  push: 0.46,
+  fold: 90,
+  knee: 46,
   lean: -9,
   drive: 3,
   head: 3,
@@ -1784,29 +1929,14 @@ const SAMURAI_RUN: RunStyle = {
   pumpBack: { shoulder: 62, elbow: 96 },
 };
 
-/** PSYCHIC RUN: a low, fast glide, leaning into it with the legs trailing and the hands thrown back. */
-const PSYCHIC_RUN: RunStyle = {
-  pelvisM: 0.7,
-  bob: 0.02,
-  reachM: 0.16,
-  pushM: 0.3,
-  stance: 0.3,
-  swingLiftM: 0.2,
-  lean: -16,
-  drive: 2,
-  head: 8,
-  pumpFront: { shoulder: -20, elbow: 40 },
-  pumpBack: { shoulder: -50, elbow: 40 },
-};
-
 /** MECHANIC RUN: a heavy, driving charge, shoulders forward, the machine arm held out in front like a ram. */
 const MECHANIC_RUN: RunStyle = {
-  pelvisM: 0.8,
-  bob: 0.03,
-  reachM: 0.28,
-  pushM: 0.3,
-  stance: 0.36,
-  swingLiftM: 0.28,
+  hips: 0.935,
+  bob: 0.025,
+  reach: 0.29,
+  push: 0.43,
+  fold: 74,
+  knee: 42,
   lean: -6,
   drive: 3,
   head: -1,
@@ -1819,12 +1949,12 @@ const MECHANIC_RUN: RunStyle = {
  * pumped low and tight. The sprint leans further and drives harder.
  */
 const STORM_RUN: RunStyle = {
-  pelvisM: 0.72,
+  hips: 0.928,
   bob: 0.045,
-  reachM: 0.4,
-  pushM: 0.46,
-  stance: 0.3,
-  swingLiftM: 0.36,
+  reach: 0.3,
+  push: 0.48,
+  fold: 110,
+  knee: 60,
   lean: -22,
   drive: 6,
   head: 8,
@@ -1833,9 +1963,12 @@ const STORM_RUN: RunStyle = {
 };
 const STORM_SPRINT: RunStyle = {
   ...STORM_RUN,
-  pelvisM: 0.69,
-  reachM: 0.46,
-  pushM: 0.52,
+  hips: 0.923,
+  bob: 0.052,
+  reach: 0.31,
+  push: 0.5,
+  fold: 122,
+  knee: 60,
   lean: -29,
   drive: 8,
   head: 11,
@@ -1845,12 +1978,12 @@ const STORM_SPRINT: RunStyle = {
 
 /** SONIC RUN: light and bouncing on the beat, the gauntlets pumping in front of the chest. */
 const SONIC_RUN: RunStyle = {
-  pelvisM: 0.78,
+  hips: 0.935,
   bob: 0.05,
-  reachM: 0.3,
-  pushM: 0.34,
-  stance: 0.34,
-  swingLiftM: 0.3,
+  reach: 0.27,
+  push: 0.44,
+  fold: 102,
+  knee: 56,
   lean: -7,
   drive: 3,
   head: 0,
@@ -1860,12 +1993,12 @@ const SONIC_RUN: RunStyle = {
 
 /** TEMPORAL RUN: smooth and precise, a long even stride with the device arm held out in front. */
 const TEMPORAL_RUN: RunStyle = {
-  pelvisM: 0.76,
-  bob: 0.02,
-  reachM: 0.36,
-  pushM: 0.38,
-  stance: 0.36,
-  swingLiftM: 0.3,
+  hips: 0.935,
+  bob: 0.024,
+  reach: 0.29,
+  push: 0.46,
+  fold: 92,
+  knee: 48,
   lean: -9,
   drive: 3,
   head: 0,
@@ -1875,12 +2008,12 @@ const TEMPORAL_RUN: RunStyle = {
 
 /** CRYSTAL RUN: a heavy shouldered charge, the big arm held low and forward. */
 const CRYSTAL_RUN: RunStyle = {
-  pelvisM: 0.76,
-  bob: 0.035,
-  reachM: 0.3,
-  pushM: 0.32,
-  stance: 0.38,
-  swingLiftM: 0.26,
+  hips: 0.933,
+  bob: 0.022,
+  reach: 0.29,
+  push: 0.43,
+  fold: 76,
+  knee: 40,
   lean: -9,
   drive: 4,
   head: -2,
@@ -1888,65 +2021,82 @@ const CRYSTAL_RUN: RunStyle = {
   pumpBack: { shoulder: -30, elbow: 80 },
 };
 
-const runStyleFor = (style: IdleStyle, sprint: boolean): RunStyle =>
-  style === 'storm'
-    ? sprint
-      ? STORM_SPRINT
-      : STORM_RUN
-    : style === 'crystal'
-      ? CRYSTAL_RUN
-      : style === 'temporal'
-        ? TEMPORAL_RUN
-        : style === 'sonic'
-          ? SONIC_RUN
-          : style === 'mechanic'
-            ? MECHANIC_RUN
-            : style === 'psychic'
-              ? PSYCHIC_RUN
-              : style === 'samurai'
-                ? SAMURAI_RUN
-                : style === 'bruiser' || style === 'rotting'
-                  ? BRUISER_RUN
-                  : style === 'heavyweight'
-                    ? sprint
-                      ? HEAVY_SPRINT
-                      : HEAVY_RUN
-                    : style === 'hunter'
-                      ? HUNTER_RUN
-                      : style === 'acupuncture'
-                        ? ACUPUNCTURE_RUN
-                        : style === 'cheer'
-                          ? CHEER_RUN
-                          : style === 'kungfu'
-                            ? KUNGFU_RUN
-                            : style === 'stalker'
-                              ? STALKER_RUN
-                              : style === 'reacher'
-                                ? REACHER_RUN
-                                : sprint
-                                  ? SPRINT_STYLE
-                                  : RUN;
+const mixStyles = (a: RunStyle, b: RunStyle, t: number): RunStyle => {
+  if (t <= 0 || a === b) return a;
+  const n = (x: number, y: number): number => x + (y - x) * t;
+  const pump = (x: RunStyle['pumpFront'], y: RunStyle['pumpFront']) => ({
+    shoulder: n(x.shoulder, y.shoulder),
+    elbow: n(x.elbow, y.elbow),
+  });
+  return {
+    hips: n(a.hips, b.hips),
+    bob: n(a.bob, b.bob),
+    reach: n(a.reach, b.reach),
+    push: n(a.push, b.push),
+    fold: n(a.fold, b.fold),
+    knee: n(a.knee, b.knee),
+    lean: n(a.lean, b.lean),
+    drive: n(a.drive, b.drive),
+    head: n(a.head, b.head),
+    pumpFront: pump(a.pumpFront, b.pumpFront),
+    pumpBack: pump(a.pumpBack, b.pumpBack),
+  };
+};
+
+/** Each style's run, and its sprint where that differs. A style not listed runs like the default fighter. */
+const RUN_STYLES: { readonly [K in IdleStyle]?: readonly [RunStyle, RunStyle?] } = {
+  storm: [STORM_RUN, STORM_SPRINT],
+  crystal: [CRYSTAL_RUN],
+  temporal: [TEMPORAL_RUN],
+  sonic: [SONIC_RUN],
+  mechanic: [MECHANIC_RUN],
+  samurai: [SAMURAI_RUN],
+  bruiser: [BRUISER_RUN],
+  rotting: [BRUISER_RUN],
+  heavyweight: [HEAVY_RUN, HEAVY_SPRINT],
+  fourarm: [HEAVY_RUN, HEAVY_SPRINT],
+  hunter: [HUNTER_RUN],
+  acupuncture: [ACUPUNCTURE_RUN],
+  cheer: [CHEER_RUN],
+  elder: [ELDER_RUN],
+  kungfu: [KUNGFU_RUN],
+  stalker: [STALKER_RUN],
+  reacher: [REACHER_RUN],
+  crawler: [CRAWLER_RUN],
+  looming: [LOOMING_RUN],
+  rift: [RIFT_RUN, RIFT_SPRINT],
+};
+
+/**
+ * Moving at a run: `sprint` 0 = running, 1 = flat out, in between a stride between the two. `strideM` is the ground one cycle covers (see
+ * `strideAt`), which is what keeps the planted foot still on the floor.
+ */
+export function runningGait(
+  phase: number,
+  bones: BoneLengths,
+  style: IdleStyle,
+  sprint: number,
+  strideM: number,
+): Pose {
+  if (floats(style)) return hoverGait(phase, style, 0.7 + 0.3 * sprint);
+  if (style === 'prowl') return prowlGait(phase, bones, 1 + 0.2 * sprint, true);
+  const [run, fast = run] = RUN_STYLES[style] ?? [RUN, SPRINT_STYLE];
+  const pose = runningPose(phase, bones, mixStyles(run, fast, sprint), strideM);
+  if (style === 'fourarm') return fourArmGait(pose, phase, 0.7 + 0.3 * sprint);
+  if (style === 'rift') return riftArms(pose, phase, sprint);
+  if (style === 'swordsman') return { ...pose, ...swordArms((1.6 + 0.8 * sprint) * Math.sin(phase * TAU)) };
+  if (style === 'looming') return loomingArms(pose, phase, bones);
+  return pose;
+}
 
 /** POWER RUN: the running cycle at a run. */
 export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
-  if (style === 'psychic' || style === 'aerial') return hoverGait(phase, bones, style, 0.7);
-  if (style === 'fourarm') return fourArmGait(runningPose(phase, bones, runStyleFor(style, false)), phase, 0.7);
-  if (style === 'crawler') return crawlerGait(phase, bones, 1, true);
-  if (style === 'rift') return riftRunPose(phase, bones, false);
-  if (style === 'prowl') return prowlGait(phase, bones, 1, true);
-  if (style === 'looming') return loomingGait(phase, bones, 1, true);
-  return runningPose(phase, bones, runStyleFor(style, false));
+  return runningGait(phase, bones, style, 0, RUN_STRIDE_M);
 }
 
 /** SPRINT: the running cycle at full effort. */
 export function sprintPose(phase: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
-  if (style === 'psychic' || style === 'aerial') return hoverGait(phase, bones, style, 1);
-  if (style === 'fourarm') return fourArmGait(runningPose(phase, bones, runStyleFor(style, true)), phase, 1);
-  if (style === 'crawler') return crawlerGait(phase, bones, 1.2, true);
-  if (style === 'rift') return riftRunPose(phase, bones, true);
-  if (style === 'prowl') return prowlGait(phase, bones, 1.2, true);
-  if (style === 'looming') return loomingGait(phase, bones, 1.2, true);
-  return runningPose(phase, bones, runStyleFor(style, true));
+  return runningGait(phase, bones, style, 1, SPRINT_STRIDE_M);
 }
 
 /** Distance (m) covered by one walk cycle (two steps) and one run cycle. */
@@ -1971,10 +2121,15 @@ export function sprintAmount(speedMps: number): number {
   return Math.min(1, Math.max(0, (speedMps - SPRINT_FROM_MPS) / (SPRINT_FULL_MPS - SPRINT_FROM_MPS)));
 }
 
+/** The longest stride: this many times the gain from a run to a full sprint. */
+const MAX_STRIDE_GAIN = 1.4;
+
 /** Distance per gait cycle at this speed (walk stride into run stride into sprint stride). */
 export function strideAt(speedMps: number): number {
   const run = WALK_STRIDE_M + (RUN_STRIDE_M - WALK_STRIDE_M) * runAmount(speedMps);
-  return run + (SPRINT_STRIDE_M - RUN_STRIDE_M) * sprintAmount(speedMps);
+  // Past a run the steps get longer more than quicker, as a runner's do.
+  const faster = Math.min(MAX_STRIDE_GAIN, Math.max(0, (speedMps - RUN_FULL_MPS) / (SPRINT_FULL_MPS - RUN_FULL_MPS)));
+  return run + (SPRINT_STRIDE_M - RUN_STRIDE_M) * faster;
 }
 
 /** A walk never steps faster than this many cycles a second (two steps each): a brisk pace. */
@@ -1998,6 +2153,7 @@ export const AIR_RISE_POSE: Pose = {
   armBack: { root: deg(70), bend: deg(115) },
   legFront: { root: deg(70), bend: deg(-105) },
   legBack: { root: deg(-25), bend: deg(-35) },
+  toes: 0.7,
 };
 
 export const AIR_FALL_POSE: Pose = {
@@ -2005,8 +2161,10 @@ export const AIR_FALL_POSE: Pose = {
   head: deg(4),
   armFront: { root: deg(75), bend: deg(55) },
   armBack: { root: deg(-35), bend: deg(60) },
-  legFront: { root: deg(45), bend: deg(-80) },
-  legBack: { root: deg(10), bend: deg(-85) },
+  // Reaching down for the floor, the knees ready to give.
+  legFront: { root: deg(38), bend: deg(-60) },
+  legBack: { root: deg(0), bend: deg(-64) },
+  toes: 0.45,
 };
 
 /** Kept for blending code that wants a single air pose. */

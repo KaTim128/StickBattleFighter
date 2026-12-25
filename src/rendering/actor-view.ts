@@ -44,6 +44,7 @@ export class ActorView {
     let pose = this.animator.update(dtS, {
       speedMps: motion.speedMps,
       maxSpeedMps: this.def.movement.maxSpeedMps,
+      size: this.def.sizeScale ?? 1,
       heightM: 0,
       peakHeightM: 0,
       sprinting: motion.running,

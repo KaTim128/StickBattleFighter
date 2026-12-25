@@ -31,12 +31,11 @@ describe('roster reference (every new stickman follows the existing fighters)', 
   });
 
   it('Gutrot has a featureless head: no eyes on his skin, and he is no taller than Titan', () => {
-    const skin = PREMIUM_SKINS.rotten!;
-    expect(skin.eye).toBeUndefined();
+    expect('eye' in PREMIUM_SKINS.rotten!).toBe(false);
     // Every Gutrot minion body is plain too: no eyes, and no hood that would pass for Necro's (owner, 10/12/2026).
     for (const body of ['rotten', 'ghoul', 'shambler']) {
       const minion = PREMIUM_SKINS[body]!;
-      expect(minion.eye).toBeUndefined();
+      expect('eye' in minion).toBe(false);
       expect(minion.head === 'cowl' || minion.head === 'stalker').toBe(false);
       expect('eyes' in minion).toBe(false);
     }

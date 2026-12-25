@@ -19,7 +19,7 @@ import {
   tone,
   tube,
 } from './parts.mjs';
-import { athlete, B, BONES, rest } from './person.mjs';
+import { athlete, B, BELLY_CELL, BONES, belly, rest } from './person.mjs';
 import { addv, cap, cracks, ell, fbm, lerp3, Model, mix, norm, reseed, smooth, sub } from './solid.mjs';
 
 /** Across the view: a flat thing with this width direction is seen full on. */
@@ -97,14 +97,19 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
   const seam = glow ?? null;
   const cloth = skin.garment?.cloth ?? skin.robe?.cloth;
   const clothPaint = cloth ? S.cloth(tone(cloth[0]).map((x, i) => mix(x, tone(cloth[1])[i], 0.35))) : null;
+  const longSkirt = clothPaint && ['tattered', 'robe'].includes(skin.garment?.hem);
   const hemTrim = skin.garment?.trim ?? skin.robe?.trim;
   const hem = hemTrim ? (P.seam === hemTrim ? S.glow(tone(hemTrim)) : S.cloth(tone(hemTrim))) : undefined;
   const clothed = skin.torsoCloth || skin.robe || skin.elder || ['cloth'].includes(skinKind);
   const softness = skin.elder ? -1 : clothed || skin.cheer ? Math.min(0.3, skin.muscle) : skin.muscle;
-  const parts = athlete(j, skin.cheer ? k * 0.84 : k, 0, softness);
+  const parts = athlete(j, skin.cheer ? k * 0.84 : k, 0, softness, skin.arms);
   const of = (...names) => parts.filter((q) => names.includes(BONES[q.bone]));
   const cell = 0.0165;
+  // The leg narrows into the foot: at the ankle it is never thicker than the heel under it, so nothing hangs out behind it however far the shin leans
+  // (owner, 25/12/2026: "make sure the legs for all stickman does not pop behind of the heel").
   const stout = skin.heavyBuild ? 1.25 : skin.muscle > 1.2 ? 1.08 : skin.ink === 'beast' ? 1.12 : 0;
+  const footK = gear.feet === 'boots' ? (stout ? 1.4 * stout : mix(0.85, 1.05, k - 0.4)) : stout ? 1.45 * stout : 1;
+  const ankleM = (gear.feet === 'boots' ? 0.05 : 0.041) * footK;
 
   // ---- what covers the body: cloth over the trunk, the legs and the arms
   const trouser = gear.legs !== 'none' || skin.elder || skin.robe;
@@ -141,6 +146,26 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
     if (skin.elder && front(p, 0.012) && p[1] > waist) return S.cloth(tone(skin.elder.robeShade))(p);
     if (skin.chestPanel && !skin.pelvisBall && p[1] > waist && front(p, 0.012 + (p[1] - waist) * 0.14))
       return S.cloth(tone(skin.chestPanel))(p);
+    if (skin.chestPanel && skin.pelvisBall && n[0] > -0.15) {
+      // Titan's emblem, as on the title picture: a pale sash from shoulder to shoulder under the neck that narrows down his far side to a point at the ribs.
+      const t = (chestY + 0.085 - p[1]) / 0.33;
+      const u = p[2] / Math.abs(j.N.shoulder[2]);
+      const edge =
+        t < 0.2
+          ? mix(0.72, 0.42, t / 0.2)
+          : t < 0.5
+            ? mix(0.42, -0.18, (t - 0.2) / 0.3)
+            : mix(-0.18, -0.85, (t - 0.5) / 0.5);
+      // Its edge is softened over about one sample, so it runs clean across the uneven grid of the body.
+      const share = t > 0 && t < 1 ? smooth(0.06, -0.06, u - edge) * smooth(0, 0.05, t) : 0;
+      if (share > 0) {
+        const [under, over] = [flesh(p, n), S.cloth(tone(skin.chestPanel))(p)];
+        return {
+          colour: lerp3(under.colour, over.colour, share),
+          mat: under.mat.map((x, i) => mix(x, over.mat[i], share)),
+        };
+      }
+    }
     if (skin.robe && p[1] > waist && front(p, 0.014)) return S.cloth(tone(skin.robe.trim))(p);
     if (
       skin.riftSuit &&
@@ -166,7 +191,9 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
     for (const z of [-1, 1])
       trunkParts.push(ell(B.chest, [0.07, chestY - 0.078, 0.046 * z], [0.064, 0.062, 0.056], 0.03));
   const patch = skin.slimed && tone(skin.slimed.patch);
-  m.body(trunkParts, cell, (p, n) => {
+  // Clothes and a sagging belly hide the muscles of the stomach.
+  const stomach = belly(j, k, skin.belly || topCloth ? 0 : softness);
+  const skinOf = (p, n) => {
     const q = trunk(p, n);
     if (skin.belly && p[1] > waist) {
       // Split skin over raw flesh, and slime blotches.
@@ -179,7 +206,8 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
       };
     }
     return q;
-  });
+  };
+  m.body(trunkParts, stomach.clip ? BELLY_CELL : cell, stomach.shade(skinOf), { clip: stomach.clip });
 
   const sleeve = skin.elder
     ? S.cloth(tone(skin.elder.robe))
@@ -207,7 +235,7 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
     const bulky = stout
       ? [
           cap(B[`th${s.k}`], lerp3(s.hip, s.knee, 0.12), s.knee, 0.125 * stout, 0.108 * stout, 0.05),
-          cap(B[`sh${s.k}`], s.knee, s.ankle, 0.108 * stout, 0.098 * stout, 0.05),
+          cap(B[`sh${s.k}`], s.knee, s.ankle, 0.108 * stout, ankleM, 0.05),
         ]
       : [];
     if (!skin.noLegs)
@@ -221,6 +249,8 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
         )
           return S.glow(c.seam)(p);
         if (gear.feet === 'bare' && gear.legs === 'trousers' && p[1] < 0.13 + 0.05 * fbm(p, 20)) return flesh(p, n);
+        // Bare legs are dark under a long closed skirt, so a thigh that presses through it does not show.
+        if (longSkirt && p[1] > s.knee[1] + 0.06) return clothPaint(p, n);
         return legs(p, n);
       });
     if (skin.fourArms) {
@@ -279,16 +309,11 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
     } else if (gear.feet === 'boots') {
       const cuffed = gear.shinGuards || gear.legs === 'trousers' || skin.garment || skin.riftSuit;
       const boot = skin.pelvisBall ? armour : cuffed ? S.leather(c.armour.map((x) => x * 0.8)) : armour;
-      boots(m, j, boot, seam ?? S.leather(c.armourEdge), stout ? 1.4 * stout : mix(0.85, 1.05, k - 0.4));
-    } else feet(m, j, skin.robe ? S.cloth(tone(skin.robe.panel)) : gear.legs === 'none' || trouser ? flesh : legs, 1);
+      boots(m, j, boot, seam ?? S.leather(c.armourEdge), footK);
+    } else
+      feet(m, j, skin.robe ? S.cloth(tone(skin.robe.panel)) : gear.legs === 'none' || trouser ? flesh : legs, footK);
   }
   if (skin.pelvisBall) m.ball(B.pelvis, addv(j.pelvis, [0, -0.02, 0]), 0.125 * k, armour, { rows: 12 });
-  if (skin.pelvisBall && skin.chestPanel)
-    m.body(
-      [ell(B.chest, [0.085 * k, chestY - 0.1, 0], [0.06, 0.1, 0.09], 0.02)],
-      0.014,
-      S.steel(tone(skin.chestPanel)),
-    );
 
   // ---- cloth
   if (skin.robe) {
@@ -650,18 +675,6 @@ function tribal(m, j, t, S, k, bones) {
   }
 }
 
-/** A narrow, angry eye of light, following the round of the head. */
-function eyeSlit(m, S, around, colour) {
-  tube(
-    m,
-    () => B.head,
-    [around(0.2, 0.02, 1.0), around(0.45, 0.08, 1.005), around(0.78, 0.24, 0.995)],
-    (t) => 0.021 * Math.sin(Math.PI * Math.min(0.97, 0.12 + t * 0.85)),
-    S.glow(tone(colour)),
-    'trim',
-  );
-}
-
 /** The ink monster's dragon head: long snout, hinged jaw full of teeth, great swept-back horns, white eyes and whiskers. */
 function beastHead(m, S, at, R) {
   const [ink, lit, pale] = [S.ink([0.045, 0.045, 0.06]), S.ink([0.17, 0.17, 0.22]), S.bone([0.95, 0.93, 0.87])];
@@ -761,6 +774,72 @@ function beastHead(m, S, at, R) {
   }
 }
 
+/**
+ * Rawa's hair (owner, 25/12/2026: the old cap with strings under it "looks like a cover up"): heavy swamp-weed locks that part along the top of the
+ * skull, lie over it, fall past the ears and the nape and hang to the shoulders in slow waves, dark at the root and fresh green at the tip. Three layers
+ * overlap, so the scalp never shows and no edge runs across it; the face stays clear.
+ */
+function kelpLocks(m, { at, R, tone, S, hair }) {
+  const dyes = [hair.shade, hair.colour, 0x6f9a4a].map((c) => S.cloth(tone(c)));
+  const paint = (own) => (p, n, t) => {
+    const lock = dyes[own](p, n);
+    // Wet and dark at the root, fresher toward the tip, with streaks along the lock.
+    const k = 0.6 + 0.55 * t + 0.35 * (fbm([p[0] * 5, p[1] * 0.8, p[2] * 5], 26) - 0.5);
+    return { colour: lock.colour.map((x) => Math.min(1, x * k)), mat: [0.55, 0, 0, 0] };
+  };
+  m.ball(B.head, at(0, 0, 0), R * 1.02, (p, n) => paint(0)(p, n, 0), {
+    dir: [-0.75, 0.8, 0],
+    from: 0.6,
+    rows: 10,
+    around: 24,
+  });
+  const LAYERS = [
+    { n: 9, lift: 1.03, wide: 0.17, drop: 1.95, own: 0, off: 0.5 },
+    { n: 8, lift: 1.1, wide: 0.165, drop: 1.6, own: 1, off: 0 },
+    { n: 5, lift: 1.17, wide: 0.125, drop: 1.15, own: 2, off: 0.3 },
+  ];
+  LAYERS.forEach((l, row) => {
+    for (const z of [-1, 1])
+      for (let i = 0; i < l.n; i++) {
+        const k = (i + l.off) / l.n;
+        const seed = i * 2.7 + row * 1.9 + z;
+        const jitter = Math.sin(seed * 3.1);
+        // From the parting (brow to crown) to where it leaves the skull: beside the cheek at the front, round to the nape at the back.
+        const root = norm([0.5 - k * 1.15, 1, 0.05 * z]);
+        const yaw = z * (1.02 + k * 2.05);
+        const side = [Math.cos(yaw), -0.12, Math.sin(yaw)];
+        const on = Array.from({ length: 8 }, (_, q) => {
+          const t = q / 7;
+          const d = norm(lerp3(root, side, t));
+          // Rounded over the parting, so the two sides roll into it instead of meeting in a ridge.
+          const r = l.lift - 0.07 * (1 - t) ** 3;
+          return at(d[0] * r, d[1] * r, d[2] * r);
+        });
+        const drop = l.drop * (0.86 + 0.16 * jitter) * (k < 0.15 ? 0.82 : 1);
+        const hang = Array.from({ length: 9 }, (_, q) => {
+          const t = (q + 1) / 9;
+          const wave = 0.075 * Math.sin(t * 6.5 + seed) * t;
+          const r = l.lift + 0.02 - 0.1 * t;
+          return at((Math.cos(yaw + wave) - 0.1 * t) * r, -0.12 - drop * t, Math.sin(yaw + wave) * r);
+        });
+        const points = [...on, ...hang];
+        tube(
+          m,
+          (t) => (t < 0.5 ? B.head : [B.hair, B.head, (t - 0.5) * 0.7]),
+          points,
+          (t) => R * l.wide * lockWidth(t),
+          paint(l.own),
+          'solid',
+          7,
+        );
+      }
+  });
+}
+
+/** How full a lock of hair is along its length: slim at the parting, full over the ear, a drawn-out point at the tip. */
+const lockWidth = (t) =>
+  0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.25)) - 0.52 * Math.max(0, (t - 0.55) / 0.45) ** 1.6;
+
 function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, style }) {
   const h = j.head;
   const R = bones.headRadius * 0.97;
@@ -855,20 +934,6 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
         { around: 16 },
       );
     }
-  }
-  if (skin.eye) {
-    const pts = [around(0.22, 0.02, 1.0), around(0.42, 0.1, 1.0), around(0.66, 0.2, 1.0)];
-    tube(
-      m,
-      () => B.head,
-      pts,
-      (t) => 0.02 * (1 - t * 0.75),
-      S.glow(tone(skin.eye)),
-      'trim',
-    );
-  }
-  if (skin.psyEye) {
-    m.ball(B.head, around(0.42, 0.12, 0.96), 0.03, S.glow(tone(skin.psyEye)), { group: 'trim', rows: 8, around: 14 });
   }
   if (skin.glasses) {
     for (const z of [-1, 1]) {
@@ -977,26 +1042,7 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
       prism(m, B.head, from, addv(from, norm([d[0] * 0.8, 1, d[2] * 0.8]), tall), 0.024, cr);
     }
   }
-  if (skin.hair) {
-    const hair = [S.cloth(tone(skin.hair.colour)), S.cloth(tone(skin.hair.shade)), S.cloth(tone(0x6f9a4a))];
-    for (let i = 0; i < 26; i++) {
-      const a = 0.85 + (i / 25) * (Math.PI * 2 - 1.7);
-      const from = around(a, 1.05, 0.95);
-      const mid = around(a + 0.1 * Math.sin(i * 3), 0.25, 1.22);
-      const len = 1.5 + 0.7 * Math.abs(Math.sin(i * 2.7));
-      const to = addv(at(Math.cos(a) * 1.08, -len, Math.sin(a) * 1.08), [-0.02, 0, 0]);
-      tube(
-        m,
-        (t) => (t > 0.7 ? [B.head, B.chest, 0.75] : B.head),
-        arc(from, mid, to, 10),
-        (t) => 0.021 * (1 - t * 0.7) + 0.003,
-        hair[i % 3],
-        'solid',
-        6,
-      );
-    }
-    m.ball(B.head, h, R * 1.06, hair[1], { dir: [-0.42, 1, 0], from: 0.56, rows: 8, around: 22 });
-  }
+  if (skin.hair) kelpLocks(m, { at, R, tone, S, hair: skin.hair });
   if (skin.cheer) {
     const g = skin.cheer;
     const hair = (p) => S.cloth(tone(fbm([p[0] * 3, p[1], p[2] * 3], 24) > 0.5 ? g.hair : g.hairShade))(p);
@@ -1071,16 +1117,6 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
     m.ball(B.head, at(-0.12, 1.22, 0), R * 0.4, ink, { rows: 10, around: 18 });
     m.ring(B.head, at(-0.1, 0.99, 0), [-0.1, 1, 0], R * 0.3, R * 0.085, pale, { group: 'solid' });
     tube(m, () => B.head, [at(-0.85, 1.2, 0.12), at(0.6, 1.32, 0.12)], R * 0.045, pale, 'solid', 7);
-    // The white stroke of his brow, on both sides.
-    for (const z of [-1, 1])
-      tube(
-        m,
-        () => B.head,
-        [around(0.22 * z, 0.3, 1.0), around(0.5 * z, 0.37, 1.0), around(0.8 * z, 0.33, 1.0)],
-        (t) => R * 0.05 * (0.4 + Math.sin(Math.PI * Math.min(1, t + 0.15))),
-        S.glow(tone(0xf2eee3)),
-        'trim',
-      );
     // Two long ribbons streaming behind his head.
     for (const z of [-1, 1])
       tube(
@@ -1092,7 +1128,7 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
       );
   }
   if (skin.ink === 'clone') {
-    // Faceless ink but for one slanted, shining slit each side, under a ragged crest streaming back.
+    // Faceless ink under a ragged crest streaming back.
     const ink = S.ink([0.05, 0.05, 0.07]);
     for (const [y, z] of [
       [0.75, 0],
@@ -1107,7 +1143,6 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
         (t) => R * 0.21 * (1 - t) ** 0.8 + 0.002,
         ink,
       );
-    for (const z of [-1, 1]) eyeSlit(m, S, (yaw, pitch, r) => around(yaw * z, pitch, r), 0xdcecff);
   }
   if (skin.ink === 'beast') beastHead(m, S, (x, y, z) => at(x * 1.2, y * 1.2, z * 1.2), R * 1.2);
   if (skin.elder) {
@@ -1166,16 +1201,6 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
     for (const z of [-1, 1])
       lock(chin(0.02 * z, -0.42, 1.0), chin(0.42 * z, -0.4, 1.3), chin(0.62 * z, -1.0, 1.42), 0.04, 40);
   }
-  if (armour && skin.wear && style === 'weathered')
-    tube(
-      m,
-      () => B.head,
-      [around(0.2, 0.75, 1.0), around(0.5, 0.35, 1.004), around(0.42, 0.1, 1.004), around(0.75, -0.25, 1.0)],
-      0.006,
-      S.bronze(tone(skin.wear.scratch)),
-      'trim',
-      5,
-    );
 }
 
 /** A crystal: a six-sided spar with a point. */

@@ -11,10 +11,14 @@ import { initPhysics } from '../../../src/physics/physics-world';
 const STEP = 1 / 60;
 
 /** Magix in the real fight scene against a chosen opponent. */
-async function setup(opponent = 'training-dummy', gap = 5) {
+async function setup(
+  opponent = 'training-dummy',
+  gap = 5,
+  starts = { playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gap, y: 13 } },
+) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
-    { ...TRAINING_YARD, playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gap, y: 13 } },
+    { ...TRAINING_YARD, ...starts },
     new Container(),
     intents,
     () => ({ width: 1280, height: 720 }),
@@ -254,6 +258,31 @@ describe('Magix', () => {
     scenes.clear();
     void intents;
   }, 60_000);
+
+  it.each([
+    ['against a wall', { x: 24, y: 16 }, { x: 29.2, y: 16 }],
+    ['in a corner', { x: 26, y: 17 }, { x: 29, y: 19.2 }],
+    ['with a pillar right behind them', { x: 17, y: 15 }, { x: 19.4, y: 15 }],
+  ])(
+    'Fatal Stitch lands on an opponent standing %s: the knife bites in short of whatever is behind them',
+    async (_, playerStart, dummyStart) => {
+      const { scene, scenes, run, cast, me, foe } = await setup('training-dummy', 5, { playerStart, dummyStart });
+      me().combatant.stamina = 100;
+      const x0 = me().x;
+      cast('a4');
+      cast('a4');
+      let out = false;
+      for (let i = 0; i < 2 / STEP; i++) {
+        run(STEP);
+        out ||= scene.abilities!.world.tethers().length > 0;
+      }
+      expect(out).toBe(true);
+      expect(me().x - x0).toBeGreaterThan(1);
+      expect(foe().combatant.stats.maxHp - foe().combatant.hp).toBeGreaterThan(30);
+      scenes.clear();
+    },
+    60_000,
+  );
 
   it('Lucky Hat: gives exactly one of eight things, and a stat boost ends by itself without changing anything for good', async () => {
     const seen = new Set<string>();

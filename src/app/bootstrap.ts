@@ -1231,7 +1231,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     if (now && onFirstScreen) {
       const draw = onFirstScreen;
       onFirstScreen = null;
-      whenCountdownOver(draw);
+      // Not after the countdown: it stands still while this screen is open, so its faces would never come (owner, 25/12/2026).
+      draw();
     }
     if (was === now) return;
     desktop.releaseAll();
@@ -2458,6 +2459,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           menu.setPortrait(f.id, urls[i + k]!);
           front.setPortrait(f.id, urls[i + k]!);
           portraitById.set(f.id, urls[i + k]!);
+          characterPicker.setPortrait(f.id, urls[i + k]!);
+          opponentPicker.setPortrait(f.id, urls[i + k]!);
         });
       }
       performance.mark('portraits-end');

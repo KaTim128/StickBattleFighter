@@ -235,7 +235,7 @@ export function poseBones(s: SolvedSkeleton, bones: BoneLengths, out: Float32Arr
     // The boot stays flat until the shin leans far, exactly as in the 2D figure.
     const [k, a] = [limb[1], limb[2]];
     const l = Math.hypot(a.x - k.x, a.y - k.y) || 1;
-    const at = footFrame({ x: 0, y: 0 }, (a.x - k.x) / l, (a.y - k.y) / l);
+    const at = footFrame({ x: 0, y: 0 }, (a.x - k.x) / l, (a.y - k.y) / l, s.toes);
     const toe = at(1, 0);
     frame([0, 0, w], ankle, [toe.y, toe.x, 0], 1, [toe.x, -toe.y, 0]);
   };

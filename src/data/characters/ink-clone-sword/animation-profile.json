@@ -2,6 +2,8 @@
   "id": "ink-clone-sword-animation",
   "extends": "base-stickman-animation",
   "states": {
+    "Idle": "proc.idle.swordsman",
+    "FightingStance": "proc.idle.swordsman",
     "Jab": "inkclone.slash",
     "Hook": "inkclone.cross-slash",
     "HeavyPunch": "inkclone.overhead"

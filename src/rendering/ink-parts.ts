@@ -111,14 +111,10 @@ export function drawInkmasterHead(g: Graphics, s: Skel, st: InkDrawState): void 
     }));
     ribbon(g, pts, [0.03, 0.04, 0.034, 0.024, 0.01], BLACK);
   }
-  // A white-streaked brow: a calm, slightly raised eyebrow line on the face.
-  g.moveTo(h.x + r * 0.25, h.y - r * 0.3)
-    .lineTo(h.x + r * 0.75, h.y - r * 0.38)
-    .stroke({ width: 0.01, color: PALE, alpha: 0.9, cap: 'round' });
 }
 
 /**
- * A clone's head: a smooth, faceless ink oval with one pale brush-stroke slit for an eye, a ragged crest of ink that streams back
+ * A clone's head: a smooth, faceless ink oval with a ragged crest of ink that streams back
  * and upward like a lit brush, and a drip that gathers on the chin and falls.
  */
 export function drawCloneHead(g: Graphics, fire: Graphics, s: Skel, st: InkDrawState): void {
@@ -134,20 +130,6 @@ export function drawCloneHead(g: Graphics, fire: Graphics, s: Skel, st: InkDrawS
   }
   g.circle(h.x, h.y, r * 1.02).fill(BLACK);
   g.ellipse(h.x - r * 0.3, h.y - r * 0.4, r * 0.34, r * 0.2).fill({ color: 0x4b5368, alpha: 0.75 });
-  // A brush-stroke eye: a thin slanted slit that flares at the outer end, glowing blue-white.
-  const ex = h.x + r * 0.2;
-  const ey = h.y - r * 0.08;
-  fire.circle(ex + r * 0.3, ey, r * 0.5).fill({ color: 0x9cc8ff, alpha: 0.18 });
-  g.poly([
-    ex - r * 0.05,
-    ey + r * 0.06,
-    ex + r * 0.6,
-    ey - r * 0.14,
-    ex + r * 0.5,
-    ey + r * 0.02,
-    ex + r * 0.1,
-    ey + r * 0.12,
-  ]).fill(0xdcecff);
   // Ink drips off its chin and settles back.
   const p = (st.t * 0.7) % 1;
   g.ellipse(h.x + r * 0.2, h.y + r * (1 + p * 0.9), 0.012, 0.018 + p * 0.01).fill({

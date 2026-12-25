@@ -86,6 +86,8 @@ export interface PremiumSkin {
   readonly bulk: number;
   /** 0 = smooth (fabric, mannequin), 1 = athletic, more = brute. */
   readonly muscle: number;
+  /** How much thicker the arms and shoulders are than the rest of the build. Default 1. */
+  readonly arms?: number;
   readonly gear: {
     readonly shoulder: 'guard' | 'bone' | 'none';
     readonly bracers: boolean;
@@ -163,8 +165,6 @@ export interface PremiumSkin {
    * amount, so her standing height from the floor to the top of her head is exactly what it was without heels.
    */
   readonly heelM?: number;
-  /** One glowing eye on the round head (Titan's reference: a white slanted eye). */
-  readonly eye?: number;
   /**
    * A huge sagging belly (Gutrot, owner 10/12/2026): `size` scales it, `exposed` is the raw muscle showing where the skin has split, `torn` the dark
    * rips across it.
@@ -206,8 +206,6 @@ export interface PremiumSkin {
   readonly halo?: { readonly ring: number; readonly glow: number };
   /** Geometric fragments orbiting the body (Psion). */
   readonly fragments?: { readonly colour: number; readonly glow: number };
-  /** One glowing eye on the head (profile view shows one), in this colour (Psion). */
-  readonly psyEye?: number;
   /** A soft psychic glow round both hands (Psion). */
   readonly handGlow?: number;
   /** A compact tool backpack with an antenna and a status light behind the shoulders (Geargrind). */
@@ -368,7 +366,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   // Titan (owner, 13/11/2026: "recreate Titan exactly like the image"): a dark grey mannequin
   // brawler with thick black outlines. Big ball shoulders, ball knees and a ball at the pelvis, a
   // V-shaped torso with a white panel slanting across the chest, plated shins,
-  // grey boots; a round shaded head with one white eye.
+  // grey boots; a plain round shaded head.
   muscle: {
     palette: {
       outline: 0x0a0b0d,
@@ -387,6 +385,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     // Slimmer than first drawn (owner, 25/11/2026: "cut Titan's wideness"): the chest and arms were wider than the body under them.
     bulk: 1.5,
     muscle: 1.3,
+    arms: 1.36, // owner, 25/12/2026: "make sure titans arms are a little buffer", then "titan should be buffer" all over
     gear: {
       shoulder: 'none',
       bracers: false,
@@ -401,7 +400,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'brute',
     chestPanel: 0xe9ebef,
     pelvisBall: true,
-    eye: 0xffffff,
   },
   // Gutrot (owner, 10/12/2026): an extremely large, bloated undead; decaying grey-green skin (greyer than Rawa's swamp green), a massive belly with the raw
   // muscle showing through, broad shoulders, thick limbs and torn trousers. A plain featureless head like every fighter's (owner, 10/12/2026, later).
@@ -888,7 +886,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     helm: { armour: 0x1b1315, trim: 0xc9a34a },
     tassets: { cloth: 0x9c1d2c, shade: 0x5a0f18, trim: 0xc9a34a },
   },
-  // Psion (master plan section 4): a slim dark purple psychic warrior, one glowing violet eye, psychic light round the hands, geometric
+  // Psion (master plan section 4): a slim dark purple psychic warrior, psychic light round the hands, geometric
   // fragments orbiting his body and a turning ring behind his shoulders. Not Necro: no hood, no bones, no robe, no death.
   psychic: {
     palette: {
@@ -921,7 +919,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'own',
     halo: { ring: 0xc7a1ff, glow: 0x8a4fe0 },
     fragments: { colour: 0xb88cff, glow: 0x8a4fe0 },
-    psyEye: 0xe4d2ff,
     handGlow: 0xc7a1ff,
     hoverM: 0.3,
   },
@@ -1856,7 +1853,6 @@ export class PremiumModel {
       if (this.skin.cheer) this.ponytail(g, s, false);
       if (this.skin.helm) this.helm(g, s);
       if (this.skin.hair) this.kelpHair(g, s);
-      if (this.skin.psyEye !== undefined) this.psyEye(g, fire, s);
       if (this.skin.crown) this.crown(g, fire, s);
       if (this.skin.tribal) this.headdress(g, s);
       if (this.skin.ink === 'master') drawInkmasterHead(g, s, this.inkState());
@@ -3570,30 +3566,6 @@ export class PremiumModel {
       g.poly(pts).fill({ color: this.c(f.colour), alpha: 0.95 });
       g.poly(pts).stroke({ width: w * 0.1, color: this.c(this.P.outline), alpha: 0.9 });
     }
-  }
-
-  /** One glowing slanted eye on the head, towards the facing side. */
-  private psyEye(g: Graphics, fire: Graphics, s: Skel): void {
-    const colour = this.skin.psyEye;
-    if (colour === undefined) return;
-    const { headRadius: r, w } = this.st;
-    const ex = s.head.x + r * 0.42;
-    const ey = s.head.y - r * 0.1;
-    fire.circle(ex, ey, r * 0.55).fill({ color: this.P.glow ?? 0x8a4fe0, alpha: 0.35 });
-    g.poly([
-      ex - r * 0.28,
-      ey + r * 0.06,
-      ex + r * 0.3,
-      ey - r * 0.16,
-      ex + r * 0.24,
-      ey + r * 0.04,
-      ex - r * 0.2,
-      ey + r * 0.14,
-    ]).fill(colour);
-    fire.circle(ex + r * 0.04, ey - r * 0.04, r * 0.18).fill({ color: 0xffffff, alpha: 0.8 });
-    g.moveTo(ex - r * 0.3, ey + r * 0.06)
-      .lineTo(ex + r * 0.32, ey - r * 0.17)
-      .stroke({ width: w * 0.1, color: this.c(this.P.outline) });
   }
 
   /** Psychic light pulsing round both hands. */
@@ -5708,14 +5680,6 @@ export class PremiumModel {
       this.ly,
     );
     if (style === 'crest') this.crest(fire, h, r);
-    if (this.skin.eye !== undefined) {
-      // One white eye, a sharp slanted leaf toward the front of the face (Titan's reference).
-      const ex = h.x + r * 0.42;
-      const ey = h.y - r * 0.08;
-      const eye = [ex - r * 0.26, ey - r * 0.14, ex + r * 0.3, ey + r * 0.04, ex - r * 0.16, ey + r * 0.12];
-      g.poly(eye).fill(this.c(this.skin.eye));
-      fire.poly(eye).fill({ color: this.skin.eye, alpha: 0.35 });
-    }
   }
 
   /**

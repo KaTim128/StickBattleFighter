@@ -140,7 +140,10 @@ export function boots(m, j, paint, sole, k = 1) {
       sole,
       { around: 24 },
     );
-    for (let i = from; i < m.v.length; i++) m.v[i][0][0] = x + 0.05 + (m.v[i][0][0] - x - 0.05) * 2.4;
+    // Drawn out to the length of the boot itself, heel to toe, so it never shows behind the heel.
+    const [heel, toe] = [-0.03 - 0.048 * k, 0.188 * k];
+    const stretch = (toe - heel) / 2 / (0.06 * k);
+    for (let i = from; i < m.v.length; i++) m.v[i][0][0] = x + (heel + toe) / 2 + (m.v[i][0][0] - x - 0.05) * stretch;
   }
 }
 

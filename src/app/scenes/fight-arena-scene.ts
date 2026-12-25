@@ -6890,8 +6890,9 @@ export class FightArenaScene implements ArenaScene {
       const steel = ring
         ? {
             blade: 'embedded' as const,
-            toZ: 0.05,
-            fromZ: ring.fromZ + caster.abilityLift,
+            // A knife stands in the floor on its blade, the line tied to the top of it; a sickle lies hooked flat.
+            toZ: look.scarfChain ? 0.3 : 0.05,
+            fromZ: ring.fromZ,
             ...(look.scarfChain ? { scarf: true, reel: pulled } : {}),
           }
         : undefined;
@@ -7361,6 +7362,7 @@ export class FightArenaScene implements ArenaScene {
     let pose = f.animator.update(this.isFrozen(f) ? 0 : frameDtS, {
       speedMps: down || c.state === 'stunned' || c.state === 'gettingUp' ? 0 : Math.hypot(v.x, v.y),
       maxSpeedMps: f.def.movement.maxSpeedMps,
+      size: (f.def.sizeScale ?? 1) * f.growth,
       // Jump height over what the feet stand on: standing on a desk is not being in the air.
       heightM: Math.max(0, heightM - (f.hop.floorM ?? 0)),
       peakHeightM: this.peakHop(f),
@@ -8004,7 +8006,8 @@ export class FightArenaScene implements ArenaScene {
         ? f.caster!.phaseProgress
         : 0;
     f.view.riftRipple = rifter && c.state === 'dodging' ? Math.sin(c.dodgeProgress * Math.PI) : 0;
-    f.view.beast = this.beastFrames.of(f, this.abilities?.world.beast.of(f.name) ?? null, frameDtS);
+    const beast = this.abilities?.world.beast.of(f.name) ?? null;
+    f.view.beast = this.beastFrames.of(f, beast, beast ? this.nearestFoeM(f) : Infinity, frameDtS);
     const bite = this.biteOn(f);
     f.view.bitten = bite;
     f.view.draw(pose, facing, drawnHeight + riftLift, f.tilt, flash, flashColour, dodge);
@@ -8162,6 +8165,14 @@ export class FightArenaScene implements ArenaScene {
   /** The false images drawn for each caster. */
   private readonly illusionImages = new Map<string, IllusionImages>();
   private readonly beastFrames = new BeastFrames();
+
+  /** How far off this fighter's nearest standing foe is, metres. */
+  private nearestFoeM(f: FighterEntity): number {
+    let near = Infinity;
+    for (const o of this.fighters)
+      if (o.team !== f.team && !o.combatant.isKo) near = Math.min(near, Math.hypot(o.x - f.x, o.y - f.y));
+    return near;
+  }
 
   /** A spectator's only sign of a vanished fighter: a small ring on the floor under him. */
   private drawVanishRing(f: FighterEntity, at: { x: number; y: number }, on: boolean): void {

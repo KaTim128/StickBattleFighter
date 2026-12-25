@@ -83,13 +83,11 @@ export class CharacterPicker {
         b.disabled = f.id === currentId;
         if (f.id === currentId) b.classList.add('current');
         if (this.options.confirm) b.setAttribute('aria-pressed', 'false');
-        const url = portraits.get(f.id);
-        if (url) {
-          const img = document.createElement('img');
-          img.src = url;
-          img.alt = '';
-          b.appendChild(img);
-        }
+        // The picture keeps its place while it is still being drawn, so no card collapses to its name.
+        const face = document.createElement('span');
+        face.className = 'cp-face';
+        b.appendChild(face);
+        this.show(face, portraits.get(f.id));
         const name = document.createElement('span');
         name.textContent = f.name;
         b.appendChild(name);
@@ -112,6 +110,20 @@ export class CharacterPicker {
     );
     this.root.hidden = false;
     this.onOpenChange(true);
+  }
+
+  /** A fighter's portrait has just been drawn: an open picker shows it at once. */
+  setPortrait(id: string, url: string): void {
+    const face = this.grid.querySelector<HTMLElement>(`.cp-tile[data-fighter="${CSS.escape(id)}"] .cp-face`);
+    if (face) this.show(face, url);
+  }
+
+  private show(face: HTMLElement, url: string | undefined): void {
+    if (!url) return;
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = '';
+    face.replaceChildren(img);
   }
 
   close(): void {

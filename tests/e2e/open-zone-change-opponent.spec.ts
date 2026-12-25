@@ -54,6 +54,11 @@ test('Open Zone: Change Opponent picks, cancels and confirms a new opponent with
   await expect(picker).toBeVisible();
   await expect(picker.locator('h2')).toHaveText(/change opponent/i);
   await expect(picker.locator('.cp-tile[data-fighter="training-dummy"]')).toBeDisabled(); // the current opponent
+  // Every card is full size from the start and gets its picture without the picker being opened again (owner, 25/12/2026).
+  const tiles = picker.locator('.cp-tile');
+  const heights = await tiles.evaluateAll((all) => all.map((t) => t.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeGreaterThan(80);
+  await expect(picker.locator('.cp-face img')).toHaveCount(await tiles.count(), { timeout: slow(60_000) });
   const confirm = picker.locator('.cp-confirm');
   await expect(confirm).toBeDisabled();
   // A tap only highlights; Cancel changes nothing.

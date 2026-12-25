@@ -2,6 +2,18 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: gorilla, bear, Fatal Stitch, pickers (TD-422)
+
+- Done: gorilla and bear movement and basic attacks redone; Fatal Stitch fixed beside walls and furniture; Change Character and Change Opponent show every picture. Protocol 133 (the Worker redeploys with the push).
+- Next: ability effects with volume, light and shadow, then the other animations (falls, get-ups, strikes, casts).
+
+## Batch 25/12/2026: running, hovering, grips, skeletons (TD-421)
+
+- Done: new run, sprint and walk for every fighter on foot; hovering for Aerion and Psion; weapon grips; 3D Skeleton Warrior and Brute; Titan bulkier with his emblem; abs; Rawa's locks; clean heels; no eyes.
+- Seen in a real fight: Titan sprinting both ways, Psion gliding and turning. The rest was seen on contact sheets.
+- Three browser tests (`phase2` movement twice, `phase7` dodge refill) fail in this container on the released version too: without a GPU the game runs in slow motion here and the tests' time limits pass. Not a change of this batch.
+- Next: ability effects with volume, then the other animations (falls, get-ups, strikes, casts).
+
 ## Batch 25/12/2026: solid animals and bison, select-screen routines, Mimic's beard (TD-419, TD-420)
 
 - Mimic's five animals and Kahrok's Ancient Bison are 3D models. Seen in real fights: basic attacks, Death Roll, the bison's arrival. The eagle and the Ground Pound were seen only on contact sheets.
