@@ -743,6 +743,8 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 25/12/2026 | Owner: opponents must be able to get up after Charged Cataclysm; Arcane Bolt no longer floors (TD-409). | Master Developer |
 | 24/12/2026 | Owner: every AI brain weighs an ability's wind-up against the danger before it commits (TD-408). | Master Developer |
 | 25/12/2026 | Owner: Kamaw is removed from the game entirely; fighters' 3D bodies must keep their original colours and details; Mimic is hunched and smaller, looking ahead (TD-412). | Master Developer |
+| 25/12/2026 | Owner: the Sorcerer glows from both hands on the selection screen, and each of his spells has its own cast, shot, trail and impact; no gameplay numbers change (TD-414). | Master Developer |
+| 25/12/2026 | Owner: held items become 3D with the original animation; portraits redrawn to look better; Dr. Pulse shows two sharp fingers in an acupuncture stance (TD-415). | Master Developer |
 | 25/12/2026 | Owner: fighters, furniture, props and arena surfaces take a hand-painted, inked graphic-novel look inside the current renderer (muted palette, two-tone light, selective brush strokes, hard ink shadows, paper grain); every fighter gets a portrait pose of its own; Mimic's old man is a plain round stickman with a white beard and long eyebrows. Gameplay unchanged. TD-413. |
 | 24/12/2026 | Owner: Magix's ultimate becomes a crowd of copies; Dr. Pulse gets Puncture Point (SUP-50, SUP-51, TD-407). | Master Developer |
 | 24/12/2026 | Owner: new fighter, the Sorcerer (ranged spellcaster, weak basic attacks, five abilities and an ultimate; a standalone fighter, not a Mimic form) (TD-405). | Master Developer |

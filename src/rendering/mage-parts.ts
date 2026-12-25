@@ -157,3 +157,46 @@ export function drawMageHood(g: Graphics, s: Skel, d: MageDraw): void {
     .quadraticCurveTo(x(0.3), y(-1.3), x(0.9), y(-0.75))
     .stroke({ width: d.w * 0.12, color: 0x8cc8ff, alpha: 0.7, cap: 'round' });
 }
+
+/**
+ * The magic in his hands (owner, 24/12/2026: from both hands and never the face, stronger in the casting hand): a faint aura, two swirls winding round the
+ * fingers and motes circling them. It hangs on the hands of the pose it is given, so it goes where they go; the hood stays dark.
+ */
+export function drawMageHands(fire: Graphics, s: Skel, w: number, t: number, colour: number): void {
+  [s.armFront, s.armBack].forEach((arm, n) => {
+    const h = arm[arm.length - 1]!;
+    const casting = n === 0;
+    const k = casting ? 1 : 0.62;
+    const way = casting ? 1 : -1;
+    const beat = 0.88 + 0.12 * Math.sin(t * 3.4 + n * 2);
+    fire.circle(h.x, h.y, w * 2.7 * k * beat).fill({ color: colour, alpha: 0.1 });
+    fire.circle(h.x, h.y, w * 1.7 * k * beat).fill({ color: colour, alpha: 0.2 });
+    for (let i = 0; i < 2; i++) {
+      const from = way * t * 3.1 + i * Math.PI;
+      const at = (u: number): Point => {
+        const d = w * k * (0.7 + 1.35 * u);
+        return { x: h.x + Math.cos(from + way * u * 3.2) * d, y: h.y + Math.sin(from + way * u * 3.2) * d * 0.7 };
+      };
+      let p = at(0);
+      for (let j = 1; j <= 8; j++) {
+        const q = at(j / 8);
+        fire
+          .moveTo(p.x, p.y)
+          .lineTo(q.x, q.y)
+          .stroke({ width: w * k * 0.34 * (1 - j / 9), color: colour, alpha: 0.9, cap: 'round' });
+        p = q;
+      }
+    }
+    const motes = casting ? 7 : 4;
+    for (let i = 0; i < motes; i++) {
+      // Each mote rises off the fingers in its own spiral and goes out.
+      const u = (t * 0.55 + i / motes) % 1;
+      const a = way * (t * 2.2 + i * 2.4 + u * 3);
+      const d = w * k * (0.8 + 1.5 * u);
+      fire
+        .circle(h.x + Math.cos(a) * d, h.y + Math.sin(a) * d * 0.6 - w * 1.5 * u, w * 0.2 * (1 - u * 0.7))
+        .fill({ color: i % 2 ? 0xf0f8ff : colour, alpha: 0.95 * (1 - u) });
+    }
+    fire.circle(h.x, h.y, w * 0.55 * k * beat).fill({ color: 0xf0f8ff, alpha: 0.75 });
+  });
+}

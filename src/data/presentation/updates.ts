@@ -15,6 +15,26 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-held-items-portraits',
+    date: '25/12/2026',
+    title: '3D weapons and new portraits',
+    items: [
+      'Weapons and other held items are now solid 3D objects. Grips, swings and reach are the same as before.',
+      'Every portrait is sharper and closer, with its own light, and shows the hands and power of the fighter.',
+      'Dr. Pulse strikes with two straight, sharp fingers, in fights and in his portrait.',
+    ],
+  },
+  {
+    id: '2026-12-25-sorcerer-spells',
+    date: '25/12/2026',
+    title: 'Sorcerer: every spell has its own magic',
+    items: [
+      'Each of his spells is now gathered, cast and thrown in its own way, with its own trail, burst and mark on the floor.',
+      'Triple Orb and Mystic Barrage form round his hands before they fly, and Charged Cataclysm bends the air around it.',
+      'Both of his hands glow on the selection screen. Damage, cooldowns and ranges are unchanged.',
+    ],
+  },
+  {
     id: '2026-12-25-mimic-cooldowns',
     date: '25/12/2026',
     title: 'Mimic: two sets of cooldowns',

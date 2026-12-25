@@ -2101,6 +2101,9 @@ export type Delivery =
   | FlurryDelivery
   | BarrageDelivery;
 
+/** The Sorcerer's six ways of drawing a spell (`src/vfx/spell-vfx.ts`). */
+export type SpellStyle = 'bolt' | 'triad' | 'cataclysm' | 'barrage' | 'rift' | 'celestial';
+
 /**
  * How a magic attack looks and feels, stage by stage (the Magic Attack VFX Standard,
  * `docs/design/MAGIC_VFX_STANDARD.md`; benchmark: Inferno's Fireball, owner 11/11/2026).
@@ -2108,6 +2111,8 @@ export type Delivery =
  * element's colours. Purely presentation: none of it changes damage or timing.
  */
 export interface MagicLook {
+  /** One of the Sorcerer's spells, drawn whole (gathering, flight, trail, burst) by `spell-vfx.ts` instead of the shared bolt. Presentation only. */
+  readonly spell?: SpellStyle;
   /** A real steel chain with a sickle blade on its far end (Kamaw), instead of a glowing spectral chain. */
   readonly steelChain?: boolean;
   /** A line of tied scarves from the sleeve with a knife on its far end (Magix's Reaper Hook): fabric sections with knots, not a metal chain. */
@@ -2141,8 +2146,6 @@ export interface MagicLook {
     readonly thrown?: 'tomahawk' | 'spear' | 'boomerang';
     /** Drawn as a small bullet with a short tracer streak, this long in metres (Gunsmith's guns). */
     readonly bullet?: number;
-    /** A sphere ringed by a turning circle of small symbols (the Sorcerer's orbs). */
-    readonly rune?: boolean;
     /** Drawn as a fine steel needle this long in metres, about a hand's length (Dr. Puncture's Needle Fan). */
     readonly needle?: number;
     /** Drawn as a spinning tornado funnel instead of a streaming bolt (Aerion's Tornado Surge). */

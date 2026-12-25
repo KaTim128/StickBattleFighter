@@ -7,6 +7,8 @@ import type { BodyStyle } from '../characters/schema';
 import type { FighterDef } from '../data/fighters/fighter-def';
 import type { SelectStance } from '../data/presentation/select-stances';
 import { figuresReady } from './figure3d/figure-model';
+import { PROPS } from './figure3d/prop-rack';
+import { seeded } from './graphic-black';
 import { drawPortraitProps } from './portrait-props';
 import { PREMIUM_SKINS } from './premium-model';
 import { StickmanView } from './stickman-view';
@@ -17,9 +19,12 @@ import { StickmanView } from './stickman-view';
  * (head, shoulders and chest in its guard), rendered once to an image for the menu and the HUD.
  * Nothing is drawn by hand twice, so a portrait always matches the fighter in the arena.
  */
-const PX_PER_M = 280;
+/** A premium portrait's side, px: sharp on a phone's dense screen at the size the select screen shows it. */
+const PORTRAIT_PX = 420;
 /** The window is this many metres square, centred a little below the fighter's head. */
 const FRAME_M = 0.95;
+/** A premium portrait is cut at the waist: head, hands and power fill the card (owner, 25/12/2026: "the portraits don't look too nice"). */
+const PREMIUM_FRAME_M = 1.04;
 
 /** Where a fighter sits in the shared sheet, and the head-centred window to cut out. */
 interface Slot {
@@ -61,8 +66,8 @@ export function heroPose(def: FighterDef): Pose {
     stone: hold(34, 96, 60, 80, 2),
     // One pom-pom high, one on the hip.
     cheer: hold(152, 14, -42, 104, 5),
-    // Two fingers raised, the other hand finding the point.
-    doctor: hold(38, 124, 72, 30, -2),
+    // Two straight fingers striking for the point, needles ready by his shoulder.
+    doctor: hold(-6, 112, 84, 84, -4),
     // Bent over the staff in his hands, face clear of them.
     elder: hold(34, 48, 26, 66, -7),
     // Water drawn from the low hand to the high one.
@@ -154,6 +159,7 @@ function placeFighter(def: FighterDef): Slot {
   // framed wider so the head, its crest and the shoulders all fit (head in the upper third).
   const pose = premium ? heroPose(def) : idlePose(0.2, def.bones);
   const style = bodyStyleOf(def);
+  if (style === 'doctor') view.fingerSize = 1.75;
   if (style === 'winged') view.wingSpread = 1;
   if (style === 'crystal') view.weapon = { kind: 'longsword', form: 1 };
   view.draw(pose, 1, 0);
@@ -164,12 +170,17 @@ function placeFighter(def: FighterDef): Slot {
     view.root.addChildAt(behind, 0);
     view.root.addChild(front);
   }
-  // Centre on this fighter's own head (heights and stances differ), with the shoulders below it.
   // Read off the view, which bends an old back further than the pose does.
   const head = view.headAt;
-  return premium
-    ? { view, cx: head.x + 0.02 + lead, cy: head.y + 0.24 * bodyK * roomK, frameM: 1.25 * bodyK * roomK }
-    : { view, cx: head.x + 0.08, cy: head.y + 0.2, frameM: FRAME_M };
+  if (!premium) return { view, cx: head.x + 0.08, cy: head.y + 0.2, frameM: FRAME_M };
+  // The card holds his head and shoulders on one side and his hands with their power on the other, whatever the pose.
+  const { near, far } = view.handsAt;
+  const k = bodyK * roomK;
+  const left = Math.min(head.x - 0.34 * k, Math.min(near.x, far.x) - 0.12);
+  const right = Math.max(head.x + 0.4 * k, Math.max(near.x, far.x) + 0.12 + lead);
+  const top = Math.min(head.y - 0.3 * k, Math.min(near.y, far.y) - 0.18);
+  const frameM = Math.max(PREMIUM_FRAME_M * k, right - left);
+  return { view, cx: (left + right) / 2, cy: top + frameM / 2, frameM };
 }
 
 /**
@@ -178,17 +189,18 @@ function placeFighter(def: FighterDef): Slot {
  * squares on a 2D canvas.
  */
 /** Start fetching the bodies these fighters' portraits need, all at once. */
-export const preparePortraits = (defs: readonly FighterDef[]): Promise<void> => figuresReady(defs.map(bodyStyleOf));
+export const preparePortraits = (defs: readonly FighterDef[]): Promise<void> =>
+  figuresReady([...defs.map(bodyStyleOf), PROPS]);
 
 export async function renderPortraits(app: Application, defs: readonly FighterDef[]): Promise<string[]> {
   if (defs.length === 0) return [];
-  await figuresReady(defs.map(bodyStyleOf));
-  const cell = Math.round(FRAME_M * PX_PER_M);
+  await figuresReady([...defs.map(bodyStyleOf), PROPS]);
+  const cell = PORTRAIT_PX;
   const pitch = cell * 3; // gaps between windows keep a neighbour's staff or arm out of a portrait
   const sheet = new Container();
   defs.forEach((def, i) => {
     const slot = placeFighter(def);
-    const px = (PX_PER_M * FRAME_M) / slot.frameM; // pixels per metre for this window
+    const px = cell / slot.frameM; // pixels per metre for this window
     slot.view.root.scale.set(px);
     // Put this fighter's window at (i * cell, 0) in the sheet.
     slot.view.root.position.set(i * pitch - (slot.cx - slot.frameM / 2) * px, -(slot.cy - slot.frameM / 2) * px);
@@ -216,10 +228,15 @@ export async function renderPortraits(app: Application, defs: readonly FighterDe
         out.height = cell;
         const ctx = out.getContext('2d');
         const premium = lookFor(defs[f0 + k]!.effects.body);
-        if (ctx && premium) premiumBackdrop(ctx, cell, premium);
-        ctx?.drawImage(canvas, k * pitch, 0, cell, cell, 0, 0, cell, cell);
-        if (ctx && premium) premiumFinish(ctx, cell, premium);
-        urls.push(out.toDataURL('image/png'));
+        if (ctx && premium) {
+          premiumBackdrop(ctx, cell, premium);
+          lightFigure(ctx, canvas, k * pitch, cell, premium);
+          premiumFinish(ctx, cell, premium);
+          urls.push(out.toDataURL('image/webp', 0.92));
+        } else {
+          ctx?.drawImage(canvas, k * pitch, 0, cell, cell, 0, 0, cell, cell);
+          urls.push(out.toDataURL('image/png'));
+        }
       }
     }
     return urls;
@@ -245,7 +262,7 @@ interface PremiumLook {
 const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   magma: { deep: '#120403', mid: '#5a1306', glow: '#ff6a1a', spark: '#ffc24a', frame: '#ffb347' },
   muscle: { deep: '#05080d', mid: '#16263c', glow: '#3aa8ff', spark: '#cfeaff', frame: '#7fd4ff' },
-  robe: { deep: '#030205', mid: '#180a24', glow: '#4f1d85', spark: '#a8e08a', frame: '#7b3fc4', roomK: 1.24 },
+  robe: { deep: '#030205', mid: '#180a24', glow: '#4f1d85', spark: '#d9b8ff', frame: '#7b3fc4', roomK: 1.24 },
   cloak: { deep: '#040304', mid: '#2a0608', glow: '#c0141e', spark: '#ff8a8a', frame: '#e5242e' },
   solid: { deep: '#0b0d12', mid: '#2b3240', glow: '#ffb000', spark: '#fff0b0', frame: '#ffc83a' },
   soldier: { deep: '#050a04', mid: '#14310c', glow: '#4fd81c', spark: '#d5ff9a', frame: '#7dff3a' },
@@ -297,70 +314,125 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
-/** Behind the fighter: a dark arena glowing with fire from below and behind, smoke and embers. */
+/** Behind the fighter: his element's light burning low behind his shoulders, with broad brush strokes of it across the dark. */
 function premiumBackdrop(ctx: CanvasRenderingContext2D, size: number, look: PremiumLook): void {
-  const bg = ctx.createLinearGradient(0, 0, 0, size);
-  bg.addColorStop(0, look.deep);
-  bg.addColorStop(0.65, look.mid);
-  bg.addColorStop(1, look.glow);
+  const bg = ctx.createLinearGradient(0, 0, size * 0.35, size);
+  bg.addColorStop(0, look.mid);
+  bg.addColorStop(1, look.deep);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, size, size);
-  // A burst of light behind the head and shoulders.
-  const halo = ctx.createRadialGradient(size * 0.5, size * 0.3, size * 0.12, size * 0.5, size * 0.35, size * 0.7);
-  halo.addColorStop(0, 'rgba(20, 4, 2, 0.55)');
-  halo.addColorStop(0.45, rgba(look.glow, 0.12));
-  halo.addColorStop(0.8, rgba(look.glow, 0.38));
-  halo.addColorStop(1, rgba(look.glow, 0.15));
-  ctx.fillStyle = halo;
+  const glow = ctx.createRadialGradient(size * 0.52, size * 0.42, 0, size * 0.52, size * 0.42, size * 0.66);
+  glow.addColorStop(0, rgba(look.glow, 0.8));
+  glow.addColorStop(0.35, rgba(look.glow, 0.42));
+  glow.addColorStop(1, rgba(look.glow, 0));
+  ctx.fillStyle = glow;
   ctx.fillRect(0, 0, size, size);
-  // Light rays fanning up from behind him.
+  // The strokes: slanted, ragged at the ends, a few light ones over a few dark (the same every time).
+  const rng = seeded(7);
   ctx.save();
-  ctx.translate(size * 0.5, size * 0.55);
-  for (let i = 0; i < 9; i++) {
-    ctx.rotate((Math.PI * 2) / 9);
-    ctx.fillStyle = rgba(look.spark, 0.05);
+  ctx.translate(size * 0.5, size * 0.5);
+  ctx.rotate(-0.62);
+  for (let i = 0; i < 16; i++) {
+    const [y, h, l] = [(rng() - 0.5) * 1.5 * size, (0.012 + rng() * 0.05) * size, (0.3 + rng() * 0.6) * size];
+    const x = (rng() - 0.5) * size - l / 2;
+    ctx.fillStyle = i % 3 ? rgba(look.deep, 0.24) : rgba(look.spark, 0.12);
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-size * 0.06, -size);
-    ctx.lineTo(size * 0.06, -size);
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + l * 0.94, y - h * 0.3);
+    ctx.lineTo(x + l, y + h * 0.35);
+    ctx.lineTo(x + l * 0.9, y + h);
+    ctx.lineTo(x - l * 0.05, y + h * 0.7);
     ctx.fill();
   }
   ctx.restore();
-  // Embers drifting up (fixed pattern so the portrait is the same every time).
-  for (let i = 0; i < 26; i++) {
-    const x = ((i * 73) % 100) / 100;
-    const y = ((i * 37 + 11) % 100) / 100;
-    const r = size * (0.004 + ((i * 13) % 5) * 0.002);
-    ctx.fillStyle = i % 3 ? look.spark : look.glow;
-    ctx.globalAlpha = 0.35 + ((i * 7) % 5) * 0.12;
-    ctx.beginPath();
-    ctx.arc(x * size, y * size, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
 }
 
-/** Over the fighter: a vignette, warm light from below, and a bevelled frame in the element's colour. */
+const layer = (size: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  return [c, c.getContext('2d')!];
+};
+
+/**
+ * The fighter, lit for a portrait: a glow of his colour round him so that a dark body stands off the dark, a warm key light from the front, a rim of light
+ * down his back, and the brightest parts of his power bleeding into the air. Softness comes from drawing small and stretching (canvas blur is missing in Safari).
+ */
+function lightFigure(
+  ctx: CanvasRenderingContext2D,
+  sheet: HTMLCanvasElement,
+  sx: number,
+  size: number,
+  look: PremiumLook,
+): void {
+  const [figure, f] = layer(size);
+  f.drawImage(sheet, sx, 0, size, size, 0, 0, size, size);
+  const shape = (colour: string): HTMLCanvasElement => {
+    const [c, g] = layer(size);
+    g.drawImage(figure, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = colour;
+    g.fillRect(0, 0, size, size);
+    return c;
+  };
+  const soft = (from: HTMLCanvasElement, small: number): HTMLCanvasElement => {
+    const [c, g] = layer(small);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(from, 0, 0, small, small);
+    return c;
+  };
+  ctx.imageSmoothingQuality = 'high';
+  const halo = soft(shape(look.spark), 22);
+  ctx.globalAlpha = 0.24;
+  ctx.drawImage(halo, 0, 0, size, size);
+  ctx.globalAlpha = 1;
+
+  // The rim: his shape less the same shape moved forward and down.
+  const rim = shape(look.spark);
+  const r = rim.getContext('2d')!;
+  r.globalCompositeOperation = 'destination-out';
+  r.drawImage(figure, size * 0.013, size * 0.008);
+
+  // The key light from the front, falling off toward his back: it sinks his back into shade and keeps white cloth and skin well under white.
+  f.globalCompositeOperation = 'soft-light';
+  const key = f.createLinearGradient(size, 0, size * 0.1, size * 0.9);
+  key.addColorStop(0, 'rgb(150, 146, 140)');
+  key.addColorStop(1, 'rgb(62, 62, 70)');
+  const [lit, l] = layer(size);
+  l.drawImage(figure, 0, 0);
+  l.globalCompositeOperation = 'source-in';
+  l.fillStyle = key;
+  l.fillRect(0, 0, size, size);
+  f.drawImage(lit, 0, 0);
+  f.globalCompositeOperation = 'source-atop';
+  f.globalAlpha = 0.5;
+  f.drawImage(rim, 0, 0);
+  f.globalAlpha = 1;
+  ctx.drawImage(figure, 0, 0);
+
+  ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha = 0.12;
+  ctx.drawImage(soft(figure, 34), 0, 0, size, size);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/** Over the fighter: the light falls away at the corners and under the name, inside a thin frame in the element's colour. */
 function premiumFinish(ctx: CanvasRenderingContext2D, size: number, look: PremiumLook): void {
-  const v = ctx.createRadialGradient(size * 0.5, size * 0.45, size * 0.3, size * 0.5, size * 0.5, size * 0.75);
-  v.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  v.addColorStop(1, 'rgba(0, 0, 0, 0.7)');
+  const v = ctx.createRadialGradient(size * 0.52, size * 0.42, size * 0.42, size * 0.5, size * 0.5, size * 0.82);
+  v.addColorStop(0, rgba(look.deep, 0));
+  v.addColorStop(1, rgba(look.deep, 0.8));
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, size, size);
-  const under = ctx.createLinearGradient(0, size * 0.7, 0, size);
-  under.addColorStop(0, rgba(look.glow, 0));
-  under.addColorStop(1, rgba(look.glow, 0.35));
-  ctx.globalCompositeOperation = 'lighter';
+  const under = ctx.createLinearGradient(0, size * 0.68, 0, size);
+  under.addColorStop(0, rgba(look.deep, 0));
+  under.addColorStop(1, rgba(look.deep, 0.75));
   ctx.fillStyle = under;
-  ctx.fillRect(0, size * 0.7, size, size * 0.3);
-  ctx.globalCompositeOperation = 'source-over';
-  const b = Math.max(2, size * 0.022);
+  ctx.fillRect(0, size * 0.68, size, size * 0.32);
+  const b = size * 0.012;
   ctx.lineWidth = b;
-  ctx.strokeStyle = '#1a0a04';
-  ctx.strokeRect(b / 2, b / 2, size - b, size - b);
-  ctx.lineWidth = b * 0.5;
   ctx.strokeStyle = look.frame;
-  ctx.strokeRect(b * 1.1, b * 1.1, size - b * 2.2, size - b * 2.2);
+  ctx.strokeRect(b / 2, b / 2, size - b, size - b);
 }
 
 export async function renderPortrait(app: Application, def: FighterDef): Promise<string> {
@@ -417,7 +489,7 @@ export async function renderIdleStrips(
 ): Promise<IdleStrip[]> {
   const out: IdleStrip[] = [];
   for (const [defIndex, def] of defs.entries()) {
-    await figuresReady([bodyStyleOf(def)]);
+    await figuresReady([bodyStyleOf(def), PROPS]);
     const stance = stanceFor(def);
     let poseAt: (k: number, phase: number) => Pose;
     let spanS: number;

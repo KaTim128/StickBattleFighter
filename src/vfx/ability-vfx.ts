@@ -30,7 +30,8 @@ import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } 
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
-import { drawRiftCircle, drawRuneRing, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
+import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
+import { SpellFx } from './spell-vfx';
 import { drawStone } from './stone-vfx';
 import { drawWater, spawnWaterJet, spawnWaterSplash } from './water-vfx';
 
@@ -118,6 +119,11 @@ export interface ChargeFx {
   readonly hand: { readonly x: number; readonly y: number; readonly z: number };
   /** Both hands, when the cast raises them (Thunder Circuit's crackle gathers round each). */
   readonly hands?: readonly { readonly x: number; readonly y: number; readonly z: number }[];
+  /** The way he faces (world). */
+  readonly dir: { readonly x: number; readonly y: number };
+  /** A volley: how many shots it has, and how many are still in his hands. */
+  readonly all?: number;
+  readonly left?: number;
   readonly progress: number;
   readonly look: MagicLook;
   readonly body: boolean;
@@ -568,6 +574,8 @@ export class AbilityVfx {
   /** Fractional particle counts carried between frames (rate-based emitters). */
   private carry = 0;
   private readonly creatures = new CreatureFx();
+  /** The Sorcerer's spells. */
+  private readonly spells = new SpellFx();
   private timeS = 0;
   private seed = 1;
 
@@ -639,6 +647,7 @@ export class AbilityVfx {
       this.onFx(fx);
     }
     this.creatures.update(dtS);
+    this.spells.step(dtS);
     for (const hit of input.impacts) this.burst(hit);
     for (const d of input.dust) this.dustFrom(d);
     for (const lf of input.limbFlames ?? []) {
@@ -857,6 +866,10 @@ export class AbilityVfx {
       return;
     }
     if (fx.kind === 'impact' && fx.stab && fx.look) this.bloodSpray(fx, fx.look.palette);
+    if (fx.kind === 'impact' && fx.look?.spell) {
+      this.spellImpact(fx, fx.look, fx.look.spell);
+      return;
+    }
     if (fx.kind === 'impact' && fx.look?.impact) {
       this.magicImpact(fx, fx.look);
       return;
@@ -1237,6 +1250,18 @@ export class AbilityVfx {
     }
   }
 
+  /** One of the Sorcerer's spells lands: its own burst, a few sparks, and its pull or push on the air. */
+  private spellImpact(fx: AbilityFx, look: MagicLook, spell: NonNullable<MagicLook['spell']>): void {
+    const im = look.impact;
+    this.spells.land(spell, fx.x, fx.y, im?.ringM ?? 0.35, look.palette);
+    if (im) this.emitAt(fx.x, fx.y, BOLT_HEIGHT_M * 0.8, im.motes, 1.5 + im.ringM, 0.4, 0.07, look.palette);
+  }
+
+  /** The bends in the air this frame, for the page filter. */
+  get airBends(): SpellFx['airBends'] {
+    return this.spells.airBends;
+  }
+
   /** In flight (stage 3): a stream of element motes and sparks pouring off the back of the core. */
   private flightTrail(p: Projectile, look: MagicLook, dtS: number): void {
     const fl = look.flight!;
@@ -1326,6 +1351,12 @@ export class AbilityVfx {
 
   /** A beam (stage 3 for beams): fire flowing along it, sparks spitting from the end. */
   private beamParticles(b: Beam, dtS: number): void {
+    const spell = b.def.look?.spell;
+    if (spell) {
+      // Arcane Rift tears small rings open where its beam ends; the rest of it is drawn, not sprayed.
+      if (this.count(9 * dtS) > 0) this.spells.land(spell, b.to.x, b.to.y, 0.4, b.def.look!.palette);
+      return;
+    }
     const pal = b.def.look?.palette ?? FIRE;
     const len = Math.hypot(b.to.x - b.from.x, b.to.y - b.from.y);
     const rate = b.def.look?.flight?.trailPerS ?? 120;
@@ -2448,6 +2479,7 @@ export class AbilityVfx {
     }
 
     drawGustCocoons(g, P, this.cocoons, t);
+    this.spells.draw(f, g, P);
     for (const r of this.rings) {
       if (r.ageS < 0) continue;
       const k = r.ageS / r.lifeS;
@@ -2497,6 +2529,10 @@ export class AbilityVfx {
       const ch = c.look.charge!;
       const pal = c.look.palette;
       const k = c.progress * c.progress * (3 - 2 * c.progress);
+      if (c.look.spell) {
+        this.spells.charge(f, g, P, c, t);
+        continue;
+      }
       if (c.body && !ch.crackle) {
         const pulse = 0.85 + 0.15 * Math.sin(t * 18);
         f.circle(c.x, c.y, 0.5 + 0.6 * k).fill({ color: pal.deep, alpha: 0.18 * k * pulse });
@@ -2550,6 +2586,10 @@ export class AbilityVfx {
       const d = b.def.delivery;
       if (d.type !== 'beam') continue;
       const pal = b.def.look?.palette ?? FIRE;
+      if (b.def.look?.spell) {
+        this.spells.beam(f, g, P, b, d, pal, t);
+        continue;
+      }
       if (b.def.look?.beamStyle === 'scream') {
         // A scream: rings of sound pouring out of his mouth, each wider and fainter than the last as it travels, with a shimmering
         // cone on the floor showing what the sound reaches.
@@ -3585,6 +3625,10 @@ export class AbilityVfx {
     const pal = look.palette;
     const radius = p.def.delivery.type === 'projectile' ? p.def.delivery.radiusM : 0.3;
     f.circle(p.x, p.y, radius * 0.9).fill({ color: 0x000000, alpha: 0.25 });
+    if (look.spell) {
+      this.spells.shot(f, g, P, p, look, t);
+      return;
+    }
     const bz = p.z ?? BOLT_HEIGHT_M;
     const c = P(p.x, p.y, bz);
     if (look.flight?.thrown) {
@@ -3613,8 +3657,6 @@ export class AbilityVfx {
     }
     // Kamaw's thrown sickle is drawn on the end of its chain (see `steelChain`).
     if (look.flight?.sickle) return;
-    if (look.flight?.rune && p.def.delivery.type === 'projectile')
-      drawRuneRing(g, c.x, c.y, p.def.delivery.radiusM * 0.55, t, pal);
     // A tornado shot is drawn as its funnel (see `funnels`), not as a bolt.
     if (look.flight?.tornado) return;
     if (look.flight?.bullet) {

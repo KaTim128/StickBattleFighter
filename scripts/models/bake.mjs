@@ -1,9 +1,10 @@
-/** Bakes the 3D bodies into `assets/models/*.bin`: `node scripts/models/bake.mjs [style ...]`. Run it after changing a model or a fighter's stored look. */
+/** Bakes the 3D bodies into `assets/models/*.bin`: `node scripts/models/bake.mjs [style ...]` (`props` = everything they hold). Run it after changing a model or a fighter's stored look. */
 import { readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import { inferno } from './inferno.mjs';
+import { props } from './props.mjs';
 import { rabbit } from './rabbit.mjs';
 import { fighter } from './roster.mjs';
 
@@ -32,10 +33,8 @@ const OWN = { magma: (def) => inferno(def.bones), rabbit: (def) => rabbit(RABBIT
 /** Drawn the 2D way for now. */
 const FLAT = ['bones'];
 const only = process.argv.slice(2);
-for (const [style, def] of wearers) {
-  if (FLAT.includes(style) || (only.length && !only.includes(style))) continue;
-  const file =
-    OWN[style]?.(def) ?? fighter(style, PREMIUM_SKINS[style], { ...def.look, head: def.effects.head }, def.bones);
+const wanted = (name) => !only.length || only.includes(name);
+function bake(style, file) {
   const packed = gzipSync(file, { level: 9 });
   writeFileSync(`${root}/assets/models/${style}.bin`, packed);
   const h = JSON.parse(file.subarray(4, 4 + file.readUInt32LE(0)).toString());
@@ -46,4 +45,11 @@ for (const [style, def] of wearers) {
     `${(h.solid + h.trim + h.flame) / 3} triangles`,
   );
 }
+for (const [style, def] of wearers)
+  if (!FLAT.includes(style) && wanted(style))
+    bake(
+      style,
+      OWN[style]?.(def) ?? fighter(style, PREMIUM_SKINS[style], { ...def.look, head: def.effects.head }, def.bones),
+    );
+if (wanted('props')) bake('props', props());
 await vite.close();

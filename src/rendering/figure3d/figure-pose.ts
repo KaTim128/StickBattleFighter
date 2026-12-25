@@ -90,6 +90,58 @@ function beside(at: Point, z: number): V {
   return [p[0], p[1], z];
 }
 
+/** Where on the drawing plane a rigid thing lies. Angles as drawn: 0 points forward (+x), y runs DOWN. */
+export interface Lay {
+  readonly x: number;
+  readonly y: number;
+  /** The way its own +x points, radians. */
+  readonly angle: number;
+  /** Size along its length and across it. */
+  readonly long?: number;
+  readonly wide?: number;
+  /** Turned about its own length, so its upper side shows, and about its own upright, so it faces toward the viewer. */
+  readonly roll?: number;
+  readonly yaw?: number;
+  /** How far toward the viewer, metres (see `depthBeside`). */
+  readonly depth?: number;
+}
+
+/** The transform (3 rows of 4) that draws a thing modelled lying along +x exactly along `at` on the drawing plane. */
+export function layFlat(at: Lay, out: Float32Array, slot: number): void {
+  const { long = 1, wide = 1, roll = 0, yaw = 0, depth = 0 } = at;
+  const [ca, sa] = [Math.cos(at.angle), -Math.sin(at.angle)];
+  const [cr, sr] = [Math.cos(roll), Math.sin(roll)];
+  const [cy, sy] = [Math.cos(yaw), Math.sin(yaw)];
+  // Its own axes as seen: rolled, turned to the viewer, then swung round on the drawing plane.
+  const seen = (x: number, y: number, z: number): V => {
+    const [y1, z1] = [y * cr - z * sr, y * sr + z * cr];
+    const [x2, z2] = [x * cy - z1 * sy, x * sy + z1 * cy];
+    return [x2 * ca - y1 * sa, x2 * sa + y1 * ca, z2];
+  };
+  const body = ([x, y, z]: V): V => [
+    CT * x - SP * ST * y + CP * ST * z,
+    CP * y + SP * z,
+    -ST * x - SP * CT * y + CP * CT * z,
+  ];
+  const [ax, ay, az] = [body(seen(long, 0, 0)), body(seen(0, wide, 0)), body(seen(0, 0, wide))];
+  const o = body([at.x, -at.y, depth]);
+  for (let r = 0; r < 3; r++) out.set([ax[r]!, ay[r]!, az[r]!, o[r]!], slot * 12 + r * 4);
+}
+
+/** Shrink the near hand to `k` of its size where it is, so that a modelled hand put over it covers it. */
+export function shrinkHand(hand: Point, k: number, out: Float32Array): void {
+  const to = through(hand, 0.12);
+  const at = FIGURE_BONES.indexOf('haN') * 12;
+  for (let r = 0; r < 3; r++) {
+    const row = at + r * 4;
+    for (let c = 0; c < 3; c++) out[row + c]! *= k;
+    out[row + 3] = to[r]! + (out[row + 3]! - to[r]!) * k;
+  }
+}
+
+/** How near the viewer a thing worn `z` metres to the near side of the body is, at this drawn point. */
+export const depthBeside = (at: Point, z: number): number => toDrawing(through(at, z)).depth;
+
 const mix = (a: V, b: V, t: number): V => [
   a[0] + (b[0] - a[0]) * t,
   a[1] + (b[1] - a[1]) * t,

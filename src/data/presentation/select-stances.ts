@@ -197,8 +197,8 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     lean: 1,
     head: 6,
     // The near hand held out palm-up with its light, the far arm low and away so the cloak hangs open.
-    front: { x: 0.46, y: -0.06 },
-    back: { x: -0.2, y: -0.42 },
+    front: { x: 0.66, y: 0.24 },
+    back: { x: -0.3, y: 0.74 },
     turn: 0.55,
     scale: 1,
     breath: { lean: 0.8, pelvis: 0.008, hands: 0.035 },

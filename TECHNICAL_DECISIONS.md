@@ -3072,3 +3072,32 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 
 **Trade-offs:** the filter adds one full-screen pass. Pieces drawn with their own code (plants, screens, some held weapons, ability effects) get the palette, paper and shadows but not brushed strokes of their own.
 
+## TD-414: the Sorcerer's six spells each get a look of their own (25/12/2026) — ACCEPTED
+
+**Context:** the owner asked for hand glow on the selection screen and a unique cast, shot, trail and impact for every Sorcerer ability, with no change to damage, cooldowns, speeds, ranges, hitboxes or targeting.
+
+**Decision:**
+- A magic look can name a `spell` (`MagicLook.spell`: bolt, triad, cataclysm, barrage, rift, celestial). `src/vfx/spell-vfx.ts` draws that spell's gathering, shots, beam, bursts and floor marks; nothing in it asks which fighter is casting.
+- Casting poses are keyframe tracks (`src/animation/spell-poses.ts`), on the same small track helper as the Riftwalker's (`pose-track.ts`). A volley's shots stay round the hands until their turn, and each release flicks the hand it leaves.
+- Shots leave from the hand as drawn and settle to their true height within the first steps; where they hit is untouched.
+- Air distortion: spells report up to three round lenses and the page filter bends the picture there. Off at Low lighting with the filter itself.
+- The selection stance holds one hand out and one low, both alight, clear of the hood.
+
+**Alternatives:** recolouring the shared projectile looks (what the owner ruled out); one particle recipe per spell in data only (cannot draw swirls, glyphs or fragments).
+
+**Trade-offs:** one more drawing module. Bursts are capped at 28 and marks fade, so a 4v4 of eight Sorcerers costs the same script time per frame as before (about 15 ms on the test machine, old and new). Presentation only: protocol stays 131.
+
+## TD-415: Held items as solid models, and portraits lit as pictures (25/12/2026)
+
+**Context:** the owner asked for the held items after the 3D fighters, with the original combat animation kept, and said that the portraits do not look nice and that Dr. Pulse should show his index and middle fingers as sharp as needles.
+
+**Decision:**
+- All held items are baked into one file, `assets/models/props.bin` (0.47 MB), from `scripts/models/props.mjs`, and drawn by the fighters' own mesh class and shader (`PropMesh`). An item can have several moving pieces, each one bone slot.
+- `layFlat` (`figure-pose.ts`) places a model so that its long axis lands exactly on the line of the flat drawing. `held-items.ts` holds where each piece lies. Grips, swings, blade trails and reach therefore do not change.
+- A fighter's items are in a `PropRack` between the body and the fists. The scabbard is drawn within the body's own depth, so an arm in front covers it.
+- The flat drawings stay as the fallback (Low lighting, custom looks, model not loaded yet).
+- Portraits: framed from the head and both hands, 420 px, WebP; a halo, key light and rim light are added on the 2D canvas from the figure's own shape, without canvas filters, which Safari lacks. Dr. Pulse's hand is drawn larger in his portrait.
+
+**Alternatives:** one file per item (more requests for 28 small models); hanging items on the hand bone (they would no longer follow the drawn lines exactly).
+
+**Trade-offs:** every fight loads the whole item file once. Thrown items in flight, Kenshiro's effects, the skeletons' swords and shields, chains and bow strings are still flat. Presentation only: protocol stays 131.

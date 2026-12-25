@@ -88,11 +88,8 @@ export function drawTomahawk(g: Graphics, cx: number, cy: number, a: number, k: 
   g.circle(...pt(0.1, 0.0), 0.034 * k).fill(RED); // the red binding where the head meets the haft
 }
 
-/**
- * Kahrok's tribal horn, held at (cx, cy): a curved, banded animal horn whose mouthpiece reaches back to his lips and whose wide bell lifts forward.
- * Once it is at his lips (`blow` 0..1, the cast's progress) rings of sound roll out of the bell.
- */
-export function drawHorn(g: Graphics, cx: number, cy: number, blow: number, o: number): void {
+/** Kahrok's tribal horn, held at (cx, cy): a curved, banded animal horn whose mouthpiece reaches back to his lips and whose wide bell lifts forward. */
+export function drawHorn(g: Graphics, cx: number, cy: number, o: number): void {
   const mouth = { x: cx - 0.17, y: cy - 0.08 };
   const belly = { x: cx + 0.18, y: cy + 0.17 };
   const bell = { x: cx + 0.52, y: cy - 0.24 };
@@ -125,7 +122,12 @@ export function drawHorn(g: Graphics, cx: number, cy: number, blow: number, o: n
     g.moveTo(...edge(k, 1.05))
       .lineTo(...edge(k, -1.05))
       .stroke({ width: 0.026, color: colour, cap: 'round' });
+}
+
+/** Rings of sound rolling out of the horn's bell once it is at his lips (`blow` 0..1, the cast's progress). */
+export function drawHornSound(g: Graphics, cx: number, cy: number, blow: number): void {
   if (blow < 0.3 || blow >= 1) return;
+  const bell = { x: cx + 0.52, y: cy - 0.24 };
   for (let i = 0; i < 3; i++) {
     const k = (blow * 4 + i / 3) % 1;
     const r = 0.08 + k * 0.34;

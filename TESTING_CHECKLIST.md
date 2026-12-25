@@ -1436,6 +1436,19 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Magix's rabbit hops on four legs in a real fight (browser, 25/12/2026)
 - [ ] Frame rate on a real phone in 4v4 (owner check)
 
+## Held items in 3D and portraits (TD-415)
+- [x] Every item viewed in the hand (browser contact sheets, 25/12/2026)
+- [x] Items lie on the lines of the flat drawings (`held-items.test.ts`)
+- [x] All portraits viewed large and at card size; Dr. Pulse's two fingers readable (browser, 25/12/2026)
+- [ ] A real phone: weapons in a 4v4, portraits on the select screen (owner check)
+
+## The Sorcerer's spells (TD-414)
+- [x] Each of the six spells viewed alone and in a fight: cast, shot, burst, floor mark (browser: Chain Cage, office, Colosseum, 25/12/2026)
+- [x] Shots, burst and mark numbers stay capped and clear themselves (`spell-vfx.test.ts`)
+- [x] Selection screen: both hands glow, face stays dark (browser, 25/12/2026)
+- [x] Eight Sorcerers in a 4v4: same script time per frame as before (25/12/2026)
+- [ ] Two real players online, and a real phone (owner check)
+
 ## Graphic Black look (TD-413)
 - [x] `?graphicBlack=0` brings back the look from before (browser, 25/12/2026)
 - [x] Every fighter's portrait has its own pose, framed on the head (all portraits viewed, 25/12/2026)

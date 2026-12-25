@@ -20,4 +20,8 @@ The painted light, hatching and brushed outline come from `../graphic-black.ts` 
 4. Raise `STRIP_RENDERER_VERSION` (`strip-cache.ts`) so stored select-screen pictures are drawn again.
 5. Run `tests/unit/rendering/figure3d.test.ts`: it holds every joint of every fighter to the original movements.
 
+## Held items
+
+`scripts/models/props.mjs` holds every item, lying along +x, and bakes them into one file (`node scripts/models/bake.mjs props`). `held-items.ts` says where each piece lies and `prop-rack.ts` hands out the meshes. The flat drawing remains the fallback, so an item needs both.
+
 **Owner:** Rendering.

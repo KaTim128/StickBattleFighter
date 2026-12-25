@@ -12,7 +12,7 @@ import {
 import type { SolvedSkeleton } from '../../animation/skeleton';
 import { INK, INK_GLSL, inked } from '../graphic-black';
 import type { FigureModel } from './figure-model';
-import { FIGURE_BONES, FIGURE_VIEW, poseBones } from './figure-pose';
+import { FIGURE_BONES, FIGURE_VIEW, type Lay, layFlat, poseBones, shrinkHand } from './figure-pose';
 import { poseRabbit } from './rabbit-pose';
 
 const BONES = FIGURE_BONES.length;
@@ -150,6 +150,8 @@ void main() {
 }`;
 
 export interface FigureState {
+  /** The near hand's size when a modelled hand is laid over it. */
+  readonly handSize?: number | undefined;
   /** An animal moves by its own gait, not by a stickman's skeleton: how fast it is going (0..1). */
   readonly gait?: number | undefined;
   /** Winged bodies: how far the wings are open, and how hard they beat (0..1 each). */
@@ -190,7 +192,7 @@ let slice = 0;
 
 /** One 3D body in the scene. It is an ordinary Pixi child: its container's place, size, mirroring, turn, masks and fading all apply. */
 export class FigureMesh extends RenderContainer {
-  private readonly bone = new Float32Array(BONES * 12);
+  protected readonly bone = new Float32Array(BONES * 12);
   private readonly uniforms = new UniformGroup({
     uFigure: { value: new Float32Array(9), type: 'mat3x3<f32>' },
     uBone: { value: this.bone, type: 'vec4<f32>', size: BONES * 3 },
@@ -220,6 +222,9 @@ export class FigureMesh extends RenderContainer {
   private outlineM = 0.012;
   private t = 0;
 
+  /** Something worn, drawn with the body so that limbs in front of it cover it. */
+  worn: PropMesh | null = null;
+
   constructor(private readonly model: FigureModel) {
     super({});
     this.label = 'figure3d';
@@ -245,6 +250,12 @@ export class FigureMesh extends RenderContainer {
         jaw: (look.jaw ?? 0) * 0.6,
         hair: Math.sin(look.t * 2.4) * 0.06 + (look.motion ?? 0) * (0.4 + 0.1 * Math.sin(look.t * 9)),
       });
+    if (look.handSize !== undefined) shrinkHand(s.armFront[2], look.handSize, this.bone);
+    this.light(look);
+  }
+
+  /** This frame's colours, flash, outline and clock. */
+  light(look: FigureState): void {
     const u = this.uniforms.uniforms;
     const blue = look.blue ?? 0;
     const set = (to: Float32Array, rgb: RGB, a?: number): void => {
@@ -270,6 +281,7 @@ export class FigureMesh extends RenderContainer {
       draw(1, 0, solid + trim);
       if (this.fire > 0.01) draw(2, solid + trim, flame);
     });
+    if (this.worn?.visible) this.worn.paintItem(any, this, true);
   }
 
   /** Draw the fists again, over whatever they hold. */
@@ -284,10 +296,12 @@ export class FigureMesh extends RenderContainer {
     });
   }
 
-  private paint(
+  protected paint(
     any: Renderer,
     from: RenderContainer,
     passes: (draw: (pass: number, start: number, size: number) => void) => void,
+    /** Drawn at the same depths as the figure before it, not over it. */
+    among = false,
   ): void {
     const renderer = any as WebGLRenderer;
     const gl = renderer.gl;
@@ -300,7 +314,7 @@ export class FigureMesh extends RenderContainer {
     });
     this.shader ??= new Shader({ glProgram: program, resources: { figureUniforms: this.uniforms } });
     renderer.renderTarget.ensureDepthStencil();
-    if (++slice >= SLICES) {
+    if (!among && ++slice >= SLICES) {
       slice = 0;
       gl.depthMask(true);
       gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -331,6 +345,42 @@ export class FigureMesh extends RenderContainer {
     this.shader?.destroy();
     this.shader = null;
     super.destroy();
+  }
+}
+
+/** One held or worn thing out of the `props` file, laid piece by piece on the line its flat drawing has. */
+export class PropMesh extends FigureMesh {
+  private readonly item: readonly [number, number, number, number];
+
+  constructor(model: FigureModel, id: string) {
+    super(model);
+    this.label = `prop-${id}`;
+    const item = model.items?.[id];
+    if (!item) throw new Error(`no such held item: ${id}`);
+    this.item = item;
+  }
+
+  /** Lay one of its moving pieces (0 is the whole of a one-piece item). */
+  lay(at: Lay, slot = 0): this {
+    layFlat(at, this.bone, slot);
+    return this;
+  }
+
+  override render(any: Renderer): void {
+    this.paintItem(any, this, false);
+  }
+
+  paintItem(any: Renderer, from: RenderContainer, among: boolean): void {
+    const [start, ink, solid, trim] = this.item;
+    this.paint(
+      any,
+      from,
+      (draw) => {
+        draw(0, start, ink + solid);
+        draw(1, start + ink, solid + trim);
+      },
+      among,
+    );
   }
 }
 

@@ -237,15 +237,20 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
     ] as const)
       heart(g, off(far, x, y), r);
   },
-  // Dr. Pulse: needles between his fingers, and the point he is about to press.
+  // Dr. Pulse: the point his two fingers are about to press, and needles ready in the other hand.
   doctor: (_, g, { near, far }) => {
-    for (const a of [-1.75, -1.4, -1.05]) {
-      const at = (d: number): Point => off(near, Math.cos(a) * d, Math.sin(a) * d);
-      painted(g, [at(0.04), at(0.15), at(0.26)], 0.018, 0xcfe8e6, 0xffffff);
-      g.circle(at(0.07).x, at(0.07).y, 0.016).fill(0x17b59a);
+    const p = off(near, 0.44, -0.15);
+    for (const [r, w] of [
+      [0.055, 0.014],
+      [0.105, 0.01],
+    ] as const)
+      g.circle(p.x, p.y, r).stroke({ width: w, color: 0x7ff2da });
+    g.circle(p.x, p.y, 0.022).fill(0xffffff);
+    for (const a of [-2.0, -1.65, -1.3]) {
+      const at = (d: number): Point => off(far, Math.cos(a) * d, Math.sin(a) * d);
+      painted(g, [at(0.03), at(0.14), at(0.25)], 0.016, 0xcfe8e6, 0xffffff);
+      g.circle(at(0.07).x, at(0.07).y, 0.014).fill(0x17b59a);
     }
-    for (const r of [0.05, 0.1]) g.circle(far.x + 0.08, far.y, r).stroke({ width: 0.012, color: 0x7ff2da });
-    g.circle(far.x + 0.08, far.y, 0.02).fill(0xffffff);
   },
   // The Sorcerer: a ring of runes turning round the spell in his hands.
   sorcerer: (behind, g, { near, far }) => {
@@ -273,7 +278,6 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
       [0.44, 0.1, 0.75, 0xc79bff],
     ] as const) {
       const p = off(head, x, y);
-      behind.ellipse(p.x, p.y, 0.15 * k, 0.09 * k).fill({ color: INK.colour, alpha: 0.75 });
       for (const side of [-1, 1])
         behind
           .poly(

@@ -1,0 +1,129 @@
+import type { Point } from '../../animation/skeleton';
+import type { PropMesh } from './figure-mesh';
+import type { PropRack } from './prop-rack';
+
+/**
+ * Where the pieces of each held item lie (their models: `scripts/models/props.mjs`). Every item is laid on the line its flat drawing has, so grips, swings
+ * and reach are the same either way.
+ */
+
+/** Held things are rolled a little toward the viewer, so their upper side shows and they are seen to be solid. */
+export const HELD_ROLL_RAD = 0.36;
+
+export const angleOf = (from: Point, to: Point): number => Math.atan2(to.y - from.y, to.x - from.x);
+const beyond = (p: Point, a: number, m: number): Point => ({ x: p.x + Math.cos(a) * m, y: p.y + Math.sin(a) * m });
+const apart = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y);
+
+/** A one-piece item at a point, along an angle. */
+export const layAt = (mesh: PropMesh, at: Point, angle: number, size = 1, roll = HELD_ROLL_RAD): PropMesh =>
+  mesh.lay({ x: at.x, y: at.y, angle, long: size, wide: size, roll });
+
+const KATANA_BLADE_M = 0.95;
+/** The guard stands this far past the lead hand. */
+const KATANA_GUARD_M = 0.05;
+
+/** The katana out of its scabbard: the hilt runs from `pommel` through the lead hand, the blade `lengthM` on from there along `angle`. */
+export function layKatana(mesh: PropMesh, pommel: Point, front: Point, angle: number, lengthM: number): void {
+  const guard = beyond(front, angle, KATANA_GUARD_M);
+  const roll = HELD_ROLL_RAD;
+  mesh
+    .lay({ ...pommel, angle: angleOf(pommel, guard), long: apart(pommel, guard), roll })
+    .lay({ ...front, angle, long: lengthM / KATANA_BLADE_M, roll }, 1)
+    .lay({ ...guard, angle, roll, yaw: 0.35 }, 2);
+}
+
+/** The katana in its scabbard with `pullM` of blade showing: `mouth` is the scabbard's mouth and `out` the angle of the hilt leaving it. */
+export function laySheathed(mesh: PropMesh, mouth: Point, out: number, pullM: number, hiltM: number): void {
+  const guard = beyond(mouth, out, pullM);
+  const angle = out + Math.PI;
+  const roll = -HELD_ROLL_RAD;
+  mesh
+    .lay({ ...beyond(guard, out, hiltM), angle, long: hiltM, roll })
+    .lay({ ...guard, angle, long: Math.max(0.001, pullM / KATANA_BLADE_M), wide: pullM > 0.002 ? 1 : 0.001, roll }, 1)
+    .lay({ ...guard, angle, roll, yaw: 0.35 }, 2);
+}
+
+/** The great brush, or the spear it grows into (`form` 0..1), held by both hands. Gives the tip. */
+export function layBrush(rack: PropRack, rear: Point, front: Point, t: number, form: number): Point | null {
+  const mesh = rack.take(form > 0.02 ? 'ink-spear' : 'brush');
+  if (!mesh) return null;
+  const angle = angleOf(rear, front);
+  const butt = beyond(rear, angle, -0.5);
+  const socket = beyond(front, angle, 0.62 + 0.85 * form);
+  mesh.lay({ ...butt, angle, long: apart(butt, socket), roll: HELD_ROLL_RAD });
+  if (form > 0.02) {
+    const k = (0.3 + 0.35 * form) / 0.65;
+    mesh.lay({ ...socket, angle, long: k, wide: 0.7 + 0.3 * form, roll: HELD_ROLL_RAD + Math.sin(t * 2) * 0.08 }, 1);
+    return beyond(socket, angle, 0.65 * k);
+  }
+  const sway = angle + Math.sin(t * 5.2) * 0.05;
+  mesh.lay({ ...socket, angle: sway, roll: HELD_ROLL_RAD }, 1);
+  return beyond(socket, sway, 0.62);
+}
+
+/** Necro's staff from its foot along `angle`; the skull on top stays upright, facing the way he does and turned to the viewer. */
+export function layStaff(mesh: PropMesh, foot: Point, angle: number, skull: Point, nod: number): void {
+  mesh.lay({ ...foot, angle, roll: HELD_ROLL_RAD }).lay({ ...skull, angle: nod, yaw: 0.62, roll: 0 }, 1);
+}
+
+/** The crescent of a chained sickle with its base ring at `base`; its own short handle shows only when it is on the chain. */
+export function layKama(mesh: PropMesh, base: Point, angle: number, size: number, handle: boolean): void {
+  layAt(mesh, base, angle, size);
+  const shown = handle ? size : 0.0001;
+  mesh.lay({ ...base, angle, long: shown, wide: shown, roll: HELD_ROLL_RAD }, 1);
+}
+
+/** Mimic's walking stick between the hand's end and its foot. */
+export function layCane(mesh: PropMesh, top: Point, foot: Point): void {
+  const angle = angleOf(foot, top);
+  mesh.lay({ ...foot, angle, long: apart(foot, top), roll: 0.3 }).lay({ ...top, angle, roll: 0.3 }, 1);
+}
+
+/** One of Siege Protocol's arms at charge `k`: the barrel grows and its plates swing out. Gives the muzzle. */
+export function layCannon(mesh: PropMesh, elbow: Point, hand: Point, k: number): Point {
+  const angle = angleOf(elbow, hand);
+  const base = beyond(elbow, angle, 0.04);
+  const tip = beyond(hand, angle, 0.35 + 0.7 * k);
+  const roll = HELD_ROLL_RAD;
+  mesh
+    .lay({ ...base, angle, long: apart(base, tip), roll })
+    .lay({ ...base, angle, roll, yaw: 0.2 }, 1)
+    .lay({ ...tip, angle, roll, yaw: 0.35 }, 2);
+  for (let i = 0; i < 3; i++) {
+    const at = beyond(elbow, angle, 0.25 + i * 0.3);
+    const out = 0.08 + 0.3 * Math.min(1, Math.max(0, k * 1.4 - i * 0.18));
+    for (const side of [-1, 1]) {
+      const swing = angle + side * Math.atan2(out, 0.1);
+      mesh.lay({ ...at, angle: swing, long: Math.hypot(out, 0.1), roll }, 3 + i * 2 + (side > 0 ? 1 : 0));
+    }
+  }
+  return tip;
+}
+
+/** One of the Repulsion Blaster's arms. Gives the emitter. */
+export function layRepulsor(mesh: PropMesh, elbow: Point, hand: Point, k: number): Point {
+  const angle = angleOf(elbow, hand);
+  const base = beyond(elbow, angle, 0.12);
+  const tip = beyond(hand, angle, 0.2 * k);
+  const roll = HELD_ROLL_RAD;
+  mesh
+    .lay({ ...base, angle, long: apart(base, tip), roll })
+    .lay({ ...base, angle, roll, yaw: 0.2 }, 1)
+    .lay({ ...tip, angle, roll, yaw: 0.4 }, 2);
+  return tip;
+}
+
+/** A gun modelled in its own measure `S`, with the point (`along`, `down`) of it in the hand. */
+export function layGun(
+  mesh: PropMesh,
+  grip: Point,
+  angle: number,
+  S: number,
+  along: number,
+  down: number,
+  alpha: number,
+): void {
+  const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
+  mesh.alpha = alpha;
+  layAt(mesh, { x: grip.x - (ux * along - uy * down) * S, y: grip.y - (uy * along + ux * down) * S }, angle, S, 0.3);
+}

@@ -19,6 +19,8 @@ interface ModelHeader {
   readonly wide: boolean;
   /** The bones the body was modelled with. */
   readonly rest: BoneLengths;
+  /** The file of held things (`props`): where each one's triangles start, then how many corners are outline only, solids, and drawn without an outline. */
+  readonly items?: Readonly<Record<string, readonly [number, number, number, number]>>;
 }
 
 export interface FigureModel extends ModelHeader {

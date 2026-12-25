@@ -9,15 +9,30 @@ import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
 import { drawBodyNet } from './body-net';
 import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
 import { drawGnarledStaff } from './elder-parts';
-import { FigureFists, FigureMesh } from './figure3d/figure-mesh';
+import { FigureFists, FigureMesh, type PropMesh } from './figure3d/figure-mesh';
 import { figureModel } from './figure3d/figure-model';
+import { depthBeside } from './figure3d/figure-pose';
+import {
+  angleOf,
+  layAt,
+  layBrush,
+  layCane,
+  layCannon,
+  layGun,
+  layKama,
+  layKatana,
+  layRepulsor,
+  laySheathed,
+  layStaff,
+} from './figure3d/held-items';
+import { PROPS, PropRack } from './figure3d/prop-rack';
 import { drawRabbit } from './figure3d/rabbit-pose';
 import { INK, inked } from './graphic-black';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
-import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
+import { drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword, INK_SWORD_LIFT_RAD } from './ink-props';
 import { drawKama } from './kama-blade';
-import { drawWand } from './magix-parts';
+import { drawWand, drawWandGlint, WAND_LENGTH_M } from './magix-parts';
 import { MagmaModel } from './magma-model';
 import type { Part, Shape } from './person-shapes';
 import { drawPerson } from './person-view';
@@ -27,6 +42,7 @@ import {
   drawBoomerang,
   drawClub,
   drawHorn,
+  drawHornSound,
   drawNet,
   drawSpear,
   drawSyringe,
@@ -117,6 +133,9 @@ const KATANA_DRAW_S = 0.1;
 const KATANA_SHEATHE_S = 0.5;
 /** How far the hand pulls the sword out along the scabbard before swinging it clear, metres. */
 const KATANA_PULL_M = 0.45;
+/** The handle's length outside the scabbard, and how far to the near side of his middle the scabbard is worn, metres. */
+const KATANA_HILT_M = 0.26;
+const SAYA_NEAR_M = 0.14;
 /** How much further Mimic's back is bent than the pose it is given, radians; and how long his stick is when swung, metres. */
 const ELDER_LEAN_RAD = 0.14;
 /** How far his shoulders round over and his hips tuck under them in the 3D figure, radians: a hunch, not a bow. */
@@ -395,6 +414,10 @@ export class StickmanView {
   private readonly under = new Graphics();
   /** Its fists again, drawn over the weapon they hold. */
   private fists: FigureFists | null = null;
+  /** How large Dr. Pulse's striking fingers are drawn: a portrait thrusts them at the viewer. */
+  fingerSize = 1.2;
+  /** What he holds as solid models, over the body and under the fists. */
+  private readonly rack = new PropRack();
   private readonly modelled: boolean;
   /** This frame is drawn in 3D: the flat drawings leave out the hands they used to draw round a weapon. */
   private in3d = false;
@@ -462,6 +485,8 @@ export class StickmanView {
     this.figure.addChildAt(this.under, at);
     this.figure.addChildAt(this.solid, at + 1);
     this.figure.addChildAt(this.fists, this.figure.getChildIndex(this.body) + 1);
+    this.figure.addChildAt(this.rack, this.figure.getChildIndex(this.body) + 1);
+    figureModel(PROPS);
   }
 
   /** The aura: three soft additive ellipses around the torso, breathing slowly. */
@@ -887,13 +912,16 @@ export class StickmanView {
     this.in3d = solid !== null;
     if (this.solid) this.solid.visible = this.in3d;
     this.under.clear();
+    this.rack.begin({ t, facing });
     if (this.fists) {
-      const grips = this.held !== null && this.held !== 'pompoms';
+      const crystals = (this.weapon?.form ?? 0) > 0.05 && this.weapon?.kind !== 'fists';
+      const grips = (this.held !== null && this.held !== 'pompoms' && this.held !== 'needle-fingers') || crystals;
       const holding = (grips || this.castItem !== null) && !this.handEmpty && flame < 0.01;
       this.fists.visible = this.in3d && holding;
       // The staff is in his far hand; everything else is in the near one, or in both.
       this.fists.near = this.held !== 'staff' || this.castItem !== null;
-      this.fists.far = this.held === 'staff' || this.held === 'pistols' || this.held === 'katana';
+      this.fists.far =
+        this.held === 'staff' || this.held === 'pistols' || this.held === 'katana' || this.held === 'brush' || crystals;
     }
     if (solid) {
       solid.alpha = 1 - flame;
@@ -908,6 +936,7 @@ export class StickmanView {
         jaw: Math.max(this.shout?.k ?? 0, this.premium?.jawRest ?? 0),
         blue: this.blueFire,
         outlineM: SOLID_OUTLINE_M,
+        handSize: this.held === 'needle-fingers' && !this.castItem ? 0.5 : undefined,
         tint: this.bodyTint(muscled),
         wings: { spread: this.wingSpread, flap: this.wingFlap },
       });
@@ -974,6 +1003,9 @@ export class StickmanView {
     if (this.dark > 0.01) this.drawDark(s);
   }
 
+  /** The solid model of a held item for this frame, or null when it is to be drawn flat. */
+  private readonly solidProp = (item: string): PropMesh | null => (this.in3d ? this.rack.take(item) : null);
+
   /** Everything about this moment that the premium drawing needs. */
   private premiumState(facing: 1 | -1, t: number, flash: number, flashColour: number, w: number): PremiumDrawState {
     return {
@@ -998,6 +1030,7 @@ export class StickmanView {
       crystalArmour: this.crystalArmour,
       fireFists: this.fireFists,
       volt: this.volt,
+      solid: this.in3d ? this.solidProp : undefined,
       shout: this.shout,
       wingFlap: this.wingFlap,
       batForm: this.batForm,
@@ -1668,7 +1701,12 @@ export class StickmanView {
   private drawWornSaya(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const saya = this.saya;
     if (!saya) return;
-    drawSaya(g, saya, KATANA_LENGTH_M, o, this.clockS);
+    const worn = this.in3d && this.solid ? this.rack.take('saya', true) : null;
+    if (worn && this.solid) {
+      this.solid.worn = worn;
+      const angle = Math.atan2(-saya.dir.y, -saya.dir.x);
+      worn.lay({ ...saya.mouth, angle, roll: 0.3, depth: depthBeside(saya.mouth, SAYA_NEAR_M) });
+    } else drawSaya(g, saya, KATANA_LENGTH_M, o, this.clockS);
     if (!this.swordInHand) this.drawHiltInSaya(g, saya, 0);
   }
 
@@ -1700,6 +1738,11 @@ export class StickmanView {
 
   /** The handle standing out of the scabbard, `pullM` metres of blade showing as it is drawn or put away. */
   private drawHiltInSaya(g: Graphics, saya: SayaFrame, pullM: number): void {
+    const solid = this.solidProp('katana');
+    if (solid) {
+      laySheathed(solid, saya.mouth, Math.atan2(saya.dir.y, saya.dir.x), pullM, KATANA_HILT_M);
+      return;
+    }
     const at = (k: number) => ({ x: saya.mouth.x + saya.dir.x * k, y: saya.mouth.y + saya.dir.y * k });
     const stroke = (from: number, to: number, width: number, color: number) => {
       const a = at(from);
@@ -1707,8 +1750,8 @@ export class StickmanView {
       g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width, color, cap: 'round' });
     };
     if (pullM > 0.001) stroke(0, pullM, 0.03, 0xdfe6ee);
-    stroke(pullM, pullM + 0.26, 0.064, 0x0a0204);
-    stroke(pullM, pullM + 0.26, 0.04, 0x3a0c14);
+    stroke(pullM, pullM + KATANA_HILT_M, 0.064, 0x0a0204);
+    stroke(pullM, pullM + KATANA_HILT_M, 0.04, 0x3a0c14);
     for (let k = 0; k < 4; k++) stroke(pullM + 0.05 + k * 0.055, pullM + 0.07 + k * 0.055, 0.04, 0xb8202e);
     const guard = at(pullM);
     g.circle(guard.x, guard.y, 0.048).fill(0x1a0a0c);
@@ -1716,6 +1759,7 @@ export class StickmanView {
   }
 
   private drawFist(g: Graphics, p: Point): void {
+    if (this.in3d) return;
     g.circle(p.x, p.y, 0.04).fill(0x1b1315);
     g.circle(p.x, p.y, 0.04).stroke({ width: 0.01, color: 0x0a0204 });
   }
@@ -1779,6 +1823,18 @@ export class StickmanView {
     const k = drawing?.hands ?? 1;
     const short = { x: front.x - ux * 0.2, y: front.y - uy * 0.2 };
     const pommel = { x: short.x + (rear.x - ux * 0.05 - short.x) * k, y: short.y + (rear.y - uy * 0.05 - short.y) * k };
+    this.bladeTip = { tip: at(len, len * 0.05), inner: at(0.12, 0) };
+    const bow = len * 0.035;
+    const solid = this.solidProp('katana');
+    if (solid) {
+      layKatana(solid, pommel, front, Math.atan2(uy, ux), len);
+      if (this.focus > 0.01)
+        this.fire
+          .moveTo(at(0.08, 0.005).x, at(0.08, 0.005).y)
+          .lineTo(at(len, bow * 1.4).x, at(len, bow * 1.4).y)
+          .stroke({ width: 0.05, color: 0xff3a48, alpha: 0.28 * this.focus, cap: 'round' });
+      return;
+    }
     g.moveTo(pommel.x, pommel.y)
       .lineTo(at(0.03, 0).x, at(0.03, 0).y)
       .stroke({ width: 0.05 + o * 2, color: 0x0a0204, cap: 'round' });
@@ -1793,9 +1849,6 @@ export class StickmanView {
         .lineTo(px + ux * 0.02 + nx * 0.022, py + uy * 0.02 + ny * 0.022)
         .stroke({ width: 0.01, color: 0xb8202e, cap: 'round' });
     }
-    // The blade.
-    this.bladeTip = { tip: at(len, len * 0.05), inner: at(0.12, 0) };
-    const bow = len * 0.035;
     const blade = [
       at(0.06, 0.022),
       at(len * 0.5, 0.02 + bow),
@@ -1821,10 +1874,7 @@ export class StickmanView {
     g.circle(at(0.05, 0).x, at(0.05, 0).y, 0.048).fill(0x1a0a0c);
     g.circle(at(0.05, 0).x, at(0.05, 0).y, 0.048).stroke({ width: 0.012, color: 0xc9a34a });
     // The rear fist on the hilt.
-    if (!this.in3d) {
-      g.circle(rear.x, rear.y, 0.04).fill(0x1b1315);
-      g.circle(rear.x, rear.y, 0.04).stroke({ width: 0.01, color: 0x0a0204 });
-    }
+    this.drawFist(g, rear);
     if (this.focus > 0.01) {
       g.moveTo(at(0.08, 0.005).x, at(0.08, 0.005).y)
         .lineTo(at(len, bow * 1.4).x, at(len, bow * 1.4).y)
@@ -1842,6 +1892,11 @@ export class StickmanView {
     const nx = -uy;
     const ny = ux;
     const at = (k: number, side: number) => ({ x: hand.x + ux * k + nx * side, y: hand.y + uy * k + ny * side });
+    const solid = this.solidProp('knife');
+    if (solid) {
+      layAt(solid, hand, Math.atan2(uy, ux));
+      return;
+    }
     // Grip behind the fist, then the blade beyond it.
     g.moveTo(at(-0.1, 0).x, at(-0.1, 0).y)
       .lineTo(at(0.02, 0).x, at(0.02, 0).y)
@@ -1898,6 +1953,11 @@ export class StickmanView {
     const length = rest * (1 - k) + CANE_SWING_M * k;
     const tip = { x: hand.x + ux * length, y: hand.y + uy * length };
     const top = { x: hand.x - ux * 0.05, y: hand.y - uy * 0.05 };
+    const solid = this.solidProp('cane');
+    if (solid) {
+      layCane(solid, top, tip);
+      return;
+    }
     drawGnarledStaff(g, top, tip, o);
     if (!this.in3d) this.premium?.nearFist(g, this.fire, s);
   }
@@ -2022,6 +2082,18 @@ export class StickmanView {
       x: butt.x + ux * LENGTH * k + nx * side,
       y: butt.y + uy * LENGTH * k + ny * side,
     });
+    const r = 0.155;
+    const head = { x: top.x + ux * r * 0.85, y: top.y + uy * r * 0.85 };
+    const flare = 0.85 + 0.35 * m;
+    const solid = this.solidProp('staff');
+    if (solid) {
+      // The flames stand behind the skull, their front licks and embers over it.
+      this.skullFlames(g, head, r, flare, 1);
+      this.fire.circle(head.x, head.y - r * 0.6, r * 2.2).fill({ color: violet, alpha: (0.07 + 0.15 * m) * pulse });
+      layStaff(solid, butt, Math.atan2(uy, ux), { x: head.x, y: head.y - r * 0.1 }, Math.sin(t * 1.3) * 0.03);
+      this.skullFront(head, r, flare);
+      return;
+    }
     // The shaft: a thick, crooked bone, slimmer at the foot and swelling under the head.
     const bend = [0, 0.014, -0.016, 0.012, -0.01, 0];
     const ks = [0, 0.2, 0.42, 0.63, 0.82, 1];
@@ -2112,9 +2184,6 @@ export class StickmanView {
         )
         .stroke({ width: 0.018, color: 0x2e1546, cap: 'round' });
     }
-    const r = 0.155;
-    const head = { x: top.x + ux * r * 0.85, y: top.y + uy * r * 0.85 };
-    const flare = 0.85 + 0.35 * m;
     // The flames behind the skull: deep purple tongues rising from round it, a brighter core inside each.
     this.skullFlames(g, head, r, flare, 1);
     // Bone claws curling up from the shaft's head to cradle the skull.
@@ -2211,7 +2280,12 @@ export class StickmanView {
         .lineTo(jaw.x + tx * r * 1.2, jaw.y + r * 0.2)
         .stroke({ width: o * 0.5, color: edge });
     }
-    // Small front licks of flame over the skull's crown, and embers rising off it.
+    this.skullFront(head, r, flare);
+  }
+
+  /** Small front licks of flame over the staff skull's crown, and embers rising off it. */
+  private skullFront(head: Point, r: number, flare: number): void {
+    const t = this.clockS;
     this.skullFlames(this.fire, head, r, flare, 0.55);
     for (let i = 0; i < 4; i++) {
       const ph = (t * 0.7 + i / 4) % 1;
@@ -2219,7 +2293,7 @@ export class StickmanView {
       const ey = head.y - r * 1.4 - ph * r * 2.6 * flare;
       this.fire
         .circle(ex, ey, r * (0.1 * (1 - ph) + 0.03))
-        .fill({ color: i % 2 ? pale : violet, alpha: 0.8 * (1 - ph) });
+        .fill({ color: i % 2 ? 0xe2c8ff : 0x9b4dff, alpha: 0.8 * (1 - ph) });
     }
   }
 
@@ -2360,6 +2434,11 @@ export class StickmanView {
    * frame, slide and barrel sit above and ahead of the fist. `at` maps gun-local (along the barrel, down towards the grip) to the world.
    */
   private drawPistol(g: Graphics, hd: Point, ang: number, scale: number, o: number, alpha = 1): void {
+    const solid = this.solidProp('pistol');
+    if (solid) {
+      layGun(solid, hd, ang, scale, -0.025, 0.105, alpha);
+      return;
+    }
     const ux2 = Math.cos(ang);
     const uy2 = Math.sin(ang);
     const nx = -uy2;
@@ -2398,7 +2477,6 @@ export class StickmanView {
     poly([at(0.33, -0.12), at(0.36, -0.12), at(0.36, -0.1), at(0.33, -0.1)], 0x0a0a0e);
     poly([at(-0.1, -0.13), at(-0.07, -0.13), at(-0.07, -0.1), at(-0.1, -0.1)], 0x0a0a0e);
     line(at(-0.1, -0.08), at(-0.14, -0.12), 0.014, 0x5a5f6c);
-    if (this.in3d) return;
     // The hand: three fingers wrapped round the grip and the thumb along the frame.
     // One solid fist over the grip (no dark gaps or outlines across the back of the hand), soft lighter knuckle creases and the thumb.
     const fist = [at(-0.115, 0.03), at(0.045, 0.02), at(0.055, 0.1), at(0.03, 0.19), at(-0.1, 0.195), at(-0.125, 0.11)];
@@ -2467,6 +2545,11 @@ export class StickmanView {
     const gripAng = ang * held + stowAng * (1 - held);
     const grip = { x: stow.x + (hf.x - stow.x) * held, y: stow.y + (hf.y - stow.y) * held };
     const S = 0.62;
+    const solid = this.solidProp('shotgun');
+    if (solid) {
+      layGun(solid, grip, gripAng, S, 0.55, 0.1, alpha);
+      return;
+    }
     const ux = Math.cos(gripAng);
     const uy = Math.sin(gripAng);
     const nx = -uy;
@@ -2536,6 +2619,11 @@ export class StickmanView {
     const gripAng = ang * held + stowAng * (1 - held);
     const grip = { x: stow.x + (hb.x - stow.x) * held, y: stow.y + (hb.y - stow.y) * held };
     const S = 0.6;
+    const solid = this.solidProp('machine-gun');
+    if (solid) {
+      layGun(solid, grip, gripAng, S, 0.2, 0.12, alpha);
+      return;
+    }
     const ux = Math.cos(gripAng);
     const uy = Math.sin(gripAng);
     const nx = -uy;
@@ -2601,13 +2689,17 @@ export class StickmanView {
     // The handle: dark wood with a steel cap and the ring the chain hangs from.
     const h0 = { x: hand.x - ux * 0.09, y: hand.y - uy * 0.09 };
     const h1 = { x: hand.x + ux * 0.2, y: hand.y + uy * 0.2 };
-    g.moveTo(h0.x, h0.y)
-      .lineTo(h1.x, h1.y)
-      .stroke({ width: 0.056 + o * 0.5, color: OUT, cap: 'round' });
-    g.moveTo(h0.x, h0.y).lineTo(h1.x, h1.y).stroke({ width: 0.04, color: 0x4a3420, cap: 'round' });
-    g.moveTo(h0.x + ux * 0.04, h0.y + uy * 0.04)
-      .lineTo(h1.x - ux * 0.04, h1.y - uy * 0.04)
-      .stroke({ width: 0.012, color: 0x7a5a38, cap: 'round' });
+    const solid = this.solidProp('sickle-handle');
+    if (solid) layAt(solid, hand, Math.atan2(uy, ux));
+    else {
+      g.moveTo(h0.x, h0.y)
+        .lineTo(h1.x, h1.y)
+        .stroke({ width: 0.056 + o * 0.5, color: OUT, cap: 'round' });
+      g.moveTo(h0.x, h0.y).lineTo(h1.x, h1.y).stroke({ width: 0.04, color: 0x4a3420, cap: 'round' });
+      g.moveTo(h0.x + ux * 0.04, h0.y + uy * 0.04)
+        .lineTo(h1.x - ux * 0.04, h1.y - uy * 0.04)
+        .stroke({ width: 0.012, color: 0x7a5a38, cap: 'round' });
+    }
     // A small, neat steel ring on the end of the handle; the chain's first link hangs from it.
     if (!this.chainShown) {
       // In battle the chain stays concealed and retracted: just the handle, and the medium crescent blade on its end, in his hand. While
@@ -2618,15 +2710,8 @@ export class StickmanView {
         g.circle(c.x, c.y, 0.016).stroke({ width: 0.016, color: OUT }).stroke({ width: 0.008, color: 0xc8ccd8 });
         return;
       }
-      const tipPt = drawKama(
-        g,
-        { x: h1.x - ux * 0.17 * 1.15, y: h1.y - uy * 0.17 * 1.15 },
-        { x: ux, y: uy },
-        1,
-        1.15,
-        0.01 + o * 0.25,
-        false,
-      );
+      const base = { x: h1.x - ux * 0.17 * 1.15, y: h1.y - uy * 0.17 * 1.15 };
+      const tipPt = this.kama(g, base, { x: ux, y: uy }, 1.15, 0.01 + o * 0.25, false);
       this.bladeTip = { tip: tipPt, inner: h1 };
       return;
     }
@@ -2710,8 +2795,16 @@ export class StickmanView {
       by = 0;
     }
     // The kama on the chain's end: the ring at the base of its dark handle, the crescent rising off it.
-    const tipPt = drawKama(g, end, { x: bx, y: by }, 1, 0.8, 0.01 + o * 0.25);
+    const tipPt = this.kama(g, end, { x: bx, y: by }, 0.8, 0.01 + o * 0.25, true);
     this.bladeTip = { tip: tipPt, inner: end };
+  }
+
+  /** The crescent blade, with its own short `handle` when it hangs on the chain. Gives the tip. */
+  private kama(g: Graphics, base: Point, dir: Point, size: number, line: number, handle: boolean): Point {
+    const solid = this.solidProp('kama');
+    if (!solid) return drawKama(g, base, dir, 1, size, line, handle);
+    layKama(solid, base, Math.atan2(dir.y, dir.x), size, handle);
+    return { x: base.x + (dir.x * 0.494 - dir.y * 0.21) * size, y: base.y + (dir.y * 0.494 + dir.x * 0.21) * size };
   }
 
   /**
@@ -2794,6 +2887,15 @@ export class StickmanView {
     const l = Math.hypot(dx, dy) || 1;
     const ux = dx / l;
     const uy = dy / l;
+    const solid = this.solidProp('needle-fingers');
+    if (solid) {
+      layAt(solid, hand, Math.atan2(uy, ux), (this.look.limbWidthM / 0.1) * this.fingerSize);
+      const tip = this.look.limbWidthM * 2.8 * this.fingerSize;
+      this.fire
+        .circle(hand.x + ux * tip, hand.y + uy * tip, 0.007)
+        .fill({ color: 0x7fe0c8, alpha: 0.4 + 0.15 * Math.sin(this.clockS * 3.2) });
+      return;
+    }
     const nx = -uy;
     const ny = ux;
     const skin = 0xf1e7da;
@@ -2851,6 +2953,20 @@ export class StickmanView {
   private drawPompoms(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const shake = 0.012 + 0.03 * Math.min(1, this.motion);
     const pom = (c: Point, phase: number, hue: number): void => {
+      const solid = this.solidProp('pompom');
+      if (solid) {
+        const shiver = (rate: number) => Math.sin(this.clockS * rate + phase * 5) * shake;
+        solid.lay({
+          x: c.x,
+          y: c.y - 0.04,
+          angle: phase + shiver(21) * 4,
+          roll: shiver(17) * 4,
+          yaw: phase,
+          long: 1 + shiver(26),
+          wide: 1 - shiver(26),
+        });
+        return;
+      }
       const n = 16;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + phase;
@@ -2878,6 +2994,11 @@ export class StickmanView {
 
   /** The bat of Heartbreaker: a wooden bat gripped in the front hand, the barrel out along the forearm's line, with a pink grip tape. */
   private drawBat(g: Graphics, hand: Point, ux: number, uy: number, o: number): void {
+    const solid = this.solidProp('bat');
+    if (solid) {
+      layAt(solid, hand, Math.atan2(uy, ux));
+      return;
+    }
     const tip = { x: hand.x + ux * 0.95, y: hand.y + uy * 0.95 };
     const grip = { x: hand.x - ux * 0.08, y: hand.y - uy * 0.08 };
     g.moveTo(grip.x, grip.y)
@@ -2918,6 +3039,13 @@ export class StickmanView {
     const k = Math.min(1, Math.max(0, this.castCharge));
     for (const arm of [s.armBack, s.armFront]) {
       const [, elbow, hand] = arm;
+      const solid = this.solidProp('siege-cannon');
+      if (solid) {
+        const muzzle = layCannon(solid, elbow, hand, k);
+        this.fire.circle(muzzle.x, muzzle.y, 0.05 + 0.13 * k).fill({ color: 0xff7a1a, alpha: 0.4 + 0.5 * k });
+        this.fire.circle(muzzle.x, muzzle.y, 0.03 + 0.07 * k).fill({ color: 0xfff1d6, alpha: 0.5 + 0.5 * k });
+        continue;
+      }
       const dx = hand.x - elbow.x;
       const dy = hand.y - elbow.y;
       const l = Math.hypot(dx, dy) || 1;
@@ -2966,6 +3094,12 @@ export class StickmanView {
     const k = Math.min(1, Math.max(0, this.castCharge));
     for (const arm of [s.armBack, s.armFront]) {
       const [, elbow, hand] = arm;
+      const solid = this.solidProp('repulsor');
+      if (solid) {
+        const palm = layRepulsor(solid, elbow, hand, k);
+        this.fire.circle(palm.x, palm.y, 0.06 + 0.07 * k).fill({ color: 0xbff0ff, alpha: 0.3 + 0.4 * k });
+        continue;
+      }
       const dx = hand.x - elbow.x;
       const dy = hand.y - elbow.y;
       const l = Math.hypot(dx, dy) || 1;
@@ -3006,7 +3140,14 @@ export class StickmanView {
       return;
     }
     if (this.castItem === 'horn') {
-      drawHorn(g, s.armFront[2].x, s.armFront[2].y, this.castCharge, o);
+      const solid = this.solidProp('horn');
+      if (solid) {
+        layAt(solid, hand, 0);
+        drawHornSound(this.fire, hand.x, hand.y, this.castCharge);
+        return;
+      }
+      drawHorn(g, hand.x, hand.y, o);
+      drawHornSound(g, hand.x, hand.y, this.castCharge);
       if (!this.in3d) this.premium?.nearFist(g, this.fire, s);
       return;
     }
@@ -3015,7 +3156,11 @@ export class StickmanView {
       return;
     }
     if (this.castItem === 'boomerang') {
-      const [, elbow, hand] = s.armFront;
+      const solid = this.solidProp('boomerang');
+      if (solid) {
+        layAt(solid, hand, angleOf(elbow, hand));
+        return;
+      }
       drawBoomerang(g, hand.x, hand.y, Math.atan2(hand.y - elbow.y, hand.x - elbow.x), 1, o);
       return;
     }
@@ -3083,6 +3228,12 @@ export class StickmanView {
     }
     if (this.held === 'brush') {
       // Inkmaster's brush: held in both hands at the middle of the handle, a hand's width apart.
+      const tip = this.in3d ? layBrush(this.rack, s.armBack[2], hand, this.clockS, this.spearForm) : null;
+      if (tip) {
+        this.bladeTip = { tip, inner: hand };
+        drawInkDrips(g, tip, this.clockS);
+        return;
+      }
       this.bladeTip =
         this.spearForm > 0.02
           ? drawInkSpear(g, s.armBack[2], hand, o, this.clockS, this.spearForm)
@@ -3090,13 +3241,26 @@ export class StickmanView {
       return;
     }
     if (this.held === 'wand') {
-      {
-        const tip = drawWand(g, hand, ux, uy, o, this.clockS);
-        this.bladeTip = { tip, inner: hand };
-      }
+      const solid = this.solidProp('wand');
+      const tip = solid
+        ? { x: hand.x + ux * WAND_LENGTH_M, y: hand.y + uy * WAND_LENGTH_M }
+        : drawWand(g, hand, ux, uy, o);
+      if (solid) layAt(solid, hand, Math.atan2(uy, ux));
+      drawWandGlint(solid ? this.fire : g, tip, this.clockS);
+      this.bladeTip = { tip, inner: hand };
       return;
     }
     if (this.held === 'ink-sword') {
+      const solid = this.solidProp('ink-sword');
+      if (solid) {
+        const angle = angleOf(elbow, hand) - INK_SWORD_LIFT_RAD;
+        layAt(solid, hand, angle);
+        this.bladeTip = {
+          tip: { x: hand.x + Math.cos(angle) * 0.85, y: hand.y + Math.sin(angle) * 0.85 },
+          inner: hand,
+        };
+        return;
+      }
       this.bladeTip = drawInkSword(g, elbow, hand, o);
       return;
     }
@@ -3106,11 +3270,18 @@ export class StickmanView {
       const [, , back] = s.armBack;
       const a = Math.max(-0.35, Math.min(0.35, Math.atan2(hand.y - back.y, Math.abs(hand.x - back.x) + 1e-3)));
       const k = 1.4;
+      const solid = this.solidProp('spear');
+      if (solid) {
+        layAt(solid, { x: hand.x + Math.cos(a) * 0.3 * k, y: hand.y + Math.sin(a) * 0.3 * k }, a, k);
+        return;
+      }
       drawSpear(g, hand.x + Math.cos(a) * 0.3 * k, hand.y + Math.sin(a) * 0.3 * k, a, k, o);
       return;
     }
     if (this.held === 'ink-bow') {
-      drawInkBow(g, hand, this.last?.facing ?? 1, o, this.bowDraw);
+      const solid = this.solidProp('ink-bow');
+      solid?.lay({ ...hand, angle: 0, long: 1 - this.bowDraw * 0.25, yaw: 0.25 });
+      drawInkBow(g, hand, this.last?.facing ?? 1, o, this.bowDraw, solid !== null);
       return;
     }
     // Grave blade: one clean tapered blade of dark violet obsidian with a pale cutting edge (it
@@ -3293,6 +3464,11 @@ export class StickmanView {
   private drawTomahawkHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const [, elbow, hand] = s.armFront;
     const at = heldTomahawk(elbow, hand, this.look.limbWidthM * 0.35);
+    const solid = this.solidProp('tomahawk');
+    if (solid) {
+      layAt(solid, at, at.angle);
+      return;
+    }
     drawTomahawk(g, at.x, at.y, at.angle, 1, o);
     if (!this.in3d) this.premium?.nearFist(g, this.fire, s);
   }
@@ -3302,7 +3478,13 @@ export class StickmanView {
     const [shoulder, , hand] = s.armFront;
     // Held level and pointing at the target all through the throw; only the wind-up, with the hand drawn well back, lifts the point a little.
     const tilt = -0.24 * Math.max(0, Math.min(1, (shoulder.x - hand.x - 0.18) / 0.18));
-    drawSpear(g, hand.x + Math.cos(tilt) * 0.22, hand.y + Math.sin(tilt) * 0.22, tilt, 1, o);
+    const at = { x: hand.x + Math.cos(tilt) * 0.22, y: hand.y + Math.sin(tilt) * 0.22 };
+    const solid = this.solidProp('spear');
+    if (solid) {
+      layAt(solid, at, tilt);
+      return;
+    }
+    drawSpear(g, at.x, at.y, tilt, 1, o);
     if (!this.in3d) this.premium?.nearFist(g, this.fire, s);
   }
 
@@ -3312,19 +3494,26 @@ export class StickmanView {
     const l = Math.hypot(hand.x - elbow.x, hand.y - elbow.y) || 1;
     const ux = (hand.x - elbow.x) / l;
     const uy = (hand.y - elbow.y) / l;
-    drawSyringe(g, hand.x + ux * 0.08, hand.y + uy * 0.08, Math.atan2(uy, ux), 1, o, 0.35);
+    const at = { x: hand.x + ux * 0.08, y: hand.y + uy * 0.08 };
+    const solid = this.solidProp('syringe');
+    if (solid) layAt(solid, at, Math.atan2(uy, ux));
+    else drawSyringe(g, at.x, at.y, Math.atan2(uy, ux), 1, o, 0.35);
   }
 
   /** The weighted net gathered in his hand before the throw: a bundle of rope mesh with stone weights hanging from it. */
   private drawNetHeld(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const [, , hand] = s.armFront;
-    drawNet(g, hand.x, hand.y - 0.03, 0.13, 0.2, 0, o);
+    const solid = this.solidProp('net');
+    if (solid) layAt(solid, { x: hand.x, y: hand.y - 0.03 }, Math.sin(this.clockS * 3) * 0.08, 1.2, 0);
+    else drawNet(g, hand.x, hand.y - 0.03, 0.13, 0.2, 0, o);
   }
 
   /** Kahrok's club, gripped in the near hand along the forearm. */
   private drawClub(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const [, elbow, hand] = s.armFront;
-    drawClub(g, hand.x, hand.y, Math.atan2(hand.y - elbow.y, hand.x - elbow.x), weaponLine(o));
+    const solid = this.solidProp('club');
+    if (solid) layAt(solid, hand, angleOf(elbow, hand));
+    else drawClub(g, hand.x, hand.y, angleOf(elbow, hand), weaponLine(o));
   }
 
   /** A rope net wrapped round both legs: criss-crossing cords with a knot at each crossing. */

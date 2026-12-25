@@ -6324,6 +6324,8 @@ export class FightArenaScene implements ArenaScene {
     area.width = w;
     area.height = h;
     this.page.follow(world.position, world.scale.x);
+    const bends = this.vfx?.airBends ?? [];
+    this.page.bend(bends.map((b) => ({ at: iso(b.x, b.y, b.z), radiusM: b.radiusM, strength: b.strength })));
   }
 
   /**
@@ -6707,18 +6709,29 @@ export class FightArenaScene implements ArenaScene {
           this.queueSound('ability-charge', 0.6);
         }
       } else if (this.chargeHeard.has(f.name)) this.chargeHeard.delete(f.name);
-      if (cast?.phase === 'windup' && cast.def.look?.charge && f.view && !c.isKo) {
+      // A volley stays in the hands until its last shot has left them (the shots go at fixed gaps from the release).
+      const volley =
+        cast?.def.look?.spell && cast.def.delivery.type === 'projectile' ? cast.def.delivery.burst : undefined;
+      const left =
+        volley && cast?.phase === 'recovery'
+          ? volley.count - 1 - Math.floor((f.caster!.phaseProgress * cast.def.recoveryS) / volley.gapS)
+          : volley?.count;
+      const held = cast?.phase === 'windup' || (volley !== undefined && left! > 0);
+      if (held && cast?.def.look?.charge && f.view && !c.isKo) {
         const tip = f.view.limbTips().fists[0];
         const hand = tip ? besideOnScreen(f.x, f.y, tip.x, tip.z) : { x: f.x, y: f.y, z: 1 };
-        const hands = cast.def.look.charge.crackle
-          ? f.view.limbTips().fists.map((t) => besideOnScreen(f.x, f.y, t.x, t.z + f.abilityLift))
-          : undefined;
+        const hands =
+          cast.def.look.charge.crackle || cast.def.look.spell
+            ? f.view.limbTips().fists.map((t) => besideOnScreen(f.x, f.y, t.x, t.z + f.abilityLift))
+            : undefined;
         charges.push({
           x: f.x,
           y: f.y,
           hand,
           ...(hands ? { hands } : {}),
-          progress: f.caster!.phaseProgress,
+          dir: f.aim,
+          ...(volley ? { all: volley.count, left } : {}),
+          progress: cast.phase === 'windup' ? f.caster!.phaseProgress : 1,
           look: cast.def.look,
           body: cast.def.delivery.type !== 'projectile',
         });

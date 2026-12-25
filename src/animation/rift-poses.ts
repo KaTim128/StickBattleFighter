@@ -1,4 +1,5 @@
-import type { Limb, Pose } from './skeleton';
+import { deg, ease, limb, mix, sampleTrack, type Track } from './pose-track';
+import type { Pose } from './skeleton';
 
 /**
  * Riftwalker's own animations (TD-383). Every ability is its own short sequence of key poses, none shared with another fighter or with each
@@ -6,40 +7,6 @@ import type { Limb, Pose } from './skeleton';
  * Dimensional Return, the backpedal and lunge of Reverse Dimension, the hopping side thrust of Dimensional Kick and the drawn pane of Dimensional
  * Reflect.
  */
-const deg = (d: number): number => (d * Math.PI) / 180;
-const limb = (root: number, bend: number): Limb => ({ root: deg(root), bend: deg(bend) });
-const ease = (x: number): number => {
-  const c = Math.min(1, Math.max(0, x));
-  return c * c * (3 - 2 * c);
-};
-
-function mix(a: Pose, b: Pose, k: number): Pose {
-  const n = (x: number, y: number): number => x + (y - x) * k;
-  const l = (x: Limb, y: Limb): Limb => ({ root: n(x.root, y.root), bend: n(x.bend, y.bend) });
-  return {
-    ...a,
-    lean: n(a.lean, b.lean),
-    head: n(a.head, b.head),
-    armFront: l(a.armFront, b.armFront),
-    armBack: l(a.armBack, b.armBack),
-    legFront: l(a.legFront, b.legFront),
-    legBack: l(a.legBack, b.legBack),
-  };
-}
-
-/** Key poses at points 0..1 through a phase; null is the fighter's own stance. */
-type Track = readonly (readonly [number, Partial<Pose> | null])[];
-
-function sample(base: Pose, track: Track, k: number): Pose {
-  const full = (p: Partial<Pose> | null): Pose => (p ? { ...base, ...p } : base);
-  let [fromK, from] = track[0]!;
-  for (const [toK, to] of track) {
-    if (k <= toK) return toK === fromK ? full(to) : mix(full(from), full(to), ease((k - fromK) / (toK - fromK)));
-    [fromK, from] = [toK, to];
-  }
-  return full(from);
-}
-
 const DEEP: Partial<Pose> = { legFront: limb(60, -105), legBack: limb(-30, -80) };
 const WIDE: Partial<Pose> = { legFront: limb(38, -34), legBack: limb(-38, -18) };
 const KNEEL: Partial<Pose> = { legFront: limb(80, -100), legBack: limb(-8, -120) };
@@ -177,7 +144,7 @@ export function riftCastPose(
   progress: number,
 ): Pose | null {
   const c = CASTS[abilityId];
-  return c ? sample(base, phase === 'windup' ? c.windup : c.release, progress) : null;
+  return c ? sampleTrack(base, phase === 'windup' ? c.windup : c.release, progress) : null;
 }
 
 /** Stepping backwards into the doorway: short careful back steps, guard up, eyes on the fight. `timeS` = seconds walking. */

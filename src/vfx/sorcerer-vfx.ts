@@ -1,5 +1,5 @@
 /**
- * The Sorcerer's set pieces (owner, 24/12/2026): the turning ring of symbols round his orbs, the circle of light Arcane Rift fires through, and the sphere
+ * The Sorcerer's set pieces (owner, 24/12/2026): the circle of light Arcane Rift fires through, and the sphere
  * Celestial Annihilation gathers above him. Presentation only: none of it decides a hit.
  */
 import type { Graphics } from 'pixi.js';
@@ -35,7 +35,7 @@ const RIFT_HEIGHT_M = 0.95;
 const FORM_UNTIL = 0.55;
 
 /** A small angular symbol, different for each `n`, centred on (x, y). */
-function glyph(g: Graphics, x: number, y: number, s: number, n: number, colour: number, alpha: number): void {
+export function glyph(g: Graphics, x: number, y: number, s: number, n: number, colour: number, alpha: number): void {
   const k = n % 3;
   if (k === 0) g.poly([x, y - s, x + s * 0.8, y + s * 0.6, x - s * 0.8, y + s * 0.6]);
   else if (k === 1) g.poly([x, y - s, x + s * 0.7, y, x, y + s, x - s * 0.7, y]);
@@ -45,15 +45,6 @@ function glyph(g: Graphics, x: number, y: number, s: number, n: number, colour: 
       .moveTo(x + s, y - s)
       .lineTo(x - s * 0.2, y + s * 0.2);
   g.stroke({ width: s * 0.35, color: colour, alpha });
-}
-
-/** A tilted ring of symbols turning round a ball of radius `r` at screen point (x, y). */
-export function drawRuneRing(g: Graphics, x: number, y: number, r: number, t: number, pal: Palette): void {
-  g.ellipse(x, y, r * 1.9, r * 0.8).stroke({ width: 0.018, color: pal.bright, alpha: 0.55 });
-  for (let i = 0; i < 6; i++) {
-    const a = t * 5 + (i / 6) * Math.PI * 2;
-    glyph(g, x + Math.cos(a) * r * 1.9, y + Math.sin(a) * r * 0.8, r * 0.22, i, pal.core, 0.85);
-  }
 }
 
 /** The rift: an upright circle facing down the beam, with a gilt outer ring, turning symbols and a swirl inside. */
@@ -96,6 +87,38 @@ export function drawRiftCircle(g: Graphics, P: Project, c: RiftCircle, t: number
   }
 }
 
+/** The body of the sphere: flares torn off a dark-edged rim, bands of light turning at their own speeds, and a heart that takes it over as it is crushed. */
+function sunBall(g: Graphics, c: { x: number; y: number }, r: number, t: number, crushed: number, pal: Palette): void {
+  g.circle(c.x, c.y, r * 1.5).fill({ color: pal.hot, alpha: 0.13 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + t * 0.7;
+    const long = 1.2 + 0.18 * Math.sin(t * 5 + i * 2.3);
+    const p = (k: number, d: number): number[] => [c.x + Math.cos(a + k) * r * d, c.y + Math.sin(a + k) * r * d];
+    g.poly([...p(-0.2, 0.95), ...p(0.12, 1.07), ...p(0.34, long), ...p(0.2, 0.95)]).fill({
+      color: pal.hot,
+      alpha: 0.85,
+    });
+  }
+  g.circle(c.x, c.y, r).fill(pal.hot).stroke({ width: 0.03, color: pal.deep });
+  // Bands across the ball, each a lens-shaped streak that slides round it.
+  for (let i = 0; i < 7; i++) {
+    const turn = 0.45 + (i % 2) * 0.12;
+    const [ct, st] = [Math.cos(turn), Math.sin(turn)];
+    const v = -0.78 + i * 0.26;
+    const half = Math.sqrt(1 - v * v) * 0.96;
+    const slide = Math.sin(t * (1.1 + i * 0.23) + i * 1.9) * half * 0.35;
+    const p = (x: number, y: number): number[] => [c.x + (x * ct - y * st) * r, c.y + (x * st + y * ct) * r];
+    const [a, b] = [Math.max(-half, slide - half * 0.75), Math.min(half, slide + half * 0.75)];
+    g.poly([...p(a, v), ...p((a + b) / 2, v - 0.1), ...p(b, v), ...p((a + b) / 2, v + 0.07)]).fill({
+      color: i % 3 === 1 ? pal.core : pal.bright,
+      alpha: 0.9,
+    });
+  }
+  const heart = 0.34 + 0.42 * crushed + 0.03 * Math.sin(t * 9);
+  g.circle(c.x, c.y, r * heart * 1.25).fill({ color: pal.bright, alpha: 0.8 });
+  g.circle(c.x, c.y, r * heart).fill(pal.core);
+}
+
 /**
  * The annihilation sphere: it swells high above him inside two turning rings of symbols while motes spiral in, then is drawn down between his hands,
  * shrinking and whitening as it is crushed. A circle of symbols on the floor under him warns of it from the first moment.
@@ -115,24 +138,14 @@ export function drawSkyOrb(floor: Graphics, g: Graphics, P: Project, s: SkyOrb, 
     [1.5, 0.05],
     [1.05, 0.03],
   ] as const) {
-    const pts: number[] = [];
-    for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * Math.PI * 2;
-      const q = P(s.x + Math.cos(a) * k, s.y + Math.sin(a) * k, 0);
-      pts.push(q.x, q.y);
-    }
-    floor.poly(pts).stroke({ width: w, color: pal.bright, alpha: 0.3 + 0.5 * form });
+    floor.circle(s.x, s.y, k).stroke({ width: w, color: pal.bright, alpha: 0.3 + 0.5 * form });
   }
   for (let i = 0; i < 9; i++) {
     const a = spin + (i / 9) * Math.PI * 2;
-    const q = P(s.x + Math.cos(a) * 1.28, s.y + Math.sin(a) * 1.28, 0);
-    glyph(floor, q.x, q.y, 0.08, i, pal.core, 0.4 + 0.5 * form);
+    glyph(floor, s.x + Math.cos(a) * 1.28, s.y + Math.sin(a) * 1.28, 0.08, i, pal.core, 0.4 + 0.5 * form);
   }
 
-  g.circle(c.x, c.y, radius * 2.2).fill({ color: pal.deep, alpha: 0.2 });
-  g.circle(c.x, c.y, radius * 1.45).fill({ color: pal.hot, alpha: 0.4 });
-  g.circle(c.x, c.y, radius).fill({ color: pal.bright, alpha: 0.92 });
-  g.circle(c.x, c.y, radius * (0.55 + 0.25 * ease)).fill({ color: pal.core, alpha: 1 });
+  sunBall(g, c, radius, t, ease, pal);
 
   // Motes spiralling into the sphere.
   for (let i = 0; i < 26; i++) {

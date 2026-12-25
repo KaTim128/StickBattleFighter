@@ -94,15 +94,7 @@ export function drawInkBrush(
   g.moveTo(at(0.78, 0.03).x, at(0.78, 0.03).y)
     .quadraticCurveTo(at(0.94, 0.04).x, at(0.94, 0.04).y, at(1.14, 0.012).x, at(1.14, 0.012).y)
     .stroke({ width: 0.006, color: INK_WET, alpha: 0.9, cap: 'round' });
-  // Drips from the point, falling on a loop.
-  if (wet > 0.05) {
-    for (let i = 0; i < 2; i++) {
-      const p = (t * 0.9 + i * 0.5) % 1;
-      const dx = tip.x - ux * 0.02;
-      const dy = tip.y + p * p * 0.42;
-      g.ellipse(dx + nx * 0.01 * i, dy, 0.011, 0.016 + p * 0.012).fill({ color: INK_BLACK, alpha: (1 - p) * wet });
-    }
-  }
+  drawInkDrips(g, tip, t);
   // Both gripping hands.
   for (const h of [front, rear]) {
     g.circle(h.x, h.y, 0.046 + o).fill(INK_BLACK);
@@ -111,9 +103,23 @@ export function drawInkBrush(
   return { tip, inner: at(0.75) };
 }
 
+/** Drops falling from the point of the brush, on a loop. */
+export function drawInkDrips(g: Graphics, tip: Point, t: number): void {
+  for (let i = 0; i < 2; i++) {
+    const p = (t * 0.9 + i * 0.5) % 1;
+    g.ellipse(tip.x + 0.01 * i, tip.y + p * p * 0.42, 0.011, 0.016 + p * 0.012).fill({
+      color: INK_BLACK,
+      alpha: 1 - p,
+    });
+  }
+}
+
+/** How far an ink sword points up from the forearm. */
+export const INK_SWORD_LIFT_RAD = (30 * Math.PI) / 180;
+
 /** An ink sword: a slim black blade with a pale edge and a wrapped grip. */
 export function drawInkSword(g: Graphics, elbow: Point, hand: Point, o: number): { tip: Point; inner: Point } {
-  const { ux, uy } = along(elbow, hand, (30 * Math.PI) / 180);
+  const { ux, uy } = along(elbow, hand, INK_SWORD_LIFT_RAD);
   const nx = -uy;
   const ny = ux;
   const at = (k: number, side = 0): Point => ({ x: hand.x + ux * k + nx * side, y: hand.y + uy * k + ny * side });
@@ -146,20 +152,30 @@ export function drawInkSword(g: Graphics, elbow: Point, hand: Point, o: number):
  * A traditional bow held out in front of the body, upright and slightly forward: a lacquered black limb with a pale string. While
  * `draw` (0..1) rises the string is pulled back along the arrow to the cheek and the arrow nocks.
  */
-export function drawInkBow(g: Graphics, hand: Point, facing: 1 | -1, o: number, draw: number): void {
+export function drawInkBow(
+  g: Graphics,
+  hand: Point,
+  facing: 1 | -1,
+  o: number,
+  draw: number,
+  /** Only the string and the arrow: the bow itself is a solid model. */
+  stringOnly = false,
+): void {
   const half = 0.5;
   const bulge = 0.16 * (1 - draw * 0.25);
   const top = { x: hand.x - 0.02, y: hand.y - half };
   const bot = { x: hand.x - 0.02, y: hand.y + half };
-  g.moveTo(top.x, top.y)
-    .quadraticCurveTo(hand.x + bulge * 2, hand.y, bot.x, bot.y)
-    .stroke({ width: 0.044 + o * 2, color: INK_BLACK, cap: 'round' });
-  g.moveTo(top.x, top.y)
-    .quadraticCurveTo(hand.x + bulge * 2, hand.y, bot.x, bot.y)
-    .stroke({ width: 0.03, color: WOOD, cap: 'round' });
-  g.moveTo(top.x + 0.01, top.y + 0.04)
-    .quadraticCurveTo(hand.x + bulge * 1.9, hand.y, bot.x + 0.01, bot.y - 0.04)
-    .stroke({ width: 0.008, color: WOOD_LIT, alpha: 0.7, cap: 'round' });
+  if (!stringOnly) {
+    g.moveTo(top.x, top.y)
+      .quadraticCurveTo(hand.x + bulge * 2, hand.y, bot.x, bot.y)
+      .stroke({ width: 0.044 + o * 2, color: INK_BLACK, cap: 'round' });
+    g.moveTo(top.x, top.y)
+      .quadraticCurveTo(hand.x + bulge * 2, hand.y, bot.x, bot.y)
+      .stroke({ width: 0.03, color: WOOD, cap: 'round' });
+    g.moveTo(top.x + 0.01, top.y + 0.04)
+      .quadraticCurveTo(hand.x + bulge * 1.9, hand.y, bot.x + 0.01, bot.y - 0.04)
+      .stroke({ width: 0.008, color: WOOD_LIT, alpha: 0.7, cap: 'round' });
+  }
   // The string, pulled back as the shot is drawn (toward the body, which is behind the bow for a figure facing +x).
   const pull = -0.34 * draw * facing;
   g.moveTo(top.x, top.y)
@@ -175,7 +191,7 @@ export function drawInkBow(g: Graphics, hand: Point, facing: 1 | -1, o: number, 
       .lineTo(tail.x + 0.06 * facing, tail.y - 0.03)
       .stroke({ width: 0.01, color: PALE, alpha: 0.6 });
   }
-  g.circle(hand.x, hand.y, 0.04 + o).fill(INK_BLACK);
+  if (!stringOnly) g.circle(hand.x, hand.y, 0.04 + o).fill(INK_BLACK);
 }
 
 /**

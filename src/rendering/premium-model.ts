@@ -9,6 +9,8 @@ import {
   type ElderClothes,
   type ElderDraw,
 } from './elder-parts';
+import type { PropMesh } from './figure3d/figure-mesh';
+import { angleOf, HELD_ROLL_RAD, layAt } from './figure3d/held-items';
 import { footFrame } from './foot-frame';
 import { drawInkBack, drawInkPool, drawInkSurface } from './ink-creature';
 import {
@@ -19,7 +21,14 @@ import {
   drawCloneHead,
   drawInkmasterHead,
 } from './ink-parts';
-import { drawMageCloakBack, drawMageHood, drawMageRobeFront, type MageDraw, type MageRobe } from './mage-parts';
+import {
+  drawMageCloakBack,
+  drawMageHands,
+  drawMageHood,
+  drawMageRobeFront,
+  type MageDraw,
+  type MageRobe,
+} from './mage-parts';
 import { drawMagixHead } from './magix-parts';
 import {
   drawRiftArm,
@@ -1540,6 +1549,8 @@ export interface PremiumDrawState {
   readonly riftShowcase?: number | null;
   /** Called right after each body part is drawn, so its form shading is covered by every part and garment drawn after it (no shading ghosting through the body). */
   readonly shade?: (part: readonly Point[] | 'torso' | 'head') => void;
+  /** Gives a solid model of a thing a move puts in his hands, when the body itself is solid. */
+  readonly solid?: (item: string) => PropMesh | null;
   /** 0..1 how far the wings are spread (0 folded against the back); winged skins only. */
   readonly wingSpread?: number;
   /** 0..1 how hard the wings beat (momentum, flight). */
@@ -2222,14 +2233,29 @@ export class PremiumModel {
     len: number,
     wid: number,
     form: number,
+    /** Lay the blade as part of this solid thing instead of a blade of its own. */
+    part?: PropMesh,
   ): void {
     const L = len * form;
     if (L < 0.03) return;
+    const solid = part ?? this.st.solid?.('crystal-blade');
     const { w, t } = this.st;
     const ux = Math.cos(ang);
     const uy = Math.sin(ang);
     const q = (a: number, b: number): Point => ({ x: at.x + ux * a - uy * b, y: at.y + uy * a + ux * b });
     const flat = (pts: Point[]) => pts.flatMap((p) => [p.x, p.y]);
+    const growing = (): void => {
+      // The growing tip glows while the blade is still forming.
+      if (form < 0.98)
+        fire
+          .circle(q(L, 0).x, q(L, 0).y, wid * (0.7 + (1 - form)))
+          .fill({ color: 0x9fd8ff, alpha: 0.5 * (1 - form) + 0.1 });
+    };
+    if (solid) {
+      solid.lay({ ...at, angle: ang, long: L, wide: wid, roll: HELD_ROLL_RAD });
+      growing();
+      return;
+    }
     const outline = [
       q(0, -wid * 0.5),
       q(L * 0.12, -wid * 0.66),
@@ -2290,11 +2316,7 @@ export class PremiumModel {
       g.poly([base.x, base.y, tip.x, tip.y, back.x, back.y]).fill({ color: 0xb9b0ff, alpha: 0.9 * form });
     }
     fire.poly(flat(outline)).fill({ color: 0x4aa8ff, alpha: 0.14 + 0.05 * Math.sin(t * 4) });
-    // The growing tip glows while the blade is still forming.
-    if (form < 0.98)
-      fire
-        .circle(q(L, 0).x, q(L, 0).y, wid * (0.7 + (1 - form)))
-        .fill({ color: 0x9fd8ff, alpha: 0.5 * (1 - form) + 0.1 });
+    growing();
   }
 
   /** The direction a forearm points, radians. */
@@ -2313,6 +2335,11 @@ export class PremiumModel {
       [s.armBack[2]!, this.armAngle(s.armBack)],
     ];
     for (const [hand, ang] of hands) {
+      const solid = this.st.solid?.('crystal-knuckles');
+      if (solid) {
+        layAt(solid, hand, ang, form);
+        continue;
+      }
       const ux = Math.cos(ang);
       const uy = Math.sin(ang);
       const nx = -uy;
@@ -2364,6 +2391,12 @@ export class PremiumModel {
       const hy = front.y + uy * L;
       const q = (a: number, b: number): Point => ({ x: hx + ux * a - uy * b, y: hy + uy * a + ux * b });
       const sz = form * grow;
+      const head = this.st.solid?.('crystal-hammer');
+      if (head) {
+        layAt(head, { x: hx, y: hy }, fa, sz);
+        this.crystalBlade(g, fire, back, ba, 0.45, 0.12, form * 0.6);
+        return;
+      }
       this.crystal(
         g,
         fire,
@@ -2417,6 +2450,16 @@ export class PremiumModel {
     const k = Math.max(0, Math.min(1, form));
     // The hilt: from the pommel behind the back hand to the guard at the front hand.
     const pommel = { x: back.x - ux * 0.16 * k, y: back.y - uy * 0.16 * k };
+    const solid = this.st.solid?.('crystal-longsword');
+    if (solid && k > 0.02) {
+      const guard = { x: front.x + ux * 0.07 * k, y: front.y + uy * 0.07 * k };
+      const hilt = Math.hypot(guard.x - pommel.x, guard.y - pommel.y);
+      solid
+        .lay({ ...pommel, angle: angleOf(pommel, guard), long: hilt, roll: HELD_ROLL_RAD }, 1)
+        .lay({ ...guard, angle: ang, long: k, wide: k, roll: HELD_ROLL_RAD }, 2);
+      this.crystalBlade(g, fire, guard, ang, 1.7, 0.27, k, solid);
+      return;
+    }
     g.moveTo(pommel.x, pommel.y)
       .lineTo(front.x, front.y)
       .stroke({ width: w * 0.2, color: 0x3a2fa8, alpha: 0.95, cap: 'round' });
@@ -3548,6 +3591,10 @@ export class PremiumModel {
   private handGlow(fire: Graphics, s: Skel): void {
     const colour = this.skin.handGlow;
     if (colour === undefined) return;
+    if (this.skin.mageRobe) {
+      drawMageHands(fire, s, this.st.w, this.st.t, colour);
+      return;
+    }
     const { t, w } = this.st;
     for (const arm of [s.armFront, s.armBack]) {
       const h = arm[arm.length - 1]!;

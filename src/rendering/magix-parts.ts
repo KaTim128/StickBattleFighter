@@ -81,9 +81,11 @@ export function drawMagixHead(g: Graphics, s: Skel, st: MagixDrawState): void {
   g.circle(n.x, n.y, r * 0.12).fill(0x7c1626);
 }
 
-/** The magic wand: a slim black rod with white tips, a glint at the end, held along the forearm. Returns the tip. */
-export function drawWand(g: Graphics, hand: Point, ux: number, uy: number, o: number, t: number): Point {
-  const len = 0.55;
+export const WAND_LENGTH_M = 0.55;
+
+/** The magic wand: a slim black rod with white tips, held along the forearm. Returns the tip. */
+export function drawWand(g: Graphics, hand: Point, ux: number, uy: number, o: number): Point {
+  const len = WAND_LENGTH_M;
   const tip = { x: hand.x + ux * len, y: hand.y + uy * len };
   const back = { x: hand.x - ux * 0.08, y: hand.y - uy * 0.08 };
   g.moveTo(back.x, back.y)
@@ -96,7 +98,11 @@ export function drawWand(g: Graphics, hand: Point, ux: number, uy: number, o: nu
   g.moveTo(back.x, back.y)
     .lineTo(back.x + ux * 0.07, back.y + uy * 0.07)
     .stroke({ width: 0.036, color: WHITE, cap: 'round' });
+  return tip;
+}
+
+/** The glint at the wand's end. */
+export function drawWandGlint(g: Graphics, tip: Point, t: number): void {
   const tw = 0.5 + 0.5 * Math.sin(t * 9);
   g.circle(tip.x, tip.y, 0.018 + tw * 0.012).fill({ color: GOLD, alpha: 0.9 });
-  return tip;
 }

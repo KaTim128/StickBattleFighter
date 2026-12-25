@@ -5,6 +5,17 @@ Persistent record of project state. Update after every meaningful piece of work 
 ## Batch 25/12/2026: portraits drawn faster
 - The 3D bodies made the picker's portraits slow without a GPU (1.7 s to 12.3 s for the whole roster), which failed two phone browser tests. Each read now draws only its own fighters, the bodies are fetched together, and cards fill a few at a time: 5.0 s, first cards after the first batch. Files: `portraits.ts`, `bootstrap.ts`, `front-end.spec.ts`.
 
+## Batch 25/12/2026: held items in 3D, better portraits (TD-415)
+- Every weapon and held item is a solid model on the line of its old drawing; portraits are reframed, sharper and lit; Dr. Pulse strikes with two sharp fingers.
+- Files: `scripts/models/props.mjs`, `assets/models/props.bin`, `figure3d/` (`held-items.ts`, `prop-rack.ts`, `figure-mesh.ts`, `figure-pose.ts`), `stickman-view.ts`, `premium-model.ts`, `portraits.ts`, `portrait-props.ts`. Tests: `held-items.test.ts`.
+- **Still flat:** items in flight, ability effects, Mimic's animals and the bison, furniture, arenas, the skeletons with their swords and shields.
+- **Next:** Mimic's animals and the bison in 3D.
+
+## Batch 25/12/2026: the Sorcerer's spells (TD-414)
+- Six spells with their own gathering, casting pose, shot, trail, burst and floor mark; the page filter bends the air round the heavy ones. Both hands glow on the selection screen, off his face. No gameplay numbers changed.
+- Files: `spell-vfx.ts`, `spell-poses.ts`, `pose-track.ts`, `ability-vfx.ts`, `sorcerer-vfx.ts`, `sorcerer.ts`, `mage-parts.ts`, `graphic-black-filter.ts`, `select-stances.ts`. Tests: `spell-vfx.test.ts`.
+- Not checked: a real phone, two real online players.
+
 ## Batch 25/12/2026: Mimic's two cooldown layers (TD-410 update)
 - His transformations: own 30 s each, from the moment of use. Animal abilities: shared slot by slot by all five animals. The rest between forms and the longer wait after a beaten form are gone.
 - Files: `ability-caster.ts`, `beast-world.ts`, `mimic.ts`, `ability-settings.ts`, `fight-arena-scene.ts` (computer no longer leaves a form early). Tests: `mimic.test.ts`. Protocol 131.
