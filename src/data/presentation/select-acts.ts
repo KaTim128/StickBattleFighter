@@ -234,15 +234,15 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { kind: 'motes', mote: 'drop', path: 'whirl', count: 12, sizeM: 0.024, colours: [0xbdeeff, 0x6fd2f5] },
     ],
   },
-  // An old man stroking his beard, until he looks up and the animals in him look up too.
+  // An old man chuckling over his stick, until he straightens and the animals in him look up too.
   mimic: {
     beats: [
-      { at: 0.12, back: { x: 0.62, y: 0.0 }, head: -11 },
-      { at: 0.2, back: { x: 0.62, y: 0.24 }, head: -9 },
-      { at: 0.28, back: { x: 0.62, y: 0.0 }, head: -11 },
-      { at: 0.37, back: { x: 0.62, y: 0.24 }, head: -9 },
-      { at: 0.54, back: { x: 0.2, y: 0.5 }, lean: -2, head: -24, pelvis: 0.87 },
-      { at: 0.78, back: { x: -0.1, y: 0.62 }, lean: -1, head: -25, pelvis: 0.88 },
+      { at: 0.1, lean: -9, head: -11, pelvis: 0.81 },
+      { at: 0.17, lean: -7, head: -8, pelvis: 0.82 },
+      { at: 0.24, lean: -9, head: -11, pelvis: 0.81 },
+      { at: 0.32, lean: -7, head: -8, pelvis: 0.82 },
+      { at: 0.52, back: { x: -0.1, y: 0.62 }, lean: -2, head: -24, pelvis: 0.87 },
+      { at: 0.78, back: { x: -0.12, y: 0.62 }, lean: -1, head: -25, pelvis: 0.88 },
     ],
     fx: [
       { kind: 'glow', colour: 0x7a4bb8, strength: 0.38, beats: 1 },

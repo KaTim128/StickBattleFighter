@@ -6,7 +6,7 @@ Persistent record of project state. Update after every meaningful piece of work 
 
 - Mimic's five animals and Kahrok's Ancient Bison are 3D models. Seen in real fights: basic attacks, Death Roll, the bison's arrival. The eagle and the Ground Pound were seen only on contact sheets.
 - All 29 fighters have a looping routine and aura on the select screen (seen as strips; Mimic, Riftwalker and Necro on the real screen, desktop and phone size).
-- Mimic's beard is remade and his brows are gone. Riftwalker's hand portals are drawn again.
+- Mimic's beard is remade and his brows are gone; his hand rests on top of his stick (owner's marked-up picture). Riftwalker's hand portals are drawn again.
 - 4 vs 4 script time in this container: 17.3 ms a frame. Not checked: a real phone, two real players online.
 - Next: phase D, ability effects as 3D, then furniture, arenas and menus.
 

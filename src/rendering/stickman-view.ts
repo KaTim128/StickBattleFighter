@@ -2019,7 +2019,9 @@ export class StickmanView {
     const rest = Math.min(1.15, Math.max(0.4, (floorY - hand.y) / Math.max(0.5, uy)));
     const length = rest * (1 - k) + CANE_SWING_M * k;
     const tip = { x: hand.x + ux * length, y: hand.y + uy * length };
-    const top = { x: hand.x - ux * 0.05, y: hand.y - uy * 0.05 };
+    // Leaning on it, his palm rests on top of the knob (owner, 25/12/2026); to strike, he takes it just below.
+    const under = 0.075 * (1 - k) - 0.05 * k;
+    const top = { x: hand.x + ux * under, y: hand.y + uy * under };
     const solid = this.solidProp('cane');
     if (solid) {
       layCane(solid, top, tip);

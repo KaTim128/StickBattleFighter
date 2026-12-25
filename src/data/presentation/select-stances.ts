@@ -181,9 +181,9 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.2,
     lean: -7,
     head: -14,
-    // The near hand on his staff, out in front of him and clear of his face; the far one at his beard.
+    // Both hands on top of his stick, out in front of him and clear of his face.
     front: { x: 0.86, y: 0.42 },
-    back: { x: 0.3, y: 0.42 },
+    back: { x: 0.65, y: 0.38 },
     turn: 0.55,
     scale: 1,
     breath: { lean: 1, pelvis: 0.006, hands: 0.008 },
