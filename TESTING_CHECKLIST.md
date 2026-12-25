@@ -1419,6 +1419,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Magix's copies walk and run in; a struck copy staggers and fades (`magix-illusion.test.ts`)
 
 ## Sorcerer (TD-405)
+- [ ] Arcane Bolt staggers and never floors; a foe rising from Cataclysm stays up (`sorcerer.test.ts`); online get-ups do not flicker (`combatant.test.ts`)
 - [ ] Each spell hits across the room; hands are weak; a hit breaks Cataclysm and the ultimate; a second press releases Cataclysm early (scene: `sorcerer.test.ts`)
 - [ ] The second press travels online (`online-sorcerer.test.ts`)
 - [ ] Human play-test: feel and balance against the roster, each AI difficulty, a real phone, two players online

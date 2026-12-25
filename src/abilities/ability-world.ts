@@ -3015,7 +3015,6 @@ export class AbilityWorld {
           ...p.def.payload,
           damage: p.def.payload.damage * e.damageFactor,
           knockbackMps: e.knockbackMps,
-          heavy: true,
         },
       };
       this.blast(p.casterId, def, at, e.radiusM, host);

@@ -2907,6 +2907,14 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Alternatives: branches inside `FighterBrain` (touches every fighter); a wholly separate brain (duplicates movement and defence).
 - Removed: the scene's own step-back-through-the-portal reflex, now the controller's decision.
 
+## TD-409: A shot's burst floors only if the shot does (25/12/2026) — ACCEPTED
+
+**Context.** Owner: opponents of the Sorcerer could not get back up after Charged Cataclysm. The burst of an exploding shot was always a heavy blow, so Arcane Bolt (a light hit on a 4.5 s cooldown) floored everyone it touched and caught them again as they rose. Online, a fall that ended during the trip from the server left the screen's copy standing for a few frames before the get-up began.
+
+**Decision.** The burst keeps the shot's own `heavy` flag. `syncTimers` turns a fall that is over by the time it arrives straight into the rest of the get-up. Protocol 128.
+
+**Trade-offs.** The Sorcerer loses knockdowns nobody was told he had; damage, cooldowns and knockback are unchanged. Charged Cataclysm and the ultimate still floor.
+
 ## TD-408: The AI weighs the wind-up before it commits (24/12/2026) — ACCEPTED
 
 **Context:** Owner brief: no blind casting; Kahrok must not blow the horn where he can be interrupted, and the same thinking applies to every fighter.

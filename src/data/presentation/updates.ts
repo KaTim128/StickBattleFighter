@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-sorcerer-floor-fix',
+    date: '25/12/2026',
+    title: 'Getting back up from the Sorcerer',
+    items: [
+      'Arcane Bolt no longer knocks you down, so the Sorcerer cannot keep you on the floor after Charged Cataclysm.',
+      'Online, a fallen fighter gets up in one movement instead of standing for a moment and dropping again.',
+    ],
+  },
+  {
     id: '2026-12-24-mimic-puncture-point',
     date: '24/12/2026',
     title: 'New fighter: Mimic, and smarter opponents',

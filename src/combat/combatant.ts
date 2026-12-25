@@ -164,7 +164,11 @@ export class Combatant {
       this.stunS = adopt(this.stunS, stunS);
       if (knockdownS > 0 && this.knockdownS === 0 && this.getUpS === 0) this.downS = 0; // a fall the server has that we have not seen yet
       this.knockdownS = adopt(this.knockdownS, knockdownS);
-      this.getUpS = knockdownS > 0 ? 0 : adopt(this.getUpS, getUpS);
+      // A fall that ended during the trip here is already a get-up: never a moment on his feet and back to the floor.
+      const over = latencyS - knockdownS;
+      if (knockdownS <= 0) this.getUpS = adopt(this.getUpS, getUpS);
+      else if (this.knockdownS > 0) this.getUpS = 0;
+      else if (this.getUpS === 0) this.getUpS = Math.max(0, DEFENCE.getUpS - over);
       return;
     }
     if (this.stunS > 0 || this.knockdownS > 0 || this.getUpS > 0) {

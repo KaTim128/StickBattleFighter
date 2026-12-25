@@ -305,4 +305,23 @@ describe('repeated hits cannot lock a fighter down (master plan B6)', () => {
     c.receive({ ...HIT, heavy: true });
     expect(c.state).toBe('gettingUp');
   });
+
+  it('online: a fall that ended on the way here goes straight on into the get-up, never through a moment on his feet', () => {
+    const [server, screen] = [new Combatant(STATS), new Combatant(STATS)];
+    server.receive({ ...HIT, heavy: true });
+    screen.receive({ ...HIT, heavy: true });
+    const lateSteps = 6;
+    const sent: (readonly [number, number, number])[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < 60 * 1.6; i++) {
+      server.update(1 / 60);
+      screen.update(1 / 60);
+      sent.push(server.timers);
+      const late = sent[i - lateSteps];
+      if (late) screen.syncTimers(...late, lateSteps / 60, 1 / 60);
+      seen.add(screen.state);
+      if (server.state !== 'free') expect(screen.state).not.toBe('free');
+    }
+    expect([...seen]).toEqual(['knockdown', 'gettingUp']);
+  });
 });

@@ -2,6 +2,11 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: the Sorcerer keeping people on the floor
+
+- Arcane Bolt's burst no longer floors (TD-409); online get-ups no longer flicker. Tests: `sorcerer.test.ts`, `combatant.test.ts`. Protocol 128.
+- Known: an exploding shot that strikes somebody directly deals its damage twice (the hit and the burst). Not changed: the owner asked for the Sorcerer's damage to stay as it is.
+
 ## Batch 24/12/2026: Mimic, Puncture Point, the crowd of copies, and AI ability timing
 
 - **Done:** Mimic (TD-406): cane, five animals, Stolen Persona. The animals were redrawn from nothing in the build of Kahrok's bison (owner's last word; the reference sheet is not used). Dr. Pulse's Puncture Point and Magix's crowd of copies (TD-407). AI ability timing for every fighter (TD-408). Protocol 127.

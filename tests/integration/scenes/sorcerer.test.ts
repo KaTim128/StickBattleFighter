@@ -66,6 +66,34 @@ describe('the Sorcerer', () => {
     60_000,
   );
 
+  it("only the great blasts floor: Arcane Bolt's burst staggers, so a foe getting up from Charged Cataclysm stays up", async () => {
+    const bolt = await setup();
+    expect(bolt.cast('a1')).toBeNull();
+    let fell = false;
+    for (let i = 0; i < 120; i++) {
+      bolt.run(STEP);
+      if (bolt.foe.combatant.state === 'knockdown') fell = true;
+    }
+    expect(bolt.lost()).toBeGreaterThan(0);
+    expect(fell).toBe(false);
+    bolt.scenes.clear();
+
+    const t = await setup();
+    expect(t.cast('a3')).toBeNull();
+    for (let i = 0; i < 300 && t.foe.combatant.state !== 'knockdown'; i++) t.run(STEP);
+    expect(t.foe.combatant.state).toBe('knockdown');
+    for (let i = 0; i < 180 && t.foe.combatant.state !== 'free'; i++) t.run(STEP);
+    t.run(0.4); // past the get-up protection
+    const hp = t.foe.combatant.hp;
+    expect(t.cast('a1')).toBeNull();
+    for (let i = 0; i < 90; i++) {
+      t.run(STEP);
+      expect(t.foe.combatant.state).not.toBe('knockdown');
+    }
+    expect(t.foe.combatant.hp).toBeLessThan(hp);
+    t.scenes.clear();
+  }, 60_000);
+
   it('a second press lets Charged Cataclysm go early, weaker than a full charge, for one cost', async () => {
     const early = await setup();
     expect(early.cast('a3')).toBeNull();
