@@ -236,6 +236,8 @@ export interface CageView {
   readonly front: Container;
   /** Moves the crowd; `shake` is how hard the camera is shaking from what just happened in the ring. */
   update(dtS: number, shake?: number): void;
+  /** The people: the rest of it stands still. */
+  readonly moving: readonly Container[];
   /** Frees the crowd's pictures (after the world has been destroyed). */
   destroy(): void;
 }
@@ -245,6 +247,7 @@ export function buildCage(arena: ArenaLayout): CageView {
   const art = paintCrowd();
   const spots = [...crowdSpots(size), ...outerSpots(size)];
   const people: Spectator[] = [];
+  const stands: Container[] = [];
   /** One stand's people, those further from the viewer first. */
   const seat = (stand: Spot['stand']): Container => {
     const group = new Container();
@@ -254,6 +257,7 @@ export function buildCage(arena: ArenaLayout): CageView {
       people.push(one);
       group.addChild(one.root);
     }
+    stands.push(group);
     return group;
   };
   const drawn = (draw: (g: Graphics) => void): Graphics => {
@@ -333,5 +337,5 @@ export function buildCage(arena: ArenaLayout): CageView {
     }
   };
   update(0);
-  return { back, floor, front, update, destroy: art.destroy };
+  return { back, floor, front, update, moving: stands, destroy: art.destroy };
 }

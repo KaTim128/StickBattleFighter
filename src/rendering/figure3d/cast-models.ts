@@ -2,6 +2,8 @@ import type { AbilityKit, BeastKind } from '../../abilities/ability-def';
 
 export const BISON_MODEL = 'bison';
 export const beastModel = (kind: BeastKind): string => `beast-${kind}`;
+/** Animals are solid bodies; every stickman, and all he holds, is 2D art (owner, 25/12/2026). */
+export const isAnimal = (model: string): boolean => model === BISON_MODEL || model.startsWith('beast-');
 
 /** The animals a kit can call up or turn into, by model: asked for as the fight loads, so none is still on its way when it is first needed. */
 export function animalModels(kit: AbilityKit | null): string[] {

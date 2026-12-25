@@ -63,8 +63,9 @@ const TORN_FLOOR_CLEARANCE_M = 0.02;
  * Every model draws its boot from the ankle down, so lifting the standing figure by the sole depth plants the sole on the floor line; leg lengths and poses are unchanged.
  */
 const ANKLE_CLEARANCE_M = 0.06;
-/** The dark line round a 3D body, metres. */
-const SOLID_OUTLINE_M = 0.013;
+/** The pen line round a stickman, and the dark line round a solid animal, metres. */
+const PEN_M = 0.024;
+const ANIMAL_OUTLINE_M = 0.013;
 
 function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
   if (!look.parts && look.skinColour === undefined && !look.featureless) return base;
@@ -530,7 +531,7 @@ export class StickmanView {
       lead: d.lead,
       t: this.clockS,
       flash: Math.min(1, flash) * 0.75,
-      outlineM: SOLID_OUTLINE_M,
+      outlineM: ANIMAL_OUTLINE_M,
     });
     mesh.visible = true;
     mesh.alpha = d.alpha;
@@ -1003,7 +1004,7 @@ export class StickmanView {
         stoop: this.premium?.bent ? ELDER_STOOP_RAD : 0,
         jaw: Math.max(this.shout?.k ?? 0, this.premium?.jawRest ?? 0),
         blue: this.blueFire,
-        outlineM: SOLID_OUTLINE_M,
+        outlineM: PEN_M,
         handSize: this.held === 'needle-fingers' && !this.castItem ? 0.4 : undefined,
         tint: this.bodyTint(muscled),
         wings: { spread: this.wingSpread, flap: this.wingFlap },

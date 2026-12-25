@@ -2,6 +2,18 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: stickmen in 2D again (TD-424)
+
+- Done: every stickman, summon and held item is drawn as flat 2D art with all its details. Mimic's animals and the Ancient Bison stay solid.
+- Next: ability effects (below) in the same drawn look.
+
+## Batch 25/12/2026: heat and lag on phones (TD-423)
+
+- Done: the arena's still scenery is painted once instead of every frame; fighters are drawn from a lighter version of their body; the scene light no longer needs a second full-size picture; sharpness steps down by itself on a phone that struggles.
+- Measured here (phone-sized page, software drawing, same fight, once settled): 330,000 triangles of scenery and interface down to 97,000; 535 ms a frame down to about 130 ms. This container has no graphics chip, so these are comparisons, not phone speeds.
+- Not checked: a real phone (heat, frame rate).
+- Next: ability effects with volume to match the owner's reference sheet, each fighter in its own material, then the other animations.
+
 ## Batch 25/12/2026: gorilla, bear, Fatal Stitch, pickers (TD-422)
 
 - Done: gorilla and bear movement and basic attacks redone; Fatal Stitch fixed beside walls and furniture; Change Character and Change Opponent show every picture. Protocol 133 (the Worker redeploys with the push).

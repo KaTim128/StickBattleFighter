@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, type Renderer } from 'pixi.js';
 import type { AbilityHudState, CastBlock } from '../../abilities/ability-caster';
 import type { AbilityPayload, BuffEffect, SummonSpec } from '../../abilities/ability-def';
 import {
@@ -168,9 +168,10 @@ import { longPieceKey } from '../../rendering/depth-sort';
 import { graphicsDetail } from '../../rendering/graphics-quality';
 import { wipe } from '../../rendering/graphics-wipe';
 import { BULKY_ALPHA, BULKY_SPAN_M, OcclusionFader } from '../../rendering/occlusion-fader';
+import { PaintedScenery } from '../../rendering/painted-scenery';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
 import { carAnimator, tallestPropM } from '../../rendering/prop-view';
-import { SceneLightFilter } from '../../rendering/scene-light-filter';
+import { AirBendFilter, SceneLight } from '../../rendering/scene-light';
 import type { DodgeLook, StickmanView } from '../../rendering/stickman-view';
 import { ViewCuller, type ViewRect } from '../../rendering/view-culler';
 import { drawWallDamage } from '../../rendering/wall-damage';
@@ -647,8 +648,10 @@ export class FightArenaScene implements ArenaScene {
   private view: ArenaView | null = null;
   /** Skips drawing arena objects that are off screen (TD-370). */
   private culler: ViewCuller | null = null;
+  private scenery: PaintedScenery | null = null;
   /** The light over the whole view (TD-416). */
-  private sceneLight: SceneLightFilter | null = null;
+  private sceneLight: SceneLight | null = null;
+  private airBend: AirBendFilter | null = null;
   private readonly cullRect: ViewRect = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
   private overlay: Container | null = null;
   private warmupRing: Graphics | null = null;
@@ -6336,29 +6339,49 @@ export class FightArenaScene implements ArenaScene {
     };
   }
 
+  /** Before each drawn frame: the scenery behind the fight as a picture painted once (`PaintedScenery`). At the highest sharpness it is drawn live. */
+  paintScenery(renderer: Renderer): void {
+    const { view } = this;
+    if (!view || !this.cameraState) return;
+    if (graphicsDetail().texture === 'high') {
+      this.scenery?.release();
+      this.scenery = null;
+      return;
+    }
+    this.scenery ??= new PaintedScenery(view.still);
+    this.scenery.paint(renderer, this.cullRect, view.world.scale.x * renderer.resolution);
+  }
+
   /** Light what the camera sees, `w` by `h` screen metres round (`cx`, `cy`). Low lighting goes without. */
   private lightView(cx: number, cy: number, w: number, h: number): void {
     const world = this.view?.world;
     // The online server runs this scene with no screen to draw on.
     if (!world || typeof document === 'undefined') return;
-    if (graphicsDetail().lighting === 'low') {
-      if (this.sceneLight) world.filters = [];
-      this.sceneLight = null;
+    const lit = graphicsDetail().lighting !== 'low';
+    if (lit) {
+      this.sceneLight ??= new SceneLight(this.arena.look.light);
+      // Over everything else in the world, also what was put there later.
+      if (world.children.at(-1) !== this.sceneLight) world.addChild(this.sceneLight);
+      this.sceneLight.cover(cx - w / 2, cy - h / 2, w, h);
+    } else this.sceneLight?.removeFromParent();
+
+    const bends = lit ? (this.vfx?.airBends ?? []) : [];
+    if (bends.length === 0) {
+      if (this.airBend && world.filters?.length) world.filters = [];
       return;
     }
-    if (!this.sceneLight) {
-      this.sceneLight = new SceneLightFilter(this.arena.look.light);
-      world.filters = [this.sceneLight];
+    if (!this.airBend) {
+      this.airBend = new AirBendFilter();
       world.filterArea = new Rectangle();
     }
+    if (!world.filters?.length) world.filters = [this.airBend];
     const area = world.filterArea!;
     area.x = cx - w / 2;
     area.y = cy - h / 2;
     area.width = w;
     area.height = h;
-    this.sceneLight.follow(world.position, world.scale.x);
-    const bends = this.vfx?.airBends ?? [];
-    this.sceneLight.bend(bends.map((b) => ({ at: iso(b.x, b.y, b.z), radiusM: b.radiusM, strength: b.strength })));
+    this.airBend.follow(world.position, world.scale.x);
+    this.airBend.bend(bends.map((b) => ({ at: iso(b.x, b.y, b.z), radiusM: b.radiusM, strength: b.strength })));
   }
 
   /**
@@ -8471,6 +8494,8 @@ export class FightArenaScene implements ArenaScene {
   unload(): void {
     for (const f of this.fighters) f.detach();
     this.summons.list.length = 0;
+    this.scenery?.destroy();
+    this.scenery = null;
     this.view?.destroy();
     this.physics?.dispose();
     this.view = null;

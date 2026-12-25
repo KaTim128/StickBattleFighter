@@ -9,6 +9,7 @@ import { buildFloorLight, buildFloorTones } from './floor-light';
 import { graphicsDetail, LOW_ANIMATION_STEP_S } from './graphics-quality';
 import { buildGround } from './ground-view';
 import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
+import { type StillRun, stillRuns } from './painted-scenery';
 import { drawPrism } from './prism';
 import { FLOOR_MATRIX, iso } from './projection';
 import { buildPropView, propFootOffset } from './prop-view';
@@ -21,6 +22,8 @@ import { YSortLayer } from './y-sort-layer';
 export interface ArenaView {
   /** Everything in world space (metres); the camera positions and scales it. */
   readonly world: Container;
+  /** The scenery behind the fight that never changes, for `PaintedScenery`. */
+  readonly still: readonly StillRun[];
   /** Props, walls and fighters, drawn in depth order (REQ-VIS-9). */
   readonly actors: YSortLayer;
   readonly doors: ReadonlyMap<string, DoorView>;
@@ -591,6 +594,9 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   // A Graphics cannot hold children, so the Colosseum's wall layers sit in the world beside the others.
   if (colosseum) world.addChildAt(colosseum.back, world.getChildIndex(backRise) + 1);
 
+  // Everything so far lies or stands behind the fight; all but the crowd, the signs and the puddles stays as it is.
+  const still = stillRuns(world, new Set([...(tokyo?.moving ?? []), ...(cage?.moving ?? [])]), floorLayer);
+
   const actors = new YSortLayer();
   world.addChild(actors.container);
   world.addChild(front); // the low front ledges draw over everything standing inside the room
@@ -662,6 +668,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   let ambientS = 0;
   return {
     world,
+    still,
     actors,
     floor: floorLayer,
     walls: wallNodes,

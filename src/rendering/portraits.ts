@@ -6,6 +6,7 @@ import { actPose } from '../animation/stance';
 import type { BodyStyle } from '../characters/schema';
 import type { FighterDef } from '../data/fighters/fighter-def';
 import type { SelectStance } from '../data/presentation/select-stances';
+import { inFullDetail } from './figure3d/figure-mesh';
 import { figuresReady } from './figure3d/figure-model';
 import { PROPS } from './figure3d/prop-rack';
 import { seeded } from './painted-light';
@@ -217,11 +218,13 @@ export async function renderPortraits(app: Application, defs: readonly FighterDe
       sheet.children.forEach((c, i) => {
         c.visible = i >= f0 && i < f0 + n;
       });
-      const canvas = app.renderer.extract.canvas({
-        target: sheet,
-        frame: new Rectangle(f0 * pitch, 0, pitch * n, cell),
-        resolution: 1,
-      }) as HTMLCanvasElement;
+      const canvas = inFullDetail(() =>
+        app.renderer.extract.canvas({
+          target: sheet,
+          frame: new Rectangle(f0 * pitch, 0, pitch * n, cell),
+          resolution: 1,
+        }),
+      ) as HTMLCanvasElement;
       for (let k = 0; k < n; k++) {
         const out = document.createElement('canvas');
         out.width = cell;
@@ -594,11 +597,13 @@ export async function renderIdleStrips(
         sheet.addChild(cell);
       }
       try {
-        const read = app.renderer.extract.pixels({
-          target: sheet,
-          frame: new Rectangle(0, 0, pitch * n, cellH),
-          resolution: 1,
-        });
+        const read = inFullDetail(() =>
+          app.renderer.extract.pixels({
+            target: sheet,
+            frame: new Rectangle(0, 0, pitch * n, cellH),
+            resolution: 1,
+          }),
+        );
         const image = new ImageData(straightAlpha(read.pixels), read.width, read.height);
         for (let i = 0; i < n; i++) {
           const f = f0 + i;

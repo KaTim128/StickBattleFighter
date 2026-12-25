@@ -10,8 +10,9 @@ import {
   type WebGLRenderer,
 } from 'pixi.js';
 import type { SolvedSkeleton } from '../../animation/skeleton';
+import { graphicsDetail } from '../graphics-quality';
 import { INK, INK_GLSL } from '../painted-light';
-import type { FigureModel } from './figure-model';
+import type { FigureModel, FigureParts } from './figure-model';
 import { FIGURE_BONES, FIGURE_VIEW, type Lay, layFlat, poseBones, shrinkHand } from './figure-pose';
 import { poseRabbit } from './rabbit-pose';
 
@@ -31,7 +32,7 @@ const CAST_SOFT = [
   [0.003, 0.012, 0.2],
 ] as const;
 
-const VERTEX = `
+const vertex = (contour: string): string => `
 in vec4 aPlace; in vec4 aNormal; in vec4 aColour; in vec4 aMaterial; in vec4 aBones;
 uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix;
 uniform mat3 uFigure; uniform vec4 uBone[${BONES * 3}]; uniform vec4 uView; uniform vec4 uShape; uniform vec2 uSlice; uniform float uFlip;
@@ -55,9 +56,7 @@ void main() {
   bool shadowed = uShape.x > 2.5;
   if (shadowed) w += n * (uShape.y + uShape.z * max(w.y, 0.0));
   if (uShape.x < 0.5) {
-    // A brushed contour: heavy on the side away from the light, thin and broken on the lit side.
-    float away = 0.5 - 0.5 * dot(n, vec3(-0.45 * uFlip, 0.8, 0.3));
-    w += n * uShape.z * mix(${INK.outlineLit.toFixed(2)}, ${INK.outline.toFixed(2)}, smoothstep(0.25, 0.8, away)) * (0.55 + 0.9 * inkNoise(p * 11.0));
+    ${contour}
   }
   // Fire rises whichever way the limb it burns on points.
   if (flame) w.y += aColour.r * aColour.r * 0.07;
@@ -82,7 +81,7 @@ void main() {
   gl_Position = vec4(at.xy, uSlice.x - clamp(v.z / 6.0, -0.5, 0.5) * uSlice.y, 1.0);
 }`;
 
-const FRAGMENT = `
+const fragment = (shading: string): string => `
 in vec3 vNormal; in vec4 vColour; in vec4 vMaterial; in float vHeight; in vec3 vRest;
 uniform vec4 uShape; uniform vec4 uTint; uniform vec4 uFlash; uniform vec4 uInk; uniform vec3 uEmber; uniform vec3 uHot; uniform vec4 uSkin; uniform float uFlip;
 out vec4 finalColor;
@@ -119,6 +118,44 @@ void main() {
     finalColor = vec4(min(c, vec3(1.0)) * a, a * 0.85) * shown;
     return;
   }
+${shading}  c = mix(c, uTint.rgb * dot(c, vec3(0.3, 0.55, 0.15)) * 1.3, uInk.a);
+  float beat = 0.85 + 0.15 * sin(uShape.y * 4.0 + vHeight * 5.0);
+  // Fire glows in the fire's colours, any other light in its own.
+  vec3 fire = uEmber * smoothstep(0.0, 0.5, glow) * 0.75 + uHot * smoothstep(0.45, 1.0, glow) * 0.6;
+  c = mix(c + fire * beat * zone * (1.0 - uInk.a), vColour.rgb * (0.8 + 0.3 * n.z) * beat, step(0.6, glow) * (1.0 - zone));
+  c = mix(c, uFlash.rgb, uFlash.a);
+  finalColor = vec4(min(c, vec3(1.0)), 1.0) * shown;
+}`;
+
+/** One look for a body: its contour, and how its surface takes the light. */
+interface Style {
+  readonly contour: string;
+  readonly shading: string;
+}
+
+/** Fighters: flat ink art (owner, 25/12/2026: "for the stickmen turn it back to 2D but keep the details"). */
+const DRAWN: Style = {
+  contour: `// A pen line of one width.
+    w += n * uShape.z;`,
+  shading: `
+  // Drawn, not modelled: its own flat colour, one hard-edged shadow and one lit shape toward the light.
+  if (n.z < 0.0) n = -n;
+  float zone = vMaterial.a, metal = vMaterial.g, glow = vMaterial.b;
+  vec3 m = vec3(n.x * uFlip, n.y, n.z);
+  vec3 base = mix(vColour.rgb, uSkin.rgb * dot(vColour.rgb, vec3(0.6, 0.3, 0.1)) * 3.0, zone * uSkin.a);
+  base = max(mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 1.15), 0.0);
+  float turn = dot(m, vec3(-0.516, 0.654, 0.555));
+  vec3 c = mix(base * vec3(0.63, 0.57, 0.69), base, smoothstep(0.04, 0.1, turn));
+  c = mix(c, mix(base * 1.12, vec3(1.0, 0.96, 0.86), 0.05 + 0.4 * metal), smoothstep(0.9, 0.93, turn));
+`,
+};
+
+/** Animals: rounded by the light, with fur and hide. */
+const MODELLED: Style = {
+  contour: `// A brushed line: heavy on the side away from the light, thin and broken on the lit side.
+    float away = 0.5 - 0.5 * dot(n, vec3(-0.45 * uFlip, 0.8, 0.3));
+    w += n * uShape.z * mix(${INK.outlineLit.toFixed(2)}, ${INK.outline.toFixed(2)}, smoothstep(0.25, 0.8, away)) * (0.55 + 0.9 * inkNoise(p * 11.0));`,
+  shading: `
   // The far side of a sheet of cloth: lit like any other cloth, but it catches no edge of light (that made it look like glass).
   float faced = step(0.0, n.z);
   if (n.z < 0.0) n = -n;
@@ -158,14 +195,8 @@ void main() {
   float deepness = dot(c, vec3(0.3, 0.55, 0.15));
   c = mix(vec3(deepness), c, 1.12);
   c *= mix(0.8, 1.0, smoothstep(0.0, 0.3, deepness));
-  c = mix(c, uTint.rgb * dot(c, vec3(0.3, 0.55, 0.15)) * 1.3, uInk.a);
-  float beat = 0.85 + 0.15 * sin(uShape.y * 4.0 + vHeight * 5.0);
-  // Fire glows in the fire's colours, any other light in its own.
-  vec3 fire = uEmber * smoothstep(0.0, 0.5, glow) * 0.75 + uHot * smoothstep(0.45, 1.0, glow) * 0.6;
-  c = mix(c + fire * beat * zone * (1.0 - uInk.a), vColour.rgb * (0.8 + 0.3 * n.z) * beat, step(0.6, glow) * (1.0 - zone));
-  c = mix(c, uFlash.rgb, uFlash.a);
-  finalColor = vec4(min(c, vec3(1.0)), 1.0) * shown;
-}`;
+`,
+};
 
 export interface FigureState {
   /** The near hand's size when a modelled hand is laid over it. */
@@ -205,10 +236,38 @@ const mix3 = (a: RGB, b: RGB, k: number): [number, number, number] => [
 const FIRE = { ember: [1, 0.3, 0.03], hot: [1, 0.78, 0.3], ink: [0.1, 0.02, 0.01] } as const;
 const BLUE = { ember: [0.04, 0.3, 1], hot: [0.5, 0.88, 1], ink: [0.01, 0.03, 0.12], skin: [0.03, 0.05, 0.13] } as const;
 
-let program: GlProgram | null = null;
+/** Whole bodies on High lighting and in pictures, light ones in a fight on anything less. */
+let everyTriangle = false;
+const partsOf = (m: FigureModel): FigureParts =>
+  everyTriangle || graphicsDetail().lighting === 'high' ? m.full : m.thin;
+
+/** Draw something with every triangle the bodies have, whatever the settings: for portraits and the select screen. */
+export function inFullDetail<T>(draw: () => T): T {
+  everyTriangle = true;
+  try {
+    return draw();
+  } finally {
+    everyTriangle = false;
+  }
+}
+
+const programs = new Map<Style, GlProgram>();
+function programFor(style: Style): GlProgram {
+  let p = programs.get(style);
+  if (!p) {
+    p = GlProgram.from({
+      vertex: vertex(style.contour),
+      fragment: fragment(style.shading),
+      name: 'figure3d',
+      preferredFragmentPrecision: 'highp',
+    });
+    programs.set(style, p);
+  }
+  return p;
+}
 let slice = 0;
 
-/** One 3D body in the scene. It is an ordinary Pixi child: its container's place, size, mirroring, turn, masks and fading all apply. */
+/** One body in the scene: a stickman drawn as flat ink art, or a solid animal. It is an ordinary Pixi child: its container's place, size, mirroring, turn, masks and fading all apply. */
 export class FigureMesh extends RenderContainer {
   protected readonly bone = new Float32Array(BONES * 12);
   private readonly uniforms = new UniformGroup({
@@ -245,7 +304,11 @@ export class FigureMesh extends RenderContainer {
   /** Something worn, drawn with the body so that limbs in front of it cover it. */
   worn: PropMesh | null = null;
 
-  constructor(private readonly model: FigureModel) {
+  constructor(
+    protected readonly model: FigureModel,
+    /** Flat ink art, or (animals) rounded by the light. */
+    private readonly drawn = true,
+  ) {
     super({});
     this.label = 'figure3d';
     for (const s of [this.solid, this.glow]) {
@@ -300,19 +363,19 @@ export class FigureMesh extends RenderContainer {
   }
 
   override render(any: Renderer): void {
-    const { solid, trim, flame } = this.model;
+    const { at, solid, trim, flame } = partsOf(this.model);
     this.paint(any, this, (draw) => {
-      draw(0, 0, solid);
-      draw(1, 0, solid + trim);
-      if (this.fire > 0.01) draw(2, solid + trim, flame);
+      draw(0, at, solid);
+      draw(1, at, solid + trim);
+      if (this.fire > 0.01) draw(2, at + solid + trim, flame);
     });
     if (this.worn?.visible) this.worn.paintItem(any, this, true);
   }
 
   /** Draw the fists again, over whatever they hold. */
   paintFists(any: Renderer, from: RenderContainer, near: boolean, far: boolean): void {
-    const m = this.model;
-    const start = m.solid - m.near - m.far;
+    const m = partsOf(this.model);
+    const start = m.at + m.solid - m.near - m.far;
     this.paint(any, from, (draw) => {
       for (const pass of [0, 1]) {
         if (near) draw(pass, start, m.near);
@@ -332,7 +395,8 @@ export class FigureMesh extends RenderContainer {
     const used = CAST_SOFT.slice(-layers);
     const share = dark / used.reduce((sum, l) => sum + l[2], 0);
     this.paint(any, from, (draw) => {
-      for (const [wide, more, alpha] of used) draw(3, 0, this.model.solid, [wide, more, alpha * share]);
+      for (const [wide, more, alpha] of used)
+        draw(3, this.model.cast.at, this.model.cast.solid, [wide, more, alpha * share]);
     });
   }
 
@@ -348,13 +412,10 @@ export class FigureMesh extends RenderContainer {
     const renderer = any as WebGLRenderer;
     const gl = renderer.gl;
     if (!gl) return;
-    program ??= GlProgram.from({
-      vertex: VERTEX,
-      fragment: FRAGMENT,
-      name: 'figure3d',
-      preferredFragmentPrecision: 'highp',
+    this.shader ??= new Shader({
+      glProgram: programFor(this.drawn ? DRAWN : MODELLED),
+      resources: { figureUniforms: this.uniforms },
     });
-    this.shader ??= new Shader({ glProgram: program, resources: { figureUniforms: this.uniforms } });
     renderer.renderTarget.ensureDepthStencil();
     if (!among && ++slice >= SLICES) {
       slice = 0;
@@ -392,14 +453,13 @@ export class FigureMesh extends RenderContainer {
 
 /** One held or worn thing out of the `props` file, laid piece by piece on the line its flat drawing has. */
 export class PropMesh extends FigureMesh {
-  private readonly item: readonly [number, number, number, number];
-
-  constructor(model: FigureModel, id: string) {
+  constructor(
+    model: FigureModel,
+    private readonly id: string,
+  ) {
     super(model);
     this.label = `prop-${id}`;
-    const item = model.items?.[id];
-    if (!item) throw new Error(`no such held item: ${id}`);
-    this.item = item;
+    if (!model.items?.[id]) throw new Error(`no such held item: ${id}`);
   }
 
   /** Lay one of its moving pieces (0 is the whole of a one-piece item). */
@@ -413,7 +473,7 @@ export class PropMesh extends FigureMesh {
   }
 
   paintItem(any: Renderer, from: RenderContainer, among: boolean): void {
-    const [start, ink, solid, trim] = this.item;
+    const [start, ink, solid, trim] = partsOf(this.model).items![this.id]!;
     this.paint(
       any,
       from,

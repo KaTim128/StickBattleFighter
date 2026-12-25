@@ -20,6 +20,8 @@ export interface TokyoView {
   readonly facades: Container;
   /** Falling rain: view space, over everything. */
   readonly rain: Container;
+  /** What `update` changes on the floor and the houses: the rest of it stands still. */
+  readonly moving: readonly Container[];
   update(dtS: number): void;
 }
 
@@ -369,5 +371,11 @@ export function buildTokyo(arena: ArenaLayout): TokyoView {
   }
   update(0);
 
-  return { backdrop, floor, facades, rain, update };
+  const moving = [
+    ...flickers.map((f) => f.sign.node),
+    ...streaks.map((s) => s.container),
+    ...shimmer.map((s) => s.reflection),
+    ripples,
+  ];
+  return { backdrop, floor, facades, rain, moving, update };
 }

@@ -135,6 +135,7 @@ import { createTextureLoader } from '../rendering/pixi-assets';
 import { preparePortraits, renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
 import { clampPixelRatio, createRenderSurface } from '../rendering/renderer';
+import { SharpnessGovernor } from '../rendering/sharpness-governor';
 import { getPicture, getStrips, putPicture, putStrip, stripKey } from '../rendering/strip-cache';
 import { TUTORIAL_NUMBERS, TutorialRun } from '../tutorial/tutorial';
 import { ArenaPictures } from './arena-pictures';
@@ -1004,6 +1005,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
 
   let physicsSteps = 0;
   let lastFrameMs: number | null = null;
+  const governor = new SharpnessGovernor();
+  let applySharpness = (): void => {};
   // When the countdown's current word went up: only time since then is made up, not the time it took to draw the word itself (TD-373).
   let countWordShownMs = 0;
   const loop = new GameLoop({
@@ -1020,7 +1023,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const now = performance.now();
       // Clamp so a long stall does not fling animations or the camera.
       const frameDtS = lastFrameMs === null ? 0 : Math.min(0.1, (now - lastFrameMs) / 1000) * loop.timeScale;
-      if (lastFrameMs !== null) fps.addFrame((now - lastFrameMs) / 1000);
+      const frameS = lastFrameMs === null ? 0 : (now - lastFrameMs) / 1000;
+      if (frameS > 0) fps.addFrame(frameS);
       lastFrameMs = now;
 
       // The front end (title, Game Modes, fighter select) is a full-screen opaque page over a frozen arena: drawing that arena every frame cost a phone or
@@ -1038,8 +1042,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         });
       }
       if (!arenaHidden) {
+        if (scene instanceof FightArenaScene) scene.paintScenery(app.renderer);
         app.render();
         debug.arenaFramesDrawn++;
+        if (touchDevice && governor.frame(frameS)) applySharpness();
       }
 
       debug.framesRendered++;
@@ -2603,18 +2609,22 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // (owner, 13/11/2026); asked again on any input if it was ever lost.
   if (fullscreenWanted) keepFullscreen();
   if (touchDevice) showHomeScreenHint();
+  applySharpness = (): void => {
+    // Texture: how sharp the whole picture is drawn, as a share of the screen's pixel ratio.
+    const resolution =
+      clampPixelRatio(window.devicePixelRatio) * TEXTURE_SCALE[graphicsDetail().texture] * governor.scale;
+    if (Math.abs(app.renderer.resolution - resolution) > 0.01) {
+      app.renderer.resolution = resolution;
+      app.renderer.resize(app.screen.width, app.screen.height);
+    }
+  };
   const applyGraphics = (): void => {
     const lite = isLiteTier(readTierSignals(params));
     const s = settings.current;
     setGraphicsQuality(resolveGraphics(s.graphics, lite));
     const detail = resolveDetail(s.graphics, s.graphicsCustom, lite, s.performanceMode);
     setGraphicsDetail(detail);
-    // Texture: how sharp the whole picture is drawn, as a share of the screen's pixel ratio.
-    const resolution = clampPixelRatio(window.devicePixelRatio) * TEXTURE_SCALE[detail.texture];
-    if (Math.abs(app.renderer.resolution - resolution) > 0.01) {
-      app.renderer.resolution = resolution;
-      app.renderer.resize(app.screen.width, app.screen.height);
-    }
+    applySharpness();
   };
   applyGraphics();
   settings.onChange(() => {

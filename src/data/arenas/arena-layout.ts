@@ -6,7 +6,7 @@ export const SQUAD_SPREAD_M = 2.4;
 /** Red, green and blue shares of the painted colour: 1 leaves it as it is. */
 export type Tint = readonly [number, number, number];
 
-/** How an arena is lit (owner, 25/12/2026, TD-418). Purely visual; drawn by `src/rendering/floor-light.ts` and `scene-light-filter.ts`. */
+/** How an arena is lit (owner, 25/12/2026, TD-418). Purely visual; drawn by `src/rendering/floor-light.ts` and `scene-light.ts`. */
 export interface ArenaLight {
   /** The colour of the light lying on the floor, and how strongly it gathers in the middle (1 = usual, 0 = none). */
   readonly glow: number;

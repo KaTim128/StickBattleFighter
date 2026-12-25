@@ -3178,6 +3178,34 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 
 **Trade-offs:** each strip takes about twice as long to draw the first time, then it is kept. Drawing only.
 
+## TD-424: Stickmen drawn as flat 2D art, with their details (25/12/2026) — ACCEPTED
+
+**Context:** the owner: "For the stickmen turn it back to 2D but keep the details and everything else." The drawings from before TD-411 are still in the code (Low lighting uses them), but lack much of what was added since: ribs and round-headed skeletons, abdominal muscles, Mimic's beard, boots and gauntlets, torn cloaks, the hoods.
+
+**Decision:** keep the detailed bodies, poses and held items, and draw them as ink art.
+- `flatColours` repaints each stickman's body, when it is loaded, in its own few main colours: patches of a hue run into one fill, another hue stays apart.
+- The `DRAWN` style in `figure-mesh.ts`: flat fill, one hard-edged shadow, one small lit shape, a pen line of one width (24 mm). No threads, sheen, reflections or edge light. It also costs a phone much less for each pixel than the lit look.
+- Fighters, summons, clones, zombies and everything they hold. Animals (Mimic's forms, the Ancient Bison) keep the solid look the owner approved (TD-419): the request is about the stickmen.
+
+**Alternatives:** the old drawings for everyone (compared side by side: loses the details the owner asked to keep; they stay for Low lighting and for customised Builder fighters).
+
+**Trade-offs:** supersedes the lit surfaces of TD-411, TD-412 and TD-416 for stickmen. Drawing only: protocol stays 133.
+
+## TD-423: Scenery painted once, light bodies, light as a sheet, automatic sharpness (25/12/2026) — ACCEPTED
+
+**Context:** the owner's phone heats up suddenly in a fight and lags. Measured on a phone-sized page (844 × 390 at three times density, Colosseum, 1 vs 1): one frame drew about 680,000 triangles at the start of a fight, about 330,000 of them the arena's floor and walls, which never change, and most of the rest fighters modelled in 20,000 to 80,000 triangles and drawn four times each (outline, body, two shadow layers). The scene light was a filter, so the whole arena was also drawn into a second smoothed full-size picture and copied back.
+
+**Decision:**
+- `PaintedScenery` paints the still scenery behind the fight in squares of 1024 pixels, the first time the camera comes near, and shows those. `stillRuns` finds it: everything behind the fighters except what an arena names as `moving` and light that is added to things under it.
+- `thinned` gives every baked body a second, lighter list of its own triangles when it is loaded (28 to 55 %), and a third for its shadow. Nothing is baked again and no file grows. Portraits and select-screen strips use the full body.
+- `SceneLight` is one sheet multiplied over the picture, with the same sums as before. The filter stays only for bends in the air, while there is one.
+- `SharpnessGovernor`, on touch devices: when frames average under 50 a second for four seconds the picture is drawn at 85, 72, then 60 % of its sharpness; if that does not help it is put back; after 30 easy seconds a sharper picture is tried again.
+- Texture or Lighting at High draws scenery or bodies in full, so a strong computer loses nothing.
+
+**Alternatives:** `cacheAsTexture` (one picture of the whole arena: too big for a phone at this sharpness); lower sharpness for every phone (blurs it for phones that keep up); 30 frames a second (feels slow in a fight).
+
+**Trade-offs:** up to about 4 MB of picture memory for each square seen. Heat itself can only be judged on a real phone. Drawing only: protocol stays 133.
+
 ## TD-422: Gorilla and bear by the real animal, Fatal Stitch against walls, picker portraits (25/12/2026) — ACCEPTED
 
 **Context:** the owner asked for the gorilla's and bear's tap, heavy and movement to follow the real animals (this replaces the two-footed punches and two-armed smashes of TD-417); reported that Fatal Stitch does not work; and that the Change Character and Change Opponent screens had missing pictures and collapsed cards.

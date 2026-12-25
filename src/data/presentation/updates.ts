@@ -15,6 +15,25 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-drawn-stickmen',
+    date: '25/12/2026',
+    title: 'The stickmen are 2D again',
+    items: [
+      'Every stickman is drawn as flat 2D art again, with clean colours, one shadow and a bold outline.',
+      'Nothing was taken away: outfits, muscles, weapons, poses, animations and auras are all still there.',
+    ],
+  },
+  {
+    id: '2026-12-25-cooler-phones',
+    date: '25/12/2026',
+    title: 'Smoother and cooler on phones',
+    items: [
+      'Fights ask far less of a phone, so it should stay cooler and lag less. The arenas and fighters look the same.',
+      'When a phone starts to struggle the picture is drawn a little less sharp by itself, and sharp again when there is room.',
+      'Graphics set to High in Settings still draws everything in full.',
+    ],
+  },
+  {
     id: '2026-12-25-gorilla-bear',
     date: '25/12/2026',
     title: 'Gorilla and bear fight like the real thing',

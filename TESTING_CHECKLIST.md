@@ -1501,3 +1501,16 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Gorilla, bear, panther, Death Roll and bison in a real fight (browser, 25/12/2026)
 - [x] Select screen, desktop and phone size (browser, 25/12/2026)
 - [ ] Frame rate and first drawing of the strips on a real phone (owner check)
+
+## Heat and lag on phones (TD-423, 25/12/2026)
+
+- [x] Every body keeps its size, fists and fire in the light version. Automated: `thin-body`.
+- [x] Nothing that moves, breaks or fights is part of the painted scenery. Automated: `painted-scenery`.
+- [x] Sharpness steps down only when it helps and comes back. Automated: `sharpness-governor`.
+- [x] Colosseum, House, Tokyo Streets, Ruined City, Chain Cage and Tutorial Zone look the same painted and drawn live (side by side in the browser).
+- [ ] Owner, on the phone: play several fights in a row; the phone stays cooler and the fight smooth.
+
+## Stickmen as flat 2D art (TD-424, 25/12/2026)
+
+- [x] Flat fills keep every detail in another colour; fire keeps its fade; animals are left alone. Automated: `flat-colours`.
+- [x] 24 fighters seen side by side with the old drawings; seen in a fight at phone size, on the selection screen and in the portraits.

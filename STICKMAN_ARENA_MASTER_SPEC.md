@@ -755,6 +755,8 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 25/12/2026 | Owner: more contrast, colour, light, shadow and depth in the whole game without a global filter; lower hoods, each with its own style; darker outline; Shroud loses his mask; new portraits for Prismor and Stacey (SUP-52, SUP-53, TD-416). | Master Developer |
 | 25/12/2026 | Owner: held items become 3D with the original animation; portraits redrawn to look better; Dr. Pulse shows two sharp fingers in an acupuncture stance (TD-415). | Master Developer |
 | 25/12/2026 | Owner: fighters, furniture, props and arena surfaces take a hand-painted, inked graphic-novel look inside the current renderer (muted palette, two-tone light, selective brush strokes, hard ink shadows, paper grain); every fighter gets a portrait pose of its own; Mimic's old man is a plain round stickman with a white beard and long eyebrows. Gameplay unchanged. TD-413. |
+| 25/12/2026 | Owner: a phone must not heat up or lag in a fight. Still scenery is painted once, bodies are lighter on phones, sharpness adapts by itself (TD-423). |
+| 25/12/2026 | Owner: "For the stickmen turn it back to 2D but keep the details and everything else." Stickmen are flat ink art on the detailed bodies (TD-424; supersedes the lit 3D look of TD-411/412/416 for them). |
 | 24/12/2026 | Owner: Magix's ultimate becomes a crowd of copies; Dr. Pulse gets Puncture Point (SUP-50, SUP-51, TD-407). | Master Developer |
 | 24/12/2026 | Owner: new fighter, the Sorcerer (ranged spellcaster, weak basic attacks, five abilities and an ultimate; a standalone fighter, not a Mimic form) (TD-405). | Master Developer |
 | 24/12/2026 | Owner: Blue Inferno reworked (SUP-47, TD-401). | Master Developer |

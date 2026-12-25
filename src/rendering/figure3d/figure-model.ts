@@ -1,5 +1,7 @@
 import { Buffer, BufferUsage, Geometry } from 'pixi.js';
 import type { BoneLengths } from '../../animation/skeleton';
+import { flatColours } from './flat-colours';
+import { thinned } from './thin-body';
 
 /** Bytes per vertex: place (4 × int16), direction (4 × int8), colour (4 × uint8), material (4 × uint8), bones (4 × uint8). See `scripts/models/solid.mjs`. */
 export const VERTEX_BYTES = 24;
@@ -23,8 +25,19 @@ interface ModelHeader {
   readonly items?: Readonly<Record<string, readonly [number, number, number, number]>>;
 }
 
+/** Where a body's triangles are in its index list, and how many corners each part has. */
+export interface FigureParts extends Pick<ModelHeader, 'solid' | 'near' | 'far' | 'trim' | 'flame' | 'items'> {
+  readonly at: number;
+}
+
 export interface FigureModel extends ModelHeader {
   readonly geometry: Geometry;
+  /** Every triangle that was modelled. */
+  readonly full: FigureParts;
+  /** The same body in far fewer triangles: for phones, where a figure is a few hundred pixels tall. */
+  readonly thin: FigureParts;
+  /** Only its outline on the floor. */
+  readonly cast: Pick<FigureParts, 'at' | 'solid'>;
 }
 
 /** Split a baked file into its header, vertices and triangles; throws on anything that is not one. */
@@ -45,8 +58,11 @@ export function readModelFile(file: ArrayBuffer): {
   return { header, vertices, index };
 }
 
-export function parseModel(file: ArrayBuffer): FigureModel {
+/** `painted` bodies are recoloured in flat fills, for the ones drawn as 2D art. */
+export function parseModel(file: ArrayBuffer, painted = false): FigureModel {
   const { header, vertices, index } = readModelFile(file);
+  if (painted) flatColours(vertices, index.subarray(header.solid + header.trim));
+  const light = thinned(vertices, index, header);
   const buffer = new Buffer({ data: vertices, usage: BufferUsage.VERTEX, label: 'figure3d' });
   const at = (format: 'snorm16x4' | 'snorm8x4' | 'unorm8x4', offset: number) => ({
     buffer,
@@ -62,9 +78,9 @@ export function parseModel(file: ArrayBuffer): FigureModel {
       aMaterial: at('unorm8x4', 16),
       aBones: at('unorm8x4', 20),
     },
-    indexBuffer: index,
+    indexBuffer: light.index,
   });
-  return { ...header, geometry };
+  return { ...header, geometry, full: { ...header, at: 0 }, thin: light.parts, cast: light.cast };
 }
 
 /** Fetches one body, or gives null when there is none for that style. Set by the game page; without it (tests, the server) every figure stays 2D. */

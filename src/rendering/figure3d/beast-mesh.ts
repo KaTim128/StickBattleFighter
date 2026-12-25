@@ -25,7 +25,7 @@ export class BeastMesh extends FigureMesh {
   private readonly names: readonly string[];
 
   constructor(model: FigureModel) {
-    super(model);
+    super(model, false);
     this.label = 'beast3d';
     this.names = model.bones;
   }

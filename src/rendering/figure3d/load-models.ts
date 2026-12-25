@@ -1,3 +1,4 @@
+import { isAnimal } from './cast-models';
 import { parseModel, setFigureFetcher } from './figure-model';
 
 /** Every baked body, by body style: `assets/models/<style>.bin`. */
@@ -19,7 +20,7 @@ const FILE_OF = new Map(
   Object.entries(FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.bin'.length), url]),
 );
 
-/** Let the page fetch 3D bodies. One that fails to load is left out and its fighter is drawn the 2D way, so a bad connection never stops a fight. */
+/** Let the page fetch the detailed bodies. One that fails to load is left out and its fighter is drawn the simple way, so a bad connection never stops a fight. */
 export function enableFigureModels(): void {
   setFigureFetcher(async (style) => {
     const url = FILE_OF.get(style);
@@ -27,9 +28,9 @@ export function enableFigureModels(): void {
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return parseModel(await unpack(res));
+      return parseModel(await unpack(res), !isAnimal(style));
     } catch (e) {
-      console.warn(`[models] ${style} stays 2D: ${e instanceof Error ? e.message : String(e)}`);
+      console.warn(`[models] ${style} stays simple: ${e instanceof Error ? e.message : String(e)}`);
       return null;
     }
   });

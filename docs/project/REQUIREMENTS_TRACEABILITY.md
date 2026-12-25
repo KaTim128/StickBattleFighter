@@ -81,6 +81,8 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-16 | Persistent records, ranking with shared tied ranks, Participants on the draw, first-round recurring rivalries | owner 09/12/2026 | gameplay-verified (e2e); later-round rivalries not forced |
 | ADD-17 | Asset and audio manager: Assets workspace, per-sound replacement with reset, local drafts | B7 | gameplay-verified (e2e) for local drafts; Public Save of assets, clash/miss/charge slots and more image slots not done |
 | TD-422 | Gorilla and bear by the real animal; Fatal Stitch near walls; picker portraits | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
+| TD-423 | Phones do not heat up or lag in a fight | owner 25/12/2026 | build-verified; compared in a phone-sized browser; real phone not checked |
+| TD-424 | Stickmen in 2D again with every detail kept | owner 25/12/2026 | gameplay-verified in a browser at phone and desktop size |
 | TD-421 | Natural running, hovering, grips, 3D skeletons, Titan's build and emblem, no eyes | owner 25/12/2026 | gameplay-verified in a desktop browser for Titan, Psion and Necro; the other fighters on contact sheets; real phone not checked |
 | TD-420 | Select-screen routine and aura per fighter; Mimic's beard, no brows | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
 | TD-419 | Animals and Ancient Bison as 3D models | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
