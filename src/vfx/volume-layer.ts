@@ -405,6 +405,9 @@ const abgr = (c: number): number => (((c & 255) << 16) | (c & 0xff00) | ((c >> 1
 
 let program: GlProgram | null = null;
 
+/** A fight run without a screen (the online server, the automated tests) has no canvas to compile a shader with, and draws nothing. */
+export const HAS_SCREEN = typeof document !== 'undefined';
+
 export class VolumeLayer {
   /** Goes wherever the effects are drawn. */
   readonly root = new Container({ label: 'vfx-volume' });
@@ -559,7 +562,7 @@ export class VolumeLayer {
 
   /** Hands the frame's bodies to the GPU. */
   end(): void {
-    if (this.n > 0) this.mesh ??= this.build();
+    if (this.n > 0 && HAS_SCREEN) this.mesh ??= this.build();
     if (this.mesh) this.mesh.visible = this.n > 0;
     if (this.n === 0) return;
     this.geometry.instanceCount = this.n;

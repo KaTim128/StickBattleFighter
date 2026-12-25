@@ -10,6 +10,7 @@ import {
   UniformGroup,
 } from 'pixi.js';
 import { iso } from '../rendering/projection';
+import { HAS_SCREEN } from './volume-layer';
 
 /**
  * Large bodies of water (owner, 25/12/2026: no flat shapes): the tide, the wall of the vortex and an erupting column. Each is a curved sheet lit by the way
@@ -136,7 +137,7 @@ export class WaterSheets {
     clear: number,
   ): void {
     const rows = cols[0]?.length ?? 0;
-    if (cols.length < 2 || rows < 2 || cols.length * rows > MOST_POINTS) return;
+    if (!HAS_SCREEN || cols.length < 2 || rows < 2 || cols.length * rows > MOST_POINTS) return;
     let sheet = this.sheets.find((s) => !s.used);
     if (!sheet) {
       sheet = new Sheet();
