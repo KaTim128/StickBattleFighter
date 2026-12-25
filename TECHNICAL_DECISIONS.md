@@ -3118,3 +3118,18 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** a saturation and contrast filter over the picture (ruled out by the owner; it also bleaches effects); real-time lights per arena (too slow on phones).
 
 **Trade-offs:** Mimic's animals, the bison, effects, furniture and arenas are still drawn flat with painted shading. Presentation only: protocol stays 131.
+
+## TD-417: Animals fight like animals: basic attacks, no Punch Clash, a true death roll; bison legs and jaw (25/12/2026) — ACCEPTED
+
+**Context:** the owner asked for the gorilla to punch on two feet, move on all fours and smash down with both arms without hitting the ground; for bear and panther taps to be swipes and their heavies two-handed swipes; for no clashes with animals; for the bison's legs and lower jaw to be shaped and textured properly; and for the crocodile to bite its opponent and spin with them. Also: in Sweet Kiss, Stacey's lower pompom belongs behind her waist.
+
+**Decision:**
+- `beast-pose.ts`: basic attacks alternate paws by the combo step. A gorilla stays standing for 0.9 s after a blow, then drops to his knuckles.
+- `canClash` is false while a fighter wears an animal's body, so neither side can start one.
+- Death Roll: four turns with the jaws round the opponent. `heldInJaws` works out where and how the opponent lies, and the fighter's own figure is drawn there, turning about the waist, just behind the crocodile's head. The simulation still only holds them. The grip lasts 1.6 s instead of 1.15 s so that the turns can be seen; the number of bites and the damage are unchanged.
+- The bison: jointed legs (shoulder, elbow, knee, cannon, fetlock, cloven hoof; haunch, stifle, hock) with light, shade and fur; a jaw that joins the skull, with lips, chin and a beard in locks.
+- `StickmanView.rackBehind`: held items the body hides.
+
+**Alternatives:** moving the opponent's body in the simulation with the jaws (needs a path clear of walls and more online traffic for no gain in play).
+
+**Trade-offs:** opponents over 90 kg are still bitten and flung aside, not rolled. At Low lighting the flat pompom is still drawn over the waist. The simulation changed: protocol 132.

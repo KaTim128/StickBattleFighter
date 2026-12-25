@@ -95,7 +95,7 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
   it('Soul Drain: a purple bolt that hurts and blinds the target and heals nothing', async () => {
     const { scene, scenes, runUntil, cast } = await setup({ x: 13, y: 13 }, { x: 18, y: 13 });
     scene.playerFighter.combatant.hp = 600;
-    expect(K.a1.look?.palette.hot).toBe(0x6a2bb0); // the violet look is back
+    expect(K.a1.look?.palette.hot).toBe(0x7a1fe0); // the violet look, richer since TD-416
     cast('a1');
     runUntil(() => scene.dummy.hp < 1000, 3);
     expect(1000 - scene.dummy.hp).toBeGreaterThan(0);

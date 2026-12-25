@@ -273,6 +273,25 @@ describe('Mimic', () => {
     );
   });
 
+  it('an animal is never drawn into a clash, and the old man still can be', async () => {
+    const t = await setup('sorcerer', 2);
+    t.still();
+    const trade = () => {
+      t.place(1.2);
+      for (let i = 0; i < 6; i++) {
+        t.scene.clashes.contact(t.me(), t.foe(), 100 + i * 0.1);
+        t.scene.clashes.contact(t.foe(), t.me(), 100 + i * 0.1 + 0.05);
+      }
+      return t.scene.clashes.maybeStart(100.6);
+    };
+    t.become('gorilla');
+    expect(trade()).toBe(false);
+    t.scene.abilities!.world.beast.end(t.me().name, t.scene.abilities!);
+    t.run(0.5);
+    expect(trade()).toBe(true);
+    t.scenes.clear();
+  }, 60_000);
+
   it('a grip is only for those it can lift: a heavy fighter stays on the floor and is flung aside', async () => {
     const roll = async (opponent: string) => {
       const t = await setup(opponent, 2);

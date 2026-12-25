@@ -2,6 +2,12 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: animals fight like animals (TD-417)
+
+- Gorilla, bear and panther have basic attacks of their own; no Punch Clash with an animal; the crocodile bites and spins with its opponent; the bison's legs and jaw are redrawn; Stacey's lower pompom is behind her in Sweet Kiss.
+- Protocol 132 (the Worker redeploys with the push).
+- Next: phase D, Mimic's animals and the bison as 3D models, then ability effects, furniture, arenas and menus.
+
 ## Batch 25/12/2026: painted light, hoods, Shroud without a mask (TD-416)
 - Richer colour, light, shadow and depth for fighters, animals, furniture, walls, floors and abilities, without a filter over the picture. Darker outlines. Three hood styles, all low. Shroud's mask is gone everywhere, also in the menu picture. Prismor's portrait shows shards instead of his weapon; Stacey's face is clear.
 - Files: `painted-light.ts`, `scene-light-filter.ts`, `floor-light.ts`, `figure-mesh.ts`, `iso-draw.ts`, `prism.ts`, `body-volume.ts`, arena views and arena colours, `beast-view.ts`, `bison-vfx.ts`, `ability-vfx.ts`, `portraits.ts`, `portrait-props.ts`, `scripts/models/`, `assets/models/`, `title-menu.webp`. Tests: `painted-light.test.ts`.

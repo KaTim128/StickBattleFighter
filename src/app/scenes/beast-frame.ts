@@ -56,6 +56,9 @@ const TURN_RATE = 14;
 const DOWN_RATE = 14;
 const BLEND_RATE = 22;
 const LAND_S = 0.24;
+/** A gorilla stays on his two feet this long after a blow, ready for the next, then drops back onto his knuckles. */
+const STAND_S = 0.9;
+const DROP_S = 0.3;
 /** The hide each animal's body takes on while it is still part man. */
 const HIDE = { gorilla: 0x4a4547, panther: 0x2c2934, crocodile: 0x5d5a40, eagle: 0x5c3a24, bear: 0x7a4c2a } as const;
 
@@ -81,7 +84,7 @@ interface Doing {
   /** 0 to 1 through the touch-down, or null. */
   readonly landing: number | null;
   /** The tap or heavy attack under way: how far through, and which. */
-  readonly attack: { readonly k: number; readonly heavy: boolean } | null;
+  readonly attack: { readonly k: number; readonly heavy: boolean; readonly other: boolean } | null;
 }
 
 /** How long the part of an ability it is in lasts. */
@@ -101,10 +104,11 @@ function moveOf(b: Beast): MoveAct | null {
   return { move: m.move, part: b.phase, k: clamp(b.phaseS / Math.max(0.01, partS(b, m))), s: b.phaseS };
 }
 
-function animOf(b: Beast, doing: Doing): { anim: BeastAnim; k: number; move?: MoveAct } {
+function animOf(b: Beast, doing: Doing): { anim: BeastAnim; k: number; move?: MoveAct; other?: boolean } {
   const move = moveOf(b);
   if (move) return { anim: 'move', k: move.k, move };
-  if (doing.attack) return { anim: doing.attack.heavy ? 'strike' : 'swipe', k: doing.attack.k };
+  if (doing.attack)
+    return { anim: doing.attack.heavy ? 'strike' : 'swipe', k: doing.attack.k, other: doing.attack.other };
   if (doing.airborne) return { anim: 'leap', k: 0.5 };
   if (doing.landing !== null) return { anim: 'land', k: doing.landing };
   if (doing.running) return { anim: 'run', k: 0 };
@@ -122,6 +126,8 @@ interface Memory {
   landS: number;
   down: number;
   hurt: number;
+  /** Seconds left standing after a gorilla's last punch. */
+  stoodS: number;
 }
 
 /** The animals being drawn, one screen's worth. */
@@ -136,7 +142,7 @@ export class BeastFrames {
   private memory(name: string): Memory {
     let m = this.memories.get(name);
     if (!m) {
-      m = { stride: 0, heading: null, lead: 1, pose: null, wasAloft: false, landS: 0, down: 0, hurt: 0 };
+      m = { stride: 0, heading: null, lead: 1, pose: null, wasAloft: false, landS: 0, down: 0, hurt: 0, stoodS: 0 };
       this.memories.set(name, m);
     }
     return m;
@@ -155,12 +161,21 @@ export class BeastFrames {
       running: speed > RUNNING_MPS,
       airborne: f.airborne,
       landing: m.landS > 0 ? 1 - m.landS / LAND_S : null,
-      attack: attack ? { k: f.combo.progress, heavy: attack.heavy } : null,
+      attack: attack ? { k: f.combo.progress, heavy: attack.heavy, other: f.combo.step % 2 === 0 } : null,
     });
     m.hurt = c.state === 'stunned' ? Math.min(1, m.hurt + dtS * 16) : Math.max(0, m.hurt - dtS * 5);
     const floored = c.state === 'knockdown' || c.state === 'ko' ? 1 : c.state === 'gettingUp' ? 1 - c.getUpProgress : 0;
     m.down += (floored - m.down) * (1 - Math.exp(-DOWN_RATE * dtS));
-    const now: BeastAct = { ...act, stride: m.stride, t: this.clockS, hurt: m.hurt, down: m.down < 0.01 ? 0 : m.down };
+    m.stoodS = attack ? STAND_S : Math.max(0, m.stoodS - dtS);
+    const stood = clamp(m.stoodS / DROP_S);
+    const now: BeastAct = {
+      ...act,
+      stood,
+      stride: m.stride,
+      t: this.clockS,
+      hurt: m.hurt,
+      down: m.down < 0.01 ? 0 : m.down,
+    };
     const to = beastPose(beast.d.beast, now);
     m.pose = m.pose ? blendPose(m.pose, to, 1 - Math.exp(-BLEND_RATE * dtS)) : to;
     return m.pose;

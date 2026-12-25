@@ -639,6 +639,7 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-44 | Riftwalker: Infinite Drop was his first ability (four falls) and his ultimate was Dimensional Onslaught, blows through portals. | Infinite Drop is the ultimate (eight ever faster loops, then the floor portal shuts); the first ability is Rift Emergence; Dimensional Onslaught is removed (TD-390). | 23/12/2026 |
 | SUP-52 | The inked look: muted palette, hatching, hard ink shadows, paper grain (TD-413). | Painted light: richer colour, warm light, violet shade, soft shadows with dark contact, no grain (TD-416). | 25/12/2026 |
 | SUP-53 | Shroud wears a white mask. | No mask: his hood is dark and empty, also in the main menu picture (TD-416). | 25/12/2026 |
+| SUP-54 | Mimic's animals can enter a Punch Clash, and share a generic strike. | No clash while a fighter is an animal; each animal has its own taps and heavy (TD-417). | 25/12/2026 |
 
 ## 23. Change log
 
@@ -746,6 +747,7 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 24/12/2026 | Owner: every AI brain weighs an ability's wind-up against the danger before it commits (TD-408). | Master Developer |
 | 25/12/2026 | Owner: Kamaw is removed from the game entirely; fighters' 3D bodies must keep their original colours and details; Mimic is hunched and smaller, looking ahead (TD-412). | Master Developer |
 | 25/12/2026 | Owner: the Sorcerer glows from both hands on the selection screen, and each of his spells has its own cast, shot, trail and impact; no gameplay numbers change (TD-414). | Master Developer |
+| 25/12/2026 | Owner: gorilla, bear and panther basic attacks; no clashes for animals; crocodile death roll; bison legs and jaw; Stacey's lower pompom behind her in Sweet Kiss (SUP-54, TD-417). | Master Developer |
 | 25/12/2026 | Owner: more contrast, colour, light, shadow and depth in the whole game without a global filter; lower hoods, each with its own style; darker outline; Shroud loses his mask; new portraits for Prismor and Stacey (SUP-52, SUP-53, TD-416). | Master Developer |
 | 25/12/2026 | Owner: held items become 3D with the original animation; portraits redrawn to look better; Dr. Pulse shows two sharp fingers in an acupuncture stance (TD-415). | Master Developer |
 | 25/12/2026 | Owner: fighters, furniture, props and arena surfaces take a hand-painted, inked graphic-novel look inside the current renderer (muted palette, two-tone light, selective brush strokes, hard ink shadows, paper grain); every fighter gets a portrait pose of its own; Mimic's old man is a plain round stickman with a white beard and long eyebrows. Gameplay unchanged. TD-413. |

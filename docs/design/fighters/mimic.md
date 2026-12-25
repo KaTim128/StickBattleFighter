@@ -22,3 +22,11 @@ Each form lasts exactly 15 s (knockdowns included), with its own health, speed, 
 
 ## Computer play
 It picks the animal by distance, foe and health, spaces its abilities and saves the change for when it is free (`brains.ts`).
+
+## Basic attacks (owner, 25/12/2026, TD-417)
+
+- Gorilla: moves on all fours; taps are punches with alternate fists, standing; heavy smashes both arms down in front of him and stops above the floor.
+- Bear and panther: taps are swipes with alternate paws; heavy is a swipe with both.
+- Crocodile and eagle: unchanged (bite and tail; talons).
+- No Punch Clash while he is an animal.
+- Death Roll: the opponent is held across the jaws and turned four times with the crocodile, then slammed down.

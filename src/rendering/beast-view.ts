@@ -483,6 +483,31 @@ export function sunk(kind: BeastKind, skeleton: Skeleton): number {
   return -low;
 }
 
+/** Where a crocodile's teeth meet, on the jaw's own bone. */
+const BITE: V3 = [1.16, 0.37, 0];
+
+/**
+ * Someone held across a rolling crocodile's jaws: where their waist is on the screen (metres from the animal's own spot), how far round their body has been
+ * turned, clockwise from upright, and how long it looks from here (1 square on, less as it points at the viewer).
+ */
+export function heldInJaws(d: BeastDrawing): { x: number; y: number; angle: number; length: number } {
+  const { skeleton } = animal(d.kind);
+  skeleton.bend(d.pose, d.wide, d.tall);
+  const [hx, hy] = [Math.cos(d.heading), Math.sin(d.heading)];
+  const [f, z, side] = skeleton.at('head', BITE);
+  const s = side * d.lead;
+  const roll = d.pose.body.roll;
+  // Upright to begin with, their body goes round the crocodile's own length as it does.
+  const over = -Math.sin(roll) * d.lead;
+  const across = { x: -(hy + hx) * ISO_C * over, y: (hx - hy) * ISO_C * ISO_T * over - Math.cos(roll) };
+  return {
+    x: (hx * f - hy * s - hy * f - hx * s) * ISO_C,
+    y: (hx * f - hy * s + hy * f + hx * s) * ISO_C * ISO_T - z - sunk(d.kind, skeleton),
+    angle: Math.atan2(across.x, -across.y),
+    length: Math.max(0.45, Math.hypot(across.x, across.y)),
+  };
+}
+
 export function drawBeast(g: Graphics, d: BeastDrawing, flash: number): void {
   const { pieces, skeleton } = animal(d.kind);
   const { hide } = BEAST_BODIES[d.kind];

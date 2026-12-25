@@ -323,64 +323,117 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       kneeFw += ((front ? fw + 0.5 : fw - 0.12) - kneeFw) * tuck;
       kneeZ += ((front ? 0.72 : 0.68) - kneeZ) * tuck;
     }
-    // Joints from the shoulder or haunch down to the fetlock: (forward, height, thickness). One tapering limb, so nothing comes apart as it moves.
+    // Joints down the limb: (forward, height, half thickness across the picture). Foreleg: shoulder, elbow, knee, cannon, fetlock. Hind leg: haunch, stifle,
+    // hock (pointing back), cannon, fetlock. The meat is all above the knee and hock; below them it is bone and sinew.
+    const hoofZ = fz + 0.16;
     const joints: readonly (readonly [number, number, number])[] = front
       ? [
-          [fw - 0.05, hipZ + 0.1, 0.3],
-          [(fw + kneeFw) / 2 + 0.05, (hipZ + kneeZ) / 2 + 0.04, 0.24],
-          [kneeFw, kneeZ, 0.15],
-          [fx + 0.02, fz + 0.18, 0.11],
+          [fw - 0.04, hipZ + 0.12, 0.3],
+          [fw - 0.1 + (kneeFw - fw) * 0.3, hipZ - 0.2, 0.235],
+          [kneeFw, kneeZ - 0.02, 0.135],
+          [(kneeFw + fx) / 2 + 0.01, (kneeZ + hoofZ) / 2, 0.092],
+          [fx, hoofZ + 0.04, 0.108],
         ]
       : [
-          [fw + 0.05, hipZ + 0.08, 0.33],
-          [fw + 0.24, hipZ - 0.18, 0.23],
-          [kneeFw - 0.18, kneeZ, 0.14],
-          [fx + 0.02, fz + 0.18, 0.1],
+          [fw + 0.03, hipZ + 0.06, 0.34],
+          [fw + 0.2 + (kneeFw - fw) * 0.25, hipZ - 0.26, 0.225],
+          [kneeFw - 0.2, kneeZ - 0.02, 0.125],
+          [(kneeFw - 0.14 + fx) / 2, (kneeZ + hoofZ) / 2, 0.088],
+          [fx, hoofZ + 0.04, 0.104],
         ];
     const balls: [number, number, number][] = [];
     for (let i = 0; i < joints.length - 1; i++) {
       const [f0, z0, r0] = joints[i]!;
       const [f1, z1, r1] = joints[i + 1]!;
-      const n = Math.max(2, Math.ceil(Math.hypot(f1 - f0, z1 - z0) / (r1 * 0.6)));
-      for (let k = 0; k <= n; k++) {
+      const n = Math.max(2, Math.ceil(Math.hypot(f1 - f0, z1 - z0) / (r1 * 0.5)));
+      for (let k = i === 0 ? 0 : 1; k <= n; k++) {
         const u = k / n;
         balls.push([f0 + (f1 - f0) * u, z0 + (z1 - z0) * u, r0 + (r1 - r0) * u]);
       }
     }
     const at = depth(fw, hipZ * 0.6, side);
     const near = at >= bodyDepth;
+    const meat = near ? FUR : SHADE;
+    const joint = joints[2]!;
+    /** A lock of hair on the limb: rooted at `f`, `z`, lying down and back. */
+    const lock = (f: number, z: number, long: number, wide: number, colour: number, a = 1): void => {
+      const out = side * 1.12;
+      const root = L(f + wide * 0.8, z + wide * 0.5, out);
+      const under = L(f - wide * 0.8, z, out);
+      const end = L(f - long * 0.5, z - long, out);
+      g.poly([root.x, root.y, under.x, under.y, end.x, end.y]).fill({ color: colour, alpha: alpha * a });
+    };
     parts.push({
       at,
       draw: () => {
-        for (const [f0, z0, r] of balls) solid(f0, z0, side, r + 0.026, r + 0.026, r + 0.026, DARK);
-        for (const [f0, z0, r] of balls) solid(f0, z0, side, r, r, r, z0 > kneeZ + 0.1 ? (near ? FUR : SHADE) : SHADE);
-        // A lit swell of muscle high on the near limbs, and shaggy hair at the knee.
-        if (near) solid(joints[0]![0], joints[0]![1] - 0.08, side, 0.2, 0.2, 0.2, GOLD, alpha * 0.8);
-        // The forelegs wear long hair from elbow to knee; it swings with the leg.
-        if (front) {
-          solid(kneeFw - 0.04, kneeZ, side, 0.18, 0.17, 0.16, MANE);
-          for (let i = 0; i < 4; i++) {
-            const u = i / 3;
-            const at0 = joints[0]![0] + (kneeFw - joints[0]![0]) * u;
-            const z0 = hipZ - (hipZ - kneeZ) * u;
-            rib(
-              [
-                [at0 - 0.1, z0 + 0.06, side],
-                [at0 - 0.24, z0 - 0.1, side * 1.05],
-                [at0 - 0.3, z0 - 0.24, side],
-              ],
-              [0.14, 0.09, 0.01],
-              i % 2 ? MANE : FUR,
-              alpha * 0.95,
+        for (const [f0, z0, r] of balls) solid(f0, z0, side, r + 0.028, r + 0.028, r + 0.028, DARK);
+        for (const [f0, z0, r] of balls) solid(f0, z0, side, r, r, r, z0 > joint[1] ? meat : SHADE);
+        // Shade down the back of the limb and light down its front, so it turns like a solid thing.
+        for (const [f0, z0, r] of balls)
+          solid(f0 - r * 0.42, z0 - r * 0.2, side, r * 0.52, r * 0.6, r * 0.7, DARK, alpha * 0.4);
+        for (const [f0, z0, r] of balls)
+          solid(
+            f0 + r * 0.34,
+            z0 + r * 0.16,
+            side,
+            r * 0.46,
+            r * 0.6,
+            r * 0.62,
+            z0 > joint[1] ? GOLD : FUR,
+            alpha * (near ? 0.6 : 0.3),
+          );
+        for (const [f0, z0, r] of balls)
+          if (near)
+            solid(
+              f0 + r * 0.55,
+              z0 + r * 0.26,
+              side,
+              r * 0.16,
+              r * 0.4,
+              r * 0.45,
+              LIT,
+              alpha * (z0 > joint[1] ? 0.4 : 0.28),
             );
+        // The knob of the knee or hock, and the sinew behind the cannon.
+        solid(joint[0] + (front ? 0.03 : -0.035), joint[1], side, 0.105, 0.12, 0.115, meat);
+        solid(joint[0] + (front ? 0.06 : 0), joint[1] + 0.03, side, 0.05, 0.07, 0.055, GOLD, alpha * 0.55);
+        // The coat: short locks over the thigh or upper arm, longer and ragged at the elbow and behind it.
+        if (near)
+          for (let row = 0; row < 6; row++) {
+            const u = row / 5;
+            const seg = u < 0.55 ? [joints[0]!, joints[1]!, u / 0.55] : [joints[1]!, joint, (u - 0.55) / 0.45];
+            const [a0, b0, v] = seg as [readonly [number, number, number], readonly [number, number, number], number];
+            const [f0, z0, r] = [0, 1, 2].map((q) => a0[q]! + (b0[q]! - a0[q]!) * v) as [number, number, number];
+            for (let c = 0; c < 4; c++) {
+              const across0 = (c / 3 - 0.5) * 1.7 * r + ((row * 3 + c * 5) % 4) * 0.012;
+              const tone = c === 3 ? LIT : c === 2 ? GOLD : c === 1 ? MANE : DARK;
+              lock(f0 + across0, z0 + r * 0.15, 0.12 + r * 0.32, 0.045, tone, 0.8);
+            }
           }
+        if (front)
+          for (let i = 0; i < 6; i++) {
+            const u = i / 5;
+            const f0 = joints[1]![0] + (joint[0] - joints[1]![0]) * u;
+            const z0 = joints[1]![1] + (joint[1] - joints[1]![1]) * u;
+            lock(f0 - 0.13 + u * 0.05, z0 + 0.08, 0.27 - u * 0.09, 0.075, i % 2 ? MANE : near ? FUR : SHADE);
+          }
+        // The fetlock's fringe, then a cloven hoof standing flat on the ground.
+        const hoof = (f: number, z: number, d: number): Point => L(fx + f, fz + z, side + d);
+        for (const d of (hx - hy) * 1 >= 0 ? [-0.055, 0.055] : [0.055, -0.055]) {
+          const toe = [
+            hoof(-0.1, 0.17, d),
+            hoof(0.09, 0.18, d),
+            hoof(0.2, 0.03, d),
+            hoof(0.19, 0, d),
+            hoof(-0.11, 0, d),
+          ];
+          g.poly(toe.flatMap((p) => [p.x, p.y]))
+            .fill({ color: 0x120a05, alpha })
+            .stroke({ width: 0.035 * Z, color: 0x0a0503, alpha, join: 'round' });
+          const shine = [hoof(0.03, 0.15, d), hoof(0.085, 0.155, d), hoof(0.17, 0.04, d), hoof(0.1, 0.04, d)];
+          g.poly(shine.flatMap((p) => [p.x, p.y])).fill({ color: 0x57473a, alpha: alpha * 0.9 });
         }
-        // The fetlock tuft and the cloven hoof, flat on the ground.
-        solid(fx + 0.01, fz + 0.2, side, 0.14, 0.13, 0.1, MANE);
-        for (const d of [-0.06, 0.06]) {
-          solid(fx + 0.08, fz + 0.07, side + d, 0.12, 0.07, 0.08, 0x120a05);
-          solid(fx + 0.1, fz + 0.11, side + d, 0.07, 0.035, 0.028, 0x4a3b2c); // the light on the horny rim
-        }
+        for (let i = 0; i < 5; i++) lock(fx - 0.09 + i * 0.05, hoofZ + 0.1, 0.13, 0.04, i % 2 ? MANE : FUR);
       },
     });
   };
@@ -569,6 +622,35 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   }
   skull.push([...HEAD[HEAD.length - 1]!]);
   skull.sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
+  const jaw = [
+    [hf + 0.02, hz - 0.12, 0.24, 0.29],
+    [hf + 0.14, hz - 0.18, 0.2, 0.28],
+    [hf + 0.26, hz - 0.23, 0.165, 0.26],
+    [hf + 0.38, hz - 0.27, 0.14, 0.235],
+    [hf + 0.5, hz - 0.3, 0.125, 0.21],
+    [hf + 0.61, hz - 0.31, 0.115, 0.18],
+    [hf + 0.69, hz - 0.31, 0.1, 0.15],
+  ] as const;
+  /** The beard, lock by lock from the chin back along the jaw: the far half goes on before the jaw and the near half after it. */
+  const beard = (half: 1 | -1): void => {
+    const swing = running ? Math.sin(stride * 2 + 0.8) * 0.06 : Math.sin(t * 2.2) * 0.02;
+    for (let i = 0; i < 7; i++) {
+      const u = i / 6;
+      const fw = hf + 0.2 + u * 0.42;
+      const sd = half * (hx - hy >= 0 ? 1 : -1) * (0.05 + (i % 3) * 0.05);
+      const long = 0.2 + Math.sin(u * Math.PI) * 0.24;
+      rib(
+        [
+          [fw + 0.03, hz - 0.36, sd],
+          [fw - 0.02 + swing, hz - 0.42 - long * 0.5, sd],
+          [fw - 0.09 + swing * 1.7, hz - 0.42 - long, sd * 0.8],
+        ],
+        [0.13, 0.09, 0.008],
+        half < 0 ? SHADE : [MANE, FUR, SHADE][i % 3]!,
+        alpha,
+      );
+    }
+  };
   const horn = (sd: number): void => {
     const o = sd * 0.34;
     // The bony boss the horn grows from, so it sits in the skull rather than on it.
@@ -658,6 +740,11 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
     draw: () => {
       // The horn and eye on the far side go behind the skull.
       for (const sd of [-1, 1]) if (facing(0, sd) < -0.25) horn(sd);
+      // The lower jaw: deep at the cheek, running forward to a blunt chin under the lip, with the beard hanging from it.
+      beard(-1);
+      for (const [fw, c, h, w] of jaw) solid(fw, c, 0, 0.13, w + 0.028, h + 0.028, DARK);
+      for (const [fw, c, h, w] of jaw) solid(fw, c, 0, 0.115, w, h, SHADE);
+      for (const [fw, c, h, w] of jaw) solid(fw, c + h * 0.2, 0, 0.09, w * 0.92, h * 0.6, FUR, alpha * 0.8);
       for (const [fw, c, h, w] of skull) solid(fw, c, 0, 0.19, w + 0.028, h + 0.028, DARK);
       for (const [fw, c, h, w] of skull) solid(fw, c, 0, 0.17, w, h, FUR);
       for (const [fw, c, h, w] of skull) solid(fw, c - h * 0.45, 0, 0.12, w * 0.75, h * 0.4, SHADE);
@@ -679,29 +766,44 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
             alpha * 0.85,
           );
         }
-        solid(hf + 0.6, hz - 0.14, sd * 0.1, 0.13, 0.12, 0.1, 0x6e5136, alpha * 0.9);
+        solid(hf + 0.6, hz - 0.12, sd * 0.1, 0.13, 0.12, 0.1, 0x6e5136, alpha * 0.9);
+        // The parting of the lips from the nose back to the cheek, the pale lower lip under it, and the muscle that shuts the jaw.
         rib(
           [
-            [hf + 0.45, hz - 0.3, sd * 0.2],
-            [hf + 0.66, hz - 0.27, sd * 0.19],
-            [hf + 0.82, hz - 0.23, sd * 0.08],
+            [hf + 0.3, hz - 0.2, sd * 0.27],
+            [hf + 0.56, hz - 0.27, sd * 0.22],
+            [hf + 0.8, hz - 0.24, sd * 0.1],
           ],
-          [0.02, 0.035, 0.015],
-          DARK,
+          [0.02, 0.045, 0.03],
+          0x0c0603,
         );
+        rib(
+          [
+            [hf + 0.4, hz - 0.29, sd * 0.24],
+            [hf + 0.6, hz - 0.33, sd * 0.2],
+            [hf + 0.75, hz - 0.31, sd * 0.1],
+          ],
+          [0.015, 0.045, 0.02],
+          0x7d5f42,
+        );
+        solid(hf + 0.16, hz - 0.1, sd * 0.27, 0.15, 0.08, 0.17, GOLD, alpha * 0.45);
+        for (let i = 0; i < 6; i++) {
+          const fw = hf + 0.08 + i * 0.1;
+          rib(
+            [
+              [fw + 0.04, hz - 0.27 - i * 0.008, sd * (0.27 - i * 0.02)],
+              [fw - 0.02, hz - 0.38 - i * 0.008, sd * (0.27 - i * 0.02)],
+              [fw - 0.08, hz - 0.5 + i * 0.012, sd * (0.22 - i * 0.02)],
+            ],
+            [0.075, 0.05, 0.008],
+            i % 2 ? FUR : MANE,
+            alpha * 0.95,
+          );
+        }
       }
-      // Forelock and beard.
+      beard(1);
+      // The forelock.
       solid(hf + 0.22, hz + 0.48, 0, 0.2, 0.24, 0.14, MANE);
-      rib(
-        [
-          [hf + 0.3, hz - 0.28, 0],
-          [hf + 0.5, hz - 0.55, 0],
-          [hf + 0.55, hz - 0.72, 0],
-        ],
-        [0.34, 0.26, 0.03],
-        MANE,
-        alpha,
-      );
       // The broad dark nose and its nostrils, only while the face is turned our way.
       if (facing(1, 0) > -0.5) {
         solid(hf + 0.76, hz - 0.14, 0, 0.12, 0.2, 0.14, 0x120a05);

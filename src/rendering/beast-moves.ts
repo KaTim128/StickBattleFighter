@@ -56,6 +56,11 @@ type Acting = (p: Posing, part: MovePart, k: number, s: number) => number;
 const SWIPE_S = 0.14;
 const BACKHAND_AT_S = 0.75;
 
+/** Death Roll: how many times over, when in the grip the rolling stops for the slam, and how far the jaws stand open round a body. */
+const ROLLS = 4;
+export const ROLL_ENDS_AT = 0.86;
+const HOLDING_GAPE = 0.42;
+
 const ACTING: Readonly<Record<BeastMove, Acting>> = {
   // Gorilla: both arms right up over his head, then his whole weight brought down on the two fists.
   fistCrush: ({ body, b, t }, part, k) => {
@@ -243,15 +248,16 @@ const ACTING: Readonly<Record<BeastMove, Acting>> = {
       return 1.15;
     }
     if (part === 'grip') {
-      const slam = ease((k - 0.84) / 0.14);
-      body.roll = (t * Math.PI * 3.4 * (1 - slam)) % (Math.PI * 2);
-      body.up = (0.1 + 0.05 * Math.sin(t * 19)) * (1 - slam);
+      // Jaws clamped on the body, legs folded flat, and the whole length of it spun over and over, gathering speed; then heaved up and slammed down.
+      const q = clamp(k / ROLL_ENDS_AT);
+      const slam = ease((k - ROLL_ENDS_AT) / 0.12);
+      body.roll = (ROLLS * Math.PI * 2 * (q + ease(q))) / 2;
+      body.stretch = 0.08 * arch(q);
       Object.assign(b, fore(0.9, 0.3), hind(0.9, 0.3));
-      b.head = k > 0.7 ? -0.5 * arch((k - 0.7) / 0.28) + 0.3 * slam : 0;
-      sway.tail1 = Math.sin(t * 15) * 0.32;
-      sway.tail2 = Math.sin(t * 15 - 0.9) * 0.5;
-      sway.head = Math.sin(t * 17) * 0.14 * (1 - slam);
-      return 0.12;
+      b.head = -0.4 * arch((k - ROLL_ENDS_AT + 0.04) / 0.12) + 0.3 * slam;
+      sway.tail1 = Math.sin(t * 15) * 0.32 * (1 - slam);
+      sway.tail2 = Math.sin(t * 15 - 0.9) * 0.5 * (1 - slam);
+      return HOLDING_GAPE;
     }
     // A last worry of the head with whatever is left in its teeth.
     const left = 1 - ease(k);

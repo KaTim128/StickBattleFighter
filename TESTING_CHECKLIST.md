@@ -1449,6 +1449,16 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Eight Sorcerers in a 4v4: same script time per frame as before (25/12/2026)
 - [ ] Two real players online, and a real phone (owner check)
 
+## Animals (TD-417)
+
+- [x] Gorilla on all fours when moving; punches with either fist and smashes down on two feet; fists stop above the floor.
+- [x] Bear and panther: taps rake with either paw, heavy with both.
+- [x] Trading blows with an animal never starts a clash; the old man can still clash.
+- [x] Death Roll: the opponent is in the jaws, turns with the crocodile and is thrown down.
+- [x] Bison: knees, hocks, hooves, jaw and beard from every side, running and pawing.
+- [x] Sweet Kiss: lower pompom behind the waist.
+- [ ] Online with two people; real phone.
+
 ## Painted light (TD-416)
 - [x] Shade keeps its colour, greys stay grey, floor light stays inside the walls (`painted-light.test.ts`)
 - [x] Fighters stand out in the Ruined City and the Colosseum; abilities glow without hiding fighters (browser, 25/12/2026)

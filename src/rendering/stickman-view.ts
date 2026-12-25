@@ -354,6 +354,8 @@ export class StickmanView {
     readonly animal: BeastDrawing | null;
     readonly shadow: number;
   } | null = null;
+  /** Held across a crocodile's jaws: how high the waist is carried, how far the body is turned, and how long it looks from here (`k`: how much of that yet, 0 standing as they were). */
+  bitten: { readonly k: number; readonly liftM: number; readonly angle: number; readonly length: number } | null = null;
   private readonly beastLayer = new Graphics();
   private readonly animalLayer = new Graphics();
   /** Riftwalker: a portal forming round his lead wrist (0..1), and the ripple of space he leaves as he dodges. */
@@ -426,6 +428,8 @@ export class StickmanView {
   fingerSize = 0.86;
   /** What he holds as solid models, over the body and under the fists. */
   private readonly rack = new PropRack();
+  /** Held things the body hides. */
+  private readonly rackBehind = new PropRack();
   private readonly modelled: boolean;
   /** This frame is drawn in 3D: the flat drawings leave out the hands they used to draw round a weapon. */
   private in3d = false;
@@ -492,8 +496,9 @@ export class StickmanView {
     this.cast = new FigureCast(this.solid);
     this.scaled.addChildAt(this.cast, this.scaled.getChildIndex(this.shadow) + 1);
     const at = this.figure.getChildIndex(this.body);
-    this.figure.addChildAt(this.under, at);
-    this.figure.addChildAt(this.solid, at + 1);
+    this.figure.addChildAt(this.rackBehind, at);
+    this.figure.addChildAt(this.under, at + 1);
+    this.figure.addChildAt(this.solid, at + 2);
     this.figure.addChildAt(this.fists, this.figure.getChildIndex(this.body) + 1);
     this.figure.addChildAt(this.rack, this.figure.getChildIndex(this.body) + 1);
     figureModel(PROPS);
@@ -746,7 +751,16 @@ export class StickmanView {
     // The turning body has depth: a slight lean of the picture sideways as it comes round makes it read as a solid turning, not a card.
     this.figure.skew.x = this.spinAngle === 0 ? 0 : -facing * Math.sin(this.spinAngle) * 0.22;
     const roll = dodge.roll ?? 0;
-    if (roll > 0) {
+    this.figure.scale.y = 1;
+    if (this.bitten) {
+      // Turned about the waist, where the teeth are.
+      const { k, liftM, angle, length } = this.bitten;
+      this.figure.pivot.set(s.pelvis.x, s.pelvis.y);
+      this.figure.x = 0;
+      this.figure.y = s.pelvis.y * (1 - k) - (liftM / this.size) * k;
+      this.figure.rotation = angle * k;
+      this.figure.scale.y = 1 + (length - 1) * k;
+    } else if (roll > 0) {
       // Dodge roll ON THE GROUND (owner, 11/11/2026: "rolling on the ground, not floating"): the
       // tucked ball turns a full circle backwards about its own centre, and is lowered every frame
       // so its lowest point (a foot, a knee, the head or a shoulder) always touches the floor.
@@ -916,6 +930,7 @@ export class StickmanView {
     if (this.solid) this.solid.visible = this.in3d;
     this.under.clear();
     this.rack.begin({ t, facing });
+    this.rackBehind.begin({ t, facing });
     if (this.fists) {
       const crystals = (this.weapon?.form ?? 0) > 0.05 && this.weapon?.kind !== 'fists';
       const grips = (this.held !== null && this.held !== 'pompoms' && this.held !== 'needle-fingers') || crystals;
@@ -2971,8 +2986,8 @@ export class StickmanView {
    */
   private drawPompoms(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const shake = 0.012 + 0.03 * Math.min(1, this.motion);
-    const pom = (c: Point, phase: number, hue: number): void => {
-      const solid = this.solidProp('pompom');
+    const pom = (c: Point, phase: number, hue: number, behind = false): void => {
+      const solid = this.in3d ? (behind ? this.rackBehind : this.rack).take('pompom') : null;
       if (solid) {
         const shiver = (rate: number) => Math.sin(this.clockS * rate + phase * 5) * shake;
         solid.lay({
@@ -3007,7 +3022,9 @@ export class StickmanView {
       }
       g.circle(c.x, c.y - 0.04, 0.05).fill(0xffeef5);
     };
-    pom(s.armBack[2], 0.4, 0xff3d8b);
+    // The far hand held low is behind her: her waist and skirt hide the pompom in it (owner, 25/12/2026, of Sweet Kiss).
+    const far = s.armBack[2];
+    pom(far, 0.4, 0xff3d8b, far.y > (s.chest.y + s.pelvis.y) / 2);
     pom(s.armFront[2], 0, 0xff6fa8);
   }
 

@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-animal-attacks',
+    date: '25/12/2026',
+    title: 'Animals fight like animals',
+    items: [
+      'Gorilla: walks on all fours, but stands up to punch and to smash down with both arms.',
+      'Bear and panther: taps are claw swipes, and the heavy attack swipes with both paws.',
+      'Crocodile: Death Roll bites onto the opponent and spins over and over with them.',
+      'Animals no longer enter a clash.',
+      "Kahrok's Ancient Bison has properly shaped legs and jaw.",
+    ],
+  },
+  {
     id: '2026-12-25-painted-light',
     date: '25/12/2026',
     title: 'Richer colour, light and shadow',

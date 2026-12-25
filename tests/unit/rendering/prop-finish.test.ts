@@ -29,9 +29,8 @@ describe('shared prop finish (barrel-level detail)', () => {
 
   it('leaves glass plain and small blocks uncluttered', () => {
     const plain = count((g) => isoBlock(g, 0, 0, 1.2, 0.6, 0, 0.9, { colour: 0x88aacc }));
-    expect(count((g) => withMaterial('glass', () => isoBlock(g, 0, 0, 1.2, 0.6, 0, 0.9, { colour: 0x88aacc })))).toBe(
-      plain,
-    );
+    const glass = count((g) => withMaterial('glass', () => isoBlock(g, 0, 0, 1.2, 0.6, 0, 0.9, { colour: 0x88aacc })));
+    expect(glass - plain).toBeLessThanOrEqual(4); // a streak of reflected light (TD-416), no seams or trim
     const small = (m: 'metal' | null) =>
       count((g) => withMaterial(m, () => isoBlock(g, 0, 0, 0.1, 0.1, 0, 0.1, { colour: 0x888888 })));
     // No seams or trim on a block under 0.2 m tall: the material's own detail is all it gets.
@@ -50,10 +49,16 @@ describe('shared prop finish (barrel-level detail)', () => {
     expect(long).toBeGreaterThan(short * 1.5);
   });
 
-  // One hard-edged shape of ink since TD-413 (it was three soft rings).
+  // Soft layers with a dark contact under it (TD-416).
   it('gives round props an elliptical cast shadow in place of the box one', () => {
-    expect(count((g) => isoRoundShadow(g, 0.2, 0.9))).toBe(2);
-    expect(count((g) => isoShadow(g, -0.2, -0.2, 0.2, 0.2, 0.9))).toBe(2);
+    const [round, box] = [
+      count((g) => isoRoundShadow(g, 0.2, 0.9)),
+      count((g) => isoShadow(g, -0.2, -0.2, 0.2, 0.2, 0.9)),
+    ];
+    for (const calls of [round, box]) {
+      expect(calls).toBeGreaterThan(4);
+      expect(calls).toBeLessThan(24);
+    }
   });
 
   it('draws no full ellipse across the body of a cylinder (its back half would show through)', () => {

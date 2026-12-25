@@ -13,7 +13,7 @@ import {
   strikeCurve,
 } from '../../../src/rendering/beast-pose';
 import { Skeleton } from '../../../src/rendering/beast-skeleton';
-import { drawBeast } from '../../../src/rendering/beast-view';
+import { drawBeast, heldInJaws } from '../../../src/rendering/beast-view';
 
 /** Mimic's five animals: solid bodies built like Kahrok's bison, and how each of them moves (TD-406). */
 const KINDS = Object.keys(BEAST_BODIES) as BeastKind[];
@@ -132,5 +132,64 @@ describe('the animals together', () => {
     const jaw = (a: BeastAct) => Math.abs(beastPose('crocodile', a).bones.jaw ?? 0);
     expect(jaw(act())).toBeLessThan(0.05);
     expect(jaw(act({ anim: 'swipe', k: 0.3 }))).toBeGreaterThan(0.3);
+  });
+});
+
+describe('basic attacks and the death roll (owner, 25/12/2026)', () => {
+  const at = (kind: BeastKind, a: BeastAct, bone: 'nf2' | 'ff2', foot: readonly [number, number, number]) => {
+    const s = new Skeleton(BEAST_BODIES[kind]);
+    s.bend(beastPose(kind, a));
+    return s.at(bone, foot);
+  };
+
+  it('the gorilla walks on all fours but punches and smashes standing on two feet', () => {
+    const rear = (a: Partial<BeastAct>) => beastPose('gorilla', act(a)).body.rear;
+    for (const anim of ['walk', 'run'] as const) expect(rear({ anim, stride: 1 })).toBe(0);
+    for (const anim of ['swipe', 'strike'] as const)
+      for (const k of [0, 0.3, 0.55, 0.9]) expect(rear({ anim, k })).toBeLessThan(-0.6);
+    expect(rear({ stood: 1 })).toBeLessThan(-0.6);
+    expect(rear({ stood: 0, t: 3 })).toBe(0);
+  });
+
+  it('his heavy brings both fists down from over his head and never to the floor', () => {
+    for (const [bone, side] of [
+      ['nf2', 0.45],
+      ['ff2', -0.45],
+    ] as const) {
+      const fist = [0.63, 0.1, side] as const;
+      const high = at('gorilla', act({ anim: 'strike', k: 0.38 }), bone, fist)[1];
+      const low = at('gorilla', act({ anim: 'strike', k: 0.58 }), bone, fist)[1];
+      expect(high - low).toBeGreaterThan(0.8);
+      expect(low).toBeGreaterThan(0.35);
+    }
+  });
+
+  it.each(['bear', 'panther'] as const)(
+    'the %s taps with one paw and then the other, and its heavy uses both',
+    (kind) => {
+      const sway = (a: Partial<BeastAct>) => beastPose(kind, act(a)).sway;
+      const [wound, through] = [0.28, 0.6].map((k) => sway({ anim: 'swipe', k }));
+      expect(wound!.nf1! * through!.nf1!).toBeLessThan(0); // right across, from one side to the other
+      expect(wound!.ff1 ?? 0).toBe(0);
+      expect(sway({ anim: 'swipe', k: 0.28, other: true }).ff1).toBeCloseTo(-wound!.nf1!);
+      const heavy = sway({ anim: 'strike', k: 0.28 });
+      expect(heavy.ff1).toBeCloseTo(-heavy.nf1!);
+      expect(heavy.nf1).toBeGreaterThan(0.5);
+    },
+  );
+
+  it('a death roll turns right over again and again with its jaws round the body, and whoever is in them turns too', () => {
+    const pose = (k: number) =>
+      beastPose('crocodile', act({ anim: 'move', k, move: { move: 'deathRoll', part: 'grip', k, s: k * 1.6 } }));
+    expect(pose(0.86).body.roll).toBeCloseTo(Math.PI * 8);
+    expect(pose(0.4).bones.jaw).not.toBe(0);
+    const held = (roll: number) => {
+      const p = pose(0);
+      p.body.roll = roll;
+      return heldInJaws({ kind: 'crocodile', pose: p, heading: -Math.PI / 4, lead: 1, alpha: 1, wide: 1, tall: 1 });
+    };
+    expect(held(0).angle).toBeCloseTo(0);
+    expect(Math.abs(held(Math.PI).angle)).toBeCloseTo(Math.PI);
+    expect(held(0).x).toBeGreaterThan(0.8); // out in front, where the teeth are
   });
 });

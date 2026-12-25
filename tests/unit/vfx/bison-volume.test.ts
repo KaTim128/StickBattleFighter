@@ -5,7 +5,7 @@ import { KAHROK_KIT } from '../../../src/data/abilities/kahrok';
 import { iso } from '../../../src/rendering/projection';
 import { drawBison } from '../../../src/vfx/bison-vfx';
 
-const FUR = 0x452912;
+const FUR = 0x50290e;
 
 const inside = (x: number, y: number, pts: readonly number[]): boolean => {
   let hit = false;

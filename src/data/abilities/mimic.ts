@@ -361,8 +361,8 @@ const CROCODILE: FormKit = {
       travel: { rangeM: 3.2, speedMps: 10, peakM: 0.1, how: 'catch', touchM: 0.9, pastM: 0.6 },
       strikeS: 0,
       grip: {
-        holdS: 1.15,
-        tickS: 0.28,
+        holdS: 1.6,
+        tickS: 0.36,
         tickDamage: 11,
         liftM: 0.45,
         maxKg: 90,

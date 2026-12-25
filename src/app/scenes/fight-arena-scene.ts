@@ -159,6 +159,8 @@ import { canStartJump, SPRINT, stepHop, stepVelocity } from '../../physics/movem
 import { PARKOUR_MOVEMENT, stepJumpBuffer } from '../../physics/parkour-movement';
 import { PhysicsWorld } from '../../physics/physics-world';
 import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
+import { ROLL_ENDS_AT } from '../../rendering/beast-moves';
+import { heldInJaws } from '../../rendering/beast-view';
 import { tiltedPoint } from '../../rendering/body-anchor';
 import { CAGE_MARGIN_M, CAGE_WALL_M } from '../../rendering/cage-view';
 import { DebrisView } from '../../rendering/debris-view';
@@ -296,6 +298,8 @@ const WALL_KICK_BAND_M = 0.6;
 /** Online: how fast the opponent works off a gap to the server's copy (per second; about half of it goes in 50 ms, one server tick). */
 /** How long a shape taken on from this screen's own presses is trusted against a snapshot that does not have it yet, seconds. */
 const FORM_TRUST_S = 0.5;
+/** Whoever a crocodile holds is no further from it than this, metres. */
+const HELD_WITHIN_M = 2.6;
 const OPPONENT_CORRECT_RATE = 14;
 /** Starting an attack turns toward an opponent within this distance (soft lock, TD-016). */
 const SOFT_LOCK_M = 2.8;
@@ -884,7 +888,7 @@ export class FightArenaScene implements ArenaScene {
       },
       clashFactorOf: (f) => clashFactor(f.def),
       isMashedByPlayer: (f) => f === this.playerFighter && !this.match?.spectate,
-      canClash: (f) => !f.summon && !this.horde,
+      canClash: (f) => !f.summon && !this.horde && !f.buff?.beast,
       random: () => this.rng(),
       takeMashPresses: () => {
         // During a clash Button 1 is the mash button; other buttons do nothing.
@@ -1245,6 +1249,36 @@ export class FightArenaScene implements ArenaScene {
         ? { pe: [Math.round(f.persona.leftS * 100) / 100, Math.round(f.combatant.barrierHp)] as const }
         : {}),
     };
+  }
+
+  /** Where to draw a fighter held in a crocodile's rolling jaws (presentation only): just behind its head, so the jaws close over them, and turning with it. */
+  private biteOn(
+    f: FighterEntity,
+  ): { x: number; y: number; k: number; liftM: number; angle: number; length: number } | null {
+    const world = this.abilities?.world.beast;
+    if (!world) return null;
+    for (const o of this.fighters) {
+      const b = world.of(o.name);
+      const m = b?.move?.delivery;
+      const croc = o.view?.beast?.animal;
+      if (!croc || !b || b.phase !== 'grip' || m?.type !== 'beastMove' || m.move !== 'deathRoll') continue;
+      // An online screen is told of the grip, not of who is in it: it is whoever is held right in front of the jaws.
+      const near = f !== o && f.combatant.state === 'stunned' && Math.hypot(f.x - o.x, f.y - o.y) < HELD_WITHIN_M;
+      if (b.heldId ? b.heldId !== f.name : !near) continue;
+      const k = b.phaseS / (m.grip?.holdS ?? 1);
+      const held = Math.min(1, k / 0.07) * Math.min(1, Math.max(0, (1 - k) / (1 - ROLL_ENDS_AT)));
+      const jaws = heldInJaws(croc);
+      const from = iso(o.x, o.y);
+      return {
+        x: from.x + jaws.x,
+        y: from.y - 0.02,
+        k: held,
+        liftM: -jaws.y,
+        angle: jaws.angle,
+        length: jaws.length,
+      };
+    }
+    return null;
   }
 
   /**
@@ -7971,6 +8005,8 @@ export class FightArenaScene implements ArenaScene {
         : 0;
     f.view.riftRipple = rifter && c.state === 'dodging' ? Math.sin(c.dodgeProgress * Math.PI) : 0;
     f.view.beast = this.beastFrames.of(f, this.abilities?.world.beast.of(f.name) ?? null, frameDtS);
+    const bite = this.biteOn(f);
+    f.view.bitten = bite;
     f.view.draw(pose, facing, drawnHeight + riftLift, f.tilt, flash, flashColour, dodge);
     this.drawIllusion(f, { pose, heightM: drawnHeight }, frameDtS);
     const fooling = this.foolingPlayer(f);
@@ -7993,7 +8029,10 @@ export class FightArenaScene implements ArenaScene {
         });
     }
     const at = iso(inRift?.at?.x ?? x, inRift?.at?.y ?? y);
-    f.view.root.position.set(at.x, at.y);
+    f.view.root.position.set(
+      bite ? at.x + (bite.x - at.x) * bite.k : at.x,
+      bite ? at.y + (bite.y - at.y) * bite.k : at.y,
+    );
     const vel = f.body?.linvel();
     f.view.motion = vel ? Math.min(1, Math.hypot(vel.x, vel.y) / Math.max(1, f.def.movement.maxSpeedMps)) : 0;
     this.koDissolve(f, x, y, drawnHeight, frameDtS);
