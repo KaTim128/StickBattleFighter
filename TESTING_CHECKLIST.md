@@ -1555,3 +1555,13 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Each animal, the bison, the serpent and the bull seen in a real fight in a browser.
 - [x] A hit ruins the painting; finishing it brings the monster (integration test).
 - [ ] Frame rate and heat on a real phone.
+
+## Steady picture, dummy, labels, Customize Abilities, ink thorns (TD-438)
+- [x] No empty frame when the picture's sharpness changes (`open-zone-customize.spec.ts`).
+- [x] The dummy reaches the player in four arenas, hops a low piece and walks round a tall one (`dummy-obstacles.test.ts`).
+- [x] Names and health numbers do not meet at four window sizes, in 1 against 1 and 4 against 4.
+- [x] Abilities chosen on fighter select and again in the fight; health kept.
+- [x] Far thorns behind the fighters, near ones in front (seen in a browser).
+- [ ] Real phone. Two real players online.
+- [x] 4 against 4: one bar for each real player, one width, nothing overlapping, as players come and go; spectator bars when watching or knocked out (`player-bars.spec.ts`, `online-4v4.test.ts`).
+- [ ] The same with real players online.

@@ -45,6 +45,8 @@ export class SettingsPanel {
       canChangeCharacter?: () => boolean;
       /** Open Zone (owner, 20/12/2026): pick a different opponent; shown only while `canChangeCharacter` is true. */
       changeOpponent?: () => void;
+      /** Open Zone (owner, 25/12/2026): choose which abilities the fighter has on its buttons; shown while `canChangeCharacter` is true. */
+      customizeAbilities?: () => void;
       /** Offline fights: whether to offer the "No cooldowns" switch (the administrator only), asked each time the panel opens. */
       canSwitchCooldowns?: () => boolean;
     } = {},
@@ -109,6 +111,7 @@ export class SettingsPanel {
         <div class="settings-actions">
           <button type="button" class="settings-name-save">Change name</button>
           <button type="button" class="settings-change-character" hidden>Change Character</button>
+          <button type="button" class="settings-customize" hidden>Customize Abilities</button>
           <button type="button" class="settings-change-opponent" hidden>Change Opponent</button>
           <button type="button" class="settings-no-cooldowns" role="switch" hidden>No Cooldowns: Off</button>
           <button type="button" class="settings-fighter-keys">Change Fighter Keybinds</button>
@@ -125,6 +128,8 @@ export class SettingsPanel {
     change.hidden = true;
     const changeOpp = this.root.querySelector<HTMLButtonElement>('.settings-change-opponent')!;
     changeOpp.hidden = true;
+    const customize = this.root.querySelector<HTMLButtonElement>('.settings-customize')!;
+    customize.hidden = true;
     const free = this.root.querySelector<HTMLButtonElement>('.settings-no-cooldowns')!;
     const showFree = (): void => {
       const on = this.settings.current.noCooldowns;
@@ -140,8 +145,13 @@ export class SettingsPanel {
       showFree();
       const allowed = actions.canChangeCharacter?.() ?? true;
       change.hidden = !actions.changeCharacter || !allowed;
+      customize.hidden = !actions.customizeAbilities || !allowed;
       changeOpp.hidden = !actions.changeOpponent || !allowed;
     };
+    customize.addEventListener('click', () => {
+      this.setOpen(false);
+      actions.customizeAbilities?.();
+    });
     changeOpp.addEventListener('click', () => {
       this.setOpen(false);
       actions.changeOpponent?.();

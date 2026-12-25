@@ -149,8 +149,17 @@ export function floorCircle(
   }
 }
 
-/** A blade of ink standing out of the floor at (x, y), leaning along (ox, oy): `tall` metres. */
-function blade(
+/** Blades whose feet are within this much of each other down the screen share a layer (metres). */
+export const INK_ROW_M = 0.4;
+/** The layer for something standing at (x, y) on the map. */
+export type StandAt = (x: number, y: number) => Graphics;
+
+/**
+ * A thorn of ink grown out of the floor at (x, y): a broad root in its own small pool, curling along (ox, oy) to a needle point `tall` metres up, with a grey
+ * sheen and a thin pale edge up the side the light is on.
+ */
+function thorn(
+  f: Graphics,
   g: Graphics,
   P: Project,
   x: number,
@@ -160,31 +169,55 @@ function blade(
   tall: number,
   wide: number,
 ): void {
-  const at = (u: number): Point => P(x + ox * tall * 0.55 * u * u, y + oy * tall * 0.55 * u * u, tall * u);
-  const [foot, mid, tip] = [at(0), at(0.55), at(1)];
-  const [dx, dy] = [tip.x - foot.x, tip.y - foot.y];
-  const l = Math.hypot(dx, dy) || 1;
-  const [nx, ny] = [(-dy / l) * wide, (dx / l) * wide];
-  const shape = (k: number): number[] => [
-    foot.x + nx * k,
-    foot.y + ny * k,
-    mid.x + nx * 0.62 * k,
-    mid.y + ny * 0.62 * k,
-    tip.x,
-    tip.y,
-    mid.x - nx * 0.62 * k,
-    mid.y - ny * 0.62 * k,
-    foot.x - nx * k,
-    foot.y - ny * k,
-  ];
-  g.poly(shape(1)).fill(BLACK).stroke({ width: 0.026, color: PALE, alpha: 0.9, join: 'round' });
-  // One lit face up the side the light is on.
-  g.poly([foot.x - nx * 0.7, foot.y - ny * 0.7, mid.x - nx * 0.45, mid.y - ny * 0.45, tip.x, tip.y, mid.x, mid.y]).fill(
-    INK_LIT,
-  );
+  const N = 9;
+  const spine = Array.from({ length: N + 1 }, (_, i) => {
+    const u = i / N;
+    // It leans out, then curls back over its own root near the point, like a claw.
+    const lean = tall * (0.62 * u - 0.5 * u ** 3);
+    return P(x + ox * lean, y + oy * lean, tall * (u - 0.08 * u * u));
+  });
+  const half = (u: number): number => wide * ((1 - u) ** 0.85 + 0.55 * Math.max(0, 1 - u * 6) ** 2);
+  const side = (s: number, k: number, to = 1): Point[] =>
+    spine.slice(0, Math.round(N * to) + 1).map((c, i) => {
+      const [a, b] = [spine[Math.max(0, i - 1)]!, spine[Math.min(N, i + 1)]!];
+      const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const d = half(i / N) * s * k;
+      return { x: c.x - ((b.y - a.y) / l) * d, y: c.y + ((b.x - a.x) / l) * d };
+    });
+  const strip = (a: Point[], b: Point[]): number[] => [...a, ...b.reverse()].flatMap((p) => [p.x, p.y]);
+  f.circle(x, y, wide * 2.3).fill({ color: BLACK, alpha: 0.85 });
+  const foot = spine[0]!;
+  g.ellipse(foot.x, foot.y, wide * 1.5, wide * 0.6).fill(BLACK);
+  // The light comes from the upper left, whichever way the thorn leans.
+  const lit = side(1, 1)[2]!.x < side(-1, 1)[2]!.x ? 1 : -1;
+  g.poly(strip(side(lit, 1.28), side(-lit, 1))).fill({ color: PALE, alpha: 0.9 });
+  g.poly(strip(side(lit, 1), side(-lit, 1.04))).fill(BLACK);
+  g.poly(strip(side(lit, 0.72, 0.85), side(lit, 0.2, 0.85))).fill(0x4a4a58);
 }
 
-export function drawInkMark(f: Graphics, g: Graphics, P: Project, m: InkMark): void {
+/** A cluster at one place of the ring: a tall thorn with a small one at its side. Those before the fight stand lower, so they never hide it. */
+function thorns(
+  f: Graphics,
+  stand: StandAt,
+  P: Project,
+  m: InkMark,
+  a: number,
+  rr: number,
+  tall: number,
+  seed: number,
+): void {
+  if (tall <= 0.05) return;
+  const near = Math.cos(a) + Math.sin(a) > 0.35 ? 0.62 : 1;
+  const one = (at: number, r: number, h: number, w: number): void => {
+    const [x, y] = [m.x + Math.cos(at) * r, m.y + Math.sin(at) * r];
+    thorn(f, stand(x, y), P, x, y, Math.cos(at), Math.sin(at), h * near, w);
+  };
+  one(a, rr, tall, 0.105);
+  one(a + (rand(seed) > 0.5 ? 0.13 : -0.13), rr * 1.03, tall * (0.42 + 0.2 * rand(seed + 3)), 0.07);
+}
+
+/** `stand` gives the layer for each thing that stands on the floor, so it is sorted among the fighters by its own place. */
+export function drawInkMark(f: Graphics, g: Graphics, P: Project, m: InkMark, stand: StandAt = () => g): void {
   const k = clamp01(m.ageS / INK_MARK_S[m.kind]);
   const ahead = Math.atan2(m.dirY, m.dirX);
   switch (m.kind) {
@@ -259,19 +292,14 @@ export function drawInkMark(f: Graphics, g: Graphics, P: Project, m: InkMark): v
           fade,
         );
       }
-      const n = Math.round(9 + m.r * 2.4);
-      const order = Array.from({ length: n }, (_, i) => ahead + ((i + 0.4 * rand(i + 20)) / n) * TAU).sort(
-        (a, b) => Math.cos(a) + Math.sin(a) - Math.cos(b) - Math.sin(b),
-      );
-      order.forEach((a, i) => {
-        const inner = i % 3 === 1;
-        const rr = m.r * (inner ? 0.52 : 0.86);
-        const u = clamp01((k - (inner ? 0.06 : 0.16)) / 0.14);
+      // They rise one after another round the ring, the way the brush went.
+      const n = Math.round(6 + m.r * 1.3);
+      for (let i = 0; i < n; i++) {
+        const a = ahead + ((i + 0.3 * rand(i + 20)) / n) * TAU;
+        const up = out((k - 0.1 - 0.12 * (i / n)) / 0.14);
         const down = 1 - ease(clamp01((k - 0.56) / 0.34));
-        const tall = (inner ? 0.85 : 1.15) * (0.75 + 0.45 * rand(i + 40)) * out(u) * down;
-        if (tall > 0.05)
-          blade(g, P, m.x + Math.cos(a) * rr, m.y + Math.sin(a) * rr, Math.cos(a), Math.sin(a), tall, 0.13);
-      });
+        thorns(f, stand, P, m, a, m.r * 0.93, (0.8 + 0.5 * rand(i + 40)) * up * down, i);
+      }
       return;
     }
     case 'wake': {
@@ -282,17 +310,7 @@ export function drawInkMark(f: Graphics, g: Graphics, P: Project, m: InkMark): v
       for (let i = 0; i < 7; i++) {
         const a = ahead + (i / 7) * TAU;
         const tall = 1.3 * out((k - 0.05 - i * 0.03) / 0.15) * (1 - ease(clamp01((k - 0.5) / 0.3)));
-        if (tall > 0.05)
-          blade(
-            g,
-            P,
-            m.x + Math.cos(a) * m.r * 0.8,
-            m.y + Math.sin(a) * m.r * 0.8,
-            Math.cos(a),
-            Math.sin(a),
-            tall,
-            0.13,
-          );
+        thorns(f, stand, P, m, a, m.r * 0.8, tall, i);
       }
       return;
     }

@@ -3348,3 +3348,22 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Decision:** The Masterpiece is painted stroke by stroke on a great scroll; a hit before it is finished ruins it, and finishing it pays off with a stronger monster. The monster has its own motion for idling, clawing, slamming and breathing. Its beam leaves the inside of the open mouth, and ends when the monster is struck down or the mouth is shut. An animal whose own health runs out falls and faints before it changes back (1 s, was 0.45 s). Part of protocol 135.
 
 **Trade-offs:** the monster stands still for the whole breath.
+
+## TD-438: A steady picture, a dummy that finds its way, abilities chosen in Open Zone, ink thorns with depth (25/12/2026) — ACCEPTED
+
+**Context (owner, 25/12/2026):** the screen went black for a moment in fights; the training dummy walked into furniture and stayed there; the fighter's name and health number overlapped; Open Zone had no way to choose abilities; the thorns of the ink monster's circle were drawn over everyone.
+
+**Decision:**
+- Changing the picture's sharpness empties the canvas. It was done after a frame was drawn, so an empty canvas was shown until the next one. It is now done only right before a frame is drawn (`sharpen` in `bootstrap.ts`).
+- The dummy uses the same route finding and "never stuck" rules as the computer fighters (`neverStuck`, shared). It hops over or onto what its own jump clears (`SceneClimbing.hopWay`), and after a hop that got it nowhere it walks round for 4 s.
+- Name and number share one row (`.th-label`): the number never shrinks and the name is cut short with dots. In team fights the player's own name is left out, since four labels share the row.
+- `LoadoutEditor` shows the four buttons, the reserve and the ultimate. It is opened from fighter select and from the fight's settings and saves to the same `LoadoutStore` as Swap. `replaceFighter` accepts the same fighter with another kit and keeps its health and stamina. Protocol 136, because the online Open Zone uses the same swap.
+- Each ink thorn is drawn on a layer sorted by where it stands; thorns before the fight are lower so they do not hide it.
+
+**Trade-offs:** changing abilities during a fight empties the ultimate's charge and clears cooldowns, as changing character does. The five combat actions stay as they are (INV-9): the fifth ability is the reserve.
+
+## TD-439: 4 against 4 shows the real players' health bars (25/12/2026) — ACCEPTED
+
+**Context (owner, 25/12/2026):** while fighting in 4 against 4, the top of the screen should show only human players; spectating keeps its bars.
+
+**Decision:** `topHud.players` lists you and every fighter with a human's controls, by place in the fight. It is empty (null) for a spectator and from the moment your own fighter is out, because you are watching from then on; the four spectator bars then come back. Bars have one width, with the clock in the same row and your side first; a blue or red edge under the portrait tells the team. With several players the bars carry the players' names. A knocked-out player's bar stays, dimmed; a player who leaves the room loses theirs. More than four players are shown too, without portraits. The strips at the sides still list all eight fighters.

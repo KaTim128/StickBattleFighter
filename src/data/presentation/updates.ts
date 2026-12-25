@@ -15,6 +15,19 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-steady-picture-and-customize',
+    date: '25/12/2026',
+    title: 'No more black flicker, and Customize Abilities in Open Zone',
+    items: [
+      'The screen no longer flashes black during fights.',
+      'Open Zone has a Customize Abilities button on fighter select and in the settings during a fight. Your choice is kept for each fighter.',
+      'The training dummy walks round furniture, hops over low pieces and no longer gets stuck.',
+      'Fighter names and health numbers no longer overlap, on any screen size.',
+      'In 4 vs 4 the top of the screen shows only real players while you fight. The bots are still in the strips at the sides.',
+      "The thorns round the ink monster's circle are redrawn, and stand behind and in front of the fighters properly.",
+    ],
+  },
+  {
     id: '2026-12-25-instant-select-and-ink',
     date: '25/12/2026',
     title: 'Instant select screens, drawn animals and a stronger Kurojin',

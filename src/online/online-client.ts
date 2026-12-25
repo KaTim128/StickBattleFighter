@@ -327,6 +327,8 @@ export interface OnlineFightInfo {
   readonly difficulty?: string;
   /** The four abilities on each fight seat's buttons (index = seat; null: the standard four), as the server fights with them. */
   readonly loadouts?: readonly (readonly string[] | null)[];
+  /** 4 vs 4 only: what the player on each fight seat is called (index = seat). */
+  readonly names?: readonly string[];
 }
 
 export const ONLINE_STORAGE_KEY = 'sa.online';

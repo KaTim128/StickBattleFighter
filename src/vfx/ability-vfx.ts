@@ -58,7 +58,15 @@ import {
   WAKE_S,
 } from './gear-vfx';
 import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
-import { drawInkBeam, drawInkMark, drawInkWarning, INK_MARK_S, type InkMark, type InkMarkKind } from './ink-strokes';
+import {
+  drawInkBeam,
+  drawInkMark,
+  drawInkWarning,
+  INK_MARK_S,
+  INK_ROW_M,
+  type InkMark,
+  type InkMarkKind,
+} from './ink-strokes';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
@@ -2532,8 +2540,14 @@ export class AbilityVfx {
     this.bison.end();
     this.snakes.end();
     for (const m of this.inkMarks) {
-      const standing = m.kind === 'slam' || m.kind === 'wake';
-      drawInkMark(f, standing ? this.mineLayer(m, g) : g, P, m);
+      // What stands up from the floor is sorted among the fighters by where it stands: the far side of the ring behind them, the near side before them.
+      const rows = new Map<number, Graphics>();
+      drawInkMark(f, g, P, m, (x, y) => {
+        const row = Math.round(P(x, y).y / INK_ROW_M);
+        const layer = rows.get(row) ?? this.mineLayer({ x, y }, g);
+        rows.set(row, layer);
+        return layer;
+      });
     }
 
     // Grenades: a shadow on the floor, then the olive body tumbling through its arc (or sitting, or stuck to someone),

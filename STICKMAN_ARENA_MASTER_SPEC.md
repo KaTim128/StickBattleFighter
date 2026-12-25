@@ -767,3 +767,5 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 24/12/2026 | Owner: Magix gets Grand Illusion; Dr. Pulse becomes a weakening specialist (SUP-48, SUP-49, TD-403, TD-404). | Master Developer |
 | 25/12/2026 | Owner: whole-body strikes, casts and gaits; Gear Grind's arm and cannons aim true; water redrawn; Prismor's weapons, armour and growing crystals (TD-430 to TD-433). | Master Developer |
 | 25/12/2026 | Owner: select screens open at once; fights cost less; animals, bison and ink creatures drawn like the fighters; the serpent is black and white with no tongue or pupils; a hit ruins the painting; of Mimic's animals only the gorilla can lift and throw objects (TD-434 to TD-437). | Master Developer |
+| 25/12/2026 | Owner: no black flicker in fights; the training dummy goes round or over obstacles; names and health never overlap; Customize Abilities in Open Zone; ink thorns stand behind and before the fighters (TD-438). | Master Developer |
+| 25/12/2026 | Owner: in 4 against 4 the top of the screen shows only human players while you fight; spectating keeps its bars (TD-439). | Master Developer |

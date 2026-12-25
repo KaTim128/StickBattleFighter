@@ -53,6 +53,41 @@ describe('online 4 vs 4', () => {
     sim.dispose();
   }, 60_000);
 
+  it('while you fight, the top of the screen lists the real players only, and the spectator bars come back once you are out', async () => {
+    const make = async (humans: readonly number[], spectate = false) => {
+      const scene = new FightArenaScene(
+        COLOSSEUM,
+        new Container(),
+        new PlayerIntents(),
+        () => ({ width: 1280, height: 720 }),
+        false,
+        {
+          player: IDS[0],
+          opponent: IDS[4],
+          match: { spectate },
+          squad: { ally: IDS[1], foe: IDS[5], more: { allies: [IDS[2], IDS[3]], foes: [IDS[6], IDS[7]] } },
+          // By place: three teammates, then the four foes; undefined is an AI.
+          humanCrowd: Array.from({ length: 7 }, (_, i) => (humans.includes(i + 1) ? new PlayerIntents() : undefined)),
+        },
+      );
+      await new SceneManager().switchTo(() => scene);
+      return scene;
+    };
+    const places = (s: FightArenaScene) => s.topHud.players?.map((p) => `${p.place}:${p.id}:${p.team}`) ?? null;
+    expect(places(await make([]))).toEqual(['0:inferno:player']);
+    expect(places(await make([4]))).toEqual(['0:inferno:player', '4:rampage:opponent']);
+    const four = await make([2, 4, 6]);
+    expect(places(four)).toEqual(['0:inferno:player', '2:necro:player', '4:rampage:opponent', '6:magix:opponent']);
+    // Another player knocked out keeps their bar; you knocked out are watching from then on.
+    four.squad[1]!.combatant.eliminate();
+    four.dummyFighter.combatant.eliminate();
+    expect(four.topHud.players).toHaveLength(4);
+    four.playerFighter.combatant.eliminate();
+    expect(four.topHud.players).toBeNull();
+    expect(four.topHud.leftMate).not.toBeNull();
+    expect(places(await make([4], true))).toBeNull();
+  }, 60_000);
+
   it('each phone stands every fighter where the server does, whichever seat it plays', async () => {
     const server = (await FightSim.create({ arena: 'colosseum', mode: '4v4', seats: seats([0]) }))
       .advance(1 / 20)

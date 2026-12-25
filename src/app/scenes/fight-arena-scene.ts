@@ -14,7 +14,7 @@ import type { Parry, PrisonTrack } from '../../abilities/ability-world';
 import type { Beast } from '../../abilities/beast-world';
 import { berserkOf } from '../../abilities/berserk';
 import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abilities/illusion';
-import { applyLoadout, type Loadout, randomLoadout } from '../../abilities/loadout';
+import { applyLoadout, equippedIds, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S, type Pylon } from '../../abilities/pylon-world';
 import { renameRifts } from '../../abilities/rift-world';
 import { AI_LEAD_S, aimPoint, type BrainView, FighterBrain, type Hazard } from '../../ai/fighter-brain';
@@ -512,6 +512,9 @@ function withLoadout(c: LoadedCharacter, loadout: Loadout | undefined): LoadedCh
   return { ...c, def: { ...c.def, abilities: applyLoadout(c.def.abilities, loadout) } };
 }
 
+/** Which ability is on which button. */
+const kitIds = (def: LoadedCharacter['def']): string => (def.abilities ? equippedIds(def.abilities).join() : '');
+
 /** How a moment left behind by Chronos's time is coloured: his blue in the shadows, his gold in the light. */
 const TIME_IMAGE = { style: 'time', dark: 0x0b2a5a, light: 0xffd36a } as const;
 
@@ -587,7 +590,15 @@ export class FightArenaScene implements ArenaScene {
   /** Open Zone moving dummy (owner, 02/12/2026): the training dummy walks around the arena and fights back like a sparring partner. */
   dummyActive = false;
   /** The moving dummy's wander: where it drifts and for how long. */
-  private dummyWander = { leftS: 0, x: 0, y: 0, strafe: 1 };
+  private dummyWander = {
+    leftS: 0,
+    x: 0,
+    y: 0,
+    strafe: 1,
+    /** Where its last hop began, and until when it goes round things instead of over them. */
+    hopFrom: null as { x: number; y: number } | null,
+    walkUntilS: 0,
+  };
   /** Open Zone Fight Back: when false an AI fighter never starts an attack on the player (spec 7.6). */
   fightBack = true;
   /** The second human of an online fight (TD-188), or null. */
@@ -1902,6 +1913,13 @@ export class FightArenaScene implements ArenaScene {
       lastAction: this.lastActionName,
       leftMate: mate('player'),
       rightMate: mate('opponent'),
+      // 4 vs 4: while you fight, only the real players; once you are out you watch the rest, with the spectator's bars.
+      players:
+        this.squad.length === 6 && !this.match?.spectate && !this.playerFighter.combatant.isKo
+          ? this.seatFighters().flatMap((f, place) =>
+              place === 0 || this.humanOf(f) ? [{ ...side(f), id: f.def.id, place, team: f.team }] : [],
+            )
+          : null,
     };
   }
 
@@ -3904,6 +3922,7 @@ export class FightArenaScene implements ArenaScene {
     if (c.canAct && !f.combo.attack && sees) f.faceToward(p.x - f.x, p.y - f.y);
     // The moving dummy (Open Zone toggle): it walks up to you, circles and backs off, wanders when it cannot see you, and jabs in range.
     let move = { x: 0, y: 0 };
+    let jump = false;
     if (this.dummyActive && c.canAct && c.state === 'free' && !f.combo.attack && !p.combatant.isKo) {
       const w = this.dummyWander;
       w.leftS -= stepS;
@@ -3917,10 +3936,42 @@ export class FightArenaScene implements ArenaScene {
       const dx = p.x - f.x;
       const dy = p.y - f.y;
       const d = Math.hypot(dx, dy) || 1;
-      if (!sees) move = { x: w.x * 0.5, y: w.y * 0.5 };
-      else if (d > 1.5) move = { x: (dx / d) * 0.75, y: (dy / d) * 0.75 };
-      else if (d < 0.85) move = { x: (-dx / d) * 0.6, y: (-dy / d) * 0.6 };
-      else move = { x: (-dy / d) * 0.45 * w.strafe, y: (dx / d) * 0.45 * w.strafe };
+      const open = (x: number, y: number): boolean =>
+        this.physics?.isFree({ x: f.x + x * 0.6, y: f.y + y * 0.6 }, f.def.body.footRadiusM) !== false;
+      if (!sees) {
+        if (!open(w.x, w.y)) w.leftS = 0; // something in the way: another direction
+        move = { x: w.x * 0.5, y: w.y * 0.5 };
+      } else if (d > 1.5 || this.wallBetween(f, p)) {
+        // Straight at you over whatever it can hop, otherwise round what is in the way.
+        this.refreshNav();
+        this.followRoute(f, p, stepS);
+        const over =
+          f.airborne ||
+          (d < WALL_BLOCKS_HITS_WITHIN_M &&
+            this.simTimeS >= w.walkUntilS &&
+            !this.wallBetween(f, p) &&
+            this.climbing?.hopWay(f, p));
+        const to = f.aiRoute && !over ? f.aiRoute : p;
+        const l = Math.hypot(to.x - f.x, to.y - f.y) || 1;
+        move = { x: ((to.x - f.x) / l) * 0.75, y: ((to.y - f.y) / l) * 0.75 };
+        if (over && !f.airborne && this.canHurdle(f) && this.climbing?.hurdleAhead(f, move)) {
+          // A hop that came down where it left did not work: it walks round for a while instead of repeating it.
+          if (w.hopFrom && Math.hypot(w.hopFrom.x - f.x, w.hopFrom.y - f.y) < 0.4) {
+            w.walkUntilS = this.simTimeS + 4;
+            w.hopFrom = null;
+          } else {
+            jump = true;
+            w.hopFrom = { x: f.x, y: f.y };
+          }
+        }
+      } else if (d < 0.85) move = { x: (-dx / d) * 0.6, y: (-dy / d) * 0.6 };
+      else {
+        if (!open((-dy / d) * w.strafe, (dx / d) * w.strafe)) w.strafe = -w.strafe;
+        move = { x: (-dy / d) * 0.45 * w.strafe, y: (dx / d) * 0.45 * w.strafe };
+      }
+      const freed = this.neverStuck(f, move, !f.airborne && Math.hypot(move.x, move.y) > 0.3, p, stepS);
+      move = freed.move;
+      jump ||= freed.jump;
     }
     if (
       sees &&
@@ -3939,7 +3990,7 @@ export class FightArenaScene implements ArenaScene {
       if (this.rng() < f.def.ai.aggression) f.combo.press(GROUND); // sometimes a follow-up (AI profile)
       f.attackCooldownS = f.def.ai.attackEveryS;
     }
-    this.stepFighter(f, stepS, move, false, f.def.ai.settleDecelMps2);
+    this.stepFighter(f, stepS, move, jump, f.def.ai.settleDecelMps2);
   }
 
   /**
@@ -4275,55 +4326,11 @@ export class FightArenaScene implements ArenaScene {
       this.steerDodgeClear(f);
     }
     c.setGuard(out.guard && f.def.capabilities.canBlock && !f.combo.attack && !caster?.cast);
-    // Never stuck (owner, 13/11/2026): pushing against furniture, a wall or a body without moving,
-    // it slides aside for a moment (alternating sides), hops if it can, and plans a fresh route.
-    let move = out.move;
-    const pushing = !passive && Math.hypot(move.x, move.y) > 0.3 && c.canAct && !f.combo.attack && !caster?.cast;
-    // Real movement since the last step (a body pressed into furniture keeps its velocity but not its place).
-    const movedMps = f.aiLastPos ? Math.hypot(f.x - f.aiLastPos.x, f.y - f.aiLastPos.y) / stepS : 1;
-    f.aiLastPos = { x: f.x, y: f.y };
-    if (pushing && movedMps < 0.15) f.aiStuckS += stepS;
-    else f.aiStuckS = Math.max(0, f.aiStuckS - stepS * 2);
-    if (f.aiStuckS > AI_STUCK_S && !f.aiUnstick) {
-      // Slide along whichever way is open: a side (random first), else straight back out.
-      const len = Math.hypot(move.x, move.y) || 1;
-      const ux = move.x / len;
-      const uy = move.y / len;
-      const first = this.rng() < 0.5 ? 1 : -1;
-      const options = [
-        { x: -uy * first, y: ux * first },
-        { x: uy * first, y: -ux * first },
-        { x: -ux, y: -uy },
-      ];
-      const r = f.def.body.footRadiusM;
-      const open = (d: { x: number; y: number }) =>
-        !this.physics || this.physics.isFree({ x: f.x + d.x * 0.6, y: f.y + d.y * 0.6 }, r);
-      // Boxed in again soon after the last slide (a corner with furniture): stop sliding about and go for the target.
-      if (this.simTimeS - f.aiLastUnstickS < 3) {
-        const tl = Math.hypot(p.x - f.x, p.y - f.y) || 1;
-        options.unshift({ x: (p.x - f.x) / tl, y: (p.y - f.y) / tl });
-      }
-      f.aiBoxedCount = this.simTimeS - f.aiLastUnstickS < 6 ? f.aiBoxedCount + 1 : 1;
-      f.aiLastUnstickS = this.simTimeS;
-      if (f.aiBoxedCount >= 3) {
-        // Walled into a pocket of furniture and walls: set down in the nearest free spot toward the target (never stuck).
-        const tl = Math.hypot(p.x - f.x, p.y - f.y) || 1;
-        const spot = this.freeSpotNear(f, { x: f.x + ((p.x - f.x) / tl) * 2.2, y: f.y + ((p.y - f.y) / tl) * 2.2 });
-        if (spot) f.placeAt(spot);
-        f.aiBoxedCount = 0;
-      }
-      const pick = options.find(open) ?? options[options.length - 1]!;
-      f.aiUnstick = { x: pick.x, y: pick.y, leftS: AI_UNSTICK_S };
-      f.aiStuckS = 0;
-      f.aiRouteAgeS = AI_ROUTE_EVERY_S; // re-plan the way round
-      if (f.def.capabilities.canJump && !f.airborne && this.climbing?.hurdleAhead(f, move)) out.jump = true; // only over what is really in the way
-    }
-    if (f.aiUnstick) {
-      const u = f.aiUnstick;
-      move = { x: u.x, y: u.y };
-      u.leftS -= stepS;
-      if (u.leftS <= 0) f.aiUnstick = null;
-    }
+    const pushing =
+      !passive && Math.hypot(out.move.x, out.move.y) > 0.3 && c.canAct && !f.combo.attack && !caster?.cast;
+    const freed = this.neverStuck(f, out.move, pushing, p, stepS);
+    let move = freed.move;
+    if (freed.jump) out.jump = true;
     // Furniture (B9): heading for an object overrides the walk; a carrying AI does not also attack.
     const propPlay = this.aiProps(f, p, sees, stepS, diff);
     if (propPlay.approach && !f.aiUnstick && !out.holdCover) move = propPlay.approach;
@@ -4390,6 +4397,67 @@ export class FightArenaScene implements ArenaScene {
       );
     f.sprinting = out.sprint || !!f.buff?.batForm;
     this.stepFighter(f, stepS, move, out.jump || this.aiShouldHurdle(f, move));
+  }
+
+  /**
+   * Never stuck (owner, 13/11/2026): a computer fighter pushing against furniture, a wall or a body without moving slides aside for a moment (alternating
+   * sides), hops if it can, and plans a fresh route to `p`.
+   */
+  private neverStuck(
+    f: FighterEntity,
+    wanted: { x: number; y: number },
+    pushing: boolean,
+    p: { x: number; y: number },
+    stepS: number,
+  ): { move: { x: number; y: number }; jump: boolean } {
+    // Real movement since the last step (a body pressed into furniture keeps its velocity but not its place).
+    const movedMps = f.aiLastPos ? Math.hypot(f.x - f.aiLastPos.x, f.y - f.aiLastPos.y) / stepS : 1;
+    f.aiLastPos = { x: f.x, y: f.y };
+    if (pushing && movedMps < 0.15) f.aiStuckS += stepS;
+    else f.aiStuckS = Math.max(0, f.aiStuckS - stepS * 2);
+    let jump = false;
+    let move = wanted;
+    if (f.aiStuckS > AI_STUCK_S && !f.aiUnstick) {
+      // Slide along whichever way is open: a side (random first), else straight back out.
+      const len = Math.hypot(move.x, move.y) || 1;
+      const ux = move.x / len;
+      const uy = move.y / len;
+      const first = this.rng() < 0.5 ? 1 : -1;
+      const options = [
+        { x: -uy * first, y: ux * first },
+        { x: uy * first, y: -ux * first },
+        { x: -ux, y: -uy },
+      ];
+      const r = f.def.body.footRadiusM;
+      const open = (d: { x: number; y: number }) =>
+        !this.physics || this.physics.isFree({ x: f.x + d.x * 0.6, y: f.y + d.y * 0.6 }, r);
+      // Boxed in again soon after the last slide (a corner with furniture): stop sliding about and go for the target.
+      if (this.simTimeS - f.aiLastUnstickS < 3) {
+        const tl = Math.hypot(p.x - f.x, p.y - f.y) || 1;
+        options.unshift({ x: (p.x - f.x) / tl, y: (p.y - f.y) / tl });
+      }
+      f.aiBoxedCount = this.simTimeS - f.aiLastUnstickS < 6 ? f.aiBoxedCount + 1 : 1;
+      f.aiLastUnstickS = this.simTimeS;
+      if (f.aiBoxedCount >= 3) {
+        // Walled into a pocket of furniture and walls: set down in the nearest free spot toward the target (never stuck).
+        const tl = Math.hypot(p.x - f.x, p.y - f.y) || 1;
+        const spot = this.freeSpotNear(f, { x: f.x + ((p.x - f.x) / tl) * 2.2, y: f.y + ((p.y - f.y) / tl) * 2.2 });
+        if (spot) f.placeAt(spot);
+        f.aiBoxedCount = 0;
+      }
+      const pick = options.find(open) ?? options[options.length - 1]!;
+      f.aiUnstick = { x: pick.x, y: pick.y, leftS: AI_UNSTICK_S };
+      f.aiStuckS = 0;
+      f.aiRouteAgeS = AI_ROUTE_EVERY_S; // re-plan the way round
+      if (f.def.capabilities.canJump && !f.airborne && this.climbing?.hurdleAhead(f, move)) jump = true; // only over what is really in the way
+    }
+    if (f.aiUnstick) {
+      const u = f.aiUnstick;
+      move = { x: u.x, y: u.y };
+      u.leftS -= stepS;
+      if (u.leftS <= 0) f.aiUnstick = null;
+    }
+    return { move, jump };
   }
 
   /** An AI hop over low furniture: only when it is held up against it, and not again straight away. */
@@ -4584,8 +4652,10 @@ export class FightArenaScene implements ArenaScene {
   replaceFighter(role: 'player' | 'opponent', id: string, loadout?: Loadout): boolean {
     if (this.match || this.teams || this.squad.length > 0 || !this.physics || !this.view) return false;
     const out = role === 'player' ? this.playerFighter : this.dummyFighter;
-    if (out.def.id === id) return false;
     const loaded = withLoadout(loadCharacter(id, this.library), loadout);
+    // The same fighter comes in again only to change its abilities, and keeps the health it had.
+    const same = out.def.id === id;
+    if (same && kitIds(loaded.def) === kitIds(out.def)) return false;
     // What the old fighter had going: summons, shots, clouds, drawn ink, a prop held by his mind.
     this.summons.clearOwnedBy(out);
     this.abilities?.world.clearOf(out.name, this.abilities);
@@ -4603,6 +4673,7 @@ export class FightArenaScene implements ArenaScene {
     const incoming = new FighterEntity(role === 'player' ? 'player' : 'dummy', loaded.def, out, role === 'player');
     if (role === 'opponent') incoming.team = 'opponent';
     this.swapIn(role, incoming);
+    if (same) incoming.combatant.syncFromServer(Math.max(1, out.combatant.hp), out.combatant.stamina);
     this.tags--; // a swap here is not a 3 vs 3 tag
     (this.characters as { player: LoadedCharacter; opponent: LoadedCharacter })[role] = loaded;
     return true;

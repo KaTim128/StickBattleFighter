@@ -32,6 +32,26 @@ describe('ink blows are clean brush strokes (owner, 25/12/2026)', () => {
       }
   });
 
+  it('thorns stand where their own feet are, so the far side of the ring is behind the fighters and the near side before them', () => {
+    for (const kind of ['slam', 'wake'] as const) {
+      const feet: { x: number; y: number }[] = [];
+      const air = new Graphics();
+      drawInkMark(new Graphics(), air, project, mark(kind, INK_MARK_S[kind] * 0.45), (x, y) => {
+        feet.push({ x, y });
+        return new Graphics();
+      });
+      expect(air.context.instructions.length, 'nothing is drawn flat over everyone').toBe(0);
+      expect(
+        feet.some((f) => f.x + f.y < -1),
+        `${kind}: some behind`,
+      ).toBe(true);
+      expect(
+        feet.some((f) => f.x + f.y > 1),
+        `${kind}: some in front`,
+      ).toBe(true);
+    }
+  });
+
   it('the breath is one tight beam: no wider than its own width except where it strikes', () => {
     const g = new Graphics();
     const inside = new Graphics();

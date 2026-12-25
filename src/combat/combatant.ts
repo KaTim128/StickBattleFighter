@@ -137,7 +137,8 @@ export class Combatant {
   hp: number;
   stamina: number;
 
-  /** Online client (TD-188): take health and stamina from the server, which alone decides damage. The one place a client sets them outright. */
+  /** Online client (TD-188): take health and stamina from the server, which alone decides damage. The one place a client sets them outright.
+   * A fighter that comes in again with other abilities (Open Zone) takes over what it had left the same way. */
   syncFromServer(hp: number, stamina: number | null): void {
     const was = this.hp;
     this.hp = Math.max(0, Math.min(this.stats.maxHp, hp));

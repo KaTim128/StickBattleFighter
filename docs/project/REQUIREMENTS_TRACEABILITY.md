@@ -99,3 +99,5 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-10 | Ability text from data | B2 | build-verified |
 | TD-430 to TD-433 | Body-driven animation, Gear Grind aim, puddles, Prismor's weapons, armour and crystals | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
 | TD-434 to TD-437 | Instant select screens, lighter fights, animals and ink creatures in the drawn style, the painting and ink monster | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone heat and frame rate not checked |
+| TD-438 | No black flicker, dummy round obstacles, names and health apart, Customize Abilities in Open Zone, ink thorns with depth | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone and two players online not checked |
+| TD-439 | 4 against 4 shows only the real players' health bars while fighting | owner 25/12/2026 | gameplay-verified in a browser with stand-in players; real players online not checked |

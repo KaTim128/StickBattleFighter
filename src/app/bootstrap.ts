@@ -71,6 +71,7 @@ import { preventPageZoom } from '../input/no-zoom';
 import { browserStorage, SettingsState } from '../input/settings-store';
 import { attachTouchControls, showDodgeReady, showStickAiming, showUtilityAction } from '../input/touch-controls';
 import { AbilityHud } from '../interface/ability-hud';
+import { accentColour } from '../interface/accent-colour';
 import { AimHint } from '../interface/aim-hint';
 import { type BlindPalette, blindPalette } from '../interface/blind-theme';
 import { BlindVeil, InkSplatVeil } from '../interface/blind-veil';
@@ -86,6 +87,7 @@ import { fighterSheet } from '../interface/fighter-sheet';
 import { FrontEnd } from '../interface/front-end';
 import { IllusionVeil } from '../interface/illusion-veil';
 import { keepLandscape, showHomeScreenHint } from '../interface/landscape';
+import { LoadoutEditor } from '../interface/loadout-editor';
 import {
   enterFullscreen,
   exitFullscreen,
@@ -101,7 +103,7 @@ import { needsTapToPlay, showTapToPlay } from '../interface/tap-to-play';
 import { TeamHud } from '../interface/team-hud';
 import { TeamRoster } from '../interface/team-roster';
 import { TimeStopVeil } from '../interface/time-stop-veil';
-import { TopHud, UltimateShowcase } from '../interface/top-hud';
+import { type HudPlayer, TopHud, UltimateShowcase } from '../interface/top-hud';
 import { TutorialOverlay } from '../interface/tutorial-overlay';
 import { inTheDark, VisionVeil, viewAfflictions } from '../interface/vision-veil';
 import { LoreStore } from '../lore/lore-store';
@@ -576,6 +578,20 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     onlineInfo && !onlineInfo.botSeats?.includes(remoteSeats(onlineInfo.seat, onlineSeats)[i] ?? -1)
       ? onlineRemotes?.[i]
       : undefined;
+  // 4 vs 4 online: the fight seats whose player has left the room for good; their bars go from the top of the screen.
+  const goneSeats = new Set<number>();
+  /** The real players' bars as this page shows them: by player name when there are several, without those who left. */
+  const realPlayers = (players: readonly HudPlayer[] | null | undefined): readonly HudPlayer[] | null => {
+    if (!players) return null;
+    const seatOf = (place: number): number =>
+      onlineInfo ? (place === 0 ? onlineInfo.seat : remoteSeats(onlineInfo.seat, onlineSeats)[place - 1]!) : place;
+    const here = players.filter((p) => p.place === 0 || !goneSeats.has(seatOf(p.place)));
+    if (here.length === 1) {
+      const own = playerName ? `${displayName(playerName)} · ` : '';
+      return here.map((p) => ({ ...p, name: own + p.name }));
+    }
+    return here.map((p) => ({ ...p, name: onlineInfo?.names?.[seatOf(p.place)] || p.name }));
+  };
   const optionalTextures = params.has('missingAssetTest') ? ['assets/does-not-exist.png'] : [];
   const scene: ArenaScene =
     sceneName === 'engine-check'
@@ -743,7 +759,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     const client = new OnlineClient({
       chat: (line) => chat.addLine(line),
       chatlog: (lines) => chat.setLog(lines),
-      room: () => {
+      room: (v) => {
+        if (onlineInfo.mode === '4v4' && v.phase === 'fight') {
+          goneSeats.clear();
+          for (let seat = 0; seat < onlineSeats; seat++)
+            if (!v.members.some((m) => m.id === `p${seat + 1}`)) goneSeats.add(seat);
+        }
         attempts = 0;
         lastSnapMs = performance.now();
         if (!note.classList.contains('final')) note.classList.remove('show');
@@ -827,6 +848,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const clashHud = new ClashHud(document.body);
   const topHud = new TopHud(document.body);
   const portraitById = new Map<string, string>();
+  topHud.setPortraitSource((id) => portraitById.get(id));
   const teamRoster = new TeamRoster(document.body, (id) => portraitById.get(id));
   // Zombie Survival and Parkour: their own pill, objective and banners over the shared fight HUD.
   const runHud = survivalRun || parkourCourse ? new RunHud(document.body) : null;
@@ -1021,6 +1043,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   let lastFrameMs: number | null = null;
   const governor = new HeatGovernor();
   let applyEase = (): void => {};
+  let sharpen = (): void => {};
   /** When this display frame's work began, for the governor. */
   let workSinceMs = 0;
   // When the countdown's current word went up: only time since then is made up, not the time it took to draw the word itself (TD-373).
@@ -1059,6 +1082,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         });
       }
       if (!arenaHidden) {
+        sharpen();
         if (scene instanceof FightArenaScene) scene.beforeDraw(app.renderer);
         app.render();
         debug.arenaFramesDrawn++;
@@ -1185,9 +1209,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         teamRoster.update(scene.teamRoster);
         const hud = scene.topHud;
         topHud.update(
-          playerName && !scene.match?.spectate
+          playerName && !scene.match?.spectate && !hud.leftMate // four names share the row in a team fight: the fighter's alone fits
             ? { ...hud, left: { ...hud.left, name: `${displayName(playerName)} · ${hud.left.name}` } }
-            : hud,
+            : { ...hud, players: realPlayers(hud.players) },
         );
         if (scene.matchResult && !battleOver) {
           // The battle is over: its music fades out and the menu music slowly returns.
@@ -1502,6 +1526,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           : undefined,
       // ...and only in a real Open Zone fight, never in the Settings opened from a menu or title screen (owner, 02/12/2026).
       canChangeCharacter: () => (params.has('practice') || onlineInfo?.mode === 'open') && !front.isOpen,
+      customizeAbilities:
+        scene instanceof FightArenaScene && !params.has('mode') && !params.has('tutorial') && !scene.match
+          ? () => {
+              const id = scene.playerFighter.def.id;
+              customize(id, () => switchPlayerCharacter(id));
+            }
+          : undefined,
       changeOpponent:
         scene instanceof FightArenaScene &&
         params.has('practice') &&
@@ -1525,6 +1556,25 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     (id) => switchPlayerCharacter(id),
     (open) => setPaused('picker', open),
   );
+  // Open Zone Customize Abilities (owner, 25/12/2026): the same saved loadouts the select screen's Swap uses, one per fighter. The fight pauses while it is open.
+  const loadoutEditor = new LoadoutEditor(document.body, (open) => setPaused('loadout', open));
+  function customize(id: string, onDone: () => void): void {
+    const def = loadCharacter(id, tunedLibrary()).def;
+    if (!def.abilities) return;
+    loadoutEditor.open(
+      {
+        name: def.displayName,
+        colour: accentColour(menuFighters().find((f) => f.id === id)?.colour ?? '#9aa3b2'),
+        kit: def.abilities,
+        loadout: loadoutStore.get(playerName, id),
+        sheet: (l) => fighterSheet(def, touchDevice ? 'touch' : 'desktop', settings.bindings, l).abilities,
+      },
+      (loadout) => {
+        loadoutStore.set(playerName, id, loadout);
+        onDone();
+      },
+    );
+  }
   function openCharacterPicker(): void {
     if (!(scene instanceof FightArenaScene)) return;
     characterPicker.open(
@@ -1840,6 +1890,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       const def = loadCharacter(id, tunedLibrary()).def;
       return fighterSheet(def, touchDevice ? 'touch' : 'desktop', settings.bindings, loadoutStore.get(playerName, id));
     },
+    customize,
     swapAbility: (id, slot) => {
       const kit = loadCharacter(id, tunedLibrary()).def.abilities;
       if (!kit) return;
@@ -2672,7 +2723,10 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   applyEase = (): void => {
     setGraphicsDetail(governor.eased(chosenDetail));
     pace();
-    // Texture: how sharp the whole picture is drawn, as a share of the screen's pixel ratio.
+  };
+  // Texture: how sharp the whole picture is drawn, as a share of the screen's pixel ratio. Changing it empties the canvas, so it is only ever done right before
+  // a frame is drawn: done after one, the screen went black until the next (owner, 25/12/2026).
+  sharpen = (): void => {
     const resolution = clampPixelRatio(window.devicePixelRatio) * TEXTURE_SCALE[chosenDetail.texture] * governor.scale;
     if (Math.abs(app.renderer.resolution - resolution) > 0.01) {
       app.renderer.resolution = resolution;

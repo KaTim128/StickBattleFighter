@@ -60,6 +60,16 @@ describe('Open Zone character switch (O1)', () => {
     expect(Math.hypot(scene.playerFighter.x - at.x, scene.playerFighter.y - at.y)).toBeLessThan(1.5);
     expect(scene.tags).toBe(0); // not counted as a 3 vs 3 tag
     expect(scene.replacePlayerFighter('necro')).toBe(false); // already this fighter
+    // Customize Abilities (owner, 25/12/2026): the same fighter with other abilities comes in where he stood, with the health he had.
+    const necro = scene.playerFighter.def.abilities!;
+    scene.playerFighter.combatant.hp = 321;
+    const other = { equipped: [necro.a5!.id, necro.a2.id, necro.a3.id, necro.a4.id] };
+    expect(scene.replacePlayerFighter('necro', other)).toBe(true);
+    run(0.2);
+    expect(scene.playerFighter.def.abilities!.a1.id).toBe(necro.a5!.id);
+    expect(scene.playerFighter.def.abilities!.ult.id).toBe(necro.ult.id);
+    expect(scene.playerFighter.combatant.hp).toBe(321);
+    expect(scene.replacePlayerFighter('necro', other)).toBe(false); // nothing changed
     scenes.clear();
   });
 });

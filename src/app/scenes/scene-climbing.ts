@@ -130,6 +130,21 @@ export class SceneClimbing {
     return false;
   }
 
+  /** Is everything standing on the straight way to `to` low enough for this fighter to hop over or onto? */
+  hopWay(f: FighterEntity, to: { x: number; y: number }): boolean {
+    const mv = f.def.movement;
+    const topM = (f.hop.floorM ?? 0) + (mv.jumpSpeedMps ** 2 / (2 * mv.hopGravityMps2)) * 0.9;
+    const r = f.def.body.footRadiusM * 0.9;
+    const d = Math.hypot(to.x - f.x, to.y - f.y);
+    const n = Math.max(1, Math.ceil(d / 0.3));
+    return this.solids.every((s) => {
+      if (s.standable && s.topM <= topM) return true;
+      for (let i = 0; i <= n; i++)
+        if (distanceTo(s, f.x + ((to.x - f.x) * i) / n, f.y + ((to.y - f.y) * i) / n) < r) return false;
+      return true;
+    });
+  }
+
   /** Before the physics step: above furniture height the body passes over furniture (the scene blocks taller pieces itself). */
   beforePhysics(f: FighterEntity): void {
     if (!f.body) return;

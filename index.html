@@ -183,6 +183,21 @@
       .cp-tile.current { opacity: 0.45; cursor: default; }
       /* Confirm mode (Open Zone Change Opponent, owner 20/12/2026): the picked fighter glows; Cancel and Confirm sit under the grid, touch-sized. */
       .cp-tile.picked { box-shadow: 0 0 0 3px #ffd23f, 0 0 14px rgba(255, 210, 63, 0.6); transform: translateY(-1px); }
+      /* Customize Abilities: five places and the ultimate, three across so all six fit a phone held sideways. */
+      .lo-hint { margin: 0 0 8px; opacity: 0.85; }
+      .lo-about { margin: 8px 0 0; min-height: 2.6em; font-size: 12px; line-height: 1.3; opacity: 0.85; }
+      .lo-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .lo-slot { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; min-height: 58px; padding: 6px 8px; border-radius: 10px; border: 2px solid var(--tile, #888); background: #0e121a; color: #fff; font: 13px system-ui, sans-serif; text-align: left; cursor: pointer; }
+      .lo-icon { grid-row: 1 / 3; width: 40px; height: 40px; }
+      .lo-icon > * { width: 100%; height: 100%; }
+      .lo-key { grid-column: 2; font: 700 10px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+      .lo-slot strong { grid-column: 2; overflow-wrap: anywhere; }
+      .lo-slot .lo-key { order: -1; }
+      .lo-slot.reserve { border-style: dashed; opacity: 0.85; }
+      .lo-slot.ult { border-color: #ffd23f; cursor: default; }
+      .lo-slot.picked { box-shadow: 0 0 0 3px #ffd23f, 0 0 14px rgba(255, 210, 63, 0.6); }
+      .lo-slot:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+      .loadout-editor .cp-actions .lo-reset { margin-right: auto; }
       .cp-actions { position: sticky; bottom: -12px; display: flex; justify-content: flex-end; gap: 10px; margin: 10px -12px -12px; padding: 10px 12px; background: #151a24; border-top: 1px solid rgba(255, 255, 255, 0.12); }
       .cp-actions .ui-btn { min-height: 44px; min-width: 112px; }
       .time-stop-veil {
@@ -478,11 +493,13 @@
       }
       .th-side { position: relative; --accent: #ffb27a; --slant: -18deg; display: flex; gap: 10px; align-items: flex-start; }
       .th-right { --slant: 18deg; flex-direction: row-reverse; text-align: right; }
-      .th-hpnum { position: absolute; top: 0; right: 8px; font: italic 800 12px/17px system-ui, sans-serif; color: #eaffea; text-shadow: 0 1px 0 #0b0d12, 0 0 4px rgba(0, 0, 0, 0.8); letter-spacing: 0.04em; pointer-events: none; }
-      .th-right .th-hpnum { right: auto; left: 8px; }
+      /* One row over the bar: the name takes what is left beside the number and is cut short with dots, so the two can never meet (owner, 25/12/2026). */
+      .th-label { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 0 8px; }
+      .th-right .th-label { flex-direction: row-reverse; }
+      .th-hpnum { flex: none; font: italic 800 12px/17px system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #eaffea; text-shadow: 0 1px 0 #0b0d12, 0 0 4px rgba(0, 0, 0, 0.8); letter-spacing: 0.04em; pointer-events: none; }
       .th-info { position: relative; flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
       .th-name {
-        padding: 0 10px; font: italic 900 14px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
+        flex: 1 1 auto; min-width: 0; padding: 0 3px; font: italic 900 14px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
         color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       /* Slanted, framed bars: a dark steel frame with a bright rim in the fighter's colour. */
@@ -527,12 +544,10 @@
       .th-squad .th-col .th-side { flex: 1 1 0; min-width: 0; gap: 6px; }
       .th-squad .th-col:last-child { flex-direction: row-reverse; }
       .th-squad .th-portrait { width: 30px; height: 30px; }
-      .th-squad .th-name { padding: 0 4px; font-size: 12px; }
-      /* The number sits in the name row, at the bar's outer end, and the name leaves room for it (owner, 02/12/2026: it overlapped the bar). */
-      .th-squad .th-hpnum { font-size: 10px; top: 1px; right: 4px; line-height: 14px; }
-      .th-squad .th-right .th-hpnum { right: auto; left: 4px; }
-      .th-squad .th-name { padding-right: 34px; }
-      .th-squad .th-right .th-name { padding-right: 4px; padding-left: 34px; }
+      .th-squad .th-label { gap: 4px; padding: 0 4px; }
+      .th-squad .th-name { padding: 0 2px; font-size: 12px; }
+      .th-squad .th-hpnum { font-size: 10px; line-height: 14px; }
+      html.short .th-squad .th-name { font-size: 10px; line-height: 14px; letter-spacing: 0; }
       .th-squad .th-bar { margin: 0 3px; }
       .th-squad .th-move { margin: 2px 3px 0; font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
       .th-status { display: flex; gap: 4px; min-height: 16px; padding: 0 8px; }
@@ -614,6 +629,36 @@
       @media (pointer: coarse) {
         #status:not([data-state='error']) { display: none; }
       }
+      /* 4 vs 4 while you fight (owner, 25/12/2026): one bar for each real player, all the same width; a blue or red edge on the portrait tells the side. */
+      .th-prow, .th-players .th-col { display: none; }
+      .th-players .th-col.th-prow { display: flex; }
+      .th-players .th-prow .th-side { flex: 1 1 0; min-width: 0; }
+      /* Two or more: every bar and the clock stand in one row, so the bars are all as wide as each other however many there are on a side. */
+      .th-shared.top-hud { display: flex; align-items: flex-start; }
+      .th-shared .th-centre { flex: none; }
+      .th-shared .th-col.th-prow { display: contents; }
+      .th-players .th-st { display: none; }
+      .th-player .th-portrait { border-bottom: 4px solid var(--team); }
+      .th-player .th-name { text-shadow: 0 2px 0 #000, 0 0 6px var(--team); }
+      .th-ally { --team: #3b82f6; }
+      .th-foe { --team: #ef4444; }
+      .th-out { opacity: 0.45; filter: grayscale(1); }
+      .th-many .th-side { gap: 6px; }
+      .th-many .th-portrait { width: 30px; height: 30px; }
+      .th-many .th-label { gap: 4px; padding: 0 4px; }
+      .th-many .th-name { padding: 0 2px; font-size: 12px; }
+      .th-many .th-hpnum { font-size: 10px; line-height: 14px; }
+      .th-many .th-bar { margin: 0 3px; }
+      .th-many .th-move { margin: 2px 3px 0; font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
+      :is(.th-many, .th-squad) .th-electric { margin: 0 3px; white-space: nowrap; }
+      :is(.th-many, .th-squad) .th-electric-bar { display: none; }
+      /* More than four real players: the faces are in the strips at the sides already, so the names get their room. */
+      .th-crowd .th-portrait { display: none; }
+      html.short .th-many .th-name { font-size: 9.5px; line-height: 14px; letter-spacing: 0; }
+      html.short .th-many .th-hpnum { font-size: 9px; letter-spacing: 0; }
+      html.short .th-many .th-label { gap: 2px; padding: 0 2px; }
+      html.short .th-many .th-portrait { width: 24px; height: 28px; }
+      html.short :is(.th-many, .th-squad) .th-electric { font-size: 8px; letter-spacing: 0; }
       html.narrow .top-hud { gap: 6px; }
       html.narrow .th-move.ult, html.short .th-move.ult { font-size: 17px; padding: 2px 12px; }
       html.narrow .th-move { font-size: 9px; }
@@ -1891,7 +1936,7 @@
         --ui-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         --ui-font-head: 'Arial Black', Impact, system-ui, sans-serif;
       }
-      .ui-btn, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn) {
+      .ui-btn, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn) {
         --btn-bg: linear-gradient(#2a3342, #181e29);
         --btn-fg: var(--ui-text);
         --btn-edge: var(--ui-border-gold);
@@ -1902,12 +1947,12 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 3px 0 rgba(0, 0, 0, 0.55);
         cursor: pointer; transition: transform 0.06s linear, filter 0.12s linear, box-shadow 0.06s linear;
       }
-      .ui-btn:hover:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
-      .ui-btn:active:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):active:not(:disabled) {
+      .ui-btn:hover:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
+      .ui-btn:active:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):active:not(:disabled) {
         transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35), 0 1px 0 rgba(0, 0, 0, 0.55); filter: brightness(0.94);
       }
-      .ui-btn:disabled, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
-      .ui-btn:focus-visible, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+      .ui-btn:disabled, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
+      .ui-btn:focus-visible, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
       /* Variants. */
       .ui-btn--primary, :is(.fe-go, .tn-fight, .tn-skip-all) { --btn-bg: linear-gradient(#ffa866, #e86f1f); --btn-fg: #1b120a; --btn-edge: #ffd9a8; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
       .ui-btn--secondary { --btn-bg: linear-gradient(#5a3fb0, #3a2680); --btn-edge: #b9a2ff; }

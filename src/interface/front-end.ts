@@ -174,6 +174,8 @@ export interface FrontEndOptions {
   sheetFor(fighterId: string): FighterSheet | null;
   /** Put the fighter's alternative ability on the button `slot` (the ability there goes to the bench, master plan B14). */
   swapAbility(fighterId: string, slot: NormalSlot): void;
+  /** Open the Customize Abilities panel for a fighter; `onDone` once something was kept. */
+  customize(fighterId: string, onDone: () => void): void;
   /** Before the online lobby opens (owner, 03/12/2026): resolves true when this page is the newest build; false when it is updating itself instead. */
   beforeOnline?(): Promise<boolean>;
   playerName(): string | null;
@@ -1519,6 +1521,14 @@ export class FrontEnd {
       button('fe-back', 'Back', () => this.back()),
       ...(this.selectFor === 'tournament'
         ? [button('fe-back fe-scoreboard', 'Scoreboard', () => this.openScoreboard())]
+        : []),
+      // Open Zone (owner, 25/12/2026): which abilities this fighter goes in with.
+      ...(this.selectFor === 'practice' && sheet?.abilities.some((a) => a.alternative)
+        ? [
+            button('fe-back fe-customize', 'Customize Abilities', () =>
+              this.o.customize(f.id, () => this.show('select')),
+            ),
+          ]
         : []),
       this.selectFor === 'online'
         ? button('fe-go fe-fight fe-select-ok', 'SELECT', () => this.finishOnlinePick(this.choice.fighter))

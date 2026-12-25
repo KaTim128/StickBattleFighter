@@ -33,5 +33,14 @@ test('4 vs 4: setup screen opens, a slot opens the picker, FIGHT starts eight fi
   );
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await expect(page.locator('.team-roster .tr-row')).toHaveCount(8);
+  // Against bots only your own bar is at the top (owner, 25/12/2026); watching a fight keeps all four.
+  const bars = page.locator('.top-hud .th-side:visible');
+  await expect(bars).toHaveCount(1);
+  await expect(bars.locator('.th-name')).toContainText('Inferno');
+  await page.goto(
+    '/?mute&mode=4v4&watch&character=inferno&ally=rampage&allies=necro,shroud&opponent=voltar&foe=kurojin&foes=aerion,magix&scene=colosseum&difficulty=easy&play',
+  );
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await expect(bars).toHaveCount(4);
   expect(errors).toEqual([]);
 });
