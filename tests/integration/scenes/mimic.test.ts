@@ -183,7 +183,7 @@ describe('Mimic', () => {
   }, 60_000);
 
   it('a transformation starts its own 30 s the moment it is used, and nothing done as the animal touches it or the others', async () => {
-    const after = async (end: 'leaves' | 'beaten') => {
+    const timersWhenHe = async (end: 'leaves' | 'beaten') => {
       const t = await setup('training-dummy', 9);
       t.still();
       t.cast('a1');
@@ -213,8 +213,8 @@ describe('Mimic', () => {
       expect(t.me().caster!.cooldown('a3')).toBe(0);
       t.scenes.clear();
     };
-    await after('leaves');
-    await after('beaten');
+    await timersWhenHe('leaves');
+    await timersWhenHe('beaten');
   }, 60_000);
 
   it('the animals share their cooldowns slot by slot, across a change and while he is himself', async () => {
