@@ -147,6 +147,9 @@
       "abilities": {
         "a5": {
           "delivery.lifeS": 15
+        },
+        "ult": {
+          "payload.damage": 80
         }
       },
       "stats": {
