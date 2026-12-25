@@ -162,6 +162,8 @@ export interface FigureState {
   readonly handSize?: number | undefined;
   /** An animal moves by its own gait, not by a stickman's skeleton: how fast it is going (0..1). */
   readonly gait?: number | undefined;
+  /** Seconds since that animal was knocked out. */
+  readonly faintS?: number | undefined;
   /** Winged bodies: how far the wings are open, and how hard they beat (0..1 each). */
   readonly wings?: { readonly spread: number; readonly flap: number };
   /** How far a hinged jaw is open (0..1). */
@@ -287,7 +289,7 @@ export class FigureMesh extends RenderContainer {
     const { spread, flap } = look.wings ?? { spread: 0.3, flap: 0 };
     // The same beat as ever: a slow breath at rest, quick strokes in flight.
     const beat = Math.sin(look.t * (1.6 + flap * 5)) * (0.07 + flap * 0.2);
-    if (look.gait !== undefined) poseRabbit(look.t, look.gait, this.bone);
+    if (look.gait !== undefined) poseRabbit(look.t, look.gait, this.bone, look.faintS);
     else
       poseBones(s, this.model.rest, this.bone, {
         wings: { spread, lift: (0.3 - spread) * 1.25 + 0.55 + beat },

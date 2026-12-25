@@ -249,7 +249,7 @@ const callOfTheAncients: AbilityDef = {
       jumpOverM: 0.7,
     },
     spawnM: 4,
-    arrive: { edgeM: 1.4, runM: 2.6 },
+    arrive: { edgeM: 2.4, runM: 2.6 },
     radiusM: 1.4,
     hp: 400,
   },

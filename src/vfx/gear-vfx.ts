@@ -1,7 +1,8 @@
 import type { Graphics } from 'pixi.js';
 import type { Projectile } from '../abilities/ability-world';
-import { iso, isoAngle } from '../rendering/projection';
-import { comet } from './element-fx';
+import { iso, isoAngle, isoToWorld } from '../rendering/projection';
+import { comet, forked } from './element-fx';
+import { lensM, PYLON_HEAD_M } from './pylon-rack';
 import { VOLUME, type VolumeLayer } from './volume-layer';
 
 type Point = { x: number; y: number };
@@ -45,7 +46,6 @@ export interface PylonView {
   readonly locked: boolean;
   /** How far through the locked window it is, 0..1 (0 until it locks). */
   readonly lockK: number;
-  /** How far through the charge or the laser it is, 0..1; was the warning line */
   /** How far through the warning line or the laser it is, 0..1. */
   readonly laserK: number;
   readonly dirX: number;
@@ -53,21 +53,21 @@ export interface PylonView {
   readonly endX: number;
   readonly endY: number;
   readonly widthM: number;
+  /** How long its laser burns, seconds. */
+  readonly litS: number;
   /** Seconds since a shot or blow last landed on it. */
   readonly hurtS: number;
   /** 1 while it stands, falling to 0 as it folds away at the end. */
   readonly standK: number;
 }
 
-/** How tall a pylon stands, metres, and where its lens sits. */
-
-/** Pylon proportions, metres: the armoured plinth, the tower (hexagonal, tapering) with its turning ring, and the emitter head on top. */
+/** The flat pylon's proportions, metres: the armoured plinth, the tower (hexagonal, tapering) with its turning ring, and the emitter head on top. */
 const PLINTH_R = 0.62;
 const TOWER_R0 = 0.42;
 const TOWER_R1 = 0.27;
 const TOWER_H = 1.55;
 const RING_Z = 1.0;
-const HEAD_Z = 1.75;
+const HEAD_Z = PYLON_HEAD_M;
 
 const NEAR = 0x7b8596;
 const FAR = 0x3a404b;
@@ -77,265 +77,57 @@ const CORE_HOT = 0xff7a1a;
 
 const hex = (n: number): number[] => Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2 + Math.PI / 6);
 
+/** The longer an upright thing, the further its shadow reaches, to the lower right: where the top of one a metre tall falls. */
+const SHADE = isoToWorld(0.62, 0.16);
+
 /**
- * Laser Pylons (owner, 14/12/2026): a real 2.5D machine. An armoured plinth with hazard stripes and splayed hydraulic feet; a tapering hexagonal tower whose
- * left faces catch the light and right faces fall into shade, with panel seams, vents and glowing conduits that pulse upward as it charges; a gyro ring
- * that turns faster and brighter; and a rotating emitter head with a barrel that swings toward its opponent, charging fins that open round a swelling energy
- * core, and arcs jumping between the prongs near full charge. The soft shadow and the pool of core light fall on the floor layer `f`; the line and the laser
- * go to the air layer `g`; the body goes into `layerFor(at)`, a layer sorted among the fighters and furniture at the pylon's own depth, so a table in front
- * of it covers it and one behind it does not.
+ * Laser Pylons (owner, 14/12/2026 and 25/12/2026): solid machines painted like the fighters (`PylonRack`), standing among them by depth. Here is what they
+ * give off: their shadow and light on the floor `f`, the power drawn in and swelling at the lens, the warning and the laser. `stand` puts up the solid one;
+ * until its model is here a flat one is drawn into `layerFor(at)` instead.
  */
 export function drawPylons(
   f: Graphics,
-  g: Graphics,
   vol: VolumeLayer,
   pylons: readonly PylonView[],
   t: number,
-  layerFor: (at: Point) => Graphics = () => g,
+  layerFor: (at: Point) => Graphics,
+  stand: (v: PylonView) => boolean,
 ): void {
-  for (const v of [...pylons].sort((a, b) => a.y - b.y)) {
-    const body = layerFor(v);
+  for (const v of [...pylons].sort((a, b) => a.x + a.y - b.x - b.y)) {
     const fall = Math.max(0, Math.min(1, v.z / 9));
-    const stand = Math.max(0.05, v.standK);
     const charge = v.laser === 'aim' ? v.laserK : v.laser === 'fire' ? 1 : 0;
     const glow =
       v.laser === 'fire' ? 1 : v.laser === 'aim' ? 0.2 + 0.8 * charge * charge : 0.15 + 0.06 * Math.sin(t * 2 + v.x);
-    // Light comes from the upper left: the shadow falls toward the lower right, longer for the tall tower.
-    f.circle(v.x + 0.7, v.y + 0.5, 0.75 * (1 - fall * 0.6)).fill({
-      color: 0x000000,
-      alpha: 0.28 * (1 - fall),
-    });
-    f.circle(v.x, v.y, 0.6).fill({ color: 0x000000, alpha: 0.2 * (1 - fall) });
-    // Core light spilling onto the floor, growing with the charge.
-    if (fall < 0.3) {
-      f.circle(v.x, v.y, 0.75 + 1.2 * glow).fill({
-        color: CORE_HOT,
-        alpha: 0.05 + 0.13 * glow,
-      });
-      f.circle(v.x, v.y, 0.45 + 0.6 * glow).fill({
-        color: 0xffd9a0,
-        alpha: 0.06 + 0.1 * glow,
-      });
-    }
-    if (v.laser !== 'idle') drawPylonLine(f, vol, v, t);
-    const z0 = v.z;
-    const at = (dx: number, dy: number, z: number): Point => iso(v.x + dx, v.y + dy, z0 + z * stand);
-    // A streak above a falling pylon.
+    const dark = 0.3 * (1 - fall);
+    const tall = PYLON_HEAD_M * v.standK;
+    f.moveTo(v.x, v.y)
+      .lineTo(v.x + SHADE.x * tall, v.y + SHADE.y * tall)
+      .stroke({ width: 0.5, color: 0x120c1c, alpha: dark, cap: 'round' });
+    f.circle(v.x, v.y, 0.74 * (1 + fall)).fill({ color: 0x120c1c, alpha: dark });
+    if (v.laser === 'aim' && v.locked) drawWarning(f, v, t);
     if (v.z > 0.3) {
-      const top = at(0, 0, HEAD_Z);
-      g.moveTo(top.x, top.y)
-        .lineTo(top.x, top.y - 2.6)
-        .stroke({ width: 0.16, color: 0xfff1d6, alpha: 0.35, cap: 'round' });
+      // It comes down in its own fire.
+      const c = iso(v.x, v.y, v.z);
+      vol.light(c.x, c.y, 1.6, SHELL_FIRE, 0.6);
+      comet(vol, c.x, c.y - 0.1, 0.42, 0, -1, 3.4, SHELL_FIRE, 1, 0.3);
     }
-
-    // Plinth: an octagonal armoured slab with a lit top, dark sides and hazard stripes round the rim.
-    const rim = hex(8).map((a) => at(Math.cos(a) * PLINTH_R, Math.sin(a) * PLINTH_R, 0));
-    const lip = hex(8).map((a) => at(Math.cos(a) * PLINTH_R, Math.sin(a) * PLINTH_R, 0.14));
-    for (let i = 0; i < 8; i++) {
-      const j = (i + 1) % 8;
-      const lit = Math.cos((i / 8) * Math.PI * 2 + Math.PI / 3 + Math.PI / 6) < 0.1;
-      body
-        .poly([rim[i]!.x, rim[i]!.y, rim[j]!.x, rim[j]!.y, lip[j]!.x, lip[j]!.y, lip[i]!.x, lip[i]!.y])
-        .fill(lit ? NEAR : FAR);
-      if (i % 2 === 0)
-        body
-          .poly([rim[i]!.x, rim[i]!.y, rim[j]!.x, rim[j]!.y, lip[j]!.x, lip[j]!.y, lip[i]!.x, lip[i]!.y])
-          .fill({ color: 0xffb800, alpha: 0.55 });
-    }
-    body
-      .poly(lip.flatMap((p) => [p.x, p.y]))
-      .fill(PANEL)
-      .stroke({ width: 0.025, color: OUTLINE, alpha: 0.9, join: 'round' });
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-      const bolt = at(Math.cos(a) * PLINTH_R * 0.78, Math.sin(a) * PLINTH_R * 0.78, 0.15);
-      body.circle(bolt.x, bolt.y, 0.035).fill(STEEL_LIGHT);
-    }
-    // Hydraulic feet splayed out from the tower's base to the plinth rim.
-    for (const a of [0.5, 2.6, 4.7]) {
-      const foot = at(Math.cos(a) * 0.58, Math.sin(a) * 0.58, 0.16);
-      const knee = at(Math.cos(a) * 0.46, Math.sin(a) * 0.46, 0.42);
-      const hip = at(Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.6);
-      body
-        .moveTo(foot.x, foot.y)
-        .lineTo(knee.x, knee.y)
-        .lineTo(hip.x, hip.y)
-        .stroke({ width: 0.075, color: STEEL_DARK, cap: 'round', join: 'round' });
-      body
-        .moveTo(knee.x, knee.y)
-        .lineTo(hip.x, hip.y)
-        .stroke({ width: 0.035, color: STEEL_LIGHT, alpha: 0.8, cap: 'round' });
-      body.circle(knee.x, knee.y, 0.055).fill(OUTLINE);
-    }
-
-    // Tower: six faces, tapering. The faces turned toward the light are lit, the others shaded; each has a seam and a glowing conduit.
-    const ring0 = hex(6).map((a) => at(Math.cos(a) * TOWER_R0, Math.sin(a) * TOWER_R0, 0.14));
-    const ring1 = hex(6).map((a) => at(Math.cos(a) * TOWER_R1, Math.sin(a) * TOWER_R1, 0.14 + TOWER_H));
-    const faces = [0, 1, 2, 3, 4, 5].map((i) => ({ i, depth: Math.sin(((i + 0.5) / 6) * Math.PI * 2 + Math.PI / 6) }));
-    faces.sort((a, b) => a.depth - b.depth); // far faces first
-    for (const { i, depth } of faces) {
-      const j = (i + 1) % 6;
-      const mid = (i + 0.5) / 6;
-      const facing = Math.cos(mid * Math.PI * 2 + Math.PI / 6); // toward the viewer's left (lit) or right (shaded)
-      if (depth < -0.15) continue; // a face turned away is hidden behind the others
-      const shade = facing < 0 ? NEAR : FAR;
-      body
-        .poly([ring0[i]!.x, ring0[i]!.y, ring0[j]!.x, ring0[j]!.y, ring1[j]!.x, ring1[j]!.y, ring1[i]!.x, ring1[i]!.y])
-        .fill(shade);
-      body
-        .poly([ring0[i]!.x, ring0[i]!.y, ring0[j]!.x, ring0[j]!.y, ring1[j]!.x, ring1[j]!.y, ring1[i]!.x, ring1[i]!.y])
-        .stroke({ width: 0.025, color: OUTLINE, alpha: 0.85, join: 'round' });
-      // A panel seam, vent slits, and the conduit running up the face's middle.
-      const lerp = (k: number): { a: Point; b: Point } => ({
-        a: { x: ring0[i]!.x + (ring1[i]!.x - ring0[i]!.x) * k, y: ring0[i]!.y + (ring1[i]!.y - ring0[i]!.y) * k },
-        b: { x: ring0[j]!.x + (ring1[j]!.x - ring0[j]!.x) * k, y: ring0[j]!.y + (ring1[j]!.y - ring0[j]!.y) * k },
-      });
-      const seam = lerp(0.42);
-      body.moveTo(seam.a.x, seam.a.y).lineTo(seam.b.x, seam.b.y).stroke({ width: 0.02, color: OUTLINE, alpha: 0.7 });
-      for (const k of [0.16, 0.22]) {
-        const vent = lerp(k);
-        const ax = vent.a.x + (vent.b.x - vent.a.x) * 0.25;
-        const ay = vent.a.y + (vent.b.y - vent.a.y) * 0.25;
-        const bx = vent.a.x + (vent.b.x - vent.a.x) * 0.75;
-        const by = vent.a.y + (vent.b.y - vent.a.y) * 0.75;
-        body.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 0.018, color: OUTLINE, alpha: 0.8 });
-      }
-      const c0 = { x: (ring0[i]!.x + ring0[j]!.x) / 2, y: (ring0[i]!.y + ring0[j]!.y) / 2 };
-      const c1 = { x: (ring1[i]!.x + ring1[j]!.x) / 2, y: (ring1[i]!.y + ring1[j]!.y) / 2 };
-      body.moveTo(c0.x, c0.y).lineTo(c1.x, c1.y).stroke({ width: 0.05, color: OUTLINE, alpha: 0.8, cap: 'round' });
-      body
-        .moveTo(c0.x, c0.y)
-        .lineTo(c1.x, c1.y)
-        .stroke({ width: 0.026, color: CORE_COLD, alpha: 0.35 + 0.35 * glow, cap: 'round' });
-      // Energy pulses climbing the conduit, quicker and brighter as the charge builds.
-      for (let k = 0; k < 3; k++) {
-        const ph = (t * (0.6 + 2.6 * glow) + k / 3 + i * 0.13) % 1;
-        const px = c0.x + (c1.x - c0.x) * ph;
-        const py = c0.y + (c1.y - c0.y) * ph;
-        body
-          .circle(px, py, 0.03 + 0.025 * glow)
-          .fill({ color: glow > 0.5 ? 0xffd9a0 : 0x9fd8ff, alpha: 0.5 + 0.5 * glow });
-      }
-    }
-    // Highlight along the lit edge and a dark one on the shaded edge.
-    const edgeL = [at(-TOWER_R0 * 0.87, -TOWER_R0 * 0.5, 0.14), at(-TOWER_R1 * 0.87, -TOWER_R1 * 0.5, 0.14 + TOWER_H)];
-    body
-      .moveTo(edgeL[0]!.x, edgeL[0]!.y)
-      .lineTo(edgeL[1]!.x, edgeL[1]!.y)
-      .stroke({ width: 0.03, color: STEEL_LIGHT, alpha: 0.7 });
-
-    // Gyro ring: a tilted ring round the tower with notches that turn (faster and hotter as it charges).
-    const ringSpin = t * (0.8 + 7 * glow);
-    const ringR = 0.46;
-    const ringPts = Array.from({ length: 28 }, (_, k) => {
-      const a = (k / 28) * Math.PI * 2;
-      return at(Math.cos(a) * ringR, Math.sin(a) * ringR, RING_Z);
-    });
-    // The far half of the ring is drawn before the tower's glow so the near half crosses in front.
-    body.poly(ringPts.flatMap((p) => [p.x, p.y])).stroke({ width: 0.075, color: STEEL_DARK, alpha: 1, join: 'round' });
-    body
-      .poly(ringPts.flatMap((p) => [p.x, p.y]))
-      .stroke({ width: 0.028, color: STEEL_LIGHT, alpha: 0.6, join: 'round' });
-    for (let k = 0; k < 6; k++) {
-      const a = ringSpin + (k / 6) * Math.PI * 2;
-      const nk = at(Math.cos(a) * ringR, Math.sin(a) * ringR, RING_Z);
-      body.circle(nk.x, nk.y, 0.045).fill({ color: glow > 0.5 ? CORE_HOT : CORE_COLD, alpha: 0.4 + 0.6 * glow });
-    }
-
-    // Head: a collar, then a housing that turns to face its line, with a barrel and charging fins around the energy core.
-    const yaw = Math.atan2(v.dirY, v.dirX);
-    const fx = Math.cos(yaw);
-    const fy = Math.sin(yaw);
-    const sx = -fy;
-    const sy = fx;
-    const collar = hex(6).map((a) => at(Math.cos(a) * 0.3, Math.sin(a) * 0.3, HEAD_Z - 0.2));
-    body
-      .poly(collar.flatMap((p) => [p.x, p.y]))
-      .fill(STEEL_DARK)
-      .stroke({ width: 0.025, color: OUTLINE, join: 'round' });
-    const core = at(0, 0, HEAD_Z);
-    // The barrel extends along the line as it charges (mechanical movement) and glows along its length.
-    const barrelLen = 0.55 + 0.35 * charge;
-    const b0 = at(fx * 0.12, fy * 0.12, HEAD_Z);
-    const b1 = at(fx * barrelLen, fy * barrelLen, HEAD_Z);
-    const side = (k: number): Point[] => [
-      at(fx * 0.12 + sx * 0.12 * k, fy * 0.12 + sy * 0.12 * k, HEAD_Z),
-      at(fx * barrelLen + sx * 0.08 * k, fy * barrelLen + sy * 0.08 * k, HEAD_Z),
-    ];
-    const l = side(-1);
-    const r = side(1);
-    body
-      .poly([l[0]!.x, l[0]!.y, l[1]!.x, l[1]!.y, r[1]!.x, r[1]!.y, r[0]!.x, r[0]!.y])
-      .fill(STEEL_DARK)
-      .stroke({ width: 0.025, color: OUTLINE, join: 'round' });
-    body
-      .moveTo(b0.x, b0.y)
-      .lineTo(b1.x, b1.y)
-      .stroke({ width: 0.05, color: CORE_HOT, alpha: 0.25 + 0.6 * glow, cap: 'round' });
-    // Housing: a flattened dome.
-    body.ellipse(core.x, core.y, 0.34, 0.26).fill(PANEL).stroke({ width: 0.03, color: STEEL_LIGHT, alpha: 0.8 });
-    body.ellipse(core.x - 0.08, core.y - 0.07, 0.15, 0.08).fill({ color: 0xffffff, alpha: 0.18 });
-    // Charging fins: three prongs that swing open around the core as it charges.
-    const open = 0.15 + 0.85 * charge;
-    for (let k = 0; k < 3; k++) {
-      const a = yaw + (k - 1) * (0.35 + 0.8 * open) + (k === 1 ? 0 : 0);
-      const root = at(Math.cos(a) * 0.2, Math.sin(a) * 0.2, HEAD_Z + 0.03);
-      const tip = at(
-        Math.cos(a) * (0.42 + 0.14 * open),
-        Math.sin(a) * (0.42 + 0.14 * open),
-        HEAD_Z + 0.3 + 0.12 * open,
-      );
-      body.moveTo(root.x, root.y).lineTo(tip.x, tip.y).stroke({ width: 0.075, color: STEEL_DARK, cap: 'round' });
-      body
-        .moveTo(root.x, root.y)
-        .lineTo(tip.x, tip.y)
-        .stroke({ width: 0.03, color: STEEL_LIGHT, alpha: 0.85, cap: 'round' });
-      body.circle(tip.x, tip.y, 0.04).fill({ color: CORE_HOT, alpha: 0.35 + 0.65 * glow });
-      // An arc jumps from prong to prong near full charge.
-      if (charge > 0.7) {
-        const nxt = at(
-          Math.cos(yaw + (((k + 1) % 3) - 1) * (0.35 + 0.8 * open)) * (0.42 + 0.14 * open),
-          Math.sin(yaw + (((k + 1) % 3) - 1) * (0.35 + 0.8 * open)) * (0.42 + 0.14 * open),
-          HEAD_Z + 0.3 + 0.12 * open,
-        );
-        if (Math.sin(t * 40 + k * 2.1) > 0.2) {
-          const mx = (tip.x + nxt.x) / 2 + Math.sin(t * 90 + k) * 0.06;
-          const my = (tip.y + nxt.y) / 2 - 0.06 + Math.cos(t * 70 + k) * 0.05;
-          body
-            .moveTo(tip.x, tip.y)
-            .lineTo(mx, my)
-            .lineTo(nxt.x, nxt.y)
-            .stroke({ width: 0.025, color: 0xeaf8ff, alpha: 0.9, join: 'round' });
-        }
-      }
-    }
-    // The energy core: a cold blue ember at rest, swelling and turning white-hot orange as the charge builds, fully lit while it fires.
-    const lens = at(fx * barrelLen, fy * barrelLen, HEAD_Z);
-    const coreColour = glow > 0.55 ? CORE_HOT : CORE_COLD;
-    body
-      .circle(core.x, core.y - 0.04, (0.1 + 0.2 * glow) * (1 + 0.06 * Math.sin(t * 25)))
-      .fill({ color: coreColour, alpha: 0.28 + 0.3 * glow });
-    body
-      .circle(core.x, core.y - 0.04, 0.07 + 0.09 * glow)
-      .fill({ color: glow > 0.55 ? 0xffd9a0 : 0x9fd8ff, alpha: 0.7 + 0.3 * glow });
-    body.circle(core.x, core.y - 0.04, 0.035 + 0.04 * glow).fill({ color: 0xffffff, alpha: 1 });
-    body
-      .circle(lens.x, lens.y, 0.05 + 0.07 * glow)
-      .fill({ color: v.laser === 'fire' ? 0xffffff : 0xffb455, alpha: 0.5 + 0.5 * glow });
-    vol.light(core.x, core.y - 0.04, 0.6 + 1.1 * glow, glow > 0.55 ? SHELL_FIRE : PULSE, 0.2 + 0.5 * glow);
-
-    if (v.hurtS < 0.15)
-      body.circle(core.x, core.y + 0.6, 0.9).fill({ color: 0xffffff, alpha: 0.3 * (1 - v.hurtS / 0.15) });
-    // Damage: sparks and smoke at half strength, and a health bar over it once it is hurt.
+    const body = layerFor(v);
+    if (!stand(v)) flatPylon(body, v, t, glow, charge);
+    if (v.z < 0.1 && v.standK === 1) drawCharge(vol, v, t, charge);
     if (v.hpK < 0.5) {
-      body
-        .circle(core.x + 0.12, core.y - 0.35 - ((t * 0.7) % 0.4), 0.08 + 0.03 * Math.sin(t * 20))
-        .fill({ color: 0x55555c, alpha: 0.55 });
-      if (Math.sin(t * 30 + v.x * 7) > 0.4)
-        body.circle(core.x - 0.12, core.y - 0.05, 0.04).fill({ color: 0xffd9a0, alpha: 0.9 });
+      const c = iso(v.x, v.y, v.z + PYLON_HEAD_M);
+      for (let i = 0; i < 3; i++) {
+        const u = (t * 0.55 + i / 3) % 1;
+        const r = 0.09 + 0.13 * u;
+        vol.add(VOLUME.gas, c.x - 0.1 + 0.2 * u, c.y - 0.2 - 0.7 * u, r, r, SOOT, 1 - u, i * 0.37, 0.2 + 0.6 * u);
+      }
+      if (Math.sin(t * 30 + v.x * 7) > 0.4) {
+        const a = Math.floor(t * 9) * 2.4;
+        vol.tube(c.x, c.y, c.x + Math.cos(a) * 0.5, c.y + Math.sin(a) * 0.35, 0.06, SHELL_FIRE, 1, 0.2, VOLUME.spark);
+      }
     }
     if (v.hpK < 0.999 && v.z < 0.1) {
-      const bar = iso(v.x, v.y, HEAD_Z + 0.85);
+      const bar = iso(v.x, v.y, PYLON_HEAD_M + 0.85);
       body.rect(bar.x - 0.45, bar.y, 0.9, 0.09).fill({ color: 0x000000, alpha: 0.6 });
       body
         .rect(bar.x - 0.43, bar.y + 0.02, 0.86 * v.hpK, 0.05)
@@ -344,66 +136,434 @@ export function drawPylons(
   }
 }
 
-/** The warning line and the laser along a pylon's locked line. */
-function drawPylonLine(f: Graphics, vol: VolumeLayer, v: PylonView, t: number): void {
-  const dx = v.endX - v.x;
-  const dy = v.endY - v.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len;
-  const uy = dy / len;
-  const px = -uy;
-  const py = ux;
-  const w = v.widthM;
-  if (v.laser === 'aim') {
-    // While it charges the line is not shown: only the last moments warn (a split second to get out of the way).
-    if (!v.locked) return;
-    const lk = v.lockK;
-    // The line the laser will follow: a bright stripe, dashes racing to the end, hotter as the moment comes.
-    const half = w * (1.1 - 0.3 * lk) * 0.5;
-    f.poly([
-      v.x + ux * 0.4 + px * half,
-      v.y + uy * 0.4 + py * half,
-      v.endX + px * half,
-      v.endY + py * half,
-      v.endX - px * half,
-      v.endY - py * half,
-      v.x + ux * 0.4 - px * half,
-      v.y + uy * 0.4 - py * half,
-    ]).fill({ color: 0xff7a1a, alpha: 0.25 + 0.4 * lk });
-    const shift = (t * (4 + 14 * lk)) % 1.7;
-    for (let s = -shift; s < len; s += 1.7) {
-      const a = Math.max(0.4, s);
-      const b = Math.min(len, s + 0.8);
-      if (b <= a) continue;
-      f.moveTo(v.x + ux * a, v.y + uy * a)
-        .lineTo(v.x + ux * b, v.y + uy * b)
-        .stroke({ width: 0.05 + 0.05 * lk, color: 0xffb455, alpha: 0.6 + 0.4 * lk, cap: 'round' });
-    }
-    return;
+/** Where a pylon's lens is on the screen, and the way its line runs from there. */
+function lensOf(v: PylonView): Point & { ux: number; uy: number } {
+  const far = lensM(v);
+  const p = iso(v.x + v.dirX * far, v.y + v.dirY * far, v.z + PYLON_HEAD_M);
+  const w = iso(v.dirX, v.dirY, 0);
+  const l = Math.hypot(w.x, w.y) || 1;
+  return { ...p, ux: w.x / l, uy: w.y / l };
+}
+
+/** Power drawn into the lens: streaks pulled in from all round, a ball of it swelling between the prongs, and lightning on the prongs near the end. */
+function drawCharge(vol: VolumeLayer, v: PylonView, t: number, charge: number): void {
+  const c = lensOf(v);
+  const beat = 1 + 0.07 * Math.sin(t * 34);
+  if (v.laser === 'fire') return;
+  vol.light(c.x, c.y, 0.35 + 1.3 * charge, SHELL_FIRE, 0.25 + 0.55 * charge);
+  if (charge < 0.05) return;
+  const m = { x: c.x + c.ux * 0.2, y: c.y + c.uy * 0.2 };
+  const n = Math.round(4 + 8 * charge);
+  for (let i = 0; i < n; i++) {
+    const u = (t * (0.9 + 1.8 * charge) + i * 0.618) % 1;
+    const a = i * 2.4 + Math.floor(t * (0.9 + 1.8 * charge) + i * 0.618) * 1.1;
+    const from = (1 - u) * (0.65 + 0.6 * charge) + 0.14;
+    const [x, y] = [Math.cos(a), Math.sin(a) * 0.85];
+    const long = 0.16 + 0.22 * u;
+    vol.tube(
+      m.x + x * (from + long),
+      m.y + y * (from + long),
+      m.x + x * from,
+      m.y + y * from,
+      0.05,
+      SHELL_FIRE,
+      u,
+      i * 0.13,
+      VOLUME.spark,
+    );
   }
-  // Lit: a scorched stripe on the floor, and the layered beam at lens height.
-  const amount = Math.max(0, 1 - v.laserK * 0.7);
-  const fw = w * (1.3 + 0.2 * Math.sin(t * 70));
-  f.poly([
-    v.x + px * fw * 0.5,
-    v.y + py * fw * 0.5,
-    v.endX + px * fw * 0.5,
-    v.endY + py * fw * 0.5,
-    v.endX - px * fw * 0.5,
-    v.endY - py * fw * 0.5,
-    v.x - px * fw * 0.5,
-    v.y - py * fw * 0.5,
-  ]).fill({ color: 0xff7a1a, alpha: 0.3 * amount });
-  const a = iso(v.x + ux * 0.4, v.y + uy * 0.4, HEAD_Z);
-  const e = iso(v.endX, v.endY, 0.9);
-  // The laser: a hard white rod in a sleeve of fire, its light along the whole line, and a flare where it leaves the lens and where it lands.
-  const reach = Math.min(60, Math.hypot(e.x - a.x, e.y - a.y)) || 1;
-  const [dx2, dy2] = [(e.x - a.x) / Math.hypot(e.x - a.x, e.y - a.y), (e.y - a.y) / Math.hypot(e.x - a.x, e.y - a.y)];
-  const end = { x: a.x + dx2 * reach, y: a.y + dy2 * reach };
-  for (let i = 0; i < 8; i++) vol.light(a.x + dx2 * i * 2.2, a.y + dy2 * i * 2.2, w * 2.2, SHELL_FIRE, 0.35 * amount);
-  vol.tube(a.x, a.y, end.x, end.y, w * 0.95 * amount, SHELL_FIRE, 1, 0.3, VOLUME.jet);
-  vol.tube(a.x, a.y, end.x, end.y, w * 0.4 * amount * (1 + 0.12 * Math.sin(t * 90)), LASER, 1, 0.6, VOLUME.rod);
-  vol.add(VOLUME.blast, a.x, a.y, w * 0.8 * amount, w * 0.8 * amount, SHELL_FIRE, 1, 0.7, 0.2);
+  const r = (0.07 + 0.2 * charge * charge) * beat;
+  vol.add(VOLUME.orb, m.x, m.y, r, r, SHELL_FIRE, 1, 0.4);
+  if (charge > 0.7)
+    for (let i = 0; i < 2; i++) {
+      const a = Math.floor(t * 14) * 1.7 + i * Math.PI;
+      const far = r + 0.14 * charge;
+      forked(vol, m.x, m.y, m.x + Math.cos(a) * far, m.y + Math.sin(a) * far, 0.02, ARC, Math.floor(t * 20) + i * 5);
+    }
+}
+
+/** The last moment before it fires: the strip the laser is about to fill, closing in from its sides, with arrowheads running down it. */
+function drawWarning(f: Graphics, v: PylonView, t: number): void {
+  const len = Math.hypot(v.endX - v.x, v.endY - v.y) || 1;
+  const [ux, uy] = [(v.endX - v.x) / len, (v.endY - v.y) / len];
+  const k = v.lockK;
+  const half = v.widthM * 0.5;
+  const at = (a: number, s: number): [number, number] => [v.x + ux * a - uy * s, v.y + uy * a + ux * s];
+  f.poly([...at(0.5, half), ...at(len, half), ...at(len, -half), ...at(0.5, -half)]).fill({
+    color: 0x7a1c06,
+    alpha: 0.25 + 0.3 * k,
+  });
+  for (const s of [-1, 1]) {
+    const inner = half * (1 - 0.75 * k);
+    f.poly([...at(0.5, half * s), ...at(len, half * s), ...at(len, inner * s), ...at(0.5, inner * s)]).fill({
+      color: 0xff7a1a,
+      alpha: 0.5 + 0.35 * k,
+    });
+  }
+  const reach = Math.min(len, 32);
+  for (let a = 0.8 + ((t * 9) % 1.6); a < reach; a += 1.6)
+    f.poly([
+      ...at(a + 0.42, 0),
+      ...at(a, half * 0.62),
+      ...at(a - 0.26, half * 0.62),
+      ...at(a + 0.12, 0),
+      ...at(a - 0.26, -half * 0.62),
+      ...at(a, -half * 0.62),
+    ]).fill({ color: 0xffe9b0, alpha: 0.55 + 0.4 * k });
+}
+
+/** A laser that has been let go, metres on the floor, `ageS` since it lit. It burns for `litS`, then breaks up while the floor under it cools. */
+export interface LaserTrail {
+  readonly x: number;
+  readonly y: number;
+  /** Where the lens was, metres out along the line. */
+  readonly fromM: number;
+  readonly endX: number;
+  readonly endY: number;
+  readonly widthM: number;
+  readonly litS: number;
+  ageS: number;
+}
+/** How long the last of the beam, and the burnt floor under it, take to go, seconds. */
+const BEAM_DIES_S = 0.26;
+export const LASER_TRAIL_S = 1.3;
+
+/** The laser itself: a hard-edged beam painted from its own deep orange in to white, collars of light running out along it, on floor split and glowing below. */
+export function drawLaser(v: VolumeLayer, floor: VolumeLayer, l: LaserTrail, t: number): void {
+  const len = Math.hypot(l.endX - l.x, l.endY - l.y) || 1;
+  const [ux, uy] = [(l.endX - l.x) / len, (l.endY - l.y) / len];
+  const reach = Math.min(len, 44);
+  const cool = 1 - l.ageS / LASER_TRAIL_S;
+  const w = l.widthM;
+  for (let i = 0; i * 1.15 + 1 < Math.min(reach, 30); i++) {
+    const a = 1 + i * 1.15;
+    const r = w * (0.62 + 0.16 * Math.sin(i * 2.7));
+    floor.add(
+      VOLUME.cracks,
+      l.x + ux * a,
+      l.y + uy * a,
+      r * 1.25,
+      r,
+      SHELL_FIRE,
+      Math.min(1, cool * 2),
+      i * 0.37,
+      Math.max(0, cool * 1.6 - 0.6),
+      Math.atan2(uy, ux),
+    );
+  }
+  const dying = Math.max(0, (l.ageS - l.litS) / BEAM_DIES_S);
+  if (dying >= 1) return;
+  const a = iso(l.x + ux * l.fromM, l.y + uy * l.fromM, PYLON_HEAD_M);
+  // It comes down to chest height over its first metres, and runs level from there.
+  const e = iso(l.x + ux * reach, l.y + uy * reach, 0.9);
+  const run = Math.hypot(e.x - a.x, e.y - a.y) || 1;
+  const [dx, dy] = [(e.x - a.x) / run, (e.y - a.y) / run];
+  const turn = Math.atan2(dy, dx);
+  const open = Math.min(1, l.ageS / 0.05);
+  const half = w * 0.62 * (0.35 + 0.65 * open);
+  const live = 1 - dying;
+  for (let i = 0; i < 9; i++) {
+    v.light(a.x + dx * (0.4 + i * 1.7), a.y + dy * (0.4 + i * 1.7), w * 2.1, SHELL_FIRE, 0.34 * live);
+    floor.light(l.x + ux * (1 + i * 2), l.y + uy * (1 + i * 2), w * 2, SHELL_FIRE, 0.4 * live);
+  }
+  // Collars of light: seen edge on, each a hoop round the beam.
+  for (let i = 0; i < 6; i++) {
+    const far = ((i / 6 + t * 1.5) % 1) * 15 + 0.5;
+    if (far > run) continue;
+    v.add(
+      VOLUME.ring,
+      a.x + dx * far,
+      a.y + dy * far,
+      w * 0.32,
+      half * (1.7 + 0.03 * far),
+      SHELL_FIRE,
+      live,
+      i * 0.2,
+      0.62,
+      turn,
+    );
+  }
+  const back = half * 0.5;
+  v.add(
+    VOLUME.laser,
+    (a.x - dx * back + e.x) / 2,
+    (a.y - dy * back + e.y) / 2,
+    (run + back) / 2,
+    half * 1.25,
+    SHELL_FIRE,
+    1,
+    0.3,
+    dying,
+    turn,
+  );
+  // Embers and slivers torn off its sides.
+  for (let i = 0; i < 16; i++) {
+    const u = (t * 1.7 + i * 0.618) % 1;
+    const far = ((i * 0.377) % 1) * 15 + u * 1.4;
+    if (far > run) continue;
+    const side = (i % 2 ? 1 : -1) * (half * 0.8 + u * 0.55);
+    const [x, y] = [a.x + dx * far - dy * side, a.y + dy * far + dx * side];
+    v.tube(
+      x - dx * 0.3,
+      y - dy * 0.3,
+      x + dx * 0.12,
+      y + dy * 0.12,
+      0.055 * (1 - u),
+      SHELL_FIRE,
+      1 - u * u,
+      i * 0.21,
+      VOLUME.spark,
+    );
+  }
+  // The flare where it leaves the lens.
+  const flare = w * (0.62 + 0.06 * Math.sin(t * 70)) * live;
+  v.add(VOLUME.blast, a.x, a.y, flare, flare, SHELL_FIRE, 1, 0.7, 0.16 + 0.5 * dying);
+  for (let i = 0; i < 6; i++) {
+    const s = turn + ((i + 0.5) / 6) * Math.PI * 2;
+    const long = w * (1.15 + 0.35 * Math.sin(i * 2.9 + Math.floor(t * 24))) * live;
+    v.tube(
+      a.x + Math.cos(s) * long,
+      a.y + Math.sin(s) * long,
+      a.x,
+      a.y,
+      0.09,
+      SHELL_FIRE,
+      live,
+      i * 0.17,
+      VOLUME.spark,
+    );
+  }
+}
+
+/** Fire out of the pack on his back as Overdrive drives him forward: where it leaves, and the way he is going. */
+export interface Exhaust {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly dirX: number;
+  readonly dirY: number;
+  readonly power: number;
+}
+export function drawExhaust(v: VolumeLayer, e: Exhaust, t: number): void {
+  const c = iso(e.x, e.y, e.z);
+  const p = iso(e.dirX, e.dirY, 0);
+  const l = Math.hypot(p.x, p.y) || 1;
+  const [bx, by] = [-p.x / l, -p.y / l];
+  v.light(c.x + bx * 0.4, c.y + by * 0.4, 1.3 * e.power, SHELL_FIRE, 0.6 * e.power);
+  for (const s of [-1, 1]) {
+    const r = 0.13 * e.power * (1 + 0.15 * Math.sin(t * 40 + s));
+    comet(v, c.x + bx * 0.12, c.y + by * 0.12 + s * 0.1, r, bx, by + s * 0.12, 5, SHELL_FIRE, 1, 0.4 + s * 0.2);
+  }
+  for (let i = 0; i < 3; i++) {
+    const u = (t * 2 + i / 3) % 1;
+    const r = 0.1 + 0.16 * u;
+    v.add(
+      VOLUME.gas,
+      c.x + bx * (0.6 + 1.1 * u),
+      c.y + by * (0.6 + 1.1 * u) - 0.2 * u,
+      r,
+      r,
+      SOOT,
+      0.8 * (1 - u) * e.power,
+      i * 0.3,
+      0.2 + 0.6 * u,
+    );
+  }
+}
+
+/** A pylon drawn flat, until its solid model has arrived. */
+function flatPylon(body: Graphics, v: PylonView, t: number, glow: number, charge: number): void {
+  const stand = Math.max(0.05, v.standK);
+  const z0 = v.z;
+  const at = (dx: number, dy: number, z: number): Point => iso(v.x + dx, v.y + dy, z0 + z * stand);
+  // Plinth: an octagonal armoured slab with a lit top, dark sides and hazard stripes round the rim.
+  const rim = hex(8).map((a) => at(Math.cos(a) * PLINTH_R, Math.sin(a) * PLINTH_R, 0));
+  const lip = hex(8).map((a) => at(Math.cos(a) * PLINTH_R, Math.sin(a) * PLINTH_R, 0.14));
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8;
+    const lit = Math.cos((i / 8) * Math.PI * 2 + Math.PI / 3 + Math.PI / 6) < 0.1;
+    body
+      .poly([rim[i]!.x, rim[i]!.y, rim[j]!.x, rim[j]!.y, lip[j]!.x, lip[j]!.y, lip[i]!.x, lip[i]!.y])
+      .fill(lit ? NEAR : FAR);
+    if (i % 2 === 0)
+      body
+        .poly([rim[i]!.x, rim[i]!.y, rim[j]!.x, rim[j]!.y, lip[j]!.x, lip[j]!.y, lip[i]!.x, lip[i]!.y])
+        .fill({ color: 0xffb800, alpha: 0.55 });
+  }
+  body
+    .poly(lip.flatMap((p) => [p.x, p.y]))
+    .fill(PANEL)
+    .stroke({ width: 0.025, color: OUTLINE, alpha: 0.9, join: 'round' });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const bolt = at(Math.cos(a) * PLINTH_R * 0.78, Math.sin(a) * PLINTH_R * 0.78, 0.15);
+    body.circle(bolt.x, bolt.y, 0.035).fill(STEEL_LIGHT);
+  }
+  // Hydraulic feet splayed out from the tower's base to the plinth rim.
+  for (const a of [0.5, 2.6, 4.7]) {
+    const foot = at(Math.cos(a) * 0.58, Math.sin(a) * 0.58, 0.16);
+    const knee = at(Math.cos(a) * 0.46, Math.sin(a) * 0.46, 0.42);
+    const hip = at(Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.6);
+    body
+      .moveTo(foot.x, foot.y)
+      .lineTo(knee.x, knee.y)
+      .lineTo(hip.x, hip.y)
+      .stroke({ width: 0.075, color: STEEL_DARK, cap: 'round', join: 'round' });
+    body
+      .moveTo(knee.x, knee.y)
+      .lineTo(hip.x, hip.y)
+      .stroke({ width: 0.035, color: STEEL_LIGHT, alpha: 0.8, cap: 'round' });
+    body.circle(knee.x, knee.y, 0.055).fill(OUTLINE);
+  }
+
+  // Tower: six faces, tapering. The faces turned toward the light are lit, the others shaded; each has a seam and a glowing conduit.
+  const ring0 = hex(6).map((a) => at(Math.cos(a) * TOWER_R0, Math.sin(a) * TOWER_R0, 0.14));
+  const ring1 = hex(6).map((a) => at(Math.cos(a) * TOWER_R1, Math.sin(a) * TOWER_R1, 0.14 + TOWER_H));
+  const faces = [0, 1, 2, 3, 4, 5].map((i) => ({ i, depth: Math.sin(((i + 0.5) / 6) * Math.PI * 2 + Math.PI / 6) }));
+  faces.sort((a, b) => a.depth - b.depth); // far faces first
+  for (const { i, depth } of faces) {
+    const j = (i + 1) % 6;
+    const mid = (i + 0.5) / 6;
+    const facing = Math.cos(mid * Math.PI * 2 + Math.PI / 6); // toward the viewer's left (lit) or right (shaded)
+    if (depth < -0.15) continue; // a face turned away is hidden behind the others
+    const shade = facing < 0 ? NEAR : FAR;
+    body
+      .poly([ring0[i]!.x, ring0[i]!.y, ring0[j]!.x, ring0[j]!.y, ring1[j]!.x, ring1[j]!.y, ring1[i]!.x, ring1[i]!.y])
+      .fill(shade);
+    body
+      .poly([ring0[i]!.x, ring0[i]!.y, ring0[j]!.x, ring0[j]!.y, ring1[j]!.x, ring1[j]!.y, ring1[i]!.x, ring1[i]!.y])
+      .stroke({ width: 0.025, color: OUTLINE, alpha: 0.85, join: 'round' });
+    // A panel seam, vent slits, and the conduit running up the face's middle.
+    const lerp = (k: number): { a: Point; b: Point } => ({
+      a: { x: ring0[i]!.x + (ring1[i]!.x - ring0[i]!.x) * k, y: ring0[i]!.y + (ring1[i]!.y - ring0[i]!.y) * k },
+      b: { x: ring0[j]!.x + (ring1[j]!.x - ring0[j]!.x) * k, y: ring0[j]!.y + (ring1[j]!.y - ring0[j]!.y) * k },
+    });
+    const seam = lerp(0.42);
+    body.moveTo(seam.a.x, seam.a.y).lineTo(seam.b.x, seam.b.y).stroke({ width: 0.02, color: OUTLINE, alpha: 0.7 });
+    for (const k of [0.16, 0.22]) {
+      const vent = lerp(k);
+      const ax = vent.a.x + (vent.b.x - vent.a.x) * 0.25;
+      const ay = vent.a.y + (vent.b.y - vent.a.y) * 0.25;
+      const bx = vent.a.x + (vent.b.x - vent.a.x) * 0.75;
+      const by = vent.a.y + (vent.b.y - vent.a.y) * 0.75;
+      body.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 0.018, color: OUTLINE, alpha: 0.8 });
+    }
+    const c0 = { x: (ring0[i]!.x + ring0[j]!.x) / 2, y: (ring0[i]!.y + ring0[j]!.y) / 2 };
+    const c1 = { x: (ring1[i]!.x + ring1[j]!.x) / 2, y: (ring1[i]!.y + ring1[j]!.y) / 2 };
+    body.moveTo(c0.x, c0.y).lineTo(c1.x, c1.y).stroke({ width: 0.05, color: OUTLINE, alpha: 0.8, cap: 'round' });
+    body
+      .moveTo(c0.x, c0.y)
+      .lineTo(c1.x, c1.y)
+      .stroke({ width: 0.026, color: CORE_COLD, alpha: 0.35 + 0.35 * glow, cap: 'round' });
+    // Energy pulses climbing the conduit, quicker and brighter as the charge builds.
+    for (let k = 0; k < 3; k++) {
+      const ph = (t * (0.6 + 2.6 * glow) + k / 3 + i * 0.13) % 1;
+      const px = c0.x + (c1.x - c0.x) * ph;
+      const py = c0.y + (c1.y - c0.y) * ph;
+      body
+        .circle(px, py, 0.03 + 0.025 * glow)
+        .fill({ color: glow > 0.5 ? 0xffd9a0 : 0x9fd8ff, alpha: 0.5 + 0.5 * glow });
+    }
+  }
+  // Highlight along the lit edge and a dark one on the shaded edge.
+  const edgeL = [at(-TOWER_R0 * 0.87, -TOWER_R0 * 0.5, 0.14), at(-TOWER_R1 * 0.87, -TOWER_R1 * 0.5, 0.14 + TOWER_H)];
+  body
+    .moveTo(edgeL[0]!.x, edgeL[0]!.y)
+    .lineTo(edgeL[1]!.x, edgeL[1]!.y)
+    .stroke({ width: 0.03, color: STEEL_LIGHT, alpha: 0.7 });
+
+  // Gyro ring: a tilted ring round the tower with notches that turn (faster and hotter as it charges).
+  const ringSpin = t * (0.8 + 7 * glow);
+  const ringR = 0.46;
+  const ringPts = Array.from({ length: 28 }, (_, k) => {
+    const a = (k / 28) * Math.PI * 2;
+    return at(Math.cos(a) * ringR, Math.sin(a) * ringR, RING_Z);
+  });
+  // The far half of the ring is drawn before the tower's glow so the near half crosses in front.
+  body.poly(ringPts.flatMap((p) => [p.x, p.y])).stroke({ width: 0.075, color: STEEL_DARK, alpha: 1, join: 'round' });
+  body.poly(ringPts.flatMap((p) => [p.x, p.y])).stroke({ width: 0.028, color: STEEL_LIGHT, alpha: 0.6, join: 'round' });
+  for (let k = 0; k < 6; k++) {
+    const a = ringSpin + (k / 6) * Math.PI * 2;
+    const nk = at(Math.cos(a) * ringR, Math.sin(a) * ringR, RING_Z);
+    body.circle(nk.x, nk.y, 0.045).fill({ color: glow > 0.5 ? CORE_HOT : CORE_COLD, alpha: 0.4 + 0.6 * glow });
+  }
+
+  // Head: a collar, then a housing that turns to face its line, with a barrel and charging fins around the energy core.
+  const yaw = Math.atan2(v.dirY, v.dirX);
+  const fx = Math.cos(yaw);
+  const fy = Math.sin(yaw);
+  const sx = -fy;
+  const sy = fx;
+  const collar = hex(6).map((a) => at(Math.cos(a) * 0.3, Math.sin(a) * 0.3, HEAD_Z - 0.2));
+  body
+    .poly(collar.flatMap((p) => [p.x, p.y]))
+    .fill(STEEL_DARK)
+    .stroke({ width: 0.025, color: OUTLINE, join: 'round' });
+  const core = at(0, 0, HEAD_Z);
+  // The barrel extends along the line as it charges (mechanical movement) and glows along its length.
+  const barrelLen = 0.55 + 0.35 * charge;
+  const b0 = at(fx * 0.12, fy * 0.12, HEAD_Z);
+  const b1 = at(fx * barrelLen, fy * barrelLen, HEAD_Z);
+  const side = (k: number): Point[] => [
+    at(fx * 0.12 + sx * 0.12 * k, fy * 0.12 + sy * 0.12 * k, HEAD_Z),
+    at(fx * barrelLen + sx * 0.08 * k, fy * barrelLen + sy * 0.08 * k, HEAD_Z),
+  ];
+  const l = side(-1);
+  const r = side(1);
+  body
+    .poly([l[0]!.x, l[0]!.y, l[1]!.x, l[1]!.y, r[1]!.x, r[1]!.y, r[0]!.x, r[0]!.y])
+    .fill(STEEL_DARK)
+    .stroke({ width: 0.025, color: OUTLINE, join: 'round' });
+  body
+    .moveTo(b0.x, b0.y)
+    .lineTo(b1.x, b1.y)
+    .stroke({ width: 0.05, color: CORE_HOT, alpha: 0.25 + 0.6 * glow, cap: 'round' });
+  // Housing: a flattened dome.
+  body.ellipse(core.x, core.y, 0.34, 0.26).fill(PANEL).stroke({ width: 0.03, color: STEEL_LIGHT, alpha: 0.8 });
+  body.ellipse(core.x - 0.08, core.y - 0.07, 0.15, 0.08).fill({ color: 0xffffff, alpha: 0.18 });
+  // Charging fins: three prongs that swing open around the core as it charges.
+  const open = 0.15 + 0.85 * charge;
+  for (let k = 0; k < 3; k++) {
+    const a = yaw + (k - 1) * (0.35 + 0.8 * open) + (k === 1 ? 0 : 0);
+    const root = at(Math.cos(a) * 0.2, Math.sin(a) * 0.2, HEAD_Z + 0.03);
+    const tip = at(Math.cos(a) * (0.42 + 0.14 * open), Math.sin(a) * (0.42 + 0.14 * open), HEAD_Z + 0.3 + 0.12 * open);
+    body.moveTo(root.x, root.y).lineTo(tip.x, tip.y).stroke({ width: 0.075, color: STEEL_DARK, cap: 'round' });
+    body
+      .moveTo(root.x, root.y)
+      .lineTo(tip.x, tip.y)
+      .stroke({ width: 0.03, color: STEEL_LIGHT, alpha: 0.85, cap: 'round' });
+    body.circle(tip.x, tip.y, 0.04).fill({ color: CORE_HOT, alpha: 0.35 + 0.65 * glow });
+    // An arc jumps from prong to prong near full charge.
+    if (charge > 0.7) {
+      const nxt = at(
+        Math.cos(yaw + (((k + 1) % 3) - 1) * (0.35 + 0.8 * open)) * (0.42 + 0.14 * open),
+        Math.sin(yaw + (((k + 1) % 3) - 1) * (0.35 + 0.8 * open)) * (0.42 + 0.14 * open),
+        HEAD_Z + 0.3 + 0.12 * open,
+      );
+      if (Math.sin(t * 40 + k * 2.1) > 0.2) {
+        const mx = (tip.x + nxt.x) / 2 + Math.sin(t * 90 + k) * 0.06;
+        const my = (tip.y + nxt.y) / 2 - 0.06 + Math.cos(t * 70 + k) * 0.05;
+        body
+          .moveTo(tip.x, tip.y)
+          .lineTo(mx, my)
+          .lineTo(nxt.x, nxt.y)
+          .stroke({ width: 0.025, color: 0xeaf8ff, alpha: 0.9, join: 'round' });
+      }
+    }
+  }
+  // The energy core: a cold blue ember at rest, swelling and turning white-hot orange as the charge builds, fully lit while it fires.
+  const lens = at(fx * barrelLen, fy * barrelLen, HEAD_Z);
+  const coreColour = glow > 0.55 ? CORE_HOT : CORE_COLD;
+  body
+    .circle(core.x, core.y - 0.04, (0.1 + 0.2 * glow) * (1 + 0.06 * Math.sin(t * 25)))
+    .fill({ color: coreColour, alpha: 0.28 + 0.3 * glow });
+  body
+    .circle(core.x, core.y - 0.04, 0.07 + 0.09 * glow)
+    .fill({ color: glow > 0.55 ? 0xffd9a0 : 0x9fd8ff, alpha: 0.7 + 0.3 * glow });
+  body.circle(core.x, core.y - 0.04, 0.035 + 0.04 * glow).fill({ color: 0xffffff, alpha: 1 });
+  body
+    .circle(lens.x, lens.y, 0.05 + 0.07 * glow)
+    .fill({ color: v.laser === 'fire' ? 0xffffff : 0xffb455, alpha: 0.5 + 0.5 * glow });
 }
 
 /**
@@ -464,7 +624,7 @@ export function gearProjectile(v: VolumeLayer, P: Project, p: Projectile, t: num
 
 const PULSE = { deep: 0x0d3f86, hot: 0x3aa0ff, core: 0xdff4ff } as const;
 const SHELL_FIRE = { deep: 0xd8420c, hot: 0xff7a1a, core: 0xffe9b0 } as const;
-const LASER = { deep: 0xff8a2a, hot: 0xffd9a0, core: 0xffffff } as const;
+const ARC = { deep: 0x8a3208, hot: 0xffb455, bright: 0xffd9a0, core: 0xffffff } as const;
 const SHELL_STEEL = { deep: 0x2a2c33, hot: 0x7d838f, core: 0xf2f5fa } as const;
 
 /** The wake of a cannon shell, metres on the floor: from the muzzle to where the shell was last seen, `ageS` since. */
@@ -490,8 +650,18 @@ export function drawShellWake(v: VolumeLayer, w: ShellWake): void {
   const hot = Math.max(0, 1 - k * 2.2);
   v.light(m.x, m.y, 2.6 * (1 - k), SHELL_FIRE, hot);
   if (hot > 0 && len > 1.4) {
-    v.tube(m.x, m.y, b.x, b.y, 0.34 * hot + 0.06, SHELL_FIRE, hot, 0.2, VOLUME.jet);
-    v.tube(m.x, m.y, b.x, b.y, 0.1 * hot, LASER, hot, 0.7, VOLUME.rod);
+    v.add(
+      VOLUME.laser,
+      (m.x + b.x) / 2,
+      (m.y + b.y) / 2,
+      Math.hypot(b.x - m.x, b.y - m.y) / 2,
+      0.34,
+      SHELL_FIRE,
+      1,
+      0.2,
+      Math.min(1, k * 2.2),
+      Math.atan2(uy, ux),
+    );
   }
   const puffs = Math.min(9, Math.floor(len / 0.9));
   for (let i = 1; i <= puffs; i++) {

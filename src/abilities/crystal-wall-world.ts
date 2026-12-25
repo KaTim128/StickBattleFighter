@@ -74,8 +74,8 @@ export class CrystalWallWorld {
       const a = face + (k * d.spanRad) / 2;
       const x = cx + Math.cos(a) * d.radiusM;
       const y = cy + Math.sin(a) * d.radiusM;
-      // A block in the arena's own wall or a piece of furniture is simply left out: the rest of the arc still stands.
-      if (host.standable && !host.standable({ x, y }, true)) continue;
+      // A block in the arena's own wall is left out. Furniture never leaves a hole (owner, 26/12/2026): the crystal grows through it.
+      if (host.standable && !host.standable({ x, y }, false)) continue;
       pieces.push({
         id: `${id}-${i}`,
         x,
@@ -102,6 +102,32 @@ export class CrystalWallWorld {
       radiusM: d.radiusM * 0.7,
     });
     return true;
+  }
+
+  /**
+   * Does a standing wall lie between these two places? Judged on the whole arc, so no blow, blast, body wider than its middle or ability that picks its target
+   * out reaches through it (owner, 26/12/2026). Going round either end is still open.
+   */
+  parts(a: Vec2, b: Vec2): boolean {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const qa = dx * dx + dy * dy;
+    if (qa < 1e-9) return false;
+    return this.walls.some((w) => {
+      const fx = a.x - w.cx;
+      const fy = a.y - w.cy;
+      const { radiusM: r, spanRad, segments } = w.spec;
+      const qb = fx * dx + fy * dy;
+      const root = qb * qb - qa * (fx * fx + fy * fy - r * r);
+      if (root < 0) return false;
+      const halfSpan = spanRad / 2 + spanRad / segments / 2;
+      return [-1, 1].some((sign) => {
+        const t = (-qb + sign * Math.sqrt(root)) / qa;
+        if (t < 0 || t > 1) return false;
+        const off = Math.atan2(fy + dy * t, fx + dx * t) - w.faceRad;
+        return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= halfSpan;
+      });
+    });
   }
 
   /** Age every wall; the one whose time is up loses its blocks on this very step. */

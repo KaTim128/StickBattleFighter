@@ -27,7 +27,26 @@ export interface BeastEntry {
 /** Sideways steps from the caster's own line, tried in order: beside them first, so it does not run through them. */
 const OFFSETS_M = [1.8, -1.8, 3.6, -3.6, 0] as const;
 /** The same on a round floor, as turns round its centre. */
-const TURNS_RAD = [0.4, -0.4, 0.9, -0.9, 0] as const;
+const TURNS_RAD = [
+  0.4,
+  -0.4,
+  0.65,
+  -0.65,
+  0.9,
+  -0.9,
+  0,
+  1.2,
+  -1.2,
+  1.5,
+  -1.5,
+  1.9,
+  -1.9,
+  2.3,
+  -2.3,
+  2.7,
+  -2.7,
+  Math.PI,
+] as const;
 /** The beast needs this much clear floor in front of its stopping place to get away. */
 const CLEAR_AHEAD_M = 2.5;
 

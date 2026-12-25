@@ -86,6 +86,8 @@ export class PunchClash {
   private exchangeAcc = 0;
   private aiAcc = 0;
   private aiAccA = 0;
+  private readonly opponentRate: number;
+  private readonly aiRateA: number | null;
   result: ClashResult | null = null;
 
   /**
@@ -95,10 +97,14 @@ export class PunchClash {
    *   null when the player mashes side A
    */
   constructor(
-    private readonly opponentRate: number,
+    opponentRate: number,
     private readonly random: () => number,
-    private readonly aiRateA: number | null = null,
-  ) {}
+    aiRateA: number | null = null,
+  ) {
+    const form = (): number => 1 + (2 * random() - 1) * CLASH_MODEL.formSwing;
+    this.opponentRate = opponentRate * form();
+    this.aiRateA = aiRateA === null ? null : aiRateA * form();
+  }
 
   /** Seconds of mashing left (the HUD timer). */
   get remainingS(): number {

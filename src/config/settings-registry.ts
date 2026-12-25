@@ -201,6 +201,27 @@ const clashModelSettings = (): SettingDef[] => {
       0.9,
       0.05,
     ),
+    def(
+      'clash.formSwing',
+      G,
+      'AI tapping speed: how much it varies from clash to clash (0.15 = up to 15%)',
+      CLASH_MODEL,
+      'formSwing',
+      0,
+      0.5,
+      0.05,
+    ),
+    ...(
+      [
+        ['tiredBelow', 'low health starts below this share of health', 1],
+        ['health', 'most that low health takes away', 0.5],
+        ['powerShare', 'share of a weakness or power buff that counts', 1],
+        ['power', 'most that weakness or a power buff changes', 0.5],
+        ['limit', 'most that everything together changes', 0.5],
+      ] as const
+    ).map(([key, label, max]) =>
+      def(`clash.condition.${key}`, G, `Condition in a clash: ${label}`, CLASH_MODEL.condition, key, 0, max, 0.01),
+    ),
     def('clash.finishMin', G, 'Base clash damage: narrowest win', CLASH.finishDamage, 'min', 0, 2000, 5),
     def('clash.finishMax', G, 'Base clash damage: biggest win', CLASH.finishDamage, 'max', 0, 2000, 5),
     def(

@@ -1564,3 +1564,18 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Far thorns behind the fighters, near ones in front (seen in a browser).
 - [ ] Real phone. Two real players online.
 - [x] 4 against 4: your own bar only, none when spectating, all eight fighters in the side strips (`four-v-four.spec.ts`, `online-4v4.test.ts`).
+
+### Effects list, Gear Grind's look, lost graphics (TD-440 to TD-442, 26/12/2026)
+- [x] Effects list at 805×360, 667×375 and 1280×720 in 1 vs 1, 2 vs 2 and 4 vs 4: clear of every control (browser)
+- [x] Hammer arms, pylons, warning line, laser and floor scar viewed up close (browser)
+- [x] Graphics context lost and restored in a fight: the floor is painted again (browser)
+- [ ] A long fight on a real phone: no black screen, no heat (owner)
+- [ ] Effects list in an online match between two people (owner)
+
+### Clash condition, bison, Crystal Wall, rabbit (TD-443 to TD-445, 26/12/2026)
+- [x] Clash HUD at 805×360, 667×375 and 1280×720: both sides' condition and what it costs you (browser)
+- [x] Worst shape against a healthy fighter still wins some clashes; equal shape is even (automated)
+- [x] Bison in the Colosseum: on the floor, clear of ruins, lands every leap (automated)
+- [x] Every playable fighter's abilities against Prismor behind his wall (automated); no gaps seen (browser)
+- [x] Rabbit bowled over onto its back (browser)
+- [ ] The same in an online match between two people (owner)

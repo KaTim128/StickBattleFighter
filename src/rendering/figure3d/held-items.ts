@@ -1,4 +1,5 @@
 import type { Point } from '../../animation/skeleton';
+import type { HammerArm } from '../hydraulic-arms';
 import type { PropMesh } from './figure-mesh';
 import type { PropRack } from './prop-rack';
 
@@ -138,6 +139,21 @@ export function layCannon(mesh: PropMesh, elbow: Point, hand: Point, k: number):
     }
   }
   return tip;
+}
+
+/** One of Overdrive Protocol's hammer arms: `rear` (its turret, boom and elbow) comes out from behind the backpack, `front` reaches over the shoulder. */
+export function layHammerArm(rear: PropMesh, front: PropMesh, a: HammerArm, size: number): void {
+  const roll = HELD_ROLL_RAD;
+  const boom = angleOf(a.root, a.elbow);
+  const fore = angleOf(a.elbow, a.fist);
+  rear
+    .lay({ ...a.root, angle: boom, long: apart(a.root, a.elbow), wide: size, roll })
+    .lay({ ...a.elbow, angle: fore, long: size, wide: size }, 1)
+    .lay({ ...a.root, angle: boom, long: size, wide: size, roll }, 5);
+  front
+    .lay({ ...a.elbow, angle: fore, long: size, wide: size, roll }, 2)
+    .lay({ ...a.elbow, angle: fore, long: apart(a.elbow, a.fist), wide: size, roll }, 3)
+    .lay({ ...a.fist, angle: a.angle, long: size, wide: size, roll, yaw: 0.3 }, 4);
 }
 
 /** One of the Repulsion Blaster's arms. Gives the emitter. */

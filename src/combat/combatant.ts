@@ -529,6 +529,10 @@ export class Combatant {
     this.paralysedS = this.stunS;
   }
 
+  get stunLeftS(): number {
+    return this.stunS;
+  }
+
   get paralysedLeftS(): number {
     return Math.min(this.paralysedS, this.stunS);
   }

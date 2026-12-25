@@ -15,6 +15,21 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-effects-list-and-geargrind',
+    date: '26/12/2026',
+    title: 'Every effect and its time, fairer clashes and a new look for Gear Grind',
+    items: [
+      'Every effect on you and your opponent is listed in small text under the health bars with the time it has left. The one that ends soonest is at the top, and ∞ means it stays.',
+      'Clashes depend on the shape you are in: low health, weakness and other debuffs make them harder, and a power buff makes them easier. The clash shows why and how much.',
+      "Nothing gets through Prismor's Crystal Wall any more, from either side, and it has no gaps.",
+      "Kahrok's bison stays on the open floor: no more standing on the wall, in the ruins or in the air.",
+      "Magix's rabbit is bowled over backwards when it is knocked out.",
+      "Gear Grind's laser pylons and lasers are redrawn.",
+      'Overdrive Protocol uses two hammer arms built into his backpack, in his own metal.',
+      'If a phone runs short of graphics memory in a fight, the arena is painted again and no longer stays black.',
+    ],
+  },
+  {
     id: '2026-12-25-steady-picture-and-customize',
     date: '25/12/2026',
     title: 'No more black flicker, and Customize Abilities in Open Zone',

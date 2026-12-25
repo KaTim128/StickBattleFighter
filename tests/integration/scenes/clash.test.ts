@@ -134,4 +134,34 @@ describe('Punch Clash in the arena (owner, 11/11/2026)', () => {
     expect(scene.clashes.ready(1e9, 1)).toBe(false); // contacts were cleared
     scenes.clear();
   });
+
+  it('health, weakness and a power buff at the start decide how much each tap is worth (owner, 26/12/2026)', async () => {
+    const power = async (prepare: (f: FightArenaScene['playerFighter']) => void) => {
+      const { intents, scene, scenes, run } = await setup();
+      prepare(scene.playerFighter);
+      scene.startClash();
+      run(CLASH.introS + 0.1);
+      const c = scene.clashes.clash!;
+      const at = { power: c.powerA, taps: c.tapsA };
+      for (let i = 0; i < 5; i++) {
+        intents.pressMelee();
+        run(STEP);
+        run(STEP);
+      }
+      const each = (c.powerA - at.power) / (c.tapsA - at.taps);
+      const hud = scene.clashHud.state!;
+      scenes.clear();
+      return { each, hud };
+    };
+    const fresh = await power(() => {});
+    const tired = await power((f) => {
+      f.combatant.hp = f.combatant.healthMax * 0.12;
+    });
+    const weak = await power((f) => f.combatant.infect(10, 0.7));
+    expect(fresh.hud.extraTaps).toBeCloseTo(0, 5);
+    expect(tired.each / fresh.each).toBeCloseTo(0.92, 2);
+    expect(weak.each / fresh.each).toBeCloseTo(0.91, 2);
+    expect(weak.hud.conditionA.lines.map((l) => l.text)).toEqual(['Weakened']);
+    expect(tired.hud.extraTaps).toBeGreaterThan(0.08);
+  });
 });

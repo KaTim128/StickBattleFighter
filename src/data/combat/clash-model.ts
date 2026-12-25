@@ -58,6 +58,29 @@ export const CLASH_MODEL = {
   } as Record<ClashContext, Record<ClashTraitId, number>>,
   /** The win-chance estimate: A^d / (A^d + B^d) pulled toward 50% by `randomness`, then kept inside the limits. */
   probability: { diminishing: 1, randomness: 0, minP: 0.02, maxP: 0.98 },
+  /**
+   * How the shape a fighter is in when the clash begins changes its strength (owner, 26/12/2026; `clashCondition`). Each is the most that one thing can add
+   * or take away; `limit` is the most they can all come to, so a clash can always still go either way.
+   */
+  condition: {
+    /** Below this share of its health a fighter tires; with none left it has lost all of `health`. */
+    tiredBelow: 0.6,
+    health: 0.1,
+    /** Share of its change in damage dealt (weakness, raised power) that counts, and the most it can come to. */
+    powerShare: 0.3,
+    power: 0.1,
+    /** The same for its speed (slowed, hastened) and for how well it stands blows (broken defence, a tough skin). */
+    speedShare: 0.2,
+    speed: 0.05,
+    guardShare: 0.15,
+    guard: 0.05,
+    /** Lost while it cannot see, and while it burns, bleeds or is poisoned. */
+    blind: 0.05,
+    pain: 0.03,
+    limit: 0.15,
+  },
+  /** How much faster or slower than usual an AI fighter taps from one clash to the next (0.15 = up to 15%), so its data alone never settles one. */
+  formSwing: 0.15,
   /** Unevenness of each side's tapping rhythm in a real clash (0.25 = each beat varies by up to 25% either way). */
   rhythmJitter: 0.25,
   /**

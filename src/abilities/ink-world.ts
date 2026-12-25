@@ -32,7 +32,20 @@ const LEAP_STRETCH_M = [0, 1.3, 2.6] as const;
 /** A rampaging beast breaks fragile things this far ahead of its middle, and this far round that point. */
 const SMASH_AHEAD_M = 0.8;
 const SMASH_RADIUS_M = 0.9;
-const BULL_MARGIN_M = 1.0;
+const BULL_MARGIN_M = 1.6;
+/**
+ * Its body on the floor (owner, 26/12/2026: it stood half inside the ruins and on the wall): circles along its length, metres ahead of its middle and how wide.
+ */
+const BODY_M = [
+  { ahead: 1.15, r: 0.5 },
+  { ahead: 0.1, r: 0.6 },
+  { ahead: -0.9, r: 0.45 },
+] as const;
+/** Caught against something, it steps clear: how far it looks for room, and how fast it moves there. */
+const MAKE_ROOM_M = [0.15, 0.35, 0.6, 0.9, 1.3, 1.8] as const;
+const MAKE_ROOM_MPS = 3.5;
+/** A long beast's ram reaches forward from its middle to its head, this far ahead. */
+const HORNS_AHEAD_M = 0.7;
 /** How long an arriving beast takes to fade into view. */
 const ARRIVE_FADE_S = 0.45;
 /** After its horns land the bull holds as a bursting splash of ink this long. */
@@ -150,6 +163,8 @@ const LINE_UP_RAD_PER_S = 4;
 /** Turning round: at least and at most this long, and how squarely it must face its mark before its head goes down. */
 const TURN_MIN_S = 0.35;
 const TURN_MAX_S = 2.5;
+/** Walking round something this long, it gives up and charges from where it is. */
+const ROUTE_MAX_S = 4;
 const TURN_FACING_RAD = 0.25;
 
 export interface Vortex {
@@ -287,7 +302,7 @@ export class InkWorld {
         const size = host.bounds?.();
         const entry =
           d.arrive && size
-            ? beastEntry(at, size, d.arrive.edgeM, d.arrive.runM, (from, to) => host.blocked(from, to) !== null)
+            ? beastEntry(at, size, d.arrive.edgeM, d.arrive.runM, (from, to) => !this.clearRun(host, from, to))
             : null;
         const home = entry?.to ?? { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
         const from = entry?.from ?? home;
@@ -645,11 +660,12 @@ export class InkWorld {
       b.ageS += dtS;
       b.phaseS += dtS;
       if (b.phase === 'fade') {
+        this.finishLeap(b, dtS);
         if (b.phaseS >= INK_FADE_S) this.bulls.splice(i, 1);
         continue;
       }
       const activeS = spec.rampage ? b.ageS - spec.formS - spec.pawS : b.ageS;
-      if (!this.casterStanding(b.casterId, host) || activeS > spec.durationS) {
+      if (!this.casterStanding(b.casterId, host) || (activeS > spec.durationS && b.leapM <= 0)) {
         this.bullFade(b, host);
         continue;
       }
@@ -680,6 +696,7 @@ export class InkWorld {
         }
       } else if (b.phase === 'paw') {
         // Head down, one hoof scraping the ground; it squares up to the opponent (or to the start of its arc) while it gets ready.
+        if (spec.rampage) this.makeRoom(b, dtS, host);
         if (spec.curve) this.lineUp(b, target ?? null, dtS, host);
         else if (target)
           b.heading += clampTurn(angleDiff(b.heading, Math.atan2(target.y - b.y, target.x - b.x)), 3 * dtS);
@@ -703,11 +720,12 @@ export class InkWorld {
         if (spec.curve) this.arcStep(b, target ?? null, dtS, host);
         else this.chargeStep(b, target ?? null, dtS, host);
       } else if (b.phase === 'slow') {
-        b.speed = Math.max(0, b.speed - (spec.speedMps / spec.slowS) * dtS);
+        // In the air it keeps its pace and its line until it has landed.
+        if (b.leapM <= 0) b.speed = Math.max(0, b.speed - (spec.speedMps / spec.slowS) * dtS);
         b.lean *= 0.9;
         if (spec.curve) b.heading += b.arc.curvature * b.speed * dtS; // still on its arc: it never doubles back at a run
         this.bullMove(b, dtS, host);
-        if (b.phaseS >= spec.slowS) {
+        if (b.phaseS >= spec.slowS && b.leapM <= 0) {
           if (!spec.curve) this.bullFade(b, host);
           else if (b.phase === 'slow') this.turnRound(b);
         }
@@ -854,8 +872,8 @@ export class InkWorld {
     const arc = b.arc;
     b.speed = Math.min(spec.speedMps, b.speed + spec.accelMps2 * dtS);
     const step = b.speed * dtS;
-    let turned = arc.curvature * step;
     // In mid-leap it corrects nothing: it can only follow the curve it left the floor on.
+    let turned = arc.curvature * step;
     if (b.leapM <= 0) {
       if (target && arc.pastS === 0 && b.phaseS > c.commitS && arc.correctedRad < c.correctRad) {
         const dist = Math.hypot(target.x - b.x, target.y - b.y);
@@ -879,7 +897,7 @@ export class InkWorld {
       b.phaseS > c.commitS &&
       Math.cos(angleDiff(b.heading, Math.atan2(target.y - b.y, target.x - b.x))) < 0.2;
     if (arc.pastS > 0 || behind || arc.runM >= arc.markM) arc.pastS += dtS;
-    if (b.phase === 'charge' && (arc.pastS >= c.followS || b.phaseS >= spec.chargeS)) {
+    if (b.phase === 'charge' && b.leapM <= 0 && (arc.pastS >= c.followS || b.phaseS >= spec.chargeS)) {
       b.phase = 'slow';
       b.phaseS = 0;
     }
@@ -912,9 +930,10 @@ export class InkWorld {
     // It walks only to get a clear line or a run-up; otherwise it comes about where it stands.
     const far = Math.hypot(target.x - b.x, target.y - b.y) > MIN_CHORD_M;
     b.speed = b.route ? spec.curve!.walkMps : far ? spec.curve!.walkMps * 0.5 : 0;
+    if (b.speed <= 0) this.makeRoom(b, dtS, host);
     this.bullMove(b, dtS, host);
     const ready = !b.route && Math.abs(off) <= TURN_FACING_RAD && b.phaseS >= TURN_MIN_S;
-    if (ready || (!b.route && b.phaseS >= TURN_MAX_S)) {
+    if (ready || b.phaseS >= (b.route ? ROUTE_MAX_S : TURN_MAX_S)) {
       b.phase = 'paw';
       b.phaseS = 0;
       b.speed = 0;
@@ -928,7 +947,11 @@ export class InkWorld {
     for (const f of host.fighters()) {
       if (!f.hittable || this.friendly(f, b.casterId, host) || b.passed.has(f.id)) continue;
       if (spec.curve && (f.feetM ?? 0) >= spec.curve.jumpOverM) continue; // jumped clean over the horns
-      if (Math.hypot(f.x - b.x, f.y - b.y) > spec.radiusM + f.radiusM) continue;
+      const ahead = spec.rampage
+        ? Math.max(0, Math.min(HORNS_AHEAD_M, (f.x - b.x) * Math.cos(b.heading) + (f.y - b.y) * Math.sin(b.heading)))
+        : 0;
+      const horns = { x: b.x + Math.cos(b.heading) * ahead, y: b.y + Math.sin(b.heading) * ahead };
+      if (Math.hypot(f.x - horns.x, f.y - horns.y) > spec.radiusM + f.radiusM) continue;
       if (spec.rampage && b.ageS - (b.struckAt.get(f.id) ?? -1e9) < spec.rampage.rehitS) continue;
       const dir = { x: Math.cos(b.heading), y: Math.sin(b.heading) };
       const landed = host.hitFighter(b.casterId, f.id, b.def.payload, dir, b.def.look?.hitFlash);
@@ -1000,9 +1023,58 @@ export class InkWorld {
           this.bullBlocked(b, host, spot, { x: spot.x + hx * 0.1, y: spot.y + hy * 0.1 }) === null
         );
       });
-      if (clear) return land;
+      // Where the curve it is running brings it down, and the way it faces then: the whole animal needs room there.
+      const half = (b.arc.curvature * land) / 2;
+      const chord = Math.abs(half) < 1e-4 ? land : (land * Math.sin(half)) / half;
+      const down = { x: b.x + Math.cos(b.heading + half) * chord, y: b.y + Math.sin(b.heading + half) * chord };
+      const floor = host.bounds?.();
+      const on = !floor || onFloor(floor, down, b.spec.arrive?.edgeM ?? BULL_MARGIN_M);
+      if (clear && on && this.bodyFits(host, down, b.heading + half * 2)) return land;
     }
     return 0;
+  }
+
+  /** Is there room for the whole animal here, facing this way? */
+  private bodyFits(host: AbilityHost, at: Vec2, heading: number): boolean {
+    if (!host.beastFits) return true;
+    const hx = Math.cos(heading);
+    const hy = Math.sin(heading);
+    return BODY_M.every((c) => host.beastFits!({ x: at.x + hx * c.ahead, y: at.y + hy * c.ahead }, c.r));
+  }
+
+  /** Is the way in from the floor's edge wide enough for it all along? */
+  private clearRun(host: AbilityHost, from: Vec2, to: Vec2): boolean {
+    if (host.blocked(from, to) !== null) return false;
+    const heading = Math.atan2(to.y - from.y, to.x - from.x);
+    return [0, 0.25, 0.5, 0.75].every((k) =>
+      this.bodyFits(host, { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }, heading),
+    );
+  }
+
+  /** Part of it has come up against something (it swings round on the spot): it steps to the nearest place it fits. */
+  private makeRoom(b: Bull, dtS: number, host: AbilityHost): void {
+    if (this.bodyFits(host, b, b.heading)) return;
+    const floor = host.bounds?.();
+    for (const far of MAKE_ROOM_M)
+      for (let i = 0; i < 12; i++) {
+        const a = b.heading + (i / 12) * Math.PI * 2;
+        const to = { x: b.x + Math.cos(a) * far, y: b.y + Math.sin(a) * far };
+        if (floor && !onFloor(floor, to, b.spec.arrive?.edgeM ?? BULL_MARGIN_M)) continue;
+        if (!this.bodyFits(host, to, b.heading)) continue;
+        const step = Math.min(far, MAKE_ROOM_MPS * dtS);
+        b.x += Math.cos(a) * step;
+        b.y += Math.sin(a) * step;
+        return;
+      }
+  }
+
+  /** Struck down (or out of time) in mid-air: it still comes down where it was going to land. */
+  private finishLeap(b: Bull, dtS: number): void {
+    if (b.leapM <= 0) return;
+    const step = Math.min(b.leapM, Math.max(b.speed, 6) * dtS);
+    b.x += Math.cos(b.heading) * step;
+    b.y += Math.sin(b.heading) * step;
+    b.leapM -= step;
   }
 
   /** Move along its heading; false if it ran into a wall or furniture (it splashes against it) or the edge of the map. */
@@ -1033,12 +1105,18 @@ export class InkWorld {
       host.smashFragile?.(head, SMASH_RADIUS_M, dir, b.casterId);
     }
     const leap = b.spec.leap;
-    if (leap && b.leapM <= 0) {
+    if (leap && b.leapM <= 0 && b.phase !== 'turn') {
       b.leapM = this.hurdleAhead(b, host);
       if (b.leapM > 0) b.leapSpanM = b.leapM;
     }
+    if (b.leapM <= 0 && b.spec.rampage) this.makeRoom(b, dtS, host);
+    const nose = { x: to.x + Math.cos(b.heading) * BODY_M[0].ahead, y: to.y + Math.sin(b.heading) * BODY_M[0].ahead };
     const hit =
-      b.leapM > 0 ? (host.blockedLeaping ?? host.blocked).call(host, from, to) : this.bullBlocked(b, host, from, to);
+      b.leapM > 0
+        ? (host.blockedLeaping ?? host.blocked).call(host, from, to)
+        : b.spec.rampage && host.beastFits?.(nose, BODY_M[0].r) === false
+          ? 0
+          : this.bullBlocked(b, host, from, to);
     if (hit !== null && b.spec.rampage) {
       b.leapM = 0;
       // Walking round, it simply does not step into the thing.
@@ -1084,8 +1162,8 @@ export class InkWorld {
     }
     b.gait += b.speed * dtS * 2.2;
     b.leapM = Math.max(0, b.leapM - b.speed * dtS);
-    b.x = to.x;
-    b.y = to.y;
+    b.x += to.x - from.x;
+    b.y += to.y - from.y;
     b.trail.unshift({ x: b.x, y: b.y });
     let len = 0;
     for (let k = 1; k < b.trail.length; k++) {

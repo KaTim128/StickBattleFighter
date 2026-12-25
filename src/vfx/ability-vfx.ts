@@ -46,11 +46,16 @@ import {
 } from './element-fx';
 import {
   drawDrone,
+  drawExhaust,
+  drawLaser,
   drawPylons,
   drawRocketFist,
   drawShellWake,
   drawSiegeCharge,
+  type Exhaust,
   gearProjectile,
+  LASER_TRAIL_S,
+  type LaserTrail,
   type PylonView,
   type RocketFist,
   type ShellWake,
@@ -69,6 +74,7 @@ import {
 } from './ink-strokes';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
+import { lensM, PylonRack } from './pylon-rack';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
 import { SnakeRack } from './snake-rack';
 import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
@@ -405,6 +411,8 @@ export interface AbilityVfxInput {
   readonly burning: readonly BurningThing[];
   /** Flames on attacking limbs and auras (Effects Profiles, TD-039). */
   readonly limbFlames?: readonly LimbFlames[];
+  /** Fire out of a pack driving its wearer forward (Overdrive Protocol). */
+  readonly exhausts?: readonly Exhaust[];
   /** Fighters who burn: their fire lights the floor round them. */
   readonly hearths?: readonly { readonly x: number; readonly y: number }[];
   /** Casts charging this frame. */
@@ -615,6 +623,8 @@ export class AbilityVfx {
   private readonly cocoons: GustCocoon[] = [];
   private readonly scorches: Scorch[] = [];
   private readonly shellWakes: ShellWake[] = [];
+  private readonly lasers: LaserTrail[] = [];
+  private readonly pylonRack = new PylonRack();
   private readonly flashes: {
     x: number;
     y: number;
@@ -1763,6 +1773,11 @@ export class AbilityVfx {
       w.ageS += dtS;
       if (w.ageS >= WAKE_S) this.shellWakes.splice(i, 1);
     }
+    for (let i = this.lasers.length - 1; i >= 0; i--) {
+      const l = this.lasers[i]!;
+      l.ageS += dtS;
+      if (l.ageS >= LASER_TRAIL_S) this.lasers.splice(i, 1);
+    }
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const fl = this.flashes[i]!;
       fl.ageS += dtS;
@@ -2392,7 +2407,22 @@ export class AbilityVfx {
 
     for (const dr of input.drones ?? []) drawDrone(f, g, vol, dr, t);
     for (const c of input.siegeCharges ?? []) drawSiegeCharge(f, vol, c, t);
-    if (input.pylons?.length) drawPylons(f, g, vol, input.pylons, t, (at) => this.mineLayer(at, g));
+    this.pylonRack.start();
+    if (input.pylons?.length) {
+      const actors = this.actorsLayer;
+      drawPylons(
+        f,
+        vol,
+        input.pylons,
+        t,
+        (at) => this.mineLayer(at, g, 0.01),
+        (v) => this.pylonRack.stand(v, t, actors),
+      );
+      for (const v of input.pylons) if (v.laser === 'fire') this.trackLaser(v);
+    }
+    this.pylonRack.end();
+    for (const l of this.lasers) drawLaser(vol, pool, l, t);
+    for (const e of input.exhausts ?? []) drawExhaust(vol, e, t);
 
     // Floating Prison: a cage of turning rings round the lifted target.
     for (const cg of input.cages ?? []) {
@@ -2960,6 +2990,13 @@ export class AbilityVfx {
     const w = this.shellWakes.find((o) => o.ageS < 0.2 && Math.hypot(o.x0 - x0, o.y0 - y0) < 0.6);
     if (w) Object.assign(w, { x1: p.x, y1: p.y });
     else this.shellWakes.push({ x0, y0, x1: p.x, y1: p.y, ageS: 0 });
+  }
+
+  /** Remembers a pylon's laser when it lights, so that it can break up and leave the floor glowing after the pylon has finished with it. */
+  private trackLaser(v: PylonView): void {
+    if (this.lasers.some((l) => l.x === v.x && l.y === v.y && l.ageS < l.litS + 0.1)) return;
+    const { x, y, endX, endY, widthM, litS } = v;
+    this.lasers.push({ x, y, endX, endY, widthM, litS, fromM: lensM(v), ageS: 0 });
   }
 
   /** The element on a striking fist or foot, streaming back from the way it moves. */

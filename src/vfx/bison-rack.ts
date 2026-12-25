@@ -9,6 +9,8 @@ import { graphicsDetail } from '../rendering/graphics-quality';
 import { iso } from '../rendering/projection';
 
 const OUTLINE_M = 0.021;
+/** How far in front of its landing place a leaping beast is sorted, so whatever it is clearing is under it. */
+const LEAP_DEPTH_M = 0.6;
 /** Kurojin's bull is a little smaller than Kahrok's beast. */
 const INK_SIZE = 0.92;
 
@@ -63,7 +65,9 @@ export class BisonRack {
     const up = ink && b.phase === 'form' ? Math.min(1, b.phaseS / b.spec.formS) ** 0.6 : 1;
     root.scale.set(m.Z * (ink ? INK_SIZE : 1) * (0.5 + 0.5 * up));
     root.alpha = m.alpha * Math.min(1, up * 1.5);
-    root.zIndex = at.y;
+    // Over something, it is drawn in front of what it clears, not behind it.
+    const down = iso(b.x + Math.cos(b.heading) * b.leapM, b.y + Math.sin(b.heading) * b.leapM, 0);
+    root.zIndex = b.leapM > 0 ? Math.max(at.y, down.y) + LEAP_DEPTH_M : at.y;
     cast.visible = shadow !== 'low';
     cast.layers = shadow === 'high' ? 3 : 2;
     cast.dark = 0.8 * m.alpha;

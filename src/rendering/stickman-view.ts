@@ -24,6 +24,7 @@ import {
   layCane,
   layCannon,
   layGun,
+  layHammerArm,
   layKama,
   layKatana,
   layRepulsor,
@@ -35,6 +36,7 @@ import { drawRabbit } from './figure3d/rabbit-pose';
 import { type WildAct, wildParts } from './figure3d/wild-parts';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
+import { type HammerState, hammerArm } from './hydraulic-arms';
 import { drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
 import { drawWand, drawWandGlint, WAND_LENGTH_M } from './magix-parts';
@@ -211,6 +213,7 @@ const MIRRORED = [
   'castItem',
   'handEmpty',
   'castCharge',
+  'hammers',
   'weaponStrike',
   'shout',
   'focus',
@@ -232,6 +235,8 @@ export interface ArmPoint {
   readonly x: number;
   readonly z: number;
 }
+
+const HAMMERS_READY: HammerState = { blow: null, blows: 1, t: 0, at: { x: 1, y: -1 } };
 
 export class StickmanView {
   private last: {
@@ -416,10 +421,14 @@ export class StickmanView {
   readonly worldAt = { x: 0, y: 0 };
   /** An item drawn in the front hand only while an ability that names it is cast (Heartbreaker's bat); replaces what she normally holds. */
   castItem: NonNullable<AbilityDef['castItem']> | null = null;
+  /** A small animal (Magix's rabbit): seconds since it was knocked out, or undefined while it is up. */
+  animalFaintS: number | undefined;
   /** The weapon he just threw is still flying: the hand is drawn empty rather than with whatever he usually holds. */
   handEmpty = false;
   /** How far the cast has charged, 0..1 (Siege Protocol's cannon unfolds and glows as it builds). */
   castCharge = 0;
+  /** Overdrive Protocol's hammer arms: which blow they are at. */
+  hammers: HammerState = HAMMERS_READY;
   weaponStrike: { kind: 'finale' | 'hammer'; k: number } | null = null;
   /** The mouth is open in a shout (Reson's Sonic Boom, Resonance Break), with how wide. */
   shout: { kind: 'scream' | 'screech'; k: number } | null = null;
@@ -650,6 +659,11 @@ export class StickmanView {
   }
 
   /** How far a standing fighter hovers above the floor with this look (winged skins), metres. */
+  /** A small animal instead of a stickman (Magix's rabbit). */
+  get animal(): boolean {
+    return this.premium?.animal !== undefined;
+  }
+
   get hoverM(): number {
     return this.premium?.hoverM ?? 0;
   }
@@ -1044,7 +1058,8 @@ export class StickmanView {
     if (this.fists) {
       const crystals = (this.weapon?.form ?? 0) > 0.05;
       const grips = (this.held !== null && this.held !== 'pompoms' && this.held !== 'needle-fingers') || crystals;
-      const holding = (grips || this.castItem !== null) && !this.handEmpty && flame < 0.01;
+      const holding =
+        (grips || (this.castItem !== null && this.castItem !== 'hydraulics')) && !this.handEmpty && flame < 0.01;
       this.fists.visible = this.in3d && holding;
       // The staff is in his far hand; everything else is in the near one, or in both.
       this.fists.near = this.held !== 'staff' || this.castItem !== null;
@@ -1075,6 +1090,7 @@ export class StickmanView {
         flash,
         flashColour,
         gait: this.premium?.animal ? this.motion : undefined,
+        faintS: this.animalFaintS,
         motion: this.motion,
         stoop: this.premium?.bent ? ELDER_STOOP_RAD : 0,
         jaw: Math.max(this.shout?.k ?? 0, this.premium?.jawRest ?? 0),
@@ -1109,7 +1125,7 @@ export class StickmanView {
     } else if (this.premium?.animal) {
       const { skin, skinShade, outline: line } = this.premium.palette;
       const lit = (c: number) => toward(c, flashColour, flash);
-      drawRabbit(g, t, this.motion, lit(skin), lit(skinShade), lit(line));
+      drawRabbit(g, t, this.motion, lit(skin), lit(skinShade), lit(line), this.animalFaintS);
     } else if (this.premium) {
       this.premium.draw(g, this.fire, s, {
         ...this.premiumState(pose, facing, t, flash, flashColour, w),
@@ -3287,6 +3303,33 @@ export class StickmanView {
     }
   }
 
+  /** Overdrive Protocol: two hydraulic hammer arms out of the backpack. Both booms rise from behind it; the near forearm reaches over his shoulder. */
+  private drawHammerArms(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
+    const root = { x: s.chest.x - 0.2, y: s.chest.y + 0.04 };
+    const k = Math.min(1, Math.max(0, this.castCharge));
+    if (k < 0.03) return;
+    for (const n of [1, 0] as const) {
+      const arm = hammerArm(n, root, k, this.hammers, this.slashClockS);
+      const { fist } = arm;
+      const rear = this.solidProp('hydraulic-arm', true);
+      const front = n === 1 ? rear : this.solidProp('hydraulic-arm');
+      if (rear && front) layHammerArm(rear, front, arm, Math.min(1, k * 1.6) * (n === 1 ? 0.92 : 1));
+      else {
+        const line = (from: Point, to: Point, width: number, color: number) =>
+          g.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width, color, cap: 'round' });
+        for (const [a, b, w] of [
+          [arm.root, arm.elbow, 0.14],
+          [arm.elbow, fist, 0.1],
+        ] as const) {
+          line(a, b, w + o * 2, 0x15171b);
+          line(a, b, w, 0x3a3f48);
+        }
+        g.circle(fist.x, fist.y, 0.19 + o).fill(0x15171b);
+        g.circle(fist.x, fist.y, 0.19).fill(0x586070);
+      }
+    }
+  }
+
   /** Repulsion Blaster: both forearms become short blue-white repulsor cannons, a glowing emitter ring at each palm. */
   private drawRepulsors(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
     const k = Math.min(1, Math.max(0, this.castCharge));
@@ -3332,6 +3375,10 @@ export class StickmanView {
     }
     if (this.castItem === 'siegeCannon') {
       this.drawSiegeCannon(g, s, o);
+      return;
+    }
+    if (this.castItem === 'hydraulics') {
+      this.drawHammerArms(g, s, o);
       return;
     }
     if (this.castItem === 'repulsors') {

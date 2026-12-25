@@ -3308,6 +3308,46 @@ function sequenceCut(
   return strike;
 }
 
+/** Overdrive Protocol: the hammer arms on his back do the hitting. He braces under them, fists clenched, and his whole body goes with each blow. */
+const BRACED: Partial<Pose> = {
+  lean: deg(-6),
+  head: deg(-4),
+  armFront: limb(24, 96),
+  armBack: limb(6, 104),
+  legFront: limb(34, -40),
+  legBack: limb(-34, -26),
+};
+const HAMMER_BLOWS: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[] = [
+  { cock: BRACED, strike: { ...BRACED, lean: deg(-24), armFront: limb(-16, 84), legFront: limb(46, -46) } },
+  {
+    cock: { ...BRACED, lean: deg(4) },
+    strike: { ...BRACED, lean: deg(-18), armBack: limb(44, 90), armFront: limb(10, 110) },
+  },
+  { cock: BRACED, strike: { ...BRACED, lean: deg(-26), armFront: limb(-20, 80), legFront: limb(48, -48) } },
+  {
+    cock: { ...BRACED, lean: deg(10), head: deg(8), armFront: limb(60, 110), armBack: limb(50, 110) },
+    strike: {
+      lean: deg(-38),
+      head: deg(-10),
+      armFront: limb(-36, 40),
+      armBack: limb(-50, 40),
+      legFront: limb(58, -62),
+      legBack: limb(-40, -20),
+    },
+  },
+];
+function hammerBlow(base: Pose, a: AssaultState): Pose {
+  const n = a.stab % HAMMER_BLOWS.length;
+  const { cock, strike } = HAMMER_BLOWS[n]!;
+  const next = HAMMER_BLOWS[Math.min(n + 1, HAMMER_BLOWS.length - 1)]!;
+  const struck = { ...base, ...strike };
+  // The blow has landed as its time begins; the rest of it goes into the wind-up for the next one.
+  if (a.t < 0.42) return blendPose({ ...base, ...cock }, struck, ease(Math.min(1, 0.75 + a.t / 0.2)));
+  return n === HAMMER_BLOWS.length - 1
+    ? struck
+    : blendPose(struck, { ...base, ...next.cock }, ease((a.t - 0.42) / 0.58));
+}
+
 /** Overlays a knife assault on the cast pose: each stab its own motion, then the backward spring. */
 export function assaultPose(base: Pose, a: AssaultState, abilityId?: string): Pose {
   if (a.phase === 'retreat') return blendPose(base, { ...base, ...RETREAT }, ease(a.t / 0.08));
@@ -3315,6 +3355,7 @@ export function assaultPose(base: Pose, a: AssaultState, abilityId?: string): Po
   if (abilityId === 'rendingFlurry') return flurryPose(base, a);
   if (abilityId === 'bladeTempest') return swordCut(base, a, 0);
   if (abilityId === 'bloodfangRend') return sequenceCut(base, a, CLAW_RAKES);
+  if (abilityId === 'overdrive') return hammerBlow(base, a);
   const s = STABS[a.stab % STABS.length]!;
   const cock = { ...base, ...s.cock };
   const strike = { ...base, ...s.strike };

@@ -1,5 +1,7 @@
+import { berserkOf } from '../../abilities/berserk';
 import type { CameraFocus } from '../../camera/follow-camera';
 import { type ClashResult, type ClashSide, ClashTrigger, PunchClash } from '../../combat/clash';
+import { type ClashCondition, clashCondition, extraTaps, STEADY } from '../../combat/clash-condition';
 import { clashDamage } from '../../combat/clash-model';
 import { CLASH, scaleBy } from '../../data/combat/clash';
 import { IMPACTS, type ImpactProfile } from '../../data/combat/impacts';
@@ -66,6 +68,10 @@ export interface ClashHudState {
   readonly powerB: number;
   readonly final: boolean;
   readonly intensity: number;
+  /** What shape the two were in as it began, and how many more taps that costs side A (0.15 = 15% more, below 0 = fewer). */
+  readonly conditionA: ClashCondition;
+  readonly conditionB: ClashCondition;
+  readonly extraTaps: number;
 }
 
 export interface ClashBanner {
@@ -92,6 +98,20 @@ export interface ClashPair {
   readonly b: FighterEntity;
 }
 
+/** The shape this fighter is in right now, from its real health, statuses and buff. */
+export function conditionOf(f: FighterEntity): ClashCondition {
+  const c = f.combatant;
+  const b = f.buff;
+  return clashCondition({
+    health: c.health / Math.max(1, c.healthMax),
+    power: c.attackFactor * (b?.outgoingDamageFactor ?? 1) * (b?.meleeDamageFactor ?? 1) * (berserkOf(f)?.damage ?? 1),
+    speed: c.status.speedFactor * (b?.speedFactor ?? 1),
+    guard: c.status.defenceFactor / (c.status.damageTakenFactor * (b?.damageTakenFactor ?? 1)),
+    blind: c.blindLeftS > 0,
+    hurting: c.burning || c.bleeding || c.toxicityStacks > 0,
+  });
+}
+
 /**
  * The match's one clash controller (owner, 20/12/2026): any two opposing fighters can clash (the player's pair or two AI fighters in a team battle), but
  * only ONE clash runs at a time across the whole match. While it runs, no other pair can start one, their exchange streaks reset when it ends and they
@@ -101,6 +121,8 @@ export class SceneClash {
   clash: PunchClash | null = null;
   pair: ClashPair | null = null;
   beat: ClashBeat | null = null;
+  /** Fixed as the clash begins, so what the HUD says holds to the end of it. */
+  private condition = { a: STEADY, b: STEADY };
   banner: ClashBanner | null = null;
   lastResult: ClashResult | null = null;
   /** Every opposing pair's exchange so far (each with its own sustained-exchange count). */
@@ -197,10 +219,11 @@ export class SceneClash {
   start(a: FighterEntity = this.host.player, b: FighterEntity = this.host.opponent): void {
     if (this.clash) return;
     this.pair = { a, b };
+    this.condition = { a: conditionOf(a), b: conditionOf(b) };
     this.clash = new PunchClash(
-      this.host.mashRateOf(b),
+      this.host.mashRateOf(b) * this.condition.b.factor,
       () => this.host.random(),
-      this.host.isMashedByPlayer(a) ? null : this.host.mashRateOf(a),
+      this.host.isMashedByPlayer(a) ? null : this.host.mashRateOf(a) * this.condition.a.factor,
     );
     this.beats = 0;
     this.beat = null;
@@ -285,7 +308,7 @@ export class SceneClash {
     }
     if (this.host.isMashedByPlayer(a)) {
       const presses = this.host.takeMashPresses();
-      const weight = this.host.clashFactorOf(a);
+      const weight = this.host.clashFactorOf(a) * this.condition.a.factor;
       for (let i = 0; i < presses; i++) this.clash.press('a', weight);
     }
     // The two clashers fight in REAL time (owner, 20/12/2026): the exchange cadence and the mash clock never slow; only the rest of the scene does.
@@ -324,6 +347,9 @@ export class SceneClash {
       powerB: c.powerB,
       final: c.final,
       intensity: c.intensity,
+      conditionA: this.condition.a,
+      conditionB: this.condition.b,
+      extraTaps: extraTaps(this.condition.a, this.condition.b),
     };
   }
 

@@ -77,7 +77,7 @@ describe('Phase 8 presentation targets (PRS-4, 5, 6, 8, 10)', () => {
     const hud = scene.topHud;
     expect(hud.lastAction).toBe('Fireball');
     expect(hud.right.hp).toBeLessThan(hud.right.maxHp);
-    expect(hud.right.status).toContain('burning'); // PRS-6 status chips
+    expect(hud.right.effects?.map((e) => e.id)).toContain('burn'); // PRS-6 status, with its time left
     expect(hud.timerS).toBeGreaterThan(1.5);
     expect(formatTimer(75.4)).toBe('01:15');
     scenes.clear();
@@ -106,7 +106,7 @@ describe('Phase 8 presentation targets (PRS-4, 5, 6, 8, 10)', () => {
     scene.playerFighter.combatant.stun(1);
     run(0.1);
     expect(scene.playerFighter.view!.stunned).toBe(true);
-    expect(scene.topHud.left.status).toContain('stunned');
+    expect(scene.topHud.left.effects?.map((e) => e.id)).toContain('stunned');
     scenes.clear();
   });
 });

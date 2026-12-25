@@ -58,6 +58,8 @@ export const VOLUME = {
   spout: 19,
   /** A held ball of water: clear, wobbling, currents and bubbles turning inside it, light gathered at the bottom. */
   waterball: 20,
+  /** A laser along the square: a hard-edged beam with streaks racing down it. `k` is how far it has died away. */
+  laser: 21,
 } as const;
 export type VolumeKind = (typeof VOLUME)[keyof typeof VOLUME];
 
@@ -380,6 +382,21 @@ void main() {
     c = mix(c, mix(vCore, vec3(1.0), 0.65), bright);
     a = mix(a, 0.95, bright);
     line = inside(1.0 - d);
+  } else if (kind == 21) {
+    // In half heights from where it starts. Swellings race down it; as it dies it thins and tears into threads.
+    float x = (p.x * 0.5 + 0.5) * 2.0 * vLook.z, left = (1.0 - p.x) * vLook.z;
+    float w = 0.64 + 0.05 * sin(x * 0.7 - t * 46.0) + 0.03 * sin(x * 2.3 - t * 71.0);
+    w *= sqrt(clamp(x / 0.7, 0.0, 1.0)) * smoothstep(0.0, 1.5, left + 0.2);
+    w -= k * (0.3 + 0.75 * noise(vec2(x * 0.9 - t * 9.0, seed * 31.0)));
+    if (w < 0.01) discard;
+    float h = 1.0 - abs(p.y) / w;
+    if (h < 0.0) discard;
+    // Painted from the edge in: its deep colour, its own, a light one and white, their borders pulled long by the streaks.
+    float g = h + (noise(vec2(x * 0.32 - t * 26.0, p.y * 7.0 + seed * 9.0)) - 0.5) * 0.34 * (1.0 - h * 0.5);
+    c = mix(mix(vDeep, vHot, 0.25), vHot, cut(0.13, g));
+    c = mix(c, mix(vHot, vCore, 0.65), cut(0.36, g));
+    c = mix(c, mix(vCore, vec3(1.0), 0.75), cut(0.55, g));
+    a = 1.0; line = inside(h); warm = 1.0;
   } else {
     p = vec2(p.x / (0.62 - 0.34 * p.y), p.y); r = length(p);
     if (r > 1.0) discard;
@@ -392,7 +409,7 @@ void main() {
   }
   if (line > 0.0) {
     // Water has no black line, only a hair of its own dark blue (owner, 25/12/2026).
-    bool water = kind == 10 || kind >= 18;
+    bool water = kind == 10 || (kind >= 18 && kind <= 20);
     if (water) pen *= 0.4;
     // Fire has no black line either: its edge is its own deep red (owner, 25/12/2026).
     pen *= 1.0 - 0.45 * warm;

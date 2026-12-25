@@ -2,6 +2,19 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 26/12/2026: effects list, Gear Grind's look, lost graphics, clashes, bison, Crystal Wall, rabbit (TD-440 to TD-445)
+
+- **Effects list:** `src/app/scenes/fighter-effects.ts`, `src/interface/effect-list.ts`, `top-hud.ts`; soonest to end on top, ∞ last. Tests: `fighter-effects.test.ts`, `effect-list.spec.ts`.
+- **Gear Grind:** `pylon` and `hydraulic-arm` props, `pylon-rack.ts`, `hydraulic-arms.ts`, `gear-vfx.ts`, the `laser` kind in `volume-layer.ts`. Tests: `hydraulic-arms.test.ts`.
+- **Black screen, second cause:** `bootstrap.ts`, `FightArenaScene.repaint`, `PaintedScenery.forget`. Test: `picture-lost.spec.ts`.
+- **Clash condition:** `clash-condition.ts`, `scene-clash.ts`, `clash-hud.ts`, `CLASH_MODEL.condition`. Tests: `clash-condition.test.ts`, `clash.test.ts`.
+- **Bison:** `ink-world.ts`, `beast-arrival.ts`, `bison-rack.ts`. Test: `bison-footing.test.ts`.
+- **Crystal Wall:** `crystal-wall-world.ts`, `ability-world.ts` (`friendly`), `applyStrike`, `crystal-wall-vfx.ts`. Test: `crystal-wall.test.ts` (every playable fighter's abilities).
+- **Rabbit:** `rabbitFaint` in `rabbit-pose.ts`. Test: `figure3d.test.ts`. Protocol 137.
+- **Not checked:** a real phone (heat, memory, black screen); the list in an online match between two people.
+- **Known issue:** the two hammer arms cast no shadow of their own on the floor.
+- **Next task:** the owner's review of this batch.
+
 ## Batch 25/12/2026: black flicker, dummy, labels, Customize Abilities, ink thorns, 4 against 4 bars (TD-438, TD-439)
 
 - Done: `bootstrap.ts` (sharpness changes before a frame), `fight-arena-scene.ts` and `scene-climbing.ts` (dummy), `top-hud.ts` and `index.html` (labels), `loadout-editor.ts`, `ink-strokes.ts`. Protocol 136.

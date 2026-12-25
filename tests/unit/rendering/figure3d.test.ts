@@ -9,7 +9,7 @@ import { type Point, type Pose, type SolvedSkeleton, solveSkeleton } from '../..
 import { loadCharacter } from '../../../src/characters/load';
 import type { FighterDef } from '../../../src/data/fighters/fighter-def';
 import { FIGURE_BONES, poseBones, toDrawing } from '../../../src/rendering/figure3d/figure-pose';
-import { poseRabbit, rabbitGait } from '../../../src/rendering/figure3d/rabbit-pose';
+import { poseRabbit, rabbitFaint, rabbitGait } from '../../../src/rendering/figure3d/rabbit-pose';
 
 const FIGHTERS = readdirSync('src/data/characters').filter(
   (id) => !['README.md', 'shared', 'base-stickman', 'rabbit'].includes(id),
@@ -104,6 +104,18 @@ describe("Magix's rabbit is an animal, not a stickman (owner, 25/12/2026)", () =
       expect(rabbitGait(t, 1).rise).toBeGreaterThan(-0.05);
     }
     expect(top).toBeGreaterThan(0.2);
+  });
+
+  it('knocked out, it goes over backwards onto its back and lies still, not laid flat like a man (owner, 26/12/2026)', () => {
+    expect(Math.max(...[0.05, 0.1, 0.15, 0.2].map((t) => rabbitFaint(t).rise))).toBeGreaterThan(0.2); // thrown off its feet
+    expect(rabbitFaint(0).turn.pelvis).toBe(0);
+    expect(rabbitFaint(1).turn.pelvis).toBeCloseTo(Math.PI, 1);
+    const stir = (from: number) => {
+      const leg = Array.from({ length: 30 }, (_, i) => rabbitFaint(from + i * 0.02).turn.thN!);
+      return Math.max(...leg) - Math.min(...leg);
+    };
+    expect(stir(0.4)).toBeGreaterThan(0.3); // a last kick
+    expect(stir(3)).toBeLessThan(0.01); // then nothing
   });
 
   it('keeps its parts joined through the hop', () => {

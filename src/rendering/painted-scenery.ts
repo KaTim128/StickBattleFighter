@@ -153,6 +153,13 @@ export class PaintedScenery {
     return tile;
   }
 
+  /** Nothing painted can be relied on any more (the graphics memory was lost): paint it again as it is seen. */
+  forget(): void {
+    this.wipe();
+    this.canvas?.destroy(true);
+    this.canvas = null;
+  }
+
   private wipe(): void {
     for (const { tiles } of this.layers) {
       for (const t of tiles.values()) t.destroy({ texture: true, textureSource: true });
@@ -162,9 +169,7 @@ export class PaintedScenery {
 
   /** Put the scenery itself back. */
   release(): void {
-    this.wipe();
-    this.canvas?.destroy(true);
-    this.canvas = null;
+    this.forget();
     for (const { run, stage, shown } of this.layers) {
       const at = run.parent.getChildIndex(shown);
       run.nodes.forEach((n, i) => {
@@ -178,9 +183,7 @@ export class PaintedScenery {
 
   /** The arena is gone, and what was shown with it. */
   destroy(): void {
-    this.wipe();
-    this.canvas?.destroy(true);
-    this.canvas = null;
+    this.forget();
     for (const { stage } of this.layers) stage.destroy({ children: true });
     this.layers.length = 0;
   }

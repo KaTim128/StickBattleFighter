@@ -65,9 +65,43 @@ export function rabbitGait(t: number, motion: number): { rise: number; turn: Par
   };
 }
 
-/** Bone transforms (3 rows of 4 numbers each) for this moment of its hop. */
-export function poseRabbit(t: number, motion: number, out: Float32Array): void {
-  const { rise, turn } = rabbitGait(t, motion);
+/** Bowled over, on its back, and still, seconds after the blow. */
+const OVER_S = 0.34;
+const KICK_S = 1.15;
+
+/**
+ * Knocked out (owner, 26/12/2026: not lying there stiff): the blow throws it up and over backwards with its paws flung out, it lands on its back, bounces once, kicks a hind
+ * leg a couple of times and goes limp, ears spread on the floor and nose to the sky. `s`: seconds since the blow.
+ */
+export function rabbitFaint(s: number): { rise: number; turn: Partial<Record<Bone, number>> } {
+  const k = Math.min(1, s / OVER_S);
+  const over = k * k * (3 - 2 * k);
+  const after = Math.max(0, s - OVER_S);
+  const bounce = Math.abs(Math.sin((Math.min(after, 0.44) / 0.22) * Math.PI)) * 0.1 * Math.exp(-after * 6);
+  const flung = Math.sin(k * Math.PI);
+  const limp = 1 - Math.exp(-after * 3);
+  const kick = after < KICK_S ? Math.sin(after * 17) * 0.45 * (1 - after / KICK_S) : 0;
+  return {
+    rise: 0.42 * flung + bounce - 0.02 * over,
+    turn: {
+      pelvis: Math.PI * over + bounce * 0.8,
+      chest: -0.5 * over + 0.25 * flung,
+      head: -0.95 * over + 0.5 * flung + bounce,
+      uaN: 0.9 * flung + limp * 0.75 + kick * 0.3,
+      uaF: -0.6 * flung - limp * 0.35 + kick * 0.2,
+      thN: -0.9 * flung - limp * 0.55 + kick,
+      thF: 0.5 * flung + limp * 0.3 - kick * 0.35,
+      ftN: 0.5 * flung + limp * 0.5 - kick * 0.6,
+      ftF: 0.3 * flung + limp * 0.35,
+      wgN: 0.9 * flung + 0.12 * limp + bounce,
+      wgF: 0.6 * flung - 0.3 * limp,
+    },
+  };
+}
+
+/** Bone transforms (3 rows of 4 numbers each) for this moment of its hop, or `faintS` seconds into being knocked out. */
+export function poseRabbit(t: number, motion: number, out: Float32Array, faintS?: number): void {
+  const { rise, turn } = faintS === undefined ? rabbitGait(t, motion) : rabbitFaint(faintS);
   out.fill(0);
   /** Each posed part: its angle and where its joint has got to. */
   const posed = new Map<Bone, { a: number; x: number; y: number }>();
@@ -96,8 +130,16 @@ export function poseRabbit(t: number, motion: number, out: Float32Array): void {
 const flat = new Float32Array(FIGURE_BONES.length * 12);
 
 /** The same rabbit drawn flat, from the side, for screens that keep the simple look. */
-export function drawRabbit(g: Graphics, t: number, motion: number, fur: number, shade: number, line: number): void {
-  poseRabbit(t, motion, flat);
+export function drawRabbit(
+  g: Graphics,
+  t: number,
+  motion: number,
+  fur: number,
+  shade: number,
+  line: number,
+  faintS?: number,
+): void {
+  poseRabbit(t, motion, flat, faintS);
   const at = (bone: Bone, x: number, y: number) => {
     const o = FIGURE_BONES.indexOf(bone) * 12;
     return {

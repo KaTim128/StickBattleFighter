@@ -80,6 +80,12 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-15 | Top 16 draw readable on phones; Skip includes the player's fight | owner 09/12/2026 | gameplay-verified (e2e, screenshot) |
 | ADD-16 | Persistent records, ranking with shared tied ranks, Participants on the draw, first-round recurring rivalries | owner 09/12/2026 | gameplay-verified (e2e); later-round rivalries not forced |
 | ADD-17 | Asset and audio manager: Assets workspace, per-sound replacement with reset, local drafts | B7 | gameplay-verified (e2e) for local drafts; Public Save of assets, clash/miss/charge slots and more image slots not done |
+| TD-440 | Gear Grind's pylons, lasers and Overdrive arms in the drawn style, the arms part of him | owner 25/12/2026 | gameplay-verified in a browser |
+| TD-441 | No black screen in fights | owner 25/12/2026 | gameplay-verified in a browser, lost graphics included; real phone not checked |
+| TD-442 | Effects listed with their time, soonest first, never in the way | owner 25/12/2026 | gameplay-verified in a browser at phone and desktop sizes; online between two people not checked |
+| TD-443 | Clash difficulty follows health, weakness, power and other effects, shown and never settled beforehand | owner 26/12/2026 | gameplay-verified in a browser |
+| TD-444 | The bison never stands on the wall, in the ruins or on air | owner 26/12/2026 | build-verified by simulation in the Colosseum; seen in a browser |
+| TD-445 | Nothing passes Prismor's Crystal Wall, either way; the rabbit has its own knockout | owner 26/12/2026 | gameplay-verified in a browser; every fighter's abilities tested |
 | TD-422 | Gorilla and bear by the real animal; Fatal Stitch near walls; picker portraits | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
 | TD-423 | Phones do not heat up or lag in a fight | owner 25/12/2026 | build-verified; compared in a phone-sized browser; real phone not checked |
 | TD-429 | Select screen: back arms natural, motion smooth | owner 25/12/2026 | build-verified; loops seen as stills in a browser, real phone not checked |

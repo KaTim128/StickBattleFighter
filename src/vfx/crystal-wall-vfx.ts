@@ -153,35 +153,35 @@ function drawCrystal(g: Graphics, P: Project, c: Crystal, alpha: number, t: numb
 function drawPiece(g: Graphics, P: Project, p: CrystalPiece, h: number, alpha: number, t: number): void {
   const seed = Math.sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453;
   const r = seed - Math.floor(seed);
-  // A main crystal and two shorter shards growing beside it, each a little different.
+  // A main crystal, and a shorter shard over each joint with its neighbours, so no daylight shows through the wall (owner, 26/12/2026).
   const sideX = -Math.sin(p.angleRad);
   const sideY = Math.cos(p.angleRad);
   const shards: Crystal[] = [
     {
-      x: p.x + sideX * p.halfW * 0.6,
-      y: p.y + sideY * p.halfW * 0.6,
-      rd: p.halfD * 0.5,
-      rw: p.halfW * 0.42,
+      x: p.x + sideX * p.halfW * 0.86,
+      y: p.y + sideY * p.halfW * 0.86,
+      rd: p.halfD * 0.62,
+      rw: p.halfW * 0.5,
       angle: p.angleRad + 0.3,
-      h: h * (0.42 + 0.12 * r),
+      h: h * (0.66 + 0.12 * r),
       lean: p.halfW * 0.1,
     },
     {
-      x: p.x - sideX * p.halfW * 0.55,
-      y: p.y - sideY * p.halfW * 0.55,
-      rd: p.halfD * 0.45,
-      rw: p.halfW * 0.38,
+      x: p.x - sideX * p.halfW * 0.86,
+      y: p.y - sideY * p.halfW * 0.86,
+      rd: p.halfD * 0.62,
+      rw: p.halfW * 0.5,
       angle: p.angleRad - 0.4,
-      h: h * (0.5 + 0.1 * (1 - r)),
+      h: h * (0.62 + 0.12 * (1 - r)),
       lean: -p.halfW * 0.12,
     },
   ];
   // The shards lie toward the back of the cluster (drawn first) so the tall crystal stands in front.
-  for (const s of shards) drawCrystal(g, P, s, alpha * 0.92, t);
+  for (const s of shards) drawCrystal(g, P, s, alpha, t);
   drawCrystal(
     g,
     P,
-    { x: p.x, y: p.y, rd: p.halfD * 0.95, rw: p.halfW * 0.9, angle: p.angleRad, h, lean: (r - 0.5) * p.halfW * 0.5 },
+    { x: p.x, y: p.y, rd: p.halfD * 0.95, rw: p.halfW * 1.08, angle: p.angleRad, h, lean: (r - 0.5) * p.halfW * 0.5 },
     alpha,
     t,
   );

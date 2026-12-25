@@ -962,6 +962,10 @@ export class SceneAbilities implements AbilityHost {
     return this.physics.castWorldRay(from, to, true, false, 'leap')?.fraction ?? null;
   }
 
+  beastFits(at: Vec2, radiusM: number): boolean {
+    return this.physics.isFree(at, radiusM, true, 'charge');
+  }
+
   blockedCharging(from: Vec2, to: Vec2): number | null {
     return this.physics.castWorldRay(from, to, true, false, 'charge')?.fraction ?? null;
   }

@@ -172,6 +172,7 @@ import { longPieceKey } from '../../rendering/depth-sort';
 import type { WildAct } from '../../rendering/figure3d/wild-parts';
 import { graphicsDetail } from '../../rendering/graphics-quality';
 import { wipe } from '../../rendering/graphics-wipe';
+import type { HammerState } from '../../rendering/hydraulic-arms';
 import { BULKY_ALPHA, BULKY_SPAN_M, OcclusionFader } from '../../rendering/occlusion-fader';
 import { PaintedScenery } from '../../rendering/painted-scenery';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
@@ -197,6 +198,7 @@ import { brushOnPage } from '../../vfx/ink-vfx';
 import type { RiftCircle, SkyOrb } from '../../vfx/sorcerer-vfx';
 import type { ArenaScene, Viewport } from './arena-scene';
 import { BeastFrames } from './beast-frame';
+import { fighterEffects } from './fighter-effects';
 import { FighterEntity } from './fighter-entity';
 import { IllusionImages } from './illusion-images';
 import { INVISIBLE_TELL_M } from './invisible';
@@ -1874,8 +1876,6 @@ export class FightArenaScene implements ArenaScene {
       const status: string[] = [];
       if (c.isKo) status.push('ko');
       else {
-        if (c.burning) status.push('burning');
-        if (c.state === 'stunned') status.push('stunned');
         if (c.state === 'knockdown' || c.state === 'gettingUp') status.push('down');
         if (c.state === 'guarding') status.push('guarding');
       }
@@ -1886,6 +1886,7 @@ export class FightArenaScene implements ArenaScene {
         stamina: c.stamina,
         maxStamina: c.stats.maxStamina,
         status,
+        effects: fighterEffects(f, this.abilities?.world ?? null),
         portrait:
           f.def.effects.head === 'brute'
             ? 'brute'
@@ -1916,6 +1917,12 @@ export class FightArenaScene implements ArenaScene {
       // 4 vs 4: your own bar while you play, none for a spectator; the strips at the sides show all eight.
       ...(this.squad.length === 6 ? { crowd: this.match?.spectate ? ('none' as const) : ('own' as const) } : {}),
     };
+  }
+
+  /** Are this fighter's effects listed at the edge of the screen? In a 4 vs 4 only your own are, and none for a spectator. */
+  private listsEffectsOf(f: FighterEntity): boolean {
+    if (f === this.playerFighter) return this.squad.length !== 6 || !this.match?.spectate;
+    return this.squad.length !== 6 && (f === this.dummyFighter || this.squad.includes(f));
   }
 
   /** Ultimates that landed since the last call (the HUD plays the showcase, PRS-8). */
@@ -3451,6 +3458,30 @@ export class FightArenaScene implements ArenaScene {
     // A cannon arm is always on its line; a palm only as far as it is thrust out.
     const out = (n: ArmName) => (d.chargeAim ? k : k * Math.max(0, 1 - pose[n].bend / 1.9));
     return armTo(armTo(pose, v.rigBones, 'armFront', at, out('armFront')), v.rigBones, 'armBack', at, out('armBack'));
+  }
+
+  /** The hammer arms' last blow is held for a moment after the assault itself is over. */
+  private lastBlow(f: FighterEntity): { phase: 'stab'; stab: number; t: number } | null {
+    const h = f.view?.hammers;
+    if (f.view?.castItem !== 'hydraulics' || !h || h.blow !== h.blows - 1 || h.t >= 1) return null;
+    return { phase: 'stab', stab: h.blow, t: h.t };
+  }
+
+  /** Overdrive Protocol's hammer arms: which blow they are at, and where it lands in his own drawing. */
+  private hammersOf(f: FighterEntity, def: AbilityDef, dtS: number): HammerState {
+    const d = def.delivery;
+    const a = this.abilities?.world.assaultOf(f.name);
+    const held = a ? null : this.lastBlow(f);
+    if (held && f.view && d.type === 'assault') return { ...f.view.hammers, t: held.t + dtS / d.stabIntervalS };
+    const size = (f.def.sizeScale ?? 1) * f.growth;
+    const dir = a?.dir ?? f.aim;
+    const p = iso(dir.x * 1.25, dir.y * 1.25, 1);
+    return {
+      blow: a?.phase === 'stab' ? a.stab : null,
+      blows: d.type === 'assault' ? d.stabs : 1,
+      t: a?.phase === 'stab' ? a.t : 0,
+      at: { x: Math.max(0.55, Math.abs(p.x) / size), y: p.y / size },
+    };
   }
 
   /** The nearest living enemy this fighter can see (not blinded, inside its sight). */
@@ -5059,7 +5090,11 @@ export class FightArenaScene implements ArenaScene {
    */
   private navBlocked(at: { x: number; y: number }, leaping = false): boolean {
     const physics = this.physics;
-    if (!physics || physics.isFree(at, leaping ? LEAP_CLEARANCE_M : NAV_CLEARANCE_M, true, leaping)) return false;
+    if (
+      !physics ||
+      physics.isFree(at, leaping ? LEAP_CLEARANCE_M : NAV_CLEARANCE_M, true, leaping ? 'leap' : undefined)
+    )
+      return false;
     for (const d of this.arena.doors ?? []) {
       // The door's own frame (a door can be turned): across its span, and a little either side of its leaf.
       const p = toBoxFrame(d, at.x, at.y);
@@ -5102,6 +5137,8 @@ export class FightArenaScene implements ArenaScene {
     const world = this.abilities?.world;
     // A caster found out in his own illusion has faded: he and the fooled fighter cannot reach each other (TD-378).
     if (world?.veiled(attacker.name, target.name)) return false;
+    // Prismor's crystal: whoever stands on the other side of it is out of reach of everything, both ways (owner, 26/12/2026).
+    if (attacker !== target && world?.crystalWalls.parts(attacker, target)) return false;
     const landed = this.deliverStrike(...args);
     if (landed) world?.identify(attacker.name, target.name);
     return landed;
@@ -6480,6 +6517,13 @@ export class FightArenaScene implements ArenaScene {
 
   private afterImages: AfterImages | null = null;
 
+  /** The graphics memory was lost and is back, empty: whatever was painted once is painted again. */
+  repaint(): void {
+    this.scenery?.forget();
+    this.afterImages?.destroy();
+    this.afterImages = null;
+  }
+
   /** The faded copies fighters have left of themselves: trails, decoys, and a rewind's walk back. */
   private leftBehind(): AfterImage[] {
     const world = this.abilities?.world;
@@ -7261,6 +7305,15 @@ export class FightArenaScene implements ArenaScene {
           }
         : undefined,
       limbFlames,
+      exhausts: this.fighters.flatMap((f) => {
+        const rush = f.caster?.cast?.def.castItem === 'hydraulics' ? world.assaultOf(f.name) : null;
+        if (!rush) return [];
+        // Full thrust while he rushes in, and a kick of it behind every blow.
+        const power = rush.phase === 'approach' ? 1 : 0.75 * (1 - rush.t / 0.45);
+        if (power <= 0.05) return [];
+        const { x: dirX, y: dirY } = rush.dir;
+        return [{ x: f.x - dirX * 0.32, y: f.y - dirY * 0.32, z: 1.05 + f.hop.heightM, dirX, dirY, power }];
+      }),
       levitations: this.levitations.map((l) => {
         const k = Math.min(1, l.ageS / l.riseS);
         const sz = l.prop.size;
@@ -7409,6 +7462,7 @@ export class FightArenaScene implements ArenaScene {
         endX: p.endX,
         endY: p.endY,
         widthM: p.spec.widthM,
+        litS: p.spec.beamS,
         hurtS: p.hurtS,
         standK: p.phase === 'leave' ? Math.max(0, 1 - p.phaseS / PYLON_LEAVE_S) : 1,
       })),
@@ -7637,7 +7691,7 @@ export class FightArenaScene implements ArenaScene {
         f.driveVelocity !== null,
         this.abilities?.world.grabOutcome(f.name),
       );
-      const assault = this.abilities?.world.assaultOf(f.name);
+      const assault = this.abilities?.world.assaultOf(f.name) ?? this.lastBlow(f);
       if (assault) pose = assaultPose(pose, assault, cast.def.id);
       const spin = this.abilities?.world.spinOf(f.name);
       if (spin) pose = spinPose(pose, spin);
@@ -7752,6 +7806,12 @@ export class FightArenaScene implements ArenaScene {
           : riftDownPose(frame.pose, fallTimeS, c.downFacing);
       tiltTarget = frame.tiltRad;
       lift = frame.liftM;
+    }
+    // The rabbit falls its own way: over backwards, not laid flat like a man.
+    f.view.animalFaintS = down && f.view.animal ? c.downTimeS : undefined;
+    if (f.view.animal) {
+      tiltTarget = 0;
+      lift = 0;
     }
     // Goliath: the caught fist, the counter punch and the shrug that replaces a knockdown override whatever else the body was doing.
     if (!c.isKo) {
@@ -8057,6 +8117,7 @@ export class FightArenaScene implements ArenaScene {
         ? Math.min(1, cc.t / Math.max(0.01, cc.def.castS))
         : Math.max(0, 1 - spent)
       : 0;
+    if (f.view.castItem === 'hydraulics' && cc) f.view.hammers = this.hammersOf(f, cc.def, frameDtS);
     f.spearForm += ((f.heldWeapon === 'spear' ? 1 : 0) - f.spearForm) * smoothing(9, frameDtS);
     f.view.spearForm = f.spearForm < 0.01 ? 0 : f.spearForm;
     f.view.bound = c.bound;
@@ -8324,17 +8385,20 @@ export class FightArenaScene implements ArenaScene {
         : (f.notice?.text ??
             f.buff?.label ??
             formTag(this.abilities?.world.beast.of(f.name)) ??
-            (c.paralysedLeftS > 0
-              ? `PARALYSED ${c.paralysedLeftS.toFixed(1)}s`
-              : (f.caster?.sealedLeftS ?? 0) > 0
-                ? `${f.caster!.sealedAll ? 'ALL LOCKED' : 'NERVE LOCK'} ${f.caster!.sealedLeftS.toFixed(1)}s`
-                : sealed
-                  ? `LOCKED ${sealed.leftS.toFixed(1)}s`
-                  : c.lockedOut
-                    ? `DAZZLED ${c.lockoutLeftS.toFixed(1)}s`
-                    : (f.caster?.cooldownTax ?? 1) > 1
-                      ? `DEAD ARM +${Math.round((f.caster!.cooldownTax - 1) * 100)}%`
-                      : null)),
+            // Beside the health bar too, where he has one (`fighterEffects`).
+            (this.listsEffectsOf(f)
+              ? null
+              : c.paralysedLeftS > 0
+                ? `PARALYSED ${c.paralysedLeftS.toFixed(1)}s`
+                : (f.caster?.sealedLeftS ?? 0) > 0
+                  ? `${f.caster!.sealedAll ? 'ALL LOCKED' : 'NERVE LOCK'} ${f.caster!.sealedLeftS.toFixed(1)}s`
+                  : sealed
+                    ? `LOCKED ${sealed.leftS.toFixed(1)}s`
+                    : c.lockedOut
+                      ? `DAZZLED ${c.lockoutLeftS.toFixed(1)}s`
+                      : (f.caster?.cooldownTax ?? 1) > 1
+                        ? `DEAD ARM +${Math.round((f.caster!.cooldownTax - 1) * 100)}%`
+                        : null)),
     );
     f.bars?.draw(
       at.x,

@@ -17,7 +17,7 @@ describe('Ancient Bison round a wall', () => {
     world.addPropBody({ position: { x: 10, y: 6 }, halfExtents: { x: 0.05, y: 5 }, massKg: 200 });
     world.step(1 / 60);
     const nav = new NavGrid(20, 16, 0.5);
-    nav.rebuild((at) => !world.isFree(at, 0.55, true, true));
+    nav.rebuild((at) => !world.isFree(at, 0.55, true, 'leap'));
     const me = { id: 'me', x: 4, y: 6, radiusM: 0.3, hittable: true, team: 'a' };
     const foe = { id: 'foe', x: 16, y: 6, radiusM: 0.3, hittable: true, team: 'b' };
     let hits = 0;

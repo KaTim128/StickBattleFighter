@@ -1900,6 +1900,355 @@ const ITEMS = {
         { bevel: 0.014 },
       );
   },
+  /**
+   * One of Overdrive Protocol's hammer arms, in the very metals Geargrind is made of (his `mechanic` skin: dark armour, steel joints, thin orange seams): slot 0
+   * the boom from his backpack (0) to the elbow (1), slot 1 the elbow, slot 2 the hydraulic cylinder, slot 3 the rod from the elbow (0) to the hammer (1),
+   * slot 4 the hammer, its middle at 0 and its striking face forward, slot 5 the turret on the backpack.
+   */
+  'hydraulic-arm'(m) {
+    const shell = SURFACE.plate(tone(0x3a3f48));
+    const armour = SURFACE.plate(tone(0x2f343c));
+    const joint = SURFACE.steel(tone(0x586070));
+    const seam = glow(0xff7a1a);
+    const line = (slot, x, r) => ring(m, slot, [x, 0, 0], [1, 0, 0], r, 0.007, seam, { around: 14 });
+    const smoothly = { around: 18 };
+    turned(
+      m,
+      0,
+      [
+        [0, 0],
+        [0, 0.05],
+        [0.1, 0.06],
+        [0.86, 0.05],
+        [1, 0.042],
+        [1, 0],
+      ],
+      shell,
+      smoothly,
+    );
+    turned(
+      m,
+      0,
+      [
+        [0.2, 0.056],
+        [0.24, 0.074],
+        [0.4, 0.08],
+        [0.68, 0.07],
+        [0.74, 0.054],
+      ],
+      armour,
+      smoothly,
+    );
+    line(0, 0.22, 0.067);
+    line(0, 0.72, 0.06);
+    ball(m, 1, [0, 0, 0], 0.078, joint, { rows: 10, around: 16 });
+    for (const z of [1, -1]) ring(m, 1, [0, 0, 0.066 * z], [0, 0, z], 0.042, 0.007, seam, { around: 14 });
+    turned(
+      m,
+      2,
+      [
+        [0.03, 0],
+        [0.03, 0.05],
+        [0.08, 0.07],
+        [0.2, 0.074],
+        [0.3, 0.06],
+        [0.32, 0.03],
+      ],
+      armour,
+      smoothly,
+    );
+    line(2, 0.27, 0.067);
+    turned(
+      m,
+      3,
+      [
+        [0, 0.032],
+        [1, 0.032],
+      ],
+      joint,
+      { around: 12 },
+    );
+    turned(
+      m,
+      4,
+      [
+        [-0.19, 0],
+        [-0.19, 0.06],
+        [-0.15, 0.105],
+        [-0.08, 0.13],
+        [0.03, 0.14],
+        [0.07, 0.128],
+        [0.07, 0],
+      ],
+      shell,
+      smoothly,
+    );
+    turned(
+      m,
+      4,
+      [
+        [-0.1, 0.12],
+        [-0.08, 0.142],
+        [0, 0.152],
+        [0.03, 0.14],
+      ],
+      armour,
+      smoothly,
+    );
+    line(4, -0.11, 0.122);
+    line(4, 0.06, 0.134);
+    turned(
+      m,
+      4,
+      [
+        [0.07, 0.12],
+        [0.085, 0.158],
+        [0.15, 0.162],
+        [0.18, 0.135],
+        [0.18, 0],
+      ],
+      joint,
+      smoothly,
+    );
+    ball(m, 5, [0, 0, 0], 0.098, armour, { rows: 10, around: 18 });
+    ring(m, 5, [0.03, 0, 0], [1, 0, 0], 0.092, 0.008, seam, { around: 14 });
+  },
+  /**
+   * A Laser Pylon standing along +x, its foot at 0: slot 0 the foot and the tower, slot 1 the turning ring (its middle at 0), slot 2 the head, which looks
+   * along +x from its neck at 0, slot 3 the barrel, sliding in the head, its lens at 0.
+   */
+  pylon(m) {
+    const plate = SURFACE.plate(tone(0x69748a));
+    const pale = SURFACE.plate(tone(0xc4cbd8));
+    const orange = SURFACE.plate(tone(0xff7a1a));
+    const hot = glow(0xffa53a);
+    const eighth = { sides: 8, turn: Math.PI / 8 };
+    // Foot: an eight-sided slab with an orange band, and four braced claws gripping the floor.
+    gem(
+      m,
+      0,
+      [
+        [0, 0.5],
+        [0.05, 0.54],
+        [0.12, 0.5],
+        [0.12, 0],
+      ],
+      darkSteel,
+      eighth,
+    );
+    gem(
+      m,
+      0,
+      [
+        [0.12, 0.42],
+        [0.17, 0.42],
+        [0.21, 0.36],
+        [0.21, 0],
+      ],
+      orange,
+      eighth,
+    );
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      const [y, z] = [Math.cos(a), Math.sin(a)];
+      tube(
+        m,
+        0,
+        [
+          [0.5, y * 0.24, z * 0.24, 0.05],
+          [0.36, y * 0.52, z * 0.52, 0.06],
+          [0.02, y * 0.68, z * 0.68, 0.075],
+        ],
+        plate,
+        { around: 8 },
+      );
+      ball(m, 0, [0.36, y * 0.52, z * 0.52], 0.075, darkSteel, { rows: 6, around: 8 });
+    }
+    // Tower: a heavy lower block, a waist, and a flared shoulder, with lit slots up its corners.
+    const six = { sides: 6 };
+    gem(
+      m,
+      0,
+      [
+        [0.21, 0.33],
+        [0.3, 0.36],
+        [0.62, 0.31],
+        [0.68, 0.25],
+      ],
+      plate,
+      six,
+    );
+    gem(
+      m,
+      0,
+      [
+        [0.66, 0.2],
+        [1.2, 0.17],
+      ],
+      darkSteel,
+      six,
+    );
+    gem(
+      m,
+      0,
+      [
+        [1.16, 0.2],
+        [1.26, 0.3],
+        [1.42, 0.31],
+        [1.48, 0.25],
+        [1.48, 0],
+      ],
+      plate,
+      six,
+    );
+    gem(
+      m,
+      0,
+      [
+        [1.3, 0.318],
+        [1.36, 0.32],
+      ],
+      orange,
+      six,
+    );
+    for (let i = 0; i < 6; i++) {
+      const a = ((i + 0.5) / 6) * Math.PI * 2;
+      const [y, z] = [Math.cos(a), Math.sin(a)];
+      const slot = [
+        [0.36, 0.318],
+        [0.56, 0.285],
+      ].map(([x, r]) => [x, y * r, z * r, 0.02]);
+      tube(m, 0, slot, hot, { group: 'trim', around: 6, steps: 1 });
+      const vein = [
+        [0.74, 0.176],
+        [1.14, 0.155],
+      ].map(([x, r]) => [x, y * r, z * r, 0.016]);
+      tube(m, 0, vein, hot, { group: 'trim', around: 6, steps: 1 });
+    }
+    // The ring: a steel hoop carrying three weights with lit faces.
+    m.lathe(
+      1,
+      [0, 0, 0],
+      [1, 0, 0],
+      Array.from({ length: 7 }, (_, i) => [
+        -Math.sin((i / 6) * Math.PI * 2) * 0.045,
+        0.42 + Math.cos((i / 6) * Math.PI * 2) * 0.03,
+      ]),
+      pale,
+      { group: 'solid', around: 28 },
+    );
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const dir = [0, Math.cos(a), Math.sin(a)];
+      gem(
+        m,
+        1,
+        [
+          [0.36, 0.07],
+          [0.4, 0.09],
+          [0.49, 0.09],
+          [0.52, 0.06],
+          [0.52, 0],
+        ],
+        darkSteel,
+        { dir, sides: 4, turn: Math.PI / 4 },
+      );
+      gem(
+        m,
+        1,
+        [
+          [0.52, 0.05],
+          [0.535, 0.04],
+          [0.535, 0],
+        ],
+        hot,
+        { dir, sides: 4, turn: Math.PI / 4 },
+      );
+    }
+    // Head: an armoured housing with cheek plates, cooling fins behind and a crest on top.
+    gem(
+      m,
+      2,
+      [
+        [-0.34, 0],
+        [-0.34, 0.13],
+        [-0.24, 0.22],
+        [0.06, 0.27],
+        [0.24, 0.23],
+        [0.34, 0.16],
+        [0.34, 0],
+      ],
+      plate,
+      { ...eighth, squash: 0.85 },
+    );
+    gem(
+      m,
+      2,
+      [
+        [0.02, 0.28],
+        [0.08, 0.283],
+      ],
+      orange,
+      { ...eighth, squash: 0.86 },
+    );
+    for (const x of [-0.3, -0.24, -0.18])
+      ring(m, 2, [x, 0, 0], [1, 0, 0], 0.17 + (x + 0.3) * 0.5, 0.016, blackSteel, { around: 14 });
+    slab(
+      m,
+      2,
+      [
+        [-0.36, -0.2],
+        [-0.1, -0.44],
+        [0.02, -0.42],
+        [0.16, -0.2],
+      ],
+      0.03,
+      pale,
+      { bevel: 0.012 },
+    );
+    // Barrel: a sleeve, two bands, and four prongs closing round the lens.
+    turned(
+      m,
+      3,
+      [
+        [-0.5, 0.1],
+        [-0.12, 0.11],
+        [-0.08, 0.15],
+        [0, 0.155],
+        [0.02, 0.13],
+        [0.02, 0.09],
+        [-0.03, 0.085],
+      ],
+      darkSteel,
+      { around: 16 },
+    );
+    for (const x of [-0.3, -0.2]) ring(m, 3, [x, 0, 0], [1, 0, 0], 0.112, 0.017, hot, { around: 14 });
+    turned(
+      m,
+      3,
+      [
+        [-0.02, 0],
+        [-0.02, 0.09],
+      ],
+      hot,
+      { around: 14, group: 'trim' },
+    );
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      const [y, z] = [Math.cos(a), Math.sin(a)];
+      tube(
+        m,
+        3,
+        [
+          [-0.06, y * 0.14, z * 0.14, 0.036],
+          [0.1, y * 0.24, z * 0.24, 0.04],
+          [0.3, y * 0.17, z * 0.17, 0.014],
+        ],
+        pale,
+        { around: 7 },
+      );
+    }
+  },
   /** The Repulsion Blaster's arm: slot 0 the housing from its back (0) to the palm (1), slot 1 the collar, slot 2 the emitter. */
   repulsor(m) {
     turned(

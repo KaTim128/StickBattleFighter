@@ -233,6 +233,8 @@ export interface AbilityHost {
   bounds?(): FloorShape;
   /** Like `blocked`, for something leaping: small furniture does not count. */
   blockedLeaping?(from: Vec2, to: Vec2): number | null;
+  /** Is a circle here clear of everything a charging beast cannot run through (walls, doors, furniture that does not break)? Optional. */
+  beastFits?(at: Vec2, radiusM: number): boolean;
   /** The next waypoint of something leaping round walls and large obstacles, or null to head straight there. */
   route?(from: Vec2, to: Vec2): Vec2 | null;
   /** Is the caster holding an object, fully lifted? (Spin Cycle's object form.) Optional. */
@@ -1387,13 +1389,15 @@ export class AbilityWorld {
    * A knife assault's state for the caster's animation: which stab (0, 1, 2) and how far through
    * it (0..1), or the retreat; null when none is under way.
    */
-  assaultOf(casterId: string): { phase: 'approach' | 'stab' | 'retreat'; stab: number; t: number } | null {
+  assaultOf(
+    casterId: string,
+  ): { phase: 'approach' | 'stab' | 'retreat'; stab: number; t: number; readonly dir: Vec2 } | null {
     const a = this.actions.find((x) => x.kind === 'assault' && x.casterId === casterId) as AssaultAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'assault') return null;
     if (a.phase === 'stab')
-      return { phase: 'stab', stab: Math.max(0, a.stabs - 1), t: Math.min(1, a.t / d.stabIntervalS) };
-    return { phase: a.phase, stab: 0, t: a.t };
+      return { phase: 'stab', stab: Math.max(0, a.stabs - 1), t: Math.min(1, a.t / d.stabIntervalS), dir: a.dir };
+    return { phase: a.phase, stab: 0, t: a.t, dir: a.dir };
   }
 
   /** Who is dragging whom right now (Grave Chains), for the chain drawn between them. */
@@ -3258,6 +3262,9 @@ export class AbilityWorld {
 
   /** The caster itself, or a fighter on its team (its summons, its summoner): never hit. */
   private friendly(f: AbilityTarget, casterId: string, host: AbilityHost): boolean {
+    // Nor anyone on the far side of a crystal wall: nothing of the caster's reaches through it (owner, 26/12/2026).
+    if (f.radiusM > 0 && this.crystalWalls.walls.length > 0 && this.crystalWalls.parts(host.position(casterId), f))
+      return true;
     if (f.id === casterId) return true;
     // A false image is there only for the caster's enemies.
     const image = parseImageId(f.id);
@@ -5323,7 +5330,7 @@ export class AbilityWorld {
         host.emit({
           kind: 'impact',
           ability: a.def.id,
-          look: a.def.look,
+          look: last && d.finalLook ? d.finalLook : a.def.look,
           vfx: a.def.vfx,
           sfx: d.stabSfx?.[(a.stabs - 1) % d.stabSfx.length] ?? a.def.sfx.impact,
           x: f.x,

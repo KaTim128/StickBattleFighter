@@ -1,3 +1,4 @@
+import type { ClashCondition } from '../combat/clash-condition';
 import { setHidden, setText } from './unchanged';
 
 /**
@@ -14,6 +15,9 @@ export interface ClashHudInput {
     readonly powerB: number;
     readonly final: boolean;
     readonly intensity: number;
+    readonly conditionA: ClashCondition;
+    readonly conditionB: ClashCondition;
+    readonly extraTaps: number;
   } | null;
   readonly banner: { readonly text: string; readonly kind: 'win' | 'lose' | 'tie'; readonly ageS: number } | null;
 }
@@ -23,12 +27,27 @@ export function clashScore(power: number): string {
   return String(Math.round(Math.max(0, power)));
 }
 
+/** How much harder or easier the two fighters' condition makes this clash for the player ('' when it hardly matters). */
+export function clashDifficulty(extraTaps: number): { readonly text: string; readonly kind: 'hard' | 'easy' | 'even' } {
+  const percent = Math.round(Math.abs(extraTaps) * 100);
+  if (percent < 2) return { text: '', kind: 'even' };
+  return extraTaps > 0
+    ? { text: `HARDER: ${percent}% MORE TAPS`, kind: 'hard' }
+    : { text: `EASIER: ${percent}% FEWER TAPS`, kind: 'easy' };
+}
+
+const conditionText = (c: ClashCondition): string =>
+  c.lines.map((l) => `${l.change > 0 ? '▲' : '▼'} ${l.text}`).join('\n');
+
 export class ClashHud {
   private readonly root: HTMLElement;
   private readonly fill: HTMLElement;
   private readonly a: HTMLElement;
   private readonly b: HTMLElement;
   private readonly timer: HTMLElement;
+  private readonly shapeA: HTMLElement;
+  private readonly shapeB: HTMLElement;
+  private readonly difficulty: HTMLElement;
   private readonly prompt: HTMLElement;
   private readonly banner: HTMLElement;
 
@@ -43,6 +62,7 @@ export class ClashHud {
         <div class="clash-bar"><div class="clash-fill"></div></div>
         <span class="clash-power clash-b">0</span>
       </div>
+      <div class="clash-shape"><span></span><b></b><span></span></div>
       <div class="clash-timer">4</div>
       <div class="clash-prompt"></div>`;
     parent.appendChild(this.root);
@@ -53,6 +73,10 @@ export class ClashHud {
     this.fill = this.root.querySelector('.clash-fill')!;
     this.a = this.root.querySelector('.clash-a')!;
     this.b = this.root.querySelector('.clash-b')!;
+    const [shapeA, difficulty, shapeB] = this.root.querySelector('.clash-shape')!.children as unknown as HTMLElement[];
+    this.shapeA = shapeA!;
+    this.difficulty = difficulty!;
+    this.shapeB = shapeB!;
     this.timer = this.root.querySelector('.clash-timer')!;
     this.prompt = this.root.querySelector('.clash-prompt')!;
   }
@@ -66,6 +90,11 @@ export class ClashHud {
       this.fill.style.width = `${(share * 100).toFixed(1)}%`;
       setText(this.a, clashScore(s.powerA));
       setText(this.b, clashScore(s.powerB));
+      setText(this.shapeA, conditionText(s.conditionA));
+      setText(this.shapeB, conditionText(s.conditionB));
+      const { text, kind } = clashDifficulty(s.extraTaps);
+      setText(this.difficulty, text);
+      this.difficulty.className = `clash-${kind}`;
       setText(this.timer, s.phase === 'intro' ? 'READY…' : String(Math.max(1, Math.ceil(s.remainingS))));
       const touch = document.body.classList.contains('touch-mode');
       setText(this.prompt, s.phase === 'intro' ? 'GET READY' : touch ? 'TAP MELEE FAST!' : 'MASH J / CLICK!');

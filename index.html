@@ -389,6 +389,13 @@
         box-shadow: 0 0 calc(var(--intensity, 0) * 18px) rgba(255, 140, 40, 0.9);
       }
       .clash-fill { height: 100%; width: 50%; background: linear-gradient(90deg, #ff4d1a, #ffb04d); transition: width 0.08s linear; }
+      /* What shape the two are in, under their own end of the bar, and what that means for you between them (owner, 26/12/2026). */
+      .clash-shape { width: min(calc(46 * var(--vw, 1vw) + 88px), 508px); display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; font: 700 11px/15px system-ui, sans-serif; white-space: pre; }
+      .clash-shape b { font-size: 13px; letter-spacing: 0.04em; }
+      .clash-shape span:last-child { text-align: right; }
+      .clash-hard { color: #ff8a7a; } .clash-easy { color: #7fe39a; }
+      body.spectating .clash-shape b { visibility: hidden; }
+      html.short .clash-shape { font-size: 10px; line-height: 13px; } html.short .clash-shape b { font-size: 11px; }
       .clash-timer { font-size: 26px; }
       .clash-prompt { font-size: 15px; color: #ffe8a0; animation: clash-pulse 0.25s ease-in-out infinite alternate; }
       .clash-hud.final .clash-timer { color: #ff4d4d; font-size: 32px; }
@@ -556,10 +563,49 @@
         padding: 1px 7px; font: italic 800 10px system-ui, sans-serif; letter-spacing: 0.05em;
         background: rgba(0, 0, 0, 0.7); transform: skewX(var(--slant));
       }
-      .th-chip-burning { color: #ffb347; border: 1px solid #ff7a1a; }
-      .th-chip-stunned { color: #ffe066; border: 1px solid #ffd23f; }
       .th-chip-guarding { color: #9fe0ff; border: 1px solid #7fd8ff; }
       .th-chip-down, .th-chip-ko { color: #ff8f8f; border: 1px solid #e04a3a; }
+      /* What is helping or hurting a fighter, down the edge of the screen on its side (owner, 25/12/2026): one slim see-through line each, the one that ends
+         soonest on top. When it is over it fades, its place closes up and those under it move up. */
+      .fx-list {
+        contain: layout style; position: fixed; top: 74px; z-index: 6; width: 180px; pointer-events: none;
+        font: 700 12px/18px system-ui, sans-serif; color: #eef2f8; text-shadow: 0 1px 1px #000;
+      }
+      .fx-left { left: max(10px, env(safe-area-inset-left)); }
+      .fx-right { right: max(10px, env(safe-area-inset-right)); }
+      .fx-left.fx-crowd { left: calc(max(10px, env(safe-area-inset-left)) + clamp(84px, calc(14 * var(--vw, 1vw)), 150px) + 8px); }
+      .fx-row {
+        --tone: #ff6f5e; position: relative; display: flex; align-items: baseline; gap: 5px; box-sizing: border-box; width: fit-content; max-width: 100%; height: 21px;
+        margin-bottom: 3px; padding: 0 7px 0 9px; overflow: hidden; border-radius: 3px; background: rgba(9, 12, 19, 0.58); box-shadow: inset 3px 0 0 var(--tone);
+      }
+      .fx-right .fx-row { margin-left: auto; padding: 0 9px 0 7px; box-shadow: inset -3px 0 0 var(--tone); }
+      .fx-good { --tone: #5fd787; }
+      .fx-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .fx-detail { flex: 0 2 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 11px; opacity: 0.8; }
+      .fx-time { flex: none; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--tone) 55%, #fff); }
+      .fx-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transform-origin: 0 50%; background: var(--tone); opacity: 0.85; }
+      .fx-right .fx-line { transform-origin: 100% 50%; }
+      .fx-more { font-size: 10px; opacity: 0.8; padding: 0 9px; }
+      .fx-right .fx-more { text-align: right; }
+      .fx-out { animation: fx-out 0.42s ease-in forwards; }
+      @keyframes fx-out { 0% { opacity: 1; height: 21px; margin-bottom: 3px; } 55% { opacity: 0; height: 21px; margin-bottom: 3px; } 100% { opacity: 0; height: 0; margin-bottom: 0; } }
+      @media (max-height: 520px), (pointer: coarse) {
+        .fx-left.fx-crowd { left: calc(max(6px, env(safe-area-inset-left)) + clamp(58px, calc(9 * var(--vw, 1vw)), 92px) + 6px); }
+      }
+      html.short .fx-list { top: 48px; width: 126px; font-size: 9.5px; line-height: 14px; }
+      html.short .fx-left { left: max(6px, env(safe-area-inset-left)); }
+      html.short .fx-right { right: max(6px, env(safe-area-inset-right)); }
+      html.short .fx-left.fx-crowd { left: calc(max(6px, env(safe-area-inset-left)) + clamp(58px, calc(9 * var(--vw, 1vw)), 92px) + 6px); }
+      html.short .fx-row { height: 16px; margin-bottom: 2px; gap: 4px; padding: 0 5px 0 7px; }
+      html.short .fx-right .fx-row { padding: 0 7px 0 5px; }
+      html.short .fx-detail, html.short .fx-more { font-size: 8.5px; }
+      /* Clear of the chat button (online), of the bench strips and the TAG button (Tag Team), and of the wave counter (Zombie Survival, Parkour). */
+      body.has-chat .fx-left { top: 92px; }
+      body.team-mode .fx-left { top: 116px; }
+      body.team-mode .fx-right { top: 146px; }
+      html.short body.team-mode .fx-left { top: 92px; }
+      html.short body.team-mode .fx-right { top: 114px; }
+      body.run-mode .fx-right { display: none; }
       /* Slanted portrait frame with the fighter's colour on its rim. */
       .th-portrait {
         width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden;

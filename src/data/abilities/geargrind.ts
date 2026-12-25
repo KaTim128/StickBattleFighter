@@ -7,6 +7,9 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  */
 const GEAR = { deep: 0x3a3f48, hot: 0xff7a1a, bright: 0xffb455, core: 0xfff1d6, matter: 'steel' } as const;
 
+/** Burning fuel: Overdrive Protocol's last blow. */
+const FUEL = { deep: 0xb8300a, hot: 0xff7a1a, bright: 0xffb455, core: 0xfff1d6, matter: 'fire' } as const;
+
 /** The Repulsion Blaster's cooler, blue-white energy. */
 const REPULSE = { deep: 0x143a5c, hot: 0x3aa0ff, bright: 0x9fd8ff, core: 0xeaf8ff } as const;
 
@@ -123,20 +126,36 @@ export const GEARGRIND_KIT: AbilityKit = {
       stabIntervalS: 0.38,
       finalFactor: 3,
       stabSfx: ['overdrive-hit-1', 'overdrive-hit-2', 'overdrive-hit-3', 'overdrive-blast'],
+      finalLook: {
+        palette: FUEL,
+        impact: {
+          flashM: 1.7,
+          sparks: 34,
+          motes: 12,
+          ringM: 2.6,
+          smoke: 10,
+          smokeColour: 0x55555c,
+          scorchM: 1.3,
+          shake: 0.55,
+        },
+        hitFlash: 0xfff1d6,
+      },
     },
+    castItem: 'hydraulics',
+    castItemStays: true,
     vfx: 'overdrive',
     sfx: { cast: 'overdrive-start', release: 'overdrive-rush', impact: 'overdrive-hit-1' },
     look: {
       palette: GEAR,
       impact: {
-        flashM: 2.0,
-        sparks: 40,
-        motes: 10,
-        ringM: 3.6,
-        smoke: 14,
+        flashM: 0.95,
+        sparks: 20,
+        motes: 6,
+        ringM: 0.95,
+        smoke: 3,
         groundFire: false,
         smokeColour: 0x55555c,
-        shake: 0.55,
+        shake: 0.3,
       },
       hitFlash: 0xfff1d6,
     },

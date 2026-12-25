@@ -96,12 +96,14 @@ export class ChatPanel {
 
   setVisible(visible: boolean): void {
     this.button.hidden = !visible;
+    document.body.classList.toggle('has-chat', visible);
     if (!visible) this.close();
   }
 
   destroy(): void {
     this.close();
     this.button.remove();
+    document.body.classList.remove('has-chat');
     this.panel.remove();
   }
 

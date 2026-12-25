@@ -1,4 +1,5 @@
 import { accentColour } from './accent-colour';
+import { EffectList, type HudEffect } from './effect-list';
 import { onKeyTap } from './key-tap';
 import { setHidden, setText } from './unchanged';
 
@@ -21,8 +22,10 @@ export interface HudFighter {
   readonly maxHp: number;
   readonly stamina: number;
   readonly maxStamina: number;
-  /** Status chips: 'burning', 'stunned', 'guarding', 'down', 'ko'. */
+  /** Status chips: 'guarding', 'down', 'ko'. What was done to him, with its time left, is in `effects`. */
   readonly status: readonly string[];
+  /** What is helping or hurting him now (`EffectList`). */
+  readonly effects?: readonly HudEffect[];
   /** Portrait style: a living flame or a plain head, in the fighter's colour. */
   readonly portrait: 'flame' | 'brute' | 'round';
   readonly colour: string;
@@ -58,8 +61,6 @@ export interface TopHudState {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  burning: 'BURNING',
-  stunned: 'STUNNED',
   guarding: 'GUARD',
   down: 'DOWN',
   ko: 'KO',
@@ -72,6 +73,13 @@ const width = (k: number): string => `${Math.round(k * 200) / 2}%`;
 export function formatTimer(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** A side's effects in one list; in a 2 vs 2 the second fighter's carry his name. */
+function sideEffects(f: HudFighter, mate?: HudFighter | null): readonly HudEffect[] {
+  const own = f.effects ?? [];
+  if (!mate?.effects?.length) return own;
+  return [...own, ...mate.effects.map((e) => ({ ...e, id: `mate-${e.id}`, text: `${mate.name}: ${e.text}` }))];
 }
 
 class Side {
@@ -212,6 +220,7 @@ export class TopHud {
   readonly root: HTMLDivElement;
   private readonly left = new Side('th-left');
   private readonly right = new Side('th-right');
+  private readonly effects = { left: new EffectList('left'), right: new EffectList('right') };
   /**
    * 2 vs 2: the second fighter of each side, the same look as the first, beside it. Made only when a 2 vs 2 fight needs them, so every other
    * fight has exactly one `.th-left` and one `.th-right` in the page.
@@ -243,7 +252,7 @@ export class TopHud {
     };
     this.columns = { left: column(this.left), right: column(this.right) };
     this.root.append(this.columns.left, centre, this.columns.right);
-    parent.appendChild(this.root);
+    parent.append(this.root, this.effects.left.root, this.effects.right.root);
   }
 
   /**
@@ -322,6 +331,10 @@ export class TopHud {
     this.root.classList.toggle('th-own', s.crowd === 'own');
     this.root.classList.toggle('th-none', s.crowd === 'none');
     if (s.crowd !== 'none') this.left.update(s.left);
+    // 4 vs 4: only what is on you, beside the strip of small bars.
+    this.effects.left.root.classList.toggle('fx-crowd', s.crowd === 'own');
+    this.effects.left.update(s.crowd === 'none' ? [] : sideEffects(s.left, s.leftMate));
+    this.effects.right.update(s.crowd ? [] : sideEffects(s.right, s.rightMate));
     if (s.crowd) return;
     this.right.update(s.right);
     // 2 vs 2: four health bars and no stamina bars (the abilities' costs are on their buttons).

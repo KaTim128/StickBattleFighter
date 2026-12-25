@@ -1022,6 +1022,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   let physicsSteps = 0;
   let lastFrameMs: number | null = null;
   const governor = new HeatGovernor();
+  let pictureLost = false;
   let applyEase = (): void => {};
   let sharpen = (): void => {};
   /** When this display frame's work began, for the governor. */
@@ -1051,7 +1052,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       // tablet its whole frame budget and made fighter select lag (owner, 02/12/2026). While it is up the arena is not rendered; the first frame after
       // it closes draws it again. The fighter settings menu ('menu') is just as opaque and full-screen; drawing a fight behind it made the page crawl at
       // about 5 frames per second without a GPU (02/12/2026).
-      const arenaHidden = pausedBy.has('front') || pausedBy.has('menu');
+      const arenaHidden = pausedBy.has('front') || pausedBy.has('menu') || pictureLost;
       if (!arenaHidden) scenes.render(alpha, frameDtS);
       if (!arenaHidden && overlay.enabled && scene.physics) {
         overlay.draw(scene.physics.debugLines(), {
@@ -1280,6 +1281,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     } else loop.timeScale = timeScaleBeforeSettings;
     pace();
   };
+  // A phone short of memory takes the graphics away for a moment. A fight against the computer waits until they are back, and the floor and walls, which were
+  // painted once, are painted again: they stayed black for the rest of the fight (owner, 25/12/2026).
+  app.canvas.addEventListener('webglcontextlost', () => {
+    pictureLost = true;
+    if (!online) setPaused('picture', true);
+  });
+  app.canvas.addEventListener('webglcontextrestored', () => {
+    if (scene instanceof FightArenaScene) scene.repaint();
+    pictureLost = false;
+    setPaused('picture', false);
+  });
   // The main menu (owner: Settings has a button to leave the game): fighter and arena, then Play.
   const cast = castFromParams(params);
   const currentChoice = {

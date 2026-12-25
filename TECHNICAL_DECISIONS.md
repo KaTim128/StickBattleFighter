@@ -3367,3 +3367,45 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Context (owner, 25/12/2026):** the top of the screen was crowded in 4 against 4. The first wish was a bar for every human player; the owner then settled on your own bar only, and none when spectating.
 
 **Decision:** `topHud.crowd` is `own` for a player and `none` for a spectator. The clock stays in the middle, and the strips at the sides show all eight fighters, friends and bots alike. Your bar stays, empty, once you are knocked out.
+
+## TD-440: Geargrind's pylons, lasers and Overdrive arms are part of the drawn world (25/12/2026) — ACCEPTED
+
+**Context (owner, 25/12/2026):** the laser pylons, the lasers and Overdrive Protocol looked worse than the other abilities; the Overdrive weapon had to share Geargrind's colours and shading, as a part of him and not something pasted behind him.
+
+**Decision:** the pylons and the hammer arms are solid props (`props.mjs`: `pylon`, `hydraulic-arm`) under the fighters' own light and pen line. The arms use the exact metals of his `mechanic` skin. Each has a turret, boom and elbow in the rack behind the body, so they rise from behind his backpack, and the near forearm reaches over his shoulder in the rack in front (`layHammerArm`). `hammerArm` works out where they are; the blows alternate and the last is both together. The laser is its own kind in `VolumeLayer` with a hot core, a flat edge and a glowing scar on the floor. Nothing in the simulation changed.
+
+## TD-441: A lost graphics context is waited out and painted again (25/12/2026) — ACCEPTED
+
+**Context (owner, 25/12/2026):** the screen turned black in fights. TD-438 fixed the first cause (the canvas was resized after it was drawn). The second: a phone short of memory takes the graphics away; the browser gives them back, but the painted floor and walls live in textures the game drew itself, so they stayed black for the rest of the match.
+
+**Decision:** while the context is lost nothing is drawn, and a fight against the computer is paused (an online one goes on). When it is back the scene paints its scenery again (`FightArenaScene.repaint`, `PaintedScenery.forget`). The arena is dark only while the phone itself has no graphics to give.
+
+## TD-442: What is helping or hurting each fighter is listed at the edge of the screen (25/12/2026) — ACCEPTED
+
+**Context (owner, 25/12/2026):** every buff, debuff and effect should show in small text with the time it has left, or ∞, without blocking the view; the one that ends soonest at the top and the longest at the bottom; gone ones fade and the others move up.
+
+**Decision:** `fighterEffects` reads the live combat state into plain rows; `EffectList` draws them under each side's bars, see-through and never touchable, at most five and then a count. Ends that are within a tenth of a second keep their places. In 2 vs 2 the second fighter's rows carry his name; in 4 vs 4 only your own are shown, and none when spectating. It replaces the BURNING and STUNNED chips and, where a list is shown, the tag over the head that said the same.
+
+## TD-443: A clash weighs the shape both fighters are in (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** health left, weakness, raised power and other effects should change how hard a clash is, clearly shown, without settling it beforehand.
+
+**Decision:** `clashCondition` (`src/combat/clash-condition.ts`) turns each fighter's real state at the start of the clash into named lines and one multiplier on every tap, the same rule for both sides, AI or player: health under 60% (up to -10%), damage dealt (up to 10% either way), speed and defence (up to 5% each), blinded (-5%), burning, bleeding or poisoned (-3%). Together they never pass 15% either way. It is fixed when the clash begins, so what the screen says holds to its end. The HUD lists the lines under each side and says how many more or fewer taps it costs you. An AI's tapping also varies up to 15% from clash to clash, so its data alone never decides one. Numbers: `CLASH_MODEL.condition`, editable in Game Config.
+
+**Alternatives:** changing the condition live during the mash (the target would move under the player's thumb); a flat chance roll (hidden and unfair).
+
+**Limits:** the Clash Lab and the clash ranking still compare healthy fighters.
+
+## TD-444: The bison keeps its feet on the open floor (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026, with a picture):** the Ancient Bison stood on the Colosseum's wall, inside the ruins and on air.
+
+**Causes:** only its middle was checked against walls and furniture; a leap could be cut off by pawing or turning, which froze it in mid-air; in the air it was sorted behind what it was clearing.
+
+**Decision:** three circles along its body must fit wherever it enters, lands or walks, and it steps clear when a turn swings it against something. It keeps 2.4 m from the wall, its horns reach 0.7 m further forward so nobody is safe against the wall, and a leap always finishes. In 73 calls its body was in a ruin or wall for 1% of the time, against about half before.
+
+## TD-445: Nothing reaches through Crystal Wall (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** the wall had holes; attacks reached Prismor through it and his reached out.
+
+**Decision:** furniture no longer leaves blocks out. `CrystalWallWorld.parts` tells whether the arc lies between two places; no strike lands and no ability picks or affects a target across it, both ways, for everyone. The crystals are drawn joined. Going round its ends stays open, and creatures that do can still attack. A thing already on the target's own side is stopped too while its owner stands across the wall.

@@ -871,6 +871,8 @@ export interface AssaultDelivery {
   readonly stabSfx?: readonly string[];
   /** The last stab's damage and knockback are this many times the others' (a finishing slash). Default 1. */
   readonly finalFactor?: number;
+  /** The last stab lands with a look of its own (Overdrive Protocol's explosion). */
+  readonly finalLook?: MagicLook;
   /** The last stab also stuns for this long (Critical Point). */
   readonly finalStunS?: number;
   /**
@@ -2340,6 +2342,7 @@ export interface AbilityDef {
     | 'bat'
     | 'siegeCannon'
     | 'repulsors'
+    | 'hydraulics'
     | 'tomahawk'
     | 'net'
     | 'spear'
